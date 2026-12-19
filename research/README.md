@@ -16,6 +16,8 @@ Both tracks use [one body](body/player.xml), [one simulator](body/body.py), the 
 
 ## Learning and data
 
+[One controller for different players](movement.md) covers how preprocessing, imitation, reinforcement learning and optional distillation fit together, including a CPU check on three synthetic body sizes.
+
 See the [free motion capture pilot](mocap/README.md) for sources, usage terms, four verified clips and the proposed imitation and reinforcement learning experiment.
 
 1. **Balance now.** Generate experience from physics. Each rollout starts with the same stance. Compare conventional control with a learned adjustment. The controller must infer disturbance from its own state. Keep the experimenter's push schedule and the trial outcome out of the inputs. Hold back impulse magnitudes and timings. Check effort and stability alongside lean. A brief upright pose alone can hide stiff, wasteful control.

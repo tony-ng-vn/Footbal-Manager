@@ -39,13 +39,29 @@ function inspect([path, digest]) {
     assert.ok(Number.isFinite(length) && length > 0)
     return { foot, length, points: [] }
   })
+  // CMU's foot endpoints are toe proxies, not independently tracked toes.
+  const landmarks = new Map()
+  if (process.argv.includes('--export')) {
+    for (const bone of skeleton.bones) {
+      if (bone.name !== 'ENDSITE') landmarks.set(bone, bone.name)
+    }
+    for (const { foot } of legs) landmarks.set(foot.children[0], foot.name[0] + 'Toe')
+  }
+  const joints = Object.fromEntries([...landmarks.values()].map(name => [name, []]))
   for (const [i, t] of times.entries()) {
     mixer.update(i ? t - times[i - 1] : 0)
     root.updateMatrixWorld(true)
     for (const bone of skeleton.bones) {
       assert.ok(bone.matrixWorld.elements.every(Number.isFinite), path + ' frame ' + i + ' ' + bone.name)
     }
+    for (const [bone, name] of landmarks) joints[name].push(bone.matrixWorld.elements.slice(12, 15))
     for (const leg of legs) leg.points.push(new Vector3().setFromMatrixPosition(leg.foot.matrixWorld))
+  }
+  if (landmarks.size) {
+    const id = path.split('/').pop().split('.')[0]
+    const legLength = (legs[0].length + legs[1].length) / 2
+    const data = { id, times: Array.from(times), joints, legLength, up: 'Y' }
+    writeFileSync(`artifacts/mocap/${id}.json`, JSON.stringify(data))
   }
 
   // Skip 250 ms of reference pose and startup blend. Peak world ankle speed over ~50 ms

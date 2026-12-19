@@ -16,7 +16,7 @@ The [CMU motion index](https://github.com/AtelierCircle/CMU-MoCap-10-14/blob/7cd
 
 ## Reproduce the free CPU check
 
-Run `node research/mocap/inspect.mjs` from the repository root after installing the viewer dependencies. On first use it needs curl and network access to raw.githubusercontent.com. It verifies SHA-256 digests before parsing and caches about 3.65 MB under ignored `artifacts/mocap/`. With the cache, the same command works offline. The project includes the inspector only.
+Run `node research/mocap/inspect.mjs` from the repository root after installing the viewer dependencies. On first use it needs curl and network access to raw.githubusercontent.com. It verifies SHA-256 digests before parsing and caches about 3.65 MB under ignored `artifacts/mocap/`. With the cache, the same command works offline. The repo includes tools only. The original clips and converted motion stay local.
 
 The first run computed finite skeleton transforms for 2,810 frames at about 120 Hz. For each ankle, we measured peak world displacement over 50 ms divided by elapsed time and rest leg length. This includes whole-body translation. We skipped the initial 250 ms because the opening reference pose caused a spurious speed peak.
 
@@ -28,6 +28,37 @@ The first run computed finite skeleton transforms for 2,810 frames at about 120 
 | 11_01 kick | 598 | 8.53 | 14.09 |
 
 A sidestep to the right can have a faster left ankle as the trailing leg catches up. Preserve both legs and their timing when fitting the movement. Do not identify the leading leg or the instant of contact from peak speed alone.
+
+## Fit the clips to our player
+
+After preparing the [research environment](../README.md) and npm dependencies, run these commands from the repo root.
+
+```bash
+node research/mocap/inspect.mjs --export
+research/.venv/bin/python research/body/retarget.py
+research/.venv/bin/python research/body/check_motion.py
+research/.venv/bin/python research/body/preview_motion.py
+```
+
+All output stays under ignored `artifacts/mocap/`. Open the generated `preview.html` locally to scrub the fit from the front and side. The blue points are anatomically adjusted targets, and green points show the fitted MuJoCo segment origins. The original motion may differ from both. Keep this local file out of distributions because it embeds motion data.
+
+- `--export` adds a JSON file per clip with timestamps, world landmark positions, leg length and source up axis. Toe points are end-site proxies.
+- Fitting removes the initial 30 frames per clip, aligns heading, scales the markers to the target body and uses inverse kinematics to solve for joint poses. Each compressed NumPy file contains `times` in seconds from the retained start, `qpos` in MuJoCo order, `targets` in metres and corresponding body `names`.
+- Check joint limits, quaternion norms, left/right alignment, speed, ground clearance and body overlap. Near-floor travel during a 100 ms window can include a legitimate lift or pivot. Confirm support before interpreting it as sliding.
+- Kinematic playback sets a pose at each frame. It cannot establish what forces held a person upright, whether our simulated player can follow the sequence or when a boot hit a ball. See [training design](../movement.md) for the next step.
+
+### First fit on the 1.80 m player
+
+All 2,690 retained frames stayed within joint limits. Maximum sole penetration and enabled self-overlap both measured 0.00 cm at the reported precision. The fitter limits hinge speed to 20 rad/s as a smoothing heuristic. Both kicks reached this limit.
+
+| Clip | RMS position error over 15 adjusted targets | Near-floor foot travel over 100 ms (95th percentile / maximum) |
+| --- | ---: | ---: |
+| 83_66 | 0.51 cm | 0.74 / 2.23 cm |
+| 83_55 | 0.76 cm | 1.20 / 4.29 cm |
+| 10_01 | 1.50 cm | 2.31 / 8.40 cm |
+| 11_01 | 1.71 cm | 3.36 / 18.45 cm |
+
+To fit our box-shaped boots, the solver moved each sidestep ankle outward by roughly 5 cm. Comparing the fitted ankles directly to the aligned, scaled source before these adjustments gave RMS errors of 4.96 cm and 4.58 cm for the two sidesteps. Check this stance change when varying body proportions. Inspect the faster kick's near-floor movement before using it to teach foot placement.
 
 ## A first training experiment
 
