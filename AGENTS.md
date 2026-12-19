@@ -1,0 +1,19 @@
+# Football Manager
+
+## Ask before building anything
+
+**Do we need to build this specific thing, or can a general mechanism solve it?**
+
+1. Trace the desired behavior back to its causes. Check what the game, tools or research code can already do.
+2. If a cause is missing, implement the smallest reusable mechanism that explains it. Identify a second situation it should handle. Prefer a specific solution when a shared abstraction adds complexity without a real benefit.
+3. Check the result in a new situation. Avoid prescribing an outcome, applying the same effect twice, or writing parallel rules that can drift apart.
+
+This applies to every part of the project, including AI, physics, UI, data and tests. For example, a shoulder bump changes body motion. If that changes boot contact, the ball already reflects it. A separate accuracy penalty would count the same bump twice.
+
+## Working together
+
+- Check [the roadmap](docs/ROADMAP.md) and [handoffs](docs/HANDOFF.md). Keep decisions, experiments and shipped gameplay distinct.
+- Keep the simulation deterministic for the same seed and inputs. Separate perception, intention, physical execution and presentation. Keep the ball independent.
+- Use one set of physical constraints for conventional and learned controllers. Compare them on the same held-out situations. Keep research dependencies out of gameplay.
+- Keep tests lean. Cover meaningful failures, prefer existing checks and run expensive benchmarks separately.
+- In Codex Cloud, use the existing checkout. From the repo root, source `cloud/env.sh` in Bash. See [README](README.md) for run commands.

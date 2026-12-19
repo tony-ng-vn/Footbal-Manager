@@ -13,7 +13,7 @@ No game server or credentials are required.
 
 Setup uses the base tools listed below and downloads from registry.npmjs.org,
 pypi.org, files.pythonhosted.org and deb.debian.org. It needs no root access.
-Keep node_modules, cloud/.tools and cloud/node_modules in the snapshot. Maintenance skips
+Keep research/.venv, node_modules, cloud/.tools and cloud/node_modules in the snapshot. Maintenance skips
 installation for an unchanged Node version and intact top-level dependencies
 with matching manifests. Run setup again for a forced refresh. Use setup online
 after changing dependencies. The cached tools do not cover arbitrary new packages.

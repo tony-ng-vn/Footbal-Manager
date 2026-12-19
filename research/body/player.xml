@@ -1,0 +1,128 @@
+<mujoco model="Standing player">
+  <!-- SI units, +x forward, +y left, +z up. Joint ranges are in degrees
+       relative to this slightly flexed starting pose. Segment masses use
+       de Leva (1996), doi:10.1016/0021-9290(95)00178-6, male fractions
+       scaled to 75 kg. Dimensions, trunk split, uniform primitive densities,
+       joint axes, ankle armatures, limits, gains and torque caps are prototype estimates. -->
+  <compiler angle="degree"/>
+  <option timestep="0.002" integrator="implicitfast" cone="elliptic"/>
+  <default>
+    <joint type="hinge" damping="0.25"/>
+    <geom type="capsule" friction="0.85 0.005 0.001" solref="0.008 1"/>
+    <!-- Unit-gear torque motors. user = [Kp (Nm/rad), Kd (Nm s/rad)]. -->
+    <default class="spine"><motor ctrlrange="-160 160" user="1100 12"/></default>
+    <default class="neck"><motor ctrlrange="-30 30" user="55 4"/></default>
+    <default class="hip"><motor ctrlrange="-200 200" user="1400 10"/></default>
+    <default class="knee"><motor ctrlrange="-180 180" user="1800 30"/></default>
+    <default class="ankle"><motor ctrlrange="-120 120" user="1100 6"/></default>
+    <default class="shoulder"><motor ctrlrange="-65 65" user="90 8"/></default>
+    <default class="elbow"><motor ctrlrange="-45 45" user="55 3"/></default>
+    <default class="wrist"><motor ctrlrange="-12 12" user="12 0.25"/></default>
+  </default>
+  <worldbody>
+    <geom name="ground" type="plane" size="3 3 0.1" rgba=".2 .4 .2 1"/>
+    <!-- Start soles 1 micrometre into ground for immediate contact detection. -->
+    <body name="pelvis" pos="0 0 0.969999">
+      <freejoint/>
+      <geom type="ellipsoid" size=".115 .17 .115" mass="8.3775"/>
+      <body name="chest" pos="0 0 .08">
+        <joint name="trunk_yaw" axis="0 0 1" range="-45 45"/>
+        <joint name="trunk_roll" axis="1 0 0" range="-30 30"/>
+        <joint name="trunk_pitch" axis="0 1 0" range="-25 55"/>
+        <geom type="ellipsoid" pos="0 0 .23" size=".125 .19 .24" mass="24.2175"/>
+        <body name="head" pos="0 0 .455">
+          <joint name="neck_yaw" axis="0 0 1" range="-75 75"/>
+          <joint name="neck_pitch" axis="0 1 0" range="-40 45"/>
+          <geom type="ellipsoid" pos="0 0 .155" size=".10 .092 .14" mass="5.205"/>
+        </body>
+        <body name="left_upper_arm" pos="0 .21 .41">
+          <joint name="left_shoulder_yaw" axis="0 0 1" range="-75 75"/>
+          <joint name="left_shoulder_roll" axis="1 0 0" range="-30 145"/>
+          <joint name="left_shoulder_pitch" axis="0 1 0" range="-165 55"/>
+          <geom fromto="0 0 0 0 .055 -.31" size=".047" mass="2.0325"/>
+          <body name="left_forearm" pos="0 .055 -.31">
+            <joint name="left_elbow" axis="0 -1 0" range="-20 125"/>
+            <geom fromto="0 0 0 .09 0 -.245" size=".038" mass="1.215"/>
+            <body name="left_hand" pos=".09 0 -.245">
+              <joint name="left_wrist" axis="0 1 0" range="-70 70"/>
+              <geom fromto="0 0 0 .04 0 -.12" size=".038" mass=".4575"/>
+            </body>
+          </body>
+        </body>
+        <body name="right_upper_arm" pos="0 -.21 .41">
+          <joint name="right_shoulder_yaw" axis="0 0 1" range="-75 75"/>
+          <joint name="right_shoulder_roll" axis="1 0 0" range="-145 30"/>
+          <joint name="right_shoulder_pitch" axis="0 1 0" range="-165 55"/>
+          <geom fromto="0 0 0 0 -.055 -.31" size=".047" mass="2.0325"/>
+          <body name="right_forearm" pos="0 -.055 -.31">
+            <joint name="right_elbow" axis="0 -1 0" range="-20 125"/>
+            <geom fromto="0 0 0 .09 0 -.245" size=".038" mass="1.215"/>
+            <body name="right_hand" pos=".09 0 -.245">
+              <joint name="right_wrist" axis="0 1 0" range="-70 70"/>
+              <geom fromto="0 0 0 .04 0 -.12" size=".038" mass=".4575"/>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="left_thigh" pos="0 .115 0">
+        <joint name="left_hip_yaw" axis="0 0 1" range="-45 45"/>
+        <joint name="left_hip_roll" axis="1 0 0" range="-25 50"/>
+        <joint name="left_hip_pitch" axis="0 1 0" range="-115 30"/>
+        <geom fromto="0 0 0 .04 0 -.44" size=".075" mass="10.62"/>
+        <body name="left_shin" pos=".04 0 -.44">
+          <joint name="left_knee" axis="0 1 0" range="-10 130"/>
+          <geom fromto="0 0 0 -.04 0 -.44" size=".05" mass="3.2475"/>
+          <body name="left_foot" pos="-.04 0 -.44">
+            <joint name="left_ankle_roll" armature=".005" axis="1 0 0" range="-30 25"/>
+            <joint name="left_ankle_pitch" armature=".005" axis="0 1 0" range="-30 50"/>
+            <geom name="left_sole" type="box" pos=".055 0 -.045" size=".135 .055 .045" mass="1.0275"/>
+          </body>
+        </body>
+      </body>
+      <body name="right_thigh" pos="0 -.115 0">
+        <joint name="right_hip_yaw" axis="0 0 1" range="-45 45"/>
+        <joint name="right_hip_roll" axis="1 0 0" range="-50 25"/>
+        <joint name="right_hip_pitch" axis="0 1 0" range="-115 30"/>
+        <geom fromto="0 0 0 .04 0 -.44" size=".075" mass="10.62"/>
+        <body name="right_shin" pos=".04 0 -.44">
+          <joint name="right_knee" axis="0 1 0" range="-10 130"/>
+          <geom fromto="0 0 0 -.04 0 -.44" size=".05" mass="3.2475"/>
+          <body name="right_foot" pos="-.04 0 -.44">
+            <joint name="right_ankle_roll" armature=".005" axis="1 0 0" range="-25 30"/>
+            <joint name="right_ankle_pitch" armature=".005" axis="0 1 0" range="-30 50"/>
+            <geom name="right_sole" type="box" pos=".055 0 -.045" size=".135 .055 .045" mass="1.0275"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor class="spine" joint="trunk_yaw"/>
+    <motor class="spine" joint="trunk_roll" user="1100 50"/>
+    <motor class="spine" joint="trunk_pitch"/>
+    <motor class="neck" joint="neck_yaw"/>
+    <motor class="neck" joint="neck_pitch"/>
+    <motor class="shoulder" joint="left_shoulder_yaw" user="90 1"/>
+    <motor class="shoulder" joint="left_shoulder_roll"/>
+    <motor class="shoulder" joint="left_shoulder_pitch"/>
+    <motor class="elbow" joint="left_elbow"/>
+    <motor class="wrist" joint="left_wrist"/>
+    <motor class="shoulder" joint="right_shoulder_yaw" user="90 1"/>
+    <motor class="shoulder" joint="right_shoulder_roll"/>
+    <motor class="shoulder" joint="right_shoulder_pitch"/>
+    <motor class="elbow" joint="right_elbow"/>
+    <motor class="wrist" joint="right_wrist"/>
+    <motor class="hip" joint="left_hip_yaw" ctrlrange="-90 90"/>
+    <motor class="hip" joint="left_hip_roll" user="1400 70"/>
+    <motor class="hip" joint="left_hip_pitch"/>
+    <motor class="knee" joint="left_knee"/>
+    <motor class="ankle" joint="left_ankle_roll" user="1100 4" ctrlrange="-55 55"/>
+    <motor class="ankle" joint="left_ankle_pitch"/>
+    <motor class="hip" joint="right_hip_yaw" ctrlrange="-90 90"/>
+    <motor class="hip" joint="right_hip_roll" user="1400 70"/>
+    <motor class="hip" joint="right_hip_pitch"/>
+    <motor class="knee" joint="right_knee"/>
+    <motor class="ankle" joint="right_ankle_roll" user="1100 4" ctrlrange="-55 55"/>
+    <motor class="ankle" joint="right_ankle_pitch"/>
+  </actuator>
+</mujoco>

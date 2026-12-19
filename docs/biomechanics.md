@@ -4,7 +4,11 @@ Use one linked body for striking, shielding and duels. Model both feet, legs, pe
 
 Keep three stages inspectable. The player chooses a target and judges whether to adjust, continue or abandon the strike using perceived threats, commitment and time remaining. A controller attempts the movement within physical limits. The solver determines the actual motion and collision response. A bump carries no preset accuracy penalty.
 
-## First comparison
+## Baseline before kicking
+
+[Two controllers share one physics model](../research/README.md). The current experiment covers a stationary player with both feet initially planted. Evaluate both immediate stability and eventual recovery. The moving-ball comparison below is a future target.
+
+## First striking comparison
 
 Replay the same approach to a moving ball with identical intent, initial state and seed. Compare an unperturbed run with the same lateral shoulder impulse applied just before planting or midway through the swing. Use the unperturbed run’s timing so an aborted kick still has a defined trial.
 

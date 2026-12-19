@@ -39,3 +39,7 @@ From the prepared repo run `source cloud/env.sh`, then `npm run dev`. Verify wit
 - `src/physics/shot.ts` records a stationary 0.43 kg ball struck at (−30, 0) m. Tick zero captures impact. Recording ends at rest, the first sample reaching a pitch edge, or 20 seconds. Replay samples the recording at 120 Hz. In development, `window.__BALL__` exposes `getState()` (a detached snapshot), `pause()`, `resume()`, `step(ticks)` and `seek(tick)`.
 - The lab uses a moving point with effective striking mass. Offsets are transverse to the swing. Right and up are positive in the contact map. A radial offset of 11 cm or more misses. Positive azimuth and crosswind point toward the near touchline. Launch speed and spin follow from contact impulses.
 - Drag, spin lift, friction, rebound and rolling coefficients are provisional. Wind acts during flight. Bounce rings mark the first sample after each rebound. The viewer enlarges the ball for visibility. Posts and nets are visual only. This rig runs separately from scripted Match Lab playback. Full-body biomechanics remain a separate design discussion.
+
+## Body and learning research
+
+See the [headless balance experiment](research/README.md) for setup, training data and compute costs. It runs separately from the viewer and Ball Lab.

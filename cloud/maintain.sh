@@ -17,4 +17,5 @@ if ! { test -f node_modules/.viewer-lock &&
   npm ci --prefer-offline --no-audit --no-fund
   sha256sum package.json package-lock.json >node_modules/.viewer-lock
 fi
+./research/setup.sh
 echo 'Game tool and viewer caches are current'
