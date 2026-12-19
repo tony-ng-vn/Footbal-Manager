@@ -8,7 +8,7 @@ Follow the [project-wide reuse rule](../AGENTS.md). **Can the existing model alr
 
 ## What agents can build now
 
-The [motion preview](../README.md) is the integration point. All four scenarios use the same playback, camera and frame format. The 24-second loop in `src/fixtures.ts` is a test input. [Ball Lab](../ball.html) provides an isolated strike and ball motion test rig. The [headless body prototype](../research/README.md) supports standing and shoulder pushes. Walking, strikes and connection to the game remain [design work](biomechanics.md).
+The [motion preview](../README.md) is the integration point. All four scenarios use the same playback, camera and frame format. The 24-second loop in `src/fixtures.ts` is a test input. [Ball Lab](../ball.html) provides an isolated strike and ball motion test rig. The [headless body prototype](../research/README.md) supports standing and a single lateral recovery step after a shoulder push. See the [free motion data pilot](../research/mocap/README.md) before training. Walking, strikes and connection to the game remain [design work](biomechanics.md).
 
 | Owner | Delivered | Verification |
 | --- | --- | --- |

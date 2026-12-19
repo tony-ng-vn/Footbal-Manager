@@ -16,6 +16,8 @@ Both tracks use [one body](body/player.xml), [one simulator](body/body.py), the 
 
 ## Learning and data
 
+See the [free motion capture pilot](mocap/README.md) for sources, usage terms, four verified clips and the proposed imitation and reinforcement learning experiment.
+
 1. **Balance now.** Generate experience from physics. Each rollout starts with the same stance. Compare conventional control with a learned adjustment. The controller must infer disturbance from its own state. Keep the experimenter's push schedule and the trial outcome out of the inputs. Hold back impulse magnitudes and timings. Check effort and stability alongside lean. A brief upright pose alone can hide stiff, wasteful control.
 2. **Transfer next.** Freeze the learned parameters. Test on an unseen direction, footing or body size. Check whether recovery transfers to a weight shift and a planted kick. Failure here tells us more than adding hundreds of near-identical trials. Retain a new holdout if these cases become training inputs.
 3. **Motion later.** For natural gait and strikes, seek rights-cleared sequences with timestamps, body dimensions, 3D joint and root motion, foot contact timing and synchronized ball positions. Ground forces are useful for checking physical plausibility. Split by athlete and session before making clips. Retarget motion to the same body. Check rights for training, commercial use and model distribution before importing anything.
@@ -43,3 +45,24 @@ Training took 8–12 seconds on the cloud CPU for 132 simulated episodes (seed 4
 We added the longer follow-up after inspecting the short run, keeping training fixed. At ±31 N·s the controller delayed a fall. In the short window mean RMS torso tilt dropped from 17.57° to 12.84° while mean RMS motor torque rose from 13.18 to 16.27 N·m. Torque is an effort proxy, not a measure of metabolic cost. The next question is whether allowing a change of support can turn that extra time into a recovery step.
 
 One benchmark on the cloud CPU took roughly 0.51–0.52 CPU seconds per simulated second of 22 independent players at 500 Hz with conventional control. Extrapolating that narrow workload gives about 46 CPU minutes per regulation match. Use this model as a research reference. A fast season engine needs a cheaper representation of movement validated against it.
+
+## Can a change of support prevent a fall?
+
+Run `research/.venv/bin/python research/body/evaluate.py` from the repo root. This separate CPU experiment compares fixed stance with [one lateral step](body/recovery.py) on the same body. Both controllers get the same physics and torque limits. The new controller uses measured centre of mass and velocity to project where support will be needed. It requests a change in joint targets when that projection crosses an ankle. The actual foot motion and landing come from dynamics. This first attempt uses hand-designed timing and range, with no learned weights or motion capture.
+
+We froze the controller before evaluating the following six push strengths in both lateral directions with different onset times. A quiet stance was an extra sanity check. Each row below summarizes two mirrored outcomes. These twelve pushes on one body are a small diagnostic, not independent population samples.
+
+| Impulse magnitude (N·s) | Fixed stance | Recovery | Longest qualifying step |
+| --- | --- | --- | ---: |
+| 6.5 | Stable | Stable | None |
+| 24.5 | Stable | Stable | 37 cm |
+| 29.5 | Fell | Stable | 47 cm |
+| 33.5 | Fell | Stable | 38 cm |
+| 35.5 | Fell | Stable | 34 cm |
+| 40.5 | Fell | Fell | 27 cm |
+
+At five seconds the recovery controller was stable in 10/12 trials, compared with 4/12 for fixed stance. Stability requires pelvis height never below 0.65 m and, throughout the final half second, chest tilt ≤8°, pelvis height ≥0.85 m and pelvis speed ≤0.20 m/s. Step length counts complete lift-to-landing displacement before a fall with ≥1 cm clearance, ≥40 ms airborne and ≥3 cm horizontal travel.
+
+The 24.5 N·s case is a warning against rewarding every step. Both policies remained upright, but stepping increased peak lean from 4.2° to 12.9°. At 40.5 N·s, recovery used more than twice the RMS torque and still failed. The policy can only attempt one lateral step. It assumes immediate sensing and can briefly lose both ground contacts. Verify support, slip and effort before interpreting a successful end pose as natural movement.
+
+Next compare staying put and stepping as alternatives. Fit natural swing timing from the [motion examples](mocap/README.md), then use physics to learn whether to step and how far. Keep the same body for both choices. Use fresh trials for subsequent blind evaluation.
