@@ -98,3 +98,7 @@ time { margin-left:8px; font-weight:650 }
   :root { --bar:51px }
   .duration,.badge { display:none }
 }
+.tools { display:flex; align-items:center; justify-self:end; gap:12px }
+.tools a { font-size:13px; font-weight:600; text-decoration:none; color:var(--accent); white-space:nowrap }
+.tools a:hover { text-decoration:underline }
+@media(max-width:420px), (min-width:901px) and (max-width:975px) { .badge { display:none } }

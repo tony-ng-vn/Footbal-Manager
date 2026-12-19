@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#101719" />
+  <title>Ball Physics Lab</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/src/ball.css" />
+</head>
+<body>
+  <header>
+    <h1>
+      <svg viewBox="0 0 36 30" width="36" height="30" aria-hidden="true">
+        <path fill="currentColor" d="M8 1h27l-7 28H1z"/>
+        <g fill="none" stroke="#101719" stroke-width="2">
+          <path d="m21.5 1-7 28M6 9h5l-3 12H3m27 0h-5l3-12h5"/>
+          <circle cx="18" cy="15" r="5"/>
+        </g>
+      </svg>
+      Ball Physics Lab
+    </h1>
+    <div class="group" id="presets" role="group" aria-label="Swing presets"></div>
+    <a href="/">← Match Lab</a>
+  </header>
+
+  <main>
+    <aside aria-label="Strike settings">
+      <section>
+        <h2>Ball contact <span id="contact-status" role="status"></span></h2>
+        <canvas id="contact" role="img" title="Drag to set the strike point"></canvas>
+        <p>Drag the point or adjust the offsets.</p>
+        <div id="offsets"></div>
+      </section>
+      <section>
+        <h2>Foot swing</h2>
+        <div id="swing"></div>
+      </section>
+      <section>
+        <h2>Conditions</h2>
+        <div class="row">
+          <label for="surface">Surface</label>
+          <select id="surface">
+            <option value="dry">Dry grass</option>
+            <option value="slick">Slick grass</option>
+            <option value="slow">Slow grass</option>
+          </select>
+        </div>
+        <div id="wind"></div>
+      </section>
+    </aside>
+
+    <article aria-label="Shot replay">
+      <div id="stage">
+        <canvas id="pitch" aria-label="3D ball trajectory"></canvas>
+        <div id="error" role="alert" hidden>Enable WebGL 2 in your browser to see the pitch.</div>
+        <div class="hud">
+          <span id="state"></span>
+          <div class="group" id="cameras" role="group" aria-label="Camera"></div>
+        </div>
+        <div class="legend">
+          <label><input type="checkbox" id="forecast" checked /> Forecast</label>
+          <span>Bounce</span>
+        </div>
+        <div class="hud data">
+          <span><b id="speed-live"></b> m/s</span>
+          <span><b id="height-live"></b> m high</span>
+        </div>
+      </div>
+
+      <dl aria-label="Shot results">
+        <div><dt>Launch speed</dt><dd><b id="launch"></b> m/s</dd></div>
+        <div><dt>Launch spin</dt><dd><b id="spin"></b> rpm</dd></div>
+        <div><dt>Peak height</dt><dd><b id="peak"></b> m</dd></div>
+        <div><dt>Range</dt><dd><b id="range"></b> m</dd></div>
+        <div><dt>Bounces</dt><dd><b id="bounces"></b></dd></div>
+      </dl>
+
+      <footer>
+        <input id="seek" type="range" min="0" value="0" aria-label="Seek to tick" />
+        <div class="transport">
+          <button id="play" aria-label="Kick">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path id="icon" d="M6 3v18l15-9z"/></svg>
+            <span>Kick</span>
+          </button>
+          <button id="reset" aria-label="Reset to start" title="Reset to start (R)">
+            <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+          </button>
+          <button id="prev" aria-label="Previous tick" title="Previous tick (←)">
+            <svg viewBox="0 0 24 24"><path d="M19 5v14L9 12zM5 5v14"/></svg>
+          </button>
+          <button id="step" aria-label="Next tick" title="Next tick (→)">
+            <svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM19 5v14"/></svg>
+          </button>
+          <span class="time"><b id="time"></b> / <span id="duration"></span> s</span>
+          <span id="tick"></span>
+          <div class="group" id="speeds" role="group" aria-label="Playback speed"></div>
+        </div>
+      </footer>
+    </article>
+  </main>
+  <script type="module" src="/src/ball.ts"></script>
+</body>
+</html>

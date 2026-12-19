@@ -76,6 +76,18 @@ try {
   assert.equal((await state()).speed,2)
   await page.click('#play')
   await page.waitForFunction(() => window.__MATCH__.getState().tick > 2)
+  // Scrubbing a shot should draw a travelled path on the pitch.
+  await page.setViewportSize({width:1280, height:800})
+  await page.click('a[href="/ball.html"]')
+  await page.waitForFunction(() => window.__BALL__)
+  await page.locator('#seek').press('PageUp')
+  const shotPng = await page.locator('#pitch').screenshot({path:'artifacts/trajectory.png'})
+  const pixels = await sharp(shotPng).removeAlpha().raw().toBuffer()
+  let trail = 0
+  for (let i = 0; i < pixels.length; i += 3) {
+    if (pixels[i] > 190 && pixels[i+1] > 220 && pixels[i+2] < 115) trail++
+  }
+  assert(trail > 150, 'Expected a visible yellow trail after seeking')
   assert.deepEqual(errors,[])
 } finally {
   await browser?.close()

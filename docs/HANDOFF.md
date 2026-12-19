@@ -2,9 +2,13 @@
 
 Read [the roadmap](ROADMAP.md). Pick one ready brief and keep changes within its assigned files. Record sources, assumptions and any decision needed. Each brief can proceed independently. Return a link and a short account of what changed. Keep implementation proposals separate from agreed decisions.
 
+## Before adding any behavior
+
+**Can the existing model already produce this behavior?** Trace what the player observed, what they intended and what their body could actually do. If a cause is missing, add a mechanism that works across situations. For example, if a shoulder bump changes the boot's path and the resulting contact sends the ball wide, an extra accuracy penalty would count the bump twice.
+
 ## What agents can build now
 
-The [motion preview](../README.md) is the integration point. All four scenarios use the same playback, camera and frame format. The 24-second loop in `src/fixtures.ts` is a test input. No match intelligence or physics decisions have been made by this release.
+The [motion preview](../README.md) is the integration point. All four scenarios use the same playback, camera and frame format. The 24-second loop in `src/fixtures.ts` is a test input. [Ball Lab](../ball.html) provides an isolated strike and ball motion test rig. [Human biomechanics](biomechanics.md) is design only, with implementation pending.
 
 | Owner | Delivered | Verification |
 | --- | --- | --- |
@@ -48,4 +52,4 @@ Sketch one desktop flow from kickoff through a change, evidence and a rematch. I
 
 ## When a decision is settled
 
-Update the roadmap, name the smallest deliverable it unlocks, list the proof of completion and give it an owner. Keep unrelated work moving. Contact physics, perception and player decisions await design alignment. For future builds use `source /workspace/Footbal-Manager/cloud/env.sh` and WebGL 2 for headless checks. The [cloud smoke test](../cloud/README.md) verifies tools only.
+Update the roadmap, name the smallest deliverable it unlocks, list the proof of completion and give it an owner. Keep unrelated work moving. Perception and player decisions await design alignment. For future builds use `source /workspace/Footbal-Manager/cloud/env.sh` and WebGL 2 for headless checks. The [cloud smoke test](../cloud/README.md) verifies tools only.
