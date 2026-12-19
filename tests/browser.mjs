@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { createServer } from 'vite'
+import sharp from 'sharp'
+import { sample, scenarios } from '../src/fixtures.ts'
+
+const server = await createServer({server:{host:'127.0.0.1', port:0, open:false}})
+let browser
+try {
+  await server.listen()
+  browser = await chromium.launch({
+    executablePath:process.env.GAME_CHROMIUM ?? '/usr/bin/chromium',
+    args:['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  })
+  const page = await browser.newPage({ viewport: { width:1280, height:800 } })
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+  await page.goto(server.resolvedUrls.local[0])
+  await page.waitForFunction(() => window.__MATCH__?.getState().tick > 0, undefined, {timeout:15000})
+  const state = () => page.evaluate(() => window.__MATCH__.getState())
+  const shot = async name => {
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+    const png = await page.screenshot({path:'artifacts/' + name + '.png'})
+    const bounds = await page.locator('canvas').boundingBox()
+    const rgb = await sharp(png).extract({left: Math.ceil(bounds.x), top: Math.ceil(bounds.y),
+      width: Math.floor(bounds.width), height: Math.floor(bounds.height)}).removeAlpha().raw().toBuffer()
+    let grass = 0, amber = 0, blue = 0
+    for (let i=0; i<rgb.length; i+=3) {
+      const [r,g,b] = [rgb[i], rgb[i+1], rgb[i+2]]
+      if (g > 75 && g > r*1.6 && g > b*1.2) grass++
+      if (r > 175 && g > 120 && b < 80) amber++
+      if (b > 155 && r < 75 && g < 130) blue++
+    }
+    console.log(name, {grass,amber,blue})
+    assert(grass > rgb.length/30 && amber > 20 && blue > 20, 'Expected grass and both kits')
+    return rgb
+  }
+  await page.click('#play')
+  assert((await state()).paused)
+  await page.click('#reset')
+  const initial = await state()
+  assert.equal(initial.tick,0)
+  const before = await shot('full')
+  await page.click('#step')
+  assert.equal((await state()).tick,1)
+  await page.evaluate(() => window.__MATCH__.step(79))
+  const {paused, scenario, seed, speed, ...frame} = await state()
+  assert.deepEqual(frame,sample(scenarios[0],80,seed))
+  const after = await shot('moved')
+  assert(!before.equals(after))
+  await page.click('#reset')
+  assert.deepEqual(await state(),initial)
+  await page.locator('#seek').press('End')
+  assert.equal((await state()).tick,479)
+  await page.locator('#seek').press('Home')
+  assert.deepEqual(await state(),initial)
+  for (const layout of scenarios.slice(1)) {
+    await page.getByRole('button', {name:layout.name,exact:true}).click()
+    assert.equal((await state()).scenario,layout.id)
+    await shot(layout.id)
+  }
+  await page.click('#camera')
+  await page.click('#inspect')
+  await page.fill('#seed','42')
+  await page.click('#apply')
+  assert.equal((await state()).seed,42)
+  await page.selectOption('#subject','home-9')
+  await shot('inspect')
+  await page.click('#close')
+  await page.getByRole('button',{name:'11v11'}).click()
+  await page.setViewportSize({width:390,height:844})
+  await shot('portrait')
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  await page.getByRole('button',{name:'2×'}).click()
+  assert.equal((await state()).speed,2)
+  await page.click('#play')
+  await page.waitForFunction(() => window.__MATCH__.getState().tick > 2)
+  assert.deepEqual(errors,[])
+} finally {
+  await browser?.close()
+  await server.close()
+}

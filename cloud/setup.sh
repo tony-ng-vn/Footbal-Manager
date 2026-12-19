@@ -21,3 +21,8 @@ cmake --version
 npm ci --prefer-offline --no-audit --no-fund
 sha256sum package.json package-lock.json >node_modules/.game-lock
 node -p 'process.version' >node_modules/.game-node
+
+# Install the viewer with its own lockfile, independent of the tool package.
+cd ..
+npm ci --prefer-offline --no-audit --no-fund
+sha256sum package.json package-lock.json >node_modules/.viewer-lock

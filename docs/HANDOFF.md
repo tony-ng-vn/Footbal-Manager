@@ -1,8 +1,30 @@
 # Independent agent briefs
 
-Read [the roadmap](ROADMAP.md). Pick one ready brief and keep changes within its output file. Record sources, assumptions and any decision needed. Each brief can proceed independently. Return a link and a short account of what changed. Keep implementation proposals separate from agreed decisions.
+Read [the roadmap](ROADMAP.md). Pick one ready brief and keep changes within its assigned files. Record sources, assumptions and any decision needed. Each brief can proceed independently. Return a link and a short account of what changed. Keep implementation proposals separate from agreed decisions.
 
-## Ready for parallel work on M1
+## What agents can build now
+
+The [motion preview](../README.md) is the integration point. All four scenarios use the same playback, camera and frame format. The 24-second loop in `src/fixtures.ts` is a test input. No match intelligence or physics decisions have been made by this release.
+
+| Owner | Delivered | Verification |
+| --- | --- | --- |
+| Scenario agent | Seeded 11v11, 1v1, 2v2 and 5v5 samples | Fixture tests for repeatability, populations and bounds |
+| Playback agent | Fixed ticks, interpolation, speed and pause | Same tick across frame rates and isolated snapshots |
+| Ground agent | Pitch, goals and stands | WebGL 2 full view |
+| Player agent | Articulated figures, ball and shadows | Both teams visible in close and wide views |
+| Integration | Shell, inspector, cameras, offline setup and browser test | WebGL 2 captures and browser vs Node state comparison |
+
+### Next independent implementation briefs
+
+Each owner can start from the same commit. Use the existing types, samples and Node test runner. Keep the lab working and avoid coupling any module to the fixture paths, loop length or team names.
+
+- **State validation** — Own `src/validate.ts` and `tests/validate.test.ts`. Check finite values, unique player IDs, nonnegative ball clearance, stable tick sequence and scenario counts for fixture playback. Prove failures with deliberately broken samples. Keep pitch exits legal for future throw-ins.
+- **Replay comparison** — Own `src/compare.ts` and `tests/compare.test.ts`. Compare two ordered streams of integer-tick frames. Report the first mismatched tick, player ID or ball, field and values. Verify equality, swapped array order, a one-tick perturbation and truncated input. Leave future hidden state comparison open.
+- **Performance baseline** — Own `tools/bench.ts` and `docs/bench.md`. Run each layout headlessly with fixed seeds and a warm-up. Report runtime, machine, ticks per second and repeatability. Label the numbers as playback cost only. No football performance claims.
+
+The [observation format](../src/types.ts) is a boundary for drawing and testing. A future engine owns physical state, private knowledge, contact substeps and decisions. It will advance independently of rendering and emit frames. Never use cosmetic model sizes, gait, or the demo ball path to resolve play.
+
+## Parallel design and research
 
 Start from the [observer review](observer.md). A and B can proceed independently. C belongs to M2.
 
@@ -26,4 +48,4 @@ Sketch one desktop flow from kickoff through a change, evidence and a rematch. I
 
 ## When a decision is settled
 
-Update the roadmap, name the smallest deliverable it unlocks, list the proof of completion and give it an owner. Keep unrelated work moving. Game implementation awaits design alignment. For future builds use `source /workspace/Footbal-Manager/cloud/env.sh` and WebGL 2 for headless checks. The [cloud smoke test](../cloud/README.md) verifies tools only.
+Update the roadmap, name the smallest deliverable it unlocks, list the proof of completion and give it an owner. Keep unrelated work moving. Contact physics, perception and player decisions await design alignment. For future builds use `source /workspace/Footbal-Manager/cloud/env.sh` and WebGL 2 for headless checks. The [cloud smoke test](../cloud/README.md) verifies tools only.

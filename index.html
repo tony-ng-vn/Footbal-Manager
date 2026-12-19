@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#101719" />
+  <title>Match Lab • Motion preview</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 36 30" width="36" height="30" aria-hidden="true">
+        <path fill="currentColor" d="M8 1h27l-7 28H1z"/>
+        <g fill="none" stroke="#101719" stroke-width="2">
+          <path d="m21.5 1-7 28M6 9h5l-3 12H3m27 0h-5l3-12h5"/>
+          <circle cx="18" cy="15" r="5"/>
+        </g>
+      </svg>
+      <h1>Match Lab</h1><span class="badge" title="Scripted motion for testing the viewer">Motion preview</span>
+    </div>
+    <div class="group" id="layouts" role="group" aria-label="Scenario"></div>
+    <button id="inspect" aria-expanded="false" aria-controls="panel" title="Inspector (F3)">
+      <svg viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+      <span>Inspect</span>
+    </button>
+  </header>
+  <main>
+    <canvas aria-label="3D football pitch"></canvas>
+    <div id="error" role="alert" hidden>WebGL 2 is unavailable. Enable browser graphics acceleration to view the pitch.</div>
+    <aside id="panel" hidden>
+      <div class="between"><strong>Motion inspector</strong><button id="close" aria-label="Close inspector">×</button></div>
+      <p id="description"></p>
+      <p>Scripted motion only. No decisions or contact physics yet.</p>
+      <form>
+        <label for="seed">Replay seed</label>
+        <div class="row">
+          <input id="seed" type="number" min="0" max="4294967295" step="1" required />
+          <button id="apply">Restart</button>
+        </div>
+      </form>
+      <label for="subject">Track position</label>
+      <select id="subject"></select>
+      <pre id="coords"></pre>
+      <small>Metres from centre • 20 ticks/s</small>
+    </aside>
+  </main>
+  <footer>
+    <input id="seek" type="range" min="0" value="0" aria-label="Seek in 24-second motion loop" />
+    <div id="controls">
+      <div class="teams"><span>Amber</span><span>Cobalt</span></div>
+      <div class="transport">
+        <button id="reset" title="Restart loop (R)" aria-label="Restart loop">
+          <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+        </button>
+        <button id="play" aria-label="Pause">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+            <path id="play-icon" d="M5 4h5v16H5zM14 4h5v16h-5z"/>
+          </svg>
+        </button>
+        <button id="step" title="Next tick (→)" aria-label="Next tick">
+          <svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM19 5v14"/></svg>
+        </button>
+        <time id="time">00:00</time><span class="duration">/ 00:24</span>
+        <div class="group" id="speeds" role="group" aria-label="Playback speed"></div>
+      </div>
+      <button id="camera" title="Switch camera (C)">
+        <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Tactical</span>
+        <svg viewBox="0 0 24 24"><path d="m8 5 4-3 4 3M8 19l4 3 4-3"/></svg>
+      </button>
+    </div>
+  </footer>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

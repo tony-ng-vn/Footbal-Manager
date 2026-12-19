@@ -1,7 +1,7 @@
 # Browser game development on Codex
 
 Run from /workspace/Footbal-Manager on the Debian 13 amd64 Codex image.
-The repository currently describes a game. These checks use generated fixtures.
+The cloud smoke checks use generated fixtures. Run the root browser test for the motion viewer.
 No game server or credentials are required.
 
 | Phase | Bash command |
@@ -13,7 +13,7 @@ No game server or credentials are required.
 
 Setup uses the base tools listed below and downloads from registry.npmjs.org,
 pypi.org, files.pythonhosted.org and deb.debian.org. It needs no root access.
-Keep cloud/.tools and cloud/node_modules in the snapshot. Maintenance skips
+Keep node_modules, cloud/.tools and cloud/node_modules in the snapshot. Maintenance skips
 installation for an unchanged Node version and intact top-level dependencies
 with matching manifests. Run setup again for a forced refresh. Use setup online
 after changing dependencies. The cached tools do not cover arbitrary new packages.
@@ -40,11 +40,9 @@ install would block downloads.
   Use small scenes, fixed simulation ticks, seeded tests and low-resolution
   captures. Measure frame rates on actual target hardware.
 - Base Node 24.22.3, npm 11.19.1 and pnpm 11.25.0 are available. Use npm ci
-  here. The isolated cloud package supplies Vite, Three.js, Rapier 3D with
+  here. The separate cloud tools package supplies Vite, Three.js, Rapier 3D with
   embedded WASM, Playwright Core, Sharp, pixelmatch and glTF Transform.
-  Put experiments under cloud/ to resolve these imports. Give a future game
-  package its own locked dependencies and add its install to setup before
-  going offline. Bundle local assets and decoders instead of using a CDN.
+  Put experiments under cloud/ to resolve these imports. The viewer uses the repository root lockfile. Setup installs both packages. Bundle local assets and decoders instead of using a CDN.
 - Prefer WebGL 2 for interactive previews here. For WebGPU use Three's
   WebGPURenderer and keep a WebGL fallback. Test the actual backend.
   Chromium 156 with SwiftShader failed direct WebGPU presentation on this

@@ -1,0 +1,100 @@
+:root {
+  color-scheme: dark;
+  font: 14px system-ui, sans-serif;
+  background: #101719;
+  color: #f5f7f6;
+  --accent: #c8fa64;
+  --muted: #a3b1b7;
+  --line: #303c40;
+  --bar: 68px;
+}
+* { box-sizing:border-box }
+body { margin:0; height:100dvh; display:grid; grid-template-rows:auto 1fr auto }
+button,input,select { color:inherit; font:inherit; font-weight:550 }
+button, .row, .brand, .group, .teams, .transport, .between {
+  display:flex; align-items:center; gap:9px;
+}
+button {
+  cursor:pointer; justify-content:center; background:none;
+  border:1px solid transparent; min-height:36px; border-radius:8px; padding:0 12px;
+}
+button:hover,button[aria-expanded=true] { background:#2c393e }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+button svg { width:19px; height:19px }
+svg:not([fill]) { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+header,#controls {
+  display:grid; align-items:center; grid-template-columns:1fr auto 1fr;
+  padding:0 clamp(12px,2vw,36px); min-height:var(--bar); gap:10px;
+}
+header { border-bottom:1px solid var(--line) }
+.brand svg { color:var(--accent); stroke:none }
+h1 { font-size:20px; letter-spacing:-.85px; margin:0; white-space:nowrap }
+.badge { color:var(--muted); font-size:12px; border-left:1px solid var(--line); margin-left:6px; padding-left:15px }
+.group { background:#080f11; border:1px solid #293236; border-radius:10px; padding:3px; gap:2px }
+.group button { font-size:13px; min-width:63px; min-height:31px; color:var(--muted); border-radius:6px }
+.group button[aria-pressed=true] { background:#304043; color:white }
+#layouts button[aria-pressed=true] { color:var(--accent) }
+#inspect,#camera { border-color:var(--line); justify-self:end; font-size:13px }
+main { position:relative; min-height:0; overflow:hidden; background:#112626 }
+canvas { display:block; width:100%; height:100% }
+#error { position:absolute; inset:45% 10% auto; text-align:center }
+aside {
+  position:absolute; right:16px; top:16px; max-height:calc(100% - 32px); overflow:auto;
+  width:min(300px, 100% - 32px); background:#101719f5; border:1px solid #435357;
+  padding:14px 18px 20px; border-radius:14px; box-shadow:0 14px 36px #00101250;
+}
+.between { justify-content:space-between }
+#close { font-size:22px; color:var(--muted) }
+p,small,.duration { color:var(--muted); line-height:1.5 }
+label { display:block; margin:18px 0 7px; font-size:13px }
+#seed,select,#apply { border:1px solid #455457; border-radius:6px; padding:8px; background:#203033 }
+#seed,select { width:100%; min-width:0 }
+#apply { color:var(--accent); padding:8px 14px }
+pre { line-height:1.7; color:var(--accent); margin-bottom:4px }
+footer { position:relative }
+#seek {
+  appearance:none; display:block; width:100%; height:18px; position:absolute;
+  top:-9px; margin:0; cursor:pointer; background:transparent; accent-color:var(--accent);
+}
+#seek::-webkit-slider-runnable-track {
+  height:3px; background:linear-gradient(to right,var(--accent) var(--progress),#435052 var(--progress));
+}
+#seek::-webkit-slider-thumb {
+  appearance:none; height:11px; width:11px; margin-top:-4px; border-radius:50%; background:var(--accent)
+}
+.teams { gap:20px; font-size:13px; font-weight:600 }
+.teams span::before { content:""; display:inline-block; width:10px; height:10px; margin-right:7px; background:#ffc331; border-radius:50% }
+.teams span+span::before { background:#4275ff }
+.transport { gap:4px; font-variant-numeric:tabular-nums }
+#reset,#step { padding:0 8px }
+#play { background:var(--accent); color:#101719; width:41px; height:41px; border-radius:50%; padding:0 }
+#play:hover { background:#ddff95 }
+time { margin-left:8px; font-weight:650 }
+#speeds { margin-left:16px }
+#speeds button { min-width:43px; padding:0 6px; font-size:12px }
+#camera svg:last-child { width:13px; color:var(--muted) }
+@media(max-width:900px) {
+  .badge,.teams { display:none }
+  #controls { grid-template-columns:auto auto; justify-content:space-between }
+}
+@media(max-width:680px) {
+  :root { --bar:54px }
+  header,#controls { grid-template-columns:auto auto; justify-content:space-between; padding-block:8px }
+  .badge { display:block; font-size:11px; padding-left:8px; margin:0 }
+  h1 { font-size:17px }
+  .brand svg { width:28px }
+  #layouts { grid-row:2; grid-column:1/-1; justify-content:space-evenly }
+  #layouts button { flex:1 }
+  #inspect span,.duration { display:none }
+  #controls { row-gap:0 }
+  .transport { display:contents }
+  #controls { grid-template-columns:auto auto auto 1fr auto; gap:4px }
+  #speeds { grid-column:1/-1; grid-row:2; justify-content:space-evenly; margin:5px 0 0 }
+  #speeds button { flex:1 }
+  #camera { padding:0 5px; gap:4px }
+  #camera svg:last-child { display:none }
+}
+@media(max-height:500px) {
+  :root { --bar:51px }
+  .duration,.badge { display:none }
+}
