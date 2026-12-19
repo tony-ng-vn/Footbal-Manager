@@ -2,7 +2,9 @@
 
 Read [the roadmap](ROADMAP.md). Pick one ready brief and keep changes within its output file. Record sources, assumptions and any decision needed. Each brief can proceed independently. Return a link and a short account of what changed. Keep implementation proposals separate from agreed decisions.
 
-## Ready for parallel work
+## Ready for parallel work on M1
+
+Start from the [observer review](observer.md). A and B can proceed independently. C belongs to M2.
 
 **A · Coaching evidence** → `docs/research/coaches.md`
 
@@ -10,7 +12,13 @@ Compare the three team-seasons in the roadmap. For each find a specific match se
 
 **B · Replay and inspection contract** → `docs/replay.md`
 
-Specify the smallest set of inputs, commands, snapshots and decision traces needed for M1. Show one illustrative possession with a tactical change, distinguish what a player perceived from the true state, and explain how to detect the first differing tick across headless, paused and accelerated playback. Cover how to keep debug information out of the manager UI. No engine or framework selection required.
+Specify the smallest set of inputs, commands, snapshots and decision traces needed for M1. Show one illustrative possession with an AI coach’s instruction, distinguish what a player perceived from the true state, and explain how to detect the first differing tick across headless, paused and accelerated playback. Cover how to keep debug information out of the manager UI. No engine or framework selection required.
+
+**D · Movement and contact** → `docs/physics.md`
+
+Describe a ground pass received at rest and while turning at speed. Hold ball speed and ability constant. Specify what to observe in the approach, touch and recovery, including a physically unreachable pass. Give a reproducible check that can expose instant turns, snapping or possession awarded before contact.
+
+## Later, when designing head coach controls
 
 **C · Matchday interaction** → `docs/matchday.md`
 

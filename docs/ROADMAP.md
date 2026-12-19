@@ -1,6 +1,6 @@
 # Football management game
 
-The first playable release should answer one question. After watching a full match, can I explain what my team tried, change something and see the difference?
+First watch a match between two autonomous teams. Can we understand the football and explain a surprise without intervening? Then take over as head coach and see whether a tactical change makes a visible difference.
 
 ## What we agreed
 
@@ -12,7 +12,7 @@ The first playable release should answer one question. After watching a full mat
 
 ## Decisions to take together, one per conversation step
 
-1. **Manager role** — What do I own, and what can staff handle?
+1. **Role settled for now** — Spectator in M1, head coach in M2. Wider club and career responsibilities can wait.
 2. **Weekly loop** — What do I do between matches? How quickly can I advance?
 3. **World and stakes** — Which clubs and competitions exist, and how is success judged?
 4. **Squad building** — How much control do I have over recruitment, money and staff?
@@ -24,7 +24,7 @@ The first playable release should answer one question. After watching a full mat
 | Milestone | Done when | Status |
 |---|---|---|
 | M0 · Shared direction | Decisions, research, acceptance criteria and independently assignable tasks are in the repo | Design handoff |
-| M1 · Watch one match | Two teams play to full time in 3D. A headless replay reproduces the events with identical inputs. A developer can inspect a decision and replay tuning changes. | Proposed technical preview |
+| M1 · Watch one match | Two AI coaches and 22 players complete a match in 3D without user input. Pass the [observer review](observer.md). A headless replay reproduces the events with identical inputs. A developer can inspect a decision and replay tuning changes. | Current design focus |
 | M2 · Manage one match | Choose a side, preview a change, adjust both shapes, inspect maps, read the brief and rematch. Pass the [playtest](playtest.md). | First playable target |
 | M3 · Run a season | Choose a club, advance weeks, delegate, save and resume, reach final standings and measure season time. | Scope open |
 | M4 · Build a career | Decisions about staff, players and resources have observable consequences across seasons. | Scope open |
