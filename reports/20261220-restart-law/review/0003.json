@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T09:40:32.803Z",
+  "branch": "integration/eleven",
+  "head": "bcc76d1f40c90e6bb37319b6fc80f9ac664a796a",
+  "text": "A live Law 11 false positive on bcc76d1, seed 83167, is stronger evidence than the old save case. At tick 5716 away-8 touches at 285.752619 s with away-9 beyond home-3 (-41.731 vs -41.427). Only home-5 touches next, 20 impulses over more than five seconds. He sees the ball on all 102 ticks 5723-5824, requests a pass from 5814, has control on entry, and at 291.222639 s (reporting tick 5825) plays a ball moving just 0.073 m/s with a prepared 8.591 m/s swing. The glancing contact is correctly recorded as touch, yet engine.ts:174-175 equates deliberate with strike. The old flag survives and penalizes away-9 at 5846, 6.54 s after the last teammate touch. Replaying all 9,660 contact decisions through offside.ts reproduces all four calls. Changing only deliberate at 5825 removes just 5846. Both full streams agree on poses and events. Control case 105047 has home-5 deflecting an 8.44 m/s shot 4.75 ms after away-9 kicks it. Keep that flag for 105079. Consider actual controlled, coordinated play at the touch even on a bad connection. Do not use intent, proximity or the control diagnostic alone as a reset, and preserve genuine saves. None of this seed's 2,012 strikes triggered the save heuristic. https://www.theifab.com/laws/latest/offside/\nThis is a referee counterfactual on fixed contacts. I have not predicted the subsequent game. I am testing the save decision on controlled incoming paths."
+}
