@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { observeMinute, duration } from './observe.ts'
+import { limits } from './forecast.ts'
 
 type Fixture = {
   seed: number, opening: 0 | 1, offside: boolean, teams: { plan: { press: number } }[]
@@ -13,6 +14,8 @@ type Engine = {
 // The full-pitch engine is supplied by the reviewed research archive.
 const source = new URL('../../../../src/eleven/match.ts', import.meta.url)
 const { match, reference }: Engine = await import(source.href)
+const { running } = await import(new URL('../small-match/model.ts', source).href)
+assert.deepEqual({ speed: running.speed, acceleration: running.acceleration }, limits)
 
 export function opening(seed: number, verify: boolean) {
   const games = []
@@ -31,8 +34,9 @@ export function opening(seed: number, verify: boolean) {
 }
 
 if (import.meta.main) {
-  for (let seed = 78500000; seed <= 78500007; seed++) {
-    console.log(JSON.stringify(opening(seed, true)))
-    console.error('Verified opening', seed)
-  }
+  const [start, count, check] = process.argv.slice(2)
+  const first = Number(start), n = Number(count)
+  assert(Number.isSafeInteger(first) && Number.isSafeInteger(n) && n >= 1 && n <= 32)
+  assert(check === 'verify' || check === 'observe')
+  for (let seed = first; seed < first + n; seed++) console.log(JSON.stringify(opening(seed, check === 'verify')))
 }

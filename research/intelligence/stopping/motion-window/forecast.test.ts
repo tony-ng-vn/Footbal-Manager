@@ -1,10 +1,30 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { clearance, forecast, score } from './forecast.ts'
+import { clearance, combined, forecast, score } from './forecast.ts'
 
 const from = { x: 1, y: 1 }, to = { x: 4, y: 5 }
 const near = { id: 'n', x: 1, y: 4, vx: 8, vy: -4 }
 const far = { id: 'f', x: 40, y: 1, vx: 0, vy: 0 }
+
+test('two past intervals predict the next mean velocity under a constant acceleration', () => {
+  // At t = 0, v = (2, 1) m/s and a = (4, -2) m/s squared.
+  const result = combined({ vx: 1.9, vy: 1.05 }, { vx: 1.6, vy: 1.2 })
+  assert.ok(Math.abs(result.vx - 2.5) < 1e-12)
+  assert.ok(Math.abs(result.vy - .75) < 1e-12)
+})
+
+test('limit both vectors without changing direction or clipping an observed excess speed', () => {
+  const zero = { vx: 0, vy: 0 }
+  const turn = combined(zero, { vx: -3, vy: -4 })
+  assert.ok(Math.abs(turn.vx - .81) < 1e-12)
+  assert.ok(Math.abs(turn.vy - 1.08) < 1e-12)
+  const run = combined({ vx: 3, vy: 4 }, zero)
+  assert.ok(Math.abs(run.vx - 3.6) < 1e-12)
+  assert.ok(Math.abs(run.vy - 4.8) < 1e-12)
+  const bumped = { vx: -6, vy: 1 }
+  assert.deepEqual(combined(bumped, zero), bumped)
+  assert.deepEqual(combined(zero, zero), zero)
+})
 
 test('the lane includes both endpoints and a stationary target', () => {
   assert.equal(clearance(from, to, [{ x: -2, y: -3 }, { x: 10, y: 13 }]), 5)

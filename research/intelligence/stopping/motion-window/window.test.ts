@@ -20,12 +20,13 @@ test('only the observed motion changes when a passer can pair both earlier posit
   const observe = history()
   for (const [i, y] of [1.25, 1, .75, .75].entries()) observe(sample(i, y))
   const view = sample(4, 1), pristine = structuredClone(view)
-  const { early, late, still, paired } = observe(view, plan)!
+  const { early, late, still, paired, both } = observe(view, plan)!
   assert.equal(paired, 1)
   assert.deepEqual(late, features(view, plan))
   const replace = (vy: number) => features({ ...view, others: [view.others[0], { ...view.others[1], vy }] }, plan)
   assert.deepEqual(early, replace(-1.25))
   assert.deepEqual(still, replace(0))
+  assert.deepEqual(both, replace(6))
   assert.notDeepEqual(early, late)
   assert.deepEqual(view, pristine)
 })
@@ -43,6 +44,8 @@ test('stale tracks, whistles and missing private frames cannot supply a paired s
       assert.equal(result!.paired, 0)
       assert.deepEqual(result!.early, features(view, plan))
       assert.deepEqual(result!.still, result!.late)
+      assert.deepEqual(result!.both, result!.late)
+      assert.equal(result!.lane, null)
     }
   }
 })

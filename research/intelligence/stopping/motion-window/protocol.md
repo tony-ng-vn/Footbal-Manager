@@ -77,10 +77,11 @@ The pilot is descriptive and cannot support a gameplay change.
 ## Run the pilot
 
 Run from the project root with Node 24.13.0, the version used for this study.
-Fetch the reviewed engine by ID only if the commit is missing.
+Fetch only the missing revisions of the reviewed engine and pilot.
 The pilot prints the location of its temporary archive and writes one JSON line per opening to `observations.jsonl` there.
 
 ```sh
 git fetch --no-tags --no-write-fetch-head --refmap= origin 8667a19e28fb907eed5966f78d9a73d415ee8819
+git fetch --no-tags --no-write-fetch-head --refmap= origin 0486d1e449535fefc6924b20330f8bbcfc3932c6
 bash research/intelligence/stopping/motion-window/pilot.sh
 ```

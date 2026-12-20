@@ -63,7 +63,7 @@ export function observeMinute(focal: Team, play: (observe?: Observe) => Iterable
       const rivals = view.others.filter(q => q.team !== focal).length
       const long = Math.hypot(plan.aim.x - view.ball.x, plan.aim.y - view.ball.y) > range
       const row: Row = { tick: frame.tick, player: p.id, rivals, long, ...choices(input), gap: null }
-      if (!row.paired) assert(row.early === row.late && row.still === row.late)
+      if (!row.paired) assert(row.early === row.late && row.still === row.late && row.combined === row.late)
       rows.push(row)
       if (input.lane) pending.push({ row, lane: input.lane })
     }

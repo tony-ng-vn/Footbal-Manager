@@ -5,9 +5,10 @@ import { TICK_HZ } from '../../../../src/types.ts'
 import type { Belief, Intent, Point } from '../../../../src/small-match/model.ts'
 import { features } from '../../../small-match/release/policy.ts'
 import { start } from '../last-seen/sight.ts'
-import { forecast } from './forecast.ts'
+import { combined, earlier, recent, forecast } from './forecast.ts'
 
-const long = TICK_HZ / 5, short = TICK_HZ / 20
+const long = TICK_HZ * earlier, short = TICK_HZ * recent
+assert(Number.isInteger(long) && Number.isInteger(short) && short > 0)
 type Positions = Map<string, Point>
 
 export function history() {
@@ -29,7 +30,7 @@ export function history() {
     records.set(tick, seen)
     if (!plan) return
 
-    const early = others.slice(), still = others.slice()
+    const early = others.slice(), still = others.slice(), both = others.slice()
     const matched: number[] = []
     for (const [i, p] of others.entries()) {
       if (!seen.has(p.id)) continue
@@ -43,6 +44,7 @@ export function history() {
       }
       assert.deepEqual(motion(b, short), { vx: p.vx, vy: p.vy })
       early[i] = { ...p, ...motion(a, long) }
+      both[i] = { ...p, ...combined(p, early[i]) }
       still[i] = { ...p, vx: 0, vy: 0 }
       matched.push(i)
     }
@@ -58,12 +60,12 @@ export function history() {
       return input
     }
     const lane = paired ? forecast(view.ball!, plan.aim!, matched.map(i => others[i]), matched.map(i => early[i])) : null
-    return { paired, early: score(early), late, still: score(still), lane }
+    return { paired, early: score(early), late, still: score(still), both: score(both), lane }
   }
 }
 
-export function choices({ early, late, still, paired }: NonNullable<ReturnType<ReturnType<typeof history>>>) {
+export function choices({ early, late, still, paired, both }: NonNullable<ReturnType<ReturnType<typeof history>>>) {
   const differs = (input: typeof late) => input.context.some((v, i) => v !== late.context[i])
-  return { paired, changed: differs(early), stopped: differs(still),
-    early: start(early), late: start(late), still: start(still) }
+  return { paired, changed: differs(early), stopped: differs(still), added: differs(both),
+    early: start(early), late: start(late), still: start(still), combined: start(both) }
 }
