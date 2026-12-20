@@ -19,10 +19,32 @@ export function readSweep(incident,start,end) {
   }
 }
 
+// A ball can leave a loaded foot and come back off a post or a second
+// player inside one step. Recoil changes the chord after each impact.
+export function readBoundary(fraction,ball,start,end,frame = true) {
+  const samples = active?.row?.boundaries
+  if (!samples) return
+  const feet = start.map((a,i)=>({
+    x:a.x+fraction*(end[i].x-a.x), y:a.y+fraction*(end[i].y-a.y),
+  }))
+  samples.push({ fraction,frame,position:{ ...ball.position },feet })
+}
+
+// The solver keeps this short continuation private. The next step starts
+// from the yielded boot, which may differ from the extrapolated endpoint.
+export function readRecoil(i,start,end) {
+  const sample = active?.row?.boundaries?.at(-1)
+  if (!sample || (1-sample.fraction)*DT<=1e-9) return
+  const a = start[i], b = end[i]
+  sample.recoil ??= {}
+  sample.recoil[i] = { x:b.x,y:b.y,vx:(b.x-a.x)/DT,vy:(b.y-a.y)/DT }
+}
+
 // Called after the single-precision commit but before recoil or another
 // substep can change the path. Preserve resolve()'s original impulse order.
 export function readImpact(fraction,incident,outgoing,impulses,start,end) {
   if (!active) return
+  readBoundary(fraction,incident,start,end,false)
   const { step, hits } = active
   const delta = (a,b) => ({ x:b.x-a.x, y:b.y-a.y, z:b.z-a.z })
   const scale = (v,s) => ({ x:v.x*s, y:v.y*s, z:v.z*s })
@@ -67,9 +89,12 @@ export async function recorder() {
         source = source.replace(anchor,anchor+'\n'+line)
       }
       after('  const contacts: Contact[] = []','  readSweep(ball,start,end)')
+      after('      elapsed += remaining * obstacle.frame.fraction',
+        '      readBoundary(elapsed,ball,start,end)')
       after('    ball = resolved.ball\n    roundImpact(ball)',
         '    readImpact(elapsed,incident,ball,resolved.impulses,start,end)')
-      source = 'import {readSweep,readImpact} from '+JSON.stringify(import.meta.url)+'\n'+source
+      after('      last = players[index].team','      readRecoil(index,start,end)')
+      source = 'import {readSweep,readImpact,readBoundary,readRecoil} from '+JSON.stringify(import.meta.url)+'\n'+source
       attached = true
       return { ...result,source }
     },
@@ -81,7 +106,7 @@ export async function recorder() {
   } finally {
     hook.deregister()
   }
-  return function run({ options,from },{ keep = () => true, legs } = {}) {
+  return function run({ options,from },{ keep = () => true, legs, boundaries = false } = {}) {
     const hits = [], rows = []
     let step = (from?.tick ?? 0)*substeps, row, spent
     function motor() {
@@ -92,6 +117,7 @@ export async function recorder() {
         row = start ? { step, before:start, players:players.map(p => ({ ...p })),
           commandTick:Math.floor(step/substeps), raw:boots.map(b => ({ ...b })),
           preparation:legs && players.map(p => legs.get(p.id)?.preparationSteps) } : undefined
+        if (row && boundaries) row.boundaries = []
         if (row) rows.push(row)
         active = { step:step++,hits,row }
         return boots

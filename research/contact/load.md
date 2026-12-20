@@ -1,0 +1,53 @@
+# Did the ball actually leave the foot?
+
+**In the worst 0.59 m stroke burst, two players made 25 contacts in 100 ms.** At 20 of those, the same boot had been against the ball with no observed clearance since its previous contact. This is a physical observation. It cannot decide whether someone deliberately played the ball twice.
+
+At [d85d8c3](https://github.com/tony-ng-vn/Footbal-Manager/tree/d85d8c3), test the idea that most extra impulses in the [longer stroke](stroke.md#five-more-centimetres-to-brake) come from sustained pressure. Keep the original event order. Check the physical position at the end of each 120 Hz step after the ankle yields, and at each intervening collision using the **current** boot trajectory after recoil. Treat simultaneous impacts as a group. The replay, motor and solver are unchanged.
+
+- **Separated** means at least one sample shows a centre distance over 212 mm (110 mm ball + 100 mm effective boot + 2 mm compliance) or a ball bottom above 120 mm.
+- **Loaded** means at least one sample and none showing separation. The word describes measured proximity. It cannot exclude a briefer excursion between samples.
+- **First** starts a player's history at the beginning or after a break in play. **Unsampled** means no intervening state to decide. Keep these cases.
+
+| Three development minutes, 42, 1002, 1003 | Impulses | First | Separated | Loaded | Unsampled |
+|---|---:|---:|---:|---:|---:|
+| Original | 374 | 58 | 145 | 166 | 5 |
+| 0.54 m | 256 | 56 | 117 | 82 | 1 |
+| 0.59 m | 518 | 43 | 180 | 285 | 10 |
+
+The last row has 262 more impulses than the middle one. Of that difference 203 are in the loaded column. The plays diverged so these totals cannot identify individual causes. At 25.022–25.117 s in the last row on 42, events 46–70 had four observed separations and one unmeasured interval along with the 20 repeats. The sum of impulse magnitudes was 91.30 N s. Their vector sum was only (−0.056, 0.046, 0.018) N s. The forces oppose one another. Cumulative magnitude is neither energy nor ball momentum.
+
+## Where speed returns
+
+The [solver](../../src/small-match/rules/contact.ts) lets each boot recoil on its own trajectory until the step ends. The next motion uses the motor target and a saved ankle offset. After [the boot yields](../../src/small-match/ankle.ts) it retains no measured recoil velocity.
+
+Compare consecutive passive contacts of the same boot when loaded, in adjacent steps, with positive time remaining after the first impulse. Compare the private continuation to the **actual** next sweep. The median speed of the vector change was 0.121 m/s in 113 original pairs. The largest was **6.334 m/s**. On 1002 Home 9, events 109 → 111 at 49.748624 → 49.750000 s, velocity changed from (−5.672, 1.314) to (+0.528, 0.020) m/s. Endpoint discrepancy was only 0.865 mm. The largest position difference across all 113 was 9.47 mm. On 0.59 m the worst speed discontinuity was 4.010 m/s, at 42 events 50 → 51. These are effective boot velocities. The motor does not measure joint accelerations.
+
+**Controlled test.** Start 1.5 m behind a stationary ball and run straight through, without a swing. At 0.45 s keep running or ask to stop. The first touch at 0.446154 s is identical. One runner gives 87 impulses continuing and one braking. With a second runner mirrored at the ball, asking both to brake instead changes 18 impulses into 22. Both produce 241.69 N s summed magnitudes, zero ball speed, and maximum recoil jumps of 5.77 and 5.03 m/s. A low impulse count alone would give the wrong answer. The passive soft incoming ball, fast receipt and contest register 8, 22 and 8 impulses. The same physical starts, including the prior touch, agree at two and 22 players in both roster orders.
+
+## Full pitch
+
+Controlled kickoffs on `8667a19e28fb907eed5966f78d9a73d415ee8819` use the real movement solver and referee. The player runs from 1.5 m back toward a point 6 m beyond the ball. Keep the request through 0.50 s. At 0.5 m/s all 91 repeats follow a loaded foot. At 3 m/s the ball clears by 3.579 mm for just three steps and returns after 43.86 ms. At 4 m/s it clears by 101.098 mm. Both rosters and orders agree.
+
+At a defensive indirect beside the post, 15 mm of starting room gives a strike at 0.451261 s, a post at 0.452329 and a second contact at 0.453218. At the post the gap is +11.720 mm but by the end of that step it is −2 mm. With just 1 mm of starting room the post gap is only +0.781 mm. Neither a timer, a frame hit alone nor looking only at step endpoints distinguishes all these cases.
+
+**Separate autonomous evidence.** In the [published opening](eleven.md#autonomous-recording-separate-evidence), 142 physical events include 50 same-player repeats with no 20 Hz frame strictly between them. Among the other 82 repeats, 54 have a sampled clearance and 28 do not. The other ten events are first contacts for their players. No 120 Hz path or impulse is inferred from the archive.
+
+## Repeat
+
+Use Node 24, one low-priority CPU, no training. Each instrumented run compares its whole replay with ordinary execution. Results in `artifacts/contact/load-*.json` give zero-based event indices, pitch metres, seconds, velocities in m/s and signed impulse vectors in N s. For coupled impacts each individual change comes from the solver before rounding. In a single impact the ball's rounded momentum change is available.
+
+```bash
+source cloud/env.sh
+for mode in original damped follow; do
+  nice -n 16 node research/contact/load.mjs "$mode" 42 1002 1003
+done
+d=$(mktemp -d artifacts/contact/load-XXXXXX)
+git archive 8667a19e28fb907eed5966f78d9a73d415ee8819 src package.json | tar x -C "$d"
+mkdir -p "$d/research/contact"
+cp research/contact/{drills.ts,cases.mjs,load.mjs,recorder.mjs,comparison.mjs,stroke.mjs} "$d/research/contact"
+(cd "$d" && nice -n 16 node research/contact/load.mjs original --regulation)
+```
+
+## Next comparison
+
+Carry the post-contact boot velocity into the next movement update on the passive arm only. Compare with the unchanged solver and motor using identical commands. Limit recovery acceleration using the fitted foot's 130 m/s² braking scale. Do not change the ball, the support test, the impulse law, the passive restitution or the strike response. Compare the drive and brake cases, passive controls, offset misses, two and 22 with swapped roster, then the existing minutes. Require unchanged first contact, no new hit in a miss, lower peak discontinuity and cumulative squeeze without deeper penetration, plausible ankle travel and no hidden second hit. Check a new asymmetric approach with different initial speeds after freezing the candidate. Reject if it compromises reach or ordering. Do not spend selection or confirmation seeds on an unqualified motor.
