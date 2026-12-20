@@ -121,7 +121,7 @@ def render(result, drawings):
       <p>Each passer plays sixteen times against an unfamiliar defender.
       Every pass counts, including the first.
       Each player can remember only its own last four attempts.</p></div>
-    <div class="decision"><strong>Result</strong><p>{verdict}</p>
+    <div class="decision"><strong>Result against persistent opponents</strong><p>{verdict}</p>
       <small>We compared {result['episodes']:,} paired episodes.
       This 2v1 drill assumes exact velocities and two possible habits.</small></div>
   </div>
