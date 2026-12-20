@@ -140,3 +140,25 @@ Also remove the pressure response, while continuing to run the candidate and tra
 This tests whether a look helps simply because it changes ball observations.
 The primary tests are standard and combined under the original horizon.
 All other contrasts are descriptive.
+
+## Confirmation
+
+The primary results are [standard](results/standard.json) and [combined](results/combined.json).
+Both are independent of all earlier passes.
+The reported loss factor is the ratio of failures to retain per attempt, including unsuccessful receptions.
+The two paired tests pass for the whole player.
+They do not support a tenfold improvement in the contribution of gaze.
+On standard passes the previous player had 3254 failures and the revised player had 94.
+With new movement and previous gaze there were 126 failures.
+Putting only the new gaze on the original movement increased failures to 3422.
+On combined starts the corresponding counts were 6531, 387, 482 and 7049.
+
+Each output records 13 arms.
+The fields old and oldTrack use the original movement with original learned gaze or tracking.
+The field gazeOnly uses the new gaze with the original movement, while previous keeps the old gaze with the revised movement.
+All remaining arms use the revised movement.
+The fields centred and centredTrack remove the pressure adjustment, and fit127 is the frozen candidate.
+A positive retention contrast favours the first arm.
+The loss test uses old failures minus ten times new failures per 100 starts.
+The gaze test uses the new learned advantage over tracking minus ten times the old advantage over tracking.
+A negative original advantage has no positive factor interpretation.

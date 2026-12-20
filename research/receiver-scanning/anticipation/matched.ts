@@ -4,12 +4,12 @@ import type { Attention } from '../attention.ts'
 import { anticipate } from './receive.ts'
 import { scenario, type Condition } from './scenarios.ts'
 
-export type Arm = { gaze: (i: number) => Attention, original?: boolean }
+export type Arm = { gaze: (i: number) => Attention, original?: boolean, centred?: boolean }
 
 // Give each arm a fresh controller and the same physical opening. A failed
 // kick may never silently disappear from one arm's denominator.
 export function matched<K extends string>(first: number, n: number, condition: Condition,
-  arms: Record<K, Arm>) {
+  arms: Record<K, Arm>, retainFor = .6) {
   const keys = Object.keys(arms) as K[]
   const results = {} as Record<K, Outcome[]>
   for (const key of keys) results[key] = []
@@ -18,7 +18,10 @@ export function matched<K extends string>(first: number, n: number, condition: C
     let kick
     for (const key of keys) {
       const arm = arms[key]
-      const { outcome, events } = play(s, arm.gaze(i), { plan: arm.original ? undefined : anticipate() })
+      const { outcome, events } = play(s, arm.gaze(i), {
+        plan: arm.original ? undefined : anticipate(arm.centred ? { offset: 0 } : {}),
+        retainFor,
+      })
       const strike = events.find(e => e.kind === 'strike')
       if (key === keys[0]) kick = strike
       else assert.deepEqual(strike, kick, 'Mismatched strike at ' + (first + i))
