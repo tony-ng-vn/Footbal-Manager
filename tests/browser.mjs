@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import sharp from 'sharp'
+import { watch } from '../src/small-match/index.ts'
+import { TICK_HZ } from '../src/types.ts'
 import { sample, scenarios } from '../src/fixtures.ts'
 import { recordPossession, startingWorld } from '../src/possession.ts'
 
@@ -37,6 +39,27 @@ try {
     assert(grass > rgb.length/30 && amber > 20 && blue > 20, 'Expected grass and both kits')
     return rgb
   }
+  const match = watch(42)
+  const first = await state()
+  assert.equal(first.scenario, '3v3')
+  assert.equal(first.seed, match.seed)
+  assert.equal(await page.locator('#numbers button').count(), 6)
+  await page.click('#inspect')
+  const index = match.events.findIndex(e => e.kind === 'strike')
+  assert(index >= 0)
+  await page.selectOption('#event', String(index))
+  const tick = Math.ceil(match.events[index].time * TICK_HZ - 1e-9)
+  const strike = match.frames[tick]
+  assert.deepEqual((await state()).ball, strike.ball)
+  await shot('match-inspect')
+  assert.equal(await page.textContent('#reason'), strike.intents[strike.players.findIndex(p =>
+    p.id === match.events[index].player)].reason)
+  await page.locator('#seek').press('End')
+  await page.waitForFunction(() => document.querySelector('#status').textContent === 'Full time')
+  assert.equal(await page.textContent('#score'), match.frames.at(-1).score.join(' - '))
+  assert.equal((await state()).tick, match.frames.at(-1).tick)
+  await page.selectOption('#scenario', '?layout=possession')
+  await page.waitForFunction(() => window.__MATCH__?.getState().scenario === 'possession')
   await page.evaluate(() => window.__MATCH__.pause())
   assert((await state()).paused)
   const trace = () => page.evaluate(() => window.__MATCH__.getPossession())
