@@ -15,7 +15,7 @@ function paint(background?: HTMLCanvasElement) {
   const scale = 48
   canvas.width = turfWidth * scale
   canvas.height = turfDepth * scale
-  const c = canvas.getContext('2d')!
+  const c = canvas.getContext('2d', { willReadFrequently: !background })!
   c.translate(canvas.width / 2, canvas.height / 2)
   c.scale(scale, scale)
   if (!background) {
@@ -25,17 +25,40 @@ function paint(background?: HTMLCanvasElement) {
     c.drawImage(background, -turfWidth / 2, -turfDepth / 2, turfWidth, turfDepth)
   }
 
-  const arc = (u: number, v: number, r: number, start = 0, end = 2 * Math.PI) => {
-    c.beginPath()
-    c.arc(u, v, r, start, end)
-    c.stroke()
-  }
-  c.lineWidth = .075
+  // Draw the two ends from the same paths. Combining them with the outline
+  // keeps the goal lines a single width where the boxes meet them.
+  const fieldLines = new Path2D(), end = new Path2D()
+  fieldLines.rect(-x, -y, field.length, field.width)
+  fieldLines.moveTo(0, -y)
+  fieldLines.lineTo(0, y)
+  fieldLines.moveTo(3, 0)
+  fieldLines.arc(0, 0, 3, 0, Math.PI * 2)
+  end.rect(-x, -5, 5, 10)
+  end.rect(-x, -post - .85, 1.8, field.goalWidth + 1.7)
+  const a = Math.acos(1 / 2.3)
+  end.moveTo(5 - x, -Math.sin(a) * 2.3)
+  end.arc(4 - x, 0, 2.3, -a, a)
+  end.moveTo(-x + .53, -y)
+  end.arc(-x, -y, .53, 0, Math.PI / 2)
+  end.moveTo(-x, y - .53)
+  end.arc(-x, y, .53, -Math.PI / 2, 0)
+  for (const side of [-1, 1]) fieldLines.addPath(end, new DOMMatrix().scale(side, 1))
+
+  // Build a short linear ramp across the paint edge. The shader recovers
+  // the 75 mm stroke at half coverage, even when zoomed in on the arcs.
+  c.save()
   c.strokeStyle = '#fff'
-  c.strokeRect(-x, -y, field.length, field.width)
-  c.fillStyle = c.strokeStyle
-  c.fillRect(-.0375, -y, .075, field.width)
-  arc(0, 0, 3)
+  for (let pass = background ? 0 : 4; pass >= 0; pass--) {
+    c.globalAlpha = 1 / (pass + 1)
+    c.lineWidth = .075 + (background ? 0 : (pass - 2) * .024)
+    c.stroke(fieldLines)
+  }
+  c.restore()
+
+  c.fillStyle = '#fff'
+  c.strokeStyle = '#ffffff80'
+  c.lineWidth = .05
+  c.setLineDash([.26, .24])
   const spot = (u: number, radius: number) => {
     c.beginPath()
     c.arc(u, 0, radius, 0, Math.PI * 2)
@@ -43,20 +66,8 @@ function paint(background?: HTMLCanvasElement) {
   }
   spot(0, .09)
   for (const side of [-1, 1]) {
-    c.save()
-    c.scale(side, 1)
-    c.strokeRect(-x, -5, 5, 10)
-    c.strokeRect(-x, -post - .85, 1.8, field.goalWidth + 1.7)
-    spot(4 - x, .08)
-    const a = Math.acos(1 / 2.3)
-    arc(4 - x, 0, 2.3, -a, a)
-    arc(-x, -y, .53, 0, Math.PI / 2)
-    arc(-x, y, .53, -Math.PI / 2, 0)
-    c.lineWidth = .05
-    c.strokeStyle = '#ffffff80'
-    c.setLineDash([.26, .24])
-    c.strokeRect(2, -y - 1.55, 5.4, 1.15)
-    c.restore()
+    spot(side * (x - 4), .08)
+    c.strokeRect(side * 2, -y - 1.55, side * 5.4, 1.15)
   }
   return canvas
 }
