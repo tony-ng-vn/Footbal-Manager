@@ -98,3 +98,18 @@ Include a second random control that requests one look at a random time.
 Record whether an empty first view changes the next shoulder chosen.
 Split the primary panel by opening visibility and by the visible gap between ball and passer (below 1.5 m, 1.5 to 2 m, above 2 m).
 A difference in any of these subsets is descriptive.
+
+## Exploratory checks after confirmation
+
+Slower gaze improved possession while rarely taking the ball out of sight.
+On 4000 new starts from 47900000, suppress only peripheral defender sightings and leave ball sampling intact.
+Apply that intervention to both the learned and tracking arms at both slew rates.
+For the direction check, reflect only the defender and its initial facing, keeping the same passer, ball and receiver.
+When both initial views hide the defender and the player turns immediately, compare an opposite excursion by 800 ms between a sighting and an empty view at 200 ms.
+Keep each reflected pair as one observation.
+
+The response moves the intended boot centre by at most 25 mm.
+Use 4000 further openings from 48000000 to vary this command across zero, half, nominal and twice its size on both sides of each comparison.
+The sweep checks dependence on this one control parameter.
+It does not establish human precision.
+No fits or model selections followed the confirmation or these diagnostics.

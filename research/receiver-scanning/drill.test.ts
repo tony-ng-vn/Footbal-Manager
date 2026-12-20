@@ -52,3 +52,16 @@ test('only a sighted opponent can change the pressure response, with identical k
   }
   assert.ok(changed > 0)
 })
+
+test('removing peripheral defender samples preserves ball sensing and central sightings', () => {
+  const start = opening(47000011)
+  start.defender.x = start.receiver.x - 1.7
+  start.defender.y = start.receiver.y - 3
+  const first = play(start, fixed, { record: true }).frames[0].mind
+  assert.equal(first.defender?.seen.zone, 'edge')
+  const frames = play(start, fixed, { record: true, centralRival: true }).frames
+  assert.equal(frames[0].mind.defender, undefined)
+  assert.deepEqual(frames[0].mind.ball, first.ball)
+  assert.ok(frames.some(f => f.mind.defender?.seen.zone === 'focus'))
+  assert.ok(frames.every(f => f.mind.defender?.seen.zone !== 'edge'))
+})

@@ -40,7 +40,7 @@ export function opening(seed: number, panel: Panel = 'standard') {
 export type Start = ReturnType<typeof opening>
 type Frame = { tick: number, players: Runner[], ball: Point, boots: Point[], mind: Mind, look: Look, intent: Intent }
 type Event = { time: number, who: number, kind: 'touch' | 'strike' | 'control' | 'out', speed?: number }
-type Options = { record?: boolean, response?: Response, forgetDefender?: boolean }
+type Options = { record?: boolean, response?: Response, forgetDefender?: boolean, centralRival?: boolean }
 export type Scan = { at: number, side: Look, back: number | null, blind: number }
 const point = ({ x, y }: Point) => ({ x, y })
 
@@ -65,8 +65,13 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
   let end = 0
   for (let tick = 0; tick <= 4.5 * TICK_HZ; tick++) {
     const path = { ...point(ball.position), vx: ball.velocity.x, vy: ball.velocity.y }
-    const mind = attention.complete ? complete(self, gaze, path, passer, defender)
-      : remember(tick, capture({ self, passer, defender, ball: path }, gaze, lens))
+    let mind: Mind
+    if (attention.complete) mind = complete(self, gaze, path, passer, defender)
+    else {
+      const image = capture({ self, passer, defender, ball: path }, gaze, lens)
+      if (options.centralRival && image.defender?.zone === 'edge') delete image.defender
+      mind = remember(tick, image)
+    }
     if (options.forgetDefender && mind.defender?.age) delete mind.defender
     const terminal = tick === 4.5 * TICK_HZ || out || defenderControl !== null ||
       (control !== null && end >= control + .6 - 1e-8)
