@@ -2,7 +2,7 @@ import { nearbyPost } from './rules/frame.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { DT } from '../physics/types.ts'
 import { OFFSET } from '../possession.ts'
-import { running, swingLimit, type Boot, type Intent, type Motor, type Pitch, type Runner } from './model.ts'
+import { approachTime, running, swingLimit, type Boot, type Intent, type Motor, type Pitch, type Runner } from './model.ts'
 
 // Match the possession drill's ground limits. Contact uses a single effective
 // boot, with a separate prepared striking speed along the achieved heading.
@@ -37,7 +37,7 @@ function steer(p: Runner, intent: Intent, plant: Gait['plant']) {
     // Backpedal and sidestep at half pace. Leave braking room for flight
     // between running steps, then walk the last metre into position.
     const pace = SPEED * (.5 + .5 * Math.max(0, forward))
-    const rate = d ? Math.min(pace / d, Math.sqrt(2 * .8 * ACCEL / d), 4) : 0
+    const rate = d ? Math.min(pace / d, Math.sqrt(2 * .8 * ACCEL / d), 1 / approachTime) : 0
     const ax = dx * rate - p.vx, ay = dy * rate - p.vy
     const change = Math.min(1, ACCEL * DT / (Math.hypot(ax, ay) || 1))
     p.vx += ax * change

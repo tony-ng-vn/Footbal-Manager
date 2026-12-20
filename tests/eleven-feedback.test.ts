@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { contest, drill, rolling, runner } from '../research/contact/drills.ts'
 import { stream, type MatchState } from '../src/small-match/engine.ts'
-import type { Belief, Brain, Runner, Sight } from '../src/small-match/model.ts'
+import { contactDistance, type Belief, type Brain, type Runner, type Sight } from '../src/small-match/model.ts'
 import { regulation } from '../src/eleven/formation.ts'
 import { match, reference } from '../src/eleven/match.ts'
 import { intensity, possession } from '../src/eleven/coaching.ts'
@@ -139,4 +139,52 @@ test('a known restricted taker is not a threat to control the next touch', () =>
   decide({ ...view, tick: 0, restart: { team: 0, kind: 'goal-kick', spot: ball, taker: taker.id } })
   const chase = decide({ ...view, tick: 1 })
   assert.equal(chase.action, 'chase')
+})
+
+test('a player follows a short touch in open space while the striking foot recovers', () => {
+  for (const sign of [1, -1] as const) {
+    const first = runner(-sign * .9, 0, sign > 0 ? 0 : Math.PI, 1.5)
+    const { options, from } = drill({ players: [first], seconds: 3, ball: rolling(0, 0),
+      command() { throw Error('use the full match brain') } })
+    options.period = { pitch: regulation, homeDirection: sign, opening: 0, circle: regulation.circle,
+      players: from.players, startTick: 0, score: [0, 0] }
+    options.brains[0] = squadBrain(0, sign, regulation, possession, new Map())
+    let time = -1, following = 0, separate = false, retouched = false
+    for (const { frame, events } of stream(options, { from })) {
+      if (events.some(e => e.kind === 'strike' && e.action === 'carry')) {
+        if (time >= 0 && separate) retouched = true
+        time = frame.tick
+        separate = false
+      }
+      const boot = frame.boots[0]
+      if (Math.hypot(boot.x - frame.ball.x, boot.y - frame.ball.y) > contactDistance + .1) separate = true
+      if (time < 0 || frame.tick - time > 3) continue
+      const p = frame.players[0]
+      const intent = frame.intents[0]
+      if (frame.tick > time && sign * (frame.ball.x - p.x) > .7) {
+        assert(sign * (intent.target.x - p.x) > 0, 'step after the rolling ball')
+        assert(p.vx * sign > 0, 'avoid stopping after each short touch')
+        following++
+      }
+    }
+    assert(following > 0)
+    assert(retouched, 'a new strike follows a clear separation between boot and ball')
+  }
+})
+
+test('the space to reach the next touch changes how firmly a runner pushes the ball', () => {
+  for (const sign of [1, -1] as const) {
+    function carry(depth: number) {
+      const self = runner(-sign * .9, 0, sign > 0 ? 0 : Math.PI, 2)
+      const other = runner(sign * depth, sign * .8, sign === 1 ? Math.PI : 0, 0, 1, 7)
+      const decide = squadBrain(0, sign, regulation, possession, new Map())()
+      return decide({ tick: 0, self, others: [other],
+        ball: { x: 0, y: 0, vx: 0, vy: 0 }, justTouched: false })
+    }
+    const open = carry(20)
+    const close = carry(7)
+    assert.equal(open.action, 'carry')
+    assert.equal(close.action, 'carry')
+    assert(open.swing > close.swing, 'keep the ball closer near a challenger')
+  }
 })

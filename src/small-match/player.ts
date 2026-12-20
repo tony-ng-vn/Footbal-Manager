@@ -1,7 +1,7 @@
 import { OFFSET } from '../possession.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
-import { copyIntent, contactDistance, running, windup, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { approachTime, copyIntent, contactDistance, running, windup, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { arrival, danger, meetingPoint, passSwing, passTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
@@ -38,7 +38,7 @@ export type Choices = {
   closeDown?: (belief: Belief) => Intent | undefined
   search?: (belief: Belief) => Intent
   restartSetup?: number // seconds to commit to the final approach at a dead ball
-  timedRoutes?: boolean // compare visible challengers with an expected ground pass
+  timedRoutes?: boolean // compare visible challengers with a ground pass or a running touch
   offside?: boolean // consider the sighted line when choosing an outlet
   estimateTouches?: boolean // infer who can play again from personal evidence
   lead?: number // multiplier for projected run time
@@ -49,6 +49,9 @@ type Options = Choices & {
   // These objects can outlive this decision. Keep only detached values in memory.
   record?: (belief: Belief, intent: Intent) => void
 }
+// Requested boot speed (m/s), never the speed of the resulting ball.
+const shortTouch = 2.7, openTouch = 4
+const finishDistance = .48 // metres from the ball when stepping into a strike
 const plantDistance = .96
 const approachDistance = 2.2 // metres to the ball when the final approach can begin
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
@@ -150,10 +153,26 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
     // already play without stepping around a contested ball.
     if (options.timedRoutes) turns.push(wrap(approach - forward))
     for (const turn of turns) {
-      const aim = inside(shift(ball, forward + turn, 2.6), field)
-      const gain = range - distance(aim, goal)
-      consider({ action: 'carry', aim, swing: 2.7, reason: 'Take a short touch into space.' },
-        .7 + .9 * gain - 1.6 * pressure, 3)
+      const facing = forward + turn
+      const short = inside(shift(ball, facing, 2.6), field)
+      // Compare all carries on the same first strides. Push farther only
+      // where we can reach the following touch ahead of a sighted rival.
+      const gain = range - distance(short, goal)
+      let aim = short, swing = shortTouch
+      if (options.timedRoutes) {
+        // Test about a second's running room and allow a step (.35 s)
+        // for recovery. A line too close to stop at rules out a long touch.
+        const beyond = shift(ball, facing, 4.5)
+        const mine = arrival(self, beyond)
+        const space = Math.min(...rivals.map(p => arrival(p, beyond) + .5 * p.age)) - mine
+        if (space > .35 && distance(beyond, inside(beyond, field)) === 0) {
+          aim = beyond
+          swing = openTouch
+        }
+      }
+      const reason = swing === shortTouch ? 'Take a short touch into space.'
+        : 'Push ahead with time to reach the next touch.'
+      consider({ action: 'carry', aim, swing, reason }, .7 + .9 * gain - 1.6 * pressure, 3)
     }
   }
   const needOutlet = restart ? 1 : pressure
@@ -186,7 +205,13 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
     reason: 'No clear target. Play infield and offer support.' }
 }
 
-function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Intent {
+// Look one decision plus the preparation of a short swing ahead.
+// A full stride can run the foot continuously into a slowing ball.
+function follow(ball: Ball, facing: number, swing: number) {
+  return shift(roll(ball, 1 / TICK_HZ + windup(swing)), facing, -finishDistance)
+}
+
+function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movingTouch = false): Intent {
   const bearing = angle(self, ball)
   const facing = angle(ball, kick.aim)
   const turn = wrap(facing - bearing)
@@ -197,7 +222,8 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Int
   const across = Math.abs(d * sin(turn))
   const linedUp = !around && Math.abs(turn) < .5 && across < .2
   const target = around ? shift(ball, bearing + clamp(turn, .9), -.94)
-    : shift(ball, facing, linedUp ? -.48 : -.84)
+    : movingTouch && linedUp && kick.action === 'carry' ? shift(roll(ball, approachTime), facing, -OFFSET)
+    : shift(ball, facing, linedUp ? -finishDistance : -.84)
   if (ball.age || !linedUp || d > approachDistance) {
     return { action: 'chase', target, swing: 0, aim: kick.aim, facing: around || ball.age ? bearing : facing,
       reason: ball.age ? `Recover sight of the ball, last seen ${ball.age.toFixed(2)} s ago.`
@@ -263,6 +289,10 @@ export function makeBrain(support: Support, options: Options = {}) {
         const speed = Math.hypot(ball.vx, ball.vy)
         const d = distance(self, ball)
         if (belief.justTouched && speed > 1.5 && d < 1.1) {
+          if (options.timedRoutes && !ball.age && commitment?.kick.action === 'carry' &&
+              speed < running.speed && ball.vx * cos(bearing) + ball.vy * sin(bearing) > .5 * speed)
+            return { action: 'chase', facing: bearing, target: follow(ball, bearing, commitment.kick.swing), swing: 0,
+              reason: 'Follow the short touch while recovering my foot.' }
           return { action: 'hold', facing: bearing, target: { x: self.x, y: self.y }, swing: 0,
             reason: 'Recover balance after contact.' }
         }
@@ -311,7 +341,7 @@ export function makeBrain(support: Support, options: Options = {}) {
           reason: restart.kind === 'kickoff' ? 'Get ready while the teams return to their halves.'
             : 'Wait for the opponents to give the restart enough space.' }
       }
-      const intent = approach(self, ball, commitment.kick, !!restart && !commitment.swinging)
+      const intent = approach(self, ball, commitment.kick, !!restart && !commitment.swinging, options.timedRoutes)
       if (restart && !commitment.swinging && intent.swing > 0) {
         commitment.swinging = true
         commitment.end = tick + Math.ceil(.65 * TICK_HZ)
