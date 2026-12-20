@@ -1,7 +1,18 @@
-import { running, type Belief, type Runner, type Point } from '../model.ts'
+import { OFFSET } from '../../possession.ts'
+import { contactDistance, running, type Belief, type Runner, type Point } from '../model.ts'
 
 type Seen = Belief['others'][number]
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
+
+// Estimate time for the incoming ball to close the gap to the front
+// boot at the current relative speed. Used for posture and attention.
+// The half-metre per second floor treats a slow approach as far away.
+export function receptionTime(self: Runner, ball: NonNullable<Belief['ball']>, speed: number) {
+  const ux = ball.vx / speed, uy = ball.vy / speed
+  const gap = (self.x - ball.x) * ux + (self.y - ball.y) * uy - (OFFSET + contactDistance)
+  const closing = speed - self.vx * ux - self.vy * uy
+  return Math.max(0, gap) / Math.max(.5, closing)
+}
 
 // Estimate the earliest reachable point using the motor's speed and acceleration
 // limits. A runner already moving down the passing lane needs less of a head start.

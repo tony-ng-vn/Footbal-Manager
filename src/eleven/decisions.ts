@@ -1,6 +1,6 @@
 import { TICK_HZ } from '../types.ts'
 import { atan2, sin, cos } from '../small-match/angles.ts'
-import { arrival } from '../small-match/perception/reach.ts'
+import { arrival, receptionTime } from '../small-match/perception/reach.ts'
 import { roll } from '../small-match/perception/sight.ts'
 import { readLine } from '../small-match/perception/line.ts'
 import { trackBall } from '../small-match/perception/gaze.ts'
@@ -16,6 +16,21 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
 export type Ability = { peripheral: number, lead: number }
 export type Observe = (belief: Belief, intent: Intent) => void
+
+// During the approach of a pass, glance towards the attacking lanes
+// across the pitch. Keep the ball in peripheral vision, then allow four
+// gaze steps (80 degrees) to look back before the expected touch.
+function checkShoulder({ self, ball }: Belief, sign: Direction, pitch: Ground) {
+  if (!ball || ball.age) return
+  const remaining = receptionTime(self, ball, Math.hypot(ball.vx, ball.vy))
+  if (remaining < .25 || remaining > .8) return
+  const pass = angle(self, ball)
+  const forward = angle(self, { x: sign * pitch.length / 2, y: 0 })
+  const turn = atan2(sin(forward - pass), cos(forward - pass))
+  // A forward-facing receiver can already see this part of the field.
+  if (Math.abs(turn) < Math.PI / 2) return
+  return pass + Math.sign(turn) * 75 * Math.PI / 180
+}
 
 // Narrow the angle by advancing on the line between ball and goal centre.
 // With more space behind our line the keeper can offer a deeper passing outlet.
@@ -396,8 +411,8 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
           timedRoutes: true, search: makeSearch(pitch), record: observe,
           // Roughly 3 m around the ball at a sidestep plus time to settle.
           restartSetup: 1.5,
-          attention: (view, action) => action === 'support' || action === 'cover'
-            ? trackBall(view, action) : undefined,
+          attention: (view, action) => action === 'receive' ? checkShoulder(view, sign, pitch)
+            : action === 'support' || action === 'cover' ? trackBall(view, action) : undefined,
           value(view, option, { base, metres, arrival, seconds, receiver }) {
             if (option.action === 'shoot') return base + .18 * Math.min(metres, 20)
             if (!receiver) return base

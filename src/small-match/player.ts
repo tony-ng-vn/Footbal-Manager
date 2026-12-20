@@ -3,7 +3,7 @@ import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { approachTime, copyIntent, contactDistance, running, windup, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
-import { arrival, danger, meetingPoint, passSwing, passTime } from './perception/reach.ts'
+import { arrival, danger, meetingPoint, passSwing, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, projectRun, roll, type SensorMemory } from './perception/sight.ts'
@@ -68,9 +68,7 @@ const inside = (p: Point, field: Pitch, margin = .8) =>
 function receiveFacing(self: Runner, ball: Ball, speed: number, course: number) {
   const ux = ball.vx / speed, uy = ball.vy / speed
   const dx = self.x - ball.x, dy = self.y - ball.y
-  const gap = dx * ux + dy * uy - (OFFSET + contactDistance)
-  const closing = speed - self.vx * ux - self.vy * uy
-  const remaining = Math.max(0, gap) / Math.max(.5, closing)
+  const remaining = receptionTime(self, ball, speed)
   if (remaining >= .5) return course + Math.PI
   const across = dy * ux - dx * uy
   const drift = (self.vy * ux - self.vx * uy) * Math.min(.1, remaining)

@@ -89,3 +89,33 @@ test('a sprinting challenger can close a carry before reaching the ball', () => 
     assert(choose(-5).y > 0, 'avoid a straight touch into the challenge')
   }
 })
+
+test('a receiver can glance inside during a pass and still has to see through a clear lane', () => {
+  for (const sign of [1, -1] as const) {
+    function receive(blocked: boolean, ticks: number) {
+      const self = runner(0, 6, 0, 10, sign)
+      self.facing = sign > 0 ? Math.PI : 0
+      const forward = runner(0, 8, 8, 4, sign)
+      const others = blocked ? [forward, runner(1, 3, 4, 7, sign)] : [forward]
+      const views: { gaze: number, seen?: number }[] = []
+      const decide = squadBrain(0, sign, regulation, possession, new Map(), view => {
+        assert.equal(view.ball?.age, 0, 'the pass stays in sight')
+        views.push({ gaze: view.gaze!, seen: view.others.find(p => p.id === forward.id)?.age })
+      })()
+      // The sensor infers velocity from positions. Vary time to prepare
+      // while keeping the last few metres of the delivery identical.
+      for (let tick = 0; tick <= ticks; tick++) {
+        const ball = { x: -sign * (.7 + (ticks - tick) * 9 / TICK_HZ), y: 10 * sign, vx: 0, vy: 0 }
+        decide({ tick, self, ball, others, justTouched: false })
+      }
+      return views
+    }
+    const calm = receive(false, 18)
+    assert.equal(calm[0].seen, undefined)
+    assert(calm.some(v => v.seen === 0), 'check behind before receiving')
+    assert(calm.at(-1)!.seen! <= .5, 'keep a recent track when facing the ball again')
+    assert(Math.cos(calm.at(-1)!.gaze - calm[0].gaze) > .95)
+    assert(receive(true, 18).every(v => v.seen === undefined), 'a player in the way blocks the glance')
+    assert(receive(false, 4).every(v => v.seen === undefined), 'no time to look round')
+  }
+})
