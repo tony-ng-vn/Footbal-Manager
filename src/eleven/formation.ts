@@ -7,7 +7,8 @@ export type Ground = MarkedPitch
 // Goal width plus 16.5 m on each side. These marks also drive the viewer.
 export const regulation: Ground = Object.freeze({
   length: 105, width: 68, goalWidth: 7.32, goalHeight: 2.44, circle: 9.15,
-  boxDepth: 16.5, boxWidth: 40.32, corner: 1, touchlineDistance: 2
+  boxDepth: 16.5, boxWidth: 40.32, corner: 1, touchlineDistance: 2,
+  goalArea: 5.5, goalAreaWidth: 18.32
 })
 type Slot = { number: number, home: [number, number], duty: string }
 export type Squad = { roles: Slot[], starter: number }

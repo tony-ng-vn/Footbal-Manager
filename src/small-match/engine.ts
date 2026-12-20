@@ -6,8 +6,8 @@ import { TICK_HZ } from '../types.ts'
 import { copyIntent } from './model.ts'
 import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, MatchOptions, Team, Replay, Period, FrameImpact } from './model.ts'
 import { createOffside, type OffsideState } from './rules/offside.ts'
-import { attacks, kickoff, waitForRestart, type Placement } from './rules/boundary.ts'
-import { bootHeight, clearPosts, recover, yieldToBall, type Ankles } from './ankle.ts'
+import { attacks, directExit, indirect, kickoff, waitForRestart, type Placement } from './rules/boundary.ts'
+import { bootHeight, clearPosts, recover, separated, yieldToBall, type Ankles } from './ankle.ts'
 import { stepBall } from './rules/contact.ts'
 
 const substeps = Math.round(1 / (TICK_HZ * DT))
@@ -54,6 +54,8 @@ export type MatchState = {
   // previous contact even when another foot also plays the ball.
   recentTouches?: Map<string, number>
   restrictedPlayer?: string, settled?: number, control?: string, eventCount: number, offside?: OffsideState
+  // On a marked pitch, remember the restart until a different player touches it.
+  restartPlay?: { kind: Restart['kind'], separated: boolean }
 }
 type Branch = {
   from?: MatchState
@@ -85,8 +87,9 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
   const from = branch?.from ?? startMatch(seed, period)
   if (from.seed !== seed || from.tick > ticks) throw new RangeError('Invalid match continuation')
   const { players, spent, score, ankles } = from
+  const marked = pitch && 'boxDepth' in pitch ? pitch : undefined
   const offside = period?.offside ? createOffside(from.offside) : undefined
-  let { boots, pending, restart, ball, last, restrictedPlayer, settled, control } = from
+  let { boots, pending, restart, ball, last, restrictedPlayer, restartPlay, settled, control } = from
   // Preserve the original drill observation contract outside configured matches.
   const recentTouches = period ? from.recentTouches ?? new Map<string, number>() : undefined
   if (recentTouches && !from.recentTouches && last?.player) recentTouches.set(last.player, last.time)
@@ -96,12 +99,13 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
   let eventCount = from.eventCount
   for (let tick = from.tick; tick <= ticks; tick++) {
     branch?.before?.({ seed, tick, players, spent, score, ankles, boots, pending, restart, ball, last,
-      recentTouches, restrictedPlayer, settled, control, eventCount: eventCount + events.length, offside: offside?.pending })
+      recentTouches, restrictedPlayer, restartPlay, settled, control, eventCount: eventCount + events.length, offside: offside?.pending })
     const time = tick / TICK_HZ
     // Only a restart can place a new ball. Runners keep moving through the
     // whistle and the approach. There is no timeout kick or automatic release.
     if (pending) {
       restrictedPlayer = undefined
+      restartPlay = undefined
       recentTouches?.clear()
       offside?.reset()
       restart = place(pending, players)
@@ -161,7 +165,11 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
         // Keep every physical impulse. Presentation can group a sustained touch.
         events.push(event)
         recentTouches?.set(p.id, event.time)
-        if (offside && pitch) {
+        let infringement: 'second-touch' | 'offside' | undefined
+        if (restartPlay && p.id === restrictedPlayer) {
+          if (restartPlay.separated || result.frameHits?.some(h =>
+            h.fraction < fraction && !h.touching.includes(index))) infringement = 'second-touch'
+        } else if (offside && pitch) {
           // The motor integrates a constant velocity over this short step.
           // Use that actual displacement to judge positions at the touch.
           const back = (1 - fraction) * DT
@@ -172,18 +180,24 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
           const save = toLine > 0 && toLine < 1.5 &&
             Math.abs(position.y + toLine * incoming.y) <= pitch.goalWidth / 2
           if (offside.touch({ players: at, player: at[index], ball: position, direction,
-            deliberate: kind === 'strike', save, restart: restart?.kind })) {
-            whistle = fraction
-            events.push({ time: event.time, kind: 'offside', team: p.team, player: p.id, position })
-            pending = { kind: 'indirect', team: p.team ? 0 : 1, spot: { ...position } }
-            last = undefined
-            settled = undefined
-            control = undefined
-            break
-          }
+            deliberate: kind === 'strike', save, restart: restart?.kind })) infringement = 'offside'
         }
-        if (restart) restrictedPlayer = p.id
-        else if (p.id !== restrictedPlayer) restrictedPlayer = undefined
+        if (infringement && period) {
+          whistle = fraction
+          events.push({ time: event.time, kind: infringement, team: p.team, player: p.id, position })
+          pending = indirect(p.team ? 0 : 1, position, period.pitch, period.homeDirection)
+          last = undefined
+          settled = undefined
+          control = undefined
+          break
+        }
+        if (restart) {
+          restrictedPlayer = p.id
+          if (marked) restartPlay = { kind: restart.kind, separated: false }
+        } else if (p.id !== restrictedPlayer) {
+          restrictedPlayer = undefined
+          restartPlay = undefined
+        }
         last = { ...event }
         restart = undefined
       }
@@ -194,7 +208,8 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
       }
       if (pending) continue
       if (result.exit) {
-        const { kind, team, position, fraction, next } = result.exit
+        const { kind, team, position, fraction, next } = restartPlay && marked && last
+          ? directExit(result.exit, restartPlay.kind, last.team, marked) : result.exit
         events.push({ time: secondsAt(step + fraction), kind, team, position, player: last?.player })
         if (kind === 'goal') score[team]++
         pending = next
@@ -207,6 +222,11 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
       // The stationary ball still takes up space before a restart. Do not
       // let an ineligible foot walk through it as the whistle is released.
       yieldToBall(ankles, boots, ball, pitch)
+      if (restartPlay && !restartPlay.separated) {
+        const index = players.findIndex(q => q.id === restrictedPlayer)
+        restartPlay.separated = separated(boots[index], ball.position) ||
+          !!result.frameHits?.some(h => !h.touching.includes(index))
+      }
       // The drill's diagnostic needs both a prior touch and sustained proximity.
       // Neither a control event nor losing control changes the ball's motion.
       if (!last) continue

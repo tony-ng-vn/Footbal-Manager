@@ -41,6 +41,9 @@ export function retreat(r: Restart, p: Point, pitch: MarkedPitch, home: Directio
     : r.kind === 'kick-in' ? pitch.touchlineDistance : r.kind === 'indirect' ? pitch.circle : 0
   const dx = p.x - r.spot.x, dy = p.y - r.spot.y
   const d = Math.hypot(dx, dy)
+  // An indirect kick may be defended on the goal line between the posts.
+  if (r.kind === 'indirect' && Math.abs(p.y) < pitch.goalWidth / 2 &&
+      Math.abs(sign * p.x - end) < 1e-6) return
   if (box && end + sign * p.x <= pitch.boxDepth + margin && Math.abs(p.y) <= pitch.boxWidth / 2 + margin) {
     const forward = Math.max(pitch.boxDepth - end, sign * r.spot.x + range)
     return { x: sign * (forward + margin), y: p.y }
@@ -89,8 +92,32 @@ export function firstExit(a: Vec, b: Vec, last: Team, field: Pitch = small, home
   if (Math.abs(y) + RADIUS <= field.goalWidth / 2 && z + 2 * RADIUS <= field.goalHeight) {
     return { ...crossing, kind: 'goal', team: attack, next: kickoff(defend) }
   }
+  return endLine(crossing, last, field, attack)
+}
+
+function endLine(crossing: Pick<Exit, 'fraction' | 'position'>, last: Team, field: Pitch, attack: Team): Exit {
+  const { x, y } = crossing.position
+  const end = field.length / 2, side = field.width / 2
+  const defend = attack ? 0 : 1
   const next: Placement = last === defend
     ? { kind: 'corner', team: attack, spot: { x: Math.sign(x) * end, y: y < 0 ? -side : side } }
     : { kind: 'goal-kick', team: defend, spot: { x: Math.sign(x) * (end - 3), y: 0 } }
-  return { ...crossing, kind: 'out', team: last, next }
+  return { fraction: crossing.fraction, position: crossing.position, kind: 'out', team: last, next }
+}
+
+// A kick-in stands in for the throw. No direct restart can score an own goal.
+export function directExit(exit: Exit, kind: Restart['kind'], last: Team, field: Pitch) {
+  if (exit.kind === 'goal' && (kind === 'indirect' || kind === 'kick-in' || last !== exit.team))
+    return endLine(exit, last, field, exit.team)
+  return exit
+}
+
+export function indirect(team: Team, position: Point, pitch: Pitch | MarkedPitch, home: Direction): Placement {
+  const spot = { ...position }
+  if ('goalArea' in pitch && Math.abs(spot.y) <= pitch.goalAreaWidth / 2) {
+    const direction = attacks(team, home)
+    const line = pitch.length / 2 - pitch.goalArea
+    if (direction * spot.x > line) spot.x = line * direction
+  }
+  return { kind: 'indirect', team, spot }
 }

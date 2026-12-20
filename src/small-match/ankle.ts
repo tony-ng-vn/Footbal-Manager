@@ -8,6 +8,12 @@ import { nearbyPost, postDeflection } from './rules/frame.ts'
 export type Ankles = Map<number, Point>
 export const give = .002 // metres of compliance around a sustained contact
 export const bootHeight = .12
+
+// The same contact can span steps while an ankle yields to the ball.
+export function separated(boot: Point, position: Ball['position']) {
+  return position.z > bootHeight || Math.hypot(position.x - boot.x, position.y - boot.y) > contactDistance + give
+}
+
 // Two facing runners 64 cm apart can each fold a 40 cm reach back to 11 cm.
 // A 6 m/s run plus a 6 rad/s turn at that reach sweeps at most 8.4 m/s.
 const range = .29, deflectionSpeed = 8.4

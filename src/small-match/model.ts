@@ -6,6 +6,7 @@ export type Pitch = Readonly<{ length: number, width: number, goalWidth: number,
 // Optional marked areas for fixtures with regulated restart distances (metres).
 export type MarkedPitch = Pitch & Readonly<{
   circle: number, boxDepth: number, boxWidth: number, corner: number, touchlineDistance: number
+  goalArea: number, goalAreaWidth: number
 }>
 export type Direction = 1 | -1
 export const field: Pitch = Object.freeze({ length: 32, width: 22, goalWidth: 4, goalHeight: 2 })
@@ -74,7 +75,7 @@ export type MatchOptions = { seed: number, seconds?: number, brains: [Brain, Bra
 
 export type MatchEvent = {
   time: number
-  kind: 'touch' | 'strike' | 'control' | 'out' | 'goal' | 'restart' | 'offside'
+  kind: 'touch' | 'strike' | 'control' | 'out' | 'goal' | 'restart' | 'offside' | 'second-touch'
   team: Team
   player?: string
   position: Point

@@ -4,7 +4,7 @@ import { magnitude } from '../../physics/shot.ts'
 import { impact } from '../../physics/strike.ts'
 import { DT, type Ball, type Environment } from '../../physics/types.ts'
 import { contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
-import { bootHeight, give, recoil, type Ankles } from '../ankle.ts'
+import { bootHeight, give, recoil, separated, type Ankles } from '../ankle.ts'
 import { coupled, passive, type Constraint } from './compression.ts'
 import { frameImpact, supportFaces, type FrameHit } from './frame.ts'
 import { firstExit, type Exit } from './boundary.ts'
@@ -17,7 +17,7 @@ type Contact = {
   position: Point
   speed: number
 }
-type Step = { ball: Ball, contacts: Contact[], exit?: Exit, frameHits?: FrameHit[] }
+type Step = { ball: Ball, contacts: Contact[], exit?: Exit, frameHits?: (FrameHit & { touching: number[] })[] }
 type Feet = { start: Boot[], end: Boot[], spent: Set<number>, ankles?: Ankles }
 
 function travel(ball: Ball, duration: number) {
@@ -151,7 +151,15 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       elapsed += remaining * obstacle.frame.fraction
       if (obstacle.frame.resting) break
       const hits = result.frameHits ??= []
-      hits.push({ ...obstacle.frame, fraction: elapsed })
+      // A return off the post can meet the same boot before the end of
+      // this step. Sample the actual chord after recoil at the rebound.
+      const touching: number[] = []
+      for (const [index, foot] of start.entries()) {
+        const x = foot.x + elapsed * (end[index].x - foot.x)
+        const y = foot.y + elapsed * (end[index].y - foot.y)
+        if (!separated({ x, y }, ball.position)) touching.push(index)
+      }
+      hits.push({ ...obstacle.frame, fraction: elapsed, touching })
       if (++impacts > 24) throw new Error('Frame contact did not converge within the physics step')
       continue
     }
