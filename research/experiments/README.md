@@ -110,6 +110,7 @@ The command replays those openings locally without training, a server or any new
 | --- | --- |
 | Can a timing habit transfer? | [Experiment 001](../intelligence/README.md) gained 72 of 1,200 passes in one pattern and lost 101 against immediate reactions. Keep testing different opponents. |
 | Does another look help? | The [Experiment 002 forecast](../intelligence/stopping/README.md) gained 123 of 8,000 over immediate play but only five over its opening plan. Keep those comparisons separate. |
+| Does remembering the opening transfer? | The [earlier sighting comparison](../intelligence/stopping/results/early-transfer/README.md) lost a net 17 and 18 receptions in two unfamiliar groups of 10,000. Neither change was conclusive. |
 | Do small models improve timing? | The [pilot](results/timing-pilot/summary.json) changed no final receptions. [Paired targets](results/paired-targets/validation.json) and [imitation](results/copy-opening/validation.json) stopped at validation. |
 | Can projected motion help? | The [matched student](results/project-distance/summary.json) gained seven of 4,000 and lost two of 3,000 on unfamiliar reactions. Neither change was conclusive. |
 | Can one delay help and hurt? | On [identical openings](protocol.md#contact-results), a different response reversed the value of waiting on five of 31 delayed student plans. Check whether another delay works for both responses. |
