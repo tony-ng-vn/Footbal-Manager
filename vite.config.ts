@@ -5,6 +5,12 @@ export default defineConfig({
   plugins: [{
     name: 'training-monitor',
     configureServer(server) {
+      server.middlewares.use('/stopping', async (req, res) => {
+        const file = req.url?.match(/^\/(live|steps|updates-\d{1,5})\.json$/)?.[1]
+        res.setHeader('Cache-Control', 'no-store')
+        res.setHeader('Content-Type', 'application/json')
+        res.end(file ? await readFile(`artifacts/stopping/repeated-17/${file}.json`).catch(() => 'null') : 'null')
+      })
       server.middlewares.use('/updates', async (req, res) => {
         const match = req.url?.match(/^\/(\d{1,5})$/)
         res.setHeader('Cache-Control', 'no-store')
@@ -21,6 +27,6 @@ export default defineConfig({
     },
   }],
   build: {
-    rolldownOptions: { input: ['index.html', 'ball.html', 'learn.html', 'watch.html'] },
+    rolldownOptions: { input: ['index.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html'] },
   },
 })

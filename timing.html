@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#091411">
+  <title>Pass timing · Match Lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/timing.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div class="row">
+        <svg viewBox="0 0 36 30" width="33" height="28" aria-hidden="true">
+          <path fill="var(--lime)" d="M8 1h27l-7 28H1z"/>
+          <g fill="none" stroke="#101719" stroke-width="2">
+            <path d="m21.5 1-7 28M6 9h5l-3 12H3m27 0h-5l3-12h5"/>
+            <circle cx="18" cy="15" r="5"/>
+          </g>
+        </svg>
+        <h1>Match Lab</h1><span class="subtitle">002 · Pass timing</span>
+      </div>
+      <div class="row" role="status"><strong id="state">Connecting</strong><span id="progress"></span></div>
+    </header>
+    <p id="notice">Waiting for the first training checkpoint…</p>
+    <div id="viewer" hidden>
+      <div class="layout">
+        <section aria-label="Example possession">
+          <div class="pitch">
+            <canvas id="field" width="1600" height="800" aria-label="Amber 8 and 7 face blue 3"></canvas>
+            <div class="scoreboard"><time id="time"></time><span id="outcome"></span></div>
+            <form id="example">
+              <label for="seed">Example · Seed</label>
+              <input id="seed" type="number" min="110000" required>
+              <button aria-label="Load seed" title="Load validation seed">→</button>
+            </form>
+          </div>
+          <nav class="transport" aria-label="Playback">
+            <button id="play" aria-label="Play">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="icon"/></svg>
+            </button>
+            <div class="seek">
+              <div id="markers" aria-hidden="true"></div>
+              <input id="seek" type="range" value="0" min="0" aria-label="Possession time">
+            </div>
+            <span id="duration"></span>
+            <select id="speed" aria-label="Playback speed">
+              <option value="0.25">0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+            </select>
+          </nav>
+        </section>
+        <aside>
+          <div class="between">
+            <h2><span class="player">8</span> Passer</h2>
+            <span id="sighting"></span>
+          </div>
+          <div>
+            <strong id="action"></strong>
+            <p>Estimated chance #7 receives the pass</p>
+            <div id="go" class="score">
+              <div class="between">Go now <strong></strong></div>
+              <div class="bar"><div></div></div>
+            </div>
+            <div id="wait" class="score">
+              <div class="between">Wait <strong></strong></div>
+              <div class="bar"><div></div></div>
+            </div>
+          </div>
+          <div class="observation">
+            <div class="between"><h2><span class="player">3</span> Defender</h2><span id="seenAt"></span></div>
+            <div class="between">Speed <strong id="velocity"></strong></div>
+            <div class="between">Distance from pass line <strong id="distance"></strong></div>
+          </div>
+          <nav class="row" aria-label="Decision review">
+            <button id="prev" aria-label="Previous decision">‹ Previous</button>
+            <button id="next" aria-label="Next decision">Next ›</button>
+          </nav>
+        </aside>
+      </div>
+      <section id="validation" aria-label="Overall validation">
+        <div>
+          <h2>Validation <span id="epoch"></span></h2>
+          <strong id="rate"></strong>
+          <div id="count"></div>
+        </div>
+        <div class="chart">
+          <svg id="curve" viewBox="0 0 420 70" preserveAspectRatio="none" role="img"></svg>
+          <div class="between"><span>Untrained</span><span id="delta"></span></div>
+        </div>
+        <div class="epochs">
+          <div class="row">
+            <button id="back" aria-label="Previous epoch">‹</button>
+            <input id="epochs" aria-label="Epoch to inspect" type="range" value="0" min="0" max="0">
+            <button id="forward" aria-label="Next epoch">›</button>
+          </div>
+          <div class="row">
+            <button id="best">Best epoch</button>
+            <button id="latest">Follow live</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div id="training-inspector"></div>
+  </main>
+  <script type="module" src="/src/timing-view.ts"></script>
+</body>
+</html>
