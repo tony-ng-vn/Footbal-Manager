@@ -27,8 +27,12 @@ The [simulation runner](../simulation-engine/README.md) only needs Node 24 or ne
 An incompatible Python environment is left intact.
 Move it aside before rebuilding.
 
-After installing both environments, run `./cloud/smoke.sh --research` to check native imports and a CPU gradient offline.
-The full smoke test gives the research and graphics checks 30 seconds each.
+After installing both environments, run `./cloud/smoke.sh --research` to check the TypeScript runner, native Python imports and a CPU gradient offline.
+The runner reads the physics source files without simulating any plays.
+`./cloud/smoke.sh` runs research first with a 90-second limit, then graphics with a 30-second limit.
+Running either stage directly with `--research` or `--run` skips those deadlines.
+Use `./cloud/smoke.sh --help` to list options without starting either stage.
+Run `./cloud/smoke.test.sh` to check argument handling and timeout settings with stubs.
 
 ## Shell environment
 
@@ -67,8 +71,10 @@ install would block downloads.
   and SwiftShader, so system libgles2 and Xvfb were unnecessary. Add Xvfb
   for headed X11 tests only.
 - Compare cloud/artifacts/*-50.png and *-150.png after ArrowRight.
-  Both paths assert player color, pitch and changed area. The 30 second
-  timeout returns 124 on expiry. Only use artifacts from a passing run.
+  Both paths assert player color, pitch and changed area.
+  The full smoke test normally returns 124 when a stage times out.
+  It can return 137 if the stage needs a forced stop after the two-second grace period.
+  Only use artifacts from a passing run.
 - Godot 4.7.2 supports headless GDScript checks. Add matching export
   templates only for a Godot project. Use Canvas 2D or Three.js for browser
   prototypes. Rapier suits collisions, while tactical outcomes can stay in
