@@ -5,17 +5,19 @@ import { TICK_HZ } from '../src/types.ts'
 import { OFFSET } from '../src/possession.ts'
 import { simulate, stream, type MatchState } from '../src/small-match/engine.ts'
 import { contactDistance, type Belief, type Brain, type Runner, type Sight } from '../src/small-match/model.ts'
+import { coupled } from '../src/small-match/rules/compression.ts'
 import { regulation } from '../src/eleven/formation.ts'
 import { match, reference } from '../src/eleven/match.ts'
 import { intensity, possession } from '../src/eleven/coaching.ts'
 import { squadBrain } from '../src/eleven/decisions.ts'
 
-test('a rolling ball squeezed between two boots has the same last touch in either roster order', () => {
+test('a rolling ball squeezed between two boots has the same last touch after reordering or changing ends', () => {
   const d = contactDistance + OFFSET
+  let touches: (string | undefined)[] | undefined
   for (const direction of [1, -1]) {
     const { from, options } = drill({
-      players: [runner(-d, 0, 0, 2.7 + direction * .6, 0, 4),
-        runner(d, 0, Math.PI, 2.7 - direction * .6, 1, 5)],
+      players: [runner(-direction * d, 0, direction > 0 ? 0 : Math.PI, 3.3, 0, 4),
+        runner(direction * d, 0, direction > 0 ? Math.PI : 0, 2.1, 1, 5)],
       ball: rolling(0, 0, direction * .6), seconds: .30,
       command: p => request({ x: p.x + p.vx * .25, y: p.y }, p.facing, 0, 'receive'),
     }, 2)
@@ -24,9 +26,23 @@ test('a rolling ball squeezed between two boots has the same last touch in eithe
     from.boots.reverse()
     const other = simulate(options, { from })
     assert.equal(new Set(first.events.map(e => e.player)).size, 2)
+    const order = first.events.map(e => e.player)
+    if (touches) assert.deepEqual(order, touches)
+    touches = order
     assert.deepEqual(other.events, first.events)
     assert.deepEqual(other.frames.at(-1)!.ball, first.frames.at(-1)!.ball)
   }
+})
+
+test('three simultaneous impulses preserve the solved motion and each boot contribution on reorder', () => {
+  const ball = rolling(0, 0, .6, -.3)
+  const feet = [[1, 0, 2.7], [-.8, .6, 2.1], [-.6, -.8, 3.3]].map(([x, y, speed], index) =>
+    ({ index, strike: false, normal: { x, y, z: 0 }, foot: { x: x * speed, y: y * speed, z: 0 } }))
+  const first = coupled(ball, feet)
+  assert(first.changes.every(c => Math.hypot(c.change.x, c.change.y) > 0))
+  const other = coupled(ball, [...feet].reverse())
+  assert.deepEqual(other.ball, first.ball)
+  assert.deepEqual(other.changes.reverse(), first.changes)
 })
 
 test('both participants feel a simultaneous contact and retain it through a physical checkpoint', () => {
