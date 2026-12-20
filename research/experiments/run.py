@@ -24,7 +24,7 @@ def signature():
     # The batch runner fingerprints the physics and Node runtime separately.
     sources = [HERE / name for name in ("run.py", "protocol.py", "sweep.py", "timing.ts", "evaluate.ts")]
     sources += [STOPPING / name for name in ("train.py", "policies.ts", "comparison.ts", "paired.ts")]
-    sources += [ROOT / "src/pass-forecast.ts"]
+    sources += [ROOT / "src/pass-forecast.ts", STOPPING / "results/policy.json"]
     return digest({str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources})
 
 
@@ -159,7 +159,8 @@ def run(args):
             selected = sweep["selected"]
             winner = next(c for c in sweep["candidates"] if c["name"] == selected)
             frozen = stage("frozen", lambda: timing("freeze", selected=selected, received=winner["received"],
-                                                     sha256=data["sha256"], simulator=data["simulator"]))
+                                                     sha256=data["sha256"], simulator=data["simulator"],
+                                                     baseline=data["baseline"]))
             record(folder / "frozen.json", frozen)
             fingerprint = digest(frozen)
             print(f"Frozen {selected} at epoch {winner['epoch']}.", flush=True)
