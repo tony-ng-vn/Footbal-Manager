@@ -356,3 +356,28 @@ test('a recorded zero bearing overrides cosmetic ball tracking', () => {
   actor.pose({...p,gaze:.8},{x:1,y:-2})
   assert(head.angleTo(actor.joints.Head.quaternion)>.3)
 })
+
+test('a shoulder check follows the recorded horizontal bearing through a leaning sidestep', () => {
+  const actor = player(), p = initialWorld(motion).player
+  p.weights.Idle = 0
+  p.weights.SideLeft = 1
+  p.facing = Math.PI-.15
+  p.speed = 4
+  p.turnRate = 4
+  function look(gaze: number) {
+    actor.pose({...p,gaze})
+    return new Vector3().setFromMatrixColumn(actor.joints.Head.matrixWorld,2)
+  }
+  for (const phase of [0,.25,.5,.75]) {
+    p.phase = phase
+    p.boots = sampleBoots(motion,p,false)
+    const ahead = look(p.facing)
+    for (const offset of [-1,1]) {
+      const target = p.facing+offset
+      const v = look(Math.atan2(Math.sin(target),Math.cos(target)))
+      const alignment = (v.x*Math.cos(target)+v.z*Math.sin(target))/Math.hypot(v.x,v.z)
+      assert(alignment>Math.cos(.16), 'the capture added a second look')
+      assert(Math.abs(v.y-ahead.y)<.1, 'a horizontal check lifted or dropped the chin')
+    }
+  }
+})
