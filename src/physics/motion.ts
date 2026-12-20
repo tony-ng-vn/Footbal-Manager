@@ -11,6 +11,21 @@ const TURF = {
   slow:  { restitution: 0.49, friction: 0.68, rolling: 1.55 },
 }
 
+// Native exp can differ in the last bit on a partial flight. That spin
+// feeds the grip impulse on landing. At 120 Hz the largest exponent in
+// a match is 2.4/s * DT = .02. For that interval the neglected term
+// is at most .02^8 / 8! < 7e-19. Keep long lab steps on the full curve.
+export function spinDecay(rate: number, seconds: number) {
+  const x = -rate * seconds
+  if (Math.abs(x) > .02) return Math.exp(x)
+  // Carry the rounding error from 1+x into the smaller terms. This
+  // matters for near-halfway results at short landing intervals.
+  const first = 1 + x
+  const residual = x - (first - 1)
+  const rest = 1/2 + x * (1/6 + x * (1/24 + x * (1/120 + x * (1/720 + x/5040))))
+  return first + (residual + x*x * rest)
+}
+
 // Coulomb impulse per kg at the bottom of the ball. Cap at zero slip so that
 // friction cannot reverse the contact velocity. Return unused impulse capacity.
 function grip({ velocity: v, spin: w }: Ball, limit: number): number {
@@ -46,7 +61,7 @@ function ground(ball: Ball, env: Environment, h: number) {
     w.x = v.y ? -v.y / RADIUS : 0
     w.y = v.x / RADIUS
   }
-  w.z *= Math.exp(-2.4 * h)
+  w.z *= spinDecay(2.4, h)
   if (Math.abs(w.z) < 1e-3) w.z = 0
   p.x += (x + v.x) * h / 2
   p.y += (y + v.y) * h / 2
@@ -88,7 +103,7 @@ export function advance(ball: Ball, env: Environment, duration = DT): boolean {
     v.x += ax * h
     v.y += ay * h
     v.z += az * h
-    const fade = Math.exp(-0.12 * h)
+    const fade = spinDecay(.12, h)
     w.x *= fade
     w.y *= fade
     w.z *= fade

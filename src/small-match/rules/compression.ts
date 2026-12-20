@@ -10,19 +10,36 @@ const zero = { x: 0, y: 0, z: 0 }
 const add = (a: Vec, b: Vec, s = 1): Vec => ({ x: a.x + s*b.x, y: a.y + s*b.y, z: a.z + s*b.z })
 const size = (v: Vec) => Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z))
 
+type Response = { c?: Constraint, normal: Vec, v: Vec, w: Vec }
+
+// Addition rounds after every term. A near tie can change last touch.
+// Sum impulses before applying them to the incident motion. For larger
+// groups pair the extremes on each axis. Reordering leaves the pairs
+// intact and reversing an axis only reverses their signs.
+function sum(list: Response[], field: 'v' | 'w') {
+  if (list.length === 2) return add(list[0][field], list[1][field])
+  function axis(key: keyof Vec) {
+    const values = list.map(p => p[field][key]).sort((a, b) => a - b)
+    let result = 0, lo = 0, hi = values.length - 1
+    while (lo < hi) result += values[lo++] + values[hi--]
+    return lo === hi ? result + values[lo] : result
+  }
+  return { x: axis('x'), y: axis('y'), z: axis('z') }
+}
+
 // Resolve a cluster of contacts at one instant. Each boot sees the incident
 // ball plus all OTHER impulses. Update from the same previous velocities
 // so opposite kicks can cancel without either side getting the last word.
 export function coupled(initial: Ball, constraints: Constraint[], fixed: Vec[] = []) {
   const boots = constraints.map(c => ({ c, normal: c.normal, v: zero, w: zero }))
   const walls = fixed.map(normal => ({ normal, v: zero, w: zero }))
-  const list: { c?: Constraint, normal: Vec, v: Vec, w: Vec }[] = [...boots, ...walls]
+  const list: Response[] = [...boots, ...walls]
   let v = initial.velocity, w = initial.spin
   // Relax the simultaneous proposals. This slow path only runs when at
   // least two feet touch. Bound its work even for coincident boot centres.
   const weight = 1.8 / list.length
   for (let i = 0; i < 192 * list.length; i++) {
-    let nextV = initial.velocity, nextW = initial.spin, residual = 0
+    let residual = 0
     for (const p of list) {
       const trial = { position: initial.position, velocity: add(v, p.v, -1), spin: add(w, p.w, -1) }
       if (p.c) impact(trial, p.c.foot, p.normal, 0, p.c.strike ? powered.friction : passive.friction)
@@ -31,11 +48,9 @@ export function coupled(initial: Ball, constraints: Constraint[], fixed: Vec[] =
       residual = Math.max(residual, size(dv), RADIUS * size(dw))
       p.v = add(p.v, dv, weight)
       p.w = add(p.w, dw, weight)
-      nextV = add(nextV, p.v)
-      nextW = add(nextW, p.w)
     }
-    v = nextV
-    w = nextW
+    v = add(initial.velocity, sum(list, 'v'))
+    w = add(initial.spin, sum(list, 'w'))
     if (residual < 1e-7) break
   }
   // Compress first, then return a common fraction of those impulses.

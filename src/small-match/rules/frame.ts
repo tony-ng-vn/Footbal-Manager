@@ -1,22 +1,25 @@
 import { RADIUS, type Ball, type Vec } from '../../physics/types.ts'
-import { field, type Point } from '../model.ts'
+import { field as small, type Pitch, type Point } from '../model.ts'
 
 type Member = { part: 'post' | 'bar', min: Vec, max: Vec }
 export type FrameHit = { part: Member['part'], fraction: number, position: Vec, normal: Vec, resting?: boolean }
-const end = field.length / 2, half = field.goalWidth / 2, height = field.goalHeight
 // Rectangular stock, matching match-view/ground.ts. The mouth is the clear
 // opening. Subtract the ball radius in z because positions store clearance.
 const postHalfWidth = .05
-const members: Member[] = []
-for (const line of [-end, end]) {
-  for (const y of [-half - .1, half]) {
-    members.push({ part: 'post',
-      min: { x: line - postHalfWidth, y, z: -RADIUS },
-      max: { x: line + postHalfWidth, y: y + .1, z: height - RADIUS } })
+function goalMembers(field: Pitch) {
+  const end = field.length / 2, half = field.goalWidth / 2, height = field.goalHeight
+  const members: Member[] = []
+  for (const line of [-end, end]) {
+    for (const y of [-half - .1, half]) {
+      members.push({ part: 'post',
+        min: { x: line - postHalfWidth, y, z: -RADIUS },
+        max: { x: line + postHalfWidth, y: y + .1, z: height - RADIUS } })
+    }
+    members.push({ part: 'bar',
+      min: { x: line - .055, y: -half - .1, z: height - RADIUS },
+      max: { x: line + .055, y: half + .1, z: height + .11 - RADIUS } })
   }
-  members.push({ part: 'bar',
-    min: { x: line - .055, y: -half - .1, z: height - RADIUS },
-    max: { x: line + .055, y: half + .1, z: height + .11 - RADIUS } })
+  return members
 }
 
 const axes = ['x', 'y', 'z'] as const
@@ -30,10 +33,11 @@ function separation(position: Vec, { min, max }: Member) {
 
 // The upright is the same solid surface for a ball and a runner. The
 // crossbar clears the runner disc. Only a nearby post can constrain it.
-export function nearbyPost(p: Point, reach: number) {
+export function nearbyPost(p: Point, reach: number, field: Pitch = small) {
+  const end = field.length / 2, half = field.goalWidth / 2
   if (Math.abs(Math.abs(p.x) - end) >= postHalfWidth + reach ||
     Math.abs(Math.abs(p.y) - (half + postHalfWidth)) >= postHalfWidth + reach) return
-  for (const member of members) {
+  for (const member of goalMembers(field)) {
     if (member.part !== 'post') continue
     const hit = separation({ x: p.x, y: p.y, z: 0 }, member)
     if (hit && hit.distance < reach) return { ...hit, member }
@@ -83,9 +87,9 @@ function sweep(a: Vec, b: Vec, member: Member, radius = RADIUS): FrameHit | unde
 
 // A tangent plane extends beyond a corner. Constrain the foot only if its
 // segment actually enters the same rounded clearance envelope as the ball.
-export function postDeflection(from: Point, to: Point, radius: number) {
+export function postDeflection(from: Point, to: Point, radius: number, field: Pitch = small) {
   const dx = to.x - from.x, dy = to.y - from.y
-  const post = nearbyPost(from, radius + Math.abs(dx) + Math.abs(dy))
+  const post = nearbyPost(from, radius + Math.abs(dx) + Math.abs(dy), field)
   if (!post) return
   const { normal, distance, member } = post
   const depth = radius - distance - dx * normal.x - dy * normal.y
@@ -120,12 +124,13 @@ export function frameImpulse({ velocity: v, spin: w }: Ball, n: Vec, bounce: num
 // The engine supplies its own integrator. Test real closing motion before
 // choosing the winner: a separating graze must not hide an adjacent face.
 export function frameImpact(ball: Ball, free: Ball, duration: number, before: number,
-  travel: (ball: Ball, seconds: number) => Ball) {
+  travel: (ball: Ball, seconds: number) => Ball, field: Pitch = small) {
+  const end = field.length / 2
   const a = ball.position, b = free.position
   if (Math.max(Math.abs(a.x), Math.abs(b.x)) < end - .055 - RADIUS) return
   let first: { frame: FrameHit, ball: Ball } | undefined
   let grazing = false
-  for (const member of members) {
+  for (const member of goalMembers(field)) {
     const hit = sweep(a, b, member)
     if (!hit || hit.fraction >= before) continue
     const at = travel(ball, duration * hit.fraction)
@@ -142,7 +147,7 @@ export function frameImpact(ball: Ball, free: Ball, duration: number, before: nu
   // A tangent ball can accelerate back into the surface during a substep.
   // Apply resting support only to real overlap at the end of the chord.
   const at = travel(ball, duration)
-  for (const member of members) {
+  for (const member of goalMembers(field)) {
     const contact = separation(at.position, member)
     if (!contact || contact.distance >= RADIUS - 1e-12) continue
     const { normal, distance } = contact
@@ -157,10 +162,10 @@ export function frameImpact(ball: Ball, free: Ball, duration: number, before: nu
 // A return before the previous impact has cleared can press a foot and
 // the same fixed member against the ball at once. Only already struck
 // members can support load. A near miss never creates a new contact.
-export function supportFaces(at: Vec, prior: FrameHit[] | undefined, band: number) {
+export function supportFaces(at: Vec, prior: FrameHit[] | undefined, band: number, field: Pitch = small) {
   if (!prior) return []
   const faces: Vec[] = []
-  for (const member of members) {
+  for (const member of goalMembers(field)) {
     if (!prior.some(h => h.part === member.part)) continue
     const gap = separation(at, member)
     if (gap && gap.distance <= RADIUS + band) faces.push(gap.normal)

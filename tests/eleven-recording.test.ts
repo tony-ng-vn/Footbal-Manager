@@ -1,0 +1,250 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { Quaternion, Vector3 } from 'three'
+import { ballOrientation } from '../src/eleven-view/ball.ts'
+import { substeps } from '../src/small-match/engine.ts'
+import { match, reference } from '../src/eleven/match.ts'
+import { Archive, record } from '../src/eleven/recording.ts'
+import { strip } from '../src/eleven-view/presentation.ts'
+import { TICK_HZ } from '../src/types.ts'
+
+test('uneven chunks preserve every event, final frame and private sightings through halftime', () => {
+  const config = reference(20261220)
+  config.halfSeconds = 11
+  const gaze = new Map<number, Map<string, number | undefined>>()
+  const expected = [...match(config, { observe(view) {
+    if (!gaze.has(view.tick)) gaze.set(view.tick, new Map())
+    gaze.get(view.tick)!.set(view.self.id, view.gaze)
+  } })]
+  for (const chunk of [37, 200]) {
+    const archive = new Archive()
+    for (const data of record(config, chunk)) archive.append(structuredClone(data))
+    assert.deepEqual(archive.events, expected.flatMap(s => s.events))
+    assert.deepEqual(archive.changes, expected.flatMap(s => s.changes))
+    assert.deepEqual(archive.final, expected.at(-1)!.frame)
+    for (const tick of [0, 36, 37, 199, 200, 219, 220, 240, 440, 6, 0]) {
+      const sample = archive.frame(tick)
+      const frame = expected[tick].frame
+      assert.equal(sample.tick, tick)
+      assert.deepEqual(sample.score, frame.score)
+      assert.equal(sample.players.length, 22)
+      for (const [i, player] of sample.players.entries()) {
+        assert.equal(player.id, frame.players[i].id)
+        const eyes = sample.beliefs[i]
+        assert.equal(eyes.self.id, player.id)
+        assert.equal(eyes.gaze, Math.fround(gaze.get(tick)!.get(player.id)!))
+        assert(Math.abs(player.x - frame.players[i].x) < .00001)
+        assert(Math.abs(sample.boots[i].phase - frame.boots[i].phase) < .00001)
+        const decision = archive.inspect(tick, i)
+        assert.equal(decision.gaze, Math.fround(gaze.get(decision.tick)!.get(player.id)!))
+        assert(decision.tick <= tick && tick - decision.tick < 4)
+        assert.equal(decision.reason, expected[decision.tick].frame.intents[i].reason)
+        assert(!decision.tracks.some(p => p.id === player.id))
+      }
+    }
+    // The same tick can be displayed from either overlapping strip.
+    // Animate on absolute time while replaying each contact at its local time.
+    for (const tick of [119, 120, 219, 220, 340, 120]) {
+      const { first, frames, impacts } = strip(archive, config, tick)
+      assert.equal(impacts.firstTick + frames[tick - first].tick, tick)
+      const start = first / TICK_HZ, end = (first + frames.length - 1) / TICK_HZ
+      assert.deepEqual(impacts.events, archive.events.filter(e => e.time >= start && e.time <= end &&
+        !(end === config.halfSeconds && e.kind === 'restart' && e.time === end))
+        .map(e => ({ ...e, time: e.time - start })))
+    }
+    assert.throws(() => archive.frame(441))
+  }
+})
+
+test('a keeper sees only their last recorded estimate with elapsed time, including after a seek', () => {
+  const config = reference(83167)
+  config.halfSeconds = 1.05 // ends change between two 5 Hz traces
+  const archive = new Archive()
+  for (const data of record(config, 3)) archive.append(data)
+  for (const tick of [0, 3, 4, 19, 20, 21, 23, 24, 3]) {
+    const frame = archive.frame(tick)
+    for (const [index, seen] of frame.beliefs.entries()) {
+      const trace = archive.inspect(tick, index)
+      if (!seen.self.keeper || (tick >= 21 && trace.tick < 21) || !trace.ball) {
+        assert.equal(seen.ball, undefined)
+      } else {
+        assert.deepEqual(seen.ball, { ...trace.ball, age: trace.ball.age + (tick - trace.tick) / 20 })
+      }
+    }
+  }
+})
+
+test('the final interval survives the cut without a second decision or a sprint across the field', () => {
+  const config = reference(42)
+  config.halfSeconds = 1.4
+  const cut = config.halfSeconds * TICK_HZ
+  const seen: string[] = []
+  const prefix = [...match(config, { seconds: config.halfSeconds })].at(-1)!
+  const full = [...match(config, { observe(view) {
+    if (view.tick === cut) seen.push(view.self.id)
+  } })]
+  const kickoff = full[cut]
+  assert.equal(kickoff.period, 2)
+  assert.deepEqual(seen, kickoff.frame.players.map(p => p.id))
+  assert.deepEqual(prefix, kickoff)
+  const strike = kickoff.events.find(e => e.kind === 'strike')
+  assert(strike && strike.time > (cut - 1) / TICK_HZ)
+  for (const size of [4, 37, 200]) {
+    const archive = new Archive()
+    for (const packet of record(config, size)) archive.append(structuredClone(packet))
+    const before = strip(archive, config, cut - .2)
+    const after = strip(archive, config, cut)
+    assert.equal(before.limit, cut)
+    assert.equal(before.last, cut)
+    assert(before.impacts.events.some(e => e.time === strike.time && e.kind === 'strike'))
+    assert(!before.impacts.events.some(e => e.kind === 'restart' && e.time === config.halfSeconds))
+    assert.equal(after.first, cut)
+    assert.deepEqual(after.impacts.events.filter(e => !e.time).map(e => e.restart), ['kickoff'])
+    const end = before.frames.at(-1)!
+    assert(Math.hypot(end.ball.x, end.ball.y) > .01)
+    assert(Math.hypot(after.frames[0].ball.x, after.frames[0].ball.y) === 0)
+    for (const [i, p] of end.players.entries()) {
+      const prev = before.frames.at(-2)!.players[i]
+      assert(Math.hypot(p.x - prev.x, p.y - prev.y) < 1)
+    }
+  }
+})
+
+test('a final interval goal keeps its crossing at full time and only halftime starts the next period', () => {
+  for (const home of [1, -1] as const) {
+    // Leave the goal open on a short pitch. The kickoff can cross just
+    // before the whistle so the restart would be due on the last tick.
+    const game = reference(83167)
+    game.homeDirection = home
+    game.pitch = { ...game.pitch, length: 40 }
+    for (const team of game.teams) {
+      team.plan.roles = team.plan.roles.filter(p => p.number === team.starter)
+      team.roster = team.roster.filter(p => p.number === team.starter)
+      team.plan.roles[0].home = [-.8, .75]
+    }
+    game.halfSeconds = 3.6
+    const tape = [...match(game)]
+    const half = tape[game.halfSeconds * TICK_HZ]
+    const end = tape.at(-1)!
+    assert(half.halfEnd)
+    for (const [sample, ball] of [[half, half.halfEnd.ball], [end, end.frame.ball]] as const) {
+      const goal = sample.events.find(e => e.kind === 'goal')
+      assert(goal, 'fixture must have a crossing during the last tick')
+      assert.equal(ball.x, goal.position.x)
+      assert.equal(ball.y, goal.position.y)
+    }
+    assert.deepEqual(half.events.map(e => e.kind), ['goal', 'restart'])
+    assert.deepEqual(end.events.map(e => e.kind), ['goal'])
+    assert.equal(end.frame.restart, undefined)
+    // Stopping a recording at that instant must not end a longer half.
+    game.halfSeconds = 4
+    const prefix = [...match(game, { seconds: 3.6 })].at(-1)!
+    assert.equal(prefix.frame.restart?.kind, 'kickoff')
+    assert.deepEqual(prefix, [...match(game)][prefix.frame.tick])
+  }
+})
+
+test('ball panels follow recorded spin, including fast rolls, stops and reverse seeks', () => {
+  const game = reference(83167)
+  game.halfSeconds = 4
+  const tape = (size: number) => {
+    const archive = new Archive()
+    for (const packet of record(game, size)) archive.append(packet)
+    return archive
+  }
+  const a = tape(13), b = tape(41)
+  const first = ballOrientation(a), second = ballOrientation(b)
+  const qa = new Quaternion(), qb = new Quaternion()
+  const turns = a.packets.flatMap(p => Array.from(p.turns))
+  assert.deepEqual(turns, b.packets.flatMap(p => Array.from(p.turns)))
+  assert(turns.some(n => Math.abs(n) > .01))
+  for (const tick of [0, 28.5, 41, 79.99, 80, 160, 12.9, 41, 1])
+    assert.deepEqual(first(tick, qa), second(tick, qb))
+
+  // A turn of 270 degrees in one decision must not play as -90.
+  // A roll towards +X tips the top of the ball towards +X in the viewer.
+  const test = tape(2)
+  for (const p of test.packets) p.turns.fill(0)
+  const start = test.packets[0].turns
+  for (let i = 0; i < substeps; i++) start[i * 3 + 1] = 1.5 * Math.PI / substeps
+  const sample = ballOrientation(test)
+  const top = (t: number) => new Vector3(0, 1, 0).applyQuaternion(sample(t, qa))
+  assert(top(1 / 3).x > .999)
+  assert(top(1).x < -.999)
+  assert(top(80).distanceTo(top(1)) < 1e-6, 'translation alone cannot spin a sliding ball')
+  assert(top(0).y > .999)
+})
+
+test('a coach adjustment on the whistle is logged exactly once on the shared clock', () => {
+  // Find the first adjustment in the opening five minutes, then put
+  // halftime on that tick. Coaching has no scheduled adjustment time.
+  const config = reference()
+  for (const sample of match(config, { seconds: 300 })) {
+    if (!sample.changes.length) continue
+    const tick = sample.frame.tick
+    config.halfSeconds = tick / TICK_HZ
+    for (const seconds of [config.halfSeconds, config.halfSeconds + .1]) {
+      const reported = []
+      for (const s of match(config, { seconds })) reported.push(...s.changes)
+      assert.deepEqual(reported, sample.changes)
+    }
+    return
+  }
+  assert.fail('The probe needs a live coaching change.')
+})
+
+test('inspect keeps the private decision behind every contact and its earlier aim across transfers', () => {
+  const config = reference(42)
+  config.halfSeconds = 9.45
+  const expected = [...match(config)]
+  const archive = new Archive()
+  for (const data of record(config, 7))
+    archive.append(structuredClone(data, { transfer: [data.poses.buffer, data.turns.buffer, data.ages.buffer, data.decisions.buffer, data.rows.buffer] }))
+  let between = 0, choices = 0
+  for (const { frame, events } of expected) {
+    for (const event of events) {
+      if (event.kind !== 'touch' && event.kind !== 'strike') continue
+      const from = frame.tick - 1
+      const i = frame.players.findIndex(p => p.id === event.player)
+      const plan = expected[from].frame.intents[i]
+      const saved = archive.inspect(from, i)
+      assert.equal(saved.tick, from)
+      assert.equal(event.decisionTick, from)
+      assert.equal(saved.action, event.action)
+      assert.equal(saved.reason, plan.reason)
+      assert.equal(saved.swing, Math.fround(plan.swing))
+      if (from % 4) between++
+      if (plan.swing) {
+        assert(saved.chosenAt !== undefined && saved.chosenAt <= from)
+        const choice = archive.inspect(saved.chosenAt, i)
+        assert.equal(choice.tick, saved.chosenAt)
+        assert(choice.aim)
+        assert.deepEqual(choice.aim, saved.aim)
+        if (saved.chosenAt < from) choices++
+      }
+    }
+  }
+  assert(between && choices)
+})
+
+test('a live strip expires before a later packet can change the shot on a repeat seek', () => {
+  const config = reference(83167)
+  const archive = new Archive()
+  const game = record(config, 100)
+  const append = () => {
+    const next = game.next()
+    assert(!next.done)
+    archive.append(next.value)
+  }
+  append()
+  const live = strip(archive, config, 59)
+  assert.equal(live.last, 99)
+  append()
+  // The viewer can play through 59 before this packet arrives. Its
+  // lookahead must be present when we approach 99, even without a seek.
+  const tick = 98
+  const replay = strip(archive, config, tick)
+  const continued = tick >= live.limit ? strip(archive, config, tick) : live
+  assert.equal(continued.last, replay.last)
+  assert(continued.last >= tick + 2 * TICK_HZ)
+})

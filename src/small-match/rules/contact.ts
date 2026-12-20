@@ -2,30 +2,58 @@ import { sin, cos } from '../angles.ts'
 import { advance } from '../turf.ts'
 import { magnitude } from '../../physics/shot.ts'
 import { impact } from '../../physics/strike.ts'
-import { DT, type Ball, type Environment } from '../../physics/types.ts'
-import { contactDistance, field, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
-import { bootHeight, give, recoil, type Ankles } from '../ankle.ts'
+import { DT, RADIUS, type Ball, type Environment } from '../../physics/types.ts'
+import { contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
+import { bootHeight, give, recoil, separated, type Ankles } from '../ankle.ts'
 import { coupled, passive, type Constraint } from './compression.ts'
 import { frameImpact, supportFaces, type FrameHit } from './frame.ts'
 import { firstExit, type Exit } from './boundary.ts'
 
 const turf: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
 type Contact = {
+  // Pre-impact state shared by simultaneous impulses. Never use the
+  // velocity at the start of the step to judge a later collision.
+  incident: Ball
+  prepared: boolean
   index: number
   fraction: number
   kind: 'touch' | 'strike'
   position: Point
   speed: number
 }
-type Step = { ball: Ball, contacts: Contact[], exit?: Exit, frameHits?: FrameHit[] }
+type Step = { ball: Ball, contacts: Contact[], exit?: Exit, stoppedAt?: number, frameHits?: (FrameHit & { touching: number[] })[] }
 type Feet = { start: Boot[], end: Boot[], spent: Set<number>, ankles?: Ankles }
 
 function travel(ball: Ball, duration: number) {
   const next = { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
   advance(next, turf, duration)
-  // Turf spin decay uses the runtime exponential.
+  // Keep vertical spin at the same precision between contact substeps.
   next.spin.z = Math.fround(next.spin.z)
   return next
+}
+
+// A referee only needs this counterfactual when a deliberate play might
+// clear an existing offside position. Follow the incident ball alone with
+// the same turf, frame and whole-ball crossing as the live path.
+export function goalThreat(incident: Ball, defending: Direction, pitch: Pitch, fraction: number) {
+  let ball = incident
+  let duration = fraction < 1 ? DT * (1 - fraction) : DT
+  while (defending * ball.velocity.x < 0) {
+    const next = travel(ball, duration)
+    const exit = firstExit(ball.position, next.position, 0, pitch)
+    const frame = frameImpact(ball, next, duration, exit?.fraction ?? Infinity, travel, pitch)
+    if (frame) return defending * frame.frame.position.x < 0
+    // Include near misses within one ball diameter of the opening.
+    if (exit) {
+      const z = ball.position.z + exit.fraction * (next.position.z - ball.position.z)
+      return -defending * exit.position.x >= pitch.length / 2 &&
+        Math.abs(exit.position.y) <= pitch.goalWidth / 2 + 2 * RADIUS &&
+        z + RADIUS <= pitch.goalHeight + 2 * RADIUS
+    }
+    ball = next
+    duration = DT
+  }
+  return false
 }
 
 // Relative disc sweep as in the possession drill. A boot already in range can
@@ -39,7 +67,7 @@ function approach(x: number, y: number, dx: number, dy: number) {
   return disc < 0 ? Infinity : c / (Math.sqrt(disc) - b)
 }
 
-function inward(spot: Point, velocity: Point) {
+function inward(spot: Point, velocity: Point, field: Pitch) {
   return (Math.abs(spot.x) < field.length / 2 || spot.x * velocity.x < 0) &&
     (Math.abs(spot.y) < field.width / 2 || spot.y * velocity.y < 0)
 }
@@ -62,9 +90,9 @@ function supports(constraints: Constraint[], { position: p }: Ball, t: number, s
   }
 }
 
-function resolve(hit: Hit, incident: Ball, players: Runner[], prior?: FrameHit[]) {
+function resolve(hit: Hit, incident: Ball, players: Runner[], field: Pitch, prior?: FrameHit[]) {
   const { ball, constraints } = hit
-  const fixed = supportFaces(incident.position, prior, give)
+  const fixed = supportFaces(incident.position, prior, give, field)
   if (constraints.length > 1 || fixed.length) {
     const joint = coupled(incident, constraints, fixed)
     // Credit the largest impulse last for boundary decisions. Equal impulses
@@ -87,10 +115,16 @@ function roundImpact(ball: Ball) {
   }
 }
 
+function prepared(boot: Boot, command: Intent, player: Runner, spent: boolean) {
+  return boot.plant !== 0 && boot.swing > 0 && !spent &&
+    cos(command.facing - player.facing) >= cos(.2)
+}
+
 // A sweep ends at the first real impulse or line crossing. After an impulse,
 // retest the remaining path, including other boots, before accepting any exit.
 export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { start, end, spent, ankles }: Feet,
-  last: Team, restart?: Restart): Step {
+  last: Team, restart?: Restart, field: Pitch = small, home: Direction = 1,
+  stopAfter?: (touches: readonly Contact[], posts: Step['frameHits']) => boolean): Step {
   // One powered impact per continuous motor swing. A pinned ball can rebound
   // onto the same foot, but that boot must recover before it can strike again.
   // Brief loss of alignment or support can put swing speed through zero
@@ -103,9 +137,9 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
     const remaining = 1 - elapsed
     const free = restart ? ball : travel(ball, remaining * DT)
     const a = ball.position, b = free.position
-    const exit = firstExit(a, b, last)
+    const exit = firstExit(a, b, last, field, home)
     const line = exit?.fraction ?? Infinity
-    const obstacle = restart ? undefined : frameImpact(ball, free, remaining * DT, line, travel)
+    const obstacle = restart ? undefined : frameImpact(ball, free, remaining * DT, line, travel, field)
     const limit = obstacle?.frame.fraction ?? line
     let first = limit
     let hit: Hit | undefined
@@ -129,15 +163,14 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       const fx = cos(p.facing), fy = sin(p.facing)
       // Use the achieved swing, including its wind-down. A glancing or unplanted
       // boot can still deflect a live ball at its actual translation speed.
-      const strike = boot.plant !== 0 && boot.swing > 0 && !spent.has(i) &&
-        cos(command.facing - p.facing) >= cos(.2) &&
+      const strike = prepared(boot, command, p, spent.has(i)) &&
         normal.x * fx + normal.y * fy >= cos(.6)
       if (restart && !strike) continue
       const swing = Math.min(12, boot.swing)
       const foot = strike ? { x: swing * fx, y: swing * fy, z: 0 } : { x: dx / DT, y: dy / DT, z: 0 }
       if ((foot.x - at.velocity.x) * normal.x + (foot.y - at.velocity.y) * normal.y < 1e-6) continue
       const touched = strike ? impact(at, foot, normal) : impact(at, foot, normal, passive.rebound, passive.friction)
-      if (!touched || (restart && !inward(restart.spot, at.velocity))) continue
+      if (!touched || (restart && !inward(restart.spot, at.velocity, field))) continue
       const constraint = { index: i, strike, foot, normal }
       if (!hit || u < first - 1e-9) hit = { ball: at, constraints: [constraint] }
       else hit.constraints.push(constraint)
@@ -151,7 +184,15 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       elapsed += remaining * obstacle.frame.fraction
       if (obstacle.frame.resting) break
       const hits = result.frameHits ??= []
-      hits.push({ ...obstacle.frame, fraction: elapsed })
+      // A return off the post can meet the same boot before the end of
+      // this step. Sample the actual chord after recoil at the rebound.
+      const touching: number[] = []
+      for (const [index, foot] of start.entries()) {
+        const x = foot.x + elapsed * (end[index].x - foot.x)
+        const y = foot.y + elapsed * (end[index].y - foot.y)
+        if (!separated({ x, y }, ball.position)) touching.push(index)
+      }
+      hits.push({ ...obstacle.frame, fraction: elapsed, touching })
       if (++impacts > 24) throw new Error('Frame contact did not converge within the physics step')
       continue
     }
@@ -171,21 +212,29 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
     const incident = travel(ball, first * remaining * DT)
     elapsed += remaining * first
     if (!restart) supports(hit.constraints, incident, elapsed, start, end, contacts)
-    const resolved = resolve(hit, incident, players, result.frameHits)
+    const resolved = resolve(hit, incident, players, field, result.frameHits)
     ball = resolved.ball
     roundImpact(ball)
     // Use private trajectories for substep rebounds. Only the displacement
     // needed to clear the ball at the endpoint persists into the next step.
     start = start.slice()
     end = end.slice()
+    const firstContact = contacts.length
     for (const { index, strike, normal, foot, change } of resolved.impulses) {
       recoil(start, end, ankles?.get(index), elapsed, index, change, normal, strike ? foot : undefined)
+      const loaded = prepared(end[index], intents[index], players[index], spent.has(index))
       if (strike) spent.add(index)
       last = players[index].team
       restart = undefined
       const { x, y } = ball.position
-      contacts.push({ index, fraction: elapsed, kind: strike ? 'strike' : 'touch',
+      contacts.push({ index, incident, prepared: loaded, fraction: elapsed, kind: strike ? 'strike' : 'touch',
         position: { x, y }, speed: Math.fround(magnitude(ball.velocity)) })
+    }
+    // Coupled impulses form one physical instant. The referee may end
+    // play here, before another sweep can move the ball or load a boot.
+    if (stopAfter?.(contacts.slice(firstContact), result.frameHits)) {
+      result.stoppedAt = elapsed
+      break
     }
   }
   result.ball = ball

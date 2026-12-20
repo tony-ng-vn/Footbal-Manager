@@ -1,0 +1,485 @@
+// Compare the first 30 seconds, or use --full for both halves and the exact final frame.
+import assert from 'node:assert/strict'
+import { Matrix4, Vector3 } from 'three'
+import { skyAndRed } from '../src/body/match.ts'
+import { match, reference } from '../src/eleven/match.ts'
+import { traceStep } from '../src/eleven/recording.ts'
+import { displayRadius } from '../src/match-view/stage.ts'
+import { TICK_HZ } from '../src/types.ts'
+import { withBrowser } from '../tools/body-browser.mjs'
+
+const full = process.argv.includes('--full')
+const seed = process.argv.find(arg => arg.startsWith('--seed='))?.slice(7)
+const fixture = reference(seed === undefined ? undefined : Number(seed))
+const finish = 90 * 60 * TICK_HZ
+const prefix = 30 * TICK_HZ - 1
+const pictures = new Map(), inspections = new Map()
+let recording
+
+await withBrowser(async page => {
+  const workers = []
+  page.on('worker', worker => workers.push(new URL(worker.url()).pathname))
+  await page.addInitScript(until => {
+    // Observe complete packets from the real worker without retaining the pose buffers.
+    const log = window.recording = { end: -1, events: [], hits: [], changes: [] }
+    window.Worker = class extends Worker {
+      constructor(...args) {
+        super(...args)
+        this.addEventListener('message', event => {
+          const { data } = event
+          if (location.hash === '#slow' && data.first > 0) {
+            event.stopImmediatePropagation()
+            return
+          }
+          if (data.error || log.end >= until) return
+          if (data.first !== log.end + 1) throw new Error('Recording gap at tick ' + data.first)
+          log.end += data.count
+          log.events.push(...data.events)
+          log.hits.push(...data.hits)
+          log.changes.push(...data.changes)
+          log.final = data.final
+        })
+      }
+    }
+    window.__THREE_DEVTOOLS__ = new EventTarget()
+    window.__THREE_DEVTOOLS__.addEventListener('observe', ({ detail }) => {
+      if (detail.isScene) window.world = detail
+    })
+  }, full ? finish : prefix)
+
+  await page.goto('/eleven.html?seed=' + fixture.seed)
+  const seek = page.locator('#seek')
+  async function ready(end) {
+    await page.waitForFunction(tick => document.querySelector('[role=alert]') ||
+      (window.recording.end >= tick && document.querySelector('#seek').valueAsNumber > 0),
+      end, { timeout: end === finish ? 300_000 : 30_000 })
+    assert(await page.locator('#loading').isHidden(), await page.textContent('#loading'))
+  }
+  await ready(prefix)
+  assert.deepEqual(await page.locator('#home, #away').allTextContents(), fixture.teams.map(t => t.short))
+  assert.equal(await seek.getAttribute('max'), String(finish))
+  assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
+  await page.click('#play')
+  assert.equal(await page.getAttribute('#match', 'data-state'), 'paused')
+
+  // Measure the actual tick deltas, allowing for the viewer's 125 ms frame cap.
+  for (const speed of [1, 8]) {
+    await page.selectOption('#speed', String(speed))
+    await page.click('#play')
+    const { ticks, ms } = await page.evaluate(async () => {
+      const seek = document.querySelector('#seek')
+      let t = await new Promise(requestAnimationFrame), ms = 0
+      const start = seek.valueAsNumber
+      while (ms < 100) {
+        const now = await new Promise(requestAnimationFrame)
+        ms += Math.min(now - t, 125)
+        t = now
+      }
+      return { ticks: seek.valueAsNumber - start, ms }
+    })
+    const expected = ms * TICK_HZ * speed / 1000
+    assert(Math.abs(ticks - expected) <= 1, speed + 'x advanced ' + ticks + ' ticks in ' + ms + ' ms')
+    await page.click('#play')
+  }
+
+  async function picture(tick, period) {
+    const shot = await page.evaluate(async () => {
+      await new Promise(requestAnimationFrame)
+      const players = [], balls = []
+      window.world.traverseVisible(o => {
+        if (o.isMesh && o.name === 'Match ball') balls.push(o.position.toArray())
+        if (!o.isSkinnedMesh) return
+        // The background of each shirt number texture is the jersey colour.
+        const [r, g, b] = o.material.map.image.getContext('2d').getImageData(0, 0, 1, 1).data
+        players.push([o.position.x, o.position.z, r * 65536 + g * 256 + b])
+      })
+      return {
+        players, balls, rotation: window.world.getObjectByName('Match ball').quaternion.toArray(),
+        tick: document.querySelector('#seek').valueAsNumber,
+        score: document.querySelector('#score').textContent,
+        period: document.querySelector('#period').textContent,
+      }
+    })
+    assert.equal(shot.tick, tick)
+    assert.equal(shot.period, period)
+    if (pictures.has(tick))
+      assert.deepEqual(shot.rotation, pictures.get(tick).rotation, 'Seeking changed the ball orientation')
+    pictures.set(tick, shot)
+  }
+
+  await seek.press('Home')
+  await picture(0, '1H')
+  // Count distinct rigs that actually reach the renderer, even on a paused redraw.
+  await page.evaluate(() => {
+    const views = window.views = new Map()
+    window.world.traverseVisible(o => {
+      if (!o.isSkinnedMesh || !o.castShadow || !o.receiveShadow) return
+      if (!o.skeleton.getBoneByName('mixamorigRightFoot')) return
+      const rendered = o.onAfterRender
+      o.onAfterRender = function (renderer, scene, camera) {
+        rendered.apply(this, arguments)
+        window.renderCamera = camera
+        const position = camera.position.toArray().join()
+        if (!views.has(position)) views.set(position, new Set())
+        views.get(position).add(o.skeleton)
+      }
+    })
+  })
+  for (const camera of ['Touchline', 'Broadcast', 'Behind goal', 'Wide', 'Tactical']) {
+    await page.selectOption('#camera', camera)
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+  }
+  const views = await page.evaluate(() => [...window.views.values()].map(rigs => rigs.size))
+  assert.equal(views.length, 5, 'Expected five different rendered camera positions')
+  assert.equal(views.at(-1), 22, 'Tactical view must draw 22 independent rigs')
+  assert.equal(await seek.inputValue(), '0', 'Changing camera advanced the paused match')
+
+  const cameraMatrix = () => page.evaluate(async () => {
+    await new Promise(requestAnimationFrame)
+    const camera = window.renderCamera
+    return camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse).toArray()
+  })
+  const ids = await page.locator('#player option').evaluateAll(options => options.map(o => o.value))
+  assert.equal(ids.length, 22)
+  const shirts = page.locator('#shape button')
+  assert.deepEqual(await shirts.evaluateAll(nodes => nodes.map(node => node.value)), ids,
+    'The overhead view should identify every player')
+  const ballRing = page.locator('#shape .locator')
+  assert(await ballRing.isVisible())
+  await shirts.nth(16).click()
+  assert.equal(await page.inputValue('#player'), ids[16])
+  await ballRing.waitFor({ state: 'hidden' })
+  await page.click('#close')
+  await page.waitForSelector('#shape button')
+  async function inspectAll(tick, period) {
+    await picture(tick, period)
+    const readings = new Map()
+    const matrix = await cameraMatrix()
+    for (const id of ids) {
+      await page.selectOption('#player', id)
+      readings.set(id, await page.evaluate(async () => {
+        await new Promise(requestAnimationFrame)
+        const box = document.querySelector('.selection circle').getBoundingClientRect()
+        const shirt = document.querySelector('.shirt').getBoundingClientRect()
+        const controls = [...document.querySelectorAll('#inspect, .board, #announcement, #track, .controls')]
+        const visible = [box, shirt].every(b => b.width > 0 && b.height > 0 && b.left >= 0 && b.top >= 0 &&
+          b.right <= innerWidth && b.bottom <= innerHeight && controls.every(element => {
+            const r = element.getBoundingClientRect()
+            return b.left >= r.right || b.right <= r.left || b.top >= r.bottom || b.bottom <= r.top
+          }))
+        const texts = selector => Array.from(document.querySelectorAll(selector), el => el.textContent)
+        const options = document.querySelector('#player').options
+        return {
+          visible, number: texts('.shirt text')[0],
+          point: [box.left + box.width / 2, box.top + box.height / 2],
+          role: texts('#role')[0], action: texts('#readout strong')[0], reason: texts('#readout p')[0],
+          ball: texts('#readout .ball')[0], seen: texts('.in-sight'), memory: texts('.last-seen span'),
+          ballMarked: !!document.querySelector('#overlay .ball'),
+          marked: Array.from(document.querySelectorAll('.observed circle'), dot => options[dot.dataset.player].value),
+        }
+      }))
+    }
+    assert.deepEqual(ids.filter(id => !readings.get(id).visible), [], 'Clipped or covered selection at tick ' + tick)
+    assert.equal(new Set([...readings.values()].map(info => info.point.join())).size, 22, 'Expected 22 highlights')
+    inspections.set(tick, { readings, matrix: new Matrix4().fromArray(matrix), ...page.viewportSize() })
+    const next = readings.get(ids.at(-1)).marked.at(-1)
+    if (next) {
+      await page.locator('.observed circle').last().click()
+      assert.equal(await page.inputValue('#player'), next, 'A sighting selected the wrong player')
+    }
+  }
+
+  await page.selectOption('#camera', 'Broadcast')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  assert.equal(await page.locator('#shape button:visible').count(), 0)
+  // Follow an observed result back to the short-lived request and then
+  // the original choice, even if that choice was made at tick zero.
+  const strike = await page.evaluate(() => window.recording.events.find(e => e.kind === 'strike'))
+  await seek.fill(String(strike.decisionTick + 1))
+  await page.click('#inspect-toggle')
+  await page.selectOption('#player', strike.player)
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  const prior = page.locator('#readout .request-time')
+  assert(await prior.count(), 'Missing contact link for ' + strike.player + ' at ' + await seek.inputValue() + ' ' + await page.textContent('#readout'))
+  await prior.click()
+  await picture(strike.decisionTick, '1H')
+  assert.equal((await page.textContent('#readout strong')).toLowerCase(), strike.action)
+  await page.click('#readout .aim-time')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  const choice = Number(await seek.inputValue())
+  assert(choice < strike.decisionTick)
+  await picture(choice, '1H')
+  await page.click('#close')
+  await seek.fill('192')
+  const original = await cameraMatrix()
+  await page.click('#inspect-toggle')
+  await inspectAll(192, '1H')
+  await page.click('#close')
+  assert.deepEqual(await cameraMatrix(), original, 'Closing inspection changed the broadcast shot')
+  await page.click('#inspect-toggle')
+  await page.keyboard.press('Shift+ArrowRight')
+  const stepped = async from => {
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    const to = Number(await seek.inputValue())
+    assert(to > from && to <= from + traceStep)
+    await picture(to, '1H')
+    return to
+  }
+  const next = await stepped(192)
+  await page.setViewportSize({ width: 480, height: 320 })
+  await seek.press('ArrowRight')
+  await stepped(next)
+  assert(await page.locator('#readout strong').evaluate(action => {
+    const r = action.getBoundingClientRect()
+    return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === action
+  }), 'Short landscape screens must show the action below the player picker')
+  await page.setViewportSize({ width: 320, height: 568 })
+  await seek.fill(String(20 * TICK_HZ))
+  await inspectAll(20 * TICK_HZ, '1H')
+  await page.click('#replay')
+  assert(await page.locator('#inspect').isHidden())
+  assert.equal(await page.inputValue('#speed'), '0.5')
+  await page.click('#play')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  const passage = Number(await seek.inputValue())
+  assert(passage >= 10 * TICK_HZ && passage < 20 * TICK_HZ)
+  await page.click('#inspect-toggle')
+  await page.selectOption('#player', ids[0])
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  assert.equal(Number(await seek.inputValue()), passage, 'Inspection left the replay passage')
+  assert.equal(await page.textContent('#replay'), 'Return')
+  await page.click('#replay')
+  assert(await page.locator('#inspect').isHidden())
+  await picture(20 * TICK_HZ, '1H')
+  assert.equal(await page.getAttribute('#match', 'data-state'), 'paused')
+  assert.equal(await page.inputValue('#speed'), '8')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.click('#replay')
+  await page.click('#play')
+  await page.click('#back')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  assert(Number(await seek.inputValue()) < 10 * TICK_HZ, 'Back skipped from the saved future tick')
+  assert.equal(await page.textContent('#replay'), 'Return')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await picture(20 * TICK_HZ, '1H')
+  assert.equal(await page.textContent('#replay'), 'Replay')
+  await page.click('#back')
+  await picture(10 * TICK_HZ, '1H')
+  assert([...pictures.values()].some(p => Math.abs(p.rotation[3]) < .999),
+    'Ball panels stayed fixed through open play')
+
+  if (full) {
+    async function finishReplay() {
+      await page.selectOption('#speed', '32')
+      await page.waitForFunction(() => document.querySelector('#replay').textContent === 'Replay')
+      assert.equal(await page.inputValue('#speed'), '8')
+    }
+
+    // Change player during a long seek. No new shirt may inherit the previous trace.
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.selectOption('#camera', 'Behind goal')
+    await page.click('#inspect-toggle')
+    await seek.press('End')
+    await page.selectOption('#player', ids.at(-1))
+    assert(await page.evaluate(() => document.querySelector('#match').dataset.state !== 'buffering' ||
+      !document.querySelector('#readout strong, #overlay circle')), 'Stale inspection during seek')
+    await ready(finish)
+    await page.waitForFunction(() => document.querySelector('#match').dataset.state === 'finished')
+    // The full-time announcement occupied space above the pitch before this seek.
+    await seek.fill(String(finish / 2 + 192))
+    await inspectAll(finish / 2 + 192, '2H')
+    await page.click('#play')
+    assert(await page.locator('#inspect').isHidden())
+    assert.equal(await page.inputValue('#camera'), 'Behind goal')
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.click('#play')
+    // A goal camera chosen before a long seek must show the new attack.
+    // Use live contacts from either end rather than assuming a goal.
+    const visits = await page.evaluate(length => [-1, 1].flatMap(side => {
+      const touch = window.recording.events.find(e => e.kind === 'strike' && side * e.position.x > length / 4)
+      return touch ? [[touch.decisionTick, side]] : []
+    }), fixture.pitch.length)
+    const seenEnds = new Map()
+    for (const [tick, side] of [...visits, ...visits.slice().reverse()]) {
+      await seek.fill(String(tick))
+      const matrix = await cameraMatrix()
+      assert.equal(await page.evaluate(() => Math.sign(window.renderCamera.position.x)), side,
+        'Behind goal stayed at the other end after a seek')
+      if (seenEnds.has(tick)) assert.deepEqual(matrix, seenEnds.get(tick))
+      seenEnds.set(tick, matrix)
+    }
+    // At high speed a single frame can span both crossing and placement.
+    // Check an actual goal if one happened, without requiring a certain result.
+    const goal = await page.evaluate(() => window.recording.events.find(e => e.kind === 'goal'))
+    if (goal) {
+      const cut = Math.ceil(goal.time * TICK_HZ - 1e-9)
+      await page.selectOption('#camera', 'Touchline')
+      await page.selectOption('#speed', '8')
+      await seek.fill(String(cut - TICK_HZ))
+      await page.click('#play')
+      await page.waitForFunction(t => document.querySelector('#seek').valueAsNumber >= t, cut)
+      await page.click('#play')
+      const goalFrame = () => page.evaluate(async () => {
+        await new Promise(requestAnimationFrame)
+        return {
+          tick: document.querySelector('#seek').valueAsNumber,
+          ball: window.world.getObjectByName('Match ball').position.toArray(),
+          label: document.querySelector('#announcement:not([hidden])')?.textContent ?? '',
+          score: document.querySelector('#score').textContent,
+        }
+      })
+      const crossing = await goalFrame()
+      assert.equal(crossing.tick, cut)
+      assert(Math.hypot(crossing.ball[0] - goal.position.x, crossing.ball[2] - goal.position.y) < .001,
+        'The line crossing disappeared before the restart')
+      assert(crossing.label.includes(fixture.teams[goal.team].short))
+      assert.equal(crossing.score, goal.team ? '0 - 1' : '1 - 0')
+      await page.click('#inspect-toggle')
+      assert.deepEqual(await goalFrame(), crossing, 'Inspect lost the goal')
+      for (const automatic of [false, true]) {
+        await page.click('#replay')
+        if (automatic) await finishReplay()
+        else await page.click('#replay')
+        assert.deepEqual(await goalFrame(), crossing, 'Return lost the goal')
+        assert.equal(await page.getAttribute('#match', 'data-state'), 'paused')
+      }
+      await page.click('#play')
+      await page.waitForFunction(t => document.querySelector('#seek').valueAsNumber > t, cut)
+      await page.click('#play')
+    }
+    await seek.fill(String(finish / 2 - 1))
+    await page.click('#play')
+    await page.waitForFunction(() => document.querySelector('#period').textContent === 'HT')
+    await picture(finish / 2, 'HT')
+    await page.click('#replay')
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    assert.equal(await page.textContent('#period'), '1H')
+    assert(Number(await seek.inputValue()) < finish / 2)
+    await finishReplay()
+    await picture(finish / 2, 'HT')
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
+    await page.waitForFunction(() => document.querySelector('#period').textContent === '2H')
+    await seek.press('End')
+    await picture(finish, 'FT')
+    assert.equal(await page.textContent('#clock'), '90:00')
+    assert.equal(await page.textContent('#announcement'), 'Full time')
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'finished')
+    await page.click('#back')
+    await picture(finish - 10 * TICK_HZ, '2H')
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'paused')
+    assert.equal(await page.textContent('#clock'), '89:50')
+  }
+  assert.deepEqual(workers, ['/src/eleven/worker.ts'])
+  recording = await page.evaluate(() => window.recording)
+  if (!full) {
+    // Stall only packet delivery in a fresh run. The original first packet
+    // and all user interaction still use the live controller.
+    await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=0#slow')
+    await page.waitForSelector('#play')
+    await page.selectOption('#speed', '32')
+    await page.click('#play')
+    await page.waitForFunction(() => document.querySelector('#seek').valueAsNumber > 100)
+    await page.evaluate(async () => {
+      const clock = document.querySelector('#seek')
+      let before
+      do {
+        before = clock.value
+        await new Promise(requestAnimationFrame)
+      } while (clock.value !== before)
+    })
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering', 'Hidden wait at live edge')
+    assert.equal(await page.textContent('#announcement'), 'Preparing match')
+    await seek.press('End')
+    await page.click('#play')
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    assert.equal(Number(await seek.inputValue()), finish, 'Play discarded a pending seek')
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering')
+  }
+}, { width: 1280, height: 800 })
+
+// Run the generator fresh after closing Chromium. Only the display poses use Float32.
+const byPosition = (a, b) => a[0] - b[0] || a[1] - b[1]
+function checkPicture({ tick, players, score, ball }, shot) {
+  assert.equal(shot.score, score.join(' - '))
+  assert.deepEqual(shot.balls, [[Math.fround(ball.x), Math.fround(ball.z) + displayRadius, Math.fround(ball.y)]])
+  const expected = players.map(p => {
+    const kit = skyAndRed[p.team][p.keeper ? 'keeper' : 'outfield']
+    return [Math.fround(p.x), Math.fround(p.y), parseInt(kit.shirt.slice(1), 16)]
+  })
+  assert.deepEqual(shot.players.sort(byPosition), expected.sort(byPosition), 'Players and kits at tick ' + tick)
+  if (tick === 0 || tick === finish / 2) {
+    const keepers = skyAndRed.map(kit => parseInt(kit.keeper.shirt.slice(1), 16))
+    const ends = shot.players.filter(([, , shirt]) => keepers.includes(shirt)).map(([x]) => Math.sign(x))
+    assert.deepEqual(ends, [-1, 1], 'Expected one keeper jersey at each end')
+  }
+}
+
+function checkInspector({ players, intents, tick }, { readings, matrix, width, height }) {
+  assert.deepEqual(new Set(readings.keys()), new Set(players.map(p => p.id)))
+  for (const [i, p] of players.entries()) {
+    const team = fixture.teams[p.team]
+    const role = team.plan.roles.find(r => r.number === p.number)
+    const info = readings.get(p.id)
+    const q = new Vector3(p.x, 0, p.y).applyMatrix4(matrix)
+    assert(Math.hypot(info.point[0] - (1 + q.x) * width / 2, info.point[1] - (1 - q.y) * height / 2) < 1,
+      'Selection must follow ' + p.id + ' at tick ' + tick)
+    assert(info.checked, 'Missing private comparison for ' + p.id)
+    assert.equal(info.number, String(p.number), p.id)
+    assert(info.role.startsWith(team.name + ' / ' + role.duty.replace('-', ' ') + ' / '), p.id)
+    assert.equal(info.action.toLowerCase(), intents[i].action, p.id)
+    assert(info.reason.startsWith(intents[i].reason), p.id)
+  }
+}
+
+// Compare the displayed identities and ages with the private sensor before recording.
+function observe({ tick, self, others, ball }) {
+  const info = inspections.get(tick)?.readings.get(self.id)
+  if (!info) return
+  const seen = [], memory = []
+  for (const [i, team] of fixture.teams.entries()) {
+    const shirts = others.filter(p => p.team === i && !p.age).map(p => p.number).sort((a, b) => a - b)
+    if (shirts.length) seen.push(team.short + ' ' + shirts.join(', '))
+  }
+  for (const p of others) if (p.age > 0)
+    memory.push(fixture.teams[p.team].short + ' ' + p.number + ' (' + p.age.toFixed(2) + ' s)')
+  assert.deepEqual(info.seen, seen, 'Visible shirts for ' + self.id)
+  assert.deepEqual(info.memory.sort(), memory.sort(), 'Remembered shirts for ' + self.id)
+  assert.deepEqual(info.marked.sort(), others.filter(p => !p.age).map(p => p.id).sort(), 'Only current sightings should be marked')
+  assert.equal(info.ballMarked, ball?.age === 0, 'Missing or stale ball for ' + self.id)
+  if (!ball) assert.equal(info.ball, 'Ball position unknown.', self.id)
+  else if (ball.age) assert(info.ball.includes(ball.age.toFixed(2) + ' s ago'), self.id)
+  else assert.equal(info.ball, 'Ball position known now.', self.id)
+  info.checked = true
+}
+
+const changes = [], hits = []
+let index = 0, last, anchor
+for (const { frame, events, frameHits, changes: commands } of match(fixture, { seconds: recording.end / TICK_HZ, observe })) {
+  // Identical replays can both be stuck. Flag a live ball confined to a
+  // single stride for 15 seconds, well beyond a normal wait to play it.
+  if (frame.restart) anchor = undefined
+  else if (!anchor || Math.hypot(frame.ball.x - anchor.x, frame.ball.y - anchor.y) > .6)
+    anchor = { tick: frame.tick, x: frame.ball.x, y: frame.ball.y }
+  else assert(frame.tick - anchor.tick < 15 * TICK_HZ, 'Live ball stalled from tick ' + anchor.tick + ' on seed ' + fixture.seed)
+  if (pictures.has(frame.tick)) checkPicture(frame, pictures.get(frame.tick))
+  if (inspections.has(frame.tick)) checkInspector(frame, inspections.get(frame.tick))
+  for (const event of events) {
+    assert.deepEqual(recording.events[index], event, 'Event ' + index + ' at tick ' + frame.tick)
+    index++
+  }
+  changes.push(...commands)
+  if (frameHits) hits.push(...frameHits)
+  last = frame
+}
+assert(index > 1 && recording.events.some(event => event.kind === 'strike'))
+assert.equal(recording.events.length, index)
+assert.deepEqual(recording.changes, changes)
+assert.deepEqual(recording.hits, hits)
+if (full) {
+  assert.equal(last.tick, finish)
+  assert.deepEqual(recording.final, last)
+}
+console.log('11v11 seed', fixture.seed, 'matched Node', process.version, 'through tick', recording.end,
+  { events: index, changes: changes.length, impacts: hits.length })
