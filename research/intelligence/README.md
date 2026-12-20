@@ -118,3 +118,13 @@ research/intelligence/.venv/bin/python research/intelligence/train.py --data art
 ```
 
 Use one broadcaster at a time. Live mode publishes the latest weights and validation history to an ignored JSON file and pauses three seconds between epochs. The read-only Vite endpoint serves that snapshot. The browser simulates the possessions locally. The last completed run stays marked finished until a new run begins. The standalone download supports browser mode only.
+
+## Inspect why a score moved
+
+[Research path and next experiment](next.md)
+
+Choose an epoch, then **gained** or **lost**. Compare the same play before and after the update. A change in probability alone does not change reception. The chosen timing must change and the two timings must produce different control outcomes. Cloud reception counts 800 original starts once each. Their symmetric mirrors have the same outcomes. Browser training uses 200 starts. The percentage on the pitch estimates one pass. The score below counts completions across the validation set.
+
+In cloud mode **Follow the training updates** reveals each optimizer step. Choose a batch, then expand the math for any training row, hidden unit and connected parameter. The gradient is averaged over both choices across the batch. The trainer saves PyTorch gradients and Adam moments after each step. The illustrative forward pass and single-row contribution are reconstructed in JavaScript from the pre-update weights, so small numerical differences from float32 are possible. All parameters update together. A single parameter's gradient cannot establish that it caused a particular reception.
+
+The live trace uses the standard symmetric split and seed order. Each epoch stores a temporary batch file under ignored artifacts. Use one broadcaster at a time. To recreate the review quickly, append `--interval 0` to the live training command. Visit `/watch.html?cloud=1&epoch=12` after completion. The viewer compares epochs 11 and 12. The run finishes at its configured epoch count. **Best epoch** uses highest validation reception and breaks ties by lower validation loss.

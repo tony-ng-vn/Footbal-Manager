@@ -26,6 +26,25 @@ summary{cursor:pointer;color:#caff83}
 #trace code{font-size:13px;color:#bfd1ca;overflow-wrap:anywhere}
 #trace p{margin:12px 0 0;font-size:14px}
 @media(max-width:720px){#trace article{grid-template-columns:1fr}#trace canvas{height:42px}}
+#review nav{flex-wrap:wrap;margin-top:9px;gap:7px}
+#review nav[hidden]{display:none}
+#review button{font-size:13px;padding:5px 9px}
+#review input{flex:1;min-width:75px;accent-color:#caff83}
+#review button[aria-pressed=true]{border-color:currentColor}
+#review button:disabled{opacity:.45;cursor:default}
+#wins{color:#caff83}#losses{color:#ffae90}#which,#net{font-size:13px}
+#rate{font-size:clamp(14px,2vw,25px)}
+main{max-width:min(1180px,112vh)}
+@media(max-width:720px){#grid span{font-size:11px;top:4px;left:4px}#curve{display:none}footer{flex-wrap:wrap}}
+#explain, #finish{font-size:14px;margin:10px 0;color:#c8dbd5}
+#explain nav{flex-wrap:wrap;margin:8px 0}
+#batch{flex:1;min-width:75px;accent-color:#caff83}
+#equations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px}
+#equations>div{background:#152722;padding:12px;border-radius:10px;line-height:1.65;font-variant-numeric:tabular-nums}
+#equations small, #finish{color:#caff83}
+#mathView{margin-top:10px}#explain select{font-size:13px}
+#grid span{max-width:96%}
+#grid{margin:10px 0}
 </style></head>
 <body><main>
 <header><nav><h1>Match Lab</h1><b id="state" role="status">STARTING</b></nav>
@@ -33,7 +52,7 @@ summary{cursor:pointer;color:#caff83}
 <button id="pause" aria-label="Pause training">II</button><button id="again" aria-label="Restart training">↻</button></nav></header>
 <div id="progress"><div style="width:0"></div></div>
 <details id="trace"><summary>Gradient view　·　Hidden 1 → Go</summary>
-<nav><button id="first">1</button><button id="minus">−</button><input type="range" min="1" max="1" value="1" id="scrub" aria-label="Optimizer step"><button id="plus">+</button><button id="follow">Latest</button><span id="count"></span></nav>
+<nav><button id="first">1</button><button id="minus">−</button><input type="range" min="1" max="1" value="1" id="scrub" aria-label="Optimizer step"><button id="plus">+</button><button id="follow">Latest epoch</button><span id="count"></span></nav>
 <article>
 <figure><small>1　Batch loss</small><output id="bce">—</output><canvas width="600" height="120"></canvas><code>L = mean(−y ln p − (1−y) ln(1−p))</code></figure>
 <figure><small>2　Gradient</small><output id="grad">—</output><canvas width="600" height="120"></canvas><code>g = Σ (pᵢ − yᵢ) hᵢ / (2N)</code></figure>
@@ -41,9 +60,25 @@ summary{cursor:pointer;color:#caff83}
 </article>
 <p id="sample"></p><p id="adam"></p>
 </details>
+<div id="review" hidden>
+<nav><button id="back" aria-label="Previous epoch">‹</button><label id="pair" for="epochs"></label><button id="forward" aria-label="Next epoch">›</button>
+<input type="range" id="epochs" value="0" min="0" max="0" aria-label="Epoch to inspect">
+<button id="bestEpoch">Best epoch</button><button id="latest">Latest epoch</button></nav>
+<nav><button id="same">Example play</button><button id="wins"></button><button id="losses"></button><span id="net"></span></nav>
+<nav id="cases" hidden><button id="prior">Before</button><button id="current">After</button><span id="which"></span><button id="another">Next play ›</button></nav>
+</div>
+<div id="explain" hidden>
+<details id="batchView"><summary>Follow the training updates</summary>
+<nav><button id="less">−</button><label id="stepLabel" for="batch"></label><button id="more">+</button>
+<input id="batch" type="range" min="1" max="1" value="1"></nav>
+<canvas id="stepsCurve" width="1050" height="80" aria-label="Passes completed after each update"></canvas>
+<details id="mathView"><summary>See the math behind this update</summary>
+<nav><select id="row" aria-label="Training example"></select><select id="unit" aria-label="Hidden unit"></select><select id="parameter" aria-label="Network parameter"></select></nav>
+<div id="equations"></div></details>
+</details></div>
 <div id="grid" aria-label="Validation possession"></div>
 <footer><div><small>Epoch</small><strong id="epoch">0</strong></div>
-<div><small>Reception</small><strong id="rate">—</strong></div>
+<div><small>Passes completed across all plays</small><strong id="rate">—</strong></div>
 <canvas id="curve" width="640" height="120" aria-label="Validation reception over time"></canvas>
-<div><small>Validation loss</small><strong id="loss">—</strong></div></footer>
+<div><small>Average prediction loss</small><strong id="loss">—</strong></div></footer><div id="finish"></div>
 </main><script type="module" src="/src/watch.ts"></script></body></html>

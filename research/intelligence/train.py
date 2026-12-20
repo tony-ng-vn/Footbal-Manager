@@ -61,6 +61,33 @@ def fit(args, config, seed, train, valid):
                      metrics={"untrained": evaluate(model, valid, 0)}, weights={"untrained": export(model)})
 
     metrics, weights = state["metrics"], state["weights"]
+    snapshots = []
+    batches = []
+
+    @torch.no_grad()
+    def validation_state():
+        x, y = valid
+        choice = model(x).argmax(dim=1)
+        received = y[torch.arange(len(x)), choice]
+        if not torch.equal(received[::2], received[1::2]):
+            raise ValueError("Expected paired symmetric validation starts")
+        bits = lambda values: "".join(map(str, values[::2].int().tolist()))
+        return dict(hits=bits(received), decisions=bits(choice), weights=export(model))
+
+    @torch.no_grad()
+    def record_batch(idx, loss):
+        # Read the actual gradients and Adam buffers after the optimizer step.
+        params = list(model.parameters())
+        def flatten(tensors):
+            return torch.cat([t.flatten() for t in tensors]).tolist()
+        buffers = [optimizer.state[p] for p in params]
+        batches.append(dict(**validation_state(), loss=loss.item(), indices=idx.tolist(),
+                            step=int(buffers[0]["step"].item()),
+                            gradient=flatten(p.grad for p in params),
+                            m=flatten(b["exp_avg"] for b in buffers),
+                            v=flatten(b["exp_avg_sq"] for b in buffers)))
+
+    @torch.no_grad()
     def publish(score):
         if not args.live:
             return
@@ -69,11 +96,19 @@ def fit(args, config, seed, train, valid):
         tmp = path.with_suffix(f".{args.run_id}.tmp")
         rates = state.setdefault("rates", [])
         rates.append(score["reception"])
+        snapshots.append(dict(**score, **validation_state()))
+        if batches:
+            write(tmp, dict(id=args.run_id, lr=args.lr, batches=batches))
+            tmp.replace(path.with_name(f"updates-{score['epoch']}.json"))
+            batches.clear()
+        history = path.with_name("steps.json")
+        write(tmp, dict(id=args.run_id, snapshots=snapshots))
+        tmp.replace(history)
         write(tmp, dict(**score, weights=export(model), total=args.epochs,
                         rates=rates, id=args.run_id, time=int(time()*1000)))
         tmp.replace(path)
         if score["epoch"] < args.epochs:
-            sleep(3)  # Allow a full pass to play between checkpoints.
+            sleep(args.interval)  # Allow a full pass to play between checkpoints.
 
     if state["epoch"] == 0:
         publish(metrics["untrained"])
@@ -86,6 +121,8 @@ def fit(args, config, seed, train, valid):
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
             optimizer.step()
+            if args.live:
+                record_batch(idx, loss)
 
         score = evaluate(model, valid, epoch)
         if epoch == 1:
@@ -123,8 +160,11 @@ def main():
     parser.add_argument("--epochs", type=int, default=60)
     parser.add_argument("--resume", action="store_true", help="Continue to --epochs total, per seed")
     parser.add_argument("--live", action="store_true", help="Stream a single fresh symmetric fit to watch.html")
+    parser.add_argument("--interval", type=float, default=3, help="Seconds per live checkpoint")
     args = parser.parse_args()
     if args.live:
+        if args.interval < 0 or args.hidden != 16:
+            parser.error("Live display requires 16 units and a nonnegative interval")
         if len(args.seeds) != 1 or args.resume:
             parser.error("Use one seed without resume for live training")
         args.run_id = str(time())

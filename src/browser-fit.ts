@@ -36,13 +36,15 @@ export function* fit(trace?: (u:Update)=>void) {
     if(i%20===19) yield null
   }
   for(let epoch=0;epoch<=60;epoch++){
-    let received=0, loss=0
+    let received=0, loss=0, hits=''
     for(const {x,y} of valid){
       const {scores,logits} = forward(weights,x)
-      received+=y[choose(scores)]
+      const hit=y[choose(scores)]
+      hits+=hit
+      received+=hit
       logits.forEach((z,i)=>loss+=Math.max(z,0)-y[i]*z+Math.log1p(Math.exp(-Math.abs(z))))
     }
-    yield {epoch, weights, reception:received/valid.length, bce:loss/(valid.length*2)}
+    yield {epoch, hits, weights:structuredClone(weights), reception:received/valid.length, bce:loss/(valid.length*2)}
     if(epoch===60) return
     for(let i=train.length-1;i>0;i--){
       const j=Math.floor(random()*(i+1))
