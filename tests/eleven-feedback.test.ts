@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { contest, drill } from '../research/contact/drills.ts'
+import { contest, drill, rolling, runner } from '../research/contact/drills.ts'
 import { stream, type MatchState } from '../src/small-match/engine.ts'
 import type { Belief, Brain, Runner, Sight } from '../src/small-match/model.ts'
 import { regulation } from '../src/eleven/formation.ts'
 import { match, reference } from '../src/eleven/match.ts'
-import { possession } from '../src/eleven/coaching.ts'
+import { intensity, possession } from '../src/eleven/coaching.ts'
 import { squadBrain } from '../src/eleven/decisions.ts'
 
 test('both participants feel a simultaneous contact and retain it through a physical checkpoint', () => {
@@ -86,4 +86,24 @@ test('retained observation and intent objects cannot steer the next physics step
     return samples
   }
   assert.deepEqual(replay(true), replay(false))
+})
+
+test('two challengers can complete a side-on approach instead of endlessly changing feet', () => {
+  for (const side of [1, -1]) {
+    const y = side * 30
+    const players = [runner(-.5, y + side * .6, Math.atan2(-side * .6, .5), 0, 0, 8),
+      runner(.5, y + side * .6, Math.atan2(-side * .6, -.5), 0, 1, 11)]
+    if (side < 0) players.reverse()
+    const { options, from } = drill({ players, seconds: 3, ball: rolling(0, y),
+      command() { throw new Error('Expected live decisions') } })
+    options.period = { pitch: regulation, homeDirection: 1, circle: regulation.circle,
+      players, opening: 0, startTick: 0, score: [0, 0] }
+    options.brains = [squadBrain(0, 1, regulation, possession, new Map()),
+      squadBrain(1, 1, regulation, intensity, new Map())]
+    let touched = false
+    for (const { events } of stream(options, { from })) {
+      if (events.some(e => e.kind === 'touch' || e.kind === 'strike')) { touched = true; break }
+    }
+    assert(touched, 'both sighted the unguarded ball from one stride away')
+  }
 })

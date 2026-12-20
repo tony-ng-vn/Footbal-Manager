@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { TICK_HZ } from '../src/types.ts'
 import { possession } from '../src/eleven/coaching.ts'
 import { squadBrain } from '../src/eleven/decisions.ts'
 import { regulation } from '../src/eleven/formation.ts'
@@ -28,5 +29,55 @@ test('passing choices use the observed offside line and the restart exemption in
     assert.equal(choose(12, 'indirect', false), clear)
     assert.equal(choose(12, 'kick-in'), clear)
     assert.equal(choose(12, 'goal-kick'), clear)
+  }
+})
+
+test('a marked central route can make a wide exit worthwhile when the passer is pressed', () => {
+  for (const sign of [1, -1] as const) {
+    const p = (team: Team, n: number, x: number, y: number) => runner(team, n, x, y, sign)
+    const self = p(0,6,-1,0), ball = { x: 0, y: 0, vx: 0, vy: 0 }
+    function choose(blocked: boolean, wide: boolean) {
+      const decide = squadBrain(0, sign, regulation, possession, new Map())()
+      const others = [p(0,8,13,1), p(1,1,42,0), p(1,5,22,-1), p(1,9,1.5,-1.5),
+        blocked ? p(1,4,8,1) : p(1,4,24,4)]
+      if (wide) others.push(p(0,7,7,20))
+      const m = decide({ tick: 0, self, others, ball, justTouched: false })
+      return { x: sign * m.aim!.x, y: sign * m.aim!.y }
+    }
+    assert.deepEqual(choose(false, true), { x: 13, y: 1 })
+    assert.deepEqual(choose(true, true), { x: 7, y: 20 })
+    assert.notDeepEqual(choose(true, false), { x: 7, y: 20 })
+  }
+})
+
+// Two sightings establish the direction of travel before the passer commits.
+function againstRunner(sign: Direction, mate: [number, number], rival: [number, number], vx: number, vy: number) {
+  const p = (team: Team, n: number, x: number, y: number) => runner(team, n, x, y, sign)
+  const self = p(0, 6, -1, 0), ball = { x: 0, y: 0, vx: 0, vy: 0 }
+  const decide = squadBrain(0, sign, regulation, possession, new Map())()
+  function sight(tick: number) {
+    const t = (tick - 1) / TICK_HZ
+    return { tick, self, ball, justTouched: false, others: [
+      p(0, 8, ...mate), p(1, 1, 42, 4), p(1, 4, rival[0] + t * vx, rival[1] + t * vy), p(1, 5, 27, -1)
+    ] }
+  }
+  decide({ ...sight(0), restart: { kind: 'indirect', team: 1, taker: '1-5', spot: ball } })
+  const aim = decide(sight(1)).aim!
+  return { x: sign * aim.x, y: sign * aim.y }
+}
+
+test('a defender can arrive from five metres away when already closing the passing lane', () => {
+  for (const sign of [1, -1] as const) {
+    const choose = (speed: number) => againstRunner(sign, [16, 0], [10, 5], 0, speed)
+    assert.equal(choose(5).x, 16)
+    assert.notEqual(choose(-5).x, 16)
+  }
+})
+
+test('a sprinting challenger can close a carry before reaching the ball', () => {
+  for (const sign of [1, -1] as const) {
+    const choose = (speed: number) => againstRunner(sign, [4, 11], [7, -.7], speed, 0)
+    assert.equal(Math.abs(choose(5).y), 0, 'carry straight into vacated space')
+    assert(choose(-5).y > 0, 'avoid a straight touch into the challenge')
   }
 })

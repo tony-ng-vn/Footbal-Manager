@@ -1,0 +1,64 @@
+import { running, type Belief, type Runner, type Point } from '../model.ts'
+
+type Seen = Belief['others'][number]
+const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
+
+// Estimate the earliest reachable point using the motor's speed and acceleration
+// limits. A runner already moving down the passing lane needs less of a head start.
+export function arrival(p: Runner, target: Point) {
+  // Allow 55 cm for a controlled touch with a partly extended boot.
+  const d = distance(p, target)
+  if (d <= .55) return 0
+  const speed = ((target.x - p.x) * p.vx + (target.y - p.y) * p.vy) / d
+  const run = d - .55
+  const { acceleration, speed: limit } = running
+  const accelerate = (Math.sqrt(speed * speed + 2 * acceleration * run) - speed) / acceleration
+  const toLimit = (limit - speed) / acceleration
+  return accelerate <= toLimit ? accelerate : toLimit + (run - (limit + speed) * toLimit / 2) / limit
+}
+
+// A player's estimate from square strikes on dry turf, not a ball update.
+// Swing in m/s. Initial travel is about 1.4 times that speed. The second
+// term (2.8 m/s^2) approximates slowing over an ordinary ground pass.
+// A firm 11 m/s swing takes about 1.8 s for 18 m, almost 4 s for 30 m.
+export function passTime(metres: number, swing: number) {
+  return metres / swing * (.7 + 2.8 * metres / (swing * swing))
+}
+
+// A receiver can come towards a ground pass. Find the first part of
+// the lane they can meet after a step to recognise the delivery or
+// recover from their own touch. Search the latter half in eighths.
+// Use this only to assess a route. The receiver makes their own decision.
+export function meetingPoint(from: Point, aim: Point, swing: number, receiver: Runner) {
+  const length = distance(from, aim)
+  for (let part = .5; part < 1; part += .125) {
+    const point = { x: from.x + part * (aim.x - from.x), y: from.y + part * (aim.y - from.y) }
+    if (.2 + arrival(receiver, point) <= passTime(part * length, swing)) return point
+  }
+  return aim
+}
+
+// Project nearby opposition onto each proposed ball path. Allow a player
+// further down the lane more time to step across it.
+export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swing?: number) {
+  const dx = to.x - from.x, dy = to.y - from.y
+  const length = Math.hypot(dx, dy) || 1
+  let risk = 0
+  for (const p of rivals) {
+    const along = Math.max(0, Math.min(length, ((p.x - from.x) * dx + (p.y - from.y) * dy) / length))
+    if (swing) {
+      const crossing = { x: from.x + dx * along / length, y: from.y + dy * along / length }
+      const margin = passTime(along, swing) - arrival(p, crossing)
+      // A race within about a stride either way is uncertain. Use the
+      // observed motion once, in arrival, and discount old sightings.
+      risk = Math.max(risk, Math.min(1, .5 + 1.6 * margin) / (1 + p.age))
+      continue
+    }
+    const time = along / pace
+    const lead = Math.min(.35, time)
+    const gap = Math.hypot(p.x + p.vx * lead - from.x - dx * along / length,
+      p.y + p.vy * lead - from.y - dy * along / length)
+    risk = Math.max(risk, (1 - gap / (1.4 + 1.5 * time)) / (1 + p.age))
+  }
+  return risk
+}

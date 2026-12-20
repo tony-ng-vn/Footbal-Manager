@@ -248,21 +248,32 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
           }
           return intent
         }, {
-          pitch, homeDirection: home, ...profile, contest, offside, estimateTouches: true, search: makeSearch(pitch), record: observe,
+          pitch, homeDirection: home, ...profile, contest, offside, estimateTouches: true,
+          timedRoutes: true, search: makeSearch(pitch), record: observe,
           // Roughly 3 m around the ball at a sidestep plus time to settle.
           restartSetup: 1.5,
           attention: (view, action) => action === 'support' || action === 'cover'
             ? trackBall(view, action) : undefined,
-          value(view, option, metres, risk, pressure) {
-            if (option.action === 'pass') {
-              // Reduce the short game's linear reward for distance. A long lane
-              // trades progress for travel time, danger and uncertainty.
-              const forward = sign * (option.aim.x - view.ball!.x)
-              return -(.62 - .21 * plan.direct) * forward - .095 * metres
-                - 2 * risk + 2.5 * pressure - Math.max(0, metres - 32) * .5
+          value(view, option, { base, metres, arrival, seconds, receiver }) {
+            if (option.action === 'shoot') return base + .18 * Math.min(metres, 20)
+            if (!receiver) return base
+            // Progress is up the pitch. Getting closer to the centre spot
+            // of the goal alone used to rule out open square outlets.
+            const forward = sign * (arrival.x - view.ball!.x)
+            // Look one stride beyond reception. Reward room for a next
+            // action, leaving the risk along the pass to the common brain.
+            const next = { x: arrival.x + sign * 3, y: arrival.y }
+            let free = 6
+            for (const p of view.others) {
+              if (p.team === team) continue
+              free = Math.min(free, distance(next, p) + 2 * p.age)
             }
-            if (option.action === 'shoot') return .18 * Math.min(metres, 20)
-            return 0
+            const room = clamp((free - 2) / 4, 0, 1)
+            // Price a second in transit at a few metres of progress. The
+            // carrier's urgency already reduces the value of another touch.
+            const progress = clamp(forward, -10, 18) * (.09 + .15 * plan.direct)
+            return 1.4 + (1.75 - 1.2 * plan.direct) * room + progress - .48 * seconds
+              - .5 * Math.max(0, metres - 30) + (view.restart ? 1 : 0) - 2 * receiver.age
           }
         })()
       }

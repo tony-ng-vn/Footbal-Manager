@@ -3,6 +3,7 @@ import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { copyIntent, contactDistance, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
+import { arrival, danger, meetingPoint, passTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, roll, type SensorMemory } from './perception/sight.ts'
@@ -30,10 +31,13 @@ export function playerMemory(): Memory {
 
 export type Choices = {
   // Evaluate options from a private belief. Preferences change the ranking, never the contact.
-  value?: (belief: Belief, option: Kick, distance: number, risk: number, pressure: number) => number
+  value?: (belief: Belief, option: Kick, facts: {
+    base: number, metres: number, arrival: Point, seconds: number, receiver?: Seen
+  }) => number
   contest?: (belief: Belief, runner: Runner) => boolean
   search?: (belief: Belief) => Intent
   restartSetup?: number // seconds to commit to the final approach at a dead ball
+  timedRoutes?: boolean // compare visible challengers with an expected ground pass
   offside?: boolean // consider the sighted line when choosing an outlet
   estimateTouches?: boolean // infer who can play again from personal evidence
   lead?: number // multiplier for projected run time
@@ -73,18 +77,6 @@ function receiveFacing(self: Runner, ball: Ball, speed: number, course: number) 
   return course + Math.PI + clamp(turn, 1.2) * Math.min(1, 1.5 - remaining * 3)
 }
 
-// Estimate the earliest reachable point using the motor's speed and acceleration
-// limits. A runner already moving down the passing lane needs less of a head start.
-function arrival(p: Runner, target: Point) {
-  const d = distance(p, target)
-  if (d <= .55) return 0
-  const speed = ((target.x - p.x) * p.vx + (target.y - p.y) * p.vy) / d
-  const run = d - .55
-  const accelerate = (Math.sqrt(speed * speed + 18 * run) - speed) / 9
-  const toLimit = (6 - speed) / 9
-  return accelerate <= toLimit ? accelerate : toLimit + (run - (6 + speed) * toLimit / 2) / 6
-}
-
 // Fraction of a sighted path still in play on one field axis.
 function toLine(start: number, end: number, limit: number) {
   if (Math.abs(end) <= limit) return 1
@@ -108,23 +100,6 @@ function intercept(p: Runner, ball: Ball, field: Pitch) {
   }
 }
 
-// Project nearby opposition onto each proposed ball path. Allow a player
-// further down the lane more time to step across it.
-function danger(rivals: Seen[], from: Point, to: Point, pace: number) {
-  const dx = to.x - from.x, dy = to.y - from.y
-  const length = Math.hypot(dx, dy) || 1
-  let risk = 0
-  for (const p of rivals) {
-    const along = Math.max(0, Math.min(length, ((p.x - from.x) * dx + (p.y - from.y) * dy) / length))
-    const time = along / pace
-    const lead = Math.min(.35, time)
-    const gap = Math.hypot(p.x + p.vx * lead - from.x - dx * along / length,
-      p.y + p.vy * lead - from.y - dy * along / length)
-    risk = Math.max(risk, (1 - gap / (1.4 + 1.5 * time)) / (1 + p.age))
-  }
-  return risk
-}
-
 function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: ReadonlyMap<string, number>): Kick {
   const { self, others, restart } = belief
   const { pitch: field = small, homeDirection } = options
@@ -136,20 +111,30 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
   const approach = angle(self, ball)
   let best: Kick | undefined
   let value = -Infinity
-  function consider(kick: Kick, benefit: number, pace: number) {
+  function consider(kick: Kick, base: number, pace: number, receiver?: Seen) {
     // There is no live challenge while turning at a dead ball.
     // The motor still has to get all the way round to the chosen side.
     const turn = restart ? 0 : Math.abs(wrap(angle(ball, kick.aim) - approach))
-    const risk = danger(rivals, ball, kick.aim, pace)
-    const preference = options.value?.(belief, kick, distance(ball, kick.aim), risk, pressure) ?? 0
-    const utility = benefit - .55 * turn - 5 * risk + preference
+    const runner = options.timedRoutes && (receiver ?? (kick.action === 'carry' ? self : undefined))
+    const end = runner ? meetingPoint(ball, kick.aim, kick.swing, runner) : kick.aim
+    const risk = danger(rivals, ball, end, pace, runner ? kick.swing : undefined)
+    const metres = distance(ball, kick.aim)
+    const benefit = options.value?.(belief, kick, {
+      base, metres, arrival: end, seconds: runner ? passTime(distance(ball, end), kick.swing) : metres / pace, receiver
+    }) ?? base
+    const utility = benefit - .55 * turn - 5 * risk
     if (utility > value) { best = kick; value = utility }
   }
   // A carry requires a second touch. After a restart that touch belongs
   // to someone else, so retaining the ball requires finding an outlet.
   if (!restart) {
-    for (const turn of [0, -.65, .65, -1.3, 1.3]) {
-      const aim = inside(shift(ball, angle(ball, goal) + turn, 2.6), field)
+    const forward = angle(ball, goal)
+    const turns = [0, -.65, .65, -1.3, 1.3]
+    // A short touch need not point at goal. Include the line we can
+    // already play without stepping around a contested ball.
+    if (options.timedRoutes) turns.push(wrap(approach - forward))
+    for (const turn of turns) {
+      const aim = inside(shift(ball, forward + turn, 2.6), field)
       const gain = range - distance(aim, goal)
       consider({ action: 'carry', aim, swing: 2.7, reason: 'Take a short touch into space.' },
         .7 + .9 * gain - 1.6 * pressure, 3)
@@ -169,7 +154,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
     const progress = restart ? Math.max(0, gain) : gain
     consider({ action: 'pass', aim, swing: Math.min(11, 3.2 + .43 * d),
       reason: `Lead ${mate.id} by ${lead.toFixed(2)} s, last seen ${mate.age.toFixed(2)} s ago.` },
-    .9 + .7 * progress - .04 * d + 2 * needOutlet - 2 * mate.age, 7)
+    .9 + .7 * progress - .04 * d + 2 * needOutlet - 2 * mate.age, 7, mate)
   }
   // The opening narrows to nothing along the goal line, including corners.
   const opening = Math.abs(goal.x - ball.x) / (range || 1)
