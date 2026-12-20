@@ -219,9 +219,14 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
   const around = Math.abs(turn) > 1 && d < 2
   const across = Math.abs(d * sin(turn))
   const linedUp = !around && Math.abs(turn) < .5 && across < .2
+  // The motor brakes against its target over approachTime. Once lined
+  // up, lead a rolling ball by that interval or a prepared foot can trail
+  // it until it nearly stops. This changes only the requested movement.
+  const through = linedUp && movingTouch
+  const mark = through ? roll(ball, approachTime) : ball
+  const finish = through && kick.action === 'carry' ? OFFSET : finishDistance
   const target = around ? shift(ball, bearing + clamp(turn, .9), -.94)
-    : movingTouch && linedUp && kick.action === 'carry' ? shift(roll(ball, approachTime), facing, -OFFSET)
-    : shift(ball, facing, linedUp ? -finishDistance : -.84)
+    : shift(mark, facing, linedUp ? -finish : -.84)
   if (ball.age || !linedUp || d > approachDistance) {
     return { action: 'chase', target, swing: 0, aim: kick.aim, facing: around || ball.age ? bearing : facing,
       reason: ball.age ? `Recover sight of the ball, last seen ${ball.age.toFixed(2)} s ago.`

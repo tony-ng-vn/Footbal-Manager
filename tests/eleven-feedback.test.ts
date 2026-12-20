@@ -215,3 +215,28 @@ test('the space to reach the next touch changes how firmly a runner pushes the b
     assert(open.swing > close.swing, 'keep the ball closer near a challenger')
   }
 })
+
+test('an aligned player can step through a ball rolling away for a pass or a shot', () => {
+  for (const sign of [1, -1] as const) for (const action of ['pass', 'shoot']) {
+    const x = action === 'shoot' ? 39 : -7
+    const players = [runner((x - .98) * sign, 0, sign === 1 ? 0 : Math.PI, 1.65, 0, 8),
+      runner(-32 * sign, 29 * sign, 0, 0, 1, 4)]
+    if (action === 'pass') players.push(runner((x + 14) * sign, 0, sign === 1 ? Math.PI : 0, 0, 0, 9))
+    const { options, from } = drill({ players, seconds: 1, ball: rolling(x * sign, 0, 2.6 * sign),
+      command: p => ({ action: 'support', target: p, facing: p.facing, swing: 0, reason: 'Wait.' }) })
+    options.period = { pitch: regulation, homeDirection: sign, circle: regulation.circle,
+      players, opening: 0, startTick: 0, score: [0, 0] }
+    const live = squadBrain(0, sign, regulation, possession, new Map())
+    const wait = options.brains[0]
+    options.brains[0] = () => {
+      const play = live(), hold = wait()
+      return sight => sight.self.number === 8 ? play(sight) : hold(sight)
+    }
+    let struck = false
+    for (const { frame, events } of stream(options, { from })) {
+      if (!frame.tick) assert.equal(frame.intents[0].action, action)
+      if (events.some(e => e.kind === 'strike' && e.player === players[0].id && e.action === action)) struck = true
+    }
+    assert(struck, 'close the gap before the ball slows to walking pace')
+  }
+})
