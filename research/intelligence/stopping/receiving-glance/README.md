@@ -148,3 +148,11 @@ The [execution audit](execution/README.md) uses `--execution` with the same trac
 All 16 pairs that struck a pass towards the same teammate had identical first pass request times.
 In the remaining pair the request moved 750 ms earlier and the intended teammate changed.
 Select any initial or replacement choice to see its requests and the command at contact.
+
+## What if the player has to wait to glance?
+
+The [delayed glance comparison](delay/README.md) uses `--delay` with the same trace.
+After waiting 250 ms, the player could still ask to look inside in 62 of 90 approaches.
+Both versions struck a pass in the same 19 situations.
+The only substantial change in strike time came with a different intended teammate.
+Step through the three paths in the viewer to compare the request, the change in sight and the strike.
