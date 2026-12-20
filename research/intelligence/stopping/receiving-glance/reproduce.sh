@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 # Only the archived decision functions are exposed to the measurement code.
 set -eo pipefail
+trace=
+if (( $# )); then
+  if [[ $# != 2 || $1 != --options || ! -f "$2" ]]; then
+    echo "Usage: bash $0 [--options PATH/TO/openings.jsonl]" >&2
+    exit 2
+  fi
+  trace=$2
+  [[ $trace = /* ]] || trace=$PWD/$trace
+fi
 cd "$(dirname "${BASH_SOURCE[0]}")/../../../.."
 source cloud/env.sh
 set -u
@@ -9,7 +18,12 @@ old=356cf8e22269e303346fb2deef01e34242e87a97
 new=4d0273017e74dd2d06c6bae9e62080e8775479d8
 support=4eeb573832402a9cfa46106d6fe82f7f53062977
 study=70f3876d6cf20002060c072a222454b85be76731
-for ref in "$old" "$new" "$support" "$study"; do
+refs=("$old" "$new" "$support" "$study")
+if [[ -n $trace ]]; then
+  diagnostic=87b95e0dd84beaa79ef53ba926f3184ca113627f
+  refs+=("$diagnostic")
+fi
+for ref in "${refs[@]}"; do
   if ! git cat-file -e "$ref^{commit}" 2>/dev/null; then
     echo "Missing study revision $ref. See $lab/README.md for the read-only fetch." >&2
     exit 1
@@ -18,7 +32,11 @@ done
 test "$(git rev-parse "$new^")" = "$old"
 mkdir -p artifacts
 out=$(mktemp -d artifacts/receiving-glance.XXXXXXXX)
-echo "Saving the pilot to $out"
+if [[ -n $trace ]]; then
+  echo "Saving the option comparison to $out"
+else
+  echo "Saving the pilot to $out"
+fi
 mkdir "$out/source" "$out/glance"
 git archive "$old" -- src package.json research/small-match/evaluation | tar -xf - -C "$out/source"
 git archive "$new" -- src package.json | tar -xf - -C "$out/glance"
@@ -45,6 +63,15 @@ check_sources
 git archive "$study" -- "$lab" | tar -xf - -C "$out/source"
 nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab"/*.test.ts
 nice -n 10 node --single-threaded "$out/source/$lab/probes.ts"
+if [[ -n $trace ]]; then
+  git archive "$diagnostic" -- "$lab/options" | tar -xf - -C "$out/source"
+  nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/options"/*.test.ts
+  nice -n 10 node --single-threaded "$out/source/$lab/options/recount.ts" "$trace" "$out"
+  check_sources
+  nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/options.json'))" | cmp - "$lab/options/results.json"
+  echo "Read $out/options.json or inspect the individual changes in $out/pairs.json"
+  exit 0
+fi
 (
   cd "$out"
   nice -n 10 node --single-threaded "source/$lab/pilot.ts"
