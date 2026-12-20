@@ -47,3 +47,11 @@ Report approximate paired 95% intervals.
 For the primary combined panel require a positive lower limit for quick control and a retention lower limit above minus one percentage point to recommend further tests.
 Treat all other effects as exploratory.
 No extra training, one low-priority CPU worker, at most 120,000 simulated plays.
+
+## Selection
+
+The [development comparison](results/touch-selection.json) selected 0.4.
+It raised quick controls from 601 to 835 on the combined panel and 478 to 659 against the cutter.
+Both retention counts were unchanged.
+The larger gains of 0.7 and 1.0 gave more quick controls but lost 14 and 10 possessions respectively against the cutter, exceeding the limit of five.
+Advance 0.4 alone to validation.

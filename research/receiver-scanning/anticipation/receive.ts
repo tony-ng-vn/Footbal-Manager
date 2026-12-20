@@ -3,12 +3,12 @@ import { TICK_HZ } from '../../../src/types.ts'
 import { RADIUS } from '../../../src/physics/types.ts'
 import { OFFSET } from '../../../src/possession.ts'
 import { cos, sin } from '../../../src/small-match/angles.ts'
-import type { Point } from '../../../src/small-match/model.ts'
+import { contactDistance, type Point } from '../../../src/small-match/model.ts'
 import { bearing, gap, wrap, type Mind, type Track } from '../perception.ts'
 import { receive, shift, type Lane } from '../players.ts'
 
 export type Skills = {
-  run?: boolean, flight?: boolean, brake?: boolean, follow?: boolean, offset?: number,
+  run?: boolean, flight?: boolean, brake?: boolean, follow?: boolean, offset?: number, rebound?: number,
 }
 const reach = OFFSET + .1 + RADIUS
 
@@ -48,14 +48,27 @@ export function readLine({ run = true, flight = true }: Skills = {}) {
   }
 }
 
+// Approximate the sideways component of the deflection from the remembered
+// line and our own boot. Contact is felt, its normal and impulse are unknown.
+function predictSide({ self }: Mind, lane: Lane, approaching: number) {
+  const x = cos(lane.course), y = sin(lane.course)
+  const boot = shift(self, self.facing, OFFSET)
+  const miss = (boot.y - lane.origin.y) * x - (boot.x - lane.origin.x) * y
+  if (Math.abs(miss) >= contactDistance) return 0
+  const closing = approaching - self.vx * x - self.vy * y
+  return -Math.max(0, closing) * miss / contactDistance
+}
+
 // Carry the ball after contact. A delayed image may still be of the incoming
 // pass. Use the player's own touch and momentum until new motion is available.
-function follow({ self }: Mind, ball: Track, lane: Lane, sinceTouch: number) {
+function follow({ self }: Mind, ball: Track, lane: Lane, sinceTouch: number, side: number) {
   const speed = Math.hypot(ball.vx, ball.vy)
   const approaching = ball.vx * cos(lane.course) + ball.vy * sin(lane.course)
   if (sinceTouch <= ball.age && approaching > 1.8) {
     const pace = Math.hypot(self.vx, self.vy) + .06 * Math.min(12, speed)
-    return { action: 'chase' as const, target: shift(self, self.facing, pace / 4), facing: self.facing,
+    const forward = shift(self, self.facing, pace / 4)
+    const target = side ? shift(forward, lane.course + Math.PI / 2, side / 4) : forward
+    return { action: 'chase' as const, target, facing: self.facing,
       reason: 'Follow through while the last image still shows the incoming pass.', swing: 0 }
   }
   // Invert the walk and braking limits used by the existing motor to
@@ -70,6 +83,7 @@ function follow({ self }: Mind, ball: Track, lane: Lane, sinceTouch: number) {
 export function anticipate(skills: Skills = {}): typeof receive {
   const estimate = readLine(skills)
   let step: number | undefined, last: Lane | undefined, after = 0
+  let incoming = 0, side = 0
   return (mind, home, touched, response) => {
     const { ball, passer } = mind
     let lane: Lane | undefined
@@ -79,9 +93,11 @@ export function anticipate(skills: Skills = {}): typeof receive {
       }
       lane = estimate(mind, home)
       if (lane) last = lane
+      if (skills.rebound && lane && ball) incoming = ball.vx * cos(lane.course) + ball.vy * sin(lane.course)
     } else if (skills.follow !== false && last) {
       const elapsed = after++ / TICK_HZ
-      if (ball) return follow(mind, ball, last, elapsed)
+      if (elapsed === 0 && skills.rebound) side = skills.rebound * predictSide(mind, last, incoming)
+      if (ball) return follow(mind, ball, last, elapsed, side)
     }
     return receive(mind, home, touched, { step, offset: skills.offset ?? .045, ...response }, lane)
   }
