@@ -82,7 +82,8 @@ Use the earlier or later age independently for each of these two purposes, acros
 Keep the other inputs of each combination fixed.
 An opponent present on just one side retains its actual age if present.
 Check that using the same age for both purposes recovers the measured risk.
-Record where the player expected each selected rival to be at the estimated touch.
+Record where the player expected each selected rival to be at estimated release.
+Verify the maximum risk across individual rivals and retain every defender tied for the largest positive risk.
 This describes the cost of a specific route.
 It does not assign a new score to the whole action or simulate the touch.
 

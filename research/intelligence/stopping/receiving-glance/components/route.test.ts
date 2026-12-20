@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import type { Belief } from '../../../../../src/small-match/model.ts'
 import { trace, type Forecast } from './route.ts'
 
 const self = { id: 'us', team: 1 as const, number: 2, keeper: false, x: 0, y: 2, vx: 0, vy: 0, facing: 0 }
@@ -34,4 +35,14 @@ test('an opponent missing in one view has a single possible age when present', (
   const route = trace(tools, view, [{ id: early.id, early, late: null }], { ...bid, risk: .4 + 2 * .4 }, false)
   assert.deepEqual(route.early, route.late)
   assert.equal(route.late.late, .4 + 2 * .4)
+})
+
+test('the strongest challenge can come from an opponent whose sighting never moved', () => {
+  const other = { ...early, id: 'other', x: .6 }
+  const both = { ...view, others: [early, other] }
+  const measure = { ...tools, danger: (players: Belief['others']) => Math.max(...players.map(p => p.x)) }
+  const rival = { id: early.id, early, late }
+  const route = trace(measure, both, [rival], { ...bid, risk: .6 + .4 }, false)
+  assert.deepEqual(route.late.leaders.early, ['other'])
+  assert.deepEqual(route.early.leaders.late, ['other'])
 })

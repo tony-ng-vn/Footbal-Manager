@@ -29,9 +29,15 @@ export function trace(tools: Forecast, { ball, self, others }: Belief, rivals: R
     const positions = defenders.filter(p => selected.has(p.id)).map(({ id, x, y }) => ({ id, x, y }))
     function cost(weight: 'early' | 'late') {
       const opponents = defenders.map(p => ({ ...p, age: age(p, weight) }))
-      return tools.danger(opponents, start, end, 3, kick.swing)
+      const danger = (players: Player[]) => tools.danger(players, start, end, 3, kick.swing)
+      const value = danger(opponents)
+      const each = opponents.map(p => danger([p]))
+      assert.equal(value, Math.max(0, ...each))
+      const leaders = opponents.filter((_, i) => value > 0 && each[i] === value).map(p => p.id)
+      return { value, leaders }
     }
-    return { positions, early: cost('early'), late: cost('late') }
+    const a = cost('early'), b = cost('late')
+    return { positions, early: a.value, late: b.value, leaders: { early: a.leaders, late: b.leaders } }
   }
   const early = project('early'), late = project('late')
   assert.equal(laterAge ? late.late : early.early, risk)
