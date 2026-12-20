@@ -116,6 +116,8 @@ The following paths describe that branch until its owner integrates it.
    `decisions.ts` supplies role support, keeper positioning and preferences to the shared brain.
    Each player owns sightings, movement estimates, attention, commitment and run memory.
    A player can feel their own touch, hear a restart and estimate eligibility without the referee's hidden state.
+   Off the ball, observed speed shifts the estimate of control from proximity to a race along the predicted roll.
+   The same interception search drives pursuit and this estimate, using only private tracks.
    Role depth and passing use each player's private estimate of the last line.
    With two recent opponents in view or memory, older sightings can still bound how far the defence could have stepped at a sprint.
    `offers.ts` evaluates a nearby passing lane from the supporting player's perspective.
@@ -126,7 +128,11 @@ The following paths describe that branch until its owner integrates it.
    [Check a single observation](match-lab.md#check-a-single-observation) without changing the runtime.
 4. **Motion and awards.**
    `src/small-match/engine.ts` runs six physical steps per decision.
-   Movement owns gait and boots.
+   Runners choose a leading shoulder relative to their stance and request smaller turns at speed.
+   Movement owns gait, boots, acceleration, turn limits and the actual path.
+   A player unable to reach past an upright can request a step around it.
+   Simultaneous impacts use paired sums to keep roster order out of the ball response.
+   Strength and then stable player ID order those touches for the referee.
    The solver orders contacts, rebounds and crossings.
    Rules own restart eligibility, offside at the touch, involvement and score.
 5. **Playback.**
