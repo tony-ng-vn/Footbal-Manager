@@ -7,11 +7,13 @@ import { defenseFor, trainingRuns } from '../../../../src/stopping.ts'
 import { outcome } from '../../../../src/timing-traces.ts'
 import { TICK_HZ } from '../../../../src/types.ts'
 import policy from '../results/policy.json' with { type: 'json' }
+import { playOpening } from '../opening_trials.ts'
 import { opening } from './opening.ts'
 import { responses } from './panels.ts'
 import { block } from './trials.ts'
 
-const first = 74000007
+// The live forecast waits here. The groups include both slow and deflected receptions.
+const first = 74000035
 const choices = { position: [0], early: [4], recent: [4], velocity: [10] }
 
 test('an opening presents only three sights and the five complete practice response rows', () => {
@@ -38,14 +40,20 @@ test('all recorded starts and the live reader match independent physical trials'
         forecast++
         return reader.shouldStart(seen)
       } })
-      const expected = (slot: number) => {
-        const end = finishPossession(world, passOptions(decisionTicks[slot], run))
+      const fixed = (tick: number, slot = tick) => {
+        const end = finishPossession(world, passOptions(tick, run))
         const { received, clean, kickTime } = outcome(end)
         return [slot, received, clean, received && end.frame.tick / TICK_HZ <= kickTime! + 2]
       }
+      const ticks = brake ? prior - 4 : run
+      const slot = (i: number) => fixed(decisionTicks[i], i)
       assert.deepEqual(rows[0][name], {
-        ticks: brake ? prior - 4 : run, immediate: expected(0), wait: expected(1), forecast: expected(forecast),
-        position: expected(0), early: expected(4), recent: expected(4), velocity: expected(10),
+        ticks, immediate: slot(0), wait: slot(1), forecast: slot(forecast),
+        position: slot(0), early: slot(4), recent: slot(4), velocity: slot(10),
+      })
+      assert.deepEqual(playOpening(world, ticks, { soon: 1, late: 19 }, 50), {
+        ticks, immediate: fixed(0), wait: fixed(2), forecast: fixed(decisionTicks[forecast]),
+        soon: fixed(1), late: fixed(19),
       })
     }
   }
