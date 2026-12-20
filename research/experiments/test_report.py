@@ -60,7 +60,8 @@ class OfflineReport(unittest.TestCase):
         result["groups"] = {"validation": result["groups"]["validation"]}
         scores = result["groups"]["validation"]["scores"]
         scores["selected"] = dict(scores["selected"], delayed=7)
-        result["candidates"][0].update(won=1, delayed=2, expiry=1)
+        result["opportunities"] = dict(misses=3, recoverable=2, multiple=1)
+        result["candidates"][0].update(won=1, delayed=2, expiry=1, tried=1, agreed=3)
         result.update(decision="Final sets remain closed.", next="Review this validation check.")
         page = self.report(result)
         self.assertIn("Validation only", page)
@@ -70,6 +71,8 @@ class OfflineReport(unittest.TestCase):
         self.assertNotIn("Unfamiliar reactions", page)
         self.assertIn("1 rescued, 0 lost", page)
         self.assertIn("2 delayed, 1 expired", page)
+        self.assertIn("1 of 2 recoverable misses", page)
+        self.assertIn("3 of 4 demonstrations", page)
 
     def test_history_compares_full_fingerprints_and_seed_ranges(self):
         def run(first, fingerprint):

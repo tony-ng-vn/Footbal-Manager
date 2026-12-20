@@ -140,6 +140,14 @@ def selection(result):
     if tied > 1 and "lost" in chosen:
         text += (f"\n    With {tied} models tied at {chosen['received']:,} receptions and "
                  f"{chosen['lost']:,} losses, {escape(chosen['name'])} won as the first listed among them.")
+    if opportunities := result.get("opportunities"):
+        text += (f"\n    Starting immediately missed {opportunities['misses']:,} passes on selection."
+                 f"\n    A later start could rescue {opportunities['recoverable']:,} of those misses.")
+        if opportunities["multiple"]:
+            text += f"\n    At least two waits were needed on {opportunities['multiple']:,} of them."
+        if teacher := opportunities.get("teacher"):
+            text += (f"\n    The forecast's opening plan rescued {teacher['won']:,} and lost {teacher['lost']:,}."
+                     "\n    Matching a demonstration means choosing the same start time.")
     return text
 
 
@@ -166,6 +174,12 @@ def training(result):
         epoch, history = candidate["epoch"], candidate["history"]
         checkpoint = next(s for s in history if s["epoch"] == epoch)
         chosen = candidate["name"] == result["selected"]
+        attempts = ""
+        if "tried" in candidate and result["opportunities"]["recoverable"]:
+            attempts = (f"<small>Waited on {candidate['tried']:,} of "
+                        f"{result['opportunities']['recoverable']:,} recoverable misses</small>")
+        if "agreed" in candidate:
+            attempts += f"<small>Matched {candidate['agreed']:,} of {result['selection']:,} demonstrations</small>"
         graphs = "".join(f"""<span><small>{label}</small>
             {curve(history, key, epoch, scales)}<strong>{value(checkpoint, key)}</strong></span>"""
                          for key, label in metrics.items())
@@ -180,7 +194,7 @@ def training(result):
             <span>{candidate['hidden']:d} hidden units
               <small>Batch of {candidate['batch']:d}</small>
               <small>Learning rate {candidate['lr']:g}</small>
-              {counts(candidate, dict(delayed="delayed", expiry="expired"))}</span>
+              {counts(candidate, dict(delayed="delayed", expiry="expired"))}{attempts}</span>
             {graphs}
           </summary>
           <div class="more">{table("Selection history", ["Epoch", *metrics.values()], rows)}</div>

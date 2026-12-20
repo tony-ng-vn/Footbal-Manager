@@ -13,9 +13,16 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from intelligence.stopping.train import evaluate, fit, opening_labels, tensors
+from sweep import decision_counts
 
 
 class TrainingTest(unittest.TestCase):
+    def test_opportunities_separate_a_late_attempt_from_an_expiry_and_a_rescue(self):
+        rows = [dict(y=[0, 0, 1] + [0] * 8, teacher=2) for _ in range(4)]
+        rows.append(dict(y=[1] + [0] * 10, teacher=0))
+        self.assertEqual(decision_counts(rows, [0, 1, 2, 11, 2]),
+                         dict(received=1, won=1, lost=1, delayed=3, expiry=1, tried=2, agreed=1))
+
     def test_imitation_teaches_an_opening_plan_even_when_the_pass_fails(self):
         rows = [dict(seed=i, x=[[1] * 6] * 11, y=[0] * 11, teacher=4) for i in range(8)]
         x, y = tensors(rows, "imitate")
