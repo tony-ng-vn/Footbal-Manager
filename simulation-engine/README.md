@@ -57,6 +57,24 @@ node simulation-engine/run.ts --pilot --workers 4 --refresh
 node simulation-engine/run.ts --pilot --workers 4
 ```
 
+## Check for a regression
+
+Save a baseline before changing the runner, then use `--baseline` after the change.
+
+```sh
+mkdir -p artifacts
+node simulation-engine/bench.ts --save artifacts/pilot-baseline.json
+node simulation-engine/bench.ts --baseline artifacts/pilot-baseline.json --max-slowdown 20
+```
+
+Each run times five pairs on the 400 pilot openings from 100000 in one Node process.
+Each pair uses one worker with a new temporary cache, then reads all 400 rows back with zero workers.
+The JSON reports median, minimum and maximum batch times in milliseconds, excluding startup and output checks.
+Changed row order, inputs, labels, kick counts or cache reuse fail the check.
+Omit `--max-slowdown` to compare without a time limit.
+The example also fails if either median increases by more than 20 percent on the same runtime.
+Use similar CPU load and inspect the ranges, especially for short cached reads.
+
 ## Overlapping pilot benchmark
 
 Could the runner avoid repeated simulation when a pilot changes size?
