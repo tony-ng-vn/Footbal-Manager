@@ -12,7 +12,7 @@ const interval = Math.round(1/(DT*TICK_HZ))
 const candidate = process.argv[2] ?? 'damped'
 const quantile = (a,q)=>a.toSorted((a,b)=>a-b)[Math.ceil(a.length*q)-1]
 
-if (['original','recoil','touching','turning','run-line','run-rearm','run-body'].includes(candidate)) await timePlay(candidate)
+if (['original','recoil','touching','turning','turn-step','run-line','run-rearm','run-body','run-step'].includes(candidate)) await timePlay(candidate)
 else {
   assert(['damped','follow'].includes(candidate))
   for (const count of [1,3,6,22]) timeMovement(count)
@@ -72,8 +72,9 @@ async function timePlay(mode) {
     mode==='touching' ? await withBound(engine,true) :
     mode==='recoil' ? await withRecoil(engine) : await engine()
   const stroke = trial && await runUp(mode)
+  const turn = mode==='turning'||mode==='turn-step'
   const make = stroke ? ()=>stroke(new Map()) :
-    mode==='turning' ? await (await import('./turning.mjs')).turning() : motor
+    turn ? await (await import('./turning.mjs')).turning(mode==='turn-step'?'step':'tick') : motor
   const pitch = process.argv.includes('--regulation') ? (await import('../../src/eleven/formation.ts')).regulation : null
   const count = 22, reps = 4
   const crowded = process.argv.includes('--crowded')
@@ -81,7 +82,7 @@ async function timePlay(mode) {
     ['drifting',converge({count:3,pace:2.94,drift:.275,spin:true,angle:.17,gap:.038,shift:0})],
     ['centred',converge({count:3,pace:.83,drift:0,spin:true,angle:0,gap:.038,shift:0})],
   ] : [['pass',approach()],['pressure',pressure(true,Infinity,0,3)]]
-  if (!crowded && pitch && (mode==='original' || trial)) {
+  if (!crowded && pitch && (mode==='original' || mode==='turn-step' || trial)) {
     // The ordinary 7 m/s exercise never asks for extra approach speed.
     const d = approach(), command = d.command
     d.command = (p,t)=>{
