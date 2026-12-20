@@ -184,7 +184,8 @@ test('inspect keeps the private decision behind every contact and its earlier ai
         assert(saved.chosenAt !== undefined && saved.chosenAt <= from)
         const choice = archive.inspect(saved.chosenAt, i)
         assert.equal(choice.tick, saved.chosenAt)
-        if (choice.aim) assert.deepEqual(choice.aim, saved.aim)
+        assert(choice.aim)
+        assert.deepEqual(choice.aim, saved.aim)
         if (saved.chosenAt < from) choices++
       }
     }

@@ -429,8 +429,10 @@ export function makeBrain(support: Support, options: Options = {}) {
       }
       if (restart?.waiting) {
         commitment.swinging = false
-        const facing = angle(ball, commitment.kick.aim)
-        return { action: 'hold', facing, target: shift(ball, facing, -plantDistance), swing: 0,
+        // Waiting delays execution, but the taker has already chosen a destination.
+        const { aim } = commitment.kick
+        const facing = angle(ball, aim)
+        return { action: 'hold', aim, facing, target: shift(ball, facing, -plantDistance), swing: 0,
           reason: restart.kind === 'kickoff' ? 'Get ready while the teams return to their halves.'
             : 'Wait for the opponents to give the restart enough space.' }
       }
@@ -473,7 +475,7 @@ export function makeBrain(support: Support, options: Options = {}) {
       let intent = decide(belief)
       // Keep the decision time even when the approach lasts several
       // observations. Sightings in the kick rationale belong to that time.
-      if (commitment?.chosenAt !== undefined && (intent.aim || commitment.chosenAt === sight.tick))
+      if (commitment?.chosenAt !== undefined && intent.aim)
         intent.chosenAt = commitment.chosenAt
       // An unspent, cancelled swing can still power a strike. Its effect
       // cannot be attributed to a fresh choice between kicking and waiting.

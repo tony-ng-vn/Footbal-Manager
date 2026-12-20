@@ -47,7 +47,12 @@ test('both ends require the marker to leave the penalty area before the goal kic
         held++
         assert.equal(frame.ball.x, spot.x)
         assert.equal(frame.ball.y, spot.y)
-        assert.equal(frame.intents[0].swing, 0)
+        const taker = frame.intents[0]
+        assert.equal(taker.swing, 0)
+        if (taker.action === 'hold') {
+          assert(taker.chosenAt !== undefined && taker.chosenAt <= frame.tick)
+          assert(taker.aim, 'a waiting taker must retain the chosen aim')
+        }
       }
       const kick = events.find(e => e.kind === 'strike')
       if (kick) {
