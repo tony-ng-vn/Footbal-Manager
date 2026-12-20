@@ -1,0 +1,49 @@
+# Can a runner avoid driving someone else over the line?
+
+**Question.** At a restart, can the runner who still sees a collision coming make room using only the same private observations as the player? Would this work on ordinary crossed runs as well?
+
+Use the existing motor and physical contact solver at [c1d9abc](https://github.com/tony-ng-vn/Footbal-Manager/tree/c1d9abc) unchanged. The separate [stroke](stroke.md) is excluded. One low-priority CPU. No training. Reuse the AI owner's frozen match actor from [8eb702b](https://github.com/tony-ng-vn/Footbal-Manager/tree/8eb702b) as data only for the previously failed 6043781 example. Keep the failure on record.
+
+1. Reproduce the original minute. Follow the players, public restart and private observations through the collision. Compare ground motion at 120 Hz with the same commands after removing the nearby body. This counterfactual diagnoses the source of the force. It cannot tell us what the remaining player would decide alone.
+2. Hold all recorded goals, bearings and swing requests fixed for 1.1 s from the whistle. Only change the immediate movement target. Compare the original path, braking and a step to the side on the same predicted collision. Update the actor's private sensor as the path changes. Keep fresh rival positions and measured velocities separate from physical truth. Check both teams, exchanged roles, one-sided sight and no sight.
+3. Start with a head-on runner, a crossing, an overtake and a safe near miss in open ground. Pair different approaches after freezing the response. Compare the same active runners alone and in a 22-person period. Check both sides of the pitch. Use ordinary controllers in separate live checks. No runs on the integration or other teams' validation seeds.
+
+Measure time spent pressing bodies together within 1 µm of the 0.64 m contact distance, peak outward displacement, actual overlap, speed and progress toward the original request. Check stationary waits and unnecessary route changes. A reduction in contact that just prevents the runner from arriving is not a success. Require no added overlap or speed violations, no change with no observation or clear paths and credible progress past an obstruction. Keep a failed or disruptive response offline. Revise the hypothesis before testing unseen situations. Do not relax the existing runner-bounds audit.
+
+## First diagnostic
+
+On the archived 50.0–51.1 s interval the current motor constrained the displaced runner on 51 steps, but only 14 endpoints were within 1 µm of the other body. With a sidestep it constrained 38 steps while zero endpoints met that threshold. Tangential motion can open a gap by the end of a constrained step. Count actual velocity changes against an isolated copy of that same runner, gait and command at the start of each step. The sum of their magnitudes is in m/s. It measures accumulated changes in velocity, not force.
+
+The simple sidestep cleared a head-on approach but stalled a perfectly symmetric crossing. A position difference over the last decision interval measures average velocity. At constant acceleration it can trail the current value by up to half a decision interval times the acceleration. Test one change before the unfamiliar routes. When the predicted lateral miss is inside that uncertainty, keep a consistent local passing side. Keep the same braking distance, route target, response strength and sensor. Reject a side preference that fails to resolve the mirrored crossing or interferes with a clear path.
+
+## Frozen controls
+
+Apply the [avoidance rule](avoid.mjs) in a separate decision wrapper. It sees fresh tracks, self and the current intent. The actual motor still owns acceleration, contact and support. When another runner is on a collision course, compare time to contact with one reaction interval plus half the relative braking time. A stop requests the current location. A sidestep requests one body width tangentially. The uncertainty version uses the drift of a half-interval velocity error to avoid changing sides on near ties.
+
+Reproduce the failure in a separate export containing the exactly pinned research actor. The clock and participant indices select a recorded diagnostic only. The movement rule has no seed, role, pitch or team inputs.
+
+```sh
+source cloud/env.sh
+mkdir -p artifacts/contact
+d=$(mktemp -d artifacts/contact/pressure-XXXXXX)
+git archive c1d9abc75b66d03e2fdc80f148cb40433a16661e src package.json research/small-match/evaluation | tar x -C "$d"
+git archive 8eb702b3578c8ed22afab74152a394fbc700b6eb research/intelligence/finishing-004/{individual.ts,policy.ts,open-play.json} | tar x -C "$d"
+mkdir -p "$d/research/contact"
+cp research/contact/{pressure,avoid}.mjs "$d/research/contact/"
+(cd "$d" && nice -n 16 node research/contact/pressure.mjs)
+```
+
+On the original run the learned actor last intervened at tick 886. At 1000 the referee placed the kick-in. The taker saw the other runner immediately. That runner only saw the taker at tick 1008. The command was already to return infield.
+
+| Response on the same 1.10 s | Constrained steps | Accumulated velocity change m/s | Largest change m/s | Furthest outside m | Final taker distance from spot m |
+|---|---:|---:|---:|---:|---:|
+| Original | 51 | 3.522 | 0.759 | 1.510 | 0.841 |
+| Remove the taker | 0 | 0 | 0 | 0.239 | — |
+| Brake | 43 | 3.359 | 0.903 | 1.422 | 0.830 |
+| Step, with or without uncertainty | 38 | 2.570 | 0.497 | 1.035 | 0.824 |
+
+Only the taker changed requests, three times. Withholding that runner's observations from the safety calculation removed the gain. The original runner-bounds failure stands. Neither controller saw hidden player positions. The counterfactual commands after divergence cannot represent how a live player would replan.
+
+## Unfamiliar checks
+
+Freeze the uncertainty version before inspecting the next panel. Cross the same 6 m horizontal path at 28°, 63°, 83°, 117°, 146° and 176°. Mirror the approach. Start the horizontal runner at 1.8 or 4.8 m/s. The other starts at 3.4 m/s from 2.48, 3, 3.52 or 4.80 m before the crossing and aims 3 m beyond. These 96 cases include off-time arrivals. Compare the original and the same avoidance with two and 22 runners. Keep original clear routes in the analysis. Count new collisions, changed clear routes, initial arrivals within 25 cm and stable arrival within 25 cm after four seconds. Check a reversed roster and a change of teams. Fail on overlap beyond 1 µm, speed violations, changed unseen targets, lost stable arrivals or new avoidable collisions. The next uninspected short regression is 1004. Do not use it for choosing the side response. Reserve the integration starts. No claim about autonomous match benefit from scripted movement.
