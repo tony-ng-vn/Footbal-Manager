@@ -1,0 +1,80 @@
+import { Vector3, type Camera } from 'three'
+import { matchPlayers, skyAndRed } from '../body/match.ts'
+import { fullPitch } from '../match-view/ground.ts'
+import { displayRadius, stage } from '../match-view/stage.ts'
+import { timeline } from '../match-view/timeline.ts'
+import { TICK_HZ } from '../types.ts'
+import type { Archive } from '../eleven/recording.ts'
+import type { Fixture } from '../eleven/match.ts'
+import type { Point } from '../small-match/model.ts'
+import { cameraTrack, type View } from './camera.ts'
+
+// Decode only the current strip. The warm-up overlap supplies cadence, contact
+// lead-in and camera lookahead. Never interpolate players across a half-time cut.
+export function strip(archive: Archive, config: Fixture, tick: number) {
+  const half = config.halfSeconds * TICK_HZ
+  const start = tick < half ? 0 : half
+  const end = Math.min(archive.end, tick < half ? half - 1 : 2 * half)
+  const span = 6 * TICK_HZ, pad = 2 * TICK_HZ
+  const block = start + Math.floor((tick - start) / span) * span
+  const first = Math.max(start, block - pad), last = Math.min(end, block + span + pad)
+  const frames = Array.from({ length: last - first + 1 }, (_, i) => {
+    const frame = archive.frame(first + i)
+    frame.tick = i
+    return frame
+  })
+  const local = <T extends { time: number }>(events: T[]) => events
+    .filter(e => e.time >= first / TICK_HZ && e.time <= last / TICK_HZ)
+    .map(e => ({ ...e, time: e.time - first / TICK_HZ }))
+  const events = local(archive.events)
+  const reel = timeline({ seed: config.seed, frames, events, frameHits: local(archive.hits) })
+  return { first, last, block, limit: Math.min(block + span, last + 1), frames, events, reel }
+}
+
+export async function presentation(canvas: HTMLCanvasElement, archive: Archive, config: Fixture) {
+  if (!canvas.getContext('webgl2', { antialias: true, alpha: false }))
+    throw new Error('WebGL 2 is unavailable. Enable graphics acceleration and reload the match.')
+  const cast = await matchPlayers(skyAndRed)
+  const pitch = { ...fullPitch, ...config.pitch }
+  const { renderer, world, ball } = stage(canvas, pitch, cast.group)
+  ball.name = 'Match ball'
+  let current: ReturnType<typeof strip> | undefined
+  let camera: Camera
+  let shot: (time: number) => Camera
+  let width = 0, height = 0, angle: View | undefined, goalEnd = 1
+  const projected = new Vector3()
+  function draw(tick: number, view: View) {
+    const w = canvas.clientWidth, h = canvas.clientHeight
+    const resized = width !== w || height !== h
+    if (resized) {
+      width = w
+      height = h
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(2_300_000 / (w*h))))
+      renderer.setSize(w, h, false)
+    }
+    let reload = false
+    if (!current || tick < current.block || tick >= current.limit ||
+        (tick >= current.last && current.last < archive.end && current.last + 1 !== config.halfSeconds * TICK_HZ)) {
+      current = strip(archive, config, tick)
+      cast.prepare(current.frames, false, { events: current.events, radius: displayRadius })
+      reload = true
+    }
+    const t = Math.min(tick, current.last) - current.first
+    const pose = current.reel.pose(t)
+    if (resized || reload || view !== angle) {
+      if (view !== angle && view === 'Behind goal') goalEnd = Math.sign(pose.ball.x) || 1
+      angle = view
+      shot = cameraTrack(current.frames, pitch, width / height, view, goalEnd)
+    }
+    camera = shot(t)
+    cast.update(pose, camera, height)
+    ball.position.set(pose.ball.x, pose.ball.z + displayRadius, pose.ball.y)
+    renderer.render(world, camera)
+    return { pose, picture: current.frames[Math.floor(t)], absolute: current.first + Math.floor(t) }
+  }
+  function project(p: Point, y = 0) {
+    projected.set(p.x, y, p.y).project(camera)
+    return { x: (1 + projected.x) * width / 2, y: (1 - projected.y) * height / 2, depth: projected.z }
+  }
+  return { draw, project }
+}

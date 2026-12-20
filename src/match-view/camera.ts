@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { field, type Point } from '../small-match/model.ts'
+import { field, type Pitch, type Point } from '../small-match/model.ts'
 import { TICK_HZ, type Frame } from '../types.ts'
 
 export type Angle = 'Broadcast' | 'Tactical' | 'Wide'
@@ -75,7 +75,8 @@ export function broadcast(frames: Frame[], aspect: number, portrait = aspect < .
   }
 }
 
-export function fixed(angle: 'Wide' | 'Tactical', aspect: number, portrait = aspect < .94) {
+export function fixed(angle: 'Wide' | 'Tactical', aspect: number, portrait = aspect < .94, pitch: Pitch = field) {
+  const x = pitch.length / 2, y = pitch.width / 2
   const width = portrait ? y + 1.45 : x + 2, height = portrait ? x + 2 : y + 1.45
   const tactical = angle === 'Tactical'
   const rise = tactical ? 1 : clamp(width / height / aspect, .54, .83)
