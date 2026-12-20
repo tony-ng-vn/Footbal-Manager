@@ -218,7 +218,7 @@ function makeSearch(pitch: Ground) {
 // A role sets priorities. The common brain still chooses, turns, approaches,
 // winds up and receives. The same effective boot and ball solver decide contact.
 export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Plan,
-  abilities: ReadonlyMap<number, Ability>, observe?: Observe): Brain {
+  abilities: ReadonlyMap<number, Ability>, observe?: Observe, offside = true): Brain {
   const sign = attacks(team, home)
   const roles = new Map(plan.roles.map(r => [r.number, r]))
   function contest(view: Belief, p: Runner) {
@@ -248,7 +248,7 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
           }
           return intent
         }, {
-          pitch, homeDirection: home, ...profile, contest, estimateTouches: true, search: makeSearch(pitch), record: observe,
+          pitch, homeDirection: home, ...profile, contest, offside, estimateTouches: true, search: makeSearch(pitch), record: observe,
           // Roughly 3 m around the ball at a sidestep plus time to settle.
           restartSetup: 1.5,
           attention: (view, action) => action === 'support' || action === 'cover'

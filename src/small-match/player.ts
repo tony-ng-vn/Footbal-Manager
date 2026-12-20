@@ -3,6 +3,7 @@ import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { copyIntent, contactDistance, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
+import { readLine } from './perception/line.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, roll, type SensorMemory } from './perception/sight.ts'
 import { turn, type Attention, type GazeMemory } from './perception/gaze.ts'
@@ -33,6 +34,7 @@ export type Choices = {
   contest?: (belief: Belief, runner: Runner) => boolean
   search?: (belief: Belief) => Intent
   restartSetup?: number // seconds to commit to the final approach at a dead ball
+  offside?: boolean // consider the sighted line when choosing an outlet
   estimateTouches?: boolean // infer who can play again from personal evidence
   lead?: number // multiplier for projected run time
 }
@@ -126,7 +128,8 @@ function danger(rivals: Seen[], from: Point, to: Point, pace: number) {
 function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: ReadonlyMap<string, number>): Kick {
   const { self, others, restart } = belief
   const { pitch: field = small, homeDirection } = options
-  const goal = { x: attacks(self.team, homeDirection) * field.length / 2, y: 0 }
+  const direction = attacks(self.team, homeDirection)
+  const goal = { x: direction * field.length / 2, y: 0 }
   const range = distance(ball, goal)
   const rivals = others.filter(p => p.team !== self.team)
   const pressure = Math.max(0, ...rivals.map(p => 1 - distance(ball, p) / 3 - p.age))
@@ -153,8 +156,11 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
     }
   }
   const needOutlet = restart ? 1 : pressure
+  const line = options.offside ? readLine(belief, direction) : undefined
   for (const mate of others) {
     if (mate.team !== self.team || mate.age > .6) continue
+    // Judge the runner now. Leading an onside runner beyond the line is fine.
+    if (line !== undefined && direction * mate.x > line) continue
     const d = distance(ball, mate)
     if (d < 2) continue
     const lead = Math.min(.75, d / 9) * (options.lead ?? 1) * (runs?.get(mate.id) ?? 1) / (1 + mate.age * 3)

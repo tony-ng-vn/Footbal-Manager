@@ -79,7 +79,7 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
       { roles: teams[1].plan.roles, starter: teams[1].starter },
     ], home, opening, start, score)
     period.offside = fixture.offside
-    const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], options.observe)
+    const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], options.observe, fixture.offside)
     let changes: Command[] = []
     const seconds = Math.min(duration, part * halfSeconds)
     for (const sample of stream({ seed, period, seconds, motor, brains: [brain(0), brain(1)] }, {

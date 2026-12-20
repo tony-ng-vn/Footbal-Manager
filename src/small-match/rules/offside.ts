@@ -12,8 +12,10 @@ type Touch = {
 
 const exemptRestarts = ['goal-kick', 'throw-in', 'kick-in', 'corner', 'corner-kick']
 
+export const exemptFromOffside = (restart: string) => exemptRestarts.includes(restart)
+
 // Measure metres towards the attacking goal from halfway, using runner centres.
-function offsideLine({ players, player, direction, ball }: Touch) {
+export function offsideLine({ players, player, direction, ball }: Pick<Touch, 'players' | 'player' | 'direction' | 'ball'>) {
   let last = -Infinity, secondLast = -Infinity
   for (const p of players) {
     if (p.team === player.team) continue
@@ -41,7 +43,7 @@ export function createOffside(pending: OffsideState = { 0: new Set(), 1: new Set
     const candidates = pending[player.team]
     if (restart !== undefined) {
       reset()
-      if (exemptRestarts.includes(restart)) return false
+      if (exemptFromOffside(restart)) return false
     } else if (candidates.has(player.id)) {
       reset()
       return true
