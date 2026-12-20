@@ -64,12 +64,13 @@ export class Playback {
     return structuredClone(this.#sample(this.#scenario, this.#tick, this.#seed))
   }
 
-  interpolated(): Frame {
-    const frame = this.snapshot()
-    const t = this.#fraction
+  interpolated(at?: number): Frame {
+    const tick = at === undefined ? this.#tick : Math.floor(at)
+    const frame = structuredClone(this.#sample(this.#scenario, tick, this.#seed))
+    const t = at === undefined ? this.#fraction : at - tick
     if (!t) return frame
     frame.tick += t
-    const next = this.#sample(this.#scenario, this.#tick + 1, this.#seed)
+    const next = this.#sample(this.#scenario, tick + 1, this.#seed)
     const byId = new Map(next.players.map(p => [p.id, p]))
     const mix = (a: number, b: number) => a + (b - a) * t
     for (const p of frame.players) {

@@ -1,15 +1,33 @@
-// Metres and seconds. Team 0 attacks +x. One tick is a TICK_HZ observation.
+// Metres and seconds. Team 0 attacks +x by default. One tick is a TICK_HZ observation.
 import { RADIUS } from '../physics/types.ts'
 import type { Frame, Player } from '../types.ts'
 
-export const field = Object.freeze({ length: 32, width: 22, goalWidth: 4, goalHeight: 2 })
+export type Pitch = Readonly<{ length: number, width: number, goalWidth: number, goalHeight: number }>
+// Optional marked areas for fixtures with regulated restart distances (metres).
+export type MarkedPitch = Pitch & Readonly<{
+  circle: number, boxDepth: number, boxWidth: number, corner: number, touchlineDistance: number
+  goalArea: number, goalAreaWidth: number
+}>
+export type Direction = 1 | -1
+export const field: Pitch = Object.freeze({ length: 32, width: 22, goalWidth: 4, goalHeight: 2 })
 // Centre-to-centre distance when the front boot first meets a ground ball.
 export const contactDistance = RADIUS + .1
+export const bootRadius = contactDistance - RADIUS
+export const bodyRadius = .32 // horizontal player collision radius, metres
+// Translation (m/s), planted acceleration (m/s^2) and turn (rad/s).
+// Both the motor and players' estimates of reach use these upper bounds.
+export const running = Object.freeze({ speed: 6, acceleration: 9, turn: 6 })
+// Inside braking range the desired velocity closes the remaining gap
+// over a quarter second. The same horizon leads a moving target.
+export const approachTime = .25
+// Minimum planted preparation (s) and change in boot speed (m/s per second).
+export const swingLimit = Object.freeze({ prepare: .05, acceleration: 60 })
+export const windup = (swing: number) => swingLimit.prepare + swing / swingLimit.acceleration
 export type Team = Player['team']
 export type Point = { x: number, y: number }
 export type Runner = Player & { vx: number, vy: number }
 export type Restart = {
-  kind: 'kickoff' | 'kick-in' | 'corner' | 'goal-kick'
+  kind: 'kickoff' | 'kick-in' | 'corner' | 'goal-kick' | 'indirect'
   team: Team
   spot: Point
   taker: string
@@ -22,8 +40,13 @@ export type Intent = {
   facing: number // radians, also the requested swing direction
   swing: number // requested boot speed in m/s, zero for a compliant foot
   aim?: Point // desired ball destination for inspection
+  chosenAt?: number // decision tick when the current aim was selected
   reason: string
 }
+
+// Replay and diagnostics can retain an intent while the motor is still using it.
+export const copyIntent = (d: Intent): Intent =>
+  ({ ...d, target: { ...d.target }, aim: d.aim && { ...d.aim } })
 
 // A sensor can filter the simultaneous snapshot. A decision sees only its result.
 export type Sight = {
@@ -34,7 +57,7 @@ export type Sight = {
   justTouched: boolean
   bootSwing?: number // residual power after cancelling a request
   recovering?: boolean // my last powered swing has not returned to rest
-  restrictedPlayer?: string // the restart taker until another player touches the ball
+  restrictedPlayer?: string // drill signal or privately estimated restart restriction
   restart?: Restart
 }
 export type Belief = Omit<Sight, 'others' | 'ball' | 'bootSwing'> & {
@@ -48,17 +71,24 @@ export type Brain = () => (sight: Sight) => Intent // one independent memory per
 // Motor runs once per DT for all bodies, resolves contact between players and
 // returns the actual effective boot point and available swing for each runner.
 export type Boot = Point & { swing: number, plant: -1 | 0 | 1, phase: number }
-export type Motor = () => (players: Runner[], intents: Intent[]) => Boot[]
-export type MatchOptions = { seed: number, seconds?: number, brains: [Brain, Brain], motor: Motor }
+export type Motor = () => (players: Runner[], intents: Intent[], pitch?: Pitch) => Boot[]
+// A period starts from a legal formation. Pausing a live game never starts a period.
+export type Period = {
+  pitch: Pitch | MarkedPitch, homeDirection: Direction, circle: number, opening: Team, offside?: boolean
+  players: readonly Runner[], startTick: number, score: [number, number]
+  endTick?: number // absolute whistle tick, distinct from a shorter recording limit
+}
+export type MatchOptions = { seed: number, seconds?: number, brains: [Brain, Brain], motor: Motor, period?: Period }
 
 export type MatchEvent = {
   time: number
-  kind: 'touch' | 'strike' | 'control' | 'out' | 'goal' | 'restart'
+  kind: 'touch' | 'strike' | 'control' | 'out' | 'goal' | 'restart' | 'offside' | 'second-touch'
   team: Team
   player?: string
   position: Point
   restart?: Restart['kind']
   action?: Action
+  decisionTick?: number // request in effect during this contact, even for a passive touch
   speed?: number
 }
 export type MatchFrame = Frame & {

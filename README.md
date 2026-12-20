@@ -1,12 +1,31 @@
 # Football Manager
 
-A web-based Football Manager game built around three core pillars:
+Watch two autonomous teams play a full match and trace a decision back to what an individual player saw.
+The reference fixture pairs a possession side inspired by 2022/23 Manchester City with a pressing side inspired by 2019/20 Liverpool.
+The players are fictional.
 
-- **Smooth simulation engine:** Headless, deterministic match and season simulation with realistic defending, pressing, and balanced attributes.
-- **Stylized 3D match viewer:** Clean, readable 3D pitch rendered in the browser so you can watch the match unfold in real time.
-- **Simple controls and manager guidance:** One-click core screens, separate in-possession and out-of-possession shapes, tactical tradeoff previews, and clear post-match coaching feedback.
+## Watch 11v11
 
-[Design roadmap](docs/ROADMAP.md) · [Agent handoffs](docs/HANDOFF.md) · [Cloud tools](cloud/README.md)
+Use Node 24 or later and a browser with WebGL 2.
+In Codex Cloud, source `cloud/env.sh` in Bash first.
+Run `npm ci` once in a new checkout, then start the match from the repository root.
+
+```bash
+npm run match
+```
+
+The viewer opens at [kickoff](http://127.0.0.1:5188/eleven.html?seed=83167).
+The opening example uses seed 83167 because both sides create chances.
+Use the seed control to restart or generate a different match.
+Press Space to pause, C to change camera or R to replay the last ten seconds.
+In Tactical, select a shirt number to see that player's information and intention.
+The simulation runs through two 45-minute halves with a change of ends.
+Keepers use their feet, touchline restarts are kicked, and fouls and cards are outside the current rules.
+
+See the [viewing guide](docs/match-lab.md#watch-the-autonomous-match) for inspection, headless runs and replay checks.
+The development server also serves [Match Lab](http://127.0.0.1:5188/) with 3v3, possession drills and scripted previews.
+
+[Design roadmap](docs/ROADMAP.md) | [Agent handoffs](docs/HANDOFF.md) | [Cloud tools](cloud/README.md)
 
 ## Research pilots
 

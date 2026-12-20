@@ -1,0 +1,121 @@
+import { Vector3, type Camera } from 'three'
+import { ballOrientation } from './ball.ts'
+import { matchPlayers, skyAndRed } from '../body/match.ts'
+import { fullPitch } from '../match-view/ground.ts'
+import { displayRadius, stage } from '../match-view/stage.ts'
+import { timeline } from '../match-view/timeline.ts'
+import { TICK_HZ } from '../types.ts'
+import type { Archive } from '../eleven/recording.ts'
+import type { Fixture } from '../eleven/match.ts'
+import type { MatchEvent, Point } from '../small-match/model.ts'
+import { cameraTrack, inspectionCamera, type View } from './camera.ts'
+
+export const lookahead = 2 * TICK_HZ
+
+// Decode only the current strip. The warm-up overlap supplies cadence, contact
+// lead-in and camera lookahead. Never interpolate players across a half-time cut.
+export function strip(archive: Archive, config: Fixture, tick: number) {
+  const half = config.halfSeconds * TICK_HZ
+  const start = tick < half ? 0 : half
+  const stop = tick < half ? half : 2 * half
+  const end = Math.min(archive.end, stop)
+  const span = 6 * TICK_HZ, pad = lookahead
+  const block = start + Math.floor((tick - start) / span) * span
+  const first = Math.max(start, block - pad), last = Math.min(end, block + span + pad)
+  const frames = Array.from({ length: last - first + 1 }, (_, i) => {
+    if (tick < half && first + i === half && archive.halfEnd)
+      return { ...archive.halfEnd, tick: i, period: 1, beliefs: [] }
+    const frame = archive.frame(first + i)
+    frame.tick = i
+    return frame
+  })
+  const local = <T extends { time: number, kind?: string }>(events: T[]) => events
+    .filter(e => e.time >= first / TICK_HZ && e.time <= last / TICK_HZ &&
+      (e.time !== config.halfSeconds || (e.kind === 'restart') === (tick >= half)))
+    .map(e => ({ ...e, time: e.time - first / TICK_HZ }))
+  const events = local(archive.events)
+  const reel = timeline({ seed: config.seed, frames, events, frameHits: local(archive.hits) })
+  // Idle follows the absolute clock. The contact solver samples strip-local events.
+  const impacts = { events, radius: displayRadius, firstTick: first }
+  // The worker can append another packet while this strip is cached.
+  // Release a truncated strip before its padding becomes visible.
+  const limit = Math.min(block + span, tick < half ? half : Infinity, end < stop ? end - pad + 1 : Infinity)
+  return { first, last, block, limit, frames, impacts, reel }
+}
+
+// A seek can cross the whole pitch. Cut to the nearer goal as the ball
+// enters the opposite third, and hold that end through midfield. Cache
+// one byte per tick so a reverse seek reproduces the same camera.
+export function goalTrack(archive: Pick<Archive, 'ballX'>, length: number, count: number) {
+  const ends = new Int8Array(count)
+  let next = 0, end = 1
+  return (time: number) => {
+    while (next <= time) {
+      const x = archive.ballX(next)
+      if (Math.abs(x) >= length / 6) end = Math.sign(x)
+      ends[next++] = end
+    }
+    return ends[Math.floor(time)]
+  }
+}
+
+export async function presentation(canvas: HTMLCanvasElement, archive: Archive, config: Fixture) {
+  if (!canvas.getContext('webgl2', { antialias: true, alpha: false }))
+    throw new Error('WebGL 2 is unavailable. Enable graphics acceleration and reload the match.')
+  const cast = await matchPlayers(skyAndRed)
+  const pitch = { ...fullPitch, ...config.pitch }
+  const { renderer, world, ball } = stage(canvas, pitch, cast.group)
+  ball.name = 'Match ball'
+  const orient = ballOrientation(archive)
+  const behind = goalTrack(archive, pitch.length, 2 * config.halfSeconds * TICK_HZ + 1)
+  let current: ReturnType<typeof strip> | undefined
+  let camera: Camera
+  let shot: ((time: number) => Camera) | undefined
+  let width = 0, height = 0, angle: View | undefined, goalEnd = 1
+  const projected = new Vector3()
+  function draw(at: number, view: View, crossing?: MatchEvent, inspection?: DOMRect) {
+    // Score and controls use the result tick. Hold the last pre-placement
+    // camera and the real fractional pose at the instant of the crossing.
+    const tick = crossing ? Math.min(at - 1e-6, crossing.time * TICK_HZ) : at
+    const w = canvas.clientWidth, h = canvas.clientHeight
+    const resized = width !== w || height !== h
+    if (resized) {
+      width = w
+      height = h
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(2_300_000 / (w*h))))
+      renderer.setSize(w, h, false)
+    }
+    let reload = false
+    if (!current || tick < current.block || tick >= current.limit) {
+      current = strip(archive, config, tick)
+      cast.prepare(current.frames, false, current.impacts)
+      reload = true
+    }
+    const t = Math.min(tick, current.last) - current.first
+    const sample = current.reel.pose(t)
+    const pose = crossing ? { ...sample, ball: { ...sample.ball, ...crossing.position } } : sample
+    const end = view === 'Behind goal' ? behind(tick) : 1
+    if (resized || reload || view !== angle || end !== goalEnd) {
+      goalEnd = end
+      angle = view
+      shot = undefined
+    }
+    if (inspection) camera = inspectionCamera(pitch, width, height, inspection)
+    else {
+      shot ??= cameraTrack(current.frames, pitch, width / height, view, goalEnd, current.reel.cuts, height)
+      camera = shot(t)
+    }
+    cast.update(pose, camera, height)
+    ball.position.set(pose.ball.x, pose.ball.z + displayRadius, pose.ball.y)
+    orient(current.first + t, ball.quaternion)
+    renderer.render(world, camera)
+    const absolute = Math.floor(at)
+    const picture = crossing ? archive.frame(absolute) : current.frames[Math.floor(t)]
+    return { pose, picture, absolute }
+  }
+  function project(p: Point, y = 0) {
+    projected.set(p.x, y, p.y).project(camera)
+    return { x: (1 + projected.x) * width / 2, y: (1 - projected.y) * height / 2, depth: projected.z }
+  }
+  return { draw, project }
+}
