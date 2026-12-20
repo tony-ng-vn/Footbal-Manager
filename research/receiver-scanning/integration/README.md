@@ -4,6 +4,9 @@ The 3v3 match can now run with gaze independent of torso facing.
 This is opt-in.
 The ordinary game still uses the torso and the existing whole-body search for a lost ball or a restart outlet.
 The [2v1 study](../anticipation/README.md) remains separate.
+The [paired trial](results.md) ran its frozen gaze model through this same player in 2816 one-minute games.
+Neither opponent profile showed a clear increase in direct receptions.
+The learned controller stays in research.
 
 ## Run a minute
 

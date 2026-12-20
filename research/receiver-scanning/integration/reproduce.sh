@@ -13,7 +13,7 @@ case "${1:-check}" in
   check) panels=(pilot ordinary unfamiliar) ;;
   *) echo 'Use pilot, measure or check.' >&2; exit 2 ;;
 esac
-source "$lab/study-engine.sh"
+source "$lab/study-engine.sh" --library
 prepare_receiver_engine "$reference"
 git archive "$reference" -- research/small-match/evaluation | tar -xf - -C "$fixture/$reference"
 node --test "$trial"/integration/*.test.ts
