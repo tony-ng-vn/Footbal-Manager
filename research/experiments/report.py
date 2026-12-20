@@ -45,9 +45,11 @@ def start_time(slot):
     return "Expired" if slot == 11 else f"{100 * slot:d} ms"
 
 
-def comparisons(group, fixed_slot):
+def comparisons(group, fixed_slot, control):
     names = dict(immediate="Immediate", wait="Wait 100 ms", fixed=f"Best fixed ({100 * fixed_slot} ms)",
                  forecast="Frozen forecast", selected="Selected model")
+    if control:
+        names["control"] = f"Control ({control})"
     rows = []
     for key, label in names.items():
         score = group["scores"][key]
@@ -60,6 +62,11 @@ def comparisons(group, fixed_slot):
     html += """<p>Clean passes avoid a defender touch.
     The fixed delay comes from the selection set.
     The exact paired test counts only starts where the reception outcome differs from immediate play.</p>"""
+    if paired := group.get("vsControl"):
+        bounds = paired["ci95"]
+        interval_text = (f" [{points(bounds[0])}, {points(bounds[1])}]" if bounds else "")
+        html += (f"<p>Against {escape(control)}, the selected model rescued {paired['wins']:,} "
+                 f"and lost {paired['losses']:,} passes ({points(paired['delta'])} pp{interval_text}).</p>")
     if group["examples"]:
         cases = []
         labels = ["Seed", "Defender's prior run", "Immediate result", "Model start", "Model result"]
@@ -79,7 +86,7 @@ def comparisons(group, fixed_slot):
     return html
 
 
-def split(label, group, fixed_slot, limit):
+def split(label, group, fixed_slot, limit, control):
     count = group["n"]
     immediate = group["scores"]["immediate"]["received"]
 
@@ -109,7 +116,7 @@ def split(label, group, fixed_slot, limit):
           {row("forecast", "Frozen forecast")}
         </span>
       </summary>
-      <div class="more">{comparisons(group, fixed_slot)}</div>
+      <div class="more">{comparisons(group, fixed_slot, control)}</div>
     </details>"""
 
 
@@ -180,6 +187,7 @@ def training(result):
                         f"{result['opportunities']['recoverable']:,} recoverable misses</small>")
         if "agreed" in candidate:
             attempts += f"<small>Matched {candidate['agreed']:,} of {result['selection']:,} demonstrations</small>"
+        cue = f"<small>{escape(candidate['cue'])} distance</small>" if "cue" in candidate else ""
         graphs = "".join(f"""<span><small>{label}</small>
             {curve(history, key, epoch, scales)}<strong>{value(checkpoint, key)}</strong></span>"""
                          for key, label in metrics.items())
@@ -189,7 +197,7 @@ def training(result):
           <summary class="candidate">
             <span><strong>{escape(candidate['name'])}</strong>
               <small>{'Selected at' if chosen else 'Best at'} epoch {epoch:d}</small>
-              <small>{escape(candidate['mode'])}, seed {candidate['seed']:d}</small>
+              <small>{escape(candidate['mode'])}, seed {candidate['seed']:d}</small>{cue}
               {counts(candidate, dict(won="rescued", lost="lost"))}</span>
             <span>{candidate['hidden']:d} hidden units
               <small>Batch of {candidate['batch']:d}</small>
@@ -238,7 +246,7 @@ def render(result: dict) -> str:
     scores = [group["scores"][key] for group in groups.values() for key in ("selected", "forecast")]
     extent = max(abs(v) for s in scores for v in (s["ci95"] or [s["delta"]]))
     limit = max(1, ceil(100 * extent)) / 100
-    comparisons_html = "".join(split(label, groups[key], result["fixedSlot"], limit)
+    comparisons_html = "".join(split(label, groups[key], result["fixedSlot"], limit, result.get("control"))
                                for key, label in labels.items())
     scope = ("validation",) if partial else ("primary", "unfamiliar")
     delayed = sum(groups[key]["scores"]["selected"]["delayed"] for key in scope)

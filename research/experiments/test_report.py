@@ -60,6 +60,10 @@ class OfflineReport(unittest.TestCase):
         result["groups"] = {"validation": result["groups"]["validation"]}
         scores = result["groups"]["validation"]["scores"]
         scores["selected"] = dict(scores["selected"], delayed=7)
+        scores["control"] = scores["wait"]
+        result["control"] = "matched-model"
+        result["groups"]["validation"]["vsControl"] = dict(wins=3, losses=2, delta=.05, ci95=[-.01, .11])
+        result["candidates"][0]["cue"] = "projected"
         result["opportunities"] = dict(misses=3, recoverable=2, multiple=1)
         result["candidates"][0].update(won=1, delayed=2, expiry=1, tried=1, agreed=3)
         result.update(decision="Final sets remain closed.", next="Review this validation check.")
@@ -73,6 +77,9 @@ class OfflineReport(unittest.TestCase):
         self.assertIn("2 delayed, 1 expired", page)
         self.assertIn("1 of 2 recoverable misses", page)
         self.assertIn("3 of 4 demonstrations", page)
+        self.assertIn("matched-model", page)
+        self.assertIn("rescued 3 and lost 2", page)
+        self.assertIn("projected distance", page)
 
     def test_history_compares_full_fingerprints_and_seed_ranges(self):
         def run(first, fingerprint):
