@@ -46,7 +46,7 @@ function resume(at: Checkpoint, point: Point, policy?: Policy, short = false) {
   const { state, minds, legs } = structuredClone(at)
   let slot = 0
   let first: Belief | undefined
-  let applied = 0
+  let applied = 0, throughTick = -1
   const brain: Brain = () => {
     const index = slot++
     if (index !== point.index) return makeBrain(support)(minds[index])
@@ -67,6 +67,7 @@ function resume(at: Checkpoint, point: Point, policy?: Policy, short = false) {
         held = policy(view, plan.aim!)
         applied++
       }
+      throughTick = view.tick
       return held
     }
   }
@@ -80,7 +81,7 @@ function resume(at: Checkpoint, point: Point, policy?: Policy, short = false) {
     } : undefined,
   })
   if (!first || (policy && !applied)) throw Error('Missing eligible decision')
-  return { replay, first, applied }
+  return { replay, first, applied, throughTick }
 }
 
 export type Moment = { cp: Checkpoint, point: Point, first: Belief,
@@ -112,9 +113,24 @@ export function moments(seed: number, onlyFirst = false) {
   })
 }
 
-export function replayShot({ cp, point, first }: Moment, policy: Policy) {
+// A separate starting condition for a paired stress test. The new speed
+// vector may change the tactical decision. Never force the original shot.
+export function swapApproach({ cp: original, point }: Moment): Moment | undefined {
+  const cp = structuredClone(original)
+  const p = cp.state.players[point.index]
+  if (!p.vy) return undefined
+  p.vy = -p.vy
+  const { first, replay } = resume(cp, point)
+  const plan = replay.frames[0].intents[point.index]
+  if (!aiming(plan, p.team)) return undefined
+  return { cp, point, first, aim: plan.aim!, game: outcome(replay.events, p.id, p.team) }
+}
+
+export function replayShot({ cp, point, first }: Moment, policy: Policy,
+  inspect?: (replay: ReturnType<typeof simulate>, throughTick: number) => void) {
   const attempt = resume(cp, point, policy)
   if (!isDeepStrictEqual(first, attempt.first)) throw Error('Different initial belief')
+  inspect?.(attempt.replay, attempt.throughTick)
   return outcome(attempt.replay.events, first.self.id, first.self.team)
 }
 
