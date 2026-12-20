@@ -4,6 +4,8 @@
 
 **Start with [the 3v3 result](open-play.md).** On 3,667 new opportunities, match practice produced 519 direct goals, equal extra drill practice produced 294, and the ordinary game produced 166. The extra drill player actually touched the ball first more often. These are isolated shot decisions on a recorded 3v3 build. The [component study](components.md) separates changes in movement, turn and swing. The [full-minute comparison](individual.md) checks the effects on both teams. Everything here runs offline.
 
+**The entire-minute test is blocked.** The [runner audit](individual.md) caught a collision that took an ordinary player beyond the allowed distance outside the pitch. Keep the frozen actor offline.
+
 ## Limits beyond the small pitch
 
 The [11v11 recording](https://github.com/tony-ng-vn/Footbal-Manager/tree/95fe0836eb9194ff941a1879139892b937703212) from `integration/eleven` at `7000c8c` is an observation only. The first minute has no shot aim. In the rebound excerpt the first open-play goal aim is at relative tick 6, match tick 1850 (92.500 s). Add the 1,844-tick offset and divide by 20 Hz. The away player requests 12 m/s and the effective boot reaches that prepared speed at 92.800 s. The nearest sampled boot and ball centers before the next touch are 0.652 m apart at 92.850 s. Contact requires 0.210 m. At 93.450 s the player starts chasing again. The first physical contact is by a defender at 94.005252 s. A plan, a prepared swing and a strike are three different observations.

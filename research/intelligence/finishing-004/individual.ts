@@ -84,9 +84,10 @@ export function comparison(actor: Actor, first: number, count: number) {
   let activated = 0, improved = 0, worsened = 0
   const errors: unknown[] = []
   const warnings: Record<string, number> = {}
-  const check = (replay: Replay, label: string) => {
+  const check = (replay: Replay, label: string,
+    intervention?: { side: Team, number: number, fromTick: number, throughTick: number }) => {
     const a = audit(replay)
-    if (a.errors.length) errors.push({ seed: replay.seed, label, errors: a.errors })
+    if (a.errors.length) errors.push({ seed: replay.seed, label, intervention, errors: a.errors, bounds: a.bounds })
     for (const w of a.warnings) {
       const key = label + '/' + w.code
       warnings[key] = (warnings[key] ?? 0) + 1
@@ -100,8 +101,9 @@ export function comparison(actor: Actor, first: number, count: number) {
     const number = 7 + seed % 3, difference = empty()
     for (const side of [0, 1] as const) {
       const trial = { seed, side, number }
-      let onset = -1
+      let onset = -1, last = -1
       const replay = onePlayer(seed, side, number, actor, (tick, plan, _, view) => {
+        last = tick
         if (onset !== -1) return
         onset = tick
         const f = original.frames[tick]
@@ -118,7 +120,8 @@ export function comparison(actor: Actor, first: number, count: number) {
       } else if (!isDeepStrictEqual(original, replay)) throw Error('Unrequested match change ' + seed)
       if (again && !isDeepStrictEqual(replay, onePlayer(seed, side, number, actor)))
         throw Error('Motor replay mismatch ' + seed)
-      const a = describe(original, trial, reference), b = describe(replay, trial, check(replay, 'candidate'))
+      const diagnostic = check(replay, 'candidate', { side, number, fromTick: onset, throughTick: last })
+      const a = describe(original, trial, reference), b = describe(replay, trial, diagnostic)
       if (b.margin > a.margin) improved++
       if (b.margin < a.margin) worsened++
       for (const key of keys) {
