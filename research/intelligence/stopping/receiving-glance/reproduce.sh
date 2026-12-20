@@ -4,7 +4,7 @@ set -eo pipefail
 trace=
 mode=
 usage() {
-  echo "Usage: bash $0 [--options|--choices|--scores|--windows|--execution|--delay PATH/TO/openings.jsonl]" >&2
+  echo "Usage: bash $0 [--options|--choices|--scores|--windows|--execution|--delay|--sightings PATH/TO/openings.jsonl]" >&2
   exit 2
 }
 if (( $# )); then
@@ -19,6 +19,7 @@ if (( $# )); then
     --windows)   stage=4 diagnostic=cafb7a6585d7ea3835c089cff0c479368ecab61b ;;
     --execution) stage=5 diagnostic=f537ad3964c8c763c61fce10dc5d1fd4c433aeed ;;
     --delay)     stage=6 diagnostic=58451084340781123cac419b0df722c91e9e160d ;;
+    --sightings) stage=7 diagnostic=354fb7e7f4205306570eebff582a5baf90e8ecd5 ;;
     *) usage ;;
   esac
   trace=$2
@@ -43,7 +44,9 @@ done
 test "$(git rev-parse "$new^")" = "$old"
 mkdir -p artifacts
 out=$(mktemp -d artifacts/receiving-glance.XXXXXXXX)
-if [[ $mode == --delay ]]; then
+if [[ $mode == --sightings ]]; then
+  echo "Saving the opponent sighting comparison to $out"
+elif [[ $mode == --delay ]]; then
   echo "Saving the delayed glance comparison to $out"
 elif [[ -n $trace ]]; then
   echo "Saving the option comparison to $out"
@@ -123,7 +126,7 @@ if [[ -n $trace ]]; then
     nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/execution"/*.test.ts
   fi
   nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/options"/*.test.ts
-  if [[ $mode == --delay ]]; then
+  if (( stage >= 6 )); then
     git archive "$diagnostic" -- "$lab/match.ts" "$lab/delay" | tar -xf - -C "$out/source"
     study_dir=$out/source/$lab/delay
     restrict() { awk -f "$study_dir/restrict.awk" "$1"; }
@@ -133,7 +136,15 @@ if [[ -n $trace ]]; then
       restrict "$path" > "$timed"
     done
     nice -n 10 node --single-threaded --test --test-concurrency=1 "$study_dir"/*.test.ts
-    nice -n 10 node --single-threaded "$study_dir/check.ts" "$trace" "$out"
+    # Sightings extend the same verified replay. Do not run both studies.
+    if [[ $mode == --sightings ]]; then
+      git archive "$diagnostic" -- "$lab/sightings" | tar -xf - -C "$out/source"
+      check_dir=$out/source/$lab/sightings
+      nice -n 10 node --single-threaded --test --test-concurrency=1 "$check_dir"/*.test.ts
+    else
+      check_dir=$study_dir
+    fi
+    nice -n 10 node --single-threaded "$check_dir/check.ts" "$trace" "$out"
     check_sources
     observe_choices "$decisions" | cmp - "$alt_observer"
     expose "$alt_player" chooseKick | cmp - "$alt_options"
@@ -141,7 +152,11 @@ if [[ -n $trace ]]; then
       restrict "$path" | cmp - "${path%/*}/timed-${path##*/}"
     done
     nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/delay.json'))" | cmp - "$lab/delay/results.json"
-    nice -n 10 python3.12 -B -S "$lab/explorer.py" "$out" --trace "$trace" --delay
+    if [[ $mode == --sightings ]]; then
+      nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/identities.json'))" | cmp - "$lab/sightings/results.json"
+      echo "Read $out/identities.json and inspect each player's observations in $out/sightings.json"
+    fi
+    nice -n 10 python3.12 -B -S "$lab/explorer.py" "$out" --trace "$trace" "$mode"
     echo "Open $out/report.html or inspect $out/delay.json and $out/approaches.json"
     exit 0
   fi

@@ -1,0 +1,22 @@
+.sight-controls { justify-content:space-between; align-items:end }
+.sight-controls label { flex:auto }
+#status-at-start,#shared-stop,#shared-choice { font-size:14px; margin-top:14px }
+#observations { margin-top:12px; display:grid; gap:12px }
+#observations .label { display:flex; flex-wrap:wrap; gap:4px 10px; justify-content:space-between; font-size:14px }
+#observations .marks { display:grid; align-items:center; gap:1px; height:24px; margin:4px 0 }
+.marks i { background:var(--line); height:4px; border-radius:2px }
+.marks .seen { background:var(--blue); height:13px }
+.marks .first-seen { height:22px; background:var(--lime) }
+#sightings .scale { display:flex; justify-content:space-between; color:var(--muted); font-size:12px }
+#sightings h3 { margin-top:22px }
+#swaps { margin:14px 0; display:grid; gap:8px }
+#swaps p { margin:0; display:grid; grid-template-columns:minmax(165px,1.4fr) 1fr 1.2fr; font-size:14px;
+  border-bottom:1px solid var(--line); padding-bottom:8px; gap:4px 12px }
+#swaps .shift { color:var(--lime) }
+#swaps span { font-variant-numeric:tabular-nums }
+.sight-links { margin-top:18px; display:flex; flex-wrap:wrap; gap:8px 18px; font-size:14px }
+@media(max-width:760px) {
+  #swaps p { grid-template-columns:1fr; gap:1px }
+  #who { max-width:100%; width:100% }
+  .sight-controls label { width:100% }
+}
