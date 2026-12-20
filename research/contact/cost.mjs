@@ -5,10 +5,12 @@ import { DT } from '../../src/physics/types.ts'
 import { TICK_HZ } from '../../src/types.ts'
 import { motor } from '../../src/small-match/movement.ts'
 import { approach,withRunners } from './drills.ts'
-import { stroke } from './stroke.mjs'
+import { motorFor } from './comparison.mjs'
 
 const interval = Math.round(1/(DT*TICK_HZ))
-const modes = { original:legs=>motor(legs), damped:(legs,memory)=>stroke(legs,'damped',memory) }
+const candidate = process.argv[2] ?? 'damped'
+assert(['damped','follow'].includes(candidate))
+const modes = { original:motorFor('original'), [candidate]:motorFor(candidate) }
 const quantile = (a,q)=>a.toSorted((a,b)=>a-b)[Math.ceil(a.length*q)-1]
 
 for (const count of [1,3,6,22]) {
@@ -30,7 +32,7 @@ for (const count of [1,3,6,22]) {
     for (const q of calls.slice(split)) assert.deepEqual(move(s.players,q),again(c.players,q))
     assert.deepEqual(s,c)
   }
-  const results = { original:[], damped:[] }
+  const results = { original:[], [candidate]:[] }
   const passes = Math.ceil(110/count)
   for (let itr=-4;itr<20;itr++) {
     const order = Object.entries(modes)
