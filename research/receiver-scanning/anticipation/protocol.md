@@ -162,3 +162,16 @@ A positive retention contrast favours the first arm.
 The loss test uses old failures minus ten times new failures per 100 starts.
 The gaze test uses the new learned advantage over tracking minus ten times the old advantage over tracking.
 A negative original advantage has no positive factor interpretation.
+
+## Exploratory attention checks
+
+The candidate turned in all 12,000 standard starts and in all 12,000 combined starts.
+A different sequence of learnt commands could still work without looking at the current scene.
+Test whether feedback matters on 4000 further openings per panel from 55910000 (standard), 55920000 (combined) and 55930000 (cutting).
+Use gaze commands from 2000 unrelated donor starts per panel from 55940000, 55950000 and 55960000, replayed twice in order.
+Track the ball once the donor commands run out.
+Also randomize only the requested side of each nonzero command and drop stale defender memories in matched learned and tracking trials.
+Compare a reflected hidden defender on the same standard openings.
+Require identical evidence and choices until one side becomes visible.
+Count how often the player asks to look the other way after finding a defender or an empty shoulder.
+Use at most 100,000 simulated plays for these exploratory checks, without fitting or changing any policy.
