@@ -1,4 +1,5 @@
 import { choose, forward, type Network } from '../../../src/pass-model.ts'
+import { strikeEstimate } from '../../../src/pass-forecast.ts'
 import { timingPrediction } from '../../../src/stopping.ts'
 import { decisionTicks } from '../../../src/possession.ts'
 
@@ -11,10 +12,7 @@ export type Frozen = { fixed: number, models: Record<string, Model> }
 export function offset(x: number[], cue: Cue, pace?: number[][]) {
   if (cue === 'current') return 8 * x[3]
   if (!pace) throw new Error('A projected distance needs a kick calibration')
-  const d = x[1] * 3
-  const ix = Math.max(1, pace.findIndex(row => row[0] >= d))
-  const [d0, t0] = pace[ix-1], [d1, t1, speed] = pace[ix]
-  const kick = d >= pace.at(-1)![0] ? pace.at(-1)![1] : t0 + Math.max(0, (d-d0)/(d1-d0))*(t1-t0)
+  const { run: kick, speed } = strikeEstimate(pace, x[1] * 3)
   const vx = 6 * x[4]
   const arrival = kick + Math.max(0, 20 * x[2] + vx * kick) / (speed - vx)
   return 8 * x[3] + arrival * 6 * x[5]
