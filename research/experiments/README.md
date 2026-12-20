@@ -74,3 +74,28 @@ Continue to 710000 through 716999 only when imitation wins on selection, beats i
 Otherwise stop at validation.
 An opening policy has eleven known alternatives per practice play.
 Exploring those same alternatives again with reinforcement learning adds no observations to this comparison.
+
+The first forecast plan delayed 152 of 800 times, rescued 20 passes and lost 11 on selection.
+The three students matched 647, 649 and 647 plans.
+Always going immediately would match 648.
+The students waited on 5, 4 and 2 plays, missing all 56 opportunities to rescue a pass.
+Every fit tied at 569 receptions.
+The first direct control matched immediate play at 1,156 of 1,600 on validation.
+Stop here and leave the 7,000 proposed final starts untouched.
+
+## Does a simple estimate of movement help the student?
+
+The forecast combines distances and velocities to estimate where a defender may be when the ball passes.
+The [projection study](projection.json) tests one of those calculations using the existing [unopposed kick calibration](../intelligence/stopping/policies.ts).
+Add a seventh input to the imitation network, the signed distance from the passing line in metres.
+The control repeats the current distance in those units.
+The alternative projects that distance forward at the current velocity until estimated pass arrival at the defender's depth.
+Both use the same six raw inputs, demonstrations, training schedule, seven-input architecture and paired random seeds.
+The estimate has no access to what actually happens after the first sighting.
+
+We expect the estimate to help the student wait on more recoverable misses without giving up more successful passes.
+Keep the same selection and checkpoint rules, with current distance first.
+Open 4,000 primary and 3,000 unfamiliar starts from 720000 only if the projection wins on selection, beats the matched control on receptions for at least two of three seeds and rescues more than it loses on 1,600 validation openings from 277000.
+Otherwise stop at validation.
+Use the pilot's transfer criterion and report clean receptions separately.
+This study tests a way of expressing visible motion, not access to extra observations.
