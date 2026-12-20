@@ -6,7 +6,7 @@ import { approach,drill,oblique,rolling,runner,withRunners } from './drills.ts'
 import { comparison } from './comparison.mjs'
 
 const mode = process.argv[2]
-const { run,make } = await comparison(mode)
+const { run,make,strikeUsesTravel } = await comparison(mode)
 const lateral = approach(0,2.4)
 function attempt({ degrees,speed,delay,offset,side,count }) {
   const angle = side*degrees*Math.PI/180
@@ -49,7 +49,7 @@ for (const count of [1,22]) {
         const setup = { degrees,speed,delay,offset,side,count }
         const outcome = attempt(setup)
         assert(outcome.activeStrikes<=1)
-        if (mode!=='original' && outcome.kind!=='miss') assert.equal(outcome.mismatch,0)
+        if (strikeUsesTravel && outcome.kind!=='miss') assert.equal(outcome.mismatch,0)
         records.push({ setup,outcome })
       }
     }
