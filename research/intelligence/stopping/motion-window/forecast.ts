@@ -38,7 +38,7 @@ export function clearance(a: Point, b: Point, players: Point[]) {
   }))
 }
 
-export function forecast(a: Point, b: Point, late: Rival[], early: Rival[], horizon = seconds) {
+export function projectLane(a: Point, b: Point, late: Rival[], early: Rival[], horizon = seconds) {
   const point = ({ x, y }: Point) => ({ x, y })
   const project = (p: Rival) => ({ x: p.x + horizon * p.vx, y: p.y + horizon * p.vy })
   const ids = late.map(p => p.id)
@@ -46,8 +46,14 @@ export function forecast(a: Point, b: Point, late: Rival[], early: Rival[], hori
   assert.deepEqual(early.map(p => p.id), ids)
   assert.deepEqual(early.map(point), late.map(point))
   const both = late.map((p, i) => project({ ...p, ...combined(p, early[i], horizon) }))
-  return { a: point(a), b: point(b), ids, combined: clearance(a, b, both), early: clearance(a, b, early.map(project)),
-    late: clearance(a, b, late.map(project)), still: clearance(a, b, late) }
+  const points = { combined: both, early: early.map(project), late: late.map(project) }
+  const prediction = { a: point(a), b: point(b), ids, combined: clearance(a, b, points.combined),
+    early: clearance(a, b, points.early), late: clearance(a, b, points.late), still: clearance(a, b, late) }
+  return { prediction, points }
+}
+
+export function forecast(a: Point, b: Point, late: Rival[], early: Rival[], horizon = seconds) {
+  return projectLane(a, b, late, early, horizon).prediction
 }
 
 // The later frame is never a decision input.

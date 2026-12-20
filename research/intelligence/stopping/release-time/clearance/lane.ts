@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { Belief, Intent, Runner } from '../../../../../src/small-match/model.ts'
 import { epsilon } from '../../../../small-match/evaluation/events.ts'
-import { forecast, score, seconds } from '../../motion-window/forecast.ts'
+import { projectLane, score, seconds } from '../../motion-window/forecast.ts'
 import { pairedMotion } from '../../motion-window/window.ts'
 import { secondsAt } from '../timing.ts'
 
@@ -35,7 +35,8 @@ export function atStrike(players: Runner[], end: number, time: number) {
 export function compare({ from, to, recent, older }: Lane, revised: number, delay: number,
     actual: ReturnType<typeof atStrike>) {
   function predict(horizon: number) {
-    return score(forecast(from, to, recent, older, horizon), actual)
+    const { prediction, points } = projectLane(from, to, recent, older, horizon)
+    return { ...score(prediction, actual), points }
   }
   return { estimate: predict(revised), fixed: predict(seconds), hindsight: predict(delay) }
 }

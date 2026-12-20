@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import type { Belief, Brain, FrameImpact, Intent, MatchFrame, Motor, Team } from '../../../../src/small-match/model.ts'
+import type { Belief, Brain, FrameImpact, Intent, MatchFrame, Motor, Runner, Team } from '../../../../src/small-match/model.ts'
 import type { Event } from './timing.ts'
 
 // The full-pitch engine lives in the pinned source archive.
@@ -21,7 +21,8 @@ type Native = {
 type Period = { offside: boolean }
 type Simulation = {
   stream(opts: { period: Period, seconds: number, seed: number, motor: Motor, brains: [Brain, Brain] },
-    taps?: { before(state: { tick: number, spent: Set<number> }): void, inspect?(step: number): void }): Generator<Sample>
+    taps?: { before(state: { tick: number, spent: Set<number> }): void,
+      inspect?(step: number, ball: unknown, boots: unknown, players: Runner[]): void }): Generator<Sample>
 }
 
 export const file = (name: string) => new URL('../../../../src/' + name + '.ts', import.meta.url).href

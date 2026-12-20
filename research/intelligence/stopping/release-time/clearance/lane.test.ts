@@ -43,5 +43,8 @@ test('a different paired defender can become closest after the request', () => {
   assert.equal(result.estimate.actual, .15)
   assert.equal(result.estimate.late, 1.4)
   assert.equal(result.hindsight.late, 1)
+  assert.deepEqual(result.hindsight.points.late[1], { x: 4, y: 1 })
+  assert.equal(result.estimate.points.combined[1].y, 2)
+  assert.equal(result.fixed.points.early[1].y, 1.75)
   assert.throws(() => compare(lane, .2, .4, truth.slice(1)))
 })
