@@ -14,9 +14,10 @@ Run commands from the repository root.
 In Codex Cloud, first run `source cloud/env.sh` in Bash.
 
 - For [pass timing](../../../research/intelligence/stopping/protocol.md), follow the [pilot commands](../../../README.md#research-pilots).
-  On a new study use `--config PATH --validate-only` and inspect `progress.json` and `frozen.json`.
+  Verify a published result with `python3 research/experiments/run.py --replay`.
+  On a new study use `--config PATH --validate-only` and inspect `validation.html` and `frozen.json`.
   Resume with the same plan and `--resume`.
-  Omitting `--validate-only` permits final evaluation.
+  Omitting `--validate-only` permits final evaluation unless the plan sets `validationOnly`.
 - For throughput, run `node simulation-engine/run.ts --pilot --refresh` and then repeat without `--refresh`.
   Report workers, elapsed time, simulated trials and reused rows separately.
   Use `node --test simulation-engine/*.test.ts` to check physical parity and recovery.
@@ -34,4 +35,5 @@ Treat any result already inspected as development evidence for later changes.
 For timing, count both rescues and lost successes against immediate play.
 Separate unfamiliar defenders and group repeated reactions by opening.
 Record the result, failed cases, limitations and next decision with the reproduction command.
+Publish the [study records](../../../research/experiments/README.md#run-a-new-study) so other checkouts recognize used final ranges.
 Keep generated data and resumable states under ignored `artifacts/`.

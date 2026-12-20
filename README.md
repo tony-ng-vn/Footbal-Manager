@@ -10,16 +10,18 @@ A web-based Football Manager game built around three core pillars:
 
 ## Research pilots
 
-From the repository root, use Node 24 or newer, Python 3.12 and uv.
+Use Node 24 or newer from the repository root.
 In Codex Cloud, run `source cloud/env.sh` in Bash first.
+Replay the frozen pilot with Python 3, or install the CPU trainer with uv and Python 3.12 to run a new fit.
 
 ```bash
+python3 research/experiments/run.py --replay
 ./research/setup.sh --intelligence
-research/intelligence/.venv/bin/python research/experiments/run.py
+research/intelligence/.venv/bin/python research/experiments/run.py --validate-only
 ```
 
-Open `artifacts/experiments/timing-pilot/report.html` for the result.
-For a new hypothesis, start with `--config PATH --validate-only` to check the frozen selection without using final starts.
+Open `artifacts/experiments/timing-pilot/replay.html` for the published comparison or `validation.html` for the new fit.
+For a new hypothesis, start with `--config PATH --validate-only` and use `--resume` for final evaluation if the chosen model passes the planned checks.
 See the [experiment guide](research/experiments/README.md) for configurations, resuming and past decisions.
 To measure simulation alone, run `node simulation-engine/run.ts --pilot` with the [headless runner](simulation-engine/README.md).
 

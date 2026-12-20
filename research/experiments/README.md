@@ -1,118 +1,94 @@
 # Football experiments
 
-## Timing pilot
+Use this workflow to compare pass timing policies on the same 2v1 plays.
+**Keep the existing game controller.**
+The small models either matched immediate play or failed to keep their gains against unfamiliar reactions.
 
-Can a small pass timing model rescue more receptions than it costs on new starts, including unfamiliar defender reactions?
-This is a bounded replication of [Experiment 002](../intelligence/stopping/protocol.md) with fewer practice openings.
-It tests whether the original timing choices are useful on a small CPU budget.
-It cannot identify why a player waited or establish the best controller for a match.
+## Reproduce a result
 
-The [pilot](pilot.json) compares three policies with the same seed, hidden width, batch size, learning rate and epoch budget.
-The direct model commits to one of 11 timings from the opening observation.
-The snapshot model reuses that observation with a clock.
-The repeated model can also see current motion every 100 ms.
-The direct model has more output weights and different targets, so comparing these three does not isolate the value of another look.
+Run from the repository root with Node 24 or newer.
+In Codex Cloud, first run `source cloud/env.sh` in Bash.
+The first command replays the pilot from saved weights without training.
+The other commands train three candidates and stop after independent validation.
 
-1. Practice on 1,200 openings from 101000.
-2. On 400 selection openings from 110000, choose each trained checkpoint by most receptions, then lowest loss and earliest epoch.
-   Choose the configuration by receptions, then fewer losses against immediate play and finally declared order.
-   Choose the best fixed delay on this same set, preferring the earliest tie.
-3. Freeze the weights and fixed delay before checking 400 independent validation starts from 270000.
-   Do not change the selection after this check.
-4. Compare with starting immediately, always delaying 100 ms, the chosen fixed delay and the published five-response forecast.
-   The forecast had 4,000 training openings and multiple opponent responses.
-   It is a stronger reference with a different training budget.
-5. Score 300000 through 301199 on the original mixture and 301200 through 301999 against unfamiliar 100, 300, 500 or 700 ms commitments.
-   Every policy faces the same actual response, independent ball and six-second deadline.
-   Count all starts, rescues, losses, clean receptions, delays and expiries.
-   Require positive paired gains over immediate play in both groups with approximate 95% intervals above zero before claiming transfer.
-   An absent interval cannot establish a gain.
-   No result automatically changes gameplay.
+```bash
+python3 research/experiments/run.py --replay
+./research/setup.sh --intelligence
+py=research/intelligence/.venv/bin/python
+"$py" research/experiments/run.py --validate-only --live
+```
 
-## Predicting the change in reception
+Open `artifacts/experiments/timing-pilot/replay.html` or `validation.html`.
+To replay the larger study, add `--config research/experiments/projection.json` to the first command.
+For the original pass and individual optimizer updates, see the [standalone viewer](../../results.html).
 
-The pilot's direct model waited on just 8 of 1,200 practice starts.
-Of the 357 immediate misses, 91 could be rescued by some delay, including 28 that required at least two waits.
-These counts diagnose missed opportunities in training.
-The player cannot know which start would succeed.
+## Run a new study
 
-The [paired target study](paired.json) changes only what the opening predictor learns.
-For each of the 11 choices, subtract the outcome of starting now on the same opening and scale the difference to a target of 0 for a loss, 0.5 for a tie or 1 for a rescue.
-Every label still contributes, unlike the earlier [disagreements-only test](../intelligence/stopping/protocol.md#diagnosis-and-follow-up-before-fresh-evaluation).
-Earlier trees also learned differences.
-Here both conditions use identical small networks, features, schedules and shuffled openings for each of three seeds.
-Use the same checkpoint and candidate selection rules as the pilot, with direct controls first.
-Only actual control of the pass counts in evaluation.
+1. Copy [pilot.json](pilot.json), choose a new `id` and state one hypothesis.
+   Read the [prior decisions](protocol.md) and record the baseline, changed variable, groups and rule for continuing before training.
+   Each candidate specifies a name, controller, random seed, hidden width and learning rate.
+   See [paired targets](paired.json), [imitation](imitation.json) and [the matched control](projection.json) for alternatives.
+2. Select on openings from 110000 after practice from 101000.
+   Set `validationFirst` in 270000 through 279999, and `first` in 300000 through 999999 for consecutive primary and unfamiliar groups.
+   Check active worktrees and previous studies for overlaps.
+   Both ranges must fit entirely in their respective pools.
+3. Run `"$py" research/experiments/run.py --config PATH --validate-only`.
+   Inspect `validation.html` before deciding whether to proceed.
+   The trainer calls the selection rows in `data.json` "validation" for compatibility with Experiment 002.
+   The independent validation group never enters training or checkpoint selection.
+4. If the study passes its rule, repeat the command replacing `--validate-only` with `--resume`.
+   This scores the frozen choice and writes `summary.json` and `report.html`.
+   A new plan can do all phases unattended in one command without either flag.
+   Use `"validationOnly": true` to keep a study closed at validation.
+5. Save the plan, decision and limitations.
+   For an evaluated study, copy `summary.json` and `frozen.json` into `research/experiments/results/ID/` and verify with `--config PATH --replay`.
+   For a stopped study, save `validation.json` instead.
+   Keep the large datasets and training state in ignored `artifacts/`.
 
-Start with validation only on 800 openings from 271000.
-Continue to 700000 through 703999 only if the selected change model beats the strongest absolute model on selection receptions and rescues more passes than it costs on validation.
-Otherwise keep these final seeds closed.
-Passing this check would justify a larger test.
+### Recovery and budgets
 
-All six networks recovered zero passes and lost zero on selection, tying at 286 of 400.
-The absolute models delayed 3, 14 and 59 times, and the change models delayed 23, 25 and 21 times.
-All six began immediately on every one of the 23 misses that some delay would have rescued.
-The first control won the tie and matched immediate play at 573 of 800 on validation.
-The frozen forecast rescued 24 and lost 10 there.
-The change model failed the continuation rule, so we did not open either final group.
+Runs live under `artifacts/experiments/ID/`.
+The pilot allows two simulation workers and 180 seconds per attempt.
+Training uses one CPU thread.
+Use `--max-seconds N` to change the time limit up to 3,600 seconds.
+Exit 124 means the time budget expired.
+Add `--resume` to the same command to reuse completed stages, cached simulation blocks and saved optimizer state.
+Keep the runtime, code and plan unchanged when resuming.
+Use `--repeat NAME` for a new fit and `--no-report` for JSON only.
 
-## Learning from a demonstration
+Before the first final score, Git worktrees reserve both ranges in the common Git directory under `football-research/holdouts.json`.
+Source archives use `artifacts/experiments/holdouts.json`.
+Only the same study, method and frozen policy may repeat those starts.
+Separate clones see each other's reservations after the records are committed and shared.
+CPU implementations can give slightly different fitted weights.
+Use `--replay` to verify the published scores in that case.
+New fits need fresh ranges.
 
-Can the same small opening predictor learn to wait on useful plays by copying the frozen forecast's first plan?
-The [imitation study](imitation.json) compares direct outcome labels with a single demonstrated choice per opening, encoded as one positive target and ten negatives.
-Use the forecast's first sighting only.
-Do not use its later revisions or the outcome to construct the demonstration.
-The demonstrator already learned from multiple opponent reactions, so imitation inherits that extra training history.
-Measure actual receptions, not just agreement with the demonstrator.
+### Offline reports
 
-Give both conditions the original 4,000 practice and 800 selection openings, 16 hidden units and 40 epochs.
-Match initialization and shuffled opening order for seeds 17, 41 and 73.
-Use the pilot's selection rule with direct controls first.
-Inspect how many recoverable misses drew a delay on selection.
-Freeze the winner before 1,600 independent validation openings from 275000.
-Continue to 710000 through 716999 only when imitation wins on selection, beats its paired direct control on receptions for at least two seeds, and rescues more passes than it costs on validation.
-Otherwise stop at validation.
-An opening policy has eleven known alternatives per practice play.
-Exploring those same alternatives again with reinforcement learning adds no observations to this comparison.
+These commands use saved scores without running the simulator or importing PyTorch.
 
-The first forecast plan delayed 152 of 800 times, rescued 20 passes and lost 11 on selection.
-The three students matched 647, 649 and 647 plans.
-Always going immediately would match 648.
-The students waited on 5, 4 and 2 plays, missing all 56 opportunities to rescue a pass.
-Every fit tied at 569 receptions.
-The first direct control matched immediate play at 1,156 of 1,600 on validation.
-Stop here and leave the 7,000 proposed final starts untouched.
+```bash
+lab=research/experiments
+python3 "$lab/report.py" "$lab/results/project-distance/summary.json" --out artifacts/projection.html
+python3 "$lab/report.py" --history "$lab/results" --out artifacts/history.html
+```
 
-## Does a simple estimate of movement help the student?
+History accepts individual files or folders, marks repeats and overlaps, and never pools results.
+To compare cold, cached and resumed attempts, pass `artifacts/experiments/timing-pilot` as the folder.
 
-The forecast combines distances and velocities to estimate where a defender may be when the ball passes.
-The [projection study](projection.json) tests one of those calculations using the existing [unopposed kick calibration](../intelligence/stopping/policies.ts).
-Add a seventh input to the imitation network, the signed distance from the passing line in metres.
-The control repeats the current distance in those units.
-The alternative projects that distance forward at the current velocity until estimated pass arrival at the defender's depth.
-Both use the same six raw inputs, demonstrations, training schedule, seven-input architecture and paired random seeds.
-The estimate has no access to what actually happens after the first sighting.
+## Research decisions
 
-We expect the estimate to help the student wait on more recoverable misses without giving up more successful passes.
-Keep the same selection and checkpoint rules, with current distance first.
-Open 4,000 primary and 3,000 unfamiliar starts from 720000 only if the projection wins on selection, beats the matched control on receptions for at least two of three seeds and rescues more than it loses on 1,600 validation openings from 277000.
-Otherwise stop at validation.
-Use the pilot's transfer criterion and report clean receptions separately.
-Both models have exactly one sighting.
+| Question | Evidence and decision |
+| --- | --- |
+| Can a timing habit transfer? | [Experiment 001](../intelligence/README.md) gained 72 of 1,200 passes in one pattern and lost 101 against immediate reactions. Keep testing different opponents. |
+| Does another look help? | The [Experiment 002 forecast](../intelligence/stopping/README.md) gained 123 of 8,000 over immediate play but only five over its opening plan. Keep those comparisons separate. |
+| Do small models improve timing? | The [pilot](results/timing-pilot/summary.json) changed no final receptions. [Paired targets](results/paired-targets/validation.json) and [imitation](results/copy-opening/validation.json) stopped at validation. |
+| Can projected motion help? | The [matched student](results/project-distance/summary.json) gained seven of 4,000 and lost two of 3,000 on unfamiliar reactions. Neither change was conclusive. |
+| Can we take fewer sightings? | [Sparse attention](../intelligence/perception/README.md) saved about 19% of sightings and reversed eight receptions across two conditions. Keep the original reader. |
+| Can a player retain a useful habit? | [Saved experience](../experience/README.md) gained 28 over pooled practice and cost 101 versus immediate play after an opponent switch. Test changes of opponent before promoting habits. |
+| Does the support foot hold? | [Lower grip](../body/transfer/README.md) increased sliding and reduced successful step recoveries from 12 to 10 of 12. Keep the full body offline. |
+| What else can the player change? | See the separate [movement studies](../intelligence/experiment-003/README.md) and [kick strength comparison](../intelligence/power/README.md) before adding actions. |
 
-### Selection locked before the final comparison
-
-All three projected fits reached 570 of 800 against 569 for their controls.
-All three rescued the same opening, 110463.
-This is a single rescue despite the agreement across seeds.
-The first listed projected fit, seed 17 at epoch 39, rescued six and lost three on validation.
-Its gain of 3 in 1,600 is uncertain.
-The paired 95% interval runs from -0.18 to +0.56 percentage points.
-It met the rule to continue.
-
-After validation and before opening either final set, add the matched current-distance control at seed 17, epoch 40, as a descriptive comparison.
-Keep immediate play as the primary reference and hold the selected policy fixed.
-The two `best.json` files at `8c06515` have SHA-256 sums `c3836cae1d2cd056e2d7be74c3630f51eccdce301f35c51fe9d1660e94001706` and `5477b1bdba9d474f5a1e178fb0442ec0cd9ff9a9f19b36277c5e1cf982c6a015`, respectively.
-Check the fitted weights, observations, selection and validation again after integration.
-Require the approximate 95% interval to exclude zero in the positive direction and a two-sided exact paired p-value below 0.05 where available in both groups.
-This extra check addresses small counts of changed outcomes.
+The [simulation benchmarks](../../simulation-engine/README.md) cover collection and branching.
+The [pilot measurements](protocol.md#pilot-cost-and-recovery) include training and live evaluation.

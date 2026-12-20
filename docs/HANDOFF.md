@@ -9,9 +9,14 @@ The 11v11 viewer still plays scripted motion.
 [Experiment 002](../research/intelligence/stopping/README.md) found a timing gain in that drill and a loss against unfamiliar reaction times.
 The effect of another sighting remains uncertain.
 The [pilot workflow](../README.md#research-pilots) trains offline and leaves gameplay unchanged.
+The [projected student](../research/experiments/protocol.md#final-projection-result) gained seven passes on 4,000 familiar starts and lost two on 3,000 unfamiliar starts.
+Neither change established an advantage.
+Before changing pass mechanics, check the separate [movement](../research/intelligence/experiment-003/README.md) and [strength](../research/intelligence/power/README.md) experiments.
 
 Before starting parallel work, share the branch, owner, files, seed ranges and CPU budget.
 Check other worktrees and active runs before generating a dataset.
+The timing workflow has scored 300000-301999 and 720000-726999.
+Use its [saved weights](../research/experiments/README.md#reproduce-a-result) to replay those openings.
 At handoff, link the [experiment record](../research/experiments/README.md) and give the commit, exact command, verified result, remaining uncertainty and next decision.
 Keep new evidence separate from agreed gameplay changes.
 

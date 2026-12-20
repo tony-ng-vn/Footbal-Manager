@@ -29,6 +29,8 @@ Compare each history with empty memory (immediate), the fixed delay and its own 
 The primary comparison is slow-reaction practice against its pooled control on the same type of defender.
 Report paired gains and losses, including both switched opponents.
 Both rows use the same openings and cannot be counted as independent evidence.
+These openings also occur in a separate [kick strength study](../intelligence/power/protocol.md).
+Do not pool the results.
 Show the first seed where histories disagree and the outcome depends on the action against either opponent.
 
 Run from the repository root with Node 24 or newer.
