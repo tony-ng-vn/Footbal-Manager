@@ -3,6 +3,11 @@ import { blend, clamp, smooth, type Surface, tau, type Weight } from './surface.
 
 const { sin, cos, abs, PI } = Math
 
+// A fabric fold has a broad ridge and a narrower shaded valley.
+function fold(t: number) {
+  return Math.exp(-t*t)-.85*Math.exp(-2*(t+1)*(t+1))
+}
+
 function waist(y: number, x: number, z: number): Weight {
   const side = x>0 ? 'Left' : 'Right'
   const front = smooth(z/.09)
@@ -41,21 +46,32 @@ export function jersey(g: Surface) {
     const crease = smooth((y-.87)/.082)*smooth((1.32-y)/.19)
     const drape = sin(a*7+y*12)+.64*cos(a*13-y*9)
     const diagonal = Math.exp(-(((y-1.02-.095*s*s)/.081)**2))*cos((y-.98-.15*s*s)*54)
-    const fold = crease*(.0042*drape*(.3+s*s)+.005*diagonal*(c<0 ? 1 : .42))
-    const seam = smooth((abs(s)-.64)/.32)*smooth((y-1.15)/.18)*smooth((1.44-y)/.1)
+    // The fabric pulls diagonally from the underarm towards the waist.
+    const side = abs(s)
+    const tension = side*fold((y-1.012-.23*side-.041*s)/.031)
+      + .88*fold((y-1.002-.115*s*s+.046*s)/.026)
+    const gather = crease*(.0042*drape*(.3+s*s)+.005*diagonal*(c<0 ? 1 : .42))
+      + .011*tension*smooth((y-.96)/.045)*smooth((1.31-y)/.052)
+    const seam = smooth((side-.64)/.32)*smooth((y-1.15)/.18)*smooth((1.44-y)/.1)
     const tuck = .004*seam*cos((a+1.6*y)*12)
-    const x = (rx+fold+tuck)*s
-    const z = (rz+fold+tuck)*c*(1+.17*s*s) + .009*smooth((y-1.19)/.1)*smooth((1.44-y)/.07)
+    const x = (rx+gather+tuck)*s
+    const z = (rz+gather+tuck)*c*(1+.17*s*s) + .009*smooth((y-1.19)/.1)*smooth((1.44-y)/.07)
     const h = y-.033*Math.max(0,c)**2*smooth((y-1.435)/.06)
       +.006*s*s*smooth((.96-y)/.1)+.012*smooth((y-1.444)/.05)*smooth(-c)
     const shade = [0,1,2,5,top+3,top+4,top+7,top+8].includes(j) ? .63 : 1
-    const tone = .99-.15*s*s-.14*seam+.15*crease*(.18*drape+diagonal)+18*(fold+tuck)
+    // Keep the chest taut above the folds and shade the shoulder seam.
+    const chest = smooth((y-1.25)/.048)*smooth((1.42-y)/.05)*c*c
+    const tone = .99-.14*s*s-.17*seam+.16*crease*diagonal+31*(gather+tuck)
+      + .07*chest - .12*smooth((y-1.386)/.062)*s*s
     // Pack the front below the number. Both halves meet in plain fabric
     // at the sides, leaving space in the outer gutters for the cuffs.
     const u = .5-s*.45
     const v = c<0 ? .24+.76*clamp((y-1.074)/.308) : .19*clamp((y-1.29)/.113)
-    const panel = 1-.31*smooth((abs(s)-.88)/.1)-.69*smooth((y-1.48)/.014)
-    return g.vertex([x,h,z],trunk(h,x,z),shade*tone*panel,[u,v])
+    // Fade out the side panel below the collar so the two bands of
+    // stitching never combine to turn a light shirt black at the neck.
+    const panel = 1-.31*smooth((side-.88)/.1)*smooth((1.45-y)/.05)
+    const collar = 1-.6*smooth((y-1.488)/.012)-.15*smooth((y-1.44)/.05)*c*c
+    return g.vertex([x,h,z],trunk(h,x,z),shade*tone*panel*collar,[u,v])
   }))
   for (let j=1;j<rows.length;j++) {
     for (let i=0;i<n;i++) {
@@ -75,22 +91,23 @@ export function jersey(g: Surface) {
     for (let i=0;i<span;i++) rim.push(previous(span,top-i))
     // Sleeve head to twin-stitched cuff. The underarm has a shorter seam.
     for (const [d, radius, slope, tone] of [
-      [.033,.069,.069,1],[.058,.068,.075,1],[.081,.065,.073,1],[.112,.062,.059,1],[.134,.06,.041,1],
+      [.033,.067,.073,.84],[.058,.068,.077,.99],[.081,.065,.073,1],[.112,.062,.059,1],[.134,.06,.041,1],
       [.154,.059,.024,1],[.169,.057,.01,1],[.171,.056,.009,.68],
       [.174,.057,.008,1],[.19,.057,0,.96],[.192,.056,0,.79],[.19,.052,0,.56],[.176,.05,0,.56],[.174,.038,0,.39],
     ]) {
       const ring = rim.map((_,i)=>{
         const a=-PI/4-i*tau/rim.length
         const dist = d-sin(a)*slope*(1-.48*Math.max(0,-sin(a)))
-        const curve = smooth((.103-d)/.07)*Math.max(0,sin(a))
-        const ripple = .0025*cos(7*a+26*d)*smooth((d-.034)/.044)*smooth((.18-d)/.064)
+        const curve = smooth((.109-d)/.086)*Math.max(0,sin(a))
+        const ripple = .003*cos(7*a+26*d)*smooth((d-.034)/.044)*smooth((.18-d)/.064)
+          + .005*fold((d-.083+.056*cos(a))/.023)*smooth(.42-sin(a))
         const r = radius+ripple
-        const x = s*(.193+.2*dist+sin(a)*r-.048*curve)
-        const y = 1.403-dist+.204*sin(a)*r-.020*curve
+        const x = s*(.193+.2*dist+sin(a)*r-.046*curve)
+        const y = 1.403-dist+.204*sin(a)*r-.019*curve
         const z = -.064*dist+cos(a)*r*1.13
         const w = blend(side+'Shoulder',side+'Arm',(d-.021)/.11)
         const edge = d>=.174 ? 0 : .05
-        return g.vertex([x,y,z],w, tone*(.91+.11*sin(a)+ripple*26), [s>0 ? edge : 1-edge, .7])
+        return g.vertex([x,y,z],w, tone*(.91+.11*sin(a)+ripple*33), [s>0 ? edge : 1-edge, .7])
       })
       g.bridge(rim,ring,s<0)
       rim=ring
@@ -125,11 +142,12 @@ export function shorts(g: Surface) {
         const base=(i-2)*tau/24, a=base-.16*spoke*cos(base), c=cos(a), u=sin(a)
         const x=s*(cx+rx*u)
         const pucker = .006*spoke*cos(a*6+h*17)+.004*spoke*cos(a*8-h*25)*smooth(-u*2)
+          +.009*sin(spoke*PI)*fold((h-.67-.085*u)/.04)*c*c
         const y=h+.007*u+.009*spoke*u
         const z=.014-.02*spoke+(rz+pucker)*c
         const w = blend('Hips',side+'UpLeg',(.81-h)/.21+.49*smooth(abs(x)/.195))
-        const panel = 1-.24*smooth((u-.91)/.08)
-        return g.vertex([x,y,z],w,panel*tone*(.99-.25*smooth(-u)*spoke + pucker*16))
+        const panel = 1-.26*smooth((u-.9)/.08)
+        return g.vertex([x,y,z],w,panel*tone*(.99-.35*smooth(-u)*spoke + pucker*31))
       })
       g.bridge(band,next,s>0)
       band=next

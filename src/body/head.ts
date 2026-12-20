@@ -4,8 +4,8 @@ import { blend, clamp, smooth, type Surface, tau, type XYZ } from './surface.ts'
 // A wider jaw and the small planes either side of the chin keep the head
 // readable even when the whole face is only a few pixels tall.
 const skull = [
-  [-120, 11, 90, 58], [-117, 26, 103, 32], [-109, 43, 108, 8],
-  [-97, 54.8, 106, -18], [-88, 60.3, 104.4, -33], [-83, 61.9, 104.5, -40], [-78, 62.6, 105.1, -46],
+  [-120, 14, 90, 58], [-117, 27, 103, 32], [-109, 40, 109, 8],
+  [-97, 53, 107, -18], [-88, 59, 104, -33], [-83, 61, 103.5, -40], [-78, 62, 105.1, -46],
   [-70, 63.2, 106, -56], [-60, 63.8, 106.2, -64], [-52, 64.6, 106.2, -69.6],
   [-47, 65.3, 106.2, -72.9], [-44, 65.8, 106.2, -74.6], [-41, 66.3, 106.2, -76.3], [-38, 66.8, 106.2, -78],
   [-34, 67.5, 106.2, -79.9], [-29, 68.3, 106.4, -82], [-21, 69.7, 106.8, -85],
@@ -27,16 +27,17 @@ function section(y: number) {
 function face(x: number, h: number, row = section(h)) {
   const [,w,front,back] = row
   const u = Math.abs(x)
-  const cheek = bell((u-43)/20)*bell((h+24)/18)
-  const orbit = bell((u-33)/18)*bell((h-1)/11)
+  const cheek = bell((u-44)/21)*bell((h+24)/15)
+  const orbit = bell((u-32)/19)*bell((h-1)/11)
+  const brow = bell((u-29)/23)*bell((h-13-.1*u)/8)
   const base = (front+back)*.5 + (front-back)*.5*Math.max(0,1-(x/w)**2)**.34
-  const bridge = bell((h+24)/24)*bell(x/10.8)*11
-  const tip = bell((h+37)/10.7)*bell(x/10.2)*12
+  const bridge = bell((h+20)/31)*bell(x/10)*13
+  const tip = bell((h+36)/9.8)*bell(x/10.8)*14
   const wing = bell((h+40)/6.1)*bell((u-11)/5.3)*8.4
   const chin = 2.35*bell(u/22)*bell((h+102)/12)
-  const plane = 4.25*cheek - 5.3*orbit - 3.4*bell((u-48)/13)*bell((h+64)/24)
-    + 3*bell(u/25)*bell((h+70)/14) + chin + bridge + tip + wing
-    - 1.3*bell(x/3.5)*bell((h+56)/8)
+  const plane = 7*cheek + 3*brow - 6.5*orbit - 7*bell((u-48)/14)*bell((h+58)/25)
+    + 4*bell(u/25)*bell((h+70)/12) + chin + bridge + tip + wing
+    - 1.6*bell(x/4)*bell((h+56)/8) - 2*bell((u-21)/6)*bell((h+57)/14)
   return base + plane * (1-(x/w)**2)
 }
 
@@ -45,27 +46,32 @@ function ears(g: Surface, s: number) {
   g.rows([[.4,-10,.65],[.9,-6,.78],[1,-.8,.84],[.88,3,1],[.73,3.8,.96],[.61,2,.63],[.38,1.5,.51],[.22,3,.75],[.08,2.8,.65]],14,
     ([r,d,tint],a) => {
       const h = r*Math.cos(a)*29
-      const u = r*Math.sin(a)*18
-      return g.vertex(mm(s*(75+.56*u+.13*h+d),h-20,11-.22*h-.94*u+d),
-        'Head',[tint,tint*.83,tint*.8])
+      const u = r*Math.sin(a)*(16+.13*h)
+      const bowl = bell((u+4)/9)*bell((h+2)/11)
+      const fold = bell((u-5)/5)*bell((h-6)/13)
+      const c = tint*(1-.53*bowl+.21*fold)
+      return g.vertex(mm(s*(74+.52*u+.13*h+d+2.4*fold-2*bowl),h-20,10-.22*h-.94*u+d),
+        'Head',[c,c*.82,c*.79])
     }, {flip:s>0,cap:true})
 }
 
 function eyes(g: Surface, s: number) {
   g.slot = 'detail'
+  const opening = (u: number, v: number) => (1-u*u)*(v < 0 ? 3.55 : 4.35)
   const eyelid = (u: number, v: number): XYZ => {
     const x = s*(33+u*16)
-    const h = .8+u*1.45+(1-u*u)*(v < 0 ? 3.83 : 4.5)*v
+    const h = .8+u*1.45+opening(u,v)*v
     return mm(x,h,face(x,h)+.3+1.89*(1-u*u)*(1-v*v))
   }
   g.rows([-1,-.43,0,.56,1],15,(v,_,i) =>
-    g.vertex(eyelid((i-7)/7.02,v),'Head',v===1?'#a6775b':v===-1?'#d8b69b':'#efe3d4'), {open:true, flip:s<0})
-  // Layer the iris along the same convex plane. The lids crop the circles.
+    g.vertex(eyelid((i-7)/7.02,v),'Head',v===1?'#91634d':v===-1?'#bd9c82':'#d3c6b5'), {open:true, flip:s<0})
+  // Keep each iris circular and let it recede behind the lids. Clamping
+  // the rings to the opening collapses triangles along the upper edge.
   const pupils = g.rows([[6.5,'#251d1b'],[5.5,'#492d20'],[4.7,'#805337'],[3.4,'#29191b'],[2.9,'#1b151a']],
     20, ([r,c],a) => {
       const u = Math.sin(a)*Number(r)/16
-      const v = clamp(.5+(Math.cos(a)*Number(r)+.35-u*1.45)/(8.65*(1-u*u)))*2-1
-      const p = eyelid(u,v)
+      const h = Math.cos(a)*Number(r)+.35-u*1.45
+      const p = eyelid(u,h/opening(u,h))
       p[2] += .00047
       return g.vertex(p,'Head',String(c))
     },{flip:s>0})
@@ -89,9 +95,9 @@ function eyes(g: Surface, s: number) {
       },{open:true,flip:sign*s<0})
   }
   g.slot = 'detail'
-  const brow = [[11,13],[14,14],[20,15],[29,16],[39,16.8],[46,16.1],[52,13],[57,10]]
-  g.sweep(brow.map(([x,h]) => mm(s*x,h,face(x,h)+.46)),
-    [.0007,.0035,.0042,.0043,.004,.0032,.002,.00045],'Head','#432c25',[0,0,1],.42,7)
+  const brow = [[11,11.5],[14,13],[20,14],[29,15],[39,16.5],[46,15.5],[52,12],[57,9]]
+  g.sweep(brow.map(([x,h]) => mm(s*x,h,face(x,h)+.54)),
+    [.0007,.0031,.0038,.004,.0037,.0032,.002,.00035],'Head','#382822',[0,0,1],.42,7)
 }
 
 function features(g: Surface) {
@@ -103,26 +109,33 @@ function features(g: Surface) {
     })
     g.sweep(dark,[.00025,.0013,.0016,.0013,.0002],'Head',[.43,.24,.2],[0,-1,1],.88)
   }
-  g.rows([[-6,-.55,.8],[-3,1.25,.98],[-.7,1.57,.74],[.6,1.47,.6],[2.5,1.37,.84],[5,-.6,.96]],17,
+  const lip = (u: number) => -70-.75*u*u
+  g.rows([[-8,-.4,.78],[-4,2,.96],[-.9,1.66,.65],[.6,1.53,.48],[4,1.45,.73],[6,-.4,.96]],17,
     ([dy,d,tint],_,i) => {
       const u = (i-8)/8.02, x = 27*u
-      const h = -70+dy*(1-u*u)+.48*u*u+(dy>1 ? 1.4*bell((Math.abs(u)-.32)/.2) : 0)
+      const h = lip(u)+dy*(1-u*u)+(dy>1 ? 1.45*bell((Math.abs(u)-.32)/.2) : 0)
       const c = 1-(1-tint)*(1-u**4)
-      return g.vertex(mm(x,h,face(x,h)+d*(1-u*u)+.26),'Head',[c,c*(.78+u*u*.2),c*.8])
+      return g.vertex(mm(x,h,face(x,h)+d*(1-u*u)+.26),'Head',[c,c*(.72+u*u*.28),c*.79])
     },{open:true})
-  g.slot = 'detail'
   g.sweep([-26,-20,-9,0,9,20,26].map(x=>{
-    const h=-70+.48*(x/27)**2
+    const h=lip(x/27)
     return mm(x,h,face(x,h)+1.96*(1-(x/27)**2)+.2)
-  }),[.00038,.00088,.00073,.0009,.00073,.00088,.00038],'Head','#784435')
+  }),[.00038,.00088,.00073,.0009,.00073,.00088,.00038],'Head',[.22,.12,.12])
 }
 
 export function head(g: Surface) {
   g.slot = 'skin'
-  g.rows([[1.414,.067,0],[1.462,.063,-.003],[1.49,.06,0],[1.515,.059,0],[1.558,.058,.005],
-    [1.585,.061,.004],[1.624,.064,.005]],20,([h,r,z],a) =>
-    g.vertex([r*Math.sin(a),h,z+.95*r*Math.cos(a)],h<1.51 ? blend('Spine2','Neck',(h-1.446)/.062) : blend('Neck','Head',(h-1.51)/.064),
-      .99-.3*bell((h-1.55)/.042)*Math.max(0,Math.cos(a))-.24*bell((h-1.46)/.02)),{cap:true})
+  // The paired neck muscles run from the collar to just behind the ears.
+  g.rows([[1.414,.07,0],[1.462,.065,-.004],[1.49,.062,-.002],[1.515,.059,0],[1.558,.058,.005],
+    [1.585,.061,.004],[1.624,.064,.005]],20,([h,r,z],a) => {
+      const c = Math.cos(a), front = Math.max(0,c)
+      const cord = bell((c-1+(h-1.453)*7.7)/.22)*bell((h-1.533)/.064)
+      const width = r+.004*cord
+      const throat = .003*front**12*bell((h-1.52)/.026)
+      const shade = .8+.26*cord-.46*bell((h-1.562)/.041)*front-.23*bell((h-1.464)/.019)
+      const weight = h<1.51 ? blend('Spine2','Neck',(h-1.446)/.062) : blend('Neck','Head',(h-1.51)/.064)
+      return g.vertex([width*Math.sin(a),h,z+.95*width*c+throat],weight,shade)
+    },{cap:true})
   const angles = Array.from({length:48},(_,i)=>i*tau/48)
   for (const s of [-1,1]) for (let j=1;j<12;j++) if (j%4) angles.push((s<0?tau:0)+s*j*tau/192)
   angles.sort((a,b)=>a-b)
@@ -132,11 +145,15 @@ export function head(g: Surface) {
     const x = w*Math.sin(a)
     const z = Math.cos(a)>0 ? face(x,h,row) : (front+back)*.5+(front-back)*.5*Math.cos(a)
     const u = Math.abs(x)
-    const shadow = z > 35 ? .36*bell((u-33)/22)*bell((h-4)/14)+.33*bell(x/15)*bell((h+45)/5)
-      +.16*bell(x/16)*bell((h+81)/5)+.1*bell((u-16)/5)*bell((h+40)/6) : 0
+    const shadow = z > 35 ? .52*bell((u-33)/22)*bell((h-4)/12)+.47*bell(x/15)*bell((h+45)/5)
+      +.27*bell(x/16)*bell((h+81)/5)+.19*bell((u-16)/5)*bell((h+40)/6) : 0
     const flush = bell((u-44)/17)*bell((h+31)/16)
-    const c = 1-shadow-.18*bell((h-74)/19)-.095*bell((h+90)/26)-.09*bell((u-34)/18)*bell((h+8)/6)-.085*bell((u-55)/11)*bell((h+59)/23)
-    return g.vertex(mm(x,h,z),'Head',[c,c-.15*flush,c-.17*flush])
+    const jaw = smooth((-h-66+.42*u)/36)
+    const c = 1-shadow-.21*bell((h-74)/19)-.15*jaw-.19*bell((u-34)/18)*bell((h+8)/6)
+      -.17*bell((u-51)/14)*bell((h+55)/21)-.21*smooth((-h-104)/16)
+    // Let the jaw rise towards the ear without changing the front of the chin.
+    const lift = 12*smooth((60-z)/74)*smooth((-h-52)/48)
+    return g.vertex(mm(x,h+lift,z),'Head',[c-.047*jaw,c-.13*flush,c-.17*flush])
   }, {cap:true})
   features(g)
   for (const s of [-1,1]) {
@@ -152,8 +169,8 @@ export function hair(g: Surface, style: Haircut) {
   g.slot = 'hair'
   const sweep = style === 'Sweep'
   // A continuous hairline with temple notches, short sideburns and a low nape.
-  const boundary = [[0,70],[.28,73],[.55,72],[.76,65],[.85,51],[.89,32],
-    [1.04,23],[1.12,-9],[1.23,-9],[1.29,10],[1.49,14],[1.76,10],[1.86,-16],
+  const boundary = [[0,68],[.28,72],[.55,70],[.76,62],[.85,48],[.89,35],
+    [1.04,21],[1.13,-6],[1.2,-7],[1.29,8],[1.49,14],[1.76,10],[1.86,-16],
     [2.06,-48],[2.26,-66],[2.52,-73],[Math.PI,-73]]
   const angles = [...new Set([...boundary.map(([a])=>a),...Array.from({length:44},(_,i)=>i*Math.PI/44)])].sort((a,b)=>a-b)
   angles.push(...angles.slice(1,-1).reverse().map(a=>tau-a))
@@ -179,7 +196,10 @@ export function hair(g: Surface, style: Haircut) {
     const x = Math.sin(a)*(w+volume*scale) - wave*10*Math.sin(t*3)
     const z = (front+back)/2+(front-back)/2*(c>0?c**.68:c)+c*volume*scale + wave*8*Math.sin(t*3)
     const y = h+(sweep?14:5)*t+wave*(21-3*Math.sin(2*a)+ridges*1.35)*Math.sin(t*3.1)
-    return g.vertex(mm(x,y,z),'Head',.72+.2*t+.09*Math.sin(a*7+v*6)+.08*Math.cos(5*a)+ridges*.089)
+    const fade = smooth((y+31)/76)
+    const tint = sweep ? .71+.23*t+.09*Math.sin(a*7+v*6)+.08*Math.cos(5*a)+ridges*.094
+      : .82-.43*fade+.05*Math.cos(27*a+12*v)*Math.cos(v*57)
+    return g.vertex(mm(x,y,z),'Head',tint)
   })
   g.cap(crown)
 }

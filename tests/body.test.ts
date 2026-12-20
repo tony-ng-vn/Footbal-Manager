@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { Quaternion, SkinnedMesh, Vector3 } from 'three'
+import { Quaternion, SkinnedMesh, Triangle, Vector3 } from 'three'
 import { Animator, makeClips } from '../src/body/animation.ts'
 import { soleHeight } from '../src/body/boots.ts'
 import { contacts, leftFooted } from '../src/body/contacts.ts'
@@ -26,6 +26,18 @@ function player(left?: typeof motion) {
   mesh.computeBoundingSphere()
   return new Animator({mesh,joints},makeClips(motion),left && makeClips(left,['Kick'])[0])
 }
+
+test('the generated skin has no collapsed triangles in the bind pose', () => {
+  const triangle = new Triangle()
+  for (const hair of ['Sweep','Crop'] as const) {
+    const { index, attributes } = geometry(hair)
+    assert(index)
+    for (let i=0;i<index.count;i+=3) {
+      triangle.setFromAttributeAndIndices(attributes.position,index.getX(i),index.getX(i+1),index.getX(i+2))
+      assert(triangle.getArea()>0, hair+' triangle '+i/3)
+    }
+  }
+})
 
 test('the same swing can miss or send the independent ball in either direction', () => {
   const results = [-.35,-.15,.30].map(x=>{
