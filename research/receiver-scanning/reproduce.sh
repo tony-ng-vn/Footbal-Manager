@@ -33,7 +33,8 @@ node --single-threaded "$lab/evaluate.ts"
 node --single-threaded "$lab/audit.ts"
 node --single-threaded "$lab/probe.ts"
 node --single-threaded "$lab/technique.ts"
-for report in standard cut follow fast slowGaze sprint audit probe technique; do
+node --single-threaded "$lab/challenge.ts"
+for report in standard cut follow fast slowGaze sprint audit probe technique challenge; do
   cmp "$out/$report.json" "$lab/results/$report.json"
 done
 node "$lab/replay.ts" --check

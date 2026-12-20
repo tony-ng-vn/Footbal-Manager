@@ -110,9 +110,25 @@ for (const row of Object.values(errors)) {
   row.estimated /= row.count
   row.scale /= row.count
 }
+// Descriptive decomposition of the net wins. Conditioning on both receiving
+// removes cases where the ability to receive changed across arms.
+function afterControl(base: Outcome[]) {
+  const both = frozen.flatMap((o, i) => o.received && base[i].received ? [i] : [])
+  const a = both.map(i => frozen[i]), b = both.map(i => base[i])
+  const whenBoth = paired(a, b)
+  const onlyLearned = frozen.filter((o, i) => o.retained && !base[i].received).length
+  const onlyOther = base.filter((o, i) => o.retained && !frozen[i].received).length
+  const total = paired(frozen, base)
+  assert.equal(whenBoth.saved + onlyLearned, total.saved)
+  assert.equal(whenBoth.lost + onlyOther, total.lost)
+  return { whenBoth, learnedKept: a.filter(o => o.retained).length, otherKept: b.filter(o => o.retained).length,
+    onlyLearned, onlyOther }
+}
+
 const report = {
   first, n, subsamples, intervention, interaction,
   noMemoryGain: paired(trials.noMemory, trials.noMemoryTrack), lockedGain: paired(trials.locked, trials.lockedTrack),
+  afterControl: { track: afterControl(trials.track), fixed: afterControl(trials.fixed) },
   sides, scanTimes, sequences: Object.entries(choices).sort((a, b) => b[1] - a[1]).slice(0, 10), errors,
 }
 publish(out + '/audit.json', JSON.stringify(report, null, 2) + '\n')

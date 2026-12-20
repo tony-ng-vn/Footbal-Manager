@@ -1,12 +1,12 @@
 // Fresh controlled experiment. No model, actions chosen in advance.
 import assert from 'node:assert/strict'
-import { fixed, full, track, type Attention } from './attention.ts'
+import { fixed, full, track, twoLooks, type Attention } from './attention.ts'
 import { opening, play, type Outcome } from './drill.ts'
 import { paired, summary } from './stats.ts'
 
 const arms = {
   track, fixed, full,
-  both: { decide: (_, i) => i === 0 ? 1 : i === 2 ? -1 : 0 },
+  both: twoLooks(2),
   away: { decide: () => 1 },
   late: { decide: (_, i) => i === 5 ? 1 : 0 },
   lockedTrack: track, lockedFixed: fixed, reversed: fixed, constantLeft: track, constantRight: track,

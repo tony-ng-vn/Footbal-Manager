@@ -113,3 +113,25 @@ Use 4000 further openings from 48000000 to vary this command across zero, half, 
 The sweep checks dependence on this one control parameter.
 It does not establish human precision.
 No fits or model selections followed the confirmation or these diagnostics.
+
+## Stronger controls after the replay review
+
+These are follow-up diagnostics.
+The five original arms, all model parameters and all selection decisions stay frozen.
+Separate the net difference on the original panel into cases where both arms received, cases where one arm alone received and cases where neither did.
+The common-reception subset depends on both outcomes and is descriptive.
+
+Use the original 3000 validation starts to pick the strongest fixed pair of opposite looks.
+The first command is the existing fixed look.
+Vary the second command from 400 to 1200 ms in 200 ms steps.
+On ties choose the earlier command.
+Also try a simple response that skips the second command when the marker is already in memory.
+Select its timing separately by the same validation rule.
+These additional controls have no role in training.
+Test on 6000 new starts beginning at 48100000.
+
+On the first 4000 of these fresh starts, separately set the passer gap to 1.25 m and 2.55 m while preserving the initial ball, receiver, target line and defender.
+Keep every pair.
+Count any second excursion by 800 ms and the initial and 200 ms requests before the strike.
+This distinguishes a different starting decision from a later reaction to the pass.
+Compare the frozen player with tracking in both situations.

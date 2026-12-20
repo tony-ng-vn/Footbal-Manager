@@ -12,3 +12,11 @@ export function random(seed: number): Attention {
   const draw = rng(seed)
   return { decide: () => Math.floor(draw() * 3) - 1 as Look }
 }
+
+// Used for controls only. These commands never supply data to the learner.
+export function twoLooks(second: number, skipIfKnown = false): Attention {
+  return { decide: (mind, i) => {
+    if (i === second && !(skipIfKnown && mind.defender)) return -1
+    return fixed.decide(mind, i)
+  } }
+}
