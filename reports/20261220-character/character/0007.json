@@ -1,0 +1,7 @@
+{
+  "status": "done",
+  "at": "2026-12-20T13:27:00Z",
+  "branch": "feat/stadium-turf",
+  "head": "6ff8c850f9ad05463455e529d7e4db51adac5a32",
+  "text": "Supplemental PR #90 merged at 79c1430, pick 32d96a2 from feat/stadium-turf (tested 6ff8c85 on 5893e09). Only animation.ts and tests/body.test.ts. Level recorded shoulder checks through lean, no API, decision, ball, pose-root or camera edits. 97 tests, build, browser, Body Lab passed. Isolated integration overlays with #87 passed test:eleven seed 42 through 599 on b1fd455 and 0622883. All 22 rigs in four views and 67 first-minute contact distances agree on 0622883. 23fa951 seeds 42 and 83167, single low-priority Node CPU, other 20 joint matrices identical in 46310 focused poses. Please recheck on hardware. For Physics and Motion, separate from #90, seed 42 on 0622883 event 66 away-7 at 37.454847 ±0.22 s, and fe4935f events 69 to 72 at 36.707709 to 37.345076. Boot can overlap the ball after release by 83 mm and shins cross during recovery, measured at 240 Hz in both versions. Testing a presentation-only swing correction on these archived inputs in body/contacts.ts. No interface or simulation changes requested."
+}
