@@ -1,3 +1,4 @@
+import { TICK_HZ } from '../types.ts'
 import { atan2 } from '../small-match/angles.ts'
 import { makeBrain } from '../small-match/player.ts'
 import { attacks } from '../small-match/rules/boundary.ts'
@@ -24,9 +25,30 @@ function guard({ self, ball, restart }: Belief, sign: Direction, pitch: Ground):
     reason: restart ? 'Stay between the restart and the goal.' : 'Narrow the angle while keeping the goal covered.' }
 }
 
-// Estimate possession, cover and pressure afresh from this player's own sightings.
-// Neither a referee event nor the private state of a teammate is available here.
-function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: Ground): Intent {
+// One reading per off-ball decision, private to this player. Do not fill in
+// unseen play with the current image. Let the previous judgment fade instead.
+type Phase = { tick: number, confidence: number, attacking: boolean }
+
+function readControl(state: Phase, view: Belief, ally: number, enemy: number) {
+  if (view.restart) {
+    state.confidence = view.restart.team === view.self.team ? 1 : -1
+  } else {
+    // A couple of strides separate clear control from a contested touch.
+    // Discount a ball out of reach and an old estimate of its position.
+    const proximity = clamp((6 - Math.min(ally, enemy)) / 4, 0, 1)
+    const evidence = clamp((enemy - ally) / 2, -1, 1) * proximity / (1 + 3 * view.ball!.age)
+    const gap = Math.max(0, view.tick - state.tick - 1) / TICK_HZ
+    if (gap) state.confidence *= Math.exp(-gap / .5)
+    // Allow roughly one step to recognise a change of possession. Close
+    // calls shift the shape, but should not reverse assignments each tick.
+    state.confidence += (evidence - state.confidence) / (.4 * TICK_HZ)
+  }
+  state.tick = view.tick
+  if (Math.abs(state.confidence) > .12) state.attacking = state.confidence > 0
+  return .5 + .5 * state.confidence
+}
+
+function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: Ground, phase: Phase): Intent {
   const { self, others, restart } = view
   const ball = view.ball!
   if (self.keeper) return guard(view, sign, pitch)
@@ -46,15 +68,18 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
       if (gap < nearest && p.age < .8) { nearest = gap; mark = p }
     }
   }
-  const attacking = restart ? restart.team === self.team : ally < enemy
+  const weight = readControl(phase, view, ally, enemy)
+  const attacking = phase.attacking
   const kickoff = restart?.kind === 'kickoff'
-  const anchor = kickoff ? role.home : attacking ? role.attack : role.defend
+  const anchor = (axis: 0 | 1) => kickoff ? role.home[axis]
+    : role.defend[axis] + weight * (role.attack[axis] - role.defend[axis])
   const forward = sign * ball.x
   const back = ['back', 'invert', 'overlap', 'pivot'].includes(role.duty)
   // Anchor the block around play, with less displacement for the last line.
   const slide = back ? .54 : .7
-  let x = anchor[0] * half + (kickoff ? 0 : slide * forward + plan.line)
-  let y = anchor[1] * side * (kickoff ? 1 : plan.width)
+  let x = anchor(0) * half + (kickoff ? 0 : slide * forward + plan.line)
+  let y = anchor(1) * side * (kickoff ? 1 : plan.width)
+  if (!kickoff) y += (1 - weight) * .36 * (ball.y * sign - y)
   let action: Intent['action'] = attacking ? 'support' : 'cover'
   let reason = attacking ? 'Offer a passing angle from my role.' : 'Stay goal-side and screen the central lane.'
   if (kickoff) {
@@ -79,7 +104,6 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
       y += sign * clamp((self.y - mark.y) * 1.5, -3, 3)
     }
   } else {
-    y += .36 * (ball.y * sign - y)
     const gap = distance(self, ball)
     if (!restart && cover && gap < 4 + 9 * plan.press && enemy < 3.5 && ally > 1.5) {
       x = forward - 2
@@ -117,7 +141,8 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
       if (!decide) {
         const role = roles.get(sight.self.number)!
         const profile = abilities.get(role.number)
-        decide = makeBrain(view => support(view, role, plan, sign, pitch), {
+        const phase: Phase = { tick: sight.tick, confidence: 0, attacking: false }
+        decide = makeBrain(view => support(view, role, plan, sign, pitch, phase), {
           pitch, homeDirection: home, ...profile, contest, record: observe,
           value(view, option, metres, risk, pressure) {
             if (option.action === 'pass') {
