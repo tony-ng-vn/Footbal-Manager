@@ -2,11 +2,13 @@
 import assert from 'node:assert/strict'
 import { mkdir,writeFile } from 'node:fs/promises'
 import { DT,RADIUS } from '../../src/physics/types.ts'
-import { bootHeight,give } from '../../src/small-match/ankle.ts'
 import { contactDistance } from '../../src/small-match/model.ts'
 import { examples } from './cases.mjs'
 import { comparison } from './comparison.mjs'
 import { drill,withRunners,runner,rolling,request } from './drills.ts'
+
+const study = import.meta.main && await comparison(process.argv[2])
+const { bootHeight,give } = await import('../../src/small-match/ankle.ts')
 
 const norm = v => Math.hypot(v.x,v.y,v.z)
 const gap = (p,b) => Math.hypot(p.x-b.x,p.y-b.y)-contactDistance
@@ -57,6 +59,7 @@ export function loads({ hits,rows }) {
             displacement:Math.hypot(a.x-last.x,a.y-last.y) }
         }
         records.push({ event:h.eventIndex,time:h.time,player:h.player,kind:h.kind,
+          travel:h.travel,response:h.response,normal:h.normal,normalMismatch:h.normalMismatch,
           status,previous,gap:h.gap,impulse:h.impulse,magnitude:norm(h.impulse),
           simultaneous:h.simultaneous,action:h.action })
         history.set(i,{ event:h.eventIndex,time:h.time,samples:0,kind:h.kind,
@@ -124,9 +127,9 @@ function restart(pitch,count,{ pace,room }) {
   return { options,from }
 }
 
-if (import.meta.main) {
+if (study) {
   const [mode,...seeds] = process.argv.slice(2)
-  const { run,make } = await comparison(mode)
+  const { run,make } = study
   const { simulate } = await import('../../src/small-match/engine.ts')
   const { makeBrain } = await import('../../src/small-match/player.ts')
   const { support } = await import('../../src/small-match/team.ts')

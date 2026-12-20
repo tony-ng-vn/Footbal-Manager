@@ -16,6 +16,10 @@ export function motorFor(mode) {
 }
 
 export async function comparison(mode) {
+  if (mode==='recoil') {
+    const { withRecoil } = await import('./recoil.mjs')
+    return { run:await withRecoil(recorder),make:motorFor('original'),strikeUsesTravel:false }
+  }
   const make = motorFor(mode)
   const solver = import.meta.resolve('../../src/small-match/rules/contact.ts')
   let changed = false
@@ -38,5 +42,5 @@ export async function comparison(mode) {
   } finally {
     hook?.deregister()
   }
-  return { run,make }
+  return { run,make,strikeUsesTravel:changed }
 }

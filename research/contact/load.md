@@ -51,3 +51,21 @@ cp research/contact/{drills.ts,cases.mjs,load.mjs,recorder.mjs,comparison.mjs,st
 ## Next comparison
 
 Carry the post-contact boot velocity into the next movement update on the passive arm only. Compare with the unchanged solver and motor using identical commands. Limit recovery acceleration using the fitted foot's 130 m/s² braking scale. Do not change the ball, the support test, the impulse law, the passive restitution or the strike response. Compare the drive and brake cases, passive controls, offset misses, two and 22 with swapped roster, then the existing minutes. Require unchanged first contact, no new hit in a miss, lower peak discontinuity and cumulative squeeze without deeper penetration, plausible ankle travel and no hidden second hit. Check a new asymmetric approach with different initial speeds after freezing the candidate. Reject if it compromises reach or ordering. Do not spend selection or confirmation seeds on an unqualified motor.
+
+### Freeze the passive recovery experiment
+
+The `recoil` arm keeps the original motor target and impulse law. After a passive impact, save the solver's last outgoing boot velocity in the offline ankle map. On the next step ease that velocity towards the original proposed sweep, using the existing deflection limit. Stop carrying it when the movement is within one step of the target or a powered strike overrides it. Post and player constraints still apply. The fitted acceleration is a scale from one clip. It is not a human strength measurement. No shared code, checkpoint format or viewer change.
+
+In the central squeeze the largest successive velocity jump fell from 5.77 to 1.08 m/s. Across the 125 frozen request windows first contacts repeated exactly, but the impulse total rose from 298 to 307. On 1003 tick 403 a later wind-down gave Away 7 a powered contact 38 ms into a hold. Keep the candidate offline. Use `--load` to preserve every impact, including non-requesters. Add `eventBase` to a window's local event index to locate it in the original stream up to divergence.
+
+```bash
+for mode in original recoil; do
+  nice -n 16 node research/contact/trial.mjs "$mode"
+  nice -n 16 node research/contact/angles.mjs "$mode"
+  nice -n 16 node research/contact/windows.mjs "$mode" --load 42 1002 1003
+  nice -n 16 node research/contact/load.mjs "$mode" 42 1002 1003
+  nice -n 16 node research/contact/minute.mjs "$mode" 42 1002 1003
+done
+```
+
+Freeze before changing one initial speed in the squeeze to 1.5 or 3 m/s, alternating which runner moves first. Keep the other at rest. Move the ball 80 mm to each side and repeat the central case. Also test 250 mm offset misses. Use both roster orders with two and 22 runners. Keep both run-through and braking commands. Compare all impulses, minimum physical gap, peak ankle deflection and reversal. Keep the original and experimental trajectories distinct. Check restoration during actual recoil and measure full 22-runner CPU work separately. No new autonomous seeds.
