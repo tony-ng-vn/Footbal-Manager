@@ -1,5 +1,6 @@
 """Exercise the report without the trainer, browser or a simulation cache."""
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -80,6 +81,52 @@ class OfflineReport(unittest.TestCase):
         self.assertIn("matched-model", page)
         self.assertIn("rescued 3 and lost 2", page)
         self.assertIn("projected distance", page)
+
+    @unittest.skipUnless(shutil.which("node"), "The optional replay needs Node")
+    def test_replay_published_examples_and_refuse_stale_evidence(self):
+        folder = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory, "plays.html")
+            command = [sys.executable, folder / "report.py", "--with-plays", "--out", target]
+            for name, policy, rescue, loss in [
+                ("timing-pilot", "Frozen forecast", 300016, 300028),
+                ("project-distance", "Selected model", 720106, 720362),
+            ]:
+                source = folder / "results" / name / "summary.json"
+                subprocess.run([*command, source], cwd=directory, check=True, stdout=subprocess.DEVNULL)
+                page = target.read_text()
+                self.assertIn(f"{policy} vs immediate", page)
+                self.assertIn(f"Rescue / Seed {rescue}", page)
+                self.assertIn(f"Loss / Seed {loss}", page)
+                self.assertEqual(page.count('<svg role="img"'), 4)
+                self.assertNotIn("<script", page)
+            source = folder / "results/project-distance/summary.json"
+            copied = Path(directory, "summary.json")
+            copied.write_bytes(source.read_bytes())
+            subprocess.run([*command, copied], cwd=directory, check=True, stdout=subprocess.DEVNULL)
+            fallback = target.read_text()
+            self.assertIn("The selected weights are unavailable.", fallback)
+            self.assertIn("Frozen forecast vs immediate", fallback)
+            self.assertIn("Rescue / Seed 720040", fallback)
+
+            def refuse(result, reason):
+                copied.write_text(json.dumps(result))
+                failed = subprocess.run([*command, copied], cwd=directory, capture_output=True, text=True)
+                self.assertNotEqual(failed.returncode, 0)
+                self.assertIn(reason, failed.stderr.lower())
+                self.assertEqual(target.read_text(), fallback)
+
+            result = json.loads(source.read_bytes())
+            refuse(dict(result, data=dict(result["data"], baseline="wrong")), "forecast fingerprint")
+            copied.with_name("frozen.json").write_bytes(source.with_name("frozen.json").read_bytes())
+            refuse(dict(result, data=dict(result["data"], physics="wrong")), "physics")
+            refuse(dict(result, fingerprint="wrong"), "selected fingerprint")
+            example = next(e for e in result["groups"]["primary"]["examples"] if e["seed"] == 720106)
+            example["slot"] += 1
+            refuse(result, "slot")
+            example["slot"] -= 1
+            example["selected"], example["immediate"] = False, True
+            refuse(result, "outcome")
 
     def test_history_compares_full_fingerprints_and_seed_ranges(self):
         def run(first, fingerprint):
