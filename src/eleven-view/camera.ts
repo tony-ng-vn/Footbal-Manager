@@ -66,14 +66,17 @@ export function cameraTrack(frames: Frame[], pitch: Pitch, aspect: number, angle
     const i = Math.floor(time), a = centres[i], b = cuts.has(i+1) ? a : centres[i+1] ?? a, u = time-i
     const x = lerp(a.x,b.x,u), y = lerp(a.y,b.y,u)
     if (goal) {
-      // Look over the bar to the turf about three metres from the line.
-      // A lower shot cuts through an advancing keeper. Open the lens to
-      // retain the near goal while following play out to the area.
-      const setback = 7
-      const height = (pitch.goalHeight + .11) * (1 + setback / 3)
+      // Clear the bar down to the turf 1.5 m from the line. Follow the
+      // ball into the goal, but as play recedes keep the feet of a keeper
+      // two metres off the line above the bottom tenth of the screen.
+      const setback = 5.5
+      const height = (pitch.goalHeight + .11) * (1 + setback / 1.5)
       camera.position.set(end * (pitch.length / 2 + setback), height, clamp(y * .18, -3.5, 3.5))
-      camera.fov = 59
-      camera.lookAt(x, .8, y)
+      camera.fov = 64
+      const range = Math.hypot(x - camera.position.x, y - camera.position.z)
+      const lower = Math.atan(.8 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))
+      const tilt = Math.max(Math.atan2(height - .8, range), Math.atan2(height, setback + 2) - lower)
+      camera.lookAt(x, height - Math.tan(tilt) * range, y)
     } else {
       const distance = (close ? 12 : lerp(a.distance, b.distance, u)) * Math.max(1, 1.35 / aspect)
       const elevation = close ? .245 : .565
