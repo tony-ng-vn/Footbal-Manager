@@ -1,0 +1,78 @@
+import { TICK_HZ } from '../../types.ts'
+import type { Belief, Point, Runner, Sight } from '../model.ts'
+
+type Motion = Point & { vx: number, vy: number }
+type Track<T> = { tick: number, seen: T }
+
+function measured(p: Point, tick: number, last?: Track<Motion>): Motion {
+  const seconds = last ? (tick - last.tick) / TICK_HZ : 0
+  // Do not interpret a long gap or an official repositioning as a run.
+  const rate = seconds > 0 && seconds <= .25 ? 1 / seconds : 0
+  const from = last?.seen ?? p
+  return { x: p.x, y: p.y, vx: (p.x - from.x) * rate, vy: (p.y - from.y) * rate }
+}
+
+// A short rolling forecast for both unseen travel and interception.
+// No spin, future contacts or true ball velocity are available to the observer.
+export function roll(ball: Motion, seconds: number): Motion {
+  const speed = Math.hypot(ball.vx, ball.vy)
+  const t = Math.min(seconds, speed / 1.5)
+  const fraction = speed ? 1 - 1.5 * t / speed : 0
+  const travel = t * (1 + fraction) / 2
+  return { x: ball.x + travel * ball.vx, y: ball.y + travel * ball.vy,
+    vx: ball.vx * fraction, vy: ball.vy * fraction }
+}
+
+export function makeSensor(): (sight: Sight) => Belief {
+  const runners = new Map<string, Track<Runner>>()
+  let ball: Track<Motion> | undefined
+  let restarting = false
+  return ({ tick, self, others, ball: raw, restart, justTouched }) => {
+    if (restart && !restarting) runners.clear()
+    restarting = !!restart
+    const fx = Math.cos(self.facing), fy = Math.sin(self.facing)
+    // The useful peripheral field narrows as the observer accelerates.
+    const cutoff = -.35 + .07 * Math.hypot(self.vx, self.vy)
+    function visible(p: Point) {
+      const x = p.x - self.x, y = p.y - self.y
+      const d = Math.hypot(x, y)
+      if (x * fx + y * fy < cutoff * d) return false
+      for (const q of others) {
+        if (q === p) continue
+        const dx = q.x - self.x, dy = q.y - self.y
+        const along = dx * x + dy * y
+        if (along > 0 && along < d * d && Math.abs(dx * y - dy * x) < .24 * d) return false
+      }
+      return true
+    }
+
+    for (const p of others) {
+      if (!visible(p)) continue
+      const { id, team, number, keeper, facing } = p
+      runners.set(id, { tick, seen: { id, team, number, keeper, facing, ...measured(p, tick, runners.get(id)) } })
+    }
+    const belief: Belief = { tick, self: { ...self }, justTouched, others: [] }
+    for (const [id, { tick: then, seen }] of runners) {
+      const age = (tick - then) / TICK_HZ
+      if (age > 1.5) { runners.delete(id); continue }
+      // A lost runner is unlikely to keep going straight for very long.
+      const t = Math.min(age, .5)
+      belief.others.push({ ...seen, x: seen.x + seen.vx * t, y: seen.y + seen.vy * t, age })
+    }
+    belief.others.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+
+    if (restart) {
+      // The referee announces the spot. Only its public position is known.
+      belief.restart = { ...restart, spot: { x: restart.spot.x, y: restart.spot.y } }
+      ball = { tick, seen: { ...belief.restart.spot, vx: 0, vy: 0 } }
+    } else if (visible(raw)) {
+      ball = { tick, seen: measured(raw, tick, ball) }
+    }
+    if (ball) {
+      const age = (tick - ball.tick) / TICK_HZ
+      if (age <= .85) belief.ball = { ...roll(ball.seen, age), age }
+      else ball = undefined
+    }
+    return belief
+  }
+}
