@@ -10,7 +10,7 @@ import { attacks, directExit, indirect, kickoff, waitForRestart, type Placement 
 import { bootHeight, clearPosts, recover, separated, yieldToBall, type Ankles } from './ankle.ts'
 import { goalThreat, stepBall } from './rules/contact.ts'
 
-const substeps = Math.round(1 / (TICK_HZ * DT))
+export const substeps = Math.round(1 / (TICK_HZ * DT))
 // Divide once, as for observation ticks. Multiplying by the rounded DT can
 // put a contact at the start of a tick just before the command that caused it.
 const secondsAt = (step: number) => step / (TICK_HZ * substeps)
@@ -57,7 +57,12 @@ export type MatchState = {
   // On a marked pitch, remember the restart until a different player touches it.
   restartPlay?: { kind: Restart['kind'], separated: boolean }
 }
+// Observer only. Rotation vector in radians about the physical world axes
+// over one played substep, indexed from zero on the absolute clock.
+export type ReadTurn = (step: number, x: number, y: number, z: number) => void
+
 type Branch = {
+  turn?: ReadTurn
   from?: MatchState
   before?: (state: MatchState) => void
   // Optional live samples after a complete 120 Hz step. Keep these copies
@@ -202,6 +207,22 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
         }
         last = { ...event }
         restart = undefined
+      }
+      if (branch?.turn) {
+        // Integrate sampled angular velocities, never translation / radius.
+        // Split at real touches so a late strike cannot spin the ball
+        // throughout the approach. Stop at the first whistle or crossing.
+        let from = 0, x = 0, y = 0, z = 0
+        for (const c of result.contacts) {
+          if (c.fraction > whistle) break
+          const dt = (c.fraction - from) * DT
+          x += c.incident.spin.x * dt
+          y += c.incident.spin.y * dt
+          z += c.incident.spin.z * dt
+          from = c.fraction
+        }
+        const dt = (Math.min(whistle, result.exit?.fraction ?? 1) - from) * DT
+        branch.turn(step, x + ball.spin.x * dt, y + ball.spin.y * dt, z + ball.spin.z * dt)
       }
       if (result.frameHits) for (const { fraction, part, position } of result.frameHits) {
         if (fraction > whistle) break

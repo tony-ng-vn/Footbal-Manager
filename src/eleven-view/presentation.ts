@@ -1,4 +1,5 @@
 import { Vector3, type Camera } from 'three'
+import { ballOrientation } from './ball.ts'
 import { matchPlayers, skyAndRed } from '../body/match.ts'
 import { fullPitch } from '../match-view/ground.ts'
 import { displayRadius, stage } from '../match-view/stage.ts'
@@ -49,6 +50,7 @@ export async function presentation(canvas: HTMLCanvasElement, archive: Archive, 
   const pitch = { ...fullPitch, ...config.pitch }
   const { renderer, world, ball } = stage(canvas, pitch, cast.group)
   ball.name = 'Match ball'
+  const orient = ballOrientation(archive)
   let current: ReturnType<typeof strip> | undefined
   let camera: Camera
   let shot: ((time: number) => Camera) | undefined
@@ -87,6 +89,7 @@ export async function presentation(canvas: HTMLCanvasElement, archive: Archive, 
     }
     cast.update(pose, camera, height)
     ball.position.set(pose.ball.x, pose.ball.z + displayRadius, pose.ball.y)
+    orient(current.first + t, ball.quaternion)
     renderer.render(world, camera)
     const absolute = Math.floor(at)
     const picture = crossing ? archive.frame(absolute) : current.frames[Math.floor(t)]

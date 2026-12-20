@@ -1,5 +1,5 @@
 import { TICK_HZ } from '../types.ts'
-import { stream, type MatchState, type Sample } from '../small-match/engine.ts'
+import { stream, type MatchState, type ReadTurn, type Sample } from '../small-match/engine.ts'
 import { attacks } from '../small-match/rules/boundary.ts'
 import { offsideBounds } from '../small-match/rules/offside.ts'
 import { arrival, danger, passSwing, passTime } from '../small-match/perception/reach.ts'
@@ -91,7 +91,7 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
   return { tick: state.tick, possession, pressure, behind, progress: sign * ball.x / (pitch.length / 2) }
 }
 
-export function* match(fixture: Fixture, options: { observe?: Observe, seconds?: number } = {}): Generator<MatchSample> {
+export function* match(fixture: Fixture, options: { observe?: Observe, seconds?: number, turn?: ReadTurn } = {}): Generator<MatchSample> {
   const { seed, pitch, teams, halfSeconds } = fixture
   const duration = options.seconds ?? 2 * halfSeconds
   if (!Number.isSafeInteger(halfSeconds * TICK_HZ) || halfSeconds <= 0 ||
@@ -119,6 +119,7 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
     const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside)
     const seconds = Math.min(duration, part * halfSeconds)
     for (const sample of stream({ seed, period, seconds, motor, brains: [brain(0), brain(1)] }, {
+      turn: options.turn,
       before(state) {
         // Capture before a pending placement. A whistle in the final
         // interval still counts, but play resumes with the next kickoff.

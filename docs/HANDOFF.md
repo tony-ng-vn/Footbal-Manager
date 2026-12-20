@@ -138,6 +138,9 @@ The following paths describe that branch until its owner integrates it.
 5. **Playback.**
    `src/eleven/worker.ts` drives one uninterrupted match.
    `recording.ts` copies 20 Hz poses and gaze, precise events, changes and the last frame.
+   An optional observer samples physical spin at 120 Hz and splits the rotation at boot contacts and whistles.
+   The viewer applies these turns in order, caching the orientation at each decision for seeking.
+   Rotation within one physical step is an approximation and never feeds the solver.
    Keep private observations at 5 Hz and also when choosing an aim, starting a swing and on either side of contact.
    `Intent.chosenAt` dates the aim and its rationale.
    The contact's `decisionTick` identifies the request in force during that physical interval.

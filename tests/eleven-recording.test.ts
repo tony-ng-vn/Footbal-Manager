@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { Quaternion, Vector3 } from 'three'
+import { ballOrientation } from '../src/eleven-view/ball.ts'
+import { substeps } from '../src/small-match/engine.ts'
 import { match, reference } from '../src/eleven/match.ts'
 import { Archive, record } from '../src/eleven/recording.ts'
 import { strip } from '../src/eleven-view/presentation.ts'
@@ -107,6 +110,37 @@ test('the final interval survives the cut without a second decision or a sprint 
   }
 })
 
+test('ball panels follow recorded spin, including fast rolls, stops and reverse seeks', () => {
+  const game = reference(83167)
+  game.halfSeconds = 4
+  const tape = (size: number) => {
+    const archive = new Archive()
+    for (const packet of record(game, size)) archive.append(packet)
+    return archive
+  }
+  const a = tape(13), b = tape(41)
+  const first = ballOrientation(a), second = ballOrientation(b)
+  const qa = new Quaternion(), qb = new Quaternion()
+  const turns = a.packets.flatMap(p => Array.from(p.turns))
+  assert.deepEqual(turns, b.packets.flatMap(p => Array.from(p.turns)))
+  assert(turns.some(n => Math.abs(n) > .01))
+  for (const tick of [0, 28.5, 41, 79.99, 80, 160, 12.9, 41, 1])
+    assert.deepEqual(first(tick, qa), second(tick, qb))
+
+  // A turn of 270 degrees in one decision must not play as -90.
+  // A roll towards +X tips the top of the ball towards +X in the viewer.
+  const test = tape(2)
+  for (const p of test.packets) p.turns.fill(0)
+  const start = test.packets[0].turns
+  for (let i = 0; i < substeps; i++) start[i * 3 + 1] = 1.5 * Math.PI / substeps
+  const sample = ballOrientation(test)
+  const top = (t: number) => new Vector3(0, 1, 0).applyQuaternion(sample(t, qa))
+  assert(top(1 / 3).x > .999)
+  assert(top(1).x < -.999)
+  assert(top(80).distanceTo(top(1)) < 1e-6, 'translation alone cannot spin a sliding ball')
+  assert(top(0).y > .999)
+})
+
 test('a coach adjustment on the whistle is logged exactly once on the shared clock', () => {
   // Find the first adjustment in the opening five minutes, then put
   // halftime on that tick. Coaching has no scheduled adjustment time.
@@ -131,7 +165,7 @@ test('inspect keeps the private decision behind every contact and its earlier ai
   const expected = [...match(config)]
   const archive = new Archive()
   for (const data of record(config, 7))
-    archive.append(structuredClone(data, { transfer: [data.poses.buffer, data.ages.buffer, data.decisions.buffer, data.rows.buffer] }))
+    archive.append(structuredClone(data, { transfer: [data.poses.buffer, data.turns.buffer, data.ages.buffer, data.decisions.buffer, data.rows.buffer] }))
   let between = 0, choices = 0
   for (const { frame, events } of expected) {
     for (const event of events) {

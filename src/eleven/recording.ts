@@ -1,4 +1,5 @@
 import { TICK_HZ, type Player } from '../types.ts'
+import { substeps } from '../small-match/engine.ts'
 import type { Action, Belief, Boot, FrameImpact, MatchEvent, MatchFrame, Runner } from '../small-match/model.ts'
 import { match, type Command, type Fixture, type HalfEnd } from './match.ts'
 
@@ -15,6 +16,7 @@ const actions: Action[] = ['scan','chase','receive','carry','pass','shoot','supp
 type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
 export type Packet = {
   first: number, count: number, roster?: Identity[]
+  turns: Float32Array // x, y, z in radians for each 120 Hz interval following the pose
   poses: Float32Array, rows: Int32Array, decisions: Float32Array, ages: Uint8Array, reasons: string[]
   events: MatchEvent[], hits: FrameImpact[], changes: Command[], halfEnd?: HalfEnd, final?: MatchFrame
 }
@@ -28,7 +30,16 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
   let views: Belief[] = []
   // One generator, one set of live minds, coaches, motor and referee for the
   // entire recording. A transfer boundary cannot advance or reset them.
-  const game = match(config, { observe(view) { views.push(view) } })
+  const turn = new Float32Array(3 * substeps)
+  const game = match(config, {
+    observe(view) { views.push(view) },
+    turn(step, x, y, z) {
+      const i = 3 * (step % substeps)
+      turn[i] = x
+      turn[i + 1] = y
+      turn[i + 2] = z
+    },
+  })
   // Read the next interval before transferring this packet. A late touch
   // identifies the decision that drove it, including the last row in a chunk.
   // The lookahead only selects what to retain. It never feeds a controller.
@@ -46,7 +57,8 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
     const rows = new Int32Array(count).fill(-1)
     const decisions = new Float32Array(count * n * mind)
     const ages = new Uint8Array(count * n * n).fill(absent)
-    const packet: Packet = { first, count, poses, rows, decisions, ages, reasons: [], events: [], hits: [], changes: [] }
+    const turns = new Float32Array(count * turn.length)
+    const packet: Packet = { first, count, turns, poses, rows, decisions, ages, reasons: [], events: [], hits: [], changes: [] }
     let traces = 0
     const reasons = new Map<string, number>()
     for (let k = 0; k < count; k++) {
@@ -60,7 +72,11 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
       })
       packet.events.push(...events)
       if (sample.halfEnd) packet.halfEnd = sample.halfEnd
-      if (tick < last) current = advance()
+      if (tick < last) {
+        turn.fill(0) // no rotation during a restart wait
+        current = advance()
+        turns.set(turn, k * turn.length)
+      }
       if (tick % traceStep === 0 || tick === last || events.length ||
         current.sample.events.some(e => e.decisionTick === tick || e.kind === 'goal') ||
         frame.intents.some((p, i) => p.chosenAt === tick || (p.swing > 0 && !previous[i]?.swing)))
@@ -139,11 +155,11 @@ export class Archive {
     this.hits.push(...data.hits)
     this.changes.push(...data.changes)
     this.end += data.count
-    this.bytes += data.poses.byteLength + data.rows.byteLength + data.decisions.byteLength + data.ages.byteLength
+    this.bytes += data.turns.byteLength + data.poses.byteLength + data.rows.byteLength + data.decisions.byteLength + data.ages.byteLength
     this.final = data.final
   }
 
-  private packet(tick: number) {
+  packet(tick: number) {
     if (!Number.isInteger(tick) || tick < 0 || tick > this.end) throw new RangeError('Tick outside recording.')
     return this.packets[Math.floor(tick / this.packets[0].count)]
   }

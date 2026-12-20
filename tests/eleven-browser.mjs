@@ -94,13 +94,16 @@ await withBrowser(async page => {
         players.push([o.position.x, o.position.z, r * 65536 + g * 256 + b])
       })
       return {
-        players, balls, tick: document.querySelector('#seek').valueAsNumber,
+        players, balls, rotation: window.world.getObjectByName('Match ball').quaternion.toArray(),
+        tick: document.querySelector('#seek').valueAsNumber,
         score: document.querySelector('#score').textContent,
         period: document.querySelector('#period').textContent,
       }
     })
     assert.equal(shot.tick, tick)
     assert.equal(shot.period, period)
+    if (pictures.has(tick))
+      assert.deepEqual(shot.rotation, pictures.get(tick).rotation, 'Seeking changed the ball orientation')
     pictures.set(tick, shot)
   }
 
@@ -263,6 +266,8 @@ await withBrowser(async page => {
   assert.equal(await page.textContent('#replay'), 'Replay')
   await page.click('#back')
   await picture(10 * TICK_HZ, '1H')
+  assert([...pictures.values()].some(p => Math.abs(p.rotation[3]) < .999),
+    'Ball panels stayed fixed through open play')
 
   if (full) {
     async function finishReplay() {
