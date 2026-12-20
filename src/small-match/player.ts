@@ -282,7 +282,8 @@ export function makeBrain(support: Support, options: Options = {}) {
         commitment.swinging = false
         const facing = angle(ball, commitment.kick.aim)
         return { action: 'hold', facing, target: shift(ball, facing, -plantDistance), swing: 0,
-          reason: 'Get ready while the teams return to their halves.' }
+          reason: restart.kind === 'kickoff' ? 'Get ready while the teams return to their halves.'
+            : 'Wait for the opponents to give the restart enough space.' }
       }
       const intent = approach(self, ball, commitment.kick, !!restart && !commitment.swinging)
       if (restart && !commitment.swinging && intent.swing > 0) {

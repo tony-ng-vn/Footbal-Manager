@@ -5,7 +5,7 @@ import { rng } from '../random.ts'
 import { TICK_HZ } from '../types.ts'
 import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, MatchOptions, Team, Replay, Period, FrameImpact } from './model.ts'
 import { createOffside, type OffsideState } from './rules/offside.ts'
-import { attacks, kickoff, waitForHalfway, type Placement } from './rules/boundary.ts'
+import { attacks, kickoff, waitForRestart, type Placement } from './rules/boundary.ts'
 import { bootHeight, clearPosts, recover, yieldToBall, type Ankles } from './ankle.ts'
 import { stepBall } from './rules/contact.ts'
 
@@ -102,7 +102,7 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
         position: { ...restart.spot }, restart: restart.kind })
       pending = undefined
     }
-    if (restart) restart.waiting = waitForHalfway(restart, players, home, circle)
+    if (restart) restart.waiting = waitForRestart(restart, players, home, circle, pitch)
     const { position, velocity } = ball
     const intents = players.map((p, i) => decide[i]({
       tick, self: { ...p }, others: players.filter(q => q !== p).map(q => ({ ...q })),
@@ -127,9 +127,9 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
       if (ankles.size) recover(ankles, boots, ball, before)
       clearPosts(ankles, boots, before, players, pitch)
       if (pending) continue
-      // A runner can cross halfway between observations. Both ends of
-      // the swept contact interval must still be legal for a kickoff.
-      if (restart && (restart.waiting || waitForHalfway(restart, players, home, circle))) {
+      // A runner can cross an exclusion line between observations. Require
+      // legal positioning at both ends of the contact interval.
+      if (restart && (restart.waiting || waitForRestart(restart, players, home, circle, pitch))) {
         yieldToBall(ankles, boots, ball, pitch)
         restart.waiting = true
         continue

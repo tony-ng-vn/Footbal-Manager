@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { regulation } from '../src/eleven/formation.ts'
+import { squadBrain } from '../src/eleven/decisions.ts'
+import { intensity, possession } from '../src/eleven/coaching.ts'
+import { stream, type MatchState } from '../src/small-match/engine.ts'
+import { waitForRestart, retreat } from '../src/small-match/rules/boundary.ts'
+import { motor } from '../src/small-match/movement.ts'
+import type { Direction, Period, Point, Restart, Runner, Team } from '../src/small-match/model.ts'
+import { TICK_HZ } from '../src/types.ts'
+import { OFFSET } from '../src/possession.ts'
+
+function trial(kind: Restart['kind'], sign: Direction, spot: Point, marker: Point) {
+  const player = (team: Team, number: number, p: Point): Runner => ({
+    id: 'runner' + team, number, team, x: p.x, y: p.y, vx: 0, vy: 0,
+    keeper: number === 1, facing: (team === 0) === (sign === 1) ? 0 : Math.PI
+  })
+  const taker = player(0, 4, { x: spot.x - sign * .96, y: spot.y })
+  const rival = player(1, 9, marker)
+  const outlet = { ...player(0, 8, { x: spot.x + sign * (kind === 'corner' ? -12 : 12),
+    y: spot.y * .4 - 6 }), id: 'outlet' }
+  const players = [taker, rival, outlet]
+  const zero = { x: 0, y: 0, z: 0 }
+  const period: Period = { players, homeDirection: sign, opening: 0, startTick: 0, score: [0, 0],
+    pitch: regulation, circle: regulation.circle }
+  const from: MatchState = {
+    seed: 88, tick: 0, players, spent: new Set(), ankles: new Map(), score: [0, 0], eventCount: 0,
+    ball: { position: { ...spot, z: 0 }, velocity: zero, spin: zero },
+    boots: players.map(p => ({ x: p.x + OFFSET * Math.cos(p.facing), y: p.y, phase: 0, plant: -1, swing: 0 })),
+    restart: { kind, team: 0, spot, taker: taker.id }
+  }
+  return stream({ seed: 88, seconds: 10, period, motor, brains: [
+    squadBrain(0, sign, regulation, possession, new Map()),
+    squadBrain(1, sign, regulation, intensity, new Map()),
+  ] }, { from })
+}
+
+test('both ends require the marker to leave the penalty area before the goal kick', () => {
+  for (const sign of [1, -1] as const) {
+    const spot = { x: -sign * 49.5, y: 0 }
+    let held = 0, taken = false
+    for (const { frame, events } of trial('goal-kick', sign, spot, { x: spot.x + sign * .7, y: 0 })) {
+      const rival = frame.players[1]
+      if (frame.tick === 0) assert(frame.restart?.waiting, 'the opponent starts on top of the ball')
+      if (frame.restart?.waiting) {
+        held++
+        assert.equal(frame.ball.x, spot.x)
+        assert.equal(frame.ball.y, spot.y)
+        assert.equal(frame.intents[0].swing, 0)
+      }
+      const kick = events.find(e => e.kind === 'strike')
+      if (kick) {
+        assert.equal(kick.player, 'runner0')
+        assert(sign * rival.x >= -36 - 6 / TICK_HZ || Math.abs(rival.y) > 20.16)
+        taken = true
+        break
+      }
+    }
+    assert(held > TICK_HZ)
+    assert(taken, 'the opponent must be able to retreat and play must restart')
+  }
+})
+
+test('opponents leave a corner, touchline restart or indirect kick and a real strike releases play', () => {
+  for (const [kind, spot, distance] of [
+    ['corner', { x: 52.5, y: 34 }, 10.15],
+    ['kick-in', { x: -7, y: -34 }, 2],
+    ['indirect', { x: 19, y: 1 }, 9.15],
+  ] as const) {
+    let released = false
+    const marker = { x: spot.x - (kind === 'indirect' ? 3 : 1), y: spot.y + (kind === 'indirect' ? 0 : -.9 * Math.sign(spot.y)) }
+    for (const { frame, events } of trial(kind, 1, spot, marker)) {
+      const r = frame.restart
+      if (!frame.tick) {
+        assert(r?.waiting, kind)
+        const clear = retreat(r, spot, regulation, 1, .8)!
+        assert(Math.abs(clear.x) <= 52.5 && Math.abs(clear.y) <= 34)
+        assert(Math.hypot(clear.x - spot.x, clear.y - spot.y) >= distance)
+        const defender = { ...frame.players[1], ...clear }
+        assert(!waitForRestart(r, [defender], 1, regulation.circle, regulation))
+        assert(!waitForRestart(r, [frame.players[0]], 1, regulation.circle, regulation))
+      }
+      if (events.some(e => e.kind === 'strike')) {
+        const p = frame.players[1]
+        assert(Math.hypot(p.x - spot.x, p.y - spot.y) >= distance - 6 / TICK_HZ)
+        released = true
+        break
+      }
+    }
+    assert(released, kind)
+  }
+})

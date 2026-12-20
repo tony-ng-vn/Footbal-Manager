@@ -3,6 +3,10 @@ import { RADIUS } from '../physics/types.ts'
 import type { Frame, Player } from '../types.ts'
 
 export type Pitch = Readonly<{ length: number, width: number, goalWidth: number, goalHeight: number }>
+// Optional marked areas for fixtures with regulated restart distances (metres).
+export type MarkedPitch = Pitch & Readonly<{
+  circle: number, boxDepth: number, boxWidth: number, corner: number, touchlineDistance: number
+}>
 export type Direction = 1 | -1
 export const field: Pitch = Object.freeze({ length: 32, width: 22, goalWidth: 4, goalHeight: 2 })
 // Centre-to-centre distance when the front boot first meets a ground ball.
@@ -53,7 +57,7 @@ export type Boot = Point & { swing: number, plant: -1 | 0 | 1, phase: number }
 export type Motor = () => (players: Runner[], intents: Intent[], pitch?: Pitch) => Boot[]
 // A period starts from a legal formation. Pausing a live game never starts a period.
 export type Period = {
-  pitch: Pitch, homeDirection: Direction, circle: number, opening: Team, offside?: boolean
+  pitch: Pitch | MarkedPitch, homeDirection: Direction, circle: number, opening: Team, offside?: boolean
   players: readonly Runner[], startTick: number, score: [number, number]
 }
 export type MatchOptions = { seed: number, seconds?: number, brains: [Brain, Brain], motor: Motor, period?: Period }

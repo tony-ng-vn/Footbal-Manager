@@ -1,10 +1,14 @@
 import { rng } from '../random.ts'
 import { atan2 } from '../small-match/angles.ts'
 import { attacks } from '../small-match/rules/boundary.ts'
-import type { Direction, Period, Pitch, Runner, Team } from '../small-match/model.ts'
+import type { Direction, Period, MarkedPitch, Runner, Team } from '../small-match/model.ts'
 
-export const regulation = Object.freeze({ length: 105, width: 68, goalWidth: 7.32, goalHeight: 2.44, circle: 9.15 })
-export type Ground = Pitch & { circle: number }
+export type Ground = MarkedPitch
+// Goal width plus 16.5 m on each side. These marks also drive the viewer.
+export const regulation: Ground = Object.freeze({
+  length: 105, width: 68, goalWidth: 7.32, goalHeight: 2.44, circle: 9.15,
+  boxDepth: 16.5, boxWidth: 40.32, corner: 1, touchlineDistance: 2
+})
 type Slot = { number: number, home: [number, number], duty: string }
 export type Squad = { roles: Slot[], starter: number }
 

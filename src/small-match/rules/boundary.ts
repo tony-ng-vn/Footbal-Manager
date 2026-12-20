@@ -1,5 +1,5 @@
 import { RADIUS, type Vec } from '../../physics/types.ts'
-import { field as small, type Direction, type Pitch, type Point, type Restart, type Runner, type Team } from '../model.ts'
+import { field as small, type Direction, type MarkedPitch, type Pitch, type Point, type Restart, type Runner, type Team } from '../model.ts'
 
 export type Placement = Omit<Restart, 'taker' | 'waiting'>
 export type Exit = {
@@ -26,6 +26,41 @@ export function waitForHalfway(restart: Restart, players: Runner[], home: Direct
   if (restart.kind !== 'kickoff') return false
   return players.some(p => mustReturn(restart, p, home) ||
     (p.team !== restart.team && p.x * p.x + p.y * p.y < circle * circle))
+}
+
+// The referee and the defending player use the same exclusion geometry.
+// The player leaves a braking margin. The whistle checks the painted line.
+// We wait for clearance rather than modelling quick-restart exceptions.
+export function retreat(r: Restart, p: Point, pitch: MarkedPitch, home: Direction, margin: number): Point | undefined {
+  if (r.kind === 'kickoff') return
+  const sign = attacks(r.team, home), end = pitch.length / 2, side = pitch.width / 2
+  const inBox = (q: Point) => end + sign * q.x <= pitch.boxDepth && Math.abs(q.y) <= pitch.boxWidth / 2
+  const box = r.kind === 'goal-kick' || (r.kind === 'indirect' && inBox(r.spot))
+  // Corners here are placed at the flag. The distance starts at the arc.
+  const range = r.kind === 'corner' ? pitch.circle + pitch.corner
+    : r.kind === 'kick-in' ? pitch.touchlineDistance : r.kind === 'indirect' ? pitch.circle : 0
+  const dx = p.x - r.spot.x, dy = p.y - r.spot.y
+  const d = Math.hypot(dx, dy)
+  if (box && end + sign * p.x <= pitch.boxDepth + margin && Math.abs(p.y) <= pitch.boxWidth / 2 + margin) {
+    const forward = Math.max(pitch.boxDepth - end, sign * r.spot.x + range)
+    return { x: sign * (forward + margin), y: p.y }
+  }
+  if (!range || d >= range + margin) return
+  const scale = (range + margin) / (d || 1)
+  const target = { x: r.spot.x + scale * dx, y: r.spot.y + scale * dy }
+  if (d && Math.abs(target.x) < end && Math.abs(target.y) < side && (!box || !inBox(target))) return target
+  // At the boundary or exactly on the spot, make room towards midfield.
+  const centre = (range + margin) / (Math.hypot(r.spot.x, r.spot.y) || 1)
+  return r.spot.x || r.spot.y
+    ? { x: r.spot.x * (1 - centre), y: r.spot.y * (1 - centre) }
+    : { x: sign * (range + margin), y: 0 }
+}
+
+export function waitForRestart(r: Restart, players: Runner[], home: Direction = 1, circle = 0,
+  pitch?: Pitch | MarkedPitch) {
+  if (r.kind === 'kickoff') return waitForHalfway(r, players, home, circle)
+  if (!pitch || !('boxDepth' in pitch)) return false
+  return players.some(p => p.team !== r.team && retreat(r, p, pitch, home, 0))
 }
 
 function beyond(a: number, b: number, line: number) {

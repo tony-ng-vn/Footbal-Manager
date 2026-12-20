@@ -2,7 +2,7 @@ import { TICK_HZ } from '../types.ts'
 import { atan2, sin, cos } from '../small-match/angles.ts'
 import { trackBall } from '../small-match/perception/gaze.ts'
 import { makeBrain } from '../small-match/player.ts'
-import { attacks } from '../small-match/rules/boundary.ts'
+import { attacks, retreat } from '../small-match/rules/boundary.ts'
 import type { Belief, Brain, Direction, Intent, Point, Runner, Team } from '../small-match/model.ts'
 import type { Ground } from './formation.ts'
 import type { Plan, Role } from './coaching.ts'
@@ -205,7 +205,18 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
         const role = roles.get(sight.self.number)!
         const profile = abilities.get(role.number)
         const phase: Phase = { tick: sight.tick, confidence: 0, attacking: false }
-        decide = makeBrain(view => support(view, role, plan, sign, pitch, phase), {
+        decide = makeBrain(view => {
+          const intent = support(view, role, plan, sign, pitch, phase)
+          const r = view.restart
+          if (r && r.team !== team) {
+            // Get clear before marking. An opponent changing direction on
+            // the other side of the spot must not draw us back across it.
+            const clear = retreat(r, view.self, pitch, home, .8) ?? retreat(r, intent.target, pitch, home, .8)
+            if (clear) return { ...intent, target: clear, facing: runFacing(view.self, r.spot, clear),
+              reason: 'Leave the required distance and cover the restart.' }
+          }
+          return intent
+        }, {
           pitch, homeDirection: home, ...profile, contest, search: makeSearch(pitch), record: observe,
           attention: (view, action) => action === 'support' || action === 'cover'
             ? trackBall(view, action) : undefined,
