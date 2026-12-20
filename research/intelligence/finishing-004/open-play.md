@@ -12,6 +12,8 @@ py=research/intelligence/.venv/bin/python
 
 The [first decision test](transfer.md) showed a mismatch between a stationary finishing drill and shots that the regular 3v3 controller chooses at speed. This study changes the practice situation. It makes no change to the running game.
 
+The [component check](components.md) restores individual movement, turning and power outputs to see which changes matter. The [full-minute check](individual.md) tests whether changing a single player helps their team.
+
 ## Plan before training
 
 **Player.** Start every run with the same pressure-trained actor from [movement.json](movement.json), seed 422. Keep the observation limits, learned forecast, hidden layers and 10 Hz command rate. Center the player's lateral coordinates on the match controller's intended shot target, including corners. This translation is identical for every learned controller. The original controller still decides whether to shoot, change the plan or pass. Only a single player's requested direction, destination and swing can change.
