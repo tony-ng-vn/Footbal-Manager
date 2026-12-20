@@ -5,7 +5,7 @@ import { hash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
-import { batch, publish, simulationFingerprint, type Row } from '../../simulation-engine/batch.ts'
+import { batch, physicsFingerprint, publish, simulationFingerprint, type Row } from '../../simulation-engine/batch.ts'
 import { decisionTicks } from '../../src/possession.ts'
 import { defenseFor } from '../../src/stopping.ts'
 import { intermediateFor } from '../intelligence/stopping/comparison.ts'
@@ -27,9 +27,11 @@ async function collect() {
   const select = await batch(110000, selection, false, options)
   assert.equal(simulationFingerprint(), simulator, 'Simulator changed during collection')
   const payload = JSON.stringify({ train: practice.rows, validation: select.rows }) + '\n'
+  const sha256 = hash('sha256', payload)
+  if (request.sha256) assert.equal(sha256, request.sha256, 'Dataset changed before recovery')
   publish(dataset, payload)
   const reusedRows = practice.reused + select.reused
-  return { simulator, baseline, node: process.version, sha256: hash('sha256', payload),
+  return { simulator, baseline, node: process.version, sha256, physics: physicsFingerprint(),
     seconds: (performance.now() - start) / 1000, workers: Math.max(practice.workers, select.workers),
     reusedRows, simulated: (train + selection - reusedRows) * decisionTicks.length }
 }

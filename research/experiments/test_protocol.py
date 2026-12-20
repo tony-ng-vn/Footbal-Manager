@@ -25,17 +25,17 @@ class PilotProtocol(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             ledger = Path(tmp) / "used.json"
             plan = self.plan
-            used = seal(ledger, plan, "model-a")
-            self.assertEqual(used, seal(ledger, plan, "model-a"))
+            used = seal(ledger, plan, "model-a", method="a")
+            self.assertEqual(used, seal(ledger, plan, "model-a", method="a"))
             with self.assertRaisesRegex(ValueError, "already"):
-                seal(ledger, plan, "model-b")
+                seal(ledger, plan, "model-b", method="a")
             other = dict(plan, id="another", first=plan["first"] + plan["primary"] - 1)
             with self.assertRaisesRegex(ValueError, "already"):
-                seal(ledger, other, "model-a")
+                seal(ledger, other, "model-a", method="a")
             other["first"] = plan["first"] + plan["primary"] + plan["unfamiliar"]
-            seal(ledger, other, "model-b")
+            seal(ledger, other, "model-b", method="a")
             with self.assertRaisesRegex(ValueError, "already"):
-                seal(Path(tmp) / "fresh.json", plan, "model-b", published=[used])
+                seal(Path(tmp) / "fresh.json", plan, "model-b", method="a", published=[used])
             self.assertEqual(len(json.loads(ledger.read_bytes())), 2)
 
     def test_select_by_receptions_then_losses_then_declared_order(self):

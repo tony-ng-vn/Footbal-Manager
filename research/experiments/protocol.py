@@ -82,11 +82,11 @@ def choose(candidates):
     return max(candidates, key=lambda c: (c["received"], -c["lost"]))
 
 
-def seal(path, plan, policy_hash, published=()):
+def seal(path, plan, policy_hash, *, method, published=()):
     """Claim the whole final range before either condition is opened."""
     first = plan["first"]
     end = first + plan["primary"] + plan["unfamiliar"]
-    claim = dict(first=first, end=end, id=plan["id"], policy=policy_hash,
+    claim = dict(first=first, end=end, id=plan["id"], policy=policy_hash, method=method,
                  plan=digest({k: v for k, v in plan.items() if k not in ("workers", "maxSeconds")}))
     with exclusive(path.with_suffix(".lock")):
         existing = json.loads(path.read_bytes()) if path.exists() else []
