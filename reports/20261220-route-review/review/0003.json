@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T08:31:28Z",
+  "branch": "integration/eleven",
+  "head": "2a178d019e34aebdaf3388e8a64ba5e66dbef91d",
+  "text": "High impact in the normal 90 minutes at 20261220. At ticks 99358-99438 (82:47.90 onwards) home-9 had no ball track and rotated 24.3 radians in 4.05 s while every home player chose cover, support or scan. No chase or press. All nine other outfielders ranked him first on 44 of those 81 ticks. Away-6 occluded every one of his 42 in-cone views, controlled twice and moved the ball 5.88 m. Earlier, home-6 at 7878-8081 turned 9.74 full circles and ran 15.08 m for 0.69 m net travel. Home-9 blocked all 124 in-cone views. Short replay for visual inspection is home-9 at ticks 480-621 (24.00-31.05 s), 6.78 turns. src/small-match/player.ts:220-223 continually resets the scan bearing a quarter turn ahead. At 243-248 everyone yields on predicted speed alone. Persist a search bearing and lateral target, change angle around an occluder, and discount a teammate who visibly makes no progress. Do not inspect their private sight."
+}
