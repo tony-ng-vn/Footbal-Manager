@@ -91,3 +91,59 @@ Open `$d/artifacts/contact/receiving/initial/run-body.json` and find `sign=1, j=
 All three cut summaries and all five `run-body --react` summaries were byte-identical in clean exports of the pinned version and [19a95b9](https://github.com/tony-ng-vn/Footbal-Manager/tree/19a95b952b7aeb29822e75104fb48a34111c80bd), omitting `--save`. In an early check I reused a mutated start. That produced an invalid second run with already advanced runners. The probe now clones the start before either playback.
 
 **Cost.** Median CPU ms per simulated second on one cloud core for 22 runners, fixed commands, including movement, contact and frame recording. Two passes in reverse order, 40 batches per cell. The unchanged motor, stroke and slower turn took 2.37 / 3.03 / 2.84 ms for a pass, 5.80 / 5.44 / 6.14 under pressure and 2.15 / 2.38 / 3.04 at high power. Pressure produced 328 impulses for all three. These timings exclude graphics and full-team decisions. No production change or model recommendation.
+
+## What if we limit only sharp reversals?
+
+**Keep this in research.** A smaller correction smoothed a real change of direction and preserved the pass. It also created sustained pressure on the ball in a separate reception test.
+
+At 120 Hz the current motor can turn 0.05 rad per step. Limit the **change** in that increment to 0.05 rad. An ordinary start or stop stays identical. A full reversal needs at least two steps. This is still 720 rad/s², a numerical bound without human calibration. The trial saves the previous increment in its private gait state. Only the runner and the requested turn affect the limit.
+
+In [moving 21](receiving.md#did-the-pass-miss-or-did-we-stop-watching) on `5cf9781`, the original receiver went from +6 to −6 rad/s at step 474. The trial went through zero. The change in boot velocity at 3.950 s dropped from 4.725 to 2.325 m/s. The next step changed by 2.325 m/s too. The receiver's requests, ball path, ordered impulses and control time were identical. The same ball path held when all three original decision streams were frozen. The peak during the receiver's half second dropped from 4.725 to 2.417 m/s. That peak includes recovery after control.
+
+On all 24 moving starts, 22 runners, seed 2, each motor preserved its first contacts and all seven arrivals. Six stayed clean. The largest velocity change across arrivals went from 4.725 to 2.469 m/s with the match motor, and from 4.371 to 2.472 with the moving stroke. One ball path changed with the match motor (20). None changed in the stroke comparison. On 36 rolling starts both trials retained 32 arrivals, 20 controls and 15 clean controls. Five match paths and seven stroke paths changed. For this comparison all touches get a complete 0.5 s follow-up.
+
+### Force a change of request, leave the outcome open
+
+The ordinary 59 fixed commands produced identical results with the new limit. To exercise a reversal, use the original rolling-ball reception. Ask to face one way for one decision, then the other. Vary the initial pace, lateral offset, direction and request time. Each panel has 48 starts including mirrors. The second changes pace, time, angle and near offsets. Use two and 22 players in every case, three, six and reversed order on a subset. Restoring each limited motor mid-turn reproduced all 96 continuations per motor including event order. Every contact was passive.
+
+| Panel | Ramp | Touched / missed | Gained / lost | Further impulses | Largest velocity change (m/s) | Worst signed gap (mm) |
+|---|---|---:|---:|---:|---:|---:|
+| First | Match | 28 / 20 | — | 4 | 4.820 | +0.114 |
+| | One step | 30 / 18 | 2 / 0 | 78 | 2.421 | −2.000 |
+| | Six steps | 30 / 18 | 4 / 2 | 6 | 0.428 | +0.205 |
+| Different starts | Match | 34 / 14 | — | 4 | 4.820 | +0.975 |
+| | One step | 34 / 14 | 0 / 0 | 2 | 2.421 | +1.024 |
+| | Six steps | 34 / 14 | 2 / 2 | 2 | 0.428 | +0.169 |
+
+Gaps are endpoint samples, positive for separation. Hits use the full sweep. In the second panel, with the one-step limit, the nearest sampled miss was +33.37 mm. The largest passive impulse **rose** from 4.759 to 4.898 N·s.
+
+**Why 78 extra impulses?** In zero-based start 13 and its mirror 37, the same runner accelerated through the ball toward a fixed target. The first touch at 0.406729 s occurred facing straight ahead instead of 0.05 rad off line. The runner caught up twice after gaps of 192.80 and 5.40 mm. Another 34 impulses followed between 0.870912 and 1.141667 s, all with zero swing. Their largest sampled gap was +0.162 mm, inside the [2 mm compliance](load.md). The largest of the 34 was 0.0190 N·s. Count three separated encounters in each 37-impulse sequence. No equal-time duplicate. This does not establish how often that pressure occurs in autonomous play.
+
+**Cost and transfer.** On 5cf9781, 22 runners with fixed commands, two passes in opposite order, 40 batches per cell. Median CPU ms per simulated second for match → one-step were 3.51 → 2.83 (pass), 7.90 → 6.81 (pressure) and 1.93 → 2.41 (power). Corresponding p95 values were 11.43 → 7.47, 20.84 → 15.75 and 2.10 → 3.92. These controls have identical replay hashes and include no reversals. They check overhead only. The variation is too large to infer a speedup. No renderer or learned controller.
+
+On `d396831e7455b91166f191b24d1244648f6c64ca`, repeating moving, rolling and challenge with `control` and `turn-step` preserved arrival, control and repeat counts. **The worst rolling velocity change rose** from 3.073 to 3.085 m/s with 22 players (3.134 to 3.146 with three). The newer race priorities in `9b14066956abca7fd44d944b45182fd8845f6e9a` reached 34 of the 36 rolling balls in both arms, with 21 controls and 17 clean. The same peak regression remained. These are controlled drills throughout.
+
+### Repeat the comparison
+
+Use the export above with `rev=5cf9781e9efea760fa21871a15942418fc6f9e54` and the current research folder. Inside the export run
+
+```bash
+for flag in '' --step; do
+  nice -n 16 node --single-threaded research/contact/turns.mjs --regulation $flag
+  nice -n 16 node --single-threaded research/contact/turns.mjs --regulation --reverse $flag --save
+  nice -n 16 node --single-threaded research/contact/turns.mjs --regulation --reverse $flag --varied
+done
+for set in moving rolling; do
+  for arm in control turn-step run-rearm run-step; do
+    nice -n 16 node --single-threaded research/contact/receipt.mjs "$set" "$arm" --finish
+  done
+done
+nice -n 16 node --single-threaded research/contact/receipt.mjs moving turn-step --finish --save --react
+for arm in original turn-step run-rearm run-step run-step run-rearm turn-step original; do
+  nice -n 16 node --single-threaded research/contact/cost.mjs "$arm" --regulation
+done
+```
+
+Inspect `artifacts/contact/turns-reverse-step-initial-full/13.json` or the adjacent `summary.json`. For the matched reception inspect `receiving/moving/extended/turn-step.json` under the same artifact root. Compare `free`, `react.original` and `react.held` for `j=21, sign=1`.
+
+The verification runs of the new probes on the three builds used about 247 CPU seconds on one low-priority worker including timing runs. Compare the last two builds with `control` and `turn-step` on `moving` and `rolling`, each with `--finish`. No new autonomous match, training or checkpoint format.

@@ -4,7 +4,7 @@ import { hash } from 'node:crypto'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { DT } from '../../src/physics/types.ts'
-import { comparison,runUp } from './comparison.mjs'
+import { comparison,motorFor,runUp } from './comparison.mjs'
 import { closing } from './closing.mjs'
 import { drill, request, rolling, runner, withRunners } from './drills.ts'
 
@@ -14,14 +14,15 @@ const { regulation:pitch } = await import('../../src/eleven/formation.ts')
 const { possession } = await import('../../src/eleven/coaching.ts')
 const { receiving } = await import('./receiving.mjs')
 const [set,mode,...args] = process.argv.slice(2)
-const stroke = ['follow','run-line','run-rearm','run-body'].includes(mode)
-const { run,make,strikeUsesTravel } = await comparison(stroke?mode:'original')
+const trial = ['follow','run-line','run-rearm','run-body','turn-step','run-step'].includes(mode)
+const { run,make,strikeUsesTravel } = await comparison(trial?mode:'original')
 const { squadBrain } = await import('../../src/eleven/decisions.ts')
 const { simulate } = await import('../../src/small-match/engine.ts')
-assert(args.every(arg=>arg==='--save' || arg==='--finish' || (mode==='run-body' && arg==='--react')))
-const reference = args.includes('--react') && await runUp('run-rearm')
+const compareTurn = ['run-body','run-step','turn-step'].includes(mode)
+assert(args.every(arg=>arg==='--save' || arg==='--finish' || (compareTurn && arg==='--react')))
+const reference = args.includes('--react') && (mode==='turn-step'?motorFor('original'):await runUp('run-rearm'))
 assert(['initial','varied','challenge','rolling','moving'].includes(set))
-assert(stroke || ['control','brake','taper','both'].includes(mode))
+assert(trial || ['control','brake','taper','both'].includes(mode))
 const save = args.includes('--save')
 const finish = args.includes('--finish')
 const follow = .5
@@ -93,7 +94,7 @@ function opening({ vx,lane,y=0,vy=0,dist=.98,pace=1.65,angle=0,number=8,outlet=9
     p.facing = p.team?Math.PI:0
   }
   const {from,options} = drill(base,2)
-  if (stroke) options.motor = ()=>make(new Map())
+  if (trial) options.motor = ()=>make(new Map())
   if (reverse) {
     from.players.reverse()
     from.boots.reverse()
