@@ -37,7 +37,7 @@ const other = byId<HTMLAnchorElement>('other-drill')
 if (mixed) {
   other.textContent = 'Fixed run'
   byId('watch').hidden = true
-  lesson.hidden = true
+  lesson.textContent = 'Results'
 }
 const offset = byId<HTMLInputElement>('offset')
 const readout = byId('readout')
@@ -98,7 +98,7 @@ function passer(sample: Sample) {
 function showExperiment(run: ReturnType<typeof runExperiment>, value: number) {
   showStage(variants[stageIndex])
   other.href = mixed ? '/?experiment=001&seed=' + value : '/?experiment=002&seed=' + value
-  lesson.href = "/learn.html?seed=" + value
+  lesson.href = mixed ? '/results.html' : '/learn.html?seed=' + value
   byId('nextSeed').textContent = 'Seed ' + value + '  →'
   const { choices, scores, selected } = run
   const title = document.createElement('div')
