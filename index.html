@@ -85,6 +85,7 @@
         </svg>
         <div id="numbers" aria-label="Select a player" role="group"></div>
         <p id="notice" role="status" hidden></p>
+        <span id="clip-badge" role="status" hidden></span>
       </template>
       <template data-mode="drill">
         <div id="shirts"></div>
@@ -213,6 +214,22 @@
         <span id="duration">01:00</span>
       </div>
       <div class="view">
+        <button id="highlights" aria-expanded="false" aria-controls="clips" aria-label="Highlights" title="Highlights (H)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="clip-icon" d="M3 6h18v14H3zM3 3h18m-11 7 5 3-5 3z"/></svg>
+          <span id="clip-label">Highlights</span>
+        </button>
+        <section id="clips" hidden aria-label="Match highlights">
+          <button id="reel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 4 13 8-13 8z"/></svg>
+            Play full reel
+          </button>
+          <button id="recent">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg>
+            <span id="recent-label">Replay last 5 seconds</span>
+          </button>
+          <h2>Highlights so far</h2>
+          <div id="moments"></div>
+        </section>
         <label class="camera">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-4v12l-7-4"/></svg>
           <select id="camera" aria-label="Camera" title="Switch camera (C)">
