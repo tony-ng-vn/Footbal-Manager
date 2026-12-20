@@ -4,7 +4,7 @@ import { TICK_HZ } from '../src/types.ts'
 import { DT } from '../src/physics/types.ts'
 import { motor } from '../src/small-match/movement.ts'
 import { intensity, possession } from '../src/eleven/coaching.ts'
-import { squadBrain } from '../src/eleven/decisions.ts'
+import { runFacing, squadBrain } from '../src/eleven/decisions.ts'
 import { regulation } from '../src/eleven/formation.ts'
 import type { Runner, Sight, Team } from '../src/small-match/model.ts'
 
@@ -43,6 +43,40 @@ test('sustained opposite evidence changes individual positioning and both player
   for (let t = 32; t < 55; t++) { a(scene(t, 5, 1)); b(scene(t, 1, 5)) }
   assert.equal(a(scene(55, 5, 1)).action, 'cover')
   assert.equal(b(scene(55, 1, 5)).action, 'support')
+})
+
+test('a small change in the run does not throw the opposite shoulder through a half turn', () => {
+  for (const side of [-1, 1]) {
+    const self = runner(0, 11, 0, 0)
+    const ball = { x: 22, y: 0 }
+    self.facing = side * 2.10
+    function heading(angle: number) {
+      const x = Math.cos(angle), y = -side * Math.sin(angle)
+      self.vx = 3.7 * x
+      self.vy = 3.7 * y
+      return runFacing(self, ball, { x: 4.8 * x, y: 4.8 * y })
+    }
+    assert(Math.abs(heading(2.752) - heading(2.743)) < .02)
+  }
+})
+
+test('a sustained change of direction can still open the other shoulder for a sprint', () => {
+  for (const side of [-1, 1]) {
+    const self = runner(0, 3, 0, 0)
+    self.facing = side * 2.3
+    const x = Math.cos(1.25), y = -side * Math.sin(1.25)
+    const target = { x: 18 * x, y: 18 * y }
+    self.vx = 3 * x
+    self.vy = 3 * y
+    const move = motor()
+    for (let tick = 0; tick < 2 * TICK_HZ; tick++) {
+      const facing = runFacing(self, { x: 25, y: 0 }, target)
+      for (let i = 0; i < Math.round(1 / (TICK_HZ * DT)); i++)
+        move([self], [{ action: 'cover', target, facing, swing: 0, reason: 'Recover' }], regulation)
+    }
+    assert(x * Math.cos(self.facing) + y * Math.sin(self.facing) > .7)
+    assert(x * self.vx + y * self.vy > 4)
+  }
 })
 
 test('the body opens towards a long recovery run while the player can still watch play', () => {

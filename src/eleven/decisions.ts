@@ -247,7 +247,7 @@ function readControl(state: Phase, view: Belief, ally: number, enemy: number) {
 // A short shuffle can stay square to the ball. Over several strides open
 // the hips towards the run, keeping the ball inside the moving view cone.
 // When retreating almost directly away, keep the shoulder already turned.
-function runFacing(self: Runner, ball: Point, target: Point) {
+export function runFacing(self: Runner, ball: Point, target: Point) {
   const look = angle(self, ball)
   const gap = distance(self, target)
   // The next plant still carries momentum. Look part of the way into the
@@ -256,14 +256,27 @@ function runFacing(self: Runner, ball: Point, target: Point) {
   const x = self.vx + push * (target.x - self.x)
   const y = self.vy + push * (target.y - self.y)
   const stride = clamp((gap - 1) / 5, 0, 1)
-  const turn = atan2(y, x) - look
-  let delta = atan2(sin(turn), cos(turn))
-  const shoulder = sin(self.facing - look)
-  if (Math.abs(delta) > 2.75 && Math.abs(shoulder) > .3) delta = Math.sign(shoulder) * Math.abs(delta)
-  // Anticipate roughly a quarter of a second of travel. Change stance
-  // gradually while away from play. A live challenge uses its own bearing.
-  const desired = look + clamp(delta, -2.3, 2.3) * stride - self.facing
-  return self.facing + atan2(sin(desired), cos(desired)) / (.25 * TICK_HZ)
+  // Compare the two turns from the current stance. Near a run directly
+  // away from the ball there are two possible leading shoulders. Measuring
+  // from the ball instead would swap them as the bearing crosses behind.
+  const relative = (heading: number) => atan2(sin(heading - self.facing), cos(heading - self.facing))
+  const watch = relative(look)
+  const run = relative(atan2(y, x))
+  // Keep the ball within a head turn and peripheral vision (2.3 radians).
+  const arc = run - watch
+  let open = clamp(arc, -2.3, 2.3)
+  if (Math.abs(arc) > Math.PI) {
+    // The other shoulder becomes useful when the run goes behind us.
+    // A sideways stride can hold its stance. Running backwards cannot.
+    const change = Math.max(0, -cos(run))
+    const other = clamp(atan2(sin(arc), cos(arc)), -2.3, 2.3)
+    open += change * (other - open)
+  }
+  // While running, ask for a turn the next planted stride can follow.
+  // At speed v, changing the velocity heading at w requires v*w m/s^2.
+  const speed = Math.hypot(self.vx, self.vy)
+  const rate = Math.min(running.turn, running.acceleration / (speed || 1))
+  return self.facing + clamp((watch + open * stride) / approachTime, -rate, rate) / TICK_HZ
 }
 
 // Judge the space left behind a proposed step, even when currently the
