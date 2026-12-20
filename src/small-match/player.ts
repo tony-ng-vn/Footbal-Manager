@@ -22,7 +22,7 @@ type Memory = {
   scan?: { facing: number, turned: number }
   commitment?: { kick: Kick, chosenAt?: number, end: number, from: Point, restart: boolean, swinging: boolean }
   requesting?: boolean
-  restartTaker?: string
+  restartTaker?: { id: string, away: boolean }
 }
 
 export function playerMemory(): Memory {
@@ -405,13 +405,20 @@ export function makeBrain(support: Support, options: Options = {}) {
         // estimate. Look for a fresh player within a boot's reach of the
         // observed ball, or feel a touch as a different player.
         const { restart, self, ball, others, justTouched } = belief
-        if (restart) memory.restartTaker = restart.taker
-        else if (memory.restartTaker && (
-          (justTouched && self.id !== memory.restartTaker) ||
-          (ball?.age === 0 && others.some(p => p.age === 0 && p.id !== memory.restartTaker &&
-            distance(p, ball) <= OFFSET + contactDistance))
-        )) memory.restartTaker = undefined
-        belief.restrictedPlayer = restart ? undefined : memory.restartTaker
+        const taker = memory.restartTaker
+        if (restart) memory.restartTaker = { id: restart.taker, away: false }
+        else if (taker) {
+          // A taker can miss the other touch. After seeing the ball a
+          // stride away and losing the sensation of the kick, feeling a
+          // fresh touch with play continuing is evidence of a legal return.
+          const felt = justTouched && (self.id !== taker.id || taker.away)
+          const seen = ball?.age === 0 && others.some(p => p.age === 0 && p.id !== taker.id &&
+            distance(p, ball) <= OFFSET + contactDistance)
+          if (felt || seen) memory.restartTaker = undefined
+          else if (self.id === taker.id && !justTouched && ball?.age === 0 &&
+            distance(self, ball) > running.speed * approachTime) taker.away = true
+        }
+        belief.restrictedPlayer = restart ? undefined : memory.restartTaker?.id
       }
       let intent = decide(belief)
       // Keep the decision time even when the approach lasts several

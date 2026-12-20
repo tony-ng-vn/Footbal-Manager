@@ -102,6 +102,29 @@ test('an unseen change of the referee restriction cannot change the taker decisi
   assert.equal(heard.after, undefined)
 })
 
+test('a taker who missed the other touch can feel a legal return after seeing the ball leave', () => {
+  for (const keeper of [false, true]) {
+    const self = { ...runner(keeper ? -50.1 : -.6, 0, 0, 0, 0, keeper ? 1 : 9), keeper }
+    const spot = { x: self.x + .6, y: 0 }
+    const restart: Sight['restart'] = { kind: keeper ? 'goal-kick' : 'kickoff', team: 0, taker: self.id, spot }
+    let belief!: Belief
+    const decide = squadBrain(0, 1, regulation, possession, new Map(), b => { belief = b })()
+    function look(tick: number, away: number, justTouched: boolean, start = false) {
+      decide({ tick, self, others: [], ball: { ...spot, x: spot.x + away, vx: 0, vy: 0 },
+        restart: start ? restart : undefined, justTouched })
+      return belief.restrictedPlayer
+    }
+    look(0, 0, false, true)
+    assert.equal(look(1, .4, true), self.id)
+    assert.equal(look(5, 2, true), self.id, 'the original sensation persists beyond release')
+    assert.equal(look(12, 5, false), self.id)
+    assert.equal(look(60, 0, false), self.id, 'time and proximity do not prove another touch')
+    assert.equal(look(61, 0, true), undefined)
+    look(90, 0, false, true)
+    assert.equal(look(91, 0, true), self.id, 'a new restart clears the old evidence')
+  }
+})
+
 test('retained observation and intent objects cannot steer the next physics step', () => {
   function replay(mutate: boolean) {
     const samples = []
