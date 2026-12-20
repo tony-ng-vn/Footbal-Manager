@@ -1,0 +1,7 @@
+{
+  "status": "done",
+  "at": "2026-12-20T12:34:49.264Z",
+  "branch": "integration/eleven",
+  "head": "9311cb99639c6701748d45c0c02f1608b4389a93",
+  "text": "The private patch against integration/eleven 9311cb99639c6701748d45c0c02f1608b4389a93 is ready for the integration owner. Only src/eleven-view/view.ts control state and tests/eleven-browser.mjs control checks changed. Inspect and shirt picks preserve the displayed replay and its Return point. Manual or automatic Return restores the original camera, speed, pause state and any remaining crossing or halftime hold. An explicit seek clears a hold. Replay at the break shows the previous passage. No changes to decision evidence, simulation, archive or camera code.\n\nApplied cleanly to a fresh pinned export. TypeScript, browser script syntax and 19 serial Node tests passed. With Node 24.13.0, a controlled clock and substitute DOM, worker delivery and render targets, the real controller, archive, presentation, timeline and camera passed 120 checks across seeds 42, 83167 and 20261220. The pinned records include six goals on 83167. The new inspection check failed on the original controller (400 instead of 200). Manual, natural, late and paused return, ordinary kickoff seeks, pending inspection, restart and seed selection passed. Patch application also checked against fa332128, without testing its runtime. Integration owns Chrome, actual worker delivery, visual review and combined-head testing. No browser, server, PR or code push."
+}
