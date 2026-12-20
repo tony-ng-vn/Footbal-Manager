@@ -10,7 +10,7 @@ import { support } from '../../src/small-match/team.ts'
 import { motor } from '../../src/small-match/movement.ts'
 import { field } from '../../src/small-match/model.ts'
 import { audit } from '../small-match/evaluation/audit.ts'
-import { avoid } from './avoid.mjs'
+import { avoid,unopposed } from './avoid.mjs'
 
 const { player,loadActor } = await import('../intelligence/finishing-004/individual.ts')
 const { actor } = loadActor('research/intelligence/finishing-004/open-play.json','match')
@@ -68,8 +68,7 @@ function run(mode,remove,seen = 'both') {
     // Even when the collision constrains closing speed, tangential slip
     // can leave more than a micrometre of separation by the endpoint.
     // Re-evaluate this runner's free step on a private copy. No feedback.
-    const isolated = { ...self.p }
-    motor(new Map([[runner,{ ...legs.get(runner) }]]))([isolated],[commands[rows.indexOf(self)]])
+    const isolated = unopposed(self.p,legs,commands[rows.indexOf(self)])
     move(rows.map(r=>r.p),commands)
     const dv = Math.hypot(self.p.vx-isolated.vx,self.p.vy-isolated.vy)
     if (dv>1e-8) affected++

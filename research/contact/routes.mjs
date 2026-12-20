@@ -8,7 +8,7 @@ import { motor } from '../../src/small-match/movement.ts'
 import { makeSensor } from '../../src/small-match/perception/sight.ts'
 import { sin,cos } from '../../src/small-match/angles.ts'
 import { drill,runner,rolling,request,withRunners } from './drills.ts'
-import { avoid } from './avoid.mjs'
+import { avoid,unopposed } from './avoid.mjs'
 
 const dist = (a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 const hz = Math.round(1/(DT*TICK_HZ))
@@ -39,8 +39,7 @@ function drive(paths,mode,count=2,{reverse=false,swap=false}={}) {
         return command
       })
     }
-    const free = { ...a }, leg = legs.get(a.id)
-    motor(leg && new Map([[a.id,{ ...leg }]]))([free],[commands[index]],pitch)
+    const free = unopposed(a,legs,commands[index],pitch)
     move(players,commands,pitch)
     const dv = Math.hypot(free.vx-a.vx,free.vy-a.vy)
     if (dv>1e-8) affected++

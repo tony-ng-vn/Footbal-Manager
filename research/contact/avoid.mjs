@@ -1,4 +1,13 @@
 import { TICK_HZ } from '../../src/types.ts'
+import { motor } from '../../src/small-match/movement.ts'
+
+// Diagnostic only. Run an isolated copy of this step with the same gait,
+// intent and posts. A difference measures the effect of the other bodies.
+export function unopposed(p,legs,command,...pitch) {
+  const self = { ...p }, leg = legs.get(p.id)
+  motor(leg && new Map([[p.id,{ ...leg }]]))([self],[command],...pitch)
+  return self
+}
 
 // Estimates for the controller in metres and m/s², using the scale of the
 // existing motor. The motor still owns the actual acceleration and contact.
