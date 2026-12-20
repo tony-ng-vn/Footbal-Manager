@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { ground, type Pitch } from './ground.ts'
 import { football } from '../body/equipment.ts'
+import { layout } from './bowl.ts'
+import { lighting } from './lighting.ts'
 import { grounding } from './grounding.ts'
 
 // The ball, its shadow and the contact adapter share the physical radius.
@@ -15,17 +17,13 @@ export function stage(canvas: HTMLCanvasElement, pitch: Pitch, players: THREE.Gr
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   const world = new THREE.Scene()
-  const sun = new THREE.DirectionalLight(0xfff5de, 2.1)
-  const scale = Math.max(1, Math.hypot(pitch.length, pitch.width) / 39)
-  const reach = 22 * scale
-  sun.position.set(-19, 32, -13).multiplyScalar(scale)
-  sun.castShadow = true
-  sun.shadow.mapSize.set(1536, 1536)
-  Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: 75 * scale })
-  sun.shadow.bias = -.0004
-  sun.shadow.normalBias = .022
+  const { sun, sky, shade } = lighting(layout(pitch))
   const ball = football()
-  world.add(ground(pitch), players, ball, sun, new THREE.HemisphereLight(0xf8fcff, 0xb6d7e7, 1.65))
+  const field = ground(pitch)
+  world.add(field, players, ball, sun, sky)
+  // The replay adapter can dress and attach actors after the stage exists.
+  world.traverse(shade)
+  players.addEventListener('childadded', ({ child }) => child.traverse(shade))
   world.onBeforeRender = grounding(world, players, ball)
   return { renderer, world, ball }
 }

@@ -57,11 +57,11 @@ export function grounding(scene: THREE.Scene, players: THREE.Group, ball: Return
         const height = Math.max(0,soleHeight(side,foot,toe))
         a.setFromMatrixPosition(foot.matrixWorld)
         b.setFromMatrixPosition(toe.matrixWorld)
-        patch((a.x+b.x)/2,(a.z+b.z)/2,Math.atan2(b.x-a.x,b.z-a.z),.23,.46,.49/(1+height*13)**2)
+        patch((a.x+b.x)/2,(a.z+b.z)/2,Math.atan2(b.x-a.x,b.z-a.z),.23,.46,.65/(1+height*13)**2)
       }
     }
     const {x,y,z} = ball.position
-    if (ball.visible) patch(x,z,0,.42,.42,.68/(1+Math.max(0,y-RADIUS)*7)**2)
+    if (ball.visible) patch(x,z,0,.42,.42,.88/(1+Math.max(0,y-RADIUS)*7)**2)
     batch.instanceMatrix.needsUpdate = tint.needsUpdate = true
   }
 }
