@@ -13,12 +13,14 @@ export function measure(seed: number) {
   let steps = 0, overlaps = 0, deep = 0, compression = 0, longest = 0, worst = 0, deepest = 0
   let speed = 0, bootSpeed = 0, minReach = Infinity, maxReach = 0, double = 0
   let rolling = 0, sliding = 0, airborne = 0
+  let releases = 0, releaseWorst = 0, deadDepth = 0, deadSamples = 0
   let previous: Boot[] = [], prior = -1
   let time = 0, who = ''
   const runs: number[] = []
   const game = simulate({ seed, motor, brains: [brain, brain] }, {
     inspect(step, ball, feet, players) {
       steps++
+      if (step !== prior + 1) releases++
       speed = Math.max(speed, Math.hypot(ball.velocity.x, ball.velocity.y, ball.velocity.z))
       const { position: p, velocity: v, spin: w } = ball
       if (p.z > 0 || v.z !== 0) airborne++
@@ -34,6 +36,7 @@ export function measure(seed: number) {
         const d = p.z > .12 ? Infinity : Math.hypot(b.x - p.x, b.y - p.y)
         if (d <= contactDistance + .001) near++
         const depth = contactDistance - d
+        if (step !== prior + 1) releaseWorst = Math.max(releaseWorst, depth)
         if (d < RADIUS) deep++
         if (depth > .001) {
           overlaps++
@@ -53,11 +56,22 @@ export function measure(seed: number) {
       prior = step
     }
   })
+  // Whistle placements are discontinuous. Report the other runners' boot
+  // distances at observation ticks separately from physical live steps.
+  for (const f of game.frames) {
+    if (!f.restart) continue
+    for (const [i, b] of f.boots.entries()) {
+      if (f.players[i].id === f.restart.taker) continue
+      const d = Math.hypot(f.ball.x - b.x, f.ball.y - b.y)
+      if (d < RADIUS) deadSamples++
+      deadDepth = Math.max(deadDepth, contactDistance - d)
+    }
+  }
   const a = audit(game)
   const displayed = game.frames.reduce((n, f) => n + (f.restart || f.ball.z > .12 ? 0 :
     f.boots.filter(b => Math.hypot(b.x - f.ball.x, b.y - f.ball.y) < RADIUS).length), 0)
   const [x, y] = a.teams
-  return { seed, steps, rolling, sliding, airborne, overlaps, compression, deep, displayed, over3cm: deepest, double, longest,
+  return { seed, releases, releaseWorst, deadDepth, deadSamples, steps, rolling, sliding, airborne, overlaps, compression, deep, displayed, over3cm: deepest, double, longest,
     worst, time, who, speed, bootSpeed, minReach, maxReach,
     contacts: x.touches + y.touches + x.strikes + y.strikes, strikes: x.strikes + y.strikes,
     repeat: x.repeatStrikes + y.repeatStrikes, burst: a.peakContacts.count,

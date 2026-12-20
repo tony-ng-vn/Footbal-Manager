@@ -82,7 +82,9 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
   last: Team, restart?: Restart): Step {
   // One powered impact per continuous motor swing. A pinned ball can rebound
   // onto the same foot, but that boot must recover before it can strike again.
-  for (const i of spent) if (end[i].swing === 0) spent.delete(i)
+  // Brief loss of alignment or support can put swing speed through zero
+  // while the same command is still winding up. Require a released request.
+  for (const i of spent) if (end[i].swing === 0 && intents[i].swing === 0) spent.delete(i)
   const contacts: Contact[] = []
   let elapsed = 0, impacts = 0
   while (elapsed < 1) {

@@ -190,13 +190,23 @@ test('a ball pinched between two planted feet cannot spend the same swing twice'
     const { x, y, facing } = self
     const near = self.number === 8
     const t = tick / TICK_HZ
-    if (t === 3.05) assert.equal(recovering, near)
+    if (t === 3.05 || t === 3.15) assert.equal(recovering, near)
     if (t === 3.4) assert.equal(recovering, false)
     const ready = near && ((t >= 3 && t < 3.2) || t >= 3.45)
     return { target: near ? { x: self.team ? .6 : -.6, y: 0 } : { x, y },
       facing, swing: ready ? 10 : 0, action: 'shoot', reason: 'Contest a loose ball.' }
   }
-  const { events } = simulate({ seed: 2, seconds: 3.7, brains: [contest, contest], motor: walk })
+  // A momentary loss of support during the first request cannot reload it.
+  const interrupted: Motor = () => {
+    const move = walk()
+    let step = 0
+    return (players, commands) => {
+      const feet = move(players, commands)
+      if (++step === Math.round(3.1 / DT)) for (const foot of feet) foot.swing = 0
+      return feet
+    }
+  }
+  const { events } = simulate({ seed: 2, seconds: 3.7, brains: [contest, contest], motor: interrupted })
   for (const id of ['home-8', 'away-8']) {
     const strikes = events.filter(e => e.kind === 'strike' && e.player === id)
     assert.equal(strikes.length, 2)
