@@ -23,6 +23,8 @@ Both kept the same 100 ms clock as the full reader.
 | Stale control | 2,876 | 2,859 |
 
 The groups share the same openings and should be interpreted separately.
+These development openings also overlap the [earlier sighting study](../stopping/protocol.md#a-look-before-the-decision).
+Do not count the studies as independent samples.
 The table below compares sparse with full.
 The intervals are approximate paired 95% intervals in percentage points.
 Very few outcomes changed, so these intervals cannot establish equivalence.

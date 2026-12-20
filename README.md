@@ -18,7 +18,8 @@ In Codex Cloud, run `source cloud/env.sh` in Bash first.
 research/intelligence/.venv/bin/python research/experiments/run.py
 ```
 
-Open `artifacts/experiments/<id>/report.html` for the result.
+Open `artifacts/experiments/timing-pilot/report.html` for the result.
+For a new hypothesis, start with `--config PATH --validate-only` to check the frozen selection without using final starts.
 See the [experiment guide](research/experiments/README.md) for configurations, resuming and past decisions.
 To measure simulation alone, run `node simulation-engine/run.ts --pilot` with the [headless runner](simulation-engine/README.md).
 
