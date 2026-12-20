@@ -15,14 +15,22 @@ SLOTS = 11  # 0.0, 0.1, ... 1.0 seconds. Index 11 records expiry.
 LOSS = nn.BCEWithLogitsLoss()
 
 
-def tensors(rows, mode):
+def tensors(rows, mode, cue=None):
     # Keep an entire scene in one batch. No seeds or defender instructions.
     x, y = (torch.tensor([r[key] for r in rows], dtype=torch.float32) for key in ("x", "y"))
     if (x.shape != (len(rows), SLOTS, 6) or y.shape != (len(rows), SLOTS)
             or not torch.isfinite(x).all() or not ((y == 0) | (y == 1)).all()):
         raise ValueError("Expected 11 six-feature sightings and 11 binary outcomes per scene")
     if mode in ("direct", "change", "imitate"):
-        return x[:, 0], y  # commit to any one slot from the first sighting
+        opening = x[:, 0]
+        if cue:
+            distance = torch.tensor([r.get("cues", {}).get(cue, float("nan")) for r in rows], dtype=x.dtype)
+            if not torch.isfinite(distance).all():
+                raise ValueError("The selected opening distance is missing or invalid")
+            opening = torch.column_stack((opening, distance))
+        return opening, y  # commit to any one slot from the first sighting
+    if cue:
+        raise ValueError("Only opening models accept a distance cue")
     if mode == "snapshot":
         x = x[:, :1].expand_as(x)  # same architecture and clock, no new sightings
     remaining = torch.arange(SLOTS - 1, -1, -1) / (SLOTS - 1)
@@ -93,8 +101,9 @@ def fit(args, progress=None):
     torch.manual_seed(args.seed)
     payload = args.data.read_bytes()
     data = json.loads(payload)
-    x, y = tensors(data["train"], args.mode)
-    valid = tensors(data["validation"], args.mode)
+    cue = getattr(args, "cue", None)
+    x, y = tensors(data["train"], args.mode, cue)
+    valid = tensors(data["validation"], args.mode, cue)
     if {r["seed"] for r in data["train"]} & {r["seed"] for r in data["validation"]}:
         raise ValueError("A scene seed appears in both training and validation")
     fixed = opening_labels(args.mode, data["train"], y)
@@ -104,6 +113,8 @@ def fit(args, progress=None):
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
     config = dict(mode=args.mode, seed=args.seed, hidden=args.hidden, batch=args.batch,
                   lr=args.lr, torch=str(torch.__version__), dataSHA256=hashlib.sha256(payload).hexdigest())
+    if cue:
+        config["cue"] = cue
     args.out.mkdir(parents=True, exist_ok=True)
     path = args.out / "state.pt"
     if args.resume:
@@ -192,6 +203,7 @@ if __name__ == "__main__":
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--mode", choices=["repeated", "snapshot", "direct", "change", "imitate"], default="repeated")
+    parser.add_argument("--cue", choices=["current", "projected"], help="Additional opening distance in metres")
     parser.add_argument("--seed", type=int, default=17)
     parser.add_argument("--hidden", type=int, default=16)
     parser.add_argument("--epochs", type=int, default=40)

@@ -10,7 +10,7 @@ import { decisionTicks } from '../../src/possession.ts'
 import { readPass, type Forecast } from '../../src/pass-forecast.ts'
 import { defenseFor } from '../../src/stopping.ts'
 import { intermediateFor } from '../intelligence/stopping/comparison.ts'
-import { decide, type Model } from '../intelligence/stopping/policies.ts'
+import { decide, offset, type Model } from '../intelligence/stopping/policies.ts'
 import { play, summarize } from './evaluate.ts'
 
 const folder = process.argv[2]
@@ -28,10 +28,15 @@ async function collect() {
   const select = await batch(110000, selection, false, options)
   assert.equal(simulationFingerprint(), simulator, 'Simulator changed during collection')
   const data = { train: practice.rows, validation: select.rows }
-  if (request.demonstrate) {
+  if (request.demonstrate || request.distances) {
     // Never expose a later revision, hidden reaction or actual outcome to the demonstrator.
     const policy: Forecast = JSON.parse(reference.toString())
-    const label = (row: Row) => ({ ...row, teacher: readPass(policy).look(row.x[0]).start })
+    const label = (row: Row) => {
+      const x = row.x[0]
+      const teacher = request.demonstrate ? readPass(policy).look(x).start : undefined
+      const cues = request.distances ? { current: offset(x, 'current'), projected: offset(x, 'projected', policy.pace) } : undefined
+      return { ...row, teacher, cues }
+    }
     data.train = data.train.map(label)
     data.validation = data.validation.map(label)
   }
@@ -57,6 +62,8 @@ function freeze() {
   // Only the training labels change. All opening policies commit once.
   const mode = ['change', 'imitate'].includes(config.mode) ? 'direct' : config.mode
   const model: Model = { mode, seed: config.seed, epoch: best.epoch, weights: load('best') }
+  if (config.cue) model.cue = config.cue
+  if (model.cue === 'projected') model.pace = JSON.parse(reference.toString()).pace
   assert.deepEqual(model.weights, checkpoint.weights)
   const stops = validation.map(row => decide(model, row.x))
   assert.deepEqual(stops, checkpoint.stops, 'Exported policy disagrees with PyTorch on selection')

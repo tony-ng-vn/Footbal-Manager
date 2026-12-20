@@ -42,6 +42,9 @@ class PilotProtocol(unittest.TestCase):
         plan = json.loads(Path(__file__).with_name("paired.json").read_bytes())
         check(plan)
         check(json.loads(Path(__file__).with_name("imitation.json").read_bytes()))
+        check(json.loads(Path(__file__).with_name("projection.json").read_bytes()))
+        with self.assertRaises(ValueError):
+            check(dict(plan, candidates=[dict(plan["candidates"][0], cue="actual")]))
         for first in (110000, 279999, 300000):
             with self.assertRaises(ValueError):
                 check(dict(plan, validationFirst=first))

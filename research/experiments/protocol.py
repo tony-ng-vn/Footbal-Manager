@@ -68,8 +68,11 @@ def check(plan):
         raise ValueError("Specify one to twelve candidate settings")
     names = set()
     for c in candidates:
-        if not isinstance(c, dict) or set(c) != {"name", "seed", "hidden", "lr", "mode"}:
+        if not isinstance(c, dict) or set(c) - {"cue"} != {"name", "seed", "hidden", "lr", "mode"}:
             raise ValueError("Expected name, seed, hidden, lr and mode per candidate")
+        if "cue" in c and (c["cue"] not in ("current", "projected")
+                           or c["mode"] not in ("direct", "change", "imitate")):
+            raise ValueError("Only opening policies can add a current or projected distance cue")
         name = identifier(c["name"])
         if name in names or c["mode"] not in ("direct", "change", "imitate", "snapshot", "repeated"):
             raise ValueError("Use distinct candidate names and a supported timing mode")

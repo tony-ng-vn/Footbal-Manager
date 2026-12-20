@@ -14,6 +14,19 @@ const load = (name: string) => JSON.parse(readFileSync('research/intelligence/st
 const { models } = load('frozen') as Frozen
 const forecast = load('policy')
 
+test('projected distance uses only opening motion and never alters the sighting', () => {
+  const x = [1, 1/3, .3, .25, 0, -.5]
+  const views = decisionTicks.map(() => [...x])
+  const weights = { w1: [[0,0,0,0,0,0,1]], b1: [0], b2: decisionTicks.map(() => 0),
+    w2: decisionTicks.map((_, i) => [i === 0 ? 1 : i === 1 ? -1 : 0]) }
+  const current: Model = { ...models.direct, weights, cue: 'current' }
+  // Two metres now, minus one after a 400 ms run-up and 600 ms of ball travel.
+  const projected: Model = { ...current, cue: 'projected', pace: [[.8,.2,10],[1,.4,10]] }
+  assert.equal(decide(current, views), 0)
+  assert.equal(decide(projected, views), 1)
+  assert.deepEqual(views[0], x)
+})
+
 test('decisions use the trainer ranking even when both displayed probabilities round to one', () => {
   const trace = scanTimings(101001)
   const weights = { w1: [Array(6).fill(0)], b1: [0], w2: decisionTicks.map(() => [0]),
