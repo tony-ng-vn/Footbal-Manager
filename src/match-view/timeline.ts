@@ -6,6 +6,7 @@ const match = { id: '3v3', name: '3v3', description: 'Small match', viewWidth: f
 export type Pose = Frame & { boots: Boot[] }
 export type Clip = { start: number, end: number }
 type Reel = { clips: Clip[], index: number, tick: number, picked: number, resume: boolean }
+type BallPoint = { time: number, position: Point & { z?: number } }
 
 // Use recorded outcomes. A shot, deflection and goal can belong to one play.
 function moments(events: MatchEvent[], ticks: number[], end: number) {
@@ -57,12 +58,18 @@ export function timeline<T extends Replay>(replay: T) {
   clock.restart(match, seed, end)
 
   // A contact can fall between snapshots. Show its first resulting frame.
-  const ticks = events.map(e => Math.min(end, Math.ceil(e.time * TICK_HZ - 1e-9)))
+  const resultTick = ({ time }: BallPoint) => Math.min(end, Math.ceil(time * TICK_HZ - 1e-9))
+  const ticks = events.map(resultTick)
   const cuts = new Set(ticks.filter((_, i) => events[i].kind === 'restart'))
-  const paths: MatchEvent[][] = []
+  const paths: BallPoint[][] = []
   events.forEach((e, i) => {
     if (e.kind !== 'restart' && e.kind !== 'control') (paths[ticks[i]] ??= []).push(e)
   })
+  // Frame impacts bend the ball path without changing the event indices.
+  if (replay.frameHits?.length) {
+    for (const hit of replay.frameHits) (paths[resultTick(hit)] ??= []).push(hit)
+    paths.forEach(path => path.sort((a, b) => a.time - b.time))
+  }
   const highlights = moments(events, ticks, end)
   let reel: Reel | undefined
   let picked = -1
@@ -123,23 +130,29 @@ export function timeline<T extends Replay>(replay: T) {
     const cut = cuts.has(i + 1) || (b.restart && a.restart?.kind !== b.restart.kind)
     const path = paths[i + 1]
     if (!path && !cut) return
-    let from: Point = a.ball, start = i
-    let to: Point | undefined, stop = i + 1
-    if (cut) frame.ball.z = a.ball.z
-    for (const e of path ?? []) {
-      const time = e.time * TICK_HZ
-      if (time > frame.tick) {
-        to = e.position
-        stop = time
-        break
+    // Touches and line crossings have no height. Interpolate each axis only
+    // between points that record it, holding the last value across a cut.
+    for (const axis of ['x', 'y', 'z'] as const) {
+      let from = a.ball[axis], start = i
+      let to: number | undefined, stop = i + 1
+      for (const point of path ?? []) {
+        const value = point.position[axis]
+        if (value === undefined) continue
+        const time = point.time * TICK_HZ
+        if (time > frame.tick) {
+          to = value
+          stop = time
+          break
+        }
+        from = value
+        start = time
       }
-      from = e.position
-      start = time
+      // Keep the clock's interpolation when no point recorded this axis.
+      if (!cut && start === i && to === undefined) continue
+      to ??= cut ? from : b.ball[axis]
+      const fraction = (frame.tick - start) / (stop - start)
+      frame.ball[axis] = from + fraction * (to - from)
     }
-    to ??= cut ? from : b.ball
-    const fraction = (frame.tick - start) / (stop - start)
-    frame.ball.x = from.x + fraction * (to.x - from.x)
-    frame.ball.y = from.y + fraction * (to.y - from.y)
   }
 
   function pose(): Pose {
