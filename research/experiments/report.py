@@ -237,7 +237,7 @@ def document(label, body):
 """
 
 
-def render(result: dict) -> str:
+def render(result: dict, plays="") -> str:
     groups = result["groups"]
     partial = set(groups) == {"validation"}
     labels = {} if partial else {"primary": "Primary test", "unfamiliar": "Unfamiliar reactions"}
@@ -277,6 +277,7 @@ def render(result: dict) -> str:
     The scale runs from {-100*limit:.0f} to +{100*limit:.0f} pp.</p>
   </section>
   <aside><h2>Next step</h2><p>{escape(result['next'])}</p></aside>
+  {plays}
   <section>
     <h2>Model selection</h2>
     <p>Models trained on {result['train']:,} starts.
@@ -377,10 +378,13 @@ if __name__ == "__main__":
     source.add_argument("summary", type=Path, nargs="?", help="A validation or final summary file")
     source.add_argument("--history", type=Path, nargs="+", metavar="PATH",
                         help="Compare files or directories searched recursively for summary.json")
+    parser.add_argument("--with-plays", action="store_true", help="Replay saved examples with Node 24 or newer")
     parser.add_argument("--out", type=Path, help="Output HTML file")
     args = parser.parse_args()
     try:
         if args.history:
+            if args.with_plays:
+                parser.error("Choose a single summary for --with-plays")
             paths = {}
             for item in args.history:
                 # Show the base run before nested repeats. Keep explicit file order.
@@ -389,7 +393,17 @@ if __name__ == "__main__":
             page = history(paths)
             target = args.out or Path("history.html")
         else:
-            page = render(json.loads(args.summary.read_bytes()))
+            raw = args.summary.read_bytes()
+            result = json.loads(raw)
+            plays = ""
+            if args.with_plays:
+                import subprocess
+                replay = subprocess.run(["node", Path(__file__).with_name("plays.ts"), args.summary.with_name("frozen.json")],
+                                        input=raw, capture_output=True)
+                if replay.returncode:
+                    raise ValueError(replay.stderr.decode().strip())
+                plays = replay.stdout.decode()
+            page = render(result, plays)
             target = args.out or args.summary.with_name("report.html")
         if target.suffix.lower() != ".html":
             parser.error("Choose an .html output path")
