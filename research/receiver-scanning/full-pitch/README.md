@@ -125,3 +125,4 @@ The rebound excerpt lacks earlier coach instructions, so it is used for the sigh
 The first sighting measurement including validation took 4.54 seconds elapsed and 4.48 CPU seconds on one low-priority M4 Pro worker with Node 24.13.
 Including the extra decision passes took 7.09 seconds elapsed and 7.04 CPU seconds.
 There was no training, GPU or network compute.
+The [separate CPU benchmark](timing.md) includes all 22 private sensors, a matched ball tracker and the learned policy under continuous demand.
