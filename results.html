@@ -81,7 +81,7 @@ summary::after{content:'+';font:22px/1 system-ui;color:var(--lime)}
 details[open]>summary::after{content:'−'}
 details[open]>summary{margin-bottom:13px}
 details p+p{margin-top:8px}
-main>section+section{margin-top:18px}
+.notebook>section+section{margin-top:18px}
 .kicker{display:flex;gap:8px;align-items:center;margin-bottom:10px}
 .dot{display:inline-block;width:7px;height:7px;background:currentColor;border-radius:50%}
 .timings{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;margin-top:18px}
@@ -154,6 +154,43 @@ footer a{color:var(--muted)}
   .timing-read{display:grid}
   .calc{grid-template-columns:1fr}
 }
+.front{display:grid;grid-template-columns:1.65fr 1fr;gap:32px;align-items:center}
+.front h2{font-size:22px}
+.front p{font-size:16px}
+.front p+p{margin-top:12px}
+.front .eyebrow{display:block;margin-bottom:14px}
+.front .explain{padding:0 15px 0 0}
+.front .box{padding:15px}
+.front .switch{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+.switch button{font-weight:700;padding:10px 0}
+.switch button[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+#map{width:100%;display:block;background:#164a38;border-radius:12px}
+#verdict{display:flex;align-items:baseline;gap:8px;padding:14px 3px 1px;flex-wrap:wrap;line-height:1.35}
+#verdict span{font-size:14px;color:#d4ded9}
+#verdict strong{font-size:16px}
+.shirts{color:#ffd282;font-weight:700}
+.rival{color:#86dcff;font-weight:700}
+.outcomes{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:28px;border-block:1px solid var(--line);padding:24px 0}
+.outcomes h2{font-size:19px}
+.outcomes p{font-size:15px}
+.outcomes>div+div{border-left:1px solid var(--line);padding-left:24px}
+#research{margin:18px 0 0}
+#research>summary{justify-content:flex-start;color:var(--lime);font-size:15px;width:fit-content}
+#research[open]>summary{margin-bottom:24px}
+#research[open] .notebook{padding-top:8px}
+@media(max-width:800px){
+ .front{grid-template-columns:1fr;gap:19px}
+ .front .box{padding:10px}
+ .front .switch{gap:5px;margin-bottom:10px}
+ .switch button{font-size:13px}
+ #verdict{gap:4px 8px;padding:10px 3px 2px;min-height:52px}
+ .front h2,.outcomes h2{font-size:19px;margin-bottom:5px}
+ .front p,.outcomes p{font-size:14px}
+ .front .explain{padding:0}
+ .front .eyebrow{margin-bottom:6px}
+ .outcomes{grid-template-columns:1fr;gap:16px;margin-top:19px;padding:16px 0}
+ .outcomes>div+div{border:0;padding:0}
+}
 </style>
 </head>
 <body>
@@ -169,9 +206,52 @@ footer a{color:var(--muted)}
 </header>
 <main>
   <div class="intro">
-    <h1>When should #8 pass?</h1>
-    <p>Two attackers, one defender. A pass counts if #7 controls the ball within six seconds of the start, even after a deflection.</p>
+    <h1>Why did #8 miss this pass?</h1>
+    <p><span class="shirts">#8</span> wants to pass to <span class="shirts">#7</span>. <span class="rival">#3</span> runs across to block it. Try changing when #8 starts.</p>
   </div>
+  <div class="front">
+    <div class="box">
+      <div class="switch" role="group" aria-label="When should #8 start?">
+        <button>Go now</button><button>Wait 0.1 s</button><button>Wait 0.2 s</button>
+      </div>
+      <svg id="map" viewBox="0 0 660 306" role="img" aria-label="The path of the ball from player 8 toward player 7">
+        <defs>
+          <pattern id="stripes" width="170" height="306" patternUnits="userSpaceOnUse">
+            <rect width="85" height="306" fill="#ffffff" opacity=".036"/>
+          </pattern>
+        </defs>
+        <rect width="660" height="306" fill="url(#stripes)"/>
+        <g stroke="#d4fff1" fill="none" opacity=".2" stroke-width="2">
+          <path d="M399 0V306M0 19H660M0 287H660"/>
+          <circle cx="399" cy="153" r="92"/>
+        </g>
+        <g id="diagram"></g>
+      </svg>
+      <div id="verdict" aria-live="polite"></div>
+    </div>
+    <div class="explain">
+      <span class="eyebrow">Play 110010</span>
+      <h2>#8 still picks “Go now.”</h2>
+      <p>Here, waiting works because #3 runs past the ball’s path. But what if he slows down?</p>
+      <p>We tried five different runs by #3. They all looked the same at the start. Going now worked <b>3 times</b>. Waiting 0.2 seconds worked <b>twice</b>.</p>
+      <p>#8 has to choose before he knows which run he’ll face.</p>
+    </div>
+  </div>
+  <div class="outcomes">
+    <div>
+      <h2>Did training help?</h2>
+      <p>Yes, a little. In 8,000 tries, waiting saved 234 passes and spoiled 111. That’s <b class="good" style="color:var(--lime)">123 more passes to #7</b> than going immediately every time.</p>
+    </div>
+    <div>
+      <h2>What did we try next?</h2>
+      <p id="next-finding">We let #8 remember where #3 was 0.2 seconds earlier. He guessed #3’s movement a little better, but got <b>just 2 extra passes</b> through in 8,000 new tries.</p>
+    </div>
+  </div>
+  <details id="research">
+    <summary>See the numbers and step through training</summary>
+    <div class="notebook">
+    <h2>Which passes reached #7?</h2>
+    <p style="margin-bottom:16px">A pass counts if #7 controls the ball within six seconds of the start, even after a deflection.</p>
   <nav class="tabs" aria-label="Test conditions">
     <button>New plays</button><button>Longer passes</button><button>Different timing</button><button>Same start × 5</button>
   </nav>
@@ -309,12 +389,14 @@ footer a{color:var(--muted)}
       <p>We compare decisions on identical plays. A gain of one percentage point equals one additional reception per 100 plays. A paired 95% interval that spans zero means the data are consistent with either a gain or a loss. These results cover one simulated ground pass and one defender.</p>
     </details>
   </section>
+    </div>
+  </details>
 </main>
 <footer>
   <span>Match Lab · Simulated 2v1 · Recorded results</span>
   <a href="https://github.com/tony-ng-vn/Footbal-Manager/tree/main/research/intelligence/stopping">Research notes &amp; data →</a>
 </footer>
-<script id="data" type="application/json">{"groups":[{"n":8000,"independent":8000,"rescuable":624,"multi":159,"now":{"received":5707,"clean":5054,"delayed":0,"defender":1526,"rescuedMulti":0,"vsNow":{"wins":0,"losses":0,"delta":0,"ci95":null,"p":1}},"wait":{"received":5101,"clean":4376,"delayed":8000,"defender":2170,"rescuedMulti":0,"vsNow":{"wins":465,"losses":1071,"delta":-0.07575,"ci95":[-0.085208,-0.066292],"p":null}},"original":{"received":5703,"clean":5050,"delayed":15,"defender":1528,"rescuedMulti":0,"vsNow":{"wins":0,"losses":4,"delta":-0.0005,"ci95":[-0.00099,-0.00001],"p":0.125}},"opening":{"received":5825,"clean":5106,"delayed":1629,"defender":1578,"rescuedMulti":28,"vsNow":{"wins":228,"losses":110,"delta":0.01475,"ci95":[0.010257,0.019243],"p":1.286207610501494e-10}},"adaptive":{"received":5830,"clean":5110,"delayed":1629,"defender":1574,"rescuedMulti":32,"vsNow":{"wins":234,"losses":111,"delta":0.015375,"ci95":[0.010837,0.019913],"p":3.1722861883836874e-11}},"revised":203,"vsOpening":{"wins":8,"losses":3,"delta":0.000625,"ci95":[-0.000188,0.001438],"p":0.2265625},"cleanGain":{"wins":162,"losses":106,"delta":0.007,"ci95":[0.002992,0.011008],"p":0.0007501224809596178}},{"n":2000,"independent":2000,"rescuable":117,"multi":26,"now":{"received":1461,"clean":1261,"delayed":0,"defender":387,"rescuedMulti":0,"vsNow":{"wins":0,"losses":0,"delta":0,"ci95":null,"p":1}},"wait":{"received":1309,"clean":1107,"delayed":2000,"defender":543,"rescuedMulti":0,"vsNow":{"wins":91,"losses":243,"delta":-0.076,"ci95":[-0.093602,-0.058398],"p":4.015404557564091e-17}},"original":{"received":1461,"clean":1261,"delayed":1,"defender":387,"rescuedMulti":0,"vsNow":{"wins":0,"losses":0,"delta":0,"ci95":null,"p":1}},"opening":{"received":1481,"clean":1278,"delayed":387,"defender":402,"rescuedMulti":7,"vsNow":{"wins":45,"losses":25,"delta":0.01,"ci95":[0.00181,0.01819],"p":0.022462895492509273}},"adaptive":{"received":1481,"clean":1278,"delayed":387,"defender":397,"rescuedMulti":6,"vsNow":{"wins":44,"losses":24,"delta":0.01,"ci95":[0.001929,0.018071],"p":0.02052693371370707}},"revised":36,"vsOpening":{"wins":1,"losses":1,"delta":0,"ci95":[-0.001386,0.001386],"p":1},"cleanGain":{"wins":42,"losses":25,"delta":0.0085,"ci95":[0.000485,0.016515],"p":0.04980011429472864}},{"n":2000,"independent":2000,"rescuable":131,"multi":28,"now":{"received":1493,"clean":1267,"delayed":0,"defender":322,"rescuedMulti":0,"vsNow":{"wins":0,"losses":0,"delta":0,"ci95":null,"p":1}},"wait":{"received":1307,"clean":1107,"delayed":2000,"defender":525,"rescuedMulti":0,"vsNow":{"wins":103,"losses":289,"delta":-0.093,"ci95":[-0.111975,-0.074025],"p":1.559106007691494e-21}},"original":{"received":1493,"clean":1267,"delayed":2,"defender":322,"rescuedMulti":0,"vsNow":{"wins":0,"losses":0,"delta":0,"ci95":null,"p":1}},"opening":{"received":1475,"clean":1281,"delayed":372,"defender":369,"rescuedMulti":2,"vsNow":{"wins":37,"losses":55,"delta":-0.009,"ci95":[-0.018394,0.000394],"p":0.07576023576406513}},"adaptive":{"received":1475,"clean":1281,"delayed":372,"defender":368,"rescuedMulti":2,"vsNow":{"wins":37,"losses":55,"delta":-0.009,"ci95":[-0.018394,0.000394],"p":0.07576023576406513}},"revised":29,"vsOpening":{"wins":0,"losses":0,"delta":0,"ci95":null,"p":1},"cleanGain":{"wins":33,"losses":19,"delta":0.007,"ci95":[-0.000062,0.014062],"p":0.07039422106706228}},{"n":4000,"independent":800,"rescuable":289,"multi":72,"now":{"received":2873,"clean":2513,"delayed":0,"defender":773,"rescuedMulti":0,"vsNow":{"wins":0,"losses":0,"delta":0,"ci95":null,"p":null}},"wait":{"received":2551,"clean":2224,"delayed":4000,"defender":1102,"rescuedMulti":0,"vsNow":{"wins":217,"losses":539,"delta":-0.0805,"ci95":[-0.093967,-0.067033],"p":null}},"original":{"received":2871,"clean":2511,"delayed":10,"defender":774,"rescuedMulti":0,"vsNow":{"wins":0,"losses":2,"delta":-0.0005,"ci95":[-0.001193,0.000193],"p":null}},"opening":{"received":2911,"clean":2560,"delayed":815,"defender":805,"rescuedMulti":21,"vsNow":{"wins":101,"losses":63,"delta":0.0095,"ci95":[0.00426,0.01474],"p":null}},"adaptive":{"received":2912,"clean":2559,"delayed":815,"defender":806,"rescuedMulti":20,"vsNow":{"wins":102,"losses":63,"delta":0.00975,"ci95":[0.004399,0.015101],"p":null}},"revised":99,"vsOpening":{"wins":3,"losses":2,"delta":0.00025,"ci95":[-0.000846,0.001346],"p":null},"cleanGain":{"wins":91,"losses":45,"delta":0.0115,"ci95":[0.007132,0.015868],"p":null},"hindsight":{"received":{"opening":3004,"observable":3018,"omniscient":3162},"clean":{"opening":2612,"observable":2612,"omniscient":2745}}}],"transfer":[{"first":240000,"n":6000,"runs":[0,4,8,12,16],"now":{"received":4314,"clean":3764},"five":{"received":4385,"clean":3822,"delayed":1278,"revised":164,"vsNow":{"wins":180,"losses":109,"delta":0.011833,"ci95":[0.006288,0.017379],"p":0.00003518694173798919},"vsOpening":{"wins":7,"losses":2,"delta":0.000833,"ci95":[-0.000147,0.001813],"p":0.1796875}},"nine":{"received":4364,"clean":3834,"delayed":1248,"revised":137,"vsNow":{"wins":120,"losses":70,"delta":0.008333,"ci95":[0.003835,0.012832],"p":0.0003523411068593218},"vsOpening":{"wins":6,"losses":5,"delta":0.000167,"ci95":[-0.000917,0.00125],"p":1}},"nineVsFive":{"wins":77,"losses":98,"delta":-0.0035,"ci95":[-0.007821,0.000821],"p":0.13033475483295062}},{"first":240000,"n":6000,"runs":[2,6,10,14],"now":{"received":4373,"clean":3847},"five":{"received":4333,"clean":3867,"delayed":1278,"revised":96,"vsNow":{"wins":134,"losses":174,"delta":-0.006667,"ci95":[-0.012398,-0.000936],"p":0.02610734548080677},"vsOpening":{"wins":4,"losses":3,"delta":0.000167,"ci95":[-0.000698,0.001031],"p":1}},"nine":{"received":4432,"clean":3890,"delayed":1248,"revised":64,"vsNow":{"wins":141,"losses":82,"delta":0.009833,"ci95":[0.004961,0.014706],"p":0.0000942538388166208},"vsOpening":{"wins":5,"losses":2,"delta":0.0005,"ci95":[-0.000364,0.001364],"p":0.453125}},"nineVsFive":{"wins":151,"losses":52,"delta":0.0165,"ci95":[0.011864,0.021136],"p":2.1944553974460686e-12}},{"first":240000,"n":6000,"runs":[1,3,5,7,9,11,13,15],"now":{"received":4372,"clean":3812},"five":{"received":4404,"clean":3834,"delayed":1278,"revised":134,"vsNow":{"wins":162,"losses":130,"delta":0.005333,"ci95":[-0.000248,0.010914],"p":0.06947367878148152},"vsOpening":{"wins":8,"losses":5,"delta":0.0005,"ci95":[-0.000678,0.001678],"p":0.5810546875}},"nine":{"received":4427,"clean":3868,"delayed":1248,"revised":113,"vsNow":{"wins":129,"losses":74,"delta":0.009167,"ci95":[0.004518,0.013816],"p":0.0001381819021359951},"vsOpening":{"wins":6,"losses":0,"delta":0.001,"ci95":[0.0002,0.0018],"p":0.03125}},"nineVsFive":{"wins":109,"losses":86,"delta":0.003833,"ci95":[-0.000728,0.008394],"p":0.11492185091455367}}],"scenario":{"seed":110010,"selected":0,"runs":["10000100000","11000000000","11001000000","00111111101","01111111111"],"outcomes":[[0.38556022,"loose"],[0.48556022,"defender"],[0.58556022,"clean"],[0.68556022,"clean"],[0.78556022,"clean"],[0.88556022,"clean"],[0.98556022,"clean"],[1.0855602,"clean"],[1.1855602,"clean"],[1.2855602,"loose"],[1.3855602,"rebound"]]},"controls":[[569,0,0],[569,0,0],[568,0,1],[495,40,114],[423,38,184],[363,35,241],[182,14,401],[0,0,569]],"audit":{"batches":1280,"parameters":207360,"validationOutcomes":1024000,"errors":{"loss":7.932805623500627e-8,"gradient":7.615529508397945e-8,"firstMoment":7.708661764471714e-9,"secondMoment":2.506991099091027e-10,"weights":2.3845429719671074e-7},"rescuable":305,"firstWaitRescues":223,"firstWaitCosts":508,"needMultiple":82,"everPositive":224,"multiEverPositive":1,"history":[{"epoch":0,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":1,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":2,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":3,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":4,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":5,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":6,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":7,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":8,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":9,"received":569,"delayed":1,"rescued":0,"lost":0},{"epoch":10,"received":566,"delayed":12,"rescued":0,"lost":3},{"epoch":11,"received":566,"delayed":16,"rescued":0,"lost":3},{"epoch":12,"received":566,"delayed":24,"rescued":0,"lost":3},{"epoch":13,"received":566,"delayed":24,"rescued":0,"lost":3},{"epoch":14,"received":562,"delayed":51,"rescued":0,"lost":7},{"epoch":15,"received":566,"delayed":15,"rescued":0,"lost":3},{"epoch":16,"received":557,"delayed":66,"rescued":0,"lost":12},{"epoch":17,"received":563,"delayed":40,"rescued":0,"lost":6},{"epoch":18,"received":557,"delayed":64,"rescued":0,"lost":12},{"epoch":19,"received":567,"delayed":32,"rescued":0,"lost":2},{"epoch":20,"received":564,"delayed":43,"rescued":0,"lost":5},{"epoch":21,"received":564,"delayed":40,"rescued":0,"lost":5},{"epoch":22,"received":562,"delayed":48,"rescued":0,"lost":7},{"epoch":23,"received":567,"delayed":29,"rescued":0,"lost":2},{"epoch":24,"received":560,"delayed":58,"rescued":0,"lost":9},{"epoch":25,"received":558,"delayed":73,"rescued":0,"lost":11},{"epoch":26,"received":567,"delayed":20,"rescued":0,"lost":2},{"epoch":27,"received":567,"delayed":32,"rescued":0,"lost":2},{"epoch":28,"received":563,"delayed":46,"rescued":0,"lost":6},{"epoch":29,"received":563,"delayed":48,"rescued":0,"lost":6},{"epoch":30,"received":567,"delayed":19,"rescued":0,"lost":2},{"epoch":31,"received":568,"delayed":15,"rescued":0,"lost":1},{"epoch":32,"received":566,"delayed":23,"rescued":0,"lost":3},{"epoch":33,"received":568,"delayed":13,"rescued":0,"lost":1},{"epoch":34,"received":568,"delayed":10,"rescued":0,"lost":1},{"epoch":35,"received":568,"delayed":15,"rescued":0,"lost":1},{"epoch":36,"received":569,"delayed":7,"rescued":0,"lost":0},{"epoch":37,"received":567,"delayed":29,"rescued":0,"lost":2},{"epoch":38,"received":568,"delayed":13,"rescued":0,"lost":1},{"epoch":39,"received":569,"delayed":4,"rescued":0,"lost":0},{"epoch":40,"received":568,"delayed":13,"rescued":0,"lost":1}]},"bce":[0.68888867,0.52434117,0.47522399,0.45287162,0.44605696,0.44037339,0.43129873,0.42581588,0.41968134,0.41491878,0.41317892,0.40797338,0.404973,0.40310273,0.39952701,0.39748871,0.39495319,0.39316615,0.40004915,0.39635438,0.38631806,0.38542992,0.38198406,0.37921065,0.3824878,0.37527868,0.37552488,0.37754947,0.37998366,0.37001356,0.3741639,0.36631903,0.36552727,0.36539358,0.36429629,0.36121818,0.36057448,0.36058706,0.3672528,0.36114332,0.37097469],"steps":[
+<script id="data" type="application/json">{"groups":[{"n":8000,"independent":8000,"rescuable":624,"multi":159,"now":{"received":5707,"clean":5054,"delayed":0,"defender":1526,"rescuedMulti":0,"vsNow":{"wins":0,"losses":0,"delta":0,"ci95":null,"p":1}},"wait":{"received":5101,"clean":4376,"delayed":8000,"defender":2170,"rescuedMulti":0,"vsNow":{"wins":465,"losses":1071,"delta":-0.07575,"ci95":[-0.085208,-0.066292],"p":null}},"original":{"received":5703,"clean":5050,"delayed":15,"defender":1528,"rescuedMulti":0,"vsNow":{"wins":0,"losses":4,"delta":-0.0005,"ci95":[-0.00099,-0.00001],"p":0.125}},"opening":{"received":5825,"clean":5106,"delayed":1629,"defender":1578,"rescuedMulti":28,"vsNow":{"wins":228,"losses":110,"delta":0.01475,"ci95":[0.010257,0.019243],"p":1.286207610501494e-10}},"adaptive":{"received":5830,"clean":5110,"delayed":1629,"defender":1574,"rescuedMulti":32,"vsNow":{"wins":234,"losses":111,"delta":0.015375,"ci95":[0.010837,0.019913],"p":3.1722861883836874e-11}},"revised":203,"vsOpening":{"wins":8,"losses":3,"delta":0.000625,"ci95":[-0.000188,0.001438],"p":0.2265625},"cleanGain":{"wins":162,"losses":106,"delta":0.007,"ci95":[0.002992,0.011008],"p":0.0007501224809596178}},{"n":2000,"independent":2000,"rescuable":117,"multi":26,"now":{"received":1461,"clean":1261,"delayed":0,"defender":387,"rescuedMulti":0,"vsNow":{"wins":0,"losses":0,"delta":0,"ci95":null,"p":1}},"wait":{"received":1309,"clean":1107,"delayed":2000,"defender":543,"rescuedMulti":0,"vsNow":{"wins":91,"losses":243,"delta":-0.076,"ci95":[-0.093602,-0.058398],"p":4.015404557564091e-17}},"original":{"received":1461,"clean":1261,"delayed":1,"defender":387,"rescuedMulti":0,"vsNow":{"wins":0,"losses":0,"delta":0,"ci95":null,"p":1}},"opening":{"received":1481,"clean":1278,"delayed":387,"defender":402,"rescuedMulti":7,"vsNow":{"wins":45,"losses":25,"delta":0.01,"ci95":[0.00181,0.01819],"p":0.022462895492509273}},"adaptive":{"received":1481,"clean":1278,"delayed":387,"defender":397,"rescuedMulti":6,"vsNow":{"wins":44,"losses":24,"delta":0.01,"ci95":[0.001929,0.018071],"p":0.02052693371370707}},"revised":36,"vsOpening":{"wins":1,"losses":1,"delta":0,"ci95":[-0.001386,0.001386],"p":1},"cleanGain":{"wins":42,"losses":25,"delta":0.0085,"ci95":[0.000485,0.016515],"p":0.04980011429472864}},{"n":2000,"independent":2000,"rescuable":131,"multi":28,"now":{"received":1493,"clean":1267,"delayed":0,"defender":322,"rescuedMulti":0,"vsNow":{"wins":0,"losses":0,"delta":0,"ci95":null,"p":1}},"wait":{"received":1307,"clean":1107,"delayed":2000,"defender":525,"rescuedMulti":0,"vsNow":{"wins":103,"losses":289,"delta":-0.093,"ci95":[-0.111975,-0.074025],"p":1.559106007691494e-21}},"original":{"received":1493,"clean":1267,"delayed":2,"defender":322,"rescuedMulti":0,"vsNow":{"wins":0,"losses":0,"delta":0,"ci95":null,"p":1}},"opening":{"received":1475,"clean":1281,"delayed":372,"defender":369,"rescuedMulti":2,"vsNow":{"wins":37,"losses":55,"delta":-0.009,"ci95":[-0.018394,0.000394],"p":0.07576023576406513}},"adaptive":{"received":1475,"clean":1281,"delayed":372,"defender":368,"rescuedMulti":2,"vsNow":{"wins":37,"losses":55,"delta":-0.009,"ci95":[-0.018394,0.000394],"p":0.07576023576406513}},"revised":29,"vsOpening":{"wins":0,"losses":0,"delta":0,"ci95":null,"p":1},"cleanGain":{"wins":33,"losses":19,"delta":0.007,"ci95":[-0.000062,0.014062],"p":0.07039422106706228}},{"n":4000,"independent":800,"rescuable":289,"multi":72,"now":{"received":2873,"clean":2513,"delayed":0,"defender":773,"rescuedMulti":0,"vsNow":{"wins":0,"losses":0,"delta":0,"ci95":null,"p":null}},"wait":{"received":2551,"clean":2224,"delayed":4000,"defender":1102,"rescuedMulti":0,"vsNow":{"wins":217,"losses":539,"delta":-0.0805,"ci95":[-0.093967,-0.067033],"p":null}},"original":{"received":2871,"clean":2511,"delayed":10,"defender":774,"rescuedMulti":0,"vsNow":{"wins":0,"losses":2,"delta":-0.0005,"ci95":[-0.001193,0.000193],"p":null}},"opening":{"received":2911,"clean":2560,"delayed":815,"defender":805,"rescuedMulti":21,"vsNow":{"wins":101,"losses":63,"delta":0.0095,"ci95":[0.00426,0.01474],"p":null}},"adaptive":{"received":2912,"clean":2559,"delayed":815,"defender":806,"rescuedMulti":20,"vsNow":{"wins":102,"losses":63,"delta":0.00975,"ci95":[0.004399,0.015101],"p":null}},"revised":99,"vsOpening":{"wins":3,"losses":2,"delta":0.00025,"ci95":[-0.000846,0.001346],"p":null},"cleanGain":{"wins":91,"losses":45,"delta":0.0115,"ci95":[0.007132,0.015868],"p":null},"hindsight":{"received":{"opening":3004,"observable":3018,"omniscient":3162},"clean":{"opening":2612,"observable":2612,"omniscient":2745}}}],"transfer":[{"first":240000,"n":6000,"runs":[0,4,8,12,16],"now":{"received":4314,"clean":3764},"five":{"received":4385,"clean":3822,"delayed":1278,"revised":164,"vsNow":{"wins":180,"losses":109,"delta":0.011833,"ci95":[0.006288,0.017379],"p":0.00003518694173798919},"vsOpening":{"wins":7,"losses":2,"delta":0.000833,"ci95":[-0.000147,0.001813],"p":0.1796875}},"nine":{"received":4364,"clean":3834,"delayed":1248,"revised":137,"vsNow":{"wins":120,"losses":70,"delta":0.008333,"ci95":[0.003835,0.012832],"p":0.0003523411068593218},"vsOpening":{"wins":6,"losses":5,"delta":0.000167,"ci95":[-0.000917,0.00125],"p":1}},"nineVsFive":{"wins":77,"losses":98,"delta":-0.0035,"ci95":[-0.007821,0.000821],"p":0.13033475483295062}},{"first":240000,"n":6000,"runs":[2,6,10,14],"now":{"received":4373,"clean":3847},"five":{"received":4333,"clean":3867,"delayed":1278,"revised":96,"vsNow":{"wins":134,"losses":174,"delta":-0.006667,"ci95":[-0.012398,-0.000936],"p":0.02610734548080677},"vsOpening":{"wins":4,"losses":3,"delta":0.000167,"ci95":[-0.000698,0.001031],"p":1}},"nine":{"received":4432,"clean":3890,"delayed":1248,"revised":64,"vsNow":{"wins":141,"losses":82,"delta":0.009833,"ci95":[0.004961,0.014706],"p":0.0000942538388166208},"vsOpening":{"wins":5,"losses":2,"delta":0.0005,"ci95":[-0.000364,0.001364],"p":0.453125}},"nineVsFive":{"wins":151,"losses":52,"delta":0.0165,"ci95":[0.011864,0.021136],"p":2.1944553974460686e-12}},{"first":240000,"n":6000,"runs":[1,3,5,7,9,11,13,15],"now":{"received":4372,"clean":3812},"five":{"received":4404,"clean":3834,"delayed":1278,"revised":134,"vsNow":{"wins":162,"losses":130,"delta":0.005333,"ci95":[-0.000248,0.010914],"p":0.06947367878148152},"vsOpening":{"wins":8,"losses":5,"delta":0.0005,"ci95":[-0.000678,0.001678],"p":0.5810546875}},"nine":{"received":4427,"clean":3868,"delayed":1248,"revised":113,"vsNow":{"wins":129,"losses":74,"delta":0.009167,"ci95":[0.004518,0.013816],"p":0.0001381819021359951},"vsOpening":{"wins":6,"losses":0,"delta":0.001,"ci95":[0.0002,0.0018],"p":0.03125}},"nineVsFive":{"wins":109,"losses":86,"delta":0.003833,"ci95":[-0.000728,0.008394],"p":0.11492185091455367}}],"scenario":{"diagrams":[{"passer":[64,153],"receiver":[598,153],"track":[[186,28],[188,37],[190,46],[193,54],[195,63],[197,72],[199,81],[201,89],[203,98],[206,107],[208,116],[210,124],[212,133]],"path":[[88,153],[95,153],[120,153],[144,153],[167,153],[190,153],[196,153],[199,164],[203,178],[207,191],[212,204],[216,217],[220,228],[224,239],[228,250],[231,260],[235,269],[239,278]]},{"passer":[64,153],"receiver":[598,153],"track":[[186,28],[188,37],[190,46],[193,54],[195,63],[197,72],[199,81],[201,89],[203,98],[206,107],[208,116],[210,124],[212,133],[214,141],[216,149]],"path":[[88,153],[95,153],[120,153],[144,153],[167,153],[190,153],[192,153],[190,152],[188,151],[187,150],[186,149],[185,149],[185,148],[184,147]]},{"passer":[64,153],"receiver":[598,153],"track":[[186,28],[188,37],[190,46],[193,54],[195,63],[197,72],[199,81],[201,89],[203,98],[206,107],[208,116],[210,124],[212,133],[214,141],[216,149],[217,155],[218,161],[220,166],[221,170],[222,173]],"path":[[88,153],[95,153],[120,153],[144,153],[167,153],[190,153],[212,153],[233,153],[254,153],[273,153],[293,153],[311,153],[329,153],[346,153],[363,153],[379,153],[394,153],[409,153],[423,153],[437,153],[451,153],[464,153],[477,153],[491,153],[504,153],[517,153],[530,153],[542,153],[555,153],[568,153],[573,153],[571,153],[570,153],[569,153],[570,153]]}],"seed":110010,"selected":0,"runs":["10000100000","11000000000","11001000000","00111111101","01111111111"],"outcomes":[[0.38556022,"loose"],[0.48556022,"defender"],[0.58556022,"clean"],[0.68556022,"clean"],[0.78556022,"clean"],[0.88556022,"clean"],[0.98556022,"clean"],[1.0855602,"clean"],[1.1855602,"clean"],[1.2855602,"loose"],[1.3855602,"rebound"]]},"controls":[[569,0,0],[569,0,0],[568,0,1],[495,40,114],[423,38,184],[363,35,241],[182,14,401],[0,0,569]],"audit":{"batches":1280,"parameters":207360,"validationOutcomes":1024000,"errors":{"loss":7.932805623500627e-8,"gradient":7.615529508397945e-8,"firstMoment":7.708661764471714e-9,"secondMoment":2.506991099091027e-10,"weights":2.3845429719671074e-7},"rescuable":305,"firstWaitRescues":223,"firstWaitCosts":508,"needMultiple":82,"everPositive":224,"multiEverPositive":1,"history":[{"epoch":0,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":1,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":2,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":3,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":4,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":5,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":6,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":7,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":8,"received":569,"delayed":0,"rescued":0,"lost":0},{"epoch":9,"received":569,"delayed":1,"rescued":0,"lost":0},{"epoch":10,"received":566,"delayed":12,"rescued":0,"lost":3},{"epoch":11,"received":566,"delayed":16,"rescued":0,"lost":3},{"epoch":12,"received":566,"delayed":24,"rescued":0,"lost":3},{"epoch":13,"received":566,"delayed":24,"rescued":0,"lost":3},{"epoch":14,"received":562,"delayed":51,"rescued":0,"lost":7},{"epoch":15,"received":566,"delayed":15,"rescued":0,"lost":3},{"epoch":16,"received":557,"delayed":66,"rescued":0,"lost":12},{"epoch":17,"received":563,"delayed":40,"rescued":0,"lost":6},{"epoch":18,"received":557,"delayed":64,"rescued":0,"lost":12},{"epoch":19,"received":567,"delayed":32,"rescued":0,"lost":2},{"epoch":20,"received":564,"delayed":43,"rescued":0,"lost":5},{"epoch":21,"received":564,"delayed":40,"rescued":0,"lost":5},{"epoch":22,"received":562,"delayed":48,"rescued":0,"lost":7},{"epoch":23,"received":567,"delayed":29,"rescued":0,"lost":2},{"epoch":24,"received":560,"delayed":58,"rescued":0,"lost":9},{"epoch":25,"received":558,"delayed":73,"rescued":0,"lost":11},{"epoch":26,"received":567,"delayed":20,"rescued":0,"lost":2},{"epoch":27,"received":567,"delayed":32,"rescued":0,"lost":2},{"epoch":28,"received":563,"delayed":46,"rescued":0,"lost":6},{"epoch":29,"received":563,"delayed":48,"rescued":0,"lost":6},{"epoch":30,"received":567,"delayed":19,"rescued":0,"lost":2},{"epoch":31,"received":568,"delayed":15,"rescued":0,"lost":1},{"epoch":32,"received":566,"delayed":23,"rescued":0,"lost":3},{"epoch":33,"received":568,"delayed":13,"rescued":0,"lost":1},{"epoch":34,"received":568,"delayed":10,"rescued":0,"lost":1},{"epoch":35,"received":568,"delayed":15,"rescued":0,"lost":1},{"epoch":36,"received":569,"delayed":7,"rescued":0,"lost":0},{"epoch":37,"received":567,"delayed":29,"rescued":0,"lost":2},{"epoch":38,"received":568,"delayed":13,"rescued":0,"lost":1},{"epoch":39,"received":569,"delayed":4,"rescued":0,"lost":0},{"epoch":40,"received":568,"delayed":13,"rescued":0,"lost":1}]},"bce":[0.68888867,0.52434117,0.47522399,0.45287162,0.44605696,0.44037339,0.43129873,0.42581588,0.41968134,0.41491878,0.41317892,0.40797338,0.404973,0.40310273,0.39952701,0.39748871,0.39495319,0.39316615,0.40004915,0.39635438,0.38631806,0.38542992,0.38198406,0.37921065,0.3824878,0.37527868,0.37552488,0.37754947,0.37998366,0.37001356,0.3741639,0.36631903,0.36552727,0.36539358,0.36429629,0.36121818,0.36057448,0.36058706,0.3672528,0.36114332,0.37097469],"steps":[
 [569,0.55496815,0.47441842,0,0,0,0,-0.22429422,0,0],
 [569,0.54051233,0.44790281,0.69004738,0.078812212,0.0078812214,0.000006211365,-0.23429421,0,0],
 [569,0.53104879,0.42833899,0.6834951,0.038558483,0.010948948,0.0000076919105,-0.24358404,0,0],
@@ -1608,6 +1690,34 @@ const write = (id,value) => { el(id).textContent = value }
 function row(items,css='') {
   return '<tr class="'+css+'">'+items.map(i=>'<td>'+i+'</td>').join('')+'</tr>'
 }
+const switches=[...document.querySelectorAll('.switch button')]
+const paths=[
+  ['Deflected', '#3 gets a foot to the ball. It rolls away.'],
+  ['Intercepted', '#3 stops the ball and keeps it.'],
+  ['Pass complete', '#3 has run too far. The ball slips behind him to #7.'],
+]
+function showPlay(i) {
+  switches.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+  const {path,passer,receiver,track}=scenario.diagrams[i]
+  const [endX,endY]=path.at(-1)
+  const line=(points,stroke,width,dash='none')=>'<polyline points="'+points.join(' ')+
+    '" stroke="'+stroke+'" stroke-width="'+width+'" stroke-dasharray="'+dash+
+    '" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+  const player=([x,y],shirt,color,radius)=>'<g transform="translate('+x+' '+y+')">'+
+    '<circle r="'+radius+'" fill="'+color+'" stroke="#12332d" stroke-width="3"/>'+
+    '<text y="7" fill="#102327" text-anchor="middle" font-weight="800" font-size="21">'+shirt+'</text></g>'
+  el('diagram').innerHTML=line([passer,receiver],'#8dbca4',2.5,'6 8')+
+    line(track,'#87dbff',5,'6 9')+
+    line(path,'#07231d',8)+line(path,'#fff',4)+
+    player(passer,8,'#ffd282',22)+player(receiver,7,'#ffd282',22)+player(track.at(-1),3,'#87dbff',17)+
+    '<circle cx="'+endX+'" cy="'+endY+'" r="9" fill="white" stroke="#132a22" stroke-width="3"/>'
+  const [title,explanation]=paths[i]
+  el('map').setAttribute('aria-label',switches[i].textContent+'. '+explanation)
+  el('verdict').innerHTML='<strong class="'+(i===2?'good':'bad')+'">'+title+
+    '</strong><span>'+explanation+'</span>'
+}
+switches.forEach((b,i)=>b.onclick=()=>showPlay(i))
+showPlay(0)
 const buttons = [...document.querySelectorAll('.tabs button')]
 const titles = [
   'Familiar defender timing', 'Longer passes, from 16 to 18 metres',

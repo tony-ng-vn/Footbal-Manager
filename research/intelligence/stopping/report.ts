@@ -2,6 +2,9 @@
 // No training or internet connection is needed to read the resulting HTML.
 import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { passOptions, passStart } from '../../../src/pass-scenarios.ts'
+import { decisionTicks, recordPossession } from '../../../src/possession.ts'
+import { TICK_HZ } from '../../../src/types.ts'
 import { forward, type Network } from '../../../src/pass-model.ts'
 import { forecastTrial } from '../../../src/forecast-trial.ts'
 import { defenseFor, trainingRuns } from '../../../src/stopping.ts'
@@ -33,7 +36,38 @@ const plays = trainingRuns.map(run=>scanTimings(seed,run))
 const example = plays[trainingRuns.indexOf(defenseFor(seed))]
 for (const play of plays) assert.deepEqual(play.x[0],example.x[0])
 const trial = forecastTrial(seed,'Watch #3')
+// A still diagram from each physical replay. Rotate to put the pass line
+// horizontally and trim the long loose-ball path at the edge of the picture.
+function diagram(slot:number) {
+  const frames = recordPossession(passStart(seed),passOptions(decisionTicks[slot],defenseFor(seed)))
+  const player = (i:number, shirt:number) => frames[i].frame.players.find(p=>p.number===shirt)!
+  const ball = frames[0].frame.ball
+  const mate = player(0,7)
+  const angle = Math.atan2(mate.y-ball.y,mate.x-ball.x)
+  function plot(p:{x:number,y:number}) {
+    const x = p.x-ball.x, y = p.y-ball.y
+    return [Math.round(88+40*(x*Math.cos(angle)+y*Math.sin(angle))),
+      Math.round(153+40*(y*Math.cos(angle)-x*Math.sin(angle)))]
+  }
+  const [kick, touch] = frames.at(-1)!.touches
+  assert.equal(kick.time,example.outcomes[slot].kickTime)
+  const deflected = touch.player==='away-3'
+  const index = deflected ? Math.round(touch.time*TICK_HZ) :
+    frames.findIndex((s,i)=>plot(s.frame.ball)[0]>plot(player(i,3))[0]+12)
+  assert.ok(index>0)
+  const track = frames.slice(0,index+1).map((_,i)=>plot(player(i,3)))
+  const path = [plot(kick.position)]
+  for (const {frame} of frames) {
+    if (frame.tick/TICK_HZ<=kick.time) continue
+    if (frame.tick===Math.ceil(touch.time*TICK_HZ)) path.push(plot(touch.position))
+    const xy = plot(frame.ball)
+    if (xy[1]>290 || xy[1]<12 || frame.tick/TICK_HZ>touch.time+.56) break
+    if (xy[0]!==path.at(-1)![0] || xy[1]!==path.at(-1)![1]) path.push(xy)
+  }
+  return {passer:plot(player(index,8)), receiver:plot(mate), track, path}
+}
 const scenario = {
+  diagrams:[0,1,2].map(diagram),
   seed, selected:trial.selected, runs:plays.map(r=>r.y.join('')),
   outcomes:example.outcomes.map(o=>[round(o.kickTime!),o.clean?'clean':o.received?'rebound':
     o.intercepted?'defender':o.loose?'loose':'passer']),
