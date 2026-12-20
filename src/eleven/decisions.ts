@@ -52,7 +52,6 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
   const { self, others, ball } = view
   if (self.keeper || !ball || ball.age > .25) return
   const gap = distance(self, ball)
-  if (gap < 1.4) return
   // Look one plant ahead. A ball already travelling beyond the carrier's
   // next stride is available to play, even if it is at their feet now.
   const step = .25
@@ -60,8 +59,15 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
   const controlled = others.some(p => {
     if (p.team === self.team || p.id === view.restrictedPlayer || p.age > .35) return false
     const reach = distance(p, ball) + 2 * p.age
-    return reach < Math.min(1.5, gap - .45) &&
-      Math.hypot(next.x - p.x - p.vx * step, next.y - p.y - p.vy * step) < 1.6
+    const future = Math.hypot(next.x - p.x - p.vx * step, next.y - p.y - p.vy * step)
+    if (gap < 1.4) {
+      // At shoulder distance, distinguish a runner taking the ball with
+      // them from two players converging on a loose or stationary ball.
+      // Require aligned motion (dot above two parallel 1 m/s walks).
+      return !view.justTouched && reach + .1 < gap && future < 1.1 &&
+        ball.vx * p.vx + ball.vy * p.vy > 1
+    }
+    return reach < Math.min(1.5, gap - .45) && future < 1.6
   })
   if (!controlled) return
   const dx = -sign * pitch.length / 2 - next.x, dy = -next.y
@@ -78,10 +84,15 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
   })
   // Keep a stride of reaction space. Close by an extra step with cover,
   // and leave less room as the ball gets within shooting distance.
-  const space = Math.min(range * .15, 1.6 + 2 * (1 - plan.press) + (covered ? 0 : 1))
+  const cushion = Math.min(range * .15, 1.6 + 2 * (1 - plan.press) + (covered ? 0 : 1))
+  // When there is no room to go round the outside, approach within
+  // a challenging step (0.9 m). Allow another step per ~2 m of exit room.
+  const outside = Math.max(0, pitch.width / 2 - Math.abs(next.y))
+  const space = Math.min(cushion, .9 + .4 * outside)
   const target = { x: next.x + ux * space, y: next.y + uy * space }
   return { action: 'press', facing: runFacing(self, ball, target), target, swing: 0,
-    reason: covered ? 'Close the carrier with cover inside.' : 'Stay goal-side and wait for a loose touch.' }
+    reason: space < cushion ? 'Use the touchline to close from inside.'
+      : covered ? 'Close the carrier with cover inside.' : 'Stay goal-side and wait for a loose touch.' }
 }
 
 // One reading per off-ball decision, private to this player. Do not fill in

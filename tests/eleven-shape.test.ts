@@ -265,3 +265,44 @@ test('a midfielder finds a passing angle around a screen and leaves room for a t
     assert(offer(-10, 14).y < 10, 'step infield if the teammate is outside')
   }
 })
+
+test('a defender alongside a running carrier covers the next stride before planning a kick', () => {
+  for (const sign of [1, -1] as const) {
+    function shadow(speed: number, visible: boolean) {
+      const decide = squadBrain(0, sign, regulation, possession, new Map())()
+      function observation(tick: number) {
+        const ago = (1 - tick) / TICK_HZ
+        const self = { ...runner(0, 5, sign * (.75 + 3 * ago), sign * .68), vx: -3 * sign,
+          facing: sign === 1 ? -2.4 : .74 }
+        const other = runner(1, 8, sign * (.65 + 3 * ago), 0)
+        return { tick, self, others: visible ? [other] : [], justTouched: false,
+          ball: { x: speed * ago * sign, y: 0, vx: 0, vy: 0 } }
+      }
+      decide(observation(0))
+      return decide(observation(1))
+    }
+    const kept = shadow(3, true)
+    assert.equal(kept.action, 'press')
+    assert(kept.target.x * sign < 0, 'recover into the path to goal')
+    assert.equal(kept.swing, 0)
+    assert.notEqual(shadow(10, true).action, 'press', 'pursue an overrun ball')
+    assert.notEqual(shadow(3, false).action, 'press', 'a hidden carrier cannot cause a retreat')
+  }
+})
+
+test('a first defender can step in from the inside when the touchline cuts off the escape', () => {
+  for (const side of [-1, 1]) {
+    function approach(y: number) {
+      const decide = read()
+      const self = runner(0, 2, -4, y - side)
+      const others = [runner(1, 7, .6, y)]
+      const move = decide({ tick: 0, self, others, justTouched: false, ball: { x: 0, y, vx: 0, vy: 0 } })
+      assert.equal(move.action, 'press')
+      assert(move.target.x < 0)
+      if (y) assert(side * (move.target.y - y) < 0)
+      return Math.hypot(move.target.x, move.target.y - y)
+    }
+    const edge = approach(side * (regulation.width / 2 - .6))
+    assert(edge < approach(0) - 1, 'close by at least a step when the outside route is blocked')
+  }
+})
