@@ -6,7 +6,8 @@ import { defenseFor } from '../../src/stopping.ts'
 import { decisionTicks } from '../../src/possession.ts'
 import { readPass } from '../../src/pass-forecast.ts'
 import { decide, type Frozen, type Model } from '../intelligence/stopping/policies.ts'
-import { intermediateFor, compare } from '../intelligence/stopping/comparison.ts'
+import { compare } from '../intelligence/stopping/paired.ts'
+import { intermediateFor } from '../intelligence/stopping/comparison.ts'
 import { play, summarize } from './evaluate.ts'
 
 const load = (name: string) => JSON.parse(readFileSync('research/intelligence/stopping/results/' + name + '.json', 'utf8'))

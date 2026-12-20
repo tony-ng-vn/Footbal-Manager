@@ -134,6 +134,18 @@ try {
   assert.equal(await page.getAttribute('#now','aria-pressed'), 'true')
   await page.locator('#timeline').press('End')
   assert.match(await page.textContent('#status'), /#3 has kept/)
+  // Same opening, new evidence. The controller must be able to revise its plan.
+  await page.goto(server.resolvedUrls.local[0] + '?experiment=002&seed=110719')
+  await page.waitForFunction(() => window.__MATCH__)
+  await page.locator('#seek').press('End')
+  const revised = await trace()
+  assert.deepEqual(revised.timing.looks.map(d => d.start), [3,1])
+  assert.equal(revised.control,'home-7')
+  await page.getByRole('button',{name:'One look'}).click()
+  await page.locator('#seek').press('End')
+  const committed = await trace()
+  assert.deepEqual(committed.timing.observed,revised.timing.observed)
+  assert.equal(committed.control,'away-3')
   assert.deepEqual(errors,[])
 } finally {
   await browser?.close()

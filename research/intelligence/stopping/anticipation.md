@@ -35,3 +35,5 @@ For each of 400 pilot starts (100000–100399), replay all five run durations an
 These are limits under equal weighting, with perfect knowledge of the outcomes available for planning. Actual policies must learn from other starts. Waiting even 100 ms made 157 of 1,389 immediate successes unreachable at any later slot.
 
 Inspect close passes before inferring anticipation. On seed 100262 with no prior run commitment, starting at 100 ms gives a clean reception but the ball passes about 17 cm from #3's centre, estimated between replay frames. A single simulated boot cannot distinguish a ball between the legs from a missed leg contact. Starting immediately also works.
+
+The [larger matched check](README.md#why-more-looks-helped-so-little) found 14 extra potential receptions from new information among 4,000 trials and zero extra clean receptions. A useful next test would start observation earlier, while #8 is still moving into the decision. Measure the same bounds before spending more time on model training. Further learning matters only if the visible evidence arrives while a good action is still possible.

@@ -8,7 +8,8 @@ import { decisionTicks, finishPossession } from '../../../src/possession.ts'
 import { timingInput, trainingRuns } from '../../../src/stopping.ts'
 import { outcome } from '../../../src/timing-traces.ts'
 import { TICK_HZ } from '../../../src/types.ts'
-import { compare } from './comparison.ts'
+import { compare } from './paired.ts'
+import { ceiling } from './ceiling.ts'
 import { decide, type Frozen } from './policies.ts'
 
 type Row = { seed:number, run:number, x:number[][], outcomes:ReturnType<typeof outcome>[] }
@@ -83,6 +84,21 @@ const byRun = group==='matched' ? trainingRuns.map(run=>{
   const inRun = (_:unknown,i:number)=>rows[i].run===run
   return {run,...summarize(rows.filter(inRun),choices.filter(inRun),1)}
 }) : undefined
-writeFileSync(dir+group+'.json', JSON.stringify({...result,byRun})+'\n')
+// A hindsight bound for each opening under the same 5-way uncertainty.
+// How much extra can an ideal observer gain by looking again?
+function bounds(key:'received'|'clean') {
+  const counts = {opening:0,observable:0,omniscient:0}
+  for (let i=0; i<rows.length; i+=copies) {
+    const trials = rows.slice(i,i+copies).map(r=>({x:r.x,y:r.outcomes.map(o=>Number(o[key]))}))
+    for (const trial of trials) assert.deepEqual(trial.x[0],trials[0].x[0])
+    const best = ceiling(trials)
+    counts.opening += best.opening
+    counts.observable += best.observable
+    counts.omniscient += best.omniscient
+  }
+  return counts
+}
+const hindsight = copies>1 ? {received:bounds('received'),clean:bounds('clean')} : undefined
+writeFileSync(dir+group+'.json', JSON.stringify({...result,byRun,hindsight})+'\n')
 console.log(group,'now',result.now.received,'waiting opportunities',result.rescuable,
   'adaptive',result.adaptive.received,result.adaptive.vsNow,'vs opening',result.vsOpening)

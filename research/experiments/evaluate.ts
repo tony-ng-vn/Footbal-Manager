@@ -6,7 +6,7 @@ import { decisionTicks, finishPossession } from '../../src/possession.ts'
 import { timingInput } from '../../src/stopping.ts'
 import { outcome } from '../../src/timing-traces.ts'
 import { controller, type Model } from '../intelligence/stopping/policies.ts'
-import { compare } from '../intelligence/stopping/comparison.ts'
+import { compare } from '../intelligence/stopping/paired.ts'
 
 export function play(seed: number, runTicks: number, model: Model, fixedSlot: number, forecast: Forecast) {
   const start = passStart(seed)
