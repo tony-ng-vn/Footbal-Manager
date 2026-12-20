@@ -30,6 +30,6 @@ export default defineConfig({
     },
   }],
   build: {
-    rolldownOptions: { input: ['index.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html'] },
+    rolldownOptions: { input: ['index.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html'] },
   },
 })

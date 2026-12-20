@@ -1,0 +1,80 @@
+// Optional Match Lab renderer. The recorded snapshots remain authoritative.
+// Integrate stride phase once per snapshot instead of once per display frame,
+// so jumping to a tick produces the same pose as playing through it.
+import { Group } from 'three'
+import { TICK_HZ, type Frame, type Player } from '../types.ts'
+import { Animator, makeClips } from './animation.ts'
+import { gait, initialWorld, sampleBoots, wrap, type Athlete } from './controller.ts'
+import { ready } from './detail.ts'
+import { Wardrobe, kits, type Look } from './footballer.ts'
+import { actions, loadMovements, type Movements } from './movement.ts'
+
+function strip(m: Movements, path: Player[], loop: boolean) {
+  const state = initialWorld(m).player
+  let phase = path[0].number*.382
+  const dt = 1/TICK_HZ
+  const keys = path.map((p,i)=>{
+    const next = path[i+1] ?? (loop ? path[0] : p)
+    state.facing = p.facing
+    state.vx = (next.x-p.x)/dt
+    state.vy = (next.y-p.y)/dt
+    state.turnRate = wrap(next.facing-p.facing)/dt
+    state.speed = p.speed ?? Math.hypot(state.vx,state.vy)
+    gait(m,state,true,dt)
+    const forward = state.vx*Math.cos(p.facing)+state.vy*Math.sin(p.facing)
+    const cycles = state.cadence*dt*(forward<-.7*state.speed?-1:1)
+    const key = {phase,cycles,speed:state.speed,turnRate:state.turnRate,weights:{...state.weights}}
+    phase += cycles
+    return key
+  })
+  return {keys,total:phase-keys[0].phase}
+}
+
+function look(p: Player): Look {
+  const index = p.team*3+p.number
+  return {
+    kit:p.keeper ? 'Keeper' : p.team ? 'Cobalt' : 'Amber', number:p.number,
+    skin:index%5, hair:index%2?'Sweep':'Crop',
+    colours:p.keeper && p.team ? {...kits.Keeper,shirt:'#ff5144',socks:'#e04437'} : undefined,
+  }
+}
+
+export async function matchPlayers() {
+  const [motion] = await Promise.all([loadMovements(),ready])
+  const clips = makeClips(motion)
+  const wardrobe = new Wardrobe()
+  const group = new Group()
+  const pool = new Map<string,Animator>()
+  const players = new Map<string,{actor:Animator,track:ReturnType<typeof strip>,state:Athlete}>()
+
+  function prepare(frames: Frame[], loop: boolean) {
+    group.clear()
+    players.clear()
+    for (const p of frames[0].players) {
+      if (!pool.has(p.id)) pool.set(p.id,new Animator(wardrobe.player(look(p),'tactical'),clips))
+      const actor = pool.get(p.id)!
+      const path = frames.map(f=>f.players.find(q=>q.id===p.id)!)
+      group.add(actor.mesh)
+      players.set(p.id,{actor,track:strip(motion,path,loop),state:initialWorld(motion).player})
+    }
+  }
+
+  function update(frame: Frame) {
+    for (const p of frame.players) {
+      const {actor,track,state} = players.get(p.id)!
+      const time = frame.tick
+      const {keys,total} = track
+      const index = Math.floor(time)%keys.length
+      const k = keys[index], next = keys[(index+1)%keys.length]
+      const t = time%1
+      const phase = k.phase+Math.floor(time/keys.length)*total+k.cycles*t
+      for (const key of actions) state.weights[key] = k.weights[key]+t*(next.weights[key]-k.weights[key])
+      Object.assign(state,{x:p.x,y:p.y,facing:p.facing,speed:p.speed??k.speed,turnRate:k.turnRate,
+        phase:phase-Math.floor(phase),idle:(time/TICK_HZ+p.number*.25)%motion.tracks.Idle.duration,
+        cadence:k.cycles*TICK_HZ})
+      state.boots = sampleBoots(motion,state,false)
+      actor.pose(state,frame.ball)
+    }
+  }
+  return {group,prepare,update}
+}

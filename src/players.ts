@@ -49,7 +49,11 @@ export class Cast {
     mesh.setMatrixAt(mesh.count++, this.pose)
   }
 
-  private player(p: Player, time: number) {
+  private player(p: Player, time: number, detailed: boolean) {
+    this.pose.makeRotationY(.62).scale(this.size.set(.94, 1, .43))
+      .setPosition(p.x + .41, .04, p.y - .29)
+    this.shadow.setMatrixAt(this.shadow.count++, this.pose)
+    if (detailed) return
     const index = p.number + p.team * 3
     const tone = skin[index % skin.length]!
     const shirt = p.keeper ? (p.team ? 0xff5046 : 0x46ffcf) : (p.team ? 0x1549f5 : 0xffce11)
@@ -59,9 +63,6 @@ export class Cast {
     const gait = p.speed === undefined ? 1 : Math.min(1, p.speed / 3)
     const stride = Math.sin(phase) * (p.keeper ? .42 : 1) * gait
     const hip = .95 + .035 * Math.cos(phase * 2) * gait
-    this.pose.makeRotationY(.62).scale(this.size.set(.94, 1, .43))
-      .setPosition(p.x + .41, .04, p.y - .29)
-    this.shadow.setMatrixAt(this.shadow.count++, this.pose)
     this.root.makeRotationY(-p.facing).setPosition(p.x, 0, p.y)
     this.part(this.tapered, shirt, .04, hip + .35, 0, .56, .66, .72, -.11)
     this.part(this.tapered, trim, .08, hip + .68, 0, .39, .08, .44)
@@ -92,10 +93,10 @@ export class Cast {
     }
   }
 
-  update({ players, ball, tick }: Frame) {
+  update({ players, ball, tick }: Frame, detailed = false) {
     if (players.length > 22) throw new RangeError('Cast supports up to 22 players')
     for (const mesh of this.batches) mesh.count = 0
-    for (const p of players) this.player(p, tick / TICK_HZ)
+    for (const p of players) this.player(p, tick / TICK_HZ, detailed)
     if (!this.playersOnly) {
       this.root.identity()
       const diameter = ballRadius * 2

@@ -48,6 +48,8 @@ const seed = byId<HTMLInputElement>('seed')
 const subject = byId<HTMLSelectElement>('subject')
 const panel = byId('panel')
 const play = byId('play')
+const detailed = byId<HTMLInputElement>('detailed')
+let players: Awaited<ReturnType<typeof import('./body/match.ts').matchPlayers>> | undefined
 let overhead = false
 let last = performance.now()
 let dirty = true
@@ -91,6 +93,37 @@ showSpeed('1×')
 function fit() {
   view.fit(viewWidth, overhead)
   dirty = true
+}
+
+function refreshPlayers() {
+  if (detailed.checked && players) {
+    const frames = trial?.map(s => s.frame) ??
+      Array.from({length: LOOP_TICKS}, (_, i) => sample(clock.scenario, i, clock.seed))
+    players.prepare(frames, !trial)
+    view.showPlayers(players)
+  } else view.showPlayers()
+  dirty = true
+}
+
+detailed.onchange = async () => {
+  const status = byId('playerStatus')
+  detailed.disabled = true
+  try {
+    if (!players && detailed.checked) {
+      status.textContent = 'Loading player motion…'
+      const { matchPlayers } = await import('./body/match.ts')
+      players = await matchPlayers()
+    }
+    refreshPlayers()
+    status.textContent = 'Changes appearance and movement only. Match contacts stay the same.'
+  } catch (error) {
+    detailed.checked = false
+    status.textContent = 'Player motion unavailable. Try loading it again.'
+    console.warn(error)
+    refreshPlayers()
+  } finally {
+    detailed.disabled = false
+  }
 }
 
 function passer(sample: Sample) {
@@ -138,6 +171,7 @@ function load(id: string, value: number) {
   }
   const previous = experiment && clock.scenario !== timing ? 'home-8' : subject.value
   clock.restart(scene, value, trial && trial.length - 1)
+  refreshPlayers()
   const badge = document.querySelector<HTMLElement>('.badge')!
   badge.textContent = trial ? 'Possession' : 'Motion preview'
   badge.title = trial ? 'Simulated possession' : 'Scripted motion for testing the viewer'
