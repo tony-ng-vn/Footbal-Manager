@@ -23,7 +23,7 @@ The [published recording](https://github.com/tony-ng-vn/Footbal-Manager/tree/95f
 
 These three conditions describe a slice of the old practice library. They do not match an entire situation. The recording had 22 players and a keeper at each end. The practice games had six players and no keeper. Public positions cannot tell us what the 11v11 shooter believed. No alternative shot was simulated on that recording. No weights were updated, no new outcome was measured and no evaluation games were opened.
 
-## Reproduce
+## Reproduce the input check
 
 From the repository root with the [existing Python environment](README.md), Node and the two Git objects available. If the evidence object is missing, fetch it once with `git fetch --no-tags --no-write-fetch-head --refmap= origin 95fe0836eb9194ff941a1879139892b937703212`. No checkout is necessary. [The script](practice.ts) accepts an uncompressed replay on standard input, a relative tick and a shooter ID. The first check of the seven physical quantities took 56.8 seconds elapsed and 65.6 CPU seconds. Reproducing them with the observation comparisons took 70.2 seconds elapsed and 69.5 CPU seconds on one low-priority worker pinned to one CPU. The draw check used NumPy 2.3.5.
 
@@ -52,4 +52,34 @@ print("under pressure", len(d["pressured"]), int(np.count_nonzero(counts[d["pres
       int(hits.sum()), int(hits.any(axis=1).sum()))
 PY
 )
+```
+
+## Does opponent distance tell us anything useful?
+
+**It helps distinguish first contacts.** In the [459 approaches](approach.md) the unchanged player got there first while still executing the shot on 74 of 135 occasions when they appeared closer to the ball than any opponent (55%). When level or behind it was 119 of 324 (37%). On the [899 approaches](components.md) the counts were 143 of 243 (59%) and 260 of 656 (40%). The two sets have different seeds and previously published outcomes.
+
+For a fairer comparison than those two groups alone, take one success and one miss from different games. Rank them first by the shooter's distance to the observed ball, nearer first. Then rank them by how much farther the nearest tracked opponent is from that same ball. The tactical target and all actions stay fixed. The [offline calculation](race.ts) scores one for a correctly ordered pair and half for a tie. A perfect ranking scores 100%. Guessing averages 50%. The player made exactly the same moves throughout this comparison.
+
+| Result to distinguish | Games | Self distance | With opponent | Paired gain in points and approximate 95% interval |
+| --- | ---: | ---: | ---: | ---: |
+| First contact during active plan | 64 | 61.43% | 65.55% | +4.12 [+1.31, +6.92] |
+| Same on second panel | 128 | 61.54% | 65.06% | +3.52 [+1.78, +5.26] |
+| First contact within 4.8 s | 64 | 62.48% | 67.31% | +4.83 [+2.32, +7.34] |
+| Same on second panel | 128 | 62.29% | 66.46% | +4.17 [+2.51, +5.82] |
+| Direct goal within 4.8 s | 64 | 45.60% | 49.58% | +3.98 [+0.64, +7.32] |
+| Same on second panel | 128 | 46.66% | 52.75% | +6.09 [+3.90, +8.27] |
+
+The primary comparison used 6045000–6045063 on `b029c82`. We required a positive lower bound to repeat on 6044000–6044127 on `5eaa8dd`. Each jackknife estimate leaves out a whole game and every pair involving that game. All 1,358 openings had at least one opponent track. Using actual distances as a diagnostic gave 67.08% and 66.52% on the primary ranking. That information was never given to the player.
+
+This comparison adds one number to a distance ranking. Other inputs already used by the motor, such as speed and recovery, may explain some of the same variation. It does not establish that training on an extra input helps. In particular the two direct-goal rankings with opponent information were near 50%. The test supplies no reason to reward simply touching the ball first.
+
+The records used the original actor without the rejected adjustment. All 459 identities and contact, powered, first and goal flags matched the earlier records. The other 899 matched the published totals for first contacts and direct goals. These checks took 31.5 and 57.1 seconds elapsed (31.4 and 56.9 CPU seconds) with one worker. NumPy and TypeScript agreed on all six rankings and intervals when rounded to 0.001 percentage points. A repeat of the first panel printed identical results (29.4 seconds elapsed, 29.3 CPU seconds).
+
+```bash
+source cloud/env.sh
+lab=research/intelligence/finishing-004
+FINISHING_REV=b029c82a1bc9d2193959f70e5de95588d8360aa8 \
+  nice -n 19 node --import "./$lab/snapshot.mjs" "$lab/race.ts"
+FINISHING_REV=5eaa8dd248a6cc3ec783e3d6083de517d840c8ab \
+  nice -n 19 node --import "./$lab/snapshot.mjs" "$lab/race.ts"
 ```
