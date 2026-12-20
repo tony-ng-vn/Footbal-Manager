@@ -57,3 +57,28 @@ test('sub-tick and simultaneous events are individually reachable and full time 
   assert.equal(view.clock.paused, true)
   assert.equal(view.eventIndex(), 1)
 })
+
+test('broadcast keeps the ball in shot and reconstructs the camera on a backwards seek', async () => {
+  const { broadcast } = await import('../src/match-view/camera.ts')
+  const { Vector3 } = await import('three')
+  // A sudden placement across the pitch must not whip the camera towards the new ball.
+  const frames = Array.from({ length: 81 }, (_, i) => {
+    const frame = sample(i, 12 + i / 40)
+    frame.ball.x = i < 40 ? 15 : 0
+    return frame
+  })
+  for (const aspect of [1.8, .55]) {
+    const shot = broadcast(frames, aspect)
+    const previous = shot(0).position.clone()
+    for (const f of frames) {
+      const camera = shot(f.tick)
+      const ball = new Vector3(f.ball.x, 0, f.ball.y).project(camera)
+      assert(Math.max(Math.abs(ball.x), Math.abs(ball.y)) < .95)
+      assert(camera.position.distanceTo(previous) < .8)
+      previous.copy(camera.position)
+    }
+    const point = shot(37.5).position.clone()
+    shot(8)
+    assert(shot(37.5).position.equals(point))
+  }
+})

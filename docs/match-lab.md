@@ -5,6 +5,16 @@ The root page opens on the same match.
 Record the simulation commit, viewer commit, seed and tick when sharing a moment.
 A seed only fixes the initial conditions within a given build.
 
+## Watching
+
+Broadcast follows the ball and surrounding players.
+Tactical is a fixed overhead view with shirt numbers.
+Wide shows the whole pitch at an angle and is the default for reduced motion.
+Choose a camera or press C to cycle and F for full screen where supported.
+Select a player or open Inspect to pause, step through events and change the seed.
+Sustained slow playback lowers the 3D buffer resolution.
+Pause to inspect at full detail.
+
 ## Interfaces
 
 - Session 1 owns [the simulation](../src/small-match/index.ts).
@@ -16,9 +26,13 @@ A seed only fixes the initial conditions within a given build.
   Event selection shows the first resulting observation, so a goal and kickoff can share a tick.
   Select the previous frame to see the decision leading into a contact.
 - The [scene](../src/match-view/scene.ts) currently uses the existing lightweight `Cast`.
-  Its gait, shadows and enlarged ball are visual aids.
+  Only the figures come from the cast.
+  The scene draws one ball, its visibility outline and directional shadows.
+  Gait is cosmetic and the display radius is slightly enlarged for readability.
   The inspector's boot marker is the recorded effective contact point.
-  For the upcoming character, supply a reusable Three.js object and a way to pose it at an arbitrary replay time.
+  The replacement character adapter should expose a Three.js `group` and an `update(pose)` method like the existing cast.
+  [Pose](../src/match-view/timeline.ts) supplies fractional ticks, interpolated positions, facing, speed, ball and effective boots.
+  Reconstruct the same pose on backward seeks and after pauses without advancing a private clock.
   Map simulation (x, y) to Three.js (x, 0, y), facing in radians from +x toward +y.
   Use player IDs for persistent instances.
   The character must leave root motion, effective boot contact and ball motion with Session 1.
