@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util'
 import { Worker, isMainThread, threadId, workerData } from 'node:worker_threads'
 import { defenseFor, trainingRuns, timingInput } from '../src/stopping.ts'
 import { outcome } from '../src/timing-traces.ts'
-import { decisionTicks, finishPossession } from '../src/possession.ts'
+import { compareApproaches, decisionTicks } from '../src/possession.ts'
 import { passOptions, passStart } from '../src/pass-scenarios.ts'
 import { TICK_HZ } from '../src/types.ts'
 
@@ -82,26 +82,15 @@ function reuse(dir: string, first: number, end: number, extra: boolean) {
   return hits
 }
 
-// At the last possible start, the sighting is taken before any movement.
-// That one attempt also supplies the entire common waiting prefix.
 function scanStarts(seed: number, runTicks: number) {
-  const start = passStart(seed)
-  const x: number[][] = []
-  const latest = finishPossession(start, {
-    ...passOptions(0, runTicks),
-    shouldStart(seen) {
-      x.push(timingInput(seen))
-      return x.length === decisionTicks.length
-    },
-  })
+  const { views, ends } = compareApproaches(passStart(seed), passOptions(0, runTicks))
+  const x = views.map(timingInput)
   // A row is useful only if every option shares the same waiting prefix.
   if (x.length !== decisionTicks.length || !x.every(v => v.length === 6 && v.every(Number.isFinite))
-      || latest.touches[0]?.time < decisionTicks.at(-1)! / TICK_HZ) {
+      || ends.at(-1)!.touches[0]?.time < decisionTicks.at(-1)! / TICK_HZ) {
     throw new Error('Invalid waiting trace for seed ' + seed)
   }
-  const outcomes = decisionTicks.map(tick => outcome(
-    tick === decisionTicks.at(-1) ? latest : finishPossession(start, passOptions(tick, runTicks))
-  ))
+  const outcomes = ends.map(outcome)
   return { x, y: outcomes.map(o => Number(o.received)), outcomes }
 }
 

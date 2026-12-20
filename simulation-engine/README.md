@@ -40,12 +40,15 @@ Include any new simulation dependency in that function.
 The stricter `simulationFingerprint()` cache key also includes the batch runner, Node version, platform and architecture.
 Changing the simulator or cache format requires a fresh collection.
 
-The latest legal start supplies all 11 observations before the player begins moving.
-This saves a separate hold-only rollout.
-The trainer still receives eleven independent physical outcomes.
-No policy sees future observations during a play.
+For offline comparisons, `compareApproaches(start, options, ticks)` in [possession.ts](../src/possession.ts) accepts increasing approach ticks.
+For example, `compareApproaches(passStart(seed), passOptions(0, runTicks), [0, 7])` compares immediate and 350 ms starts.
+It records each sighting on the way to the latest start and forks the earlier starts from that same waiting path.
+Each branch retains elapsed time, physical state, runner commitment and contact history.
+If the trial ends early, the returned `views` and `ends` cover only reachable choices.
+The trainer requires all eleven and rejects an incomplete trace.
+A live policy still sees just its current observation.
 
-Run the parity and recovery check with `node --test simulation-engine/batch.test.ts`.
+Run the parity and recovery checks with `node --test simulation-engine/*.test.ts`.
 Compare fresh and cached throughput under similar CPU load.
 
 ```sh
@@ -73,4 +76,29 @@ For the separate 400-opening pilot above, the original and current median times 
 These are batch times excluding Node startup.
 Cold times varied with system load, so the evidence supports reuse only.
 Profiling showed most CPU time in possession simulation.
-Investigate sharing the waiting prefix across start times if fresh generation becomes limiting.
+
+## Shared waiting time
+
+On 600 openings from 280000, independent starts repeated 54,000 of 334,998 physical decision ticks.
+Can we save those steps without changing a later contact?
+The table compares this change with `de8d9fe` on an Apple M4 Pro running Node 26.15.0.
+There were seven pairs on 600 openings from 280000 and three pairs on 2,400 openings from 281000.
+Each revision ran in a fresh process, alternating which ran first.
+Times are medians for `batch(first, count, false, { workers, refresh: false })`, first with an empty cache and then with the same cache.
+Peak memory covers the process and its workers during cold collection.
+
+| Openings | Workers | Cold before / after | Cached before / after | Peak MiB before / after |
+| --- | ---: | ---: | ---: | ---: |
+| 600 | 1 | 879 / 711 ms | 2.8 / 2.6 ms | 101 / 117 |
+| 600 | 3 | 378 / 345 ms | 3.1 / 2.9 ms | 181 / 227 |
+| 2,400 | 1 | 3,387 / 2,747 ms | 9.2 / 9.2 ms | 122 / 156 |
+| 2,400 | 3 | 1,271 / 1,042 ms | 9.3 / 9.0 ms | 204 / 262 |
+
+On the first 6,600 trials, ordinary fixed starts took 808 / 799 ms and live callbacks took 939 / 936 ms.
+The small differences on these ordinary paths and cached reads are within run variability.
+The tradeoff is higher peak memory during cold collection.
+Keep the shared prefix for new batches and check memory before raising the worker cap.
+
+Ordered row hashes and kick counts matched across revisions.
+In a separate comparison, 7,881 branch endings across 700 worlds matched every field of an independent replay, including 255 starts after contact.
+The same check covered 108 full conventional traces, mirrored long passes, moving balls and starts interrupted by early control.
