@@ -1,0 +1,7 @@
+{
+  "status": "blocked",
+  "at": "2026-12-20T15:28:18Z",
+  "branch": "research/player-motor-004",
+  "head": "fce9234",
+  "text": "PR #40 fce9234, AI finishing-004. Reproduced physics #103 on 65caca7 with observer 045afce and unchanged players 0ba7c4b, fit 425 step 96. Both trained players touched first in the same 8/12 pressured starts. The moving boot left first touch unchanged and changed direct goals under pressure from 0 to 5 for match practice, 0 to 0 for the drill. In all 24 starts the match player went from 10 to 17 direct and 12 to 18 team goals. Setup 3 right was already a team goal off the defender. Setups 5 and 11 still lost the race both ways. Seed 2 only, 12 mirrored setups with no goalkeeper, 25.43 CPU s on one low-priority worker. Logging the caller reproduced all 144 results byte for byte. No fitting, runtime edits or match claim. Scope and commands in components.md. Keep 6043781 blocked, retain the 899-shot transfer warning and wait for physics to resolve contact and clearance before testing any adopted motor. Git read and push recovered. Continue checking the live inbox at milestones and roughly every 15 minutes during work."
+}
