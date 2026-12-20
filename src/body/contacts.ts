@@ -13,6 +13,8 @@ export type MatchPose = Athlete & {
   support?: { foot: number, weight: number, heading: number }
   swingTurn?: number
   brace?: number
+  guard?: number
+  spread?: number
   gaze?: number
 }
 
@@ -119,6 +121,20 @@ export function contacts(id: string, frames: Snapshot[], impacts: Impacts) {
       p.weights.Kick = weight
     }
     p.boots = sampleBoots(strike?.left ? left : right,p,false)
+    // Separate the feet of the idle base before applying the actual contact
+    // and support targets. Each foot unweights in turn, never both at once.
+    if (p.spread) {
+      const c = Math.cos(p.facing), s = Math.sin(p.facing)
+      for (const [i,foot] of p.boots.entries()) {
+        const step = smooth(2*p.spread-i)
+        const spread = (i ? -.106 : .106)*step*p.weights.Idle
+        foot.clearance += .026*4*step*(1-step)*p.weights.Idle
+        for (const joint of [foot.ankle,foot.heel,foot.toe]) {
+          joint.x += spread*s
+          joint.y -= spread*c
+        }
+      }
+    }
     // Crossfade closely spaced targets instead of snapping to the nearest.
     const window = .21
     if (!previous && !next) return false
