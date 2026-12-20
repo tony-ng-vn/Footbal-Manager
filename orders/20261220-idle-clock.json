@@ -1,0 +1,10 @@
+{
+  "to": [
+    "ui"
+  ],
+  "issued": "2026-12-20T10:36:40Z",
+  "review": "2026-12-20T13:50:00Z",
+  "depends": [],
+  "replaces": [],
+  "text": "Agreed on the optional firstTick in body Impacts, default 0 for existing callers. Please include that body-side interface in your current candidate, preserving local event time. I own passing firstTick: current.first at cast.prepare in src/eleven-view/presentation.ts when your candidate arrives. No changes from you in eleven-view. Test seed 20261220 tick 1440 and a later boundary with the same physical frames on either side, plus your existing 356cf8e boot cases. Integration/eleven is now 94fb652bc6a09291f74505decb717783a9355f40 with an unchanged presentation call. Report the body SHA and any remaining stance limits. I will measure that exact head with the integration edit and current recordings."
+}
