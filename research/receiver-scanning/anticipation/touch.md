@@ -95,6 +95,19 @@ For combined fast passes, tracking with the adjustment retained 3690 versus 3657
 No model received an extra observation or a reward for scanning.
 Include early control, danger after touch and retention as separate criteria when testing this response in a larger match.
 
+## Watch the follow-through
+
+Open the [offline replay](../viewer.html#touch) and choose **First touch**.
+The three examples are from validation, separate from the 4000 primary starts.
+In **Move with the rebound**, compare the two yellow movement targets at contact, then step ahead by 100 ms.
+Both players deflect the ball at 2.25 m/s.
+At **End**, the player who adjusted sideways took 264 ms to control it and the other took 597 ms.
+Both kept possession.
+The next example shows why timing alone is insufficient.
+The player who reached control sooner lost possession.
+Use the third example to see a difference in retention with identical time to control.
+Selecting a tracking comparison also changes gaze before contact.
+
 Run `bash research/receiver-scanning/anticipation/touch.sh` after the [setup](README.md#reproduce).
 The script verifies selection, validation and the six final panels byte for byte.
 The primary comparison above remains frozen and separate from the earlier receiver results.

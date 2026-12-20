@@ -25,12 +25,17 @@ prepare_receiver_engine() {
   trial="$root/$lab"
   echo "Replaying with simulator $revision" >&2
 }
-prepare_receiver_engine "$study_engine"
+if [[ "${BASH_SOURCE[0]}" == "$0" && "${1:-}" == touch ]]; then
+  prepare_receiver_engine "$turf_engine"
+else
+  prepare_receiver_engine "$study_engine"
+fi
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
   case "$1" in
     records) node "$trial/frames.ts" ;;
     anticipation) node "$trial/anticipation/frames.ts" ;;
-    *) echo 'Expected records or anticipation.' >&2; exit 2 ;;
+    touch) node "$trial/anticipation/touch-frames.ts" ;;
+    *) echo 'Expected records, anticipation or touch.' >&2; exit 2 ;;
   esac
 fi

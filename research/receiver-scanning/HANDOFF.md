@@ -22,7 +22,8 @@ The revised player asked for both shoulders almost every time, even after findin
 Use the rig's actual limits to constrain sensing before fitting again.
 Delayed vision exposed slower first touches.
 The [separate follow-through test](anticipation/touch.md) predicted the lateral deflection after feeling contact, raising quick control by 19.95 points on 4000 fresh combined starts without a clear change in retention.
-It has not been applied to the original replays or gameplay.
+The [First touch replay](viewer.html#touch) isolates that adjustment on three validation examples.
+The original replays and gameplay remain unchanged.
 
 The [run record](anticipation/README.md#run-history-and-seed-allocation) lists CPU, commands and all reserved seeds.
 The follow-up is confined to this research directory and uses one low-priority CPU worker.

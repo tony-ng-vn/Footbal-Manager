@@ -1,10 +1,10 @@
 // Generate the records using the same version of the simulator as the
-// published measurements. The two data slots can be verified independently.
+// published measurements. The data slots can be verified independently.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 
-export function embed(id: 'records' | 'anticipation') {
+export function embed(id: 'records' | 'anticipation' | 'touch') {
   const json = execFileSync('bash', ['research/receiver-scanning/study-engine.sh', id], {
     cwd: new URL('../../', import.meta.url), encoding: 'utf8', maxBuffer: 4 * 1024 * 1024,
   })

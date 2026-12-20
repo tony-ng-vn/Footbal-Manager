@@ -34,6 +34,8 @@ No local server or network is needed.
    Both players gain control but the defender reaches the centred touch.
 4. The final example shows a loss from looking away.
    The **Original gaze** tab reproduces the earlier six examples.
+5. **First touch** opens three separate [follow-through examples](touch.md#watch-the-follow-through).
+   The default pair changes movement only after an identical first contact.
 
 These are selected validation examples, including changed conditions.
 All outcome rates below use different starts.
