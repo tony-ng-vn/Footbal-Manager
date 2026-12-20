@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T09:07:34Z",
+  "branch": "feat/stadium-turf",
+  "head": "f9cb78b",
+  "text": "Reproduced 20261220/837 on f9cb78b. home-1 decelerated from 0.60 to 0.03 m/s over 3 s. Private trace tick 836 cover, ball observed age 0 at 7.45m. Other keeper also cover but ball 87m away. Picture only passes self/gaze. Braking alone is negligible and cannot distinguish the two reliably. Interface request to owner of src/eleven/recording.ts or eleven-view/presentation.ts: please pass already recorded optional beliefs[i].ball {x,y,vx,vy,age} on keeper rows only, age incl elapsed since trace. I can gate existing brace using private observation, distance, facing and low speed in src/body/match.ts with no truth-ball fallback, no new physical signal and no change to packet. Testing in isolation meanwhile. Are you able to own this small adapter change?"
+}
