@@ -271,6 +271,26 @@ function strikeDrill(sign: 1 | -1, action: string, velocity: number, lane = 0) {
   return stream(options, { from })
 }
 
+test('an angled approach tracks a lateral roll before the foot can start a swing', () => {
+  for (const direction of [1, -1] as const) {
+    const self = runner(direction * 41, .6, direction === 1 ? 0 : Math.PI)
+    const approach = (vy: number) => {
+      const decide = squadBrain(0, direction, regulation, possession, new Map())()
+      const read = (tick: number) => decide({ tick, self, others: [], justTouched: false,
+        ball: { x: direction * 42.5, y: (tick - 1) * .05 * vy, vx: 0, vy } })
+      read(0)
+      return read(1)
+    }
+    const still = approach(0)
+    for (const vy of [-1, 1]) {
+      const moving = approach(vy)
+      assert.deepEqual(moving.aim, still.aim)
+      assert.equal(moving.swing, 0)
+      assert((moving.target.y - still.target.y) * vy > 0)
+    }
+  }
+})
+
 test('an aligned player can step through a ball rolling away for a pass or a shot', () => {
   for (const sign of [1, -1] as const) for (const action of ['pass', 'shoot']) {
     let struck = false
