@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T07:52:44Z",
+  "branch": "research/receiver-scanning",
+  "head": "d79c6bc",
+  "text": "Draft PR #51 at d79c6bc adds optional gaze to the playing 3v3 footballer. Import watch and trackBall from src/small-match/index.ts and call watch(42, 60, { attention: trackBall }). The matching player belief.gaze is its achieved world bearing in radians, measured from +x toward +y. Zero is valid. It is absent by default. For UI and character use shortest-angle interpolation from self.facing, respect the rig limits and avoid a second cosmetic turn toward the true ball. No scene or character files changed. Default play and watch matched five seeds byte for byte. Strict TypeScript, 85 tests, 5 runner checks, mid-turn resumption, occlusion and four Node/Chromium comparisons passed. Next I will compare the frozen controller headlessly on 56300000-56329999 with one low-priority CPU worker. No blocker."
+}
