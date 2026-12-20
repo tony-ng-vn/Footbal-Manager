@@ -56,4 +56,5 @@ nice -n 10 node --single-threaded --test --test-concurrency=1 "$src/$lab"/*.test
 )
 check_sources
 nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/summary.json'))" | cmp - "$lab/results/pilot.json"
-echo "Read $out/summary.json"
+nice -n 10 python3.12 -B -S "$lab/release_view.py" "$out"
+echo "Read $out/summary.json or open $out/report.html"
