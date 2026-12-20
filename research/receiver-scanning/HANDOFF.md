@@ -6,7 +6,29 @@ Nothing in the game imports it.
 The [measurements](results/standard.json), [protocol](protocol.md) and [evidence review](references.md) describe what was tested.
 Open [viewer.html](viewer.html) offline, select Original gaze and choose Memory, Touch and End to see the difference between observation, intention and possession.
 
-## What is worth carrying forward
+## Follow-up for the match and character sessions
+
+Start with the [anticipation study](anticipation/README.md) and the default Anticipation replay.
+Read the direction of visible movement, estimate a reachable meeting point with room to brake, then use remembered pressure to aim the boot.
+Do not pass the kick direction or the defender's true coordinates into the receiver.
+On 12,000 new standard starts the original receiver failed 3254 times, the new movement and original gaze failed 126 times and the revised learner failed 94 times.
+The latter improved retention over tracking by 1.36 percentage points.
+Changing only gaze on the old movement lost 168 possessions.
+The [contact replication](anticipation/results/contact.json) supports the overall loss reduction across three physics revisions.
+When the opening geometry concealed the pass direction, the effect shrank below twofold.
+
+Do not copy the turn count to the rig.
+The revised player asked for both shoulders almost every time, even after finding the defender.
+Use the rig's actual limits to constrain sensing before fitting again.
+Delayed vision exposed slower first touches.
+The [separate follow-through test](anticipation/touch.md) predicted the lateral deflection after feeling contact, raising quick control by 19.95 points on 4000 fresh combined starts without a clear change in retention.
+It has not been applied to the original replays or gameplay.
+
+The [run record](anticipation/README.md#run-history-and-seed-allocation) lists CPU, commands and all reserved seeds.
+The follow-up is confined to this research directory and uses one low-priority CPU worker.
+Future training needs fresh starts.
+
+## Original gaze experiment
 
 Give the player an independent gaze direction, a time-stamped record of sightings, and a physical action that can use them.
 The strongest example was the second look.

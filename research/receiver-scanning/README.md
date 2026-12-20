@@ -1,5 +1,11 @@
 # Can a receiver learn to look before a pass?
 
+**[Follow-up study on anticipation and first touch](anticipation/README.md)**
+A revised receiver cut failures from 3254 to 94 on 12,000 new passes.
+Most of the change came from estimating the pass before the kick and moving to meet it.
+The benefit shrank when the starting positions stopped revealing the direction.
+The original experiment below isolates gaze with the same receiving technique for everyone.
+
 **Yes, in this 2v1 drill.**
 The receiver learned when to turn and whether to check the other shoulder.
 It earned one point only for receiving and retaining the ball.
@@ -234,8 +240,12 @@ Secondary comparisons and follow-up probes are exploratory, with no multiplicity
 
 ## Reproduce
 
-Use Bash at the repository root on branch `research/receiver-scanning`.
-The research uses existing match primitives from `d09dee4` and has no imports into gameplay.
+Use Bash at the repository root.
+The work began with the match primitives at `d09dee4`.
+The reproduction scripts use Git and tar to export simulator sources from `252d4c4` to a temporary folder under ignored artifacts.
+That revision reproduces the original models, results and recordings exactly.
+Use a full clone or fetch the revision printed by the helper if a shallow checkout lacks it.
+Gameplay imports none of the study.
 Use Node 24 or newer.
 Run `npm ci` in a fresh checkout if you want the optional type and browser checks.
 
@@ -244,7 +254,7 @@ source cloud/env.sh
 lab=research/receiver-scanning
 node --test "$lab"/*.test.ts
 node "$lab/replay.ts" --check
-node --single-threaded "$lab/bench.ts"
+(source "$lab/study-engine.sh" && node --single-threaded "$trial/bench.ts")
 ```
 
 Use `replay` for all deterministic reports from frozen weights or `all` to also repeat collection, fitting and model selection.
