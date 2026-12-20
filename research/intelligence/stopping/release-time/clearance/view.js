@@ -60,8 +60,9 @@ function draw({ lane, score, metres }, gap) {
   const names = nearest.map(p => p.id.replace('-', ' ').replace(/^./, c => c.toUpperCase()))
   const focus = new Set(names).size === 1 ? names[0] + ' was closest in both forecasts and at the strike.' :
     marks.map(([, label], i) => label + ' / ' + names[i]).join('  |  ') + '.'
-  get('rivals').textContent = focus + ' Compared ' + lane.recent.length +
+  const summary = gap.context ?? 'Compared ' + lane.recent.length +
     (lane.recent.length === 1 ? ' opponent.' : ' opponents.')
+  get('rivals').textContent = focus + ' ' + summary
 }
 
 const clock = get('clock'), subset = get('subset'), press = get('press'), seek = get('seek')
@@ -108,6 +109,7 @@ function filter() {
     if (subset.value === 'all') return true
     if (subset.value === 'excluded') return !row.score
     if (!row.score) return false
+    if (subset.value === 'unpaired') return row.score.source !== 'paired'
     const delta = change(row.score[clock.value])
     if (subset.value === 'better') return delta < -1e-11
     if (subset.value === 'worse') return delta > 1e-11
