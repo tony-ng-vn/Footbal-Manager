@@ -150,6 +150,28 @@ await withBrowser(async page => {
 
   if (full) {
     await ready(finish)
+    // At high speed a single frame can span both crossing and placement.
+    // Check an actual goal if one happened, without requiring a certain result.
+    const goal = await page.evaluate(() => window.recording.events.find(e => e.kind === 'goal'))
+    if (goal) {
+      const cut = Math.ceil(goal.time * TICK_HZ - 1e-9)
+      await page.selectOption('#camera', 'Touchline')
+      await page.selectOption('#speed', '8')
+      await seek.fill(String(cut - TICK_HZ))
+      await page.click('#play')
+      await page.waitForFunction(t => document.querySelector('#seek').valueAsNumber >= t, cut)
+      const crossing = await page.evaluate(() => ({
+        ball: window.world.getObjectByName('Match ball').position.toArray(),
+        label: document.querySelector('#announcement').textContent,
+        score: document.querySelector('#score').textContent,
+      }))
+      assert(Math.hypot(crossing.ball[0] - goal.position.x, crossing.ball[2] - goal.position.y) < .001,
+        'The line crossing disappeared before the restart')
+      assert(crossing.label.includes(fixture.teams[goal.team].short))
+      assert.equal(crossing.score, goal.team ? '0 - 1' : '1 - 0')
+      await page.waitForFunction(t => document.querySelector('#seek').valueAsNumber > t, cut)
+      await page.click('#play')
+    }
     await seek.fill(String(finish / 2 - 1))
     await page.click('#play')
     await page.waitForFunction(() => document.querySelector('#period').textContent === 'HT')

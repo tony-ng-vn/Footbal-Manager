@@ -62,6 +62,9 @@ export function timeline<T extends Recording>(replay: T) {
   const resultTick = ({ time }: BallPoint) => Math.min(end, Math.ceil(time * TICK_HZ - 1e-9))
   const ticks = events.map(resultTick)
   const cuts = new Set(ticks.filter((_, i) => events[i].kind === 'restart'))
+  frames.forEach((frame, i) => {
+    if (frame.restart && frame.restart.kind !== frames[i - 1]?.restart?.kind) cuts.add(i)
+  })
   const paths: BallPoint[][] = []
   events.forEach((e, i) => {
     if (e.kind !== 'restart' && e.kind !== 'control') (paths[ticks[i]] ??= []).push(e)
@@ -128,7 +131,7 @@ export function timeline<T extends Recording>(replay: T) {
   // contact and exit points in time order, then hold the last one until the cut.
   function ballPath(frame: Frame, i: number) {
     const a = frames[i], b = frames[i + 1]
-    const cut = cuts.has(i + 1) || (b.restart && a.restart?.kind !== b.restart.kind)
+    const cut = cuts.has(i + 1)
     const path = paths[i + 1]
     if (!path && !cut) return
     // Touches and line crossings have no height. Interpolate each axis only
@@ -177,7 +180,7 @@ export function timeline<T extends Recording>(replay: T) {
   }
 
   return {
-    replay, end, clock, ticks, seek, jump, eventIndex, pose, advance,
+    replay, end, clock, ticks, cuts: cuts as ReadonlySet<number>, seek, jump, eventIndex, pose, advance,
     highlights, preview, returnToMatch, get reel() { return reel },
   }
 }

@@ -2,6 +2,7 @@ import { TICK_HZ } from '../types.ts'
 import { reference } from '../eleven/match.ts'
 import { Archive, traceStep, type Packet } from '../eleven/recording.ts'
 import { presentation } from './presentation.ts'
+import type { MatchEvent } from '../small-match/model.ts'
 import type { View } from './camera.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -29,7 +30,8 @@ let prior = 0, lastInput = performance.now(), failed = false
 let review: { tick: number, paused: boolean, speed: string, camera: string } | undefined
 let drawn: ReturnType<typeof live.draw> | undefined
 let changed = true, ready = false, resume = false, halfUntil = 0, lastMark = 0
-const goals: number[] = []
+const goals: { tick: number, event: MatchEvent }[] = []
+let heldGoal: { until: number, event: MatchEvent } | undefined
 let notice = '', noticeUntil = 0
 
 function fail(error: unknown) {
@@ -67,6 +69,7 @@ function pause(value: boolean) {
 function go(tick: number) {
   at = clamp(tick)
   halfUntil = 0
+  heldGoal = undefined
   noticeUntil = 0
   syncPlayback()
   changed = true
@@ -170,28 +173,29 @@ function describe() {
 }
 
 function draw(now: number) {
-  drawn = live.draw(at, camera.value as View)
+  drawn = live.draw(at, camera.value as View, heldGoal?.event)
   const { picture, absolute } = drawn
   set('clock', stamp(absolute))
-  set('period', absolute >= finish ? 'FT' : halfUntil > now ? 'HT' : picture.period + 'H')
+  set('period', heldGoal ? (absolute <= half ? '1H' : '2H') :
+    absolute >= finish ? 'FT' : halfUntil > now ? 'HT' : picture.period + 'H')
   set('score', picture.score.join(' - '))
   seek.valueAsNumber = absolute
   seek.style.setProperty('--at', absolute / finish * 100 + '%')
-  const past = goals.filter(t => t <= absolute)
+  const past = goals.filter(g => g.tick <= absolute)
   if (lastMark !== past.length) {
-    $('marks').replaceChildren(...past.map(t => {
+    $('marks').replaceChildren(...past.map(({ tick }) => {
       const mark = document.createElement('i')
-      mark.style.left = t / finish * 100 + '%'
+      mark.style.left = tick / finish * 100 + '%'
       return mark
     }))
     lastMark = past.length
   }
   const last = past.at(-1)
-  if (last && absolute - last < 3 * TICK_HZ) {
-    notice = 'Goal'
+  if (last && absolute - last.tick < 3 * TICK_HZ) {
+    notice = 'Goal / ' + config.teams[last.event.team].short
     noticeUntil = now + 250
   }
-  if (absolute === finish) pause(true)
+  if (absolute === finish && !heldGoal) pause(true)
   else syncPlayback()
   if (!inspector.hidden) describe()
   changed = false
@@ -213,9 +217,22 @@ function animate(now: number) {
         panel.hidden = false
         performance.mark('match-first-frame')
         pause(paused)
+      } else if (heldGoal) {
+        if (!paused && now >= heldGoal.until) {
+          heldGoal = undefined
+          if (at === half && !review) halfUntil = now + 2500
+          changed = true
+        }
       } else if (!paused && halfUntil <= now && ready) {
         const next = Math.min(buffered, at + elapsed * TICK_HZ * Number(speed.value) / 1000)
-        if (!review && at < half && next >= half) {
+        // The simulation can place the kickoff on the very next sample. Show
+        // the crossing even if one fast display frame spans the whole play.
+        const goal = goals.find(g => g.tick > at && g.tick <= Math.min(next, review?.tick ?? finish,
+          at < half ? half : finish))
+        if (goal) {
+          at = goal.tick
+          heldGoal = { event: goal.event, until: now + 1100 }
+        } else if (!review && at < half && next >= half) {
           at = half
           halfUntil = now + 2500
         } else if (review && next >= review.tick) replay()
@@ -225,7 +242,7 @@ function animate(now: number) {
       if (changed || !ready) draw(now)
       if (!ready) performance.mark('match-first-submit')
     }
-    const label = buffered < at ? 'Preparing match' : review ? 'Replay' : halfUntil > now ?
+    const label = buffered < at ? 'Preparing match' : heldGoal ? notice : review ? 'Replay' : halfUntil > now ?
       'Half-time / Teams change ends' : at === finish ? 'Full time' : noticeUntil > now ? notice : ''
     announcement.hidden = !label
     if (label) set('announcement', label)
@@ -331,7 +348,7 @@ async function boot() {
         const name = team.roster.find(r => r.number === p.number)!.name
         choose.add(new Option(team.short + '  ' + p.number + '  ' + name, p.id))
       }
-      for (const e of data.events) if (e.kind === 'goal') goals.push(Math.ceil(e.time * TICK_HZ - 1e-9))
+      for (const e of data.events) if (e.kind === 'goal') goals.push({ tick: Math.ceil(e.time * TICK_HZ - 1e-9), event: e })
       seek.style.setProperty('--ready', (archive.end / finish * 100) + '%')
       if (data.final) {
         performance.mark('match-full-time-ready')

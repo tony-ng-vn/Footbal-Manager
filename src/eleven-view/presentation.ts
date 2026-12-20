@@ -6,7 +6,7 @@ import { timeline } from '../match-view/timeline.ts'
 import { TICK_HZ } from '../types.ts'
 import type { Archive } from '../eleven/recording.ts'
 import type { Fixture } from '../eleven/match.ts'
-import type { Point } from '../small-match/model.ts'
+import type { MatchEvent, Point } from '../small-match/model.ts'
 import { cameraTrack, type View } from './camera.ts'
 
 // Decode only the current strip. The warm-up overlap supplies cadence, contact
@@ -43,7 +43,10 @@ export async function presentation(canvas: HTMLCanvasElement, archive: Archive, 
   let shot: (time: number) => Camera
   let width = 0, height = 0, angle: View | undefined, goalEnd = 1
   const projected = new Vector3()
-  function draw(tick: number, view: View) {
+  function draw(at: number, view: View, crossing?: MatchEvent) {
+    // Score and controls use the result tick. Hold the last pre-placement
+    // camera and the real fractional pose at the instant of the crossing.
+    const tick = crossing ? Math.min(at - 1e-6, crossing.time * TICK_HZ) : at
     const w = canvas.clientWidth, h = canvas.clientHeight
     const resized = width !== w || height !== h
     if (resized) {
@@ -60,17 +63,20 @@ export async function presentation(canvas: HTMLCanvasElement, archive: Archive, 
       reload = true
     }
     const t = Math.min(tick, current.last) - current.first
-    const pose = current.reel.pose(t)
+    const sample = current.reel.pose(t)
+    const pose = crossing ? { ...sample, ball: { ...sample.ball, ...crossing.position } } : sample
     if (resized || reload || view !== angle) {
       if (view !== angle && view === 'Behind goal') goalEnd = Math.sign(pose.ball.x) || 1
       angle = view
-      shot = cameraTrack(current.frames, pitch, width / height, view, goalEnd)
+      shot = cameraTrack(current.frames, pitch, width / height, view, goalEnd, current.reel.cuts)
     }
     camera = shot(t)
     cast.update(pose, camera, height)
     ball.position.set(pose.ball.x, pose.ball.z + displayRadius, pose.ball.y)
     renderer.render(world, camera)
-    return { pose, picture: current.frames[Math.floor(t)], absolute: current.first + Math.floor(t) }
+    const absolute = Math.floor(at)
+    const picture = crossing ? archive.frame(absolute) : current.frames[Math.floor(t)]
+    return { pose, picture, absolute }
   }
   function project(p: Point, y = 0) {
     projected.set(p.x, y, p.y).project(camera)
