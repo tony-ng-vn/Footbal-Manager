@@ -321,16 +321,21 @@ test('an ordinary walking step keeps its footprint through out-of-order seeks', 
   }
 })
 
+function crossStep(forward: number, lateral: number) {
+  const speed = Math.hypot(forward,lateral)
+  const runner = {id:'cross',number:4,team:0 as const,keeper:false,facing:0,speed}
+  const frames = Array.from({length:8},(_,tick)=>{
+    const x = tick*forward/TICK_HZ, y = -tick*lateral/TICK_HZ
+    const plant: -1 | 1 = tick<4 ? -1 : 1
+    return {tick,players:[{...runner,x,y}],boots:[{x:x+.4,y,plant,phase:0,swing:0}],ball:{x:10,y:0,z:0}}
+  })
+  return { speed, sample:contacts(runner.id,frames,{events:[],radius:RADIUS}) }
+}
+
 test('a crossover step settles without snapping the landing knee', () => {
   const mirror = leftFooted(motion), actor = player(mirror)
-  const runner = {id:'cross',number:4,team:0 as const,keeper:false,x:0,facing:0,speed:4}
-  const frames = Array.from({length:8},(_,tick)=>{
-    const y = -tick*runner.speed/TICK_HZ
-    const plant: -1 | 1 = tick<4 ? -1 : 1
-    return {tick,players:[{...runner,y}],boots:[{x:.4,y,plant,phase:0,swing:0}],ball:{x:10,y:0,z:0}}
-  })
-  const sample = contacts(runner.id,frames,{events:[],radius:RADIUS})
-  const p = {...initialWorld(motion).player,x:0,facing:0,speed:runner.speed}
+  const {speed,sample} = crossStep(0,4)
+  const p = {...initialWorld(motion).player,x:0,facing:0,speed}
   p.weights.Idle = 0
   p.weights.SideLeft = 1
   const knee = actor.joints.RightLeg.quaternion, last = new Quaternion()
@@ -338,13 +343,28 @@ test('a crossover step settles without snapping the landing knee', () => {
   const hz = 120
   for (let i=0;i<=hz/4;i++) {
     const t = i/hz
-    p.y = -t*runner.speed
+    p.y = -t*speed
     p.phase = 2*t
     actor.pose(p,undefined,sample(t,p,motion,mirror))
     if (i) assert(knee.angleTo(last)<Math.PI/30,'landing knee jumped at '+i)
     last.copy(knee)
   }
   assert(Math.abs(soleHeight('Right',actor.joints.RightFoot,actor.joints.RightToeBase))<.001)
+})
+
+test('a diagonal crossover clears the standing boot without lifting it', () => {
+  const mirror = leftFooted(motion), actor = player(mirror)
+  const {speed,sample} = crossStep(1,3)
+  const t = .125
+  const p = {...initialWorld(motion).player,x:t,y:-3*t,facing:0,speed,phase:.375}
+  p.weights.Idle = 0
+  p.weights.Jog = .25
+  p.weights.SideLeft = .75
+  actor.pose(p,undefined,sample(t,p,motion,mirror))
+  const {LeftFoot,LeftToeBase,RightFoot,RightToeBase} = actor.joints
+  assert(Math.abs(soleHeight('Left',LeftFoot,LeftToeBase))<.002)
+  // The swinging studs must pass above the raised toe of the other boot.
+  assert(soleHeight('Right',RightFoot,RightToeBase)>.07)
 })
 
 function movingStep(speed: number, length: number, dx: number, y: number) {
