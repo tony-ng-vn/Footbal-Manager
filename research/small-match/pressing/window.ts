@@ -32,9 +32,16 @@ export function losses(events: MatchEvent[], only?: Team) {
   return { starts, late, superseded }
 }
 
-// A branch supplies only events after the decision. Use the audit for direct
-// receptions, retaining the first touch to measure signed forward distance.
-export function score(loss: Loss, branch: Pick<Replay, 'frames' | 'events'>) {
+// A rival can strike after gaining control but before the first decision.
+// Only a pass and its intervening touches can still earn a direct reception.
+export function pendingPass(events: MatchEvent[], cut: number, team: Team) {
+  let i = cut - 1
+  while (i >= 0 && events[i].kind === 'touch') i--
+  const e = events[i]
+  return e?.kind === 'strike' && e.action === 'pass' && e.team !== team ? events.slice(i, cut) : []
+}
+
+export function score(loss: Loss, branch: Pick<Replay, 'frames' | 'events'>, pending: MatchEvent[] = []) {
   const { team, tick, position } = loss
   const attack = team === 0 ? 1 : 0
   const teams = sides(), track = possessions(teams)
@@ -42,7 +49,8 @@ export function score(loss: Loss, branch: Pick<Replay, 'frames' | 'events'>) {
   const end = tick / TICK_HZ + horizon
   let stop = Infinity
   let recovery = false, shot = false, forward = false, progress = false, conceded = false
-  let strike: MatchEvent | undefined, first: MatchEvent | undefined
+  for (const e of pending) track(e, false)
+  let strike: MatchEvent | undefined = pending[0], first: MatchEvent | undefined = pending[1]
   for (const e of branch.events) {
     if (e.time > end + epsilon) break
     if (terminal(e, team)) {

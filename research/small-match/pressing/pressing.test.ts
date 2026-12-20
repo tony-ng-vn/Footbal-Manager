@@ -3,8 +3,9 @@ import test from 'node:test'
 import type { Belief, Intent, MatchEvent, Team } from '../../../src/small-match/model.ts'
 import { makeBrain } from '../../../src/small-match/player.ts'
 import { support } from '../../../src/small-match/team.ts'
+import { possessions, sides } from '../evaluation/events.ts'
 import { opportunity } from './choice.ts'
-import { losses, score } from './window.ts'
+import { losses, pendingPass, score } from './window.ts'
 
 function runner(id: string, team: Team, x: number, y: number, age = 0) {
   return { id, team, x, y, age, number: 7, keeper: false, vx: 0, vy: 0, facing: 0 }
@@ -80,6 +81,23 @@ test('only a direct forward reception counts, and recovery ends exposure', () =>
   assert(outcome(shot, event('goal', 1, 3)).goal)
   assert(outcome(event('control', 0, 6)).recovery)
   assert(!outcome(event('control', 0, 6.01)).recovery)
+})
+
+test('a 2.5 m forward pass can be in flight at the cut and controlled inside the window', () => {
+  const pass: MatchEvent = { ...event('strike', 1, .99), action: 'pass' }
+  const touch = event('touch', 1, 1.4, -2.5, 'b'), control = event('control', 1, 1.65, -2.5, 'b')
+  const teams = sides(), audit = possessions(teams)
+  const events = [event('control', 1, .975), pass, touch, control]
+  for (const e of events) audit(e, false)
+  assert.equal(teams[1].direct, 1)
+  const branch = { events: [touch, control], frames: [] }
+  const result = score(loss, branch, pendingPass(events, 2, loss.team))
+  assert.equal(result.forward, true)
+  assert(result.exposed && !result.shot && !result.progress)
+  const deflected = [pass, event('touch', 0, .995, 0, 'defender')]
+  assert(!score(loss, branch, pendingPass(deflected, 2, loss.team)).forward)
+  assert.deepEqual(pendingPass(events, 4, loss.team), [])
+  assert.deepEqual(pendingPass([pass, event('out', 1, .995)], 2, loss.team), [])
 })
 
 test('matched continuations can screen an uncovered chase and keep a covered one', async () => {

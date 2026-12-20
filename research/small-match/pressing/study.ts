@@ -10,13 +10,13 @@ export type Panel = keyof typeof panels
 export function measure(seed: number, paired: boolean, side?: Team) {
   const { starts, at, ...game } = minute(seed, side)
   const rows = starts.map(loss => {
-    const { current, compare } = at(loss)
+    const { current, compare, pending } = at(loss)
     const sightings = { covered: 0, elsewhere: 0, unseen: 0 }
     for (const option of current.choices) sightings[option.cover]++
-    const baseline = { tick: loss.tick, team: loss.team, sightings, current: score(loss, current.replay) }
+    const baseline = { tick: loss.tick, team: loss.team, sightings, current: score(loss, current.replay, pending) }
     if (!paired) return baseline
     const visible = compare('visible'), screen = compare('screen')
-    return { ...baseline, visible: score(loss, visible.replay), screen: score(loss, screen.replay),
+    return { ...baseline, visible: score(loss, visible.replay, pending), screen: score(loss, screen.replay, pending),
       changed: visible !== current, screened: screen !== current,
       usedCover: visible.choices.some(c => c.cover === 'covered') }
   })

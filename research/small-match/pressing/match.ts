@@ -7,7 +7,7 @@ import { makeSupport, support } from '../../../src/small-match/team.ts'
 import { TICK_HZ } from '../../../src/types.ts'
 import { audit } from '../evaluation/audit.ts'
 import { opportunity, type Cover } from './choice.ts'
-import { horizon, losses, terminal, type Loss } from './window.ts'
+import { horizon, losses, pendingPass, terminal, type Loss } from './window.ts'
 
 type Snapshot = { state: MatchState, minds: ReturnType<typeof playerMemory>[], legs: Legs }
 type Options = [Support, Support]
@@ -77,7 +77,8 @@ export function minute(seed: number, side?: Team) {
       assert.deepEqual(continuePlay(snapshot, options, loss, policy), other, 'Changed branch did not repeat')
       return other
     }
-    return { current, compare }
+    const pending = pendingPass(original.events, snapshot.state.eventCount, loss.team)
+    return { current, compare, pending }
   }
 
   return { seed, side, opponent, late, superseded, warnings: warnings.map(w => w.code), starts, at }
