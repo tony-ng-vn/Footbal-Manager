@@ -192,6 +192,7 @@ function show() {
   const i = $('case').selectedIndex
   const row = cases[i]
   if (current !== row) roster(row)
+  if (current !== row && 'scores' in row) showScores(row.scores)
   current = row
   $('back').disabled = i === 0
   $('next').disabled = i === cases.length - 1
@@ -232,6 +233,7 @@ else if (cases[0].later.check) examples.unshift(
   ['Both updates', r => r.later.check.gained.length === 1 && r.later.check.gained[0].update === 'both'],
   ['Updates cancel', r => r.later.check.offset.length],
 )
+if ('scores' in cases[0]) examples.splice(0, 3, ...scoreExamples())
 for (const [title, match] of examples) {
   const button = text('button', title)
   button.value = cases.findIndex(match)
