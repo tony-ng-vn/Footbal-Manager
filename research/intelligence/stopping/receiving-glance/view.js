@@ -194,6 +194,7 @@ function show() {
   if (current !== row) roster(row)
   if (current !== row && 'scores' in row) showScores(row.scores)
   if (current !== row && 'cuts' in row) showWindows(row)
+  if (current !== row && 'execution' in row) showExecution(row)
   current = row
   $('back').disabled = i === 0
   $('next').disabled = i === cases.length - 1
@@ -236,6 +237,7 @@ else if (cases[0].later.check) examples.unshift(
 )
 if ('scores' in cases[0]) examples.splice(0, 3, ...scoreExamples())
 if ('cuts' in cases[0]) examples.splice(2, 1, ...windowExamples())
+if ('execution' in cases[0]) examples.splice(0, 3, ...executionExamples())
 for (const [title, match, focus] of examples) {
   const button = text('button', title)
   button.value = cases.findIndex(match)

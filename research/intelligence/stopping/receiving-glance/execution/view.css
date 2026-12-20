@@ -1,0 +1,23 @@
+
+a[href="#execution"] { color:var(--blue); text-underline-offset:3px }
+#execution .legend { margin-top:0 }
+#commands article { min-width:0 }
+#commands label { margin:14px 0; width:100% }
+#commands select { width:100% }
+#commands button { margin-top:7px }
+#commands .reading { border-top:1px solid var(--line); padding-top:12px }
+#commands .reading p { margin:6px 0 }
+#commands strong { color:var(--lime) }
+.command-axis { display:flex; justify-content:space-between; font-size:12px; color:var(--muted) }
+.command-track { position:relative; height:68px; background:var(--bg); border-radius:5px; margin:14px 0 4px }
+.command-track::before, .command-track::after {
+  content:""; position:absolute; top:0; bottom:0; border-left:1px solid var(--line)
+}
+.command-track::before { left:33.333% }
+.command-track::after { left:66.667% }
+.command-track i { position:absolute; z-index:1; transform:translateX(-50%); border-radius:1px }
+#execution .decision-mark { width:9px; height:9px; background:var(--lime); border-radius:1px; top:10px }
+#execution .request-mark { width:4px; height:13px; background:var(--blue); top:27px }
+#execution .impact-mark { width:12px; height:12px; border-radius:50%; background:#ffdf6f; top:48px }
+.command-track .dim { opacity:.36 }
+@media(max-width:480px) { .command-track { margin-inline:5px } }
