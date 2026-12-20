@@ -34,7 +34,6 @@ export function player(actor: Actor, number: number, observe?: Notice): Brain {
       if (closed) return plan
       if (!held || view.tick - last >= 2) {
         held = finishAt(view, actor, plan.aim!)
-        held.swing = Math.min(12, held.swing)
         last = view.tick
       }
       observe?.(view.tick, plan, held, view)

@@ -19,11 +19,27 @@ The 128 unseen games covered seeds 6041300–6041427. A direct goal means the ch
 | Inherited 1v1 player | 83 | 14 | +7.68 | +5.69 to +9.68 |
 | Ordinary game | 111 | 11 | +11.14 | +9.10 to +13.18 |
 
-The three match fits beat the corresponding extra drill fits by 125–66, 133–66 and 135–72 goals. First plans alone remain uncertain against ordinary play (five rescued, one lost, interval −0.60 to +6.85 points). Some movements spoiled good opportunities. In game 6041300 at tick 1081 the match-trained player gained a direct goal against ordinary play. At 6041309 tick 1066 they lost one. These windows cannot tell us whether changing one player throughout a match improves team results.
+All three match fits beat their paired drill controls (125 vs 66, 133 vs 66, and 135 vs 72). First plans alone were uncertain in this sample against ordinary play (five rescued, one lost, interval −0.60 to +6.85 points). In game 6041300 at tick 1081 the match-trained player gained a direct goal against ordinary play. At 6041309 tick 1066 they lost one.
+
+## Confirmation on another 512 matches
+
+The same selection winners played the 3,667 opportunities in 6041500–6042011. The new player scored **519 direct goals** (14.15%). The equal-budget drill player scored 294 (8.02%), despite getting to the ball first more often (2,022 vs 1,929). The number of powered strikes was nearly identical (1,446 vs 1,450). The interval describes uncertainty across games given these fixed weights.
+
+| Against | Other direct goals | Rescued | Lost | Difference in percentage points | Paired 95% interval |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Equal drill practice | 294 | 286 | 61 | +6.14 | +5.17 to +7.10 |
+| Inherited 1v1 player | 284 | 290 | 55 | +6.41 | +5.44 to +7.37 |
+| Ordinary game | 166 | 416 | 63 | +9.63 | +8.44 to +10.81 |
+
+All three pairs improved again (457 vs 284, 489 vs 284 and 519 vs 294). Team goals in the same windows totaled 715, 492, 473 and 367 for match, drill, inherited and ordinary play. On first plans alone the counts of direct goals were 35, 8, 8 and 6. The difference on first plans against the game was +5.66 points (32 rescued, three lost, interval +3.45 to +7.88). Game 6041500 at tick 56 is a first-plan rescue against the game. Game 6041542 at tick 91 is a loss.
+
+Confirmation took 412.5 seconds elapsed, 432.4 seconds of CPU time including the simulator. The player was trained for the local pitch and ground shots. This result says nothing about match wins, 11v11 decisions, different opponents or how a goalkeeper would respond.
 
 ## Frozen players
 
 The [record](open-play.json) contains the weights and selection histories for all six runs. The opening actor was `movement.json` pressure seed 422 at step 165. Both selected actors came from seed 425 at step 96, with 77 and 44 direct goals on 466 selection shots. In two of the three drill runs, step zero remained best. Selection used none of the validation games. The trainer at `2c514f5` used 1,383 practice moments from 192 games, 1,327,104 attempted training rollouts across both arms, and about 53 minutes including validation on one low-priority simulation worker. The Python side used single-threaded numerical work. Node used about 1.1 CPU cores including its runtime threads.
+
+The training record and its method signature were frozen in `6280356`. The research policy now caps its requested swing at the motor's existing 12 m/s limit. This changes the logged request for saturated commands. It leaves the motor's effective speed unchanged. For exact recovery of a partial run use the same source revision that started it.
 
 ## Reproduce
 

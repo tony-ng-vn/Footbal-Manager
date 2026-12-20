@@ -54,7 +54,9 @@ export function predict(actor: Actor, x: number[]): Command {
 export function command({ self }: Belief, raw: Command): Intent {
   if (raw.length !== 4 || !raw.every(Number.isFinite)) throw Error('Invalid network output')
   const [dx, dy, yaw, effort] = raw.map(Math.tanh)
-  const swing = Math.max(0, 6 + 7 * effort)
+  // The motor already caps the boot at 12 m/s. Keep the inspected request
+  // inside the same range so it never promises a speed the leg cannot use.
+  const swing = Math.min(12, Math.max(0, 6 + 7 * effort))
   return {
     action: swing ? 'shoot' : 'chase',
     target: { x: self.x + 2 * dx, y: self.y + 1.25 * dy },

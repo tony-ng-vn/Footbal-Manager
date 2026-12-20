@@ -2,23 +2,24 @@
 
 **Follow-ups** · [Meeting the ball under pressure](pressure.md) learns a short ball forecast. [Motor practice](movement.md) compares learning with and without a live opponent. [Match transfer](transfer.md) tests the same player in open play.
 
-The [open-play practice study](open-play.md) compares continuing the drill with training at the player's actual shot decisions. It remains separate from gameplay.
+**Start with [the 3v3 result](open-play.md).** On 3,667 new opportunities, match practice produced 519 direct goals, equal extra drill practice produced 294, and the ordinary game produced 166. The extra drill player actually touched the ball first more often. These are isolated shot decisions on a recorded 3v3 build. The [component study](components.md) separates changes in movement, turn and swing. The [full-minute comparison](individual.md) checks the effects on both teams. Everything here runs offline.
 
 ## Replaying an earlier physics build
 
-The match engine has since changed how several feet meet the ball. To reproduce the archived studies, use a checkout containing Git object `bc7beb2fc53098e61c88e6c79121f3aac3354773` and run the commands on this page and the follow-up pages inside a Bash subshell with the snapshot loader set. The loader reads the old game modules and 3v3 helpers from Git without changing the checkout. Leave the subshell to use current physics.
+The match engine has since changed how several feet meet the ball. Replaying the archives requires a checkout containing Git object `bc7beb2fc53098e61c88e6c79121f3aac3354773`. Python loads the archived game modules and 3v3 helpers from Git by default. The Node commands below use the same loader explicitly. This leaves the checkout unchanged. For a separate current-build measurement, record a full commit ID in `FINISHING_REV` before starting the worker.
 
 ```bash
 (
   source cloud/env.sh
   lab=research/intelligence/finishing-004
   py=research/intelligence/.venv/bin/python
-  export NODE_OPTIONS="--import=$PWD/$lab/snapshot.mjs"
+  unset FINISHING_REV
   "$py" -B "$lab/train.py" verify
   "$py" -B "$lab/train.py" verify --file "$lab/speed.json"
   "$py" -B "$lab/pressure.py" verify
   "$py" -B "$lab/movement.py" verify
-  nice -n 19 node "$lab/transfer.ts" --first 6040001 --count 96
+  nice -n 19 node --import "./$lab/snapshot.mjs" "$lab/transfer.ts" --first 6040001 --count 96
+  "$py" -B "$lab/open_play.py" verify
 )
 ```
 

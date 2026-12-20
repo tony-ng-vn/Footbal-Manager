@@ -14,8 +14,8 @@ The other two candidates each gained two goals and lost the original one. Their 
 ```bash
 source cloud/env.sh
 lab=research/intelligence/finishing-004
-nice -n 19 node "$lab/transfer.ts" --first 1450 --count 24 --details
-nice -n 19 node "$lab/transfer.ts" --first 6040001 --count 96
+nice -n 19 node --import "./$lab/snapshot.mjs" "$lab/transfer.ts" --first 1450 --count 24 --details
+nice -n 19 node --import "./$lab/snapshot.mjs" "$lab/transfer.ts" --first 6040001 --count 96
 ```
 
 The controlled drill starts the player at rest with a ball ahead. In live play a player may be moving in a different direction, turning, recovering or facing several opponents. The important comparison is whether a new execution policy helps the same player at the same moment in a simulated match.

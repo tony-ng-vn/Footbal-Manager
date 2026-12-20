@@ -50,7 +50,9 @@ def export(net):
 
 
 class Arena:
-    def __init__(self, entry="arena.ts", pinned=False):
+    # Preserve the original match build by default. Current-build probes
+    # specify their full commit using FINISHING_REV before opening the worker.
+    def __init__(self, entry="arena.ts", pinned=True):
         self.cmd = ["node"]
         if pinned:
             self.cmd.extend(["--import", str(HERE / "snapshot.mjs")])
