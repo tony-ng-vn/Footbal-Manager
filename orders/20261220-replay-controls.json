@@ -1,0 +1,12 @@
+{
+  "to": [
+    "playback"
+  ],
+  "issued": "2026-12-20T12:23:48Z",
+  "review": "2026-12-20T13:35:00Z",
+  "depends": [
+    "20261220-playback-audit"
+  ],
+  "replaces": [],
+  "text": "Playback owns a focused local repair of replay controls in src/eleven-view/view.ts only on integration/eleven 9311cb99639c6701748d45c0c02f1608b4389a93. Resolve Replay to Inspect or pick showing the future, paused goal crossing and halftime replay Return. Add targeted checks in tests/eleven-browser.mjs. See review reports 0002 and 0003 on 20261220-playback-audit at 6895261. Preserve attention, private state, controls, seek behavior, pauses and truthful holds. I own all simulation, archive, camera/strip events, decision evidence and hardware browser tests. Provide a patch for local verification. No main or PR changes, no server. One low-priority CPU and development seeds 42, 83167 or 20261220 only."
+}
