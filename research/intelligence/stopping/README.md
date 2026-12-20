@@ -49,6 +49,8 @@ In both groups the real and reconstructed earlier views produced identical choic
 In a separate [position-only comparison](lead-in/README.md), the passer could start immediately and had to estimate velocity.
 The earlier position gained 15 receptions in one unfamiliar group of 20,000 and lost eight in the other.
 The [timing comparison](cadence/README.md) separates the most a player could gain from more sightings and more opportunities to start.
+In the [learned comparison](finer-starts/README.md), allowing starts every 50 ms cost ten receptions in the primary group and gained 31 in the second.
+Neither group met both tests for an improvement.
 
 ## Reproduce the results
 
