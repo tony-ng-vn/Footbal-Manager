@@ -5,6 +5,7 @@ import { makeBrain } from '../../../src/small-match/player.ts'
 import { support } from '../../../src/small-match/team.ts'
 import { possessions, sides } from '../evaluation/events.ts'
 import { opportunity } from './choice.ts'
+import { hiddenCover } from './study.ts'
 import { losses, pendingPass, score } from './window.ts'
 
 function runner(id: string, team: Team, x: number, y: number, age = 0) {
@@ -39,6 +40,12 @@ test('hidden teammate location and true ball velocity cannot change the choice',
   const a = observe(-4, 10)
   assert.equal(a?.cover, 'unseen')
   assert.deepEqual(observe(-10, -3), a)
+})
+
+test('the post-play check distinguishes an unseen teammate from an empty lane', () => {
+  assert.equal(hiddenCover(view, [view.self, runner('rival', 1, -2, 0)]), false)
+  assert.equal(hiddenCover(view, [view.self, runner('mate', 0, -2, 0)]), true)
+  assert.equal(hiddenCover(view, [view.self, runner('mate', 0, -2, 4)]), false)
 })
 
 test('a missing rival, stale ball, existing support run, reception or kick plan stays with the brain', () => {
