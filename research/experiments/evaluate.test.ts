@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { scanTimings } from '../../src/timing-traces.ts'
-import { defenseFor } from '../../src/stopping.ts'
+import { defenseFor, timingTrial } from '../../src/stopping.ts'
 import { decisionTicks } from '../../src/possession.ts'
 import { readPass } from '../../src/pass-forecast.ts'
 import { decide, type Frozen, type Model } from '../intelligence/stopping/policies.ts'
@@ -13,6 +13,16 @@ import { play, summarize } from './evaluate.ts'
 const load = (name: string) => JSON.parse(readFileSync('research/intelligence/stopping/results/' + name + '.json', 'utf8'))
 const { models } = load('frozen') as Frozen
 const forecast = load('policy')
+
+test('decisions use the trainer ranking even when both displayed probabilities round to one', () => {
+  const trace = scanTimings(101001)
+  const weights = { w1: [Array(6).fill(0)], b1: [0], w2: decisionTicks.map(() => [0]),
+    b2: [39, 47, ...Array(9).fill(0)] }
+  assert.equal(decide({ ...models.direct, weights }, trace.x), 1)
+  const repeated = { w1: [Array(7).fill(0)], b1: [0], w2: [[0], [0]], b2: [39, 47] }
+  assert.equal(decide({ ...models.repeated, weights: repeated }, trace.x), decisionTicks.length)
+  assert.equal(timingTrial(101001, repeated).stop, decisionTicks.length)
+})
 
 test('live choices agree with independent counterfactual outcomes including expiry', () => {
   const never: Model = { ...models.repeated, weights: {

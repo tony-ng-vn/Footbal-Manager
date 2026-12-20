@@ -1,5 +1,5 @@
-import { choose, predict, type Network } from '../../../src/pass-model.ts'
-import { timingScores } from '../../../src/stopping.ts'
+import { choose, forward, type Network } from '../../../src/pass-model.ts'
+import { timingPrediction } from '../../../src/stopping.ts'
 import { decisionTicks } from '../../../src/possession.ts'
 
 export type Mode = 'direct' | 'snapshot' | 'repeated' | 'curve' | 'opening'
@@ -19,10 +19,11 @@ function offset(x: number[], pace: number[][]) {
 
 export function delay({ weights, mode, pace }: Model, sight: number[], i: number) {
   const curve = mode === 'curve' || mode === 'opening'
-  if (!curve && mode !== 'direct') return choose(timingScores(weights, sight, i))
+  // Rank logits like the trainer. Display probabilities can saturate to a tie.
+  if (!curve && mode !== 'direct') return choose(timingPrediction(weights, sight, i).logits)
   const x = curve ? [...sight, 1-i/(decisionTicks.length-1)] : sight
   if (pace) x.push(offset(sight, pace))
-  const scores = predict(weights, x).slice(0, decisionTicks.length-i)
+  const scores = forward(weights, x).logits.slice(0, decisionTicks.length-i)
   return scores.indexOf(Math.max(...scores))
 }
 

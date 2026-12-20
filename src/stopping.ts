@@ -1,5 +1,5 @@
 import { decisionTicks, recordPossession, type Observation } from './possession.ts'
-import { choose, predict, reflect, sightInput, type Network } from './pass-model.ts'
+import { choose, forward, reflect, sightInput, type Network } from './pass-model.ts'
 import { passOptions, passStart } from './pass-scenarios.ts'
 import { rng } from './random.ts'
 
@@ -15,9 +15,13 @@ export function timingInput(seen: Observation) {
   return reflect(sightInput(seen))
 }
 
-export function timingScores(model: Network, x: number[], i: number) {
+export function timingPrediction(model: Network, x: number[], i: number) {
   const last = decisionTicks.length - 1
-  return predict(model, [...x, (last-i)/last])
+  return forward(model, [...x, (last-i)/last])
+}
+
+export function timingScores(model: Network, x: number[], i: number) {
+  return timingPrediction(model, x, i).scores
 }
 
 export function timingTrial(seed: number, model: Network, runTicks = defenseFor(seed), challenge = false, mirror = false) {
@@ -27,8 +31,8 @@ export function timingTrial(seed: number, model: Network, runTicks = defenseFor(
     ...passOptions(0,runTicks),
     shouldStart(seen) {
       const i = decisions.length
-      const scores = timingScores(model,timingInput(seen),i)
-      const go = choose(scores) === 0
+      const { scores, logits } = timingPrediction(model,timingInput(seen),i)
+      const go = choose(logits) === 0
       decisions.push({ tick: decisionTicks[i], scores, go, seen })
       if (go) stop = i
       return go
