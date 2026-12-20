@@ -10,6 +10,8 @@ Use at most two low-priority CPU workers. Run camera and timing comparisons in i
 
 ## Smallest demonstrations
 
+For the post-53 investigation use seed 42 event 95 and a descriptive check on 1002. Compare gait only against the exact same replay with event cues. Separately compare swept motion with impulse velocity on every contact. Keep 1003 unread until the conventional execution candidate is frozen. These are development examples. Decisions on the larger selection and confirmation ranges remain separate. Use a single low-priority process.
+
 1. Begin from rest, accelerate, stop, then request 45°, 90° and 180° changes in direction at several approach speeds. Observe travel separately from facing. Report time to speed, forward stopping distance, remaining speed and turning radius where velocity is nonzero. A reversal through rest has no meaningful circular radius.
 2. Combine jogging, acceleration, a cut, braking, a planted pass request and running on. Move the initial ball to make the same attempt miss. Put another ball beyond reach. Check the entire sequence without assigning a contact, a recipient or a result.
 3. Approach the same ball from several angles. Receive a rolling ball while stationary, turning and running. Hold the incoming ball and skill fixed. Vary lateral error. Test a defender shifting laterally and reversing. Test at least two players converging on one ball.
