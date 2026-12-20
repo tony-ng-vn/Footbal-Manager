@@ -1,4 +1,4 @@
-import { observe, type World } from './possession.ts'
+import { observe, type World, type Observation } from './possession.ts'
 import { TICK_HZ } from './types.ts'
 
 export const timings = [0, 7] as const
@@ -9,7 +9,10 @@ export const choices = timings.map(t => t ? 'Wait ' + (t / TICK_HZ).toFixed(2) +
 // scales are in metres and m/s, independent of training or evaluation samples.
 export function passInput(world: World) {
   const passer = world.players.find(p => p.id === 'home-8')!
-  const { self, position: ball, others } = observe(world, passer, false)
+  return sightInput(observe(world, passer, false))
+}
+
+export function sightInput({ self, position: ball, others }: Observation) {
   const mate = others.find(p => p.team === self.team)!
   const rival = others.find(p => p.team !== self.team)!
   const dx = mate.x - ball.x, dy = mate.y - ball.y

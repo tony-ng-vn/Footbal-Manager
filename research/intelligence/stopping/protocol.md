@@ -1,0 +1,27 @@
+# Experiment 002 · How long should a player wait?
+
+## Decisions before training
+
+**Question.** Across the same fresh starts, does giving #8 another look before committing to a pass improve teammate control? A second question is whether any gain comes from more possible timings or fresher information.
+
+**World.** Use the [001 generator](../../../src/pass-scenarios.ts), an independent rolling ball and the original 6 s physical deadline. The defender begins moving and continues the prior run for 0, 0.2, 0.4, 0.6 or 0.8 s, sampled uniformly from a separate seeded stream. Then the same screening/intercept controller takes over. All choices for a given start see the same opponent. The schedule is hidden. The ball and receiver initially stand still. This isolates timing. It cannot establish anticipation in open play.
+
+**Policy.** At 0, 0.1, …, 1.0 seconds, while still waiting, #8 decides whether to begin approaching the ball or wait one more observation. Waiting at the final instant forfeits this opportunity. The rest of the simulation continues. The first approach is irreversible. A physical strike comes later and may fail. The one-second deliberation limit and 100 ms clock are experimental choices. The policy cannot change the target, force or approach.
+
+**Measurement.** Replay all eleven possible start times to measure which leads to a first pass by #8 and controlled reception by #7. Generate each observation from the common path while still waiting. No model receives the seed, opponent instructions, labels, or future positions. A pilot on 100000–100399 had 270/400 immediate receptions. Perfect hindsight would reach 300/400. Keep all starts including the 100 with no successful timing. Never train by handing the network the hindsight maximum.
+
+**Fit.** Train on 101000–104999 and select on 110000–110799. The 7 inputs are the six exact present pass-frame features from 001 (including both velocity components, reflected laterally), plus remaining time fraction. Use 16 tanh hidden units, two independent logits, Adam at 0.01 and batches of 128 scenes. For each epoch freeze the previous policy. Go's target is the actual label for starting at that instant. Wait's target is what the frozen policy achieves when given the next observation, computed backward along the path. No bonus for waiting or for acting fast. All 11 slots contribute to the mean binary cross-entropy. At deployment issue the first Go with a score at least as high as Wait. No lookahead. Run 40 epochs each, seeds 17, 41 and 73. Show seed 17 live, including initialization. Select among trained epochs by validation reception, then lower validation loss, then earliest epoch. Select training seed by the same validation rule with seed order as final tie break. The Wait targets can change across epochs. Do not interpret loss as a fixed calibration benchmark across controllers.
+
+**Comparisons.**
+- Begin immediately, always delay 0.35 s, the fixed 001 model, and the best constant delay on the 11-slot grid selected on validation. Show the unattainable hindsight ceiling separately.
+- Train a matched policy fed the opening sighting at every time, with the same clock and architecture. Train a direct first-sighting model choosing one of 11 start times. It has the same training labels and a larger output layer. These are stronger comparisons than an immediate pass alone.
+- Evaluate all three seeds of the repeated policy as a stability check. Decide whether to try a further change on validation only. Record any changes before opening final evaluation.
+
+## Frozen evaluation plan
+
+- Primary group: 120000–121999, same mixture. Compare paired reception with starting immediately, with the matched opening-sighting policy, and with the direct planner. Show differences with approximate paired 95% intervals across independent seeds. These are descriptive intervals for fixed policies.
+- Unseen intermediate commitment lengths: 130000–131599, sample 0.1/0.3/0.5/0.7 s using the same independent stream. Longer passes: 140000–140999, 16–18 m under the training mixture.
+- Matched behavior checks: 150000–150799, repeat each opening against all five training commitments. Report each stratum individually. Identical starts cannot provide evidence of a hidden difference until a visible motion changes. Measure whether the selected policy actually alters its choice across these versions and what that buys. Never count five copies as independent evidence.
+- Measure all starts, clean receptions, defender control, loose balls, any attacking retention, delay distribution, expiry, time to first kick and change relative to immediate. Never infer a tactical reason from a score. Verify live policy against the same simulator's fixed starts. Use the frozen results to design the next experiment, never to select winners.
+
+**Interpretation.** Success against a fixed delay alone would support learning useful timing. Evidence that fresh information helps must also beat policies restricted to the opening view and survive unfamiliar conditions. The comparison does not establish that the player predicts trajectories or thinks like a human.

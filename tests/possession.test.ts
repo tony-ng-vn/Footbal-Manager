@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { passTrial } from '../src/pass-policy.ts'
 import { passStart, passOptions } from '../src/pass-scenarios.ts'
-import { finishPossession, recordPossession, startingWorld } from '../src/possession.ts'
+import { decisionTicks, finishPossession, recordPossession, startingWorld } from '../src/possession.ts'
 import { TICK_HZ } from '../src/types.ts'
 
 test('identical kick, different cover yields control by either team or a loose deflection', () => {
@@ -52,5 +52,29 @@ test('headless labels match replay when a later approach saves or costs a pass',
     assert(Math.abs(later.touches[0].time - now.touches[0].time - .35) < 1e-8)
     assert.deepEqual([now.control, later.control],
       seed === 12690 ? ['away-3', 'home-7'] : ['home-7', 'away-3'])
+  }
+})
+
+test('reconsideration sees only live snapshots, commits once, and can miss the opportunity', () => {
+  const start = passStart(501)
+  const fixed = recordPossession(start, passOptions(8))
+  let calls = 0
+  const replay = recordPossession(start, { ...passOptions(0), shouldStart(seen) {
+    const tick = decisionTicks[calls++]
+    assert.deepEqual(seen, fixed[tick].decisions.find(d => d.seen.self.id === 'home-8')!.seen)
+    seen.self.x = Infinity // A policy cannot rewrite the replay or alter its own approach.
+    return tick === 8
+  } })
+  assert.equal(calls, 5)
+  assert.deepEqual(replay, fixed)
+
+  for (const close of [false, true]) {
+    const world = startingWorld(1, 0)
+    if (close) world.players[2].x = -5.8
+    calls = 0
+    const end = finishPossession(world, { ...passOptions(0, 0), shouldStart() { calls++; return false } })
+    assert.equal(calls, decisionTicks.filter(tick => tick < end.frame.tick).length)
+    assert.equal(end.control, close ? 'away-3' : undefined)
+    assert(!end.touches.some(t => t.action === 'pass'))
   }
 })

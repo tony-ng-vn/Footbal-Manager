@@ -14,7 +14,13 @@ type Point = { x: number, y: number }
 type Runner = Player & { vx: number, vy: number }
 export type World = { players: Runner[], ball: Ball }
 export type Observation = { self: Runner, others: Runner[], position: Point, velocity: Point, justTouched: boolean }
-type Approach = { passerId: string, waitTicks: number, runnerId?: string, runTicks?: number }
+// One second to reconsider the approach at 100 ms intervals. A callback may
+// record its sightings, but sees no future state, runner commitment or clock.
+export const decisionTicks = Object.freeze(Array.from({ length: 11 }, (_, i) => i * 2))
+type Approach = {
+  passerId: string, waitTicks: number, runnerId?: string, runTicks?: number
+  shouldStart?: (seen: Observation) => boolean
+}
 type Intent = { target: Point, facing: number } & (
   { action: 'offer' | 'pass' | 'collect' | 'meet' | 'screen' | 'settle' | 'hold' }
   | { action: 'run', vx: number, vy: number }
@@ -192,6 +198,11 @@ export function finishPossession(start: World, approach?: Approach, samples?: Sa
     !start.players.some(p => p.id === approach.passerId))) {
     throw new RangeError('Expected a known passer and a nonnegative whole number of wait ticks')
   }
+  const shouldStart = approach?.shouldStart
+  if (shouldStart && approach.waitTicks !== 0) {
+    throw new RangeError('Use zero fixed delay when reconsidering the approach')
+  }
+  let holding = !!shouldStart
   const runTicks = approach?.runTicks ?? 0
   const runner = approach?.runnerId === undefined ? undefined : start.players.find(p => p.id === approach.runnerId)
   if (!Number.isInteger(runTicks) || runTicks < 0 ||
@@ -205,6 +216,8 @@ export function finishPossession(start: World, approach?: Approach, samples?: Sa
   const substeps = Math.round(1 / (TICK_HZ * DT))
   let settledSince: number | undefined
   for (let tick = 0; ; tick++) {
+    const control = settledSince !== undefined && tick / TICK_HZ - settledSince >= .2 ? lastContact?.player : undefined
+    const done = control !== undefined || tick === 6 * TICK_HZ
     const decisions = world.players.map(p => {
       const last = lastContact
       const seen = observe(world, p, last?.player === p.id && tick / TICK_HZ - last.time < .35)
@@ -212,7 +225,12 @@ export function finishPossession(start: World, approach?: Approach, samples?: Sa
       // and normal acceleration, turning and contacts still apply.
       let intent: Intent
       const { x, y, facing } = seen.self
-      if (approach && p.id === approach.passerId && tick < approach.waitTicks) {
+      // Starting ends deliberation for good. If no slot is accepted, stay
+      // on hold until the trial ends. Keep the recorded sighting independent.
+      if (holding && shouldStart && p.id === approach?.passerId && !done && decisionTicks.includes(tick)) {
+        holding = !shouldStart(structuredClone(seen))
+      }
+      if (approach && p.id === approach.passerId && (holding || tick < approach.waitTicks)) {
         intent = { action: 'hold', target: { x, y }, facing: angle(seen.self, seen.position) }
       } else if (runner && p.id === runner.id && tick < runTicks) {
         const { vx, vy } = runner
@@ -222,8 +240,6 @@ export function finishPossession(start: World, approach?: Approach, samples?: Sa
       }
       return { seen, intent }
     })
-    const control = settledSince !== undefined && tick / TICK_HZ - settledSince >= .2 ? lastContact?.player : undefined
-    const done = control !== undefined || tick === 6 * TICK_HZ
     if (samples || done) {
       const frame = { tick, ball: { ...world.ball.position },
         players: world.players.map(({ vx, vy, ...p }) => ({ ...p, speed: Math.hypot(vx, vy) })) }

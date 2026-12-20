@@ -1,0 +1,37 @@
+import { decisionTicks, recordPossession, type Observation } from './possession.ts'
+import { choose, predict, reflect, sightInput, type Network } from './pass-model.ts'
+import { passOptions, passStart } from './pass-scenarios.ts'
+import { rng } from './random.ts'
+
+// The opponent's prior run is sampled separately from the pitch geometry.
+// Its remaining duration is never part of the passer's observation.
+export const trainingRuns = [0, 4, 8, 12, 16] as const
+export function defenseFor(seed: number) {
+  return trainingRuns[Math.floor(rng(seed ^ 0xbf486821)() * trainingRuns.length)]
+}
+
+export function timingInput(seen: Observation) {
+  return reflect(sightInput(seen))
+}
+
+export function timingScores(model: Network, x: number[], i: number) {
+  const last = decisionTicks.length - 1
+  return predict(model, [...x, (last-i)/last])
+}
+
+export function timingTrial(seed: number, model: Network, runTicks = defenseFor(seed), challenge = false, mirror = false) {
+  const decisions: {tick:number, scores:number[], go:boolean, seen:Observation}[] = []
+  let stop: number = decisionTicks.length
+  const samples = recordPossession(passStart(seed,mirror,challenge), {
+    ...passOptions(0,runTicks),
+    shouldStart(seen) {
+      const i = decisions.length
+      const scores = timingScores(model,timingInput(seen),i)
+      const go = choose(scores) === 0
+      decisions.push({ tick: decisionTicks[i], scores, go, seen })
+      if (go) stop = i
+      return go
+    },
+  })
+  return { samples, decisions, runTicks, stop }
+}
