@@ -45,8 +45,8 @@ export function lighting(bowl: Bowl, conditions = afternoon) {
   // definition under the roof. Only the sun needs a shadow pass.
   const fill = new THREE.DirectionalLight(sky,conditions.fill)
   fill.position.set(-Math.sin(az),.35,Math.cos(az))
-  const mask = aperture(bowl,light)
-  return {sun:light, sky:new THREE.HemisphereLight(sky,bounce,ambient), fill, shade:receivers(mask), dome:atmosphere(direction)}
+  const {mask,sunAt} = aperture(bowl,light)
+  return {sun:light, sky:new THREE.HemisphereLight(sky,bounce,ambient), fill, shade:receivers(mask), dome:atmosphere(direction), sunAt}
 }
 
 // Use the same sun above the skylights. Draw the sky after opaque geometry so
@@ -131,7 +131,19 @@ function aperture({bays,depth,parapet,roof}: Bowl, sun: THREE.DirectionalLight) 
   const mask = new THREE.DataTexture(values,w,h,THREE.RedFormat)
   mask.magFilter = mask.minFilter = THREE.LinearFilter
   mask.needsUpdate = true
-  return mask
+  // Keep contact tints aligned with the same bilinear texels as the sun.
+  const projected = new THREE.Vector3()
+  function sunAt(x: number, z: number) {
+    const { clamp, lerp } = THREE.MathUtils
+    projected.set(x,0,z).applyMatrix4(shadow.matrix)
+    const u = clamp(projected.x*w-.5,0,w-1), v = clamp(projected.y*h-.5,0,h-1)
+    const row = Math.floor(v), a = row*w, b = Math.ceil(v)*w
+    const i = Math.floor(u), j = Math.ceil(u), t = u-i
+    const lower = lerp(values[a+i],values[a+j],t)
+    const upper = lerp(values[b+i],values[b+j],t)
+    return lerp(lower,upper,v-row)/255
+  }
+  return {mask,sunAt}
 }
 
 // Use the highlight roll-off from Three's Neutral operator without its
