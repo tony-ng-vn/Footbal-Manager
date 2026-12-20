@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Belief } from '../../../src/small-match/model.ts'
 import { play } from '../../../src/small-match/index.ts'
-import { match } from './match.ts'
+import { timeline } from '../../../src/match-view/timeline.ts'
+import { match, watchTeam } from './match.ts'
 import { makeBrain, playerMemory } from '../../../src/small-match/player.ts'
 import { support } from '../../../src/small-match/team.ts'
 import { TICK_HZ } from '../../../src/types.ts'
@@ -68,4 +69,25 @@ test('the real 3v3 player starts from the ordinary match and only the assigned s
   assert.deepEqual(game.frames[0], base.frames[0])
   assert.equal(changed.size, 3)
   assert.ok(game.frames.some((f, i) => f.ball.x !== base.frames[i].ball.x))
+})
+
+test('the match timeline can inspect the same learned decisions without affecting play', () => {
+  const seed = 42
+  const game = watchTeam(seed, 1, 'learned')
+  const bare = { ...game, frames: game.frames.map(({ beliefs, ...f }) => f) }
+  assert.deepEqual(bare, match(seed, 1, 'learned'))
+  const viewer = timeline(game)
+  const glance = game.frames.find(f => f.beliefs.some(b =>
+    b.gaze !== undefined && Math.abs(b.gaze - b.self.facing) > 1))
+  assert.ok(glance)
+  viewer.seek(glance.tick)
+  const shown = viewer.replay.frames[viewer.clock.tick]
+  assert.deepEqual(shown.players, viewer.pose().players)
+  assert.equal(shown.beliefs.length, shown.players.length)
+  for (const player of shown.players) {
+    const memory = shown.beliefs.find(b => b.self.id === player.id)
+    assert.ok(memory)
+    assert.equal(memory.tick, shown.tick)
+    assert.equal(memory.gaze === undefined, player.team === 0)
+  }
 })

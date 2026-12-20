@@ -57,6 +57,40 @@ The adapter approximates a passer and a marker from local estimates and discards
 The real player can use all perceived runners.
 We did not measure individual post-reception retention here or test an 11v11 side.
 
+## One changed run
+
+In the [seed 42 replay](README.md#inspect-the-trained-player-in-a-match), away #8 makes the first different movement request at tick 111, or 5.55 s.
+Both versions see the ball and want to open a passing lane for #9.
+The ball, players and boots are still identical.
+The destinations differ by 2.73 m.
+The player has not moved that distance.
+
+The learned turn kept teammate #7 in view two ticks longer.
+The same teammate is still in both memories at the decision, last seen 0.95 s ago for the learner and 1.05 s ago for the tracker.
+The [support rule](../../../src/small-match/team.ts) ignores runners unseen for one second.
+Swapping only #7's observation age reproduces the other destination in each direction, even with the estimated positions and velocities held fixed.
+The learner's fresher position estimate was 1.69 m from the true position, compared with 1.31 m for tracking.
+Time since a sighting is an imperfect measure of its reliability.
+
+Changing the assigned team on the same seed gives a different case.
+Home #8 first changes a chase target by only 0.0065 m at 10.15 s.
+This example establishes a route from looking to moving and says nothing about the value of the new run.
+
+I repeated this diagnostic across the eight development openings in both colours after the main test.
+Run `bash research/receiver-scanning/integration/reproduce.sh inspect SEED` for each seed from 56300000 to 56300007.
+All 16 assignments produced a different motor request and six first destinations differed by over one metre.
+For three first decisions, swapping one runner's age in both directions was enough to reproduce the alternative request.
+All three were defensive cover decisions, although the gaze policy was offered only during support or receiving.
+On 56300006 the ages crossed the cutoff at 0.95 and 1.30 seconds.
+On 56300000 and 56300002 both observations were under 0.2 seconds old.
+The hard cutoff cannot explain all the changes.
+These are exploratory first differences from 32 replayed development games, without new outcome tests.
+
+Before another training run, test how uncertainty should influence support and defensive cover.
+Compare the existing age cutoff with a gradual reduction in influence using identical private observations.
+Check whether the resulting runs still respond to genuinely new information and avoid trusting stale tracks.
+Keep the motion and contacts identical across policies.
+
 ## Reproduce
 
 From the repository root with Bash, Git history for d79c6bc and Node 24.13, run the following commands.

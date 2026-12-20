@@ -63,6 +63,45 @@ The [current animator](../../../src/body/animation.ts) has its own visual ball-f
 Do not add its turn to the recorded orientation or feed the rendered pose back into the sensor.
 UI and character integration are separate from this headless switch.
 
+## Inspect the trained player in a match
+
+To reproduce the first changed movement request for each colour on the measured simulator, run the following commands.
+
+```bash
+source cloud/env.sh
+bash research/receiver-scanning/integration/reproduce.sh inspect 42
+```
+
+The [inspector](inspect.ts) runs ball tracking and the learner from the same start.
+It checks that the ball, all players and all boots are still identical before comparing the next motor request.
+It stops at the first change in destination, facing or swing.
+The two worlds can then diverge.
+The optional age swaps in the [worked example](results.md#one-changed-run) are an offline explanation.
+No live player receives another player's memory, a counterfactual observation or the true position used to measure error.
+
+To use the current checkout, the following example passes a full learned recording to the existing Match Lab timeline.
+Both modules run under Node.
+The research model stays out of the spectator bundle.
+
+```bash
+node --input-type=module <<'JS'
+import { watchTeam } from './research/receiver-scanning/integration/match.ts'
+import { timeline } from './src/match-view/timeline.ts'
+const view = timeline(watchTeam(42, 1, 'learned'))
+view.seek(111)
+const frame = view.replay.frames[view.clock.tick]
+const player = frame.beliefs.find(b => b.self.id === 'away-8')
+console.log(player.gaze, player.others.find(p => p.id === 'away-7'))
+JS
+```
+
+The second argument is the candidate team, 0 for home or 1 for away.
+Use `body`, `track` or `learned` as the third argument.
+The opponent always looks along the torso.
+Set the fourth argument to `true` for the unfamiliar support profile.
+Use the observer's ID to match a belief to a player.
+The resulting recording is for analysis or presentation only.
+
 ## Verify
 
 ```bash

@@ -1,3 +1,4 @@
+import type { watch } from '../../../src/small-match/index.ts'
 import { simulate } from '../../../src/small-match/engine.ts'
 import { motor } from '../../../src/small-match/movement.ts'
 import { makeBrain } from '../../../src/small-match/player.ts'
@@ -17,4 +18,12 @@ export function match(seed: number, side: Team, mode: Mode, unfamiliar = false,
   }
   const rival = makeBrain(unfamiliar ? deep : support, { observe })
   return simulate({ seed, motor, brains: side === 0 ? [candidate, rival] : [rival, candidate] })
+}
+
+// Match Lab's normal replay shape, including the copies made by each brain.
+// Keep observer state outside the controllers, even when exporting a trace.
+export function watchTeam(seed: number, side: Team, mode: Mode, unfamiliar = false): ReturnType<typeof watch> {
+  const views: Belief[][] = []
+  const game = match(seed, side, mode, unfamiliar, b => (views[b.tick] ??= []).push(b))
+  return { ...game, frames: game.frames.map(f => ({ ...f, beliefs: views[f.tick] })) }
 }

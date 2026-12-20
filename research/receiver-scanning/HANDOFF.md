@@ -95,7 +95,9 @@ Keep the frozen weights out of the match for now.
 
 ## Next test
 
-Find out which sightings change a feasible action before investing in a larger policy.
+On [seed 42](integration/results.md#one-changed-run), changing only the age of a teammate's sighting from 1.05 to 0.95 seconds shifted a support target by 2.73 m.
+In three development cases the age of an earlier sighting changed defensive cover too.
+Test how uncertainty affects both decisions before investing in a larger policy.
 Measure clean receptions, possession after the first challenge, defensive turnovers, forward progress and processing cost together.
 Include a shorter run-up and a marker who trails the receiver.
 Measure the physical spread of first touches in the new motor before training.

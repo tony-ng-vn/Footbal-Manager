@@ -11,10 +11,15 @@ case "${1:-check}" in
   pilot) panels=(pilot) ;;
   measure) panels=(ordinary unfamiliar) ;;
   check) panels=(pilot ordinary unfamiliar) ;;
-  *) echo 'Use pilot, measure or check.' >&2; exit 2 ;;
+  inspect) panels=() ;;
+  *) echo 'Use pilot, measure, check or inspect [seed].' >&2; exit 2 ;;
 esac
 source "$lab/study-engine.sh" --library
 prepare_receiver_engine "$reference"
+if [[ "${1:-check}" == inspect ]]; then
+  node --single-threaded "$trial/integration/inspect.ts" "${2:-42}"
+  exit
+fi
 git archive "$reference" -- research/small-match/evaluation | tar -xf - -C "$fixture/$reference"
 node --test "$trial"/integration/*.test.ts
 for panel in "${panels[@]}"; do
