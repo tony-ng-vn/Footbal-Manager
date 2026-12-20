@@ -80,7 +80,7 @@ The moving pass at 2.539353 s used (7, 0) m/s despite (0.664, 0.359) m/s travel.
 
 The symmetric contest gave four pairs of opposing impulses over 23 ms, the first pair ±0.8811 N s. Net speed was zero. Seed 42 events 51–58 likewise comprise four pairs. The first is Home 9 then Away 7, the second is Away 7 then Home 9. Each group shares a single incident and outgoing ball. Summing the same group momentum for every member would overcount. Changing roster order preserved the contest. All fixed drills reproduced the same ball frames and impulse records with the original active players and padded rosters of two, three, six and 22. The historical 2v1 controller is separate. [The first autonomous 11v11 sample](eleven.md) is independent of these exercises.
 
-## Visual results on the same events
+## Visual results at PR 53
 
 The viewer and inspector both pass the exact replay events and display radius to `cast.prepare`. Both position the broadcast ball 145 mm above its bottom. Physical comparisons use the 110 mm sphere centred at the actual solver height. Nearest triangle gaps are signed, measured in mm. Negative means overlap. Gait only disables the optional recorded reach. All measurements repeated after reverse seeking. One Chromium 156 process, 1280 × 800 Broadcast.
 
@@ -94,3 +94,18 @@ The viewer and inspector both pass the exact replay events and display radius to
 For event 95 the shoe went from +469.67 to −1.87 mm on the display ball, and +499.46 to +25.10 mm on the smaller sphere. In the unfamiliar 1002 pass at 2.747158 s, event 3, the display gap went from +284.45 to −0.21 mm and the smaller sphere from +312.62 to +27.77 mm. The physical velocity error stayed at 5.399 m/s. The worst post-cue display gap was +21.65 mm on seed 42 event 59. The deepest was −16.00 mm on 1002 event 114. The independent 25 cm and 1.5 m misses stayed clear by 195.7 and 1189.2 mm visually and 223.2 and 1225.5 mm against the physical sphere over 457 samples each. No physics tuning follows from either sphere's mesh gap.
 
 The complete repeated `watch(42)` SHA-256 was `ebe7af3a3a778a19b550fd65313389dda760782ae0a0dfd6c3bea3e8c2bf1914`. The physical replay hashes start with `d2d8b968161b0f0b` and `4dd15841969682f1`. Each trace CSV and JSON matched byte for byte on its second run. In the live 11v11 packet at `2a178d0`, events are exact, poses are Float32 for display and private decision samples run at 5 Hz. The packet cannot prove a 120 Hz path. The integration owner declined extra fields for now. Keep the exact recorder offline.
+
+## After PR 58
+
+Repeat the commands above on [18d3067](https://github.com/tony-ng-vn/Footbal-Manager/tree/18d3067) for the original viewer with the probe installed. On [9eee3e2](https://github.com/tony-ng-vn/Footbal-Manager/tree/9eee3e2) both spheres have a **110 mm radius**. The inspection and live adapters both use the ordered events and the stage radius. The shoe is sampled from the same skinned triangles at the same time. The two centre heights can still differ because playback interpolates the ball bottom between frames and the solver records the height at impact. Neither distance is the collision solver's own clearance.
+
+| Seed | Kind and count | Median absolute gap to displayed ball, gait → recorded reach (mm) | Display range (mm) | Gap range to sphere at solver height (mm) | Display overlaps at impact | No display overlap within ±150 ms |
+|---|---|---|---|---|---:|---:|
+| 42 | 23 strikes | 281.85 → 1.40 | +0.01 … +3.31 | −0.72 … +3.28 | 0 | 23 |
+| 42 | 62 touches | 301.95 → 1.33 | −0.72 … +4.09 | −0.72 … +4.54 | 15 | 43 |
+| 1002 | 27 strikes | 290.42 → 1.22 | ≈0 … +3.36 | ≈0 … +3.35 | 1 | 25 |
+| 1002 | 73 touches | 267.43 → 1.64 | ≈0 … +4.83 | −0.31 … +4.83 | 2 | 64 |
+
+Display gaps were +0.064 mm at 42 event 95 and +2.482 mm at 1002 event 3. At the solver height they were −0.715 and +2.082 mm. The largest display separation was 1002 event 13 and the deepest overlap was 42 event 59. The +0.25 and +1.50 m offset attempts stayed clear by 223.2 and 1225.5 mm over 457 samples each.
+
+The maximum visible separation fell but **155 of 185** contacts never produced a measured display overlap, up from **87**. The overlap test counts zero or negative values before rounding. Even a hairline positive gap fails it, and an 8.33 ms sampling interval can skip a glance. All reverse seeks repeated. Both physical traces were byte-identical to the earlier build. The powered velocity discrepancy persists.
