@@ -41,3 +41,36 @@ node research/experience/trial.ts evaluate
 node --expose-gc research/experience/bench.ts
 node --test research/experience/history.test.ts
 ```
+
+## Observed results
+
+After practice against the slow defender, using the opening context gained **28 receptions** over the learned fixed delay against another slow defender.
+It rescued 66 and lost 38, a net 1.75 percentage points (approximate paired 95% interval +0.50 to +3.00).
+After a switch to a fast reaction, the same history cost **101 receptions** compared with starting immediately.
+
+| Practice | Test defender | Received / 1,600 | Rescued / lost vs immediate | Rescued / lost vs pooled |
+| --- | --- | ---: | ---: | ---: |
+| Slow | Slow | 1,455 | 98 / 52 | 66 / 38 |
+| Slow | Fast | 531 | 6 / 107 | 118 / 4 |
+| Fast | Fast | 631 | 0 / 1 | 0 / 1 |
+| Fast | Slow | 1,409 | 0 / 0 | 0 / 0 |
+
+Immediate and delayed starts respectively gave 1,409 and 1,427 receptions against the slow defender and 632 and 417 against the fast defender.
+The two histories changed 902 decisions.
+Slow practice led to 863 delays and fast practice to 39.
+
+On seed 264046 the projected crossing was between 500 and 600 ms.
+In that band the slow history had seen 198/203 delayed passes reach #7 versus 191/207 immediate passes, so #8 waited.
+The fast history had seen 12/203 versus 32/207, so #8 started immediately.
+Both worked against the slow defender.
+Against the fast defender only the immediate pass reached #7, after a deflection.
+
+A second run reproduced both files byte for byte.
+A separate check inside the live possession loop matched the fixed starts on all 68 replays across 17 openings, two histories and both defenders.
+On Node 26.15.0 and an Apple M4 Pro, 10,000 separate histories added about 4 MiB of heap and array buffers after garbage collection.
+One million synthetic choices with updates took 20.3 ms (median of five runs, excluding allocation and simulation).
+
+These intervals describe new openings with fixed practice histories.
+One practice order and two extreme defenders give little evidence for transferring a habit to a new opponent.
+Keep this out of gameplay.
+Next, vary the practice order and test how quickly recent outcomes can correct a stale preference.
