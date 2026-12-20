@@ -31,6 +31,10 @@ export type Intent = {
   reason: string
 }
 
+// Replay and diagnostics can retain an intent while the motor is still using it.
+export const copyIntent = (d: Intent): Intent =>
+  ({ ...d, target: { ...d.target }, aim: d.aim && { ...d.aim } })
+
 // A sensor can filter the simultaneous snapshot. A decision sees only its result.
 export type Sight = {
   tick: number

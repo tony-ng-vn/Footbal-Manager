@@ -1,7 +1,7 @@
 import { OFFSET } from '../possession.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
-import { contactDistance, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { copyIntent, contactDistance, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, roll, type SensorMemory } from './perception/sight.ts'
@@ -39,7 +39,7 @@ export type Choices = {
 type Options = Choices & {
   observe?: (belief: Belief) => void, adapt?: boolean, release?: Release
   pitch?: Pitch, homeDirection?: Direction, peripheral?: number, attention?: Attention
-  // The recorder consumes the observer's fresh sample synchronously, after deciding.
+  // These objects can outlive this decision. Keep only detached values in memory.
   record?: (belief: Belief, intent: Intent) => void
 }
 const plantDistance = .96
@@ -285,7 +285,7 @@ export function makeBrain(support: Support, options: Options = {}) {
         // side. This expires even if positioning or contact fails.
         const preparing = restart && !restart.waiting && distance(self, ball) <= approachDistance
         const seconds = preparing ? options.restartSetup ?? .35 : .35
-        commitment = { kick, from: ball, end: tick + Math.ceil(seconds * TICK_HZ), restart: !!restart, swinging: false }
+        commitment = { kick, from: { x: ball.x, y: ball.y }, end: tick + Math.ceil(seconds * TICK_HZ), restart: !!restart, swinging: false }
       }
       if (restart?.waiting) {
         commitment.swinging = false
@@ -339,7 +339,7 @@ export function makeBrain(support: Support, options: Options = {}) {
         gaze.target = target
       }
       if (observe) observe(structuredClone(belief))
-      options.record?.(belief, intent)
+      options.record?.(belief, copyIntent(intent))
       return intent
     }
   }

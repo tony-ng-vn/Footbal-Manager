@@ -4,6 +4,7 @@ import { contest, drill } from '../research/contact/drills.ts'
 import { stream, type MatchState } from '../src/small-match/engine.ts'
 import type { Belief, Brain, Runner, Sight } from '../src/small-match/model.ts'
 import { regulation } from '../src/eleven/formation.ts'
+import { match, reference } from '../src/eleven/match.ts'
 import { possession } from '../src/eleven/coaching.ts'
 import { squadBrain } from '../src/eleven/decisions.ts'
 
@@ -62,4 +63,27 @@ test('an unseen change of the referee restriction cannot change the taker decisi
   assert.deepEqual(play(undefined), heard)
   assert.equal(heard.first, 'taker')
   assert.equal(heard.after, undefined)
+})
+
+test('retained observation and intent objects cannot steer the next physics step', () => {
+  function replay(mutate: boolean) {
+    const samples = []
+    let target: {x: number} | undefined
+    const game = match(reference(20261220), { seconds: 3, observe(view, intent) {
+      if (view.self.id !== 'home-9') return
+      target = intent.target
+      if (mutate) {
+        if (view.ball) view.ball.x += 3
+        for (const other of view.others) other.vx += 2
+        if (intent.aim) intent.aim.y -= 2
+      }
+    } })
+    for (const { frame, events } of game) {
+      // The frame has been handed out but physics has yet to run.
+      if (mutate && target) target.x += 1
+      samples.push([frame.ball, frame.boots[frame.players.findIndex(p => p.id === 'home-9')], events])
+    }
+    return samples
+  }
+  assert.deepEqual(replay(true), replay(false))
 })

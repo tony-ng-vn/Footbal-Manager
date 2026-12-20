@@ -3,6 +3,7 @@ import { DT, type Ball } from '../physics/types.ts'
 import { OFFSET } from '../possession.ts'
 import { rng } from '../random.ts'
 import { TICK_HZ } from '../types.ts'
+import { copyIntent } from './model.ts'
 import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, MatchOptions, Team, Replay, Period, FrameImpact } from './model.ts'
 import { createOffside, type OffsideState } from './rules/offside.ts'
 import { attacks, kickoff, waitForRestart, type Placement } from './rules/boundary.ts'
@@ -121,7 +122,7 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
     }))
     const frame: MatchFrame = { tick, score: [...score], control, restart: copyRestart(restart), ball: { ...position },
       players: players.map(p => ({ ...p, speed: Math.hypot(p.vx, p.vy) })),
-      intents: intents.map(d => ({ ...d, target: { ...d.target }, aim: d.aim && { ...d.aim } })),
+      intents: intents.map(copyIntent),
       boots: boots.map(b => ({ ...b })) }
     eventCount += events.length
     yield { frame, events, frameHits }

@@ -28,7 +28,7 @@ export function makeRunReader({ samples, continuation } = runMemory()) {
         }
         samples.delete(p.id)
       }
-      if (Math.hypot(p.vx, p.vy) > 1) samples.set(p.id, { tick, start: p })
+      if (Math.hypot(p.vx, p.vy) > 1) samples.set(p.id, { tick, start: { ...p } })
     }
     return continuation
   }
