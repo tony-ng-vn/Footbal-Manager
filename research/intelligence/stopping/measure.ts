@@ -7,7 +7,7 @@ import { passStart, passOptions } from '../../../src/pass-scenarios.ts'
 import { timings } from '../../../src/pass-model.ts'
 import { trainingRuns, defenseFor, timingInput } from '../../../src/stopping.ts'
 import { scanTimings, outcome } from '../../../src/timing-traces.ts'
-import { rng } from '../../../src/random.ts'
+import { intermediateFor } from './comparison.ts'
 import { decide, delay, type Frozen, type Model } from './policies.ts'
 
 const samples = {
@@ -51,7 +51,7 @@ for (let seed = first; seed < first + count; seed++) {
   if (group === 'matched') {
     for (const runTicks of trainingRuns) rows.push(row(seed,runTicks))
   } else {
-    const run = group === 'intermediate' ? [2,6,10,14][Math.floor(rng(seed ^ 0xbf486821)() * 4)] : defenseFor(seed)
+    const run = group === 'intermediate' ? intermediateFor(seed) : defenseFor(seed)
     rows.push(row(seed,run))
   }
 }

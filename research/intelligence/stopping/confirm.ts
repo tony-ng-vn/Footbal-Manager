@@ -8,6 +8,7 @@ import { decisionTicks, finishPossession } from '../../../src/possession.ts'
 import { timingInput, trainingRuns } from '../../../src/stopping.ts'
 import { outcome } from '../../../src/timing-traces.ts'
 import { TICK_HZ } from '../../../src/types.ts'
+import { compare } from './comparison.ts'
 import { decide, type Frozen } from './policies.ts'
 
 type Row = { seed:number, run:number, x:number[][], outcomes:ReturnType<typeof outcome>[] }
@@ -41,31 +42,6 @@ function play(row:Row, long:boolean) {
   return { now:0, wait:1, original:decide(repeated,row.x), opening:initial, adaptive:selected }
 }
 type Choice = ReturnType<typeof play>
-
-// Conditional two-sided sign test on continuous independent openings with
-// discordant binary outcomes. Never use this for five linked copies.
-function exact(wins:number, losses:number) {
-  const n = wins+losses
-  let p = 2**(-n), sum = p
-  for (let k=1; k<=Math.min(wins,losses); k++) {
-    p *= (n-k+1)/k
-    sum += p
-  }
-  return Math.min(1,2*sum)
-}
-function compare(a:boolean[],b:boolean[],copies:number) {
-  let wins=0, losses=0
-  const values = a.map((hit,i) => {
-    if (hit && !b[i]) wins++
-    if (b[i] && !hit) losses++
-    return Number(hit)-Number(b[i])
-  })
-  const groups = Array.from({length:values.length/copies},(_,i)=>mean(values.slice(i*copies,(i+1)*copies)))
-  const delta = mean(groups)
-  const se = Math.sqrt(mean(groups.map(v=>(v-delta)**2))/(groups.length-1))
-  return {wins,losses,delta:round(delta),ci95:se ? [round(delta-1.96*se),round(delta+1.96*se)] : null,
-    p:copies === 1 && wins+losses<1024 ? exact(wins,losses) : null}
-}
 
 function summarize(rows:Row[], choices:Choice[], copies:number) {
   const hits = (k:keyof Choice) => rows.map((r,i)=>r.outcomes[choices[i][k]].received)
