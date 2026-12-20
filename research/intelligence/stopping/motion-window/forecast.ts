@@ -16,11 +16,12 @@ function limit(vx: number, vy: number, maximum: number) {
 
 // An interval's mean velocity is at its midpoint under constant acceleration.
 // Return a mean for the next interval, without altering the player's tracks.
-export function combined(short: Velocity, long: Velocity) {
+export function combined(short: Velocity, long: Velocity, horizon = seconds) {
+  assert(Number.isFinite(horizon) && horizon >= 0)
   const { vx, vy } = short
   if (Math.hypot(vx, vy) > limits.speed) return { vx, vy }
   const separation = (earlier - recent) / 2
-  const dt = (seconds + recent) / 2
+  const dt = (horizon + recent) / 2
   const a = limit((vx - long.vx) / separation, (vy - long.vy) / separation, limits.acceleration)
   return limit(vx + dt * a.vx, vy + dt * a.vy, limits.speed)
 }
@@ -37,14 +38,14 @@ export function clearance(a: Point, b: Point, players: Point[]) {
   }))
 }
 
-export function forecast(a: Point, b: Point, late: Rival[], early: Rival[]) {
+export function forecast(a: Point, b: Point, late: Rival[], early: Rival[], horizon = seconds) {
   const point = ({ x, y }: Point) => ({ x, y })
-  const project = (p: Rival) => ({ x: p.x + seconds * p.vx, y: p.y + seconds * p.vy })
+  const project = (p: Rival) => ({ x: p.x + horizon * p.vx, y: p.y + horizon * p.vy })
   const ids = late.map(p => p.id)
   assert.ok(ids.length && new Set(ids).size === ids.length)
   assert.deepEqual(early.map(p => p.id), ids)
   assert.deepEqual(early.map(point), late.map(point))
-  const both = late.map((p, i) => project({ ...p, ...combined(p, early[i]) }))
+  const both = late.map((p, i) => project({ ...p, ...combined(p, early[i], horizon) }))
   return { a: point(a), b: point(b), ids, combined: clearance(a, b, both), early: clearance(a, b, early.map(project)),
     late: clearance(a, b, late.map(project)), still: clearance(a, b, late) }
 }
