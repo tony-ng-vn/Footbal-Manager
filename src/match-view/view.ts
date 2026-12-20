@@ -1,0 +1,388 @@
+import './style.css'
+import { watch } from '../small-match/index.ts'
+import { TICK_HZ, type Player } from '../types.ts'
+import type { MatchEvent, Point } from '../small-match/model.ts'
+import { scene } from './scene.ts'
+import { timeline } from './timeline.ts'
+
+type Match = ReturnType<typeof watch>
+type MatchFrame = Match['frames'][number]
+
+const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
+const select = (id: string) => byId<HTMLSelectElement>(id)
+const button = (id: string) => byId<HTMLButtonElement>(id)
+const text = (id: string, s: string) => {
+  const node = byId(id)
+  if (node.textContent !== s) node.textContent = s
+}
+const team = ['Amber', 'Cobalt']
+const name = (p: Player) => team[p.team] + ' #' + p.number
+const metres = (value: number) => (Math.round(value * 10) / 10).toFixed(1)
+const point = (p: Point) => '(' + metres(p.x) + ', ' + metres(p.y) + ') m'
+const pace = (v: number) => v.toFixed(1) + ' m/s'
+const two = (value: number) => String(value).padStart(2, '0')
+
+function stamp(seconds: number, precise = true) {
+  const n = Math.round(seconds * 100)
+  return two(Math.floor(n / 6000)) + ':' + two(Math.floor(n / 100) % 60) + (precise ? '.' + two(n % 100) : '')
+}
+
+function eventLabel(event: MatchEvent, players: Player[]) {
+  const player = players.find(p => p.id === event.player)
+  const who = player && player.team === event.team ? name(player) : team[event.team]
+  const title = event.restart ?? event.kind
+  const action = event.action ? ' (' + event.action + ')' : ''
+  return stamp(event.time) + '  ' + who + '  ' + title[0].toUpperCase() + title.slice(1) + action
+}
+
+function beliefAt(frame: MatchFrame, i: number) {
+  return frame.beliefs.find(b => b.self.id === frame.players[i]?.id)
+}
+
+function inspect(frames: MatchFrame[], tick: number, i: number, event?: MatchEvent) {
+  const frame = frames[tick], p = frame.players[i], decision = frame.intents[i], boot = frame.boots[i]
+  text('tick', 'Tick ' + tick)
+  text('action', decision.action)
+  text('reason', decision.reason)
+  text('move', point(decision.target))
+  text('destination', decision.aim ? point(decision.aim) : 'None')
+  text('request', pace(decision.swing))
+  text('actual', point(frame.ball))
+  text('position', point(p))
+  text('pace', pace(Math.hypot(p.vx, p.vy)))
+  text('plant', ['Left', 'Neither', 'Right'][boot.plant + 1])
+  text('boot', point(boot))
+  text('swing', pace(boot.swing))
+
+  const belief = beliefAt(frame, i)
+  byId('perception').hidden = !belief
+  if (belief) {
+    const ball = belief.ball
+    let sight = 'No ball in view or memory.'
+    if (belief.restart) {
+      sight = 'Restart spot announced at ' + point(belief.restart.spot) + '.'
+      if ('waiting' in belief.restart && belief.restart.waiting) sight += ' Waiting for the whistle.'
+    }
+    else if (ball && !ball.age) sight = 'Ball visible at ' + point(ball) + '.'
+    else if (ball) {
+      const then = frames[tick - Math.round(ball.age * TICK_HZ)]
+      const last = then && beliefAt(then, then.players.findIndex(q => q.id === p.id))
+      const source = last?.restart ? 'Spot announced' : 'Last seen'
+      const where = last?.ball ? ' at ' + point(last.ball) : ''
+      sight = source + ' ' + ball.age.toFixed(2) + ' s ago' + where + '. Estimated now at ' + point(ball) + '.'
+    }
+    if ('restrictedPlayer' in belief && belief.restrictedPlayer === p.id) {
+      sight += ' Another player must touch the ball first.'
+    }
+    text('sighting', sight)
+    const visible = (ally: boolean) => belief.others.filter(q => !q.age && (q.team === p.team) === ally)
+      .map(q => '#' + q.number).join(', ') || 'None'
+    text('allies', visible(true))
+    text('rivals', visible(false))
+  }
+  text('detail', event ? eventLabel(event, frame.players) + ' at ' + point(event.position) +
+    (event.speed === undefined ? '.' : '. Ball speed after contact was ' + pace(event.speed) + '.') : 'No event yet.')
+}
+
+export function mount() {
+  const canvas = byId<HTMLCanvasElement>('pitch')
+  const seed = byId<HTMLInputElement>('seed'), seek = byId<HTMLInputElement>('seek')
+  const subject = select('subject'), events = select('event'), panel = byId('panel')
+  const error = byId('error')
+  let view: ReturnType<typeof scene>, run: ReturnType<typeof timeline<Match>>
+  let overhead = false, pending = false, last = 0, painted = -1
+  const labels = new Map<string, HTMLButtonElement>()
+  const hits = new Map<string, Point>()
+
+  function enable(ready: boolean) {
+    for (const id of ['play', 'inspect', 'previous', 'next', 'forward', 'back']) button(id).disabled = !ready
+    seek.disabled = subject.disabled = select('speed').disabled = events.disabled = !ready
+    button('camera').disabled = !ready || view.flat
+    for (const label of labels.values()) label.disabled = !ready
+    error.hidden = ready
+  }
+
+  function fail(reason: unknown) {
+    run?.clock.setPaused(true)
+    enable(false)
+    error.textContent = reason instanceof Error ? reason.message : 'Unable to load this match.'
+    text('status', 'Stopped')
+  }
+
+  function schedule() {
+    if (!pending) requestAnimationFrame(draw)
+    pending = true
+  }
+
+  function refresh() {
+    painted = -1
+    last = performance.now()
+    schedule()
+  }
+
+  function fit() {
+    view.fit(overhead)
+    if (run && error.hidden) refresh()
+  }
+
+  function open(show: boolean) {
+    panel.hidden = !show
+    button('inspect').setAttribute('aria-expanded', String(show))
+    // A goal and its restart can share this tick. Keep a paused event selected.
+    if (show && !run.clock.paused) run.seek(run.clock.tick)
+    fit()
+  }
+
+  // At phone scale two 44px tap areas can overlap. Resolve a body tap to
+  // its nearest player, while preserving direct label and keyboard selection.
+  function pick(e: MouseEvent, id: string) {
+    if (e.detail && e.target === e.currentTarget) {
+      const rect = canvas.getBoundingClientRect()
+      let best = Infinity
+      for (const [key, p] of hits) {
+        const d = Math.hypot(e.clientX - rect.left - p.x, e.clientY - rect.top - p.y)
+        if (d < best) { best = d; id = key }
+      }
+    }
+    subject.value = id
+    open(true)
+  }
+
+  function shirts(players: Player[]) {
+    const heads = players.map(p => {
+      const body = view.project(p, .9)
+      hits.set(p.id, body)
+      const offset = Math.max(12, body.y - view.project(p, 2.15).y + 5)
+      return { id: p.id, ...body, offset, top: body.y - offset }
+    })
+    for (const p of heads) {
+      let dx = 0
+      for (const q of heads) {
+        if (q === p || p.top < q.top - 18 || p.top > q.y + q.offset + 15) continue
+        const side = p.x === q.x ? (p.id > q.id ? 1 : -1) : Math.sign(p.x - q.x)
+        dx += side * Math.max(0, 19 - Math.abs(p.x - q.x))
+      }
+      const label = labels.get(p.id)!
+      label.style.translate = p.x + 'px ' + p.y + 'px'
+      label.style.setProperty('--offset', p.offset + 'px')
+      label.firstElementChild!.setAttribute('style', 'translate: ' + Math.max(-23, Math.min(23, dx)) + 'px')
+    }
+  }
+
+  function load(value: number) {
+    try {
+      const next = timeline(watch(value))
+      const { players } = next.replay.frames[0]
+      const previous = subject.value
+      run = next
+      run.clock.setSpeed(Number(select('speed').value))
+      seed.value = String(value)
+      seek.max = String(run.end)
+      text('duration', stamp(run.end / TICK_HZ, false))
+      subject.replaceChildren()
+      labels.clear()
+      hits.clear()
+      for (const p of players) {
+        subject.add(new Option(name(p), p.id))
+        const label = document.createElement('button')
+        label.className = p.team ? 'away' : 'home'
+        label.setAttribute('aria-label', 'Inspect ' + name(p))
+        label.append(document.createElement('span'))
+        label.firstElementChild!.textContent = String(p.number)
+        label.onclick = e => pick(e, p.id)
+        labels.set(p.id, label)
+      }
+      subject.value = labels.has(previous) ? previous : next.replay.frames[0].restart?.taker ?? players[0].id
+      byId('numbers').replaceChildren(...labels.values())
+      const marks: HTMLElement[] = []
+      events.replaceChildren(new Option('Match events', '-1'))
+      events.options[0].disabled = true
+      run.replay.events.forEach((e, i) => {
+        events.add(new Option(eventLabel(e, players), String(i)))
+        if (e.kind !== 'strike' && e.kind !== 'goal') return
+        const mark = document.createElement('i')
+        mark.style.left = 100 * e.time * TICK_HZ / (run.end || 1) + '%'
+        marks.push(mark)
+      })
+      byId('marks').replaceChildren(...marks)
+      enable(true)
+      events.disabled = !run.replay.events.length
+      fit()
+      last = 0
+    } catch (e) { fail(e) }
+  }
+
+  function update(frame: MatchFrame, i: number) {
+    const { tick, paused } = run.clock
+    const index = run.eventIndex(), event = run.replay.events[index]
+    const finished = tick === run.end
+    const action = finished ? 'Replay' : paused ? 'Play' : 'Pause'
+    button('play').setAttribute('aria-label', action)
+    button('play').title = action + ' (Space)'
+    byId('play-icon').setAttribute('d', paused ? 'M6 3v18l15-9z' : 'M5 4h5v16H5zM14 4h5v16h-5z')
+    text('score', frame.score.join(' - '))
+    text('status', finished ? 'Full time' : paused ? 'Paused' : 'Playing')
+    byId('status').classList.toggle('playing', !paused)
+    const control = frame.players.find(p => p.id === frame.control)
+    text('control', frame.restart ? team[frame.restart.team] + ' ' + frame.restart.kind :
+      control ? name(control) + ' in control' : 'Loose ball')
+    text('time', stamp(tick / TICK_HZ))
+    seek.value = String(tick)
+    seek.setAttribute('aria-valuetext', (tick / TICK_HZ).toFixed(2) + ' seconds')
+    seek.style.setProperty('--percent', 100 * tick / (run.end || 1) + '%')
+    events.value = String(index)
+    button('previous').disabled = index < 0 || (index === 0 && run.ticks[0] === tick)
+    button('next').disabled = index + 1 >= run.replay.events.length
+    button('back').disabled = tick === 0
+    button('forward').disabled = finished
+    const goal = run.replay.events.findLast(e => e.kind === 'goal' && e.time <= tick / TICK_HZ)
+    const notice = finished ? 'Full time' : goal && tick / TICK_HZ - goal.time < 1.6 ? 'Goal for ' + team[goal.team] : ''
+    byId('notice').hidden = !notice
+    text('notice', notice)
+    if (!panel.hidden) inspect(run.replay.frames, tick, i, event)
+    for (const [id, label] of labels) label.setAttribute('aria-pressed', String(!panel.hidden && id === subject.value))
+    dot('spot', paused && run.ticks[index] === tick ? event?.position : undefined)
+  }
+
+  function dot(id: string, point?: Point) {
+    const circle = byId(id)
+    circle.toggleAttribute('hidden', !point)
+    if (!point) return
+    const p = view.project(point)
+    circle.setAttribute('cx', String(p.x))
+    circle.setAttribute('cy', String(p.y))
+  }
+
+  function line(id: string, from: Point, to?: Point) {
+    const path = byId(id)
+    path.toggleAttribute('hidden', !to)
+    if (!to) return
+    const a = view.project(from), b = view.project(to)
+    path.setAttribute('x1', String(a.x))
+    path.setAttribute('y1', String(a.y))
+    path.setAttribute('x2', String(b.x))
+    path.setAttribute('y2', String(b.y))
+  }
+
+  function draw(now: number) {
+    pending = false
+    if (!error.hidden) return
+    try {
+      const { clock, replay } = run
+      if (last) clock.advance(Math.max(0, now - last))
+      const frame = replay.frames[clock.tick], pose = run.pose()
+      const i = Math.max(0, frame.players.findIndex(p => p.id === subject.value))
+      view.draw(pose)
+      shirts(pose.players)
+      byId('plan').toggleAttribute('hidden', panel.hidden)
+      if (!panel.hidden) {
+        const intent = frame.intents[i]
+        line('run', pose.players[i], intent.target)
+        dot('target', intent.target)
+        line('shot', beliefAt(frame, i)?.ball ?? pose.ball, intent.aim)
+        dot('aim', intent.aim)
+        dot('foot', pose.boots[i])
+      }
+      if (painted !== clock.tick) update(frame, i)
+      painted = clock.tick
+      last = last ? now : performance.now()
+      if (!clock.paused) schedule()
+    } catch (e) { fail(e) }
+  }
+
+  function jump(index: number) {
+    const event = run.replay.events[index]
+    if (!event) return
+    run.jump(index)
+    if (event.player && labels.has(event.player)) subject.value = event.player
+    refresh()
+  }
+
+  function go(tick: number) {
+    run.seek(tick)
+    refresh()
+  }
+
+  select('scenario').onchange = () => location.assign('/' + select('scenario').value)
+  window.addEventListener('pageshow', () => { select('scenario').value = '' })
+  document.addEventListener('visibilitychange', () => { last = performance.now() })
+  button('play').onclick = () => {
+    if (!run.clock.paused) return go(run.clock.tick)
+    if (run.clock.tick === run.end) run.seek(0)
+    run.clock.setPaused(false)
+    refresh()
+  }
+  seek.oninput = () => go(seek.valueAsNumber)
+  button('back').onclick = () => go(run.clock.tick - 1)
+  button('forward').onclick = () => go(run.clock.tick + 1)
+  select('speed').onchange = e => {
+    run.clock.setSpeed(Number((e.target as HTMLSelectElement).value))
+    refresh()
+  }
+  events.onpointerdown = () => { if (!run.clock.paused) go(run.clock.tick) }
+  events.onchange = () => jump(Number(events.value))
+  button('previous').onclick = () => {
+    const i = run.eventIndex()
+    jump(run.ticks[i] === run.clock.tick ? i - 1 : i)
+  }
+  button('next').onclick = () => jump(run.eventIndex() + 1)
+  button('inspect').onclick = () => open(panel.hidden)
+  button('close').onclick = () => { open(false); button('inspect').focus() }
+  subject.onchange = refresh
+  button('camera').onclick = () => {
+    overhead = !overhead
+    button('camera').setAttribute('aria-pressed', String(overhead))
+    text('angle', overhead ? 'Overhead' : 'Wide')
+    fit()
+  }
+  byId('replay').onsubmit = event => {
+    event.preventDefault()
+    load(seed.valueAsNumber)
+    if (error.hidden) {
+      const url = new URL(location.href)
+      url.searchParams.set('seed', seed.value)
+      history.replaceState(null, '', url)
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (!run || !error.hidden || e.altKey || e.metaKey || e.ctrlKey) return
+    if (e.code === 'Escape' && !panel.hidden) return button('close').click()
+    if ((e.target as HTMLElement).matches('input,select')) return
+    if (e.code === 'Space' && (e.target as HTMLElement).matches('button,a')) return
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') go(run.clock.tick + (e.code === 'ArrowLeft' ? -1 : 1))
+    else {
+      const ids: Record<string, string> = { Space: 'play', KeyI: 'inspect', F3: 'inspect', KeyC: 'camera', KeyR: 'apply' }
+      if (!ids[e.code]) return
+      button(ids[e.code]).click()
+    }
+    e.preventDefault()
+  })
+  try {
+    view = scene(canvas)
+    if (view.flat) {
+      button('camera').disabled = true
+      text('angle', '2D view')
+      button('camera').title = 'WebGL 2 unavailable. Showing an overhead map.'
+    }
+    canvas.addEventListener('webglcontextlost', e => {
+      e.preventDefault()
+      fail(new Error('The 3D view was interrupted. Reload the page if it does not recover.'))
+    })
+    canvas.addEventListener('webglcontextrestored', () => { enable(true); fit() })
+    const raw = new URLSearchParams(location.search).get('seed')
+    const value = Number(raw)
+    load(raw?.trim() && Number.isInteger(value) && value >= 0 && value <= Number(seed.max) ? value : seed.valueAsNumber)
+    if (import.meta.env.DEV) {
+      Object.assign(window, { __MATCH__: {
+        getState: () => ({ scenario: run.clock.scenario.id, seed: run.clock.seed,
+          paused: run.clock.paused, speed: run.clock.speed, ...structuredClone(run.replay.frames[run.clock.tick]) }),
+        pause: () => go(run.clock.tick),
+        resume: () => { if (run.clock.paused) button('play').click() },
+        step: (ticks = 1) => go(run.clock.tick + ticks),
+        restart: (value = run.clock.seed) => load(value),
+      } })
+    }
+    new ResizeObserver(fit).observe(canvas)
+  } catch (e) { button('apply').disabled = true; fail(e) }
+}
