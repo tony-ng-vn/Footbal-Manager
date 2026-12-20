@@ -1,0 +1,150 @@
+import { TICK_HZ } from '../../src/types.ts'
+import { DT, type Ball } from '../../src/physics/types.ts'
+import { OFFSET } from '../../src/possession.ts'
+import { rng } from '../../src/random.ts'
+import { motor } from '../../src/small-match/movement.ts'
+import { stepBall } from '../../src/small-match/rules/contact.ts'
+import type { Boot, Intent, Point, Runner } from '../../src/small-match/model.ts'
+import { bearing, capture, complete, gap, glance, memory, normal, wrap, type Lens, type Look, type Mind } from './perception.ts'
+import { marker, pass, receive, shift, type Press, type Response } from './players.ts'
+import type { Attention } from './attention.ts'
+
+export type Panel = 'standard' | 'cut' | 'follow' | 'fast' | 'slowGaze' | 'sprint'
+export const decisionTicks = 4
+const substeps = Math.round(1 / (TICK_HZ * DT))
+const hz = TICK_HZ * substeps
+
+function runner(n: number, p: Point, facing: number): Runner {
+  return { id: String(n), number: n, team: n === 3 ? 1 : 0, keeper: false, ...p, facing, vx: 0, vy: 0 }
+}
+
+export function opening(seed: number, panel: Panel = 'standard') {
+  const random = rng(seed)
+  const y = 8 * random() - 4
+  const distance = panel === 'fast' ? 6 + random() * 3 : 9 + random() * 5
+  const receiver = runner(7, { x: 4, y }, Math.PI)
+  const spot = { x: receiver.x - distance, y }
+  const direction = bearing(spot, { x: receiver.x, y: y + (random() * 2 - 1) * 1.25 })
+  const passer = runner(8, shift(spot, direction, -1.05 - random() * 1.8), direction)
+  const power = (panel === 'fast' ? 10 : 8) + 2 * random()
+  const side = random() < .5 ? -1 : 1
+  const defender = runner(3, { x: receiver.x - 1.5 + 5 * random(), y: y + side * (1.7 + 4 * random()) }, Math.PI)
+  defender.facing = bearing(defender, spot)
+  const press: Press = { style: panel === 'cut' || panel === 'follow' ? panel : 'close',
+    delay: Math.floor(random() * 7), space: .9 + 2.1 * random(), shade: 2 * random() - .6 }
+  const ball: Ball = { position: { ...spot, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 } }
+  const lens: Lens = panel === 'slowGaze' ? { ...normal, rate: normal.rate * .7 } : normal
+  return { receiver, passer, defender, power, direction, ball, press, lens, pace: panel === 'sprint' ? 6 : 2 }
+}
+
+export type Start = ReturnType<typeof opening>
+type Frame = { tick: number, players: Runner[], ball: Point, boots: Point[], mind: Mind, look: Look, intent: Intent }
+type Event = { time: number, who: number, kind: 'touch' | 'strike' | 'control' | 'out', speed?: number }
+type Options = { record?: boolean, response?: Response, forgetDefender?: boolean }
+export type Scan = { at: number, side: Look, back: number | null, blind: number }
+const point = ({ x, y }: Point) => ({ x, y })
+
+export function play(start: Start, attention: Attention, options: Options = {}) {
+  const { lens, direction, power } = start
+  const passer = { ...start.passer }, self = { ...start.receiver }, defender = { ...start.defender }
+  const players = [passer, self, defender]
+  const home = point(self)
+  let ball = start.ball // stepBall returns a new state. It never mutates the opening.
+  const move = motor(), defend = marker(start.press), remember = memory()
+  let boots: Boot[] = players.map(p => ({ ...shift(p, p.facing, OFFSET), swing: 0, plant: -1, phase: 0 }))
+  const spent = new Set<number>()
+  const events: Event[] = [], frames: Frame[] = []
+  let gaze = self.facing, look: Look = 0
+  let kick: number | null = null, touch: number | null = null, rival: number | null = null
+  let control: number | null = null, defenderControl: number | null = null
+  let firstSpeed: number | null = null, firstGap: number | null = null
+  let last = -1, stable = 0, secured = false, out = false, disrupted = false
+  const scans: Scan[] = []
+  let away: Scan | undefined
+  let blindFrames = 0, preFrames = 0, knew = false
+  let end = 0
+  for (let tick = 0; tick <= 4.5 * TICK_HZ; tick++) {
+    const path = { ...point(ball.position), vx: ball.velocity.x, vy: ball.velocity.y }
+    const mind = attention.complete ? complete(self, gaze, path, passer, defender)
+      : remember(tick, capture({ self, passer, defender, ball: path }, gaze, lens))
+    if (options.forgetDefender && mind.defender?.age) delete mind.defender
+    const terminal = tick === 4.5 * TICK_HZ || out || defenderControl !== null ||
+      (control !== null && end >= control + .6 - 1e-8)
+    // Record achieved looks before changing the command. This is a one-way
+    // measurement. Only the scorer can see the actual ball bearing.
+    if (touch === null && rival === null && !terminal) {
+      const angle = wrap(gaze - bearing(self, path))
+      preFrames++
+      if (!mind.ball || mind.ball.age > 0) blindFrames++
+      if (mind.defender) knew = true
+      if (!away && look && Math.abs(angle) >= Math.PI / 3 - 1e-8) {
+        away = { at: tick / TICK_HZ, side: angle > 0 ? 1 : -1, back: null, blind: 0 }
+        scans.push(away)
+      }
+      if (away && Math.abs(angle) > lens.edge) away.blind++
+      if (away && Math.abs(angle) <= lens.focus) {
+        away.back = tick / TICK_HZ
+        away = undefined
+      }
+    }
+    // Own boot contact is tactile. After it all players track the ball.
+    if (touch !== null) look = 0
+    else if (!terminal && tick % decisionTicks === 0) look = attention.decide(mind, tick / decisionTicks)
+    const intent = receive(mind, home, touch !== null, options.response ?? {})
+    if (options.record) frames.push({ tick, players: players.map(p => ({ ...p })), ball: point(path),
+      boots: boots.map(point), mind, look, intent })
+    if (terminal) break
+    const centre = mind.ball ? bearing(self, mind.ball) : self.facing
+    const intents = [pass(passer, direction, power, kick !== null, start.pace), intent,
+      defend(tick, defender, self, passer, path)]
+    for (let i = 0; i < substeps; i++) {
+      const step = tick * substeps + i
+      const previous = boots
+      boots = move(players, intents)
+      const result = stepBall(ball, players, intents, { start: previous, end: boots, spent }, last === 2 ? 1 : 0)
+      ball = result.ball
+      end = (step + 1) / hz
+      for (const hit of result.contacts) {
+        const time = (step + hit.fraction) / hz
+        if (hit.index !== last) stable = 0
+        last = hit.index
+        if (control !== null && last !== 1) disrupted = true
+        if (last === 0 && hit.kind === 'strike') kick ??= time
+        if (last === 1 && touch === null) { touch = time; firstSpeed = hit.speed }
+        if (last === 2) rival ??= time
+        events.push({ time, who: players[last].number, kind: hit.kind, speed: hit.speed })
+      }
+      if (result.exit) {
+        out = true
+        events.push({ time: (step + result.exit.fraction) / hz, who: players[last]?.number ?? 0, kind: 'out' })
+        break
+      }
+      if (touch !== null && firstGap === null && end >= touch + .2) firstGap = gap(self, ball.position)
+      if (last < 1) continue
+      // Same sustained control diagnostic as small-match/engine.ts.
+      const p = players[last]
+      const close = ball.position.z < .12 && gap(p, ball.position) < .85 &&
+        Math.hypot(p.vx - ball.velocity.x, p.vy - ball.velocity.y) < 1.6
+      stable = close ? stable + 1 : 0
+      if (stable === Math.round(.2 * hz) + 1) {
+        events.push({ time: end, who: p.number, kind: 'control' })
+        if (last === 1) control ??= end
+        else defenderControl ??= end
+      }
+      if (control !== null && end >= control + .6 - 1e-8) {
+        secured = last === 1 && stable > .2 * hz && !disrupted
+        break
+      }
+    }
+    gaze = glance(gaze, self.facing, look, lens, centre)
+  }
+  const received = kick !== null && control !== null && touch !== null && touch >= kick && control - touch <= 1
+  const outcome = {
+    kick, touch, rival, control, defenderControl, firstSpeed, firstGap, out, end,
+    received, retained: received && secured, clean: received && (rival === null || rival > control!),
+    intercepted: rival !== null && (touch === null || rival < touch),
+    scans, blindFrames, preFrames, knew,
+  }
+  return { outcome, frames, events }
+}
+export type Outcome = ReturnType<typeof play>['outcome']
