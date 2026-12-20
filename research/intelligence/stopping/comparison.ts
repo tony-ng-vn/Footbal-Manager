@@ -22,13 +22,13 @@ export function pairedTrial(seed: number, runTicks: number) {
       return true
     }}))
     if (results.has(slot)) assert.deepEqual(result, results.get(slot))
-    results.set(slot, result)
+    results.set(slot, Object.freeze(result))
     return { slot, result }
   }
   function fixed(slot: number) {
     if (decisionTicks[slot] === undefined) throw new RangeError('Expected a legal start slot')
     const result = results.get(slot) ?? outcome(finishPossession(start, passOptions(decisionTicks[slot], runTicks)))
-    results.set(slot, result)
+    results.set(slot, Object.freeze(result))
     return { slot, result }
   }
   return { live, fixed }

@@ -7,7 +7,7 @@ import { decisionTicks } from '../../src/possession.ts'
 import { readPass } from '../../src/pass-forecast.ts'
 import { decide, type Frozen, type Model } from '../intelligence/stopping/policies.ts'
 import { compare } from '../intelligence/stopping/paired.ts'
-import { intermediateFor } from '../intelligence/stopping/comparison.ts'
+import { intermediateFor, pairedTrial } from '../intelligence/stopping/comparison.ts'
 import { play, summarize } from './evaluate.ts'
 
 const load = (name: string) => JSON.parse(readFileSync('research/intelligence/stopping/results/' + name + '.json', 'utf8'))
@@ -22,6 +22,14 @@ test('decisions use the trainer ranking even when both displayed probabilities r
   const repeated = { w1: [Array(7).fill(0)], b1: [0], w2: [[0], [0]], b2: [39, 47] }
   assert.equal(decide({ ...models.repeated, weights: repeated }, trace.x), decisionTicks.length)
   assert.equal(timingTrial(101001, repeated).stop, decisionTicks.length)
+})
+
+test('a reader cannot rewrite a physical outcome shared with a baseline', () => {
+  const trial = pairedTrial(102000, 8)
+  const { result } = trial.live(() => true)
+  const before = result.received
+  Reflect.set(result, 'received', !before)
+  assert.equal(trial.fixed(0).result.received, before)
 })
 
 test('live choices agree with independent counterfactual outcomes including expiry', () => {
