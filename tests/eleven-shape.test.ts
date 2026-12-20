@@ -3,7 +3,7 @@ import test from 'node:test'
 import { TICK_HZ } from '../src/types.ts'
 import { DT } from '../src/physics/types.ts'
 import { motor } from '../src/small-match/movement.ts'
-import { intensity } from '../src/eleven/coaching.ts'
+import { intensity, possession } from '../src/eleven/coaching.ts'
 import { squadBrain } from '../src/eleven/decisions.ts'
 import { regulation } from '../src/eleven/formation.ts'
 import type { Runner, Sight, Team } from '../src/small-match/model.ts'
@@ -97,4 +97,31 @@ test('a player can step out of an occluded sight line without following a hidden
   assert.deepEqual(near.scans.slice(0, far.scans.length), far.scans)
   assert(near.scans.length < TICK_HZ * 2, 'the player should clear the obstruction')
   assert(Math.abs(near.self.facing) < Math.PI, 'avoid a full spin')
+})
+
+test('a deep defender can step when the vacated channel is covered, and hold if it opens', () => {
+  // Two colleagues already cover the space but are level with or slightly
+  // ahead of this player. Repeat from the opposite end with the other team.
+  for (const team of [0, 1] as const) {
+    const sign = team === 0 ? 1 : -1
+    const other = team === 0 ? 1 : 0
+    function build(cover: boolean, threat: boolean) {
+      const player = (side: Team, number: number, x: number, y: number) =>
+        ({ ...runner(side, number, sign*x, sign*y), facing: sign === 1 ? 0 : Math.PI })
+      const decide = squadBrain(team, 1, regulation, possession, new Map())()
+      const self = player(team, 4, -18, 6)
+      const others = [player(team, 6, 3.5, -1), player(team, 3, -16, -15)]
+      if (cover) others.push(player(team, 5, -15, 0), player(team, 2, -16, 16))
+      if (threat) others.push(player(other, 7, -17, 8))
+      let move
+      for (let tick = 0; tick < 2 * TICK_HZ; tick++) {
+        move = decide({ tick, self, others, ball: { x: sign * 4, y: 0, vx: 0, vy: 0 }, justTouched: false })
+      }
+      assert.equal(move!.action, 'support')
+      return sign * move!.target.x
+    }
+    const released = build(true, false)
+    assert(released > build(false, false) + 4, 'offer a midfield option when the area is protected')
+    assert(released > build(true, true) + 4, 'recognise the runner behind the cover')
+  }
 })

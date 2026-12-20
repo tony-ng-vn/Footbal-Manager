@@ -28,7 +28,7 @@ function guard({ self, ball, restart }: Belief, sign: Direction, pitch: Ground):
 
 // One reading per off-ball decision, private to this player. Do not fill in
 // unseen play with the current image. Let the previous judgment fade instead.
-type Phase = { tick: number, confidence: number, attacking: boolean }
+type Phase = { tick: number, confidence: number, attacking: boolean, release: number }
 
 function readControl(state: Phase, view: Belief, ally: number, enemy: number) {
   if (view.restart) {
@@ -71,6 +71,27 @@ function runFacing(self: Runner, ball: Point, target: Point) {
   return self.facing + atan2(sin(desired), cos(desired)) / (.25 * TICK_HZ)
 }
 
+// Judge the space left behind a proposed step, even when currently the
+// deepest player. Require two recent outfield tracks with a few strides
+// of depth and someone near the vacated lane. A runner beyond that cover
+// makes the step unsafe. All projections use just this player's tracks.
+function protectedLane(view: Belief, sign: Direction, pitch: Ground, slot: number, lane: number) {
+  const behind = Math.min(sign * view.ball!.x, slot) - 3
+  const radius = pitch.boxWidth / 3
+  let cover = 0, screen = Infinity, runner = Infinity
+  for (const p of view.others) {
+    if (p.keeper || p.age > .85) continue
+    const x = sign * (p.x + .35 * p.vx)
+    if (x > behind) continue
+    const sameLane = Math.abs(sign * (p.y + .35 * p.vy) - lane) < radius
+    if (p.team === view.self.team) {
+      cover++
+      if (sameLane) screen = Math.min(screen, x)
+    } else if (sameLane) runner = Math.min(runner, x)
+  }
+  return cover >= 2 && screen < runner
+}
+
 function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: Ground, phase: Phase): Intent {
   const { self, others, restart } = view
   const ball = view.ball!
@@ -108,18 +129,28 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
   let tolerance = restart ? 0 : 2
   let action: Intent['action'] = attacking ? 'support' : 'cover'
   let reason = attacking ? 'Offer a passing angle from my role.' : 'Stay goal-side and screen the central lane.'
+  if (role.duty === 'invert' && !kickoff) {
+    const lane = role.defend[1] * side
+    const safe = attacking && (enemy >= 4 || forward > 0) && protectedLane(view, sign, pitch, x, lane)
+    // Do not sprint back when a covering teammate drops out of sight
+    // for one sample. Ease between the covering line and the pivot slot.
+    phase.release += ((safe ? 1 : 0) - phase.release) / (.5 * TICK_HZ)
+    const backs = plan.roles.filter(r => r.duty === 'back')
+    const base = backs.length ? backs.reduce((sum, r) => sum + r.attack[0], 0) / backs.length : role.defend[0]
+    x += (1 - phase.release) * weight * half * (base - role.attack[0])
+    y += (1 - phase.release) * weight * (lane - y)
+    if (attacking) reason = phase.release > .5
+      ? 'Step alongside the pivot with cover behind the lane.'
+      : 'Hold the back line until the inside lane is safe.'
+  }
   if (kickoff) {
+    phase.release = 0
     reason = 'Return to my own half and leave room for kickoff.'
     x = Math.min(x, -.8)
     if (!attacking && Math.hypot(x, y) < pitch.circle + .7) x = -pitch.circle - .7
   } else if (attacking) {
     if (role.duty === 'wing' || role.duty === 'overlap') reason = 'Keep the outside lane available for a switch.'
     if (role.duty === 'nine' || role.duty === 'inside') reason = 'Occupy the last line and threaten space beyond it.'
-    if (role.duty === 'invert' && (enemy < 4 && forward < 0 || !cover)) {
-      x = role.defend[0] * half + slide * forward
-      y = role.defend[1] * side
-      reason = 'Hold the back line until the inside lane is safe.'
-    }
     if (role.duty === 'pivot' || role.duty === 'eight' || role.duty === 'false-nine') {
       x -= plan.support
       y += .22 * (ball.y * sign - y)
@@ -204,7 +235,7 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
       if (!decide) {
         const role = roles.get(sight.self.number)!
         const profile = abilities.get(role.number)
-        const phase: Phase = { tick: sight.tick, confidence: 0, attacking: false }
+        const phase: Phase = { tick: sight.tick, confidence: 0, attacking: false, release: 0 }
         decide = makeBrain(view => {
           const intent = support(view, role, plan, sign, pitch, phase)
           const r = view.restart
