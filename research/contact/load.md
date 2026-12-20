@@ -96,3 +96,24 @@ nice -n 16 node research/contact/squeeze.mjs recoil
 Repeat both with `--regulation` in the isolated full-pitch export above, also copying `squeeze.mjs`. All 40 summaries matched at both pitch sizes for each of the first two rows. Each run checks two and 22 runners in both orders. All 32 checkpoints containing retained velocity per pitch resumed exactly. For the third row, in a disposable copy only, change the last argument of `deflect(ankles, feet, i, x * k, y * k, blocked)` inside `yieldToBall` to `true`. Rerun the original. This borrows the existing post limit only when the foot yields to the ball. The ball receives no additional impulse or position correction.
 
 The first `original` run failed an exact comparison. Reversing the array changed some simultaneous impulse components **before rounding** by up to 3.56 × 10⁻¹⁵ N s. Passing a copy of the constraints sorted by player ID into `coupled` removed those differences in an isolated run. The probe reports that raw delta and fails above 10⁻¹² N s. It requires exact ordered events, ball, boot and root paths at 120 Hz, player and ball frames at 20 Hz, single impulses and all other contact fields. The first `recoil` comparison also failed because saved JSON omits an undefined previous contact. Compare saved first hits in the same representation.
+
+### CPU cost with 22 runners
+
+On `37616b362b845f2ce2cbb926a9a3033e4ca927e9` all 35 full-pitch result files from the earlier pressure, restart and block drills were identical to `42c8375`. In a disposable export with the same probes, include `cost.mjs` and run the following. Omit `--regulation` to measure the smaller pitch. Select one available CPU in place of 0 if necessary.
+
+```bash
+for mode in original recoil recoil original; do
+  nice -n 16 taskset -c 0 node --single-threaded research/contact/cost.mjs "$mode" --regulation
+done
+```
+
+On an Intel Xeon Platinum 8573C, Node 24.22.3, each process warmed up for four batches then measured 20. Each batch plays four copies. Pool both runs of each arm and use nearest ranks. The engine dispatches the drill requests, moves all 22 players, solves collisions and creates replay frames. Setup and checks are outside the clock. This excludes team decisions, learned inference and graphics.
+
+| CPU ms per simulated second | Median | p95 | Worst batch | Mean allocation per player per step at median (µs) |
+|---|---:|---:|---:|---:|
+| Moving pass | 3.90 | 12.21 | 16.56 | 1.48 |
+| Same pass with recoil | 3.08 | 8.01 | 10.97 | 1.17 |
+| 3 m/s squeeze | 7.64 | 14.83 | 17.12 | 2.89 |
+| Same squeeze with recoil | 7.09 | 15.99 | 17.77 | 2.69 |
+
+The first pass touches at 2.539353 s, with the entire replay identical between arms. Pressure changes the work from 328 impulses to 317. A first timing with the same replay hashes put the original medians at 3.63 and 6.50. Treat these as cost estimates. Process variation and different amounts of contact work prevent a speedup claim.
