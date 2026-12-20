@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { TICK_HZ } from '../../../../../src/types.ts'
 import type { Team } from '../../../../../src/small-match/model.ts'
 import { fixtures, type Fixture, type Squad } from '../../release-time/fixtures.ts'
-import { span, trace } from '../execution/trace.ts'
+import { span, trace, type Reading } from '../execution/trace.ts'
 import { play } from '../match.ts'
 import { chooseKick, glance, target } from '../native.ts'
 import { limit } from '../outcome.ts'
@@ -19,6 +19,7 @@ type Check = ReturnType<typeof stamp>
 type Gate = ReturnType<typeof access>
 type Changed = ReturnType<typeof changes>
 type Instrument = (...args: [...Parameters<Squad>, Gate['ask']]) => ReturnType<Squad>
+export type Views = { roster: { id: string, team: Team }[], full: Reading[], restricted: Reading[] }
 
 async function instrument(name: string) {
   const path = new URL('../../../../../../glance/src/eleven/timed-' + name + '.ts', import.meta.url)
@@ -31,7 +32,7 @@ const observer = await instrument('choice-probe')
 // Hold the physical inputs fixed for sight comparisons only. The match
 // continues on its own path after the first different movement instruction.
 function replay(fixture: Fixture, team: Team, row: Case, history: Check[],
-  usual: Map<number, Decision>, delay: number) {
+  usual: Map<number, Decision>, delay: number, views?: Reading[]) {
   const { player, tick: start } = row
   const live = access(start, delay), copy = access(start, delay)
   const reader = trace(fixture, team, row, 'glance', observer(copy))
@@ -43,7 +44,8 @@ function replay(fixture: Fixture, team: Team, row: Case, history: Check[],
   for (const frame of play(fixture, team, start + span, { replace: player }, policy)) {
     const { sample, inputs, actual } = frame
     const tick = sample.frame.tick
-    reader.watch(frame)
+    const seen = reader.watch(frame)
+    if (views && seen) views.push({ ...seen, view: structuredClone(seen.view) })
     if (split !== null || tick > start + limit * TICK_HZ) continue
     verify(history[tick], stamp(sample, inputs, actual), tick > start + delay)
     if (tick <= start) continue
@@ -76,11 +78,12 @@ function replay(fixture: Fixture, team: Team, row: Case, history: Check[],
     split: split !== null && split <= arm.last ? split - start : null }
 }
 
-export function compare({ seed, games }: Opening) {
+export function compare({ seed, games }: Opening, readings?: Views[]) {
   return fixtures(seed).flatMap(({ press, team, fixture }, index) => {
     const game = games[index]
     assert(game.press === press && game.team === team)
     const history: Check[] = []
+    const roster: Views['roster'] = []
     // Check the same instrument with every receiving glance withheld
     // against the original player on copies of that player's inputs.
     const cases = game.rows.map(row => ({
@@ -91,6 +94,7 @@ export function compare({ seed, games }: Opening) {
       const { sample, inputs, actual } = frame
       history.push(stamp(sample, inputs, actual))
       const tick = sample.frame.tick
+      if (readings && tick === 0) for (const { id, team } of sample.frame.players) roster.push({ id, team })
       for (const { row, masked, usual } of cases) {
         masked.watch(frame)
         if (tick >= row.tick && tick <= row.tick + limit * TICK_HZ)
@@ -102,8 +106,10 @@ export function compare({ seed, games }: Opening) {
     return cases.map(({ row, masked, usual }) => {
       const { player, tick, source } = row
       const parent = { arm: masked.read(row.parent), observed: row.parent }
-      const full = replay(fixture, team, row, history, usual, 0)
-      const restricted = replay(fixture, team, row, history, usual, wait)
+      const views: Views | undefined = readings && { roster, full: [], restricted: [] }
+      const full = replay(fixture, team, row, history, usual, 0, views?.full)
+      const restricted = replay(fixture, team, row, history, usual, wait, views?.restricted)
+      if (views) readings!.push(views)
       return { seed, press, team, player, tick, source, parent, full, restricted }
     })
   })

@@ -156,3 +156,11 @@ After waiting 250 ms, the player could still ask to look inside in 62 of 90 appr
 Both versions struck a pass in the same 19 situations.
 The only substantial change in strike time came with a different intended teammate.
 Step through the immediate and waiting timelines to compare the request, the change in sight and the strike.
+
+## Was the same opponent seen earlier?
+
+The [individual sighting comparison](sightings/README.md) uses `--sightings` with the same trace.
+In 54 of 90 approaches the early glance brought at least one initially hidden rival into view sooner.
+Of 137 such sightings, 127 left matching records by the last shared observation.
+In the large change of target, the opponent who changed the recorded choice was visible only with early access.
+Choose a rival in the viewer to follow the separate observations.
