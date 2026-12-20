@@ -4,7 +4,7 @@ import { distance, epsilon } from '../../small-match/evaluation/events.ts'
 import { features } from '../../small-match/release/policy.ts'
 import { horizon, result, type Opportunity } from '../../small-match/release/trials.ts'
 
-const range = 13
+export const range = 13
 
 // Only the player's belief and the proposed action determine eligibility.
 export function qualify(view: Belief, plan: Intent) {
@@ -40,6 +40,7 @@ export function trace(point: Opportunity, events: MatchEvent[], end: number) {
   return {
     fullWindow: end >= start + horizon - epsilon,
     outcome: incomplete ? 'incomplete' : baseline,
+    first: first && first.time <= start + 1 + epsilon ? first : null,
     strike, touch, travelMetres, control, longDirect, late,
   }
 }
