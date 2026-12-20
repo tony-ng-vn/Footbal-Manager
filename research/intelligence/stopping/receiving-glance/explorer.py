@@ -264,7 +264,8 @@ def attach_execution(folder, rows):
     Each row includes all receiving opportunities, even those without a new choice.</p>"""
 
 
-def render(folder, trace=None, choices=False, scores=False, windows=False, execution=False, delay=False):
+def render(folder, trace=None, choices=False, scores=False, windows=False, execution=False, delay=False, sightings=False):
+    delay = delay or sightings
     result = json.loads((HERE / "results/pilot.json").read_bytes())
     rows = examples((trace or folder / "openings.jsonl").read_bytes(), result["trace"])
     totals = attach_options(folder, rows) if trace and not delay else ""
@@ -362,6 +363,18 @@ def render(folder, trace=None, choices=False, scores=False, windows=False, execu
         difference = "with early access minus the delay with the initial restriction"
         coverage = ("At press 0.86 the early player struck on only five openings. "
                     "Even a perfect match could not meet the coverage rule.")
+    if sightings:
+        from sightings.report import attach_sightings
+        ledger, headline, summary = attach_sightings(folder, rows, result)
+        totals = ledger + totals
+        revision = " / Same opponent 354fb7e"
+        title = "Did the receiver see the same defender earlier?"
+        subtitle = "When each opponent appeared"
+        finding = "Sightings can change again before the pass."
+        delivery = "The two versions struck a pass in the same 19 situations."
+        hint = ('These snapshots keep the usual movement fixed. '
+                '<a href="#sightings">Compare sightings on the shared part of the live paths.</a>')
+        ranking = (HERE / "sightings/panel.html").read_text(encoding="utf-8") + ranking
     body = f"""
 <div class="intro">
   <div>
@@ -461,6 +474,9 @@ Both sides, fixed plans / One low-priority CPU worker</footer>"""
     if delay:
         styles += (HERE / "delay/view.css").read_text(encoding="utf-8")
         script += "\n" + (HERE / "delay/view.js").read_text(encoding="utf-8")
+    if sightings:
+        styles += (HERE / "sightings/view.css").read_text(encoding="utf-8")
+        script += "\n" + (HERE / "sightings/view.js").read_text(encoding="utf-8")
     page = document(subtitle, body, styles, script)
     return page.replace("<span>Experiment 002</span>", "<span>Pass timing</span>", 1)
 
@@ -475,9 +491,12 @@ if __name__ == "__main__":
     detail.add_argument("--windows", action="store_true", help="Compare earlier and later defender observations")
     detail.add_argument("--execution", action="store_true", help="Link actual choices, requests and strikes")
     detail.add_argument("--delay", action="store_true", help="Compare early and restricted inside glances")
+    detail.add_argument("--sightings", action="store_true", help="Compare observations of the same opponent")
     args = parser.parse_args()
     if args.delay and (not args.trace or args.choices):
         parser.error("--delay requires the pilot --trace without --choices")
+    if args.sightings and (not args.trace or args.choices):
+        parser.error("--sightings requires the pilot --trace without --choices")
     if args.scores and not args.choices:
         parser.error("--scores requires --choices")
     if args.windows and not args.choices:
@@ -486,5 +505,5 @@ if __name__ == "__main__":
         parser.error("--execution requires --choices")
     if args.choices and not args.trace:
         parser.error("--choices requires --trace")
-    page = render(args.folder, args.trace, args.choices, args.scores, args.windows, args.execution, args.delay)
+    page = render(args.folder, args.trace, args.choices, args.scores, args.windows, args.execution, args.delay, args.sightings)
     (args.folder / "report.html").write_text(page, encoding="utf-8")

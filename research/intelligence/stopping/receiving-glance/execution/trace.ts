@@ -10,6 +10,7 @@ import { followKick, type Command } from './link.ts'
 
 type Hooks = { squadBrain: Squad, chooseKick: Choose, selection: typeof selection }
 type Target = { tick: number, player: string }
+export type Reading = { view: Belief, entry?: Picked, choose: Choose }
 const { copyIntent }: { copyIntent(plan: Intent): Intent } = await import(file('small-match/model'))
 
 // Each observer uses the same controller, native player memory and
@@ -35,7 +36,7 @@ export function trace(config: Fixture, team: Team, { tick: start, player }: Targ
   const picks: { view: Belief, entry: Picked }[] = []
   let next = 0, closed = false
 
-  function watch({ sample, inputs, actual }: { sample: Sample, inputs: Sight[], actual: Decision[] }) {
+  function watch({ sample, inputs, actual }: { sample: Sample, inputs: Sight[], actual: Decision[] }): Reading | undefined {
     const { frame: { tick }, events } = sample
     if (tick > start + span) return
     assert.equal(tick, next++)
@@ -65,6 +66,7 @@ export function trace(config: Fixture, team: Team, { tick: start, player }: Targ
       assert.deepEqual(entry.kick.aim, raw.aim)
       picks.push({ entry, view: structuredClone(actual[i].view) })
     }
+    return { view: actual[i].view, entry, choose: chooseKick }
   }
 
   function finish() {
