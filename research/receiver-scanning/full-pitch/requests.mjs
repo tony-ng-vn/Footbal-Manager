@@ -81,7 +81,8 @@ for (const { view, gaps, evaluate, original } of requests(true)) {
     // Follow the largest separation through the next decision if eligible.
     if (largest && largest.tick + 1 === tick && largest.observer === self.id &&
         largest.runner === kept.id && largest.removed === removed) {
-      largest.next = { tick, original: original.action, altered: altered.action, metres }
+      largest.next = { tick, original: original.action, altered: altered.action, metres,
+        identical: isDeepStrictEqual(original, altered), hiddenAt: cause(tick, self.id, kept.id) }
     }
     const snapshot = () => ({ tick, seconds: tick / data.hz, observer: self.id, runner: kept.id,
       removed, keptSeconds: kept.age, missedSeconds: missed?.age ?? null, metres,

@@ -1,5 +1,12 @@
 # What does missing one runner update change in 11v11?
 
+Open the [interactive comparison](viewer.html) offline.
+Select **Keep sighting** and **Miss sighting** to compare the estimated runner positions.
+Then choose **Next tick** to see when the two destinations agree.
+The light area shows the angular field of view.
+A player inside it may still be hidden by another body.
+The ball and real positions are provided for the spectator only.
+
 **A teammate can still be remembered but too old to count for a particular decision.**
 The first example occurred at 2.45 s of the [recorded minute](https://github.com/tony-ng-vn/Footbal-Manager/tree/95fe0836eb9194ff941a1879139892b937703212).
 At tick 49, home #10 last saw home #11 at tick 38.
@@ -108,6 +115,8 @@ The scorer requires every other runner track and the ball to remain identical in
 It checks 107599 gap observations in the minute and 11875 in the excerpt.
 An independent tally from the original observer's sighting timestamps confirmed the first-minute counts.
 The [report](results.json) includes a digest of every paired comparison.
+The check also recreates and compares the [decision pairs](requests.json) and all four snapshots embedded in the viewer.
+Use `node research/receiver-scanning/check-viewer.mjs` with `GAME_CHROMIUM` set to a local Chromium executable for the separate offline interaction check.
 The raw game data stay out of this branch.
 
 The decision check adds an export to a separate disposable copy of the original tactical module.

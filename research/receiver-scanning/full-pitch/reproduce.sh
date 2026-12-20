@@ -26,12 +26,15 @@ test ! -e "$src/inspect-support.ts"
 cat "$src/decisions.ts" > "$src/inspect-support.ts"
 printf '\nexport { support }\n' >> "$src/inspect-support.ts"
 node --single-threaded "$trial/full-pitch/requests.mjs" "$fixture/minute.json.gz" "$fixture/sightings.json" > "$fixture/requests.json"
+node --single-threaded "$trial/full-pitch/clips.mjs" "$fixture/minute.json.gz" "$fixture/requests.json" > "$fixture/moments.json"
 out=artifacts/scanning/full-pitch
 mkdir -p "$out"
 if [[ "${1:-check}" == check ]]; then
   cmp "$fixture/sightings.json" "$lab/full-pitch/results.json"
   cmp "$fixture/requests.json" "$lab/full-pitch/requests.json"
+  sed -n '/^<script id="moments"/{n;p;}' "$lab/full-pitch/viewer.html" | cmp - "$fixture/moments.json"
 fi
 mv "$fixture/sightings.json" "$out/results.json"
 mv "$fixture/requests.json" "$out/requests.json"
-echo "Saved $out/results.json and $out/requests.json"
+mv "$fixture/moments.json" "$out/moments.json"
+echo "Saved $out/results.json, $out/requests.json and $out/moments.json"
