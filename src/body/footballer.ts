@@ -1,0 +1,129 @@
+import * as THREE from 'three'
+import { createSkeleton, sides } from './rig.ts'
+import { Surface, slots, type Slot } from './surface.ts'
+import { head, hair, type Haircut } from './head.ts'
+import { jersey, shorts, arm, leg } from './kit.ts'
+import { boot } from './boots.ts'
+import { simplify, type Detail } from './detail.ts'
+
+export const kits = {
+  Navy:    { shirt:'#243859', shorts:'#edeeed', socks:'#213452', print:'#ffffff' },
+  Amber:   { shirt:'#ffc218', shorts:'#14223b', socks:'#ffbd10', print:'#101e3a' },
+  Cobalt:  { shirt:'#1749f5', shorts:'#f4f6ff', socks:'#1641ce', print:'#ffffff' },
+  Keeper:  { shirt:'#20ce9e', shorts:'#123a39', socks:'#103d38', print:'#102b32' },
+}
+export type Kit = keyof typeof kits
+export type Colours = typeof kits.Navy
+export const skinTones = ['#ffcfaa','#eab596','#ca825a','#975b3d','#643a2b']
+export type Look = { kit: Kit, skin: number, hair: Haircut, number: number, colours?: Colours }
+export const defaultLook: Look = { kit:'Navy', skin:1, hair:'Sweep', number:8 }
+
+function palette(look: Look, roughness = false) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = roughness ? 32 : 256
+  const ctx = canvas.getContext('2d')!
+  const kit = look.colours ?? kits[look.kit]
+  const colors: Record<Slot,string> = {
+    ...kit, skin:skinTones[look.skin], boots:'#27282a', hair:'#46342e', detail:'#ffffff',
+  }
+  const size = canvas.width
+  ctx.fillStyle = roughness ? '#e0e0e0' : kit.shirt
+  ctx.fillRect(0,0,size,size)
+  if (!roughness && look.number > 0) {
+    ctx.fillStyle = kit.print
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.font = '900 164px Arial, sans-serif'
+    ctx.fillText(String(look.number),128,104,194)
+  }
+  slots.forEach((slot,i) => {
+    ctx.fillStyle = roughness
+      ? (slot==='boots'?'#919191':slot==='hair'?'#a7a7a7':slot==='skin'?'#bebebe':'#e0e0e0')
+      : colors[slot]
+    ctx.fillRect(i*size/8,size*.8125,size/8,size*.125)
+  })
+  const map = new THREE.CanvasTexture(canvas)
+  map.colorSpace = roughness ? THREE.NoColorSpace : THREE.SRGBColorSpace
+  map.minFilter = THREE.LinearFilter
+  map.generateMipmaps = false
+  return map
+}
+
+export function geometry(haircut: Haircut) {
+  const g = new Surface()
+  head(g)
+  hair(g,haircut)
+  jersey(g)
+  shorts(g)
+  for (const side of sides) {
+    const s = side==='Left' ? 1 : -1
+    arm(g,side,s)
+    leg(g,side,s)
+    boot(g,side,s)
+  }
+  return g.geometry()
+}
+
+// Own the resources at squad level. Each clone has just its own pose and mixer.
+export class Wardrobe {
+  private meshes = new Map<string,THREE.BufferGeometry>()
+  private materials = new Map<string,{ material:THREE.MeshStandardMaterial, users:number }>()
+  private worn = new WeakMap<THREE.SkinnedMesh,string>()
+  private roughness = palette(defaultLook,true)
+
+  shape(hair: Haircut, detail: Detail) {
+    const key = hair+detail
+    if (!this.meshes.has(key)) {
+      const full = this.meshes.get(hair+'close') ?? geometry(hair)
+      this.meshes.set(hair+'close',full)
+      this.meshes.set(key,simplify(full,detail))
+    }
+    return this.meshes.get(key)!
+  }
+
+  dress(player: THREE.SkinnedMesh, look: Look, detail: Detail = 'close') {
+    player.geometry = this.shape(look.hair,detail)
+    const key = [look.kit,look.skin,look.number,...Object.values(look.colours ?? {})].join('-')
+    const previous = this.worn.get(player)
+    if (key===previous) return
+    if (previous) {
+      const old = this.materials.get(previous)!
+      if (--old.users===0) {
+        old.material.map?.dispose()
+        old.material.dispose()
+        this.materials.delete(previous)
+      }
+    }
+    if (!this.materials.has(key)) {
+      const material = new THREE.MeshStandardMaterial({
+        name:key, map:palette(look), roughnessMap:this.roughness, vertexColors:true,
+      })
+      this.materials.set(key,{material,users:0})
+    }
+    const next = this.materials.get(key)!
+    this.worn.set(player,key)
+    next.users++
+    player.material = next.material
+  }
+
+  player(look = defaultLook, detail: Detail = 'close') {
+    const { joints, skeleton } = createSkeleton()
+    const mesh = new THREE.SkinnedMesh()
+    mesh.name = 'Footballer'
+    this.dress(mesh,look,detail)
+    mesh.add(joints.Hips)
+    mesh.bind(skeleton)
+    mesh.castShadow = mesh.receiveShadow = true
+    mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0,.94,0),1.48)
+    return { mesh, joints }
+  }
+
+  dispose() {
+    for (const geometry of this.meshes.values()) geometry.dispose()
+    for (const {material} of this.materials.values()) {
+      material.map?.dispose()
+      material.dispose()
+    }
+    this.roughness.dispose()
+  }
+}
