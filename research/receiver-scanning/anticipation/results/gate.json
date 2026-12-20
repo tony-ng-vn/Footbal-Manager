@@ -1,0 +1,987 @@
+{
+  "first": 55010000,
+  "n": 3000,
+  "pass": true,
+  "panels": [
+    {
+      "condition": "standard",
+      "n": 3000,
+      "error": {
+        "samples": 3000,
+        "direct": 0.6307482674393485,
+        "anticipated": 0.011578926906945454
+      },
+      "arms": {
+        "old": {
+          "received": 2493,
+          "retained": 2170,
+          "clean": 2444,
+          "settledTouch": 2246,
+          "intercepted": 205,
+          "firstSpeed": 1.7878705012815195,
+          "gapAfter200ms": 0.7247634388575528,
+          "defenderControl": 227,
+          "observedDefender": 2650,
+          "turns": 6027,
+          "returns": 5976,
+          "strictReturns": 5939,
+          "blindSeconds": 0.10030000000000147,
+          "firstScan": 0.20914383561643202,
+          "beforeTouch": 0.8798640436254989
+        },
+        "track": {
+          "received": 2985,
+          "retained": 2939,
+          "clean": 2981,
+          "settledTouch": 2940,
+          "intercepted": 5,
+          "firstSpeed": 1.4186792444705167,
+          "gapAfter200ms": 0.6716180338052637,
+          "defenderControl": 21,
+          "observedDefender": 527,
+          "turns": 0,
+          "returns": 0,
+          "strictReturns": 0,
+          "blindSeconds": 0,
+          "firstScan": null,
+          "beforeTouch": null
+        },
+        "fixed": {
+          "received": 2988,
+          "retained": 2959,
+          "clean": 2983,
+          "settledTouch": 2896,
+          "intercepted": 5,
+          "firstSpeed": 1.6282287398934325,
+          "gapAfter200ms": 0.676891102703805,
+          "defenderControl": 18,
+          "observedDefender": 1737,
+          "turns": 3000,
+          "returns": 3000,
+          "strictReturns": 3000,
+          "blindSeconds": 0.049999999999999954,
+          "firstScan": 0.17478333333332505,
+          "beforeTouch": 1.3767033694468112
+        },
+        "revised": {
+          "received": 2992,
+          "retained": 2976,
+          "clean": 2989,
+          "settledTouch": 2887,
+          "intercepted": 5,
+          "firstSpeed": 1.7287803181895502,
+          "gapAfter200ms": 0.6797706991630125,
+          "defenderControl": 10,
+          "observedDefender": 2469,
+          "turns": 5536,
+          "returns": 5495,
+          "strictReturns": 5413,
+          "blindSeconds": 0.09088333333333452,
+          "firstScan": 0.20130853994489792,
+          "beforeTouch": 0.8842708875712184
+        },
+        "full": {
+          "received": 2992,
+          "retained": 2986,
+          "clean": 2990,
+          "settledTouch": 2967,
+          "intercepted": 5,
+          "firstSpeed": 1.8997296832146389,
+          "gapAfter200ms": 0.6614008170776551,
+          "defenderControl": 7,
+          "observedDefender": 3000,
+          "turns": 0,
+          "returns": 0,
+          "strictReturns": 0,
+          "blindSeconds": 0,
+          "firstScan": null,
+          "beforeTouch": null
+        }
+      },
+      "vsOld": {
+        "n": 3000,
+        "pp": 26.866666666666667,
+        "lower": 25.26412747074145,
+        "upper": 28.469205862591885,
+        "saved": 812,
+        "lost": 6
+      },
+      "vsTrack": {
+        "n": 3000,
+        "pp": 1.2333333333333334,
+        "lower": 0.8276532147200812,
+        "upper": 1.6390134519465853,
+        "saved": 38,
+        "lost": 1
+      },
+      "vsFixed": {
+        "n": 3000,
+        "pp": 0.5666666666666667,
+        "lower": 0.29800996959579346,
+        "upper": 0.83532336373754,
+        "saved": 17,
+        "lost": 0
+      },
+      "fullVsTrack": {
+        "n": 3000,
+        "pp": 1.5666666666666667,
+        "lower": 1.1127068964121525,
+        "upper": 2.020626436921181,
+        "saved": 48,
+        "lost": 1
+      },
+      "effects": {
+        "noApproach": {
+          "kept": 2558,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 13.933333333333334,
+            "lower": 12.663302018002323,
+            "upper": 15.203364648664344,
+            "saved": 427,
+            "lost": 9
+          }
+        },
+        "noFlightLine": {
+          "kept": 2969,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 0.23333333333333336,
+            "lower": -0.0021205673881642163,
+            "upper": 0.4687872340548309,
+            "saved": 10,
+            "lost": 3
+          }
+        },
+        "fixedDepth": {
+          "kept": 2684,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 9.733333333333333,
+            "lower": 8.636837248846426,
+            "upper": 10.82982941782024,
+            "saved": 301,
+            "lost": 9
+          }
+        },
+        "originalChase": {
+          "kept": 2913,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 2.1,
+            "lower": 1.5868210524478379,
+            "upper": 2.6131789475521625,
+            "saved": 63,
+            "lost": 0
+          }
+        },
+        "centred": {
+          "kept": 2839,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 4.566666666666666,
+            "lower": 3.813806852922045,
+            "upper": 5.319526480411288,
+            "saved": 138,
+            "lost": 1
+          }
+        },
+        "oldOffset": {
+          "kept": 2966,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 0.33333333333333337,
+            "lower": 0.08912887115627571,
+            "upper": 0.577537795510391,
+            "saved": 12,
+            "lost": 2
+          }
+        }
+      }
+    },
+    {
+      "condition": "combined",
+      "n": 3000,
+      "error": {
+        "samples": 3000,
+        "direct": 0.6307482674393485,
+        "anticipated": 0.04530224543938389
+      },
+      "arms": {
+        "old": {
+          "received": 1854,
+          "retained": 1385,
+          "clean": 1797,
+          "settledTouch": 685,
+          "intercepted": 227,
+          "firstSpeed": 2.258012413893122,
+          "gapAfter200ms": 0.8641071334560584,
+          "defenderControl": 516,
+          "observedDefender": 2154,
+          "turns": 6918,
+          "returns": 6776,
+          "strictReturns": 6776,
+          "blindSeconds": 0.34971666666666207,
+          "firstScan": 0.1902268178785793,
+          "beforeTouch": 0.796727469091788
+        },
+        "track": {
+          "received": 2968,
+          "retained": 2800,
+          "clean": 2951,
+          "settledTouch": 2934,
+          "intercepted": 6,
+          "firstSpeed": 1.3198198567086132,
+          "gapAfter200ms": 0.659052246205662,
+          "defenderControl": 48,
+          "observedDefender": 39,
+          "turns": 0,
+          "returns": 0,
+          "strictReturns": 0,
+          "blindSeconds": 0,
+          "firstScan": null,
+          "beforeTouch": null
+        },
+        "fixed": {
+          "received": 2969,
+          "retained": 2871,
+          "clean": 2957,
+          "settledTouch": 2317,
+          "intercepted": 3,
+          "firstSpeed": 1.54439443258353,
+          "gapAfter200ms": 0.6666235333482123,
+          "defenderControl": 33,
+          "observedDefender": 1311,
+          "turns": 3000,
+          "returns": 3000,
+          "strictReturns": 3000,
+          "blindSeconds": 0.14999999999999247,
+          "firstScan": 0.17489999999999167,
+          "beforeTouch": 1.3753277517105271
+        },
+        "revised": {
+          "received": 2979,
+          "retained": 2896,
+          "clean": 2972,
+          "settledTouch": 2101,
+          "intercepted": 3,
+          "firstSpeed": 1.6397364324317363,
+          "gapAfter200ms": 0.6691113805449375,
+          "defenderControl": 16,
+          "observedDefender": 1857,
+          "turns": 6127,
+          "returns": 6040,
+          "strictReturns": 6040,
+          "blindSeconds": 0.3060666666666594,
+          "firstScan": 0.18772954924874125,
+          "beforeTouch": 0.8350706369944395
+        },
+        "full": {
+          "received": 2992,
+          "retained": 2986,
+          "clean": 2990,
+          "settledTouch": 2967,
+          "intercepted": 5,
+          "firstSpeed": 1.8997296832146389,
+          "gapAfter200ms": 0.6614008170776551,
+          "defenderControl": 7,
+          "observedDefender": 3000,
+          "turns": 0,
+          "returns": 0,
+          "strictReturns": 0,
+          "blindSeconds": 0,
+          "firstScan": null,
+          "beforeTouch": null
+        }
+      },
+      "vsOld": {
+        "n": 3000,
+        "pp": 50.366666666666674,
+        "lower": 48.481896724092586,
+        "upper": 52.251436609240756,
+        "saved": 1552,
+        "lost": 41
+      },
+      "vsTrack": {
+        "n": 3000,
+        "pp": 3.2,
+        "lower": 2.2876860312411402,
+        "upper": 4.11231396875886,
+        "saved": 147,
+        "lost": 51
+      },
+      "vsFixed": {
+        "n": 3000,
+        "pp": 0.8333333333333334,
+        "lower": 0.1580657628644927,
+        "upper": 1.508600903802174,
+        "saved": 66,
+        "lost": 41
+      },
+      "fullVsTrack": {
+        "n": 3000,
+        "pp": 6.2,
+        "lower": 5.331959091270122,
+        "upper": 7.068040908729878,
+        "saved": 187,
+        "lost": 1
+      },
+      "effects": {
+        "noApproach": {
+          "kept": 1809,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 36.233333333333334,
+            "lower": 34.36542129683687,
+            "upper": 38.1012453698298,
+            "saved": 1149,
+            "lost": 62
+          }
+        },
+        "noFlightLine": {
+          "kept": 2786,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 3.6666666666666665,
+            "lower": 2.710837515570631,
+            "upper": 4.622495817762702,
+            "saved": 164,
+            "lost": 54
+          }
+        },
+        "fixedDepth": {
+          "kept": 2555,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 11.366666666666667,
+            "lower": 10.033516891817122,
+            "upper": 12.699816441516212,
+            "saved": 398,
+            "lost": 57
+          }
+        },
+        "originalChase": {
+          "kept": 2310,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 19.53333333333333,
+            "lower": 18.052548033794366,
+            "upper": 21.0141186328723,
+            "saved": 607,
+            "lost": 21
+          }
+        },
+        "centred": {
+          "kept": 2776,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 4,
+            "lower": 3.145013827007983,
+            "upper": 4.854986172992017,
+            "saved": 148,
+            "lost": 28
+          }
+        },
+        "oldOffset": {
+          "kept": 2876,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 0.6666666666666667,
+            "lower": 0.12047858032608821,
+            "upper": 1.212854753007245,
+            "saved": 45,
+            "lost": 25
+          }
+        }
+      }
+    },
+    {
+      "condition": "oblique",
+      "n": 3000,
+      "error": {
+        "samples": 3000,
+        "direct": 0.7701841838814636,
+        "anticipated": 0.4242772747820757
+      },
+      "arms": {
+        "old": {
+          "received": 2357,
+          "retained": 2061,
+          "clean": 2318,
+          "settledTouch": 2138,
+          "intercepted": 213,
+          "firstSpeed": 1.9237268171000037,
+          "gapAfter200ms": 0.7282548933995361,
+          "defenderControl": 241,
+          "observedDefender": 2659,
+          "turns": 6457,
+          "returns": 6374,
+          "strictReturns": 6248,
+          "blindSeconds": 0.11151666666666828,
+          "firstScan": 0.21577067029601274,
+          "beforeTouch": 0.8264497623787216
+        },
+        "track": {
+          "received": 2885,
+          "retained": 2801,
+          "clean": 2872,
+          "settledTouch": 2571,
+          "intercepted": 6,
+          "firstSpeed": 1.7278528206533166,
+          "gapAfter200ms": 0.6796794352154316,
+          "defenderControl": 54,
+          "observedDefender": 520,
+          "turns": 0,
+          "returns": 0,
+          "strictReturns": 0,
+          "blindSeconds": 0,
+          "firstScan": null,
+          "beforeTouch": null
+        },
+        "fixed": {
+          "received": 2856,
+          "retained": 2796,
+          "clean": 2846,
+          "settledTouch": 2447,
+          "intercepted": 6,
+          "firstSpeed": 1.9215020520067978,
+          "gapAfter200ms": 0.6869219171486097,
+          "defenderControl": 43,
+          "observedDefender": 1733,
+          "turns": 3000,
+          "returns": 3000,
+          "strictReturns": 3000,
+          "blindSeconds": 0.049999999999999954,
+          "firstScan": 0.1747166666666584,
+          "beforeTouch": 1.3722942483529958
+        },
+        "revised": {
+          "received": 2851,
+          "retained": 2802,
+          "clean": 2840,
+          "settledTouch": 2362,
+          "intercepted": 6,
+          "firstSpeed": 2.0201617475345395,
+          "gapAfter200ms": 0.6928177845273504,
+          "defenderControl": 32,
+          "observedDefender": 2523,
+          "turns": 5796,
+          "returns": 5696,
+          "strictReturns": 5599,
+          "blindSeconds": 0.0947333333333346,
+          "firstScan": 0.20322580645160737,
+          "beforeTouch": 0.8154376866022235
+        },
+        "full": {
+          "received": 2874,
+          "retained": 2840,
+          "clean": 2863,
+          "settledTouch": 2530,
+          "intercepted": 6,
+          "firstSpeed": 2.1565260065493184,
+          "gapAfter200ms": 0.6745913009461318,
+          "defenderControl": 23,
+          "observedDefender": 3000,
+          "turns": 0,
+          "returns": 0,
+          "strictReturns": 0,
+          "blindSeconds": 0,
+          "firstScan": null,
+          "beforeTouch": null
+        }
+      },
+      "vsOld": {
+        "n": 3000,
+        "pp": 24.7,
+        "lower": 22.8962472656591,
+        "upper": 26.503752734340903,
+        "saved": 843,
+        "lost": 102
+      },
+      "vsTrack": {
+        "n": 3000,
+        "pp": 0.03333333333333333,
+        "lower": -0.8060275859197891,
+        "upper": 0.8726942525864556,
+        "saved": 83,
+        "lost": 82
+      },
+      "vsFixed": {
+        "n": 3000,
+        "pp": 0.2,
+        "lower": -0.38441267977544163,
+        "upper": 0.7844126797754416,
+        "saved": 43,
+        "lost": 37
+      },
+      "fullVsTrack": {
+        "n": 3000,
+        "pp": 1.3,
+        "lower": 0.4124411524910124,
+        "upper": 2.1875588475089875,
+        "saved": 112,
+        "lost": 73
+      },
+      "effects": {
+        "noApproach": {
+          "kept": 2386,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 13.866666666666665,
+            "lower": 12.322668680772491,
+            "upper": 15.410664652560843,
+            "saved": 516,
+            "lost": 100
+          }
+        },
+        "noFlightLine": {
+          "kept": 2788,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 0.46666666666666673,
+            "lower": -0.013222792404127357,
+            "upper": 0.9465561257374608,
+            "saved": 34,
+            "lost": 20
+          }
+        },
+        "fixedDepth": {
+          "kept": 2630,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 5.733333333333333,
+            "lower": 4.409989893731137,
+            "upper": 7.05667677293553,
+            "saved": 296,
+            "lost": 124
+          }
+        },
+        "originalChase": {
+          "kept": 2460,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 11.4,
+            "lower": 10.240232965408676,
+            "upper": 12.559767034591326,
+            "saved": 348,
+            "lost": 6
+          }
+        },
+        "centred": {
+          "kept": 2761,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 1.3666666666666667,
+            "lower": 0.34086708536384075,
+            "upper": 2.3924662479694927,
+            "saved": 144,
+            "lost": 103
+          }
+        },
+        "oldOffset": {
+          "kept": 2812,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": -0.33333333333333337,
+            "lower": -0.9931698130097841,
+            "upper": 0.3265031463431175,
+            "saved": 46,
+            "lost": 56
+          }
+        }
+      }
+    },
+    {
+      "condition": "fast",
+      "n": 3000,
+      "error": {
+        "samples": 3000,
+        "direct": 0.6307482677469061,
+        "anticipated": 0.00797239496736955
+      },
+      "arms": {
+        "old": {
+          "received": 660,
+          "retained": 528,
+          "clean": 644,
+          "settledTouch": 72,
+          "intercepted": 264,
+          "firstSpeed": 5.974336731302758,
+          "gapAfter200ms": 1.178151210664961,
+          "defenderControl": 246,
+          "observedDefender": 2680,
+          "turns": 7228,
+          "returns": 6339,
+          "strictReturns": 5988,
+          "blindSeconds": 0.26490000000000014,
+          "firstScan": 0.26470903248839167,
+          "beforeTouch": 0.5754640086829601
+        },
+        "track": {
+          "received": 2854,
+          "retained": 2782,
+          "clean": 2845,
+          "settledTouch": 2075,
+          "intercepted": 2,
+          "firstSpeed": 2.5678324672372073,
+          "gapAfter200ms": 0.8226408981677839,
+          "defenderControl": 27,
+          "observedDefender": 561,
+          "turns": 0,
+          "returns": 0,
+          "strictReturns": 0,
+          "blindSeconds": 0,
+          "firstScan": null,
+          "beforeTouch": null
+        },
+        "fixed": {
+          "received": 2815,
+          "retained": 2769,
+          "clean": 2811,
+          "settledTouch": 1758,
+          "intercepted": 1,
+          "firstSpeed": 2.8066676421418273,
+          "gapAfter200ms": 0.837386333828318,
+          "defenderControl": 18,
+          "observedDefender": 1754,
+          "turns": 3000,
+          "returns": 3000,
+          "strictReturns": 3000,
+          "blindSeconds": 0.049999999999999954,
+          "firstScan": 0.17473333333332505,
+          "beforeTouch": 0.9730936588388055
+        },
+        "revised": {
+          "received": 2789,
+          "retained": 2755,
+          "clean": 2785,
+          "settledTouch": 1484,
+          "intercepted": 1,
+          "firstSpeed": 2.871705344495236,
+          "gapAfter200ms": 0.8525089649123544,
+          "defenderControl": 21,
+          "observedDefender": 2370,
+          "turns": 5041,
+          "returns": 4415,
+          "strictReturns": 4132,
+          "blindSeconds": 0.07771666666666681,
+          "firstScan": 0.23227091633465813,
+          "beforeTouch": 0.5448755752881785
+        },
+        "full": {
+          "received": 2843,
+          "retained": 2828,
+          "clean": 2840,
+          "settledTouch": 2065,
+          "intercepted": 2,
+          "firstSpeed": 3.0727590969221796,
+          "gapAfter200ms": 0.8288396606768359,
+          "defenderControl": 7,
+          "observedDefender": 3000,
+          "turns": 0,
+          "returns": 0,
+          "strictReturns": 0,
+          "blindSeconds": 0,
+          "firstScan": null,
+          "beforeTouch": null
+        }
+      },
+      "vsOld": {
+        "n": 3000,
+        "pp": 74.23333333333333,
+        "lower": 72.66259126982901,
+        "upper": 75.80407539683765,
+        "saved": 2229,
+        "lost": 2
+      },
+      "vsTrack": {
+        "n": 3000,
+        "pp": -0.8999999999999999,
+        "lower": -1.6916015279122238,
+        "upper": -0.10839847208777599,
+        "saved": 60,
+        "lost": 87
+      },
+      "vsFixed": {
+        "n": 3000,
+        "pp": -0.46666666666666673,
+        "lower": -1.1198954234409988,
+        "upper": 0.18656209010766536,
+        "saved": 43,
+        "lost": 57
+      },
+      "fullVsTrack": {
+        "n": 3000,
+        "pp": 1.5333333333333332,
+        "lower": 0.5925247403847663,
+        "upper": 2.4741419262819004,
+        "saved": 127,
+        "lost": 81
+      },
+      "effects": {
+        "noApproach": {
+          "kept": 760,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 66.5,
+            "lower": 64.8031562949052,
+            "upper": 68.1968437050948,
+            "saved": 1998,
+            "lost": 3
+          }
+        },
+        "noFlightLine": {
+          "kept": 2766,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": -0.36666666666666664,
+            "lower": -0.7418111950995754,
+            "upper": 0.008477861766242097,
+            "saved": 11,
+            "lost": 22
+          }
+        },
+        "fixedDepth": {
+          "kept": 2536,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 7.3,
+            "lower": 6.252425890049508,
+            "upper": 8.347574109950491,
+            "saved": 246,
+            "lost": 27
+          }
+        },
+        "originalChase": {
+          "kept": 2409,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 11.533333333333333,
+            "lower": 10.382653876842946,
+            "upper": 12.68401278982372,
+            "saved": 348,
+            "lost": 2
+          }
+        },
+        "centred": {
+          "kept": 2667,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 2.933333333333333,
+            "lower": 1.8808679446783856,
+            "upper": 3.985798721988281,
+            "saved": 175,
+            "lost": 87
+          }
+        },
+        "oldOffset": {
+          "kept": 2787,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": -1.0666666666666667,
+            "lower": -1.6714403242534013,
+            "upper": -0.4618930090799321,
+            "saved": 27,
+            "lost": 59
+          }
+        }
+      }
+    },
+    {
+      "condition": "cut",
+      "n": 3000,
+      "error": {
+        "samples": 3000,
+        "direct": 0.6307482674393485,
+        "anticipated": 0.011578926906945454
+      },
+      "arms": {
+        "old": {
+          "received": 1828,
+          "retained": 1560,
+          "clean": 1676,
+          "settledTouch": 1519,
+          "intercepted": 655,
+          "firstSpeed": 2.293496869453441,
+          "gapAfter200ms": 0.7612617910930469,
+          "defenderControl": 401,
+          "observedDefender": 2764,
+          "turns": 6072,
+          "returns": 5961,
+          "strictReturns": 5914,
+          "blindSeconds": 0.10091666666666807,
+          "firstScan": 0.20914383561643202,
+          "beforeTouch": 0.8317087223237858
+        },
+        "track": {
+          "received": 2725,
+          "retained": 2535,
+          "clean": 2560,
+          "settledTouch": 2457,
+          "intercepted": 95,
+          "firstSpeed": 1.7104976192020405,
+          "gapAfter200ms": 0.6880077533597458,
+          "defenderControl": 163,
+          "observedDefender": 730,
+          "turns": 0,
+          "returns": 0,
+          "strictReturns": 0,
+          "blindSeconds": 0.00019999999999999998,
+          "firstScan": null,
+          "beforeTouch": null
+        },
+        "fixed": {
+          "received": 2764,
+          "retained": 2668,
+          "clean": 2630,
+          "settledTouch": 2502,
+          "intercepted": 90,
+          "firstSpeed": 1.884777844154778,
+          "gapAfter200ms": 0.6921956875958727,
+          "defenderControl": 119,
+          "observedDefender": 1847,
+          "turns": 3000,
+          "returns": 3000,
+          "strictReturns": 3000,
+          "blindSeconds": 0.05015000000000001,
+          "firstScan": 0.17478333333332505,
+          "beforeTouch": 1.369169586494584
+        },
+        "revised": {
+          "received": 2807,
+          "retained": 2743,
+          "clean": 2692,
+          "settledTouch": 2564,
+          "intercepted": 82,
+          "firstSpeed": 1.9707688032104316,
+          "gapAfter200ms": 0.6935637372417495,
+          "defenderControl": 88,
+          "observedDefender": 2520,
+          "turns": 5547,
+          "returns": 5499,
+          "strictReturns": 5415,
+          "blindSeconds": 0.09115000000000119,
+          "firstScan": 0.20130853994489792,
+          "beforeTouch": 0.8811107235196187
+        },
+        "full": {
+          "received": 2821,
+          "retained": 2798,
+          "clean": 2732,
+          "settledTouch": 2697,
+          "intercepted": 74,
+          "firstSpeed": 2.0934829143181353,
+          "gapAfter200ms": 0.6747934287393245,
+          "defenderControl": 65,
+          "observedDefender": 3000,
+          "turns": 0,
+          "returns": 0,
+          "strictReturns": 0,
+          "blindSeconds": 0,
+          "firstScan": null,
+          "beforeTouch": null
+        }
+      },
+      "vsOld": {
+        "n": 3000,
+        "pp": 39.43333333333333,
+        "lower": 37.45943618222011,
+        "upper": 41.40723048444655,
+        "saved": 1281,
+        "lost": 98
+      },
+      "vsTrack": {
+        "n": 3000,
+        "pp": 6.933333333333333,
+        "lower": 5.860456243219582,
+        "upper": 8.006210423447083,
+        "saved": 246,
+        "lost": 38
+      },
+      "vsFixed": {
+        "n": 3000,
+        "pp": 2.5,
+        "lower": 1.7868043790265558,
+        "upper": 3.213195620973444,
+        "saved": 98,
+        "lost": 23
+      },
+      "fullVsTrack": {
+        "n": 3000,
+        "pp": 8.766666666666667,
+        "lower": 7.597856528578302,
+        "upper": 9.935476804755032,
+        "saved": 303,
+        "lost": 40
+      },
+      "effects": {
+        "noApproach": {
+          "kept": 2210,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 17.766666666666666,
+            "lower": 16.16566158962438,
+            "upper": 19.367671743708954,
+            "saved": 614,
+            "lost": 81
+          }
+        },
+        "noFlightLine": {
+          "kept": 2723,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 0.6666666666666667,
+            "lower": 0.026871397274734043,
+            "upper": 1.3064619360585994,
+            "saved": 58,
+            "lost": 38
+          }
+        },
+        "fixedDepth": {
+          "kept": 2140,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 20.1,
+            "lower": 18.354199673873357,
+            "upper": 21.845800326126646,
+            "saved": 719,
+            "lost": 116
+          }
+        },
+        "originalChase": {
+          "kept": 2526,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 7.233333333333333,
+            "lower": 6.270079516983635,
+            "upper": 8.196587149683031,
+            "saved": 225,
+            "lost": 8
+          }
+        },
+        "centred": {
+          "kept": 2328,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 13.833333333333334,
+            "lower": 12.488461447330982,
+            "upper": 15.178205219335686,
+            "saved": 448,
+            "lost": 33
+          }
+        },
+        "oldOffset": {
+          "kept": 2605,
+          "revisedMinusVariant": {
+            "n": 3000,
+            "pp": 4.6,
+            "lower": 3.7389128547640658,
+            "upper": 5.461087145235934,
+            "saved": 159,
+            "lost": 21
+          }
+        }
+      }
+    }
+  ]
+}

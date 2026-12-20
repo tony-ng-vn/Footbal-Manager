@@ -54,3 +54,36 @@ Repeated variants of one start do not increase the independent sample count.
 Use paired differences over openings with approximate 95% intervals as in the [original analysis](../stats.ts).
 Keep an audit of all changed conditions, failed gates and models.
 No repeated selection on validation or confirmation.
+
+## Movement gate
+
+Initial development included small sweeps of approach distance, lateral bias, following speed and braking margin.
+The larger controlled check uses seeds 55010000 to 55012999.
+Use the same starts across the standard, combined, off-centre, faster and cutting panels.
+Change the approach by up to 25 mm perpendicular to the original line for off-centre passes and let physical contact decide the new trajectory.
+Measure initial cross-track error at the receiver's original x using the free flight line just after the strike.
+The forecast may use only the opening image.
+Use old gaze throughout the movement comparison.
+Compare the new receiver with components removed one at a time and with tracking, fixed and complete information.
+Train a new gaze model only if both standard and combined movement improvements have positive lower paired limits and either panel shows a positive lower limit over tracking for both learned and complete information.
+
+The [gate](results/gate.json) passed with the previous learned gaze.
+The new controller retained 2976 of 3000 standard passes versus 2170 for the old controller.
+Tracking with the new movement kept 2939.
+Under combined visual limits the corresponding counts were 2896, 1385 and 2800.
+Scanning gained 208 against a cutting defender but lost 27 on faster passes.
+On off-centre approaches, 83 rescues and 82 losses almost cancelled.
+All five rows use the same opening seeds.
+
+The standard setup aligns the passer precisely with the kick.
+On those starts the mean error at the receiver's original x was 0.631 m for aiming at home and just 0.012 m for the visible approach.
+Off centre the latter rose to 0.424 m.
+Test a further case in which the passer begins on the centre line regardless of the chosen direction.
+This removes the predictive opening cue while preserving actual physical contact.
+Keep those results separate from standard confirmation.
+
+[Controlled soccer clips](https://www.jstage.jst.go.jp/article/jjpehss/53/1/53_0478/_article) support testing information available before foot contact.
+[Research on cue reliability](https://doi.org/10.1080/02640414.2020.1845494) suggests checking whether a movement cue remains useful as its reliability changes.
+[Pass prediction from tracking and video](https://openaccess.thecvf.com/content/CVPR2022W/CVSports/papers/Honda_Pass_Receiver_Prediction_in_Soccer_Using_Video_and_Players_Trajectories_CVPRW_2022_paper.pdf) includes cases where a kick disagrees with the player's running direction.
+These sources motivate the controls.
+They do not establish the accuracy of the synthetic cue or the time constants of the movement model.
