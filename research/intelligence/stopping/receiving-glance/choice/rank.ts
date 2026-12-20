@@ -60,10 +60,14 @@ function describe({ kick: { action, aim, swing }, receiver, candidates }: Return
   return { action, receiver, aim, swing, candidates }
 }
 
-export function compare(choose: Choose, original: Picked, parent: Belief, glance: Belief) {
-  const replay = rank(choose, parent, original)
+export function chosen(choose: Choose, original: Picked, view: Belief) {
+  const replay = rank(choose, view, original)
   assert.deepEqual(replay.kick, original.kick)
-  const before = describe(replay)
+  return describe(replay)
+}
+
+export function compare(choose: Choose, original: Picked, parent: Belief, glance: Belief) {
+  const before = chosen(choose, original, parent)
   if (parent.ball?.age !== 0 || glance.ball?.age !== 0) return { before, after: null }
   const changed = mix(parent, glance, 'defender')
   const after = describe(rank(choose, changed, original))
