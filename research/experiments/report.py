@@ -9,16 +9,16 @@ from math import ceil
 from pathlib import Path
 
 
-def points(value):
-    return f"{100 * value:+.2f}" if value else "0.00"
+def points(value, digits=2):
+    return f"{100 * value:+.{digits}f}" if value else f"{0:.{digits}f}"
 
 
-def interval(score, limit):
+def interval(score, limit, *, digits=2):
     # The zero line stays in the same place across splits, even for a tie.
     change, bounds = score["delta"], score["ci95"]
     low, high = bounds or (change, change)
     scale = 50 / limit
-    label = f"[{points(low)}, {points(high)}]" if bounds else "No interval"
+    label = f"[{points(low, digits)}, {points(high, digits)}]" if bounds else "No interval"
     if not score["won"] and not score["lost"]:
         label = "Same outcomes"
     tone = "gain" if change > 0 else "loss" if change < 0 else ""
@@ -28,7 +28,7 @@ def interval(score, limit):
         <i style="left:{50 + scale * low:.3f}%;width:{scale * (high - low):.3f}%"></i>
         <b style="left:{50 + scale * change:.3f}%"></b>
       </span>
-      <span><strong>{points(change)} pp</strong><small>{label}</small></span>
+      <span><strong>{points(change, digits)} pp</strong><small>{label}</small></span>
     </span>"""
 
 

@@ -5,6 +5,7 @@ import { rng } from '../random.ts'
 import { TICK_HZ } from '../types.ts'
 import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, MatchOptions, Team, Replay } from './model.ts'
 import { kickoff, waitForHalfway, type Placement } from './rules/boundary.ts'
+import { bootHeight, recover, yieldToBall, type Ankles } from './ankle.ts'
 import { stepBall } from './rules/contact.ts'
 
 const substeps = Math.round(1 / (TICK_HZ * DT))
@@ -45,7 +46,7 @@ function stationary({ x, y }: Point): Ball {
 // State immediately before a decision tick. Mutable, so a branch must copy
 // this together with its controllers' memory before continuing the match.
 export type MatchState = {
-  seed: number, tick: number, players: Runner[], spent: Set<number>, boots: Boot[], score: [number, number],
+  seed: number, tick: number, players: Runner[], spent: Set<number>, boots: Boot[], score: [number, number], ankles: Ankles,
   pending?: Placement, restart?: Restart, ball: Ball, last?: MatchEvent,
   restrictedPlayer?: string, settled?: number, control?: string, eventCount: number
 }
@@ -63,7 +64,7 @@ function startMatch(seed: number): MatchState {
   const boots: Boot[] = players.map(p => ({ x: p.x + OFFSET * cos(p.facing),
     y: p.y + OFFSET * sin(p.facing), swing: 0, phase: 0, plant: -1 }))
   const pending = kickoff(opening)
-  return { seed, tick: 0, players, spent: new Set(), score: [0, 0], boots, pending,
+  return { seed, tick: 0, players, ankles: new Map(), spent: new Set(), score: [0, 0], boots, pending,
     ball: stationary(pending.spot), eventCount: 0 }
 }
 
@@ -74,13 +75,13 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
   if (!Number.isSafeInteger(ticks) || seconds < 0) throw new RangeError('Expected a finite nonnegative duration')
   const from = branch?.from ?? startMatch(seed)
   if (from.seed !== seed || from.tick > ticks) throw new RangeError('Invalid match continuation')
-  const { players, spent, score } = from
+  const { players, spent, score, ankles } = from
   let { boots, pending, restart, ball, last, restrictedPlayer, settled, control } = from
   const decide = players.map(p => brains[p.team]())
   const move = motor()
   const frames: MatchFrame[] = [], events: MatchEvent[] = []
   for (let tick = from.tick; tick <= ticks; tick++) {
-    branch?.before?.({ seed, tick, players, spent, score, boots, pending, restart, ball, last,
+    branch?.before?.({ seed, tick, players, spent, score, ankles, boots, pending, restart, ball, last,
       restrictedPlayer, settled, control, eventCount: from.eventCount + events.length })
     const time = tick / TICK_HZ
     // Only a restart can place a new ball. Runners keep moving through the
@@ -111,14 +112,16 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
       const step = tick * substeps + s
       const before = boots
       boots = move(players, intents)
-      if (pending || restart?.waiting) continue
+      if (ankles.size) recover(ankles, boots, ball, before)
+      if (pending) continue
       // A runner can cross halfway between observations. Both ends of
       // the swept contact interval must still be legal for a kickoff.
-      if (restart && waitForHalfway(restart, players)) {
+      if (restart && (restart.waiting || waitForHalfway(restart, players))) {
+        yieldToBall(ankles, boots, ball)
         restart.waiting = true
         continue
       }
-      const result = stepBall(ball, players, intents, { start: before, end: boots, spent },
+      const result = stepBall(ball, players, intents, { start: before, end: boots, spent, ankles },
         last?.team ?? restart!.team, restart)
       ball = result.ball
       for (const contact of result.contacts) {
@@ -148,13 +151,16 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
         continue
       }
 
+      // The stationary ball still takes up space before a restart. Do not
+      // let an ineligible foot walk through it as the whistle is released.
+      yieldToBall(ankles, boots, ball)
       // The drill's diagnostic needs both a prior touch and sustained proximity.
       // Neither a control event nor losing control changes the ball's motion.
       if (!last) continue
       branch?.inspect?.(step + 1, { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } },
         boots.map(b => ({ ...b })), players.map(p => ({ ...p })))
       const p = players.find(q => q.id === last!.player)!
-      const close = ball.position.z < .12 && distance(p, ball.position) < .85 &&
+      const close = ball.position.z < bootHeight && distance(p, ball.position) < .85 &&
         Math.hypot(p.vx - ball.velocity.x, p.vy - ball.velocity.y) < 1.6
       if (!close) {
         settled = undefined

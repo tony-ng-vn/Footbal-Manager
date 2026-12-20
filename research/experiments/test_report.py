@@ -9,6 +9,14 @@ from pathlib import Path
 
 
 class OfflineReport(unittest.TestCase):
+    def test_interval_can_show_one_reception_in_twenty_thousand(self):
+        from report import interval
+        pair = dict(won=1, lost=0, delta=.00005, ci95=[-.00005, .00015])
+        detail = interval(pair, .01, digits=3)
+        self.assertIn("+0.005 pp", detail)
+        self.assertIn("[-0.005, +0.015]", detail)
+        self.assertIn("+1.00 pp", interval(dict(pair, delta=.01), .02))
+
     def summary(self):
         now = dict(received=3, clean=3, delayed=0, expiry=0, won=0, lost=0, delta=0, ci95=None)
         fewer = dict(now, received=2, clean=2, delayed=1, expiry=1, lost=1,

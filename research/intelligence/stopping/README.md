@@ -46,6 +46,10 @@ Remembering the opening rescued 43 receptions and lost 60 in the primary group, 
 Neither comparison established a gain.
 In both groups the real and reconstructed earlier views produced identical choices whenever the defender was still coasting.
 
+In a separate [position-only comparison](lead-in/README.md), the passer could start immediately and had to estimate velocity.
+The earlier position gained 15 receptions in one unfamiliar group of 20,000 and lost eight in the other.
+The [timing comparison](cadence/README.md) separates the most a player could gain from more sightings and more opportunities to start.
+
 ## Reproduce the results
 
 The [standalone report](../../../results.html) works without a server. It uses physical replays for the example and measured training updates for the charts. The newer [kick strength experiment](../power/README.md) gives #8 one more choice at the same instant. Match Lab still uses the timing model on its own.
