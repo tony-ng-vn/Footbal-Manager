@@ -47,3 +47,21 @@ Only the taker changed requests, three times. Withholding that runner's observat
 ## Unfamiliar checks
 
 Freeze the uncertainty version before inspecting the next panel. Cross the same 6 m horizontal path at 28°, 63°, 83°, 117°, 146° and 176°. Mirror the approach. Start the horizontal runner at 1.8 or 4.8 m/s. The other starts at 3.4 m/s from 2.48, 3, 3.52 or 4.80 m before the crossing and aims 3 m beyond. These 96 cases include off-time arrivals. Compare the original and the same avoidance with two and 22 runners. Keep original clear routes in the analysis. Count new collisions, changed clear routes, initial arrivals within 25 cm and stable arrival within 25 cm after four seconds. Check a reversed roster and a change of teams. Fail on overlap beyond 1 µm, speed violations, changed unseen targets, lost stable arrivals or new avoidable collisions. The next uninspected short regression is 1004. Do not use it for choosing the side response. Reserve the integration starts. No claim about autonomous match benefit from scripted movement.
+
+## Results on the frozen paths
+
+Run `nice -n 16 node research/contact/routes.mjs`. The response froze at `5645a10`. Compare the horizontal runner to a copy of itself without the other bodies each 1/120 s. An adjustment is a change above 1e−8 m/s. Time to arrival is the later of the two first entries within 25 cm. Both must also be within 25 cm at four seconds.
+
+| Measure on 96 pairs | Original | Sidestep with uncertainty |
+|---|---:|---:|
+| Pairs with an adjustment | 70 | 58 |
+| Adjusted steps, total / worst route | 2,360 / 122 | 90 / 2 |
+| Largest single change in velocity | 5.620 m/s | 0.768 m/s |
+| Median / latest arrival | 1.713 / 2.525 s | 1.508 / 1.883 s |
+| Pairs together at their destinations at four seconds | 96 | 96 |
+
+The head-on and symmetric crossings are separate controls. Both originally stalled for four seconds. The uncertainty rule cleared them at 1.50 and 1.57 s. Swapping teams, reversing the list and adding 20 other moving players away from the interaction left all 96 pairs' results identical. Peak speed stayed at 6 m/s and the smallest centre distances were 0.6400002 and 0.640388 m. The same table on `integration/eleven` at `f9cb78b` reproduced `artifacts/contact/routes.json` byte for byte. A first local check had allowed the extra runners' starting points to move. It failed the roster comparison and was discarded. The probe now uses the same cloned starts as the contact drills.
+
+**Reject this as a general replacement.** None of the 26 initially clear pairs collided. Two still took an unnecessary detour. At ±83°, 1.8 m/s and 4.8 m of approach, separation dropped from 0.889 to 0.658 m and arrival was 0.258 s later. The best improvement elsewhere was 0.833 s. An open-ground crossing does not establish that yielding near a ball is useful.
+
+Next check the frozen rule on ordinary decisions in the 42 and 1004 development minutes and the supplied full-size opening. Count changes to intended strikes, closing down and support, whether the runner reached the ball, and audit actual collisions on live runs. Reject a response that steers a runner off a reachable ball or fails a movement check. A replay can show which commands would be changed. It cannot show the later actions that a live opponent would take.
