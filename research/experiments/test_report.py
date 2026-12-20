@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 class OfflineReport(unittest.TestCase):
-    def test_render_saved_summary_with_expiry_and_no_new_simulations(self):
+    def summary(self):
         now = dict(received=3, clean=3, delayed=0, expiry=0, won=0, lost=0, delta=0, ci95=None)
         fewer = dict(now, received=2, clean=2, delayed=1, expiry=1, lost=1,
                      delta=-.05, ci95=[-.148, .048])
@@ -28,6 +28,9 @@ class OfflineReport(unittest.TestCase):
                       data=dict(seconds=0, simulated=0, reusedRows=12, workers=0),
                       resources=dict(seconds=1, cpuSeconds=.5, peakMiB=20, attempts=2, interrupted=1),
                       decision="Keep testing.", next="Try again.", fingerprint="abc")
+        return result
+
+    def report(self, result):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory, "summary.json")
             source.write_text(json.dumps(result))
@@ -35,18 +38,38 @@ class OfflineReport(unittest.TestCase):
                            cwd=directory, check=True, stdout=subprocess.DEVNULL)
             page = source.with_name("report.html").read_text()
             self.assertEqual(json.loads(source.read_text()), result)
-            self.assertNotIn("<script>", page)
-            self.assertIn("&lt;script&gt;", page)
-            overview = page.split("</summary>", 1)[0]
-            self.assertIn("Frozen forecast", overview)
-            self.assertIn("+23.50", overview)
-            self.assertIn('data-label="Forecast start">300 ms</td>', page)
-            self.assertIn("2 models tied", page)
-            self.assertIn("1 interrupted", page)
-            self.assertIn("-5.00", page)
-            self.assertIn("-14.80", page)
-            self.assertIn('data-label="Model start">Expired</td>', page)
-            self.assertNotIn("1,100 ms", page)
+            return page
+
+    def test_render_saved_summary_with_expiry_and_no_new_simulations(self):
+        page = self.report(self.summary())
+        self.assertNotIn("<script>", page)
+        self.assertIn("&lt;script&gt;", page)
+        overview = page.split("</summary>", 1)[0]
+        self.assertIn("Frozen forecast", overview)
+        self.assertIn("+23.50", overview)
+        self.assertIn('data-label="Forecast start">300 ms</td>', page)
+        self.assertIn("2 models tied", page)
+        self.assertIn("1 interrupted", page)
+        self.assertIn("-5.00", page)
+        self.assertIn("-14.80", page)
+        self.assertIn('data-label="Model start">Expired</td>', page)
+        self.assertNotIn("1,100 ms", page)
+
+    def test_validation_only_never_displays_a_final_result(self):
+        result = self.summary()
+        result["groups"] = {"validation": result["groups"]["validation"]}
+        scores = result["groups"]["validation"]["scores"]
+        scores["selected"] = dict(scores["selected"], delayed=7)
+        result["candidates"][0].update(won=1, delayed=2, expiry=1)
+        result.update(decision="Final sets remain closed.", next="Review this validation check.")
+        page = self.report(result)
+        self.assertIn("Validation only", page)
+        self.assertIn("7 of 20 validation starts", page)
+        self.assertNotIn("test starts", page)
+        self.assertNotIn("Primary test", page)
+        self.assertNotIn("Unfamiliar reactions", page)
+        self.assertIn("1 rescued, 0 lost", page)
+        self.assertIn("2 delayed, 1 expired", page)
 
     def test_history_compares_full_fingerprints_and_seed_ranges(self):
         def run(first, fingerprint):
@@ -65,10 +88,17 @@ class OfflineReport(unittest.TestCase):
                 folder = root / str(index)
                 folder.mkdir()
                 (folder / "summary.json").write_text(json.dumps(record))
+            partial = self.summary()
+            partial["groups"] = {"validation": partial["groups"]["validation"]}
+            (root / "summary.json").write_text(json.dumps(partial))
             target = root / "history.html"
-            subprocess.run([sys.executable, Path(__file__).with_name("report.py").resolve(), "--history",
-                            root, root / "0/summary.json", "--out", target], cwd=root, check=True,
-                           stdout=subprocess.DEVNULL)
+            compare = [sys.executable, Path(__file__).with_name("report.py").resolve(), "--history"]
+            single = subprocess.run([*compare, root / "summary.json", root / "0/summary.json"],
+                                    cwd=root, capture_output=True, text=True)
+            self.assertNotEqual(single.returncode, 0)
+            self.assertIn("at least two completed final evaluations", single.stderr)
+            subprocess.run([*compare, root, root / "0/summary.json", "--out", target],
+                           cwd=root, check=True, stdout=subprocess.DEVNULL)
             page = target.read_text()
             self.assertEqual(page.count("Repeat of run 1"), 1)
             self.assertIn("Different policy", page)
