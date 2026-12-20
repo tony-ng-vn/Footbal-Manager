@@ -58,3 +58,41 @@ This small diagnostic cannot select a gameplay policy.
 
 Use one low-priority CPU worker, with a five-minute limit on each diagnostic run.
 Use no training, no reserved integration seeds and no new confirmation set.
+
+## Controlled openings
+
+These are development cases defined after inspecting the four opening minutes.
+They isolate approach and contact in the [same engine](https://github.com/tony-ng-vn/Footbal-Manager/tree/7000c8cee0df4ffcf4a0e5bb551359f63cfd5d9e).
+Use a live continuation of the [contact drill](../../contact/drills.ts) on a 105 by 68 m pitch.
+Set the continuation seed field to zero.
+No random formation is drawn.
+Start with a stationary ball at (-8, -3) m, three outfield players, resting boots and fresh private memories.
+Both teams use the existing individual controller and motor.
+A player who defers to a closer teammate holds position facing the observed ball.
+This removes squad positioning from the comparison.
+
+Cross all these settings for 1,536 starts.
+
+| Quantity | Values |
+|---|---|
+| Receiver distance down the lane in metres | 14, 18, 22, 26 |
+| Bearing of the lane in radians | -0.55, 0, 0.45 |
+| Passer distance behind the ball in metres | 0.78, 1.05, 1.45, 1.90 |
+| Passer approach speed in m/s | 0, 1.5, 3.5, 5.5 |
+| Defender signed distance across the lane in metres | -2.65, -1.25, 1.25, 2.65 |
+| Defender speed towards the ball in m/s | 0, 2 |
+
+The stationary receiver and closing defender face the ball.
+The passer faces along the lane.
+Check both team assignments by exchanging shirt numbers and teams and reversing the home attack direction together.
+Treat reassigned starts as a robustness check on the same situations.
+They do not increase the sample size.
+
+At tick zero, compare the first eligible private request with a one-tick delay in starting the swing.
+If none qualifies, count the exclusion and do not substitute a later attempt.
+Check every original release against an unmodified run without the release callback.
+Ensure both sides of each pair have the same initial players, ball, boots, private views and proposed kick.
+Verify the change in the initial requested swing before following all bodies and the ball for three seconds.
+Report first strikes within one second, changes in strike time, long direct receptions, rescues and losses.
+Report late controls only when observed inside the available recording.
+Do not infer a strategy or a population rate from this constructed grid.
