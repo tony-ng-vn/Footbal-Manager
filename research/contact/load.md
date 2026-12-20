@@ -75,3 +75,24 @@ done
 ```
 
 Freeze before changing one initial speed in the squeeze to 1.5 or 3 m/s, alternating which runner moves first. Keep the other at rest. Move the ball 80 mm to each side and repeat the central case. Also test 250 mm offset misses. Use both roster orders with two and 22 runners. Keep both run-through and braking commands. Compare all impulses, minimum physical gap, peak ankle deflection and reversal. Keep the original and experimental trajectories distinct. Check restoration during actual recoil and measure full 22-runner CPU work separately. No new autonomous seeds.
+
+### A faster runner pins the ball
+
+On `522c3c5`, the previously untested 3 m/s approach exposes a real penetration problem. At 0.224471 s the running boot touches the ball. By 0.383333 s the two roots are 640 mm apart. They then move together at 1.35 m/s while the ball travels at about 1.30 m/s. One ankle has used its entire 290 mm allowance. The centre gap keeps shrinking. At 1.60 s the physical discs overlap by **80.50 mm**. The same occurs on the regulation pitch at `42c83755e3cc318e809d6b1b4d4b8fdee59902bf`. This is a controlled pressure drill with a 110 mm ball and 100 mm effective boots.
+
+| 40 starts with 16 misses each | Impulses | Sum of magnitudes (N s) | Worst gap (mm) | Steps beyond 2 mm | Largest jump (m/s) |
+|---|---:|---:|---:|---:|---:|
+| Original | 1548 | 2126.66 | −80.50 | 1102 | 6.06 |
+| Retain passive recoil | 1504 | 651.80 | −15.69 | 1020 | 2.75 |
+| Original with more room to fold | 1550 | 2125.25 | −2.00 | 0 | 6.06 |
+
+Each row counts one copy of each start. A step counts once if either boot exceeds the 2 mm band at the endpoint. All first hits and misses match. **Reject both variants.** At 1.5 m/s with braking, overlap grew from 2.14 to 14.52 mm with recoil. More room to fold consumes up to 369 mm of a 400 mm reach and adds one impulse on each mirrored 1.5 m/s drive. It leaves the velocity jump and the repeated pressure. Extending the drill could use up the extra room too.
+
+```bash
+nice -n 16 node research/contact/squeeze.mjs original
+nice -n 16 node research/contact/squeeze.mjs recoil
+```
+
+Repeat both with `--regulation` in the isolated full-pitch export above, also copying `squeeze.mjs`. All 40 summaries matched at both pitch sizes for each of the first two rows. Each run checks two and 22 runners in both orders. All 32 checkpoints containing retained velocity per pitch resumed exactly. For the third row, in a disposable copy only, change the last argument of `deflect(ankles, feet, i, x * k, y * k, blocked)` inside `yieldToBall` to `true`. Rerun the original. This borrows the existing post limit only when the foot yields to the ball. The ball receives no additional impulse or position correction.
+
+The first `original` run failed an exact comparison. Reversing the array changed some simultaneous impulse components **before rounding** by up to 3.56 × 10⁻¹⁵ N s. Passing a copy of the constraints sorted by player ID into `coupled` removed those differences in an isolated run. The probe reports that raw delta and fails above 10⁻¹² N s. It requires exact ordered events, ball, boot and root paths at 120 Hz, player and ball frames at 20 Hz, single impulses and all other contact fields. The first `recoil` comparison also failed because saved JSON omits an undefined previous contact. Compare saved first hits in the same representation.

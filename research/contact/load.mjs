@@ -6,7 +6,7 @@ import { TICK_HZ } from '../../src/types.ts'
 import { contactDistance } from '../../src/small-match/model.ts'
 import { examples } from './cases.mjs'
 import { comparison } from './comparison.mjs'
-import { drill,withRunners,runner,rolling,request } from './drills.ts'
+import { drill,withRunners,runner,rolling,request,pressure } from './drills.ts'
 
 const study = import.meta.main && await comparison(process.argv[2])
 const { bootHeight,give } = await import('../../src/small-match/ankle.ts')
@@ -93,16 +93,6 @@ function summarize(records) {
     returns:returns.length,maxChange:returns.length ? Math.max(...returns.map(r=>r.change)) : null,
     maxDisplacement:returns.length ? Math.max(...returns.map(r=>r.displacement)) : null,
   }
-}
-
-function pressure(opposed,cut) {
-  const players = [runner(-1.5,0)]
-  if (opposed) players.push(runner(1.5,0,Math.PI,0,1,4))
-  return { players,ball:rolling(0,0),seconds:1.6,
-    command(p,t) {
-      return t<cut ? request({ x:p.team ? -6 : 6,y:0 },p.facing,0,'press') :
-        request(p,p.facing,0,'hold')
-    } }
 }
 
 // Execute the same request with different amounts of room for the ball.
