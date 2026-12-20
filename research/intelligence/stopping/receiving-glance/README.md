@@ -117,3 +117,11 @@ Replace PATH/TO with the folder printed by the pilot.
 git fetch --no-tags --no-write-fetch-head --refmap= origin 87b95e0dd84beaa79ef53ba926f3184ca113627f
 bash research/intelligence/stopping/receiving-glance/reproduce.sh --options PATH/TO/openings.jsonl
 ```
+
+## Did those options win the next decision?
+
+The [first kick comparison](choice/README.md) reuses the same trace with `--choices`.
+It changes only the opponent observations when replaying the original player's choice.
+Five carries became passes and one pass became a carry.
+Every new pass targeted a teammate who was already eligible.
+The case viewer keeps this private comparison separate from the two live outcomes.

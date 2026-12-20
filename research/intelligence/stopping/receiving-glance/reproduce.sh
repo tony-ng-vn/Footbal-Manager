@@ -2,11 +2,13 @@
 # Only the archived decision functions are exposed to the measurement code.
 set -eo pipefail
 trace=
+mode=
 if (( $# )); then
-  if [[ $# != 2 || $1 != --options || ! -f "$2" ]]; then
-    echo "Usage: bash $0 [--options PATH/TO/openings.jsonl]" >&2
+  if [[ $# != 2 || ( $1 != --options && $1 != --choices ) || ! -f "$2" ]]; then
+    echo "Usage: bash $0 [--options|--choices PATH/TO/openings.jsonl]" >&2
     exit 2
   fi
+  mode=$1
   trace=$2
   [[ $trace = /* ]] || trace=$PWD/$trace
 fi
@@ -21,6 +23,9 @@ study=70f3876d6cf20002060c072a222454b85be76731
 refs=("$old" "$new" "$support" "$study")
 if [[ -n $trace ]]; then
   diagnostic=87b95e0dd84beaa79ef53ba926f3184ca113627f
+  if [[ $mode == --choices ]]; then
+    diagnostic=70e1e9054c5e6c02d41354fdcb7b538c5452b63f
+  fi
   refs+=("$diagnostic")
 fi
 for ref in "${refs[@]}"; do
@@ -65,11 +70,33 @@ nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab"
 nice -n 10 node --single-threaded "$out/source/$lab/probes.ts"
 if [[ -n $trace ]]; then
   git archive "$diagnostic" -- "$lab/options" | tar -xf - -C "$out/source"
+  if [[ $mode == --choices ]]; then
+    git archive "$diagnostic" -- "$lab/choice" | tar -xf - -C "$out/source"
+    factory=$out/source/src/eleven/decisions.ts
+    observer=$out/source/src/eleven/choice-probe.ts
+    test ! -e "$observer"
+    test "$(git hash-object "$factory")" = "$(git rev-parse "$old:src/eleven/decisions.ts")"
+    # Run a separate observer for each receiver on the original inputs.
+    # The ordinary controllers and match never import this sibling.
+    observe_choices() {
+      sed "s|^import { makeBrain } from '[.][.]/small-match/player[.]ts'$|import { makeBrain } from '../../$lab/choice/rank.ts'|" "$factory"
+    }
+    observe_choices > "$observer"
+    test "$(grep -Fxc "import { makeBrain } from '../../$lab/choice/rank.ts'" "$observer")" = 1
+    nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/choice"/*.test.ts
+  fi
   nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/options"/*.test.ts
   nice -n 10 node --single-threaded "$out/source/$lab/options/recount.ts" "$trace" "$out"
   check_sources
   nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/options.json'))" | cmp - "$lab/options/results.json"
-  nice -n 10 python3.12 -B -S "$lab/explorer.py" "$out" --trace "$trace"
+  if [[ $mode == --choices ]]; then
+    observe_choices | cmp - "$observer"
+    nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/decisions.json'))" | cmp - "$lab/choice/results.json"
+    echo "Read $out/decisions.json and inspect each decision in $out/choices.json"
+  fi
+  report=("$out" --trace "$trace")
+  if [[ $mode == --choices ]]; then report+=(--choices); fi
+  nice -n 10 python3.12 -B -S "$lab/explorer.py" "${report[@]}"
   echo "Open $out/report.html or inspect $out/options.json and $out/pairs.json"
   exit 0
 fi
