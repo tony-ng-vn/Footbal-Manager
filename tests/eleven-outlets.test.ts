@@ -119,3 +119,28 @@ test('a receiver can glance inside during a pass and still has to see through a 
     assert(receive(false, 4).every(v => v.seen === undefined), 'no time to look round')
   }
 })
+
+test('a carrier can look infield after a touch without losing the ball or seeing through a marker', () => {
+  for (const sign of [1, -1] as const) {
+    function play(touched: boolean, blocked: boolean) {
+      const self = runner(0, 7, 0, 27, sign)
+      const outlet = runner(0, 8, -8, 19, sign)
+      const others = blocked ? [outlet, runner(1, 2, -4, 23, sign)] : [outlet]
+      const sightings: boolean[] = []
+      const decide = squadBrain(0, sign, regulation, possession, new Map(), view => {
+        assert.equal(view.ball?.age, 0)
+        sightings.push(view.others.some(p => p.id === outlet.id && p.age === 0))
+      })()
+      for (let tick = 0; tick <= 4; tick++) {
+        const ball = { x: sign * (.72 + 3 * tick / TICK_HZ), y: 27 * sign, vx: 0, vy: 0 }
+        decide({ tick, self, ball, others, justTouched: tick > 0 && touched })
+      }
+      return sightings
+    }
+    const check = play(true, false)
+    assert(!check[0] && !check[1], 'the runner starts outside the field of view')
+    assert(check.includes(true), 'check for a trailing option after playing the ball')
+    assert(!play(false, false).includes(true), 'stay focused on a loose ball')
+    assert(!play(true, true).includes(true), 'a screen still hides the passing option')
+  }
+})

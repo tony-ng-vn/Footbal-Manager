@@ -32,6 +32,17 @@ function checkShoulder({ self, ball }: Belief, sign: Direction, pitch: Ground) {
   return pass + Math.sign(turn) * 75 * Math.PI / 180
 }
 
+// During the first strides after a touch, look towards a short outlet
+// infield (about 9 m ahead). Keep the ball within 60 degrees of gaze.
+// The sensor still has to turn, see past defenders and remember the lane.
+function lookInside({ justTouched, self, ball }: Belief, sign: Direction, pitch: Ground) {
+  if (!justTouched || !ball || ball.age || distance(self, ball) > 2.5) return
+  const foot = angle(self, ball)
+  const ahead = Math.min(9, pitch.length / 2 - sign * self.x)
+  const turn = atan2(-self.y, sign * ahead) - foot
+  return foot + clamp(atan2(sin(turn), cos(turn)), -Math.PI / 3, Math.PI / 3)
+}
+
 // Narrow the angle by advancing on the line between ball and goal centre.
 // With more space behind our line the keeper can offer a deeper passing outlet.
 function guard({ self, ball, restart }: Belief, sign: Direction, pitch: Ground): Intent {
@@ -432,8 +443,11 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
           timedRoutes: true, search: makeSearch(pitch), record: observe,
           // Roughly 3 m around the ball at a sidestep plus time to settle.
           restartSetup: 1.5,
-          attention: (view, action) => action === 'receive' ? checkShoulder(view, sign, pitch)
-            : action === 'support' || action === 'cover' ? trackBall(view, action) : undefined,
+          attention(view, action) {
+            if (action === 'receive') return checkShoulder(view, sign, pitch)
+            if (action === 'chase') return lookInside(view, sign, pitch)
+            if (action === 'support' || action === 'cover') return trackBall(view, action)
+          },
           value(view, option, { base, metres, arrival, seconds, receiver }) {
             if (option.action === 'shoot') return base + .18 * Math.min(metres, 20)
             if (!receiver) return base
