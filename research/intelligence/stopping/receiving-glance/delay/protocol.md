@@ -57,3 +57,17 @@ Only consider an independent follow-up if the capped mean decreases at both pres
 Do not promote a policy, train a model or use a new evaluation opening.
 Run one low-priority worker, beginning with the first opening.
 Stop on any mismatch with the original controls or if the full command exceeds 15 minutes.
+
+## Coverage known before the restricted replay
+
+After pinning the method at 5845108, we checked the maximum possible coverage against the [existing strikes](../execution/results.json).
+This check preceded the first run with a 250 ms restriction.
+At press 0.64 the full glance produced strikes on all eight openings.
+At 0.86 the counts in opening order were 2, 0, 0, 1, 1, 0, 1 and 2.
+Only five openings at this press can possibly have a paired strike.
+The six-opening requirement therefore cannot be met in this sample, regardless of the restricted player.
+
+Keep the rule and all the measurements above.
+The replay can describe what happened to these 90 approaches, including when the opportunity to look disappeared.
+It cannot decide whether earlier access generally improves timing or justify a change in gameplay.
+A failed coverage check is not evidence of no effect.
