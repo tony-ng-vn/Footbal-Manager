@@ -27,9 +27,9 @@ export function filter(start: number, cuts: Cut[]) {
 // An ordinary sensor reads the entire scene on the achieved gaze.
 // For denied updates only, compare with the native projection of the
 // previous reading. Keep this independent reconstruction for the next tick.
-export function witness(start: number, cuts: Cut[], peripheral: number) {
+export function witness(start: number, cuts: Cut[], peripheral: number,
+  memory: SensorMemory = { runners: new Map() }) {
   const gaze = { direction: 0 }
-  const memory: SensorMemory = { runners: new Map() }
   const look = makeSensor(memory, peripheral, gaze)
   return (input: Sight, view: Belief, dropped: Drop[]) => {
     const { tick } = input
