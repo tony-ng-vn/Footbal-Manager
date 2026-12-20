@@ -9,7 +9,7 @@ for (const slot of document.querySelectorAll<HTMLTemplateElement>('template[data
 if (mode === 'drill') await import('./main.ts')
 else {
   const { mount } = await import('./match-view/view.ts')
-  mount()
+  await mount()
 }
 
 export {}

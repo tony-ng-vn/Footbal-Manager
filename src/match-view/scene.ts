@@ -1,66 +1,33 @@
 import * as THREE from 'three'
 import { field, type Point } from '../small-match/model.ts'
-import { ground, turf, turfDepth, turfWidth } from './ground.ts'
-import { Cast } from '../players.ts'
+import { smallPitch, turf } from './ground.ts'
+import { matchPlayers } from '../body/match.ts'
 import type { Pose } from './timeline.ts'
 import type { Frame } from '../types.ts'
 import { broadcast, fixed, type Angle } from './camera.ts'
+import { stage, displayRadius } from './stage.ts'
+export { displayRadius }
 
 const x = field.length / 2, y = field.width / 2
-// Display only. The engine supplies clearance underneath the ball.
-export const displayRadius = .145
 
-// Subtle dark panels keep the white ball legible over the halfway line.
-// Recorded clearances and player contacts are independent of the display size.
-function football() {
-  const geometry = new THREE.IcosahedronGeometry(displayRadius, 5)
-  const normals = geometry.getAttribute('normal')
-  const corners = new THREE.IcosahedronGeometry()
-  const vertices = corners.getAttribute('position')
-  const patches: THREE.Vector3[] = []
-  for (let i = 0; i < vertices.count; i++) {
-    const p = new THREE.Vector3().fromBufferAttribute(vertices, i)
-    if (!patches.some(q => q.equals(p))) patches.push(p)
-  }
-  corners.dispose()
-  const colors = [], n = new THREE.Vector3()
-  for (let i = 0; i < normals.count; i++) {
-    n.fromBufferAttribute(normals, i)
-    const dark = patches.some(p => p.dot(n) > .955)
-    if (dark) colors.push(.01, .04, .1)
-    else colors.push(1, 1, 1)
-  }
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-  const ball = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true }))
-  ball.castShadow = true
-  return ball
-}
-
-export function scene(canvas: HTMLCanvasElement) {
+export async function scene(canvas: HTMLCanvasElement) {
   const context = canvas.getContext('webgl2', { antialias: true, alpha: false })
-  if (!context) return overheadMap(canvas, turf())
-  const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true })
-  renderer.setClearColor(0x0c1921)
-  renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFShadowMap
-  const world = new THREE.Scene()
+  if (!context) return overheadMap(canvas, turf(smallPitch))
+  const cast = await matchPlayers()
+  const { renderer, world, ball } = stage(canvas, smallPitch, cast.group)
   let camera: THREE.Camera
   let shot: (tick: number) => THREE.Camera
-  const sun = new THREE.DirectionalLight(0xfff5de, 2.1)
-  sun.position.set(-19, 32, -13)
-  sun.castShadow = true
-  sun.shadow.mapSize.set(1536, 1536)
-  Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, far: 75 })
-  sun.shadow.bias = -.0004
-  sun.shadow.normalBias = .022
-  const cast = new Cast({ playersOnly: true }), ball = football()
-  world.add(ground(), cast.group, ball, sun, new THREE.HemisphereLight(0xf8fcff, 0xb6d7e7, 1.65))
+  let recording: Frame[] | undefined
 
   const projected = new THREE.Vector3()
   let width = 0, height = 0, density = 1
   let samples = 0, late = 0, scale = 1
   function fit(angle: Angle, frames: Frame[]) {
     if (!canvas.clientWidth || !canvas.clientHeight) return
+    if (recording !== frames) {
+      cast.prepare(frames, false)
+      recording = frames
+    }
     if (width !== canvas.clientWidth || height !== canvas.clientHeight) {
       width = canvas.clientWidth
       height = canvas.clientHeight
@@ -89,7 +56,7 @@ export function scene(canvas: HTMLCanvasElement) {
     const ratio = paused ? density : density * scale
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
     camera = shot(pose.tick)
-    cast.update(pose)
+    cast.update(pose, camera, height)
     ball.position.set(pose.ball.x, pose.ball.z + displayRadius, pose.ball.y)
     renderer.render(world, camera)
   }
@@ -104,6 +71,7 @@ export function scene(canvas: HTMLCanvasElement) {
 // WebGL can be blocked on managed devices. Still expose the same match, player
 // selection and event controls using the same pitch texture and coordinates.
 function overheadMap(canvas: HTMLCanvasElement, map: HTMLCanvasElement) {
+  const { turfWidth, turfDepth } = smallPitch
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('This browser could not draw the pitch.')
   const c = ctx
