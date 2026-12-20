@@ -19,6 +19,41 @@ The gain held on the newer build. The learned player reached the ball first 489 
 
 The check took 163.0 s elapsed and 172.1 CPU seconds. All shortened direct outcomes agreed with their full continuations. No candidate was fitted or selected on this panel.
 
+## Where did the extra goals come from?
+
+On the same 899 shots, **39 of the 53 extra direct goals came from opportunities where both players struck the ball first**. The [paired replay check](launch.ts) groups the original outcomes by whether each player's first contact in play was a powered strike during its active shot plan. A later goal can follow a soft touch or a return to ordinary control. Keep the original 4.8 s result in every group.
+
+| Who struck first during their plan | Chances | Goals after match practice | Goals after equal drill practice | Net |
+| --- | ---: | ---: | ---: | ---: |
+| Both players in their respective replays | 245 | 98 | 59 | +39 |
+| Only the match player | 49 | 16 | 2 | +14 |
+| Only the drill player | 33 | 0 | 2 | −2 |
+| Neither | 572 | 6 | 4 | +2 |
+| All | 899 | 120 | 67 | +53 |
+
+**Was the ball closer to the chosen target direction? Inconclusive.** Another event interrupted 57 of the 245 paired measurements. That left 188 (76.7%) below the 80% coverage required before drawing a conclusion. Of those interruptions, 32 occurred in both replays, 21 in the match replay only and four in the drill replay only. Uneven missing data could bias the comparison in either direction.
+
+| Measurable pairs only | Pairs | Games | Match | Drill | Match minus drill, paired 95% interval |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mean absolute direction error | 188 | 99 | 8.73° | 13.88° | −5.15° [−6.30, −4.00] |
+| Same intended target in both | 175 | 95 | 8.91° | 13.82° | −4.91° [−6.09, −3.72] |
+| Mean ball speed at the strike | 188 | 99 | 15.25 m/s | 13.91 m/s | +1.35 m/s [+0.96, +1.73] |
+
+Use the ball centre at the strike and its first 20 Hz sample at least one 120 Hz physics step later (8.33–58.33 ms). Compare this short horizontal path with the direction from impact to the player's actual aim at the strike. Omit both directions if either replay has an ambiguous tick boundary, another physical event before or at the sample, a frame impact, no sample or under 1 mm of travel. Measure speed from the strike event. No projected goal or arrival time enters the score.
+
+The rule set before this diagnostic required 80% coverage, at least 50 measured pairs from 20 games, a paired upper limit below zero for direction error and the same sign for matching targets. Cluster by game, retaining empty games in the variance calculation. The groups are determined after the players act. The comparison cannot establish that direction or speed caused the goal difference.
+
+One low-priority CPU used 77.2 CPU seconds (77.6 elapsed). All 899 archived match-player IDs and first-contact, powered, first-in-window and direct-goal flags matched. The two players reproduced 66 gains and 13 losses. Independent Python calculations agreed using differences in bearings. No new starts, policy change or training. This stops at the coverage check.
+
+```bash
+source cloud/env.sh
+lab=research/intelligence/finishing-004
+FINISHING_REV=5eaa8dd248a6cc3ec783e3d6083de517d840c8ab \
+  nice -n 19 node --import "./$lab/snapshot.mjs" "$lab/launch.ts"
+```
+
+Add `--rows` for individual strike positions relative to the aim, observed displacements and exclusion reasons.
+
 ## Plan before testing
 
 The same kick can work because the runner reaches the right spot, turns to line up the boot, or requests a useful amount of power. Measure these separately before spending another round of training. Use the [open-play study](open-play.md) winner selected on 6041200–6041263. The player continues to see only a belief and the intended aim.
