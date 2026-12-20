@@ -1,82 +1,79 @@
 import * as THREE from 'three'
 import { rng } from '../random.ts'
 import { field } from '../small-match/model.ts'
+import { grassColour, turfMaterial } from '../turf-material.ts'
 
 const x = field.length / 2, y = field.width / 2
 const seatProfile = [[-.2, .22, .7], [.14, .2, .45], [.19, .5, .78], [.26, .52, 1.1]]
 const post = field.goalWidth / 2, bar = field.goalHeight
 export const turfWidth = field.length + 8, turfDepth = field.width + 8
 
-// Keep the pitch markings and surface identical in 3D and the overhead fallback.
-export function turf() {
+// WebGL reads the red channel as paint coverage. The overhead fallback
+// uses exactly the same paths over its grass-coloured background.
+function paint(background?: HTMLCanvasElement) {
   const canvas = document.createElement('canvas')
   const scale = 48
   canvas.width = turfWidth * scale
   canvas.height = turfDepth * scale
-  const c = canvas.getContext('2d')!
+  const c = canvas.getContext('2d', { willReadFrequently: !background })!
   c.translate(canvas.width / 2, canvas.height / 2)
   c.scale(scale, scale)
-  c.fillStyle = '#132b2d'
-  c.fillRect(-x - 4, -y - 4, turfWidth, turfDepth)
-  c.fillStyle = '#1b6045'
-  c.fillRect(-x - 2.35, -y - 1.9, field.length + 4.7, field.width + 3.8)
-  for (let i = 0; i < 12; i++) {
-    c.fillStyle = i % 2 ? '#338555' : '#2d774c'
-    c.fillRect(-x + i * field.length / 12, -y, field.length / 12 + .02, field.width)
+  if (!background) {
+    c.fillStyle = '#000'
+    c.fillRect(-turfWidth / 2, -turfDepth / 2, turfWidth, turfDepth)
+  } else {
+    c.drawImage(background, -turfWidth / 2, -turfDepth / 2, turfWidth, turfDepth)
   }
-  c.fillStyle = '#e7fcb30a'
-  for (let i = 1; i < 8; i += 2) c.fillRect(-x, -y + i * field.width / 8, field.length, field.width / 8)
-  const light = c.createRadialGradient(-4, -2, 0, -2, -2, x + 5)
-  light.addColorStop(0, '#baff7150')
-  light.addColorStop(.72, '#48cb6820')
-  light.addColorStop(1, '#032f3745')
-  c.fillStyle = light
-  c.fillRect(-x - 2.35, -y - 1.9, field.length + 4.7, field.width + 3.8)
 
-  const tile = document.createElement('canvas')
-  tile.width = tile.height = 256
-  const pixels = tile.getContext('2d')!
-  const noise = pixels.createImageData(256, 256), random = rng(17)
-  for (let i = 0; i < noise.data.length; i += 4) {
-    noise.data.fill(random() * 255, i, i + 3)
-    noise.data[i + 3] = 27
-  }
-  pixels.putImageData(noise, 0, 0)
+  // Draw the two ends from the same paths. Combining them with the outline
+  // keeps the goal lines a single width where the boxes meet them.
+  const fieldLines = new Path2D(), end = new Path2D()
+  fieldLines.rect(-x, -y, field.length, field.width)
+  fieldLines.moveTo(0, -y)
+  fieldLines.lineTo(0, y)
+  fieldLines.moveTo(3, 0)
+  fieldLines.arc(0, 0, 3, 0, Math.PI * 2)
+  end.rect(-x, -5, 5, 10)
+  end.rect(-x, -post - .85, 1.8, field.goalWidth + 1.7)
+  const a = Math.acos(1 / 2.3)
+  end.moveTo(5 - x, -Math.sin(a) * 2.3)
+  end.arc(4 - x, 0, 2.3, -a, a)
+  end.moveTo(-x + .53, -y)
+  end.arc(-x, -y, .53, 0, Math.PI / 2)
+  end.moveTo(-x, y - .53)
+  end.arc(-x, y, .53, -Math.PI / 2, 0)
+  for (const side of [-1, 1]) fieldLines.addPath(end, new DOMMatrix().scale(side, 1))
+
+  // Build a short linear ramp across the paint edge. The shader recovers
+  // the 75 mm stroke at half coverage, even when zoomed in on the arcs.
   c.save()
-  c.resetTransform()
-  c.fillStyle = c.createPattern(tile, 'repeat')!
-  c.fillRect(0, 0, canvas.width, canvas.height)
+  c.strokeStyle = '#fff'
+  for (let pass = background ? 0 : 4; pass >= 0; pass--) {
+    c.globalAlpha = 1 / (pass + 1)
+    c.lineWidth = .075 + (background ? 0 : (pass - 2) * .024)
+    c.stroke(fieldLines)
+  }
   c.restore()
 
-  const arc = (u: number, v: number, r: number, start = 0, end = 2 * Math.PI) => {
+  c.fillStyle = '#fff'
+  c.strokeStyle = '#ffffff80'
+  c.lineWidth = .05
+  c.setLineDash([.26, .24])
+  const spot = (u: number, radius: number) => {
     c.beginPath()
-    c.arc(u, v, r, start, end)
-    c.stroke()
+    c.arc(u, 0, radius, 0, Math.PI * 2)
+    c.fill()
   }
-  c.lineWidth = .075
-  c.strokeStyle = '#f2fff0d1'
-  c.strokeRect(-x, -y, field.length, field.width)
-  c.fillStyle = c.strokeStyle
-  c.fillRect(-.0375, -y, .075, field.width)
-  arc(0, 0, 3)
-  arc(0, 0, .09)
+  spot(0, .09)
   for (const side of [-1, 1]) {
-    c.save()
-    c.scale(side, 1)
-    c.strokeRect(-x, -5, 5, 10)
-    c.strokeRect(-x, -post - .85, 1.8, field.goalWidth + 1.7)
-    arc(4 - x, 0, .07)
-    const a = Math.acos(1 / 2.3)
-    arc(4 - x, 0, 2.3, -a, a)
-    arc(-x, -y, .53, 0, Math.PI / 2)
-    arc(-x, y, .53, -Math.PI / 2, 0)
-    c.lineWidth = .05
-    c.strokeStyle = '#dcf7e796'
-    c.setLineDash([.26, .24])
-    c.strokeRect(2, -y - 1.55, 5.4, 1.15)
-    c.restore()
+    spot(side * (x - 4), .08)
+    c.strokeRect(side * 2, -y - 1.55, side * 5.4, 1.15)
   }
   return canvas
+}
+
+export function turf() {
+  return paint(grassColour(turfWidth, turfDepth))
 }
 
 // One shared strip for the four inward-facing perimeter boards.
@@ -122,12 +119,10 @@ function boards() {
   return mesh
 }
 
-export function ground(canvas: HTMLCanvasElement) {
-  const map = new THREE.CanvasTexture(canvas)
-  map.colorSpace = THREE.SRGBColorSpace
-  map.anisotropy = 4
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(turfWidth, turfDepth).rotateX(-Math.PI / 2),
-    new THREE.MeshLambertMaterial({ map }))
+export function ground() {
+  const surface = new THREE.PlaneGeometry(turfWidth, turfDepth).rotateX(-Math.PI / 2)
+  surface.computeTangents()
+  const plane = new THREE.Mesh(surface, turfMaterial(paint(), turfWidth, turfDepth, field.length / 10))
   plane.receiveShadow = true
 
   // The seats share a single static surface outside the shadow pass.

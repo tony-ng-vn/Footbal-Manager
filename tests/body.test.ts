@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { Quaternion, SkinnedMesh, Vector3 } from 'three'
+import { Animator, makeClips } from '../src/body/animation.ts'
+import { soleHeight } from '../src/body/boots.ts'
+import { initialWorld, placeBall, step } from '../src/body/controller.ts'
+import { geometry } from '../src/body/footballer.ts'
+import { parseMovements } from '../src/body/movement.ts'
+import { parseRecordings } from '../src/body/recordings.ts'
+import { createSkeleton, sides } from '../src/body/rig.ts'
+import { Session } from '../src/body/session.ts'
+
+const data = (name: string) => Uint8Array.from(readFileSync('public/motion/'+name+'.bin')).buffer
+const motion = parseMovements(data('actions'))
+
+function player() {
+  const { joints, skeleton } = createSkeleton()
+  const mesh = new SkinnedMesh(geometry('Sweep'))
+  mesh.add(joints.Hips)
+  mesh.bind(skeleton)
+  mesh.computeBoundingSphere()
+  return new Animator({mesh,joints},makeClips(motion))
+}
+
+test('the same swing can miss or send the independent ball in either direction', () => {
+  const results = [-.35,-.15,.30].map(x=>{
+    const world = initialWorld(motion)
+    world.ball = placeBall(world.player,.46,x)
+    const start = structuredClone(world.ball)
+    for (let i=0;i<145;i++) {
+      step(world,{kick:i===0},motion)
+      if (!world.touch) assert.deepEqual(world.ball,start)
+    }
+    return world
+  })
+  const [left,right,miss] = results
+  assert(left.ball.velocity.x<0 && right.ball.velocity.x>0)
+  assert.equal(left.touch?.side,'Right')
+  assert.equal(miss.touch,undefined)
+  assert.deepEqual(left.player,miss.player)
+})
+
+test('replaying and branching a target run preserves the fixed clock and does not tow the ball', () => {
+  const session = new Session(motion)
+  const target = {x:4,y:-3}
+  const start = structuredClone(session.world.ball)
+  for (let i=0;i<460;i++) session.advance({target,speed:4})
+  const end = structuredClone(session.world)
+  assert(Math.hypot(end.player.x-target.x,end.player.y-target.y)<.01)
+  assert.equal(end.player.speed,0)
+  assert.deepEqual(end.ball,start)
+  session.seek(120)
+  while (session.world.tick<end.tick) session.advance({})
+  assert.deepEqual(session.world,end)
+  session.seek(120)
+  session.branch()
+  while (session.world.tick<end.tick) session.advance({target,speed:4})
+  assert.deepEqual(session.world,end)
+  session.seek(120)
+  session.branch()
+  session.advance({})
+  assert.equal(session.last,121)
+})
+
+test('skin follows the strike and planted soles without changing simulation state', () => {
+  const model = player()
+  const world = initialWorld(motion)
+  let support = 0
+  for (let i=0;i<400;i++) {
+    const action = i<150 ? {kick:i===0} : i<280 ? {turn:3} : {direction:{x:1,y:0},speed:4}
+    step(world,action,motion)
+    const saved = structuredClone(world)
+    const { player:p, ball } = world
+    model.pose(p,ball.position)
+    if (i%10===0) model.pose(p,ball.position)
+    assert.deepEqual(world,saved)
+    assert.deepEqual(model.mesh.position.toArray(),[p.x,0,p.y])
+    for (const [j,s] of sides.entries()) {
+      const foot = model.joints[s+'Foot'], toe = model.joints[s+'ToeBase']
+      const low = soleHeight(s,foot,toe)
+      assert(low>-.0002)
+      if (p.boots[j].plant) {
+        assert(low<.003)
+        support++
+      }
+      if (world.touch && world.tick-world.touch.tick<1 && s===world.touch.side) {
+        const b = p.boots[j].toe
+        const rendered = new Vector3(0,.019,.026).applyMatrix4(toe.matrixWorld)
+        assert(rendered.distanceTo(new Vector3(b.x,b.z,b.y))<.001)
+      }
+    }
+  }
+  assert(world.touch && support>200)
+})
+
+test('all retained research poses keep the boots over the floor and bend continuously through seeks', () => {
+  const model = player()
+  const clips = parseRecordings(data('recordings'))
+  const intervals = ['LeftLeg','RightLeg','LeftForeArm','RightForeArm']
+  const prev = intervals.map(()=>new Quaternion())
+  let frames = 0
+  for (const clip of clips) {
+    let contacts = 0
+    for (const i of clip.tracks[0].times.keys()) {
+      model.inspect(clip,i)
+      const low = Math.min(...sides.map(side=>soleHeight(side,model.joints[side+'Foot'],model.joints[side+'ToeBase'])))
+      assert(low>-.0002,clip.name+' below turf at '+i)
+      if (low<.003) contacts++
+      assert(model.mesh.boundingSphere!.containsPoint(model.joints.Hips.position))
+      for (const [j,name] of intervals.entries()) {
+        const q = model.joints[name].quaternion
+        if (i) assert(q.angleTo(prev[j])<.5,clip.name+' flipped '+name+' at '+i)
+        prev[j].copy(q)
+      }
+      frames++
+    }
+    assert(contacts>0)
+    model.inspect(clip,0)
+    assert(model.joints.Hips.position.length()<1.25)
+  }
+  assert.equal(frames,2690)
+  const state = initialWorld(motion)
+  model.pose(state.player)
+  const other = player()
+  other.pose(state.player)
+  for (const [key,bone] of Object.entries(model.joints)) {
+    assert(bone.quaternion.angleTo(other.joints[key].quaternion)<.001,key)
+  }
+})
