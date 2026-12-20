@@ -2,12 +2,11 @@ import { sin, cos } from '../angles.ts'
 import { advance } from '../../physics/motion.ts'
 import { magnitude } from '../../physics/shot.ts'
 import { impact } from '../../physics/strike.ts'
-import { DT, RADIUS, type Ball, type Environment } from '../../physics/types.ts'
-import { field, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
+import { DT, type Ball, type Environment } from '../../physics/types.ts'
+import { contactDistance, field, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
 import { firstExit, type Exit } from './boundary.ts'
 
 const turf: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
-const reach = RADIUS + .1
 type Contact = {
   index: number
   fraction: number
@@ -29,7 +28,7 @@ function travel(ball: Ball, duration: number) {
 // Relative disc sweep as in the possession drill. A boot already in range can
 // start a swing from rest. The impulse still requires positive closing speed.
 function approach(x: number, y: number, dx: number, dy: number) {
-  const c = x*x + y*y - reach*reach
+  const c = x*x + y*y - contactDistance*contactDistance
   if (c <= 0) return 0
   const b = x*dx + y*dy
   if (b >= 0) return Infinity

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { OFFSET } from '../src/possession.ts'
 import { TICK_HZ } from '../src/types.ts'
 import { makeSensor } from '../src/small-match/perception/sight.ts'
 import { makeBrain } from '../src/small-match/player.ts'
@@ -53,6 +54,18 @@ test('players scan with their body, pursue a rolling ball and leave a closer tea
   assert(meet.target.x < 4.7 && meet.swing === 0)
   assert.equal(brain()(scene(me, 5, [player('closer', 4, 1)])).action, 'cover')
   assert.equal(brain()(scene(me, -4)).action, 'scan')
+})
+
+test('either side of a moving ball calls for an opposite turn, without a powered kick', () => {
+  for (const y of [-.16, .16]) {
+    const receive = makeBrain(support)()
+    const me = player('me', 0, y)
+    receive(scene(me, 1.85))
+    const intent = receive(scene(me, 1.45, [], 1))
+    assert.equal(intent.action, 'receive')
+    assert.equal(intent.swing, 0)
+    assert.ok(Math.abs(y + OFFSET * Math.sin(intent.facing)) < 1e-8)
+  }
 })
 
 test('a runner chases the last playable point of a diagonal ball heading out', () => {

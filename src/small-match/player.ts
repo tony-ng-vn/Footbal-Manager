@@ -1,6 +1,7 @@
+import { OFFSET } from '../possession.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
-import { field, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { contactDistance, field, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { makeRunReader } from './perception/runs.ts'
 import { makeSensor, roll } from './perception/sight.ts'
 
@@ -16,6 +17,24 @@ const shift = (a: Point, direction: number, metres: number) =>
 const clamp = (x: number, limit: number) => Math.max(-limit, Math.min(limit, x))
 const inside = (p: Point, margin = .8) =>
   ({ x: clamp(p.x, field.length / 2 - margin), y: clamp(p.y, field.width / 2 - margin) })
+
+// Face a rolling ball early. Close to contact, rotate to put the boot
+// on its path, accounting for the last fraction of a step sideways.
+function receiveFacing(self: Runner, ball: Ball, speed: number, course: number) {
+  const ux = ball.vx / speed, uy = ball.vy / speed
+  const dx = self.x - ball.x, dy = self.y - ball.y
+  const gap = dx * ux + dy * uy - (OFFSET + contactDistance)
+  const closing = speed - self.vx * ux - self.vy * uy
+  const remaining = Math.max(0, gap) / Math.max(.5, closing)
+  if (remaining >= .5) return course + Math.PI
+  const across = dy * ux - dx * uy
+  const drift = (self.vy * ux - self.vx * uy) * Math.min(.1, remaining)
+  const lateral = across + drift
+  const turn = atan2(lateral, Math.sqrt(Math.max(0, OFFSET * OFFSET - lateral * lateral)))
+  // Blend from half a second out. This is a request, still subject to
+  // the same turn limit and physical contact test as any other movement.
+  return course + Math.PI + clamp(turn, 1.2) * Math.min(1, 1.5 - remaining * 3)
+}
 
 // Estimate the earliest reachable point using the motor's speed and acceleration
 // limits. A runner already moving down the passing lane needs less of a head start.
@@ -201,8 +220,9 @@ export function makeBrain(support: Support, { observe, adapt = true }: Options =
         const incoming = -(cos(bearing) * ball.vx + sin(bearing) * ball.vy)
         if (speed > 1.5 && incoming > .5 * speed) {
           const course = atan2(ball.vy, ball.vx)
-          return { action: 'receive', facing: course + Math.PI, target: inside(shift(me.point, course, .5), 0), swing: 0,
-            reason: `Meet the incoming ball in about ${me.time.toFixed(1)} s with a soft foot.` }
+          return { action: 'receive', facing: receiveFacing(self, ball, speed, course),
+            target: inside(shift(me.point, course, .5), 0), swing: 0,
+            reason: `Line up my foot with the incoming ball, about ${me.time.toFixed(1)} s away.` }
         }
         if (d > 2.4 || speed > 3) {
           return { action: 'chase', facing: bearing, target: shift(me.point, angle(self, me.point), -.5), swing: 0,

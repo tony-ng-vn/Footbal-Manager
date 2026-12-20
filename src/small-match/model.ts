@@ -1,7 +1,10 @@
 // Metres and seconds. Team 0 attacks +x. One tick is a TICK_HZ observation.
+import { RADIUS } from '../physics/types.ts'
 import type { Frame, Player } from '../types.ts'
 
 export const field = Object.freeze({ length: 32, width: 22, goalWidth: 4, goalHeight: 2 })
+// Centre-to-centre distance when the front boot first meets a ground ball.
+export const contactDistance = RADIUS + .1
 export type Team = Player['team']
 export type Point = { x: number, y: number }
 export type Runner = Player & { vx: number, vy: number }
