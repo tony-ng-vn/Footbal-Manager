@@ -328,3 +328,37 @@ test('limited onside space preserves different support depths in a wide attack',
     assert(advanced > drop + 3, 'the deeper option still leaves room to receive on a different line')
   }
 })
+
+test('a pressing defender can check for cover without reading through an opponent', () => {
+  for (const sign of [1, -1] as const) for (const wing of [-1, 1]) {
+    function close(blocked: boolean) {
+      const p = (team: Team, number: number, x: number, y: number) =>
+        ({ ...runner(team, number, sign * x, wing * y), facing: sign > 0 ? 0 : Math.PI })
+      const self = p(0, 2, -4, 21), backup = p(0, 4, -10, 17)
+      const others = [backup, p(1, 7, .6, 20.7)]
+      if (blocked) others.push(p(1, 8, -7, 19))
+      const seen: boolean[] = []
+      let heading = 0
+      const decide = squadBrain(0, sign, regulation, possession, new Map(), v => {
+        assert.equal(v.ball?.age, 0, 'keep the ball in peripheral vision')
+        heading = v.gaze!
+        seen.push(v.others.some(q => q.id === backup.id && !q.age))
+      })()
+      const standOff = (tick: number) => {
+        const { target } = decide({ tick, self, others, justTouched: false,
+          ball: { x: 0, y: 21 * wing, vx: 0, vy: 0 } })
+        return Math.hypot(target.x, target.y - 21 * wing)
+      }
+      const start = standOff(0)
+      for (let t = 1; t < 5; t++) standOff(t)
+      const end = standOff(5)
+      assert.equal(seen[0], false)
+      assert.equal(seen.some(Boolean), !blocked)
+      for (let t = 6; t <= 12; t++) standOff(t)
+      assert(sign * Math.cos(heading) > .99, 'finish the glance and face the ball again')
+      return start - end
+    }
+    assert(close(false) > .5)
+    assert.equal(close(true), 0)
+  }
+})

@@ -59,6 +59,25 @@ function lookInside({ justTouched, self, ball }: Belief, sign: Direction, pitch:
   return foot + clamp(atan2(sin(turn), cos(turn)), -Math.PI / 3, Math.PI / 3)
 }
 
+// When there is time for a glance, check the inside shoulder for cover.
+// At the gaze turn limit, 0.2 s reaches the receiver's 75 degree glance.
+// Spend the rest of the next second watching the carrier and the ball.
+function checkCover(view: Belief, sign: Direction, pitch: Ground, phase: Phase) {
+  const { self, ball, tick } = view
+  if (!ball) return
+  const look = angle(self, ball)
+  // Between a tackling step and a second of sprinting, there is
+  // time to check the inside channel a short pass (9 m) behind.
+  const gap = distance(self, ball)
+  if (ball.age || gap < 1.6 || gap > 6) return look
+  if (phase.glance === undefined || tick - phase.glance >= TICK_HZ) phase.glance = tick
+  if (tick - phase.glance >= .2 * TICK_HZ) return look
+  const behind = Math.min(9, pitch.length / 2 + sign * self.x)
+  const turn = atan2(-self.y, -sign * behind) - look
+  const limit = 75 * Math.PI / 180
+  return look + clamp(atan2(sin(turn), cos(turn)), -limit, limit)
+}
+
 // Narrow the angle by advancing on the line between ball and goal centre.
 // With more space behind our line the keeper can offer a deeper passing outlet.
 function guard({ self, ball, restart }: Belief, sign: Direction, pitch: Ground): Intent {
@@ -125,7 +144,7 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
 // One reading per off-ball decision, private to this player. Do not fill in
 // unseen play with the current image. Let the previous judgment fade instead.
 type Phase = {
-  tick: number, confidence: number, attacking: boolean, release: number, marking?: string,
+  tick: number, confidence: number, attacking: boolean, release: number, marking?: string, glance?: number,
   offer?: ReturnType<typeof opening>, offset?: Point
 }
 
@@ -460,6 +479,7 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
           // Roughly 3 m around the ball at a sidestep plus time to settle.
           restartSetup: 1.5,
           attention(view, action) {
+            if (action === 'press') return checkCover(view, sign, pitch, phase)
             if (action === 'receive') return checkShoulder(view, sign, pitch)
             if (action === 'chase') return lookInside(view, sign, pitch)
             if (action === 'support' || action === 'cover') return trackBall(view, action)
