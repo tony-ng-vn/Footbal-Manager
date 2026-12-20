@@ -100,3 +100,23 @@ test('a simultaneous powered challenge is present whichever strike is listed fir
     assert(result.contact?.joint && !result.clean)
   }
 })
+
+test('the first aligned plant belongs to the current unbroken request, even on a miss', () => {
+  const { first, batches } = sample()
+  batches[22].events.length = 0
+  batches[21].plants = [{ player: 'q', end: 121 }, { player: 'p', end: 124 }]
+  const row = measure(first, batches, estimates)
+  assert.equal(row.stop, 'timeout')
+  assert.equal(row.plant, 123 / 120)
+  batches[21].plants = []
+  batches[21].active.clear()
+  batches[22].plants = [{ player: 'p', end: 128 }]
+  assert.equal(measure(first, batches, estimates).plant, null)
+})
+
+test('a plant after competing control is not part of the request', () => {
+  const { first, batches } = sample()
+  batches[21].events.push({ ...kick, kind: 'control', player: 'r', time: 1.01 })
+  batches[21].plants = [{ player: 'p', end: 124 }]
+  assert.equal(measure(first, batches, estimates).plant, null)
+})

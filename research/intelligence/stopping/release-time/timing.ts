@@ -31,7 +31,7 @@ export function loadAt(event: Event, spent: Stroke[]) {
 const stops = new Set(['goal', 'out', 'restart', 'offside', 'second-touch'])
 export const stopped = (event: Event) => stops.has(event.kind)
 type Batch = { tick: number, events: Event[] }
-type Result = { first: Event | null, pass: Event | null, batch: number | null, stop: string }
+type Result = { first: Event | null, pass: Event | null, batch: number | null, stop: string, until: number }
 
 export function classify(tick: number, player: string, batches: Batch[]): Result {
   let first: Event | null = null
@@ -50,11 +50,12 @@ export function classify(tick: number, player: string, batches: Batch[]): Result
         const own = batch.events.find(e => e.kind === 'strike' && e.player === player &&
           Math.abs(e.time - event.time) <= epsilon && e.time <= deadline + epsilon)
         const pass = own?.action === 'pass' ? own : null
-        return { first, pass, batch: batch.tick, stop: pass ? 'pass' : own ? 'differentKick' : 'otherStrike' }
+        return { first, pass, batch: batch.tick, until: event.time,
+          stop: pass ? 'pass' : own ? 'differentKick' : 'otherStrike' }
       }
       if (stopped(event) || (kind === 'control' && event.player !== player))
-        return { first, pass: null, batch: batch.tick, stop: kind }
+        return { first, pass: null, batch: batch.tick, stop: kind, until: event.time }
     }
   }
-  return { first, pass: null, batch: null, stop: 'timeout' }
+  return { first, pass: null, batch: null, stop: 'timeout', until: deadline }
 }

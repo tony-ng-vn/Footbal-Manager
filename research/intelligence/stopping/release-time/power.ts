@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { DT } from '../../../../src/physics/types.ts'
 import type { Boot, Motor, Runner } from '../../../../src/small-match/model.ts'
+import type { Legs } from '../../../../src/small-match/movement.ts'
 import { TICK_HZ } from '../../../../src/types.ts'
 import type { Stroke } from './timing.ts'
+
+export type Plant = { player: string, end: number }
 
 // The contact solver spends a powered swing only once. The same set lives
 // across motor calls, even if a whistle skips the substep inspection hook.
@@ -12,6 +15,7 @@ export function meter() {
   let end = 0
   let pending: { prior: Set<number>, players: Runner[], boots: Boot[], inspected: boolean } | undefined
   const strokes: Stroke[] = []
+  const plants: Plant[] = []
   function finish() {
     if (!pending) return
     assert(live)
@@ -31,12 +35,21 @@ export function meter() {
       live = spent
       return strokes.splice(0)
     },
-    wrap(move: ReturnType<Motor>): ReturnType<Motor> {
+    plants: () => plants.splice(0),
+    wrap(move: ReturnType<Motor>, legs?: Legs): ReturnType<Motor> {
       return (...args) => {
         finish()
         assert(live)
         const boots = move(...args)
         end++
+        // The native counter already checks alignment and support.
+        if (legs) for (const [i, intent] of args[1].entries()) {
+          if (intent.action !== 'pass' || !intent.swing) continue
+          const player = args[0][i].id
+          const gait = legs.get(player)
+          assert(gait)
+          if (gait.preparationSteps === 1) plants.push({ player, end })
+        }
         pending = { prior: new Set(live), players: args[0], boots, inspected: false }
         return boots
       }
