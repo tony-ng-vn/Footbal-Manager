@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T08:31:08Z",
+  "branch": "t3/eleven-browser-smoke-test",
+  "head": "2a178d019e34aebdaf3388e8a64ba5e66dbef91d",
+  "text": "Reproduced one control-state discrepancy at 2a178d0 on /eleven.html?seed=20261220 in Chrome. At full time (tick 108000), click Back ten seconds or use ArrowLeft outside an input. The clock correctly shows 89:50 at tick 107800, period 2H, score 0 - 6, button Play and no announcement, but #match.dataset.state stays finished even after a camera redraw. Pressing End before the stream is ready also sets finished alongside Preparing match at 00:00. In src/eleven-view/view.ts:50-63 only pause writes the state and go moves the cursor independently. Suggest deriving it from the rendered tick and paused flag on each draw, keeping a pending seek distinct from actual full time. Integration owns the fix. No gameplay or score divergence. Goal marks rewound correctly across ticks 34020 and 34021, and play resumed automatically after tick 54000."
+}
