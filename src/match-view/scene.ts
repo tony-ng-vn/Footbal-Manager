@@ -3,10 +3,38 @@ import { field, type Point } from '../small-match/model.ts'
 import { ground, turf, turfDepth, turfWidth } from './ground.ts'
 import { Cast } from '../players.ts'
 import type { Pose } from './timeline.ts'
+import type { Frame } from '../types.ts'
+import { broadcast, fixed, type Angle } from './camera.ts'
 
 const x = field.length / 2, y = field.width / 2
 // Display only. The engine supplies clearance underneath the ball.
-const displayRadius = .19
+export const displayRadius = .145
+
+// Subtle dark panels keep the white ball legible over the halfway line.
+// Recorded clearances and player contacts are independent of the display size.
+function football() {
+  const geometry = new THREE.IcosahedronGeometry(displayRadius, 5)
+  const normals = geometry.getAttribute('normal')
+  const corners = new THREE.IcosahedronGeometry()
+  const vertices = corners.getAttribute('position')
+  const patches: THREE.Vector3[] = []
+  for (let i = 0; i < vertices.count; i++) {
+    const p = new THREE.Vector3().fromBufferAttribute(vertices, i)
+    if (!patches.some(q => q.equals(p))) patches.push(p)
+  }
+  corners.dispose()
+  const colors = [], n = new THREE.Vector3()
+  for (let i = 0; i < normals.count; i++) {
+    n.fromBufferAttribute(normals, i)
+    const dark = patches.some(p => p.dot(n) > .955)
+    if (dark) colors.push(.01, .04, .1)
+    else colors.push(1, 1, 1)
+  }
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+  const ball = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true }))
+  ball.castShadow = true
+  return ball
+}
 
 export function scene(canvas: HTMLCanvasElement) {
   const map = turf()
@@ -16,55 +44,54 @@ export function scene(canvas: HTMLCanvasElement) {
   renderer.setClearColor(0x0c1921)
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
-  const world = new THREE.Scene(), camera = new THREE.PerspectiveCamera(20, 1, 1, 200)
+  const world = new THREE.Scene()
+  let camera: THREE.Camera
+  let shot: (tick: number) => THREE.Camera
   const sun = new THREE.DirectionalLight(0xfff5de, 2.1)
-  sun.position.set(-20, 32, 14)
+  sun.position.set(-19, 32, -13)
   sun.castShadow = true
-  sun.shadow.mapSize.set(1024, 1024)
+  sun.shadow.mapSize.set(1536, 1536)
   Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, far: 75 })
   sun.shadow.bias = -.0004
   sun.shadow.normalBias = .022
-  const cast = new Cast()
-  world.add(ground(map), cast.group, sun, new THREE.HemisphereLight(0xf8fcff, 0xb6d7e7, 1.65))
+  const cast = new Cast({ playersOnly: true }), ball = football()
+  world.add(ground(map), cast.group, ball, sun, new THREE.HemisphereLight(0xf8fcff, 0xb6d7e7, 1.65))
 
   const projected = new THREE.Vector3()
-  let width = 0, height = 0
-  function fit(overhead: boolean) {
-    width = canvas.clientWidth
-    height = canvas.clientHeight
-    if (!width || !height) return
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(2_200_000 / (width * height))))
-    renderer.setSize(width, height, false)
-    const aspect = camera.aspect = width / height
-    const portrait = aspect < .94
-    // Turn the long axis up the screen on a phone. Home still attacks +x.
-    const ratio = (x + 2) / (y + 1)
-    const slope = (portrait ? 1 / ratio : ratio) / aspect
-    const sine = overhead ? 1 : THREE.MathUtils.clamp(slope, .54, .87)
-    const depth = 105 * Math.sqrt(1 - sine * sine)
-    camera.position.set(portrait ? -depth : 0, 105 * sine, portrait ? 0 : depth)
-    camera.up.set(portrait ? 1 : 0, 0, portrait ? 0 : -1)
-    camera.lookAt(0, 0, 0)
-    camera.updateMatrixWorld()
-
-    // Bound the run-off, heads on the far line and backs of both nets in camera space.
-    let tangent = 0
-    function include(u: number, v: number, h: number) {
-      const p = projected.set(u, h, v).applyMatrix4(camera.matrixWorldInverse)
-      tangent = Math.max(tangent, Math.max(Math.abs(p.x) / aspect, Math.abs(p.y)) / -p.z)
+  let width = 0, height = 0, density = 1
+  let samples = 0, late = 0, scale = 1
+  function fit(angle: Angle, frames: Frame[]) {
+    if (!canvas.clientWidth || !canvas.clientHeight) return
+    if (width !== canvas.clientWidth || height !== canvas.clientHeight) {
+      width = canvas.clientWidth
+      height = canvas.clientHeight
+      density = Math.min(devicePixelRatio, 2, Math.sqrt(2_200_000 / (width * height)))
+      renderer.setPixelRatio(density)
+      renderer.setSize(width, height, false)
+      samples = late = 0
+      scale = 1
     }
-    for (const a of [-1, 1]) for (const b of [-1, 1]) {
-      for (const h of [0, 2.15]) {
-        include(a * (x + 1), b * (y + 1), h)
-        include(a * (x + 1.75), b * (field.goalWidth / 2), h)
-      }
-    }
-    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(tangent * 1.025))
-    camera.updateProjectionMatrix()
+    const aspect = width / height
+    // Opening the inspector changes the canvas, but should never swap the ends.
+    const portrait = innerWidth < .94 * innerHeight
+    shot = angle === 'Broadcast' ? broadcast(frames, aspect, portrait) : fixed(angle, aspect, portrait)
   }
 
-  function draw(pose: Pose) {
+  function draw(pose: Pose, elapsed: number, paused: boolean) {
+    // Scale just the 3D buffer on sustained slow playback. Text, overlays,
+    // the simulation clock and paused inspection retain their full precision.
+    if (!paused && scale === 1 && elapsed > 0 && elapsed < 150) {
+      if (elapsed > 25) late++
+      if (++samples === 24) {
+        if (late >= 16 && width * height * density ** 2 > 500_000) scale = .76
+        samples = late = 0
+      }
+    }
+    const ratio = paused ? density : density * scale
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
+    camera = shot(pose.tick)
     cast.update(pose)
+    ball.position.set(pose.ball.x, pose.ball.z + displayRadius, pose.ball.y)
     renderer.render(world, camera)
   }
 
@@ -85,7 +112,7 @@ function overheadMap(canvas: HTMLCanvasElement, map: HTMLCanvasElement) {
   function fit() {
     width = canvas.width = canvas.clientWidth
     height = canvas.height = canvas.clientHeight
-    portrait = width < .94 * height
+    portrait = innerWidth < .94 * innerHeight
     scale = Math.min((portrait ? height : width) / (field.length + 4), (portrait ? width : height) / (field.width + 2))
   }
   function project(p: Point) {
