@@ -88,6 +88,49 @@ nice -n 19 node --import "./$lab/snapshot.mjs" "$lab/leg.mjs"
 
 Development uses seed 1450. Add `--rows` for every original time, contact and travel margin measured.
 
+## Which approaches changed with a moving boot?
+
+**The two trained players got the first touch on exactly the same eight of twelve pressured starts.** With the experimental stroke the player trained on match situations converted five of those eight directly. The drill player converted none. Changing the stroke never changed who touched the ball first in these comparisons.
+
+We reproduced the first and last rows of [the physics study](https://github.com/tony-ng-vn/Footbal-Manager/blob/045afcea0eb7ec36c6c373e407539386fea13bc8/research/contact/finishing.md#reproduce-the-live-decisions). The trial changes the swing, run-up, readiness check and recovery together. The twelve setups are each played in two directions. Three players make decisions. The other nineteen stay well away from play. There is **no goalkeeper**. Pressure means starting the marker nearby. Each row below covers six setups in both directions, with the original count on the left and the trial on the right.
+
+| Decisions | Marker | Shooter touches first | Direct goals | Team goals |
+| --- | --- | ---: | ---: | ---: |
+| Ordinary | Distant | 12 → 12 | 12 → 12 | 12 → 12 |
+| Ordinary | Nearby | 6 → 6 | 0 → 0 | 0 → 0 |
+| Drill practice | Distant | 12 → 12 | 2 → 2 | 2 → 2 |
+| Drill practice | Nearby | 8 → 8 | 0 → 0 | 0 → 2 |
+| Match practice | Distant | 12 → 12 | 10 → 12 | 10 → 12 |
+| Match practice | Nearby | 8 → 8 | 0 → 5 | 2 → 6 |
+
+A direct goal requires the original attacker to make every touch before the first goal or stoppage within 4.8 s. The team count also includes goals after another player touches the ball. No previous direct or team goal was lost.
+
+**Seven new direct finishes, six extra goals for the team.** The match player gained setup 0 in both directions, setup 3 attacking right, and setups 4 and 9 in both directions. In setup 3 attacking right, the original goal at 4.055 s came after the defender touched the ball. In the trial, number 9 struck at 0.253 and 2.463 s and scored at 2.570 s. Both plays put one goal on the scoreboard.
+
+- In setup 4 the trial struck **85 ms earlier**. In setup 9 it struck **99 ms later**. Both changes got the ball past the defender. The one-axis check still found a 3.54 mm travel deficit in setup 4. In setup 9 it was below one nanometre. These comparisons cannot isolate the effect of timing.
+- In setups 5 and 11 the defender touched the ball first in both directions against both trained players with both strokes. Keep losing the race to the ball separate from losing it after shooting. Setup 5 also produced 11 contacts in 100 ms in one trial.
+
+**Limits.** The five gains under pressure come from three setups. This is a breakdown of a published drill. It cannot establish match performance or show that the shooter learned to read a defender. The [shot adapter](https://github.com/tony-ng-vn/Footbal-Manager/blob/045afcea0eb7ec36c6c373e407539386fea13bc8/research/contact/finishing.mjs) gives the frozen player its own motion, the ball and an aim chosen by the team logic. In a separate replay we logged the player ID and tick at entry to `finishAt`. In all 96 windows using learned players, the shooter called it at tick zero. No other player called it before the first touch by someone else or the end of the scoring window. Removing the log lines recovered all 144 original result lines byte for byte, including the event and ball path hashes.
+
+**Reproduce.** Use the linked physics instructions with engine `65caca7`, both players from `0ba7c4b` (fit 425, step 96), seed 2 and 22 bodies. Replace the copy of the contact folder with `git archive 045afcea0eb7ec36c6c373e407539386fea13bc8 research/contact | tar -x -C "$work"`. Run only `original` and `run-rearm`. In the export directory, compare the two files below. The run and logging repeat together took 25.43 CPU seconds on one low-priority worker. No new training.
+
+```bash
+jq -cs '
+  def won(i): .[i] | .impacts[0].player == .primary;
+  def count(i;k): map(select(.[i][k])) | length;
+  group_by([.label,.opening.pressure])[] | group_by([.j,.sign]) | map(sort_by(.mode)) |
+  if length == 12 and all(.[]; map(.mode) == ["original","run-rearm"] and .[0].opening == .[1].opening)
+  then . else error("missing pair") end |
+  {who:.[0][0].label, pressure:.[0][0].opening.pressure,
+   first:[map(select(won(0)))|length, map(select(won(1)))|length],
+   switched:map(select(won(0)!=won(1)))|length,
+   direct:[count(0;"direct"), count(1;"direct")], team:[count(0;"goal"), count(1;"goal")],
+   gains:map(select(.[1].direct and (.[0].direct | not)) | [.[0].j, .[0].sign]),
+   losses:map(select(.[0].direct and (.[1].direct | not))) | length,
+   teamLosses:map(select(.[0].goal and (.[1].goal | not))) | length}
+' original.jsonl run-rearm.jsonl
+```
+
 ## Plan before testing
 
 The same kick can work because the runner reaches the right spot, turns to line up the boot, or requests a useful amount of power. Measure these separately before spending another round of training. Use the [open-play study](open-play.md) winner selected on 6041200–6041263. The player continues to see only a belief and the intended aim.
