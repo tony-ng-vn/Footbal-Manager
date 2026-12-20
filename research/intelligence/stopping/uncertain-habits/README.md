@@ -36,7 +36,9 @@ A loss means only the reference succeeded.
 
 All four lower bounds exceeded zero.
 An independent check of the saved episodes reproduced the trace and counts.
-The lower bounds also stayed positive in 1,000 paired resamples of whole episodes using NumPy PCG64 seed 59012357.
+As a sensitivity check, we drew 1,000 samples of 16,000 whole episodes with replacement using NumPy PCG64 seed 59012357.
+Each sample used the same episode indices for all four comparisons.
+The 95% bootstrap intervals between the 2.5th and 97.5th percentiles all had positive lower bounds.
 
 ## What the four checks leave open
 
