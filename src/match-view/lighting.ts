@@ -114,7 +114,9 @@ const highlights = `
   if (peak > start) {
     float d = 1.0 - start;
     float white = 1.0 - d * d / (peak + d - start);
-    float desaturate = 1.0 - 1.0 / (1.0 + 0.19 * (peak - white));
+    // Roll pale highlights towards white, preserving saturated kit colours.
+    float neutral = min(gl_FragColor.r, min(gl_FragColor.g, gl_FragColor.b)) / peak;
+    float desaturate = 1.0 - 1.0 / (1.0 + neutral * (peak - white));
     gl_FragColor.rgb = mix(gl_FragColor.rgb * (white / peak), vec3(white), desaturate);
   }
 `
