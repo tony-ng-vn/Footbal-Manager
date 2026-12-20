@@ -1,0 +1,65 @@
+// Metres and seconds. Team 0 attacks +x. One tick is a TICK_HZ observation.
+import type { Frame, Player } from '../types.ts'
+
+export const field = Object.freeze({ length: 32, width: 22, goalWidth: 4, goalHeight: 2 })
+export type Team = Player['team']
+export type Point = { x: number, y: number }
+export type Runner = Player & { vx: number, vy: number }
+export type Restart = {
+  kind: 'kickoff' | 'kick-in' | 'corner' | 'goal-kick'
+  team: Team
+  spot: Point
+  taker: string
+}
+export type Action = 'scan' | 'chase' | 'receive' | 'carry' | 'pass' | 'shoot' | 'support' | 'cover' | 'press' | 'hold'
+export type Intent = {
+  action: Action
+  target: Point // desired body destination
+  facing: number // radians, also the requested swing direction
+  swing: number // requested boot speed in m/s, zero for a compliant foot
+  aim?: Point // desired ball destination for inspection
+  reason: string
+}
+
+// A sensor can filter the simultaneous snapshot. A decision sees only its result.
+export type Sight = {
+  tick: number
+  self: Runner
+  others: Runner[]
+  ball: Point & { vx: number, vy: number }
+  justTouched: boolean
+  restart?: Restart
+}
+export type Belief = Omit<Sight, 'others' | 'ball'> & {
+  others: (Runner & { age: number })[]
+  ball?: Sight['ball'] & { age: number } // observation ages in seconds
+}
+export type Support = (belief: Belief) => Intent
+export type Brain = () => (sight: Sight) => Intent // one independent memory per player
+
+// Motor runs once per DT for all bodies, resolves contact between players and
+// returns the actual effective boot point and available swing for each runner.
+export type Boot = Point & { swing: number, plant: -1 | 0 | 1, phase: number }
+export type Motor = () => (players: Runner[], intents: Intent[]) => Boot[]
+export type MatchOptions = { seed: number, seconds?: number, brains: [Brain, Brain], motor: Motor }
+
+export type MatchEvent = {
+  time: number
+  kind: 'touch' | 'strike' | 'control' | 'out' | 'goal' | 'restart'
+  team: Team
+  player?: string
+  position: Point
+  restart?: Restart['kind']
+  action?: Action
+  speed?: number
+}
+export type MatchFrame = Frame & {
+  score: [number, number]
+  players: Runner[]
+  intents: Intent[] // same order as players
+  boots: Boot[]
+  control?: string
+  restart?: Restart
+}
+export type Replay = { seed: number, frames: MatchFrame[], events: MatchEvent[] }
+export type Simulate = (options: MatchOptions) => Replay
