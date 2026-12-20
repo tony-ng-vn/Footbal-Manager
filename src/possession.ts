@@ -33,6 +33,7 @@ export type Sample = {
 }
 
 const pitch: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
+const DIAMETER = .64
 const OFFSET = .4 // single effective boot in front of the pelvis
 const CONTACT = .10 + RADIUS
 const REACH = OFFSET + CONTACT
@@ -115,10 +116,11 @@ function move(p: Runner, intent: Intent) {
 // Equal-mass body discs share the closing velocity. Keep the tangential
 // motion so runners can slide past each other while chasing a deflection.
 function separate(a: Runner, b: Runner) {
+  if (Math.abs(a.x - b.x) >= DIAMETER || Math.abs(a.y - b.y) >= DIAMETER) return
   const d = distance(a, b)
-  if (d >= .64) return
+  if (d >= DIAMETER) return
   const nx = d ? (b.x - a.x) / d : 1, ny = d ? (b.y - a.y) / d : 0
-  const overlap = (.64 - d) / 2
+  const overlap = (DIAMETER - d) / 2
   const closing = Math.max(0, (a.vx - b.vx) * nx + (a.vy - b.vy) * ny) / 2
   a.x -= nx * overlap
   a.y -= ny * overlap
@@ -141,21 +143,22 @@ function crossing(x: number, y: number, dx: number, dy: number) {
   return disc < 0 ? Infinity : c / (-b + Math.sqrt(disc))
 }
 
-function step(world: World, decisions: Decision[], time: number): Touch | undefined {
+function step(world: World, decisions: Decision[], boots: Point[], time: number): Touch | undefined {
   const { ball, players } = world
   const next = { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
   advance(next, pitch)
-  const boots = players.map(p => shift(p, p.facing, OFFSET))
-  for (const [i, p] of players.entries()) move(p, decisions[i].intent)
+  for (let i = 0; i < players.length; i++) move(players[i], decisions[i].intent)
   for (let i = 0; i < players.length; i++) {
     for (let j = 0; j < i; j++) separate(players[i], players[j])
   }
   let first = Infinity
   let hit
-  for (const [i, p] of players.entries()) {
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i]
     const intent = decisions[i].intent
     const foot = boots[i]
     const end = shift(p, p.facing, OFFSET)
+    boots[i] = end // Next substep begins at this same endpoint.
     const dx = end.x - foot.x, dy = end.y - foot.y
     const u = crossing(ball.position.x - foot.x, ball.position.y - foot.y,
       next.position.x - ball.position.x - dx, next.position.y - ball.position.y - dy)
@@ -211,6 +214,7 @@ export function finishPossession(start: World, approach?: Approach, samples?: Sa
   }
   const world = structuredClone(start)
   world.players.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  const boots = world.players.map(p => shift(p, p.facing, OFFSET))
   const touches: Touch[] = []
   let lastContact: Touch | undefined
   const substeps = Math.round(1 / (TICK_HZ * DT))
@@ -248,7 +252,7 @@ export function finishPossession(start: World, approach?: Approach, samples?: Sa
       if (done) return sample
     }
     for (let s = 0; s < substeps; s++) {
-      const contact = step(world, decisions, tick / TICK_HZ + s * DT)
+      const contact = step(world, decisions, boots, tick / TICK_HZ + s * DT)
       if (contact) {
         if (contact.player !== lastContact?.player) settledSince = undefined
         // Group sustained contact in the log only. Every impulse still acts.
