@@ -34,3 +34,14 @@ test('a longer retention test extends the contest without moving the first touch
   assert.ok(long.end > short.end)
   assert.ok(!long.retained || long.end + 1e-8 >= long.control! + 1.2)
 })
+
+test('masking stale memory preserves a newly delivered delayed sighting', () => {
+  const s = scenario(55_000_593, 'combined')
+  s.defender.x = s.receiver.x - 3
+  s.defender.y = s.receiver.y
+  const { frames } = play(s, { decide: () => 0 }, { record: true, forgetDefender: true })
+  assert.ok(frames[0].mind.defender)
+  assert.equal(frames[1].mind.defender, undefined)
+  assert.equal(frames[2].mind.defender, undefined)
+  assert.equal(frames[3].mind.defender?.age, .1)
+})

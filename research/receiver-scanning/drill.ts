@@ -53,7 +53,7 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
   const players = [passer, self, defender]
   const home = point(self)
   let ball = start.ball // stepBall returns a new state. It never mutates the opening.
-  const move = motor(), defend = marker(start.press), remember = memory(lens.delayTicks)
+  const move = motor(), defend = marker(start.press), remember = memory(lens.delayTicks, options.forgetDefender)
   let boots: Boot[] = players.map(p => ({ ...shift(p, p.facing, OFFSET), swing: 0, plant: -1, phase: 0 }))
   const spent = new Set<number>()
   const events: Event[] = [], frames: Frame[] = []
@@ -77,7 +77,6 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
       if (options.centralRival && image.defender?.zone === 'edge') delete image.defender
       mind = remember(tick, image)
     }
-    if (options.forgetDefender && mind.defender?.age) delete mind.defender
     const terminal = tick === limit || out || defenderControl !== null ||
       (control !== null && end >= control + hold - 1e-8)
     // Record achieved looks before changing the command. This is a one-way

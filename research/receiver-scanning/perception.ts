@@ -98,7 +98,7 @@ function tracker(isBall: boolean) {
   }
 }
 
-export function memory(delayTicks = 0) {
+export function memory(delayTicks = 0, freshDefenderOnly = false) {
   const ball = tracker(true), defender = tracker(false), passer = tracker(false)
   const pending: { tick: number, image: Image }[] = []
   return (now: number, current: Image): Mind => {
@@ -111,7 +111,11 @@ export function memory(delayTicks = 0) {
       image = ready?.image
       tick = ready?.tick ?? now
     }
+    const rival = defender(tick, image?.defender, now)
+    // A newly delivered sample can already be old because of visual latency.
+    // Mask only missing measurements in the no-memory control.
     return { self: { ...current.self }, gaze: current.gaze, ball: ball(tick, image?.ball, now),
-      defender: defender(tick, image?.defender, now), passer: passer(tick, image?.passer, now) }
+      defender: freshDefenderOnly && !image?.defender ? undefined : rival,
+      passer: passer(tick, image?.passer, now) }
   }
 }
