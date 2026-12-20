@@ -95,7 +95,7 @@ def render(folder):
 </div>
 <section aria-labelledby="watch">
   <h2 id="watch">What could the receiver see?</h2>
-  <p>Both players watch the same physical movement here.
+  <p>Both versions of the receiver watch the same physical movement here.
   Each field shows only that receiver's fresh observations and estimates from memory.</p>
   <noscript>Enable JavaScript to explore the recorded views.
   The tables below work without it.</noscript>
@@ -157,7 +157,7 @@ def render(folder):
     It does not isolate the effect of a particular defender.</p>
   </details>
 </section>
-<footer>Engines 356cf8e and 4d02730 / Study 70f3876 / Seeds {result['seeds'][0]} to {result['seeds'][-1]} /
+<footer>Engine 356cf8e / Alternate receiver 4d02730 / Study 70f3876 / Seeds {result['seeds'][0]} to {result['seeds'][-1]} /
 Both sides, fixed plans / One low-priority CPU worker</footer>"""
     payload = json.dumps(rows, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
     script = f"const cases = {payload};\n" + (HERE / "view.js").read_text(encoding="utf-8")
