@@ -83,8 +83,7 @@ source cloud/env.sh
 lab=research/intelligence
 data=artifacts/intelligence
 node "$lab/audit.ts"
-uv venv --allow-existing --python python3 "$lab/.venv"
-uv pip install --python "$lab/.venv/bin/python" -r "$lab/requirements.txt"
+./research/setup.sh --intelligence
 node "$lab/experiment.ts" collect
 node "$lab/experiment.ts" reflect
 "$lab/.venv/bin/python" "$lab/train.py" --data "$data/positions.json" --out "$data/position" --resume

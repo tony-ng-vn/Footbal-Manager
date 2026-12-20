@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import sharp from 'sharp'
+import { watch } from '../src/small-match/index.ts'
+import { TICK_HZ } from '../src/types.ts'
 import { sample, scenarios } from '../src/fixtures.ts'
 import { recordPossession, startingWorld } from '../src/possession.ts'
 
@@ -37,6 +39,54 @@ try {
     assert(grass > rgb.length/30 && amber > 20 && blue > 20, 'Expected grass and both kits')
     return rgb
   }
+  const match = watch(42)
+  const first = await state()
+  assert.equal(first.scenario, '3v3')
+  assert.equal(first.seed, match.seed)
+  assert.equal(await page.locator('#numbers button').count(), 6)
+  assert(await page.locator('#panel').isHidden())
+  assert(await page.locator('#event').isHidden())
+  await page.click('#inspect')
+  const index = match.events.findIndex(e => e.kind === 'strike')
+  assert(index >= 0)
+  await page.selectOption('#event', String(index))
+  const tick = Math.ceil(match.events[index].time * TICK_HZ - 1e-9)
+  const strike = match.frames[tick]
+  assert.deepEqual((await state()).ball, strike.ball)
+  await page.selectOption('#camera', 'Tactical')
+  assert.equal((await state()).tick, tick)
+  await shot('match-inspect')
+  assert.equal(await page.textContent('#reason'), strike.intents[strike.players.findIndex(p =>
+    p.id === match.events[index].player)].reason)
+  // Use the selectable link fallback so this test never writes to the OS clipboard.
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await page.click('#copy-frame')
+  await page.goto(await page.inputValue('#frame-link'))
+  await page.waitForSelector('#panel')
+  assert.equal((await state()).tick, tick)
+  assert((await state()).paused)
+  assert.equal(await page.inputValue('#camera'), 'Tactical')
+  assert.equal(await page.inputValue('#subject'), match.events[index].player)
+  assert.equal(await page.inputValue('#event'), String(index))
+  await page.locator('#seek').press('End')
+  await page.waitForFunction(() => document.querySelector('#status').textContent === 'Full time')
+  assert.equal(await page.textContent('#score'), match.frames.at(-1).score.join(' - '))
+  assert.equal((await state()).tick, match.frames.at(-1).tick)
+  await page.click('#close')
+  await page.click('#highlights')
+  await page.click('#reel')
+  await page.waitForSelector('#clip-badge')
+  assert((await state()).tick < match.frames.at(-1).tick)
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('#clip-badge', {state:'hidden'})
+  assert.equal((await state()).tick, match.frames.at(-1).tick)
+  assert((await state()).paused)
+  await page.locator('#seek').press('Home')
+  await page.click('#highlights')
+  assert.equal(await page.locator('#moments button').count(), 0)
+  await page.keyboard.press('Escape')
+  await page.selectOption('#scenario', '?layout=possession')
+  await page.waitForFunction(() => window.__MATCH__?.getState().scenario === 'possession')
   await page.evaluate(() => window.__MATCH__.pause())
   assert((await state()).paused)
   const trace = () => page.evaluate(() => window.__MATCH__.getPossession())

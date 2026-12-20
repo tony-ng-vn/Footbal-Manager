@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#101719" />
-  <title>Match Lab • Football</title>
+  <title>Match Lab | Football</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="/src/style.css" />
+  <style>html { background: #101719 }</style>
 </head>
 <body>
   <header>
@@ -18,86 +18,263 @@
           <circle cx="18" cy="15" r="5"/>
         </g>
       </svg>
-      <h1>Match Lab</h1><span class="badge" title="Scripted motion for testing the viewer">Motion preview</span>
+      <h1>Match Lab</h1>
+      <template data-mode="drill">
+        <span class="badge" title="Scripted motion for testing the viewer">Motion preview</span>
+      </template>
     </div>
-    <div class="group" id="layouts" role="group" aria-label="Scenario"></div>
+    <template data-mode="match">
+      <select id="scenario" aria-label="Scenario">
+        <option value="">3v3</option>
+        <option value="?layout=possession">2v1 possession</option>
+        <option value="?experiment=001">Pass timing</option>
+        <option value="?experiment=002">Read defender</option>
+        <option value="?layout=full">Motion previews</option>
+        <option value="ball.html">Ball Lab</option>
+      </select>
+
+      <div class="board" role="group" aria-label="Scoreboard">
+        <span class="home">Amber</span>
+        <strong id="score" aria-live="polite">-</strong>
+        <span class="away">Cobalt</span>
+      </div>
+    </template>
+    <template data-mode="drill">
+      <div class="group" id="layouts" role="group" aria-label="Scenario"></div>
+    </template>
     <div class="tools">
-      <a href="/ball.html">Ball Lab →</a>
-      <button id="inspect" aria-expanded="false" aria-controls="panel" title="Inspector (F3)">
+      <template data-mode="drill">
+        <a href="/ball.html">Ball Lab</a>
+      </template>
+      <button id="inspect" aria-label="Inspect" aria-expanded="false" aria-controls="panel" title="Inspector (F3)">
         <svg viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>
         <span>Inspect</span>
       </button>
+      <template data-mode="match">
+        <button id="fullscreen" title="Full screen (F)" aria-label="Full screen" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+        </button>
+      </template>
     </div>
-    <section id="timing" hidden aria-label="Pass timing experiment">
-      <div class="group" id="stages" role="group" aria-label="Passer policy"></div>
-      <div id="choices"></div>
-      <div class="row">
-        <a id="other-drill" href="/?experiment=002">Read defender</a>
-        <a id="watch" href="/watch.html">Watch</a>
-        <a id="lesson" href="/learn.html">Walkthrough</a>
-        <button id="example" title="Play a validation example">Example</button>
-        <button id="nextSeed" title="Play the next seed"></button>
-      </div>
-    </section>
+    <template data-mode="drill">
+      <section id="timing" hidden aria-label="Pass timing experiment">
+        <div class="group" id="stages" role="group" aria-label="Passer policy"></div>
+        <div id="choices"></div>
+        <div class="row">
+          <a id="other-drill" href="/?experiment=002">Read defender</a>
+          <a id="watch" href="/watch.html">Watch</a>
+          <a id="lesson" href="/learn.html">Walkthrough</a>
+          <button id="example" title="Play a validation example">Example</button>
+          <button id="nextSeed" title="Play the next seed"></button>
+        </div>
+      </section>
+    </template>
   </header>
   <main>
-    <canvas aria-label="3D football pitch"></canvas>
-    <div id="shirts"></div>
-    <div id="readout" hidden></div>
-    <div id="error" role="alert" hidden>WebGL 2 is unavailable. Enable browser graphics acceleration to view the pitch.</div>
-    <aside id="panel" hidden>
-      <div class="between"><strong>Motion inspector</strong><button id="close" aria-label="Close inspector">×</button></div>
-      <p id="description"></p>
-      <p id="scripted">Scripted motion only. No decisions or contact physics yet.</p>
-      <div id="defence" hidden>
-        <label for="offset">Defender start Y <output id="metres"></output></label>
-        <input id="offset" type="range" min="0" max="9" value="8" step=".25" />
-      </div>
-      <form>
-        <label for="seed">Replay seed</label>
-        <div class="row">
-          <input id="seed" type="number" min="0" max="4294967295" step="1" required />
-          <button id="apply">Restart</button>
+    <section id="field" aria-label="Pitch">
+      <canvas id="pitch" aria-label="3D football pitch"></canvas>
+      <template data-mode="match">
+        <svg id="guide" width="100%" height="100%" aria-hidden="true">
+          <g id="plan" hidden>
+            <line id="run"/><circle id="target" r="5"/>
+            <line id="shot"/><circle id="aim" r="5"/>
+            <circle id="foot" r="3"/>
+          </g>
+          <circle id="spot" r="10" hidden/>
+          <circle id="crossing" hidden/>
+          <circle id="locator" r="5" hidden/>
+        </svg>
+        <div id="numbers" aria-label="Select a player" role="group"></div>
+        <p id="notice" role="status" hidden><strong id="headline"></strong> <span id="notice-detail"></span></p>
+        <span id="clip-badge" role="status" hidden></span>
+      </template>
+      <template data-mode="drill">
+        <div id="shirts"></div>
+        <div id="readout" hidden></div>
+      </template>
+      <div id="error" role="alert" hidden>WebGL 2 is unavailable. Enable browser graphics acceleration to view the pitch.</div>
+      <noscript>Enable JavaScript to view Match Lab.</noscript>
+    </section>
+    <aside id="panel" aria-label="Inspector" hidden>
+      <template data-mode="match">
+        <div class="subject">
+          <select id="subject" aria-label="Player to inspect"></select>
+          <button id="back" title="Previous frame (Left arrow)" aria-label="Previous frame">
+            <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>
+          </button>
+          <button id="forward" title="Next frame (Right arrow)" aria-label="Next frame">
+            <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+          <button id="close" title="Close inspector (Escape)" aria-label="Close inspector">
+            <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+          </button>
         </div>
-      </form>
-      <div id="sight" hidden>
-        <strong>Amber #8 at the start</strong>
-        <pre id="observed"></pre>
-        <small>Position in m · Velocity in m/s</small>
-      </div>
-      <label for="subject">Track position</label>
-      <select id="subject"></select>
-      <pre id="coords"></pre>
-      <pre id="decision"></pre>
-      <small>Metres from centre • 20 ticks/s</small>
+        <section>
+          <div class="event-heading">
+            <h2>Match event</h2>
+            <button id="copy-frame" title="Pause and copy a link to this frame">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6m-7 2-3 3a4 4 0 0 0 6 6l3-3m-4-10 3-3a4 4 0 0 1 6 6l-3 3"/></svg>
+              <span id="copy-result" aria-live="polite">Copy frame link</span>
+            </button>
+          </div>
+          <input id="frame-link" readonly hidden aria-label="Frame link to copy">
+          <div class="events" role="group" aria-label="Match events">
+            <button id="previous" title="Previous event" aria-label="Previous event">
+              <svg viewBox="0 0 24 24"><path d="M5 5v14m14-14L9 12l10 7z"/></svg>
+            </button>
+            <select id="event" aria-label="Jump to event"></select>
+            <button id="next" title="Next event" aria-label="Next event">
+              <svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l10 7-10 7z"/></svg>
+            </button>
+          </div>
+          <p id="detail"></p>
+        </section>
+        <section>
+          <h2>Decision <span id="tick"></span></h2>
+          <strong id="action"></strong>
+          <p id="reason"></p>
+          <dl>
+            <dt class="run">Move to</dt><dd id="move"></dd>
+            <dt class="shot">Ball target</dt><dd id="destination"></dd>
+            <dt>Requested swing</dt><dd id="request"></dd>
+          </dl>
+        </section>
+        <section id="perception">
+          <h2>Player view</h2>
+          <p id="sighting"></p>
+          <dl>
+            <dt>Teammates in view</dt><dd id="allies"></dd>
+            <dt>Opponents in view</dt><dd id="rivals"></dd>
+          </dl>
+        </section>
+        <section>
+          <h2>On the pitch</h2>
+          <p id="control"></p>
+          <dl>
+            <dt>Actual ball</dt><dd id="actual"></dd>
+            <dt>Body</dt><dd id="position"></dd>
+            <dt>Speed</dt><dd id="pace"></dd>
+            <dt>Planted foot</dt><dd id="plant"></dd>
+            <dt>Effective boot</dt><dd id="boot"></dd>
+            <dt>Available swing</dt><dd id="swing"></dd>
+          </dl>
+        </section>
+        <section>
+          <h2>Recording</h2>
+          <form id="replay">
+            <label for="seed">Seed</label>
+            <input id="seed" type="number" required min="0" max="4294967295" inputmode="numeric" value="42">
+            <button id="apply" title="Replay this seed" aria-label="Replay this seed">
+              <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg>
+            </button>
+          </form>
+        </section>
+      </template>
+      <template data-mode="drill">
+        <div class="between"><strong>Motion inspector</strong><button id="close" aria-label="Close inspector">&times;</button></div>
+        <p id="description"></p>
+        <p id="scripted">Scripted motion only. No decisions or contact physics yet.</p>
+        <div id="defence" hidden>
+          <label for="offset">Defender start Y <output id="metres"></output></label>
+          <input id="offset" type="range" min="0" max="9" value="8" step=".25" />
+        </div>
+        <form>
+          <label for="seed">Replay seed</label>
+          <div class="row">
+            <input id="seed" type="number" min="0" max="4294967295" step="1" required />
+            <button id="apply">Restart</button>
+          </div>
+        </form>
+        <div id="sight" hidden>
+          <strong>Amber #8 at the start</strong>
+          <pre id="observed"></pre>
+          <small>Position in m &middot; Velocity in m/s</small>
+        </div>
+        <label for="subject">Track position</label>
+        <select id="subject"></select>
+        <pre id="coords"></pre>
+        <pre id="decision"></pre>
+        <small>Metres from centre &bull; 20 ticks/s</small>
+      </template>
     </aside>
   </main>
   <footer>
-    <input id="seek" type="range" min="0" value="0" aria-label="Seek in 24-second motion loop" />
-    <div id="controls">
-      <div class="teams"><span>Amber</span><span>Cobalt</span></div>
+    <template data-mode="match">
       <div class="transport">
-        <button id="reset" title="Restart loop (R)" aria-label="Restart loop">
-          <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+        <button id="play" title="Pause (Space)" aria-label="Pause">
+          <svg viewBox="0 0 24 24"><path id="play-icon" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>
         </button>
-        <button id="play" aria-label="Pause">
-          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
-            <path id="play-icon" d="M5 4h5v16H5zM14 4h5v16h-5z"/>
-          </svg>
-        </button>
-        <button id="step" title="Next tick (→)" aria-label="Next tick">
-          <svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM19 5v14"/></svg>
-        </button>
-        <time id="time">00:00</time><span class="duration">/ 00:24</span>
-        <div class="group" id="speeds" role="group" aria-label="Playback speed"></div>
+        <select id="speed" aria-label="Playback speed">
+          <option value="0.25">0.25x</option>
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option>
+          <option value="2">2x</option>
+          <option value="4">4x</option>
+        </select>
+        <span id="status" role="status">Loading</span>
       </div>
-      <button id="camera" title="Switch camera (C)">
-        <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/></svg>
-        <span>Tactical</span>
-        <svg viewBox="0 0 24 24"><path d="m8 5 4-3 4 3M8 19l4 3 4-3"/></svg>
-      </button>
-    </div>
+      <div class="timeline">
+        <span id="time">00:00.00</span>
+        <div class="track">
+          <div id="marks" aria-hidden="true"></div>
+          <input id="seek" type="range" min="0" max="1200" value="0" step="1" aria-label="Match time">
+        </div>
+        <span id="duration">01:00</span>
+      </div>
+      <div class="view">
+        <button id="highlights" aria-expanded="false" aria-controls="clips" aria-label="Highlights" title="Highlights (H)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="clip-icon" d="M3 6h18v14H3zM3 3h18m-11 7 5 3-5 3z"/></svg>
+          <span id="clip-label">Highlights</span>
+        </button>
+        <section id="clips" hidden aria-label="Match highlights">
+          <button id="reel">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 4 13 8-13 8z"/></svg>
+            Play full reel
+          </button>
+          <button id="recent">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg>
+            <span id="recent-label">Replay last 5 seconds</span>
+          </button>
+          <h2>Highlights so far</h2>
+          <div id="moments"></div>
+        </section>
+        <label class="camera">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-4v12l-7-4"/></svg>
+          <select id="camera" aria-label="Camera" title="Switch camera (C)">
+            <option>Broadcast</option>
+            <option>Tactical</option>
+            <option>Wide</option>
+          </select>
+        </label>
+      </div>
+    </template>
+    <template data-mode="drill">
+      <input id="seek" type="range" min="0" value="0" aria-label="Seek in 24-second motion loop" />
+      <div id="controls">
+        <div class="teams"><span>Amber</span><span>Cobalt</span></div>
+        <div class="transport">
+          <button id="reset" title="Restart loop (R)" aria-label="Restart loop">
+            <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+          </button>
+          <button id="play" aria-label="Pause">
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+              <path id="play-icon" d="M5 4h5v16H5zM14 4h5v16h-5z"/>
+            </svg>
+          </button>
+          <button id="step" title="Next tick (Right arrow)" aria-label="Next tick">
+            <svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM19 5v14"/></svg>
+          </button>
+          <time id="time">00:00</time><span class="duration">/ 00:24</span>
+          <div class="group" id="speeds" role="group" aria-label="Playback speed"></div>
+        </div>
+        <button id="camera" title="Switch camera (C)">
+          <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Tactical</span>
+          <svg viewBox="0 0 24 24"><path d="m8 5 4-3 4 3M8 19l4 3 4-3"/></svg>
+        </button>
+      </div>
+    </template>
   </footer>
-  <script type="module" src="/src/main.ts"></script>
+  <script type="module" src="/src/lab.ts"></script>
 </body>
 </html>

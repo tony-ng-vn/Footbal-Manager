@@ -1,0 +1,24 @@
+{
+  "id": "paired-targets",
+  "validationOnly": true,
+  "hypothesis": "Predicting how each delay changes the result of starting immediately will beat the absolute predictor on selection and rescue more passes than it costs on separate validation starts.",
+  "train": 1200,
+  "selection": 400,
+  "validationFirst": 271000,
+  "validation": 800,
+  "first": 700000,
+  "primary": 2400,
+  "unfamiliar": 1600,
+  "workers": 2,
+  "maxSeconds": 180,
+  "epochs": 24,
+  "batch": 128,
+  "candidates": [
+    {"name": "direct-17", "mode": "direct", "seed": 17, "hidden": 16, "lr": 0.01},
+    {"name": "direct-41", "mode": "direct", "seed": 41, "hidden": 16, "lr": 0.01},
+    {"name": "direct-73", "mode": "direct", "seed": 73, "hidden": 16, "lr": 0.01},
+    {"name": "change-17", "mode": "change", "seed": 17, "hidden": 16, "lr": 0.01},
+    {"name": "change-41", "mode": "change", "seed": 41, "hidden": 16, "lr": 0.01},
+    {"name": "change-73", "mode": "change", "seed": 73, "hidden": 16, "lr": 0.01}
+  ]
+}

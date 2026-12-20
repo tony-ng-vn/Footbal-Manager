@@ -143,9 +143,13 @@ function crossing(x: number, y: number, dx: number, dy: number) {
   return disc < 0 ? Infinity : c / (-b + Math.sqrt(disc))
 }
 
+function copyBall(ball: Ball): Ball {
+  return { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
+}
+
 function step(world: World, decisions: Decision[], boots: Point[], time: number): Touch | undefined {
   const { ball, players } = world
-  const next = { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
+  const next = copyBall(ball)
   advance(next, pitch)
   for (let i = 0; i < players.length; i++) move(players[i], decisions[i].intent)
   for (let i = 0; i < players.length; i++) {
@@ -197,6 +201,34 @@ export function recordPossession(start: World, approach?: Approach): Sample[] {
 // Headless comparisons need only the final sample. Recording a replay just
 // adds snapshots to this same simulation.
 export function finishPossession(start: World, approach?: Approach, samples?: Sample[]): Sample {
+  return simulate(start, approach, { samples })
+}
+
+type Branches = { ticks: readonly number[], views: Observation[], snapshots: Snapshot[] }
+type Snapshot = {
+  tick: number, world: World, touches: Touch[], lastContact?: Touch, settledSince?: number
+}
+
+// Offline counterfactuals only. The last start supplies the common prefix.
+// Earlier starts branch before anyone moves. A terminal tick has no new choice.
+export function compareApproaches(start: World, options: Omit<Approach, 'waitTicks' | 'shouldStart'>,
+    ticks: readonly number[] = decisionTicks) {
+  if (!ticks.length || ticks.some((t, i) => !Number.isInteger(t) || t < 0 || (i > 0 && t <= ticks[i-1]))) {
+    throw new RangeError('Expected increasing, nonnegative approach ticks')
+  }
+  const { passerId, runnerId, runTicks } = options
+  const branches: Branches = { ticks, views: [], snapshots: [] }
+  const fixed = (waitTicks: number) => ({ passerId, runnerId, runTicks, waitTicks })
+  const last = simulate(start, fixed(ticks.at(-1)!), { branches })
+  // Keep the original runner commitment, even if a collision changed velocity.
+  const ends = branches.snapshots.map(from => simulate(start, fixed(from.tick), { from }))
+  if (branches.views.length === ticks.length) ends.push(last)
+  return { views: branches.views, ends }
+}
+
+type Recording = { samples?: Sample[], branches?: Branches, from?: Snapshot }
+
+function simulate(start: World, approach: Approach | undefined, { samples, branches, from }: Recording): Sample {
   if (approach && (!Number.isInteger(approach.waitTicks) || approach.waitTicks < 0 ||
     !start.players.some(p => p.id === approach.passerId))) {
     throw new RangeError('Expected a known passer and a nonnegative whole number of wait ticks')
@@ -212,14 +244,15 @@ export function finishPossession(start: World, approach?: Approach, samples?: Sa
     (runTicks > 0 && (!runner || runner.id === approach?.passerId))) {
     throw new RangeError('Expected a separate runner and a nonnegative whole number of run ticks')
   }
-  const world = structuredClone(start)
-  world.players.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  const world = from?.world ?? structuredClone(start)
+  if (!from) world.players.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  // At a tick boundary every boot is exactly at its runner's last endpoint.
   const boots = world.players.map(p => shift(p, p.facing, OFFSET))
-  const touches: Touch[] = []
-  let lastContact: Touch | undefined
+  const touches: Touch[] = from?.touches ?? []
+  let lastContact = from?.lastContact
   const substeps = Math.round(1 / (TICK_HZ * DT))
-  let settledSince: number | undefined
-  for (let tick = 0; ; tick++) {
+  let settledSince = from?.settledSince
+  for (let tick = from?.tick ?? 0; ; tick++) {
     const control = settledSince !== undefined && tick / TICK_HZ - settledSince >= .2 ? lastContact?.player : undefined
     const done = control !== undefined || tick === 6 * TICK_HZ
     const decisions = world.players.map(p => {
@@ -244,10 +277,21 @@ export function finishPossession(start: World, approach?: Approach, samples?: Sa
       }
       return { seen, intent }
     })
+    if (branches && approach && !done && tick === branches.ticks[branches.views.length]) {
+      branches.views.push(decisions.find(d => d.seen.self.id === approach.passerId)!.seen)
+      if (branches.views.length < branches.ticks.length) {
+        // Observations already detach each runner. Keep the same ownership
+        // here, including independent touch logs for branches after contact.
+        const players = world.players.map(p => ({ ...p }))
+        const history = touches.length ? structuredClone(touches) : []
+        branches.snapshots.push({ tick, world: { players, ball: copyBall(world.ball) },
+          touches: history, lastContact, settledSince })
+      }
+    }
     if (samples || done) {
       const frame = { tick, ball: { ...world.ball.position },
         players: world.players.map(({ vx, vy, ...p }) => ({ ...p, speed: Math.hypot(vx, vy) })) }
-      const sample = { frame, decisions, ball: structuredClone(world.ball), touches: [...touches], control }
+      const sample = { frame, decisions, ball: copyBall(world.ball), touches: [...touches], control }
       samples?.push(sample)
       if (done) return sample
     }

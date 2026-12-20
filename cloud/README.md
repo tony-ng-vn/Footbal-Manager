@@ -11,17 +11,33 @@ No game server or credentials are required.
 | Interactive tools | `source ./cloud/env.sh` |
 | Offline check | `./cloud/smoke.sh` |
 
-Setup uses the base tools listed below and downloads from registry.npmjs.org,
-pypi.org, files.pythonhosted.org and deb.debian.org. It needs no root access.
-Keep research/.venv, node_modules, cloud/.tools and cloud/node_modules in the snapshot. Maintenance skips
-installation for an unchanged Node version and intact top-level dependencies
-with matching manifests. Run setup again for a forced refresh. Use setup online
-after changing dependencies. The cached tools do not cover arbitrary new packages.
+Setup needs no root access.
+Allow registry.npmjs.org, pypi.org, files.pythonhosted.org, download.pytorch.org, download-r2.pytorch.org and deb.debian.org.
+Keep `node_modules`, `cloud/node_modules`, `cloud/.tools`, `research/.venv` and `research/intelligence/.venv` in the snapshot.
+Maintenance checks the Node version, manifests and top-level packages, then lets uv check the current Python pins and installed dependencies.
+Install new dependencies online before disconnecting.
 
-For optional CPU pass training, run the [isolated Python setup](../research/intelligence/stopping/README.md#reproduce-the-results) while the network is available. It also needs download.pytorch.org for the Linux CPU wheels. Keep research/intelligence/.venv in that snapshot. The standard viewer setup skips this larger install.
+## CPU research
 
-Every script sources env.sh. For interactive Bash add this line to ~/.bashrc
-if writable, or source it in each agent shell.
+Setup and maintenance run `./research/setup.sh --all` with Python 3.12.
+For a smaller local install, use `./research/setup.sh` for MuJoCo or `./research/setup.sh --intelligence` for [Experiment 002](../research/intelligence/stopping/README.md#reproduce-the-results).
+The viewer can run on its own with `npm ci` in the repository root.
+The trainer uses PyTorch, NumPy and scikit-learn in its own environment.
+The [simulation runner](../simulation-engine/README.md) only needs Node 24 or newer.
+An incompatible Python environment is left intact.
+Move it aside before rebuilding.
+
+After installing both environments, run `./cloud/smoke.sh --research` to check the TypeScript runner, native Python imports and a CPU gradient offline.
+The runner reads the physics source files without simulating any plays.
+`./cloud/smoke.sh` runs research first with a 90-second limit, then graphics with a 30-second limit.
+Running either stage directly with `--research` or `--run` skips those deadlines.
+Use `./cloud/smoke.sh --help` to list options without starting either stage.
+Run `./cloud/smoke.test.sh` to check argument handling and timeout settings with stubs.
+
+## Shell environment
+
+The cloud scripts source `env.sh`.
+In each interactive Bash shell, run the following command.
 
 ```bash
 source /workspace/Footbal-Manager/cloud/env.sh
@@ -55,8 +71,10 @@ install would block downloads.
   and SwiftShader, so system libgles2 and Xvfb were unnecessary. Add Xvfb
   for headed X11 tests only.
 - Compare cloud/artifacts/*-50.png and *-150.png after ArrowRight.
-  Both paths assert player color, pitch and changed area. The 30 second
-  timeout returns 124 on expiry. Only use artifacts from a passing run.
+  Both paths assert player color, pitch and changed area.
+  The full smoke test normally returns 124 when a stage times out.
+  It can return 137 if the stage needs a forced stop after the two-second grace period.
+  Only use artifacts from a passing run.
 - Godot 4.7.2 supports headless GDScript checks. Add matching export
   templates only for a Godot project. Use Canvas 2D or Three.js for browser
   prototypes. Rapier suits collisions, while tactical outcomes can stay in

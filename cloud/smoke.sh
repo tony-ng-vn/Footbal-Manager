@@ -1,10 +1,44 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-if [[ ${1:-} != --run ]]; then
+if (( $# == 0 )); then
+  timeout -k 2 90 bash smoke.sh --research
   exec timeout -k 2 30 bash smoke.sh --run
 fi
+usage='Usage: ./cloud/smoke.sh [--research | --run | --help]
+By default, run CPU research checks and then graphics checks.
+  --research  Check CPU research only.
+  --run       Check graphics only.'
+if [[ $# == 1 && $1 == --help ]]; then
+  echo "$usage"
+  exit 0
+elif [[ $# != 1 || ( $1 != --research && $1 != --run ) ]]; then
+  echo "$usage" >&2
+  exit 2
+fi
 source ./env.sh
+if [[ $1 == --research ]]; then
+  node --input-type=module -e '
+    import { physicsFingerprint } from "../simulation-engine/batch.ts"
+    console.log("Node", process.version, "simulation physics", physicsFingerprint())
+  ' || {
+    code=$?
+    echo 'Cannot load the simulation runner. Check that Node 24 or newer has TypeScript enabled.' >&2
+    exit "$code"
+  }
+  ../research/.venv/bin/python -I -c 'import mujoco; print("MuJoCo", mujoco.__version__)'
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ../research/intelligence/.venv/bin/python -I - <<'PYTHON'
+import numpy as np
+import torch
+from sklearn.ensemble import HistGradientBoostingRegressor
+
+x = torch.from_numpy(np.array([2.0], dtype=np.float32)).requires_grad_()
+x.square().sum().backward()
+assert x.grad.item() == 4.0 and torch.version.cuda is None
+print("CPU PyTorch", torch.__version__, "and NumPy", np.__version__)
+PYTHON
+  exit 0
+fi
 mkdir -p artifacts "$BLENDER_USER_RESOURCES"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

@@ -1,7 +1,10 @@
 // Metres and seconds. Team 0 attacks +x. One tick is a TICK_HZ observation.
+import { RADIUS } from '../physics/types.ts'
 import type { Frame, Player } from '../types.ts'
 
 export const field = Object.freeze({ length: 32, width: 22, goalWidth: 4, goalHeight: 2 })
+// Centre-to-centre distance when the front boot first meets a ground ball.
+export const contactDistance = RADIUS + .1
 export type Team = Player['team']
 export type Point = { x: number, y: number }
 export type Runner = Player & { vx: number, vy: number }
@@ -10,6 +13,7 @@ export type Restart = {
   team: Team
   spot: Point
   taker: string
+  waiting?: boolean // public whistle withheld, no private player positions
 }
 export type Action = 'scan' | 'chase' | 'receive' | 'carry' | 'pass' | 'shoot' | 'support' | 'cover' | 'press' | 'hold'
 export type Intent = {
@@ -28,9 +32,12 @@ export type Sight = {
   others: Runner[]
   ball: Point & { vx: number, vy: number }
   justTouched: boolean
+  bootSwing?: number // residual power after cancelling a request
+  recovering?: boolean // my last powered swing has not returned to rest
+  restrictedPlayer?: string // the restart taker until another player touches the ball
   restart?: Restart
 }
-export type Belief = Omit<Sight, 'others' | 'ball'> & {
+export type Belief = Omit<Sight, 'others' | 'ball' | 'bootSwing'> & {
   others: (Runner & { age: number })[]
   ball?: Sight['ball'] & { age: number } // observation ages in seconds
 }

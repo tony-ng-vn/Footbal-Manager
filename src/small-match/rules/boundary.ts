@@ -1,7 +1,7 @@
 import { RADIUS, type Vec } from '../../physics/types.ts'
-import { field, type Point, type Restart, type Team } from '../model.ts'
+import { field, type Point, type Restart, type Runner, type Team } from '../model.ts'
 
-export type Placement = Omit<Restart, 'taker'>
+export type Placement = Omit<Restart, 'taker' | 'waiting'>
 export type Exit = {
   fraction: number
   position: Point
@@ -15,6 +15,14 @@ const side = field.width / 2
 
 export function kickoff(team: Team): Placement {
   return { kind: 'kickoff', team, spot: { x: 0, y: 0 } }
+}
+
+export function mustReturn(restart: Restart, p: Runner) {
+  return restart.kind === 'kickoff' && p.id !== restart.taker && (p.team === 0 ? p.x > 0 : p.x < 0)
+}
+
+export function waitForHalfway(restart: Restart, players: Runner[]) {
+  return players.some(p => mustReturn(restart, p))
 }
 
 function beyond(a: number, b: number, line: number) {

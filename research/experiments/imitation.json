@@ -1,0 +1,24 @@
+{
+  "id": "copy-opening",
+  "validationOnly": true,
+  "hypothesis": "Copying the frozen forecast's first choice helps an opening network delay on useful plays and gain receptions over learning from outcomes alone.",
+  "train": 4000,
+  "selection": 800,
+  "validationFirst": 275000,
+  "validation": 1600,
+  "first": 710000,
+  "primary": 4000,
+  "unfamiliar": 3000,
+  "workers": 2,
+  "maxSeconds": 180,
+  "epochs": 40,
+  "batch": 128,
+  "candidates": [
+    {"name": "direct-17", "mode": "direct", "seed": 17, "hidden": 16, "lr": 0.01},
+    {"name": "direct-41", "mode": "direct", "seed": 41, "hidden": 16, "lr": 0.01},
+    {"name": "direct-73", "mode": "direct", "seed": 73, "hidden": 16, "lr": 0.01},
+    {"name": "imitate-17", "mode": "imitate", "seed": 17, "hidden": 16, "lr": 0.01},
+    {"name": "imitate-41", "mode": "imitate", "seed": 41, "hidden": 16, "lr": 0.01},
+    {"name": "imitate-73", "mode": "imitate", "seed": 73, "hidden": 16, "lr": 0.01}
+  ]
+}

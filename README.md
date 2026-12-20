@@ -8,9 +8,32 @@ A web-based Football Manager game built around three core pillars:
 
 [Design roadmap](docs/ROADMAP.md) · [Agent handoffs](docs/HANDOFF.md) · [Cloud tools](cloud/README.md)
 
+## Research pilots
+
+Use Node 24 or newer from the repository root.
+In Codex Cloud, run `source cloud/env.sh` in Bash first.
+Replay the frozen pilot with Python 3, or install the CPU trainer with uv and Python 3.12 to run a new fit.
+
+```bash
+python3 research/experiments/run.py --replay
+./research/setup.sh --intelligence
+research/intelligence/.venv/bin/python research/experiments/run.py --validate-only
+```
+
+Open `artifacts/experiments/timing-pilot/replay.html` for the published comparison or `validation.html` for the new fit.
+To explore three development plays, run `python3 research/experiments/report.py --contacts --out artifacts/contacts.html` and open that file.
+For a new hypothesis, start with `--config PATH --validate-only` and use `--resume` for final evaluation if the chosen model passes the planned checks.
+See the [experiment guide](research/experiments/README.md) for configurations, resuming and past decisions.
+To measure simulation alone, run `node simulation-engine/run.ts --pilot` with the [headless runner](simulation-engine/README.md).
+
 ## Match Lab · One possession
 
-Match Lab opens on **2v1**. Watch Amber approach the ball while Cobalt screens a passing lane. The trial pauses when someone establishes control or after six seconds. Press Space to replay. Use **Inspect** to change the defender's starting Y coordinate, change the seed or track a shirt number. Select a player to see the latest sighting, intended movement and actual contact speeds.
+Choose **2v1 possession** from the scenario menu or open `/?layout=possession`.
+Watch Amber approach the ball while Cobalt screens a passing lane.
+The trial pauses when someone establishes control or after six seconds.
+Press Space to replay.
+Use **Inspect** to change the defender's starting Y coordinate, change the seed or track a shirt number.
+Select a player to see the latest sighting, intended movement and actual contact speeds.
 
 With seed **482917**, try **8 m**, **5 m**, then **7 m**. The same kick reaches Amber #7, gets controlled by Cobalt #3, or glances away loose, respectively. These are observed examples. The slider changes only the starting position.
 
@@ -45,15 +68,25 @@ source /workspace/Footbal-Manager/cloud/env.sh
 npm run dev
 ```
 
-Elsewhere, use Node 24 or newer, `npm ci` and `npm run dev`. The viewer needs WebGL 2. The other layouts (11v11, 1v1, 2v2 and 5v5) remain scripted 24-second loops. There is no full match or scoring yet. Space pauses or resumes, → steps one tick, R restarts, C switches cameras, and F3 opens the inspector. Drag the timeline to pause and seek. In Inspect, restart with a seed or track an individual player. The time display repeats each loop. The inspector shows cumulative ticks.
+Elsewhere, use Node 24 or newer, `npm ci` and `npm run dev`.
+Match Lab opens at `/` on one minute of autonomous 3v3 with seed 42.
+Use `/?seed=42` for a [shared replay](docs/match-lab.md).
+WebGL 2 draws the 3D scene, with a flat pitch available for 3v3 if WebGL is unavailable.
+
+Use Space to pause or resume, the arrow keys to step through the match, R to restart and C to change the camera.
+Choose **Inspect** or a shirt number for the player's view, intention and physical result.
+Drag the timeline to seek.
+The scenario menu also opens the training examples, Ball Lab and the scripted 24-second motion previews (11v11, 1v1, 2v2 and 5v5).
 
 - `npm test` runs the headless checks. `npm run build` type-checks and bundles the viewer.
 - `npm run test:browser` starts a temporary local Vite server, tests Chromium using SwiftShader and saves captures to `artifacts/`. Set `GAME_CHROMIUM` for a different local Chromium executable.
-- In development, `window.__MATCH__` exposes `getState()`, `pause()`, `resume()`, `step(ticks)`, `restart(seed)` and `loadScenario(id)`. Scenario IDs are `possession`, `full`, `duel`, `cover` and `small`. State is a detached snapshot at the last whole tick. The view interpolates between ticks.
+- In development, `window.__MATCH__` exposes `getState()`, `pause()`, `resume()`, `step(ticks)` and `restart(seed)`.
+  State is a detached snapshot at the last whole tick.
+  Drills also expose `loadScenario(id)` for `possession`, `timing`, `full`, `duel`, `cover` and `small`.
 
 ## Ball Physics Lab
 
-Open **Ball Lab →** from Match Lab or visit `/ball.html` on the same Vite server. Pick a swing, drag the contact point or change the sliders, then press **Kick**. Changing a setting previews a new shot. Try moving the point outside the ball to miss, or use **Bending** and **Overhead** to see sideways drift. Presets keep the selected surface and crosswind.
+Open **Ball Lab** from Match Lab or visit `/ball.html` on the same Vite server. Pick a swing, drag the contact point or change the sliders, then press **Kick**. Changing a setting previews a new shot. Try moving the point outside the ball to miss, or use **Bending** and **Overhead** to see sideways drift. Presets keep the selected surface and crosswind.
 
 Space plays or pauses, ← and → step, R resets and C cycles cameras. Drag the timeline to seek or choose 0.25× for slow motion. The dashed forecast and bounce rings show the recorded path ahead. Range is horizontal displacement from the start. Height is clearance under the ball.
 

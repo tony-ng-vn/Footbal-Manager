@@ -13,6 +13,7 @@ This applies to every part of the project, including AI, physics, UI, data and t
 ## Working together
 
 - Check [the roadmap](docs/ROADMAP.md) and [handoffs](docs/HANDOFF.md). Keep decisions, experiments and shipped gameplay distinct.
+- For experiments, use the [football-research skill](.agents/skills/football-research/SKILL.md) and check [prior results](research/experiments/README.md) before generating data.
 - Keep the simulation deterministic for the same seed and inputs. Separate perception, intention, physical execution and presentation. Keep the ball independent.
 - Use one set of physical constraints for conventional and learned controllers. Compare them on the same held-out situations. Keep research dependencies out of gameplay.
 - Keep tests lean. Cover meaningful failures, prefer existing checks and run expensive benchmarks separately.

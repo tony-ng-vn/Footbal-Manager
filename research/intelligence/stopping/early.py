@@ -37,36 +37,44 @@ def compare(hits, base):
     return dict(saved=int((delta > 0).sum()), lost=int((delta < 0).sum()), **paired(delta))
 
 
-train, y, distance = samples(read("matched")["train"])
-rows = read("early-test")
-assert [r["seed"] for r in rows] == list(range(250000, 258000))
-test, labels, truth = samples(rows)
-assert len(train) == 20000 and labels.shape == (8000, 9)
-now = labels[:, 0]
-recoverable = (now == 0) & labels.any(1)
-output = dict(n=len(rows), firstAvailable=int(now.sum()), recoverable=int(recoverable.sum()))
-results = []
-for name in ("oneLook", "twoLooks"):
-    x = inputs(train, name == "twoLooks")
-    xt = inputs(test, name == "twoLooks")
+def ensemble(x, target):
+    for seed in SEEDS:
+        model = ExtraTreesRegressor(n_estimators=128, min_samples_leaf=8, random_state=seed, n_jobs=1)
+        yield model.fit(x, target)
 
-    def predict(target):
-        fits = []
-        for seed in SEEDS:
-            model = ExtraTreesRegressor(n_estimators=128, min_samples_leaf=8, random_state=seed, n_jobs=1)
-            fits.append(model.fit(x, target).predict(xt))
-        return np.mean(fits, axis=0)
 
-    # Neither the true later distance nor the separate diagnostic prediction
-    # enters the decision. Evaluate after choosing the delay.
-    starts = predict(y-y[:, :1]).argmax(1)
-    errors = np.abs(predict(distance)-truth)
-    received = labels[np.arange(len(labels)), starts]
-    output[name] = dict(received=int(received.sum()), vsFirst=compare(received, now),
-                        delayed=int((starts > 0).sum()), errorCm=float(errors.mean()))
-    results.append((starts, received, errors))
+def predict(models, x):
+    return np.mean([model.predict(x) for model in models], axis=0)
 
-(one, a, e), (two, b, f) = results
-output.update(changed=int((one != two).sum()), twoVsOne=compare(b, a), errorChangeCm=paired(f-e))
-(ROOT/"early.json").write_text(json.dumps(output, indent=2)+"\n")
-print(json.dumps(output,indent=2))
+
+def main():
+    train, y, distance = samples(read("matched")["train"])
+    rows = read("early-test")
+    assert [r["seed"] for r in rows] == list(range(250000, 258000))
+    test, labels, truth = samples(rows)
+    assert len(train) == 20000 and labels.shape == (8000, 9)
+    now = labels[:, 0]
+    recoverable = (now == 0) & labels.any(1)
+    output = dict(n=len(rows), firstAvailable=int(now.sum()), recoverable=int(recoverable.sum()))
+    results = []
+    for name in ("oneLook", "twoLooks"):
+        x = inputs(train, name == "twoLooks")
+        xt = inputs(test, name == "twoLooks")
+
+        # Neither the true later distance nor the separate diagnostic prediction
+        # enters the decision. Evaluate after choosing the delay.
+        starts = predict(ensemble(x, y-y[:, :1]), xt).argmax(1)
+        errors = np.abs(predict(ensemble(x, distance), xt)-truth)
+        received = labels[np.arange(len(labels)), starts]
+        output[name] = dict(received=int(received.sum()), vsFirst=compare(received, now),
+                            delayed=int((starts > 0).sum()), errorCm=float(errors.mean()))
+        results.append((starts, received, errors))
+
+    (one, a, e), (two, b, f) = results
+    output.update(changed=int((one != two).sum()), twoVsOne=compare(b, a), errorChangeCm=paired(f-e))
+    (ROOT/"early.json").write_text(json.dumps(output, indent=2)+"\n")
+    print(json.dumps(output,indent=2))
+
+
+if __name__ == "__main__":
+    main()

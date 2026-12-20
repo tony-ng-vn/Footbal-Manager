@@ -15,6 +15,8 @@ const wrap = (angle: number) => atan2(sin(angle), cos(angle))
 const byId = (a: Runner, b: Runner) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 type Gait = Pick<Boot, 'phase' | 'plant' | 'swing'> & { preparationSteps: number }
 
+export type Legs = Map<string, Gait>
+
 function capSpeed(p: Runner) {
   const squared = p.vx * p.vx + p.vy * p.vy
   if (squared <= SPEED * SPEED) return false
@@ -110,8 +112,7 @@ function advance(p: Runner, intent: Intent, gait: Gait): Boot {
     phase: gait.phase, plant: gait.plant, swing: gait.swing }
 }
 
-export const motor: Motor = () => {
-  const legs = new Map<string, Gait>()
+export function motor(legs: Legs = new Map()): ReturnType<Motor> {
   return (players, intents) => {
     for (const [i, p] of players.entries()) {
       let gait = legs.get(p.id)
