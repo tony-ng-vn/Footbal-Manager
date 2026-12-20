@@ -34,6 +34,30 @@ test('only the ball cuts to a restart spot as players keep running', () => {
   assert.deepEqual(frames, before)
 })
 
+test('the ball passes through recorded touches and the goal line before kickoff placement', () => {
+  const frames = [sample(0, 15), sample(1, 15.2), sample(2, 15.3)]
+  frames[2].ball.x = 0
+  const events: MatchEvent[] = [
+    { time: .02, kind: 'touch', team: 1, position: { x: 15.1, y: .1 } },
+    { time: .03, kind: 'strike', team: 0, position: { x: 15.1, y: .05 } },
+    { time: .09, kind: 'goal', team: 0, position: { x: 16.11, y: -.1 } },
+    { time: .1, kind: 'restart', team: 1, position: { x: 0, y: 0 }, restart: 'kickoff' },
+  ]
+  const replay = { seed: 42, frames, events }
+  const before = structuredClone(replay)
+  const view = timeline(replay)
+  view.advance(25)
+  assert(Math.abs(view.pose().ball.y - .075) < 1e-8)
+  view.advance(15)
+  assert(Math.abs(view.pose().ball.x - 15.15) < 1e-8)
+  view.advance(55)
+  assert.deepEqual(view.pose().ball, { ...events[2].position, z: 0 })
+  assert(Math.abs(view.pose().players[0].x - 15.29) < 1e-8)
+  view.advance(5)
+  assert.deepEqual(view.pose().ball, frames[2].ball)
+  assert.deepEqual(replay, before)
+})
+
 test('sub-tick and simultaneous events are individually reachable and full time stops', () => {
   const frames = [sample(0, 0), sample(1, 1), sample(2, 2)]
   const events: MatchEvent[] = [

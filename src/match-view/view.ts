@@ -28,9 +28,13 @@ function stamp(seconds: number, precise = true) {
   return two(Math.floor(n / 6000)) + ':' + two(Math.floor(n / 100) % 60) + (precise ? '.' + two(n % 100) : '')
 }
 
+function eventPlayer(event: MatchEvent, players: Player[]) {
+  const player = players.find(p => p.id === event.player && p.team === event.team)
+  return player ? name(player) : team[event.team]
+}
+
 function eventLabel(event: MatchEvent, players: Player[]) {
-  const player = players.find(p => p.id === event.player)
-  const who = player && player.team === event.team ? name(player) : team[event.team]
+  const who = eventPlayer(event, players)
   const title = event.restart ?? event.kind
   const action = event.action ? ' (' + event.action + ')' : ''
   return stamp(event.time) + '  ' + who + '  ' + title[0].toUpperCase() + title.slice(1) + action
@@ -92,8 +96,10 @@ export function mount() {
   const error = byId('error')
   let view: ReturnType<typeof scene>, run: ReturnType<typeof timeline<Match>>
   const camera = select('camera')
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const highlights = button('highlights'), clips = byId('clips')
   let resume = false
+  let goal: MatchEvent | undefined
   let pending = false, last = 0, painted = -1
   const labels = new Map<string, HTMLButtonElement>()
   const hits = new Map<string, Point>()
@@ -237,8 +243,8 @@ export function mount() {
     text('status', finished ? 'Full time' : paused ? 'Paused' : 'Playing')
     byId('status').classList.toggle('playing', !paused)
     const control = frame.players.find(p => p.id === frame.control)
-    text('control', frame.restart ? team[frame.restart.team] + ' ' + frame.restart.kind :
-      control ? name(control) + ' in control' : 'Loose ball')
+    const restart = frame.restart ? team[frame.restart.team] + ' ' + frame.restart.kind : ''
+    text('control', restart || (control ? name(control) + ' in control' : 'Loose ball'))
     text('time', stamp(tick / TICK_HZ, !panel.hidden))
     seek.value = String(tick)
     seek.setAttribute('aria-valuetext', (tick / TICK_HZ).toFixed(2) + ' seconds')
@@ -248,10 +254,15 @@ export function mount() {
     button('next').disabled = index + 1 >= run.replay.events.length
     button('back').disabled = tick === 0
     button('forward').disabled = finished
-    const goal = run.replay.events.findLast(e => e.kind === 'goal' && e.time <= tick / TICK_HZ)
-    const notice = finished ? 'Full time' : goal && tick / TICK_HZ - goal.time < 1.6 ? 'Goal for ' + team[goal.team] : ''
-    byId('notice').hidden = !notice
-    text('notice', notice)
+    const now = tick / TICK_HZ
+    goal = run.replay.events.findLast(e => e.kind === 'goal' && e.time <= now && now - e.time < 1.6)
+    const notice = byId('notice')
+    // A restart can already be in the scoring frame. Give the goal priority.
+    const headline = finished ? 'Full time' : goal ? 'Goal' : ''
+    const detail = finished ? '' : goal ? eventPlayer(goal, frame.players) : index > 0 ? restart : ''
+    notice.hidden = !headline && !detail
+    text('headline', headline)
+    text('notice-detail', detail)
     const { reel } = run
     const replaying = Boolean(reel)
     if (highlights.classList.contains('replaying') !== replaying) {
@@ -321,6 +332,15 @@ export function mount() {
         dot('foot', pose.boots[i])
       }
       if (painted !== clock.tick) update(frame, i)
+      // The ball may already be at centre when the screen refreshes. Mark
+      // the recorded crossing briefly, even if no refresh landed on it.
+      const age = goal ? (pose.tick / TICK_HZ - goal.time) / .45 : 1
+      const crossing = age < 1 && panel.hidden && !reducedMotion.matches ? goal?.position : undefined
+      dot('crossing', crossing, displayRadius)
+      if (crossing) {
+        byId('crossing').setAttribute('r', String(9 + age * 23))
+        byId('crossing').setAttribute('opacity', String(1 - age))
+      }
       painted = clock.tick
       last = last ? now : performance.now()
       if (!clock.paused) schedule()
@@ -380,10 +400,9 @@ export function mount() {
     for (const clip of run.highlights) {
       if (run.ticks[clip.event] > tick) continue
       const e = run.replay.events[clip.event]
-      const p = run.replay.frames[run.ticks[clip.event]].players.find(p => p.id === e.player && p.team === e.team)
       const item = document.createElement('button')
       const who = document.createElement('span'), what = document.createElement('strong')
-      who.textContent = p ? name(p) : team[e.team]
+      who.textContent = eventPlayer(e, run.replay.frames[run.ticks[clip.event]].players)
       who.className = e.team ? 'away' : 'home'
       what.textContent = e.kind === 'goal' ? 'Goal' : e.kind === 'control' ? 'Turnover' : 'Shot'
       item.append(stamp(e.time, false), who, what)
@@ -478,7 +497,7 @@ export function mount() {
   })
   try {
     view = scene(canvas)
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) camera.value = 'Wide'
+    if (reducedMotion.matches) camera.value = 'Wide'
     if (view.flat) {
       camera.disabled = true
       camera.replaceChildren(new Option('2D map'))
