@@ -1,5 +1,7 @@
 # Can two teams keep the ball moving?
 
+Start with [the 64-game check](../confirmation/README.md) and [what helped players meet a moving ball](touch.md). The notes below describe the earlier versions.
+
 At [e26c3ea](https://github.com/tony-ng-vn/Footbal-Manager/commit/e26c3ea), the six players can already play a minute. Each uses a separate view and memory with the same hand-written decisions. No neural network controls this match. The [engine](../../../src/small-match/engine.ts) owns contacts, restarts and scores. The viewer can replay the resulting positions independently of the Body Lab's rig and animation work.
 
 ## What we can build on

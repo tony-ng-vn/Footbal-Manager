@@ -13,7 +13,8 @@ npx tsc --noEmit --strict --skipLibCheck --target ES2023 --module ESNext \
   --types node research/small-match/evaluation/*.ts
 ```
 
-Once the coordinator's entry point is present, run the development panel in one process.
+Run `node simulation-engine/three.ts 42` for one minute or `node simulation-engine/three.ts 1 12` for the development panel.
+See [the first 64 matches](../confirmation/README.md) for results. To inspect a decision near each issue, use the same evaluator directly.
 
 ```bash
 node --input-type=module <<'JS'

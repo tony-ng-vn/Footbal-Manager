@@ -45,3 +45,41 @@ An earlier variant interrupted every attempt immediately after contact. On 601â€
 | Longest passage at or below 1 m/s | 4.90 s | 6.70 s |
 
 The fix closes one specific failure. It does not remove every slow passage. On 834 the 6.70 s passage moved 1.62 metres and both teams gained control. Clusters of impacts in close contests still need review.
+
+<details>
+<summary>Reproduce the turn comparison with Node 24</summary>
+
+Run from the repository root. These two commits use the same motor, support decisions and contact geometry. Load both versions of the player in a temporary copy of the later commit. This checks direct passes, shots and goals in 384 minutes without changing the working tree or using the confirmation games.
+
+```bash
+(
+set -e
+work=$(mktemp -d)
+git archive 996d27a src research/small-match/evaluation package.json | tar -x -C "$work"
+git show 01cd4ed:src/small-match/player.ts > "$work/src/small-match/previous.ts"
+cd "$work"
+nice -n 15 node --input-type=module <<'JS'
+import { simulate } from './src/small-match/engine.ts'
+import { motor } from './src/small-match/movement.ts'
+import { support } from './src/small-match/team.ts'
+import { makeBrain as before } from './src/small-match/previous.ts'
+import { makeBrain as after } from './src/small-match/player.ts'
+import { audit } from './research/small-match/evaluation/index.ts'
+const a = before(support), b = after(support)
+const totals = {}
+for (let seed = 301; seed <= 396; seed++) {
+  for (const brains of [[a, a], [b, b], [a, b], [b, a]]) {
+    const game = audit(simulate({ seed, motor, brains }))
+    if (game.errors.length) throw new Error(JSON.stringify({ seed, errors: game.errors }))
+    game.teams.forEach((team, i) => {
+      const group = (brains[i] === a ? 'old' : 'new') + (brains[0] === brains[1] ? 'Self' : 'Mixed')
+      const row = totals[group] ??= { openDirect: 0, openPasses: 0, shots: 0, goals: 0 }
+      for (const key in row) row[key] += team[key]
+    })
+  }
+}
+console.table(totals)
+JS
+)
+```
+</details>
