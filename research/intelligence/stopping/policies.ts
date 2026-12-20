@@ -28,10 +28,20 @@ export function delay({ weights, mode, pace }: Model, sight: number[], i: number
 
 // Only the current sighting is available to a fresh decision. Once an
 // approach starts the scores at later times have no effect.
-export function decide(model: Model, x: number[][]) {
-  if (model.mode === 'direct' || model.mode === 'opening') return delay(model, x[0], 0)
-  for (let i = 0; i < x.length; i++) {
-    if (delay(model, x[model.mode === 'snapshot' ? 0 : i], i) === 0) return i
+export function controller(model: Model) {
+  let opening: number[]
+  let plan: number
+  return (x: number[], i: number) => {
+    opening ??= x
+    if (model.mode === 'direct' || model.mode === 'opening') {
+      plan ??= delay(model, opening, 0)
+      return i === plan
+    }
+    return delay(model, model.mode === 'snapshot' ? opening : x, i) === 0
   }
-  return x.length
+}
+
+export function decide(model: Model, x: number[][]) {
+  const slot = x.findIndex(controller(model))
+  return slot < 0 ? x.length : slot
 }

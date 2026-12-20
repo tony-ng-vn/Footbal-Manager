@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import { scanTimings } from '../../src/timing-traces.ts'
+import { defenseFor } from '../../src/stopping.ts'
+import { decisionTicks } from '../../src/possession.ts'
+import { readPass } from '../../src/pass-forecast.ts'
+import { decide, type Frozen, type Model } from '../intelligence/stopping/policies.ts'
+import { intermediateFor, compare } from '../intelligence/stopping/comparison.ts'
+import { play, summarize } from './evaluate.ts'
+
+const load = (name: string) => JSON.parse(readFileSync('research/intelligence/stopping/results/' + name + '.json', 'utf8'))
+const { models } = load('frozen') as Frozen
+const forecast = load('policy')
+
+test('live choices agree with independent counterfactual outcomes including expiry', () => {
+  const never: Model = { ...models.repeated, weights: {
+    w1: [Array(7).fill(0)], b1: [0], w2: [[0], [0]], b2: [0, 1],
+  } }
+  for (const seed of [100027, 100199, 102186]) {
+    for (const run of [defenseFor(seed), intermediateFor(seed)]) {
+      const trace = scanTimings(seed, run)
+      const reader = readPass(forecast)
+      const slot = trace.x.findIndex(x => reader.look(x).go)
+      for (const model of [models.direct, models.snapshot, models.repeated, never]) {
+        const row = play(seed, run, model, 3, forecast)
+        const chosen = decide(model, trace.x)
+        assert.equal(row.selected.slot, chosen)
+        assert.deepEqual(row.selected.result, trace.outcomes[chosen] ?? trace.expired)
+        assert.equal(row.forecast.slot, slot)
+        assert.deepEqual(row.forecast.result, trace.outcomes[slot])
+        assert.deepEqual(row.fixed.result, trace.outcomes[3])
+        assert.deepEqual(row.immediate.result, trace.outcomes[0])
+        assert.deepEqual(row.wait.result, trace.outcomes[1])
+        if (model === never) assert.equal(chosen, decisionTicks.length)
+      }
+    }
+  }
+})
+
+test('paired benefits and costs survive a tie, including when linked starts cancel', () => {
+  const rows = [4, 16].map(run => play(100027, run, models.direct, 1, forecast))
+  const scores = summarize(rows).scores
+  assert.equal(scores.wait.received, 1)
+  assert.equal(scores.wait.won, 1)
+  assert.equal(scores.wait.lost, 1)
+  assert.equal(scores.wait.delta, 0)
+  assert.equal(scores.immediate.ci95, null)
+  const paired = compare([true, false, false, true], [false, true, true, false], 2)
+  assert.equal(paired.ci95, null)
+  assert.equal(paired.p, null)
+  assert.throws(() => compare([true, false], [false], 1))
+})
