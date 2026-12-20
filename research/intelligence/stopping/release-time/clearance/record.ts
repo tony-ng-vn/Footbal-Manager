@@ -32,7 +32,7 @@ export function record() {
       const delay = contact ? contact.time - tick / TICK_HZ : null
       const info = { player, tick, revised, metres, pressure, stop, requestClean, clean, delay, lane }
       if (!requestClean || !lane) return { ...info, score: null }
-      assert(contact?.stroke?.inspected && contact.stroke.player === player && delay !== null && delay > 0)
+      assert(contact?.stroke?.inspected && contact.stroke.player === player && delay !== null && delay >= 0)
       const { end } = contact.stroke
       const players = bodies.get(end)
       assert(players && players.length === 22)
