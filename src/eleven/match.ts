@@ -12,7 +12,7 @@ export type Side = {
   roster: (Ability & { number: number, name: string })[]
 }
 export type Fixture = {
-  seed: number, pitch: Ground, halfSeconds: number, opening: Team, homeDirection: Direction, teams: [Side, Side]
+  seed: number, pitch: Ground, halfSeconds: number, offside: boolean, opening: Team, homeDirection: Direction, teams: [Side, Side]
 }
 export type Command = Adjustment & { team: Team }
 export type MatchSample = Sample & { period: 1 | 2, changes: Command[] }
@@ -27,7 +27,7 @@ function side(name: string, short: string, template: Plan, profiles: [number, nu
 }
 
 export function reference(seed = 20261220): Fixture {
-  return { seed, pitch: regulation, halfSeconds: 45 * 60, opening: seed & 1 ? 1 : 0, homeDirection: 1, teams: [
+  return { seed, pitch: regulation, offside: true, halfSeconds: 45 * 60, opening: seed & 1 ? 1 : 0, homeDirection: 1, teams: [
     side('Manchester City', 'MCI', possession, [
       [-.08,1], [.02,.95], [-.02,1], [-.1,1.04], [.04,.94], [-.12,1.11],
       [.04,1.14], [-.06,1.15], [.07,.92], [-.09,1.13], [.01,1.06],
@@ -78,6 +78,7 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
       { roles: teams[0].plan.roles, starter: teams[0].starter },
       { roles: teams[1].plan.roles, starter: teams[1].starter },
     ], home, opening, start, score)
+    period.offside = fixture.offside
     const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], options.observe)
     let changes: Command[] = []
     const seconds = Math.min(duration, part * halfSeconds)

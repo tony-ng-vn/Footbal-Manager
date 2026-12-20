@@ -11,7 +11,7 @@ export type Team = Player['team']
 export type Point = { x: number, y: number }
 export type Runner = Player & { vx: number, vy: number }
 export type Restart = {
-  kind: 'kickoff' | 'kick-in' | 'corner' | 'goal-kick'
+  kind: 'kickoff' | 'kick-in' | 'corner' | 'goal-kick' | 'indirect'
   team: Team
   spot: Point
   taker: string
@@ -52,14 +52,14 @@ export type Boot = Point & { swing: number, plant: -1 | 0 | 1, phase: number }
 export type Motor = () => (players: Runner[], intents: Intent[], pitch?: Pitch) => Boot[]
 // A period starts from a legal formation. Pausing a live game never starts a period.
 export type Period = {
-  pitch: Pitch, homeDirection: Direction, circle: number, opening: Team
+  pitch: Pitch, homeDirection: Direction, circle: number, opening: Team, offside?: boolean
   players: readonly Runner[], startTick: number, score: [number, number]
 }
 export type MatchOptions = { seed: number, seconds?: number, brains: [Brain, Brain], motor: Motor, period?: Period }
 
 export type MatchEvent = {
   time: number
-  kind: 'touch' | 'strike' | 'control' | 'out' | 'goal' | 'restart'
+  kind: 'touch' | 'strike' | 'control' | 'out' | 'goal' | 'restart' | 'offside'
   team: Team
   player?: string
   position: Point

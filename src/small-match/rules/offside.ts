@@ -28,8 +28,8 @@ function offsideLine({ players, player, direction, ball }: Touch) {
 
 // IFAB Law 11, involvement by touch only. Supply positions at first contact
 // with the ball, or at release for a goalkeeper's throw.
-export function createOffside() {
-  const pending: Record<Team, Set<string>> = { 0: new Set(), 1: new Set() }
+export type OffsideState = Record<Team, Set<string>>
+export function createOffside(pending: OffsideState = { 0: new Set(), 1: new Set() }) {
 
   function reset() {
     pending[0].clear()
@@ -59,5 +59,5 @@ export function createOffside() {
     return false
   }
 
-  return { reset, touch }
+  return { reset, touch, pending }
 }
