@@ -3,7 +3,7 @@ import { advance } from '../turf.ts'
 import { magnitude } from '../../physics/shot.ts'
 import { impact } from '../../physics/strike.ts'
 import { DT, type Ball, type Environment } from '../../physics/types.ts'
-import { contactDistance, field, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
+import { contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
 import { bootHeight, give, recoil, type Ankles } from '../ankle.ts'
 import { coupled, passive, type Constraint } from './compression.ts'
 import { frameImpact, supportFaces, type FrameHit } from './frame.ts'
@@ -39,7 +39,7 @@ function approach(x: number, y: number, dx: number, dy: number) {
   return disc < 0 ? Infinity : c / (Math.sqrt(disc) - b)
 }
 
-function inward(spot: Point, velocity: Point) {
+function inward(spot: Point, velocity: Point, field: Pitch) {
   return (Math.abs(spot.x) < field.length / 2 || spot.x * velocity.x < 0) &&
     (Math.abs(spot.y) < field.width / 2 || spot.y * velocity.y < 0)
 }
@@ -62,9 +62,9 @@ function supports(constraints: Constraint[], { position: p }: Ball, t: number, s
   }
 }
 
-function resolve(hit: Hit, incident: Ball, players: Runner[], prior?: FrameHit[]) {
+function resolve(hit: Hit, incident: Ball, players: Runner[], field: Pitch, prior?: FrameHit[]) {
   const { ball, constraints } = hit
-  const fixed = supportFaces(incident.position, prior, give)
+  const fixed = supportFaces(incident.position, prior, give, field)
   if (constraints.length > 1 || fixed.length) {
     const joint = coupled(incident, constraints, fixed)
     // Credit the largest impulse last for boundary decisions. Equal impulses
@@ -90,7 +90,7 @@ function roundImpact(ball: Ball) {
 // A sweep ends at the first real impulse or line crossing. After an impulse,
 // retest the remaining path, including other boots, before accepting any exit.
 export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { start, end, spent, ankles }: Feet,
-  last: Team, restart?: Restart): Step {
+  last: Team, restart?: Restart, field: Pitch = small, home: Direction = 1): Step {
   // One powered impact per continuous motor swing. A pinned ball can rebound
   // onto the same foot, but that boot must recover before it can strike again.
   // Brief loss of alignment or support can put swing speed through zero
@@ -103,9 +103,9 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
     const remaining = 1 - elapsed
     const free = restart ? ball : travel(ball, remaining * DT)
     const a = ball.position, b = free.position
-    const exit = firstExit(a, b, last)
+    const exit = firstExit(a, b, last, field, home)
     const line = exit?.fraction ?? Infinity
-    const obstacle = restart ? undefined : frameImpact(ball, free, remaining * DT, line, travel)
+    const obstacle = restart ? undefined : frameImpact(ball, free, remaining * DT, line, travel, field)
     const limit = obstacle?.frame.fraction ?? line
     let first = limit
     let hit: Hit | undefined
@@ -137,7 +137,7 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       const foot = strike ? { x: swing * fx, y: swing * fy, z: 0 } : { x: dx / DT, y: dy / DT, z: 0 }
       if ((foot.x - at.velocity.x) * normal.x + (foot.y - at.velocity.y) * normal.y < 1e-6) continue
       const touched = strike ? impact(at, foot, normal) : impact(at, foot, normal, passive.rebound, passive.friction)
-      if (!touched || (restart && !inward(restart.spot, at.velocity))) continue
+      if (!touched || (restart && !inward(restart.spot, at.velocity, field))) continue
       const constraint = { index: i, strike, foot, normal }
       if (!hit || u < first - 1e-9) hit = { ball: at, constraints: [constraint] }
       else hit.constraints.push(constraint)
@@ -171,7 +171,7 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
     const incident = travel(ball, first * remaining * DT)
     elapsed += remaining * first
     if (!restart) supports(hit.constraints, incident, elapsed, start, end, contacts)
-    const resolved = resolve(hit, incident, players, result.frameHits)
+    const resolved = resolve(hit, incident, players, field, result.frameHits)
     ball = resolved.ball
     roundImpact(ball)
     // Use private trajectories for substep rebounds. Only the displacement

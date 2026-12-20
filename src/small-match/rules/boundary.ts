@@ -1,5 +1,5 @@
 import { RADIUS, type Vec } from '../../physics/types.ts'
-import { field, type Point, type Restart, type Runner, type Team } from '../model.ts'
+import { field as small, type Direction, type Pitch, type Point, type Restart, type Runner, type Team } from '../model.ts'
 
 export type Placement = Omit<Restart, 'taker' | 'waiting'>
 export type Exit = {
@@ -10,19 +10,22 @@ export type Exit = {
   next: Placement
 }
 
-const end = field.length / 2
-const side = field.width / 2
+export function attacks(team: Team, home: Direction = 1): Direction {
+  return team === 0 ? home : home === 1 ? -1 : 1
+}
 
 export function kickoff(team: Team): Placement {
   return { kind: 'kickoff', team, spot: { x: 0, y: 0 } }
 }
 
-export function mustReturn(restart: Restart, p: Runner) {
-  return restart.kind === 'kickoff' && p.id !== restart.taker && (p.team === 0 ? p.x > 0 : p.x < 0)
+export function mustReturn(restart: Restart, p: Runner, home: Direction = 1) {
+  return restart.kind === 'kickoff' && p.id !== restart.taker && attacks(p.team, home) * p.x > 0
 }
 
-export function waitForHalfway(restart: Restart, players: Runner[]) {
-  return players.some(p => mustReturn(restart, p))
+export function waitForHalfway(restart: Restart, players: Runner[], home: Direction = 1, circle = 0) {
+  if (restart.kind !== 'kickoff') return false
+  return players.some(p => mustReturn(restart, p, home) ||
+    (p.team !== restart.team && p.x * p.x + p.y * p.y < circle * circle))
 }
 
 function beyond(a: number, b: number, line: number) {
@@ -31,7 +34,8 @@ function beyond(a: number, b: number, line: number) {
 
 // Race the two whole-ball crossings along the same short chord as boot contacts.
 // A physical collision can precede this crossing and change the path.
-export function firstExit(a: Vec, b: Vec, last: Team): Exit | undefined {
+export function firstExit(a: Vec, b: Vec, last: Team, field: Pitch = small, home: Direction = 1): Exit | undefined {
+  const end = field.length / 2, side = field.width / 2
   const goalLine = beyond(a.x, b.x, end)
   const touchline = beyond(a.y, b.y, side)
   const fraction = Math.min(goalLine, touchline)
@@ -45,7 +49,7 @@ export function firstExit(a: Vec, b: Vec, last: Team): Exit | undefined {
     const spot = { x: Math.max(-end, Math.min(end, x)), y: Math.sign(y) * side }
     return { ...crossing, kind: 'out', team: last, next: { kind: 'kick-in', team: last ? 0 : 1, spot } }
   }
-  const attack = x > 0 ? 0 : 1
+  const attack = x * home > 0 ? 0 : 1
   const defend = attack ? 0 : 1
   if (Math.abs(y) + RADIUS <= field.goalWidth / 2 && z + 2 * RADIUS <= field.goalHeight) {
     return { ...crossing, kind: 'goal', team: attack, next: kickoff(defend) }

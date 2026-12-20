@@ -2,13 +2,13 @@ import { nearbyPost } from './rules/frame.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { DT } from '../physics/types.ts'
 import { OFFSET } from '../possession.ts'
-import type { Boot, Intent, Motor, Runner } from './model.ts'
+import type { Boot, Intent, Motor, Pitch, Runner } from './model.ts'
 
 // Match the possession drill's ground limits. Contact uses a single effective
 // boot, with a separate prepared striking speed along the achieved heading.
 const SPEED = 6, ACCEL = 9, TURN = 6, DIAMETER = .64
 const PREPARE = Math.round(.05 / DT), SLEW = 60
-// The longest pressure chain here is six touching bodies. Exit early once
+// Within a chain of touching bodies, exit early once
 // closing speeds settle, with a finite budget even for coincident starts.
 const MAX_PASSES = 80
 const limit = (value: number, max: number) => Math.max(-max, Math.min(max, value))
@@ -48,12 +48,12 @@ function steer(p: Runner, intent: Intent, plant: Gait['plant']) {
 // Constrain velocity before integrating. A late position correction would
 // teleport a boot through the ball. Each equal-mass pair shares excess closing
 // speed along its normal, leaving tangential movement free to slide past.
-function collide(players: Runner[]) {
+function collide(players: Runner[], pitch?: Pitch) {
   const pairs: { a: Runner, b?: Runner, nx: number, ny: number, closing: number }[] = []
   let budget = MAX_PASSES
   const reach = DIAMETER + 2 * SPEED * DT
   for (let i = 0; i < players.length; i++) {
-    const post = nearbyPost(players[i], reach / 2)
+    const post = nearbyPost(players[i], reach / 2, pitch)
     if (post) {
       // A pressure chain pinned at one end converges more slowly. Still
       // exit as soon as no contact would close or exceed the speed cap.
@@ -128,7 +128,7 @@ function advance(p: Runner, intent: Intent, gait: Gait): Boot {
 }
 
 export function motor(legs: Legs = new Map()): ReturnType<Motor> {
-  return (players, intents) => {
+  return (players, intents, pitch) => {
     for (const [i, p] of players.entries()) {
       let gait = legs.get(p.id)
       if (!gait) {
@@ -137,7 +137,7 @@ export function motor(legs: Legs = new Map()): ReturnType<Motor> {
       }
       steer(p, intents[i], gait.plant)
     }
-    collide(players)
+    collide(players, pitch)
     return players.map((p, i) => advance(p, intents[i], legs.get(p.id)!))
   }
 }
