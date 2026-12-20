@@ -48,17 +48,19 @@ export function summarize(rows: Row[]) {
       won: wins, lost: losses, ...paired,
     }]
   }))
-  // Show the first example of each paired outcome, including ties. No filtering
-  // is applied to the totals when a particular kind of example is absent.
-  const examples = new Map()
-  for (const row of rows) {
-    const immediate = row.immediate.result.received, selected = row.selected.result.received
-    const key = Number(immediate) * 2 + Number(selected)
-    if (!examples.has(key)) examples.set(key, {
-      seed: row.seed, runTicks: row.runTicks, slot: row.selected.slot, immediate, selected,
-    })
+  // Show the first representative of each outcome pattern. Keep a deferred
+  // choice visible even if it led to exactly the same result as starting now.
+  const cases = new Map<string, Row>()
+  for (const r of rows) {
+    const key = [r.selected.slot > 0, r.immediate.result.received, r.selected.result.received,
+      r.forecast.result.received].join()
+    if (!cases.has(key)) cases.set(key, r)
   }
-  return { first: rows[0].seed, n: rows.length, scores, examples: [...examples.values()],
+  const examples = [...cases.values()].map(r => ({
+    seed: r.seed, runTicks: r.runTicks, slot: r.selected.slot, immediate: r.immediate.result.received,
+    selected: r.selected.result.received, forecast: r.forecast.result.received, forecastSlot: r.forecast.slot,
+  }))
+  return { first: rows[0].seed, n: rows.length, scores, examples,
     vsForecast: compare(hits('selected'), hits('forecast'), 1),
     vsFixed: compare(hits('selected'), hits('fixed'), 1) }
 }

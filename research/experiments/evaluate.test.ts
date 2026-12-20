@@ -52,3 +52,11 @@ test('paired benefits and costs survive a tie, including when linked starts canc
   assert.equal(paired.p, null)
   assert.throws(() => compare([true, false], [false], 1))
 })
+
+test('examples include delays even when the selected model never changes a reception', () => {
+  const tie = play(100018, 4, models.direct, 1, forecast)
+  const rows = [{ ...tie, selected: tie.wait }, play(100081, 16, models.direct, 1, forecast)]
+  const { examples } = summarize(rows)
+  assert.ok(examples.some(e => e.forecast && !e.immediate && e.forecastSlot === 1))
+  assert.ok(examples.some(e => e.selected && e.immediate && e.slot === 1 && !e.forecast))
+})
