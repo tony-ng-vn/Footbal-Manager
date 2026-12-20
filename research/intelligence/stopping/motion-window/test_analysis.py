@@ -1,6 +1,6 @@
 import unittest
 
-from analysis import check_gate, summarize
+from analysis import check_gate, contrast, summarize
 
 
 def opening(seed, n=1):
@@ -16,6 +16,13 @@ def opening(seed, n=1):
 
 
 class OpeningTests(unittest.TestCase):
+    def test_roundoff_cannot_make_constant_cluster_errors_look_decisive(self):
+        sizes = [1, 2] * 32
+        for rate in (-.1, .1):
+            result = contrast(sizes, [rate * n for n in sizes], [range(64)] * 4000)
+            self.assertEqual(result["verdict"], "unresolved")
+            self.assertIsNone(result["interval"])
+
     def test_a_gain_needs_both_opponents_and_nonzero_variation(self):
         games = [opening(i) for i in range(64)]
         for i, item in enumerate(games):

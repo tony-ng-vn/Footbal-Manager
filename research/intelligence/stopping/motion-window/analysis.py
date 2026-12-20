@@ -43,6 +43,11 @@ def contrast(sizes, differences, draws):
     if not n:
         return unresolved
     mean = math.fsum(differences) / n
+    # A weighted mean can round differently from the individual ratios.
+    # Four floating point steps allow for both divisions and the sum.
+    rates = [d / m for d, m in zip(differences, sizes) if m]
+    if all(abs(r - mean) <= 4 * max(math.ulp(r), math.ulp(mean)) for r in rates):
+        return dict(unresolved, mean=mean)
     residual = math.fsum((d - mean * m) ** 2 for d, m in zip(differences, sizes))
     if groups < 2 or not residual:
         return dict(unresolved, mean=mean)
