@@ -1,0 +1,72 @@
+# Independent gaze in the playing footballer
+
+The 3v3 match can now run with gaze independent of torso facing.
+This is opt-in.
+The ordinary game still uses the torso and the existing whole-body search for a lost ball or a restart outlet.
+The [2v1 study](../anticipation/README.md) remains separate.
+
+## Run a minute
+
+From the repository root with Node 24.13 or later, run this in Bash.
+
+```bash
+source cloud/env.sh
+node --input-type=module <<'JS'
+import { play, watch, trackBall } from './src/small-match/index.ts'
+const game = watch(42, 60, { attention: trackBall })
+const player = game.frames[20].beliefs.find(b => b.self.id === 'home-7')
+console.log(player.self.facing, player.gaze, player.ball?.age)
+console.log(play(42).events.length, game.events.length)
+JS
+```
+
+The example follows the player's own estimated ball.
+It is a reference policy for the new control, without trained weights.
+Give the same option to `play` for an unobserved match.
+Omit it to reproduce the ordinary match.
+For one side or a custom controller use `makeBrain(support, { attention, observe })` in [the player](../../../src/small-match/player.ts).
+Each call to the returned factory creates a separate player.
+
+## How the connection works
+
+1. Each player starts looking along the torso.
+   The previous request and current body orientation determine the next achievable gaze.
+   The [turn limit](../../../src/small-match/perception/gaze.ts) is 400 degrees per second in world space and 105 degrees either side of the torso.
+   These are research assumptions for combined eye and head direction.
+2. The [match sensor](../../../src/small-match/perception/sight.ts) uses that direction for its existing speed-dependent field of view.
+   It retains the same occlusion checks, expiry and estimates of unseen motion.
+   A restart spot remains public.
+   A gaze change provides no extra image.
+3. The player acts from this belief using its ordinary pursuit, passing, support and receiving rules.
+   The attention callback gets the belief and that player's own action.
+   It returns a desired world bearing in radians for a later image, or `undefined` to return toward the body.
+   It must leave the belief unchanged.
+   A turn does not change the boot or guarantee a successful touch.
+4. Each player's pending request and achieved direction travel with `playerMemory()`.
+   Keep callbacks pure across players.
+   Save any private recurrent policy state alongside the player when branching.
+   The inspector gets an independent copy.
+
+## Replay and rig contract
+
+On an opted-in `watch` recording, use `frame.beliefs.find(b => b.self.id === player.id)?.gaze`.
+It is the **achieved world angle used for this observation**.
+The angle runs from pitch +x toward +y, exactly like `self.facing`.
+Zero is a valid bearing.
+The field is absent on ordinary recordings.
+Use the shortest angular difference from torso facing, interpolate across the angle seam and respect the rig's neck and torso limits.
+A combined gaze bearing need not be physically achievable by the neck alone.
+The [current animator](../../../src/body/animation.ts) has its own visual ball-following behavior.
+Do not add its turn to the recorded orientation or feed the rendered pose back into the sensor.
+UI and character integration are separate from this headless switch.
+
+## Verify
+
+```bash
+node --test tests/small-gaze.test.ts tests/small-player.test.ts
+node tests/small-runtime.mjs 42 77 79
+```
+
+Use `GAME_CHROMIUM` to select the local Chromium executable if the cloud default is unavailable.
+The browser comparison includes one match using independent gaze.
+The player tests cover a lost ball image, a blocked outlet, turning across the angle seam, default equivalence and a checkpoint inside a turn.
