@@ -50,6 +50,7 @@ JS
   `offRequest` includes `windDown`.
   `turnovers` counts losses by the previous controlling side.
   Every pass contributes once to direct, recovered, retained, intercepted or unresolved attempts.
+  `openPasses` and `openDirect` exclude strikes that put a restart into play.
   Neither the intended recipient nor substep impulses are reconstructible from this log.
 - `engineX` divides verified simulated seconds including repeats by wall seconds inside engine calls.
   `auditedX` divides verified unique seconds by total evaluation time including reruns and checks.

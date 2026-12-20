@@ -44,6 +44,8 @@ test('one held request is one attempt and a deflected reception is a recovery', 
   assert.equal(home.executed, 30)
   assert.equal(home.passes, 30)
   assert.equal(home.direct, 29)
+  assert.equal(home.openPasses, 29)
+  assert.equal(home.openDirect, 29)
   assert.equal(home.recoveries, 1)
   assert.equal(home.turnovers, 0)
   assert.equal(away.touches, 1)

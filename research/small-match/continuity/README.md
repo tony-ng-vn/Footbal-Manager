@@ -43,3 +43,23 @@ The referee now checks positions during the approach and the strike. The taker h
 | 57–104 | Wait for halfway | 0 / 86 | 49.4 | 5.15 s | 0 |
 
 Scores affect the number of restarts. The minute includes time spent returning to position. Node and Chromium also agreed on the full replay including each player's observations for seeds 1, 42 and 77.
+
+## Giving the next touch to another player
+
+In the first 24 development games, all 42 kickoffs at `3c03a44` were carries. Simply removing carries led to shots on 80 of 99 kickoffs. This is a small pitch with no keeper. A teammate behind the taker may also be out of view.
+
+A restart now gives the player time to turn, look for an outlet and consider a pass backwards. The same movement, sight and contact limits still apply. Once the ball moves, the taker offers support and other players ignore that person in the race to the ball. The referee makes the restriction public until somebody else touches it. This is an explicit simplification. An accidental deflection remains possible. There is no automatic foul or guaranteed pass.
+
+On 80 further openings (105–184) both sides used each version in turn. Each row covers all 80 minutes with the same motor. These are development measurements.
+
+| Per version | Before | With the change |
+| --- | ---: | ---: |
+| Kickoff decisions, carry / pass / shoot | 157 / 0 / 0 | 0 / 147 / 13 |
+| Restarts where the taker made the next contact | 39 | 0 |
+| Direct from restarts | 56 / 136 | 156 / 366 |
+| Direct in open play | 114 / 636 | 119 / 646 |
+| Mean live time per minute | 49.16 s | 47.63 s |
+| Shots / goals | 341 / 80 | 369 / 82 |
+| Audit errors | 0 | 0 |
+
+The extra 105 direct passes include **100 from restarts**. Open-play improvement is unproven. The ball is live about 1.5 seconds less each minute. Ten goals came directly from a restart, a limitation to watch on this keeperless pitch. At this revision, seed 42 begins with #8 checking behind him and eventually passing to #9. The score changed from 1–1 to 0–0. The entire recording, including the six views, agreed between Chromium and Node on 1, 42, 77 and 79.

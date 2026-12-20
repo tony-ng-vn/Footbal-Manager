@@ -58,6 +58,7 @@ export const simulate: Simulate = ({ seed, seconds = 60, brains, motor }) => {
   let restart: Restart | undefined
   let ball = stationary(pending.spot)
   let last: MatchEvent | undefined
+  let restrictedPlayer: string | undefined
   let settled: number | undefined
   let control: string | undefined
 
@@ -66,6 +67,7 @@ export const simulate: Simulate = ({ seed, seconds = 60, brains, motor }) => {
     // Only a restart can place a new ball. Runners keep moving through the
     // whistle and the approach. There is no timeout kick or automatic release.
     if (pending) {
+      restrictedPlayer = undefined
       restart = place(pending, players)
       ball = stationary(restart.spot)
       events.push({ time, kind: 'restart', team: restart.team, player: restart.taker,
@@ -77,7 +79,7 @@ export const simulate: Simulate = ({ seed, seconds = 60, brains, motor }) => {
     const intents = players.map((p, i) => decide[i]({
       tick, self: { ...p }, others: players.filter(q => q !== p).map(q => ({ ...q })),
       ball: { x: position.x, y: position.y, vx: velocity.x, vy: velocity.y },
-      justTouched: last?.player === p.id && time - last.time < .35, restart: copyRestart(restart)
+      restrictedPlayer, justTouched: last?.player === p.id && time - last.time < .35, restart: copyRestart(restart)
     }))
     frames.push({ tick, score: [...score], control, restart: copyRestart(restart), ball: { ...position },
       players: players.map(p => ({ ...p, speed: Math.hypot(p.vx, p.vy) })),
@@ -110,6 +112,8 @@ export const simulate: Simulate = ({ seed, seconds = 60, brains, motor }) => {
         }
         // Keep every physical impulse. Presentation can group a sustained touch.
         events.push(event)
+        if (restart) restrictedPlayer = p.id
+        else if (p.id !== restrictedPlayer) restrictedPlayer = undefined
         last = event
         restart = undefined
       }

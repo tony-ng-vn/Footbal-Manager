@@ -69,7 +69,7 @@ function danger(rivals: Seen[], from: Point, to: Point, pace: number) {
   return risk
 }
 
-function chooseKick({ self, others }: Belief, ball: Ball, runs?: ReadonlyMap<string, number>): Kick {
+function chooseKick({ self, others, restart }: Belief, ball: Ball, runs?: ReadonlyMap<string, number>): Kick {
   const goal = { x: (self.team ? -1 : 1) * field.length / 2, y: 0 }
   const range = distance(ball, goal)
   const rivals = others.filter(p => p.team !== self.team)
@@ -78,17 +78,24 @@ function chooseKick({ self, others }: Belief, ball: Ball, runs?: ReadonlyMap<str
   let best: Kick | undefined
   let value = -Infinity
   function consider(kick: Kick, benefit: number, pace: number) {
-    const turn = Math.abs(wrap(angle(ball, kick.aim) - approach))
+    // There is no live challenge while turning at a dead ball.
+    // The motor still has to get all the way round to the chosen side.
+    const turn = restart ? 0 : Math.abs(wrap(angle(ball, kick.aim) - approach))
     const risk = danger(rivals, ball, kick.aim, pace)
     const utility = benefit - .55 * turn - 5 * risk
     if (utility > value) { best = kick; value = utility }
   }
-  for (const turn of [0, -.65, .65, -1.3, 1.3]) {
-    const aim = inside(shift(ball, angle(ball, goal) + turn, 2.6))
-    const gain = range - distance(aim, goal)
-    consider({ action: 'carry', aim, swing: 2.7, reason: 'Take a short touch into space.' },
-      .7 + .9 * gain - 1.6 * pressure, 3)
+  // A carry requires a second touch. After a restart that touch belongs
+  // to someone else, so retaining the ball requires finding an outlet.
+  if (!restart) {
+    for (const turn of [0, -.65, .65, -1.3, 1.3]) {
+      const aim = inside(shift(ball, angle(ball, goal) + turn, 2.6))
+      const gain = range - distance(aim, goal)
+      consider({ action: 'carry', aim, swing: 2.7, reason: 'Take a short touch into space.' },
+        .7 + .9 * gain - 1.6 * pressure, 3)
+    }
   }
+  const needOutlet = restart ? 1 : pressure
   for (const mate of others) {
     if (mate.team !== self.team || mate.age > .6) continue
     const d = distance(ball, mate)
@@ -96,9 +103,10 @@ function chooseKick({ self, others }: Belief, ball: Ball, runs?: ReadonlyMap<str
     const lead = Math.min(.75, d / 9) * (runs?.get(mate.id) ?? 1) / (1 + mate.age * 3)
     const aim = inside({ x: mate.x + lead * mate.vx, y: mate.y + lead * mate.vy })
     const gain = range - distance(aim, goal)
+    const progress = restart ? Math.max(0, gain) : gain
     consider({ action: 'pass', aim, swing: Math.min(11, 3.2 + .43 * d),
       reason: `Lead ${mate.id} by ${lead.toFixed(2)} s, last seen ${mate.age.toFixed(2)} s ago.` },
-    .9 + .7 * gain - .04 * d + 2 * pressure - 2 * mate.age, 7)
+    .9 + .7 * progress - .04 * d + 2 * needOutlet - 2 * mate.age, 7)
   }
   // The opening narrows to nothing along the goal line, including corners.
   const opening = Math.abs(goal.x - ball.x) / (range || 1)
@@ -109,7 +117,9 @@ function chooseKick({ self, others }: Belief, ball: Ball, runs?: ReadonlyMap<str
         10.8 - .6 * range - .25 * Math.abs(y) - 5 * (1 - opening), 12)
     }
   }
-  return best!
+  // No recent outlet and no angle to shoot. Get the ball back in play.
+  return best ?? { action: 'pass', aim: inside(ball, 3), swing: 4,
+    reason: 'No clear target. Play infield and offer support.' }
 }
 
 function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Intent {
@@ -148,6 +158,7 @@ export function makeBrain(support: Support, { observe, adapt = true }: Options =
   return () => {
     const look = makeSensor()
     const readRuns = adapt ? makeRunReader() : undefined
+    let scan: { facing: number, turned: number } | undefined
     let commitment: { kick: Kick, end: number, from: Point, restart: boolean, swinging: boolean } | undefined
     function decide(belief: Belief): Intent {
       const { self, others, ball, restart, tick } = belief
@@ -159,12 +170,25 @@ export function makeBrain(support: Support, { observe, adapt = true }: Options =
           reason: 'Turn and step clear to find the ball.' }
       }
       const bearing = angle(self, ball)
+      if (!restart) scan = undefined
       if (restart) {
         if (restart.taker !== self.id) return support(belief)
+        // Use the dead ball to look for teammates. A full turn is enough
+        // even if every outlet is hidden. Players can still choose to shoot.
+        scan ??= { facing: self.facing, turned: 0 }
+        scan.turned += wrap(self.facing - scan.facing)
+        scan.facing = self.facing
+        if (!commitment && scan.turned < 2 * Math.PI &&
+            !others.some(p => p.team === self.team && p.age < .6)) {
+          return { action: 'scan', target: { x: self.x, y: self.y }, facing: self.facing + Math.PI / 2, swing: 0,
+            reason: 'Check over my shoulder for a teammate before restarting.' }
+        }
       } else {
+        // A restart taker must make space until somebody else plays the ball.
+        if (self.id === belief.restrictedPlayer) return support(belief)
         const me = intercept(self, ball)
         for (const p of others) {
-          if (p.team !== self.team) continue
+          if (p.team !== self.team || p.id === belief.restrictedPlayer) continue
           const time = intercept(p, ball).time + .5 * p.age
           if (time < me.time || (time === me.time && p.id < self.id)) return support(belief)
         }

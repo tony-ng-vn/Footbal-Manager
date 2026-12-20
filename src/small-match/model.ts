@@ -29,6 +29,7 @@ export type Sight = {
   others: Runner[]
   ball: Point & { vx: number, vy: number }
   justTouched: boolean
+  restrictedPlayer?: string // the restart taker until another player touches the ball
   restart?: Restart
 }
 export type Belief = Omit<Sight, 'others' | 'ball'> & {
