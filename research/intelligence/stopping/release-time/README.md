@@ -78,6 +78,7 @@ Each opening contributes four fixtures against the same unfamiliar squad.
 One pair followed identical trajectories across press settings.
 The 32 fixtures are related and provide no estimate of a change in pass completion.
 The [earlier sighting study](../motion-window/README.md) used an earlier engine and a fixed horizon from the request.
+The [strike comparison](clearance/README.md) scores the same movement estimates at the actual contact time on this pilot's 116 uninterrupted requests.
 
 ## Reproduce the pilot
 
