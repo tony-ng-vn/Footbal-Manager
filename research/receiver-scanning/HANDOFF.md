@@ -4,7 +4,7 @@ Use branch `research/receiver-scanning` at `research/receiver-scanning/`.
 This is an isolated 2v1 experiment based on d09dee4.
 Nothing in the game imports it.
 The [measurements](results/standard.json), [protocol](protocol.md) and [evidence review](references.md) describe what was tested.
-Open [viewer.html](viewer.html) offline and choose Memory, Touch and End to see the difference between observation, intention and possession.
+Open [viewer.html](viewer.html) offline, select Original gaze and choose Memory, Touch and End to see the difference between observation, intention and possession.
 
 ## What is worth carrying forward
 

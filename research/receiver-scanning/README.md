@@ -17,6 +17,8 @@ It leaves open whether a player can also learn the receiving technique or transf
 
 Download [viewer.html](viewer.html) and open it locally.
 The file includes all frames and needs no server, network or Python.
+Select **Original gaze** for this experiment.
+The default **Anticipation** view shows the [follow-up test](anticipation/protocol.md) with revised movement and gaze.
 
 1. In the first example, choose **First look** and then **Key view**.
    The first turn finds nobody.
@@ -32,7 +34,7 @@ The file includes all frames and needs no server, network or Python.
    The player sees #3 on the first turn and skips the opposite look.
    The third example shows a loss.
 
-The six selected examples use validation seeds, including changed conditions.
+The six original examples use validation seeds, including changed conditions.
 The outcome charts use separate evaluation starts.
 [replay.ts](replay.ts) builds the offline recording from simulator output.
 No recorded trajectories feed a decision.
