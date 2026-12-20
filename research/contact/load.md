@@ -146,3 +146,5 @@ done
 ```
 
 The same 140 starts on `2f72a246c983e853028a2c8569c39237b0178819` repeated on a marked pitch. Use the export above with the current research folder. Run the two squeeze commands with `--regulation` and the two probe commands `trial.mjs "$mode" --goals` and `load.mjs "$mode" --regulation` for original and touching. Nine goal attempts and eight restarts were unchanged. Check both orders with two and 22 runners on every pressure start, plus three and six runners on every seventh start. Keep the collision results, including multiple hits with equal times, separate from render measurements and predictions.
+
+**Cost check.** Repeat the CPU command above with `original touching touching original` in the export of `94fb652bc6a09291f74505decb717783a9355f40`. Median CPU ms per simulated second changed from 3.36 to 3.50 on the unchanged pass and 6.76 to 5.45 on the pressure exercise. The corresponding p95 values were 11.71 to 9.80 and 16.46 to 8.35. The worst pressure batch changed from 25.79 to 19.07. The experimental press did less work (188 instead of 328 impulses). Timings include no learned policy or rendering.
