@@ -1,4 +1,4 @@
-import type { Bone } from 'three'
+import type { Bone, Vector3 } from 'three'
 import { sole, rest, type Side } from './rig.ts'
 import { blend, Surface, type XYZ } from './surface.ts'
 
@@ -46,9 +46,8 @@ export function boot(g: Surface, side: Side, s: number) {
 }
 
 // The lowest point can move from a stud onto the side wall during a kick.
-// Precompute bind offsets once. Only the vertical component of the skinning
-// equation is needed to evaluate the actual boot surface.
-export function soleHeight(side: Side, foot: Bone, toe: Bone) {
+// Precompute bind offsets once, independently of the current display mesh.
+function studsAndUpper(side: Side) {
   let samples = footprints.get(side)
   if (!samples) {
     const g = new Surface()
@@ -63,6 +62,11 @@ export function soleHeight(side: Side, foot: Bone, toe: Bone) {
     }
     footprints.set(side,samples)
   }
+  return samples
+}
+
+export function soleHeight(side: Side, foot: Bone, toe: Bone) {
+  const samples = studsAndUpper(side)
   const f = foot.matrixWorld.elements, t = toe.matrixWorld.elements
   let low = Infinity
   for (let i=0; i<samples.length; i+=7) {
@@ -74,3 +78,31 @@ export function soleHeight(side: Side, foot: Bone, toe: Bone) {
 }
 
 const footprints = new Map<Side,Float32Array>()
+
+export type BallTarget = {
+  x: number, y: number, height: number, radius: number
+  nx: number, ny: number
+}
+
+// Advance the posed shoe along the contact normal until the first surface
+// sample meets the sphere. A negative result backs an overlapping toe out.
+// Only used for a recorded contact, never to test whether a strike happened.
+export function toeAdjustment(side: Side, foot: Bone, toe: Bone, ankle: Vector3, ball: BallTarget) {
+  const samples = studsAndUpper(side)
+  const f = foot.matrixWorld.elements, t = toe.matrixWorld.elements
+  function component(i: number, row: number) {
+    const a = f[row]*samples[i]+f[row+4]*samples[i+1]+f[row+8]*samples[i+2]
+    const b = t[row]*samples[i+3]+t[row+4]*samples[i+4]+t[row+8]*samples[i+5]+t[row+12]-f[row+12]
+    return a+(b-a)*samples[i+6]
+  }
+  let travel = Infinity
+  for (let i=0; i<samples.length; i+=7) {
+    const x = ankle.x + component(i,0) - ball.x
+    const y = ankle.z + component(i,2) - ball.y
+    const z = ankle.y + component(i,1) - ball.height
+    const across = ball.ny*x-ball.nx*y
+    const chord = ball.radius**2 - across**2 - z*z
+    if (chord>0) travel = Math.min(travel,-Math.sqrt(chord)-ball.nx*x-ball.ny*y)
+  }
+  return Number.isFinite(travel) ? Math.max(-.035,Math.min(.035,travel)) : 0
+}

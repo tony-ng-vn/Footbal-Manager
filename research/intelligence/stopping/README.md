@@ -57,6 +57,12 @@ Against the same forecast with neutral odds, motion memory gained 423 and 326 re
 It lost 133 and 205 when the opponent reacted independently.
 Starting immediately still beat memory in the first persistent group.
 
+The [ordinary pass study](ordinary-passes/README.md) counted every attempt and gave each player only its own observations.
+Watching before contact gained 833 and 893 receptions per 192,000 passes against persistent opponents.
+Watching through contact added 93 and 151.
+Both memory strategies lost to neutral forecasts against independent reactions.
+Keep the current player.
+
 ## Reproduce the results
 
 The [standalone report](../../../results.html) works without a server. It uses physical replays for the example and measured training updates for the charts. The newer [kick strength experiment](../power/README.md) gives #8 one more choice at the same instant. Match Lab still uses the timing model on its own.

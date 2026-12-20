@@ -1,7 +1,8 @@
 import { AnimationAction, AnimationClip, AnimationMixer, Bone, LoopOnce, Quaternion, QuaternionKeyframeTrack,
   SkinnedMesh, Vector3, VectorKeyframeTrack } from 'three'
-import { soleHeight } from './boots.ts'
-import type { Athlete, Point } from './controller.ts'
+import { soleHeight, toeAdjustment } from './boots.ts'
+import type { Point } from './controller.ts'
+import type { MatchPose } from './contacts.ts'
 import { actions, type Action, type Movements } from './movement.ts'
 import { bend, prefix, sides, type Side } from './rig.ts'
 
@@ -28,6 +29,7 @@ const a = new Vector3(), b = new Vector3(), c = new Vector3()
 const targets = [new Vector3(), new Vector3()], axis = new Vector3(), pole = new Vector3()
 const Y = new Vector3(0,1,0)
 const rotation = new Quaternion(), delta = new Quaternion(), ankle = new Quaternion()
+const source = new Vector3(), limited = new Vector3()
 
 function aim(bone: Bone, child: Bone, goal: Vector3) {
   a.setFromMatrixPosition(bone.matrixWorld)
@@ -41,19 +43,34 @@ function aim(bone: Bone, child: Bone, goal: Vector3) {
 
 // Two-link IK in world space. Retain the captured bend plane and the foot
 // orientation, including heel strike and toe roll. No changes to the root.
-function reach(joints: Record<string,Bone>, side: Side, goal: Vector3, yaw: number) {
+function reach(joints: Record<string,Bone>, side: Side, goal: Vector3, yaw: number, swing: number) {
   const hip = joints[side+'UpLeg'], knee = joints[side+'Leg'], foot = joints[side+'Foot']
   if (!yaw && c.setFromMatrixPosition(foot.matrixWorld).distanceToSquared(goal)<1e-9) return
   ankle.setFromRotationMatrix(foot.matrixWorld).premultiply(delta.setFromAxisAngle(Y,-yaw))
   a.setFromMatrixPosition(hip.matrixWorld)
   b.setFromMatrixPosition(knee.matrixWorld)
+  source.setFromMatrixPosition(foot.matrixWorld).sub(a).normalize()
   axis.subVectors(goal,a)
   const upper = knee.position.length(), lower = foot.position.length()
-  const length = Math.max(.001,Math.min(axis.length(),upper+lower-.0003))
+  const span = upper+lower
+  let length = Math.max(Math.abs(upper-lower)+.001,axis.length())
+  // Ease the swinging leg into extension. A hard reach limit near a straight
+  // knee turns a few millimetres of ankle travel into a large angular jump.
+  const free = .93*span, range = .056*span
+  if (swing && length>free) {
+    const soft = free+range*(1-Math.exp((free-length)/range))
+    length += (soft-length)*swing
+  }
+  length = Math.min(length,span-.0004)
   axis.normalize()
-  bend(a,axis,length,upper,lower,pole.subVectors(b,a))
+  // Carry the original knee plane through the change of direction. Using
+  // the old knee as a pole on the new axis can invert a near-straight leg.
+  pole.subVectors(b,a).addScaledVector(source,-pole.dot(source))
+  pole.applyQuaternion(delta.setFromUnitVectors(source,axis))
+  limited.copy(a).addScaledVector(axis,length)
+  bend(a,axis,length,upper,lower,pole)
   aim(hip,knee,pole)
-  aim(knee,foot,goal)
+  aim(knee,foot,limited)
   rotation.setFromRotationMatrix(knee.matrixWorld).invert()
   foot.quaternion.copy(rotation.multiply(ankle))
   foot.updateMatrixWorld(true)
@@ -68,7 +85,7 @@ export class Animator {
   private review?: AnimationAction
   private prior: { bone: Bone, q: Quaternion }[]
   private modified = false
-  private baseHeight = 0
+  private base = new Vector3()
 
   constructor(player: { mesh: SkinnedMesh, joints: Record<string,Bone> }, clips: AnimationClip[], leftKick?: AnimationClip) {
     this.mesh = player.mesh
@@ -82,7 +99,7 @@ export class Animator {
   private restore() {
     // Additive transforms must not accumulate on paused or identical keys.
     if (this.modified) {
-      this.joints.Hips.position.y = this.baseHeight
+      this.joints.Hips.position.copy(this.base)
       for (const {bone,q} of this.prior) bone.quaternion.copy(q)
     }
     this.modified = false
@@ -105,7 +122,7 @@ export class Animator {
     this.mesh.updateMatrixWorld(true)
   }
 
-  pose(p: Athlete, ball?: Point, left = false) {
+  pose(p: MatchPose, ball?: Point, left = false) {
     this.restore()
     if (this.review) {
       this.review.stop()
@@ -132,14 +149,34 @@ export class Animator {
     this.mixer.update(0)
     for (const {bone,q} of this.prior) q.copy(bone.quaternion)
     this.modified = true
-    this.baseHeight = this.joints.Hips.position.y
+    this.base.copy(this.joints.Hips.position)
 
-    const { Spine1, Spine2, Head } = this.joints
+    const { Hips, Spine1, Spine2, Head, LeftArm, RightArm } = this.joints
+    const drive = p.swingTurn === undefined ? 0 : p.weights.Kick
+    const brace = (p.brace ?? 0)*(1-drive)
+    const load = p.support?.weight ?? 0
+    if (drive || brace || load) {
+      const swing = p.swingTurn ?? 0
+      const shift = load*(p.support?.foot===1 ? -1 : 1)
+      Hips.position.x += .024*shift
+      Hips.position.y -= .047*brace
+      Hips.rotateY(-.22*swing)
+      Spine1.rotateX(.16*brace+.12*drive)
+      Spine2.rotateY(.29*swing)
+      Spine2.rotateZ(-.09*shift)
+      LeftArm.rotateZ(.26*brace+.11*drive)
+      RightArm.rotateZ(-.26*brace-.11*drive)
+    }
     const lean = Math.atan(p.turnRate*p.speed/9.81)*.23
     Spine1.rotateZ(lean*.56)
     Spine2.rotateZ(lean*.44)
     Spine1.rotateX(.013*p.acceleration)
-    if (ball) {
+    if (p.gaze !== undefined) {
+      const angle = p.facing-p.gaze
+      const yaw = Math.max(-1.32,Math.min(1.32,Math.atan2(Math.sin(angle),Math.cos(angle))))
+      Spine2.rotateY(.18*yaw)
+      Head.rotateY(.82*yaw)
+    } else if (ball) {
       const x = ball.x-p.x, y = ball.y-p.y
       const c = Math.cos(p.facing), s = Math.sin(p.facing)
       const yaw = Math.atan2(x*s-y*c,x*c+y*s)
@@ -153,9 +190,25 @@ export class Animator {
     for (const [i,side] of sides.entries()) {
       const boot = p.boots[i]
       const foot = this.joints[side+'Foot']
+      if (p.support?.foot===i) {
+        // Match the planted heading in world space, independently of a
+        // rolling pelvis. Release the sole before turning into the next step.
+        const {weight,heading} = p.support
+        rotation.setFromRotationMatrix(foot.parent!.matrixWorld).invert()
+        foot.quaternion.slerp(rotation.multiply(delta.setFromAxisAngle(Y,Math.PI/2-heading)),weight)
+        this.joints[side+'ToeBase'].quaternion.slerp(delta.identity(),weight)
+        foot.updateMatrixWorld(true)
+      }
       const {x,y} = boot.ankle
-      const low = soleHeight(side,foot,this.joints[side+'ToeBase'])
+      const toe = this.joints[side+'ToeBase']
+      const low = soleHeight(side,foot,toe)
       const target = targets[i].set(x,foot.matrixWorld.elements[13]+boot.clearance-low,y)
+      if (p.contact?.foot===i) {
+        const {weight,ball} = p.contact
+        const offset = weight*toeAdjustment(side,foot,toe,target,ball)
+        target.x += offset*ball.nx
+        target.z += offset*ball.ny
+      }
       if (boot.clearance>.012) continue
       const d = a.setFromMatrixPosition(this.joints[side+'UpLeg'].matrixWorld).sub(target)
       const length = this.joints[side+'Leg'].position.length()+foot.position.length()-.0004
@@ -166,7 +219,8 @@ export class Animator {
       this.joints.Hips.updateMatrixWorld(true)
     }
     for (const [i,side] of sides.entries()) {
-      reach(this.joints,side,targets[i],p.boots[i].yaw)
+      const swing = (i===0)===left ? Math.min(1,3*drive,p.boots[i].clearance/.025) : 0
+      reach(this.joints,side,targets[i],p.boots[i].yaw,swing)
     }
   }
 
