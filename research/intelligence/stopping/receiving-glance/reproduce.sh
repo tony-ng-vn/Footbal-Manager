@@ -4,19 +4,21 @@ set -eo pipefail
 trace=
 mode=
 usage() {
-  echo "Usage: bash $0 [--options|--choices|--scores|--windows|--execution PATH/TO/openings.jsonl]" >&2
+  echo "Usage: bash $0 [--options|--choices|--scores|--windows|--execution|--delay PATH/TO/openings.jsonl]" >&2
   exit 2
 }
 if (( $# )); then
   [[ $# == 2 && -f "$2" ]] || usage
   mode=$1
-  # Each counting stage verifies all earlier stages with its own pinned code.
+  # The observation stages verify their predecessors. The delay experiment
+  # branches from the original trace and checks both execution controls.
   case $mode in
     --options)   stage=1 diagnostic=87b95e0dd84beaa79ef53ba926f3184ca113627f ;;
     --choices)   stage=2 diagnostic=70e1e9054c5e6c02d41354fdcb7b538c5452b63f ;;
     --scores)    stage=3 diagnostic=01448a57e7ed118082b22ce4f6356c5481dd98f4 ;;
     --windows)   stage=4 diagnostic=cafb7a6585d7ea3835c089cff0c479368ecab61b ;;
     --execution) stage=5 diagnostic=f537ad3964c8c763c61fce10dc5d1fd4c433aeed ;;
+    --delay)     stage=6 diagnostic=58451084340781123cac419b0df722c91e9e160d ;;
     *) usage ;;
   esac
   trace=$2
@@ -41,7 +43,9 @@ done
 test "$(git rev-parse "$new^")" = "$old"
 mkdir -p artifacts
 out=$(mktemp -d artifacts/receiving-glance.XXXXXXXX)
-if [[ -n $trace ]]; then
+if [[ $mode == --delay ]]; then
+  echo "Saving the delayed glance comparison to $out"
+elif [[ -n $trace ]]; then
   echo "Saving the option comparison to $out"
 else
   echo "Saving the pilot to $out"
@@ -119,6 +123,28 @@ if [[ -n $trace ]]; then
     nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/execution"/*.test.ts
   fi
   nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/options"/*.test.ts
+  if [[ $mode == --delay ]]; then
+    git archive "$diagnostic" -- "$lab/match.ts" "$lab/delay" | tar -xf - -C "$out/source"
+    study_dir=$out/source/$lab/delay
+    restrict() { awk -f "$study_dir/restrict.awk" "$1"; }
+    for path in "$decisions" "$alt_observer"; do
+      timed=${path%/*}/timed-${path##*/}
+      test ! -e "$timed"
+      restrict "$path" > "$timed"
+    done
+    nice -n 10 node --single-threaded --test --test-concurrency=1 "$study_dir"/*.test.ts
+    nice -n 10 node --single-threaded "$study_dir/check.ts" "$trace" "$out"
+    check_sources
+    observe_choices "$decisions" | cmp - "$alt_observer"
+    expose "$alt_player" chooseKick | cmp - "$alt_options"
+    for path in "$decisions" "$alt_observer"; do
+      restrict "$path" | cmp - "${path%/*}/timed-${path##*/}"
+    done
+    nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/delay.json'))" | cmp - "$lab/delay/results.json"
+    nice -n 10 python3.12 -B -S "$lab/explorer.py" "$out" --trace "$trace" --delay
+    echo "Open $out/report.html or inspect $out/delay.json and $out/approaches.json"
+    exit 0
+  fi
   nice -n 10 node --single-threaded "$out/source/$lab/options/recount.ts" "$trace" "$out"
   check_sources
   nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/options.json'))" | cmp - "$lab/options/results.json"

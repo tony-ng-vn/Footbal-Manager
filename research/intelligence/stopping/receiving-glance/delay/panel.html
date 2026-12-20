@@ -1,0 +1,33 @@
+<section id="access" aria-labelledby="access-title">
+  <h2 id="access-title">Could the player still look?</h2>
+  <p>Follow the receiver on each physical path.
+  The waiting player cannot ask for an inside glance during the first five decisions.
+  A request at 250 ms first affects vision at 300 ms.
+  Either player can stop trying to receive.</p>
+  <div class="panel">
+    <div class="steps">
+      <button id="initial">Start</button>
+      <button id="permitted">250 ms</button>
+      <button id="following">300 ms</button>
+      <button id="rivals">First change in defenders after waiting</button>
+    </div>
+    <label class="look-clock">Time since the decision to receive
+      <input id="instant" type="range" min="0" max="60" step="1" value="5">
+    </label>
+    <div class="steps">
+      <button id="earlier-step" aria-label="Move back 50 ms">-50 ms</button>
+      <output for="instant" id="elapsed"></output>
+      <button id="later-step" aria-label="Move forward 50 ms">+50 ms</button>
+    </div>
+    <div class="legend">
+      <span><i class="accepted"></i>Asked to glance</span>
+      <span><i class="withheld"></i>Blocked</span>
+      <span><i class="cursor"></i>Selected instant</span>
+    </div>
+    <div id="readings" class="pair" aria-live="polite"></div>
+    <div class="note" id="opportunity"></div>
+    <small>Times below the strips describe the whole opportunity.
+    Gaze and fresh sightings are compared with the usual player only while movement matches.
+    The clock below the pitch does not change the fixed views above.</small>
+  </div>
+</section>
