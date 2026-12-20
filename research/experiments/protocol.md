@@ -67,6 +67,20 @@ Resuming through validation and then final evaluation reproduced the original ch
 An earlier interrupted fit also resumed from one saved training epoch.
 These repeats add no new statistical evidence.
 
+### Cross-platform replay
+
+At `3413a88` we repeated the pilot through validation in a local, offline Debian 13.8 x86-64 guest with one emulated CPU, Node 24.13.0 and Python 3.12.13.
+Both research environments installed from cached packages.
+The direct CPU smoke check passed in 53 seconds under emulation, beyond the full smoke script's 30-second research limit.
+The hosted Codex environment and its graphics smoke remain unverified.
+
+All 17,600 labels matched the Mac run.
+Of 105,600 input values, 552 differed by up to 1.47e-15 and 54 still differed after float32 conversion.
+The largest fitted weight difference was 2.39e-7.
+The selected fits chose identical delays on all 1,600 training and selection starts and reproduced the same validation scores.
+Using the published Mac weights, `python3 research/experiments/run.py --replay` reproduced every score and saved example on the 400 validation and 2,000 final starts without PyTorch.
+Use the published weights for that comparison and keep the fitted weight check exact.
+
 ## Predicting the change in reception
 
 The pilot's direct model waited on just 8 of 1,200 practice starts.
