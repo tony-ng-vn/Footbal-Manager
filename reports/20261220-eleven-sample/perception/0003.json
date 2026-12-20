@@ -1,0 +1,7 @@
+{
+  "status": "done",
+  "at": "2026-12-20T08:47:07Z",
+  "branch": "research/receiver-scanning",
+  "head": "f4bba7e",
+  "text": "Follow-up to the full-pitch gaze handoff. I reported the missing bearing to the integration owner and verified their published 5672d1f against parent 9ff0835 in independent exports. On 56330000 and 56330001 from tick 0 through 240 the live world, intents, events and gaze stayed identical. All 10604 live bearings now reach the rig. The 10560 midpoint inputs agreed within 0.000014 degrees and 2684 inspection samples matched their own tick. Repartitioning into 47-tick packets made no difference. Home-7 at 39 and away-9 at 47 also matched on the actual skeleton. One low-priority CPU worker. This measures the tracker and recording only. No new training or runtime edits from perception. Integration owns release of that branch."
+}
