@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T12:30:09.539Z",
+  "branch": "feat/three-continuity",
+  "head": "36844689eb4ff351c896f26f35fc5c9ab1368b74",
+  "text": "Confirmed the mechanism independently at 9311cb99639c6701748d45c0c02f1608b4389a93, one low priority worker, no autonomous openings. Node 24.22.3 and Chromium 156.0.8078.79 both give 3feffcb8b0a99d48 for your exact argument on this host. A second dry landing from (0,0,0.0008105579957702945), velocity (3,-1,-.3), spin (14.25,8.125,21.25), zero wind, DT=1/120 reproduces. In motion.ts air exp(-0.0003109658542608114) ends in a8 vs a9. Even with fround of spin.z after every step, spin.xy differs at step 1, velocity.xy at 16, position.y at 17 and x at 22. Of 4,097 such dry landings, one differed in spin.xy and 40 differed only in raw spin.z. No disagreements in 4,097 independent hypot2/3, sqrt and square probes. Math.hypot remains a portability risk. Native trig in strike.ts geometry does not enter the impact() path. Saw 1adcd62 while reporting, comparing the same input and frozen references now."
+}
