@@ -204,3 +204,38 @@ test('a few centimetres of separation do not pull a marker across two lanes', ()
   for (let k = 2; k < TICK_HZ; k++) lane(k, -.15 * k)
   assert(lane(TICK_HZ, -3) > 0, 'follow the change once the other runner is clearly closer')
 })
+
+test('the first defender closes a controlled carrier more tightly with visible cover and pursues a loose touch', () => {
+  for (const sign of [1, -1] as const) {
+    function close(cover: number, rival: number) {
+      const decide = squadBrain(0, sign, regulation, possession, new Map())()
+      const self = { ...runner(0, 2, -5 * sign, 4 * sign), facing: -sign * Math.PI / 2 }
+      const others = [runner(0, 4, -cover * sign, -sign), runner(1, 9, rival * sign, .1 * sign)]
+      return decide({ tick: 0, self, others, justTouched: false, ball: { x: 0, y: 0, vx: 0, vy: 0 } })
+    }
+    const isolated = close(24, .75)
+    const backed = close(9, .75)
+    const loose = close(9, 4)
+    assert.equal(isolated.action, 'press')
+    assert.equal(backed.action, 'press')
+    assert(sign * isolated.target.x < sign * backed.target.x)
+    assert(sign * backed.target.x < 0)
+    assert.equal(loose.action, 'chase')
+    assert(Math.hypot(loose.target.x, loose.target.y) < 1)
+  }
+})
+
+test('a second presser can screen an outlet from their own side without crowding the first defender', () => {
+  for (const side of [-1, 1]) {
+    const decide = squadBrain(0, 1, regulation, intensity, new Map())()
+    const self = runner(0, 8, -4, 6 * side)
+    const others = [runner(0, 6, -2.2, -.5 * side), runner(0, 4, -6, -2 * side),
+      runner(1, 9, .75, .2 * side), runner(1, 7, 1, 12 * side)]
+    self.facing = -.8 * side
+    const press = decide({ tick: 0, self, others, justTouched: false,
+      ball: { x: 0, y: 0, vx: 0, vy: 0 } })
+    assert.equal(press.action, 'press')
+    assert(press.target.y * side > 3)
+    assert(Math.abs(press.target.x - press.target.y * side / 12) < .8)
+  }
+})

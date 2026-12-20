@@ -1,6 +1,7 @@
 import { TICK_HZ } from '../types.ts'
 import { atan2, sin, cos } from '../small-match/angles.ts'
 import { arrival } from '../small-match/perception/reach.ts'
+import { roll } from '../small-match/perception/sight.ts'
 import { readLine } from '../small-match/perception/line.ts'
 import { trackBall } from '../small-match/perception/gaze.ts'
 import { makeBrain } from '../small-match/player.ts'
@@ -26,6 +27,45 @@ function guard({ self, ball, restart }: Belief, sign: Direction, pitch: Ground):
     y: clamp(step * ball!.y / (range || 1), -pitch.goalWidth * .45, pitch.goalWidth * .45) }
   return { action: 'cover', facing: angle(self, ball!), target, swing: 0,
     reason: restart ? 'Stay between the restart and the goal.' : 'Narrow the angle while keeping the goal covered.' }
+}
+
+// The first defender still closes down. When a rival has the next touch
+// under control, brake on the route to goal instead of running through them.
+// On a loose touch the common interception and tackle decisions apply.
+function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): Intent | undefined {
+  const { self, others, ball } = view
+  if (self.keeper || !ball || ball.age > .25) return
+  const gap = distance(self, ball)
+  if (gap < 1.4) return
+  // Look one plant ahead. A ball already travelling beyond the carrier's
+  // next stride is available to play, even if it is at their feet now.
+  const step = .25
+  const next = roll(ball, step)
+  const controlled = others.some(p => {
+    if (p.team === self.team || p.id === view.restrictedPlayer || p.age > .35) return false
+    const reach = distance(p, ball) + 2 * p.age
+    return reach < Math.min(1.5, gap - .45) &&
+      Math.hypot(next.x - p.x - p.vx * step, next.y - p.y - p.vy * step) < 1.6
+  })
+  if (!controlled) return
+  const dx = -sign * pitch.length / 2 - next.x, dy = -next.y
+  const range = Math.hypot(dx, dy)
+  if (range < pitch.goalWidth) return
+  const ux = dx / range, uy = dy / range
+  // A covering teammate can reach the inside channel in a couple of
+  // seconds. A deeper keeper alone does not protect against a dribble.
+  const covered = others.some(p => {
+    if (p.team !== self.team || p.keeper || p.age > .6) return false
+    const x = p.x - self.x, y = p.y - self.y
+    return x * ux + y * uy > 1 && distance(p, self) < 14 &&
+      Math.abs((p.x - next.x) * uy - (p.y - next.y) * ux) < pitch.goalWidth
+  })
+  // Keep a stride of reaction space. Close by an extra step with cover,
+  // and leave less room as the ball gets within shooting distance.
+  const space = Math.min(range * .15, 1.6 + 2 * (1 - plan.press) + (covered ? 0 : 1))
+  const target = { x: next.x + ux * space, y: next.y + uy * space }
+  return { action: 'press', facing: runFacing(self, ball, target), target, swing: 0,
+    reason: covered ? 'Close the carrier with cover inside.' : 'Stay goal-side and wait for a loose touch.' }
 }
 
 // One reading per off-ball decision, private to this player. Do not fill in
@@ -103,6 +143,9 @@ function exposedRunner({ self, others, ball }: Belief, sign: Direction, depth: n
   let target: (Point & { id: string }) | undefined
   for (const p of others) {
     if (p.team === self.team || p.age >= .8 || sign * (p.x - ball!.x) >= 3) continue
+    // A nearby teammate already has the carrier. Cover the next pass.
+    if (distance(p, ball!) < 2 && others.some(q => q.team === self.team &&
+      q.age < .6 && distance(q, ball!) < 4)) continue
     // Changing assignments costs about one stride. Prefer continuity
     // over swapping between equally close threats every observation.
     const following = previous === p.id
@@ -125,6 +168,28 @@ function exposedRunner({ self, others, ball }: Belief, sign: Direction, depth: n
     if (!covered) { target = { ...lane, id: p.id }; nearest = gap }
   }
   return target
+}
+
+// A second presser can shut an exit while a teammate deals with the
+// carrier. Screen from this side of the ball, leaving space for the duel.
+function passingLane({ self, others, ball }: Belief) {
+  let best = 1.5 // seconds to step across the lane
+  let screen: Point | undefined
+  for (const p of others) {
+    if (p.team === self.team || p.age > .6) continue
+    const gap = distance(p, ball!)
+    // Skip the immediate duel and distant options beyond a firm ground pass.
+    if (gap < 4 || gap > 23) continue
+    const part = Math.min(.7, 6 / gap)
+    const lane = { x: ball!.x + (p.x - ball!.x) * part, y: ball!.y + (p.y - ball!.y) * part }
+    const time = arrival(self, lane) + .5 * p.age
+    if (time >= best) continue
+    if (others.some(q => q.team === self.team && !q.keeper && q.age < .6 &&
+      arrival(q, lane) + .5 * q.age < time)) continue
+    best = time
+    screen = lane
+  }
+  return screen
 }
 
 function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: Ground, phase: Phase, offside: boolean): Intent {
@@ -208,12 +273,13 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
     }
   } else {
     const gap = distance(self, ball)
-    if (!restart && cover && gap < 4 + 9 * plan.press && enemy < 3.5 && ally > 1.5) {
-      x = forward - 2
-      y = ball.y * sign + .25 * (y - ball.y * sign)
+    const screen = !restart && cover && gap < 4 + 9 * plan.press && enemy < 3.5 && passingLane(view)
+    if (screen) {
+      x = screen.x * sign
+      y = screen.y * sign
       tolerance = .45
       action = 'press'
-      reason = 'Close the ball with a teammate covering behind me.'
+      reason = 'Screen a nearby passing lane with a teammate covering behind me.'
     } else {
       const lane = exposedRunner(view, sign, x, previous)
       if (lane) {
@@ -299,6 +365,7 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
           return intent
         }, {
           pitch, homeDirection: home, ...profile, contest, offside, estimateTouches: true,
+          closeDown: view => closeDown(view, sign, pitch, plan),
           timedRoutes: true, search: makeSearch(pitch), record: observe,
           // Roughly 3 m around the ball at a sidestep plus time to settle.
           restartSetup: 1.5,

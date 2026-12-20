@@ -35,6 +35,7 @@ export type Choices = {
     base: number, metres: number, arrival: Point, seconds: number, receiver?: Seen
   }) => number
   contest?: (belief: Belief, runner: Runner) => boolean
+  closeDown?: (belief: Belief) => Intent | undefined
   search?: (belief: Belief) => Intent
   restartSetup?: number // seconds to commit to the final approach at a dead ball
   timedRoutes?: boolean // compare visible challengers with an expected ground pass
@@ -249,6 +250,11 @@ export function makeBrain(support: Support, options: Options = {}) {
         if (belief.justTouched && speed > 1.5 && d < 1.1) {
           return { action: 'hold', facing: bearing, target: { x: self.x, y: self.y }, swing: 0,
             reason: 'Recover balance after contact.' }
+        }
+        const pressure = options.closeDown?.(belief)
+        if (pressure) {
+          commitment = undefined
+          return pressure
         }
         const incoming = -(cos(bearing) * ball.vx + sin(bearing) * ball.vy)
         if (speed > 1.5 && incoming > .5 * speed) {

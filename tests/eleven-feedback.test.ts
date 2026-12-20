@@ -129,3 +129,14 @@ test('a player near the touchline can plant between two different routes around 
     assert(played, 'the approach should not oscillate forever between two viable touches')
   }
 })
+
+test('a known restricted taker is not a threat to control the next touch', () => {
+  const decide = squadBrain(1, 1, regulation, intensity, new Map())()
+  const taker = { ...runner(-51.4, -.25, 0, 0, 0, 1), keeper: true }
+  const self = runner(-48, -.4, Math.PI, 0, 1, 10)
+  const ball = { x: -50.85, y: -.45, vx: 0, vy: 0 }
+  const view = { self, ball, others: [taker], justTouched: false }
+  decide({ ...view, tick: 0, restart: { team: 0, kind: 'goal-kick', spot: ball, taker: taker.id } })
+  const chase = decide({ ...view, tick: 1 })
+  assert.equal(chase.action, 'chase')
+})
