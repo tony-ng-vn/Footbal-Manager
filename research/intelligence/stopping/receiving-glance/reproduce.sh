@@ -4,13 +4,13 @@ set -eo pipefail
 trace=
 mode=
 usage() {
-  echo "Usage: bash $0 [--options|--choices|--scores|--windows|--execution|--delay|--sightings PATH/TO/openings.jsonl | --omissions|--matched PATH/TO/SIGHTING_RUN]" >&2
+  echo "Usage: bash $0 [--options|--choices|--scores|--windows|--execution|--delay|--sightings PATH/TO/openings.jsonl | --omissions|--matched|--components PATH/TO/SIGHTING_RUN]" >&2
   exit 2
 }
 if (( $# )); then
   [[ $# == 2 ]] || usage
   mode=$1
-  if [[ $mode == --omissions || $mode == --matched ]]; then
+  if [[ $mode == --omissions || $mode == --matched || $mode == --components ]]; then
     [[ -f "$2/approaches.json" && -f "$2/sightings.json" ]] || usage
   else
     [[ -f "$2" ]] || usage
@@ -27,6 +27,7 @@ if (( $# )); then
     --sightings) stage=7 diagnostic=354fb7e7f4205306570eebff582a5baf90e8ecd5 ;;
     --omissions) stage=8 diagnostic=ea5eb203b627e33fe6c20a548bc87abe5b7f1e3d ;;
     --matched)   stage=9 diagnostic=0c17a88b4db762171cec7b6db0f94a4737957396 ;;
+    --components) stage=10 diagnostic=af93ff29145cd39e5f5d144fda29bb1e368e663d ;;
     *) usage ;;
   esac
   trace=$2
@@ -51,7 +52,9 @@ done
 test "$(git rev-parse "$new^")" = "$old"
 mkdir -p artifacts
 out=$(mktemp -d artifacts/receiving-glance.XXXXXXXX)
-if [[ $mode == --matched ]]; then
+if [[ $mode == --components ]]; then
+  echo "Saving the fixed choice comparison to $out"
+elif [[ $mode == --matched ]]; then
   echo "Saving the matched sighting comparison to $out"
 elif [[ $mode == --omissions ]]; then
   echo "Saving the opponent removal study to $out"
@@ -147,7 +150,7 @@ if [[ -n $trace ]]; then
       restrict "$path" > "$timed"
     done
     nice -n 10 node --single-threaded --test --test-concurrency=1 "$study_dir"/*.test.ts
-    if [[ $mode == --omissions || $mode == --matched ]]; then
+    if [[ $mode == --omissions || $mode == --matched || $mode == --components ]]; then
       git archive "$diagnostic" -- "$lab/sightings" "$lab/omissions" | tar -xf - -C "$out/source"
       study_dir=$out/source/$lab/omissions
       filter_memory() { awk -f "$study_dir/memory.awk" "$1"; }
@@ -158,14 +161,23 @@ if [[ -n $trace ]]; then
       done
       nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/sightings"/*.test.ts "$study_dir"/*.test.ts
       kind=${mode#--}
-      if [[ $kind == matched ]]; then
+      if [[ $kind == matched || $kind == components ]]; then
         git archive "$diagnostic" -- "$lab/matched" | tar -xf - -C "$out/source"
         nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/matched"/*.test.ts
+      fi
+      if [[ $kind == components ]]; then
+        git archive "$diagnostic" -- "$lab/components" | tar -xf - -C "$out/source"
+        alt_meter=$out/glance/src/small-match/value-probe.ts
+        test ! -e "$alt_meter"
+        record_glance() { awk -f "$out/source/$lab/values/record.awk" "$alt_options"; }
+        record_glance > "$alt_meter"
+        nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/components"/*.test.ts
       fi
       nice -n 10 node --single-threaded "$out/source/$lab/$kind/check.ts" "$trace" "$out"
       check_sources
       observe_choices "$decisions" | cmp - "$alt_observer"
       expose "$alt_player" chooseKick | cmp - "$alt_options"
+      if [[ $kind == components ]]; then record_glance | cmp - "$alt_meter"; fi
       for path in "$decisions" "$alt_observer"; do
         filter_memory "$path" | cmp - "${path%/*}/filtered-${path##*/}"
       done
@@ -173,6 +185,7 @@ if [[ -n $trace ]]; then
       nice -n 10 python3.12 -B -S "$lab/$kind/report.py" "$out"
       details=removals
       if [[ $kind == matched ]]; then details=pairs; fi
+      if [[ $kind == components ]]; then details=alternatives; fi
       echo "Open $out/report.html or inspect $out/$kind.json and $out/$details.json"
       exit 0
     fi
