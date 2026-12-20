@@ -5,6 +5,7 @@ import { mkdir,readFile,writeFile } from 'node:fs/promises'
 import { serialize,deserialize } from 'node:v8'
 import { TICK_HZ } from '../../src/types.ts'
 import { comparison } from './comparison.mjs'
+import { screen } from './reach.mjs'
 
 const [mode,...args] = process.argv.slice(2)
 const { run,make } = await comparison(mode)
@@ -65,6 +66,9 @@ function compare({ tick,i,from,legs,frames,seconds,events },seed) {
   const own = group.find(h=>h.player===p.id)
   const outcome = own?.kind ?? (first ? 'other' : 'none')
   const h = own ?? first
+  // Only screen the requester's powered first contact. Either hip could
+  // supply it. A higher ceiling means the leg needs less vertical drop.
+  const fit = outcome==='strike' ? screen(rows,own) : undefined
   const speed = v=>Math.hypot(v.x,v.y,v.z)
   const powered = hits.filter(h=>h.time<=stop && h.player===p.id && h.kind==='strike')
   assert(powered.length<=1,'More than one powered contact on a single request')
@@ -81,7 +85,9 @@ function compare({ tick,i,from,legs,frames,seconds,events },seed) {
     request:q.swing,outcome,min,max,first:h?.time,who:h?.player,contacts:group.length,
     powered:powered[0]?.time,
     boot:h && speed(h.travel),response:h && speed(h.response),out:h && speed(h.outgoing.velocity),
-    discrepancy:h?.mismatch,gap:h?.gap }
+    discrepancy:h?.mismatch,gap:h?.gap,
+    hipCeiling:fit && Math.max(...fit.strike.map(s=>s.hipCeiling ?? 0)),
+    relativeSpeed:fit?.relativeSpeed }
 }
 
 for (const seed of args.map(Number)) {
