@@ -49,19 +49,20 @@ function update(data:{weights:Network,epoch:number,bce:number,reception:number},
   ctx.fill()
 }
 
-function field(index:number){
+function field(){
   const tile=document.createElement('section')
   tile.innerHTML='<canvas width="1000" height="500"></canvas><span></span><i></i>'
   el('grid').append(tile)
   const ctx=tile.querySelector('canvas')!.getContext('2d')!
   const tag=tile.querySelector('span')!, result=tile.querySelector('i')!
   let run:Sample[]=[]
-  let round=0, hold=0, width=0
+  let shown=-1, width=0, broadcast=""
   const clock=new Playback(possession,0,(_,tick)=>run[tick].frame)
   function start(){
-    const seed=[12690,12387,12007,12014][index]
-    const id=round%3===0?seed:12000+(round*4+index)%800
-    round++
+    // Hold geometry constant to isolate what changed in the policy.
+    const id=12690
+    shown=epoch
+    broadcast=runId
     const world=passStart(id)
     const action=choose(predict(model!,reflect(passInput(world))))
     run=recordPossession(world,passOptions(timings[action]))
@@ -70,16 +71,16 @@ function field(index:number){
     width=24
     for(const {frame} of run) for(const p of [...frame.players,frame.ball])
       width=Math.max(width,2*Math.abs(p.x)+3,4*Math.abs(p.y)+6)
-    tag.textContent='E'+epoch+'　·　'+(action?'Wait':'Go')
+    tag.textContent=action?'Wait 0.35 s':'Go now'
     result.hidden=true
-    hold=0
+
   }
   return (dt:number)=>{
     if(tile.clientWidth===0 || !model) return
-    if(!run.length || hold>750) start()
+    if(shown!==epoch || broadcast!==runId) start()
     clock.advance(dt)
     if(clock.paused){
-      hold+=dt
+
       const owner=run.at(-1)!.control
       result.hidden=false
       result.textContent=owner==='home-7'?'✓ Received':owner==='away-3'?'Intercepted':owner?'Recovered':'Loose'
@@ -124,10 +125,10 @@ function field(index:number){
   }
 }
 
-const fields=Array.from({length:4},(_,i)=>field(i))
+const draw=field()
 let last=performance.now()
 function animate(now:number){
-  if(!paused) fields.forEach(draw=>draw(Math.min(100,now-last)))
+  if(!paused) draw(Math.min(250,now-last))
   last=now
   requestAnimationFrame(animate)
 }
@@ -137,7 +138,7 @@ const history:Update[]=[]
 const trace=el('trace') as HTMLDetailsElement
 const scrub=el('scrub') as HTMLInputElement
 trace.hidden=cloud
-trace.open=!cloud && (location.protocol==='file:' || location.search.includes('trace'))
+trace.open=!cloud && location.search.includes('trace')
 let follow=true
 function display(index:number){
   if(!history.length || !trace.open) return
@@ -198,7 +199,7 @@ async function train(){
     if(value) {update(value);display(follow?history.length-1:scrub.valueAsNumber-1)}
     else {state('SAMPLING');delay=0}
     if(done) return
-    if(value) delay=500
+    if(value) delay=3000
   }
   window.setTimeout(train,delay)
 }

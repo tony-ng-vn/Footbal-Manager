@@ -73,7 +73,7 @@ def fit(args, config, seed, train, valid):
                         rates=rates, id=args.run_id, time=int(time()*1000)))
         tmp.replace(path)
         if score["epoch"] < args.epochs:
-            sleep(.5)
+            sleep(3)  # Allow a full pass to play between checkpoints.
 
     if state["epoch"] == 0:
         publish(metrics["untrained"])
