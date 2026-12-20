@@ -14,6 +14,8 @@ The [11v11 recording](https://github.com/tony-ng-vn/Footbal-Manager/tree/95fe083
 
 This player was at x = −39.161 m, aiming toward x = −52.5 m. The archived 3v3 detector expects x = −16 m and would ignore that decision. Its signed forward distance would be −23.161 m instead of +13.339 m. A future transfer needs the configured goal line and attack direction. The recording has no original private observations or motor checkpoint for a paired trial. There is no evidence here that the learned controller would have won this ball.
 
+The [practice check](practice.md) found 47 wide, pressured starts that met three of the recorded conditions. All 47 were sampled in training. With the original tactical aim fixed, removing opponent tracks changed none of 1,382 eligible first movement requests. Removing the ball velocity estimate changed 1,259 of 1,261.
+
 ### Can the same player recognize the same approach at either end?
 
 The [coordinate check](coordinates.ts) takes 175 already exposed 3v3 observations from games 1450–1473, with 80 home and 95 away. Keep the player's position, velocity, the observed ball and the intended target fixed relative to one another. Move this local arrangement to the matching end of a 105 m pitch, the opposite end of the 32 m pitch, then the opposite end of the 105 m pitch. This checks the motor after selection of a shot. It does not run the 3v3 opportunity detector on the larger pitch.
