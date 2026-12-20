@@ -29,6 +29,8 @@ These counts are observations at separate stages. A 20 Hz sample can miss a cont
 
 The contact gain was +1.31 percentage points (paired 95% interval −0.39 to +3.01). The direct-goal difference was −1.53 points (−2.89 to −0.16). The velocity reversal had no effect on the starting velocity in 10 cases and changed 19 plans away from shooting. Among the remaining 430 pairs, contacts rose from 163 to 166 and goals fell from 48 to 39. These are related stress cases. Do not add them to the natural sample.
 
+**Why did more contacts produce fewer goals?** A follow-up count on the same 459 opportunities found that all six contacts lost by the adjustment had been powered strikes. Of the twelve gained contacts, only six were powered and only two led to direct goals. Five of the ten lost goals still had a powered first strike in both versions. Three lost goals involved losing the first contact outright. Getting there first is a poor substitute for measuring the direction and result of contact. These are descriptive counts after validation. They did not select a new candidate.
+
 ## Inspect a miss, a rescue and a loss
 
 Each player had a fresh sighting at the first decision. The controls and the adjusted player requested the same initial heading and power. Their subsequent movements changed what they could see and do.

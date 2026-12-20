@@ -112,17 +112,27 @@ export function compareSteps(actor: Actor, start: number, games: number) {
   }
   const all = report(rows, start, games)
   const stress = swapped.length ? report(swapped, start, games) : null
+  // Explain the original paired result without using it to tune the player.
+  const gained = rows.filter(r => r.change.hit && !r.base.hit)
+  const lost = rows.filter(r => r.base.hit && !r.change.hit)
+  const lostGoals = rows.filter(r => r.base.direct && !r.change.direct)
+  const breakdown = {
+    gainsPowered: gained.filter(r => r.change.powered).length,
+    gainsScoring: gained.filter(r => r.change.direct).length,
+    lossesPowered: lost.filter(r => r.base.powered).length,
+    lostGoalsBothPowered: lostGoals.filter(r => r.base.powered && r.change.powered).length,
+    lostGoalsWithoutFirstContact: lostGoals.filter(r => r.base.hit && !r.change.hit).length,
+  }
   const subset = (test: (r: Pair) => boolean) => {
     const group = rows.filter(test)
     return group.length ? report(group, start, games) : null
   }
   return { start, games, all, fast: subset(r => r.fast), slow: subset(r => !r.fast),
     closing: subset(r => r.closing), notClosing: subset(r => !r.closing),
-    swapped: stress, noLateralSpeed: stationary, changedPlan: rows.length - stationary - swapped.length,
+    swapped: stress, noLateralSpeed: stationary, changedPlan: rows.length - stationary - swapped.length, breakdown,
     maxStepChange: Math.max(...rows.map(r => r.change.maxChange)),
     miss: rows.find(r => r.base.request && r.base.prepared && !r.base.hit),
-    rescue: rows.find(r => r.change.hit && !r.base.hit),
-    loss: rows.find(r => !r.change.hit && r.base.hit),
+    rescue: gained[0], loss: lost[0],
     passes: all.hit.intervalPP[0] > 0 && all.direct.rescued >= all.direct.lost &&
       stress !== null && stress.hit.rescued >= stress.hit.lost }
 }
