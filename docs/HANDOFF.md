@@ -64,6 +64,8 @@ Publish the branch and head, changed surface, dependencies, checks, uncertainty 
 A blocked report names the missing input and its owner.
 A completion report links the evidence and leaves integration explicit.
 Further verification can append another `done` report.
+If an external writer appends `progress` or `blocked` after completion, check the paths in `ignoredAfterDone` for new evidence.
+The helper counts those files, keeps the last completion in force and rejects attempts to reopen the order.
 Use a new order for new work.
 
 ## Smallest shared contract

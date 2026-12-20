@@ -18,9 +18,9 @@ function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw new Error(message)
 }
 
-function parse(files: Snapshot['files']) {
+function parse(files: Snapshot['files'], adding?: string) {
   const orders = new Map<string, Order>()
-  const replies = new Map<string, Report[]>()
+  const replies = new Map<string, { count: number, last: Report, ignoredAfterDone: string[] }>()
   const retired = new Map<string, string>()
   for (const [path, value] of [...files].sort(([a], [b]) => a.localeCompare(b))) {
     const id = orderPath.exec(path)?.[1]
@@ -36,16 +36,21 @@ function parse(files: Snapshot['files']) {
       const [, target, role, number] = match
       check(orders.get(target)?.to.includes(role), 'Unknown order or recipient in ' + path)
       const key = target + '/' + role
-      const history = replies.get(key) ?? []
+      const history = replies.get(key)
       const r = value as Report
-      // Append-only follow-up evidence can confirm a completed task. Only a
-      // new order can reopen it, so dependents stay released.
-      const allowed = !history.length ? ['ack'] : history.at(-1)?.status === 'done'
-        ? ['done'] : ['progress', 'blocked', 'done']
-      check(+number === history.length + 1 && allowed.includes(r.status), 'Invalid report sequence in ' + path)
+      const allowed = history ? ['progress', 'blocked', 'done'] : ['ack']
+      const count = (history?.count ?? 0) + 1
+      check(+number === count && allowed.includes(r.status), 'Invalid report sequence in ' + path)
       check(utc(r.at) && typeof r.branch === 'string' && r.branch && /^[a-f0-9]{7,40}$/.test(r.head), 'Invalid report in ' + path)
-      history.push(r)
-      replies.set(key, history)
+      // An external writer can try to reopen a completed order. Preserve
+      // that record and its number without changing the dependency or
+      // preventing other agents from reading and replying.
+      const ignoredAfterDone = history?.ignoredAfterDone ?? []
+      if (history?.last.status === 'done' && r.status !== 'done') {
+        check(path !== adding, 'Invalid report sequence in ' + path + '. Use a new order to reopen work.')
+        ignoredAfterDone.push(path)
+        history.count = count
+      } else replies.set(key, { count, last: r, ignoredAfterDone })
     }
   }
   for (const [id, o] of orders) {
@@ -94,11 +99,11 @@ export function board(cwd: string, clock = Date.now) {
       git(['merge-base', '--is-ancestor', since, s.sha])
       changed = git(['diff', '--name-only', '--no-renames', '--no-ext-diff', since, s.sha]).split('\n')
     }
-    const done = (id: string) => !retired.has(id) && orders.get(id)!.to.every(r => replies.get(id + '/' + r)?.at(-1)?.status === 'done')
+    const done = (id: string) => !retired.has(id) && orders.get(id)!.to.every(r => replies.get(id + '/' + r)?.last.status === 'done')
     return [...orders].flatMap(([id, o]) => o.to.filter(r => !role || r === role).map(r => {
       const key = id + '/' + r
-      const history = replies.get(key) ?? []
-      const last = history.at(-1)
+      const history = replies.get(key)
+      const last = history?.last
       const replacedBy = retired.get(id)
       const active = !replacedBy && last?.status !== 'done'
       return {
@@ -108,7 +113,8 @@ export function board(cwd: string, clock = Date.now) {
           || o.depends.some(dep => p.startsWith('reports/' + dep + '/') || p === 'orders/' + retired.get(dep) + '.json')),
         late: active && !last && now - Date.parse(o.issued) >= 3600000,
         expired: active && now >= Date.parse(o.review), waiting: o.depends.filter(dep => !done(dep)),
-        moved: !!last && !s.heads.get(last.branch)?.startsWith(last.head), reports: history.length,
+        moved: !!last && !s.heads.get(last.branch)?.startsWith(last.head), reports: history?.count ?? 0,
+        ignoredAfterDone: history?.ignoredAfterDone ?? [],
         review: o.review, request: o.text, last,
       }
     }))
@@ -124,7 +130,7 @@ export function board(cwd: string, clock = Date.now) {
       for (let attempt = 0; attempt < 3; attempt++) {
         check(!s.files.has(path), 'File already exists, reread the order before replying')
         const next = new Map(s.files).set(path, value)
-        const { retired, orders } = parse(next)
+        const { retired, orders } = parse(next, path)
         const target = reportPath.exec(path)?.[1]
         check(!target || !retired.has(target), 'Order was replaced')
         const order = orders.get(target ?? orderPath.exec(path)![1])!
