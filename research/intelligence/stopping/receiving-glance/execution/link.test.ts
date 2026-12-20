@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Step } from '../outcome.ts'
 import { followKick, type Command, type Choice } from './link.ts'
+import { credit, summarize } from './summary.ts'
 
 const player = 'home-6'
 const pass = (tick: number): Choice => ({ tick, action: 'pass', receiver: 'home-9',
@@ -22,6 +23,7 @@ test('a new choice for the same teammate replaces the first, even with identical
   assert.equal(result.impact?.origin, 22)
   assert.equal(result.impact?.previousPower, true)
   assert.equal(result.impact?.firstChoice, false)
+  assert.equal(credit(result), 'reselected')
 })
 
 test('a request can resume after a pause with residual boot speed', () => {
@@ -33,6 +35,7 @@ test('a request can resume after a pause with residual boot speed', () => {
   assert.equal(result.impact?.gap, true)
   assert.equal(result.impact?.bootAtStart, 1.5)
   assert.equal(result.impact?.previousPower, false)
+  assert.equal(credit(result), 'first')
 })
 
 test('an intervention closes the opportunity before the new decision and a later strike', () => {
@@ -57,6 +60,24 @@ test('a strike after a cancelled request stays separate from execution of the fi
   assert.equal(result.impact?.firstChoice, false)
   assert.equal(result.impact?.bootAtStart, 2)
   assert.equal(result.impact?.previousPower, true)
+  assert.equal(credit(result), 'windDown')
+})
+
+test('an earlier pass request for a different target remains visible across a pause', () => {
+  const other = { ...pass(23), receiver: 'home-7', candidates: ['home-7'] }
+  const arm = followKick(player, 20, [strike(24)],
+    [receive, command(21, 21), command(22, null, 0), command(23, 23)], [pass(21), other])
+  assert.equal(credit(arm), 'differentTarget')
+  const stop = strike(21)
+  stop.events[0].player = 'away-7'
+  const empty = followKick(player, 20, [stop], [receive], [])
+  const [group] = summarize([{ seed: 1, team: 0, press: .64, tick: 20, player,
+    first: null, parent: empty, glance: arm }], [1])
+  assert.equal(group.times.noChoice, 1)
+  assert.equal(group.matched.cases, 0)
+  assert.deepEqual(group.glance.passes, { chosen: 1, requested: 1, struck: 0 })
+  assert.deepEqual(group.glance.passWarnings, { changedPass: 1, gap: 0, previousPower: 0, earlierPower: 1,
+    movingBoot: 0, recovering: 0 })
 })
 
 test('include the last request and a strike delivered one tick after the deadline', () => {
