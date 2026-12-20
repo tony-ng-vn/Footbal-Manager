@@ -34,6 +34,7 @@ let notice = '', noticeUntil = 0
 
 function fail(error: unknown) {
   failed = true
+  root.dataset.state = 'failed'
   worker?.terminate()
   loading.hidden = false
   loading.setAttribute('role', 'alert')
@@ -47,10 +48,19 @@ function wake() {
   root.classList.remove('quiet')
 }
 
+function syncPlayback() {
+  if (failed) return
+  // A requested seek can outrun the simulation. Only the displayed last
+  // frame ends the match, and moving away from it clears that state.
+  const state = drawn?.absolute !== Math.floor(at) ? 'buffering'
+    : drawn.absolute === finish ? 'finished' : paused ? 'paused' : 'playing'
+  if (root.dataset.state !== state) root.dataset.state = state
+}
+
 function pause(value: boolean) {
   paused = value
   play.setAttribute('aria-label', paused ? 'Play' : 'Pause')
-  root.dataset.state = at >= finish ? 'finished' : paused ? 'paused' : 'playing'
+  syncPlayback()
   wake()
 }
 
@@ -58,6 +68,7 @@ function go(tick: number) {
   at = clamp(tick)
   halfUntil = 0
   noticeUntil = 0
+  syncPlayback()
   changed = true
   wake()
 }
@@ -176,6 +187,7 @@ function draw(now: number) {
     noticeUntil = now + 250
   }
   if (absolute === finish) pause(true)
+  else syncPlayback()
   if (!inspector.hidden) describe()
   if (!ready) {
     ready = true
