@@ -25,10 +25,11 @@ const root = new URL('../../../../../', import.meta.url)
 const policies = { parent: await hooks(root), glance: await hooks(new URL('../glance/', root)) }
 export const span = (limit + follow) * TICK_HZ + 1
 
-export function trace(config: Fixture, team: Team, { tick: start, player }: Target, policy: keyof typeof policies) {
+export function trace(config: Fixture, team: Team, { tick: start, player }: Target,
+  policy: keyof typeof policies, observer?: Squad) {
   const { squadBrain, chooseKick, selection } = policies[policy]
   const decisions: Decision[] = []
-  const decide = players(structuredClone(config), team, (view, plan) => decisions.push({ view, plan }), squadBrain)()
+  const decide = players(structuredClone(config), team, (view, plan) => decisions.push({ view, plan }), observer ?? squadBrain)()
   const identity = intentions<number>()
   const steps: Step[] = [], commands: Command[] = []
   const picks: { view: Belief, entry: Picked }[] = []
@@ -66,16 +67,21 @@ export function trace(config: Fixture, team: Team, { tick: start, player }: Targ
     }
   }
 
-  function read(saved: unknown) {
+  function finish() {
     assert.equal(steps.length, span)
     const evidence = steps.filter(s => s.request || s.events.length)
     const outcome = response(player, start, steps)
-    assert.equal(JSON.stringify({ ...outcome, evidence }), JSON.stringify(saved))
     const selected = picks.map(({ entry, view }) => ({ tick: view.tick, ...chosen(chooseKick, entry, view) }))
     const arm = followKick(player, start, steps, commands, selected)
     const pass = arm.requests.find(c => c.action === 'pass')
     assert.equal(pass ? (pass.tick - start) / TICK_HZ : null, outcome.request)
+    return { arm, observed: { ...outcome, evidence } }
+  }
+
+  function read(saved: unknown) {
+    const { arm, observed } = finish()
+    assert.equal(JSON.stringify(observed), JSON.stringify(saved))
     return arm
   }
-  return { watch, read }
+  return { watch, read, finish }
 }

@@ -52,8 +52,10 @@ def comparisons(press):
             sightings.append([level, clock, f"{snap['available']} / {n}",
                               *(trade(snap[who]) for who in ("rivals", "mates", "options", "ball"))])
         live = group["all"]
+        delta = live["cappedDeltaMs"]
+        clock = f"{delta:+.6f}" if 0 < abs(delta) < 0.005 else f"{delta:+.2f}"
         strikes.append([level, n, trade(live["request"]), trade(live["strike"]), trade(live["direct"]),
-                        f"{live['cappedDeltaMs']:+.2f} ms", f"{group['support']['paired']} / 8"])
+                        f"{clock} ms", f"{group['support']['paired']} / 8"])
     return table("Identical movement, gained / lost", [
         "Press", "Delay", "Sample", "Rivals", "Teammates", "Eligible outlets", "Ball sight"], sightings) + """
     <p>Rivals and teammates count fresh sightings.
@@ -262,10 +264,13 @@ def attach_execution(folder, rows):
     Each row includes all receiving opportunities, even those without a new choice.</p>"""
 
 
-def render(folder, trace=None, choices=False, scores=False, windows=False, execution=False):
+def render(folder, trace=None, choices=False, scores=False, windows=False, execution=False, delay=False):
     result = json.loads((HERE / "results/pilot.json").read_bytes())
     rows = examples((trace or folder / "openings.jsonl").read_bytes(), result["trace"])
-    totals = attach_options(folder, rows) if trace else ""
+    totals = attach_options(folder, rows) if trace and not delay else ""
+    first_label, second_label = "Usual gaze", "Inside glance"
+    difference = "with a glance minus the usual delay"
+    coverage = "At press 0.86, only four seeds met that condition."
     title = "Why did a passing option change?" if trace else "Does a glance help the next pass?"
     hint = "The dashed line shows the receiver's estimate of the offside line." if trace else ""
     finding = ("Updated defender positions alone explained 24 gains. "
@@ -342,6 +347,21 @@ def render(folder, trace=None, choices=False, scores=False, windows=False, execu
         finding = "In 16 they targeted the same teammate and first requested the pass at exactly the same time."
         delivery = "In the other, the glance moved the request 750 ms earlier and changed the target."
         ranking = (HERE / "execution/panel.html").read_text(encoding="utf-8") + ranking
+    if delay:
+        from delay.report import attach
+        totals, headline, summary = attach(folder, rows, result, next_control)
+        revision = " / Early access 5845108"
+        title = "Does an earlier glance speed up the pass?"
+        subtitle = "Early access to a glance"
+        finding = "The only large time gain came with a change of target."
+        delivery = "There was one direct reception either way."
+        first_label, second_label = "Wait 250 ms", "Early access"
+        hint = ("The waiting player keeps the usual view for the first 250 ms. "
+                '<a href="#access">See when each player actually looked.</a>')
+        ranking = (HERE / "delay/panel.html").read_text(encoding="utf-8")
+        difference = "with early access minus the delay with the initial restriction"
+        coverage = ("At press 0.86 the early player struck on only five openings. "
+                    "Even a perfect match could not meet the coverage rule.")
     body = f"""
 <div class="intro">
   <div>
@@ -385,8 +405,8 @@ def render(folder, trace=None, choices=False, scores=False, windows=False, execu
       <span><i class="ball"></i>Ball</span><span><i class="stored"></i>Memory</span><span><i class="option"></i>Eligible</span>
     </div>
     <div class="pair" id="fields">
-      {panel("parent", "Usual gaze")}
-      {panel("glance", "Inside glance")}
+      {panel("parent", first_label)}
+      {panel("glance", second_label)}
     </div>
     <div class="note" id="difference" aria-live="polite"></div>
   </div>
@@ -407,11 +427,11 @@ def render(folder, trace=None, choices=False, scores=False, windows=False, execu
   <div class="panel totals">
     {totals}
     {comparisons(result['press'])}
-    <p>Time change is the mean delay with a glance minus the usual delay across all opportunities.
+    <p>Time change is the mean delay {difference} across all opportunities.
     For this measure alone, a missing pass strike counts as three seconds.
     A negative value can reflect an extra strike.</p>
     <p>A paired seed has at least one situation with strikes in both replays.
-    At press 0.86, only four seeds met that condition.
+    {coverage}
     The timing rule required six at each press.</p>
   </div>
   <details>
@@ -438,6 +458,9 @@ Both sides, fixed plans / One low-priority CPU worker</footer>"""
     if execution:
         styles += (HERE / "execution/view.css").read_text(encoding="utf-8")
         script += "\n" + (HERE / "execution/view.js").read_text(encoding="utf-8")
+    if delay:
+        styles += (HERE / "delay/view.css").read_text(encoding="utf-8")
+        script += "\n" + (HERE / "delay/view.js").read_text(encoding="utf-8")
     page = document(subtitle, body, styles, script)
     return page.replace("<span>Experiment 002</span>", "<span>Pass timing</span>", 1)
 
@@ -451,7 +474,10 @@ if __name__ == "__main__":
     detail.add_argument("--scores", action="store_true", help="Include the native scores behind those choices")
     detail.add_argument("--windows", action="store_true", help="Compare earlier and later defender observations")
     detail.add_argument("--execution", action="store_true", help="Link actual choices, requests and strikes")
+    detail.add_argument("--delay", action="store_true", help="Compare early and restricted inside glances")
     args = parser.parse_args()
+    if args.delay and (not args.trace or args.choices):
+        parser.error("--delay requires the pilot --trace without --choices")
     if args.scores and not args.choices:
         parser.error("--scores requires --choices")
     if args.windows and not args.choices:
@@ -460,5 +486,5 @@ if __name__ == "__main__":
         parser.error("--execution requires --choices")
     if args.choices and not args.trace:
         parser.error("--choices requires --trace")
-    page = render(args.folder, args.trace, args.choices, args.scores, args.windows, args.execution)
+    page = render(args.folder, args.trace, args.choices, args.scores, args.windows, args.execution, args.delay)
     (args.folder / "report.html").write_text(page, encoding="utf-8")
