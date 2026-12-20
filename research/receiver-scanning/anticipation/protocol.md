@@ -175,3 +175,26 @@ Compare a reflected hidden defender on the same standard openings.
 Require identical evidence and choices until one side becomes visible.
 Count how often the player asks to look the other way after finding a defender or an empty shoulder.
 Use at most 100,000 simulated plays for these exploratory checks, without fitting or changing any policy.
+
+The [feedback checks](results/feedback.json) used 82,000 plays.
+On the combined panel the first implementation of the memory control dropped every sample whose age was positive.
+That also dropped new observations delayed by the sensor and left only six starts with any sighting of the defender.
+The control now discards an estimate only when no new defender sample is delivered.
+The corrected arm saw the defender in 3005 starts, exactly as often as the unrestricted arm.
+All other arms on the combined panel and both other panels were unchanged.
+An interval for copied commands pairs the two recipients of each donor before estimating uncertainty.
+Results for actively responding to sightings are exploratory and conditional on these policies.
+
+## Contact model replication
+
+The shared match solver changed after confirmation.
+Use the original simulator at 252d4c4 for exact historical reproduction.
+The updated solver at 3b386ee changes some post-contact trajectories.
+Compare frozen players on the same fresh starts with the original solver and the new one, using the new match's recovery and yielding ankle state in the second run.
+Use four panels of 4000 starts from 56000000, 56010000, 56020000 and 56030000 for standard, combined, cutting and concealed passes.
+Run the previous player, original gaze with revised movement, tracking, random gaze, a fixed look, the frozen candidate and complete information.
+Use no more than 224,000 plays and one low-priority CPU worker.
+Compare the paired retention gains under both solvers, their difference and the original tenfold test on these smaller panels.
+Report any reversal.
+This is a transfer check only.
+No new selection or fitting.
