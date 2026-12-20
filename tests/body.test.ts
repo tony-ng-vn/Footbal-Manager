@@ -200,6 +200,27 @@ test('a receive and pass share a planted sole and an impossible contact cannot p
   assert.deepEqual(p.boots,sampleBoots(motion,p,false))
 })
 
+test('a keeper widens the base one foot at a time without sliding the other sole', () => {
+  const actor = player(), mirror = leftFooted(motion)
+  const place = contacts('keeper',[],{events:[],radius:RADIUS})
+  function pose(spread: number) {
+    const p = {...initialWorld(motion).player, facing:.73, guard:1, spread}
+    place(0,p,motion,mirror)
+    actor.pose(p)
+    return sides.map(side=>{
+      const foot = actor.joints[side+'Foot'], toe = actor.joints[side+'ToeBase']
+      return { position:new Vector3().setFromMatrixPosition(foot.matrixWorld), low:soleHeight(side,foot,toe) }
+    })
+  }
+  const before = pose(0), after = pose(1)
+  for (const [i,spread] of [.25,.75].entries()) {
+    const feet = pose(spread), planted = 1-i
+    assert(feet[i].low>.015)
+    assert(Math.abs(feet[planted].low)<.002)
+    assert(feet[planted].position.distanceTo((i ? after : before)[planted].position)<.002)
+  }
+})
+
 test('a recorded zero bearing overrides cosmetic ball tracking', () => {
   const actor = player(), p = {...initialWorld(motion).player,facing:.8,gaze:0}
   actor.pose(p,{x:2,y:2})
