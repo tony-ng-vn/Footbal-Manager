@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T12:28:21.234Z",
+  "branch": "integration/eleven",
+  "head": "9311cb99639c6701748d45c0c02f1608b4389a93",
+  "text": "Reproduced on the pinned 9311cb9 base before editing. With the real controller, presentation, archive, timeline and camera plus a controlled Node 24.13.0 clock and stand-ins for DOM, worker delivery and drawing, Replay from 400 to 201 then Inspect reads 400 on all three seeds. A shirt pick from 204 also jumps ahead. Seed 83167 at 24881 restores the score but replaces the crossing (-52.61, 1.55236) with kickoff (0, 0). Inspection on the crossing rewinds to 24880. The automatic break on 42 and 20261220 immediately exits Replay at 54000 as 2H. The integration branch advanced to 1adcd62 without touching either owned file. I will keep the specified base, preserve the held presentation alongside the return point and use the actual recorded goal in tests. Browser checks stay with integration."
+}
