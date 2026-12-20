@@ -19,7 +19,7 @@ export function stage(canvas: HTMLCanvasElement, pitch: Pitch, players: THREE.Gr
   renderer.shadowMap.type = THREE.PCFShadowMap
   const world = new THREE.Scene()
   const bowl = layout(pitch)
-  const { sun, sky, fill, shade, dome } = lighting(bowl)
+  const { sun, sky, fill, shade, dome, sunAt } = lighting(bowl)
   const { stands, sightline } = stadium(bowl)
   const ball = football()
   const field = ground(pitch)
@@ -27,7 +27,7 @@ export function stage(canvas: HTMLCanvasElement, pitch: Pitch, players: THREE.Gr
   // The replay adapter can dress and attach actors after the stage exists.
   world.traverse(shade)
   players.addEventListener('childadded', ({ child }) => child.traverse(shade))
-  const contact = grounding(world, players, ball)
+  const contact = grounding(world, players, ball, sunAt)
   renderer.localClippingEnabled = true
   world.onBeforeRender = (renderer,scene,camera) => {
     contact(renderer,scene,camera)

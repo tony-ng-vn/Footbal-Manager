@@ -6,7 +6,10 @@ import { prefix, sides } from '../body/rig.ts'
 
 // A small patch of ambient occlusion survives in roof shade. Read the final
 // posed feet after matrix updates, before Three uploads instance attributes.
-export function grounding(scene: THREE.Scene, players: THREE.Group, ball: ReturnType<typeof football>) {
+export function grounding(
+  scene: THREE.Scene, players: THREE.Group, ball: ReturnType<typeof football>,
+  sunAt: (x: number, z: number) => number,
+) {
   const material = new THREE.MeshBasicMaterial({
     map:shadowMap(), transparent:true, vertexColors:true, depthWrite:false,
   })
@@ -32,7 +35,10 @@ export function grounding(scene: THREE.Scene, players: THREE.Group, ball: Return
   function patch(x: number, z: number, yaw: number, width: number, depth: number, opacity: number) {
     if (opacity < .015) return
     transform.makeRotationY(yaw).scale(a.set(width,1,depth)).setPosition(x,.003,z)
-    tint.setXYZW(batch.count,1,1,1,opacity)
+    // In open shade the patch's blue tint can be as bright as the turf.
+    // Darken its colour there without widening or stacking another shadow.
+    const value = THREE.MathUtils.lerp(.14,1,sunAt(x,z))
+    tint.setXYZW(batch.count,value,value,value,opacity)
     batch.setMatrixAt(batch.count++,transform)
   }
 
