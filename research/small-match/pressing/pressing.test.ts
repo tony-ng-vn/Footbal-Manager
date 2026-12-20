@@ -81,3 +81,23 @@ test('only a direct forward reception counts, and recovery ends exposure', () =>
   assert(outcome(event('control', 0, 6)).recovery)
   assert(!outcome(event('control', 0, 6.01)).recovery)
 })
+
+test('matched continuations can screen an uncovered chase and keep a covered one', async () => {
+  const { minute } = await import('./match.ts')
+  const game = minute(1850)
+  const branches = game.starts.map(loss => game.at(loss))
+  const open = branches.find(b => b.current.choices[0]?.cover === 'unseen')!
+  const backed = branches.find(b => b.current.choices[0]?.cover === 'covered')!
+  for (const b of [open, backed]) {
+    const { view, plan } = b.current.choices[0]
+    const intent = (fork: typeof b.current) => {
+      const f = fork.replay.frames.find(frame => frame.tick === view.tick)!
+      return f.intents[f.players.findIndex(p => p.id === view.self.id)]
+    }
+    const screen = { ...support(view), aim: undefined }
+    const original = { ...plan, aim: undefined }
+    assert.deepEqual(intent(b.compare('screen')), screen)
+    assert.deepEqual(intent(b.compare('visible')), b === open ? screen : original)
+    assert.deepEqual(intent(b.current), original)
+  }
+})

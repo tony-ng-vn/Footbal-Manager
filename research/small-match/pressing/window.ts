@@ -6,6 +6,7 @@ import { ownGoal, pressureRadius } from './choice.ts'
 export const horizon = 5
 export type Loss = { tick: number, team: Team, position: Point }
 const stopped = (e: MatchEvent) => e.kind === 'out' || e.kind === 'goal' || e.kind === 'restart'
+export const terminal = (e: MatchEvent, team: Team) => stopped(e) || (e.kind === 'control' && e.team === team)
 
 // The shared audit owns the definition of a live change of settled control.
 // Team assignments and scoring are outside the players' decision code.
@@ -23,7 +24,7 @@ export function losses(events: MatchEvent[], only?: Team) {
     let stale = false
     for (let j = i + 1; j < events.length && events[j].time <= tick / TICK_HZ + epsilon; j++) {
       const next = events[j]
-      if (stopped(next) || (next.kind === 'control' && next.team === team)) stale = true
+      if (terminal(next, team)) stale = true
     }
     if (stale) superseded++
     else starts.push({ tick, team, position: e.position })
@@ -44,7 +45,7 @@ export function score(loss: Loss, branch: Pick<Replay, 'frames' | 'events'>) {
   let strike: MatchEvent | undefined, first: MatchEvent | undefined
   for (const e of branch.events) {
     if (e.time > end + epsilon) break
-    if (stopped(e) || (e.kind === 'control' && e.team === team)) {
+    if (terminal(e, team)) {
       recovery = e.kind === 'control'
       conceded = e.kind === 'goal' && e.team === attack
       stop = e.time
