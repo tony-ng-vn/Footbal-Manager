@@ -53,15 +53,15 @@ function reach(joints: Record<string,Bone>, side: Side, goal: Vector3, yaw: numb
   axis.subVectors(goal,a)
   const upper = knee.position.length(), lower = foot.position.length()
   const span = upper+lower
-  let length = Math.max(Math.abs(upper-lower)+.001,axis.length())
-  // Ease the swinging leg into extension. A hard reach limit near a straight
-  // knee turns a few millimetres of ankle travel into a large angular jump.
+  const requested = Math.max(Math.abs(upper-lower)+.001,axis.length())
+  // Blend two reachable lengths. Clamping after the blend would keep the
+  // knee locked until the swinging ankle came back within reach.
+  let length = Math.min(requested,span-.0004)
   const free = .93*span, range = .056*span
   if (swing && length>free) {
-    const soft = free+range*(1-Math.exp((free-length)/range))
+    const soft = free+range*(1-Math.exp((free-requested)/range))
     length += (soft-length)*swing
   }
-  length = Math.min(length,span-.0004)
   axis.normalize()
   // Carry the original knee plane through the change of direction. Using
   // the old knee as a pole on the new axis can invert a near-straight leg.
@@ -265,7 +265,7 @@ export class Animator {
     }
     for (const [i,side] of sides.entries()) {
       const { clearance, yaw } = p.boots[i]
-      const kick = (i===0)===left ? Math.min(1,3*drive,clearance/.025) : 0
+      const kick = (i===0)===left ? Math.min(3*drive,MathUtils.smoothstep(clearance,0,.025)) : 0
       const load = p.support?.[i]?.weight ?? 0
       const release = MathUtils.smoothstep(load,0,.35)*MathUtils.smoothstep(clearance,.004,.032)
       reach(this.joints,side,targets[i],yaw,Math.max(kick,release),guard)
