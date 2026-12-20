@@ -22,6 +22,34 @@ Exclude 24 other moving starts with boots already penetrating the ball. Each dec
 
 **With offside enabled** on all 22-runner starts, both builds produced 54 whistles at the same times for the same team. Two changed the named offender. In the later sample, indices 32 and 36, Home 4 became Home 6. At 2.57 m/s, −1.64 rad, 90 mm clearance and 7.3 rad/s sidespin the order at 0.036894273 s changed from Away 5, Home 6, Home 4 to Away 5, Home 4, Home 6. A whistle can stop play partway through a group. The report retains the played prefix length, player order and original step and fraction. Only published contacts count toward last touch.
 
+## When the whistle falls on a shared touch
+
+In start 32 of `later --offside`, Home 4, Home 6 and Away 5 hit together at 0.053751276 s. Home 6 was offside. The older engine published the first two impulses. The newer engine publishes all three in that order, then the same whistle. The recorder checks the offender against the published members of that solve. A different impact in the same 120 Hz step cannot explain the call.
+
+Run the same observer on both engines with offside enabled. Use seed 2, one low-priority CPU and 22 runners per drill. Count each start once, excluding permutations.
+
+| Starts | Published contacts, old → new | Resolved but unpublished, old → new | Offside calls | Starts with a shared hit | Misses |
+|---|---:|---:|---:|---:|---:|
+| 422 squeezes | 5,064 → 5,064 | 0 → 0 | 0 | 422 | 0 |
+| 168 moving | 3,775 → 3,791 | 34 → 0 | 36 | 120 | 48 |
+| 48 later | 683 → 687 | 19 → 0 | 18 | 32 | 12 |
+
+From `5a8cbca` to `4fcf337`, all 20 previously omitted members of simultaneous groups appear in the event stream. The solver no longer computes the other 33 post-whistle impulses. All 54 calls kept the same player, team and time. Reordering the active players changed no results within either build. These controlled starts cannot estimate whistle frequency in a match.
+
+```bash
+source cloud/env.sh
+mkdir -p artifacts/contact
+for rev in 5a8cbcaaec9d296fd40677504e555a5db006f06b 4fcf337c5c14a77696678209720cd2acef54d55d; do
+  d=$(mktemp -d "$PWD/artifacts/contact/whistle-$rev-XXXXXX")
+  git archive "$rev" src package.json | tar -xC "$d"
+  mkdir "$d/research"
+  cp -R research/contact "$d/research/"
+  for panel in squeeze moving later; do
+    (cd "$d" && nice -n 16 node --single-threaded research/contact/order.mjs "$panel" baseline --offside) || exit 1
+  done
+done
+```
+
 ## Cost and repeatability
 
 The [strict rolling check](receiving.md) failed at `receipt.mjs:179` on the original reversed roster. It includes individual unrounded impulses. All 72 runs including rotations passed on the paired solver. The receiving result on regulation was 32 first arrivals and 15 clean controls out of 36 before rotation. The extra sidespin and angled cases above use the ordinary motor.
