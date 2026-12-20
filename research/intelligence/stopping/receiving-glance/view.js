@@ -121,6 +121,47 @@ function compare(row) {
 const endpoints = { pass: 'Pass strike', other: 'Another player intervened', differentKick: 'Different kick',
   whistle: 'Stoppage', shared: 'Simultaneous contest', timeout: 'Three seconds elapsed' }
 
+function pick(title, choice) {
+  const { receiver, candidates, aim, swing } = choice
+  const card = document.createElement('article')
+  const action = receiver ? 'Pass to ' + label(receiver) : 'Carry'
+  card.append(text('h3', title), text('strong', action),
+    text('p', 'Eligible teammates (' + list(candidates) + ').'),
+    text('p', 'Aim (' + aim.x.toFixed(2) + ', ' + aim.y.toFixed(2) + ') m. Requested swing ' +
+      swing.toFixed(2) + ' m/s.'))
+  return card
+}
+
+function ranking({ choice, player }) {
+  const cards = $('ranking'), note = $('reason')
+  cards.replaceChildren()
+  if (!choice) {
+    note.replaceChildren(text('strong', 'No new kick choice for ' + label(player) + '.'),
+      text('p', 'The opportunity closed before the usual receiver made a new commitment.'))
+    return
+  }
+  const { before, after, ms, newer, older } = choice
+  cards.append(pick('Usual observations', before))
+  note.replaceChildren(text('strong', 'First choice by ' + label(player) + ' after ' + ms + ' ms.'))
+  if (!after || !choice.agreedBefore) {
+    note.append(text('p', after ? 'Excluded because the earlier intentions already differed.' :
+      'Excluded because the ball was not fresh in both views.'))
+    return
+  }
+  cards.append(pick('Defender records from the glance', after))
+  const added = after.candidates.filter(id => !before.candidates.includes(id))
+  const removed = before.candidates.filter(id => !after.candidates.includes(id))
+  let detail = choice.newKick ? 'The receiver kept the action but changed the aim or swing.' : 'The kick stayed the same.'
+  if (choice.newAction && after.receiver)
+    detail = 'The receiver switched to a pass. The target was ' +
+      (before.candidates.includes(after.receiver) ? 'already eligible.' : 'newly eligible.')
+  else if (choice.newAction) detail = 'The receiver switched from a pass to a carry.'
+  note.append(text('p', detail),
+    text('p', 'Defender records newer or added (' + list(newer) + '), older or missing (' + list(older) + ').'),
+    text('p', 'Eligible teammates gained (' + list(added) + ') and lost (' + list(removed) + ').'))
+  if (ms < 250) note.append(text('p', 'This choice came before the 250 ms snapshot.'))
+}
+
 function result(r, key) {
   const arm = r[key]
   const section = document.createElement('article')
@@ -159,6 +200,7 @@ function show() {
   $('scene').textContent = origins[row.source] + ' / ' + label(row.player) + ' attacks ' +
     (row.self.team ? 'left' : 'right') + ' / ' + seconds(row)
   compare(row)
+  if ('choice' in row) ranking(row)
   $('results').replaceChildren(...modes.map(key => result(row, key)))
   $('timing').textContent = explain(row)
 }
@@ -177,7 +219,15 @@ const examples = [
   ['Direct reception', r => r.glance.direct || r.parent.direct],
   ['Lost outlet', r => r.later.delta.options.lost.length],
 ]
-if (cases[0].later.check) examples.unshift(
+if ('choice' in cases[0]) examples.splice(0, 1,
+  ['Carry to pass', r => r.choice?.newAction && r.choice.after.receiver && earlier(r) === largest],
+  ['Pass to carry', r => r.choice?.newAction && r.choice.before.receiver],
+  ['Adjusted carry', r => r.choice?.newKick && !r.choice.newAction && !r.choice.before.receiver],
+  ['No new choice', r => !r.choice],
+  ['Earlier split', r => r.choice && !r.choice.agreedBefore],
+  ['Before 250 ms', r => r.choice?.ms < 250],
+)
+else if (cases[0].later.check) examples.unshift(
   ['Defender update', r => r.later.check.gained.some(o => o.update === 'defender' && o.sighting === 'both')],
   ['Both updates', r => r.later.check.gained.length === 1 && r.later.check.gained[0].update === 'both'],
   ['Updates cancel', r => r.later.check.offset.length],

@@ -74,20 +74,21 @@ def panel(key, title):
     </article>"""
 
 
+def key(item, team):
+    return item["seed"], item["press"], team, item["player"], item["tick"]
+
+
 def attach_options(folder, rows):
     """Join the offline checks by observation, independent of replay order."""
     data = (folder / "pairs.json").read_bytes()
     if hashlib.sha256(data).hexdigest() != "f810e97ad4f7322cb7000ec20f3375b6f700e3dbffac8a7ff7426d0a6a062abc":
         raise ValueError("The position checks differ from the published comparison")
 
-    def key(item, team, ms):
-        return item["seed"], item["press"], team, item["player"], item["tick"], ms
-
-    checks = {key(p, p["team"], p["ms"]): p for p in json.loads(data)}
+    checks = {(key(p, p["team"]), p["ms"]): p for p in json.loads(data)}
     for row in rows:
         for name, ms in [("first", 50), ("later", 250)]:
             snap = row[name]
-            snap["check"] = checks.pop(key(row, row["self"]["team"], ms))
+            snap["check"] = checks.pop((key(row, row["self"]["team"]), ms))
     if checks:
         raise ValueError("Unmatched observations")
     totals = json.loads((HERE / "options/results.json").read_bytes())
@@ -105,7 +106,30 @@ def attach_options(folder, rows):
     These checks describe one instant and cannot establish which update led to a strike.</p>"""
 
 
-def render(folder, trace=None):
+def attach_choices(folder, rows):
+    data = (folder / "choices.json").read_bytes()
+    if hashlib.sha256(data).hexdigest() != "9d63504575e0464194acd5579872ec255bdb3f653223c62104f5ae4386ac0bfd":
+        raise ValueError("The kick choices differ from the published comparison")
+    choices = {key(c, c["team"]): c["first"] for c in json.loads(data)}
+    for row in rows:
+        row["choice"] = choices.pop(key(row, row["self"]["team"]))
+    if choices:
+        raise ValueError("Unmatched kick choices")
+    groups = []
+    for g in json.loads((HERE / "choice/results.json").read_bytes())["decisions"]:
+        matched = g["matched"]
+        groups.append([g["press"], g["total"], g["noChoice"], g["differentPrefix"]["cases"],
+                       *(matched[k] for k in ("cases", "parentPasses", "updatedPasses", "gained", "lost"))])
+    return table("First new kick choice on the original path", [
+        "Press", "Cases", "No choice", "Earlier split", "Matched", "Passes", "With update", "Gained", "Lost"
+    ], groups) + """
+    <p>Both observers saw the ball at all 50 choices.
+    We set aside one case because their earlier intentions differed.
+    Of 31 early options that depended on updated defenders, 13 reached no new choice.
+    Neither ranking picked any of the remaining 18.</p>"""
+
+
+def render(folder, trace=None, choices=False):
     result = json.loads((HERE / "results/pilot.json").read_bytes())
     rows = examples((trace or folder / "openings.jsonl").read_bytes(), result["trace"])
     totals = attach_options(folder, rows) if trace else ""
@@ -114,6 +138,30 @@ def render(folder, trace=None):
     finding = ("Updated defender positions alone explained 24 gains. "
                "Seven more required new information about both teams." if trace else
                "Across the live replays it gained two pass strikes and lost one.")
+    headline = "More options, no extra direct receptions"
+    summary = "After 250 ms, the glance added 74 eligible outlets and removed seven."
+    subtitle = "Passing options" if trace else "Receiving glance"
+    delivery = "Both versions made the same single direct reception."
+    ranking = ""
+    if choices:
+        totals = attach_choices(folder, rows) + totals
+        title = "Did the receiver choose a different kick?"
+        subtitle = "First kick choice"
+        headline = "Five switches to a pass, one to a carry"
+        summary = "We changed only the defender records for 49 comparable decisions."
+        finding = "Every new pass targeted an already eligible teammate."
+        delivery = "In the 90 live comparisons both versions made the same single direct reception."
+        ranking = """
+<section aria-labelledby="pick">
+  <h2 id="pick">What would the receiver choose?</h2>
+  <p>We replayed the first new kick choice using the same ball observation, teammates and run estimates.
+  The second ranking uses the defenders seen or remembered after the glance.
+  This comparison runs after play ends.</p>
+  <div class="panel" aria-live="polite">
+    <div class="pair" id="ranking"></div>
+    <div class="note" id="reason"></div>
+  </div>
+</section>"""
     body = f"""
 <div class="intro">
   <div>
@@ -123,10 +171,10 @@ def render(folder, trace=None):
     The other 21 players keep their usual controllers.</p>
   </div>
   <div class="decision">
-    <strong>More options, no extra direct receptions</strong>
-    <p>After 250 ms, the glance added 74 eligible outlets and removed seven.
+    <strong>{headline}</strong>
+    <p>{summary}
     {finding}
-    Both versions made the same single direct reception.</p>
+    {delivery}</p>
     <small>11 v 11 / Development only / One unfamiliar opponent</small>
   </div>
 </div>
@@ -162,7 +210,7 @@ def render(folder, trace=None):
     </div>
     <div class="note" id="difference" aria-live="polite"></div>
   </div>
-</section>
+</section>{ranking}
 <section aria-labelledby="live">
   <h2 id="live">What happened in play?</h2>
   <p>The two replays now follow their own decisions.
@@ -196,11 +244,11 @@ def render(folder, trace=None):
     It does not isolate the effect of a particular defender.</p>
   </details>
 </section>
-<footer>Engine 356cf8e / Alternate receiver 4d02730 / Study 70f3876 / Seeds {result['seeds'][0]} to {result['seeds'][-1]} /
+<footer>Engine 356cf8e / Alternate receiver 4d02730 / Study 70f3876{" / Choices 70e1e90" if choices else ""} / Seeds {result['seeds'][0]} to {result['seeds'][-1]} /
 Both sides, fixed plans / One low-priority CPU worker</footer>"""
     payload = json.dumps(rows, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
     script = f"const cases = {payload};\n" + (HERE / "view.js").read_text(encoding="utf-8")
-    page = document("Passing options" if trace else "Receiving glance", body,
+    page = document(subtitle, body,
                     (HERE / "view.css").read_text(encoding="utf-8"), script)
     return page.replace("<span>Experiment 002</span>", "<span>Pass timing</span>", 1)
 
@@ -209,5 +257,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--trace", type=Path, help="Original pilot trace for an option comparison")
+    parser.add_argument("--choices", action="store_true", help="Include the first kick choice on the original path")
     args = parser.parse_args()
-    (args.folder / "report.html").write_text(render(args.folder, args.trace), encoding="utf-8")
+    if args.choices and not args.trace:
+        parser.error("--choices requires --trace")
+    (args.folder / "report.html").write_text(render(args.folder, args.trace, args.choices), encoding="utf-8")
