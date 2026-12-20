@@ -51,6 +51,15 @@ class RunTests(unittest.TestCase):
             runner.run("evaluate", float("inf"))
         reserve.assert_not_called()
 
+    @patch("runner.score")
+    def test_keep_negative_validation_evidence_without_opening_confirmation(self, score):
+        runner.save(runner.RESULTS / "frozen.json", {"method": "locked"})
+        score.return_value = {"groups": {"higher": {"old": {"n": 0}}}}
+        with self.assertRaisesRegex(ValueError, "coverage"):
+            runner.run("validate", float("inf"))
+        self.assertTrue((self.root / "validation.json").is_file())
+        self.assertEqual(score.call_count, 1)
+
     @patch("runner.check_gate")
     def test_reserve_the_full_range_before_first_play_and_replay_without_cache(self, gate):
         frozen = {"method": "locked"}

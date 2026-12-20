@@ -13,8 +13,8 @@ from analysis import check_gate, summarize
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE.parents[2] / "experiments"))
-from protocol import digest, exclusive, reservation, save, seal
-from run import ROOT, ledger, measure, record, worker
+from protocol import digest, encode, exclusive, reservation, save, seal
+from run import ROOT, ledger, measure, record
 
 RESULTS = HERE / "results"
 OUTPUT = ROOT / "artifacts/stopping" / HERE.name
@@ -43,6 +43,16 @@ def signature():
     return digest([PLAN, SPLITS, hashes]), runtime()
 
 
+def worker(first, n, deadline):
+    # Ask V8 to keep compilation and garbage collection on the same CPU too.
+    remaining = deadline - perf_counter()
+    if remaining <= 0:
+        raise TimeoutError
+    output = subprocess.check_output(["node", "--single-threaded", HERE / "pairs.ts"], cwd=ROOT,
+                                     input=encode(dict(first=first, n=n)), timeout=remaining)
+    return json.loads(output)
+
+
 def block(first, n, inputs, deadline, *, cache):
     folder = OUTPUT / "blocks"
     path = folder / f"{first}-{n}.json"
@@ -56,7 +66,7 @@ def block(first, n, inputs, deadline, *, cache):
                 return rows
         except (FileNotFoundError, KeyError, ValueError, TypeError):
             pass
-    rows = worker("node", HERE / "pairs.ts", OUTPUT, first=first, n=n, deadline=deadline)
+    rows = worker(first, n, deadline)
     if [r["seed"] for r in rows] != list(range(first, first + n)) or signature() != inputs:
         raise ValueError("Missing or reordered openings, or inputs changed")
     if cache:
@@ -109,8 +119,9 @@ def run(phase, deadline):
         raise ValueError("The scoring method changed. Use the study revision for replay.")
     if phase == "validate":
         result = dict(frozen=digest(frozen), **score("validation", inputs, deadline))
-        check_gate(result)
+        # A negative coverage result must remain available for review.
         record(OUTPUT / "validation.json", result)
+        check_gate(result)
         return result
     if phase not in ("evaluate", "replay"):
         raise ValueError("Unknown phase")
