@@ -1,3 +1,4 @@
+import { sin, cos, atan2 } from './angles.ts'
 import { DT } from '../physics/types.ts'
 import { OFFSET } from '../possession.ts'
 import type { Boot, Intent, Motor, Runner } from './model.ts'
@@ -10,7 +11,7 @@ const PREPARE = Math.round(.05 / DT), SLEW = 60
 // closing speeds settle, with a finite budget even for coincident starts.
 const MAX_PASSES = 80
 const limit = (value: number, max: number) => Math.max(-max, Math.min(max, value))
-const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))
+const wrap = (angle: number) => atan2(sin(angle), cos(angle))
 const byId = (a: Runner, b: Runner) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 type Gait = Pick<Boot, 'phase' | 'plant' | 'swing'> & { preparationSteps: number }
 
@@ -28,7 +29,7 @@ function steer(p: Runner, intent: Intent, plant: Gait['plant']) {
   if (plant) {
     const dx = intent.target.x - p.x, dy = intent.target.y - p.y
     const d = Math.hypot(dx, dy)
-    const forward = (dx * Math.cos(p.facing) + dy * Math.sin(p.facing)) / (d || 1)
+    const forward = (dx * cos(p.facing) + dy * sin(p.facing)) / (d || 1)
     // Backpedal and sidestep at half pace. Leave braking room for flight
     // between running steps, then walk the last metre into position.
     const pace = SPEED * (.5 + .5 * Math.max(0, forward))
@@ -95,7 +96,7 @@ function advance(p: Runner, intent: Intent, gait: Gait): Boot {
   // about a fifth of each step is spent coasting between plants.
   const stepLength = .45 + .21 * speed
   gait.phase = (gait.phase + Math.PI * speed * DT / stepLength) % (2 * Math.PI)
-  const support = Math.cos(gait.phase)
+  const support = cos(gait.phase)
   const flight = .3 * Math.max(0, speed - 2) / (SPEED - 2)
   gait.plant = Math.abs(support) < flight ? 0 : support > 0 ? -1 : 1
 
@@ -105,7 +106,7 @@ function advance(p: Runner, intent: Intent, gait: Gait): Boot {
   gait.preparationSteps = intent.swing > 0 && aligned && gait.plant ? gait.preparationSteps + 1 : 0
   const target = gait.preparationSteps > PREPARE ? Math.min(12, intent.swing) : 0
   gait.swing += limit(target - gait.swing, SLEW * DT)
-  return { x: p.x + OFFSET * Math.cos(p.facing), y: p.y + OFFSET * Math.sin(p.facing),
+  return { x: p.x + OFFSET * cos(p.facing), y: p.y + OFFSET * sin(p.facing),
     phase: gait.phase, plant: gait.plant, swing: gait.swing }
 }
 

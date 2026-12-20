@@ -1,3 +1,4 @@
+import { sin, cos, atan2 } from './angles.ts'
 import { field, type Point, type Restart, type Support } from './model.ts'
 
 export type SupportProfile = {
@@ -16,7 +17,7 @@ const between = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, 
 const inside = (p: Point) => ({ x: clamp(p.x, half - 1), y: clamp(p.y, field.width / 2 - 1) })
 const ahead = (p: Point & { vx: number, vy: number }) => ({ x: p.x + .25 * p.vx, y: p.y + .25 * p.vy })
 const directions = Array.from({ length: 16 }, (_, i) => ({
-  x: Math.cos(i * Math.PI / 8), y: Math.sin(i * Math.PI / 8)
+  x: cos(i * Math.PI / 8), y: sin(i * Math.PI / 8)
 }))
 
 // Shortest gap to a proposed pass or run, including its destination.
@@ -118,7 +119,7 @@ export function makeSupport(profile: SupportProfile = defaultProfile): Support {
       }
       const target = destination(next, focus, situation)
       if (next.id === self.id) return { action: attack ? 'support' : 'cover', target, swing: 0, reason,
-        facing: Math.atan2(seen.y - self.y, seen.x - self.x) }
+        facing: atan2(seen.y - self.y, seen.x - self.x) }
       next.expected = target
       if (!attack) {
         const free = threats.shift()
