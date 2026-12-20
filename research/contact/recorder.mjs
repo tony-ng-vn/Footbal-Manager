@@ -140,17 +140,20 @@ export async function recorder() {
     } finally {
       active = undefined
     }
-    let seen = 0
+    let seen = 0, firstInSolve = 0
     const published = []
     const players = replay.frames[0].players
     for (const [eventIndex,e] of replay.events.entries()) {
       if (e.kind==='second-touch' || e.kind==='offside') {
-        // stepBall resolves a whole step before the referee walks the
-        // ordered contacts. Only the prefix through the whistle was played.
+        // The whistle follows the whole simultaneous solve. The offender
+        // can be any of its players, including the first one recorded.
         const last = published.at(-1)
         assert.equal(last?.eventIndex,eventIndex-1)
         assert.equal(last.time,e.time)
-        assert.equal(last.player,e.player)
+        assert(hits.slice(firstInSolve,seen).some(h=>h.player===e.player && h.time===e.time),
+          'Whistle does not match a published player in this solve')
+        // Older engines could stop publishing mid-solve but finish the
+        // entire step. Keep those hidden impulses out of the played list.
         while (hits[seen]?.step===last.step) {
           const h = hits[seen++]
           assert(h.fraction>=last.fraction)
@@ -160,6 +163,9 @@ export async function recorder() {
         continue
       }
       if (e.kind !== 'strike' && e.kind !== 'touch') continue
+      // Use the solver's own group size. A step can contain several
+      // impacts, even when their times round to the same replay tick.
+      if (seen && seen>=firstInSolve+hits[firstInSolve].simultaneous) firstInSolve = seen
       const hit = hits[seen++]
       assert.equal(hit.kind,e.kind)
       assert.equal(players[hit.index].id,e.player)
