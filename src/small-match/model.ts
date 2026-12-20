@@ -32,11 +32,12 @@ export type Sight = {
   others: Runner[]
   ball: Point & { vx: number, vy: number }
   justTouched: boolean
+  bootSwing?: number // residual power after cancelling a request
   recovering?: boolean // my last powered swing has not returned to rest
   restrictedPlayer?: string // the restart taker until another player touches the ball
   restart?: Restart
 }
-export type Belief = Omit<Sight, 'others' | 'ball'> & {
+export type Belief = Omit<Sight, 'others' | 'ball' | 'bootSwing'> & {
   others: (Runner & { age: number })[]
   ball?: Sight['ball'] & { age: number } // observation ages in seconds
 }
