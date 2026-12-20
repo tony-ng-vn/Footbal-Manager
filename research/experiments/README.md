@@ -77,6 +77,11 @@ python3 "$lab/report.py" --history "$lab/results" --out artifacts/history.html
 History accepts individual files or folders, marks repeats and overlaps, and never pools results.
 To compare cold, cached and resumed attempts, pass `artifacts/experiments/timing-pilot` as the folder.
 
+For pitch diagrams, add `--with-plays` to the single report command.
+Node replays the first saved rescue and loss and checks their outcomes before drawing the ball and player paths.
+When the selected model changed no receptions, the report shows the frozen forecast instead.
+The resulting file opens offline without JavaScript.
+
 ## Research decisions
 
 | Question | Evidence and decision |
@@ -90,5 +95,5 @@ To compare cold, cached and resumed attempts, pass `artifacts/experiments/timing
 | Does the support foot hold? | [Lower grip](../body/transfer/README.md) increased sliding and reduced successful step recoveries from 12 to 10 of 12. Keep the full body offline. |
 | What else can the player change? | See the separate [movement studies](../intelligence/experiment-003/README.md) and [kick strength comparison](../intelligence/power/README.md) before adding actions. |
 
-The [simulation benchmarks](../../simulation-engine/README.md) cover collection and branching.
+Use the [regression check](../../simulation-engine/README.md#check-for-a-regression) to compare collection time and check row parity.
 The [pilot measurements](protocol.md#pilot-cost-and-recovery) include training and live evaluation.

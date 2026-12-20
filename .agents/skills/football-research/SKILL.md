@@ -15,11 +15,13 @@ In Codex Cloud, first run `source cloud/env.sh` in Bash.
 
 - For [pass timing](../../../research/intelligence/stopping/protocol.md), follow the [pilot commands](../../../README.md#research-pilots).
   Verify a published result with `python3 research/experiments/run.py --replay`.
+  To inspect a rescue and a loss, generate an [offline report](../../../research/experiments/README.md#offline-reports) with `--with-plays`.
   On a new study use `--config PATH --validate-only` and inspect `validation.html` and `frozen.json`.
   Resume with the same plan and `--resume`.
   Omitting `--validate-only` permits final evaluation unless the plan sets `validationOnly`.
 - For throughput, run `node simulation-engine/run.ts --pilot --refresh` and then repeat without `--refresh`.
   Report workers, elapsed time, simulated trials and reused rows separately.
+  For changes to the runner, save a [local baseline](../../../simulation-engine/README.md#check-for-a-regression) before editing.
   Use `node --test simulation-engine/*.test.ts` to check physical parity and recovery.
 - For [body research](../../../research/README.md), run `./research/setup.sh` and use `research/.venv/bin/python`.
   Measure the cost of 22 players separately from the quality of a single recovery.
