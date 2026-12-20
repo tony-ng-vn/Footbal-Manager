@@ -18,6 +18,8 @@ The [audit](evidence.md) describes the different controllers. [Protocol](protoco
 
 [Two 11v11 sequences](bursts.md) show how a player moving backwards can push the ball without kicking. Measure the separate contributions of the run, turn, swing and incoming ball.
 
+[Receiving under pressure](receiving.md) checks a slower approach with two independent teammates and a live defender. It separates winning the race, touching the ball and keeping it under control.
+
 ## Repeat
 
 From the repository root on Node 24 with the project dependencies installed, first run `source cloud/env.sh` on Codex Cloud. Use one worker.
