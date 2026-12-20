@@ -159,6 +159,31 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
   return { action, target, facing, swing: 0, reason }
 }
 
+// The lost ball is no longer an input. Stepping sideways can open the
+// sight line behind an opponent. Keep a world target for the step so that
+// turning to search does not turn the run into a tight circle.
+function makeSearch(pitch: Ground) {
+  let step: { start: number, last: number, facing: number, target: Point } | undefined
+  return ({ self, tick, gaze }: Belief): Intent => {
+    if (!step || tick !== step.last + 1 || tick - step.start >= TICK_HZ) {
+      const facing = gaze ?? self.facing
+      const lateral = (side: number) => ({
+        x: clamp(self.x - side * sin(facing), 1 - pitch.length / 2, pitch.length / 2 - 1),
+        y: clamp(self.y + side * cos(facing), 1 - pitch.width / 2, pitch.width / 2 - 1)
+      })
+      // About two strides. Stay in the field even when close to a line.
+      const sign = self.vy * cos(facing) - self.vx * sin(facing) < 0 ? -1 : 1
+      const first = lateral(sign * 2.5)
+      const target = distance(first, self) < 1.5 ? lateral(-sign * 2.5) : first
+      step = { start: tick, last: tick, facing, target }
+    }
+    step.last = tick
+    const pan = clamp(2 * (tick - step.start) / TICK_HZ - 1, 0, 1)
+    return { action: 'scan', target: step.target, facing: step.facing + pan * Math.PI * .65,
+      swing: 0, reason: 'Step clear and look around for the ball.' }
+  }
+}
+
 // A role sets priorities. The common brain still chooses, turns, approaches,
 // winds up and receives. The same effective boot and ball solver decide contact.
 export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Plan,
@@ -181,7 +206,7 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
         const profile = abilities.get(role.number)
         const phase: Phase = { tick: sight.tick, confidence: 0, attacking: false }
         decide = makeBrain(view => support(view, role, plan, sign, pitch, phase), {
-          pitch, homeDirection: home, ...profile, contest, record: observe,
+          pitch, homeDirection: home, ...profile, contest, search: makeSearch(pitch), record: observe,
           attention: (view, action) => action === 'support' || action === 'cover'
             ? trackBall(view, action) : undefined,
           value(view, option, metres, risk, pressure) {

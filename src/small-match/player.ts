@@ -30,6 +30,7 @@ export type Choices = {
   // Evaluate options from a private belief. Preferences change the ranking, never the contact.
   value?: (belief: Belief, option: Kick, distance: number, risk: number, pressure: number) => number
   contest?: (belief: Belief, runner: Runner) => boolean
+  search?: (belief: Belief) => Intent
   lead?: number // multiplier for projected run time
 }
 type Options = Choices & {
@@ -218,6 +219,7 @@ export function makeBrain(support: Support, options: Options = {}) {
       const runs = readRuns?.(belief)
       if (commitment && commitment.restart !== !!restart) commitment = undefined
       if (!ball) {
+        if (options.search) return options.search(belief)
         const facing = self.facing + Math.PI / 2
         return { action: 'scan', facing, target: inside(shift(self, facing, 1), field), swing: 0,
           reason: 'Turn and step clear to find the ball.' }

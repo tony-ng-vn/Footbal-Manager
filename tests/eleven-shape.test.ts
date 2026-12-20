@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { TICK_HZ } from '../src/types.ts'
+import { DT } from '../src/physics/types.ts'
+import { motor } from '../src/small-match/movement.ts'
 import { intensity } from '../src/eleven/coaching.ts'
 import { squadBrain } from '../src/eleven/decisions.ts'
 import { regulation } from '../src/eleven/formation.ts'
@@ -74,4 +77,24 @@ test('a free wide outlet can hold its lane when the ball shifts by a few centime
   const move = decide({ ...view, tick: 40, ball: { ...view.ball, x: .18 } })
   assert.equal(move.action, 'support')
   assert.deepEqual(move.target, { x: view.self.x, y: view.self.y })
+})
+
+test('a player can step out of an occluded sight line without following a hidden ball', () => {
+  function search(range: number) {
+    const self = runner(0, 9, 0, 0), decide = read(), move = motor()
+    const others = [runner(1, 6, 3, 0)]
+    const scans = []
+    for (let tick = 0; tick < TICK_HZ * 2; tick++) {
+      const intent = decide({ tick, self, others, justTouched: false, ball: { x: range, y: 0, vx: 0, vy: 0 } })
+      if (intent.action !== 'scan') break
+      scans.push(intent)
+      for (let i = 0; i < Math.round(1 / (TICK_HZ * DT)); i++) move([self], [intent], regulation)
+    }
+    return { scans, self }
+  }
+  const near = search(4), far = search(7)
+  assert(far.scans.length > 0)
+  assert.deepEqual(near.scans.slice(0, far.scans.length), far.scans)
+  assert(near.scans.length < TICK_HZ * 2, 'the player should clear the obstruction')
+  assert(Math.abs(near.self.facing) < Math.PI, 'avoid a full spin')
 })
