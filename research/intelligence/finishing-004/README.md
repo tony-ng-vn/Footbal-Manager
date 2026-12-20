@@ -4,6 +4,8 @@
 
 **Start with [the 3v3 result](open-play.md).** On 3,667 new opportunities, match practice produced 519 direct goals, equal extra drill practice produced 294, and the ordinary game produced 166. The extra drill player actually touched the ball first more often. These are isolated shot decisions on a recorded 3v3 build. The [component study](components.md) separates changes in movement, turn and swing. The [full-minute comparison](individual.md) checks the effects on both teams. Everything here runs offline.
 
+The same frozen player [faced two different kinds of defensive cover](screens.md) on new 3v3 starts. Against higher cover the player scored 72 direct goals compared with 37 after equal drill practice. Against deeper cover the counts were 57 and 41. The match-practice player got to the ball first less often in both comparisons.
+
 **The entire-minute test is blocked.** The [runner audit](individual.md) caught a collision that took an ordinary player beyond the allowed distance outside the pitch. Keep the frozen actor offline.
 
 The [bounded step comparison](approach.md) gained six net first contacts but lost seven net goals on 459 held-out approaches. It failed validation. The original weights remain unchanged.
