@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T14:31:29.123Z",
+  "branch": "feat/three-continuity",
+  "head": "c1537cade3f6d2a175abf6bc3a7492de9c30aea0",
+  "text": "Confirmed on 5a8cbca via stream from a loaded two-player state at tick 0 (no match start). Offside and second-touch both spend away-4 at +4.152742 ms when x=.68. Before placement x=+.011950 m, vx=-13.8880. Moving the other root to .8 avoids spending it but x=+.140469 at the same zero-time whistle. Both should stop at x=0 with the same first response. Cut after resolve and all its impulses at contact.ts:221-230, before further travel. Preserve fractions, recoil, event and recentTouches order. At x=.61, 12 vs 5, flag AWAY-4 to test the first sorted impulse. Current state spends both, logs only away, omits home from recent touches. Expect both logged in order away-4, home-9 then one flag. With 5 vs 12 flag home-9. Equal 5 vs 5 ties use away first. Flagging only the second sorted player currently allows the earlier deliberate play to reset the flag. Keep that referee choice separate from physical order. All 18 control and flag cases repeat and agree under roster reversal after matching by ID. No edits."
+}
