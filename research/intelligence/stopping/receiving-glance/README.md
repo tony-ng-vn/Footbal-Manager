@@ -141,3 +141,10 @@ Only one of six switches was reproducible with the first 250 ms of updated defen
 The later part alone reproduced all six on these recorded paths.
 Move the split in 50 ms steps to inspect the two histories at a fixed decision time.
 This cannot show whether delaying a look would improve the pass.
+
+## Which plan reached the strike?
+
+The [execution audit](execution/README.md) uses `--execution` with the same trace to follow both receivers from kickoff.
+All 16 pairs that struck a pass towards the same teammate had identical first pass request times.
+In the remaining pair the request moved 750 ms earlier and the intended teammate changed.
+Select any initial or replacement choice to see its requests and the command at contact.
