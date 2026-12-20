@@ -181,6 +181,38 @@ test('a replayed strike reaches the displayed ball with either support foot and 
   }
 })
 
+test('a running touch arrives at the recorded swing speed and releases with the effort of the strike', () => {
+  const mirror = leftFooted(motion), actor = player(mirror)
+  const runner = {id:'eight',team:0 as const,number:8,keeper:false,x:0,y:0,facing:0,speed:2.7}
+  const ball = {x:.61,y:0,z:0}
+  const event = {time:0,kind:'strike' as const,player:runner.id,team:runner.team,position:ball}
+  const toe = (swing:number, dt:number) => {
+    const boot = {x:.4,y:0,plant:-1 as const,phase:0,swing}
+    const frames = [{tick:0,players:[runner],boots:[boot],ball}]
+    const apply = contacts(runner.id,frames,{events:[event],radius:RADIUS})
+    const p = initialWorld(motion).player
+    Object.assign(p,{x:runner.speed*dt,facing:0,speed:runner.speed,phase:.4})
+    p.weights.Idle = 0
+    p.weights.Jog = 1
+    const left = apply(dt,p,motion,mirror)
+    actor.pose(p,undefined,left)
+    const point = new Vector3(), vertices = actor.mesh.geometry.attributes.position
+    let front = -Infinity
+    for (let i=0;i<vertices.count;i++) {
+      if (vertices.getY(i)>.13 || vertices.getX(i)>=0) continue
+      actor.mesh.getVertexPosition(i,point).applyMatrix4(actor.mesh.matrixWorld)
+      front = Math.max(front,point.x)
+    }
+    return front
+  }
+  // The runner's velocity must not be counted a second time at impact.
+  const step = 1/240
+  assert(Math.abs((toe(2.6,0)-toe(2.6,-step))/step-2.6)<.3)
+  const dt = 1/TICK_HZ, front = ball.x-RADIUS+runner.speed*dt
+  assert(toe(2.6,dt)<front+.4*dt)
+  assert(toe(12,dt)>front+.1)
+})
+
 function plantedLeft(actor: Animator) {
   const {LeftFoot,LeftToeBase} = actor.joints
   assert(Math.abs(soleHeight('Left',LeftFoot,LeftToeBase))<.002)
