@@ -342,9 +342,13 @@ export function makeBrain(support: Support, options: Options = {}) {
             : 'Wait for the opponents to give the restart enough space.' }
       }
       const intent = approach(self, ball, commitment.kick, !!restart && !commitment.swinging, options.timedRoutes)
-      if (restart && !commitment.swinging && intent.swing > 0) {
+      if (!commitment.swinging && intent.swing > 0 && (restart || options.timedRoutes)) {
         commitment.swinging = true
-        commitment.end = tick + Math.ceil(.65 * TICK_HZ)
+        // Reaching the plant can use the entire approach estimate. Allow
+        // this first swing time to finish, once, while the ball stays put.
+        const finish = restart ? .65 : approachTime + windup(intent.swing)
+        const end = tick + Math.ceil(finish * TICK_HZ)
+        commitment.end = restart ? end : Math.max(commitment.end, end)
       }
       return intent
     }

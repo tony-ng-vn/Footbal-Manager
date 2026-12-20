@@ -130,6 +130,33 @@ test('a player near the touchline can plant between two different routes around 
   }
 })
 
+test('a runner can finish a change of direction with the forward and return lanes screened', () => {
+  for (const side of [1, -1]) {
+    // The carrier must choose between going around a standing screen or
+    // coming back inside. Neither cut is guaranteed to beat the next defender.
+    const x = 33.5, y = 19 * side
+    const players = [
+      { ...runner(x, y + .85 * side, -1.9 * side, 0, 1, 2), vy: -.7 * side },
+      runner(x + 3, y - 3 * side, 2.35 * side, 0, 0, 11),
+      runner(x + 6, y + 1.2 * side, -2.94 * side, 0, 0, 3),
+      runner(x - 5, y - 2 * side, .6 * side, 0, 0, 10),
+    ]
+    const { options, from } = drill({ players, seconds: 4, ball: rolling(x, y),
+      command: p => ({ action: 'cover', target: p, facing: p.facing, swing: 0, reason: 'Hold the lane.' }) })
+    options.period = { pitch: regulation, homeDirection: -1, circle: regulation.circle,
+      players, opening: 1, startTick: 0, score: [0, 0] }
+    options.brains[1] = squadBrain(1, -1, regulation, intensity, new Map())
+    let moved = false
+    for (const { frame, events } of stream(options, { from })) {
+      if (events.some(e => e.kind === 'strike') || Math.hypot(frame.ball.x - x, frame.ball.y - y) > 1) {
+        moved = true
+        break
+      }
+    }
+    assert(moved, 'finish a swing or move the ball away from the original spot')
+  }
+})
+
 test('a known restricted taker is not a threat to control the next touch', () => {
   const decide = squadBrain(1, 1, regulation, intensity, new Map())()
   const taker = { ...runner(-51.4, -.25, 0, 0, 0, 1), keeper: true }
