@@ -79,17 +79,23 @@ function checkCover(view: Belief, sign: Direction, pitch: Ground, phase: Phase) 
   return look + clamp(atan2(sin(turn), cos(turn)), -limit, limit)
 }
 
-// A fast ball going comfortably past the post can be safer to leave.
-// Predict only as far as our normal interception search. Require a full
-// step (0.9 m) of clearance perpendicular to the path, so a glancing
-// ball across the face of goal is still dangerous. A nearby forward
-// who might meet the delivery keeps the keeper in the race.
-function clearMiss({ self, ball, others }: Belief, sign: Direction, pitch: Ground) {
-  if (!ball || ball.age || sign * ball.vx >= 0) return false
+// Anticipate a roll across our own goal line using only the keeper's
+// recent estimate and the same horizon as the interception search.
+function projectedCrossing(ball: NonNullable<Belief['ball']>, sign: Direction, pitch: Ground) {
+  if (ball.age || sign * ball.vx >= 0) return
   const goal = -sign * pitch.length / 2
   const end = roll(ball, pursuitSeconds)
-  if (sign * (end.x - goal) >= 0) return false
-  const y = ball.y + (goal - ball.x) * ball.vy / ball.vx
+  if (sign * (end.x - goal) >= 0) return
+  return ball.y + (goal - ball.x) * ball.vy / ball.vx
+}
+
+// Require a full step (0.9 m) of clearance perpendicular to the path,
+// so a glancing ball across the face of goal is still dangerous. A
+// forward who might reach the delivery keeps the keeper in the race.
+function clearMiss({ self, ball, others }: Belief, sign: Direction, pitch: Ground) {
+  if (!ball) return false
+  const y = projectedCrossing(ball, sign, pitch)
+  if (y === undefined) return false
   const clearance = (Math.abs(y) - pitch.goalWidth / 2) * Math.abs(ball.vx) / Math.hypot(ball.vx, ball.vy)
   return clearance > .9 && !others.some(p => p.team !== self.team && p.age <= .6 &&
     !intercept(p, ball, pitch).exitsFirst)
@@ -102,10 +108,18 @@ function guard({ self, ball, restart }: Belief, sign: Direction, pitch: Ground):
   const depth = Math.max(0, sign * (ball!.x - goal))
   const range = Math.hypot(depth, ball!.y)
   const step = clamp(range * .2, 1.1, 10)
-  const target = { x: goal + sign * step * depth / (range || 1),
-    y: clamp(step * ball!.y / (range || 1), -pitch.goalWidth * .45, pitch.goalWidth * .45) }
+  // If a teammate looks closer, cover the ball's line without
+  // stepping up into their challenge. They may not have seen the shot
+  // or be able to block it. Allow one step (1.1 m) to set off the line.
+  const crossing = !restart ? projectedCrossing(ball!, sign, pitch) : undefined
+  const shot = crossing !== undefined && Math.abs(crossing) <= pitch.goalWidth / 2
+  const mark = step * depth / (range || 1)
+  const x = goal + sign * (shot ? Math.min(mark, Math.max(1.1, sign * (self.x - goal))) : mark)
+  const y = shot ? crossing + (x - goal) * ball!.vy / ball!.vx : step * ball!.y / (range || 1)
+  const target = { x, y: clamp(y, -pitch.goalWidth * .45, pitch.goalWidth * .45) }
   return { action: 'cover', facing: angle(self, ball!), target, swing: 0,
-    reason: restart ? 'Stay between the restart and the goal.' : 'Narrow the angle while keeping the goal covered.' }
+    reason: restart ? 'Stay between the restart and the goal.' : shot
+      ? 'Cover the shot path behind the challenge.' : 'Narrow the angle while keeping the goal covered.' }
 }
 
 // The first defender still closes down. When a rival has the next touch

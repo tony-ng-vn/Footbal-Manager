@@ -286,3 +286,25 @@ test('a keeper can leave a clear miss but still guards a runner, a post or a slo
     assert.equal(read(4, 1).action, 'receive')
   }
 })
+
+test('the keeper covers the observed shot path behind a nearer defender', () => {
+  for (const sign of [1, -1] as const) for (const side of [1, -1]) {
+    const self = { ...runner(-50.5 * sign, 0, sign > 0 ? 0 : Math.PI, 0, 0, 1), keeper: true }
+    const others = [runner(-48.5 * sign, 3 * side, 0, 0, 0, 4)]
+    function offer(speed: number) {
+      const decide = squadBrain(0, sign, regulation, possession, new Map())()
+      function view(tick: number) {
+        const ball = { x: sign * (-38.5 - speed * tick / TICK_HZ), y: 2 * side, vx: 0, vy: 0 }
+        return decide({ tick, self, others, ball, justTouched: false })
+      }
+      view(0)
+      const move = view(1)
+      assert.equal(move.action, 'cover')
+      assert(sign * move.target.x < sign * others[0].x)
+      if (speed === 12) assert(sign * move.target.x <= sign * self.x, 'let the defender challenge first')
+      return side * move.target.y
+    }
+    assert(offer(12) > 1.75, 'protect the shot lane if the challenge fails')
+    assert(offer(2) < 1, 'close the angle if the ball will stop short')
+  }
+})
