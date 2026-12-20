@@ -2,6 +2,28 @@
 
 **Follow-ups** · [Meeting the ball under pressure](pressure.md) learns a short ball forecast. [Motor practice](movement.md) compares learning with and without a live opponent. [Match transfer](transfer.md) tests the same player in open play.
 
+The [open-play practice study](open-play.md) compares continuing the drill with training at the player's actual shot decisions. It remains separate from gameplay.
+
+## Replaying an earlier physics build
+
+The match engine has since changed how several feet meet the ball. To reproduce the archived studies, use a checkout containing Git object `bc7beb2fc53098e61c88e6c79121f3aac3354773` and run the commands on this page and the follow-up pages inside a Bash subshell with the snapshot loader set. The loader reads the old game modules and 3v3 helpers from Git without changing the checkout. Leave the subshell to use current physics.
+
+```bash
+(
+  source cloud/env.sh
+  lab=research/intelligence/finishing-004
+  py=research/intelligence/.venv/bin/python
+  export NODE_OPTIONS="--import=$PWD/$lab/snapshot.mjs"
+  "$py" -B "$lab/train.py" verify
+  "$py" -B "$lab/train.py" verify --file "$lab/speed.json"
+  "$py" -B "$lab/pressure.py" verify
+  "$py" -B "$lab/movement.py" verify
+  nice -n 19 node "$lab/transfer.ts" --first 6040001 --count 96
+)
+```
+
+Do not compare counts taken on different physics builds as a training effect. The 1v0 and 1v1 lab models the original rigid boot. Check newer mechanics with the full match simulator.
+
 An isolated CPU study on the 3v3 motor, individual sensor and physical contacts. The game never imports this directory. This follows the exploratory one-command 004A. The new trials include several decisions and have a different distribution and duration.
 
 **The short clock hid most finishes on very fast balls.** On 384 fresh starts at 2.55–3 m/s, the trained player scored zero by 2.4 seconds and 282 by 4.8 seconds. In 273 of those 282 goals the first touch itself happened after 2.4 seconds. One attacker alone can wait for the ball to slow down.
