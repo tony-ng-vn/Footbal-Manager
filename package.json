@@ -11,6 +11,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "node --test tests/*.test.ts",
     "test:browser": "node tests/browser.mjs",
+    "test:eleven": "node tests/eleven-browser.mjs",
+    "bench:eleven": "node tools/bench-eleven.mjs",
     "bench:body": "node tools/bench-body.mjs",
     "export:body": "node tools/export-footballer.mjs",
     "test:body": "node tests/body-browser.mjs"
