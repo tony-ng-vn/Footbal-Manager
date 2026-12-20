@@ -15,6 +15,9 @@ The main limitation is how reliably the opening geometry reveals the intended ki
 When the passer started directly behind the ball regardless of the chosen direction, the reduction fell to **1.8-fold**.
 These are results from an isolated, synthetic 2v1.
 There is no measured 3v3 or 11v11 benefit.
+In [200 unchanged 3v3 matches](match.md), the passer-to-ball line was visible and accurate to ten degrees on 64% of live teammate opportunities 200 ms before the kick.
+At 500 ms that fell to 36%.
+The cue is much less reliable than in the drill.
 
 ## Watch the same decision twice
 
@@ -221,7 +224,7 @@ The original results and replays above exclude this later adjustment.
 
 ## Reproduce
 
-Use Bash, Node 24 or newer, Git history containing the three simulator revisions, and tar.
+Use Bash, Node 24.13 or newer, Git history containing the three contact revisions plus 4cf477e for the match inspector, and tar.
 Only fitting needs Python 3.12, uv and the [pinned packages](../requirements.txt).
 Run `npm ci` for the type checks and offline browser test.
 The HTML itself needs no installation.
@@ -230,7 +233,7 @@ The scripts use temporary source exports inside ignored artifacts, leaving the c
 
 From the repository root, run the following commands in sequence.
 Replace `replay` with `all` to include data collection, fitting and model selection.
-The second and third commands reproduce the solver and follow-through comparisons.
+The next three runs reproduce the solver, follow-through and match cue comparisons.
 
 ```bash
 source cloud/env.sh
@@ -247,6 +250,7 @@ run_receiver_study() {
 run_receiver_study bash "$sub/reproduce.sh" replay
 run_receiver_study bash "$sub/contact.sh" check
 run_receiver_study bash "$sub/touch.sh"
+run_receiver_study bash "$sub/match.sh" check
 node "$sub/replay.ts" --check
 node "$lab/check-viewer.mjs"
 ```
@@ -286,6 +290,7 @@ These ranges are reserved for this receiver study, independently of the passer t
 | Feedback and donors | 4000 each from 55910000, 55920000, 55930000 and 2000 each from 55940000, 55950000, 55960000 |
 | Contact replication | 4000 each from 56000000 through 56030000 at 10,000 intervals |
 | Follow-through | 1000 each from 56100000 and 56102000, 2000 each from 56110000 and 56113000, 4000 each from 56120000 through 56170000 at 10,000 intervals |
+| Match cue audit | 200 one-minute 3v3 recordings from 56200000 through 56200199 |
 
 Data generation used one low-priority CPU worker per run and one fitting thread.
 No GPU or paid service was used.

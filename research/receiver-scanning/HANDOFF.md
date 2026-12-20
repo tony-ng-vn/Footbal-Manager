@@ -16,6 +16,10 @@ The latter improved retention over tracking by 1.36 percentage points.
 Changing only gaze on the old movement lost 168 possessions.
 The [contact replication](anticipation/results/contact.json) supports the overall loss reduction across three physics revisions.
 When the opening geometry concealed the pass direction, the effect shrank below twofold.
+In [200 unchanged 3v3 matches](anticipation/match.md), only 36% of off-ball teammate opportunities in live play had a current line within ten degrees half a second ahead.
+At 200 ms that rose to 64%, compared with 97% on restarts.
+Update the estimate from motion and treat the early line as uncertain.
+This is an observation check, without any trained player in the match.
 
 Do not copy the turn count to the rig.
 The revised player asked for both shoulders almost every time, even after finding the defender.
