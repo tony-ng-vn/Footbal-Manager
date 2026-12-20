@@ -3,12 +3,12 @@ import { readFileSync, existsSync } from 'node:fs'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { simulate } from '../../../src/small-match/engine.ts'
 import { play } from '../../../src/small-match/index.ts'
-import { field, type Belief, type Brain, type Intent, type MatchEvent, type Team } from '../../../src/small-match/model.ts'
+import { field, type Belief, type Brain, type Intent, type MatchEvent, type Replay, type Team } from '../../../src/small-match/model.ts'
 import { motor } from '../../../src/small-match/movement.ts'
 import { makeBrain } from '../../../src/small-match/player.ts'
-import { support } from '../../../src/small-match/team.ts'
+import { makeSupport, support } from '../../../src/small-match/team.ts'
 import { TICK_HZ } from '../../../src/types.ts'
-import { checkpoints } from '../../small-match/release/trials.ts'
+import { checkpoints, type Profiles } from '../../small-match/release/trials.ts'
 import { finish, type Actor } from './policy.ts'
 
 type Checkpoint = ReturnType<typeof checkpoints> extends Map<number, infer T> ? T : never
@@ -43,15 +43,16 @@ function outcome(events: MatchEvent[], id: string, team: Team) {
 const closed = Symbol('a different player touched the ball or play ended')
 
 function resume(at: Checkpoint, point: Point, policy?: Policy, short = false) {
-  const { state, minds, legs } = structuredClone(at)
+  const { state, minds, legs, profiles } = structuredClone(at)
   let slot = 0
   let first: Belief | undefined
   let applied = 0, throughTick = -1
   const brain: Brain = () => {
     const index = slot++
-    if (index !== point.index) return makeBrain(support)(minds[index])
+    const offBall = profiles ? makeSupport(profiles[state.players[index].team]) : support
+    if (index !== point.index) return makeBrain(offBall)(minds[index])
     let view: Belief, held: Intent | undefined, active = true, wasTouching = false
-    const ordinary = makeBrain(support, { observe: b => { view = b } })(minds[index])
+    const ordinary = makeBrain(offBall, { observe: b => { view = b } })(minds[index])
     return sight => {
       const plan = ordinary(sight)
       first ??= view
@@ -87,8 +88,9 @@ function resume(at: Checkpoint, point: Point, policy?: Policy, short = false) {
 export type Moment = { cp: Checkpoint, point: Point, first: Belief,
   aim: NonNullable<Intent['aim']>, game: ReturnType<typeof outcome> }
 
-export function moments(seed: number, onlyFirst = false) {
-  const original = play(seed)
+export function moments(seed: number, onlyFirst = false, match?: { original: Replay, profiles: Profiles }) {
+  const original = match?.original ?? play(seed)
+  if (original.seed !== seed) throw Error('Recording and checkpoints need the same seed')
   const points: Point[] = []
   let next = 0
   for (const frame of original.frames) {
@@ -100,10 +102,12 @@ export function moments(seed: number, onlyFirst = false) {
     if (onlyFirst) break
     next = frame.tick + windowTicks
   }
-  const snapshots = checkpoints(seed, new Set(points.map(p => p.tick)))
+  const snapshots = checkpoints(seed, new Set(points.map(p => p.tick)), match?.profiles)
   return points.map(point => {
     const { tick } = point
     const cp = snapshots.get(tick)!
+    if (match && !isDeepStrictEqual(cp.profiles, match.profiles))
+      throw Error('This checkpoint did not preserve both support profiles')
     const { first, replay } = resume(cp, point)
     const prefix = original.events.slice(cp.state.eventCount, cp.state.eventCount + replay.events.length)
     if (!isDeepStrictEqual(original.frames.slice(tick, tick + windowTicks + 1), replay.frames) ||

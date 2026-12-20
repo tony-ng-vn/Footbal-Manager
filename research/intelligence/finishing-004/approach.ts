@@ -78,18 +78,24 @@ function pair(seed: number, shot: Moment, actor: Actor) {
 type Pair = ReturnType<typeof pair>
 const measures = ['request','aligned','prepared','hit','powered','first','direct'] as const
 
+// Collapse all observations from a single opening, including side swaps,
+// into one residual. Empty opening seeds remain in the comparison.
+export function paired<T extends { seed: number }>(rows: T[], start: number, games: number, change: (row: T) => number) {
+  if (!rows.length || games < 2) throw Error('Need eligible opportunities across an opening panel')
+  const n = rows.length
+  const diff = rows.map(change)
+  const mean = diff.reduce((a, b) => a+b, 0) / n
+  const residual = Array<number>(games).fill(0)
+  for (const [i, r] of rows.entries()) residual[r.seed-start] += diff[i] - mean
+  const half = 1.96 * Math.hypot(...residual) * Math.sqrt(games/(games-1)) / n
+  return { rescued: diff.filter(d => d > 0).length, lost: diff.filter(d => d < 0).length,
+    changePP: 100*mean, intervalPP: [100*(mean-half), 100*(mean+half)] }
+}
+
 function report(rows: Pair[], start: number, games: number) {
-  if (!rows.length) throw Error('No eligible opportunities')
   const n = rows.length
   function contrast(key: 'hit' | 'direct') {
-    const diff = rows.map(r => Number(r.change[key]) - Number(r.base[key]))
-    const mean = diff.reduce((a, b) => a+b, 0) / n
-    // Correlated decisions in the same game contribute one residual.
-    const residual = Array<number>(games).fill(0)
-    for (const [i, r] of rows.entries()) residual[r.seed-start] += diff[i] - mean
-    const half = 1.96 * Math.hypot(...residual) * Math.sqrt(games/(games-1)) / n
-    return { rescued: diff.filter(d => d > 0).length, lost: diff.filter(d => d < 0).length,
-      changePP: 100*mean, intervalPP: [100*(mean-half), 100*(mean+half)] }
+    return paired(rows, start, games, r => Number(r.change[key]) - Number(r.base[key]))
   }
   const counts = (side: 'base' | 'change') =>
     Object.fromEntries(measures.map(key => [key, rows.filter(r => r[side][key]).length]))
