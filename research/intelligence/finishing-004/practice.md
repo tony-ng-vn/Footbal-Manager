@@ -73,6 +73,19 @@ The primary comparison used 6045000–6045063 on `b029c82`. We required a positi
 
 This comparison adds one number to a distance ranking. Other inputs already used by the motor, such as speed and recovery, may explain some of the same variation. It does not establish that training on an extra input helps. In particular the two direct-goal rankings with opponent information were near 50%. The test supplies no reason to reward simply touching the ball first.
 
+### When did the shooter first make contact?
+
+The training label allows the same player to score after their learned movement ends. A timing check on the saved records grouped each direct goal by the shooter's first contact.
+
+| Games | Powered during plan | Passive during plan | After handoff | All direct goals |
+| --- | ---: | ---: | ---: | ---: |
+| 64 | 58 | 3 | 1 | 62 |
+| 128 | 114 | 3 | 3 | 120 |
+
+For example, in game 6045052 at tick 935, home 9 began the movement at 46.750 s, handed back control at 46.800 s and struck the ball at 47.276 s. That goal counts under the original 4.8 s rule. On the second panel, even the 114 goals with an early powered contact exceed the equal-practice player's 67 total direct goals. Multiple touches by the same shooter are possible. These counts cannot prove which touch caused a goal or how the player would perform under a different reward.
+
+### Reproduce the rankings and timing counts
+
 The records used the original actor without the rejected adjustment. All 459 identities and contact, powered, first and goal flags matched the earlier records. The other 899 matched the published totals for first contacts and direct goals. These checks took 31.5 and 57.1 seconds elapsed (31.4 and 56.9 CPU seconds) with one worker. NumPy and TypeScript agreed on all six rankings and intervals when rounded to 0.001 percentage points. A repeat of the first panel printed identical results (29.4 seconds elapsed, 29.3 CPU seconds).
 
 ```bash

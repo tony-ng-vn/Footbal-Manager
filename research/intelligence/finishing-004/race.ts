@@ -6,7 +6,8 @@ import { loadActor } from './individual.ts'
 import { moments } from './transfer.ts'
 
 type Row = {
-  seed: number, hit: boolean, first: boolean, direct: boolean, mine: number, theirs: number | null,
+  seed: number, hit: boolean, powered: boolean, first: boolean, direct: boolean,
+  mine: number, theirs: number | null,
   trueMine: number, trueTheirs: number
 }
 
@@ -25,8 +26,8 @@ function openings(start: number, games: number) {
       const { players, ball: physical } = shot.cp.state
       const trueMine = gap(players[shot.point.index], physical.position)
       const trueTheirs = Math.min(...players.filter(p => p.team !== self.team).map(p => gap(p, physical.position)))
-      const { hit, first, direct } = attempt(shot, actor, false)
-      rows.push({ seed, mine, theirs, trueMine, trueTheirs, hit, first, direct })
+      const { hit, powered, first, direct } = attempt(shot, actor, false)
+      rows.push({ seed, mine, theirs, trueMine, trueTheirs, hit, powered, first, direct })
     }
   }
   return rows
@@ -68,7 +69,15 @@ export function assess(rows: Row[], start: number, games: number) {
     return { pairs, self: self / pairs, both: both / pairs, truth: truth / pairs,
       delta, interval: [delta - half, delta + half] }
   }
-  return { start, games, n: rows.length, unknown: rows.length - known.length,
+  // A goal may follow a second touch or a later handoff. Count only the
+  // timing of the first physical contact, including rows with no rival track.
+  const goals = rows.filter(r => r.direct)
+  const goalStarts = {
+    powered: goals.filter(r => r.powered).length,
+    passive: goals.filter(r => r.hit && !r.powered).length,
+    afterPlan: goals.filter(r => !r.hit).length,
+  }
+  return { start, games, n: rows.length, unknown: rows.length - known.length, goalStarts,
     closer: outcomes(true), levelOrBehind: outcomes(false), hit: rank('hit'), first: rank('first'), direct: rank('direct') }
 }
 
