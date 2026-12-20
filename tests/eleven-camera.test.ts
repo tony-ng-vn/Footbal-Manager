@@ -50,6 +50,23 @@ test('a distant passing option leaving the composition does not jerk the broadca
   assert(prior.distanceTo(next) * 640 < 1)
 })
 
+test('a wide delivery keeps the ball and both goalposts clear of the broadcast controls', () => {
+  for (const aspect of [1.6, 4 / 3, .6]) {
+    for (const side of [-1, 1]) for (const wing of [-1, 1]) {
+      const goal = side * regulation.length / 2, post = regulation.goalWidth / 2
+      for (const depth of [0, regulation.boxDepth]) {
+        const x = goal - side * depth, y = wing * regulation.width / 2
+        const camera = cameraTrack(still(x, y), regulation, aspect, 'Broadcast', side)(0)
+        for (const [u, v] of [[x, y], [goal, -post], [goal, post]]) {
+          const p = new Vector3(u, .11, v).project(camera)
+          assert(Math.abs(p.y) < .8 && Math.abs(p.x) < .93,
+            `ball at ${x},${y} leaves ${u},${v} outside the action area on ${aspect}`)
+        }
+      }
+    }
+  }
+})
+
 test('the bar stays below a keeper closing the angle even from a shallow position', () => {
   for (const side of [-1, 1]) for (const aspect of [.56, 1.6]) {
     const line = side * regulation.length / 2

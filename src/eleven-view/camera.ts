@@ -67,9 +67,19 @@ export function cameraTrack(frames: Frame[], pitch: Pitch, aspect: number, angle
     y += .19 * dy / Math.max(1, influence)
     const prior = frames[Math.max(first, i - 9)], next = frames[Math.min(last, i + 9)]
     const flight = Math.hypot(next.ball.x - prior.ball.x, next.ball.y - prior.ball.y)
-    return { x: clamp(x, -pitch.length/2 + 6, pitch.length/2 - 6),
-      y: clamp(y, -pitch.width/2 + 6, pitch.width/2 - 6),
-      distance: 49 + clamp(flight * .65, 0, 8) }
+    // In the final third keep the goal in shot as well as a possible
+    // cross. Pan less towards the far wing: perspective puts more of the
+    // field behind the focus than in front of it. At the corner, aim a
+    // third of the way to the far touchline or two thirds to the near one.
+    const depth = THREE.MathUtils.smoothstep(Math.abs(x), pitch.length / 12, pitch.length / 3)
+    const cross = depth * THREE.MathUtils.smoothstep(Math.abs(y), 0, pitch.width * .4)
+    // Share the view with the penalty spot (about a tenth of the pitch
+    // from the goal line). Pull back up to 9 m to clear both posts.
+    const area = Math.sign(x) * pitch.length * .4
+    const focus = y * (.5 + y / (3 * pitch.width))
+    return { x: lerp(clamp(x, -pitch.length/2 + 6, pitch.length/2 - 6), area, .5 * cross),
+      y: clamp(lerp(y, focus, depth), -pitch.width/2 + 6, pitch.width/2 - 6),
+      distance: 49 + clamp(flight * .65, 0, 8) + 9 * cross }
   })
   return (time: number) => {
     const i = Math.floor(time), a = centres[i], b = cuts.has(i+1) ? a : centres[i+1] ?? a, u = time-i
