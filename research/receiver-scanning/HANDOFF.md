@@ -10,6 +10,7 @@ Open [viewer.html](viewer.html) offline, select Original gaze and choose Memory,
 
 The [3v3 switch and trace](integration/README.md) connect attention to the ordinary sensor, memory, decision and motor.
 The optional `belief.gaze` is the achieved world bearing in radians at the observation tick.
+The [3D replay check](integration/README.md#replay-and-rig-contract) verifies that the same bearing turns the head and upper spine on two learned recordings.
 The ordinary match remains unchanged.
 The [registered transfer test](integration/results.md) gave no clear advantage over torso vision and ball tracking on either opponent profile.
 Leave the weights in research.
@@ -94,8 +95,8 @@ Keep the frozen weights out of the match for now.
    Both the movement and the actual impulse can fail.
    [play](drill.ts) calls the shared [motor](../../src/small-match/movement.ts) and [swept contact](../../src/small-match/rules/contact.ts).
    Never apply an extra accuracy bonus or penalty for looking.
-4. For the character session, expose achieved gaze, torso angle and boot point from the recorded frame.
-   Split the achieved ray between eyes, neck and torso under the rig's joint limits.
+4. The character rig now uses recorded gaze, torso angle and boot position.
+   Check how much of a wide scan still needs eye movement after the head and upper spine reach their limits.
    The 400 degree per second cap describes combined gaze.
    Do not use it as a neck speed.
    Almost every completed turn that hid the ball missed just one image at 20 Hz.
