@@ -63,6 +63,8 @@ Use the latest acknowledgement to find the branch and owner.
 Publish the branch and head, changed surface, dependencies, checks, uncertainty and next decision in the PR or report.
 A blocked report names the missing input and its owner.
 A completion report links the evidence and leaves integration explicit.
+Further verification can append another `done` report.
+Use a new order for new work.
 
 ## Smallest shared contract
 
@@ -93,10 +95,45 @@ Keep their existing controllers and saved results reproducible.
 Transfer a mechanism through a compatible input or intent, then compare held-out small games and representative matches on the same engine.
 The [receiver handoff](../research/receiver-scanning/HANDOFF.md) illustrates why a visible cue in a drill may disappear during play.
 
+## Full match integration
+
+[The integration branch](https://github.com/tony-ng-vn/Footbal-Manager/tree/integration/eleven) extends this same engine.
+Verify its exact commit separately from any active work.
+The following paths describe that branch until its owner integrates it.
+
+1. **Match inputs and clock.**
+   `src/eleven/match.ts` supplies teams, seed, half length, ends, offside and the pitch from `formation.ts`.
+   Use unique shirt numbers within a team and a stable ID across halves.
+2. **Tactics.**
+   `coaching.ts` owns each plan and samples pressure, territory, possession and runners behind the line once a second in open play.
+   Each adjustment records tick, evidence, old and new values and cooldown.
+   Players choose their own destinations.
+3. **Private decisions.**
+   `decisions.ts` supplies role support, keeper positioning and preferences to the shared brain.
+   Each player owns sightings, movement estimates, attention, commitment and run memory.
+   A player can feel their own touch, hear a restart and estimate eligibility without the referee's hidden state.
+4. **Motion and awards.**
+   `src/small-match/engine.ts` runs six physical steps per decision.
+   Movement owns gait and boots.
+   The solver orders contacts, rebounds and crossings.
+   Rules own restart eligibility, offside at the touch, involvement and score.
+5. **Playback.**
+   `src/eleven/worker.ts` drives one uninterrupted match.
+   `recording.ts` copies 20 Hz poses and gaze, 5 Hz private traces, precise events, changes and the last frame.
+   `src/eleven-view/` decodes overlapping strips and samples the shared timeline, stage and rig without writing to live state.
+
+Recording chunks never reset live state.
+Halftime exchanges ends, resets on-field controllers and motor for the new formation, and preserves score, clock and coach history.
+Seeking reads the recording and leaves the simulation untouched.
+A future save needs both controllers and referee state, including private memories, motor, recent contacts, clock, random state and coaches.
+The current ground game has one effective foot per player, simplified restarts, touch-based offside and no goalkeeper handling or foul discipline.
+See [Match Lab](match-lab.md) for verification and the [observer review](observer.md) for acceptance.
+Use the live inbox and PRs for owners, blockers and evidence at each head.
+
 ## Research handoff
 
-The [viewer](match-lab.md) opens on autonomous 3v3 with its own player and movement model.
-The 11v11 layout still plays scripted motion.
+The [lab viewer](match-lab.md) opens on autonomous 3v3.
+Its `layout=full` route remains a scripted visual reference.
 The [2v1 drill](../src/possession.ts) resolves decisions and contacts in its own simulation.
 [Experiment 002](../research/intelligence/stopping/README.md) found a timing gain in that drill and a loss against unfamiliar reaction times.
 In the [earlier sighting test](../research/intelligence/stopping/results/early-transfer/README.md), remembering the opening at 200 ms gave no clear gain against unfamiliar reactions.

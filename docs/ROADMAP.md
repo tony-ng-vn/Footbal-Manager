@@ -42,30 +42,29 @@ Then take over as head coach and see whether a tactical change makes a visible d
 | M1b - One possession | An unscripted 2v1 uses independent ball motion, physical contacts and replayable decisions across [three observed outcomes](../README.md). | Experimental |
 | M1c - Watch 3v3 | Six players continue through changes of possession, shots, goals and restarts for one minute in [Match Lab](match-lab.md) and [headless replay](../research/small-match/confirmation/README.md). | Prototype with open close-contact issues |
 | M1 - Watch one match | Two AI coaches and 22 players complete an autonomous 3D match with [observer review](observer.md), exact headless replay, inspectable decisions and replayable tuning changes. | Primary product goal |
-| M2 - Manage one match | Choose a side, preview a change, adjust both shapes, inspect maps, read the brief and rematch in the [playtest](playtest.md). | First playable target |
+| M2 - Manage one match | Choose a side, preview a change, adjust both shapes, inspect maps, read the brief and rematch in the [playtest](playtest.md). | Planned after M1 |
 | M3 - Run a season | Choose a club, advance weeks, delegate, save and resume, reach final standings and measure season time. | Scope open |
 | M4 - Build a career | Decisions about staff, players and resources have observable consequences across seasons. | Scope open |
 
-## Next steps toward a full match
+## M1 integration and review
 
-1. **Connect the match and the footballers.**
-   On one build, play the existing seeded minute with six independent players, the fitted rig, one ball and the current pitch.
-   Repeated headless and watched play must agree on all non-inspector state, events and timed contacts.
-   Check backward seeking, a strike, a rebound, a goal and a restart.
-   Keep the match usable if motion assets or WebGL fail.
-   Report visual contact error separately from simulation results.
-2. **Exercise another real team size.**
-   Keep the 3v3 defaults and add a second live roster such as 5v5 through the same engine.
-   Pass field dimensions and stable player identities through formation, decisions, restarts, camera and inspection together.
-   Check support with multiple peers, pressure chains, unseen opponents and resumed play.
-   Profile before changing the solver or storage.
-3. **Run a short autonomous 11v11.**
-   Use a full pitch, two goalkeepers, coach-defined shapes, changing possession and legal restarts.
-   Check all 22 independent decisions and record simulation time, memory, contact errors and viewing cost separately.
-   Repeat on another seed and with teams reversed.
-4. **Finish M1.**
-   Resolve remaining match rules, extend duration and pass the [observer review](observer.md) with deterministic headless replay.
-   Use the same decision traces to explain one tactical change in M2.
+1. **Verify one continuous match.**
+   Use the [autonomous 11v11 route](match-lab.md#watch-the-autonomous-match) on the integration branch.
+   Check 22 independent players, one ball, both coaches, a change of ends, restarts and full time.
+   Compare ordered events and final state at more than one viewing speed.
+   Preserve the 3v3 defaults and the controlled labs.
+2. **Explain the football.**
+   Follow a press, a recovery and a surprise from sight and memory through intent to physical contact.
+   Check a missed chance as carefully as a goal.
+   Exchange roles or plans, alter one instruction and remove one sighting with the same opening.
+   Evaluate whether the players' choices remain credible under those changes.
+3. **Check presentation and performance.**
+   Review the same passages at normal speed and in slow motion, including a strike, a miss, a contested ball and a rebound.
+   Report contact distance, plant drift, loading failures, peak memory, startup cost and frame times separately from simulation throughput.
+4. **Accept or narrow the release.**
+   Use the [observer review](observer.md) and disclose incomplete laws, experimental controls and unverified hardware.
+   A team, manager or player name must never select a gameplay exception.
+   Keep the evidence for M2 independent of any desired result.
 
 Keep 1v1, 2v1 and 3v3 as controlled development, training and evaluation environments.
 A scripted 11v11 layout and a 22-model rendering test cover presentation only.
