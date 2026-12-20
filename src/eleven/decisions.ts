@@ -1,5 +1,6 @@
 import { TICK_HZ } from '../types.ts'
 import { atan2, sin, cos } from '../small-match/angles.ts'
+import { readLine } from '../small-match/perception/line.ts'
 import { trackBall } from '../small-match/perception/gaze.ts'
 import { makeBrain } from '../small-match/player.ts'
 import { attacks, retreat } from '../small-match/rules/boundary.ts'
@@ -92,7 +93,7 @@ function protectedLane(view: Belief, sign: Direction, pitch: Ground, slot: numbe
   return cover >= 2 && screen < runner
 }
 
-function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: Ground, phase: Phase): Intent {
+function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: Ground, phase: Phase, offside: boolean): Intent {
   const { self, others, restart } = view
   const ball = view.ball!
   if (self.keeper) return guard(view, sign, pitch)
@@ -155,6 +156,15 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
       x -= plan.support
       y += .22 * (ball.y * sign - y)
       reason = role.duty === 'false-nine' ? 'Drop into the space between lines.' : 'Show between opponents for a short exit.'
+    }
+    // Wait a stride onside while a teammate is preparing the pass.
+    // Once the ball is away, let the usual pursuit and runs take over.
+    const travelling = sign * ball.vx > 3 && ally > 2
+    const line = offside && !travelling ? readLine(view, sign) : undefined
+    if (line !== undefined && x > line - 1) {
+      x = line - 1
+      tolerance = .6
+      reason = 'Check my run against the defenders I can see before the pass.'
     }
     if (mark && nearest < 4) {
       // Move away from a seen marker, even when assigned a wide lane.
@@ -237,7 +247,7 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
         const profile = abilities.get(role.number)
         const phase: Phase = { tick: sight.tick, confidence: 0, attacking: false, release: 0 }
         decide = makeBrain(view => {
-          const intent = support(view, role, plan, sign, pitch, phase)
+          const intent = support(view, role, plan, sign, pitch, phase, offside)
           const r = view.restart
           if (r && r.team !== team) {
             // Get clear before marking. An opponent changing direction on

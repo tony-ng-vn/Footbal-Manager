@@ -125,3 +125,23 @@ test('a deep defender can step when the vacated channel is covered, and hold if 
     assert(released > build(true, true) + 4, 'recognise the runner behind the cover')
   }
 })
+
+test('an attacker checks the last line while waiting for the pass, in either direction', () => {
+  for (const sign of [1, -1] as const) {
+    function offer(line: number, offside = true) {
+      const decide = squadBrain(0, sign, regulation, possession, new Map(), undefined, offside)()
+      const self = { ...runner(0, 9, sign * 16, sign * 15), facing: -sign * Math.PI / 2 }
+      const others = [runner(0, 8, 4 * sign, -sign),
+        runner(1, 4, line * sign, -12 * sign), runner(1, 5, (line + 3) * sign, -7 * sign)]
+      let intent
+      for (let tick = 0; tick < TICK_HZ; tick++) {
+        intent = decide({ tick, self, others, justTouched: false, ball: { x: 4 * sign, y: 0, vx: 0, vy: 0 } })
+      }
+      assert.equal(intent!.action, 'support')
+      return sign * intent!.target.x
+    }
+    assert(offer(12) <= 12, 'show on the playable side of a high line')
+    assert(offer(23) > offer(12) + 5, 'follow the space offered by a deeper block')
+    assert(offer(12, false) > 12, 'the training setting has no offside restriction')
+  }
+})
