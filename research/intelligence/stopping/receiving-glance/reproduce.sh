@@ -69,7 +69,8 @@ if [[ -n $trace ]]; then
   nice -n 10 node --single-threaded "$out/source/$lab/options/recount.ts" "$trace" "$out"
   check_sources
   nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/options.json'))" | cmp - "$lab/options/results.json"
-  echo "Read $out/options.json or inspect the individual changes in $out/pairs.json"
+  nice -n 10 python3.12 -B -S "$lab/explorer.py" "$out" --trace "$trace"
+  echo "Open $out/report.html or inspect $out/options.json and $out/pairs.json"
   exit 0
 fi
 (
