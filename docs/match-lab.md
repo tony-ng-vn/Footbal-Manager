@@ -11,6 +11,10 @@ Broadcast follows the ball and surrounding players.
 Tactical is a fixed overhead view with shirt numbers.
 Wide shows the whole pitch at an angle and is the default for reduced motion.
 Choose a camera or press C to cycle and F for full screen where supported.
+Open Highlights with H to replay the last five seconds or choose a moment already seen.
+Play full reel jumps ahead to all shots and goals, or changes of control in a match without attempts.
+Press Escape to return early.
+Replays return to the original clock and pause state unless you seek to a different time.
 Select a player or open Inspect to pause, step through events and change the seed.
 Sustained slow playback lowers the 3D buffer resolution.
 Pause to inspect at full detail.

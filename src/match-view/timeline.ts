@@ -1,9 +1,49 @@
 import { Playback } from '../playback.ts'
 import { TICK_HZ, type Frame } from '../types.ts'
-import { field, type Boot, type Replay } from '../small-match/model.ts'
+import { field, type Boot, type MatchEvent, type Replay } from '../small-match/model.ts'
 
 const match = { id: '3v3', name: '3v3', description: 'Small match', viewWidth: field.length }
 export type Pose = Frame & { boots: Boot[] }
+export type Clip = { start: number, end: number }
+type Reel = { clips: Clip[], index: number, tick: number, picked: number, resume: boolean }
+
+// Use recorded outcomes. A shot, deflection and goal can belong to one play.
+function moments(events: MatchEvent[], ticks: number[], end: number) {
+  const attempts: number[] = [], turnovers: number[] = []
+  let control: MatchEvent['team'] | undefined
+  for (const [i, e] of events.entries()) {
+    if (e.kind === 'goal' || (e.kind === 'strike' && e.action === 'shoot')) attempts.push(i)
+    if (e.kind === 'restart') control = undefined
+    if (e.kind === 'control') {
+      if (control !== undefined && control !== e.team) turnovers.push(i)
+      control = e.team
+    }
+  }
+
+  const clips: (Clip & { event: number })[] = []
+  for (const event of attempts.length ? attempts : turnovers) {
+    const tick = ticks[event], goal = events[event].kind === 'goal'
+    const last = clips.at(-1)
+    const start = Math.max(0, tick - 3 * TICK_HZ)
+    let stop = tick + Math.round(1.6 * TICK_HZ)
+    if (events[event].kind === 'strike') {
+      // Keep the flight. A whistle or a recovery can end it early.
+      stop = tick + 3 * TICK_HZ
+      for (let i = event + 1; i < ticks.length && ticks[i] < stop; i++) {
+        if (['goal', 'out', 'restart', 'control'].includes(events[i].kind)) {
+          stop = ticks[i] + Math.round(.6 * TICK_HZ)
+          break
+        }
+      }
+    }
+    stop = Math.min(end, stop)
+    if (last && tick <= last.end) {
+      if (goal) last.event = event
+      last.end = Math.max(last.end, stop)
+    } else clips.push({ event, start: Math.max(start, last?.end ?? 0), end: stop })
+  }
+  return clips
+}
 
 export function timeline<T extends Replay>(replay: T) {
   const { frames, events, seed } = replay
@@ -19,12 +59,46 @@ export function timeline<T extends Replay>(replay: T) {
   // A contact can fall between snapshots. Show its first resulting frame.
   const ticks = events.map(e => Math.min(end, Math.ceil(e.time * TICK_HZ - 1e-9)))
   const cuts = new Set(ticks.filter((_, i) => events[i].kind === 'restart'))
+  const highlights = moments(events, ticks, end)
+  let reel: Reel | undefined
   let picked = -1
 
   function seek(tick: number) {
+    reel = undefined
     picked = -1
     clock.restart(match, seed, end)
     clock.step(Math.max(0, tick))
+  }
+
+  function returnToMatch() {
+    if (!reel) return
+    const saved = reel
+    seek(saved.tick)
+    picked = saved.picked
+    clock.setPaused(!saved.resume)
+  }
+
+  function playClip({ start, end }: Clip) {
+    picked = -1
+    clock.restart(match, seed, end)
+    clock.step(start)
+    clock.setPaused(false)
+  }
+
+  function preview(clips: Clip[], resume = !clock.paused) {
+    if (!clips.length || reel) return
+    reel = { clips, index: 0, tick: clock.tick, picked, resume }
+    playClip(clips[0])
+  }
+
+  function advance(ms: number) {
+    if (clock.paused) return
+    clock.advance(ms)
+    if (reel && clock.paused) {
+      const next = reel.clips[++reel.index]
+      if (next) playClip(next)
+      else returnToMatch()
+    }
   }
 
   function jump(index: number) {
@@ -59,5 +133,8 @@ export function timeline<T extends Replay>(replay: T) {
     return { ...frame, boots }
   }
 
-  return { replay, end, clock, ticks, seek, jump, eventIndex, pose }
+  return {
+    replay, end, clock, ticks, seek, jump, eventIndex, pose, advance,
+    highlights, preview, returnToMatch, get reel() { return reel },
+  }
 }

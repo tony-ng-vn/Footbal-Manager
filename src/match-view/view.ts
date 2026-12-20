@@ -4,7 +4,7 @@ import { TICK_HZ, type Player } from '../types.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import type { Angle } from './camera.ts'
 import { displayRadius, scene } from './scene.ts'
-import { timeline } from './timeline.ts'
+import { timeline, type Clip } from './timeline.ts'
 
 type Match = ReturnType<typeof watch>
 type MatchFrame = Match['frames'][number]
@@ -92,12 +92,14 @@ export function mount() {
   const error = byId('error')
   let view: ReturnType<typeof scene>, run: ReturnType<typeof timeline<Match>>
   const camera = select('camera')
+  const highlights = button('highlights'), clips = byId('clips')
+  let resume = false
   let pending = false, last = 0, painted = -1
   const labels = new Map<string, HTMLButtonElement>()
   const hits = new Map<string, Point>()
 
   function enable(ready: boolean) {
-    for (const id of ['play', 'inspect', 'previous', 'next', 'forward', 'back']) button(id).disabled = !ready
+    for (const id of ['play', 'inspect', 'previous', 'next', 'forward', 'back', 'highlights']) button(id).disabled = !ready
     seek.disabled = subject.disabled = select('speed').disabled = events.disabled = !ready
     camera.disabled = !ready || view.flat
     for (const label of labels.values()) label.disabled = !ready
@@ -105,6 +107,7 @@ export function mount() {
   }
 
   function fail(reason: unknown) {
+    dismiss(false)
     run?.clock.setPaused(true)
     enable(false)
     error.textContent = reason instanceof Error ? reason.message : 'Unable to load this match.'
@@ -133,7 +136,7 @@ export function mount() {
     panel.hidden = !show
     button('inspect').setAttribute('aria-expanded', String(show))
     // A goal and its restart can share this tick. Keep a paused event selected.
-    if (show && !run.clock.paused) run.seek(run.clock.tick)
+    if (show && !run.clock.paused) run.clock.step(0)
     fit()
   }
 
@@ -180,6 +183,7 @@ export function mount() {
 
   function load(value: number) {
     try {
+      dismiss(false)
       const next = timeline(watch(value))
       const { players } = next.replay.frames[0]
       const previous = subject.value
@@ -248,6 +252,18 @@ export function mount() {
     const notice = finished ? 'Full time' : goal && tick / TICK_HZ - goal.time < 1.6 ? 'Goal for ' + team[goal.team] : ''
     byId('notice').hidden = !notice
     text('notice', notice)
+    const { reel } = run
+    const replaying = Boolean(reel)
+    if (highlights.classList.contains('replaying') !== replaying) {
+      byId('clip-badge').hidden = !replaying
+      const label = reel ? 'Back to match' : 'Highlights'
+      highlights.classList.toggle('replaying', replaying)
+      highlights.setAttribute('aria-label', label)
+      highlights.title = label + ' (H)'
+      text('clip-label', label)
+      byId('clip-icon').setAttribute('d', reel ? 'm10 5-7 7 7 7M3 12h18' : 'M3 6h18v14H3zM3 3h18m-11 7 5 3-5 3z')
+    }
+    if (reel) text('clip-badge', 'Replay' + (reel.clips.length > 1 ? '  ' + (reel.index + 1) + ' / ' + reel.clips.length : ''))
     if (!panel.hidden) inspect(run.replay.frames, tick, i, event)
     for (const [id, label] of labels) label.setAttribute('aria-pressed', String(!panel.hidden && id === subject.value))
     dot('spot', !panel.hidden && paused && run.ticks[index] === tick ? event?.position : undefined)
@@ -279,7 +295,9 @@ export function mount() {
     try {
       const { clock, replay } = run
       const elapsed = last ? Math.max(0, now - last) : 0
-      clock.advance(elapsed)
+      const clip = run.reel?.index
+      run.advance(elapsed)
+      if (clip !== run.reel?.index) painted = -1
       const frame = replay.frames[clock.tick], pose = run.pose()
       const i = Math.max(0, frame.players.findIndex(p => p.id === subject.value))
       view.draw(pose, elapsed, clock.paused)
@@ -318,17 +336,81 @@ export function mount() {
   }
 
   function go(tick: number) {
+    dismiss(false)
     run.seek(tick)
     refresh()
   }
+
+  function dismiss(restore = true) {
+    if (clips.hidden) return
+    clips.hidden = true
+    highlights.setAttribute('aria-expanded', 'false')
+    if (restore && resume) {
+      run.clock.setPaused(false)
+      refresh()
+    }
+  }
+
+  function showHighlights() {
+    if (run.reel) {
+      run.returnToMatch()
+      refresh()
+      return
+    }
+    if (!clips.hidden) return dismiss()
+    const tick = run.clock.tick
+    resume = !run.clock.paused
+    run.clock.step(0)
+    refresh()
+    clips.hidden = false
+    highlights.setAttribute('aria-expanded', 'true')
+    const play = (ranges: Clip[]) => {
+      dismiss(false)
+      run.preview(ranges, resume)
+      highlights.focus()
+      refresh()
+    }
+    button('reel').disabled = !run.highlights.length
+    button('reel').onclick = () => play(run.highlights)
+    button('recent').disabled = !tick
+    text('recent-label', tick < 5 * TICK_HZ ? 'Replay from kickoff' : 'Replay last 5 seconds')
+    button('recent').onclick = () => play([{ start: Math.max(0, tick - 5 * TICK_HZ), end: tick }])
+    const list = byId('moments')
+    list.replaceChildren()
+    for (const clip of run.highlights) {
+      if (run.ticks[clip.event] > tick) continue
+      const e = run.replay.events[clip.event]
+      const p = run.replay.frames[run.ticks[clip.event]].players.find(p => p.id === e.player && p.team === e.team)
+      const item = document.createElement('button')
+      const who = document.createElement('span'), what = document.createElement('strong')
+      who.textContent = p ? name(p) : team[e.team]
+      who.className = e.team ? 'away' : 'home'
+      what.textContent = e.kind === 'goal' ? 'Goal' : e.kind === 'control' ? 'Turnover' : 'Shot'
+      item.append(stamp(e.time, false), who, what)
+      item.onclick = () => play([{ start: clip.start, end: Math.min(clip.end, tick) }])
+      list.prepend(item)
+    }
+    clips.scrollTop = 0
+    highlights.focus()
+  }
+
+  highlights.onclick = showHighlights
+  function outside(e: Event) {
+    const node = e.target as Node
+    if (!clips.contains(node) && !highlights.contains(node)) dismiss()
+  }
+  document.addEventListener('pointerdown', outside)
+  document.addEventListener('focusin', outside)
 
   select('scenario').onchange = () => location.assign('/' + select('scenario').value)
   window.addEventListener('pageshow', () => { select('scenario').value = '' })
   document.addEventListener('visibilitychange', () => { last = performance.now() })
   button('play').onclick = () => {
-    if (!run.clock.paused) return go(run.clock.tick)
-    if (run.clock.tick === run.end) run.seek(0)
-    run.clock.setPaused(false)
+    if (!run.clock.paused) run.clock.step(0)
+    else {
+      if (run.clock.tick === run.end) run.seek(0)
+      run.clock.setPaused(false)
+    }
     refresh()
   }
   seek.oninput = () => go(seek.valueAsNumber)
@@ -375,6 +457,11 @@ export function mount() {
 
   document.addEventListener('keydown', e => {
     if (!run || !error.hidden || e.altKey || e.metaKey || e.ctrlKey) return
+    if (e.code === 'Escape' && (!clips.hidden || run.reel)) {
+      showHighlights()
+      highlights.focus()
+      return
+    }
     if (e.code === 'Escape' && !panel.hidden) return button('close').click()
     if ((e.target as HTMLElement).matches('input,select')) return
     if (e.code === 'Space' && (e.target as HTMLElement).matches('button,a')) return
@@ -383,7 +470,7 @@ export function mount() {
       camera.selectedIndex = (camera.selectedIndex + 1) % camera.length
       fit()
     } else {
-      const ids: Record<string, string> = { Space: 'play', KeyI: 'inspect', F3: 'inspect', KeyF: 'fullscreen', KeyR: 'apply' }
+      const ids: Record<string, string> = { Space: 'play', KeyI: 'inspect', F3: 'inspect', KeyF: 'fullscreen', KeyR: 'apply', KeyH: 'highlights' }
       if (!ids[e.code]) return
       button(ids[e.code]).click()
     }

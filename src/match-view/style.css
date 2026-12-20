@@ -166,8 +166,47 @@ body:has(#panel[hidden]) #marks { display: none }
 .events { min-width: 0 }
 .events button svg { width: 17px; stroke-width: 2.1 }
 #event { width: 0; flex: 1; font-size: 13px; border-radius: 0; padding-left: 6px; text-align: center }
-.view { justify-content: flex-end }
+.view { justify-content: flex-end; position: relative }
 #control { text-align: right }
+#highlights { padding-inline: 10px }
+#highlights[aria-expanded=true], #highlights.replaying { color: var(--accent); background: var(--raised) }
+#clip-badge {
+  position: absolute;
+  bottom: 14px;
+  left: var(--pad);
+  z-index: 3;
+  background: #0c171ef5;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-size: 12px;
+  pointer-events: none;
+}
+#clips {
+  position: absolute;
+  bottom: calc(100% + 20px);
+  right: 0;
+  width: min(285px, 100vw - 2 * var(--pad));
+  max-height: calc(100dvh - 150px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  background: #10171df7;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px #06121c55;
+}
+#clips button { width: 100%; justify-content: flex-start; padding-inline: 12px }
+#clips h2 { border-top: 1px solid var(--border); margin: 8px 0 0; padding: 14px 12px 5px }
+#reel { color: var(--accent) }
+#reel svg { fill: currentColor }
+#moments { color: var(--muted); font-size: 13px }
+#moments:empty::after { content: "No highlights yet"; display: block; padding: 10px 12px }
+#moments strong { margin-left: auto; color: white }
+#moments .home { color: var(--amber) }
+#moments .away { color: #9abbff }
 
 #panel {
   grid-area: panel;
@@ -190,6 +229,8 @@ dd { margin: 0; text-align: right; font-weight: 550 }
 .run::before { border-color: var(--accent) }
 
 @media (max-width: 935px) {
+  #clip-label { display: none }
+  #highlights { padding: 0 }
   header { gap: 10px }
   #inspect span { display: none }
   #inspect { padding: 0 }
@@ -222,9 +263,12 @@ dd { margin: 0; text-align: right; font-weight: 550 }
   #numbers span { line-height: 14px; font-size: 10px; padding: 0 4px }
   #speed { width: 76px; font-size: 13px; padding-left: 9px }
   #camera { font-size: 13px }
+  #clips { bottom: calc(100% + 52px); max-height: calc(100dvh - 200px) }
   #notice { width: max-content; top: 6px }
 }
 @media (max-width: 370px) {
+  .camera svg { display: none }
+  #camera { padding-left: 10px; padding-right: 25px; background-position: right 6px center }
   header { column-gap: 4px }
   .brand svg { width: 21px }
   .brand { font-size: 14px }
