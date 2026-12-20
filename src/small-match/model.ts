@@ -68,5 +68,7 @@ export type MatchFrame = Frame & {
   control?: string
   restart?: Restart
 }
-export type Replay = { seed: number, frames: MatchFrame[], events: MatchEvent[] }
+// Optional sub-frame points for a viewer or analyst. A post cannot be the last player.
+export type FrameImpact = { time: number, part: 'bar' | 'post', position: Frame['ball'] }
+export type Replay = { seed: number, frames: MatchFrame[], events: MatchEvent[], frameHits?: FrameImpact[] }
 export type Simulate = (options: MatchOptions) => Replay
