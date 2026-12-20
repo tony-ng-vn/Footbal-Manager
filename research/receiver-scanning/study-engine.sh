@@ -25,6 +25,8 @@ prepare_receiver_engine() {
   trial="$root/$lab"
   echo "Replaying with simulator $revision" >&2
 }
+# A later study can select its own engine without requiring the first one.
+if [[ "${BASH_SOURCE[0]}" != "$0" && "${1:-}" == --library ]]; then return 0; fi
 if [[ "${BASH_SOURCE[0]}" == "$0" && "${1:-}" == touch ]]; then
   prepare_receiver_engine "$turf_engine"
 else
