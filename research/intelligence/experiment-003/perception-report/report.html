@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Reading the defender | Football research, experiment 003</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --ink: var(--foreground, light-dark(#182332, #f2f5f7));
+    --paper: var(--background, light-dark(#fff, #121519));
+    --soft: color-mix(in srgb, var(--ink) 75%, var(--paper));
+    --rule: color-mix(in srgb, var(--ink) 18%, var(--paper));
+    --rail: color-mix(in srgb, var(--ink) 9%, var(--paper));
+    --prior: color-mix(in srgb, var(--ink) 62%, var(--paper));
+    --teal: color-mix(in srgb, var(--chart-2, light-dark(#087d72, #40daca)) 88%, var(--ink));
+    --accent-ink: color-mix(in srgb, var(--teal) 64%, var(--ink));
+    --blue: color-mix(in srgb, var(--chart-1, light-dark(#205cc6, #689af6)) 85%, var(--ink));
+    --link: color-mix(in srgb, var(--blue) 65%, var(--ink));
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    font: clamp(14px, 1.85vw, 16px)/1.47 var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif);
+    font-variant-numeric: tabular-nums;
+  }
+  main { max-width: 850px; margin-inline: auto; }
+  h1, h2, h3, p, figure, table { margin: 0; }
+  h1, h2 { text-wrap: balance; font-weight: 700; line-height: 1.12; }
+  h1 { margin: 7px 0 9px; font-size: clamp(30px, 5.7vw, 44px); letter-spacing: -.043em; }
+  h2 { margin: 6px 0 8px; font-size: clamp(21px, 3.35vw, 27px); letter-spacing: -.028em; }
+  p { text-wrap: pretty; }
+  strong, b { font-weight: 700; }
+  header > p:last-child { max-width: 78ch; color: var(--soft); font-size: 1.07em; }
+  .tag { color: var(--accent-ink); font-size: .8em; font-weight: 700; letter-spacing: .105em; text-transform: uppercase; }
+  .context { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 3px 16px; }
+  .sample, figcaption, thead, footer { color: var(--soft); font-size: .9em; }
+  section { margin-top: clamp(21px, 3.6vw, 30px); padding-top: clamp(17px, 2.8vw, 23px); border-top: 1px solid var(--rule); }
+  figure { margin-block: 16px 14px; }
+  figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; margin-bottom: 7px; }
+  figcaption b { color: var(--ink); }
+  .reading { display: grid; grid-template-columns: var(--label, 5.4em) 1fr 4.9em; gap: 10px; align-items: center; min-height: 27px; }
+  .reading span:first-child { font-size: .93em; }
+  .reading b { text-align: right; white-space: nowrap; }
+  .rail {
+    display: block;
+    height: 9px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: var(--rail);
+  }
+  .rail::before {
+    content: "";
+    display: block;
+    height: 100%;
+    width: calc(100% * var(--value) / var(--max));
+    background: var(--fill, var(--prior));
+  }
+  .history { --max: 50; }
+  .pair { display: grid; grid-template-columns: max(11.6em, 26%) 1fr; align-items: center; gap: 12px; padding-block: 8px; border-top: 1px solid var(--rule); }
+  .pair:last-child { padding-bottom: 0; }
+  h3 { font-size: 1em; }
+  .gain { display: block; color: var(--accent-ink); font-size: .95em; }
+  .pair .reading:last-child { --fill: var(--teal); }
+  .pair .reading:last-child b { color: var(--accent-ink); }
+  table { border-collapse: collapse; width: 100%; text-align: left; }
+  th, td { padding: 6px 0; vertical-align: middle; }
+  tr + tr, tbody { border-top: 1px solid var(--rule); }
+  .outcomes { --max: 2000; table-layout: fixed; margin: 10px 0 12px; }
+  .outcomes th:first-child { width: 23%; }
+  .outcomes :is(td, th):not(:first-child) { padding-left: clamp(14px, 4vw, 36px); }
+  .outcomes tbody th { font-weight: 500; }
+  .outcomes td > span { display: grid; grid-template-columns: 1fr 3.1em; align-items: center; gap: 6px; font-weight: 700; text-align: right; }
+  .outcomes td:last-child { --fill: var(--blue); }
+  .space .tag { color: var(--link); }
+  details { margin-top: 9px; font-size: .92em; color: var(--soft); }
+  summary { padding-block: 5px; cursor: pointer; font-weight: 600; color: var(--link); }
+  summary::marker { font-size: .8em; }
+  a { color: var(--link); text-underline-offset: .16em; }
+  summary:hover { text-decoration: underline; text-underline-offset: .16em; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+  details p { margin-top: 6px; }
+  .intervals { margin-block: 6px; }
+  .intervals th, .intervals td { padding-right: 8px; }
+  .intervals td { white-space: nowrap; }
+  .field {
+    --max: 1;
+    --label: 8.5em;
+    padding: 16px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius, 10px);
+    background: color-mix(in srgb, var(--teal) 4%, var(--paper));
+  }
+  .field .reading { grid-template-columns: var(--label) 1fr 5em; }
+  .field .project { --fill: var(--teal); }
+  .caution { margin-top: 7px; color: var(--soft); }
+  footer { border-top: 1px solid var(--rule); margin-top: 12px; padding-top: 11px; }
+  footer a:last-child, .unit { white-space: nowrap; }
+  @media (max-width: 615px) {
+    .pair { grid-template-columns: 1fr; gap: 4px; }
+    h3 { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; }
+    .reading { gap: 7px; }
+    .outcomes th:first-child { width: 29%; }
+    .outcomes td > span { display: flex; flex-direction: column-reverse; align-items: stretch; gap: 4px; text-align: left; }
+    .outcomes .rail { height: 7px; }
+    .field { --label: 7.2em; }
+    .sample { font-size: .86em; }
+  }
+  @media (max-width: 410px) {
+    .intervals td { white-space: normal; }
+    .intervals { font-size: .95em; }
+  }
+  @media print {
+    :root { color-scheme: light; }
+    body { font-size: 11pt; print-color-adjust: exact; }
+    section, table, figure, details { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="tag">Experiment 003</p>
+    <h1>Reading the defender</h1>
+    <p>An earlier look helped most when the passer had to infer the defender's speed and direction.
+    No player acted on a forecast, so the effect on pass completion is unknown.</p>
+  </header>
+
+  <!-- The last error column in memory/results.json is 500 ms after the last sighting. -->
+  <section aria-labelledby="memory-title">
+    <div class="context">
+      <span class="tag">Before the kick</span>
+      <span class="sample">2,000 simulated 2v1 starts</span>
+    </div>
+    <h2 id="memory-title">Where will the defender be?</h2>
+    <p>The model used the defender's last position alone or added one from 200 ms earlier.
+    The second comparison included exact velocity at each look.</p>
+    <figure class="history">
+      <figcaption><b>Mean error 500 ms after the last look</b><span>0 to 50 cm, lower is better</span></figcaption>
+      <div class="pair">
+        <h3>Position only <span class="gain">16.44 cm closer</span></h3>
+        <div>
+          <div class="reading"><span>One look</span><span class="rail" aria-hidden="true" style="--value:49.60"></span><b>49.60 cm</b></div>
+          <div class="reading"><span>Two looks</span><span class="rail" aria-hidden="true" style="--value:33.16"></span><b>33.16 cm</b></div>
+        </div>
+      </div>
+      <div class="pair">
+        <h3>With exact velocity <span class="gain">8.47 cm closer</span></h3>
+        <div>
+          <div class="reading"><span>One look</span><span class="rail" aria-hidden="true" style="--value:30.48"></span><b>30.48 cm</b></div>
+          <div class="reading"><span>Two looks</span><span class="rail" aria-hidden="true" style="--value:22.01"></span><b>22.01 cm</b></div>
+        </div>
+      </div>
+    </figure>
+    <p>On 1,000 starts with unfamiliar run timings, the gain was <strong class="unit">17.13 cm</strong> with position alone.
+    With exact velocity, it fell to <strong class="unit">4.98 cm</strong>, just below the <span class="unit">5 cm</span> target.</p>
+    <details>
+      <summary>Timing, uncertainty and less precise positions</summary>
+      <p>The passer saw the defender's exact position at 400 ms.
+      The two-look model also used the sighting at 200 ms.
+      The approach began at 500 ms.
+      All forecasts targeted 900 ms, while kicks ranged from 685 to 1,127 ms.</p>
+      <p>The models learned from 4,000 separate starts.
+      The study required a mean error reduction of at least 5 cm and a paired 95% interval above zero in both tests.
+      The table shows those approximate intervals.</p>
+      <table class="intervals">
+        <thead><tr><th scope="col">Information</th><th scope="col">Original timings</th><th scope="col">Unfamiliar timings</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Position only</th><td>14.74 to 18.13 cm</td><td>14.72 to 19.55 cm</td></tr>
+          <tr><th scope="row">With velocity</th><td>7.71 to 9.23 cm</td><td>3.76 to 6.19 cm</td></tr>
+        </tbody>
+      </table>
+      <p>Rounding positions to the nearest 10 cm on the same 1,000 starts reduced the position-only gain to 14.64 cm.
+      With exact velocity still available, adding the earlier reading increased error by 2.34 cm.</p>
+      <p>Even perfect readings left the defender's plan hidden.
+      In 200 pilot pairs, runs lasting 400 and 800 ms looked identical at the last sighting.
+      By 900 ms, the two positions were 75.28 cm apart on average.</p>
+    </details>
+  </section>
+
+  <!-- In space/results.json, the nearer runner defended in every confirmation start. -->
+  <section class="space" aria-labelledby="space-title">
+    <div class="context">
+      <span class="tag">After the kick</span>
+      <span class="sample">2,000 different 2v1 starts</span>
+    </div>
+    <h2 id="space-title">Does a touch mean control?</h2>
+    <p>The defender touched the pass first <strong>758 times</strong> and kept it <strong>417 times (55%)</strong>.
+    The receiver recovered 173 deflections.
+    Neither runner controlled the remaining 168 balls.</p>
+    <table class="outcomes" aria-label="Observed results for all 2,000 starts, with each bar scaled from zero to 2,000">
+      <thead>
+        <tr><th scope="col">Of 2,000 starts</th><th scope="col">Next touch</th><th scope="col">Final control</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Defender</th>
+          <td><span><i class="rail" aria-hidden="true" style="--value:758"></i>758</span></td>
+          <td><span><i class="rail" aria-hidden="true" style="--value:417"></i>417</span></td>
+        </tr>
+        <tr>
+          <th scope="row">Receiver</th>
+          <td><span><i class="rail" aria-hidden="true" style="--value:1242"></i>1,242</span></td>
+          <td><span><i class="rail" aria-hidden="true" style="--value:1415"></i>1,415</span></td>
+        </tr>
+        <tr>
+          <th scope="row">Neither runner</th>
+          <td><span><i class="rail" aria-hidden="true" style="--value:0"></i>0</span></td>
+          <td><span><i class="rail" aria-hidden="true" style="--value:168"></i>168</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <p>From the first view of the moving ball, the model estimated the chance that the defender would touch it next.
+    Its Brier score fell from <strong>0.1576</strong> for current motion alone to <strong>0.1272</strong> with turns and acceleration included.
+    Lower scores mean smaller probability errors.</p>
+    <details>
+      <summary>What the passer saw and how control was scored</summary>
+      <p>Here the passer began the approach immediately.
+      The simulator supplied exact positions, velocities and the direction each runner faced.
+      The defender was always the nearer runner along the ball's path.</p>
+      <p>The model projected the ball's path for up to 2.5 seconds.
+      It ignored collisions and assumed zero spin.
+      Picking whoever could arrive first gave the wrong answer about a defender touch on 674 of 2,000 starts.</p>
+      <p>Both probability forecasts learned from 4,000 separate starts.
+      Adding reach lowered the mean squared probability error by 0.0304 (paired 95% interval 0.0240 to 0.0368).
+      In the 108 starts with the highest estimates, the model gave the defender an average 86% chance of touching the ball next.
+      The observed rate was 80%.</p>
+      <p>The last player to touch the ball needed to keep it close, low and moving slowly relative to them for at least 200 ms.
+      The drill ended at control or six seconds.
+      The saved counts group passer recoveries and loose balls together under neither runner.</p>
+    </details>
+  </section>
+
+  <!-- The match-weighted means in evidence/field.md are rounded to millimetres here. -->
+  <section class="field" aria-labelledby="field-title">
+    <div class="context">
+      <span class="tag">External check</span>
+      <span class="sample">DFL tracking, seven matches</span>
+    </div>
+    <h2 id="field-title">What do real matches show?</h2>
+    <p>The check compared holding the last position with projecting a straight run from two recorded positions.
+    Each match counted equally across 661 short samples.</p>
+    <figure>
+      <figcaption><b>Mean error 480 ms ahead</b><span>0 to 1 m, lower is better</span></figcaption>
+      <div class="reading"><span>Hold position</span><span class="rail" aria-hidden="true" style="--value:0.973"></span><b>0.973 m</b></div>
+      <div class="reading project"><span>200 ms apart</span><span class="rail" aria-hidden="true" style="--value:0.182"></span><b>0.182 m</b></div>
+      <div class="reading project"><span>40 ms apart</span><span class="rail" aria-hidden="true" style="--value:0.172"></span><b>0.172 m</b></div>
+    </figure>
+    <p>Using positions <span class="unit">200 ms</span> apart lowered average error in every match but made 68 of 661 predictions worse.
+    A <span class="unit">40 ms</span> gap beat a <span class="unit">200 ms</span> gap in five matches.</p>
+    <p class="caution">Fixed samples may favor certain players, and smoothing may use later frames.
+    Tracking cannot show what players saw or how long they remembered it.</p>
+    <details>
+      <summary>How does this compare with the simulation?</summary>
+      <p>The closest simulation check also projected motion from two positions 200 ms apart.
+      That reduced error from 122.76 cm to 73.18 cm compared with holding the last position.
+      Both tests favored using motion, but their runners, time horizons and measurement methods differ.</p>
+      <p>The tracking check used three fixed file samples per match, with one sample yielding no player windows.
+      Nearby windows can come from the same player.
+      The sample does not identify defenders or whether the ball was in play.</p>
+    </details>
+    <footer>
+      Deutsche Fussball Liga (DFL) supplied the coordinates in <a href="https://doi.org/10.1038/s41597-025-04505-y">Bassek, Rein, Weber and Memmert (2025)</a>, <a href="https://doi.org/10.6084/m9.figshare.28196177.v1">dataset version 1</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      The analysis sampled the coordinates and aggregated forecast errors.
+    </footer>
+  </section>
+</main>
+</body>
+</html>
