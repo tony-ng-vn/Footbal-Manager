@@ -13,7 +13,8 @@ In the [earlier sighting test](../research/intelligence/stopping/results/early-t
 With immediate starts available, an [earlier position](../research/intelligence/stopping/lead-in/README.md) gained 15 and lost eight net receptions in two unfamiliar groups of 20,000.
 Neither result established a gain.
 On a separate sample, [finer timing](../research/intelligence/stopping/finer-starts/README.md) also failed to establish a consistent gain.
-Test whether observing an opponent on earlier plays can inform the next decision.
+In the [opponent history study](../research/intelligence/stopping/opponent-history/README.md), observing earlier plays improved timing against stable tendencies and hurt against independent reactions.
+Test whether the passer can learn from ordinary attempts without a dedicated first pass.
 Keep the saved comparisons separate from gameplay.
 The [pilot workflow](../README.md#research-pilots) trains offline and leaves gameplay unchanged.
 The [projected student](../research/experiments/protocol.md#final-projection-result) gained seven passes on 4,000 familiar starts and lost two on 3,000 unfamiliar starts.
@@ -27,6 +28,8 @@ The timing workflow has scored 300000-301999 and 720000-726999.
 Use its [saved weights](../research/experiments/README.md#reproduce-a-result) to replay those openings.
 The earlier sighting study used 73000000-73009999 across three matched groups.
 Use the [saved approach times](../research/intelligence/stopping/results/early-transfer/README.md#reproduce-the-comparison) to replay those choices without fitting.
+The position and timing studies used 74040000-74059999 and 75040000-75059999.
+The [opponent history replay](../research/intelligence/stopping/opponent-history/README.md#reproduce-the-comparison) covers 76100000-76291999.
 At handoff, link the [experiment record](../research/experiments/README.md) and give the commit, exact command, verified result, remaining uncertainty and next decision.
 Keep new evidence separate from agreed gameplay changes.
 
