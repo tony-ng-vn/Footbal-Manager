@@ -20,8 +20,9 @@ Before changing pass mechanics, check the separate [movement](../research/intell
 Before starting parallel work, share the branch, owner, files, seed ranges and CPU budget.
 Check other worktrees and active runs before generating a dataset.
 The timing workflow has scored 300000-301999 and 720000-726999.
-The earlier sighting study also used 73000000-73009999 across three matched groups.
 Use its [saved weights](../research/experiments/README.md#reproduce-a-result) to replay those openings.
+The earlier sighting study used 73000000-73009999 across three matched groups.
+Use the [saved approach times](../research/intelligence/stopping/results/early-transfer/README.md#reproduce-the-comparison) to replay those choices without fitting.
 At handoff, link the [experiment record](../research/experiments/README.md) and give the commit, exact command, verified result, remaining uncertainty and next decision.
 Keep new evidence separate from agreed gameplay changes.
 
