@@ -7,6 +7,7 @@ import type { Outcome } from '../drill.ts'
 import { learned } from '../frozen.ts'
 import { interval, paired, summary } from '../stats.ts'
 import { candidate, selected } from './frozen.ts'
+import { losses } from './loss.ts'
 import { matched, type Arm } from './matched.ts'
 import { compare, save, seeds, type Condition } from './scenarios.ts'
 
@@ -29,9 +30,8 @@ function run(condition: Condition, first: number, n: number, retainFor = .6) {
   for (const seed of seeds) trials['fit' + seed] = { gaze: () => candidate(seed) }
   const a = matched(first, n, condition, trials, retainFor)
   const chosen = a['fit' + selected]
-  const oldLoss = n - a.old.filter(kept).length, newLoss = n - chosen.filter(kept).length
+  const risk = losses(a.old, chosen)
   const oldGaze = compare(a.old, a.oldTrack), vsTrack = compare(chosen, a.track)
-  const lossTest = interval(chosen.map((o, i) => (1 - kept(a.old[i])) - 10 * (1 - kept(o))))
   const gazeTest = interval(chosen.map((o, i) =>
     (kept(o) - kept(a.track[i])) - 10 * (kept(a.old[i]) - kept(a.oldTrack[i]))))
   const total = compare(chosen, a.old)
@@ -41,7 +41,7 @@ function run(condition: Condition, first: number, n: number, retainFor = .6) {
   })
   const stats = Object.fromEntries(Object.entries(a).map(([key, obs]) => [key, summary(obs)]))
   const tenfold = {
-    oldLoss, newLoss, factor: newLoss ? oldLoss / newLoss : null, lossTest, supported: lossTest.lower > 0,
+    ...risk,
     gazeTest, gazeSupported: oldGaze.pp > 0 && gazeTest.lower > 0,
   }
   const name = retainFor === .6 ? condition : 'longer'
@@ -53,7 +53,7 @@ function run(condition: Condition, first: number, n: number, retainFor = .6) {
     receive: paired(chosen, a.old, 'received'), clean: paired(chosen, a.old, 'clean'),
     intercept: paired(chosen, a.old, 'intercepted') }
   save(name, { condition, first, n, retainFor, selected, tenfold, contrasts, perFit, arms: stats })
-  console.log(name, { n, oldLoss, newLoss, tenfold: tenfold.supported, gaze: vsTrack.pp,
+  console.log(name, { n, oldLoss: risk.oldLoss, newLoss: risk.newLoss, tenfold: tenfold.supported, gaze: vsTrack.pp,
     previous: contrasts.vsPrevious.pp, saved: vsTrack.saved, lost: vsTrack.lost })
 }
 

@@ -8,6 +8,7 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
 fi
 study_engine=252d4c485b63cfd099ab0a80bffb1fb74bfeaf61
 contact_engine=3b386eefb6eeef0dd50c6bfece8eef5c057b8e79
+turf_engine=a3c46b2baef40db2ee0b0a96daccbeef7685ec97
 mkdir -p artifacts
 fixture=$(mktemp -d artifacts/receiver-physics.XXXXXXXX)
 trap 'rm -rf -- "$fixture"' EXIT

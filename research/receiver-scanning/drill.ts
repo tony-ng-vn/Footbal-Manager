@@ -40,8 +40,11 @@ export function opening(seed: number, panel: Panel = 'standard') {
 export type Start = ReturnType<typeof opening> & { approach?: number }
 type Frame = { tick: number, players: Runner[], ball: Point, boots: Point[], mind: Mind, look: Look, intent: Intent }
 type Event = { time: number, who: number, kind: 'touch' | 'strike' | 'control' | 'out', speed?: number }
+export type Contact = Pick<typeof import('../../src/small-match/ankle.ts'), 'recover' | 'yieldToBall'> & {
+  beforeKick: boolean
+}
 type Options = { record?: boolean, plan?: typeof receive, response?: Response, forgetDefender?: boolean,
-  centralRival?: boolean, retainFor?: number }
+  centralRival?: boolean, retainFor?: number, contact?: Contact }
 export type Scan = { at: number, side: Look, back: number | null, blind: number }
 const point = ({ x, y }: Point) => ({ x, y })
 
@@ -56,6 +59,8 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
   const move = motor(), defend = marker(start.press), remember = memory(lens.delayTicks, options.forgetDefender)
   let boots: Boot[] = players.map(p => ({ ...shift(p, p.facing, OFFSET), swing: 0, plant: -1, phase: 0 }))
   const spent = new Set<number>()
+  const { contact } = options
+  const ankles = contact ? new Map<number, Point>() : undefined
   const events: Event[] = [], frames: Frame[] = []
   let gaze = self.facing, look: Look = 0
   let kick: number | null = null, touch: number | null = null, rival: number | null = null
@@ -110,7 +115,9 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
       const step = tick * substeps + i
       const previous = boots
       boots = move(players, intents)
-      const result = stepBall(ball, players, intents, { start: previous, end: boots, spent }, last === 2 ? 1 : 0)
+      if (contact && ankles?.size) contact.recover(ankles, boots, ball, previous)
+      const feet = { start: previous, end: boots, spent, ankles }
+      const result = stepBall(ball, players, intents, feet, last === 2 ? 1 : 0)
       ball = result.ball
       end = (step + 1) / hz
       for (const hit of result.contacts) {
@@ -128,6 +135,7 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
         events.push({ time: (step + result.exit.fraction) / hz, who: players[last]?.number ?? 0, kind: 'out' })
         break
       }
+      if (contact && ankles && (last >= 0 || contact.beforeKick)) contact.yieldToBall(ankles, boots, ball)
       if (touch !== null && firstGap === null && end >= touch + .2) firstGap = gap(self, ball.position)
       if (last < 1) continue
       // Same sustained control diagnostic as small-match/engine.ts.

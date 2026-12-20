@@ -198,3 +198,10 @@ Compare the paired retention gains under both solvers, their difference and the 
 Report any reversal.
 This is a transfer check only.
 No new selection or fitting.
+
+Main advanced again before the replication began.
+Include a third arm at a3c46b2 with the updated ground motion, stationary ball clearance and swing rearming.
+Keep the same players, openings and tests as above.
+This adds 112,000 plays, for a total cap of 336,000.
+All comparisons across solvers are paired by opening.
+Use no physics or sight adjustments in response to replication results.
