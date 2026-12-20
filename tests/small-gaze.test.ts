@@ -95,3 +95,22 @@ test('a copied match replays an unfinished gaze turn with the same beliefs, deci
   assert.ok(original.views[0].gaze !== undefined)
   assert.deepEqual(run(structuredClone(snapshot)), original)
 })
+
+test('peripheral width and the achieved bearing both constrain the same image', () => {
+  function look(peripheral: number) {
+    const views: Belief[] = []
+    const decide = makeBrain(support, {
+      peripheral, attention: () => Math.PI / 2, observe: v => views.push(v),
+    })()
+    for (let tick = 0; tick < 2; tick++) {
+      decide({ ...scene(tick), others: [runner('outlet', -3, 4)] })
+    }
+    return views
+  }
+  const wide = look(-.15), narrow = look(.15)
+  assert.deepEqual(wide[0], narrow[0])
+  assert.equal(wide[0].others.length, 0)
+  assert.equal(wide[1].gaze, narrow[1].gaze)
+  assert.deepEqual(wide[1].others.map(p => p.id), ['outlet'])
+  assert.equal(narrow[1].others.length, 0)
+})

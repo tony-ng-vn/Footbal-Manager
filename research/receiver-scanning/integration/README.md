@@ -29,6 +29,11 @@ Give the same option to `play` for an unobserved match.
 Omit it to reproduce the ordinary match.
 For one side or a custom controller use `makeBrain(support, { attention, observe })` in [the player](../../../src/small-match/player.ts).
 Each call to the returned factory creates a separate player.
+A `peripheral` option on `makeBrain` shifts the cosine threshold of the existing field of view.
+Positive offsets narrow the cone.
+The default offset is zero.
+At the lower level, `makeSensor(memory, peripheral, gaze)` receives the offset separately from the current bearing.
+The trial below used zero for every player.
 
 ## How the connection works
 

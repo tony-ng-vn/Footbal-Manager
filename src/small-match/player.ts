@@ -2,9 +2,9 @@ import { OFFSET } from '../possession.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { contactDistance, field, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
-import { turn, type Attention, type GazeMemory } from './perception/gaze.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, roll, type SensorMemory } from './perception/sight.ts'
+import { turn, type Attention, type GazeMemory } from './perception/gaze.ts'
 
 type Ball = NonNullable<Belief['ball']>
 type Seen = Belief['others'][number]
@@ -25,7 +25,10 @@ export function playerMemory(): Memory {
   return { sensor: { runners: new Map() }, runs: runMemory() }
 }
 
-type Options = { observe?: (belief: Belief) => void, adapt?: boolean, release?: Release, attention?: Attention }
+type Options = {
+  observe?: (belief: Belief) => void, adapt?: boolean, release?: Release
+  attention?: Attention, peripheral?: number
+}
 const plantDistance = .96
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
 const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
@@ -191,10 +194,11 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Int
   return { ...kick, facing, target }
 }
 
-export function makeBrain(support: Support, { observe, adapt = true, release, attention }: Options = {}) {
+export function makeBrain(support: Support, options: Options = {}) {
+  const { observe, adapt = true, release, attention } = options
   return (memory = playerMemory()): ReturnType<Brain> => {
     const gaze = attention ? (memory.gaze ??= {}) : undefined
-    const look = makeSensor(memory.sensor, gaze)
+    const look = makeSensor(memory.sensor, options.peripheral, gaze)
     const readRuns = adapt ? makeRunReader(memory.runs) : undefined
     let { scan, commitment, requesting } = memory
     function decide(belief: Belief): Intent {
