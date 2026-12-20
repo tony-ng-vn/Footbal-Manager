@@ -116,3 +116,27 @@ The simpler alternatives fell outside the allowance of 28.8.
 The forest won in each training run.
 Seed 127 kept 4623 of 4800 and is the frozen challenger for independent validation.
 The [checkpoint](results/model.json) includes all three forest fits.
+
+## Validation and confirmation plan
+
+On the 8000 validation starts, the selected candidate rescued 218 passes and spoiled 96 versus tracking with the same movement.
+The pooled gain was 1.53 points with a paired interval from 1.09 to 1.96.
+It retained one more than the previous gaze on standard starts and four fewer under combined limits, both inside the specified tolerance.
+The [validation](results/validation.json) passed.
+Use forest 127 with the revised movement for confirmation, including every stress test, without tuning.
+
+Use 12,000 starts each for standard and combined limits.
+Use 4000 each for a cutting defender, a following defender, the short fast pass, the sprinting passer, slower gaze, an off-centre approach, the uninformative opening and a half-turn of the whole field.
+Keep that order, starting at 55800000 with a spacing of 10000.
+For the uninformative opening start the passer directly behind the stationary ball and have them approach the contact point from there.
+The first image cannot reveal the chosen side, but subsequent motion can.
+As a sensitivity check, extend the retention requirement from 0.6 to 1.2 s on 4000 new standard starts from 55900000, allowing another 0.6 s on the trial clock.
+
+Pair every arm on each opening and check strike events match, including their time and speed.
+Use an independent random gaze sequence per start.
+Cross old and new gaze with both receiving plans, and include all three frozen fits under the new movement.
+Report how much of the gain survives with gaze disabled, with the previous gaze and with only the gaze changed.
+Also remove the pressure response, while continuing to run the candidate and tracking policies.
+This tests whether a look helps simply because it changes ball observations.
+The primary tests are standard and combined under the original horizon.
+All other contrasts are descriptive.
