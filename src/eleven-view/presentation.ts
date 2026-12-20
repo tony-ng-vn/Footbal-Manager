@@ -7,7 +7,7 @@ import { TICK_HZ } from '../types.ts'
 import type { Archive } from '../eleven/recording.ts'
 import type { Fixture } from '../eleven/match.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
-import { cameraTrack, type View } from './camera.ts'
+import { cameraTrack, inspectionCamera, type View } from './camera.ts'
 
 // Decode only the current strip. The warm-up overlap supplies cadence, contact
 // lead-in and camera lookahead. Never interpolate players across a half-time cut.
@@ -40,10 +40,10 @@ export async function presentation(canvas: HTMLCanvasElement, archive: Archive, 
   ball.name = 'Match ball'
   let current: ReturnType<typeof strip> | undefined
   let camera: Camera
-  let shot: (time: number) => Camera
+  let shot: ((time: number) => Camera) | undefined
   let width = 0, height = 0, angle: View | undefined, goalEnd = 1
   const projected = new Vector3()
-  function draw(at: number, view: View, crossing?: MatchEvent) {
+  function draw(at: number, view: View, crossing?: MatchEvent, inspection?: DOMRect) {
     // Score and controls use the result tick. Hold the last pre-placement
     // camera and the real fractional pose at the instant of the crossing.
     const tick = crossing ? Math.min(at - 1e-6, crossing.time * TICK_HZ) : at
@@ -68,9 +68,13 @@ export async function presentation(canvas: HTMLCanvasElement, archive: Archive, 
     if (resized || reload || view !== angle) {
       if (view !== angle && view === 'Behind goal') goalEnd = Math.sign(pose.ball.x) || 1
       angle = view
-      shot = cameraTrack(current.frames, pitch, width / height, view, goalEnd, current.reel.cuts)
+      shot = undefined
     }
-    camera = shot(t)
+    if (inspection) camera = inspectionCamera(pitch, width, height, inspection)
+    else {
+      shot ??= cameraTrack(current.frames, pitch, width / height, view, goalEnd, current.reel.cuts)
+      camera = shot(t)
+    }
     cast.update(pose, camera, height)
     ball.position.set(pose.ball.x, pose.ball.z + displayRadius, pose.ball.y)
     renderer.render(world, camera)

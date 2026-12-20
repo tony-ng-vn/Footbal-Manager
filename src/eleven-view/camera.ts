@@ -6,6 +6,17 @@ import type { Pitch } from '../small-match/model.ts'
 export type View = 'Broadcast' | 'Wide' | 'Tactical' | 'Touchline' | 'Behind goal'
 const { clamp, lerp } = THREE.MathUtils
 
+// Frame the pitch inside the free part of the screen. Let the same scene
+// continue behind the controls, with room for a selection ring on the line.
+export function inspectionCamera(pitch: Pitch, width: number, height: number,
+  area: Pick<DOMRect, 'x' | 'y' | 'width' | 'height'>) {
+  const inset = 16
+  const w = Math.max(1, area.width - 2 * inset), h = Math.max(1, area.height - 2 * inset)
+  const camera = fixed('Wide', w / h, w / h < .95, pitch)()
+  camera.setViewOffset(w, h, -area.x - inset, -area.y - inset, width, height)
+  return camera
+}
+
 // Camera information stays on the viewing side. A short symmetric filter on
 // the recording is independent of frame rate, pause and direction of travel.
 export function cameraTrack(frames: Frame[], pitch: Pitch, aspect: number, angle: View, end: number,
