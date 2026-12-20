@@ -53,3 +53,48 @@ The early look saved 139 and lost 81 retained receptions.
 With no steering it saved one and lost one.
 An unconditional deeper approach did not beat the tracking comparison.
 All 60000 runs took 18.87 wall seconds locally with one low-priority Node process.
+
+## Practice and model comparison
+
+Use three disjoint sets of 6000 openings starting at 47100000, 47120000 and 47140000.
+Use independent exploration and fit seeds 17, 41 and 73.
+Compare a context-free return, a shallow decision tree and a small forest on 3000 validation starts from 47200000.
+Retain the simpler method within 0.25 percentage points of the best three-run mean on validation.
+A validation result can motivate a diagnosis, never a change to already opened test panels.
+Keep the first fit and disclose any additional comparisons.
+Do not train on fixed strategy labels or on results from the pre-training check.
+
+The collector replays each legal prefix and changes just the current 200 ms command.
+It tries both shoulders and centre, then tracks the ball for the rest of each comparison.
+The same continuation is used for every action.
+Subsequent choices are unrestricted in validation and evaluation.
+The collector mixes tracking and random prefixes so it visits off-centre states.
+The input history also records recent empty views.
+A common scorer evaluates both directions in reflected coordinates.
+If neither advantage is positive, track.
+If both are equally positive, choose positive yaw (the right shoulder when facing the passer).
+With the defender initially hidden, the opening provides no side cue.
+A preferred first side in this symmetric setting cannot by itself demonstrate learning.
+
+Use the top validation fit of the selected family for a single inspectable player, breaking ties by seed order.
+Report every fit separately on the same confirmation starts.
+The main comparison is retention against tracking on 12000 new starts beginning at 47300000.
+Require a gain of at least one point with a positive paired 95% lower bound to claim a useful effect in this drill.
+Separately require a positive lower bound against the early fixed look to claim an advantage over that rule.
+Treat all other endpoints and subgroups as diagnostics.
+Use new 4000-start panels beginning at 47400000, 47500000, 47600000, 47700000 and 47800000 for cutting across, following behind, shorter faster passes, slower gaze, and the sprinting passer respectively.
+Do not change any policy after seeing these panels.
+Keep the models offline independent of threshold outcomes.
+
+## Frozen before confirmation
+
+The [validation comparison](results/validation.json) selected the nine-tree forest.
+The depth-six tree fell 23 successes behind in 9000 validation decisions across fits, just outside the simplicity margin of 22.5.
+The 9000 outcomes share 3000 starts.
+Use seed 41 as the representative [checkpoint](results/model.json).
+Do not change it based on the magnitude or direction of the confirmation contrast.
+A one-command limit, randomized side, a schedule copied from unrelated validation starts, disabled steering and removal of unseen defender tracks are diagnostic interventions on the primary panel.
+Include a second random control that requests one look at a random time.
+Record whether an empty first view changes the next shoulder chosen.
+Split the primary panel by opening visibility and by the visible gap between ball and passer (below 1.5 m, 1.5 to 2 m, above 2 m).
+A difference in any of these subsets is descriptive.

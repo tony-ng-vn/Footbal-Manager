@@ -35,7 +35,7 @@ export function summary(outcomes: Outcome[]) {
     settledTouch: count(o => o.touch !== null && o.control !== null && o.control - o.touch <= .35),
     observedDefender: count(o => o.knew), blindSeconds: mean(outcomes.map(o => o.blindFrames / 20)),
     scanned: count(o => o.scans.length > 0), turns: scans.length, returns: complete.length,
-    left: scans.filter(s => s.side === 1).length, strictReturns: complete.filter(s => s.blind > 0).length,
+    right: scans.filter(s => s.side === 1).length, strictReturns: complete.filter(s => s.blind > 0).length,
     turnsPerSecond: scans.length / seconds, duration: mean(complete.map(s => s.back! - s.at)),
     firstScan: mean(outcomes.filter(o => o.scans.length).map(o => o.scans[0].at)),
     beforeKick: outcomes.reduce((n, o) => n + o.scans.filter(s => o.kick !== null && s.at < o.kick).length, 0),
