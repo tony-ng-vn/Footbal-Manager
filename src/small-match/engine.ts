@@ -8,7 +8,7 @@ import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, MatchOptions
 import { createOffside, type OffsideState } from './rules/offside.ts'
 import { attacks, directExit, indirect, kickoff, waitForRestart, type Placement } from './rules/boundary.ts'
 import { bootHeight, clearPosts, recover, separated, yieldToBall, type Ankles } from './ankle.ts'
-import { stepBall } from './rules/contact.ts'
+import { goalThreat, stepBall } from './rules/contact.ts'
 
 const substeps = Math.round(1 / (TICK_HZ * DT))
 // Divide once, as for observation ticks. Multiplying by the rounded DT can
@@ -150,7 +150,6 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
       }
       const result = stepBall(ball, players, intents, { start: before, end: boots, spent, ankles },
         last?.team ?? restart!.team, restart, pitch, home)
-      const incoming = ball.velocity
       ball = result.ball
       let whistle = Infinity
       for (const contact of result.contacts) {
@@ -175,12 +174,14 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
           const back = (1 - fraction) * DT
           const at = players.map(q => ({ ...q, x: q.x - q.vx * back, y: q.y - q.vy * back }))
           const direction = attacks(p.team, home)
-          const toLine = (-direction * pitch.length / 2 - position.x) / incoming.x
-          // A driven clearance on a goal-bound ball can still be a save.
-          const save = toLine > 0 && toLine < 1.5 &&
-            Math.abs(position.y + toLine * incoming.y) <= pitch.goalWidth / 2
+          // A controlled clearance can glance off a loaded foot. Neither
+          // proximity nor a request by itself makes a deflection deliberate.
+          const deliberate = kind === 'strike' ||
+            (control === p.id && contact.prepared && intents[index].swing > 0)
+          const save = deliberate && offside.pending[p.team ? 0 : 1].size > 0 &&
+            goalThreat(contact.incident, direction, pitch, fraction)
           if (offside.touch({ players: at, player: at[index], ball: position, direction,
-            deliberate: kind === 'strike', save, restart: restart?.kind })) infringement = 'offside'
+            deliberate, save, restart: restart?.kind })) infringement = 'offside'
         }
         if (infringement && period) {
           whistle = fraction
