@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { advance } from '../src/physics/motion.ts'
+import { advance, spinDecay } from '../src/physics/motion.ts'
 import { DT, GRAVITY, RADIUS, type Ball, type Environment } from '../src/physics/types.ts'
 
 const dry: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
@@ -89,4 +89,24 @@ test('backspin cannot hide a descending turf crossing within a tick', () => {
   clear.position.z = 0.001
   assert.equal(advance(clear, dry), false)
   assert.ok(clear.position.z > 0.001)
+})
+
+test('spin decay stays on the physical curve across fractional steps', () => {
+  for (const rate of [.12, 2.4]) for (let i = 0; i <= 1024; i++) {
+    const h = DT * i / 1024
+    assert(Math.abs(spinDecay(rate, h) - Math.exp(-rate * h)) <= Number.EPSILON)
+  }
+  assert.equal(spinDecay(2.4, 1), Math.exp(-2.4))
+})
+
+test('a partial flight preserves spin across Node and browser replays', () => {
+  // This flight interval ended in a landing. Native exp differed by one
+  // bit between Node and Chrome, and the next recovery diverged.
+  const interval = .0033357855024626977
+  const ball = shot(1, 0, 1, -1)
+  ball.position.z = 1
+  advance(ball, dry, interval)
+  // Reference rounded from exp(-.12 * interval) at 28 decimal digits.
+  assert.equal(ball.spin.y, .9995997858467628)
+  assert.equal(ball.spin.z, -ball.spin.y)
 })

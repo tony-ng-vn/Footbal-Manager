@@ -27,7 +27,7 @@ type Feet = { start: Boot[], end: Boot[], spent: Set<number>, ankles?: Ankles }
 function travel(ball: Ball, duration: number) {
   const next = { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
   advance(next, turf, duration)
-  // Turf spin decay uses the runtime exponential.
+  // Keep vertical spin at the same precision between contact substeps.
   next.spin.z = Math.fround(next.spin.z)
   return next
 }
