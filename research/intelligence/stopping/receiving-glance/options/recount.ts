@@ -12,6 +12,8 @@ import type { opening } from '../replay.ts'
 import { optionsFor } from '../visibility.ts'
 import { probe } from './probe.ts'
 import { summarize, type Contrast } from './summary.ts'
+import { observer } from '../choice/observe.ts'
+import { score, type Ranked } from '../choice/score.ts'
 
 type Direction = 1 | -1
 type Opening = ReturnType<typeof opening>
@@ -32,12 +34,14 @@ function checkView({ gaze, ball, others }: Belief, saved: Snapshot['parent']) {
   assert.equal(JSON.stringify(compact), JSON.stringify(saved))
 }
 
-function recount({ seed, games }: Opening): Contrast[] {
+function recount({ seed, games }: Opening, choices: Ranked[]): Contrast[] {
   return fixtures(seed).flatMap(({ press, team, fixture }, i) => {
     const game = games[i], history = [], pairs: Pair[] = []
     assert(game.press === press && game.team === team)
+    const choicesAtBall = observer(fixture, team, game.rows.map(({ player, tick }) => ({ player, tick })))
     for (const { sample, inputs, actual, shadows } of play(fixture, team, 60 * TICK_HZ, { shadow: true })) {
       history.push(stamp(sample, inputs, actual))
+      choicesAtBall.watch(sample.frame.tick, sample.events, inputs, actual, shadows)
       for (const row of game.rows) {
         const ms = (sample.frame.tick - row.tick) * 1000 / TICK_HZ
         if (ms !== 50 && ms !== 250) continue
@@ -57,6 +61,7 @@ function recount({ seed, games }: Opening): Contrast[] {
     assert.equal(pairs.length, game.rows.length * 2)
 
     // Only now, after the entire fixture, compare observations.
+    for (const choice of choicesAtBall.read()) choices.push({ seed, press, team, ...choice })
     const direction = attacks(team, fixture.homeDirection)
     const checks = {
       direction,
@@ -77,11 +82,15 @@ assert.equal(trace, '670142f91ec33ceb649c97caea6b7ef3d39ac8f2153b2c63ae9235b1eb0
 const openings: Opening[] = raw.toString().trimEnd().split('\n').map(line => JSON.parse(line))
 const seeds = openings.map(o => o.seed)
 assert.deepEqual(seeds, Array.from({ length: 8 }, (_, i) => 78700000 + i))
+const choices: Ranked[] = []
 const rows = openings.flatMap(o => {
-  const result = recount(o)
+  const result = recount(o, choices)
   console.log('Verified', o.seed, result.length, 'pairs of observations')
   return result
 })
 const groups = summarize(rows, seeds)
+const decisions = score(choices, rows, openings)
+writeFileSync(join(folder, 'choices.json'), JSON.stringify(choices) + '\n', { flag: 'wx' })
+writeFileSync(join(folder, 'decisions.json'), JSON.stringify({ trace, decisions }, null, 2) + '\n', { flag: 'wx' })
 writeFileSync(join(folder, 'pairs.json'), JSON.stringify(rows) + '\n', { flag: 'wx' })
 writeFileSync(join(folder, 'options.json'), JSON.stringify({ trace, groups }, null, 2) + '\n', { flag: 'wx' })
