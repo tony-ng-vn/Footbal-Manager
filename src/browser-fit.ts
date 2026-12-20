@@ -15,7 +15,13 @@ function example(seed:number) {
   return {x:reflect(passInput(world)),y}
 }
 
-export function* fit() {
+export type Update = {
+  step:number, batch:number, loss:number, gradient:number,
+  before:number, after:number, mean:number, square:number,
+  p:number, y:number, h:number, z:number
+}
+
+export function* fit(trace?: (u:Update)=>void) {
   const random = rng(17)
   const weights = structuredClone(initial)
   const {w1,b1,w2,b2} = weights
@@ -45,8 +51,10 @@ export function* fit() {
     for(let start=0;start<train.length;start+=128){
       const batch=train.slice(start,start+128)
       const g=zeros()
+      let batchLoss=0
       for(const {x,y} of batch){
-        const {hidden,scores}=forward(weights,x)
+        const {hidden,scores,logits}=forward(weights,x)
+        if(trace) logits.forEach((z,i)=>batchLoss+=Math.max(z,0)-y[i]*z+Math.log1p(Math.exp(-Math.abs(z))))
         const d=scores.map((s,i)=>(s-y[i])/(2*batch.length))
         const n=hidden.length
         for(let i=0;i<2;i++){
@@ -59,6 +67,9 @@ export function* fit() {
           for(let k=0;k<x.length;k++) g[j][k]+=dz*x[k]
         }
       }
+      // Trace one connection from hidden unit 1 into the immediate-pass logit.
+      const before=w2[0][0]
+      const first=trace && forward(weights,batch[0].x)
       step++
       const a=1-.9**step, b=1-.999**step
       params.forEach((row,i)=>row.forEach((p,j)=>{
@@ -66,6 +77,10 @@ export function* fit() {
         v[i][j]=.999*v[i][j]+.001*g[i][j]**2
         row[j]=p-.01*(m[i][j]/a)/(Math.sqrt(v[i][j]/b)+1e-8)
       }))
+      const row=w1.length+1
+      if(trace && first) trace({step,batch:batch.length,loss:batchLoss/(2*batch.length),
+        gradient:g[row][0],before,after:w2[0][0],mean:m[row][0]/a,square:v[row][0]/b,
+        p:first.scores[0],y:batch[0].y[0],h:first.hidden[0],z:first.logits[0]})
     }
   }
 }

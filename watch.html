@@ -15,15 +15,35 @@ small{color:#a5bdb2;font-size:12px}strong{display:block;font-size:clamp(19px,2.2
 #curve{width:35%;height:65px}#progress{height:3px;background:#243d34;border-radius:3px;margin-top:14px}
 #progress div{height:100%;background:#caff83;transition:width .15s}
 @media(max-width:720px){main{padding:12px}#grid{grid-template-columns:1fr;gap:8px}section:nth-child(n+3){display:none}footer{padding:12px}#curve{width:25%;height:44px}nav,header{gap:6px}h1{font-size:16px}select,button{font-size:13px;padding:6px}b{font-size:10px}small{font-size:10px}}
+#trace{margin-top:12px;background:#12251f;padding:16px;border-radius:12px}
+summary{cursor:pointer;color:#caff83}
+#trace nav{margin:14px 0;flex-wrap:wrap}
+#trace input{flex:1;min-width:80px;accent-color:#caff83}
+#trace article{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#trace figure{margin:0;padding:12px;background:#0a1815;border-radius:10px;min-width:0}
+#trace output{display:block;font-size:21px;margin-top:5px}
+#trace canvas{height:65px;margin:10px 0}
+#trace code{font-size:13px;color:#bfd1ca;overflow-wrap:anywhere}
+#trace p{margin:12px 0 0;font-size:14px}
+@media(max-width:720px){#trace article{grid-template-columns:1fr}#trace canvas{height:42px}}
 </style></head>
 <body><main>
 <header><nav><h1>Match Lab</h1><b id="state" role="status">STARTING</b></nav>
 <nav><select id="source" aria-label="Training source"><option value="local">Browser</option><option value="cloud">Cloud</option></select>
 <button id="pause" aria-label="Pause training">II</button><button id="again" aria-label="Restart training">↻</button></nav></header>
 <div id="progress"><div style="width:0"></div></div>
+<details id="trace"><summary>Gradient view　·　Hidden 1 → Go</summary>
+<nav><button id="first">1</button><button id="minus">−</button><input type="range" min="1" max="1" value="1" id="scrub" aria-label="Optimizer step"><button id="plus">+</button><button id="follow">Latest</button><span id="count"></span></nav>
+<article>
+<figure><small>1　Batch loss</small><output id="bce">—</output><canvas width="600" height="120"></canvas><code>L = mean(−y ln p − (1−y) ln(1−p))</code></figure>
+<figure><small>2　Gradient</small><output id="grad">—</output><canvas width="600" height="120"></canvas><code>g = Σ (pᵢ − yᵢ) hᵢ / (2N)</code></figure>
+<figure><small>3　Weight · Adam</small><output id="weight">—</output><canvas width="600" height="120"></canvas><code>w′ = w − 0.01 m̂ / (√v̂ + 10⁻⁸)</code></figure>
+</article>
+<p id="sample"></p><p id="adam"></p>
+</details>
 <div id="grid" aria-label="Validation possessions"></div>
 <footer><div><small>Epoch</small><strong id="epoch">0</strong></div>
 <div><small>Reception</small><strong id="rate">—</strong></div>
 <canvas id="curve" width="640" height="120" aria-label="Validation reception over time"></canvas>
-<div><small>Loss</small><strong id="loss">—</strong></div></footer>
+<div><small>Validation loss</small><strong id="loss">—</strong></div></footer>
 </main><script type="module" src="/src/watch.ts"></script></body></html>

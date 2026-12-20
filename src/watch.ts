@@ -1,4 +1,4 @@
-import { fit } from './browser-fit.ts'
+import { fit, type Update } from './browser-fit.ts'
 import { passStart, passOptions } from './pass-scenarios.ts'
 import { recordPossession, possession, type Sample } from './possession.ts'
 import { passInput, predict, reflect, choose, timings, type Network } from './pass-model.ts'
@@ -133,7 +133,51 @@ function animate(now:number){
 }
 requestAnimationFrame(animate)
 
-const local=fit()
+const history:Update[]=[]
+const trace=el('trace') as HTMLDetailsElement
+const scrub=el('scrub') as HTMLInputElement
+trace.hidden=cloud
+trace.open=!cloud && (location.protocol==='file:' || location.search.includes('trace'))
+let follow=true
+function display(index:number){
+  if(!history.length || !trace.open) return
+  index=Math.min(history.length-1,Math.max(0,index))
+  const u=history[index]
+  scrub.max=String(history.length)
+  scrub.value=String(index+1)
+  const f=(v:number)=>v.toFixed(5)
+  el('count').textContent='Step '+u.step+' / '+history.length
+  el('bce').textContent=f(u.loss)
+  el('grad').textContent=f(u.gradient)
+  el('weight').textContent=f(u.before)+' → '+f(u.after)
+  el('sample').textContent='First of '+u.batch+'   ·   p = σ('+f(u.z)+') = '+f(u.p)+'   ·   y = '+u.y+'   ·   h = '+f(u.h)
+  el('adam').textContent='Adam   ·   m̂ = '+f(u.mean)+'   ·   v̂ = '+u.square.toPrecision(4)+'   ·   Δw = '+f(u.after-u.before)
+  trace.querySelectorAll('canvas').forEach((canvas,i)=>{
+    const values=history.map(r=>[r.loss,r.gradient,r.after][i])
+    const min=Math.min(...values,0),max=Math.max(...values,0)
+    const x=(j:number)=>10+580*j/Math.max(1,values.length-1)
+    const y=(j:number)=>110-100*(values[j]-min)/(max-min||1)
+    const c=canvas.getContext('2d')!
+    c.clearRect(0,0,600,120)
+    c.beginPath()
+    values.forEach((_,j)=>c.lineTo(x(j),y(j)))
+    c.strokeStyle=['#ffd24e','#83baff','#caff83'][i]
+    c.lineWidth=3
+    c.stroke()
+    c.beginPath()
+    c.arc(x(index),y(index),8,0,Math.PI*2)
+    c.fillStyle='white'
+    c.fill()
+  })
+}
+function selectStep(i:number){follow=false;display(i)}
+scrub.oninput=()=>selectStep(scrub.valueAsNumber-1)
+el('first').onclick=()=>selectStep(0)
+el('minus').onclick=()=>selectStep(scrub.valueAsNumber-2)
+el('plus').onclick=()=>selectStep(scrub.valueAsNumber)
+el('follow').onclick=()=>{follow=true;display(history.length-1)}
+trace.ontoggle=()=>display(follow?history.length-1:scrub.valueAsNumber-1)
+const local=fit(u=>history.push(u))
 let runId=''
 async function train(){
   let delay=250
@@ -151,7 +195,7 @@ async function train(){
     }catch{state('OFFLINE')}
   }else if(!paused){
     const {value}=local.next()
-    if(value) update(value)
+    if(value) {update(value);display(follow?history.length-1:scrub.valueAsNumber-1)}
     else {state('SAMPLING');delay=0}
     if(done) return
     if(value) delay=500
