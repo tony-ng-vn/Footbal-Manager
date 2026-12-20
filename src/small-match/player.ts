@@ -1,7 +1,8 @@
 import { OFFSET } from '../possession.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
-import { contactDistance, field, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { contactDistance, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { attacks } from './rules/boundary.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, roll, type SensorMemory } from './perception/sight.ts'
 
@@ -23,7 +24,18 @@ export function playerMemory(): Memory {
   return { sensor: { runners: new Map() }, runs: runMemory() }
 }
 
-type Options = { observe?: (belief: Belief) => void, adapt?: boolean, release?: Release }
+export type Choices = {
+  // Evaluate options from a private belief. Preferences change the ranking, never the contact.
+  value?: (belief: Belief, option: Kick, distance: number, risk: number, pressure: number) => number
+  contest?: (belief: Belief, runner: Runner) => boolean
+  lead?: number // multiplier for projected run time
+}
+type Options = Choices & {
+  observe?: (belief: Belief) => void, adapt?: boolean, release?: Release
+  pitch?: Pitch, homeDirection?: Direction, peripheral?: number
+  // The recorder consumes the observer's fresh sample synchronously, after deciding.
+  record?: (belief: Belief, intent: Intent) => void
+}
 const plantDistance = .96
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
 const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
@@ -31,7 +43,7 @@ const wrap = (a: number) => atan2(sin(a), cos(a))
 const shift = (a: Point, direction: number, metres: number) =>
   ({ x: a.x + metres * cos(direction), y: a.y + metres * sin(direction) })
 const clamp = (x: number, limit: number) => Math.max(-limit, Math.min(limit, x))
-const inside = (p: Point, margin = .8) =>
+const inside = (p: Point, field: Pitch, margin = .8) =>
   ({ x: clamp(p.x, field.length / 2 - margin), y: clamp(p.y, field.width / 2 - margin) })
 
 // Face a rolling ball early. Close to contact, rotate to put the boot
@@ -71,7 +83,7 @@ function toLine(start: number, end: number, limit: number) {
   return (Math.sign(end) * limit - start) / (end - start)
 }
 
-function intercept(p: Runner, ball: Ball) {
+function intercept(p: Runner, ball: Ball, field: Pitch) {
   for (let step = 0; ; step++) {
     const t = step * .15
     const point = roll(ball, t)
@@ -79,7 +91,7 @@ function intercept(p: Runner, ball: Ball) {
       // Anticipate where the rolling path meets the first line. The body
       // still has to brake and the officials still decide when it goes out.
       const t = Math.min(toLine(ball.x, point.x, field.length / 2), toLine(ball.y, point.y, field.width / 2))
-      const end = inside({ x: ball.x + t * (point.x - ball.x), y: ball.y + t * (point.y - ball.y) }, 0)
+      const end = inside({ x: ball.x + t * (point.x - ball.x), y: ball.y + t * (point.y - ball.y) }, field, 0)
       return { point: end, time: arrival(p, end) }
     }
     const time = arrival(p, point)
@@ -104,8 +116,10 @@ function danger(rivals: Seen[], from: Point, to: Point, pace: number) {
   return risk
 }
 
-function chooseKick({ self, others, restart }: Belief, ball: Ball, runs?: ReadonlyMap<string, number>): Kick {
-  const goal = { x: (self.team ? -1 : 1) * field.length / 2, y: 0 }
+function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: ReadonlyMap<string, number>): Kick {
+  const { self, others, restart } = belief
+  const { pitch: field = small, homeDirection } = options
+  const goal = { x: attacks(self.team, homeDirection) * field.length / 2, y: 0 }
   const range = distance(ball, goal)
   const rivals = others.filter(p => p.team !== self.team)
   const pressure = Math.max(0, ...rivals.map(p => 1 - distance(ball, p) / 3 - p.age))
@@ -117,14 +131,15 @@ function chooseKick({ self, others, restart }: Belief, ball: Ball, runs?: Readon
     // The motor still has to get all the way round to the chosen side.
     const turn = restart ? 0 : Math.abs(wrap(angle(ball, kick.aim) - approach))
     const risk = danger(rivals, ball, kick.aim, pace)
-    const utility = benefit - .55 * turn - 5 * risk
+    const preference = options.value?.(belief, kick, distance(ball, kick.aim), risk, pressure) ?? 0
+    const utility = benefit - .55 * turn - 5 * risk + preference
     if (utility > value) { best = kick; value = utility }
   }
   // A carry requires a second touch. After a restart that touch belongs
   // to someone else, so retaining the ball requires finding an outlet.
   if (!restart) {
     for (const turn of [0, -.65, .65, -1.3, 1.3]) {
-      const aim = inside(shift(ball, angle(ball, goal) + turn, 2.6))
+      const aim = inside(shift(ball, angle(ball, goal) + turn, 2.6), field)
       const gain = range - distance(aim, goal)
       consider({ action: 'carry', aim, swing: 2.7, reason: 'Take a short touch into space.' },
         .7 + .9 * gain - 1.6 * pressure, 3)
@@ -135,8 +150,8 @@ function chooseKick({ self, others, restart }: Belief, ball: Ball, runs?: Readon
     if (mate.team !== self.team || mate.age > .6) continue
     const d = distance(ball, mate)
     if (d < 2) continue
-    const lead = Math.min(.75, d / 9) * (runs?.get(mate.id) ?? 1) / (1 + mate.age * 3)
-    const aim = inside({ x: mate.x + lead * mate.vx, y: mate.y + lead * mate.vy })
+    const lead = Math.min(.75, d / 9) * (options.lead ?? 1) * (runs?.get(mate.id) ?? 1) / (1 + mate.age * 3)
+    const aim = inside({ x: mate.x + lead * mate.vx, y: mate.y + lead * mate.vy }, field)
     const gain = range - distance(aim, goal)
     const progress = restart ? Math.max(0, gain) : gain
     consider({ action: 'pass', aim, swing: Math.min(11, 3.2 + .43 * d),
@@ -153,7 +168,7 @@ function chooseKick({ self, others, restart }: Belief, ball: Ball, runs?: Readon
     }
   }
   // No recent outlet and no angle to shoot. Get the ball back in play.
-  return best ?? { action: 'pass', aim: inside(ball, 3), swing: 4,
+  return best ?? { action: 'pass', aim: inside(ball, field, 3), swing: 4,
     reason: 'No clear target. Play infield and offer support.' }
 }
 
@@ -189,9 +204,10 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Int
   return { ...kick, facing, target }
 }
 
-export function makeBrain(support: Support, { observe, adapt = true, release }: Options = {}) {
+export function makeBrain(support: Support, options: Options = {}) {
+  const { observe, adapt = true, release, pitch: field = small, contest } = options
   return (memory = playerMemory()): ReturnType<Brain> => {
-    const look = makeSensor(memory.sensor)
+    const look = makeSensor(memory.sensor, options.peripheral)
     const readRuns = adapt ? makeRunReader(memory.runs) : undefined
     let { scan, commitment, requesting } = memory
     function decide(belief: Belief): Intent {
@@ -200,7 +216,7 @@ export function makeBrain(support: Support, { observe, adapt = true, release }: 
       if (commitment && commitment.restart !== !!restart) commitment = undefined
       if (!ball) {
         const facing = self.facing + Math.PI / 2
-        return { action: 'scan', facing, target: inside(shift(self, facing, 1)), swing: 0,
+        return { action: 'scan', facing, target: inside(shift(self, facing, 1), field), swing: 0,
           reason: 'Turn and step clear to find the ball.' }
       }
       const bearing = angle(self, ball)
@@ -220,10 +236,12 @@ export function makeBrain(support: Support, { observe, adapt = true, release }: 
       } else {
         // A restart taker must make space until somebody else plays the ball.
         if (self.id === belief.restrictedPlayer) return support(belief)
-        const me = intercept(self, ball)
+        if (contest && !contest(belief, self)) return support(belief)
+        const me = intercept(self, ball, field)
         for (const p of others) {
           if (p.team !== self.team || p.id === belief.restrictedPlayer) continue
-          const time = intercept(p, ball).time + .5 * p.age
+          if (contest && !contest(belief, p)) continue
+          const time = intercept(p, ball, field).time + .5 * p.age
           if (time < me.time || (time === me.time && p.id < self.id)) return support(belief)
         }
         const speed = Math.hypot(ball.vx, ball.vy)
@@ -236,7 +254,7 @@ export function makeBrain(support: Support, { observe, adapt = true, release }: 
         if (speed > 1.5 && incoming > .5 * speed) {
           const course = atan2(ball.vy, ball.vx)
           return { action: 'receive', facing: receiveFacing(self, ball, speed, course),
-            target: inside(shift(me.point, course, .5), 0), swing: 0,
+            target: inside(shift(me.point, course, .5), field, 0), swing: 0,
             reason: `Line up my foot with the incoming ball, about ${me.time.toFixed(1)} s away.` }
         }
         if (d > 2.4 || speed > 3) {
@@ -252,7 +270,7 @@ export function makeBrain(support: Support, { observe, adapt = true, release }: 
           return { action: 'hold', facing: bearing, target: shift(ball, bearing, -plantDistance), swing: 0,
             reason: 'Bring my foot back before another strike.' }
         }
-        const kick = chooseKick(belief, ball, runs)
+        const kick = chooseKick(belief, ball, options, runs)
         commitment = { kick, from: ball, end: tick + Math.ceil(.35 * TICK_HZ), restart: !!restart, swinging: false }
       }
       if (restart?.waiting) {
@@ -286,6 +304,7 @@ export function makeBrain(support: Support, { observe, adapt = true, release }: 
       memory.commitment = commitment
       memory.requesting = requesting
       if (observe) observe(structuredClone(belief))
+      options.record?.(belief, intent)
       return intent
     }
   }
