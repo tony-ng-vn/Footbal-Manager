@@ -30,7 +30,7 @@ It cannot tell us whether the same defender came into view earlier.
 | Requested a pass | 14 / 14 | 8 / 9 |
 | Struck a pass | 12 / 12 | 7 / 7 |
 | Direct receptions | 1 / 1 | 0 / 0 |
-| Openings with paired strikes | 8 / 8 | 5 / 8 |
+| Openings with paired strikes (out of eight) | 8 | 5 |
 | Mean time change with a three-second cap | -12.880881 ms | -0.000543 ms |
 
 After waiting, the player asked at 250 ms in 62 cases and never asked before the opportunity closed in 28.
@@ -88,7 +88,8 @@ git fetch --no-tags --no-write-fetch-head --refmap= origin 58451084340781123cac4
 bash research/intelligence/stopping/receiving-glance/reproduce.sh --delay PATH/TO/openings.jsonl
 ```
 
-Open `report.html` to step through the three paths, requests and outcomes.
+Open `report.html` to step through the immediate and waiting timelines.
+The viewer shows the usual strike as a reference.
 The command writes `delay.json` and the complete records in `approaches.json`.
 The latter has SHA-256 `4c5c0e1387ffee3d2cf28cfb0981a3ebd743b908e10cee24d85ec9eab34bd906`.
 

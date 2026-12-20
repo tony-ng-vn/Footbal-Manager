@@ -155,4 +155,4 @@ The [delayed glance comparison](delay/README.md) uses `--delay` with the same tr
 After waiting 250 ms, the player could still ask to look inside in 62 of 90 approaches.
 Both versions struck a pass in the same 19 situations.
 The only substantial change in strike time came with a different intended teammate.
-Step through the three paths in the viewer to compare the request, the change in sight and the strike.
+Step through the immediate and waiting timelines to compare the request, the change in sight and the strike.
