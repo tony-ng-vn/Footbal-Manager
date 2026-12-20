@@ -7,23 +7,28 @@ import { timingInput } from '../../src/stopping.ts'
 import { controller, type Model } from '../intelligence/stopping/policies.ts'
 import { compare } from '../intelligence/stopping/paired.ts'
 
-export function play(seed: number, runTicks: number, model: Model, fixedSlot: number, forecast: Forecast) {
+export function play(seed: number, runTicks: number, model: Model, fixedSlot: number, forecast: Forecast, control?: Model) {
   const trial = pairedTrial(seed, runTicks)
-  const choose = controller(model)
+  function use(net: Model) {
+    const choose = controller(net)
+    return trial.live((seen, i) => choose(timingInput(seen), i))
+  }
   const reference = trial.live(readPass(forecast).shouldStart)
-  const selected = trial.live((seen, i) => choose(timingInput(seen), i))
+  const selected = use(model)
+  const matched = control && use(control)
   return { seed, runTicks, immediate: trial.fixed(0), wait: trial.fixed(1), fixed: trial.fixed(fixedSlot),
-    forecast: reference, selected }
+    forecast: reference, selected, control: matched }
 }
 
 type Row = ReturnType<typeof play>
-const policies = ['immediate', 'wait', 'fixed', 'forecast', 'selected'] as const
+const policies = ['immediate', 'wait', 'fixed', 'forecast', 'selected', 'control'] as const
 
 export function summarize(rows: Row[]) {
-  const hits = (key: typeof policies[number]) => rows.map(row => row[key].result.received)
+  const keys = policies.filter(key => rows[0][key])
+  const hits = (key: typeof policies[number]) => rows.map(row => row[key]!.result.received)
   const now = hits('immediate')
-  const scores = Object.fromEntries(policies.map(key => {
-    const trials = rows.map(row => row[key])
+  const scores = Object.fromEntries(keys.map(key => {
+    const trials = rows.map(row => row[key]!)
     const { wins, losses, ...paired } = compare(hits(key), now, 1)
     return [key, {
       received: trials.filter(t => t.result.received).length,
@@ -47,6 +52,7 @@ export function summarize(rows: Row[]) {
     selected: r.selected.result.received, forecast: r.forecast.result.received, forecastSlot: r.forecast.slot,
   }))
   return { first: rows[0].seed, n: rows.length, scores, examples,
+    vsControl: rows[0].control && compare(hits('selected'), hits('control'), 1),
     vsForecast: compare(hits('selected'), hits('forecast'), 1),
     vsFixed: compare(hits('selected'), hits('fixed'), 1) }
 }

@@ -50,18 +50,20 @@ async function collect() {
     reusedRows, simulated: (train + selection - reusedRows) * decisionTicks.length }
 }
 
-function freeze() {
-  const raw = readFileSync(dataset)
-  const { validation }: { validation: Row[] } = JSON.parse(raw.toString())
-  const totals = decisionTicks.map((_, i) => validation.filter(row => row.y[i]).length)
-  const load = (file: string) => JSON.parse(readFileSync(join(folder, 'fits', request.selected, file + '.json'), 'utf8'))
+type Checkpoint = { name: string, epoch: number, received: number, weightsSHA256: string }
+
+function checkedModel(validation: Row[], fit: Checkpoint) {
+  const read = (file: string) => readFileSync(join(folder, 'fits', fit.name, file + '.json'), 'utf8')
+  const load = (file: string) => JSON.parse(read(file))
   const { best, config } = load('metrics')
-  assert.equal(config.dataSHA256, hash('sha256', raw))
+  assert.equal(best.epoch, fit.epoch)
   assert.equal(config.dataSHA256, request.sha256)
+  const weights = read('best')
+  assert.equal(hash('sha256', weights), fit.weightsSHA256)
   const checkpoint = load('steps').snapshots[best.epoch]
   // Only the training labels change. All opening policies commit once.
   const mode = ['change', 'imitate'].includes(config.mode) ? 'direct' : config.mode
-  const model: Model = { mode, seed: config.seed, epoch: best.epoch, weights: load('best') }
+  const model: Model = { mode, seed: config.seed, epoch: best.epoch, weights: JSON.parse(weights) }
   if (config.cue) model.cue = config.cue
   if (model.cue === 'projected') model.pace = JSON.parse(reference.toString()).pace
   assert.deepEqual(model.weights, checkpoint.weights)
@@ -69,8 +71,18 @@ function freeze() {
   assert.deepEqual(stops, checkpoint.stops, 'Exported policy disagrees with PyTorch on selection')
   const hits = validation.map((row, i) => row.y[stops[i]] ?? 0).join('')
   assert.equal(hits, checkpoint.hits)
-  assert.equal(hits.split('1').length - 1, request.received)
-  return { model, fixedSlot: totals.indexOf(Math.max(...totals)), baseline }
+  assert.equal(hits.split('1').length - 1, fit.received)
+  return model
+}
+
+function freeze() {
+  const raw = readFileSync(dataset)
+  assert.equal(hash('sha256', raw), request.sha256)
+  const { validation }: { validation: Row[] } = JSON.parse(raw.toString())
+  const totals = decisionTicks.map((_, i) => validation.filter(row => row.y[i]).length)
+  const model = checkedModel(validation, request.selected)
+  const control = request.control ? checkedModel(validation, request.control) : undefined
+  return { model, control, fixedSlot: totals.indexOf(Math.max(...totals)), baseline }
 }
 
 function evaluate() {
@@ -80,7 +92,7 @@ function evaluate() {
   const rows = Array.from({ length: n }, (_, i) => {
     const seed = first + i
     return play(seed, unfamiliar ? intermediateFor(seed) : defenseFor(seed),
-      frozen.model, frozen.fixedSlot, forecast)
+      frozen.model, frozen.fixedSlot, forecast, frozen.control)
   })
   return summarize(rows)
 }

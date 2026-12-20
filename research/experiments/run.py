@@ -159,8 +159,13 @@ def run(args):
             sweep = stage("sweep", lambda: worker(sys.executable, "sweep.py", folder, deadline=start + budget,
                                                   plan=plan, resume=args.resume, live=args.live))
             selected = sweep["selected"]
-            winner = next(c for c in sweep["candidates"] if c["name"] == selected)
-            frozen = stage("frozen", lambda: timing("freeze", selected=selected, received=winner["received"],
+            def checkpoint_for(name):
+                candidate = next(c for c in sweep["candidates"] if c["name"] == name)
+                return {k: candidate[k] for k in ("name", "epoch", "received", "weightsSHA256")}
+
+            winner = checkpoint_for(selected)
+            control = checkpoint_for(plan["control"]) if "control" in plan else None
+            frozen = stage("frozen", lambda: timing("freeze", selected=winner, control=control,
                                                      sha256=data["sha256"], simulator=data["simulator"],
                                                      baseline=data["baseline"]))
             record(folder / "frozen.json", frozen)
@@ -191,6 +196,8 @@ def run(args):
                       selection=plan["selection"], fixedSlot=frozen["fixedSlot"], **sweep,
                       groups=groups, data=data, resources=resources, environment=environment,
                       fingerprint=fingerprint)
+        if control:
+            result["control"] = control["name"]
         if args.validate_only:
             result.update(decision="Stopped at validation. This run has no final scores.",
                           next="Check the study's decision rule before using --resume for final evaluation.")

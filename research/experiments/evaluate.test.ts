@@ -84,6 +84,20 @@ test('paired benefits and costs survive a tie, including when linked starts canc
   assert.throws(() => compare([true, false], [false], 1))
 })
 
+test('an additional frozen control gets its own paired comparison', () => {
+  function force(index: number): Model {
+    return { ...models.direct, weights: {
+      w1: [Array(6).fill(0)], b1: [0], w2: decisionTicks.map(() => [0]),
+      b2: decisionTicks.map((_, i) => Number(i === index)),
+    } }
+  }
+  const rows = [4, 16].map(run => play(100027, run, force(1), 1, forecast, force(0)))
+  const result = summarize(rows)
+  assert.deepEqual(result.scores.control, result.scores.immediate)
+  assert.equal(result.vsControl?.wins, 1)
+  assert.equal(result.vsControl?.losses, 1)
+})
+
 test('examples include delays even when the selected model never changes a reception', () => {
   const tie = play(100018, 4, models.direct, 1, forecast)
   const rows = [{ ...tie, selected: tie.wait }, play(100081, 16, models.direct, 1, forecast)]

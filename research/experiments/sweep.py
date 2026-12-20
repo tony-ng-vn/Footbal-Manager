@@ -1,4 +1,5 @@
 """Fit candidates in one CPU process. Only the development dataset is available here."""
+import hashlib
 import json
 import sys
 from contextlib import redirect_stdout
@@ -66,6 +67,7 @@ def sweep(folder, plan, resume, live):
         history = [dict(epoch=s["epoch"], received=s["hits"].count("1"), bce=s["bce"],
                         gradient=s.get("gradient")) for s in steps]
         fits.append(dict(**candidate, batch=plan["batch"], epoch=best["epoch"], **counts,
+                         weightsSHA256=hashlib.sha256((out / "best.json").read_bytes()).hexdigest(),
                          history=history, seconds=metrics["seconds"]))
         print(f"{name}  {counts['received']}/{len(selection)} at epoch {best['epoch']}", file=sys.stderr, flush=True)
 

@@ -53,7 +53,7 @@ def check(plan):
     limits = dict(train=4000, selection=800, validation=10000, primary=10000, unfamiliar=10000,
                   workers=4, maxSeconds=3600, epochs=100, batch=4096)
     fields = set(limits) | {"id", "hypothesis", "first", "candidates"}
-    if not isinstance(plan, dict) or set(plan) - {"validationFirst"} != fields:
+    if not isinstance(plan, dict) or set(plan) - {"validationFirst", "control"} != fields:
         raise ValueError("Expected the fields in pilot.json, with no unknown settings")
     for name, limit in limits.items():
         integer(name, plan[name], 1, limit)
@@ -81,6 +81,8 @@ def check(plan):
         integer("hidden", c["hidden"], 1, 128)
         if type(c["lr"]) not in (float, int) or not 0 < c["lr"] <= 1:
             raise ValueError("Expected a learning rate in (0, 1]")
+    if "control" in plan and identifier(plan["control"]) not in names:
+        raise ValueError("The matched control must name a candidate")
 
 
 def choose(candidates):
