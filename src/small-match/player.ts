@@ -5,6 +5,7 @@ import { contactDistance, field as small, type Pitch, type Direction, type Belie
 import { attacks } from './rules/boundary.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, roll, type SensorMemory } from './perception/sight.ts'
+import { turn, type Attention, type GazeMemory } from './perception/gaze.ts'
 
 type Ball = NonNullable<Belief['ball']>
 type Seen = Belief['others'][number]
@@ -14,6 +15,7 @@ type Kick = { action: 'shoot' | 'carry' | 'pass', aim: Point, swing: number, rea
 export type Release = (view: Belief, plan: Intent) => 'go' | 'delay' | 'reconsider'
 type Memory = {
   sensor: SensorMemory
+  gaze?: GazeMemory
   runs: ReturnType<typeof runMemory>
   scan?: { facing: number, turned: number }
   commitment?: { kick: Kick, end: number, from: Point, restart: boolean, swinging: boolean }
@@ -32,7 +34,7 @@ export type Choices = {
 }
 type Options = Choices & {
   observe?: (belief: Belief) => void, adapt?: boolean, release?: Release
-  pitch?: Pitch, homeDirection?: Direction, peripheral?: number
+  pitch?: Pitch, homeDirection?: Direction, peripheral?: number, attention?: Attention
   // The recorder consumes the observer's fresh sample synchronously, after deciding.
   record?: (belief: Belief, intent: Intent) => void
 }
@@ -205,9 +207,10 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Int
 }
 
 export function makeBrain(support: Support, options: Options = {}) {
-  const { observe, adapt = true, release, pitch: field = small, contest } = options
+  const { observe, adapt = true, release, pitch: field = small, contest, attention } = options
   return (memory = playerMemory()): ReturnType<Brain> => {
-    const look = makeSensor(memory.sensor, options.peripheral)
+    const gaze = attention ? (memory.gaze ??= {}) : undefined
+    const look = makeSensor(memory.sensor, options.peripheral, gaze)
     const readRuns = adapt ? makeRunReader(memory.runs) : undefined
     let { scan, commitment, requesting } = memory
     function decide(belief: Belief): Intent {
@@ -287,6 +290,8 @@ export function makeBrain(support: Support, options: Options = {}) {
       return intent
     }
     return sight => {
+      // Execute the previous request before sampling anything in this scene.
+      if (gaze) turn(gaze, sight.self.facing, sight.tick)
       const belief = look(sight)
       let intent = decide(belief)
       // An unspent, cancelled swing can still power a strike. Its effect
@@ -303,6 +308,11 @@ export function makeBrain(support: Support, options: Options = {}) {
       memory.scan = scan
       memory.commitment = commitment
       memory.requesting = requesting
+      if (attention && gaze) {
+        const target = attention(belief, intent.action)
+        if (target !== undefined && !Number.isFinite(target)) throw new RangeError('Invalid gaze bearing')
+        gaze.target = target
+      }
       if (observe) observe(structuredClone(belief))
       options.record?.(belief, intent)
       return intent

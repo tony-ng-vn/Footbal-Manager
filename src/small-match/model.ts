@@ -40,6 +40,7 @@ export type Sight = {
   restart?: Restart
 }
 export type Belief = Omit<Sight, 'others' | 'ball' | 'bootSwing'> & {
+  gaze?: number // achieved world bearing in radians, only with independent gaze enabled
   others: (Runner & { age: number })[]
   ball?: Sight['ball'] & { age: number } // observation ages in seconds
 }

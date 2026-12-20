@@ -30,13 +30,16 @@ export type SensorMemory = {
   restarting?: boolean
 }
 
-export function makeSensor(memory: SensorMemory = { runners: new Map() }, peripheral = 0): (sight: Sight) => Belief {
+export function makeSensor(memory: SensorMemory = { runners: new Map() }, peripheral = 0,
+    gaze?: { direction?: number }): (sight: Sight) => Belief {
+  if (!Number.isFinite(peripheral)) throw new RangeError('Invalid peripheral offset')
   const { runners } = memory
   return ({ tick, self, others, ball: raw, restart, justTouched, recovering, restrictedPlayer }) => {
     let { ball } = memory
     if (restart && !memory.restarting) runners.clear()
     memory.restarting = !!restart
-    const fx = cos(self.facing), fy = sin(self.facing)
+    const direction = gaze?.direction ?? self.facing
+    const fx = cos(direction), fy = sin(direction)
     // The useful peripheral field narrows as the observer accelerates.
     // A larger cosine threshold narrows the peripheral cone.
     const cutoff = -.35 + peripheral + .07 * Math.hypot(self.vx, self.vy)
@@ -59,6 +62,7 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
       runners.set(id, { tick, seen: { id, team, number, keeper, facing, ...measured(p, tick, runners.get(id)) } })
     }
     const belief: Belief = { tick, self: { ...self }, justTouched, recovering, restrictedPlayer, others: [] }
+    if (gaze) belief.gaze = direction
     for (const [id, { tick: then, seen }] of runners) {
       const age = (tick - then) / TICK_HZ
       if (age > 1.5) { runners.delete(id); continue }
