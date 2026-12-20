@@ -16,6 +16,8 @@ The [audit](evidence.md) describes the different controllers. [Protocol](protoco
 
 [Repeated contacts](load.md) separates sustained pressure from measured clearance and checks the transition from recoil to the next step, including rebounds inside one step.
 
+[Two 11v11 sequences](bursts.md) show how a player moving backwards can push the ball without kicking. Measure the separate contributions of the run, turn, swing and incoming ball.
+
 ## Repeat
 
 From the repository root on Node 24 with the project dependencies installed, first run `source cloud/env.sh` on Codex Cloud. Use one worker.
