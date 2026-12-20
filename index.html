@@ -26,10 +26,10 @@
     <template data-mode="match">
       <select id="scenario" aria-label="Scenario">
         <option value="">3v3</option>
+        <option value="?layout=full&amp;seed=42">11v11 preview</option>
         <option value="?layout=possession">2v1 possession</option>
         <option value="?experiment=001">Pass timing</option>
         <option value="?experiment=002">Read defender</option>
-        <option value="?layout=full">Motion previews</option>
         <option value="ball.html">Ball Lab</option>
         <option value="body.html">Body Lab</option>
       </select>
@@ -175,8 +175,8 @@
       <template data-mode="drill">
         <div class="between"><strong>Motion inspector</strong><button id="close" aria-label="Close inspector">&times;</button></div>
         <p id="description"></p>
-        <label class="row"><input id="detailed" type="checkbox"> Body Lab players</label>
-        <small id="playerStatus">Changes appearance and movement only. Match contacts stay the same.</small>
+        <label class="row"><input id="detailed" type="checkbox"> Full mesh detail</label>
+        <small id="playerStatus">Use the close-up mesh at every distance. Motion and contacts stay the same.</small>
         <p id="scripted">Scripted motion only. No decisions or contact physics yet.</p>
         <div id="defence" hidden>
           <label for="offset">Defender start Y <output id="metres"></output></label>
