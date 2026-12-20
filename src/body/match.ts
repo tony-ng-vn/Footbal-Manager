@@ -96,12 +96,14 @@ export async function matchPlayers(colours?: MatchKits) {
   const [leftKick] = makeClips(mirrored,['Kick'])
   const wardrobe = new Wardrobe()
   const group = new Group()
+  let firstTick = 0
   const eye = new Vector3()
   const pool = new Map<string,Animator>()
   const players = new Map<string,{actor:Animator,track:ReturnType<typeof strip>,state:MatchPose,hair:Look['hair'],reach?:ReturnType<typeof contacts>}>()
 
   function prepare(frames: Frame[], loop: boolean, impacts?: Impacts) {
     group.clear()
+    firstTick = impacts?.firstTick ?? 0
     players.clear()
     for (const p of frames[0].players) {
       const appearance = look(p,colours)
@@ -135,7 +137,7 @@ export async function matchPlayers(colours?: MatchKits) {
         spread:k.spread+t*(next.spread-k.spread),
         brace:k.brace+t*(next.brace-k.brace),turnRate:k.turnRate+t*(next.turnRate-k.turnRate),
         gaze:k.gaze===undefined ? undefined : k.gaze+t*wrap((next.gaze ?? k.gaze)-k.gaze),
-        phase:phase-Math.floor(phase),idle:(time/TICK_HZ+p.number*.25)%motion.tracks.Idle.duration,
+        phase:phase-Math.floor(phase),idle:((time+firstTick)/TICK_HZ+p.number*.25)%motion.tracks.Idle.duration,
         cadence:k.cycles*TICK_HZ})
       const left = reach?.(time/TICK_HZ,state,motion,mirrored)
       if (!reach) state.boots = sampleBoots(motion,state,false)
