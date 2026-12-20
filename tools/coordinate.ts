@@ -38,8 +38,11 @@ function parse(files: Snapshot['files']) {
       const key = target + '/' + role
       const history = replies.get(key) ?? []
       const r = value as Report
-      check(+number === history.length + 1 && history.at(-1)?.status !== 'done' &&
-        (history.length ? ['progress', 'blocked', 'done'].includes(r.status) : r.status === 'ack'), 'Invalid report sequence in ' + path)
+      // Append-only follow-up evidence can confirm a completed task. Only a
+      // new order can reopen it, so dependents stay released.
+      const allowed = !history.length ? ['ack'] : history.at(-1)?.status === 'done'
+        ? ['done'] : ['progress', 'blocked', 'done']
+      check(+number === history.length + 1 && allowed.includes(r.status), 'Invalid report sequence in ' + path)
       check(utc(r.at) && typeof r.branch === 'string' && r.branch && /^[a-f0-9]{7,40}$/.test(r.head), 'Invalid report in ' + path)
       history.push(r)
       replies.set(key, history)

@@ -71,6 +71,13 @@ test('deadlines, moved heads, dependencies and replacements are visible independ
   assert.equal(view()[0].moved, true)
   snapshot.files.set('reports/model/ai/0003.json', { ...reply, status: 'done' })
   assert.deepEqual(view()[1].waiting, [])
+  // A second completion can verify integration without reopening the task.
+  const follow = 'reports/model/ai/0004.json'
+  snapshot.files.set(follow, { ...reply, status: 'progress' })
+  assert.throws(view, /sequence/)
+  snapshot.files.set(follow, { ...reply, status: 'done', text: 'Confirmed in the integrated match.' })
+  assert.equal(view()[0].last?.text, 'Confirmed in the integrated match.')
+  assert.deepEqual(view()[1].waiting, [])
   assert.equal(inbox.view(snapshot, 'ai', undefined, Date.parse('2026-12-20T05:00:00Z'))[1].expired, true)
   snapshot.files.set('orders/updated.json', { ...request, replaces: ['test'] })
   assert.equal(view().find(row => row.id === 'test')?.replacedBy, 'updated')
