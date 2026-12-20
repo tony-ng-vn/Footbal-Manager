@@ -28,3 +28,23 @@ The direct model has more output weights and different targets, so comparing the
    Require positive paired gains over immediate play in both groups with approximate 95% intervals above zero before claiming transfer.
    An absent interval cannot establish a gain.
    No result automatically changes gameplay.
+
+## Predicting the change in reception
+
+The pilot's direct model waited on just 8 of 1,200 practice starts.
+Of the 357 immediate misses, 91 could be rescued by some delay, including 28 that required at least two waits.
+These counts diagnose missed opportunities in training.
+The player cannot know which start would succeed.
+
+The [paired target study](paired.json) changes only what the opening predictor learns.
+For each of the 11 choices, subtract the outcome of starting now on the same opening and scale the difference to a target of 0 for a loss, 0.5 for a tie or 1 for a rescue.
+Every label still contributes, unlike the earlier [disagreements-only test](../intelligence/stopping/protocol.md#diagnosis-and-follow-up-before-fresh-evaluation).
+Earlier trees also learned differences.
+Here both conditions use identical small networks, features, schedules and shuffled openings for each of three seeds.
+Use the same checkpoint and candidate selection rules as the pilot, with direct controls first.
+Only actual control of the pass counts in evaluation.
+
+Start with validation only on 800 openings from 271000.
+Continue to 700000 through 703999 only if the selected change model beats the strongest absolute model on selection receptions and rescues more passes than it costs on validation.
+Otherwise keep these final seeds closed.
+This gate is a reason to spend more simulation time, not evidence of transfer.
