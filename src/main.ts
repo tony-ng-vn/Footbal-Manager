@@ -1,3 +1,4 @@
+import './style.css'
 import { LOOP_TICKS, sample, scenarios } from './fixtures.ts'
 import { Playback } from './playback.ts'
 import { possession, recordPossession, startingWorld, decisionTicks, type Sample } from './possession.ts'
@@ -63,7 +64,8 @@ function group<T extends string>(id: string, options: readonly T[], activate: (v
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.textContent === active))
   }
 }
-const showLayout = group('layouts', layouts.map(s => s.name), name => {
+const showLayout = group('layouts', ['3v3', ...layouts.map(s => s.name)], name => {
+  if (name === '3v3') return location.assign('/?seed=42')
   load(layouts.find(s => s.name === name)!.id, clock.seed)
   if (experiment) pause(false)
 })
@@ -295,7 +297,8 @@ const requested = Number(params.get('seed'))
 const example = mixed ? 110719 : 12690
 const validSeed = params.has('seed') && Number.isInteger(requested) && requested >= 0 && requested <= 0xffffffff
 if (mixed || params.get('experiment') === '001') load(timing.id, validSeed ? requested : example)
-else load(possession.id, clock.seed)
+else load(scenarios.find(scene => scene.id === params.get('layout'))?.id ?? possession.id,
+  validSeed ? requested : clock.seed)
 pause(false)
 requestAnimationFrame(animate)
 

@@ -36,6 +36,7 @@ h1 { font-size:20px; letter-spacing:-.85px; margin:0; white-space:nowrap }
 #layouts button[aria-pressed=true] { color:var(--accent) }
 #inspect,#camera { border-color:var(--line); justify-self:end; font-size:13px }
 main { position:relative; min-height:0; overflow:hidden; background:#112626 }
+#field { display:contents }
 canvas { display:block; width:100%; height:100% }
 #error { position:absolute; inset:45% 10% auto; text-align:center }
 aside {
@@ -159,3 +160,10 @@ header:has(#timing:not([hidden])) { padding-top:12px }
 #timing .row { flex-wrap:wrap; justify-content:center }
 
 #timing a { color:var(--accent); font-size:13px }
+
+@media(max-width:800px) {
+  #layouts button { padding-inline:4px; font-size:12px; white-space:nowrap }
+}
+@media(max-width:385px) {
+  #layouts button { padding-inline:1px; font-size:11px }
+}
