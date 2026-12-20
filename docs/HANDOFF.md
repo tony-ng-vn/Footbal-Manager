@@ -114,7 +114,8 @@ The following paths describe that branch until its owner integrates it.
    `decisions.ts` supplies role support, keeper positioning and preferences to the shared brain.
    Each player owns sightings, movement estimates, attention, commitment and run memory.
    A player can feel their own touch, hear a restart and estimate eligibility without the referee's hidden state.
-   Role depth fits the space up to the player's estimated last line.
+   Role depth and passing use each player's private estimate of the last line.
+   With two recent opponents in view or memory, older sightings can still bound how far the defence could have stepped at a sprint.
    `offers.ts` evaluates a nearby passing lane from the supporting player's perspective.
    The passer separately compares routes after allowing time to reach the plant.
    A receiver can look over a shoulder, and a dribbler can check infield.

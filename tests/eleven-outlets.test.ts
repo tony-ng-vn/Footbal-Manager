@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { TICK_HZ } from '../src/types.ts'
+import { readLine } from '../src/small-match/perception/line.ts'
+import { projectRun } from '../src/small-match/perception/sight.ts'
+import { running } from '../src/small-match/model.ts'
 import { possession } from '../src/eleven/coaching.ts'
 import { squadBrain } from '../src/eleven/decisions.ts'
 import { regulation } from '../src/eleven/formation.ts'
@@ -29,6 +32,21 @@ test('passing choices use the observed offside line and the restart exemption in
     assert.equal(choose(12, 'indirect', false), clear)
     assert.equal(choose(12, 'kick-in'), clear)
     assert.equal(choose(12, 'goal-kick'), clear)
+  }
+})
+
+test('the line uses the last sighting before allowing for a hidden opponent changing direction', () => {
+  for (const sign of [1, -1] as const) {
+    const self = runner(0, 6, 0, 5, sign)
+    const ball = { x: 1, y: 0, vx: 0, vy: 0, age: 0 }
+    const recent = [runner(1, 1, 42, -2, sign), runner(1, 4, 16, 9, sign)].map(p => ({ ...p, age: 0 }))
+    const age = .75
+    const seen = { ...runner(1, 5, 27, 7, sign), vx: sign * 4 }
+    const hidden = { ...projectRun(seen, age), age }
+    const view = { tick: 20, self, ball, justTouched: false, others: [...recent, hidden] }
+    assert.equal(readLine(view, sign), 27 - running.speed * age)
+    assert.equal(readLine({ ...view, others: recent }, sign), 16)
+    assert.equal(readLine({ ...view, others: [recent[0], hidden] }, sign), undefined)
   }
 })
 

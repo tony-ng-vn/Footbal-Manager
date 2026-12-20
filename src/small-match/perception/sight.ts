@@ -26,10 +26,15 @@ export function roll(ball: Motion, seconds: number): Motion {
 
 // A lost runner is unlikely to keep going straight for very long.
 // Account for time already extrapolated from the last sighting.
+const runTime = (seconds: number, age: number) => Math.min(seconds, Math.max(0, .5 - age))
+
 export function projectRun<T extends Runner>(p: T, seconds: number, age = 0): T {
-  const t = Math.min(seconds, Math.max(0, .5 - age))
+  const t = runTime(seconds, age)
   return { ...p, x: p.x + p.vx * t, y: p.y + p.vy * t }
 }
+
+// Recover the sighting rather than treating a forecast as an observation.
+export const lastSeenX = (p: Belief['others'][number]) => p.x - p.vx * runTime(p.age, 0)
 
 export type SensorMemory = {
   runners: Map<string, Track<Runner>>

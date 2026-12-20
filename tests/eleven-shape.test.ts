@@ -386,3 +386,39 @@ test('pressing space depends on relative pace and whether the inside runner can 
     assert(level + .4 < space(3.5, 3.5, -6), 'a teammate running away cannot cover the same lane')
   }
 })
+
+test('a hidden defender cannot pull a supporting midfielder back faster than a visible retreat', () => {
+  for (const sign of [1, -1] as const) {
+    function run(step: boolean, number = 10) {
+      const p = (team: Team, n: number, x: number, y: number) =>
+        ({ ...runner(team, n, x * sign, y * sign), facing: sign === 1 ? 0 : Math.PI })
+      const self = p(0, number, 5, -5)
+      const last = p(1, 1, 44, 7)
+      let age = -1
+      const decide = squadBrain(0, sign, regulation, possession, new Map(), v => {
+        age = v.others.find(o => o.id === last.id)?.age ?? -1
+      })()
+      function at(tick: number) {
+        // The near defender crosses the line of sight to the keeper.
+        const seconds = Math.max(0, tick - 40) / TICK_HZ
+        const others = [p(0, 7, 8, -12), last, p(1, 4, 29 - (step ? 6 * seconds : 0), 12),
+          p(1, 5, 18, seconds ? -1 : -.7)]
+        const choice = decide({ tick, self, others, justTouched: false,
+          ball: { x: 10 * sign, y: -9 * sign, vx: 0, vy: 0 } })
+        return sign * choice.target.x
+      }
+      for (let t = 0; t < 52; t++) at(t)
+      const before = at(52)
+      assert.equal(age, .6)
+      const after = at(53)
+      assert.equal(age, .65)
+      return { before, after }
+    }
+    const hold = run(false)
+    assert(hold.before - hold.after < 1, JSON.stringify(hold))
+    assert(run(true).after < hold.after - 1, 'respect a defender seen stepping up')
+    const striker = run(false, 9)
+    assert(striker.after <= 28, 'still respect the second-last defender with a stride to spare')
+    assert(striker.before - striker.after < 1, 'the final run and the shape use the same estimate')
+  }
+})
