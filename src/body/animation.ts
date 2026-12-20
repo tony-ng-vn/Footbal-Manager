@@ -1,4 +1,4 @@
-import { AnimationAction, AnimationClip, AnimationMixer, Bone, LoopOnce, MathUtils, Quaternion,
+import { AnimationAction, AnimationClip, AnimationMixer, Bone, LoopOnce, MathUtils, type Object3D, Quaternion,
   QuaternionKeyframeTrack, SkinnedMesh, Vector3, VectorKeyframeTrack } from 'three'
 import { soleHeight, toeAdjustment } from './boots.ts'
 import type { Point } from './controller.ts'
@@ -78,6 +78,19 @@ function reach(joints: Record<string,Bone>, side: Side, goal: Vector3, yaw: numb
   foot.updateMatrixWorld(true)
 }
 
+// Signed angle between the forward axes projected onto the pitch.
+function relativeYaw(from: Object3D, to: Object3D) {
+  const a = from.matrixWorld.elements, b = to.matrixWorld.elements
+  return Math.atan2(a[10]*b[8]-a[8]*b[10],a[8]*b[8]+a[10]*b[10])
+}
+
+// Project the pitch's vertical axis into each joint's local frame so a
+// leaning player can look over a shoulder without tipping the chin up.
+function glance(bone: Bone, yaw: number) {
+  const m = bone.matrixWorld.elements
+  bone.rotateOnAxis(axis.set(m[1],m[5],m[9]).normalize(),yaw)
+}
+
 export class Animator {
   readonly mixer: AnimationMixer
   readonly mesh: SkinnedMesh
@@ -153,7 +166,7 @@ export class Animator {
     this.modified = true
     this.base.copy(this.joints.Hips.position)
 
-    const { Hips, Spine1, Spine2, Head, LeftArm, RightArm } = this.joints
+    const { Hips, Spine1, Spine2, Neck, Head, LeftArm, RightArm } = this.joints
     const drive = p.swingTurn === undefined ? 0 : p.weights.Kick
     const guard = (p.guard ?? 0)*(1-drive)
     const brace = Math.max(guard,(p.brace ?? 0)*(1-drive))
@@ -183,11 +196,12 @@ export class Animator {
     Spine1.rotateZ(lean*.56)
     Spine2.rotateZ(lean*.44)
     Spine1.rotateX(.013*p.acceleration)
+    const chestShare = .18
+    let scan: number | undefined
     if (p.gaze !== undefined) {
       const angle = p.facing-p.gaze
-      const yaw = Math.max(-1.32,Math.min(1.32,Math.atan2(Math.sin(angle),Math.cos(angle))))
-      Spine2.rotateY(.18*yaw)
-      Head.rotateY(.82*yaw)
+      scan = MathUtils.clamp(Math.atan2(Math.sin(angle),Math.cos(angle)),-1.32,1.32)
+      Spine2.rotateY(chestShare*scan)
     } else if (ball) {
       const x = ball.x-p.x, y = ball.y-p.y
       const c = Math.cos(p.facing), s = Math.sin(p.facing)
@@ -198,6 +212,17 @@ export class Animator {
       Head.rotateX(.18*attention)
     }
     this.mesh.updateMatrixWorld(true)
+    if (scan !== undefined) {
+      // The recorded bearing includes eye movement. Keep some of the
+      // captured glance and limit the final head turn relative to the chest.
+      const current = relativeYaw(Spine2,Head)
+      const target = relativeYaw(Spine2,this.mesh)+scan
+      const glanceYaw = MathUtils.lerp(current+(1-chestShare)*scan,target,.75)
+      const turn = MathUtils.clamp(glanceYaw,-1.1,1.1)-current
+      glance(Neck,turn/3)
+      glance(Head,turn*2/3)
+      Neck.updateMatrixWorld(true)
+    }
     let drop = 0
     for (const [i,side] of sides.entries()) {
       const boot = p.boots[i]
