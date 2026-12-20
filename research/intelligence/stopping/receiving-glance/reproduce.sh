@@ -4,7 +4,7 @@ set -eo pipefail
 trace=
 mode=
 usage() {
-  echo "Usage: bash $0 [--options|--choices|--scores PATH/TO/openings.jsonl]" >&2
+  echo "Usage: bash $0 [--options|--choices|--scores|--windows PATH/TO/openings.jsonl]" >&2
   exit 2
 }
 if (( $# )); then
@@ -14,6 +14,7 @@ if (( $# )); then
     --options) diagnostic=87b95e0dd84beaa79ef53ba926f3184ca113627f ;;
     --choices) diagnostic=70e1e9054c5e6c02d41354fdcb7b538c5452b63f ;;
     --scores) diagnostic=01448a57e7ed118082b22ce4f6356c5481dd98f4 ;;
+    --windows) diagnostic=cafb7a6585d7ea3835c089cff0c479368ecab61b ;;
     *) usage ;;
   esac
   trace=$2
@@ -88,7 +89,7 @@ if [[ -n $trace ]]; then
     test "$(grep -Fxc "import { makeBrain } from '../../$lab/choice/rank.ts'" "$observer")" = 1
     nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/choice"/*.test.ts
   fi
-  if [[ $mode == --scores ]]; then
+  if [[ $mode == --scores || $mode == --windows ]]; then
     report+=(--scores)
     git archive "$diagnostic" -- "$lab/values" | tar -xf - -C "$out/source"
     meter=$out/source/src/small-match/value-probe.ts
@@ -96,6 +97,10 @@ if [[ -n $trace ]]; then
     record_values() { awk -f "$out/source/$lab/values/record.awk" "$options"; }
     record_values > "$meter"
     nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/values"/*.test.ts
+  fi
+  if [[ $mode == --windows ]]; then
+    git archive "$diagnostic" -- "$lab/windows" | tar -xf - -C "$out/source"
+    nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/windows"/*.test.ts
   fi
   nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/options"/*.test.ts
   nice -n 10 node --single-threaded "$out/source/$lab/options/recount.ts" "$trace" "$out"
@@ -106,10 +111,14 @@ if [[ -n $trace ]]; then
     nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/decisions.json'))" | cmp - "$lab/choice/results.json"
     echo "Read $out/decisions.json and inspect each decision in $out/choices.json"
   fi
-  if [[ $mode == --scores ]]; then
+  if [[ $mode == --scores || $mode == --windows ]]; then
     record_values | cmp - "$meter"
     nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/scores.json'))" | cmp - "$lab/values/results.json"
     echo "Read $out/scores.json and inspect each option in $out/bids.json"
+  fi
+  if [[ $mode == --windows ]]; then
+    nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/timing.json'))" | cmp - "$lab/windows/results.json"
+    echo "Read $out/timing.json and inspect all observation times in $out/windows.json"
   fi
   nice -n 10 python3.12 -B -S "$lab/explorer.py" "${report[@]}"
   echo "Open $out/report.html or inspect $out/options.json and $out/pairs.json"
