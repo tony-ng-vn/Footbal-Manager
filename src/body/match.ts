@@ -8,7 +8,7 @@ import { contacts, leftFooted, type Impacts } from './contacts.ts'
 import { Animator, makeClips } from './animation.ts'
 import { gait, initialWorld, sampleBoots, wrap, type Athlete } from './controller.ts'
 import { ready } from './detail.ts'
-import { Wardrobe, kits, type Look } from './footballer.ts'
+import { Wardrobe, kits, type Colours, type Look } from './footballer.ts'
 import { actions, loadMovements, type Movements } from './movement.ts'
 
 function strip(m: Movements, path: Player[], loop: boolean) {
@@ -32,16 +32,31 @@ function strip(m: Movements, path: Player[], loop: boolean) {
   return {keys,total:phase-keys[0].phase}
 }
 
-function look(p: Player): Look {
+type TeamKit = { outfield: Colours, keeper: Colours }
+export type MatchKits = readonly [TeamKit, TeamKit]
+export const skyAndRed: MatchKits = [
+  {
+    outfield: { shirt:'#75c7f2', shorts:'#ffffff', socks:'#83cff4', print:'#0b244a' },
+    keeper: { shirt:'#f4b928', shorts:'#1a212c', socks:'#f4b928', print:'#101e3a' },
+  },
+  {
+    outfield: { shirt:'#dc1731', shorts:'#c31831', socks:'#d4132d', print:'#ffffff' },
+    keeper: kits.Keeper,
+  },
+]
+
+function look(p: Player, colours?: MatchKits): Look {
   const index = p.team*3+p.number
+  const team = colours?.[p.team]
   return {
     kit:p.keeper ? 'Keeper' : p.team ? 'Cobalt' : 'Amber', number:p.number,
     skin:index%5, hair:index%2?'Sweep':'Crop',
-    colours:p.keeper && p.team ? {...kits.Keeper,shirt:'#ff5144',socks:'#e04437'} : undefined,
+    colours:team ? (p.keeper ? team.keeper : team.outfield)
+      : p.keeper && p.team ? {...kits.Keeper,shirt:'#ff5144',socks:'#e04437'} : undefined,
   }
 }
 
-export async function matchPlayers() {
+export async function matchPlayers(colours?: MatchKits) {
   const [motion] = await Promise.all([loadMovements(),ready])
   const clips = makeClips(motion)
   const mirrored = leftFooted(motion)
@@ -56,7 +71,7 @@ export async function matchPlayers() {
     group.clear()
     players.clear()
     for (const p of frames[0].players) {
-      const appearance = look(p)
+      const appearance = look(p,colours)
       if (!pool.has(p.id)) pool.set(p.id,new Animator(wardrobe.player(appearance,'tactical'),clips,leftKick))
       const actor = pool.get(p.id)!
       wardrobe.dress(actor.mesh,appearance,'tactical')
