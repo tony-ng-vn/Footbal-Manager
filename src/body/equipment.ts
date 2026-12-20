@@ -55,5 +55,9 @@ export function shadowMap() {
   gradient.addColorStop(1,'#15253200')
   c.fillStyle=gradient
   c.fillRect(0,0,128,128)
-  return new T.CanvasTexture(canvas)
+  // The canvas carries CSS colours. Interpreting them as linear RGB would
+  // brighten the turf beneath a planted boot in open shade.
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  return map
 }
