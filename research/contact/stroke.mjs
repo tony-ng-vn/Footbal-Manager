@@ -43,13 +43,17 @@ function approaching(p,q,forward,mode) {
   return Math.hypot(q.target.x-p.x-p.vx*along,q.target.y-p.y-p.vy*along)<=RADIUS
 }
 
-export function stroke(legs,mode,states = new Map()) {
+export function stroke(legs,mode,states = new Map(),end = front) {
   const move = motor(legs)
   return (players,intents,...pitch) => {
     const boots = move(players,intents,...pitch)
     for (const [i,p] of players.entries()) {
       const boot = boots[i], q = intents[i]
       const ready = legs.get(p.id).preparationSteps
+      // The underlying leg can still be wound up after the actual stroke
+      // has returned. Never publish this reserve without forward motion.
+      const prepared = boot.swing
+      boot.swing = 0
       let s = states.get(p.id)
       if (!s) {
         if (!ready) continue
@@ -62,24 +66,24 @@ export function stroke(legs,mode,states = new Map()) {
       // Support or preparation can disappear before extension finishes.
       // Continue integrating the last speed during braking. Returning at
       // once would freeze the boot for a step, then release stale momentum.
-      if (s.stage==='drive' && (!q.swing || !boot.swing)) s.stage = 'brake'
+      if (s.stage==='drive' && (!q.swing || !prepared)) s.stage = 'brake'
       if (s.stage==='draw') {
         const drawn = advance(s,back,3.3,60,60)
-        if (drawn && ready && boot.swing>0 && approaching(p,q,forward,mode==='damped'?'reach':mode)) {
+        if (drawn && ready && prepared>0 && approaching(p,q,forward,mode==='damped'?'reach':mode)) {
           s.stage = 'drive'
         }
       } else if (s.stage==='drive') {
-        const pace = Math.min(8.9,Math.max(0,boot.swing-forward))
-        if (advance(s,front,pace,110,130)) s.stage = 'return'
+        const pace = Math.min(8.9,Math.max(0,prepared-forward))
+        if (advance(s,end,pace,110,130)) s.stage = 'return'
       } else if (s.stage==='brake') {
-        advance(s,front,0,110,130)
+        advance(s,end,0,110,130)
         if (s.speed===0) s.stage = 'return'
       } else if (advance(s,OFFSET,3.3,60,60) && q.swing===0) {
         states.delete(p.id)
       }
       // A cancelled request can only spend existing forward momentum.
       // Preserve the shared motor's wind-down and the solver's spent gate.
-      if ((s.stage!=='drive' && s.stage!=='brake') || s.speed<=0) boot.swing = 0
+      if ((s.stage==='drive' || s.stage==='brake') && s.speed>0) boot.swing = prepared
       boot.x += (s.reach-OFFSET)*x
       boot.y += (s.reach-OFFSET)*y
       if (mode==='damped') {

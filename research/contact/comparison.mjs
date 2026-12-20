@@ -6,8 +6,17 @@ import { recorder } from './recorder.mjs'
 import { motor } from '../../src/small-match/movement.ts'
 import { stroke } from './stroke.mjs'
 
+export function motorFor(mode) {
+  assert(['original','travel','stroke','arrival','reach','damped','follow'].includes(mode))
+  if (mode==='original' || mode==='travel') return legs => motor(legs)
+  // The flat midline estimate in support.md, rounded down. Keep the
+  // earlier trigger unchanged so only the available braking run changes.
+  if (mode==='follow') return (legs,states) => stroke(legs,'damped',states,.59)
+  return (legs,states) => stroke(legs,mode,states)
+}
+
 export async function comparison(mode) {
-  assert(['original','travel','stroke','arrival','reach','damped'].includes(mode))
+  const make = motorFor(mode)
   const solver = import.meta.resolve('../../src/small-match/rules/contact.ts')
   let changed = false
   const hook = mode==='original' ? null : registerHooks({
@@ -29,6 +38,5 @@ export async function comparison(mode) {
   } finally {
     hook?.deregister()
   }
-  const make = (legs,states) => mode==='original'||mode==='travel' ? motor(legs) : stroke(legs,mode,states)
   return { run,make }
 }

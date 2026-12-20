@@ -12,6 +12,8 @@ The [audit](evidence.md) describes the different controllers. [Protocol](protoco
 
 [Making room](clearance.md) tests whether anticipating a collision can keep a runner on the field. A sidestep that helps on empty ground can cost a player the first touch.
 
+[Support and swing](support.md) compares the actual Body Lab and match motors at the same speeds. It also checks how far a planted leg could reach, allowing the ankle to move as the shoe rolls.
+
 ## Repeat
 
 From the repository root on Node 24 with the project dependencies installed, first run `source cloud/env.sh` on Codex Cloud. Use one worker.

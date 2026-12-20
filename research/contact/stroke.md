@@ -94,3 +94,41 @@ nice -n 16 node research/contact/trial.mjs damped --goals
 The straight attempt changed from a boot travelling 0.449 m/s with 9 m/s response to 4.532 m/s for both. Ball exit fell from 12.671 to 6.380 m/s. Both previous keeper blocks disappeared as the later ball missed the moving defender. Three attempts failed to cross the line in six seconds. All rosters agreed within each controller. Original signed gaps across 17 impulses were −0.205 to +0.036 mm. The nine experimental impulses had absolute gaps below 0.001 mm. **Keep this experiment out of gameplay.** The point velocity is consistent but power and direction need work. These are exercises with fixed commands, separate from autonomous 11v11.
 
 **Cost.** From the research checkout run `nice -n 16 node --single-threaded research/contact/cost.mjs`. Node 24.22.3 x86-64, one worker, four warmups then 20 alternating batches. Median CPU ms per simulated second, original → experiment, were 0.047 → 0.055 with one runner, 0.126 → 0.145 with three, 0.238 → 0.266 with six and 0.899 → 1.002 with 22. The 22-player 95th percentiles were 1.135 and 1.301. This times only movement with one runner requesting a kick. It excludes the ball, decisions and rendering. Resuming after saving the original motor memory and the extra experimental state during a stroke reproduced every remaining boot sample.
+
+## Five more centimetres to brake
+
+**Rejected for gameplay.** The [comparison planned at 6eefe15](support.md#next-controlled-comparison) changed only the far end of the stroke, from 0.54 m (`damped`) to 0.59 m (`follow`). It recovered some ball speed. Both versions still lost the two moving blocks in the full-size drills.
+
+The first run of `nice -n 16 node research/contact/minute.mjs follow 42 1002 1003` exited 1 on 42. This was 6eefe15 with the local end-limit change, before correcting the power gate. At 25.361239 s, Home 8 and Away 9 hit in that order at events 106 and 107. Away 9 had finished the stroke and asked to hold. When the stroke state disappeared, the underlying leg's remaining 4.878 m/s of preparation became available again.
+
+**Control.** Start still, swing at empty space for one second and let a ball roll in from 4.12 m at 4 m/s. At 1.03035 s the original disc is stationary but the solver uses 5 m/s and the ball leaves at 8.259 m/s. With no request the ball leaves at 0.418 m/s. Both research motors now expose power only during forward drive or braking. Both give identical passive impacts in the two late arrivals. Cancelling while the foot is moving still lets it strike at 0.21687 s. In the failed minute, 107 became a touch at the same instant, still after 106. The audit now passes on both arms. No changes to the live motor.
+
+| Frozen commands, 42 + 1002 + 1003 | Original | 0.54 m | 0.59 m |
+|---|---:|---:|---:|
+| Requester powered first, out of 125 | 53 | 58 | 59 |
+| Requester touched first without power | 16 | 14 | 14 |
+| Other first / no contact | 21 / 35 | 19 / 34 | 18 / 34 |
+| Gained / lost powered first vs original | — | 15 / 10 | 16 / 10 |
+| Signed gap on powered first, mm | −0.009 to +0.046 | −0.008 to +0.047 | −0.008 to +0.047 |
+| Median ball exit on 43 common strikes, m/s | 8.652 | 7.320 | 8.520 |
+| Worst disc velocity discrepancy on those 43, m/s | 11.524 | 0 | 0 |
+
+Gaps are physical separation, negative for penetration. The changing point on the disc rim can still move tangentially. The comparison uses the centre's material velocity. The flat shoe and either-hip estimate at 0.821 m did not rule out any powered first contact. The tightest height ceiling was 0.863 m with the longer stroke. This estimate does not establish joint speed, support force or anatomical side.
+
+- On 42 at tick 905, both experiments hit 14.04 ms later than event 95. The disc and solver both used 8.000 m/s. Exit rose from 10.990 to 11.688 m/s.
+- On 1003 at tick 881 the original disc moved at 0.539 m/s with 12.000 m/s response. Travel and response together reached 5.509 and then 6.401 m/s. Exit changed from 16.536 to 7.546 to 8.755 m/s. This start is now a regression, no longer independent validation.
+- The mirrored approaches still gave 16, 14 and 14 powered first contacts out of 24 central attempts. All 48 offsets per roster missed. Worst absolute departure errors were 20.36°, 25.05° and 24.98°. On the full pitch the straight exits were 12.671, 6.380 and 7.637 m/s. All nine longer-stroke attempts crossed a line within six seconds. Their nine signed gaps were within ±0.001 mm. Both roster orders and two versus 22 runners agreed on `bcc76d1f40c90e6bb37319b6fc80f9ac664a796a`.
+- Letting players decide again changes the whole game. Across the three small minutes, total impulses were 374, 256 and 518. Peak contacts in 100 ms on 42 alone were 10, 8 and 25. Scores there were 1–1, 1–0 and 0–0. Each minute repeated exactly. These loads need diagnosis before any further transfer.
+
+Run once per mode in order. Use the full-size export above for the separate `--goals` exercise. No model training or reserved starts. On 22 runners the cost command measured median 0.987 → 1.066 ms of CPU per simulated second and p95 1.141 → 1.398 ms for the longer stroke. Mid-stroke restores matched at all four sizes.
+
+```bash
+source cloud/env.sh
+for mode in original damped follow; do
+  nice -n 16 node research/contact/trial.mjs "$mode"
+  nice -n 16 node research/contact/angles.mjs "$mode"
+  nice -n 16 node research/contact/windows.mjs "$mode" 42 1002 1003
+  nice -n 16 node research/contact/minute.mjs "$mode" 42 1002 1003
+done
+nice -n 16 node --single-threaded research/contact/cost.mjs follow
+```

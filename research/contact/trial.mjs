@@ -47,6 +47,10 @@ function cancel(seconds,speed=0) {
 }
 for (const [name,opening] of Object.entries({
   ...examples, held:cancel(1), drawn:cancel(.15), moving:cancel(.20), incoming:cancel(.20,-.55),
+  // Same incoming ball after an empty stroke. The boot has finished
+  // returning when the request ends. Its residual load must not fire.
+  late:{ ...cancel(1),ball:rolling(4.12,0,-4) },
+  rest:{ ...cancel(0),ball:rolling(4.12,0,-4) },
 })) {
   const r = test(opening)
   results[name] = r
@@ -66,11 +70,13 @@ for (const name of ['miss','unreachable']) {
   assert.equal(results[name].commands,results.pass.commands)
   assert.equal(results[name].hits.length,0)
 }
-if (mode==='damped') {
+if (mode==='damped' || mode==='follow') {
   assert.equal(results.drawn.hits.length,0)
   assert.equal(results.moving.hits.length,0)
   assert.equal(results.incoming.hits[0]?.kind,'strike')
   assert.equal(results.held.hits[0]?.kind,'strike')
+  assert.equal(results.late.hits[0]?.kind,'touch')
+  assert.deepEqual(results.late.hits,results.rest.hits)
 }
 if (mode!=='original') {
   const reference = JSON.parse(await readFile('artifacts/contact/trial-original.json','utf8'))

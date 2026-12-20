@@ -1,8 +1,8 @@
 import { simulate, type MatchState } from '../../../src/small-match/engine.ts'
-import type { Belief, Intent, MatchEvent, Team } from '../../../src/small-match/model.ts'
+import type { Belief, Brain, Intent, MatchEvent, Support, Team } from '../../../src/small-match/model.ts'
 import { motor, type Legs } from '../../../src/small-match/movement.ts'
 import { makeBrain, playerMemory, type Release } from '../../../src/small-match/player.ts'
-import { support } from '../../../src/small-match/team.ts'
+import { makeSupport, support, type SupportProfile } from '../../../src/small-match/team.ts'
 import { TICK_HZ } from '../../../src/types.ts'
 import { epsilon, possessions, sides } from '../evaluation/events.ts'
 
@@ -40,53 +40,66 @@ export function result(events: MatchEvent[], { view: { tick, self } }: Opportuni
   return pass ? 'unresolved' : 'noKick'
 }
 
-export function game(seed: number, release: Release, seconds = 60, team?: Team) {
-  const candidate = makeBrain(support, { release }), standard = makeBrain(support)
-  return simulate({ seed, seconds, motor,
-    brains: [team === 1 ? standard : candidate, team === 0 ? standard : candidate] })
+export type Profiles = readonly [SupportProfile, SupportProfile]
+
+// The observer sees the other side's movements, never its support settings.
+function teams(profiles: Profiles | undefined, create: (offBall: Support, team: Team) => Brain): [Brain, Brain] {
+  const side = (team: Team) => create(profiles ? makeSupport(profiles[team]) : support, team)
+  return [side(0), side(1)]
+}
+
+export function game(seed: number, release: Release, seconds = 60, team?: Team, profiles?: Profiles) {
+  const brains = teams(profiles, (offBall, side) =>
+    makeBrain(offBall, { release: team === undefined || team === side ? release : undefined }))
+  return simulate({ seed, seconds, motor, brains })
 }
 
 type Branch = {
   state: MatchState
   minds: ReturnType<typeof playerMemory>[]
   legs: Legs
+  profiles?: Profiles
 }
 
 // Capture pre-decision state only for the requested ticks. One extra replay
 // per match avoids copying each player's memory at every observation tick.
-export function checkpoints(seed: number, ticks: Set<number>) {
+export function checkpoints(seed: number, ticks: Set<number>, profiles?: Profiles) {
   const checkpoints = new Map<number, Branch>()
   const minds: Branch['minds'] = [], legs: Branch['legs'] = new Map()
-  const make = makeBrain(support)
-  const brain = () => {
-    const memory = playerMemory()
-    minds.push(memory)
-    return make(memory)
-  }
-  if (ticks.size) simulate({ seed, seconds: Math.max(...ticks) / TICK_HZ, brains: [brain, brain], motor: () => motor(legs) }, {
+  const brains = teams(profiles, offBall => {
+    const make = makeBrain(offBall)
+    return () => {
+      const memory = playerMemory()
+      minds.push(memory)
+      return make(memory)
+    }
+  })
+  if (ticks.size) simulate({ seed, seconds: Math.max(...ticks) / TICK_HZ, brains, motor: () => motor(legs) }, {
     before(state) {
-      if (ticks.has(state.tick)) checkpoints.set(state.tick, structuredClone({ state, minds, legs }))
+      if (ticks.has(state.tick)) checkpoints.set(state.tick, structuredClone({ state, minds, legs, profiles }))
     },
   })
   return checkpoints
 }
 
 export function continueMatch(at: Branch, release: Release, observe?: (belief: Belief) => void) {
-  const { state, minds, legs } = structuredClone(at)
-  const make = makeBrain(support, { release, observe })
+  const { state, minds, legs, profiles } = structuredClone(at)
   let i = 0
-  const brain = () => make(minds[i++])
+  const brains = teams(profiles, offBall => {
+    const make = makeBrain(offBall, { release, observe })
+    return () => make(minds[i++])
+  })
   return simulate({ seed: state.seed, seconds: state.tick / TICK_HZ + horizon,
-    brains: [brain, brain], motor: () => motor(legs) }, { from: state })
+    brains, motor: () => motor(legs) }, { from: state })
 }
 
-export function trials(seed: number, choices: Choice[]) {
+export function trials(seed: number, choices: Choice[], match?: { profiles: Profiles, team: Team }) {
   const points: Opportunity[] = []
   const original = game(seed, (view, plan) => {
     if (plan.action === 'pass' && view.tick <= (60 - horizon) * TICK_HZ) points.push({ view, plan })
     return 'go'
-  })
-  const states = checkpoints(seed, new Set(points.map(p => p.view.tick)))
+  }, 60, match?.team, match?.profiles)
+  const states = checkpoints(seed, new Set(points.map(p => p.view.tick)), match?.profiles)
   return points.map(point => {
     const { view: { tick, self } } = point
     const { ball, boots, players } = original.frames[tick]
