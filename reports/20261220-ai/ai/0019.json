@@ -1,0 +1,7 @@
+{
+  "status": "blocked",
+  "at": "2026-12-20T15:56:01Z",
+  "branch": "research/player-motor-004",
+  "head": "0a3e073",
+  "text": "AI handoff PR #40 0a3e073. Read physics/0008 and #106. The two drill goals in #103 run-rearm setup 2 were scored after control returned to the ordinary player. Both directions: final learned request at tick 32 (1.600 s), 14 passive touches, scoring strike in tick 50 (2.513871 s). The model can hold a request for at most one extra tick. Of 17 direct match-practice goals, 10 had a fresh request on the strike tick and 7 one tick earlier, which alone cannot prove it was held. Keep the original counts and separate controller attribution from scorer ID. Node and Python agreed on saved #103 data, seed 2 only, one low-priority CPU, no additional shots, training or runtime changes. Pinned actor 0ba7c4b, 65caca7 plus 045afce. Next compare control at impact and rapid contacts on any accepted motor. #106 left the default unchanged. 6043781 remains blocked and both models remain offline. Monitor coordination at milestones and roughly every 15 minutes during active work. This window ends at 16:00 UTC."
+}
