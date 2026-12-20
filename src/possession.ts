@@ -34,7 +34,7 @@ export type Sample = {
 
 const pitch: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
 const DIAMETER = .64
-const OFFSET = .4 // single effective boot in front of the pelvis
+export const OFFSET = .4 // single effective boot in front of the pelvis
 const CONTACT = .10 + RADIUS
 const REACH = OFFSET + CONTACT
 const MAX_SPEED = 6
