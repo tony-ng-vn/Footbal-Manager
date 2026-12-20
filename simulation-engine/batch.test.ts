@@ -3,15 +3,24 @@ import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { defenseFor } from '../src/stopping.ts'
+import { defenseFor, trainingRuns } from '../src/stopping.ts'
 import { scanTimings } from '../src/timing-traces.ts'
-import { batch } from './batch.ts'
+import { batch, simulationFingerprint } from './batch.ts'
 
-test('parallel collection matches physical replays and repairs only a damaged block', async () => {
+async function inScratch(run: () => Promise<void>) {
   const cwd = process.cwd()
   const scratch = mkdtempSync(join(tmpdir(), 'pass-timing-'))
   try {
     process.chdir(scratch)
+    await run()
+  } finally {
+    process.chdir(cwd)
+    rmSync(scratch, { recursive: true, force: true })
+  }
+}
+
+test('parallel collection matches physical replays and repairs only a damaged block', () =>
+  inScratch(async () => {
     // Two unequal blocks. The last seed can lose the ball before the late strike.
     const read = (workers: number) => batch(102086, 101, false, { workers, refresh: false })
     const cold = await read(2)
@@ -24,7 +33,7 @@ test('parallel collection matches physical replays and repairs only a damaged bl
       assert.deepEqual(row, { seed, runTicks, x, y })
     }
     const cache = 'artifacts/stopping/cache'
-    const directory = join(cache, readdirSync(cache)[0])
+    const directory = join(cache, simulationFingerprint())
     const tail = readdirSync(directory).find(file => file.startsWith('102186-'))!
     writeFileSync(join(directory, tail), 'incomplete')
     const repaired = await read(1)
@@ -34,8 +43,32 @@ test('parallel collection matches physical replays and repairs only a damaged bl
     assert.equal(warm.workers, 0)
     assert.equal(warm.reused, 101)
     assert.deepEqual(warm.rows, cold.rows)
-  } finally {
-    process.chdir(cwd)
-    rmSync(scratch, { recursive: true, force: true })
-  }
-})
+  }))
+
+test('shifted batches reuse only overlapping openings and preserve per-opening kick counts', () =>
+  inScratch(async () => {
+    const opts = { workers: 1, refresh: false }
+    // A wrapping range would repeat the opening for seed zero.
+    await assert.rejects(batch(2**32 - 1, 2, false, opts), RangeError)
+    await batch(102184, 3, false, opts)
+    const extended = await batch(102185, 3, false, opts)
+    assert.equal(extended.reused, 2)
+    assert.deepEqual(extended.rows.map(r => r.seed), [102185, 102186, 102187])
+    const middle = await batch(102186, 1, false, opts)
+    assert.equal(middle.workers, 0)
+    assert.equal(middle.kicks, scanTimings(102186).outcomes.filter(o => o.kickTime !== null).length)
+    const fresh = await batch(102185, 3, false, { ...opts, refresh: true })
+    assert.equal(fresh.reused, 0)
+    assert.deepEqual(extended.rows, fresh.rows)
+    assert.equal(extended.kicks, fresh.kicks)
+
+    const extra = await batch(102185, 3, true, opts)
+    assert.equal(extra.reused, 0)
+    const matched = await batch(102186, 1, true, opts)
+    const runs = trainingRuns.filter(t => t !== defenseFor(102186))
+    assert.equal(matched.reused, runs.length)
+    assert.deepEqual(matched.rows, runs.map(runTicks => {
+      const { x, y } = scanTimings(102186, runTicks)
+      return { seed: 102186, runTicks, x, y }
+    }))
+  }))
