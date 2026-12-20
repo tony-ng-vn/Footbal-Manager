@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { earlier, type Track } from '../sightings/clock.ts'
 
-export type Cut = { id: string, group: 'earlier' | 'exclusive', through: number }
+export type Cut = { id: string, group: 'earlier' | 'exclusive', through: number, keep?: number[] }
 export type Removal = Cut['group'] | 'both'
 
 // Offsets are relative to the initial receive decision. The schedule

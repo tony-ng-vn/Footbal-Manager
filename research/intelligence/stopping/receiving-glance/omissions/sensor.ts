@@ -9,12 +9,13 @@ type Drop = { id: string, tick: number }
 // The native sensor calls set once per visible player. The whole scene
 // still participates in occlusion and the native expiry rule still runs.
 export function filter(start: number, cuts: Cut[]) {
-  const until = new Map(cuts.map(c => [c.id, start + c.through]))
+  const schedule = new Map(cuts.map(c => [c.id, c]))
   const dropped: Drop[] = []
   const runners: SensorMemory['runners'] = new Map()
   const save = runners.set.bind(runners)
   runners.set = (id, track) => {
-    if (track.tick > start && track.tick <= (until.get(id) ?? start)) {
+    const cut = schedule.get(id), offset = track.tick - start
+    if (cut && offset > 0 && offset <= cut.through && !cut.keep?.includes(offset)) {
       dropped.push({ tick: track.tick, id })
       return runners
     }
@@ -34,7 +35,8 @@ export function witness(start: number, cuts: Cut[], peripheral: number) {
     const { tick } = input
     assert(typeof view.gaze === 'number' && tick === view.tick)
     gaze.direction = view.gaze
-    const denied = new Set(cuts.filter(c => tick > start && tick - start <= c.through).map(c => c.id))
+    const denied = new Set(cuts.filter(c => tick > start && tick - start <= c.through &&
+      !c.keep?.includes(tick - start)).map(c => c.id))
     const old = new Map([...denied].flatMap(id => {
       const last = memory.runners.get(id)
       return last ? [[id, last] as const] : []
