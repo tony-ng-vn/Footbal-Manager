@@ -1,0 +1,140 @@
+{
+  "verified": 21064,
+  "ticks": {
+    "pairs": 73218,
+    "changes": 931,
+    "atLeastMetre": 323
+  },
+  "gaps": {
+    "total": 8661,
+    "changed": 255,
+    "atLeastMetre": 214,
+    "changedAction": 175
+  },
+  "reference": {
+    "tick": 49,
+    "seconds": 2.45,
+    "observer": "home-10",
+    "runner": "home-11",
+    "removed": 38,
+    "keptSeconds": 0.55,
+    "missedSeconds": 0.6,
+    "metres": 0,
+    "original": {
+      "action": "support",
+      "target": {
+        "x": 12.298875823805858,
+        "y": -10.683066419605248
+      },
+      "facing": 1.4369048972544372,
+      "swing": 0,
+      "reason": "Show between opponents for a short exit."
+    },
+    "altered": {
+      "action": "support",
+      "target": {
+        "x": 12.298875823805858,
+        "y": -10.683066419605248
+      },
+      "facing": 1.4369048972544372,
+      "swing": 0,
+      "reason": "Show between opponents for a short exit."
+    },
+    "lostAt": {
+      "outsideCone": true
+    },
+    "hiddenAt": {
+      "outsideCone": true
+    }
+  },
+  "first": {
+    "tick": 97,
+    "seconds": 4.85,
+    "observer": "away-11",
+    "runner": "home-8",
+    "removed": 96,
+    "keptSeconds": 0.05,
+    "missedSeconds": 0.1,
+    "metres": 0.014506768116830871,
+    "original": {
+      "action": "cover",
+      "target": {
+        "x": 0.3924070291155872,
+        "y": 11.015433002079495
+      },
+      "facing": -2.1157756341490828,
+      "swing": 0,
+      "reason": "Track the runner on the goal side of the passing lane."
+    },
+    "altered": {
+      "action": "cover",
+      "target": {
+        "x": 0.39083884556445225,
+        "y": 11.00101124346463
+      },
+      "facing": -2.1157756341490828,
+      "swing": 0,
+      "reason": "Track the runner on the goal side of the passing lane."
+    },
+    "lostAt": {
+      "outsideCone": true
+    },
+    "hiddenAt": {
+      "outsideCone": true
+    },
+    "ageAloneReverses": false
+  },
+  "largest": {
+    "tick": 381,
+    "seconds": 19.05,
+    "observer": "away-2",
+    "runner": "away-11",
+    "removed": 364,
+    "keptSeconds": 0.85,
+    "missedSeconds": 0.9,
+    "metres": 45.54784225324799,
+    "original": {
+      "action": "support",
+      "target": {
+        "x": -26.40539643769555,
+        "y": -28.9
+      },
+      "facing": 2.263271571847273,
+      "swing": 0,
+      "reason": "Keep the outside lane available for a switch."
+    },
+    "altered": {
+      "action": "cover",
+      "target": {
+        "x": 15.06960356230445,
+        "y": -10.073680420040581
+      },
+      "facing": 2.263271571847273,
+      "swing": 0,
+      "reason": "Stay goal-side and screen the central lane."
+    },
+    "lostAt": {
+      "blockers": [
+        "away-4"
+      ]
+    },
+    "hiddenAt": {
+      "blockers": [
+        "away-4"
+      ]
+    },
+    "ageAloneReverses": true,
+    "next": {
+      "tick": 382,
+      "original": "cover",
+      "altered": "cover",
+      "metres": 0,
+      "identical": true,
+      "hiddenAt": {
+        "blockers": [
+          "away-4"
+        ]
+      }
+    }
+  }
+}

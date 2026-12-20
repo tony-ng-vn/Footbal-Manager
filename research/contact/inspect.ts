@@ -84,7 +84,8 @@ export async function inspector() {
         }
       }
     }
-    return { contacts, closestMiss:missSamples ? closestMiss : null,
+    return { radii:{ physical:RADIUS,display:displayRadius },
+      contacts, closestMiss:missSamples ? closestMiss : null,
       physicalMiss:missSamples ? physicalMiss : null,missSamples }
   }
 }

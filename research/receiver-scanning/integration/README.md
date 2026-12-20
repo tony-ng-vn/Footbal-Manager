@@ -62,11 +62,26 @@ It is the **achieved world angle used for this observation**.
 The angle runs from pitch +x toward +y, exactly like `self.facing`.
 Zero is a valid bearing.
 The field is absent on ordinary recordings.
-Use the shortest angular difference from torso facing, interpolate across the angle seam and respect the rig's neck and torso limits.
-A combined gaze bearing need not be physically achievable by the neck alone.
-The [current animator](../../../src/body/animation.ts) has its own visual ball-following behavior.
-Do not add its turn to the recorded orientation or feed the rendered pose back into the sensor.
-UI and character integration are separate from this headless switch.
+The [match replay](../../../src/body/match.ts) now interpolates that bearing across the angle seam.
+The [character rig](../../../src/body/animation.ts) divides the turn between the head and upper spine.
+Its limit is 1.32 radians, about 76 degrees in total.
+A wider sight line can include eye movement that the rig does not show.
+The animation never feeds back into the sensor.
+
+Run the [headless rig check](check-rig.mjs) from the repository root after sourcing `cloud/env.sh`.
+
+```bash
+node --single-threaded research/receiver-scanning/integration/check-rig.mjs
+```
+
+The check takes two learned 3v3 recordings through the real replay and skeleton routines.
+Only the movement file loader and kit painting use stand-ins for a browser.
+For away #8 at tick 90 on seed 42, setting the recorded gaze to torso facing changed local head rotation by 51.46 degrees and upper spine rotation by 11.30 degrees.
+On seed 77 at tick 64 the changes were 33.30 and 7.31 degrees.
+Neither foot rotation changed.
+Moving the spectator ball alone or removing the observer's ball estimate alone left all four rotations unchanged.
+These checks cover pose playback at two instants.
+They do not measure the accuracy of the eye direction or enable the model in ordinary matches.
 
 ## Inspect the trained player in a match
 

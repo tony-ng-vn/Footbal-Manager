@@ -95,6 +95,7 @@ if (process.argv.includes('--rig')) {
     }
     result.chromium = page.context().browser().version()
   })
+  console.log('Radii in metres',meshes.match.radii)
   const rows = {}
   function report(name,events,miss = null) {
     const distances = key=>events.map(e=>e[key])

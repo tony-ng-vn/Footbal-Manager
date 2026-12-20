@@ -3,12 +3,12 @@ import type { Bowl } from './bowl.ts'
 
 type Conditions = {
   elevation: number, azimuth: number, sun: number, strength: number
-  sky: number, bounce: number, ambient: number
+  sky: number, bounce: number, ambient: number, fill: number
 }
 
 export const afternoon: Conditions = {
   elevation:23.5, azimuth:35, sun:0xffc576, strength:10.8,
-  sky:0xe5eeff, bounce:0x9caaa7, ambient:2.42,
+  sky:0xe5eeff, bounce:0xbfc5c2, ambient:2.18, fill:1.6,
 }
 
 // Angles in degrees. The origin is pitch centre, azimuth runs from the
@@ -40,8 +40,12 @@ export function lighting(bowl: Bowl, conditions = afternoon) {
   shadow.bias = -.006 / shadow.camera.far
   shadow.normalBias = .012
   shadow.radius = 1.45
+  // A cool cross-light from the open sky gives faces and leather some
+  // definition under the roof. Only the sun needs a shadow pass.
+  const fill = new THREE.DirectionalLight(sky,conditions.fill)
+  fill.position.set(-Math.sin(az),.35,Math.cos(az))
   const mask = aperture(bowl,light)
-  return {sun:light, sky:new THREE.HemisphereLight(sky,bounce,ambient), shade:receivers(mask)}
+  return {sun:light, sky:new THREE.HemisphereLight(sky,bounce,ambient), fill, shade:receivers(mask)}
 }
 
 // The distant shell softens sunlight over metres. Render its silhouette once
@@ -101,6 +105,22 @@ function aperture({bays,depth,parapet,roof}: Bowl, sun: THREE.DirectionalLight) 
   return mask
 }
 
+// Use the highlight roll-off from Three's Neutral operator without its
+// black-level subtraction, which crushes boots and dark skin in open shade.
+// Work in linear RGB before Three's single output colour conversion.
+const highlights = `
+  float peak = max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b));
+  const float start = 0.62;
+  if (peak > start) {
+    float d = 1.0 - start;
+    float white = 1.0 - d * d / (peak + d - start);
+    // Roll pale highlights towards white, preserving saturated kit colours.
+    float neutral = min(gl_FragColor.r, min(gl_FragColor.g, gl_FragColor.b)) / peak;
+    float desaturate = 1.0 - 1.0 / (1.0 + neutral * (peak - white));
+    gl_FragColor.rgb = mix(gl_FragColor.rgb * (white / peak), vec3(white), desaturate);
+  }
+`
+
 // Preserve per-material work such as the independent turf paint mask.
 function receivers(mask: THREE.DataTexture) {
   const configured = new WeakSet<THREE.Material>()
@@ -118,6 +138,8 @@ function receivers(mask: THREE.DataTexture) {
       shader.uniforms.aperture = {value:mask}
       shader.fragmentShader = 'uniform sampler2D aperture;\n' +
         shader.fragmentShader.replace('#include <lights_fragment_begin>',lights)
+      if (material.toneMapped && renderer.toneMapping === THREE.NoToneMapping)
+        shader.fragmentShader = shader.fragmentShader.replace('#include <tonemapping_fragment>',highlights)
     }
   }
   return (object: THREE.Object3D) => {

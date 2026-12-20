@@ -34,8 +34,8 @@ function shoes(geometry: BufferGeometry) {
 const cache = new WeakMap<BufferGeometry, ReturnType<typeof shoes>>()
 const scratch = new Vector3()
 
-// Y up in Three.js. Both spheres rest on the same bottom clearance, so the
-// larger broadcast ball also has a higher centre.
+// Y up in Three.js. Physical and display heights are measured separately
+// even when the current stage uses the physical radius.
 export function gaps(mesh: SkinnedMesh, ball: Vec, clearance = ball.z) {
   const geometry = mesh.geometry
   let pair = cache.get(geometry)

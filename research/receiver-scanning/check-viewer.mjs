@@ -130,8 +130,24 @@ try {
   assert.equal(await page.locator('#opponent').inputValue(), 'old')
   assert.equal(await page.locator('#subject').inputValue(), '8')
   assert.equal(await page.locator('#zoom').getAttribute('aria-pressed'), 'false')
+  await page.goto(new URL('full-pitch/viewer.html', import.meta.url).href)
+  assert.match(await text('distance'), /45\.55 m/)
+  assert.match(await text('keep'), /Support/)
+  assert.match(await text('skip'), /Cover/)
+  const estimate = await text('reason')
+  await page.locator('#skip').click()
+  assert.notEqual(await text('reason'), estimate)
+  for (const [name, reading] of [['Next tick', '0 m'], ['Same run', '0 m'], ['Small shift', '1.45 cm']]) {
+    await page.getByRole('button', { name }).click()
+    assert.ok((await text('distance')).startsWith(reading))
+    assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
+  }
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.getByRole('button', { name: 'Plan switch' }).click()
+  await page.locator('#keep').click()
+  assert.equal(await text('reason'), estimate)
   assert.deepEqual(errors, [])
-  console.log('Offline replay, overlays, contact outcomes, comparisons and mobile controls passed.')
+  console.log('Offline replay, overlays, contact outcomes, full-pitch memories and mobile controls passed.')
 } finally {
   await browser.close()
 }
