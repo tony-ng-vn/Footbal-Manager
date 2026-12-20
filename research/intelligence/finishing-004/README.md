@@ -1,5 +1,7 @@
 # Experiment 004 · Can a lone forward adjust a shot as the ball moves?
 
+**Follow-ups** · [Meeting the ball under pressure](pressure.md) learns a short ball forecast. [Motor practice](movement.md) compares learning with and without a live opponent. [Match transfer](transfer.md) tests the same player in open play.
+
 An isolated CPU study on the 3v3 motor, individual sensor and physical contacts. The game never imports this directory. This follows the exploratory one-command 004A. The new trials include several decisions and have a different distribution and duration.
 
 **The short clock hid most finishes on very fast balls.** On 384 fresh starts at 2.55–3 m/s, the trained player scored zero by 2.4 seconds and 282 by 4.8 seconds. In 273 of those 282 goals the first touch itself happened after 2.4 seconds. One attacker alone can wait for the ball to slow down.
