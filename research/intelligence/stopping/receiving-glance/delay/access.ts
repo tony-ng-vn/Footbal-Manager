@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict'
+import type { Intent } from '../../../../../src/small-match/model.ts'
 import { TICK_HZ } from '../../../../../src/types.ts'
 
 export const wait = TICK_HZ / 4
 type Offer = { tick: number, bearing: number, allowed: boolean }
 export type Difference = { tick: number, turned: boolean, rivals: boolean, mates: boolean, ball: boolean }
+
+// These are the three inputs read by the native motor. The event and
+// physical input check still runs independently on the next observation.
+export function command({ target, facing, swing }: Intent) {
+  return { target, facing, swing }
+}
 
 // Only the receive branch calls this hook. An unavailable look leaves
 // no queued bearing. The native policy decides afresh on the next tick.

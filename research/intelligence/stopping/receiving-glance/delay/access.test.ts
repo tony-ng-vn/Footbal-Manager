@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { access, observations, wait } from './access.ts'
+import { access, command, observations, wait } from './access.ts'
+
+test('different intended pass targets can produce the same physical approach', () => {
+  const chase = { target: { x: 3, y: 0 }, action: 'chase' as const, swing: 0,
+    facing: 1, reason: 'Approach', aim: { x: 5, y: 8 } }
+  assert.deepEqual(command(chase), command({ ...chase, reason: 'Turn', aim: { x: 6, y: 8 } }))
+  for (const change of [{ target: { x: 2, y: 0 } }, { swing: 1 }, { facing: 0 }])
+    assert.notDeepEqual(command(chase), command({ ...chase, ...change }))
+})
 
 test('withhold the five early commands without queueing an old bearing or restarting the clock', () => {
   const gate = access(30, wait)
