@@ -6,7 +6,9 @@ The [viewer](https://github.com/tony-ng-vn/Footbal-Manager/pull/22) through [pla
 ## Watch the autonomous match
 
 On [the full match integration branch](https://github.com/tony-ng-vn/Footbal-Manager/tree/integration/eleven), use Node 24 or later and `npm ci` for a new checkout.
-Run `npm run match` to open [the live game](http://127.0.0.1:5188/eleven.html).
+Run `npm run match` to open [the live game](http://127.0.0.1:5188/eleven.html?seed=83167).
+The launch link selects a match in which both teams create chances.
+Without a seed, the viewer and headless tools use the development fixture 20261220.
 The reference fixture uses original athletes and coaching profiles inspired by Manchester City in 2022/23 and Liverpool in 2019/20.
 Use the seed button to restart or create another match.
 Space toggles play, C changes camera, R replays the recent passage, and I pauses for a selected player's information and request.
@@ -22,7 +24,7 @@ A played pass requires an actual physical contact.
 Match settings and recorded controls must leave simulation time independent of frame rate.
 
 Use `node tools/play-match.ts --seed 20261220 --seconds 300` for an opening or omit the duration for both halves.
-Run `npm run test:eleven -- --full` for browser and headless parity, plus `npm run bench:eleven` on a supported GPU.
+Run `npm run test:eleven -- --full` for browser and headless parity, plus `npm run bench:eleven -- --seed=83167` to measure the opening example on a supported GPU.
 Label software rendering separately.
 Follow the [observer review](observer.md), including an unfamiliar seed, a changed instruction and an explanation of an unexpected passage.
 [Handoff](HANDOFF.md#full-match-integration) lists owners, data flow and limitations.

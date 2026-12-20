@@ -8,7 +8,10 @@ import { build } from 'vite'
 import { TICK_HZ } from '../src/types.ts'
 import { reference } from '../src/eleven/match.ts'
 
-const game = reference()
+const seed = process.argv.find(arg => arg.startsWith('--seed='))?.slice(7)
+const game = reference(seed === undefined ? undefined : Number(seed))
+if (seed?.trim() === '' || !Number.isSafeInteger(game.seed) || game.seed < 0 || game.seed > 0xffffffff)
+  throw new RangeError('Expected an unsigned 32-bit seed.')
 const software = process.argv.includes('--software')
 const viewport = { width: 1280, height: 800 }
 const output = await build({ logLevel: 'error', build: { write: false } })

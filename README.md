@@ -14,7 +14,8 @@ Run `npm ci` once in a new checkout, then start the match from the repository ro
 npm run match
 ```
 
-The viewer opens at [kickoff](http://127.0.0.1:5188/eleven.html).
+The viewer opens at [kickoff](http://127.0.0.1:5188/eleven.html?seed=83167).
+The opening example uses seed 83167 because both sides create chances.
 Use the seed control to restart or generate a different match.
 Press Space to pause, C to change camera or R to replay the last ten seconds.
 In Tactical, select a shirt number to see that player's information and intention.
