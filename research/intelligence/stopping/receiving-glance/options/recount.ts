@@ -15,6 +15,7 @@ import { summarize, type Contrast } from './summary.ts'
 import { observer } from '../choice/observe.ts'
 import { score, type Ranked } from '../choice/score.ts'
 import { explain } from '../values/summary.ts'
+import { summarizeWindows, type Row as WindowRow } from '../windows/summary.ts'
 
 type Direction = 1 | -1
 type Opening = ReturnType<typeof opening>
@@ -35,7 +36,7 @@ function checkView({ gaze, ball, others }: Belief, saved: Snapshot['parent']) {
   assert.equal(JSON.stringify(compact), JSON.stringify(saved))
 }
 
-function recount({ seed, games }: Opening, choices: Ranked[]): Contrast[] {
+function recount({ seed, games }: Opening, choices: Ranked[], windows: WindowRow[]): Contrast[] {
   return fixtures(seed).flatMap(({ press, team, fixture }, i) => {
     const game = games[i], history = [], pairs: Pair[] = []
     assert(game.press === press && game.team === team)
@@ -62,7 +63,8 @@ function recount({ seed, games }: Opening, choices: Ranked[]): Contrast[] {
     assert.equal(pairs.length, game.rows.length * 2)
 
     // Only now, after the entire fixture, compare observations.
-    for (const choice of choicesAtBall.read()) choices.push({ seed, press, team, ...choice })
+    const observed = choicesAtBall.read(r => windows.push({ seed, press, team, ...r }))
+    for (const choice of observed) choices.push({ seed, press, team, ...choice })
     const direction = attacks(team, fixture.homeDirection)
     const checks = {
       direction,
@@ -84,8 +86,9 @@ const openings: Opening[] = raw.toString().trimEnd().split('\n').map(line => JSO
 const seeds = openings.map(o => o.seed)
 assert.deepEqual(seeds, Array.from({ length: 8 }, (_, i) => 78700000 + i))
 const choices: Ranked[] = []
+const windows: WindowRow[] = []
 const rows = openings.flatMap(o => {
-  const result = recount(o, choices)
+  const result = recount(o, choices, windows)
   console.log('Verified', o.seed, result.length, 'pairs of observations')
   return result
 })
@@ -95,7 +98,14 @@ const plain = JSON.stringify(choices.map(({ tables, ...choice }) => choice)) + '
 assert.equal(createHash('sha256').update(plain).digest('hex'),
   '9d63504575e0464194acd5579872ec255bdb3f653223c62104f5ae4386ac0bfd', 'First choices differ')
 const summary = explain(choices, seeds)
-writeFileSync(join(folder, 'bids.json'), JSON.stringify(choices) + '\n', { flag: 'wx' })
+const bids = JSON.stringify(choices) + '\n'
+assert.equal(createHash('sha256').update(bids).digest('hex'),
+  '4218d9bdf1366846f0bb5b0f46851a304e8b01b87b3f4113f2cc0c50d085177e', 'Candidate scores differ')
+assert.equal(windows.length, choices.length)
+const timing = summarizeWindows(windows, seeds)
+writeFileSync(join(folder, 'windows.json'), JSON.stringify(windows) + '\n', { flag: 'wx' })
+writeFileSync(join(folder, 'timing.json'), JSON.stringify({ trace, timing }, null, 2) + '\n', { flag: 'wx' })
+writeFileSync(join(folder, 'bids.json'), bids, { flag: 'wx' })
 writeFileSync(join(folder, 'scores.json'), JSON.stringify({ trace, summary }, null, 2) + '\n', { flag: 'wx' })
 writeFileSync(join(folder, 'choices.json'), plain, { flag: 'wx' })
 writeFileSync(join(folder, 'decisions.json'), JSON.stringify({ trace, decisions }, null, 2) + '\n', { flag: 'wx' })

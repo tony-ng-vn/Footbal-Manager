@@ -133,3 +133,11 @@ In all five switches to passing the best carry lost value.
 The selected pass stayed level four times and lost value once.
 In the reverse switch both improved and the carry gained more.
 Pick any eligible teammate to inspect the scores in the case viewer.
+
+## When did the sightings matter?
+
+The [timing comparison](windows/README.md) uses `--windows` with the same pilot trace.
+Only one of six switches was reproducible with the first 250 ms of updated defender observations alone.
+The later part alone reproduced all six on these recorded paths.
+Move the split in 50 ms steps to inspect the two histories at a fixed decision time.
+This cannot show whether delaying a look would improve the pass.
