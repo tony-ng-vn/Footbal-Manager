@@ -13,6 +13,35 @@ from protocol import PILOT, save, seal
 
 
 class WorkflowTest(unittest.TestCase):
+    def test_replay_requires_the_published_plan_and_exact_weights_without_training(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            plan = json.loads(PILOT.read_bytes())
+            root = Path(tmp)
+            store = root / plan["id"]
+            store.mkdir()
+            frozen = dict(model="committed weights")
+            save(store / "frozen.json", frozen)
+            groups = {name: dict(first=start, n=plan[name]) for name, start in (
+                ("validation", 270000), ("primary", plan["first"]),
+                ("unfamiliar", plan["first"] + plan["primary"]))}
+            method = run.digest([run.signature(), "physics"])
+            claim = seal(root / "claims.json", plan, run.digest(frozen), method=method)
+            save(store / "summary.json", dict(groups=groups, claim=claim, data=dict(physics="physics")))
+
+            def score(program, script, folder, **request):
+                self.assertEqual((program, request["phase"]), ("node", "evaluate"))
+                self.assertEqual(request["frozen"], frozen)
+                return dict(first=request["first"], n=request["n"])
+
+            with patch.object(run, "RESULTS", root), patch.object(run, "worker", side_effect=score) as calls:
+                self.assertEqual(run.replay(plan, 99), store / "summary.json")
+                with self.assertRaises(ValueError):
+                    run.replay(dict(plan, first=plan["first"] + 1), 99)
+                save(store / "frozen.json", dict(model="another fit"))
+                with self.assertRaises(ValueError):
+                    run.replay(plan, 99)
+                self.assertEqual(calls.call_count, 3)
+
     def test_validation_resume_reuses_frozen_fit_and_checks_existing_summary(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
             root = Path(tmp)
@@ -24,7 +53,7 @@ class WorkflowTest(unittest.TestCase):
                         control="control", epochs=1, workers=1)
             save(config, plan)
             folder = root / plan["id"]
-            args = argparse.Namespace(config=config, resume=False, repeat=None, live=False,
+            args = argparse.Namespace(config=config, resume=False, repeat=None, live=False, replay=False,
                                       validate_only=True, max_seconds=60)
             # The final two groups are stubs. Only development samples are simulated.
             with patch.object(run, "RUNS", root), patch.object(run, "ledger", return_value=root / "used.json"):

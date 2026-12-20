@@ -16,6 +16,7 @@ class PilotProtocol(unittest.TestCase):
         check(plan)
         for changes in [dict(first=240000), dict(first=2**32), dict(workers=True), dict(epochs=-1),
                         dict(maxSeconds=0), dict(train=4001), dict(id="../outside"), dict(epoch=4),
+                        dict(validationOnly=1),
                         dict(candidates=plan["candidates"] * 2),
                         dict(candidates=[dict(plan["candidates"][0], lr=float("nan"))])]:
             with self.subTest(changes=changes), self.assertRaises(ValueError):
@@ -25,6 +26,9 @@ class PilotProtocol(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             ledger = Path(tmp) / "used.json"
             plan = self.plan
+            with self.assertRaisesRegex(ValueError, "ends at validation"):
+                seal(ledger, dict(plan, validationOnly=True), "model-a", method="a")
+            self.assertFalse(ledger.exists())
             used = seal(ledger, plan, "model-a", method="a")
             self.assertEqual(used, seal(ledger, plan, "model-a", method="a"))
             with self.assertRaisesRegex(ValueError, "already"):

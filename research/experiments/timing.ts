@@ -98,6 +98,7 @@ function evaluate() {
 }
 
 if (request.simulator) assert.equal(request.simulator, simulator, 'Changed simulation between phases')
+if (request.physics) assert.equal(request.physics, physicsFingerprint(), 'Changed physics since publication')
 if (request.phase === 'freeze' || request.phase === 'check') {
   assert.equal(request.baseline, baseline, 'Forecast benchmark changed since collection')
 }

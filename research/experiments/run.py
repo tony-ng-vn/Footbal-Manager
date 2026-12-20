@@ -12,11 +12,12 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from time import perf_counter
 
-from protocol import PILOT, VALIDATION_FIRST, check, digest, encode, exclusive, identifier, integer, save, seal
+from protocol import PILOT, VALIDATION_FIRST, check, digest, encode, exclusive, identifier, integer, reservation, save, seal
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 RUNS = ROOT / "artifacts/experiments"
+RESULTS = HERE / "results"
 STOPPING = HERE.parent / "intelligence/stopping"
 
 
@@ -93,12 +94,43 @@ def worker(program, script, path, *, deadline, **payload):
     return json.loads(result.stdout)
 
 
+def splits(plan):
+    return dict(validation=plan.get("validationFirst", VALIDATION_FIRST), primary=plan["first"],
+                unfamiliar=plan["first"] + plan["primary"])
+
+
+def replay(plan, deadline):
+    """Score the saved policy on its original starts without requiring the training runtime."""
+    folder = RESULTS / plan["id"]
+    path = folder / "summary.json"
+    if not path.is_file():
+        raise ValueError("No published final result for this plan")
+    saved = json.loads(path.read_bytes())
+    frozen = json.loads((folder / "frozen.json").read_bytes())
+    physics = saved["data"]["physics"]
+    method = digest([signature(), physics])
+    if reservation(plan, digest(frozen), method) != saved["claim"]:
+        raise ValueError("The plan, frozen model or scoring method differs from the published study")
+    for group, first in splits(plan).items():
+        score = worker("node", "timing.ts", folder, phase="evaluate", deadline=deadline,
+                       first=first, n=plan[group], unfamiliar=group == "unfamiliar", frozen=frozen, physics=physics)
+        if score != saved["groups"][group]:
+            raise ValueError(f"Replay disagrees with the published {group} results")
+        print(f"{group}: reproduced the published scores and examples on {plan[group]} starts.", flush=True)
+    return path
+
+
 def run(args):
     start = perf_counter()
     plan = json.loads(args.config.read_bytes())
     check(plan)
     budget = args.max_seconds if args.max_seconds is not None else plan["maxSeconds"]
     integer("max-seconds", budget, 1, 3600)
+    if args.replay:
+        if args.resume or args.repeat is not None or args.live or args.validate_only:
+            raise ValueError("Use --replay separately from training and resume options")
+        return replay(plan, start + budget)
+    preview = args.validate_only or plan.get("validationOnly", False)
     folder = RUNS / plan["id"]
     if args.repeat is not None:
         folder = folder / "repeats" / identifier(args.repeat)
@@ -131,10 +163,10 @@ def run(args):
                 save(path, dict(stages=done, checksum=digest(done)))
             return done[name]
 
-        if args.validate_only and (folder / "claim.json").exists():
+        if preview and (folder / "claim.json").exists():
             raise ValueError("Final evaluation already started. Use --resume without --validate-only.")
-        export = "validation" if args.validate_only else "summary"
-        checkpoint = "preview" if args.validate_only else "summary"
+        export = "validation" if preview else "summary"
+        checkpoint = "preview" if preview else "summary"
         summary = folder / f"{export}.json"
         if checkpoint in done:
             # A crash between checkpointing and publishing can leave one or
@@ -159,6 +191,7 @@ def run(args):
             sweep = stage("sweep", lambda: worker(sys.executable, "sweep.py", folder, deadline=start + budget,
                                                   plan=plan, resume=args.resume, live=args.live))
             selected = sweep["selected"]
+
             def checkpoint_for(name):
                 candidate = next(c for c in sweep["candidates"] if c["name"] == name)
                 return {k: candidate[k] for k in ("name", "epoch", "received", "weightsSHA256")}
@@ -172,25 +205,25 @@ def run(args):
             fingerprint = digest(frozen)
             print(f"Frozen {selected} at epoch {winner['epoch']}.", flush=True)
 
-            def evaluate(group, first):
-                score = stage(group, lambda: timing("evaluate", first=first, n=plan[group],
+            def evaluate(group):
+                score = stage(group, lambda: timing("evaluate", first=splits(plan)[group], n=plan[group],
                                                     unfamiliar=group == "unfamiliar", frozen=frozen,
                                                     simulator=data["simulator"]))
                 s = score["scores"]["selected"]
                 print(f"{group}: {s['received']}/{score['n']}, rescued {s['won']}, lost {s['lost']}.", flush=True)
                 return score
 
-            groups = dict(validation=evaluate("validation", plan.get("validationFirst", VALIDATION_FIRST)))
-            if not args.validate_only:
+            groups = dict(validation=evaluate("validation"))
+            if not preview:
                 if signature() != source:
                     raise ValueError("Research code changed during the run")
                 timing("check", simulator=data["simulator"], baseline=frozen["baseline"])
-                published = [json.loads(f.read_bytes())["claim"] for f in (HERE / "results").glob("*.json")]
+                published = [json.loads(f.read_bytes())["claim"] for f in RESULTS.glob("*/summary.json")]
                 method = digest([source, data["physics"]])
                 claim = seal(ledger(), plan, fingerprint, method=method, published=published)
                 record(folder / "claim.json", claim)
-                groups["primary"] = evaluate("primary", plan["first"])
-                groups["unfamiliar"] = evaluate("unfamiliar", plan["first"] + plan["primary"])
+                groups["primary"] = evaluate("primary")
+                groups["unfamiliar"] = evaluate("unfamiliar")
 
         result = dict(id=plan["id"], hypothesis=plan["hypothesis"], train=plan["train"],
                       selection=plan["selection"], fixedSlot=frozen["fixedSlot"], **sweep,
@@ -198,9 +231,10 @@ def run(args):
                       fingerprint=fingerprint)
         if control:
             result["control"] = control["name"]
-        if args.validate_only:
+        if preview:
             result.update(decision="Stopped at validation. This run has no final scores.",
-                          next="Check the study's decision rule before using --resume for final evaluation.")
+                          next="Leave both final groups closed under this plan." if plan.get("validationOnly")
+                          else "Check the study's decision rule before using --resume for final evaluation.")
         else:
             decision, next_test = interpretation(groups)
             result.update(decision=decision, next=next_test, claim=claim)
@@ -213,6 +247,7 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=PILOT, help="JSON plan (default: pilot.json)")
+    parser.add_argument("--replay", action="store_true", help="Verify a published result using its exact frozen weights")
     parser.add_argument("--resume", action="store_true", help="Continue an interrupted or validation-only run")
     parser.add_argument("--validate-only", action="store_true", help="Freeze and validate without final evaluation")
     parser.add_argument("--live", action="store_true", help="Print checkpoint metrics as training proceeds")
@@ -225,11 +260,15 @@ def main():
         print(summary)
         if not args.no_report:
             from report import render
-            target = summary.with_name("validation.html" if args.validate_only else "report.html")
+            if args.replay:
+                target = RUNS / summary.parent.name / "replay.html"
+                target.parent.mkdir(exist_ok=True, parents=True)
+            else:
+                target = summary.with_name("validation.html" if summary.stem == "validation" else "report.html")
             target.write_text(render(json.loads(summary.read_bytes())), encoding="utf-8")
             print(target)
     except (TimeoutError, subprocess.TimeoutExpired):
-        parser.exit(124, "Time budget reached. Continue with --resume and a larger --max-seconds value.\n")
+        parser.exit(124, "Time budget reached. Increase --max-seconds. For training, also use --resume.\n")
     except PackageNotFoundError:
         parser.exit(1, "Run ./research/setup.sh --intelligence and use research/intelligence/.venv/bin/python.\n")
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:

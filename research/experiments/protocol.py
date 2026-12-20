@@ -53,8 +53,10 @@ def check(plan):
     limits = dict(train=4000, selection=800, validation=10000, primary=10000, unfamiliar=10000,
                   workers=4, maxSeconds=3600, epochs=100, batch=4096)
     fields = set(limits) | {"id", "hypothesis", "first", "candidates"}
-    if not isinstance(plan, dict) or set(plan) - {"validationFirst", "control"} != fields:
+    if not isinstance(plan, dict) or set(plan) - {"validationFirst", "validationOnly", "control"} != fields:
         raise ValueError("Expected the fields in pilot.json, with no unknown settings")
+    if type(plan.get("validationOnly", False)) is not bool:
+        raise ValueError("Expected validationOnly to be true or false")
     for name, limit in limits.items():
         integer(name, plan[name], 1, limit)
     integer("validationFirst", plan.get("validationFirst", VALIDATION_FIRST), VALIDATION_FIRST,
@@ -91,17 +93,24 @@ def choose(candidates):
     return max(candidates, key=lambda c: (c["received"], -c["lost"]))
 
 
-def seal(path, plan, policy_hash, *, method, published=()):
-    """Claim the whole final range before either condition is opened."""
+def reservation(plan, policy_hash, method):
+    if plan.get("validationOnly"):
+        raise ValueError("This study ends at validation")
     first = plan["first"]
     end = first + plan["primary"] + plan["unfamiliar"]
-    claim = dict(first=first, end=end, id=plan["id"], policy=policy_hash, method=method,
-                 plan=digest({k: v for k, v in plan.items() if k not in ("workers", "maxSeconds")}))
+    return dict(first=first, end=end, id=plan["id"], policy=policy_hash, method=method,
+                plan=digest({k: v for k, v in plan.items() if k not in ("workers", "maxSeconds")}))
+
+
+def seal(path, plan, policy_hash, *, method, published=()):
+    """Claim the whole final range before either condition is opened."""
+    claim = reservation(plan, policy_hash, method)
     with exclusive(path.with_suffix(".lock")):
         existing = json.loads(path.read_bytes()) if path.exists() else []
         for prior in [*published, *existing]:
-            if max(first, prior["first"]) < min(end, prior["end"]) and claim != prior:
-                raise ValueError(f"Final seeds already used by {prior['id']}. Choose a fresh range and run id.")
+            if max(claim["first"], prior["first"]) < min(claim["end"], prior["end"]) and claim != prior:
+                raise ValueError(f"Final seeds already used by {prior['id']}. Choose a fresh range and run id "
+                                 "or use --replay with the published configuration and weights.")
         if claim not in existing:
             save(path, [*existing, claim])
     return claim
