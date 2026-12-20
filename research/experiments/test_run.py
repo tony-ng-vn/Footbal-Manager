@@ -65,11 +65,22 @@ class WorkflowTest(unittest.TestCase):
                                       validate_only=True, max_seconds=60)
             # The final two groups are stubs. Only development samples are simulated.
             with patch.object(run, "RUNS", root), patch.object(run, "ledger", return_value=root / "used.json"):
+                def fail_checkpoint(path, value):
+                    if path.name == "progress.json":
+                        raise OSError("Checkpoint write failed")
+                    save(path, value)
+
+                with patch.object(run, "save", side_effect=fail_checkpoint), patch.object(run, "worker") as worker:
+                    with self.assertRaisesRegex(OSError, "Checkpoint write"):
+                        run.run(args)
+                    worker.assert_not_called()
+                self.assertTrue((folder / "run.json").is_file())
+                self.assertFalse((folder / "progress.json").exists())
+                args.resume = True
+                args.validate_only = False
                 with patch.object(run, "worker", side_effect=TimeoutError):
                     with self.assertRaises(TimeoutError):
                         run.run(args)
-                args.resume = True
-                args.validate_only = False
                 # A bare resume after an interrupted validation must still stop for review.
                 with patch.object(run, "seal", side_effect=AssertionError("Premature final evaluation")):
                     preview = run.run(args)

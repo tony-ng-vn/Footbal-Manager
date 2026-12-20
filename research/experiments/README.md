@@ -54,6 +54,8 @@ Use `--max-seconds N` to change the time limit up to 3,600 seconds.
 Exit 124 means the time budget expired.
 Add `--resume` to the same command to reuse completed stages, cached simulation blocks and saved optimizer state.
 An interrupted validation-only run still stops at validation when resumed.
+If you add `--validate-only` to an existing unattended run and that switch fails to save, retry with the flag.
+A bare resume follows the last saved request.
 After reviewing the exported validation scores, use `--resume` without `--validate-only` to proceed.
 Keep the runtime, code and plan unchanged when resuming.
 Use `--repeat NAME` for a new fit and `--no-report` for JSON only.
@@ -61,7 +63,7 @@ Use `--repeat NAME` for a new fit and `--no-report` for JSON only.
 Before the first final score, Git worktrees reserve both ranges in the common Git directory under `football-research/holdouts.json`.
 Source archives use `artifacts/experiments/holdouts.json`.
 Only the same study, method and frozen policy may repeat those starts.
-The [method record](results/methods.json) ties the exact revision of the recovery fix to the original scoring method.
+The [method record](results/methods.json) ties the reviewed recovery fixes to the original scoring method.
 Changes to the physics or evaluation code require fresh final groups.
 Separate clones see each other's reservations after the records are committed and shared.
 CPU implementations can give slightly different fitted weights.

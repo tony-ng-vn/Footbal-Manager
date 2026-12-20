@@ -44,6 +44,8 @@ try {
   assert.equal(first.scenario, '3v3')
   assert.equal(first.seed, match.seed)
   assert.equal(await page.locator('#numbers button').count(), 6)
+  assert(await page.locator('#panel').isHidden())
+  assert(await page.locator('#event').isHidden())
   await page.click('#inspect')
   const index = match.events.findIndex(e => e.kind === 'strike')
   assert(index >= 0)
@@ -51,6 +53,8 @@ try {
   const tick = Math.ceil(match.events[index].time * TICK_HZ - 1e-9)
   const strike = match.frames[tick]
   assert.deepEqual((await state()).ball, strike.ball)
+  await page.selectOption('#camera', 'Tactical')
+  assert.equal((await state()).tick, tick)
   await shot('match-inspect')
   assert.equal(await page.textContent('#reason'), strike.intents[strike.players.findIndex(p =>
     p.id === match.events[index].player)].reason)

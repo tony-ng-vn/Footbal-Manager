@@ -1,4 +1,5 @@
 import { sin, cos, atan2 } from './angles.ts'
+import { mustReturn } from './rules/boundary.ts'
 import { field, type Point, type Restart, type Support } from './model.ts'
 
 export type SupportProfile = {
@@ -78,7 +79,7 @@ export function makeSupport(profile: SupportProfile = defaultProfile): Support {
   const { range, depth } = profile
   if (!(range >= 4 && range <= 12 && depth > 0 && depth < 1)) throw new RangeError('Invalid support profile')
 
-  return ({ self, others, ball, restart }) => {
+  return ({ self, others, ball, restart, restrictedPlayer }) => {
     const seen = restart?.spot ?? (ball && ball.age < 1 ? ball : undefined)
     if (!seen) {
       return { action: 'scan', target: inside(self), facing: self.facing + Math.PI / 2, swing: 0,
@@ -93,8 +94,9 @@ export function makeSupport(profile: SupportProfile = defaultProfile): Support {
       ...ahead(p), id: p.id, number: p.number, ally: p.team === self.team, uncertainty: p.age * 3
     })).sort((a, b) => reach(a, origin) - reach(b, origin) || (a.id < b.id ? -1 : 1))
     // The brain only delegates off-ball work. The likely pursuer is another player.
-    const lead = runners.find(p => p.ally && p.id !== self.id && (!restart || p.id === restart.taker))
-    const rival = runners.find(p => !p.ally && (!restart || p.id === restart.taker))
+    const eligible = (p: Estimate) => p.id !== restrictedPlayer && (!restart || p.id === restart.taker)
+    const lead = runners.find(p => p.ally && p.id !== self.id && eligible(p))
+    const rival = runners.find(p => !p.ally && eligible(p))
     const attack = restart ? restart.team === self.team
       : !!lead && reach(lead, origin) < (rival ? reach(rival, origin) : 6)
 
@@ -118,8 +120,14 @@ export function makeSupport(profile: SupportProfile = defaultProfile): Support {
         focus = { x: screen.x, y: screen.y + clamp(next.y - screen.y, depth * field.goalWidth / 2) }
       }
       const target = destination(next, focus, situation)
-      if (next.id === self.id) return { action: attack ? 'support' : 'cover', target, swing: 0, reason,
-        facing: atan2(seen.y - self.y, seen.x - self.x) }
+      if (next.id === self.id) {
+        // Turn and run back instead of backpedalling the length of the pitch.
+        const returning = restart && mustReturn(restart, self)
+        const face = returning ? target : seen
+        return { action: attack ? 'support' : 'cover', target, swing: 0,
+          reason: returning ? 'Return to our half for kickoff.' : reason,
+          facing: atan2(face.y - self.y, face.x - self.x) }
+      }
       next.expected = target
       if (!attack) {
         const free = threats.shift()

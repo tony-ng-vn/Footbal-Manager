@@ -4,7 +4,7 @@ import { OFFSET } from '../possession.ts'
 import { rng } from '../random.ts'
 import { TICK_HZ } from '../types.ts'
 import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, Simulate, Team } from './model.ts'
-import { kickoff, type Placement } from './rules/boundary.ts'
+import { kickoff, waitForHalfway, type Placement } from './rules/boundary.ts'
 import { stepBall } from './rules/contact.ts'
 
 const substeps = Math.round(1 / (TICK_HZ * DT))
@@ -58,6 +58,7 @@ export const simulate: Simulate = ({ seed, seconds = 60, brains, motor }) => {
   let restart: Restart | undefined
   let ball = stationary(pending.spot)
   let last: MatchEvent | undefined
+  let restrictedPlayer: string | undefined
   let settled: number | undefined
   let control: string | undefined
 
@@ -66,16 +67,19 @@ export const simulate: Simulate = ({ seed, seconds = 60, brains, motor }) => {
     // Only a restart can place a new ball. Runners keep moving through the
     // whistle and the approach. There is no timeout kick or automatic release.
     if (pending) {
+      restrictedPlayer = undefined
       restart = place(pending, players)
       ball = stationary(restart.spot)
       events.push({ time, kind: 'restart', team: restart.team, player: restart.taker,
         position: { ...restart.spot }, restart: restart.kind })
       pending = undefined
     }
+    if (restart) restart.waiting = waitForHalfway(restart, players)
     const { position, velocity } = ball
     const intents = players.map((p, i) => decide[i]({
       tick, self: { ...p }, others: players.filter(q => q !== p).map(q => ({ ...q })),
       ball: { x: position.x, y: position.y, vx: velocity.x, vy: velocity.y },
+      restrictedPlayer, recovering: spent.has(i),
       justTouched: last?.player === p.id && time - last.time < .35, restart: copyRestart(restart)
     }))
     frames.push({ tick, score: [...score], control, restart: copyRestart(restart), ball: { ...position },
@@ -88,7 +92,13 @@ export const simulate: Simulate = ({ seed, seconds = 60, brains, motor }) => {
       const step = tick * substeps + s
       const before = boots
       boots = move(players, intents)
-      if (pending) continue
+      if (pending || restart?.waiting) continue
+      // A runner can cross halfway between observations. Both ends of
+      // the swept contact interval must still be legal for a kickoff.
+      if (restart && waitForHalfway(restart, players)) {
+        restart.waiting = true
+        continue
+      }
       const result = stepBall(ball, players, intents, { start: before, end: boots, spent },
         last?.team ?? restart!.team, restart)
       ball = result.ball
@@ -103,6 +113,8 @@ export const simulate: Simulate = ({ seed, seconds = 60, brains, motor }) => {
         }
         // Keep every physical impulse. Presentation can group a sustained touch.
         events.push(event)
+        if (restart) restrictedPlayer = p.id
+        else if (p.id !== restrictedPlayer) restrictedPlayer = undefined
         last = event
         restart = undefined
       }

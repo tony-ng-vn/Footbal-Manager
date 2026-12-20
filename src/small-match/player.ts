@@ -1,6 +1,7 @@
+import { OFFSET } from '../possession.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
-import { field, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { contactDistance, field, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { makeRunReader } from './perception/runs.ts'
 import { makeSensor, roll } from './perception/sight.ts'
 
@@ -8,6 +9,7 @@ type Ball = NonNullable<Belief['ball']>
 type Seen = Belief['others'][number]
 type Kick = { action: 'shoot' | 'carry' | 'pass', aim: Point, swing: number, reason: string }
 type Options = { observe?: (belief: Belief) => void, adapt?: boolean }
+const plantDistance = .96
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
 const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
 const wrap = (a: number) => atan2(sin(a), cos(a))
@@ -16,6 +18,24 @@ const shift = (a: Point, direction: number, metres: number) =>
 const clamp = (x: number, limit: number) => Math.max(-limit, Math.min(limit, x))
 const inside = (p: Point, margin = .8) =>
   ({ x: clamp(p.x, field.length / 2 - margin), y: clamp(p.y, field.width / 2 - margin) })
+
+// Face a rolling ball early. Close to contact, rotate to put the boot
+// on its path, accounting for the last fraction of a step sideways.
+function receiveFacing(self: Runner, ball: Ball, speed: number, course: number) {
+  const ux = ball.vx / speed, uy = ball.vy / speed
+  const dx = self.x - ball.x, dy = self.y - ball.y
+  const gap = dx * ux + dy * uy - (OFFSET + contactDistance)
+  const closing = speed - self.vx * ux - self.vy * uy
+  const remaining = Math.max(0, gap) / Math.max(.5, closing)
+  if (remaining >= .5) return course + Math.PI
+  const across = dy * ux - dx * uy
+  const drift = (self.vy * ux - self.vx * uy) * Math.min(.1, remaining)
+  const lateral = across + drift
+  const turn = atan2(lateral, Math.sqrt(Math.max(0, OFFSET * OFFSET - lateral * lateral)))
+  // Blend from half a second out. This is a request, still subject to
+  // the same turn limit and physical contact test as any other movement.
+  return course + Math.PI + clamp(turn, 1.2) * Math.min(1, 1.5 - remaining * 3)
+}
 
 // Estimate the earliest reachable point using the motor's speed and acceleration
 // limits. A runner already moving down the passing lane needs less of a head start.
@@ -69,7 +89,7 @@ function danger(rivals: Seen[], from: Point, to: Point, pace: number) {
   return risk
 }
 
-function chooseKick({ self, others }: Belief, ball: Ball, runs?: ReadonlyMap<string, number>): Kick {
+function chooseKick({ self, others, restart }: Belief, ball: Ball, runs?: ReadonlyMap<string, number>): Kick {
   const goal = { x: (self.team ? -1 : 1) * field.length / 2, y: 0 }
   const range = distance(ball, goal)
   const rivals = others.filter(p => p.team !== self.team)
@@ -78,17 +98,24 @@ function chooseKick({ self, others }: Belief, ball: Ball, runs?: ReadonlyMap<str
   let best: Kick | undefined
   let value = -Infinity
   function consider(kick: Kick, benefit: number, pace: number) {
-    const turn = Math.abs(wrap(angle(ball, kick.aim) - approach))
+    // There is no live challenge while turning at a dead ball.
+    // The motor still has to get all the way round to the chosen side.
+    const turn = restart ? 0 : Math.abs(wrap(angle(ball, kick.aim) - approach))
     const risk = danger(rivals, ball, kick.aim, pace)
     const utility = benefit - .55 * turn - 5 * risk
     if (utility > value) { best = kick; value = utility }
   }
-  for (const turn of [0, -.65, .65, -1.3, 1.3]) {
-    const aim = inside(shift(ball, angle(ball, goal) + turn, 2.6))
-    const gain = range - distance(aim, goal)
-    consider({ action: 'carry', aim, swing: 2.7, reason: 'Take a short touch into space.' },
-      .7 + .9 * gain - 1.6 * pressure, 3)
+  // A carry requires a second touch. After a restart that touch belongs
+  // to someone else, so retaining the ball requires finding an outlet.
+  if (!restart) {
+    for (const turn of [0, -.65, .65, -1.3, 1.3]) {
+      const aim = inside(shift(ball, angle(ball, goal) + turn, 2.6))
+      const gain = range - distance(aim, goal)
+      consider({ action: 'carry', aim, swing: 2.7, reason: 'Take a short touch into space.' },
+        .7 + .9 * gain - 1.6 * pressure, 3)
+    }
   }
+  const needOutlet = restart ? 1 : pressure
   for (const mate of others) {
     if (mate.team !== self.team || mate.age > .6) continue
     const d = distance(ball, mate)
@@ -96,9 +123,10 @@ function chooseKick({ self, others }: Belief, ball: Ball, runs?: ReadonlyMap<str
     const lead = Math.min(.75, d / 9) * (runs?.get(mate.id) ?? 1) / (1 + mate.age * 3)
     const aim = inside({ x: mate.x + lead * mate.vx, y: mate.y + lead * mate.vy })
     const gain = range - distance(aim, goal)
+    const progress = restart ? Math.max(0, gain) : gain
     consider({ action: 'pass', aim, swing: Math.min(11, 3.2 + .43 * d),
       reason: `Lead ${mate.id} by ${lead.toFixed(2)} s, last seen ${mate.age.toFixed(2)} s ago.` },
-    .9 + .7 * gain - .04 * d + 2 * pressure - 2 * mate.age, 7)
+    .9 + .7 * progress - .04 * d + 2 * needOutlet - 2 * mate.age, 7)
   }
   // The opening narrows to nothing along the goal line, including corners.
   const opening = Math.abs(goal.x - ball.x) / (range || 1)
@@ -109,7 +137,9 @@ function chooseKick({ self, others }: Belief, ball: Ball, runs?: ReadonlyMap<str
         10.8 - .6 * range - .25 * Math.abs(y) - 5 * (1 - opening), 12)
     }
   }
-  return best!
+  // No recent outlet and no angle to shoot. Get the ball back in play.
+  return best ?? { action: 'pass', aim: inside(ball, 3), swing: 4,
+    reason: 'No clear target. Play infield and offer support.' }
 }
 
 function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Intent {
@@ -135,7 +165,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Int
     const closing = self.vx * cos(bearing) + self.vy * sin(bearing)
     const prepare = .05 + kick.swing / 60
     if (d < .78 + Math.max(0, closing) * prepare || Math.abs(wrap(self.facing - facing)) > .2 || across > .09) {
-      return { action: 'chase', target: shift(ball, facing, -.96), facing, aim: kick.aim, swing: 0,
+      return { action: 'chase', target: shift(ball, facing, -plantDistance), facing, aim: kick.aim, swing: 0,
         reason: 'Leave room to plant and swing through the restart.' }
     }
   }
@@ -148,6 +178,7 @@ export function makeBrain(support: Support, { observe, adapt = true }: Options =
   return () => {
     const look = makeSensor()
     const readRuns = adapt ? makeRunReader() : undefined
+    let scan: { facing: number, turned: number } | undefined
     let commitment: { kick: Kick, end: number, from: Point, restart: boolean, swinging: boolean } | undefined
     function decide(belief: Belief): Intent {
       const { self, others, ball, restart, tick } = belief
@@ -159,12 +190,25 @@ export function makeBrain(support: Support, { observe, adapt = true }: Options =
           reason: 'Turn and step clear to find the ball.' }
       }
       const bearing = angle(self, ball)
+      if (!restart) scan = undefined
       if (restart) {
         if (restart.taker !== self.id) return support(belief)
+        // Use the dead ball to look for teammates. A full turn is enough
+        // even if every outlet is hidden. Players can still choose to shoot.
+        scan ??= { facing: self.facing, turned: 0 }
+        scan.turned += wrap(self.facing - scan.facing)
+        scan.facing = self.facing
+        if (!commitment && scan.turned < 2 * Math.PI &&
+            !others.some(p => p.team === self.team && p.age < .6)) {
+          return { action: 'scan', target: { x: self.x, y: self.y }, facing: self.facing + Math.PI / 2, swing: 0,
+            reason: 'Check over my shoulder for a teammate before restarting.' }
+        }
       } else {
+        // A restart taker must make space until somebody else plays the ball.
+        if (self.id === belief.restrictedPlayer) return support(belief)
         const me = intercept(self, ball)
         for (const p of others) {
-          if (p.team !== self.team) continue
+          if (p.team !== self.team || p.id === belief.restrictedPlayer) continue
           const time = intercept(p, ball).time + .5 * p.age
           if (time < me.time || (time === me.time && p.id < self.id)) return support(belief)
         }
@@ -177,8 +221,9 @@ export function makeBrain(support: Support, { observe, adapt = true }: Options =
         const incoming = -(cos(bearing) * ball.vx + sin(bearing) * ball.vy)
         if (speed > 1.5 && incoming > .5 * speed) {
           const course = atan2(ball.vy, ball.vx)
-          return { action: 'receive', facing: course + Math.PI, target: inside(shift(me.point, course, .5), 0), swing: 0,
-            reason: `Meet the incoming ball in about ${me.time.toFixed(1)} s with a soft foot.` }
+          return { action: 'receive', facing: receiveFacing(self, ball, speed, course),
+            target: inside(shift(me.point, course, .5), 0), swing: 0,
+            reason: `Line up my foot with the incoming ball, about ${me.time.toFixed(1)} s away.` }
         }
         if (d > 2.4 || speed > 3) {
           return { action: 'chase', facing: bearing, target: shift(me.point, angle(self, me.point), -.5), swing: 0,
@@ -187,8 +232,20 @@ export function makeBrain(support: Support, { observe, adapt = true }: Options =
         }
       }
       if (!commitment || tick >= commitment.end || distance(ball, commitment.from) > .7) {
+        // The previous contact spent this swing. A new request cannot
+        // push through it. Make room and release the leg until it is ready.
+        if (belief.recovering) {
+          return { action: 'hold', facing: bearing, target: shift(ball, bearing, -plantDistance), swing: 0,
+            reason: 'Bring my foot back before another strike.' }
+        }
         const kick = chooseKick(belief, ball, runs)
         commitment = { kick, from: ball, end: tick + Math.ceil(.35 * TICK_HZ), restart: !!restart, swinging: false }
+      }
+      if (restart?.waiting) {
+        commitment.swinging = false
+        const facing = angle(ball, commitment.kick.aim)
+        return { action: 'hold', facing, target: shift(ball, facing, -plantDistance), swing: 0,
+          reason: 'Get ready while the teams return to their halves.' }
       }
       const intent = approach(self, ball, commitment.kick, !!restart && !commitment.swinging)
       if (restart && !commitment.swinging && intent.swing > 0) {
