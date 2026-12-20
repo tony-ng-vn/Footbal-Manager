@@ -110,6 +110,40 @@ test('the final interval survives the cut without a second decision or a sprint 
   }
 })
 
+test('a final interval goal keeps its crossing at full time and only halftime starts the next period', () => {
+  for (const home of [1, -1] as const) {
+    // Leave the goal open on a short pitch. The kickoff can cross just
+    // before the whistle so the restart would be due on the last tick.
+    const game = reference(83167)
+    game.homeDirection = home
+    game.pitch = { ...game.pitch, length: 40 }
+    for (const team of game.teams) {
+      team.plan.roles = team.plan.roles.filter(p => p.number === team.starter)
+      team.roster = team.roster.filter(p => p.number === team.starter)
+      team.plan.roles[0].home = [-.8, .75]
+    }
+    game.halfSeconds = 3.6
+    const tape = [...match(game)]
+    const half = tape[game.halfSeconds * TICK_HZ]
+    const end = tape.at(-1)!
+    assert(half.halfEnd)
+    for (const [sample, ball] of [[half, half.halfEnd.ball], [end, end.frame.ball]] as const) {
+      const goal = sample.events.find(e => e.kind === 'goal')
+      assert(goal, 'fixture must have a crossing during the last tick')
+      assert.equal(ball.x, goal.position.x)
+      assert.equal(ball.y, goal.position.y)
+    }
+    assert.deepEqual(half.events.map(e => e.kind), ['goal', 'restart'])
+    assert.deepEqual(end.events.map(e => e.kind), ['goal'])
+    assert.equal(end.frame.restart, undefined)
+    // Stopping a recording at that instant must not end a longer half.
+    game.halfSeconds = 4
+    const prefix = [...match(game, { seconds: 3.6 })].at(-1)!
+    assert.equal(prefix.frame.restart?.kind, 'kickoff')
+    assert.deepEqual(prefix, [...match(game)][prefix.frame.tick])
+  }
+})
+
 test('ball panels follow recorded spin, including fast rolls, stops and reverse seeks', () => {
   const game = reference(83167)
   game.halfSeconds = 4

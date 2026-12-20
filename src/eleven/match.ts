@@ -113,20 +113,14 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
       { roles: teams[1].plan.roles, starter: teams[1].starter },
     ], home, opening, start, score)
     period.offside = fixture.offside
+    period.endTick = part * cut
     const report = options.observe
     const observe: Observe | undefined = !second && report
       ? (view, intent) => { if (view.tick < cut) report(view, intent) } : report
     const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside)
-    const seconds = Math.min(duration, part * halfSeconds)
-    for (const sample of stream({ seed, period, seconds, motor, brains: [brain(0), brain(1)] }, {
+    for (const sample of stream({ seed, period, seconds: duration, motor, brains: [brain(0), brain(1)] }, {
       turn: options.turn,
       before(state) {
-        // Capture before a pending placement. A whistle in the final
-        // interval still counts, but play resumes with the next kickoff.
-        if (!second && state.tick === cut) halfEnd = {
-          players: state.players.map(p => ({ ...p, speed: Math.hypot(p.vx, p.vy) })),
-          boots: state.boots.map(b => ({ ...b })), ball: { ...state.ball.position }, score: [...state.score]
-        }
         if (state.tick % TICK_HZ !== 0 || state.pending || state.restart) return
         for (const team of [0, 1] as const) {
           const change = coaches[team].observe(sideline(state, team, attacks(team, home), pitch, fixture.offside))
@@ -137,12 +131,14 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
       if (!second && sample.frame.tick === cut) {
         // Preserve the last substep of the half. The break is a cut, never
         // a 50 ms sprint to the opposite goal. Keep a single clock sample.
-        score = sample.frame.score
+        const { players, boots, ball, score: result } = sample.frame
+        halfEnd = { players, boots, ball, score: result }
+        score = result
         tail = sample
         break
       }
       if (tail) {
-        sample.events.unshift(...tail.events.filter(e => e.kind !== 'restart'))
+        sample.events.unshift(...tail.events)
         if (tail.frameHits) sample.frameHits = [...tail.frameHits, ...sample.frameHits ?? []]
         tail = undefined
       }

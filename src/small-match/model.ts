@@ -76,6 +76,7 @@ export type Motor = () => (players: Runner[], intents: Intent[], pitch?: Pitch) 
 export type Period = {
   pitch: Pitch | MarkedPitch, homeDirection: Direction, circle: number, opening: Team, offside?: boolean
   players: readonly Runner[], startTick: number, score: [number, number]
+  endTick?: number // absolute whistle tick, distinct from a shorter recording limit
 }
 export type MatchOptions = { seed: number, seconds?: number, brains: [Brain, Brain], motor: Motor, period?: Period }
 

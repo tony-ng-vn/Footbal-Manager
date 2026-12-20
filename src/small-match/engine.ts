@@ -87,8 +87,11 @@ export type Sample = { frame: MatchFrame, events: MatchEvent[], frameHits?: Fram
 // tick, and only events after that decision appear in the returned segment.
 export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOptions, branch?: Branch): Generator<Sample> {
   const pitch = period?.pitch, home = period?.homeDirection, circle = period?.circle
-  const ticks = Math.round(seconds * TICK_HZ)
-  if (!Number.isSafeInteger(ticks) || seconds < 0) throw new RangeError('Expected a finite nonnegative duration')
+  const limit = Math.round(seconds * TICK_HZ)
+  if (!Number.isSafeInteger(limit) || seconds < 0) throw new RangeError('Expected a finite nonnegative duration')
+  if (period?.endTick !== undefined && (!Number.isSafeInteger(period.endTick) || period.endTick <= period.startTick))
+    throw new RangeError('Expected the period to end after its opening tick')
+  const ticks = Math.min(limit, period?.endTick ?? limit)
   const from = branch?.from ?? startMatch(seed, period)
   if (from.seed !== seed || from.tick > ticks) throw new RangeError('Invalid match continuation')
   const { players, spent, score, ankles } = from
@@ -106,9 +109,10 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
     branch?.before?.({ seed, tick, players, spent, score, ankles, boots, pending, restart, ball, last,
       recentTouches, restrictedPlayer, restartPlay, settled, control, eventCount: eventCount + events.length, offside: offside?.pending })
     const time = tick / TICK_HZ
-    // Only a restart can place a new ball. Runners keep moving through the
-    // whistle and the approach. There is no timeout kick or automatic release.
-    if (pending) {
+    // Only a restart can place the ball. Count a crossing in the last
+    // interval, but keep its position at the whistle. A shorter recording
+    // still gets the same restart as uninterrupted play.
+    if (pending && tick !== period?.endTick) {
       restrictedPlayer = undefined
       restartPlay = undefined
       recentTouches?.clear()
