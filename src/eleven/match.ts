@@ -2,7 +2,7 @@ import { TICK_HZ } from '../types.ts'
 import { stream, type MatchState, type Sample } from '../small-match/engine.ts'
 import { attacks } from '../small-match/rules/boundary.ts'
 import { motor } from '../small-match/movement.ts'
-import type { Direction, Team } from '../small-match/model.ts'
+import type { Direction, MatchFrame, Team } from '../small-match/model.ts'
 import { makeCoach, possession, intensity, type Adjustment, type CoachView, type Plan } from './coaching.ts'
 import { formation, regulation, type Ground } from './formation.ts'
 import { squadBrain, type Ability, type Observe } from './decisions.ts'
@@ -15,7 +15,10 @@ export type Fixture = {
   seed: number, pitch: Ground, halfSeconds: number, offside: boolean, opening: Team, homeDirection: Direction, teams: [Side, Side]
 }
 export type Command = Adjustment & { team: Team }
-export type MatchSample = Sample & { period: 1 | 2, changes: Command[] }
+// At the change of ends there are two poses at one instant, but only one
+// active decision. Keep the old physical endpoint for sub-tick playback.
+export type HalfEnd = Pick<MatchFrame, 'players' | 'boots' | 'ball' | 'score'>
+export type MatchSample = Sample & { period: 1 | 2, changes: Command[], halfEnd?: HalfEnd }
 
 // Fictional players. Peripheral is a cosine offset in the view cone, lead a
 // multiplier of the observed run extrapolation. Both affect options, not luck.
@@ -68,7 +71,9 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
   const coaches = teams.map(t => makeCoach(t.plan))
   const abilities = teams.map(t => new Map(t.roster.map(p => [p.number, p])))
   let score: [number, number] = [0, 0]
-  let tail: Sample | undefined
+  const cut = halfSeconds * TICK_HZ, stop = Math.round(duration * TICK_HZ)
+  let tail: Sample | undefined, halfEnd: HalfEnd | undefined
+  let changes: Command[] = []
   for (const part of [1, 2] as const) {
     const second = part === 2
     const home = attacks(second ? 1 : 0, fixture.homeDirection)
@@ -79,11 +84,19 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
       { roles: teams[1].plan.roles, starter: teams[1].starter },
     ], home, opening, start, score)
     period.offside = fixture.offside
-    const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], options.observe, fixture.offside)
-    let changes: Command[] = []
+    const report = options.observe
+    const observe: Observe | undefined = !second && report
+      ? (view, intent) => { if (view.tick < cut) report(view, intent) } : report
+    const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside)
     const seconds = Math.min(duration, part * halfSeconds)
     for (const sample of stream({ seed, period, seconds, motor, brains: [brain(0), brain(1)] }, {
       before(state) {
+        // Capture before a pending placement. A whistle in the final
+        // interval still counts, but play resumes with the next kickoff.
+        if (!second && state.tick === cut) halfEnd = {
+          players: state.players.map(p => ({ ...p, speed: Math.hypot(p.vx, p.vy) })),
+          boots: state.boots.map(b => ({ ...b })), ball: { ...state.ball.position }, score: [...state.score]
+        }
         if (state.tick % TICK_HZ !== 0 || state.pending || state.restart) return
         for (const team of [0, 1] as const) {
           const change = coaches[team].observe(sideline(state, team, attacks(team, home), pitch))
@@ -91,7 +104,7 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
         }
       }
     })) {
-      if (!second && duration > halfSeconds && sample.frame.tick === halfSeconds * TICK_HZ) {
+      if (!second && sample.frame.tick === cut) {
         // Preserve the last substep of the half. The break is a cut, never
         // a 50 ms sprint to the opposite goal. Keep a single clock sample.
         score = sample.frame.score
@@ -99,13 +112,14 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
         break
       }
       if (tail) {
-        sample.events.unshift(...tail.events)
+        sample.events.unshift(...tail.events.filter(e => e.kind !== 'restart'))
         if (tail.frameHits) sample.frameHits = [...tail.frameHits, ...sample.frameHits ?? []]
         tail = undefined
       }
-      yield { ...sample, changes, period: part }
+      yield { ...sample, changes, period: part, halfEnd }
+      halfEnd = undefined
       changes = []
     }
-    if (duration <= halfSeconds) break
+    if (stop < cut) break
   }
 }

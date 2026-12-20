@@ -1,6 +1,6 @@
 import { TICK_HZ, type Player } from '../types.ts'
 import type { Action, Belief, Boot, FrameImpact, MatchEvent, MatchFrame, Runner } from '../small-match/model.ts'
-import { match, type Command, type Fixture } from './match.ts'
+import { match, type Command, type Fixture, type HalfEnd } from './match.ts'
 
 // The stream is authoritative. Float32 poses are only a display copy. Keep
 // exact events and the final frame for cross-runtime comparisons. Decisions
@@ -16,7 +16,7 @@ type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
 export type Packet = {
   first: number, count: number, roster?: Identity[]
   poses: Float32Array, decisions: Float32Array, ages: Uint8Array, reasons: string[]
-  events: MatchEvent[], hits: FrameImpact[], changes: Command[], final?: MatchFrame
+  events: MatchEvent[], hits: FrameImpact[], changes: Command[], halfEnd?: HalfEnd, final?: MatchFrame
 }
 
 export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet> {
@@ -50,6 +50,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
         return { id, number, team, keeper }
       })
       packet.events.push(...events)
+      if (sample.value.halfEnd) packet.halfEnd = sample.value.halfEnd
       if (frameHits) packet.hits.push(...frameHits)
       packet.changes.push(...changes)
       let b = stride * k
@@ -108,11 +109,13 @@ export class Archive {
   end = -1
   bytes = 0
   final?: MatchFrame
+  halfEnd?: HalfEnd
 
   append(data: Packet) {
     if (data.first !== this.end + 1 || this.final || data.count < 1)
       throw new Error('Missing or out-of-order match recording.')
     if (data.roster) this.roster = data.roster
+    if (data.halfEnd) this.halfEnd = data.halfEnd
     this.packets.push(data)
     this.events.push(...data.events)
     this.hits.push(...data.hits)

@@ -45,7 +45,8 @@ test('uneven chunks preserve every event, final frame and private sightings thro
       const { first, frames, impacts } = strip(archive, config, tick)
       assert.equal(impacts.firstTick + frames[tick - first].tick, tick)
       const start = first / TICK_HZ, end = (first + frames.length - 1) / TICK_HZ
-      assert.deepEqual(impacts.events, archive.events.filter(e => e.time >= start && e.time <= end)
+      assert.deepEqual(impacts.events, archive.events.filter(e => e.time >= start && e.time <= end &&
+        !(end === config.halfSeconds && e.kind === 'restart' && e.time === end))
         .map(e => ({ ...e, time: e.time - start })))
     }
     assert.throws(() => archive.frame(441))
@@ -68,4 +69,56 @@ test('a keeper sees only their last recorded estimate with elapsed time, includi
       }
     }
   }
+})
+
+test('the final interval survives the cut without a second decision or a sprint across the field', () => {
+  const config = reference(42)
+  config.halfSeconds = 1.4
+  const cut = config.halfSeconds * TICK_HZ
+  const seen: string[] = []
+  const prefix = [...match(config, { seconds: config.halfSeconds })].at(-1)!
+  const full = [...match(config, { observe(view) {
+    if (view.tick === cut) seen.push(view.self.id)
+  } })]
+  const kickoff = full[cut]
+  assert.equal(kickoff.period, 2)
+  assert.deepEqual(seen, kickoff.frame.players.map(p => p.id))
+  assert.deepEqual(prefix, kickoff)
+  const strike = kickoff.events.find(e => e.kind === 'strike')
+  assert(strike && strike.time > (cut - 1) / TICK_HZ)
+  for (const size of [4, 37, 200]) {
+    const archive = new Archive()
+    for (const packet of record(config, size)) archive.append(structuredClone(packet))
+    const before = strip(archive, config, cut - .2)
+    const after = strip(archive, config, cut)
+    assert.equal(before.limit, cut)
+    assert.equal(before.last, cut)
+    assert(before.impacts.events.some(e => e.time === strike.time && e.kind === 'strike'))
+    assert(!before.impacts.events.some(e => e.kind === 'restart' && e.time === config.halfSeconds))
+    assert.equal(after.first, cut)
+    assert.deepEqual(after.impacts.events.filter(e => !e.time).map(e => e.restart), ['kickoff'])
+    const end = before.frames.at(-1)!
+    assert(Math.hypot(end.ball.x, end.ball.y) > .01)
+    assert(Math.hypot(after.frames[0].ball.x, after.frames[0].ball.y) === 0)
+    for (const [i, p] of end.players.entries()) {
+      const prev = before.frames.at(-2)!.players[i]
+      assert(Math.hypot(p.x - prev.x, p.y - prev.y) < 1)
+    }
+  }
+})
+
+test('a coach adjustment on the whistle is logged exactly once on the shared clock', () => {
+  const config = reference(42)
+  for (const sample of match(config, { seconds: 90 })) {
+    if (!sample.changes.length) continue
+    const tick = sample.frame.tick
+    config.halfSeconds = tick / TICK_HZ
+    for (const seconds of [config.halfSeconds, config.halfSeconds + .1]) {
+      const reported = []
+      for (const s of match(config, { seconds })) reported.push(...s.changes)
+      assert.deepEqual(reported, sample.changes)
+    }
+    return
+  }
+  assert.fail('The probe needs a live coaching change.')
 })

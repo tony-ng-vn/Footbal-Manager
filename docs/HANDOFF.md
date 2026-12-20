@@ -133,6 +133,7 @@ The following paths describe that branch until its owner integrates it.
 
 Recording chunks never reset live state.
 Halftime exchanges ends, resets on-field controllers and motor for the new formation, and preserves score, clock and coach history.
+The break has one decision sample at the new kickoff and a separate pose for the last physical interval before the whistle.
 Seeking reads the recording and leaves the simulation untouched.
 A future save needs both controllers and referee state, including private memories, motor, recent contacts, clock, random state and coaches.
 The current ground game has one effective foot per player, simplified restarts, touch-based offside and no goalkeeper handling or foul discipline.
