@@ -4,6 +4,12 @@
 
 **Start with [the 3v3 result](open-play.md).** On 3,667 new opportunities, match practice produced 519 direct goals, equal extra drill practice produced 294, and the ordinary game produced 166. The extra drill player actually touched the ball first more often. These are isolated shot decisions on a recorded 3v3 build. The [component study](components.md) separates changes in movement, turn and swing. The [full-minute comparison](individual.md) checks the effects on both teams. Everything here runs offline.
 
+## Limits beyond the small pitch
+
+The [11v11 recording](https://github.com/tony-ng-vn/Footbal-Manager/tree/95fe0836eb9194ff941a1879139892b937703212) from `integration/eleven` at `7000c8c` is an observation only. The first minute has no shot aim. In the rebound excerpt the first open-play goal aim is at relative tick 6, match tick 1850 (92.500 s). Add the 1,844-tick offset and divide by 20 Hz. The away player requests 12 m/s and the effective boot reaches that prepared speed at 92.800 s. The nearest sampled boot and ball centers before the next touch are 0.652 m apart at 92.850 s. Contact requires 0.210 m. At 93.450 s the player starts chasing again. The first physical contact is by a defender at 94.005252 s. A plan, a prepared swing and a strike are three different observations.
+
+This player was at x = −39.161 m, aiming toward x = −52.5 m. The archived 3v3 detector expects x = −16 m and would ignore that decision. Its signed forward distance would be −23.161 m instead of +13.339 m. A future transfer needs the configured goal line and attack direction. The recording has no original private observations or motor checkpoint for a paired trial. There is no evidence here that the learned controller would have won this ball.
+
 ## Replaying an earlier physics build
 
 The match engine has since changed how several feet meet the ball. Replaying the archives requires a checkout containing Git object `bc7beb2fc53098e61c88e6c79121f3aac3354773`. Python loads the archived game modules and 3v3 helpers from Git by default. The Node commands below use the same loader explicitly. This leaves the checkout unchanged. For a separate current-build measurement, record a full commit ID in `FINISHING_REV` before starting the worker.
