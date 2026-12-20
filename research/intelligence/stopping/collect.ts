@@ -1,10 +1,8 @@
 // From the repository root: node research/intelligence/stopping/collect.ts pilot|collect
-import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { passOptions, passStart } from '../../../src/pass-scenarios.ts'
-import { decisionTicks, finishPossession } from '../../../src/possession.ts'
-import { defenseFor, timingInput } from '../../../src/stopping.ts'
-import { TICK_HZ } from '../../../src/types.ts'
+import { decisionTicks } from '../../../src/possession.ts'
+import { defenseFor } from '../../../src/stopping.ts'
+import { scanTimings } from '../../../src/timing-traces.ts'
 
 function collect(first: number, count: number) {
   const startTime = performance.now()
@@ -14,30 +12,8 @@ function collect(first: number, count: number) {
     const seed = first + i
     const runTicks = defenseFor(seed)
     runs[runTicks] = (runs[runTicks] ?? 0) + 1
-    const start = passStart(seed)
-    // Observe the common prefix of all starts that have kept waiting.
-    // The defender's commitment is metadata only, never part of the inputs.
-    const x: number[][] = []
-    const hold = finishPossession(start, {
-      ...passOptions(0, runTicks),
-      shouldStart(seen) {
-        x.push(timingInput(seen))
-        return false
-      },
-    })
-    assert.equal(x.length, decisionTicks.length, 'incomplete trace at ' + seed)
-    assert(x.every(v => v.length === 6 && v.every(Number.isFinite)), 'bad input at ' + seed)
-    assert(!hold.touches.length || hold.touches[0].time >= decisionTicks.at(-1)! / TICK_HZ,
-      'contact before deadline at ' + seed)
-
-    // Restart the same world at t=0 for every counterfactual, with the same
-    // possession deadline. No state or sightings from these runs enter x.
-    const y = decisionTicks.map(tick => {
-      const { touches, control } = finishPossession(start, passOptions(tick, runTicks))
-      const pass = touches[0]?.player === 'home-8' && touches[0].action === 'pass'
-      kicks += Number(pass)
-      return Number(pass && control === 'home-7')
-    })
+    const { x, y, outcomes } = scanTimings(seed, runTicks)
+    kicks += outcomes.filter(o => o.kickTime !== null).length
     return { seed, runTicks, x, y }
   })
 

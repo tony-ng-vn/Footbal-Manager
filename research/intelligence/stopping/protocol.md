@@ -25,3 +25,15 @@
 - Measure all starts, clean receptions, defender control, loose balls, any attacking retention, delay distribution, expiry, time to first kick and change relative to immediate. Never infer a tactical reason from a score. Verify live policy against the same simulator's fixed starts. Use the frozen results to design the next experiment, never to select winners.
 
 **Interpretation.** Success against a fixed delay alone would support learning useful timing. Evidence that fresh information helps must also beat policies restricted to the opening view and survive unfamiliar conditions. The comparison does not establish that the player predicts trajectories or thinks like a human.
+
+## Diagnosis and follow-up before fresh evaluation
+
+The original nine fits are locked in `selection.json` and `frozen.json` (SHA-256 `9342cb22013fe7137f1ac7693919b2b494681847264d7b22d3ab30f20b1435af` for the latter). No test group has been opened. None of the 40 live checkpoints recovered any of the 56 validation failures that were recoverable by delay. On training, 81 of 82 starts needing multiple waits never supplied a positive opening advantage for waiting. Exact replays and an independent update audit found no consequential mismatch. Training-only feature standardization and a loss restricted to disagreements did not consistently improve validation. These exploratory diagnostics will not enter final selection.
+
+Separate three issues on validation, using the same 40 epochs and seeds 17/41/73.
+
+1. Add one optional feature, the defender's projected lateral offset when a ground pass would reach their depth. Use only current velocity and a short unopposed kicking calibration. No private instructions, actual future position or timing threshold.
+2. Replace the two outputs with predicted reception at each remaining delay. Train on every feasible delay from each observation. Reconsider each 100 ms until the best delay is zero. Waiting can now be associated with success two or more decisions away without an earlier policy having to discover the entire sequence first. This changes the output layer and supervision together. Preserve the two-output control and test with and without the feature.
+3. Compare against training on all five responses per training opening. Preserve the number of optimizer steps by grouping each opening's five trials. Keep the originally sampled single-opponent validation. Use all starts for scoring. Evaluate rescued, sacrificed and clean receptions alongside total reception. Never count the five copies as five independent openings.
+
+Select the follow-up configuration by mean validation receptions across three initializations. Break ties by fewer sacrifices then simpler inputs. Retain the original protocol's per-fit checkpoint rule. Freeze before test. Compare the chosen follow-up with an opening-only plan using the same training and feature recipe. Test all three initializations for consistency. The control conditions and matched information bounds remain descriptive. Any later variant requires new untouched seeds for confirmation.
