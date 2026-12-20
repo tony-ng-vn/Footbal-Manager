@@ -40,3 +40,6 @@ export function save(name: string, data: unknown) {
   mkdirSync(out, { recursive: true })
   publish(out + '/' + name + '.json', JSON.stringify(data, null, 2) + '\n')
 }
+
+export const practice = ['standard', 'combined', 'fast', 'oblique'] as const
+export const seeds = [113, 127, 151]

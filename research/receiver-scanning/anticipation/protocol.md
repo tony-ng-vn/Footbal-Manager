@@ -87,3 +87,22 @@ Keep those results separate from standard confirmation.
 [Pass prediction from tracking and video](https://openaccess.thecvf.com/content/CVPR2022W/CVSports/papers/Honda_Pass_Receiver_Prediction_in_Soccer_Using_Video_and_Players_Trajectories_CVPRW_2022_paper.pdf) includes cases where a kick disagrees with the player's running direction.
 These sources motivate the controls.
 They do not establish the accuracy of the synthetic cue or the time constants of the movement model.
+
+## Training and freezing
+
+Use 10,000 fresh starts per fit from 55100000, 55200000 and 55300000 and independent exploration and fit seeds 113, 127 and 151.
+Allocate the four training conditions (standard, combined, fast, oblique) with an independent seeded draw per opening.
+Use the previous paired rollout method with the new movement.
+Expose only observed motion, estimated arrival, uncertainty, signed direction in the receiver's body frame and short memories of previous views.
+No panel label or clock goes to the model.
+Use the same actions and decision interval.
+Compare a depth-four tree, a depth-six tree and a nine-tree forest by retention on 1200 selection openings per condition from 55400000, spaced 10000 apart.
+Prefer the simplest family within 0.20 percentage points of the best mean across all three fits.
+Use the seed with the highest selection total within that family, resolving ties by seed order.
+Freeze all three fits from the chosen family.
+
+On 2000 new openings per condition from 55500000 at the same spacing, require a positive pooled lower paired limit over tracking and no loss beyond one point against the old gaze with the same movement on either standard or combined starts.
+If the new gaze fails this validation, retain the old gaze with the new movement as the main challenger and publish the failed validation.
+No new fitting after opening independent validation.
+Always compare with the previous whole receiver, ball tracking on both movement controllers, the fixed early look, random gaze, complete information and the prior learned gaze under the new movement.
+The primary challenge and attention comparisons remain separate.

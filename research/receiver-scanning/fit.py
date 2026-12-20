@@ -1,6 +1,6 @@
 """Fit the difference in binary retention from each shoulder versus centre."""
+import argparse
 import json
-import sys
 from pathlib import Path
 from time import perf_counter
 
@@ -20,9 +20,9 @@ def export_tree(estimator):
     ]
 
 
-def fit(run):
-    data = json.loads((OUT / f'practice-{run}.json').read_text())
-    assert data['run'] == run and data['n'] == 6000
+def fit(run, out, count):
+    data = json.loads((out / f'practice-{run}.json').read_text())
+    assert data['run'] == run and data['n'] == count
     a = np.asarray(data.pop('rows'), dtype=np.float64)
     x, y = a[:, :-1].astype(np.float32), a[:, -1]
     assert np.all(np.isfinite(x)) and np.all(np.isin(y, [-1, 0, 1]))
@@ -42,12 +42,17 @@ def fit(run):
         models[name] = {'trees': [export_tree(t) for t in trees]}
         predictions[name] = estimator.predict(check).tolist()
     packet = dict(data, models=models, check=check.tolist(), predictions=predictions)
-    (OUT / f'fits-{run}.json').write_text(json.dumps(packet, separators=(',', ':'), allow_nan=False) + '\n')
+    (out / f'fits-{run}.json').write_text(json.dumps(packet, separators=(',', ':'), allow_nan=False) + '\n')
     print(run, data['changes'], {k: sum(map(len, m['trees'])) for k, m in models.items()})
 
 
 if __name__ == '__main__':
     started = perf_counter()
-    for seed in ([int(sys.argv[1])] if len(sys.argv) > 1 else [17, 41, 73]):
-        fit(seed)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--out', type=Path, default=OUT)
+    parser.add_argument('--count', type=int, default=6000)
+    parser.add_argument('seeds', nargs='*', type=int, default=[17, 41, 73])
+    args = parser.parse_args()
+    for seed in args.seeds:
+        fit(seed, args.out, args.count)
     print('Fit seconds', perf_counter() - started)
