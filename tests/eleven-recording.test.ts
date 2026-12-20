@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { match, reference } from '../src/eleven/match.ts'
+import { Archive, record } from '../src/eleven/recording.ts'
+
+test('uneven chunks preserve every event, final frame and private sightings through halftime', () => {
+  const config = reference(20261220)
+  config.halfSeconds = 11
+  const expected = [...match(config)]
+  for (const chunk of [37, 200]) {
+    const archive = new Archive()
+    for (const data of record(config, chunk)) archive.append(structuredClone(data))
+    assert.deepEqual(archive.events, expected.flatMap(s => s.events))
+    assert.deepEqual(archive.changes, expected.flatMap(s => s.changes))
+    assert.deepEqual(archive.final, expected.at(-1)!.frame)
+    for (const tick of [0, 36, 37, 199, 200, 219, 220, 240, 440, 6, 0]) {
+      const sample = archive.frame(tick)
+      const frame = expected[tick].frame
+      assert.equal(sample.tick, tick)
+      assert.deepEqual(sample.score, frame.score)
+      assert.equal(sample.players.length, 22)
+      for (const [i, player] of sample.players.entries()) {
+        assert.equal(player.id, frame.players[i].id)
+        assert(Math.abs(player.x - frame.players[i].x) < .00001)
+        assert(Math.abs(sample.boots[i].phase - frame.boots[i].phase) < .00001)
+        const decision = archive.inspect(tick, i)
+        assert(decision.tick <= tick && tick - decision.tick < 4)
+        assert.equal(decision.reason, expected[decision.tick].frame.intents[i].reason)
+        assert(!decision.tracks.some(p => p.id === player.id))
+      }
+    }
+    assert.throws(() => archive.frame(441))
+  }
+})
