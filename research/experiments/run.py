@@ -155,7 +155,10 @@ def run(args):
         source = signature()
         environment = dict(source=source, python=sys.version.split()[0], system=sys.platform,
                            machine=platform.machine(), torch=version("torch"), numpy=version("numpy"))
-        record(manifest, dict(plan=plan, **environment))
+        # The very first progress write can fail after the run is resumable.
+        # Keep the original review request with the plan even on a bare resume.
+        initial_review = json.loads(manifest.read_bytes()).get("initialReview", True) if args.resume else preview
+        record(manifest, dict(plan=plan, initialReview=initial_review, **environment))
 
         path = folder / "progress.json"
         done = {}
@@ -176,7 +179,7 @@ def run(args):
             raise ValueError("Final evaluation already started. Use --resume without --validate-only.")
         if preview:
             stage("review", lambda: True)
-        elif not claimed and done.get("review"):
+        elif not claimed and (initial_review or done.get("review")):
             # A bare resume after interruption must first deliver the review
             # requested by --validate-only, even if the export went missing.
             validation = folder / "validation.json"
