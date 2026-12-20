@@ -1,5 +1,7 @@
 # Experiment 004 · Can a lone forward adjust a shot as the ball moves?
 
+**Physical limit under review.** Of the 66 goals only the match-trained player scored on 899 previously tested chances, [62 began with a strike beyond the experimental leg's travel budget](components.md#can-the-leg-supply-the-recorded-strike). The trial limit also affected 10 of 13 goals unique to the drill player. Keep both offline. The original scores describe the recorded simulator.
+
 **Follow-ups** · [Meeting the ball under pressure](pressure.md) learns a short ball forecast. [Motor practice](movement.md) compares learning with and without a live opponent. [Match transfer](transfer.md) tests the same player in open play.
 
 **Start with [the 3v3 result](open-play.md).** On 3,667 new opportunities, match practice produced 519 direct goals, equal extra drill practice produced 294, and the ordinary game produced 166. The extra drill player actually touched the ball first more often. These are isolated shot decisions on a recorded 3v3 build. The [component study](components.md) separates changes in movement, turn and swing. The [full-minute comparison](individual.md) checks the effects on both teams. Everything here runs offline.

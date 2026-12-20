@@ -54,6 +54,40 @@ FINISHING_REV=5eaa8dd248a6cc3ec783e3d6083de517d840c8ab \
 
 Add `--rows` for individual strike positions relative to the aim, observed displacements and exclusion reasons.
 
+## Can the leg supply the recorded strike?
+
+**62 of the match player's 66 exclusive goals began with a strike outside the experimental leg's entire travel budget.** The same issue affected 10 of the drill player's 13 exclusive goals. This is a transfer risk for both players. Neither the count of goals that would remain under new physics nor the real limits of a human kick can be inferred from this check.
+
+Use the [physics team's one-axis test](../../contact/feasibility.md) from `3684468`. The trial leg starts from rest, travels from 0.11 to 0.59 m in front of the runner, accelerates at up to 110 m/s² and brakes at up to 130 m/s². It must have room to stop even on a miss. In 120 Hz steps this allows at most 7.557 m/s **relative to the moving runner**, even with ideal contact timing. These are trial assumptions from one fitted movement and a reach estimate.
+
+| First contact during the active plan | Match starts | Match goals | Only match scored | Drill starts | Drill goals | Only drill scored |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Required too much travel at any position | 246 | 111 | 62 | 179 | 54 | 10 |
+| Enough total travel, insufficient at this position | 8 | 0 | 0 | 11 | 0 | 0 |
+| Within both margins at recorded position | 35 | 3 | 1 | 83 | 6 | 1 |
+| Reverse motion outside the forward test | 5 | 0 | 0 | 5 | 1 | 0 |
+| No powered first contact by that player during the plan | 605 | 6 | 3 | 621 | 6 | 2 |
+| All | 899 | 120 | 66 | 899 | 67 | 13 |
+
+The [replay check](leg.mjs) subtracts the runner's own movement along the achieved heading from the velocity the impact solver used for the boot. It measures the first powered contact only when the shooter beat everyone to the first touch under the plan. No score changes and no alternative strikes are simulated. Even a strike within both margins may lack time to prepare, turn or find support.
+
+- At 6044002, tick 852, home 8 struck at 42.758 s. The boot supplied 12 m/s with only 1.557 m/s from the runner. The remaining 10.443 m/s required 0.437 m more travel than available.
+- At 6044038, tick 827, away 7 struck at 41.912 s. The corresponding speeds were 8.500, 1.894 and 6.606 m/s. It had 0.092 m of drive room and 0.021 m of braking room left. Both examples were goals unique to the match player.
+
+**Scope.** Reuse the two frozen players on the same 899 openings in 6044000–6044127. The question set before measuring was whether any scoring contact exceeded the full span, and whether that applied to a majority of 66 match-only goals. Keep all original results. A positive finding calls for retesting both players after a reviewed physics change, before relying on the advantage. The separate [full-minute audit](individual.md) remains blocked.
+
+All 572 powered first contacts reproduced their frames and events through impact when replaying the original commands. The [recorder](../../contact/recorder.mjs) supplied the substep data. All 899 identities and both players' contact and goal flags matched the prior comparison. Independent step sums agreed with the travel margins. The main run used 79.1 CPU seconds on one low-priority worker (79.3 elapsed). No fitting or new openings.
+
+```bash
+source cloud/env.sh
+lab=research/intelligence/finishing-004
+export FINISHING_REV=5eaa8dd248a6cc3ec783e3d6083de517d840c8ab
+nice -n 19 node --import "./$lab/snapshot.mjs" "$lab/leg.mjs" --development
+nice -n 19 node --import "./$lab/snapshot.mjs" "$lab/leg.mjs"
+```
+
+Development uses seed 1450. Add `--rows` for every original time, contact and travel margin measured.
+
 ## Plan before testing
 
 The same kick can work because the runner reaches the right spot, turns to line up the boot, or requests a useful amount of power. Measure these separately before spending another round of training. Use the [open-play study](open-play.md) winner selected on 6041200–6041263. The player continues to see only a belief and the intended aim.
