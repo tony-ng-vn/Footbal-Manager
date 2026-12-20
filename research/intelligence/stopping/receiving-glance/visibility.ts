@@ -42,7 +42,8 @@ export function changes(a: Belief, b: Belief, options: ReturnType<typeof options
     const keep = (p: Seen) => (p.team === a.self.team) === mate
     return sightings(a.others.filter(keep), b.others.filter(keep))
   }
-  return { mates: compare(true), rivals: compare(false),
+  const parent = options(a), glance = options(b)
+  return { mates: compare(true), rivals: compare(false), candidates: { parent, glance },
     ball: Number(b.ball?.age === 0) - Number(a.ball?.age === 0),
-    options: difference(options(a), options(b)) }
+    options: difference(parent, glance) }
 }
