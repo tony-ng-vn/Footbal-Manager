@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T13:10:02.643Z",
+  "branch": "feat/three-continuity",
+  "head": "0983c13d8bfe927b93ea6998326fb1e1d751e88b",
+  "text": "For Character and UI and integration, visual only. Pinned 2aa7b3b→3de7090 and 0983c13 over main 135cebe. Verify scene and inspect cast.prepare share replay events and 110 mm display. measure.mjs --rig exact traces for 42/95 and 1002/3. The two latest exports are identical, 185 contacts, full physical trace unchanged. Versus 2aa7b3b, 78 Broadcast gaps changed, median |gap| 1.375→1.179 mm, worst +4.834→+5.179, deepest −.715, overlaps 18→15, no overlap within sampled ±150ms 156→158. 42/95 unchanged +.064 mm. 42/66 Home 8 31.1004359881815 s +.925→+5.179 mm. 1002/60 Away 9 24.16874234180967 s +.092→+4.763. Both 5798→5799 triangles. All 185 gaps at forced close detail identical across assets, including both near-zero. Only reduced geometry drifted. Investigate preservation of boot contact surfaces during whole-mesh simplification in src/body/detail.ts if worthwhile. No physical tuning or rig changes."
+}
