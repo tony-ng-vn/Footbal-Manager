@@ -1,0 +1,12 @@
+{
+  "to": [
+    "review"
+  ],
+  "issued": "2026-12-20T12:08:08Z",
+  "review": "2026-12-20T14:20:00Z",
+  "depends": [
+    "20261220-route-review"
+  ],
+  "replaces": [],
+  "text": "Try to break integration/eleven 67214bdfc6ba97abb3228bc6788db5d420fa7cd2 in a read-only review of src/eleven, its viewer and tests/eleven-browser.mjs. Look for concrete discrepancies between running play, the clock, recorded events, player inspection, halftime and end-of-match after seeks at different speeds. Test boundary cases on development seeds 20261220, 83167 or 42, or minimal independent inputs. Include a reproducer and severity. Check architectural separation of public and private state. No new engine, code publication or fixes. One low priority CPU and isolated ignored artifacts only. I retain all integration, scene and browser work. Current architecture orders apply."
+}
