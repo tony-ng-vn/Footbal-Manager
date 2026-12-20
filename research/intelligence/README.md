@@ -106,3 +106,15 @@ research/intelligence/.venv/bin/python research/intelligence/trace.py --data art
 ```
 
 This verifies exact weight equality at epochs 0, 1 and 55 before writing the [epoch history](results/epochs.json). Only the walkthrough loads that file.
+
+## Watch live
+
+Open **Pass timing → Watch** or `/watch.html`. Browser mode automatically runs a small CPU fit from the original untrained weights. It generates 1,000 paired training starts and 200 validation starts locally, with Adam updates paced at two epochs per second. This is a separate educational run with its own shuffle and sample size. Each pitch plays one simulated example with the model from the epoch shown on that pitch. The footer reports validation across the current fit. The example rotation includes selected cases to illustrate timing.
+
+For a cloud broadcast, run the Vite development server on port 3000 and open `/watch.html?cloud=1`. After generating the symmetric dataset, launch the PyTorch trainer from the project root.
+
+```bash
+research/intelligence/.venv/bin/python research/intelligence/train.py --data artifacts/intelligence/symmetric.json --out artifacts/intelligence/broadcast --seeds 17 --live
+```
+
+Use one broadcaster at a time. Live mode publishes the latest weights and validation history to an ignored JSON file and pauses half a second between epochs. The read-only Vite endpoint serves that snapshot. The browser simulates the possessions locally. The last completed run stays marked finished until a new run begins. The standalone download supports browser mode only.

@@ -1,0 +1,71 @@
+// Small local counterpart to the PyTorch experiment. Keep the same two
+// independent BCE targets, shared forward pass and paired simulator labels.
+import initial from '../research/intelligence/checkpoints/untrained.json' with {type:'json'}
+import { choose, forward, passInput, reflect, timings } from './pass-model.ts'
+import { passOptions, passStart } from './pass-scenarios.ts'
+import { finishPossession } from './possession.ts'
+import { rng } from './random.ts'
+
+function example(seed:number) {
+  const world = passStart(seed)
+  const y = timings.map(t=>{
+    const {control,touches} = finishPossession(world,passOptions(t))
+    return Number(control==='home-7' && touches[0]?.player==='home-8' && touches[0].action==='pass')
+  })
+  return {x:reflect(passInput(world)),y}
+}
+
+export function* fit() {
+  const random = rng(17)
+  const weights = structuredClone(initial)
+  const {w1,b1,w2,b2} = weights
+  const params = [...w1,b1,...w2,b2]
+  const zeros = () => params.map(row=>row.map(()=>0))
+  const m = zeros(), v = zeros()
+  let step = 0
+  const train = [], valid = []
+  for(let i=0;i<1200;i++){
+    if(i<1000) train.push(example(1000+i))
+    else valid.push(example(12000+i-1000))
+    if(i%20===19) yield null
+  }
+  for(let epoch=0;epoch<=60;epoch++){
+    let received=0, loss=0
+    for(const {x,y} of valid){
+      const {scores,logits} = forward(weights,x)
+      received+=y[choose(scores)]
+      logits.forEach((z,i)=>loss+=Math.max(z,0)-y[i]*z+Math.log1p(Math.exp(-Math.abs(z))))
+    }
+    yield {epoch, weights, reception:received/valid.length, bce:loss/(valid.length*2)}
+    if(epoch===60) return
+    for(let i=train.length-1;i>0;i--){
+      const j=Math.floor(random()*(i+1))
+      ;[train[i],train[j]]=[train[j],train[i]]
+    }
+    for(let start=0;start<train.length;start+=128){
+      const batch=train.slice(start,start+128)
+      const g=zeros()
+      for(const {x,y} of batch){
+        const {hidden,scores}=forward(weights,x)
+        const d=scores.map((s,i)=>(s-y[i])/(2*batch.length))
+        const n=hidden.length
+        for(let i=0;i<2;i++){
+          g[n+3][i]+=d[i]
+          for(let j=0;j<n;j++) g[n+1+i][j]+=d[i]*hidden[j]
+        }
+        for(let j=0;j<n;j++){
+          const dz=(d[0]*w2[0][j]+d[1]*w2[1][j])*(1-hidden[j]**2)
+          g[n][j]+=dz
+          for(let k=0;k<x.length;k++) g[j][k]+=dz*x[k]
+        }
+      }
+      step++
+      const a=1-.9**step, b=1-.999**step
+      params.forEach((row,i)=>row.forEach((p,j)=>{
+        m[i][j]=.9*m[i][j]+.1*g[i][j]
+        v[i][j]=.999*v[i][j]+.001*g[i][j]**2
+        row[j]=p-.01*(m[i][j]/a)/(Math.sqrt(v[i][j]/b)+1e-8)
+      }))
+    }
+  }
+}

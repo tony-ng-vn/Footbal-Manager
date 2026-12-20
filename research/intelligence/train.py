@@ -6,7 +6,7 @@ import json
 import resource
 import sys
 from pathlib import Path
-from time import perf_counter, process_time
+from time import perf_counter, process_time, time, sleep
 
 import torch
 from torch import nn
@@ -61,6 +61,22 @@ def fit(args, config, seed, train, valid):
                      metrics={"untrained": evaluate(model, valid, 0)}, weights={"untrained": export(model)})
 
     metrics, weights = state["metrics"], state["weights"]
+    def publish(score):
+        if not args.live:
+            return
+        path = Path("artifacts/intelligence/live.json")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(f".{args.run_id}.tmp")
+        rates = state.setdefault("rates", [])
+        rates.append(score["reception"])
+        write(tmp, dict(**score, weights=export(model), total=args.epochs,
+                        rates=rates, id=args.run_id, time=int(time()*1000)))
+        tmp.replace(path)
+        if score["epoch"] < args.epochs:
+            sleep(.5)
+
+    if state["epoch"] == 0:
+        publish(metrics["untrained"])
     for epoch in range(state["epoch"] + 1, args.epochs + 1):
         wall, cpu = perf_counter(), process_time()
         for idx in torch.randperm(len(x)).split(args.batch):
@@ -81,6 +97,7 @@ def fit(args, config, seed, train, valid):
         state["cpuSeconds"] += process_time() - cpu
         state.update(epoch=epoch, model=model.state_dict(), optimizer=optimizer.state_dict(),
                      rng=torch.get_rng_state())
+        publish(score)
         # Keep one complete epoch per seed even on interruption.
         tmp = path.with_suffix(".tmp")
         torch.save(state, tmp)
@@ -105,7 +122,12 @@ def main():
     parser.add_argument("--lr", type=float, default=.01)
     parser.add_argument("--epochs", type=int, default=60)
     parser.add_argument("--resume", action="store_true", help="Continue to --epochs total, per seed")
+    parser.add_argument("--live", action="store_true", help="Stream a single fresh symmetric fit to watch.html")
     args = parser.parse_args()
+    if args.live:
+        if len(args.seeds) != 1 or args.resume:
+            parser.error("Use one seed without resume for live training")
+        args.run_id = str(time())
     if min(args.hidden, args.batch, args.epochs) < 1 or args.lr <= 0:
         parser.error("Hidden size, batch size, epochs and learning rate must be positive")
     if len(set(args.seeds)) != len(args.seeds):
@@ -116,6 +138,8 @@ def main():
     wall, cpu = perf_counter(), process_time()
     args.out.mkdir(parents=True, exist_ok=True)
     payload = args.data.read_bytes()
+    if args.live and args.data.name != "symmetric.json":
+        parser.error("The visualizer expects symmetric.json")
     data = json.loads(payload)
     train, valid = tensors(data["train"]), tensors(data["validation"])
     config = dict(torch=str(torch.__version__), dataSHA256=hashlib.sha256(payload).hexdigest(),
