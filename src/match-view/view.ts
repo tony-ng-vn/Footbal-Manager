@@ -98,6 +98,7 @@ export function mount() {
   const camera = select('camera')
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const highlights = button('highlights'), clips = byId('clips')
+  const manualLink = byId<HTMLInputElement>('frame-link')
   let resume = false
   let goal: MatchEvent | undefined
   let pending = false, last = 0, painted = -1
@@ -105,7 +106,7 @@ export function mount() {
   const hits = new Map<string, Point>()
 
   function enable(ready: boolean) {
-    for (const id of ['play', 'inspect', 'previous', 'next', 'forward', 'back', 'highlights']) button(id).disabled = !ready
+    for (const id of ['play', 'inspect', 'previous', 'next', 'forward', 'back', 'highlights', 'copy-frame']) button(id).disabled = !ready
     seek.disabled = subject.disabled = select('speed').disabled = events.disabled = !ready
     camera.disabled = !ready || view.flat
     for (const label of labels.values()) label.disabled = !ready
@@ -126,6 +127,11 @@ export function mount() {
   }
 
   function refresh() {
+    if (manualLink.value && (panel.hidden || !run.clock.paused || manualLink.value !== frameLink())) {
+      manualLink.value = ''
+      manualLink.hidden = true
+      text('copy-result', 'Copy frame link')
+    }
     painted = -1
     last = performance.now()
     schedule()
@@ -361,6 +367,52 @@ export function mount() {
     refresh()
   }
 
+  function frameLink() {
+    const url = new URL(location.pathname, location.origin)
+    const tick = run.clock.tick, event = run.eventIndex()
+    url.searchParams.set('seed', String(run.clock.seed))
+    url.searchParams.set('tick', String(tick))
+    url.searchParams.set('player', subject.value)
+    if (run.ticks[event] === tick) url.searchParams.set('event', String(event))
+    if (!view.flat) url.searchParams.set('camera', camera.value)
+    return url.href
+  }
+
+  button('copy-frame').onclick = async () => {
+    if (!run.clock.paused) {
+      run.clock.step(0)
+      refresh()
+    }
+    const link = frameLink()
+    manualLink.value = link
+    try {
+      await navigator.clipboard.writeText(link)
+      if (manualLink.value === link) {
+        manualLink.hidden = true
+        text('copy-result', 'Link copied')
+      }
+    } catch {
+      if (manualLink.value !== link) return
+      manualLink.hidden = false
+      manualLink.select()
+      text('copy-result', 'Copy selected text')
+    }
+  }
+
+  function restoreFrame(query: URLSearchParams) {
+    const requested = query.get('tick')
+    if (!requested || !/^\d+$/.test(requested) || Number(requested) > run.end) return
+    const tick = Number(requested)
+    const event = query.get('event')
+    const player = query.get('player')
+    const atEvent = event && /^\d+$/.test(event) && run.ticks[Number(event)] === tick
+    if (atEvent) jump(Number(event))
+    else go(tick)
+    const selected = player && labels.has(player) ? player : undefined
+    if (selected) subject.value = selected
+    if (atEvent || selected) open(true)
+  }
+
   function dismiss(restore = true) {
     if (clips.hidden) return
     clips.hidden = true
@@ -470,6 +522,7 @@ export function mount() {
     if (error.hidden) {
       const url = new URL(location.href)
       url.searchParams.set('seed', seed.value)
+      for (const key of ['tick', 'player', 'event', 'camera']) url.searchParams.delete(key)
       history.replaceState(null, '', url)
     }
   }
@@ -508,9 +561,13 @@ export function mount() {
       fail(new Error('The 3D view was interrupted. Reload the page if it does not recover.'))
     })
     canvas.addEventListener('webglcontextrestored', () => { enable(true); fit() })
-    const raw = new URLSearchParams(location.search).get('seed')
+    const query = new URLSearchParams(location.search)
+    const angle = query.get('camera')
+    if (!view.flat && angle && Array.from(camera.options).some(o => o.value === angle)) camera.value = angle
+    const raw = query.get('seed')
     const value = Number(raw)
     load(raw?.trim() && Number.isInteger(value) && value >= 0 && value <= Number(seed.max) ? value : seed.valueAsNumber)
+    if (error.hidden) restoreFrame(query)
     if (import.meta.env.DEV) {
       Object.assign(window, { __MATCH__: {
         getState: () => ({ scenario: run.clock.scenario.id, seed: run.clock.seed,

@@ -121,6 +121,7 @@ form label { color: var(--muted); font-size: 13px }
   font-weight: 650;
 }
 #notice { pointer-events: none; font-size: 13px }
+body:has(#panel:not([hidden])) #notice { display: none }
 #headline { color: var(--accent); text-transform: uppercase; letter-spacing: 1px }
 #headline:not(:empty) + #notice-detail:not(:empty) { margin-left: 7px; padding-left: 11px; border-left: 1px solid #ffffff48 }
 #error, noscript { color: #ffcead; top: 45% }
@@ -222,6 +223,11 @@ body:has(#panel[hidden]) #marks { display: none }
 #subject { flex: 1; font-size: 16px; font-weight: 700 }
 #panel section { border-top: 1px solid var(--border); padding: 15px 20px }
 h2 { margin: 0 0 9px; text-transform: uppercase; font-size: 11px; letter-spacing: 1.4px; color: var(--muted) }
+.event-heading { display: flex; align-items: center; justify-content: space-between; margin: -10px 0 1px }
+.event-heading h2 { margin: 0 }
+#copy-frame { color: var(--accent); font-size: 12px; gap: 5px }
+#copy-frame svg { width: 16px; height: 16px }
+#frame-link { width: 100%; background: var(--raised); font-size: 16px; padding: 9px; margin-bottom: 12px }
 #tick { float: right; font-weight: 500; letter-spacing: .3px }
 #action { text-transform: capitalize; font-size: 20px; font-weight: 700 }
 #reason, #sighting, #detail { margin: 3px 0 0; line-height: 1.45 }

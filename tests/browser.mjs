@@ -58,6 +58,16 @@ try {
   await shot('match-inspect')
   assert.equal(await page.textContent('#reason'), strike.intents[strike.players.findIndex(p =>
     p.id === match.events[index].player)].reason)
+  // Use the selectable link fallback so this test never writes to the OS clipboard.
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await page.click('#copy-frame')
+  await page.goto(await page.inputValue('#frame-link'))
+  await page.waitForSelector('#panel')
+  assert.equal((await state()).tick, tick)
+  assert((await state()).paused)
+  assert.equal(await page.inputValue('#camera'), 'Tactical')
+  assert.equal(await page.inputValue('#subject'), match.events[index].player)
+  assert.equal(await page.inputValue('#event'), String(index))
   await page.locator('#seek').press('End')
   await page.waitForFunction(() => document.querySelector('#status').textContent === 'Full time')
   assert.equal(await page.textContent('#score'), match.frames.at(-1).score.join(' - '))
