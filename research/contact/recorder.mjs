@@ -46,6 +46,10 @@ export function readImpact(fraction,incident,outgoing,impulses,start,end) {
   if (!active) return
   readBoundary(fraction,incident,start,end,false)
   const { step, hits } = active
+  // Optional offline audit only. The resolver ranks unrounded changes in
+  // speed before the mass multiplication below. Keep exact ties visible.
+  if (active.ranks && impulses.length>1)
+    active.ranks.push({ offset:hits.length, strengths:impulses.map(p=>p.strength) })
   const delta = (a,b) => ({ x:b.x-a.x, y:b.y-a.y, z:b.z-a.z })
   const scale = (v,s) => ({ x:v.x*s, y:v.y*s, z:v.z*s })
   const total = scale(delta(incident.velocity,outgoing.velocity),MASS)
@@ -106,7 +110,7 @@ export async function recorder() {
   } finally {
     hook.deregister()
   }
-  return function run({ options,from },{ keep = () => true, legs, boundaries = false } = {}) {
+  return function run({ options,from },{ keep = () => true, legs, boundaries = false, ranks } = {}) {
     const hits = [], rows = []
     let step = (from?.tick ?? 0)*substeps, row, spent
     function motor() {
@@ -119,7 +123,7 @@ export async function recorder() {
           preparation:legs && players.map(p => legs.get(p.id)?.preparationSteps) } : undefined
         if (row && boundaries) row.boundaries = []
         if (row) rows.push(row)
-        active = { step:step++,hits,row }
+        active = { step:step++,hits,row,ranks }
         return boots
       }
     }
