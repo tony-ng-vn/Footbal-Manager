@@ -9,6 +9,17 @@ function still(x: number, y: number, length = 20): Frame[] {
   return Array.from({ length }, (_, tick) => ({ tick, players: [], ball: { x, y, z: 0 } }))
 }
 
+test('tactical corners clear the score and timeline on landscape and portrait screens', () => {
+  for (const [width, height] of [[1280, 800], [1440, 900], [390, 844]]) {
+    const camera = cameraTrack(still(0, 0), regulation, width / height, 'Tactical', 1, new Set(), height)(0)
+    for (const x of [-1, 1]) for (const y of [-1, 1]) {
+      const point = new Vector3(x * regulation.length / 2, .11, y * regulation.width / 2).project(camera)
+      assert((1 - Math.abs(point.y)) * height / 2 >= 82)
+      assert(Math.abs(point.x) < 1)
+    }
+  }
+})
+
 test('the camera keeps the finish in view until the recorded restart, even on a fractional tick', () => {
   for (const direction of [-1, 1]) {
     const x = direction * (regulation.length / 2 + .11)

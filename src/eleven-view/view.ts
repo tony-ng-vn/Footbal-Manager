@@ -2,6 +2,7 @@ import { TICK_HZ, type Player } from '../types.ts'
 import { skyAndRed } from '../body/match.ts'
 import { reference, type Command } from '../eleven/match.ts'
 import { Archive, type Packet } from '../eleven/recording.ts'
+import { labelShape, shirt } from './shape.ts'
 import { lookahead, presentation } from './presentation.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import type { View } from './camera.ts'
@@ -10,6 +11,8 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const canvas = $<HTMLCanvasElement>('pitch')
 const root = $('match'), panel = $('panel'), loading = $('loading')
 const overlay = document.querySelector<SVGSVGElement>('#overlay')!
+const shape = $('shape'), ring = shape.querySelector('i')!
+const labels: HTMLButtonElement[] = []
 const play = $('play'), seek = $<HTMLInputElement>('seek'), speed = $<HTMLSelectElement>('speed')
 const camera = $<HTMLSelectElement>('camera'), choose = $<HTMLSelectElement>('player')
 const inspector = $('inspect'), announcement = $('announcement')
@@ -139,6 +142,7 @@ function inspect(index?: number) {
     // Only the readout changes when picking another player on a still frame.
     if (!inspector.hidden && !changed) return describe()
   }
+  shape.hidden = true
   inspector.hidden = false
   $('inspect-toggle').setAttribute('aria-pressed', 'true')
   if ((review || hold) && at <= playableThrough()) changed = true
@@ -284,6 +288,9 @@ function draw() {
   // Keep SVG and WebGL in the same full-screen pixel coordinates.
   if (area) overlay.setAttribute('viewBox', [area.x, area.y, area.width, area.height].join(' '))
   drawn = live.draw(at, camera.value as View, hold?.goal, area)
+  const tactical = inspector.hidden && camera.value === 'Tactical'
+  if (shape.hidden === tactical) shape.hidden = !tactical
+  if (tactical) labelShape(drawn.pose, live.project, labels, ring)
   const { picture, absolute } = drawn
   set('clock', stamp(absolute))
   set('period', hold?.goal ? (absolute <= half ? '1H' : '2H') :
@@ -480,7 +487,9 @@ async function boot() {
       if (data.roster) for (const p of data.roster) {
         const team = config.teams[p.team]
         const name = team.roster.find(r => r.number === p.number)!.name
-        choose.add(new Option(team.short + '  ' + p.number + '  ' + name, p.id))
+        const entry = new Option(team.short + '  ' + p.number + '  ' + name, p.id)
+        choose.add(entry)
+        labels.push(shirt(shape, p, entry.text, () => inspect(entry.index)))
       }
       for (const e of data.events) if (e.kind === 'goal') goals.push({ tick: Math.ceil(e.time * TICK_HZ - 1e-9), event: e })
       seek.style.setProperty('--ready', (archive.end / finish * 100) + '%')

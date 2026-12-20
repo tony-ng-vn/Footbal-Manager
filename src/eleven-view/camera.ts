@@ -20,9 +20,18 @@ export function inspectionCamera(pitch: Pitch, width: number, height: number,
 // Camera information stays on the viewing side. A short symmetric filter on
 // the recording is independent of frame rate, pause and direction of travel.
 export function cameraTrack(frames: Frame[], pitch: Pitch, aspect: number, angle: View, end: number,
-  cuts: ReadonlySet<number> = new Set()) {
+  cuts: ReadonlySet<number> = new Set(), height = Infinity) {
   const portrait = aspect < .95
-  if (angle === 'Wide' || angle === 'Tactical') return fixed(angle, aspect, portrait, pitch)
+  if (angle === 'Wide') return fixed(angle, aspect, portrait, pitch)
+  if (angle === 'Tactical') {
+    // Keep the whole pitch between the score and playback controls even
+    // as the footer fades. Limit the gutter on short screens.
+    const margin = Math.min(.18, 84 / height)
+    const room = 1 - 2 * margin
+    const camera = fixed(angle, aspect / room, portrait, pitch)()
+    camera.setViewOffset(1, room, 0, -margin, 1, 1)
+    return () => camera
+  }
   const close = angle === 'Touchline', goal = angle === 'Behind goal'
   const camera = new THREE.PerspectiveCamera(32, aspect, .2, 320)
   const span = Math.ceil(TICK_HZ * (close ? .38 : .9))

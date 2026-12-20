@@ -10,6 +10,9 @@ Run `npm run match` to open [the live game](http://127.0.0.1:5188/eleven.html).
 The reference fixture uses original athletes and coaching profiles inspired by Manchester City in 2022/23 and Liverpool in 2019/20.
 Use the seed button to restart or create another match.
 Space toggles play, C changes camera, R replays the recent passage, and I pauses for a selected player's information and request.
+Tactical fits the pitch between the controls and labels each shirt in its kit colour.
+The white ring surrounds the live ball.
+Select a number to open that player's view.
 Inspect shows the current observation time beside the role.
 Follow the last contact to the request in force, then use **Aim chosen at** to see the earlier information behind a pass.
 The reason for that pass uses sighting ages at the time of the choice.

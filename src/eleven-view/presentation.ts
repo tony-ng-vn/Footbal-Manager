@@ -82,7 +82,7 @@ export async function presentation(canvas: HTMLCanvasElement, archive: Archive, 
     }
     if (inspection) camera = inspectionCamera(pitch, width, height, inspection)
     else {
-      shot ??= cameraTrack(current.frames, pitch, width / height, view, goalEnd, current.reel.cuts)
+      shot ??= cameraTrack(current.frames, pitch, width / height, view, goalEnd, current.reel.cuts, height)
       camera = shot(t)
     }
     cast.update(pose, camera, height)

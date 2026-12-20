@@ -138,6 +138,16 @@ await withBrowser(async page => {
   })
   const ids = await page.locator('#player option').evaluateAll(options => options.map(o => o.value))
   assert.equal(ids.length, 22)
+  const shirts = page.locator('#shape button')
+  assert.deepEqual(await shirts.evaluateAll(nodes => nodes.map(node => node.value)), ids,
+    'The overhead view should identify every player')
+  const ballRing = page.locator('#shape .locator')
+  assert(await ballRing.isVisible())
+  await shirts.nth(16).click()
+  assert.equal(await page.inputValue('#player'), ids[16])
+  await ballRing.waitFor({ state: 'hidden' })
+  await page.click('#close')
+  await page.waitForSelector('#shape button')
   async function inspectAll(tick, period) {
     await picture(tick, period)
     const readings = new Map()
@@ -177,6 +187,8 @@ await withBrowser(async page => {
   }
 
   await page.selectOption('#camera', 'Broadcast')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  assert.equal(await page.locator('#shape button:visible').count(), 0)
   // Follow an observed result back to the short-lived request and then
   // the original choice, even if that choice was made at tick zero.
   const strike = await page.evaluate(() => window.recording.events.find(e => e.kind === 'strike'))
