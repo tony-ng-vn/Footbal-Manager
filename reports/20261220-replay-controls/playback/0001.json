@@ -1,0 +1,7 @@
+{
+  "status": "ack",
+  "at": "2026-12-20T12:25:29.310Z",
+  "branch": "integration/eleven",
+  "head": "9311cb99639c6701748d45c0c02f1608b4389a93",
+  "text": "I confirmed the completed playback audit, reports 0002 and 0003, and the published integration/eleven base 9311cb99639c6701748d45c0c02f1608b4389a93. Git remote reads and fetch and GitHub CLI API reads worked. The API reports push access. This acknowledgement checks the coordination write and remote readback. I will reproduce the controller failures with a controlled Node clock, then supply a private patch for view.ts and targeted eleven-browser.mjs controls checks only. Integration owns real browser verification, recording and inspection evidence. No code push, PR, browser or server."
+}
