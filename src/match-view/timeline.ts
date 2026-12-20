@@ -1,6 +1,6 @@
 import { Playback } from '../playback.ts'
 import { TICK_HZ, type Frame } from '../types.ts'
-import { field, type Boot, type MatchEvent, type Point, type Replay } from '../small-match/model.ts'
+import { field, type Boot, type MatchEvent, type Point, type Replay, type Restart } from '../small-match/model.ts'
 
 const match = { id: '3v3', name: '3v3', description: 'Small match', viewWidth: field.length }
 export type Pose = Frame & { boots: Boot[] }
@@ -46,7 +46,8 @@ function moments(events: MatchEvent[], ticks: number[], end: number) {
   return clips
 }
 
-export function timeline<T extends Replay>(replay: T) {
+type Recording = Omit<Replay, 'frames'> & { frames: (Pose & { restart?: Restart })[] }
+export function timeline<T extends Recording>(replay: T) {
   const { frames, events, seed } = replay
   if (!frames.length) throw new Error('This replay has no frames.')
   const end = frames.length - 1
@@ -155,11 +156,11 @@ export function timeline<T extends Replay>(replay: T) {
     }
   }
 
-  function pose(): Pose {
-    const i = clock.tick
+  function pose(at?: number): Pose {
+    const i = at === undefined ? clock.tick : Math.floor(at)
     const a = frames[i], b = frames[i + 1]
     if (!b) return a
-    const frame = clock.interpolated()
+    const frame = clock.interpolated(at)
     const t = frame.tick - i
     if (!t) return a
     ballPath(frame, i)

@@ -203,3 +203,13 @@ test('a match without a shot offers recorded changes of control across live play
   assert.deepEqual(run.highlights.map(h => h.event), [3])
   assert.equal(run.highlights[0].end, frames.length - 1)
 })
+
+test('random-access broadcast samples use the same contact path without moving the clock', () => {
+  const hit: FrameImpact = { time: .025, part: 'post', position: { x: 8, y: 4, z: .18 } }
+  const playback = timeline({ seed: 1, frames: [sample(0, 7.6), sample(1, 7.8)], events: [], frameHits: [hit] })
+  const start = playback.clock.tick
+  assert.deepEqual(playback.pose(.5).ball, hit.position)
+  assert.equal(playback.pose(.75).tick, .75)
+  assert.equal(playback.clock.tick, start)
+  assert.equal(playback.clock.paused, false)
+})
