@@ -50,7 +50,7 @@ done
 d=$(mktemp -d artifacts/contact/load-XXXXXX)
 git archive 8667a19e28fb907eed5966f78d9a73d415ee8819 src package.json | tar x -C "$d"
 mkdir -p "$d/research/contact"
-cp research/contact/{drills.ts,cases.mjs,load.mjs,recorder.mjs,comparison.mjs,stroke.mjs,recoil.mjs} "$d/research/contact"
+cp research/contact/{drills.ts,cases.mjs,goal.mjs,trial.mjs,load.mjs,recorder.mjs,comparison.mjs,stroke.mjs,recoil.mjs,rebound.mjs,squeeze.mjs,cost.mjs} "$d/research/contact"
 (cd "$d" && nice -n 16 node research/contact/load.mjs original --regulation)
 ```
 
@@ -93,7 +93,7 @@ nice -n 16 node research/contact/squeeze.mjs original
 nice -n 16 node research/contact/squeeze.mjs recoil
 ```
 
-Repeat both with `--regulation` in the isolated full-pitch export above, also copying `squeeze.mjs`. All 40 summaries matched at both pitch sizes for each of the first two rows. Each run checks two and 22 runners in both orders. All 32 checkpoints containing retained velocity per pitch resumed exactly. For the third row, in a disposable copy only, change the last argument of `deflect(ankles, feet, i, x * k, y * k, blocked)` inside `yieldToBall` to `true`. Rerun the original. This borrows the existing post limit only when the foot yields to the ball. The ball receives no additional impulse or position correction.
+Repeat both with `--regulation` in the isolated full-pitch export above. All 40 summaries matched at both pitch sizes for each of the first two rows. Each run checks two and 22 runners in both orders. All 32 checkpoints containing retained velocity per pitch resumed exactly. The later size checks add four more successful restores with three or six runners. For the third row, in a disposable copy only, change the last argument of `deflect(ankles, feet, i, x * k, y * k, blocked)` inside `yieldToBall` to `true`. Rerun the original. This borrows the existing post limit only when the foot yields to the ball. The ball receives no additional impulse or position correction.
 
 The first `original` run failed an exact comparison. Reversing the array changed some simultaneous impulse components **before rounding** by up to 3.56 × 10⁻¹⁵ N s. Passing a copy of the constraints sorted by player ID into `coupled` removed those differences in an isolated run. The probe reports that raw delta and fails above 10⁻¹² N s. It requires exact ordered events, ball, boot and root paths at 120 Hz, player and ball frames at 20 Hz, single impulses and all other contact fields. The first `recoil` comparison also failed because saved JSON omits an undefined previous contact. Compare saved first hits in the same representation.
 
@@ -117,3 +117,34 @@ On an Intel Xeon Platinum 8573C, Node 24.22.3, each process warmed up for four b
 | Same squeeze with recoil | 7.09 | 15.99 | 17.77 | 2.69 |
 
 The first pass touches at 2.539353 s, with the entire replay identical between arms. Pressure changes the work from 328 impulses to 317. A first timing with the same replay hashes put the original medians at 3.63 and 6.50. Treat these as cost estimates. Process variation and different amounts of contact work prevent a speedup claim.
+
+### Rebound into another boot
+
+In step 46 of the original 3 m/s drive, the ball starts at 1.3064 m/s between two boots moving at 1.35. The first solve sends it forward at 1.3551, immediately closing on the other boot. The second sends it back at 1.3494 **at the same time**. These are two successive solves. One solve with two real impulses is a simultaneous challenge and still counts as one group.
+
+[The comparison](rebound.mjs) keeps compression, event ordering and the 120 Hz motor. After compression, normal separation speed at a support is `u + e × slope`, where `e` is the shared rebound fraction. When the slope is negative, limit `e` to the available speed divided by the opposing slope. Include the equal and opposite reaction on each 2.5 kg effective boot. The result at step 46 is 1.3500 m/s after one solve. No second impulse or ball placement.
+
+- **All supports** changed all three free minutes. At 42 event 51 the historical support was already +0.450 mm clear. At 1002 and 1003 event 109 the gaps were +0.269 and +0.031 mm. Drop this variant.
+- **Touching only** retains the existing history in compression but limits return against touching surfaces only. The complete replays for 42 and 1002 are byte-identical, including event 95. At 1003 event 123 (27.308333 s), two boots at −2 mm pressed together. The original result was still closing at 0.08271 m/s after recoil. The new normal speed was zero to five decimals. The minute changed from 189 impulses to 167, with the score still 0–0. All 125 frozen request outcomes and their first-hit summaries repeated. Just one later sequence changed, 1003 tick 540.
+
+| Paired starts | Misses | Additional same-time solves | Physical impulses | Worst endpoint gap (mm) |
+|---|---:|---:|---:|---:|
+| Earlier 40 | 16 | 594 → 0 | 1548 → 918 | −80.503 → −46.243 |
+| New 100 | 24 | 900 → 0 | 2806 → 1866 | −76.773 → −47.883 |
+
+The new starts use 0.85, 2.25 and 4.5 m/s, offsets up to ±260 mm and an earlier brake. Only 12 straight-on cases changed. The 16 oblique cases were unchanged. At 4.5 m/s continuing forward, overlap fell from 76.773 to 47.883 mm. **Reject for gameplay.** Braking at 2.25 m/s and its mirror worsened from 2.188 to 2.198 mm. The ball still presses through a boot at maximum fold. Every first impact and every miss repeated. The momentum residual across groups was at most 1.23 × 10⁻⁷ N s. The ideal ball and effective masses gained no kinetic energy in any measured impact. This check excludes later motor work and ankle clamping.
+
+```bash
+for mode in original touching; do
+  nice -n 16 node --single-threaded research/contact/squeeze.mjs "$mode"
+  nice -n 16 node --single-threaded research/contact/squeeze.mjs "$mode" --varied
+done
+for mode in original supports touching; do
+  nice -n 16 node --single-threaded research/contact/windows.mjs "$mode" --load 42 1002 1003
+  nice -n 16 node --single-threaded research/contact/minute.mjs "$mode" 42 1002 1003
+done
+```
+
+The same 140 starts on `2f72a246c983e853028a2c8569c39237b0178819` repeated on a marked pitch. Use the export above with the current research folder. Run the two squeeze commands with `--regulation` and the two probe commands `trial.mjs "$mode" --goals` and `load.mjs "$mode" --regulation` for original and touching. Nine goal attempts and eight restarts were unchanged. Check both orders with two and 22 runners on every pressure start, plus three and six runners on every seventh start. Keep the collision results, including multiple hits with equal times, separate from render measurements and predictions.
+
+**Cost check.** Repeat the CPU command above with `original touching touching original` in the export of `94fb652bc6a09291f74505decb717783a9355f40`. Median CPU ms per simulated second changed from 3.36 to 3.50 on the unchanged pass and 6.76 to 5.45 on the pressure exercise. The corresponding p95 values were 11.71 to 9.80 and 16.46 to 8.35. The worst pressure batch changed from 25.79 to 19.07. The experimental press did less work (188 instead of 328 impulses). Timings include no learned policy or rendering.
