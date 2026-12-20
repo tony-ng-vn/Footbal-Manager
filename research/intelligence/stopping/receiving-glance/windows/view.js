@@ -1,9 +1,14 @@
 function windowExamples() {
+  const temporary = r => r.cuts?.find(c => c.late.pick.receiver)
   return [
     ['Either part works', r => r.choice?.newAction && r.cuts?.[5]?.early.pick.receiver &&
-      ['early', 'late'].every(k => r.cuts[5][k].pick.receiver === r.choice.after.receiver)],
-    ['Temporary pass', r => r.cuts?.length && !r.choice.before.receiver && !r.choice.after.receiver &&
-      r.cuts.some(c => c.late.pick.receiver)],
+      ['early', 'late'].every(k => r.cuts[5][k].pick.receiver === r.choice.after.receiver),
+      () => $('marks').querySelector('[value="250"]').click()],
+    ['Temporary pass', r => r.cuts?.length && !r.choice.before.receiver && !r.choice.after.receiver && temporary(r),
+      r => {
+        $('boundary').value = temporary(r).ms
+        $('boundary').dispatchEvent(new Event('input'))
+      }],
   ]
 }
 

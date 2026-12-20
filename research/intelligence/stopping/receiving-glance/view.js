@@ -236,13 +236,19 @@ else if (cases[0].later.check) examples.unshift(
 )
 if ('scores' in cases[0]) examples.splice(0, 3, ...scoreExamples())
 if ('cuts' in cases[0]) examples.splice(2, 1, ...windowExamples())
-for (const [title, match] of examples) {
+for (const [title, match, focus] of examples) {
   const button = text('button', title)
   button.value = cases.findIndex(match)
+  const existing = $('stories').querySelector('button[value="' + button.value + '"]')
+  if (existing) {
+    existing.textContent += ' / ' + title
+    continue
+  }
   button.onclick = () => {
     $('case').selectedIndex = Number(button.value)
     at = 'later'
     show()
+    if (focus) focus(current)
   }
   $('stories').append(button)
 }
