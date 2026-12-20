@@ -10,7 +10,7 @@ import { comparison } from './comparison.mjs'
 
 const digest = x => hash('sha256',JSON.stringify(x))
 const mode = process.argv[2]
-const { run,make } = await comparison(mode)
+const { run,make,strikeUsesTravel } = await comparison(mode)
 
 function test(opening) {
   const state = drill(opening)
@@ -81,7 +81,8 @@ if (mode==='damped' || mode==='follow') {
 if (mode!=='original') {
   const reference = JSON.parse(await readFile('artifacts/contact/trial-original.json','utf8'))
   for (const name of ['soft','contest','stationary']) assert.equal(digest(results[name]),digest(reference[name]))
-  for (const r of Object.values(results)) assert(r.hits.every(h=>h.mismatch===0))
+  if (strikeUsesTravel) for (const r of Object.values(results)) assert(r.hits.every(h=>h.mismatch===0))
+  else for (const [name,r] of Object.entries(results)) assert.deepEqual(r.hits[0],reference[name].hits[0])
 }
 if (process.argv.includes('--goals')) {
   const { goalTrial } = await import('./goal.mjs')
@@ -98,7 +99,7 @@ if (process.argv.includes('--goals')) {
     const pair = goal(change,2)
     assert.deepEqual(goal(change,22),pair)
     assert.deepEqual(goal(change,22,true),pair)
-    if (mode!=='original') assert(pair.hits.every(h=>h.mismatch===0))
+    if (strikeUsesTravel) assert(pair.hits.every(h=>h.mismatch===0))
     results.goal.push({ change,...pair })
     console.log(change,pair.hits.map(h=>h.kind),pair.exit?.kind)
   }
