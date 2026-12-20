@@ -5,7 +5,7 @@ import { rng } from '../random.ts'
 import { TICK_HZ } from '../types.ts'
 import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, MatchOptions, Team, Replay } from './model.ts'
 import { kickoff, waitForHalfway, type Placement } from './rules/boundary.ts'
-import { bootHeight, recover, yieldToBall, type Ankles } from './ankle.ts'
+import { bootHeight, clearPosts, recover, yieldToBall, type Ankles } from './ankle.ts'
 import { stepBall } from './rules/contact.ts'
 
 const substeps = Math.round(1 / (TICK_HZ * DT))
@@ -114,6 +114,7 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
       const before = boots
       boots = move(players, intents)
       if (ankles.size) recover(ankles, boots, ball, before)
+      clearPosts(ankles, boots, before, players)
       if (pending) continue
       // A runner can cross halfway between observations. Both ends of
       // the swept contact interval must still be legal for a kickoff.

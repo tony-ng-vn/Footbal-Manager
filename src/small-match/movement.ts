@@ -1,3 +1,4 @@
+import { nearbyPost } from './rules/frame.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { DT } from '../physics/types.ts'
 import { OFFSET } from '../possession.ts'
@@ -48,9 +49,18 @@ function steer(p: Runner, intent: Intent, plant: Gait['plant']) {
 // teleport a boot through the ball. Each equal-mass pair shares excess closing
 // speed along its normal, leaving tangential movement free to slide past.
 function collide(players: Runner[]) {
-  const pairs = []
+  const pairs: { a: Runner, b?: Runner, nx: number, ny: number, closing: number }[] = []
+  let budget = MAX_PASSES
   const reach = DIAMETER + 2 * SPEED * DT
   for (let i = 0; i < players.length; i++) {
+    const post = nearbyPost(players[i], reach / 2)
+    if (post) {
+      // A pressure chain pinned at one end converges more slowly. Still
+      // exit as soon as no contact would close or exceed the speed cap.
+      budget = 2 * MAX_PASSES
+      pairs.push({ a: players[i], nx: -post.normal.x, ny: -post.normal.y,
+        closing: Math.max(-2, (post.distance - DIAMETER / 2) / DT) })
+    }
     for (let j = 0; j < i; j++) {
       let a = players[j], b = players[i]
       if (Math.abs(b.x - a.x) >= reach || Math.abs(b.y - a.y) >= reach) continue
@@ -66,23 +76,28 @@ function collide(players: Runner[]) {
   // A third player can push a pair back together. Revisit only nearby pairs
   // in a stable order, without sorting the whole roster on every step.
   if (!pairs.length) return
-  if (pairs.length > 1) pairs.sort((p, q) => byId(p.b, q.b) || byId(p.a, q.a))
+  if (pairs.length > 1) pairs.sort((p, q) => byId(p.b ?? p.a, q.b ?? q.a) || byId(p.a, q.a))
   let capping = false
-  for (let pass = 0; pass < 2 * MAX_PASSES; pass++) {
+  for (let pass = 0; pass < 2 * budget; pass++) {
     let changed = false
     for (const { a, b, nx, ny, closing } of pairs) {
-      const excess = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny - closing
+      const excess = (a.vx - (b?.vx ?? 0)) * nx + (a.vy - (b?.vy ?? 0)) * ny - closing
       if (excess <= 1e-8) continue
-      a.vx -= .5 * excess * nx
-      a.vy -= .5 * excess * ny
-      b.vx += .5 * excess * nx
-      b.vy += .5 * excess * ny
+      // Two players share the impulse. Against a fixed post the runner
+      // takes all of it, leaving motion along the face unconstrained.
+      const delta = b ? .5 * excess : excess
+      a.vx -= delta * nx
+      a.vy -= delta * ny
+      if (b) {
+        b.vx += delta * nx
+        b.vy += delta * ny
+      }
       changed = true
     }
     // Opposing impulses can cancel. Capping an intermediate velocity would
     // spuriously slow a runner squeezed from both sides.
     // Reserve a second pass budget for contacts disturbed by the speed cap.
-    if (!changed || pass >= MAX_PASSES) capping = true
+    if (!changed || pass >= budget) capping = true
     if (!capping) continue
     for (const p of players) if (capSpeed(p)) changed = true
     if (!changed) break
