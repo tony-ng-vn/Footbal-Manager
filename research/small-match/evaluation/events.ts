@@ -12,7 +12,7 @@ export type Flag = (code: string, time: number, player?: string) => void
 export function teamStats() {
   return {
     requests: 0, executed: 0, strikes: 0, offRequest: 0, windDown: 0, touches: 0, repeatStrikes: 0,
-    passes: 0, direct: 0, recoveries: 0, retained: 0, intercepted: 0, unresolved: 0,
+    passes: 0, direct: 0, openPasses: 0, openDirect: 0, recoveries: 0, retained: 0, intercepted: 0, unresolved: 0,
     rapidInterruptions: 0, controls: 0, turnovers: 0, shots: 0, goals: 0, outs: 0, restarts: 0, runnerMetres: 0,
   }
 }
@@ -26,8 +26,8 @@ function possessions(teams: Stats[]) {
   let settled: Team | undefined
   let pass: MatchEvent | undefined
   let first: MatchEvent | undefined
-  let diverted = false
-  return (e: MatchEvent) => {
+  let diverted = false, open = false
+  return (e: MatchEvent, restart: boolean) => {
     if (e.kind === 'touch') {
       first ??= e
       if (first.player !== e.player) diverted = true
@@ -42,13 +42,17 @@ function possessions(teams: Stats[]) {
         if (pass.team !== e.team) t.intercepted++
         else if (pass.player === e.player) t.retained++
         else if (first && first.player === e.player && !diverted &&
-          e.time - pass.time <= 2 + epsilon && distance(pass.position, first.position) >= 2) t.direct++
-        else t.recoveries++
+          e.time - pass.time <= 2 + epsilon && distance(pass.position, first.position) >= 2) {
+          t.direct++
+          if (open) t.openDirect++
+        } else t.recoveries++
       }
     } else if (e.kind !== 'strike') settled = undefined
     else if (pass && e.time - pass.time < .3) teams[pass.team].rapidInterruptions++
     pass = e.kind === 'strike' && e.action === 'pass' ? e : undefined
     if (pass) {
+      open = !restart
+      if (open) teams[pass.team].openPasses++
       teams[pass.team].passes++
       teams[pass.team].unresolved++
     }
@@ -115,7 +119,7 @@ export function checkEvents({ frames, events }: Replay, teams: Stats[], fail: Fl
     }
     previous = time
     if (pending && kind !== 'restart') fail('missing-restart', pending.time)
-    track(e)
+    track(e, !!waiting)
     // An exit can be followed by a newly placed ball at the very next sample.
     // Check reachability against the last sample before that relocation.
     const tick = kind === 'out' || kind === 'goal' ? Math.ceil(time * TICK_HZ - epsilon) - 1

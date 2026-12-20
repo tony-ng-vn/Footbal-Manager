@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { OFFSET } from '../src/possession.ts'
 import { TICK_HZ } from '../src/types.ts'
 import { makeSensor } from '../src/small-match/perception/sight.ts'
 import { makeBrain } from '../src/small-match/player.ts'
@@ -55,6 +56,18 @@ test('players scan with their body, pursue a rolling ball and leave a closer tea
   assert.equal(brain()(scene(me, -4)).action, 'scan')
 })
 
+test('either side of a moving ball calls for an opposite turn, without a powered kick', () => {
+  for (const y of [-.16, .16]) {
+    const receive = makeBrain(support)()
+    const me = player('me', 0, y)
+    receive(scene(me, 1.85))
+    const intent = receive(scene(me, 1.45, [], 1))
+    assert.equal(intent.action, 'receive')
+    assert.equal(intent.swing, 0)
+    assert.ok(Math.abs(y + OFFSET * Math.sin(intent.facing)) < 1e-8)
+  }
+})
+
 test('a runner chases the last playable point of a diagonal ball heading out', () => {
   const chase = makeBrain(support)()
   const me = { ...player('me', 0, -7.5), facing: -Math.PI / 2, vy: -4.4 }
@@ -89,9 +102,19 @@ test('space, range and opposition change the intended kick without awarding cont
   }
 })
 
+test('a spent foot has to come back before another attempt at a slow ball', () => {
+  const decide = makeBrain(support)()
+  const start = scene(player('me', -.6), 0)
+  const reset = decide({ ...start, recovering: true })
+  assert.equal(reset.swing, 0)
+  assert.ok(reset.target.x < start.self.x)
+  assert.ok(decide({ ...start, tick: 1, recovering: false }).swing > 0)
+})
+
 test('only the designated taker approaches a restart, lining up an inward kick', () => {
   const kickoff = scene(player('taker', 0, 11.5), 12)
   kickoff.self.facing = -Math.PI / 2
+  kickoff.others = [player('mate', 0, 6)]
   kickoff.restart = { kind: 'kick-in', spot: { x: 0, y: 11 }, team: 0, taker: 'taker' }
   const brain = makeBrain(support)
   assert.equal(brain()({ ...kickoff, self: player('other', 0, 10) }).action, 'cover')
@@ -104,15 +127,27 @@ test('only the designated taker approaches a restart, lining up an inward kick',
   assert(corner.aim && corner.aim.x < 16 && corner.aim.y < 11)
 })
 
+test('a taker can look behind them and leaves the next touch for somebody else', () => {
+  const decide = makeBrain(support)()
+  const start = scene(player('me', -1.5), 0, [player('mate', -5, 4)])
+  start.restart = { kind: 'kickoff', spot: { x: 0, y: 0 }, team: 0, taker: 'me' }
+  assert.equal(decide(start).action, 'scan')
+  const seen = decide({ ...start, tick: 1, self: { ...start.self, facing: .9 } })
+  assert.ok(seen.aim && seen.aim.y > 0)
+  const loose = scene(player('me', -.5), 0, [], 2)
+  assert.equal(decide({ ...loose, restrictedPlayer: 'me' }).action, 'cover')
+  assert.notEqual(decide({ ...loose, tick: 3 }).action, 'cover')
+})
+
 test('a taker too close for a backswing makes room, then follows through on the same aim', () => {
   const take = makeBrain(support)()
-  const start = scene(player('me', -.54), 0)
-  start.restart = { kind: 'kickoff', spot: { x: 0, y: 0 }, team: 0, taker: 'me' }
+  const start = scene(player('me', -13.54), -13, [player('mate', -7)])
+  start.restart = { kind: 'goal-kick', spot: { x: -13, y: 0 }, team: 0, taker: 'me' }
   const prep = take(start)
-  assert(prep.swing === 0 && prep.target.x < -.75)
-  const begin = take({ ...start, tick: 5, self: player('me', -.86) })
-  assert(begin.swing > 0 && begin.target.x > -.6)
-  const through = take({ ...start, tick: 8, self: player('me', -.64), others: [player('late', 8, 2)] })
+  assert(prep.swing === 0 && prep.target.x < -13.75)
+  const begin = take({ ...start, tick: 5, self: player('me', -13.86) })
+  assert(begin.swing > 0 && begin.target.x > -13.6)
+  const through = take({ ...start, tick: 8, self: player('me', -13.64), others: [player('late', -5, 2)] })
   assert.deepEqual(through.aim, begin.aim)
   assert.equal(through.swing, begin.swing)
 })

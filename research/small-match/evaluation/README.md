@@ -13,7 +13,8 @@ npx tsc --noEmit --strict --skipLibCheck --target ES2023 --module ESNext \
   --types node research/small-match/evaluation/*.ts
 ```
 
-Once the coordinator's entry point is present, run the development panel in one process.
+Run `node simulation-engine/three.ts 42` for one minute or `node simulation-engine/three.ts 1 12` for the development panel.
+See [the first 64 matches](../confirmation/README.md) for results. To inspect a decision near each issue, use the same evaluator directly.
 
 ```bash
 node --input-type=module <<'JS'
@@ -50,6 +51,7 @@ JS
   `offRequest` includes `windDown`.
   `turnovers` counts losses by the previous controlling side.
   Every pass contributes once to direct, recovered, retained, intercepted or unresolved attempts.
+  `openPasses` and `openDirect` exclude strikes that put a restart into play.
   Neither the intended recipient nor substep impulses are reconstructible from this log.
 - `engineX` divides verified simulated seconds including repeats by wall seconds inside engine calls.
   `auditedX` divides verified unique seconds by total evaluation time including reruns and checks.

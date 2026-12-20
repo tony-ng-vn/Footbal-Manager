@@ -29,8 +29,15 @@ export class Cast {
   private readonly size = new THREE.Vector3()
   private readonly color = new THREE.Color()
 
-  constructor() {
-    this.group.add(...this.batches, this.locator)
+  private readonly playersOnly: boolean
+
+  constructor({ playersOnly = false } = {}) {
+    this.playersOnly = playersOnly
+    this.group.add(this.round, this.tapered)
+    if (playersOnly) {
+      // Match Lab supplies the ball and directional shadows separately.
+      this.round.castShadow = this.tapered.castShadow = true
+    } else this.group.add(this.shadow, this.locator)
   }
 
   /** Local +X is forward. Batch torso, limb and head shapes across both squads. */
@@ -89,12 +96,14 @@ export class Cast {
     if (players.length > 22) throw new RangeError('Cast supports up to 22 players')
     for (const mesh of this.batches) mesh.count = 0
     for (const p of players) this.player(p, tick / TICK_HZ)
-    this.root.identity()
-    const diameter = ballRadius * 2
-    this.part(this.round, 0xffffff, ball.x, ball.z + ballRadius, ball.y, diameter, diameter, diameter)
-    this.locator.position.set(ball.x, .05, ball.y)
-    this.pose.makeScale(.33, 1, .29).setPosition(ball.x + .24 * ball.z, .04, ball.y - .17 * ball.z)
-    this.shadow.setMatrixAt(this.shadow.count++, this.pose)
+    if (!this.playersOnly) {
+      this.root.identity()
+      const diameter = ballRadius * 2
+      this.part(this.round, 0xffffff, ball.x, ball.z + ballRadius, ball.y, diameter, diameter, diameter)
+      this.locator.position.set(ball.x, .05, ball.y)
+      this.pose.makeScale(.33, 1, .29).setPosition(ball.x + .24 * ball.z, .04, ball.y - .17 * ball.z)
+      this.shadow.setMatrixAt(this.shadow.count++, this.pose)
+    }
     for (const mesh of this.batches) {
       mesh.instanceMatrix.needsUpdate = true
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true

@@ -2,7 +2,8 @@ import './style.css'
 import { watch } from '../small-match/index.ts'
 import { TICK_HZ, type Player } from '../types.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
-import { scene } from './scene.ts'
+import type { Angle } from './camera.ts'
+import { displayRadius, scene } from './scene.ts'
 import { timeline } from './timeline.ts'
 
 type Match = ReturnType<typeof watch>
@@ -61,9 +62,8 @@ function inspect(frames: MatchFrame[], tick: number, i: number, event?: MatchEve
     let sight = 'No ball in view or memory.'
     if (belief.restart) {
       sight = 'Restart spot announced at ' + point(belief.restart.spot) + '.'
-      if ('waiting' in belief.restart && belief.restart.waiting) sight += ' Waiting for the whistle.'
-    }
-    else if (ball && !ball.age) sight = 'Ball visible at ' + point(ball) + '.'
+      if (belief.restart.waiting) sight += ' Waiting for the whistle.'
+    } else if (ball && !ball.age) sight = 'Ball visible at ' + point(ball) + '.'
     else if (ball) {
       const then = frames[tick - Math.round(ball.age * TICK_HZ)]
       const last = then && beliefAt(then, then.players.findIndex(q => q.id === p.id))
@@ -71,9 +71,10 @@ function inspect(frames: MatchFrame[], tick: number, i: number, event?: MatchEve
       const where = last?.ball ? ' at ' + point(last.ball) : ''
       sight = source + ' ' + ball.age.toFixed(2) + ' s ago' + where + '. Estimated now at ' + point(ball) + '.'
     }
-    if ('restrictedPlayer' in belief && belief.restrictedPlayer === p.id) {
+    if (belief.restrictedPlayer === p.id) {
       sight += ' Another player must touch the ball first.'
     }
+    if (belief.recovering) sight += ' Recovering from the last swing.'
     text('sighting', sight)
     const visible = (ally: boolean) => belief.others.filter(q => !q.age && (q.team === p.team) === ally)
       .map(q => '#' + q.number).join(', ') || 'None'
@@ -90,14 +91,15 @@ export function mount() {
   const subject = select('subject'), events = select('event'), panel = byId('panel')
   const error = byId('error')
   let view: ReturnType<typeof scene>, run: ReturnType<typeof timeline<Match>>
-  let overhead = false, pending = false, last = 0, painted = -1
+  const camera = select('camera')
+  let pending = false, last = 0, painted = -1
   const labels = new Map<string, HTMLButtonElement>()
   const hits = new Map<string, Point>()
 
   function enable(ready: boolean) {
     for (const id of ['play', 'inspect', 'previous', 'next', 'forward', 'back']) button(id).disabled = !ready
     seek.disabled = subject.disabled = select('speed').disabled = events.disabled = !ready
-    button('camera').disabled = !ready || view.flat
+    camera.disabled = !ready || view.flat
     for (const label of labels.values()) label.disabled = !ready
     error.hidden = ready
   }
@@ -121,8 +123,10 @@ export function mount() {
   }
 
   function fit() {
-    view.fit(overhead)
-    if (run && error.hidden) refresh()
+    if (!run || !error.hidden) return
+    view.fit(camera.value as Angle, run.replay.frames)
+    byId('numbers').classList.toggle('labelled', !panel.hidden || view.flat || camera.value === 'Tactical')
+    refresh()
   }
 
   function open(show: boolean) {
@@ -155,16 +159,21 @@ export function mount() {
       const offset = Math.max(12, body.y - view.project(p, 2.15).y + 5)
       return { id: p.id, ...body, offset, top: body.y - offset }
     })
+    const labelled = byId('numbers').classList.contains('labelled')
     for (const p of heads) {
+      const label = labels.get(p.id)!
+      label.style.translate = p.x + 'px ' + p.y + 'px'
+      label.style.setProperty('--offset', p.offset + 'px')
+      if (!labelled) {
+        label.firstElementChild!.removeAttribute('style')
+        continue
+      }
       let dx = 0
       for (const q of heads) {
         if (q === p || p.top < q.top - 18 || p.top > q.y + q.offset + 15) continue
         const side = p.x === q.x ? (p.id > q.id ? 1 : -1) : Math.sign(p.x - q.x)
         dx += side * Math.max(0, 19 - Math.abs(p.x - q.x))
       }
-      const label = labels.get(p.id)!
-      label.style.translate = p.x + 'px ' + p.y + 'px'
-      label.style.setProperty('--offset', p.offset + 'px')
       label.firstElementChild!.setAttribute('style', 'translate: ' + Math.max(-23, Math.min(23, dx)) + 'px')
     }
   }
@@ -226,7 +235,7 @@ export function mount() {
     const control = frame.players.find(p => p.id === frame.control)
     text('control', frame.restart ? team[frame.restart.team] + ' ' + frame.restart.kind :
       control ? name(control) + ' in control' : 'Loose ball')
-    text('time', stamp(tick / TICK_HZ))
+    text('time', stamp(tick / TICK_HZ, !panel.hidden))
     seek.value = String(tick)
     seek.setAttribute('aria-valuetext', (tick / TICK_HZ).toFixed(2) + ' seconds')
     seek.style.setProperty('--percent', 100 * tick / (run.end || 1) + '%')
@@ -241,14 +250,14 @@ export function mount() {
     text('notice', notice)
     if (!panel.hidden) inspect(run.replay.frames, tick, i, event)
     for (const [id, label] of labels) label.setAttribute('aria-pressed', String(!panel.hidden && id === subject.value))
-    dot('spot', paused && run.ticks[index] === tick ? event?.position : undefined)
+    dot('spot', !panel.hidden && paused && run.ticks[index] === tick ? event?.position : undefined)
   }
 
-  function dot(id: string, point?: Point) {
+  function dot(id: string, point?: Point, height = 0) {
     const circle = byId(id)
     circle.toggleAttribute('hidden', !point)
     if (!point) return
-    const p = view.project(point)
+    const p = view.project(point, height)
     circle.setAttribute('cx', String(p.x))
     circle.setAttribute('cy', String(p.y))
   }
@@ -269,11 +278,21 @@ export function mount() {
     if (!error.hidden) return
     try {
       const { clock, replay } = run
-      if (last) clock.advance(Math.max(0, now - last))
+      const elapsed = last ? Math.max(0, now - last) : 0
+      clock.advance(elapsed)
       const frame = replay.frames[clock.tick], pose = run.pose()
       const i = Math.max(0, frame.players.findIndex(p => p.id === subject.value))
-      view.draw(pose)
+      view.draw(pose, elapsed, clock.paused)
       shirts(pose.players)
+      if (!view.flat) {
+        // Keep the outline centred at the ball even through a cluster of legs.
+        const h = pose.ball.z + displayRadius
+        const c = view.project(pose.ball, h)
+        const r = view.project({ x: pose.ball.x + displayRadius, y: pose.ball.y + displayRadius }, h)
+        const radius = Math.max(4.5, Math.abs(r.x - c.x))
+        byId('locator').setAttribute('r', String(radius))
+        dot('locator', pose.ball, h)
+      }
       byId('plan').toggleAttribute('hidden', panel.hidden)
       if (!panel.hidden) {
         const intent = frame.intents[i]
@@ -329,12 +348,21 @@ export function mount() {
   button('inspect').onclick = () => open(panel.hidden)
   button('close').onclick = () => { open(false); button('inspect').focus() }
   subject.onchange = refresh
-  button('camera').onclick = () => {
-    overhead = !overhead
-    button('camera').setAttribute('aria-pressed', String(overhead))
-    text('angle', overhead ? 'Overhead' : 'Wide')
-    fit()
+  camera.onchange = fit
+  const full = button('fullscreen')
+  full.hidden = !document.fullscreenEnabled
+  full.onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch { full.hidden = true }
   }
+  document.addEventListener('fullscreenchange', () => {
+    const active = !!document.fullscreenElement
+    full.setAttribute('aria-pressed', String(active))
+    full.setAttribute('aria-label', active ? 'Exit full screen' : 'Full screen')
+    full.title = active ? 'Exit full screen (F)' : 'Full screen (F)'
+  })
   byId('replay').onsubmit = event => {
     event.preventDefault()
     load(seed.valueAsNumber)
@@ -351,8 +379,11 @@ export function mount() {
     if ((e.target as HTMLElement).matches('input,select')) return
     if (e.code === 'Space' && (e.target as HTMLElement).matches('button,a')) return
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') go(run.clock.tick + (e.code === 'ArrowLeft' ? -1 : 1))
-    else {
-      const ids: Record<string, string> = { Space: 'play', KeyI: 'inspect', F3: 'inspect', KeyC: 'camera', KeyR: 'apply' }
+    else if (e.code === 'KeyC' && !camera.disabled) {
+      camera.selectedIndex = (camera.selectedIndex + 1) % camera.length
+      fit()
+    } else {
+      const ids: Record<string, string> = { Space: 'play', KeyI: 'inspect', F3: 'inspect', KeyF: 'fullscreen', KeyR: 'apply' }
       if (!ids[e.code]) return
       button(ids[e.code]).click()
     }
@@ -360,10 +391,11 @@ export function mount() {
   })
   try {
     view = scene(canvas)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) camera.value = 'Wide'
     if (view.flat) {
-      button('camera').disabled = true
-      text('angle', '2D view')
-      button('camera').title = 'WebGL 2 unavailable. Showing an overhead map.'
+      camera.disabled = true
+      camera.replaceChildren(new Option('2D map'))
+      camera.title = 'WebGL 2 unavailable. Showing an overhead map.'
     }
     canvas.addEventListener('webglcontextlost', e => {
       e.preventDefault()

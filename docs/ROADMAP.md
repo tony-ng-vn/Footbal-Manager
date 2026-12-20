@@ -26,11 +26,12 @@ First watch a match between two autonomous teams. Can we understand the football
 | M0 · Shared direction | Decisions, research, acceptance criteria and independently assignable tasks are in the repo | Design handoff |
 | M1a · Motion preview | Wide and small layouts share seeded playback and inspection. Scripted test motions only. | Delivered |
 | M1b · One possession | An unscripted 2v1 uses independent ball motion, physical contacts and replayable player decisions. See the [three observed outcomes](../README.md). | Experimental |
-| M1 · Watch one match | Two AI coaches and 22 players complete a match in 3D without user input. Pass the [observer review](observer.md). A headless replay reproduces the events with identical inputs. A developer can inspect a decision and replay tuning changes. | Current design focus |
+| M1c · Watch 3v3 | Six players continue through changes of possession, shots, goals and restarts for one minute. [Watch in Match Lab](match-lab.md) or [check a replay without graphics](../research/small-match/confirmation/README.md). | Working prototype. Improve control in close challenges. |
+| M1 · Watch one match | Two AI coaches and 22 players complete a match in 3D without user input. Pass the [observer review](observer.md). A headless replay reproduces the events with identical inputs. A developer can inspect a decision and replay tuning changes. | Longer-term target |
 | M2 · Manage one match | Choose a side, preview a change, adjust both shapes, inspect maps, read the brief and rematch. Pass the [playtest](playtest.md). | First playable target |
 | M3 · Run a season | Choose a club, advance weeks, delegate, save and resume, reach final standings and measure season time. | Scope open |
 | M4 · Build a career | Decisions about staff, players and resources have observable consequences across seasons. | Scope open |
 
-Develop 11v11 alongside small controlled situations using the same simulation. M1 and M2 together deliver the original vertical slice. A persistent human memory model, specific AI technology, custom tactical editor, league size and career economics remain open.
+Use small controlled situations to explain problems seen in 3v3 before scaling up. M1 and M2 together deliver the original vertical slice. A persistent human memory model, specific AI technology, custom tactical editor, league size and career economics remain open.
 
 [Agent handoffs](HANDOFF.md) · [Pressing evidence](research/pressing.md)
