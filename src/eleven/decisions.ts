@@ -8,6 +8,7 @@ import { makeBrain } from '../small-match/player.ts'
 import { attacks, retreat } from '../small-match/rules/boundary.ts'
 import type { Belief, Brain, Direction, Intent, Point, Runner, Team } from '../small-match/model.ts'
 import type { Ground } from './formation.ts'
+import { opening } from './offers.ts'
 import type { Plan, Role } from './coaching.ts'
 
 const clamp = (x: number, low: number, high: number) => Math.max(low, Math.min(x, high))
@@ -70,7 +71,10 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
 
 // One reading per off-ball decision, private to this player. Do not fill in
 // unseen play with the current image. Let the previous judgment fade instead.
-type Phase = { tick: number, confidence: number, attacking: boolean, release: number, marking?: string }
+type Phase = {
+  tick: number, confidence: number, attacking: boolean, release: number, marking?: string,
+  offer?: ReturnType<typeof opening>, offset?: Point
+}
 
 function readControl(state: Phase, view: Belief, ally: number, enemy: number) {
   if (view.restart) {
@@ -213,6 +217,10 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
     }
   }
   const previous = phase.tick === view.tick - 1 && !restart ? phase.marking : undefined
+  if (phase.tick !== view.tick - 1 || restart) {
+    phase.offer = undefined
+    phase.offset = undefined
+  }
   phase.marking = undefined
   const weight = readControl(phase, view, ally, enemy)
   const attacking = phase.attacking
@@ -267,11 +275,30 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
       tolerance = .6
       reason = 'Check my run against the defenders I can see before the pass.'
     }
-    if (mark && nearest < 4) {
-      // Move away from a seen marker, even when assigned a wide lane.
-      y += sign * clamp((self.y - mark.y) * 1.5, -3, 3)
+    if (!travelling && !restart && ally < 3 && ball.age <= .45) {
+      const anchor = { x: sign * x, y: sign * y }
+      const offer = phase.offer
+      if (!offer || view.tick >= offer.until || distance(anchor, offer) > 8)
+        phase.offer = opening(view, anchor, sign, pitch, line, offer)
+    } else phase.offer = undefined
+    // Ease a change of angle over a step. A fleeting loss of sight must
+    // not call the runner all the way back to the centre of the role.
+    const offset = phase.offset ??= { x: 0, y: 0 }
+    const away = mark && nearest < 4 ? sign * clamp((self.y - mark.y) * 1.5, -3, 3) : 0
+    const dx = phase.offer ? sign * phase.offer.x - x : 0
+    const dy = phase.offer ? sign * phase.offer.y - y : away
+    offset.x += (dx - offset.x) / (.3 * TICK_HZ)
+    offset.y += (dy - offset.y) / (.3 * TICK_HZ)
+    x += offset.x
+    y += offset.y
+    if (line !== undefined) x = Math.min(x, line - 1)
+    if (phase.offer) {
+      tolerance = .7
+      reason = 'Move across the screen to open a passing angle.'
     }
   } else {
+    phase.offer = undefined
+    phase.offset = undefined
     const gap = distance(self, ball)
     const screen = !restart && cover && gap < 4 + 9 * plan.press && enemy < 3.5 && passingLane(view)
     if (screen) {

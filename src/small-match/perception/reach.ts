@@ -18,6 +18,12 @@ export function arrival(p: Runner, target: Point, reach = .55) {
   return accelerate <= toLimit ? accelerate : toLimit + (run - (limit + speed) * toLimit / 2) / limit
 }
 
+// Requested boot speed (m/s) for a ground pass. Add power with range
+// up to a firm ordinary strike. Receivers use the same expectation.
+export function passSwing(metres: number) {
+  return Math.min(11, 3.2 + .43 * metres)
+}
+
 // A player's estimate from square strikes on dry turf, not a ball update.
 // Swing in m/s. Initial travel is about 1.4 times that speed. The second
 // term (2.8 m/s^2) approximates slowing over an ordinary ground pass.

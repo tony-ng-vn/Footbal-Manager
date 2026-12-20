@@ -239,3 +239,29 @@ test('a second presser can screen an outlet from their own side without crowding
     assert(Math.abs(press.target.x - press.target.y * side / 12) < .8)
   }
 })
+
+test('a midfielder finds a passing angle around a screen and leaves room for a teammate', () => {
+  for (const sign of [-1, 1] as const) {
+    const offer = (y: number, occupied?: number) => {
+      const decide = squadBrain(0, sign, regulation, possession, new Map())()
+      const self = runner(0, 8, 17 * sign, 11 * sign)
+      self.facing = Math.atan2(-self.y, -self.x)
+      const others = [runner(0, 6, -.6 * sign, .3 * sign), runner(1, 7, 8 * sign, y * sign)]
+      if (occupied !== undefined) others.push(runner(0, 7, 15.5 * sign, occupied * sign))
+      let intent
+      for (let tick = 0; tick < 2 * TICK_HZ; tick++) {
+        intent = decide({ self, others, tick, ball: { x: 0, y: 0, vx: 0, vy: 0 }, justTouched: false })
+      }
+      assert.equal(intent!.action, 'support')
+      const point = intent!.target
+      const gap = Math.abs(8 * point.y - y * point.x) / Math.hypot(point.x, point.y)
+      return { gap, move: Math.hypot(point.x - self.x, point.y - self.y), y: sign * point.y }
+    }
+    const blocked = offer(6)
+    const open = offer(-10)
+    assert(blocked.gap > 2, 'move across the defender to offer an angle')
+    assert(open.move < 1, 'the unmarked channel is already open')
+    assert(offer(-10, 9).y > 12, 'give a teammate on the inside room to turn')
+    assert(offer(-10, 14).y < 10, 'step infield if the teammate is outside')
+  }
+})

@@ -3,7 +3,7 @@ import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { copyIntent, contactDistance, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
-import { arrival, danger, meetingPoint, passTime } from './perception/reach.ts'
+import { arrival, danger, meetingPoint, passSwing, passTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, roll, type SensorMemory } from './perception/sight.ts'
@@ -153,7 +153,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
     const aim = inside({ x: mate.x + lead * mate.vx, y: mate.y + lead * mate.vy }, field)
     const gain = range - distance(aim, goal)
     const progress = restart ? Math.max(0, gain) : gain
-    consider({ action: 'pass', aim, swing: Math.min(11, 3.2 + .43 * d),
+    consider({ action: 'pass', aim, swing: passSwing(d),
       reason: `Lead ${mate.id} by ${lead.toFixed(2)} s, last seen ${mate.age.toFixed(2)} s ago.` },
     .9 + .7 * progress - .04 * d + 2 * needOutlet - 2 * mate.age, 7, mate)
   }
