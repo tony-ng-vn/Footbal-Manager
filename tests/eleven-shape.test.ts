@@ -41,3 +41,37 @@ test('sustained opposite evidence changes individual positioning and both player
   assert.equal(a(scene(55, 5, 1)).action, 'cover')
   assert.equal(b(scene(55, 1, 5)).action, 'support')
 })
+
+test('the body opens towards a long recovery run while the player can still watch play', () => {
+  const decide = read()
+  const view = scene(0, 4, 1)
+  view.self.x = -7
+  view.self.y = -12
+  view.self.facing = Math.atan2(12, 7)
+  let move = decide(view)
+  const focus = view.self.facing
+  for (let tick = 1; tick < 24; tick++) {
+    const turn = move.facing - view.self.facing
+    view.self.facing += Math.min(.3, Math.max(-.3, turn))
+    move = decide({ ...view, tick })
+  }
+  const dx = move.target.x - view.self.x, dy = move.target.y - view.self.y
+  const along = (Math.cos(move.facing) * dx + Math.sin(move.facing) * dy) / Math.hypot(dx, dy)
+  assert.equal(move.action, 'cover')
+  assert(Math.hypot(dx, dy) > 10)
+  assert(along > .7, 'the runner should be able to accelerate towards cover')
+  assert(Math.cos(move.facing - focus) > -.25, 'retain the ball in peripheral vision')
+})
+
+test('a free wide outlet can hold its lane when the ball shifts by a few centimetres', () => {
+  const decide = read()
+  const view = scene(0, 1, 5)
+  // The full-back is already in the intended wide lane at halfway.
+  view.self.x = .35 * regulation.length / 2 + intensity.line
+  view.self.y = .85 * regulation.width / 2
+  view.self.facing = Math.atan2(-view.self.y, -view.self.x)
+  for (let tick = 0; tick < 40; tick++) decide({ ...view, tick })
+  const move = decide({ ...view, tick: 40, ball: { ...view.ball, x: .18 } })
+  assert.equal(move.action, 'support')
+  assert.deepEqual(move.target, { x: view.self.x, y: view.self.y })
+})

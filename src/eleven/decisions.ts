@@ -1,5 +1,6 @@
 import { TICK_HZ } from '../types.ts'
-import { atan2 } from '../small-match/angles.ts'
+import { atan2, sin, cos } from '../small-match/angles.ts'
+import { trackBall } from '../small-match/perception/gaze.ts'
 import { makeBrain } from '../small-match/player.ts'
 import { attacks } from '../small-match/rules/boundary.ts'
 import type { Belief, Brain, Direction, Intent, Point, Runner, Team } from '../small-match/model.ts'
@@ -38,7 +39,7 @@ function readControl(state: Phase, view: Belief, ally: number, enemy: number) {
     const proximity = clamp((6 - Math.min(ally, enemy)) / 4, 0, 1)
     const evidence = clamp((enemy - ally) / 2, -1, 1) * proximity / (1 + 3 * view.ball!.age)
     const gap = Math.max(0, view.tick - state.tick - 1) / TICK_HZ
-    if (gap) state.confidence *= Math.exp(-gap / .5)
+    if (gap) state.confidence /= 1 + gap / .5
     // Allow roughly one step to recognise a change of possession. Close
     // calls shift the shape, but should not reverse assignments each tick.
     state.confidence += (evidence - state.confidence) / (.4 * TICK_HZ)
@@ -46,6 +47,28 @@ function readControl(state: Phase, view: Belief, ally: number, enemy: number) {
   state.tick = view.tick
   if (Math.abs(state.confidence) > .12) state.attacking = state.confidence > 0
   return .5 + .5 * state.confidence
+}
+
+// A short shuffle can stay square to the ball. Over several strides open
+// the hips towards the run, keeping the ball inside the moving view cone.
+// When retreating almost directly away, keep the shoulder already turned.
+function runFacing(self: Runner, ball: Point, target: Point) {
+  const look = angle(self, ball)
+  const gap = distance(self, target)
+  // The next plant still carries momentum. Look part of the way into the
+  // intended turn, using about a step of attainable acceleration (m/s).
+  const push = Math.min(1.8 / (gap || 1), .7)
+  const x = self.vx + push * (target.x - self.x)
+  const y = self.vy + push * (target.y - self.y)
+  const stride = clamp((gap - 1) / 5, 0, 1)
+  const turn = atan2(y, x) - look
+  let delta = atan2(sin(turn), cos(turn))
+  const shoulder = sin(self.facing - look)
+  if (Math.abs(delta) > 2.75 && Math.abs(shoulder) > .3) delta = Math.sign(shoulder) * Math.abs(delta)
+  // Anticipate roughly a quarter of a second of travel. Change stance
+  // gradually while away from play. A live challenge uses its own bearing.
+  const desired = look + clamp(delta, -2.3, 2.3) * stride - self.facing
+  return self.facing + atan2(sin(desired), cos(desired)) / (.25 * TICK_HZ)
 }
 
 function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: Ground, phase: Phase): Intent {
@@ -80,6 +103,9 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
   let x = anchor(0) * half + (kickoff ? 0 : slide * forward + plan.line)
   let y = anchor(1) * side * (kickoff ? 1 : plan.width)
   if (!kickoff) y += (1 - weight) * .36 * (ball.y * sign - y)
+  // A positional instruction defines an area. Aim at the near edge, not
+  // the centre on every tick. A marked player needs closer attention.
+  let tolerance = restart ? 0 : 2
   let action: Intent['action'] = attacking ? 'support' : 'cover'
   let reason = attacking ? 'Offer a passing angle from my role.' : 'Stay goal-side and screen the central lane.'
   if (kickoff) {
@@ -108,16 +134,28 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
     if (!restart && cover && gap < 4 + 9 * plan.press && enemy < 3.5 && ally > 1.5) {
       x = forward - 2
       y = ball.y * sign + .25 * (y - ball.y * sign)
+      tolerance = .45
       action = 'press'
       reason = 'Close the ball with a teammate covering behind me.'
     } else if (mark && nearest < 8 && sign * mark.x < forward + 3) {
       x = Math.min(x + 4, sign * (mark.x + .45 * mark.vx) - 1.4)
       y = sign * (mark.y + .45 * mark.vy)
+      tolerance = .6
       reason = 'Track the runner on the goal side of the passing lane.'
     }
   }
   const target = { x: sign * clamp(x, -half + 1, half - 1), y: sign * clamp(y, -side + 1, side - 1) }
-  const facing = angle(self, ball)
+  const gap = distance(self, target)
+  if (gap <= tolerance) {
+    target.x = self.x
+    target.y = self.y
+  } else {
+    target.x += (self.x - target.x) * tolerance / gap
+    target.y += (self.y - target.y) * tolerance / gap
+  }
+  target.x = clamp(target.x, -half + 1, half - 1)
+  target.y = clamp(target.y, -side + 1, side - 1)
+  const facing = runFacing(self, ball, target)
   return { action, target, facing, swing: 0, reason }
 }
 
@@ -144,6 +182,8 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
         const phase: Phase = { tick: sight.tick, confidence: 0, attacking: false }
         decide = makeBrain(view => support(view, role, plan, sign, pitch, phase), {
           pitch, homeDirection: home, ...profile, contest, record: observe,
+          attention: (view, action) => action === 'support' || action === 'cover'
+            ? trackBall(view, action) : undefined,
           value(view, option, metres, risk, pressure) {
             if (option.action === 'pass') {
               // Reduce the short game's linear reward for distance. A long lane
