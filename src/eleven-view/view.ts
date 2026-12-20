@@ -29,11 +29,15 @@ let paused = args.has('tick')
 let live: Awaited<ReturnType<typeof presentation>>
 let worker: Worker
 let prior = 0, lastInput = performance.now(), failed = false
-let review: { tick: number, paused: boolean, speed: string, camera: string } | undefined
+// A crossing and the following kickoff can share a tick. Keep the visible
+// hold and its remaining display time with the replay return point.
+type Hold = { remainingMs: number, goal?: MatchEvent }
+let hold: Hold | undefined
+let review: { tick: number, paused: boolean, speed: string, camera: string, hold?: Hold } | undefined
 let drawn: ReturnType<typeof live.draw> | undefined
-let changed = true, ready = false, resume = false, halfUntil = 0, lastMark = 0
+let changed = true, ready = false, resume = false, lastMark = 0
 const goals: { tick: number, event: MatchEvent }[] = []
-let heldGoal: { until: number, event: MatchEvent } | undefined
+const halfTime = () => ({ remainingMs: 2500 })
 let notice = '', noticeUntil = 0
 
 function fail(error: unknown) {
@@ -63,6 +67,8 @@ function syncPlayback() {
 
 function pause(value: boolean) {
   paused = value
+  // Count down a resumed hold only after its first visible frame.
+  if (!paused && hold) prior = 0
   play.setAttribute('aria-label', paused ? 'Play' : 'Pause')
   syncPlayback()
   wake()
@@ -70,7 +76,7 @@ function pause(value: boolean) {
 
 const playableThrough = () => archive.final ? archive.end : archive.end - 2 * TICK_HZ
 
-function go(tick: number) {
+function go(tick: number, savedHold?: Hold) {
   at = clamp(tick)
   if (!inspector.hidden) {
     at = Math.floor(at / traceStep) * traceStep
@@ -82,8 +88,7 @@ function go(tick: number) {
       $('coach').replaceChildren()
     }
   }
-  halfUntil = 0
-  heldGoal = undefined
+  hold = savedHold
   noticeUntil = 0
   syncPlayback()
   changed = true
@@ -94,19 +99,20 @@ function replay() {
   if (review) {
     const back = review
     review = undefined
+    closeInspection()
     speed.value = back.speed
     camera.value = back.camera
-    go(back.tick)
+    go(back.tick, back.hold)
     pause(back.paused)
     set('replay', 'Replay')
     return
   }
   if (at < 1) return
   closeInspection()
-  review = { tick: at, paused, speed: speed.value, camera: camera.value }
+  review = { tick: at, paused, speed: speed.value, camera: camera.value, hold }
   speed.value = '0.5'
   set('replay', 'Return')
-  go(Math.max(at < half ? 0 : half, at - 10 * TICK_HZ))
+  go(Math.max(at <= half ? 0 : half, at - 10 * TICK_HZ))
   pause(false)
 }
 
@@ -118,7 +124,6 @@ function closeInspection() {
 }
 
 function inspect(index?: number) {
-  if (review) replay()
   pause(true)
   if (index === undefined && inspector.hidden && drawn) {
     const { players, ball } = drawn.pose
@@ -133,7 +138,8 @@ function inspect(index?: number) {
   }
   inspector.hidden = false
   $('inspect-toggle').setAttribute('aria-pressed', 'true')
-  go(at)
+  if ((review || hold) && at <= playableThrough()) changed = true
+  else go(at)
 }
 
 function label(tag: keyof HTMLElementTagNameMap, text: string, className = '') {
@@ -245,19 +251,19 @@ function markDecision(p: Player, mind: Decision, seen: Decision['tracks'], playe
     </g>`
 }
 
-function draw(now: number) {
+function draw() {
   const area = inspector.hidden ? undefined : overlay.getBoundingClientRect()
   // Keep SVG and WebGL in the same full-screen pixel coordinates.
   if (area) overlay.setAttribute('viewBox', [area.x, area.y, area.width, area.height].join(' '))
-  drawn = live.draw(at, camera.value as View, heldGoal?.event, area)
+  drawn = live.draw(at, camera.value as View, hold?.goal, area)
   const { picture, absolute } = drawn
   set('clock', stamp(absolute))
-  set('period', heldGoal ? (absolute <= half ? '1H' : '2H') :
-    absolute >= finish ? 'FT' : halfUntil > now ? 'HT' : picture.period + 'H')
+  set('period', hold?.goal ? (absolute <= half ? '1H' : '2H') :
+    absolute >= finish ? 'FT' : hold ? 'HT' : picture.period + 'H')
   set('score', picture.score.join(' - '))
   seek.valueAsNumber = absolute
   seek.style.setProperty('--at', absolute / finish * 100 + '%')
-  if (absolute === finish && !heldGoal) pause(true)
+  if (absolute === finish && !hold) pause(true)
   else syncPlayback()
   if (!inspector.hidden) describe()
   changed = false
@@ -284,8 +290,7 @@ function markGoals(now: number) {
 function animate(now: number) {
   if (failed) return
   try {
-    const elapsed = prior ? Math.min(125, now - prior) : 0
-    prior = now
+    const elapsed = prior ? now - prior : 0
     const buffered = playableThrough()
     const available = live && buffered >= at
     if (available) {
@@ -298,31 +303,32 @@ function animate(now: number) {
         panel.hidden = false
         performance.mark('match-first-frame')
         pause(paused)
-      } else if (heldGoal) {
-        if (!paused && now >= heldGoal.until) {
-          heldGoal = undefined
-          if (at === half && !review) halfUntil = now + 2500
+      } else if (hold) {
+        if (!paused) hold.remainingMs -= elapsed
+        if (hold.remainingMs <= 0) {
+          hold = hold.goal && at === half && !review ? halfTime() : undefined
           changed = true
         }
-      } else if (!paused && halfUntil <= now && ready) {
-        const next = Math.min(buffered, at + elapsed * TICK_HZ * Number(speed.value) / 1000)
+      } else if (!paused && ready) {
+        const next = Math.min(buffered, at + Math.min(125, elapsed) * TICK_HZ * Number(speed.value) / 1000)
         // The simulation can place the kickoff on the very next sample. Show
         // the crossing even if one fast display frame spans the whole play.
         const goal = goals.find(g => g.tick > at && g.tick <= Math.min(next, review?.tick ?? finish,
           at < half ? half : finish))
-        if (goal) {
+        // Returning to this crossing will restore its original hold.
+        if (goal && goal.event !== review?.hold?.goal) {
           at = goal.tick
-          heldGoal = { event: goal.event, until: now + 1100 }
+          hold = { goal: goal.event, remainingMs: 1100 }
         } else if (!review && at < half && next >= half) {
           at = half
-          halfUntil = now + 2500
+          hold = halfTime()
         } else if (review && next >= review.tick) replay()
         else at = next
         changed = true
       }
       if (changed || !ready) markGoals(now)
     }
-    const label = buffered < at ? 'Preparing match' : heldGoal ? notice : review ? 'Replay' : halfUntil > now ?
+    const label = buffered < at ? 'Preparing match' : hold?.goal ? notice : review ? 'Replay' : hold ?
       'Half-time / Teams change ends' : at === finish ? 'Full time' : noticeUntil > now ? notice : ''
     // A banner can move the pitch without resizing it. Settle the layout
     // before projecting, without restarting a goal notice when it expires.
@@ -331,10 +337,11 @@ function animate(now: number) {
     announcement.hidden = hidden
     if (label) set('announcement', label)
     if (available && (changed || !ready || reframe)) {
-      draw(now)
+      draw()
       if (!ready) performance.mark('match-first-submit')
     }
     if (!paused && !review && now - lastInput > 3750 && !options.open) root.classList.add('quiet')
+    prior = now
     requestAnimationFrame(animate)
   } catch (error) { fail(error) }
 }

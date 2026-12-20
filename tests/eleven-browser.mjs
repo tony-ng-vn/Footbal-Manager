@@ -194,7 +194,17 @@ await withBrowser(async page => {
   await page.click('#replay')
   assert(await page.locator('#inspect').isHidden())
   assert.equal(await page.inputValue('#speed'), '0.5')
+  await page.click('#play')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  const passage = Number(await seek.inputValue())
+  assert(passage >= 10 * TICK_HZ && passage < 20 * TICK_HZ)
+  await page.click('#inspect-toggle')
+  await page.selectOption('#player', ids[0])
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  assert.equal(Number(await seek.inputValue()), passage, 'Inspection left the replay passage')
+  assert.equal(await page.textContent('#replay'), 'Return')
   await page.click('#replay')
+  assert(await page.locator('#inspect').isHidden())
   await picture(20 * TICK_HZ, '1H')
   assert.equal(await page.getAttribute('#match', 'data-state'), 'paused')
   assert.equal(await page.inputValue('#speed'), '8')
@@ -203,6 +213,12 @@ await withBrowser(async page => {
   await picture(10 * TICK_HZ, '1H')
 
   if (full) {
+    async function finishReplay() {
+      await page.selectOption('#speed', '32')
+      await page.waitForFunction(() => document.querySelector('#replay').textContent === 'Replay')
+      assert.equal(await page.inputValue('#speed'), '8')
+    }
+
     // Change player during a long seek. No new shirt may inherit the previous trace.
     await page.setViewportSize({ width: 320, height: 568 })
     await page.selectOption('#camera', 'Behind goal')
@@ -232,15 +248,32 @@ await withBrowser(async page => {
       await seek.fill(String(cut - TICK_HZ))
       await page.click('#play')
       await page.waitForFunction(t => document.querySelector('#seek').valueAsNumber >= t, cut)
-      const crossing = await page.evaluate(() => ({
-        ball: window.world.getObjectByName('Match ball').position.toArray(),
-        label: document.querySelector('#announcement').textContent,
-        score: document.querySelector('#score').textContent,
-      }))
+      await page.click('#play')
+      const goalFrame = () => page.evaluate(async () => {
+        await new Promise(requestAnimationFrame)
+        return {
+          tick: document.querySelector('#seek').valueAsNumber,
+          ball: window.world.getObjectByName('Match ball').position.toArray(),
+          label: document.querySelector('#announcement:not([hidden])')?.textContent ?? '',
+          score: document.querySelector('#score').textContent,
+        }
+      })
+      const crossing = await goalFrame()
+      assert.equal(crossing.tick, cut)
       assert(Math.hypot(crossing.ball[0] - goal.position.x, crossing.ball[2] - goal.position.y) < .001,
         'The line crossing disappeared before the restart')
       assert(crossing.label.includes(fixture.teams[goal.team].short))
       assert.equal(crossing.score, goal.team ? '0 - 1' : '1 - 0')
+      await page.click('#inspect-toggle')
+      assert.deepEqual(await goalFrame(), crossing, 'Inspect lost the goal')
+      for (const automatic of [false, true]) {
+        await page.click('#replay')
+        if (automatic) await finishReplay()
+        else await page.click('#replay')
+        assert.deepEqual(await goalFrame(), crossing, 'Return lost the goal')
+        assert.equal(await page.getAttribute('#match', 'data-state'), 'paused')
+      }
+      await page.click('#play')
       await page.waitForFunction(t => document.querySelector('#seek').valueAsNumber > t, cut)
       await page.click('#play')
     }
@@ -248,6 +281,13 @@ await withBrowser(async page => {
     await page.click('#play')
     await page.waitForFunction(() => document.querySelector('#period').textContent === 'HT')
     await picture(finish / 2, 'HT')
+    await page.click('#replay')
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    assert.equal(await page.textContent('#period'), '1H')
+    assert(Number(await seek.inputValue()) < finish / 2)
+    await finishReplay()
+    await picture(finish / 2, 'HT')
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
     await page.waitForFunction(() => document.querySelector('#period').textContent === '2H')
     await seek.press('End')
     await picture(finish, 'FT')
