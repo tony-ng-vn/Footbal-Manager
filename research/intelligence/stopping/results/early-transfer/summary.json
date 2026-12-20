@@ -1,0 +1,604 @@
+{
+  "choices": "57d0571076c981f0f024821d6afadfc9790754e1df6159a153db1002cd1087dc",
+  "claim": {
+    "end": 73010000,
+    "first": 73000000,
+    "id": "early-transfer",
+    "method": "eb9c9cf4f27c6e41cae404d6edafe36d0c710595692055fab16405c66fc1311b",
+    "plan": "7e3430ca51a272bd759dde7892582a476acb5db8187a244af9e1c2bef7e480d4",
+    "policy": "360f43c16ece7ca7dfe1227191188dbff9c77b692743a181d560219f608d0756"
+  },
+  "decision": "An earlier view did not establish a gain in the primary test.",
+  "groups": {
+    "familiar": {
+      "examples": {
+        "lost": {
+          "currentMs": 200,
+          "earlyMs": 400,
+          "runMs": 200,
+          "seed": 73000029
+        },
+        "won": {
+          "currentMs": 300,
+          "earlyMs": 200,
+          "runMs": 600,
+          "seed": 73000075
+        }
+      },
+      "first": 73000000,
+      "n": 10000,
+      "outcomes": "d11ad7c286f006f2d3f8e6671a18be07f3522ef0cc26054efbe658b2f6ee8bd3",
+      "runs": [
+        {
+          "backcastChanged": 785,
+          "backcastLost": 10,
+          "backcastWon": 10,
+          "changed": 578,
+          "lost": 3,
+          "ms": 0,
+          "n": 2031,
+          "won": 1
+        },
+        {
+          "backcastChanged": 0,
+          "backcastLost": 0,
+          "backcastWon": 0,
+          "changed": 112,
+          "lost": 8,
+          "ms": 200,
+          "n": 2023,
+          "won": 4
+        },
+        {
+          "backcastChanged": 0,
+          "backcastLost": 0,
+          "backcastWon": 0,
+          "changed": 111,
+          "lost": 16,
+          "ms": 400,
+          "n": 1960,
+          "won": 15
+        },
+        {
+          "backcastChanged": 0,
+          "backcastLost": 0,
+          "backcastWon": 0,
+          "changed": 109,
+          "lost": 7,
+          "ms": 600,
+          "n": 1974,
+          "won": 9
+        },
+        {
+          "backcastChanged": 0,
+          "backcastLost": 0,
+          "backcastWon": 0,
+          "changed": 112,
+          "lost": 4,
+          "ms": 800,
+          "n": 2012,
+          "won": 6
+        }
+      ],
+      "scores": {
+        "backcast": {
+          "clean": 4871,
+          "delayed": 1263,
+          "lost": 2033,
+          "received": 5664,
+          "won": 519
+        },
+        "current": {
+          "clean": 4869,
+          "delayed": 1628,
+          "lost": 2030,
+          "received": 5667,
+          "won": 519
+        },
+        "early": {
+          "clean": 4871,
+          "delayed": 1854,
+          "lost": 2031,
+          "received": 5664,
+          "won": 517
+        },
+        "first": {
+          "clean": 4834,
+          "delayed": 0,
+          "lost": 2069,
+          "received": 5622,
+          "won": 513
+        },
+        "forecast": {
+          "clean": 6376,
+          "delayed": 287,
+          "lost": 184,
+          "received": 7301,
+          "won": 307
+        },
+        "now": {
+          "clean": 6277,
+          "delayed": 0,
+          "lost": 0,
+          "received": 7178,
+          "won": 0
+        },
+        "recent": {
+          "clean": 4871,
+          "delayed": 1859,
+          "lost": 2021,
+          "received": 5676,
+          "won": 519
+        }
+      },
+      "versus": {
+        "backcast": {
+          "changed": 785,
+          "ci95": [
+            -0.000876582,
+            0.000876582
+          ],
+          "delta": 0.0,
+          "lost": 10,
+          "p": 1.0,
+          "won": 10
+        },
+        "current": {
+          "changed": 1022,
+          "ci95": [
+            -0.001974698,
+            0.001374698
+          ],
+          "delta": -0.0003,
+          "lost": 38,
+          "p": 0.8151212352,
+          "won": 35
+        },
+        "first": {
+          "changed": 1854,
+          "ci95": [
+            0.000863089,
+            0.007536911
+          ],
+          "delta": 0.0042,
+          "lost": 124,
+          "p": 0.01591130704,
+          "won": 166
+        },
+        "forecast": {
+          "changed": 9503,
+          "ci95": [
+            -0.172371131,
+            -0.155028869
+          ],
+          "delta": -0.1637,
+          "lost": 1931,
+          "p": 1.769746804e-294,
+          "won": 294
+        },
+        "now": {
+          "changed": 10000,
+          "ci95": [
+            -0.1608386,
+            -0.1419614
+          ],
+          "delta": -0.1514,
+          "lost": 2031,
+          "p": 7.24422608e-211,
+          "won": 517
+        },
+        "recent": {
+          "changed": 714,
+          "ci95": [
+            -0.002439452,
+            3.9452e-05
+          ],
+          "delta": -0.0012,
+          "lost": 26,
+          "p": 0.08069046775,
+          "won": 14
+        }
+      }
+    },
+    "intermediate": {
+      "examples": {
+        "lost": {
+          "currentMs": 200,
+          "earlyMs": 400,
+          "runMs": 500,
+          "seed": 73000066
+        },
+        "won": {
+          "currentMs": 300,
+          "earlyMs": 200,
+          "runMs": 500,
+          "seed": 73000093
+        }
+      },
+      "first": 73000000,
+      "n": 10000,
+      "outcomes": "a8377b6fd62d0a2ff75a364db53863a6a463880d31fed5432de604a8308bd8c0",
+      "runs": [
+        {
+          "backcastChanged": 560,
+          "backcastLost": 15,
+          "backcastWon": 21,
+          "changed": 494,
+          "lost": 8,
+          "ms": 100,
+          "n": 2513,
+          "won": 16
+        },
+        {
+          "backcastChanged": 0,
+          "backcastLost": 0,
+          "backcastWon": 0,
+          "changed": 137,
+          "lost": 22,
+          "ms": 300,
+          "n": 2531,
+          "won": 12
+        },
+        {
+          "backcastChanged": 0,
+          "backcastLost": 0,
+          "backcastWon": 0,
+          "changed": 141,
+          "lost": 16,
+          "ms": 500,
+          "n": 2448,
+          "won": 12
+        },
+        {
+          "backcastChanged": 0,
+          "backcastLost": 0,
+          "backcastWon": 0,
+          "changed": 135,
+          "lost": 14,
+          "ms": 700,
+          "n": 2508,
+          "won": 3
+        }
+      ],
+      "scores": {
+        "backcast": {
+          "clean": 4750,
+          "delayed": 1355,
+          "lost": 2177,
+          "received": 5707,
+          "won": 498
+        },
+        "current": {
+          "clean": 4746,
+          "delayed": 1360,
+          "lost": 2157,
+          "received": 5730,
+          "won": 501
+        },
+        "early": {
+          "clean": 4752,
+          "delayed": 1447,
+          "lost": 2167,
+          "received": 5713,
+          "won": 494
+        },
+        "first": {
+          "clean": 4741,
+          "delayed": 0,
+          "lost": 2148,
+          "received": 5735,
+          "won": 497
+        },
+        "forecast": {
+          "clean": 6465,
+          "delayed": 256,
+          "lost": 312,
+          "received": 7293,
+          "won": 219
+        },
+        "now": {
+          "clean": 6444,
+          "delayed": 0,
+          "lost": 0,
+          "received": 7386,
+          "won": 0
+        },
+        "recent": {
+          "clean": 4749,
+          "delayed": 1462,
+          "lost": 2160,
+          "received": 5724,
+          "won": 498
+        }
+      },
+      "versus": {
+        "backcast": {
+          "changed": 560,
+          "ci95": [
+            -0.000576,
+            0.001776
+          ],
+          "delta": 0.0006,
+          "lost": 15,
+          "p": 0.4050322461,
+          "won": 21
+        },
+        "current": {
+          "changed": 907,
+          "ci95": [
+            -0.003689003,
+            0.000289003
+          ],
+          "delta": -0.0017,
+          "lost": 60,
+          "p": 0.114468242,
+          "won": 43
+        },
+        "first": {
+          "changed": 1447,
+          "ci95": [
+            -0.005526117,
+            0.001126117
+          ],
+          "delta": -0.0022,
+          "lost": 155,
+          "p": 0.215854804,
+          "won": 133
+        },
+        "forecast": {
+          "changed": 9488,
+          "ci95": [
+            -0.166970227,
+            -0.149029773
+          ],
+          "delta": -0.158,
+          "lost": 1962,
+          "p": 4.85313609e-255,
+          "won": 382
+        },
+        "now": {
+          "changed": 10000,
+          "ci95": [
+            -0.17686461,
+            -0.15773539
+          ],
+          "delta": -0.1673,
+          "lost": 2167,
+          "p": 1.614441839e-248,
+          "won": 494
+        },
+        "recent": {
+          "changed": 709,
+          "ci95": [
+            -0.00265563,
+            0.00045563
+          ],
+          "delta": -0.0011,
+          "lost": 37,
+          "p": 0.2073678999,
+          "won": 26
+        }
+      }
+    },
+    "odd": {
+      "examples": {
+        "lost": {
+          "currentMs": 200,
+          "earlyMs": 400,
+          "runMs": 450,
+          "seed": 73000066
+        },
+        "won": {
+          "currentMs": 200,
+          "earlyMs": 400,
+          "runMs": 250,
+          "seed": 73000029
+        }
+      },
+      "first": 73000000,
+      "n": 10000,
+      "outcomes": "a4774ef2037f6a93665e4a3586e8d09f511d69803b84e803c030ac368571d858",
+      "runs": [
+        {
+          "backcastChanged": 343,
+          "backcastLost": 2,
+          "backcastWon": 9,
+          "changed": 298,
+          "lost": 2,
+          "ms": 50,
+          "n": 1238,
+          "won": 4
+        },
+        {
+          "backcastChanged": 155,
+          "backcastLost": 7,
+          "backcastWon": 7,
+          "changed": 153,
+          "lost": 8,
+          "ms": 150,
+          "n": 1275,
+          "won": 7
+        },
+        {
+          "backcastChanged": 0,
+          "backcastLost": 0,
+          "backcastWon": 0,
+          "changed": 72,
+          "lost": 9,
+          "ms": 250,
+          "n": 1269,
+          "won": 3
+        },
+        {
+          "backcastChanged": 0,
+          "backcastLost": 0,
+          "backcastWon": 0,
+          "changed": 65,
+          "lost": 6,
+          "ms": 350,
+          "n": 1262,
+          "won": 7
+        },
+        {
+          "backcastChanged": 0,
+          "backcastLost": 0,
+          "backcastWon": 0,
+          "changed": 68,
+          "lost": 8,
+          "ms": 450,
+          "n": 1212,
+          "won": 4
+        },
+        {
+          "backcastChanged": 0,
+          "backcastLost": 0,
+          "backcastWon": 0,
+          "changed": 73,
+          "lost": 9,
+          "ms": 550,
+          "n": 1236,
+          "won": 7
+        },
+        {
+          "backcastChanged": 0,
+          "backcastLost": 0,
+          "backcastWon": 0,
+          "changed": 70,
+          "lost": 8,
+          "ms": 650,
+          "n": 1245,
+          "won": 3
+        },
+        {
+          "backcastChanged": 0,
+          "backcastLost": 0,
+          "backcastWon": 0,
+          "changed": 65,
+          "lost": 5,
+          "ms": 750,
+          "n": 1263,
+          "won": 2
+        }
+      ],
+      "scores": {
+        "backcast": {
+          "clean": 4780,
+          "delayed": 1357,
+          "lost": 2153,
+          "received": 5723,
+          "won": 492
+        },
+        "current": {
+          "clean": 4784,
+          "delayed": 1408,
+          "lost": 2131,
+          "received": 5748,
+          "won": 495
+        },
+        "early": {
+          "clean": 4781,
+          "delayed": 1401,
+          "lost": 2146,
+          "received": 5730,
+          "won": 492
+        },
+        "first": {
+          "clean": 4770,
+          "delayed": 0,
+          "lost": 2164,
+          "received": 5712,
+          "won": 492
+        },
+        "forecast": {
+          "clean": 6444,
+          "delayed": 267,
+          "lost": 259,
+          "received": 7383,
+          "won": 258
+        },
+        "now": {
+          "clean": 6412,
+          "delayed": 0,
+          "lost": 0,
+          "received": 7384,
+          "won": 0
+        },
+        "recent": {
+          "clean": 4787,
+          "delayed": 1471,
+          "lost": 2144,
+          "received": 5733,
+          "won": 493
+        }
+      },
+      "versus": {
+        "backcast": {
+          "changed": 498,
+          "ci95": [
+            -0.000279953,
+            0.001679953
+          ],
+          "delta": 0.0007,
+          "lost": 9,
+          "p": 0.2295229435,
+          "won": 16
+        },
+        "current": {
+          "changed": 864,
+          "ci95": [
+            -0.003679729,
+            7.9729e-05
+          ],
+          "delta": -0.0018,
+          "lost": 55,
+          "p": 0.07576023576,
+          "won": 37
+        },
+        "first": {
+          "changed": 1401,
+          "ci95": [
+            -0.001650928,
+            0.005250928
+          ],
+          "delta": 0.0018,
+          "lost": 146,
+          "p": 0.3342862161,
+          "won": 164
+        },
+        "forecast": {
+          "changed": 9491,
+          "ci95": [
+            -0.174178528,
+            -0.156421472
+          ],
+          "delta": -0.1653,
+          "lost": 1989,
+          "p": 9.054497258e-285,
+          "won": 336
+        },
+        "now": {
+          "changed": 10000,
+          "ci95": [
+            -0.174931053,
+            -0.155868947
+          ],
+          "delta": -0.1654,
+          "lost": 2146,
+          "p": 6.240333823e-245,
+          "won": 492
+        },
+        "recent": {
+          "changed": 555,
+          "ci95": [
+            -0.001585309,
+            0.000985309
+          ],
+          "delta": -0.0003,
+          "lost": 23,
+          "p": 0.7607916426,
+          "won": 20
+        }
+      }
+    }
+  }
+}
