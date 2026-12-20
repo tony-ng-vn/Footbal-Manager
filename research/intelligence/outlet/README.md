@@ -3,7 +3,7 @@
 **Yes, in one 11v11 opening.**
 At 13.90 s on development seed 783101, away-6 saw home-9 just 0.652 m from the ball.
 The first aim was 31.74 m away.
-It shifted to 30.22 m before the strike at 14.268 s.
+The player struck the ball at 14.268 s.
 Away-10 touched the ball 13.31 m from the strike at 15.610 s and established control at 15.908 s.
 The recorded intent has no recipient field, so we cannot say the passer found the intended teammate.
 
