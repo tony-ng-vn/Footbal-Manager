@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { Sky } from 'three/addons/objects/Sky.js'
 import type { Bowl } from './bowl.ts'
 
 type Conditions = {
@@ -45,7 +46,35 @@ export function lighting(bowl: Bowl, conditions = afternoon) {
   const fill = new THREE.DirectionalLight(sky,conditions.fill)
   fill.position.set(-Math.sin(az),.35,Math.cos(az))
   const mask = aperture(bowl,light)
-  return {sun:light, sky:new THREE.HemisphereLight(sky,bounce,ambient), fill, shade:receivers(mask)}
+  return {sun:light, sky:new THREE.HemisphereLight(sky,bounce,ambient), fill, shade:receivers(mask), dome:atmosphere(direction)}
+}
+
+// Use the same sun above the skylights. Draw the sky after opaque geometry so
+// the pitch and stands reject its fragment shader in the normal match views.
+function atmosphere(direction: THREE.Vector3) {
+  const dome = new Sky()
+  dome.scale.setScalar(10000)
+  dome.renderOrder = 100
+  const { material } = dome
+  const u = material.uniforms
+  u.sunPosition.value.copy(direction)
+  u.turbidity.value = 4
+  u.rayleigh.value = 1.5
+  u.mieCoefficient.value = .003
+  u.mieDirectionalG.value = .82
+  u.cloudCoverage.value = .34
+  u.cloudDensity.value = .38
+  u.cloudScale.value = .00052
+  material.fragmentShader = material.fragmentShader.replace('#include <tonemapping_fragment>', `
+    gl_FragColor.rgb *= .28;
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(luminance(gl_FragColor.rgb)), .22);
+    #ifdef TONE_MAPPING
+      #include <tonemapping_fragment>
+    #else
+      ${highlights}
+    #endif
+  `)
+  return dome
 }
 
 // The distant shell softens sunlight over metres. Render its silhouette once
@@ -78,13 +107,13 @@ function aperture({bays,depth,parapet,roof}: Bowl, sun: THREE.DirectionalLight) 
         context.stroke()
       }
     }
-    strip(depth,0,depth,parapet)
+    strip(depth,0,depth,roof?.sill ?? parapet)
     if (roof) {
       // Open clerestory between piers and a glazed leading edge between ribs.
-      strip(depth,parapet,depth,roof.base,roof.pier/bay.length(depth))
+      strip(depth,roof.sill,depth,roof.base,roof.pier/bay.length(depth))
       const { depth:offset, height, glazedFrom } = roof
-      for (let i=0; i<4; i++) {
-        const a = glazedFrom*i/4, b = glazedFrom*(i+1)/4
+      for (let i=0; i<8; i++) {
+        const a = glazedFrom*(i/8)**2, b = glazedFrom*((i+1)/8)**2
         strip(offset(a),height(a),offset(b),height(b))
       }
       context.globalAlpha = .3
