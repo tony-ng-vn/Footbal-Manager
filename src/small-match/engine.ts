@@ -1,0 +1,139 @@
+import { DT, type Ball } from '../physics/types.ts'
+import { OFFSET } from '../possession.ts'
+import { rng } from '../random.ts'
+import { TICK_HZ } from '../types.ts'
+import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, Simulate, Team } from './model.ts'
+import { kickoff, type Placement } from './rules/boundary.ts'
+import { stepBall } from './rules/contact.ts'
+
+const substeps = Math.round(1 / (TICK_HZ * DT))
+// Divide once, as for observation ticks. Multiplying by the rounded DT can
+// put a contact at the start of a tick just before the command that caused it.
+const secondsAt = (step: number) => step / (TICK_HZ * substeps)
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+const copyRestart = (r?: Restart) => r && { ...r, spot: { ...r.spot } }
+
+// Seed only the opening geometry. No roles, recipients or future actions are assigned.
+function formation(seed: number, opening: Team) {
+  const random = rng(seed)
+  const teams: Team[] = [0, 1]
+  return teams.flatMap(team => {
+    const sign = team ? -1 : 1, wing = random() < .5 ? -1 : 1
+    const runner = (number: number, depth: number, width: number): Runner => ({
+      id: (team ? 'away-' : 'home-') + number, number, team, keeper: false,
+      x: -sign * depth, y: wing * width, vx: 0, vy: 0, facing: team ? Math.PI : 0
+    })
+    return [
+      runner(7, 4 + random() * 2, 4 + random() * 2),
+      team === opening ? runner(8, 1.5, 0) : runner(8, 3 + random(), 1 + random()),
+      runner(9, 6 + random() * 2, -4 - random() * 2),
+    ]
+  })
+}
+
+function place({ team, kind, spot }: Placement, players: Runner[]): Restart {
+  const taker = players.filter(p => p.team === team)
+    .reduce((a, b) => distance(a, spot) <= distance(b, spot) ? a : b)
+  return { kind, team, spot, taker: taker.id }
+}
+
+function stationary({ x, y }: Point): Ball {
+  return { position: { x, y, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 } }
+}
+
+export const simulate: Simulate = ({ seed, seconds = 60, brains, motor }) => {
+  const ticks = Math.round(seconds * TICK_HZ)
+  if (!Number.isSafeInteger(ticks) || seconds < 0) throw new RangeError('Expected a finite nonnegative duration')
+  const opening = seed & 1 ? 1 : 0
+  const players = formation(seed, opening)
+  const decide = players.map(p => brains[p.team]())
+  const move = motor()
+  const spent = new Set<number>()
+  const frames: MatchFrame[] = [], events: MatchEvent[] = []
+  const score: [number, number] = [0, 0]
+  let boots: Boot[] = players.map(p => ({ x: p.x + OFFSET * Math.cos(p.facing),
+    y: p.y + OFFSET * Math.sin(p.facing), swing: 0, phase: 0, plant: -1 }))
+  let pending: Placement | undefined = kickoff(opening)
+  let restart: Restart | undefined
+  let ball = stationary(pending.spot)
+  let last: MatchEvent | undefined
+  let settled: number | undefined
+  let control: string | undefined
+
+  for (let tick = 0; tick <= ticks; tick++) {
+    const time = tick / TICK_HZ
+    // Only a restart can place a new ball. Runners keep moving through the
+    // whistle and the approach. There is no timeout kick or automatic release.
+    if (pending) {
+      restart = place(pending, players)
+      ball = stationary(restart.spot)
+      events.push({ time, kind: 'restart', team: restart.team, player: restart.taker,
+        position: { ...restart.spot }, restart: restart.kind })
+      pending = undefined
+    }
+    const { position, velocity } = ball
+    const intents = players.map((p, i) => decide[i]({
+      tick, self: { ...p }, others: players.filter(q => q !== p).map(q => ({ ...q })),
+      ball: { x: position.x, y: position.y, vx: velocity.x, vy: velocity.y },
+      justTouched: last?.player === p.id && time - last.time < .35, restart: copyRestart(restart)
+    }))
+    frames.push({ tick, score: [...score], control, restart: copyRestart(restart), ball: { ...position },
+      players: players.map(p => ({ ...p, speed: Math.hypot(p.vx, p.vy) })),
+      intents: intents.map(d => ({ ...d, target: { ...d.target }, aim: d.aim && { ...d.aim } })),
+      boots: boots.map(b => ({ ...b })) })
+    if (tick === ticks) break
+
+    for (let s = 0; s < substeps; s++) {
+      const step = tick * substeps + s
+      const before = boots
+      boots = move(players, intents)
+      if (pending) continue
+      const result = stepBall(ball, players, intents, { start: before, end: boots, spent },
+        last?.team ?? restart!.team, restart)
+      ball = result.ball
+      for (const contact of result.contacts) {
+        const { index, fraction, kind, position, speed } = contact
+        const p = players[index]
+        const event = { time: secondsAt(step + fraction), kind, team: p.team, player: p.id,
+          action: intents[index].action, position, speed }
+        if (last?.player !== p.id) {
+          settled = undefined
+          control = undefined
+        }
+        // Keep every physical impulse. Presentation can group a sustained touch.
+        events.push(event)
+        last = event
+        restart = undefined
+      }
+      if (result.exit) {
+        const { kind, team, position, fraction, next } = result.exit
+        events.push({ time: secondsAt(step + fraction), kind, team, position, player: last?.player })
+        if (kind === 'goal') score[team]++
+        pending = next
+        last = undefined
+        settled = undefined
+        control = undefined
+        continue
+      }
+
+      // The drill's diagnostic needs both a prior touch and sustained proximity.
+      // Neither a control event nor losing control changes the ball's motion.
+      if (!last) continue
+      const p = players.find(q => q.id === last!.player)!
+      const close = ball.position.z < .12 && distance(p, ball.position) < .85 &&
+        Math.hypot(p.vx - ball.velocity.x, p.vy - ball.velocity.y) < 1.6
+      if (!close) {
+        settled = undefined
+        control = undefined
+        continue
+      }
+      settled ??= step + 1
+      if (!control && (step + 1 - settled) * DT >= .2) {
+        control = p.id
+        events.push({ time: secondsAt(step + 1), kind: 'control', player: p.id, team: p.team,
+          position: { x: ball.position.x, y: ball.position.y } })
+      }
+    }
+  }
+  return { seed, frames, events }
+}
