@@ -135,6 +135,9 @@ function describe() {
       return item
     }))
   }
+  const glance = mind.gaze === undefined ? undefined : mind.gaze - p.facing
+  const yaw = glance === undefined ? undefined :
+    Math.round(Math.atan2(Math.sin(glance), Math.cos(glance)) * 180 / Math.PI)
   const attempt = mind.swing > 0 ? ' Requested swing ' + mind.swing.toFixed(1) + ' m/s.' : ''
   const actual = archive.events.findLast(e => e.player === p.id && (e.kind === 'strike' || e.kind === 'touch')
     && e.time * TICK_HZ <= absolute)
@@ -142,6 +145,8 @@ function describe() {
     'Last ' + actual.kind + ' at ' + fine(Math.round(actual.time * TICK_HZ)) + '.'
   section('readout', mind.action[0].toUpperCase() + mind.action.slice(1), [
     mind.reason + attempt, 'Ball / ' + ball + '. ' + seen.length + ' players visible, ' + lost.length + ' remembered.',
+    ...(yaw === undefined ? [] : [yaw === 0 ? 'Looking straight ahead.'
+      : 'Looking ' + Math.abs(yaw) + ' deg ' + (yaw < 0 ? 'left' : 'right') + ' of the body.']),
     ...(lost.length ? ['Last seen / ' + lost.slice(0,4).map(q =>
       config.teams[q.team].short + ' ' + q.number + ' (' + q.age.toFixed(2) + ' s)').join(', ')] : []),
     recent,

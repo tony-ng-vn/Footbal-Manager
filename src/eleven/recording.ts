@@ -6,7 +6,10 @@ import { match, type Command, type Fixture } from './match.ts'
 // exact events and the final frame for cross-runtime comparisons. Decisions
 // at 5 Hz include the age of each individual track, even after occlusion.
 export const traceStep = 4
-const body = 10, header = 6, mind = 13
+// Keep the achieved line of sight at the same 20 Hz rate as the body.
+// The rig alone interpolates it. Zero is a valid world bearing in radians.
+const bearing = 10, body = bearing + 1, header = 6, mind = 13
+const readBearing = (value: number) => Number.isNaN(value) ? undefined : value
 const absent = 255
 const actions: Action[] = ['scan','chase','receive','carry','pass','shoot','support','cover','press','hold']
 type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
@@ -26,7 +29,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
   // One generator, one set of live minds, coaches, motor and referee for the
   // entire recording. A transfer boundary cannot advance or reset them.
   const game = match(config, { observe(view) {
-    if (view.tick % traceStep === 0) eyes.set(view.self.id, view)
+    eyes.set(view.self.id, view)
   } })
   for (let first = 0; first <= last; first += size) {
     const count = Math.min(size, last - first + 1)
@@ -68,9 +71,11 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
         poses[b++] = boot.phase
         poses[b++] = boot.plant
         poses[b++] = boot.swing
-        if (tick % traceStep) continue
-        const view = eyes.get(p.id)!, plan = frame.intents[i]
+        const view = eyes.get(p.id)!
         if (view.tick !== tick || identities.get(p.id) !== i) throw new Error('Decision order changed.')
+        poses[b++] = view.gaze ?? NaN
+        if (tick % traceStep) continue
+        const plan = frame.intents[i]
         const row = Math.floor(k / traceStep) * n + i
         let code = reasons.get(plan.reason)
         if (code === undefined) {
@@ -90,6 +95,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
 }
 
 export type Picture = {
+  beliefs: Pick<Belief, 'self' | 'gaze'>[]
   tick: number, players: Runner[], boots: Boot[], ball: MatchFrame['ball'], score: [number, number], period: number
 }
 
@@ -128,17 +134,20 @@ export class Archive {
     const score: [number, number] = [a[i++], a[i++]]
     const period = a[i++]
     const boots: Boot[] = []
+    const beliefs: Picture['beliefs'] = []
     const players = this.roster.map(id => {
       const x = a[i++], y = a[i++], facing = a[i++], vx = a[i++], vy = a[i++]
       boots.push({ x: a[i++], y: a[i++], phase: a[i++], plant: a[i++] as Boot['plant'], swing: a[i++] })
-      return { ...id, x, y, facing, vx, vy, speed: Math.hypot(vx, vy) }
+      const self = { ...id, x, y, facing, vx, vy, speed: Math.hypot(vx, vy) }
+      beliefs.push({ self, gaze: readBearing(a[i++]) })
+      return self
     })
-    return { tick, players, ball, boots, score, period }
+    return { tick, players, ball, boots, score, period, beliefs }
   }
 
   inspect(at: number, index: number) {
     const tick = Math.floor(at / traceStep) * traceStep
-    const { first, decisions: a, reasons, ages } = this.packet(tick)
+    const { first, decisions: a, reasons, ages, poses } = this.packet(tick)
     const n = this.roster.length
     if (!this.roster[index]) throw new RangeError('Unknown player.')
     const row = Math.floor((tick - first) / traceStep) * n + index
@@ -147,7 +156,8 @@ export class Archive {
       const age = ages[row * n + j]
       return age === absent ? [] : [{ ...p, age: age / TICK_HZ }]
     })
-    return { tick, tracks, action: actions[a[i]], reason: reasons[a[i+1]],
+    const gaze = readBearing(poses[(tick - first) * (header + n * body) + header + index * body + bearing])
+    return { tick, tracks, gaze, action: actions[a[i]], reason: reasons[a[i+1]],
       target: { x: a[i+2], y: a[i+3] }, facing: a[i+4], swing: a[i+5],
       aim: Number.isNaN(a[i+6]) ? undefined : { x: a[i+6], y: a[i+7] },
       ball: a[i+8] < 0 ? undefined : { age: a[i+8], x: a[i+9], y: a[i+10], vx: a[i+11], vy: a[i+12] } }
