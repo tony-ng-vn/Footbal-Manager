@@ -4,10 +4,9 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { fixed, full, track } from './attention.ts'
 import { opening, play, type Panel } from './drill.ts'
 import { learned, randomActor } from './frozen.ts'
-import { bearing, deg, normal, type Track } from './perception.ts'
-import { receive } from './players.ts'
+import { bearing, deg, normal } from './perception.ts'
+import { pack } from './pack.ts'
 import { TICK_HZ } from '../../src/types.ts'
-import type { Point } from '../../src/small-match/model.ts'
 
 const examples: [number, Panel, boolean, number, string, string][] = [
   [368, 'standard', false, .6, 'The empty shoulder',
@@ -24,13 +23,6 @@ const examples: [number, Panel, boolean, number, string, string][] = [
     'On this short, fast pass, #7 looks away near impact. Check how long the ball takes to settle.'],
 ]
 
-const round = (x: number) => Math.round(1000 * x) / 1000
-const xy = (p: Point) => [round(p.x), round(p.y)]
-function observation(t?: Track) {
-  if (!t) return null
-  return [...xy(t.seen), ...xy(t), t.age, round(t.uncertainty), t.seen.zone]
-}
-
 const clips = examples.map(([i, panel, reflected, cue, title, note]) => {
   const seed = 47_200_000 + i
   const start = opening(seed, panel)
@@ -40,24 +32,7 @@ const clips = examples.map(([i, panel, reflected, cue, title, note]) => {
   }
   const actors = { learned: learned(), track, fixed, random: randomActor(i), full }
   const arms = Object.fromEntries(Object.entries(actors).map(([key, actor]) => {
-    const { frames, outcome } = play(start, actor, { record: true })
-    const { kick, touch, rival, control, received, retained, intercepted, firstSpeed, scans } = outcome
-    // Compare the last movement request before contact with the same player's
-    // centred target. This is a requested offset, never a measured boot error.
-    const before = touch === null ? undefined : frames.findLast(f => f.tick / TICK_HZ < touch)
-    let bias = null
-    if (before?.intent.action === 'receive') {
-      const p = receive(before.mind, start.receiver, false, { offset: 0 }).target
-      const q = before.intent.target
-      bias = Math.round(1000 * Math.sign(q.y - p.y) * Math.hypot(q.x - p.x, q.y - p.y))
-    }
-    return [key, { kick, touch, rival, control, received, retained, intercepted, firstSpeed, scans, bias,
-      frames: frames.map(({ players, boots, mind, ball, look, intent }) => [
-        xy(players[0]), xy(players[1]), xy(players[2]), xy(ball), xy(boots[1]),
-        round(mind.self.facing), round(mind.gaze), look, observation(mind.defender),
-        observation(mind.ball), observation(mind.passer), xy(intent.target),
-      ]),
-    }]
+    return [key, pack(play(start, actor, { record: true }), start.receiver)] as const
   }))
   assert.equal(new Set(Object.values(arms).map(a => a.kick)).size, 1)
   return { seed, panel, reflected, cue, title, note, arms }
