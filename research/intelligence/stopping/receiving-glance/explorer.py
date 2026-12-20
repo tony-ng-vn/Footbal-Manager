@@ -129,7 +129,43 @@ def attach_choices(folder, rows):
     Neither ranking picked any of the remaining 18.</p>"""
 
 
-def render(folder, trace=None, choices=False):
+def attach_scores(folder, rows):
+    data = (folder / "bids.json").read_bytes()
+    if hashlib.sha256(data).hexdigest() != "4218d9bdf1366846f0bb5b0f46851a304e8b01b87b3f4113f2cc0c50d085177e":
+        raise ValueError("The candidate scores differ from the published comparison")
+    offers = {key(c, c["team"]): c for c in json.loads(data)}
+
+    def menu(bids):
+        # Keep every available pass. The first maximum matches the native tie rule.
+        passes = {b["receiver"]: b for b in bids if b["receiver"]}
+        carries = [b for b in bids if b["kick"]["action"] == "carry"]
+        return dict(passes=passes, best=max(passes, key=lambda p: passes[p]["utility"]),
+                    carry=max(carries, key=lambda c: c["utility"]))
+
+    for row in rows:
+        case = offers.pop(key(row, row["self"]["team"]))
+        first = row["choice"]
+        if case["first"] != first:
+            raise ValueError("The recorded choice does not match its scores")
+        if first and first["agreedBefore"] and first["after"]:
+            row["scores"] = [menu(t) for t in case["tables"]]
+        else:
+            row["scores"] = None
+    if offers:
+        raise ValueError("Unmatched scores")
+    groups = []
+    for g in json.loads((HERE / "values/results.json").read_bytes())["summary"]:
+        for field, label in [("bestPass", "Pass"), ("bestCarry", "Carry")]:
+            groups.append([g["press"], label, g["matched"], *(g[field][k] for k in ("higher", "lower", "same"))])
+    return table("How did the highest score for each action change?", [
+        "Press", "Action", "Matched", "Higher", "Lower", "Same"
+    ], groups) + """
+    <p>The best passing target changed in three cases.
+    The best carry changed aim in 15.
+    The comparison above holds one pass target fixed and lets the best carry change.</p>"""
+
+
+def render(folder, trace=None, choices=False, scores=False):
     result = json.loads((HERE / "results/pilot.json").read_bytes())
     rows = examples((trace or folder / "openings.jsonl").read_bytes(), result["trace"])
     totals = attach_options(folder, rows) if trace else ""
@@ -143,7 +179,9 @@ def render(folder, trace=None, choices=False):
     subtitle = "Passing options" if trace else "Receiving glance"
     delivery = "Both versions made the same single direct reception."
     ranking = ""
+    revision = ""
     if choices:
+        revision = " / Choices 70e1e90"
         totals = attach_choices(folder, rows) + totals
         title = "Did the receiver choose a different kick?"
         subtitle = "First kick choice"
@@ -160,6 +198,29 @@ def render(folder, trace=None, choices=False):
   <div class="panel" aria-live="polite">
     <div class="pair" id="ranking"></div>
     <div class="note" id="reason"></div>
+  </div>
+</section>"""
+    if scores:
+        revision += " / Scores 01448a5"
+        totals = attach_scores(folder, rows) + totals
+        title = "Why did a pass beat a carry?"
+        subtitle = "Pass and carry scores"
+        headline = "The best carry lost value in all five switches to passing"
+        summary = "The chosen pass held its score four times and lost value once."
+        finding = "In the reverse switch both improved and the carry gained more."
+        ranking += """
+<section id="prices" aria-labelledby="score-title" hidden>
+  <h2 id="score-title">Pass or carry?</h2>
+  <p>Choose any teammate eligible in either view.
+  Each table compares that pass with the best carry.
+  The player subtracts two costs from the benefit.
+  Preparation depends on the time needed to strike.
+  Route cost reflects how easily a defender could reach the ball.
+  Higher scores win before rounding.</p>
+  <div class="panel">
+    <label class="track">Pass target<select id="outlet"></select></label>
+    <div class="pair" id="boards" aria-live="polite"></div>
+    <div class="note" id="balance" aria-live="polite"></div>
   </div>
 </section>"""
     body = f"""
@@ -244,12 +305,15 @@ def render(folder, trace=None, choices=False):
     It does not isolate the effect of a particular defender.</p>
   </details>
 </section>
-<footer>Engine 356cf8e / Alternate receiver 4d02730 / Study 70f3876{" / Choices 70e1e90" if choices else ""} / Seeds {result['seeds'][0]} to {result['seeds'][-1]} /
+<footer>Engine 356cf8e / Alternate receiver 4d02730 / Study 70f3876{revision} / Seeds {result['seeds'][0]} to {result['seeds'][-1]} /
 Both sides, fixed plans / One low-priority CPU worker</footer>"""
     payload = json.dumps(rows, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
     script = f"const cases = {payload};\n" + (HERE / "view.js").read_text(encoding="utf-8")
-    page = document(subtitle, body,
-                    (HERE / "view.css").read_text(encoding="utf-8"), script)
+    styles = (HERE / "view.css").read_text(encoding="utf-8")
+    if scores:
+        styles += (HERE / "values/view.css").read_text(encoding="utf-8")
+        script += "\n" + (HERE / "values/view.js").read_text(encoding="utf-8")
+    page = document(subtitle, body, styles, script)
     return page.replace("<span>Experiment 002</span>", "<span>Pass timing</span>", 1)
 
 
@@ -258,7 +322,10 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("--trace", type=Path, help="Original pilot trace for an option comparison")
     parser.add_argument("--choices", action="store_true", help="Include the first kick choice on the original path")
+    parser.add_argument("--scores", action="store_true", help="Include the native scores behind those choices")
     args = parser.parse_args()
+    if args.scores and not args.choices:
+        parser.error("--scores requires --choices")
     if args.choices and not args.trace:
         parser.error("--choices requires --trace")
-    (args.folder / "report.html").write_text(render(args.folder, args.trace, args.choices), encoding="utf-8")
+    (args.folder / "report.html").write_text(render(args.folder, args.trace, args.choices, args.scores), encoding="utf-8")

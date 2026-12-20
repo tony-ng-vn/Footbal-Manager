@@ -1,0 +1,19 @@
+
+#boards { margin-top:20px }
+#boards table { display:table; margin-bottom:14px; font-variant-numeric:tabular-nums }
+#boards thead { display:table-header-group }
+#boards tbody { display:table-row-group }
+#boards tr { display:table-row; border:0 }
+#boards td,#boards th { display:table-cell; padding:7px 4px; border-bottom:1px solid var(--line); color:var(--muted); font-size:14px }
+#boards td { text-align:right; color:var(--text) }
+#boards td::before { content:none }
+#boards tbody tr:last-child > * { font-weight:700; color:var(--text) }
+#boards p { margin-top:5px }
+.advantage { height:10px; border-radius:3px; background:var(--bg); position:relative; margin:18px 0 10px }
+.advantage::after { content:""; position:absolute; top:-4px; left:50%; height:18px; border-left:1px solid var(--text) }
+.advantage i { position:absolute; height:100% }
+.pass-lead { left:50%; background:var(--lime); border-radius:0 3px 3px 0 }
+.carry-lead { right:50%; background:var(--blue); border-radius:3px 0 0 3px }
+@media(max-width:420px) {
+  #boards td,#boards th { font-size:13px; padding-inline:2px }
+}

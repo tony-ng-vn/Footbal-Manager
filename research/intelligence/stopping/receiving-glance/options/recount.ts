@@ -14,6 +14,7 @@ import { probe } from './probe.ts'
 import { summarize, type Contrast } from './summary.ts'
 import { observer } from '../choice/observe.ts'
 import { score, type Ranked } from '../choice/score.ts'
+import { explain } from '../values/summary.ts'
 
 type Direction = 1 | -1
 type Opening = ReturnType<typeof opening>
@@ -90,7 +91,13 @@ const rows = openings.flatMap(o => {
 })
 const groups = summarize(rows, seeds)
 const decisions = score(choices, rows, openings)
-writeFileSync(join(folder, 'choices.json'), JSON.stringify(choices) + '\n', { flag: 'wx' })
+const plain = JSON.stringify(choices.map(({ tables, ...choice }) => choice)) + '\n'
+assert.equal(createHash('sha256').update(plain).digest('hex'),
+  '9d63504575e0464194acd5579872ec255bdb3f653223c62104f5ae4386ac0bfd', 'First choices differ')
+const summary = explain(choices, seeds)
+writeFileSync(join(folder, 'bids.json'), JSON.stringify(choices) + '\n', { flag: 'wx' })
+writeFileSync(join(folder, 'scores.json'), JSON.stringify({ trace, summary }, null, 2) + '\n', { flag: 'wx' })
+writeFileSync(join(folder, 'choices.json'), plain, { flag: 'wx' })
 writeFileSync(join(folder, 'decisions.json'), JSON.stringify({ trace, decisions }, null, 2) + '\n', { flag: 'wx' })
 writeFileSync(join(folder, 'pairs.json'), JSON.stringify(rows) + '\n', { flag: 'wx' })
 writeFileSync(join(folder, 'options.json'), JSON.stringify({ trace, groups }, null, 2) + '\n', { flag: 'wx' })
