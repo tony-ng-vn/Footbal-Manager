@@ -1,5 +1,11 @@
-# Source from a reproduction script at the repository root. The research
-# code always comes from this checkout, only its simulator is versioned.
+#!/usr/bin/env bash
+# Source from a reproduction script or run directly to emit replay data.
+# Research code always comes from this checkout. Only the simulator is versioned.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  set -eo pipefail
+  source cloud/env.sh
+  lab=research/receiver-scanning
+fi
 study_engine=252d4c485b63cfd099ab0a80bffb1fb74bfeaf61
 contact_engine=3b386eefb6eeef0dd50c6bfece8eef5c057b8e79
 mkdir -p artifacts
@@ -16,6 +22,14 @@ prepare_receiver_engine() {
   git archive "$revision" -- package.json src simulation-engine | tar -xf - -C "$root"
   cp -R "$lab" "$root/research/"
   trial="$root/$lab"
-  echo "Replaying with simulator $revision"
+  echo "Replaying with simulator $revision" >&2
 }
 prepare_receiver_engine "$study_engine"
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  case "$1" in
+    records) node "$trial/frames.ts" ;;
+    anticipation) node "$trial/anticipation/frames.ts" ;;
+    *) echo 'Expected records or anticipation.' >&2; exit 2 ;;
+  esac
+fi
