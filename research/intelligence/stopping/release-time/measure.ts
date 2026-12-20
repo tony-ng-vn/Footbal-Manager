@@ -4,6 +4,7 @@ import { TICK_HZ } from '../../../../src/types.ts'
 import type { Belief, FrameImpact, Intent, Point, Runner } from '../../../../src/small-match/model.ts'
 import { epsilon } from '../../../small-match/evaluation/events.ts'
 import { eligible } from '../motion-window/observe.ts'
+import { outlet } from './choices.ts'
 import type { Plant } from './power.ts'
 import { classify, intentions, loadAt, stopped, type Event, type Stroke } from './timing.ts'
 
@@ -79,6 +80,6 @@ export function measure(request: Request, batches: Batch[], estimates: Estimates
   const requestClean = !!(initial && contact?.stroke && contact.held && !contact.whistle &&
     !contact.joint && !contact.frame && first === pass)
   return { player, choice: origin.tick, tick, initial, swing: plan.swing, estimated, revised, windup, plant,
-    interrupted, requestClean, clean: requestClean && !interrupted,
+    ...outlet(view, plan), interrupted, requestClean, clean: requestClean && !interrupted,
     age: origin.ball.age, stop, contact, first: first && { kind: first.kind, player: first.player, time: first.time } }
 }
