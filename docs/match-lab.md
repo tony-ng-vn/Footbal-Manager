@@ -19,6 +19,22 @@ Label software rendering separately.
 Follow the [observer review](observer.md), including an unfamiliar seed, a changed instruction and an explanation of an unexpected passage.
 [Handoff](HANDOFF.md#full-match-integration) lists owners, data flow and limitations.
 
+### Check a single observation
+
+Choose a fresh sighting in Inspect and use the match tick, the observer ID and the other player's ID.
+This offline Node 24 check runs the same fixture twice and omits one sighting in the second run.
+It uses Node's experimental module mocks in this process only.
+For example, at `a76f9c1` the full-back reconsidered an infield pass after missing one observation of the number seven.
+
+```sh
+node --experimental-test-module-mocks tools/check-eleven-sight.mjs --seed 20261220 --tick 1194 --observer away-2 --hide away-7
+```
+
+The check rejects an unseen player and any masking that changes another sightline at that tick.
+It verifies the earlier match, other observers, ball, bodies and other simultaneous decisions before comparing the next four seconds.
+An empty `first` object means no measured divergence.
+Use a fresh observation for a new build because the same players might never meet there.
+
 ## Watch the same minute
 
 Compare your published head with the current main while preserving your local changes.

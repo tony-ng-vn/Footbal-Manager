@@ -112,6 +112,12 @@ The following paths describe that branch until its owner integrates it.
    `decisions.ts` supplies role support, keeper positioning and preferences to the shared brain.
    Each player owns sightings, movement estimates, attention, commitment and run memory.
    A player can feel their own touch, hear a restart and estimate eligibility without the referee's hidden state.
+   Role depth fits the space up to the player's estimated last line.
+   `offers.ts` evaluates a nearby passing lane from the supporting player's perspective.
+   The passer separately compares routes after allowing time to reach the plant.
+   A receiver can look over a shoulder, and a dribbler can check infield.
+   Both use the same rate-limited gaze and occlusion test.
+   [Check a single observation](match-lab.md#check-a-single-observation) without changing the runtime.
 4. **Motion and awards.**
    `src/small-match/engine.ts` runs six physical steps per decision.
    Movement owns gait and boots.
