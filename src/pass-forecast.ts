@@ -27,7 +27,7 @@ function predict(net:Net, features:number[]) {
   return x
 }
 
-function gain(policy:Forecast,x:number[]) {
+export function gain(policy:Pick<Forecast,'base'|'trees'>,x:number[]) {
   let sum = policy.base
   for (const tree of policy.trees) {
     let node = tree[0]
@@ -37,15 +37,19 @@ function gain(policy:Forecast,x:number[]) {
   return sum
 }
 
+export function strikeEstimate(pace:number[][],d:number) {
+  const j = pace.findIndex(row => row[0] >= d)
+  const [d0,t0,speed] = pace[j < 0 ? pace.length-1 : Math.max(0,j-1)]
+  const run = j <= 0 ? t0 : t0 + (d-d0)*(pace[j][1]-t0)/(pace[j][0]-d0)
+  return {run,speed}
+}
+
 // Compare every possible approach time to the same immediate reference.
 // Each column represents one possible future, with no access to the actual one.
 export function forecast(policy:Forecast, x:number[]) {
   const d = x[1]*3, along = x[2]*20, across = x[3]*8, vx = x[4]*6, vy = x[5]*6
   const reach = OFFSET / Math.hypot(along,across)
-  const pace = policy.pace
-  const j = pace.findIndex(row => row[0] >= d)
-  const [d0,t0,speed] = pace[j < 0 ? pace.length-1 : Math.max(0,j-1)]
-  const run = j <= 0 ? t0 : t0 + (d-d0)*(pace[j][1]-t0)/(pace[j][0]-d0)
+  const {run,speed} = strikeEstimate(policy.pace,d)
   let initial:number[]
   return decisionTicks.map((tick,i) => {
     const kick = run + tick/TICK_HZ

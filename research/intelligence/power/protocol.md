@@ -1,0 +1,25 @@
+# Can #8 learn how hard to pass?
+
+**Practical question.** Can a player get more passes through by varying the swing on each play? The game used a single 9 m/s ground swing. In a pilot on 800 practice openings the normal swing completed 579 passes. A 10.5 m/s swing at the same instant saved 43 and cost 55. On 110010 it reached #7 cleanly. We need to test whether the passer can tell which strength will work before contact.
+
+**One change.** Keep the [frozen timing policy](../stopping/results/policy.json), target, defender, perception, movement, receiving logic and physics. Only change the intended speed of #8's striking foot before the first touch. Every candidate must share the same contact time and point. A player cannot directly set the ball velocity or the result. Evaluate #7 gaining control by the original six-second deadline. Also count clean controls, defender possessions, attacking retention and loose balls.
+
+**Practice.** Use 4,000 openings (101000–104999) with five possible defender runs each. Compare 9, 7.5 and 10.5 m/s in that order, keeping 9 on ties. The model sees only the opening, current observation and elapsed time at commitment. It can estimate crossing from current motion and the existing unopposed kick calibration. No trial IDs, defender instructions, later sightings, future boot positions or realized speeds enter the choice. During practice, learn the change in successful reception from changing the strength on an otherwise identical play.
+
+**Selection.** On 110000–110799 consider the normal swing, the best fixed alternative, boosted trees with and without a rough projected crossing, and an independent Extra Trees model. Choose by receptions then fewer sacrificed passes then simplicity. Lock both the model recipe and the fixed comparison before scoring any new group. The validation set and the 110010 example are development evidence only.
+
+**Fresh tests.** Primary 260000–267999, original mixture. Also 270000–271999 on 0.05, 0.15, …, 0.75 second responses and 280000–281999 on longer passes. Each opening appears once per group. Compare the locked fit against the default swing and the best fixed swing from validation on the same starts. Report gains, losses and approximate paired 95% intervals across independent openings. Keep exploratory work separate from the game. A gain at these distances and this simplified first touch does not establish realistic kicking ability.
+
+## Coordination before confirmation
+
+A local feasibility check also tried 6, 12 and 13.5 m/s. Its best model scored 611 on the 800 development plays. The newly published [common adjustment adapter](../experiment-003/arena.ts) permits 7 to 11 m/s. Before testing any fresh openings we restricted the comparison to the three pilot strengths in this range, regenerated practice data with the shared adapter and refit all models. The other three strengths are excluded from confirmation. Check every shared label against the earlier implementation. Leave the production loop and Experiment 003 unchanged. This study chooses a single swing at commitment. It does not allow a later change during the run-up.
+
+## Locked choice before new starts
+
+The shared adapter reproduced all 62,400 overlapping attempts from the feasibility run, including the current observation, decision time and outcome flags. On validation, the best fixed swing was the existing 9 m/s with 579 receptions. Boosting from observations alone reached 594. Adding a simple estimate of where a coasting defender would cross the pass reached 603 (44 saved, 20 lost). Extra Trees reached 595. Lock the crossing recipe and the full [selection record](results/selection.json) including the training program digest. It chooses 10.5 m/s on 110010. This is a development example.
+
+As an additional realism check with the newly published [movement controls](../experiment-003/execution/motor.ts), replay the same choices when the signal to adjust begins only at the start of the approach, with the default reaction delay and rate limit. Compare with the same normal-strength baseline. No refitting. Measure how often the body has insufficient time to produce the requested swing. This is separate from testing the ability to choose the force.
+
+## Same-play comparison with the independent adjustment study
+
+After the power study, compare the frozen [Experiment 003](../experiment-003/adaptation/README.md) controllers and power on 2,000 further openings (290000–291999) with default reactions and motor lag. Compare immediate, timing, power, an opening steering or strength choice, and the two one-revision policies. Record clean controls and direct controls in addition to total receptions and defender control. Direct means a second touch by #7 without defender contact and estimated clearance of at least 32 cm from the defender's centre. This is a sensitivity check on the simplified body, not an anatomical collision model. The controllers differ in training and available actions. Only the matched timing versus power comparison isolates a change of strength.

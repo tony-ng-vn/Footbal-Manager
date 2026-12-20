@@ -1,0 +1,50 @@
+{
+  "first": 260000,
+  "n": 8000,
+  "counts": {
+    "normal": 5801,
+    "immediate": 5724,
+    "hits": 5962,
+    "requested": 5969,
+    "changed": 4870,
+    "limited": 508,
+    "clean": 5298,
+    "beforeClean": 5091,
+    "direct": 4614,
+    "beforeDirect": 4220,
+    "defender": 1536,
+    "retained": 6075,
+    "loose": 389,
+    "kick": 8000
+  },
+  "vsNormal": {
+    "wins": 296,
+    "losses": 135,
+    "delta": 0.020125,
+    "ci95": [
+      0.015058,
+      0.025192
+    ],
+    "p": 6.259782966272726e-15
+  },
+  "vsImmediate": {
+    "wins": 484,
+    "losses": 246,
+    "delta": 0.02975,
+    "ci95": [
+      0.023162,
+      0.036338
+    ],
+    "p": 8.684740159127845e-19
+  },
+  "vsRequested": {
+    "wins": 1,
+    "losses": 8,
+    "delta": -0.000875,
+    "ci95": [
+      -0.00161,
+      -0.00014
+    ],
+    "p": 0.0390625
+  }
+}
