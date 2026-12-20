@@ -26,3 +26,9 @@ Use the same 50,000 synthetic starts for each candidate and count evaluations se
 ### Frozen boot comparison
 
 After selection on openings 101–196, choose the combined response with 2 mm of compliance for recent contacts. Deep overlap counts were 97 for the previous game, one with yielding and joint closing contacts, and zero when returning balls could also meet the same foot within the step. The latter had a 13 mm worst overlap. Keep the full impulse list, including simultaneous contacts. This frozen version goes to 2000–2127 against the instrumented baseline at bc7beb2. One separate runner excursion in the selection baseline (opening 138) warrants investigation. Goal-frame and turf changes are still excluded.
+
+## Rolling ball transfer
+
+The ground solver currently spends some of each rolling step sliding, even when static friction only needs to balance air drag. On isolated synthetic passes, the 3v3 candidate separated the slide and roll phases. It cleared the predeclared 5× improvement in position error versus the straight-line equations on dry turf, with no sampled kinetic energy increase. The coefficients remain provisional.
+
+Compare the unchanged contact winner at 3b386ee with the same game using only the revised ground integration. Keep the legacy flight solver and 2v1 source bytes fixed. Repeat the same starts on 201–248 to inspect transfer. Then freeze before running 2400–2527 independently. Limit to two low-priority CPU workers. Track elapsed real time, time rolling in play, direct controls, shots, stalls, over-deep contacts, unusual speeds and repeated kicks. Compare seed 42 from the first changed frame. Verify deterministic continuation and Node/Chromium agreement. Require no new replay-audit errors, energy growth, through-ball overlaps or unbounded runtime. Any change in score or reception counts is descriptive. A better fit to the analytic equations cannot establish real-world ball speed.
