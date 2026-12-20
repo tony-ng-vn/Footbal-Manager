@@ -1,0 +1,70 @@
+# Experiment 004 · Can a lone forward adjust a shot as the ball moves?
+
+An isolated CPU study on the 3v3 motor, individual sensor and physical contacts. The game never imports this directory. This follows the exploratory one-command 004A. The new trials include several decisions and have a different distribution and duration.
+
+**The short clock hid most finishes on very fast balls.** On 384 fresh starts at 2.55–3 m/s, the trained player scored zero by 2.4 seconds and 282 by 4.8 seconds. In 273 of those 282 goals the first touch itself happened after 2.4 seconds. One attacker alone can wait for the ball to slow down.
+
+| Goals in 384 fresh starts, 2.4 s (4078219) | Original | Extra practice at ordinary speeds | Practice including faster balls | Game controller |
+| --- | ---: | ---: | ---: | ---: |
+| Stationary | 384 | 384 | 384 | 384 |
+| Rolling | 376 | 383 | 380 | 379 |
+| Wide | 330 | 363 | 352 | 317 |
+| 1.6–2.5 m/s sideways | 35 | 83 | 107 | 70 |
+| 2.55–3 m/s sideways | 0 | 0 | 0 | 0 |
+
+The faster group gained 24 fast goals against equal practice (36 gains, 12 losses, +6.25 percentage points, paired 95% interval +2.89 to +9.61). It lost 11 wide goals against equal practice. Two of three matched training seeds improved on fast balls, by −1, +2 and +37 goals respectively. The result depends on the seed. The earlier [base study](results.json) selected seed 412 at update 140. Its original wide result was 334 versus 306, while fast balls fell to 25 versus 70. The [follow-up archive](speed.json) uses new test starts and selects 416 at update 110 for fast practice and 414 at update 110 for ordinary practice.
+
+## Run from the repository root
+
+Use the project's Node 24, Python 3.12 and the existing CPU PyTorch environment. One low-priority process trains with one Node simulator over standard input. No web server, network, scheduled task or extra dependency is needed.
+
+```bash
+source cloud/env.sh
+lab=research/intelligence/finishing-004
+py=research/intelligence/.venv/bin/python
+"$py" -B "$lab/train.py" verify
+"$py" -B "$lab/train.py" verify --file "$lab/speed.json"
+"$py" -B "$lab/train.py" timing --file "$lab/speed.json"
+```
+
+To rerun the whole bounded study from scratch, choose a fresh output stem and run this block after setting the variables above.
+
+```bash
+out="$lab/repeat"
+"$py" -B "$lab/train.py" train --file "$out.json" &&
+"$py" -B "$lab/train.py" adapt --source "$out.json" --file "$out-speed.json" &&
+"$py" -B "$lab/train.py" verify --file "$out-speed.json" &&
+"$py" -B "$lab/train.py" timing --file "$out-speed.json"
+```
+
+No manual checkpoint choice is required. The two archives contain weights and validation histories. Use a fresh `--test-seed` per phase for a future independent study. Once published, all panels are exposed. Recorded with match code at `5c7b960`, Node 24.22.3 and Python 3.12.14 using the [research dependencies](../requirements.txt). The 9 fits used 138,240 training starts in total. The timing check reads a frozen archive and writes nothing.
+
+## Protocol
+
+- A live rolling or stationary ball, one home player facing roughly upfield, no keeper, no restarts. Up to 2.4 s, 20 Hz observations, 120 Hz physics. An episode ends on exit or timeout. +1 only on a legal crossing of the opposing goal after the player touched the ball. No intermediate rewards. Multiple touches are possible.
+- The network gets 13 scaled features derived from self, goal and sensed or remembered ball. It requests two displacements, heading and swing every 200 ms. It can backpedal but yaw is limited to ±1.2 radians towards the attacking end. Left/right reflection shares weights. It has no teammates, opponent information, raw incoming velocity at the opening, or ball control privileges.
+- CPU PPO with a separate value network, four clipped updates per batch and unit discount. Train seeds 411–413 separately. Every ten batches, validate on 96 fixed cases in each of four stages (NumPy generator 4077000). Advance on 70/96 at the current stage. Stop after three consecutive checks at ≥91/96 on every stage or 160 batches of 96. Keep the earliest highest total per run and select the best by validation only, breaking ties in seed order.
+- Reserve 4077219 for testing after selection, 384 openings per panel. Primary comparison is goals on the wide panel versus the existing 20 Hz rule controller, on identical starts. Require a gain over one percentage point with a positive paired 95% lower limit to justify further comparison. No automatic changes to gameplay. Secondary comparisons include the initial actor, a constant forward kick and the selected actor holding its first absolute command.
+- The fast panel pairs 192 starts with opposite lateral velocity, 1.6–2.5 m/s in magnitude vs at most 1.45 in practice. Both directions share the first view. Report pairs scoring both ways. Intervals use the standard error of paired differences, clustering opposite directions. They apply to fixed policies, not uncertainty across training seeds.
+- The archive uses Node for all reported evaluation outcomes. The Python actor trains through the same Node physics. Verification rechecks the hidden-velocity condition, deterministic evaluation and a float32 vs JS outcome comparison on 32 additional cases (4077001).
+
+## Speed transfer follow-up
+
+After inspecting the first test, freeze its validation winner. For the next study, start two groups at those same weights, with a new critic and optimizer for each run. Match seeds 414–416, 160 batches × 96 trials, optimization schedule, sensing, reward, controls and validation. The only intervention is the distribution of incoming lateral velocity.
+
+- Control continues on wide starts. The challenger keeps one third of each batch unchanged and gradually increases lateral speed for the remaining two thirds from 1.15–1.8 to 1.6–2.5 m/s over 80 batches.
+- Select checkpoints including the starting point on the total goals from 96 wide and 96 fast validation trials (4078000), every ten batches. Break ties by earlier checkpoint within each run, then lower seed across runs.
+- Reserve 4078219 for testing. Compare both winners and the original on identical fresh starts. Primary outcome is the change in fast goals against the equal-budget control. Require a positive lower limit on the paired 95% interval, an improvement on at least two of three seed comparisons and a drop of at most two percentage points on wide starts relative to the original. Also report the unchanged game controller and a harder 2.55–3 m/s panel outside both training distributions. No checkpoint is installed in the game.
+
+## Was the clock hiding late finishes?
+
+On the exposed speed test, all controllers scored 0/384 at 2.55–3 m/s. Doubling only the time allowed to 4.8 s changed this to 297/384 for the chosen speed actor and 80/384 for the game controller. To check the finding, keep the weights fixed and repeat both durations on a fresh panel (4079219). Count goals at 2.4 s, goals added by 4.8 s, and how many of those additional goals came from starts with no touch by the first cutoff. Keep the original scores as primary. A late goal against an empty net does not establish that the same time would be available under pressure.
+
+| Fresh starts, 384 per row | By 2.4 s | Additional goals | Of these, first touch after 2.4 s | By 4.8 s |
+| --- | ---: | ---: | ---: | ---: |
+| 1.6–2.5 m/s, speed actor | 101 | 170 | 38 | 271 |
+| 1.6–2.5 m/s, game controller | 50 | 45 | 0 | 95 |
+| 2.55–3 m/s, speed actor | 0 | 282 | 273 | 282 |
+| 2.55–3 m/s, game controller | 0 | 84 | 84 | 84 |
+
+Holding the first command fixes an absolute target even if the ball rolls away. That comparison alone cannot isolate how much the player anticipates movement. Nothing in the drill tests shot selection, passing, teamwork, a goalkeeper, or learning within a live match.
