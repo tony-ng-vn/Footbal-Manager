@@ -1,4 +1,4 @@
-"""Build a standalone pass timing report from a completed experiment summary."""
+"""Build an offline pass timing report or compare completed runs."""
 import argparse
 import json
 from html import escape
@@ -181,6 +181,34 @@ def training(result):
         </details>"""
 
 
+def document(label, body):
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'">
+<title>Match Lab | Pass timing | {escape(label)}</title>
+<style>{Path(__file__).with_suffix('.css').read_text(encoding='utf-8')}</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 36 30" width="33" height="28" aria-hidden="true">
+    <path fill="var(--lime)" d="M8 1h27l-7 28H1z"/>
+    <g fill="none" stroke="#101719" stroke-width="2">
+      <path d="m21.5 1-7 28M6 9h5l-3 12H3m27 0h-5l3-12h5"/><circle cx="18" cy="15" r="5"/>
+    </g>
+  </svg>
+  <strong>Match Lab</strong><span>Experiment 002</span><code>{escape(label)}</code>
+</header>
+<main>
+{body}
+</main>
+</body>
+</html>
+"""
+
+
 def render(result: dict) -> str:
     groups = result["groups"]
     labels = {"primary": "Primary test", "unfamiliar": "Unfamiliar reactions", "validation": "Validation"}
@@ -200,26 +228,7 @@ def render(result: dict) -> str:
         costs += f", including {interrupted:d} interrupted {'run' if interrupted == 1 else 'runs'}"
     trials, seconds = data["simulated"], data["seconds"]
     throughput = f"{trials/seconds:,.0f} trials/s" if trials and seconds else "Unavailable"
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'">
-<title>Match Lab | Pass timing | {escape(result['id'])}</title>
-<style>{Path(__file__).with_suffix('.css').read_text(encoding='utf-8')}</style>
-</head>
-<body>
-<header>
-  <svg viewBox="0 0 36 30" width="33" height="28" aria-hidden="true">
-    <path fill="var(--lime)" d="M8 1h27l-7 28H1z"/>
-    <g fill="none" stroke="#101719" stroke-width="2">
-      <path d="m21.5 1-7 28M6 9h5l-3 12H3m27 0h-5l3-12h5"/><circle cx="18" cy="15" r="5"/>
-    </g>
-  </svg>
-  <strong>Match Lab</strong><span>Experiment 002</span><code>{escape(result['id'])}</code>
-</header>
-<main>
+    return document(result["id"], f"""
   <div class="intro">
     <div><h1>Pass timing</h1><strong>Hypothesis</strong><p>{escape(result['hypothesis'])}</p></div>
     <div class="decision"><strong>Selected model / {escape(result['selected'])}</strong>
@@ -261,22 +270,97 @@ def render(result: dict) -> str:
       <div><dt>Peak RSS</dt><dd>{resources['peakMiB']:.1f} MiB</dd></div>
       <div><dt>Simulation rate</dt><dd>{throughput}</dd></div>
     </dl>
-    <p>On the last attempt, collecting training and selection data took {seconds:.3f} s
+    <p>The original collection of training and selection data took {seconds:.3f} s
     with {data['workers']:d} {'worker' if data['workers'] == 1 else 'workers'}.
     The runner simulated {trials:,} new trials and reused {data['reusedRows']:,} cached rows.</p>
   </section>
-</main>
 <footer>Run fingerprint <code>{escape(result['fingerprint'])}</code></footer>
-</body>
-</html>
-"""
+""")
+
+
+def history(paths):
+    scores, costs = [], []
+    ranges, repeats = {}, {}
+    for i, path in enumerate(paths, 1):
+        result = json.loads(path.read_bytes())
+        groups, claim, data = result["groups"], result["claim"], result["data"]
+        first, mid, end = claim["first"], groups["unfamiliar"]["first"], claim["end"]
+        policy = result["fingerprint"]
+        if (not first < mid < end or groups["primary"]["first"] != first
+                or first + groups["primary"]["n"] != mid
+                or mid + groups["unfamiliar"]["n"] != end or claim.get("policy", policy) != policy):
+            raise ValueError(f"{path} does not match its final evaluation claim")
+        split = first, mid, end
+        if (split, policy) in repeats:
+            comparison = f"Repeat of run {repeats[split, policy]}"
+        elif split in ranges:
+            comparison = f"Different policy on the same starts as run {ranges[split]}"
+        else:
+            overlap = next((n for (a, _, b), n in ranges.items() if a < end and first < b), None)
+            comparison = "Distinct final starts" if ranges else "First listed run"
+            if overlap:
+                comparison = f"Overlaps run {overlap}"
+        ranges.setdefault(split, i)
+        repeats.setdefault((split, policy), i)
+
+        def outcome(key):
+            g = groups[key]
+            selected = g["scores"]["selected"]
+            return f"{selected['received']:,} / {g['n']:,}\n{points(selected['delta'])} pp"
+
+        name = f"{i}. {result['id']}"
+        if path.parent.parent.name == "repeats":
+            name += f" / {path.parent.name}"
+        chosen = next(c for c in result["candidates"] if c["name"] == result["selected"])
+        scores.append((name, f"{chosen['name']}\nEpoch {chosen['epoch']}", f"{result['train']:,}",
+                       outcome("validation"), outcome("primary"), outcome("unfamiliar")))
+        costs.append((f"{i}. {comparison}", f"{first}-{mid-1}\n{mid}-{end-1}", policy[:12],
+                      f"{data['reusedRows']:,} / {result['train'] + result['selection']:,}",
+                      f"{data['seconds']:.3f} s", f"{result['resources']['seconds']:.2f} s"))
+
+    return document("History", f"""
+<section class="history">
+  <h1>Pass timing history</h1>
+  <p>Each row shows the selected policy's receptions and its change from immediate play in percentage points (pp).
+  Results are never pooled.</p>
+  {table("Selected policies", ["Run", "Model", "Training starts", "Validation", "Primary", "Unfamiliar"], scores)}
+  {table("Final groups and run cost", ["Run", "Primary / unfamiliar seeds", "Fingerprint", "Reused rows", "Collection", "Wall time"], costs)}
+  <p>Repeats use the same primary and unfamiliar seed ranges and the same full policy fingerprint.
+  They add no fresh evidence.
+  Validation starts can recur across different final groups.
+  Only the first 12 fingerprint characters are shown.</p>
+  <p>Reused rows cover training and selection.
+  Collection measures the original data stage.
+  Wall time covers measured attempts and excludes report rendering.</p>
+</section>""")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("summary", type=Path, help="Path to a completed summary.json")
-    source = parser.parse_args().summary
-    page = render(json.loads(source.read_bytes()))
-    target = source.with_name("report.html")
-    target.write_text(page, encoding="utf-8")
-    print(target)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("summary", type=Path, nargs="?", help="A completed summary.json")
+    source.add_argument("--history", type=Path, nargs="+", metavar="PATH",
+                        help="Compare files or directories searched recursively for summary.json")
+    parser.add_argument("--out", type=Path, help="Output HTML file")
+    args = parser.parse_args()
+    try:
+        if args.history:
+            paths = {}
+            for item in args.history:
+                # Show the base run before nested repeats. Keep explicit file order.
+                files = sorted(item.rglob("summary.json"), key=lambda f: (len(f.parts), f)) if item.is_dir() else [item]
+                paths.update(dict.fromkeys(f.resolve() for f in files))
+            if len(paths) < 2:
+                parser.error("History needs at least two distinct summary files")
+            page = history(paths)
+            target = args.out or Path("history.html")
+        else:
+            page = render(json.loads(args.summary.read_bytes()))
+            target = args.out or args.summary.with_name("report.html")
+        if target.suffix.lower() != ".html":
+            parser.error("Choose an .html output path")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(page, encoding="utf-8")
+        print(target)
+    except (OSError, ValueError, KeyError, TypeError, StopIteration) as error:
+        parser.error(f"Cannot build report from these summaries: {error}")
