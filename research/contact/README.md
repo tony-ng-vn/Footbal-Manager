@@ -1,6 +1,6 @@
 # Can the boot reach the ball?
 
-At [2fa2186](https://github.com/tony-ng-vn/Footbal-Manager/tree/2fa2186) the ball reached the recorded XY at **all 85** contacts in the seed 42 minute. The closest visible shoe still fell **25.5 cm short** on the median kick. Changing the camera, enlarging the ball, or sending a more precise ball position cannot close that gap.
+At [2fa2186](https://github.com/tony-ng-vn/Footbal-Manager/tree/2fa2186) the ball reached the recorded XY at **all 85** contacts in the seed 42 minute. The closest visible shoe still fell **25.5 cm short** on the median kick. The character owner's [event-driven reach](https://github.com/tony-ng-vn/Footbal-Manager/pull/53) cut the median absolute error to **1.5 mm**. The ball trajectory stayed identical.
 
 The [audit](evidence.md) describes the different controllers. [Protocol](protocol.md) records the comparison and the starts set aside. Everything in this directory runs outside gameplay.
 
@@ -10,12 +10,23 @@ From the repository root on Node 24 with the project dependencies installed, fir
 
 ```sh
 node research/contact/measure.mjs
+node research/contact/measure.mjs --rig --gait-only
 node research/contact/measure.mjs --rig
 ```
 
-The first command measures physical motion alone. The second also uses the existing Playwright helper and Match Lab's skinned players, Broadcast camera and projected detail at 1280 × 800. It samples the actual triangles of both boots. There is no image recognition. A second pass seeks in reverse order and checks the same gaps. The raw per-event measurements are in `artifacts/contact/physical.json` or `artifacts/contact/surface.json`. The first run at this revision used Chromium 156 on one Cloud CPU process with software rendering.
+The first command measures physical motion alone. The next two use the existing Playwright helper and Match Lab's skinned players, Broadcast camera and projected detail at 1280 × 800, first without and then with the recorded contact cues. Both sample the actual triangles of both boots. A second pass seeks in reverse order and checks the same gaps. The raw per-event measurements are in `artifacts/contact/` as `physical.json`, `gait-only.json` and `surface.json`. One low-priority worker used Chromium 156 and software rendering.
 
-## From commands to contacts
+## Same recordings with contact cues at 5eaa8dd
+
+| Situation | Median absolute error to display ball before → after | 95th percentile after | Median absolute error to physical sphere after |
+|---|---:|---:|---:|
+| 23 kicks | 255.1 → 1.5 mm | 6.4 mm | 29.0 mm |
+| 62 passive contacts | 274.1 → 3.5 mm | 18.6 mm | 27.7 mm |
+| One running reception, 18 impulses | 122.1 → 25.8 mm | 29.2 mm | 59.5 mm |
+
+The pass and the changing-direction defender measured 0.9 and 5.9 mm from the visible sphere, respectively, with two players, six or 22. Both misses retained the same clearance. All 23 strikes and 49 of 62 touches were within 1 cm of the display surface in the match. An exact overlap is a stricter test than a small absolute distance. The 2v1 replay supplies no boot tracks or match event cues. Its gaps remain large. The character reach starts from an already recorded hit. It cannot show a missed swing, determine which leg supplied force or change the outcome.
+
+## Baseline without contact cues
 
 The [drills](drills.ts) feed the same live motor and ball solver at 120 Hz. Only the initial conditions and movement requests are specified. A pre-window touch supplies the team needed by the live continuation. Ignore the resulting proximity diagnostic. All reported hits are actual impulses. The historical 2v1 trial uses its own unchanged controller and interpolation.
 

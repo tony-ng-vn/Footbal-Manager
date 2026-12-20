@@ -69,6 +69,7 @@ console.log(summary)
 const observations = Object.fromEntries(Object.entries(records).map(([k,r])=>[k,r.impacts??r.touches]))
 const result = { summary, observations }
 if (process.argv.includes('--rig')) {
+  const reach = result.reach = !process.argv.includes('--gait-only')
   const {withBrowser} = await import('../../tools/body-browser.mjs')
   const meshes = result.meshes = {}
   await withBrowser(async page=>{
@@ -76,15 +77,16 @@ if (process.argv.includes('--rig')) {
     await page.goto('/measure')
     await page.evaluate(async()=>{ window.measure=await (await import('/research/contact/inspect.ts')).inspector() })
     for (const [name,r] of Object.entries(records)) {
-      meshes[name] = await page.evaluate(record=>window.measure(record),r)
+      meshes[name] = await page.evaluate(([record,reach])=>window.measure(record,reach),[r,reach])
     }
     result.chromium = page.context().browser().version()
   })
   const rows = {}
   function report(name,events,miss = null) {
     const distances = key=>events.map(e=>e[key])
-    rows[name] = { events:events.length, physicalCm:events.length ? cm(quantile(distances('physical'),.5)) : null,
-      visibleCm:events.length ? cm(quantile(distances('visible'),.5)) : null,
+    const absolute = (key,p) => events.length ? cm(quantile(distances(key).map(Math.abs),p)) : null
+    rows[name] = { events:events.length, physicalCm:absolute('physical',.5),
+      visibleCm:absolute('visible',.5), visibleP95cm:absolute('visible',.95),
       overlap:events.filter(e=>e.visible<=0).length, within150ms:events.filter(e=>e.lag!==null).length,
       missCm:miss===null ? null : cm(miss) }
   }
@@ -95,4 +97,5 @@ if (process.argv.includes('--rig')) {
   console.table(rows)
 }
 await mkdir('artifacts/contact',{recursive:true})
-await writeFile('artifacts/contact/'+(result.meshes?'surface':'physical')+'.json',JSON.stringify(result,null,2)+'\n')
+const name = !result.meshes ? 'physical' : result.reach ? 'surface' : 'gait-only'
+await writeFile('artifacts/contact/'+name+'.json',JSON.stringify(result,null,2)+'\n')
