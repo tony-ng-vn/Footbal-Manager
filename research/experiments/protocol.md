@@ -240,6 +240,7 @@ Check for a shared successful option before training a new reader.
 These are development diagnostics in this 2v1 drill.
 
 Run `node research/experiments/contacts.ts` for the [contact comparison](contacts.ts), with times in seconds.
+Compare its output with the [saved measurements](results/project-distance/contacts.json) or [replay the examples](README.md#compare-the-same-play-against-different-reactions).
 
 ### Can one plan keep all the successes?
 

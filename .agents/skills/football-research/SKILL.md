@@ -16,6 +16,7 @@ In Codex Cloud, first run `source cloud/env.sh` in Bash.
 - For [pass timing](../../../research/intelligence/stopping/protocol.md), follow the [pilot commands](../../../README.md#research-pilots).
   Verify a published result with `python3 research/experiments/run.py --replay`.
   To inspect a rescue and a loss, generate an [offline report](../../../research/experiments/README.md#offline-reports) with `--with-plays`.
+  Use [development replays](../../../research/experiments/README.md#compare-the-same-play-against-different-reactions) to inspect contact timing across reactions.
   On a new study use `--config PATH --validate-only` and inspect `validation.html` and `frozen.json`.
   Resume with the same plan and `--resume`.
   Omitting `--validate-only` permits final evaluation unless the plan sets `validationOnly`.

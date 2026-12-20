@@ -86,6 +86,20 @@ Node replays the first saved rescue and loss and checks their outcomes before dr
 When the selected model changed no receptions, the report shows the frozen forecast instead.
 The resulting file opens offline without JavaScript.
 
+### Compare the same play against different reactions
+
+Use Node 24 and Python 3 to build an interactive replay.
+
+```bash
+python3 research/experiments/report.py --contacts --out artifacts/contacts.html
+```
+
+Open the file in a browser with JavaScript enabled.
+Change either defender's run and step through both pitches at the same time.
+The table shows all eleven approach times against all nine reactions.
+The three [saved examples](results/project-distance/contacts.json) come from selection.
+The command replays those openings locally without training, a server or any new final starts.
+
 ## Research decisions
 
 | Question | Evidence and decision |

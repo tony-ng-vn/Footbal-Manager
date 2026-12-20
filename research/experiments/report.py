@@ -1,6 +1,9 @@
 """Build an offline pass timing report or compare completed runs."""
 import argparse
+import base64
+import hashlib
 import json
+import subprocess
 from html import escape
 from math import ceil
 from pathlib import Path
@@ -209,15 +212,20 @@ def training(result):
         </details>"""
 
 
-def document(label, body):
+def document(label, body, css="", script=""):
+    policy = "default-src 'none';style-src 'unsafe-inline'"
+    if script:
+        fingerprint = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+        policy += f";script-src 'sha256-{fingerprint}'"
+        body += f"<script>{script}</script>\n"
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="{policy}">
 <title>Match Lab | Pass timing | {escape(label)}</title>
-<style>{Path(__file__).with_suffix('.css').read_text(encoding='utf-8')}</style>
+<style>{Path(__file__).with_suffix('.css').read_text(encoding='utf-8')}{css}</style>
 </head>
 <body>
 <header>
@@ -372,19 +380,40 @@ def history(paths):
 </section>""")
 
 
+def simulate(script, *args, raw=None):
+    result = subprocess.run(["node", Path(__file__).parent / script, *args], input=raw, capture_output=True)
+    if result.returncode:
+        raise ValueError(result.stderr.decode().strip())
+    return result.stdout.decode()
+
+
+def contact_page():
+    """Embed the recorded traces for offline playback without a server."""
+    def read(name):
+        return (Path(__file__).parent / "replay" / name).read_text(encoding="utf-8")
+
+    traces = simulate("replay/capture.ts").replace("<", r"\u003c")
+    body = read("panels.html") + f'<script id="data" type="application/json">{traces}</script>\n'
+    return document("Development replays", body, read("player.css"), read("player.js"))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("summary", type=Path, nargs="?", help="A validation or final summary file")
+    source.add_argument("--contacts", action="store_true", help="Explore nine defender responses on three development plays")
     source.add_argument("--history", type=Path, nargs="+", metavar="PATH",
                         help="Compare files or directories searched recursively for summary.json")
     parser.add_argument("--with-plays", action="store_true", help="Replay saved examples with Node 24 or newer")
     parser.add_argument("--out", type=Path, help="Output HTML file")
     args = parser.parse_args()
     try:
-        if args.history:
-            if args.with_plays:
-                parser.error("Choose a single summary for --with-plays")
+        if args.with_plays and not args.summary:
+            parser.error("Choose a single summary for --with-plays")
+        if args.contacts:
+            page = contact_page()
+            target = args.out or Path("contacts.html")
+        elif args.history:
             paths = {}
             for item in args.history:
                 # Show the base run before nested repeats. Keep explicit file order.
@@ -395,14 +424,7 @@ if __name__ == "__main__":
         else:
             raw = args.summary.read_bytes()
             result = json.loads(raw)
-            plays = ""
-            if args.with_plays:
-                import subprocess
-                replay = subprocess.run(["node", Path(__file__).with_name("plays.ts"), args.summary.with_name("frozen.json")],
-                                        input=raw, capture_output=True)
-                if replay.returncode:
-                    raise ValueError(replay.stderr.decode().strip())
-                plays = replay.stdout.decode()
+            plays = simulate("plays.ts", args.summary.with_name("frozen.json"), raw=raw) if args.with_plays else ""
             page = render(result, plays)
             target = args.out or args.summary.with_name("report.html")
         if target.suffix.lower() != ".html":

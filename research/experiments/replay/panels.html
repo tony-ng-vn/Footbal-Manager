@@ -1,0 +1,61 @@
+<div class="headline">
+  <div>
+    <h1>When should #8 pass?</h1>
+    <p>Watch one opening twice.
+    The defender, #3, reacts sooner in one replay.
+    Choose when #8 starts and see whether #7 controls the pass.</p>
+  </div>
+  <div class="decision">
+    <strong>Three development examples</strong>
+    <p>The same delay helped and hurt on 5 of the student's 31 delayed openings.
+    Choose a different run for either defender to see what changed.</p>
+  </div>
+</div>
+<noscript><p>Enable JavaScript for the offline replays.</p></noscript>
+<div id="interactive" hidden>
+  <div class="trial-head">
+    <div><h2 id="question"></h2><span id="seed"></span></div>
+    <nav class="switch" aria-label="Select a development opening">
+      <button id="previous" type="button">Previous</button><button id="next" type="button">Next play</button>
+    </nav>
+  </div>
+  <div class="delay-label">Approach delay in milliseconds<p>Each count shows how many of the two passes reached #7.</p></div>
+  <div id="choices" role="group" aria-label="Choose how long the passer waits"></div>
+  <div class="games">
+    <div class="game">
+      <div class="game-title"><label>#3 runs <select id="run0" aria-label="First defender run"></select></label><strong id="score0"></strong></div>
+      <canvas id="field0" role="img" aria-describedby="note0"></canvas><div id="note0" class="note"></div>
+    </div>
+    <div class="game">
+      <div class="game-title"><label>#3 runs <select id="run1" aria-label="Second defender run"></select></label><strong id="score1"></strong></div>
+      <canvas id="field1" role="img" aria-describedby="note1"></canvas><div id="note1" class="note"></div>
+    </div>
+  </div>
+  <div class="toolbar">
+    <button id="play" type="button">Replay</button>
+    <button id="back" type="button" aria-label="Step back by 50 milliseconds">Back</button>
+    <button id="step" type="button" aria-label="Step ahead by 50 milliseconds">Step</button>
+    <input aria-label="Replay time" id="scrub" type="range" min="0" max="120" step="1" value="0">
+    <output id="clock" for="scrub"></output>
+  </div>
+  <p id="caption">The white line follows the ball.
+  Dashes show player paths.
+  The blue ring marks #3's first touch.
+  Playback runs at half speed.</p>
+  <aside><h2 id="readout"></h2><p id="finding" aria-live="polite"></p></aside>
+  <details id="grid">
+    <summary><strong>Compare all nine reactions</strong></summary>
+    <p>Each row represents a defender run.
+    Each column represents a delay before approaching the ball.
+    The two highlighted rows are on the pitches above.</p>
+    <div id="results" role="table" aria-label="Reception by run and approach delay in milliseconds"></div>
+    <p>Clean means #7 gained control without a defender touch.
+    A rebound still counted if #7 gained control.</p>
+  </details>
+</div>
+<footer>
+  The first two examples show the first conflicting student plan and the first conflicting forecast plan on 800 selection starts.
+  The third shows the first conflict where new sightings could preserve every forecast or immediate success.
+  These are hindsight examples from a 2v1 drill.
+  Only the starting time changes between approaches against one defender run.
+</footer>

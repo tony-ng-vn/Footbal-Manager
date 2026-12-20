@@ -83,6 +83,28 @@ class OfflineReport(unittest.TestCase):
         self.assertIn("projected distance", page)
 
     @unittest.skipUnless(shutil.which("node"), "The optional replay needs Node")
+    def test_contact_report_covers_every_start_and_run_on_three_development_plays(self):
+        folder = Path(__file__).resolve().parent
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory, "contacts.html")
+            subprocess.run([sys.executable, folder / "report.py", "--contacts", "--out", target],
+                           cwd=directory, check=True, stdout=subprocess.DEVNULL)
+            page = target.read_text()
+            self.assertIn("script-src 'sha256-", page)
+            self.assertNotIn("<script src", page)
+            raw = page.split('<script id="data" type="application/json">')[1].split("</script>")[0]
+            cases = json.loads(raw)["cases"]
+            self.assertEqual([c["seed"] for c in cases], [110463, 110033, 110413])
+            for case in cases:
+                self.assertEqual(len(case["grid"]), 11)
+                self.assertTrue(all(len(group) == 9 for group in case["grid"]))
+                start = case["grid"][0][0]["frames"][0]
+                self.assertTrue(all(p["frames"][0] == start for group in case["grid"] for p in group))
+            grid = cases[0]["grid"]
+            self.assertEqual([[row[j]["received"] for j in (3, 4, 6)] for row in grid[:3]],
+                             [[True, True, False], [False, False, True], [True, False, True]])
+
+    @unittest.skipUnless(shutil.which("node"), "The optional replay needs Node")
     def test_replay_published_examples_and_refuse_stale_evidence(self):
         folder = Path(__file__).resolve().parent
         with tempfile.TemporaryDirectory() as directory:
