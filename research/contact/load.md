@@ -32,6 +32,12 @@ At a defensive indirect beside the post, 15 mm of starting room gives a strike a
 
 **Separate autonomous evidence.** In the [published opening](eleven.md#autonomous-recording-separate-evidence), 142 physical events include 50 same-player repeats with no 20 Hz frame strictly between them. Among the other 82 repeats, 54 have a sampled clearance and 28 do not. The other ten events are first contacts for their players. No 120 Hz path or impulse is inferred from the archive.
 
+### Referee check
+
+Repeat the export below at `8703b3fdff142dc7f76e0ab2bf77378af75411bc` to include the referee update. Each of the eight restart exercises now matches the earlier physical stream exactly through the whistle. A 3 m/s request has two official impulses instead of 90. At 0.5 m/s all 92 still count. The camera can group those touches. Preserve all of them in the simulation.
+
+On this revision the earlier `c66547b` probe failed the regulation command below. Extra players can legitimately change the nearest eligible taker **after** a second-touch whistle. Check that choice independently in each roster, keeping all other event fields and the whole ordered impulse comparison. The second failure was two official hits versus three solver calculations. In the 15 mm example a post at 0.455170 s and a touch at 0.457232 s would have followed the whistle at 0.453218 s within the same step. Neither is part of the official replay. The probe now records the extra boot calculation under `provisional` with its time, fraction and preceding whistle. It has no published event index. Only a verified whistle after the matching player's impact permits this distinction. The recorder still checks every official event, incoming order and outgoing speed.
+
 ## Repeat
 
 Use Node 24, one low-priority CPU, no training. Each instrumented run compares its whole replay with ordinary execution. Results in `artifacts/contact/load-*.json` give zero-based event indices, pitch metres, seconds, velocities in m/s and signed impulse vectors in N s. For coupled impacts each individual change comes from the solver before rounding. In a single impact the ball's rounded momentum change is available.
@@ -44,7 +50,7 @@ done
 d=$(mktemp -d artifacts/contact/load-XXXXXX)
 git archive 8667a19e28fb907eed5966f78d9a73d415ee8819 src package.json | tar x -C "$d"
 mkdir -p "$d/research/contact"
-cp research/contact/{drills.ts,cases.mjs,load.mjs,recorder.mjs,comparison.mjs,stroke.mjs} "$d/research/contact"
+cp research/contact/{drills.ts,cases.mjs,load.mjs,recorder.mjs,comparison.mjs,stroke.mjs,recoil.mjs} "$d/research/contact"
 (cd "$d" && nice -n 16 node research/contact/load.mjs original --regulation)
 ```
 

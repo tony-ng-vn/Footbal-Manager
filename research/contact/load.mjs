@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { mkdir,writeFile } from 'node:fs/promises'
 import { DT,RADIUS } from '../../src/physics/types.ts'
+import { TICK_HZ } from '../../src/types.ts'
 import { contactDistance } from '../../src/small-match/model.ts'
 import { examples } from './cases.mjs'
 import { comparison } from './comparison.mjs'
@@ -15,8 +16,9 @@ const gap = (p,b) => Math.hypot(p.x-b.x,p.y-b.y)-contactDistance
 
 // Recoil can return the ball to the same player between two 120 Hz samples.
 // Walk the actual ordered knots. Test all members of one impact together.
-export function loads({ hits,rows }) {
+export function loads({ hits,rows,resolved = hits }) {
   const history = new Map(), records = []
+  let cursor = 0
   function measure(p,feet,at,source) {
     for (const [i,h] of history) {
       const d = gap(p,feet[i])
@@ -34,8 +36,9 @@ export function loads({ hits,rows }) {
         measure(position,feet,step,'frame')
         continue
       }
-      const first = hits[records.length]
-      const group = hits.slice(records.length,records.length+first.simultaneous)
+      const first = resolved[cursor]
+      const group = resolved.slice(cursor,cursor+first.simultaneous)
+      cursor += group.length
       // A hitting foot's position at this collision belongs to neither
       // of the open intervals on its two sides.
       const before = group.map(h=>history.get(h.index))
@@ -47,6 +50,7 @@ export function loads({ hits,rows }) {
         assert.equal(h.fraction,fraction)
         assert.equal(h.simultaneous,group.length)
         assert(Math.abs(gap(position,feet[i])-h.gap)<1e-10)
+        if (h.afterWhistle) continue
         const status = !previous ? 'first' : previous.clear ? 'separated' :
           previous.samples ? 'loaded' : 'unsampled'
         // Compare the private post-impact continuation with the actual
@@ -69,7 +73,8 @@ export function loads({ hits,rows }) {
     if (row.ball) measure(row.ball.position,row.boots,row.step+1,'endpoint')
     else history.clear()
   }
-  assert.equal(records.length,hits.length)
+  assert.equal(cursor,resolved.length)
+  assert.deepEqual(records.map(r=>r.event),hits.map(h=>h.eventIndex))
   return records
 }
 
@@ -138,13 +143,29 @@ if (study) {
     options.motor = ()=>make(new Map())
     const observation = run({ options,from:structuredClone(from) },{ boundaries:true })
     assert.deepEqual(observation.replay,simulate(options,{from}))
-    const { events,frameHits } = observation.replay
-    return { records:loads(observation),events,frameHits }
+    const { frames,events,frameHits } = observation.replay
+    const compared = events.map((e,i)=>{
+      if (i===0 || e.kind!=='restart') return e
+      // Extra runners can change who is nearest for a subsequent restart.
+      // Check the taker in each roster and compare every other award field.
+      const f = frames.find(f=>f.tick===Math.round(e.time*TICK_HZ))
+      const team = f.players.filter(p=>p.team===e.team)
+      const distance = p=>Math.hypot(p.x-e.position.x,p.y-e.position.y)
+      assert.equal(distance(team.find(p=>p.id===e.player)),Math.min(...team.map(distance)))
+      const { player,...award } = e
+      return award
+    })
+    const provisional = observation.resolved.filter(h=>h.afterWhistle)
+      .map(({ step,fraction,time,player,kind,afterWhistle })=>({ step,fraction,time,player,kind,afterWhistle }))
+    return { records:loads(observation),events:compared,frameHits,provisional }
   }
-  async function report(name,records) {
+  async function report(name,{ records,provisional }) {
     const summary = summarize(records)
+    if (provisional.length) summary.afterWhistle = provisional.length
+    const data = { summary,records }
+    if (provisional.length) data.provisional = provisional
     console.log(name,JSON.stringify(summary))
-    await writeFile('artifacts/contact/load-'+mode+'-'+name+'.json',JSON.stringify({ summary,records })+'\n')
+    await writeFile('artifacts/contact/load-'+mode+'-'+name+'.json',JSON.stringify(data)+'\n')
   }
   async function paired(name,makeState,minimum) {
     const baseline = inspect(makeState(minimum))
@@ -157,7 +178,7 @@ if (study) {
       reversed.from.boots.reverse()
       assert.deepEqual(inspect(reversed),baseline)
     }
-    await report(name,baseline.records)
+    await report(name,baseline)
     return baseline.records
   }
   for (const name of ['soft','stationary','contest']) {
@@ -185,6 +206,6 @@ if (study) {
   for (const seed of seeds.filter(x=>x!=='--regulation').map(Number)) {
     assert(Number.isSafeInteger(seed))
     const brain = makeBrain(support)
-    await report(seed,inspect({ options:{ seed,brains:[brain,brain] } }).records)
+    await report(seed,inspect({ options:{ seed,brains:[brain,brain] } }))
   }
 }

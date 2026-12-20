@@ -137,17 +137,35 @@ export async function recorder() {
       active = undefined
     }
     let seen = 0
+    const published = []
+    const players = replay.frames[0].players
     for (const [eventIndex,e] of replay.events.entries()) {
+      if (e.kind==='second-touch' || e.kind==='offside') {
+        // stepBall resolves a whole step before the referee walks the
+        // ordered contacts. Only the prefix through the whistle was played.
+        const last = published.at(-1)
+        assert.equal(last?.eventIndex,eventIndex-1)
+        assert.equal(last.time,e.time)
+        assert.equal(last.player,e.player)
+        while (hits[seen]?.step===last.step) {
+          const h = hits[seen++]
+          assert(h.fraction>=last.fraction)
+          Object.assign(h,{ player:players[h.index].id,time:(h.step+h.fraction)*DT,
+            afterWhistle:{ kind:e.kind,time:e.time,eventIndex } })
+        }
+        continue
+      }
       if (e.kind !== 'strike' && e.kind !== 'touch') continue
       const hit = hits[seen++]
       assert.equal(hit.kind,e.kind)
-      assert.equal(replay.frames[0].players[hit.index].id,e.player)
+      assert.equal(players[hit.index].id,e.player)
       assert(Math.abs((hit.step+hit.fraction)*DT-e.time)<1e-10)
       const v = hit.outgoing.velocity
       assert.equal(Math.fround(Math.hypot(v.x,v.y,v.z)),e.speed)
       Object.assign(hit,{ eventIndex,time:e.time,player:e.player,action:e.action })
+      published.push(hit)
     }
     assert.equal(seen,hits.length)
-    return { replay,hits,rows }
+    return { replay,hits:published,rows,resolved:hits }
   }
 }
