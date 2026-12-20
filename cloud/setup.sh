@@ -27,4 +27,4 @@ cd ..
 npm ci --prefer-offline --no-audit --no-fund
 sha256sum package.json package-lock.json >node_modules/.viewer-lock
 
-./research/setup.sh
+./research/setup.sh --all

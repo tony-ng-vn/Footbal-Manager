@@ -1,10 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-if [[ ${1:-} != --run ]]; then
+if [[ ${1:-} != --run && ${1:-} != --research ]]; then
+  timeout -k 2 30 bash smoke.sh --research
   exec timeout -k 2 30 bash smoke.sh --run
 fi
 source ./env.sh
+# Keep native imports out of maintenance and give them a separate smoke deadline.
+if [[ ${1:-} == --research ]]; then
+  ../research/.venv/bin/python -I -c 'import mujoco; print("MuJoCo", mujoco.__version__)'
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ../research/intelligence/.venv/bin/python -I - <<'PYTHON'
+import numpy as np
+import torch
+from sklearn.ensemble import HistGradientBoostingRegressor
+
+x = torch.from_numpy(np.array([2.0], dtype=np.float32)).requires_grad_()
+x.square().sum().backward()
+assert x.grad.item() == 4.0 and torch.version.cuda is None
+print("CPU PyTorch", torch.__version__, "and NumPy", np.__version__)
+PYTHON
+  exit 0
+fi
 mkdir -p artifacts "$BLENDER_USER_RESOURCES"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
