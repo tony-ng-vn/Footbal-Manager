@@ -1,4 +1,6 @@
-"""Offline report for the earlier defender sighting comparison."""
+"""Write the earlier sighting report offline using only Python and a saved summary."""
+import argparse
+import json
 import sys
 from html import escape
 from math import ceil
@@ -132,3 +134,15 @@ def render(result: dict) -> str:
   th[data-label="Group"]::before,th[data-label="Result"]::before { display:none }
 }
 """)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("summary", type=Path, nargs="?",
+                        default=Path(__file__).parent / "results/early-transfer/summary.json")
+    args = parser.parse_args()
+    folder = Path("artifacts/stopping/early-transfer")
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / ("validation.html" if args.summary.stem == "validation" else "report.html")
+    target.write_text(render(json.loads(args.summary.read_bytes())), encoding="utf-8")
+    print(target)
