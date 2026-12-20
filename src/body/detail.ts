@@ -29,7 +29,11 @@ export function simplify(source: BufferGeometry, detail: Detail) {
   const weights = [...Array(3).fill(.002),.003,.003,...jointNames.map(()=>.005)]
   const stride = weights.length
   const data = new Float32Array(stride*position.count)
+  // Without these contact points the tactical boots lose the studs and
+  // appear to hover by 13 mm when the camera changes detail levels.
+  const locks = new Uint8Array(position.count)
   for (let i=0;i<position.count;i++) {
+    if (position.getY(i)<.001) locks[i] = 1
     data.set(normal.array.subarray(i*3,i*3+3),i*stride)
     data.set(uv.array.subarray(i*2,i*2+2),i*stride+3)
     for (let k=0;k<2;k++) {
@@ -37,9 +41,9 @@ export function simplify(source: BufferGeometry, detail: Detail) {
       data[i*stride+5+joint] += skinWeight.array[i*4+k]
     }
   }
-  const target = detail==='middle' ? 5800 : 1900
+  const target = detail==='middle' ? 5800 : 2100
   const [indices] = MeshoptSimplifier.simplifyWithAttributes(
     new Uint32Array(source.index!.array),position.array as Float32Array,3,
-    data,stride,weights,null,target*3,.009,['Prune','Regularize'])
+    data,stride,weights,locks,target*3,.009,['Regularize'])
   return indexed(source,indices)
 }
