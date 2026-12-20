@@ -18,7 +18,9 @@ POLICIES = dict(mixed="Mixed", before="Before", neutral="Neutral", half="Half",
 
 def estimate(pair):
     low, high = pair["ci95"]
-    return f"{points(pair['delta'], 3)} [{points(low, 3)}, {points(high, 3)}]"
+    # Keep the sign visible when an interval nearly touches zero.
+    digits = 4 if any(0 < abs(x) < .000005 for x in (low, high)) else 3
+    return f"{points(pair['delta'], 3)} [{points(low, digits)}, {points(high, digits)}]"
 
 
 def panel(label, group, ref, limit):
@@ -148,7 +150,8 @@ def render(result, drawings):
     Every comparison below is descriptive.</p>
     {table("Mixed minus each alternative in pp [95% interval]",
            ["Group", "Neutral", "Before", "Half", "Immediate"], controls)}
-    <p>Immediate starts at once.
+    <p>Check Neutral for the cost of using history and Immediate for the cost of delaying.
+    Immediate starts at once.
     Wait starts after 100 ms.
     The live forecast can reconsider every 100 ms.
     The four other strategies choose once at the opening.</p>
