@@ -1,7 +1,9 @@
 # Body Lab
 
-Run `npm run dev` and open [Body Lab](/body.html). Match Lab also lists it under **Scenario**.
+Run `npm run dev` and open `/body.html`. Match Lab also lists it under **Scenario**.
 The player, kit and ball are generated locally in Three.js. The viewer reads two small local motion files. It needs WebGL 2 and no external asset service.
+
+![Procedural footballer seen from four angles, with a tactical inset](images/footballer.webp)
 
 ## Play or inspect
 
