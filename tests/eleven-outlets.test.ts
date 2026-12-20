@@ -108,6 +108,24 @@ test('a sprinting challenger can close a carry before reaching the ball', () => 
   }
 })
 
+test('a closer striker can use more of the far corner against an off-centre keeper', () => {
+  for (const sign of [1, -1] as const) for (const side of [-1, 1]) {
+    function choose(depth: number) {
+      const line = regulation.length / 2
+      const self = runner(0, 9, line - depth - .85, 0, sign)
+      const keeper = runner(1, 1, line - 1.8, side * .65, sign)
+      const ball = { x: sign * (line - depth), y: 0, vx: 0, vy: 0 }
+      const decide = squadBrain(0, sign, regulation, possession, new Map())()
+      const m = decide({ tick: 0, self, others: [keeper], ball, justTouched: false })
+      assert.equal(m.aim!.x, sign * line)
+      return -sign * side * m.aim!.y
+    }
+    const near = choose(7), far = choose(12)
+    assert(near < regulation.goalWidth / 2)
+    assert(near > far && far > 0)
+  }
+})
+
 test('a receiver can glance inside during a pass and still has to see through a clear lane', () => {
   for (const sign of [1, -1] as const) {
     function receive(blocked: boolean, ticks: number) {

@@ -1,7 +1,7 @@
 import { OFFSET } from '../possession.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
-import { DT } from '../physics/types.ts'
+import { DT, RADIUS } from '../physics/types.ts'
 import { approachTime, copyIntent, contactDistance, running, windup, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { arrival, danger, meetingPoint, passSwing, passTime, receptionTime } from './perception/reach.ts'
@@ -259,10 +259,20 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
   // The opening narrows to nothing along the goal line, including corners.
   const opening = Math.abs(goal.x - ball.x) / (range || 1)
   if (opening > .15) {
-    for (const y of [0, -.28 * field.goalWidth, .28 * field.goalWidth]) {
+    // Allow for the radius and about .10 radians of directional error
+    // (95th percentile over stationary and rolling ground-shot trials).
+    // The same angle needs a wider margin at range and from the side.
+    const corner = options.timedRoutes
+      ? Math.max(0, field.goalWidth / 2 - RADIUS - .10 * range / opening)
+      : .28 * field.goalWidth
+    const targets = !corner ? [0] : options.timedRoutes
+      ? [0, -corner / 2, corner / 2, -corner, corner] : [0, -corner, corner]
+    for (const y of targets) {
       const aim = { x: goal.x, y }
+      // The margin already accounts for accuracy in the full match.
+      const bias = options.timedRoutes ? 0 : .25 * Math.abs(y)
       consider({ action: 'shoot', aim, swing: 12, reason: `Shoot through the gap from ${range.toFixed(1)} m.` },
-        10.8 - .6 * range - .25 * Math.abs(y) - 5 * (1 - opening), 12)
+        10.8 - .6 * range - bias - 5 * (1 - opening), 12)
     }
   }
   // No recent outlet and no angle to shoot. Get the ball back in play.

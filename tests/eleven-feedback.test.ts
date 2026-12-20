@@ -299,7 +299,11 @@ test('an angled approach tracks a lateral roll before the foot can start a swing
     const self = runner(direction * 41, .6, direction === 1 ? 0 : Math.PI)
     const approach = (vy: number) => {
       const decide = squadBrain(0, direction, regulation, possession, new Map())()
+      // See the first position without committing to a shot from it.
+      // Compare plants after choosing from exactly the same goal angle.
       const read = (tick: number) => decide({ tick, self, others: [], justTouched: false,
+        restart: tick === 0 ? { kind: 'indirect', team: 1, taker: 'away-4',
+          spot: { x: direction * 42.5, y: -.05 * vy } } : undefined,
         ball: { x: direction * 42.5, y: (tick - 1) * .05 * vy, vx: 0, vy } })
       read(0)
       return read(1)

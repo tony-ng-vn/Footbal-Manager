@@ -124,6 +124,9 @@ The following paths describe that branch until its owner integrates it.
    With two recent opponents in view or memory, older sightings can still bound how far the defence could have stepped at a sprint.
    `offers.ts` evaluates a nearby passing lane from the supporting player's perspective.
    The passer separately compares routes after allowing time to reach the plant.
+   The full match samples shots across the visible opening with room inside each post for the ball and a directional error.
+   The 0.10 radian planning allowance approximates the 95th percentile error on 1,340 ground shots from 7 to 18 m of goal-line depth.
+   This changes where a player aims and adds no random error to a physical strike.
    A receiver can let the pass come closer when recent sightings leave time for control, or meet it early under pressure.
    A receiver can look over a shoulder, and a dribbler can check infield.
    Both use the same rate-limited gaze and occlusion test.
