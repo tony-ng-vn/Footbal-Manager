@@ -14,6 +14,21 @@ The [11v11 recording](https://github.com/tony-ng-vn/Footbal-Manager/tree/95fe083
 
 This player was at x = −39.161 m, aiming toward x = −52.5 m. The archived 3v3 detector expects x = −16 m and would ignore that decision. Its signed forward distance would be −23.161 m instead of +13.339 m. A future transfer needs the configured goal line and attack direction. The recording has no original private observations or motor checkpoint for a paired trial. There is no evidence here that the learned controller would have won this ball.
 
+### Can the same player recognize the same approach at either end?
+
+The [coordinate check](coordinates.ts) takes 175 already exposed 3v3 observations from games 1450–1473, with 80 home and 95 away. Keep the player's position, velocity, the observed ball and the intended target fixed relative to one another. Move this local arrangement to the matching end of a 105 m pitch, the opposite end of the 32 m pitch, then the opposite end of the 105 m pitch. This checks the motor after selection of a shot. It does not run the 3v3 opportunity detector on the larger pitch.
+
+In every case, feeding those new coordinates straight into the archived motor changed at least one requested component. Instead use the signed distance to the intended goal line. For direction `s` (+1 or −1), the input copy uses `x_local = 16 − s × (goal_x − x)` and `vx_local = s × vx`. Reflect the heading toward that end and keep the real distances, time and speed. The existing lateral mapping already centers on the selected target.
+
+All 525 copies of the original observations then reproduced the step in metres, heading vector and swing request in m/s within 1e−8 per component. The largest absolute difference was 7.11e−15. This is a coordinate identity on rearranged observations. It says nothing about choosing the right shot, the goalkeeper, defending, new goals or game outcomes. No new player was trained, no interface changed and the archived controller remains untouched. The single-worker check took 9.0 s elapsed and 12.7 CPU seconds.
+
+```bash
+source cloud/env.sh
+lab=research/intelligence/finishing-004
+FINISHING_REV=b029c82a1bc9d2193959f70e5de95588d8360aa8 \
+  nice -n 19 node --import "./$lab/snapshot.mjs" "$lab/coordinates.ts"
+```
+
 ## Replaying an earlier physics build
 
 The match engine has since changed how several feet meet the ball. Replaying the archives requires a checkout containing Git object `bc7beb2fc53098e61c88e6c79121f3aac3354773`. Python loads the archived game modules and 3v3 helpers from Git by default. The Node commands below use the same loader explicitly. This leaves the checkout unchanged. For a separate current-build measurement, record a full commit ID in `FINISHING_REV` before starting the worker.
