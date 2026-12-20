@@ -4,7 +4,7 @@ import { hash } from 'node:crypto'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { DT } from '../../src/physics/types.ts'
-import { recorder } from './recorder.mjs'
+import { comparison } from './comparison.mjs'
 import { closing } from './closing.mjs'
 import { drill, request, rolling, runner, withRunners } from './drills.ts'
 
@@ -13,13 +13,14 @@ assert(existsSync(new URL('../../src/eleven/formation.ts',import.meta.url)),
 const { regulation:pitch } = await import('../../src/eleven/formation.ts')
 const { possession } = await import('../../src/eleven/coaching.ts')
 const { receiving } = await import('./receiving.mjs')
-const run = await recorder()
+const [set,mode,...args] = process.argv.slice(2)
+const stroke = mode==='follow' || mode==='run-line' || mode==='run-rearm'
+const { run,make,strikeUsesTravel } = await comparison(stroke?mode:'original')
 const { squadBrain } = await import('../../src/eleven/decisions.ts')
 const { simulate } = await import('../../src/small-match/engine.ts')
-const [set,mode,...args] = process.argv.slice(2)
 assert(args.every(arg=>arg==='--save'))
-assert(['initial','varied','challenge','rolling'].includes(set))
-assert(['control','brake','taper','both'].includes(mode))
+assert(['initial','varied','challenge','rolling','moving'].includes(set))
+assert(stroke || ['control','brake','taper','both'].includes(mode))
 const save = args.includes('--save')
 const follow = .5
 const seconds = set==='challenge' ? 4.5 : 3.8
@@ -36,6 +37,14 @@ function* openings() {
       for (const [y,vy,dist,pace,angle,number] of [[0,.52,.83,2.65,0,8],[.14,0,1.4,2.1,.23,6],
         [-.18,.35,1.07,1.3,0,10],[.06,-.54,1.12,2.4,-.27,8]]) {
         yield { vx,lane:sign*3.3,y:y*sign,vy:vy*sign,dist,pace,angle:sign*angle,number }
+      }
+    }
+  } else if (set==='moving') {
+    for (const pressure of ['open','inside']) for (const vx of [.55,1.65,2.85]) {
+      for (const lane of [-2.65,4.25]) for (const across of [.30,-.38]) {
+        const side = Math.sign(lane)
+        yield { pressure,vx,lane,length:12,y:.12*side,vy:across*side,dist:1.26,
+          pace:2.4,angle:.17*side,number:7,outlet:9 }
       }
     }
   } else if (set==='rolling') {
@@ -81,6 +90,7 @@ function opening({ vx,lane,y=0,vy=0,dist=.98,pace=1.65,angle=0,number=8,outlet=9
     p.facing = p.team?Math.PI:0
   }
   const {from,options} = drill(base,2)
+  if (stroke) options.motor = ()=>make(new Map())
   if (reverse) {
     from.players.reverse()
     from.boots.reverse()
@@ -114,6 +124,7 @@ function inspect({replay,hits,rows},{actor,target}) {
   // A simultaneous group shares a time, never sort it by timestamp.
   const end = replay.events.findIndex(endsPlay)
   const ordered = hits.filter(h=>end<0 || h.eventIndex<end)
+  if (strikeUsesTravel) assert(ordered.every(h=>h.mismatch===0))
   const [a,next] = ordered
   const b = set==='rolling'?a:next
   const pass = a?.player===actor.id && a.kind==='strike' && a.action==='pass'
