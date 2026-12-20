@@ -59,6 +59,7 @@ function recount({ seed, games }: Opening): Contrast[] {
     // Only now, after the entire fixture, compare observations.
     const direction = attacks(team, fixture.homeDirection)
     const checks = {
+      direction,
       eligible: optionsFor(chooseKick, fixture),
       distance: optionsFor(chooseKick, { ...fixture, offside: false }),
       line: (view: Belief) => readLine(view, direction),

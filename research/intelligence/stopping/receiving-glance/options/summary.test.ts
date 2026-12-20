@@ -3,7 +3,7 @@ import test from 'node:test'
 import { summarize, type Contrast } from './summary.ts'
 
 test('options from one receiver share a situation and empty openings stay in each group', () => {
-  const outlet = { id: 'a', update: 'defender', sighting: 'both', position: 'eligible' }
+  const outlet = { id: 'a', update: 'defender', sighting: 'both', position: 'eligible', metres: 13, forward: 11 }
   const row: Contrast = { seed: 1, press: .64, team: 0, player: 'p', tick: 14, ms: 250,
     gained: [outlet, { ...outlet, id: 'b', update: 'teammate', position: 'beyond' }],
     lost: [{ ...outlet, id: 'c', update: 'both', position: 'close', sighting: 'memory' }],

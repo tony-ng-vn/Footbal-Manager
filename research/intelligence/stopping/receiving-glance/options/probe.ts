@@ -3,6 +3,7 @@ import type { Belief, Sight } from '../../../../../src/small-match/model.ts'
 import { attribute, mix } from './tracks.ts'
 
 type Checks = {
+  direction: 1 | -1
   eligible(view: Belief): string[]
   distance(view: Belief): string[]
   line(view: Belief): number | undefined
@@ -15,7 +16,7 @@ function checkLine(before: string[], after: string[], from = Infinity, to = Infi
 }
 
 export function probe(a: Belief, b: Belief, input: Sight, saved: { parent: string[], glance: string[] },
-    { eligible, distance, line }: Checks) {
+    { eligible, distance, line, direction }: Checks) {
   const teammates = mix(a, b, 'teammate'), defenders = mix(a, b, 'defender')
   const both = { ...a, others: b.others }
   const parent = eligible(a), mates = eligible(teammates), rivals = eligible(defenders), glance = eligible(both)
@@ -40,11 +41,15 @@ export function probe(a: Belief, b: Belief, input: Sight, saved: { parent: strin
   function describe(groups: typeof changes.gained, included: Belief, other: Belief) {
     return Object.entries(groups).flatMap(([update, ids]) => ids.map(id => {
       const track = included.others.find(p => p.id === id)
-      assert(track && input.others.some(p => p.team === a.self.team && p.id === id))
+      const runner = input.others.find(p => p.team === a.self.team && p.id === id)
+      assert(track && runner)
       const common = other.others.some(p => p.id === id && p.age === 0)
       const sighting = track.age > 0 ? 'memory' : common ? 'both' : 'exclusive'
       const position = now.includes(id) ? 'eligible' : far.includes(id) ? 'beyond' : 'close'
-      return { id, update, sighting, position }
+      // Keep the evidence for the label even when both private views
+      // lack the teammate's current location.
+      const metres = Math.hypot(runner.x - input.ball.x, runner.y - input.ball.y)
+      return { id, update, sighting, position, metres, forward: direction * runner.x }
     }))
   }
   return { gained: describe(changes.gained, b, a), lost: describe(changes.lost, a, b), offset: changes.offset,

@@ -17,16 +17,18 @@ const line = (v: Belief) => v.others.find(p => p.id === 'x')!.x
 const choices = (v: Belief) => v.others.filter(p => p.team === 0 && p.x >= 2)
 const eligible = (v: Belief) => choices(v).filter(p => p.x <= line(v)).map(p => p.id)
 const distance = (v: Belief) => choices(v).map(p => p.id)
-const checks = { eligible, distance, line }
+const checks = { eligible, distance, line, direction: 1 as const }
 
 test('a gained option can be beyond the real line and a lost one too close to pass to', () => {
   const before = structuredClone([parent, glance, sight])
   const result = probe(parent, glance, sight, saved, checks)
   assert.deepEqual(result.gained, [
-    { id: 'a', update: 'defender', sighting: 'both', position: 'eligible' },
-    { id: 'b', update: 'both', sighting: 'exclusive', position: 'beyond' },
+    { id: 'a', update: 'defender', sighting: 'both', position: 'eligible', metres: 6, forward: 6 },
+    { id: 'b', update: 'both', sighting: 'exclusive', position: 'beyond', metres: 7, forward: 7 },
   ])
-  assert.deepEqual(result.lost, [{ id: 'c', update: 'teammate', sighting: 'memory', position: 'close' }])
+  assert.deepEqual(result.lost, [
+    { id: 'c', update: 'teammate', sighting: 'memory', position: 'close', metres: 1, forward: 1 },
+  ])
   assert.deepEqual(result.line, { parent: 5, glance: 9, actual: 6.5 })
   assert.deepEqual([parent, glance, sight], before)
 })
@@ -43,7 +45,9 @@ test('losing the line estimate removes the filter even with the teammate still v
   const missing = (v: Belief) => v.others.find(p => p.id === 'x')?.x
   const filter = (v: Belief) => missing(v) === undefined ? distance(v) : eligible(v)
   const result = probe(parent, unknown, sight, { parent: ['c'], glance: ['a', 'c'] },
-    { eligible: filter, distance, line: missing })
+    { eligible: filter, distance, line: missing, direction: 1 })
   assert.equal(result.line.glance, null)
-  assert.deepEqual(result.gained, [{ id: 'a', update: 'defender', sighting: 'both', position: 'eligible' }])
+  assert.deepEqual(result.gained, [
+    { id: 'a', update: 'defender', sighting: 'both', position: 'eligible', metres: 6, forward: 6 },
+  ])
 })
