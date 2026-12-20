@@ -9,11 +9,29 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
+import torch
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from intelligence.stopping.train import fit
+from intelligence.stopping.train import evaluate, fit, targets, tensors
 
 
 class TrainingTest(unittest.TestCase):
+    def test_change_target_compares_with_now_but_counts_real_receptions(self):
+        rows = [dict(x=[[1] * 6] + [[9] * 6] * 10, y=[a, b] + [0] * 9)
+                for a, b in [(0, 1), (1, 0), (1, 1), (0, 0)]]
+        x, y = tensors(rows, "change")
+        self.assertTrue(torch.equal(x, torch.ones(4, 6)))
+        model = torch.nn.Sequential(torch.nn.Linear(6, 2), torch.nn.Tanh(), torch.nn.Linear(2, 11))
+        with torch.no_grad():
+            model[2].weight.zero_()
+            model[2].bias.zero_()
+            model[2].bias[1] = 1
+        labels = targets(model(x), y, change=True)
+        self.assertEqual(labels[:, 0].tolist(), [.5] * 4)
+        self.assertEqual(labels[:, 1].tolist(), [1, 0, .5, .5])
+        result = evaluate(model, (x, y), 1, change=True)
+        self.assertEqual(result["hits"], "1010")
+
     def test_epoch_norm_and_resumed_weights_match_full_trace(self):
         with TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
             root = Path(tmp)

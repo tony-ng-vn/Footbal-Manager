@@ -7,6 +7,7 @@ from fcntl import LOCK_EX, LOCK_NB, flock
 from pathlib import Path
 
 PILOT = Path(__file__).with_name("pilot.json")
+VALIDATION_FIRST = 270000
 
 
 def encode(value):
@@ -51,10 +52,13 @@ def check(plan):
     # Fresh audit starts in 270000..279999 never enter the checkpoint selector.
     limits = dict(train=4000, selection=800, validation=10000, primary=10000, unfamiliar=10000,
                   workers=4, maxSeconds=3600, epochs=100, batch=4096)
-    if not isinstance(plan, dict) or set(plan) != set(limits) | {"id", "hypothesis", "first", "candidates"}:
+    fields = set(limits) | {"id", "hypothesis", "first", "candidates"}
+    if not isinstance(plan, dict) or set(plan) - {"validationFirst"} != fields:
         raise ValueError("Expected the fields in pilot.json, with no unknown settings")
     for name, limit in limits.items():
         integer(name, plan[name], 1, limit)
+    integer("validationFirst", plan.get("validationFirst", VALIDATION_FIRST), VALIDATION_FIRST,
+            280000 - plan["validation"])
     integer("first", plan["first"], 300000, 1000000 - plan["primary"] - plan["unfamiliar"])
     identifier(plan["id"])
     if not isinstance(plan["hypothesis"], str) or not plan["hypothesis"].strip():
@@ -67,7 +71,7 @@ def check(plan):
         if not isinstance(c, dict) or set(c) != {"name", "seed", "hidden", "lr", "mode"}:
             raise ValueError("Expected name, seed, hidden, lr and mode per candidate")
         name = identifier(c["name"])
-        if name in names or c["mode"] not in ("direct", "snapshot", "repeated"):
+        if name in names or c["mode"] not in ("direct", "change", "snapshot", "repeated"):
             raise ValueError("Use distinct candidate names and a supported timing mode")
         names.add(name)
         integer("seed", c["seed"], 0, 2**32 - 1)

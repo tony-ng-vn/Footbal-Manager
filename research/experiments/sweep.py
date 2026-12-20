@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from protocol import choose
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from intelligence.stopping.train import fit
+from intelligence.stopping.train import SLOTS, fit
 
 
 def sweep(folder, plan, resume, live):
@@ -37,10 +37,13 @@ def sweep(folder, plan, resume, live):
         best = steps[metrics["best"]["epoch"]]
         received = best["hits"].count("1")
         lost = sum(a and b == "0" for a, b in zip(now, best["hits"], strict=True))
+        won = received - sum(now) + lost
+        delayed = sum(0 < slot < SLOTS for slot in best["stops"])
         history = [dict(epoch=s["epoch"], received=s["hits"].count("1"), bce=s["bce"],
                         gradient=s.get("gradient")) for s in steps]
         fits.append(dict(**candidate, batch=plan["batch"], epoch=best["epoch"], received=received,
-                         lost=lost, history=history, seconds=metrics["seconds"]))
+                         won=won, lost=lost, delayed=delayed, expiry=best["stops"].count(SLOTS),
+                         history=history, seconds=metrics["seconds"]))
         print(f"{name}  {received}/{len(now)} at epoch {best['epoch']}", file=sys.stderr, flush=True)
 
     winner = choose(fits)

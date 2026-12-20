@@ -11,7 +11,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from time import perf_counter
 
-from protocol import PILOT, check, digest, encode, exclusive, identifier, integer, save, seal
+from protocol import PILOT, VALIDATION_FIRST, check, digest, encode, exclusive, identifier, integer, save, seal
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -166,7 +166,7 @@ def run(args):
                 print(f"{group}: {s['received']}/{score['n']}, rescued {s['won']}, lost {s['lost']}.", flush=True)
                 return score
 
-            groups = dict(validation=evaluate("validation", 270000))
+            groups = dict(validation=evaluate("validation", plan.get("validationFirst", VALIDATION_FIRST)))
             if args.validate_only:
                 print("Stopped at validation. Use --resume to evaluate the frozen policy.")
                 return None

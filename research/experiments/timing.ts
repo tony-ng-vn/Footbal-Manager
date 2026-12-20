@@ -45,7 +45,9 @@ function freeze() {
   assert.equal(config.dataSHA256, hash('sha256', raw))
   assert.equal(config.dataSHA256, request.sha256)
   const checkpoint = load('steps').snapshots[best.epoch]
-  const model: Model = { mode: config.mode, seed: config.seed, epoch: best.epoch, weights: load('best') }
+  // Only the training labels change. Both opening policies commit once.
+  const mode = config.mode === 'change' ? 'direct' : config.mode
+  const model: Model = { mode, seed: config.seed, epoch: best.epoch, weights: load('best') }
   assert.deepEqual(model.weights, checkpoint.weights)
   const stops = validation.map(row => decide(model, row.x))
   assert.deepEqual(stops, checkpoint.stops, 'Exported policy disagrees with PyTorch on selection')

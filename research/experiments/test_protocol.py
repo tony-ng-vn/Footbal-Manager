@@ -38,6 +38,13 @@ class PilotProtocol(unittest.TestCase):
                 seal(Path(tmp) / "fresh.json", plan, "model-b", method="a", published=[used])
             self.assertEqual(len(json.loads(ledger.read_bytes())), 2)
 
+    def test_paired_plan_uses_a_separate_validation_pool(self):
+        plan = json.loads(Path(__file__).with_name("paired.json").read_bytes())
+        check(plan)
+        for first in (110000, 279999, 300000):
+            with self.assertRaises(ValueError):
+                check(dict(plan, validationFirst=first))
+
     def test_select_by_receptions_then_losses_then_declared_order(self):
         fits = [dict(received=7, lost=0), dict(received=8, lost=2),
                 dict(received=8, lost=1), dict(received=8, lost=1)]
