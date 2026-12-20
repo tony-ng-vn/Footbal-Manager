@@ -26,7 +26,8 @@ Pause to inspect at full detail.
   The same seed in `play(seed)` omits the inspector's private belief copies.
   Decisions in this match are hand-written.
 - [Presentation](../src/match-view/view.ts) owns the page, camera, overlays and [playback](../src/match-view/timeline.ts).
-  Only the ball cuts to a new placement at a restart.
+  Playback follows the recorded touch and crossing positions between observations.
+  At a restart the ball cuts from the crossing to the new spot while the players keep moving.
   Event selection shows the first resulting observation, so a goal and kickoff can share a tick.
   Select the previous frame to see the decision leading into a contact.
 - The [scene](../src/match-view/scene.ts) currently uses the existing lightweight `Cast`.
