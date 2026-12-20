@@ -76,6 +76,16 @@ export function oblique(radians: number): Drill {
   }
 }
 
+export function pressure(opposed: boolean, cut: number, moving: Team = 0, speed = 0, offset = 0): Drill {
+  const players = [runner(-1.5,0,0,moving===0 ? speed : 0)]
+  if (opposed) players.push(runner(1.5,0,Math.PI,moving===1 ? speed : 0,1,4))
+  return { players,ball:rolling(0,offset),seconds:1.6,
+    command(p,t) {
+      return t<cut ? request({ x:p.team ? -6 : 6,y:0 },p.facing,0,'press') :
+        request(p,p.facing,0,'hold')
+    } }
+}
+
 // Symmetric starts let us exchange roster order with the same commands.
 export function contest(offset = 0): Drill {
   return {

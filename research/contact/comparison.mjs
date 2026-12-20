@@ -4,22 +4,45 @@ import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { recorder } from './recorder.mjs'
 import { motor } from '../../src/small-match/movement.ts'
-import { stroke } from './stroke.mjs'
+import { limits,stroke } from './stroke.mjs'
 
 export function motorFor(mode) {
   assert(['original','travel','stroke','arrival','reach','damped','follow'].includes(mode))
   if (mode==='original' || mode==='travel') return legs => motor(legs)
   // The flat midline estimate in support.md, rounded down. Keep the
   // earlier trigger unchanged so only the available braking run changes.
-  if (mode==='follow') return (legs,states) => stroke(legs,'damped',states,.59)
+  if (mode==='follow') return (legs,states) => stroke(legs,'damped',states,limits.end)
   return (legs,states) => stroke(legs,mode,states)
 }
 
 export async function comparison(mode) {
-  const make = motorFor(mode)
+  if (mode==='supports' || mode==='touching') {
+    const { withBound } = await import('./rebound.mjs')
+    return { run:await withBound(recorder,mode==='touching'),make:motorFor('original'),strikeUsesTravel:false }
+  }
+  if (mode==='recoil') {
+    const { withRecoil } = await import('./recoil.mjs')
+    return { run:await withRecoil(recorder),make:motorFor('original'),strikeUsesTravel:false }
+  }
+  const make = mode.startsWith('run-') ? await runUp(mode) : motorFor(mode)
+  const strikeUsesTravel = mode!=='original'
+  const run = strikeUsesTravel ? await withTravel(recorder) : await recorder()
+  return { run,make,strikeUsesTravel }
+}
+
+// Only the full-size branch exposes the motor's stopping and preparation
+// constants. Keep the original trials usable without the period engine.
+export async function runUp(mode) {
+  const { approach } = await import('./runup.mjs')
+  const trial = approach(mode)
+  return (legs,states)=>stroke(legs,'damped',states,limits.end,trial)
+}
+
+// Reuse the exact same velocity substitution in the uninstrumented timer.
+export async function withTravel(loadEngine) {
   const solver = import.meta.resolve('../../src/small-match/rules/contact.ts')
   let changed = false
-  const hook = mode==='original' ? null : registerHooks({
+  const hook = registerHooks({
     load(url,context,next) {
       const result = next(url,context)
       if (url!==solver) return result
@@ -31,12 +54,11 @@ export async function comparison(mode) {
       return { ...result,source }
     },
   })
-  let run
   try {
-    run = await recorder()
-    assert.equal(changed,mode!=='original')
+    const engine = await loadEngine()
+    assert(changed,'Load the travel comparison before the shared solver')
+    return engine
   } finally {
-    hook?.deregister()
+    hook.deregister()
   }
-  return { run,make }
 }

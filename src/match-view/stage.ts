@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { stadium } from './stadium.ts'
 import { ground, type Pitch } from './ground.ts'
 import { football } from '../body/equipment.ts'
 import { layout } from './bowl.ts'
@@ -17,13 +18,20 @@ export function stage(canvas: HTMLCanvasElement, pitch: Pitch, players: THREE.Gr
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   const world = new THREE.Scene()
-  const { sun, sky, fill, shade } = lighting(layout(pitch))
+  const bowl = layout(pitch)
+  const { sun, sky, fill, shade, dome, sunAt } = lighting(bowl)
+  const { stands, sightline } = stadium(bowl)
   const ball = football()
   const field = ground(pitch)
-  world.add(field, players, ball, sun, sky, fill)
+  world.add(field, players, ball, sun, sky, fill, stands, dome)
   // The replay adapter can dress and attach actors after the stage exists.
   world.traverse(shade)
   players.addEventListener('childadded', ({ child }) => child.traverse(shade))
-  world.onBeforeRender = grounding(world, players, ball)
+  const contact = grounding(world, players, ball, sunAt)
+  renderer.localClippingEnabled = true
+  world.onBeforeRender = (renderer,scene,camera) => {
+    contact(renderer,scene,camera)
+    sightline(camera)
+  }
   return { renderer, world, ball }
 }

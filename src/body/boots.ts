@@ -20,7 +20,10 @@ export function boot(g: Surface, side: Side, s: number) {
       const u=signed(Math.sin(a)), v=signed(Math.cos(a))
       const c = x+u*r*(sole ? 1.03 : 1) + s*.007*Math.sin((z+.043)*19)
       const h = sole ? base+.008*v : base+(top-base)*(.5+.5*v)
-      return g.vertex([c,h,z],weight(z),sole ? .54 : .96-.19*Math.abs(u))
+      const inset = Math.abs(z+.07*v-.04)<.027 && Math.abs(v)<.68
+      const heel = z<-.053 && Math.abs(v)<.3
+      const leather = inset || heel ? .77 : .053-.027*Math.abs(u)
+      return g.vertex([c,h,z],weight(z),sole ? .025 : leather)
     }, {cap:true,flip:true})
   }
   shoe(false)
@@ -28,20 +31,20 @@ export function boot(g: Surface, side: Side, s: number) {
   for (const [dx,dy,dz] of [...sole.slice(0,4),[-.03,-.09,-.012],[.03,-.09,-.012],
     [-.03,-.09,.107],[.03,-.09,.107]]) {
     g.rows([[0,.0065],[.003,.008],[.017,.0115],[.021,.012]],7,([h,r],a)=>
-      g.vertex([x+dx+r*Math.sin(a),.09+dy+h,dz+r*Math.cos(a)],weight(dz),.45),{cap:true})
+      g.vertex([x+dx+r*Math.sin(a),.09+dy+h,dz+r*Math.cos(a)],weight(dz),.036),{cap:true})
   }
   for (let i=0; i<5; i++) {
     const y = [.123,.114,.104,.095,.086][i]
     const z = .055+i*.013
     const w = .023-i*.0012
     g.sweep([[-w,-.008],[-w*.6,-.001],[0,.001],[w*.6,-.001],[w,-.008]]
-      .map(([u,v]):XYZ=>[x+u+s*.006,y+v,z+.08*u]),.0025,weight(z),.47,[0,1,0])
+      .map(([u,v]):XYZ=>[x+u+s*.006,y+v,z+.08*u]),.0025,weight(z),.36,[0,1,0])
   }
   for (const d of [-1,1]) {
     const seam: XYZ[] = [[-.051,.064,.046],[-.027,.058,.049],[.014,.048,.047],
       [.046,.045,.045],[.069,.05,.045],[.092,.067,.05],[.112,.07,.049]]
       .map(([z,y,r])=>[x+d*r+s*.007*Math.sin((z+.043)*19),y,z])
-    g.sweep(seam,.0018,p=>weight(p[2]),1.45,[d,0,0])
+    g.sweep(seam,.0018,p=>weight(p[2]),.08,[d,0,0])
   }
 }
 

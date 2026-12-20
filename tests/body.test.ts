@@ -6,6 +6,7 @@ import { Animator, makeClips } from '../src/body/animation.ts'
 import { soleHeight } from '../src/body/boots.ts'
 import { contacts, leftFooted } from '../src/body/contacts.ts'
 import { displayRadius } from '../src/match-view/stage.ts'
+import { TICK_HZ } from '../src/types.ts'
 import { RADIUS } from '../src/physics/types.ts'
 import { initialWorld, placeBall, sampleBoots, step } from '../src/body/controller.ts'
 import { geometry } from '../src/body/footballer.ts'
@@ -168,6 +169,12 @@ test('a replayed strike reaches the displayed ball with either support foot and 
   }
 })
 
+function plantedLeft(actor: Animator) {
+  const {LeftFoot,LeftToeBase} = actor.joints
+  assert(Math.abs(soleHeight('Left',LeftFoot,LeftToeBase))<.002)
+  return new Vector3().setFromMatrixPosition(LeftToeBase.matrixWorld)
+}
+
 test('a receive and pass share a planted sole and an impossible contact cannot pull the leg', () => {
   const mirror = leftFooted(motion), actor = player(mirror)
   const playerId = 'eight'
@@ -187,17 +194,124 @@ test('a receive and pass share a planted sole and an impossible contact cannot p
     p.x = t*.5
     p.facing = 0
     actor.pose(p,undefined,replay(t,p,motion,mirror))
-    const {LeftFoot,LeftToeBase} = actor.joints
-    const toe = new Vector3().setFromMatrixPosition(LeftToeBase.matrixWorld)
+    const toe = plantedLeft(actor)
     first ??= toe
     assert(toe.distanceTo(first)<.002)
-    assert(Math.abs(soleHeight('Left',LeftFoot,LeftToeBase))<.002)
   }
   const distant = {...pass,position:{x:4,y:0}}
   const p = initialWorld(motion).player
   contacts(playerId,frames,{events:[distant],radius:RADIUS})(pass.time,p,motion,mirror)
   assert.equal(p.weights.Kick,0)
   assert.deepEqual(p.boots,sampleBoots(motion,p,false))
+})
+
+test('a run of rear touches meets the ball without dragging the other sole', () => {
+  const mirror = leftFooted(motion), actor = player(mirror)
+  const runner = {id:'backing',number:4,team:0 as const,keeper:false,y:0,facing:0,speed:.8}
+  const frames = Array.from({length:10},(_,tick)=>{
+    const x = -runner.speed*tick/TICK_HZ
+    const boot = {x:x+.4,y:0,plant:1 as const,phase:Math.PI,swing:0}
+    const ball = {x:boot.x-Math.sqrt(.21**2-.07**2),y:.07,z:0}
+    return {tick,players:[{...runner,x}],boots:[boot],ball}
+  })
+  const events = frames.slice(1,8).map(f=>({kind:'touch' as const,player:runner.id,team:runner.team,
+    time:f.tick/TICK_HZ,position:f.ball}))
+  const replay = contacts(runner.id,frames,{events,radius:RADIUS})
+  const point = new Vector3(), vertices = actor.mesh.geometry.attributes.position
+  let fixed: Vector3 | undefined
+  for (let tick=7; tick>=1; tick-=.5) {
+    const time = tick/TICK_HZ
+    const p = {...initialWorld(motion).player,x:-runner.speed*time,facing:0}
+    actor.pose(p,undefined,replay(time,p,motion,mirror))
+    const ball = new Vector3(p.x+frames[0].ball.x,RADIUS,frames[0].ball.y)
+    let gap = Infinity
+    for (let i=0; i<vertices.count; i++) {
+      if (vertices.getY(i)>.13) continue
+      actor.mesh.getVertexPosition(i,point).applyMatrix4(actor.mesh.matrixWorld)
+      gap = Math.min(gap,point.distanceTo(ball)-RADIUS)
+    }
+    assert(Math.abs(gap)<.003)
+    const toe = plantedLeft(actor)
+    fixed ??= toe
+    assert(toe.distanceTo(fixed)<.002)
+  }
+})
+
+test('an ordinary walking step keeps its footprint through out-of-order seeks', () => {
+  const mirror = leftFooted(motion), actor = player(mirror)
+  const runner = {id:'walking',number:4,team:0 as const,keeper:false,y:0,facing:0,speed:1.2}
+  const frames = Array.from({length:11},(_,tick)=>{
+    const x = tick*runner.speed/TICK_HZ
+    return {tick,players:[{...runner,x}],boots:[{x:x+.4,y:0,plant:-1 as const,phase:0,swing:0}],
+      ball:{x:10,y:0,z:0}}
+  })
+  const sample = contacts(runner.id,frames,{events:[],radius:RADIUS})
+  let first: Vector3 | undefined
+  for (const tick of [5,2,8,5]) {
+    const p = {...initialWorld(motion).player,x:frames[tick].players[0].x,facing:0,phase:tick*.05}
+    p.weights.Idle = 0
+    p.weights.Walk = 1
+    actor.pose(p,undefined,sample(tick/TICK_HZ,p,motion,mirror))
+    const toe = plantedLeft(actor)
+    first ??= toe
+    assert(toe.distanceTo(first)<.002)
+  }
+})
+
+function movingStep(speed: number, length: number, dx: number, y: number) {
+  const runner = {id:'runner',number:4,team:0 as const,keeper:false,y:0,facing:0,speed}
+  const frames = Array.from({length},(_,tick)=>{
+    const x = tick*speed/TICK_HZ
+    return {tick,players:[{...runner,x}],boots:[{x:x+.4,y:0,plant:-1 as const,phase:0,swing:0}],
+      ball:{x:x+dx,y,z:0}}
+  })
+  return {runner,frames}
+}
+
+test('a rolling ball can pass the planned landing spot without a visual touch', () => {
+  const mirror = leftFooted(motion), actor = player(mirror)
+  const {runner,frames} = movingStep(1.4,11,.62,-.11)
+  const sample = contacts(runner.id,frames,{events:[],radius:RADIUS})
+  const point = new Vector3(), vertices = actor.mesh.geometry.attributes.position
+  for (const tick of [0,.5,1,2,3]) {
+    const x = tick*runner.speed/TICK_HZ
+    const p = {...initialWorld(motion).player,x,facing:0,phase:tick/TICK_HZ,speed:runner.speed}
+    p.weights.Idle = 0
+    p.weights.Walk = 1
+    actor.pose(p,undefined,sample(tick/TICK_HZ,p,motion,mirror))
+    const ball = new Vector3(x+frames[0].ball.x,RADIUS,frames[0].ball.y)
+    for (let i=0;i<vertices.count;i++) {
+      if (vertices.getY(i)>.13) continue
+      actor.mesh.getVertexPosition(i,point).applyMatrix4(actor.mesh.matrixWorld)
+      assert(point.distanceTo(ball)>RADIUS)
+    }
+  }
+})
+
+test('a long series of touches allows another step without sliding the supporting sole', () => {
+  const mirror = leftFooted(motion), actor = player(mirror)
+  const {runner,frames} = movingStep(3.4,8,.61,0)
+  const events = frames.map(f=>({kind:'touch' as const,player:runner.id,team:runner.team,
+    time:f.tick/TICK_HZ,position:f.ball}))
+  const sample = contacts(runner.id,frames,{events,radius:RADIUS})
+  const {LeftFoot,LeftToeBase} = actor.joints
+  let plant: Vector3 | undefined, landings = 0
+  for (let i=0;i<=42;i++) {
+    const time = i/(6*TICK_HZ)
+    const p = {...initialWorld(motion).player,x:runner.speed*time,facing:0,phase:time,speed:runner.speed}
+    p.weights.Idle = 0
+    p.weights.Jog = 1
+    actor.pose(p,undefined,sample(time,p,motion,mirror))
+    if (soleHeight('Left',LeftFoot,LeftToeBase)>.003) {
+      plant = undefined
+      continue
+    }
+    const toe = new Vector3().setFromMatrixPosition(LeftToeBase.matrixWorld)
+    if (plant) assert(toe.distanceTo(plant)<.004)
+    else landings++
+    plant ??= toe
+  }
+  assert(landings>=2)
 })
 
 test('a keeper widens the base one foot at a time without sliding the other sole', () => {

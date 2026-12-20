@@ -1,5 +1,5 @@
 import { sides, type Side } from './rig.ts'
-import { blend, smooth, type Surface, tau, type Weight } from './surface.ts'
+import { blend, clamp, smooth, type Surface, tau, type Weight } from './surface.ts'
 
 const { sin, cos, abs, PI } = Math
 
@@ -50,9 +50,12 @@ export function jersey(g: Surface) {
       +.006*s*s*smooth((.96-y)/.1)+.012*smooth((y-1.444)/.05)*smooth(-c)
     const shade = [0,1,2,5,top+3,top+4,top+7,top+8].includes(j) ? .63 : 1
     const tone = .99-.15*s*s-.14*seam+.15*crease*(.18*drape+diagonal)+18*(fold+tuck)
-    const u = c<0 ? .5-s*.595 : s>0 ? 0 : 1
-    const v = smooth((.92-c)/.92)*Math.max(0,Math.min(1,(y-1.074)/.308))
-    return g.vertex([x,h,z],trunk(h,x,z),shade*tone,[u,v])
+    // Pack the front below the number. Both halves meet in plain fabric
+    // at the sides, leaving space in the outer gutters for the cuffs.
+    const u = .5-s*.45
+    const v = c<0 ? .24+.76*clamp((y-1.074)/.308) : .19*clamp((y-1.29)/.113)
+    const panel = 1-.31*smooth((abs(s)-.88)/.1)-.69*smooth((y-1.48)/.014)
+    return g.vertex([x,h,z],trunk(h,x,z),shade*tone*panel,[u,v])
   }))
   for (let j=1;j<rows.length;j++) {
     for (let i=0;i<n;i++) {
@@ -86,7 +89,8 @@ export function jersey(g: Surface) {
         const y = 1.403-dist+.204*sin(a)*r-.020*curve
         const z = -.064*dist+cos(a)*r*1.13
         const w = blend(side+'Shoulder',side+'Arm',(d-.021)/.11)
-        return g.vertex([x,y,z],w, tone*(.91+.11*sin(a)+ripple*26), [s>0 ? 0 : 1, .88])
+        const edge = d>=.174 ? 0 : .05
+        return g.vertex([x,y,z],w, tone*(.91+.11*sin(a)+ripple*26), [s>0 ? edge : 1-edge, .7])
       })
       g.bridge(rim,ring,s<0)
       rim=ring
@@ -124,7 +128,8 @@ export function shorts(g: Surface) {
         const y=h+.007*u+.009*spoke*u
         const z=.014-.02*spoke+(rz+pucker)*c
         const w = blend('Hips',side+'UpLeg',(.81-h)/.21+.49*smooth(abs(x)/.195))
-        return g.vertex([x,y,z],w,tone*(.99-.25*smooth(-u)*spoke + pucker*16))
+        const panel = 1-.24*smooth((u-.91)/.08)
+        return g.vertex([x,y,z],w,panel*tone*(.99-.25*smooth(-u)*spoke + pucker*16))
       })
       g.bridge(band,next,s>0)
       band=next
@@ -147,7 +152,7 @@ export function leg(g: Surface, side: Side, s: number) {
     [.065,.039,0,.65],[.114,.038,0,.81],[.135,.036,.002,.94],[.185,.035,.004,1],
     [.192,.037,.004,.87],[.2,.036,.004,1],[.265,.046,0,1],[.32,.057,-.002,1],
     [.355,.061,.001,.99],[.384,.06,.006,1],[.395,.059,.008,.97],
-    [.399,.058,.009,.76],[.402,.061,.01,.96],[.408,.061,.011,1],[.446,.059,.015,1],
+    [.399,.058,.009,.54],[.402,.061,.01,.56],[.408,.061,.011,1],[.446,.059,.015,1],
     [.454,.058,.016,.94],[.455,.055,.016,.74],[.45,.05,.016,.62],
   ],18,([h,r,z,c],a)=>{
     const x = s*(.11-.018*(h-.09))+r*sin(a)

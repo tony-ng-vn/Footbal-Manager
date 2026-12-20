@@ -8,7 +8,8 @@ import { comparison } from './comparison.mjs'
 import { screen } from './reach.mjs'
 
 const [mode,...args] = process.argv.slice(2)
-const { run,make } = await comparison(mode)
+const { run,make,strikeUsesTravel } = await comparison(mode)
+const examine = args.includes('--load') ? await import('./load.mjs') : undefined
 const { play } = await import('../../src/small-match/index.ts')
 const { checkpoints } = await import('../small-match/release/trials.ts')
 const directory = 'artifacts/contact'
@@ -49,18 +50,23 @@ function freeze(seed) {
   return { seed,trials,skipped }
 }
 
-function compare({ tick,i,from,legs,frames,seconds,events },seed) {
+function compare({ tick,i,from,legs,frames,seconds,events },seed,details) {
   const p = frames[0].players[i], q = frames[0].intents[i]
   const order = new Map(frames[0].players.map((p,j)=>[p.id,j]))
   const brain = () => input=>frames[input.tick-tick].intents[order.get(input.self.id)]
   const options = { seed,seconds,brains:[brain,brain],motor:()=>make(legs) }
-  const { hits,replay,rows } = run({ options,from },{legs})
+  const sample = run({ options,from },{ legs,boundaries:!!examine })
+  const { hits,replay,rows } = sample
   if (mode==='original') {
     assert.deepEqual(replay.events.filter(e=>e.time<seconds-1e-9),events)
     assert.deepEqual(replay.frames.map(f=>[f.ball,f.boots]),frames.map(f=>[f.ball,f.boots]))
   }
   assert.deepEqual(replay.frames.map(f=>f.players),frames.map(f=>f.players))
   const stop = replay.events.find(e=>e.kind==='out'||e.kind==='goal'||e.kind==='offside')?.time ?? Infinity
+  if (examine) {
+    const records = examine.loads(sample).filter(h=>h.time<=stop)
+    details.push({ tick,id:p.id,eventBase:from.eventCount,records })
+  }
   const first = hits.find(h=>h.time<=stop)
   const group = first ? hits.slice(hits.indexOf(first),hits.indexOf(first)+first.simultaneous) : []
   const own = group.find(h=>h.player===p.id)
@@ -72,7 +78,7 @@ function compare({ tick,i,from,legs,frames,seconds,events },seed) {
   const speed = v=>Math.hypot(v.x,v.y,v.z)
   const powered = hits.filter(h=>h.time<=stop && h.player===p.id && h.kind==='strike')
   assert(powered.length<=1,'More than one powered contact on a single request')
-  if (mode!=='original') assert(hits.every(h=>h.mismatch===0))
+  if (strikeUsesTravel) assert(hits.every(h=>h.mismatch===0))
   let min = Infinity, max = -Infinity
   for (const r of rows) {
     if (r.step>(first?.step??Infinity)) break
@@ -90,17 +96,21 @@ function compare({ tick,i,from,legs,frames,seconds,events },seed) {
     relativeSpeed:fit?.relativeSpeed }
 }
 
-for (const seed of args.map(Number)) {
+for (const seed of args.filter(a=>a!=='--load').map(Number)) {
   assert(Number.isSafeInteger(seed))
   const file = directory+'/openings-'+seed+'.bin'
   if (mode==='original') await writeFile(file,serialize(freeze(seed)))
   const { trials,skipped } = deserialize(await readFile(file))
-  const results = trials.map(t=>compare(structuredClone(t),seed))
+  const details = []
+  const results = trials.map(t=>compare(structuredClone(t),seed,details))
   const counts = Object.groupBy(results,r=>r.outcome)
   const reference = mode==='original' ? results :
     JSON.parse(await readFile(directory+'/windows-original-'+seed+'.json','utf8'))
   const key = r=>[r.seed,r.tick,r.id,r.action,r.request]
   assert.deepEqual(results.map(key),reference.map(key))
+  // Passive recoil changes only what happens after an initial collision.
+  const first = x=>[x.outcome,x.who,x.first,x.contacts,x.boot,x.response,x.out,x.gap]
+  if (mode==='recoil') assert.deepEqual(results.map(first),reference.map(first))
   let gains = 0, losses = 0
   for (const [j,r] of results.entries()) {
     const before = reference[j].outcome==='strike', after = r.outcome==='strike'
@@ -110,4 +120,5 @@ for (const seed of args.map(Number)) {
   console.log(mode,seed,results.length,'attempts',skipped,'excluded',
     Object.fromEntries(Object.entries(counts).map(([k,rows])=>[k,rows.length])),{gains,losses})
   await writeFile(directory+'/windows-'+mode+'-'+seed+'.json',JSON.stringify(results)+'\n')
+  if (examine) await writeFile(directory+'/loads-'+mode+'-'+seed+'.json',JSON.stringify(details)+'\n')
 }

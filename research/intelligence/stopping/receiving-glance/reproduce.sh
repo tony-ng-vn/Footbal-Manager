@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Only the archived decision functions are exposed to the measurement code.
+set -eo pipefail
+trace=
+mode=
+if (( $# )); then
+  if [[ $# != 2 || ( $1 != --options && $1 != --choices ) || ! -f "$2" ]]; then
+    echo "Usage: bash $0 [--options|--choices PATH/TO/openings.jsonl]" >&2
+    exit 2
+  fi
+  mode=$1
+  trace=$2
+  [[ $trace = /* ]] || trace=$PWD/$trace
+fi
+cd "$(dirname "${BASH_SOURCE[0]}")/../../../.."
+source cloud/env.sh
+set -u
+lab=research/intelligence/stopping/receiving-glance
+old=356cf8e22269e303346fb2deef01e34242e87a97
+new=4d0273017e74dd2d06c6bae9e62080e8775479d8
+support=4eeb573832402a9cfa46106d6fe82f7f53062977
+study=70f3876d6cf20002060c072a222454b85be76731
+refs=("$old" "$new" "$support" "$study")
+if [[ -n $trace ]]; then
+  diagnostic=87b95e0dd84beaa79ef53ba926f3184ca113627f
+  if [[ $mode == --choices ]]; then
+    diagnostic=70e1e9054c5e6c02d41354fdcb7b538c5452b63f
+  fi
+  refs+=("$diagnostic")
+fi
+for ref in "${refs[@]}"; do
+  if ! git cat-file -e "$ref^{commit}" 2>/dev/null; then
+    echo "Missing study revision $ref. See $lab/README.md for the read-only fetch." >&2
+    exit 1
+  fi
+done
+test "$(git rev-parse "$new^")" = "$old"
+mkdir -p artifacts
+out=$(mktemp -d artifacts/receiving-glance.XXXXXXXX)
+if [[ -n $trace ]]; then
+  echo "Saving the option comparison to $out"
+else
+  echo "Saving the pilot to $out"
+fi
+mkdir "$out/source" "$out/glance"
+git archive "$old" -- src package.json research/small-match/evaluation | tar -xf - -C "$out/source"
+git archive "$new" -- src package.json | tar -xf - -C "$out/glance"
+git archive "$support" -- research/intelligence/stopping/release-time/{fixtures,timing}.ts | tar -xf - -C "$out/source"
+player=$out/source/src/small-match/player.ts
+decisions=$out/glance/src/eleven/decisions.ts
+options=$out/source/src/small-match/option-probe.ts
+shoulder=$out/glance/src/eleven/shoulder-probe.ts
+expose() {
+  cat "$1"
+  printf '\nexport { %s }\n' "$2"
+}
+check_sources() {
+  test "$(git hash-object "$player")" = "$(git rev-parse "$old:src/small-match/player.ts")"
+  test "$(git hash-object "$decisions")" = "$(git rev-parse "$new:src/eleven/decisions.ts")"
+  expose "$player" chooseKick | cmp - "$options"
+  expose "$decisions" checkShoulder | cmp - "$shoulder"
+}
+test ! -e "$options"
+test ! -e "$shoulder"
+expose "$player" chooseKick > "$options"
+expose "$decisions" checkShoulder > "$shoulder"
+check_sources
+git archive "$study" -- "$lab" | tar -xf - -C "$out/source"
+nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab"/*.test.ts
+nice -n 10 node --single-threaded "$out/source/$lab/probes.ts"
+if [[ -n $trace ]]; then
+  git archive "$diagnostic" -- "$lab/options" | tar -xf - -C "$out/source"
+  if [[ $mode == --choices ]]; then
+    git archive "$diagnostic" -- "$lab/choice" | tar -xf - -C "$out/source"
+    factory=$out/source/src/eleven/decisions.ts
+    observer=$out/source/src/eleven/choice-probe.ts
+    test ! -e "$observer"
+    test "$(git hash-object "$factory")" = "$(git rev-parse "$old:src/eleven/decisions.ts")"
+    # Run a separate observer for each receiver on the original inputs.
+    # The ordinary controllers and match never import this sibling.
+    observe_choices() {
+      sed "s|^import { makeBrain } from '[.][.]/small-match/player[.]ts'$|import { makeBrain } from '../../$lab/choice/rank.ts'|" "$factory"
+    }
+    observe_choices > "$observer"
+    test "$(grep -Fxc "import { makeBrain } from '../../$lab/choice/rank.ts'" "$observer")" = 1
+    nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/choice"/*.test.ts
+  fi
+  nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/options"/*.test.ts
+  nice -n 10 node --single-threaded "$out/source/$lab/options/recount.ts" "$trace" "$out"
+  check_sources
+  nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/options.json'))" | cmp - "$lab/options/results.json"
+  if [[ $mode == --choices ]]; then
+    observe_choices | cmp - "$observer"
+    nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/decisions.json'))" | cmp - "$lab/choice/results.json"
+    echo "Read $out/decisions.json and inspect each decision in $out/choices.json"
+  fi
+  report=("$out" --trace "$trace")
+  if [[ $mode == --choices ]]; then report+=(--choices); fi
+  nice -n 10 python3.12 -B -S "$lab/explorer.py" "${report[@]}"
+  echo "Open $out/report.html or inspect $out/options.json and $out/pairs.json"
+  exit 0
+fi
+(
+  cd "$out"
+  nice -n 10 node --single-threaded "source/$lab/pilot.ts"
+)
+check_sources
+nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/summary.json'))" | cmp - "$lab/results/pilot.json"
+nice -n 10 python3.12 -B -S "$lab/explorer.py" "$out"
+echo "Read $out/summary.json or open $out/report.html"
