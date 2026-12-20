@@ -1,13 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-if [[ ${1:-} != --run && ${1:-} != --research ]]; then
-  timeout -k 2 30 bash smoke.sh --research
+if (( $# == 0 )); then
+  timeout -k 2 90 bash smoke.sh --research
   exec timeout -k 2 30 bash smoke.sh --run
 fi
+usage='Usage: ./cloud/smoke.sh [--research | --run | --help]
+By default, run CPU research checks and then graphics checks.
+  --research  Check CPU research only.
+  --run       Check graphics only.'
+if [[ $# == 1 && $1 == --help ]]; then
+  echo "$usage"
+  exit 0
+elif [[ $# != 1 || ( $1 != --research && $1 != --run ) ]]; then
+  echo "$usage" >&2
+  exit 2
+fi
 source ./env.sh
-# Keep native imports out of maintenance and give them a separate smoke deadline.
-if [[ ${1:-} == --research ]]; then
+if [[ $1 == --research ]]; then
+  node --input-type=module -e '
+    import { physicsFingerprint } from "../simulation-engine/batch.ts"
+    console.log("Node", process.version, "simulation physics", physicsFingerprint())
+  ' || {
+    code=$?
+    echo 'Cannot load the simulation runner. Check that Node 24 or newer has TypeScript enabled.' >&2
+    exit "$code"
+  }
   ../research/.venv/bin/python -I -c 'import mujoco; print("MuJoCo", mujoco.__version__)'
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ../research/intelligence/.venv/bin/python -I - <<'PYTHON'
 import numpy as np
