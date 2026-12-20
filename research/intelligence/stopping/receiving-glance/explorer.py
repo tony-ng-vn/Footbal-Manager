@@ -165,7 +165,40 @@ def attach_scores(folder, rows):
     The comparison above holds one pass target fixed and lets the best carry change.</p>"""
 
 
-def render(folder, trace=None, choices=False, scores=False):
+def attach_windows(folder, rows):
+    data = (folder / "windows.json").read_bytes()
+    if hashlib.sha256(data).hexdigest() != "e30bce5a824d43842c4f017b2a9cafa355b0ae6bcc4aa240e6cff034cfe6fa74":
+        raise ValueError("Observation timing differs from the published comparison")
+    windows = {key(r, r["team"]): r["cuts"] for r in json.loads(data)}
+    for row in rows:
+        cuts = windows.pop(key(row, row["self"]["team"]))
+        first = row["choice"]
+        if first and first["agreedBefore"]:
+            if (not cuts or [c["ms"] for c in cuts] != list(range(0, first["ms"] + 1, 50))
+                    or cuts[0]["early"]["pick"] != first["before"] or cuts[0]["late"]["pick"] != first["after"]
+                    or cuts[-1]["early"]["pick"] != first["after"] or cuts[-1]["late"]["pick"] != first["before"]):
+                raise ValueError("The split observations do not match the first choice")
+        elif cuts != ([] if first else None):
+            raise ValueError("Unexpected split for an excluded choice")
+        row["cuts"] = cuts
+    if windows:
+        raise ValueError("Unmatched observation times")
+    groups = []
+    for group in json.loads((HERE / "windows/results.json").read_bytes())["timing"]:
+        for t in group["byTime"]:
+            counts = t["agreement"]
+            groups.append([group["press"], f"{t['ms']} ms", t["early"]["cases"], t["noLater"],
+                           counts["earlyOnly"], counts["lateOnly"], counts["either"], counts["together"]])
+    return table("Which part reproduced the switch and its target?", [
+        "Press", "Split", "Compared", "No later view", "Early only", "Late only", "Either", "Both needed"
+    ], groups) + """
+    <p>Each split uses the same decisions when a later observation exists.
+    The 100 ms choice ends before the second split.
+    Of six changes between passing and carrying, one was reproducible from either part at 250 ms.
+    For the other five, only the later part worked on its own.</p>"""
+
+
+def render(folder, trace=None, choices=False, scores=False, windows=False):
     result = json.loads((HERE / "results/pilot.json").read_bytes())
     rows = examples((trace or folder / "openings.jsonl").read_bytes(), result["trace"])
     totals = attach_options(folder, rows) if trace else ""
@@ -223,6 +256,17 @@ def render(folder, trace=None, choices=False, scores=False):
     <div class="note" id="balance" aria-live="polite"></div>
   </div>
 </section>"""
+    if windows:
+        revision += " / Observation timing cafb7a6"
+        totals = attach_windows(folder, rows) + totals
+        title = "When did the defender sightings matter?"
+        subtitle = "Observation timing"
+        hint += ' <a href="#split">Try a different observation split.</a>'
+        headline = "Early sightings alone reproduced one of six switches"
+        summary = "We split 48 decisions after 250 ms."
+        finding = "Using just the later updates reproduced all five new passes and the change to a carry."
+        delivery = "These recorded views cannot tell us whether delaying a look would help."
+        ranking = (HERE / "windows/panel.html").read_text(encoding="utf-8") + ranking
     body = f"""
 <div class="intro">
   <div>
@@ -313,6 +357,9 @@ Both sides, fixed plans / One low-priority CPU worker</footer>"""
     if scores:
         styles += (HERE / "values/view.css").read_text(encoding="utf-8")
         script += "\n" + (HERE / "values/view.js").read_text(encoding="utf-8")
+    if windows:
+        styles += (HERE / "windows/view.css").read_text(encoding="utf-8")
+        script += "\n" + (HERE / "windows/view.js").read_text(encoding="utf-8")
     page = document(subtitle, body, styles, script)
     return page.replace("<span>Experiment 002</span>", "<span>Pass timing</span>", 1)
 
@@ -322,10 +369,15 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("--trace", type=Path, help="Original pilot trace for an option comparison")
     parser.add_argument("--choices", action="store_true", help="Include the first kick choice on the original path")
-    parser.add_argument("--scores", action="store_true", help="Include the native scores behind those choices")
+    detail = parser.add_mutually_exclusive_group()
+    detail.add_argument("--scores", action="store_true", help="Include the native scores behind those choices")
+    detail.add_argument("--windows", action="store_true", help="Compare earlier and later defender observations")
     args = parser.parse_args()
     if args.scores and not args.choices:
         parser.error("--scores requires --choices")
+    if args.windows and not args.choices:
+        parser.error("--windows requires --choices")
     if args.choices and not args.trace:
         parser.error("--choices requires --trace")
-    (args.folder / "report.html").write_text(render(args.folder, args.trace, args.choices, args.scores), encoding="utf-8")
+    page = render(args.folder, args.trace, args.choices, args.scores, args.windows)
+    (args.folder / "report.html").write_text(page, encoding="utf-8")
