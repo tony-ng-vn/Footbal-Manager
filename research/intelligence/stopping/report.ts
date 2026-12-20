@@ -6,6 +6,7 @@ import { passOptions, passStart } from '../../../src/pass-scenarios.ts'
 import { decisionTicks, recordPossession } from '../../../src/possession.ts'
 import { TICK_HZ } from '../../../src/types.ts'
 import { forward, type Network } from '../../../src/pass-model.ts'
+import { attemptPower } from '../power/attempt.ts'
 import { forecastTrial } from '../../../src/forecast-trial.ts'
 import { defenseFor, trainingRuns } from '../../../src/stopping.ts'
 import { scanTimings } from '../../../src/timing-traces.ts'
@@ -36,10 +37,16 @@ const plays = trainingRuns.map(run=>scanTimings(seed,run))
 const example = plays[trainingRuns.indexOf(defenseFor(seed))]
 for (const play of plays) assert.deepEqual(play.x[0],example.x[0])
 const trial = forecastTrial(seed,'Watch #3')
+const stronger = attemptPower(passStart(seed),defenseFor(seed))
+assert.equal(stronger.reader.swing,10.5)
+assert.equal(stronger.tick,0)
+assert.equal(stronger.end.control,'home-7')
+assert.equal(stronger.end.touches[1].player,'home-7')
+const power = load('research/intelligence/power/results/body-260000')
+const others = load('research/intelligence/power/results/comparison').summaries
 // A still diagram from each physical replay. Rotate to put the pass line
 // horizontally and trim the long loose-ball path at the edge of the picture.
-function diagram(slot:number) {
-  const frames = recordPossession(passStart(seed),passOptions(decisionTicks[slot],defenseFor(seed)))
+function diagram(slot:number, frames = recordPossession(passStart(seed),passOptions(decisionTicks[slot],defenseFor(seed)))) {
   const player = (i:number, shirt:number) => frames[i].frame.players.find(p=>p.number===shirt)!
   const ball = frames[0].frame.ball
   const mate = player(0,7)
@@ -67,7 +74,7 @@ function diagram(slot:number) {
   return {passer:plot(player(index,8)), receiver:plot(mate), track, path}
 }
 const scenario = {
-  diagrams:[0,1,2].map(diagram),
+  diagrams:[diagram(0),diagram(2),diagram(0,stronger.trace)],
   seed, selected:trial.selected, runs:plays.map(r=>r.y.join('')),
   outcomes:example.outcomes.map(o=>[round(o.kickTime!),o.clean?'clean':o.received?'rebound':
     o.intercepted?'defender':o.loose?'loose':'passer']),
@@ -107,7 +114,7 @@ for (const s of snapshots.slice(1)) {
   assert.equal(s.stops[seed-110000],0)
 }
 assert.equal(steps.length,audit.batches+1)
-const summary = {groups,transfer,scenario,controls,audit,bce:snapshots.map((s:{bce:number})=>round(s.bce))}
+const summary = {power:power.counts,others:[others.power,others.update],groups,transfer,scenario,controls,audit,bce:snapshots.map((s:{bce:number})=>round(s.bce))}
 const payload = JSON.stringify(summary).slice(0,-1) + ',"steps":[\n' + steps.map(s=>JSON.stringify(s)).join(',\n') + '\n]}'
 const html = readFileSync('results.html','utf8')
 const marker = /(<script id="data" type="application\/json">)[\s\S]*?(<\/script>)/

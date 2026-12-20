@@ -38,3 +38,63 @@ We trained two versions of #8 and tested the same 8,000 new plays. Both could st
 * Starting at the first available moment completed 4,593. We deliberately removed the first two start times for **both** players here. Do not compare these counts with the 8,000 earlier starts where the player could go immediately.
 
 [Measurements](results/early.json) · [Data collection](early.ts) · [Training code](early.py)
+
+## Reproduce the results
+
+The [standalone report](../../../results.html) works without a server. It uses physical replays for the example and measured training updates for the charts. The newer [kick strength experiment](../power/README.md) gives #8 one more choice at the same instant. Match Lab still uses the timing model on its own.
+
+Run from the repository root in Bash with Node 24 and Python 3.12. For training, prepare the isolated Python environment **during online setup** or from a populated uv cache. Keep `research/intelligence/.venv` and the uv cache in the snapshot. The browser does not need these packages.
+
+```bash
+source cloud/env.sh
+lab=research/intelligence/stopping
+py=research/intelligence/.venv/bin/python
+data=artifacts/stopping
+test -x "$py" || uv venv --python python3 research/intelligence/.venv
+uv pip install --python "$py" -r research/intelligence/requirements.txt
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+```
+
+The [simulation runner](../../../simulation-engine/README.md) writes the practice and validation data. A clean run here took 84 seconds. A repeat from its local cache took 1.73 seconds and returned identical inputs and labels. Those times cover collection only. Hardware and competing jobs matter.
+
+```bash
+node simulation-engine/run.ts --matched
+node "$lab/calibrate.ts"
+"$py" "$lab/train.py" --data "$data/data.json" --out "$data/repeated-17" --live --interval 0
+"$py" "$lab/audit.py"
+cmp "$data/audit.json" "$lab/results/audit.json"
+```
+
+The `--live` flag records every weight update for the audit. Setting the interval to zero removes the viewing delay. This replaces the local run in `repeated-17`. Keep a separate directory for other training runs. The [800 validation replays](results/scores-validation.json) are separate from the primary tests.
+
+The forecast also needs measurements of the gap between the boot and ball. These use full physical traces and are **additional** to the runner's cached inputs. Collect once and reuse while physics, observations and labels remain unchanged. To fit on cached measurements, start with the three seed commands.
+
+```bash
+printf '%s\n' 101000 102000 103000 104000 | xargs -P 4 -I{} node "$lab/clearance.ts" {} 1000
+printf '%s\n' 17 41 73 | xargs -P 3 -n 1 "$py" "$lab/forecast.py" --seed
+"$py" "$lab/fit_choice.py"
+cmp "$data/policy.json" "$lab/results/policy.json"
+```
+
+Recheck the frozen model against the same official starts. The comparison script also verifies every sighting and the final reception against the physical replay.
+
+```bash
+printf '%s\n' 200000 202000 204000 206000 210000 220000 230000 | xargs -P 4 -n 1 node "$lab/confirm-worlds.ts"
+for group in primary long intermediate matched; do
+  node "$lab/confirm.ts" "$group"
+  cmp "$data/confirmation/$group.json" "$lab/results/confirmation/$group.json"
+done
+```
+
+The two optional follow-ups test transfer to other timings and the value of an earlier observation.
+
+```bash
+printf '%s\n' 101000 102000 103000 104000 | xargs -P 4 -I{} node "$lab/clearance.ts" {} 1000 --intermediate
+printf '%s\n' 17 41 73 | xargs -P 3 -n 1 "$py" "$lab/forecast.py" --wide --seed
+"$py" "$lab/fit_choice.py" --wide
+printf '%s\n' original added unseen | xargs -P 3 -n 1 node "$lab/transfer.ts"
+node "$lab/early.ts"
+"$py" "$lab/early.py"
+```
+
+To regenerate the embedded numbers in the tracked report after recording the original training run, use `node research/intelligence/stopping/report.ts`. It also reads the checked-in power comparison. Changing a model, a data source or the physics requires new evaluation openings.

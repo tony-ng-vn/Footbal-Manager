@@ -18,6 +18,8 @@ installation for an unchanged Node version and intact top-level dependencies
 with matching manifests. Run setup again for a forced refresh. Use setup online
 after changing dependencies. The cached tools do not cover arbitrary new packages.
 
+For optional CPU pass training, run the [isolated Python setup](../research/intelligence/stopping/README.md#reproduce-the-results) while the network is available. It also needs download.pytorch.org for the Linux CPU wheels. Keep research/intelligence/.venv in that snapshot. The standard viewer setup skips this larger install.
+
 Every script sources env.sh. For interactive Bash add this line to ~/.bashrc
 if writable, or source it in each agent shell.
 
