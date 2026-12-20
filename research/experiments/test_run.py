@@ -13,6 +13,14 @@ from protocol import PILOT, save, seal
 
 
 class WorkflowTest(unittest.TestCase):
+    def test_archive_without_git_uses_its_local_reservations(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \
+                patch.object(run.subprocess, "run", side_effect=FileNotFoundError):
+            self.assertEqual(run.ledger(), run.RUNS / "holdouts.json")
+            Path(tmp, ".git").touch()
+            with self.assertRaises(FileNotFoundError):
+                run.ledger()
+
     def test_replay_requires_the_published_plan_and_exact_weights_without_training(self):
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
             plan = json.loads(PILOT.read_bytes())
@@ -57,7 +65,16 @@ class WorkflowTest(unittest.TestCase):
                                       validate_only=True, max_seconds=60)
             # The final two groups are stubs. Only development samples are simulated.
             with patch.object(run, "RUNS", root), patch.object(run, "ledger", return_value=root / "used.json"):
-                preview = run.run(args)
+                with patch.object(run, "worker", side_effect=TimeoutError):
+                    with self.assertRaises(TimeoutError):
+                        run.run(args)
+                args.resume = True
+                args.validate_only = False
+                # A bare resume after an interrupted validation must still stop for review.
+                with patch.object(run, "seal", side_effect=AssertionError("Premature final evaluation")):
+                    preview = run.run(args)
+                    preview.unlink()
+                    self.assertEqual(run.run(args), preview)
                 self.assertEqual(preview, folder / "validation.json")
                 validated = json.loads(preview.read_bytes())
                 self.assertEqual(set(validated["groups"]), {"validation"})
@@ -70,9 +87,6 @@ class WorkflowTest(unittest.TestCase):
                 self.assertEqual(frozen["control"]["cue"], "current")
                 self.assertEqual((frozen["model"]["mode"], len(frozen["model"]["weights"]["w1"][0])),
                                  ("direct", 7))
-                args.resume = True
-                args.validate_only = False
-
                 # Check runtime and baseline before reserving final starts.
                 with patch.object(run, "worker", side_effect=ValueError("changed simulator")):
                     with self.assertRaisesRegex(ValueError, "changed simulator"):
@@ -92,8 +106,8 @@ class WorkflowTest(unittest.TestCase):
                     target = run.run(args)
                     self.assertEqual(calls.call_count, 3)
                     result = json.loads(target.read_bytes())
-                    self.assertEqual(result["resources"]["attempts"], 3)
-                    self.assertEqual(result["resources"]["interrupted"], 1)
+                    self.assertEqual(result["resources"]["attempts"], 4)
+                    self.assertEqual(result["resources"]["interrupted"], 2)
                     self.assertEqual(result["fingerprint"], validated["fingerprint"])
                     target.unlink()
                     self.assertEqual(run.run(args), target)
@@ -106,6 +120,14 @@ class WorkflowTest(unittest.TestCase):
                 self.assertEqual(before, (folder / "data.json").read_bytes())
 
     def test_different_scoring_rules_cannot_reuse_a_frozen_policy(self):
+        source = run.signature()
+        for path in run.RESULTS.glob("*/summary.json"):
+            saved = json.loads(path.read_bytes())
+            physics = saved["data"]["physics"]
+            method = saved["claim"]["method"]
+            self.assertEqual(run.scoring_method(source, physics), method)
+            self.assertNotEqual(run.scoring_method(source + "x", physics), method)
+            self.assertNotEqual(run.scoring_method(source, physics + "x"), method)
         with tempfile.TemporaryDirectory() as tmp:
             plan = json.loads(PILOT.read_bytes())
             path = Path(tmp) / "ledger.json"

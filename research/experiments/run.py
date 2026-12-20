@@ -29,6 +29,14 @@ def signature():
     return digest({str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources})
 
 
+def scoring_method(source, physics):
+    # Exact reviewed pairs only. A coordinator fix can preserve the evaluation
+    # while a changed source hash still blocks incompatible training resumes.
+    method = digest([source, physics])
+    equivalent = json.loads((HERE / "results/methods.json").read_bytes())
+    return equivalent.get(method, method)
+
+
 def record(path, value):
     if path.exists():
         if json.loads(path.read_bytes()) != value:
@@ -55,10 +63,10 @@ def interpretation(groups):
 def ledger():
     # Local worktrees share one atomic reservation. Exported result records
     # carry the same protection to other clones after review and publication.
-    git = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=ROOT,
-                         capture_output=True, text=True)
-    if git.returncode:
+    if not (ROOT / ".git").exists():
         return RUNS / "holdouts.json"  # source archive without Git metadata
+    git = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=ROOT, check=True,
+                         capture_output=True, text=True)
     return (ROOT / git.stdout.strip()).resolve() / "football-research/holdouts.json"
 
 
@@ -108,7 +116,7 @@ def replay(plan, deadline):
     saved = json.loads(path.read_bytes())
     frozen = json.loads((folder / "frozen.json").read_bytes())
     physics = saved["data"]["physics"]
-    method = digest([signature(), physics])
+    method = scoring_method(signature(), physics)
     if reservation(plan, digest(frozen), method) != saved["claim"]:
         raise ValueError("The plan, frozen model or scoring method differs from the published study")
     for group, first in splits(plan).items():
@@ -163,8 +171,19 @@ def run(args):
                 save(path, dict(stages=done, checksum=digest(done)))
             return done[name]
 
-        if preview and (folder / "claim.json").exists():
+        claimed = (folder / "claim.json").exists()
+        if preview and claimed:
             raise ValueError("Final evaluation already started. Use --resume without --validate-only.")
+        if preview:
+            stage("review", lambda: True)
+        elif not claimed and done.get("review"):
+            # A bare resume after interruption must first deliver the review
+            # requested by --validate-only, even if the export went missing.
+            validation = folder / "validation.json"
+            if "preview" not in done or not validation.is_file():
+                preview = True
+            else:
+                record(validation, done["preview"])
         export = "validation" if preview else "summary"
         checkpoint = "preview" if preview else "summary"
         summary = folder / f"{export}.json"
@@ -219,7 +238,7 @@ def run(args):
                     raise ValueError("Research code changed during the run")
                 timing("check", simulator=data["simulator"], baseline=frozen["baseline"])
                 published = [json.loads(f.read_bytes())["claim"] for f in RESULTS.glob("*/summary.json")]
-                method = digest([source, data["physics"]])
+                method = scoring_method(source, data["physics"])
                 claim = seal(ledger(), plan, fingerprint, method=method, published=published)
                 record(folder / "claim.json", claim)
                 groups["primary"] = evaluate("primary")

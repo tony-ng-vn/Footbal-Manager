@@ -67,6 +67,13 @@ Resuming through validation and then final evaluation reproduced the original ch
 An earlier interrupted fit also resumed from one saved training epoch.
 These repeats add no new statistical evidence.
 
+After a recovery review we made an interrupted validation-only run stop at validation even if `--resume` omits the original flag.
+An actual one-second interruption followed by a bare resume returned 299 of 400 with no final claim.
+The [method record](results/methods.json) associates the exact combined source and physics digest of that coordinator revision with the published method.
+The training, observations, selection, scoring and stored claims are unchanged.
+Both published studies replayed with identical group scores and examples.
+The separate source digest for training resumes remains strict.
+
 ### Cross-platform replay
 
 At `3413a88` we repeated the pilot through validation in a local, offline Debian 13.8 x86-64 guest with one emulated CPU, Node 24.13.0 and Python 3.12.13.

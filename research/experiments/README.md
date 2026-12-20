@@ -53,12 +53,16 @@ Training uses one CPU thread.
 Use `--max-seconds N` to change the time limit up to 3,600 seconds.
 Exit 124 means the time budget expired.
 Add `--resume` to the same command to reuse completed stages, cached simulation blocks and saved optimizer state.
+An interrupted validation-only run still stops at validation when resumed.
+After reviewing the exported validation scores, use `--resume` without `--validate-only` to proceed.
 Keep the runtime, code and plan unchanged when resuming.
 Use `--repeat NAME` for a new fit and `--no-report` for JSON only.
 
 Before the first final score, Git worktrees reserve both ranges in the common Git directory under `football-research/holdouts.json`.
 Source archives use `artifacts/experiments/holdouts.json`.
 Only the same study, method and frozen policy may repeat those starts.
+The [method record](results/methods.json) ties the exact revision of the recovery fix to the original scoring method.
+Changes to the physics or evaluation code require fresh final groups.
 Separate clones see each other's reservations after the records are committed and shared.
 CPU implementations can give slightly different fitted weights.
 Use `--replay` to verify the published scores in that case.
@@ -90,6 +94,7 @@ The resulting file opens offline without JavaScript.
 | Does another look help? | The [Experiment 002 forecast](../intelligence/stopping/README.md) gained 123 of 8,000 over immediate play but only five over its opening plan. Keep those comparisons separate. |
 | Do small models improve timing? | The [pilot](results/timing-pilot/summary.json) changed no final receptions. [Paired targets](results/paired-targets/validation.json) and [imitation](results/copy-opening/validation.json) stopped at validation. |
 | Can projected motion help? | The [matched student](results/project-distance/summary.json) gained seven of 4,000 and lost two of 3,000 on unfamiliar reactions. Neither change was conclusive. |
+| Can one delay help and hurt? | On [identical openings](protocol.md#contact-results), a different response reversed the value of waiting on five of 31 delayed student plans. Check whether another delay works for both responses. |
 | Can we take fewer sightings? | [Sparse attention](../intelligence/perception/README.md) saved about 19% of sightings and reversed eight receptions across two conditions. Keep the original reader. |
 | Can a player retain a useful habit? | [Saved experience](../experience/README.md) gained 28 over pooled practice and cost 101 versus immediate play after an opponent switch. Test changes of opponent before promoting habits. |
 | Does the support foot hold? | [Lower grip](../body/transfer/README.md) increased sliding and reduced successful step recoveries from 12 to 10 of 12. Keep the full body offline. |
