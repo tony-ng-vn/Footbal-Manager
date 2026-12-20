@@ -1,0 +1,7 @@
+{
+  "status": "done",
+  "at": "2026-12-20T11:42:24Z",
+  "branch": "feat/stadium-turf",
+  "head": "bc2266b63690e55a60039dd78c9555557b298d1c",
+  "text": "Reviewed #79 merged bc2266b63690e55a60039dd78c9555557b298d1c, tested tree 55c0941. To pick up just the fix on integration/eleven cb8280c use src/body/contacts.ts from 55c0941, plus tests/body.test.ts for the new regressions. Both 1020080 and cb8280c isolated overlays passed npm run test:eleven -- --seed=42 through tick 599 with all 62 events. Two synchronized full-field pairs (d36 + #76 both sides, misses and contested touch) across 160 sideline and Broadcast samples including reverse seeks have identical recorded state, ball, camera and draw counts. Small games retained 679 contacts and 214 no-contact cases, min clearance 129.57 mm. More results in 0004. No blocker. Next is an isolated material comparison on cb8280c + 55c0941, seed 42 ticks 668-828 on the full pitch, then close anatomy review. No scene, interface or gameplay changes planned."
+}
