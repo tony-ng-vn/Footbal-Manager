@@ -10,7 +10,7 @@ type Mode = { shadow: true } | { replace?: string }
 
 // The stream supplies the same native motor and physical inputs to both
 // controllers. A shadow never supplies an intention to the motor.
-export function* play(config: Fixture, focal: Team, ticks: number, mode: Mode) {
+export function* play(config: Fixture, focal: Team, ticks: number, mode: Mode, policy = glance) {
   const fixture = structuredClone(config)
   let inputs: Sight[] = [], actual: Decision[] = [], shadows = new Map<string, Decision>()
   function squad(side: Team): Brain {
@@ -19,7 +19,7 @@ export function* play(config: Fixture, focal: Team, ticks: number, mode: Mode) {
     const alternate = side === focal && ('shadow' in mode || mode.replace)
       ? players(fixture, side, 'shadow' in mode
         ? (view, plan) => { shadows.set(view.self.id, { view, plan }) }
-        : record, glance)
+        : record, policy)
       : undefined
     return () => {
       const decide = parent(), compare = alternate?.()

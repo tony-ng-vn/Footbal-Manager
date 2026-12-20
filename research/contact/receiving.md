@@ -53,7 +53,7 @@ mkdir -p artifacts/contact
 d=$(mktemp -d artifacts/contact/receipt-XXXXXX)
 git archive "$rev" src package.json | tar x -C "$d"
 mkdir -p "$d/research/contact"
-cp research/contact/{drills.ts,recorder.mjs,closing.mjs,receiving.mjs,receipt.mjs} "$d/research/contact/"
+cp research/contact/*.{mjs,ts} "$d/research/contact/"
 (
   cd "$d" || exit 1
   for set in challenge rolling initial varied; do
