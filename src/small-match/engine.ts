@@ -49,7 +49,13 @@ export type MatchState = {
   pending?: Placement, restart?: Restart, ball: Ball, last?: MatchEvent,
   restrictedPlayer?: string, settled?: number, control?: string, eventCount: number
 }
-type Branch = { from?: MatchState, before?: (state: MatchState) => void }
+type Branch = {
+  from?: MatchState
+  before?: (state: MatchState) => void
+  // Optional live samples after a complete 120 Hz step. Keep these copies
+  // out of ordinary replays and separate from the six players' observations.
+  inspect?: (step: number, ball: Ball, boots: Boot[], players: Runner[]) => void
+}
 
 function startMatch(seed: number): MatchState {
   const opening = seed & 1 ? 1 : 0
@@ -145,6 +151,8 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
       // The drill's diagnostic needs both a prior touch and sustained proximity.
       // Neither a control event nor losing control changes the ball's motion.
       if (!last) continue
+      branch?.inspect?.(step + 1, { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } },
+        boots.map(b => ({ ...b })), players.map(p => ({ ...p })))
       const p = players.find(q => q.id === last!.player)!
       const close = ball.position.z < .12 && distance(p, ball.position) < .85 &&
         Math.hypot(p.vx - ball.velocity.x, p.vy - ball.velocity.y) < 1.6
