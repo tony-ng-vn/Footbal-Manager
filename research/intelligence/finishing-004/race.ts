@@ -7,6 +7,7 @@ import { moments } from './transfer.ts'
 
 type Row = {
   seed: number, hit: boolean, powered: boolean, first: boolean, direct: boolean,
+  contacts: number, shortestRepeat: number,
   mine: number, theirs: number | null,
   trueMine: number, trueTheirs: number
 }
@@ -26,8 +27,18 @@ function openings(start: number, games: number) {
       const { players, ball: physical } = shot.cp.state
       const trueMine = gap(players[shot.point.index], physical.position)
       const trueTheirs = Math.min(...players.filter(p => p.team !== self.team).map(p => gap(p, physical.position)))
-      const { hit, powered, first, direct } = attempt(shot, actor, false)
-      rows.push({ seed, mine, theirs, trueMine, trueTheirs, hit, powered, first, direct })
+      let contacts = 0, last = -Infinity, shortestRepeat = Infinity
+      const { hit, powered, first, direct } = attempt(shot, actor, false, replay => {
+        for (const e of replay.events) {
+          if (e.kind === 'goal' || e.kind === 'out' || e.kind === 'restart') break
+          if (e.kind === 'touch' || e.kind === 'strike') contacts++
+          if (e.kind === 'strike') {
+            shortestRepeat = Math.min(shortestRepeat, e.time - last)
+            last = e.time
+          }
+        }
+      })
+      rows.push({ seed, mine, theirs, trueMine, trueTheirs, hit, powered, first, direct, contacts, shortestRepeat })
     }
   }
   return rows
@@ -77,7 +88,16 @@ export function assess(rows: Row[], start: number, games: number) {
     passive: goals.filter(r => r.hit && !r.powered).length,
     afterPlan: goals.filter(r => !r.hit).length,
   }
-  return { start, games, n: rows.length, unknown: rows.length - known.length, goalStarts,
+  // Direct goals exclude every other runner's touch. The contact record
+  // starts at the shot decision and stops at the first exit or goal.
+  const shortest = Math.min(...goals.map(r => r.shortestRepeat))
+  const goalContacts = {
+    single: goals.filter(r => r.contacts === 1).length,
+    singlePoweredDuringPlan: goals.filter(r => r.contacts === 1 && r.powered).length,
+    most: Math.max(0, ...goals.map(r => r.contacts)),
+    shortestRepeatSeconds: Number.isFinite(shortest) ? shortest : null,
+  }
+  return { start, games, n: rows.length, unknown: rows.length - known.length, goalStarts, goalContacts,
     closer: outcomes(true), levelOrBehind: outcomes(false), hit: rank('hit'), first: rank('first'), direct: rank('direct') }
 }
 

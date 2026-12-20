@@ -24,7 +24,7 @@ export function adjustStep(view: Belief, intent: Intent, h: number): Intent {
   return { ...intent, target: { x: intent.target.x + k * dx, y: intent.target.y + k * dy } }
 }
 
-export function attempt(shot: Moment, net: Actor, adjust: boolean) {
+export function attempt(shot: Moment, net: Actor, adjust: boolean, inspect?: Parameters<typeof replayShot>[2]) {
   let request = false, aligned = false, prepared = false, hit = false, powered = false
   let stop = -1, contact: number | undefined, nearest = Infinity, maxChange = 0
   let firstRequest: number | undefined, firstReady: number | undefined, maxPrepared = 0
@@ -41,6 +41,7 @@ export function attempt(shot: Moment, net: Actor, adjust: boolean) {
     maxChange = Math.max(maxChange, d)
     return changed
   }, (replay, through) => {
+    inspect?.(replay, through)
     stop = through + 1
     const event = replay.events.find(e => e.kind !== 'control')
     if (event && event.time < stop / TICK_HZ && (event.kind === 'strike' || event.kind === 'touch')) {

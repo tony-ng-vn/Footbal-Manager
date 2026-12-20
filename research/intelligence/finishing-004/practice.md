@@ -84,6 +84,57 @@ The training label allows the same player to score after their learned movement 
 
 For example, in game 6045052 at tick 935, home 9 began the movement at 46.750 s, handed back control at 46.800 s and struck the ball at 47.276 s. That goal counts under the original 4.8 s rule. On the second panel, even the 114 goals with an early powered contact exceed the equal-practice player's 67 total direct goals. Multiple touches by the same shooter are possible. These counts cannot prove which touch caused a goal or how the player would perform under a different reward.
 
+### Could bursts of contact explain the goals?
+
+Check the sequence from each decision to the direct goal. Count only physical touches and strikes. The [match audit](../../small-match/evaluation/events.ts) flags four contacts within 100 ms. It also checks for successive powered strikes by the same player within 100 ms. A control marker adds no physical contact.
+
+| Openings | Goals | One contact | One powered strike during the learned plan | Goals with a contact burst |
+| ---: | ---: | ---: | ---: | ---: |
+| 459 | 62 | 58 | 57 | 2 |
+| 899 | 120 | 116 | 113 | 0 |
+
+On the larger set the longest scoring sequence contained three contacts. Even counting only the 113 single powered strikes within the plan, the match-trained player's total exceeds all 67 direct goals from equal drills. This conservative recount uses the same shots and keeps the original reward. The shortest gap between successive strikes in one scoring sequence was 1.355 seconds on the smaller set and 1.137 seconds on the larger one.
+
+The four multiple-contact goals in the smaller set had the following histories. Keep both warnings in the original total.
+
+| Seed and decision tick | First contacts in match seconds |
+| --- | --- |
+| 6045008 at 210 | Two strikes at 11.061 and 12.416. |
+| 6045012 at 710 | Five passive touches between 35.650 and 35.700. Burst warning. |
+| 6045051 at 313 | Four passive touches between 15.684 and 15.717, a fifth at 15.990, then a strike at 17.489. Burst warning. |
+| 6045061 at 313 | A touch at 15.799, then a strike at 16.553. |
+
+These counts describe contacts after the selected shot request only. A burst can occur before that request or elsewhere in the minute. The study does not test whether the underlying boot motion is realistic.
+
+<details>
+<summary>Inspect the four sequences</summary>
+
+Run after sourcing `cloud/env.sh` and setting `lab=research/intelligence/finishing-004`. The check of 120 saved successes from 78 games took 38.7 seconds elapsed and 38.3 CPU seconds. Repeating both complete panels with the added counts and strict TypeScript check took 93.6 seconds elapsed and 93.0 CPU seconds. The following four cases took 4.7 seconds on one reduced-priority worker. The ranking estimates were unchanged.
+
+```bash
+FINISHING_REV=b029c82a1bc9d2193959f70e5de95588d8360aa8 nice -n 19 node --import "./$lab/snapshot.mjs" --input-type=module - <<'JS'
+import {moments} from './research/intelligence/finishing-004/transfer.ts'
+import {attempt} from './research/intelligence/finishing-004/approach.ts'
+import {loadActor} from './research/intelligence/finishing-004/individual.ts'
+import {epsilon} from './research/small-match/evaluation/events.ts'
+import {strict as assert} from 'node:assert'
+const net=loadActor('research/intelligence/finishing-004/open-play.json','match').actor
+for(const [seed,tick] of [[6045008,210],[6045012,710],[6045051,313],[6045061,313]]) {
+ const shot=moments(seed).find(s=>s.point.tick===tick)
+ const r=attempt(shot,net,false,(replay,end)=>{
+  const goal=replay.events.findIndex(e=>e.kind==='goal')
+  const contacts=replay.events.slice(0,goal).filter(e=>e.kind==='touch'||e.kind==='strike')
+  assert(contacts.length>1&&contacts.every(e=>e.player===shot.first.self.id))
+  const burst=contacts.some((e,i)=>i>=3&&e.time-contacts[i-3].time<=.1+epsilon)
+  console.log(JSON.stringify({seed,tick,player:shot.first.self.id, contacts:contacts.map(e=>[e.kind,+e.time.toFixed(6)]),burst}))
+ })
+ assert.equal(r.direct,true)
+}
+JS
+```
+
+</details>
+
 ### Reproduce the rankings and timing counts
 
 The records used the original actor without the rejected adjustment. All 459 identities and contact, powered, first and goal flags matched the earlier records. The other 899 matched the published totals for first contacts and direct goals. These checks took 31.5 and 57.1 seconds elapsed (31.4 and 56.9 CPU seconds) with one worker. NumPy and TypeScript agreed on all six rankings and intervals when rounded to 0.001 percentage points. A repeat of the first panel printed identical results (29.4 seconds elapsed, 29.3 CPU seconds).
