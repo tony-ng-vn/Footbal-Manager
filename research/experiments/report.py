@@ -16,6 +16,8 @@ def interval(score, limit):
     low, high = bounds or (change, change)
     scale = 50 / limit
     label = f"[{points(low)}, {points(high)}]" if bounds else "No interval"
+    if not score["won"] and not score["lost"]:
+        label = "Same outcomes"
     tone = "gain" if change > 0 else "loss" if change < 0 else ""
     return f"""
     <span class="estimate {tone}">
@@ -38,51 +40,74 @@ def table(title, headings, rows):
     <thead><tr>{labels}</tr></thead><tbody>{"".join(body)}</tbody></table>"""
 
 
+def start_time(slot):
+    # Experiment 002 has eleven legal 100 ms slots plus a separate expiry.
+    return "Expired" if slot == 11 else f"{100 * slot:d} ms"
+
+
 def comparisons(group, fixed_slot):
     names = dict(immediate="Immediate", wait="Wait 100 ms", fixed=f"Best fixed ({100 * fixed_slot} ms)",
                  forecast="Frozen forecast", selected="Selected model")
     rows = []
     for key, label in names.items():
         score = group["scores"][key]
+        p = score.get("p")
+        exact = f"{p:.3g}" if p is not None and score["won"] + score["lost"] else "n/a"
         rows.append((label, score["received"], score["clean"], score["delayed"], score["expiry"],
-                     score["won"], score["lost"], points(score["delta"])))
+                     score["won"], score["lost"], points(score["delta"]), exact))
     html = table(f"Results on seeds {group['first']:d} to {group['first'] + group['n'] - 1:d}",
-                 ["Policy", "Received", "Clean", "Delayed", "Expired", "Rescued", "Lost", "Change (pp)"], rows)
+                 ["Policy", "Received", "Clean", "Delayed", "Expired", "Rescued", "Lost", "Change (pp)", "Exact p"], rows)
     html += """<p>Clean passes avoid a defender touch.
     The fixed delay comes from the selection set.
-    The actual defender reaction time stays hidden during play.</p>"""
+    The exact paired test counts only starts where the reception outcome differs from immediate play.</p>"""
     if group["examples"]:
         cases = []
+        labels = ["Seed", "Defender's prior run", "Immediate result", "Model start", "Model result"]
+        forecasts = any("forecast" in trial for trial in group["examples"])
+        if forecasts:
+            labels.extend(["Forecast start", "Forecast result"])
         for trial in group["examples"]:
-            # 20 Hz simulation ticks, 100 ms decision slots and a separate expiry.
-            slot = trial["slot"]
-            start = "Expired" if slot == 11 else f"{100 * slot:d} ms"
-            cases.append((trial["seed"], f"{50 * trial['runTicks']:d} ms", start,
-                          "Received" if trial["immediate"] else "Missed",
-                          "Received" if trial["selected"] else "Missed"))
-        html += table("Example decisions", ["Seed", "Defender's prior run", "Model start",
-                                            "Immediate result", "Model result"], cases)
+            case = [trial["seed"], f"{50 * trial['runTicks']:d} ms",
+                    "Received" if trial["immediate"] else "Missed", start_time(trial["slot"]),
+                    "Received" if trial["selected"] else "Missed"]
+            if forecasts:
+                case.extend([start_time(trial["forecastSlot"]) if "forecastSlot" in trial else "n/a",
+                             {True: "Received", False: "Missed"}.get(trial.get("forecast"), "n/a")])
+            cases.append(case)
+        html += table("Example decisions", labels, cases)
+        html += "<p>The defender's prior run duration stays hidden during play.</p>"
     return html
 
 
 def split(label, group, fixed_slot, limit):
     count = group["n"]
-    chosen = group["scores"]["selected"]
+    immediate = group["scores"]["immediate"]["received"]
 
-    def rate(key, name):
-        received = group["scores"][key]["received"]
-        return f"""<span><small>{name}</small><strong>{received/count:.2%}</strong>
-            <small>{received:,} / {count:,}</small></span>"""
+    def row(key, name):
+        score = group["scores"][key]
+        received = score["received"]
+        return f"""
+        <span class="entry">
+          <span>{name}</span>
+          <span>{received:,} <small>{received/count:.2%}</small></span>
+          <span><span class="gain">{score['won']:,}</span> / <span class="loss">{score['lost']:,}</span></span>
+          {interval(score, limit)}
+        </span>"""
 
     return f"""
     <details>
       <summary class="split">
-        <span><strong>{escape(label)}</strong><small>{count:,} starts</small></span>
-        {rate("immediate", "Immediate")}{rate("selected", "Selected")}
-        <span><small>Rescued / lost</small><strong>
-        <span class="gain">{chosen['won']:,}</span> / <span class="loss">{chosen['lost']:,}</span>
-        </strong></span>
-        {interval(chosen, limit)}
+        <span class="base">
+          <span><strong>{escape(label)}</strong><small>{count:,} starts</small></span>
+          <span><small>Immediate</small>{immediate:,} ({immediate/count:.2%})</span>
+        </span>
+        <span class="policies">
+          <span class="entry labels">
+            <small>Policy</small><small>Received</small><small>Rescued / lost</small><small>Change vs immediate</small>
+          </span>
+          {row("selected", "Selected")}
+          {row("forecast", "Frozen forecast")}
+        </span>
       </summary>
       <div class="more">{comparisons(group, fixed_slot)}</div>
     </details>"""
@@ -105,6 +130,19 @@ def curve(history, key, epoch, scales):
     <polyline points="{' '.join(line)}" />{marker}</svg>"""
 
 
+def selection(result):
+    candidates = result["candidates"]
+    chosen = next(c for c in candidates if c["name"] == result["selected"])
+    tied = sum(c["received"] == chosen["received"] and c.get("lost") == chosen.get("lost")
+               for c in candidates)
+    text = """The candidate with the most receptions wins.
+    Ties favor fewer losses against immediate play, then the declared order."""
+    if tied > 1 and "lost" in chosen:
+        text += (f"\n    With {tied} models tied at {chosen['received']:,} receptions and "
+                 f"{chosen['lost']:,} losses, {escape(chosen['name'])} won as the first listed among them.")
+    return text
+
+
 def training(result):
     samples = [s for c in result["candidates"] for s in c["history"]]
     last = max(s["epoch"] for s in samples)
@@ -123,6 +161,7 @@ def training(result):
         epoch, history = candidate["epoch"], candidate["history"]
         checkpoint = next(s for s in history if s["epoch"] == epoch)
         chosen = candidate["name"] == result["selected"]
+        losses = f"<small>{candidate['lost']:,} lost vs immediate</small>" if "lost" in candidate else ""
         graphs = "".join(f"""<span><small>{label}</small>
             {curve(history, key, epoch, scales)}<strong>{value(checkpoint, key)}</strong></span>"""
                          for key, label in metrics.items())
@@ -132,7 +171,7 @@ def training(result):
           <summary class="candidate">
             <span><strong>{escape(candidate['name'])}</strong>
               <small>{'Selected at' if chosen else 'Best at'} epoch {epoch:d}</small>
-              <small>{escape(candidate['mode'])}, seed {candidate['seed']:d}</small></span>
+              <small>{escape(candidate['mode'])}, seed {candidate['seed']:d}</small>{losses}</span>
             <span>{candidate['hidden']:d} hidden units
               <small>Batch of {candidate['batch']:d}</small>
               <small>Learning rate {candidate['lr']:g}</small></span>
@@ -146,12 +185,19 @@ def render(result: dict) -> str:
     groups = result["groups"]
     labels = {"primary": "Primary test", "unfamiliar": "Unfamiliar reactions", "validation": "Validation"}
     # Share a symmetric scale. Leave room when every policy ties.
-    scores = [group["scores"]["selected"] for group in groups.values()]
+    scores = [group["scores"][key] for group in groups.values() for key in ("selected", "forecast")]
     extent = max(abs(v) for s in scores for v in (s["ci95"] or [s["delta"]]))
     limit = max(1, ceil(100 * extent)) / 100
     comparisons_html = "".join(split(label, groups[key], result["fixedSlot"], limit)
                                for key, label in labels.items())
+    final = [groups[key] for key in ("primary", "unfamiliar")]
+    delayed = sum(g["scores"]["selected"]["delayed"] for g in final)
+    total = sum(g["n"] for g in final)
     data, resources = result["data"], result["resources"]
+    attempts, interrupted = resources.get("attempts", 1), resources.get("interrupted", 0)
+    costs = f"{attempts:d} measured attempts" if attempts > 1 else "one measured attempt"
+    if interrupted:
+        costs += f", including {interrupted:d} interrupted {'run' if interrupted == 1 else 'runs'}"
     trials, seconds = data["simulated"], data["seconds"]
     throughput = f"{trials/seconds:,.0f} trials/s" if trials and seconds else "Unavailable"
     return f"""<!doctype html>
@@ -175,41 +221,48 @@ def render(result: dict) -> str:
 </header>
 <main>
   <div class="intro">
-    <div><h1>Pass timing</h1><p>{escape(result['hypothesis'])}</p></div>
+    <div><h1>Pass timing</h1><strong>Hypothesis</strong><p>{escape(result['hypothesis'])}</p></div>
     <div class="decision"><strong>Selected model / {escape(result['selected'])}</strong>
-      <p>{escape(result['decision'])}</p></div>
+      <p>{escape(result['decision'])}</p>
+      <small>The model delayed the approach on {delayed:,} of {total:,} test starts.</small></div>
   </div>
   <section>
     <h2>Paired outcomes</h2>
-    <p>Each policy faces the same starts.
-    Success means #7 controls the first pass from #8.
-    Expand a row for baselines and decisions.</p>
+    <p>Success means #7 controls the first pass from #8.
+    The frozen forecast trained on 4,000 starts with multiple defender reactions.
+    Expand a row for details.</p>
     <div class="panel">{comparisons_html}</div>
-    <p>Changes compare the selected model with an immediate start, in percentage points (pp).
-    The center marks zero.
-    Lines show approximate paired 95% intervals on a scale from {-100*limit:.0f} to +{100*limit:.0f} pp.</p>
+    <p>Dots show changes from immediate play in percentage points (pp).
+    Lines show approximate paired 95% intervals for these fixed policies.
+    The scale runs from {-100*limit:.0f} to +{100*limit:.0f} pp.</p>
   </section>
   <aside><h2>Next test</h2><p>{escape(result['next'])}</p></aside>
   <section>
     <h2>Model selection</h2>
     <p>Models trained on {result['train']:,} starts.
-    A separate set of {result['selection']:,} starts determined the checkpoints before validation and final testing.</p>
+    Another {result['selection']:,} starts determined the selection before validation and final testing.
+    {selection(result)}</p>
     <div class="panel">{''.join(training(result))}</div>
     <p>Curves share a scale per metric from initialization to the final epoch.
-    Dots mark the best checkpoint for each model.
-    Loss is selection binary cross-entropy and can reflect different training targets.
+    Dots mark each model's checkpoint, chosen by receptions, then lower loss and earlier epoch.
+    Loss is binary cross-entropy on the selection set and can reflect different targets.
     Gradient shows the mean batch gradient norm (L2).
     Expand a model for every epoch.</p>
   </section>
   <section>
     <h2>Run cost</h2>
+    <p>Totals cover {costs}.
+    Wall time excludes report rendering.
+    CPU time covers all subprocesses.
+    Peak RSS shows the largest resident memory recorded for one subprocess.</p>
     <dl>
-      <div><dt>Elapsed</dt><dd>{resources['seconds']:.2f} s</dd></div>
+      <div><dt>Wall time</dt><dd>{resources['seconds']:.2f} s</dd></div>
       <div><dt>CPU time</dt><dd>{resources['cpuSeconds']:.2f} s</dd></div>
-      <div><dt>Peak memory</dt><dd>{resources['peakMiB']:.1f} MiB</dd></div>
+      <div><dt>Peak RSS</dt><dd>{resources['peakMiB']:.1f} MiB</dd></div>
       <div><dt>Simulation rate</dt><dd>{throughput}</dd></div>
     </dl>
-    <p>Training and selection data took {seconds:.3f} s with {data['workers']:d} workers.
+    <p>On the last attempt, collecting training and selection data took {seconds:.3f} s
+    with {data['workers']:d} {'worker' if data['workers'] == 1 else 'workers'}.
     The runner simulated {trials:,} new trials and reused {data['reusedRows']:,} cached rows.</p>
   </section>
 </main>
