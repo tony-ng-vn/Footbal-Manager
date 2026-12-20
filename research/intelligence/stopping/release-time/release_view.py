@@ -98,8 +98,8 @@ def render(folder):
     <div class="filters">
       <label>Outcome<select id="outcome">
         <option value="any">Every request</option>
-        <option value="late">Later than estimated at choice</option>
-        <option value="early">Earlier than estimated at choice</option>
+        <option value="late">Clean strike later than predicted</option>
+        <option value="early">Clean strike earlier than predicted</option>
         <option value="held">No pass after a plant</option>
         <option value="none">No plant and no pass</option>
       </select></label>
@@ -119,6 +119,7 @@ def render(folder):
     </div>
   </div>
   <p>Each bar in this example starts at the choice.
+  The early and late filters use the original choice estimate.
   The second prediction adds the time already spent approaching.
   A missing event has no measured delay.
   A pass strike alone tells us nothing about who received it.</p>

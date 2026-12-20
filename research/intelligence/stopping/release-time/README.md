@@ -70,6 +70,8 @@ A passive touch alone does not end this window.
 We assign no release time to a miss.
 
 The 134 windows with a pass covered 128 distinct strikes, including 42 distinct strikes in 45 short pressured windows.
+In 11 of these windows the original request ended before a later strike.
+That strike's boot speed can come from a different choice.
 No clean comparison counted a strike twice.
 Both clocks covered at least seven of eight openings per group and press, above the six-opening minimum.
 Each opening contributes four fixtures against the same unfamiliar squad.

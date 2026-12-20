@@ -40,7 +40,7 @@ const groups = {
   pressured: r => r.pressure > 0,
   all: () => true,
 }
-const delay = r => r.contact && r.contact.time - r.choice / 20 - r.estimated
+const delay = r => r.clean && r.contact.time - r.choice / 20 - r.estimated
 const outcomes = {
   any: () => true,
   late: r => delay(r) > 1e-8,
@@ -87,9 +87,13 @@ function inspect() {
   const scope = row.clean ? 'Both timing comparisons include this strike.' :
     row.requestClean ? 'An interruption during the approach excludes this strike from the choice comparison.' :
       'This request counts only toward coverage.'
-  $('outcomeText').textContent = (row.initial ? 'First request. ' : 'Repeat request. ') + scope
+  const ended = contact && !contact.held
+  const reason = ended ? 'This request ended before the strike. ' :
+    row.first?.kind === 'touch' ? 'A passive touch came first. ' : ''
+  $('outcomeText').textContent = (row.initial ? 'First request. ' : 'Repeat request. ') + reason + scope
   let power = 'Requested boot speed ' + speed(row.swing) + '.'
-  if (contact?.stroke) power += ' The boot reached ' + speed(contact.stroke.swing) + '.'
+  if (contact?.stroke) power += (ended ? ' At the later strike the boot reached ' : ' The boot reached ') +
+    speed(contact.stroke.swing) + '.'
   if (contact) power += ' The ball left at ' + speed(contact.speed) + '.'
   $('power').textContent = power
 }
