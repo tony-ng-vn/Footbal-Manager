@@ -55,3 +55,10 @@ It raised quick controls from 601 to 835 on the combined panel and 478 to 659 ag
 Both retention counts were unchanged.
 The larger gains of 0.7 and 1.0 gave more quick controls but lost 14 and 10 possessions respectively against the cutter, exceeding the limit of five.
 Advance 0.4 alone to validation.
+
+## Validation
+
+The [validation](results/touch-validation.json) passed with a gain of 19.70 points in quick control on the combined panel.
+The paired 95% interval was 17.79 to 21.61.
+The receiver retained five additional combined passes and two additional standard passes, out of 2000 on each panel.
+Keep the same 0.4 gain on the independent test.
