@@ -66,6 +66,11 @@ td,th { padding:6px; border-bottom:1px solid var(--line); font-weight:500 }
 th:first-child { text-align:left }
 thead { color:var(--muted); font-size:13px }
 .more p { font-size:13px }
+.history table { margin:20px 0; white-space:pre-line }
+.history caption { font-size:20px }
+.history tbody th { color:var(--lime) }
+.history td,.history th { padding-block:12px }
+.history tbody tr:nth-child(odd) { background:var(--panel) }
 aside { display:flex; align-items:baseline; gap:20px; margin-block:22px; padding-block:16px; border-block:1px solid var(--line) }
 aside h2 { color:var(--lime); white-space:nowrap; font-size:17px }
 aside p { margin:0 }
@@ -117,7 +122,8 @@ dd { font-size:21px }
   td { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px; font-size:13px }
   td::before { content:attr(data-label); color:var(--muted) }
   th:not([data-label="Policy"])::before { content:attr(data-label) " " }
-  table:nth-of-type(2) tr { grid-template-columns:1fr }
+  table:nth-of-type(2) tr,.history tr { grid-template-columns:1fr }
+  .history td,.history th { padding:3px 8px }
 }
 @media print {
   :root { --bg:white; --panel:white; --line:#bbb; --text:black; --muted:#454545; --lime:#216401; --loss:#9c2114; --blue:#154976 }

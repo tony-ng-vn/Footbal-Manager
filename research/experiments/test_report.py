@@ -48,6 +48,34 @@ class OfflineReport(unittest.TestCase):
             self.assertIn('data-label="Model start">Expired</td>', page)
             self.assertNotIn("1,100 ms", page)
 
+    def test_history_compares_full_fingerprints_and_seed_ranges(self):
+        def run(first, fingerprint):
+            def group(seed):
+                return dict(first=seed, n=10, scores=dict(selected=dict(received=6, delta=-.1)))
+            return dict(id="trial", selected="go", candidates=[dict(name="go", epoch=1)], train=40,
+                        selection=10, claim=dict(first=first, end=first+20), fingerprint=fingerprint,
+                        groups=dict(primary=group(first), unfamiliar=group(first+10), validation=group(1)),
+                        data=dict(seconds=.1, reusedRows=50), resources=dict(seconds=3))
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            key = "a" * 64
+            for index, record in enumerate([run(100, key), run(100, key), run(100, key[:-1]+"b"),
+                                            run(119, key), run(139, key)]):
+                folder = root / str(index)
+                folder.mkdir()
+                (folder / "summary.json").write_text(json.dumps(record))
+            target = root / "history.html"
+            subprocess.run([sys.executable, Path(__file__).with_name("report.py").resolve(), "--history",
+                            root, root / "0/summary.json", "--out", target], cwd=root, check=True,
+                           stdout=subprocess.DEVNULL)
+            page = target.read_text()
+            self.assertEqual(page.count("Repeat of run 1"), 1)
+            self.assertIn("Different policy", page)
+            self.assertIn("Overlaps run 1", page)
+            self.assertIn("Distinct final starts", page)
+            self.assertEqual(page.count("-10.00 pp"), 15)
+
 
 if __name__ == "__main__":
     unittest.main()
