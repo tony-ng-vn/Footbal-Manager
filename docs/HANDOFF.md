@@ -10,7 +10,9 @@ The [2v1 drill](../src/possession.ts) resolves decisions and contacts in the sim
 The 11v11 viewer still plays scripted motion.
 [Experiment 002](../research/intelligence/stopping/README.md) found a timing gain in that drill and a loss against unfamiliar reaction times.
 In the [earlier sighting test](../research/intelligence/stopping/results/early-transfer/README.md), remembering the opening at 200 ms gave no clear gain against unfamiliar reactions.
-Keep an immediate start available in any follow-up.
+With immediate starts available, an [earlier position](../research/intelligence/stopping/lead-in/README.md) gained 15 and lost eight net receptions in two unfamiliar groups of 20,000.
+Neither result established a gain.
+Keep the saved comparisons separate from gameplay.
 The [pilot workflow](../README.md#research-pilots) trains offline and leaves gameplay unchanged.
 The [projected student](../research/experiments/protocol.md#final-projection-result) gained seven passes on 4,000 familiar starts and lost two on 3,000 unfamiliar starts.
 Neither change established an advantage.
