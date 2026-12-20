@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { DT, RADIUS } from '../src/physics/types.ts'
+import { yieldToBall } from '../src/small-match/ankle.ts'
 import { simulate } from '../src/small-match/engine.ts'
 import { field, type Boot, type Brain, type Intent, type Motor, type Runner } from '../src/small-match/model.ts'
 import { firstExit } from '../src/small-match/rules/boundary.ts'
@@ -55,6 +56,28 @@ test('a boot one centimetre before the goal line saves the shot, one centimetre 
   assert.equal(late.exit?.kind, 'goal')
   assert.equal(late.contacts.length, 0)
   assert.equal(late.ball.position.x, line)
+})
+
+test('a squeeze yields both feet and only an off-centre ball escapes, independent of roster order', () => {
+  function squeeze(y: number, order: number[]) {
+    const zero = { x: 0, y: 0, z: 0 }
+    const players = order.map((sign): Runner => ({ id: String(sign), x: .566 * sign, y, vx: -6 * sign, vy: 0,
+      team: sign < 0 ? 0 : 1, number: 8, keeper: false, facing: sign < 0 ? 0 : Math.PI }))
+    const intents = players.map((p): Intent => ({ action: 'press', target: zero, facing: p.facing,
+      swing: 0, reason: 'Close down.' }))
+    const start = order.map((sign): Boot => ({ x: .216 * sign, y, swing: 0, phase: 0, plant: 1 }))
+    const end = start.map((b, i) => ({ ...b, x: b.x + players[i].vx * DT }))
+    const { ball, contacts } = stepBall({ position: zero, velocity: zero, spin: zero },
+      players, intents, { start, end, spent: new Set() }, 0)
+    yieldToBall(new Map(), end, ball)
+    assert.equal(contacts.length, 2)
+    for (const b of end) assert(Math.hypot(b.x - ball.position.x, b.y - ball.position.y) > .20)
+    return ball.velocity
+  }
+  assert.equal(squeeze(0, [1, -1]).x, 0)
+  const glancing = squeeze(.06, [1, -1])
+  assert(glancing.y < 0)
+  assert.deepEqual(squeeze(.06, [-1, 1]), glancing)
 })
 
 // A test double walks straight to a requested spot, then stays there.

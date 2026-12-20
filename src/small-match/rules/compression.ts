@@ -1,0 +1,45 @@
+import { impact } from '../../physics/strike.ts'
+import { RADIUS, type Ball, type Vec } from '../../physics/types.ts'
+
+export type Constraint = { index: number, strike: boolean, foot: Vec, normal: Vec }
+export const passive = { rebound: .31, friction: .08 }
+// The powered contact uses the same coefficients as physics/strike.ts.
+const powered = { rebound: .65, friction: .45 }
+const zero = { x: 0, y: 0, z: 0 }
+const add = (a: Vec, b: Vec, s = 1): Vec => ({ x: a.x + s*b.x, y: a.y + s*b.y, z: a.z + s*b.z })
+const size = (v: Vec) => Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z))
+
+// Resolve a cluster of contacts at one instant. Each boot sees the incident
+// ball plus all OTHER impulses. Update from the same previous velocities
+// so opposite kicks can cancel without either side getting the last word.
+export function coupled(initial: Ball, constraints: Constraint[]) {
+  const list = constraints.map(c => ({ c, v: zero, w: zero }))
+  let v = initial.velocity, w = initial.spin
+  // Relax the simultaneous proposals. This slow path only runs when at
+  // least two feet touch. Bound its work even for coincident boot centres.
+  const weight = 1.8 / list.length
+  for (let i = 0; i < 192 * list.length; i++) {
+    let nextV = initial.velocity, nextW = initial.spin, residual = 0
+    for (const p of list) {
+      const { foot, normal, strike } = p.c
+      const trial = { position: initial.position, velocity: add(v, p.v, -1), spin: add(w, p.w, -1) }
+      impact(trial, foot, normal, 0, strike ? powered.friction : passive.friction)
+      const dv = add(trial.velocity, v, -1), dw = add(trial.spin, w, -1)
+      residual = Math.max(residual, size(dv), RADIUS * size(dw))
+      p.v = add(p.v, dv, weight)
+      p.w = add(p.w, dw, weight)
+      nextV = add(nextV, p.v)
+      nextW = add(nextW, p.w)
+    }
+    v = nextV
+    w = nextW
+    if (residual < 1e-7) break
+  }
+  // Compress first, then return a common fraction of those impulses.
+  // Independent restitution targets can create energy in a trapped ball.
+  const e = constraints.every(c => c.strike) ? powered.rebound : passive.rebound
+  const velocity = add(v, add(v, initial.velocity, -1), e)
+  const spin = add(w, add(w, initial.spin, -1), e)
+  const changes = list.map(({ c, v }) => ({ ...c, change: add(v, v, e) }))
+  return { ball: { position: initial.position, velocity, spin }, changes }
+}
