@@ -71,6 +71,23 @@ Also inspect the original carry if exactly the same aim and swing are still avai
 Preserve the chooser's tie order.
 A different list of options does not imply a different winner.
 
+### When the age of a sighting matters
+
+For switches between carrying and passing, inspect the best carry in the earlier schedule.
+When that exact carry is available, check the recorded route risk using the archived projection and interception functions.
+Keep the ball path, preparation time and swing fixed for that calculation.
+For a rival present in both versions, the chooser uses age twice in this part of the calculation.
+Age restricts how far the opponent can be projected and also discounts the threat of a challenge.
+Use the earlier or later age independently for each of these two purposes, across the selected rivals together.
+Keep the other inputs of each combination fixed.
+An opponent present on just one side retains its actual age if present.
+Check that using the same age for both purposes recovers the measured risk.
+Record where the player expected each selected rival to be at the estimated touch.
+This describes the cost of a specific route.
+It does not assign a new score to the whole action or simulate the touch.
+
+## Limits
+
 The original actions and outcomes are known.
 This describes the scorer in the archived fixtures and tests no new controller, reception or timing benefit.
 Use development openings 78700000 through 78700007 only, both sides and press 0.64 and 0.86, one unfamiliar squad.
