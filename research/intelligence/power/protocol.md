@@ -13,3 +13,9 @@
 ## Coordination before confirmation
 
 A local feasibility check also tried 6, 12 and 13.5 m/s. Its best model scored 611 on the 800 development plays. The newly published [common adjustment adapter](../experiment-003/arena.ts) permits 7 to 11 m/s. Before testing any fresh openings we restricted the comparison to the three pilot strengths in this range, regenerated practice data with the shared adapter and refit all models. The other three strengths are excluded from confirmation. Check every shared label against the earlier implementation. Leave the production loop and Experiment 003 unchanged. This study chooses a single swing at commitment. It does not allow a later change during the run-up.
+
+## Locked choice before new starts
+
+The shared adapter reproduced all 62,400 overlapping attempts from the feasibility run, including the current observation, decision time and outcome flags. On validation, the best fixed swing was the existing 9 m/s with 579 receptions. Boosting from observations alone reached 594. Adding a simple estimate of where a coasting defender would cross the pass reached 603 (44 saved, 20 lost). Extra Trees reached 595. Lock the crossing recipe and the full [selection record](results/selection.json) including the training program digest. It chooses 10.5 m/s on 110010. This is a development example.
+
+As an additional realism check with the newly published [movement controls](../experiment-003/execution/motor.ts), replay the same choices when the signal to adjust begins only at the start of the approach, with the default reaction delay and rate limit. Compare with the same normal-strength baseline. No refitting. Measure how often the body has insufficient time to produce the requested swing. This is separate from testing the ability to choose the force.
