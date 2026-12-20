@@ -38,3 +38,28 @@ research/.venv/bin/python research/body/transfer/footing.py --bench
 Time one simulated second for 22 independent players in series, with alternating 30 N s pushes from either side at 0.4 s.
 Use the median of three runs after one warm-up.
 Include the controller and solver, excluding model setup, measurements, other players' contacts, the ball, tactics and graphics.
+
+## Result on the frozen trials
+
+Recovery gained six stable outcomes at the original grip and four at lower grip.
+It lost none against stance.
+Both controllers stayed stable at rest without a step.
+Each row averages the 12 pushes, excluding rest.
+The timing columns are separate 22-body measurements on one Apple M4 Pro core with Python 3.12.13 and MuJoCo 3.3.7.
+
+| Grip | Controller | Stable | RMS torque (N m) | Contact travel (cm) | Neither sole touching (ms) | CPU / wall (s) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 0.85 | Stance | 6/12 | 12.31 | 0.12 | 0.0 | 0.210 / 0.211 |
+| 0.85 | Recovery | 12/12 | 12.85 | 3.19 | 30.3 | 0.308 / 0.308 |
+| 0.30 | Stance | 6/12 | 11.77 | 0.12 | 0.0 | 0.205 / 0.205 |
+| 0.30 | Recovery | 10/12 | 16.92 | 12.89 | 85.3 | 0.437 / 0.441 |
+
+Both 39 N s recoveries failed at lower grip.
+Even at 27 N s, where stance already held, low-grip recovery accumulated 18.39 cm of contact travel and 86 ms with neither sole touching.
+A repeat produced identical printed results.
+As a separate check, computing contact speeds from world position Jacobians at 45,938 contact points reproduced the mean tangential speeds within 2e-15 m/s.
+
+These paired directions share six disturbances on one idealized body.
+The time for independent bodies gives only part of the cost of a match.
+Keep this model as an offline reference.
+Next compare standing and stepping with feedback from the support foot on new disturbances, checking sliding and effort alongside stability.
