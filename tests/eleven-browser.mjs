@@ -25,7 +25,12 @@ await withBrowser(async page => {
     window.Worker = class extends Worker {
       constructor(...args) {
         super(...args)
-        this.addEventListener('message', ({ data }) => {
+        this.addEventListener('message', event => {
+          const { data } = event
+          if (location.hash === '#slow' && data.first > 0) {
+            event.stopImmediatePropagation()
+            return
+          }
           if (data.error || log.end >= until) return
           if (data.first !== log.end + 1) throw new Error('Recording gap at tick ' + data.first)
           log.end += data.count
@@ -234,6 +239,16 @@ await withBrowser(async page => {
   assert.equal(await page.getAttribute('#match', 'data-state'), 'paused')
   assert.equal(await page.inputValue('#speed'), '8')
   await page.setViewportSize({ width: 1280, height: 800 })
+  await page.click('#replay')
+  await page.click('#play')
+  await page.click('#back')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  assert(Number(await seek.inputValue()) < 10 * TICK_HZ, 'Back skipped from the saved future tick')
+  assert.equal(await page.textContent('#replay'), 'Return')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await picture(20 * TICK_HZ, '1H')
+  assert.equal(await page.textContent('#replay'), 'Replay')
   await page.click('#back')
   await picture(10 * TICK_HZ, '1H')
 
@@ -326,6 +341,30 @@ await withBrowser(async page => {
   }
   assert.deepEqual(workers, ['/src/eleven/worker.ts'])
   recording = await page.evaluate(() => window.recording)
+  if (!full) {
+    // Stall only packet delivery in a fresh run. The original first packet
+    // and all user interaction still use the live controller.
+    await page.goto('/eleven.html?seed=' + fixture.seed + '&tick=0#slow')
+    await page.waitForSelector('#play')
+    await page.selectOption('#speed', '32')
+    await page.click('#play')
+    await page.waitForFunction(() => document.querySelector('#seek').valueAsNumber > 100)
+    await page.evaluate(async () => {
+      const clock = document.querySelector('#seek')
+      let before
+      do {
+        before = clock.value
+        await new Promise(requestAnimationFrame)
+      } while (clock.value !== before)
+    })
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering', 'Hidden wait at live edge')
+    assert.equal(await page.textContent('#announcement'), 'Preparing match')
+    await seek.press('End')
+    await page.click('#play')
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    assert.equal(Number(await seek.inputValue()), finish, 'Play discarded a pending seek')
+    assert.equal(await page.getAttribute('#match', 'data-state'), 'buffering')
+  }
 }, { width: 1280, height: 800 })
 
 // Run the generator fresh after closing Chromium. Only the display poses use Float32.

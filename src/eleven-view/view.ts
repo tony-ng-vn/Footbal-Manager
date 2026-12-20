@@ -60,7 +60,7 @@ function syncPlayback() {
   if (failed) return
   // A requested seek can outrun the simulation. Only the displayed last
   // frame ends the match, and moving away from it clears that state.
-  const state = drawn?.absolute !== Math.floor(at) ? 'buffering'
+  const state = drawn?.absolute !== Math.floor(at) || waiting() ? 'buffering'
     : drawn.absolute === finish ? 'finished' : paused ? 'paused' : 'playing'
   if (root.dataset.state !== state) root.dataset.state = state
 }
@@ -75,8 +75,11 @@ function pause(value: boolean) {
 }
 
 const playableThrough = () => archive.final ? archive.end : archive.end - lookahead
+const waiting = () => at > playableThrough() || (!paused && !hold && !archive.final && at === playableThrough())
 
 function go(tick: number, savedHold?: Hold) {
+  // Stepping forward to the saved frame behaves like reaching it at speed.
+  if (review && tick >= review.tick) return replay()
   at = clamp(tick)
   if (!inspector.hidden) {
     if (at <= playableThrough()) at = archive.traceTick(at)
@@ -354,7 +357,7 @@ function animate(now: number) {
       }
       if (changed || !ready) markGoals(now)
     }
-    const label = buffered < at ? 'Preparing match' : hold?.goal ? notice : review ? 'Replay' : hold ?
+    const label = waiting() ? 'Preparing match' : hold?.goal ? notice : review ? 'Replay' : hold ?
       'Half-time / Teams change ends' : at === finish ? 'Full time' : noticeUntil > now ? notice : ''
     // A banner can move the pitch without resizing it. Settle the layout
     // before projecting, without restarting a goal notice when it expires.
@@ -374,13 +377,13 @@ function animate(now: number) {
 
 function toggle() {
   closeInspection()
-  if (at >= finish) go(0)
+  if (at >= finish && drawn?.absolute === finish && !hold) go(0)
   pause(!paused)
 }
 
 function controls() {
   play.onclick = toggle
-  $('back').onclick = () => { if (review) replay(); go(at - 10 * TICK_HZ) }
+  $('back').onclick = () => go(at - 10 * TICK_HZ)
   camera.onchange = () => { closeInspection(); camera.blur() }
   speed.onchange = () => { wake(); speed.blur() }
   seek.max = String(finish)
