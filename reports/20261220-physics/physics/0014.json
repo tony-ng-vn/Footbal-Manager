@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T10:14:42.003Z",
+  "branch": "feat/three-continuity",
+  "head": "522c3c535a4be24197e0bad7a861870c9e18826c",
+  "text": "Confirmed 3 m/s press on both 522c3c5 and isolated integration/eleven 42c83755e3cc318e809d6b1b4d4b8fdee59902bf. At 0.38333 s roots reach 0.64 m apart, one ankle saturates at 0.29 m. Both travel 1.35 m/s and turf slows the trapped ball to about 1.30 m/s. Physical overlap grows to 80.503 mm at 1.6 s in 147/192 steps beyond tolerance. Both roster orders at 2 and 22 share exact events and 120/20 Hz paths. The only differences in those two raw pre-rounding impulse components are 1.78e-15 and 3.55e-15 N s. Sorting constraints by existing stable ID before coupled() in an isolated copy removes that difference across 40 starts, including recoil. No order change proposed to live play. Recoil reduces worst overlap to 15.69 mm but worsens 1.5 m/s braking 2.14 to 14.52 mm. Keeping it offline. Initial nice -n 16 node research/contact/squeeze.mjs recoil on 522c3c5 plus a2ab610cb4d49a3df40366dec3134d71c0fd9ae22c72d3ef3e596433973e1df1 failed comparing undefined vs missing JSON history. Fixed by comparing the saved representation, strict physical comparisons retained. Testing ankle range next in isolation."
+}
