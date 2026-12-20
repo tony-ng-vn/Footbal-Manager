@@ -35,16 +35,21 @@ export function publish(file: string, data: string) {
   renameSync(tmp, file)
 }
 
-// Fingerprint the simulation and label producers, including local edits.
-// Fitting a different policy or changing the UI leaves these trials valid.
-export function simulationFingerprint() {
-  const key = createHash('sha256').update([process.version, process.platform, process.arch].join('/'))
-  key.update(readFileSync(import.meta.filename))
+// A study can identify the same physical inputs and labels across hosts.
+export function physicsFingerprint() {
+  const key = createHash('sha256')
   for (const name of ['timing-traces', 'stopping', 'possession', 'pass-model', 'pass-scenarios',
     'random', 'types', 'physics/types', 'physics/shot', 'physics/strike', 'physics/motion']) {
-    key.update(readFileSync(new URL('../src/' + name + '.ts', import.meta.url)))
+    const source = readFileSync(new URL('../src/' + name + '.ts', import.meta.url))
+    key.update(name).update(hash('sha256', source))
   }
   return key.digest('hex')
+}
+
+// Cached bytes also depend on the runner implementation and the local runtime.
+export function simulationFingerprint() {
+  const key = createHash('sha256').update([process.version, process.platform, process.arch].join('/'))
+  return key.update(readFileSync(import.meta.filename)).update(physicsFingerprint()).digest('hex')
 }
 
 function cached(file: string): Opening[] | undefined {

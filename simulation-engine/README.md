@@ -35,8 +35,9 @@ The runner simulates only the missing openings and returns rows in seed order.
 Each opening retains its own kick count since a late attempt can end before a kick.
 
 The cache lives under `artifacts/stopping/cache/` and stays out of Git.
-Record `simulationFingerprint()` alongside experiment results to identify the Node version, platform, architecture and simulation sources used for the cache.
+Use `physicsFingerprint()` to identify the sources of the physical trials and labels across hosts.
 Include any new simulation dependency in that function.
+The stricter `simulationFingerprint()` cache key also includes the batch runner, Node version, platform and architecture.
 Changing the simulator or cache format requires a fresh collection.
 
 The latest legal start supplies all 11 observations before the player begins moving.
