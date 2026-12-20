@@ -10,11 +10,11 @@ import practice
 class PracticeTest(unittest.TestCase):
     def test_rebuild_only_stale_or_incomplete_practice_rows(self):
         rows = [{"sights": [1], "labels": [0]}]
-        with TemporaryDirectory() as d, patch.object(practice, "simulate", return_value=rows) as simulate:
+        with TemporaryDirectory() as d, patch.object(practice.study, "simulate", return_value=rows) as simulate:
             folder = Path(d)
 
             def read(source="original"):
-                return practice.cached(folder, source, 11, 1, 0)
+                return practice.study.cached(folder, source, 11, 1, 0)
 
             self.assertEqual(read(), (rows, 0))
             self.assertEqual(read(), (rows, 1))
