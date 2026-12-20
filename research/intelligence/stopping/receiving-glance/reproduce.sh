@@ -4,17 +4,19 @@ set -eo pipefail
 trace=
 mode=
 usage() {
-  echo "Usage: bash $0 [--options|--choices|--scores|--windows PATH/TO/openings.jsonl]" >&2
+  echo "Usage: bash $0 [--options|--choices|--scores|--windows|--execution PATH/TO/openings.jsonl]" >&2
   exit 2
 }
 if (( $# )); then
   [[ $# == 2 && -f "$2" ]] || usage
   mode=$1
+  # Each counting stage verifies all earlier stages with its own pinned code.
   case $mode in
-    --options) diagnostic=87b95e0dd84beaa79ef53ba926f3184ca113627f ;;
-    --choices) diagnostic=70e1e9054c5e6c02d41354fdcb7b538c5452b63f ;;
-    --scores) diagnostic=01448a57e7ed118082b22ce4f6356c5481dd98f4 ;;
-    --windows) diagnostic=cafb7a6585d7ea3835c089cff0c479368ecab61b ;;
+    --options)   stage=1 diagnostic=87b95e0dd84beaa79ef53ba926f3184ca113627f ;;
+    --choices)   stage=2 diagnostic=70e1e9054c5e6c02d41354fdcb7b538c5452b63f ;;
+    --scores)    stage=3 diagnostic=01448a57e7ed118082b22ce4f6356c5481dd98f4 ;;
+    --windows)   stage=4 diagnostic=cafb7a6585d7ea3835c089cff0c479368ecab61b ;;
+    --execution) stage=5 diagnostic=f537ad3964c8c763c61fce10dc5d1fd4c433aeed ;;
     *) usage ;;
   esac
   trace=$2
@@ -73,7 +75,7 @@ nice -n 10 node --single-threaded "$out/source/$lab/probes.ts"
 if [[ -n $trace ]]; then
   report=("$out" --trace "$trace")
   git archive "$diagnostic" -- "$lab/options" | tar -xf - -C "$out/source"
-  if [[ $mode != --options ]]; then
+  if (( stage >= 2 )); then
     report+=(--choices)
     git archive "$diagnostic" -- "$lab/choice" | tar -xf - -C "$out/source"
     factory=$out/source/src/eleven/decisions.ts
@@ -83,14 +85,14 @@ if [[ -n $trace ]]; then
     # Run a separate observer for each receiver on the original inputs.
     # The ordinary controllers and match never import this sibling.
     observe_choices() {
-      sed "s|^import { makeBrain } from '[.][.]/small-match/player[.]ts'$|import { makeBrain } from '../../$lab/choice/rank.ts'|" "$factory"
+      sed "s|^import { makeBrain } from '[.][.]/small-match/player[.]ts'$|import { makeBrain } from '../../$lab/choice/rank.ts'|" "$1"
     }
-    observe_choices > "$observer"
+    observe_choices "$factory" > "$observer"
     test "$(grep -Fxc "import { makeBrain } from '../../$lab/choice/rank.ts'" "$observer")" = 1
     nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/choice"/*.test.ts
   fi
-  if [[ $mode == --scores || $mode == --windows ]]; then
-    report+=("$mode")
+  if (( stage >= 3 )); then
+    if [[ $mode != --execution ]]; then report+=("$mode"); fi
     git archive "$diagnostic" -- "$lab/values" | tar -xf - -C "$out/source"
     meter=$out/source/src/small-match/value-probe.ts
     test ! -e "$meter"
@@ -98,27 +100,50 @@ if [[ -n $trace ]]; then
     record_values > "$meter"
     nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/values"/*.test.ts
   fi
-  if [[ $mode == --windows ]]; then
+  if (( stage >= 4 )); then
     git archive "$diagnostic" -- "$lab/windows" | tar -xf - -C "$out/source"
     nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/windows"/*.test.ts
+  fi
+  if (( stage >= 5 )); then
+    git archive "$diagnostic" -- "$lab/execution" | tar -xf - -C "$out/source"
+    git archive "$diagnostic" -- "$lab/choice/rank.ts" "$lab/options/tracks.ts" | tar -xf - -C "$out/glance"
+    alt_player=$out/glance/src/small-match/player.ts
+    alt_options=$out/glance/src/small-match/option-probe.ts
+    alt_observer=$out/glance/src/eleven/choice-probe.ts
+    test ! -e "$alt_observer"
+    test ! -e "$alt_options"
+    test "$(git hash-object "$alt_player")" = "$(git rev-parse "$new:src/small-match/player.ts")"
+    observe_choices "$decisions" > "$alt_observer"
+    test "$(grep -Fxc "import { makeBrain } from '../../$lab/choice/rank.ts'" "$alt_observer")" = 1
+    expose "$alt_player" chooseKick > "$alt_options"
+    nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/execution"/*.test.ts
   fi
   nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/options"/*.test.ts
   nice -n 10 node --single-threaded "$out/source/$lab/options/recount.ts" "$trace" "$out"
   check_sources
   nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/options.json'))" | cmp - "$lab/options/results.json"
-  if [[ $mode != --options ]]; then
-    observe_choices | cmp - "$observer"
+  if (( stage >= 2 )); then
+    observe_choices "$factory" | cmp - "$observer"
     nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/decisions.json'))" | cmp - "$lab/choice/results.json"
     echo "Read $out/decisions.json and inspect each decision in $out/choices.json"
   fi
-  if [[ $mode == --scores || $mode == --windows ]]; then
+  if (( stage >= 3 )); then
     record_values | cmp - "$meter"
     nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/scores.json'))" | cmp - "$lab/values/results.json"
     echo "Read $out/scores.json and inspect each option in $out/bids.json"
   fi
-  if [[ $mode == --windows ]]; then
+  if (( stage >= 4 )); then
     nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/timing.json'))" | cmp - "$lab/windows/results.json"
     echo "Read $out/timing.json and inspect all observation times in $out/windows.json"
+  fi
+  if (( stage >= 5 )); then
+    nice -n 10 node --single-threaded "$out/source/$lab/execution/check.ts" "$trace" "$out"
+    check_sources
+    observe_choices "$factory" | cmp - "$observer"
+    observe_choices "$decisions" | cmp - "$alt_observer"
+    expose "$alt_player" chooseKick | cmp - "$alt_options"
+    nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/contact.json'))" | cmp - "$lab/execution/results.json"
+    echo "Read $out/contact.json and inspect the original decisions in $out/execution.json"
   fi
   nice -n 10 python3.12 -B -S "$lab/explorer.py" "${report[@]}"
   echo "Open $out/report.html or inspect $out/options.json and $out/pairs.json"
