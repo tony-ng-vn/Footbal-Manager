@@ -2,9 +2,13 @@
 
 At [2fa2186](https://github.com/tony-ng-vn/Footbal-Manager/tree/2fa2186) the ball reached the recorded XY at **all 85** contacts in the seed 42 minute. The closest visible shoe still fell **25.5 cm short** on the median kick. The character owner's [event-driven reach](https://github.com/tony-ng-vn/Footbal-Manager/pull/53) cut the median absolute error to **1.5 mm**. The ball trajectory stayed identical.
 
+Those visual measurements used the original 145 mm display sphere. [The repeat after PR 58](trace.md#after-pr-58) checks the new 110 mm display and the solver separately, including gaps, overlaps and misses. Each new rig report records both radii in metres.
+
 The [audit](evidence.md) describes the different controllers. [Protocol](protocol.md) records the comparison and the starts set aside. Everything in this directory runs outside gameplay.
 
 [Full-size goals and the first 11v11 recording](eleven.md) compare controlled 22-runner drills with two unfulfilled requests and a double post rebound in autonomous play. [The exact solver trace](trace.md) separates preparation, motion, impulse and the visible boot.
+
+[The independent stroke experiment](stroke.md) makes the effective foot move at the velocity used in the impact. It removed the discrepancy and exposed a loss of power and direction. The experiment stays outside gameplay.
 
 ## Repeat
 

@@ -39,6 +39,16 @@ cp research/contact/{drills.ts,observe.ts,goal.mjs,eleven.mjs} "$d/research/cont
 (cd "$d" && nice -n 10 node research/contact/eleven.mjs)
 ```
 
+## Restart clearance and personal contact
+
+The original goal exercises deliberately use dimensions alone. [8ddd9df](https://github.com/tony-ng-vn/Footbal-Manager/tree/8ddd9dfe9b14daa071fa9efefbfdc6d5411514d6) adds markings and personal touch feedback to configured periods. Repeat the export above at that commit, including `restart.mjs` in the copy. In the export run `nice -n 16 node research/contact/restart.mjs`. This uses one process and controlled commands.
+
+* The original nine unmarked results remained byte-identical. On the marked pitch the wide shot earned the same goal kick at 1.80 s. Leaving the previous shooter in the area prevented release through 10 s. Giving the opponents the actual squad controller at the whistle led to a kick at 4.5606 s with two runners and 4.5595 s with 22.
+* With a marker's boot initially 1 mm clear of the stationary ball, the referee kept the ball still for all 141 frames of refusal. Immediate retreat and retreat after one second allowed contact at 3.172529 and 4.172529 s. All 24 reversed orders agreed across both teams, ends, roster sizes and three retreat timings.
+* The two-way contest retained the same eight ordered impulses. At tick 10 both players felt the contact in a configured period. Only the last player did in the legacy drill. All 224 saved continuations matched, including motor memory, frames, events and private contact flags. These probes have stateless command programs. A live controller would also require its own memory.
+
+**Earlier failure.** On [7caf75c](https://github.com/tony-ng-vn/Footbal-Manager/tree/7caf75c) an unmarked kick could go ahead at 0.672529 s with the marker still in place. Reversing the roster then produced 16 differences in 24 checks. In the first pair a vertical residual of about −4.5 × 10⁻¹⁸ m/s versus zero selected flight versus rolling, then a 4.9 nm divergence. The new markings prevent that illegal release. They do not establish order independence in a legal squeeze. Pass `--unmarked` to exercise the old geometry. The probe returns failure for any disagreement. The integration owner controls the referee and contact engine.
+
 ## Autonomous recording, separate evidence
 
 Read [95fe083](https://github.com/tony-ng-vn/Footbal-Manager/tree/95fe083) from the same engine without starting another game. These are 20 Hz samples with exact event times. An intent starts at its tick. The prepared swing in that frame is the state **before** that command.
