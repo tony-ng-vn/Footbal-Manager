@@ -95,13 +95,21 @@ export function firstExit(a: Vec, b: Vec, last: Team, field: Pitch = small, home
   return endLine(crossing, last, field, attack)
 }
 
+// Goal kicks and defending free kicks inside the goal area allow a choice
+// of spot (Laws 16 and 13). Leave three metres for a run-up clear of the
+// posts, or use the front of the goal area on a shorter marked pitch.
+function defensiveSpot(x: number, pitch: Pitch | MarkedPitch): Point {
+  const depth = 'goalArea' in pitch ? Math.min(3, pitch.goalArea) : 3
+  return { x: Math.sign(x) * (pitch.length / 2 - depth), y: 0 }
+}
+
 function endLine(crossing: Pick<Exit, 'fraction' | 'position'>, last: Team, field: Pitch, attack: Team): Exit {
   const { x, y } = crossing.position
   const end = field.length / 2, side = field.width / 2
   const defend = attack ? 0 : 1
   const next: Placement = last === defend
     ? { kind: 'corner', team: attack, spot: { x: Math.sign(x) * end, y: y < 0 ? -side : side } }
-    : { kind: 'goal-kick', team: defend, spot: { x: Math.sign(x) * (end - 3), y: 0 } }
+    : { kind: 'goal-kick', team: defend, spot: defensiveSpot(x, field) }
   return { fraction: crossing.fraction, position: crossing.position, kind: 'out', team: last, next }
 }
 
@@ -117,6 +125,7 @@ export function indirect(team: Team, position: Point, pitch: Pitch | MarkedPitch
   if ('goalArea' in pitch && Math.abs(spot.y) <= pitch.goalAreaWidth / 2) {
     const direction = attacks(team, home)
     const line = pitch.length / 2 - pitch.goalArea
+    if (direction * spot.x <= -line) return { kind: 'indirect', team, spot: defensiveSpot(spot.x, pitch) }
     if (direction * spot.x > line) spot.x = line * direction
   }
   return { kind: 'indirect', team, spot }

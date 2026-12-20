@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { regulation } from '../src/eleven/formation.ts'
+import { formation, regulation } from '../src/eleven/formation.ts'
+import { reference } from '../src/eleven/match.ts'
+import { drill, rolling } from '../research/contact/drills.ts'
 import { squadBrain } from '../src/eleven/decisions.ts'
 import { intensity, possession } from '../src/eleven/coaching.ts'
 import { stream, type MatchState } from '../src/small-match/engine.ts'
-import { waitForRestart, retreat } from '../src/small-match/rules/boundary.ts'
+import { attacks, indirect, waitForRestart, retreat } from '../src/small-match/rules/boundary.ts'
 import { motor } from '../src/small-match/movement.ts'
 import type { Direction, Period, Point, Restart, Runner, Team } from '../src/small-match/model.ts'
 import { TICK_HZ } from '../src/types.ts'
@@ -94,6 +96,39 @@ test('opponents leave a corner, touchline restart or indirect kick and a real st
       }
     }
     assert(released, kind)
+  }
+})
+
+test('a defensive indirect beside either upright leaves enough room to plant and restart', () => {
+  const { seed, teams } = reference(83167)
+  const squads = teams.map(t => ({ roles: t.plan.roles, starter: t.starter }))
+  for (const home of [1, -1] as const) for (const team of [0, 1] as const) {
+    const sign = attacks(team, home)
+    const spot = { x: -sign * 52.29, y: (team ? 1 : -1) * 3.71 }
+    const period = formation(seed, regulation, [squads[0], squads[1]], home, 1, 0)
+    period.offside = true
+    const { options, from } = drill({ players: [...period.players], seconds: 10,
+      ball: rolling(spot.x, spot.y), command() { throw Error('Expected the team controllers') } }, seed)
+    options.period = period
+    const brain = (i: Team) => squadBrain(i, home, regulation, teams[i].plan,
+      new Map(teams[i].roster.map(p => [p.number, p])))
+    options.brains = [brain(0), brain(1)]
+    from.last = undefined
+    from.pending = indirect(team, spot, regulation, home)
+    let released = false
+    for (const { frame, events } of stream(options, { from })) {
+      if (!frame.tick) assert.equal(frame.restart?.kind, 'indirect')
+      if (events.some(e => e.kind === 'strike' && e.team === team)) {
+        released = true
+        break
+      }
+    }
+    assert(released, 'the taker could not reach the ball beside the post')
+    // The attacking team must take an indirect on the goal area line.
+    const other = indirect(team ? 0 : 1, spot, regulation, home)
+    assert.deepEqual(other.spot, { x: -sign * 47, y: spot.y })
+    const outside = { ...spot, y: regulation.goalAreaWidth / 2 + .01 }
+    assert.deepEqual(indirect(team, outside, regulation, home).spot, outside)
   }
 })
 
