@@ -1,5 +1,6 @@
 import { TICK_HZ } from '../types.ts'
 import { atan2, sin, cos } from '../small-match/angles.ts'
+import { arrival } from '../small-match/perception/reach.ts'
 import { readLine } from '../small-match/perception/line.ts'
 import { trackBall } from '../small-match/perception/gaze.ts'
 import { makeBrain } from '../small-match/player.ts'
@@ -29,7 +30,7 @@ function guard({ self, ball, restart }: Belief, sign: Direction, pitch: Ground):
 
 // One reading per off-ball decision, private to this player. Do not fill in
 // unseen play with the current image. Let the previous judgment fade instead.
-type Phase = { tick: number, confidence: number, attacking: boolean, release: number }
+type Phase = { tick: number, confidence: number, attacking: boolean, release: number, marking?: string }
 
 function readControl(state: Phase, view: Belief, ally: number, enemy: number) {
   if (view.restart) {
@@ -93,6 +94,39 @@ function protectedLane(view: Belief, sign: Direction, pitch: Ground, slot: numbe
   return cover >= 2 && screen < runner
 }
 
+// Assign no marks globally. Each defender can see a different race to
+// the space a stride goal-side of a runner. A teammate already challenging
+// the ball cannot also be relied on to cover a different passing lane.
+function exposedRunner({ self, others, ball }: Belief, sign: Direction, depth: number, previous?: string) {
+  const reach = 8 // metres, beyond this hold the block
+  let nearest = reach
+  let target: (Point & { id: string }) | undefined
+  for (const p of others) {
+    if (p.team === self.team || p.age >= .8 || sign * (p.x - ball!.x) >= 3) continue
+    // Changing assignments costs about one stride. Prefer continuity
+    // over swapping between equally close threats every observation.
+    const following = previous === p.id
+    const gap = distance(self, p) + 2 * p.age - (following ? 1.2 : 0)
+    if (gap >= nearest) continue
+    const lane = { x: p.x + .45 * p.vx - sign * 1.4, y: p.y + .45 * p.vy }
+    const mine = arrival(self, lane)
+    const covered = others.some(q => {
+      if (q.team !== self.team || q.keeper || q.age > .6) return false
+      if (distance(q, ball!) < 2 && distance(p, ball!) > 3) return false
+      // Hand a runner leaving my zone to a deeper line only if I can
+      // see someone goal-side in marking range. Keep a high outlet.
+      if (depth - sign * lane.x > reach && sign * (q.x - lane.x) < 0 && distance(q, lane) < reach)
+        return true
+      // Otherwise require immediate cover.
+      // Allow about two strides to close and one step of advantage.
+      const theirs = arrival(q, lane) + .5 * q.age + (following ? .2 : 0)
+      return theirs < .75 && theirs + .18 < mine
+    })
+    if (!covered) { target = { ...lane, id: p.id }; nearest = gap }
+  }
+  return target
+}
+
 function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: Ground, phase: Phase, offside: boolean): Intent {
   const { self, others, restart } = view
   const ball = view.ball!
@@ -113,6 +147,8 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
       if (gap < nearest && p.age < .8) { nearest = gap; mark = p }
     }
   }
+  const previous = phase.tick === view.tick - 1 && !restart ? phase.marking : undefined
+  phase.marking = undefined
   const weight = readControl(phase, view, ally, enemy)
   const attacking = phase.attacking
   const kickoff = restart?.kind === 'kickoff'
@@ -178,11 +214,15 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
       tolerance = .45
       action = 'press'
       reason = 'Close the ball with a teammate covering behind me.'
-    } else if (mark && nearest < 8 && sign * mark.x < forward + 3) {
-      x = Math.min(x + 4, sign * (mark.x + .45 * mark.vx) - 1.4)
-      y = sign * (mark.y + .45 * mark.vy)
-      tolerance = .6
-      reason = 'Track the runner on the goal side of the passing lane.'
+    } else {
+      const lane = exposedRunner(view, sign, x, previous)
+      if (lane) {
+        phase.marking = lane.id
+        x = Math.min(x + 4, sign * lane.x)
+        y = sign * lane.y
+        tolerance = .6
+        reason = 'Track the runner on the goal side of the passing lane.'
+      }
     }
   }
   const target = { x: sign * clamp(x, -half + 1, half - 1), y: sign * clamp(y, -side + 1, side - 1) }

@@ -145,3 +145,62 @@ test('an attacker checks the last line while waiting for the pass, in either dir
     assert(offer(12, false) > 12, 'the training setting has no offside restriction')
   }
 })
+
+test('a covering teammate frees the next defender to track a second runner', () => {
+  for (const team of [0, 1] as const) {
+    const sign = team ? -1 : 1
+    const rival = team ? 0 : 1
+    function defend(cover: number) {
+      const p = (t: Team, n: number, x: number, y: number) =>
+        ({ ...runner(t, n, sign * x, sign * y), facing: team ? Math.PI : 0 })
+      const decide = squadBrain(team, 1, regulation, possession, new Map())()
+      const self = p(team, 6, -12, 4)
+      const others = [p(team, 8, 0, 5.4), p(team, 4, -10, cover),
+        p(rival, 8, 1.4, 3.6), p(rival, 9, -8, 3), p(rival, 7, -8, 10)]
+      const intent = decide({ tick: 0, self, others, justTouched: false,
+        ball: { x: sign, y: 4 * sign, vx: 0, vy: 0 } })
+      assert.equal(intent.action, 'cover')
+      return sign * intent.target.y
+    }
+    assert(defend(-12) < 4, 'protect the nearer central route')
+    assert(defend(2) > 8, 'the nearer defender can protect the centre')
+  }
+})
+
+test('a teammate in a different lane is not reliable cover just because they could run there', () => {
+  const decide = squadBrain(0, 1, regulation, possession, new Map())()
+  const self = runner(0, 6, -15, 4)
+  const others = [runner(0, 8, 0, 5.4), runner(0, 4, -10, -.5),
+    runner(1, 8, 1.4, 3.6), runner(1, 9, -8, 3)]
+  const intent = decide({ tick: 0, self, others, justTouched: false,
+    ball: { x: 1, y: 4, vx: 0, vy: 0 } })
+  assert.match(intent.reason, /Track the runner/)
+})
+
+test('a high outlet can leave a deep runner with the nearer line of defence', () => {
+  const decide = squadBrain(0, 1, regulation, possession, new Map())()
+  const self = runner(0, 9, -10, 3)
+  const others = [runner(0, 6, -16, 7), runner(0, 8, -3, 13),
+    runner(1, 9, -11, 5), runner(1, 10, -2, 12)]
+  self.facing = Math.PI / 2
+  let intent
+  for (let tick = 0; tick < TICK_HZ; tick++) {
+    intent = decide({ tick, self, others, justTouched: false, ball: { x: -2, y: 11.5, vx: 0, vy: 0 } })
+  }
+  assert.equal(intent!.action, 'cover')
+  assert(intent!.target.x > self.x, 'recover the outlet after being pulled back with cover in view')
+})
+
+test('a few centimetres of separation do not pull a marker across two lanes', () => {
+  const decide = squadBrain(0, 1, regulation, possession, new Map())()
+  function lane(tick: number, difference: number) {
+    const self = runner(0, 6, -12, 0)
+    const others = [runner(0, 8, 0, 1), runner(1, 8, 1, .7),
+      runner(1, 9, -8, -5 + difference), runner(1, 7, -8, 5 + difference)]
+    return decide({ tick, self, others, justTouched: false, ball: { x: 1, y: 0, vx: 0, vy: 0 } }).target.y
+  }
+  assert(lane(0, .02) < 0)
+  assert(lane(1, -.02) < 0, 'keep tracking the first threat')
+  for (let k = 2; k < TICK_HZ; k++) lane(k, -.15 * k)
+  assert(lane(TICK_HZ, -3) > 0, 'follow the change once the other runner is clearly closer')
+})
