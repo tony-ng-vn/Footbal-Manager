@@ -45,6 +45,27 @@ test('sustained opposite evidence changes individual positioning and both player
   assert.equal(b(scene(55, 1, 5)).action, 'support')
 })
 
+test('support reads the direction of a pass running clear of the closest marker', () => {
+  // The same ball position and the same three tracks at the last tick.
+  // Only the observed approach distinguishes the two passes.
+  for (const side of [-1, 1]) {
+    function follow(way: number) {
+      const decide = read()
+      let action
+      for (let tick = 0; tick <= 6; tick++) {
+        const self = runner(0, 2, 0, -23)
+        self.facing = Math.PI / 2
+        const others = [runner(0, 8, 9 * side, 0), runner(1, 7, -8 * side, 1), runner(1, 6, -1.5 * side, 2.4)]
+        const x = (tick - 6) * way * side * 12 / TICK_HZ
+        action = decide({ tick, self, others, ball: { x, y: 0, vx: 0, vy: 0 }, justTouched: false }).action
+      }
+      return action
+    }
+    assert.equal(follow(1), 'support')
+    assert.equal(follow(-1), 'cover')
+  }
+})
+
 test('a small change in the run does not throw the opposite shoulder through a half turn', () => {
   for (const side of [-1, 1]) {
     const self = runner(0, 11, 0, 0)

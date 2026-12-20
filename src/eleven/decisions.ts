@@ -225,14 +225,42 @@ type Phase = {
   offer?: ReturnType<typeof opening>, offset?: Point
 }
 
-function readControl(state: Phase, view: Belief, ally: number, enemy: number) {
+// An opponent just passed by a fast ball may be closest to it and
+// already out of the race. Use the same estimate as the pursuing runner.
+function nextTouch(view: Belief, pitch: Ground) {
+  let us = Infinity, them = Infinity
+  const ball = view.ball!
+  function check(p: Runner, age: number) {
+    if (p.id === view.restrictedPlayer) return
+    const reach = intercept(p, ball, pitch)
+    if (reach.exitsFirst) return
+    const time = reach.time + .5 * age
+    if (p.team === view.self.team) us = Math.min(us, time)
+    else them = Math.min(them, time)
+  }
+  check(view.self, 0)
+  for (const p of view.others) check(p, p.age)
+  // Discount a distant prediction over the last second of the search.
+  // A couple of running strides (0.4 s) are a clear lead.
+  const first = Math.min(us, them)
+  if (first >= pursuitSeconds) return 0
+  return clamp((them - us) / .4, -1, 1) * Math.min(1, pursuitSeconds - first)
+}
+
+function readControl(state: Phase, view: Belief, ally: number, enemy: number, pitch: Ground) {
   if (view.restart) {
     state.confidence = view.restart.team === view.self.team ? 1 : -1
   } else {
     // A couple of strides separate clear control from a contested touch.
     // Discount a ball out of reach and an old estimate of its position.
     const proximity = clamp((6 - Math.min(ally, enemy)) / 4, 0, 1)
-    const evidence = clamp((enemy - ally) / 2, -1, 1) * proximity / (1 + 3 * view.ball!.age)
+    const near = clamp((enemy - ally) / 2, -1, 1) * proximity
+    // At a jog, closeness still matters. By sprint speed the next
+    // reachable point matters more than who is near the ball right now.
+    const ball = view.ball!
+    const moving = clamp(2 * Math.hypot(ball.vx, ball.vy) / running.speed - 1, 0, 1)
+    const estimate = moving ? near + moving * (nextTouch(view, pitch) - near) : near
+    const evidence = estimate / (1 + 3 * ball.age)
     const gap = Math.max(0, view.tick - state.tick - 1) / TICK_HZ
     if (gap) state.confidence /= 1 + gap / .5
     // Allow roughly one step to recognise a change of possession. Close
@@ -384,7 +412,7 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
     phase.offset = undefined
   }
   phase.marking = undefined
-  const weight = readControl(phase, view, ally, enemy)
+  const weight = readControl(phase, view, ally, enemy, pitch)
   const attacking = phase.attacking
   const kickoff = restart?.kind === 'kickoff'
   const anchor = (axis: 0 | 1, slot = role) => kickoff ? slot.home[axis]

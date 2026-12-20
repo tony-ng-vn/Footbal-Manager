@@ -108,8 +108,10 @@ test('the final interval survives the cut without a second decision or a sprint 
 })
 
 test('a coach adjustment on the whistle is logged exactly once on the shared clock', () => {
-  const config = reference(42)
-  for (const sample of match(config, { seconds: 90 })) {
+  // Find the first adjustment in the opening five minutes, then put
+  // halftime on that tick. Coaching has no scheduled adjustment time.
+  const config = reference()
+  for (const sample of match(config, { seconds: 300 })) {
     if (!sample.changes.length) continue
     const tick = sample.frame.tick
     config.halfSeconds = tick / TICK_HZ
