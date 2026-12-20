@@ -98,4 +98,21 @@ Keep the same selection and checkpoint rules, with current distance first.
 Open 4,000 primary and 3,000 unfamiliar starts from 720000 only if the projection wins on selection, beats the matched control on receptions for at least two of three seeds and rescues more than it loses on 1,600 validation openings from 277000.
 Otherwise stop at validation.
 Use the pilot's transfer criterion and report clean receptions separately.
-This study tests a way of expressing visible motion, not access to extra observations.
+Both models have exactly one sighting.
+
+### Selection locked before the final comparison
+
+All three projected fits reached 570 of 800 against 569 for their controls.
+All three rescued the same opening, 110463.
+This is a single rescue despite the agreement across seeds.
+The first listed projected fit, seed 17 at epoch 39, rescued six and lost three on validation.
+Its gain of 3 in 1,600 is uncertain.
+The paired 95% interval runs from -0.18 to +0.56 percentage points.
+It met the rule to continue.
+
+After validation and before opening either final set, add the matched current-distance control at seed 17, epoch 40, as a descriptive comparison.
+Keep immediate play as the primary reference and hold the selected policy fixed.
+The two `best.json` files at `8c06515` have SHA-256 sums `c3836cae1d2cd056e2d7be74c3630f51eccdce301f35c51fe9d1660e94001706` and `5477b1bdba9d474f5a1e178fb0442ec0cd9ff9a9f19b36277c5e1cf982c6a015`, respectively.
+Check the fitted weights, observations, selection and validation again after integration.
+Require the approximate 95% interval to exclude zero in the positive direction and a two-sided exact paired p-value below 0.05 where available in both groups.
+This extra check addresses small counts of changed outcomes.
