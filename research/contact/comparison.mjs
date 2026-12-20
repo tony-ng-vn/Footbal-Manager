@@ -16,6 +16,10 @@ export function motorFor(mode) {
 }
 
 export async function comparison(mode) {
+  if (mode==='turn-step') {
+    const make = await (await import('./turning.mjs')).turning('step')
+    return { run:await recorder(),make,strikeUsesTravel:false }
+  }
   if (mode==='supports' || mode==='touching') {
     const { withBound } = await import('./rebound.mjs')
     return { run:await withBound(recorder,mode==='touching'),make:motorFor('original'),strikeUsesTravel:false }
@@ -35,9 +39,9 @@ export async function comparison(mode) {
 export async function runUp(mode) {
   const { approach } = await import('./runup.mjs')
   // Hold preparation, stroke and contact law fixed when testing the turn.
-  const slowTurn = mode==='run-body'
-  const body = slowTurn ? await (await import('./turning.mjs')).turning() : motor
-  const trial = approach(slowTurn ? 'run-rearm' : mode)
+  const turn = mode==='run-body'||mode==='run-step'
+  const body = turn ? await (await import('./turning.mjs')).turning(mode==='run-step'?'step':'tick') : motor
+  const trial = approach(turn ? 'run-rearm' : mode)
   return (legs,states)=>stroke(legs,'damped',states,limits.end,trial,body)
 }
 

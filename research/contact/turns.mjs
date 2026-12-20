@@ -14,14 +14,17 @@ import { turning } from './turning.mjs'
 import { examples } from './cases.mjs'
 import { drill, runner, request, rolling, receive, oblique, withRunners } from './drills.ts'
 
-const run = await recorder(), limited = await turning()
+const one = process.argv.includes('--step')
+const reversals = process.argv.includes('--reverse')
+const run = await recorder(), limited = await turning(one?'step':'tick')
 const { simulate } = await import('../../src/small-match/engine.ts')
 const { bootHeight } = await import('../../src/small-match/ankle.ts')
 const regulation = process.argv.includes('--regulation') && (await import('../../src/eleven/formation.ts')).regulation
 const fresh = process.argv.includes('--varied')
 const store = process.argv.includes('--save')
 const digest = value=>hash('sha256',JSON.stringify(value))
-const folder = 'artifacts/contact/turns-'+(fresh?'varied':'initial')+(regulation?'-full':'')
+const folder = 'artifacts/contact/turns-'+(reversals?'reverse-':'')+(one?'step-':'')+
+  (fresh?'varied':'initial')+(regulation?'-full':'')
 await mkdir(folder,{recursive:true})
 const norm = p=>Math.hypot(p.x,p.y,p.z??0)
 const distance = (p,q)=>Math.hypot(p.x-q.x,p.y-q.y)
@@ -61,7 +64,8 @@ function observe(d,n,make,reverse,tape) {
     legs.clear()
     let split
     const direct = simulate(options,{from,before(state) {
-      if (!split && state.tick<replay.frames.length-1 && ids.some(id=>Math.abs(legs.get(id)?.rate)>1e-6))
+      const field = one?'turnStep':'rate'
+      if (!split && state.tick<replay.frames.length-1 && ids.some(id=>Math.abs(legs.get(id)?.[field])>1e-6))
         split = structuredClone({state,legs})
     }})
     assert.deepEqual(direct,replay)
@@ -87,7 +91,7 @@ function observe(d,n,make,reverse,tape) {
     if (r.ball && r.ball.position.z<=bootHeight) clear = Math.min(clear,distance(r.boots[i],r.ball.position)-contactDistance)
   }
   assert(rate<6+1e-8)
-  if (make===limited) assert(change<1+1e-8)
+  if (make===limited) assert(change<(one?6:1)+1e-8)
   for (const h of hits) if (h.kind==='touch') {
     assert.equal(h.mismatch,0)
     peakPassive = Math.max(peakPassive,norm(h.impulse))
@@ -108,18 +112,31 @@ function observe(d,n,make,reverse,tape) {
 }
 
 const starts=[]
-for (const front of [false,true]) for (const sign of [-1,1]) {
-  const pace = front ? (fresh ? 1.16 : 1.6) : (fresh ? .94 : .75)
-  const amplitude = fresh ? .34 : .55
-  for (const t of fresh ? [.05,.2,.3] : [.1,.15,.25]) for (const y of [0,.08,.56]) {
-    starts.push({id:[front?'front':'back',sign,t,y].join('/'),d:backing(front,pace,y,t,amplitude*sign)})
+if (reversals) {
+  // Start with the existing reception. Ask to face one lane for a decision,
+  // then the opposite lane. The requests do not depend on the ball or solver.
+  for (const sign of [-1,1]) for (const pace of (fresh?[.3,1.35]:[0,.8])) {
+    for (const tick of (fresh?[7,10,12]:[6,9,11])) for (const offset of (fresh?[-.125,.055,.17,.56]:[-.1,0,.14,.56])) {
+      const d = receive(pace,0,sign*offset), base = d.command
+      const angle = sign*(fresh ? .41 : .62)
+      d.command = (p,t)=>({ ...base(p,t),facing:t<tick/TICK_HZ ? 0 : t<(tick+1)/TICK_HZ ? angle : -angle })
+      starts.push({ id:['reverse',sign,pace,tick,offset].join('/'),d })
+    }
   }
-}
-if (!fresh) for (const [id,d] of Object.entries(examples)) starts.push({id,d})
-for (const sign of [-1,1]) for (const degrees of fresh?[9,24,53]:[5,15,30,45]) {
-  const angle=sign*degrees*Math.PI/180
-  starts.push({id:'angled/'+(sign*degrees),d:oblique(angle)})
-  starts.push({id:'receive/'+(sign*degrees),d:receive(fresh ? .6 : 0,angle,sign*(fresh ? .09 : .05))})
+} else {
+  for (const front of [false,true]) for (const sign of [-1,1]) {
+    const pace = front ? (fresh ? 1.16 : 1.6) : (fresh ? .94 : .75)
+    const amplitude = fresh ? .34 : .55
+    for (const t of fresh ? [.05,.2,.3] : [.1,.15,.25]) for (const y of [0,.08,.56]) {
+      starts.push({id:[front?'front':'back',sign,t,y].join('/'),d:backing(front,pace,y,t,amplitude*sign)})
+    }
+  }
+  if (!fresh) for (const [id,d] of Object.entries(examples)) starts.push({id,d})
+  for (const sign of [-1,1]) for (const degrees of fresh?[9,24,53]:[5,15,30,45]) {
+    const angle=sign*degrees*Math.PI/180
+    starts.push({id:'angled/'+(sign*degrees),d:oblique(angle)})
+    starts.push({id:'receive/'+(sign*degrees),d:receive(fresh ? .6 : 0,angle,sign*(fresh ? .09 : .05))})
+  }
 }
 
 const results=[]
