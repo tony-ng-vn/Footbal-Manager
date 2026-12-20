@@ -1,0 +1,63 @@
+import type { Point, Runner, Team } from '../model.ts'
+
+type Touch = {
+  players: readonly Runner[]
+  player: Runner
+  ball: Point
+  direction: 1 | -1 // The touching player's attacking direction along x.
+  deliberate: boolean
+  save?: boolean
+  restart?: string // Only on the touch that puts the ball back in play.
+}
+
+const exemptRestarts = ['goal-kick', 'throw-in', 'kick-in', 'corner', 'corner-kick']
+
+// Measure metres towards the attacking goal from halfway, using runner centres.
+function offsideLine({ players, player, direction, ball }: Touch) {
+  let last = -Infinity, secondLast = -Infinity
+  for (const p of players) {
+    if (p.team === player.team) continue
+    const x = direction * p.x
+    if (x > last) {
+      secondLast = last
+      last = x
+    } else if (x > secondLast) secondLast = x
+  }
+  return Math.max(0, direction * ball.x, secondLast)
+}
+
+// IFAB Law 11, involvement by touch only. Supply positions at first contact
+// with the ball, or at release for a goalkeeper's throw.
+export function createOffside() {
+  const pending: Record<Team, Set<string>> = { 0: new Set(), 1: new Set() }
+
+  function reset() {
+    pending[0].clear()
+    pending[1].clear()
+  }
+
+  function touch(input: Touch) {
+    const { player, players, direction, deliberate, save, restart } = input
+    const candidates = pending[player.team]
+    if (restart !== undefined) {
+      reset()
+      if (exemptRestarts.includes(restart)) return false
+    } else if (candidates.has(player.id)) {
+      reset()
+      return true
+    } else if (deliberate && !save) {
+      reset()
+    } else {
+      // A deflection or save updates teammates but preserves opponents' positions.
+      candidates.clear()
+    }
+
+    const line = offsideLine(input)
+    for (const p of players) {
+      if (p.team === player.team && p.id !== player.id && direction * p.x > line) candidates.add(p.id)
+    }
+    return false
+  }
+
+  return { reset, touch }
+}
