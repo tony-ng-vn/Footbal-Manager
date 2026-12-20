@@ -94,7 +94,9 @@ if [[ -n $trace ]]; then
     nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/decisions.json'))" | cmp - "$lab/choice/results.json"
     echo "Read $out/decisions.json and inspect each decision in $out/choices.json"
   fi
-  nice -n 10 python3.12 -B -S "$lab/explorer.py" "$out" --trace "$trace"
+  report=("$out" --trace "$trace")
+  if [[ $mode == --choices ]]; then report+=(--choices); fi
+  nice -n 10 python3.12 -B -S "$lab/explorer.py" "${report[@]}"
   echo "Open $out/report.html or inspect $out/options.json and $out/pairs.json"
   exit 0
 fi
