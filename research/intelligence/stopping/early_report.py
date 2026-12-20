@@ -7,7 +7,7 @@ from math import ceil
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from experiments.report import document, interval, points, table
+from experiments.report import document, interval, points, simulate, table
 
 GROUPS = {"intermediate": "Primary unfamiliar", "odd": "Second unfamiliar", "familiar": "Familiar reference"}
 POLICIES = {"early": "Early", "current": "Current", "recent": "Recent", "backcast": "Backcast",
@@ -76,9 +76,10 @@ def backcast(label, group):
     return (label, changes(True), changes(False), pair["won"], pair["lost"], points(pair["delta"]))
 
 
-def render(result: dict) -> str:
+def render(result: dict, plays="") -> str:
     groups = result["groups"]
-    primary = groups["intermediate"]["scores"]
+    group = groups["intermediate"]
+    primary = group["scores"]
     alternatives = "".join(f"<div><dt>{POLICIES[key]}</dt><dd>{primary[key]['received']:,}</dd></div>"
                            for key in ("early", "now", "first", "forecast"))
     pairs = [groups[key]["versus"]["current"] for key in GROUPS]
@@ -111,7 +112,8 @@ def render(result: dict) -> str:
     <h2>Receptions in the primary group</h2>
     <dl>{alternatives}</dl>
     <p>Early commits to a start between 200 and 1,000 ms in 100 ms steps.
-    The forecast can start immediately or revise its plan while waiting.</p>
+    The forecast can start immediately or revise its plan while waiting.
+    Against an immediate start, Early rescued {primary["early"]["won"]:,} passes and lost {primary["early"]["lost"]:,}.</p>
   </section>
   <section>
     <h2>What did the opening view add?</h2>
@@ -120,12 +122,15 @@ def render(result: dict) -> str:
     {table("Early vs Backcast", ["Group", "Run under 200 ms", "Run of 200 ms or more", "Rescued", "Lost", "Change (pp)"],
            [backcast(label, groups[key]) for key, label in GROUPS.items()])}
     <p>The first two counts show how often the real view changed the approach time.
-    Rescues and losses here compare Early with Backcast across the whole group.</p>
+    Rescues and losses here compare Early with Backcast across the whole group.
+    Early and Current were fitted separately, so they can choose different starts even when the earlier position is predictable.</p>
   </section>
+  {plays}
   <footer>Groups share openings and are reported separately.
   Unfamiliar defenders vary only the duration of their initial run.
   The familiar group and other policy comparisons are descriptive.</footer>
 """, css="""
+.plays summary span { text-transform:none }
 @media (max-width:920px) {
   .entry { grid-template-columns:1.25fr 1.08fr .8fr 2.7fr }
 }
@@ -140,9 +145,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("summary", type=Path, nargs="?",
                         default=Path(__file__).parent / "results/early-transfer/summary.json")
+    parser.add_argument("--with-plays", action="store_true", help="Replay the first examples using Node 24 or newer")
     args = parser.parse_args()
     folder = Path("artifacts/stopping/early-transfer")
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / ("validation.html" if args.summary.stem == "validation" else "report.html")
-    target.write_text(render(json.loads(args.summary.read_bytes())), encoding="utf-8")
+    raw = args.summary.read_bytes()
+    plays = simulate(Path(__file__).resolve().with_name("early_plays.ts"), raw=raw) if args.with_plays else ""
+    target.write_text(render(json.loads(raw), plays), encoding="utf-8")
     print(target)
