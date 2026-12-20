@@ -41,14 +41,18 @@ def splits(result):
                     ["Opening", "0.64 press", "0.86 press"], openings))
 
 
-def render(folder):
+def verified(folder):
     result = json.loads((HERE / "results.json").read_bytes())
     data = (folder / "lanes.json").read_bytes()
     if result != json.loads((folder / "clearance.json").read_bytes()):
         raise ValueError("The summary differs from the published replay")
     if hashlib.sha256(data).hexdigest() != result["digest"]:
         raise ValueError("The requests differ from the published replay")
-    rows = json.loads(data)
+    return result, json.loads(data)
+
+
+def render(folder):
+    result, rows = verified(folder)
     total = result["all"]
     main = total["estimated"]
     body = f"""
@@ -98,17 +102,23 @@ def render(folder):
     These errors cannot tell us if a pass arrived or whether it should have started sooner.</p>
   </details>
 </section>
-<noscript>Turn on JavaScript to inspect individual passes in this offline report.</noscript>
+"""
+    menu = """<label>Project for<select id="clock"><option value="estimate">Estimated preparation</option>
+    <option value="fixed">250 ms</option><option value="hindsight">Time to strike (hindsight)</option></select></label>"""
+    return explorer("At the strike", body, rows, result["seeds"], "ccdc482", menu, "clock")
+
+
+def explorer(title, body, rows, seeds, observer, menu, dimension, extra=""):
+    body += f"""<noscript>Turn on JavaScript to inspect individual passes in this offline report.</noscript>
 <section>
   <div class="filters">
     <h2>Follow the nearest defender</h2>
     <label>Initial press<select id="press"><option>0.64</option><option>0.86</option></select></label>
-    <label>Project for<select id="clock"><option value="estimate">Estimated preparation</option>
-    <option value="fixed">250 ms</option><option value="hindsight">Time to strike (hindsight)</option></select></label>
+    {menu}
   </div>
   <div class="panel">
     <div class="filters">
-      <label>Requests<select id="subset"><option value="scored">All scored strikes</option>
+      <label>Requests<select id="subset"><option value="scored">All scored strikes</option>{extra}
         <option value="better">Both closer</option><option value="worse">Recent closer</option>
         <option value="excluded">Excluded requests</option><option value="all">All requests</option>
       </select></label>
@@ -121,7 +131,7 @@ def render(folder):
     <div class="examples">
       <button type="button" id="gain">Largest gain</button>
       <button type="button" id="loss">Largest setback</button>
-      <small>Jump to an extreme for this press and clock.</small>
+      <small>Jump to an extreme for this press and {dimension}.</small>
     </div>
     <input id="seek" type="range" aria-label="Request number" min="1" value="1">
     <div aria-live="polite">
@@ -147,12 +157,12 @@ def render(folder):
   The closest point can lie at either end of the pass.
   The diagram keeps the same scale in both directions.</p>
 </section>
-<footer>Engine 356cf8e / Observer ccdc482 / Seeds {result['seeds'][0]} to {result['seeds'][-1]} /
+<footer>Engine 356cf8e / Observer {observer} / Seeds {seeds[0]} to {seeds[-1]} /
 32 one-minute fixtures / One low-priority CPU worker</footer>"""
     compact = json.dumps(rows, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
     script = f"const rows = {compact};\n" + (HERE / "view.js").read_text(encoding="utf-8")
     css = "\n".join((root / "view.css").read_text(encoding="utf-8") for root in (HERE.parent, HERE))
-    page = document("At the strike", body, css, script)
+    page = document(title, body, css, script)
     return page.replace("<span>Experiment 002</span>", "<span>Pass timing</span>", 1)
 
 

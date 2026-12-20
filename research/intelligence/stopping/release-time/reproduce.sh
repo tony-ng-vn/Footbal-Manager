@@ -9,8 +9,10 @@ engine=356cf8e22269e303346fb2deef01e34242e87a97
 observer=4eeb573832402a9cfa46106d6fe82f7f53062977
 if [[ $# == 1 && $1 == --clearance ]]; then
   observer=ccdc482b2e0a7a8dc4aa560801f54ea8da220e8c
+elif [[ $# == 1 && $1 == --coverage ]]; then
+  observer=21151ff2c5650a4a9c4a79ebe9af4867ed6825e7
 elif (( $# != 0 )); then
-  echo "Usage: bash $0 [--clearance]" >&2
+  echo "Usage: bash $0 [--clearance | --coverage]" >&2
   exit 2
 fi
 for ref in "$engine" "$observer"; do
@@ -58,10 +60,19 @@ check_sources
 nice -n 10 node --single-threaded --test --test-concurrency=1 "$src/$lab"/*.test.ts
 if (( $# )); then
   nice -n 10 node --single-threaded --test --test-concurrency=1 "$src/$lab/clearance"/*.test.ts
-  nice -n 10 node --single-threaded "$src/$lab/clearance/check.ts" "$out"
+  program=check
+  if [[ $1 == --coverage ]]; then program=opponents; fi
+  nice -n 10 node --single-threaded "$src/$lab/clearance/$program.ts" "$out"
   check_sources
   nice -n 10 node --single-threaded -e "process.stdout.write(JSON.stringify(require('./$out/clearance.json')) + '\n')" |
     cmp - "$lab/clearance/results.json"
+  if [[ $1 == --coverage ]]; then
+    nice -n 10 node --single-threaded -e "process.stdout.write(JSON.stringify(require('./$out/coverage.json')) + '\n')" |
+      cmp - "$lab/clearance/coverage.json"
+    nice -n 10 python3.12 -B -S "$lab/clearance/coverage_view.py" "$out"
+    echo "Read $out/coverage.json and $out/opponents.json or open $out/report.html"
+    exit 0
+  fi
   nice -n 10 python3.12 -B -S "$lab/clearance/report.py" "$out"
   echo "Read $out/clearance.json and $out/lanes.json or open $out/report.html"
   exit 0

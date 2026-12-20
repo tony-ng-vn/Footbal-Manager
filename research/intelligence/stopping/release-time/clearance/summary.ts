@@ -11,15 +11,21 @@ function mean(values: number[]) {
   return values.length ? values.reduce((n, v) => n + v, 0) / values.length : null
 }
 
-export function errors(rows: Forecast[]) {
-  const absolute = (field: 'early' | 'late' | 'still' | 'combined') =>
+export function pairedErrors(rows: Pick<Forecast, 'late' | 'combined' | 'actual'>[]) {
+  const absolute = (field: 'late' | 'combined') =>
     rows.map(r => 100 * Math.abs(r[field] - r.actual))
   const recent = absolute('late'), combined = absolute('combined')
   const delta = combined.map((v, i) => v - recent[i])
   const smaller = delta.filter(d => d < -1e-9).length
   const larger = delta.filter(d => d > 1e-9).length
-  return { recent: mean(recent), combined: mean(combined), older: mean(absolute('early')),
-    still: mean(absolute('still')), change: mean(delta), smaller, larger, tied: rows.length - smaller - larger }
+  return { recent: mean(recent), combined: mean(combined), change: mean(delta),
+    smaller, larger, tied: rows.length - smaller - larger }
+}
+
+export function errors(rows: Forecast[]) {
+  const { recent, combined, ...rest } = pairedErrors(rows)
+  const absolute = (field: 'early' | 'still') => mean(rows.map(r => 100 * Math.abs(r[field] - r.actual)))
+  return { recent, combined, older: absolute('early'), still: absolute('still'), ...rest }
 }
 
 function group(entries: Entry[]) {

@@ -7,7 +7,8 @@ Using the older interval alone raised the error to 23.16 cm.
 
 The [protocol](protocol.md) required improvement under both pressing instructions and at least six contributing openings per instruction.
 All eight contributed, with lower mean error on seven at each press.
-This supports testing more unfamiliar squads.
+The [follow-up against all opponents](coverage.md) found that the smaller gain with full memory depended on a single opening.
+That result failed the follow-up criterion for testing more squads.
 It gives no reason to change when players pass.
 We measured the same movement and strike in every comparison.
 
