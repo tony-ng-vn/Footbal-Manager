@@ -47,9 +47,11 @@ function perimeter(halfX: number, halfZ: number, radius: number, spacing: number
 export function enclosed(pitch: Pitch) {
   const scale = Math.min(1,pitch.width/68)
   return {
+    navy:0x1b3860,
     end:Math.min((pitch.turfWidth-pitch.length)/2-.35, 2.4+4.4*scale),
-    side:Math.min((pitch.turfDepth-pitch.width)/2-.35, 2.1+3.5*scale),
-    radius:3+10*scale, spacing:6+4*scale,
+    side:Math.min((pitch.turfDepth-pitch.width)/2-.35, 2.85+2.75*scale),
+    radius:2+8*scale, spacing:6+4*scale,
+    sightline:.06, balcony:1.8,
     tiers:[
       { rows:Math.round(2+12*scale), depth:.73+.07*scale, rise:.35 },
       { rows:Math.round(2+12*scale), depth:.73+.07*scale, rise:.43 },
@@ -65,27 +67,36 @@ export type Design = Omit<ReturnType<typeof enclosed>, 'roof'> & {
 
 export function layout(pitch: Pitch, design: Design = enclosed(pitch)) {
   const halfX = pitch.length/2+design.end, halfZ = pitch.width/2+design.side
-  let depth = .65, height = .78
+  const { radius, end, side } = design
+  const clearance = radius > Math.max(end,side)
+    ? radius - Math.hypot(radius-end,radius-side) : Math.min(end,side)
+  let depth = 1, height = .66
   const tiers = design.tiers.map((tier,i) => {
     if (i) {
-      depth += .9
+      depth += design.balcony
       height += design.suite
     }
-    const start = { ...tier, depthAtFront:depth, height }
+    // At constant rake the back pair of rows has the smallest C-value
+    // (height above the next spectator's eyes on a ray to the nearest line).
+    const setback = .54*tier.depth
+    const near = clearance + depth + setback
+    const far = near + (tier.rows-1)*tier.depth
+    const rise = Math.max(tier.rise, ((height+1.1)*tier.depth + design.sightline*far)/near)
+    const start = { ...tier, depthAtFront:depth, height, setback, rise }
     depth += tier.rows*tier.depth
-    height += tier.rows*tier.rise
+    height += tier.rows*rise
     return start
   })
   depth += .7
-  const bays = perimeter(halfX,halfZ,design.radius,design.spacing,depth)
+  const bays = perimeter(halfX,halfZ,radius,design.spacing,depth)
   const cover = design.roof
   // Traverse the cantilever from the rear supports (0) to its leading edge (1).
   const roof = cover && cover.coverage > 0 ? {
-    base:height+cover.headroom, pier:.42, rib:.28,
+    base:height+cover.headroom, sill:height+cover.headroom-.28, pier:.48, rib:.33,
     glazedFrom:1-cover.glass,
     depth:(t:number)=>depth*(1-cover.coverage*t),
-    height:(t:number)=>height+cover.headroom+cover.rise*(1-(1-t)**3),
+    height:(t:number)=>height+cover.headroom+cover.rise*Math.sqrt(t*(2-t)),
   } : undefined
-  return { halfX,halfZ,depth,parapet:height+.4,bays,tiers,roof,design }
+  return { halfX,halfZ,clearance,depth,parapet:height+.4,bays,tiers,roof,design }
 }
 export type Bowl = ReturnType<typeof layout>
