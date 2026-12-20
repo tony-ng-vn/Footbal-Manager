@@ -45,6 +45,10 @@ try {
   }
   await page.selectOption('#metric', 'intercepted')
   assert.match(await text('chartTitle'), /Intercepted/)
+  await page.selectOption('#panel', 'sensor')
+  assert.match(await text('transfer'), /All three changes/)
+  await page.selectOption('#panel', 'approach')
+  assert.match(await text('transfer'), /1.25 m run-up/)
   await page.setViewportSize({ width: 360, height: 800 })
   for (let i = 0; i < await page.locator('#example option').count(); i++) {
     await page.selectOption('#example', String(i))

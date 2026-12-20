@@ -63,10 +63,13 @@ const clips = examples.map(([i, panel, reflected, cue, title, note]) => {
   return { seed, panel, reflected, cue, title, note, arms }
 })
 const report = (name: string) => JSON.parse(readFileSync(new URL('results/' + name + '.json', import.meta.url), 'utf8'))
-const { arms, n, vsFixed, vsTrack } = report('standard')
+const { arms, n } = report('standard')
 const transfer = ['standard', 'cut', 'follow', 'fast', 'slowGaze', 'sprint'].map(key => report(key).vsTrack)
 const lens = { focus: normal.focus / deg, edge: normal.edge / deg }
-const data = JSON.stringify({ clips, arms, n, vsFixed, vsTrack, transfer, sides: report('probe').direction,
+const sensor = report('sensor').reports.map((r: { vsTrack: unknown }) => r.vsTrack)
+const timing = report('challenge').timing
+const approach = [timing.short.vsTrack, timing.long.vsTrack]
+const data = JSON.stringify({ clips, arms, n, transfer, sensor, approach, sides: report('probe').direction,
   hz: TICK_HZ, lens })
 assert.ok(!data.includes('<'))
 const file = new URL('viewer.html', import.meta.url)
