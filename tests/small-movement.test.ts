@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { DT } from '../src/physics/types.ts'
+import { clearPosts } from '../src/small-match/ankle.ts'
 import type { Boot, Intent, Point, Runner } from '../src/small-match/model.ts'
 import { motor } from '../src/small-match/movement.ts'
 
@@ -122,4 +123,29 @@ test('six packed runners stay separated when a side impact reaches the speed cap
     assert(Math.hypot(p.vx, p.vy) <= 6 + 1e-10)
     if (i) assert(distance(p, players[i - 1]) >= .64 - 1e-8)
   }
+})
+
+test('a fixed post stops a pressure chain while the opening and sideways motion remain free', () => {
+  const line = 16 - .05 - .32
+  const group = Array.from({ length: 6 }, (_, i) => ({ ...body(String(i), line - .64 * i, 6), y: 2.05 }))
+  const drive = { ...aim(26), target: { x: 26, y: 2.05 } }
+  motor()(group, group.map(() => drive))
+  assert(group[0].x <= line + 1e-8)
+  for (let i = 1; i < group.length; i++) assert(group[i - 1].x - group[i].x >= .64 - 1e-8)
+
+  const glance = { ...body('glance', line, 4), y: 2.05, vy: 3 }
+  const through = body('through', 15.99, 6)
+  motor()([glance, through], [drive, aim(26)])
+  assert(glance.x <= line + 1e-8 && glance.vy > 2.9)
+  assert(through.x > 16 && through.vx === 6)
+
+  // The boot can arrive first. A diagonal path past the corner must
+  // stay free even as it crosses the plane of the front face.
+  const toe = { ...body('toe', 15.44, 6), y: 2.05 }
+  const [boot] = motor()([toe], [drive])
+  const wide = { ...boot, y: 2.32 }
+  const feet = [boot, wide]
+  clearPosts(new Map(), feet, feet.map(b => ({ ...b, x: 15.84 })), [toe, toe])
+  assert(Math.abs(feet[0].x - 15.85) < 1e-10)
+  assert.equal(feet[1], wide)
 })

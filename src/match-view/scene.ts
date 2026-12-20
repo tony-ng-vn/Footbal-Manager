@@ -37,9 +37,8 @@ function football() {
 }
 
 export function scene(canvas: HTMLCanvasElement) {
-  const map = turf()
   const context = canvas.getContext('webgl2', { antialias: true, alpha: false })
-  if (!context) return overheadMap(canvas, map)
+  if (!context) return overheadMap(canvas, turf())
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true })
   renderer.setClearColor(0x0c1921)
   renderer.shadowMap.enabled = true
@@ -55,7 +54,7 @@ export function scene(canvas: HTMLCanvasElement) {
   sun.shadow.bias = -.0004
   sun.shadow.normalBias = .022
   const cast = new Cast({ playersOnly: true }), ball = football()
-  world.add(ground(map), cast.group, ball, sun, new THREE.HemisphereLight(0xf8fcff, 0xb6d7e7, 1.65))
+  world.add(ground(), cast.group, ball, sun, new THREE.HemisphereLight(0xf8fcff, 0xb6d7e7, 1.65))
 
   const projected = new THREE.Vector3()
   let width = 0, height = 0, density = 1

@@ -1,17 +1,18 @@
 import { RADIUS, type Ball, type Vec } from '../../physics/types.ts'
-import { field } from '../model.ts'
+import { field, type Point } from '../model.ts'
 
 type Member = { part: 'post' | 'bar', min: Vec, max: Vec }
 export type FrameHit = { part: Member['part'], fraction: number, position: Vec, normal: Vec, resting?: boolean }
 const end = field.length / 2, half = field.goalWidth / 2, height = field.goalHeight
 // Rectangular stock, matching match-view/ground.ts. The mouth is the clear
 // opening. Subtract the ball radius in z because positions store clearance.
+const postHalfWidth = .05
 const members: Member[] = []
 for (const line of [-end, end]) {
   for (const y of [-half - .1, half]) {
     members.push({ part: 'post',
-      min: { x: line - .05, y, z: -RADIUS },
-      max: { x: line + .05, y: y + .1, z: height - RADIUS } })
+      min: { x: line - postHalfWidth, y, z: -RADIUS },
+      max: { x: line + postHalfWidth, y: y + .1, z: height - RADIUS } })
   }
   members.push({ part: 'bar',
     min: { x: line - .055, y: -half - .1, z: height - RADIUS },
@@ -27,15 +28,29 @@ function separation(position: Vec, { min, max }: Member) {
   if (distance) return { distance, normal: { x: x / distance, y: y / distance, z: z / distance } }
 }
 
+// The upright is the same solid surface for a ball and a runner. The
+// crossbar clears the runner disc. Only a nearby post can constrain it.
+export function nearbyPost(p: Point, reach: number) {
+  if (Math.abs(Math.abs(p.x) - end) >= postHalfWidth + reach ||
+    Math.abs(Math.abs(p.y) - (half + postHalfWidth)) >= postHalfWidth + reach) return
+  for (const member of members) {
+    if (member.part !== 'post') continue
+    const hit = separation({ x: p.x, y: p.y, z: 0 }, member)
+    if (hit && hit.distance < reach) return { ...hit, member }
+    // An invalid initial centre inside the upright can separate gradually.
+    if (!hit) return { member, distance: 0, normal: { x: -Math.sign(p.x), y: 0, z: 0 } }
+  }
+}
+
 // Sweep a sphere against a box. Between crossings of its face planes, the
 // nearest feature stays fixed and squared distance is a quadratic. This
 // preserves glancing rebounds around edges and corners of the frame.
-function sweep(a: Vec, b: Vec, member: Member): FrameHit | undefined {
+function sweep(a: Vec, b: Vec, member: Member, radius = RADIUS): FrameHit | undefined {
   const { min, max, part } = member
   const cuts = [0, 1]
   const v = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }
   for (const k of axes) {
-    if (Math.max(a[k], b[k]) < min[k] - RADIUS || Math.min(a[k], b[k]) > max[k] + RADIUS) return
+    if (Math.max(a[k], b[k]) < min[k] - radius || Math.min(a[k], b[k]) > max[k] + radius) return
     if (!v[k]) continue
     for (const plane of [min[k], max[k]]) {
       const t = (plane - a[k]) / v[k]
@@ -46,7 +61,7 @@ function sweep(a: Vec, b: Vec, member: Member): FrameHit | undefined {
   for (let i = 1; i < cuts.length; i++) {
     const lo = cuts[i - 1], hi = cuts[i]
     if (hi === lo) continue
-    let speed2 = 0, dot = 0, gap = -RADIUS * RADIUS
+    let speed2 = 0, dot = 0, gap = -radius * radius
     for (const k of axes) {
       const mid = a[k] + (lo + hi) * .5 * v[k]
       if (mid >= min[k] && mid <= max[k]) continue
@@ -64,6 +79,19 @@ function sweep(a: Vec, b: Vec, member: Member): FrameHit | undefined {
     const contact = separation(position, member)
     if (contact) return { part, fraction: t, position, normal: contact.normal }
   }
+}
+
+// A tangent plane extends beyond a corner. Constrain the foot only if its
+// segment actually enters the same rounded clearance envelope as the ball.
+export function postDeflection(from: Point, to: Point, radius: number) {
+  const dx = to.x - from.x, dy = to.y - from.y
+  const post = nearbyPost(from, radius + Math.abs(dx) + Math.abs(dy))
+  if (!post) return
+  const { normal, distance, member } = post
+  const depth = radius - distance - dx * normal.x - dy * normal.y
+  if (depth <= 1e-12) return
+  if (!sweep({ x: from.x, y: from.y, z: 0 }, { x: to.x, y: to.y, z: 0 }, member, radius)) return
+  return { x: normal.x * depth, y: normal.y * depth }
 }
 
 // Infinite-mass limit of physics/strike.ts. For a thin shell, cancelling
