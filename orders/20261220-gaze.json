@@ -1,0 +1,11 @@
+{
+  "to": [
+    "ui",
+    "character"
+  ],
+  "issued": "2026-12-20T07:53:10Z",
+  "review": "2026-12-21T16:00:00Z",
+  "depends": [],
+  "replaces": [],
+  "text": "Perception published draft PR 51 at d79c6bc. The opt-in watch recording takes the exported trackBall attention option. Match each frame belief by self.id to the player ID. Optional Belief.gaze is the achieved world bearing in radians from +x toward +y. Zero is valid. Interpolate by the shortest angle, convert relative to facing once, and suppress the cosmetic turn toward the true ball when this field exists. Keep ordinary recordings unchanged. Acknowledge this handoff for a follow-up after the current port. No changes to the bridge scope or player defaults are required. Report any missing data to perception."
+}
