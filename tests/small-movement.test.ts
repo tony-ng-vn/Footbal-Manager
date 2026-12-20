@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { DT } from '../src/physics/types.ts'
+import type { Boot, Intent, Point, Runner } from '../src/small-match/model.ts'
+import { motor } from '../src/small-match/movement.ts'
+
+const body = (id: string, x = 0, vx = 0): Runner =>
+  ({ id, team: 0, number: 7, keeper: false, x, y: 0, vx, vy: 0, facing: 0 })
+const aim = (x: number, facing = 0, swing = 0): Intent =>
+  ({ action: 'hold', reason: 'test', target: { x, y: 0 }, facing, swing })
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+
+test('walk, run, coast between plants and brake without reversing momentum on demand', () => {
+  const p = body('a'), step = motor()
+  const plants = new Set<number>()
+  let last: Boot | undefined
+  for (let i = 0; i < 160; i++) {
+    const vx = p.vx
+    const [boot] = step([p], [aim(14)])
+    assert(Math.abs(p.vx - vx) <= 9 * DT + 1e-10 && p.vx <= 6)
+    if (last?.plant === 0) assert.equal(p.vx, vx)
+    assert(boot.phase >= 0 && boot.phase < 2 * Math.PI)
+    if (i === 15) assert(p.vx > 1 && p.vx < 2)
+    plants.add(boot.plant)
+    last = boot
+  }
+  assert.deepEqual(plants, new Set([-1, 0, 1]))
+  assert.equal(p.vx, 6)
+  step([p], [aim(-1, Math.PI)])
+  assert(p.vx > 5.9)
+  for (let i = 0; i < 480; i++) step([p], [aim(-1, Math.PI)])
+  assert(Math.abs(p.x + 1) < .01 && Math.abs(p.vx) < .05)
+})
+
+test('a planted kick needs preparation and a bounded turn, even just across the angle seam', () => {
+  const p = body('a'), step = motor()
+  p.facing = Math.PI - .02
+  const request = aim(0, -Math.PI + .02, 20)
+  const swing = () => step([p], [request])[0].swing
+  for (let i = 0; i < 6; i++) assert.equal(swing(), 0)
+  assert(Math.abs(p.facing - Math.PI - .02) < 1e-10)
+  for (let i = 1; i <= 24; i++) assert.equal(swing(), i / 2)
+  assert.equal(swing(), 12)
+  assert.equal(motor()([{ ...p }], [request])[0].swing, 0)
+  request.swing = 0
+  for (let i = 1; i <= 24; i++) assert.equal(swing(), 12 - i / 2)
+  request.swing = 12
+  for (let i = 0; i < 30; i++) swing()
+  request.facing = 0
+  const facing = p.facing
+  assert.equal(swing(), 11.5)
+  assert(Math.abs(p.facing - facing) <= 6 * DT + 1e-10)
+  for (let i = 0; i < 32; i++) swing()
+  assert.equal(swing(), 0)
+})
+
+test('opposite tackles cancel without dragging the runner sideways or slowing tangential motion', () => {
+  const a = body('a', -.64, 6), b = body('b'), c = body('c', .64, -6)
+  b.vy = 6
+  b.facing = Math.PI / 2
+  c.facing = Math.PI
+  const cross = { ...aim(0, b.facing), target: { x: 0, y: 10 } }
+  motor()([a, b, c], [aim(10), cross, aim(-10, c.facing)])
+  assert(Math.abs(b.vx) < 1e-7 && Math.abs(b.vy - 6) < 1e-7)
+  assert(Math.abs(a.vx) < 1e-7 && Math.abs(c.vx) < 1e-7)
+})
+
+test('a corner taker can plant behind the line and approach the ball without a position reset', () => {
+  const p = body('a', 12), step = motor()
+  p.y = 9
+  const facing = -3 * Math.PI / 4
+  const target = { x: 16 - .5 * Math.cos(facing), y: 11 - .5 * Math.sin(facing) }
+  const request = { ...aim(0, facing, 9), target }
+  let boot = step([p], [request])[0]
+  for (let i = 0; i < 480; i++) boot = step([p], [request])[0]
+  assert(distance(p, target) < .01)
+  assert(distance(boot, { x: 16, y: 11 }) < .21 && boot.plant !== 0)
+  assert.equal(boot.swing, 9)
+})
+
+test('a turning tackle and initial overlap keep body and swept boot speeds bounded', () => {
+  const turning = body('a', 0, 6)
+  turning.facing = -Math.PI / 2
+  const [end] = motor()([turning], [aim(10)])
+  const turningSpeed = distance({ x: 0, y: -.4 }, end) / DT
+  assert(turningSpeed > 8 && turningSpeed <= 8.4)
+  for (const gap of [.66, 0]) {
+    const a = body('a', -gap / 2, 6), b = body('b', gap / 2, -6)
+    b.facing = Math.PI
+    const step = motor()
+    let last: Point[] = [{ x: a.x + .4, y: 0 }, { x: b.x - .4, y: 0 }]
+    for (let i = 0; i < 100; i++) {
+      const players = [a, b]
+      const before = players.map(p => ({ ...p }))
+      const boots = step(players, [aim(10, Math.PI), aim(-10)])
+      for (const [j, p] of players.entries()) {
+        assert(distance(p, before[j]) <= 6 * DT + 1e-10)
+        assert(distance(boots[j], last[j]) <= (6 + .4 * 6) * DT + 1e-10)
+        assert(Math.abs(distance(boots[j], p) - .4) < 1e-10)
+      }
+      assert(a.x <= b.x)
+      last = boots
+    }
+    assert(distance(a, b) >= .64 - 1e-8)
+    assert(Math.abs(a.vx + b.vx) < 1e-8)
+  }
+})
+
+test('six packed runners stay separated when a side impact reaches the speed cap', () => {
+  const players = Array.from({ length: 6 }, (_, i) => body(String(i), i * .64, 6))
+  const last = players[5]
+  last.vx = 0
+  last.vy = 6
+  last.facing = Math.PI / 2
+  const commands = players.map(p => p === last
+    ? { ...aim(p.x, p.facing), target: { x: p.x, y: 10 } } : aim(10))
+  const reversed = structuredClone(players).reverse()
+  motor()(players, commands)
+  motor()(reversed, commands.reverse())
+  assert.deepEqual(players, reversed.reverse())
+  for (const [i, p] of players.entries()) {
+    assert(Math.hypot(p.vx, p.vy) <= 6 + 1e-10)
+    if (i) assert(distance(p, players[i - 1]) >= .64 - 1e-8)
+  }
+})
