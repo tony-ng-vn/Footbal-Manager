@@ -48,8 +48,12 @@ The preview inspector can force the close mesh. All detail levels use the same p
 Prepare each recording once with the ordered frames and a loop flag.
 Draw using fractional replay time, player ID, team, number, keeper, position in metres, facing and optional speed.
 Pitch `(x, y)` maps to Three.js `(x, 0, y)`.
-The recorded boot phase controls gait when available. Its XY describes one effective contact point.
-It cannot identify both anatomical feet. Ball height is clearance above the surface.
+The recorded boot phase controls gait when available. Its XY describes one effective boot centre.
+[Contact poses](../src/body/contacts.ts) use player ID and touch or strike time to approach the recorded ball centre.
+Support phase and lateral reach suggest a foot. The simulation does not record an anatomical striking side.
+The same fitted swing can play on either leg. IK places the forefoot against the visible ball and plants the support foot.
+Ball height is clearance above the surface. The viewer enlarges the ball for visibility.
+The preview and recordings without contact events keep their sampled gait.
 Movement, contacts, scoring and restarts stay with the simulation.
 
 ## Reproduce

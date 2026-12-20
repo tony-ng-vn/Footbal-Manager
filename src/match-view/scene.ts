@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { field, type Point } from '../small-match/model.ts'
+import { field, type Point, type MatchEvent } from '../small-match/model.ts'
 import { smallPitch, turf } from './ground.ts'
 import { matchPlayers } from '../body/match.ts'
 import type { Pose } from './timeline.ts'
@@ -22,10 +22,10 @@ export async function scene(canvas: HTMLCanvasElement) {
   const projected = new THREE.Vector3()
   let width = 0, height = 0, density = 1
   let samples = 0, late = 0, scale = 1
-  function fit(angle: Angle, frames: Frame[]) {
+  function fit(angle: Angle, frames: Frame[], events: MatchEvent[]) {
     if (!canvas.clientWidth || !canvas.clientHeight) return
     if (recording !== frames) {
-      cast.prepare(frames, false)
+      cast.prepare(frames, false, { events, radius: displayRadius })
       recording = frames
     }
     if (width !== canvas.clientWidth || height !== canvas.clientHeight) {

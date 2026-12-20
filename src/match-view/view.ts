@@ -147,7 +147,7 @@ export async function mount() {
 
   function fit() {
     if (!run || !error.hidden) return
-    view.fit(camera.value as Angle, run.replay.frames)
+    view.fit(camera.value as Angle, run.replay.frames, run.replay.events)
     byId('numbers').classList.toggle('labelled', !panel.hidden || view.flat || camera.value === 'Tactical')
     refresh()
   }
