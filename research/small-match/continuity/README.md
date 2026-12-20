@@ -29,3 +29,17 @@ The management UI, full match, long-term player growth and training method are s
 - [MAPPO](https://github.com/marlbenchmark/on-policy/blob/de66d7a4b23fac2513f56f96f73b3f5cb96695ac/onpolicy/config.py#L190-L194) separates a shared policy from a training-time value estimate. Players could share a network while seeing different things. [VMAS football](https://github.com/proroklab/VectorizedMultiAgentSimulator/blob/9658bc56e886f96e4b62033e5df009eccb92122b/vmas/scenarios/football.py#L29-L106) can reward chasing the ball and advancing it. Check the actual game against unfamiliar opposition before drawing conclusions about teamwork.
 - Compare simple rules, selection among variants and learning from self-play on the same physical task. [Nick Baumann's post](https://x.com/nickbaumann_/status/2131796222448894131) returned HTTP 403 during review. Specific training details remain unverified.
 - [Seven real matches](../../intelligence/experiment-003/evidence/README.md) support testing forecasts from recent movement. Tracking alone cannot say what the player saw or which alternative pass would have worked.
+
+## Kickoff eligibility
+
+The [portable runtime](https://github.com/tony-ng-vn/Footbal-Manager/commit/2084252) changed the baseline before this comparison. Using it on 1–24, 18 of 20 post-goal kickoffs had at least one non-taker still across halfway even after allowing for 6 m/s travel since the previous frame. All 44 kickoffs began with a carry.
+
+The referee now checks positions during the approach and the strike. The taker hears only that the restart must wait. Everyone runs back under the usual movement constraints. A player can try to kick early without moving the ball. This addresses positioning only. It does not implement all laws of the game.
+
+| Starts | Controller | Early kickoffs / all kickoffs | Live seconds per minute | Longest restart | Audit errors |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1–24 | Original | 18 / 44 | 50.7 | 5.60 s | 0 |
+| 1–24 | Wait for halfway | 0 / 42 | 49.6 | 5.40 s | 0 |
+| 57–104 | Wait for halfway | 0 / 86 | 49.4 | 5.15 s | 0 |
+
+Scores affect the number of restarts. The minute includes time spent returning to position. Node and Chromium also agreed on the full replay including each player's observations for seeds 1, 42 and 77.

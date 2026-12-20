@@ -1,4 +1,5 @@
 import { sin, cos, atan2 } from './angles.ts'
+import { mustReturn } from './rules/boundary.ts'
 import { field, type Point, type Restart, type Support } from './model.ts'
 
 export type SupportProfile = {
@@ -118,8 +119,14 @@ export function makeSupport(profile: SupportProfile = defaultProfile): Support {
         focus = { x: screen.x, y: screen.y + clamp(next.y - screen.y, depth * field.goalWidth / 2) }
       }
       const target = destination(next, focus, situation)
-      if (next.id === self.id) return { action: attack ? 'support' : 'cover', target, swing: 0, reason,
-        facing: atan2(seen.y - self.y, seen.x - self.x) }
+      if (next.id === self.id) {
+        // Turn and run back instead of backpedalling the length of the pitch.
+        const returning = restart && mustReturn(restart, self)
+        const face = returning ? target : seen
+        return { action: attack ? 'support' : 'cover', target, swing: 0,
+          reason: returning ? 'Return to our half for kickoff.' : reason,
+          facing: atan2(face.y - self.y, face.x - self.x) }
+      }
       next.expected = target
       if (!attack) {
         const free = threats.shift()

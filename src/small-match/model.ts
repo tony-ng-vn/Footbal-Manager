@@ -10,6 +10,7 @@ export type Restart = {
   team: Team
   spot: Point
   taker: string
+  waiting?: boolean // public whistle withheld, no private player positions
 }
 export type Action = 'scan' | 'chase' | 'receive' | 'carry' | 'pass' | 'shoot' | 'support' | 'cover' | 'press' | 'hold'
 export type Intent = {

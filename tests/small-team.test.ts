@@ -93,7 +93,10 @@ test('lost sight prompts a scan, but a known restart gives an infield target cle
       assert(distance(intent.target, spot) >= (team === 0 ? 2 : 3))
       if (kind === 'kickoff') assert(intent.target.x < 0)
       assert(Math.abs(intent.target.x) < field.length / 2 && Math.abs(intent.target.y) < field.width / 2)
-      assert(Math.abs(intent.facing - Math.atan2(y - seen.self.y, x - seen.self.x)) < 1e-14)
+      // Here the player starts beyond the opposite corner. On a kickoff
+      // they turn to run home, then watch the ball once back in their half.
+      const face = kind === 'kickoff' ? intent.target : spot
+      assert(Math.abs(intent.facing - Math.atan2(face.y - seen.self.y, face.x - seen.self.x)) < 1e-14)
     }
   }
 })

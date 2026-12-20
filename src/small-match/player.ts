@@ -190,6 +190,12 @@ export function makeBrain(support: Support, { observe, adapt = true }: Options =
         const kick = chooseKick(belief, ball, runs)
         commitment = { kick, from: ball, end: tick + Math.ceil(.35 * TICK_HZ), restart: !!restart, swinging: false }
       }
+      if (restart?.waiting) {
+        commitment.swinging = false
+        const facing = angle(ball, commitment.kick.aim)
+        return { action: 'hold', facing, target: shift(ball, facing, -.96), swing: 0,
+          reason: 'Get ready while the teams return to their halves.' }
+      }
       const intent = approach(self, ball, commitment.kick, !!restart && !commitment.swinging)
       if (restart && !commitment.swinging && intent.swing > 0) {
         commitment.swinging = true

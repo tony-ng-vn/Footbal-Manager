@@ -105,6 +105,26 @@ test('each end scores for its attacker, then the conceding team actually takes t
   }
 })
 
+test('the referee waits for a player to return, even when the next taker tries to kick early', () => {
+  const advance: Brain = () => {
+    const decide = shoot()
+    return sight => {
+      const { self, restart, tick } = sight
+      if (self.id !== 'home-8' || restart?.taker === self.id) return decide(sight)
+      return { ...decide(sight), target: { x: tick < 4 * TICK_HZ ? 1 : -1, y: 2 } }
+    }
+  }
+  const { frames, events } = simulate({ seed: 2, seconds: 6, brains: [advance, shoot], motor: walk })
+  const waiting = frames[4 * TICK_HZ]
+  assert.equal(waiting.restart?.waiting, true)
+  assert.deepEqual(waiting.ball, { x: 0, y: 0, z: 0 })
+  assert.ok(waiting.intents.some(i => i.swing > 0))
+  const reply = events.find(e => e.kind === 'strike' && e.team === 1)!
+  assert.ok(reply.time > 4)
+  const f = frames[Math.floor(reply.time * TICK_HZ)]
+  assert.ok(f.players.find(p => p.id === 'home-8')!.x <= 0)
+})
+
 test('the achieved swing decides speed and an independent ball can roll out of control', () => {
   const gentle: Motor = () => {
     const step = walk()

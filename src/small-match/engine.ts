@@ -4,7 +4,7 @@ import { OFFSET } from '../possession.ts'
 import { rng } from '../random.ts'
 import { TICK_HZ } from '../types.ts'
 import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, Simulate, Team } from './model.ts'
-import { kickoff, type Placement } from './rules/boundary.ts'
+import { kickoff, waitForHalfway, type Placement } from './rules/boundary.ts'
 import { stepBall } from './rules/contact.ts'
 
 const substeps = Math.round(1 / (TICK_HZ * DT))
@@ -72,6 +72,7 @@ export const simulate: Simulate = ({ seed, seconds = 60, brains, motor }) => {
         position: { ...restart.spot }, restart: restart.kind })
       pending = undefined
     }
+    if (restart) restart.waiting = waitForHalfway(restart, players)
     const { position, velocity } = ball
     const intents = players.map((p, i) => decide[i]({
       tick, self: { ...p }, others: players.filter(q => q !== p).map(q => ({ ...q })),
@@ -88,7 +89,13 @@ export const simulate: Simulate = ({ seed, seconds = 60, brains, motor }) => {
       const step = tick * substeps + s
       const before = boots
       boots = move(players, intents)
-      if (pending) continue
+      if (pending || restart?.waiting) continue
+      // A runner can cross halfway between observations. Both ends of
+      // the swept contact interval must still be legal for a kickoff.
+      if (restart && waitForHalfway(restart, players)) {
+        restart.waiting = true
+        continue
+      }
       const result = stepBall(ball, players, intents, { start: before, end: boots, spent },
         last?.team ?? restart!.team, restart)
       ball = result.ball
