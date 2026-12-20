@@ -240,3 +240,18 @@ Check for a shared successful option before training a new reader.
 These are development diagnostics in this 2v1 drill.
 
 Run `node research/experiments/contacts.ts` for the [contact comparison](contacts.ts), with times in seconds.
+
+### Can one plan keep all the successes?
+
+Extend the two examples to every opening with a reversal.
+For each such opening keep every one of its nine responses for which either immediate play or the original chosen delay succeeded.
+Include responses on which both worked.
+A replacement must preserve every one of those receptions.
+Check all eleven starting times and use the [existing information bound](../intelligence/stopping/ceiling.ts) to separate three possibilities.
+
+1. A single start succeeds for all those responses.
+2. Preserving them all requires different starts, and the visible history can separate the responses in time.
+3. Even a perfect planner using the visible history has to give up at least one success.
+
+If the third case dominates, test earlier evidence or more alternatives before spending more training time on repeated sightings.
+This is a hindsight check on selection plays, with no estimated performance on new starts.
