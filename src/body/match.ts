@@ -3,29 +3,43 @@
 // so jumping to a tick produces the same pose as playing through it.
 import { Group, Vector3, type Camera } from 'three'
 import { TICK_HZ, type Frame, type Player } from '../types.ts'
-import type { Boot } from '../small-match/model.ts'
-import { contacts, leftFooted, type Impacts } from './contacts.ts'
+import type { Belief, Boot, Intent } from '../small-match/model.ts'
+import { contacts, leftFooted, type Impacts, type MatchPose } from './contacts.ts'
 import { Animator, makeClips } from './animation.ts'
-import { gait, initialWorld, sampleBoots, wrap, type Athlete } from './controller.ts'
+import { gait, initialWorld, sampleBoots, wrap } from './controller.ts'
 import { ready } from './detail.ts'
 import { Wardrobe, kits, type Colours, type Look } from './footballer.ts'
 import { actions, loadMovements, type Movements } from './movement.ts'
 
-function strip(m: Movements, path: Player[], loop: boolean) {
+type Observation = Frame & { intents?: Intent[], beliefs?: Belief[] }
+
+function strip(m: Movements, frames: Observation[], player: Player, loop: boolean) {
   const state = initialWorld(m).player
-  let phase = path[0].number*.382
+  let phase = player.number*.382, brace = 0
   const dt = 1/TICK_HZ
-  const keys = path.map((p,i)=>{
-    const next = path[i+1] ?? (loop ? path[0] : p)
+  const keys = frames.map((frame,i)=>{
+    const n = frame.players.findIndex(p=>p.id===player.id)
+    const p = frame.players[n]
+    const next = frames[i+1]?.players.find(q=>q.id===p.id) ?? (loop ? player : p)
+    const belief = frame.beliefs?.find(b=>b.self.id===p.id)
+    const intent = frame.intents?.[n]
     state.facing = p.facing
     state.vx = (next.x-p.x)/dt
     state.vy = (next.y-p.y)/dt
-    state.turnRate = wrap(next.facing-p.facing)/dt
+    const turn = wrap(next.facing-p.facing)/dt
+    state.turnRate += .42*(turn-state.turnRate)
     state.speed = p.speed ?? Math.hypot(state.vx,state.vy)
+    // A player slowing into a challenge or preparing a pass opens their
+    // stance. The intent alone is never a reason to play a contact.
+    const braking = Math.max(0,Math.min(1,(state.speed-(next.speed ?? state.speed))/(9*dt)))
+    const ready = intent && (intent.swing>0 || ['cover','press','receive'].includes(intent.action))
+    const set = Math.max(braking,ready ? .88 : 0)*Math.max(0,1-state.speed/4)
+    brace += (set-brace)*(set>brace ? .42 : .22)
     gait(m,state,true,dt)
     const forward = state.vx*Math.cos(p.facing)+state.vy*Math.sin(p.facing)
     const cycles = state.cadence*dt*(forward<-.7*state.speed?-1:1)
-    const key = {phase,cycles,speed:state.speed,turnRate:state.turnRate,weights:{...state.weights}}
+    const key = {phase,cycles,speed:state.speed,turnRate:state.turnRate,weights:{...state.weights},
+      brace,gaze:belief?.gaze,seen:belief?.ball}
     phase += cycles
     return key
   })
@@ -65,7 +79,7 @@ export async function matchPlayers(colours?: MatchKits) {
   const group = new Group()
   const eye = new Vector3()
   const pool = new Map<string,Animator>()
-  const players = new Map<string,{actor:Animator,track:ReturnType<typeof strip>,state:Athlete,hair:Look['hair'],reach?:ReturnType<typeof contacts>}>()
+  const players = new Map<string,{actor:Animator,track:ReturnType<typeof strip>,state:MatchPose,hair:Look['hair'],reach?:ReturnType<typeof contacts>}>()
 
   function prepare(frames: Frame[], loop: boolean, impacts?: Impacts) {
     group.clear()
@@ -75,10 +89,9 @@ export async function matchPlayers(colours?: MatchKits) {
       if (!pool.has(p.id)) pool.set(p.id,new Animator(wardrobe.player(appearance,'tactical'),clips,leftKick))
       const actor = pool.get(p.id)!
       wardrobe.dress(actor.mesh,appearance,'tactical')
-      const path = frames.map(f=>f.players.find(q=>q.id===p.id)!)
       group.add(actor.mesh)
       const reach = impacts && contacts(p.id,frames,impacts)
-      players.set(p.id,{actor,hair:appearance.hair,track:strip(motion,path,loop),state:initialWorld(motion).player,reach})
+      players.set(p.id,{actor,hair:appearance.hair,track:strip(motion,frames,p,loop),state:initialWorld(motion).player,reach})
     }
   }
 
@@ -98,7 +111,9 @@ export async function matchPlayers(colours?: MatchKits) {
       const middle = .295*(w.Walk+w.Idle)+.16*w.Jog+.105*w.Sprint+.18*(w.SideLeft+w.SideRight)
       const phase = boot ? boot.phase/(2*Math.PI)+middle
         : k.phase+Math.floor(time/keys.length)*total+k.cycles*t
-      Object.assign(state,{x:p.x,y:p.y,facing:p.facing,speed:p.speed??k.speed,turnRate:k.turnRate,
+      Object.assign(state,{x:p.x,y:p.y,facing:p.facing,speed:p.speed??k.speed,
+        brace:k.brace+t*(next.brace-k.brace),turnRate:k.turnRate+t*(next.turnRate-k.turnRate),
+        gaze:k.gaze===undefined ? undefined : k.gaze+t*wrap((next.gaze ?? k.gaze)-k.gaze),
         phase:phase-Math.floor(phase),idle:(time/TICK_HZ+p.number*.25)%motion.tracks.Idle.duration,
         cadence:k.cycles*TICK_HZ})
       const left = reach?.(time/TICK_HZ,state,motion,mirrored)
@@ -110,7 +125,10 @@ export async function matchPlayers(colours?: MatchKits) {
       const pixels = .9 * height * proj[5] / Math.max(.01, depth)
       const detail = fullDetail || pixels > 165 ? 'close' : pixels > 42 ? 'middle' : 'tactical'
       actor.mesh.geometry = wardrobe.shape(hair,detail)
-      actor.pose(state,frame.ball,left)
+      // Only the scripted preview has no perception layer. A match uses
+      // the player's own recorded bearing or their last fresh observation.
+      const seen = k.seen && k.seen.age<=.25 ? k.seen : undefined
+      actor.pose(state,reach ? seen : frame.ball,left)
     }
   }
   return {group,prepare,update}
