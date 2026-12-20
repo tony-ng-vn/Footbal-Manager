@@ -39,15 +39,19 @@ export function audit(replay: Recording, observe?: (view: Belief, plan: Intent) 
   const end = (frames.length - 1) / hz
   if (hz !== TICK_HZ || seed !== config.seed || !frames.length || !(end <= config.halfSeconds))
     throw Error('Expected an uninterrupted opening at the engine tick rate')
-  for (const [i, e] of events.entries()) {
-    if (!finite(e.position) || !(e.time >= (events[i - 1]?.time ?? 0) && e.time <= end + epsilon))
-      throw Error('Invalid event or time order')
-  }
   const observers = new Map(frames[0].players.map(({ id, team, number }) => {
     const profiles = config.teams[team].roster.filter(p => p.number === number)
     if (profiles.length !== 1 || !Number.isFinite(profiles[0].peripheral)) throw Error('Missing or ambiguous profile')
     return [id, { team, number, see: makeSensor(undefined, profiles[0].peripheral), requesting: false }]
   }))
+  for (const [i, e] of events.entries()) {
+    if (!finite(e.position) || !Number.isFinite(e.time) || !(e.time >= (events[i - 1]?.time ?? 0) && e.time <= end + epsilon))
+      throw Error('Invalid event or time order')
+    if (e.kind === 'touch' || e.kind === 'strike' || e.kind === 'control') {
+      const actor = e.player && observers.get(e.player)
+      if (!actor || actor.team !== e.team) throw Error('Unknown or misattributed event actor')
+    }
+  }
   const requests = []
   let fresh = 0, qualifyingFrames = 0
   for (const [tick, { tick: t, players, intents, ball, boots, restart }] of frames.entries()) {

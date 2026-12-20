@@ -56,3 +56,15 @@ test('reject a gap in private history, ambiguous identities and missing sight pr
   assert.throws(() => audit(duplicate), /identity/)
   assert.throws(() => audit(missing), /profile/)
 })
+
+test('a missing or misattributed receiver cannot make an apparent reception direct', () => {
+  for (const player of [undefined, 'missing', 'c']) {
+    const replay = sample()
+    const position = { x: 14, y: 0 }
+    replay.events.push(
+      { time: .06, kind: 'strike', action: 'pass', team: 0, player: 'a', position: ball },
+      { time: .10, kind: 'touch', team: 0, player, position },
+      { time: .19, kind: 'control', team: 0, player, position })
+    assert.throws(() => audit(replay), /actor/)
+  }
+})
