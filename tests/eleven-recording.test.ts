@@ -155,3 +155,25 @@ test('inspect keeps the private decision behind every contact and its earlier ai
   }
   assert(between && choices)
 })
+
+test('a live strip expires before a later packet can change the shot on a repeat seek', () => {
+  const config = reference(83167)
+  const archive = new Archive()
+  const game = record(config, 100)
+  const append = () => {
+    const next = game.next()
+    assert(!next.done)
+    archive.append(next.value)
+  }
+  append()
+  const live = strip(archive, config, 59)
+  assert.equal(live.last, 99)
+  append()
+  // The viewer can play through 59 before this packet arrives. Its
+  // lookahead must be present when we approach 99, even without a seek.
+  const tick = 98
+  const replay = strip(archive, config, tick)
+  const continued = tick >= live.limit ? strip(archive, config, tick) : live
+  assert.equal(continued.last, replay.last)
+  assert(continued.last >= tick + 2 * TICK_HZ)
+})

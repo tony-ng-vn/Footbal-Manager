@@ -9,13 +9,16 @@ import type { Fixture } from '../eleven/match.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import { cameraTrack, inspectionCamera, type View } from './camera.ts'
 
+export const lookahead = 2 * TICK_HZ
+
 // Decode only the current strip. The warm-up overlap supplies cadence, contact
 // lead-in and camera lookahead. Never interpolate players across a half-time cut.
 export function strip(archive: Archive, config: Fixture, tick: number) {
   const half = config.halfSeconds * TICK_HZ
   const start = tick < half ? 0 : half
-  const end = Math.min(archive.end, tick < half ? half : 2 * half)
-  const span = 6 * TICK_HZ, pad = 2 * TICK_HZ
+  const stop = tick < half ? half : 2 * half
+  const end = Math.min(archive.end, stop)
+  const span = 6 * TICK_HZ, pad = lookahead
   const block = start + Math.floor((tick - start) / span) * span
   const first = Math.max(start, block - pad), last = Math.min(end, block + span + pad)
   const frames = Array.from({ length: last - first + 1 }, (_, i) => {
@@ -33,7 +36,10 @@ export function strip(archive: Archive, config: Fixture, tick: number) {
   const reel = timeline({ seed: config.seed, frames, events, frameHits: local(archive.hits) })
   // Idle follows the absolute clock. The contact solver samples strip-local events.
   const impacts = { events, radius: displayRadius, firstTick: first }
-  return { first, last, block, limit: Math.min(block + span, last + 1, tick < half ? half : Infinity), frames, impacts, reel }
+  // The worker can append another packet while this strip is cached.
+  // Release a truncated strip before its padding becomes visible.
+  const limit = Math.min(block + span, tick < half ? half : Infinity, end < stop ? end - pad + 1 : Infinity)
+  return { first, last, block, limit, frames, impacts, reel }
 }
 
 export async function presentation(canvas: HTMLCanvasElement, archive: Archive, config: Fixture) {
@@ -61,8 +67,7 @@ export async function presentation(canvas: HTMLCanvasElement, archive: Archive, 
       renderer.setSize(w, h, false)
     }
     let reload = false
-    if (!current || tick < current.block || tick >= current.limit ||
-        (tick >= current.last && current.last < archive.end)) {
+    if (!current || tick < current.block || tick >= current.limit) {
       current = strip(archive, config, tick)
       cast.prepare(current.frames, false, current.impacts)
       reload = true

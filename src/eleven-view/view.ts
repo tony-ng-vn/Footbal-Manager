@@ -2,7 +2,7 @@ import { TICK_HZ, type Player } from '../types.ts'
 import { skyAndRed } from '../body/match.ts'
 import { reference, type Command } from '../eleven/match.ts'
 import { Archive, traceStep, type Packet } from '../eleven/recording.ts'
-import { presentation } from './presentation.ts'
+import { lookahead, presentation } from './presentation.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import type { View } from './camera.ts'
 
@@ -74,7 +74,7 @@ function pause(value: boolean) {
   wake()
 }
 
-const playableThrough = () => archive.final ? archive.end : archive.end - 2 * TICK_HZ
+const playableThrough = () => archive.final ? archive.end : archive.end - lookahead
 
 function go(tick: number, savedHold?: Hold) {
   at = clamp(tick)
