@@ -90,7 +90,7 @@ if [[ -n $trace ]]; then
     nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/choice"/*.test.ts
   fi
   if [[ $mode == --scores || $mode == --windows ]]; then
-    report+=(--scores)
+    report+=("$mode")
     git archive "$diagnostic" -- "$lab/values" | tar -xf - -C "$out/source"
     meter=$out/source/src/small-match/value-probe.ts
     test ! -e "$meter"
