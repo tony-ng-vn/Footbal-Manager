@@ -48,6 +48,10 @@ test('headless labels match replay when a later approach saves or costs a pass',
     const now = passTrial(seed, 'Rule').samples.at(-1)!
     const later = passTrial(seed, 'Best').samples.at(-1)!
     assert.deepEqual(now, finishPossession(start, passOptions(0)))
+    const firmer = finishPossession(start, { ...passOptions(0), swingSpeed:10.5 }).touches[0]
+    assert.equal(firmer.time, now.touches[0].time)
+    assert.deepEqual(firmer.position, now.touches[0].position)
+    assert.ok(firmer.after > now.touches[0].after)
     assert.deepEqual(later, finishPossession(start, passOptions(7)))
     assert(Math.abs(later.touches[0].time - now.touches[0].time - .35) < 1e-8)
     assert.deepEqual([now.control, later.control],
