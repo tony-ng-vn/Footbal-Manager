@@ -2,6 +2,8 @@
 
 Audited on 20 December 2026. The immediate question is whether the contact in a replay could have been made by either visible boot. A player's ability to reach the ball must not depend on the camera, display rate or roster length.
 
+**Update.** [PR 52](https://github.com/tony-ng-vn/Footbal-Manager/pull/52) replaced the older WebGL paths below. At [2fa2186](https://github.com/tony-ng-vn/Footbal-Manager/tree/2fa2186), both Match Lab sizes and the possession drill use the shared rig. The viewer reports a missing asset. The 3v3 map remains available without WebGL. Phase alignment still supplies no swing. Use this merged adapter for [surface measurements](README.md).
+
 ## Which system does what?
 
 | At [62afdf8](https://github.com/tony-ng-vn/Footbal-Manager/tree/62afdf8) | Physical authority | Presentation and limitations |
