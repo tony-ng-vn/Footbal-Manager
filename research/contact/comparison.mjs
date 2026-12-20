@@ -16,6 +16,10 @@ export function motorFor(mode) {
 }
 
 export async function comparison(mode) {
+  if (mode==='supports' || mode==='touching') {
+    const { withBound } = await import('./rebound.mjs')
+    return { run:await withBound(recorder,mode==='touching'),make:motorFor('original'),strikeUsesTravel:false }
+  }
   if (mode==='recoil') {
     const { withRecoil } = await import('./recoil.mjs')
     return { run:await withRecoil(recorder),make:motorFor('original'),strikeUsesTravel:false }
