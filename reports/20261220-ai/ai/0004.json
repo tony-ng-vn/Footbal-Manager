@@ -1,0 +1,7 @@
+{
+  "status": "blocked",
+  "at": "2026-12-20T08:21:13Z",
+  "branch": "research/player-motor-004",
+  "head": "0cd8a24",
+  "text": "The 6043781 failure reproduces on 5eaa8dd and main 283bcd7 with identical 60 s replay SHA-256 9c491f23e2ab9630893ab977fb5c617abb751bc612ee34d2810485b03348b0e3. At 50.000 s away-8 was inside at y=−10.548 and requested cover at y=−7.22. Home-8 was the only runner within collision range over 51 changed velocity steps from 50.117 to 50.583 s. An isolated copy of away-8 with the same gait and commands ran 0.239 m out versus 1.509 m with the collision. Minimal reproduction on PR #40 uses the previous command with --first 6043781 --count 1. The full minute remains blocked pending physics review. No code or threshold change to physics."
+}
