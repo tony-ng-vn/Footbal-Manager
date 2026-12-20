@@ -34,6 +34,8 @@ Two approved reads of development seed 20261220 on separate revisions of `integr
 
 The last touch in each run is important. At 109.05 s, command tick 2181, step 13086 fraction zero, the first runner changes turn rate from zero to 6 rad/s. The boot velocity changes by 2.325 m/s in one step. Along the normal the root alone is losing ground to the ball by 0.023 m/s. Rotation adds 0.902 m/s. The actual boot travels at (1.355, 2.442) m/s. The impulse (−0.138, 0.400, −0.012) N s changes the ball from (−0.347, 0.750, 0) to (−0.669, 1.680, −0.027) m/s. The stream delivers it with tick 2182. At event 127 of the other opening, rotation contributes 0.432 of the 0.447 m/s closing speed.
 
+**Powered kicks still have a separate problem.** Across the two saved openings the velocity used for response matched the effective disc's travel in all 156 and 69 passive contacts. It differed in all 44 and 26 strikes. The median magnitude of that vector difference was 3.317 and 2.207 m/s respectively. The worst was 10.521 m/s on `94fb652`, Home 7 event 173 at 85.06276 s. The disc travelled at 0.540 m/s, the response used 11.000 m/s and the ball left at 14.793 m/s. The extra speed along the normal ranged from −0.197 to +10.467 m/s across both runs. These recordings share an opening and cannot estimate a population rate.
+
 ## Check for a break in contact
 
 Physical gap is horizontal centre distance minus **110 mm ball + 100 mm effective boot**. Negative means overlap. Use the 2 mm compliance band and 120 mm height limit of the [loaded-foot check](load.md). Distinguish tiny positive clearances from an observed release. The first event in each run follows a clear interval. Between subsequent hits the ball stayed inside the band at every sample.
@@ -58,8 +60,39 @@ At the 49 events themselves, Home 6 ranged from −107.725 to −58.809 mm befor
 
 The match records a single effective boot and a support phase of +1 throughout both sets of impulses. It cannot tell which anatomical shoe struck, whether studs stayed fixed or what a knee could withstand. A visual adjustment cannot correct the abrupt motor turn.
 
+The follow-up integration [d36f61f](https://github.com/tony-ng-vn/Footbal-Manager/commit/d36f61f7cfb4c297d0f1076b2bc7181c50fb59cd) supplies the same local events, radius and first tick to both its viewer and its inspection tool. Decoding the **two saved crops** with that adapter reproduced both candidate result files byte for byte. Later gameplay changes can produce different sequences.
+
 ## Small-game regression after PR 73
 
 On [3839635](https://github.com/tony-ng-vn/Footbal-Manager/commit/3839635d33d48e5907b3d429b27b5e063822d813) repeat the [same two rig measurements](trace.md#after-pr-58) against `d733e4f`. Both the live 3v3 adapter and the inspection adapter pass the ordered events and 110 mm radius with a timeline starting at zero. Both physical recordings are byte-identical. The Broadcast inspection in Chromium 156 still sees +0.064 mm at 42/95 and +2.482 mm at 1002/3. Across all 185 contacts there are 18 visible overlaps at impact and a range of −0.715 to +4.834 mm. The two offset misses stay clear by 226.04 and 1225.49 mm.
 
 One visible gap increased by more than 0.1 mm. At 1002 event 62, Away 9 at 25.391914 s, it grew from +2.134 to +2.694 mm. At 120 Hz the count with no sampled overlap within ±150 ms went from 155 to 158. Seed 42 events 102 and 115 and seed 1002 events 57 and 67 lost one, while 42 event 114 gained one. A small positive measured gap still counts as clear. None of these pose measurements can determine whether a physical impulse occurred.
+
+## Would a slower change of heading help?
+
+**Keep this offline.** The [trial motor](turning.mjs) takes one decision interval to reach its maximum turn rate from rest. It reduces abrupt motion but worsens one reception. This change cannot resolve the difference between powered speed and boot travel.
+
+Keep the 6 rad/s ceiling and allow a change of at most 1 rad/s per 120 Hz step. Calculate the braking distance in discrete steps so a steady target can be reached without oscillating. A newly reversed target can still require braking past it. The original request determines alignment and the original motor still resolves steering, preparation, player collisions and support. Only the trial gait memory gains an angular rate. The 50 ms ramp is an engineering scale. We have no measured human acceleration limit from these clips.
+
+Run [the paired drills](turns.mjs) with Node 24. Add `--save` to retain both 120 Hz paths under `artifacts/contact`.
+
+```sh
+source cloud/env.sh
+nice -n 16 node --single-threaded research/contact/turns.mjs
+nice -n 16 node --single-threaded research/contact/turns.mjs --varied
+nice -n 16 node --single-threaded research/contact/cost.mjs original
+nice -n 16 node --single-threaded research/contact/cost.mjs turning
+```
+
+Run the same commands with `--regulation` in a disposable export of `d36f61f` with this folder copied in. Use identical recorded commands in both arms. Use a ball between the runner and boot and a moving ball coming from in front. Change the timing, turn direction and lateral offset. Include angled passes, moving receptions, a defender switching direction, opposing pressure and wide misses. Freeze the controller before changing speeds, angles and turn times in the second set. Require smaller jumps, no sacrificed first strikes or contact in wide misses and no worse penetration. Count each starting condition once, regardless of roster repeats. All are seed-2 drills with no autonomous match decisions.
+
+| Controlled starts | Peak change in boot velocity per step (m/s) | Starts with a hit | First powered | Impulses | Repeats inside the band | Worst retained gap (mm) |
+|---|---:|---:|---:|---:|---:|---:|
+| Initial 59 | 2.473 → 0.487 | 44 → 45 | 10 → 10 | 122 → 152 | 58 → 85 | −2.000 → −2.000 |
+| Varied 48 | 2.402 → 0.445 | 34 → 35 | 6 → 6 | 131 → 162 | 83 → 114 | −1.287 → −1.663 |
+
+Both new first touches occurred at 80 mm of lateral offset. No original first contact was lost. All 24 wide attempts and both previous pass misses stayed clear. For every start the two and 22 runner comparisons agreed. Every seventh also checked three, six and reverse order. The small and regulation summaries matched byte for byte. All 104 checkpoints with nonzero turn rate on each pitch reproduced the remaining frames and ordered events with the trial motor state. The first half-turn check compared −π and +π literally. Both controllers reached −π. Comparing wrapped headings fixed the check.
+
+**Worst deterioration.** In varied case 28 the runner backs off at 1.16 m/s. A ball rolls in at 2.86 m/s, offset 80 mm. At 50 ms the requested heading changes by +0.34 rad. The original motor has finished turning at contact. The trial still turns at 0.8 rad/s. First impulse drops from 0.806 to 0.719 N s. The largest sampled gap before the next touch falls from 4.247 to 0.005 mm. The next contact follows after 0.174 ms instead of 66.85 ms. Both runs end contact at 350 ms, but impulses rise from 18 to 26 and the deepest retained gap worsens from −0.792 to −1.663 mm. The trial's private recoil lasts only 29 µs. The next sweep changes by 0.557 m/s relative to that recoil. The ankle keeps displacement alone. Across the 48 starts there were 31 more loaded impulses, one fewer measured return after separation and one more first contact. No same-time repeat by the same boot.
+
+**22 players, one CPU.** Intel Xeon Platinum 8573C, Node 24.22.3. Two processes per arm in reversed order on the same logical CPU. Each discarded four warm-up batches and measured twenty batches of four plays. Median CPU milliseconds per simulated second on the regulation pitch were 3.41 → 3.27 for the moving pass and 7.26 → 6.60 for sustained pressure. The corresponding 95th percentiles were 13.80 → 7.54 and 17.36 → 12.44. The ranges overlapped. These noisy timings include movement, contacts and frame collection with fixed commands. No graphics, team policy or learned inference. Do not infer a speedup.
