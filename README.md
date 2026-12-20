@@ -33,6 +33,8 @@ Control requires a prior touch and at least 0.2 seconds with the ball below 12 c
 
 Choose **Pass timing → Example**, then compare **Rule**, **Untrained**, **Early** and **Best** on the same play. **Inspect** shows what #8 saw before starting the approach. Try seed **12387** to see waiting backfire. The [experiment journal](research/intelligence/README.md) covers training, test results and the failure against reactive defenders. Choose **Walkthrough** to step through both outcomes, change the defender and replay all 60 training epochs. Training is optional.
 
+Choose **Pass timing → Read defender** to run [Experiment 002](research/intelligence/stopping/README.md). Compare **Go now**, **One look** and **Watch #3** on the same play. The [standalone results](results.html) include the actual training trace, fixed waits, test scores and all 11 start times for play 110010. Open the HTML file locally or visit `/results.html` on the development server. The model runs in the browser without Python.
+
 ## Viewer and scripted layouts
 
 In the prepared cloud environment, run from the repository root.
