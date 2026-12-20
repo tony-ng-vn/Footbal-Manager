@@ -1,7 +1,8 @@
 const $ = id => document.getElementById(id)
 const modes = ['parent', 'glance']
 const label = id => id.replace('-', ' ')
-const name = { parent: 'Usual gaze', glance: 'Inside glance' }
+const name = cases[0].access ? { parent: 'Wait 250 ms', glance: 'Early access' } :
+  { parent: 'Usual gaze', glance: 'Inside glance' }
 const number = id => Number(id.split('-')[1])
 const list = ids => ids.length ? ids.map(number).sort((a, b) => a - b).join(', ') : 'none'
 const delay = t => t === null ? 'Absent' : Math.round(1000 * t) + ' ms'
@@ -195,6 +196,7 @@ function show() {
   if (current !== row && 'scores' in row) showScores(row.scores)
   if (current !== row && 'cuts' in row) showWindows(row)
   if (current !== row && 'execution' in row) showExecution(row)
+  if (current !== row && 'access' in row) showAccess(row)
   current = row
   $('back').disabled = i === 0
   $('next').disabled = i === cases.length - 1
@@ -205,7 +207,7 @@ function show() {
   compare(row)
   if ('choice' in row) ranking(row)
   $('results').replaceChildren(...modes.map(key => result(row, key)))
-  $('timing').textContent = explain(row)
+  $('timing').textContent = row.access ? explainAccess(row) : explain(row)
 }
 
 cases.forEach((r, i) => {
@@ -238,6 +240,7 @@ else if (cases[0].later.check) examples.unshift(
 if ('scores' in cases[0]) examples.splice(0, 3, ...scoreExamples())
 if ('cuts' in cases[0]) examples.splice(2, 1, ...windowExamples())
 if ('execution' in cases[0]) examples.splice(0, 3, ...executionExamples())
+if ('access' in cases[0]) examples.splice(0, examples.length, ...accessExamples())
 for (const [title, match, focus] of examples) {
   const button = text('button', title)
   button.value = cases.findIndex(match)
