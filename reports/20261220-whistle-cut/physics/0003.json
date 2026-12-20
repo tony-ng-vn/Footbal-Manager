@@ -1,0 +1,7 @@
+{
+  "status": "done",
+  "at": "2026-12-20T14:32:55.188Z",
+  "branch": "feat/three-continuity",
+  "head": "c1537cade3f6d2a175abf6bc3a7492de9c30aea0",
+  "text": "Independent narrow terminal check on 5a8cbca. Reduced reference 42, only role and roster 9 on each team, role.home=[-.8,.75], length 40, halfSeconds 3.6. At 7.170569959 goal x=20.11, then tick 144 spurious kickoff x=0 in event, both observations and frame. Through tick 143 SHA256(JSON.stringify(frames)) starts be4b5777e76acd48. Keep halftime 72 with halfEnd.x=20.11 and one real start. The same fixture at halfSeconds 3.65, seconds 7.25, tick 145 is a prefix and must still place the restart after the 7.220569959 goal. 7.199 rounds to 144 for 3.6 halves, so use true final tick, not float equality or final requested frame. Suppress new placement upstream of the decisions, retaining earlier active restarts. Directions and tie probes in 0002. Seven repeated prefix pairs exact. One low-priority CPU. No holdouts, edits or integration worktree changes."
+}
