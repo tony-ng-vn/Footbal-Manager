@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Intent, MatchFrame, Runner } from '../../../src/small-match/model.ts'
 import { audit, type Recording } from './record.ts'
+import { sightLog } from './openings.ts'
 
 const self: Runner = { id: 'a', team: 0, number: 3, keeper: false, x: -1, y: 0, vx: 0, vy: 0, facing: 0 }
 const rival = { ...self, id: 'c', team: 1 as const, x: 0, y: 1.5 }
@@ -67,4 +68,14 @@ test('a missing or misattributed receiver cannot make an apparent reception dire
       { time: .19, kind: 'control', team: 0, player, position })
     assert.throws(() => audit(replay), /actor/)
   }
+})
+
+test('the live comparison detects the wrong observer profile even if all pass plans remain unchanged', () => {
+  const opening = sample()
+  const a = sightLog(), b = sightLog()
+  audit(opening, a.observe)
+  opening.config.teams[0].roster[0].peripheral = 1
+  audit(opening, b.observe)
+  assert.equal(a.count, 10)
+  assert.notEqual(a.digest(), b.digest())
 })
