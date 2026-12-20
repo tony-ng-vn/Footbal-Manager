@@ -183,3 +183,24 @@ test('a clear cutback can open a better angle than another touch along the goal 
     assert(!considersPass(10), 'the same pass in midfield loses ground with no shooting angle nearby')
   }
 })
+
+test('an incoming pass leaves more room to settle when the observed challenger is late', () => {
+  for (const sign of [1, -1] as const) {
+    function approach(y?: number) {
+      const self = runner(0, 7, 0, 0, sign)
+      self.facing += Math.PI
+      const others = y === undefined ? [] : [runner(1, 4, -1.5, y, sign)]
+      const read = squadBrain(0, sign, regulation, possession, new Map())()
+      const see = (tick: number) => read({ tick, self, others, justTouched: false,
+        ball: { x: sign * (-8.45 + tick * .45), y: 0, vx: 0, vy: 0 } })
+      see(0)
+      const choice = see(1)
+      assert.equal(choice.action, 'receive')
+      assert.equal(choice.swing, 0)
+      return sign * choice.target.x
+    }
+    const close = approach(1.6)
+    assert(approach(8) > close)
+    assert.equal(approach(), close, 'missing evidence does not buy time')
+  }
+})

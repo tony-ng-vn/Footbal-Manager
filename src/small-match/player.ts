@@ -108,6 +108,27 @@ export function intercept(p: Runner, ball: Ball, field: Pitch) {
   }
 }
 
+// The fastest point to win a race need not be the best place to control
+// the ball. Project the path towards a foot planted here. The constant
+// speed estimate and a slowing roll leave room to step towards the pass.
+function settle({ self, others }: Belief, ball: Ball, field: Pitch, speed: number) {
+  if (self.keeper || ball.age) return
+  const seconds = receptionTime({ ...self, vx: 0, vy: 0 }, ball, speed)
+  if (seconds > pursuitSeconds) return
+  const point = roll(ball, seconds)
+  if (Math.abs(point.x) >= field.length / 2 || Math.abs(point.y) >= field.width / 2 ||
+      arrival(self, point) > seconds) return
+  let checked = false
+  for (const p of others) {
+    if (p.team === self.team) continue
+    if (p.age <= approachTime) checked = true
+    // Leave one braking interval for the next movement, allowing for
+    // the time in which a remembered opponent could have changed pace.
+    if (arrival(p, point) <= seconds + approachTime + p.age) return
+  }
+  return checked ? point : undefined
+}
+
 // A lower bound for the body to arrive behind the ball and the boot
 // to wind up. The two can overlap. The motor still decides both.
 function releaseTime(self: Runner, ball: Point, kick: Kick) {
@@ -324,9 +345,11 @@ export function makeBrain(support: Support, options: Options = {}) {
         const incoming = -(cos(bearing) * ball.vx + sin(bearing) * ball.vy)
         if (speed > 1.5 && incoming > .5 * speed) {
           const course = atan2(ball.vy, ball.vx)
+          const room = options.timedRoutes && !me.exitsFirst ? settle(belief, ball, field, speed) : undefined
           return { action: 'receive', facing: receiveFacing(self, ball, speed, course),
-            target: inside(shift(me.point, course, .5), field, 0), swing: 0,
-            reason: `Line up my foot with the incoming ball, about ${me.time.toFixed(1)} s away.` }
+            target: inside(shift(room ?? me.point, course, .5), field, 0), swing: 0,
+            reason: room ? 'Let the ball come closer before the nearest opponent can challenge.'
+              : `Line up my foot with the incoming ball, about ${me.time.toFixed(1)} s away.` }
         }
         if (d > 2.4 || speed > 3) {
           return { action: 'chase', facing: bearing, target: shift(me.point, angle(self, me.point), -.5), swing: 0,
