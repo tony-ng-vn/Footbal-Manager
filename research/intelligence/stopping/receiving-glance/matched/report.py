@@ -76,15 +76,15 @@ def render(rows, saved):
       <div>
         <h1>When should the receiver look?</h1>
         <p>Compare the first and last available look at each hidden opponent.
-        At the end of the window, {fixed["missingEarly"]} of {fixed["records"]} early records had expired.
+        At the end of the fixed comparison window, {fixed["missingEarly"]} of {fixed["records"]} early records had expired.
         On the {fixed["paired"]} still available in both versions, the average position error fell from
         <strong>{fixed["early"]["metres"]:.2f} m</strong> with the early look to
         <strong>{fixed["late"]["metres"]:.2f} m</strong> with the late one.</p>
       </div>
       <div class="decision">
-        <strong>{main["approaches"]} approaches with one look per rival</strong>
+        <strong>{main["approaches"]} approaches with one scheduled look per rival</strong>
         <p>All {strikes["cases"]} passes struck on both paths left at exactly the same time for the same teammate.
-        With two looks per rival, one extra pass left the boot on the later path.
+        In a separate comparison with two looks per rival, one extra pass left the boot on the later path.
         It did not reach a teammate directly.</p>
         <small>One unfamiliar squad on previously inspected openings.
         These timings cannot establish a general advantage.</small>
