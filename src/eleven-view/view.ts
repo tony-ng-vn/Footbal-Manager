@@ -1,6 +1,6 @@
 import { TICK_HZ, type Player } from '../types.ts'
 import { skyAndRed } from '../body/match.ts'
-import { reference } from '../eleven/match.ts'
+import { reference, type Command } from '../eleven/match.ts'
 import { Archive, traceStep, type Packet } from '../eleven/recording.ts'
 import { presentation } from './presentation.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
@@ -145,6 +145,16 @@ function label(tag: keyof HTMLElementTagNameMap, text: string, className = '') {
 
 type Decision = ReturnType<Archive['inspect']>
 
+function instruction({ key, before, after }: Command) {
+  const distance = Math.abs(after - before)
+  if (key === 'support') return after > before ? `Drop ${distance} m deeper to offer a short pass.`
+    : `Offer the short pass ${distance} m higher upfield.`
+  if (key === 'line') return after > before ? `Push the line up ${distance} m.` : `Drop the line ${distance} m.`
+  const title = { direct: 'Forward passing preference', width: 'Width', press: 'Pressing intensity' }[key]
+  return `${title} from ${Math.round(before * 100)} to ${Math.round(after * 100)}` +
+    (key === 'width' ? '% of normal.' : ' out of 100.')
+}
+
 function sightings(seen: Decision['tracks'], lost: Decision['tracks']) {
   const list = label('div', '', 'sightings')
   list.append(label('b', 'In sight now / ' + seen.length))
@@ -195,8 +205,9 @@ function describe() {
   $('readout').replaceChildren(intent, label('p', mind.reason + attempt), look, sightings(seen, lost), label('p', recent))
   const last = archive.changes.findLast(c => c.team === p.team && c.tick <= absolute)
   const notes = last ? [
-    stamp(last.tick) + ' / ' + last.key + ' ' + last.before + ' to ' + last.after + ' m. ' + last.evidence,
-    'Next change available at ' + stamp(last.cooldownUntil) + '.',
+    stamp(last.tick) + ' / ' + instruction(last) + ' ' + last.evidence,
+    absolute < last.cooldownUntil ? 'Next change available at ' + stamp(last.cooldownUntil) + '.'
+      : 'The coach can adjust again.',
   ] : ['Opening instructions in effect.']
   $('coach').replaceChildren(label('strong', 'From the touchline'), ...notes.map(text => label('p', text)))
   markDecision(p, mind, seen, pose.players)
