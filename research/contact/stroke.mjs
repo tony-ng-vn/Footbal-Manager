@@ -49,6 +49,7 @@ function approaching(p,q,forward,mode) {
 
 export function stroke(legs,mode,states = new Map(),end = front,approach,body = motor) {
   const move = body(legs)
+  const returnSpeed = approach?.returnSpeed ?? 3.3
   return (players,intents,...pitch) => {
     // An optional run-up changes only the destination used to steer.
     // The swing still aims for the stance that was actually requested.
@@ -88,7 +89,7 @@ export function stroke(legs,mode,states = new Map(),end = front,approach,body = 
       } else if (s.stage==='brake') {
         advance(s,end,0,drive,brake)
         if (s.speed===0) s.stage = 'return'
-      } else if (advance(s,OFFSET,3.3,60,60) && (q.swing===0 || s.released)) {
+      } else if (advance(s,OFFSET,returnSpeed,60,60) && (q.swing===0 || s.released)) {
         states.delete(p.id)
       }
       // A cancelled request can only spend existing forward momentum.
