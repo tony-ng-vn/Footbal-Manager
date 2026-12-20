@@ -107,7 +107,9 @@ The following paths describe that branch until its owner integrates it.
    `src/eleven/match.ts` supplies teams, seed, half length, ends, offside and the pitch from `formation.ts`.
    Use unique shirt numbers within a team and a stable ID across halves.
 2. **Tactics.**
-   `coaching.ts` owns each plan and samples pressure, territory, possession and runners behind the line once a second in open play.
+   `coaching.ts` owns each plan and reads a one-second touchline sample of pressure, territory, possession and threats to the line.
+   `match.ts` counts a break or an eligible run into the space a deeper line could defend, using the shared ground pass and arrival estimates.
+   This estimates the next pass and never changes the referee's judgment of a previous touch.
    Each adjustment records tick, evidence, old and new values and cooldown.
    Players choose their own destinations.
 3. **Private decisions.**
@@ -118,6 +120,7 @@ The following paths describe that branch until its owner integrates it.
    With two recent opponents in view or memory, older sightings can still bound how far the defence could have stepped at a sprint.
    `offers.ts` evaluates a nearby passing lane from the supporting player's perspective.
    The passer separately compares routes after allowing time to reach the plant.
+   A receiver can let the pass come closer when recent sightings leave time for control, or meet it early under pressure.
    A receiver can look over a shoulder, and a dribbler can check infield.
    Both use the same rate-limited gaze and occlusion test.
    [Check a single observation](match-lab.md#check-a-single-observation) without changing the runtime.

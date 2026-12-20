@@ -1,7 +1,35 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { drill, request, rolling, runner } from '../research/contact/drills.ts'
+import { regulation } from '../src/eleven/formation.ts'
+import { sideline } from '../src/eleven/match.ts'
 import { TICK_HZ } from '../src/types.ts'
 import { intensity, makeCoach, possession, type Adjustment, type CoachView, type Plan } from '../src/eleven/coaching.ts'
+
+test('a coach distinguishes a live run behind the line from a stranded attacker', () => {
+  for (const sign of [1, -1] as const) {
+    function threat(x: number, vx: number, cover = false, offside = true, carrier = 12, line = 23, press = false) {
+      // Opponents attack towards positive depth in this test.
+      const point = (depth: number) => -sign * depth
+      const { from } = drill({
+        players: [
+          runner(point(52), 0, 0, 0, 0, 1), runner(point(line), cover ? 6 : -6, 0, 0, 0, 2),
+          runner(point(press ? carrier : 2), press ? -.7 : -15, 0, 0, 0, 4),
+          runner(point(carrier), 0, 0, 0, 1, 8), runner(point(x), 6, sign === 1 ? Math.PI : 0, vx, 1, 9),
+        ], ball: rolling(point(carrier), 0), seconds: 1, command: p => request(p, p.facing),
+      })
+      return sideline(from, 0, sign, regulation, offside)
+    }
+    assert.equal(threat(25, 0).behind, 0)
+    assert.equal(threat(25, 0, false, false).behind, 1)
+    assert.equal(threat(22, 0).behind, 0)
+    assert.equal(threat(22, 4).behind, 1)
+    assert.equal(threat(22, 4, true).behind, 0)
+    assert(threat(25, 0, false, true, 27).behind > 0)
+    assert.equal(threat(51, 0, false, true, 51, 50).behind, 0, 'no depth left to protect')
+    assert.equal(threat(22, 4, false, true, 12, 23, true).behind, 0)
+  }
+})
 
 type Sample = Omit<CoachView, 'tick'>
 const crowded: Sample = { possession: 'us', progress: -.4, pressure: 2, behind: 0 }

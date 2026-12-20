@@ -1,9 +1,11 @@
 import { TICK_HZ } from '../types.ts'
 import { stream, type MatchState, type Sample } from '../small-match/engine.ts'
 import { attacks } from '../small-match/rules/boundary.ts'
+import { offsideBounds } from '../small-match/rules/offside.ts'
+import { arrival, danger, passSwing, passTime } from '../small-match/perception/reach.ts'
 import { motor } from '../small-match/movement.ts'
-import type { Direction, MatchFrame, Team } from '../small-match/model.ts'
-import { makeCoach, possession, intensity, type Adjustment, type CoachView, type Plan } from './coaching.ts'
+import { approachTime, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
+import { lineDrop, makeCoach, possession, intensity, type Adjustment, type CoachView, type Plan } from './coaching.ts'
 import { formation, regulation, type Ground } from './formation.ts'
 import { squadBrain, type Ability, type Observe } from './decisions.ts'
 
@@ -44,21 +46,48 @@ export function reference(seed = 20261220): Fixture {
 
 // A sideline sample contains counts and territory, never an intention or
 // another observer's memory. Estimate possession from proximity to the ball.
-function sideline(state: MatchState, team: Team, sign: Direction, pitch: Ground): CoachView {
+export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, team: Team, sign: Direction,
+  pitch: Ground, offside: boolean): CoachView {
   const ball = state.ball.position
-  let nearest = 2, possession: CoachView['possession'] = 'loose', pressure = 0
-  const defenders: number[] = []
+  let nearest = 2, pressure = 0
+  let carrier: Runner | undefined
   for (const p of state.players) {
     const d = Math.hypot(ball.x - p.x, ball.y - p.y)
     if (d < nearest) {
       nearest = d
-      possession = p.team === team ? 'us' : 'them'
+      carrier = p
     }
-    if (p.team === team) defenders.push(sign * p.x)
-    else if (d < 5) pressure++
+    if (p.team !== team && d < 5) pressure++
   }
-  const line = Math.min(0, defenders.sort((a, b) => a - b)[1])
-  const behind = state.players.filter(p => p.team !== team && sign * p.x < line).length
+  let behind = 0
+  if (carrier && carrier.team !== team) {
+    // Assess the next pass only. This is a touchline estimate, never
+    // the referee's decision on a pass that has already been played.
+    const players = state.players
+    const direction = sign === 1 ? -1 : 1
+    const { line, limit } = offsideBounds({ players, player: carrier, direction, ball })
+    const depth = line + lineDrop
+    // A deeper line cannot deny space that is already beyond the pitch.
+    if (depth < pitch.length / 2) {
+      const defenders = players.filter(p => p.team === team).map(p => ({ ...p, age: 0 }))
+      const pressed = defenders.some(p => arrival(p, ball) <= approachTime)
+      for (const p of players) {
+        if (p.team === team) continue
+        const position = direction * p.x
+        if (offside && p !== carrier && position > limit) continue
+        if (position > line) { behind++; continue }
+        if (pressed || p === carrier || direction * p.vx <= 0) continue
+        // Could this run beat us to the space a drop would protect?
+        // Compare a normal ground pass with the same races players use.
+        const target = { x: direction * depth, y: p.y }
+        const length = Math.hypot(ball.x - target.x, ball.y - target.y)
+        const swing = passSwing(length)
+        if (arrival(p, target) <= passTime(length, swing) &&
+            danger(defenders, ball, target, 7, swing) < .5) behind++
+      }
+    }
+  }
+  const possession = !carrier ? 'loose' : carrier.team === team ? 'us' : 'them'
   return { tick: state.tick, possession, pressure, behind, progress: sign * ball.x / (pitch.length / 2) }
 }
 
@@ -99,7 +128,7 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
         }
         if (state.tick % TICK_HZ !== 0 || state.pending || state.restart) return
         for (const team of [0, 1] as const) {
-          const change = coaches[team].observe(sideline(state, team, attacks(team, home), pitch))
+          const change = coaches[team].observe(sideline(state, team, attacks(team, home), pitch, fixture.offside))
           if (change) changes.push({ team, ...change })
         }
       }

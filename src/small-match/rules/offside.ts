@@ -15,7 +15,8 @@ const exemptRestarts = ['goal-kick', 'throw-in', 'kick-in', 'corner', 'corner-ki
 export const exemptFromOffside = (restart: string) => exemptRestarts.includes(restart)
 
 // Measure metres towards the attacking goal from halfway, using runner centres.
-export function offsideLine({ players, player, direction, ball }: Pick<Touch, 'players' | 'player' | 'direction' | 'ball'>) {
+type Positions = Pick<Touch, 'players' | 'player' | 'direction' | 'ball'>
+export function offsideBounds({ players, player, direction, ball }: Positions) {
   let last = -Infinity, secondLast = -Infinity
   for (const p of players) {
     if (p.team === player.team) continue
@@ -25,7 +26,12 @@ export function offsideLine({ players, player, direction, ball }: Pick<Touch, 'p
       last = x
     } else if (x > secondLast) secondLast = x
   }
-  return Math.max(0, direction * ball.x, secondLast)
+  const line = Math.max(0, secondLast)
+  return { line, limit: Math.max(direction * ball.x, line) }
+}
+
+export function offsideLine(input: Positions) {
+  return offsideBounds(input).limit
 }
 
 // IFAB Law 11, involvement by touch only. Supply positions at first contact

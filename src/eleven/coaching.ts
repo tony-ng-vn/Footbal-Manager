@@ -71,7 +71,7 @@ export type CoachView = {
   possession: 'us' | 'them' | 'loose'
   progress: number // ball x in our attack direction, -1 at our goal and +1 at theirs
   pressure: number // opponents within 5 m of the ball, even when they have it
-  behind: number // opponents in our half beyond our second-last defender
+  behind: number // opponents through our line or threatening an onside run beyond it
 }
 
 export type Adjustment = {
@@ -85,6 +85,7 @@ export type Adjustment = {
 
 // A few metres change the length of an outlet or the space behind the line
 // without moving an entire rank. Each offset applies once to the starting plan.
+export const lineDrop = 4
 const responses = {
   support: {
     phase: 'build-up',
@@ -94,9 +95,9 @@ const responses = {
   },
   line: {
     phase: 'defensive',
-    offset: -4,
-    risk: 'an opponent was beyond our second-last defender',
-    clear: 'no opponent was beyond our second-last defender',
+    offset: -lineDrop,
+    risk: 'an opponent had broken through or could run beyond our line',
+    clear: 'we saw no open run or break beyond our line',
   },
 }
 
@@ -116,7 +117,7 @@ export function makeCoach(initial: Plan) {
     nextSample = tick + TICK_HZ
     // Compare build-ups or opposition attacks in our half. One marker is
     // ordinary, two can close exits. When they have the ball, pressure counts
-    // their own players, so look for any opponent beyond our line instead.
+    // their own players, so use the observed threats to our line instead.
     if (possession === 'loose' || progress >= 0) return
     const key = possession === 'us' ? 'support' : 'line'
     const risk = key === 'support' ? pressure >= 2 : behind > 0
