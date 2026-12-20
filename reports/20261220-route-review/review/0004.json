@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T08:32:40Z",
+  "branch": "integration/eleven",
+  "head": "2a178d019e34aebdaf3388e8a64ba5e66dbef91d",
+  "text": "Serious counterexample at 2a178d0, normal reference(83167). Goal kick starts at tick 105075. During the dead ball away-9 moves from 13.93 m to 0.70 m from the spot by tick 105151 under ordinary marking. Home-4 sees him, passes through him at 5257.594 s, away-9 touches 10.615 ms later, controls and scores at 5258.869. 14 of 15 goal kicks have an opponent in the area at the last pre-kick sample. Three get blocked inside 22 ms. See boundary.ts:25-28, decisions.ts:81-93, engine.ts:105,132. Apply shared restart geometry to both return targets and the live check. Distinguish a genuinely retreating opponent on a quick restart under IFAB Law 16. Independent information leak in the same play at 105153. Home-1 sees neither the ball (age 0.10 s) nor away-9 (0.30 s), yet the global touch clears restrictedPlayer. Mirroring every decision since halftime and retaining only the prior restriction flips cover to chase by 1.42 m. Repeats at tick 63517. At 39968, unseen away-8 also cancels home-10 justTouched after 83 ms, flipping hold to chase. See engine.ts:110-111,174-176 and player.ts:241-254. Keep authoritative eligibility at the referee, track own recent contact independently and require perceived evidence of another touch. No claim that the information leak caused the goal."
+}
