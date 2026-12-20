@@ -18,14 +18,16 @@ const stroke = ['follow','run-line','run-rearm','run-body'].includes(mode)
 const { run,make,strikeUsesTravel } = await comparison(stroke?mode:'original')
 const { squadBrain } = await import('../../src/eleven/decisions.ts')
 const { simulate } = await import('../../src/small-match/engine.ts')
-assert(args.every(arg=>arg==='--save' || (mode==='run-body' && arg==='--react')))
+assert(args.every(arg=>arg==='--save' || arg==='--finish' || (mode==='run-body' && arg==='--react')))
 const reference = args.includes('--react') && await runUp('run-rearm')
 assert(['initial','varied','challenge','rolling','moving'].includes(set))
 assert(stroke || ['control','brake','taper','both'].includes(mode))
 const save = args.includes('--save')
+const finish = args.includes('--finish')
 const follow = .5
 const seconds = set==='challenge' ? 4.5 : 3.8
-const dir = 'artifacts/contact/receiving/'+set
+const steps = Math.round(seconds/DT)
+const dir = 'artifacts/contact/receiving/'+set+(finish?'/extended':'')
 mkdirSync(dir,{recursive:true})
 
 function* openings() {
@@ -83,7 +85,7 @@ function opening({ vx,lane,y=0,vy=0,dist=.98,pace=1.65,angle=0,number=8,outlet=9
   const active = new Set([target.id])
   if (set!=='rolling') active.add(actor.id)
   if (!open) active.add(marker.id)
-  const base = withRunners({ players,seconds,
+  const base = withRunners({ players,seconds:seconds+(finish?follow:0),
     ball:rolling(x*sign,y*sign,vx*sign,vy*sign),command:p=>request(p,p.facing,0,'support') },count)
   for (const p of base.players.slice(players.length)) {
     p.x = sign*(-45+3*p.number)
@@ -124,23 +126,28 @@ const endsPlay = e=>['out','goal','offside','second-touch','restart'].includes(e
 function inspect({replay,hits,rows},{actor,target}) {
   // A simultaneous group shares a time, never sort it by timestamp.
   const end = replay.events.findIndex(endsPlay)
-  const ordered = hits.filter(h=>end<0 || h.eventIndex<end)
-  if (strikeUsesTravel) assert(ordered.every(h=>h.mismatch===0))
+  // Extra time can finish the observation of a touch, never add a pass or
+  // a reception to the original window. Keep the two prefix hashes comparable.
+  const ordered = hits.filter(h=>h.step<steps && (end<0 || h.eventIndex<end))
+  if (strikeUsesTravel) assert(hits.every(h=>h.mismatch===0))
   const [a,next] = ordered
   const b = set==='rolling'?a:next
   const powered = a?.player===actor.id && a.kind==='strike'
   const pass = powered && a.action==='pass'
-  // Reserve the same follow-up even for late passes. A whistle breaks play.
-  const recipient = b?.player===target.id && b.time<=seconds-follow
-  const arrived = (set==='rolling'||pass) && recipient
+  // Preserve the original assessed sample by default. A physical arrival
+  // in the final half second has too little follow-up to score control.
+  const targetFirst = b?.player===target.id
+  const met = (set==='rolling'||pass) && targetFirst
+  const observed = targetFirst && (finish || b.time<=seconds-follow)
+  const arrived = met && observed
   const result = {
-    first:a?.player,kind:a?.kind,action:a?.action,time:a?.time,pass,arrived,
+    first:a?.player,kind:a?.kind,action:a?.action,time:a?.time,pass,met,arrived,
     next:next?.player,at:b?.time,release:a && digest({ ...a,index:undefined }),
-    order:digest(ordered.map(({index,...h})=>h)),path:digest(rows.map(r=>r.ball)),
+    order:digest(ordered.map(({index,...h})=>h)),path:digest(rows.slice(0,steps).map(r=>r.ball)),
   }
   // A released swing can keep moving after the decision changes. Keep
   // these physical arrivals distinct from a still-requested pass.
-  if (reference) result.reached = (set==='rolling'||powered) && recipient
+  if (reference) result.reached = (set==='rolling'||powered) && observed
   if (!arrived) return result
   const { index:i,step } = b
   const later = replay.events.slice(b.eventIndex+1,end<0?undefined:end+1).filter(e=>e.time<=b.time+follow+1e-10)
@@ -249,14 +256,14 @@ if (reference) {
   console.table(Object.keys(cases[0].react).map(choice=>{
     const rows = cases.map(v=>v.react[choice])
     const count = field=>rows.filter(v=>v[field]).length
-    return { choice, reached:count('reached'), arrived:count('arrived'), clean:count('clean'),
+    return { choice, reached:count('reached'), receiverTouched:count('met'), assessed:count('arrived'), clean:count('clean'),
       repeats:rows.reduce((n,v)=>n+(v.repeat??0),0) }
   }))
 }
 for (const key of ['small','free']) {
   const z = results.filter(r=>r.sign===1).map(r=>r[key])
   const sum = k=>z.reduce((n,r)=>n+Number(r[k]||0),0)
-  console.log(key,z.length,'starts, excluding rotations',Object.fromEntries(
-    ['pass','arrived','control','clean','repeat'].map(k=>[k,sum(k)])))
+  console.log(key,z.length,'starts, excluding rotations',{ pass:sum('pass'), receiverTouched:sum('met'),
+    assessed:sum('arrived'), control:sum('control'), clean:sum('clean'), repeat:sum('repeat') })
 }
 console.log(set,mode,results.length,'starts, CPU s',Object.values(process.cpuUsage(start)).reduce((a,b)=>a+b)/1e6)
