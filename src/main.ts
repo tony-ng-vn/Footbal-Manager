@@ -1,6 +1,6 @@
 import { LOOP_TICKS, sample, scenarios } from './fixtures.ts'
 import { Playback } from './playback.ts'
-import { possession, recordPossession, startingWorld, type Sample } from './possession.ts'
+import { possession, recordPossession, startingWorld, decisionTicks, type Sample } from './possession.ts'
 import { passTrial, stages } from './pass-policy.ts'
 import { magnitude } from './physics/shot.ts'
 import { TICK_HZ } from './types.ts'
@@ -13,18 +13,32 @@ if (!canvas.getContext('webgl2', {antialias: true})) {
   throw new Error('WebGL 2 unavailable')
 }
 const view = createView(canvas)
+const params = new URLSearchParams(location.search)
+const mixed = params.get('experiment') === '002' ? await import('./forecast-trial.ts') : null
+const variants:readonly string[] = mixed?.variants ?? stages
 const timing = {
   id: 'timing', name: 'Pass timing', viewWidth: possession.viewWidth,
-  description: 'Compare when Amber #8 starts the run-up. Switching policies replays the same start. Scores estimate whether #7 will gain control. Best was selected on validation data.'
+  description: mixed
+    ? 'Watch #3 lets #8 reconsider every 0.10 seconds. One look commits to the opening plan. Go now begins the approach immediately. All three face the same defender for this seed.'
+    : 'Compare when Amber #8 starts the run-up. Switching policies replays the same start. Scores estimate whether #7 will gain control. Best was selected on validation data.'
 }
 const layouts = [possession, timing, ...scenarios]
-let stage: typeof stages[number] = 'Rule'
-let experiment: ReturnType<typeof passTrial> | undefined
+let stageIndex = 0
+const runExperiment = (value:number) => mixed
+  ? mixed.forecastTrial(value,mixed.variants[stageIndex])
+  : { ...passTrial(value,stages[stageIndex]), looks:undefined }
+let experiment: ReturnType<typeof runExperiment> | undefined
 let trial: Sample[] | undefined
 let viewWidth = possession.viewWidth
 const clock = new Playback(possession, 482917, (scene, tick, seed) =>
   trial ? trial[tick].frame : sample(scene, tick, seed))
-const lesson = document.querySelector<HTMLAnchorElement>('#timing a')!
+const lesson = byId<HTMLAnchorElement>('lesson')
+const other = byId<HTMLAnchorElement>('other-drill')
+if (mixed) {
+  other.textContent = 'Fixed run'
+  byId('watch').hidden = true
+  lesson.hidden = true
+}
 const offset = byId<HTMLInputElement>('offset')
 const readout = byId('readout')
 const shirts = byId('shirts')
@@ -53,13 +67,13 @@ const showLayout = group('layouts', layouts.map(s => s.name), name => {
   load(layouts.find(s => s.name === name)!.id, clock.seed)
   if (experiment) pause(false)
 })
-const showStage = group('stages', stages, selected => {
-  stage = selected
+const showStage = group('stages', variants, selected => {
+  stageIndex = variants.indexOf(selected)
   load(timing.id, clock.seed)
   pause(false)
 })
 byId('example').onclick = () => {
-  load(timing.id, 12690)
+  load(timing.id, mixed ? 110719 : 12690)
   pause(false)
 }
 byId('nextSeed').onclick = () => {
@@ -81,14 +95,15 @@ function passer(sample: Sample) {
   return sample.decisions.find(d => d.seen.self.id === 'home-8')!
 }
 
-function showExperiment(run: ReturnType<typeof passTrial>, value: number) {
-  showStage(stage)
+function showExperiment(run: ReturnType<typeof runExperiment>, value: number) {
+  showStage(variants[stageIndex])
+  other.href = mixed ? '/?experiment=001&seed=' + value : '/?experiment=002&seed=' + value
   lesson.href = "/learn.html?seed=" + value
   byId('nextSeed').textContent = 'Seed ' + value + '  →'
   const { choices, scores, selected } = run
   const title = document.createElement('div')
   title.textContent = scores ? 'Est. reception' : 'Options'
-  byId('choices').replaceChildren(title, ...choices.map((label, i) => {
+  byId('choices').replaceChildren(title, ...(mixed ? [] : choices).map((label, i) => {
     const span = document.createElement('span')
     span.textContent = label + (scores ? '  ' + (scores[i] * 100).toFixed(1) + '%' : '')
     if (i === selected) span.setAttribute('aria-current', 'true')
@@ -108,7 +123,7 @@ function load(id: string, value: number) {
   if (!scene || !Number.isInteger(value) || value < 0 || value > 0xffffffff) {
     throw new RangeError('Choose a known layout and a 32-bit unsigned seed')
   }
-  experiment = scene === timing ? passTrial(value, stage) : undefined
+  experiment = scene === timing ? runExperiment(value) : undefined
   byId('timing').hidden = byId('sight').hidden = !experiment
   if (experiment) showExperiment(experiment, value)
   trial = scene === possession ? recordPossession(startingWorld(value, offset.valueAsNumber)) : experiment?.samples
@@ -131,6 +146,7 @@ function load(id: string, value: number) {
   byId('decision').textContent = ''
   shirts.replaceChildren()
   seek.max = String((trial?.length ?? LOOP_TICKS) - 1)
+  seek.value = '0'
   seek.setAttribute('aria-label', trial ? 'Seek in possession' : 'Seek in 24-second motion loop')
   document.querySelector('.duration')!.textContent = trial ? '/ ' + ((trial.length - 1) / TICK_HZ).toFixed(2) + ' s' : '/ 00:24'
   last = performance.now()
@@ -214,6 +230,13 @@ function showPossession(current: Sample) {
   }
   const touch = touches.at(-1)
   const waiting = experiment && passer(current).intent.action === 'hold'
+  if (experiment?.looks) {
+    const shown = experiment.looks.filter(d => decisionTicks[d.index] <= frame.tick)
+    const last = shown.at(-1)
+    const timing = experiment.choices[last?.start ?? 0]
+    const looks = shown.length ? shown.length + (shown.length === 1 ? ' look' : ' looks') + ' · ' : ''
+    byId('choices').textContent = looks + (waiting ? 'Planned start ' : 'Started approach at ') + timing
+  }
   const status = control ? name(control) + ' · Control'
     : clock.tick === trial!.length - 1 ? 'Loose ball'
     : !touch ? (waiting ? 'Waiting' : 'Approach')
@@ -268,7 +291,11 @@ function animate(now: number) {
 }
 new ResizeObserver(fit).observe(canvas)
 document.addEventListener('visibilitychange', () => { last = performance.now() })
-load(possession.id, clock.seed)
+const requested = Number(params.get('seed'))
+const example = mixed ? 110719 : 12690
+const validSeed = params.has('seed') && Number.isInteger(requested) && requested >= 0 && requested <= 0xffffffff
+if (mixed || params.get('experiment') === '001') load(timing.id, validSeed ? requested : example)
+else load(possession.id, clock.seed)
 pause(false)
 requestAnimationFrame(animate)
 
@@ -277,8 +304,9 @@ if (import.meta.env.DEV) {
     getPossession: () => {
       if (!trial) return
       const info = experiment
-        ? { timing: { stage, choices: experiment.choices, scores: experiment.scores,
-          selected: experiment.selected, observed: passer(trial[0]).seen } }
+        ? { timing: { stage: variants[stageIndex], choices: experiment.choices, scores: experiment.scores,
+          selected: experiment.selected, observed: passer(trial[0]).seen,
+          ...(experiment.looks ? { looks:experiment.looks.filter(d=>decisionTicks[d.index]<=clock.tick) } : {}) } }
         : { defenderY: offset.valueAsNumber }
       return structuredClone({ ...info, ...trial[clock.tick] })
     },
