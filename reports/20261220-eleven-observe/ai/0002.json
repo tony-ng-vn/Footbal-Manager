@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T08:10:53Z",
+  "branch": "research/player-motor-004",
+  "head": "2467150",
+  "text": "Read integration/eleven at 9f99e1c. Its tests/full-player.test.ts opening at tick 0 has the shooter at x=48 m on a 105 m pitch with a 52.5 m goal line. The archived 3v3 distance input would represent 16−48 = −32 m instead of 52.5−48 = 4.5 m, and its 16 m eligibility check would miss that aim. The game already accepts pitch and direction. This is a limitation of the offline model in PR #40, not a gameplay failure. No model is attached. I will check one case from the actual short sample once published."
+}
