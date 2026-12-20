@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict'
-import { DT } from '../../../../src/physics/types.ts'
 import { TICK_HZ } from '../../../../src/types.ts'
 import type { Belief, FrameImpact, Intent, Point, Runner } from '../../../../src/small-match/model.ts'
 import { epsilon } from '../../../small-match/evaluation/events.ts'
 import { eligible } from '../motion-window/observe.ts'
 import { outlet } from './choices.ts'
 import type { Plant } from './power.ts'
-import { classify, intentions, loadAt, stopped, type Event, type Stroke } from './timing.ts'
+import { classify, intentions, loadAt, secondsAt, stopped, type Event, type Stroke } from './timing.ts'
 
 type Request = { origin: Belief, view: Belief, plan: Intent, initial: boolean }
 export type Batch = {
@@ -53,7 +52,8 @@ export function measure(request: Request, batches: Batch[], estimates: Estimates
     if (batches[t].active.get(player) !== origin) break
     const seen = batches[t + 1].plants?.find(p => p.player === player)
     if (!seen) continue
-    const start = (seen.end - 1) * DT
+    const start = secondsAt(seen.end - 1)
+    assert(start >= tick / TICK_HZ)
     if (start <= until + epsilon) plant = start
     break
   }

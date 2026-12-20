@@ -19,12 +19,17 @@ export function intentions<T extends object | number>() {
 
 export type Stroke = { player: string, end: number, swing: number, plant: number, inspected: boolean }
 
+// Match the engine clock. Multiplication by rounded DT can place a plant
+// just before the decision at the start of the same observation interval.
+const rate = TICK_HZ * Math.round(1 / (TICK_HZ * DT))
+export const secondsAt = (step: number) => step / rate
+
 // A contact exactly on the substep boundary could come from either sweep.
 // Check the actual transition to a spent swing and the actor in this batch.
 export function loadAt(event: Event, spent: Stroke[]) {
   if (event.kind !== 'strike') return null
   const matches = spent.filter(s => s.player === event.player &&
-    event.time >= (s.end - 1) * DT - epsilon && event.time <= s.end * DT + epsilon)
+    event.time >= secondsAt(s.end - 1) - epsilon && event.time <= secondsAt(s.end) + epsilon)
   return matches.length === 1 ? matches[0] : null
 }
 

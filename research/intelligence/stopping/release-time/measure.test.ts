@@ -120,3 +120,10 @@ test('a plant after competing control is not part of the request', () => {
   batches[21].plants = [{ player: 'p', end: 124 }]
   assert.equal(measure(first, batches, estimates).plant, null)
 })
+
+test('a step starting with the request must not precede the request by rounding', () => {
+  const batches = Array.from({ length: 59 }, (_, i) => batch(i))
+  const request = gauge()(view(37), pass, 0, batches[37].active)!
+  batches[38].plants = [{ player: 'p', end: 37 * 6 + 1 }]
+  assert.equal(measure(request, batches, estimates).plant, 37 / 20)
+})
