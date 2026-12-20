@@ -67,3 +67,39 @@ cp research/contact/*.{mjs,ts} "$d/research/contact/"
 Each summary in `$d/artifacts/contact/receiving/` keeps both directions. Use `--save` to retain the first direction's requested and applied commands, observations, frames, 120 Hz sweeps and ordered impulse records as compressed JSON. The uninstrumented replay and the reversed starting roster are checked independently. Replaying the small requests with 22 checks the same physical player and boot positions, ball path and ordered impulses. Separately `free` lets the same active players see the expanded group.
 
 `initial` and `varied` are development examples. The other starts have also been inspected. Use new situations to judge a later change. Run headless without altering a replay, a shared checkpoint or the 11v11 fixtures.
+
+## Did the pass miss or did we stop watching?
+
+In moving start 21, Home 9 touches the pass at **3.680288 s**. The recording stops at 3.8 s. Control arrives at **3.883333 s**. A drill that requires half a second to judge control leaves this pass out.
+
+- `receiverTouched` (JSON `met`) counts a delivery to the receiver within the original recording. Contact order and the pass requirement above still apply.
+- `assessed` (JSON `arrived`) keeps the original sample with at least 0.5 s of follow-up. Without `--finish`, a late touch can have `met: true`, `arrived: false` and unknown control.
+- `--finish` records an extra 0.5 s so every such touch can be assessed. The original last step still limits eligibility. A later pass or first touch cannot enter the sample. `path` and `order` hash the original interval in both runs. The extended recordings go under `extended/`.
+
+**Compare the approach.** Between `19a95b9` and `5cf9781` only the approach decision changed in the simulation. A runner can now allow for the roll of a freshly seen ball before getting in line. Same 24 moving starts, seed 2, one direction, 22 runners, up to three independent decision makers. These counts use the complete follow-up.
+
+| Motor and build | Pass first | Receiver next | Control | Clean | Repeats | Peak change in boot velocity (m/s) |
+|---|---:|---:|---:|---:|---:|---:|
+| Match, 19a95b9 | 7 | 6 | 6 | 6 | 6 | 2.455 |
+| Match, 5cf9781 | 8 | 7 | 7 | 6 | 7 | 4.725 |
+| Moving stroke, 19a95b9 | 6 | 6 | 5 | 5 | 4 | 2.984 |
+| Moving stroke, 5cf9781 | 7 | 7 | 7 | 6 | 6 | 4.371 |
+
+**The unchanged clean total hides a gain and a loss.** In start 21 Home 7 originally carried. The first changed decision was at tick 19. The ball was visible, the player was chasing and the swing request was zero. The approach target shifted (+415, +55) mm in pitch XY. A pass left at 2.838285 s. The receiver controlled it cleanly, then touched again at 3.920853 s. At 3.950 s the receiver switched from holding to chasing. The turn reversed from +6 to −6 rad/s within one step. The boot velocity changed by 4.725 m/s despite only 0.075 m/s of root velocity change. Neither step had a swing or recoil. The reversal followed control.
+
+In start 22 the same kind of target shift (+414, +44) mm preceded a different release. Control came sooner, at 2.783333 s instead of 2.816667 s. But now the receiver needed two extra touches first. In the 22-player stroke trial start 21 also arrived late (3.534705 s) and start 22 needed three extra touches. In the three-player match trial it was the **older** start 11 that needed more time (3.335986 s). A larger sample of assessments alone cannot establish a better motor.
+
+Across these two builds and motors, the original and extended recordings agreed on 87,552 physics steps, 36,960 private observations and 634 ordered impacts in the original window. Every earlier summary field reproduced on the default run. Rotations were checked separately. The two modes also agreed on all eligible earlier results in the 24 challenge and 36 rolling starts on `5cf9781` and `d396831`, and the 15 starts in the turn comparison on `d396831`. The later build still had the late arrival at 21. In its rolling comparison one new control (16) replaced a loss (20). These are inspected drills, separate from autonomous 11v11.
+
+### Reproduce the late touch
+
+Use the export above with `rev` set to each of `19a95b952b7aeb29822e75104fb48a34111c80bd` and `5cf9781e9efea760fa21871a15942418fc6f9e54`. From inside each export, run
+
+```bash
+for motor in control run-rearm; do
+  nice -n 16 node --single-threaded research/contact/receipt.mjs moving "$motor" --save
+  nice -n 16 node --single-threaded research/contact/receipt.mjs moving "$motor" --save --finish
+done
+```
+
+Compare `moving/control.json` with `moving/extended/control.json` for `sign=1`, `j=21`, `free`. To repeat the other checks use both modes without `--save` on `challenge control` and `rolling control` at the second build and `d396831e7455b91166f191b24d1244648f6c64ca`. On the latter also run `moving control` and `initial run-body --react`. The 20 commands used 240.4 CPU seconds on one low-priority worker, excluding the offline file comparison. No new autonomous seed or model fit.
