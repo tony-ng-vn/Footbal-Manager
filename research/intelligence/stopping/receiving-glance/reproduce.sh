@@ -3,12 +3,19 @@
 set -eo pipefail
 trace=
 mode=
+usage() {
+  echo "Usage: bash $0 [--options|--choices|--scores PATH/TO/openings.jsonl]" >&2
+  exit 2
+}
 if (( $# )); then
-  if [[ $# != 2 || ( $1 != --options && $1 != --choices ) || ! -f "$2" ]]; then
-    echo "Usage: bash $0 [--options|--choices PATH/TO/openings.jsonl]" >&2
-    exit 2
-  fi
+  [[ $# == 2 && -f "$2" ]] || usage
   mode=$1
+  case $mode in
+    --options) diagnostic=87b95e0dd84beaa79ef53ba926f3184ca113627f ;;
+    --choices) diagnostic=70e1e9054c5e6c02d41354fdcb7b538c5452b63f ;;
+    --scores) diagnostic=01448a57e7ed118082b22ce4f6356c5481dd98f4 ;;
+    *) usage ;;
+  esac
   trace=$2
   [[ $trace = /* ]] || trace=$PWD/$trace
 fi
@@ -21,13 +28,7 @@ new=4d0273017e74dd2d06c6bae9e62080e8775479d8
 support=4eeb573832402a9cfa46106d6fe82f7f53062977
 study=70f3876d6cf20002060c072a222454b85be76731
 refs=("$old" "$new" "$support" "$study")
-if [[ -n $trace ]]; then
-  diagnostic=87b95e0dd84beaa79ef53ba926f3184ca113627f
-  if [[ $mode == --choices ]]; then
-    diagnostic=70e1e9054c5e6c02d41354fdcb7b538c5452b63f
-  fi
-  refs+=("$diagnostic")
-fi
+if [[ -n $trace ]]; then refs+=("$diagnostic"); fi
 for ref in "${refs[@]}"; do
   if ! git cat-file -e "$ref^{commit}" 2>/dev/null; then
     echo "Missing study revision $ref. See $lab/README.md for the read-only fetch." >&2
@@ -69,8 +70,10 @@ git archive "$study" -- "$lab" | tar -xf - -C "$out/source"
 nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab"/*.test.ts
 nice -n 10 node --single-threaded "$out/source/$lab/probes.ts"
 if [[ -n $trace ]]; then
+  report=("$out" --trace "$trace")
   git archive "$diagnostic" -- "$lab/options" | tar -xf - -C "$out/source"
-  if [[ $mode == --choices ]]; then
+  if [[ $mode != --options ]]; then
+    report+=(--choices)
     git archive "$diagnostic" -- "$lab/choice" | tar -xf - -C "$out/source"
     factory=$out/source/src/eleven/decisions.ts
     observer=$out/source/src/eleven/choice-probe.ts
@@ -85,17 +88,28 @@ if [[ -n $trace ]]; then
     test "$(grep -Fxc "import { makeBrain } from '../../$lab/choice/rank.ts'" "$observer")" = 1
     nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/choice"/*.test.ts
   fi
+  if [[ $mode == --scores ]]; then
+    git archive "$diagnostic" -- "$lab/values" | tar -xf - -C "$out/source"
+    meter=$out/source/src/small-match/value-probe.ts
+    test ! -e "$meter"
+    record_values() { awk -f "$out/source/$lab/values/record.awk" "$options"; }
+    record_values > "$meter"
+    nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/values"/*.test.ts
+  fi
   nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/options"/*.test.ts
   nice -n 10 node --single-threaded "$out/source/$lab/options/recount.ts" "$trace" "$out"
   check_sources
   nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/options.json'))" | cmp - "$lab/options/results.json"
-  if [[ $mode == --choices ]]; then
+  if [[ $mode != --options ]]; then
     observe_choices | cmp - "$observer"
     nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/decisions.json'))" | cmp - "$lab/choice/results.json"
     echo "Read $out/decisions.json and inspect each decision in $out/choices.json"
   fi
-  report=("$out" --trace "$trace")
-  if [[ $mode == --choices ]]; then report+=(--choices); fi
+  if [[ $mode == --scores ]]; then
+    record_values | cmp - "$meter"
+    nice -n 10 node --single-threaded -p "JSON.stringify(require('./$out/scores.json'))" | cmp - "$lab/values/results.json"
+    echo "Read $out/scores.json and inspect each option in $out/bids.json"
+  fi
   nice -n 10 python3.12 -B -S "$lab/explorer.py" "${report[@]}"
   echo "Open $out/report.html or inspect $out/options.json and $out/pairs.json"
   exit 0
