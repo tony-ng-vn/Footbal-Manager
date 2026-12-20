@@ -113,10 +113,11 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
       const before = boots
       boots = move(players, intents)
       if (ankles.size) recover(ankles, boots, ball, before)
-      if (pending || restart?.waiting) continue
+      if (pending) continue
       // A runner can cross halfway between observations. Both ends of
       // the swept contact interval must still be legal for a kickoff.
-      if (restart && waitForHalfway(restart, players)) {
+      if (restart && (restart.waiting || waitForHalfway(restart, players))) {
+        yieldToBall(ankles, boots, ball)
         restart.waiting = true
         continue
       }
@@ -150,10 +151,12 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
         continue
       }
 
+      // The stationary ball still takes up space before a restart. Do not
+      // let an ineligible foot walk through it as the whistle is released.
+      yieldToBall(ankles, boots, ball)
       // The drill's diagnostic needs both a prior touch and sustained proximity.
       // Neither a control event nor losing control changes the ball's motion.
       if (!last) continue
-      yieldToBall(ankles, boots, ball)
       branch?.inspect?.(step + 1, { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } },
         boots.map(b => ({ ...b })), players.map(p => ({ ...p })))
       const p = players.find(q => q.id === last!.player)!
