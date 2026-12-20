@@ -1,0 +1,33 @@
+<section id="case" class="panel">
+  <div class="mast"><h2>Replay a decision</h2><span id="context"></span></div>
+  <div class="controls browse">
+    <label>Situation<select id="case-id"></select></label>
+    <div class="controls">
+      <button type="button" id="previous">Previous</button><button type="button" id="next">Next</button>
+    </div>
+    <div class="controls" id="examples" aria-label="Examples"></div>
+  </div>
+  <div class="controls choose" role="group" aria-label="Which rival updates to withhold">
+    <strong>Withhold</strong>
+    <button data-group="earlier" type="button">Seen sooner</button>
+    <button data-group="exclusive" type="button">Early only</button>
+    <button data-group="both" type="button">Both groups</button>
+  </div>
+  <div aria-live="polite" aria-atomic="true"><p class="finding" id="outcome"></p></div>
+  <div id="paths"></div>
+  <div class="legend" aria-label="Timeline key">
+    <span><i class="choice"></i>First choice</span>
+    <span><i class="request"></i>First pass request</span>
+    <span><i class="strike"></i>Pass strike</span>
+    <span>0 to 3,000 ms from the receiving decision</span>
+  </div>
+  <div id="history" class="note">
+    <h3>What could the receiver see?</h3>
+    <div id="skipped"></div>
+    <p id="comparison"></p>
+  </div>
+  <details>
+    <summary>See the final commands and decision history</summary>
+    <div class="pair" id="decisions"></div>
+  </details>
+</section>

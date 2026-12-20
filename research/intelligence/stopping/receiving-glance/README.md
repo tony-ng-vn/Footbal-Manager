@@ -164,3 +164,12 @@ In 54 of 90 approaches the early glance brought at least one initially hidden ri
 Of 137 such sightings, 127 left matching records by the last shared observation.
 In the large change of target, the opponent who changed the recorded choice was visible only with early access.
 Choose a rival in the viewer to follow the separate observations.
+
+## Did the earlier updates change the pass?
+
+The [live comparison](omissions/README.md) withheld selected rival updates while the receiver kept looking.
+Across 54 approaches, removing 598 updates of opponents seen sooner left the timing of all 17 first pass requests and 15 strikes unchanged.
+In a separate comparison, removing five sightings of an opponent visible only with the early glance changed one pass.
+The earlier strike went to a different teammate.
+Neither pass produced a direct reception.
+Use `--omissions` with the folder from `--sightings` to inspect all 90 approaches.
