@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { recordPossession, startingWorld } from '../src/possession.ts'
+import { passTrial } from '../src/pass-policy.ts'
+import { passStart, passOptions } from '../src/pass-scenarios.ts'
+import { finishPossession, recordPossession, startingWorld } from '../src/possession.ts'
 import { TICK_HZ } from '../src/types.ts'
 
 test('identical kick, different cover yields control by either team or a loose deflection', () => {
@@ -38,4 +40,17 @@ test('decisions alone cannot move the ball and replay is independent of roster o
   assert.equal(free.touches.length, 0)
   assert.equal(free.control, undefined)
   assert(free.ball.position.x > start.players[1].x)
+})
+
+test('headless labels match replay when a later approach saves or costs a pass', () => {
+  for (const seed of [12690, 12387]) {
+    const start = passStart(seed)
+    const now = passTrial(seed, 'Rule').samples.at(-1)!
+    const later = passTrial(seed, 'Best').samples.at(-1)!
+    assert.deepEqual(now, finishPossession(start, passOptions(0)))
+    assert.deepEqual(later, finishPossession(start, passOptions(7)))
+    assert(Math.abs(later.touches[0].time - now.touches[0].time - .35) < 1e-8)
+    assert.deepEqual([now.control, later.control],
+      seed === 12690 ? ['away-3', 'home-7'] : ['home-7', 'away-3'])
+  }
 })

@@ -8,7 +8,7 @@ Follow the [project-wide reuse rule](../AGENTS.md). **Can the existing model alr
 
 ## What agents can build now
 
-The [2v1 possession](../src/possession.ts) and four scripted layouts share playback, camera and frame format. Only the 2v1 has decisions and contact. [Ball Lab](../ball.html) and the drill share impact and ball motion. The [headless body prototype](../research/README.md) supports standing and a single lateral recovery step after a shoulder push. See the [free motion data pilot](../research/mocap/README.md) before training. Walking, strikes and connection to the game remain [design work](biomechanics.md).
+The [2v1 possession](../src/possession.ts) and four scripted layouts share playback, camera and frame format. The 2v1 and its [pass timing experiment](../research/intelligence/README.md) share decisions and contact physics. The four scripted layouts have neither. [Ball Lab](../ball.html) and the drill share impact and ball motion. The [headless body prototype](../research/README.md) supports standing and a single lateral recovery step after a shoulder push. See the [free motion data pilot](../research/mocap/README.md) before training. Walking, strikes and connection to the game remain [design work](biomechanics.md).
 
 | Owner | Delivered | Verification |
 | --- | --- | --- |

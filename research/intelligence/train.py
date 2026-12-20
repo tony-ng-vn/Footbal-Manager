@@ -1,0 +1,141 @@
+"""Experiment 001. Fit one reception logit per candidate action on CPU."""
+
+import argparse
+import hashlib
+import json
+import resource
+import sys
+from pathlib import Path
+from time import perf_counter, process_time
+
+import torch
+from torch import nn
+
+
+def tensors(rows):
+    # Neither seeds nor replay metadata enter the model.
+    x, y = (torch.tensor([row[key] for row in rows], dtype=torch.float32) for key in ("x", "y"))
+    if x.ndim != 2 or y.ndim != 2 or not torch.isfinite(x).all() or not ((y == 0) | (y == 1)).all():
+        raise ValueError("Expected finite feature vectors and a binary outcome per action")
+    return x, y
+
+
+def export(model):
+    # Linear layers store one row per output unit. Match Lab applies tanh
+    # between layers and selects the largest output (first on ties).
+    return {key: param.detach().tolist() for key, param in
+            zip(("w1", "b1", "w2", "b2"), model.parameters(), strict=True)}
+
+
+@torch.no_grad()
+def evaluate(model, valid, epoch):
+    x, y = valid
+    logits = model(x)
+    # Each action can independently succeed or fail, including both or neither.
+    bce = nn.functional.binary_cross_entropy_with_logits(logits, y)
+    choice = logits.argmax(dim=1)
+    received = y[torch.arange(len(x)), choice].mean()
+    return dict(epoch=epoch, reception=received.item(), bce=bce.item(),
+                actions=choice.bincount(minlength=y.size(1)).tolist())
+
+
+def rank(metrics):
+    return metrics["reception"], -metrics["bce"]
+
+
+def fit(args, config, seed, train, valid):
+    torch.manual_seed(seed)
+    x, y = train
+    model = nn.Sequential(nn.Linear(x.size(1), args.hidden), nn.Tanh(), nn.Linear(args.hidden, y.size(1)))
+    optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
+    path = args.out / f"seed-{seed}.pt"
+    if args.resume and path.exists():
+        state = torch.load(path, weights_only=True, map_location="cpu")
+        if state["config"] != config or state["epoch"] > args.epochs:
+            raise ValueError(f"Incompatible checkpoint {path}. Check data, parameters and target epochs.")
+        model.load_state_dict(state["model"])
+        optimizer.load_state_dict(state["optimizer"])
+        torch.set_rng_state(state["rng"])
+    else:
+        state = dict(config=config, epoch=0, seconds=0., cpuSeconds=0.,
+                     metrics={"untrained": evaluate(model, valid, 0)}, weights={"untrained": export(model)})
+
+    metrics, weights = state["metrics"], state["weights"]
+    for epoch in range(state["epoch"] + 1, args.epochs + 1):
+        wall, cpu = perf_counter(), process_time()
+        for idx in torch.randperm(len(x)).split(args.batch):
+            # Both counterfactuals for each start stay in the same update.
+            logits = model(x[idx])
+            loss = nn.functional.binary_cross_entropy_with_logits(logits, y[idx])
+            optimizer.zero_grad(set_to_none=True)
+            loss.backward()
+            optimizer.step()
+
+        score = evaluate(model, valid, epoch)
+        if epoch == 1:
+            metrics["early"], weights["early"] = score, export(model)
+        if "best" not in metrics or rank(score) > rank(metrics["best"]):
+            metrics["best"], weights["best"] = score, export(model)
+        metrics["last"] = score
+        state["seconds"] += perf_counter() - wall
+        state["cpuSeconds"] += process_time() - cpu
+        state.update(epoch=epoch, model=model.state_dict(), optimizer=optimizer.state_dict(),
+                     rng=torch.get_rng_state())
+        # Keep one complete epoch per seed even on interruption.
+        tmp = path.with_suffix(".tmp")
+        torch.save(state, tmp)
+        tmp.replace(path)
+
+    row = dict(seed=seed, **metrics, seconds=state["seconds"], cpuSeconds=state["cpuSeconds"])
+    print(json.dumps(row), flush=True)
+    return row, weights
+
+
+def write(path, data):
+    path.write_text(json.dumps(data, allow_nan=False, separators=(",", ":")) + "\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--seeds", type=int, nargs="+", default=[17, 41, 73])
+    parser.add_argument("--hidden", type=int, default=16)
+    parser.add_argument("--batch", type=int, default=128)
+    parser.add_argument("--lr", type=float, default=.01)
+    parser.add_argument("--epochs", type=int, default=60)
+    parser.add_argument("--resume", action="store_true", help="Continue to --epochs total, per seed")
+    args = parser.parse_args()
+    if min(args.hidden, args.batch, args.epochs) < 1 or args.lr <= 0:
+        parser.error("Hidden size, batch size, epochs and learning rate must be positive")
+    if len(set(args.seeds)) != len(args.seeds):
+        parser.error("Training seeds must be unique")
+
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    wall, cpu = perf_counter(), process_time()
+    args.out.mkdir(parents=True, exist_ok=True)
+    payload = args.data.read_bytes()
+    data = json.loads(payload)
+    train, valid = tensors(data["train"]), tensors(data["validation"])
+    config = dict(torch=str(torch.__version__), dataSHA256=hashlib.sha256(payload).hexdigest(),
+                  hidden=args.hidden, batch=args.batch, lr=args.lr)
+    runs = []
+    for seed in args.seeds:
+        row, weights = fit(args, config, seed, train, valid)
+        runs.append((row, weights))
+        write(args.out / f"seed-{seed}.json", weights["best"])
+
+    winner, selected = max(runs, key=lambda pair: rank(pair[0]["best"]))
+    for stage, weights in selected.items():
+        write(args.out / f"{stage}.json", weights)
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (2**20 if sys.platform == "darwin" else 1024)
+    report = dict(config=config, epochs=args.epochs, train=len(train[0]), validation=len(valid[0]),
+                  winner=winner["seed"], runs=[row for row, _ in runs], peakMiB=peak,
+                  elapsedSeconds=perf_counter() - wall, cpuSeconds=process_time() - cpu)
+    write(args.out / "metrics.json", report)
+    print(f'Selected seed {report["winner"]}, epoch {winner["best"]["epoch"]}, peak {peak:.1f} MiB')
+
+
+if __name__ == "__main__":
+    main()

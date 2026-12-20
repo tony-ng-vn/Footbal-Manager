@@ -84,7 +84,7 @@ time { margin-left:8px; font-weight:650 }
   h1 { font-size:17px }
   .brand svg { width:28px }
   #layouts { grid-row:2; grid-column:1/-1; justify-content:space-evenly }
-  #layouts button { flex:1 }
+  #layouts button { flex:auto }
   #inspect span,.duration { display:none }
   #controls { row-gap:0 }
   .transport { display:contents }
@@ -119,4 +119,39 @@ time { margin-left:8px; font-weight:650 }
 @media(max-width:1050px) {
   .badge { display:none }
   #layouts button { min-width:0; padding:0 8px }
+}
+#timing:not([hidden]) {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  grid-column:1/-1; gap:8px; border-top:1px solid var(--line); padding-block:10px;
+}
+header:has(#timing:not([hidden])) { padding-top:12px }
+#stages button { padding-inline:10px; min-width:0 }
+#stages button[aria-pressed=true] { color:var(--accent) }
+#choices {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px;
+  font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums;
+}
+#choices span { padding:6px 8px; color:inherit; border-radius:6px }
+#choices span[aria-current] { color:var(--accent); background:#293827; font-weight:650 }
+#choices span[aria-current]::before { content:'✓ '; }
+#nextSeed,#example { font-size:13px; border-color:var(--line); padding-inline:9px }
+#example { color:var(--accent) }
+#sight { margin-top:16px; padding-top:14px; border-top:1px solid var(--line) }
+#observed { margin-top:8px; font-size:13px }
+@media(max-width:960px) {
+  #choices { order:1; width:100% }
+}
+@media(max-width:760px) {
+  #layouts button { padding-inline:4px; font-size:12px; white-space:nowrap }
+}
+@media(max-width:540px) {
+  #timing:not([hidden]) { justify-content:center; padding-block:6px; gap:4px }
+  #stages { width:100% }
+  #stages button { flex:1 }
+  #choices { font-size:12px; gap:3px }
+  #choices span { padding:5px }
+  #nextSeed,#example { min-height:27px }
+}
+@media(max-width:365px) {
+  #choices div { width:100%; text-align:center }
 }

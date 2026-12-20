@@ -1,0 +1,16 @@
+# Experiment 001 · Pass timing protocol
+
+This is a one-decision experiment on the shared TypeScript simulation. Amber #8 is behind a stationary ball, with one stationary teammate ahead. Begin the approach immediately (existing rule), or hold for 7 of 20 ticks per second before approaching. Both use the same ground swing, six-second horizon and contact rules. A delay consumes trial time. There is no score for delaying.
+
+## Before fitting
+
+- Reproduce the original layout on seeds 1–100 and check 0–99. In the development pilot only, vary starts until both options have value. Keep 501–800 out of benchmarking. No filtering by result in any split.
+- The new setting is a defender already moving, maintaining that run for 12 ticks before returning to the usual policy. Each action gets exactly the same run. [Generator](../../src/pass-scenarios.ts) defines the ranges. Rotate, translate and reflect the scene. Keep the mirror with its source, never count mirrors as independent evidence.
+- Train on 1000–4999. Select from validation 12000–12799. Freeze the policy before running final evaluation on three disjoint groups of 1200 seeds each. Use 20000–21199 for same-distribution starts, 30000–31199 for longer, more oblique passes, and 40000–41199 for immediate defensive reactions (zero committed ticks). The last group changes opponent behavior without telling the model. Keep final data out of fitting and model selection.
+- Main outcome is teammate control after a first pass by #8, including recovery after a deflection. Also measure receptions without defender touches, defender control, loose balls, any team retention, delay frequency, matched wins/losses, mirror disagreements and how often the better action wins on unequal pairs. Compare on all starts against immediate, delayed, seeded random, constant-velocity lane geometry and untrained weights. Report paired differences relative to immediate, with approximate 95% intervals across seeds.
+- Compare two supervised models. First hide velocity, then include it. Hypothesis: motion direction and speed should improve timing selection over position alone. The model has six inputs, 16 tanh units and two independent reception logits. Use Adam at 0.01, batches of 128, 60 epochs, seeds 17/41/73. Pick best validation reception, breaking ties by lower binary cross-entropy. Save initial, epoch 1 and best from the selected training seed. Use validation to decide if another experiment is warranted. Report every run, including failures.
+- Use exact present observations only. Neither defender commitment duration, seed, future trajectory, outcome nor player ID enters the input vector. The two outputs score a choice before the first step. No prediction of intent or human realism follows from winning a drill.
+
+## Validation amendment before final evaluation
+
+The velocity model disagreed on 25/800 mirrored validation pairs even though the setup is symmetric. Test one further representation without changing model size or budget. Express the two lateral observations with the defender initially on the positive side of the passing line. This removes the distinction between left and right in a drill with no preferred foot. Select the highest validation reception among the motion models, then lowest validation loss. Keep the other as a comparison. No further tuning on final groups.

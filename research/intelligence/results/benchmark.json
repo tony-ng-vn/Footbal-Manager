@@ -1,0 +1,125 @@
+{
+  "replication": [
+    {
+      "first": 1,
+      "controls": {
+        "5": 1,
+        "7": 61,
+        "8": 91
+      },
+      "identical": 100
+    },
+    {
+      "first": 0,
+      "controls": {
+        "5": 2,
+        "7": 61,
+        "8": 91
+      },
+      "identical": 100
+    }
+  ],
+  "train": {
+    "first": 1000,
+    "count": 4000,
+    "challenge": false,
+    "runTicks": 12,
+    "counts": {
+      "10": 1466,
+      "11": 5470,
+      "00": 402,
+      "01": 662
+    },
+    "seconds": 5.3296,
+    "trialsPerSec": 3002
+  },
+  "validation": {
+    "first": 12000,
+    "count": 800,
+    "challenge": false,
+    "runTicks": 12,
+    "counts": {
+      "10": 250,
+      "11": 1134,
+      "00": 96,
+      "01": 120
+    },
+    "seconds": 1.0354,
+    "trialsPerSec": 3091
+  },
+  "baseline": {
+    "now": {
+      "n": 1600,
+      "received": 1384,
+      "clean": 1276,
+      "intercepted": 86,
+      "loose": 104,
+      "retained": 1410,
+      "kicked": 1600,
+      "waited": 0,
+      "decisive": 370,
+      "won": 250,
+      "disagree": 0,
+      "gain": 0,
+      "ci95": [
+        0,
+        0
+      ]
+    },
+    "wait": {
+      "n": 1600,
+      "received": 1254,
+      "clean": 1060,
+      "intercepted": 194,
+      "loose": 148,
+      "retained": 1258,
+      "kicked": 1600,
+      "waited": 1600,
+      "decisive": 370,
+      "won": 120,
+      "disagree": 0,
+      "gain": -0.0812,
+      "ci95": [
+        -0.1141,
+        -0.0484
+      ]
+    },
+    "random": {
+      "n": 1600,
+      "received": 1314,
+      "clean": 1154,
+      "intercepted": 143,
+      "loose": 132,
+      "retained": 1325,
+      "kicked": 1600,
+      "waited": 800,
+      "decisive": 370,
+      "won": 180,
+      "disagree": 424,
+      "gain": -0.0437,
+      "ci95": [
+        -0.0648,
+        -0.0227
+      ]
+    },
+    "geometry": {
+      "n": 1600,
+      "received": 1422,
+      "clean": 1350,
+      "intercepted": 116,
+      "loose": 56,
+      "retained": 1428,
+      "kicked": 1600,
+      "waited": 1068,
+      "decisive": 370,
+      "won": 288,
+      "disagree": 0,
+      "gain": 0.0238,
+      "ci95": [
+        0.0009,
+        0.0466
+      ]
+    }
+  },
+  "peakMiB": 125.1406
+}

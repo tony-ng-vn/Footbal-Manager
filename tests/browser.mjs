@@ -63,6 +63,18 @@ try {
       await page.click('#close')
     }
   }
+  await page.getByRole('button',{name:'Pass timing'}).click()
+  await page.click('#example')
+  const rule = await trace()
+  await page.getByRole('button',{name:'Best',exact:true}).click()
+  await page.locator('#seek').press('End')
+  const best = await trace()
+  assert.equal((await state()).seed, 12690)
+  assert.deepEqual(best.timing.observed, rule.timing.observed)
+  assert.equal(best.timing.selected, 1)
+  assert.equal(best.control, 'home-7')
+  await shot('timing-best')
+  await page.evaluate(seed => window.__MATCH__.restart(seed), trialSeed)
   await page.getByRole('button',{name:'11v11'}).click()
   await page.click('#reset')
   const initial = await state()

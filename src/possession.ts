@@ -12,9 +12,13 @@ export const possession: Scenario = {
 
 type Point = { x: number, y: number }
 type Runner = Player & { vx: number, vy: number }
-type World = { players: Runner[], ball: Ball }
-type Observation = { self: Runner, others: Runner[], position: Point, velocity: Point, justTouched: boolean }
-type Intent = { action: 'offer' | 'pass' | 'collect' | 'meet' | 'screen' | 'settle' | 'hold', target: Point, facing: number }
+export type World = { players: Runner[], ball: Ball }
+export type Observation = { self: Runner, others: Runner[], position: Point, velocity: Point, justTouched: boolean }
+type Approach = { passerId: string, waitTicks: number, runnerId?: string, runTicks?: number }
+type Intent = { target: Point, facing: number } & (
+  { action: 'offer' | 'pass' | 'collect' | 'meet' | 'screen' | 'settle' | 'hold' }
+  | { action: 'run', vx: number, vy: number }
+)
 type Decision = { seen: Observation, intent: Intent }
 type Touch = { time: number, player: string, action: 'pass' | 'cushion', position: Point,
   foot: Point, before: number, after: number }
@@ -51,7 +55,7 @@ export function startingWorld(seed: number, defenderY = 8): World {
 
 // Everyone observes the same instant, before anyone moves. For now sightings
 // are exact and held for one decision tick. Only one's own recent touch is sensed.
-function observe(world: World, p: Runner, justTouched: boolean): Observation {
+export function observe(world: World, p: Runner, justTouched: boolean): Observation {
   const { position, velocity } = world.ball
   return { self: { ...p }, justTouched, others: world.players.filter(q => q !== p).map(q => ({ ...q })),
     position: { x: position.x, y: position.y }, velocity: { x: velocity.x, y: velocity.y } }
@@ -87,9 +91,12 @@ function decide({ self, others, position: ball, velocity, justTouched }: Observa
 }
 
 function move(p: Runner, intent: Intent) {
-  const dx = intent.target.x - p.x, dy = intent.target.y - p.y
+  // Continue a prior run at its requested velocity. Otherwise brake to
+  // arrive at a destination. Speed, acceleration and turn limits are shared.
+  const dx = intent.action === 'run' ? intent.vx : intent.target.x - p.x
+  const dy = intent.action === 'run' ? intent.vy : intent.target.y - p.y
   const d = Math.hypot(dx, dy)
-  const rate = d ? Math.min(4, MAX_SPEED / d, Math.sqrt(2 * ACCEL / d)) : 0
+  const rate = d ? Math.min(MAX_SPEED / d, intent.action === 'run' ? 1 : Math.min(4, Math.sqrt(2 * ACCEL / d))) : 0
   const ax = dx * rate - p.vx, ay = dy * rate - p.vy
   const change = Math.min(1, ACCEL * DT / (Math.hypot(ax, ay) || 1))
   p.vx += ax * change
@@ -172,25 +179,58 @@ function step(world: World, decisions: Decision[], time: number): Touch | undefi
 
 // Record a short trial for the same random-access player used by Match Lab.
 // Control is an observation after sustained proximity, never a constraint.
-export function recordPossession(start: World): Sample[] {
+export function recordPossession(start: World, approach?: Approach): Sample[] {
+  const samples: Sample[] = []
+  finishPossession(start, approach, samples)
+  return samples
+}
+
+// Headless comparisons need only the final sample. Recording a replay just
+// adds snapshots to this same simulation.
+export function finishPossession(start: World, approach?: Approach, samples?: Sample[]): Sample {
+  if (approach && (!Number.isInteger(approach.waitTicks) || approach.waitTicks < 0 ||
+    !start.players.some(p => p.id === approach.passerId))) {
+    throw new RangeError('Expected a known passer and a nonnegative whole number of wait ticks')
+  }
+  const runTicks = approach?.runTicks ?? 0
+  const runner = approach?.runnerId === undefined ? undefined : start.players.find(p => p.id === approach.runnerId)
+  if (!Number.isInteger(runTicks) || runTicks < 0 ||
+    (runTicks > 0 && (!runner || runner.id === approach?.passerId))) {
+    throw new RangeError('Expected a separate runner and a nonnegative whole number of run ticks')
+  }
   const world = structuredClone(start)
   world.players.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-  const samples: Sample[] = []
   const touches: Touch[] = []
   let lastContact: Touch | undefined
   const substeps = Math.round(1 / (TICK_HZ * DT))
   let settledSince: number | undefined
-  for (let tick = 0; tick <= 6 * TICK_HZ; tick++) {
+  for (let tick = 0; ; tick++) {
     const decisions = world.players.map(p => {
       const last = lastContact
       const seen = observe(world, p, last?.player === p.id && tick / TICK_HZ - last.time < .35)
-      return { seen, intent: decide(seen) }
+      // Initial commitments affect intent only. Both clocks start together,
+      // and normal acceleration, turning and contacts still apply.
+      let intent: Intent
+      const { x, y, facing } = seen.self
+      if (approach && p.id === approach.passerId && tick < approach.waitTicks) {
+        intent = { action: 'hold', target: { x, y }, facing: angle(seen.self, seen.position) }
+      } else if (runner && p.id === runner.id && tick < runTicks) {
+        const { vx, vy } = runner
+        intent = { action: 'run', target: { x: x + vx / TICK_HZ, y: y + vy / TICK_HZ }, facing, vx, vy }
+      } else {
+        intent = decide(seen)
+      }
+      return { seen, intent }
     })
-    const frame = { tick, ball: { ...world.ball.position },
-      players: world.players.map(({ vx, vy, ...p }) => ({ ...p, speed: Math.hypot(vx, vy) })) }
     const control = settledSince !== undefined && tick / TICK_HZ - settledSince >= .2 ? lastContact?.player : undefined
-    samples.push({ frame, decisions, ball: structuredClone(world.ball), touches: [...touches], control })
-    if (control || tick === 6 * TICK_HZ) break
+    const done = control !== undefined || tick === 6 * TICK_HZ
+    if (samples || done) {
+      const frame = { tick, ball: { ...world.ball.position },
+        players: world.players.map(({ vx, vy, ...p }) => ({ ...p, speed: Math.hypot(vx, vy) })) }
+      const sample = { frame, decisions, ball: structuredClone(world.ball), touches: [...touches], control }
+      samples?.push(sample)
+      if (done) return sample
+    }
     for (let s = 0; s < substeps; s++) {
       const contact = step(world, decisions, tick / TICK_HZ + s * DT)
       if (contact) {
@@ -208,5 +248,4 @@ export function recordPossession(start: World): Sample[] {
       else settledSince = undefined
     }
   }
-  return samples
 }

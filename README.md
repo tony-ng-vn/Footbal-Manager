@@ -29,6 +29,10 @@ The [drill](src/possession.ts) samples exact observations at 20 Hz. Players choo
 
 Control requires a prior touch and at least 0.2 seconds with the ball below 12 cm clearance, within 85 cm of the player and below 1.6 m/s relative horizontal speed. This diagnostic never attaches the ball to a player. Close impulses from one continuing touch are grouped in the inspector. In development, `window.__MATCH__.getPossession()` returns a detached snapshot including observations, intents, ball state and touch history. Playback uses the recorded ticks. Restarting recomputes from the seed and offset.
 
+## Match Lab · Pass timing
+
+Choose **Pass timing → Example**, then compare **Rule**, **Untrained**, **Early** and **Best** on the same play. **Inspect** shows what #8 saw before starting the approach. Try seed **12387** to see waiting backfire. The [experiment journal](research/intelligence/README.md) covers training, test results and the failure against reactive defenders. The browser loads three small weight files. Training is optional.
+
 ## Viewer and scripted layouts
 
 In the prepared cloud environment, run from the repository root.

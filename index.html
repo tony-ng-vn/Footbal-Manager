@@ -28,6 +28,14 @@
         <span>Inspect</span>
       </button>
     </div>
+    <section id="timing" hidden aria-label="Pass timing experiment">
+      <div class="group" id="stages" role="group" aria-label="Passer policy"></div>
+      <div id="choices"></div>
+      <div class="row">
+        <button id="example" title="Play a validation example">Example</button>
+        <button id="nextSeed" title="Play the next seed"></button>
+      </div>
+    </section>
   </header>
   <main>
     <canvas aria-label="3D football pitch"></canvas>
@@ -49,6 +57,11 @@
           <button id="apply">Restart</button>
         </div>
       </form>
+      <div id="sight" hidden>
+        <strong>Amber #8 at the start</strong>
+        <pre id="observed"></pre>
+        <small>Position in m · Velocity in m/s</small>
+      </div>
       <label for="subject">Track position</label>
       <select id="subject"></select>
       <pre id="coords"></pre>

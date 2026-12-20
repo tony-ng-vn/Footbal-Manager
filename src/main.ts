@@ -1,6 +1,7 @@
 import { LOOP_TICKS, sample, scenarios } from './fixtures.ts'
 import { Playback } from './playback.ts'
 import { possession, recordPossession, startingWorld, type Sample } from './possession.ts'
+import { passTrial, stages } from './pass-policy.ts'
 import { magnitude } from './physics/shot.ts'
 import { TICK_HZ } from './types.ts'
 import { createView } from './view.ts'
@@ -12,7 +13,13 @@ if (!canvas.getContext('webgl2', {antialias: true})) {
   throw new Error('WebGL 2 unavailable')
 }
 const view = createView(canvas)
-const layouts = [possession, ...scenarios]
+const timing = {
+  id: 'timing', name: 'Pass timing', viewWidth: possession.viewWidth,
+  description: 'Compare when Amber #8 starts the run-up. Switching policies replays the same start. Scores estimate whether #7 will gain control. Best was selected on validation data.'
+}
+const layouts = [possession, timing, ...scenarios]
+let stage: typeof stages[number] = 'Rule'
+let experiment: ReturnType<typeof passTrial> | undefined
 let trial: Sample[] | undefined
 let viewWidth = possession.viewWidth
 const clock = new Playback(possession, 482917, (scene, tick, seed) =>
@@ -29,7 +36,7 @@ let overhead = false
 let last = performance.now()
 let dirty = true
 
-function group(id: string, options: string[], activate: (value: string) => void) {
+function group<T extends string>(id: string, options: readonly T[], activate: (value: T) => void) {
   const buttons = options.map(value => {
     const button = document.createElement('button')
     button.textContent = value
@@ -41,8 +48,23 @@ function group(id: string, options: string[], activate: (value: string) => void)
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.textContent === active))
   }
 }
-const showLayout = group('layouts', layouts.map(s => s.name), name =>
-  load(layouts.find(s => s.name === name)!.id, clock.seed))
+const showLayout = group('layouts', layouts.map(s => s.name), name => {
+  load(layouts.find(s => s.name === name)!.id, clock.seed)
+  if (experiment) pause(false)
+})
+const showStage = group('stages', stages, selected => {
+  stage = selected
+  load(timing.id, clock.seed)
+  pause(false)
+})
+byId('example').onclick = () => {
+  load(timing.id, 12690)
+  pause(false)
+}
+byId('nextSeed').onclick = () => {
+  load(timing.id, (clock.seed + 1) >>> 0)
+  pause(false)
+}
 const showSpeed = group('speeds', ['0.5×','1×','2×','4×'], value => {
   clock.setSpeed(parseFloat(value))
   showSpeed(value)
@@ -54,12 +76,40 @@ function fit() {
   dirty = true
 }
 
+function passer(sample: Sample) {
+  return sample.decisions.find(d => d.seen.self.id === 'home-8')!
+}
+
+function showExperiment(run: ReturnType<typeof passTrial>, value: number) {
+  showStage(stage)
+  byId('nextSeed').textContent = 'Seed ' + value + '  →'
+  const { choices, scores, selected } = run
+  const title = document.createElement('div')
+  title.textContent = scores ? 'Est. reception' : 'Options'
+  byId('choices').replaceChildren(title, ...choices.map((label, i) => {
+    const span = document.createElement('span')
+    span.textContent = label + (scores ? '  ' + (scores[i] * 100).toFixed(1) + '%' : '')
+    if (i === selected) span.setAttribute('aria-current', 'true')
+    return span
+  }))
+  const { self, position, velocity, others } = passer(run.samples[0]).seen
+  const xy = (x: number, y: number) => [x, y].map(n => n.toFixed(1).padStart(5)).join('')
+  byId('observed').textContent = [
+    '        X    Y      Vx   Vy',
+    'Ball' + xy(position.x, position.y) + '   ' + xy(velocity.x, velocity.y),
+    ...[self, ...others].map(p => ('#' + p.number).padEnd(4) + xy(p.x, p.y) + '   ' + xy(p.vx, p.vy))
+  ].join('\n')
+}
+
 function load(id: string, value: number) {
   const scene = layouts.find(s => s.id === id)
   if (!scene || !Number.isInteger(value) || value < 0 || value > 0xffffffff) {
     throw new RangeError('Choose a known layout and a 32-bit unsigned seed')
   }
-  trial = scene === possession ? recordPossession(startingWorld(value, offset.valueAsNumber)) : undefined
+  experiment = scene === timing ? passTrial(value, stage) : undefined
+  byId('timing').hidden = byId('sight').hidden = !experiment
+  if (experiment) showExperiment(experiment, value)
+  trial = scene === possession ? recordPossession(startingWorld(value, offset.valueAsNumber)) : experiment?.samples
   // Leave the simulated ball free to escape the initial camera bounds.
   viewWidth = scene.viewWidth
   for (const { frame } of trial ?? []) {
@@ -67,12 +117,14 @@ function load(id: string, value: number) {
       viewWidth = Math.max(viewWidth, 2 * (Math.abs(p.x) + 1), 2 * (Math.abs(p.y) + 1) / .66)
     }
   }
+  const previous = experiment && clock.scenario !== timing ? 'home-8' : subject.value
   clock.restart(scene, value, trial && trial.length - 1)
   const badge = document.querySelector<HTMLElement>('.badge')!
   badge.textContent = trial ? 'Possession' : 'Motion preview'
   badge.title = trial ? 'Simulated possession' : 'Scripted motion for testing the viewer'
   byId('scripted').hidden = !!trial
-  readout.hidden = byId('defence').hidden = !trial
+  byId('defence').hidden = scene !== possession
+  readout.hidden = !trial
   byId('metres').textContent = offset.value + ' m'
   byId('decision').textContent = ''
   shirts.replaceChildren()
@@ -83,7 +135,6 @@ function load(id: string, value: number) {
   showLayout(scene.name)
   seed.value = String(value)
   byId('description').textContent = scene.description
-  const previous = subject.value
   subject.replaceChildren(new Option('Ball', 'ball'))
   for (const p of clock.snapshot().players) {
     subject.add(new Option(`${p.team ? 'Cobalt' : 'Amber'} · #${p.number}${p.keeper ? ' (GK)' : ''}`, p.id))
@@ -134,6 +185,7 @@ subject.onchange = () => { dirty = true }
 document.querySelector('form')!.onsubmit = e => {
   e.preventDefault()
   load(clock.scenario.id, seed.valueAsNumber)
+  if (experiment) pause(false)
 }
 offset.oninput = () => load(possession.id, clock.seed)
 seek.oninput = () => {
@@ -159,9 +211,11 @@ function showPossession(current: Sample) {
     return (p.team ? 'Cobalt' : 'Amber') + ' #' + p.number
   }
   const touch = touches.at(-1)
+  const waiting = experiment && passer(current).intent.action === 'hold'
   const status = control ? name(control) + ' · Control'
     : clock.tick === trial!.length - 1 ? 'Loose ball'
-    : !touch ? 'Approach' : name(touch.player) + (touch.action === 'pass' ? ' · Ground pass' : ' · Touch')
+    : !touch ? (waiting ? 'Waiting' : 'Approach')
+    : name(touch.player) + (touch.action === 'pass' ? ' · Ground pass' : ' · Touch')
   readout.textContent = status + '   /   ' + magnitude(ball.velocity).toFixed(1) + ' m/s'
   if (panel.hidden) return
   const decision = decisions.find(d => d.seen.self.id === subject.value)
@@ -218,7 +272,14 @@ requestAnimationFrame(animate)
 
 if (import.meta.env.DEV) {
   Object.assign(window, { __MATCH__: {
-    getPossession: () => trial && structuredClone({ defenderY: offset.valueAsNumber, ...trial[clock.tick] }),
+    getPossession: () => {
+      if (!trial) return
+      const info = experiment
+        ? { timing: { stage, choices: experiment.choices, scores: experiment.scores,
+          selected: experiment.selected, observed: passer(trial[0]).seen } }
+        : { defenderY: offset.valueAsNumber }
+      return structuredClone({ ...info, ...trial[clock.tick] })
+    },
     getState: () => ({ scenario: clock.scenario.id, seed: clock.seed, speed: clock.speed,
       paused: clock.paused, ...clock.snapshot() }),
     pause: () => pause(true),

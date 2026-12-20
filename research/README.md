@@ -2,6 +2,8 @@
 
 Start with one question. When the same simulated body receives an unfamiliar shoulder push, does learned feedback help it stay upright? A forward holding off a defender and a player planting before a shot both depend on this ability.
 
+For the separate football decision experiment, see [Can a footballer learn when to pass?](intelligence/README.md). Its trainer uses its own environment and the Match Lab possession engine.
+
 ## Reproduce locally
 
 From the repository root, use Python 3.12, uv and a CPU. The research environment is separate from the browser bundle. In Codex Cloud, first run `source cloud/env.sh` in Bash. Setup and maintenance already install these dependencies. The first installation needs PyPI or a populated uv cache.
