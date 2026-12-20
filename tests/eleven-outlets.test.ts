@@ -144,3 +144,24 @@ test('a carrier can look infield after a touch without losing the ball or seeing
     assert(!play(true, true).includes(true), 'a screen still hides the passing option')
   }
 })
+
+test('a clear cutback can open a better angle than another touch along the goal line', () => {
+  for (const sign of [1, -1] as const) {
+    function considersPass(x: number, blocked = false) {
+      const p = (team: Team, n: number, x: number, y: number) => runner(team, n, x, y, sign)
+      const facing = .7
+      const self = p(0, 3, x - .9 * Math.cos(facing), -17 - .9 * Math.sin(facing))
+      self.facing += facing
+      const ball = { x: x * sign, y: -17 * sign, vx: 0, vy: 0 }
+      const mate = p(0, 11, x - 4, -7)
+      const others = [mate, p(1, 1, 50, 0), p(1, 4, 49, 6)]
+      if (blocked) others.push(p(1, 5, x - 1.4, -12.1))
+      const decide = squadBrain(0, sign, regulation, possession, new Map())()
+      const { aim } = decide({ tick: 0, self, others, ball, justTouched: false })
+      return aim?.x === mate.x && aim.y === mate.y
+    }
+    assert(considersPass(48))
+    assert(!considersPass(48, true), 'a defender can close the return lane')
+    assert(!considersPass(10), 'the same pass in midfield loses ground with no shooting angle nearby')
+  }
+})

@@ -17,6 +17,22 @@ const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
 export type Ability = { peripheral: number, lead: number }
 export type Observe = (belief: Belief, intent: Intent) => void
 
+// Upfield ground matters in the build-up. Once both points are within two
+// box depths, blend towards the angle between the posts at the expected next
+// touch. A view as wide as from the centre of the box edge is worth one
+// box depth of progress. Defenders are assessed separately in the lane.
+function progress(from: Point, to: Point, sign: Direction, pitch: Ground) {
+  const depth = (p: Point) => Math.max(0, pitch.length / 2 - sign * p.x)
+  const forward = sign * (to.x - from.x)
+  const weight = clamp(2 - Math.max(depth(from), depth(to)) / pitch.boxDepth, 0, 1)
+  if (!weight) return forward
+  const half = pitch.goalWidth / 2
+  const opening = (p: Point) => atan2(depth(p) * pitch.goalWidth, depth(p) ** 2 + p.y ** 2 - half ** 2)
+  const reference = 2 * atan2(half, pitch.boxDepth)
+  const gain = (opening(to) - opening(from)) * pitch.boxDepth / reference
+  return forward + weight * (gain - forward)
+}
+
 // During the approach of a pass, glance towards the attacking lanes
 // across the pitch. Keep the ball in peripheral vision, then allow four
 // gaze steps (80 degrees) to look back before the expected touch.
@@ -451,9 +467,7 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
           value(view, option, { base, metres, arrival, seconds, receiver }) {
             if (option.action === 'shoot') return base + .18 * Math.min(metres, 20)
             if (!receiver) return base
-            // Progress is up the pitch. Getting closer to the centre spot
-            // of the goal alone used to rule out open square outlets.
-            const forward = sign * (arrival.x - view.ball!.x)
+            const advance = progress(view.ball!, arrival, sign, pitch)
             // Look one stride beyond reception. Reward room for a next
             // action, leaving the risk along the pass to the common brain.
             const next = { x: arrival.x + sign * 3, y: arrival.y }
@@ -465,8 +479,8 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
             const room = clamp((free - 2) / 4, 0, 1)
             // Price a second in transit at a few metres of progress. The
             // carrier's urgency already reduces the value of another touch.
-            const progress = clamp(forward, -10, 18) * (.09 + .15 * plan.direct)
-            return 1.4 + (1.75 - 1.2 * plan.direct) * room + progress - .48 * seconds
+            const gain = clamp(advance, -10, 18) * (.09 + .15 * plan.direct)
+            return 1.4 + (1.75 - 1.2 * plan.direct) * room + gain - .48 * seconds
               - .5 * Math.max(0, metres - 30) + (view.restart ? 1 : 0) - 2 * receiver.age
           }
         })()
