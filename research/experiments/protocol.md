@@ -255,3 +255,25 @@ Check all eleven starting times and use the [existing information bound](../inte
 
 If the third case dominates, test earlier evidence or more alternatives before spending more training time on repeated sightings.
 This is a hindsight check on selection plays, with no estimated performance on new starts.
+
+| Conflicting openings | One shared start | Needs visible history | Cannot keep every success |
+| --- | ---: | ---: | ---: |
+| Projected student, 5 | 0 | 0 | 5 |
+| Forecast's first plan, 68 | 0 | 3 | 65 |
+
+On 110463, adding the 400 ms run to the earlier pair changes the answer.
+Only an immediate start worked against it, while a 600 ms run required a delay.
+The two versions were still identical when #8 had to choose.
+A shared solution for two reactions can fail on the full set.
+
+On 110413, the first forecast example where sight history could help, #3's velocity after 100 ms changed only for an immediate reaction.
+That response allowed a 300 ms start.
+Starting at 100 ms succeeded on every run from 300 to 800 ms.
+The other two runs allowed no reception at any start.
+This example shows an opportunity for a perfect reader.
+It does not show that the trained player used it.
+
+A separate calculation using physical branches and working backwards from the deadline reproduced all three counts for each policy.
+Keep the current controller.
+For this drill, first check whether another useful action or an earlier observation is physically available.
+The bound concerns keeping every success, so it does not rule out smaller gains in average reception.

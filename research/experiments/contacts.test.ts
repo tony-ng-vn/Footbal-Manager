@@ -3,7 +3,7 @@ import test from 'node:test'
 import { passStart, passOptions } from '../../src/pass-scenarios.ts'
 import { decisionTicks, finishPossession } from '../../src/possession.ts'
 import { outcome } from '../../src/timing-traces.ts'
-import { contacts } from './contacts.ts'
+import { contacts, preservation } from './contacts.ts'
 
 test('the same 100 ms delay can lose and rescue a pass with identical opening motion', () => {
   // The contrasting pair in stopping/anticipation.md.
@@ -20,4 +20,16 @@ test('the same 100 ms delay can lose and rescue a pass with identical opening mo
       assert.equal(result.clean, outcome(last).clean)
     }
   }
+})
+
+test('a common start must keep prior successes and a later decision needs visible evidence', () => {
+  const row = (second: number, y: number[]) => ({ x: [[0], [second], [2]], y })
+  const rescue = row(1, [0, 1, 1])
+  const loss = row(0, [1, 0, 1])
+  assert.equal(preservation([rescue, loss, row(0, [0, 0, 0])], 1), 'common')
+  // A shared success also needs to be kept. The second observation can
+  // distinguish the rescue from the loss, before the final slot.
+  const shared = row(1, [1, 1, 0])
+  assert.equal(preservation([rescue, loss, shared], 1), 'observable')
+  assert.equal(preservation([rescue, loss, row(0, [1, 1, 0])], 1), 'impossible')
 })

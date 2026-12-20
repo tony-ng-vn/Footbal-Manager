@@ -11,6 +11,7 @@ import { compareApproaches, decisionTicks, observe, type World } from '../../src
 import { timingInput, trainingRuns } from '../../src/stopping.ts'
 import { outcome, scanTimings } from '../../src/timing-traces.ts'
 import { TICK_HZ } from '../../src/types.ts'
+import { ceiling } from '../intelligence/stopping/ceiling.ts'
 import { delay, type Model } from '../intelligence/stopping/policies.ts'
 
 export function contacts(world: World, runTicks: number, slots: number[]) {
@@ -37,6 +38,15 @@ function compare(seed: number, model: Model, forecast: Forecast) {
   })
 }
 
+// Hindsight only. Keep every response where either original option worked.
+export function preservation(rows: Parameters<typeof ceiling>[0], slot: number) {
+  const needed = rows.filter(r => r.y[0] || r.y[slot])
+  if (!needed.length) throw new Error('Expected a successful response')
+  const { opening, observable } = ceiling(needed)
+  if (opening === needed.length) return 'common'
+  return observable === needed.length ? 'observable' : 'impossible'
+}
+
 type Row = ReturnType<typeof compare>[number]
 // Check every legal start for the first contrast before inferring that
 // the conflicting responses actually require different decisions.
@@ -51,6 +61,20 @@ function summarize(openings: Row[][], key: 'selected' | 'forecast') {
   const rescue = (r: Row) => r[key].received && !r.immediate.received
   const loss = (r: Row) => !r[key].received && r.immediate.received
   const both = openings.filter(group => group.some(rescue) && group.some(loss))
+  const limits = { common: 0, observable: 0, impossible: 0 }
+  let firstObservable: number | null = null
+  for (const group of both) {
+    const slot = group[0].plans[key]
+    const timings = group.map(r => {
+      const trial = scanTimings(r.seed, r.ticks)
+      assert.equal(trial.y[0], Number(r.immediate.received))
+      assert.equal(trial.y[slot], Number(r[key].received))
+      return trial
+    })
+    const kind = preservation(timings, slot)
+    limits[kind]++
+    if (kind === 'observable') firstObservable ??= group[0].seed
+  }
   const example = (r: Row) => ({ commitment: r.ticks / TICK_HZ, immediate: r.immediate, delayed: r[key] })
   const rows = openings.flat()
   function count(group: Row[]) {
@@ -70,7 +94,7 @@ function summarize(openings: Row[][], key: 'selected' | 'forecast') {
   return {
     delayedOpenings: openings.filter(([r]) => r.plans[key] > 0).length,
     familiar: count(rows.filter(familiar)), intermediate: count(rows.filter(r => !familiar(r))),
-    reversals: both.length,
+    reversals: both.length, limits, firstObservable,
     first: both.length ? first(both[0]) : null,
   }
 }
