@@ -1,5 +1,5 @@
 import { sin, cos } from '../angles.ts'
-import { advance } from '../../physics/motion.ts'
+import { advance } from '../turf.ts'
 import { magnitude } from '../../physics/shot.ts'
 import { impact } from '../../physics/strike.ts'
 import { DT, type Ball, type Environment } from '../../physics/types.ts'

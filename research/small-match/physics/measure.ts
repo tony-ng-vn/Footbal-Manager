@@ -12,6 +12,7 @@ export function measure(seed: number) {
   const brain = makeBrain(support)
   let steps = 0, overlaps = 0, deep = 0, compression = 0, longest = 0, worst = 0, deepest = 0
   let speed = 0, bootSpeed = 0, minReach = Infinity, maxReach = 0, double = 0
+  let rolling = 0, sliding = 0, airborne = 0
   let previous: Boot[] = [], prior = -1
   let time = 0, who = ''
   const runs: number[] = []
@@ -19,7 +20,10 @@ export function measure(seed: number) {
     inspect(step, ball, feet, players) {
       steps++
       speed = Math.max(speed, Math.hypot(ball.velocity.x, ball.velocity.y, ball.velocity.z))
-      const p = ball.position
+      const { position: p, velocity: v, spin: w } = ball
+      if (p.z > 0 || v.z !== 0) airborne++
+      else if (Math.hypot(v.x - w.y * RADIUS, v.y + w.x * RADIUS) > 1e-6) sliding++
+      else if (v.x || v.y) rolling++
       let near = 0
       for (let i = 0; i < feet.length; i++) {
         const b = feet[i], a = previous[i]
@@ -53,7 +57,7 @@ export function measure(seed: number) {
   const displayed = game.frames.reduce((n, f) => n + (f.restart || f.ball.z > .12 ? 0 :
     f.boots.filter(b => Math.hypot(b.x - f.ball.x, b.y - f.ball.y) < RADIUS).length), 0)
   const [x, y] = a.teams
-  return { seed, steps, overlaps, compression, deep, displayed, over3cm: deepest, double, longest,
+  return { seed, steps, rolling, sliding, airborne, overlaps, compression, deep, displayed, over3cm: deepest, double, longest,
     worst, time, who, speed, bootSpeed, minReach, maxReach,
     contacts: x.touches + y.touches + x.strikes + y.strikes, strikes: x.strikes + y.strikes,
     repeat: x.repeatStrikes + y.repeatStrikes, burst: a.peakContacts.count,
