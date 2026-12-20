@@ -121,11 +121,13 @@ def fit(args):
         # One policy improvement step. Freeze all labels before shuffling.
         with torch.no_grad():
             labels = targets(model(x), y)
-        batches = []
+        batches, norms = [], []
         for idx in torch.randperm(len(x)).split(args.batch):
             loss = LOSS(model(x[idx]), labels[idx])
             optimizer.zero_grad(set_to_none=True)
             loss.backward()
+            # Record one scalar per update without retaining the live Adam trace.
+            norms.append(nn.utils.get_total_norm([p.grad for p in model.parameters()]).item())
             optimizer.step()
             if args.live:
                 # Loss and gradient are pre-update. Weights and validation hits
@@ -141,7 +143,7 @@ def fit(args):
                                     gradient=flatten("gradient"), m=flatten("exp_avg"),
                                     v=flatten("exp_avg_sq"), weights=after["weights"], hits=after["hits"]))
 
-        history.append(evaluate(model, valid, epoch))
+        history.append(dict(evaluate(model, valid, epoch), gradient=sum(norms) / len(norms)))
         state["seconds"] += perf_counter() - wall
         state["cpuSeconds"] += process_time() - cpu
         state.update(rng=torch.get_rng_state(), model=model.state_dict(), optimizer=optimizer.state_dict())
