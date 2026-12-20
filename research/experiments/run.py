@@ -45,6 +45,19 @@ def record(path, value):
         save(path, value)
 
 
+def review_ready(folder, preview, requested):
+    """A bare resume may advance only after exporting the requested review in full."""
+    scores = folder / "validation.json"
+    if preview is None or not scores.is_file():
+        return False
+    record(scores, preview)
+    if requested == "json":
+        return True
+    from report import render
+    page = folder / "validation.html"
+    return page.is_file() and page.read_bytes() == render(preview).encode("utf-8")
+
+
 def interpretation(groups):
     scores = [groups[key]["scores"]["selected"] for key in ("primary", "unfamiliar")]
     if all(s["ci95"] and s["ci95"][0] > 0 and (s["p"] is None or s["p"] < .05) for s in scores):
@@ -157,7 +170,10 @@ def run(args):
                            machine=platform.machine(), torch=version("torch"), numpy=version("numpy"))
         # The very first progress write can fail after the run is resumable.
         # Keep the original review request with the plan even on a bare resume.
-        initial_review = json.loads(manifest.read_bytes()).get("initialReview", True) if args.resume else preview
+        requested = "json" if args.no_report else "html"
+        initial_review = requested if preview else None
+        if args.resume:
+            initial_review = json.loads(manifest.read_bytes()).get("initialReview")
         record(manifest, dict(plan=plan, initialReview=initial_review, **environment))
 
         path = folder / "progress.json"
@@ -168,25 +184,25 @@ def run(args):
             if digest(done) != state["checksum"]:
                 raise ValueError("Damaged progress checkpoint")
 
+        def persist(name, value):
+            done[name] = value
+            save(path, dict(stages=done, checksum=digest(done)))
+
         def stage(name, compute):
             if name not in done:
-                done[name] = compute()
-                save(path, dict(stages=done, checksum=digest(done)))
+                persist(name, compute())
             return done[name]
 
         claimed = (folder / "claim.json").exists()
         if preview and claimed:
             raise ValueError("Final evaluation already started. Use --resume without --validate-only.")
-        if preview:
-            stage("review", lambda: True)
-        elif not claimed and (initial_review or done.get("review")):
-            # A bare resume after interruption must first deliver the review
-            # requested by --validate-only, even if the export went missing.
-            validation = folder / "validation.json"
-            if "preview" not in done or not validation.is_file():
-                preview = True
-            else:
-                record(validation, done["preview"])
+        if preview and done.get("review") != requested:
+            persist("review", requested)
+        required = done.get("review", initial_review)
+        if required and not preview and not claimed:
+            preview = not review_ready(folder, done.get("preview"), required)
+            if preview and args.no_report and required == "html":
+                print("Use --resume without --no-report to rebuild the validation page before proceeding.")
         export = "validation" if preview else "summary"
         checkpoint = "preview" if preview else "summary"
         summary = folder / f"{export}.json"
