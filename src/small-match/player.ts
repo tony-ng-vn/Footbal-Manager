@@ -86,19 +86,25 @@ function toLine(start: number, end: number, limit: number) {
   return (Math.sign(end) * limit - start) / (end - start)
 }
 
-function intercept(p: Runner, ball: Ball, field: Pitch) {
+// Look ahead in 150 ms samples for just over two seconds. The time
+// to the line is rounded up one sample in favour of a potential touch.
+const pursuitInterval = .15
+const pursuitSteps = 14
+export const pursuitSeconds = pursuitInterval * pursuitSteps
+export function intercept(p: Runner, ball: Ball, field: Pitch) {
   for (let step = 0; ; step++) {
-    const t = step * .15
+    const t = step * pursuitInterval
     const point = roll(ball, t)
     if (Math.abs(point.x) > field.length / 2 || Math.abs(point.y) > field.width / 2) {
       // Anticipate where the rolling path meets the first line. The body
       // still has to brake and the officials still decide when it goes out.
-      const t = Math.min(toLine(ball.x, point.x, field.length / 2), toLine(ball.y, point.y, field.width / 2))
-      const end = inside({ x: ball.x + t * (point.x - ball.x), y: ball.y + t * (point.y - ball.y) }, field, 0)
-      return { point: end, time: arrival(p, end) }
+      const part = Math.min(toLine(ball.x, point.x, field.length / 2), toLine(ball.y, point.y, field.width / 2))
+      const end = inside({ x: ball.x + part * (point.x - ball.x), y: ball.y + part * (point.y - ball.y) }, field, 0)
+      const time = arrival(p, end)
+      return { point: end, time, exitsFirst: time > t }
     }
     const time = arrival(p, point)
-    if (time <= t || step === 14 || (!point.vx && !point.vy)) return { point, time }
+    if (time <= t || step === pursuitSteps || (!point.vx && !point.vy)) return { point, time, exitsFirst: false }
   }
 }
 

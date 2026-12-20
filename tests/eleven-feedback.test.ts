@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { contest, drill, rolling, runner } from '../research/contact/drills.ts'
+import { TICK_HZ } from '../src/types.ts'
 import { OFFSET } from '../src/possession.ts'
 import { stream, type MatchState } from '../src/small-match/engine.ts'
 import { contactDistance, type Belief, type Brain, type Runner, type Sight } from '../src/small-match/model.ts'
@@ -260,5 +261,28 @@ test('an angled outlet changes where the player presents the boot behind a visib
       break
     }
     assert(error !== undefined && error < OFFSET + contactDistance, `missed the stationary outlet line by ${error} m`)
+  }
+})
+
+test('a keeper can leave a clear miss but still guards a runner, a post or a slowing ball', () => {
+  for (const sign of [1, -1] as const) for (const side of [1, -1]) {
+    function read(vx: number, vy: number, threat = false) {
+      const self = { ...runner(-50.5 * sign, 0, sign > 0 ? 0 : Math.PI, 0, 0, 1), keeper: true }
+      const others = [runner((threat ? -47 : -15.5) * sign, side * (threat ? 4 : 12), 0, 0, 1, 9)]
+      const decide = squadBrain(0, sign, regulation, possession, new Map())()
+      function at(tick: number) {
+        const t = tick / TICK_HZ
+        const ball = { x: sign * (-40.5 - t * vx), y: side * (2 + vy * t), vx: 0, vy: 0 }
+        return decide({ tick, self, others, ball, justTouched: false })
+      }
+      at(0)
+      return at(1)
+    }
+    const wide = read(10, 2.5)
+    assert.equal(wide.action, 'cover')
+    assert(Math.abs(wide.target.y) < regulation.goalWidth / 2)
+    assert.equal(read(10, 2.5, true).action, 'receive')
+    assert.equal(read(10, 1.45).action, 'receive')
+    assert.equal(read(4, 1).action, 'receive')
   }
 })

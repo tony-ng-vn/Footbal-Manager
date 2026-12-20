@@ -4,7 +4,7 @@ import { arrival, receptionTime } from '../small-match/perception/reach.ts'
 import { roll } from '../small-match/perception/sight.ts'
 import { readLine } from '../small-match/perception/line.ts'
 import { trackBall } from '../small-match/perception/gaze.ts'
-import { makeBrain } from '../small-match/player.ts'
+import { intercept, makeBrain, pursuitSeconds } from '../small-match/player.ts'
 import { attacks, retreat } from '../small-match/rules/boundary.ts'
 import { running } from '../small-match/model.ts'
 import type { Belief, Brain, Direction, Intent, Point, Runner, Team } from '../small-match/model.ts'
@@ -79,6 +79,22 @@ function checkCover(view: Belief, sign: Direction, pitch: Ground, phase: Phase) 
   return look + clamp(atan2(sin(turn), cos(turn)), -limit, limit)
 }
 
+// A fast ball going comfortably past the post can be safer to leave.
+// Predict only as far as our normal interception search. Require a full
+// step (0.9 m) of clearance perpendicular to the path, so a glancing
+// ball across the face of goal is still dangerous. A nearby forward
+// who might meet the delivery keeps the keeper in the race.
+function clearMiss({ self, ball, others }: Belief, sign: Direction, pitch: Ground) {
+  if (!ball || ball.age || sign * ball.vx >= 0) return false
+  const goal = -sign * pitch.length / 2
+  const end = roll(ball, pursuitSeconds)
+  if (sign * (end.x - goal) >= 0) return false
+  const y = ball.y + (goal - ball.x) * ball.vy / ball.vx
+  const clearance = (Math.abs(y) - pitch.goalWidth / 2) * Math.abs(ball.vx) / Math.hypot(ball.vx, ball.vy)
+  return clearance > .9 && !others.some(p => p.team !== self.team && p.age <= .6 &&
+    !intercept(p, ball, pitch).exitsFirst)
+}
+
 // Narrow the angle by advancing on the line between ball and goal centre.
 // With more space behind our line the keeper can offer a deeper passing outlet.
 function guard({ self, ball, restart }: Belief, sign: Direction, pitch: Ground): Intent {
@@ -97,7 +113,11 @@ function guard({ self, ball, restart }: Belief, sign: Direction, pitch: Ground):
 // On a loose touch the common interception and tackle decisions apply.
 function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): Intent | undefined {
   const { self, others, ball } = view
-  if (self.keeper || !ball || ball.age > .25) return
+  if (!ball || ball.age > .25) return
+  if (self.keeper) {
+    if (!clearMiss(view, sign, pitch)) return
+    return { ...guard(view, sign, pitch), reason: 'Let the ball run wide and guard against a late touch.' }
+  }
   const gap = distance(self, ball)
   // Look one plant ahead. A ball already travelling beyond the carrier's
   // next stride is available to play, even if it is at their feet now.
