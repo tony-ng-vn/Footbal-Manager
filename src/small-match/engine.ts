@@ -3,7 +3,7 @@ import { DT, type Ball } from '../physics/types.ts'
 import { OFFSET } from '../possession.ts'
 import { rng } from '../random.ts'
 import { TICK_HZ } from '../types.ts'
-import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, Simulate, Team } from './model.ts'
+import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, MatchOptions, Team, Replay } from './model.ts'
 import { kickoff, waitForHalfway, type Placement } from './rules/boundary.ts'
 import { stepBall } from './rules/contact.ts'
 
@@ -42,27 +42,40 @@ function stationary({ x, y }: Point): Ball {
   return { position: { x, y, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 } }
 }
 
-export const simulate: Simulate = ({ seed, seconds = 60, brains, motor }) => {
-  const ticks = Math.round(seconds * TICK_HZ)
-  if (!Number.isSafeInteger(ticks) || seconds < 0) throw new RangeError('Expected a finite nonnegative duration')
+// State immediately before a decision tick. Mutable, so a branch must copy
+// this together with its controllers' memory before continuing the match.
+export type MatchState = {
+  seed: number, tick: number, players: Runner[], spent: Set<number>, boots: Boot[], score: [number, number],
+  pending?: Placement, restart?: Restart, ball: Ball, last?: MatchEvent,
+  restrictedPlayer?: string, settled?: number, control?: string, eventCount: number
+}
+type Branch = { from?: MatchState, before?: (state: MatchState) => void }
+
+function startMatch(seed: number): MatchState {
   const opening = seed & 1 ? 1 : 0
   const players = formation(seed, opening)
+  const boots: Boot[] = players.map(p => ({ x: p.x + OFFSET * cos(p.facing),
+    y: p.y + OFFSET * sin(p.facing), swing: 0, phase: 0, plant: -1 }))
+  const pending = kickoff(opening)
+  return { seed, tick: 0, players, spent: new Set(), score: [0, 0], boots, pending,
+    ball: stationary(pending.spot), eventCount: 0 }
+}
+
+// A continuation uses the original clock. Its first frame is the supplied
+// tick, and only events after that decision appear in the returned segment.
+export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, branch?: Branch): Replay {
+  const ticks = Math.round(seconds * TICK_HZ)
+  if (!Number.isSafeInteger(ticks) || seconds < 0) throw new RangeError('Expected a finite nonnegative duration')
+  const from = branch?.from ?? startMatch(seed)
+  if (from.seed !== seed || from.tick > ticks) throw new RangeError('Invalid match continuation')
+  const { players, spent, score } = from
+  let { boots, pending, restart, ball, last, restrictedPlayer, settled, control } = from
   const decide = players.map(p => brains[p.team]())
   const move = motor()
-  const spent = new Set<number>()
   const frames: MatchFrame[] = [], events: MatchEvent[] = []
-  const score: [number, number] = [0, 0]
-  let boots: Boot[] = players.map(p => ({ x: p.x + OFFSET * cos(p.facing),
-    y: p.y + OFFSET * sin(p.facing), swing: 0, phase: 0, plant: -1 }))
-  let pending: Placement | undefined = kickoff(opening)
-  let restart: Restart | undefined
-  let ball = stationary(pending.spot)
-  let last: MatchEvent | undefined
-  let restrictedPlayer: string | undefined
-  let settled: number | undefined
-  let control: string | undefined
-
-  for (let tick = 0; tick <= ticks; tick++) {
+  for (let tick = from.tick; tick <= ticks; tick++) {
+    branch?.before?.({ seed, tick, players, spent, score, boots, pending, restart, ball, last,
+      restrictedPlayer, settled, control, eventCount: from.eventCount + events.length })
     const time = tick / TICK_HZ
     // Only a restart can place a new ball. Runners keep moving through the
     // whistle and the approach. There is no timeout kick or automatic release.

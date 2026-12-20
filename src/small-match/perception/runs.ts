@@ -4,9 +4,13 @@ import type { Belief, Runner } from '../model.ts'
 // Learn how far a teammate typically continues along an observed run.
 // Use pairs of actual sightings half a second apart, never extrapolated positions,
 // contact labels or outcomes. Each observer keeps a separate estimate per runner.
-export function makeRunReader() {
+export function runMemory() {
   const samples = new Map<string, { tick: number, start: Runner }>()
   const continuation = new Map<string, number>()
+  return { samples, continuation }
+}
+
+export function makeRunReader({ samples, continuation } = runMemory()) {
   const horizon = .5
   return ({ self, tick, others, restart }: Belief): ReadonlyMap<string, number> => {
     if (restart) samples.clear()

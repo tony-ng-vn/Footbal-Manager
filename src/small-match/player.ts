@@ -2,8 +2,8 @@ import { OFFSET } from '../possession.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { contactDistance, field, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
-import { makeRunReader } from './perception/runs.ts'
-import { makeSensor, roll } from './perception/sight.ts'
+import { makeRunReader, runMemory } from './perception/runs.ts'
+import { makeSensor, roll, type SensorMemory } from './perception/sight.ts'
 
 type Ball = NonNullable<Belief['ball']>
 type Seen = Belief['others'][number]
@@ -11,6 +11,18 @@ type Kick = { action: 'shoot' | 'carry' | 'pass', aim: Point, swing: number, rea
 // At the onset of a swing, the player can keep moving without powering the
 // boot yet. Reconsidering also drops the old aim for the next observation.
 export type Release = (view: Belief, plan: Intent) => 'go' | 'delay' | 'reconsider'
+type Memory = {
+  sensor: SensorMemory
+  runs: ReturnType<typeof runMemory>
+  scan?: { facing: number, turned: number }
+  commitment?: { kick: Kick, end: number, from: Point, restart: boolean, swinging: boolean }
+  requesting?: boolean
+}
+
+export function playerMemory(): Memory {
+  return { sensor: { runners: new Map() }, runs: runMemory() }
+}
+
 type Options = { observe?: (belief: Belief) => void, adapt?: boolean, release?: Release }
 const plantDistance = .96
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
@@ -177,12 +189,11 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Int
   return { ...kick, facing, target }
 }
 
-export function makeBrain(support: Support, { observe, adapt = true, release }: Options = {}): Brain {
-  return () => {
-    const look = makeSensor()
-    const readRuns = adapt ? makeRunReader() : undefined
-    let scan: { facing: number, turned: number } | undefined
-    let commitment: { kick: Kick, end: number, from: Point, restart: boolean, swinging: boolean } | undefined
+export function makeBrain(support: Support, { observe, adapt = true, release }: Options = {}) {
+  return (memory = playerMemory()): ReturnType<Brain> => {
+    const look = makeSensor(memory.sensor)
+    const readRuns = adapt ? makeRunReader(memory.runs) : undefined
+    let { scan, commitment, requesting } = memory
     function decide(belief: Belief): Intent {
       const { self, others, ball, restart, tick } = belief
       const runs = readRuns?.(belief)
@@ -257,7 +268,6 @@ export function makeBrain(support: Support, { observe, adapt = true, release }: 
       }
       return intent
     }
-    let requesting = false
     return sight => {
       const belief = look(sight)
       let intent = decide(belief)
@@ -272,6 +282,9 @@ export function makeBrain(support: Support, { observe, adapt = true, release }: 
         }
       }
       requesting = intent.swing > 0
+      memory.scan = scan
+      memory.commitment = commitment
+      memory.requesting = requesting
       if (observe) observe(structuredClone(belief))
       return intent
     }

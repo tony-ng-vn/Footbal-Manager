@@ -24,13 +24,18 @@ export function roll(ball: Motion, seconds: number): Motion {
     vx: ball.vx * fraction, vy: ball.vy * fraction }
 }
 
-export function makeSensor(): (sight: Sight) => Belief {
-  const runners = new Map<string, Track<Runner>>()
-  let ball: Track<Motion> | undefined
-  let restarting = false
+export type SensorMemory = {
+  runners: Map<string, Track<Runner>>
+  ball?: Track<Motion>
+  restarting?: boolean
+}
+
+export function makeSensor(memory: SensorMemory = { runners: new Map() }): (sight: Sight) => Belief {
+  const { runners } = memory
   return ({ tick, self, others, ball: raw, restart, justTouched, recovering, restrictedPlayer }) => {
-    if (restart && !restarting) runners.clear()
-    restarting = !!restart
+    let { ball } = memory
+    if (restart && !memory.restarting) runners.clear()
+    memory.restarting = !!restart
     const fx = cos(self.facing), fy = sin(self.facing)
     // The useful peripheral field narrows as the observer accelerates.
     const cutoff = -.35 + .07 * Math.hypot(self.vx, self.vy)
@@ -74,6 +79,7 @@ export function makeSensor(): (sight: Sight) => Belief {
       if (age <= .85) belief.ball = { ...roll(ball.seen, age), age }
       else ball = undefined
     }
+    memory.ball = ball
     return belief
   }
 }

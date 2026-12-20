@@ -1,7 +1,7 @@
-import { simulate } from '../../../src/small-match/engine.ts'
-import type { Belief, Intent, MatchEvent, Team, Support } from '../../../src/small-match/model.ts'
-import { motor } from '../../../src/small-match/movement.ts'
-import { makeBrain, type Release } from '../../../src/small-match/player.ts'
+import { simulate, type MatchState } from '../../../src/small-match/engine.ts'
+import type { Belief, Intent, MatchEvent, Team } from '../../../src/small-match/model.ts'
+import { motor, type Legs } from '../../../src/small-match/movement.ts'
+import { makeBrain, playerMemory, type Release } from '../../../src/small-match/player.ts'
 import { support } from '../../../src/small-match/team.ts'
 import { TICK_HZ } from '../../../src/types.ts'
 import { epsilon, possessions, sides } from '../evaluation/events.ts'
@@ -40,10 +40,44 @@ export function result(events: MatchEvent[], { view: { tick, self } }: Opportuni
   return pass ? 'unresolved' : 'noKick'
 }
 
-export function game(seed: number, release: Release, seconds = 60, team?: Team, offBall: Support = support) {
-  const candidate = makeBrain(offBall, { release }), standard = makeBrain(offBall)
+export function game(seed: number, release: Release, seconds = 60, team?: Team) {
+  const candidate = makeBrain(support, { release }), standard = makeBrain(support)
   return simulate({ seed, seconds, motor,
     brains: [team === 1 ? standard : candidate, team === 0 ? standard : candidate] })
+}
+
+type Branch = {
+  state: MatchState
+  minds: ReturnType<typeof playerMemory>[]
+  legs: Legs
+}
+
+// Capture pre-decision state only for the requested ticks. One extra replay
+// per match avoids copying each player's memory at every observation tick.
+export function checkpoints(seed: number, ticks: Set<number>) {
+  const checkpoints = new Map<number, Branch>()
+  const minds: Branch['minds'] = [], legs: Branch['legs'] = new Map()
+  const make = makeBrain(support)
+  const brain = () => {
+    const memory = playerMemory()
+    minds.push(memory)
+    return make(memory)
+  }
+  if (ticks.size) simulate({ seed, seconds: Math.max(...ticks) / TICK_HZ, brains: [brain, brain], motor: () => motor(legs) }, {
+    before(state) {
+      if (ticks.has(state.tick)) checkpoints.set(state.tick, structuredClone({ state, minds, legs }))
+    },
+  })
+  return checkpoints
+}
+
+export function continueMatch(at: Branch, release: Release, observe?: (belief: Belief) => void) {
+  const { state, minds, legs } = structuredClone(at)
+  const make = makeBrain(support, { release, observe })
+  let i = 0
+  const brain = () => make(minds[i++])
+  return simulate({ seed: state.seed, seconds: state.tick / TICK_HZ + horizon,
+    brains: [brain, brain], motor: () => motor(legs) }, { from: state })
 }
 
 export function trials(seed: number, choices: Choice[]) {
@@ -52,27 +86,26 @@ export function trials(seed: number, choices: Choice[]) {
     if (plan.action === 'pass' && view.tick <= (60 - horizon) * TICK_HZ) points.push({ view, plan })
     return 'go'
   })
-  // Only a pure off-ball calculation is reused. Every player's sensor,
-  // memory and body run from kickoff. Never reuse a decision after a fork.
-  const ids = new Map(original.frames[0].players.map((p, i) => [p.id, i]))
+  const states = checkpoints(seed, new Set(points.map(p => p.view.tick)))
   return points.map(point => {
     const { view: { tick, self } } = point
     const { ball, boots, players } = original.frames[tick]
     const outcomes = choices.map(choice => {
       if (choice === 'go') return result(original.events, point)
       let hit = false
-      const fork = game(seed, (view, plan) => {
+      const checkpoint = states.get(tick)!
+      const fork = continueMatch(checkpoint, (view, plan) => {
         if (view.tick !== tick || view.self.id !== self.id) return 'go'
         if (JSON.stringify({ view, plan }) !== JSON.stringify(point)) throw Error('Different observation')
         hit = true
         return choice
-      }, tick / TICK_HZ + horizon, undefined,
-        b => b.tick < tick ? original.frames[b.tick].intents[ids.get(b.self.id)!] : support(b))
-      const at = fork.frames[tick]
+      })
+      const at = fork.frames[0]
       if (!hit || JSON.stringify([ball, boots, players]) !== JSON.stringify([at.ball, at.boots, at.players])) {
         throw Error('Different match before the choice')
       }
-      return result(fork.events, point)
+      // A previous substep may end at precisely the instant of this choice.
+      return result([...original.events.slice(0, checkpoint.state.eventCount), ...fork.events], point)
     })
     return { seed, ...point, outcomes }
   })
