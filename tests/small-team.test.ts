@@ -93,7 +93,7 @@ test('lost sight prompts a scan, but a known restart gives an infield target cle
       assert(distance(intent.target, spot) >= (team === 0 ? 2 : 3))
       if (kind === 'kickoff') assert(intent.target.x < 0)
       assert(Math.abs(intent.target.x) < field.length / 2 && Math.abs(intent.target.y) < field.width / 2)
-      assert.equal(intent.facing, Math.atan2(y - seen.self.y, x - seen.self.x))
+      assert(Math.abs(intent.facing - Math.atan2(y - seen.self.y, x - seen.self.x)) < 1e-14)
     }
   }
 })

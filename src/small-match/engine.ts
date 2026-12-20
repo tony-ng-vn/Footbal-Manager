@@ -1,3 +1,4 @@
+import { sin, cos } from './angles.ts'
 import { DT, type Ball } from '../physics/types.ts'
 import { OFFSET } from '../possession.ts'
 import { rng } from '../random.ts'
@@ -51,8 +52,8 @@ export const simulate: Simulate = ({ seed, seconds = 60, brains, motor }) => {
   const spent = new Set<number>()
   const frames: MatchFrame[] = [], events: MatchEvent[] = []
   const score: [number, number] = [0, 0]
-  let boots: Boot[] = players.map(p => ({ x: p.x + OFFSET * Math.cos(p.facing),
-    y: p.y + OFFSET * Math.sin(p.facing), swing: 0, phase: 0, plant: -1 }))
+  let boots: Boot[] = players.map(p => ({ x: p.x + OFFSET * cos(p.facing),
+    y: p.y + OFFSET * sin(p.facing), swing: 0, phase: 0, plant: -1 }))
   let pending: Placement | undefined = kickoff(opening)
   let restart: Restart | undefined
   let ball = stationary(pending.spot)
