@@ -34,8 +34,11 @@ export async function comparison(mode) {
 // constants. Keep the original trials usable without the period engine.
 export async function runUp(mode) {
   const { approach } = await import('./runup.mjs')
-  const trial = approach(mode)
-  return (legs,states)=>stroke(legs,'damped',states,limits.end,trial)
+  // Hold preparation, stroke and contact law fixed when testing the turn.
+  const slowTurn = mode==='run-body'
+  const body = slowTurn ? await (await import('./turning.mjs')).turning() : motor
+  const trial = approach(slowTurn ? 'run-rearm' : mode)
+  return (legs,states)=>stroke(legs,'damped',states,limits.end,trial,body)
 }
 
 // Reuse the exact same velocity substitution in the uninstrumented timer.
