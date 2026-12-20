@@ -1,7 +1,7 @@
 import { TICK_HZ, type Player } from '../types.ts'
 import { skyAndRed } from '../body/match.ts'
 import { reference, type Command } from '../eleven/match.ts'
-import { Archive, traceStep, type Packet } from '../eleven/recording.ts'
+import { Archive, type Packet } from '../eleven/recording.ts'
 import { lookahead, presentation } from './presentation.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import type { View } from './camera.ts'
@@ -79,7 +79,7 @@ const playableThrough = () => archive.final ? archive.end : archive.end - lookah
 function go(tick: number, savedHold?: Hold) {
   at = clamp(tick)
   if (!inspector.hidden) {
-    at = Math.floor(at / traceStep) * traceStep
+    if (at <= playableThrough()) at = archive.traceTick(at)
     if (at > playableThrough()) {
       // Never put a previous player's decision under a new selection.
       overlay.replaceChildren()
@@ -151,6 +151,15 @@ function label(tag: keyof HTMLElementTagNameMap, text: string, className = '') {
 
 type Decision = ReturnType<Archive['inspect']>
 
+function inspectTime(text: string, tick: number, name: string) {
+  const button = label('button', text + fine(tick), name)
+  button.onclick = () => {
+    inspector.scrollTop = 0
+    go(tick)
+  }
+  return button
+}
+
 function instruction({ key, before, after }: Command) {
   const distance = Math.abs(after - before)
   if (key === 'support') return after > before ? `Drop ${distance} m deeper to offer a short pass.`
@@ -179,9 +188,13 @@ function sightings(seen: Decision['tracks'], lost: Decision['tracks']) {
 
 function describe() {
   if (!drawn || inspector.hidden) return
-  const { absolute, pose } = drawn
+  const { absolute } = drawn
   const i = choose.selectedIndex
-  const p = pose.players[i], mind = archive.inspect(absolute, i)
+  // At a goal the result tick can show the next kickoff. Read the last
+  // decision in play, anchoring every sighting to that same moment.
+  const mind = archive.inspect(hold?.goal ? absolute - 1 : absolute, i)
+  const { players } = archive.frame(mind.tick)
+  const p = players[i]
   const team = config.teams[p.team]
   const role = team.plan.roles.find(r => r.number === p.number)!
   const seen = mind.tracks.filter(t => t.age === 0)
@@ -196,9 +209,17 @@ function describe() {
     Math.round(Math.atan2(Math.sin(glance), Math.cos(glance)) * 180 / Math.PI)
   const attempt = mind.swing > 0 ? ' Requested swing ' + mind.swing.toFixed(1) + ' m/s.' : ''
   const actual = archive.events.findLast(e => e.player === p.id && (e.kind === 'strike' || e.kind === 'touch')
-    && e.time * TICK_HZ <= absolute)
-  const recent = !actual ? 'No recorded touch yet.' :
-    'Last ' + actual.kind + ' at ' + fine(Math.round(actual.time * TICK_HZ)) + '.'
+    && e.time <= (hold?.goal?.time ?? mind.tick / TICK_HZ))
+  const recent = label('div', '', 'recent')
+  if (!actual) recent.append('No recorded touch yet.')
+  else {
+    const centis = Math.round(actual.time * 100)
+    const when = stamp(centis * TICK_HZ / 100) + '.' + delay(centis % 100)
+    recent.append('Last ' + actual.kind + ' at ' + when + '.')
+    if (actual.speed !== undefined) recent.append(' Ball left at ' + actual.speed.toFixed(1) + ' m/s.')
+    if (actual.decisionTick !== undefined && actual.decisionTick < mind.tick)
+      recent.append(inspectTime('View ' + actual.action + ' request at ', actual.decisionTick, 'request-time'))
+  }
   const intent = label('div', '', 'intent')
   intent.append(label('strong', mind.action[0].toUpperCase() + mind.action.slice(1)))
   const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y).toFixed(1) + ' m'
@@ -208,15 +229,19 @@ function describe() {
   look.append(label('span', ball, 'ball'))
   if (yaw !== undefined) look.append(yaw === 0 ? ' Looking straight ahead.'
     : ' Looking ' + Math.abs(yaw) + ' deg ' + (yaw < 0 ? 'left' : 'right') + ' of the body.')
-  $('readout').replaceChildren(intent, label('p', mind.reason + attempt), look, sightings(seen, lost), label('p', recent))
-  const last = archive.changes.findLast(c => c.team === p.team && c.tick <= absolute)
+  const readout = $('readout')
+  readout.replaceChildren(intent)
+  if (mind.chosenAt !== undefined && mind.chosenAt < mind.tick && mind.swing)
+    readout.append(inspectTime('Aim chosen at ', mind.chosenAt, 'aim-time'))
+  readout.append(label('p', mind.reason + attempt), look, sightings(seen, lost), recent)
+  const last = archive.changes.findLast(c => c.team === p.team && c.tick <= mind.tick)
   const notes = last ? [
     stamp(last.tick) + ' / ' + instruction(last) + ' ' + last.evidence,
-    absolute < last.cooldownUntil ? 'Next change available at ' + stamp(last.cooldownUntil) + '.'
+    mind.tick < last.cooldownUntil ? 'Next change available at ' + stamp(last.cooldownUntil) + '.'
       : 'The coach can adjust again.',
   ] : ['Opening instructions in effect.']
   $('coach').replaceChildren(label('strong', 'From the touchline'), ...notes.map(text => label('p', text)))
-  markDecision(p, mind, seen, pose.players)
+  markDecision(p, mind, seen, players)
 }
 
 function markDecision(p: Player, mind: Decision, seen: Decision['tracks'], players: Player[]) {
@@ -294,6 +319,7 @@ function animate(now: number) {
     const buffered = playableThrough()
     const available = live && buffered >= at
     if (available) {
+      if (!inspector.hidden && !review && !hold) at = archive.traceTick(at)
       // The first draw uploads meshes and compiles the material programs.
       // Its callback timestamp predates that work. Start playback on the
       // next display frame so loading time never advances the match.
@@ -416,8 +442,13 @@ function controls() {
     else if (e.code === 'KeyC') { camera.selectedIndex = (camera.selectedIndex + 1) % camera.length; closeInspection() }
     else if (sliderStep || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
       const sign = e.code === 'ArrowLeft' || e.code === 'ArrowDown' ? -1 : 1
-      const step = inspector.hidden ? 1 : traceStep
-      go(at + sign * (sliderStep || e.shiftKey ? step : 10 * TICK_HZ))
+      const step = sliderStep || e.shiftKey
+      let next = at + sign * (step ? 1 : 10 * TICK_HZ)
+      if (!inspector.hidden && step && sign > 0) {
+        next = Math.floor(next)
+        while (next <= archive.end && archive.traceTick(next) < next) next++
+      }
+      go(next)
     } else if (e.code === 'Escape' && review) replay()
     else if (e.code === 'Escape') closeInspection()
     else return

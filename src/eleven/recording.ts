@@ -62,7 +62,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
       if (sample.halfEnd) packet.halfEnd = sample.halfEnd
       if (tick < last) current = advance()
       if (tick % traceStep === 0 || tick === last || events.length ||
-        current.sample.events.some(e => e.decisionTick === tick) ||
+        current.sample.events.some(e => e.decisionTick === tick || e.kind === 'goal') ||
         frame.intents.some((p, i) => p.chosenAt === tick || (p.swing > 0 && !previous[i]?.swing)))
         rows[k] = traces++
       previous = frame.intents

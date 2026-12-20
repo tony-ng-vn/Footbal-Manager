@@ -172,6 +172,24 @@ await withBrowser(async page => {
   }
 
   await page.selectOption('#camera', 'Broadcast')
+  // Follow an observed result back to the short-lived request and then
+  // the original choice, even if that choice was made at tick zero.
+  const strike = await page.evaluate(() => window.recording.events.find(e => e.kind === 'strike'))
+  await seek.fill(String(strike.decisionTick + 1))
+  await page.click('#inspect-toggle')
+  await page.selectOption('#player', strike.player)
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  const prior = page.locator('#readout .request-time')
+  assert(await prior.count(), 'Missing contact link for ' + strike.player + ' at ' + await seek.inputValue() + ' ' + await page.textContent('#readout'))
+  await prior.click()
+  await picture(strike.decisionTick, '1H')
+  assert.equal((await page.textContent('#readout strong')).toLowerCase(), strike.action)
+  await page.click('#readout .aim-time')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  const choice = Number(await seek.inputValue())
+  assert(choice < strike.decisionTick)
+  await picture(choice, '1H')
+  await page.click('#close')
   await seek.fill('192')
   const original = await cameraMatrix()
   await page.click('#inspect-toggle')
@@ -180,16 +198,23 @@ await withBrowser(async page => {
   assert.deepEqual(await cameraMatrix(), original, 'Closing inspection changed the broadcast shot')
   await page.click('#inspect-toggle')
   await page.keyboard.press('Shift+ArrowRight')
-  await picture(192 + traceStep, '1H')
+  const stepped = async from => {
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    const to = Number(await seek.inputValue())
+    assert(to > from && to <= from + traceStep)
+    await picture(to, '1H')
+    return to
+  }
+  const next = await stepped(192)
   await page.setViewportSize({ width: 480, height: 320 })
   await seek.press('ArrowRight')
-  await picture(192 + 2 * traceStep, '1H')
+  await stepped(next)
   assert(await page.locator('#readout strong').evaluate(action => {
     const r = action.getBoundingClientRect()
     return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === action
   }), 'Short landscape screens must show the action below the player picker')
   await page.setViewportSize({ width: 320, height: 568 })
-  await seek.fill(String(20 * TICK_HZ + 3))
+  await seek.fill(String(20 * TICK_HZ))
   await inspectAll(20 * TICK_HZ, '1H')
   await page.click('#replay')
   assert(await page.locator('#inspect').isHidden())
