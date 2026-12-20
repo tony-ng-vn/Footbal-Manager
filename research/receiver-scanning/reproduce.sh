@@ -15,26 +15,27 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM
 mkdir -p "$out"
 node --test "$lab"/*.test.ts
 if [[ -x node_modules/.bin/tsc ]]; then node_modules/.bin/tsc -p "$lab"; fi
-node --single-threaded "$lab/gate.ts" > "$out/gate.json"
+source "$lab/study-engine.sh"
+node --single-threaded "$trial/gate.ts" > "$out/gate.json"
 cmp "$out/gate.json" "$lab/results/gate.json"
 
 if [[ "$mode" == all ]]; then
   py="$out/venv/bin/python"
   [[ -x "$py" ]] || uv venv --python 3.12 "$out/venv"
   uv pip install --python "$py" -r "$lab/requirements.txt"
-  node --single-threaded "$lab/collect.ts"
+  node --single-threaded "$trial/collect.ts"
   "$py" -B "$lab/fit.py"
-  node --single-threaded "$lab/validate.ts"
+  node --single-threaded "$trial/validate.ts"
   cmp "$out/model.json" "$lab/results/model.json"
   cmp "$out/validation.json" "$lab/results/validation.json"
 fi
 
-node --single-threaded "$lab/evaluate.ts"
-node --single-threaded "$lab/audit.ts"
-node --single-threaded "$lab/probe.ts"
-node --single-threaded "$lab/technique.ts"
-node --single-threaded "$lab/challenge.ts"
-node --single-threaded "$lab/sensor.ts"
+node --single-threaded "$trial/evaluate.ts"
+node --single-threaded "$trial/audit.ts"
+node --single-threaded "$trial/probe.ts"
+node --single-threaded "$trial/technique.ts"
+node --single-threaded "$trial/challenge.ts"
+node --single-threaded "$trial/sensor.ts"
 for report in standard cut follow fast slowGaze sprint audit probe technique challenge sensor; do
   cmp "$out/$report.json" "$lab/results/$report.json"
 done
