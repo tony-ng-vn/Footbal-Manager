@@ -1,8 +1,9 @@
-// Optional Match Lab renderer. The recorded snapshots remain authoritative.
+// Match Lab renderer. The recorded snapshots remain authoritative.
 // Integrate stride phase once per snapshot instead of once per display frame,
 // so jumping to a tick produces the same pose as playing through it.
 import { Group } from 'three'
 import { TICK_HZ, type Frame, type Player } from '../types.ts'
+import type { Boot } from '../small-match/model.ts'
 import { Animator, makeClips } from './animation.ts'
 import { gait, initialWorld, sampleBoots, wrap, type Athlete } from './controller.ts'
 import { ready } from './detail.ts'
@@ -59,16 +60,22 @@ export async function matchPlayers() {
     }
   }
 
-  function update(frame: Frame) {
-    for (const p of frame.players) {
+  function update(frame: Frame & {boots?: Boot[]}) {
+    for (const [i,p] of frame.players.entries()) {
       const {actor,track,state} = players.get(p.id)!
       const time = frame.tick
       const {keys,total} = track
       const index = Math.floor(time)%keys.length
       const k = keys[index], next = keys[(index+1)%keys.length]
       const t = time%1
-      const phase = k.phase+Math.floor(time/keys.length)*total+k.cycles*t
+      const boot = frame.boots?.[i]
       for (const key of actions) state.weights[key] = k.weights[key]+t*(next.weights[key]-k.weights[key])
+      // Match phase zero is the middle of left support. The captured stride
+      // starts at heel strike, so advance by half the weighted stance time.
+      const w = state.weights
+      const middle = .295*(w.Walk+w.Idle)+.16*w.Jog+.105*w.Sprint+.18*(w.SideLeft+w.SideRight)
+      const phase = boot ? boot.phase/(2*Math.PI)+middle
+        : k.phase+Math.floor(time/keys.length)*total+k.cycles*t
       Object.assign(state,{x:p.x,y:p.y,facing:p.facing,speed:p.speed??k.speed,turnRate:k.turnRate,
         phase:phase-Math.floor(phase),idle:(time/TICK_HZ+p.number*.25)%motion.tracks.Idle.duration,
         cadence:k.cycles*TICK_HZ})

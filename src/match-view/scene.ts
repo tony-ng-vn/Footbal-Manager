@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { field, type Point } from '../small-match/model.ts'
 import { ground, turf, turfDepth, turfWidth } from './ground.ts'
 import { Cast } from '../players.ts'
+import { matchPlayers } from '../body/match.ts'
 import type { Pose } from './timeline.ts'
 import type { Frame } from '../types.ts'
 import { broadcast, fixed, type Angle } from './camera.ts'
@@ -36,7 +37,7 @@ function football() {
   return ball
 }
 
-export function scene(canvas: HTMLCanvasElement) {
+export async function scene(canvas: HTMLCanvasElement) {
   const map = turf()
   const context = canvas.getContext('webgl2', { antialias: true, alpha: false })
   if (!context) return overheadMap(canvas, map)
@@ -54,14 +55,25 @@ export function scene(canvas: HTMLCanvasElement) {
   Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, far: 75 })
   sun.shadow.bias = -.0004
   sun.shadow.normalBias = .022
-  const cast = new Cast({ playersOnly: true }), ball = football()
+  // Preserve the match and the independent display ball if the optional
+  // motion resource fails. The 2D fallback needs no character assets.
+  const cast = await matchPlayers().catch(error => {
+    console.warn('Player motion unavailable', error)
+    return new Cast({ playersOnly: true })
+  })
+  const ball = football()
   world.add(ground(map), cast.group, ball, sun, new THREE.HemisphereLight(0xf8fcff, 0xb6d7e7, 1.65))
 
   const projected = new THREE.Vector3()
   let width = 0, height = 0, density = 1
   let samples = 0, late = 0, scale = 1
+  let recording: Frame[] | undefined
   function fit(angle: Angle, frames: Frame[]) {
     if (!canvas.clientWidth || !canvas.clientHeight) return
+    if (recording !== frames) {
+      if ('prepare' in cast) cast.prepare(frames, false)
+      recording = frames
+    }
     if (width !== canvas.clientWidth || height !== canvas.clientHeight) {
       width = canvas.clientWidth
       height = canvas.clientHeight
