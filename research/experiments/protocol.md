@@ -205,3 +205,31 @@ Results are descriptive because each opening repeats, and these starts already i
 If a delay has both effects, investigate what evidence could distinguish those responses before committing to the pass.
 Otherwise inspect missed demonstrations first.
 Use no final starts and make no change to either model.
+
+### Contact results
+
+The same delay both rescued and lost a pass on 5 of the student's 31 delayed openings and 68 of the forecast's 152.
+These counts concern opposite effects against different responses on the same opening.
+The forecast here keeps its first plan, with no later revisions.
+
+| Policy and response | Receptions, now / delayed policy | Rescued / lost | Clean, now / delayed policy |
+| --- | ---: | ---: | ---: |
+| Student, five familiar | 2,896 / 2,896 | 2 / 2 | 2,556 / 2,561 |
+| Student, four intermediate | 2,409 / 2,406 | 5 / 8 | 2,101 / 2,104 |
+| Forecast, five familiar | 2,896 / 2,942 | 103 / 57 | 2,556 / 2,592 |
+| Forecast, four intermediate | 2,409 / 2,368 | 51 / 92 | 2,101 / 2,100 |
+
+On 110463, #8 kicked at 208 ms when starting now and 308 ms after a 100 ms delay.
+Against a 600 ms run, #3 touched the immediate pass at 518 ms and the delayed pass went through cleanly.
+Against a 300 ms run, the immediate pass went through cleanly and #3 touched the delayed pass at 636 ms.
+This is the same opening that separated all three model pairs at selection.
+
+We then checked all eleven options on the first contrasting pair for each policy.
+On 110463 the first differing sighting came at 400 ms, yet starts at 200 and 300 ms each succeeded against both reactions.
+On the forecast's first example, 110033, an immediate reaction required an immediate start, and a 300 ms run required waiting.
+The first differing sighting came at 100 ms, too late to preserve both options.
+A reversal alone therefore cannot tell us whether the passer needs a better common plan or earlier information.
+Check for a shared successful option before training a new reader.
+These are development diagnostics in this 2v1 drill.
+
+Run `node research/experiments/contacts.ts` for the [contact comparison](contacts.ts), with times in seconds.
