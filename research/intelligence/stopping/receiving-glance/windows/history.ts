@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { isDeepStrictEqual } from 'node:util'
 import type { Belief, Sight, Team } from '../../../../../src/small-match/model.ts'
 import { makeSensor, type SensorMemory } from '../../../../../src/small-match/perception/sight.ts'
 
@@ -34,10 +33,10 @@ export function changes(a: Tracks, b: Tracks, team: Team) {
   for (const id of new Set([...left.keys(), ...right.keys()])) {
     const x = left.get(id), y = right.get(id)
     if (!x || !y || x.age !== y.age) sight.push(id)
-    else if (!isDeepStrictEqual(x, y)) {
-      assert(!Object.is(x.vx, y.vx) || !Object.is(x.vy, y.vy))
-      motion.push(id)
-    }
+    // A forgotten approach can leave a velocity of -0. Keep it in the
+    // sensor replay, but count it as the same speed as +0 here.
+    else if (x.vx !== y.vx || x.vy !== y.vy) motion.push(id)
+    else assert(x.x === y.x && x.y === y.y)
   }
   return { sight, motion }
 }

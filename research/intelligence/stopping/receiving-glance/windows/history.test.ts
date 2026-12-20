@@ -65,6 +65,20 @@ test('a gap of six ticks or a second shared sighting erases the earlier speed di
   assert.deepEqual(second.early, second.late)
 })
 
+test('resetting velocity after an unseen approach does not turn signed zero into motion', () => {
+  const usual = observer(), glance = observer()
+  for (let tick = 0; tick <= 6; tick++) {
+    const sight = input(tick)
+    sight.others[0].x = 12 - tick / 10
+    const a = usual(sight, tick === 6), b = glance(sight, tick === 0 || tick === 6)
+    if (tick === 6) {
+      assert(b.others[0].vx === 0)
+      assert.equal(a.others[0].vx, 0)
+      assert.deepEqual(changes(a.others, b.others, 0), { sight: [], motion: [] })
+    }
+  }
+})
+
 test('a runner lasts 30 unseen ticks and can leave the comparison at the next tick', () => {
   const old = scenario(35).at(5)
   assert.equal(old.early[0].age, 1.5)
