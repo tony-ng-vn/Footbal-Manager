@@ -6,8 +6,9 @@ import { rng } from './random.ts'
 // The opponent's prior run is sampled separately from the pitch geometry.
 // Its remaining duration is never part of the passer's observation.
 export const trainingRuns = [0, 4, 8, 12, 16] as const
-export function defenseFor(seed: number) {
-  return trainingRuns[Math.floor(rng(seed ^ 0xbf486821)() * trainingRuns.length)]
+export function defenseFor(seed: number, runs: readonly number[] = trainingRuns) {
+  if (!runs.length) throw new RangeError('Expected at least one possible defender response')
+  return runs[Math.floor(rng(seed ^ 0xbf486821)() * runs.length)]
 }
 
 export function timingInput(seen: Observation) {

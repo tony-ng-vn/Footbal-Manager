@@ -5,8 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { readPass, type Forecast } from '../../../src/pass-forecast.ts'
 import { passOptions, passStart } from '../../../src/pass-scenarios.ts'
 import { decisionTicks, finishPossession } from '../../../src/possession.ts'
-import { rng } from '../../../src/random.ts'
-import { timingInput, trainingRuns } from '../../../src/stopping.ts'
+import { defenseFor, timingInput, trainingRuns } from '../../../src/stopping.ts'
 import { outcome } from '../../../src/timing-traces.ts'
 import { compare } from './paired.ts'
 
@@ -21,7 +20,7 @@ const nine = frozen('artifacts/stopping/wide/policy.json',
   'd8c1161e40d1119331e2384c4410396338bb4938f8a5ce2baa388e06e1c13225')
 
 function play(seed:number, runs:readonly number[]) {
-  const run = runs[Math.floor(rng(seed ^ 0xbf486821)()*runs.length)]
+  const run = defenseFor(seed, runs)
   const start = passStart(seed)
   const fixed = (slot:number) => outcome(finishPossession(start,passOptions(decisionTicks[slot],run)))
   const now = fixed(0)

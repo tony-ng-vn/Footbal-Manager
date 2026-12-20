@@ -1,33 +1,19 @@
 // A policy sees the current pass frame only. Replays share the same hidden run,
 // physical constraints and six-second deadline, including for an expired choice.
-import { passOptions, passStart } from '../../src/pass-scenarios.ts'
+import { pairedTrial } from '../intelligence/stopping/comparison.ts'
 import { readPass, type Forecast } from '../../src/pass-forecast.ts'
-import { decisionTicks, finishPossession } from '../../src/possession.ts'
+import { decisionTicks } from '../../src/possession.ts'
 import { timingInput } from '../../src/stopping.ts'
-import { outcome } from '../../src/timing-traces.ts'
 import { controller, type Model } from '../intelligence/stopping/policies.ts'
 import { compare } from '../intelligence/stopping/paired.ts'
 
 export function play(seed: number, runTicks: number, model: Model, fixedSlot: number, forecast: Forecast) {
-  const start = passStart(seed)
-  const options = passOptions(0, runTicks)
-  function live(go: (x: number[], i: number) => boolean) {
-    let index = 0, slot: number = decisionTicks.length
-    const result = outcome(finishPossession(start, { ...options, shouldStart(seen) {
-      const i = index++
-      if (!go(timingInput(seen), i)) return false
-      slot = i
-      return true
-    }}))
-    return { slot, result }
-  }
-  const reader = readPass(forecast)
-  const immediate = { slot: 0, result: outcome(finishPossession(start, options)) }
-  const wait = { slot: 1, result: outcome(finishPossession(start, passOptions(decisionTicks[1], runTicks))) }
-  const fixed = [immediate, wait][fixedSlot] ??
-    { slot: fixedSlot, result: outcome(finishPossession(start, passOptions(decisionTicks[fixedSlot], runTicks))) }
-  return { seed, runTicks, immediate, wait, fixed,
-    forecast: live(x => reader.look(x).go), selected: live(controller(model)) }
+  const trial = pairedTrial(seed, runTicks)
+  const choose = controller(model)
+  const reference = trial.live(readPass(forecast).shouldStart)
+  const selected = trial.live((seen, i) => choose(timingInput(seen), i))
+  return { seed, runTicks, immediate: trial.fixed(0), wait: trial.fixed(1), fixed: trial.fixed(fixedSlot),
+    forecast: reference, selected }
 }
 
 type Row = ReturnType<typeof play>

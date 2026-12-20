@@ -3,10 +3,9 @@ import assert from 'node:assert/strict'
 import { hash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { readPass, type Forecast } from '../../../src/pass-forecast.ts'
-import { passOptions, passStart } from '../../../src/pass-scenarios.ts'
-import { decisionTicks, finishPossession, type Observation } from '../../../src/possession.ts'
+import { pairedTrial } from '../stopping/comparison.ts'
+import type { Observation } from '../../../src/possession.ts'
 import { timingInput } from '../../../src/stopping.ts'
-import { outcome } from '../../../src/timing-traces.ts'
 
 const bytes = readFileSync(new URL('../stopping/results/policy.json', import.meta.url))
 assert.equal(hash('sha256', bytes), '875f3013cd166998fd623bf66b8a07d9d384e2f7d0dea57f5859124ebdfe1125')
@@ -43,23 +42,16 @@ export function attention(look: Look, every: number, stale = false) {
 }
 
 export function play(seed: number, runTicks: number) {
-  const start = passStart(seed)
-  const results = new Map<number, ReturnType<typeof outcome>>()
+  const trial = pairedTrial(seed, runTicks)
   function watch(every: number, stale = false) {
     const reader = attention(readPass(policy).look, every, stale)
-    const end = finishPossession(start, { ...passOptions(0, runTicks), shouldStart: reader.shouldStart })
-    const { slot, opening, looks } = reader
-    assert.ok(slot >= 0 && opening >= 0)
-    const result = outcome(end)
-    if (results.has(slot)) assert.deepEqual(result, results.get(slot))
-    results.set(slot, result)
+    const { slot, result } = trial.live(reader.shouldStart)
+    const { opening, looks } = reader
+    assert.ok(reader.slot === slot && opening >= 0)
     return { slot, opening, looks, result }
   }
   function fixed(slot: number, looks = 0) {
-    // Reuse the outcome if a live reader already started at this exact time.
-    const result = results.get(slot) ?? outcome(finishPossession(start, passOptions(decisionTicks[slot], runTicks)))
-    results.set(slot, result)
-    return { slot, looks, result }
+    return { slot, looks, result: trial.fixed(slot).result }
   }
 
   const full = watch(1)
