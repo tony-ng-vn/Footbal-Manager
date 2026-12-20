@@ -37,15 +37,18 @@ export function opening(seed: number, panel: Panel = 'standard') {
   return { receiver, passer, defender, power, direction, ball, press, lens, pace: panel === 'sprint' ? 6 : 2 }
 }
 
-export type Start = ReturnType<typeof opening>
+export type Start = ReturnType<typeof opening> & { approach?: number }
 type Frame = { tick: number, players: Runner[], ball: Point, boots: Point[], mind: Mind, look: Look, intent: Intent }
 type Event = { time: number, who: number, kind: 'touch' | 'strike' | 'control' | 'out', speed?: number }
-type Options = { record?: boolean, plan?: typeof receive, response?: Response, forgetDefender?: boolean, centralRival?: boolean }
+type Options = { record?: boolean, plan?: typeof receive, response?: Response, forgetDefender?: boolean,
+  centralRival?: boolean, retainFor?: number }
 export type Scan = { at: number, side: Look, back: number | null, blind: number }
 const point = ({ x, y }: Point) => ({ x, y })
 
 export function play(start: Start, attention: Attention, options: Options = {}) {
   const { lens, direction, power } = start
+  const hold = options.retainFor ?? .6
+  const limit = Math.round((4.5 + (hold - .6)) * TICK_HZ)
   const passer = { ...start.passer }, self = { ...start.receiver }, defender = { ...start.defender }
   const players = [passer, self, defender]
   const home = point(self)
@@ -63,7 +66,7 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
   let away: Scan | undefined
   let blindFrames = 0, preFrames = 0, knew = false
   let end = 0
-  for (let tick = 0; tick <= 4.5 * TICK_HZ; tick++) {
+  for (let tick = 0; tick <= limit; tick++) {
     const path = { ...point(ball.position), vx: ball.velocity.x, vy: ball.velocity.y }
     let mind: Mind
     let ballVisible = true
@@ -75,8 +78,8 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
       mind = remember(tick, image)
     }
     if (options.forgetDefender && mind.defender?.age) delete mind.defender
-    const terminal = tick === 4.5 * TICK_HZ || out || defenderControl !== null ||
-      (control !== null && end >= control + .6 - 1e-8)
+    const terminal = tick === limit || out || defenderControl !== null ||
+      (control !== null && end >= control + hold - 1e-8)
     // Record achieved looks before changing the command. This is a one-way
     // measurement. Only the scorer can see the actual ball bearing.
     if (touch === null && rival === null && !terminal) {
@@ -102,7 +105,7 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
       boots: boots.map(point), mind, look, intent })
     if (terminal) break
     const centre = mind.ball ? bearing(self, mind.ball) : self.facing
-    const intents = [pass(passer, direction, power, kick !== null, start.pace), intent,
+    const intents = [pass(passer, direction, power, kick !== null, start.pace, start.approach), intent,
       defend(tick, defender, self, passer, path)]
     for (let i = 0; i < substeps; i++) {
       const step = tick * substeps + i
@@ -138,7 +141,7 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
         if (last === 1) control ??= end
         else defenderControl ??= end
       }
-      if (control !== null && end >= control + .6 - 1e-8) {
+      if (control !== null && end >= control + hold - 1e-8) {
         secured = last === 1 && stable > .2 * hz && !disrupted
         break
       }

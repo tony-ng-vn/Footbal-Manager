@@ -73,7 +73,7 @@ export function marker(press: Press) {
   }
 }
 
-export function pass(p: Runner, direction: number, speed: number, struck: boolean, pace: number): Intent {
+export function pass(p: Runner, direction: number, speed: number, struck: boolean, pace: number, approach = direction): Intent {
   return struck ? intent({ x: p.x, y: p.y }, direction, 'hold', 'Recover after the kick.')
-    : intent(shift(p, direction, pace / 4), direction, 'pass', 'Play a ground pass.', speed)
+    : intent(shift(p, approach, pace / 4), direction, 'pass', 'Play a ground pass.', speed)
 }
