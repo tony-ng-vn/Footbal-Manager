@@ -57,7 +57,7 @@ Check actual observations on that path independently of what either reference sa
 Use the [original event ordering](../execution/protocol.md).
 The command on the tick delivering a closing event arrives too late.
 Reject a withheld update after the branch's last live command, including during follow-up.
-If an opportunity closes sooner, rerun with the schedule capped at its last live command and require the same history through that closing event.
+If an opportunity closes before a scheduled removal ends, rerun with the schedule capped at its last live command and require the same history through that closing event.
 Do not count a closing observation as a reacquisition.
 
 ## Report both missed and completed actions
@@ -69,6 +69,9 @@ For paired requests show earlier, tied and later.
 Separate strikes with the same known intended teammate from changed and unknown targets.
 Show response differences in milliseconds without treating a tiny change in physical contact as a different decision tick.
 Retain the recorded last command, stop reason, intended recipient, first movement change and any surviving differences.
+Compare opponent records for presence, age and estimated motion on the last common physical observation.
+Include the view at a movement split and stop at the last live command shared by both paths if that comes first.
+The same opponent can be visible again and still have a different estimated velocity.
 Show situations with relevant rivals separately so empty schedules cannot dilute changes.
 
 We expect removing earlier sightings alone to have little effect on requests to the same teammate.

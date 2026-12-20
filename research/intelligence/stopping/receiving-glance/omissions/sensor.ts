@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
-import type { Belief, Sight } from '../../../../../src/small-match/model.ts'
+import type { Belief, Sight, Team } from '../../../../../src/small-match/model.ts'
 import { makeSensor, type SensorMemory } from '../../../../../src/small-match/perception/sight.ts'
+import { changes } from '../windows/history.ts'
 import type { Cut } from './schedule.ts'
 
 type Drop = { id: string, tick: number }
@@ -57,4 +58,11 @@ export function witness(start: number, cuts: Cut[], peripheral: number) {
       else memory.runners.delete(id)
     }
   }
+}
+
+// The command at the split still uses the same physical inputs.
+export function residue(full: Belief['others'][], held: Belief['others'][], team: Team, split: number | null) {
+  const offset = Math.min(full.length - 1, held.length - 1, split ?? Infinity)
+  assert(offset >= 0)
+  return { offset, ...changes(full[offset], held[offset], team) }
 }

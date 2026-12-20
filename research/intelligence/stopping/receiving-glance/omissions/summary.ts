@@ -37,6 +37,8 @@ function compare(rows: Comparison[], group: Removal) {
     withheld: reads.reduce((n, r) => n + r.skipped.length, 0),
     affected: reads.filter(r => r.skipped.length).length,
     seenAgain: reads.filter(r => r.skipped.length && r.next !== null).length,
+    sightAtLimit: relevant.filter(p => p.a.remaining.sight.length).length,
+    motionAtLimit: relevant.filter(p => p.a.remaining.motion.length).length,
     differentMovement: relevant.filter(p => p.a.split !== null).length,
     differentKick: relevant.filter(({ a, b }) => !isDeepStrictEqual(kick(a.arm.choices[0]), kick(b.arm.choices[0]))).length,
     differentAction: relevant.filter(({ a, b }) => a.arm.choices[0]?.action !== b.arm.choices[0]?.action).length,

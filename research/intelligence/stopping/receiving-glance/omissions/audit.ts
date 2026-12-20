@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
+import type { Belief, Intent } from '../../../../../src/small-match/model.ts'
 import type { playerMemory } from '../../../../../src/small-match/player.ts'
 import { fixtures, type Fixture, type Squad } from '../../release-time/fixtures.ts'
 import { command } from '../delay/access.ts'
@@ -9,7 +10,7 @@ import { play } from '../match.ts'
 import { stamp, verify } from '../pair.ts'
 import type { Case } from '../sightings/examine.ts'
 import { schedule, unique, type Cut, type Removal } from './schedule.ts'
-import { filter, witness } from './sensor.ts'
+import { filter, residue, witness } from './sensor.ts'
 
 type Factory = (...args: [...Parameters<Squad>, ReturnType<typeof playerMemory>]) => ReturnType<Squad>
 const archive = (name: string) => new URL('../../../../../../glance/src/' + name + '.ts', import.meta.url).href
@@ -27,11 +28,14 @@ function attach(build: Factory, start: number, cuts: Cut[]) {
 
 type Frame = { proof: ReturnType<typeof stamp>, movement: ReturnType<typeof command> }
 
-function run(config: Fixture, row: Case, cuts: Cut[], original?: Frame[]) {
+type History = { frames: Frame[], views: Belief['others'][] }
+
+function run(config: Fixture, row: Case, cuts: Cut[], original?: History) {
   const { team, tick: start, player } = row
   const active = attach(live, start, cuts), shadow = attach(copy, start, cuts)
   const reader = trace(config, team, row, 'glance', original && shadow.brain)
-  const frames: Frame[] = []
+  const frames: Frame[] = [], views: Belief['others'][] = []
+  let lastCommand: Intent | undefined
   const reads = cuts.map(c => ({ ...c, skipped: [] as number[], next: null as number | null }))
   let check: ReturnType<typeof witness> | undefined, split: number | null = null
   for (const frame of play(config, team, start + span, { replace: player }, original && active.brain)) {
@@ -49,11 +53,15 @@ function run(config: Fixture, row: Case, cuts: Cut[], original?: Frame[]) {
     const movement = command(plan)
     frames.push({ proof, movement })
     if (original && split === null) {
-      verify(original[tick].proof, proof, !!active.dropped.length)
-      if (!isDeepStrictEqual(movement, original[tick].movement)) split = tick - start
+      verify(original.frames[tick].proof, proof, !!active.dropped.length)
+      if (!isDeepStrictEqual(movement, original.frames[tick].movement)) split = tick - start
     }
     if (tick >= start && !reading) continue
     check(inputs[index], view, active.dropped)
+    if (reading) {
+      views.push(view.others)
+      lastCommand = plan
+    }
     if (tick <= start) continue
     const offset = tick - start
     for (const r of reads) {
@@ -68,14 +76,17 @@ function run(config: Fixture, row: Case, cuts: Cut[], original?: Frame[]) {
   const { arm, observed } = reader.finish()
   assert.deepEqual(shadow.dropped, active.dropped.filter(d => d.tick <= arm.last))
   for (const { id, tick } of shadow.dropped) reads.find(r => r.id === id)!.skipped.push(tick - start)
-  const late = active.dropped.length !== shadow.dropped.length
+  assert(lastCommand && views.length === arm.last - start + 1)
+  const late = cuts.some(c => start + c.through > arm.last)
+  if (!late) assert.deepEqual(shadow.dropped, active.dropped)
   if (split !== null && split > arm.last - start) split = null
-  return { frames, late, result: { arm, observed, reads, split } }
+  const remaining = residue(original?.views ?? views, views, team, split)
+  return { frames, views, late, result: { arm, observed, reads, split, lastCommand, remaining } }
 }
 
 type Attempt = ReturnType<typeof run>['result']
 
-function remove(config: Fixture, row: Case, cuts: Cut[], original: Frame[]) {
+function remove(config: Fixture, row: Case, cuts: Cut[], original: History) {
   const first = run(config, row, cuts, original)
   if (!first.late) return { ...first.result, capped: false }
   // A closing event arrives with the observation. If it came sooner
@@ -92,14 +103,14 @@ export function compare(row: Case, prior: Row) {
   const { seed, press, team, tick, player, window, tracks } = row
   assert.deepEqual([prior.seed, prior.press, prior.team, prior.tick, prior.player], [seed, press, team, tick, player])
   const { fixture } = fixtures(seed).find(f => f.press === press && f.team === team)!
-  const { frames, result: control } = run(fixture, row, [])
+  const { frames, views, result: control } = run(fixture, row, [])
   for (const key of ['arm', 'observed'] as const)
     assert.equal(JSON.stringify(control[key]), JSON.stringify(prior.full[key]), 'Immediate-access reference changed')
   const jobs = unique(schedule(tracks, window.ticks))
   const trials: Partial<Record<Removal, Attempt & { capped: boolean }>> = {}
   for (const name of Object.keys(jobs) as Removal[]) {
     const cuts = jobs[name]!
-    const trial = remove(fixture, row, cuts, frames)
+    const trial = remove(fixture, row, cuts, { frames, views })
     assert(trial.reads.some(r => r.skipped.length))
     trials[name] = trial
   }

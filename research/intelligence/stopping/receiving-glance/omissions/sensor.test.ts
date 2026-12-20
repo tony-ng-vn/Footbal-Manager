@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { makeSensor } from '../../../../../src/small-match/perception/sight.ts'
-import { filter, witness } from './sensor.ts'
+import { filter, residue, witness } from './sensor.ts'
 
 const self = { id: 'us', team: 0 as const, number: 4, keeper: false, x: 0, y: 0, vx: 0, vy: 0, facing: 0 }
 const blocker = (x: number) => ({ ...self, team: 1 as const, id: 'rival', x })
@@ -49,4 +49,13 @@ test('the independent view rejects a missing occluder or missing drop', () => {
   const broken = makeSensor(undefined, 0, { direction: 0 })({ ...input, others: [behind, other] })
   assert.throws(() => witness(0, cuts, 0)(input, broken, [{ tick: 1, id: 'rival' }]))
   assert.throws(() => witness(0, cuts, 0)(input, broken, []))
+})
+
+test('measure what survives up to the first movement change or the last shared live view', () => {
+  const earlier = { ...blocker(2), age: 0, vx: 2 }
+  const original = [[earlier], [earlier], [earlier], [earlier]]
+  const removed = [[earlier], [], [{ ...earlier, vx: 0 }], [earlier]]
+  assert.deepEqual(residue(original, removed, 0, 2), { offset: 2, sight: [], motion: ['rival'] })
+  assert.deepEqual(residue(original.slice(0, 2), removed, 0, 3), { offset: 1, sight: ['rival'], motion: [] })
+  assert.deepEqual(residue(original, removed, 0, null), { offset: 3, sight: [], motion: [] })
 })
