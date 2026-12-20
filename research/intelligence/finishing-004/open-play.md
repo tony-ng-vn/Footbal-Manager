@@ -1,13 +1,42 @@
 # Can a single player learn to execute a shot from a real approach?
 
+**A player who practiced at real 3v3 decisions finished more of the same chances.** At the frozen match build `bc7beb2`, the match-trained player scored 135 direct goals in 898 opportunities. Equal extra drill practice scored 72. The player who practiced in matches reached the ball first 17 fewer times and made just one more powered strike. The gain cannot be explained by a higher contact count alone.
+
+## Independent validation
+
+The 128 unseen games covered seeds 6041300–6041427. A direct goal means the chosen player touched the ball and their team scored within 4.8 s before another player touched it or play stopped. A player can make several contacts. The wider team-goal count allows interventions by other players. Each opening starts with the same original game state for every player tested.
+
+| Player | First contact | Powered strike | Direct goals | Team goals | Direct goals on first plan only |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Practice in 3v3 | 500 | 379 | 135 | 198 | 7/128 |
+| Equal extra drill practice | 517 | 378 | 72 | 127 | 2/128 |
+| Inherited 1v1 player | 519 | 356 | 66 | 127 | 1/128 |
+| Ordinary game | 361 | 257 | 35 | 98 | 3/128 |
+
+| Against | Goals gained | Goals lost | Difference in percentage points | Paired 95% interval |
+| --- | ---: | ---: | ---: | ---: |
+| Equal drill practice | 82 | 19 | +7.02 | +4.98 to +9.05 |
+| Inherited 1v1 player | 83 | 14 | +7.68 | +5.69 to +9.68 |
+| Ordinary game | 111 | 11 | +11.14 | +9.10 to +13.18 |
+
+The three match fits beat the corresponding extra drill fits by 125–66, 133–66 and 135–72 goals. First plans alone remain uncertain against ordinary play (five rescued, one lost, interval −0.60 to +6.85 points). Some movements spoiled good opportunities. In game 6041300 at tick 1081 the match-trained player gained a direct goal against ordinary play. At 6041309 tick 1066 they lost one. These windows cannot tell us whether changing one player throughout a match improves team results.
+
+## Frozen players
+
+The [record](open-play.json) contains the weights and selection histories for all six runs. The opening actor was `movement.json` pressure seed 422 at step 165. Both selected actors came from seed 425 at step 96, with 77 and 44 direct goals on 466 selection shots. In two of the three drill runs, step zero remained best. Selection used none of the validation games. The trainer at `2c514f5` used 1,383 practice moments from 192 games, 1,327,104 attempted training rollouts across both arms, and about 53 minutes including validation on one low-priority simulation worker. The Python side used single-threaded numerical work. Node used about 1.1 CPU cores including its runtime threads.
+
+## Reproduce
+
 Run from the repository root using the [existing environment](README.md). This study loads match build `bc7beb2` internally. On an interruption add `--resume` to the same training command. Completed fits are cached under `artifacts/finishing-004/`. In-progress fits restart from their original seed. Match states live in memory. Training stops after independent validation. Only a passing model may run `confirm`.
 
 ```bash
 source cloud/env.sh
 lab=research/intelligence/finishing-004
 py=research/intelligence/.venv/bin/python
+"$py" -B "$lab/open_play.py" verify
+"$py" -B "$lab/open_play.py" confirm
+# Optional fresh rerun of the training study
 "$py" -B "$lab/open_play.py" train --file "$lab/repeat-open-play.json"
-"$py" -B "$lab/open_play.py" verify --file "$lab/repeat-open-play.json"
 ```
 
 The [first decision test](transfer.md) showed a mismatch between a stationary finishing drill and shots that the regular 3v3 controller chooses at speed. This study changes the practice situation. It makes no change to the running game.
