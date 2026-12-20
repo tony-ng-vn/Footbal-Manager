@@ -3,7 +3,7 @@ import { DT, type Ball } from '../physics/types.ts'
 import { OFFSET } from '../possession.ts'
 import { rng } from '../random.ts'
 import { TICK_HZ } from '../types.ts'
-import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, MatchOptions, Team, Replay } from './model.ts'
+import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, MatchOptions, Team, Replay, Period, FrameImpact } from './model.ts'
 import { kickoff, waitForHalfway, type Placement } from './rules/boundary.ts'
 import { bootHeight, clearPosts, recover, yieldToBall, type Ankles } from './ankle.ts'
 import { stepBall } from './rules/contact.ts'
@@ -58,32 +58,36 @@ type Branch = {
   inspect?: (step: number, ball: Ball, boots: Boot[], players: Runner[]) => void
 }
 
-function startMatch(seed: number): MatchState {
-  const opening = seed & 1 ? 1 : 0
-  const players = formation(seed, opening)
+function startMatch(seed: number, period?: Period): MatchState {
+  const opening = period?.opening ?? (seed & 1 ? 1 : 0)
+  const players = period ? period.players.map(p => ({ ...p })) : formation(seed, opening)
   const boots: Boot[] = players.map(p => ({ x: p.x + OFFSET * cos(p.facing),
     y: p.y + OFFSET * sin(p.facing), swing: 0, phase: 0, plant: -1 }))
   const pending = kickoff(opening)
-  return { seed, tick: 0, players, ankles: new Map(), spent: new Set(), score: [0, 0], boots, pending,
+  return { seed, tick: period?.startTick ?? 0, players, ankles: new Map(), spent: new Set(),
+    score: period ? [...period.score] : [0, 0], boots, pending,
     ball: stationary(pending.spot), eventCount: 0 }
 }
 
+export type Sample = { frame: MatchFrame, events: MatchEvent[], frameHits?: FrameImpact[] }
+
 // A continuation uses the original clock. Its first frame is the supplied
 // tick, and only events after that decision appear in the returned segment.
-export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, branch?: Branch): Replay {
+export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOptions, branch?: Branch): Generator<Sample> {
+  const pitch = period?.pitch, home = period?.homeDirection, circle = period?.circle
   const ticks = Math.round(seconds * TICK_HZ)
   if (!Number.isSafeInteger(ticks) || seconds < 0) throw new RangeError('Expected a finite nonnegative duration')
-  const from = branch?.from ?? startMatch(seed)
+  const from = branch?.from ?? startMatch(seed, period)
   if (from.seed !== seed || from.tick > ticks) throw new RangeError('Invalid match continuation')
   const { players, spent, score, ankles } = from
   let { boots, pending, restart, ball, last, restrictedPlayer, settled, control } = from
   const decide = players.map(p => brains[p.team]())
   const move = motor()
-  const frames: MatchFrame[] = [], events: MatchEvent[] = []
-  const replay: Replay = { seed, frames, events }
+  let events: MatchEvent[] = [], frameHits: FrameImpact[] | undefined
+  let eventCount = from.eventCount
   for (let tick = from.tick; tick <= ticks; tick++) {
     branch?.before?.({ seed, tick, players, spent, score, ankles, boots, pending, restart, ball, last,
-      restrictedPlayer, settled, control, eventCount: from.eventCount + events.length })
+      restrictedPlayer, settled, control, eventCount: eventCount + events.length })
     const time = tick / TICK_HZ
     // Only a restart can place a new ball. Runners keep moving through the
     // whistle and the approach. There is no timeout kick or automatic release.
@@ -95,7 +99,7 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
         position: { ...restart.spot }, restart: restart.kind })
       pending = undefined
     }
-    if (restart) restart.waiting = waitForHalfway(restart, players)
+    if (restart) restart.waiting = waitForHalfway(restart, players, home, circle)
     const { position, velocity } = ball
     const intents = players.map((p, i) => decide[i]({
       tick, self: { ...p }, others: players.filter(q => q !== p).map(q => ({ ...q })),
@@ -103,31 +107,35 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
       restrictedPlayer, recovering: spent.has(i), bootSwing: boots[i].swing,
       justTouched: last?.player === p.id && time - last.time < .35, restart: copyRestart(restart)
     }))
-    frames.push({ tick, score: [...score], control, restart: copyRestart(restart), ball: { ...position },
+    const frame: MatchFrame = { tick, score: [...score], control, restart: copyRestart(restart), ball: { ...position },
       players: players.map(p => ({ ...p, speed: Math.hypot(p.vx, p.vy) })),
       intents: intents.map(d => ({ ...d, target: { ...d.target }, aim: d.aim && { ...d.aim } })),
-      boots: boots.map(b => ({ ...b })) })
+      boots: boots.map(b => ({ ...b })) }
+    eventCount += events.length
+    yield { frame, events, frameHits }
     if (tick === ticks) break
+    events = []
+    frameHits = undefined
 
     for (let s = 0; s < substeps; s++) {
       const step = tick * substeps + s
       const before = boots
-      boots = move(players, intents)
+      boots = move(players, intents, pitch)
       if (ankles.size) recover(ankles, boots, ball, before)
-      clearPosts(ankles, boots, before, players)
+      clearPosts(ankles, boots, before, players, pitch)
       if (pending) continue
       // A runner can cross halfway between observations. Both ends of
       // the swept contact interval must still be legal for a kickoff.
-      if (restart && (restart.waiting || waitForHalfway(restart, players))) {
-        yieldToBall(ankles, boots, ball)
+      if (restart && (restart.waiting || waitForHalfway(restart, players, home, circle))) {
+        yieldToBall(ankles, boots, ball, pitch)
         restart.waiting = true
         continue
       }
       const result = stepBall(ball, players, intents, { start: before, end: boots, spent, ankles },
-        last?.team ?? restart!.team, restart)
+        last?.team ?? restart!.team, restart, pitch, home)
       ball = result.ball
       if (result.frameHits) for (const { fraction, part, position } of result.frameHits) {
-        const hits = replay.frameHits ??= []
+        const hits = frameHits ??= []
         hits.push({ time: secondsAt(step + fraction), part, position })
       }
       for (const contact of result.contacts) {
@@ -143,7 +151,7 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
         events.push(event)
         if (restart) restrictedPlayer = p.id
         else if (p.id !== restrictedPlayer) restrictedPlayer = undefined
-        last = event
+        last = { ...event }
         restart = undefined
       }
       if (result.exit) {
@@ -159,7 +167,7 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
 
       // The stationary ball still takes up space before a restart. Do not
       // let an ineligible foot walk through it as the whistle is released.
-      yieldToBall(ankles, boots, ball)
+      yieldToBall(ankles, boots, ball, pitch)
       // The drill's diagnostic needs both a prior touch and sustained proximity.
       // Neither a control event nor losing control changes the ball's motion.
       if (!last) continue
@@ -180,6 +188,16 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
           position: { x: ball.position.x, y: ball.position.y } })
       }
     }
+  }
+}
+
+// Small games and research continuations collect the very same samples.
+export function simulate(options: MatchOptions, branch?: Branch): Replay {
+  const replay: Replay = { seed: options.seed, frames: [], events: [] }
+  for (const { frame, events, frameHits } of stream(options, branch)) {
+    replay.frames.push(frame)
+    replay.events.push(...events)
+    if (frameHits) (replay.frameHits ??= []).push(...frameHits)
   }
   return replay
 }

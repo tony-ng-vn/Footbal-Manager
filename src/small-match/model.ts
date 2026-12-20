@@ -50,7 +50,12 @@ export type Brain = () => (sight: Sight) => Intent // one independent memory per
 // returns the actual effective boot point and available swing for each runner.
 export type Boot = Point & { swing: number, plant: -1 | 0 | 1, phase: number }
 export type Motor = () => (players: Runner[], intents: Intent[], pitch?: Pitch) => Boot[]
-export type MatchOptions = { seed: number, seconds?: number, brains: [Brain, Brain], motor: Motor }
+// A period starts from a legal formation. Pausing a live game never starts a period.
+export type Period = {
+  pitch: Pitch, homeDirection: Direction, circle: number, opening: Team
+  players: readonly Runner[], startTick: number, score: [number, number]
+}
+export type MatchOptions = { seed: number, seconds?: number, brains: [Brain, Brain], motor: Motor, period?: Period }
 
 export type MatchEvent = {
   time: number
