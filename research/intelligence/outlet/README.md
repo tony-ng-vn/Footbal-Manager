@@ -5,7 +5,10 @@ At 13.90 s on development seed 783101, away-6 saw home-9 just 0.652 m from the b
 The first aim was 31.74 m away.
 The player struck the ball at 14.268 s.
 Away-10 touched the ball 13.31 m from the strike at 15.610 s and established control at 15.908 s.
-The recorded intent has no recipient field, so we cannot say the passer found the intended teammate.
+The passer's explanation named away-11 in all eight decisions from 13.90 through 14.25 s.
+A different teammate received it.
+We retain the explanations for inspection and use only physical events for scoring.
+The intent has no separate recipient field.
 
 The [protocol](protocol.md) distinguishes a request, a kick, first contact and direct control.
 A one-tick swing delay did not improve long receptions in a separate controlled comparison.
@@ -98,8 +101,8 @@ bash research/intelligence/outlet/reproduce.sh
 ```
 
 The [script](reproduce.sh) exports the inspected engine and reads only the compressed minute from the evidence commit.
-It runs ten tests, then verifies [four hashes](sha256.txt) in a new directory under artifacts.
+It runs eleven tests, then verifies [four hashes](sha256.txt) in a new directory under artifacts.
 Use proof.json for the supplied minute, openings.json for the four development seeds and controlled.json for each pair.
 The controlled continuation uses seed field zero with no random draw.
-One low-priority worker took 14.99 s for a clean replay on Apple M4 Pro with Node 24.13.0.
+One low-priority worker took 20.21 s for a clean replay on Apple M4 Pro with Node 24.13.0.
 There was no training or change to gameplay.

@@ -80,8 +80,16 @@ export function audit(replay: Recording, observe?: (view: Belief, plan: Intent) 
       if (!start) continue
       const rivals = view.others.filter(p => p.team !== self.team && distance(p, view.ball!) < 3)
         .map(p => ({ id: p.id, metres: distance(p, view.ball!), age: p.age }))
+      const outcome = trace({ view, plan }, events, end)
+      // Keep the recorded explanation for inspection after scoring. At an
+      // exact tick boundary omit any new decision made after the contact.
+      const until = outcome.strike ? Math.ceil(outcome.strike.time * hz - epsilon) : tick + 1
+      const explanations = frames.slice(tick, Math.max(tick + 1, until)).map(f => {
+        const i = f.players.findIndex(p => p.id === self.id)
+        return { tick: f.tick, reason: f.intents[i].reason }
+      })
       requests.push({ tick, time: tick / hz, player: self.id, ...offer, rivals, swing: plan.swing,
-        ...trace({ view, plan }, events, end) })
+        ...outcome, explanations })
     }
   }
   return { seed, end, fresh, qualifyingFrames, requests, flights: flights(replay) }

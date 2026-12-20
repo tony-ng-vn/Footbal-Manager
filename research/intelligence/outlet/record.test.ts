@@ -79,3 +79,15 @@ test('the live comparison detects the wrong observer profile even if all pass pl
   assert.equal(a.count, 10)
   assert.notEqual(a.digest(), b.digest())
 })
+
+test('the explanation follows the passer up to contact and never decides the score', () => {
+  const data = sample()
+  data.events.push({ time: .15, kind: 'strike', action: 'pass', team: 0, player: 'a', position: ball })
+  const original = audit(data).requests[0]
+  data.frames[2].intents[1] = { ...pass, reason: 'Try a different runner.' }
+  const updated = audit(data).requests[0]
+  assert.deepEqual(updated.explanations, [
+    { tick: 1, reason: '' }, { tick: 2, reason: 'Try a different runner.' },
+  ])
+  assert.deepEqual({ ...updated, explanations: original.explanations }, original)
+})
