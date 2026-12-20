@@ -10,6 +10,8 @@ The [audit](evidence.md) describes the different controllers. [Protocol](protoco
 
 [The independent stroke experiment](stroke.md) makes the effective foot move at the velocity used in the impact. It removed the discrepancy and exposed a loss of power and direction. The experiment stays outside gameplay.
 
+[Making room](clearance.md) tests whether anticipating a collision can keep a runner on the field. A sidestep that helps on empty ground can cost a player the first touch.
+
 ## Repeat
 
 From the repository root on Node 24 with the project dependencies installed, first run `source cloud/env.sh` on Codex Cloud. Use one worker.
