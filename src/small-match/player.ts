@@ -20,7 +20,7 @@ type Memory = {
   gaze?: GazeMemory
   runs: ReturnType<typeof runMemory>
   scan?: { facing: number, turned: number }
-  commitment?: { kick: Kick, end: number, from: Point, restart: boolean, swinging: boolean }
+  commitment?: { kick: Kick, chosenAt?: number, end: number, from: Point, restart: boolean, swinging: boolean }
   requesting?: boolean
   restartTaker?: string
 }
@@ -353,6 +353,7 @@ export function makeBrain(support: Support, options: Options = {}) {
         const setup = options.timedRoutes && !restart ? arrival(self, plant, 0) : 0
         const seconds = preparing ? options.restartSetup ?? .35 : .35 + setup
         commitment = { kick, from: { x: ball.x, y: ball.y }, end: tick + Math.ceil(seconds * TICK_HZ), restart: !!restart, swinging: false }
+        if (options.timedRoutes) commitment.chosenAt = tick
       }
       if (restart?.waiting) {
         commitment.swinging = false
@@ -391,6 +392,10 @@ export function makeBrain(support: Support, options: Options = {}) {
         belief.restrictedPlayer = restart ? undefined : memory.restartTaker
       }
       let intent = decide(belief)
+      // Keep the decision time even when the approach lasts several
+      // observations. Sightings in the kick rationale belong to that time.
+      if (commitment?.chosenAt !== undefined && (intent.aim || commitment.chosenAt === sight.tick))
+        intent.chosenAt = commitment.chosenAt
       // An unspent, cancelled swing can still power a strike. Its effect
       // cannot be attributed to a fresh choice between kicking and waiting.
       if (release && !requesting && !sight.bootSwing && !belief.restart && !belief.recovering && intent.swing > 0) {

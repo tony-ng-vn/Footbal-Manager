@@ -4,18 +4,18 @@ import { match, type Command, type Fixture, type HalfEnd } from './match.ts'
 
 // The stream is authoritative. Float32 poses are only a display copy. Keep
 // exact events and the final frame for cross-runtime comparisons. Decisions
-// at 5 Hz include the age of each individual track, even after occlusion.
+// include the age of each track at 5 Hz and at key actions between samples.
 export const traceStep = 4
 // Keep the achieved line of sight at the same 20 Hz rate as the body.
 // The rig alone interpolates it. Zero is a valid world bearing in radians.
-const bearing = 10, body = bearing + 1, header = 6, mind = 13
+const bearing = 10, body = bearing + 1, header = 6, mind = 14
 const readBearing = (value: number) => Number.isNaN(value) ? undefined : value
 const absent = 255
 const actions: Action[] = ['scan','chase','receive','carry','pass','shoot','support','cover','press','hold']
 type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
 export type Packet = {
   first: number, count: number, roster?: Identity[]
-  poses: Float32Array, decisions: Float32Array, ages: Uint8Array, reasons: string[]
+  poses: Float32Array, rows: Int32Array, decisions: Float32Array, ages: Uint8Array, reasons: string[]
   events: MatchEvent[], hits: FrameImpact[], changes: Command[], halfEnd?: HalfEnd, final?: MatchFrame
 }
 
@@ -25,24 +25,33 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
   const roster = config.teams.flatMap(t => t.plan.roles)
   const n = roster.length, stride = header + n * body
   const identities = new Map<string, number>()
-  const eyes = new Map<string, Belief>()
+  let views: Belief[] = []
   // One generator, one set of live minds, coaches, motor and referee for the
   // entire recording. A transfer boundary cannot advance or reset them.
-  const game = match(config, { observe(view) {
-    eyes.set(view.self.id, view)
-  } })
+  const game = match(config, { observe(view) { views.push(view) } })
+  // Read the next interval before transferring this packet. A late touch
+  // identifies the decision that drove it, including the last row in a chunk.
+  // The lookahead only selects what to retain. It never feeds a controller.
+  function advance() {
+    views = []
+    const sample = game.next()
+    if (sample.done) throw new Error('The simulation ended before full time.')
+    return { sample: sample.value, views }
+  }
+  let current = advance()
+  let previous: MatchFrame['intents'] = []
   for (let first = 0; first <= last; first += size) {
     const count = Math.min(size, last - first + 1)
-    const traces = Math.ceil((first + count) / traceStep) - Math.ceil(first / traceStep)
     const poses = new Float32Array(stride * count)
-    const decisions = new Float32Array(traces * n * mind)
-    const ages = new Uint8Array(traces * n * n).fill(absent)
-    const packet: Packet = { first, count, poses, decisions, ages, reasons: [], events: [], hits: [], changes: [] }
+    const rows = new Int32Array(count).fill(-1)
+    const decisions = new Float32Array(count * n * mind)
+    const ages = new Uint8Array(count * n * n).fill(absent)
+    const packet: Packet = { first, count, poses, rows, decisions, ages, reasons: [], events: [], hits: [], changes: [] }
+    let traces = 0
     const reasons = new Map<string, number>()
     for (let k = 0; k < count; k++) {
-      const sample = game.next()
-      if (sample.done) throw new Error('The simulation ended before full time.')
-      const { frame, period, events, frameHits, changes } = sample.value
+      const { sample, views: eyes } = current
+      const { frame, period, events, frameHits, changes } = sample
       const { tick, players, boots, ball, score } = frame
       if (tick !== first + k || players.length !== n) throw new Error('Unexpected tick or roster.')
       if (!tick) packet.roster = players.map(({ id, number, team, keeper }, i) => {
@@ -50,7 +59,13 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
         return { id, number, team, keeper }
       })
       packet.events.push(...events)
-      if (sample.value.halfEnd) packet.halfEnd = sample.value.halfEnd
+      if (sample.halfEnd) packet.halfEnd = sample.halfEnd
+      if (tick < last) current = advance()
+      if (tick % traceStep === 0 || tick === last || events.length ||
+        current.sample.events.some(e => e.decisionTick === tick) ||
+        frame.intents.some((p, i) => p.chosenAt === tick || (p.swing > 0 && !previous[i]?.swing)))
+        rows[k] = traces++
+      previous = frame.intents
       if (frameHits) packet.hits.push(...frameHits)
       packet.changes.push(...changes)
       let b = stride * k
@@ -72,12 +87,12 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
         poses[b++] = boot.phase
         poses[b++] = boot.plant
         poses[b++] = boot.swing
-        const view = eyes.get(p.id)!
-        if (view.tick !== tick || identities.get(p.id) !== i) throw new Error('Decision order changed.')
+        const view = eyes[i]
+        if (!view || view.tick !== tick || view.self.id !== p.id || identities.get(p.id) !== i) throw new Error('Decision order changed.')
         poses[b++] = view.gaze ?? NaN
-        if (tick % traceStep) continue
+        if (rows[k] < 0) continue
         const plan = frame.intents[i]
-        const row = Math.floor(k / traceStep) * n + i
+        const row = rows[k] * n + i
         let code = reasons.get(plan.reason)
         if (code === undefined) {
           code = packet.reasons.push(plan.reason) - 1
@@ -85,12 +100,15 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
         }
         decisions.set([actions.indexOf(plan.action), code, plan.target.x, plan.target.y, plan.facing,
           plan.swing, plan.aim?.x ?? NaN, plan.aim?.y ?? NaN, view.ball?.age ?? -1,
-          view.ball?.x ?? NaN, view.ball?.y ?? NaN, view.ball?.vx ?? NaN, view.ball?.vy ?? NaN], row * mind)
+          view.ball?.x ?? NaN, view.ball?.y ?? NaN, view.ball?.vx ?? NaN, view.ball?.vy ?? NaN,
+          plan.chosenAt ?? -1], row * mind)
         for (const q of view.others)
           ages[row * n + identities.get(q.id)!] = Math.round(q.age * TICK_HZ)
       }
       if (tick === last) packet.final = frame
     }
+    packet.decisions = decisions.slice(0, traces * n * mind)
+    packet.ages = ages.slice(0, traces * n * n)
     yield packet
   }
 }
@@ -121,7 +139,7 @@ export class Archive {
     this.hits.push(...data.hits)
     this.changes.push(...data.changes)
     this.end += data.count
-    this.bytes += data.poses.byteLength + data.decisions.byteLength + data.ages.byteLength
+    this.bytes += data.poses.byteLength + data.rows.byteLength + data.decisions.byteLength + data.ages.byteLength
     this.final = data.final
   }
 
@@ -157,13 +175,23 @@ export class Archive {
     return { tick, players, ball, boots, score, period, beliefs }
   }
 
+  traceTick(at: number) {
+    let tick = Math.floor(at)
+    while (tick > 0) {
+      const packet = this.packet(tick)
+      if (packet.rows[tick - packet.first] >= 0) break
+      tick--
+    }
+    return tick
+  }
+
   private trace(at: number, index: number) {
-    const tick = Math.floor(at / traceStep) * traceStep
+    const tick = this.traceTick(at)
     const packet = this.packet(tick)
     const { first, decisions: a, poses } = packet
     const n = this.roster.length
     if (!this.roster[index]) throw new RangeError('Unknown player.')
-    const row = Math.floor((tick - first) / traceStep) * n + index
+    const row = packet.rows[tick - first] * n + index
     const i = row * mind
     const pose = (tick - first) * (header + n * body)
     const ball = a[i+8] < 0 ? undefined : { age: a[i+8], x: a[i+9], y: a[i+10], vx: a[i+11], vy: a[i+12] }
@@ -182,6 +210,6 @@ export class Archive {
     return { tick, tracks, gaze, action: actions[a[i]], reason: reasons[a[i+1]],
       target: { x: a[i+2], y: a[i+3] }, facing: a[i+4], swing: a[i+5],
       aim: Number.isNaN(a[i+6]) ? undefined : { x: a[i+6], y: a[i+7] },
-      ball }
+      chosenAt: a[i+13] < 0 ? undefined : a[i+13], ball }
   }
 }

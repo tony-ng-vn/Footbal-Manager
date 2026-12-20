@@ -128,7 +128,11 @@ The following paths describe that branch until its owner integrates it.
    Rules own restart eligibility, offside at the touch, involvement and score.
 5. **Playback.**
    `src/eleven/worker.ts` drives one uninterrupted match.
-   `recording.ts` copies 20 Hz poses and gaze, 5 Hz private traces, precise events, changes and the last frame.
+   `recording.ts` copies 20 Hz poses and gaze, precise events, changes and the last frame.
+   Keep private observations at 5 Hz and also when choosing an aim, starting a swing and on either side of contact.
+   `Intent.chosenAt` dates the aim and its rationale.
+   The contact's `decisionTick` identifies the request in force during that physical interval.
+   A requested swing can miss and a foot can make contact without a new request.
    `src/eleven-view/` decodes overlapping strips and samples the shared timeline, stage and rig without writing to live state.
 
 Recording chunks never reset live state.

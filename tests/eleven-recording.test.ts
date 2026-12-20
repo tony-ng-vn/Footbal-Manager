@@ -122,3 +122,36 @@ test('a coach adjustment on the whistle is logged exactly once on the shared clo
   }
   assert.fail('The probe needs a live coaching change.')
 })
+
+test('inspect keeps the private decision behind every contact and its earlier aim across transfers', () => {
+  const config = reference(42)
+  config.halfSeconds = 9.45
+  const expected = [...match(config)]
+  const archive = new Archive()
+  for (const data of record(config, 7))
+    archive.append(structuredClone(data, { transfer: [data.poses.buffer, data.ages.buffer, data.decisions.buffer, data.rows.buffer] }))
+  let between = 0, choices = 0
+  for (const { frame, events } of expected) {
+    for (const event of events) {
+      if (event.kind !== 'touch' && event.kind !== 'strike') continue
+      const from = frame.tick - 1
+      const i = frame.players.findIndex(p => p.id === event.player)
+      const plan = expected[from].frame.intents[i]
+      const saved = archive.inspect(from, i)
+      assert.equal(saved.tick, from)
+      assert.equal(event.decisionTick, from)
+      assert.equal(saved.action, event.action)
+      assert.equal(saved.reason, plan.reason)
+      assert.equal(saved.swing, Math.fround(plan.swing))
+      if (from % 4) between++
+      if (plan.swing) {
+        assert(saved.chosenAt !== undefined && saved.chosenAt <= from)
+        const choice = archive.inspect(saved.chosenAt, i)
+        assert.equal(choice.tick, saved.chosenAt)
+        if (choice.aim) assert.deepEqual(choice.aim, saved.aim)
+        if (saved.chosenAt < from) choices++
+      }
+    }
+  }
+  assert(between && choices)
+})

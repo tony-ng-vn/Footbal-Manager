@@ -155,8 +155,9 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
       for (const contact of result.contacts) {
         const { index, fraction, kind, position, speed } = contact
         const p = players[index]
-        const event = { time: secondsAt(step + fraction), kind, team: p.team, player: p.id,
+        const event: MatchEvent = { time: secondsAt(step + fraction), kind, team: p.team, player: p.id,
           action: intents[index].action, position, speed }
+        if (period) event.decisionTick = tick
         if (last?.player !== p.id) {
           settled = undefined
           control = undefined

@@ -38,6 +38,7 @@ export type Intent = {
   facing: number // radians, also the requested swing direction
   swing: number // requested boot speed in m/s, zero for a compliant foot
   aim?: Point // desired ball destination for inspection
+  chosenAt?: number // decision tick when the current aim was selected
   reason: string
 }
 
@@ -84,6 +85,7 @@ export type MatchEvent = {
   position: Point
   restart?: Restart['kind']
   action?: Action
+  decisionTick?: number // request in effect during this contact, even for a passive touch
   speed?: number
 }
 export type MatchFrame = Frame & {
