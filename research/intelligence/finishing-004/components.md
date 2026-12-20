@@ -112,12 +112,28 @@ A direct goal requires the original attacker to make every touch before the firs
 
 **Limits.** The five gains under pressure come from three setups. This is a breakdown of a published drill. It cannot establish match performance or show that the shooter learned to read a defender. The [shot adapter](https://github.com/tony-ng-vn/Footbal-Manager/blob/045afcea0eb7ec36c6c373e407539386fea13bc8/research/contact/finishing.mjs) gives the frozen player its own motion, the ball and an aim chosen by the team logic. In a separate replay we logged the player ID and tick at entry to `finishAt`. In all 96 windows using learned players, the shooter called it at tick zero. No other player called it before the first touch by someone else or the end of the scoring window. Removing the log lines recovered all 144 original result lines byte for byte, including the event and ball path hashes.
 
+### Did rapid contacts overlap with goals?
+
+**Both direct goals by the drill player included rapid contacts with the trial boot.** Each came from setup 2, with 13 passive touches in 100 ms before a later strike. The same two starts scored without a burst on the original motor. The two extra team goals in setup 10 also included a burst.
+
+We applied the [existing warning threshold](../../small-match/evaluation/events.ts#L168-L173) to each saved window up to the first stoppage. Count a start once if four or more impacts occur within 100 ms across any players. Among 24 starts per player, warnings went from **4 to 18** with drill practice, **2 to 4** with match practice and **1 to 2** with ordinary decisions. In 17 of those 18 drill trials one player alone met the threshold.
+
+None of the match player's 17 direct goals in the trial included a burst. All six extra team goals followed a single powered strike. One of the six comparisons still needs review. In setup 9 attacking left the original defender made seven rapid touches after blocking the shot. The trial shot went through untouched by the defender.
+
+These are warnings, and every score stands. The count cannot tell us what would happen with different contacts. Review both players on the same starts after any physical correction. This check used the existing 144 records, under one CPU second and no additional simulation.
+
 **Reproduce.** Use the linked physics instructions with engine `65caca7`, both players from `0ba7c4b` (fit 425, step 96), seed 2 and 22 bodies. Replace the copy of the contact folder with `git archive 045afcea0eb7ec36c6c373e407539386fea13bc8 research/contact | tar -x -C "$work"`. Run only `original` and `run-rearm`. In the export directory, compare the two files below. The run and logging repeat together took 25.43 CPU seconds on one low-priority worker. No new training.
 
 ```bash
 jq -cs '
   def won(i): .[i] | .impacts[0].player == .primary;
+  def clustered: map(.time) as $t |
+    any(range(3; ($t|length)); $t[.] - $t[. - 3] <= 0.10000001);
+  def burst: .impacts | clustered;
   def count(i;k): map(select(.[i][k])) | length;
+  def flagged(i): map(.[i] | select(burst)) |
+    {starts:length, byOne:map(select(.impacts | group_by(.player) | any(.[]; clustered)))|length,
+     direct:map(select(.direct))|length, team:map(select(.goal))|length};
   group_by([.label,.opening.pressure])[] | group_by([.j,.sign]) | map(sort_by(.mode)) |
   if length == 12 and all(.[]; map(.mode) == ["original","run-rearm"] and .[0].opening == .[1].opening)
   then . else error("missing pair") end |
@@ -125,6 +141,9 @@ jq -cs '
    first:[map(select(won(0)))|length, map(select(won(1)))|length],
    switched:map(select(won(0)!=won(1)))|length,
    direct:[count(0;"direct"), count(1;"direct")], team:[count(0;"goal"), count(1;"goal")],
+   bursts:[flagged(0),flagged(1)],
+   scoredPairsWithBurst:map(select((.[0].goal or .[1].goal) and
+     ((.[0]|burst) or (.[1]|burst))) | [.[0].j,.[0].sign]),
    gains:map(select(.[1].direct and (.[0].direct | not)) | [.[0].j, .[0].sign]),
    losses:map(select(.[0].direct and (.[1].direct | not))) | length,
    teamLosses:map(select(.[0].goal and (.[1].goal | not))) | length}
