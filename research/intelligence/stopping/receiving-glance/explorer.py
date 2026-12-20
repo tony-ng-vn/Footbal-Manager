@@ -74,13 +74,50 @@ def panel(key, title):
     </article>"""
 
 
-def render(folder):
+def attach_options(folder, rows):
+    """Join the offline checks by observation, independent of replay order."""
+    data = (folder / "pairs.json").read_bytes()
+    if hashlib.sha256(data).hexdigest() != "f810e97ad4f7322cb7000ec20f3375b6f700e3dbffac8a7ff7426d0a6a062abc":
+        raise ValueError("The position checks differ from the published comparison")
+
+    def key(item, team, ms):
+        return item["seed"], item["press"], team, item["player"], item["tick"], ms
+
+    checks = {key(p, p["team"], p["ms"]): p for p in json.loads(data)}
+    for row in rows:
+        for name, ms in [("first", 50), ("later", 250)]:
+            snap = row[name]
+            snap["check"] = checks.pop(key(row, row["self"]["team"], ms))
+    if checks:
+        raise ValueError("Unmatched observations")
+    totals = json.loads((HERE / "options/results.json").read_bytes())
+    groups = []
+    for g in totals["groups"]:
+        updates = g["gained"]["byUpdate"]
+        groups.append([g["press"], f"{g['ms']} ms", g["changed"], g["gained"]["count"],
+                       *(updates[k]["count"] for k in ("teammate", "defender", "both")), g["lost"]["count"]])
+    return table("Which updates added an option?", [
+        "Press", "Delay", "Cases changed", "Added", "Teammate only", "Defender only", "Both needed", "Lost"
+    ], groups) + """
+    <p>The original pass chooser saw four combinations of teammate and opponent observations.
+    A single situation can add several options.
+    Every loss came from changing the teammate records alone.
+    These checks describe one instant and cannot establish which update led to a strike.</p>"""
+
+
+def render(folder, trace=None):
     result = json.loads((HERE / "results/pilot.json").read_bytes())
-    rows = examples((folder / "openings.jsonl").read_bytes(), result["trace"])
+    rows = examples((trace or folder / "openings.jsonl").read_bytes(), result["trace"])
+    totals = attach_options(folder, rows) if trace else ""
+    title = "Why did a passing option change?" if trace else "Does a glance help the next pass?"
+    hint = "The dashed line shows the receiver's estimate of the offside line." if trace else ""
+    finding = ("Updated defender positions alone explained 24 gains. "
+               "Seven more required new information about both teams." if trace else
+               "Across the live replays it gained two pass strikes and lost one.")
     body = f"""
 <div class="intro">
   <div>
-    <h1>Does a glance help the next pass?</h1>
+    <h1>{title}</h1>
     <p>{len(rows)} incoming situations from {result['fixtures']} fixtures.
     One receiver looks inside before the ball arrives.
     The other 21 players keep their usual controllers.</p>
@@ -88,7 +125,7 @@ def render(folder):
   <div class="decision">
     <strong>More options, no extra direct receptions</strong>
     <p>After 250 ms, the glance added 74 eligible outlets and removed seven.
-    Across the live replays it gained two pass strikes and lost one.
+    {finding}
     Both versions made the same single direct reception.</p>
     <small>11 v 11 / Development only / One unfamiliar opponent</small>
   </div>
@@ -96,7 +133,8 @@ def render(folder):
 <section aria-labelledby="watch">
   <h2 id="watch">What could the receiver see?</h2>
   <p>Both versions of the receiver watch the same physical movement here.
-  Each field shows only that receiver's fresh observations and estimates from memory.</p>
+  Each field shows only that receiver's fresh observations and estimates from memory.
+  {hint}</p>
   <noscript>Enable JavaScript to explore the recorded views.
   The tables below work without it.</noscript>
   <div class="panel">
@@ -139,6 +177,7 @@ def render(folder):
 <section aria-labelledby="totals">
   <h2 id="totals">All incoming situations</h2>
   <div class="panel totals">
+    {totals}
     {comparisons(result['press'])}
     <p>Time change is the mean delay with a glance minus the usual delay across all opportunities.
     For this measure alone, a missing pass strike counts as three seconds.
@@ -161,12 +200,14 @@ def render(folder):
 Both sides, fixed plans / One low-priority CPU worker</footer>"""
     payload = json.dumps(rows, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
     script = f"const cases = {payload};\n" + (HERE / "view.js").read_text(encoding="utf-8")
-    page = document("Receiving glance", body, (HERE / "view.css").read_text(encoding="utf-8"), script)
+    page = document("Passing options" if trace else "Receiving glance", body,
+                    (HERE / "view.css").read_text(encoding="utf-8"), script)
     return page.replace("<span>Experiment 002</span>", "<span>Pass timing</span>", 1)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    folder = parser.parse_args().folder
-    (folder / "report.html").write_text(render(folder), encoding="utf-8")
+    parser.add_argument("--trace", type=Path, help="Original pilot trace for an option comparison")
+    args = parser.parse_args()
+    (args.folder / "report.html").write_text(render(args.folder, args.trace), encoding="utf-8")

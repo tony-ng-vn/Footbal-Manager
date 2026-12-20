@@ -23,9 +23,11 @@ function roster(row) {
   const order = [...players.values()].sort((a, b) => a.team - b.team || number(a.id) - number(b.id))
   for (const { id, team } of order)
     $('track').add(new Option((team === row.self.team ? 'Teammate ' : 'Rival ') + label(id), id))
+  const test = row.later.check
+  if (test) $('track').value = test.offset[0] ?? test.gained[0]?.id ?? test.lost[0]?.id ?? ''
 }
 
-function draw(key, self, view, options) {
+function draw(key, self, view, options, estimate) {
   const field = $(key + '-field')
   field.replaceChildren()
   function shape(tag, attrs, title) {
@@ -42,6 +44,10 @@ function draw(key, self, view, options) {
   shape('circle', { class: 'lines', cx: 0, cy: 0, r: 9.15 })
   for (const side of [-1, 1]) shape('path', { class: 'lines', transform: 'scale(' + side + ',1)',
     d: 'M52.5 -20.16H36V20.16H52.5 M52.5 -9.16H47V9.16H52.5 M52.5 -3.66H54V3.66H52.5' })
+  if (estimate != null) {
+    const x = self.team ? -estimate : estimate
+    shape('line', { class: 'estimate', x1: x, x2: x, y1: -34, y2: 34 }, 'Estimated offside line')
+  }
   const fresh = view.others.filter(p => p.age === 0)
   const mates = fresh.filter(p => p.team === self.team).length
   for (const p of view.others) {
@@ -65,16 +71,39 @@ function draw(key, self, view, options) {
     if (options && subject.team === self.team) detail += options.includes(track) ? ' Eligible for a pass.' : ' Outside the options.'
     status.textContent = detail
   } else status.textContent = track ? 'No current or remembered position.' : ''
-  $(key + '-label').textContent = 'In sight now (' + mates + ' teammates, ' + (fresh.length - mates) + ' rivals).'
+  const line = estimate == null ? '' : ' Estimated line ' + estimate.toFixed(2) + ' m past halfway.'
+  $(key + '-label').textContent = 'In sight now (' + mates + ' teammates, ' + (fresh.length - mates) + ' rivals).' + line
   $(key + '-options').textContent = options ? (options.length ? 'Eligible shirts include ' + list(options) + '.' : 'No eligible teammates.') :
     'The decision to look comes after this observation.'
+}
+
+function evidence(note, check) {
+  const why = { teammate: 'The teammate records alone explain this change.',
+    defender: 'The defender records alone explain this change.',
+    both: 'Both updates were needed.', either: 'Either update was enough.' }
+  const where = { eligible: 'Passed both checks.', close: 'Too close.', beyond: 'Beyond the line.' }
+  note.append(text('h3', 'Check against the pitch'),
+    text('p', 'The actual line was ' + check.line.actual.toFixed(2) +
+      ' m past halfway at this instant. The chooser needs at least 2 m from the ball and an onside position. ' +
+      'A real pass is judged at the strike.'))
+  for (const [kind, items] of [['Gained', check.gained], ['Lost', check.lost]]) {
+    for (const item of items) {
+      const row = document.createElement('p')
+      row.append(text('strong', kind + ' ' + label(item.id) + '. '), why[item.update] + ' ',
+        'The player was ' + item.metres.toFixed(2) + ' m from the ball and ' + Math.abs(item.forward).toFixed(2) +
+        (item.forward < 0 ? ' m behind halfway. ' : ' m past halfway. '), where[item.position])
+      note.append(row)
+    }
+  }
+  for (const id of check.offset) note.append(text('p', 'The updates cancelled for ' + label(id) +
+    '. A single update changed eligibility, but using both left it unchanged.'))
 }
 
 function compare(row) {
   const snap = row[at]
   const initial = at === 'start'
   for (const key of modes) draw(key, initial ? row.self : snap.self, initial ? snap : snap[key],
-    initial ? null : snap.delta.candidates[key])
+    initial ? null : snap.delta.candidates[key], snap.check?.line[key])
   const note = $('difference')
   if (initial) {
     note.replaceChildren(text('strong', 'Both receivers have the same information.'),
@@ -86,6 +115,7 @@ function compare(row) {
   note.replaceChildren(text('strong', 'Eligible outlets, ' + trade(options) + '.'),
     text('p', 'Shirt numbers gained (' + list(options.gained) + ') and lost (' + list(options.lost) + ').'),
     text('p', 'Fresh rival sightings, ' + trade(rivals) + '. Fresh teammate sightings, ' + trade(mates) + '.'))
+  if (snap.check) evidence(note, snap.check)
 }
 
 const endpoints = { pass: 'Pass strike', other: 'Another player intervened', differentKick: 'Different kick',
@@ -147,6 +177,11 @@ const examples = [
   ['Direct reception', r => r.glance.direct || r.parent.direct],
   ['Lost outlet', r => r.later.delta.options.lost.length],
 ]
+if (cases[0].later.check) examples.unshift(
+  ['Defender update', r => r.later.check.gained.some(o => o.update === 'defender' && o.sighting === 'both')],
+  ['Both updates', r => r.later.check.gained.length === 1 && r.later.check.gained[0].update === 'both'],
+  ['Updates cancel', r => r.later.check.offset.length],
+)
 for (const [title, match] of examples) {
   const button = text('button', title)
   button.value = cases.findIndex(match)
