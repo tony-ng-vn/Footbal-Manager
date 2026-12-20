@@ -1,22 +1,19 @@
-# Match Lab handoff for the character and UI session
+# Match Lab viewing and integration checks
 
-You now own the full game UI, including Match Lab.
-Continue your character work and choose the visual direction.
-The previous presentation session has finished.
-Its [viewer](https://github.com/tony-ng-vn/Footbal-Manager/pull/22) through [playback benchmark](https://github.com/tony-ng-vn/Footbal-Manager/pull/27) changes are on main.
-A [paste-ready prompt](match-lab-prompt.md) is available for the receiving session.
+Use the [handoff](HANDOFF.md) for ownership and the [bootstrap prompt](match-lab-prompt.md) when joining ongoing work.
+The [viewer](https://github.com/tony-ng-vn/Footbal-Manager/pull/22) through [playback benchmark](https://github.com/tony-ng-vn/Footbal-Manager/pull/27) established this workflow.
 
 ## Watch the same minute
 
-Fetch `origin/main` and compare it with your branch while preserving your local changes.
+Compare your published head with the current main while preserving your local changes.
 In Bash, source `cloud/env.sh` from the repo root and run `npm run dev` if needed.
 Use the existing Match Lab server.
 
-| Path | What to look for on build `3f96a6d` |
+| Path | Check on build `18497c1` |
 | --- | --- |
-| `/?seed=42` | Six players, two goals, one independent ball. The 60-second match starts automatically. Amber wins 1-0. |
-| `/?seed=42&tick=916&player=home-8` | Amber #8 chooses to shoot at 45.80 seconds. Step forward once to see recovery. |
-| `/?seed=42&tick=929&player=home-8&event=67&camera=Tactical` | The goal and Cobalt kickoff share a tick. Next event selects the kickoff without moving time. |
+| `/?seed=42` | Six players and one ball complete a minute at 1-1. |
+| `/?seed=42&tick=326&player=away-8` | Away 8 chooses to shoot at 16.30 seconds. |
+| `/?seed=42&tick=337&player=away-8&event=30&camera=Tactical` | Next event moves from the goal to kickoff at the same tick. |
 
 Share the commit with each frame link.
 Scores and event numbers can change with the simulation.
@@ -37,18 +34,25 @@ Scores and event numbers can change with the simulation.
 
 ## Connect the new character
 
-Find `new Cast({ playersOnly: true })`, `cast.group` and `cast.update(pose)` in [scene.ts](../src/match-view/scene.ts).
-Other modes still use the [temporary cast](../src/players.ts).
+At `18497c1` the 3v3 scene still uses the temporary cast.
+Check [the existing integration branch](https://github.com/tony-ng-vn/Footbal-Manager/commit/6f6dba1e381267eb5eaf1a518bfcfe09b0e4349f) before starting new scene work.
+Use the [existing adapter](../src/body/match.ts) at the player group in [scene.ts](../src/match-view/scene.ts).
+[Body Lab](body-lab.md) owns the rig, motion data, export process and recording credits.
+The runtime uses a generated skinned mesh and local action samples.
+The GLBs and Blender file are exports.
+Show an explicit, recoverable failure if required motion is missing.
+Keep the overhead map available without WebGL and preserve the same independent ball and match controls.
 
 - Reuse instances by player ID.
   Pitch `(x, y)` in metres maps to Three.js `(x, 0, y)`.
-  The current mesh faces +x at rest and uses yaw `-facing`.
+  The [temporary mesh](../src/players.ts) faces +x at rest and uses yaw `-facing`.
   Account for your rig's forward axis once.
 - Derive poses from replay time, speed, facing and recorded boot state so backward seeks reproduce the same motion.
   The effective boot describes a contact point.
   The scene already draws one slightly enlarged ball.
-- Session 1 owns movement, AI, contacts, scoring and restarts.
-  Keep animation cosmetic and coordinate any new simulation fields with Session 1.
+- Preserve the physics events and optional frame impacts when drawing between observations.
+  Coordinate additional replay data with the physics and integration owners.
+  Keep the sandbox controller out of match playback.
 
 ## Preserve the recording
 
@@ -61,7 +65,7 @@ Step back to see the preceding decision.
 
 ## Check the handoff
 
-Run `npm test`, `npm run build` and `npm run test:browser`.
+Run `npm test`, `npm run build`, `npm run test:browser` and `npm run test:body`.
 Set `GAME_CHROMIUM` to a local Chromium executable if needed.
 Update [browser test selectors](../tests/browser.mjs) alongside a redesign.
 Check desktop and phone playback, a crowded touch, a goal, backward seeking and replay exit.
