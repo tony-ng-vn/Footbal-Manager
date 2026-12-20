@@ -79,7 +79,7 @@ export const simulate: Simulate = ({ seed, seconds = 60, brains, motor }) => {
     const intents = players.map((p, i) => decide[i]({
       tick, self: { ...p }, others: players.filter(q => q !== p).map(q => ({ ...q })),
       ball: { x: position.x, y: position.y, vx: velocity.x, vy: velocity.y },
-      restrictedPlayer, recovering: spent.has(i),
+      restrictedPlayer, recovering: spent.has(i), bootSwing: boots[i].swing,
       justTouched: last?.player === p.id && time - last.time < .35, restart: copyRestart(restart)
     }))
     frames.push({ tick, score: [...score], control, restart: copyRestart(restart), ball: { ...position },

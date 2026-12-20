@@ -8,7 +8,10 @@ import { makeSensor, roll } from './perception/sight.ts'
 type Ball = NonNullable<Belief['ball']>
 type Seen = Belief['others'][number]
 type Kick = { action: 'shoot' | 'carry' | 'pass', aim: Point, swing: number, reason: string }
-type Options = { observe?: (belief: Belief) => void, adapt?: boolean }
+// At the onset of a swing, the player can keep moving without powering the
+// boot yet. Reconsidering also drops the old aim for the next observation.
+export type Release = (view: Belief, plan: Intent) => 'go' | 'delay' | 'reconsider'
+type Options = { observe?: (belief: Belief) => void, adapt?: boolean, release?: Release }
 const plantDistance = .96
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
 const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
@@ -174,7 +177,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Int
   return { ...kick, facing, target }
 }
 
-export function makeBrain(support: Support, { observe, adapt = true }: Options = {}): Brain {
+export function makeBrain(support: Support, { observe, adapt = true, release }: Options = {}): Brain {
   return () => {
     const look = makeSensor()
     const readRuns = adapt ? makeRunReader() : undefined
@@ -254,9 +257,21 @@ export function makeBrain(support: Support, { observe, adapt = true }: Options =
       }
       return intent
     }
+    let requesting = false
     return sight => {
       const belief = look(sight)
-      const intent = decide(belief)
+      let intent = decide(belief)
+      // An unspent, cancelled swing can still power a strike. Its effect
+      // cannot be attributed to a fresh choice between kicking and waiting.
+      if (release && !requesting && !sight.bootSwing && !belief.restart && !belief.recovering && intent.swing > 0) {
+        const choice = release(structuredClone(belief), structuredClone(intent))
+        if (choice !== 'go') {
+          if (choice === 'reconsider') commitment = undefined
+          intent = { ...intent, action: 'hold', swing: 0, reason: choice === 'reconsider'
+            ? 'Keep moving and look again before choosing a kick.' : 'Approach without starting the swing yet.' }
+        }
+      }
+      requesting = intent.swing > 0
       if (observe) observe(structuredClone(belief))
       return intent
     }

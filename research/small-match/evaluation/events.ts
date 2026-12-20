@@ -22,7 +22,7 @@ export const sides = (): [Stats, Stats] => [teamStats(), teamStats()]
 
 // A control after a deflection can be useful without being a direct pass.
 // Only one attempt can be open, even when two strikes occur in the same tick.
-function possessions(teams: Stats[]) {
+export function possessions(teams: Stats[]) {
   let settled: Team | undefined
   let pass: MatchEvent | undefined
   let first: MatchEvent | undefined
