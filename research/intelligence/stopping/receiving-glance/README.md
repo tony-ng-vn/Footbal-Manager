@@ -104,3 +104,16 @@ One low-priority worker on macOS arm64 took 155.42 s including tests, using 151.
 A clean run including the report took 198.83 s (178.11 CPU seconds).
 The raw trace, summary and HTML matched byte for byte.
 No training or validation and no reserved matches were used.
+
+## Which observations change a passing option?
+
+Use the same pilot trace to distinguish a changed teammate record from a change to the estimated offside line.
+The [follow-up](options/README.md) reuses the same trajectories.
+It does not run any new receiving policy.
+Fetch the comparison code if missing.
+Replace PATH/TO with the folder printed by the pilot.
+
+```sh
+git fetch --no-tags --no-write-fetch-head --refmap= origin 87b95e0dd84beaa79ef53ba926f3184ca113627f
+bash research/intelligence/stopping/receiving-glance/reproduce.sh --options PATH/TO/openings.jsonl
+```
