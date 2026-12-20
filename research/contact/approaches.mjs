@@ -10,8 +10,9 @@ import { comparison } from './comparison.mjs'
 import { goalTrial } from './goal.mjs'
 
 const mode = process.argv[2], panel = process.argv[3]
-assert(['turn','pace'].includes(panel))
+assert(['turn','pace','cut'].includes(panel))
 const { run,make,strikeUsesTravel } = await comparison(mode)
+const { simulate } = await import('../../src/small-match/engine.ts')
 const digest = v=>hash('sha256',JSON.stringify(v))
 const magnitude = v=>Math.hypot(v.x,v.y,v.z??0)
 
@@ -20,6 +21,10 @@ function* starts() {
     for (const swing of [7,9,12]) for (const on of [.05,.2,.4,.55])
       for (const turn of [0,-6,6]) for (const offset of [0,.25,1.5])
         yield { swing,on,turn,offset,pace:2,approach:0 }
+  } else if (panel==='cut') {
+    for (const on of [.15,.30]) for (const turn of [-14,14])
+      for (const pace of [1.45,2.75,4.2]) for (const approach of [-27,16])
+        for (const offset of [0,-.33,.33,1.5]) yield { swing:9.75,on,turn,offset,pace,approach }
   } else {
     for (const swing of [8.1,10.5,11.75]) for (const on of [.1,.35])
       for (const pace of [.7,3.2,4.6]) for (const approach of [-19,0,23])
@@ -60,7 +65,8 @@ function exercise({ swing,on,turn,offset,pace,approach },count,reverse=false) {
       return boots
     }
   }
-  const { replay,rows,hits } = run({ options,from },{ keep:()=>count===2 })
+  // The engine advances the supplied runners in place.
+  const { replay,rows,hits } = run({ options,from:structuredClone(from) },{ keep:()=>count===2 })
   const exit = replay.events.find(e=>['out','goal','offside'].includes(e.kind))
   const active = hits.filter(h=>!exit || h.time<=exit.time)
   if (strikeUsesTravel) assert(active.every(h=>h.mismatch===0))
@@ -72,6 +78,22 @@ function exercise({ swing,on,turn,offset,pace,approach },count,reverse=false) {
   const check = { path:digest(paths.slice(0,length)), full:digest(paths), exit,
     order:digest(active.map(({ index,...h })=>h)) }
   if (count!==2) return check
+
+  // A 20 Hz pose alone cannot restart a turn in progress. Check the
+  // continuation using the trial's own motor state, outside the replay.
+  if (panel==='cut' && mode==='run-body') {
+    const gait = new Map(), strokes = new Map()
+    let split
+    const again = simulate({ ...options,motor:()=>make(gait,strokes) },{ from,before(state) {
+      if (!split && Math.abs(gait.get(passer)?.rate)>1e-6 && strokes.has(passer))
+        split = structuredClone({state,gait,strokes})
+    }})
+    assert.deepEqual(again,replay)
+    assert(split)
+    const tail = simulate({ ...options,motor:()=>make(split.gait,split.strokes) },{ from:split.state })
+    assert.deepEqual(tail.frames,replay.frames.slice(split.state.tick))
+    assert.deepEqual(tail.events,replay.events.slice(split.state.eventCount))
+  }
 
   const heading = (approach+turn)*Math.PI/180
   const fx = cos(heading), fy = sin(heading)
@@ -89,6 +111,12 @@ function exercise({ swing,on,turn,offset,pace,approach },count,reverse=false) {
   if (own) {
     const p = rows[h.step].players[i], v = h.outgoing.velocity
     const angle = atan2(v.y,v.x)-heading
+    if (panel==='cut') {
+      // Use the facing checked by the solver. The requested turn and the
+      // angle of the exiting ball are both different measurements.
+      stats.normalDot = h.normal.x*cos(p.facing)+h.normal.y*sin(p.facing)
+      stats.normalSpeed = h.normal.x*h.travel.x+h.normal.y*h.travel.y
+    }
     Object.assign(stats,{ stage:phases[h.step],plant:h.plant,prepared:h.prepared,
       root:p.vx*fx+p.vy*fy,travel:magnitude(h.travel),used:magnitude(h.response),
       forward:h.response.x*fx+h.response.y*fy,mismatch:h.mismatch,gap:h.gap,
