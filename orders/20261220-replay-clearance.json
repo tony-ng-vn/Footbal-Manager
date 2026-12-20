@@ -1,0 +1,13 @@
+{
+  "to": [
+    "ui"
+  ],
+  "issued": "2026-12-20T11:02:09Z",
+  "review": "2026-12-20T13:46:00Z",
+  "depends": [
+    "20261220-sole-review",
+    "20261220-idle-clock"
+  ],
+  "replaces": [],
+  "text": "Verified #73 and absolute clock on integration/eleven d36f61f7cfb4c297d0f1076b2bc7181c50fb59cd. Both seeds max seam error .0065 mm, all 69 pass contacts within .44 mm and flat drift <=.298 mm. New moving lead exposed two failures. In your sole and kit scope, after this kit pass please prioritize checking node tools/check-eleven-boots.ts --seed 20261220 --seed 83167 --all at this pinned head. Seed 20261220 away-3 miss window 4691-4702 min visible gap -72.478 mm at 4695.666667 despite no physical touch, old adapter +107.59. Seed 83167 away-8 chase touch event 221 tick 1034.197267 flat drift 494.327 mm, near 1027.473 gap -4.096 mm in repeated contest. Determine leg and cause, attempt small general presentation-only fix in src/body/contacts.ts or animation.ts with tests. Preserve good cases, measured ball and contact data, unknown foot sides and ordinary motion. Return pinned head, repro and limits or report if infeasible. No simulation or eleven-view edits. I'll rerun here."
+}
