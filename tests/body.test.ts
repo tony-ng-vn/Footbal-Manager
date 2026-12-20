@@ -213,6 +213,25 @@ test('a running touch arrives at the recorded swing speed and releases with the 
   assert(toe(12,dt)>front+.1)
 })
 
+test('a long step releases the straight knee progressively as the sole lifts', () => {
+  const actor = player()
+  const p = initialWorld(motion).player
+  const stride = { ...p, support:[{weight:.8, heading:p.facing}] }
+  // A 43 cm step puts the next ankle just beyond the leg's reach.
+  const boot = stride.boots[0]
+  boot.ankle.y += .43
+  const knee = actor.joints.LeftLeg.quaternion
+  actor.pose(stride)
+  const start = knee.clone(), last = knee.clone()
+  for (let mm=2;mm<=32;mm+=2) {
+    boot.clearance = mm/1000
+    actor.pose(stride)
+    assert(knee.angleTo(last)<Math.PI/36, 'knee jumped at '+mm+' mm')
+    last.copy(knee)
+  }
+  assert(knee.angleTo(start)>Math.PI/18)
+})
+
 function plantedLeft(actor: Animator) {
   const {LeftFoot,LeftToeBase} = actor.joints
   assert(Math.abs(soleHeight('Left',LeftFoot,LeftToeBase))<.002)
