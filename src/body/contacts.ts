@@ -58,7 +58,7 @@ function smooth(x: number) {
 // A recorded plant is a gait hint. Anchor the middle of each moving step in
 // pitch coordinates so a direct seek gets the same pose as forward playback.
 const transferTicks = .19*TICK_HZ
-const halfStance = .115
+const halfStance = .115, stepLift = .041
 type Step = {
   foot: number, x: number, y: number, heading: number
   first: number, last: number, reach: number
@@ -275,6 +275,21 @@ function separateFeet(p: MatchPose) {
   a.y -= left*offset*c
   b.x -= right*offset*s
   b.y += right*offset*c
+
+  // When the ankles cannot pass side by side, let the leading heel
+  // clear the planted toe. Lifting straight up can clip the shin.
+  if (room<=limit) return
+  const front = ahead>0 ? 1 : 0, lead = Math.abs(ahead)
+  const gap = Math.hypot(width+offset*(left+right),Math.max(0,lead-sole[2][2]))
+  const boot = p.boots[front], h = boot.clearance
+  // Start the arc once the lead exceeds the heel's half-width.
+  const passing = smooth((lead-sole[1][0])/toeRadius)
+  const rise = passing*Math.max(0,.10-h)*smooth((h-.003)/stepLift)
+    *smooth((room-limit)/halfStance)*smooth((stance-gap)/limit)
+    *smooth(1-p.boots[1-front].clearance/.015)*(1-(p.contact?.weight ?? 0))
+  boot.clearance += rise
+  boot.ankle.x += rise*c
+  boot.ankle.y += rise*s
 }
 
 export function contacts(id: string, frames: Snapshot[], impacts: Impacts) {
@@ -434,7 +449,7 @@ export function contacts(id: string, frames: Snapshot[], impacts: Impacts) {
         if (w>0) {
           foot.ankle.x += w*(step.x-x)
           foot.ankle.y += w*(step.y-y)
-          foot.clearance += .041*lift(weight)*available-w*low
+          foot.clearance += stepLift*lift(weight)*available-w*low
           load += w
           heading += w*wrap(step.heading-heading)/load
         }
