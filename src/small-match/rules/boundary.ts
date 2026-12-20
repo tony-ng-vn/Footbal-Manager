@@ -1,0 +1,49 @@
+import { RADIUS, type Vec } from '../../physics/types.ts'
+import { field, type Point, type Restart, type Team } from '../model.ts'
+
+export type Placement = Omit<Restart, 'taker'>
+export type Exit = {
+  fraction: number
+  position: Point
+  kind: 'out' | 'goal'
+  team: Team
+  next: Placement
+}
+
+const end = field.length / 2
+const side = field.width / 2
+
+export function kickoff(team: Team): Placement {
+  return { kind: 'kickoff', team, spot: { x: 0, y: 0 } }
+}
+
+function beyond(a: number, b: number, line: number) {
+  return Math.abs(b) > line + RADIUS ? (Math.sign(b) * (line + RADIUS) - a) / (b - a) : Infinity
+}
+
+// Race the two whole-ball crossings along the same short chord as boot contacts.
+// Posts and crossbar bound the opening but do not model rebound in this game.
+export function firstExit(a: Vec, b: Vec, last: Team): Exit | undefined {
+  const goalLine = beyond(a.x, b.x, end)
+  const touchline = beyond(a.y, b.y, side)
+  const fraction = Math.min(goalLine, touchline)
+  if (fraction === Infinity) return
+  const x = a.x + fraction * (b.x - a.x)
+  const y = a.y + fraction * (b.y - a.y)
+  const z = a.z + fraction * (b.z - a.z)
+  const crossing = { fraction, position: { x, y } }
+  if (touchline < goalLine) {
+    // Small-sided kick-ins replace throws. A diagonal exit can be past the corner flag.
+    const spot = { x: Math.max(-end, Math.min(end, x)), y: Math.sign(y) * side }
+    return { ...crossing, kind: 'out', team: last, next: { kind: 'kick-in', team: last ? 0 : 1, spot } }
+  }
+  const attack = x > 0 ? 0 : 1
+  const defend = attack ? 0 : 1
+  if (Math.abs(y) + RADIUS <= field.goalWidth / 2 && z + 2 * RADIUS <= field.goalHeight) {
+    return { ...crossing, kind: 'goal', team: attack, next: kickoff(defend) }
+  }
+  const next: Placement = last === defend
+    ? { kind: 'corner', team: attack, spot: { x: Math.sign(x) * end, y: y < 0 ? -side : side } }
+    : { kind: 'goal-kick', team: defend, spot: { x: Math.sign(x) * (end - 3), y: 0 } }
+  return { ...crossing, kind: 'out', team: last, next }
+}
