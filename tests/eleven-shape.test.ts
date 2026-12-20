@@ -306,3 +306,25 @@ test('a first defender can step in from the inside when the touchline cuts off t
     assert(edge < approach(0) - 1, 'close by at least a step when the outside route is blocked')
   }
 })
+
+test('limited onside space preserves different support depths in a wide attack', () => {
+  for (const sign of [-1, 1] as const) for (const number of [9, 8]) {
+    function offer(depth: number) {
+      const plan = structuredClone(intensity)
+      plan.roles.find(r => r.number === number)!.attack[0] = depth
+      const decide = squadBrain(0, sign, regulation, plan, new Map())()
+      const self = { ...runner(0, number, 24 * sign, 0), facing: sign === 1 ? 0 : Math.PI }
+      const others = [runner(0, 2, 37 * sign, 31 * sign),
+        runner(1, 4, 42 * sign, 13 * sign), runner(1, 5, 46 * sign, 6 * sign)]
+      let intent
+      for (let tick = 0; tick < 2 * TICK_HZ; tick++) {
+        intent = decide({ tick, self, others, justTouched: false, ball: { x: 37 * sign, y: 30 * sign, vx: 0, vy: 0 } })
+      }
+      assert.equal(intent!.action, 'support')
+      return sign * intent!.target.x
+    }
+    const drop = offer(.29), advanced = offer(.57)
+    assert(advanced <= 42)
+    assert(advanced > drop + 3, 'the deeper option still leaves room to receive on a different line')
+  }
+})

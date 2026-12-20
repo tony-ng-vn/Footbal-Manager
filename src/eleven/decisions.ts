@@ -251,8 +251,8 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
   const weight = readControl(phase, view, ally, enemy)
   const attacking = phase.attacking
   const kickoff = restart?.kind === 'kickoff'
-  const anchor = (axis: 0 | 1) => kickoff ? role.home[axis]
-    : role.defend[axis] + weight * (role.attack[axis] - role.defend[axis])
+  const anchor = (axis: 0 | 1, slot = role) => kickoff ? slot.home[axis]
+    : slot.defend[axis] + weight * (slot.attack[axis] - slot.defend[axis])
   const forward = sign * ball.x
   const back = ['back', 'invert', 'overlap', 'pivot'].includes(role.duty)
   // Anchor the block around play, with less displacement for the last line.
@@ -296,6 +296,16 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
     // Once the ball is away, let the usual pursuit and runs take over.
     const travelling = sign * ball.vx > 3 && ally > 2
     const line = offside && !travelling ? readLine(view, sign) : undefined
+    // If space ahead of the block is short, fit the forward part of
+    // the formation into it. Clamping everyone separately puts a deeper
+    // outlet level with the last runner. Keep the coach's drop in metres.
+    const depth = anchor(0)
+    if (depth > 0) {
+      const room = Math.max(0, (line ?? half) - 1 - slide * forward - plan.line)
+      let front = depth
+      for (const slot of plan.roles) front = Math.max(front, anchor(0, slot))
+      x -= depth * Math.max(0, half - room / front)
+    }
     if (line !== undefined && x > line - 1) {
       x = line - 1
       tolerance = .6
