@@ -13,6 +13,49 @@ Keep the same tactical aim, actor and opening. Remove only the opponent tracks i
 
 [The motor inputs](policy.ts) use the player's body, recovery and observed ball relative to the intended target. None read the other runners. The velocity check measures sensitivity, including very small differences. It does not show whether a change would help. Neither check advances the simulation after changing the observation.
 
+## Which end is the player facing?
+
+The [frozen player's inputs](policy.ts) include the sideways part of the heading, `sin(θ)`. Facing toward goal and facing back toward midfield can give the same value. The body still has to turn before it can swing.
+
+[Hold the opening observation fixed](heading.ts) and replace only the heading with `π − θ`. This reverses the lengthwise component while keeping the sideways component. A 90° turn is a separate sensitivity check. Compare target coordinates, both components of requested direction and swing speed to 1e−8 apiece. This probes the existing observation. It makes no claim about what a player would see after turning.
+
+| Previously seen starts on b029c82 | Requests | Changed on reflection | Changed at 90° | Already preparing or swinging | Swing began only in original / only in reflection / both / neither |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1450–1473 | 175 | 0 | 175 | 33 | 80 / 24 / 0 / 38 |
+| 6045000–6045063 | 459 | 0 | 459 | 66 | 205 / 79 / 0 / 109 |
+
+The largest request difference on reflection was below 3.56e−15. For the last column, exclude preloaded legs, clone the actual gait twice and apply the **same original request** for 100 ms (12 physics steps). Measure whether swing speed ever rises above zero. The body moves alone, with no ball or other runners. At seed 6045000, tick 52, away 7 asked for 12 m/s. The original leg reached 1 m/s and the reflected leg stayed at zero. In the actual play this player did not touch the ball first. A prepared leg alone cannot establish contact.
+
+For context, the **untouched** 459 replays reproduced all prior opening IDs and all four flags. Group by the player's actual starting direction. The first two outcome columns count only the first contact in play during the learned plan. The last two allow the rest of the 4.8 s observation, including a return to ordinary control.
+
+| Facing | Starts | First touch during plan | Of those, powered | First touch over window | Direct goal |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Own end | 124 | 37 | 5 | 55 | 4 |
+| Attacking end | 335 | 156 | 132 | 178 | 58 |
+
+The groups need not match in pressure, ball speed or distance. A player may reasonably want the same final direction from either stance. These results identify information the motor lacks. They do not estimate goals gained by adding it. No altered body played out a shot. All starts were already exposed. The two runs used one low-priority CPU for 15.7 and 38.9 CPU seconds, 15.8 and 39.2 seconds elapsed. No training or live changes.
+
+<details>
+<summary>Reproduce the heading check</summary>
+
+```bash
+source cloud/env.sh
+lab=research/intelligence/finishing-004
+export FINISHING_REV=b029c82a1bc9d2193959f70e5de95588d8360aa8
+nice -n 19 node --import "./$lab/snapshot.mjs" "$lab/heading.ts"
+nice -n 19 node --import "./$lab/snapshot.mjs" "$lab/heading.ts" --archive | node --input-type=module -e '
+import {readFileSync} from "node:fs"
+const {originals, ...summary} = JSON.parse(readFileSync(0, "utf8"))
+console.log(summary)
+for (const own of [true, false]) {
+  const rows = originals.filter(r => (r.forward < 0) === own)
+  const totals = ["hit", "powered", "first", "direct"].map(k => rows.filter(r => r[k]).length)
+  console.log(own ? "own" : "attack", rows.length, ...totals)
+}'
+```
+
+</details>
+
 ## Was the situation missing from practice?
 
 The [published recording](https://github.com/tony-ng-vn/Footbal-Manager/tree/95fe0836eb9194ff941a1879139892b937703212) starts the rebound excerpt at match tick 1844. At tick 1850 (92.500 s) away 7 requested a shot. Compare positions at that moment with the 1,383 original practice openings from 192 small matches, games 6041000–6041191. Use pitch coordinates in metres. Physical positions here describe the setup. They are never supplied to the motor in place of observations.
