@@ -1,3 +1,4 @@
+import { sin, cos } from '../angles.ts'
 import { TICK_HZ } from '../../types.ts'
 import type { Belief, Point, Runner, Sight } from '../model.ts'
 
@@ -30,7 +31,7 @@ export function makeSensor(): (sight: Sight) => Belief {
   return ({ tick, self, others, ball: raw, restart, justTouched }) => {
     if (restart && !restarting) runners.clear()
     restarting = !!restart
-    const fx = Math.cos(self.facing), fy = Math.sin(self.facing)
+    const fx = cos(self.facing), fy = sin(self.facing)
     // The useful peripheral field narrows as the observer accelerates.
     const cutoff = -.35 + .07 * Math.hypot(self.vx, self.vy)
     function visible(p: Point) {

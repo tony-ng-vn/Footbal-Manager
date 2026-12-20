@@ -1,3 +1,4 @@
+import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { field, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { makeRunReader } from './perception/runs.ts'
@@ -8,10 +9,10 @@ type Seen = Belief['others'][number]
 type Kick = { action: 'shoot' | 'carry' | 'pass', aim: Point, swing: number, reason: string }
 type Options = { observe?: (belief: Belief) => void, adapt?: boolean }
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
-const angle = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x)
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
+const wrap = (a: number) => atan2(sin(a), cos(a))
 const shift = (a: Point, direction: number, metres: number) =>
-  ({ x: a.x + metres * Math.cos(direction), y: a.y + metres * Math.sin(direction) })
+  ({ x: a.x + metres * cos(direction), y: a.y + metres * sin(direction) })
 const clamp = (x: number, limit: number) => Math.max(-limit, Math.min(limit, x))
 const inside = (p: Point, margin = .8) =>
   ({ x: clamp(p.x, field.length / 2 - margin), y: clamp(p.y, field.width / 2 - margin) })
@@ -119,7 +120,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Int
   // Run around the ball when the straight route would make contact from
   // the wrong side. Approach the last few centimetres along the swing line.
   const around = Math.abs(turn) > 1 && d < 2
-  const across = Math.abs(d * Math.sin(turn))
+  const across = Math.abs(d * sin(turn))
   const linedUp = !around && Math.abs(turn) < .5 && across < .2
   const target = around ? shift(ball, bearing + clamp(turn, .9), -.94)
     : shift(ball, facing, linedUp ? -.48 : -.84)
@@ -131,7 +132,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Int
   if (needRunUp) {
     // A dead ball gives us time to back up. Account for momentum while
     // planting and accelerating the boot, including a run past the spot.
-    const closing = self.vx * Math.cos(bearing) + self.vy * Math.sin(bearing)
+    const closing = self.vx * cos(bearing) + self.vy * sin(bearing)
     const prepare = .05 + kick.swing / 60
     if (d < .78 + Math.max(0, closing) * prepare || Math.abs(wrap(self.facing - facing)) > .2 || across > .09) {
       return { action: 'chase', target: shift(ball, facing, -.96), facing, aim: kick.aim, swing: 0,
@@ -173,9 +174,9 @@ export function makeBrain(support: Support, { observe, adapt = true }: Options =
           return { action: 'hold', facing: bearing, target: { x: self.x, y: self.y }, swing: 0,
             reason: 'Recover balance after contact.' }
         }
-        const incoming = -(Math.cos(bearing) * ball.vx + Math.sin(bearing) * ball.vy)
+        const incoming = -(cos(bearing) * ball.vx + sin(bearing) * ball.vy)
         if (speed > 1.5 && incoming > .5 * speed) {
-          const course = Math.atan2(ball.vy, ball.vx)
+          const course = atan2(ball.vy, ball.vx)
           return { action: 'receive', facing: course + Math.PI, target: inside(shift(me.point, course, .5), 0), swing: 0,
             reason: `Meet the incoming ball in about ${me.time.toFixed(1)} s with a soft foot.` }
         }

@@ -1,3 +1,4 @@
+import { sin, cos } from '../angles.ts'
 import { advance } from '../../physics/motion.ts'
 import { magnitude } from '../../physics/shot.ts'
 import { impact } from '../../physics/strike.ts'
@@ -20,6 +21,8 @@ type Feet = { start: Boot[], end: Boot[], spent: Set<number> }
 function travel(ball: Ball, duration: number) {
   const next = { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
   advance(next, turf, duration)
+  // Turf spin decay uses the runtime exponential.
+  next.spin.z = Math.fround(next.spin.z)
   return next
 }
 
@@ -71,18 +74,25 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       const distance = Math.hypot(nx, ny)
       if (!distance) continue
       const normal = { x: nx / distance, y: ny / distance, z: 0 }
-      const fx = Math.cos(p.facing), fy = Math.sin(p.facing)
+      const fx = cos(p.facing), fy = sin(p.facing)
       // Use the achieved swing, including its wind-down. A glancing or unplanted
       // boot can still deflect a live ball at its actual translation speed.
       const strike = boot.plant !== 0 && boot.swing > 0 && !spent.has(i) &&
-        Math.cos(command.facing - p.facing) >= Math.cos(.2) &&
-        normal.x * fx + normal.y * fy >= Math.cos(.6)
+        cos(command.facing - p.facing) >= cos(.2) &&
+        normal.x * fx + normal.y * fy >= cos(.6)
       if (restart && !strike) continue
       const swing = Math.min(12, boot.swing)
       const touched = strike
         ? impact(at, { x: swing * fx, y: swing * fy, z: 0 }, normal)
         : impact(at, { x: dx / DT, y: dy / DT, z: 0 }, normal, .31, .08)
       if (!touched || (restart && !inward(restart.spot, at.velocity))) continue
+      // Three-component slip norms can differ in their last bit between
+      // runtimes. Commit the impulse once at single precision.
+      for (const v of [at.velocity, at.spin]) {
+        v.x = Math.fround(v.x)
+        v.y = Math.fround(v.y)
+        v.z = Math.fround(v.z)
+      }
       first = u
       hit = { ball: at, index: i, strike }
     }
@@ -102,7 +112,7 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
     restart = undefined
     const { x, y } = ball.position
     contacts.push({ index: hit.index, fraction: elapsed, kind: hit.strike ? 'strike' : 'touch',
-      position: { x, y }, speed: magnitude(ball.velocity) })
+      position: { x, y }, speed: Math.fround(magnitude(ball.velocity)) })
   }
   return { ball, contacts }
 }
