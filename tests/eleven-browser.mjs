@@ -440,8 +440,14 @@ function observe({ tick, self, others, ball }) {
 }
 
 const changes = [], hits = []
-let index = 0, last
+let index = 0, last, anchor
 for (const { frame, events, frameHits, changes: commands } of match(fixture, { seconds: recording.end / TICK_HZ, observe })) {
+  // Identical replays can both be stuck. Flag a live ball confined to a
+  // single stride for 15 seconds, well beyond a normal wait to play it.
+  if (frame.restart) anchor = undefined
+  else if (!anchor || Math.hypot(frame.ball.x - anchor.x, frame.ball.y - anchor.y) > .6)
+    anchor = { tick: frame.tick, x: frame.ball.x, y: frame.ball.y }
+  else assert(frame.tick - anchor.tick < 15 * TICK_HZ, 'Live ball stalled from tick ' + anchor.tick + ' on seed ' + fixture.seed)
   if (pictures.has(frame.tick)) checkPicture(frame, pictures.get(frame.tick))
   if (inspections.has(frame.tick)) checkInspector(frame, inspections.get(frame.tick))
   for (const event of events) {
