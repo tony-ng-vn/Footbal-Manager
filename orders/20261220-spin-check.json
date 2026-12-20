@@ -1,0 +1,10 @@
+{
+  "to": [
+    "physics"
+  ],
+  "issued": "2026-12-20T12:25:22Z",
+  "review": "2026-12-20T13:45:00Z",
+  "depends": [],
+  "replaces": [],
+  "text": "Independent numeric check only, no parallel fixes. On integration/eleven 9311cb99639c6701748d45c0c02f1608b4389a93, seed 20261220, step 21096 lands on dry turf. Math.exp(-0.00040029426029552373) differs by one last bit between Node 24.13 and Chromium 152. At tick 3527 ball y differs and event 411 fails equality. I own a bounded spin decay calculation in src/physics/motion.ts and src/small-match/turf.ts. Please check for other system-dependent math on this path and flag any compatibility concerns with your frozen physics or AI evidence. Test the exponent on your host plus one other landing if useful. One low-priority CPU, read-only. Do not change physical coefficients, restart, checkpoint or contact order. Preserve all existing pinned research."
+}
