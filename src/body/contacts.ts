@@ -5,6 +5,7 @@ import type { Boot, MatchEvent } from '../small-match/model.ts'
 import { actions, footWidth, type Movements } from './movement.ts'
 import { sampleBoots, wrap, type Athlete } from './controller.ts'
 import type { BallTarget } from './boots.ts'
+import { sole } from './rig.ts'
 
 type Snapshot = Frame & { boots?: Boot[] }
 export type Impacts = {
@@ -63,7 +64,18 @@ type Step = {
   first: number, last: number, reach: number
 }
 
-function footprints(id: string, frames: Snapshot[]) {
+const toeRadius = .058, bootHeight = .13, plantWidth = .155
+
+// A rounded forefoot from ankle to front studs. How far back would this
+// footprint have to move to leave room for a ball or the striking toe?
+function retreat(x: number, y: number, heading: number, radius: number) {
+  const c = Math.cos(heading), s = Math.sin(heading)
+  const ahead = x*c+y*s, side = y*c-x*s, r = radius+toeRadius
+  if (ahead<=0 || Math.abs(side)>=r) return 0
+  return Math.max(0,Math.min(.14,sole[2][2]+Math.sqrt(r*r-side*side)-ahead))
+}
+
+function footprints(id: string, frames: Snapshot[], radius: number) {
   const path = frames.map(frame => {
     const i = frame.players.findIndex(p=>p.id===id)
     const player = frame.players[i]
@@ -90,7 +102,22 @@ function footprints(id: string, frames: Snapshot[]) {
       const step = { foot:plant<0 ? 0 : 1, first:middle-span, last:middle+span, heading, reach,
         x:(a.x+b.x)/2-plant*halfStance*Math.sin(heading),
         y:(a.y+b.y)/2+plant*halfStance*Math.cos(heading) }
-      for (let j=start; j<=end; j++) at[j] = step
+      // A support inferred from cadence can land on a passing ball even
+      // when no touch occurred. Shorten that step and leave two centimetres
+      // of room while the foot rolls down into the delayed landing.
+      let back = 0
+      for (let j=start; j<=end; j++) {
+        const ball = frames[j].ball
+        const blocked = ball.z<bootHeight ? retreat(ball.x-step.x,ball.y-step.y,heading,radius+.02) : 0
+        if (blocked>0) {
+          back = Math.max(back,blocked)
+          if (j<=middle) step.first = Math.max(step.first,j+transferTicks/2)
+          else step.last = Math.min(step.last,j-transferTicks/2)
+        }
+        at[j] = step
+      }
+      step.x -= back*Math.cos(heading)
+      step.y -= back*Math.sin(heading)
     }
     start = end
   }
@@ -149,7 +176,7 @@ function sequence(id: string, frames: Snapshot[], impacts: Impacts) {
     const usePlant = e.kind==='strike' || running || (ahead && Math.abs(lateral)<.08)
     const left = boot.plant && usePlant ? boot.plant>0 : lateral<0
     const swing = e.kind === 'strike' ? lerp(boot.swing,other.swing) : 0
-    const plant = boot.plant ? {rootX,rootY,facing,start:e.time,end:e.time} : undefined
+    const plant = boot.plant ? {rootX,rootY,facing,start:e.time,end:e.time,back:0} : undefined
     return [{ time:e.time, centre:e.position, left, swing, plant,
       height:lerp(frame.ball.z,next.ball.z), x:Math.cos(angle), y:Math.sin(angle),
       rootX, rootY, facing, speed:lerp(p.speed ?? 0,q.speed ?? 0) }]
@@ -196,12 +223,57 @@ function sequence(id: string, frames: Snapshot[], impacts: Impacts) {
     if (prior) prior.end = start
     strokes.push({key,start,end:Infinity})
   }
-  return {keys,strokes}
+  type Plant = NonNullable<typeof keys[number]['plant']>
+  const transfers: { a:Plant, b:Plant, start:number, end:number }[] = []
+  for (const [i,k] of keys.entries()) {
+    const a = k.plant
+    if (!a) continue
+    // Choose one clear spot for the entire support. Re-solving its position
+    // at each impulse would tow a planted foot along with the moving ball.
+    if (k.height<bootHeight) {
+      const side = k.left ? plantWidth : -plantWidth
+      const x = k.centre.x-a.rootX+side*Math.sin(a.facing)
+      const y = k.centre.y-a.rootY-side*Math.cos(a.facing)
+      const toe = impacts.radius+toeRadius
+      a.back = Math.max(a.back,retreat(x,y,a.facing,impacts.radius),
+        retreat(x-k.x*toe,y-k.y*toe,a.facing,toeRadius))
+    }
+    const next = keys[i+1], b = next?.plant
+    if (!b || a===b || k.left!==next.left || k.swing || next.swing || next.time-k.time>=burstGap) continue
+    // One sustained challenge may outrun a single plant. Give the other
+    // foot time to step even if two impulses are only milliseconds apart.
+    const middle = (next.time+k.time)/2
+    const start = Math.max(middle-.08,(a.start+a.end)/2)
+    const end = Math.min(middle+.08,(b.start+b.end)/2)
+    if (end>start) transfers.push({a,b,start,end})
+  }
+  return {keys,strokes,transfers}
+}
+
+// Steer only the unweighted part of a stride round the opposite leg.
+// A grounded sole and the contact target keep their original positions.
+function separateFeet(p: MatchPose) {
+  const a = p.boots[0].ankle, b = p.boots[1].ankle
+  const c = Math.cos(p.facing), s = Math.sin(p.facing)
+  const ahead = (b.x-a.x)*c+(b.y-a.y)*s
+  const width = (b.y-a.y)*c-(b.x-a.x)*s
+  const load = Math.max(p.support?.[0]?.weight ?? 0,p.support?.[1]?.weight ?? 0)
+  const room = Math.max(0,.20-width)*smooth((.48-Math.abs(ahead))/.22)*smooth(load/.18)
+  if (!room) return
+  const height = .012+.013*(p.contact?.weight ?? 0)
+  const freedom = (i:number) => smooth((p.boots[i].clearance-.003)/height)
+    *(p.contact?.foot===i ? 1-p.contact.weight : 1)
+  const left = freedom(0), right = freedom(1)
+  const offset = Math.min(.14,room/Math.max(1,left+right))
+  a.x += left*offset*s
+  a.y -= left*offset*c
+  b.x -= right*offset*s
+  b.y += right*offset*c
 }
 
 export function contacts(id: string, frames: Snapshot[], impacts: Impacts) {
-  const stepAt = footprints(id,frames)
-  const {keys,strokes} = sequence(id,frames,impacts)
+  const stepAt = footprints(id,frames,impacts.radius)
+  const {keys,strokes,transfers} = sequence(id,frames,impacts)
   type Key = typeof keys[number]
   // Sample by absolute replay time. A seek, reverse step or dropped display
   // frame never starts an action or changes how long it takes.
@@ -250,7 +322,7 @@ export function contacts(id: string, frames: Snapshot[], impacts: Impacts) {
     // contact. Interpolate the two observations in the runner's frame, so
     // the correction doesn't disappear halfway between samples.
     if (previous && next && !previous.swing && !next.swing && previous.left===next.left &&
-        previous.plant===next.plant && next.time-previous.time<burstGap && previous.x*next.x+previous.y*next.y>.8) {
+        !!previous.plant===!!next.plant && next.time-previous.time<burstGap && previous.x*next.x+previous.y*next.y>.8) {
       const a = previous, b = next, t = (time-a.time)/(b.time-a.time)
       const mix = (u: number,v: number)=>u+t*(v-u)
       const x = mix(a.x,b.x), y = mix(a.y,b.y), length = Math.hypot(x,y)
@@ -268,6 +340,7 @@ export function contacts(id: string, frames: Snapshot[], impacts: Impacts) {
       fraction = start < end ? smooth((time-start)/(end-start)) : Number(time>start)
     }
     const tick = time*TICK_HZ
+    const shift = transfers.find(q=>time>=q.start && time<=q.end)
     for (const [i,foot] of p.boots.entries()) {
       const { x, y } = foot.ankle, low = foot.clearance
       let load = 0, heading = 0, free = 0
@@ -285,7 +358,7 @@ export function contacts(id: string, frames: Snapshot[], impacts: Impacts) {
           const arc = dt<0 ? .50 : .25
           const travel = arc*Math.tanh(dt*k.swing/arc)
           const bx = k.centre.x+dx+c*travel, by = k.centre.y+dy+s*travel
-          const offset = impacts.radius+.058
+          const offset = impacts.radius+toeRadius
           const w = share*smooth(1-Math.abs(dt)/release)*smooth((.95-distance)/.32)
           free += w
           // Present the part of the shoe facing the incoming ball. A side
@@ -302,12 +375,31 @@ export function contacts(id: string, frames: Snapshot[], impacts: Impacts) {
         } else if (k.plant) {
           // Transfer load only while the plant is inside the runner's
           // reach. Lift into and out of the step instead of sliding a stud.
-          const side = k.left ? .155 : -.155
-          const {rootX,rootY,start,end,facing} = k.plant
+          let {rootX,rootY,start,end,facing,back} = k.plant
+          if (shift && (k.plant===shift.a || k.plant===shift.b)) {
+            const {a,b} = shift
+            const t = smooth((time-shift.start)/(shift.end-shift.start))
+            rootX = a.rootX+(b.rootX-a.rootX)*t
+            rootY = a.rootY+(b.rootY-a.rootY)*t
+            facing = a.facing+wrap(b.facing-a.facing)*t
+            back = a.back+(b.back-a.back)*t
+            start = a.start
+            end = b.end
+            foot.clearance += share*.12*lift(t)
+          }
           const fromPlant = Math.hypot(p.x-rootX,p.y-rootY)
-          const w = share*smooth((window-Math.max(start-time,time-end))/.12)*smooth((.67-fromPlant)/.33)
-          foot.ankle.x += w * (rootX-side*Math.sin(facing)-x)
-          foot.ankle.y += w * (rootY+side*Math.cos(facing)-y)
+          // Step back and out to make room beside a cross-body touch.
+          const side = (k.left ? 1 : -1)*(plantWidth+Math.min(.175,2*back))
+          // Begin the approach while running in. Keep the moving target
+          // within reach until the foot can settle at the fixed spot.
+          const w = share*smooth((window-Math.max(start-time,time-end))/.14)*smooth((1.26-fromPlant)/.92)
+          if (fromPlant>.38) {
+            const move = (fromPlant-.38)/fromPlant
+            rootX += move*(p.x-rootX)
+            rootY += move*(p.y-rootY)
+          }
+          foot.ankle.x += w * (rootX-side*Math.sin(facing)-x-back*Math.cos(facing))
+          foot.ankle.y += w * (rootY+side*Math.cos(facing)-y-back*Math.sin(facing))
           if (w>0) {
             load += w
             heading += w*wrap(facing-heading)/load
@@ -338,6 +430,7 @@ export function contacts(id: string, frames: Snapshot[], impacts: Impacts) {
         p.support[i] = { weight:load, heading }
       }
     }
+    if (p.support) separateFeet(p)
     return !!stroke?.key.left
   }
 }
