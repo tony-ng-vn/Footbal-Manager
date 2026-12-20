@@ -14,6 +14,9 @@ export const contactDistance = RADIUS + .1
 // Translation (m/s), planted acceleration (m/s^2) and turn (rad/s).
 // Both the motor and players' estimates of reach use these upper bounds.
 export const running = Object.freeze({ speed: 6, acceleration: 9, turn: 6 })
+// Minimum planted preparation (s) and change in boot speed (m/s per second).
+export const swingLimit = Object.freeze({ prepare: .05, acceleration: 60 })
+export const windup = (swing: number) => swingLimit.prepare + swing / swingLimit.acceleration
 export type Team = Player['team']
 export type Point = { x: number, y: number }
 export type Runner = Player & { vx: number, vy: number }

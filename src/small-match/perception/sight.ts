@@ -24,6 +24,13 @@ export function roll(ball: Motion, seconds: number): Motion {
     vx: ball.vx * fraction, vy: ball.vy * fraction }
 }
 
+// A lost runner is unlikely to keep going straight for very long.
+// Account for time already extrapolated from the last sighting.
+export function projectRun<T extends Runner>(p: T, seconds: number, age = 0): T {
+  const t = Math.min(seconds, Math.max(0, .5 - age))
+  return { ...p, x: p.x + p.vx * t, y: p.y + p.vy * t }
+}
+
 export type SensorMemory = {
   runners: Map<string, Track<Runner>>
   ball?: Track<Motion>
@@ -66,9 +73,7 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
     for (const [id, { tick: then, seen }] of runners) {
       const age = (tick - then) / TICK_HZ
       if (age > 1.5) { runners.delete(id); continue }
-      // A lost runner is unlikely to keep going straight for very long.
-      const t = Math.min(age, .5)
-      belief.others.push({ ...seen, x: seen.x + seen.vx * t, y: seen.y + seen.vy * t, age })
+      belief.others.push({ ...projectRun(seen, age), age })
     }
     belief.others.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 

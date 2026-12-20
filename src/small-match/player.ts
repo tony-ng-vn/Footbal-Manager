@@ -1,12 +1,12 @@
 import { OFFSET } from '../possession.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
-import { copyIntent, contactDistance, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { copyIntent, contactDistance, running, windup, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { arrival, danger, meetingPoint, passSwing, passTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
-import { makeSensor, roll, type SensorMemory } from './perception/sight.ts'
+import { makeSensor, projectRun, roll, type SensorMemory } from './perception/sight.ts'
 import { turn, type Attention, type GazeMemory } from './perception/gaze.ts'
 
 type Ball = NonNullable<Belief['ball']>
@@ -101,6 +101,15 @@ function intercept(p: Runner, ball: Ball, field: Pitch) {
   }
 }
 
+// A lower bound for the body to arrive behind the ball and the boot
+// to wind up. The two can overlap. The motor still decides both.
+function releaseTime(self: Runner, ball: Point, kick: Kick) {
+  const facing = angle(ball, kick.aim)
+  const plant = shift(ball, facing, -OFFSET - contactDistance)
+  const turn = Math.abs(wrap(self.facing - facing)) / running.turn
+  return Math.max(arrival(self, plant, 0), turn + windup(kick.swing))
+}
+
 function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: ReadonlyMap<string, number>): Kick {
   const { self, others, restart } = belief
   const { pitch: field = small, homeDirection } = options
@@ -115,15 +124,21 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
   function consider(kick: Kick, base: number, pace: number, receiver?: Seen) {
     // There is no live challenge while turning at a dead ball.
     // The motor still has to get all the way round to the chosen side.
-    const turn = restart ? 0 : Math.abs(wrap(angle(ball, kick.aim) - approach))
-    const runner = options.timedRoutes && (receiver ?? (kick.action === 'carry' ? self : undefined))
-    const end = runner ? meetingPoint(ball, kick.aim, kick.swing, runner) : kick.aim
-    const risk = danger(rivals, ball, end, pace, runner ? kick.swing : undefined)
+    const delay = options.timedRoutes && !restart ? releaseTime(self, ball, kick) : 0
+    const start = delay ? roll(ball, delay) : ball
+    const defenders = delay ? rivals.map(p => projectRun(p, delay, p.age)) : rivals
+    const receiverAtKick = receiver && delay ? projectRun(receiver, delay, receiver.age) : receiver
+    const runner = options.timedRoutes && (receiverAtKick ?? (kick.action === 'carry' ? self : undefined))
+    const end = runner ? meetingPoint(start, kick.aim, kick.swing, runner) : kick.aim
+    const risk = danger(defenders, start, end, pace, runner ? kick.swing : undefined)
     const metres = distance(ball, kick.aim)
     const benefit = options.value?.(belief, kick, {
-      base, metres, arrival: end, seconds: runner ? passTime(distance(ball, end), kick.swing) : metres / pace, receiver
+      base, metres, arrival: end, seconds: runner ? passTime(distance(start, end), kick.swing) : metres / pace, receiver
     }) ?? base
-    const utility = benefit - .55 * turn - 5 * risk
+    // Price preparation once instead of adding a second penalty for turning.
+    // A half second lost to the approach costs roughly one open short pass.
+    const cost = restart ? 0 : options.timedRoutes ? 2 * delay : .55 * Math.abs(wrap(angle(ball, kick.aim) - approach))
+    const utility = benefit - cost - 5 * risk
     if (utility > value) { best = kick; value = utility }
   }
   // A carry requires a second touch. After a restart that touch belongs
@@ -192,7 +207,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Int
     // A dead ball gives us time to back up. Account for momentum while
     // planting and accelerating the boot, including a run past the spot.
     const closing = self.vx * cos(bearing) + self.vy * sin(bearing)
-    const prepare = .05 + kick.swing / 60
+    const prepare = windup(kick.swing)
     if (d < .78 + Math.max(0, closing) * prepare || Math.abs(wrap(self.facing - facing)) > .2 || across > .09) {
       return { action: 'chase', target: shift(ball, facing, -plantDistance), facing, aim: kick.aim, swing: 0,
         reason: 'Leave room to plant and swing through the restart.' }

@@ -51,9 +51,9 @@ test('a marked central route can make a wide exit worthwhile when the passer is 
 })
 
 // Two sightings establish the direction of travel before the passer commits.
-function againstRunner(sign: Direction, mate: [number, number], rival: [number, number], vx: number, vy: number) {
+function againstRunner(sign: Direction, mate: [number, number], rival: [number, number], vx: number, vy: number, gap = 1) {
   const p = (team: Team, n: number, x: number, y: number) => runner(team, n, x, y, sign)
-  const self = p(0, 6, -1, 0), ball = { x: 0, y: 0, vx: 0, vy: 0 }
+  const self = p(0, 6, -gap, 0), ball = { x: 0, y: 0, vx: 0, vy: 0 }
   const decide = squadBrain(0, sign, regulation, possession, new Map())()
   function sight(tick: number) {
     const t = (tick - 1) / TICK_HZ
@@ -71,6 +71,14 @@ test('a defender can arrive from five metres away when already closing the passi
     const choose = (speed: number) => againstRunner(sign, [16, 0], [10, 5], 0, speed)
     assert.equal(choose(5).x, 16)
     assert.notEqual(choose(-5).x, 16)
+  }
+})
+
+test('the passer allows for a defender stepping across while the boot is being prepared', () => {
+  for (const sign of [1, -1] as const) {
+    const choose = (speed: number) => againstRunner(sign, [16, 0], [5, 4], 0, speed, 1.5)
+    assert.equal(choose(5).x, 16, 'running out of the lane')
+    assert.notEqual(choose(-5).x, 16, 'arrives before a firm ball can get through')
   }
 })
 
