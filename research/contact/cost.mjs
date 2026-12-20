@@ -5,7 +5,7 @@ import { hash } from 'node:crypto'
 import { DT } from '../../src/physics/types.ts'
 import { TICK_HZ } from '../../src/types.ts'
 import { motor } from '../../src/small-match/movement.ts'
-import { approach,drill,pressure,withRunners } from './drills.ts'
+import { approach,converge,drill,pressure,withRunners } from './drills.ts'
 import { motorFor,runUp,withTravel } from './comparison.mjs'
 
 const interval = Math.round(1/(DT*TICK_HZ))
@@ -75,8 +75,12 @@ async function timePlay(mode) {
     mode==='turning' ? await (await import('./turning.mjs')).turning() : motor
   const pitch = process.argv.includes('--regulation') ? (await import('../../src/eleven/formation.ts')).regulation : null
   const count = 22, reps = 4
-  const trials = [['pass',approach()],['pressure',pressure(true,Infinity,0,3)]]
-  if (pitch && (mode==='original' || mode==='run-line')) {
+  const crowded = process.argv.includes('--crowded')
+  const trials = crowded ? [
+    ['drifting',converge({count:3,pace:2.94,drift:.275,spin:true,angle:.17,gap:.038,shift:0})],
+    ['centred',converge({count:3,pace:.83,drift:0,spin:true,angle:0,gap:.038,shift:0})],
+  ] : [['pass',approach()],['pressure',pressure(true,Infinity,0,3)]]
+  if (!crowded && pitch && (mode==='original' || mode==='run-line')) {
     // The ordinary 7 m/s exercise never asks for extra approach speed.
     const d = approach(), command = d.command
     d.command = (p,t)=>{
@@ -89,7 +93,7 @@ async function timePlay(mode) {
     const { options,from } = drill(withRunners(d,count),2)
     options.motor = make
     if (pitch) options.period = { players:structuredClone(from.players),pitch,homeDirection:1,
-      score:[0,0],startTick:0,circle:pitch.circle,offside:true,opening:0 }
+      score:[0,0],startTick:0,circle:pitch.circle,offside:!crowded,opening:0 }
     const example = simulate(options,{ from:structuredClone(from) })
     const samples = []
     for (let batch=-4;batch<20;batch++) {
