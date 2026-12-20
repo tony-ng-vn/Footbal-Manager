@@ -73,9 +73,19 @@ test('deadlines, moved heads, dependencies and replacements are visible independ
   assert.deepEqual(view()[1].waiting, [])
   // A second completion can verify integration without reopening the task.
   const follow = 'reports/model/ai/0004.json'
-  snapshot.files.set(follow, { ...reply, status: 'progress' })
-  assert.throws(view, /sequence/)
-  snapshot.files.set(follow, { ...reply, status: 'done', text: 'Confirmed in the integrated match.' })
+  const reopen = { ...reply, status: 'progress', text: 'From another project.' }
+  assert.throws(() => inbox.add(snapshot, follow, reopen), /sequence/)
+  // A writer using the contents API can append a stale status. No reader
+  // can remove that immutable file or reuse its sequence number.
+  snapshot.files.set(follow, reopen)
+  assert.equal(view()[0].status, 'done')
+  assert.equal(view()[0].reports, 4)
+  assert.deepEqual(view()[0].ignoredAfterDone, [follow])
+  assert.deepEqual(view()[1].waiting, [])
+  const correction = 'reports/model/ai/0005.json'
+  snapshot.files.set(correction, { ...reply, status: 'done', text: 'Confirmed in the integrated match.' })
+  assert.equal(view()[0].reports, 5)
+  assert.deepEqual(view()[0].ignoredAfterDone, [follow])
   assert.equal(view()[0].last?.text, 'Confirmed in the integrated match.')
   assert.deepEqual(view()[1].waiting, [])
   assert.equal(inbox.view(snapshot, 'ai', undefined, Date.parse('2026-12-20T05:00:00Z'))[1].expired, true)
