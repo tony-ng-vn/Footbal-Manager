@@ -38,3 +38,17 @@ test('a distant passing option leaving the composition does not jerk the broadca
   const next = new Vector3(0, 0, 0).project(shot(10))
   assert(prior.distanceTo(next) * 640 < 1)
 })
+
+test('the bar stays below a keeper four metres out when following an attack', () => {
+  for (const side of [-1, 1]) for (const aspect of [.56, 1.6]) {
+    const line = side * regulation.length / 2
+    for (const range of [5, 16, 30]) {
+      const shot = cameraTrack(still(line - side * range, 0), regulation, aspect, 'Behind goal', side)(0)
+      const bar = new Vector3(line, regulation.goalHeight + .11, 0).project(shot)
+      const feet = new Vector3(line - side * 4, 0, 0).project(shot)
+      const head = new Vector3(line - side * 4, 1.9, 0).project(shot)
+      assert(feet.y > bar.y, 'the bar should not cut through the keeper')
+      assert(feet.y > -.95 && head.y < .95, 'keep the player in the picture')
+    }
+  }
+})

@@ -66,8 +66,13 @@ export function cameraTrack(frames: Frame[], pitch: Pitch, aspect: number, angle
     const i = Math.floor(time), a = centres[i], b = cuts.has(i+1) ? a : centres[i+1] ?? a, u = time-i
     const x = lerp(a.x,b.x,u), y = lerp(a.y,b.y,u)
     if (goal) {
-      camera.position.set(end * (pitch.length / 2 + 7), 4.8, clamp(y * .18, -3.5, 3.5))
-      camera.fov = 51
+      // Look over the bar to the turf about three metres from the line.
+      // A lower shot cuts through an advancing keeper. Open the lens to
+      // retain the near goal while following play out to the area.
+      const setback = 7
+      const height = (pitch.goalHeight + .11) * (1 + setback / 3)
+      camera.position.set(end * (pitch.length / 2 + setback), height, clamp(y * .18, -3.5, 3.5))
+      camera.fov = 59
       camera.lookAt(x, .8, y)
     } else {
       const distance = (close ? 12 : lerp(a.distance, b.distance, u)) * Math.max(1, 1.35 / aspect)
