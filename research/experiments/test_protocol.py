@@ -41,6 +41,7 @@ class PilotProtocol(unittest.TestCase):
     def test_paired_plan_uses_a_separate_validation_pool(self):
         plan = json.loads(Path(__file__).with_name("paired.json").read_bytes())
         check(plan)
+        check(json.loads(Path(__file__).with_name("imitation.json").read_bytes()))
         for first in (110000, 279999, 300000):
             with self.assertRaises(ValueError):
                 check(dict(plan, validationFirst=first))

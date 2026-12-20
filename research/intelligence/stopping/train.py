@@ -21,7 +21,7 @@ def tensors(rows, mode):
     if (x.shape != (len(rows), SLOTS, 6) or y.shape != (len(rows), SLOTS)
             or not torch.isfinite(x).all() or not ((y == 0) | (y == 1)).all()):
         raise ValueError("Expected 11 six-feature sightings and 11 binary outcomes per scene")
-    if mode in ("direct", "change"):
+    if mode in ("direct", "change", "imitate"):
         return x[:, 0], y  # commit to any one slot from the first sighting
     if mode == "snapshot":
         x = x[:, :1].expand_as(x)  # same architecture and clock, no new sightings
@@ -29,12 +29,21 @@ def tensors(rows, mode):
     return torch.cat((x, remaining.expand(len(rows), SLOTS).unsqueeze(2)), dim=2), y
 
 
-def targets(logits, outcomes, *, change=False):
+def opening_labels(mode, rows, outcomes):
+    if mode == "imitate":
+        slots = [r.get("teacher") for r in rows]
+        if any(type(i) is not int or not 0 <= i < SLOTS for i in slots):
+            raise ValueError("Expected one legal opening demonstration per scene")
+        return nn.functional.one_hot(torch.tensor(slots), num_classes=SLOTS).float()
+    if mode == "change":
+        # Keep every opening. A rescue scores 1, a tie 0.5 and a loss 0.
+        return (1 + outcomes - outcomes[:, :1]) / 2
+    return outcomes if mode == "direct" else None
+
+
+def targets(logits, outcomes):
     """At t, waiting earns what the frozen policy actually gets from t+1."""
     if logits.ndim == 2:  # direct predictor
-        if change:
-            # Keep every opening. A rescue scores 1, a tie 0.5 and a loss 0.
-            return (1 + outcomes - outcomes[:, :1]) / 2
         return outcomes
     go = logits[:, :, 0] >= logits[:, :, 1]
     future = torch.zeros_like(outcomes[:, 0])  # waiting through the deadline loses
@@ -60,14 +69,14 @@ def export(model):
 
 
 @torch.no_grad()
-def evaluate(model, valid, epoch, *, change=False):
+def evaluate(model, valid, epoch, *, labels=None):
     x, y = valid
     logits = model(x)
     chosen = stops(logits)
     # One actual validation outcome per scene. No labels enter action selection.
     received = nn.functional.pad(y, (0, 1))[torch.arange(len(x)), chosen]
     return dict(epoch=epoch, reception=received.mean().item(),
-                bce=LOSS(logits, targets(logits, y, change=change)).item(),
+                bce=LOSS(logits, targets(logits, y) if labels is None else labels).item(),
                 hits="".join(map(str, received.int().tolist())),
                 stops=chosen.tolist(), weights=export(model))
 
@@ -88,7 +97,8 @@ def fit(args, progress=None):
     valid = tensors(data["validation"], args.mode)
     if {r["seed"] for r in data["train"]} & {r["seed"] for r in data["validation"]}:
         raise ValueError("A scene seed appears in both training and validation")
-    change = args.mode == "change"
+    fixed = opening_labels(args.mode, data["train"], y)
+    validation_labels = opening_labels(args.mode, data["validation"], valid[1])
     outputs = SLOTS if x.ndim == 2 else 2
     model = nn.Sequential(nn.Linear(x.size(-1), args.hidden), nn.Tanh(), nn.Linear(args.hidden, outputs))
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
@@ -105,7 +115,7 @@ def fit(args, progress=None):
         torch.set_rng_state(state["rng"])
     else:
         state = dict(id=str(time_ns()), config=config, seconds=0., cpuSeconds=0.,
-                     snapshots=[evaluate(model, valid, 0, change=change)])
+                     snapshots=[evaluate(model, valid, 0, labels=validation_labels)])
 
     history = state["snapshots"]
     run_id = state["id"]
@@ -126,7 +136,7 @@ def fit(args, progress=None):
         wall, cpu = perf_counter(), process_time()
         # One policy improvement step. Freeze all labels before shuffling.
         with torch.no_grad():
-            labels = targets(model(x), y, change=change)
+            labels = targets(model(x), y) if fixed is None else fixed
         batches, norms = [], []
         for idx in torch.randperm(len(x)).split(args.batch):
             loss = LOSS(model(x[idx]), labels[idx])
@@ -138,7 +148,7 @@ def fit(args, progress=None):
             if args.live:
                 # Loss and gradient are pre-update. Weights and validation hits
                 # describe the result of applying this Adam step.
-                after = evaluate(model, valid, epoch, change=change)
+                after = evaluate(model, valid, epoch, labels=validation_labels)
                 def flatten(key):
                     values = (p.grad if key == "gradient" else optimizer.state[p][key]
                               for p in model.parameters())
@@ -149,7 +159,7 @@ def fit(args, progress=None):
                                     gradient=flatten("gradient"), m=flatten("exp_avg"),
                                     v=flatten("exp_avg_sq"), weights=after["weights"], hits=after["hits"]))
 
-        history.append(dict(evaluate(model, valid, epoch, change=change), gradient=sum(norms) / len(norms)))
+        history.append(dict(evaluate(model, valid, epoch, labels=validation_labels), gradient=sum(norms) / len(norms)))
         state["seconds"] += perf_counter() - wall
         state["cpuSeconds"] += process_time() - cpu
         state.update(rng=torch.get_rng_state(), model=model.state_dict(), optimizer=optimizer.state_dict())
@@ -181,7 +191,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--mode", choices=["repeated", "snapshot", "direct", "change"], default="repeated")
+    parser.add_argument("--mode", choices=["repeated", "snapshot", "direct", "change", "imitate"], default="repeated")
     parser.add_argument("--seed", type=int, default=17)
     parser.add_argument("--hidden", type=int, default=16)
     parser.add_argument("--epochs", type=int, default=40)

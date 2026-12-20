@@ -12,10 +12,30 @@ from types import SimpleNamespace
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from intelligence.stopping.train import evaluate, fit, targets, tensors
+from intelligence.stopping.train import evaluate, fit, opening_labels, tensors
 
 
 class TrainingTest(unittest.TestCase):
+    def test_imitation_teaches_an_opening_plan_even_when_the_pass_fails(self):
+        rows = [dict(seed=i, x=[[1] * 6] * 11, y=[0] * 11, teacher=4) for i in range(8)]
+        x, y = tensors(rows, "imitate")
+        self.assertEqual(tuple(x.shape), (8, 6))
+        self.assertEqual(int(y.sum()), 0)
+        with TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
+            root = Path(tmp)
+            data = root / "data.json"
+            data.write_text(json.dumps(dict(train=rows[:6], validation=rows[6:])))
+            args = SimpleNamespace(seed=17, mode="imitate", hidden=8, batch=6, lr=.1, data=data,
+                                   resume=False, live=False, interval=0, out=root, epochs=10)
+            fit(args)
+            last = json.loads((root / "steps.json").read_bytes())["snapshots"][-1]
+            self.assertEqual(last["stops"], [4, 4])
+            self.assertEqual(last["hits"], "00")
+            del rows[0]["teacher"]
+            data.write_text(json.dumps(dict(train=rows[:6], validation=rows[6:])))
+            with self.assertRaisesRegex(ValueError, "demonstration"):
+                fit(args)
+
     def test_change_target_compares_with_now_but_counts_real_receptions(self):
         rows = [dict(x=[[1] * 6] + [[9] * 6] * 10, y=[a, b] + [0] * 9)
                 for a, b in [(0, 1), (1, 0), (1, 1), (0, 0)]]
@@ -26,10 +46,10 @@ class TrainingTest(unittest.TestCase):
             model[2].weight.zero_()
             model[2].bias.zero_()
             model[2].bias[1] = 1
-        labels = targets(model(x), y, change=True)
+        labels = opening_labels("change", rows, y)
         self.assertEqual(labels[:, 0].tolist(), [.5] * 4)
         self.assertEqual(labels[:, 1].tolist(), [1, 0, .5, .5])
-        result = evaluate(model, (x, y), 1, change=True)
+        result = evaluate(model, (x, y), 1, labels=labels)
         self.assertEqual(result["hits"], "1010")
 
     def test_epoch_norm_and_resumed_weights_match_full_trace(self):

@@ -19,7 +19,8 @@ class WorkflowTest(unittest.TestCase):
             config = root / "test.json"
             plan = json.loads(PILOT.read_bytes())
             plan.update(id="test", first=990000, train=4, selection=3, validation=2, primary=2, unfamiliar=2,
-                        candidates=plan["candidates"][:1], epochs=1, workers=1)
+                        candidates=[dict(plan["candidates"][0], name="student", mode="imitate")],
+                        epochs=1, workers=1)
             save(config, plan)
             folder = root / plan["id"]
             args = argparse.Namespace(config=config, resume=False, repeat=None, live=False,
@@ -34,6 +35,8 @@ class WorkflowTest(unittest.TestCase):
                 self.assertFalse((folder / "summary.json").exists())
                 self.assertFalse((root / "used.json").exists())
                 before = (folder / "data.json").read_bytes()
+                self.assertTrue(all(0 <= row["teacher"] <= 10 for row in json.loads(before)["train"]))
+                self.assertEqual(json.loads((folder / "frozen.json").read_bytes())["model"]["mode"], "direct")
                 args.resume = True
                 args.validate_only = False
 

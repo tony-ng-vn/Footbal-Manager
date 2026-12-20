@@ -7,6 +7,7 @@ import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import { batch, physicsFingerprint, publish, simulationFingerprint, type Row } from '../../simulation-engine/batch.ts'
 import { decisionTicks } from '../../src/possession.ts'
+import { readPass, type Forecast } from '../../src/pass-forecast.ts'
 import { defenseFor } from '../../src/stopping.ts'
 import { intermediateFor } from '../intelligence/stopping/comparison.ts'
 import { decide, type Model } from '../intelligence/stopping/policies.ts'
@@ -26,7 +27,15 @@ async function collect() {
   const practice = await batch(101000, train, false, options)
   const select = await batch(110000, selection, false, options)
   assert.equal(simulationFingerprint(), simulator, 'Simulator changed during collection')
-  const payload = JSON.stringify({ train: practice.rows, validation: select.rows }) + '\n'
+  const data = { train: practice.rows, validation: select.rows }
+  if (request.demonstrate) {
+    // Never expose a later revision, hidden reaction or actual outcome to the demonstrator.
+    const policy: Forecast = JSON.parse(reference.toString())
+    const label = (row: Row) => ({ ...row, teacher: readPass(policy).look(row.x[0]).start })
+    data.train = data.train.map(label)
+    data.validation = data.validation.map(label)
+  }
+  const payload = JSON.stringify(data) + '\n'
   const sha256 = hash('sha256', payload)
   if (request.sha256) assert.equal(sha256, request.sha256, 'Dataset changed before recovery')
   publish(dataset, payload)
@@ -45,8 +54,8 @@ function freeze() {
   assert.equal(config.dataSHA256, hash('sha256', raw))
   assert.equal(config.dataSHA256, request.sha256)
   const checkpoint = load('steps').snapshots[best.epoch]
-  // Only the training labels change. Both opening policies commit once.
-  const mode = config.mode === 'change' ? 'direct' : config.mode
+  // Only the training labels change. All opening policies commit once.
+  const mode = ['change', 'imitate'].includes(config.mode) ? 'direct' : config.mode
   const model: Model = { mode, seed: config.seed, epoch: best.epoch, weights: load('best') }
   assert.deepEqual(model.weights, checkpoint.weights)
   const stops = validation.map(row => decide(model, row.x))

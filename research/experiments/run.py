@@ -147,6 +147,7 @@ def run(args):
         with measure(folder / "resources.json", start) as resources:
             def collect(**expected):
                 return timing("collect", train=plan["train"], selection=plan["selection"],
+                              demonstrate=any(c["mode"] == "imitate" for c in plan["candidates"]),
                               workers=plan["workers"], **expected)
 
             data = stage("data", collect)

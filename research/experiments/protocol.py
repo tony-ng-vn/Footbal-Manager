@@ -71,7 +71,7 @@ def check(plan):
         if not isinstance(c, dict) or set(c) != {"name", "seed", "hidden", "lr", "mode"}:
             raise ValueError("Expected name, seed, hidden, lr and mode per candidate")
         name = identifier(c["name"])
-        if name in names or c["mode"] not in ("direct", "change", "snapshot", "repeated"):
+        if name in names or c["mode"] not in ("direct", "change", "imitate", "snapshot", "repeated"):
             raise ValueError("Use distinct candidate names and a supported timing mode")
         names.add(name)
         integer("seed", c["seed"], 0, 2**32 - 1)
