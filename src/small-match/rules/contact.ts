@@ -6,6 +6,7 @@ import { DT, type Ball, type Environment } from '../../physics/types.ts'
 import { contactDistance, field, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
 import { bootHeight, give, recoil, type Ankles } from '../ankle.ts'
 import { coupled, passive, type Constraint } from './compression.ts'
+import { frameImpact, supportFaces, type FrameHit } from './frame.ts'
 import { firstExit, type Exit } from './boundary.ts'
 
 const turf: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
@@ -16,7 +17,7 @@ type Contact = {
   position: Point
   speed: number
 }
-type Step = { ball: Ball, contacts: Contact[], exit?: Exit }
+type Step = { ball: Ball, contacts: Contact[], exit?: Exit, frameHits?: FrameHit[] }
 type Feet = { start: Boot[], end: Boot[], spent: Set<number>, ankles?: Ankles }
 
 function travel(ball: Ball, duration: number) {
@@ -61,10 +62,11 @@ function supports(constraints: Constraint[], { position: p }: Ball, t: number, s
   }
 }
 
-function resolve(hit: Hit, incident: Ball, players: Runner[]) {
+function resolve(hit: Hit, incident: Ball, players: Runner[], prior?: FrameHit[]) {
   const { ball, constraints } = hit
-  if (constraints.length > 1) {
-    const joint = coupled(incident, constraints)
+  const fixed = supportFaces(incident.position, prior, give)
+  if (constraints.length > 1 || fixed.length) {
+    const joint = coupled(incident, constraints, fixed)
     // Credit the largest impulse last for boundary decisions. Equal impulses
     // use stable player IDs. Event order has no effect on the solved motion.
     const impulses = joint.changes.map(c => ({ ...c, strength: Math.hypot(c.change.x, c.change.y, c.change.z) }))
@@ -74,6 +76,15 @@ function resolve(hit: Hit, incident: Ball, players: Runner[]) {
   }
   const change = { x: ball.velocity.x - incident.velocity.x, y: ball.velocity.y - incident.velocity.y }
   return { ball, impulses: [{ ...constraints[0], change }] }
+}
+
+function roundImpact(ball: Ball) {
+  // Commit each impulse once at single precision for replay across runtimes.
+  for (const v of [ball.velocity, ball.spin]) {
+    v.x = Math.fround(v.x)
+    v.y = Math.fround(v.y)
+    v.z = Math.fround(v.z)
+  }
 }
 
 // A sweep ends at the first real impulse or line crossing. After an impulse,
@@ -86,13 +97,16 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
   // while the same command is still winding up. Require a released request.
   for (const i of spent) if (end[i].swing === 0 && intents[i].swing === 0) spent.delete(i)
   const contacts: Contact[] = []
+  const result: Step = { ball, contacts }
   let elapsed = 0, impacts = 0
   while (elapsed < 1) {
     const remaining = 1 - elapsed
     const free = restart ? ball : travel(ball, remaining * DT)
     const a = ball.position, b = free.position
     const exit = firstExit(a, b, last)
-    const limit = exit?.fraction ?? Infinity
+    const line = exit?.fraction ?? Infinity
+    const obstacle = restart ? undefined : frameImpact(ball, free, remaining * DT, line, travel)
+    const limit = obstacle?.frame.fraction ?? line
     let first = limit
     let hit: Hit | undefined
     for (let i = 0; i < players.length; i++) {
@@ -129,27 +143,37 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       else hit.constraints.push(constraint)
       first = Math.min(first, u)
     }
+    if (!hit && obstacle) {
+      // A rebound is a physical impact, never a new player touch. Rerun
+      // the race on the remaining time, including a possible second face.
+      ball = obstacle.ball
+      roundImpact(ball)
+      elapsed += remaining * obstacle.frame.fraction
+      if (obstacle.frame.resting) break
+      const hits = result.frameHits ??= []
+      hits.push({ ...obstacle.frame, fraction: elapsed })
+      if (++impacts > 24) throw new Error('Frame contact did not converge within the physics step')
+      continue
+    }
     if (!hit) {
-      if (!exit) return { ball: free, contacts }
+      result.ball = free
+      if (!exit) return result
       // The free endpoint was a prediction. End the step at the whistle,
       // on the same chord that decided whether the boot arrived in time.
       const at = travel(ball, remaining * exit.fraction * DT)
       Object.assign(at.position, exit.position)
       exit.fraction = elapsed + remaining * exit.fraction
-      return { ball: at, contacts, exit }
+      result.ball = at
+      result.exit = exit
+      return result
     }
     if (++impacts > 24) throw new Error('Boot contact did not converge within the physics step')
     const incident = travel(ball, first * remaining * DT)
     elapsed += remaining * first
     if (!restart) supports(hit.constraints, incident, elapsed, start, end, contacts)
-    const resolved = resolve(hit, incident, players)
+    const resolved = resolve(hit, incident, players, result.frameHits)
     ball = resolved.ball
-    // Commit each impulse once at single precision for replay across runtimes.
-    for (const v of [ball.velocity, ball.spin]) {
-      v.x = Math.fround(v.x)
-      v.y = Math.fround(v.y)
-      v.z = Math.fround(v.z)
-    }
+    roundImpact(ball)
     // Use private trajectories for substep rebounds. Only the displacement
     // needed to clear the ball at the endpoint persists into the next step.
     start = start.slice()
@@ -164,5 +188,6 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
         position: { x, y }, speed: Math.fround(magnitude(ball.velocity)) })
     }
   }
-  return { ball, contacts }
+  result.ball = ball
+  return result
 }

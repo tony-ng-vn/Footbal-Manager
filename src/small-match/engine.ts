@@ -80,6 +80,7 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
   const decide = players.map(p => brains[p.team]())
   const move = motor()
   const frames: MatchFrame[] = [], events: MatchEvent[] = []
+  const replay: Replay = { seed, frames, events }
   for (let tick = from.tick; tick <= ticks; tick++) {
     branch?.before?.({ seed, tick, players, spent, score, ankles, boots, pending, restart, ball, last,
       restrictedPlayer, settled, control, eventCount: from.eventCount + events.length })
@@ -124,6 +125,10 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
       const result = stepBall(ball, players, intents, { start: before, end: boots, spent, ankles },
         last?.team ?? restart!.team, restart)
       ball = result.ball
+      if (result.frameHits) for (const { fraction, part, position } of result.frameHits) {
+        const hits = replay.frameHits ??= []
+        hits.push({ time: secondsAt(step + fraction), part, position })
+      }
       for (const contact of result.contacts) {
         const { index, fraction, kind, position, speed } = contact
         const p = players[index]
@@ -175,5 +180,5 @@ export function simulate({ seed, seconds = 60, brains, motor }: MatchOptions, br
       }
     }
   }
-  return { seed, frames, events }
+  return replay
 }

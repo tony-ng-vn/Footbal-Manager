@@ -1,3 +1,4 @@
+import { frameImpulse } from './frame.ts'
 import { impact } from '../../physics/strike.ts'
 import { RADIUS, type Ball, type Vec } from '../../physics/types.ts'
 
@@ -12,8 +13,10 @@ const size = (v: Vec) => Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z))
 // Resolve a cluster of contacts at one instant. Each boot sees the incident
 // ball plus all OTHER impulses. Update from the same previous velocities
 // so opposite kicks can cancel without either side getting the last word.
-export function coupled(initial: Ball, constraints: Constraint[]) {
-  const list = constraints.map(c => ({ c, v: zero, w: zero }))
+export function coupled(initial: Ball, constraints: Constraint[], fixed: Vec[] = []) {
+  const boots = constraints.map(c => ({ c, normal: c.normal, v: zero, w: zero }))
+  const walls = fixed.map(normal => ({ normal, v: zero, w: zero }))
+  const list: { c?: Constraint, normal: Vec, v: Vec, w: Vec }[] = [...boots, ...walls]
   let v = initial.velocity, w = initial.spin
   // Relax the simultaneous proposals. This slow path only runs when at
   // least two feet touch. Bound its work even for coincident boot centres.
@@ -21,9 +24,9 @@ export function coupled(initial: Ball, constraints: Constraint[]) {
   for (let i = 0; i < 192 * list.length; i++) {
     let nextV = initial.velocity, nextW = initial.spin, residual = 0
     for (const p of list) {
-      const { foot, normal, strike } = p.c
       const trial = { position: initial.position, velocity: add(v, p.v, -1), spin: add(w, p.w, -1) }
-      impact(trial, foot, normal, 0, strike ? powered.friction : passive.friction)
+      if (p.c) impact(trial, p.c.foot, p.normal, 0, p.c.strike ? powered.friction : passive.friction)
+      else frameImpulse(trial, p.normal, 0)
       const dv = add(trial.velocity, v, -1), dw = add(trial.spin, w, -1)
       residual = Math.max(residual, size(dv), RADIUS * size(dw))
       p.v = add(p.v, dv, weight)
@@ -37,9 +40,12 @@ export function coupled(initial: Ball, constraints: Constraint[]) {
   }
   // Compress first, then return a common fraction of those impulses.
   // Independent restitution targets can create energy in a trapped ball.
-  const e = constraints.every(c => c.strike) ? powered.rebound : passive.rebound
+  // A second elastic return against an already loaded wall would drive
+  // the ball straight back into it. Sustain the compression instead.
+  const loaded = walls.some(p => size(p.v) > 1e-7)
+  const e = loaded ? 0 : constraints.every(c => c.strike) ? powered.rebound : passive.rebound
   const velocity = add(v, add(v, initial.velocity, -1), e)
   const spin = add(w, add(w, initial.spin, -1), e)
-  const changes = list.map(({ c, v }) => ({ ...c, change: add(v, v, e) }))
+  const changes = boots.map(({ c, v }) => ({ ...c, change: add(v, v, e) }))
   return { ball: { position: initial.position, velocity, spin }, changes }
 }
