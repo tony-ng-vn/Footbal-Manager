@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { recordPossession, startingWorld } from '../src/possession.ts'
+import { TICK_HZ } from '../src/types.ts'
+
+test('identical kick, different cover yields control by either team or a loose deflection', () => {
+  const outcomes = [8, 5, 7].map(y => recordPossession(startingWorld(482917, y)).at(-1)!)
+  const [received, intercepted, loose] = outcomes
+  for (const result of outcomes) {
+    assert.deepEqual(result.touches[0], received.touches[0])
+    assert.equal(result.touches[0].action, 'pass')
+    const touch = result.touches[1]
+    assert(touch.time > result.touches[0].time && touch.before > 0)
+    assert(Math.abs(Math.hypot(touch.foot.x - touch.position.x, touch.foot.y - touch.position.y) - .21) < .001)
+    if (result.control) {
+      assert.equal(result.control, touch.player)
+      assert(result.frame.tick / TICK_HZ >= touch.time + .2)
+    }
+  }
+  assert.equal(received.control, 'home-7')
+  assert.equal(intercepted.control, 'away-3')
+  assert.equal(loose.touches[1].player, 'away-3')
+  assert.equal(loose.control, undefined)
+})
+
+test('decisions alone cannot move the ball and replay is independent of roster order', () => {
+  const start = startingWorld(42)
+  const samples = recordPossession(start)
+  assert.deepEqual(recordPossession({ ...start, players: [...start.players].reverse() }), samples)
+  assert(samples[0].decisions.some(d => d.intent.action === 'pass'))
+  for (const s of samples.filter(s => !s.touches.length)) {
+    assert.deepEqual(s.ball, start.ball)
+    assert.equal(s.control, undefined)
+  }
+  // With no receiver or defender the same free ball must be able to roll past.
+  const during = samples.find(s => s.touches.length === 1)!
+  const free = recordPossession({ players: [], ball: during.ball }).at(-1)!
+  assert.equal(free.touches.length, 0)
+  assert.equal(free.control, undefined)
+  assert(free.ball.position.x > start.players[1].x)
+})

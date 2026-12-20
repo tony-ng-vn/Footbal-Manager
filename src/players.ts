@@ -49,8 +49,9 @@ export class Cast {
     const shorts = p.keeper ? 0x192536 : (p.team ? 0xf9fcff : 0x101e3a)
     const trim = p.team ? 0xffffff : 0x152343
     const phase = time * Math.PI * (p.keeper ? 1 : 1.5) + index * 1.71
-    const stride = Math.sin(phase) * (p.keeper ? .42 : 1)
-    const hip = .95 + .035 * Math.cos(phase * 2)
+    const gait = p.speed === undefined ? 1 : Math.min(1, p.speed / 3)
+    const stride = Math.sin(phase) * (p.keeper ? .42 : 1) * gait
+    const hip = .95 + .035 * Math.cos(phase * 2) * gait
     this.pose.makeRotationY(.62).scale(this.size.set(.94, 1, .43))
       .setPosition(p.x + .41, .04, p.y - .29)
     this.shadow.setMatrixAt(this.shadow.count++, this.pose)
@@ -66,7 +67,7 @@ export class Cast {
       const thigh = .41 * swing + .13
       const kneeX = .42 * Math.sin(thigh)
       const kneeY = hip - .42 * Math.cos(thigh)
-      const shin = thigh - .26 - .38 * Math.max(0, -side * Math.cos(phase))
+      const shin = thigh - .26 - .38 * gait * Math.max(0, -side * Math.cos(phase))
       const ankleX = kneeX + .41 * Math.sin(shin)
       const ankleY = kneeY - .41 * Math.cos(shin)
       this.part(this.tapered, shorts, kneeX * .33, hip + (kneeY - hip) * .33, z, .33, .37, .34, thigh)

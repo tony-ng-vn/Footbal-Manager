@@ -8,7 +8,7 @@ Follow the [project-wide reuse rule](../AGENTS.md). **Can the existing model alr
 
 ## What agents can build now
 
-The [motion preview](../README.md) is the integration point. All four scenarios use the same playback, camera and frame format. The 24-second loop in `src/fixtures.ts` is a test input. [Ball Lab](../ball.html) provides an isolated strike and ball motion test rig. The [headless body prototype](../research/README.md) supports standing and a single lateral recovery step after a shoulder push. See the [free motion data pilot](../research/mocap/README.md) before training. Walking, strikes and connection to the game remain [design work](biomechanics.md).
+The [2v1 possession](../src/possession.ts) and four scripted layouts share playback, camera and frame format. Only the 2v1 has decisions and contact. [Ball Lab](../ball.html) and the drill share impact and ball motion. The [headless body prototype](../research/README.md) supports standing and a single lateral recovery step after a shoulder push. See the [free motion data pilot](../research/mocap/README.md) before training. Walking, strikes and connection to the game remain [design work](biomechanics.md).
 
 | Owner | Delivered | Verification |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ Each owner can start from the same commit. Use the existing types, samples and N
 - **Replay comparison** — Own `src/compare.ts` and `tests/compare.test.ts`. Compare two ordered streams of integer-tick frames. Report the first mismatched tick, player ID or ball, field and values. Verify equality, swapped array order, a one-tick perturbation and truncated input. Leave future hidden state comparison open.
 - **Performance baseline** — Own `tools/bench.ts` and `docs/bench.md`. Run each layout headlessly with fixed seeds and a warm-up. Report runtime, machine, ticks per second and repeatability. Label the numbers as playback cost only. No football performance claims.
 
-The [observation format](../src/types.ts) is a boundary for drawing and testing. A future engine owns physical state, private knowledge, contact substeps and decisions. It will advance independently of rendering and emit frames. Never use cosmetic model sizes, gait, or the demo ball path to resolve play.
+The [observation format](../src/types.ts) is a boundary for drawing and testing. The 2v1 records observations, decisions and physical results separately. Never use cosmetic model sizes, gait, or the demo ball path to resolve play.
 
 ## Parallel design and research
 

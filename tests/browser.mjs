@@ -3,6 +3,7 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import sharp from 'sharp'
 import { sample, scenarios } from '../src/fixtures.ts'
+import { recordPossession, startingWorld } from '../src/possession.ts'
 
 const server = await createServer({server:{host:'127.0.0.1', port:0, open:false}})
 let browser
@@ -36,8 +37,33 @@ try {
     assert(grass > rgb.length/30 && amber > 20 && blue > 20, 'Expected grass and both kits')
     return rgb
   }
-  await page.click('#play')
+  await page.evaluate(() => window.__MATCH__.pause())
   assert((await state()).paused)
+  const trace = () => page.evaluate(() => window.__MATCH__.getPossession())
+  const { seed: trialSeed } = await state()
+  for (const y of [8, 5]) {
+    const samples = recordPossession(startingWorld(trialSeed, y))
+    await page.click('#reset')
+    await page.evaluate(() => window.__MATCH__.step(27))
+    await shot('possession-' + y)
+    await page.locator('#seek').press('End')
+    const replay = await trace()
+    assert.equal(replay.control, samples.at(-1).control)
+    assert.equal(replay.frame.tick, samples.at(-1).frame.tick)
+    assert.deepEqual(replay.touches.map(t => t.player), samples.at(-1).touches.map(t => t.player))
+    for (const axis of ['x', 'y', 'z']) {
+      assert(Math.abs(replay.ball.position[axis] - samples.at(-1).ball.position[axis]) < 1e-8)
+    }
+    if (y === 8) {
+      await page.click('#inspect')
+      await page.selectOption('#subject', 'home-7')
+      await shot('possession-inspect')
+      await page.locator('#offset').fill('5')
+      assert.equal((await trace()).defenderY, 5)
+      await page.click('#close')
+    }
+  }
+  await page.getByRole('button',{name:'11v11'}).click()
   await page.click('#reset')
   const initial = await state()
   assert.equal(initial.tick,0)

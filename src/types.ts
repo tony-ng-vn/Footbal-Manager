@@ -19,6 +19,8 @@ export interface Player {
   y: number
   /** Radians from +x toward +y. */
   facing: number
+  /** Ground speed in m/s when available, for cosmetic gait only. */
+  speed?: number
 }
 
 export interface Frame {

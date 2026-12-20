@@ -32,7 +32,7 @@ function geometry(swing: Swing) {
   // First intersection of the foot's line with the sphere, relative to its centre.
   const depth = Math.sqrt(RADIUS ** 2 - offset ** 2)
   const arm = plus(scaled(forward, -depth), plus(scaled(lateral, side), scaled(up, height)))
-  return { forward, arm, normal: scaled(arm, -1 / RADIUS) }
+  return { forward, normal: scaled(arm, -1 / RADIUS) }
 }
 
 /** Unit vector from first contact toward the centre, independent of relative speed. */
@@ -44,18 +44,23 @@ export function contactNormal(swing: Swing): Vec | null {
 export function strike(ball: Ball, swing: Swing): boolean {
   const hit = geometry(swing)
   if (!hit) return false
-  const { forward, arm, normal } = hit
+  return impact(ball, scaled(hit.forward, swing.speed), hit.normal)
+}
+
+/** Unit normal points from the boot into the ball at the instant of contact. */
+export function impact(ball: Ball, footVelocity: Vec, normal: Vec, restitution = RESTITUTION, friction = FRICTION) {
+  const arm = scaled(normal, -RADIUS)
   const surface = plus(ball.velocity, cross(ball.spin, arm))
-  const relative = plus(scaled(forward, swing.speed), scaled(surface, -1))
+  const relative = plus(footVelocity, scaled(surface, -1))
   const closing = relative.x*normal.x + relative.y*normal.y + relative.z*normal.z
   if (closing <= 0) return false
 
-  const normalImpulse = (1 + RESTITUTION) * closing / INV_MASS
+  const normalImpulse = (1 + restitution) * closing / INV_MASS
   const slip = plus(relative, scaled(normal, -closing))
   const slipSpeed = Math.hypot(slip.x, slip.y, slip.z)
   // Cancel slip if possible, capping the combined tangential impulse by Coulomb friction.
   const tangentMass = 1 / (INV_MASS + RADIUS ** 2 / INERTIA)
-  const scale = slipSpeed ? Math.min(tangentMass, FRICTION * normalImpulse / slipSpeed) : 0
+  const scale = slipSpeed ? Math.min(tangentMass, friction * normalImpulse / slipSpeed) : 0
   const impulse = plus(scaled(normal, normalImpulse), scaled(slip, scale))
   ball.velocity = plus(ball.velocity, scaled(impulse, 1 / MASS))
   ball.spin = plus(ball.spin, scaled(cross(arm, impulse), 1 / INERTIA))

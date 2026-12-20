@@ -102,3 +102,21 @@ time { margin-left:8px; font-weight:650 }
 .tools a { font-size:13px; font-weight:600; text-decoration:none; color:var(--accent); white-space:nowrap }
 .tools a:hover { text-decoration:underline }
 @media(max-width:420px), (min-width:901px) and (max-width:975px) { .badge { display:none } }
+#shirts span, #readout {
+  position:absolute; background:#101719ed; border-radius:8px; pointer-events:none;
+  font-size:13px; font-weight:650; font-variant-numeric:tabular-nums;
+}
+#shirts span {
+  transform:translate(-50%,-50%); text-align:center; border:2px solid #ffc331;
+  line-height:22px; width:26px; border-radius:50%;
+}
+#shirts .cobalt { border-color:#7198ff }
+#readout { bottom:18px; left:16px; padding:9px 14px; white-space:pre }
+#offset { width:100%; margin:0; accent-color:var(--accent) }
+#metres { float:right; color:var(--accent) }
+#decision { font-size:13px; color:inherit }
+#decision:empty { display:none }
+@media(max-width:1050px) {
+  .badge { display:none }
+  #layouts button { min-width:0; padding:0 8px }
+}

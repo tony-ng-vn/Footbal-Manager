@@ -54,11 +54,11 @@ function ground(ball: Ball, env: Environment, h: number) {
 
 // Constant acceleration within each flight substep. Resolve the descending
 // plane crossing analytically, then integrate the unused fraction of this tick.
-export function advance(ball: Ball, env: Environment): boolean {
+export function advance(ball: Ball, env: Environment, duration = DT): boolean {
   const { position: p, velocity: v, spin: w } = ball
   const { wind } = env
   let bounced = false
-  let remaining = DT
+  let remaining = duration
   while (remaining > 0) {
     if (p.z <= 0 && v.z === 0) {
       ground(ball, env, remaining)

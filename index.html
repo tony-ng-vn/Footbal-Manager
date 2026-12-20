@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#101719" />
-  <title>Match Lab • Motion preview</title>
+  <title>Match Lab • Football</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
@@ -31,11 +31,17 @@
   </header>
   <main>
     <canvas aria-label="3D football pitch"></canvas>
+    <div id="shirts"></div>
+    <div id="readout" hidden></div>
     <div id="error" role="alert" hidden>WebGL 2 is unavailable. Enable browser graphics acceleration to view the pitch.</div>
     <aside id="panel" hidden>
       <div class="between"><strong>Motion inspector</strong><button id="close" aria-label="Close inspector">×</button></div>
       <p id="description"></p>
-      <p>Scripted motion only. No decisions or contact physics yet.</p>
+      <p id="scripted">Scripted motion only. No decisions or contact physics yet.</p>
+      <div id="defence" hidden>
+        <label for="offset">Defender start Y <output id="metres"></output></label>
+        <input id="offset" type="range" min="0" max="9" value="8" step=".25" />
+      </div>
       <form>
         <label for="seed">Replay seed</label>
         <div class="row">
@@ -46,6 +52,7 @@
       <label for="subject">Track position</label>
       <select id="subject"></select>
       <pre id="coords"></pre>
+      <pre id="decision"></pre>
       <small>Metres from centre • 20 ticks/s</small>
     </aside>
   </main>

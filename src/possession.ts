@@ -1,0 +1,212 @@
+import { advance } from './physics/motion.ts'
+import { impact } from './physics/strike.ts'
+import { magnitude, presets } from './physics/shot.ts'
+import { DT, RADIUS, type Ball, type Environment } from './physics/types.ts'
+import { rng } from './random.ts'
+import { TICK_HZ, type Frame, type Player, type Scenario } from './types.ts'
+
+export const possession: Scenario = {
+  id: 'possession', name: '2v1', viewWidth: 30,
+  description: 'Move the defender and replay the same start. A touch alone doesn’t guarantee control.'
+}
+
+type Point = { x: number, y: number }
+type Runner = Player & { vx: number, vy: number }
+type World = { players: Runner[], ball: Ball }
+type Observation = { self: Runner, others: Runner[], position: Point, velocity: Point, justTouched: boolean }
+type Intent = { action: 'offer' | 'pass' | 'collect' | 'meet' | 'screen' | 'settle' | 'hold', target: Point, facing: number }
+type Decision = { seen: Observation, intent: Intent }
+type Touch = { time: number, player: string, action: 'pass' | 'cushion', position: Point,
+  foot: Point, before: number, after: number }
+export type Sample = {
+  frame: Frame, ball: Ball, decisions: Decision[], touches: Touch[], control?: string
+}
+
+const pitch: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
+const OFFSET = .4 // single effective boot in front of the pelvis
+const CONTACT = .10 + RADIUS
+const REACH = OFFSET + CONTACT
+const MAX_SPEED = 6
+const ACCEL = 9
+const TURN = 6
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+const angle = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x)
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+const shift = (p: Point, facing: number, d: number) =>
+  ({ x: p.x + Math.cos(facing) * d, y: p.y + Math.sin(facing) * d })
+
+export function startingWorld(seed: number, defenderY = 8): World {
+  const random = rng(seed)
+  const player = (team: 0 | 1, number: number, x: number, y: number, facing: number): Runner =>
+    ({ id: (team ? 'away-' : 'home-') + number, number, team, keeper: false, x, y, facing, vx: 0, vy: 0 })
+  const ball = { position: { x: -7, y: 0, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 } }
+  const mate = player(0, 7, 7 + 2 * random(), 3 * random() - 1.5, Math.PI)
+  const facing = angle(ball.position, mate)
+  const start = shift(ball.position, facing, -3.5)
+  return { ball, players: [
+    player(0, 8, start.x, start.y, facing), mate,
+    player(1, 3, 2 * random() - 1, defenderY, Math.PI),
+  ] }
+}
+
+// Everyone observes the same instant, before anyone moves. For now sightings
+// are exact and held for one decision tick. Only one's own recent touch is sensed.
+function observe(world: World, p: Runner, justTouched: boolean): Observation {
+  const { position, velocity } = world.ball
+  return { self: { ...p }, justTouched, others: world.players.filter(q => q !== p).map(q => ({ ...q })),
+    position: { x: position.x, y: position.y }, velocity: { x: velocity.x, y: velocity.y } }
+}
+
+function decide({ self, others, position: ball, velocity, justTouched }: Observation): Intent {
+  const mate = others.find(p => p.team === self.team)
+  const speed = Math.hypot(velocity.x, velocity.y)
+  const bearing = angle(self, ball)
+  const wait: Intent = { action: 'offer', target: { x: self.x, y: self.y }, facing: bearing }
+  if (justTouched && distance(self, ball) < .95) return { ...wait, action: 'settle', facing: self.facing }
+  if (speed > 1) {
+    // Project the runner onto the current line of travel, leaving room to
+    // receive facing the incoming ball. A moving opponent solves the same task.
+    const along = ((self.x - ball.x) * velocity.x + (self.y - ball.y) * velocity.y) / speed
+    if (along < 0) return { ...wait, action: 'hold' }
+    const course = Math.atan2(velocity.y, velocity.x)
+    // Look up to one second ahead, allowing for rough turf deceleration.
+    const ahead = Math.min(along, speed, speed * speed / (2 * 1.5))
+    return { action: 'meet', target: shift(ball, course, Math.max(REACH, ahead)), facing: course + Math.PI }
+  }
+  if (mate && distance(mate, ball) < distance(self, ball)) return wait
+  const rivals = others.filter(p => p.team !== self.team).sort((a, b) => distance(a, ball) - distance(b, ball))
+  if (rivals[1] && distance(rivals[0], ball) < distance(self, ball)) {
+    const line = angle(ball, rivals[1])
+    const along = (self.x - ball.x) * Math.cos(line) + (self.y - ball.y) * Math.sin(line)
+    return { action: 'screen', target: shift(ball, line, Math.max(0, Math.min(along, distance(ball, rivals[1])))),
+      facing: line + Math.PI }
+  }
+  const aim = mate ? angle(ball, mate) : bearing
+  const pass = mate && Math.abs(wrap(aim - bearing)) < .35
+  return { action: pass ? 'pass' : 'collect', target: shift(ball, bearing, -.5), facing: pass ? aim : bearing }
+}
+
+function move(p: Runner, intent: Intent) {
+  const dx = intent.target.x - p.x, dy = intent.target.y - p.y
+  const d = Math.hypot(dx, dy)
+  const rate = d ? Math.min(4, MAX_SPEED / d, Math.sqrt(2 * ACCEL / d)) : 0
+  const ax = dx * rate - p.vx, ay = dy * rate - p.vy
+  const change = Math.min(1, ACCEL * DT / (Math.hypot(ax, ay) || 1))
+  p.vx += ax * change
+  p.vy += ay * change
+  p.x += p.vx * DT
+  p.y += p.vy * DT
+  p.facing += Math.max(-TURN * DT, Math.min(TURN * DT, wrap(intent.facing - p.facing)))
+}
+
+// Equal-mass body discs share the closing velocity. Keep the tangential
+// motion so runners can slide past each other while chasing a deflection.
+function separate(a: Runner, b: Runner) {
+  const d = distance(a, b)
+  if (d >= .64) return
+  const nx = d ? (b.x - a.x) / d : 1, ny = d ? (b.y - a.y) / d : 0
+  const overlap = (.64 - d) / 2
+  const closing = Math.max(0, (a.vx - b.vx) * nx + (a.vy - b.vy) * ny) / 2
+  a.x -= nx * overlap
+  a.y -= ny * overlap
+  b.x += nx * overlap
+  b.y += ny * overlap
+  a.vx -= nx * closing
+  a.vy -= ny * closing
+  b.vx += nx * closing
+  b.vy += ny * closing
+}
+
+// First crossing of the boot and ball discs in relative space. Interpolate
+// their short paths within a physics step, including a grazing contact.
+function crossing(x: number, y: number, dx: number, dy: number) {
+  const c = x*x + y*y - CONTACT*CONTACT
+  const b = x*dx + y*dy
+  if (b >= 0) return Infinity
+  if (c <= 0) return 0
+  const disc = b*b - (dx*dx + dy*dy)*c
+  return disc < 0 ? Infinity : c / (-b + Math.sqrt(disc))
+}
+
+function step(world: World, decisions: Decision[], time: number): Touch | undefined {
+  const { ball, players } = world
+  const next = { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
+  advance(next, pitch)
+  const boots = players.map(p => shift(p, p.facing, OFFSET))
+  for (const [i, p] of players.entries()) move(p, decisions[i].intent)
+  for (let i = 0; i < players.length; i++) {
+    for (let j = 0; j < i; j++) separate(players[i], players[j])
+  }
+  let first = Infinity
+  let hit
+  for (const [i, p] of players.entries()) {
+    const intent = decisions[i].intent
+    const foot = boots[i]
+    const end = shift(p, p.facing, OFFSET)
+    const dx = end.x - foot.x, dy = end.y - foot.y
+    const u = crossing(ball.position.x - foot.x, ball.position.y - foot.y,
+      next.position.x - ball.position.x - dx, next.position.y - ball.position.y - dy)
+    if (u > 1 || u >= first || ball.position.z > .12) continue
+    first = u
+    hit = { p, intent, dx, dy, foot: { x: foot.x + u*dx, y: foot.y + u*dy } }
+  }
+  if (!hit) { world.ball = next; return }
+  const { p, intent, foot, dx, dy } = hit
+  advance(ball, pitch, first * DT)
+  const position = { x: ball.position.x, y: ball.position.y }
+  const direction = angle(foot, position)
+  const normal = { x: Math.cos(direction), y: Math.sin(direction), z: 0 }
+  const pass = intent.action === 'pass' && Math.abs(wrap(p.facing - intent.facing)) < .2
+    && Math.abs(wrap(direction - p.facing)) < .6
+  const velocity = pass
+    ? { ...shift({ x: 0, y: 0 }, p.facing, presets['Ground pass'].speed), z: 0 }
+    : { x: dx / DT, y: dy / DT, z: 0 }
+  const before = magnitude(ball.velocity)
+  // A compliant boot absorbs more normal speed and grips less than a strike.
+  const touched = pass ? impact(ball, velocity, normal) : impact(ball, velocity, normal, .31, .08)
+  const after = magnitude(ball.velocity)
+  advance(ball, pitch, (1 - first) * DT)
+  if (touched) return { time: time + first * DT, player: p.id, action: pass ? 'pass' : 'cushion',
+    position, foot, before, after }
+}
+
+// Record a short trial for the same random-access player used by Match Lab.
+// Control is an observation after sustained proximity, never a constraint.
+export function recordPossession(start: World): Sample[] {
+  const world = structuredClone(start)
+  world.players.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  const samples: Sample[] = []
+  const touches: Touch[] = []
+  let lastContact: Touch | undefined
+  const substeps = Math.round(1 / (TICK_HZ * DT))
+  let settledSince: number | undefined
+  for (let tick = 0; tick <= 6 * TICK_HZ; tick++) {
+    const decisions = world.players.map(p => {
+      const last = lastContact
+      const seen = observe(world, p, last?.player === p.id && tick / TICK_HZ - last.time < .35)
+      return { seen, intent: decide(seen) }
+    })
+    const frame = { tick, ball: { ...world.ball.position },
+      players: world.players.map(({ vx, vy, ...p }) => ({ ...p, speed: Math.hypot(vx, vy) })) }
+    const control = settledSince !== undefined && tick / TICK_HZ - settledSince >= .2 ? lastContact?.player : undefined
+    samples.push({ frame, decisions, ball: structuredClone(world.ball), touches: [...touches], control })
+    if (control || tick === 6 * TICK_HZ) break
+    for (let s = 0; s < substeps; s++) {
+      const contact = step(world, decisions, tick / TICK_HZ + s * DT)
+      if (contact) {
+        if (contact.player !== lastContact?.player) settledSince = undefined
+        // Group sustained contact in the log only. Every impulse still acts.
+        if (!lastContact || lastContact.player !== contact.player || lastContact.action !== contact.action ||
+          contact.time - lastContact.time > .1) touches.push(contact)
+        lastContact = contact
+      }
+      const last = world.players.find(p => p.id === lastContact?.player)
+      const { position, velocity } = world.ball
+      const close = last && distance(last, position) < .85 && position.z < .12 &&
+        Math.hypot(velocity.x - last.vx, velocity.y - last.vy) < 1.6
+      if (close) settledSince ??= tick / TICK_HZ + (s + 1) * DT
+      else settledSince = undefined
+    }
+  }
+  return samples
+}

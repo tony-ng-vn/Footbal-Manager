@@ -9,6 +9,7 @@ export class Playback {
   #tick = 0
   #fraction = 0
   #paused = false
+  #end = Infinity
   #speed = 1
 
   constructor(scenario: Scenario, seed: number, sample: Sample) {
@@ -38,16 +39,22 @@ export class Playback {
     const whole = Math.floor(ticks + 1e-10)
     this.#tick += whole
     this.#fraction = Math.max(0, ticks - whole)
+    if (this.#tick >= this.#end) {
+      this.#tick = this.#end
+      this.#fraction = 0
+      this.#paused = true
+    }
   }
 
   step(ticks = 1) {
     if (!Number.isSafeInteger(ticks) || ticks < 0) throw new RangeError('Expected whole nonnegative ticks')
     this.#paused = true
-    this.#tick += ticks
+    this.#tick = Math.min(this.#end, this.#tick + ticks)
     this.#fraction = 0
   }
 
-  restart(scenario: Scenario, seed: number) {
+  restart(scenario: Scenario, seed: number, end = Infinity) {
+    this.#end = end
     this.#scenario = scenario
     this.#seed = seed
     this.#tick = this.#fraction = 0
@@ -70,6 +77,7 @@ export class Playback {
       if (!q) continue
       p.x = mix(p.x, q.x)
       p.y = mix(p.y, q.y)
+      if (p.speed !== undefined && q.speed !== undefined) p.speed = mix(p.speed, q.speed)
       const delta = q.facing - p.facing
       p.facing += Math.atan2(Math.sin(delta), Math.cos(delta)) * t
     }

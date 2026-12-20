@@ -8,9 +8,28 @@ A web-based Football Manager game built around three core pillars:
 
 [Design roadmap](docs/ROADMAP.md) · [Agent handoffs](docs/HANDOFF.md) · [Cloud tools](cloud/README.md)
 
-## Match Lab · Motion preview
+## Match Lab · One possession
 
-Watch four scripted 24-second loops in a shared 3D viewer. They exercise playback and inspection while we design physics and human decisions. There is no simulated match, scoring or tactical AI yet.
+Match Lab opens on **2v1**. Watch Amber approach the ball while Cobalt screens a passing lane. The trial pauses when someone establishes control or after six seconds. Press Space to replay. Use **Inspect** to change the defender's starting Y coordinate, change the seed or track a shirt number. Select a player to see the latest sighting, intended movement and actual contact speeds.
+
+With seed **482917**, try **8 m**, **5 m**, then **7 m**. The same kick reaches Amber #7, gets controlled by Cobalt #3, or glances away loose, respectively. These are observed examples. The slider changes only the starting position.
+
+Run this comparison headlessly from the repository root with Node 24.
+
+```bash
+node --input-type=module -e '
+import { recordPossession, startingWorld } from "./src/possession.ts"
+for (const y of [8, 5, 7]) {
+  const end = recordPossession(startingWorld(482917, y)).at(-1)
+  console.log(y, end.control ?? "loose", end.touches)
+}'
+```
+
+The [drill](src/possession.ts) samples exact observations at 20 Hz. Players choose from those snapshots before anyone moves. Acceleration and turning are bounded. A swept boot disc resolves contact through the Ball Lab impulse and turf physics at 120 Hz. The pass uses a fixed ground swing. Cushioning has lower restitution and friction. A single effective boot and simple body discs approximate movement. The rendered gait and enlarged display ball are cosmetic.
+
+Control requires a prior touch and at least 0.2 seconds with the ball below 12 cm clearance, within 85 cm of the player and below 1.6 m/s relative horizontal speed. This diagnostic never attaches the ball to a player. Close impulses from one continuing touch are grouped in the inspector. In development, `window.__MATCH__.getPossession()` returns a detached snapshot including observations, intents, ball state and touch history. Playback uses the recorded ticks. Restarting recomputes from the seed and offset.
+
+## Viewer and scripted layouts
 
 In the prepared cloud environment, run from the repository root.
 
@@ -20,11 +39,11 @@ source /workspace/Footbal-Manager/cloud/env.sh
 npm run dev
 ```
 
-Elsewhere, use Node 24 or newer, `npm ci` and `npm run dev`. The viewer needs WebGL 2. Select 11v11, 1v1, 2v2 or 5v5. Space pauses or resumes, → steps one tick, R restarts, C switches cameras, and F3 opens the inspector. Drag the timeline to pause and seek. In Inspect, restart with a seed or track an individual player. The time display repeats each loop. The inspector shows cumulative ticks.
+Elsewhere, use Node 24 or newer, `npm ci` and `npm run dev`. The viewer needs WebGL 2. The other layouts (11v11, 1v1, 2v2 and 5v5) remain scripted 24-second loops. There is no full match or scoring yet. Space pauses or resumes, → steps one tick, R restarts, C switches cameras, and F3 opens the inspector. Drag the timeline to pause and seek. In Inspect, restart with a seed or track an individual player. The time display repeats each loop. The inspector shows cumulative ticks.
 
 - `npm test` runs the headless checks. `npm run build` type-checks and bundles the viewer.
 - `npm run test:browser` starts a temporary local Vite server, tests Chromium using SwiftShader and saves captures to `artifacts/`. Set `GAME_CHROMIUM` for a different local Chromium executable.
-- In development, `window.__MATCH__` exposes `getState()`, `pause()`, `resume()`, `step(ticks)`, `restart(seed)` and `loadScenario(id)`. Scenario IDs are `full`, `duel`, `cover` and `small`. State is a detached snapshot at the last whole tick. The view interpolates between ticks.
+- In development, `window.__MATCH__` exposes `getState()`, `pause()`, `resume()`, `step(ticks)`, `restart(seed)` and `loadScenario(id)`. Scenario IDs are `possession`, `full`, `duel`, `cover` and `small`. State is a detached snapshot at the last whole tick. The view interpolates between ticks.
 
 ## Ball Physics Lab
 

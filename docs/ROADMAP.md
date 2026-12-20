@@ -25,6 +25,7 @@ First watch a match between two autonomous teams. Can we understand the football
 |---|---|---|
 | M0 · Shared direction | Decisions, research, acceptance criteria and independently assignable tasks are in the repo | Design handoff |
 | M1a · Motion preview | Wide and small layouts share seeded playback and inspection. Scripted test motions only. | Delivered |
+| M1b · One possession | An unscripted 2v1 uses independent ball motion, physical contacts and replayable player decisions. See the [three observed outcomes](../README.md). | Experimental |
 | M1 · Watch one match | Two AI coaches and 22 players complete a match in 3D without user input. Pass the [observer review](observer.md). A headless replay reproduces the events with identical inputs. A developer can inspect a decision and replay tuning changes. | Current design focus |
 | M2 · Manage one match | Choose a side, preview a change, adjust both shapes, inspect maps, read the brief and rematch. Pass the [playtest](playtest.md). | First playable target |
 | M3 · Run a season | Choose a club, advance weeks, delegate, save and resume, reach final standings and measure season time. | Scope open |

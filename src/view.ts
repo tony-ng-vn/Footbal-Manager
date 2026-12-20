@@ -47,5 +47,10 @@ export function createView(canvas: HTMLCanvasElement) {
     renderer.render(scene, camera)
   }
 
-  return { fit, draw }
+  function project(x: number, y: number) {
+    const p = new THREE.Vector3(x, 2.35, y).project(camera)
+    return { left: (p.x + 1) * canvas.clientWidth / 2, top: (1 - p.y) * canvas.clientHeight / 2 }
+  }
+
+  return { fit, draw, project }
 }

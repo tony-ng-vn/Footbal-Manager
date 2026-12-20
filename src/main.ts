@@ -1,5 +1,7 @@
 import { LOOP_TICKS, sample, scenarios } from './fixtures.ts'
 import { Playback } from './playback.ts'
+import { possession, recordPossession, startingWorld, type Sample } from './possession.ts'
+import { magnitude } from './physics/shot.ts'
 import { TICK_HZ } from './types.ts'
 import { createView } from './view.ts'
 
@@ -10,7 +12,14 @@ if (!canvas.getContext('webgl2', {antialias: true})) {
   throw new Error('WebGL 2 unavailable')
 }
 const view = createView(canvas)
-const clock = new Playback(scenarios[0], 482917, sample)
+const layouts = [possession, ...scenarios]
+let trial: Sample[] | undefined
+let viewWidth = possession.viewWidth
+const clock = new Playback(possession, 482917, (scene, tick, seed) =>
+  trial ? trial[tick].frame : sample(scene, tick, seed))
+const offset = byId<HTMLInputElement>('offset')
+const readout = byId('readout')
+const shirts = byId('shirts')
 const seek = byId<HTMLInputElement>('seek')
 const seed = byId<HTMLInputElement>('seed')
 const subject = byId<HTMLSelectElement>('subject')
@@ -32,8 +41,8 @@ function group(id: string, options: string[], activate: (value: string) => void)
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.textContent === active))
   }
 }
-const showLayout = group('layouts', scenarios.map(s => s.name), name =>
-  load(scenarios.find(s => s.name === name)!.id, clock.seed))
+const showLayout = group('layouts', layouts.map(s => s.name), name =>
+  load(layouts.find(s => s.name === name)!.id, clock.seed))
 const showSpeed = group('speeds', ['0.5×','1×','2×','4×'], value => {
   clock.setSpeed(parseFloat(value))
   showSpeed(value)
@@ -41,16 +50,35 @@ const showSpeed = group('speeds', ['0.5×','1×','2×','4×'], value => {
 showSpeed('1×')
 
 function fit() {
-  view.fit(clock.scenario.viewWidth, overhead)
+  view.fit(viewWidth, overhead)
   dirty = true
 }
 
 function load(id: string, value: number) {
-  const scene = scenarios.find(s => s.id === id)
+  const scene = layouts.find(s => s.id === id)
   if (!scene || !Number.isInteger(value) || value < 0 || value > 0xffffffff) {
     throw new RangeError('Choose a known layout and a 32-bit unsigned seed')
   }
-  clock.restart(scene, value)
+  trial = scene === possession ? recordPossession(startingWorld(value, offset.valueAsNumber)) : undefined
+  // Leave the simulated ball free to escape the initial camera bounds.
+  viewWidth = scene.viewWidth
+  for (const { frame } of trial ?? []) {
+    for (const p of [frame.ball, ...frame.players]) {
+      viewWidth = Math.max(viewWidth, 2 * (Math.abs(p.x) + 1), 2 * (Math.abs(p.y) + 1) / .66)
+    }
+  }
+  clock.restart(scene, value, trial && trial.length - 1)
+  const badge = document.querySelector<HTMLElement>('.badge')!
+  badge.textContent = trial ? 'Possession' : 'Motion preview'
+  badge.title = trial ? 'Simulated possession' : 'Scripted motion for testing the viewer'
+  byId('scripted').hidden = !!trial
+  readout.hidden = byId('defence').hidden = !trial
+  byId('metres').textContent = offset.value + ' m'
+  byId('decision').textContent = ''
+  shirts.replaceChildren()
+  seek.max = String((trial?.length ?? LOOP_TICKS) - 1)
+  seek.setAttribute('aria-label', trial ? 'Seek in possession' : 'Seek in 24-second motion loop')
+  document.querySelector('.duration')!.textContent = trial ? '/ ' + ((trial.length - 1) / TICK_HZ).toFixed(2) + ' s' : '/ 00:24'
   last = performance.now()
   showLayout(scene.name)
   seed.value = String(value)
@@ -59,12 +87,19 @@ function load(id: string, value: number) {
   subject.replaceChildren(new Option('Ball', 'ball'))
   for (const p of clock.snapshot().players) {
     subject.add(new Option(`${p.team ? 'Cobalt' : 'Amber'} · #${p.number}${p.keeper ? ' (GK)' : ''}`, p.id))
+    if (trial) {
+      const label = document.createElement('span')
+      label.textContent = String(p.number)
+      label.className = p.team ? 'cobalt' : 'amber'
+      shirts.append(label)
+    }
   }
   if ([...subject.options].some(o => o.value === previous)) subject.value = previous
   fit()
 }
 
 function pause(paused: boolean) {
+  if (!paused && trial && clock.tick === trial.length - 1) load(clock.scenario.id, clock.seed)
   clock.setPaused(paused)
   last = performance.now()
   const label = paused ? 'Play' : 'Pause'
@@ -100,9 +135,9 @@ document.querySelector('form')!.onsubmit = e => {
   e.preventDefault()
   load(clock.scenario.id, seed.valueAsNumber)
 }
-seek.max = String(LOOP_TICKS - 1)
+offset.oninput = () => load(possession.id, clock.seed)
 seek.oninput = () => {
-  clock.restart(clock.scenario, clock.seed)
+  clock.restart(clock.scenario, clock.seed, trial && trial.length - 1)
   step(seek.valueAsNumber)
 }
 document.addEventListener('keydown', e => {
@@ -117,16 +152,53 @@ document.addEventListener('keydown', e => {
   }
 })
 
+function showPossession(current: Sample) {
+  const { frame, control, touches, decisions, ball } = current
+  const name = (id: string) => {
+    const p = frame.players.find(p => p.id === id)!
+    return (p.team ? 'Cobalt' : 'Amber') + ' #' + p.number
+  }
+  const touch = touches.at(-1)
+  const status = control ? name(control) + ' · Control'
+    : clock.tick === trial!.length - 1 ? 'Loose ball'
+    : !touch ? 'Approach' : name(touch.player) + (touch.action === 'pass' ? ' · Ground pass' : ' · Touch')
+  readout.textContent = status + '   /   ' + magnitude(ball.velocity).toFixed(1) + ' m/s'
+  if (panel.hidden) return
+  const decision = decisions.find(d => d.seen.self.id === subject.value)
+  const xy = (p: { x: number, y: number }) => p.x.toFixed(1) + ', ' + p.y.toFixed(1)
+  const lines = decision ? [
+    'Seen ball  ' + xy(decision.seen.position), 'Intent     ' + decision.intent.action,
+    'Move to    ' + xy(decision.intent.target)
+  ] : []
+  for (const t of touches) {
+    lines.push(t.time.toFixed(2) + 's  ' + name(t.player) + (t.action === 'pass' ? ' pass' : ' touch'),
+      '       ' + t.before.toFixed(1) + ' → ' + t.after.toFixed(1) + ' m/s')
+  }
+  byId('decision').textContent = lines.join('\n')
+}
+
 function animate(now: number) {
+  const running = !clock.paused
   clock.advance(Math.max(0, now - last))
+  if (running && clock.paused) pause(true)
   last = now
   if (dirty || !clock.paused) {
     const frame = clock.interpolated()
     view.draw(frame, panel.hidden ? undefined : subject.value)
-    const position = clock.tick % LOOP_TICKS
+    const position = trial ? clock.tick : clock.tick % LOOP_TICKS
     seek.value = String(position)
-    seek.style.setProperty('--progress', (position / (LOOP_TICKS - 1)) * 100 + '%')
-    byId('time').textContent = '00:' + String(Math.floor(position / TICK_HZ)).padStart(2, '0')
+    seek.style.setProperty('--progress', (position / Number(seek.max)) * 100 + '%')
+    byId('time').textContent = trial ? (position / TICK_HZ).toFixed(2) + ' s'
+      : '00:' + String(Math.floor(position / TICK_HZ)).padStart(2, '0')
+    if (trial) {
+      showPossession(trial[position])
+      frame.players.forEach((p, i) => {
+        const { left, top } = view.project(p.x, p.y)
+        const label = shirts.children[i] as HTMLElement
+        label.style.left = left + 'px'
+        label.style.top = Math.max(16, top - (overhead ? 31 : 14)) + 'px'
+      })
+    }
     if (!panel.hidden) {
       const p = frame.players.find(p => p.id === subject.value) ?? frame.ball
       const detail = 'z' in p ? 'Height   ' + p.z.toFixed(2) : 'Facing   ' + Math.round(p.facing * 180 / Math.PI) + '°'
@@ -140,12 +212,13 @@ function animate(now: number) {
 }
 new ResizeObserver(fit).observe(canvas)
 document.addEventListener('visibilitychange', () => { last = performance.now() })
-load('full', clock.seed)
+load(possession.id, clock.seed)
 pause(false)
 requestAnimationFrame(animate)
 
 if (import.meta.env.DEV) {
   Object.assign(window, { __MATCH__: {
+    getPossession: () => trial && structuredClone({ defenderY: offset.valueAsNumber, ...trial[clock.tick] }),
     getState: () => ({ scenario: clock.scenario.id, seed: clock.seed, speed: clock.speed,
       paused: clock.paused, ...clock.snapshot() }),
     pause: () => pause(true),
