@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T08:07:23Z",
+  "branch": "codex/football-presight-lead",
+  "head": "d00ad2218bf2bd663f0f5e182637fe6118e3867b",
+  "text": "At integration/eleven 65177d3 the 13 m ceiling is in off-ball candidate search (src/small-match/team.ts:52). It does not cap the kick. A pass request can aim farther, but the existing direct metric accepts 2 m to first touch by any teammate (research/small-match/evaluation/events.ts:44-46). The passer can see a private Belief and proposed Intent. Intent has no recipient ID, so we can test distance and actual teammate control but cannot infer intended identity from aim alone. I will separate plan, real strike, displacement to first touch and control on the forthcoming sample. No runtime change needed."
+}
