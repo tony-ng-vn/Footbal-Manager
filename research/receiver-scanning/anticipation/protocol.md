@@ -106,3 +106,13 @@ If the new gaze fails this validation, retain the old gaze with the new movement
 No new fitting after opening independent validation.
 Always compare with the previous whole receiver, ball tracking on both movement controllers, the fixed early look, random gaze, complete information and the prior learned gaze under the new movement.
 The primary challenge and attention comparisons remain separate.
+
+## Frozen model
+
+Training used 529,968 simulated plays on 30,000 different openings.
+Only 4997 of the 469,968 shoulder trials rescued a pass and 15,170 spoiled one compared with tracking after the same prefix.
+The [selection results](results/selection.json) show 13,522, 13,572 and 13,819 retained passes respectively for the two trees and the forest, summed over fits on the same 4800 openings.
+The simpler alternatives fell outside the allowance of 28.8.
+The forest won in each training run.
+Seed 127 kept 4623 of 4800 and is the frozen challenger for independent validation.
+The [checkpoint](results/model.json) includes all three forest fits.
