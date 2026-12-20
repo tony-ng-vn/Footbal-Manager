@@ -31,7 +31,7 @@ Control requires a prior touch and at least 0.2 seconds with the ball below 12 c
 
 ## Match Lab · Pass timing
 
-Choose **Pass timing → Example**, then compare **Rule**, **Untrained**, **Early** and **Best** on the same play. **Inspect** shows what #8 saw before starting the approach. Try seed **12387** to see waiting backfire. The [experiment journal](research/intelligence/README.md) covers training, test results and the failure against reactive defenders. The browser loads three small weight files. Training is optional.
+Choose **Pass timing → Example**, then compare **Rule**, **Untrained**, **Early** and **Best** on the same play. **Inspect** shows what #8 saw before starting the approach. Try seed **12387** to see waiting backfire. The [experiment journal](research/intelligence/README.md) covers training, test results and the failure against reactive defenders. Choose **Walkthrough** to step through both outcomes, change the defender and replay all 60 training epochs. Training is optional.
 
 ## Viewer and scripted layouts
 

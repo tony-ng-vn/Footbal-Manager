@@ -126,6 +126,14 @@ try {
     if (pixels[i] > 190 && pixels[i+1] > 220 && pixels[i+2] < 115) trail++
   }
   assert(trail > 150, 'Expected a visible yellow trail after seeking')
+  await page.goto(server.resolvedUrls.local[0] + 'learn.html?seed=12690')
+  assert.equal(await page.getAttribute('#wait','aria-pressed'), 'true')
+  await page.locator('#timeline').press('End')
+  assert.match(await page.textContent('#status'), /#7 has kept/)
+  await page.locator('#epoch').fill('1')
+  assert.equal(await page.getAttribute('#now','aria-pressed'), 'true')
+  await page.locator('#timeline').press('End')
+  assert.match(await page.textContent('#status'), /#3 has kept/)
   assert.deepEqual(errors,[])
 } finally {
   await browser?.close()

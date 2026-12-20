@@ -24,6 +24,7 @@ let trial: Sample[] | undefined
 let viewWidth = possession.viewWidth
 const clock = new Playback(possession, 482917, (scene, tick, seed) =>
   trial ? trial[tick].frame : sample(scene, tick, seed))
+const lesson = document.querySelector<HTMLAnchorElement>('#timing a')!
 const offset = byId<HTMLInputElement>('offset')
 const readout = byId('readout')
 const shirts = byId('shirts')
@@ -82,6 +83,7 @@ function passer(sample: Sample) {
 
 function showExperiment(run: ReturnType<typeof passTrial>, value: number) {
   showStage(stage)
+  lesson.href = "/learn.html?seed=" + value
   byId('nextSeed').textContent = 'Seed ' + value + '  →'
   const { choices, scores, selected } = run
   const title = document.createElement('div')

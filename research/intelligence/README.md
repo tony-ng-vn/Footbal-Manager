@@ -94,3 +94,15 @@ node "$lab/experiment.ts" evaluate
 ```
 
 The trainer saves model, optimizer, random state and metrics atomically each epoch. Repeat the relevant training command with the same data and settings to resume. If the cloud filesystem is reset, regenerate the data and rerun from the recorded seeds. The committed [checkpoints](checkpoints) are the selected browser weights at initialization, epoch 1 and epoch 55. Reproduction writes separate outputs and leaves those files untouched. Evaluation checks exported JS decisions against validation totals before scoring. Use fresh splits for future model selection.
+
+## Interactive training walkthrough
+
+In **Pass timing**, select **Walkthrough** to carry over the current seed, or visit `/learn.html` directly for seed 12690. The overhead drawing uses the same simulation samples as Match Lab. **Next event** jumps to the next change of intent, contact record or end of play. Select a score to override the approach. Labels for modified situations come from new simulations, even if that situation never appeared in training.
+
+**Watch from 0** replays all 61 sets of weights from a deterministic repeat of seed 17. The chart covers the same validation set at every epoch. Changing an input affects the current trial only. To regenerate the walkthrough after collecting and reflecting the original training data, run the following from the repository root.
+
+```bash
+research/intelligence/.venv/bin/python research/intelligence/trace.py --data artifacts/intelligence/symmetric.json --out artifacts/intelligence/trace --seeds 17
+```
+
+This verifies exact weight equality at epochs 0, 1 and 55 before writing the [epoch history](results/epochs.json). Only the walkthrough loads that file.

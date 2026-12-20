@@ -26,11 +26,16 @@ export function passInput(world: World) {
 export type Network = { w1: number[][], b1: number[], w2: number[][], b2: number[] }
 
 // Same two dense layers as the CPU trainer. No simulator rollouts during selection.
-export function predict(model: Network, x: number[]) {
+export function forward(model: Network, x: number[]) {
   const layer = (w: number[][], b: number[], inputs: number[]) =>
     w.map((row, j) => row.reduce((s, v, i) => s + v * inputs[i], b[j]))
   const hidden = layer(model.w1, model.b1, x).map(Math.tanh)
-  return layer(model.w2, model.b2, hidden).map(v => 1 / (1 + Math.exp(-v)))
+  const logits = layer(model.w2, model.b2, hidden)
+  return { hidden, logits, scores: logits.map(v => 1 / (1 + Math.exp(-v))) }
+}
+
+export function predict(model: Network, x: number[]) {
+  return forward(model, x).scores
 }
 
 export function choose(scores: number[]) {

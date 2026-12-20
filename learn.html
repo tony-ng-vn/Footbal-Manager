@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inside a pass · Match Lab</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--lime:#c5f882;--muted:#acc2bb;--line:#32443f}
+body{background:#0c1615;color:#f6fbf5;font:15px/1.5 system-ui,sans-serif;margin:0 auto;max-width:1260px;padding:22px;font-variant-numeric:tabular-nums}
+header,section,.row,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,3vw,37px);letter-spacing:-.04em}h2{font-size:18px}
+p,small{color:var(--muted)}small{font-size:13px}
+a,b,summary,code{color:var(--lime)}a{text-decoration:none}
+main{display:grid;grid-template-columns:1.7fr 1fr;gap:16px;margin:18px 0;align-items:start}
+article,aside{display:grid;gap:14px;min-width:0}
+section{display:grid;grid-template-columns:100%;background:#152320;border:1px solid var(--line);padding:17px;border-radius:16px}
+button,input,select{font:inherit;accent-color:var(--lime);min-width:0}
+button,select,input[type=number]{background:#20322e;border:1px solid #415851;color:inherit;border-radius:9px;padding:7px 11px}
+button,summary,select,input[type=range]{cursor:pointer}button:hover{border-color:var(--lime)}
+button:disabled{opacity:.5;cursor:default}
+.primary,button[aria-pressed=true]{background:var(--lime);color:#172112;font-weight:650}
+input[type=number]{width:128px}input[type=range],canvas{width:100%;margin:0}
+canvas{display:block;border-radius:10px}
+#status{border-left:3px solid var(--lime);padding-left:12px}
+#chart{height:74px}
+#paths{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#paths button{display:grid;gap:4px;text-align:left}
+#paths strong{font-size:24px}#paths span{font-size:12px}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{font-weight:600}details p,details nav{margin:9px 0}
+table{width:100%;font-size:14px;border-collapse:collapse}td{padding:4px 0;border-bottom:1px solid var(--line)}td+td{text-align:right}
+code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+@media(max-width:860px){main{grid-template-columns:1fr}body{padding:12px}section{padding:12px}nav{gap:6px}}
+</style>
+</head>
+<body>
+<header><div><b>MATCH LAB　 /　 001</b><h1>Inside a pass</h1></div><a id="back" href="/">← Match Lab</a></header>
+<p>Can #8 find #7? Step through the play, try the other timing, then rewind the training.</p>
+<main>
+<article>
+<section>
+<nav><label>Seed <input id="seed" type="number" min="0" max="4294967295" step="1" value="12690"></label>
+<button id="rescue">Delay helps</button><button id="cost">Delay hurts</button><button id="new">Next seed</button></nav>
+<canvas id="field" width="1440" height="720" aria-label="Overhead view of Amber 8 and 7 against Cobalt 3"></canvas>
+<div class="row"><strong id="time"></strong><small id="branch"></small></div>
+<input type="range" id="timeline" min="0" value="0" aria-label="Simulation tick">
+<nav><button class="primary" id="play">Play ½×</button><button id="prev">− 0.05 s</button><button id="next">+ 0.05 s</button><button id="event">Next event →</button><button id="reset">Reset</button></nav>
+<div id="status" aria-live="polite"></div>
+<small id="defender"></small>
+<small>Arrows show velocity. The white trail follows the actual ball. Each tick contains six physics steps.</small>
+<details><summary>See the current player instructions and contacts</summary>
+<div id="log"></div></details>
+<details><summary>Which functions run this play?</summary>
+<p><code>passInput → reflect → forward → choose</code>At tick 0, read #8’s sighting, express the defender on the same side of the lane, calculate two scores and take the higher one.</p>
+<p><code>recordPossession → finishPossession</code>Start both trials from identical positions. Every 0.05 s each player observes and forms an intent. The timing choice only determines when #8 can start approaching.</p>
+<p><code>step → move → contact</code>Every 1/120 s, update movement and check for a boot touching the ball. The ball stays independent. Control requires at least 0.20 s close to the player with low relative speed after a touch.</p>
+</details>
+</section>
+<section>
+<h2>Change the defender</h2>
+<label class="row">Crossing velocity <b id="speedLabel"></b></label>
+<input type="range" id="velocity" min="-4.5" max="4.5" step=".01" aria-label="Defender crossing velocity">
+<p>Negative means moving toward the passing lane. Positive means moving away. Training used speeds of 2.5 to 4.5 m/s in either direction.</p>
+<nav><label><input type="checkbox" id="react"> React immediately</label><button id="restore">Restore original</button></nav>
+<small>Normally #3 continues running for 0.60 s. The network cannot see this setting. Toggle it and compare the same prediction against a different outcome.</small>
+</section>
+</article>
+<aside>
+<section>
+<h2>1　What does #8 see?</h2>
+<small>At tick 0 · measurement ÷ scale = network input</small>
+<div id="inputs"></div>
+<details><summary>Follow the calculation</summary>
+<p>We measure along the line from ball to teammate and reflect the scene so #3 starts on the positive side. Divide by a fixed scale to get each input.</p>
+<label>Hidden unit <select id="unit"></select></label>
+<code id="math"></code>
+<p>Each of 16 units combines all six inputs with learned weights and a bias. Tanh squeezes the sum between −1 and 1. Two more weighted sums use all 16 units. Sigmoid turns each into a score between 0 and 1.</p>
+<code id="output"></code>
+<small>Values rounded for display. The calculations use full precision.</small>
+</details>
+</section>
+<section>
+<h2>2　When should #8 start?</h2>
+<div id="paths"><button id="now"></button><button id="wait"></button></div>
+<p id="choice"></p>
+<details id="reveal"><summary>Reveal both simulated outcomes</summary><div id="outcomes"></div>
+<p>Each run starts from the same world. The trainer gives a 1 if #8 passes first and #7 gains control, otherwise 0. Both can succeed or fail.</p></details>
+</section>
+<section>
+<div class="row"><h2>3　Replay training</h2><b id="epochLabel"></b></div>
+<canvas id="chart" width="720" height="148" aria-label="Validation reception by epoch"></canvas>
+<input type="range" min="0" max="60" value="55" id="epoch" aria-label="Training epoch">
+<nav><button id="train">Watch from 0</button><button id="best">Best · 55</button></nav>
+<div class="row" id="metrics"></div>
+<p>One epoch is a pass through 8,000 training examples. The line tracks reception on separate validation starts. Lower loss means better outcome predictions on average.</p>
+<details><summary>How does it learn?</summary><p>For each start we simulate both choices. Binary cross-entropy penalizes confident wrong guesses. Backpropagation calculates how each weight affects the loss. Adam adjusts weights after each batch of up to 128 examples.</p>
+<p>This replays the real weights from a repeat of training seed 17. Moving the slider reruns the decision for this play. Watching a possession never updates the weights.</p></details>
+</section>
+</aside>
+</main>
+<script type="module" src="/src/learn.ts"></script>
+</body></html>
