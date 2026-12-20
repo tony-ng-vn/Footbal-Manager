@@ -72,7 +72,8 @@ install would block downloads.
   for headed X11 tests only.
 - Compare cloud/artifacts/*-50.png and *-150.png after ArrowRight.
   Both paths assert player color, pitch and changed area.
-  The full smoke test returns 124 on timeout.
+  The full smoke test normally returns 124 when a stage times out.
+  It can return 137 if the stage needs a forced stop after the two-second grace period.
   Only use artifacts from a passing run.
 - Godot 4.7.2 supports headless GDScript checks. Add matching export
   templates only for a Godot project. Use Canvas 2D or Three.js for browser
