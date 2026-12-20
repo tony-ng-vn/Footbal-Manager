@@ -6,7 +6,11 @@ import { contactDistance } from '../../src/small-match/model.ts'
 import { cos,sin } from '../../src/small-match/angles.ts'
 import { motor } from '../../src/small-match/movement.ts'
 
-const back = .11, front = .54
+// Test scales from a fitted kick and the reach screen. back/end are
+// distances from the runner to the disc centre, independent of ball size.
+export const limits = { back:.11, end:.59, drive:110, brake:130, speed:8.9 }
+const { back, drive, brake, speed } = limits
+const front = .54
 const clamp = (x,limit) => Math.max(-limit,Math.min(limit,x))
 
 // Speed that can stop before crossing the endpoint, allowing a discrete
@@ -28,9 +32,9 @@ function advance(s,goal,limit,accel,brake) {
 function approaching(p,q,forward,mode) {
   if (mode==='stroke') return true
   const midpoint = (front-back)/2
-  const relative = Math.min(8.9,Math.sqrt(2*110*midpoint),q.swing-forward)
+  const relative = Math.min(speed,Math.sqrt(2*drive*midpoint),q.swing-forward)
   if (relative<=0) return mode==='reach'
-  const duration = midpoint/relative + .5*relative/110
+  const duration = midpoint/relative + .5*relative/drive
   if (mode==='reach') {
     // At the end of acceleration, could the effective disc meet the
     // intended stance? Do not require the root to reach the spot first.
@@ -73,10 +77,10 @@ export function stroke(legs,mode,states = new Map(),end = front) {
           s.stage = 'drive'
         }
       } else if (s.stage==='drive') {
-        const pace = Math.min(8.9,Math.max(0,prepared-forward))
-        if (advance(s,end,pace,110,130)) s.stage = 'return'
+        const pace = Math.min(speed,Math.max(0,prepared-forward))
+        if (advance(s,end,pace,drive,brake)) s.stage = 'return'
       } else if (s.stage==='brake') {
-        advance(s,end,0,110,130)
+        advance(s,end,0,drive,brake)
         if (s.speed===0) s.stage = 'return'
       } else if (advance(s,OFFSET,3.3,60,60) && q.swing===0) {
         states.delete(p.id)

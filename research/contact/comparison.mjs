@@ -4,14 +4,14 @@ import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { recorder } from './recorder.mjs'
 import { motor } from '../../src/small-match/movement.ts'
-import { stroke } from './stroke.mjs'
+import { limits,stroke } from './stroke.mjs'
 
 export function motorFor(mode) {
   assert(['original','travel','stroke','arrival','reach','damped','follow'].includes(mode))
   if (mode==='original' || mode==='travel') return legs => motor(legs)
   // The flat midline estimate in support.md, rounded down. Keep the
   // earlier trigger unchanged so only the available braking run changes.
-  if (mode==='follow') return (legs,states) => stroke(legs,'damped',states,.59)
+  if (mode==='follow') return (legs,states) => stroke(legs,'damped',states,limits.end)
   return (legs,states) => stroke(legs,mode,states)
 }
 
