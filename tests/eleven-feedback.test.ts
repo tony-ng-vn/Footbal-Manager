@@ -1,14 +1,33 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { contest, drill, rolling, runner } from '../research/contact/drills.ts'
+import { contest, drill, request, rolling, runner } from '../research/contact/drills.ts'
 import { TICK_HZ } from '../src/types.ts'
 import { OFFSET } from '../src/possession.ts'
-import { stream, type MatchState } from '../src/small-match/engine.ts'
+import { simulate, stream, type MatchState } from '../src/small-match/engine.ts'
 import { contactDistance, type Belief, type Brain, type Runner, type Sight } from '../src/small-match/model.ts'
 import { regulation } from '../src/eleven/formation.ts'
 import { match, reference } from '../src/eleven/match.ts'
 import { intensity, possession } from '../src/eleven/coaching.ts'
 import { squadBrain } from '../src/eleven/decisions.ts'
+
+test('a rolling ball squeezed between two boots has the same last touch in either roster order', () => {
+  const d = contactDistance + OFFSET
+  for (const direction of [1, -1]) {
+    const { from, options } = drill({
+      players: [runner(-d, 0, 0, 2.7 + direction * .6, 0, 4),
+        runner(d, 0, Math.PI, 2.7 - direction * .6, 1, 5)],
+      ball: rolling(0, 0, direction * .6), seconds: .30,
+      command: p => request({ x: p.x + p.vx * .25, y: p.y }, p.facing, 0, 'receive'),
+    }, 2)
+    const first = simulate(options, { from: structuredClone(from) })
+    from.players.reverse()
+    from.boots.reverse()
+    const other = simulate(options, { from })
+    assert.equal(new Set(first.events.map(e => e.player)).size, 2)
+    assert.deepEqual(other.events, first.events)
+    assert.deepEqual(other.frames.at(-1)!.ball, first.frames.at(-1)!.ball)
+  }
+})
 
 test('both participants feel a simultaneous contact and retain it through a physical checkpoint', () => {
   for (const reverse of [false, true]) {

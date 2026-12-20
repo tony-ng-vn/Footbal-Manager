@@ -10,13 +10,20 @@ const zero = { x: 0, y: 0, z: 0 }
 const add = (a: Vec, b: Vec, s = 1): Vec => ({ x: a.x + s*b.x, y: a.y + s*b.y, z: a.z + s*b.z })
 const size = (v: Vec) => Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z))
 
+const compare = (a: Vec, b: Vec) => a.x - b.x || a.y - b.y || a.z - b.z
+
 // Resolve a cluster of contacts at one instant. Each boot sees the incident
 // ball plus all OTHER impulses. Update from the same previous velocities
 // so opposite kicks can cancel without either side getting the last word.
 export function coupled(initial: Ball, constraints: Constraint[], fixed: Vec[] = []) {
   const boots = constraints.map(c => ({ c, normal: c.normal, v: zero, w: zero }))
   const walls = fixed.map(normal => ({ normal, v: zero, w: zero }))
-  const list: { c?: Constraint, normal: Vec, v: Vec, w: Vec }[] = [...boots, ...walls]
+  // Addition rounds after each term. Even a tiny difference can reverse
+  // last touch in a near tie. Use physical inputs to order just the sums,
+  // retaining the caller's order for the individual impulse results.
+  const ordered = boots.toSorted((a, b) => compare(a.normal, b.normal) ||
+    Number(a.c.strike) - Number(b.c.strike) || compare(a.c.foot, b.c.foot))
+  const list: { c?: Constraint, normal: Vec, v: Vec, w: Vec }[] = [...ordered, ...walls]
   let v = initial.velocity, w = initial.spin
   // Relax the simultaneous proposals. This slow path only runs when at
   // least two feet touch. Bound its work even for coincident boot centres.
