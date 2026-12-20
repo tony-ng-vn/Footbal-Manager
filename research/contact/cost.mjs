@@ -12,7 +12,7 @@ const interval = Math.round(1/(DT*TICK_HZ))
 const candidate = process.argv[2] ?? 'damped'
 const quantile = (a,q)=>a.toSorted((a,b)=>a-b)[Math.ceil(a.length*q)-1]
 
-if (['original','recoil','touching'].includes(candidate)) await timePlay(candidate)
+if (['original','recoil','touching','turning'].includes(candidate)) await timePlay(candidate)
 else {
   assert(['damped','follow'].includes(candidate))
   for (const count of [1,3,6,22]) timeMovement(count)
@@ -69,10 +69,12 @@ async function timePlay(mode) {
   const { withBound } = await import('./rebound.mjs')
   const { simulate } = mode==='touching' ? await withBound(engine,true) :
     mode==='recoil' ? await withRecoil(engine) : await engine()
+  const make = mode==='turning' ? await (await import('./turning.mjs')).turning() : motor
   const pitch = process.argv.includes('--regulation') ? (await import('../../src/eleven/formation.ts')).regulation : null
   const count = 22, reps = 4
   for (const [name,d] of [['pass',approach()],['pressure',pressure(true,Infinity,0,3)]]) {
     const { options,from } = drill(withRunners(d,count),2)
+    options.motor = make
     if (pitch) options.period = { players:structuredClone(from.players),pitch,homeDirection:1,
       score:[0,0],startTick:0,circle:pitch.circle,offside:true,opening:0 }
     const example = simulate(options,{ from:structuredClone(from) })
