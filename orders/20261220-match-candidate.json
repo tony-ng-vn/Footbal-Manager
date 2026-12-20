@@ -1,0 +1,13 @@
+{
+  "to": [
+    "review"
+  ],
+  "issued": "2026-12-20T14:21:03Z",
+  "review": "2026-12-20T15:14:00Z",
+  "depends": [
+    "20261220-press-review",
+    "20261220-contact-candidate"
+  ],
+  "replaces": [],
+  "text": "Independently try to break integration/eleven 6dcca345e50fa93ed6982f491f4298a5c5f682fe, the release candidate. Only this review session should answer. Read-only on src/eleven, src/small-match, src/eleven-view and their tests. Validate in the running simulation where useful, especially unreachable or duplicate actions around a restart, whistle or replay boundary, private knowledge, and stalls. Earlier work corrected a long keeper stall, separation of arrival and plant position, and a duplicate root movement in the display. Look for remaining opening-to-whistle failures or an important counterexample. Give a short exact reproduction, scope and suggested minimum fix, including negative results. No source edits or PR. One low priority CPU. Limit autonomous runs to 83167 and 20261220, do not touch holdouts. The integrator owns the GPU. No model training. Report early enough to rerun the release checks."
+}
