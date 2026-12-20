@@ -47,6 +47,47 @@ Mean error rose from 1.69 to 7.17 cm when both estimates existed.
 These samples come from one match.
 There are no independent-match confidence intervals or claims of possession gains.
 
+## Which runs actually changed?
+
+For the [follow-up](request-check.md), the original off-ball function first reproduced all 21064 live support, cover and press requests in the first minute.
+The comparison then held the decision to use that function fixed.
+It applied one changed track to the same private belief and the same team plan, including the coach's adjustment at tick 380.
+
+There were 8661 gaps with at least one such request.
+In 255 gaps (2.94%) at least one requested target, facing or swing changed.
+A destination moved at least one metre in 214 (2.47%).
+In 175 (2.02%) the action label also differed at some point.
+The remaining 8406 gaps had identical movement requests.
+At the more correlated tick level 931 of 73218 paired requests changed, including 323 with at least a metre of separation.
+A single tick may contain separate tests for several different unseen players.
+
+| Time and tick | Observer and lost runner | Last seen with / without update | Original and alternative requests | Target difference |
+| --- | --- | --- | --- | ---: |
+| 2.45 s, 49 | Home #10 lost home #11 outside the cone | 0.55 / 0.60 s ago | Both offer the same short exit between opponents. | 0 m |
+| 4.85 s, 97 | Away #11 lost home #8 outside the cone | 0.05 / 0.10 s ago | Both track the runner on the goal side of the passing lane. | 0.015 m |
+| 19.05 s, 381 | Away #2 lost away #11 behind away #4 | 0.85 / 0.90 s ago | Offer a wide switch or stay goal-side and screen the centre. | 45.55 m |
+
+The [full requests](requests.json) give the unchanged example, first movement change and maximum separation.
+At the maximum, the support rule estimates which team is closer to the ball.
+For each runner it adds two metres per second of track age to the estimated distance.
+With the last image at tick 364, #11's adjusted distance was 2.766 m, narrowly ahead of home #9 at 2.802 m.
+Without that image #11's became 2.880 m.
+The ranking reversed and the player's tactical destination switched from attack to defence.
+Both versions saw the ball.
+Neither version could see #11.
+
+As an exploratory check, swapping only the two ages reversed both requests even with each version's position and velocity estimates held fixed.
+It did not reproduce the first, centimetre-scale change.
+On the next tick at 19.10 s home #9 came back into view and both versions requested the same defensive location.
+The large number is a separation of desired destinations, **not distance run**.
+No second ball trajectory was generated.
+There is no evidence here of a better score, a possession gain or an optimal scanning rate.
+
+A useful next experiment is to measure how much a player actually moves when the estimated possession margin is small.
+Check short reversals, response to clear turnovers and recovery after a screen before changing tactical commitment.
+Keep sensing and contact identical.
+Test on new fixtures and both ends.
+
 ## Reproduce
 
 From the repository root in Bash with Node 24.13 or newer, fetch the exact archived source and data if missing.
@@ -69,5 +110,9 @@ An independent tally from the original observer's sighting timestamps confirmed 
 The [report](results.json) includes a digest of every paired comparison.
 The raw game data stay out of this branch.
 
-The first measurement including validation took 4.54 seconds elapsed and 4.48 CPU seconds on one low-priority M4 Pro worker with Node 24.13.
+The decision check adds an export to a separate disposable copy of the original tactical module.
+The original file and runtime stay untouched.
+The rebound excerpt lacks earlier coach instructions, so it is used for the sighting comparison only.
+The first sighting measurement including validation took 4.54 seconds elapsed and 4.48 CPU seconds on one low-priority M4 Pro worker with Node 24.13.
+Including the extra decision passes took 7.09 seconds elapsed and 7.04 CPU seconds.
 There was no training, GPU or network compute.

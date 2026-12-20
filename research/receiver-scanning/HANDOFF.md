@@ -16,6 +16,16 @@ Leave the weights in research.
 The 2816 evaluation minutes used one low-priority CPU worker and seeds 56310000-56310255 and 56320000-56320255.
 Keep those seeds out of training.
 
+## Full-pitch evidence
+
+In the [recorded 11v11 minute](full-pitch/README.md), missing one update for a hidden runner changed an off-ball movement request in 255 of 8661 eligible sight-loss gaps.
+The original controller matched 21064 unmodified requests first.
+At 19.05 seconds an almost tied possession estimate switched a target by 45.55 m.
+One tick later the requests agreed again.
+Measure what the motor can actually execute before judging such changes.
+This is a retrospective test with the original private sensor and team plan at 7000c8c.
+The early recording did not enable trained scanning.
+
 ## Follow-up for the match and character sessions
 
 Start with the [anticipation study](anticipation/README.md) and the default Anticipation replay.

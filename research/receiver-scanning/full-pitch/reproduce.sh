@@ -19,9 +19,19 @@ done
 node --test "$trial/full-pitch/sightings.test.ts"
 node --single-threaded "$trial/full-pitch/verify.mjs" "$fixture/minute.json.gz"
 node --single-threaded "$trial/full-pitch/measure.ts" "$fixture/minute.json.gz" "$fixture/rebound.json.gz" > "$fixture/sightings.json"
+# Expose the original pure decision only in an extra temporary module.
+# This preserves the live source as well as the original exported file.
+src="$fixture/$engine/src/eleven"
+test ! -e "$src/inspect-support.ts"
+cat "$src/decisions.ts" > "$src/inspect-support.ts"
+printf '\nexport { support }\n' >> "$src/inspect-support.ts"
+node --single-threaded "$trial/full-pitch/requests.mjs" "$fixture/minute.json.gz" "$fixture/sightings.json" > "$fixture/requests.json"
+out=artifacts/scanning/full-pitch
+mkdir -p "$out"
 if [[ "${1:-check}" == check ]]; then
   cmp "$fixture/sightings.json" "$lab/full-pitch/results.json"
+  cmp "$fixture/requests.json" "$lab/full-pitch/requests.json"
 fi
-mkdir -p artifacts/scanning/full-pitch
-mv "$fixture/sightings.json" artifacts/scanning/full-pitch/results.json
-echo 'Saved artifacts/scanning/full-pitch/results.json'
+mv "$fixture/sightings.json" "$out/results.json"
+mv "$fixture/requests.json" "$out/requests.json"
+echo "Saved $out/results.json and $out/requests.json"
