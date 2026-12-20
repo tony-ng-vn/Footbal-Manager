@@ -3,12 +3,18 @@ import { createPitch } from './pitch.ts'
 import { Cast } from './players.ts'
 import type { Frame } from './types.ts'
 
+interface PlayerView {
+  group: THREE.Group
+  update(frame: Frame): void
+}
+
 export function createView(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
   renderer.setClearColor(0x112629)
   const scene = new THREE.Scene()
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 400)
   const cast = new Cast()
+  let players: PlayerView | undefined
   const sun = new THREE.DirectionalLight(0xfff5e4, 2)
   sun.position.set(-35, 60, 25)
   const marker = new THREE.Mesh(
@@ -39,8 +45,15 @@ export function createView(canvas: HTMLCanvasElement) {
     camera.updateProjectionMatrix()
   }
 
+  function showPlayers(next?: PlayerView) {
+    if (players) scene.remove(players.group)
+    players = next
+    if (players) scene.add(players.group)
+  }
+
   function draw(frame: Frame, track?: string) {
-    cast.update(frame)
+    cast.update(frame, !!players)
+    players?.update(frame)
     const selected = frame.players.find(p => p.id === track)
     marker.visible = !!selected
     if (selected) marker.position.set(selected.x, .06, selected.y)
@@ -52,5 +65,5 @@ export function createView(canvas: HTMLCanvasElement) {
     return { left: (p.x + 1) * canvas.clientWidth / 2, top: (1 - p.y) * canvas.clientHeight / 2 }
   }
 
-  return { fit, draw, project }
+  return { fit, draw, project, showPlayers }
 }

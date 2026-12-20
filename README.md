@@ -98,6 +98,13 @@ From the prepared repo run `source cloud/env.sh`, then `npm run dev`. Verify wit
 - The lab uses a moving point with effective striking mass. Offsets are transverse to the swing. Right and up are positive in the contact map. A radial offset of 11 cm or more misses. Positive azimuth and crosswind point toward the near touchline. Launch speed and spin follow from contact impulses.
 - Drag, spin lift, friction, rebound and rolling coefficients are provisional. Wind acts during flight. Bounce rings mark the first sample after each rebound. The viewer enlarges the ball for visibility. Posts and nets are visual only. This rig runs separately from scripted Match Lab playback. Full-body biomechanics remain a separate design discussion.
 
+## Body Lab
+
+Choose **Body Lab** from the Match Lab scenario menu or open `/body.html`.
+Move with WASD or click the pitch. Press K to kick, B to place the ball and Space to pause.
+**Mocap review** lets you inspect all four fitted recordings on the same skinned player.
+See the [controls, editable assets, reproduction commands and motion rights](docs/body-lab.md).
+
 ## Body and learning research
 
 See the [headless balance experiment](research/README.md) for setup, training data and compute costs. It runs separately from the viewer and Ball Lab.

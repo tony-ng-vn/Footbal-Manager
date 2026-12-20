@@ -16,7 +16,7 @@ The [CMU motion index](https://github.com/AtelierCircle/CMU-MoCap-10-14/blob/7cd
 
 ## Reproduce the free CPU check
 
-Run `node research/mocap/inspect.mjs` from the repository root after installing the viewer dependencies. On first use it needs curl and network access to raw.githubusercontent.com. It verifies SHA-256 digests before parsing and caches about 3.65 MB under ignored `artifacts/mocap/`. With the cache, the same command works offline. The original clips and intermediate marker files stay local. Fitted inspector poses and in-place actions live under `public/motion/`. See the [sources and redistribution terms](locomotion.md).
+Run `node research/mocap/inspect.mjs` from the repository root after installing the viewer dependencies. On first use it needs curl and network access to raw.githubusercontent.com. It verifies SHA-256 digests before parsing and caches about 3.65 MB under ignored `artifacts/mocap/`. With the cache, the same command works offline. The original clips and intermediate marker files stay local. [Body Lab](../../docs/body-lab.md) includes the fitted inspector poses and a separate set of in-place actions under `public/motion/`. See the [sources and redistribution terms](locomotion.md).
 
 The first run computed finite skeleton transforms for 2,810 frames at about 120 Hz. For each ankle, we measured peak world displacement over 50 ms divided by elapsed time and rest leg length. This includes whole-body translation. We skipped the initial 250 ms because the opening reference pose caused a spurious speed peak.
 

@@ -167,3 +167,6 @@ header:has(#timing:not([hidden])) { padding-top:12px }
 @media(max-width:385px) {
   #layouts button { padding-inline:1px; font-size:11px }
 }
+@media(max-width:1140px) { .badge { display:none } }
+@media(max-width:1000px) { .tools { gap:7px } .tools a { font-size:12px } #inspect span { display:none } }
+@media(max-width:360px) { .tools { gap:6px } #inspect { padding:0 6px } .tools a { font-size:11px } }
