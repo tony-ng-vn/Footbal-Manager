@@ -8,14 +8,27 @@ function offer(id: string | null, benefit: number, cost = 0, risk = 0, swing = 2
   return { kick, receiver: id, pressure: 0, delay: cost / 2, benefit, cost, risk, utility: benefit - cost - 5 * risk }
 }
 
+const original = (list: Bid[]) => list.map(({ kick, receiver, benefit }) => ({ kick, receiver, benefit }))
+
 test('the first exact maximum wins even when two options look identical', () => {
   const a = offer(null, 5), b = offer(null, 5), c = offer('m', 6, 1)
   assert.equal(highest([a, b, c]), a)
   assert.equal(highest([c, b, a]), c)
-  assert.throws(() => measure([a, b, c], b.kick))
-  assert.throws(() => measure([{ ...c, utility: 4 }], c.kick))
-  assert.throws(() => measure([{ ...c, benefit: Infinity, utility: Infinity }], c.kick))
-  assert.equal(measure([a, b, c], a.kick).length, 3)
+  const menu = original([a, b, c])
+  assert.throws(() => measure([a, b, c], b.kick, menu))
+  assert.throws(() => measure([{ ...c, utility: 4 }], c.kick, original([c])))
+  const invalid = { ...c, benefit: Infinity, utility: Infinity }
+  assert.throws(() => measure([invalid], c.kick, original([invalid])))
+  assert.equal(measure([a, b, c], a.kick, menu).length, 3)
+})
+
+test('a reordered or missing losing shot is detectable even with the same winner and outlets', () => {
+  const winner = offer('m', 5), carry = offer(null, 3), shot = offer(null, 2)
+  shot.kick.action = 'shoot'
+  const reference = original([winner, carry, shot])
+  assert.throws(() => measure([winner, shot, carry], winner.kick, reference))
+  assert.throws(() => measure([winner, carry], winner.kick, reference))
+  assert.equal(measure([winner, carry, shot], winner.kick, reference).length, 3)
 })
 
 test('the same pass can win despite losing value when the best carry changes', () => {

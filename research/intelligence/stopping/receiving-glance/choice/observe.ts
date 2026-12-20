@@ -7,7 +7,7 @@ import { file, players, type Fixture, type Squad } from '../../release-time/fixt
 import type { Decision } from '../pair.ts'
 import { limit } from '../outcome.ts'
 import { selection, compare, type Choose, type Picked } from './rank.ts'
-import { record, type Bid, type Recorded } from '../values/measure.ts'
+import { baseline, record, type Bid, type Original, type Recorded } from '../values/measure.ts'
 import { firstChoice } from './window.ts'
 
 const { chooseKick }: { chooseKick: Choose } = await import(file('small-match/option-probe'))
@@ -23,10 +23,12 @@ function evaluate({ delay, agreedBefore, entry, parent, glance }: Frozen, tables
   const opponents = (v: Belief) => v.others.filter(p => p.team !== v.self.team)
   const newer = (u: Belief, v: Belief) => opponents(v).filter(p =>
     p.age < (u.others.find(q => q.id === p.id)?.age ?? Infinity)).map(p => p.id)
-  const result = compare(chooseKick, entry, parent, glance)
+  const menus: Original[][] = []
+  const result = compare(baseline(chooseKick, menus), entry, parent, glance)
   // Observe a second pass through the same chooser after play has ended.
   // Require identical kicks and candidate order in both private views.
-  assert.deepEqual(compare(record(measured, tables), entry, parent, glance), result)
+  assert.deepEqual(compare(record(measured, tables, menus), entry, parent, glance), result)
+  assert.equal(tables.length, menus.length)
   return {
     ms: delay * 1000 / TICK_HZ, agreedBefore,
     parentAge: parent.ball?.age ?? null, glanceAge: glance.ball?.age ?? null,
