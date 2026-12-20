@@ -91,7 +91,9 @@ Tracking and complete information requested no shoulder turns.
 The learner turned on 11,732 starts, with 15,521 of 24,001 turns beginning before the kick.
 Of 23,824 returns, 23,697 involved actual loss of ball visibility.
 Mean time from crossing 60 degrees to returning within 30 was 0.180 s.
-A short turn can lose just one 50 ms image.
+The [turn histogram](results/audit.json) shows that 23,687 of those 23,697 lost just one 50 ms image.
+An 80 degree turn barely takes a straight pass beyond the 78 degree peripheral limit.
+This is a material limitation when interpreting the learned timing.
 The [literature review](references.md) explains why these counts and durations cannot be read as human match rates.
 
 **Where to look.**

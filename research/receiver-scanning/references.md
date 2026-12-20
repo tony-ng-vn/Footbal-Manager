@@ -18,8 +18,18 @@ There is no claim about foot preference or human biomechanics.
 
 [Perception and action in sports (2019)](https://pmc.ncbi.nlm.nih.gov/articles/PMC7739830/) discusses peripheral monitoring and limits on spatial detail.
 [Eye-head coordination during large gaze shifts](https://pubmed.ncbi.nlm.nih.gov/7760133/) shows distinct eye and head dynamics.
+[Large eye-head gaze shifts (2024)](https://link.springer.com/article/10.3758/s13428-023-02316-w) gives a useful example in figure 3.
+In that recording, a large combined gaze shift took about 250 ms while the head moved for about 400 ms.
+A combined direction can move faster than the head.
 Our two levels of position precision, combined gaze ray, finite slew and command interval are modeling choices.
 They do not reproduce eye trajectories, blinks, crowding, visual reaction times or the full field of human vision.
+
+At 400 degrees per second, an uninterrupted 200 ms shoulder command covers 80 degrees from a stationary forward start.
+The ball straight ahead is just beyond the 78 degree outer half-angle at that instant.
+If the controller returns immediately, another 150 ms brings gaze back inside the 30 degree focus region.
+It may miss only one ball image in that movement.
+Sampled absence in this setup cannot be converted into the duration of a human head turn.
+The [slower gaze](results/slowGaze.json) and [sensor](results/sensor.json) tests check how these choices influence possession.
 
 ## Learning to gather information
 

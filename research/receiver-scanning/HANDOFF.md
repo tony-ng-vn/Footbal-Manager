@@ -49,6 +49,10 @@ Keep the frozen weights out of the match for now.
    Never apply an extra accuracy bonus or penalty for looking.
 4. For the character session, expose achieved gaze, torso angle and boot point from the recorded frame.
    Split the achieved ray between eyes, neck and torso under the rig's joint limits.
+   The 400 degree per second cap describes combined gaze.
+   Do not use it as a neck speed.
+   Almost every completed turn that hid the ball missed just one image at 20 Hz.
+   See the [timing caveat](references.md) before using the replay for animation.
    Feed any real constraint back through the same sensor before comparing again.
    Rendered animation and spectator-only truth must stay outside decisions.
 

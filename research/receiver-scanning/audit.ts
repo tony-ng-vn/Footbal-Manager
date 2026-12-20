@@ -95,6 +95,14 @@ for (const key of Object.keys(actors) as Variant[]) {
 }
 
 const frozen = trials.learned
+// A completed turn and a missed ball image are different measurements.
+// Include zero in the histogram to keep the denominator inspectable.
+const missedImagesPerReturn: Record<number, number> = {}
+for (const { scans } of frozen) {
+  for (const s of scans) {
+    if (s.back !== null) missedImagesPerReturn[s.blind] = (missedImagesPerReturn[s.blind] ?? 0) + 1
+  }
+}
 const subsamples = Object.fromEntries(Object.entries(groups).map(([key, ids]) => {
   const select = (os: Outcome[]) => ids.map(i => os[i])
   const test = select(frozen)
@@ -129,7 +137,7 @@ const report = {
   first, n, subsamples, intervention, interaction,
   noMemoryGain: paired(trials.noMemory, trials.noMemoryTrack), lockedGain: paired(trials.locked, trials.lockedTrack),
   afterControl: { track: afterControl(trials.track), fixed: afterControl(trials.fixed) },
-  sides, scanTimes, sequences: Object.entries(choices).sort((a, b) => b[1] - a[1]).slice(0, 10), errors,
+  sides, scanTimes, missedImagesPerReturn, sequences: Object.entries(choices).sort((a, b) => b[1] - a[1]).slice(0, 10), errors,
 }
 publish(out + '/audit.json', JSON.stringify(report, null, 2) + '\n')
 console.log('Audit seconds', (performance.now() - started) / 1000)
