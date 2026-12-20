@@ -128,7 +128,7 @@ function field(){
 const draw=field()
 let last=performance.now()
 function animate(now:number){
-  if(!paused) draw(Math.min(250,now-last))
+  if(!paused) draw(Math.max(0,Math.min(250,now-last)))
   last=now
   requestAnimationFrame(animate)
 }
