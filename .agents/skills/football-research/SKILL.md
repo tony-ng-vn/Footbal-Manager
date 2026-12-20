@@ -1,0 +1,35 @@
+---
+name: football-research
+description: Plan, resume or audit a Football Manager simulation experiment, compare seeded policies, or benchmark the headless pass runner. Use for research on this repository's simulation and movement labs.
+---
+
+# Football research
+
+Read the [handoff](../../../docs/HANDOFF.md) and the [experiment history](../../../research/experiments/README.md) before choosing new work.
+State the question, one changed variable, baseline, paired metric, budget and decision rule before looking at outcomes.
+
+## Choose the smallest run
+
+Run commands from the repository root.
+In Codex Cloud, first run `source cloud/env.sh` in Bash.
+
+- For [pass timing](../../../research/intelligence/stopping/protocol.md), follow the [pilot commands](../../../README.md#research-pilots).
+  To continue an interruption, add `--resume` to the original command with the same configuration.
+- For throughput, run `node simulation-engine/run.ts --pilot --refresh` and then repeat without `--refresh`.
+  Report workers, elapsed time, simulated trials and reused rows separately.
+  Use `node --test simulation-engine/batch.test.ts` to check physical parity and recovery.
+- For [body research](../../../research/README.md), run `./research/setup.sh` and use `research/.venv/bin/python`.
+  Measure the cost of 22 players separately from the quality of a single recovery.
+
+## Protect the comparison
+
+Reuse the [simulation runner](../../../simulation-engine/README.md) for compatible datasets.
+Give each controller the same starts, opponent responses and physical limits.
+Keep hidden instructions, future observations and outcome labels out of the decision.
+Select on validation, freeze the choice, then evaluate on fresh starts.
+Treat any result already inspected as development evidence for later changes.
+
+For timing, count both rescues and lost successes against immediate play.
+Separate unfamiliar defenders and group repeated reactions by opening.
+Record the result, failed cases, limitations and next decision with the reproduction command.
+Keep generated data and resumable states under ignored `artifacts/`.
