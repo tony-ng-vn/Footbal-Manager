@@ -95,7 +95,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
 }
 
 export type Picture = {
-  beliefs: Pick<Belief, 'self' | 'gaze'>[]
+  beliefs: Pick<Belief, 'self' | 'gaze' | 'ball'>[]
   tick: number, players: Runner[], boots: Boot[], ball: MatchFrame['ball'], score: [number, number], period: number
 }
 
@@ -135,31 +135,50 @@ export class Archive {
     const period = a[i++]
     const boots: Boot[] = []
     const beliefs: Picture['beliefs'] = []
-    const players = this.roster.map(id => {
+    const players = this.roster.map((id, index) => {
       const x = a[i++], y = a[i++], facing = a[i++], vx = a[i++], vy = a[i++]
       boots.push({ x: a[i++], y: a[i++], phase: a[i++], plant: a[i++] as Boot['plant'], swing: a[i++] })
       const self = { ...id, x, y, facing, vx, vy, speed: Math.hypot(vx, vy) }
-      beliefs.push({ self, gaze: readBearing(a[i++]) })
+      const eyes: Picture['beliefs'][number] = { self, gaze: readBearing(a[i++]) }
+      if (id.keeper) {
+        // Gate the ready stance on this keeper's recorded sighting only.
+        // No interpolation through occlusion, a chunk boundary or half-time.
+        const trace = this.trace(tick, index)
+        if (trace.ball && trace.period === period) {
+          eyes.ball = { ...trace.ball, age: trace.ball.age + (tick - trace.tick) / TICK_HZ }
+        }
+      }
+      beliefs.push(eyes)
       return self
     })
     return { tick, players, ball, boots, score, period, beliefs }
   }
 
-  inspect(at: number, index: number) {
+  private trace(at: number, index: number) {
     const tick = Math.floor(at / traceStep) * traceStep
-    const { first, decisions: a, reasons, ages, poses } = this.packet(tick)
+    const packet = this.packet(tick)
+    const { first, decisions: a, poses } = packet
     const n = this.roster.length
     if (!this.roster[index]) throw new RangeError('Unknown player.')
     const row = Math.floor((tick - first) / traceStep) * n + index
     const i = row * mind
+    const pose = (tick - first) * (header + n * body)
+    const ball = a[i+8] < 0 ? undefined : { age: a[i+8], x: a[i+9], y: a[i+10], vx: a[i+11], vy: a[i+12] }
+    return { tick, row, i, packet, pose, period: poses[pose + header - 1], ball }
+  }
+
+  inspect(at: number, index: number) {
+    const { tick, row, i, packet, pose, ball } = this.trace(at, index)
+    const { decisions: a, reasons, ages, poses } = packet
+    const n = this.roster.length
     const tracks = this.roster.flatMap((p, j) => {
       const age = ages[row * n + j]
       return age === absent ? [] : [{ ...p, age: age / TICK_HZ }]
     })
-    const gaze = readBearing(poses[(tick - first) * (header + n * body) + header + index * body + bearing])
+    const gaze = readBearing(poses[pose + header + index * body + bearing])
     return { tick, tracks, gaze, action: actions[a[i]], reason: reasons[a[i+1]],
       target: { x: a[i+2], y: a[i+3] }, facing: a[i+4], swing: a[i+5],
       aim: Number.isNaN(a[i+6]) ? undefined : { x: a[i+6], y: a[i+7] },
-      ball: a[i+8] < 0 ? undefined : { age: a[i+8], x: a[i+9], y: a[i+10], vx: a[i+11], vy: a[i+12] } }
+      ball }
   }
 }

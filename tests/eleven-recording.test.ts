@@ -40,3 +40,21 @@ test('uneven chunks preserve every event, final frame and private sightings thro
     assert.throws(() => archive.frame(441))
   }
 })
+
+test('a keeper sees only their last recorded estimate with elapsed time, including after a seek', () => {
+  const config = reference(83167)
+  config.halfSeconds = 1.05 // ends change between two 5 Hz traces
+  const archive = new Archive()
+  for (const data of record(config, 3)) archive.append(data)
+  for (const tick of [0, 3, 4, 19, 20, 21, 23, 24, 3]) {
+    const frame = archive.frame(tick)
+    for (const [index, seen] of frame.beliefs.entries()) {
+      const trace = archive.inspect(tick, index)
+      if (!seen.self.keeper || (tick >= 21 && trace.tick < 21) || !trace.ball) {
+        assert.equal(seen.ball, undefined)
+      } else {
+        assert.deepEqual(seen.ball, { ...trace.ball, age: trace.ball.age + (tick - trace.tick) / 20 })
+      }
+    }
+  }
+})
