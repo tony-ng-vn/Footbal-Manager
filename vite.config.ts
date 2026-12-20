@@ -2,6 +2,9 @@ import { defineConfig } from 'vite'
 import { readFile } from 'node:fs/promises'
 
 export default defineConfig({
+  // Live monitors read files on demand. Training and tool caches can contain
+  // many thousands of files that never participate in browser hot reload.
+  server: { watch: { ignored: ['**/artifacts/**', '**/.venv/**', '**/cloud/.tools/**'] } },
   plugins: [{
     name: 'training-monitor',
     configureServer(server) {

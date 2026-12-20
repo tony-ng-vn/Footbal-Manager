@@ -20,7 +20,8 @@ Install new dependencies online before disconnecting.
 ## CPU research
 
 Setup and maintenance run `./research/setup.sh --all` with Python 3.12.
-For a smaller local install, use `./research/setup.sh` for MuJoCo or `./research/setup.sh --intelligence` for [Experiment 002](../research/intelligence/stopping/README.md).
+For a smaller local install, use `./research/setup.sh` for MuJoCo or `./research/setup.sh --intelligence` for [Experiment 002](../research/intelligence/stopping/README.md#reproduce-the-results).
+The viewer can run on its own with `npm ci` in the repository root.
 The trainer uses PyTorch, NumPy and scikit-learn in its own environment.
 The [simulation runner](../simulation-engine/README.md) only needs Node 24 or newer.
 An incompatible Python environment is left intact.

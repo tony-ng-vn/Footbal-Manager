@@ -1,0 +1,126 @@
+import { DT } from '../physics/types.ts'
+import { OFFSET } from '../possession.ts'
+import type { Boot, Intent, Motor, Runner } from './model.ts'
+
+// Match the possession drill's ground limits. Contact uses a single effective
+// boot, with a separate prepared striking speed along the achieved heading.
+const SPEED = 6, ACCEL = 9, TURN = 6, DIAMETER = .64
+const PREPARE = Math.round(.05 / DT), SLEW = 60
+// The longest pressure chain here is six touching bodies. Exit early once
+// closing speeds settle, with a finite budget even for coincident starts.
+const MAX_PASSES = 80
+const limit = (value: number, max: number) => Math.max(-max, Math.min(max, value))
+const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle))
+const byId = (a: Runner, b: Runner) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+type Gait = Pick<Boot, 'phase' | 'plant' | 'swing'> & { preparationSteps: number }
+
+function capSpeed(p: Runner) {
+  const squared = p.vx * p.vx + p.vy * p.vy
+  if (squared <= SPEED * SPEED) return false
+  const scale = SPEED / Math.sqrt(squared)
+  p.vx *= scale
+  p.vy *= scale
+  return scale < 1 - 1e-10
+}
+
+function steer(p: Runner, intent: Intent, plant: Gait['plant']) {
+  p.facing += limit(wrap(intent.facing - p.facing), TURN * DT)
+  if (plant) {
+    const dx = intent.target.x - p.x, dy = intent.target.y - p.y
+    const d = Math.hypot(dx, dy)
+    const forward = (dx * Math.cos(p.facing) + dy * Math.sin(p.facing)) / (d || 1)
+    // Backpedal and sidestep at half pace. Leave braking room for flight
+    // between running steps, then walk the last metre into position.
+    const pace = SPEED * (.5 + .5 * Math.max(0, forward))
+    const rate = d ? Math.min(pace / d, Math.sqrt(2 * .8 * ACCEL / d), 4) : 0
+    const ax = dx * rate - p.vx, ay = dy * rate - p.vy
+    const change = Math.min(1, ACCEL * DT / (Math.hypot(ax, ay) || 1))
+    p.vx += ax * change
+    p.vy += ay * change
+  }
+  capSpeed(p)
+}
+
+// Constrain velocity before integrating. A late position correction would
+// teleport a boot through the ball. Each equal-mass pair shares excess closing
+// speed along its normal, leaving tangential movement free to slide past.
+function collide(players: Runner[]) {
+  const pairs = []
+  const reach = DIAMETER + 2 * SPEED * DT
+  for (let i = 0; i < players.length; i++) {
+    for (let j = 0; j < i; j++) {
+      let a = players[j], b = players[i]
+      if (Math.abs(b.x - a.x) >= reach || Math.abs(b.y - a.y) >= reach) continue
+      if (a.id > b.id) [a, b] = [b, a]
+      const dx = b.x - a.x, dy = b.y - a.y
+      const d = Math.hypot(dx, dy)
+      if (d >= reach) continue
+      // Even coincident starts must separate over time, within the speed cap.
+      pairs.push({ a, b, nx: d ? dx / d : 1, ny: d ? dy / d : 0,
+        closing: Math.max(-2, (d - DIAMETER) / DT) })
+    }
+  }
+  // A third player can push a pair back together. Revisit only nearby pairs
+  // in a stable order, without sorting the whole roster on every step.
+  if (!pairs.length) return
+  if (pairs.length > 1) pairs.sort((p, q) => byId(p.b, q.b) || byId(p.a, q.a))
+  let capping = false
+  for (let pass = 0; pass < 2 * MAX_PASSES; pass++) {
+    let changed = false
+    for (const { a, b, nx, ny, closing } of pairs) {
+      const excess = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny - closing
+      if (excess <= 1e-8) continue
+      a.vx -= .5 * excess * nx
+      a.vy -= .5 * excess * ny
+      b.vx += .5 * excess * nx
+      b.vy += .5 * excess * ny
+      changed = true
+    }
+    // Opposing impulses can cancel. Capping an intermediate velocity would
+    // spuriously slow a runner squeezed from both sides.
+    // Reserve a second pass budget for contacts disturbed by the speed cap.
+    if (!changed || pass >= MAX_PASSES) capping = true
+    if (!capping) continue
+    for (const p of players) if (capSpeed(p)) changed = true
+    if (!changed) break
+  }
+}
+
+function advance(p: Runner, intent: Intent, gait: Gait): Boot {
+  p.x += p.vx * DT
+  p.y += p.vy * DT
+  const speed = Math.hypot(p.vx, p.vy)
+  p.speed = speed
+  // One half-cycle per step. Walking always has support. At full pace
+  // about a fifth of each step is spent coasting between plants.
+  const stepLength = .45 + .21 * speed
+  gait.phase = (gait.phase + Math.PI * speed * DT / stepLength) % (2 * Math.PI)
+  const support = Math.cos(gait.phase)
+  const flight = .3 * Math.max(0, speed - 2) / (SPEED - 2)
+  gait.plant = Math.abs(support) < flight ? 0 : support > 0 ? -1 : 1
+
+  // Only a planted, aligned command can wind up. The prepared speed
+  // decays at the same finite rate if support or the command disappears.
+  const aligned = Math.abs(wrap(intent.facing - p.facing)) <= .2
+  gait.preparationSteps = intent.swing > 0 && aligned && gait.plant ? gait.preparationSteps + 1 : 0
+  const target = gait.preparationSteps > PREPARE ? Math.min(12, intent.swing) : 0
+  gait.swing += limit(target - gait.swing, SLEW * DT)
+  return { x: p.x + OFFSET * Math.cos(p.facing), y: p.y + OFFSET * Math.sin(p.facing),
+    phase: gait.phase, plant: gait.plant, swing: gait.swing }
+}
+
+export const motor: Motor = () => {
+  const legs = new Map<string, Gait>()
+  return (players, intents) => {
+    for (const [i, p] of players.entries()) {
+      let gait = legs.get(p.id)
+      if (!gait) {
+        gait = { phase: 0, plant: -1, preparationSteps: 0, swing: 0 }
+        legs.set(p.id, gait)
+      }
+      steer(p, intents[i], gait.plant)
+    }
+    collide(players)
+    return players.map((p, i) => advance(p, intents[i], legs.get(p.id)!))
+  }
+}
