@@ -70,7 +70,7 @@ for (const name of ['miss','unreachable']) {
   assert.equal(results[name].commands,results.pass.commands)
   assert.equal(results[name].hits.length,0)
 }
-if (mode==='damped' || mode==='follow') {
+if (mode==='damped' || mode==='follow' || mode.startsWith('run-')) {
   assert.equal(results.drawn.hits.length,0)
   assert.equal(results.moving.hits.length,0)
   assert.equal(results.incoming.hits[0]?.kind,'strike')
