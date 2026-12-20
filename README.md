@@ -21,6 +21,7 @@ research/intelligence/.venv/bin/python research/experiments/run.py --validate-on
 ```
 
 Open `artifacts/experiments/timing-pilot/replay.html` for the published comparison or `validation.html` for the new fit.
+To explore three development plays, run `python3 research/experiments/report.py --contacts --out artifacts/contacts.html` and open that file.
 For a new hypothesis, start with `--config PATH --validate-only` and use `--resume` for final evaluation if the chosen model passes the planned checks.
 See the [experiment guide](research/experiments/README.md) for configurations, resuming and past decisions.
 To measure simulation alone, run `node simulation-engine/run.ts --pilot` with the [headless runner](simulation-engine/README.md).

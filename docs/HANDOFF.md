@@ -4,6 +4,8 @@ Read [the roadmap](ROADMAP.md). Pick one ready brief and keep changes within its
 
 ## Current research and handoff
 
+The [match viewer](match-lab.md) opens on a minute of autonomous 3v3.
+Its players use a separate controller and movement model.
 The [2v1 drill](../src/possession.ts) resolves decisions and contacts in the simulation.
 The 11v11 viewer still plays scripted motion.
 [Experiment 002](../research/intelligence/stopping/README.md) found a timing gain in that drill and a loss against unfamiliar reaction times.
@@ -11,6 +13,7 @@ The effect of another sighting remains uncertain.
 The [pilot workflow](../README.md#research-pilots) trains offline and leaves gameplay unchanged.
 The [projected student](../research/experiments/protocol.md#final-projection-result) gained seven passes on 4,000 familiar starts and lost two on 3,000 unfamiliar starts.
 Neither change established an advantage.
+Use the [development replays](../research/experiments/README.md#compare-the-same-play-against-different-reactions) to check when another observation or a different start can still help.
 Before changing pass mechanics, check the separate [movement](../research/intelligence/experiment-003/README.md) and [strength](../research/intelligence/power/README.md) experiments.
 
 Before starting parallel work, share the branch, owner, files, seed ranges and CPU budget.
