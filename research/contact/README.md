@@ -4,7 +4,7 @@ At [2fa2186](https://github.com/tony-ng-vn/Footbal-Manager/tree/2fa2186) the bal
 
 The [audit](evidence.md) describes the different controllers. [Protocol](protocol.md) records the comparison and the starts set aside. Everything in this directory runs outside gameplay.
 
-[Full-size goals and the first 11v11 recording](eleven.md) compare controlled 22-runner drills with two unfulfilled requests and a double post rebound in autonomous play.
+[Full-size goals and the first 11v11 recording](eleven.md) compare controlled 22-runner drills with two unfulfilled requests and a double post rebound in autonomous play. [The exact solver trace](trace.md) separates preparation, motion, impulse and the visible boot.
 
 ## Repeat
 
@@ -34,7 +34,7 @@ The [drills](drills.ts) feed the same live motor and ball solver at 120 Hz. Only
 
 | Situation | What happened | Gap to visible ball at that instant |
 |---|---|---|
-| Jog, accelerate, cut, brake, attempt, recover | Speed reached 6 m/s. The moving boot struck at 2.53935 s with right support recorded. Ball left at 9.53 m/s. | 16.74 cm |
+| Jog, accelerate, cut, brake, attempt, recover | Speed reached 6 m/s. The moving boot struck at 2.53935 s with support code +1. Ball left at 9.53 m/s. | 16.74 cm |
 | Same commands, ball moved sideways by 25 cm or 1.5 m | No strike or touch. The entire body path was identical. | Closest over the run 19.57 cm and 118.92 cm |
 | Same pass, lateral defender asked to reverse at 2.40 s | Defender touched at 2.89975 s. The first sampled visible overlap was 117 ms later. | 27.21 cm at the touch |
 | Same pair with 6 or 22 runners | Exactly the same impacts and ball path. The extra runners changed direction away from the ball. | Same gaps in all three rosters |

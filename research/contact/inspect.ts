@@ -71,14 +71,20 @@ export async function inspector() {
       }
       return { ...s, lag }
     })
-    let closestMiss = Infinity
+    let closestMiss = Infinity, physicalMiss = Infinity, missSamples = 0
     if (!trial && !events.length) {
       const limit = frames.at(-1)!.tick/TICK_HZ
       for (let i = 0; i*DT <= limit; i++) {
         const time = i*DT
-        for (const player of order) closestMiss = Math.min(closestMiss,measure(time,player).visible)
+        for (const player of order) {
+          const { visible,physical } = measure(time,player)
+          closestMiss = Math.min(closestMiss,visible)
+          physicalMiss = Math.min(physicalMiss,physical)
+          missSamples++
+        }
       }
     }
-    return { contacts, closestMiss: Number.isFinite(closestMiss) ? closestMiss : null }
+    return { contacts, closestMiss:missSamples ? closestMiss : null,
+      physicalMiss:missSamples ? physicalMiss : null,missSamples }
   }
 }
