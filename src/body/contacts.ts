@@ -177,7 +177,8 @@ function sequence(id: string, frames: Snapshot[], impacts: Impacts) {
     const left = boot.plant && usePlant ? boot.plant>0 : lateral<0
     const swing = e.kind === 'strike' ? lerp(boot.swing,other.swing) : 0
     const plant = boot.plant ? {rootX,rootY,facing,start:e.time,end:e.time,back:0} : undefined
-    return [{ time:e.time, centre:e.position, left, swing, plant,
+    const drive = Math.min(1,swing/12) // relative to a full 12 m/s strike
+    return [{ time:e.time, centre:e.position, left, swing, drive, plant,
       height:lerp(frame.ball.z,next.ball.z), x:Math.cos(angle), y:Math.sin(angle),
       rootX, rootY, facing, speed:lerp(p.speed ?? 0,q.speed ?? 0) }]
   })
@@ -293,12 +294,15 @@ export function contacts(id: string, frames: Snapshot[], impacts: Impacts) {
       const dt = time-strike.time
       // Anchor the fitted strike at sample 68. A quick approach shortens
       // the wind-up, while a softer pass uses less of the captured backswing.
-      const drive = Math.min(1,strike.swing/12)
+      const drive = strike.drive
       const tempo = .86 + .55*drive + .055*Math.min(4,strike.speed)
       const phase = dt*tempo
       p.kick = 68/right.tracks.Kick.hz + phase
       const blend = smooth(Math.min(time-stroke.start,stroke.end-time)/.12)
-      const weight = (.35+.65*drive)*smooth((dt+.32)/.2)*smooth((.39-dt)/.25)*blend
+      // The fitted kick has a long backswing. Fade that motion into the
+      // running stride below half speed, keeping the original driven kick.
+      const effort = (.35+.65*drive)*smooth(2*drive)**2
+      const weight = effort*smooth((dt+.32)/.2)*smooth((.39-dt)/.25)*blend
       p.swingTurn = (strike.left ? 1 : -1)*weight*Math.tanh((phase+.05)*7)
       for (const action of actions) p.weights[action] *= 1-weight
       p.weights.Kick = weight
@@ -353,10 +357,15 @@ export function contacts(id: string, frames: Snapshot[], impacts: Impacts) {
         const distance = Math.hypot(dx,dy)
         const c = Math.cos(k.facing), s = Math.sin(k.facing)
         if (k.left === (i===0)) {
-          // Keep the swing in the runner's moving frame, including after
-          // impact. It must never chase the outgoing ball.
+          // Swing is a ground speed. During the contact half of the blend,
+          // subtract the runner's forward travel before adding the arc to
+          // the moving root. Passive contacts follow the runner throughout.
+          const advance = dx*c+dy*s
+          const relative = k.swing ? dt*k.swing-advance*smooth(1-2*Math.abs(dt)/release) : 0
+          // A light tap releases into the stride. Never steer the boot
+          // with the path of the outgoing ball.
           const arc = dt<0 ? .50 : .25
-          const travel = arc*Math.tanh(dt*k.swing/arc)
+          const travel = arc*Math.tanh(relative/arc)*(dt>0 ? k.drive**2 : 1)
           const bx = k.centre.x+dx+c*travel, by = k.centre.y+dy+s*travel
           const offset = impacts.radius+toeRadius
           const w = share*smooth(1-Math.abs(dt)/release)*smooth((.95-distance)/.32)
