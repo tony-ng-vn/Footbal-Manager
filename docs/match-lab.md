@@ -1,55 +1,54 @@
 # Match Lab handoff
 
-Run `npm run dev` and use `/?seed=42` on that server.
-The root page opens on the same match.
-Record the simulation commit, viewer commit, seed and tick when sharing a moment.
-A seed only fixes the initial conditions within a given build.
+Run `npm run dev` and open `/?seed=42` on that server.
+This is the existing Match Lab.
+The default view plays a minute of autonomous 3v3 with temporary figures and hand-written decisions.
 
-## Watching
+## Watch and share
 
-Broadcast follows the ball and surrounding players.
-Tactical is a fixed overhead view with shirt numbers.
-Wide shows the whole pitch at an angle and is the default for reduced motion.
-Choose a camera or press C to cycle and F for full screen where supported.
-Open Highlights with H to replay the last five seconds or choose a moment already seen.
-Play full reel jumps ahead to all shots and goals, or changes of control in a match without attempts.
-Press Escape to return early.
-Replays return to the original clock and pause state unless you seek to a different time.
-Select a player or open Inspect to pause, step through events and change the seed.
-Use Copy frame link to reopen the same tick, camera, player and selected event.
-For a clean paused view use just the seed and tick, such as `/?seed=42&tick=916`.
-Share the build as well as the URL since event numbers can change between revisions.
-Sustained slow playback lowers the 3D buffer resolution.
-Pause to inspect at full detail.
+- Broadcast follows play, Tactical shows the team shape and Wide keeps the pitch in a fixed view.
+  Press C to cycle and F for full screen where supported.
+  Reduced motion defaults to Wide.
+- Press H to replay the last five seconds or choose a moment already seen.
+  Play full reel includes the whole match's shots and goals, or changes of control if there are no attempts.
+  Escape returns to the original clock and pause state.
+- Select a player or open Inspect to pause, step through events, change the seed or copy a frame link.
+  The link includes the player, camera and event.
+  Share the commit too because the same seed can produce different matches across builds.
 
-## Interfaces
+The shared build at `91349da` includes Session 1's `2cf0ecb` and viewer branch `feat/match-frame-links` at `56ec853`.
+The five comparison seeds (1, 42, 77, 79, 319) replayed identically after Session 1's update at `63d55e0`.
+Open `/?seed=42&tick=916&player=home-8` to see Amber #8 decide to shoot.
+One step later the player is recovering.
+At `/?seed=42&tick=929&player=home-8&event=67&camera=Tactical` the goal and Cobalt kickoff share a frame.
+The next event selects the kickoff without moving the clock.
 
-- Session 1 owns [the simulation](../src/small-match/index.ts).
-  Match Lab calls `watch(seed)` once per new recording and uses its ordered frames and events.
-  The same seed in `play(seed)` omits the inspector's private belief copies.
-  Decisions in this match are hand-written.
-- [Presentation](../src/match-view/view.ts) owns the page, camera, overlays and [playback](../src/match-view/timeline.ts).
-  Playback follows the recorded touch and crossing positions between observations.
-  At a restart the ball cuts from the crossing to the new spot while the players keep moving.
-  Event selection shows the first resulting observation, so a goal and kickoff can share a tick.
-  With Session 1's simulation at `5c7b960`, `/?seed=42&tick=929&player=home-8&event=67&camera=Tactical` opens the goal.
-  Select the previous frame to see the decision leading into a contact.
-- The [scene](../src/match-view/scene.ts) currently uses the existing lightweight `Cast`.
-  Only the figures come from the cast.
-  The scene draws one ball, its visibility outline and directional shadows.
-  Gait is cosmetic and the display radius is slightly enlarged for readability.
-  The inspector's boot marker is the recorded effective contact point.
-  The replacement character adapter should expose a Three.js `group` and an `update(pose)` method like the existing cast.
-  [Pose](../src/match-view/timeline.ts) supplies fractional ticks, interpolated positions, facing, speed, ball and effective boots.
-  Reconstruct the same pose on backward seeks and after pauses without advancing a private clock.
-  Map simulation (x, y) to Three.js (x, 0, y), facing in radians from +x toward +y.
-  Use player IDs for persistent instances.
-  The character must leave root motion, effective boot contact and ball motion with Session 1.
+## Integration boundaries
 
-## Shared checks
+- Session 1 owns [the simulation](../src/small-match/index.ts), root motion, contacts and ball physics.
+  [Match Lab](../src/match-view/view.ts) calls `watch(seed)` once per recording for frames, beliefs and ordered events.
+  [Playback](../src/match-view/timeline.ts) interpolates through recorded touches and crossings.
+  The ball cuts to the restart spot while players keep moving.
+  Event selection opens the first resulting observation.
+- The character team supplies the rig and animation.
+  Replace the temporary `Cast` in [the scene](../src/match-view/scene.ts) with a Three.js `group` and `update(pose)`.
+  Reuse instances by player ID and derive the pose from fractional ticks, position, facing, speed and effective boots.
+  Seeking backward must reproduce the pose.
+  Map (x, y) to (x, 0, y) with facing in radians from +x toward +y.
+  Gait is cosmetic.
+  The scene draws the only ball, slightly enlarged for visibility.
 
-From the repo root in Bash, source `cloud/env.sh` and run `npm test`, `npm run build` and `npm run test:browser`.
-Set `GAME_CHROMIUM` to a local Chromium executable when needed.
-The browser test compares a strike, its player's decision and the full-time score to Node on the same build.
-For development, read a detached snapshot via `window.__MATCH__.getState()`.
-Do not compare scores across different simulation revisions as a test of determinism.
+## Checks
+
+In Bash, source `cloud/env.sh` and set `GAME_CHROMIUM` to a local Chromium executable if necessary.
+Run `npm test`, `npm run build` and `npm run test:browser`.
+Run `node tools/bench-match-view.mjs` separately for a full minute at 1280 by 800.
+Use `--software` for SwiftShader and keep those results separate.
+The check reports the renderer, buffer sizes, animation frame timing and observed ticks while checking the score against Node.
+It excludes recording time.
+Slow playback can lower rendering resolution until paused.
+
+On build `91349da`, headless Chrome 159 on an Apple M4 Pro averaged 60 FPS with Metal and 24.4 FPS with SwiftShader.
+Those are local animation frame rates, measured in separate runs with the temporary figures.
+Both runs ended 1-0.
+Repeat before and after swapping the character assets on the same machine.
