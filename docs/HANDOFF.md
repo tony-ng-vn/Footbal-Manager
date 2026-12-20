@@ -9,7 +9,8 @@ Its players use a separate controller and movement model.
 The [2v1 drill](../src/possession.ts) resolves decisions and contacts in the simulation.
 The 11v11 viewer still plays scripted motion.
 [Experiment 002](../research/intelligence/stopping/README.md) found a timing gain in that drill and a loss against unfamiliar reaction times.
-The effect of another sighting remains uncertain.
+In the [earlier sighting test](../research/intelligence/stopping/results/early-transfer/README.md), remembering the opening at 200 ms gave no clear gain against unfamiliar reactions.
+Keep an immediate start available in any follow-up.
 The [pilot workflow](../README.md#research-pilots) trains offline and leaves gameplay unchanged.
 The [projected student](../research/experiments/protocol.md#final-projection-result) gained seven passes on 4,000 familiar starts and lost two on 3,000 unfamiliar starts.
 Neither change established an advantage.
@@ -20,6 +21,8 @@ Before starting parallel work, share the branch, owner, files, seed ranges and C
 Check other worktrees and active runs before generating a dataset.
 The timing workflow has scored 300000-301999 and 720000-726999.
 Use its [saved weights](../research/experiments/README.md#reproduce-a-result) to replay those openings.
+The earlier sighting study used 73000000-73009999 across three matched groups.
+Use the [saved approach times](../research/intelligence/stopping/results/early-transfer/README.md#reproduce-the-comparison) to replay those choices without fitting.
 At handoff, link the [experiment record](../research/experiments/README.md) and give the commit, exact command, verified result, remaining uncertainty and next decision.
 Keep new evidence separate from agreed gameplay changes.
 

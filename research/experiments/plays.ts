@@ -15,7 +15,6 @@ import type { summarize } from './evaluate.ts'
 
 type Example = ReturnType<typeof summarize>['examples'][number]
 type Point = { x: number, y: number }
-const { data, fingerprint, groups } = JSON.parse(readFileSync(0, 'utf8'))
 
 function replay(e: Example, fit: Model | Forecast) {
   const { seed, runTicks } = e
@@ -48,8 +47,8 @@ function trace(frames: Sample[]) {
     ball: [...path, ...last.touches].sort((a, b) => a.time - b.time).map(p => p.position) }
 }
 
-function diagrams({ now, other, slot }: ReturnType<typeof replay>) {
-  const plays = [trace(now), trace(other)]
+export function diagrams(first: Sample[], second: Sample[], actions: [string, string]) {
+  const plays = [trace(first), trace(second)]
   // Keep both views on the same part of the pitch at the same scale.
   const points = plays.flatMap(p => [p.passer, ...p.ball, ...p.defender, ...p.receiver])
   const xs = points.map(p => p.x), ys = points.map(p => p.y)
@@ -61,7 +60,7 @@ function diagrams({ now, other, slot }: ReturnType<typeof replay>) {
   const line = (path: Point[], color: string) =>
     `<polyline points="${path.map(xy).filter((p, i, a) => p !== a[i - 1]).join(' ')}" stroke="${color}"/>`
   return plays.map(({ passer, defender, receiver, ball, last }, i) => {
-    const action = !i ? 'Start now' : slot === decisionTicks.length ? 'Expired' : `Wait ${1000 * decisionTicks[slot] / TICK_HZ} ms`
+    const action = actions[i]
     const { received, kickTime } = outcome(last)
     const result = received ? '#7 received' : last.control ? `#${last.control.split('-')[1]} controlled` : 'Loose ball'
     const touch = last.touches.find(t => t.player === 'away-3')
@@ -82,6 +81,7 @@ function diagrams({ now, other, slot }: ReturnType<typeof replay>) {
 }
 
 function section() {
+  const { data, fingerprint, groups } = JSON.parse(readFileSync(0, 'utf8'))
   assert.equal(physicsFingerprint(), data.physics, 'Physics fingerprint differs')
   const names = groups.primary ? ['primary', 'unfamiliar'] : ['validation']
   const cases = names.flatMap(name => (groups[name].examples as Example[]).map(e => ({ name, e })))
@@ -104,9 +104,11 @@ function section() {
     const { first, n } = groups[name]
     assert.ok(Number.isSafeInteger(e.seed) && e.seed >= first && e.seed < first + n, 'Seed outside scored group')
     assert.equal(e.runTicks, name === 'unfamiliar' ? intermediateFor(e.seed) : defenseFor(e.seed), 'Defender run differs')
+    const { now, other, slot } = replay(e, fit)
+    const action = slot === decisionTicks.length ? 'Expired' : `Wait ${1000 * decisionTicks[slot] / TICK_HZ} ms`
     return `<details open>
       <summary><strong>${win ? 'Rescue' : 'Loss'} / Seed ${e.seed}</strong><span>${name}</span></summary>
-      <div>${diagrams(replay(e, fit))}</div>
+      <div>${diagrams(now, other, ['Start now', action])}</div>
     </details>`
   }).join('')
   if (!rows) return `<p>${note} No saved ${title.toLowerCase()} change is available to replay.</p>`
@@ -120,5 +122,7 @@ function section() {
     <div class="panel">${rows}</div></section>`
 }
 
-try { console.log(section()) }
-catch (error) { console.error((error as Error).message); process.exitCode = 1 }
+if (import.meta.main) {
+  try { console.log(section()) }
+  catch (error) { console.error((error as Error).message); process.exitCode = 1 }
+}
