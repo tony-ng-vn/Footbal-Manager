@@ -12,7 +12,7 @@ const interval = Math.round(1/(DT*TICK_HZ))
 const candidate = process.argv[2] ?? 'damped'
 const quantile = (a,q)=>a.toSorted((a,b)=>a-b)[Math.ceil(a.length*q)-1]
 
-if (candidate==='original' || candidate==='recoil') await timePlay(candidate)
+if (['original','recoil','touching'].includes(candidate)) await timePlay(candidate)
 else {
   assert(['damped','follow'].includes(candidate))
   for (const count of [1,3,6,22]) timeMovement(count)
@@ -66,7 +66,9 @@ function timeMovement(count) {
 async function timePlay(mode) {
   const engine = ()=>import('../../src/small-match/engine.ts')
   const { withRecoil } = await import('./recoil.mjs')
-  const { simulate } = mode==='original' ? await engine() : await withRecoil(engine)
+  const { withBound } = await import('./rebound.mjs')
+  const { simulate } = mode==='touching' ? await withBound(engine,true) :
+    mode==='recoil' ? await withRecoil(engine) : await engine()
   const pitch = process.argv.includes('--regulation') ? (await import('../../src/eleven/formation.ts')).regulation : null
   const count = 22, reps = 4
   for (const [name,d] of [['pass',approach()],['pressure',pressure(true,Infinity,0,3)]]) {
