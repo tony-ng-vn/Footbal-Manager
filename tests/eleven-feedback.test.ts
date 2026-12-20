@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { contest, drill, rolling, runner } from '../research/contact/drills.ts'
+import { OFFSET } from '../src/possession.ts'
 import { stream, type MatchState } from '../src/small-match/engine.ts'
 import { contactDistance, type Belief, type Brain, type Runner, type Sight } from '../src/small-match/model.ts'
 import { regulation } from '../src/eleven/formation.ts'
@@ -216,27 +217,48 @@ test('the space to reach the next touch changes how firmly a runner pushes the b
   }
 })
 
+function strikeDrill(sign: 1 | -1, action: string, velocity: number, lane = 0) {
+  const x = action === 'shoot' ? 39 : -7
+  const players = [runner((x - .98) * sign, 0, sign === 1 ? 0 : Math.PI, 1.65, 0, 8),
+    runner(-32 * sign, 29 * sign, 0, 0, 1, 4)]
+  if (action === 'pass') players.push(runner((x + 14) * sign, lane * sign, sign === 1 ? Math.PI : 0, 0, 0, 9))
+  const { options, from } = drill({ players, seconds: 1, ball: rolling(x * sign, 0, velocity * sign),
+    command: p => ({ action: 'support', target: p, facing: p.facing, swing: 0, reason: 'Wait.' }) })
+  options.period = { pitch: regulation, homeDirection: sign, circle: regulation.circle,
+    players, opening: 0, startTick: 0, score: [0, 0] }
+  const live = squadBrain(0, sign, regulation, possession, new Map())
+  const wait = options.brains[0]
+  options.brains[0] = () => {
+    const play = live(), hold = wait()
+    return sight => sight.self.number === 8 ? play(sight) : hold(sight)
+  }
+  return stream(options, { from })
+}
+
 test('an aligned player can step through a ball rolling away for a pass or a shot', () => {
   for (const sign of [1, -1] as const) for (const action of ['pass', 'shoot']) {
-    const x = action === 'shoot' ? 39 : -7
-    const players = [runner((x - .98) * sign, 0, sign === 1 ? 0 : Math.PI, 1.65, 0, 8),
-      runner(-32 * sign, 29 * sign, 0, 0, 1, 4)]
-    if (action === 'pass') players.push(runner((x + 14) * sign, 0, sign === 1 ? Math.PI : 0, 0, 0, 9))
-    const { options, from } = drill({ players, seconds: 1, ball: rolling(x * sign, 0, 2.6 * sign),
-      command: p => ({ action: 'support', target: p, facing: p.facing, swing: 0, reason: 'Wait.' }) })
-    options.period = { pitch: regulation, homeDirection: sign, circle: regulation.circle,
-      players, opening: 0, startTick: 0, score: [0, 0] }
-    const live = squadBrain(0, sign, regulation, possession, new Map())
-    const wait = options.brains[0]
-    options.brains[0] = () => {
-      const play = live(), hold = wait()
-      return sight => sight.self.number === 8 ? play(sight) : hold(sight)
-    }
     let struck = false
-    for (const { frame, events } of stream(options, { from })) {
+    for (const { frame, events } of strikeDrill(sign, action, 2.6)) {
       if (!frame.tick) assert.equal(frame.intents[0].action, action)
-      if (events.some(e => e.kind === 'strike' && e.player === players[0].id && e.action === action)) struck = true
+      if (events.some(e => e.kind === 'strike' && e.player === frame.players[0].id && e.action === action)) struck = true
     }
     assert(struck, 'close the gap before the ball slows to walking pace')
+  }
+})
+
+test('an angled outlet changes where the player presents the boot behind a visible ball', () => {
+  for (const sign of [1, -1] as const) for (const lane of [-1.8, 1.8]) {
+    let error: number | undefined
+    for (const { frame, events } of strikeDrill(sign, 'pass', 0, lane)) {
+      const pass = events.find(e => e.kind === 'strike' && e.action === 'pass')
+      if (!pass) continue
+      const dx = frame.ball.x - pass.position.x, dy = frame.ball.y - pass.position.y
+      // Perpendicular miss projected to the waiting player's distance in metres.
+      const receiver = frame.players.find(p => p.number === 9)!
+      const x = receiver.x - pass.position.x, y = receiver.y - pass.position.y
+      error = Math.abs(dx * y - dy * x) / Math.hypot(dx, dy)
+      break
+    }
+    assert(error !== undefined && error < OFFSET + contactDistance, `missed the stationary outlet line by ${error} m`)
   }
 })

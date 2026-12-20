@@ -242,6 +242,17 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
         reason: 'Leave room to plant and swing through the restart.' }
     }
   }
+  if (movingTouch && kick.action !== 'carry') {
+    // Aim the centre of the boot just behind the ball along the intended
+    // line. Allow for relative motion halfway through this decision interval.
+    // Only the requested facing changes. The motor still has to turn and plant.
+    const dt = .5 / TICK_HZ
+    const centre = shift(ball, facing, -contactDistance)
+    const bootHeading = atan2(centre.y - self.y + (ball.vy - self.vy) * dt,
+      centre.x - self.x + (ball.vx - self.vx) * dt)
+    const correction = clamp(wrap(bootHeading - facing), running.turn / TICK_HZ)
+    return { ...kick, facing: facing + correction, target }
+  }
   // Start preparation before reaching the ball. The motor and contact sweep
   // decide whether the player actually gets a foot through it.
   return { ...kick, facing, target }
@@ -344,7 +355,8 @@ export function makeBrain(support: Support, options: Options = {}) {
           reason: restart.kind === 'kickoff' ? 'Get ready while the teams return to their halves.'
             : 'Wait for the opponents to give the restart enough space.' }
       }
-      const intent = approach(self, ball, commitment.kick, !!restart && !commitment.swinging, options.timedRoutes)
+      const intent = approach(self, ball, commitment.kick, !!restart && !commitment.swinging,
+        options.timedRoutes && !restart)
       if (!commitment.swinging && intent.swing > 0 && (restart || options.timedRoutes)) {
         commitment.swinging = true
         // Reaching the plant can use the entire approach estimate. Allow
