@@ -60,8 +60,24 @@ function palette(look: Look, roughness = false) {
   })
   const map = new THREE.CanvasTexture(canvas)
   map.colorSpace = roughness ? THREE.NoColorSpace : THREE.SRGBColorSpace
-  map.minFilter = THREE.LinearFilter
   map.generateMipmaps = false
+  // The roughness swatches are constant. Headless pose checks also have
+  // no image sampler on their canvas.
+  if (roughness || typeof ctx.drawImage !== 'function') {
+    map.minFilter = THREE.LinearFilter
+    return map
+  }
+  // Filter the number and trim during movement. Stop while each of the
+  // eight palette swatches still has four texels across to prevent bleed.
+  const levels = [canvas]
+  for (let width = size/2; width >= 32; width /= 2) {
+    const next = document.createElement('canvas')
+    next.width = next.height = width
+    next.getContext('2d')!.drawImage(levels.at(-1)!,0,0,width,width)
+    levels.push(next)
+  }
+  map.mipmaps = levels
+  map.anisotropy = 2
   return map
 }
 

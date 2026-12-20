@@ -1,0 +1,32 @@
+
+<section id="split" aria-labelledby="split-title">
+  <h2 id="split-title">Which observations changed the choice?</h2>
+  <p id="split-info"></p>
+  <div id="intervals" class="panel">
+    <p>Move the split to change when we use the inside glance for defender sightings.
+    The rest of the observations come from the usual gaze.
+    The receiver still chooses at the same instant.</p>
+    <div class="controls" id="marks">
+      <button value="50">50 ms</button>
+      <button value="250">250 ms</button>
+      <button id="change" hidden></button>
+      <output for="boundary" id="readout"></output>
+    </div>
+    <label for="boundary">Time from the decision to receive</label>
+    <input type="range" id="boundary" min="0" step="50" aria-describedby="split-info">
+    <div class="bounds"><span>Start</span><span id="deadline"></span></div>
+    <div id="strips" aria-hidden="true"></div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="pass"></i> Pass</span>
+      <span><i class="carry"></i> Carry</span>
+      <span><i class="selected"></i> Selected split</span>
+    </div>
+    <div aria-live="polite">
+      <div class="pair" id="halves"></div>
+      <div class="note" id="verdict"></div>
+    </div>
+    <p>Each column represents a split 50 ms after the previous one.
+    Two views can share the last sighting and give different estimates of a defender's motion.
+    The recorded gaze directions depend on earlier decisions and may be impossible to combine in play.</p>
+  </div>
+</section>
