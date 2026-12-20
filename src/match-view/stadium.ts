@@ -43,7 +43,9 @@ export function stadium(bowl: Bowl) {
         shell.strip(bay,[d,y],[d+run,y],0x28323c,a,b,0x0e161f)
         shell.strip(bay,[d+run,y],[d+run,y+rise],0x222935,a,b)
         const n = Math.floor((b-a)*width/.515)
-        for (let seat=0; seat<n; seat++) {
+        // Stagger the rows to leave a sightline between shoulders.
+        const stagger = i%2 && n>1 ? .5 : 0
+        for (let seat=stagger; seat+.5<n; seat++) {
           const u=a+(seat+.5)*(b-a)/n
           places.push({bay,u,depth:d+tier.setback,floor:y,block})
         }
@@ -174,7 +176,8 @@ export function stadium(bowl: Bowl) {
   const masonry = shell.mesh(matte,'Terraces and stairways')
   const members = steel.mesh(new THREE.MeshLambertMaterial(),'Rails and structure')
   masonry.receiveShadow = members.receiveShadow = true
-  group.add(masonry,members,...gallery(places,design.navy))
+  const { parts, cull } = gallery(places,design.navy)
+  group.add(masonry,members,...parts)
   if (tiers.length>1) group.add(windows.mesh(new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),'Suites'))
   if (roof) group.add(soffit.mesh(matte,'Canopy'))
   if (roof || tiers.length>1) group.add(panes.mesh(new THREE.MeshBasicMaterial({
@@ -193,6 +196,7 @@ export function stadium(bowl: Bowl) {
   // Keep the near rows below the sightline and the canopy over pitch-level
   // cameras. Orthographic rays run parallel at any distance from centre.
   function sightline(camera: THREE.Camera) {
+    cull(camera)
     const {x,y,z} = camera.position
     const axis = camera.matrixWorld.elements
     const parallel = camera.projectionMatrix.elements[15]===1

@@ -84,40 +84,84 @@ function spectators() {
   return map
 }
 
+function figure() {
+  const g = new THREE.BufferGeometry()
+  const p: number[] = [], uv: number[] = []
+  // Fold the atlas across the shoulders so it reads along the rows.
+  for (const x of [0,.5,1]) for (const y of [0,1]) {
+    p.push((x-.5)*.58,y,x===.5?.1:-.045)
+    uv.push(x/columns,y/rows)
+  }
+  g.setAttribute('position',new THREE.Float32BufferAttribute(p,3))
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
+  g.setIndex([0,2,1,1,2,3,2,4,3,3,4,5])
+  g.computeVertexNormals()
+  return g
+}
+
 export function gallery(places: Place[], navy:number) {
   const random = rng(892)
-  const chairs = new THREE.InstancedMesh(chair(),new THREE.MeshLambertMaterial({side:THREE.DoubleSide,vertexColors:true}),places.length)
-  const base = new THREE.Color(navy), shade = new THREE.Color()
-  const matrix = new THREE.Matrix4(), up = new THREE.Vector3(0,1,0), p = new THREE.Vector3()
-  const position:number[] = [], uv:number[] = [], index:number[] = []
-  for (const [i,{bay,u,depth,floor,block}] of places.entries()) {
-    const here = bay.point(u,depth,floor)
-    matrix.lookAt(bay.point(u,depth-1,floor),here,up).setPosition(here)
-    chairs.setMatrixAt(i,matrix)
-    shade.copy(base).multiplyScalar(.57+.64*random()+.29*block)
-    chairs.setColorAt(i,shade)
-    if (random()>.63+.34*block) continue
-    const tile = Math.floor(random()*columns*rows)
-    const rise = .97+.21*random(), lean = (random()-.5)*.15
-    const j = position.length/3
-    // Two angled halves give each figure volume when seen down the row.
-    for (const x of [0,.5,1]) {
-      for (const h of [0,1]) {
-        p.set((x-.5)*.58+lean*h,.22+h*rise,x===.5?.1:-.045).applyMatrix4(matrix)
-        position.push(p.x,p.y,p.z)
-        uv.push((tile%columns+x)/columns,1-(Math.floor(tile/columns)+1-h)/rows)
-      }
-    }
-    index.push(j,j+2,j+1,j+1,j+2,j+3,j+2,j+4,j+3,j+3,j+4,j+5)
+  const fabric = new THREE.MeshLambertMaterial({side:THREE.DoubleSide,vertexColors:true})
+  const people = new THREE.MeshLambertMaterial({map:spectators(),side:THREE.DoubleSide,alphaTest:.47})
+  people.onBeforeCompile = shader => {
+    shader.vertexShader = 'attribute vec2 tile;\n' + shader.vertexShader.replace(
+      '#include <uv_vertex>','#include <uv_vertex>\n vMapUv += tile;')
   }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position',new THREE.Float32BufferAttribute(position,3))
-  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2))
-  g.setIndex(index)
-  g.computeVertexNormals()
-  const crowd = new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:spectators(),side:THREE.DoubleSide,alphaTest:.47}))
-  chairs.name = 'Navy seats'
-  crowd.name = 'Spectators'
-  crowd.receiveShadow = chairs.receiveShadow = true
-  return [chairs,crowd]
+  const shape = chair()
+  const base = new THREE.Color(navy), shade = new THREE.Color()
+  const matrix = new THREE.Matrix4(), pose = new THREE.Matrix4()
+  const up = new THREE.Vector3(0,1,0), scale = new THREE.Vector3()
+  // Adjacent bays share batches. Rounded corners have more seats per row
+  // than straight runs, so split along the actual seat list.
+  const sectors = Math.max(1,Math.ceil(places.length/4096))
+  const length = Math.ceil(places.length/sectors)
+  const blocks: {chairs:THREE.InstancedMesh,crowd:THREE.InstancedMesh,boxes:THREE.Box3[]}[] = []
+  for(let i=0; i<places.length; i+=length) {
+    const seats = places.slice(i,i+length)
+    const chairs = new THREE.InstancedMesh(shape,fabric,seats.length)
+    const crowd = new THREE.InstancedMesh(figure(),people,seats.length)
+    const tile = new THREE.InstancedBufferAttribute(new Float32Array(2*seats.length),2)
+    crowd.geometry.setAttribute('tile',tile)
+    const bounds = new Map<Bay,THREE.Box3>()
+    crowd.count = 0
+    let attendance = 0
+    for (const [j,{bay,u,depth,floor,block}] of seats.entries()) {
+      const here = bay.point(u,depth,floor)
+      if (!bounds.has(bay)) bounds.set(bay,new THREE.Box3())
+      bounds.get(bay)!.expandByPoint(here)
+      matrix.lookAt(bay.point(u,depth-1,floor),here,up).setPosition(here)
+      chairs.setMatrixAt(j,matrix)
+      shade.copy(base).multiplyScalar(.57+.64*random()+.29*block)
+      chairs.setColorAt(j,shade)
+      // Correlate occupancy across neighbouring seats.
+      if (j%4===0) attendance = (random()-.5)*.44
+      if (random()>.69+.30*block+attendance) continue
+      const index = Math.floor(random()*columns*rows)
+      tile.setXY(crowd.count,(index%columns)/columns,1-(Math.floor(index/columns)+1)/rows)
+      const rise = .92+.32*random(), lean = (random()-.5)*.31
+      pose.makeRotationZ(lean).scale(scale.set(1,rise,1)).setPosition(0,.22,0)
+      crowd.setMatrixAt(crowd.count++,matrix.multiply(pose))
+    }
+    chairs.name = 'Navy seats'
+    crowd.name = 'Spectators'
+    crowd.receiveShadow = chairs.receiveShadow = true
+    // The sphere of a curved block includes a large part of the pitch.
+    // Cull against the bounds of its individual bays instead.
+    crowd.frustumCulled = chairs.frustumCulled = false
+    const boxes = [...bounds.values()]
+    for (const box of boxes) {
+      // Include a leaning silhouette at the outermost seat centres.
+      box.expandByScalar(.55)
+      box.max.y += 1
+    }
+    blocks.push({chairs,crowd,boxes})
+  }
+  const frustum = new THREE.Frustum()
+  function cull(camera: THREE.Camera) {
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    for (const {chairs,crowd,boxes} of blocks) {
+      chairs.visible = crowd.visible = boxes.some(box=>frustum.intersectsBox(box))
+    }
+  }
+  return {parts:blocks.flatMap(({chairs,crowd})=>[chairs,crowd]),cull}
 }
