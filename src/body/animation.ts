@@ -1,5 +1,5 @@
-import { AnimationAction, AnimationClip, AnimationMixer, Bone, LoopOnce, Quaternion, QuaternionKeyframeTrack,
-  SkinnedMesh, Vector3, VectorKeyframeTrack } from 'three'
+import { AnimationAction, AnimationClip, AnimationMixer, Bone, LoopOnce, MathUtils, Quaternion,
+  QuaternionKeyframeTrack, SkinnedMesh, Vector3, VectorKeyframeTrack } from 'three'
 import { soleHeight, toeAdjustment } from './boots.ts'
 import type { Point } from './controller.ts'
 import type { MatchPose } from './contacts.ts'
@@ -157,10 +157,10 @@ export class Animator {
     const drive = p.swingTurn === undefined ? 0 : p.weights.Kick
     const guard = (p.guard ?? 0)*(1-drive)
     const brace = Math.max(guard,(p.brace ?? 0)*(1-drive))
-    const load = p.support?.weight ?? 0
-    if (drive || brace || load) {
+    // During a change of support both feet may carry some load.
+    const shift = (p.support?.[0]?.weight ?? 0) - (p.support?.[1]?.weight ?? 0)
+    if (drive || brace || shift) {
       const swing = p.swingTurn ?? 0
-      const shift = load*(p.support?.foot===1 ? -1 : 1)
       Hips.position.x += .024*shift
       Hips.position.y -= .047*brace
       if (guard) {
@@ -202,10 +202,11 @@ export class Animator {
     for (const [i,side] of sides.entries()) {
       const boot = p.boots[i]
       const foot = this.joints[side+'Foot']
-      if (p.support?.foot===i) {
+      const support = p.support?.[i]
+      if (support) {
         // Match the planted heading in world space, independently of a
         // rolling pelvis. Release the sole before turning into the next step.
-        const {weight,heading} = p.support
+        const {weight,heading} = support
         rotation.setFromRotationMatrix(foot.parent!.matrixWorld).invert()
         foot.quaternion.slerp(rotation.multiply(delta.setFromAxisAngle(Y,Math.PI/2-heading)),weight)
         this.joints[side+'ToeBase'].quaternion.slerp(delta.identity(),weight)
@@ -215,24 +216,34 @@ export class Animator {
       const toe = this.joints[side+'ToeBase']
       const low = soleHeight(side,foot,toe)
       const target = targets[i].set(x,foot.matrixWorld.elements[13]+boot.clearance-low,y)
-      if (p.contact?.foot===i) {
-        const {weight,ball} = p.contact
+      const impact = p.contact?.foot===i ? p.contact : undefined
+      if (impact) {
+        const {weight,ball} = impact
         const offset = weight*toeAdjustment(side,foot,toe,target,ball)
         target.x += offset*ball.nx
         target.z += offset*ball.ny
       }
-      if (boot.clearance>.012) continue
+      const contact = impact?.weight ?? 0
+      if (!contact && boot.clearance>.065) continue
+      // Leave a little knee bend under load. Ease the pelvis down as the
+      // foot lands, keeping the original limb lengths and the 42 mm limit.
       const d = a.setFromMatrixPosition(this.joints[side+'UpLeg'].matrixWorld).sub(target)
-      const length = this.joints[side+'Leg'].position.length()+foot.position.length()-.0004
-      drop = Math.max(drop,d.y-Math.sqrt(Math.max(0,length*length-d.x*d.x-d.z*d.z)))
+      const reserve = .011*Math.max(support?.weight ?? 0,contact)
+      const length = this.joints[side+'Leg'].position.length()+foot.position.length()-.0004-reserve
+      const need = d.y-Math.sqrt(Math.max(0,length*length-d.x*d.x-d.z*d.z))
+      const landing = Math.max(contact,1-MathUtils.smoothstep(boot.clearance,.003,.065))
+      drop = Math.max(drop,Math.min(.042,need)*landing)
     }
     if (drop>0) {
-      this.joints.Hips.position.y -= Math.min(drop,.042)
+      this.joints.Hips.position.y -= drop
       this.joints.Hips.updateMatrixWorld(true)
     }
     for (const [i,side] of sides.entries()) {
-      const swing = (i===0)===left ? Math.min(1,3*drive,p.boots[i].clearance/.025) : 0
-      reach(this.joints,side,targets[i],p.boots[i].yaw,swing,guard)
+      const { clearance, yaw } = p.boots[i]
+      const kick = (i===0)===left ? Math.min(1,3*drive,clearance/.025) : 0
+      const load = p.support?.[i]?.weight ?? 0
+      const release = MathUtils.smoothstep(load,0,.35)*MathUtils.smoothstep(clearance,.004,.032)
+      reach(this.joints,side,targets[i],yaw,Math.max(kick,release),guard)
     }
   }
 
