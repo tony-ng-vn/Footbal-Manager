@@ -217,7 +217,7 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
           }
           return intent
         }, {
-          pitch, homeDirection: home, ...profile, contest, search: makeSearch(pitch), record: observe,
+          pitch, homeDirection: home, ...profile, contest, estimateTouches: true, search: makeSearch(pitch), record: observe,
           attention: (view, action) => action === 'support' || action === 'cover'
             ? trackBall(view, action) : undefined,
           value(view, option, metres, risk, pressure) {

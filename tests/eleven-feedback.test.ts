@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { contest, drill } from '../research/contact/drills.ts'
+import { stream, type MatchState } from '../src/small-match/engine.ts'
+import type { Belief, Brain, Runner, Sight } from '../src/small-match/model.ts'
+import { regulation } from '../src/eleven/formation.ts'
+import { possession } from '../src/eleven/coaching.ts'
+import { squadBrain } from '../src/eleven/decisions.ts'
+
+test('both participants feel a simultaneous contact and retain it through a physical checkpoint', () => {
+  for (const reverse of [false, true]) {
+    const exercise = contest()
+    if (reverse) exercise.players.reverse()
+    const { options, from } = drill(exercise)
+    options.period = { pitch: regulation, homeDirection: 1, circle: regulation.circle, opening: 0,
+      players: from.players, startTick: 0, score: [0,0] }
+    const messages = new Map<string, boolean>()
+    const control = options.brains[0]
+    const observe: Brain = () => {
+      const decide = control()
+      return sight => {
+        messages.set(sight.self.id, sight.justTouched)
+        return decide(sight)
+      }
+    }
+    options.brains = [observe, observe]
+    let saved: MatchState | undefined
+    let touching = false
+    for (const { events } of stream(options, { from, before(state) {
+      if (state.last && state.last.time >= 0 && !saved) saved = structuredClone(state)
+    } })) {
+      if (events.length < 2) continue
+      assert.equal(new Set(events.map(e => e.player)).size, 2)
+      assert.deepEqual([...messages.values()], [true, true])
+      touching = true
+      break
+    }
+    assert(touching && saved)
+    messages.clear()
+    stream(options, { from: saved }).next()
+    assert.deepEqual([...messages.values()], [true, true])
+  }
+})
+
+test('an unseen change of the referee restriction cannot change the taker decision', () => {
+  const runner = (id: string, x: number, number: number): Runner =>
+    ({ id, x, y: 0, number, team: 0, keeper: false, facing: 0, vx: 0, vy: 0 })
+  const self = runner('taker', -1, 9)
+  function play(restrictedPlayer?: string) {
+    let belief!: Belief
+    const decide = squadBrain(0, 1, regulation, possession, new Map(), b => { belief = b })()
+    const sight: Sight = { tick: 0, ball: { x: 0, y: 0, vx: 0, vy: 0 }, self, others: [],
+      justTouched: false, restart: { kind: 'kickoff', team: 0, spot: { x: 0, y: 0 }, taker: self.id } }
+    decide(sight)
+    const pending = decide({ ...sight, tick: 1, restart: undefined, restrictedPlayer, justTouched: true })
+    const first = belief.restrictedPlayer
+    // The teammate is now within touching distance and both are in view.
+    decide({ ...sight, tick: 2, restart: undefined, others: [{ ...runner('mate', .4, 5), y: .3 }] })
+    return { pending, first, after: belief.restrictedPlayer }
+  }
+  const heard = play('taker')
+  assert.deepEqual(play(undefined), heard)
+  assert.equal(heard.first, 'taker')
+  assert.equal(heard.after, undefined)
+})

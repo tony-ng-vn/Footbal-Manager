@@ -49,6 +49,9 @@ function stationary({ x, y }: Point): Ball {
 export type MatchState = {
   seed: number, tick: number, players: Runner[], spent: Set<number>, boots: Boot[], score: [number, number], ankles: Ankles,
   pending?: Placement, restart?: Restart, ball: Ball, last?: MatchEvent,
+  // A referee needs the last toucher. Each body can still feel its own
+  // previous contact even when another foot also plays the ball.
+  recentTouches?: Map<string, number>
   restrictedPlayer?: string, settled?: number, control?: string, eventCount: number, offside?: OffsideState
 }
 type Branch = {
@@ -83,18 +86,22 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
   const { players, spent, score, ankles } = from
   const offside = period?.offside ? createOffside(from.offside) : undefined
   let { boots, pending, restart, ball, last, restrictedPlayer, settled, control } = from
+  // Preserve the original drill observation contract outside configured matches.
+  const recentTouches = period ? from.recentTouches ?? new Map<string, number>() : undefined
+  if (recentTouches && !from.recentTouches && last?.player) recentTouches.set(last.player, last.time)
   const decide = players.map(p => brains[p.team]())
   const move = motor()
   let events: MatchEvent[] = [], frameHits: FrameImpact[] | undefined
   let eventCount = from.eventCount
   for (let tick = from.tick; tick <= ticks; tick++) {
     branch?.before?.({ seed, tick, players, spent, score, ankles, boots, pending, restart, ball, last,
-      restrictedPlayer, settled, control, eventCount: eventCount + events.length, offside: offside?.pending })
+      recentTouches, restrictedPlayer, settled, control, eventCount: eventCount + events.length, offside: offside?.pending })
     const time = tick / TICK_HZ
     // Only a restart can place a new ball. Runners keep moving through the
     // whistle and the approach. There is no timeout kick or automatic release.
     if (pending) {
       restrictedPlayer = undefined
+      recentTouches?.clear()
       offside?.reset()
       restart = place(pending, players)
       ball = stationary(restart.spot)
@@ -107,8 +114,10 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
     const intents = players.map((p, i) => decide[i]({
       tick, self: { ...p }, others: players.filter(q => q !== p).map(q => ({ ...q })),
       ball: { x: position.x, y: position.y, vx: velocity.x, vy: velocity.y },
-      restrictedPlayer, recovering: spent.has(i), bootSwing: boots[i].swing,
-      justTouched: last?.player === p.id && time - last.time < .35, restart: copyRestart(restart)
+      restrictedPlayer: period ? undefined : restrictedPlayer, recovering: spent.has(i), bootSwing: boots[i].swing,
+      justTouched: recentTouches ? time - (recentTouches.get(p.id) ?? -Infinity) < .35
+        : last?.player === p.id && time - last.time < .35,
+      restart: copyRestart(restart)
     }))
     const frame: MatchFrame = { tick, score: [...score], control, restart: copyRestart(restart), ball: { ...position },
       players: players.map(p => ({ ...p, speed: Math.hypot(p.vx, p.vy) })),
@@ -150,6 +159,7 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
         }
         // Keep every physical impulse. Presentation can group a sustained touch.
         events.push(event)
+        recentTouches?.set(p.id, event.time)
         if (offside && pitch) {
           // The motor integrates a constant velocity over this short step.
           // Use that actual displacement to judge positions at the touch.

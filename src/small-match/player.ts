@@ -20,6 +20,7 @@ type Memory = {
   scan?: { facing: number, turned: number }
   commitment?: { kick: Kick, end: number, from: Point, restart: boolean, swinging: boolean }
   requesting?: boolean
+  restartTaker?: string
 }
 
 export function playerMemory(): Memory {
@@ -31,6 +32,7 @@ export type Choices = {
   value?: (belief: Belief, option: Kick, distance: number, risk: number, pressure: number) => number
   contest?: (belief: Belief, runner: Runner) => boolean
   search?: (belief: Belief) => Intent
+  estimateTouches?: boolean // infer who can play again from personal evidence
   lead?: number // multiplier for projected run time
 }
 type Options = Choices & {
@@ -296,6 +298,19 @@ export function makeBrain(support: Support, options: Options = {}) {
       // Execute the previous request before sampling anything in this scene.
       if (gaze) turn(gaze, sight.self.facing, sight.tick)
       const belief = look(sight)
+      if (options.estimateTouches) {
+        // The public restart identifies its taker. A release is only an
+        // estimate. Look for a fresh player within a boot's reach of the
+        // observed ball, or feel a touch as a different player.
+        const { restart, self, ball, others, justTouched } = belief
+        if (restart) memory.restartTaker = restart.taker
+        else if (memory.restartTaker && (
+          (justTouched && self.id !== memory.restartTaker) ||
+          (ball?.age === 0 && others.some(p => p.age === 0 && p.id !== memory.restartTaker &&
+            distance(p, ball) <= OFFSET + contactDistance))
+        )) memory.restartTaker = undefined
+        belief.restrictedPlayer = restart ? undefined : memory.restartTaker
+      }
       let intent = decide(belief)
       // An unspent, cancelled swing can still power a strike. Its effect
       // cannot be attributed to a fresh choice between kicking and waiting.

@@ -40,7 +40,7 @@ export type Sight = {
   justTouched: boolean
   bootSwing?: number // residual power after cancelling a request
   recovering?: boolean // my last powered swing has not returned to rest
-  restrictedPlayer?: string // the restart taker until another player touches the ball
+  restrictedPlayer?: string // drill signal or privately estimated restart restriction
   restart?: Restart
 }
 export type Belief = Omit<Sight, 'others' | 'ball' | 'bootSwing'> & {
