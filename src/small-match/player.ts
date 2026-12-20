@@ -1,0 +1,206 @@
+import { TICK_HZ } from '../types.ts'
+import { field, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { makeRunReader } from './perception/runs.ts'
+import { makeSensor, roll } from './perception/sight.ts'
+
+type Ball = NonNullable<Belief['ball']>
+type Seen = Belief['others'][number]
+type Kick = { action: 'shoot' | 'carry' | 'pass', aim: Point, swing: number, reason: string }
+type Options = { observe?: (belief: Belief) => void, adapt?: boolean }
+const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
+const angle = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x)
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+const shift = (a: Point, direction: number, metres: number) =>
+  ({ x: a.x + metres * Math.cos(direction), y: a.y + metres * Math.sin(direction) })
+const clamp = (x: number, limit: number) => Math.max(-limit, Math.min(limit, x))
+const inside = (p: Point, margin = .8) =>
+  ({ x: clamp(p.x, field.length / 2 - margin), y: clamp(p.y, field.width / 2 - margin) })
+
+// Estimate the earliest reachable point using the motor's speed and acceleration
+// limits. A runner already moving down the passing lane needs less of a head start.
+function arrival(p: Runner, target: Point) {
+  const d = distance(p, target)
+  if (d <= .55) return 0
+  const speed = ((target.x - p.x) * p.vx + (target.y - p.y) * p.vy) / d
+  const run = d - .55
+  const accelerate = (Math.sqrt(speed * speed + 18 * run) - speed) / 9
+  const toLimit = (6 - speed) / 9
+  return accelerate <= toLimit ? accelerate : toLimit + (run - (6 + speed) * toLimit / 2) / 6
+}
+
+// Fraction of a sighted path still in play on one field axis.
+function toLine(start: number, end: number, limit: number) {
+  if (Math.abs(end) <= limit) return 1
+  if (Math.abs(start) >= limit) return 0
+  return (Math.sign(end) * limit - start) / (end - start)
+}
+
+function intercept(p: Runner, ball: Ball) {
+  for (let step = 0; ; step++) {
+    const t = step * .15
+    const point = roll(ball, t)
+    if (Math.abs(point.x) > field.length / 2 || Math.abs(point.y) > field.width / 2) {
+      // Anticipate where the rolling path meets the first line. The body
+      // still has to brake and the officials still decide when it goes out.
+      const t = Math.min(toLine(ball.x, point.x, field.length / 2), toLine(ball.y, point.y, field.width / 2))
+      const end = inside({ x: ball.x + t * (point.x - ball.x), y: ball.y + t * (point.y - ball.y) }, 0)
+      return { point: end, time: arrival(p, end) }
+    }
+    const time = arrival(p, point)
+    if (time <= t || step === 14 || (!point.vx && !point.vy)) return { point, time }
+  }
+}
+
+// Project nearby opposition onto each proposed ball path. Allow a player
+// further down the lane more time to step across it.
+function danger(rivals: Seen[], from: Point, to: Point, pace: number) {
+  const dx = to.x - from.x, dy = to.y - from.y
+  const length = Math.hypot(dx, dy) || 1
+  let risk = 0
+  for (const p of rivals) {
+    const along = Math.max(0, Math.min(length, ((p.x - from.x) * dx + (p.y - from.y) * dy) / length))
+    const time = along / pace
+    const lead = Math.min(.35, time)
+    const gap = Math.hypot(p.x + p.vx * lead - from.x - dx * along / length,
+      p.y + p.vy * lead - from.y - dy * along / length)
+    risk = Math.max(risk, (1 - gap / (1.4 + 1.5 * time)) / (1 + p.age))
+  }
+  return risk
+}
+
+function chooseKick({ self, others }: Belief, ball: Ball, runs?: ReadonlyMap<string, number>): Kick {
+  const goal = { x: (self.team ? -1 : 1) * field.length / 2, y: 0 }
+  const range = distance(ball, goal)
+  const rivals = others.filter(p => p.team !== self.team)
+  const pressure = Math.max(0, ...rivals.map(p => 1 - distance(ball, p) / 3 - p.age))
+  const approach = angle(self, ball)
+  let best: Kick | undefined
+  let value = -Infinity
+  function consider(kick: Kick, benefit: number, pace: number) {
+    const turn = Math.abs(wrap(angle(ball, kick.aim) - approach))
+    const risk = danger(rivals, ball, kick.aim, pace)
+    const utility = benefit - .55 * turn - 5 * risk
+    if (utility > value) { best = kick; value = utility }
+  }
+  for (const turn of [0, -.65, .65, -1.3, 1.3]) {
+    const aim = inside(shift(ball, angle(ball, goal) + turn, 2.6))
+    const gain = range - distance(aim, goal)
+    consider({ action: 'carry', aim, swing: 2.7, reason: 'Take a short touch into space.' },
+      .7 + .9 * gain - 1.6 * pressure, 3)
+  }
+  for (const mate of others) {
+    if (mate.team !== self.team || mate.age > .6) continue
+    const d = distance(ball, mate)
+    if (d < 2) continue
+    const lead = Math.min(.75, d / 9) * (runs?.get(mate.id) ?? 1) / (1 + mate.age * 3)
+    const aim = inside({ x: mate.x + lead * mate.vx, y: mate.y + lead * mate.vy })
+    const gain = range - distance(aim, goal)
+    consider({ action: 'pass', aim, swing: Math.min(11, 3.2 + .43 * d),
+      reason: `Lead ${mate.id} by ${lead.toFixed(2)} s, last seen ${mate.age.toFixed(2)} s ago.` },
+    .9 + .7 * gain - .04 * d + 2 * pressure - 2 * mate.age, 7)
+  }
+  // The opening narrows to nothing along the goal line, including corners.
+  const opening = Math.abs(goal.x - ball.x) / (range || 1)
+  if (opening > .15) {
+    for (const y of [0, -.28 * field.goalWidth, .28 * field.goalWidth]) {
+      const aim = { x: goal.x, y }
+      consider({ action: 'shoot', aim, swing: 12, reason: `Shoot through the gap from ${range.toFixed(1)} m.` },
+        10.8 - .6 * range - .25 * Math.abs(y) - 5 * (1 - opening), 12)
+    }
+  }
+  return best!
+}
+
+function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Intent {
+  const bearing = angle(self, ball)
+  const facing = angle(ball, kick.aim)
+  const turn = wrap(facing - bearing)
+  const d = distance(self, ball)
+  // Run around the ball when the straight route would make contact from
+  // the wrong side. Approach the last few centimetres along the swing line.
+  const around = Math.abs(turn) > 1 && d < 2
+  const across = Math.abs(d * Math.sin(turn))
+  const linedUp = !around && Math.abs(turn) < .5 && across < .2
+  const target = around ? shift(ball, bearing + clamp(turn, .9), -.94)
+    : shift(ball, facing, linedUp ? -.48 : -.84)
+  if (ball.age || !linedUp || d > 2.2) {
+    return { action: 'chase', target, swing: 0, aim: kick.aim, facing: around || ball.age ? bearing : facing,
+      reason: ball.age ? `Recover sight of the ball, last seen ${ball.age.toFixed(2)} s ago.`
+        : `Get behind the ball to ${kick.action}.` }
+  }
+  if (needRunUp) {
+    // A dead ball gives us time to back up. Account for momentum while
+    // planting and accelerating the boot, including a run past the spot.
+    const closing = self.vx * Math.cos(bearing) + self.vy * Math.sin(bearing)
+    const prepare = .05 + kick.swing / 60
+    if (d < .78 + Math.max(0, closing) * prepare || Math.abs(wrap(self.facing - facing)) > .2 || across > .09) {
+      return { action: 'chase', target: shift(ball, facing, -.96), facing, aim: kick.aim, swing: 0,
+        reason: 'Leave room to plant and swing through the restart.' }
+    }
+  }
+  // Start preparation before reaching the ball. The motor and contact sweep
+  // decide whether the player actually gets a foot through it.
+  return { ...kick, facing, target }
+}
+
+export function makeBrain(support: Support, { observe, adapt = true }: Options = {}): Brain {
+  return () => {
+    const look = makeSensor()
+    const readRuns = adapt ? makeRunReader() : undefined
+    let commitment: { kick: Kick, end: number, from: Point, restart: boolean, swinging: boolean } | undefined
+    function decide(belief: Belief): Intent {
+      const { self, others, ball, restart, tick } = belief
+      const runs = readRuns?.(belief)
+      if (commitment && commitment.restart !== !!restart) commitment = undefined
+      if (!ball) {
+        const facing = self.facing + Math.PI / 2
+        return { action: 'scan', facing, target: inside(shift(self, facing, 1)), swing: 0,
+          reason: 'Turn and step clear to find the ball.' }
+      }
+      const bearing = angle(self, ball)
+      if (restart) {
+        if (restart.taker !== self.id) return support(belief)
+      } else {
+        const me = intercept(self, ball)
+        for (const p of others) {
+          if (p.team !== self.team) continue
+          const time = intercept(p, ball).time + .5 * p.age
+          if (time < me.time || (time === me.time && p.id < self.id)) return support(belief)
+        }
+        const speed = Math.hypot(ball.vx, ball.vy)
+        const d = distance(self, ball)
+        if (belief.justTouched && speed > 1.5 && d < 1.1) {
+          return { action: 'hold', facing: bearing, target: { x: self.x, y: self.y }, swing: 0,
+            reason: 'Recover balance after contact.' }
+        }
+        const incoming = -(Math.cos(bearing) * ball.vx + Math.sin(bearing) * ball.vy)
+        if (speed > 1.5 && incoming > .5 * speed) {
+          const course = Math.atan2(ball.vy, ball.vx)
+          return { action: 'receive', facing: course + Math.PI, target: inside(shift(me.point, course, .5), 0), swing: 0,
+            reason: `Meet the incoming ball in about ${me.time.toFixed(1)} s with a soft foot.` }
+        }
+        if (d > 2.4 || speed > 3) {
+          return { action: 'chase', facing: bearing, target: shift(me.point, angle(self, me.point), -.5), swing: 0,
+            reason: ball.age ? `Follow the ball last seen ${ball.age.toFixed(2)} s ago.`
+              : 'I can reach the projected path first.' }
+        }
+      }
+      if (!commitment || tick >= commitment.end || distance(ball, commitment.from) > .7) {
+        const kick = chooseKick(belief, ball, runs)
+        commitment = { kick, from: ball, end: tick + Math.ceil(.35 * TICK_HZ), restart: !!restart, swinging: false }
+      }
+      const intent = approach(self, ball, commitment.kick, !!restart && !commitment.swinging)
+      if (restart && !commitment.swinging && intent.swing > 0) {
+        commitment.swinging = true
+        commitment.end = tick + Math.ceil(.65 * TICK_HZ)
+      }
+      return intent
+    }
+    return sight => {
+      const belief = look(sight)
+      const intent = decide(belief)
+      if (observe) observe(structuredClone(belief))
+      return intent
+    }
+  }
+}
