@@ -15,6 +15,22 @@ const hip = (p,sign) => ({
 })
 const separation = (p,q) => Math.hypot(p.x-q.x,p.y-q.y)
 const maxHeight = (radius,z) => radius<=leg ? z+Math.sqrt(leg*leg-radius*radius) : null
+const toe = .204, toeHeight = (.038+.049)/2
+
+export function supportSpan(start,end) {
+  return [-1,1].map(sign=>{
+    const chord = separation(hip(start,sign),hip(end,sign))
+    return { offsetSign:sign,chord,hipCeiling:maxHeight(chord/2,ankleHeight) }
+  })
+}
+
+// Horizontal lever to a flat toe on the midline. A straighter knee could
+// not increase this distance at the same ankle and pelvis heights.
+export function forwardLimit(height,contactHeight) {
+  const z = contactHeight+ankleHeight-toeHeight
+  const remaining = leg**2-(height-z)**2-rest.LeftUpLeg[0]**2
+  return remaining<0 ? null : Math.sqrt(remaining)+toe
+}
 
 // Use the same anatomical scale as the fitted motions. Values for the
 // nominal front centre are from the last section in src/body/boots.ts.
@@ -23,8 +39,8 @@ export function screen(rows,hit) {
   const j = rows.findIndex(r=>r.step===step), row = rows[j]
   const a = row.before[i], b = row.players[i]
   const root = { x:a.x+(b.x-a.x)*fraction, y:a.y+(b.y-a.y)*fraction, facing:b.facing }
-  const ankle = { x:point.x-.204*Math.cos(b.facing),y:point.y-.204*Math.sin(b.facing),
-    z:point.z+ankleHeight-(.038+.049)/2 }
+  const ankle = { x:point.x-toe*Math.cos(b.facing),y:point.y-toe*Math.sin(b.facing),
+    z:point.z+ankleHeight-toeHeight }
   // Assume a horizontal, fixed-yaw shoe for the last DT of run-up, with
   // constant root velocity. Test both possible hip offsets independently.
   const ux = response.x-b.vx, uy = response.y-b.vy
@@ -46,19 +62,20 @@ export function screen(rows,hit) {
   // The ankle must be at least half the endpoints' separation away from
   // one of them. Even an ideal choice of anchor cannot beat this bound.
   const start = rows[first].players[i], end = rows[last].players[i]
-  const support = [-1,1].map(sign=>{
-    const chord = separation(hip(start,sign),hip(end,sign))
-    return { offsetSign:sign,chord,hipCeiling:maxHeight(chord/2,ankleHeight) }
-  })
+  const support = supportSpan(start,end)
   return { ...result,support,first:(rows[first].step+1)*DT,last:(rows[last].step+1)*DT,
     clipped:first===0||last===rows.length-1 }
 }
 
 // Reference speeds are measured relative to the clip origin. They provide
 // a scale check, never a physiological speed limit or proof of transfer.
-export function fitted() {
+export function fittedMotion() {
   const data = readFileSync('public/motion/actions.bin')
-  const m = parseMovements(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength))
+  return parseMovements(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength))
+}
+
+export function fitted() {
+  const m = fittedMotion()
   const track = m.tracks.Kick
   const { count,hz,samples } = track
   const hipY = [], lowToeSpeeds = []
