@@ -73,3 +73,14 @@ If either pressing instruction has fewer than two distinct openings with a timin
 Otherwise check the feasibility of replaying matched starts and single-tick holds with identical coaching histories.
 Commit a separate plan before further measurements.
 The pilot is descriptive and cannot support a gameplay change.
+
+## Run the pilot
+
+Run from the project root with Node 24.13.0, the version used for this study.
+Fetch the reviewed engine by ID only if the commit is missing.
+The pilot prints the location of its temporary archive and writes one JSON line per opening to `observations.jsonl` there.
+
+```sh
+git fetch --no-tags --no-write-fetch-head --refmap= origin 8667a19e28fb907eed5966f78d9a73d415ee8819
+bash research/intelligence/stopping/motion-window/pilot.sh
+```
