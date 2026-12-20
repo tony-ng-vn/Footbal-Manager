@@ -173,12 +173,17 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
     const reach = distance(p, ball) + 2 * p.age
     if (reach >= nearest) continue
     const future = Math.hypot(next.x - p.x - p.vx * step, next.y - p.y - p.vy * step)
-    // At shoulder distance require aligned motion to distinguish a
-    // dribble from two players converging on a free ball.
-    const controls = gap < 1.4
-      ? !view.justTouched && reach + .1 < gap && future < 1.1 && ball.vx * p.vx + ball.vy * p.vy > 1
-      : reach < Math.min(1.5, gap - .45) && future < 1.6
-    if (controls && !screened(p, ball, pitch)) { carrier = p; nearest = reach }
+    // Shared motion can identify a dribble even shoulder to shoulder.
+    // Otherwise require a clear head start and time to turn back to
+    // the ball. Allow for a turn that began since the last sighting.
+    const dribbling = !view.justTouched && reach + .1 < gap && future < 1.1 && ball.vx * p.vx + ball.vy * p.vy > 1
+    if (!dribbling) {
+      if (reach >= Math.min(1.5, gap - .45) || future >= 1.6) continue
+      const turn = angle(p, next) - p.facing
+      const seconds = Math.abs(atan2(sin(turn), cos(turn))) / running.turn
+      if (seconds > arrival(self, next) + p.age) continue
+    }
+    if (!screened(p, ball, pitch)) { carrier = p; nearest = reach }
   }
   if (!carrier) return
   const dx = -sign * pitch.length / 2 - next.x, dy = -next.y

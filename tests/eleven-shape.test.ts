@@ -280,6 +280,25 @@ test('the first defender closes a controlled carrier more tightly with visible c
   }
 })
 
+test('a defender can see the ball exposed behind a turning opponent at either pressing distance', () => {
+  for (const sign of [1, -1] as const) for (const plan of [intensity, possession]) {
+    function challenge(gap: number, facing: number) {
+      const self = { ...runner(0, 2, -gap * sign, 0), facing: sign > 0 ? 0 : Math.PI }
+      const others = [{ ...runner(1, 7, .6 * sign, .2), facing }, runner(0, 4, -2.75 * sign, 5.1)]
+      const decide = squadBrain(0, sign, regulation, plan, new Map())()
+      const view = { self, others, justTouched: false, ball: { x: 0, y: 0, vx: 0, vy: 0 } }
+      decide({ ...view, tick: 0 })
+      return decide({ ...view, tick: 1 })
+    }
+    const away = sign > 0 ? 0 : Math.PI
+    for (const gap of [1.399, 1.401]) {
+      assert.equal(challenge(gap, away + Math.PI).action, 'press')
+      assert.notEqual(challenge(gap, away).action, 'press')
+    }
+    assert.equal(challenge(3.2, away).action, 'press', 'allow the carrier time to turn back')
+  }
+})
+
 test('a second presser can screen an outlet from their own side without crowding the first defender', () => {
   for (const side of [-1, 1]) {
     const decide = squadBrain(0, 1, regulation, intensity, new Map())()
