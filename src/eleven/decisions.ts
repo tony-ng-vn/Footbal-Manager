@@ -230,8 +230,16 @@ type Phase = {
 function nextTouch(view: Belief, pitch: Ground) {
   let us = Infinity, them = Infinity
   const ball = view.ball!
+  const lead = .4 // seconds, two running strides
+  // The observed roll stays between these endpoints. Skip a track only
+  // when even sprinting the whole search plus the tie margin, with a
+  // metre to reach the ball, could not get it into that corridor.
+  const end = roll(ball, pursuitSeconds)
+  const radius = running.speed * (pursuitSeconds + lead) + 1
+  const left = Math.min(ball.x, end.x) - radius, right = Math.max(ball.x, end.x) + radius
+  const low = Math.min(ball.y, end.y) - radius, high = Math.max(ball.y, end.y) + radius
   function check(p: Runner, age: number) {
-    if (p.id === view.restrictedPlayer) return
+    if (p.id === view.restrictedPlayer || p.x < left || p.x > right || p.y < low || p.y > high) return
     const reach = intercept(p, ball, pitch)
     if (reach.exitsFirst) return
     const time = reach.time + .5 * age
@@ -241,10 +249,9 @@ function nextTouch(view: Belief, pitch: Ground) {
   check(view.self, 0)
   for (const p of view.others) check(p, p.age)
   // Discount a distant prediction over the last second of the search.
-  // A couple of running strides (0.4 s) are a clear lead.
   const first = Math.min(us, them)
   if (first >= pursuitSeconds) return 0
-  return clamp((them - us) / .4, -1, 1) * Math.min(1, pursuitSeconds - first)
+  return clamp((them - us) / lead, -1, 1) * Math.min(1, pursuitSeconds - first)
 }
 
 function readControl(state: Phase, view: Belief, ally: number, enemy: number, pitch: Ground) {
