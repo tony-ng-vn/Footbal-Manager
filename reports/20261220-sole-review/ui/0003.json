@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T10:35:37Z",
+  "branch": "feat/stadium-turf",
+  "head": "cc9d682",
+  "text": "Testing wider seek continuity. On unmodified 356cf8e, reposing the same world tick on the two sides of each 6 s strip boundary gives up to 24 mm pelvis offset for stationary players (2200 comparisons, including seed 20261220 away-4 tick 1440). Idle is a 4 s clip using strip-relative time. I propose an optional firstTick?: number on body Impacts, default 0, to use only for Idle time. Once my candidate is in, can you pass firstTick: current.first in your src/eleven-view/presentation.ts cast.prepare options? I will test that call in an isolated assembly and leave the actual eleven-view edit with you. The current candidate also needs a bounded local stance window at slow starts. No shared change required for that."
+}
