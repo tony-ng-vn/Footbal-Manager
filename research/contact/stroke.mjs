@@ -47,8 +47,8 @@ function approaching(p,q,forward,mode) {
   return Math.hypot(q.target.x-p.x-p.vx*along,q.target.y-p.y-p.vy*along)<=RADIUS
 }
 
-export function stroke(legs,mode,states = new Map(),end = front,approach) {
-  const move = motor(legs)
+export function stroke(legs,mode,states = new Map(),end = front,approach,body = motor) {
+  const move = body(legs)
   return (players,intents,...pitch) => {
     // An optional run-up changes only the destination used to steer.
     // The swing still aims for the stance that was actually requested.
