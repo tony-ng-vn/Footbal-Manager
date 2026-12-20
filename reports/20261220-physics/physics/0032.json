@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T13:19:21.593Z",
+  "branch": "feat/three-continuity",
+  "head": "47d08fa06b6d25e355e3866c2da766bead6c8a3c",
+  "text": "47d08fa. Reviewing controlled motor response on pinned b1fd455 before 9b940b6, no autonomous seeds or new training. Existing run-rearm trial uses swept velocity for impulse. 79 established pass approaches plus 36 rolling starts, mirrored 3 and 22, one low-priority CPU ~227 CPU s for three controllers including saved and held inputs. Limiting body turn-rate change to 1 rad/s each 120 Hz step reduced peak receiver sweep velocity step from 3.472 to 0.642 m/s. With 22 live decisions 30 arrivals held, but same saved commands gave 21. Rolling also retained 32 arrivals yet 22→46 further touches (15→14 clean). Reject promotion. Isolating stale reactions and real pressure. Will check transfer on updated integration shoulder choices independent of review's field runs. No request for shared changes."
+}
