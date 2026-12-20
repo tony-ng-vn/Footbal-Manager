@@ -107,25 +107,59 @@ The following paths describe that branch until its owner integrates it.
    `src/eleven/match.ts` supplies teams, seed, half length, ends, offside and the pitch from `formation.ts`.
    Use unique shirt numbers within a team and a stable ID across halves.
 2. **Tactics.**
-   `coaching.ts` owns each plan and samples pressure, territory, possession and runners behind the line once a second in open play.
+   `coaching.ts` owns each plan and reads a one-second touchline sample of pressure, territory, possession and threats to the line.
+   `match.ts` counts a break or an eligible run into the space a deeper line could defend, using the shared ground pass and arrival estimates.
+   This estimates the next pass and never changes the referee's judgment of a previous touch.
    Each adjustment records tick, evidence, old and new values and cooldown.
    Players choose their own destinations.
 3. **Private decisions.**
    `decisions.ts` supplies role support, keeper positioning and preferences to the shared brain.
    Each player owns sightings, movement estimates, attention, commitment and run memory.
    A player can feel their own touch, hear a restart and estimate eligibility without the referee's hidden state.
+   Off the ball, observed speed shifts the estimate of control from proximity to a race along the predicted roll.
+   The same interception search drives pursuit and this estimate, using only private tracks.
+   A runner can arrive at a later point before the ball does.
+   The full match ranks teammates by their first estimated meeting with the moving ball while keeping a reachable target for the receiving step.
+   Role depth and passing use each player's private estimate of the last line.
+   With two recent opponents in view or memory, older sightings can still bound how far the defence could have stepped at a sprint.
+   `offers.ts` evaluates a nearby passing lane from the supporting player's perspective.
+   The passer separately compares routes after allowing time to reach the plant.
+   The full match samples shots across the visible opening with room inside each post for the ball and a directional error.
+   The 0.10 radian planning allowance approximates the 95th percentile error on 1,340 ground shots from 7 to 18 m of goal-line depth.
+   This changes where a player aims and adds no random error to a physical strike.
+   A receiver can let the pass come closer when recent sightings leave time for control, or meet it early under pressure.
+   A receiver can look over a shoulder, and a dribbler can check infield.
+   Both use the same rate-limited gaze and occlusion test.
+   [Check a single observation](match-lab.md#check-a-single-observation) without changing the runtime.
 4. **Motion and awards.**
    `src/small-match/engine.ts` runs six physical steps per decision.
-   Movement owns gait and boots.
+   Runners choose a leading shoulder relative to their stance and request smaller turns at speed.
+   Movement owns gait, boots, acceleration, turn limits and the actual path.
+   A player unable to reach past an upright can request a step around it.
+   Simultaneous impacts use paired sums to keep roster order out of the ball response.
+   Strength and then stable player ID order those touches for the referee.
    The solver orders contacts, rebounds and crossings.
+   After each simultaneous group of impulses, the referee can stop the sweep before a later contact moves the ball or spends a swing.
    Rules own restart eligibility, offside at the touch, involvement and score.
+   A defending free kick in the team's own goal area uses the goal kick spot while retaining its indirect restrictions.
+   See [Law 13](https://www.theifab.com/laws/latest/free-kicks/) for the placement exception.
 5. **Playback.**
    `src/eleven/worker.ts` drives one uninterrupted match.
-   `recording.ts` copies 20 Hz poses and gaze, 5 Hz private traces, precise events, changes and the last frame.
+   `recording.ts` copies 20 Hz poses and gaze, precise events, changes and the last frame.
+   An optional observer samples physical spin at 120 Hz and splits the rotation at boot contacts and whistles.
+   The viewer applies these turns in order, caching the orientation at each decision for seeking.
+   Rotation within one physical step is an approximation and never feeds the solver.
+   Keep private observations at 5 Hz and also when choosing an aim, starting a swing and on either side of contact.
+   `Intent.chosenAt` dates the aim and its rationale.
+   The contact's `decisionTick` identifies the request in force during that physical interval.
+   A requested swing can miss and a foot can make contact without a new request.
    `src/eleven-view/` decodes overlapping strips and samples the shared timeline, stage and rig without writing to live state.
 
 Recording chunks never reset live state.
 Halftime exchanges ends, resets on-field controllers and motor for the new formation, and preserves score, clock and coach history.
+The break has one decision sample at the new kickoff and a separate pose for the last physical interval before the whistle.
+`Period.endTick` ends the half before another restart can be placed.
+Stopping a recording earlier leaves the restart and observations identical to uninterrupted play.
 Seeking reads the recording and leaves the simulation untouched.
 A future save needs both controllers and referee state, including private memories, motor, recent contacts, clock, random state and coaches.
 The current ground game has one effective foot per player, simplified restarts, touch-based offside and no goalkeeper handling or foul discipline.

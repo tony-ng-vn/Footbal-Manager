@@ -32,6 +32,33 @@ The [rig](../src/body/rig.ts) is about 1.80 m tall. Names follow the `mixamorig`
 
 Research forward, left and up map to Three.js +Z, +X and +Y. Match coordinates (x, y, height) map to (x, height, y). Match facing is measured from +x toward +y. Ball height is clearance under the ball.
 
+## Inspect the same rig in a match
+
+- For **autonomous 11v11**, use `/eleven.html?seed=42` on
+  [the full match branch](https://github.com/tony-ng-vn/Footbal-Manager/tree/integration/eleven).
+  Broadcast follows the play. Wide shows the full team shape. Match kits come from the adapter's team data.
+- `/?layout=full&seed=42&tick=160` opens Broadcast on the 105 × 68 m pitch.
+  Choose Wide or add `&camera=Wide` to see both goals. C cycles the cameras.
+  This 24-second 11v11 motion preview uses the existing scripted positions. It has no autonomous decisions or physical contacts.
+- `/?seed=42&tick=916` opens the recorded 3v3 match on its 32 × 22 m pitch.
+  Choose **11v11 preview** from the scenario menu to compare the full pitch.
+
+All three use [the Body Lab adapter](../src/body/match.ts) and the local `public/motion/actions.bin`.
+Missing motion produces a visible error. There is no substitute 3D player.
+The adapter reuses a rig per ID and selects geometry from projected height.
+The preview inspector can force the close mesh. All detail levels use the same pose.
+
+Prepare each recording once with the ordered frames and a loop flag.
+Draw using fractional replay time, player ID, team, number, keeper, position in metres, facing and optional speed.
+Pitch `(x, y)` maps to Three.js `(x, 0, y)`.
+The recorded boot phase controls gait when available. Its XY describes one effective boot centre.
+[Contact poses](../src/body/contacts.ts) use player ID and touch or strike time to approach the recorded ball centre.
+Support phase and lateral reach suggest a foot. The simulation does not record an anatomical striking side.
+The same fitted swing can play on either leg. Bounded IK helps the forefoot reach a recorded contact and the other foot hold its ground.
+Ball height is clearance above the surface. [The match stage](../src/match-view/stage.ts) places the centre one physical radius (11 cm) higher. The same radius guides the pose at every zoom.
+The preview and recordings without contact events keep their sampled gait.
+Movement, contacts, scoring and restarts stay with the simulation.
+
 ## Reproduce
 
 From the repo root with Node 24 and the viewer dependencies installed, source `cloud/env.sh` in Bash on Codex Cloud.
@@ -46,7 +73,19 @@ npm run bench:body
 
 The last two commands save screenshots and benchmark results under `artifacts/body/`. The benchmark measures real WebGL 2 frames at 960 × 540. The isolated CPU sample excludes GPU submission and presentation. By default Chromium uses software rendering. Use `BODY_GPU=1 npm run bench:body` on a consumer machine and verify the reported renderer before judging a 60 FPS target.
 
-The runtime builds its mesh from [TypeScript](../src/body/footballer.ts). To regenerate the [close](../public/models/footballer.glb) and [tactical](../public/models/footballer-tactical.glb) models from that same source, run `npm run export:body`. The exporter reloads the GLBs and checks skin, joints and all seven clips. The [editable Blender scene](../assets/footballer/footballer.blend) is a packed copy of that export. Regenerate it with Blender 4.3 using the following command. Append `-- --fbx` for a convenience FBX under `artifacts/body/`.
+## Use the player in another scene
+
+The match generates the squad from [TypeScript](../src/body/footballer.ts). The files below export the navy number 8 with the same bind pose, skin weights and seven in-place clips. Leave vertex colours enabled. Match-specific timing, planted feet and ball contacts come from the live adapter.
+
+| Asset | Intended use |
+| --- | --- |
+| [Close GLB](../public/models/footballer.glb) | 25,836 triangles for close replay or authoring |
+| [Tactical GLB](../public/models/footballer-tactical.glb) | 2,098 triangles for a player up to 42 pixels tall |
+| [Editable Blender scene](../assets/footballer/footballer.blend) | Close mesh, 22 bones, seven actions, packed colour and roughness maps |
+
+In Blender, select the armature and choose a take in the Action Editor. On **Player**, the seven **Edit** vertex groups select the skin, shirt, shorts, socks, boots, hair and facial detail. The UVs address a small palette and shirt print. A separate unwrap would be needed for painted skin textures.
+
+After changing the mesh or kit, run `npm run export:body`. The exporter reloads both GLBs and checks the skin, joints and all seven clips. Then rebuild the packed scene with Blender 4.3. Append `-- --fbx` for a convenience FBX under `artifacts/body/`.
 
 ```bash
 blender -b --factory-startup --python-exit-code 1 -P assets/footballer/editable.py

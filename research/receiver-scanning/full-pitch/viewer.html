@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One missed sighting in 11v11</title>
+<style>
+:root{color-scheme:light dark;--ink:var(--foreground,light-dark(#14251f,#eaf4ed));--quiet:color-mix(in srgb,var(--ink) 80%,transparent);--line:var(--border,light-dark(#d9e3df,#395246));--wash:var(--muted,light-dark(#eff4f2,#172d27));--curve:var(--radius,11px);--a:var(--chart-2,light-dark(#05695b,#6ad9be));--b:var(--warning,light-dark(#9a481e,#ffbd87))}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:920px;font:15px/1.45 var(--font-sans,system-ui,sans-serif);color:var(--ink);font-variant-numeric:tabular-nums}
+main{display:grid;gap:14px;min-width:0}
+button{font:inherit;color:inherit;line-height:1.25;background:transparent;cursor:pointer;border:1px solid var(--line);border-radius:var(--curve);padding:9px;min-width:0;text-align:left;transition:background .12s}
+button:hover{background:var(--wash)}
+button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 .6px var(--ink);background:var(--wash)}
+button:focus-visible{outline:2px solid var(--ring,var(--a));outline-offset:2px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+nav button{font-size:13px}
+button span,button strong{display:block}
+button span,small,.quiet{color:var(--quiet);font-size:12px}
+nav button span{margin-top:2px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.head strong{font-size:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(165px,27%);gap:14px;align-items:start}
+svg{display:block;width:100%;overflow:visible}
+.pitch{overflow:hidden;border-radius:var(--curve)}
+#field{aspect-ratio:111/74;overflow:hidden;display:block}
+#inset{max-width:200px;margin:4px auto 0;aspect-ratio:175/99}
+#diagram{text-align:left;font-size:12px;line-height:1.38}
+#diagram strong{font-size:14px}
+#reason{margin:5px 0 0;color:var(--quiet)}
+.key{display:flex;gap:6px 13px;flex-wrap:wrap;font-size:12px;color:var(--quiet);margin-top:6px}
+.key span,.memory div{display:flex;align-items:center;gap:5px}
+.key i{display:inline-block;height:9px;width:9px;border-radius:50%;border:1px solid #163b37}
+.key .cone{background:#bce7ba;border-radius:2px}
+.key .me{background:#ffe16a}
+.key .ball{background:white}
+.key .dim{background:#99aaa7}
+.memory{display:grid;gap:3px;color:var(--quiet);margin:4px 0 8px}
+.memory i{display:block;width:10px;height:10px;border:1.5px solid currentColor;flex-shrink:0}
+.memory .seen{border-style:dashed;border-radius:2px}
+.memory .guess{transform:rotate(45deg);color:var(--a);width:9px;height:9px}
+.memory .truth{background:var(--ink);border-radius:50%}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choices button{padding:11px 13px;display:grid;gap:5px;align-content:start;font-size:14px}
+.choices small{display:flex;align-items:center;gap:8px;font-weight:600}
+.choices small:before{content:'';width:17px;border-top:3px solid var(--a)}
+#skip small:before{border-top:3px dashed var(--b)}
+.choices strong{display:flex;gap:6px;align-items:baseline;justify-content:space-between}
+.choices b{font-size:13px;font-weight:500}
+.choices span{font-size:13px;line-height:1.4}
+.insight{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;font-size:14px}
+#distance{font-size:25px;line-height:1;letter-spacing:-.8px;white-space:nowrap}
+#caption{margin:0}
+#distance small{display:block;margin-top:6px;font-size:11px;font-weight:500;letter-spacing:0}
+footer{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:5px;color:var(--quiet);font-size:12px}
+.bar{height:8px;border-radius:20px;overflow:hidden;display:flex;background:var(--line)}
+#major{background:var(--a)}
+footer strong{color:var(--ink)}
+@media(max-width:600px){
+main{gap:11px}
+nav{grid-template-columns:1fr 1fr}
+nav button{display:flex;justify-content:space-between;gap:4px;align-items:center;font-size:12px}
+nav button span{font-size:11px}
+.grid{grid-template-columns:1fr;gap:8px}
+#diagram{display:grid;grid-template-columns:minmax(105px,41%) 1fr;column-gap:12px;align-items:center}
+#inset{grid-row:1/3;margin:0}
+#diagram strong{font-size:13px}
+#reason{grid-column:1/-1}
+.memory{margin:3px 0}
+.head strong{font-size:14px}
+.head,.insight{font-size:13px}
+#distance{font-size:21px}
+.choices button{padding:9px;font-size:13px}
+.choices strong{display:block}
+.choices b{display:block;margin-top:4px;font-size:12px}
+.choices span{font-size:12px}
+}
+</style>
+</head>
+<body>
+<main>
+<nav aria-label="Choose a moment">
+<button aria-pressed="true"><strong>Plan switch</strong><span>19.05 s</span></button>
+<button aria-pressed="false"><strong>Next tick</strong><span>19.10 s</span></button>
+<button aria-pressed="false"><strong>Same run</strong><span>2.45 s</span></button>
+<button aria-pressed="false"><strong>Small shift</strong><span>4.85 s</span></button>
+</nav>
+<div class="head"><strong id="actor"></strong><span class="quiet" id="clock"></span></div>
+<div class="grid">
+<div>
+<div class="pitch">
+<svg id="field" viewBox="-55.5 -37 111 74" role="img" aria-label="Pitch, observer's field of view and desired destinations"></svg>
+</div>
+<div class="key"><span><i class="me"></i>Observer</span><span><i class="cone"></i>View cone</span><span><i class="dim"></i>Unseen</span><span><i class="ball"></i>Ball</span></div>
+</div>
+<div id="diagram">
+<strong id="runner"></strong>
+<svg id="inset" viewBox="0 0 175 99" role="img" aria-label="Magnified runner position and estimate in pitch coordinates"></svg>
+<div class="memory"><div><i class="seen"></i>Last sighting</div><div><i class="guess"></i>Estimated now</div><div><i class="truth"></i>Actual position</div></div>
+<p id="reason"></p>
+</div>
+</div>
+<div class="choices" role="group" aria-label="Select the private memory to inspect">
+<button id="keep" aria-pressed="true"></button>
+<button id="skip" aria-pressed="false"></button>
+</div>
+<div class="insight" aria-live="polite"><strong id="distance"></strong><p id="caption"></p></div>
+<footer>
+<div id="summary"></div>
+<div class="bar" role="img" aria-label="Proportion of sight-loss gaps with a changed request"><div id="major"></div></div>
+<div>The recorded match stays fixed.
+Lines show requested runs.
+The close-up magnifies the unseen runner's location.</div>
+</footer>
+</main>
+<script id="moments" type="application/json">
+{"pitch":{"length":105,"width":68,"goalWidth":7.32,"goalHeight":2.44,"circle":9.15},"gaps":{"total":8661,"changed":255,"atLeastMetre":214,"changedAction":175},"moments":[{"tick":381,"seconds":19.05,"id":"away-2","runner":"away-11","metres":45.54784225324799,"blocked":["away-4"],"body":2.2647929890592158,"half":1.91647,"ball":[-9.3155,8.8887],"players":[["home-1",-43.8291,1.7741,1],["home-2",-12.8634,16.2656,0],["home-3",-12.887,-16.2535,1],["home-4",-30.1199,6.8121,0],["home-5",-14.9843,-1.3328,1],["home-6",-6.7662,-1.8404,1],["home-7",-2.0827,20.3483,1],["home-8",-4.0145,9.9422,1],["home-9",-9.4913,9.6572,0],["home-10",-4.0466,-2.9334,1],["home-11",-6.0946,-13.1879,1],["away-1",42.602,1.4243,1],["away-2",9.7001,-14.0353,0],["away-3",1.3301,23.4043,1],["away-4",4.6735,-7.516,1],["away-5",4.1919,8.1214,1],["away-6",-0.7472,-0.1117,0],["away-7",-4.6262,-2.6394,0],["away-8",-2.4584,-3.2004,1],["away-9",-11.053,1.3826,0],["away-10",-5.0302,10.8716,1],["away-11",-8.8513,9.6495,0]],"variants":[{"age":0.85,"last":[-7.5309,9.2758],"estimate":[-8.5457,9.626],"goal":[-26.4054,-28.9],"action":"support","reason":"Keep the outside lane available for a switch."},{"age":0.9,"last":[-7.4294,9.2408],"estimate":[-8.6567,9.7441],"goal":[15.0696,-10.0737],"action":"cover","reason":"Stay goal-side and screen the central lane."}]},{"tick":382,"seconds":19.1,"id":"away-2","runner":"away-11","metres":0,"blocked":["away-4"],"body":2.263271571847273,"half":1.88414,"ball":[-9.3327,8.8905],"players":[["home-1",-43.8354,1.7748,1],["home-2",-12.8804,16.2656,0],["home-3",-12.8996,-16.2557,1],["home-4",-30.1402,6.8099,0],["home-5",-14.982,-1.3122,1],["home-6",-6.6508,-1.9149,1],["home-7",-1.9484,20.4152,1],["home-8",-4.0553,9.9261,1],["home-9",-9.5546,9.6254,1],["home-10",-3.9129,-3.0015,1],["home-11",-5.9723,-13.2749,1],["away-1",42.6019,1.4241,1],["away-2",9.6112,-14.0596,0],["away-3",1.2804,23.4125,1],["away-4",4.7156,-7.4865,1],["away-5",3.9857,8.1281,1],["away-6",-0.6338,-0.2099,0],["away-7",-4.4788,-2.6673,0],["away-8",-2.3139,-3.2399,1],["away-9",-10.9201,1.3131,0],["away-10",-4.9165,10.8552,1],["away-11",-8.9156,9.6628,0]],"variants":[{"age":0.9,"last":[-7.5309,9.2758],"estimate":[-8.5457,9.626],"goal":[15.0603,-10.073],"action":"cover","reason":"Stay goal-side and screen the central lane."},{"age":0.95,"last":[-7.4294,9.2408],"estimate":[-8.6567,9.7441],"goal":[15.0603,-10.073],"action":"cover","reason":"Stay goal-side and screen the central lane."}]},{"tick":49,"seconds":2.45,"id":"home-10","runner":"home-11","metres":0,"blocked":[],"body":1.3763085125957009,"half":1.75363,"ball":[-7.9302,0.3338],"players":[["home-1",-42.5007,0,1],["home-2",-23.1741,21.1965,1],["home-3",-23.1777,-21.1978,0],["home-4",-27.3397,6.8292,1],["home-5",-26.3818,-6.4866,1],["home-6",-16.8139,0.2737,1],["home-7",-2.9145,25.4247,1],["home-8",-9.5985,11.4263,1],["home-9",1.7319,-0.001,1],["home-10",-9.5256,-11.5108,0],["home-11",-2.9145,-25.4248,0],["away-1",42.5015,0.0001,1],["away-2",22.8324,-21.0816,1],["away-3",22.8202,21.0847,0],["away-4",26.3361,-6.5712,1],["away-5",26.3334,6.5921,1],["away-6",16.7419,0,1],["away-7",3.4515,-19.4364,0],["away-8",11.1767,-11.5222,1],["away-9",8.2289,0,1],["away-10",11.1706,11.5373,1],["away-11",3.3809,19.5689,1]],"variants":[{"age":0.55,"last":[-4.1873,-25.1622],"estimate":[-4.0577,-25.1861],"goal":[12.2989,-10.6831],"action":"support","reason":"Show between opponents for a short exit."},{"age":0.6,"last":[-4.2002,-25.1599],"estimate":[-4.1997,-25.1602],"goal":[12.2989,-10.6831],"action":"support","reason":"Show between opponents for a short exit."}]},{"tick":97,"seconds":4.85,"id":"away-11","runner":"home-8","metres":0.014506768116830871,"blocked":[],"body":-2.111071383964209,"half":1.68745,"ball":[-10.5192,0.5519],"players":[["home-1",-43.2136,-0.217,1],["home-2",-13.9326,16.2911,1],["home-3",-13.9337,-16.292,1],["home-4",-31.185,6.8001,1],["home-5",-16.083,-0.0598,1],["home-6",-11.6018,0.5602,1],["home-7",4.0539,27.2335,0],["home-8",-2.3502,11.1563,0],["home-9",8.0861,0.2208,1],["home-10",-2.2842,-11.3466,1],["home-11",4.054,-27.2335,1],["away-1",43.2133,0.2169,0],["away-2",13.8869,-12.8525,1],["away-3",13.864,13.245,0],["away-4",15.5625,-4.0129,1],["away-5",15.4875,4.4265,0],["away-6",11.2208,0.2419,1],["away-7",-1.9225,-12.146,1],["away-8",-0.4323,-10.1363,1],["away-9",8.7242,-0.1097,0],["away-10",-1.4274,6.8806,1],["away-11",-3.7263,11.7573,0]],"variants":[{"age":0.05,"last":[-2.4995,11.171],"estimate":[-2.3503,11.1555],"goal":[0.3924,11.0154],"action":"cover","reason":"Track the runner on the goal side of the passing lane."},{"age":0.1,"last":[-2.6487,11.1866],"estimate":[-2.3506,11.1528],"goal":[0.3908,11.001],"action":"cover","reason":"Track the runner on the goal side of the passing lane."}]}]}
+</script>
+<script>
+const $ = id => document.getElementById(id)
+const { moments, gaps } = JSON.parse($('moments').textContent)
+const nav = [...document.querySelectorAll('nav button')]
+const variants = [$('keep'), $('skip')]
+const palette = ['color-mix(in srgb, var(--a) 48%, white)', 'color-mix(in srgb, var(--b) 72%, white)']
+const display = id => id.split('-').map((word,i)=>i ? '#'+word : word[0].toUpperCase()+word.slice(1)).join(' ')
+const pin = (p, r, fill, stroke='none', width=0) =>
+  '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'"/>'
+const segment = (p,q,tint,width,dash='') =>
+  '<path d="M'+p+'L'+q+'" fill="none" stroke="'+tint+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'"/>'
+function pill(x,y,text,tint) {
+  const w = 2.7+text.length*1.73
+  return '<g transform="translate('+x+' '+y+')"><rect x="'+(-w/2)+'" y="-2.2" width="'+w+'" height="4.4" rx="1" fill="#092526"/><text text-anchor="middle" y=".98" font-size="2.85" font-weight="650" fill="'+tint+'">'+text+'</text></g>'
+}
+function grass() {
+  let s = '<rect width="111" height="74" x="-55.5" y="-37" fill="#134640"/>'
+  for(let i=0;i<12;i+=2) s+='<rect x="'+(-52.5+i*8.75)+'" y="-34" width="8.75" height="68" fill="#1b534b"/>'
+  s+='<g fill="none" stroke="#c0e2ce" stroke-width=".24" opacity=".73"><rect x="-52.5" y="-34" width="105" height="68"/><path d="M0 -34V34"/><circle r="9.15"/>'
+  for(const side of [-1,1]) s+='<g transform="scale('+side+' 1)"><path d="M52.5 -20.16H36V20.16H52.5M52.5 -9.16H47V9.16H52.5M52.5 -3.66H54V3.66H52.5M36 -7.313A9.15 9.15 0 0 0 36 7.313"/><circle cx="41.5" r=".28" fill="#c0e2ce"/></g>'
+  return s+'</g>'
+}
+function pitch(m,choice) {
+  const at = id => m.players.find(p=>p[0]===id).slice(1,3)
+  const p = at(m.id), q = at(m.runner)
+  const ray = (a,d) => [p[0]+Math.cos(a)*d, p[1]+Math.sin(a)*d]
+  let s=grass()
+  s+='<clipPath id="pitchClip"><rect x="-52.5" y="-34" width="105" height="68"/></clipPath>'
+  s+='<path d="M'+p+' L'+ray(m.body-m.half,130)+' A130 130 0 '+Number(2*m.half>Math.PI)+' 1 '+ray(m.body+m.half,130)+'Z" fill="#d1ffad" fill-opacity=".19" stroke="#d4edbb" stroke-opacity=".68" stroke-width=".25" clip-path="url(#pitchClip)"/>'
+  s+=segment(p,q,'#fff3a6',.29,'1.05 .85')
+  for(const [id,x,y,seen] of m.players) {
+    if(id===m.id)continue
+    const colour=id.startsWith('home')?'#ffa596':'#b2deff'
+    s+=pin([x,y],.97,seen?colour:'#71958d','#14383a',.29)
+  }
+  const shared=m.metres<.1
+  for(const i of [1-choice,choice]){
+    if(shared&&i!==choice)continue
+    const v=m.variants[i],a=v.goal,c=shared?'#fcfff1':palette[i]
+    s+='<g opacity="'+(shared||choice===i?'1':'.88')+'">'+segment(p,a,c,choice===i ? .65 : .47,i&&!shared?'1.45 .97':'')+
+      pin(a,1.37,'#143638',c,.49)+pin(a,.53,c)
+    const x=a[0]+(a[0]>0?10.5:0),y=a[1]+(a[0]>0?0:4.65)
+    s+=pill(x,y,v.action[0].toUpperCase()+v.action.slice(1),c)+'</g>'
+  }
+  for(const id of m.blocked) {
+    const a=at(id)
+    s+=pin(a,1.35,'none','#ffe779',.3)+pill(a[0]-4.8,a[1]-1.7,'#'+id.split('-')[1],'#b2deff')
+  }
+  s+=pin(q,2.05,'none','#fff3a6',.38)+pin(m.ball,.88,'#fff','#15362e',.3)
+  s+=segment(p,ray(m.body,3.4),'#ffe26e',.65)+pin(p,1.77,'#ffe26e','#0e302b',.45)+pin(p,.53,'#0e302b')
+  s+=pill(p[0],p[1]-4.7,'#'+m.id.split('-')[1],'#ffe26e')
+  s+=pill(q[0],q[1]+4.85,'#'+m.runner.split('-')[1],'#fff3a6')
+  $('field').innerHTML=s
+  return q
+}
+function magnify(m,q,choice) {
+  const v=m.variants[choice], pts=[q,...m.variants.flatMap(t=>[t.last,t.estimate])]
+  const mid=d=>(Math.min(...pts.map(p=>p[d]))+Math.max(...pts.map(p=>p[d])))/2
+  const x=mid(0), y=mid(1)
+  const scale=Math.min(...pts.flatMap(p=>[69/(Math.abs(p[0]-x)||.0001),36/(Math.abs(p[1]-y)||.0001)]))
+  const zoom=p=>[87.5+scale*(p[0]-x),49.5+scale*(p[1]-y)]
+  const a=zoom(v.last), b=zoom(v.estimate), real=zoom(q)
+  let s='<rect x="0" y="0" width="175" height="99" rx="9" fill="var(--wash)"/>'
+  s+=segment(a,b,'currentColor',1.2,'3 3')+segment(b,real,'var(--a)',1.8)
+  s+='<rect x="'+(a[0]-5)+'" y="'+(a[1]-5)+'" width="10" height="10" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3 2" fill="var(--wash)"/>'
+  s+=pin(real,4.5,'currentColor')
+  s+='<rect x="'+(b[0]-6)+'" y="'+(b[1]-6)+'" width="12" height="12" fill="none" stroke="var(--a)" stroke-width="2" transform="rotate(45 '+b.join(' ')+')"/>'
+  $('inset').innerHTML=s
+  const error=Math.hypot(q[0]-v.estimate[0],q[1]-v.estimate[1])
+  $('reason').textContent='The estimate is '+(error<.01?'under 1 cm':error.toFixed(2)+' m')+' from the runner.'
+}
+let index=0, mode=0
+function draw(){
+  const m=moments[index]
+  nav.forEach((b,i)=>b.setAttribute('aria-pressed',i===index))
+  variants.forEach((b,i)=>{
+    const v=m.variants[i]
+    b.setAttribute('aria-pressed',i===mode)
+    b.innerHTML='<small>'+(i?'Miss sighting':'Keep sighting')+'</small><strong>'+v.action[0].toUpperCase()+v.action.slice(1)+'<b>'+v.age.toFixed(2)+' s old</b></strong><span>'+v.reason+'</span>'
+  })
+  $('actor').textContent=display(m.id)+"'s view of "+display(m.runner)
+  $('runner').textContent=display(m.runner)+' in memory'
+  $('clock').textContent='Tick '+m.tick+' / 20 Hz'
+  magnify(m,pitch(m,mode),mode)
+  $('distance').innerHTML=(m.metres>=1?m.metres.toFixed(2)+' m':m.metres===0?'0 m':(m.metres*100).toFixed(2)+' cm')+'<small>Target difference</small>'
+  $('caption').textContent=[
+    'Away #4 blocks the view. One extra sighting changes who seems closer to the ball and switches the plan.',
+    'Home #9 comes back into view. Both versions now ask for the same defensive position.',
+    'Home #11 leaves the view cone. The memory crosses the cover age limit, but this short passing option stays the same.',
+    'Home #8 leaves the view cone. Both decisions stay goal-side, with a small change to the marking position.'
+  ][index]
+}
+nav.forEach((b,i)=>b.onclick=()=>{index=i;draw()})
+variants.forEach((b,i)=>b.onclick=()=>{mode=i;draw()})
+$('major').style.width=100*gaps.changed/gaps.total+'%'
+$('summary').innerHTML='<strong>'+gaps.changed+' of '+gaps.total.toLocaleString('en-US')+' eligible gaps</strong> changed a movement request. In '+gaps.atLeastMetre+', targets differed by at least 1 m.'
+draw()
+</script>
+</body>
+</html>

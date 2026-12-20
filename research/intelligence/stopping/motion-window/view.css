@@ -1,0 +1,44 @@
+.bars,.plot { display:grid; grid-template-columns:1fr 1fr; gap:28px }
+.bars,.inspect { padding:20px }
+.bar { display:grid; grid-template-columns:68px minmax(30px,1fr) 62px; gap:8px; align-items:center; margin-top:12px }
+.bar span:nth-child(2) { background:var(--bg); overflow:hidden; border-radius:4px }
+.bar b { text-align:right }
+.bar i { display:block; background:var(--muted); height:12px; border-radius:4px }
+.bar.combined i { background:var(--lime) }
+.bar.late i { background:var(--blue) }
+.bar.still i { background:#80948f }
+.controls,.buttons { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px }
+.controls label { font-weight:650 }
+.controls span { margin-left:auto; font-size:14px; color:var(--muted) }
+.plot { grid-template-columns:1.6fr 1fr; margin-bottom:16px; align-items:center }
+.inspect :is(select,button) { font:inherit; color:var(--text); background:var(--bg); max-width:100%; cursor:pointer;
+  border:1px solid var(--line); border-radius:8px; padding:10px 12px }
+.inspect :is(select,button,input):focus-visible { outline:2px solid var(--blue); outline-offset:3px }
+.inspect button[aria-pressed=true] { background:var(--lime); color:var(--bg); font-weight:650 }
+#diagram { display:block; width:100%; border-radius:10px; background:#113d31; fill:white; font:620 17px system-ui }
+.inspect figure { min-width:0; margin:0 }
+.inspect figcaption { font-size:14px; margin-block:9px 0; color:var(--muted) }
+.inspect input { accent-color:var(--lime); vertical-align:middle }
+.buttons { gap:5px; margin:8px 0 }
+.buttons button { padding:8px 12px; font-size:14px }
+.numbers { margin-block:15px }
+.numbers>div { display:flex; gap:8px; justify-content:space-between; border-bottom:1px solid var(--line); padding-block:8px }
+#predicted { color:var(--blue) }
+#measured { color:var(--lime) }
+.counts summary { grid-template-columns:auto 1fr 16px }
+.counts summary span { color:var(--muted) }
+@media(max-width:860px) {
+  .plot { grid-template-columns:1fr; gap:16px }
+  .controls span { margin-left:0 }
+}
+@media(max-width:680px) {
+  #diagram { font-size:22px }
+  .bars { grid-template-columns:1fr }
+  .bars,.inspect { padding:14px }
+  .controls select { font-size:14px }
+  .counts summary { grid-template-columns:1fr 24px; gap:6px }
+  .counts summary span { grid-column:1; font-size:13px }
+  .counts summary::after { grid-column:2; grid-row:1 }
+  .more { margin-inline:8px; padding-inline:9px }
+  th[data-label]::before { display:none }
+}

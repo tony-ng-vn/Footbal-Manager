@@ -1,4 +1,4 @@
-import { SkinnedMesh, AnimationMixer, Vector3 } from 'three'
+import { SkinnedMesh, AnimationMixer, Vector3, MeshStandardMaterial, LinearFilter } from 'three'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { makeClips } from '../../src/body/animation.ts'
@@ -15,6 +15,11 @@ export async function exportPlayer(detail: Detail) {
   const clips = makeClips(motion)
   const wardrobe = new Wardrobe()
   const {mesh} = wardrobe.player(defaultLook,detail)
+  // glTF carries only the base PNG. Don't ask loaders to generate levels
+  // past our palette-safe cutoff and blend unrelated kit and skin colours.
+  if (mesh.material instanceof MeshStandardMaterial && mesh.material.map) {
+    mesh.material.map.minFilter = LinearFilter
+  }
   mesh.geometry.name = 'Footballer '+detail
   mesh.userData = {
     credits: notice, terms:'Do not resell the motion data directly, even in converted form.',

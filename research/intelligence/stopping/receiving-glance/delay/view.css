@@ -1,0 +1,24 @@
+.look-clock { margin:20px 0 10px }
+#instant { width:100%; margin:0; min-height:32px; cursor:pointer; accent-color:var(--lime) }
+#elapsed { text-align:center; min-width:84px; font-variant-numeric:tabular-nums; color:var(--lime) }
+#readings { margin:22px 0 0 }
+#readings article { border-top:1px solid var(--line); padding-top:16px }
+#readings .event { color:var(--lime); margin-bottom:16px; min-height:3.2em }
+#readings .strip { display:grid; grid-template-columns:repeat(61,minmax(0,1fr)); height:28px; gap:1px; align-items:center }
+.strip i { background:var(--line); height:5px }
+.strip .closed { background:transparent }
+#access .accepted { background:var(--lime); height:14px; border-radius:1px }
+#access .withheld { background:var(--loss); height:9px; border-radius:50% }
+#access .cursor { outline:1px solid var(--text); outline-offset:2px }
+.strip .cursor { position:relative }
+#access .scale { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; margin:0 0 12px }
+#access .current-instant { color:var(--lime) }
+#readings dt { font-size:14px }
+#readings dd { font-size:14px; font-variant-numeric:tabular-nums }
+#opportunity { margin-bottom:12px }
+#access .steps { gap:6px }
+@media (max-width:580px) {
+  #readings .event { min-height:0 }
+  #readings dl { grid-template-columns:minmax(0,1fr) auto }
+  #elapsed { min-width:70px }
+}

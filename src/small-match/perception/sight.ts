@@ -24,21 +24,37 @@ export function roll(ball: Motion, seconds: number): Motion {
     vx: ball.vx * fraction, vy: ball.vy * fraction }
 }
 
+// A lost runner is unlikely to keep going straight for very long.
+// Account for time already extrapolated from the last sighting.
+const runTime = (seconds: number, age: number) => Math.min(seconds, Math.max(0, .5 - age))
+
+export function projectRun<T extends Runner>(p: T, seconds: number, age = 0): T {
+  const t = runTime(seconds, age)
+  return { ...p, x: p.x + p.vx * t, y: p.y + p.vy * t }
+}
+
+// Recover the sighting rather than treating a forecast as an observation.
+export const lastSeenX = (p: Belief['others'][number]) => p.x - p.vx * runTime(p.age, 0)
+
 export type SensorMemory = {
   runners: Map<string, Track<Runner>>
   ball?: Track<Motion>
   restarting?: boolean
 }
 
-export function makeSensor(memory: SensorMemory = { runners: new Map() }): (sight: Sight) => Belief {
+export function makeSensor(memory: SensorMemory = { runners: new Map() }, peripheral = 0,
+    gaze?: { direction?: number }): (sight: Sight) => Belief {
+  if (!Number.isFinite(peripheral)) throw new RangeError('Invalid peripheral offset')
   const { runners } = memory
   return ({ tick, self, others, ball: raw, restart, justTouched, recovering, restrictedPlayer }) => {
     let { ball } = memory
     if (restart && !memory.restarting) runners.clear()
     memory.restarting = !!restart
-    const fx = cos(self.facing), fy = sin(self.facing)
+    const direction = gaze?.direction ?? self.facing
+    const fx = cos(direction), fy = sin(direction)
     // The useful peripheral field narrows as the observer accelerates.
-    const cutoff = -.35 + .07 * Math.hypot(self.vx, self.vy)
+    // A larger cosine threshold narrows the peripheral cone.
+    const cutoff = -.35 + peripheral + .07 * Math.hypot(self.vx, self.vy)
     function visible(p: Point) {
       const x = p.x - self.x, y = p.y - self.y
       const d = Math.hypot(x, y)
@@ -58,12 +74,11 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }): (sigh
       runners.set(id, { tick, seen: { id, team, number, keeper, facing, ...measured(p, tick, runners.get(id)) } })
     }
     const belief: Belief = { tick, self: { ...self }, justTouched, recovering, restrictedPlayer, others: [] }
+    if (gaze) belief.gaze = direction
     for (const [id, { tick: then, seen }] of runners) {
       const age = (tick - then) / TICK_HZ
       if (age > 1.5) { runners.delete(id); continue }
-      // A lost runner is unlikely to keep going straight for very long.
-      const t = Math.min(age, .5)
-      belief.others.push({ ...seen, x: seen.x + seen.vx * t, y: seen.y + seen.vy * t, age })
+      belief.others.push({ ...projectRun(seen, age), age })
     }
     belief.others.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 

@@ -1,4 +1,4 @@
-import { advance as flight } from '../physics/motion.ts'
+import { advance as flight, spinDecay } from '../physics/motion.ts'
 import { DT, GRAVITY, MASS, RADIUS, type Ball, type Environment } from '../physics/types.ts'
 
 // Same thin shell and provisional turf settings as the frozen 2v1 experiments.
@@ -58,7 +58,7 @@ export function advance(ball: Ball, env: Environment, h = DT): boolean {
     p.x += (vx + v.x) * t / 2
     p.y += (vy + v.y) * t / 2
   }
-  w.z *= Math.exp(-2.4 * h)
+  w.z *= spinDecay(2.4, h)
   if (Math.abs(w.z) < 1e-3) w.z = 0
   return false
 }

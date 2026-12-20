@@ -7,9 +7,12 @@
   },
   "scripts": {
     "dev": "vite",
+    "match": "vite --host 127.0.0.1 --port 5188 --strictPort --open \"/eleven.html?seed=83167\"",
     "build": "tsc --noEmit && vite build",
     "test": "node --test tests/*.test.ts",
     "test:browser": "node tests/browser.mjs",
+    "test:eleven": "node tests/eleven-browser.mjs",
+    "bench:eleven": "node tools/bench-eleven.mjs",
     "bench:body": "node tools/bench-body.mjs",
     "export:body": "node tools/export-footballer.mjs",
     "test:body": "node tests/body-browser.mjs"

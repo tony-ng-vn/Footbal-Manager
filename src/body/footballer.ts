@@ -18,23 +18,39 @@ export const skinTones = ['#ffcfaa','#eab596','#ca825a','#975b3d','#643a2b']
 export type Look = { kit: Kit, skin: number, hair: Haircut, number: number, colours?: Colours }
 export const defaultLook: Look = { kit:'Navy', skin:1, hair:'Sweep', number:8 }
 
+// Vary the leather inserts and laces without a per-player mesh.
+const bootTrim = ['#87c6c1','#b7c5db','#c0c4c6','#89a5cf','#e3cf94']
+
 function palette(look: Look, roughness = false) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = roughness ? 32 : 256
   const ctx = canvas.getContext('2d')!
   const kit = look.colours ?? kits[look.kit]
   const colors: Record<Slot,string> = {
-    ...kit, skin:skinTones[look.skin], boots:'#27282a', hair:'#46342e', detail:'#ffffff',
+    ...kit, skin:skinTones[look.skin], boots:bootTrim[look.number%bootTrim.length], hair:'#46342e', detail:'#ffffff',
   }
   const size = canvas.width
   ctx.fillStyle = roughness ? '#e0e0e0' : kit.shirt
   ctx.fillRect(0,0,size,size)
-  if (!roughness && look.number > 0) {
+  if (!roughness) {
     ctx.fillStyle = kit.print
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.font = '900 164px Arial, sans-serif'
-    ctx.fillText(String(look.number),128,104,194)
+    if (look.number > 0) {
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.font = '900 125px Arial, sans-serif'
+      ctx.fillText(String(look.number),128,81,147)
+    }
+    // The sleeve cuffs sample just outside the back print on either side.
+    ctx.fillRect(10,52,11,16)
+    ctx.fillRect(235,52,11,16)
+    // Split pennant on the left breast, and twin bars on the right.
+    ctx.fillRect(166,163,15,2)
+    ctx.fillRect(166,166,9,2)
+    ctx.fillRect(70,159,22,10)
+    for (let i=0;i<5;i++) ctx.fillRect(71+i*2,169+i,20-4*i,1)
+    ctx.fillStyle = kit.shirt
+    ctx.fillRect(70,162,22,1)
+    ctx.fillRect(79,163,4,8)
   }
   slots.forEach((slot,i) => {
     ctx.fillStyle = roughness
@@ -44,8 +60,24 @@ function palette(look: Look, roughness = false) {
   })
   const map = new THREE.CanvasTexture(canvas)
   map.colorSpace = roughness ? THREE.NoColorSpace : THREE.SRGBColorSpace
-  map.minFilter = THREE.LinearFilter
   map.generateMipmaps = false
+  // The roughness swatches are constant. Headless pose checks also have
+  // no image sampler on their canvas.
+  if (roughness || typeof ctx.drawImage !== 'function') {
+    map.minFilter = THREE.LinearFilter
+    return map
+  }
+  // Filter the number and trim during movement. Stop while each of the
+  // eight palette swatches still has four texels across to prevent bleed.
+  const levels = [canvas]
+  for (let width = size/2; width >= 32; width /= 2) {
+    const next = document.createElement('canvas')
+    next.width = next.height = width
+    next.getContext('2d')!.drawImage(levels.at(-1)!,0,0,width,width)
+    levels.push(next)
+  }
+  map.mipmaps = levels
+  map.anisotropy = 2
   return map
 }
 

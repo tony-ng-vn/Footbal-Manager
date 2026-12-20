@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#091920">
+  <title>Manchester City v Liverpool | Matchday</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/eleven-view/style.css">
+</head>
+<body>
+  <main id="match" data-engine="live">
+    <canvas id="pitch" aria-label="Live match in 3D"></canvas>
+    <div id="shape" hidden><i class="locator" aria-hidden="true"></i></div>
+    <svg id="overlay" aria-hidden="true"></svg>
+    <header class="board" aria-label="Scoreboard">
+      <span id="home">MCI</span>
+      <strong id="score">0 - 0</strong>
+      <span id="away">LIV</span>
+      <time id="clock">00:00</time>
+      <span id="period">1H</span>
+    </header>
+    <div id="announcement" role="status" hidden></div>
+    <section id="loading" role="status">
+      <div class="fixture"><i></i>Manchester City <b>v</b> Liverpool<i></i></div>
+      <span>Preparing the pitch</span>
+    </section>
+    <aside id="inspect" hidden>
+      <div class="inspector-head">
+        <strong>Player view</strong>
+        <button id="close" aria-label="Close inspection"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
+      </div>
+      <select id="player" aria-label="Choose player"></select>
+      <div id="role"></div>
+      <div id="readout"></div>
+      <div id="coach"></div>
+    </aside>
+    <footer id="panel" hidden>
+      <div id="track">
+        <input id="seek" type="range" aria-label="Match time" min="0" max="108000" value="0" step="1">
+        <div id="marks"></div>
+      </div>
+      <div class="controls">
+        <button id="play" aria-label="Pause" title="Play or pause (Space)">
+          <svg viewBox="0 0 24 24"><path class="pause" d="M7 5v14m10-14v14"/><path class="play" d="M6 4l13 8-13 8Z"/></svg>
+        </button>
+        <button id="back" aria-label="Back ten seconds" title="Back ten seconds (Left)">
+          <svg viewBox="0 0 24 24"><path d="M3.5 4.5V11h6M4 10a8.5 8.5 0 1 1 .8 7"/></svg>
+        </button>
+        <select id="speed" title="Playback speed" aria-label="Speed">
+          <option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option>
+          <option value="2">2x</option><option value="4">4x</option><option value="8">8x</option>
+          <option value="16">16x</option><option value="32">32x</option>
+        </select>
+        <select id="camera" title="Change camera (C)" aria-label="Camera">
+          <option>Broadcast</option><option>Wide</option><option>Tactical</option><option>Touchline</option><option>Behind goal</option>
+        </select>
+        <button id="replay" title="Replay the last passage (R)">Replay</button>
+        <button id="inspect-toggle" title="Pause and inspect a decision (I)">Inspect</button>
+        <span class="spacer"></span>
+        <button id="seed" title="Restart or play a new seed" aria-haspopup="dialog">Match</button>
+        <button id="expand" title="Toggle fullscreen (F)" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+        </button>
+      </div>
+    </footer>
+    <dialog id="options">
+      <form id="settings">
+        <strong>Match settings</strong>
+        <label>Match seed<input id="number" type="number" min="0" max="4294967295" required step="1"></label>
+        <button type="submit" id="restart">Restart</button>
+        <button type="button" id="new">New seed</button>
+        <button type="button" id="cancel">Cancel</button>
+      </form>
+    </dialog>
+  </main>
+  <script type="module" src="/src/eleven-view/view.ts"></script>
+</body>
+</html>

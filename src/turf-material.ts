@@ -27,11 +27,14 @@ export function grassColour(width: number, depth: number) {
   const ctx = canvas.getContext('2d')!
   const image = ctx.createImageData(w, h)
   const layer = (metres: number) => noise(random, Math.round(width / metres), Math.round(depth / metres))
+  // Broad changes in growth move from cooler greens to drier, warmer patches.
+  const moisture = noise(rng(73), Math.max(1, Math.round(width / 12)), Math.max(1, Math.round(depth / 12)))
   const patch = layer(5), hue = layer(2.25), growth = layer(.9), flecks = layer(.235)
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const u = i / w, v = j / h
-    const green = 4 * patch(u, v) + 2.8 * growth(u, v) + 2.5 * flecks(u, v) + 2 * (random() - .5)
-    const warm = hue(u, v) * 3
+    const lush = 4 * moisture(u, v)
+    const green = lush + 4 * patch(u, v) + 2.8 * growth(u, v) + 2.5 * flecks(u, v) + 2 * (random() - .5)
+    const warm = hue(u, v) * 3 - lush * .58
     const k = 4 * (i + j * w)
     image.data[k] = 40 + green * .87 + warm
     image.data[k + 1] = 90 + green
@@ -119,15 +122,19 @@ export function turfMaterial(lines: HTMLCanvasElement, width: number, depth: num
       float lay = 2.0 * smoothstep(-0.20, 0.20, roll) - 1.0;
       vec3 fibre = 2.0 * turf.rgb - 1.0;
       fibre.xy *= normalScale;
-      fibre.y += 0.088 * lay;
+      fibre.y += 0.065 * lay;
       normal = normalize(tbn * fibre);
       vec3 eye = isOrthographic ? vec3(0., 0., 1.) : normalize(vViewPosition);
-      diffuseColor.rgb *= 1.0 + (turf.a - 0.5) * 0.75 - lay * dot(eye, tbn[1]) * 0.07;
+      diffuseColor.rgb *= 1.0 + (turf.a - 0.5) * 0.75 - lay * dot(eye, tbn[1]) * 0.12;
 
       // Sharpen the paint up close and filter its edges at broadcast scale.
       float coverage = texture2D(markings, vMapUv).r;
       float feather = clamp(fwidth(coverage) * 0.65, 0.07, 0.50);
       float line = smoothstep(0.5 - feather, 0.5 + feather, coverage);
+      // At full-field distance a line can be narrower than one pixel.
+      // Keep mip-filtered area coverage there, including on mobile.
+      vec2 footprint = fwidth(vMapUv) * vec2(textureSize(markings, 0));
+      line = mix(line, coverage, smoothstep(1.5, 3.0, max(footprint.x, footprint.y)));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.73, 0.77, 0.72), line);
     `)
   }

@@ -1,0 +1,30 @@
+<section id="sightings" aria-labelledby="sightings-title">
+  <h2 id="sightings-title">When did the same player come into view?</h2>
+  <p>Compare one person on both paths before movement or a decision separates them.
+  A rival must start out of view and appear on both paths to count as seen earlier.
+  Green marks the first fresh update and blue marks repeat looks.</p>
+  <div class="panel">
+    <div class="controls sight-controls">
+      <label>Compare a player<select id="who"></select></label>
+      <div class="steps" role="group" aria-label="Compare players">
+        <button id="prior-id">Previous player</button>
+        <button id="next-id">Next player</button>
+      </div>
+    </div>
+    <div id="status-at-start"></div>
+    <div id="observations"></div>
+    <p id="shared-stop"></p>
+    <div class="note" id="identity-note" aria-live="polite"></div>
+    <h3>What difference did the information make?</h3>
+    <p id="shared-choice"></p>
+    <div id="swaps"></div>
+    <small>The three swaps keep the waiting player's ball, teammates and estimates of their runs.
+    Swapping an opponent's record includes later updates.
+    We cannot attribute a change to the first sighting alone.</small>
+    <div class="sight-links">
+      <a href="#watch">Choose another situation</a>
+      <a href="#access">Inspect shoulder checks</a>
+      <a href="#live">See the pass outcome</a>
+    </div>
+  </div>
+</section>

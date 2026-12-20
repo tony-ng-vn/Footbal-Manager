@@ -1,6 +1,6 @@
 import { DT, MASS, RADIUS, type Ball } from '../physics/types.ts'
 import { OFFSET } from '../possession.ts'
-import { contactDistance, type Boot, type Point } from './model.ts'
+import { bootRadius, contactDistance, type Pitch, type Boot, type Point } from './model.ts'
 import { nearbyPost, postDeflection } from './rules/frame.ts'
 
 // One effective boot per runner. Keep its displacement from the motor target
@@ -8,10 +8,15 @@ import { nearbyPost, postDeflection } from './rules/frame.ts'
 export type Ankles = Map<number, Point>
 export const give = .002 // metres of compliance around a sustained contact
 export const bootHeight = .12
+
+// The same contact can span steps while an ankle yields to the ball.
+export function separated(boot: Point, position: Ball['position']) {
+  return position.z > bootHeight || Math.hypot(position.x - boot.x, position.y - boot.y) > contactDistance + give
+}
+
 // Two facing runners 64 cm apart can each fold a 40 cm reach back to 11 cm.
 // A 6 m/s run plus a 6 rad/s turn at that reach sweeps at most 8.4 m/s.
 const range = .29, deflectionSpeed = 8.4
-const bootRadius = contactDistance - RADIUS
 const recoverySpeed = .65, recoveryRate = 15
 const footMass = 2.5 // same effective mass as physics/strike.ts
 
@@ -52,9 +57,9 @@ function deflect(ankles: Ankles, feet: Boot[], i: number, dx: number, dy: number
 
 // Keep a segment from the hip or previous boot to the new boot on the
 // near side of the post. A rotating contact plane must not add speed.
-function clearPost(ankles: Ankles, feet: Boot[], i: number, from: Point, start = from) {
+function clearPost(ankles: Ankles, feet: Boot[], i: number, from: Point, field?: Pitch, start = from) {
   const b = feet[i]
-  const correction = postDeflection(from, b, bootRadius)
+  const correction = postDeflection(from, b, bootRadius, field)
   if (!correction) return
   const vx = b.x - start.x, vy = b.y - start.y
   const x = vx + correction.x, y = vy + correction.y
@@ -62,16 +67,16 @@ function clearPost(ankles: Ankles, feet: Boot[], i: number, from: Point, start =
   deflect(ankles, feet, i, scale * x - vx, scale * y - vy, true)
 }
 
-export function clearPosts(ankles: Ankles, feet: Boot[], before: Boot[], players: Point[]) {
+export function clearPosts(ankles: Ankles, feet: Boot[], before: Boot[], players: Point[], field?: Pitch) {
   for (let i = 0; i < feet.length; i++) {
-    clearPost(ankles, feet, i, players[i], before[i])
-    clearPost(ankles, feet, i, before[i])
+    clearPost(ankles, feet, i, players[i], field, before[i])
+    clearPost(ankles, feet, i, before[i], field)
   }
 }
 
 // When the commanded path cannot fit, yield the foot. Never move the ball
 // to manufacture separation. The contact solver already applied the impulse.
-export function yieldToBall(ankles: Ankles, feet: Boot[], { position: p }: Ball) {
+export function yieldToBall(ankles: Ankles, feet: Boot[], { position: p }: Ball, field?: Pitch) {
   if (p.z > bootHeight) return
   for (const [i, b] of feet.entries()) {
     const x = b.x - p.x, y = b.y - p.y
@@ -79,9 +84,9 @@ export function yieldToBall(ankles: Ankles, feet: Boot[], { position: p }: Ball)
     const d = Math.hypot(x, y)
     if (!d) continue
     const k = Math.min(deflectionSpeed * DT, contactDistance - give - d) / d
-    const blocked = !!nearbyPost(p, RADIUS + deflectionSpeed * DT)
+    const blocked = !!nearbyPost(p, RADIUS + deflectionSpeed * DT, field)
     deflect(ankles, feet, i, x * k, y * k, blocked)
-    clearPost(ankles, feet, i, b)
+    clearPost(ankles, feet, i, b, field)
   }
 }
 

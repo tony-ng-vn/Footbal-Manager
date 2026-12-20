@@ -1,10 +1,31 @@
 # Receiver perception handoff
 
 Use branch `research/receiver-scanning` at `research/receiver-scanning/`.
-This is an isolated 2v1 experiment based on d09dee4.
-Nothing in the game imports it.
+The original 2v1 experiment is based on d09dee4.
+The game imports no research code or weights.
 The [measurements](results/standard.json), [protocol](protocol.md) and [evidence review](references.md) describe what was tested.
 Open [viewer.html](viewer.html) offline, select Original gaze and choose Memory, Touch and End to see the difference between observation, intention and possession.
+
+## Current player integration
+
+The [3v3 switch and trace](integration/README.md) connect attention to the ordinary sensor, memory, decision and motor.
+The optional `belief.gaze` is the achieved world bearing in radians at the observation tick.
+The [3D replay check](integration/README.md#replay-and-rig-contract) verifies that the same bearing turns the head and upper spine on two learned recordings.
+The ordinary match remains unchanged.
+The [registered transfer test](integration/results.md) gave no clear advantage over torso vision and ball tracking on either opponent profile.
+Leave the weights in research.
+The 2816 evaluation minutes used one low-priority CPU worker and seeds 56310000-56310255 and 56320000-56320255.
+Keep those seeds out of training.
+
+## Full-pitch evidence
+
+In the [recorded 11v11 minute](full-pitch/README.md), missing one update for a hidden runner changed an off-ball movement request in 255 of 8661 eligible sight-loss gaps.
+The original controller matched 21064 unmodified requests first.
+At 19.05 seconds an almost tied possession estimate switched a target by 45.55 m.
+One tick later the requests agreed again.
+Measure what the motor can actually execute before judging such changes.
+This is a retrospective test with the original private sensor and team plan at 7000c8c.
+The early recording did not enable trained scanning.
 
 ## Follow-up for the match and character sessions
 
@@ -74,8 +95,8 @@ Keep the frozen weights out of the match for now.
    Both the movement and the actual impulse can fail.
    [play](drill.ts) calls the shared [motor](../../src/small-match/movement.ts) and [swept contact](../../src/small-match/rules/contact.ts).
    Never apply an extra accuracy bonus or penalty for looking.
-4. For the character session, expose achieved gaze, torso angle and boot point from the recorded frame.
-   Split the achieved ray between eyes, neck and torso under the rig's joint limits.
+4. The character rig now uses recorded gaze, torso angle and boot position.
+   Check how much of a wide scan still needs eye movement after the head and upper spine reach their limits.
    The 400 degree per second cap describes combined gaze.
    Do not use it as a neck speed.
    Almost every completed turn that hid the ball missed just one image at 20 Hz.
@@ -85,8 +106,10 @@ Keep the frozen weights out of the match for now.
 
 ## Next test
 
-Compare unchanged 3v3 teams with and without independent gaze using identical starting seeds and reversed sides.
-Report clean receptions, possession after the first challenge, defensive turnovers, forward progress and processing cost together.
+On [seed 42](integration/results.md#one-changed-run), changing only the age of a teammate's sighting from 1.05 to 0.95 seconds shifted a support target by 2.73 m.
+In three development cases the age of an earlier sighting changed defensive cover too.
+Test how uncertainty affects both decisions before investing in a larger policy.
+Measure clean receptions, possession after the first challenge, defensive turnovers, forward progress and processing cost together.
 Include a shorter run-up and a marker who trails the receiver.
 Measure the physical spread of first touches in the new motor before training.
 Verify that the visual precision, sensor delay and joint limits still leave a usable action.

@@ -1,0 +1,64 @@
+
+.mast,.choose,.path-head,.sample { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px }
+.mast span,.sample span { color:var(--muted); font-size:14px }
+.browse { margin:14px 0 22px; align-items:flex-end }
+.choose { justify-content:flex-start; padding-top:16px; border-top:1px solid var(--line) }
+.choose strong { margin-right:5px }
+.finding { margin:18px 0 6px; color:var(--text); font-size:17px; font-weight:650 }
+.path { display:grid; grid-template-columns:minmax(146px,1fr) 3fr; gap:20px; padding:16px 0 }
+.path + .path { border-top:1px solid var(--line) }
+.path-head { align-content:center; display:block }
+.path-head small { margin-top:4px }
+.path-body { min-width:0 }
+.metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; font-size:15px }
+.metrics strong { display:block; margin-top:1px }
+.route { position:relative; height:28px; margin:5px 0 0; background:linear-gradient(var(--line),var(--line)) center/calc(100% - 18px) 3px no-repeat }
+.route::before { content:""; display:block; position:absolute; inset:4px 9px; border-right:1px solid #577367;
+  background:repeating-linear-gradient(to right,#577367 0 1px,transparent 1px calc(100%/6)) }
+.route i { left:calc(9px + (100% - 18px) * var(--position)); display:block; position:absolute; transform:translateX(-50%); height:11px; width:11px; top:8px }
+.route .choice,.legend .choice { background:var(--blue); border-radius:2px }
+.route .choice { top:1px }
+.route .request,.legend .request { background:var(--lime) }
+.route .request { border-radius:50%; top:16px }
+.route .strike,.legend .strike { background:var(--loss); border-radius:1px; transform:rotate(45deg) }
+.route .strike { transform:translateX(-50%) rotate(45deg); top:7px }
+.legend { margin:0 0 8px }
+.sample { justify-content:flex-start; padding:8px 0; border-bottom:1px solid var(--line); line-height:1.6 }
+.sample b { min-width:84px; font-size:14px }
+.sample i { display:inline-block; background:#50362d; color:#ffc4b2; border-radius:4px; padding:1px 5px; font-size:13px; font-style:normal }
+.sample em { color:var(--lime); font-size:14px; font-style:normal }
+#history h3 { margin-top:0 }
+#history p { margin:10px 0 0 }
+#decisions h3 { font-size:15px; color:var(--blue); margin-bottom:6px }
+#decisions p { font-size:14px }
+#case details { margin-top:12px }
+#case summary { padding-inline:8px }
+#case summary::after { top:16px }
+#groups summary { padding:16px 32px 16px 12px }
+#groups { padding-block:4px }
+#groups table { margin-bottom:18px }
+#groups tr { grid-template-columns:repeat(2,minmax(0,1fr)) }
+@media(max-width:760px) {
+  .path { grid-template-columns:1fr; gap:12px }
+  .path-head { display:flex; gap:2px 8px }
+  .path-head small { margin:0 }
+  .metrics { font-size:14px; gap:7px }
+  .metrics small { font-size:12px }
+  #case summary { padding-right:34px }
+  .choose strong { width:100% }
+  button { flex:auto }
+  .browse .controls { width:100% }
+  .choose { gap:5px }
+  .choose button { padding-inline:6px; font-size:13px }
+  .sample { gap:4px }
+  .sample span { width:100% }
+  .mast span { font-size:13px }
+}
+.key { margin:24px 0 0; max-width:87ch; font-size:15px }
+.key b { color:var(--blue) }
+#decisions small { margin-top:5px }
+#groups { padding-bottom:12px }
+@media(max-width:760px) {
+  #groups summary { padding-right:42px }
+  #groups summary::after { top:20px }
+}

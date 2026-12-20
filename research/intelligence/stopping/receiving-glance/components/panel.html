@@ -1,0 +1,78 @@
+<section class="panel" id="case">
+  <div class="controls mast">
+    <h2>What tipped the choice?</h2>
+    <small id="context"></small>
+  </div>
+  <div class="controls browse">
+    <label>Show
+      <select id="group">
+        <option value="switch">Changes of action or teammate</option>
+        <option value="kick">All changed kicks</option>
+        <option value="all">All comparable decisions</option>
+      </select>
+    </label>
+    <label>Situation<select id="example"></select></label>
+    <div class="controls">
+      <button id="previous" type="button">Previous</button>
+      <button id="next" type="button">Next</button>
+    </div>
+  </div>
+  <p id="schedule"></p>
+  <div class="controls toggles">
+    <div class="controls">
+      <button id="early" type="button">All early</button>
+      <button id="late" type="button">All late</button>
+    </div>
+    <fieldset class="controls">
+      <legend>Use the later value for</legend>
+      <label><input type="checkbox" value="age">Age</label>
+      <label><input type="checkbox" value="position">Position</label>
+      <label><input type="checkbox" value="velocity">Velocity</label>
+      <label id="presence"><input type="checkbox" value="presence">Expired tracks</label>
+    </fieldset>
+  </div>
+  <div class="pair" id="compare" aria-live="polite">
+    <article id="baseline"></article>
+    <article id="chosen"></article>
+  </div>
+  <p id="difference"></p>
+  <p class="guide">The score is the benefit minus the cost of preparation and the cost of interception risk.
+  Higher wins, with the first option winning ties.
+  The margin compares the named pass with the best available carry.
+  Mixed readings are hypothetical, with no play after the decision.</p>
+  <div id="route">
+    <div class="mast controls">
+      <h3>Where did the player expect the defender at release?</h3>
+      <label>Observed opponent<select id="rival"></select></label>
+    </div>
+    <div class="pair">
+      <div>
+        <svg id="pitch" viewBox="0 0 400 182" role="img" aria-label="Predicted positions for the first carry"></svg>
+        <div class="legend">
+          <span><i class="origin"></i>Estimate now</span>
+          <span><i class="first"></i>Older projection</span>
+          <span><i class="last"></i>Fresher projection</span>
+          <span><i class="line"></i>Carry path</span>
+        </div>
+        <small id="forecast"></small>
+      </div>
+      <div>
+        <p id="risk-intro"></p>
+        <div id="risk"></div>
+        <small id="threat"></small>
+      </div>
+    </div>
+  </div>
+  <p id="missing"></p>
+  <details id="names">
+    <summary>Change one opponent at a time</summary>
+    <p>Forward swaps one whole opponent record into the early view.
+    Reverse restores that opponent's early record in the late view.
+    Each column starts again from the full recorded view.</p>
+    <div id="swaps"></div>
+  </details>
+  <details>
+    <summary>Check the kick and the passing options</summary>
+    <div id="options"></div>
+  </details>
+</section>

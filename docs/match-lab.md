@@ -6,18 +6,45 @@ The [viewer](https://github.com/tony-ng-vn/Footbal-Manager/pull/22) through [pla
 ## Watch the autonomous match
 
 On [the full match integration branch](https://github.com/tony-ng-vn/Footbal-Manager/tree/integration/eleven), use Node 24 or later and `npm ci` for a new checkout.
-Run `npm run match` to open [the live game](http://127.0.0.1:5188/eleven.html).
+Run `npm run match` to open [the live game](http://127.0.0.1:5188/eleven.html?seed=83167).
+The launch link selects a match in which both teams create chances.
+Without a seed, the viewer and headless tools use the development fixture 20261220.
 The reference fixture uses original athletes and coaching profiles inspired by Manchester City in 2022/23 and Liverpool in 2019/20.
 Use the seed button to restart or create another match.
 Space toggles play, C changes camera, R replays the recent passage, and I pauses for a selected player's information and request.
+Behind goal switches ends when the ball enters the opposite final third and holds that angle through midfield.
+Tactical fits the pitch between the controls and labels each shirt in its kit colour.
+The white ring surrounds the live ball.
+Select a number to open that player's view.
+Inspect shows the current observation time beside the role.
+Follow the last contact to the request in force, then use **Aim chosen at** to see the earlier information behind a pass.
+The reason for that pass uses sighting ages at the time of the choice.
+The visibility list belongs to the displayed observation.
+Shift and the left or right arrow step between recorded decisions during inspection.
 A played pass requires an actual physical contact.
 Match settings and recorded controls must leave simulation time independent of frame rate.
 
 Use `node tools/play-match.ts --seed 20261220 --seconds 300` for an opening or omit the duration for both halves.
-Run `npm run test:eleven -- --full` for browser and headless parity, plus `npm run bench:eleven` on a supported GPU.
+Run `npm run test:eleven -- --full` for browser and headless parity, plus `npm run bench:eleven -- --seed=83167` to measure the opening example on a supported GPU.
 Label software rendering separately.
 Follow the [observer review](observer.md), including an unfamiliar seed, a changed instruction and an explanation of an unexpected passage.
 [Handoff](HANDOFF.md#full-match-integration) lists owners, data flow and limitations.
+
+### Check a single observation
+
+Choose a fresh sighting in Inspect and use the match tick, the observer ID and the other player's ID.
+This offline Node 24 check runs the same fixture twice and omits one sighting in the second run.
+It uses Node's experimental module mocks in this process only.
+For example, at `a76f9c1` the full-back reconsidered an infield pass after missing one observation of the number seven.
+
+```sh
+node --experimental-test-module-mocks tools/check-eleven-sight.mjs --seed 20261220 --tick 1194 --observer away-2 --hide away-7
+```
+
+The check rejects an unseen player and any masking that changes another sightline at that tick.
+It verifies the earlier match, other observers, ball, bodies and other simultaneous decisions before comparing the next four seconds.
+An empty `first` object means no measured divergence.
+Use a fresh observation for a new build because the same players might never meet there.
 
 ## Watch the same minute
 
