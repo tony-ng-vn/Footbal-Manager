@@ -1,12 +1,53 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { makeBrain } from '../src/small-match/player.ts'
+import { intercept, makeBrain } from '../src/small-match/player.ts'
+import { roll } from '../src/small-match/perception/sight.ts'
+import { arrival } from '../src/small-match/perception/reach.ts'
+import { DT } from '../src/physics/types.ts'
 import type { Belief, Runner, Sight } from '../src/small-match/model.ts'
 
 const pitch = { length: 105, width: 68, goalWidth: 7.32, goalHeight: 2.44 }
 const runner: Runner = { id: 'a', number: 8, team: 0, keeper: false, x: -33, y: 0, vx: 0, vy: 0, facing: Math.PI }
 const sight: Sight = { tick: 0, self: runner, others: [], justTouched: false, ball: { x: -36, y: 0, vx: 0, vy: 0 } }
 const unexpected = () => { throw new Error('Expected to be first to the ball') }
+
+test('a runner already at a later point waits for the ball before winning the race', () => {
+  for (const sign of [-1, 1]) {
+    const ball = { x: 0, y: 0, vx: 10 * sign, vy: 0, age: 0 }
+    const close = { ...runner, id: '6', x: roll(ball, .15).x, y: .6, facing: -Math.PI / 2 }
+    const far = { ...runner, id: '8', x: roll(ball, .30).x, y: 0 }
+    const early = intercept(close, ball, pitch)
+    const late = intercept(far, ball, pitch)
+    assert(early.time < late.time)
+    for (const [p, hit] of [[close, early], [far, late]] as const) {
+      assert(hit.time > 0)
+      assert(arrival(p, roll(ball, hit.time)) <= hit.time)
+      assert(arrival(p, roll(ball, hit.time - DT)) > hit.time - DT)
+    }
+    assert.equal(early.point.x, close.x, 'keep the reachable receiving position')
+    assert.equal(late.point.x, far.x)
+    const decide = makeBrain(() => ({ action: 'cover', target: close, facing: 0, reason: 'Yield', swing: 0 }),
+      { pitch, timedRoutes: true })()
+    const look = { ...sight, self: close, others: [far] }
+    decide({ ...look, ball: { ...ball, x: -sign * .5 } })
+    assert.equal(decide({ ...look, tick: 1, ball }).action, 'receive')
+  }
+})
+
+test('a quick pass can cross a boot and leave the pitch between two forecasts', () => {
+  for (const sign of [-1, 1]) {
+    const ball = { x: 1, y: 32 * sign, vx: 0, vy: 18 * sign, age: 0 }
+    const early = intercept({ ...runner, x: 1, y: 32.8 * sign }, ball, pitch)
+    assert.equal(early.exitsFirst, false)
+    assert(early.time > 0 && early.time < .05)
+    assert(early.point.y * sign <= 34)
+    const late = intercept({ ...runner, x: 1.63, y: 34 * sign }, ball, pitch)
+    assert.equal(late.exitsFirst, true)
+    assert.equal(late.point.y, 34 * sign)
+    const past = intercept({ ...runner, x: 1, y: 34 * sign }, { ...ball, y: 34.01 * sign }, pitch)
+    assert.equal(past.exitsFirst, true)
+  }
+})
 
 test('a player can intercept outside the drill and shoot toward either configured goal', () => {
   for (const homeDirection of [1,-1] as const) {

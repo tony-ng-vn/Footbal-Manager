@@ -118,6 +118,8 @@ The following paths describe that branch until its owner integrates it.
    A player can feel their own touch, hear a restart and estimate eligibility without the referee's hidden state.
    Off the ball, observed speed shifts the estimate of control from proximity to a race along the predicted roll.
    The same interception search drives pursuit and this estimate, using only private tracks.
+   A runner can arrive at a later point before the ball does.
+   The full match ranks teammates by their first estimated meeting with the moving ball while keeping a reachable target for the receiving step.
    Role depth and passing use each player's private estimate of the last line.
    With two recent opponents in view or memory, older sightings can still bound how far the defence could have stepped at a sprint.
    `offers.ts` evaluates a nearby passing lane from the supporting player's perspective.

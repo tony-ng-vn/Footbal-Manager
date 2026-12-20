@@ -1,6 +1,7 @@
 import { OFFSET } from '../possession.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
+import { DT } from '../physics/types.ts'
 import { approachTime, copyIntent, contactDistance, running, windup, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { arrival, danger, meetingPoint, passSwing, passTime, receptionTime } from './perception/reach.ts'
@@ -86,24 +87,63 @@ function toLine(start: number, end: number, limit: number) {
   return (Math.sign(end) * limit - start) / (end - start)
 }
 
-// Look ahead in 150 ms samples for just over two seconds. The time
-// to the line is rounded up one sample in favour of a potential touch.
+// Look ahead in 150 ms samples for just over two seconds.
 const pursuitInterval = .15
 const pursuitSteps = 14
 export const pursuitSeconds = pursuitInterval * pursuitSteps
-export function intercept(p: Runner, ball: Ball, field: Pitch) {
+
+const inPlay = (p: Point, field: Pitch) =>
+  Math.abs(p.x) <= field.length / 2 && Math.abs(p.y) <= field.width / 2
+
+// Reaching a future point early does not win the ball until it arrives.
+// Refine a reachable interval to a single physical step for race priority.
+// Keep the reachable plant target. Moving it back to the first instant
+// of boot reach asks the runner to keep stepping into the incoming pass.
+function meeting(p: Runner, ball: Ball, field: Pitch, low: number, high: number, point?: Point) {
+  while (high - low > DT) {
+    const mid = (low + high) / 2
+    const at = roll(ball, mid)
+    if (!inPlay(at, field)) high = mid
+    else if (arrival(p, at) <= mid) {
+      high = mid
+      point ??= at
+    } else low = mid
+  }
+  if (point) return { point, time: high, exitsFirst: false }
+}
+
+export function intercept(p: Runner, ball: Ball, field: Pitch, timed = true) {
+  // A fast pass may come and go between two samples. Also test the
+  // closest crossing of the runner's position on that short segment.
+  let along = timed ? (p.x - ball.x) * ball.vx + (p.y - ball.y) * ball.vy : 0
   for (let step = 0; ; step++) {
     const t = step * pursuitInterval
     const point = roll(ball, t)
-    if (Math.abs(point.x) > field.length / 2 || Math.abs(point.y) > field.width / 2) {
+    if (along > 0 && step) {
+      const left = (p.x - point.x) * ball.vx + (p.y - point.y) * ball.vy
+      if (left < 0) {
+        const mid = t - pursuitInterval + pursuitInterval * along / (along - left)
+        const at = roll(ball, mid)
+        if (inPlay(at, field) && arrival(p, at) <= mid) {
+          const plant = inPlay(point, field) && arrival(p, point) <= t ? point : at
+          return meeting(p, ball, field, t - pursuitInterval, mid, plant)!
+        }
+      }
+      along = left
+    }
+    if (!inPlay(point, field)) {
       // Anticipate where the rolling path meets the first line. The body
       // still has to brake and the officials still decide when it goes out.
       const part = Math.min(toLine(ball.x, point.x, field.length / 2), toLine(ball.y, point.y, field.width / 2))
       const end = inside({ x: ball.x + part * (point.x - ball.x), y: ball.y + part * (point.y - ball.y) }, field, 0)
       const time = arrival(p, end)
+      if (timed && !step) return { point: end, time, exitsFirst: true }
+      if (timed && time <= t) return meeting(p, ball, field, t - pursuitInterval, t) ??
+        { point: end, time, exitsFirst: true }
       return { point: end, time, exitsFirst: time > t }
     }
     const time = arrival(p, point)
+    if (timed && step && time <= t) return meeting(p, ball, field, t - pursuitInterval, t, point)!
     if (time <= t || step === pursuitSteps || (!point.vx && !point.vy)) return { point, time, exitsFirst: false }
   }
 }
@@ -319,11 +359,11 @@ export function makeBrain(support: Support, options: Options = {}) {
         // A restart taker must make space until somebody else plays the ball.
         if (self.id === belief.restrictedPlayer) return support(belief)
         if (contest && !contest(belief, self)) return support(belief)
-        const me = intercept(self, ball, field)
+        const me = intercept(self, ball, field, !!options.timedRoutes)
         for (const p of others) {
           if (p.team !== self.team || p.id === belief.restrictedPlayer) continue
           if (contest && !contest(belief, p)) continue
-          const time = intercept(p, ball, field).time + .5 * p.age
+          const time = intercept(p, ball, field, !!options.timedRoutes).time + .5 * p.age
           if (time < me.time || (time === me.time && p.id < self.id)) return support(belief)
         }
         const speed = Math.hypot(ball.vx, ball.vy)
