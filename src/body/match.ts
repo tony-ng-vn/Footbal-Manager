@@ -1,8 +1,10 @@
-// Optional Match Lab renderer. The recorded snapshots remain authoritative.
+// Match Lab renderer. The recorded snapshots remain authoritative.
 // Integrate stride phase once per snapshot instead of once per display frame,
 // so jumping to a tick produces the same pose as playing through it.
-import { Group } from 'three'
+import { Group, Vector3, type Camera } from 'three'
 import { TICK_HZ, type Frame, type Player } from '../types.ts'
+import type { Boot } from '../small-match/model.ts'
+import { contacts, leftFooted, type Impacts } from './contacts.ts'
 import { Animator, makeClips } from './animation.ts'
 import { gait, initialWorld, sampleBoots, wrap, type Athlete } from './controller.ts'
 import { ready } from './detail.ts'
@@ -42,38 +44,58 @@ function look(p: Player): Look {
 export async function matchPlayers() {
   const [motion] = await Promise.all([loadMovements(),ready])
   const clips = makeClips(motion)
+  const mirrored = leftFooted(motion)
+  const [leftKick] = makeClips(mirrored,['Kick'])
   const wardrobe = new Wardrobe()
   const group = new Group()
+  const eye = new Vector3()
   const pool = new Map<string,Animator>()
-  const players = new Map<string,{actor:Animator,track:ReturnType<typeof strip>,state:Athlete}>()
+  const players = new Map<string,{actor:Animator,track:ReturnType<typeof strip>,state:Athlete,hair:Look['hair'],reach?:ReturnType<typeof contacts>}>()
 
-  function prepare(frames: Frame[], loop: boolean) {
+  function prepare(frames: Frame[], loop: boolean, impacts?: Impacts) {
     group.clear()
     players.clear()
     for (const p of frames[0].players) {
-      if (!pool.has(p.id)) pool.set(p.id,new Animator(wardrobe.player(look(p),'tactical'),clips))
+      const appearance = look(p)
+      if (!pool.has(p.id)) pool.set(p.id,new Animator(wardrobe.player(appearance,'tactical'),clips,leftKick))
       const actor = pool.get(p.id)!
+      wardrobe.dress(actor.mesh,appearance,'tactical')
       const path = frames.map(f=>f.players.find(q=>q.id===p.id)!)
       group.add(actor.mesh)
-      players.set(p.id,{actor,track:strip(motion,path,loop),state:initialWorld(motion).player})
+      const reach = impacts && contacts(p.id,frames,impacts)
+      players.set(p.id,{actor,hair:appearance.hair,track:strip(motion,path,loop),state:initialWorld(motion).player,reach})
     }
   }
 
-  function update(frame: Frame) {
-    for (const p of frame.players) {
-      const {actor,track,state} = players.get(p.id)!
+  function update(frame: Frame & {boots?: Boot[]}, camera: Camera, height: number, fullDetail = false) {
+    for (const [i,p] of frame.players.entries()) {
+      const {actor,track,state,hair,reach} = players.get(p.id)!
       const time = frame.tick
       const {keys,total} = track
       const index = Math.floor(time)%keys.length
       const k = keys[index], next = keys[(index+1)%keys.length]
       const t = time%1
-      const phase = k.phase+Math.floor(time/keys.length)*total+k.cycles*t
+      const boot = frame.boots?.[i]
       for (const key of actions) state.weights[key] = k.weights[key]+t*(next.weights[key]-k.weights[key])
+      // Match phase zero is the middle of left support. The captured stride
+      // starts at heel strike, so advance by half the weighted stance time.
+      const w = state.weights
+      const middle = .295*(w.Walk+w.Idle)+.16*w.Jog+.105*w.Sprint+.18*(w.SideLeft+w.SideRight)
+      const phase = boot ? boot.phase/(2*Math.PI)+middle
+        : k.phase+Math.floor(time/keys.length)*total+k.cycles*t
       Object.assign(state,{x:p.x,y:p.y,facing:p.facing,speed:p.speed??k.speed,turnRate:k.turnRate,
         phase:phase-Math.floor(phase),idle:(time/TICK_HZ+p.number*.25)%motion.tracks.Idle.duration,
         cadence:k.cycles*TICK_HZ})
-      state.boots = sampleBoots(motion,state,false)
-      actor.pose(state,frame.ball)
+      const left = reach?.(time/TICK_HZ,state,motion,mirrored)
+      if (!reach) state.boots = sampleBoots(motion,state,false)
+      // Use the existing shared rig at every distance. Choose a mesh from its
+      // projected size so zoom and player count never change the recorded pose.
+      const proj = camera.projectionMatrix.elements
+      const depth = proj[15] ? 1 : -eye.set(p.x,.9,p.y).applyMatrix4(camera.matrixWorldInverse).z
+      const pixels = .9 * height * proj[5] / Math.max(.01, depth)
+      const detail = fullDetail || pixels > 165 ? 'close' : pixels > 42 ? 'middle' : 'tactical'
+      actor.mesh.geometry = wardrobe.shape(hair,detail)
+      actor.pose(state,frame.ball,left)
     }
   }
   return {group,prepare,update}

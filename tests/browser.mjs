@@ -16,6 +16,24 @@ try {
     args:['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   })
   const page = await browser.newPage({ viewport: { width:1280, height:800 } })
+  // Observe the live Three.js scene without adding a production debug API.
+  await page.addInitScript(() => {
+    window.__THREE_DEVTOOLS__ = new EventTarget()
+    window.__THREE_DEVTOOLS__.addEventListener('observe', ({detail}) => {
+      if (detail.isScene) window.matchScene = detail
+    })
+  })
+  const checkPlayers = async count => {
+    const rendered = await page.evaluate(() => {
+      let rigs = 0
+      window.matchScene.traverseVisible(object => {
+        if (object.isSkinnedMesh && object.skeleton.getBoneByName('mixamorigRightFoot') &&
+            object.castShadow && object.receiveShadow) rigs++
+      })
+      return rigs
+    })
+    assert.equal(rendered, count, 'The match must use a shadowed footballer rig for each player')
+  }
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
@@ -42,6 +60,7 @@ try {
   const match = watch(42)
   const first = await state()
   assert.equal(first.scenario, '3v3')
+  await checkPlayers(6)
   assert.equal(first.seed, match.seed)
   assert.equal(await page.locator('#numbers button').count(), 6)
   assert(await page.locator('#panel').isHidden())
@@ -130,6 +149,7 @@ try {
   const initial = await state()
   assert.equal(initial.tick,0)
   const before = await shot('full')
+  await checkPlayers(22)
   await page.click('#step')
   assert.equal((await state()).tick,1)
   await page.evaluate(() => window.__MATCH__.step(79))

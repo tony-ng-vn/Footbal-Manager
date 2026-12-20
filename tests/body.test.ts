@@ -4,6 +4,8 @@ import test from 'node:test'
 import { Quaternion, SkinnedMesh, Vector3 } from 'three'
 import { Animator, makeClips } from '../src/body/animation.ts'
 import { soleHeight } from '../src/body/boots.ts'
+import { contacts, leftFooted } from '../src/body/contacts.ts'
+import { displayRadius } from '../src/match-view/stage.ts'
 import { initialWorld, placeBall, step } from '../src/body/controller.ts'
 import { geometry } from '../src/body/footballer.ts'
 import { parseMovements } from '../src/body/movement.ts'
@@ -14,13 +16,13 @@ import { Session } from '../src/body/session.ts'
 const data = (name: string) => Uint8Array.from(readFileSync('public/motion/'+name+'.bin')).buffer
 const motion = parseMovements(data('actions'))
 
-function player() {
+function player(left?: typeof motion) {
   const { joints, skeleton } = createSkeleton()
   const mesh = new SkinnedMesh(geometry('Sweep'))
   mesh.add(joints.Hips)
   mesh.bind(skeleton)
   mesh.computeBoundingSphere()
-  return new Animator({mesh,joints},makeClips(motion))
+  return new Animator({mesh,joints},makeClips(motion),left && makeClips(left,['Kick'])[0])
 }
 
 test('the same swing can miss or send the independent ball in either direction', () => {
@@ -126,5 +128,40 @@ test('all retained research poses keep the boots over the floor and bend continu
   other.pose(state.player)
   for (const [key,bone] of Object.entries(model.joints)) {
     assert(bone.quaternion.angleTo(other.joints[key].quaternion)<.001,key)
+  }
+})
+
+test('a replayed strike reaches the displayed ball with either support foot and survives a reverse seek', () => {
+  const mirrored = leftFooted(motion)
+  const actor = player(mirrored)
+  const centre = { x:.61, y:0, z:0 }
+  const point = new Vector3()
+  const ball = new Vector3(centre.x,displayRadius,0)
+  const vertices = actor.mesh.geometry.attributes.position
+  for (const plant of [-1,1] as const) {
+    const runner = { id:'seven', team:0 as const, number:7, keeper:false, x:0, y:0, facing:0 }
+    const boot = { x:.4, y:0, plant, phase:0, swing:10 }
+    const frames = [0,1].map(tick => ({ tick, players:[runner], boots:[boot], ball:centre }))
+    const impact = { player:runner.id, team:runner.team, position:centre, time:.025, kind:'strike' as const }
+    const sample = contacts(runner.id,frames,{events:[impact],radius:displayRadius})
+    const pose = (t:number) => {
+      const p = initialWorld(motion).player
+      p.facing = 0
+      const left = sample(t,p,motion,mirrored)
+      actor.pose(p,centre,left)
+      let gap = Infinity
+      for (let i=0; i<vertices.count; i++) {
+        if (vertices.getY(i)>.13 || vertices.getX(i)*plant<0) continue
+        actor.mesh.getVertexPosition(i,point).applyMatrix4(actor.mesh.matrixWorld)
+        gap = Math.min(gap,point.distanceTo(ball)-displayRadius)
+      }
+      return gap
+    }
+    const gap = pose(impact.time)
+    assert(Math.abs(gap)<.015)
+    const support = plant === -1 ? 'Left' : 'Right'
+    assert(Math.abs(soleHeight(support,actor.joints[support+'Foot'],actor.joints[support+'ToeBase']))<.003)
+    assert(pose(.6)>.18)
+    assert(Math.abs(pose(impact.time)-gap)<1e-6)
   }
 })

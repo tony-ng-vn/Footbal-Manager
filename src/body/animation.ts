@@ -5,8 +5,8 @@ import type { Athlete, Point } from './controller.ts'
 import { actions, type Action, type Movements } from './movement.ts'
 import { bend, prefix, sides, type Side } from './rig.ts'
 
-export function makeClips({ tracks, width, bones }: Movements) {
-  return actions.map(name => {
+export function makeClips({ tracks, width, bones }: Movements, selected: readonly Action[] = actions) {
+  return selected.map(name => {
     const { samples, count, duration, hz } = tracks[name]
     const times = Float32Array.from({length:count}, (_,i) => i/hz)
     const root = new Float32Array(count*3)
@@ -64,17 +64,19 @@ export class Animator {
   readonly mesh: SkinnedMesh
   readonly joints: Record<string,Bone>
   private live: Record<Action,AnimationAction>
+  private leftKick?: AnimationAction
   private review?: AnimationAction
   private prior: { bone: Bone, q: Quaternion }[]
   private modified = false
   private baseHeight = 0
 
-  constructor(player: { mesh: SkinnedMesh, joints: Record<string,Bone> }, clips: AnimationClip[]) {
+  constructor(player: { mesh: SkinnedMesh, joints: Record<string,Bone> }, clips: AnimationClip[], leftKick?: AnimationClip) {
     this.mesh = player.mesh
     this.joints = player.joints
     this.prior = Object.values(this.joints).map(bone => ({ bone, q:new Quaternion() }))
     this.mixer = new AnimationMixer(this.mesh)
     this.live = Object.fromEntries(clips.map(clip => [clip.name,this.mixer.clipAction(clip).play()])) as Record<Action,AnimationAction>
+    if (leftKick) this.leftKick = this.mixer.clipAction(leftKick).play()
   }
 
   private restore() {
@@ -103,18 +105,20 @@ export class Animator {
     this.mesh.updateMatrixWorld(true)
   }
 
-  pose(p: Athlete, ball?: Point) {
+  pose(p: Athlete, ball?: Point, left = false) {
     this.restore()
     if (this.review) {
       this.review.stop()
       this.review = undefined
       for (const key of actions) this.live[key].play()
+      this.leftKick?.play()
     }
     this.mesh.position.set(p.x,0,p.y)
     this.mesh.rotation.y = Math.PI/2 - p.facing
     this.mesh.boundingSphere?.center.set(0,.94,0)
+    if (this.leftKick) this.leftKick.enabled = this.live.Kick.enabled = false
     for (const key of actions) {
-      const action = this.live[key]
+      const action = left && key === 'Kick' && this.leftKick ? this.leftKick : this.live[key]
       const weight = p.weights[key]
       action.enabled = weight>1e-7
       if (!action.enabled) continue

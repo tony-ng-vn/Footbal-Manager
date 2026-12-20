@@ -32,6 +32,30 @@ The [rig](../src/body/rig.ts) is about 1.80 m tall. Names follow the `mixamorig`
 
 Research forward, left and up map to Three.js +Z, +X and +Y. Match coordinates (x, y, height) map to (x, height, y). Match facing is measured from +x toward +y. Ball height is clearance under the ball.
 
+## Inspect the same players on both pitches
+
+- `/?layout=full&seed=42&tick=160` opens Broadcast on the 105 × 68 m pitch.
+  Choose Wide or add `&camera=Wide` to see both goals. C cycles the cameras.
+  This 24-second 11v11 motion preview uses the existing scripted positions. It has no autonomous decisions or physical contacts.
+- `/?seed=42&tick=916` opens the recorded 3v3 match on its 32 × 22 m pitch.
+  Choose **11v11 preview** from the scenario menu to compare the full pitch.
+
+Both use [the Body Lab adapter](../src/body/match.ts) and the local `public/motion/actions.bin`.
+Missing motion produces a visible error. There is no substitute 3D player.
+The adapter reuses a rig per ID and selects geometry from projected height.
+The preview inspector can force the close mesh. All detail levels use the same pose.
+
+Prepare each recording once with the ordered frames and a loop flag.
+Draw using fractional replay time, player ID, team, number, keeper, position in metres, facing and optional speed.
+Pitch `(x, y)` maps to Three.js `(x, 0, y)`.
+The recorded boot phase controls gait when available. Its XY describes one effective boot centre.
+[Contact poses](../src/body/contacts.ts) use player ID and touch or strike time to approach the recorded ball centre.
+Support phase and lateral reach suggest a foot. The simulation does not record an anatomical striking side.
+The same fitted swing can play on either leg. IK places the forefoot against the visible ball and plants the support foot.
+Ball height is clearance above the surface. The viewer enlarges the ball for visibility.
+The preview and recordings without contact events keep their sampled gait.
+Movement, contacts, scoring and restarts stay with the simulation.
+
 ## Reproduce
 
 From the repo root with Node 24 and the viewer dependencies installed, source `cloud/env.sh` in Bash on Codex Cloud.
