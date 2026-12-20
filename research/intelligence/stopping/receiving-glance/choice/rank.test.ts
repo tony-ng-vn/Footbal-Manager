@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Belief } from '../../../../../src/small-match/model.ts'
 import { playerMemory } from '../../../../../src/small-match/player.ts'
-import { compare, picked, type Choose, type Picked } from './rank.ts'
+import { compare, makeBrain, picked, type Choose, type Picked } from './rank.ts'
 
 const kick: Picked['kick'] = { action: 'pass', aim: { x: 5, y: -1 }, swing: 3, reason: 'First' }
 const options: Picked['options'] = { value: (v, _, facts) => {
@@ -50,4 +50,17 @@ test('the original scorer sees the changed opponents but keeps the original team
   assert(result.newAction && result.newTarget && result.newKick)
   assert.equal(compare(choose, entry, a, { ...b, ball: undefined }).after, null)
   assert.throws(() => compare(choose, { ...entry, kick: { ...kick, swing: 8 } }, a, b))
+})
+
+test('a choice observer uses only its supplied native memory', () => {
+  const memory = playerMemory()
+  const config = { offside: true, timedRoutes: true, value: () => 0, adapt: true }
+  const brain = makeBrain(() => ({ action: 'hold', swing: 0, target: self, facing: 0, reason: 'test' }),
+    config)
+  const input = { ...a, ball: a.ball! }
+  const ordinary = brain()(input)
+  assert.equal(memory.sensor.runners.size, 0)
+  assert.deepEqual(brain(memory)(input), ordinary)
+  assert.equal(memory.sensor.runners.get('r')?.tick, 42)
+  assert.equal(memory.sensor.runners.has('m'), false)
 })

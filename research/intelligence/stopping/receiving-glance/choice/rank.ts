@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
-import type { Belief, Brain, Intent } from '../../../../../src/small-match/model.ts'
+import type { Belief, Intent } from '../../../../../src/small-match/model.ts'
 import { makeBrain as native, playerMemory } from '../../../../../src/small-match/player.ts'
 import { mix } from '../options/tracks.ts'
 
@@ -24,14 +24,14 @@ export function picked(before: Kick | undefined, memory: Memory, options: Rankin
 const decisions = new WeakMap<Intent, Picked>()
 export const selection = (intent: Intent) => decisions.get(intent)
 
-export function makeBrain(...args: Parameters<typeof native>): Brain {
+export function makeBrain(...args: Parameters<typeof native>): ReturnType<typeof native> {
   const create = native(...args)
   const config = args[1]
   assert(config && 'value' in config && typeof config.value === 'function')
   assert('offside' in config && config.offside && 'timedRoutes' in config && config.timedRoutes)
   const options = { ...config } as Ranking
-  return () => {
-    const memory = playerMemory(), decide = create(memory)
+  return (memory = playerMemory()) => {
+    const decide = create(memory)
     return sight => {
       const before = memory.commitment?.kick
       const intent = decide(sight)
