@@ -259,13 +259,18 @@ function separateFeet(p: MatchPose) {
   const ahead = (b.x-a.x)*c+(b.y-a.y)*s
   const width = (b.y-a.y)*c-(b.x-a.x)*s
   const load = Math.max(p.support?.[0]?.weight ?? 0,p.support?.[1]?.weight ?? 0)
-  const room = Math.max(0,.20-width)*smooth((.48-Math.abs(ahead))/.22)*smooth(load/.18)
+  const stance = .20, limit = .14
+  const room = Math.max(0,stance-width)*smooth((.48-Math.abs(ahead))/.22)*smooth(load/.18)
   if (!room) return
-  const height = .012+.013*(p.contact?.weight ?? 0)
+  // When the ankles cross by more than a stance width, start releasing
+  // the lateral correction higher up. Otherwise a landing can remove
+  // the entire 14 cm offset in one frame and snap the knee straight.
+  const crossing = smooth((-width-stance)/limit)
+  const height = .012+.013*Math.max(crossing,p.contact?.weight ?? 0)
   const freedom = (i:number) => smooth((p.boots[i].clearance-.003)/height)
     *(p.contact?.foot===i ? 1-p.contact.weight : 1)
   const left = freedom(0), right = freedom(1)
-  const offset = Math.min(.14,room/Math.max(1,left+right))
+  const offset = Math.min(limit,room/Math.max(1,left+right))
   a.x += left*offset*s
   a.y -= left*offset*c
   b.x -= right*offset*s
