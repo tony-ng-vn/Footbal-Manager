@@ -29,3 +29,24 @@ lab=research/intelligence/experiment-003
 node --test "$lab/arena.test.ts" "$lab/audit/audit.test.ts"
 node "$lab/reference.ts"
 ```
+
+## Results and next session
+
+Open the offline [paired pass replays](report/report.html) and [prediction charts](perception-report/report.html).
+The [handoff](HANDOFF.md) links the individual training commands, checkpoints, results and limitations.
+
+A learned opening command beat a strong constant by 270 receptions on 8,000 new starts.
+Looking again during the approach added 76 against a matched opening plan, with 46 fewer clean receptions.
+Those gains depended on the opponent and how long the receiver had to recover.
+Keep the trained policies here.
+Use the same measurement discipline when testing longer games.
+
+To refresh the four recorded examples after a deliberate change, run the last command without `--check`.
+It rewrites the embedded data only.
+
+```bash
+source cloud/env.sh
+lab=research/intelligence/experiment-003
+node --test --test-concurrency=1 $(find "$lab" -name '*.test.ts' | sort)
+node "$lab/report/rebuild.ts" --check
+```
