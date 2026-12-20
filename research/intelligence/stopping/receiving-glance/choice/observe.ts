@@ -7,9 +7,11 @@ import { file, players, type Fixture, type Squad } from '../../release-time/fixt
 import type { Decision } from '../pair.ts'
 import { limit } from '../outcome.ts'
 import { selection, compare, type Choose, type Picked } from './rank.ts'
+import { record, type Bid, type Recorded } from '../values/measure.ts'
 import { firstChoice } from './window.ts'
 
 const { chooseKick }: { chooseKick: Choose } = await import(file('small-match/option-probe'))
+const { chooseKick: measured }: { chooseKick: Recorded } = await import(file('small-match/value-probe'))
 const { squadBrain }: { squadBrain: Squad } = await import(file('eleven/choice-probe'))
 
 type Start = { player: string, tick: number }
@@ -17,15 +19,19 @@ type Frozen = {
   delay: number, agreedBefore: boolean, entry: Picked, parent: Belief, glance: Belief
 }
 
-function evaluate({ delay, agreedBefore, entry, parent, glance }: Frozen) {
+function evaluate({ delay, agreedBefore, entry, parent, glance }: Frozen, tables: Bid[][]) {
   const opponents = (v: Belief) => v.others.filter(p => p.team !== v.self.team)
   const newer = (u: Belief, v: Belief) => opponents(v).filter(p =>
     p.age < (u.others.find(q => q.id === p.id)?.age ?? Infinity)).map(p => p.id)
+  const result = compare(chooseKick, entry, parent, glance)
+  // Observe a second pass through the same chooser after play has ended.
+  // Require identical kicks and candidate order in both private views.
+  assert.deepEqual(compare(record(measured, tables), entry, parent, glance), result)
   return {
     ms: delay * 1000 / TICK_HZ, agreedBefore,
     parentAge: parent.ball?.age ?? null, glanceAge: glance.ball?.age ?? null,
     newer: newer(parent, glance), older: newer(glance, parent),
-    ...compare(chooseKick, entry, parent, glance),
+    ...result,
   }
 }
 
@@ -62,7 +68,10 @@ export function observer(config: Fixture, team: Team, starts: Start[]) {
     }
   }
   function read() {
-    return tracks.map(({ player, tick, choice }) => ({ player, tick, first: choice ? evaluate(choice) : null }))
+    return tracks.map(({ player, tick, choice }) => {
+      const tables: Bid[][] = []
+      return { player, tick, first: choice ? evaluate(choice, tables) : null, tables }
+    })
   }
   return { watch, read }
 }
