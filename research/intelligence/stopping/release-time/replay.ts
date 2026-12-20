@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { TICK_HZ } from '../../../../src/types.ts'
-import type { Belief, Brain, Intent, Team } from '../../../../src/small-match/model.ts'
+import type { Belief, Brain, Intent, Runner, Team } from '../../../../src/small-match/model.ts'
 import { motor, type Legs } from '../../../../src/small-match/movement.ts'
 import { duration } from '../motion-window/observe.ts'
 import { gauge, measure, type Batch, type Estimates } from './measure.ts'
@@ -16,7 +16,12 @@ const { windup, copyIntent }: { windup: Estimates['windup'], copyIntent: (intent
   = await import(file('small-match/model'))
 const estimates: Estimates = { releaseTime, windup }
 
-function minute(config: Fixture, focal: Team) {
+export type Observer = {
+  decision(view: Belief, request?: Intent): void
+  step(end: number, players: Runner[]): void
+}
+
+export function minute(config: Fixture, focal: Team, observer?: Observer) {
   const { seed, teams } = config
   const period = kickoff(config)
   const referenceViews = new Map<string, { view: Belief, plan: Intent }>()
@@ -57,6 +62,7 @@ function minute(config: Fixture, focal: Team) {
           const plan = selection(intent)
           if (plan) proposals.see(saved.view, plan, intent.swing > 0, !!row)
           if (row) requests.push(row)
+          observer?.decision(saved.view, row && saved.plan)
         }
         return intent
       }
@@ -85,7 +91,10 @@ function minute(config: Fixture, focal: Team) {
       }
       digest.update(JSON.stringify(step.value))
     },
-    inspect: instrument.inspect,
+    inspect(end, _ball, _boots, players) {
+      instrument.inspect(end)
+      observer?.step(end, players)
+    },
   })
   for (const sample of replay) {
     assert.deepEqual(sample, expected)

@@ -11,11 +11,11 @@ const long = TICK_HZ * earlier, short = TICK_HZ * recent
 assert(Number.isInteger(long) && Number.isInteger(short) && short > 0)
 type Positions = Map<string, Point>
 
-export function history() {
+export function pairedMotion() {
   let owner: string | undefined
   let last = -1
   const records = new Map<number, Positions>()
-  return (view: Belief, plan?: Intent) => {
+  return (view: Belief, requested: boolean) => {
     const { self, tick, others } = view
     owner ??= self.id
     assert.equal(self.id, owner, 'Different player in private history')
@@ -28,9 +28,9 @@ export function history() {
       if (p.team !== self.team && p.age === 0) seen.set(p.id, { x: p.x, y: p.y })
     }
     records.set(tick, seen)
-    if (!plan) return
+    if (!requested) return
 
-    const early = others.slice(), still = others.slice(), both = others.slice()
+    const early = others.slice()
     const matched: number[] = []
     for (const [i, p] of others.entries()) {
       if (!seen.has(p.id)) continue
@@ -44,9 +44,24 @@ export function history() {
       }
       assert.deepEqual(motion(b, short), { vx: p.vx, vy: p.vy })
       early[i] = { ...p, ...motion(a, long) }
+      matched.push(i)
+    }
+    return { early, matched }
+  }
+}
+
+export function history() {
+  const watch = pairedMotion()
+  return (view: Belief, plan?: Intent) => {
+    const readings = watch(view, !!plan)
+    if (!plan || !readings) return
+    const { early, matched } = readings
+    const { others } = view
+    const still = others.slice(), both = others.slice()
+    for (const i of matched) {
+      const p = others[i]
       both[i] = { ...p, ...combined(p, early[i]) }
       still[i] = { ...p, vx: 0, vy: 0 }
-      matched.push(i)
     }
     const paired = matched.length
     const late = features(view, plan)

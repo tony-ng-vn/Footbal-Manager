@@ -46,3 +46,16 @@ test('score the same rival set in the future, ignoring unpaired players and over
   assert.throws(() => score(estimate, [far]), /Missing/)
   assert.throws(() => forecast(from, to, [near], [far]))
 })
+
+test('a longer forecast changes the mean velocity under constant acceleration', () => {
+  const a = { x: 0, y: 0 }, b = { x: 8, y: 0 }
+  const rival = { id: 'c', x: 4, y: 1, vx: 0, vy: 2 }
+  const older = { ...rival, vy: 1.7 }
+  assert.deepEqual(combined(rival, older), combined(rival, older, .25))
+  assert(Math.abs(combined(rival, older, .45).vy - 3) < 1e-12)
+  const lane = forecast(a, b, [rival], [older], .45)
+  assert(Math.abs(lane.combined - 2.35) < 1e-12)
+  assert.equal(lane.late, 1.9)
+  assert.deepEqual(forecast(a, b, [rival], [older]), forecast(a, b, [rival], [older], .25))
+  assert.throws(() => forecast(a, b, [rival], [older], -1))
+})

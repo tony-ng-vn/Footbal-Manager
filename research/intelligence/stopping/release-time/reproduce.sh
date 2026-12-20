@@ -7,6 +7,12 @@ set -u
 lab=research/intelligence/stopping/release-time
 engine=356cf8e22269e303346fb2deef01e34242e87a97
 observer=4eeb573832402a9cfa46106d6fe82f7f53062977
+if [[ $# == 1 && $1 == --clearance ]]; then
+  observer=ccdc482b2e0a7a8dc4aa560801f54ea8da220e8c
+elif (( $# != 0 )); then
+  echo "Usage: bash $0 [--clearance]" >&2
+  exit 2
+fi
 for ref in "$engine" "$observer"; do
   if ! git cat-file -e "$ref^{commit}" 2>/dev/null; then
     echo "Missing study revision $ref. See $lab/README.md for the read-only fetch." >&2
@@ -50,6 +56,16 @@ expose_estimate > "$probe"
 observe_approaches > "$watch"
 check_sources
 nice -n 10 node --single-threaded --test --test-concurrency=1 "$src/$lab"/*.test.ts
+if (( $# )); then
+  nice -n 10 node --single-threaded --test --test-concurrency=1 "$src/$lab/clearance"/*.test.ts
+  nice -n 10 node --single-threaded "$src/$lab/clearance/check.ts" "$out"
+  check_sources
+  nice -n 10 node --single-threaded -e "process.stdout.write(JSON.stringify(require('./$out/clearance.json')) + '\n')" |
+    cmp - "$lab/clearance/results.json"
+  nice -n 10 python3.12 -B -S "$lab/clearance/report.py" "$out"
+  echo "Read $out/clearance.json and $out/lanes.json or open $out/report.html"
+  exit 0
+fi
 (
   cd "$out"
   nice -n 10 node --single-threaded "source/$lab/pilot.ts"
