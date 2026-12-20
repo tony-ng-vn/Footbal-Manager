@@ -40,7 +40,7 @@ export function opening(seed: number, panel: Panel = 'standard') {
 export type Start = ReturnType<typeof opening>
 type Frame = { tick: number, players: Runner[], ball: Point, boots: Point[], mind: Mind, look: Look, intent: Intent }
 type Event = { time: number, who: number, kind: 'touch' | 'strike' | 'control' | 'out', speed?: number }
-type Options = { record?: boolean, response?: Response, forgetDefender?: boolean, centralRival?: boolean }
+type Options = { record?: boolean, plan?: typeof receive, response?: Response, forgetDefender?: boolean, centralRival?: boolean }
 export type Scan = { at: number, side: Look, back: number | null, blind: number }
 const point = ({ x, y }: Point) => ({ x, y })
 
@@ -97,7 +97,7 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
     // Own boot contact is tactile. After it all players track the ball.
     if (touch !== null) look = 0
     else if (!terminal && tick % decisionTicks === 0) look = attention.decide(mind, tick / decisionTicks)
-    const intent = receive(mind, home, touch !== null, options.response ?? {})
+    const intent = (options.plan ?? receive)(mind, home, touch !== null, options.response ?? {})
     if (options.record) frames.push({ tick, players: players.map(p => ({ ...p })), ball: point(path),
       boots: boots.map(point), mind, look, intent })
     if (terminal) break

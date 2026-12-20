@@ -5,6 +5,7 @@ import { makeSensor, roll } from '../../src/small-match/perception/sight.ts'
 import { bearing, clip, gap, type Mind, type Motion } from './perception.ts'
 
 export type Response = { step?: number, offset?: number, side?: -1 | 1 }
+export type Lane = { origin: Point, course: number }
 export const shift = (p: Point, a: number, d: number) => ({ x: p.x + d * cos(a), y: p.y + d * sin(a) })
 
 function intent(target: Point, facing: number, action: Intent['action'], reason: string, swing = 0): Intent {
@@ -14,7 +15,7 @@ function intent(target: Point, facing: number, action: Intent['action'], reason:
 // Move to the incoming line. Put the boot slightly on the pressure side
 // to deflect into space. The shot and body sweeps determine the actual touch.
 // The study can lock or reverse this adjustment without changing observations.
-export function receive({ self, defender, ball }: Mind, home: Point, touched: boolean, response: Response): Intent {
+export function receive({ self, defender, ball }: Mind, home: Point, touched: boolean, response: Response, lane?: Lane): Intent {
   const here = { x: self.x, y: self.y }
   if (!ball) return intent(here, self.facing, 'hold', 'Lost sight of the pass.')
   const speed = Math.hypot(ball.vx, ball.vy)
@@ -22,11 +23,12 @@ export function receive({ self, defender, ball }: Mind, home: Point, touched: bo
   const incoming = speed > 1 && dx * ball.vx + dy * ball.vy < 0
   if (!touched && (incoming || gap(self, ball) > 2 && speed < 1)) {
     // Project the desired boot point onto the observed incoming line.
-    const course = incoming ? atan2(ball.vy, ball.vx) : bearing(ball, home)
+    const course = lane?.course ?? (incoming ? atan2(ball.vy, ball.vx) : bearing(ball, home))
     const ux = cos(course), uy = sin(course)
     const approach = response.step ?? 2.4
     const reference = shift(home, course, -OFFSET - approach)
-    const across = incoming ? clip((ball.y - reference.y) * ux - (ball.x - reference.x) * uy, 3) : 0
+    const from = lane?.origin ?? ball
+    const across = lane || incoming ? clip((from.y - reference.y) * ux - (from.x - reference.x) * uy, 3) : 0
     const boot = { x: reference.x - uy * across, y: reference.y + ux * across }
     const lateral = defender ? (defender.y - boot.y) * ux - (defender.x - boot.x) * uy : 0
     const side = response.side ?? (defender ? clip(lateral / (.4 + defender.uncertainty * .35), 1) : 0)
