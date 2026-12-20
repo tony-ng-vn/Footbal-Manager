@@ -125,3 +125,11 @@ It changes only the opponent observations when replaying the original player's c
 Five carries became passes and one pass became a carry.
 Every new pass targeted a teammate who was already eligible.
 The case viewer keeps this private comparison separate from the two live outcomes.
+
+## Why did passing win?
+
+The [score comparison](values/README.md) uses `--scores` with the same pilot trace.
+In all five switches to passing the best carry lost value.
+The selected pass stayed level four times and lost value once.
+In the reverse switch both improved and the carry gained more.
+Pick any eligible teammate to inspect the scores in the case viewer.
