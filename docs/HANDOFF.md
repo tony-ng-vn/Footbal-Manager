@@ -12,6 +12,8 @@ The 11v11 viewer still plays scripted motion.
 In the [earlier sighting test](../research/intelligence/stopping/results/early-transfer/README.md), remembering the opening at 200 ms gave no clear gain against unfamiliar reactions.
 With immediate starts available, an [earlier position](../research/intelligence/stopping/lead-in/README.md) gained 15 and lost eight net receptions in two unfamiliar groups of 20,000.
 Neither result established a gain.
+On a separate sample, [finer timing](../research/intelligence/stopping/finer-starts/README.md) also failed to establish a consistent gain.
+Test whether observing an opponent on earlier plays can inform the next decision.
 Keep the saved comparisons separate from gameplay.
 The [pilot workflow](../README.md#research-pilots) trains offline and leaves gameplay unchanged.
 The [projected student](../research/experiments/protocol.md#final-projection-result) gained seven passes on 4,000 familiar starts and lost two on 3,000 unfamiliar starts.
