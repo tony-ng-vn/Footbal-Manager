@@ -7,9 +7,10 @@ import { running,approachTime,windup } from '../../src/small-match/model.ts'
 import { fastest } from './feasibility.mjs'
 
 export function approach(mode) {
-  assert(['run-ahead','run-ready','run-distance','run-windup','run-line'].includes(mode))
-  const limitDistance = mode==='run-distance' || mode==='run-windup' || mode==='run-line'
-  const reserveTime = mode==='run-windup' || mode==='run-line'
+  const alongRun = mode==='run-line' || mode==='run-rearm'
+  const reserveTime = mode==='run-windup' || alongRun
+  const limitDistance = mode==='run-distance' || reserveTime
+  assert(limitDistance || mode==='run-ahead' || mode==='run-ready')
   function steer(q,p,leg) {
     const speed = q.swing-fastest
     if (speed<=0) return q
@@ -25,12 +26,12 @@ export function approach(mode) {
       gap = Math.max(0,Math.min(gap,remaining-forward*wait))
       if (!gap) return q
     }
-    if (mode==='run-line') {
+    if (alongRun) {
       // A late change in facing should not bend the run sideways.
       const scale = gap/Math.hypot(dx,dy)
       return { ...q,target:{ x:q.target.x+scale*dx,y:q.target.y+scale*dy } }
     }
     return { ...q,target:{ x:q.target.x+gap*x,y:q.target.y+gap*y } }
   }
-  return { steer,waitForDrive:mode!=='run-ahead' }
+  return { steer,waitForDrive:mode!=='run-ahead',rememberRelease:mode==='run-rearm' }
 }

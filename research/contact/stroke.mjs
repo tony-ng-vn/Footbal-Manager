@@ -88,12 +88,17 @@ export function stroke(legs,mode,states = new Map(),end = front,approach) {
       } else if (s.stage==='brake') {
         advance(s,end,0,drive,brake)
         if (s.speed===0) s.stage = 'return'
-      } else if (advance(s,OFFSET,3.3,60,60) && q.swing===0) {
+      } else if (advance(s,OFFSET,3.3,60,60) && (q.swing===0 || s.released)) {
         states.delete(p.id)
       }
       // A cancelled request can only spend existing forward momentum.
       // Preserve the shared motor's wind-down and the solver's spent gate.
       if ((s.stage==='drive' || s.stage==='brake') && s.speed>0) boot.swing = prepared
+      // The player can release and ask again before the return has ended.
+      // Remember only the zero-command, zero-output condition used by
+      // the solver. No queued kick. A new draw still needs a live request
+      // after the foot has stopped at neutral.
+      if (approach?.rememberRelease && !q.swing && !boot.swing) s.released = true
       boot.x += (s.reach-OFFSET)*x
       boot.y += (s.reach-OFFSET)*y
       if (mode==='damped') {

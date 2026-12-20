@@ -89,3 +89,29 @@ cp research/contact/*.{mjs,ts} "$d/research/contact/"
 ```
 
 Use an available logical CPU in place of 2 if needed. The motion trials use seed 2 for the paired approaches, receipts and timings. The existing nine goal controls in `trial.mjs` use 42. No player in a drill receives the result of another condition.
+
+## A second request during recovery
+
+In varied start 5 the first request withdrew at tick 2. A new one arrived at tick 5 while the foot was still returning. The original **trial stroke** only checked for a released command at the end of recovery. It could stay in return forever under a sustained new request. Gameplay uses a different leg.
+
+The `run-rearm` comparison remembers that the command and the published swing were both zero at the same step. This is the same condition that clears the solver's spent flag. It finishes returning to a stop, then lets the motor respond to the current request. It never queues a kick, reads the ball or clears the solver flag itself.
+
+Use the earlier export commands with [67214bd](https://github.com/tony-ng-vn/Footbal-Manager/tree/67214bdfc6ba97abb3228bc6788db5d420fa7cd2) and run these commands inside the export. Its motor and contact sources match the earlier engine.
+
+```bash
+for m in run-line run-rearm; do
+  nice -n 16 node --single-threaded research/contact/rearm.mjs "$m"
+  for set in initial varied challenge moving; do
+    nice -n 16 node --single-threaded research/contact/receipt.mjs "$set" "$m" --save
+  done
+done
+nice -n 16 node --single-threaded research/contact/receipt.mjs moving control --save
+```
+
+**Controlled release.** Five requested speeds × six withdrawal times × four gaps. The 120 sustained second requests produced 64 → 120 new drive phases and 36 → 84 second powered contacts. All 36 previous second contacts repeated. The 36 remaining misses had already sent the ball away. At 7 m/s, stop at 100 ms and request again at 250 ms. The old stroke never drove forward. The new one stopped at neutral, prepared again and hit at 515.347 ms. Boot travel and response were both 6.812 m/s.
+
+The 30 uninterrupted commands had identical results. None of 30 one-tick second requests produced a second drive. One began an incomplete draw before returning, with no change in the ball. Both displaced balls (+0.25 and +1.5 m) stayed untouched in all 180 starts. One and 22 runners matched including every ordered contact. The 270 original approach and offset cases also repeated exactly against `run-line`.
+
+**Live decisions.** In the 22-player version of varied start 5, a passive touch at 0.677084 s became a powered pass at 0.749152 s. The teammate touched at 1.513148 s and had control at 1.716667 s. This improved clean receipts from 10 to 11 of 31. In the smaller drills two lost passes returned, with no additional clean receipts. The 24 pressure starts retained their previous counts. The sharp turn at varied start 6 remains.
+
+On 24 new moving starts (12 open, 12 marked) the two trial summaries were byte-identical, including rotations, path hashes and order. With 22 runners the original game produced seven passes and three clean receipts, the two stroke arms six and four respectively. No evidence here of a general passing benefit from remembering a release.
