@@ -1,0 +1,172 @@
+"""Turn the verified pilot into a standalone comparison of private views."""
+import argparse
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[2]))
+from experiments.report import document, table
+
+
+def next_control(item, arm):
+    """Label the next control, even if too late for the registered metric."""
+    if arm["strike"] is None:
+        return None
+    time = item["tick"] / 20 + arm["strike"]
+    for batch in arm["evidence"]:
+        for event in batch["events"]:
+            if event["time"] <= time + 1e-8 or event["kind"] == "touch":
+                continue
+            if event["kind"] == "control":
+                return dict(player=event["player"], delay=event["time"] - time)
+            return None
+
+
+def examples(data, digest):
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError("The trace differs from the published pilot")
+    rows = []
+    for line in data.splitlines():
+        opening = json.loads(line)
+        for game in opening["games"]:
+            for item in game["rows"]:
+                for key in ("parent", "glance"):
+                    item[key]["control"] = next_control(item, item[key])
+                    item[key].pop("evidence")
+                rows.append(dict(seed=opening["seed"], press=game["press"], **item))
+    return rows
+
+
+def trade(row):
+    return f"{row['gained']} / {row['lost']}"
+
+
+def comparisons(press):
+    sightings, strikes = [], []
+    for level, group in press.items():
+        n = group["all"]["opportunities"]
+        for key, clock in [("first", "50 ms"), ("later", "250 ms")]:
+            snap = group[key]
+            sightings.append([level, clock, f"{snap['available']} / {n}",
+                              *(trade(snap[who]) for who in ("rivals", "mates", "options", "ball"))])
+        live = group["all"]
+        strikes.append([level, n, trade(live["request"]), trade(live["strike"]), trade(live["direct"]),
+                        f"{live['cappedDeltaMs']:+.2f} ms", f"{group['support']['paired']} / 8"])
+    return table("Identical movement, gained / lost", [
+        "Press", "Delay", "Sample", "Rivals", "Teammates", "Eligible outlets", "Ball sight"], sightings) + """
+    <p>Rivals and teammates count fresh sightings.
+    The player can remember someone who left the field of view.
+    Outlets count teammates the ordinary chooser would consider, including remembered options.
+    These are counts across opportunities, so one look can add several options.</p>""" + table(
+        "Receiver controls play, gained / lost", [
+            "Press", "Cases", "Requests", "Strikes", "Direct receptions", "Time change", "Paired seeds"], strikes)
+
+
+def panel(key, title):
+    return f"""<article>
+      <h3>{title}</h3>
+      <svg id="{key}-field" viewBox="-55 -36 110 72" role="img" aria-labelledby="{key}-label"></svg>
+      <p id="{key}-label"></p>
+      <p id="{key}-options"></p>
+      <p class="follow" id="{key}-status" aria-live="polite"></p>
+    </article>"""
+
+
+def render(folder):
+    result = json.loads((HERE / "results/pilot.json").read_bytes())
+    rows = examples((folder / "openings.jsonl").read_bytes(), result["trace"])
+    body = f"""
+<div class="intro">
+  <div>
+    <h1>Does a glance help the next pass?</h1>
+    <p>{len(rows)} incoming situations from {result['fixtures']} fixtures.
+    One receiver looks inside before the ball arrives.
+    The other 21 players keep their usual controllers.</p>
+  </div>
+  <div class="decision">
+    <strong>More options, no extra direct receptions</strong>
+    <p>After 250 ms, the glance added 74 eligible outlets and removed seven.
+    Across the live replays it gained two pass strikes and lost one.
+    Both versions made the same single direct reception.</p>
+    <small>11 v 11 / Development only / One unfamiliar opponent</small>
+  </div>
+</div>
+<section aria-labelledby="watch">
+  <h2 id="watch">What could the receiver see?</h2>
+  <p>Both players watch the same physical movement here.
+  Each field shows only that receiver's fresh observations and estimates from memory.</p>
+  <noscript>Enable JavaScript to explore the recorded views.
+  The tables below work without it.</noscript>
+  <div class="panel">
+    <div id="stories" class="controls" role="group" aria-label="Jump to an example"></div>
+    <div class="controls browse">
+      <label>Incoming situation<select id="case"></select></label>
+      <div class="steps"><button id="back">Previous</button><button id="next">Next</button></div>
+    </div>
+    <div class="controls clock">
+      <h3 id="scene" aria-live="polite"></h3>
+      <div class="steps" role="group" aria-label="Time after receiving decision">
+        <button data-at="start">Start</button><button data-at="first">50 ms</button><button data-at="later">250 ms</button>
+      </div>
+    </div>
+    <label class="track">Follow a player<select id="track" aria-describedby="hint"></select></label>
+    <small id="hint">Choose any player recorded in either view to compare what the receiver remembers.</small>
+    <div class="legend">
+      <span><i class="receiver"></i>Receiver and gaze</span>
+      <span><i class="mate"></i>Teammate</span><span><i class="rival"></i>Rival</span>
+      <span><i class="ball"></i>Ball</span><span><i class="stored"></i>Memory</span><span><i class="option"></i>Eligible</span>
+    </div>
+    <div class="pair" id="fields">
+      {panel("parent", "Usual gaze")}
+      {panel("glance", "Inside glance")}
+    </div>
+    <div class="note" id="difference" aria-live="polite"></div>
+  </div>
+</section>
+<section aria-labelledby="live">
+  <h2 id="live">What happened in play?</h2>
+  <p>The two replays now follow their own decisions.
+  Times start at the decision to receive.
+  The observation buttons above leave these outcomes unchanged.
+  A later control can fall outside the two-second limit for a direct reception.</p>
+  <div class="panel" aria-live="polite">
+    <div class="pair" id="results"></div>
+    <div class="note" id="timing"></div>
+  </div>
+</section>
+<section aria-labelledby="totals">
+  <h2 id="totals">All incoming situations</h2>
+  <div class="panel totals">
+    {comparisons(result['press'])}
+    <p>Time change is the mean delay with a glance minus the usual delay across all opportunities.
+    For this measure alone, a missing pass strike counts as three seconds.
+    A negative value can reflect an extra strike.</p>
+    <p>A paired seed has at least one situation with strikes in both replays.
+    At press 0.86, only four seeds met that condition.
+    The timing rule required six at each press.</p>
+  </div>
+  <details>
+    <summary>How did we count a pass?</summary>
+    <p>The first eligible receive for each player counts even if the ball never reaches that player.
+    The first uncontested powered action within three seconds must be a pass.
+    A different action, whistle or another player's intervention closes that opportunity.</p>
+    <p>A direct reception requires a teammate to touch the pass at least two metres from the strike, then control it within two seconds of the strike without another player diverting it.
+    The comparison tests the whole receiving policy, including any repeat glances.
+    It does not isolate the effect of a particular defender.</p>
+  </details>
+</section>
+<footer>Engines 356cf8e and 4d02730 / Study 70f3876 / Seeds {result['seeds'][0]} to {result['seeds'][-1]} /
+Both sides, fixed plans / One low-priority CPU worker</footer>"""
+    payload = json.dumps(rows, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
+    script = f"const cases = {payload};\n" + (HERE / "view.js").read_text(encoding="utf-8")
+    page = document("Receiving glance", body, (HERE / "view.css").read_text(encoding="utf-8"), script)
+    return page.replace("<span>Experiment 002</span>", "<span>Pass timing</span>", 1)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    folder = parser.parse_args().folder
+    (folder / "report.html").write_text(render(folder), encoding="utf-8")
