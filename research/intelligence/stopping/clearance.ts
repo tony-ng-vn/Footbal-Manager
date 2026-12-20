@@ -42,21 +42,31 @@ function separation(samples:Sample[]) {
   }
   return null
 }
+const extra = process.argv[4] === '--intermediate'
+const runs = extra ? [2,6,10,14] : trainingRuns
 function measure(seed:number) {
   const start = passStart(seed)
   let x:number[] = []
-  const shots = trainingRuns.map(run => decisionTicks.map(tick => {
+  const speeds:number[][] = []
+  const shots = runs.map(run => decisionTicks.map(tick => {
     const samples = recordPossession(start, passOptions(tick,run))
     if (!x.length) x = timingInput(samples[0].decisions.find(d=>d.seen.self.id==='home-8')!.seen)
+    if (extra && tick === decisionTicks.at(-1)) {
+      speeds.push(decisionTicks.map(t => {
+        const seen = samples[t].decisions.find(d=>d.seen.self.id==='home-8')!.seen
+        const v = timingInput(seen)
+        return Math.hypot(v[4],v[5])
+      }))
+    }
     const o = outcome(samples.at(-1)!)
     return [separation(samples),Number(o.received),Number(o.clean)]
   }))
-  return {seed,x,shots}
+  return extra ? {seed,x,shots,speeds} : {seed,x,shots}
 }
 const first = Number(process.argv[2]), count = Number(process.argv[3])
 if (!Number.isInteger(first) || !Number.isInteger(count) || count<1) throw new Error('Expected first and count')
 const start = performance.now()
 const rows = Array.from({length:count},(_,i)=>measure(first+i))
 mkdirSync('artifacts/stopping/clearance',{recursive:true})
-writeFileSync('artifacts/stopping/clearance/' + first + '.json',JSON.stringify(rows)+'\n')
+writeFileSync('artifacts/stopping/clearance/' + first + (extra ? '-intermediate' : '') + '.json',JSON.stringify(rows)+'\n')
 console.log(first,count,'seconds',(performance.now()-start)/1000)
