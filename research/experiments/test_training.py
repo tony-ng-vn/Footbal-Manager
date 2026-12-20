@@ -1,0 +1,88 @@
+"""The light diagnostics must describe actual updates, including after a restart."""
+import json
+import math
+import sys
+import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from intelligence.stopping.train import evaluate, fit, opening_labels, tensors
+from sweep import decision_counts
+
+
+class TrainingTest(unittest.TestCase):
+    def test_opportunities_separate_a_late_attempt_from_an_expiry_and_a_rescue(self):
+        rows = [dict(y=[0, 0, 1] + [0] * 8, teacher=2) for _ in range(4)]
+        rows.append(dict(y=[1] + [0] * 10, teacher=0))
+        self.assertEqual(decision_counts(rows, [0, 1, 2, 11, 2]),
+                         dict(received=1, won=1, lost=1, delayed=3, expiry=1, tried=2, agreed=1))
+
+    def test_imitation_teaches_an_opening_plan_even_when_the_pass_fails(self):
+        rows = [dict(seed=i, x=[[1] * 6] * 11, y=[0] * 11, teacher=4) for i in range(8)]
+        x, y = tensors(rows, "imitate")
+        self.assertEqual(tuple(x.shape), (8, 6))
+        self.assertEqual(int(y.sum()), 0)
+        with TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
+            root = Path(tmp)
+            data = root / "data.json"
+            data.write_text(json.dumps(dict(train=rows[:6], validation=rows[6:])))
+            args = SimpleNamespace(seed=17, mode="imitate", hidden=8, batch=6, lr=.1, data=data,
+                                   resume=False, live=False, interval=0, out=root, epochs=10)
+            fit(args)
+            last = json.loads((root / "steps.json").read_bytes())["snapshots"][-1]
+            self.assertEqual(last["stops"], [4, 4])
+            self.assertEqual(last["hits"], "00")
+            del rows[0]["teacher"]
+            data.write_text(json.dumps(dict(train=rows[:6], validation=rows[6:])))
+            with self.assertRaisesRegex(ValueError, "demonstration"):
+                fit(args)
+
+    def test_change_target_compares_with_now_but_counts_real_receptions(self):
+        rows = [dict(x=[[1] * 6] + [[9] * 6] * 10, y=[a, b] + [0] * 9)
+                for a, b in [(0, 1), (1, 0), (1, 1), (0, 0)]]
+        x, y = tensors(rows, "change")
+        self.assertTrue(torch.equal(x, torch.ones(4, 6)))
+        model = torch.nn.Sequential(torch.nn.Linear(6, 2), torch.nn.Tanh(), torch.nn.Linear(2, 11))
+        with torch.no_grad():
+            model[2].weight.zero_()
+            model[2].bias.zero_()
+            model[2].bias[1] = 1
+        labels = opening_labels("change", rows, y)
+        self.assertEqual(labels[:, 0].tolist(), [.5] * 4)
+        self.assertEqual(labels[:, 1].tolist(), [1, 0, .5, .5])
+        result = evaluate(model, (x, y), 1, labels=labels)
+        self.assertEqual(result["hits"], "1010")
+
+    def test_epoch_norm_and_resumed_weights_match_full_trace(self):
+        with TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
+            root = Path(tmp)
+            rows = [dict(seed=i, x=[[i / 7] * 6] * 11, y=[(i+t) % 2 for t in range(11)])
+                    for i in range(7)]
+            data = root / "data.json"
+            data.write_text(json.dumps(dict(train=rows[:5], validation=rows[5:])))
+            args = SimpleNamespace(seed=17, mode="repeated", hidden=4, batch=2, lr=.01, data=data,
+                                   resume=False, live=True, interval=0, out=root / "live", epochs=2)
+            fit(args)
+            full = json.loads((args.out / "steps.json").read_bytes())["snapshots"]
+            batches = json.loads((args.out / "updates-1.json").read_bytes())["batches"]
+            self.assertAlmostEqual(full[1]["gradient"],
+                                   sum(math.hypot(*b["gradient"]) for b in batches) / len(batches))
+            args.out, args.live, args.epochs = root / "light", False, 1
+            fit(args)
+            args.resume, args.epochs = True, 2
+            fit(args)
+            self.assertEqual(full, json.loads((args.out / "steps.json").read_bytes())["snapshots"])
+            self.assertFalse(list(args.out.glob("updates-*")))
+            data.write_bytes(data.read_bytes() + b"\n")
+            with self.assertRaisesRegex(ValueError, "Different data"):
+                fit(args)
+
+
+if __name__ == "__main__":
+    unittest.main()

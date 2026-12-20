@@ -1,0 +1,149 @@
+{
+  "selected": {
+    "delayedOpenings": 31,
+    "familiar": {
+      "trials": 4000,
+      "immediate": 2896,
+      "received": 2896,
+      "cleanNow": 2556,
+      "cleanPlan": 2561,
+      "rescued": 2,
+      "lost": 2,
+      "cleanRescues": 2,
+      "cleanLosses": 0
+    },
+    "intermediate": {
+      "trials": 3200,
+      "immediate": 2409,
+      "received": 2406,
+      "cleanNow": 2101,
+      "cleanPlan": 2104,
+      "rescued": 5,
+      "lost": 8,
+      "cleanRescues": 4,
+      "cleanLosses": 1
+    },
+    "reversals": 5,
+    "limits": {
+      "common": 0,
+      "observable": 0,
+      "impossible": 5
+    },
+    "firstObservable": null,
+    "first": {
+      "seed": 110463,
+      "wait": 0.1,
+      "rescue": {
+        "commitment": 0.6,
+        "immediate": {
+          "received": false,
+          "clean": false,
+          "kick": 0.20847927693946994,
+          "touch": 0.5178445044046767,
+          "control": "home-8"
+        },
+        "delayed": {
+          "received": true,
+          "clean": true,
+          "kick": 0.30847927693946997,
+          "touch": null,
+          "control": "home-7"
+        }
+      },
+      "loss": {
+        "commitment": 0.3,
+        "immediate": {
+          "received": true,
+          "clean": true,
+          "kick": 0.20847927693946994,
+          "touch": null,
+          "control": "home-7"
+        },
+        "delayed": {
+          "received": false,
+          "clean": false,
+          "kick": 0.30847927693946997,
+          "touch": 0.636164572984842,
+          "control": null
+        }
+      },
+      "firstVisibleDifference": 0.4,
+      "sharedStarts": [
+        0.2,
+        0.3
+      ]
+    }
+  },
+  "forecast": {
+    "delayedOpenings": 152,
+    "familiar": {
+      "trials": 4000,
+      "immediate": 2896,
+      "received": 2942,
+      "cleanNow": 2556,
+      "cleanPlan": 2592,
+      "rescued": 103,
+      "lost": 57,
+      "cleanRescues": 59,
+      "cleanLosses": 16
+    },
+    "intermediate": {
+      "trials": 3200,
+      "immediate": 2409,
+      "received": 2368,
+      "cleanNow": 2101,
+      "cleanPlan": 2100,
+      "rescued": 51,
+      "lost": 92,
+      "cleanRescues": 26,
+      "cleanLosses": 29
+    },
+    "reversals": 68,
+    "limits": {
+      "common": 0,
+      "observable": 3,
+      "impossible": 65
+    },
+    "firstObservable": 110413,
+    "first": {
+      "seed": 110033,
+      "wait": 0.1,
+      "rescue": {
+        "commitment": 0.3,
+        "immediate": {
+          "received": false,
+          "clean": false,
+          "kick": 0.2197850285544317,
+          "touch": 0.4032653162532457,
+          "control": null
+        },
+        "delayed": {
+          "received": true,
+          "clean": false,
+          "kick": 0.3197850285544317,
+          "touch": 0.5046583144686848,
+          "control": "home-7"
+        }
+      },
+      "loss": {
+        "commitment": 0,
+        "immediate": {
+          "received": true,
+          "clean": false,
+          "kick": 0.2197850285544317,
+          "touch": 0.3888874326935937,
+          "control": "home-7"
+        },
+        "delayed": {
+          "received": false,
+          "clean": false,
+          "kick": 0.3197850285544317,
+          "touch": 0.47226381734973266,
+          "control": "away-3"
+        }
+      },
+      "firstVisibleDifference": 0.1,
+      "sharedStarts": []
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "project-distance",
+  "hypothesis": "Estimating where a moving defender will cross the pass helps a student rescue more receptions than repeating the current distance.",
+  "train": 4000,
+  "selection": 800,
+  "validationFirst": 277000,
+  "validation": 1600,
+  "first": 720000,
+  "primary": 4000,
+  "unfamiliar": 3000,
+  "workers": 2,
+  "maxSeconds": 180,
+  "epochs": 40,
+  "batch": 128,
+  "control": "current-17",
+  "candidates": [
+    {"name": "current-17", "mode": "imitate", "seed": 17, "hidden": 16, "lr": 0.01, "cue": "current"},
+    {"name": "current-41", "mode": "imitate", "seed": 41, "hidden": 16, "lr": 0.01, "cue": "current"},
+    {"name": "current-73", "mode": "imitate", "seed": 73, "hidden": 16, "lr": 0.01, "cue": "current"},
+    {"name": "projected-17", "mode": "imitate", "seed": 17, "hidden": 16, "lr": 0.01, "cue": "projected"},
+    {"name": "projected-41", "mode": "imitate", "seed": 41, "hidden": 16, "lr": 0.01, "cue": "projected"},
+    {"name": "projected-73", "mode": "imitate", "seed": 73, "hidden": 16, "lr": 0.01, "cue": "projected"}
+  ]
+}

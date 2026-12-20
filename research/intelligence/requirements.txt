@@ -1,6 +1,7 @@
-# Use uv pip install --python research/intelligence/.venv/bin/python -r research/intelligence/requirements.txt
+# Run ./research/setup.sh --intelligence from the repository root.
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.8.0+cpu ; sys_platform == "linux" and platform_machine == "x86_64"
 torch==2.8.0 ; sys_platform != "linux" or platform_machine != "x86_64"
 numpy==2.3.5
+# Experiment 002 uses the 1.8.0 tree export format in stopping/fit_choice.py.
 scikit-learn==1.8.0

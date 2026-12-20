@@ -1,4 +1,5 @@
 """Check every recorded training step using double-precision NumPy and forward search."""
+import argparse
 import hashlib
 import json
 import os
@@ -7,6 +8,11 @@ from pathlib import Path
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 import numpy as np
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--reference", type=Path, help="Require the same counters and checkpoint history")
+args = parser.parse_args()
+reference = json.loads(args.reference.read_bytes()) if args.reference else None
+TOLERANCE = 1e-6
 root = Path("artifacts/stopping")
 folder = root / "repeated-17"
 
@@ -70,7 +76,7 @@ history = []
 
 def check(key, a, b):
     difference = float(np.max(np.abs(np.asarray(a) - b)))
-    assert difference < 1e-6, (key, step, difference)
+    assert difference < TOLERANCE, (key, step, difference)
     errors[key] = max(errors.get(key, 0), difference)
 
 
@@ -119,4 +125,12 @@ report = dict(batches=step, parameters=step*len(m), validationOutcomes=step*len(
               everPositive=int((positive > 0).sum()), multiEverPositive=int((positive[multi] > 0).sum()),
               history=history)
 (root / "audit.json").write_text(json.dumps(report, indent=2) + "\n")
+if reference is not None:
+    # Floating-point roundoff varies across CPU implementations. Compare the
+    # recorded counts exactly and require both audits to satisfy the same bound.
+    for audit in (reference, report):
+        if audit["errors"].keys() != errors.keys() or not all(0 <= e < TOLERANCE for e in audit["errors"].values()):
+            raise ValueError("Reference and run must pass the same numerical audit")
+    if report != dict(reference, errors=errors):
+        raise ValueError("The audit counts or checkpoint history differ from the reference")
 print({k: v for k, v in report.items() if k != "history"})

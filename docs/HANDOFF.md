@@ -2,13 +2,39 @@
 
 Read [the roadmap](ROADMAP.md). Pick one ready brief and keep changes within its assigned files. Record sources, assumptions and any decision needed. Each brief can proceed independently. Return a link and a short account of what changed. Keep implementation proposals separate from agreed decisions.
 
+## Current research and handoff
+
+The [match viewer](match-lab.md) opens on a minute of autonomous 3v3.
+Its players use a separate controller and movement model.
+The [2v1 drill](../src/possession.ts) resolves decisions and contacts in the simulation.
+The 11v11 viewer still plays scripted motion.
+[Experiment 002](../research/intelligence/stopping/README.md) found a timing gain in that drill and a loss against unfamiliar reaction times.
+The effect of another sighting remains uncertain.
+The [pilot workflow](../README.md#research-pilots) trains offline and leaves gameplay unchanged.
+The [projected student](../research/experiments/protocol.md#final-projection-result) gained seven passes on 4,000 familiar starts and lost two on 3,000 unfamiliar starts.
+Neither change established an advantage.
+Use the [development replays](../research/experiments/README.md#compare-the-same-play-against-different-reactions) to check when another observation or a different start can still help.
+Before changing pass mechanics, check the separate [movement](../research/intelligence/experiment-003/README.md) and [strength](../research/intelligence/power/README.md) experiments.
+
+Before starting parallel work, share the branch, owner, files, seed ranges and CPU budget.
+Check other worktrees and active runs before generating a dataset.
+The timing workflow has scored 300000-301999 and 720000-726999.
+Use its [saved weights](../research/experiments/README.md#reproduce-a-result) to replay those openings.
+At handoff, link the [experiment record](../research/experiments/README.md) and give the commit, exact command, verified result, remaining uncertainty and next decision.
+Keep new evidence separate from agreed gameplay changes.
+
 ## Before adding any behavior
 
 Follow the [project-wide reuse rule](../AGENTS.md). **Can the existing model already produce this behavior?** Trace what the player observed, what they intended and what their body could actually do. If a cause is missing, add a mechanism that works across situations. For example, if a shoulder bump changes the boot's path and the resulting contact sends the ball wide, an extra accuracy penalty would count the bump twice.
 
 ## What agents can build now
 
-The [2v1 possession](../src/possession.ts) and four scripted layouts share playback, camera and frame format. The 2v1 and its [pass timing experiment](../research/intelligence/README.md) share decisions and contact physics. The four scripted layouts have neither. [Ball Lab](../ball.html) and the drill share impact and ball motion. The [headless body prototype](../research/README.md) supports standing and a single lateral recovery step after a shoulder push. See the [free motion data pilot](../research/mocap/README.md) before training. Walking, strikes and connection to the game remain [design work](biomechanics.md).
+The 2v1 possession and four scripted layouts share playback, camera and frame format.
+The drill and its [pass timing experiment](../research/intelligence/README.md) share decisions and contact physics.
+[Ball Lab](../ball.html) and the drill share impact and ball motion.
+The [headless body prototype](../research/README.md) supports standing and a single lateral recovery step after a shoulder push.
+See the [free motion data pilot](../research/mocap/README.md) before training.
+Walking, strikes and connection to the game remain [design work](biomechanics.md).
 
 | Owner | Delivered | Verification |
 | --- | --- | --- |
@@ -52,4 +78,8 @@ Sketch one desktop flow from kickoff through a change, evidence and a rematch. I
 
 ## When a decision is settled
 
-Update the roadmap, name the smallest deliverable it unlocks, list the proof of completion and give it an owner. Keep unrelated work moving. Perception and player decisions await design alignment. For future builds use `source /workspace/Footbal-Manager/cloud/env.sh` and WebGL 2 for headless checks. The [cloud smoke test](../cloud/README.md) verifies tools only.
+Update the roadmap, name the smallest deliverable it unlocks, list the proof of completion and give it an owner.
+Keep unrelated work moving.
+Perception and player decisions for full matches still need design agreement.
+Use WebGL 2 for headless viewer checks.
+The [cloud smoke test](../cloud/README.md) verifies tools only.

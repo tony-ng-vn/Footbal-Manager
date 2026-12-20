@@ -50,8 +50,7 @@ source cloud/env.sh
 lab=research/intelligence/stopping
 py=research/intelligence/.venv/bin/python
 data=artifacts/stopping
-test -x "$py" || uv venv --python python3 research/intelligence/.venv
-uv pip install --python "$py" -r research/intelligence/requirements.txt
+./research/setup.sh --intelligence
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 ```
 
@@ -61,11 +60,17 @@ The [simulation runner](../../../simulation-engine/README.md) writes the practic
 node simulation-engine/run.ts --matched
 node "$lab/calibrate.ts"
 "$py" "$lab/train.py" --data "$data/data.json" --out "$data/repeated-17" --live --interval 0
-"$py" "$lab/audit.py"
-cmp "$data/audit.json" "$lab/results/audit.json"
+"$py" "$lab/audit.py" --reference "$lab/results/audit.json"
 ```
 
-The `--live` flag records every weight update for the audit. Setting the interval to zero removes the viewing delay. This replaces the local run in `repeated-17`. Keep a separate directory for other training runs. The [800 validation replays](results/scores-validation.json) are separate from the primary tests.
+The `--live` flag records every weight update for the audit.
+Setting the interval to zero removes the viewing delay.
+This replaces the local run in `repeated-17`.
+Keep a separate directory for other training runs.
+The [800 validation replays](results/scores-validation.json) are separate from the primary tests.
+The reference check requires identical counts and checkpoint history.
+Each numerical audit error must remain below 1e-6 because the exact rounding can vary across CPUs.
+Use `cmp "$data/audit.json" "$lab/results/audit.json"` for a byte comparison on the original runtime.
 
 The forecast also needs measurements of the gap between the boot and ball. These use full physical traces and are **additional** to the runner's cached inputs. Collect once and reuse while physics, observations and labels remain unchanged. To fit on cached measurements, start with the three seed commands.
 

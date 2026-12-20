@@ -13,7 +13,7 @@ export type Adjust = (seen:Observation, intent:Intent, tick:number) => Intent
 
 const root = new URL('../../../', import.meta.url)
 const source = readFileSync(new URL('src/possession.ts', root), 'utf8')
-assert.equal(hash('sha256', source), '7c2b0798b7224b1398d05a21e05bbbb480c71e10568207c1a58ad0e1c6d973d6',
+assert.equal(hash('sha256', source), '067acf24ff1356abf35b53d1739130c9028b4d1d0da35ef8a6dc63beb3e9b3c6',
   'Possession changed. Review the two research hooks and rerun replay parity before updating the pin.')
 const moduleText = source.replaceAll("from './", "from '../../src/")
   .replace('type Intent = {', 'type Intent = { swing?: number,')

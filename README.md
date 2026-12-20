@@ -8,6 +8,24 @@ A web-based Football Manager game built around three core pillars:
 
 [Design roadmap](docs/ROADMAP.md) · [Agent handoffs](docs/HANDOFF.md) · [Cloud tools](cloud/README.md)
 
+## Research pilots
+
+Use Node 24 or newer from the repository root.
+In Codex Cloud, run `source cloud/env.sh` in Bash first.
+Replay the frozen pilot with Python 3, or install the CPU trainer with uv and Python 3.12 to run a new fit.
+
+```bash
+python3 research/experiments/run.py --replay
+./research/setup.sh --intelligence
+research/intelligence/.venv/bin/python research/experiments/run.py --validate-only
+```
+
+Open `artifacts/experiments/timing-pilot/replay.html` for the published comparison or `validation.html` for the new fit.
+To explore three development plays, run `python3 research/experiments/report.py --contacts --out artifacts/contacts.html` and open that file.
+For a new hypothesis, start with `--config PATH --validate-only` and use `--resume` for final evaluation if the chosen model passes the planned checks.
+See the [experiment guide](research/experiments/README.md) for configurations, resuming and past decisions.
+To measure simulation alone, run `node simulation-engine/run.ts --pilot` with the [headless runner](simulation-engine/README.md).
+
 ## Match Lab · One possession
 
 Choose **2v1 possession** from the scenario menu or open `/?layout=possession`.

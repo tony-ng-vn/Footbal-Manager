@@ -1,5 +1,6 @@
 const mean = (a:number[]) => a.reduce((s,v)=>s+v,0)/a.length
 const round = (v:number) => Math.round(1e6*v)/1e6
+
 // Conditional two-sided sign test on continuous independent openings with
 // discordant binary outcomes. Never use this for five linked copies.
 function exact(wins:number, losses:number) {
@@ -12,6 +13,9 @@ function exact(wins:number, losses:number) {
   return Math.min(1,2*sum)
 }
 export function compare(a:boolean[],b:boolean[],copies:number) {
+  if (a.length !== b.length || !a.length || !Number.isInteger(copies) || copies < 1 || a.length % copies) {
+    throw new RangeError('Expected equal samples in complete groups of paired openings')
+  }
   let wins=0, losses=0
   const values = a.map((hit,i) => {
     if (hit && !b[i]) wins++
