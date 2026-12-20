@@ -39,6 +39,13 @@ We trained two versions of #8 and tested the same 8,000 new plays. Both could st
 
 [Measurements](results/early.json) · [Data collection](early.ts) · [Training code](early.py)
 
+## Does an earlier view help against unfamiliar opponents?
+
+The [paired test and replay commands](results/early-transfer/README.md) cover two unfamiliar reaction schedules on the same 10,000 new openings.
+Remembering the opening rescued 43 receptions and lost 60 in the primary group, then rescued 37 and lost 55 in the second.
+Neither comparison established a gain.
+In both groups the real and reconstructed earlier views produced identical choices whenever the defender was still coasting.
+
 ## Reproduce the results
 
 The [standalone report](../../../results.html) works without a server. It uses physical replays for the example and measured training updates for the charts. The newer [kick strength experiment](../power/README.md) gives #8 one more choice at the same instant. Match Lab still uses the timing model on its own.
