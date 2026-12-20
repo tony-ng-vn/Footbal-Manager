@@ -357,12 +357,15 @@ export function contacts(id: string, frames: Snapshot[], impacts: Impacts) {
         const distance = Math.hypot(dx,dy)
         const c = Math.cos(k.facing), s = Math.sin(k.facing)
         if (k.left === (i===0)) {
-          // Keep the swing in the runner's moving frame, including after
-          // impact. It must never chase the outgoing ball.
+          // Swing is a ground speed. During the contact half of the blend,
+          // subtract the runner's forward travel before adding the arc to
+          // the moving root. Passive contacts follow the runner throughout.
+          const advance = dx*c+dy*s
+          const relative = k.swing ? dt*k.swing-advance*smooth(1-2*Math.abs(dt)/release) : 0
+          // A light tap releases into the stride. Never steer the boot
+          // with the path of the outgoing ball.
           const arc = dt<0 ? .50 : .25
-          // Keep the approach speed. After a tap only a fraction of the
-          // full swing energy remains for extension beyond the contact.
-          const travel = arc*Math.tanh(dt*k.swing/arc)*(dt>0 ? k.drive**2 : 1)
+          const travel = arc*Math.tanh(relative/arc)*(dt>0 ? k.drive**2 : 1)
           const bx = k.centre.x+dx+c*travel, by = k.centre.y+dy+s*travel
           const offset = impacts.radius+toeRadius
           const w = share*smooth(1-Math.abs(dt)/release)*smooth((.95-distance)/.32)
