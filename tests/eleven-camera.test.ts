@@ -2,12 +2,24 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Vector3 } from 'three'
 import { cameraTrack } from '../src/eleven-view/camera.ts'
+import { goalTrack } from '../src/eleven-view/presentation.ts'
 import { regulation } from '../src/eleven/formation.ts'
 import type { Frame } from '../src/types.ts'
 
 function still(x: number, y: number, length = 20): Frame[] {
   return Array.from({ length }, (_, tick) => ({ tick, players: [], ball: { x, y, z: 0 } }))
 }
+
+test('behind goal follows the last attacking third through midfield and after a reverse seek', () => {
+  const path = [0, -21, -.5, .5, -1, 24, 20, 1, -2, -25]
+  const archive = { ballX: (tick: number) => path[tick] }
+  const end = goalTrack(archive, regulation.length, path.length)
+  assert.equal(end(1.25), -1)
+  assert.equal(end(9), -1)
+  assert.equal(end(6), 1)
+  assert.equal(end(1.25), -1)
+  assert.deepEqual(path.map((_, i) => end(i)), [1,-1,-1,-1,-1,1,1,1,1,-1])
+})
 
 test('tactical corners clear the score and timeline on landscape and portrait screens', () => {
   for (const [width, height] of [[1280, 800], [1440, 900], [390, 844]]) {

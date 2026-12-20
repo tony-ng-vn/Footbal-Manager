@@ -43,6 +43,22 @@ export function strip(archive: Archive, config: Fixture, tick: number) {
   return { first, last, block, limit, frames, impacts, reel }
 }
 
+// A seek can cross the whole pitch. Cut to the nearer goal as the ball
+// enters the opposite third, and hold that end through midfield. Cache
+// one byte per tick so a reverse seek reproduces the same camera.
+export function goalTrack(archive: Pick<Archive, 'ballX'>, length: number, count: number) {
+  const ends = new Int8Array(count)
+  let next = 0, end = 1
+  return (time: number) => {
+    while (next <= time) {
+      const x = archive.ballX(next)
+      if (Math.abs(x) >= length / 6) end = Math.sign(x)
+      ends[next++] = end
+    }
+    return ends[Math.floor(time)]
+  }
+}
+
 export async function presentation(canvas: HTMLCanvasElement, archive: Archive, config: Fixture) {
   if (!canvas.getContext('webgl2', { antialias: true, alpha: false }))
     throw new Error('WebGL 2 is unavailable. Enable graphics acceleration and reload the match.')
@@ -51,6 +67,7 @@ export async function presentation(canvas: HTMLCanvasElement, archive: Archive, 
   const { renderer, world, ball } = stage(canvas, pitch, cast.group)
   ball.name = 'Match ball'
   const orient = ballOrientation(archive)
+  const behind = goalTrack(archive, pitch.length, 2 * config.halfSeconds * TICK_HZ + 1)
   let current: ReturnType<typeof strip> | undefined
   let camera: Camera
   let shot: ((time: number) => Camera) | undefined
@@ -77,8 +94,9 @@ export async function presentation(canvas: HTMLCanvasElement, archive: Archive, 
     const t = Math.min(tick, current.last) - current.first
     const sample = current.reel.pose(t)
     const pose = crossing ? { ...sample, ball: { ...sample.ball, ...crossing.position } } : sample
-    if (resized || reload || view !== angle) {
-      if (view !== angle && view === 'Behind goal') goalEnd = Math.sign(pose.ball.x) || 1
+    const end = view === 'Behind goal' ? behind(tick) : 1
+    if (resized || reload || view !== angle || end !== goalEnd) {
+      goalEnd = end
       angle = view
       shot = undefined
     }

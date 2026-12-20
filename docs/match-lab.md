@@ -12,6 +12,7 @@ Without a seed, the viewer and headless tools use the development fixture 202612
 The reference fixture uses original athletes and coaching profiles inspired by Manchester City in 2022/23 and Liverpool in 2019/20.
 Use the seed button to restart or create another match.
 Space toggles play, C changes camera, R replays the recent passage, and I pauses for a selected player's information and request.
+Behind goal switches ends when the ball enters the opposite final third and holds that angle through midfield.
 Tactical fits the pitch between the controls and labels each shirt in its kit colour.
 The white ring surrounds the live ball.
 Select a number to open that player's view.

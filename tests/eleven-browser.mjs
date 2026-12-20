@@ -295,6 +295,21 @@ await withBrowser(async page => {
     assert.equal(await page.getAttribute('#match', 'data-state'), 'playing')
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.click('#play')
+    // A goal camera chosen before a long seek must show the new attack.
+    // Use live contacts from either end rather than assuming a goal.
+    const visits = await page.evaluate(length => [-1, 1].flatMap(side => {
+      const touch = window.recording.events.find(e => e.kind === 'strike' && side * e.position.x > length / 4)
+      return touch ? [[touch.decisionTick, side]] : []
+    }), fixture.pitch.length)
+    const seenEnds = new Map()
+    for (const [tick, side] of [...visits, ...visits.slice().reverse()]) {
+      await seek.fill(String(tick))
+      const matrix = await cameraMatrix()
+      assert.equal(await page.evaluate(() => Math.sign(window.renderCamera.position.x)), side,
+        'Behind goal stayed at the other end after a seek')
+      if (seenEnds.has(tick)) assert.deepEqual(matrix, seenEnds.get(tick))
+      seenEnds.set(tick, matrix)
+    }
     // At high speed a single frame can span both crossing and placement.
     // Check an actual goal if one happened, without requiring a certain result.
     const goal = await page.evaluate(() => window.recording.events.find(e => e.kind === 'goal'))

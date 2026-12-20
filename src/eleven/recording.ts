@@ -10,6 +10,7 @@ export const traceStep = 4
 // Keep the achieved line of sight at the same 20 Hz rate as the body.
 // The rig alone interpolates it. Zero is a valid world bearing in radians.
 const bearing = 10, body = bearing + 1, header = 6, mind = 14
+const poseStride = (n: number) => header + n * body
 const readBearing = (value: number) => Number.isNaN(value) ? undefined : value
 const absent = 255
 const actions: Action[] = ['scan','chase','receive','carry','pass','shoot','support','cover','press','hold']
@@ -25,7 +26,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
   if (!Number.isSafeInteger(size) || size < 1) throw new RangeError('Invalid recording size.')
   const last = config.halfSeconds * 2 * TICK_HZ
   const roster = config.teams.flatMap(t => t.plan.roles)
-  const n = roster.length, stride = header + n * body
+  const n = roster.length, stride = poseStride(n)
   const identities = new Map<string, number>()
   let views: Belief[] = []
   // One generator, one set of live minds, coaches, motor and referee for the
@@ -164,9 +165,15 @@ export class Archive {
     return this.packets[Math.floor(tick / this.packets[0].count)]
   }
 
+  // Camera history only needs the ball, without decoding the whole team.
+  ballX(tick: number) {
+    const { poses, first } = this.packet(tick)
+    return poses[(tick - first) * poseStride(this.roster.length)]
+  }
+
   frame(tick: number): Picture {
     const { poses: a, first } = this.packet(tick)
-    let i = (tick - first) * (header + this.roster.length * body)
+    let i = (tick - first) * poseStride(this.roster.length)
     const ball = { x: a[i++], y: a[i++], z: a[i++] }
     const score: [number, number] = [a[i++], a[i++]]
     const period = a[i++]
@@ -209,7 +216,7 @@ export class Archive {
     if (!this.roster[index]) throw new RangeError('Unknown player.')
     const row = packet.rows[tick - first] * n + index
     const i = row * mind
-    const pose = (tick - first) * (header + n * body)
+    const pose = (tick - first) * poseStride(n)
     const ball = a[i+8] < 0 ? undefined : { age: a[i+8], x: a[i+9], y: a[i+10], vx: a[i+11], vy: a[i+12] }
     return { tick, row, i, packet, pose, period: poses[pose + header - 1], ball }
   }
