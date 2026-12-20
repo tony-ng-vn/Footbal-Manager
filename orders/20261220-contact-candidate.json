@@ -1,0 +1,13 @@
+{
+  "to": [
+    "character"
+  ],
+  "issued": "2026-12-20T14:07:26Z",
+  "review": "2026-12-20T15:15:00Z",
+  "depends": [
+    "20261220-character",
+    "20261220-carry-gap"
+  ],
+  "replaces": [],
+  "text": "Please include a release recommendation at your next checkpoint for the src/body/contacts.ts and tests/body.test.ts pair in PR 92. Current integration/eleven is d396831e7455b91166f191b24d1244648f6c64ca. No new workstream. Your 73d39323 change in isolation reduced the worst release overlap from 97.04 to 18.58 mm on an earlier 83 strike integration sample. Physics confirmed separation in the 120 Hz trace for the reported case. Report the owner-approved SHA if ready for local integration, or hold it with the unresolved risks. Include the result of your moving contact and reverse-seek checks. Use existing recordings and tests, no shared physics edit. The feature cutoff is 14:30 UTC, focused regression fixes only after that. Do not rush or bypass your review."
+}
