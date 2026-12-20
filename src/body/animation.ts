@@ -43,7 +43,7 @@ function aim(bone: Bone, child: Bone, goal: Vector3) {
 
 // Two-link IK in world space. Retain the captured bend plane and the foot
 // orientation, including heel strike and toe roll. No changes to the root.
-function reach(joints: Record<string,Bone>, side: Side, goal: Vector3, yaw: number, swing: number) {
+function reach(joints: Record<string,Bone>, side: Side, goal: Vector3, yaw: number, swing: number, guard: number) {
   const hip = joints[side+'UpLeg'], knee = joints[side+'Leg'], foot = joints[side+'Foot']
   if (!yaw && c.setFromMatrixPosition(foot.matrixWorld).distanceToSquared(goal)<1e-9) return
   ankle.setFromRotationMatrix(foot.matrixWorld).premultiply(delta.setFromAxisAngle(Y,-yaw))
@@ -67,6 +67,8 @@ function reach(joints: Record<string,Bone>, side: Side, goal: Vector3, yaw: numb
   // the old knee as a pole on the new axis can invert a near-straight leg.
   pole.subVectors(b,a).addScaledVector(source,-pole.dot(source))
   pole.applyQuaternion(delta.setFromUnitVectors(source,axis))
+  // Track each knee over the wider foot without turning the planted boot.
+  if (guard) pole.applyAxisAngle(axis, (side==='Left' ? -.23 : .23)*guard)
   limited.copy(a).addScaledVector(axis,length)
   bend(a,axis,length,upper,lower,pole)
   aim(hip,knee,pole)
@@ -153,15 +155,25 @@ export class Animator {
 
     const { Hips, Spine1, Spine2, Head, LeftArm, RightArm } = this.joints
     const drive = p.swingTurn === undefined ? 0 : p.weights.Kick
-    const brace = (p.brace ?? 0)*(1-drive)
+    const guard = (p.guard ?? 0)*(1-drive)
+    const brace = Math.max(guard,(p.brace ?? 0)*(1-drive))
     const load = p.support?.weight ?? 0
     if (drive || brace || load) {
       const swing = p.swingTurn ?? 0
       const shift = load*(p.support?.foot===1 ? -1 : 1)
       Hips.position.x += .024*shift
       Hips.position.y -= .047*brace
+      if (guard) {
+        Hips.position.y -= .048*guard
+        Hips.position.z -= .036*guard
+        LeftArm.rotateX(-.34*guard)
+        RightArm.rotateX(-.34*guard)
+        this.joints.LeftForeArm.rotateX(-.28*guard)
+        this.joints.RightForeArm.rotateX(-.28*guard)
+        Head.rotateX(-.15*guard)
+      }
       Hips.rotateY(-.22*swing)
-      Spine1.rotateX(.16*brace+.12*drive)
+      Spine1.rotateX(.16*brace+.12*drive+.14*guard)
       Spine2.rotateY(.29*swing)
       Spine2.rotateZ(-.09*shift)
       LeftArm.rotateZ(.26*brace+.11*drive)
@@ -220,7 +232,7 @@ export class Animator {
     }
     for (const [i,side] of sides.entries()) {
       const swing = (i===0)===left ? Math.min(1,3*drive,p.boots[i].clearance/.025) : 0
-      reach(this.joints,side,targets[i],p.boots[i].yaw,swing)
+      reach(this.joints,side,targets[i],p.boots[i].yaw,swing,guard)
     }
   }
 

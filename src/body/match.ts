@@ -1,7 +1,7 @@
 // Match Lab renderer. The recorded snapshots remain authoritative.
 // Integrate stride phase once per snapshot instead of once per display frame,
 // so jumping to a tick produces the same pose as playing through it.
-import { Group, Vector3, type Camera } from 'three'
+import { Group, MathUtils, Vector3, type Camera } from 'three'
 import { TICK_HZ, type Frame, type Player } from '../types.ts'
 import type { Belief, Boot, Intent } from '../small-match/model.ts'
 import { contacts, leftFooted, type Impacts, type MatchPose } from './contacts.ts'
@@ -11,17 +11,28 @@ import { ready } from './detail.ts'
 import { Wardrobe, kits, type Colours, type Look } from './footballer.ts'
 import { actions, loadMovements, type Movements } from './movement.ts'
 
-type Observation = Frame & { intents?: Intent[], beliefs?: Belief[] }
+type Observation = Frame & { intents?: Intent[], beliefs?: Pick<Belief,'self'|'gaze'|'ball'>[] }
+
+// A keeper can set when facing nearby play. Ease out on the run, when
+// turning away, or with the ball already at the feet.
+function readiness(p: Player, speed: number, seen: Belief['ball']) {
+  if (!seen) return 0
+  const x = seen.x-p.x, y = seen.y-p.y, distance = Math.hypot(x,y)
+  const ahead = x*Math.cos(p.facing)+y*Math.sin(p.facing)
+  return MathUtils.smoothstep(ahead,.9,3)*(1-MathUtils.smoothstep(distance,10,21))
+    *(1-MathUtils.smoothstep(speed,.35,2.7))
+}
 
 function strip(m: Movements, frames: Observation[], player: Player, loop: boolean) {
   const state = initialWorld(m).player
-  let phase = player.number*.382, brace = 0
+  let phase = player.number*.382, brace = 0, stance = 0, spread = 0
   const dt = 1/TICK_HZ
   const keys = frames.map((frame,i)=>{
     const n = frame.players.findIndex(p=>p.id===player.id)
     const p = frame.players[n]
     const next = frames[i+1]?.players.find(q=>q.id===p.id) ?? (loop ? player : p)
     const belief = frame.beliefs?.find(b=>b.self.id===p.id)
+    const seen = belief?.ball && belief.ball.age<=.25 ? belief.ball : undefined
     const intent = frame.intents?.[n]
     state.facing = p.facing
     state.vx = (next.x-p.x)/dt
@@ -35,11 +46,19 @@ function strip(m: Movements, frames: Observation[], player: Player, loop: boolea
     const ready = intent && (intent.swing>0 || ['cover','press','receive'].includes(intent.action))
     const set = Math.max(braking,ready ? .88 : 0)*Math.max(0,1-state.speed/4)
     brace += (set-brace)*(set>brace ? .42 : .22)
+    if (p.keeper) {
+      const target = readiness(p,state.speed,seen)
+      stance += (target-stance)*(target>stance ? .32 : .18)
+      if (stance<.001) stance = 0
+      // Two short steps widen the base. Keep time on the observation grid
+      // so camera changes and reverse seeks reproduce the same foot lift.
+      spread = MathUtils.clamp(spread+(stance>.5 ? 1 : -1)*dt/.4,0,1)
+    }
     gait(m,state,true,dt)
     const forward = state.vx*Math.cos(p.facing)+state.vy*Math.sin(p.facing)
     const cycles = state.cadence*dt*(forward<-.7*state.speed?-1:1)
     const key = {phase,cycles,speed:state.speed,turnRate:state.turnRate,weights:{...state.weights},
-      brace,gaze:belief?.gaze,seen:belief?.ball}
+      brace,stance,spread,gaze:belief?.gaze,seen}
     phase += cycles
     return key
   })
@@ -112,6 +131,8 @@ export async function matchPlayers(colours?: MatchKits) {
       const phase = boot ? boot.phase/(2*Math.PI)+middle
         : k.phase+Math.floor(time/keys.length)*total+k.cycles*t
       Object.assign(state,{x:p.x,y:p.y,facing:p.facing,speed:p.speed??k.speed,
+        guard:k.stance+t*(next.stance-k.stance),
+        spread:k.spread+t*(next.spread-k.spread),
         brace:k.brace+t*(next.brace-k.brace),turnRate:k.turnRate+t*(next.turnRate-k.turnRate),
         gaze:k.gaze===undefined ? undefined : k.gaze+t*wrap((next.gaze ?? k.gaze)-k.gaze),
         phase:phase-Math.floor(phase),idle:(time/TICK_HZ+p.number*.25)%motion.tracks.Idle.duration,
@@ -127,8 +148,7 @@ export async function matchPlayers(colours?: MatchKits) {
       actor.mesh.geometry = wardrobe.shape(hair,detail)
       // Only the scripted preview has no perception layer. A match uses
       // the player's own recorded bearing or their last fresh observation.
-      const seen = k.seen && k.seen.age<=.25 ? k.seen : undefined
-      actor.pose(state,reach ? seen : frame.ball,left)
+      actor.pose(state,reach ? k.seen : frame.ball,left)
     }
   }
   return {group,prepare,update}
