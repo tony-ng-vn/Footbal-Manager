@@ -6,7 +6,11 @@ import { contactDistance } from '../../src/small-match/model.ts'
 import { cos,sin } from '../../src/small-match/angles.ts'
 import { motor } from '../../src/small-match/movement.ts'
 
-const back = .11, front = .54
+// Test scales from a fitted kick and the reach screen. back/end are
+// distances from the runner to the disc centre, independent of ball size.
+export const limits = { back:.11, end:.59, drive:110, brake:130, speed:8.9 }
+const { back, drive, brake, speed } = limits
+const front = .54
 const clamp = (x,limit) => Math.max(-limit,Math.min(limit,x))
 
 // Speed that can stop before crossing the endpoint, allowing a discrete
@@ -28,9 +32,9 @@ function advance(s,goal,limit,accel,brake) {
 function approaching(p,q,forward,mode) {
   if (mode==='stroke') return true
   const midpoint = (front-back)/2
-  const relative = Math.min(8.9,Math.sqrt(2*110*midpoint),q.swing-forward)
+  const relative = Math.min(speed,Math.sqrt(2*drive*midpoint),q.swing-forward)
   if (relative<=0) return mode==='reach'
-  const duration = midpoint/relative + .5*relative/110
+  const duration = midpoint/relative + .5*relative/drive
   if (mode==='reach') {
     // At the end of acceleration, could the effective disc meet the
     // intended stance? Do not require the root to reach the spot first.
@@ -43,10 +47,13 @@ function approaching(p,q,forward,mode) {
   return Math.hypot(q.target.x-p.x-p.vx*along,q.target.y-p.y-p.vy*along)<=RADIUS
 }
 
-export function stroke(legs,mode,states = new Map(),end = front) {
+export function stroke(legs,mode,states = new Map(),end = front,approach) {
   const move = motor(legs)
   return (players,intents,...pitch) => {
-    const boots = move(players,intents,...pitch)
+    // An optional run-up changes only the destination used to steer.
+    // The swing still aims for the stance that was actually requested.
+    const run = approach ? intents.map((q,i)=>approach.steer(q,players[i],legs.get(players[i].id))) : intents
+    const boots = move(players,run,...pitch)
     for (const [i,p] of players.entries()) {
       const boot = boots[i], q = intents[i]
       const ready = legs.get(p.id).preparationSteps
@@ -69,21 +76,29 @@ export function stroke(legs,mode,states = new Map(),end = front) {
       if (s.stage==='drive' && (!q.swing || !prepared)) s.stage = 'brake'
       if (s.stage==='draw') {
         const drawn = advance(s,back,3.3,60,60)
-        if (drawn && ready && prepared>0 && approaching(p,q,forward,mode==='damped'?'reach':mode)) {
+        // During wind-down the reserve can be positive and still too
+        // small to extend the leg relative to the approaching runner.
+        const threshold = approach?.waitForDrive ? Math.max(0,forward) : 0
+        if (drawn && ready && prepared>threshold && approaching(p,q,forward,mode==='damped'?'reach':mode)) {
           s.stage = 'drive'
         }
       } else if (s.stage==='drive') {
-        const pace = Math.min(8.9,Math.max(0,prepared-forward))
-        if (advance(s,end,pace,110,130)) s.stage = 'return'
+        const pace = Math.min(speed,Math.max(0,prepared-forward))
+        if (advance(s,end,pace,drive,brake)) s.stage = 'return'
       } else if (s.stage==='brake') {
-        advance(s,end,0,110,130)
+        advance(s,end,0,drive,brake)
         if (s.speed===0) s.stage = 'return'
-      } else if (advance(s,OFFSET,3.3,60,60) && q.swing===0) {
+      } else if (advance(s,OFFSET,3.3,60,60) && (q.swing===0 || s.released)) {
         states.delete(p.id)
       }
       // A cancelled request can only spend existing forward momentum.
       // Preserve the shared motor's wind-down and the solver's spent gate.
       if ((s.stage==='drive' || s.stage==='brake') && s.speed>0) boot.swing = prepared
+      // The player can release and ask again before the return has ended.
+      // Remember only the zero-command, zero-output condition used by
+      // the solver. No queued kick. A new draw still needs a live request
+      // after the foot has stopped at neutral.
+      if (approach?.rememberRelease && !q.swing && !boot.swing) s.released = true
       boot.x += (s.reach-OFFSET)*x
       boot.y += (s.reach-OFFSET)*y
       if (mode==='damped') {

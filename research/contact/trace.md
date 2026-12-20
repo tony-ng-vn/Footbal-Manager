@@ -109,3 +109,14 @@ Repeat the commands above on [18d3067](https://github.com/tony-ng-vn/Footbal-Man
 Display gaps were +0.064 mm at 42 event 95 and +2.482 mm at 1002 event 3. At the solver height they were −0.715 and +2.082 mm. The largest display separation was 1002 event 13 and the deepest overlap was 42 event 59. The +0.25 and +1.50 m offset attempts stayed clear by 223.2 and 1225.5 mm over 457 samples each.
 
 The maximum visible separation fell but **155 of 185** contacts never produced a measured display overlap, up from **87**. The overlap test counts zero or negative values before rounding. Even a hairline positive gap fails it, and an 8.33 ms sampling interval can skip a glance. All reverse seeks repeated. Both physical traces were byte-identical to the earlier build. The powered velocity discrepancy persists.
+
+## After PR 79
+
+On [bc2266b](https://github.com/tony-ng-vn/Footbal-Manager/tree/bc2266b) compared with [85bff68](https://github.com/tony-ng-vn/Footbal-Manager/tree/85bff68), first check that both adapters still pass the ordered events and the same 110 mm stage radius. The two physical trace files and their CSVs repeated byte for byte. All 185 signed gaps at impact repeated too.
+
+| Actual mesh against sphere at | Absolute median | Deepest overlap | Widest separation | Overlaps at impact |
+|---|---:|---:|---:|---:|
+| Displayed height | 1.375 mm | −0.715 mm | +4.834 mm | 18 |
+| Recorded solver height | 1.313 mm | −0.715 mm | +4.834 mm | 26 |
+
+The number with no sampled display overlap within ±150 ms fell from 158 to 156. The only changed lags were for the same runner at seed 42 events 80 and 81, a touch at 36.231982 s and a strike at 36.253755 s. The newly measured overlaps were one sample after and one before respectively. These windows overlap, so the counts cannot establish two distinct visual contacts. The two offset attempts stayed clear by 226.0 and 1225.5 mm. Event 95 and 1002/3 retain the distances above. See [the separate speed check](feasibility.md) for what the physical motor could deliver.

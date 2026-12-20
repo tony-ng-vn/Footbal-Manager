@@ -10,6 +10,10 @@ The [audit](evidence.md) describes the different controllers. [Protocol](protoco
 
 [The independent stroke experiment](stroke.md) makes the effective foot move at the velocity used in the impact. It removed the discrepancy and exposed a loss of power and direction. The experiment stays outside gameplay.
 
+[Can timing alone supply the speed?](feasibility.md) checks acceleration before contact and stopping room on a miss. Twelve of fourteen shots exceeded the available stroke even at the best contact position.
+
+[The run-up](runup.md) tests whether the runner can supply some of the missing speed. Check the effect on support, overrun, direction and reception under pressure before drawing conclusions from the faster ball.
+
 [Making room](clearance.md) tests whether anticipating a collision can keep a runner on the field. A sidestep that helps on empty ground can cost a player the first touch.
 
 [Support and swing](support.md) compares the actual Body Lab and match motors at the same speeds. It also checks how far a planted leg could reach, allowing the ankle to move as the shoe rolls.
