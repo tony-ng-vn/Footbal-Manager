@@ -37,7 +37,7 @@ export function choosePair(values:number[], weights = prior, started?:number, si
   return pair
 }
 
-export function reader(model:Model, evidence:Evidence, mode:Mode) {
+export function reader(model:Model, evidence:Evidence | ((bin:number) => number[] | undefined), mode:Mode) {
   const state = { opening:-1, last:-1, changes:0, looks:0 }
   let values:number[], change:ReturnType<typeof track>
   const read:Reader = (seen,tick) => {
@@ -50,7 +50,8 @@ export function reader(model:Model, evidence:Evidence, mode:Mode) {
     const first = Math.floor(state.opening / size)
     if (tick < cue) return first
     if (mode === 'continuous' || (mode === 'update' && tick === cue)) {
-      const weights = evidence[tick-cue]?.[change(seen)] ?? prior
+      const bin = change(seen)
+      const weights = (typeof evidence === 'function' ? evidence(bin) : evidence[tick-cue]?.[bin]) ?? prior
       const next = choosePair(values,weights,first)
       state.changes += +(state.last !== next)
       state.looks++
