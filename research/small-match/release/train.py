@@ -1,5 +1,7 @@
 """Train from real forks of the 3v3 engine. Only differences teach a preference."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+from itertools import groupby
 import json
 from pathlib import Path
 import subprocess
@@ -24,6 +26,8 @@ def records(paths):
                 if seed in raw:
                     raise ValueError(f'Duplicate seed {seed}')
                 raw[seed] = line
+    if not raw:
+        return {}
     result = subprocess.run(['node', str(LAB / 'inputs.ts')], input=b''.join(raw.values()),
                             stdout=subprocess.PIPE, check=True)
     games = [json.loads(s) for s in result.stdout.splitlines()]
@@ -51,11 +55,39 @@ def export(model):
         dict(w=layer.weight.tolist(), b=layer.bias.tolist()) for layer in model if isinstance(layer, nn.Linear)])
 
 
-def train(folder):
+def collect(folder, data, seeds):
+    """Fill one round from missing openings, using two CPU workers at most."""
+    missing = sorted(set(seeds) - data.keys())
+    if not missing:
+        return
+
+    def sample(group):
+        first, count = group[0], len(group)
+        path = folder / f'train-batch-{first}-{count}.jsonl'
+        with path.with_suffix('.tmp').open('wb') as dest:
+            subprocess.run(['node', str(LAB / 'sample.ts'), str(first), str(count),
+                            'go', 'delay', 'reconsider'], stdout=dest, check=True)
+        path.with_suffix('.tmp').replace(path)
+        return path
+
+    blocks = [[seed for _, seed in group]
+              for _, group in groupby(enumerate(missing), key=lambda p: p[1] - p[0])]
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        generated = records(list(workers.map(sample, blocks)))
+    if sorted(generated) != missing:
+        raise ValueError('Incomplete practice round')
+    data.update(generated)
+
+
+def train(folder, rounds=None):
+    folder.mkdir(exist_ok=True, parents=True)
     data = records(sorted(folder.glob('train-*.jsonl')))
     if set(data).difference(ORDER):
         raise ValueError('Unexpected training seed')
     count = next((i for i, s in enumerate(ORDER) if s not in data), len(ORDER)) // 16 * 16
+    if rounds is not None:
+        count = rounds * 16
+        collect(folder, data, ORDER[:16])
     if count == 0:
         raise ValueError('Need at least 16 complete practice games')
     x, _, body = examples(data, ORDER[:16])
@@ -66,12 +98,17 @@ def train(folder):
     if saved.exists():
         previous = torch.load(saved, map_location='cpu', weights_only=True)
         history = previous['history']
+        old_x, old_y, _ = examples(data, ORDER[:len(history) * 16])
+        if 'inputs' in previous and not (torch.equal(old_x, previous['inputs']) and
+                                         torch.equal(old_y, previous['outcomes'])):
+            raise ValueError('Saved observations or outcomes changed. Use a fresh output folder.')
         for n, m in models.items():
             m.load_state_dict(previous['models'][n])
             opts[n].load_state_dict(previous['opts'][n])
     if count < len(history) * 16:
         raise ValueError('Restore the original practice games before resuming')
     for n_games in range(16 * (len(history) + 1), count + 1, 16):
+        collect(folder, data, ORDER[n_games-16:n_games])
         x, y, _ = examples(data, ORDER[:n_games])
         # Each informative decision has two winning/losing pairs with three options.
         row, win, loss = (y[:, :, None] > y[:, None, :]).nonzero(as_tuple=True)
@@ -95,11 +132,11 @@ def train(folder):
                 stats['models'][name] = dict(loss=value.item(), direct=int(y.gather(1, selected[:, None]).sum()),
                                             choices=selected.bincount(minlength=3).tolist())
         history.append(stats)
-        torch.save(dict(history=history, models={n: m.state_dict() for n, m in models.items()},
+        (folder / f'round-{n_games:03}.json').write_text(json.dumps({n: export(m) for n, m in models.items()}))
+        torch.save(dict(history=history, inputs=x, outcomes=y, models={n: m.state_dict() for n, m in models.items()},
                         opts={n: opt.state_dict() for n, opt in opts.items()}), saved.with_suffix('.tmp'))
         saved.with_suffix('.tmp').replace(saved)
         print(json.dumps(stats), flush=True)
-        (folder / f'round-{n_games:03}.json').write_text(json.dumps({n: export(m) for n, m in models.items()}))
     (folder / 'history.json').write_text(json.dumps(history, indent=2) + '\n')
 
 
@@ -137,5 +174,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('command', choices=['train', 'select'])
     parser.add_argument('folder', type=Path, nargs='?', default=Path('artifacts/release'))
+    parser.add_argument('--rounds', type=int, choices=range(1, 28),
+                        help='Generate missing practice games and continue until this round')
     args = parser.parse_args()
-    (train if args.command == 'train' else select)(args.folder)
+    if args.command == 'train':
+        train(args.folder, args.rounds)
+    else:
+        select(args.folder)
