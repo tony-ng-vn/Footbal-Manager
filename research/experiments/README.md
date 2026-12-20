@@ -47,4 +47,30 @@ Only actual control of the pass counts in evaluation.
 Start with validation only on 800 openings from 271000.
 Continue to 700000 through 703999 only if the selected change model beats the strongest absolute model on selection receptions and rescues more passes than it costs on validation.
 Otherwise keep these final seeds closed.
-This gate is a reason to spend more simulation time, not evidence of transfer.
+Passing this check would justify a larger test.
+
+All six networks recovered zero passes and lost zero on selection, tying at 286 of 400.
+The absolute models delayed 3, 14 and 59 times, and the change models delayed 23, 25 and 21 times.
+All six began immediately on every one of the 23 misses that some delay would have rescued.
+The first control won the tie and matched immediate play at 573 of 800 on validation.
+The frozen forecast rescued 24 and lost 10 there.
+The change model failed the continuation rule, so we did not open either final group.
+
+## Learning from a demonstration
+
+Can the same small opening predictor learn to wait on useful plays by copying the frozen forecast's first plan?
+The [imitation study](imitation.json) compares direct outcome labels with a single demonstrated choice per opening, encoded as one positive target and ten negatives.
+Use the forecast's first sighting only.
+Do not use its later revisions or the outcome to construct the demonstration.
+The demonstrator already learned from multiple opponent reactions, so imitation inherits that extra training history.
+Measure actual receptions, not just agreement with the demonstrator.
+
+Give both conditions the original 4,000 practice and 800 selection openings, 16 hidden units and 40 epochs.
+Match initialization and shuffled opening order for seeds 17, 41 and 73.
+Use the pilot's selection rule with direct controls first.
+Inspect how many recoverable misses drew a delay on selection.
+Freeze the winner before 1,600 independent validation openings from 275000.
+Continue to 710000 through 716999 only when imitation wins on selection, beats its paired direct control on receptions for at least two seeds, and rescues more passes than it costs on validation.
+Otherwise stop at validation.
+An opening policy has eleven known alternatives per practice play.
+Exploring those same alternatives again with reinforcement learning adds no observations to this comparison.
