@@ -30,7 +30,7 @@ function beyond(a: number, b: number, line: number) {
 }
 
 // Race the two whole-ball crossings along the same short chord as boot contacts.
-// Posts and crossbar bound the opening but do not model rebound in this game.
+// A physical collision can precede this crossing and change the path.
 export function firstExit(a: Vec, b: Vec, last: Team): Exit | undefined {
   const goalLine = beyond(a.x, b.x, end)
   const touchline = beyond(a.y, b.y, side)
