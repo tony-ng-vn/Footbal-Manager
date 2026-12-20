@@ -1,0 +1,77 @@
+import { DT, MASS, type Ball } from '../physics/types.ts'
+import { contactDistance, type Boot, type Point } from './model.ts'
+
+// One effective boot per runner. Keep its displacement from the motor target
+// in the physical state, so resuming a replay also resumes a loaded ankle.
+export type Ankles = Map<number, Point>
+export const give = .002 // metres of compliance around a sustained contact
+export const bootHeight = .12
+// Two facing runners 64 cm apart can each fold a 40 cm reach back to 11 cm.
+// A 6 m/s run plus a 6 rad/s turn at that reach sweeps at most 8.4 m/s.
+const range = .29, deflectionSpeed = 8.4
+const recoverySpeed = .65, recoveryRate = 15
+const footMass = 2.5 // same effective mass as physics/strike.ts
+
+export function recover(ankles: Ankles, feet: Boot[], ball: Ball, before: Boot[]) {
+  const p = ball.position
+  for (const [i, offset] of ankles) {
+    const d = Math.hypot(offset.x, offset.y)
+    // A return spring must not hammer a ball that's still pinned.
+    const loaded = p.z <= bootHeight && Math.hypot(before[i].x - p.x, before[i].y - p.y) <= contactDistance + .00001
+    const left = loaded ? 1 : Math.max(0, 1 - Math.min(recoveryRate * DT, recoverySpeed * DT / d))
+    if (d * left < .0001) {
+      ankles.delete(i)
+      continue
+    }
+    offset.x *= left
+    offset.y *= left
+    const b = feet[i]
+    feet[i] = { ...b, x: b.x + offset.x, y: b.y + offset.y }
+  }
+}
+
+function limited(offset: Point, dx: number, dy: number) {
+  const x = offset.x + dx, y = offset.y + dy
+  const scale = Math.min(1, range / Math.hypot(x, y))
+  return { x: x * scale, y: y * scale }
+}
+
+// When the commanded path cannot fit, yield the foot. Never move the ball
+// to manufacture separation. The contact solver already applied the impulse.
+export function yieldToBall(ankles: Ankles, feet: Boot[], { position: p }: Ball) {
+  if (p.z > bootHeight) return
+  for (const [i, b] of feet.entries()) {
+    const x = b.x - p.x, y = b.y - p.y
+    if (x*x + y*y >= (contactDistance - give) ** 2) continue
+    const d = Math.hypot(x, y)
+    if (!d) continue
+    const k = Math.min(deflectionSpeed * DT, contactDistance - give - d) / d
+    const offset = ankles.get(i) ?? { x: 0, y: 0 }
+    const next = limited(offset, x * k, y * k)
+    feet[i] = { ...b, x: b.x + next.x - offset.x, y: b.y + next.y - offset.y }
+    ankles.set(i, next)
+  }
+}
+
+// For a rebound in this same interval, use the equal and opposite impulse
+// on the boot. Pivot the remaining sweep about the instant of impact. A
+// powered swing can absorb recoil before it pushes the leg back.
+export function recoil(start: Boot[], end: Boot[], offset: Point | undefined, t: number, i: number,
+  change: Point, normal: Point, swing?: Point) {
+  const h = (1 - t) * DT
+  if (h <= 1e-9) return
+  const a = start[i], b = end[i]
+  let vx = -change.x * MASS / footMass, vy = -change.y * MASS / footMass
+  if (swing) {
+    const dx = (b.x - a.x) / DT, dy = (b.y - a.y) / DT
+    const back = Math.min(0, (swing.x + vx - dx) * normal.x + (swing.y + vy - dy) * normal.y)
+    vx = back * normal.x
+    vy = back * normal.y
+  }
+  if (!vx && !vy) return
+  offset ??= { x: 0, y: 0 }
+  const next = limited(offset, vx * h, vy * h)
+  const x = next.x - offset.x, y = next.y - offset.y
+  start[i] = { ...a, x: a.x - x * t / (1 - t), y: a.y - y * t / (1 - t) }
+  end[i] = { ...b, x: b.x + x, y: b.y + y }
+}

@@ -1,9 +1,11 @@
 import { sin, cos } from '../angles.ts'
-import { advance } from '../../physics/motion.ts'
+import { advance } from '../turf.ts'
 import { magnitude } from '../../physics/shot.ts'
 import { impact } from '../../physics/strike.ts'
 import { DT, type Ball, type Environment } from '../../physics/types.ts'
 import { contactDistance, field, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
+import { bootHeight, give, recoil, type Ankles } from '../ankle.ts'
+import { coupled, passive, type Constraint } from './compression.ts'
 import { firstExit, type Exit } from './boundary.ts'
 
 const turf: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
@@ -15,7 +17,7 @@ type Contact = {
   speed: number
 }
 type Step = { ball: Ball, contacts: Contact[], exit?: Exit }
-type Feet = { start: Boot[], end: Boot[], spent: Set<number> }
+type Feet = { start: Boot[], end: Boot[], spent: Set<number>, ankles?: Ankles }
 
 function travel(ball: Ball, duration: number) {
   const next = { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
@@ -41,33 +43,70 @@ function inward(spot: Point, velocity: Point) {
     (Math.abs(spot.y) < field.width / 2 || spot.y * velocity.y < 0)
 }
 
+type Hit = { ball: Ball, constraints: Constraint[] }
+
+// A foot resting against the ball need not be closing until another impulse
+// drives the ball into it. Keep the small compliance band only for a foot
+// already loaded in this interval, never for a new kick.
+function supports(constraints: Constraint[], { position: p }: Ball, t: number, start: Boot[], end: Boot[],
+  contacts: Contact[]) {
+  for (let i = 0; i < start.length; i++) {
+    if (constraints.some(c => c.index === i)) continue
+    const dx = end[i].x - start[i].x, dy = end[i].y - start[i].y
+    const x = p.x - start[i].x - t * dx, y = p.y - start[i].y - t * dy
+    const d = Math.hypot(x, y)
+    if (d > contactDistance + (contacts.some(c => c.index === i) ? give : 1e-9) || d < 1e-10) continue
+    constraints.push({ index: i, strike: false,
+      foot: { x: dx / DT, y: dy / DT, z: 0 }, normal: { x: x / d, y: y / d, z: 0 } })
+  }
+}
+
+function resolve(hit: Hit, incident: Ball, players: Runner[]) {
+  const { ball, constraints } = hit
+  if (constraints.length > 1) {
+    const joint = coupled(incident, constraints)
+    // Credit the largest impulse last for boundary decisions. Equal impulses
+    // use stable player IDs. Event order has no effect on the solved motion.
+    const impulses = joint.changes.map(c => ({ ...c, strength: Math.hypot(c.change.x, c.change.y, c.change.z) }))
+      .filter(p => p.strength > 1e-6)
+      .sort((a, b) => a.strength - b.strength || (players[a.index].id < players[b.index].id ? -1 : 1))
+    if (impulses.length) return { ball: joint.ball, impulses }
+  }
+  const change = { x: ball.velocity.x - incident.velocity.x, y: ball.velocity.y - incident.velocity.y }
+  return { ball, impulses: [{ ...constraints[0], change }] }
+}
+
 // A sweep ends at the first real impulse or line crossing. After an impulse,
 // retest the remaining path, including other boots, before accepting any exit.
-export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { start, end, spent }: Feet,
+export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { start, end, spent, ankles }: Feet,
   last: Team, restart?: Restart): Step {
   // One powered impact per continuous motor swing. A pinned ball can rebound
   // onto the same foot, but that boot must recover before it can strike again.
-  for (const i of spent) if (end[i].swing === 0) spent.delete(i)
+  // Brief loss of alignment or support can put swing speed through zero
+  // while the same command is still winding up. Require a released request.
+  for (const i of spent) if (end[i].swing === 0 && intents[i].swing === 0) spent.delete(i)
   const contacts: Contact[] = []
-  let elapsed = 0
+  let elapsed = 0, impacts = 0
   while (elapsed < 1) {
     const remaining = 1 - elapsed
     const free = restart ? ball : travel(ball, remaining * DT)
     const a = ball.position, b = free.position
     const exit = firstExit(a, b, last)
-    let first = exit?.fraction ?? Infinity
-    let hit: { ball: Ball, index: number, strike: boolean } | undefined
+    const limit = exit?.fraction ?? Infinity
+    let first = limit
+    let hit: Hit | undefined
     for (let i = 0; i < players.length; i++) {
       const p = players[i], command = intents[i], boot = end[i]
       if (restart && (p.id !== restart.taker || command.swing <= 0)) continue
-      // One impulse per boot per substep bounds even a ball pinched between feet.
-      if (contacts.some(c => c.index === i)) continue
+      // Retest a returning ball after another contact. Never apply the
+      // same impulse twice at a single instant.
+      if (contacts.some(c => c.index === i && c.fraction >= elapsed - 1e-10)) continue
       const dx = boot.x - start[i].x, dy = boot.y - start[i].y
       const x = a.x - start[i].x - elapsed * dx, y = a.y - start[i].y - elapsed * dy
       const u = approach(x, y, b.x - a.x - remaining * dx, b.y - a.y - remaining * dy)
-      if (u > 1 || u >= first) continue
+      if (u > 1 || u >= limit || u > first + 1e-9) continue
       const at = travel(ball, u * remaining * DT)
-      if (at.position.z > .12) continue
+      if (at.position.z > bootHeight) continue
       const t = elapsed + u * remaining
       const nx = at.position.x - start[i].x - t * dx, ny = at.position.y - start[i].y - t * dy
       const distance = Math.hypot(nx, ny)
@@ -81,19 +120,14 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
         normal.x * fx + normal.y * fy >= cos(.6)
       if (restart && !strike) continue
       const swing = Math.min(12, boot.swing)
-      const touched = strike
-        ? impact(at, { x: swing * fx, y: swing * fy, z: 0 }, normal)
-        : impact(at, { x: dx / DT, y: dy / DT, z: 0 }, normal, .31, .08)
+      const foot = strike ? { x: swing * fx, y: swing * fy, z: 0 } : { x: dx / DT, y: dy / DT, z: 0 }
+      if ((foot.x - at.velocity.x) * normal.x + (foot.y - at.velocity.y) * normal.y < 1e-6) continue
+      const touched = strike ? impact(at, foot, normal) : impact(at, foot, normal, passive.rebound, passive.friction)
       if (!touched || (restart && !inward(restart.spot, at.velocity))) continue
-      // Three-component slip norms can differ in their last bit between
-      // runtimes. Commit the impulse once at single precision.
-      for (const v of [at.velocity, at.spin]) {
-        v.x = Math.fround(v.x)
-        v.y = Math.fround(v.y)
-        v.z = Math.fround(v.z)
-      }
-      first = u
-      hit = { ball: at, index: i, strike }
+      const constraint = { index: i, strike, foot, normal }
+      if (!hit || u < first - 1e-9) hit = { ball: at, constraints: [constraint] }
+      else hit.constraints.push(constraint)
+      first = Math.min(first, u)
     }
     if (!hit) {
       if (!exit) return { ball: free, contacts }
@@ -104,14 +138,31 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       exit.fraction = elapsed + remaining * exit.fraction
       return { ball: at, contacts, exit }
     }
+    if (++impacts > 24) throw new Error('Boot contact did not converge within the physics step')
+    const incident = travel(ball, first * remaining * DT)
     elapsed += remaining * first
-    ball = hit.ball
-    if (hit.strike) spent.add(hit.index)
-    last = players[hit.index].team
-    restart = undefined
-    const { x, y } = ball.position
-    contacts.push({ index: hit.index, fraction: elapsed, kind: hit.strike ? 'strike' : 'touch',
-      position: { x, y }, speed: Math.fround(magnitude(ball.velocity)) })
+    if (!restart) supports(hit.constraints, incident, elapsed, start, end, contacts)
+    const resolved = resolve(hit, incident, players)
+    ball = resolved.ball
+    // Commit each impulse once at single precision for replay across runtimes.
+    for (const v of [ball.velocity, ball.spin]) {
+      v.x = Math.fround(v.x)
+      v.y = Math.fround(v.y)
+      v.z = Math.fround(v.z)
+    }
+    // Use private trajectories for substep rebounds. Only the displacement
+    // needed to clear the ball at the endpoint persists into the next step.
+    start = start.slice()
+    end = end.slice()
+    for (const { index, strike, normal, foot, change } of resolved.impulses) {
+      recoil(start, end, ankles?.get(index), elapsed, index, change, normal, strike ? foot : undefined)
+      if (strike) spent.add(index)
+      last = players[index].team
+      restart = undefined
+      const { x, y } = ball.position
+      contacts.push({ index, fraction: elapsed, kind: strike ? 'strike' : 'touch',
+        position: { x, y }, speed: Math.fround(magnitude(ball.velocity)) })
+    }
   }
   return { ball, contacts }
 }
