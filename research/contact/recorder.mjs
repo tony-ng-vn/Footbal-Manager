@@ -1,0 +1,127 @@
+// Node-only, in-memory taps for a disposable research process. The replay
+// doesn't expose individual impulses (including simultaneous/rebound ones).
+// Observe the actual solver once. No second solver or modified checkout.
+import assert from 'node:assert/strict'
+import { registerHooks } from 'node:module'
+import { DT, MASS, RADIUS } from '../../src/physics/types.ts'
+import { contactDistance } from '../../src/small-match/model.ts'
+import { TICK_HZ } from '../../src/types.ts'
+
+const substeps = Math.round(1 / (DT*TICK_HZ))
+const solver = import.meta.resolve('../../src/small-match/rules/contact.ts')
+let active
+
+export function readSweep(incident,start,end) {
+  if (active?.row) {
+    active.row.incident = structuredClone(incident)
+    active.row.start = start.map(b => ({ ...b }))
+    active.row.end = end.map(b => ({ ...b }))
+  }
+}
+
+// Called after the single-precision commit but before recoil or another
+// substep can change the path. Preserve resolve()'s original impulse order.
+export function readImpact(fraction,incident,outgoing,impulses,start,end) {
+  if (!active) return
+  const { step, hits } = active
+  const delta = (a,b) => ({ x:b.x-a.x, y:b.y-a.y, z:b.z-a.z })
+  const scale = (v,s) => ({ x:v.x*s, y:v.y*s, z:v.z*s })
+  const total = scale(delta(incident.velocity,outgoing.velocity),MASS)
+  for (const { index, strike, normal:n, foot, change } of impulses) {
+    const a = start[index], b = end[index]
+    const v = { x:(b.x-a.x)/DT, y:(b.y-a.y)/DT, z:0 }
+    const centre = { x:a.x+(b.x-a.x)*fraction, y:a.y+(b.y-a.y)*fraction }
+    const p = incident.position
+    const point = { x:p.x-RADIUS*n.x, y:p.y-RADIUS*n.y, z:p.z+RADIUS }
+    const diff = delta(v,foot)
+    // The nearest point on the disc moves as the line of centres turns.
+    // This is a geometric locus, not a material velocity or a shoe landmark.
+    const distance = Math.hypot(p.x-centre.x,p.y-centre.y)
+    const relative = delta(v,incident.velocity)
+    const tangent = (relative.y*n.x-relative.x*n.y)*(contactDistance-RADIUS)/distance
+    const locus = { x:v.x-tangent*n.y, y:v.y+tangent*n.x, z:0 }
+    // The single-free-contact branch omits change.z. Its entire impulse
+    // belongs to that contact. Coupled changes are available before rounding.
+    const impulse = change.z === undefined ? total : scale(change,MASS)
+    hits.push(structuredClone({ step, fraction, index, kind:strike ? 'strike' : 'touch',
+      centre, point, normal:n, travel:v, response:foot,
+      gap:distance-contactDistance, locus, locusMismatch:Math.hypot(locus.x-foot.x,locus.y-foot.y),
+      mismatch:Math.hypot(diff.x,diff.y,diff.z), normalMismatch:diff.x*n.x+diff.y*n.y,
+      incident, outgoing, impulse, total, simultaneous:impulses.length,
+      impulseSource:change.z === undefined ? 'single, rounded ball momentum' : 'coupled, individual before rounding',
+      plant:b.plant, phase:b.phase, prepared:b.swing }))
+  }
+}
+
+// Fail closed on source drift. The registration is removed before a single
+// match runs. Only the named module is instrumented in this Node process.
+export async function recorder() {
+  let attached = false
+  const hook = registerHooks({
+    load(url,context,next) {
+      const result = next(url,context)
+      if (url !== solver) return result
+      let source = result.source.toString()
+      const after = (anchor,line) => {
+        assert.equal(source.split(anchor).length,2,'Recheck probe location at '+anchor)
+        source = source.replace(anchor,anchor+'\n'+line)
+      }
+      after('  const contacts: Contact[] = []','  readSweep(ball,start,end)')
+      after('    ball = resolved.ball\n    roundImpact(ball)',
+        '    readImpact(elapsed,incident,ball,resolved.impulses,start,end)')
+      source = 'import {readSweep,readImpact} from '+JSON.stringify(import.meta.url)+'\n'+source
+      attached = true
+      return { ...result,source }
+    },
+  })
+  let simulate
+  try {
+    simulate = (await import('../../src/small-match/engine.ts')).simulate
+    assert(attached,'Start the recorder before importing the match')
+  } finally {
+    hook.deregister()
+  }
+  return function run({ options,from },{ keep = () => true, legs } = {}) {
+    const hits = [], rows = []
+    let step = (from?.tick ?? 0)*substeps, row, spent
+    function motor() {
+      const move = options.motor()
+      return (players,intents,...pitch) => {
+        const start = keep(step) && players.map(p => ({ ...p }))
+        const boots = move(players,intents,...pitch)
+        row = start ? { step, before:start, players:players.map(p => ({ ...p })),
+          commandTick:Math.floor(step/substeps), raw:boots.map(b => ({ ...b })),
+          preparation:legs && players.map(p => legs.get(p.id)?.preparationSteps) } : undefined
+        if (row) rows.push(row)
+        active = { step:step++,hits,row }
+        return boots
+      }
+    }
+    assert(!active)
+    let replay
+    try {
+      replay = simulate({ ...options,motor },{ from,
+        before(state) { spent = state.spent },
+        inspect(end,ball,boots) {
+          assert.equal(end,step)
+          if (row) Object.assign(row,{ ball,boots,spent:[...spent] })
+        },
+      })
+    } finally {
+      active = undefined
+    }
+    let seen = 0
+    for (const [eventIndex,e] of replay.events.entries()) {
+      if (e.kind !== 'strike' && e.kind !== 'touch') continue
+      const hit = hits[seen++]
+      assert.equal(hit.kind,e.kind)
+      assert.equal(replay.frames[0].players[hit.index].id,e.player)
+      assert(Math.abs((hit.step+hit.fraction)*DT-e.time)<1e-10)
+      const v = hit.outgoing.velocity
+      assert.equal(Math.fround(Math.hypot(v.x,v.y,v.z)),e.speed)
+      Object.assign(hit,{ eventIndex,time:e.time,player:e.player,action:e.action })
+    }
+    assert.equal(seen,hits.length)
+    return { replay,hits,rows }
+  }
+}

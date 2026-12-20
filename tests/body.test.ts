@@ -6,7 +6,8 @@ import { Animator, makeClips } from '../src/body/animation.ts'
 import { soleHeight } from '../src/body/boots.ts'
 import { contacts, leftFooted } from '../src/body/contacts.ts'
 import { displayRadius } from '../src/match-view/stage.ts'
-import { initialWorld, placeBall, step } from '../src/body/controller.ts'
+import { RADIUS } from '../src/physics/types.ts'
+import { initialWorld, placeBall, sampleBoots, step } from '../src/body/controller.ts'
 import { geometry } from '../src/body/footballer.ts'
 import { parseMovements } from '../src/body/movement.ts'
 import { parseRecordings } from '../src/body/recordings.ts'
@@ -132,6 +133,7 @@ test('all retained research poses keep the boots over the floor and bend continu
 })
 
 test('a replayed strike reaches the displayed ball with either support foot and survives a reverse seek', () => {
+  assert.equal(displayRadius,RADIUS)
   const mirrored = leftFooted(motion)
   const actor = player(mirrored)
   const centre = { x:.61, y:0, z:0 }
@@ -164,4 +166,67 @@ test('a replayed strike reaches the displayed ball with either support foot and 
     assert(pose(.6)>.18)
     assert(Math.abs(pose(impact.time)-gap)<1e-6)
   }
+})
+
+test('a receive and pass share a planted sole and an impossible contact cannot pull the leg', () => {
+  const mirror = leftFooted(motion), actor = player(mirror)
+  const playerId = 'eight'
+  const runner = {id:playerId,number:8,team:0 as const,keeper:false,y:0,facing:0,speed:.5}
+  const frames = Array.from({length:10},(_,tick)=>{
+    const x = tick*.025
+    return {tick,players:[{...runner,x}],boots:[{x:x+.4,y:0,plant:-1 as const,phase:0,swing:10}],
+      ball:{x:x+.61,y:0,z:0}}
+  })
+  const receive = {kind:'touch' as const,player:playerId,team:runner.team,time:.10,position:frames[2].ball}
+  const pass = {...receive,kind:'strike' as const,time:.25,position:frames[5].ball}
+  const replay = contacts(playerId,frames,{events:[receive,pass],radius:RADIUS})
+  let first: Vector3 | undefined
+  for (let i=0;i<=18;i++) {
+    const t = receive.time+i/120
+    const p = initialWorld(motion).player
+    p.x = t*.5
+    p.facing = 0
+    actor.pose(p,undefined,replay(t,p,motion,mirror))
+    const {LeftFoot,LeftToeBase} = actor.joints
+    const toe = new Vector3().setFromMatrixPosition(LeftToeBase.matrixWorld)
+    first ??= toe
+    assert(toe.distanceTo(first)<.002)
+    assert(Math.abs(soleHeight('Left',LeftFoot,LeftToeBase))<.002)
+  }
+  const distant = {...pass,position:{x:4,y:0}}
+  const p = initialWorld(motion).player
+  contacts(playerId,frames,{events:[distant],radius:RADIUS})(pass.time,p,motion,mirror)
+  assert.equal(p.weights.Kick,0)
+  assert.deepEqual(p.boots,sampleBoots(motion,p,false))
+})
+
+test('a keeper widens the base one foot at a time without sliding the other sole', () => {
+  const actor = player(), mirror = leftFooted(motion)
+  const place = contacts('keeper',[],{events:[],radius:RADIUS})
+  function pose(spread: number) {
+    const p = {...initialWorld(motion).player, facing:.73, guard:1, spread}
+    place(0,p,motion,mirror)
+    actor.pose(p)
+    return sides.map(side=>{
+      const foot = actor.joints[side+'Foot'], toe = actor.joints[side+'ToeBase']
+      return { position:new Vector3().setFromMatrixPosition(foot.matrixWorld), low:soleHeight(side,foot,toe) }
+    })
+  }
+  const before = pose(0), after = pose(1)
+  for (const [i,spread] of [.25,.75].entries()) {
+    const feet = pose(spread), planted = 1-i
+    assert(feet[i].low>.015)
+    assert(Math.abs(feet[planted].low)<.002)
+    assert(feet[planted].position.distanceTo((i ? after : before)[planted].position)<.002)
+  }
+})
+
+test('a recorded zero bearing overrides cosmetic ball tracking', () => {
+  const actor = player(), p = {...initialWorld(motion).player,facing:.8,gaze:0}
+  actor.pose(p,{x:2,y:2})
+  const head = actor.joints.Head.quaternion.clone()
+  actor.pose(p,{x:1,y:-2})
+  assert(head.angleTo(actor.joints.Head.quaternion)<1e-5)
+  actor.pose({...p,gaze:.8},{x:1,y:-2})
+  assert(head.angleTo(actor.joints.Head.quaternion)>.3)
 })

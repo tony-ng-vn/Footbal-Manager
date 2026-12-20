@@ -35,13 +35,13 @@ export function observe({ options, from }: { options: MatchOptions, from?: Match
   let current: MatchState, start: Boot[], incident: Ball
   const measured: Motor = () => {
     const move = options.motor()
-    return (players, intents) => {
-      const feet = move(players, intents)
+    return (players, intents, ...pitch) => {
+      const feet = move(players, intents, ...pitch)
       const end = feet.slice()
       // Recovery scales the displacement objects themselves, not just the map.
       const ankles = current.ankles.size ? structuredClone(current.ankles) : new Map()
       if (ankles.size) recover(ankles, end, incident, start)
-      clearPosts(ankles, end, start, players)
+      clearPosts(ankles, end, start, players, ...pitch)
       steps.push({ start, end, ball: incident, facing: players.map(p => p.facing) })
       // The solver may replace entries on the returned array at the end of
       // this step. Its final form is the actual start of the next sweep.

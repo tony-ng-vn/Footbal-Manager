@@ -1,5 +1,9 @@
 # Can a receiver learn to look before a pass?
 
+**[One lost sighting in 11v11](full-pitch/README.md)**
+The [interactive comparison](full-pitch/viewer.html) shows an unchanged run, a small adjustment and a switch from attack to defence that disappears on the next tick.
+It uses private estimates from a recorded match and the original off-ball decision rule.
+
 **[Transfer to the 3v3 footballer](integration/README.md)**
 Independent gaze is now an option on the real player.
 In [2816 matched games](integration/results.md) the frozen model did not establish a reception benefit over torso vision and ball tracking.

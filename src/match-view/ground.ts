@@ -229,7 +229,7 @@ export function ground(field: Pitch) {
     stands.setMatrixAt(i, matrix)
     stands.setColorAt(i, color)
   })
-  stands.castShadow = true
+  stands.castShadow = stands.receiveShadow = true
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(net, 3))
   const nets = new THREE.LineSegments(geometry,

@@ -1,6 +1,7 @@
 import type { SkinnedMesh } from 'three'
 import { matchPlayers } from '../../src/body/match.ts'
 import { broadcast } from '../../src/match-view/camera.ts'
+import { displayRadius } from '../../src/match-view/stage.ts'
 import { Playback } from '../../src/playback.ts'
 import { possession } from '../../src/possession.ts'
 import { DT, RADIUS } from '../../src/physics/types.ts'
@@ -29,13 +30,13 @@ function trialAt({ frames }: Trial) {
 // adapter. Mesh queries are offline and excluded from per-player timings.
 export async function inspector() {
   const cast = await matchPlayers()
-  return (record: Trace | Trial) => {
+  return (record: Trace | Trial, reach = true) => {
     const trial = 'touches' in record
     const frames = trial ? record.frames : record.replay.frames
     const at = trial ? trialAt(record) : sample(record.replay)
     const events = trial ? record.touches.map((e,index) => ({ ...e, index, kind: e.action })) : record.impacts
     const camera = broadcast(frames, 1280/800)
-    cast.prepare(frames, false)
+    cast.prepare(frames, false, trial || !reach ? undefined : { events: record.replay.events, radius: displayRadius })
     const order = frames[0].players.map(p => p.id)
     function measure(time: number, player: string, clearance?: number) {
       const pose = at(time)
@@ -70,14 +71,21 @@ export async function inspector() {
       }
       return { ...s, lag }
     })
-    let closestMiss = Infinity
+    let closestMiss = Infinity, physicalMiss = Infinity, missSamples = 0
     if (!trial && !events.length) {
       const limit = frames.at(-1)!.tick/TICK_HZ
       for (let i = 0; i*DT <= limit; i++) {
         const time = i*DT
-        for (const player of order) closestMiss = Math.min(closestMiss,measure(time,player).visible)
+        for (const player of order) {
+          const { visible,physical } = measure(time,player)
+          closestMiss = Math.min(closestMiss,visible)
+          physicalMiss = Math.min(physicalMiss,physical)
+          missSamples++
+        }
       }
     }
-    return { contacts, closestMiss: Number.isFinite(closestMiss) ? closestMiss : null }
+    return { radii:{ physical:RADIUS,display:displayRadius },
+      contacts, closestMiss:missSamples ? closestMiss : null,
+      physicalMiss:missSamples ? physicalMiss : null,missSamples }
   }
 }
