@@ -9,6 +9,9 @@ import { limit } from '../outcome.ts'
 import { selection, compare, type Choose, type Picked } from './rank.ts'
 import { baseline, record, type Bid, type Original, type Recorded } from '../values/measure.ts'
 import { firstChoice } from './window.ts'
+import { history } from '../windows/history.ts'
+import { timeline } from '../windows/timeline.ts'
+import type { Attempt } from '../windows/summary.ts'
 
 const { chooseKick }: { chooseKick: Choose } = await import(file('small-match/option-probe'))
 const { chooseKick: measured }: { chooseKick: Recorded } = await import(file('small-match/value-probe'))
@@ -45,6 +48,7 @@ export function observer(config: Fixture, team: Team, starts: Start[]) {
     (view, plan) => decisions.push({ view, plan }), squadBrain)
   const tracks = starts.map(({ player, tick }) => ({
     player, tick, decide: create(), first: firstChoice(player, tick), choice: null as Frozen | null,
+    samples: null as ReturnType<typeof history> | null,
   }))
   assert.equal(new Set(tracks.map(r => r.player)).size, starts.length)
   function watch(tick: number, events: Event[], inputs: Sight[], actual: Decision[], shadows: Map<string, Decision>) {
@@ -55,8 +59,14 @@ export function observer(config: Fixture, team: Team, starts: Start[]) {
       assert.equal(decisions.length, 1)
       const original = actual[index]
       assert.deepEqual(decisions.pop(), original)
-      if (tick < track.tick) continue
       const other = shadows.get(track.player)!
+      if (!track.samples) {
+        const profile = config.teams[team].roster.find(p => p.number === original.view.self.number)
+        assert(profile && 'peripheral' in profile && typeof profile.peripheral === 'number')
+        track.samples = history(track.tick, profile.peripheral)
+      }
+      if (!track.choice) track.samples.watch(inputs[index], original.view, other.view)
+      if (tick < track.tick) continue
       if (tick === track.tick) {
         assert.deepEqual(original, other)
         continue
@@ -69,10 +79,15 @@ export function observer(config: Fixture, team: Team, starts: Start[]) {
       }
     }
   }
-  function read() {
-    return tracks.map(({ player, tick, choice }) => {
+  function read(save: (attempt: Attempt) => void) {
+    return tracks.map(({ player, tick, choice, samples }) => {
       const tables: Bid[][] = []
-      return { player, tick, first: choice ? evaluate(choice, tables) : null, tables }
+      const first = choice ? evaluate(choice, tables) : null
+      assert(samples)
+      const cuts = !choice ? null : first?.agreedBefore && first.after
+        ? timeline(chooseKick, samples, choice, first.before, first.after) : []
+      save({ player, tick, cuts })
+      return { player, tick, first, tables }
     })
   }
   return { watch, read }
