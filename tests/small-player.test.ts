@@ -171,3 +171,21 @@ test('observing an earlier stop shortens the next lead for that runner only', ()
   assert.equal(lead(true, true, true), fixed)
   assert(lead(true, true) < lead(false, true))
 })
+
+test('asking for another look leaves the ball live and lets a new sighting change the plan', () => {
+  const start = scene(player('me', -.5), 0, [player('outlet', 7, 2)])
+  const blocked = { ...start, tick: 1, others: [...start.others, player('marker', 5, 1, 1)] }
+  for (const choice of ['delay', 'reconsider'] as const) {
+    const decide = makeBrain(support, { release(view, plan) {
+      assert.equal(view.ball?.vx, 0)
+      plan.target.x = 100 // a policy must not be able to move the player
+      return view.tick === 0 ? choice : 'go'
+    } })()
+    const first = decide(start)
+    assert.equal(first.swing, 0)
+    assert.notEqual(first.target.x, 100)
+    assert.equal(decide(blocked).action, choice === 'delay' ? 'pass' : 'carry')
+  }
+  const late = makeBrain(support, { release: () => assert.fail('Prior swing in progress') })()
+  assert.equal(late({ ...start, bootSwing: 2 }).action, 'pass')
+})

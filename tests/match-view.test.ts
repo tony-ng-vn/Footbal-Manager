@@ -34,6 +34,30 @@ test('only the ball cuts to a restart spot as players keep running', () => {
   assert.deepEqual(frames, before)
 })
 
+test('the ball passes through recorded touches and the goal line before kickoff placement', () => {
+  const frames = [sample(0, 15), sample(1, 15.2), sample(2, 15.3)]
+  frames[2].ball.x = 0
+  const events: MatchEvent[] = [
+    { time: .02, kind: 'touch', team: 1, position: { x: 15.1, y: .1 } },
+    { time: .03, kind: 'strike', team: 0, position: { x: 15.1, y: .05 } },
+    { time: .09, kind: 'goal', team: 0, position: { x: 16.11, y: -.1 } },
+    { time: .1, kind: 'restart', team: 1, position: { x: 0, y: 0 }, restart: 'kickoff' },
+  ]
+  const replay = { seed: 42, frames, events }
+  const before = structuredClone(replay)
+  const view = timeline(replay)
+  view.advance(25)
+  assert(Math.abs(view.pose().ball.y - .075) < 1e-8)
+  view.advance(15)
+  assert(Math.abs(view.pose().ball.x - 15.15) < 1e-8)
+  view.advance(55)
+  assert.deepEqual(view.pose().ball, { ...events[2].position, z: 0 })
+  assert(Math.abs(view.pose().players[0].x - 15.29) < 1e-8)
+  view.advance(5)
+  assert.deepEqual(view.pose().ball, frames[2].ball)
+  assert.deepEqual(replay, before)
+})
+
 test('sub-tick and simultaneous events are individually reachable and full time stops', () => {
   const frames = [sample(0, 0), sample(1, 1), sample(2, 2)]
   const events: MatchEvent[] = [
@@ -81,4 +105,47 @@ test('broadcast keeps the ball in shot and reconstructs the camera on a backward
     shot(8)
     assert(shot(37.5).position.equals(point))
   }
+})
+
+test('a shot and its goal form one highlight and returning restores a selected event', () => {
+  const frames = Array.from({ length: 240 }, (_, i) => sample(i, i / 20))
+  const event = { team: 0, position: { x: 1, y: 1 } } as const
+  const events: MatchEvent[] = [
+    { ...event, time: .5, kind: 'touch' },
+    { ...event, time: 4, kind: 'strike', action: 'shoot' },
+    { ...event, time: 4.68, kind: 'goal' },
+    { ...event, time: 4.7, kind: 'restart', restart: 'kickoff' },
+    { ...event, time: 10, kind: 'strike', action: 'shoot' },
+  ]
+  const run = timeline({ seed: 42, frames, events })
+  assert.deepEqual(run.highlights.map(h => h.event), [2, 4])
+  run.jump(2)
+  run.preview(run.highlights)
+  assert(run.clock.tick < run.ticks[1])
+  run.advance(6000)
+  assert.equal(run.reel?.index, 1)
+  run.advance(6000)
+  assert.equal(run.clock.tick, run.ticks[2])
+  assert.equal(run.eventIndex(), 2)
+  assert(run.clock.paused)
+  run.preview(run.highlights, true)
+  run.returnToMatch()
+  assert.equal(run.clock.paused, false)
+  run.preview(run.highlights)
+  run.seek(5)
+  assert.equal(run.reel, undefined)
+  assert.equal(run.clock.tick, 5)
+})
+
+test('a match without a shot offers recorded changes of control across live play', () => {
+  const frames = Array.from({ length: 110 }, (_, i) => sample(i, i / 20))
+  const events: MatchEvent[] = [
+    { kind: 'control', team: 0, position: { x: 1, y: 0 }, time: 1 },
+    { kind: 'restart', team: 1, position: { x: 2, y: 0 }, time: 2 },
+    { kind: 'control', team: 1, position: { x: 3, y: 0 }, time: 3 },
+    { kind: 'control', team: 0, position: { x: 4, y: 0 }, time: 4 },
+  ]
+  const run = timeline({ seed: 42, frames, events })
+  assert.deepEqual(run.highlights.map(h => h.event), [3])
+  assert.equal(run.highlights[0].end, frames.length - 1)
 })

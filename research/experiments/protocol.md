@@ -59,9 +59,14 @@ These are single runs under shared machine load.
 | Cached | 0 | 1,600 | 0.013 s | 3.74 s | 3.78 s | 4.27 s | 265 MiB |
 
 Use the [guide](README.md) to install the CPU environment.
-Run `"$py" research/experiments/run.py --live` in a fresh checkout, then add `--repeat cached`.
+Run `python3 research/experiments/run.py --replay` for the published final scores.
+To measure fresh training in a clean checkout, run `"$py" research/experiments/run.py --validate-only --live`, then add `--repeat cached`.
+These two measurements stop at validation and exclude the final scoring time in the table.
+The original benchmark ran through final evaluation with identical frozen weights on both attempts.
+A different fit cannot use the published final range.
+For a full study with changed weights, use a [new plan and unused final range](README.md#run-a-new-study).
 The cache only replaces simulation for training and selection.
-Both runs trained the networks and evaluated the frozen policy on live replays.
+Both original runs trained the networks and evaluated the frozen policy on live replays.
 A separate `--repeat interrupted --max-seconds 2` attempt exited 124 after freezing.
 Resuming through validation and then final evaluation reproduced the original checkpoints, decisions and group scores.
 An earlier interrupted fit also resumed from one saved training epoch.
@@ -69,7 +74,8 @@ These repeats add no new statistical evidence.
 
 After a recovery review we made an interrupted validation-only run stop at validation even if `--resume` omits the original flag.
 An actual one-second interruption followed by a bare resume returned 299 of 400 with no final claim.
-The [method record](results/methods.json) associates the exact combined source and physics digest of that coordinator revision with the published method.
+A separate review run recovered a missing page and a truncated page byte for byte without a second training attempt or a final claim.
+The [method record](results/methods.json) associates the exact combined source and physics digests of the reviewed recovery changes with the published method.
 The training, observations, selection, scoring and stored claims are unchanged.
 Both published studies replayed with identical group scores and examples.
 The separate source digest for training resumes remains strict.

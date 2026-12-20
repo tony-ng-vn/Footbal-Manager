@@ -54,6 +54,8 @@ Use `--max-seconds N` to change the time limit up to 3,600 seconds.
 Exit 124 means the time budget expired.
 Add `--resume` to the same command to reuse completed stages, cached simulation blocks and saved optimizer state.
 An interrupted validation-only run still stops at validation when resumed.
+If the requested page is missing or incomplete, a bare resume rebuilds it and stops for review.
+A review requested with `--no-report` requires only the complete `validation.json` file.
 If you add `--validate-only` to an existing unattended run and that switch fails to save, retry with the flag.
 A bare resume follows the last saved request.
 After reviewing the exported validation scores, use `--resume` without `--validate-only` to proceed.

@@ -75,6 +75,7 @@ form label { color: var(--muted); font-size: 13px }
 #guide > * { filter: drop-shadow(0 1px 2px #031c25a6) }
 #locator { fill: #ffffff29; stroke: #fff; stroke-width: 1.7; filter: drop-shadow(0 0 1.5px #031c25) }
 #spot { stroke: #ffbd73; stroke-dasharray: 4 3; stroke-width: 3 }
+#crossing { stroke: var(--accent); stroke-width: 3 }
 #guide line { stroke-dasharray: 5 5 }
 #run, #target { stroke: var(--accent) }
 #foot { fill: var(--accent); stroke: var(--ink); stroke-width: 1.2 }
@@ -119,7 +120,10 @@ form label { color: var(--muted); font-size: 13px }
   text-align: center;
   font-weight: 650;
 }
-#notice { color: var(--accent); pointer-events: none }
+#notice { pointer-events: none; font-size: 13px }
+body:has(#panel:not([hidden])) #notice { display: none }
+#headline { color: var(--accent); text-transform: uppercase; letter-spacing: 1px }
+#headline:not(:empty) + #notice-detail:not(:empty) { margin-left: 7px; padding-left: 11px; border-left: 1px solid #ffffff48 }
 #error, noscript { color: #ffcead; top: 45% }
 
 footer {
@@ -166,8 +170,47 @@ body:has(#panel[hidden]) #marks { display: none }
 .events { min-width: 0 }
 .events button svg { width: 17px; stroke-width: 2.1 }
 #event { width: 0; flex: 1; font-size: 13px; border-radius: 0; padding-left: 6px; text-align: center }
-.view { justify-content: flex-end }
+.view { justify-content: flex-end; position: relative }
 #control { text-align: right }
+#highlights { padding-inline: 10px }
+#highlights[aria-expanded=true], #highlights.replaying { color: var(--accent); background: var(--raised) }
+#clip-badge {
+  position: absolute;
+  bottom: 14px;
+  left: var(--pad);
+  z-index: 3;
+  background: #0c171ef5;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-size: 12px;
+  pointer-events: none;
+}
+#clips {
+  position: absolute;
+  bottom: calc(100% + 20px);
+  right: 0;
+  width: min(285px, 100vw - 2 * var(--pad));
+  max-height: calc(100dvh - 150px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  background: #10171df7;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px #06121c55;
+}
+#clips button { width: 100%; justify-content: flex-start; padding-inline: 12px }
+#clips h2 { border-top: 1px solid var(--border); margin: 8px 0 0; padding: 14px 12px 5px }
+#reel { color: var(--accent) }
+#reel svg { fill: currentColor }
+#moments { color: var(--muted); font-size: 13px }
+#moments:empty::after { content: "No highlights yet"; display: block; padding: 10px 12px }
+#moments strong { margin-left: auto; color: white }
+#moments .home { color: var(--amber) }
+#moments .away { color: #9abbff }
 
 #panel {
   grid-area: panel;
@@ -180,6 +223,11 @@ body:has(#panel[hidden]) #marks { display: none }
 #subject { flex: 1; font-size: 16px; font-weight: 700 }
 #panel section { border-top: 1px solid var(--border); padding: 15px 20px }
 h2 { margin: 0 0 9px; text-transform: uppercase; font-size: 11px; letter-spacing: 1.4px; color: var(--muted) }
+.event-heading { display: flex; align-items: center; justify-content: space-between; margin: -10px 0 1px }
+.event-heading h2 { margin: 0 }
+#copy-frame { color: var(--accent); font-size: 12px; gap: 5px }
+#copy-frame svg { width: 16px; height: 16px }
+#frame-link { width: 100%; background: var(--raised); font-size: 16px; padding: 9px; margin-bottom: 12px }
 #tick { float: right; font-weight: 500; letter-spacing: .3px }
 #action { text-transform: capitalize; font-size: 20px; font-weight: 700 }
 #reason, #sighting, #detail { margin: 3px 0 0; line-height: 1.45 }
@@ -190,6 +238,8 @@ dd { margin: 0; text-align: right; font-weight: 550 }
 .run::before { border-color: var(--accent) }
 
 @media (max-width: 935px) {
+  #clip-label { display: none }
+  #highlights { padding: 0 }
   header { gap: 10px }
   #inspect span { display: none }
   #inspect { padding: 0 }
@@ -222,9 +272,12 @@ dd { margin: 0; text-align: right; font-weight: 550 }
   #numbers span { line-height: 14px; font-size: 10px; padding: 0 4px }
   #speed { width: 76px; font-size: 13px; padding-left: 9px }
   #camera { font-size: 13px }
+  #clips { bottom: calc(100% + 52px); max-height: calc(100dvh - 200px) }
   #notice { width: max-content; top: 6px }
 }
 @media (max-width: 370px) {
+  .camera svg { display: none }
+  #camera { padding-left: 10px; padding-right: 25px; background-position: right 6px center }
   header { column-gap: 4px }
   .brand svg { width: 21px }
   .brand { font-size: 14px }

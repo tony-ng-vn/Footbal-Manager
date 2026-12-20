@@ -3,6 +3,7 @@ import argparse
 import contextlib
 import io
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,6 +14,17 @@ from protocol import PILOT, save, seal
 
 
 class WorkflowTest(unittest.TestCase):
+    def test_json_only_review_requires_the_exact_scores_but_no_page(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            scores = dict(id="study")
+            self.assertFalse(run.review_ready(folder, scores, "json"))
+            save(folder / "validation.json", scores)
+            self.assertTrue(run.review_ready(folder, scores, "json"))
+            self.assertFalse(run.review_ready(folder, scores, "html"))
+            with self.assertRaisesRegex(ValueError, "validation.json"):
+                run.review_ready(folder, dict(id="changed"), "json")
+
     def test_archive_without_git_uses_its_local_reservations(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(run, "ROOT", Path(tmp)), \
                 patch.object(run.subprocess, "run", side_effect=FileNotFoundError):
@@ -62,7 +74,7 @@ class WorkflowTest(unittest.TestCase):
             save(config, plan)
             folder = root / plan["id"]
             args = argparse.Namespace(config=config, resume=False, repeat=None, live=False, replay=False,
-                                      validate_only=True, max_seconds=60)
+                                      validate_only=True, no_report=False, max_seconds=60)
             # The final two groups are stubs. Only development samples are simulated.
             with patch.object(run, "RUNS", root), patch.object(run, "ledger", return_value=root / "used.json"):
                 def fail_checkpoint(path, value):
@@ -86,6 +98,17 @@ class WorkflowTest(unittest.TestCase):
                     preview = run.run(args)
                     preview.unlink()
                     self.assertEqual(run.run(args), preview)
+                    # Interruption after JSON export, before or during HTML rendering.
+                    page = preview.with_suffix(".html")
+                    self.assertFalse(page.exists())
+                    with patch.object(run, "worker", side_effect=AssertionError("Unexpected work")), \
+                            patch.object(sys, "argv", ["run.py", "--config", str(config), "--resume"]):
+                        run.main()
+                        complete = page.read_bytes()
+                        self.assertIn(b"Validation only", complete)
+                        page.write_bytes(complete[:80])
+                        run.main()
+                        self.assertEqual(page.read_bytes(), complete)
                 self.assertEqual(preview, folder / "validation.json")
                 validated = json.loads(preview.read_bytes())
                 self.assertEqual(set(validated["groups"]), {"validation"})
