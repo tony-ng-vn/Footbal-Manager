@@ -72,6 +72,10 @@ function evaluate() {
 if (request.simulator) assert.equal(request.simulator, simulator, 'Changed simulation between phases')
 switch (request.phase) {
   case 'collect': console.log(JSON.stringify(await collect())); break
+  case 'check':
+    assert.equal(request.baseline, baseline, 'Forecast benchmark changed before final evaluation')
+    console.log(true)
+    break
   case 'freeze': console.log(JSON.stringify(freeze())); break
   case 'evaluate': console.log(JSON.stringify(evaluate())); break
   default: throw new Error('Unknown timing phase')

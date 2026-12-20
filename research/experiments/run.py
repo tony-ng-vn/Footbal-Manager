@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import resource
 import subprocess
 import sys
@@ -112,8 +113,9 @@ def run(args):
         if not args.resume and manifest.exists():
             raise ValueError(f"{folder} exists. Use --resume or --repeat NAME for a new measurement.")
         source = signature()
-        record(manifest, dict(plan=plan, source=source, python=sys.version.split()[0],
-                              torch=version("torch"), numpy=version("numpy")))
+        environment = dict(source=source, python=sys.version.split()[0], system=sys.platform,
+                           machine=platform.machine(), torch=version("torch"), numpy=version("numpy"))
+        record(manifest, dict(plan=plan, **environment))
 
         path = folder / "progress.json"
         done = {}
@@ -129,13 +131,17 @@ def run(args):
                 save(path, dict(stages=done, checksum=digest(done)))
             return done[name]
 
-        summary = folder / "summary.json"
-        if "summary" in done:
+        if args.validate_only and (folder / "claim.json").exists():
+            raise ValueError("Final evaluation already started. Use --resume without --validate-only.")
+        export = "validation" if args.validate_only else "summary"
+        checkpoint = "preview" if args.validate_only else "summary"
+        summary = folder / f"{export}.json"
+        if checkpoint in done:
             # A crash between checkpointing and publishing can leave one or
             # both exports missing. Never run the trial a second time to fix it.
-            record(summary, done["summary"])
+            record(summary, done[checkpoint])
             record(folder / "frozen.json", done["frozen"])
-            print("Completed run. Rebuilding the report without retraining or reopening final seeds.")
+            print("Saved results found. Rebuilding the report without training or evaluation.")
             return summary
 
         with measure(folder / "resources.json", start) as resources:
@@ -167,27 +173,30 @@ def run(args):
                 return score
 
             groups = dict(validation=evaluate("validation", plan.get("validationFirst", VALIDATION_FIRST)))
-            if args.validate_only:
-                print("Stopped at validation. Use --resume to evaluate the frozen policy.")
-                return None
+            if not args.validate_only:
+                if signature() != source:
+                    raise ValueError("Research code changed during the run")
+                timing("check", simulator=data["simulator"], baseline=frozen["baseline"])
+                published = [json.loads(f.read_bytes())["claim"] for f in (HERE / "results").glob("*.json")]
+                method = digest([source, data["physics"]])
+                claim = seal(ledger(), plan, fingerprint, method=method, published=published)
+                record(folder / "claim.json", claim)
+                groups["primary"] = evaluate("primary", plan["first"])
+                groups["unfamiliar"] = evaluate("unfamiliar", plan["first"] + plan["primary"])
 
-            if signature() != source:
-                raise ValueError("Research code changed during the run")
-            published = [json.loads(f.read_bytes())["claim"] for f in (HERE / "results").glob("*.json")]
-            method = digest([source, data["physics"]])
-            claim = seal(ledger(), plan, fingerprint, method=method, published=published)
-            record(folder / "claim.json", claim)
-            groups["primary"] = evaluate("primary", plan["first"])
-            groups["unfamiliar"] = evaluate("unfamiliar", plan["first"] + plan["primary"])
-
-        decision, next_test = interpretation(groups)
         result = dict(id=plan["id"], hypothesis=plan["hypothesis"], train=plan["train"],
                       selection=plan["selection"], fixedSlot=frozen["fixedSlot"], **sweep,
-                      groups=groups, data=data, resources=resources, claim=claim,
-                      fingerprint=fingerprint, decision=decision, next=next_test)
-        stage("summary", lambda: result)
+                      groups=groups, data=data, resources=resources, environment=environment,
+                      fingerprint=fingerprint)
+        if args.validate_only:
+            result.update(decision="Stopped at validation. This run has no final scores.",
+                          next="Check the study's decision rule before using --resume for final evaluation.")
+        else:
+            decision, next_test = interpretation(groups)
+            result.update(decision=decision, next=next_test, claim=claim)
+        stage(checkpoint, lambda: result)
         record(summary, result)
-        print(decision)
+        print(result["decision"])
         return summary
 
 
@@ -203,13 +212,12 @@ def main():
     try:
         args = parser.parse_args()
         summary = run(args)
-        if summary:
-            print(summary)
-            if not args.no_report:
-                from report import render
-                target = summary.with_name("report.html")
-                target.write_text(render(json.loads(summary.read_bytes())), encoding="utf-8")
-                print(target)
+        print(summary)
+        if not args.no_report:
+            from report import render
+            target = summary.with_name("validation.html" if args.validate_only else "report.html")
+            target.write_text(render(json.loads(summary.read_bytes())), encoding="utf-8")
+            print(target)
     except (TimeoutError, subprocess.TimeoutExpired):
         parser.exit(124, "Time budget reached. Continue with --resume and a larger --max-seconds value.\n")
     except PackageNotFoundError:

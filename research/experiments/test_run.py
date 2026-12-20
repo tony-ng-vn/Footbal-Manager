@@ -1,4 +1,5 @@
 """Exercise stage boundaries on tiny development data without opening real finals."""
+import argparse
 import contextlib
 import io
 import json
@@ -21,30 +22,47 @@ class WorkflowTest(unittest.TestCase):
                         candidates=plan["candidates"][:1], epochs=1, workers=1)
             save(config, plan)
             folder = root / plan["id"]
-            args = run.argparse.Namespace(config=config, resume=False, repeat=None, live=False,
-                                          validate_only=True, max_seconds=60)
+            args = argparse.Namespace(config=config, resume=False, repeat=None, live=False,
+                                      validate_only=True, max_seconds=60)
             # The final two groups are stubs. Only development samples are simulated.
             with patch.object(run, "RUNS", root), patch.object(run, "ledger", return_value=root / "used.json"):
-                self.assertIsNone(run.run(args))
+                preview = run.run(args)
+                self.assertEqual(preview, folder / "validation.json")
+                validated = json.loads(preview.read_bytes())
+                self.assertEqual(set(validated["groups"]), {"validation"})
+                self.assertNotIn("claim", validated)
+                self.assertFalse((folder / "summary.json").exists())
                 self.assertFalse((root / "used.json").exists())
                 before = (folder / "data.json").read_bytes()
                 args.resume = True
                 args.validate_only = False
 
+                # Check runtime and baseline before reserving final starts.
+                with patch.object(run, "worker", side_effect=ValueError("changed simulator")):
+                    with self.assertRaisesRegex(ValueError, "changed simulator"):
+                        run.run(args)
+                self.assertFalse((root / "used.json").exists())
+
                 def fake(program, script, path, **request):
+                    if request["phase"] == "check":
+                        self.assertEqual(request["baseline"], validated["data"]["baseline"])
+                        self.assertEqual(request["simulator"], validated["data"]["simulator"])
+                        return True
                     self.assertEqual(request["phase"], "evaluate")
                     return dict(n=2, first=request["first"], scores=dict(selected=dict(
                         won=0, lost=0, received=1, ci95=None, p=1, delayed=0, expiry=0)))
 
                 with patch.object(run, "worker", side_effect=fake) as calls:
                     target = run.run(args)
-                    self.assertEqual(calls.call_count, 2)
+                    self.assertEqual(calls.call_count, 3)
                     result = json.loads(target.read_bytes())
-                    self.assertEqual(result["resources"]["attempts"], 2)
+                    self.assertEqual(result["resources"]["attempts"], 3)
+                    self.assertEqual(result["resources"]["interrupted"], 1)
+                    self.assertEqual(result["fingerprint"], validated["fingerprint"])
                     target.unlink()
                     self.assertEqual(run.run(args), target)
                     self.assertEqual(json.loads(target.read_bytes()), result)
-                    self.assertEqual(calls.call_count, 2)
+                    self.assertEqual(calls.call_count, 3)
                     result["groups"]["primary"]["scores"]["selected"]["received"] = -42
                     save(target, result)
                     with self.assertRaisesRegex(ValueError, "summary"):
