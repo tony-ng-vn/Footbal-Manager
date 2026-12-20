@@ -20,9 +20,8 @@ export const decisionTicks = Object.freeze(Array.from({ length: 11 }, (_, i) => 
 type Approach = {
   passerId: string, waitTicks: number, runnerId?: string, runTicks?: number
   shouldStart?: (seen: Observation) => boolean
-  swingSpeed?: number // desired boot speed in m/s on the first pass attempt
 }
-type Intent = { target: Point, facing: number, swingSpeed?: number } & (
+type Intent = { target: Point, facing: number } & (
   { action: 'offer' | 'pass' | 'collect' | 'meet' | 'screen' | 'settle' | 'hold' }
   | { action: 'run', vx: number, vy: number }
 )
@@ -176,7 +175,7 @@ function step(world: World, decisions: Decision[], boots: Point[], time: number)
   const pass = intent.action === 'pass' && Math.abs(wrap(p.facing - intent.facing)) < .2
     && Math.abs(wrap(direction - p.facing)) < .6
   const velocity = pass
-    ? { ...shift({ x: 0, y: 0 }, p.facing, intent.swingSpeed ?? presets['Ground pass'].speed), z: 0 }
+    ? { ...shift({ x: 0, y: 0 }, p.facing, presets['Ground pass'].speed), z: 0 }
     : { x: dx / DT, y: dy / DT, z: 0 }
   const before = magnitude(ball.velocity)
   // A compliant boot absorbs more normal speed and grips less than a strike.
@@ -201,9 +200,6 @@ export function finishPossession(start: World, approach?: Approach, samples?: Sa
   if (approach && (!Number.isInteger(approach.waitTicks) || approach.waitTicks < 0 ||
     !start.players.some(p => p.id === approach.passerId))) {
     throw new RangeError('Expected a known passer and a nonnegative whole number of wait ticks')
-  }
-  if (approach?.swingSpeed !== undefined && (!Number.isFinite(approach.swingSpeed) || approach.swingSpeed <= 0)) {
-    throw new RangeError('Expected a positive, finite boot speed')
   }
   const shouldStart = approach?.shouldStart
   if (shouldStart && approach.waitTicks !== 0) {
@@ -245,9 +241,6 @@ export function finishPossession(start: World, approach?: Approach, samples?: Sa
         intent = { action: 'run', target: { x: x + vx / TICK_HZ, y: y + vy / TICK_HZ }, facing, vx, vy }
       } else {
         intent = decide(seen)
-      }
-      if (!lastContact && intent.action === 'pass' && p.id === approach?.passerId && approach.swingSpeed !== undefined) {
-        intent.swingSpeed = approach.swingSpeed
       }
       return { seen, intent }
     })

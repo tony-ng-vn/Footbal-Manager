@@ -11,12 +11,13 @@ import { rng } from '../../../src/random.ts'
 import { defenseFor, timingInput, trainingRuns } from '../../../src/stopping.ts'
 import { outcome } from '../../../src/timing-traces.ts'
 import { TICK_HZ } from '../../../src/types.ts'
+import { play } from '../experiment-003/arena.ts'
 import { publish } from '../../../simulation-engine/batch.ts'
 
 const file = readFileSync('research/intelligence/stopping/results/policy.json')
 assert.equal(hash('sha256',file),'875f3013cd166998fd623bf66b8a07d9d384e2f7d0dea57f5859124ebdfe1125')
 const policy:Forecast = JSON.parse(file.toString())
-const speeds = [9,7.5,10.5,6,12,13.5]
+const speeds = [9,7.5,10.5]
 assert.equal(speeds[0],presets['Ground pass'].speed)
 const first = Number(process.argv[2])
 const practice = [101000,102000,103000,104000].includes(first)
@@ -40,7 +41,7 @@ function trial(seed:number, run:number) {
   assert.ok(tick>=0)
   const results = speeds.map((swingSpeed,i)=>{
     const end = i===0 ? reference :
-      finishPossession(start,{...passOptions(tick,run),swingSpeed})
+      play(start,passOptions(tick,run),(_,intent)=>({...intent,swing:swingSpeed}))
     const o = outcome(end)
     assert.equal(o.kickTime,outcome(reference).kickTime)
     assert.deepEqual(end.touches[0]?.position,reference.touches[0]?.position)
