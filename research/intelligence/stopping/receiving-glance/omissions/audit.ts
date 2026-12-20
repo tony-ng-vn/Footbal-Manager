@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
-import type { Belief, Intent } from '../../../../../src/small-match/model.ts'
+import type { Belief, Intent, Sight } from '../../../../../src/small-match/model.ts'
+import type { SensorMemory } from '../../../../../src/small-match/perception/sight.ts'
 import type { playerMemory } from '../../../../../src/small-match/player.ts'
 import { fixtures, type Fixture, type Squad } from '../../release-time/fixtures.ts'
 import { command } from '../delay/access.ts'
 import type { Row } from '../delay/audit.ts'
-import { span, trace } from '../execution/trace.ts'
+import { span, trace, type Reading } from '../execution/trace.ts'
 import { play } from '../match.ts'
 import { stamp, verify } from '../pair.ts'
 import type { Case } from '../sightings/examine.ts'
@@ -29,6 +30,7 @@ function attach(build: Factory, start: number, cuts: Cut[]) {
 type Frame = { proof: ReturnType<typeof stamp>, movement: ReturnType<typeof command> }
 
 type History = { frames: Frame[], views: Belief['others'][] }
+export type Clip = { initial: SensorMemory, peripheral: number, samples: { input: Sight, reading: Reading }[] }
 
 function run(config: Fixture, row: Case, cuts: Cut[], original?: History) {
   const { team, tick: start, player } = row
@@ -38,6 +40,8 @@ function run(config: Fixture, row: Case, cuts: Cut[], original?: History) {
   let lastCommand: Intent | undefined
   const reads = cuts.map(c => ({ ...c, skipped: [] as number[], next: null as number | null }))
   let check: ReturnType<typeof witness> | undefined, split: number | null = null
+  const memory: SensorMemory = { runners: new Map() }
+  let clip: Clip | undefined, peripheral = 0
   for (const frame of play(config, team, start + span, { replace: player }, original && active.brain)) {
     const { sample, inputs, actual } = frame
     const { tick } = sample.frame
@@ -46,7 +50,8 @@ function run(config: Fixture, row: Case, cuts: Cut[], original?: History) {
     if (!check) {
       const profile = config.teams[team].roster.find(p => p.number === view.self.number)
       assert(profile && 'peripheral' in profile && typeof profile.peripheral === 'number')
-      check = witness(start, cuts, profile.peripheral)
+      peripheral = profile.peripheral
+      check = witness(start, cuts, peripheral, memory)
     }
     const reading = reader.watch(frame)
     const proof = stamp(sample, inputs, actual)
@@ -58,6 +63,9 @@ function run(config: Fixture, row: Case, cuts: Cut[], original?: History) {
     }
     if (tick >= start && !reading) continue
     check(inputs[index], view, active.dropped)
+    if (!original && tick === start) clip = { initial: structuredClone(memory), peripheral, samples: [] }
+    if (clip && reading && tick > start && tick <= start + row.window.ticks)
+      clip.samples.push({ input: inputs[index], reading })
     if (reading) {
       views.push(view.others)
       lastCommand = plan
@@ -81,14 +89,14 @@ function run(config: Fixture, row: Case, cuts: Cut[], original?: History) {
   if (!late) assert.deepEqual(shadow.dropped, active.dropped)
   if (split !== null && split > arm.last - start) split = null
   const remaining = residue(original?.views ?? views, views, team, split)
-  return { frames, views, late, result: { arm, observed, reads, split, lastCommand, remaining } }
+  return { frames, views, late, clip, result: { arm, observed, reads, split, lastCommand, remaining } }
 }
 
 type Attempt = ReturnType<typeof run>['result']
 
-function remove(config: Fixture, row: Case, cuts: Cut[], original: History) {
+export function remove(config: Fixture, row: Case, cuts: Cut[], original: History) {
   const first = run(config, row, cuts, original)
-  if (!first.late) return { ...first.result, capped: false }
+  if (!first.late) return { history: first, trial: { ...first.result, capped: false } }
   // A closing event arrives with the observation. If it came sooner
   // than on the reference path, remove any filter from that tick onward.
   const end = first.result.arm.last
@@ -96,21 +104,28 @@ function remove(config: Fixture, row: Case, cuts: Cut[], original: History) {
   const final = run(config, row, bounded, original)
   assert(!final.late && final.result.arm.last === end)
   for (let i = 0; i <= end + 1; i++) verify(first.frames[i].proof, final.frames[i].proof, i > end)
-  return { ...final.result, capped: true }
+  return { history: final, trial: { ...final.result, capped: true } }
+}
+
+export function reference(row: Case, prior: Row) {
+  const { seed, press, team, tick, player } = row
+  assert.deepEqual([prior.seed, prior.press, prior.team, prior.tick, prior.player], [seed, press, team, tick, player])
+  const { fixture } = fixtures(seed).find(f => f.press === press && f.team === team)!
+  const { frames, views, result: control, clip } = run(fixture, row, [])
+  assert(clip && clip.samples.length === row.window.ticks)
+  for (const key of ['arm', 'observed'] as const)
+    assert.equal(JSON.stringify(control[key]), JSON.stringify(prior.full[key]), 'Immediate-access reference changed')
+  return { fixture, frames, views, control, clip }
 }
 
 export function compare(row: Case, prior: Row) {
   const { seed, press, team, tick, player, window, tracks } = row
-  assert.deepEqual([prior.seed, prior.press, prior.team, prior.tick, prior.player], [seed, press, team, tick, player])
-  const { fixture } = fixtures(seed).find(f => f.press === press && f.team === team)!
-  const { frames, views, result: control } = run(fixture, row, [])
-  for (const key of ['arm', 'observed'] as const)
-    assert.equal(JSON.stringify(control[key]), JSON.stringify(prior.full[key]), 'Immediate-access reference changed')
+  const { fixture, frames, views, control } = reference(row, prior)
   const jobs = unique(schedule(tracks, window.ticks))
   const trials: Partial<Record<Removal, Attempt & { capped: boolean }>> = {}
   for (const name of Object.keys(jobs) as Removal[]) {
     const cuts = jobs[name]!
-    const trial = remove(fixture, row, cuts, { frames, views })
+    const { trial } = remove(fixture, row, cuts, { frames, views })
     assert(trial.reads.some(r => r.skipped.length))
     trials[name] = trial
   }

@@ -173,3 +173,12 @@ In a separate comparison, removing five sightings of an opponent visible only wi
 The earlier strike went to a different teammate.
 Neither pass produced a direct reception.
 Use `--omissions` with the folder from `--sightings` to inspect all 90 approaches.
+
+## What if the receiver has the same number of looks?
+
+The [matched comparison](matched/README.md) keeps the first or last sightings of the same opponents.
+Later readings gave more accurate positions.
+All 14 paired strikes in the main comparison went to the same teammates at the same times.
+Moving two readings per rival later added one strike in a separate comparison.
+Direct receptions stayed the same throughout.
+Use `--matched` with the folder from `--sightings` to inspect each observation and both resulting plays.

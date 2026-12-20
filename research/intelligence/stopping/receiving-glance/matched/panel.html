@@ -1,0 +1,51 @@
+<section id="case" class="panel">
+  <div class="mast"><h2>Compare two moments to look</h2><span id="context"></span></div>
+  <div class="controls browse">
+    <label>Comparison
+      <select id="comparison">
+        <option value="earlier-1">Seen by both / One look</option>
+        <option value="earlier-2">Seen by both / Two looks</option>
+        <option value="exclusive-1">Glance only / One look</option>
+        <option value="exclusive-2">Glance only / Two looks</option>
+      </select>
+    </label>
+    <label>Eligible situation<select id="case-id"></select></label>
+    <div class="controls">
+      <button type="button" id="previous">Previous</button>
+      <button type="button" id="next">Next</button>
+    </div>
+  </div>
+  <div class="controls" id="examples"></div>
+  <div class="note" id="history">
+    <div class="mast">
+      <h3>On the same path</h3>
+      <label>Inspect a rival<select id="rival"></select></label>
+    </div>
+    <p id="memory"></p>
+    <div class="readings">
+      <div>
+        <div id="sights"></div>
+        <small>Each bar is 50 ms. Grey marks show the other available sightings.</small>
+        <p id="cutoff"></p>
+      </div>
+      <div>
+        <svg id="field" role="img" viewBox="-125 -77 250 154" aria-label="Position estimates relative to the rival"></svg>
+        <small id="scale"></small>
+      </div>
+    </div>
+    <p id="fixed"></p>
+  </div>
+  <h3>When play continues</h3>
+  <div role="status"><p class="finding" id="outcome"></p></div>
+  <div id="paths"></div>
+  <div class="legend" aria-label="Timeline key">
+    <span><i class="choice"></i>First choice</span>
+    <span><i class="request"></i>First pass request</span>
+    <span><i class="strike"></i>Pass strike</span>
+    <span>0 to 3,000 ms after the receiving decision</span>
+  </div>
+  <details>
+    <summary>See the choices, aims and final commands</summary>
+    <div class="pair" id="decisions"></div>
+  </details>
+</section>

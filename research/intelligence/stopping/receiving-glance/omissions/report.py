@@ -78,7 +78,8 @@ def report(folder):
     body += """
     <footer>One unfamiliar squad / Eight development openings / Press 0.64 and 0.86 / Both sides</footer>"""
     payload = json.dumps(rows, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
-    script = "const cases = " + payload + "\n" + HERE.joinpath("view.js").read_text(encoding="utf-8")
+    paths = HERE.joinpath("paths.js").read_text(encoding="utf-8")
+    script = "const cases = " + payload + "\n" + paths + "\n" + HERE.joinpath("view.js").read_text(encoding="utf-8")
     css = (HERE.parent / "view.css").read_text(encoding="utf-8") + HERE.joinpath("view.css").read_text(encoding="utf-8")
     page = document("Withholding observations", body, css, script)
     return page.replace("<span>Experiment 002</span>", "<span>Pass timing</span>", 1)

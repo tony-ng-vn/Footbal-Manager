@@ -1,0 +1,32 @@
+
+#history { margin-bottom:20px; padding:16px 20px }
+#history .mast { color:var(--text) }
+#history .mast label { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+#history #fixed { border-top:1px solid var(--line); padding-top:12px; color:var(--text) }
+#history #memory { margin:0 0 12px }
+#history #cutoff { margin-top:14px }
+.readings { display:grid; grid-template-columns:1.8fr 1fr; align-items:center; gap:24px }
+.readings small { margin-top:8px }
+#field { display:block; width:100%; max-height:186px; background:#10382c; border-radius:8px }
+#field line { stroke:var(--muted); stroke-width:.5; opacity:.4 }
+#field circle { stroke-dasharray:2 3; stroke:var(--muted); fill:none; stroke-width:.65 }
+#field .first { fill:var(--blue) }
+#field .last { fill:none; stroke:var(--lime); stroke-width:2 }
+#field .actual { fill:white; stroke:var(--bg); stroke-width:.75 }
+.ruler { display:flex; height:17px; margin:8px 0; gap:clamp(1px,.18vw,3px) }
+.ruler i { flex:1; border-radius:2px; background:var(--line) }
+.ruler .available { background:#72847e }
+.ruler .kept { background:currentColor }
+#sights .first { color:var(--blue) }
+#sights .last { color:var(--lime); margin:16px 0 }
+#sights span { display:block; font-size:14px; color:var(--text) }
+#case .finding { font-size:15px; font-weight:550; color:var(--muted); margin:6px 0 }
+#examples { margin:-4px 0 12px }
+#examples button { min-height:34px; color:var(--blue); font-size:13px; padding:6px 10px }
+@media(max-width:760px) {
+  .readings { grid-template-columns:minmax(0,1fr); gap:14px }
+  #history { padding:12px }
+  #history #memory { margin-top:10px }
+  #history .mast label { display:grid; grid-template-columns:1fr auto }
+  #case .mast { gap:12px }
+}

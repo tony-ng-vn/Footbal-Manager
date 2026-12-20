@@ -4,13 +4,13 @@ set -eo pipefail
 trace=
 mode=
 usage() {
-  echo "Usage: bash $0 [--options|--choices|--scores|--windows|--execution|--delay|--sightings PATH/TO/openings.jsonl | --omissions PATH/TO/SIGHTING_RUN]" >&2
+  echo "Usage: bash $0 [--options|--choices|--scores|--windows|--execution|--delay|--sightings PATH/TO/openings.jsonl | --omissions|--matched PATH/TO/SIGHTING_RUN]" >&2
   exit 2
 }
 if (( $# )); then
   [[ $# == 2 ]] || usage
   mode=$1
-  if [[ $mode == --omissions ]]; then
+  if [[ $mode == --omissions || $mode == --matched ]]; then
     [[ -f "$2/approaches.json" && -f "$2/sightings.json" ]] || usage
   else
     [[ -f "$2" ]] || usage
@@ -26,6 +26,7 @@ if (( $# )); then
     --delay)     stage=6 diagnostic=58451084340781123cac419b0df722c91e9e160d ;;
     --sightings) stage=7 diagnostic=354fb7e7f4205306570eebff582a5baf90e8ecd5 ;;
     --omissions) stage=8 diagnostic=ea5eb203b627e33fe6c20a548bc87abe5b7f1e3d ;;
+    --matched)   stage=9 diagnostic=0c17a88b4db762171cec7b6db0f94a4737957396 ;;
     *) usage ;;
   esac
   trace=$2
@@ -50,7 +51,9 @@ done
 test "$(git rev-parse "$new^")" = "$old"
 mkdir -p artifacts
 out=$(mktemp -d artifacts/receiving-glance.XXXXXXXX)
-if [[ $mode == --omissions ]]; then
+if [[ $mode == --matched ]]; then
+  echo "Saving the matched sighting comparison to $out"
+elif [[ $mode == --omissions ]]; then
   echo "Saving the opponent removal study to $out"
 elif [[ $mode == --sightings ]]; then
   echo "Saving the opponent sighting comparison to $out"
@@ -144,7 +147,7 @@ if [[ -n $trace ]]; then
       restrict "$path" > "$timed"
     done
     nice -n 10 node --single-threaded --test --test-concurrency=1 "$study_dir"/*.test.ts
-    if [[ $mode == --omissions ]]; then
+    if [[ $mode == --omissions || $mode == --matched ]]; then
       git archive "$diagnostic" -- "$lab/sightings" "$lab/omissions" | tar -xf - -C "$out/source"
       study_dir=$out/source/$lab/omissions
       filter_memory() { awk -f "$study_dir/memory.awk" "$1"; }
@@ -154,16 +157,23 @@ if [[ -n $trace ]]; then
         filter_memory "$path" > "$sibling"
       done
       nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/sightings"/*.test.ts "$study_dir"/*.test.ts
-      nice -n 10 node --single-threaded "$study_dir/check.ts" "$trace" "$out"
+      kind=${mode#--}
+      if [[ $kind == matched ]]; then
+        git archive "$diagnostic" -- "$lab/matched" | tar -xf - -C "$out/source"
+        nice -n 10 node --single-threaded --test --test-concurrency=1 "$out/source/$lab/matched"/*.test.ts
+      fi
+      nice -n 10 node --single-threaded "$out/source/$lab/$kind/check.ts" "$trace" "$out"
       check_sources
       observe_choices "$decisions" | cmp - "$alt_observer"
       expose "$alt_player" chooseKick | cmp - "$alt_options"
       for path in "$decisions" "$alt_observer"; do
         filter_memory "$path" | cmp - "${path%/*}/filtered-${path##*/}"
       done
-      nice -n 10 node --single-threaded -e "process.stdout.write(JSON.stringify(require('./$out/omissions.json')) + '\n')" | cmp - "$lab/omissions/results.json"
-      nice -n 10 python3.12 -B -S "$lab/omissions/report.py" "$out"
-      echo "Open $out/report.html or inspect $out/omissions.json and $out/removals.json"
+      nice -n 10 node --single-threaded -e "process.stdout.write(JSON.stringify(require('./$out/$kind.json')) + '\n')" | cmp - "$lab/$kind/results.json"
+      nice -n 10 python3.12 -B -S "$lab/$kind/report.py" "$out"
+      details=removals
+      if [[ $kind == matched ]]; then details=pairs; fi
+      echo "Open $out/report.html or inspect $out/$kind.json and $out/$details.json"
       exit 0
     fi
     # Sightings extend the same verified replay. Do not run both studies.
