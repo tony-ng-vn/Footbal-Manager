@@ -77,12 +77,13 @@ Run from the repository root with Node 24 and Python 3.12.
 In Codex Cloud, source `cloud/env.sh` in Bash first.
 The replay uses the Python standard library.
 It recalibrates the signals, repeats validation and regenerates every scored episode without reading the block cache.
+If you already ran the intelligence setup, you can set `py=research/intelligence/.venv/bin/python` instead.
 
 ```bash
 lab=research/intelligence/stopping/opponent-history
-py=research/intelligence/.venv/bin/python
+py=python3.12
 nice -n 10 "$py" -B "$lab/study.py" replay
-python3 "$lab/visual.py" --with-plays
+"$py" -B "$lab/visual.py" --with-plays
 ```
 
 Open `artifacts/stopping/opponent-history/report.html`.
