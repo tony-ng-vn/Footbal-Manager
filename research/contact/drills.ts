@@ -5,7 +5,7 @@ import { RADIUS, type Ball } from '../../src/physics/types.ts'
 import { TICK_HZ } from '../../src/types.ts'
 import { cos, sin } from '../../src/small-match/angles.ts'
 import type { MatchState } from '../../src/small-match/engine.ts'
-import type { Brain, Intent, MatchOptions, Point, Runner, Team } from '../../src/small-match/model.ts'
+import { contactDistance, type Brain, type Intent, type MatchOptions, type Point, type Runner, type Team } from '../../src/small-match/model.ts'
 import { motor } from '../../src/small-match/movement.ts'
 
 type Command = (player: Runner, seconds: number) => Intent
@@ -93,6 +93,27 @@ export function contest(offset = 0): Drill {
     seconds: .8, ball: rolling(0, offset),
     command: (p,t) => request({ x: (t < .4 ? -.47 : -1.5) * (p.team ? -1 : 1), y: 0 }, p.facing, 0, 'press'),
   }
+}
+
+// Approach from equally spaced headings. Drift is shared with the ball.
+// Gaps and offsets are metres, angles radians, speeds m/s and sidespin rad/s.
+export function converge({ count, pace, drift, angle, gap, shift, spin, sidespin = 0, seconds = .25 }: {
+  count: number, pace: number, drift: number, angle: number, gap: number,
+  shift: number, spin: boolean, sidespin?: number, seconds?: number
+}): Drill {
+  const reach = contactDistance + OFFSET + gap
+  const players = Array.from({ length: count }, (_, i) => {
+    const a = angle + 2*Math.PI*i/count
+    const p = runner(-cos(a)*reach, -sin(a)*reach, a, pace, i%2 ? 1 : 0, 4+i)
+    p.vx += drift
+    p.speed = Math.hypot(p.vx, p.vy)
+    return p
+  })
+  const ball = rolling(-sin(angle)*shift, cos(angle)*shift, drift)
+  if (!spin) ball.spin.y = 0
+  ball.spin.z = sidespin
+  return { players, ball, seconds,
+    command: p => request({ x: p.x+p.vx*.25, y: p.y+p.vy*.25 }, p.facing, 0, 'receive') }
 }
 
 // Keep the central interaction fixed while the other players train away
