@@ -1,0 +1,7 @@
+{
+  "status": "done",
+  "at": "2026-12-20T15:58:39Z",
+  "branch": "feat/stadium-turf",
+  "head": "ce180922a0dec2be1d3999d3c3000d01aa2016b7",
+  "text": "Closing UI at 10 AM Central. Game 68c09dd, seed 83167, 105 by 68, City and Liverpool, 22 shadowed rigs and one 110 mm ball verified in WebGL 2 on the extracted build and in an offline document. Five views, inspection, quarter speed and reverse seek checked at 1280x800 and on touch layouts. No primitive fallback. Main dac9267 includes #107 and its verified build. Only contacts.ts and the test differ in src/body and tests/body.test.ts versus the full game. Observation for next gameplay review on 68c09dd, away-11 event 8 at 4.712853 s. The Broadcast ball stays in frame yet is fully occluded by player geometry in six 120 Hz samples from +25 to +66.7 ms at 1280x800. Visible again by +75 ms and fully clear by +125 ms. At +33 ms Touchline shows 38% and the other three cameras show the full ball. Same Broadcast obstruction at +33 ms at 1056x660 before and after #107. No camera, simulation, game branch or radius changes. Recommend measuring occlusion across more passes before any intervention. No UI PR pending."
+}
