@@ -24,10 +24,25 @@ export async function comparison(mode) {
     const { withRecoil } = await import('./recoil.mjs')
     return { run:await withRecoil(recorder),make:motorFor('original'),strikeUsesTravel:false }
   }
-  const make = motorFor(mode)
+  const make = mode.startsWith('run-') ? await runUp(mode) : motorFor(mode)
+  const strikeUsesTravel = mode!=='original'
+  const run = strikeUsesTravel ? await withTravel(recorder) : await recorder()
+  return { run,make,strikeUsesTravel }
+}
+
+// Only the full-size branch exposes the motor's stopping and preparation
+// constants. Keep the original trials usable without the period engine.
+export async function runUp(mode) {
+  const { approach } = await import('./runup.mjs')
+  const trial = approach(mode)
+  return (legs,states)=>stroke(legs,'damped',states,limits.end,trial)
+}
+
+// Reuse the exact same velocity substitution in the uninstrumented timer.
+export async function withTravel(loadEngine) {
   const solver = import.meta.resolve('../../src/small-match/rules/contact.ts')
   let changed = false
-  const hook = mode==='original' ? null : registerHooks({
+  const hook = registerHooks({
     load(url,context,next) {
       const result = next(url,context)
       if (url!==solver) return result
@@ -39,12 +54,11 @@ export async function comparison(mode) {
       return { ...result,source }
     },
   })
-  let run
   try {
-    run = await recorder()
-    assert.equal(changed,mode!=='original')
+    const engine = await loadEngine()
+    assert(changed,'Load the travel comparison before the shared solver')
+    return engine
   } finally {
-    hook?.deregister()
+    hook.deregister()
   }
-  return { run,make,strikeUsesTravel:changed }
 }

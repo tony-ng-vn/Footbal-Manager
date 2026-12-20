@@ -47,10 +47,13 @@ function approaching(p,q,forward,mode) {
   return Math.hypot(q.target.x-p.x-p.vx*along,q.target.y-p.y-p.vy*along)<=RADIUS
 }
 
-export function stroke(legs,mode,states = new Map(),end = front) {
+export function stroke(legs,mode,states = new Map(),end = front,approach) {
   const move = motor(legs)
   return (players,intents,...pitch) => {
-    const boots = move(players,intents,...pitch)
+    // An optional run-up changes only the destination used to steer.
+    // The swing still aims for the stance that was actually requested.
+    const run = approach ? intents.map((q,i)=>approach.steer(q,players[i],legs.get(players[i].id))) : intents
+    const boots = move(players,run,...pitch)
     for (const [i,p] of players.entries()) {
       const boot = boots[i], q = intents[i]
       const ready = legs.get(p.id).preparationSteps
@@ -73,7 +76,10 @@ export function stroke(legs,mode,states = new Map(),end = front) {
       if (s.stage==='drive' && (!q.swing || !prepared)) s.stage = 'brake'
       if (s.stage==='draw') {
         const drawn = advance(s,back,3.3,60,60)
-        if (drawn && ready && prepared>0 && approaching(p,q,forward,mode==='damped'?'reach':mode)) {
+        // During wind-down the reserve can be positive and still too
+        // small to extend the leg relative to the approaching runner.
+        const threshold = approach?.waitForDrive ? Math.max(0,forward) : 0
+        if (drawn && ready && prepared>threshold && approaching(p,q,forward,mode==='damped'?'reach':mode)) {
           s.stage = 'drive'
         }
       } else if (s.stage==='drive') {
