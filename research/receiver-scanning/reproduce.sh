@@ -36,4 +36,5 @@ node --single-threaded "$lab/technique.ts"
 for report in standard cut follow fast slowGaze sprint audit probe technique; do
   cmp "$out/$report.json" "$lab/results/$report.json"
 done
+node "$lab/replay.ts" --check
 echo 'All deterministic reports reproduced.'
