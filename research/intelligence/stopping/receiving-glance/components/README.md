@@ -12,7 +12,9 @@ In [case 57](../matched/README.md#cases-to-inspect), Away 6 saw Home 10 twice.
 The early readings came 200 and 250 ms after the receiving decision.
 The late ones came at 350 and 400 ms.
 At the choice 700 ms into the play, both estimates were within 15 cm of Home 10.
-All seven passing options were identical.
+The same seven teammates were eligible with the same aims and swings.
+The best pass to Away 10 kept its score.
+One unused pass to Away 9 fell from -0.321 to -0.506.
 
 One difference was how long ago the receiver saw the defender.
 The [projection](https://github.com/tony-ng-vn/Footbal-Manager/blob/4d0273017e74dd2d06c6bae9e62080e8775479d8/src/small-match/perception/sight.ts#L25-L31) stops half a second after a sighting.
