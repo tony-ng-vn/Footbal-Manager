@@ -15,7 +15,7 @@ export function outcome({ touches, control }: Sample) {
   }
 }
 
-export function scanTimings(seed: number, runTicks = defenseFor(seed), challenge = false) {
+export function scanTimings(seed: number, runTicks: number = defenseFor(seed), challenge = false) {
   const start = passStart(seed, false, challenge)
   const x: number[][] = []
   const hold = finishPossession(start, {

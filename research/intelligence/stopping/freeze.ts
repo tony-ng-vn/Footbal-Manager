@@ -13,7 +13,7 @@ assert.equal(validation.length, 800)
 validation.forEach((row, i) => assert.equal(row.seed, 110000 + i))
 const fixed = decisionTicks.map((_, i) => validation.filter(row => row.y[i]).length)
 const frozen: Frozen = { fixed: fixed.indexOf(Math.max(...fixed)), models: {} }
-const training = []
+const training: { mode:string, seed:number, epoch:number, received:number, bce:number, waits:number, lastReceived:number }[] = []
 for (const mode of ['repeated', 'snapshot', 'direct'] as const) {
   const fits = [17, 41, 73].map(seed => {
     const load = (name: string) => JSON.parse(readFileSync(dir + mode + '-' + seed + '/' + name + '.json', 'utf8'))
