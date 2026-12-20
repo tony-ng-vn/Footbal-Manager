@@ -158,78 +158,79 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
         continue
       }
       const result = stepBall(ball, players, intents, { start: before, end: boots, spent, ankles },
-        last?.team ?? restart!.team, restart, pitch, home)
+        last?.team ?? restart!.team, restart, pitch, home, (touches, posts) => {
+          let whistle: MatchEvent | undefined
+          for (const contact of touches) {
+            const { index, fraction, kind, position, speed } = contact
+            const p = players[index]
+            const event: MatchEvent = { time: secondsAt(step + fraction), kind, team: p.team, player: p.id,
+              action: intents[index].action, position, speed }
+            if (period) event.decisionTick = tick
+            if (last?.player !== p.id) {
+              settled = undefined
+              control = undefined
+            }
+            // Keep every physical impulse. Presentation can group a sustained touch.
+            events.push(event)
+            recentTouches?.set(p.id, event.time)
+            if (whistle) continue
+            let infringement: 'second-touch' | 'offside' | undefined
+            if (restartPlay && p.id === restrictedPlayer) {
+              if (restartPlay.separated || posts?.some(h =>
+                h.fraction < fraction && !h.touching.includes(index))) infringement = 'second-touch'
+            } else if (offside && pitch) {
+              // The motor integrates a constant velocity over this short step.
+              // Use that actual displacement to judge positions at the touch.
+              const back = (1 - fraction) * DT
+              const at = players.map(q => ({ ...q, x: q.x - q.vx * back, y: q.y - q.vy * back }))
+              const direction = attacks(p.team, home)
+              // A controlled clearance can glance off a loaded foot. Neither
+              // proximity nor a request by itself makes a deflection deliberate.
+              const deliberate = kind === 'strike' ||
+                (control === p.id && contact.prepared && intents[index].swing > 0)
+              const save = deliberate && offside.pending[p.team ? 0 : 1].size > 0 &&
+                goalThreat(contact.incident, direction, pitch, fraction)
+              if (offside.touch({ players: at, player: at[index], ball: position, direction,
+                deliberate, save, restart: restart?.kind })) infringement = 'offside'
+            }
+            if (infringement && period) {
+              whistle = { time: event.time, kind: infringement, team: p.team, player: p.id, position }
+              pending = indirect(p.team ? 0 : 1, position, period.pitch, period.homeDirection)
+              last = undefined
+              settled = undefined
+              control = undefined
+              continue
+            }
+            if (restart) {
+              restrictedPlayer = p.id
+              if (marked) restartPlay = { kind: restart.kind, separated: false }
+            } else if (p.id !== restrictedPlayer) {
+              restrictedPlayer = undefined
+              restartPlay = undefined
+            }
+            last = { ...event }
+            restart = undefined
+          }
+          if (whistle) events.push(whistle)
+          return !!whistle
+        })
       ball = result.ball
-      let whistle = Infinity
-      for (const contact of result.contacts) {
-        const { index, fraction, kind, position, speed } = contact
-        const p = players[index]
-        const event: MatchEvent = { time: secondsAt(step + fraction), kind, team: p.team, player: p.id,
-          action: intents[index].action, position, speed }
-        if (period) event.decisionTick = tick
-        if (last?.player !== p.id) {
-          settled = undefined
-          control = undefined
-        }
-        // Keep every physical impulse. Presentation can group a sustained touch.
-        events.push(event)
-        recentTouches?.set(p.id, event.time)
-        let infringement: 'second-touch' | 'offside' | undefined
-        if (restartPlay && p.id === restrictedPlayer) {
-          if (restartPlay.separated || result.frameHits?.some(h =>
-            h.fraction < fraction && !h.touching.includes(index))) infringement = 'second-touch'
-        } else if (offside && pitch) {
-          // The motor integrates a constant velocity over this short step.
-          // Use that actual displacement to judge positions at the touch.
-          const back = (1 - fraction) * DT
-          const at = players.map(q => ({ ...q, x: q.x - q.vx * back, y: q.y - q.vy * back }))
-          const direction = attacks(p.team, home)
-          // A controlled clearance can glance off a loaded foot. Neither
-          // proximity nor a request by itself makes a deflection deliberate.
-          const deliberate = kind === 'strike' ||
-            (control === p.id && contact.prepared && intents[index].swing > 0)
-          const save = deliberate && offside.pending[p.team ? 0 : 1].size > 0 &&
-            goalThreat(contact.incident, direction, pitch, fraction)
-          if (offside.touch({ players: at, player: at[index], ball: position, direction,
-            deliberate, save, restart: restart?.kind })) infringement = 'offside'
-        }
-        if (infringement && period) {
-          whistle = fraction
-          events.push({ time: event.time, kind: infringement, team: p.team, player: p.id, position })
-          pending = indirect(p.team ? 0 : 1, position, period.pitch, period.homeDirection)
-          last = undefined
-          settled = undefined
-          control = undefined
-          break
-        }
-        if (restart) {
-          restrictedPlayer = p.id
-          if (marked) restartPlay = { kind: restart.kind, separated: false }
-        } else if (p.id !== restrictedPlayer) {
-          restrictedPlayer = undefined
-          restartPlay = undefined
-        }
-        last = { ...event }
-        restart = undefined
-      }
       if (branch?.turn) {
         // Integrate sampled angular velocities, never translation / radius.
         // Split at real touches so a late strike cannot spin the ball
         // throughout the approach. Stop at the first whistle or crossing.
         let from = 0, x = 0, y = 0, z = 0
         for (const c of result.contacts) {
-          if (c.fraction > whistle) break
           const dt = (c.fraction - from) * DT
           x += c.incident.spin.x * dt
           y += c.incident.spin.y * dt
           z += c.incident.spin.z * dt
           from = c.fraction
         }
-        const dt = (Math.min(whistle, result.exit?.fraction ?? 1) - from) * DT
+        const dt = ((result.stoppedAt ?? result.exit?.fraction ?? 1) - from) * DT
         branch.turn(step, x + ball.spin.x * dt, y + ball.spin.y * dt, z + ball.spin.z * dt)
       }
       if (result.frameHits) for (const { fraction, part, position } of result.frameHits) {
-        if (fraction > whistle) break
         const hits = frameHits ??= []
         hits.push({ time: secondsAt(step + fraction), part, position })
       }

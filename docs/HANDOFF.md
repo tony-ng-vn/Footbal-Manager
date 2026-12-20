@@ -139,7 +139,10 @@ The following paths describe that branch until its owner integrates it.
    Simultaneous impacts use paired sums to keep roster order out of the ball response.
    Strength and then stable player ID order those touches for the referee.
    The solver orders contacts, rebounds and crossings.
+   After each simultaneous group of impulses, the referee can stop the sweep before a later contact moves the ball or spends a swing.
    Rules own restart eligibility, offside at the touch, involvement and score.
+   A defending free kick in the team's own goal area uses the goal kick spot while retaining its indirect restrictions.
+   See [Law 13](https://www.theifab.com/laws/latest/free-kicks/) for the placement exception.
 5. **Playback.**
    `src/eleven/worker.ts` drives one uninterrupted match.
    `recording.ts` copies 20 Hz poses and gaze, precise events, changes and the last frame.
@@ -155,6 +158,8 @@ The following paths describe that branch until its owner integrates it.
 Recording chunks never reset live state.
 Halftime exchanges ends, resets on-field controllers and motor for the new formation, and preserves score, clock and coach history.
 The break has one decision sample at the new kickoff and a separate pose for the last physical interval before the whistle.
+`Period.endTick` ends the half before another restart can be placed.
+Stopping a recording earlier leaves the restart and observations identical to uninterrupted play.
 Seeking reads the recording and leaves the simulation untouched.
 A future save needs both controllers and referee state, including private memories, motor, recent contacts, clock, random state and coaches.
 The current ground game has one effective foot per player, simplified restarts, touch-based offside and no goalkeeper handling or foul discipline.

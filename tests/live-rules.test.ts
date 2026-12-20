@@ -44,6 +44,50 @@ test('the live whistle follows the active touch, never the first position or a b
   }
 })
 
+test('a whistle stops the next sweep without splitting an already simultaneous impact', () => {
+  function duel(x: number, call?: 'offside' | 'second-touch', reverse = false) {
+    const players = [athlete(-.61, 0, 0, 0, 0, 9), athlete(x, 0, Math.PI, 0, 1, 4)]
+    if (reverse) players.reverse()
+    const swing = (p: Runner) => p.team ? 5 : 12
+    const { options, from } = drill({ players, ball: rolling(0, 0), seconds: .05,
+      command: p => request(p, p.facing, swing(p)) })
+    options.period = { pitch: regulation, homeDirection: 1, circle: regulation.circle,
+      opening: 0, players, startTick: 0, score: [0,0], offside: true }
+    options.motor = () => motor(new Map(players.map(p => [p.id,
+      { phase: 0, plant: -1, swing: swing(p), preparationSteps: 30 }])))
+    // At equal distances the weaker impulse is recorded first.
+    const first = x === .61 ? 'away-4' : 'home-9'
+    if (call === 'offside') {
+      from.offside = { 0: new Set(), 1: new Set() }
+      from.offside[first === 'away-4' ? 1 : 0].add(first)
+    } else if (call === 'second-touch') {
+      from.restrictedPlayer = first
+      from.restartPlay = { kind: 'kick-in', separated: true }
+    }
+    let checkpoint!: MatchState
+    const { events } = simulate(options, { from, before(s) {
+      if (s.tick === 1) checkpoint = structuredClone(s)
+    } })
+    return { events, ball: checkpoint.ball, spent: [...checkpoint.spent].map(i => players[i].id),
+      touched: [...(checkpoint.recentTouches ?? [])].filter(([, time]) => time === 0).map(([id]) => id).sort() }
+  }
+  const live = duel(.68)
+  assert.equal(live.events[1].player, 'away-4')
+  assert(live.events[1].time > 0 && live.events[1].time < 1 / 120)
+  for (const call of ['offside', 'second-touch'] as const) {
+    const near = duel(.68, call)
+    assert.deepEqual(near.spent, ['home-9'])
+    assert.deepEqual(near.ball, duel(.8, call).ball)
+    assert.equal(near.ball.position.x, near.events[0].position.x)
+    assert.deepEqual(near.events.map(e => e.kind), ['strike', call, 'restart'])
+    const joint = duel(.61, call)
+    assert.deepEqual(joint.events.map(e => e.kind), ['strike', 'strike', call, 'restart'])
+    assert.deepEqual(joint.spent, ['away-4', 'home-9'])
+    assert(joint.spent.every(id => joint.touched.includes(id)))
+    assert.deepEqual(joint, duel(.61, call, true))
+  }
+})
+
 // Vary only the blocking player's start. One clearance is in the same
 // 120 Hz step as the shot. The next is in the following step.
 function block(x: number, swing: number, onside = false, unopposed = false) {

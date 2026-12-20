@@ -21,7 +21,7 @@ type Contact = {
   position: Point
   speed: number
 }
-type Step = { ball: Ball, contacts: Contact[], exit?: Exit, frameHits?: (FrameHit & { touching: number[] })[] }
+type Step = { ball: Ball, contacts: Contact[], exit?: Exit, stoppedAt?: number, frameHits?: (FrameHit & { touching: number[] })[] }
 type Feet = { start: Boot[], end: Boot[], spent: Set<number>, ankles?: Ankles }
 
 function travel(ball: Ball, duration: number) {
@@ -123,7 +123,8 @@ function prepared(boot: Boot, command: Intent, player: Runner, spent: boolean) {
 // A sweep ends at the first real impulse or line crossing. After an impulse,
 // retest the remaining path, including other boots, before accepting any exit.
 export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { start, end, spent, ankles }: Feet,
-  last: Team, restart?: Restart, field: Pitch = small, home: Direction = 1): Step {
+  last: Team, restart?: Restart, field: Pitch = small, home: Direction = 1,
+  stopAfter?: (touches: readonly Contact[], posts: Step['frameHits']) => boolean): Step {
   // One powered impact per continuous motor swing. A pinned ball can rebound
   // onto the same foot, but that boot must recover before it can strike again.
   // Brief loss of alignment or support can put swing speed through zero
@@ -218,6 +219,7 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
     // needed to clear the ball at the endpoint persists into the next step.
     start = start.slice()
     end = end.slice()
+    const firstContact = contacts.length
     for (const { index, strike, normal, foot, change } of resolved.impulses) {
       recoil(start, end, ankles?.get(index), elapsed, index, change, normal, strike ? foot : undefined)
       const loaded = prepared(end[index], intents[index], players[index], spent.has(index))
@@ -227,6 +229,12 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       const { x, y } = ball.position
       contacts.push({ index, incident, prepared: loaded, fraction: elapsed, kind: strike ? 'strike' : 'touch',
         position: { x, y }, speed: Math.fround(magnitude(ball.velocity)) })
+    }
+    // Coupled impulses form one physical instant. The referee may end
+    // play here, before another sweep can move the ball or load a boot.
+    if (stopAfter?.(contacts.slice(firstContact), result.frameHits)) {
+      result.stoppedAt = elapsed
+      break
     }
   }
   result.ball = ball
