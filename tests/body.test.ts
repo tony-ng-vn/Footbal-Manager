@@ -321,6 +321,32 @@ test('an ordinary walking step keeps its footprint through out-of-order seeks', 
   }
 })
 
+test('a crossover step settles without snapping the landing knee', () => {
+  const mirror = leftFooted(motion), actor = player(mirror)
+  const runner = {id:'cross',number:4,team:0 as const,keeper:false,x:0,facing:0,speed:4}
+  const frames = Array.from({length:8},(_,tick)=>{
+    const y = -tick*runner.speed/TICK_HZ
+    const plant: -1 | 1 = tick<4 ? -1 : 1
+    return {tick,players:[{...runner,y}],boots:[{x:.4,y,plant,phase:0,swing:0}],ball:{x:10,y:0,z:0}}
+  })
+  const sample = contacts(runner.id,frames,{events:[],radius:RADIUS})
+  const p = {...initialWorld(motion).player,x:0,facing:0,speed:runner.speed}
+  p.weights.Idle = 0
+  p.weights.SideLeft = 1
+  const knee = actor.joints.RightLeg.quaternion, last = new Quaternion()
+  // Follow a quarter second of sideways travel through the right plant.
+  const hz = 120
+  for (let i=0;i<=hz/4;i++) {
+    const t = i/hz
+    p.y = -t*runner.speed
+    p.phase = 2*t
+    actor.pose(p,undefined,sample(t,p,motion,mirror))
+    if (i) assert(knee.angleTo(last)<Math.PI/30,'landing knee jumped at '+i)
+    last.copy(knee)
+  }
+  assert(Math.abs(soleHeight('Right',actor.joints.RightFoot,actor.joints.RightToeBase))<.001)
+})
+
 function movingStep(speed: number, length: number, dx: number, y: number) {
   const runner = {id:'runner',number:4,team:0 as const,keeper:false,y:0,facing:0,speed}
   const frames = Array.from({length},(_,tick)=>{
