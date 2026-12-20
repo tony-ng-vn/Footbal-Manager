@@ -1,5 +1,10 @@
 # Can a receiver learn to look before a pass?
 
+**[Transfer to the 3v3 footballer](integration/README.md)**
+Independent gaze is now an option on the real player.
+In [2816 matched games](integration/results.md) the frozen model did not establish a reception benefit over torso vision and ball tracking.
+Gameplay still uses the original default.
+
 **[Follow-up study on anticipation and first touch](anticipation/README.md)**
 A revised receiver cut failures from 3254 to 94 on 12,000 new passes.
 Most of the change came from estimating the pass before the kick and moving to meet it.

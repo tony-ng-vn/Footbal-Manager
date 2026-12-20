@@ -15,7 +15,7 @@ export const wrap = (a: number) => atan2(sin(a), cos(a))
 export const bearing = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
 export const gap = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
 export const clip = (v: number, limit: number) => Math.min(limit, Math.max(-limit, v))
-const reach = 105 * deg
+export const reach = 105 * deg
 
 // Combined eye and head direction. A shoulder request is relative to the torso.
 // Centre tracks the remembered ball. No correction towards a missing object.
@@ -56,6 +56,10 @@ export function complete(self: Self, gaze: number, ball: Motion, passer: Motion,
   return { self: body(self), gaze, ball: exact(ball), passer: exact(passer), defender: exact(defender) }
 }
 
+// Working error scale in metres, without a probability interpretation.
+export const uncertaintyAt = (grain: number, age: number) =>
+  grain + age * (.35 + 2 * grain) + 2 * age * age
+
 function tracker(isBall: boolean) {
   let last: { tick: number, seen: Sample, estimate: Motion } | undefined
   let focus: { tick: number, seen: Sample } | undefined
@@ -92,8 +96,7 @@ function tracker(isBall: boolean) {
     const t = Math.min(age, .5)
     const prediction = isBall ? roll(estimate, age)
       : { x: x + vx * t, y: y + vy * t, vx, vy }
-    // A working error scale in metres, not a calibrated confidence interval.
-    const uncertainty = seen.grain + age * (.35 + 2 * seen.grain) + 2 * age * age
+    const uncertainty = uncertaintyAt(seen.grain, age)
     return { ...prediction, seen: { ...seen }, age, uncertainty }
   }
 }

@@ -5,7 +5,8 @@ import { possession, recordPossession, startingWorld, decisionTicks, type Sample
 import { passTrial, stages } from './pass-policy.ts'
 import { magnitude } from './physics/shot.ts'
 import { TICK_HZ } from './types.ts'
-import { createView } from './view.ts'
+import { createView, type ViewAngle } from './view.ts'
+import { matchPlayers } from './body/match.ts'
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const canvas = document.querySelector('canvas')!
@@ -13,7 +14,13 @@ if (!canvas.getContext('webgl2', {antialias: true})) {
   byId('error').hidden = false
   throw new Error('WebGL 2 unavailable')
 }
-const view = createView(canvas)
+const cast = await matchPlayers().catch(error => {
+  const message = byId('error')
+  message.textContent = 'Player motion unavailable. Reload to try again.'
+  message.hidden = false
+  throw error
+})
+const view = createView(canvas, cast)
 const params = new URLSearchParams(location.search)
 const mixed = params.get('experiment') === '002' ? await import('./forecast-trial.ts') : null
 const variants:readonly string[] = mixed?.variants ?? stages
@@ -48,7 +55,8 @@ const seed = byId<HTMLInputElement>('seed')
 const subject = byId<HTMLSelectElement>('subject')
 const panel = byId('panel')
 const play = byId('play')
-let overhead = false
+const detailed = byId<HTMLInputElement>('detailed')
+let angle: ViewAngle = 'Wide'
 let last = performance.now()
 let dirty = true
 
@@ -89,9 +97,12 @@ const showSpeed = group('speeds', ['0.5×','1×','2×','4×'], value => {
 showSpeed('1×')
 
 function fit() {
-  view.fit(viewWidth, overhead)
+  view.fit(viewWidth, angle)
+  document.querySelector('#camera span')!.textContent = angle
   dirty = true
 }
+
+detailed.onchange = () => { dirty = true }
 
 function passer(sample: Sample) {
   return sample.decisions.find(d => d.seen.self.id === 'home-8')!
@@ -137,7 +148,15 @@ function load(id: string, value: number) {
     }
   }
   const previous = experiment && clock.scenario !== timing ? 'home-8' : subject.value
+  const changed = scene !== clock.scenario
   clock.restart(scene, value, trial && trial.length - 1)
+  const frames = trial?.map(s => s.frame) ??
+    Array.from({ length: LOOP_TICKS }, (_, i) => sample(scene, i, value))
+  view.prepare(frames, !trial)
+  if (changed && scene.id === 'full') {
+    const requested = params.get('camera')
+    angle = requested === 'Wide' || requested === 'Overhead' ? requested : 'Broadcast'
+  } else if (changed && angle === 'Broadcast') angle = 'Wide'
   const badge = document.querySelector<HTMLElement>('.badge')!
   badge.textContent = trial ? 'Possession' : 'Motion preview'
   badge.title = trial ? 'Simulated possession' : 'Scripted motion for testing the viewer'
@@ -195,8 +214,8 @@ play.onclick = () => pause(!clock.paused)
 byId('reset').onclick = () => load(clock.scenario.id, clock.seed)
 byId('step').onclick = () => step()
 byId('camera').onclick = () => {
-  overhead = !overhead
-  document.querySelector('#camera span')!.textContent = overhead ? 'Overhead' : 'Tactical'
+  angle = angle === 'Broadcast' ? 'Wide' : angle === 'Wide' ? 'Overhead' :
+    clock.scenario.id === 'full' ? 'Broadcast' : 'Wide'
   fit()
 }
 byId('inspect').onclick = () => inspect(panel.hidden)
@@ -265,7 +284,7 @@ function animate(now: number) {
   last = now
   if (dirty || !clock.paused) {
     const frame = clock.interpolated()
-    view.draw(frame, panel.hidden ? undefined : subject.value)
+    view.draw(frame, panel.hidden ? undefined : subject.value, detailed.checked)
     const position = trial ? clock.tick : clock.tick % LOOP_TICKS
     seek.value = String(position)
     seek.style.setProperty('--progress', (position / Number(seek.max)) * 100 + '%')
@@ -277,7 +296,7 @@ function animate(now: number) {
         const { left, top } = view.project(p.x, p.y)
         const label = shirts.children[i] as HTMLElement
         label.style.left = left + 'px'
-        label.style.top = Math.max(16, top - (overhead ? 31 : 14)) + 'px'
+        label.style.top = Math.max(16, top - (angle === 'Overhead' ? 31 : 14)) + 'px'
       })
     }
     if (!panel.hidden) {
@@ -299,7 +318,9 @@ const validSeed = params.has('seed') && Number.isInteger(requested) && requested
 if (mixed || params.get('experiment') === '001') load(timing.id, validSeed ? requested : example)
 else load(scenarios.find(scene => scene.id === params.get('layout'))?.id ?? possession.id,
   validSeed ? requested : clock.seed)
-pause(false)
+const startTick = Number(params.get('tick'))
+if (!trial && params.has('tick') && Number.isSafeInteger(startTick) && startTick >= 0) step(startTick)
+else pause(false)
 requestAnimationFrame(animate)
 
 if (import.meta.env.DEV) {

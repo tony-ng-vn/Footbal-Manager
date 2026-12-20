@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Body Lab • Football</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/src/body/lab.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 36 30" aria-hidden="true">
+        <path fill="currentColor" stroke="none" d="M8 1h27l-7 28H1z"/>
+        <g stroke="white" stroke-width="2">
+          <path d="m21.5 1-7 28M6 9h5l-3 12H3m27 0h-5l3-12h5"/><circle cx="18" cy="15" r="5"/>
+        </g>
+      </svg>
+      <h1>Body Lab</h1>
+    </div>
+    <nav aria-label="Mode">
+      <button id="sandbox" aria-pressed="true">
+        <svg viewBox="0 0 24 24"><path d="M8 6h8c3 0 4 1 5 5l1 6q0 4-4 2l-3-3H9l-3 3q-4 2-4-2l1-6q1-5 5-5Z"/><path d="M6 11h4m-2-2v4m7-2h.2m2.6-2h.2"/></svg>
+        Sandbox
+      </button>
+      <button id="review" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9 4 6 9m9-5-3 5m8-5-3 5m-7 3 4 2.5-4 2.5Z"/></svg>
+        Mocap<span> review</span>
+      </button>
+    </nav>
+    <div class="right">
+      <div id="perf" title="Rendered frames per second and average frame interval">
+        <svg viewBox="0 0 40 20" aria-hidden="true"><polyline id="graph" points="0,10 40,10"/></svg>
+        <b id="fps">– fps</b><span id="ms">– ms</span>
+      </div>
+      <a href="/">Match Lab <svg viewBox="0 0 24 24"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
+    </div>
+  </header>
+  <main>
+    <section id="viewer" aria-label="3D footballer">
+      <div id="stage">
+        <canvas tabindex="0" aria-label="Drag to orbit, scroll to zoom, click to move and Shift-click to place the ball"></canvas>
+        <div class="toolbar">
+          <div class="group" id="cameras" role="group" aria-label="Camera">
+            <button aria-pressed="true" title="Three-quarter view, drag to orbit">
+              <svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10 9-5m-9 5L3 7m9 5v10"/></svg>Orbit</button>
+            <button>Front</button><button>Side</button><button>Broadcast</button>
+          </div>
+          <div class="group">
+            <button id="pitch" aria-label="Show pitch" aria-pressed="false" title="Toggle pitch">
+              <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16M2 9h3v6H2m20 0h-3V9h3"/><circle cx="12" cy="12" r="3"/></svg><span>Pitch</span>
+            </button>
+            <button id="fit" aria-label="Reset camera" title="Reset camera">
+              <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="state">
+          <div><i></i><strong id="action">Idle</strong><span id="pace">0.0 m/s</span></div>
+          <span id="touch" hidden></span>
+        </div>
+        <div class="helpbar">
+          <span class="live"><kbd>WASD</kbd> Move</span>
+          <span class="live"><svg viewBox="0 0 24 24"><path d="m5 3 15 10-7 1-3 7z"/></svg> Set target</span>
+          <span><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg> Orbit</span>
+          <button id="help" aria-label="Show controls" title="Controls (?)">?</button>
+        </div>
+        <div id="status" role="status">Preparing player…</div>
+      </div>
+      <footer>
+        <div class="transport">
+          <button id="reset" title="Restart (R)" aria-label="Restart"><svg viewBox="0 0 24 24"><path d="M4 10a8.4 8.4 0 1 1 1.3 7M4 4v6h6"/></svg></button>
+          <button id="prev" title="Previous frame (←)" aria-label="Previous frame"><svg viewBox="0 0 24 24"><path d="M18 5v14L8 12ZM5 5v14"/></svg></button>
+          <button id="play" title="Play or pause (Space)" aria-label="Pause">
+            <svg viewBox="0 0 24 24"><path id="play-icon" fill="currentColor" stroke="none" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>
+          </button>
+          <button id="next" title="Next frame (→)" aria-label="Next frame"><svg viewBox="0 0 24 24"><path d="M6 5v14l10-7ZM19 5v14"/></svg></button>
+        </div>
+        <time id="time">0.00 s</time>
+        <input id="seek" type="range" aria-label="Seek frame" min="0" max="1" step="1" value="0"/>
+        <output id="frame" for="seek">F 0</output>
+        <div class="group" id="rates" role="group" aria-label="Playback speed">
+          <button>0.25×</button><button>0.5×</button><button aria-pressed="true">1×</button>
+        </div>
+      </footer>
+    </section>
+    <aside aria-label="Inspector">
+      <a id="mobile-back" href="/">Match Lab <svg viewBox="0 0 24 24"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
+      <section class="live">
+        <h2><svg viewBox="0 0 24 24"><circle cx="16" cy="4" r="2"/><path d="m4 11 4-4 5 1 3 5h5m-8-5-3 6 5 2 1 5M10 14l-3 5H2"/></svg>Movement</h2>
+        <label for="movement" class="sr">Animation</label>
+        <select id="movement">
+          <option value="Free">Free control</option>
+          <option>Idle</option><option>Walk</option><option>Jog</option><option>Sprint</option>
+          <option value="SideLeft">Sidestep left</option><option value="SideRight">Sidestep right</option>
+          <option value="Stop">Run and stop</option><option value="Turn">Turn in place</option><option>Kick</option>
+        </select>
+        <label for="speed">Move speed <output id="metres">3.0 m/s</output></label>
+        <input type="range" id="speed" min=".5" max="7.5" value="3" step=".1"/>
+        <div class="actions">
+          <button id="kick">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m12 7 5 4-2 5H9l-2-5 5-4Zm0 0V2M7 11l-4-1m14 1 4-1M9 16l-3 4m9-4 3 4"/></svg>
+            Kick <kbd>K</kbd>
+          </button>
+          <button id="place" title="Place ball ahead of right boot (B)">Place ball</button>
+        </div>
+      </section>
+      <section class="recorded" hidden>
+        <h2><svg viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Recording</h2>
+        <label for="recording" class="sr">Select a motion capture recording</label>
+        <select id="recording">
+          <option value="83_66">83_66 · Short sidestep</option>
+          <option value="83_55">83_55 · Medium sidestep</option>
+          <option value="10_01">10_01 · Kick A</option>
+          <option value="11_01">11_01 · Kick B</option>
+        </select>
+        <div class="row">Source <strong>CMU · 120 Hz</strong></div>
+        <div class="row">Frame <output id="clipFrame"></output></div>
+        <p>Fitted research motion with original travel. Use the arrows to inspect each pose.</p>
+      </section>
+      <section>
+        <h2><svg viewBox="0 0 24 24"><path d="m8 3-6 3 2 6 3-1v10h10V11l3 1 2-6-6-3a4 4 0 0 1-8 0Z"/></svg>Appearance
+          <button id="custom" aria-expanded="false" aria-controls="colours" title="Edit kit colors">Edit colors</button>
+        </h2>
+        <div id="kits" role="group" aria-label="Kit"></div>
+        <div id="colours" hidden>
+          <label>Shirt<input type="color" id="shirt"/></label>
+          <label>Shorts<input type="color" id="shorts"/></label>
+          <label>Socks<input type="color" id="socks"/></label>
+          <label>Print<input type="color" id="print"/></label>
+        </div>
+        <div class="row"><label for="number">Shirt number</label>
+          <div class="counter">
+            <button aria-label="Decrease number" id="decrease">−</button>
+            <input id="number" type="number" min="0" max="99" step="1" value="8" title="0 hides the number"/>
+            <button aria-label="Increase number" id="increase">+</button>
+          </div>
+        </div>
+        <div class="row">Skin tone<div id="skin" role="group" aria-label="Skin tone"></div></div>
+        <div class="row"><label for="hair">Hair</label><select id="hair"><option value="Sweep">Swept</option><option>Crop</option></select></div>
+      </section>
+      <section>
+        <h2><svg viewBox="0 0 24 24"><path d="m3 7 9-5 9 5-9 5Zm0 5 9 5 9-5M3 17l9 5 9-5"/></svg>Inspection</h2>
+        <label class="row">Skeleton<input id="bones" type="checkbox" role="switch"/></label>
+        <label class="row">Foot contacts <span id="feet" hidden><b>L</b><b>R</b></span><input id="contacts" type="checkbox" role="switch"/></label>
+        <div class="row live">Players
+          <div class="group" id="players" role="group" aria-label="Rendered players">
+            <button aria-pressed="true">1</button><button>6</button><button>22</button>
+          </div>
+        </div>
+        <p id="crowd" hidden>Extra players repeat the movement for rendering tests. Only the selected player can touch the ball.</p>
+      </section>
+    </aside>
+  </main>
+  <dialog aria-labelledby="controlTitle">
+    <h2 id="controlTitle">Controls<button id="close" aria-label="Close">×</button></h2>
+    <dl>
+      <dt>Move to target</dt><dd>Click or tap ground</dd>
+      <dt>Move relative to camera</dt><dd>W A S D</dd>
+      <dt>Sprint</dt><dd>Hold Shift</dd>
+      <dt>Sidestep</dt><dd>Q / E</dd>
+      <dt>Kick</dt><dd>K</dd>
+      <dt>Place ball at boot</dt><dd>B</dd>
+      <dt>Place ball anywhere</dt><dd>Shift + click</dd>
+      <dt>Orbit and zoom</dt><dd>Drag and scroll</dd>
+      <dt>Cycle cameras</dt><dd>C</dd>
+      <dt>Play or pause</dt><dd>Space</dd>
+      <dt>Step one frame</dt><dd>← / →</dd>
+      <dt>Restart</dt><dd>R</dd>
+    </dl>
+    <p>Scrub the last 10 seconds in Sandbox. Moving after rewind starts a new path. Switch to Mocap review for the four complete recordings.</p>
+  </dialog>
+  <script type="module" src="/src/body/lab.ts"></script>
+</body>
+</html>

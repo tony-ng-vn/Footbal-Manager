@@ -128,6 +128,10 @@ export function turfMaterial(lines: HTMLCanvasElement, width: number, depth: num
       float coverage = texture2D(markings, vMapUv).r;
       float feather = clamp(fwidth(coverage) * 0.65, 0.07, 0.50);
       float line = smoothstep(0.5 - feather, 0.5 + feather, coverage);
+      // At full-field distance a line can be narrower than one pixel.
+      // Keep mip-filtered area coverage there, including on mobile.
+      vec2 footprint = fwidth(vMapUv) * vec2(textureSize(markings, 0));
+      line = mix(line, coverage, smoothstep(1.5, 3.0, max(footprint.x, footprint.y)));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.73, 0.77, 0.72), line);
     `)
   }

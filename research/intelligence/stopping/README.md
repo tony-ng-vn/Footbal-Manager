@@ -52,6 +52,11 @@ The [timing comparison](cadence/README.md) separates the most a player could gai
 In the [learned comparison](finer-starts/README.md), allowing starts every 50 ms cost ten receptions in the primary group and gained 31 in the second.
 Neither group met both tests for an improvement.
 
+Remembering [earlier plays](opponent-history/README.md) helped when an unfamiliar opponent had a stable tendency.
+Against the same forecast with neutral odds, motion memory gained 423 and 326 receptions in two groups of 96,000 decisions.
+It lost 133 and 205 when the opponent reacted independently.
+Starting immediately still beat memory in the first persistent group.
+
 ## Reproduce the results
 
 The [standalone report](../../../results.html) works without a server. It uses physical replays for the example and measured training updates for the charts. The newer [kick strength experiment](../power/README.md) gives #8 one more choice at the same instant. Match Lab still uses the timing model on its own.

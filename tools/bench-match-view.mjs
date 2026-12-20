@@ -2,6 +2,7 @@
 // after the recording is ready. Keep simulation throughput out of this timing.
 import assert from 'node:assert/strict'
 import { extname } from 'node:path'
+import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { build } from 'vite'
 import { watch } from '../src/small-match/index.ts'
@@ -10,7 +11,9 @@ const seed = 42, viewport = { width: 1280, height: 800 }
 const scores = watch(seed).frames.map(f => f.score.join(' - '))
 const result = await build({ logLevel: 'error', build: { write: false } })
 const assets = new Map((result[0] ?? result).output.map(file => [file.fileName, file]))
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
+// In-memory builds omit Vite's public directory.
+assets.set('motion/actions.bin', { type: 'asset', source: await readFile('public/motion/actions.bin') })
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.bin':'application/octet-stream' }
 const browser = await chromium.launch({
   executablePath: process.env.GAME_CHROMIUM || '/usr/bin/chromium',
   args: process.argv.includes('--software') ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],

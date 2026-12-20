@@ -1,10 +1,20 @@
 # Receiver perception handoff
 
 Use branch `research/receiver-scanning` at `research/receiver-scanning/`.
-This is an isolated 2v1 experiment based on d09dee4.
-Nothing in the game imports it.
+The original 2v1 experiment is based on d09dee4.
+The game imports no research code or weights.
 The [measurements](results/standard.json), [protocol](protocol.md) and [evidence review](references.md) describe what was tested.
 Open [viewer.html](viewer.html) offline, select Original gaze and choose Memory, Touch and End to see the difference between observation, intention and possession.
+
+## Current player integration
+
+The [3v3 switch and trace](integration/README.md) connect attention to the ordinary sensor, memory, decision and motor.
+The optional `belief.gaze` is the achieved world bearing in radians at the observation tick.
+The ordinary match remains unchanged.
+The [registered transfer test](integration/results.md) gave no clear advantage over torso vision and ball tracking on either opponent profile.
+Leave the weights in research.
+The 2816 evaluation minutes used one low-priority CPU worker and seeds 56310000-56310255 and 56320000-56320255.
+Keep those seeds out of training.
 
 ## Follow-up for the match and character sessions
 
@@ -85,8 +95,10 @@ Keep the frozen weights out of the match for now.
 
 ## Next test
 
-Compare unchanged 3v3 teams with and without independent gaze using identical starting seeds and reversed sides.
-Report clean receptions, possession after the first challenge, defensive turnovers, forward progress and processing cost together.
+On [seed 42](integration/results.md#one-changed-run), changing only the age of a teammate's sighting from 1.05 to 0.95 seconds shifted a support target by 2.73 m.
+In three development cases the age of an earlier sighting changed defensive cover too.
+Test how uncertainty affects both decisions before investing in a larger policy.
+Measure clean receptions, possession after the first challenge, defensive turnovers, forward progress and processing cost together.
 Include a shorter run-up and a marker who trails the receiver.
 Measure the physical spread of first touches in the new motor before training.
 Verify that the visual precision, sensor delay and joint limits still leave a usable action.
