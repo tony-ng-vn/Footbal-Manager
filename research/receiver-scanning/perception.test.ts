@@ -65,3 +65,20 @@ test('a coarse reading consistent with a focused track cannot create a sharp swe
   assert.ok(Math.abs(ball.y - .105) < .03)
   assert.ok(ball.uncertainty > .005)
 })
+
+test('delayed vision keeps original timestamps and current self motion without future sightings', () => {
+  const s = scene(), remember = memory(2)
+  const get = (tick: number, angle: number) => remember(tick, capture(s, angle, normal))
+  assert.ok(get(0, Math.PI).ball)
+  const one = get(1, 0)
+  assert.equal(one.defender, undefined)
+  assert.equal(one.ball?.age, .05)
+  s.defender.x = 15
+  s.self.x = .1
+  assert.equal(get(2, Math.PI).defender, undefined)
+  const three = get(3, Math.PI)
+  assert.equal(three.defender?.seen.x, 2)
+  assert.equal(three.defender?.age, .1)
+  assert.equal(three.self.x, .1)
+  assert.equal(three.gaze, Math.PI)
+})

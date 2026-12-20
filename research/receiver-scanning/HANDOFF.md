@@ -3,7 +3,8 @@
 Use branch `research/receiver-scanning` at `research/receiver-scanning/`.
 This is an isolated 2v1 experiment based on d09dee4.
 Nothing in the game imports it.
-The [protocol](protocol.md), [measurements](results/standard.json) and [evidence review](references.md) describe what was tested.
+The [measurements](results/standard.json), [protocol](protocol.md) and [evidence review](references.md) describe what was tested.
+Open [viewer.html](viewer.html) offline and choose Memory, Touch and End to see the difference between observation, intention and possession.
 
 ## What is worth carrying forward
 
@@ -18,6 +19,10 @@ On 12000 fresh passes, the selected player retained 8734 against 8506 for ball t
 Removing the ability to adjust the first touch erased the gain.
 The effect grew against [lane cutters](results/cut.json) but did not transfer reliably to [trailing defenders](results/follow.json) or [short fast passes](results/fast.json).
 Quick control got worse on the primary panel.
+In a [sensor stress test](results/sensor.json), narrowing peripheral vision to 55 degrees per side, quantizing central measurements to 20 mm and delaying new samples by 100 ms together reversed the gain.
+The learned player retained 1837 of 4000 against 1939 under ball tracking.
+A [controlled change of run-up](results/challenge.json) also reversed the advantage on short approaches.
+The main gain arose on [passes both arms received](results/audit.json), where 8589 of 9768 were retained versus 8344 with tracking.
 Keep the frozen weights out of the match for now.
 
 ## Boundary for the match session
@@ -27,6 +32,8 @@ Keep the frozen weights out of the match for now.
    Preserve the small-match occlusion test when extending its [sensor](../../src/small-match/perception/sight.ts) to use a gaze ray.
    Keep separate last measured positions, estimate ages, uncertainty and predicted positions per object ID.
    Apply the same rule to the ball and runners.
+   With delayed observations, record the time the player saw the object and extrapolate from that time.
+   Keep proprioception current.
    The drill distinguishes three known identities and omits occlusion.
 2. Supply only the detached observation history and the player's own motion to the controller.
    [controller](policy.ts) owns a short history of empty views too.
@@ -50,7 +57,8 @@ Keep the frozen weights out of the match for now.
 Compare unchanged 3v3 teams with and without independent gaze using identical starting seeds and reversed sides.
 Report clean receptions, possession after the first challenge, defensive turnovers, forward progress and processing cost together.
 Include a shorter run-up and a marker who trails the receiver.
-Test the physical spread of first touches in the new motor first.
+Measure the physical spread of first touches in the new motor before training.
+Verify that the visual precision, sensor delay and joint limits still leave a usable action.
 A larger sample of this 2v1 cannot answer those transfer questions.
 
 From the repo root in Bash with Node 24 or newer, the fast checks need no Python.

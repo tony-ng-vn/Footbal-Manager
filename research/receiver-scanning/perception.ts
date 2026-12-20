@@ -8,7 +8,7 @@ export type Motion = Point & { vx: number, vy: number }
 export type Self = Motion & { facing: number }
 export type Scene = { self: Self, passer: Point, defender: Point, ball: Point }
 export const deg = Math.PI / 180
-export const normal = { focus: 30 * deg, edge: 78 * deg, rate: 400 * deg, grain: .2 }
+export const normal = { focus: 30 * deg, edge: 78 * deg, rate: 400 * deg, grain: .2, detail: .005, delayTicks: 0 }
 export type Lens = typeof normal
 export type Look = -1 | 0 | 1
 export const wrap = (a: number) => atan2(sin(a), cos(a))
@@ -42,7 +42,7 @@ export function capture({ self, ball, passer, defender }: Scene, gaze: number, l
     const dot = (p.x - self.x) * fx + (p.y - self.y) * fy
     if (dot < d * peripheral) return
     const clear = dot >= d * central
-    const grain = clear ? .005 : lens.grain
+    const grain = clear ? lens.detail : lens.grain
     return { x: grain * Math.round(p.x / grain), y: grain * Math.round(p.y / grain),
       zone: clear ? 'focus' : 'edge', grain }
   }
@@ -59,7 +59,7 @@ export function complete(self: Self, gaze: number, ball: Motion, passer: Motion,
 function tracker(isBall: boolean) {
   let last: { tick: number, seen: Sample, estimate: Motion } | undefined
   let focus: { tick: number, seen: Sample } | undefined
-  return (tick: number, raw?: Sample): Track | undefined => {
+  return (tick: number, raw: Sample | undefined, now: number): Track | undefined => {
     if (raw) {
       // Differentiate against a recent, more precise fix if one exists.
       const anchor = focus && tick - focus.tick <= TICK_HZ * .5 ? focus : last
@@ -85,7 +85,7 @@ function tracker(isBall: boolean) {
       last = { tick, seen: { ...raw }, estimate }
     }
     if (!last) return
-    const age = (tick - last.tick) / TICK_HZ
+    const age = (now - last.tick) / TICK_HZ
     if (age > (isBall ? .85 : 1.5)) { last = undefined; return }
     const { seen, estimate } = last
     const { x, y, vx, vy } = estimate
@@ -98,10 +98,20 @@ function tracker(isBall: boolean) {
   }
 }
 
-export function memory() {
+export function memory(delayTicks = 0) {
   const ball = tracker(true), defender = tracker(false), passer = tracker(false)
-  return (tick: number, image: Image): Mind => ({
-    self: { ...image.self }, gaze: image.gaze, ball: ball(tick, image.ball),
-    defender: defender(tick, image.defender), passer: passer(tick, image.passer),
-  })
+  const pending: { tick: number, image: Image }[] = []
+  return (now: number, current: Image): Mind => {
+    // The opening pose has already been observed. Delay new external samples,
+    // but preserve current proprioception. Predict from capture time, not delivery.
+    let image: Image | undefined = current, tick = now
+    if (delayTicks && now > 0) {
+      pending.push({ tick: now, image: current })
+      const ready = pending[0].tick <= now - delayTicks ? pending.shift() : undefined
+      image = ready?.image
+      tick = ready?.tick ?? now
+    }
+    return { self: { ...current.self }, gaze: current.gaze, ball: ball(tick, image?.ball, now),
+      defender: defender(tick, image?.defender, now), passer: passer(tick, image?.passer, now) }
+  }
 }

@@ -135,3 +135,16 @@ Keep every pair.
 Count any second excursion by 800 ms and the initial and 200 ms requests before the strike.
 This distinguishes a different starting decision from a later reaction to the pass.
 Compare the frozen player with tracking in both situations.
+
+## Sensitivity to the sensor
+
+The default sensor has a sharp centre, a wide periphery and immediate measurements.
+These choices may favour a 25 mm touch adjustment and short glances.
+Hold all weights and physical rules fixed.
+Replay 4000 more starts from 48200000 with the standard lens, a 55 degree peripheral half-angle, a coarser 20 mm central grid, and a two-tick visual delay, separately and then together.
+Give every limited-vision arm in each comparison the same sensor.
+For the delay, let the receiver see the opening pose before movement starts.
+Thereafter, deliver observations 100 ms late and extrapolate using their original timestamps.
+Keep self motion, achieved gaze and touch sensation current.
+Measure blindness at image capture.
+These are sensitivity tests, with no claim that any setting reproduces human vision.

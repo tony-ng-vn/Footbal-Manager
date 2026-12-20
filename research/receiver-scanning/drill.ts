@@ -50,7 +50,7 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
   const players = [passer, self, defender]
   const home = point(self)
   let ball = start.ball // stepBall returns a new state. It never mutates the opening.
-  const move = motor(), defend = marker(start.press), remember = memory()
+  const move = motor(), defend = marker(start.press), remember = memory(lens.delayTicks)
   let boots: Boot[] = players.map(p => ({ ...shift(p, p.facing, OFFSET), swing: 0, plant: -1, phase: 0 }))
   const spent = new Set<number>()
   const events: Event[] = [], frames: Frame[] = []
@@ -66,9 +66,11 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
   for (let tick = 0; tick <= 4.5 * TICK_HZ; tick++) {
     const path = { ...point(ball.position), vx: ball.velocity.x, vy: ball.velocity.y }
     let mind: Mind
+    let ballVisible = true
     if (attention.complete) mind = complete(self, gaze, path, passer, defender)
     else {
       const image = capture({ self, passer, defender, ball: path }, gaze, lens)
+      ballVisible = !!image.ball
       if (options.centralRival && image.defender?.zone === 'edge') delete image.defender
       mind = remember(tick, image)
     }
@@ -80,7 +82,7 @@ export function play(start: Start, attention: Attention, options: Options = {}) 
     if (touch === null && rival === null && !terminal) {
       const angle = wrap(gaze - bearing(self, path))
       preFrames++
-      if (!mind.ball || mind.ball.age > 0) blindFrames++
+      if (!ballVisible) blindFrames++
       if (mind.defender) knew = true
       if (!away && look && Math.abs(angle) >= Math.PI / 3 - 1e-8) {
         away = { at: tick / TICK_HZ, side: angle > 0 ? 1 : -1, back: null, blind: 0 }
