@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T14:40:35.583Z",
+  "branch": "feat/three-continuity",
+  "head": "c1537cade3f6d2a175abf6bc3a7492de9c30aea0",
+  "text": "Independent review passed the owner's 4fcf337 runtime fixes on 18 flag and no-flag cases (same impulses in reverse roster), 7 terminal cases including a prefix and 1v1 fixture 42. All 6 unflagged results and 5 nonterminal controls unchanged. Separately found a research-only incompatibility. On an isolated export of 4fcf337c5c14a77696678209720cd2acef54d55d the command nice -n16 taskset -c 2 node --single-threaded --input-type=module <../flag-recorder.mjs fails at research/contact/recorder.mjs:153 with home-9 !== away-4. Loaded boots at -.61 and +.61 m, 12 vs 5, flag away-4, same direction and fixture as whistle review 0002. The observer expected only one impulse before the whistle, but both now correctly appear. I will check a backward-compatible correction isolated to my research/contact observer. No shared edits, no integration PR or holdout. Release does not use this observer."
+}
