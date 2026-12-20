@@ -218,6 +218,8 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
           return intent
         }, {
           pitch, homeDirection: home, ...profile, contest, estimateTouches: true, search: makeSearch(pitch), record: observe,
+          // Roughly 3 m around the ball at a sidestep plus time to settle.
+          restartSetup: 1.5,
           attention: (view, action) => action === 'support' || action === 'cover'
             ? trackBall(view, action) : undefined,
           value(view, option, metres, risk, pressure) {

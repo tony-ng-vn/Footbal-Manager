@@ -8,6 +8,7 @@ import { waitForRestart, retreat } from '../src/small-match/rules/boundary.ts'
 import { motor } from '../src/small-match/movement.ts'
 import type { Direction, Period, Point, Restart, Runner, Team } from '../src/small-match/model.ts'
 import { TICK_HZ } from '../src/types.ts'
+import { DT } from '../src/physics/types.ts'
 import { OFFSET } from '../src/possession.ts'
 
 function trial(kind: Restart['kind'], sign: Direction, spot: Point, marker: Point) {
@@ -88,5 +89,29 @@ test('opponents leave a corner, touchline restart or indirect kick and a real st
       }
     }
     assert(released, kind)
+  }
+})
+
+test('tiny changes between two similar exits leave time to prepare a strike', () => {
+  for (const sign of [1, -1] as const) {
+    const player = (number: number, x: number, y: number): Runner => ({
+      id: 'r' + number, number, team: 0, x: sign * x, y: sign * y,
+      vx: 0, vy: 0, keeper: number === 1, facing: sign === 1 ? 0 : Math.PI
+    })
+    const self = player(1, -.93, 0)
+    const decide = squadBrain(0, sign, regulation, possession, new Map())()
+    const move = motor()
+    const ball = { x: 0, y: 0, vx: 0, vy: 0 }
+    const restart: Restart = { kind: 'indirect', spot: { x: 0, y: 0 }, team: 0, taker: self.id }
+    let prepared = false
+    for (let tick = 0; tick < 4 * TICK_HZ; tick++) {
+      // Two nearly square outlets shift their weight by six centimetres.
+      const change = .06 * Math.sin(2 * Math.PI * tick / (.7 * TICK_HZ))
+      const others = [player(2, 8 + change, 5), player(3, 8 - change, -5)]
+      const intent = decide({ tick, self, others, ball, restart, justTouched: false })
+      if (intent.swing > 0) { prepared = true; break }
+      for (let i = 0; i < Math.round(1 / (TICK_HZ * DT)); i++) move([self], [intent], regulation)
+    }
+    assert(prepared, 'constant reselection left the taker shuffling across the stationary ball')
   }
 })

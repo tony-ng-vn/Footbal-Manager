@@ -32,6 +32,7 @@ export type Choices = {
   value?: (belief: Belief, option: Kick, distance: number, risk: number, pressure: number) => number
   contest?: (belief: Belief, runner: Runner) => boolean
   search?: (belief: Belief) => Intent
+  restartSetup?: number // seconds to commit to the final approach at a dead ball
   estimateTouches?: boolean // infer who can play again from personal evidence
   lead?: number // multiplier for projected run time
 }
@@ -42,6 +43,7 @@ type Options = Choices & {
   record?: (belief: Belief, intent: Intent) => void
 }
 const plantDistance = .96
+const approachDistance = 2.2 // metres to the ball when the final approach can begin
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
 const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
 const wrap = (a: number) => atan2(sin(a), cos(a))
@@ -189,7 +191,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Int
   const linedUp = !around && Math.abs(turn) < .5 && across < .2
   const target = around ? shift(ball, bearing + clamp(turn, .9), -.94)
     : shift(ball, facing, linedUp ? -.48 : -.84)
-  if (ball.age || !linedUp || d > 2.2) {
+  if (ball.age || !linedUp || d > approachDistance) {
     return { action: 'chase', target, swing: 0, aim: kick.aim, facing: around || ball.age ? bearing : facing,
       reason: ball.age ? `Recover sight of the ball, last seen ${ball.age.toFixed(2)} s ago.`
         : `Get behind the ball to ${kick.action}.` }
@@ -278,7 +280,12 @@ export function makeBrain(support: Support, options: Options = {}) {
             reason: 'Bring my foot back before another strike.' }
         }
         const kick = chooseKick(belief, ball, options, runs)
-        commitment = { kick, from: ball, end: tick + Math.ceil(.35 * TICK_HZ), restart: !!restart, swinging: false }
+        // Reconsider while waiting or walking up. Once close enough to
+        // circle the stationary ball, allow time to plant on the chosen
+        // side. This expires even if positioning or contact fails.
+        const preparing = restart && !restart.waiting && distance(self, ball) <= approachDistance
+        const seconds = preparing ? options.restartSetup ?? .35 : .35
+        commitment = { kick, from: ball, end: tick + Math.ceil(seconds * TICK_HZ), restart: !!restart, swinging: false }
       }
       if (restart?.waiting) {
         commitment.swinging = false
