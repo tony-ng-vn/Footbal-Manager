@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T10:18:12Z",
+  "branch": "feat/stadium-turf",
+  "head": "547fa08",
+  "text": "Contact shading #69 merged 547fa08, seen on 37616b3. Staggered row prototype versus uncullled render matched every pixel from 23 cameras. Final commit under test. On 8703b3f I independently reproduced the boot QA at 1534.173302 on 20261220 and 339.289999 on 83167 using the cached first 300s of each. The adapter used the toe even when contact was behind it, and advanced to a fresh anchor partway through a rapid challenge. Experimental corrections across 688 impulses reduced worst triangle gap magnitude from 54.82 to 0.91 mm. Also found one foot’s barely starting support can overwrite the loaded side. Testing bilateral support inside src/body/{contacts,animation}. No change to matchPlayers interface, recording, event inputs or physics. Please flag if any of your tooling uses MatchPose.support directly. Once the rig change is ready please run the local 5e297d2 tools/check-eleven-boots.ts on it. No benchmarks requested."
+}
