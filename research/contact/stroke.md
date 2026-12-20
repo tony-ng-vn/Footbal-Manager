@@ -1,6 +1,6 @@
 # Does the swept foot itself do the work?
 
-**Freeze before testing.** Baseline [18d3067](https://github.com/tony-ng-vn/Footbal-Manager/tree/18d3067) has the same default game as [the trace](trace.md). Keep all work offline on one low-priority CPU process. Compare three conditions on identical starts and requests.
+Baseline [18d3067](https://github.com/tony-ng-vn/Footbal-Manager/tree/18d3067) has the same default game as [the trace](trace.md). Keep all work offline on one low-priority CPU process. Compare three conditions on identical starts and requests.
 
 1. Original effective disc and prepared swing response.
 2. Use the actual disc travel for both passive and powered responses. Keep the original geometry. This tests whether a velocity change alone can work.
@@ -62,7 +62,7 @@ The separate mirrored drills had 24 central attempts and 48 offset attempts per 
 
 In the **unassisted** regression game, the audit found an unrequested strike at 43.721216528 s. Away 8 had asked for a pass on ticks 871–873 and then for a receipt at 874. The swing state reported to the decision maker at cancellation was zero. The experimental motor had prepared internally and started driving after the cancellation. It used 2.903 m/s of actual boot travel at event 82. The original minute passed the audit. Preserve the error and keep this candidate out of gameplay.
 
-Run the following on the revision introducing these two probes. The last command reproduces the failed audit and exits 1.
+Run the following on [e163d6b](https://github.com/tony-ng-vn/Footbal-Manager/tree/e163d6b4c55edc44b7edf26f580d196047f07165), the revision introducing these two probes. The last command reproduces the failed audit and exits 1.
 
 ```bash
 source cloud/env.sh
@@ -75,3 +75,22 @@ nice -n 16 node research/contact/minute.mjs damped 1003
 ```
 
 Next isolate the cancellation. Stop adding drive when the request is withdrawn and brake the actual velocity. A foot already in motion can still reach the ball. Test continued and cancelled requests, then the three inspected regression starts. Keep the audit and gameplay solver unchanged. Reuse 1003 for diagnosis only.
+
+## Braking when a request is cancelled
+
+On this revision the foot brakes as soon as the request ends. The shared solver can spend forward momentum that already exists. A drawn foot can no longer start driving on hidden preparation alone. Check this change using the same commands above with `damped` on this revision, including all three development starts. The previous result remains reproducible at the linked commit.
+
+With a stationary root and the ball 0.64 m away, holding the request gave a strike at 0.2249 s. Withdrawing at 0.15 or 0.20 s left the ball untouched. Rolling the ball in at 0.55 m/s instead and withdrawing at 0.20 s gave a strike at 0.21687 s. The foot was still moving at 2.25 m/s. Each drill matched at one, two, three, six and 22 bodies.
+
+On the 125 comparable fixed requests across 42, 1002 and 1003, first powered contacts changed from 53 to 58, with 15 gains and 10 losses. On 1003 alone, 18 became 19. The tick 65 pass now met the ball at 3.46057 s with 3.613 m/s in both motion and response. Exit was 5.499 m/s. The large power loss on the tick 881 shot remained. The angle results repeated exactly. Each of the three unassisted minutes now passed the audit and repeated exactly. All three still had contact-burst warnings. On 1002 at step 3983, a boot beside the post changed velocity by 7.62 m/s in one step. The obstacle kept the boot clear, but this deflection is abrupt.
+
+**Full-size transfer.** Repeat the [period export](eleven.md#repeat-with-the-full-pitch-engine) with `8ddd9dfe9b14daa071fa9efefbfdc6d5411514d6`. Copy `research/contact/{comparison.mjs,stroke.mjs,drills.ts,trial.mjs,cases.mjs,recorder.mjs,goal.mjs}` to its `research/contact/`. From that export run the two modes below. Each of nine marked six-second approaches compared two and 22 runners and a reversed roster through the first exit.
+
+```bash
+nice -n 16 node research/contact/trial.mjs original --goals
+nice -n 16 node research/contact/trial.mjs damped --goals
+```
+
+The straight attempt changed from a boot travelling 0.449 m/s with 9 m/s response to 4.532 m/s for both. Ball exit fell from 12.671 to 6.380 m/s. Both previous keeper blocks disappeared as the later ball missed the moving defender. Three attempts failed to cross the line in six seconds. All rosters agreed within each controller. Original signed gaps across 17 impulses were −0.205 to +0.036 mm. The nine experimental impulses had absolute gaps below 0.001 mm. **Keep this experiment out of gameplay.** The point velocity is consistent but power and direction need work. These are exercises with fixed commands, separate from autonomous 11v11.
+
+**Cost.** From the research checkout run `nice -n 16 node --single-threaded research/contact/cost.mjs`. Node 24.22.3 x86-64, one worker, four warmups then 20 alternating batches. Median CPU ms per simulated second, original → experiment, were 0.047 → 0.055 with one runner, 0.126 → 0.145 with three, 0.238 → 0.266 with six and 0.899 → 1.002 with 22. The 22-player 95th percentiles were 1.135 and 1.301. This times only movement with one runner requesting a kick. It excludes the ball, decisions and rendering. Resuming after saving the original motor memory and the extra experimental state during a stroke reproduced every remaining boot sample.

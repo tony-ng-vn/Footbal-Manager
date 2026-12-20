@@ -4,7 +4,7 @@ import { hash } from 'node:crypto'
 import { mkdir,readFile,writeFile } from 'node:fs/promises'
 import { DT } from '../../src/physics/types.ts'
 import { contactDistance } from '../../src/small-match/model.ts'
-import { drill,withRunners } from './drills.ts'
+import { drill,request,rolling,runner,withRunners } from './drills.ts'
 import { examples } from './cases.mjs'
 import { comparison } from './comparison.mjs'
 
@@ -41,7 +41,13 @@ function test(opening) {
 }
 
 const results = {}
-for (const [name,opening] of Object.entries(examples)) {
+function cancel(seconds,speed=0) {
+  return { players:[runner(0,0)],ball:rolling(.64,0,speed),seconds:1.1,
+    command:(_,t)=>request({ x:0,y:0 },0,t<seconds?7:0) }
+}
+for (const [name,opening] of Object.entries({
+  ...examples, held:cancel(1), drawn:cancel(.15), moving:cancel(.20), incoming:cancel(.20,-.55),
+})) {
   const r = test(opening)
   results[name] = r
   for (const n of new Set([2,3,6,22])) {
@@ -60,10 +66,36 @@ for (const name of ['miss','unreachable']) {
   assert.equal(results[name].commands,results.pass.commands)
   assert.equal(results[name].hits.length,0)
 }
+if (mode==='damped') {
+  assert.equal(results.drawn.hits.length,0)
+  assert.equal(results.moving.hits.length,0)
+  assert.equal(results.incoming.hits[0]?.kind,'strike')
+  assert.equal(results.held.hits[0]?.kind,'strike')
+}
 if (mode!=='original') {
   const reference = JSON.parse(await readFile('artifacts/contact/trial-original.json','utf8'))
   for (const name of ['soft','contest','stationary']) assert.equal(digest(results[name]),digest(reference[name]))
   for (const r of Object.values(results)) assert(r.hits.every(h=>h.mismatch===0))
+}
+if (process.argv.includes('--goals')) {
+  const { goalTrial } = await import('./goal.mjs')
+  const { regulation } = await import('../../src/eleven/formation.ts')
+  function goal(change,count,reverse=false) {
+    const state = goalTrial({ pitch:regulation,seconds:6,...change,count,reverse })
+    state.options.motor = ()=>make(new Map())
+    const { replay,hits } = run(state,{keep:()=>false})
+    const exit = replay.events.find(e=>e.kind==='out' || e.kind==='goal')
+    return { exit,hits:hits.filter(h=>!exit || h.time<=exit.time).map(({index,...h})=>h) }
+  }
+  results.goal = []
+  for (const change of [{},{crossAt:.4},{crossAt:.6},{facing:15},{facing:-15},{turn:6},{turn:-6},{approach:6},{approach:28}]) {
+    const pair = goal(change,2)
+    assert.deepEqual(goal(change,22),pair)
+    assert.deepEqual(goal(change,22,true),pair)
+    if (mode!=='original') assert(pair.hits.every(h=>h.mismatch===0))
+    results.goal.push({ change,...pair })
+    console.log(change,pair.hits.map(h=>h.kind),pair.exit?.kind)
+  }
 }
 await mkdir('artifacts/contact',{recursive:true})
 await writeFile('artifacts/contact/trial-'+mode+'.json',JSON.stringify(results)+'\n')
