@@ -191,3 +191,17 @@ Only the pilot and projection studies used new final groups.
 The separate [strength study](../intelligence/power/protocol.md) shares openings with the first two validation sets and the [experience study](../experience/README.md).
 The [earlier observation study](../intelligence/stopping/protocol.md#a-look-before-the-decision) shares openings with the attention study.
 Do not pool those observations or count them as independent confirmation.
+
+## Does a single delay help and hurt on the same opening?
+
+The final groups used different openings as well as different defender reactions.
+Isolate reaction time on the 800 development starts from 110000.
+Compare the frozen projected student's first plan and the forecast's first plan with starting immediately.
+Hold each plan and opening fixed across the five training commitments and four intermediate durations.
+Count rescues, losses and clean receptions separately in each condition.
+Check how often one opening has both a rescue and a loss, and inspect the first such pair in seed and reaction order.
+Record the kick and first defender contact times.
+Results are descriptive because each opening repeats, and these starts already influenced model selection.
+If a delay has both effects, investigate what evidence could distinguish those responses before committing to the pass.
+Otherwise inspect missed demonstrations first.
+Use no final starts and make no change to either model.
