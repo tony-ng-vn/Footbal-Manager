@@ -4,6 +4,8 @@ At [2fa2186](https://github.com/tony-ng-vn/Footbal-Manager/tree/2fa2186) the bal
 
 The [audit](evidence.md) describes the different controllers. [Protocol](protocol.md) records the comparison and the starts set aside. Everything in this directory runs outside gameplay.
 
+[Full-size goals and the first 11v11 recording](eleven.md) compare controlled 22-runner drills with two unfulfilled requests and a double post rebound in autonomous play.
+
 ## Repeat
 
 From the repository root on Node 24 with the project dependencies installed, first run `source cloud/env.sh` on Codex Cloud. Use one worker.
