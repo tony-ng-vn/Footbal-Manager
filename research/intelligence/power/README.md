@@ -31,6 +31,14 @@ We ran six already trained or fixed approaches on [the same 2,000 further plays]
 
 Clean means #3 never touched the ball. Direct also requires #7 to touch it second and the path to stay at least 32 cm from #3's centre. That clearance check is a rough proxy with one simulated boot. The 175 net extra receptions for the one-revision controller over timing and strength break down into one extra clean reception and 174 more after defender contact. These are differences in totals, not 174 individually identified rescues. Recoveries may be valuable, but a rebound to #7 and delivering a clean pass are different skills. Keep both scores visible.
 
+## How sensitive is a single play?
+
+We reused the [position checks](../experiment-003/robustness/protocol.md) on 1,000 openings. Both controllers decided again from the shifted observations. Each version kept its own pair of physically identical starts, one with normal strength and one with the learned choice. No retraining.
+
+The learned choice gained 25 passes with the original positions. Starting #3 ten centimetres to either side still gave gains of 28 and 16. Starting #8 five centimetres nearer or farther gave gains of 19 and 22. The [same openings](results/stability.json) appear in each comparison. These are sensitivity checks, not five independent samples.
+
+The individual successes were less stable. Of 41 misses rescued by changing strength, 21 still reached #7 after both defender shifts. Only three still beat the normal kick in both versions. Some became easy enough for both kicks. This is why we judge the player on groups of plays and keep the single replay as an illustration.
+
 ## Run it
 
 From the repository root, Node 24 can run the [comparison](compare.ts) using the committed weights without Python or practice data.
@@ -39,6 +47,7 @@ From the repository root, Node 24 can run the [comparison](compare.ts) using the
 source cloud/env.sh
 lab=research/intelligence/power
 node "$lab/compare.ts"
+node "$lab/stability.ts"
 ```
 
 To reproduce training, first follow the [Python environment steps](../stopping/README.md#reproduce-the-results). Use Bash from the root.
