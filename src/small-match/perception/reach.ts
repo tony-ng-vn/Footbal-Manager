@@ -5,12 +5,13 @@ const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
 
 // Estimate the earliest reachable point using the motor's speed and acceleration
 // limits. A runner already moving down the passing lane needs less of a head start.
-export function arrival(p: Runner, target: Point) {
+export function arrival(p: Runner, target: Point, reach = .55) {
   // Allow 55 cm for a controlled touch with a partly extended boot.
+  // Use zero reach when estimating travel of the body to a plant.
   const d = distance(p, target)
-  if (d <= .55) return 0
+  if (d <= reach) return 0
   const speed = ((target.x - p.x) * p.vx + (target.y - p.y) * p.vy) / d
-  const run = d - .55
+  const run = d - reach
   const { acceleration, speed: limit } = running
   const accelerate = (Math.sqrt(speed * speed + 2 * acceleration * run) - speed) / acceleration
   const toLimit = (limit - speed) / acceleration

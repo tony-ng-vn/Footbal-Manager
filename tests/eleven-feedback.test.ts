@@ -107,3 +107,25 @@ test('two challengers can complete a side-on approach instead of endlessly chang
     assert(touched, 'both sighted the unguarded ball from one stride away')
   }
 })
+
+test('a player near the touchline can plant between two different routes around a stationary ball', () => {
+  for (const side of [1, -1]) {
+    // Two visible defenders cover the forward and inside carries from different distances.
+    const x = -26.27, y = 32.7 * side
+    const players = [
+      { ...runner(x + .17, y + .75 * side, -1.64 * side, 0, 1, 3), vx: 2.47, vy: -.69 * side },
+      runner(x - 2.08, y - 2.59 * side, .9 * side, 0, 0, 2),
+      runner(x + 2.16, y - 5.96 * side, 1.9 * side, 0, 0, 7),
+    ]
+    const { options, from } = drill({ players, seconds: 4, ball: rolling(x, y),
+      command: p => ({ action: 'cover', target: p, facing: p.facing, swing: 0, reason: 'Hold the lane.' }) })
+    options.period = { pitch: regulation, homeDirection: 1, circle: regulation.circle,
+      players, opening: 1, startTick: 0, score: [0, 0] }
+    options.brains[1] = squadBrain(1, 1, regulation, intensity, new Map())
+    let played = false
+    for (const { events } of stream(options, { from })) {
+      if (events.some(e => e.kind === 'touch' || e.kind === 'strike')) { played = true; break }
+    }
+    assert(played, 'the approach should not oscillate forever between two viable touches')
+  }
+})

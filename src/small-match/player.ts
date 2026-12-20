@@ -275,7 +275,12 @@ export function makeBrain(support: Support, options: Options = {}) {
         // circle the stationary ball, allow time to plant on the chosen
         // side. This expires even if positioning or contact fails.
         const preparing = restart && !restart.waiting && distance(self, ball) <= approachDistance
-        const seconds = preparing ? options.restartSetup ?? .35 : .35
+        // A turn to the other side of a live ball can take longer than a
+        // swing. Allow the body to reach the chosen plant before comparing
+        // routes again. A moving ball still invalidates this approach.
+        const plant = shift(ball, angle(ball, kick.aim), -plantDistance)
+        const setup = options.timedRoutes && !restart ? arrival(self, plant, 0) : 0
+        const seconds = preparing ? options.restartSetup ?? .35 : .35 + setup
         commitment = { kick, from: { x: ball.x, y: ball.y }, end: tick + Math.ceil(seconds * TICK_HZ), restart: !!restart, swinging: false }
       }
       if (restart?.waiting) {
