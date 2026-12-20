@@ -362,3 +362,27 @@ test('a pressing defender can check for cover without reading through an opponen
     assert.equal(close(true), 0)
   }
 })
+
+test('pressing space depends on relative pace and whether the inside runner can cover', () => {
+  for (const sign of [1, -1] as const) {
+    function space(running: number, matching: number, support: number) {
+      const decide = squadBrain(0, sign, regulation, possession, new Map())()
+      function frame(tick: number) {
+        const t = (tick - 1) / TICK_HZ
+        const self = { ...runner(0, 2, -3.5 * sign, (1 + matching * t) * sign),
+          facing: -sign * Math.PI / 2, vy: matching * sign }
+        const others = [runner(1, 7, .6 * sign, (.3 + running * t) * sign),
+          runner(0, 4, -7 * sign, (-2 + support * t) * sign)]
+        return decide({ tick, self, others, justTouched: false,
+          ball: { x: 0, y: running * t * sign, vx: 0, vy: 0 } })
+      }
+      frame(0)
+      const press = frame(1)
+      assert.equal(press.action, 'press')
+      return -sign * press.target.x
+    }
+    const level = space(3.5, 3.5, 0)
+    assert(level + .4 < space(3.5, 0, 0), 'leave room when the carrier can turn across the defender')
+    assert(level + .4 < space(3.5, 3.5, -6), 'a teammate running away cannot cover the same lane')
+  }
+})

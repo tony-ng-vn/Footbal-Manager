@@ -6,6 +6,7 @@ import { readLine } from '../small-match/perception/line.ts'
 import { trackBall } from '../small-match/perception/gaze.ts'
 import { makeBrain } from '../small-match/player.ts'
 import { attacks, retreat } from '../small-match/rules/boundary.ts'
+import { running } from '../small-match/model.ts'
 import type { Belief, Brain, Direction, Intent, Point, Runner, Team } from '../small-match/model.ts'
 import type { Ground } from './formation.ts'
 import { opening } from './offers.ts'
@@ -102,42 +103,55 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
   // next stride is available to play, even if it is at their feet now.
   const step = .25
   const next = roll(ball, step)
-  const controlled = others.some(p => {
-    if (p.team === self.team || p.id === view.restrictedPlayer || p.age > .35) return false
+  let carrier: Belief['others'][number] | undefined
+  let nearest = Infinity
+  for (const p of others) {
+    if (p.team === self.team || p.id === view.restrictedPlayer || p.age > .35) continue
     const reach = distance(p, ball) + 2 * p.age
+    if (reach >= nearest) continue
     const future = Math.hypot(next.x - p.x - p.vx * step, next.y - p.y - p.vy * step)
-    if (gap < 1.4) {
-      // At shoulder distance, distinguish a runner taking the ball with
-      // them from two players converging on a loose or stationary ball.
-      // Require aligned motion (dot above two parallel 1 m/s walks).
-      return !view.justTouched && reach + .1 < gap && future < 1.1 &&
-        ball.vx * p.vx + ball.vy * p.vy > 1
-    }
-    return reach < Math.min(1.5, gap - .45) && future < 1.6
-  })
-  if (!controlled) return
+    // At shoulder distance require aligned motion to distinguish a
+    // dribble from two players converging on a free ball.
+    const controls = gap < 1.4
+      ? !view.justTouched && reach + .1 < gap && future < 1.1 && ball.vx * p.vx + ball.vy * p.vy > 1
+      : reach < Math.min(1.5, gap - .45) && future < 1.6
+    if (controls) { carrier = p; nearest = reach }
+  }
+  if (!carrier) return
   const dx = -sign * pitch.length / 2 - next.x, dy = -next.y
   const range = Math.hypot(dx, dy)
   if (range < pitch.goalWidth) return
   const ux = dx / range, uy = dy / range
-  // A covering teammate can reach the inside channel in a couple of
-  // seconds. A deeper keeper alone does not protect against a dribble.
+  // Could a teammate reach the inside channel before the dribbler?
+  // Look a second of sprinting (6 m) ahead. Discount old observations.
+  const lane = { x: next.x + ux * running.speed, y: next.y + uy * running.speed }
+  const danger = arrival(carrier, lane)
   const covered = others.some(p => {
     if (p.team !== self.team || p.keeper || p.age > .6) return false
-    const x = p.x - self.x, y = p.y - self.y
-    return x * ux + y * uy > 1 && distance(p, self) < 14 &&
-      Math.abs((p.x - next.x) * uy - (p.y - next.y) * ux) < pitch.goalWidth
+    return (p.x - self.x) * ux + (p.y - self.y) * uy > 1 &&
+      arrival(p, lane) + .5 * p.age <= danger
   })
-  // Keep a stride of reaction space. Close by an extra step with cover,
-  // and leave less room as the ball gets within shooting distance.
-  const cushion = Math.min(range * .15, 1.6 + 2 * (1 - plan.press) + (covered ? 0 : 1))
-  // When there is no room to go round the outside, approach within
-  // a challenging step (0.9 m). Allow another step per ~2 m of exit room.
-  const outside = Math.max(0, pitch.width / 2 - Math.abs(next.y))
-  const space = Math.min(cushion, .9 + .4 * outside)
+  // Allow one to two steps to react to a change in relative motion.
+  // Matching the carrier's stride lets us shorten the gap. Without
+  // cover keep an extra sprint step unless the line closes that exit.
+  const vx = carrier.vx - self.vx, vy = carrier.vy - self.vy
+  const escape = Math.hypot(Math.max(0, vx * ux + vy * uy), vx * uy - vy * ux)
+  const reaction = step * (2 - plan.press)
+  // Even with help, leave room for the carrier to accelerate away.
+  // An unprotected channel allows a full sprint. The touchline removes
+  // one reaction stride and limits further space to turn outside.
+  const stride = running.speed * reaction
+  const outside = Math.max(0, pitch.width / 2 - Math.abs(next.y) - stride)
+  const allowance = covered ? .5 * running.acceleration * reaction ** 2 : stride
+  // Begin a challenge one step (0.9 m) away, giving back about a
+  // step for every two metres still available to turn outside.
+  const reserve = Math.min(.4 * outside, allowance)
+  const moving = Math.min(stride, escape * reaction)
+  const cushion = .9 + Math.max(reserve, moving)
+  const space = Math.min(range * .15, cushion)
   const target = { x: next.x + ux * space, y: next.y + uy * space }
   return { action: 'press', facing: runFacing(self, ball, target), target, swing: 0,
-    reason: space < cushion ? 'Use the touchline to close from inside.'
+    reason: space === cushion && Math.max(reserve, moving) < allowance ? 'Use the touchline to close from inside.'
       : covered ? 'Close the carrier with cover inside.' : 'Stay goal-side and wait for a loose touch.' }
 }
 
