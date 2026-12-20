@@ -194,13 +194,6 @@ function draw(now: number) {
   if (absolute === finish) pause(true)
   else syncPlayback()
   if (!inspector.hidden) describe()
-  if (!ready) {
-    ready = true
-    loading.hidden = true
-    panel.hidden = false
-    performance.mark('match-first-frame')
-    pause(paused)
-  }
   changed = false
 }
 
@@ -211,7 +204,16 @@ function animate(now: number) {
     prior = now
     const buffered = archive.final ? archive.end : archive.end - 2 * TICK_HZ
     if (live && buffered >= at) {
-      if (!paused && halfUntil <= now && ready) {
+      // The first draw uploads meshes and compiles the material programs.
+      // Its callback timestamp predates that work. Start playback on the
+      // next display frame so loading time never advances the match.
+      if (!ready && drawn) {
+        ready = true
+        loading.hidden = true
+        panel.hidden = false
+        performance.mark('match-first-frame')
+        pause(paused)
+      } else if (!paused && halfUntil <= now && ready) {
         const next = Math.min(buffered, at + elapsed * TICK_HZ * Number(speed.value) / 1000)
         if (!review && at < half && next >= half) {
           at = half
@@ -221,6 +223,7 @@ function animate(now: number) {
         changed = true
       }
       if (changed || !ready) draw(now)
+      if (!ready) performance.mark('match-first-submit')
     }
     const label = buffered < at ? 'Preparing match' : review ? 'Replay' : halfUntil > now ?
       'Half-time / Teams change ends' : at === finish ? 'Full time' : noticeUntil > now ? notice : ''

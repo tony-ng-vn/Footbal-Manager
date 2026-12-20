@@ -9,6 +9,7 @@ import { TICK_HZ } from '../src/types.ts'
 import { reference } from '../src/eleven/match.ts'
 
 const game = reference()
+const software = process.argv.includes('--software')
 const viewport = { width: 1280, height: 800 }
 const output = await build({ logLevel: 'error', build: { write: false } })
 const files = new Map((output[0] ?? output).output.map(file => [file.fileName, file]))
@@ -16,7 +17,7 @@ files.set('motion/actions.bin', { source: await readFile('public/motion/actions.
 const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.bin':'application/octet-stream' }
 const browser = await chromium.launch({
   executablePath: process.env.GAME_CHROMIUM || '/usr/bin/chromium',
-  args: process.argv.includes('--software') ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],
+  args: software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],
 })
 
 try {
@@ -31,14 +32,14 @@ try {
     return route.fulfill({ body: file.type === 'chunk' ? file.code : file.source, contentType: types[extname(path)] })
   })
   await page.goto('http://localhost/eleven.html?seed=' + game.seed)
-  const stats = await page.evaluate(async hz => {
+  const stats = await page.evaluate(async ({ hz, watchdog }) => {
     const seek = document.querySelector('#seek')
     const mark = name => performance.getEntriesByName(name)[0]?.startTime
     const times = []
     const stalls = []
     let previous = -1, ticks = 0, first = 0, last = 0
     return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(Error('Playback or worker did not finish')), 180000)
+      const timeout = setTimeout(() => reject(Error('Playback or worker did not finish')), watchdog)
       function measure(now) {
         const error = document.querySelector('[role=alert]')
         if (error) return reject(new Error(error.textContent))
@@ -68,6 +69,7 @@ try {
           resolve({
             renderer, buffer: [canvas.width, canvas.height], players: document.querySelector('#player').length,
             lens: document.querySelector('#camera').value, tick, ticks, frames: times.length + 1,
+            firstSubmitMs: Math.round(mark('match-first-submit')),
             firstFrameMs: Math.round(mark('match-first-frame')), workerReadyMs: Math.round(ready),
             elapsedMs: Math.round(elapsed), fps: +(times.length * 1000 / elapsed).toFixed(1),
             p95FrameMs: +times[Math.floor(.95 * times.length)].toFixed(1),
@@ -78,8 +80,9 @@ try {
       }
       requestAnimationFrame(measure)
     })
-  }, TICK_HZ)
+  }, { hz: TICK_HZ, watchdog: software ? 600_000 : 180_000 })
   assert.deepEqual(errors, [])
+  assert(stats.firstSubmitMs <= stats.firstFrameMs)
   assert.equal(stats.players, 22)
   assert.equal(stats.lens, 'Broadcast')
   assert.deepEqual(stats.buffer, [viewport.width, viewport.height])
