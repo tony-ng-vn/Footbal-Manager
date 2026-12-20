@@ -134,7 +134,7 @@ function audit(value: string) {
   function sample(tick: number, player: string) {
     if (!current || tick < current.block || tick >= current.limit) {
       current = strip(archive, config, tick)
-      cast.prepare(current.frames, false, { events: current.events, radius: displayRadius })
+      cast.prepare(current.frames, false, current.impacts)
     }
     const pose = current.reel.pose(tick - current.first)
     const i = archive.roster.findIndex(p => p.id === player)

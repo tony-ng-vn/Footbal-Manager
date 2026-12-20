@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { match, reference } from '../src/eleven/match.ts'
 import { Archive, record } from '../src/eleven/recording.ts'
+import { strip } from '../src/eleven-view/presentation.ts'
+import { TICK_HZ } from '../src/types.ts'
 
 test('uneven chunks preserve every event, final frame and private sightings through halftime', () => {
   const config = reference(20261220)
@@ -36,6 +38,15 @@ test('uneven chunks preserve every event, final frame and private sightings thro
         assert.equal(decision.reason, expected[decision.tick].frame.intents[i].reason)
         assert(!decision.tracks.some(p => p.id === player.id))
       }
+    }
+    // The same tick can be displayed from either overlapping strip.
+    // Animate on absolute time while replaying each contact at its local time.
+    for (const tick of [119, 120, 219, 220, 340, 120]) {
+      const { first, frames, impacts } = strip(archive, config, tick)
+      assert.equal(impacts.firstTick + frames[tick - first].tick, tick)
+      const start = first / TICK_HZ, end = (first + frames.length - 1) / TICK_HZ
+      assert.deepEqual(impacts.events, archive.events.filter(e => e.time >= start && e.time <= end)
+        .map(e => ({ ...e, time: e.time - start })))
     }
     assert.throws(() => archive.frame(441))
   }

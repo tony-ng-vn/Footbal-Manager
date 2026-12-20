@@ -28,7 +28,9 @@ export function strip(archive: Archive, config: Fixture, tick: number) {
     .map(e => ({ ...e, time: e.time - first / TICK_HZ }))
   const events = local(archive.events)
   const reel = timeline({ seed: config.seed, frames, events, frameHits: local(archive.hits) })
-  return { first, last, block, limit: Math.min(block + span, last + 1), frames, events, reel }
+  // Idle follows the absolute clock. The contact solver samples strip-local events.
+  const impacts = { events, radius: displayRadius, firstTick: first }
+  return { first, last, block, limit: Math.min(block + span, last + 1), frames, impacts, reel }
 }
 
 export async function presentation(canvas: HTMLCanvasElement, archive: Archive, config: Fixture) {
@@ -59,7 +61,7 @@ export async function presentation(canvas: HTMLCanvasElement, archive: Archive, 
     if (!current || tick < current.block || tick >= current.limit ||
         (tick >= current.last && current.last < archive.end && current.last + 1 !== config.halfSeconds * TICK_HZ)) {
       current = strip(archive, config, tick)
-      cast.prepare(current.frames, false, { events: current.events, radius: displayRadius })
+      cast.prepare(current.frames, false, current.impacts)
       reload = true
     }
     const t = Math.min(tick, current.last) - current.first
