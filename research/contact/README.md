@@ -20,6 +20,8 @@ The [audit](evidence.md) describes the different controllers. [Protocol](protoco
 
 [Repeated contacts](load.md) separates sustained pressure from measured clearance and checks the transition from recoil to the next step, including rebounds inside one step.
 
+[Who touched last?](order.md) checks whether reordering the players changes the ball or the referee's decision. It compares the two largest individual impulses before rounding.
+
 [Two 11v11 sequences](bursts.md) show how a player moving backwards can push the ball without kicking. Measure the separate contributions of the run, turn, swing and incoming ball.
 
 [Receiving under pressure](receiving.md) checks a slower approach with two independent teammates and a live defender. It separates winning the race, touching the ball and keeping it under control.
