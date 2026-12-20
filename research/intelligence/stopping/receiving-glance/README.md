@@ -182,3 +182,10 @@ All 14 paired strikes in the main comparison went to the same teammates at the s
 Moving two readings per rival later added one strike in a separate comparison.
 Direct receptions stayed the same throughout.
 Use `--matched` with the folder from `--sightings` to inspect each observation and both resulting plays.
+
+## Why did the player switch from carrying to passing?
+
+The [choice comparison](components/README.md) found three switches from carrying to passing on the fixed recorded path.
+In all three, the best pass kept the same score while the best carry became riskier.
+In one, changing just how recently the player had seen the defender was enough to reverse the decision.
+Use `--components` with the folder from `--sightings` to examine the choices and try changing one field at a time.
