@@ -1,0 +1,74 @@
+// The Python coordinator sends one request per phase. Keep physics and
+// deployment inference in TypeScript, and keep the trainer out of the viewer.
+import assert from 'node:assert/strict'
+import { hash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
+import { join } from 'node:path'
+import { batch, publish, simulationFingerprint, type Row } from '../../simulation-engine/batch.ts'
+import { decisionTicks } from '../../src/possession.ts'
+import { defenseFor } from '../../src/stopping.ts'
+import { intermediateFor } from '../intelligence/stopping/comparison.ts'
+import { decide, type Model } from '../intelligence/stopping/policies.ts'
+import { play, summarize } from './evaluate.ts'
+
+const folder = process.argv[2]
+const request = JSON.parse(readFileSync(0, 'utf8'))
+const dataset = join(folder, 'data.json')
+const simulator = simulationFingerprint()
+const reference = readFileSync('research/intelligence/stopping/results/policy.json')
+const baseline = hash('sha256', reference)
+
+async function collect() {
+  const { train, selection, workers } = request
+  const start = performance.now()
+  const options = { workers: Math.min(workers, availableParallelism()), refresh: false }
+  const practice = await batch(101000, train, false, options)
+  const select = await batch(110000, selection, false, options)
+  assert.equal(simulationFingerprint(), simulator, 'Simulator changed during collection')
+  const payload = JSON.stringify({ train: practice.rows, validation: select.rows }) + '\n'
+  publish(dataset, payload)
+  const reusedRows = practice.reused + select.reused
+  return { simulator, baseline, node: process.version, sha256: hash('sha256', payload),
+    seconds: (performance.now() - start) / 1000, workers: Math.max(practice.workers, select.workers),
+    reusedRows, simulated: (train + selection - reusedRows) * decisionTicks.length }
+}
+
+function freeze() {
+  const raw = readFileSync(dataset)
+  const { validation }: { validation: Row[] } = JSON.parse(raw.toString())
+  const totals = decisionTicks.map((_, i) => validation.filter(row => row.y[i]).length)
+  const load = (file: string) => JSON.parse(readFileSync(join(folder, 'fits', request.selected, file + '.json'), 'utf8'))
+  const { best, config } = load('metrics')
+  assert.equal(config.dataSHA256, hash('sha256', raw))
+  assert.equal(config.dataSHA256, request.sha256)
+  const checkpoint = load('steps').snapshots[best.epoch]
+  const model: Model = { mode: config.mode, seed: config.seed, epoch: best.epoch, weights: load('best') }
+  assert.deepEqual(model.weights, checkpoint.weights)
+  const stops = validation.map(row => decide(model, row.x))
+  assert.deepEqual(stops, checkpoint.stops, 'Exported policy disagrees with PyTorch on selection')
+  const hits = validation.map((row, i) => row.y[stops[i]] ?? 0).join('')
+  assert.equal(hits, checkpoint.hits)
+  assert.equal(hits.split('1').length - 1, request.received)
+  return { model, fixedSlot: totals.indexOf(Math.max(...totals)), baseline }
+}
+
+function evaluate() {
+  const { first, n, unfamiliar, frozen } = request
+  assert.equal(frozen.baseline, baseline, 'Forecast benchmark changed')
+  const forecast = JSON.parse(reference.toString())
+  const rows = Array.from({ length: n }, (_, i) => {
+    const seed = first + i
+    return play(seed, unfamiliar ? intermediateFor(seed) : defenseFor(seed),
+      frozen.model, frozen.fixedSlot, forecast)
+  })
+  return summarize(rows)
+}
+
+if (request.simulator) assert.equal(request.simulator, simulator, 'Changed simulation between phases')
+switch (request.phase) {
+  case 'collect': console.log(JSON.stringify(await collect())); break
+  case 'freeze': console.log(JSON.stringify(freeze())); break
+  case 'evaluate': console.log(JSON.stringify(evaluate())); break
+  default: throw new Error('Unknown timing phase')
+}

@@ -75,7 +75,7 @@ def publish(path, data):
     tmp.replace(path)
 
 
-def fit(args):
+def fit(args, progress=None):
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     torch.manual_seed(args.seed)
@@ -109,6 +109,8 @@ def fit(args):
     def announce():
         epoch = history[-1]["epoch"]
         publish(args.out / "steps.json", dict(id=run_id, snapshots=history))
+        if progress:
+            progress(history[-1])
         if args.live:
             publish(args.out / "live.json", dict(id=run_id, epoch=epoch, total=args.epochs,
                     mode=args.mode, seed=args.seed, time=int(time() * 1000)))
