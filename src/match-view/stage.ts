@@ -1,34 +1,10 @@
 import * as THREE from 'three'
 import { ground, type Pitch } from './ground.ts'
+import { football } from '../body/equipment.ts'
+import { grounding } from './grounding.ts'
 
-// Display only. The engine supplies clearance underneath the ball.
-export const displayRadius = .145
-
-// Subtle dark panels keep the white ball legible over the halfway line.
-// Recorded clearances and player contacts are independent of the display size.
-function football() {
-  const geometry = new THREE.IcosahedronGeometry(displayRadius, 5)
-  const normals = geometry.getAttribute('normal')
-  const corners = new THREE.IcosahedronGeometry()
-  const vertices = corners.getAttribute('position')
-  const patches: THREE.Vector3[] = []
-  for (let i = 0; i < vertices.count; i++) {
-    const p = new THREE.Vector3().fromBufferAttribute(vertices, i)
-    if (!patches.some(q => q.equals(p))) patches.push(p)
-  }
-  corners.dispose()
-  const colors = [], n = new THREE.Vector3()
-  for (let i = 0; i < normals.count; i++) {
-    n.fromBufferAttribute(normals, i)
-    const dark = patches.some(p => p.dot(n) > .955)
-    if (dark) colors.push(.01, .04, .1)
-    else colors.push(1, 1, 1)
-  }
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-  const ball = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true }))
-  ball.castShadow = ball.receiveShadow = true
-  return ball
-}
+// The ball, its shadow and the contact adapter share the physical radius.
+export { RADIUS as displayRadius } from '../physics/types.ts'
 
 // The replay and the full-size preview share the same metre-scale environment.
 // Only the player rendering group belongs here. Playback stays with its viewer.
@@ -50,5 +26,6 @@ export function stage(canvas: HTMLCanvasElement, pitch: Pitch, players: THREE.Gr
   sun.shadow.normalBias = .022
   const ball = football()
   world.add(ground(pitch), players, ball, sun, new THREE.HemisphereLight(0xf8fcff, 0xb6d7e7, 1.65))
+  world.onBeforeRender = grounding(world, players, ball)
   return { renderer, world, ball }
 }
