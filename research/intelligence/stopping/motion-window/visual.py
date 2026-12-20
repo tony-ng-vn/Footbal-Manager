@@ -178,7 +178,8 @@ def render(data, plays, label):
     / Examples use separate development openings</footer>"""
     payload = json.dumps(plays, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
     script = "const plays = " + payload + "\n" + (HERE / "view.js").read_text()
-    return document(label, explanation, (HERE / "view.css").read_text(), script)
+    return document(label, explanation, (HERE / "view.css").read_text(), script).replace(
+        "<span>Experiment 002</span>", "<span>Pass timing</span>", 1)
 
 
 if __name__ == "__main__":
