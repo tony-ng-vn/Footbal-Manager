@@ -102,6 +102,15 @@ test('space, range and opposition change the intended kick without awarding cont
   }
 })
 
+test('a spent foot has to come back before another attempt at a slow ball', () => {
+  const decide = makeBrain(support)()
+  const start = scene(player('me', -.6), 0)
+  const reset = decide({ ...start, recovering: true })
+  assert.equal(reset.swing, 0)
+  assert.ok(reset.target.x < start.self.x)
+  assert.ok(decide({ ...start, tick: 1, recovering: false }).swing > 0)
+})
+
 test('only the designated taker approaches a restart, lining up an inward kick', () => {
   const kickoff = scene(player('taker', 0, 11.5), 12)
   kickoff.self.facing = -Math.PI / 2

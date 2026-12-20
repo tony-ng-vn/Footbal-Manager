@@ -9,6 +9,7 @@ type Ball = NonNullable<Belief['ball']>
 type Seen = Belief['others'][number]
 type Kick = { action: 'shoot' | 'carry' | 'pass', aim: Point, swing: number, reason: string }
 type Options = { observe?: (belief: Belief) => void, adapt?: boolean }
+const plantDistance = .96
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
 const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
 const wrap = (a: number) => atan2(sin(a), cos(a))
@@ -164,7 +165,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean): Int
     const closing = self.vx * cos(bearing) + self.vy * sin(bearing)
     const prepare = .05 + kick.swing / 60
     if (d < .78 + Math.max(0, closing) * prepare || Math.abs(wrap(self.facing - facing)) > .2 || across > .09) {
-      return { action: 'chase', target: shift(ball, facing, -.96), facing, aim: kick.aim, swing: 0,
+      return { action: 'chase', target: shift(ball, facing, -plantDistance), facing, aim: kick.aim, swing: 0,
         reason: 'Leave room to plant and swing through the restart.' }
     }
   }
@@ -231,13 +232,19 @@ export function makeBrain(support: Support, { observe, adapt = true }: Options =
         }
       }
       if (!commitment || tick >= commitment.end || distance(ball, commitment.from) > .7) {
+        // The previous contact spent this swing. A new request cannot
+        // push through it. Make room and release the leg until it is ready.
+        if (belief.recovering) {
+          return { action: 'hold', facing: bearing, target: shift(ball, bearing, -plantDistance), swing: 0,
+            reason: 'Bring my foot back before another strike.' }
+        }
         const kick = chooseKick(belief, ball, runs)
         commitment = { kick, from: ball, end: tick + Math.ceil(.35 * TICK_HZ), restart: !!restart, swinging: false }
       }
       if (restart?.waiting) {
         commitment.swinging = false
         const facing = angle(ball, commitment.kick.aim)
-        return { action: 'hold', facing, target: shift(ball, facing, -.96), swing: 0,
+        return { action: 'hold', facing, target: shift(ball, facing, -plantDistance), swing: 0,
           reason: 'Get ready while the teams return to their halves.' }
       }
       const intent = approach(self, ball, commitment.kick, !!restart && !commitment.swinging)

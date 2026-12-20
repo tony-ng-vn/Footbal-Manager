@@ -163,10 +163,12 @@ test('continuing to walk behind a soft tap records every follow-up impulse', () 
 })
 
 test('a ball pinched between two planted feet cannot spend the same swing twice', () => {
-  const contest: Brain = () => ({ self, tick }) => {
+  const contest: Brain = () => ({ self, tick, recovering }) => {
     const { x, y, facing } = self
     const near = self.number === 8
     const t = tick / TICK_HZ
+    if (t === 3.05) assert.equal(recovering, near)
+    if (t === 3.4) assert.equal(recovering, false)
     const ready = near && ((t >= 3 && t < 3.2) || t >= 3.45)
     return { target: near ? { x: self.team ? .6 : -.6, y: 0 } : { x, y },
       facing, swing: ready ? 10 : 0, action: 'shoot', reason: 'Contest a loose ball.' }

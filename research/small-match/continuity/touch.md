@@ -26,3 +26,22 @@ In same-controller games the gain was 0.84 direct controls per minute (approxima
 **Cost.** In the same-controller games, the ball moved faster than 1 m/s for 34.9 seconds before and 31.0 seconds after. We used consecutive live frames and skipped placements. Time with a player in settled control increased by only 0.92 seconds per minute. The slowest passage on 319 included a player trying to kick with a spent swing. Check this separately before calling the slowdown useful.
 
 **Watch seed 42.** The opening pass now leads to an interception by Cobalt #8 at 5.08 seconds. He controls it at 5.28 and strikes at 5.35. #9 touches it at 6.31 and controls it at 6.52. Check out the physical contacts and each player's view independently. This example illustrates play at this version only.
+
+## Following through after a weak strike
+
+A real strike can use up the swing even when the ball barely moves. The motor already allowed only one powered impulse until the boot returned to rest. The player had no way to tell that the previous swing was spent. Repeating a positive request could keep the leg from ever resetting.
+
+At [996d27a](https://github.com/tony-ng-vn/Footbal-Manager/commit/996d27a), Cobalt #8 struck at 9.715 s on seed 319. The ball left at 1.35 m/s. No further powered contact occurred through 20 s. With feedback from the player's own foot, the first differing decision was at 10.00 s. The player stepped back, struck again at 10.265 s and #9 established control at 11.508 s. The same thing happened when we switched only after that first weak strike. The player gets no opponent data from this signal.
+
+An earlier variant interrupted every attempt immediately after contact. On 601–696, same-player strikes under 0.2 seconds apart in a live phase rose from 6 to 18. We dropped that variant. The selected version backs off only when deciding on a **new** kick with a spent swing. Existing turn, acceleration, plant and contact rules remain in charge.
+
+| 128 minutes, same starts 801–928 | Before | With feedback |
+| --- | ---: | ---: |
+| Audit failures | 0 | 0 |
+| Same-player strikes in under 0.2 s | 6 | 5 |
+| Same-player strikes in under 0.5 s | 19 | 26 |
+| Direct open-play transfers / attempts | 307 / 1,389 | 345 / 1,433 |
+| Seconds moving over 1 m/s per minute | 31.20 | 31.12 |
+| Longest passage at or below 1 m/s | 4.90 s | 6.70 s |
+
+The fix closes one specific failure. It does not remove every slow passage. On 834 the 6.70 s passage moved 1.62 metres and both teams gained control. Clusters of impacts in close contests still need review.

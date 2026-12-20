@@ -28,7 +28,7 @@ export function makeSensor(): (sight: Sight) => Belief {
   const runners = new Map<string, Track<Runner>>()
   let ball: Track<Motion> | undefined
   let restarting = false
-  return ({ tick, self, others, ball: raw, restart, justTouched, restrictedPlayer }) => {
+  return ({ tick, self, others, ball: raw, restart, justTouched, recovering, restrictedPlayer }) => {
     if (restart && !restarting) runners.clear()
     restarting = !!restart
     const fx = cos(self.facing), fy = sin(self.facing)
@@ -52,7 +52,7 @@ export function makeSensor(): (sight: Sight) => Belief {
       const { id, team, number, keeper, facing } = p
       runners.set(id, { tick, seen: { id, team, number, keeper, facing, ...measured(p, tick, runners.get(id)) } })
     }
-    const belief: Belief = { tick, self: { ...self }, justTouched, restrictedPlayer, others: [] }
+    const belief: Belief = { tick, self: { ...self }, justTouched, recovering, restrictedPlayer, others: [] }
     for (const [id, { tick: then, seen }] of runners) {
       const age = (tick - then) / TICK_HZ
       if (age > 1.5) { runners.delete(id); continue }
