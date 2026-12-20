@@ -14,8 +14,8 @@ const clips = [
   ['11.kick-soccer-ball/11_01.soccer-kick-ball.bvh', '27a35ec189870c7b6d2439b426d405df176780a45293bd7900aefd097f3cbfeb'],
 ]
 
-function load(path, digest) {
-  const cache = 'artifacts/mocap/' + path.split('/').pop()
+function load(path, digest, directory) {
+  const cache = directory + '/' + path.split('/').pop()
   const cached = existsSync(cache)
   const bytes = cached ? readFileSync(cache) : execFileSync('curl', [
     '-fsSL', '--proto', '=https', '--max-time', '45', base + path,
@@ -25,8 +25,9 @@ function load(path, digest) {
   return new BVHLoader().parse(bytes.toString('utf8'))
 }
 
-function inspect([path, digest]) {
-  const { skeleton, clip } = load(path, digest)
+export function inspect([path, digest], directory, exportMarkers) {
+  mkdirSync(directory, { recursive: true })
+  const { skeleton, clip } = load(path, digest, directory)
   const root = skeleton.bones[0]
   const times = clip.tracks[0].times
   const mixer = new AnimationMixer(root)
@@ -41,7 +42,7 @@ function inspect([path, digest]) {
   })
   // CMU's foot endpoints are toe proxies, not independently tracked toes.
   const landmarks = new Map()
-  if (process.argv.includes('--export')) {
+  if (exportMarkers) {
     for (const bone of skeleton.bones) {
       if (bone.name !== 'ENDSITE') landmarks.set(bone, bone.name)
     }
@@ -61,7 +62,7 @@ function inspect([path, digest]) {
     const id = path.split('/').pop().split('.')[0]
     const legLength = (legs[0].length + legs[1].length) / 2
     const data = { id, times: Array.from(times), joints, legLength, up: 'Y' }
-    writeFileSync(`artifacts/mocap/${id}.json`, JSON.stringify(data))
+    writeFileSync(`${directory}/${id}.json`, JSON.stringify(data))
   }
 
   // Skip 250 ms of reference pose and startup blend. Peak world ankle speed over ~50 ms
@@ -85,5 +86,7 @@ function inspect([path, digest]) {
   return result
 }
 
-mkdirSync('artifacts/mocap', { recursive: true })
-console.log(JSON.stringify(clips.map(inspect), null, 2))
+if (import.meta.main) {
+  const results = clips.map(clip => inspect(clip, 'artifacts/mocap', process.argv.includes('--export')))
+  console.log(JSON.stringify(results, null, 2))
+}
