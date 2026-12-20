@@ -12,6 +12,8 @@ export type Direction = 1 | -1
 export const field: Pitch = Object.freeze({ length: 32, width: 22, goalWidth: 4, goalHeight: 2 })
 // Centre-to-centre distance when the front boot first meets a ground ball.
 export const contactDistance = RADIUS + .1
+export const bootRadius = contactDistance - RADIUS
+export const bodyRadius = .32 // horizontal player collision radius, metres
 // Translation (m/s), planted acceleration (m/s^2) and turn (rad/s).
 // Both the motor and players' estimates of reach use these upper bounds.
 export const running = Object.freeze({ speed: 6, acceleration: 9, turn: 6 })

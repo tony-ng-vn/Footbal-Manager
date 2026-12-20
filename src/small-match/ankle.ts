@@ -1,6 +1,6 @@
 import { DT, MASS, RADIUS, type Ball } from '../physics/types.ts'
 import { OFFSET } from '../possession.ts'
-import { contactDistance, type Pitch, type Boot, type Point } from './model.ts'
+import { bootRadius, contactDistance, type Pitch, type Boot, type Point } from './model.ts'
 import { nearbyPost, postDeflection } from './rules/frame.ts'
 
 // One effective boot per runner. Keep its displacement from the motor target
@@ -17,7 +17,6 @@ export function separated(boot: Point, position: Ball['position']) {
 // Two facing runners 64 cm apart can each fold a 40 cm reach back to 11 cm.
 // A 6 m/s run plus a 6 rad/s turn at that reach sweeps at most 8.4 m/s.
 const range = .29, deflectionSpeed = 8.4
-const bootRadius = contactDistance - RADIUS
 const recoverySpeed = .65, recoveryRate = 15
 const footMass = 2.5 // same effective mass as physics/strike.ts
 

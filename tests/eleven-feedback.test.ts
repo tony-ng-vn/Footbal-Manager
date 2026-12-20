@@ -308,3 +308,32 @@ test('the keeper covers the observed shot path behind a nearer defender', () => 
     assert(offer(2) < 1, 'close the angle if the ball will stop short')
   }
 })
+
+test('a player screened by an upright cannot claim an uncontested ball through the post', () => {
+  // Cover both a trapped boot and a clear boot with no room to plant.
+  for (const sign of [-1, 1] as const) for (const [side, dx, dy] of [[1, .267, .067], [-1, .38, .2]]) {
+    const line = -sign * regulation.length / 2, edge = side * regulation.goalWidth / 2
+    const ball = rolling(line + sign * dx, edge + side * dy)
+    const x = line - sign * .14, y = edge - side * .31
+    const back = runner(x, y, Math.atan2(ball.position.y - y, ball.position.x - x), 0, 0, 5)
+    const forward = runner(line + sign * 2.9, edge, sign > 0 ? Math.PI : 0, 0, 1, 9)
+    const players = [back, runner(-42 * sign, 11 * side, Math.PI, 0, 0, 4), forward]
+    const { options, from } = drill({ players, seconds: 5, ball, command() { throw Error('Expected live decisions') } })
+    // A folded boot starts on the same side of the upright as the hip.
+    from.ankles.set(0, { x: x - from.boots[0].x, y: y - from.boots[0].y })
+    Object.assign(from.boots[0], { x, y })
+    options.period = { players, pitch: regulation, homeDirection: sign, circle: regulation.circle,
+      opening: 0, startTick: 0, score: [0, 0] }
+    options.brains = [squadBrain(0, sign, regulation, possession, new Map()),
+      squadBrain(1, sign, regulation, intensity, new Map())]
+    let played = false
+    for (const { frame, events } of stream(options, { from })) {
+      if (!frame.tick) {
+        assert.equal(frame.intents[0].swing, 0)
+        assert.notEqual(frame.intents[2].action, 'press', 'an unreachable ball is loose')
+      }
+      if (events.some(e => e.kind === 'strike' || e.kind === 'touch')) { played = true; break }
+    }
+    assert(played, 'waiting for control on the other side of the post froze play')
+  }
+})

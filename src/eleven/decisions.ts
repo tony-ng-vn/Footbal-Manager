@@ -1,4 +1,6 @@
 import { TICK_HZ } from '../types.ts'
+import { OFFSET } from '../possession.ts'
+import { postDeflection } from '../small-match/rules/frame.ts'
 import { atan2, sin, cos } from '../small-match/angles.ts'
 import { arrival, receptionTime } from '../small-match/perception/reach.ts'
 import { roll } from '../small-match/perception/sight.ts'
@@ -6,7 +8,7 @@ import { readLine } from '../small-match/perception/line.ts'
 import { trackBall } from '../small-match/perception/gaze.ts'
 import { intercept, makeBrain, pursuitSeconds } from '../small-match/player.ts'
 import { attacks, retreat } from '../small-match/rules/boundary.ts'
-import { running } from '../small-match/model.ts'
+import { approachTime, bodyRadius, bootRadius, running } from '../small-match/model.ts'
 import type { Belief, Brain, Direction, Intent, Point, Runner, Team } from '../small-match/model.ts'
 import type { Ground } from './formation.ts'
 import { opening } from './offers.ts'
@@ -122,12 +124,39 @@ function guard({ self, ball, restart }: Belief, sign: Direction, pitch: Ground):
       ? 'Cover the shot path behind the challenge.' : 'Narrow the angle while keeping the goal covered.' }
 }
 
+// Check the final steps of a contest. Both the supporting body and
+// the effective boot must fit on the observed side of the upright.
+function screened(p: Point, ball: Point, pitch: Ground) {
+  const dx = ball.x - p.x, dy = ball.y - p.y
+  // Allow one braking interval of travel before a further, short step.
+  const range = running.speed * approachTime + OFFSET
+  if (Math.abs(dx) > range || Math.abs(dy) > range) return
+  const length = Math.hypot(dx, dy)
+  if (length > OFFSET) {
+    const stance = { x: ball.x - dx * OFFSET / length, y: ball.y - dy * OFFSET / length }
+    const block = postDeflection(p, stance, bodyRadius, pitch)
+    if (block) return block
+  }
+  return postDeflection(p, ball, bootRadius, pitch)
+}
+
 // The first defender still closes down. When a rival has the next touch
 // under control, brake on the route to goal instead of running through them.
 // On a loose touch the common interception and tackle decisions apply.
 function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): Intent | undefined {
   const { self, others, ball } = view
   if (!ball || ball.age > .25) return
+  const obstruction = screened(self, ball, pitch)
+  if (obstruction) {
+    // Step along the nearer side. The motor still enforces the post,
+    // and only physical contact can move the ball.
+    const normal = atan2(obstruction.y, obstruction.x)
+    const turn = obstruction.x * (ball.y - self.y) - obstruction.y * (ball.x - self.x)
+    const tangent = normal + (turn < 0 ? -1 : 1) * Math.PI / 2
+    return { action: 'chase', facing: angle(self, ball), swing: 0,
+      target: { x: self.x + OFFSET * cos(tangent), y: self.y + OFFSET * sin(tangent) },
+      reason: 'Step around the upright to reach the ball.' }
+  }
   if (self.keeper) {
     if (!clearMiss(view, sign, pitch)) return
     return { ...guard(view, sign, pitch), reason: 'Let the ball run wide and guard against a late touch.' }
@@ -149,7 +178,7 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
     const controls = gap < 1.4
       ? !view.justTouched && reach + .1 < gap && future < 1.1 && ball.vx * p.vx + ball.vy * p.vy > 1
       : reach < Math.min(1.5, gap - .45) && future < 1.6
-    if (controls) { carrier = p; nearest = reach }
+    if (controls && !screened(p, ball, pitch)) { carrier = p; nearest = reach }
   }
   if (!carrier) return
   const dx = -sign * pitch.length / 2 - next.x, dy = -next.y
@@ -495,8 +524,9 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
   const sign = attacks(team, home)
   const roles = new Map(plan.roles.map(r => [r.number, r]))
   function contest(view: Belief, p: Runner) {
-    if (!p.keeper) return true
     const b = view.ball!
+    if (p.id !== view.self.id && screened(p, b, pitch)) return false
+    if (!p.keeper) return true
     const goalDistance = pitch.length / 2 + sign * b.x
     // Challenge close to goal, or when the observed ball is entering that area.
     return (goalDistance < 13 && Math.abs(b.y) < 16) || distance(p, b) < 3
