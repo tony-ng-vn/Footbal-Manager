@@ -157,11 +157,15 @@ def training(result):
             return "Unavailable"
         return f"{s[key]:,}" if key == "received" else f"{s[key]:.4g}"
 
+    def counts(candidate, labels):
+        text = ", ".join(f"{candidate[key]:,} {label}" for key, label in labels.items()
+                         if candidate.get(key) is not None)
+        return f"<small>{text}</small>" if text else ""
+
     for candidate in result["candidates"]:
         epoch, history = candidate["epoch"], candidate["history"]
         checkpoint = next(s for s in history if s["epoch"] == epoch)
         chosen = candidate["name"] == result["selected"]
-        losses = f"<small>{candidate['lost']:,} lost vs immediate</small>" if "lost" in candidate else ""
         graphs = "".join(f"""<span><small>{label}</small>
             {curve(history, key, epoch, scales)}<strong>{value(checkpoint, key)}</strong></span>"""
                          for key, label in metrics.items())
@@ -171,10 +175,12 @@ def training(result):
           <summary class="candidate">
             <span><strong>{escape(candidate['name'])}</strong>
               <small>{'Selected at' if chosen else 'Best at'} epoch {epoch:d}</small>
-              <small>{escape(candidate['mode'])}, seed {candidate['seed']:d}</small>{losses}</span>
+              <small>{escape(candidate['mode'])}, seed {candidate['seed']:d}</small>
+              {counts(candidate, dict(won="rescued", lost="lost"))}</span>
             <span>{candidate['hidden']:d} hidden units
               <small>Batch of {candidate['batch']:d}</small>
-              <small>Learning rate {candidate['lr']:g}</small></span>
+              <small>Learning rate {candidate['lr']:g}</small>
+              {counts(candidate, dict(delayed="delayed", expiry="expired"))}</span>
             {graphs}
           </summary>
           <div class="more">{table("Selection history", ["Epoch", *metrics.values()], rows)}</div>
@@ -211,16 +217,18 @@ def document(label, body):
 
 def render(result: dict) -> str:
     groups = result["groups"]
-    labels = {"primary": "Primary test", "unfamiliar": "Unfamiliar reactions", "validation": "Validation"}
+    partial = set(groups) == {"validation"}
+    labels = {} if partial else {"primary": "Primary test", "unfamiliar": "Unfamiliar reactions"}
+    labels["validation"] = "Validation"
     # Share a symmetric scale. Leave room when every policy ties.
     scores = [group["scores"][key] for group in groups.values() for key in ("selected", "forecast")]
     extent = max(abs(v) for s in scores for v in (s["ci95"] or [s["delta"]]))
     limit = max(1, ceil(100 * extent)) / 100
     comparisons_html = "".join(split(label, groups[key], result["fixedSlot"], limit)
                                for key, label in labels.items())
-    final = [groups[key] for key in ("primary", "unfamiliar")]
-    delayed = sum(g["scores"]["selected"]["delayed"] for g in final)
-    total = sum(g["n"] for g in final)
+    scope = ("validation",) if partial else ("primary", "unfamiliar")
+    delayed = sum(groups[key]["scores"]["selected"]["delayed"] for key in scope)
+    total = sum(groups[key]["n"] for key in scope)
     data, resources = result["data"], result["resources"]
     attempts, interrupted = resources.get("attempts", 1), resources.get("interrupted", 0)
     costs = f"{attempts:d} measured attempts" if attempts > 1 else "one measured attempt"
@@ -228,15 +236,16 @@ def render(result: dict) -> str:
         costs += f", including {interrupted:d} interrupted {'run' if interrupted == 1 else 'runs'}"
     trials, seconds = data["simulated"], data["seconds"]
     throughput = f"{trials/seconds:,.0f} trials/s" if trials and seconds else "Unavailable"
-    return document(result["id"], f"""
+    title = "Validation only / " + result["id"] if partial else result["id"]
+    return document(title, f"""
   <div class="intro">
     <div><h1>Pass timing</h1><strong>Hypothesis</strong><p>{escape(result['hypothesis'])}</p></div>
     <div class="decision"><strong>Selected model / {escape(result['selected'])}</strong>
       <p>{escape(result['decision'])}</p>
-      <small>The model delayed the approach on {delayed:,} of {total:,} test starts.</small></div>
+      <small>The model delayed the approach on {delayed:,} of {total:,} {'validation' if partial else 'test'} starts.</small></div>
   </div>
   <section>
-    <h2>Paired outcomes</h2>
+    <h2>{'Validation only' if partial else 'Paired outcomes'}</h2>
     <p>Success means #7 controls the first pass from #8.
     The frozen forecast trained on 4,000 starts with multiple defender reactions.
     Expand a row for details.</p>
@@ -245,11 +254,11 @@ def render(result: dict) -> str:
     Lines show approximate paired 95% intervals for these fixed policies.
     The scale runs from {-100*limit:.0f} to +{100*limit:.0f} pp.</p>
   </section>
-  <aside><h2>Next test</h2><p>{escape(result['next'])}</p></aside>
+  <aside><h2>Next step</h2><p>{escape(result['next'])}</p></aside>
   <section>
     <h2>Model selection</h2>
     <p>Models trained on {result['train']:,} starts.
-    Another {result['selection']:,} starts determined the selection before validation and final testing.
+    Another {result['selection']:,} starts determined the selection before validation.
     {selection(result)}</p>
     <div class="panel">{''.join(training(result))}</div>
     <p>Curves share a scale per metric from initialization to the final epoch.
@@ -281,8 +290,11 @@ def render(result: dict) -> str:
 def history(paths):
     scores, costs = [], []
     ranges, repeats = {}, {}
-    for i, path in enumerate(paths, 1):
+    for path in paths:
         result = json.loads(path.read_bytes())
+        if set(result["groups"]) == {"validation"} and "claim" not in result:
+            continue
+        i = len(scores) + 1
         groups, claim, data = result["groups"], result["claim"], result["data"]
         first, mid, end = claim["first"], groups["unfamiliar"]["first"], claim["end"]
         policy = result["fingerprint"]
@@ -318,6 +330,8 @@ def history(paths):
                       f"{data['reusedRows']:,} / {result['train'] + result['selection']:,}",
                       f"{data['seconds']:.3f} s", f"{result['resources']['seconds']:.2f} s"))
 
+    if len(scores) < 2:
+        raise ValueError("History needs at least two completed final evaluations")
     return document("History", f"""
 <section class="history">
   <h1>Pass timing history</h1>
@@ -338,7 +352,7 @@ def history(paths):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("summary", type=Path, nargs="?", help="A completed summary.json")
+    source.add_argument("summary", type=Path, nargs="?", help="A validation or final summary file")
     source.add_argument("--history", type=Path, nargs="+", metavar="PATH",
                         help="Compare files or directories searched recursively for summary.json")
     parser.add_argument("--out", type=Path, help="Output HTML file")
@@ -350,8 +364,6 @@ if __name__ == "__main__":
                 # Show the base run before nested repeats. Keep explicit file order.
                 files = sorted(item.rglob("summary.json"), key=lambda f: (len(f.parts), f)) if item.is_dir() else [item]
                 paths.update(dict.fromkeys(f.resolve() for f in files))
-            if len(paths) < 2:
-                parser.error("History needs at least two distinct summary files")
             page = history(paths)
             target = args.out or Path("history.html")
         else:
