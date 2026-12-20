@@ -50,3 +50,28 @@ Matching the old path alone destroyed power. Waiting for the final stance lost e
 The moving pass left at 7.277 m/s instead of 9.531. Its direction changed enough for the lateral defender to miss. The 0.25 and 1.50 m offsets still missed. Soft receipt, stationary receipt and simultaneous contest retained identical ordered impulse records and ball paths. Padding up to 22 runners did not change any of those paths.
 
 Freeze the last condition (`damped`) for development seed **1003** and a separate angle check. Pair it with `original` before any further adjustment. Use the existing oblique approach at ±20°, ±50° and ±85°, 1.2 and 3.8 m/s starts, requests from 0.25 and 0.55 s and ball offsets 0, +0.28 and +1.5 m. Reflect the whole setup, including the offset, on the other side. Test ordinary and crowded runs separately. Record all misses, extra and lost strikes, departure errors and contact loads. Keep the same solver and speed limits. A clearer cause for the mismatch alone does not qualify the change for gameplay.
+
+## Why the frozen stroke failed
+
+On [297bb42](https://github.com/tony-ng-vn/Footbal-Manager/tree/297bb42) the new start 1003 produced 47 comparable requests out of 72. There were 24 exclusions for ongoing actions and one for the end of the recording. The independent ball met the requester first with power in 20 cases versus 18, gaining six and losing four. Both executed all three restarts. Across 14 paired strikes the median exit speed **fell from 8.389 to 6.115 m/s**. The worst travel mismatch fell from 11.524 to 0 m/s. All the paired strike gaps lay between −0.009 and +0.018 mm.
+
+* In the pass starting at tick 65 the original disc moved at 0.587 m/s and the solver used 5.842. The independent stroke moved at 4.845 and the solver used 4.845. Impact shifted from 3.3926 to 3.4592 s. Ball exit went from 8.490 to 7.214 m/s.
+* In the shot starting at tick 881, 0.539 versus 12.000 became 5.509 versus 5.509. Exit speed dropped from 16.536 to 7.546 m/s. At tick 1071 the original short pass became a complete miss.
+
+The separate mirrored drills had 24 central attempts and 48 offset attempts per roster. At both one and 22 players the first contact was powered 14 times versus 16, gaining two and losing four. Every offset stayed clear. Maximum absolute angle error on the powered subset rose from 20.36° to 25.05°. Total impulses fell from 32 to 24 per roster. No defender reached those passes, so that comparison tests scale and ordering only.
+
+In the **unassisted** regression game, the audit found an unrequested strike at 43.721216528 s. Away 8 had asked for a pass on ticks 871–873 and then for a receipt at 874. The swing state reported to the decision maker at cancellation was zero. The experimental motor had prepared internally and started driving after the cancellation. It used 2.903 m/s of actual boot travel at event 82. The original minute passed the audit. Preserve the error and keep this candidate out of gameplay.
+
+Run the following on the revision introducing these two probes. The last command reproduces the failed audit and exits 1.
+
+```bash
+source cloud/env.sh
+for mode in original damped; do
+  nice -n 15 node research/contact/windows.mjs "$mode" 1003
+  nice -n 16 node research/contact/angles.mjs "$mode"
+done
+nice -n 16 node research/contact/minute.mjs original 1003
+nice -n 16 node research/contact/minute.mjs damped 1003
+```
+
+Next isolate the cancellation. Stop adding drive when the request is withdrawn and brake the actual velocity. A foot already in motion can still reach the ball. Test continued and cancelled requests, then the three inspected regression starts. Keep the audit and gameplay solver unchanged. Reuse 1003 for diagnosis only.
