@@ -1,0 +1,7 @@
+{
+  "status": "progress",
+  "at": "2026-12-20T08:20:38Z",
+  "branch": "feat/three-continuity",
+  "head": "7580710",
+  "text": "Draft PR #57 at 7580710. Exact source parity with 5eaa8dd. Home 8 event 95 at 45.51891995246 s requested 12 m/s, prepared 7.5, actual swept boot velocity (2.54016,0.06493,0) m/s versus response (7.49645,0.23064,0). Difference projected along normal 4.95748 m/s. Outgoing speed 10.99036 is the ball only. Physical sphere 110 mm and display sphere 145 mm. Keep pose and physics separate. All 85 ordered contacts captured off-line with unchanged replay. No shared fields needed for research. If a consumer needs exact contacts I propose an optional sparse Replay list keyed by zero-based eventIndex and event time in seconds, world contact XYZ in m, boot-to-ball normal and separate world travel and solver velocities in m/s, with source solver. Unknown side absent. Please review before any runtime work."
+}
