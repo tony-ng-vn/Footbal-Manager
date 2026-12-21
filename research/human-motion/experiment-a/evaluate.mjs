@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict'
+import {writeFileSync,readFileSync} from 'node:fs'
+import {Vector3 as V} from 'three'
+import {rest,parents,jointNames,sole,sides} from '../../../src/body/rig.ts'
+import {run,marks,trials,start,duration} from './study.mjs'
+
+const round=(_,v)=>typeof v==='number'?Number(v.toFixed(7)):v
+const writing=process.argv.includes('--write')
+function save(file,data,spaces){
+  const url=new URL(file,import.meta.url)
+  const json=JSON.stringify(data,round,spaces)+'\n'
+  if(writing) writeFileSync(url,json)
+  else {
+    const expected=JSON.parse(readFileSync(url,'utf8')), actual=JSON.parse(json)
+    delete expected.timing
+    delete actual.timing
+    assert.deepEqual(actual,expected)
+  }
+}
+const runs=Object.fromEntries(Object.entries(trials).map(([k,v])=>[k,run(v)]))
+const {frames,hits}=runs.reconstruction
+assert.deepEqual(run(),runs.reconstruction)
+assert.equal(hits.length,1)
+assert.equal(hits[0].side,'Right')
+assert.ok(start+hits[0].elapsed>=12.47 && start+hits[0].elapsed<=12.52)
+assert.equal(runs.wide.hits.length,0)
+assert.equal(runs.mirror.hits[0].side,'Left')
+for(const [i,f] of frames.entries()){
+  const m=runs.mirror.frames[i]
+  for(const n of [...jointNames,'ball']){
+    const a=n==='ball'?f.ball:f.p[n]
+    const b=n==='ball'?m.ball:m.p[n.replace(/^Left|^Right/,s=>s==='Left'?'Right':'Left')]
+    assert.ok(new V(-a.x,a.y,a.z).distanceTo(b)<1e-9)
+  }
+  for(const variant of [runs.shifted,runs.wide]) assert.deepEqual(f.p,variant.frames[i].p)
+}
+
+function measure({frames,hits},scale=1){
+  let bone=0,slide=0,jump=0,minSole=Infinity
+  const anchors={}
+  for(const [i,{p,q,plants}] of frames.entries()){
+    for(const n of jointNames){
+      const parent=parents[n]
+      if(parent) bone=Math.max(bone,Math.abs(p[n].distanceTo(p[parent])-scale*new V(...rest[n]).distanceTo(new V(...rest[parent]))))
+      if(i) jump=Math.max(jump,p[n].distanceTo(frames[i-1].p[n]))
+    }
+    for(const s of sides){
+      const n=s+'Foot'
+      const studs=sole.map(v=>new V(...v).multiplyScalar(scale).applyQuaternion(q[n]).add(p[n]))
+      minSole=Math.min(minSole,...studs.map(v=>v.y))
+      if(!plants.includes(s)){delete anchors[s];continue}
+      anchors[s]??=studs
+      studs.forEach((v,j)=>slide=Math.max(slide,v.distanceTo(anchors[s][j])))
+    }
+  }
+  assert.ok(bone<1e-8 && slide<1e-8 && minSole>-.001 && jump<.15)
+  return {hits,maxBoneErrorM:bone,maxPlantDriftM:slide,minSoleY: minSole,maxJointStepM:jump,
+    stepSeconds:frames[1].elapsed,ballEnd:frames.at(-1).ball.toArray()}
+}
+
+// Register each image at the shorts to remove pan. Use the same projection for
+// the moving body and the frozen comparison. No per-joint fitting here.
+function alignment(frozen){
+  const errors={}
+  let sync=0
+  for(const mark of marks){
+    const frame=frames[Math.round((mark.time-start)*120)]
+    sync=Math.max(sync,Math.abs(mark.time-frame.time))
+    const f=frozen?frames[0]:frame
+    for(const n of ['Head','LeftFoot','RightFoot','ball']){
+      if(!mark[n]) continue
+      const {x,y,z}=(n==='ball'?f.ball:f.p[n]).clone().sub(f.p.Hips)
+      const u=mark.Hips[0]+75*(.342*x-.94*z)
+      const v=mark.Hips[1]+75*(.33*(.94*x+.342*z)-.944*y)
+      ;(errors[n]??=[]).push(Math.hypot(mark[n][0]-u,mark[n][1]-v))
+    }
+  }
+  const mean=a=>a.reduce((s,x)=>s+x,0)/a.length
+  return {maxGridDifferenceSeconds:sync,bodyMeanPx:mean([...errors.Head,...errors.LeftFoot,...errors.RightFoot]),
+    meanPx:Object.fromEntries(Object.entries(errors).map(([k,v])=>[k,mean(v)]))}
+}
+
+const checks=Object.fromEntries(Object.entries(runs).map(([k,v])=>[k,measure(v,trials[k].scale)]))
+const before=performance.now()
+for(let i=0;i<100;i++)run()
+const timing={node:process.version,meanMsPerClip:(performance.now()-before)/100,peakProcessKiB:process.resourceUsage().maxRSS}
+const metrics={checks,moving:alignment(false),frozen:alignment(true),worldTruthErrorM:null,timing}
+console.log(metrics)
+{
+  save('metrics.json',metrics,2)
+  save('motion.json',{
+    source:{sha256:null,interval:[start,start+duration],reportedFps:120,pts:null,grid:'video_view seconds',pixels:[454,245]},
+    coordinates:'right handed, +X anatomical left at neutral, +Y up, +Z initial travel, metres and seconds',
+    calibration:'1.80 m rest rig, initial pelvis projected near origin, 75 px/m estimated, depth uncalibrated',
+    observed:{manualPixels:marks,confidence:'approximate, side inferred, null where obscured',possibleTouch:[12.47,12.52]},
+    inferred:{mapping:'src/body/rig.ts names, world positions, root = Hips, plants by anatomical side',confidence:'low depth and twist confidence',
+      frames:frames.map(({p,time,plants})=>({time,plants,joints:Object.fromEntries(jointNames.map(n=>[n,p[n].toArray()]))}))},
+    simulated:{hits,ballCentre:frames.map(({time,ball})=>({time,position:ball.toArray()}))}
+  })
+}
