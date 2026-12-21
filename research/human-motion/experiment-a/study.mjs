@@ -1,10 +1,14 @@
+import fits from './fits.json' with {type:'json'}
 import { Vector3 as V, Quaternion as Q, Euler } from 'three'
 import { rest, parents, bend, sides, jointNames } from '../../../src/body/rig.ts'
 import { advance } from '../../../src/physics/motion.ts'
 import { impact } from '../../../src/physics/strike.ts'
 import { RADIUS } from '../../../src/physics/types.ts'
 
+export {fits}
+const calibration=fits.kneePriority
 export const start = 12.375, duration = .425
+export const original = {fit:Object.fromEntries(Object.keys(calibration).map(k=>[k,0]))}
 export const trials = {
   reconstruction: {}, mirror: {mirror:true}, faster: {rate:1.2},
   taller: {scale:1.07}, shifted: {offset:-.04}, wide: {offset:-.55}
@@ -12,6 +16,18 @@ export const trials = {
 
 // Manual pixels on the decoded 454 x 245 grid. Joint centres are visual estimates.
 // Time, shorts centre, face, near and far ankle, ball.
+// Near (left) and far (right) knee estimates on the same grid. Skip overlaps.
+const knees = [
+  [[291,171],null],[[292,172],null],[[299,172],[278,166]],
+  [[302,172],[275,165]],[[302,171],[274,164]],[[289,174],[275,165]],
+  [null,[280,167]],[[268,165],[286,173]],[[260,158],[298,171]],
+  [[263,154],[306,164]],[[277,158],[309,167]],[[295,163],null]
+]
+
+export function project({x,y,z}){
+  return [75*(.342*x-.94*z),75*(.33*(.94*x+.342*z)-.944*y)]
+}
+
 export const marks = [
   [12.375,[295,145],[287,88],[303,198],[325,170],[268,199]],
   [12.4,[296,145],[287,89],[306,199],[321,172],[267,200]],
@@ -25,7 +41,7 @@ export const marks = [
   [12.72,[288,147],[266,92],[271,186],[336,188],null],
   [12.76,[297,146],[273,90],[282,188],[340,178],[203,174]],
   [12.8,[306,148],[284,89],[302,194],[337,170],[206,175]]
-].map(([time,Hips,Head,LeftFoot,RightFoot,ball])=>({time,Hips,Head,LeftFoot,RightFoot,ball}))
+].map(([time,Hips,Head,LeftFoot,RightFoot,ball],i)=>({LeftLeg:knees[i][0],RightLeg:knees[i][1],time,Hips,Head,LeftFoot,RightFoot,ball}))
 
 const rotation = (yaw=0,pitch=0,roll=0)=>new Q().setFromEuler(new Euler(pitch,yaw,roll,'YXZ'))
 const offset = n=>new V(...rest[n]).sub(new V(...rest[parents[n]]))
@@ -36,32 +52,35 @@ const mix = (a,b,t)=>a+(b-a)*t
 
 // World-space ankle targets. Transfer between fixed footprints, with a separate
 // backswing and opening of the striking boot. The ball is never an input.
-function step(left,t) {
-  const u = clamp((t-.108)/.267), v = clamp(t/.155), w = clamp((t-.283)/.18)
+function step(left,t,fit) {
+  const {back,width,lift,travel,release,land,height,settle}=fit
+  const u = clamp((t-.108-release)/(.267+land-release)), v = clamp(t/.155), w = clamp((t-.283)/.18)
   if(left) return {
-    point:new V(.13-.27*ease(u),.09+.19*arc(u),-.055+1.22*ease(u)),
-    yaw:.28-.61*ease(u), pitch:.68*arc(u), planted:t<=.108 || t>=.375
+    point:new V(mix(.13+width,-.14,ease(u)),.09+(.19+lift)*arc(u),mix(-.055+back,1.165+travel,ease(u))),
+    yaw:.28-.61*ease(u), pitch:.68*arc(u), planted:u===0 || u===1
   }
+  const descent=ease(clamp(t/(.155+settle)))
   return {
-    point:new V(-.12-.055*arc(v)-.28*ease(w),.09+.28*(1-ease(v))+.34*ease(w),
+    point:new V(-.12-.055*arc(v)-.28*ease(w),.09+(.28+height)*(1-descent)+.34*ease(w),
       -.37+.90*ease(v)+.055*ease(w)),
-    yaw:-.24-.48*arc(v)+.12*ease(w),pitch:.94*(1-ease(v))+.99*ease(w),
+    yaw:-.24-.48*arc(v)+.12*ease(w),pitch:.94*(1-descent)+.99*ease(w),
     planted:t>=.155 && t<=.283
   }
 }
 
-export function pose(t,{mirror=false,scale=1}={}) {
+export function pose(t,{mirror=false,scale=1,fit=calibration}={}) {
+  const {rise,drop,twist,kneeTurn,splay,sway}=fit
   const sign=mirror?-1:1
   const drive=clamp((t-.11)/.29), load=clamp(t/.155)
   const reach=arc(clamp((t+.018)/.225))
   const turn=ease(clamp((t-.09)/.24))
   const yaw=.24-.62*turn
   const p={}, q={}, plants=[]
-  const root=new V(.025-.31*ease(drive),.805-.072*ease(load)+.052*arc(drive),
+  const root=new V(.025-.31*ease(drive)+sway*reach,.805+rise-(.072+drop)*ease(load)+.052*arc(drive),
     2.02*t+1.94*Math.max(0,t-.11)**2)
-  const feet=sides.map(side=>step((side==='Left')!==mirror,t))
+  const feet=sides.map(side=>step((side==='Left')!==mirror,t,fit))
   // Lower the pelvis when either foot would otherwise require stretching.
-  const hips=rotation(sign*(yaw-.34*reach+.18*arc(drive)))
+  const hips=rotation(sign*(yaw+(-.34+twist)*reach+.18*arc(drive)))
   for(const [i,side] of sides.entries()){
     const f=feet[i].point
     f.x*=sign
@@ -92,7 +111,7 @@ export function pose(t,{mirror=false,scale=1}={}) {
     const aim=(name,child,d)=>place(name,new Q().setFromUnitVectors(offset(child).normalize(),d.normalize()))
     const origin=offset(hip).applyQuaternion(hips).add(root)
     const axis=f.point.clone().sub(origin), length=axis.length()
-    const pole=new V(dir*.18,0,1).applyQuaternion(rotation(sign*f.yaw))
+    const pole=new V(dir*(.18+splay*reach),0,1).applyQuaternion(rotation(sign*(f.yaw+kneeTurn*reach)))
     const k=bend(origin,axis.normalize(),length,offset(knee).length(),offset(ankle).length(),pole)
     aim(hip,knee,k.clone().sub(origin))
     aim(knee,ankle,f.point.clone().sub(k))

@@ -4,6 +4,8 @@ Can hand-read movement cues improve on freezing the opening pose? For this
 short passage, yes. Contact is fragile. Treat this as a manually fitted
 kinematic example for comparison, with no evidence yet of transfer to a match.
 
+See the [local agent handoff](HANDOFF.md) for three fitting attempts, including the original mismatch.
+
 ## Run from the repository root
 
 Use Node 24, the repository dependencies and a WebGL 2 browser.
@@ -84,21 +86,20 @@ after viewing the comparison makes this an in-sample result.
 
 ## Findings
 
-At 454 × 245 the moving body averaged **12.21 px** against **20.35 px**
+At 454 × 245 the moving body averaged **10.45 px** against **19.69 px**
 frozen across 36 marks. Head, left ankle and right ankle means were
-12.83, 11.56 and 12.25 px. The simulated ball averaged **20.16 px**
+12.83, 7.72 and 10.79 px. The simulated ball averaged **22.53 px**
 over ten visible marks. Nearest export sample mismatch reached 3.33 ms.
 This says nothing about native frame sync or world error. The simulated
-touch at 12.4875 s is consistent with the bracket. The rendered right
-knee rises higher than the image suggests and the exit stays crouched.
+touch at 12.4875 s is consistent with the bracket. The right knee still differs from the image and the exit stays crouched.
 The simulated ball separates less convincingly than the planted feet.
 
 | Change from fitted run | First impulse after start | Speed after impulse |
 | --- | ---: | ---: |
-| Fitted | 112.5 ms right | 4.51 m/s |
-| Reflect across X = 0 and swap sides | 112.5 ms left | 4.51 m/s |
-| Body clock × 1.2, same incoming ball | 92.0 ms right | 6.06 m/s |
-| Body and initial spacing × 1.07 | 112.5 ms right | 4.54 m/s |
+| Fitted | 112.5 ms right | 3.79 m/s |
+| Reflect across X = 0 and swap sides | 112.5 ms left | 3.79 m/s |
+| Body clock × 1.2, same incoming ball | 90.3 ms right | 6.67 m/s |
+| Body and initial spacing × 1.07 | 112.5 ms right | 3.73 m/s |
 | Ball 4 cm farther out | 354.2 ms right | 2.15 m/s |
 | Ball 55 cm farther out | none | — |
 
@@ -109,9 +110,9 @@ The taller case preserves relative spacing and the faster case retimes
 the whole action. Neither tests autonomous foot placement.
 
 Bone length error and planted sole drift were below 1e-8 m before rounding,
-as expected from the constraints. Maximum joint displacement was 10.46 cm
+as expected from the constraints. Maximum joint displacement was 10.00 cm
 per 1/120 s in the fitted run. Fast hand motion remains a concern.
-Node 24.22.3 averaged 2.86 ms per clip over 100 warm runs with 111092 KiB
+Node 24.22.3 averaged 3.20 ms per clip over 100 warm runs with 115936 KiB
 peak RSS for the evaluation process including retained trials. Rendering
 and 22-player cost are unmeasured.
 

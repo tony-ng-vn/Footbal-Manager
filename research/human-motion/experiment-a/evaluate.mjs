@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {writeFileSync,readFileSync} from 'node:fs'
 import {Vector3 as V} from 'three'
 import {rest,parents,jointNames,sole,sides} from '../../../src/body/rig.ts'
-import {run,marks,trials,start,duration} from './study.mjs'
+import {run,marks,trials,start,duration,project,original,fits} from './study.mjs'
 
 const round=(_,v)=>typeof v==='number'?Number(v.toFixed(7)):v
 const writing=process.argv.includes('--write')
@@ -60,23 +60,25 @@ function measure({frames,hits},scale=1){
 
 // Register each image at the shorts to remove pan. Use the same projection for
 // the moving body and the frozen comparison. No per-joint fitting here.
-function alignment(frozen){
+function alignment(frozen,frames,subset=()=>true){
   const errors={}
   let sync=0
-  for(const mark of marks){
+  for(const [i,mark] of marks.entries()){
+    if(!subset(i)) continue
     const frame=frames[Math.round((mark.time-start)*120)]
     sync=Math.max(sync,Math.abs(mark.time-frame.time))
     const f=frozen?frames[0]:frame
-    for(const n of ['Head','LeftFoot','RightFoot','ball']){
+    for(const n of ['Head','LeftLeg','RightLeg','LeftFoot','RightFoot','ball']){
       if(!mark[n]) continue
-      const {x,y,z}=(n==='ball'?f.ball:f.p[n]).clone().sub(f.p.Hips)
-      const u=mark.Hips[0]+75*(.342*x-.94*z)
-      const v=mark.Hips[1]+75*(.33*(.94*x+.342*z)-.944*y)
+      const [du,dv]=project((n==='ball'?f.ball:f.p[n]).clone().sub(f.p.Hips))
+      const u=mark.Hips[0]+du
+      const v=mark.Hips[1]+dv
       ;(errors[n]??=[]).push(Math.hypot(mark[n][0]-u,mark[n][1]-v))
     }
   }
   const mean=a=>a.reduce((s,x)=>s+x,0)/a.length
   return {maxGridDifferenceSeconds:sync,bodyMeanPx:mean([...errors.Head,...errors.LeftFoot,...errors.RightFoot]),
+    kneeMeanPx:mean([...errors.LeftLeg,...errors.RightLeg]),
     meanPx:Object.fromEntries(Object.entries(errors).map(([k,v])=>[k,mean(v)]))}
 }
 
@@ -84,7 +86,21 @@ const checks=Object.fromEntries(Object.entries(runs).map(([k,v])=>[k,measure(v,t
 const before=performance.now()
 for(let i=0;i<100;i++)run()
 const timing={node:process.version,meanMsPerClip:(performance.now()-before)/100,peakProcessKiB:process.resourceUsage().maxRSS}
-const metrics={checks,moving:alignment(false),frozen:alignment(true),worldTruthErrorM:null,timing}
+const baseline=run(original).frames
+function compare(subset){
+  return {prior:alignment(false,baseline,subset), revised:alignment(false,frames,subset)}
+}
+const attempts=Object.fromEntries(Object.entries(fits).map(([name,fit])=>{
+  const trial=run({fit})
+  return [name,{all:alignment(false,trial.frames),excluded:alignment(false,trial.frames,i=>i%3===0),
+    flagged:alignment(false,trial.frames,i=>i===3),motion:measure(trial)}]
+}))
+const metrics={attempts,checks,moving:alignment(false,frames),frozen:alignment(true,frames),
+  prior:alignment(false,baseline),excluded:compare(i=>i%3===0),flagged:compare(i=>i===3),
+  worldTruthErrorM:null,timing}
+for(const {prior,revised} of [metrics.excluded,metrics.flagged]){
+  for(const side of sides)assert.ok(revised.meanPx[side+'Leg']<prior.meanPx[side+'Leg'])
+}
 console.log(metrics)
 {
   save('metrics.json',metrics,2)

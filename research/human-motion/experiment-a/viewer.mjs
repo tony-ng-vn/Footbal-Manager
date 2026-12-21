@@ -2,7 +2,7 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {Wardrobe,defaultLook} from '../../../src/body/footballer.ts'
 import {parents,jointNames} from '../../../src/body/rig.ts'
-import {run,trials} from './study.mjs'
+import {run,trials,original,fits} from './study.mjs'
 
 const get=s=>document.querySelector(s)
 const canvas=get('canvas'), slider=get('input'), video=get('video')
@@ -41,7 +41,7 @@ ball.castShadow=true
 scene.add(mesh,ball)
 let clip,playing=true,elapsed=0,last=performance.now()
 function select(){
-  const options=Object.values(trials)[get('#trial').selectedIndex]
+  const options=[...Object.values(trials),original,{fit:fits.wideBounds},{fit:fits.restricted}][get('#trial').selectedIndex]
   clip=run(options)
   mesh.scale.setScalar(options.scale??1)
   elapsed=0
