@@ -6,12 +6,11 @@
 
 namespace {
 constexpr int interval = 10;
-constexpr int active = 250;
 
 struct Step : mjpc::Task {
   int foot, chest, pelvis, left, right, lead, trail;
   const double *goals, *targets;
-  int ground, soles[2], terminal_tick;
+  int ground, soles[2], terminal_tick, active;
   double balance_gain;
 
   // Lateral capture point relative to the span of active ground contacts.
@@ -90,16 +89,17 @@ struct Session {
 std::unique_ptr<Session> session;
 }
 
-extern "C" int begin_plan(mjModel* m, int lead, int trail, int foot,
+extern "C" int begin_window(mjModel* m, int lead, int trail, int foot,
                            double* goals, double* targets, double scale, int horizon, int samples,
-                           double balance_weight) {
+                           double balance_weight, int active) {
   if (!std::isfinite(balance_weight) || balance_weight < 0 ||
       m->nsensordata != (balance_weight > 0 ? 10 : 9)) return -1;
   if (horizon < 2 || horizon > mjpc::kMaxTrajectoryHorizon ||
-      samples < active + horizon) return -1;
+      active < 1 || active > samples - horizon) return -1;
   session = std::make_unique<Session>();
   auto& s = *session;
   s.horizon = horizon;
+  s.step.active = active;
   s.step.ground = mj_name2id(m, mjOBJ_GEOM, "ground");
   s.step.soles[0] = mj_name2id(m, mjOBJ_GEOM, "left_sole");
   s.step.soles[1] = mj_name2id(m, mjOBJ_GEOM, "right_sole");
@@ -129,7 +129,7 @@ extern "C" int adjust(const mjData* d, int k, double* correction) {
   auto& s = *session;
   auto& p = s.planner;
   const auto* m = p.model;
-  if (k >= active) return 0;
+  if (k >= s.step.active) return 0;
   if (k % interval == 0) {
     if (mjcb_control || mjcb_sensor) return -1;
     s.state.Set(m, d);

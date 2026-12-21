@@ -22,7 +22,7 @@ CUE = .4
 
 
 def trial(ref, mode, sign, impulse=0, at=0, grip=.85, record=False, truth=None,
-          horizon_ms=120, balance_weight=0):
+          horizon_ms=120, balance_weight=0, window_ms=500, follow_up=False, foot_search=None):
     m = footing.surface(grip)
     dt = m.opt.timestep
     cue = round(CUE/dt)
@@ -48,7 +48,7 @@ def trial(ref, mode, sign, impulse=0, at=0, grip=.85, record=False, truth=None,
     planner = None
     if mode.startswith("mpc"):
         from mpc import Planner
-        planner = Planner(m, policy, foot, goal, mode, horizon_ms, balance_weight)
+        planner = Planner(m, policy, foot, goal, mode, horizon_ms, balance_weight, window_ms)
 
     scoring = goal
     if truth is not None:
@@ -65,8 +65,13 @@ def trial(ref, mode, sign, impulse=0, at=0, grip=.85, record=False, truth=None,
     control_s = 0.
     count = 0
 
+    if foot_search:
+        from foot_search import choose, apply
+    action = search = last = None
+
     def tick(model, d):
-        nonlocal control_s, count
+        nonlocal control_s, count, last, action, search
+        last = d
         k = round(d.time/dt) - cue
         if k == round(at/dt) and impulse:
             # Apply before measuring, then rebuild contact and velocity rows.
@@ -81,6 +86,10 @@ def trial(ref, mode, sign, impulse=0, at=0, grip=.85, record=False, truth=None,
             policy.control(model, d)
             if planner:
                 planner.apply(d, k)
+                if foot_search and k >= planner.active:
+                    if k == planner.active:
+                        action, search = choose(model, d, policy)
+                    apply(model, d, policy, (k-planner.active)*dt, action)
         control_s += perf_counter()-start
         count += 1
         if k >= 0:
@@ -127,6 +136,28 @@ def trial(ref, mode, sign, impulse=0, at=0, grip=.85, record=False, truth=None,
                    policy_us=control_s*1e6/count)
     if planner:
         metrics.update(plan_ms=planner.latency, max_delta_Nm=planner.max_delta)
+    if follow_up:
+        if foot_search is not None:
+            metrics.update(search=search, post_slip_m=slip[250:].sum(axis=0).tolist(),
+                           post_air_s=float((~contact[250:].any(axis=1)).sum()*dt))
+        # evaluate.trial leaves the same data just after its final mj_step1.
+        # Continue the ordinary feedback without any more MJPC corrections.
+        assert abs(last.time - (CUE + 5)) < 1e-7
+        low = last.qpos[2]
+        quiet = True
+        for k in range(round(3/dt)):
+            policy.control(m, last)
+            mj.mj_step2(m, last)
+            mj.mj_step1(m, last)
+            low = min(low, last.qpos[2])
+            if k >= round(2.5/dt)-1:
+                quiet = quiet and (last.qpos[2] >= .85 and np.linalg.norm(last.qvel[:3]) <= .2
+                                   and last.body("chest").xmat[8] >= np.cos(np.deg2rad(8)))
+        assert abs(last.time - (CUE + 8)) < 1e-7
+        fell = result.state == "fell" or low < evaluate.FALL_HEIGHT
+        metrics.update(state_8s="fell" if fell else "stable" if quiet else "moving",
+                       tail_min_height_m=float(low),
+                       hold_rmse_m=np.sqrt(np.mean(np.sum((actual[swing+1:]-scoring[swing+1:])**2, axis=1))))
     return metrics, frames
 
 

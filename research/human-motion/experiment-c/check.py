@@ -23,25 +23,32 @@ def check_recording(frames):
                                    atol=1e-6)
 
 
-if "--horizons" in sys.argv or "--balance" in sys.argv:
-    from horizons import DEST
-    balance = "--balance" in sys.argv
-    if balance:
-        DEST = OUT/"balance"
-    key = "balance_weight" if balance else "horizon_ms"
-    rows = json.loads((DEST/"metrics.json").read_text())["rows"]
-    assert len(rows) == (272 if balance else 208)
+studies = {"horizons": ("horizon_ms", 208), "balance": ("balance_weight", 272),
+           "windows": ("window_ms", 336), "search": ("foot_search", 200)}
+study = next((s for s in studies if "--"+s in sys.argv), None)
+if study:
+    dest = OUT/study
+    key, expected = studies[study]
+    rows = json.loads((dest/"metrics.json").read_text())["rows"]
+    assert len(rows) == expected
     falls = {}
     for row in rows:
         name = row["id"].replace("/", "_") + f"_{row[key]}.json"
-        frames = json.loads((DEST/name).read_text())
+        frames = json.loads((dest/name).read_text())
         check_recording(frames)
+        if study == "search":
+            if row[key] == 0:
+                initial = frames[:45]  # through 480 ms after the cue
+            else:
+                assert initial == frames[:45]
+                search = row["search"]
+                assert search["choice"] == int(np.argmin(search["forecast_cost"]))
         if row["state"] == "fell":
             first = next((f["t"]-CUE for f in frames
                           if f["simulated"]["qpos"][2] < evaluate.FALL_HEIGHT), None)
             if first is not None:
                 falls.setdefault(row[key], []).append(first)
-        assert len(row["plan_ms"]) == 25 and row["max_delta_Nm"] > 0
+        assert len(row["plan_ms"]) == row.get("window_ms", 500)//20 and row["max_delta_Nm"] > 0
     for setting, times in falls.items():
         print(key, setting, len(times), "sampled falls, first low pelvis after cue (s)",
               np.round([min(times), np.median(times), max(times)], 3))

@@ -8,6 +8,7 @@ This is a controller study on familiar cases, with no gameplay change.
 
 See the [prediction horizon comparison](horizons/README.md) for the next study on this same body.
 See the [predictive balance study](balance/README.md) for a fixed 120 ms test with a terminal support penalty.
+See the [correction windows and trailing-foot search](windows/README.md) for the recovery follow-up.
 
 ## Read the cloud results without a build
 
