@@ -21,7 +21,8 @@ HELD = [(j, at, grip) for magnitude, at, grip in
 CUE = .4
 
 
-def trial(ref, mode, sign, impulse=0, at=0, grip=.85, record=False, truth=None):
+def trial(ref, mode, sign, impulse=0, at=0, grip=.85, record=False, truth=None,
+          horizon_ms=120):
     m = footing.surface(grip)
     dt = m.opt.timestep
     cue = round(CUE/dt)
@@ -47,7 +48,7 @@ def trial(ref, mode, sign, impulse=0, at=0, grip=.85, record=False, truth=None):
     planner = None
     if mode.startswith("mpc"):
         from mpc import Planner
-        planner = Planner(m, policy, foot, goal, mode)
+        planner = Planner(m, policy, foot, goal, mode, horizon_ms)
 
     scoring = goal
     if truth is not None:

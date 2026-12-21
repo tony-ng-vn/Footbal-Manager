@@ -6,6 +6,8 @@ completion and kept the same four falls. The gain crossed the 12 cm cutoff by
 only 1.1 mm. Larger scales improved average tracking while increasing falls.
 This is a controller study on familiar cases, with no gameplay change.
 
+See the [prediction horizon comparison](horizons/README.md) for the next study on this same body.
+
 ## Read the cloud results without a build
 
 From another checkout fetch the research branch. This leaves the working tree alone.

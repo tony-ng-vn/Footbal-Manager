@@ -8,6 +8,32 @@ import numpy as np
 from run import OUT, body, trajectory, trial
 
 model = body.make_model()
+
+
+def check_recording(frames):
+    data = mj.MjData(model)
+    assert len(frames) == 270
+    torques = np.array([f["torque"] for f in frames])
+    lo, hi = model.actuator_ctrlrange.T
+    assert np.all((lo <= torques) & (torques <= hi))
+    for f in frames[::25]:
+        data.qpos[:] = f["simulated"]["qpos"]
+        mj.mj_forward(model, data)
+        np.testing.assert_allclose(data.xpos[1:, [1, 2, 0]], f["simulated"]["positions"],
+                                   atol=1e-6)
+
+
+if "--horizons" in sys.argv:
+    from horizons import DEST
+    rows = json.loads((DEST/"metrics.json").read_text())["rows"]
+    assert len(rows) == 208
+    for row in rows:
+        name = row["id"].replace("/", "_") + f'_{row["horizon_ms"]}.json'
+        check_recording(json.loads((DEST/name).read_text()))
+        assert len(row["plan_ms"]) == 25 and row["max_delta_Nm"] > 0
+    print("Horizon recording, torque limits and planner checks passed")
+    sys.exit(0)
+
 mpc = "--mpc" in sys.argv
 if mpc:
     from mpc import SCALES
@@ -36,17 +62,8 @@ if mpc:
                 for sample in zip(*group):
                     assert len({tuple(f["requested"]["ankle"]) for f in sample}) == 1
 
-data = mj.MjData(model)
 for frames in motion["trials"].values():
-    assert len(frames) == 270
-    torques = np.array([f["torque"] for f in frames])
-    lo, hi = model.actuator_ctrlrange.T
-    assert np.all((lo <= torques) & (torques <= hi))
-    for f in frames[::25]:
-        data.qpos[:] = f["simulated"]["qpos"]
-        mj.mj_forward(model, data)
-        np.testing.assert_allclose(data.xpos[1:, [1, 2, 0]], f["simulated"]["positions"],
-                                   atol=1e-6)
+    check_recording(frames)
 
 ref["frames"] = ref["frames"][:5] + ref["frames"][-5:]
 with np.testing.assert_raises(ValueError):

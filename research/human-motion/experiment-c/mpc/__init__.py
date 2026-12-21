@@ -15,7 +15,7 @@ SCALES = {"mpc10": .010, "mpc25": .025, "mpc50": .050}
 
 
 class Planner:
-    def __init__(self, model, policy, foot, goal, mode):
+    def __init__(self, model, policy, foot, goal, mode, horizon_ms):
         # Add only planner metadata to the prediction model.
         xml = Path(body.__file__).with_name("player.xml").read_text()
         extra = """
@@ -30,7 +30,10 @@ class Planner:
         m.geom_friction[:] = model.geom_friction
         assert (m.nu, m.nuser_actuator, m.opt.timestep) == (27, 2, .002)
         self.goals = np.ascontiguousarray(goal[:, [2, 0, 1]])
-        self.targets = np.empty((320, m.nu))
+        if not isinstance(horizon_ms, int) or horizon_ms % 2 or not 2 <= horizon_ms <= 1022:
+            raise ValueError("Expected 1 to 511 physical steps of 2 ms")
+        samples = 1 + horizon_ms // 2  # MJPC includes the initial state
+        self.targets = np.empty((250 + samples, m.nu))
         template = Recovery(model)
         template.lead, template.trail = policy.lead, policy.trail
         template.sign = policy.sign
@@ -42,11 +45,14 @@ class Planner:
         filename = "libstep.dylib" if sys.platform == "darwin" else "libstep.so"
         lib = self.lib = ct.CDLL(str(OUT/"build"/filename))
         ptr = ct.c_void_p
-        lib.begin_step.argtypes = [ptr, ct.c_int, ct.c_int, ct.c_int, ptr, ptr, ct.c_double]
-        lib.begin_step.restype = lib.end_step.restype = None
+        lib.begin_horizon.argtypes = [ptr, ct.c_int, ct.c_int, ct.c_int, ptr, ptr, ct.c_double,
+                                      ct.c_int, ct.c_int]
+        lib.end_step.restype = None
         lib.adjust.argtypes = [ptr, ct.c_int, ptr]
-        lib.begin_step(m._address, policy.lead, policy.trail, foot,
-                       self.goals.ctypes.data, self.targets.ctypes.data, SCALES[mode])
+        if lib.begin_horizon(m._address, policy.lead, policy.trail, foot,
+                             self.goals.ctypes.data, self.targets.ctypes.data, SCALES[mode],
+                             samples, min(len(self.targets), len(self.goals))) != 0:
+            raise ValueError("Horizon exceeds the forecast buffer or planner limit")
         self.delta = np.empty(m.nu)
         self.latency = []
         self.max_delta = 0.

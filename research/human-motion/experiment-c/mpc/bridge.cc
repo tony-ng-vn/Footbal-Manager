@@ -5,7 +5,6 @@
 #include "mjpc/planners/sampling/planner.h"
 
 namespace {
-constexpr int horizon = 61;  // 60 x 2 ms
 constexpr int interval = 10;
 constexpr int active = 250;
 
@@ -55,6 +54,7 @@ struct Step : mjpc::Task {
 };
 
 struct Session {
+  int horizon;
   Step step;
   mjpc::SamplingPlanner planner;
   mjpc::State state;
@@ -63,10 +63,13 @@ struct Session {
 std::unique_ptr<Session> session;
 }
 
-extern "C" void begin_step(mjModel* m, int lead, int trail, int foot,
-                           double* goals, double* targets, double scale) {
+extern "C" int begin_horizon(mjModel* m, int lead, int trail, int foot,
+                           double* goals, double* targets, double scale, int horizon, int samples) {
+  if (horizon < 2 || horizon > mjpc::kMaxTrajectoryHorizon ||
+      samples < active + horizon) return -1;
   session = std::make_unique<Session>();
   auto& s = *session;
+  s.horizon = horizon;
   s.step.lead = lead;
   s.step.trail = trail;
   s.step.foot = foot;
@@ -82,6 +85,7 @@ extern "C" void begin_step(mjModel* m, int lead, int trail, int foot,
   s.planner.noise_exploration[0] = scale;
   s.planner.Allocate();
   s.planner.Reset(horizon);
+  return 0;
 }
 
 extern "C" void end_step() { session.reset(); }
@@ -101,7 +105,7 @@ extern "C" int adjust(const mjData* d, int k, double* correction) {
     mjcb_sensor = [](const mjModel* m, mjData* d, int stage) {
       if (stage == mjSTAGE_ACC) session->step.cost.Residual(m,d,d->sensordata);
     };
-    p.OptimizePolicy(horizon, s.pool);
+    p.OptimizePolicy(s.horizon, s.pool);
     mjcb_control = nullptr;
     mjcb_sensor = nullptr;
   }
