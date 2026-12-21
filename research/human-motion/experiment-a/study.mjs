@@ -11,14 +11,15 @@ export const start = 12.375, duration = .425
 export const original = {fit:Object.fromEntries(Object.keys(calibration).map(k=>[k,0]))}
 export const trials = {
   reconstruction: {}, mirror: {mirror:true}, faster: {rate:1.2},
-  taller: {scale:1.07}, shifted: {offset:-.04}, wide: {offset:-.55}
+  taller: {scale:1.07}, shifted: {offset:-.04}, wide: {offset:.65}
 }
 
 // Manual pixels on the decoded 454 x 245 grid. Joint centres are visual estimates.
-// Time, shorts centre, face, near and far ankle, ball.
-// Near (left) and far (right) knee estimates on the same grid. Skip overlaps.
+// Time, shorts centre, face, initial support and swinging ankle, ball.
+// Knees in anatomical [right, left] order. At the start the left heel is
+// raised behind the right support. Track through overlap by shorts markings.
 const knees = [
-  [[291,171],null],[[292,172],null],[[299,172],[278,166]],
+  [[284,164],[291,171]],[[286,166],[292,172]],[[299,172],[278,166]],
   [[302,172],[275,165]],[[302,171],[274,164]],[[289,174],[275,165]],
   [null,[280,167]],[[268,165],[286,173]],[[260,158],[298,171]],
   [[263,154],[306,164]],[[277,158],[309,167]],[[295,163],null]
@@ -41,7 +42,7 @@ export const marks = [
   [12.72,[288,147],[266,92],[271,186],[336,188],null],
   [12.76,[297,146],[273,90],[282,188],[340,178],[203,174]],
   [12.8,[306,148],[284,89],[302,194],[337,170],[206,175]]
-].map(([time,Hips,Head,LeftFoot,RightFoot,ball],i)=>({LeftLeg:knees[i][0],RightLeg:knees[i][1],time,Hips,Head,LeftFoot,RightFoot,ball}))
+].map(([time,Hips,Head,RightFoot,LeftFoot,ball],i)=>({RightLeg:knees[i][0],LeftLeg:knees[i][1],time,Hips,Head,LeftFoot,RightFoot,ball}))
 
 const rotation = (yaw=0,pitch=0,roll=0)=>new Q().setFromEuler(new Euler(pitch,yaw,roll,'YXZ'))
 const offset = n=>new V(...rest[n]).sub(new V(...rest[parents[n]]))
@@ -52,19 +53,19 @@ const mix = (a,b,t)=>a+(b-a)*t
 
 // World-space ankle targets. Transfer between fixed footprints, with a separate
 // backswing and opening of the striking boot. The ball is never an input.
-function step(left,t,fit) {
+function step(support,t,fit) {
   const {back,width,lift,travel,release,land,height,settle}=fit
   const u = clamp((t-.108-release)/(.267+land-release)), v = clamp(t/.155), w = clamp((t-.283)/.18)
-  if(left) return {
-    point:new V(mix(.13+width,-.14,ease(u)),.09+(.19+lift)*arc(u),mix(-.055+back,1.165+travel,ease(u))),
-    yaw:.28-.61*ease(u), pitch:.68*arc(u), planted:u===0 || u===1
+  if(support) return {
+    point:new V(mix(-.13+width,-.39,ease(u)),.09+(.19+lift)*arc(u),mix(-.055+back,1.165+travel,ease(u))),
+    yaw:.1-.48*ease(u), pitch:.68*arc(u), planted:u===0 || u===1
   }
   const descent=ease(clamp(t/(.155+settle)))
   return {
-    point:new V(-.12-.055*arc(v)-.28*ease(w),.09+(.28+height)*(1-descent)+.34*ease(w),
+    point:new V(.12+.055*arc(v)-.28*ease(w),.09+(.28+height)*(1-descent)+.34*ease(w),
       -.37+.90*ease(v)+.055*ease(w)),
-    yaw:-.24-.48*arc(v)+.12*ease(w),pitch:.94*(1-descent)+.99*ease(w),
-    planted:t>=.155 && t<=.283
+    yaw:.12+.37*arc(v)-.24*ease(w),pitch:.94*(1-descent)+.99*ease(w),
+    planted:v===1 && descent===1 && w===0
   }
 }
 
@@ -78,7 +79,7 @@ export function pose(t,{mirror=false,scale=1,fit=calibration}={}) {
   const p={}, q={}, plants=[]
   const root=new V(.025-.31*ease(drive)+sway*reach,.805+rise-(.072+drop)*ease(load)+.052*arc(drive),
     2.02*t+1.94*Math.max(0,t-.11)**2)
-  const feet=sides.map(side=>step((side==='Left')!==mirror,t,fit))
+  const feet=sides.map(side=>step((side==='Right')!==mirror,t,fit))
   // Lower the pelvis when either foot would otherwise require stretching.
   const hips=rotation(sign*(yaw+(-.34+twist)*reach+.18*arc(drive)))
   for(const [i,side] of sides.entries()){
@@ -137,7 +138,7 @@ const field={surface:'dry',wind:{x:0,y:0,z:0}}
 export function run(options={}) {
   const {scale=1,mirror=false,rate=1,offset=0}=options
   const sign=mirror?-1:1, dt=duration/204/rate
-  const ball={position:{x:.485*scale,y:sign*(-.35*scale+offset),z:0},
+  const ball={position:{x:.485*scale,y:sign*(.055*scale+offset),z:0},
     velocity:{x:.9,y:0,z:0},spin:{x:0,y:.9/RADIUS,z:0}}
   const frames=[],hits=[]
   let previous=[]
@@ -153,7 +154,7 @@ export function run(options={}) {
         if(n.length()>RADIUS+.055*scale) continue
         const velocity=b.clone().sub(previous[j]).divideScalar(dt)
         if(impact(ball,pitch(velocity),pitch(n.normalize()))){
-          hits.push({elapsed:i*dt,side:sides[Math.floor(j/3)],speed:Math.hypot(...Object.values(ball.velocity))})
+          hits.push({elapsed:i*dt,side:sides[Math.floor(j/3)],velocity:[ball.velocity.y,ball.velocity.z,ball.velocity.x],support:body.plants,speed:Math.hypot(...Object.values(ball.velocity))})
           break
         }
       }

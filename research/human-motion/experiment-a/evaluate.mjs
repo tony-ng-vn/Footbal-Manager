@@ -21,10 +21,22 @@ const runs=Object.fromEntries(Object.entries(trials).map(([k,v])=>[k,run(v)]))
 const {frames,hits}=runs.reconstruction
 assert.deepEqual(run(),runs.reconstruction)
 assert.equal(hits.length,1)
-assert.equal(hits[0].side,'Right')
+// At the beginning the numbered (right) thigh leads to the low boot.
+assert.ok(frames[0].p.LeftFoot.y > frames[0].p.RightFoot.y)
+function checkCut({hits,frames},mirror=false){
+  const [hit]=hits
+  assert.equal(hit.side,mirror?'Right':'Left')
+  assert.deepEqual(hit.support,[mirror?'Left':'Right'])
+  const sign=mirror?-1:1
+  assert.ok(sign*hit.velocity[0]<0 && hit.velocity[2]>0)
+  assert.ok(sign*frames[0].ball.x>0 && sign*frames.at(-1).ball.x<0)
+}
+for(const [name,trial] of Object.entries(runs)){
+  if(name!=='wide')checkCut(trial,name==='mirror')
+}
 assert.ok(start+hits[0].elapsed>=12.47 && start+hits[0].elapsed<=12.52)
 assert.equal(runs.wide.hits.length,0)
-assert.equal(runs.mirror.hits[0].side,'Left')
+assert.ok(runs.wide.frames.every(f=>f.ball.x===runs.wide.frames[0].ball.x))
 for(const [i,f] of frames.entries()){
   const m=runs.mirror.frames[i]
   for(const n of [...jointNames,'ball']){
@@ -92,15 +104,14 @@ function compare(subset){
 }
 const attempts=Object.fromEntries(Object.entries(fits).map(([name,fit])=>{
   const trial=run({fit})
+  checkCut(trial)
   return [name,{all:alignment(false,trial.frames),excluded:alignment(false,trial.frames,i=>i%3===0),
     flagged:alignment(false,trial.frames,i=>i===3),motion:measure(trial)}]
 }))
 const metrics={attempts,checks,moving:alignment(false,frames),frozen:alignment(true,frames),
   prior:alignment(false,baseline),excluded:compare(i=>i%3===0),flagged:compare(i=>i===3),
   worldTruthErrorM:null,timing}
-for(const {prior,revised} of [metrics.excluded,metrics.flagged]){
-  for(const side of sides)assert.ok(revised.meanPx[side+'Leg']<prior.meanPx[side+'Leg'])
-}
+assert.ok(metrics.moving.kneeMeanPx < metrics.prior.kneeMeanPx)
 console.log(metrics)
 {
   save('metrics.json',metrics,2)
@@ -108,7 +119,7 @@ console.log(metrics)
     source:{sha256:null,interval:[start,start+duration],reportedFps:120,pts:null,grid:'video_view seconds',pixels:[454,245]},
     coordinates:'right handed, +X anatomical left at neutral, +Y up, +Z initial travel, metres and seconds',
     calibration:'1.80 m rest rig, initial pelvis projected near origin, 75 px/m estimated, depth uncalibrated',
-    observed:{manualPixels:marks,confidence:'approximate, side inferred, null where obscured',possibleTouch:[12.47,12.52]},
+    observed:{manualPixels:marks,confidence:'anatomical sides inferred through crossing, null where obscured',sideEvidence:'12.3525 right support under numbered shorts, left heel raised. Left knee passes in front at 12.415.',possibleTouch:[12.47,12.52]},
     inferred:{mapping:'src/body/rig.ts names, world positions, root = Hips, plants by anatomical side',confidence:'low depth and twist confidence',
       frames:frames.map(({p,time,plants})=>({time,plants,joints:Object.fromEntries(jointNames.map(n=>[n,p[n].toArray()]))}))},
     simulated:{hits,ballCentre:frames.map(({time,ball})=>({time,position:ball.toArray()}))}

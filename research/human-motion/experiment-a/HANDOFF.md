@@ -1,7 +1,7 @@
 # Experiment A · local orchestration handoff
 
 Branch `research/human-motion-a`, [draft PR 109](https://github.com/tony-ng-vn/Footbal-Manager/pull/109).
-Original fit c2bbe16. Research only. No production changes or shared motion assets.
+Supersedes the incorrect right-foot mapping in c2bbe16 and b608eee. Research only. No production changes or shared motion assets.
 Fetch and inspect from a local checkout without changing its working branch.
 
 ```bash
@@ -16,43 +16,41 @@ npm run dev -- --port 5176
 ```
 
 Use Node 24. See [README](README.md) for the viewer and conventions.
-Choose a fit, pause and seek frame 13 (12.483 s) for the reported problem.
+Choose a fit, pause and seek frame 13 (12.483 s) just before impact. Choose Behind player to inspect the cut.
 Load the original recording locally for reference. The repository carries
 the manual observations and synthetic renders only. The original MOV and
 reference composites stay outside Git.
 
-![Opening fit and three attempts at sample 13](poses.jpg)
+![Replay and rear views before, during and after the cut](poses.jpg)
 
-Top row shows original and attempt 1. Bottom row shows attempts 2 and 3.
-The near supporting leg was too folded and the far knee too high.
-The front replay around 8.7–8.9 s and side replay around 12.48 s suggest
-a right touch. This anatomical assignment remains an inference.
-The earlier score omitted knees and could miss this problem.
+Left column shows the replay angle. Right column shows initial travel
+from behind, with cyan on the left ankle and orange on the right.
+The white ring marks the simulated ball through occlusion.
+The right foot supports, then the left pushes across to the right.
+Earlier work confused overlap in the image with anatomical identity.
+Use the new motion.json and metrics.json together. Discard earlier side
+annotations, fitted parameters, results and contact labels for comparisons.
 
-## Three runs
+## Three repeated fits after correcting the foot tracks
 
-All values below are mean distances in 454 × 245 image pixels after
-pelvis registration. Four timestamps (indices 0, 3, 6, 9) were excluded
-from the optimizer. We reviewed and selected on this clip, so these are
-development checks only. Overlapping or unclear knees have null marks.
-The 12.48 s observation is compared to the nearest 120 Hz sample.
+Mean errors in pixels on 454 × 245 images after pelvis registration.
+Indices 0, 3, 6, 9 were excluded from optimization but reviewed in
+development. The 12.48 observation uses the 12.4833 sample. Unfitted
+means zero parameter changes with the corrected leg mapping.
 
-| Fit | Both knees at 12.48 | Knees across clip | Knees on excluded frames | Head and ankles | Ball |
+| Fit | Knees at 12.48 | Knees across clip | Excluded knees | Head and ankles | Ball |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Original | 12.85 | 13.78 | 14.85 | 12.21 | 20.16 |
-| 1 · Wide bounds | 3.95 | 11.04 | 11.79 | 9.95 | 21.38 |
-| 2 · Restricted | 6.32 | 11.52 | 12.62 | 10.14 | 21.36 |
-| 3 · Knee priority | 3.51 | 10.45 | 11.22 | 10.45 | 22.53 |
+| Unfitted | 13.65 | 13.09 | 12.52 | 12.77 | 5.38 |
+| 1 · Wide bounds | 5.65 | 8.98 | 10.42 | 8.86 | 5.88 |
+| 2 · Restricted | 6.77 | 9.23 | 10.77 | 8.95 | 5.70 |
+| 3 · Knee priority | 6.12 | 8.99 | 10.63 | 9.10 | 5.85 |
 
-1. The first solver reached the allowed hip twist and lateral sway limits.
-2. Tightening both ranges and increasing the regularization penalty reduced
-   that dependence but lost some knee alignment.
-3. Doubling knee residuals under those ranges gave the lowest knee errors.
-   This is the exported choice for the leg question. The starting stance
-   width adjustment, swing lift and knee splay reach their bounds. Inspect
-   the original alongside it. Ball error increases by 2.37 px across the
-   clip despite a better match around the flagged touch. The 4 cm offset
-   still causes a late hit. Balance and true depth remain unverified.
+Preserved attempt 3 as the export for continuity. Attempt 1 now scores
+slightly better on knees. Attempt 3 saturates the width, twist, knee
+turn and splay bounds. No fit establishes true 3D motion. The ball
+observation error is higher than the unfitted baseline. All three cuts
+have the same anatomical side and direction. See README for visual cues
+and the updated sensitivity results.
 
 ## Reuse and verification
 

@@ -15,12 +15,12 @@ button{background:#b5f4bc;color:#142832;min-width:85px}input[type=range]{accent-
 <small>HUMAN MOTION &nbsp; / &nbsp; EXPERIMENT A</small>
 <header><h1>Touch and change of direction</h1>
 <select id="trial" aria-label="Movement variant">
-<option>3 · Knee priority</option><option>Mirror</option><option>20% faster</option><option>7% taller</option><option>Ball 4 cm farther</option><option>Wide miss</option><option>Original fit</option><option>1 · Wide bounds</option><option>2 · Restricted</option></select></header>
+<option>3 · Knee priority</option><option>Mirror</option><option>20% faster</option><option>7% taller</option><option>Ball 4 cm right</option><option>Wide miss</option><option>Unfitted stride</option><option>1 · Wide bounds</option><option>2 · Restricted</option></select></header>
 <section>
 <figure id="source" hidden><video muted playsinline></video><figcaption>Local reference · nearest seek</figcaption></figure>
 <figure><canvas></canvas><figcaption>Procedural body · simulated ball · drag to orbit</figcaption></figure>
 </section>
-<nav><button id="play">Pause</button><input aria-label="Frame" type="range" min="0" max="51" value="0"><output></output>
+<nav><select id="view" aria-label="Camera"><option>Replay angle</option><option>Behind player</option></select><button id="play">Pause</button><input aria-label="Frame" type="range" min="0" max="51" value="0"><output></output>
 <select id="speed" aria-label="Playback speed"><option value=".125">⅛ speed</option><option value=".25">¼ speed</option><option value="1">1× speed</option></select></nav>
 <footer><p id="state"></p><label>Compare local video<input hidden type="file" accept="video/*"></label></footer>
 <script type="module" src="./viewer.mjs"></script>

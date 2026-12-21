@@ -14,6 +14,14 @@ renderer.shadowMap.type=T.PCFSoftShadowMap
 const controls=new OrbitControls(camera,canvas)
 controls.target.set(-.22,.82,.69)
 camera.position.set(5,2.78,2.59)
+get('#view').onchange=()=>{
+  const rear=get('#view').selectedIndex===1
+  camera.position.set(...(rear?[-.22,8,-3.5]:[5,2.78,2.59]))
+  controls.target.set(-.22,.82,.69)
+  camera.zoom=1
+  camera.updateProjectionMatrix()
+  controls.update()
+}
 controls.maxPolarAngle=Math.PI*.49
 const h=1.23
 Object.assign(camera,{top:h,bottom:-h,left:-h*454/245,right:h*454/245})
@@ -39,6 +47,20 @@ mesh.frustumCulled=false
 const ball=new T.Mesh(new T.SphereGeometry(.11,32,20),new T.MeshStandardMaterial())
 ball.castShadow=true
 scene.add(mesh,ball)
+// Attach colours to anatomical joints, independent of stroke and reflection.
+const markers=['Left','Right'].map((side,i)=>{
+  const marker=new T.Mesh(new T.TorusGeometry(.062,.012,8,32),
+    new T.MeshBasicMaterial({color:i?0xff703b:0x27eaff,depthTest:false,depthWrite:false,transparent:true}))
+  marker.renderOrder=2
+  marker.rotation.x=Math.PI/2
+  scene.add(marker)
+  return {side,marker}
+})
+// An outline keeps the centre readable through the torso in the rear view.
+const outline=new T.Mesh(new T.RingGeometry(.113,.125,48),
+  new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthTest:false,depthWrite:false}))
+outline.renderOrder=1
+scene.add(outline)
 let clip,playing=true,elapsed=0,last=performance.now()
 function select(){
   const options=[...Object.values(trials),original,{fit:fits.wideBounds},{fit:fits.restricted}][get('#trial').selectedIndex]
@@ -75,12 +97,21 @@ function draw(now){
     if(parents[n])local.copy(q[parents[n]]).invert().multiply(q[n])
     else local.copy(q[n])
   }
+  for(const {side,marker} of markers){
+    marker.visible=get('#view').selectedIndex===1
+    marker.position.lerpVectors(p[side+'Foot'],p[side+'Leg'],.33)
+  }
+  get('canvas').parentElement.querySelector('figcaption').textContent=
+    get('#view').selectedIndex===1?'Cyan · left ankle      /      Orange · right ankle      /      White ring · ball':'Procedural body · simulated ball · drag to orbit'
   ball.position.copy(clip.frames[index].ball)
+  outline.visible=get("#view").selectedIndex===1
+  outline.position.copy(ball.position)
+  outline.quaternion.copy(camera.quaternion)
   if(video.readyState && !video.seeking && Math.abs(video.currentTime-time)>.003)video.currentTime=time
   get('output').textContent=time.toFixed(3)+' s'
   const hit=clip.hits[0]
   get('#state').textContent=hit?
-    (elapsed<hit.elapsed?'Upcoming':'Recorded')+' · '+hit.side+' boot at +'+hit.elapsed.toFixed(3)+' s · '+hit.speed.toFixed(2)+' m/s':'No contact'
+    (elapsed<hit.elapsed?'Upcoming':'Recorded')+' · '+hit.side+' boot at +'+hit.elapsed.toFixed(3)+' s · '+hit.speed.toFixed(2)+' m/s · '+(hit.velocity[0]<0?'rightward':'leftward')+' in approach coordinates':'No contact'
   renderer.render(scene,camera)
   requestAnimationFrame(draw)
 }
