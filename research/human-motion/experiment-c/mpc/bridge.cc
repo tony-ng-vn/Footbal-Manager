@@ -11,11 +11,38 @@ constexpr int active = 250;
 struct Step : mjpc::Task {
   int foot, chest, pelvis, left, right, lead, trail;
   const double *goals, *targets;
+  int ground, soles[2], terminal_tick;
+  double balance_gain;
+
+  // Lateral capture point relative to the span of active ground contacts.
+  // mj_subtreeVel has already run in the prediction control callback.
+  double support_error(const mjModel* m, const mjData* d) const {
+    double low = mjMAXVAL, high = -mjMAXVAL;
+    for (int i=0; i<d->ncon; ++i) {
+      const auto& c = d->contact[i];
+      if (c.efc_address < 0) continue;
+      int a = c.geom[0], b = c.geom[1];
+      if (a == ground) std::swap(a, b);
+      if (b != ground || (a != soles[0] && a != soles[1])) continue;
+      low = std::min(low, c.pos[1]);
+      high = std::max(high, c.pos[1]);
+    }
+    if (low > high) return .25;  // no support, avoid rewarding flight
+    const double* com = d->subtree_com + 3*pelvis;
+    const double tau = std::sqrt(std::max(0., com[2]) / -m->opt.gravity[2]);
+    const double capture = com[1] + tau*d->subtree_linvel[3*pelvis+1];
+    return capture - std::clamp(capture, low, high);
+  }
+
   struct Cost : mjpc::BaseResidualFn {
     explicit Cost(const Step* task) : BaseResidualFn(task) {}
     void Residual(const mjModel* m, const mjData* d, double* r) const override {
       const auto& s = *static_cast<const Step*>(task_);
-      const double* goal = s.goals + 3 * std::lround(d->time/m->opt.timestep);
+      const int tick = std::lround(d->time/m->opt.timestep);
+      const double* goal = s.goals + 3*tick;
+      if (s.balance_gain > 0) {
+        r[9] = tick == s.terminal_tick ? s.balance_gain*s.support_error(m,d) : 0.;
+      }
       const double* ankle = d->xpos + 3*s.foot;
       for (int j=0; j<3; ++j) r[j] = (ankle[j]-goal[j]) / .08;
       const double* up = d->xmat + 9*s.chest;
@@ -63,13 +90,21 @@ struct Session {
 std::unique_ptr<Session> session;
 }
 
-extern "C" int begin_horizon(mjModel* m, int lead, int trail, int foot,
-                           double* goals, double* targets, double scale, int horizon, int samples) {
+extern "C" int begin_plan(mjModel* m, int lead, int trail, int foot,
+                           double* goals, double* targets, double scale, int horizon, int samples,
+                           double balance_weight) {
+  if (!std::isfinite(balance_weight) || balance_weight < 0 ||
+      m->nsensordata != (balance_weight > 0 ? 10 : 9)) return -1;
   if (horizon < 2 || horizon > mjpc::kMaxTrajectoryHorizon ||
       samples < active + horizon) return -1;
   session = std::make_unique<Session>();
   auto& s = *session;
   s.horizon = horizon;
+  s.step.ground = mj_name2id(m, mjOBJ_GEOM, "ground");
+  s.step.soles[0] = mj_name2id(m, mjOBJ_GEOM, "left_sole");
+  s.step.soles[1] = mj_name2id(m, mjOBJ_GEOM, "right_sole");
+  // MJPC averages quadratic costs over all samples, including the endpoint.
+  s.step.balance_gain = std::sqrt(horizon*balance_weight)/.08;
   s.step.lead = lead;
   s.step.trail = trail;
   s.step.foot = foot;
@@ -100,6 +135,7 @@ extern "C" int adjust(const mjData* d, int k, double* correction) {
     s.state.Set(m, d);
     p.SetState(s.state);
     p.time = k*m->opt.timestep;
+    s.step.terminal_tick = k+s.horizon-1;
     // These callbacks run only on the planner's private simulation copies.
     mjcb_control = [](const mjModel* m, mjData* d) { session->step.control(m,d); };
     mjcb_sensor = [](const mjModel* m, mjData* d, int stage) {

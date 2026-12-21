@@ -5,7 +5,7 @@ import sys
 import mujoco as mj
 import numpy as np
 
-from run import OUT, body, trajectory, trial
+from run import OUT, CUE, body, evaluate, trajectory, trial
 
 model = body.make_model()
 
@@ -23,15 +23,29 @@ def check_recording(frames):
                                    atol=1e-6)
 
 
-if "--horizons" in sys.argv:
+if "--horizons" in sys.argv or "--balance" in sys.argv:
     from horizons import DEST
+    balance = "--balance" in sys.argv
+    if balance:
+        DEST = OUT/"balance"
+    key = "balance_weight" if balance else "horizon_ms"
     rows = json.loads((DEST/"metrics.json").read_text())["rows"]
-    assert len(rows) == 208
+    assert len(rows) == (272 if balance else 208)
+    falls = {}
     for row in rows:
-        name = row["id"].replace("/", "_") + f'_{row["horizon_ms"]}.json'
-        check_recording(json.loads((DEST/name).read_text()))
+        name = row["id"].replace("/", "_") + f"_{row[key]}.json"
+        frames = json.loads((DEST/name).read_text())
+        check_recording(frames)
+        if row["state"] == "fell":
+            first = next((f["t"]-CUE for f in frames
+                          if f["simulated"]["qpos"][2] < evaluate.FALL_HEIGHT), None)
+            if first is not None:
+                falls.setdefault(row[key], []).append(first)
         assert len(row["plan_ms"]) == 25 and row["max_delta_Nm"] > 0
-    print("Horizon recording, torque limits and planner checks passed")
+    for setting, times in falls.items():
+        print(key, setting, len(times), "sampled falls, first low pelvis after cue (s)",
+              np.round([min(times), np.median(times), max(times)], 3))
+    print("Study recording, torque limits and planner checks passed")
     sys.exit(0)
 
 mpc = "--mpc" in sys.argv

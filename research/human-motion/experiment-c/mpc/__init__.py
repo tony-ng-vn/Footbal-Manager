@@ -15,15 +15,15 @@ SCALES = {"mpc10": .010, "mpc25": .025, "mpc50": .050}
 
 
 class Planner:
-    def __init__(self, model, policy, foot, goal, mode, horizon_ms):
+    def __init__(self, model, policy, foot, goal, mode, horizon_ms, balance_weight):
         # Add only planner metadata to the prediction model.
         xml = Path(body.__file__).with_name("player.xml").read_text()
-        extra = """
+        extra = f"""
         <custom>
           <numeric name="sampling_trajectories" data="12"/>
           <numeric name="sampling_spline_points" data="3"/>
         </custom>
-        <sensor><user name="step" dim="9" needstage="acc" user="0 1 0 1"/></sensor>
+        <sensor><user name="step" dim="{10 if balance_weight > 0 else 9}" needstage="acc" user="0 1 0 1"/></sensor>
         """
         m = self.model = mj.MjModel.from_xml_string(xml.replace("</mujoco>", extra+"</mujoco>"))
         m.geom_priority[:] = model.geom_priority
@@ -45,14 +45,14 @@ class Planner:
         filename = "libstep.dylib" if sys.platform == "darwin" else "libstep.so"
         lib = self.lib = ct.CDLL(str(OUT/"build"/filename))
         ptr = ct.c_void_p
-        lib.begin_horizon.argtypes = [ptr, ct.c_int, ct.c_int, ct.c_int, ptr, ptr, ct.c_double,
-                                      ct.c_int, ct.c_int]
+        lib.begin_plan.argtypes = [ptr, ct.c_int, ct.c_int, ct.c_int, ptr, ptr, ct.c_double,
+                                   ct.c_int, ct.c_int, ct.c_double]
         lib.end_step.restype = None
         lib.adjust.argtypes = [ptr, ct.c_int, ptr]
-        if lib.begin_horizon(m._address, policy.lead, policy.trail, foot,
-                             self.goals.ctypes.data, self.targets.ctypes.data, SCALES[mode],
-                             samples, min(len(self.targets), len(self.goals))) != 0:
-            raise ValueError("Horizon exceeds the forecast buffer or planner limit")
+        if lib.begin_plan(m._address, policy.lead, policy.trail, foot,
+                          self.goals.ctypes.data, self.targets.ctypes.data, SCALES[mode],
+                          samples, min(len(self.targets), len(self.goals)), balance_weight) != 0:
+            raise ValueError("Invalid balance weight, sensor dimensions or forecast length")
         self.delta = np.empty(m.nu)
         self.latency = []
         self.max_delta = 0.

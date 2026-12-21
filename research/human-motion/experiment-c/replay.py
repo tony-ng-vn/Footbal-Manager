@@ -12,20 +12,24 @@ parser = argparse.ArgumentParser()
 group = parser.add_mutually_exclusive_group()
 group.add_argument("--compare", choices=["mpc10", "mpc25", "mpc50"])
 group.add_argument("--horizons", action="store_true")
+group.add_argument("--balance", action="store_true")
 args = parser.parse_args()
-if args.horizons:
-    from horizons import HORIZONS, DEST, FRESH
+if args.horizons or args.balance:
+    from horizons import HORIZONS, DEST, FRESH, BALANCE_FRESH, WEIGHTS
     from run import HELD
-    OUT = DEST
-    cases = [0, 5, len(HELD)+1]
+    OUT = OUT/"balance" if args.balance else DEST
+    settings = WEIGHTS if args.balance else HORIZONS
+    cases = [0, 5, len(HELD)+1 + (len(FRESH) if args.balance else 0)]
     panels = []
-    for ms in HORIZONS:
+    for setting in settings:
         panel = []
         for case in cases:
-            panel.extend(json.loads((OUT/f"83_66_-1_{case}_{ms}.json").read_text())[::2])
+            path = OUT/f"83_66_-1_{case}_{setting}.json"
+            panel.extend(json.loads(path.read_text())[::2])
         panels.append(panel)
-    labels = [f"{ms} ms" for ms in HORIZONS]
-    events = [None, HELD[4], FRESH[0]]
+    labels = (["Baseline", *[f"Weight {w}" for w in WEIGHTS[1:]]] if args.balance
+              else [f"{ms} ms" for ms in HORIZONS])
+    events = [None, HELD[4], BALANCE_FRESH[0] if args.balance else FRESH[0]]
 else:
     if args.compare:
         OUT = OUT / "mpc"
@@ -51,7 +55,7 @@ m.geom_rgba[1:] = [.32, .75, .92, 1]
 m.geom_rgba[0] = [.08, .19, .20, 1]
 m.vis.headlight.ambient[:] = .48
 width = 400*len(panels)
-sequential = args.compare or args.horizons
+sequential = args.compare or args.horizons or args.balance
 filters = [f"pad={width}:590:0:78:color=0x101c29"]
 for i, label in enumerate(labels):
     filters.append(f"drawtext=expansion=none:text='{label}':x={i*400+26}:y=26:fontsize=24:fontcolor=white")
@@ -72,7 +76,7 @@ filters.append(f"drawtext=text='CMU 83_66    /    {speed} speed     •     Gold
                "x=26:y=540:fontsize=21:fontcolor=0xffce69")
 cmd = ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
        "-s", f"{width}x440", "-r", "25", "-i", "-", "-vf", ",".join(filters),
-       "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "22" if args.horizons else "17", str(OUT/((args.compare or "replay")+".mp4"))]
+       "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "22" if (args.horizons or args.balance) else "17", str(OUT/((args.compare or "replay")+".mp4"))]
 with mj.Renderer(m, 440, 400) as renderer, subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
     for frames in zip(*panels):
         images = []

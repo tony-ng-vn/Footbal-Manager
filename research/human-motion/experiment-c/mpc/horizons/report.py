@@ -30,15 +30,18 @@ def summary(rows, base):
 
 def report(data):
     rows = data["rows"]
-    base = {r["id"]: r for r in rows if r["horizon_ms"] == 120}
-    horizons = sorted({r["horizon_ms"] for r in rows})
-    assert horizons == [120, 200, 320, 480]
-    assert len(base) == 52 and len(rows) == len(base)*len(horizons)
-    assert len(data["replay_equal"]) == 2*len(horizons)
+    balance = "balance_weight" in rows[0]
+    field = "balance_weight" if balance else "horizon_ms"
+    settings = [0, .1, 1, 10] if balance else [120, 200, 320, 480]
+    base = {r["id"]: r for r in rows if r[field] == settings[0]}
+    assert len(base) == (68 if balance else 52) and len(rows) == len(base)*len(settings)
+    assert len(data["replay_equal"]) == 2*len(settings)
+    if balance:
+        assert all(r["horizon_ms"] == 120 and r["mode"] == "mpc10" for r in rows)
     print(len(rows), "trials,", len(data["replay_equal"]), "exact repeats,",
           round(data["elapsed_s"], 1), "s wall time")
-    for ms in horizons:
-        group = [r for r in rows if r["horizon_ms"] == ms]
+    for value in settings:
+        group = [r for r in rows if r[field] == value]
         assert {r["id"] for r in group} == base.keys()
         for r in group:
             assert len(r["plan_ms"]) == 25
@@ -46,13 +49,13 @@ def report(data):
                        ("lead", "group", "grip", "push_Ns", "delay_s", "mode"))
     for label in ("familiar", "fresh", "pushed", "clean"):
         print(label)
-        for ms in horizons:
-            group = [r for r in rows if r["horizon_ms"] == ms and
+        for value in settings:
+            group = [r for r in rows if r[field] == value and
                      (r["group"] == label or (label == "pushed" and r["push_Ns"]))]
             stats = summary(group, base)
-            if ms == 120:
-                print("ms", *stats)
-            print(ms, *(round(v, 3) if isinstance(v, float) else v for v in stats.values()))
+            if value == settings[0]:
+                print(field, *stats)
+            print(value, *(round(v, 3) if isinstance(v, float) else v for v in stats.values()))
 
 
 if __name__ == "__main__":

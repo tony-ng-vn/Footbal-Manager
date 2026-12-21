@@ -22,7 +22,7 @@ CUE = .4
 
 
 def trial(ref, mode, sign, impulse=0, at=0, grip=.85, record=False, truth=None,
-          horizon_ms=120):
+          horizon_ms=120, balance_weight=0):
     m = footing.surface(grip)
     dt = m.opt.timestep
     cue = round(CUE/dt)
@@ -48,7 +48,7 @@ def trial(ref, mode, sign, impulse=0, at=0, grip=.85, record=False, truth=None,
     planner = None
     if mode.startswith("mpc"):
         from mpc import Planner
-        planner = Planner(m, policy, foot, goal, mode, horizon_ms)
+        planner = Planner(m, policy, foot, goal, mode, horizon_ms, balance_weight)
 
     scoring = goal
     if truth is not None:
