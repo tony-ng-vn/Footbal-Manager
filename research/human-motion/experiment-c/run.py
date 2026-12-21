@@ -15,10 +15,6 @@ from recovery import Recovery
 from transfer import footing
 
 # Signed along the requested step. Times relative to step cue.
-HELD = [(j, at, grip) for j, at in ((10, .092), (-10, .092), (10, .236),
-                                     (-10, .236), (23, .092), (-23, .092),
-                                     (10, .092), (-10, .092))
-        for grip in ()]  # replaced below
 HELD = [(j, at, grip) for magnitude, at, grip in
         [(10, .092, .85), (10, .236, .85), (23, .092, .85), (10, .092, .30)]
         for j in (magnitude, -magnitude)]
@@ -45,11 +41,19 @@ def trial(ref, mode, sign, impulse=0, at=0, grip=.85, record=False, truth=None):
         if mode == "blend":
             progress = np.maximum.accumulate(np.clip(delta[:, 0]/.36, 0, 1))
             phase = (times + .37*progress)/2
-        if truth is not None:
-            delta = trajectory(m, truth, times)
         delta[:, 0] *= sign
         goal += delta
 
+    planner = None
+    if mode.startswith("mpc"):
+        from mpc import Planner
+        planner = Planner(m, policy, foot, goal, mode)
+
+    scoring = goal
+    if truth is not None:
+        delta = trajectory(m, truth, times)
+        delta[:, 0] *= sign
+        scoring = body.reset(m).xpos[foot, [1, 2, 0]] + delta
     contact = np.zeros((n, 2), bool)
     slip = np.zeros((n, 2))
     actual = np.empty_like(goal)
@@ -74,6 +78,8 @@ def trial(ref, mode, sign, impulse=0, at=0, grip=.85, record=False, truth=None):
             # Advance the existing policy's internal clock only.
             policy.start = d.time - phase[k]
             policy.control(model, d)
+            if planner:
+                planner.apply(d, k)
         control_s += perf_counter()-start
         count += 1
         if k >= 0:
@@ -94,14 +100,18 @@ def trial(ref, mode, sign, impulse=0, at=0, grip=.85, record=False, truth=None):
                                simulated=dict(qpos=d.qpos.copy().tolist(),
                                               positions=d.xpos[1:, [1, 2, 0]].round(6).tolist())))
 
-    result = evaluate.trial(m, tick, 0, CUE)
+    try:
+        result = evaluate.trial(m, tick, 0, CUE)
+    finally:
+        if planner:
+            planner.close()
     stable = result.state == "stable"
     last_bad = np.flatnonzero(~settled)
     recovery = max(swing if ref else 0, last_bad[-1]+1 if len(last_bad) else 0)
     window = slice(0, swing+1)
-    error = actual[window] - goal[window]
+    error = actual[window] - scoring[window]
     step = evaluate.longest_step(trace[:501], sole.size, dt)
-    end_error = np.linalg.norm(actual[swing] - goal[swing])
+    end_error = np.linalg.norm(actual[swing] - scoring[swing])
     completed = stable and (not ref or (step > 0 and end_error <= .12))
     metrics = dict(mode=mode, lead=side, push_Ns=sign*impulse, delay_s=at, grip=grip,
                    state=result.state, completed=bool(completed), peak_deg=result.peak,
@@ -114,6 +124,8 @@ def trial(ref, mode, sign, impulse=0, at=0, grip=.85, record=False, truth=None):
                    support_s=(contact[:250].sum(axis=0)*dt).tolist(),
                    no_support_s=float((~contact[:250].any(axis=1)).sum()*dt),
                    policy_us=control_s*1e6/count)
+    if planner:
+        metrics.update(plan_ms=planner.latency, max_delta_Nm=planner.max_delta)
     return metrics, frames
 
 
@@ -132,9 +144,16 @@ def degrade(ref, kind):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--reference", help="calibrated cropped step JSON")
+    parser.add_argument("--mpc", action="store_true", help="include all three MJPC scales")
     args = parser.parse_args()
+    modes = ["hand", "blend"]
+    if args.mpc:
+        from mpc import SCALES
+        modes.extend(SCALES)
     m = body.make_model()
     out = OUT / "external" if args.reference else OUT
+    if args.mpc:
+        out = out / "mpc"
     out.mkdir(exist_ok=True, parents=True)
     if args.reference:
         with open(args.reference) as f:
@@ -157,16 +176,19 @@ def main():
         (out/f"{clip}.json").write_text(json.dumps(ref, allow_nan=False))
         for sign in (-1, 1):
             for index, case in enumerate([(0, 0, .85), *HELD]):
-                for mode in ("hand", "blend"):
+                for mode in modes:
                     run(f"{clip}/{sign}/{index}/{mode}", ref, mode, sign, *case)
-        for kind in ("missing", "noise"):
-            run(f"{clip}/{kind}", degrade(ref, kind), "blend", -1, truth=ref)
-        repeat = trial(ref, "blend", -1, *HELD[0], record=True)[1]
-        if repeat != motion["trials"][f"{clip}/-1/1/blend"]:
-            raise RuntimeError("Non-repeatable recording")
+        for mode in modes[1:]:
+            for kind in ("missing", "noise"):
+                name = f"{clip}/{kind}" + (f"/{mode}" if args.mpc else "")
+                run(name, degrade(ref, kind), mode, -1, truth=ref)
+            repeat = trial(ref, mode, -1, *HELD[0], record=True)[1]
+            if repeat != motion["trials"][f"{clip}/-1/1/{mode}"]:
+                raise RuntimeError(f"Non-repeatable recording {clip} {mode}")
+        print("Finished", clip, flush=True)
     elapsed = perf_counter()-started
-    stats = dict(rows=rows, replay_equal=list(refs), elapsed_s=elapsed,
-                 simulated_s=(len(rows)+len(refs))*5.4,
+    stats = dict(rows=rows, replay_equal=[f"{clip}/-1/1/{mode}" for clip in refs for mode in modes[1:]], elapsed_s=elapsed,
+                 simulated_s=(len(rows)+len(refs)*(len(modes)-1))*5.4,
                  peak_rss_KiB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     (out/"motion.json").write_text(json.dumps(motion, allow_nan=False, separators=(",", ":")))
     stats["peak_rss_KiB"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss

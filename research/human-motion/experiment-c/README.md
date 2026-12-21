@@ -1,5 +1,7 @@
 # Experiment C · Can a demonstrated step survive a shoulder push?
 
+See the [MJPC follow-up and local agent handoff](mpc/README.md) for three planner configurations on this same test.
+
 **Keep the hand clock as baseline.** On the same 75 kg, free-root [player](../../body/player.xml),
 using CMU ankle progress improved mean tracking but lost one completed step overall.
 This is partial imitation of one outward swing. The player doesn't bring the other leg
@@ -127,7 +129,7 @@ initial forward, calibrated floor and metric scale. No pixel input.
 * Join metrics.json rows to motion.json trials by ID. Paths encode clip,
   direction (+1 left, −1 right), case (0 clean, then HELD order) and policy.
   Frames separate requested ankle and hinge radians, applied torque and simulated
-  body positions. Corruption rows store the clean scoring goal. Native qpos
+  body positions. Corruption rows record the sensor input goal and score against the clean reference. Native qpos
   uses forward/left/up, root quaternion wxyz then hinge radians in listed order.
   Support and slip arrays are left then right. Push signs use positive left.
 

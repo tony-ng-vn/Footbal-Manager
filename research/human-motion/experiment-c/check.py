@@ -1,5 +1,6 @@
 """Run after run.py. Check the physical recording and the reference boundary."""
 import json
+import sys
 
 import mujoco as mj
 import numpy as np
@@ -7,16 +8,33 @@ import numpy as np
 from run import OUT, body, trajectory, trial
 
 model = body.make_model()
+mpc = "--mpc" in sys.argv
+if mpc:
+    from mpc import SCALES
+    OUT = OUT / "mpc"
 ref = json.loads((OUT/"83_66.json").read_text())
 motion = json.loads((OUT/"motion.json").read_text())
 rows = json.loads((OUT/"metrics.json").read_text())["rows"]
-assert len(rows) == len(motion["trials"]) == 77
+assert len(rows) == len(motion["trials"]) == (197 if mpc else 77)
 assert rows[0]["state"] == "stable"
-clean, pushed = [motion["trials"][f"83_66/-1/{i}/blend"] for i in (0, 1)]
-assert clean[:25] == pushed[:25]  # through 480 ms, impulse at 492 ms
-assert clean[25]["simulated"] != pushed[25]["simulated"]
-assert [f["requested"]["ankle"] for f in clean] == [f["requested"]["ankle"] for f in pushed]
-assert trial(ref, "blend", -1, 10, .092, record=True)[1] == pushed
+for mode in (["blend", *SCALES] if mpc else ["blend"]):
+    clean, pushed = [motion["trials"][f"83_66/-1/{i}/{mode}"] for i in (0, 1)]
+    assert clean[:25] == pushed[:25]  # through 480 ms, impulse at 492 ms
+    assert clean[25]["simulated"] != pushed[25]["simulated"]
+    assert [f["requested"]["ankle"] for f in clean] == [f["requested"]["ankle"] for f in pushed]
+    assert trial(ref, mode, -1, 10, .092, record=True)[1] == pushed
+
+if mpc:
+    for row in rows:
+        if row["mode"] in SCALES:
+            assert len(row["plan_ms"]) == 25 and row["max_delta_Nm"] > 0
+    for clip in ("83_55", "83_66"):
+        for side in (-1, 1):
+            for case in range(1, 9):
+                group = [motion["trials"][f"{clip}/{side}/{case}/{mode}"]
+                         for mode in ("hand", "blend", *SCALES)]
+                for sample in zip(*group):
+                    assert len({tuple(f["requested"]["ankle"]) for f in sample}) == 1
 
 data = mj.MjData(model)
 for frames in motion["trials"].values():

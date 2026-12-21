@@ -1,4 +1,5 @@
 """Offline rendering only. The simulation never reads these playback states."""
+import argparse
 import json
 import subprocess
 
@@ -7,6 +8,11 @@ import numpy as np
 
 from reference import OUT, body
 
+parser = argparse.ArgumentParser()
+parser.add_argument("--compare", choices=["mpc10", "mpc25", "mpc50"])
+args = parser.parse_args()
+if args.compare:
+    OUT = OUT / "mpc"
 record = json.loads((OUT/"motion.json").read_text())
 panels = [record["trials"][f"83_66/-1/{i}/blend"] for i in (0, 1, 5)]
 m = body.make_model()
@@ -21,17 +27,29 @@ m.geom_rgba[1:] = [.32, .75, .92, 1]
 m.geom_rgba[0] = [.08, .19, .20, 1]
 m.vis.headlight.ambient[:] = .48
 labels = ["Clean step", "10 N·s along", "23 N·s along"]
+if args.compare:
+    modes = ["hand", "blend", args.compare]
+    panels = [sum((record["trials"][f"83_66/-1/{case}/{mode}"][::2]
+                   for case in (0, 1, 5)), []) for mode in modes]
+    labels = ["Hand", "CMU blend", f"MJPC  {int(args.compare[3:])/10:g}%"]
 filters = ["pad=1200:590:0:78:color=0x101c29"]
 for i, label in enumerate(labels):
-    filters.append(f"drawtext=text='{label}':x={i*400+26}:y=26:fontsize=24:fontcolor=white")
-    if i:
+    filters.append(f"drawtext=expansion=none:text='{label}':x={i*400+26}:y=26:fontsize=24:fontcolor=white")
+    if args.compare:
+        for j, label in enumerate(["Clean", "10 N·s", "23 N·s"]):
+            filters.append(f"drawtext=expansion=none:text='{label}':x={i*400+266}:y=26:fontsize=22:"
+                           f"fontcolor=0xffce69:enable='gte(t,{j*5.4})*lt(t,{j*5.4+5.4})'")
+        filters.append(f"drawtext=text='<<<   PUSH':x={i*400+30}:y=145:fontsize=19:"
+                       "fontcolor=0xffb544:enable='between(t,5.892,6.18)+between(t,11.292,11.58)'")
+    elif i:
         filters.append(f"drawtext=text='<<<   PUSH':x={i*400+30}:y=145:fontsize=19:"
                        "fontcolor=0xffb544:enable='between(t,0.98,1.3)'")
-filters.append("drawtext=text='CMU 83_66    /    0.5x speed     •     Gold marks the requested ankle position':"
+speed = "1x" if args.compare else "0.5x"
+filters.append(f"drawtext=text='CMU 83_66    /    {speed} speed     •     Gold marks the requested ankle position':"
                "x=26:y=540:fontsize=21:fontcolor=0xffce69")
 cmd = ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
        "-s", "1200x440", "-r", "25", "-i", "-", "-vf", ",".join(filters),
-       "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "17", str(OUT/"replay.mp4")]
+       "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "17", str(OUT/((args.compare or "replay")+".mp4"))]
 with mj.Renderer(m, 440, 400) as renderer, subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
     for frames in zip(*panels):
         images = []
