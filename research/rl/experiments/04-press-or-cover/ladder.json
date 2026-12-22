@@ -1,0 +1,182 @@
+{
+ "experiment": "04-press-or-cover",
+ "title": "Press or cover: checkpoints against the hand-written chase",
+ "env": "3v3",
+ "xLabel": "Training round",
+ "anchor": {
+  "id": "baseline",
+  "elo": 1000
+ },
+ "mode": "anchored",
+ "seconds": 60,
+ "seeds": {
+  "first": 450001000,
+  "last": 450001031,
+  "count": 32
+ },
+ "games": 576,
+ "simulatedMinutes": 576,
+ "entries": [
+  {
+   "id": "baseline",
+   "label": "Hand-written chase",
+   "kind": "baseline",
+   "step": 0,
+   "elo": 1000,
+   "lo": 1000,
+   "hi": 1000,
+   "games": 320,
+   "wins": 85,
+   "draws": 172,
+   "losses": 63,
+   "gf": 175,
+   "ga": 152,
+   "spec": "specs/baseline.json"
+  },
+  {
+   "id": "cover",
+   "label": "Always cover (control)",
+   "kind": "opponent",
+   "step": 0,
+   "elo": 936.6,
+   "lo": 887,
+   "hi": 982.9,
+   "games": 320,
+   "wins": 58,
+   "draws": 156,
+   "losses": 106,
+   "gf": 129,
+   "ga": 180,
+   "spec": "specs/cover.json"
+  },
+  {
+   "id": "round-1",
+   "label": "Round 1: window labels, cover one second",
+   "kind": "checkpoint",
+   "step": 1,
+   "elo": 982.1,
+   "lo": 956.2,
+   "hi": 1004.8,
+   "games": 128,
+   "wins": 32,
+   "draws": 69,
+   "losses": 27,
+   "gf": 69,
+   "ga": 61,
+   "spec": "specs/round-1.json"
+  },
+  {
+   "id": "round-2",
+   "label": "Round 2: window labels, cover five seconds",
+   "kind": "checkpoint",
+   "step": 2,
+   "elo": 1001.2,
+   "lo": 991.5,
+   "hi": 1010.8,
+   "games": 128,
+   "wins": 34,
+   "draws": 72,
+   "losses": 22,
+   "gf": 66,
+   "ga": 54,
+   "spec": "specs/round-2.json"
+  },
+  {
+   "id": "round-3",
+   "label": "Round 3: every eligible decision (frozen)",
+   "kind": "final",
+   "step": 3,
+   "elo": 993,
+   "lo": 963.6,
+   "hi": 1024.8,
+   "games": 128,
+   "wins": 38,
+   "draws": 61,
+   "losses": 29,
+   "gf": 72,
+   "ga": 62,
+   "spec": "specs/round-3.json"
+  },
+  {
+   "id": "round-4",
+   "label": "Round 4: re-collected under round 3",
+   "kind": "checkpoint",
+   "step": 4,
+   "elo": 968.6,
+   "lo": 930.4,
+   "hi": 1006.6,
+   "games": 128,
+   "wins": 33,
+   "draws": 62,
+   "losses": 33,
+   "gf": 65,
+   "ga": 67,
+   "spec": "specs/round-4.json"
+  }
+ ],
+ "pairs": [
+  {
+   "a": "baseline",
+   "b": "cover",
+   "wins": 22,
+   "draws": 32,
+   "losses": 10
+  },
+  {
+   "a": "baseline",
+   "b": "round-1",
+   "wins": 14,
+   "draws": 37,
+   "losses": 13
+  },
+  {
+   "a": "baseline",
+   "b": "round-2",
+   "wins": 12,
+   "draws": 40,
+   "losses": 12
+  },
+  {
+   "a": "baseline",
+   "b": "round-3",
+   "wins": 19,
+   "draws": 31,
+   "losses": 14
+  },
+  {
+   "a": "baseline",
+   "b": "round-4",
+   "wins": 18,
+   "draws": 32,
+   "losses": 14
+  },
+  {
+   "a": "cover",
+   "b": "round-1",
+   "wins": 13,
+   "draws": 32,
+   "losses": 19
+  },
+  {
+   "a": "cover",
+   "b": "round-2",
+   "wins": 10,
+   "draws": 32,
+   "losses": 22
+  },
+  {
+   "a": "cover",
+   "b": "round-3",
+   "wins": 10,
+   "draws": 30,
+   "losses": 24
+  },
+  {
+   "a": "cover",
+   "b": "round-4",
+   "wins": 15,
+   "draws": 30,
+   "losses": 19
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+[
+ {
+  "n": 0,
+  "expected": "The brief says the decision matters and the old rule chose badly, so an oracle gain of several points, some of it readable from the pursuer's view.",
+  "observed": "Oracle ceiling +4.66 points for one-second cover and +6.58 for five seconds on 10,406 windows. Forced cover changes recoveries by -0.14 and -1.56 points. Ridge and boosted trees read nothing from the first decision: correlations -0.03 to +0.01.",
+  "change": "Registered a null expectation. Trained anyway on the unit the earlier study used: the first eligible decision of a turnover window."
+ },
+ {
+  "n": 1,
+  "expected": "A small net on 3,506 one-second window labels finds a subset where covering gains at least +0.02 reward per decision.",
+  "observed": "Out-of-fold correlation -0.009. The best threshold covers 7.6% of first decisions for +0.0006 per decision (-0.006 to +0.007).",
+  "change": "Extended the decision, as the brief suggests: label cover held for the whole five seconds, where the ceiling is larger."
+ },
+ {
+  "n": 2,
+  "expected": "The larger five-second ceiling leaves more to find in 6,145 windows.",
+  "observed": "Correlation +0.014. Every threshold that covers anything loses, from -0.0002 to -0.024 per decision. The best policy never covers, which is the hand-written team.",
+  "change": "Changed the unit: both choices played from every eligible decision, inside and outside turnover windows, 7,612 decisions from 300 openings."
+ },
+ {
+  "n": 3,
+  "expected": "The per-decision gain is readable where a window's first decision was not. Hoped for a correlation of at least +0.05.",
+  "observed": "Correlation -0.003. The best threshold covers 7.5% of decisions for +0.0018 per decision (-0.0037 to +0.0072).",
+  "change": "Closed the loop: played the round-3 policy on the learner's side, sampled its own 2,847 decisions from 250 openings, added them and refitted."
+ },
+ {
+  "n": 4,
+  "expected": "Decisions that follow an earlier cover are a different distribution. Adding them removes compounding error and may sharpen the fit.",
+  "observed": "Correlation +0.019 on 10,459 decisions. On 400 selection openings every checkpoint is inside its noise: -0.25, 0.00, -0.14 and -0.28 reward per 100 windows. The rule froze round 3.",
+  "change": "Stopped fitting and measured the noise floor: covering for one 50 ms decision flips 407 of 2,853 windows (160 recoveries gained, 163 lost), as many as a full second of covering (346 windows, 127 gained, 137 lost). The oracle ceiling is the size of a disturbance that is not a football choice."
+ }
+]
