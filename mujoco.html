@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>MuJoCo | Movement Lab</title>
+<link rel="stylesheet" href="/src/body/comparison.css">
+<style>
+body { max-width:1180px }
+canvas { height:clamp(300px,52vh,740px); touch-action:none }
+#push { background:#a0e6bf; color:#10231e }
+output { line-height:1.5 }
+footer { white-space:normal; background:#223631 }
+#step { margin-left:0 }
+button:disabled { opacity:.5; cursor:default }
+#result { color:#a0e6bf }
+#walk-info { line-height:1.55; color:#c0d3d0 }
+#stop-controls:not([hidden]) { display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:10px 13px }
+#stop-walking { background:#ffd28b; color:#10231e; font-weight:600 }
+#stop-reading { line-height:1.6; color:#e6eee5; border-top:1px solid #35443f }
+section:has(#stop-controls:not([hidden])) canvas { height:clamp(260px,43vh,650px) }
+#choice-reading { color:#ffe0ac; border-top:1px solid #35443f; line-height:1.6 }
+#choice-info { line-height:1.5; color:#c0d3d0 }
+#choice-controls:not([hidden]) { display:flex; flex-wrap:wrap; gap:10px }
+nav:has(#choice-controls:not([hidden])) > :is(#push,label:has(#grip,#strength,#direction)) { display:none }
+</style>
+</head>
+<body>
+<header><div><small>FOOTBALL / RESEARCH</small><h1>Shoulder recovery</h1></div>
+<a href="/movement.html">Movement Lab</a></header>
+<section>
+<header><strong id="model">Loading MuJoCo...</strong><span id="result"></span>Drag to orbit</header>
+<canvas aria-label="Physical player with the right upper arm in orange"></canvas>
+<header><output>Starting simulation...</output></header>
+<footer id="balance"></footer>
+<footer hidden id="choice-reading"></footer>
+<div hidden id="stop-controls">
+<button id="stop-walking" disabled>Stop walking</button>
+<label>Response <select id="response"><option value="wait">Load-gated</option><option value="now">Immediate</option></select></label>
+<label>Pause at <select id="pause-at"><option value="">Off</option></select></label>
+<button id="compare-stop" hidden>Try other response</button>
+</div>
+<footer id="stop-reading" hidden></footer>
+</section>
+<nav style="display:none">
+<button id="toggle">Play</button>
+<button id="reset">Reset</button>
+<button id="step">Step 0.1 s</button>
+<label>Policy <select id="policy"><option value="step">One step</option><option value="fixed">Fixed stance</option><option value="walk">Walk and stop</option><option value="choice">Step or stay (experiment)</option></select></label>
+<div hidden id="choice-controls">
+<label>Case <select id="choice-case"></select></label>
+<label>Grip <select id="choice-grip"><option>0.85</option><option>0.30</option></select></label>
+<label>Controller <select id="choice-arm"><option value="choice">Step or stay</option><option value="step">One step</option><option value="fixed">Fixed stance</option></select></label>
+</div>
+<label hidden id="lead-control">Lead <select id="lead"><option value="0">Left</option><option value="1">Right</option></select></label>
+<label>Grip <select id="grip"><option>0.85</option><option>0.40</option></select></label>
+<label>Push toward <select id="direction"><option value="1">Left</option><option value="-1">Right</option></select></label>
+<button id="push">Push right shoulder</button>
+<label>Impulse <select id="strength"><option>10</option><option selected>30</option><option>50</option></select> N s</label>
+</nav>
+<p hidden id="choice-info">Standing experiment only.
+Press Play to run one saved input.
+Change controller to reset and compare the same start.
+At the first step request, the player checks the last 60 ms of center-of-mass motion.
+The player stays if sideways speed never exceeded 0.36 m/s and backward speed reached 0.03 m/s.
+The decision holds for the rest of the trial.
+Low combined load does not prove flight.</p>
+<p hidden id="walk-info">Live physics at a 0.45 m/s command.
+Without a cue, the scheduled stop starts at 5.8 s.
+Load-gated waits for 100 N on the arriving foot in the first 80 ms of transfer.
+Missing that window can cost another step.
+Only the five pause times were tested at normal grip without pushes.
+This is not an emergency stop.
+Floor marks are 10 cm apart.</p>
+<p id="recovery-info">Changing policy or grip resets and pauses the player.
+Push once, then play or step to compare the same start.
+Slip shows contact speed for soles carrying at least 20 N.</p>
+<script type="module" src="/src/body/mujoco.ts"></script>
+</body>
+</html>

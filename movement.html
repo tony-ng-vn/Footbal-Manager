@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Movement Lab</title>
+<link rel="stylesheet" href="/src/body/comparison.css">
+</head>
+<body>
+<header><div><small>FOOTBALL / RESEARCH</small><h1>Movement Lab</h1></div>
+<a href="/mujoco.html">MuJoCo physics</a><a href="/body.html">Body Lab</a></header>
+<main>
+<section>
+<header><strong>Reference</strong><label class="file">Open video<input id="video-file" type="file" accept="video/*,.mov"></label></header>
+<div class="view"><video muted playsinline preload="auto"></video><p id="empty">Choose a local video to compare.<br>Files stay in this browser.</p></div>
+<footer id="reference">No video selected</footer>
+</section>
+</main>
+<template>
+<section>
+<header><strong></strong><select></select><label class="file">JSON<input class="motion-file" type="file" accept=".json,application/json"></label></header>
+<div class="view"><canvas></canvas><p hidden></p></div>
+<div class="align" hidden>
+<label>Start at <input type="number" min="0" step="any"> s</label>
+<button>Go to start</button>
+<label>Sample <input type="range" min="0" step="1"><output></output></label>
+</div>
+<footer></footer>
+</section>
+</template>
+<nav aria-label="Playback">
+<button id="prev" aria-label="Previous step">-</button><button id="play">Play</button><button id="next" aria-label="Next step">+</button>
+<select id="rate" aria-label="Playback speed"><option value=".1">0.1x</option><option value=".25">0.25x</option><option value=".5">0.5x</option><option selected value="1">1x</option></select>
+<input id="seek" type="range" min="0" max="0" step="any" value="0" aria-label="Timeline in seconds">
+<output id="clock"></output>
+</nav>
+<aside>
+<label><input type="checkbox" id="skeleton"> Skeleton</label>
+<label><input type="checkbox" checked id="contacts"> Foot contacts</label>
+<label><input type="checkbox" checked id="balance"> Balance</label>
+<label><input type="checkbox" checked id="trails"> Trails</label>
+<span id="step">Step 1/60 s</span>
+</aside>
+<p id="status" role="status">Loading motion recordings...</p>
+<script type="module" src="/src/body/movement-lab.ts"></script>
+</body>
+</html>
