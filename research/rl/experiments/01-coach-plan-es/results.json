@@ -1,0 +1,1333 @@
+{
+ "experiment": "01-coach-plan-es",
+ "branch": "utkarsh/coach-plan-es",
+ "title": "Evolving the coach's game plan",
+ "question": "Can trial and error on five coaching numbers turn a passing side that almost never shoots into one that out-shoots its opponents?",
+ "caveat": "Most of the gain is against a low block that never presses; against the pressing side it is +1.6 shots per 15 minutes, won by becoming a pressing side.",
+ "headline": {
+  "metric": "shotDiff",
+  "unit": "shots per 15 minutes (for minus against)",
+  "baseline": 2.1979,
+  "learned": 7.0104,
+  "delta": 4.8125,
+  "ci95": [
+   3.786,
+   5.839
+  ],
+  "boot95": [
+   3.7917,
+   5.8958
+  ],
+  "n": 24,
+  "verdict": "win",
+  "higherIsBetter": true,
+  "sign": {
+   "gained": 23,
+   "equal": 0,
+   "lost": 1
+  },
+  "note": "Registered measure: shot difference per fifteen-minute opening, the evolved plan minus the reference plan on the same opening from both ends, pooled over the frozen pressing side and the held-out low block. Against the pressing side alone the gain is +1.58 (+1.02 to +2.14).",
+  "rule": {
+   "pooledClearOfZero": true,
+   "heldOutDelta": 8.0417,
+   "shotsConcededDelta": -0.7917
+  }
+ },
+ "simulations": {
+  "games": 2109,
+  "simulatedMinutes": 27870.1,
+  "decisions": 735770640,
+  "cpuHours": 7.74,
+  "gamesLabel": "matches played",
+  "decisionsNote": "player decision ticks: 22 players at 20 Hz over every simulated minute",
+  "cpuHoursNote": "Estimated from simulated minutes at 15 CPU-seconds per fifteen minutes, the midpoint of 9.8 on a quiet machine and 19.8 under contention. The transfer matches, on a heavily loaded machine, used 30.8, so the true total lies between about 5 and 16 CPU hours. The laptop slept during the runs, so the per-match timers are not used.",
+  "training": {
+   "games": 708,
+   "simulatedMinutes": 10620.0
+  },
+  "byPhase": {
+   "trace": {
+    "games": 196,
+    "simulatedMinutes": 3060.0,
+    "cpuHours": 0.85
+   },
+   "train-r1": {
+    "games": 324,
+    "simulatedMinutes": 4860.0,
+    "cpuHours": 1.35
+   },
+   "compare-bridge": {
+    "games": 48,
+    "simulatedMinutes": 720.0,
+    "cpuHours": 0.2
+   },
+   "train-r2": {
+    "games": 336,
+    "simulatedMinutes": 5040.0,
+    "cpuHours": 1.4
+   },
+   "media": {
+    "games": 376,
+    "simulatedMinutes": 1240.0,
+    "cpuHours": 0.344
+   },
+   "transfer": {
+    "games": 8,
+    "simulatedMinutes": 720.0,
+    "cpuHours": 0.2
+   },
+   "audit": {
+    "games": 192,
+    "simulatedMinutes": 2880.0,
+    "cpuHours": 0.8
+   },
+   "trace.ts": {
+    "games": 15,
+    "simulatedMinutes": 225.0,
+    "cpuHours": 0.062
+   },
+   "ladder.json": {
+    "games": 272,
+    "simulatedMinutes": 4080,
+    "cpuHours": 1.133
+   },
+   "results/validation.json": {
+    "games": 96,
+    "simulatedMinutes": 1440,
+    "cpuHours": 0.4
+   },
+   "results/final.json": {
+    "games": 240,
+    "simulatedMinutes": 3600,
+    "cpuHours": 1.0
+   },
+   "record": {
+    "games": 6,
+    "simulatedMinutes": 5.1,
+    "cpuHours": 0.001
+   }
+  }
+ },
+ "panels": [
+  {
+   "opponent": "Pressing side",
+   "heldOut": false,
+   "games": 96,
+   "baseline": -1.375,
+   "learned": 0.2083,
+   "delta": 1.5833,
+   "ci95": [
+    1.0248,
+    2.1419
+   ],
+   "boot95": [
+    1.0417,
+    2.125
+   ],
+   "sign": {
+    "gained": 20,
+    "equal": 2,
+    "lost": 2
+   },
+   "shots": {
+    "baseline": 5,
+    "learned": 33
+   },
+   "shotsAgainst": {
+    "baseline": 71,
+    "learned": 23
+   },
+   "goals": {
+    "baseline": [
+     0,
+     4
+    ],
+    "learned": [
+     6,
+     1
+    ]
+   },
+   "passes": {
+    "baseline": 4751,
+    "learned": 3989
+   },
+   "possession": {
+    "baseline": 0.4285,
+    "learned": 0.5812
+   },
+   "territory": {
+    "baseline": -0.1687,
+    "learned": 0.0418
+   },
+   "finalThird": {
+    "baseline": 0.0718,
+    "learned": 0.2004
+   },
+   "coachAdjustments": {
+    "baseline": 5.771,
+    "learned": 4.167
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 857,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 1.4499674536451437
+    },
+    "baseline": {
+     "contactBursts": 888,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 1.172078811124159
+    }
+   },
+   "lostSeeds": [
+    {
+     "seed": 170000001,
+     "shotDiff": -1
+    },
+    {
+     "seed": 170000006,
+     "shotDiff": -0.5
+    }
+   ]
+  },
+  {
+   "opponent": "Low block",
+   "heldOut": true,
+   "games": 96,
+   "baseline": 5.7708,
+   "learned": 13.8125,
+   "delta": 8.0417,
+   "ci95": [
+    5.9721,
+    10.1113
+   ],
+   "boot95": [
+    5.9375,
+    10.125
+   ],
+   "sign": {
+    "gained": 23,
+    "equal": 0,
+    "lost": 1
+   },
+   "shots": {
+    "baseline": 308,
+    "learned": 666
+   },
+   "shotsAgainst": {
+    "baseline": 31,
+    "learned": 3
+   },
+   "goals": {
+    "baseline": [
+     29,
+     4
+    ],
+    "learned": [
+     57,
+     0
+    ]
+   },
+   "passes": {
+    "baseline": 5096,
+    "learned": 4009
+   },
+   "possession": {
+    "baseline": 0.3418,
+    "learned": 0.4281
+   },
+   "territory": {
+    "baseline": 0.1673,
+    "learned": 0.3593
+   },
+   "finalThird": {
+    "baseline": 0.4106,
+    "learned": 0.5879
+   },
+   "coachAdjustments": {
+    "baseline": 0.062,
+    "learned": 0.042
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 642,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 1.372065420947287
+    },
+    "baseline": {
+     "contactBursts": 617,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 1.0708316349614222
+    }
+   },
+   "lostSeeds": [
+    {
+     "seed": 170000010,
+     "shotDiff": -3.5
+    }
+   ]
+  }
+ ],
+ "headToHead": {
+  "games": 48,
+  "wins": 7,
+  "draws": 40,
+  "losses": 1,
+  "candidate": {
+   "gd": 7,
+   "points": 61,
+   "goals": 8,
+   "conceded": 1,
+   "shots": 97,
+   "shotsAgainst": 7,
+   "passes": 3771,
+   "direct": 1676,
+   "completed": 2521,
+   "turnovers": 1805,
+   "recoveries": 1871,
+   "possession": 0.6457617267906834,
+   "territory": 0.1917812867843672,
+   "finalThird": 0.35227385272806355
+  },
+  "gd": {
+   "n": 24,
+   "mean": 0.14583333333333334,
+   "se": 0.04738799405626207,
+   "ci95": [
+    0.05295286498305969,
+    0.238713801683607
+   ],
+   "boot95": [
+    0.0625,
+    0.25
+   ],
+   "gained": 7,
+   "equal": 17,
+   "lost": 0,
+   "signP": 0.015625000000000003
+  },
+  "flags": {
+   "candidate": {
+    "contactBursts": 760,
+    "repeatStrikes": 0,
+    "concentrated": 0,
+    "outside": 0.9717595164502626
+   },
+   "baseline": {
+    "contactBursts": 753,
+    "repeatStrikes": 0,
+    "concentrated": 0,
+    "outside": 0.9600649726556796
+   }
+  }
+ },
+ "seeds": {
+  "final": {
+   "first": 170000000,
+   "last": 170000023,
+   "count": 24
+  },
+  "validation": {
+   "first": 160000000,
+   "last": 160000011,
+   "count": 12
+  },
+  "selection": {
+   "first": 150000000,
+   "last": 150000007,
+   "count": 8
+  },
+  "train": "cause trace 100,000,000 to 100,000,005; start comparison 100,005,000 to 100,005,005; round 1 from 100,010,000 and round 2 from 100,020,000, fresh openings every generation",
+  "demo": "180,000,000 to 180,000,119",
+  "transfer": [
+   170001000,
+   170001001
+  ]
+ },
+ "seconds": 900,
+ "candidate": "Evolved plan",
+ "baselineLabel": "Reference plan",
+ "frozenPlan": {
+  "label": "Evolved plan",
+  "plan": "possession",
+  "planValues": {
+   "width": 1.0484,
+   "line": 2.4161,
+   "press": 0.9214,
+   "direct": 0.7342,
+   "support": -0.8445
+  }
+ },
+ "whatChanged": {
+  "numbers": [
+   {
+    "name": "width",
+    "reference": 1.04,
+    "pressingSide": 1,
+    "evolved": 1.0484
+   },
+   {
+    "name": "line",
+    "reference": 1,
+    "pressingSide": 3,
+    "evolved": 2.4161
+   },
+   {
+    "name": "press",
+    "reference": 0.64,
+    "pressingSide": 0.86,
+    "evolved": 0.9214
+   },
+   {
+    "name": "direct",
+    "reference": 0.32,
+    "pressingSide": 0.65,
+    "evolved": 0.7342
+   },
+   {
+    "name": "support",
+    "reference": 1,
+    "pressingSide": 0,
+    "evolved": -0.8445
+   }
+  ],
+  "summary": "The team stands 1.4 m higher, closes down sooner and screens passing lanes from further away, values forward passes over open room, and its pivot and two eights stop dropping to show for the ball. Its press and direct numbers end above the reference pressing side's own."
+ },
+ "validation": {
+  "seeds": {
+   "first": 160000000,
+   "last": 160000011,
+   "count": 12
+  },
+  "games": 96,
+  "panels": [
+   {
+    "opponent": "Pressing side",
+    "delta": 1.25,
+    "ci95": [
+     0.3677,
+     2.1323
+    ],
+    "sign": {
+     "gained": 9,
+     "equal": 1,
+     "lost": 2
+    },
+    "flags": {
+     "candidate": {
+      "contactBursts": 484,
+      "repeatStrikes": 1,
+      "concentrated": 0,
+      "outside": 1.0874178447613545
+     },
+     "baseline": {
+      "contactBursts": 390,
+      "repeatStrikes": 0,
+      "concentrated": 0,
+      "outside": 1.224037555731364
+     }
+    }
+   },
+   {
+    "opponent": "Low block",
+    "delta": 6.9167,
+    "ci95": [
+     5.5108,
+     8.3226
+    ],
+    "sign": {
+     "gained": 12,
+     "equal": 0,
+     "lost": 0
+    },
+    "flags": {
+     "candidate": {
+      "contactBursts": 336,
+      "repeatStrikes": 0,
+      "concentrated": 0,
+      "outside": 0.939397434812598
+     },
+     "baseline": {
+      "contactBursts": 290,
+      "repeatStrikes": 0,
+      "concentrated": 0,
+      "outside": 0.9021567465276306
+     }
+    }
+   }
+  ]
+ },
+ "selection": {
+  "seeds": {
+   "first": 150000000,
+   "last": 150000007,
+   "count": 8
+  },
+  "measure": "shotDiff + 2 x goalDiff per fifteen-minute opening, both ends",
+  "selected": "r2-gen-03",
+  "fitness": {
+   "reference": -1.0,
+   "r1-gen-02": -1.688,
+   "r1-gen-04": -1.875,
+   "r1-gen-06": -1.312,
+   "r2-gen-00": 0.125,
+   "r2-gen-01": 0.0,
+   "r2-gen-02": 0.875,
+   "r2-gen-03": 1.5,
+   "r2-gen-04": 0.188
+  }
+ },
+ "transfer": {
+  "what": "full ninety-minute matches against the frozen pressing side, each opening once at home and once away",
+  "seeds": [
+   170001000,
+   170001001
+  ],
+  "totals": {
+   "reference": {
+    "games": 4,
+    "goals": 0,
+    "conceded": 7,
+    "shots": 2,
+    "shotsAgainst": 37,
+    "passes": 2390,
+    "possession": 0.4437,
+    "territory": -0.1561,
+    "coach": 118,
+    "points": 1,
+    "bursts": 426,
+    "repeat": 0,
+    "outside": 1.1953075108732847
+   },
+   "tuned": {
+    "games": 4,
+    "goals": 2,
+    "conceded": 1,
+    "shots": 17,
+    "shotsAgainst": 8,
+    "passes": 1893,
+    "possession": 0.5597,
+    "territory": 0.0446,
+    "coach": 88,
+    "points": 6,
+    "bursts": 460,
+    "repeat": 0,
+    "outside": 0.9064178265806362
+   }
+  },
+  "games": [
+   {
+    "seed": 170001000,
+    "arm": "reference",
+    "home": true,
+    "score": [
+     0,
+     0
+    ],
+    "shots": [
+     0,
+     8
+    ],
+    "possession": 0.459,
+    "territory": -0.143,
+    "coach": 36
+   },
+   {
+    "seed": 170001000,
+    "arm": "reference",
+    "home": false,
+    "score": [
+     0,
+     2
+    ],
+    "shots": [
+     0,
+     16
+    ],
+    "possession": 0.392,
+    "territory": -0.196,
+    "coach": 22
+   },
+   {
+    "seed": 170001000,
+    "arm": "tuned",
+    "home": true,
+    "score": [
+     1,
+     0
+    ],
+    "shots": [
+     4,
+     1
+    ],
+    "possession": 0.557,
+    "territory": 0.039,
+    "coach": 20
+   },
+   {
+    "seed": 170001000,
+    "arm": "tuned",
+    "home": false,
+    "score": [
+     0,
+     0
+    ],
+    "shots": [
+     2,
+     0
+    ],
+    "possession": 0.5,
+    "territory": -0.025,
+    "coach": 32
+   },
+   {
+    "seed": 170001001,
+    "arm": "reference",
+    "home": true,
+    "score": [
+     0,
+     4
+    ],
+    "shots": [
+     0,
+     10
+    ],
+    "possession": 0.404,
+    "territory": -0.182,
+    "coach": 32
+   },
+   {
+    "seed": 170001001,
+    "arm": "reference",
+    "home": false,
+    "score": [
+     0,
+     1
+    ],
+    "shots": [
+     2,
+     3
+    ],
+    "possession": 0.519,
+    "territory": -0.104,
+    "coach": 28
+   },
+   {
+    "seed": 170001001,
+    "arm": "tuned",
+    "home": true,
+    "score": [
+     1,
+     1
+    ],
+    "shots": [
+     7,
+     7
+    ],
+    "possession": 0.576,
+    "territory": 0.059,
+    "coach": 18
+   },
+   {
+    "seed": 170001001,
+    "arm": "tuned",
+    "home": false,
+    "score": [
+     0,
+     0
+    ],
+    "shots": [
+     4,
+     0
+    ],
+    "possession": 0.606,
+    "territory": 0.105,
+    "coach": 18
+   }
+  ]
+ },
+ "exploitAudit": {
+  "flags": {
+   "Pressing side": {
+    "candidate": {
+     "contactBursts": 857,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 1.4499674536451437
+    },
+    "baseline": {
+     "contactBursts": 888,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 1.172078811124159
+    }
+   },
+   "Low block": {
+    "candidate": {
+     "contactBursts": 642,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 1.372065420947287
+    },
+    "baseline": {
+     "contactBursts": 617,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 1.0708316349614222
+    }
+   }
+  },
+  "flagsNote": "contactBursts: four contacts inside 0.1 s; repeatStrikes: the same player strikes again within 0.1 s; concentrated: a player with over 75% of 20 or more team contacts; outside: furthest a runner left the pitch, metres (limit 1.5).",
+  "shots": {
+   "seeds": [
+    170000000,
+    170000023
+   ],
+   "seconds": 900,
+   "mergeWithinSeconds": 5.0,
+   "panels": [
+    {
+     "opponent": "Pressing side",
+     "reference": {
+      "games": 48,
+      "shots": 5,
+      "attacks": 5,
+      "goals": 0,
+      "shotsAgainst": 71,
+      "attacksAgainst": 59,
+      "conceded": 4,
+      "shotsPerAttack": 1.0,
+      "goalsPerShot": 0.0,
+      "goalsPerAttack": 0.0,
+      "medianRange": 15.9,
+      "longestRange": 18.5,
+      "beyond20m": 0.0,
+      "shooters": {
+       "9": 4,
+       "10": 1
+      }
+     },
+     "evolved": {
+      "games": 48,
+      "shots": 33,
+      "attacks": 27,
+      "goals": 6,
+      "shotsAgainst": 23,
+      "attacksAgainst": 19,
+      "conceded": 1,
+      "shotsPerAttack": 1.22,
+      "goalsPerShot": 0.182,
+      "goalsPerAttack": 0.222,
+      "medianRange": 14.3,
+      "longestRange": 20.3,
+      "beyond20m": 0.03,
+      "shooters": {
+       "9": 25,
+       "10": 4,
+       "8": 3,
+       "7": 1
+      }
+     },
+     "openings": [
+      {
+       "seed": 170000001,
+       "shotDiff": -1.0,
+       "reference": {
+        "home": [],
+        "away": [
+         "207.6 against shot home-9",
+         "211.5 against shot home-9",
+         "275.2 against shot home-7"
+        ]
+       },
+       "evolved": {
+        "home": [
+         "228.8 against shot away-9",
+         "302.0 against shot away-10",
+         "303.3 against shot away-10",
+         "305.6 against shot away-7",
+         "310.4 against shot away-11"
+        ],
+        "away": []
+       }
+      },
+      {
+       "seed": 170000006,
+       "shotDiff": -0.5,
+       "reference": {
+        "home": [],
+        "away": [
+         "64.3 against shot home-9",
+         "595.3 against shot home-9",
+         "600.3 against shot home-9"
+        ]
+       },
+       "evolved": {
+        "home": [],
+        "away": [
+         "454.6 against shot home-9",
+         "611.1 against shot home-11",
+         "622.9 against shot home-9",
+         "631.3 against shot home-11"
+        ]
+       }
+      },
+      {
+       "seed": 170000019,
+       "shotDiff": 5.0,
+       "reference": {
+        "home": [
+         "120.1 against shot away-9",
+         "275.8 against shot away-11",
+         "428.0 against shot away-10",
+         "505.8 against shot away-11",
+         "695.8 against shot away-7",
+         "845.3 against shot away-8"
+        ],
+        "away": [
+         "708.7 against shot home-9",
+         "716.4 against shot home-9"
+        ]
+       },
+       "evolved": {
+        "home": [
+         "769.2 for shot home-9",
+         "771.0 for GOAL"
+        ],
+        "away": [
+         "586.8 for shot away-9"
+        ]
+       }
+      },
+      {
+       "seed": 170000016,
+       "shotDiff": 3.5,
+       "reference": {
+        "home": [
+         "460.1 for shot home-9",
+         "686.4 for shot home-9"
+        ],
+        "away": [
+         "713.3 against shot home-9",
+         "714.6 against shot home-9",
+         "716.6 against shot home-7",
+         "760.4 against shot home-11",
+         "772.4 against shot home-9",
+         "774.7 against shot home-9"
+        ]
+       },
+       "evolved": {
+        "home": [
+         "447.0 against shot away-9"
+        ],
+        "away": [
+         "493.1 for shot away-9",
+         "499.7 for shot away-8",
+         "600.6 for shot away-9",
+         "661.9 for shot away-9",
+         "737.5 for shot away-9",
+         "842.5 against shot home-9"
+        ]
+       }
+      },
+      {
+       "seed": 170000013,
+       "shotDiff": 3.0,
+       "reference": {
+        "home": [
+         "138.3 against shot away-9",
+         "449.3 against shot away-9"
+        ],
+        "away": [
+         "184.0 against shot home-9",
+         "498.4 against shot home-2",
+         "670.7 against shot home-9",
+         "672.1 against shot home-9"
+        ]
+       },
+       "evolved": {
+        "home": [],
+        "away": []
+       }
+      }
+     ]
+    },
+    {
+     "opponent": "Low block",
+     "reference": {
+      "games": 48,
+      "shots": 308,
+      "attacks": 240,
+      "goals": 29,
+      "shotsAgainst": 31,
+      "attacksAgainst": 25,
+      "conceded": 4,
+      "shotsPerAttack": 1.28,
+      "goalsPerShot": 0.094,
+      "goalsPerAttack": 0.121,
+      "medianRange": 14.2,
+      "longestRange": 21.8,
+      "beyond20m": 0.003,
+      "shooters": {
+       "8": 112,
+       "10": 103,
+       "9": 93
+      }
+     },
+     "evolved": {
+      "games": 48,
+      "shots": 666,
+      "attacks": 501,
+      "goals": 57,
+      "shotsAgainst": 3,
+      "attacksAgainst": 3,
+      "conceded": 0,
+      "shotsPerAttack": 1.33,
+      "goalsPerShot": 0.086,
+      "goalsPerAttack": 0.114,
+      "medianRange": 14.2,
+      "longestRange": 19.8,
+      "beyond20m": 0.0,
+      "shooters": {
+       "8": 244,
+       "10": 226,
+       "9": 193,
+       "7": 2,
+       "11": 1
+      }
+     },
+     "openings": [
+      {
+       "seed": 170000010,
+       "shotDiff": -3.5,
+       "reference": {
+        "home": [
+         "171.6 for shot home-10",
+         "314.2 for shot home-10",
+         "315.1 for GOAL",
+         "464.9 for shot home-8",
+         "469.1 for shot home-8",
+         "525.5 for shot home-8",
+         "534.3 for shot home-9",
+         "613.2 for shot home-8",
+         "710.3 for shot home-8",
+         "857.4 for shot home-10",
+         "873.4 for shot home-10",
+         "877.6 for shot home-9"
+        ],
+        "away": [
+         "130.1 for shot away-8",
+         "158.3 for shot away-10",
+         "161.1 for shot away-10",
+         "218.3 for shot away-10",
+         "306.3 for shot away-8",
+         "307.6 for shot away-8",
+         "308.4 for shot away-8",
+         "310.4 for shot away-8",
+         "312.0 for shot away-8",
+         "375.9 for shot away-9",
+         "413.9 for shot away-8",
+         "414.4 for GOAL",
+         "498.2 for shot away-8",
+         "501.4 for shot away-8",
+         "502.9 for shot away-9",
+         "504.4 for shot away-9",
+         "506.9 for shot away-10"
+        ]
+       },
+       "evolved": {
+        "home": [
+         "190.8 for shot home-10",
+         "304.5 for shot home-10",
+         "307.5 for shot home-9",
+         "308.0 for GOAL",
+         "434.4 for shot home-8",
+         "435.4 for GOAL",
+         "558.7 for shot home-9",
+         "821.3 for shot home-8"
+        ],
+        "away": [
+         "71.3 for shot away-8",
+         "72.7 for shot away-8",
+         "108.1 for shot away-10",
+         "115.2 for shot away-9",
+         "142.9 for shot away-8",
+         "224.3 for shot away-8",
+         "278.0 for shot away-9",
+         "319.1 for shot away-9",
+         "320.3 for GOAL",
+         "510.9 for shot away-9",
+         "516.0 for shot away-8",
+         "718.4 for shot away-10",
+         "822.1 for shot away-8",
+         "846.1 for shot away-10",
+         "888.5 for shot away-9"
+        ]
+       }
+      },
+      {
+       "seed": 170000000,
+       "shotDiff": 19.0,
+       "reference": {
+        "home": [
+         "41.1 for shot home-9",
+         "45.1 for shot home-9",
+         "165.4 for shot home-9",
+         "633.8 for shot home-10",
+         "723.6 for shot home-8"
+        ],
+        "away": [
+         "405.2 for shot away-8",
+         "493.0 for shot away-8",
+         "533.0 for shot away-8",
+         "628.8 for shot away-10",
+         "631.8 for GOAL",
+         "767.6 against shot home-9",
+         "768.4 against GOAL"
+        ]
+       },
+       "evolved": {
+        "home": [
+         "43.2 for shot home-10",
+         "80.1 for shot home-9",
+         "144.4 for shot home-10",
+         "228.5 for shot home-10",
+         "230.1 for shot home-9",
+         "251.1 for shot home-9",
+         "252.2 for GOAL",
+         "299.6 for shot home-10",
+         "301.0 for shot home-9",
+         "302.3 for shot home-9",
+         "334.9 for shot home-8",
+         "345.5 for shot home-8",
+         "346.0 for shot home-8",
+         "393.5 for shot home-9",
+         "396.1 for shot home-9",
+         "403.9 for shot home-9",
+         "405.3 for shot home-9",
+         "407.9 for shot home-10",
+         "478.1 for shot home-8",
+         "488.8 for shot home-9",
+         "838.6 for shot home-10",
+         "840.3 for shot home-10"
+        ],
+        "away": [
+         "69.1 for shot away-10",
+         "75.6 for shot away-9",
+         "78.4 for shot away-9",
+         "79.6 for shot away-9",
+         "94.9 for shot away-10",
+         "122.1 for shot away-9",
+         "123.2 for shot away-9",
+         "125.7 for shot away-8",
+         "178.6 for shot away-8",
+         "194.4 for shot away-9",
+         "196.7 for GOAL",
+         "274.4 for shot away-9",
+         "275.6 for shot away-9",
+         "316.3 for shot away-10",
+         "317.3 for GOAL",
+         "469.6 for shot away-8",
+         "471.5 for shot away-8",
+         "476.5 for shot away-8",
+         "478.0 for GOAL",
+         "604.6 for shot away-9",
+         "700.3 for shot away-8",
+         "718.1 for shot away-10",
+         "722.0 for shot away-10",
+         "723.1 for shot away-10",
+         "816.5 for shot away-8",
+         "818.6 for shot away-9",
+         "842.0 for shot away-8",
+         "843.3 for shot away-8"
+        ]
+       }
+      },
+      {
+       "seed": 170000009,
+       "shotDiff": 15.0,
+       "reference": {
+        "home": [
+         "215.5 for shot home-10",
+         "219.3 for shot home-9",
+         "223.2 for shot home-10",
+         "224.9 for shot home-9",
+         "382.0 for shot home-9",
+         "436.9 for shot home-9",
+         "853.9 for shot home-8"
+        ],
+        "away": [
+         "732.5 for shot away-8",
+         "813.6 for shot away-10"
+        ]
+       },
+       "evolved": {
+        "home": [
+         "73.6 for shot home-8",
+         "119.0 for shot home-8",
+         "153.8 for shot home-10",
+         "159.2 for shot home-8",
+         "168.6 for shot home-10",
+         "202.6 for shot home-9",
+         "223.9 for shot home-8",
+         "309.4 for shot home-8",
+         "487.1 for shot home-8",
+         "522.3 for shot home-10",
+         "529.5 for shot home-9",
+         "579.8 for shot home-9",
+         "678.5 for shot home-10",
+         "681.4 for shot home-10",
+         "689.0 for shot home-9",
+         "690.9 for shot home-9",
+         "718.2 for shot home-8",
+         "725.5 for shot home-8",
+         "732.3 for shot home-8",
+         "734.3 for shot home-9",
+         "745.3 for shot home-8",
+         "761.7 for shot home-9",
+         "783.8 for shot home-10"
+        ],
+        "away": [
+         "147.3 for shot away-10",
+         "228.5 for shot away-8",
+         "274.4 for shot away-10",
+         "289.1 for shot away-10",
+         "410.5 for shot away-8",
+         "411.7 for shot away-8",
+         "432.6 for shot away-10",
+         "452.6 for shot away-10",
+         "454.5 for shot away-9",
+         "456.4 for GOAL",
+         "516.3 for shot away-8",
+         "519.8 for shot away-8",
+         "520.8 for shot away-8",
+         "522.0 for GOAL",
+         "577.2 for shot away-9",
+         "581.4 for shot away-8",
+         "608.0 for shot away-10",
+         "723.4 for shot away-8"
+        ]
+       }
+      },
+      {
+       "seed": 170000006,
+       "shotDiff": 14.0,
+       "reference": {
+        "home": [
+         "348.4 for shot home-8",
+         "350.3 for shot home-9",
+         "388.6 for shot home-9",
+         "597.5 against shot away-11",
+         "721.0 against shot away-9",
+         "808.8 for shot home-9",
+         "824.4 for shot home-9"
+        ],
+        "away": [
+         "292.0 for shot away-8",
+         "304.4 for shot away-10",
+         "416.3 for shot away-9",
+         "525.6 against shot home-9"
+        ]
+       },
+       "evolved": {
+        "home": [
+         "85.4 against shot away-9",
+         "298.6 for shot home-10",
+         "578.8 for shot home-8",
+         "582.2 for shot home-8",
+         "585.1 for shot home-8",
+         "590.7 for shot home-10",
+         "597.6 for shot home-8",
+         "681.3 for shot home-8",
+         "683.5 for shot home-9",
+         "696.9 for shot home-10",
+         "702.0 for shot home-10",
+         "746.8 for shot home-10",
+         "755.7 for shot home-9",
+         "759.8 for shot home-10",
+         "800.8 for shot home-9",
+         "825.7 for shot home-9",
+         "848.7 for shot home-10",
+         "870.6 for shot home-8",
+         "892.9 for shot home-10"
+        ],
+        "away": [
+         "105.9 for shot away-10",
+         "108.4 for shot away-10",
+         "110.2 for shot away-10",
+         "127.6 for shot away-9",
+         "134.7 for shot away-9",
+         "140.2 for shot away-9",
+         "150.4 for shot away-10",
+         "296.0 for shot away-8",
+         "298.9 for shot away-9",
+         "366.3 for shot away-10",
+         "369.6 for shot away-8",
+         "392.7 for shot away-10",
+         "425.9 for shot away-10",
+         "568.7 for shot away-9",
+         "570.8 for GOAL",
+         "714.6 for shot away-9",
+         "874.5 for shot away-10"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "ladder": {
+  "file": "ladder.json",
+  "seeds": {
+   "first": 150000000,
+   "last": 150000007,
+   "count": 8
+  },
+  "games": 272,
+  "entries": [
+   {
+    "id": "reference",
+    "label": "Reference possession plan",
+    "kind": "baseline",
+    "step": 0,
+    "elo": 1000,
+    "lo": 1000,
+    "hi": 1000
+   },
+   {
+    "id": "pressing",
+    "label": "Frozen pressing side",
+    "kind": "opponent",
+    "step": 0,
+    "elo": 1041.4,
+    "lo": 1028.6,
+    "hi": 1056.4
+   },
+   {
+    "id": "r1-gen-02",
+    "label": "Round 1, generation 2",
+    "kind": "checkpoint",
+    "step": 2,
+    "elo": 998.9,
+    "lo": 966.2,
+    "hi": 1025.1
+   },
+   {
+    "id": "r1-gen-04",
+    "label": "Round 1, generation 4",
+    "kind": "checkpoint",
+    "step": 4,
+    "elo": 998.9,
+    "lo": 961.9,
+    "hi": 1038.8
+   },
+   {
+    "id": "r1-gen-06",
+    "label": "Round 1, generation 6",
+    "kind": "checkpoint",
+    "step": 6,
+    "elo": 1030.7,
+    "lo": 978.7,
+    "hi": 1086.3
+   },
+   {
+    "id": "r2-gen-00",
+    "label": "Round 2 start: pressing numbers on the reference roles",
+    "kind": "checkpoint",
+    "step": 6,
+    "elo": 1073.3,
+    "lo": 1022.7,
+    "hi": 1125.9
+   },
+   {
+    "id": "r2-gen-01",
+    "label": "Round 2, generation 1",
+    "kind": "checkpoint",
+    "step": 7,
+    "elo": 1030.7,
+    "lo": 1016.9,
+    "hi": 1047.8
+   },
+   {
+    "id": "r2-gen-02",
+    "label": "Round 2, generation 2",
+    "kind": "checkpoint",
+    "step": 8,
+    "elo": 1051.9,
+    "lo": 998.4,
+    "hi": 1109.4
+   },
+   {
+    "id": "r2-gen-03",
+    "label": "Evolved plan (frozen): round 2, generation 3",
+    "kind": "final",
+    "step": 9,
+    "elo": 1062.6,
+    "lo": 1019,
+    "hi": 1116.8
+   },
+   {
+    "id": "r2-gen-04",
+    "label": "Round 2, generation 4",
+    "kind": "checkpoint",
+    "step": 10,
+    "elo": 1041.3,
+    "lo": 997.2,
+    "hi": 1077.4
+   }
+  ]
+ },
+ "promotion": {
+  "promotable": false,
+  "why": "The evidence gates pass, but the evolved numbers press harder and play more directly than the reference pressing side, so the game would lose its possession style. tests/eleven-coaching.test.ts asserts that the pressing side presses more and plays more directly than the possession side, and the evolved numbers fail it.",
+  "needs": [
+   "a decision by the tactics owner on what the possession side is for",
+   "if it must stay a possession side, a new search with that constraint registered and fresh final seeds",
+   "otherwise one labelled commit changing the five numbers in src/eleven/coaching.ts, the style test rewritten on purpose, npm test green",
+   "more full-match transfer evidence and a held-out opponent that presses"
+  ]
+ },
+ "iterations": [
+  {
+   "n": 0,
+   "expected": "The possession side fails to shoot because of its shooting rule or its plan. Swap one ingredient at a time with the pressing side and trace every kick choice near goal.",
+   "observed": "The drought is territorial. The possession side shot on 8 of 10 kick choices inside 16 m but reached the final third in 6 of 133 spells. Only the five plan numbers move territory, and they interact: no single number cuts the shots conceded, all five together cut them by three quarters.",
+   "change": "Search the five numbers jointly. Report the shooting range of the common brain (about 18 m for both sides) as something no plan number reaches."
+  },
+  {
+   "n": 1,
+   "expected": "A cross-entropy search from the reference plan (8 candidates, best 3 kept, 3 openings each, 6 generations, 324 matches) lifts fitness from about -2 toward 0.",
+   "observed": "No climb: the centre scored -2.33, -0.17, -1.17, -1.33, -1.83, -2.33. Six matches per candidate cannot separate plans closer than about one shot, so the search kept the luckiest three. A pooled fit over all 54 candidates still found the direction: line +1.08, direct +0.70, press +0.52, support -0.41 per search step.",
+   "change": "More openings before more generations: 12 matches per candidate, mirrored pairs with a rank-weighted step, half the spread, and a start chosen on fresh openings among three evidence-backed plans."
+  },
+  {
+   "n": 2,
+   "expected": "From the reference roles with the pressing side's five numbers (the best of three starts on fresh openings, fitness +0.25), four generations of evolution strategies (336 matches) hold a fitness near 0 and climb by about +0.3.",
+   "observed": "A climb on fresh openings each generation: +0.67, -0.17, +1.08, +1.58. On common selection openings the round-two checkpoints scored +0.13, 0.00, +0.88, +1.50, +0.19 against -1.00 for the reference and -1.3 to -1.9 for round one.",
+   "change": "Freeze generation 3 of round two, chosen by fitness on selection openings, and validate it against the held-out low block before any final score."
+  },
+  {
+   "n": 3,
+   "expected": "On 12 validation openings the frozen plan gains about +1 shot difference against the pressing side and about +0.2 against the held-out low block.",
+   "observed": "+1.25 against the pressing side (interval 0.37 to 2.13, 9 gained, 2 lost) and +6.92 against the low block (5.51 to 8.32, 12 gained, none lost). The low-block gain was 30 times the prediction: it never presses, so a higher, more direct side shoots again and again. Audit flags unchanged.",
+   "change": "None. The frozen plan went to the final openings once."
+  },
+  {
+   "n": 4,
+   "expected": "On the 24 final openings, about the validation numbers: +1.25 against the pressing side and +6.9 against the low block.",
+   "observed": "+1.58 against the pressing side (1.02 to 2.14, 20 gained, 2 lost) and +8.04 against the low block (5.97 to 10.11, 23 gained, 1 lost). Pooled +4.81 (3.79 to 5.84), a win by the registered rule. Shots conceded fell by 0.79 per opening.",
+   "change": "None to the plan. The final seeds are spent."
+  },
+  {
+   "n": 5,
+   "expected": "Over full matches the gain holds. Against the low block many extra shots are second attempts in the same attack, so attacks rise less than shots.",
+   "observed": "Four ninety-minute matches per arm: 6 points to 1, shots 17-8 against 2-37. The audit was wrong about rebounds: attacks against the low block rose from 240 to 501, as much as shots, with the same median range of 14.2 m and the same goals per shot.",
+   "change": "None. Not promoted: the evolved plan presses harder and plays more directly than the reference pressing side, which a game test forbids."
+  }
+ ]
+}

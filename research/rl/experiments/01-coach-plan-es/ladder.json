@@ -1,0 +1,302 @@
+{
+ "experiment": "01-coach-plan-es",
+ "title": "Possession plan by evolution: generations on one Elo scale",
+ "env": "11v11",
+ "xLabel": "Generation",
+ "anchor": {
+  "id": "reference",
+  "elo": 1000
+ },
+ "mode": "anchored",
+ "seconds": 900,
+ "seeds": {
+  "first": 150000000,
+  "last": 150000007,
+  "count": 8
+ },
+ "games": 272,
+ "simulatedMinutes": 4080,
+ "entries": [
+  {
+   "id": "reference",
+   "label": "Reference possession plan",
+   "kind": "baseline",
+   "step": 0,
+   "elo": 1000,
+   "lo": 1000,
+   "hi": 1000,
+   "games": 144,
+   "wins": 2,
+   "draws": 124,
+   "losses": 18,
+   "gf": 2,
+   "ga": 20,
+   "spec": "specs/baseline.json"
+  },
+  {
+   "id": "pressing",
+   "label": "Frozen pressing side",
+   "kind": "opponent",
+   "step": 0,
+   "elo": 1041.4,
+   "lo": 1028.6,
+   "hi": 1056.4,
+   "games": 144,
+   "wins": 10,
+   "draws": 128,
+   "losses": 6,
+   "gf": 10,
+   "ga": 6,
+   "spec": "specs/intensity.json"
+  },
+  {
+   "id": "r1-gen-02",
+   "label": "Round 1, generation 2",
+   "kind": "checkpoint",
+   "step": 2,
+   "elo": 998.9,
+   "lo": 966.2,
+   "hi": 1025.1,
+   "games": 32,
+   "wins": 1,
+   "draws": 28,
+   "losses": 3,
+   "gf": 1,
+   "ga": 3,
+   "spec": "specs/r1-gen-02.json"
+  },
+  {
+   "id": "r1-gen-04",
+   "label": "Round 1, generation 4",
+   "kind": "checkpoint",
+   "step": 4,
+   "elo": 998.9,
+   "lo": 961.9,
+   "hi": 1038.8,
+   "games": 32,
+   "wins": 1,
+   "draws": 28,
+   "losses": 3,
+   "gf": 1,
+   "ga": 3,
+   "spec": "specs/r1-gen-04.json"
+  },
+  {
+   "id": "r1-gen-06",
+   "label": "Round 1, generation 6",
+   "kind": "checkpoint",
+   "step": 6,
+   "elo": 1030.7,
+   "lo": 978.7,
+   "hi": 1086.3,
+   "games": 32,
+   "wins": 4,
+   "draws": 25,
+   "losses": 3,
+   "gf": 4,
+   "ga": 3,
+   "spec": "specs/r1-gen-06.json"
+  },
+  {
+   "id": "r2-gen-00",
+   "label": "Round 2 start: pressing numbers on the reference roles",
+   "kind": "checkpoint",
+   "step": 6,
+   "elo": 1073.3,
+   "lo": 1022.7,
+   "hi": 1125.9,
+   "games": 32,
+   "wins": 5,
+   "draws": 27,
+   "losses": 0,
+   "gf": 7,
+   "ga": 0,
+   "spec": "specs/r2-gen-00.json"
+  },
+  {
+   "id": "r2-gen-01",
+   "label": "Round 2, generation 1",
+   "kind": "checkpoint",
+   "step": 7,
+   "elo": 1030.7,
+   "lo": 1016.9,
+   "hi": 1047.8,
+   "games": 32,
+   "wins": 2,
+   "draws": 29,
+   "losses": 1,
+   "gf": 2,
+   "ga": 1,
+   "spec": "specs/r2-gen-01.json"
+  },
+  {
+   "id": "r2-gen-02",
+   "label": "Round 2, generation 2",
+   "kind": "checkpoint",
+   "step": 8,
+   "elo": 1051.9,
+   "lo": 998.4,
+   "hi": 1109.4,
+   "games": 32,
+   "wins": 4,
+   "draws": 27,
+   "losses": 1,
+   "gf": 4,
+   "ga": 1,
+   "spec": "specs/r2-gen-02.json"
+  },
+  {
+   "id": "r2-gen-03",
+   "label": "Evolved plan (frozen): round 2, generation 3",
+   "kind": "final",
+   "step": 9,
+   "elo": 1062.6,
+   "lo": 1019,
+   "hi": 1116.8,
+   "games": 32,
+   "wins": 4,
+   "draws": 28,
+   "losses": 0,
+   "gf": 4,
+   "ga": 0,
+   "spec": "specs/r2-gen-03.json"
+  },
+  {
+   "id": "r2-gen-04",
+   "label": "Round 2, generation 4",
+   "kind": "checkpoint",
+   "step": 10,
+   "elo": 1041.3,
+   "lo": 997.2,
+   "hi": 1077.4,
+   "games": 32,
+   "wins": 3,
+   "draws": 28,
+   "losses": 1,
+   "gf": 3,
+   "ga": 1,
+   "spec": "specs/r2-gen-04.json"
+  }
+ ],
+ "pairs": [
+  {
+   "a": "reference",
+   "b": "pressing",
+   "wins": 0,
+   "draws": 16,
+   "losses": 0
+  },
+  {
+   "a": "reference",
+   "b": "r1-gen-02",
+   "wins": 0,
+   "draws": 15,
+   "losses": 1
+  },
+  {
+   "a": "reference",
+   "b": "r1-gen-04",
+   "wins": 0,
+   "draws": 16,
+   "losses": 0
+  },
+  {
+   "a": "reference",
+   "b": "r1-gen-06",
+   "wins": 0,
+   "draws": 13,
+   "losses": 3
+  },
+  {
+   "a": "reference",
+   "b": "r2-gen-00",
+   "wins": 0,
+   "draws": 12,
+   "losses": 4
+  },
+  {
+   "a": "reference",
+   "b": "r2-gen-01",
+   "wins": 0,
+   "draws": 15,
+   "losses": 1
+  },
+  {
+   "a": "reference",
+   "b": "r2-gen-02",
+   "wins": 1,
+   "draws": 12,
+   "losses": 3
+  },
+  {
+   "a": "reference",
+   "b": "r2-gen-03",
+   "wins": 0,
+   "draws": 13,
+   "losses": 3
+  },
+  {
+   "a": "reference",
+   "b": "r2-gen-04",
+   "wins": 1,
+   "draws": 12,
+   "losses": 3
+  },
+  {
+   "a": "pressing",
+   "b": "r1-gen-02",
+   "wins": 3,
+   "draws": 13,
+   "losses": 0
+  },
+  {
+   "a": "pressing",
+   "b": "r1-gen-04",
+   "wins": 3,
+   "draws": 12,
+   "losses": 1
+  },
+  {
+   "a": "pressing",
+   "b": "r1-gen-06",
+   "wins": 3,
+   "draws": 12,
+   "losses": 1
+  },
+  {
+   "a": "pressing",
+   "b": "r2-gen-00",
+   "wins": 0,
+   "draws": 15,
+   "losses": 1
+  },
+  {
+   "a": "pressing",
+   "b": "r2-gen-01",
+   "wins": 1,
+   "draws": 14,
+   "losses": 1
+  },
+  {
+   "a": "pressing",
+   "b": "r2-gen-02",
+   "wins": 0,
+   "draws": 15,
+   "losses": 1
+  },
+  {
+   "a": "pressing",
+   "b": "r2-gen-03",
+   "wins": 0,
+   "draws": 15,
+   "losses": 1
+  },
+  {
+   "a": "pressing",
+   "b": "r2-gen-04",
+   "wins": 0,
+   "draws": 16,
+   "losses": 0
+  }
+ ]
+}
