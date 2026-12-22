@@ -1,0 +1,206 @@
+{
+ "window": "full",
+ "logs": [
+  "/Users/utkarsh/Desktop/github/Footbal-Manager/.claude/worktrees/agent-aff8640b7433c246d/artifacts/rl/03-release-timing-ppo/oracle/go-all.jsonl"
+ ],
+ "reports": [
+  {
+   "model": "linear",
+   "rows": 2557,
+   "openings": 48,
+   "foresight": 0.0851,
+   "alwaysDelay": -0.0026,
+   "alwaysReconsider": -0.0006,
+   "heldOutCorrelation": [
+    -0.021,
+    -0.061
+   ],
+   "margins": {
+    "0.0": {
+     "gain": -0.0104,
+     "se": 0.0046,
+     "deferRate": 0.679
+    },
+    "0.01": {
+     "gain": -0.0073,
+     "se": 0.0039,
+     "deferRate": 0.486
+    },
+    "0.02": {
+     "gain": -0.0038,
+     "se": 0.0032,
+     "deferRate": 0.329
+    },
+    "0.04": {
+     "gain": -0.0015,
+     "se": 0.0025,
+     "deferRate": 0.136
+    },
+    "0.08": {
+     "gain": -0.001,
+     "se": 0.0013,
+     "deferRate": 0.02
+    }
+   }
+  },
+  {
+   "model": "mlp24",
+   "rows": 2557,
+   "openings": 48,
+   "foresight": 0.0851,
+   "alwaysDelay": -0.0026,
+   "alwaysReconsider": -0.0006,
+   "heldOutCorrelation": [
+    -0.016,
+    -0.043
+   ],
+   "margins": {
+    "0.0": {
+     "gain": -0.0081,
+     "se": 0.0045,
+     "deferRate": 0.663
+    },
+    "0.01": {
+     "gain": -0.0052,
+     "se": 0.0041,
+     "deferRate": 0.47
+    },
+    "0.02": {
+     "gain": -0.0032,
+     "se": 0.0031,
+     "deferRate": 0.327
+    },
+    "0.04": {
+     "gain": -0.0033,
+     "se": 0.0028,
+     "deferRate": 0.163
+    },
+    "0.08": {
+     "gain": -0.0012,
+     "se": 0.0018,
+     "deferRate": 0.031
+    }
+   }
+  },
+  {
+   "kick": "carry",
+   "model": "mlp24",
+   "rows": 936,
+   "openings": 48,
+   "foresight": 0.0666,
+   "alwaysDelay": -0.0014,
+   "alwaysReconsider": -0.0065,
+   "heldOutCorrelation": [
+    0.001,
+    -0.043
+   ],
+   "margins": {
+    "0.0": {
+     "gain": -0.0114,
+     "se": 0.0074,
+     "deferRate": 0.706
+    },
+    "0.01": {
+     "gain": -0.0108,
+     "se": 0.0068,
+     "deferRate": 0.488
+    },
+    "0.02": {
+     "gain": -0.0115,
+     "se": 0.0065,
+     "deferRate": 0.313
+    },
+    "0.04": {
+     "gain": -0.0049,
+     "se": 0.005,
+     "deferRate": 0.197
+    },
+    "0.08": {
+     "gain": -0.0027,
+     "se": 0.0036,
+     "deferRate": 0.069
+    }
+   }
+  },
+  {
+   "kick": "pass",
+   "model": "mlp24",
+   "rows": 1121,
+   "openings": 48,
+   "foresight": 0.1044,
+   "alwaysDelay": -0.0056,
+   "alwaysReconsider": 0.0039,
+   "heldOutCorrelation": [
+    -0.02,
+    -0.014
+   ],
+   "margins": {
+    "0.0": {
+     "gain": 0.0024,
+     "se": 0.0075,
+     "deferRate": 0.704
+    },
+    "0.01": {
+     "gain": 0.0044,
+     "se": 0.0072,
+     "deferRate": 0.603
+    },
+    "0.02": {
+     "gain": 0.001,
+     "se": 0.0061,
+     "deferRate": 0.49
+    },
+    "0.04": {
+     "gain": 0.0014,
+     "se": 0.0052,
+     "deferRate": 0.32
+    },
+    "0.08": {
+     "gain": 0.0008,
+     "se": 0.0038,
+     "deferRate": 0.132
+    }
+   }
+  },
+  {
+   "kick": "shoot",
+   "model": "mlp24",
+   "rows": 500,
+   "openings": 48,
+   "foresight": 0.0765,
+   "alwaysDelay": 0.0018,
+   "alwaysReconsider": 0.0005,
+   "heldOutCorrelation": [
+    -0.018,
+    -0.062
+   ],
+   "margins": {
+    "0.0": {
+     "gain": -0.0089,
+     "se": 0.0129,
+     "deferRate": 0.682
+    },
+    "0.01": {
+     "gain": -0.0097,
+     "se": 0.0129,
+     "deferRate": 0.606
+    },
+    "0.02": {
+     "gain": -0.0077,
+     "se": 0.0127,
+     "deferRate": 0.552
+    },
+    "0.04": {
+     "gain": -0.0007,
+     "se": 0.0114,
+     "deferRate": 0.402
+    },
+    "0.08": {
+     "gain": -0.0035,
+     "se": 0.0083,
+     "deferRate": 0.192
+    }
+   }
+  }
+ ]
+}

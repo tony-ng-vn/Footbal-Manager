@@ -1,0 +1,174 @@
+{
+ "experiment": "03-release-timing-ppo",
+ "ladder": "ladder.json",
+ "clips": [
+  {
+   "id": "wait-then-pass",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 380000018,
+   "from": 12,
+   "to": 26,
+   "left": {
+    "label": "Hand-written: swings at once",
+    "role": "reference",
+    "home": "specs/media-handwritten.json",
+    "away": "specs/media-handwritten.json"
+   },
+   "right": {
+    "label": "Learned release: holds the swing",
+    "role": "learned",
+    "home": "specs/media-learned.json",
+    "away": "specs/media-handwritten.json"
+   },
+   "focus": [
+    "home-7"
+   ],
+   "caption": "Same opening, same moment. Both sides are the same match until 15.1 s, when the learned #7 holds the pass for a look and chooses again at the next look. Next ten seconds: 1 direct reception, 0 turnovers after the wait, 0 direct receptions, 1 turnover after going at once.",
+   "evidence": {
+    "waitAt": 15.1,
+    "sameMatchUntil": 15.1,
+    "afterWait": {
+     "goals": 0,
+     "conceded": 0,
+     "direct": 1,
+     "turnovers": 0,
+     "shots": 0
+    },
+    "afterGoing": {
+     "goals": 0,
+     "conceded": 0,
+     "direct": 0,
+     "turnovers": 1,
+     "shots": 0
+    }
+   }
+  },
+  {
+   "id": "wait-costs-the-ball",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 380000238,
+   "from": 0,
+   "to": 19,
+   "left": {
+    "label": "Hand-written: swings at once",
+    "role": "reference",
+    "home": "specs/media-handwritten.json",
+    "away": "specs/media-handwritten.json"
+   },
+   "right": {
+    "label": "Learned release: holds the swing",
+    "role": "learned",
+    "home": "specs/media-learned.json",
+    "away": "specs/media-handwritten.json"
+   },
+   "focus": [
+    "home-8"
+   ],
+   "caption": "Waiting is not free. Both sides are the same match until 8.7 s, when the learned #8 holds the pass for a look and chooses again at the next look. Next ten seconds: 0 direct receptions, 2 turnovers after the wait, 2 direct receptions, 0 turnovers after going at once.",
+   "evidence": {
+    "waitAt": 8.7,
+    "sameMatchUntil": 8.7,
+    "afterWait": {
+     "goals": 0,
+     "conceded": 0,
+     "direct": 0,
+     "turnovers": 2,
+     "shots": 0
+    },
+    "afterGoing": {
+     "goals": 0,
+     "conceded": 0,
+     "direct": 2,
+     "turnovers": 0,
+     "shots": 0
+    }
+   }
+  },
+  {
+   "id": "wait-then-goal",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 380000111,
+   "from": 33,
+   "to": 47,
+   "left": {
+    "label": "Hand-written: swings at once",
+    "role": "reference",
+    "home": "specs/media-handwritten.json",
+    "away": "specs/media-handwritten.json"
+   },
+   "right": {
+    "label": "Learned release: holds the swing",
+    "role": "learned",
+    "home": "specs/media-learned.json",
+    "away": "specs/media-handwritten.json"
+   },
+   "focus": [
+    "home-7"
+   ],
+   "caption": "Same opening, same moment. Both sides are the same match until 36.6 s, when the learned #7 holds the pass for a look and chooses again at the next look. Next ten seconds: 1 goal, 0 direct receptions, 0 turnovers after the wait, 0 direct receptions, 2 turnovers after going at once.",
+   "evidence": {
+    "waitAt": 36.6,
+    "sameMatchUntil": 36.6,
+    "afterWait": {
+     "goals": 1,
+     "conceded": 0,
+     "direct": 0,
+     "turnovers": 0,
+     "shots": 0
+    },
+    "afterGoing": {
+     "goals": 0,
+     "conceded": 0,
+     "direct": 0,
+     "turnovers": 2,
+     "shots": 0
+    }
+   }
+  },
+  {
+   "id": "wait-from-kickoff",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 380000769,
+   "from": 0,
+   "to": 18,
+   "left": {
+    "label": "Hand-written: swings at once",
+    "role": "reference",
+    "home": "specs/media-handwritten.json",
+    "away": "specs/media-handwritten.json"
+   },
+   "right": {
+    "label": "Learned release: holds the swing",
+    "role": "learned",
+    "home": "specs/media-learned.json",
+    "away": "specs/media-handwritten.json"
+   },
+   "focus": [
+    "home-9"
+   ],
+   "caption": "Same opening, same moment. Both sides are the same match until 7.7 s, when the learned #9 holds the pass for a look and chooses again at the next look. Next ten seconds: 0 direct receptions, 0 turnovers after the wait, 0 direct receptions, 1 turnover after going at once.",
+   "evidence": {
+    "waitAt": 7.7,
+    "sameMatchUntil": 7.7,
+    "afterWait": {
+     "goals": 0,
+     "conceded": 0,
+     "direct": 0,
+     "turnovers": 0,
+     "shots": 0
+    },
+    "afterGoing": {
+     "goals": 0,
+     "conceded": 0,
+     "direct": 0,
+     "turnovers": 1,
+     "shots": 0
+    }
+   }
+  }
+ ]
+}

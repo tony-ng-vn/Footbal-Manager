@@ -1,0 +1,112 @@
+{
+ "experiment": "03-release-timing-ppo",
+ "title": "Release timing: policy updates against always going",
+ "env": "3v3",
+ "xLabel": "Policy update (PPO iterations, then round-2 fits)",
+ "mode": "anchored",
+ "entries": [
+  {
+   "id": "baseline",
+   "label": "Hand-written: always go",
+   "kind": "baseline",
+   "step": 0,
+   "spec": "specs/baseline.json"
+  },
+  {
+   "id": "tight",
+   "label": "Tight opponent",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/tight.json"
+  },
+  {
+   "id": "wide",
+   "label": "Wide opponent",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/wide.json"
+  },
+  {
+   "id": "ppo-010",
+   "label": "PPO iteration 10",
+   "kind": "checkpoint",
+   "step": 10,
+   "spec": "specs/ppo-iter-010.json"
+  },
+  {
+   "id": "ppo-020",
+   "label": "PPO iteration 20",
+   "kind": "checkpoint",
+   "step": 20,
+   "spec": "specs/ppo-iter-020.json"
+  },
+  {
+   "id": "ppo-030",
+   "label": "PPO iteration 30",
+   "kind": "checkpoint",
+   "step": 30,
+   "spec": "specs/ppo-iter-030.json"
+  },
+  {
+   "id": "ppo-040",
+   "label": "PPO iteration 40",
+   "kind": "checkpoint",
+   "step": 40,
+   "spec": "specs/ppo-iter-040.json"
+  },
+  {
+   "id": "ppo-050",
+   "label": "PPO iteration 50",
+   "kind": "checkpoint",
+   "step": 50,
+   "spec": "specs/ppo-iter-050.json"
+  },
+  {
+   "id": "ppo-060",
+   "label": "PPO iteration 60",
+   "kind": "checkpoint",
+   "step": 60,
+   "spec": "specs/ppo-iter-060.json"
+  },
+  {
+   "id": "fitted-m02",
+   "label": "Round 2 fit, margin 0.02",
+   "kind": "checkpoint",
+   "step": 64,
+   "spec": "specs/fitted-m02.json"
+  },
+  {
+   "id": "fitted-m05",
+   "label": "Round 2 fit, margin 0.05",
+   "kind": "checkpoint",
+   "step": 68,
+   "spec": "specs/fitted-m05.json"
+  },
+  {
+   "id": "rule-fit",
+   "label": "Threshold rule from branch outcomes",
+   "kind": "checkpoint",
+   "step": 72,
+   "spec": "specs/rule-fit.json"
+  },
+  {
+   "id": "rule-es",
+   "label": "Threshold rule from evolution",
+   "kind": "checkpoint",
+   "step": 76,
+   "spec": "specs/rule-es.json"
+  },
+  {
+   "id": "final",
+   "label": "Frozen final",
+   "kind": "final",
+   "step": 80,
+   "spec": "specs/final.json"
+  }
+ ],
+ "seeds": {
+  "experiment": "03-release-timing-ppo",
+  "split": "selection",
+  "count": 32
+ }
+}
