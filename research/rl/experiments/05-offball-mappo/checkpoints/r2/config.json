@@ -1,0 +1,23 @@
+{
+ "name": "r2",
+ "iterations": 40,
+ "openings": 96,
+ "seed_offset": 1000000,
+ "std": 0.3,
+ "std_end": 0.2,
+ "bound": 3.0,
+ "hold": 8,
+ "hidden": 32,
+ "gamma": 0.95,
+ "lam": 0.95,
+ "lr": 0.0005,
+ "critic_lr": 0.001,
+ "epochs": 4,
+ "shots": 0.0,
+ "profile": null,
+ "opponents": "baseline,7:0.25,self",
+ "init": "artifacts/rl/05-offball-mappo/r1/weights/it-060.json",
+ "eval_every": 10,
+ "eval_openings": 96,
+ "seed": 1
+}

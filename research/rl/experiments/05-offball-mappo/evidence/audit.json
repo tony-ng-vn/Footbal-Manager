@@ -1,0 +1,113 @@
+{
+ "experiment": "05-offball-mappo",
+ "seeds": [
+  560000000,
+  560000039
+ ],
+ "opponents": [
+  "compact",
+  "stretched"
+ ],
+ "gamesPerArm": 160,
+ "arms": {
+  "baseline": {
+   "auditErrors": {},
+   "gamesWithAuditError": 0,
+   "auditWarnings": {
+    "contact-burst": 1801,
+    "concentrated-contacts": 33,
+    "restart-wait": 2
+   },
+   "contactBursts": 997,
+   "repeatStrikes": 0,
+   "concentrated": 13,
+   "furthestOutside": 0.99,
+   "ballContacts": 11375,
+   "burstsPer100Contacts": 8.76
+  },
+  "bestProfile": {
+   "auditErrors": {},
+   "gamesWithAuditError": 0,
+   "auditWarnings": {
+    "contact-burst": 1858,
+    "concentrated-contacts": 34,
+    "restart-wait": 5
+   },
+   "contactBursts": 1147,
+   "repeatStrikes": 0,
+   "concentrated": 16,
+   "furthestOutside": 1.25,
+   "ballContacts": 12933,
+   "burstsPer100Contacts": 8.87
+  },
+  "learned": {
+   "auditErrors": {},
+   "gamesWithAuditError": 0,
+   "auditWarnings": {
+    "contact-burst": 1838,
+    "concentrated-contacts": 27,
+    "restart-wait": 7
+   },
+   "contactBursts": 1145,
+   "repeatStrikes": 0,
+   "concentrated": 15,
+   "furthestOutside": 1.26,
+   "ballContacts": 12196,
+   "burstsPer100Contacts": 9.39
+  }
+ },
+ "mostGained": [
+  {
+   "opponent": "stretched",
+   "seed": 560000034,
+   "diff": 2.0
+  },
+  {
+   "opponent": "stretched",
+   "seed": 560000033,
+   "diff": 2.0
+  },
+  {
+   "opponent": "stretched",
+   "seed": 560000006,
+   "diff": 2.0
+  },
+  {
+   "opponent": "compact",
+   "seed": 560000035,
+   "diff": 2.0
+  },
+  {
+   "opponent": "compact",
+   "seed": 560000016,
+   "diff": 2.0
+  }
+ ],
+ "mostLost": [
+  {
+   "opponent": "stretched",
+   "seed": 560000035,
+   "diff": -1.5
+  },
+  {
+   "opponent": "stretched",
+   "seed": 560000011,
+   "diff": -1.5
+  },
+  {
+   "opponent": "stretched",
+   "seed": 560000009,
+   "diff": -1.5
+  },
+  {
+   "opponent": "compact",
+   "seed": 560000029,
+   "diff": -1.5
+  },
+  {
+   "opponent": "compact",
+   "seed": 560000001,
+   "diff": -1.5
+  }
+ ]
+}

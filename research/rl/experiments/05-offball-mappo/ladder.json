@@ -1,0 +1,734 @@
+{
+ "experiment": "05-offball-mappo",
+ "title": "Off-ball positions: checkpoints against the hand-written team and two-number profiles",
+ "env": "3v3",
+ "xLabel": "Training games",
+ "anchor": {
+  "id": "baseline",
+  "elo": 1000
+ },
+ "mode": "anchored",
+ "seconds": 60,
+ "seeds": {
+  "first": 550002000,
+  "last": 550002095,
+  "count": 96
+ },
+ "games": 12480,
+ "simulatedMinutes": 12480,
+ "entries": [
+  {
+   "id": "baseline",
+   "label": "Hand-written",
+   "kind": "baseline",
+   "step": 0,
+   "elo": 1000,
+   "lo": 1000,
+   "hi": 1000,
+   "games": 2880,
+   "wins": 559,
+   "draws": 1420,
+   "losses": 901,
+   "gf": 1048,
+   "ga": 1445,
+   "spec": "specs/baseline.json"
+  },
+  {
+   "id": "best-profile",
+   "label": "Best two-number profile (6.5 m, 0.18)",
+   "kind": "opponent",
+   "step": 0,
+   "elo": 1035.1,
+   "lo": 1018.3,
+   "hi": 1049.3,
+   "games": 2880,
+   "wins": 791,
+   "draws": 1264,
+   "losses": 825,
+   "gf": 1417,
+   "ga": 1447,
+   "spec": "specs/best-profile.json"
+  },
+  {
+   "id": "high-screen",
+   "label": "Two-number: high screen (7 m, 0.25)",
+   "kind": "opponent",
+   "step": 0,
+   "elo": 1014.3,
+   "lo": 998.9,
+   "hi": 1028.4,
+   "games": 2880,
+   "wins": 643,
+   "draws": 1378,
+   "losses": 859,
+   "gf": 1172,
+   "ga": 1430,
+   "spec": "specs/high-screen.json"
+  },
+  {
+   "id": "deep-screen",
+   "label": "Two-number: deep screen (7 m, 0.65)",
+   "kind": "opponent",
+   "step": 0,
+   "elo": 973,
+   "lo": 960.1,
+   "hi": 987.2,
+   "games": 2880,
+   "wins": 485,
+   "draws": 1338,
+   "losses": 1057,
+   "gf": 992,
+   "ga": 1694,
+   "spec": "specs/deep-screen.json"
+  },
+  {
+   "id": "long-range",
+   "label": "Two-number: long passes (10.5 m, 0.42)",
+   "kind": "opponent",
+   "step": 0,
+   "elo": 1003.1,
+   "lo": 990.4,
+   "hi": 1017.2,
+   "games": 2880,
+   "wins": 554,
+   "draws": 1459,
+   "losses": 867,
+   "gf": 1012,
+   "ga": 1406,
+   "spec": "specs/long-range.json"
+  },
+  {
+   "id": "r1-it000",
+   "label": "r1 update 0",
+   "kind": "checkpoint",
+   "step": 0,
+   "elo": 1003.3,
+   "lo": 991.2,
+   "hi": 1014.4,
+   "games": 960,
+   "wins": 256,
+   "draws": 443,
+   "losses": 261,
+   "gf": 440,
+   "ga": 440,
+   "spec": "specs/r1-it000.json"
+  },
+  {
+   "id": "r1-it010",
+   "label": "r1 update 10",
+   "kind": "checkpoint",
+   "step": 1920,
+   "elo": 1017.8,
+   "lo": 999.5,
+   "hi": 1035,
+   "games": 960,
+   "wins": 248,
+   "draws": 499,
+   "losses": 213,
+   "gf": 457,
+   "ga": 413,
+   "spec": "specs/r1-it010.json"
+  },
+  {
+   "id": "r1-it020",
+   "label": "r1 update 20",
+   "kind": "checkpoint",
+   "step": 3840,
+   "elo": 1041.1,
+   "lo": 1025.2,
+   "hi": 1061.4,
+   "games": 960,
+   "wins": 297,
+   "draws": 465,
+   "losses": 198,
+   "gf": 494,
+   "ga": 388,
+   "spec": "specs/r1-it020.json"
+  },
+  {
+   "id": "r1-it030",
+   "label": "r1 update 30",
+   "kind": "checkpoint",
+   "step": 5760,
+   "elo": 1054.4,
+   "lo": 1036.9,
+   "hi": 1074.7,
+   "games": 960,
+   "wins": 311,
+   "draws": 473,
+   "losses": 176,
+   "gf": 488,
+   "ga": 333,
+   "spec": "specs/r1-it030.json"
+  },
+  {
+   "id": "r1-it040",
+   "label": "r1 update 40",
+   "kind": "checkpoint",
+   "step": 7680,
+   "elo": 1066.7,
+   "lo": 1048.4,
+   "hi": 1087.2,
+   "games": 960,
+   "wins": 323,
+   "draws": 482,
+   "losses": 155,
+   "gf": 505,
+   "ga": 314,
+   "spec": "specs/r1-it040.json"
+  },
+  {
+   "id": "r1-it050",
+   "label": "r1 update 50",
+   "kind": "checkpoint",
+   "step": 9600,
+   "elo": 1055.5,
+   "lo": 1039.7,
+   "hi": 1070.5,
+   "games": 960,
+   "wins": 309,
+   "draws": 480,
+   "losses": 171,
+   "gf": 498,
+   "ga": 330,
+   "spec": "specs/r1-it050.json"
+  },
+  {
+   "id": "final",
+   "label": "Frozen policy",
+   "kind": "final",
+   "step": 11520,
+   "elo": 1077.2,
+   "lo": 1058,
+   "hi": 1096.8,
+   "games": 960,
+   "wins": 353,
+   "draws": 450,
+   "losses": 157,
+   "gf": 558,
+   "ga": 325,
+   "spec": "specs/final.json"
+  },
+  {
+   "id": "r2-it010",
+   "label": "r2 update 10",
+   "kind": "checkpoint",
+   "step": 13440,
+   "elo": 1076.1,
+   "lo": 1059.9,
+   "hi": 1092,
+   "games": 960,
+   "wins": 351,
+   "draws": 451,
+   "losses": 158,
+   "gf": 549,
+   "ga": 323,
+   "spec": "specs/r2-it010.json"
+  },
+  {
+   "id": "r2-it020",
+   "label": "r2 update 20",
+   "kind": "checkpoint",
+   "step": 15360,
+   "elo": 1071.9,
+   "lo": 1054.8,
+   "hi": 1087.7,
+   "games": 960,
+   "wins": 330,
+   "draws": 482,
+   "losses": 148,
+   "gf": 526,
+   "ga": 298,
+   "spec": "specs/r2-it020.json"
+  },
+  {
+   "id": "r2-it030",
+   "label": "r2 update 30",
+   "kind": "checkpoint",
+   "step": 17280,
+   "elo": 1060,
+   "lo": 1040.2,
+   "hi": 1079.8,
+   "games": 960,
+   "wins": 328,
+   "draws": 454,
+   "losses": 178,
+   "gf": 535,
+   "ga": 349,
+   "spec": "specs/r2-it030.json"
+  },
+  {
+   "id": "r2-it040",
+   "label": "r2 update 40",
+   "kind": "checkpoint",
+   "step": 19200,
+   "elo": 1073.4,
+   "lo": 1054,
+   "hi": 1097.7,
+   "games": 960,
+   "wins": 344,
+   "draws": 458,
+   "losses": 158,
+   "gf": 540,
+   "ga": 296,
+   "spec": "specs/r2-it040.json"
+  }
+ ],
+ "pairs": [
+  {
+   "a": "baseline",
+   "b": "best-profile",
+   "wins": 54,
+   "draws": 65,
+   "losses": 73
+  },
+  {
+   "a": "baseline",
+   "b": "high-screen",
+   "wins": 47,
+   "draws": 94,
+   "losses": 51
+  },
+  {
+   "a": "baseline",
+   "b": "deep-screen",
+   "wins": 54,
+   "draws": 89,
+   "losses": 49
+  },
+  {
+   "a": "baseline",
+   "b": "long-range",
+   "wins": 55,
+   "draws": 95,
+   "losses": 42
+  },
+  {
+   "a": "baseline",
+   "b": "r1-it000",
+   "wins": 46,
+   "draws": 100,
+   "losses": 46
+  },
+  {
+   "a": "baseline",
+   "b": "r1-it010",
+   "wins": 28,
+   "draws": 112,
+   "losses": 52
+  },
+  {
+   "a": "baseline",
+   "b": "r1-it020",
+   "wins": 36,
+   "draws": 103,
+   "losses": 53
+  },
+  {
+   "a": "baseline",
+   "b": "r1-it030",
+   "wins": 24,
+   "draws": 93,
+   "losses": 75
+  },
+  {
+   "a": "baseline",
+   "b": "r1-it040",
+   "wins": 29,
+   "draws": 98,
+   "losses": 65
+  },
+  {
+   "a": "baseline",
+   "b": "r1-it050",
+   "wins": 37,
+   "draws": 92,
+   "losses": 63
+  },
+  {
+   "a": "baseline",
+   "b": "final",
+   "wins": 29,
+   "draws": 95,
+   "losses": 68
+  },
+  {
+   "a": "baseline",
+   "b": "r2-it010",
+   "wins": 30,
+   "draws": 90,
+   "losses": 72
+  },
+  {
+   "a": "baseline",
+   "b": "r2-it020",
+   "wins": 27,
+   "draws": 101,
+   "losses": 64
+  },
+  {
+   "a": "baseline",
+   "b": "r2-it030",
+   "wins": 32,
+   "draws": 102,
+   "losses": 58
+  },
+  {
+   "a": "baseline",
+   "b": "r2-it040",
+   "wins": 31,
+   "draws": 91,
+   "losses": 70
+  },
+  {
+   "a": "best-profile",
+   "b": "high-screen",
+   "wins": 59,
+   "draws": 78,
+   "losses": 55
+  },
+  {
+   "a": "best-profile",
+   "b": "deep-screen",
+   "wins": 70,
+   "draws": 78,
+   "losses": 44
+  },
+  {
+   "a": "best-profile",
+   "b": "long-range",
+   "wins": 54,
+   "draws": 89,
+   "losses": 49
+  },
+  {
+   "a": "best-profile",
+   "b": "r1-it000",
+   "wins": 73,
+   "draws": 65,
+   "losses": 54
+  },
+  {
+   "a": "best-profile",
+   "b": "r1-it010",
+   "wins": 61,
+   "draws": 87,
+   "losses": 44
+  },
+  {
+   "a": "best-profile",
+   "b": "r1-it020",
+   "wins": 51,
+   "draws": 83,
+   "losses": 58
+  },
+  {
+   "a": "best-profile",
+   "b": "r1-it030",
+   "wins": 45,
+   "draws": 95,
+   "losses": 52
+  },
+  {
+   "a": "best-profile",
+   "b": "r1-it040",
+   "wins": 41,
+   "draws": 94,
+   "losses": 57
+  },
+  {
+   "a": "best-profile",
+   "b": "r1-it050",
+   "wins": 38,
+   "draws": 93,
+   "losses": 61
+  },
+  {
+   "a": "best-profile",
+   "b": "final",
+   "wins": 40,
+   "draws": 86,
+   "losses": 66
+  },
+  {
+   "a": "best-profile",
+   "b": "r2-it010",
+   "wins": 45,
+   "draws": 94,
+   "losses": 53
+  },
+  {
+   "a": "best-profile",
+   "b": "r2-it020",
+   "wins": 41,
+   "draws": 87,
+   "losses": 64
+  },
+  {
+   "a": "best-profile",
+   "b": "r2-it030",
+   "wins": 61,
+   "draws": 79,
+   "losses": 52
+  },
+  {
+   "a": "best-profile",
+   "b": "r2-it040",
+   "wins": 39,
+   "draws": 91,
+   "losses": 62
+  },
+  {
+   "a": "high-screen",
+   "b": "deep-screen",
+   "wins": 78,
+   "draws": 80,
+   "losses": 34
+  },
+  {
+   "a": "high-screen",
+   "b": "long-range",
+   "wins": 41,
+   "draws": 96,
+   "losses": 55
+  },
+  {
+   "a": "high-screen",
+   "b": "r1-it000",
+   "wins": 51,
+   "draws": 94,
+   "losses": 47
+  },
+  {
+   "a": "high-screen",
+   "b": "r1-it010",
+   "wins": 43,
+   "draws": 106,
+   "losses": 43
+  },
+  {
+   "a": "high-screen",
+   "b": "r1-it020",
+   "wins": 39,
+   "draws": 97,
+   "losses": 56
+  },
+  {
+   "a": "high-screen",
+   "b": "r1-it030",
+   "wins": 36,
+   "draws": 95,
+   "losses": 61
+  },
+  {
+   "a": "high-screen",
+   "b": "r1-it040",
+   "wins": 32,
+   "draws": 98,
+   "losses": 62
+  },
+  {
+   "a": "high-screen",
+   "b": "r1-it050",
+   "wins": 42,
+   "draws": 97,
+   "losses": 53
+  },
+  {
+   "a": "high-screen",
+   "b": "final",
+   "wins": 33,
+   "draws": 92,
+   "losses": 67
+  },
+  {
+   "a": "high-screen",
+   "b": "r2-it010",
+   "wins": 36,
+   "draws": 76,
+   "losses": 80
+  },
+  {
+   "a": "high-screen",
+   "b": "r2-it020",
+   "wins": 35,
+   "draws": 105,
+   "losses": 52
+  },
+  {
+   "a": "high-screen",
+   "b": "r2-it030",
+   "wins": 35,
+   "draws": 84,
+   "losses": 73
+  },
+  {
+   "a": "high-screen",
+   "b": "r2-it040",
+   "wins": 36,
+   "draws": 86,
+   "losses": 70
+  },
+  {
+   "a": "deep-screen",
+   "b": "long-range",
+   "wins": 47,
+   "draws": 97,
+   "losses": 48
+  },
+  {
+   "a": "deep-screen",
+   "b": "r1-it000",
+   "wins": 49,
+   "draws": 89,
+   "losses": 54
+  },
+  {
+   "a": "deep-screen",
+   "b": "r1-it010",
+   "wins": 39,
+   "draws": 88,
+   "losses": 65
+  },
+  {
+   "a": "deep-screen",
+   "b": "r1-it020",
+   "wins": 31,
+   "draws": 86,
+   "losses": 75
+  },
+  {
+   "a": "deep-screen",
+   "b": "r1-it030",
+   "wins": 33,
+   "draws": 96,
+   "losses": 63
+  },
+  {
+   "a": "deep-screen",
+   "b": "r1-it040",
+   "wins": 25,
+   "draws": 82,
+   "losses": 85
+  },
+  {
+   "a": "deep-screen",
+   "b": "r1-it050",
+   "wins": 23,
+   "draws": 95,
+   "losses": 74
+  },
+  {
+   "a": "deep-screen",
+   "b": "final",
+   "wins": 26,
+   "draws": 90,
+   "losses": 76
+  },
+  {
+   "a": "deep-screen",
+   "b": "r2-it010",
+   "wins": 19,
+   "draws": 94,
+   "losses": 79
+  },
+  {
+   "a": "deep-screen",
+   "b": "r2-it020",
+   "wins": 21,
+   "draws": 87,
+   "losses": 84
+  },
+  {
+   "a": "deep-screen",
+   "b": "r2-it030",
+   "wins": 21,
+   "draws": 100,
+   "losses": 71
+  },
+  {
+   "a": "deep-screen",
+   "b": "r2-it040",
+   "wins": 24,
+   "draws": 87,
+   "losses": 81
+  },
+  {
+   "a": "long-range",
+   "b": "r1-it000",
+   "wins": 42,
+   "draws": 95,
+   "losses": 55
+  },
+  {
+   "a": "long-range",
+   "b": "r1-it010",
+   "wins": 42,
+   "draws": 106,
+   "losses": 44
+  },
+  {
+   "a": "long-range",
+   "b": "r1-it020",
+   "wins": 41,
+   "draws": 96,
+   "losses": 55
+  },
+  {
+   "a": "long-range",
+   "b": "r1-it030",
+   "wins": 38,
+   "draws": 94,
+   "losses": 60
+  },
+  {
+   "a": "long-range",
+   "b": "r1-it040",
+   "wins": 28,
+   "draws": 110,
+   "losses": 54
+  },
+  {
+   "a": "long-range",
+   "b": "r1-it050",
+   "wins": 31,
+   "draws": 103,
+   "losses": 58
+  },
+  {
+   "a": "long-range",
+   "b": "final",
+   "wins": 29,
+   "draws": 87,
+   "losses": 76
+  },
+  {
+   "a": "long-range",
+   "b": "r2-it010",
+   "wins": 28,
+   "draws": 97,
+   "losses": 67
+  },
+  {
+   "a": "long-range",
+   "b": "r2-it020",
+   "wins": 24,
+   "draws": 102,
+   "losses": 66
+  },
+  {
+   "a": "long-range",
+   "b": "r2-it030",
+   "wins": 29,
+   "draws": 89,
+   "losses": 74
+  },
+  {
+   "a": "long-range",
+   "b": "r2-it040",
+   "wins": 28,
+   "draws": 103,
+   "losses": 61
+  }
+ ]
+}

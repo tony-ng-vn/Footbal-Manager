@@ -1,0 +1,211 @@
+{
+ "simulations": {
+  "games": 93952,
+  "simulatedMinutes": 94112,
+  "decisions": 681446400,
+  "cpuHours": 5.0,
+  "cpuHoursNote": "Estimated from awake throughput (0.19 s per training game with recording, 0.15 s per plain 3v3 game, 73 s per 11v11 opening). The workers' own timers kept counting while the laptop slept, so the logged totals are inflated and are not used.",
+  "games3v3": 93912,
+  "games11v11": 40,
+  "byPurpose": {
+   "profileSearch": 8704,
+   "mappoRound1": 12672,
+   "mappoRound2": 8448,
+   "mappoRound3": 8448,
+   "esControl": 8160,
+   "trainerChecks": 122,
+   "selectionLadder": 13440,
+   "validation": 3264,
+   "final": 10880,
+   "publishedLadder": 12480,
+   "heatMapAuditClips": 7294
+  },
+  "learnedDecisionsRecordedInTraining": 6700000
+ },
+ "frozenPolicy": {
+  "spec": "specs/final.json",
+  "weights": "weights/final.json",
+  "source": "MAPPO round 1, update 60 (11,520 training games against the hand-written team, goals only)",
+  "actor": "36 inputs from the private belief, two hidden layers of 32, 2 outputs, mirror-symmetric, 2,306 weights",
+  "critic": "centralized, true state, training only"
+ },
+ "bestTwoNumberProfile": {
+  "spec": "specs/best-profile.json",
+  "profile": {
+   "range": 6.5,
+   "depth": 0.18
+  },
+  "againstBaselineOnFreshSelectionOpenings": {
+   "gd": 0.1781,
+   "se": 0.0502,
+   "openings": 160
+  }
+ },
+ "headline_higherIsBetter": true,
+ "ladder": {
+  "file": "ladder.json",
+  "seeds": "550,002,000 to 550,002,095 (fresh selection openings, not used to choose the checkpoint)",
+  "handWritten": 1000,
+  "bestTwoNumberProfile": 1035.1,
+  "round1ByTenUpdates": [
+   1003.3,
+   1017.8,
+   1041.1,
+   1054.4,
+   1066.7,
+   1055.5,
+   1077.2
+  ],
+  "frozenPolicy": {
+   "elo": 1077.2,
+   "lo": 1058.0,
+   "hi": 1096.8
+  },
+  "round2ByTenUpdates": [
+   1076.1,
+   1071.9,
+   1060.0,
+   1073.4
+  ],
+  "selectionLadder": "evidence/selection-ladder.json (64 openings, also holds round 3 and the ES control: ES 1007, 1014, 1027, 1039; round 3 1057, 1066, 1082, 1059)"
+ },
+ "validation": {
+  "againstBaseline": {
+   "delta": 0.25,
+   "ci95": [
+    0.1732,
+    0.3268
+   ],
+   "n": 96,
+   "sign": {
+    "gained": 72,
+    "equal": 7,
+    "lost": 17
+   }
+  },
+  "againstBestProfile": {
+   "delta": 0.1615,
+   "ci95": [
+    0.0836,
+    0.2394
+   ],
+   "n": 96,
+   "sign": {
+    "gained": 57,
+    "equal": 9,
+    "lost": 30
+   }
+  }
+ },
+ "transfer": {
+  "file": "evidence/transfer-11v11.json",
+  "env": "11v11",
+  "openings": 10,
+  "seconds": 300,
+  "opponent": "low-block (held out)",
+  "gdDelta": 0.0,
+  "ci95": [
+   -0.253,
+   0.253
+  ],
+  "sign": {
+   "gained": 2,
+   "equal": 7,
+   "lost": 1
+  },
+  "note": "Goals 2 against 2 over 20 games each. Shots 54 against 44, territory 0.26 against 0.19. Too small to call anything but no harm."
+ },
+ "whatChanged": {
+  "file": "evidence/offsets.json",
+  "meanForwardOffsetMetres": {
+   "supporting": 0.82,
+   "covering": 1.17
+  },
+  "meanOffsetTowardBallSideMetres": {
+   "supporting": 0.38,
+   "covering": 0.27
+  },
+  "metresRunPerPlayerPerGame": {
+   "handWritten": 105.7,
+   "learned": 116.7
+  },
+  "heatMap": "heatmap.json"
+ },
+ "exploitAudit": {
+  "file": "evidence/audit.json",
+  "auditErrors": {
+   "handWritten": 0,
+   "bestProfile": 0,
+   "learned": 0
+  },
+  "contactBurstsOnFinalSeeds": {
+   "handWritten": 21311,
+   "bestProfile": 23323,
+   "learned": 22282
+  },
+  "outsideFile": "evidence/outside.json",
+  "furthestOutsideMetres": {
+   "handWritten": 1.421,
+   "bestProfile": 1.435,
+   "learned": 1.508
+  },
+  "finalGamesOver1mOutside": {
+   "handWritten": 28,
+   "learned": 40
+  },
+  "finalGamesFailingRunnerBounds": {
+   "handWritten": 0,
+   "learned": 1
+  },
+  "burstsPer100BallContacts": {
+   "handWritten": 8.76,
+   "bestProfile": 8.87,
+   "learned": 9.39
+  },
+  "note": "One learned game in 3,200 (seed 570000121, 0-0) fails the shared replay audit on runner bounds at 1.508 m. Contact bursts are 4.6% above the hand-written team's and 4.5% below the best profile's."
+ },
+ "iterations": [
+  {
+   "n": 0,
+   "expected": "The two support numbers are near a local optimum.",
+   "observed": "A higher screen helps. After refinement on fresh seeds the best profile is 6.5 m, 0.18 at +0.178 \u00b1 0.050 goals per game.",
+   "change": "Use that profile as the bar the learned policy must beat."
+  },
+  {
+   "n": 1,
+   "expected": "MAPPO from goals alone gains about +0.1 after 40 to 60 updates.",
+   "observed": "Selection Elo 1023, 1036, 1050, 1071, 1059, 1083 over 60 updates, above the best profile (1033).",
+   "change": "Round 2: continue against a mix of opponents with less exploration noise."
+  },
+  {
+   "n": 2,
+   "expected": "The mix makes the policy more robust against the profiles.",
+   "observed": "No gain: 1080, 1062, 1071, 1067, level with where it started.",
+   "change": "Do not carry round 2 forward."
+  },
+  {
+   "n": 3,
+   "expected": "A learned offset on top of the best profile adds at most +0.05.",
+   "observed": "It adds about 30 Elo to the profile (1057, 1066, 1082, 1059) and ends level with round 1.",
+   "change": "Freeze round 1, update 60."
+  },
+  {
+   "n": 4,
+   "expected": "ES on the same network does not climb.",
+   "observed": "It climbs slowly: 1007, 1014, 1027, 1039 in 8,160 games, where MAPPO was at 1071 after 7,680.",
+   "change": "Keep ES as the control."
+  },
+  {
+   "n": 5,
+   "expected": "Validation about +0.2 against the baseline arm, small margin over the profile.",
+   "observed": "+0.250 [0.173, 0.327] and +0.162 [0.084, 0.239] on 96 validation openings.",
+   "change": "Score once on the final seeds."
+  },
+  {
+   "n": 6,
+   "expected": "Final +0.15 to +0.30 against the baseline arm and 0 to +0.10 over the best profile.",
+   "observed": "+0.217 [0.174, 0.260] and +0.153 [0.108, 0.197] on 320 final openings. The margin over the profile is larger than expected.",
+   "change": "None. Reported as scored."
+  }
+ ]
+}
