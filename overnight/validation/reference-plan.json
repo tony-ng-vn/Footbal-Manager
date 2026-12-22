@@ -1,0 +1,12 @@
+{
+  "registered": "2026-12-22T05:28:03Z",
+  "question": "Does the independent, movement-based rule also show a real off-ball player's response at an annotated change of possession?",
+  "source": "Metrica Sports open sample data. Local tracking CSVs plus the public annotated event CSVs for games 1 and 2. Synchronized using integer 25 Hz frame IDs and event time. No provider event labels in simulated outcomes.",
+  "inputs": "Same six 60 s blocks per game. Use the first eligible chronological event per game for the individual example. Keep all counts and censored examples. No selection for turning or successful response. Do not estimate population effects.",
+  "eligibility": "Recovery following an opposing ball-lost event in the same period, allowing challenges, end within 0.4 s of the recovery. Exclude set pieces, intervening ball-out or new possession. Require event clock and tracked play to align, a <=2 m discrepancy between rounded event start and tracking ball, 2 s of complete preceding data and 3 s of recording time available in the block. Select nearest losing outfielder other than losing actor before recovery. Exclude already within 5 m and over 23 m from the 3 s opportunity, separately count them. A dropout, out of play or opposing regain ends follow-up.",
+  "outcome": "Measure the same two one-second pre-recovery displacements, and physical 5 m entry, positive runner contribution and time within 3 s. Report event and player IDs. This is an illustrative cross-check. A provider recovery and an engine control event are different labels.",
+  "dataHashes": [
+    "3c426dd4f442dd433bccf89e3634f91aa310cd8f",
+    "decccd47c1d53960d290cb6679337eec83a8a97f"
+  ]
+}

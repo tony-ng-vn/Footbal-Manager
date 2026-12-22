@@ -1,0 +1,2748 @@
+{
+  "former": "00a61442ec18924d844d0a9f0c26897b921842926ae384e6cf49e81cd8ea800e",
+  "version": "1b02ae4958e6b3d0308bb372a962f03e6cb743c5a7a22b3dd6b175ddbd13a90e",
+  "unchangedExceptVersion": true,
+  "sameControlsAndStress": true,
+  "development": {
+    "original": {
+      "seeds": 6,
+      "runs": 6,
+      "audit": {
+        "count": 36,
+        "windows": 101,
+        "rate": 0.3564356435643564
+      },
+      "medianAudit": 0.3208333333333333,
+      "quiet": {
+        "count": 22,
+        "windows": 55,
+        "rate": 0.4
+      },
+      "returns": {
+        "count": 36,
+        "windows": 203,
+        "rate": 0.17733990147783252
+      },
+      "medianReturns": 0.17197062423500611,
+      "contactFlips": 69,
+      "losses": 29,
+      "chances": 16,
+      "already": 13,
+      "far": 0,
+      "censored": 5,
+      "misses": 5,
+      "entry": {
+        "count": 6,
+        "rate": 0.375,
+        "medianSeconds": 0.9125000000000032
+      },
+      "assisted": {
+        "count": 4,
+        "rate": 0.25,
+        "medianSeconds": 0.5416666666666679
+      }
+    },
+    "required": 1,
+    "assisted": [
+      {
+        "key": "reference/2201/1",
+        "runner": "home-6",
+        "t": 480,
+        "entry": 485,
+        "cue": 482,
+        "cut": 504,
+        "status": "body only",
+        "held": 487,
+        "required": true,
+        "reason": "protected"
+      },
+      {
+        "key": "reference/2201/1",
+        "runner": "away-8",
+        "t": 821,
+        "entry": 837,
+        "cue": null,
+        "cut": 822,
+        "status": null,
+        "held": null,
+        "required": false,
+        "reason": "no joint cue"
+      },
+      {
+        "key": "reference/2203/1",
+        "runner": "away-8",
+        "t": 172,
+        "entry": 203,
+        "cue": 172,
+        "cut": 172,
+        "status": "censored",
+        "held": null,
+        "required": false,
+        "reason": "after changed threat"
+      },
+      {
+        "key": "reference/2203/1",
+        "runner": "away-10",
+        "t": 548,
+        "entry": 552,
+        "cue": 548,
+        "cut": 604,
+        "status": "no measured request",
+        "held": 552,
+        "required": false,
+        "reason": "no clean advantage"
+      }
+    ],
+    "phaseCounts": [
+      {
+        "phase": "early",
+        "rank": 1,
+        "eligible": 29,
+        "seen": 26,
+        "missing": 3,
+        "reasons": {
+          "no qualifying pre-loss sight": 3
+        },
+        "complete": 11,
+        "cut": 15,
+        "issued": 9,
+        "physical": 6,
+        "cleanRequestOnly": 1,
+        "ongoing": 7,
+        "interacting": 2,
+        "active": 9,
+        "closing": 3,
+        "positive": 0,
+        "adverse": 0,
+        "available": 6,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 1,
+        "carrierOmissions": 15,
+        "carrierChanges": 1,
+        "facing": 22,
+        "travelling": 6,
+        "facingWithoutTravel": 14,
+        "travelWithoutFacing": 0
+      },
+      {
+        "phase": "confirmed",
+        "rank": 1,
+        "eligible": 29,
+        "seen": 25,
+        "missing": 4,
+        "reasons": {
+          "no clear joint sight": 4
+        },
+        "complete": 14,
+        "cut": 11,
+        "issued": 6,
+        "physical": 2,
+        "cleanRequestOnly": 1,
+        "ongoing": null,
+        "interacting": 1,
+        "active": 4,
+        "closing": 1,
+        "positive": 0,
+        "adverse": 1,
+        "available": 8,
+        "alreadyScreening": 1,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 1,
+        "carrierOmissions": 17,
+        "carrierChanges": 1,
+        "facing": 18,
+        "travelling": 4,
+        "facingWithoutTravel": 13,
+        "travelWithoutFacing": 0
+      },
+      {
+        "phase": "pass",
+        "rank": 1,
+        "eligible": 16,
+        "seen": 15,
+        "missing": 1,
+        "reasons": {
+          "no fresh measured release": 1
+        },
+        "complete": 11,
+        "cut": 4,
+        "issued": 7,
+        "physical": 0,
+        "cleanRequestOnly": 4,
+        "ongoing": null,
+        "interacting": 2,
+        "active": 7,
+        "closing": 5,
+        "positive": 0,
+        "adverse": 0,
+        "available": 0,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 0,
+        "carrierOmissions": 0,
+        "carrierChanges": 0,
+        "facing": 11,
+        "travelling": 3,
+        "facingWithoutTravel": 8,
+        "travelWithoutFacing": 0
+      },
+      {
+        "phase": "early",
+        "rank": 2,
+        "eligible": 29,
+        "seen": 24,
+        "missing": 5,
+        "reasons": {
+          "no qualifying pre-loss sight": 5
+        },
+        "complete": 8,
+        "cut": 16,
+        "issued": 8,
+        "physical": 2,
+        "cleanRequestOnly": 2,
+        "ongoing": 4,
+        "interacting": 0,
+        "active": 8,
+        "closing": 3,
+        "positive": 0,
+        "adverse": 1,
+        "available": 5,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 1,
+        "carrierOmissions": 19,
+        "carrierChanges": 2,
+        "facing": 15,
+        "travelling": 2,
+        "facingWithoutTravel": 11,
+        "travelWithoutFacing": 0
+      },
+      {
+        "phase": "confirmed",
+        "rank": 2,
+        "eligible": 29,
+        "seen": 24,
+        "missing": 5,
+        "reasons": {
+          "no clear joint sight": 4,
+          "no fresh carrier": 1
+        },
+        "complete": 13,
+        "cut": 11,
+        "issued": 5,
+        "physical": 3,
+        "cleanRequestOnly": 1,
+        "ongoing": null,
+        "interacting": 0,
+        "active": 4,
+        "closing": 3,
+        "positive": 1,
+        "adverse": 0,
+        "available": 9,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 1,
+        "carrierOmissions": 22,
+        "carrierChanges": 3,
+        "facing": 13,
+        "travelling": 3,
+        "facingWithoutTravel": 6,
+        "travelWithoutFacing": 0
+      },
+      {
+        "phase": "pass",
+        "rank": 2,
+        "eligible": 16,
+        "seen": 14,
+        "missing": 2,
+        "reasons": {
+          "no fresh measured release": 2
+        },
+        "complete": 11,
+        "cut": 3,
+        "issued": 10,
+        "physical": 1,
+        "cleanRequestOnly": 7,
+        "ongoing": null,
+        "interacting": 0,
+        "active": 9,
+        "closing": 5,
+        "positive": 1,
+        "adverse": 0,
+        "available": 0,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 0,
+        "carrierOmissions": 0,
+        "carrierChanges": 0,
+        "facing": 9,
+        "travelling": 3,
+        "facingWithoutTravel": 5,
+        "travelWithoutFacing": 0
+      }
+    ],
+    "responses": [
+      {
+        "key": "reference/2205/1",
+        "loss": 44.09166666666667,
+        "tick": 882,
+        "initial": 8.557,
+        "id": "away-11",
+        "rank": 2,
+        "observed": "home-7",
+        "phase": "confirmed",
+        "cue": 888,
+        "ongoing": null,
+        "facing": false,
+        "travelling": false,
+        "prior": "support",
+        "action": "support",
+        "revision": 888,
+        "issued": 888,
+        "active": 888,
+        "body": 890,
+        "priorBody": 890,
+        "startGap": 8.351,
+        "gap": 7.738,
+        "held": 0.853,
+        "stopped": 0.65,
+        "fixed": 0.642,
+        "omitted": 0.311,
+        "status": "closer",
+        "affiliation": {
+          "request": 888,
+          "body": 890,
+          "affected": false,
+          "distanceGain": 0.7184759278154642,
+          "laneGain": null
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.05,
+          "changedAt": null
+        },
+        "runnerTouch": null,
+        "partner": {
+          "id": "away-10",
+          "rank": 1,
+          "status": "no measured request",
+          "at": 882
+        }
+      },
+      {
+        "key": "reference/2205/1",
+        "loss": 58.84166666666667,
+        "tick": 1177,
+        "initial": 6.101,
+        "id": "away-10",
+        "rank": 2,
+        "observed": "home-2",
+        "phase": "pass",
+        "cue": 1183,
+        "ongoing": null,
+        "facing": true,
+        "travelling": null,
+        "prior": "support",
+        "action": "press",
+        "revision": 1183,
+        "issued": 1183,
+        "active": 1183,
+        "body": 1185,
+        "priorBody": 1185,
+        "startGap": 6.688,
+        "gap": 9.694,
+        "held": 0.101,
+        "stopped": 0.101,
+        "fixed": 0.101,
+        "omitted": 0.109,
+        "status": "closer",
+        "affiliation": null,
+        "omitRival": null,
+        "runnerTouch": null,
+        "partner": {
+          "id": "away-11",
+          "rank": 1,
+          "status": "no measured request",
+          "at": 1183
+        }
+      }
+    ],
+    "outcomes": [],
+    "firstFree": [],
+    "unavailable": [],
+    "byArm": {}
+  },
+  "compact": {
+    "original": {
+      "seeds": 4,
+      "runs": 8,
+      "audit": {
+        "count": 39,
+        "windows": 132,
+        "rate": 0.29545454545454547
+      },
+      "medianAudit": 0.27157894736842103,
+      "quiet": {
+        "count": 16,
+        "windows": 62,
+        "rate": 0.25806451612903225
+      },
+      "returns": {
+        "count": 21,
+        "windows": 289,
+        "rate": 0.0726643598615917
+      },
+      "medianReturns": 0.0714662447257384,
+      "contactFlips": 89,
+      "losses": 43,
+      "chances": 15,
+      "already": 28,
+      "far": 0,
+      "censored": 2,
+      "misses": 9,
+      "entry": {
+        "count": 4,
+        "rate": 0.26666666666666666,
+        "medianSeconds": 1.1041666666666679
+      },
+      "assisted": {
+        "count": 3,
+        "rate": 0.2,
+        "medianSeconds": 1.1083333333333343
+      }
+    },
+    "required": 0,
+    "assisted": [
+      {
+        "key": "compact/9858200/1",
+        "runner": "away-9",
+        "t": 642,
+        "entry": 650,
+        "cue": 646,
+        "cut": 661,
+        "status": "request only",
+        "held": 649,
+        "required": false,
+        "reason": "no clean advantage"
+      },
+      {
+        "key": "compact/9858201/-1",
+        "runner": "away-11",
+        "t": 632,
+        "entry": 684,
+        "cue": 632,
+        "cut": 650,
+        "status": "no measured request",
+        "held": null,
+        "required": false,
+        "reason": "after changed threat"
+      },
+      {
+        "key": "compact/9858203/-1",
+        "runner": "away-7",
+        "t": 550,
+        "entry": 572,
+        "cue": 556,
+        "cut": 565,
+        "status": "censored",
+        "held": 564,
+        "required": false,
+        "reason": "after changed threat"
+      }
+    ],
+    "phaseCounts": [
+      {
+        "phase": "early",
+        "rank": 1,
+        "eligible": 43,
+        "seen": 38,
+        "missing": 5,
+        "reasons": {
+          "no qualifying pre-loss sight": 5
+        },
+        "complete": 10,
+        "cut": 28,
+        "issued": 10,
+        "physical": 5,
+        "cleanRequestOnly": 1,
+        "ongoing": 6,
+        "interacting": 3,
+        "active": 10,
+        "closing": 2,
+        "positive": 0,
+        "adverse": 0,
+        "available": 9,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 0,
+        "carrierOmissions": 23,
+        "carrierChanges": 2,
+        "facing": 20,
+        "travelling": 3,
+        "facingWithoutTravel": 17,
+        "travelWithoutFacing": 0
+      },
+      {
+        "phase": "confirmed",
+        "rank": 1,
+        "eligible": 43,
+        "seen": 37,
+        "missing": 6,
+        "reasons": {
+          "no clear joint sight": 5,
+          "no fresh ball": 1
+        },
+        "complete": 18,
+        "cut": 19,
+        "issued": 8,
+        "physical": 4,
+        "cleanRequestOnly": 2,
+        "ongoing": null,
+        "interacting": 1,
+        "active": 8,
+        "closing": 4,
+        "positive": 2,
+        "adverse": 0,
+        "available": 15,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 3,
+        "carrierOmissions": 27,
+        "carrierChanges": 3,
+        "facing": 26,
+        "travelling": 5,
+        "facingWithoutTravel": 18,
+        "travelWithoutFacing": 0
+      },
+      {
+        "phase": "pass",
+        "rank": 1,
+        "eligible": 26,
+        "seen": 25,
+        "missing": 1,
+        "reasons": {
+          "no fresh measured release": 1
+        },
+        "complete": 21,
+        "cut": 4,
+        "issued": 12,
+        "physical": 5,
+        "cleanRequestOnly": 4,
+        "ongoing": null,
+        "interacting": 2,
+        "active": 11,
+        "closing": 5,
+        "positive": 2,
+        "adverse": 1,
+        "available": 0,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 0,
+        "carrierOmissions": 0,
+        "carrierChanges": 0,
+        "facing": 16,
+        "travelling": 3,
+        "facingWithoutTravel": 13,
+        "travelWithoutFacing": 0
+      },
+      {
+        "phase": "early",
+        "rank": 2,
+        "eligible": 43,
+        "seen": 36,
+        "missing": 7,
+        "reasons": {
+          "no qualifying pre-loss sight": 7
+        },
+        "complete": 12,
+        "cut": 24,
+        "issued": 8,
+        "physical": 4,
+        "cleanRequestOnly": 2,
+        "ongoing": 6,
+        "interacting": 1,
+        "active": 8,
+        "closing": 4,
+        "positive": 0,
+        "adverse": 0,
+        "available": 9,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 2,
+        "carrierOmissions": 32,
+        "carrierChanges": 6,
+        "facing": 22,
+        "travelling": 5,
+        "facingWithoutTravel": 13,
+        "travelWithoutFacing": 0
+      },
+      {
+        "phase": "confirmed",
+        "rank": 2,
+        "eligible": 43,
+        "seen": 31,
+        "missing": 12,
+        "reasons": {
+          "no fresh carrier": 1,
+          "no clear joint sight": 8,
+          "no fresh ball": 3
+        },
+        "complete": 15,
+        "cut": 16,
+        "issued": 9,
+        "physical": 0,
+        "cleanRequestOnly": 2,
+        "ongoing": null,
+        "interacting": 1,
+        "active": 9,
+        "closing": 2,
+        "positive": 0,
+        "adverse": 0,
+        "available": 8,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 1,
+        "carrierOmissions": 22,
+        "carrierChanges": 2,
+        "facing": 16,
+        "travelling": 3,
+        "facingWithoutTravel": 13,
+        "travelWithoutFacing": 0
+      },
+      {
+        "phase": "pass",
+        "rank": 2,
+        "eligible": 26,
+        "seen": 24,
+        "missing": 2,
+        "reasons": {
+          "no fresh measured release": 2
+        },
+        "complete": 20,
+        "cut": 4,
+        "issued": 14,
+        "physical": 4,
+        "cleanRequestOnly": 9,
+        "ongoing": null,
+        "interacting": 0,
+        "active": 13,
+        "closing": 3,
+        "positive": 1,
+        "adverse": 2,
+        "available": 0,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 0,
+        "carrierOmissions": 0,
+        "carrierChanges": 0,
+        "facing": 14,
+        "travelling": 2,
+        "facingWithoutTravel": 10,
+        "travelWithoutFacing": 0
+      }
+    ],
+    "responses": [
+      {
+        "key": "compact/9858200/1",
+        "loss": 5.025,
+        "tick": 101,
+        "initial": 4.032,
+        "id": "home-10",
+        "rank": 1,
+        "observed": "away-7",
+        "phase": "confirmed",
+        "cue": 103,
+        "ongoing": null,
+        "facing": true,
+        "travelling": true,
+        "prior": "receive",
+        "action": "press",
+        "revision": 103,
+        "issued": 103,
+        "active": 103,
+        "body": 104,
+        "priorBody": 104,
+        "startGap": 3.589,
+        "gap": 1.273,
+        "held": 1.668,
+        "stopped": 1.809,
+        "fixed": 2.106,
+        "omitted": 0.32,
+        "status": "closer",
+        "affiliation": {
+          "request": 103,
+          "body": 104,
+          "affected": false,
+          "distanceGain": 0.31852569823459675,
+          "laneGain": null
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.05,
+          "changedAt": null
+        },
+        "runnerTouch": null,
+        "partner": {
+          "id": "home-3",
+          "rank": 2,
+          "status": "censored",
+          "at": 105
+        }
+      },
+      {
+        "key": "compact/9858200/-1",
+        "loss": 5.025,
+        "tick": 101,
+        "initial": 4.032,
+        "id": "home-10",
+        "rank": 1,
+        "observed": "away-7",
+        "phase": "confirmed",
+        "cue": 103,
+        "ongoing": null,
+        "facing": true,
+        "travelling": true,
+        "prior": "receive",
+        "action": "press",
+        "revision": 103,
+        "issued": 103,
+        "active": 103,
+        "body": 104,
+        "priorBody": 104,
+        "startGap": 3.589,
+        "gap": 1.273,
+        "held": 1.668,
+        "stopped": 1.809,
+        "fixed": 2.106,
+        "omitted": 0.32,
+        "status": "closer",
+        "affiliation": {
+          "request": 103,
+          "body": 104,
+          "affected": false,
+          "distanceGain": 0.31852569823459653,
+          "laneGain": null
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.05,
+          "changedAt": null
+        },
+        "runnerTouch": null,
+        "partner": {
+          "id": "home-3",
+          "rank": 2,
+          "status": "censored",
+          "at": 105
+        }
+      },
+      {
+        "key": "compact/9858200/-1",
+        "loss": 24.85,
+        "tick": 497,
+        "initial": 3.814,
+        "id": "home-10",
+        "rank": 1,
+        "observed": "away-6",
+        "phase": "pass",
+        "cue": 502,
+        "ongoing": null,
+        "facing": true,
+        "travelling": false,
+        "prior": "support",
+        "action": "cover",
+        "revision": 502,
+        "issued": 502,
+        "active": 502,
+        "body": 506,
+        "priorBody": 504,
+        "startGap": 5.878,
+        "gap": 9.61,
+        "held": 0.283,
+        "stopped": 0.253,
+        "fixed": 0.128,
+        "omitted": 0.068,
+        "status": "closer",
+        "affiliation": null,
+        "omitRival": null,
+        "runnerTouch": null,
+        "partner": {
+          "id": "home-8",
+          "rank": 2,
+          "status": "request only",
+          "at": 501
+        }
+      },
+      {
+        "key": "compact/9858202/1",
+        "loss": 41.15833333333333,
+        "tick": 824,
+        "initial": 2.946,
+        "id": "home-10",
+        "rank": 1,
+        "observed": "away-8",
+        "phase": "pass",
+        "cue": 835,
+        "ongoing": null,
+        "facing": true,
+        "travelling": false,
+        "prior": "chase",
+        "action": "chase",
+        "revision": 835,
+        "issued": 835,
+        "active": 835,
+        "body": 840,
+        "priorBody": 838,
+        "startGap": 2.562,
+        "gap": 1.442,
+        "held": 0.662,
+        "stopped": 1.643,
+        "fixed": 1.935,
+        "omitted": 0.027,
+        "status": "closer",
+        "affiliation": null,
+        "omitRival": null,
+        "runnerTouch": null,
+        "partner": {
+          "id": "home-11",
+          "rank": 2,
+          "status": "request only",
+          "at": 836
+        }
+      },
+      {
+        "key": "compact/9858202/-1",
+        "loss": 27.9,
+        "tick": 558,
+        "initial": 12.59,
+        "id": "away-8",
+        "rank": 2,
+        "observed": "home-10",
+        "phase": "pass",
+        "cue": 571,
+        "ongoing": null,
+        "facing": true,
+        "travelling": null,
+        "prior": "cover",
+        "action": "receive",
+        "revision": 571,
+        "issued": 571,
+        "active": 571,
+        "body": 572,
+        "priorBody": 573,
+        "startGap": 12.358,
+        "gap": 10.228,
+        "held": 0.632,
+        "stopped": 0.632,
+        "fixed": 0.632,
+        "omitted": 0.182,
+        "status": "closer",
+        "affiliation": null,
+        "omitRival": null,
+        "runnerTouch": null,
+        "partner": {
+          "id": "away-7",
+          "rank": 1,
+          "status": "no measured request",
+          "at": 571
+        }
+      }
+    ],
+    "outcomes": [
+      {
+        "key": "compact/9858200/1",
+        "runner": "away-9",
+        "tick": 511,
+        "arm": "hold",
+        "first": {
+          "request": 511,
+          "body": 512,
+          "ball": 544,
+          "events": 544
+        },
+        "actual": {
+          "status": "censored",
+          "tick": null,
+          "contribution": null,
+          "gap": 6.189,
+          "pass": null,
+          "touch": null,
+          "regain": 28.3,
+          "ending": "control",
+          "lastLive": 565
+        },
+        "other": {
+          "status": "censored",
+          "tick": null,
+          "contribution": null,
+          "gap": 9.078,
+          "pass": null,
+          "touch": null,
+          "regain": 27.383,
+          "ending": "control",
+          "lastLive": 547
+        },
+        "delta": null,
+        "clock": 571,
+        "commonEnd": 547
+      },
+      {
+        "key": "compact/9858200/1",
+        "runner": "away-9",
+        "tick": 511,
+        "arm": "miss",
+        "first": {
+          "body": 525
+        },
+        "actual": {
+          "status": "censored",
+          "tick": null,
+          "contribution": null,
+          "gap": 6.189,
+          "pass": null,
+          "touch": null,
+          "regain": 28.3,
+          "ending": "control",
+          "lastLive": 565
+        },
+        "other": {
+          "status": "censored",
+          "tick": null,
+          "contribution": null,
+          "gap": 6.189,
+          "pass": null,
+          "touch": null,
+          "regain": 28.3,
+          "ending": "control",
+          "lastLive": 565
+        },
+        "delta": null,
+        "clock": 571,
+        "commonEnd": 565
+      },
+      {
+        "key": "compact/9858200/-1",
+        "runner": "away-10",
+        "tick": 576,
+        "arm": "hold",
+        "first": {
+          "request": 576,
+          "body": 577
+        },
+        "actual": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 12.21,
+          "pass": 29.782,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 636
+        },
+        "other": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 12.21,
+          "pass": 29.782,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 636
+        },
+        "delta": null,
+        "clock": 636,
+        "commonEnd": 636
+      },
+      {
+        "key": "compact/9858200/-1",
+        "runner": "away-10",
+        "tick": 576,
+        "arm": "miss",
+        "first": {
+          "request": 576,
+          "body": 577
+        },
+        "actual": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 12.21,
+          "pass": 29.782,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 636
+        },
+        "other": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 12.21,
+          "pass": 29.782,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 636
+        },
+        "delta": null,
+        "clock": 636,
+        "commonEnd": 636
+      },
+      {
+        "key": "compact/9858201/-1",
+        "runner": "home-8",
+        "tick": 314,
+        "arm": "hold",
+        "first": {
+          "request": 314,
+          "body": 315
+        },
+        "actual": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 7.113,
+          "pass": null,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 373
+        },
+        "other": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 7.226,
+          "pass": null,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 373
+        },
+        "delta": null,
+        "clock": 374,
+        "commonEnd": 373
+      },
+      {
+        "key": "compact/9858201/-1",
+        "runner": "home-8",
+        "tick": 314,
+        "arm": "miss",
+        "first": {
+          "body": 315
+        },
+        "actual": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 7.113,
+          "pass": null,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 373
+        },
+        "other": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 7.113,
+          "pass": null,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 373
+        },
+        "delta": null,
+        "clock": 374,
+        "commonEnd": 373
+      },
+      {
+        "key": "compact/9858202/-1",
+        "runner": "away-7",
+        "tick": 558,
+        "arm": "hold",
+        "first": {
+          "request": 558,
+          "body": 559,
+          "ball": 606,
+          "events": 606
+        },
+        "actual": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 8.076,
+          "pass": 28.421,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 618
+        },
+        "other": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 8.076,
+          "pass": 28.421,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 618
+        },
+        "delta": null,
+        "clock": 618,
+        "commonEnd": 618
+      },
+      {
+        "key": "compact/9858202/-1",
+        "runner": "away-7",
+        "tick": 558,
+        "arm": "miss",
+        "first": {
+          "body": 559
+        },
+        "actual": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 8.076,
+          "pass": 28.421,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 618
+        },
+        "other": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 8.076,
+          "pass": 28.421,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 618
+        },
+        "delta": null,
+        "clock": 618,
+        "commonEnd": 618
+      },
+      {
+        "key": "compact/9858203/1",
+        "runner": "away-7",
+        "tick": 382,
+        "arm": "hold",
+        "first": {
+          "body": 383,
+          "request": 388,
+          "ball": 423,
+          "events": 423
+        },
+        "actual": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.977,
+          "pass": 19.373,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 437
+        },
+        "other": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 6.593,
+          "pass": 19.373,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 437
+        },
+        "delta": null,
+        "clock": 438,
+        "commonEnd": 437
+      },
+      {
+        "key": "compact/9858203/1",
+        "runner": "away-7",
+        "tick": 382,
+        "arm": "miss",
+        "first": {
+          "body": 394
+        },
+        "actual": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.977,
+          "pass": 19.373,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 437
+        },
+        "other": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.977,
+          "pass": 19.373,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 437
+        },
+        "delta": null,
+        "clock": 438,
+        "commonEnd": 437
+      },
+      {
+        "key": "compact/9858203/-1",
+        "runner": "away-9",
+        "tick": 335,
+        "arm": "hold",
+        "first": {
+          "request": 336,
+          "body": 336,
+          "ball": 366,
+          "events": 366
+        },
+        "actual": {
+          "status": "covered",
+          "tick": 357,
+          "contribution": -0.819,
+          "gap": 0.637,
+          "pass": 17.681,
+          "touch": 18.558,
+          "regain": 18.758,
+          "ending": "control",
+          "lastLive": 375
+        },
+        "other": {
+          "status": "covered",
+          "tick": 346,
+          "contribution": 0.451,
+          "gap": 2.872,
+          "pass": 17.681,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 395
+        },
+        "delta": -0.55,
+        "clock": 395,
+        "commonEnd": 375
+      },
+      {
+        "key": "compact/9858203/-1",
+        "runner": "away-9",
+        "tick": 335,
+        "arm": "miss",
+        "first": {
+          "body": 336,
+          "request": 362,
+          "ball": 366,
+          "events": 366
+        },
+        "actual": {
+          "status": "covered",
+          "tick": 357,
+          "contribution": -0.819,
+          "gap": 0.637,
+          "pass": 17.681,
+          "touch": 18.558,
+          "regain": 18.758,
+          "ending": "control",
+          "lastLive": 375
+        },
+        "other": {
+          "status": "covered",
+          "tick": 357,
+          "contribution": -0.819,
+          "gap": 0.625,
+          "pass": 17.681,
+          "touch": 18.563,
+          "regain": 18.767,
+          "ending": "control",
+          "lastLive": 375
+        },
+        "delta": 0,
+        "clock": 395,
+        "commonEnd": 375
+      }
+    ],
+    "firstFree": [
+      {
+        "key": "compact/9858200/1",
+        "loss": 25.516666666666666,
+        "tick": 511,
+        "initial": 8.978,
+        "id": "away-9",
+        "rank": 1,
+        "observed": "home-10",
+        "phase": "confirmed",
+        "cue": 511,
+        "ongoing": null,
+        "facing": false,
+        "travelling": false,
+        "prior": "support",
+        "action": "cover",
+        "revision": 511,
+        "issued": null,
+        "active": null,
+        "body": null,
+        "priorBody": null,
+        "startGap": 9.078,
+        "gap": 9.32,
+        "held": 0.012,
+        "stopped": 0.059,
+        "fixed": -0.106,
+        "omitted": 0,
+        "status": "censored",
+        "affiliation": {
+          "request": 511,
+          "body": 514,
+          "affected": true,
+          "distanceGain": 0.02850384094473135,
+          "laneGain": 0.007897988885691376
+        },
+        "omitRival": {
+          "isolated": false,
+          "maskedAge": 0.05,
+          "changedAt": 511
+        },
+        "runnerTouch": null,
+        "partner": {
+          "id": "away-8",
+          "rank": 2,
+          "status": "no fresh carrier"
+        }
+      },
+      {
+        "key": "compact/9858200/-1",
+        "loss": 28.8,
+        "tick": 576,
+        "initial": 12.152,
+        "id": "away-10",
+        "rank": 1,
+        "observed": "home-8",
+        "phase": "confirmed",
+        "cue": 576,
+        "ongoing": null,
+        "facing": false,
+        "travelling": false,
+        "prior": "cover",
+        "action": "cover",
+        "revision": 576,
+        "issued": 576,
+        "active": 576,
+        "body": null,
+        "priorBody": 578,
+        "startGap": 12.21,
+        "gap": 13.08,
+        "held": -0.099,
+        "stopped": -0.921,
+        "fixed": -1.322,
+        "omitted": -0.004,
+        "status": "request only",
+        "affiliation": {
+          "request": 576,
+          "body": 578,
+          "affected": false,
+          "distanceGain": -0.020897546327212524,
+          "laneGain": null
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.05,
+          "changedAt": null
+        },
+        "runnerTouch": null,
+        "partner": {
+          "id": "away-11",
+          "rank": 2,
+          "status": "interaction",
+          "at": 576
+        }
+      },
+      {
+        "key": "compact/9858201/-1",
+        "loss": 15.683333333333334,
+        "tick": 314,
+        "initial": 7.22,
+        "id": "home-8",
+        "rank": 1,
+        "observed": "away-3",
+        "phase": "confirmed",
+        "cue": 314,
+        "ongoing": null,
+        "facing": false,
+        "travelling": false,
+        "prior": "press",
+        "action": "press",
+        "revision": 314,
+        "issued": null,
+        "active": null,
+        "body": null,
+        "priorBody": 319,
+        "startGap": 7.226,
+        "gap": 7.457,
+        "held": 0.136,
+        "stopped": 0.813,
+        "fixed": 0.856,
+        "omitted": 0,
+        "status": "no measured request",
+        "affiliation": {
+          "request": 314,
+          "body": 316,
+          "affected": false,
+          "distanceGain": 0.09509786554267485,
+          "laneGain": 0.06589831489054454
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.05,
+          "changedAt": null
+        },
+        "runnerTouch": null,
+        "partner": {
+          "id": "home-2",
+          "rank": 2,
+          "status": "no measured request",
+          "at": 314
+        }
+      },
+      {
+        "key": "compact/9858202/-1",
+        "loss": 27.9,
+        "tick": 558,
+        "initial": 7.913,
+        "id": "away-7",
+        "rank": 1,
+        "observed": "home-10",
+        "phase": "confirmed",
+        "cue": 558,
+        "ongoing": null,
+        "facing": true,
+        "travelling": false,
+        "prior": "cover",
+        "action": "cover",
+        "revision": 558,
+        "issued": null,
+        "active": null,
+        "body": null,
+        "priorBody": 560,
+        "startGap": 8.076,
+        "gap": 9.663,
+        "held": -0.885,
+        "stopped": -1.036,
+        "fixed": -1.451,
+        "omitted": 0,
+        "status": "no measured request",
+        "affiliation": {
+          "request": null,
+          "body": null,
+          "affected": false,
+          "distanceGain": 0,
+          "laneGain": null
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.3,
+          "changedAt": null
+        },
+        "runnerTouch": null,
+        "partner": {
+          "id": "away-8",
+          "rank": 2,
+          "status": "no fresh ball"
+        }
+      },
+      {
+        "key": "compact/9858203/1",
+        "loss": 18.866666666666667,
+        "tick": 378,
+        "initial": 11.804,
+        "id": "away-7",
+        "rank": 1,
+        "observed": "home-11",
+        "phase": "confirmed",
+        "cue": 382,
+        "ongoing": null,
+        "facing": true,
+        "travelling": null,
+        "prior": "support",
+        "action": "support",
+        "revision": null,
+        "issued": null,
+        "active": null,
+        "body": null,
+        "priorBody": null,
+        "startGap": 11.804,
+        "gap": 11.804,
+        "held": 0,
+        "stopped": 0,
+        "fixed": 0,
+        "omitted": 0,
+        "status": "censored",
+        "affiliation": {
+          "request": null,
+          "body": null,
+          "affected": false,
+          "distanceGain": 0,
+          "laneGain": null
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.05,
+          "changedAt": null
+        },
+        "runnerTouch": null,
+        "partner": {
+          "id": "away-8",
+          "rank": 2,
+          "status": "censored",
+          "at": 385
+        }
+      },
+      {
+        "key": "compact/9858203/-1",
+        "loss": 16.75,
+        "tick": 335,
+        "initial": 5.784,
+        "id": "away-9",
+        "rank": 1,
+        "observed": "home-11",
+        "phase": "confirmed",
+        "cue": 335,
+        "ongoing": null,
+        "facing": true,
+        "travelling": false,
+        "prior": "press",
+        "action": "press",
+        "revision": 336,
+        "issued": null,
+        "active": null,
+        "body": null,
+        "priorBody": 340,
+        "startGap": 5.629,
+        "gap": 5.336,
+        "held": -0.329,
+        "stopped": -0.319,
+        "fixed": 0.011,
+        "omitted": 0,
+        "status": "no measured request",
+        "affiliation": {
+          "request": 335,
+          "body": null,
+          "affected": false,
+          "distanceGain": 0.006170972140980169,
+          "laneGain": 0.006322068883987786
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.05,
+          "changedAt": null
+        },
+        "runnerTouch": 18.55804447606716,
+        "partner": {
+          "id": "away-8",
+          "rank": 2,
+          "status": "no measured request",
+          "at": 335
+        }
+      }
+    ],
+    "unavailable": [
+      "compact/9858201/1",
+      "compact/9858202/1"
+    ],
+    "byArm": {
+      "hold": {
+        "n": 6,
+        "actual": {
+          "entries": {
+            "censored": 1,
+            "miss": 4,
+            "covered": 1
+          },
+          "touches": 1,
+          "regains": 2
+        },
+        "other": {
+          "entries": {
+            "censored": 1,
+            "miss": 4,
+            "covered": 1
+          },
+          "touches": 0,
+          "regains": 1
+        },
+        "changed": {
+          "request": 6,
+          "body": 6,
+          "ball": 4,
+          "events": 4
+        }
+      },
+      "miss": {
+        "n": 6,
+        "actual": {
+          "entries": {
+            "censored": 1,
+            "miss": 4,
+            "covered": 1
+          },
+          "touches": 1,
+          "regains": 2
+        },
+        "other": {
+          "entries": {
+            "censored": 1,
+            "miss": 4,
+            "covered": 1
+          },
+          "touches": 1,
+          "regains": 2
+        },
+        "changed": {
+          "request": 2,
+          "body": 6,
+          "ball": 1,
+          "events": 1
+        }
+      }
+    }
+  },
+  "advanced": {
+    "original": {
+      "seeds": 4,
+      "runs": 8,
+      "audit": {
+        "count": 44,
+        "windows": 154,
+        "rate": 0.2857142857142857
+      },
+      "medianAudit": 0.31176470588235294,
+      "quiet": {
+        "count": 21,
+        "windows": 73,
+        "rate": 0.2876712328767123
+      },
+      "returns": {
+        "count": 31,
+        "windows": 295,
+        "rate": 0.10508474576271186
+      },
+      "medianReturns": 0.10300469483568075,
+      "contactFlips": 124,
+      "losses": 43,
+      "chances": 18,
+      "already": 25,
+      "far": 0,
+      "censored": 4,
+      "misses": 7,
+      "entry": {
+        "count": 7,
+        "rate": 0.3888888888888889,
+        "medianSeconds": 1.075000000000001
+      },
+      "assisted": {
+        "count": 7,
+        "rate": 0.3888888888888889,
+        "medianSeconds": 1.075000000000001
+      }
+    },
+    "required": 0,
+    "assisted": [
+      {
+        "key": "advanced/9858200/1",
+        "runner": "home-6",
+        "t": 192,
+        "entry": 213,
+        "cue": 192,
+        "cut": 193,
+        "status": "censored",
+        "held": null,
+        "required": false,
+        "reason": "after changed threat"
+      },
+      {
+        "key": "advanced/9858200/1",
+        "runner": "home-6",
+        "t": 515,
+        "entry": 553,
+        "cue": null,
+        "cut": 519,
+        "status": null,
+        "held": null,
+        "required": false,
+        "reason": "no joint cue"
+      },
+      {
+        "key": "advanced/9858200/1",
+        "runner": "home-10",
+        "t": 747,
+        "entry": 803,
+        "cue": 747,
+        "cut": 795,
+        "status": "request only",
+        "held": null,
+        "required": false,
+        "reason": "after changed threat"
+      },
+      {
+        "key": "advanced/9858200/-1",
+        "runner": "home-8",
+        "t": 608,
+        "entry": 619,
+        "cue": 608,
+        "cut": 616,
+        "status": "censored",
+        "held": null,
+        "required": false,
+        "reason": "after changed threat"
+      },
+      {
+        "key": "advanced/9858201/1",
+        "runner": "away-6",
+        "t": 787,
+        "entry": 793,
+        "cue": 787,
+        "cut": 811,
+        "status": "no measured request",
+        "held": 793,
+        "required": false,
+        "reason": "no clean advantage"
+      },
+      {
+        "key": "advanced/9858201/1",
+        "runner": "home-8",
+        "t": 818,
+        "entry": 838,
+        "cue": 820,
+        "cut": 834,
+        "status": "request only",
+        "held": null,
+        "required": false,
+        "reason": "after changed threat"
+      },
+      {
+        "key": "advanced/9858202/1",
+        "runner": "home-8",
+        "t": 1011,
+        "entry": 1067,
+        "cue": 1011,
+        "cut": 1011,
+        "status": "censored",
+        "held": null,
+        "required": false,
+        "reason": "after changed threat"
+      }
+    ],
+    "phaseCounts": [
+      {
+        "phase": "early",
+        "rank": 1,
+        "eligible": 43,
+        "seen": 37,
+        "missing": 6,
+        "reasons": {
+          "no qualifying pre-loss sight": 6
+        },
+        "complete": 14,
+        "cut": 23,
+        "issued": 12,
+        "physical": 7,
+        "cleanRequestOnly": 0,
+        "ongoing": 7,
+        "interacting": 1,
+        "active": 12,
+        "closing": 4,
+        "positive": 2,
+        "adverse": 1,
+        "available": 14,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 1,
+        "carrierOmissions": 26,
+        "carrierChanges": 1,
+        "facing": 24,
+        "travelling": 3,
+        "facingWithoutTravel": 20,
+        "travelWithoutFacing": 0
+      },
+      {
+        "phase": "confirmed",
+        "rank": 1,
+        "eligible": 43,
+        "seen": 33,
+        "missing": 10,
+        "reasons": {
+          "no fresh ball": 6,
+          "no clear joint sight": 3,
+          "cut before first sample": 1
+        },
+        "complete": 15,
+        "cut": 18,
+        "issued": 7,
+        "physical": 3,
+        "cleanRequestOnly": 2,
+        "ongoing": null,
+        "interacting": 2,
+        "active": 5,
+        "closing": 0,
+        "positive": 0,
+        "adverse": 3,
+        "available": 16,
+        "alreadyScreening": 1,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 0,
+        "carrierOmissions": 22,
+        "carrierChanges": 4,
+        "facing": 19,
+        "travelling": 4,
+        "facingWithoutTravel": 14,
+        "travelWithoutFacing": 0
+      },
+      {
+        "phase": "pass",
+        "rank": 1,
+        "eligible": 24,
+        "seen": 21,
+        "missing": 3,
+        "reasons": {
+          "no fresh measured release": 3
+        },
+        "complete": 16,
+        "cut": 5,
+        "issued": 11,
+        "physical": 3,
+        "cleanRequestOnly": 5,
+        "ongoing": null,
+        "interacting": 0,
+        "active": 11,
+        "closing": 5,
+        "positive": 0,
+        "adverse": 2,
+        "available": 0,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 0,
+        "carrierOmissions": 0,
+        "carrierChanges": 0,
+        "facing": 13,
+        "travelling": 1,
+        "facingWithoutTravel": 9,
+        "travelWithoutFacing": 0
+      },
+      {
+        "phase": "early",
+        "rank": 2,
+        "eligible": 43,
+        "seen": 39,
+        "missing": 4,
+        "reasons": {
+          "no qualifying pre-loss sight": 4
+        },
+        "complete": 16,
+        "cut": 23,
+        "issued": 13,
+        "physical": 2,
+        "cleanRequestOnly": 3,
+        "ongoing": 6,
+        "interacting": 1,
+        "active": 13,
+        "closing": 3,
+        "positive": 0,
+        "adverse": 1,
+        "available": 8,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 2,
+        "carrierOmissions": 24,
+        "carrierChanges": 2,
+        "facing": 27,
+        "travelling": 7,
+        "facingWithoutTravel": 18,
+        "travelWithoutFacing": 0
+      },
+      {
+        "phase": "confirmed",
+        "rank": 2,
+        "eligible": 43,
+        "seen": 33,
+        "missing": 10,
+        "reasons": {
+          "no clear joint sight": 6,
+          "no fresh ball": 2,
+          "cut before first sample": 1,
+          "no fresh carrier": 1
+        },
+        "complete": 12,
+        "cut": 21,
+        "issued": 15,
+        "physical": 7,
+        "cleanRequestOnly": 1,
+        "ongoing": null,
+        "interacting": 0,
+        "active": 13,
+        "closing": 3,
+        "positive": 0,
+        "adverse": 1,
+        "available": 12,
+        "alreadyScreening": 2,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 0,
+        "carrierOmissions": 20,
+        "carrierChanges": 3,
+        "facing": 19,
+        "travelling": 8,
+        "facingWithoutTravel": 12,
+        "travelWithoutFacing": 1
+      },
+      {
+        "phase": "pass",
+        "rank": 2,
+        "eligible": 24,
+        "seen": 23,
+        "missing": 1,
+        "reasons": {
+          "no fresh measured release": 1
+        },
+        "complete": 17,
+        "cut": 6,
+        "issued": 14,
+        "physical": 4,
+        "cleanRequestOnly": 7,
+        "ongoing": null,
+        "interacting": 1,
+        "active": 14,
+        "closing": 4,
+        "positive": 1,
+        "adverse": 0,
+        "available": 0,
+        "alreadyScreening": 0,
+        "newScreens": 0,
+        "cueScreens": 0,
+        "affiliationBetter": 0,
+        "carrierOmissions": 0,
+        "carrierChanges": 0,
+        "facing": 15,
+        "travelling": 3,
+        "facingWithoutTravel": 12,
+        "travelWithoutFacing": 0
+      }
+    ],
+    "responses": [
+      {
+        "key": "advanced/9858200/1",
+        "loss": 21.233333333333334,
+        "tick": 425,
+        "initial": 1.049,
+        "id": "away-8",
+        "rank": 1,
+        "observed": "home-11",
+        "phase": "early",
+        "cue": 411,
+        "ongoing": false,
+        "facing": true,
+        "travelling": false,
+        "prior": "hold",
+        "action": "hold",
+        "revision": 412,
+        "issued": 412,
+        "active": 412,
+        "body": 414,
+        "priorBody": 414,
+        "startGap": 0.765,
+        "gap": 1.079,
+        "held": 0.175,
+        "stopped": 0.218,
+        "fixed": 0.18,
+        "omitted": 0.04,
+        "status": "closer",
+        "affiliation": {
+          "request": 411,
+          "body": null,
+          "affected": false,
+          "distanceGain": -0.0028124551592438873,
+          "laneGain": null
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.05,
+          "changedAt": null
+        },
+        "runnerTouch": null,
+        "partner": {
+          "id": "away-2",
+          "rank": 2,
+          "status": "request only",
+          "at": 411
+        }
+      },
+      {
+        "key": "advanced/9858201/1",
+        "loss": 39.34166666666667,
+        "tick": 787,
+        "initial": 6.119,
+        "id": "away-6",
+        "rank": 1,
+        "observed": "home-9",
+        "phase": "early",
+        "cue": 772,
+        "ongoing": true,
+        "facing": true,
+        "travelling": false,
+        "prior": "support",
+        "action": "support",
+        "revision": 773,
+        "issued": 773,
+        "active": 773,
+        "body": 776,
+        "priorBody": 776,
+        "startGap": 9.368,
+        "gap": 6.998,
+        "held": 0.705,
+        "stopped": 1.085,
+        "fixed": 1.363,
+        "omitted": 0.052,
+        "status": "closer",
+        "affiliation": {
+          "request": 772,
+          "body": 774,
+          "affected": false,
+          "distanceGain": 0.44107466916678906,
+          "laneGain": null
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.05,
+          "changedAt": null
+        },
+        "runnerTouch": 40.58988675800333,
+        "partner": {
+          "id": "away-10",
+          "rank": 2,
+          "status": "body only",
+          "at": 773
+        }
+      },
+      {
+        "key": "advanced/9858200/1",
+        "loss": 40.975,
+        "tick": 820,
+        "initial": 8.564,
+        "id": "away-7",
+        "rank": 2,
+        "observed": "home-10",
+        "phase": "pass",
+        "cue": 848,
+        "ongoing": null,
+        "facing": true,
+        "travelling": false,
+        "prior": "cover",
+        "action": "cover",
+        "revision": 848,
+        "issued": 848,
+        "active": 848,
+        "body": 850,
+        "priorBody": 850,
+        "startGap": 9.734,
+        "gap": 14.048,
+        "held": 0.973,
+        "stopped": 0.281,
+        "fixed": 0.109,
+        "omitted": 0.268,
+        "status": "closer",
+        "affiliation": null,
+        "omitRival": null,
+        "runnerTouch": null,
+        "partner": {
+          "id": "away-6",
+          "rank": 1,
+          "status": "body only",
+          "at": 848
+        }
+      }
+    ],
+    "outcomes": [
+      {
+        "key": "advanced/9858200/1",
+        "runner": "home-6",
+        "tick": 192,
+        "arm": "hold",
+        "first": {
+          "request": 192,
+          "body": 193,
+          "ball": 216,
+          "events": 216
+        },
+        "actual": {
+          "status": "covered",
+          "tick": 213,
+          "contribution": 0.446,
+          "gap": 3.553,
+          "pass": null,
+          "touch": null,
+          "regain": 11.225,
+          "ending": "control",
+          "lastLive": 224
+        },
+        "other": {
+          "status": "censored",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.674,
+          "pass": null,
+          "touch": null,
+          "regain": 11.225,
+          "ending": "control",
+          "lastLive": 224
+        },
+        "delta": null,
+        "clock": 252,
+        "commonEnd": 224
+      },
+      {
+        "key": "advanced/9858200/1",
+        "runner": "home-6",
+        "tick": 192,
+        "arm": "miss",
+        "first": {
+          "body": 193,
+          "ball": 216,
+          "events": 216
+        },
+        "actual": {
+          "status": "covered",
+          "tick": 213,
+          "contribution": 0.446,
+          "gap": 3.553,
+          "pass": null,
+          "touch": null,
+          "regain": 11.225,
+          "ending": "control",
+          "lastLive": 224
+        },
+        "other": {
+          "status": "covered",
+          "tick": 213,
+          "contribution": 0.456,
+          "gap": 3.546,
+          "pass": null,
+          "touch": null,
+          "regain": 11.225,
+          "ending": "control",
+          "lastLive": 224
+        },
+        "delta": 0,
+        "clock": 252,
+        "commonEnd": 224
+      },
+      {
+        "key": "advanced/9858200/-1",
+        "runner": "home-6",
+        "tick": 192,
+        "arm": "hold",
+        "first": {
+          "request": 192,
+          "body": 193,
+          "ball": 215,
+          "events": 215
+        },
+        "actual": {
+          "status": "censored",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.122,
+          "pass": null,
+          "touch": null,
+          "regain": 11.15,
+          "ending": "control",
+          "lastLive": 222
+        },
+        "other": {
+          "status": "censored",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.641,
+          "pass": null,
+          "touch": null,
+          "regain": 11.35,
+          "ending": "control",
+          "lastLive": 226
+        },
+        "delta": null,
+        "clock": 252,
+        "commonEnd": 222
+      },
+      {
+        "key": "advanced/9858200/-1",
+        "runner": "home-6",
+        "tick": 192,
+        "arm": "miss",
+        "first": {
+          "body": 193,
+          "request": 206
+        },
+        "actual": {
+          "status": "censored",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.122,
+          "pass": null,
+          "touch": null,
+          "regain": 11.15,
+          "ending": "control",
+          "lastLive": 222
+        },
+        "other": {
+          "status": "censored",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.367,
+          "pass": null,
+          "touch": null,
+          "regain": 11.15,
+          "ending": "control",
+          "lastLive": 222
+        },
+        "delta": null,
+        "clock": 252,
+        "commonEnd": 222
+      },
+      {
+        "key": "advanced/9858201/1",
+        "runner": "away-10",
+        "tick": 314,
+        "arm": "hold",
+        "first": {
+          "request": 314,
+          "body": 315
+        },
+        "actual": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.186,
+          "pass": 17.061,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 373
+        },
+        "other": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.184,
+          "pass": 17.061,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 373
+        },
+        "delta": null,
+        "clock": 374,
+        "commonEnd": 373
+      },
+      {
+        "key": "advanced/9858201/1",
+        "runner": "away-10",
+        "tick": 314,
+        "arm": "miss",
+        "first": {},
+        "actual": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.186,
+          "pass": 17.061,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 373
+        },
+        "other": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.186,
+          "pass": 17.061,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 373
+        },
+        "delta": null,
+        "clock": 374,
+        "commonEnd": 373
+      },
+      {
+        "key": "advanced/9858201/-1",
+        "runner": "home-8",
+        "tick": 442,
+        "arm": "hold",
+        "first": {
+          "request": 442,
+          "body": 443,
+          "ball": 498,
+          "events": 498
+        },
+        "actual": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 9.137,
+          "pass": null,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 498
+        },
+        "other": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 9.08,
+          "pass": 24.86,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 498
+        },
+        "delta": null,
+        "clock": 498,
+        "commonEnd": 498
+      },
+      {
+        "key": "advanced/9858201/-1",
+        "runner": "home-8",
+        "tick": 442,
+        "arm": "miss",
+        "first": {
+          "body": 443
+        },
+        "actual": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 9.137,
+          "pass": null,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 498
+        },
+        "other": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 9.137,
+          "pass": null,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 498
+        },
+        "delta": null,
+        "clock": 498,
+        "commonEnd": 498
+      },
+      {
+        "key": "advanced/9858203/-1",
+        "runner": "away-6",
+        "tick": 610,
+        "arm": "hold",
+        "first": {
+          "request": 610,
+          "body": 611,
+          "ball": 646,
+          "events": 646
+        },
+        "actual": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.728,
+          "pass": 30.67,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 669
+        },
+        "other": {
+          "status": "covered",
+          "tick": 640,
+          "contribution": 0.403,
+          "gap": 4.201,
+          "pass": 30.67,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 669
+        },
+        "delta": null,
+        "clock": 670,
+        "commonEnd": 669
+      },
+      {
+        "key": "advanced/9858203/-1",
+        "runner": "away-6",
+        "tick": 610,
+        "arm": "miss",
+        "first": {
+          "body": 611,
+          "request": 624
+        },
+        "actual": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.728,
+          "pass": 30.67,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 669
+        },
+        "other": {
+          "status": "miss",
+          "tick": null,
+          "contribution": null,
+          "gap": 5.79,
+          "pass": 30.67,
+          "touch": null,
+          "regain": null,
+          "ending": "full",
+          "lastLive": 669
+        },
+        "delta": null,
+        "clock": 670,
+        "commonEnd": 669
+      }
+    ],
+    "firstFree": [
+      {
+        "key": "advanced/9858200/1",
+        "loss": 9.575,
+        "tick": 192,
+        "initial": 7.505,
+        "id": "home-6",
+        "rank": 1,
+        "observed": "away-8",
+        "phase": "confirmed",
+        "cue": 192,
+        "ongoing": null,
+        "facing": false,
+        "travelling": false,
+        "prior": "cover",
+        "action": "cover",
+        "revision": 192,
+        "issued": null,
+        "active": null,
+        "body": null,
+        "priorBody": null,
+        "startGap": 7.493,
+        "gap": 7.472,
+        "held": 0,
+        "stopped": 0.004,
+        "fixed": -0.064,
+        "omitted": 0,
+        "status": "censored",
+        "affiliation": {
+          "request": 192,
+          "body": null,
+          "affected": false,
+          "distanceGain": -0.0007138987873993585,
+          "laneGain": -0.00008731152865948388
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.05,
+          "changedAt": null
+        },
+        "runnerTouch": null,
+        "partner": {
+          "id": "home-9",
+          "rank": 2,
+          "status": "censored",
+          "at": 192
+        }
+      },
+      {
+        "key": "advanced/9858200/-1",
+        "loss": 9.575,
+        "tick": 192,
+        "initial": 7.503,
+        "id": "home-6",
+        "rank": 1,
+        "observed": "away-8",
+        "phase": "confirmed",
+        "cue": 192,
+        "ongoing": null,
+        "facing": false,
+        "travelling": false,
+        "prior": "cover",
+        "action": "cover",
+        "revision": 192,
+        "issued": null,
+        "active": null,
+        "body": null,
+        "priorBody": null,
+        "startGap": 7.491,
+        "gap": 7.47,
+        "held": 0,
+        "stopped": 0.004,
+        "fixed": -0.065,
+        "omitted": 0,
+        "status": "censored",
+        "affiliation": {
+          "request": 192,
+          "body": null,
+          "affected": false,
+          "distanceGain": -0.0007210472180609884,
+          "laneGain": -0.00008975786666542973
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.05,
+          "changedAt": null
+        },
+        "runnerTouch": null,
+        "partner": {
+          "id": "home-9",
+          "rank": 2,
+          "status": "censored",
+          "at": 193
+        }
+      },
+      {
+        "key": "advanced/9858201/1",
+        "loss": 15.658333333333333,
+        "tick": 314,
+        "initial": 5.347,
+        "id": "away-10",
+        "rank": 1,
+        "observed": "home-9",
+        "phase": "confirmed",
+        "cue": 314,
+        "ongoing": null,
+        "facing": false,
+        "travelling": false,
+        "prior": "cover",
+        "action": "cover",
+        "revision": 314,
+        "issued": null,
+        "active": null,
+        "body": null,
+        "priorBody": null,
+        "startGap": 5.31,
+        "gap": 5.186,
+        "held": -0.002,
+        "stopped": 0.056,
+        "fixed": 0.124,
+        "omitted": 0,
+        "status": "censored",
+        "affiliation": {
+          "request": null,
+          "body": null,
+          "affected": false,
+          "distanceGain": 0,
+          "laneGain": null
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.05,
+          "changedAt": null
+        },
+        "runnerTouch": null,
+        "partner": {
+          "id": "away-3",
+          "rank": 2,
+          "status": "censored",
+          "at": 314
+        }
+      },
+      {
+        "key": "advanced/9858201/-1",
+        "loss": 21.9,
+        "tick": 438,
+        "initial": 8.642,
+        "id": "home-8",
+        "rank": 1,
+        "observed": "away-10",
+        "phase": "confirmed",
+        "cue": 442,
+        "ongoing": null,
+        "facing": true,
+        "travelling": false,
+        "prior": "support",
+        "action": "support",
+        "revision": 442,
+        "issued": null,
+        "active": null,
+        "body": null,
+        "priorBody": null,
+        "startGap": 9.248,
+        "gap": 9.382,
+        "held": -0.007,
+        "stopped": -0.007,
+        "fixed": -0.095,
+        "omitted": 0,
+        "status": "censored",
+        "affiliation": {
+          "request": 443,
+          "body": null,
+          "affected": false,
+          "distanceGain": -0.004837805984776011,
+          "laneGain": -0.006337188559307982
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.05,
+          "changedAt": null
+        },
+        "runnerTouch": null,
+        "partner": {
+          "id": "home-2",
+          "rank": 2,
+          "status": "no clear joint sight"
+        }
+      },
+      {
+        "key": "advanced/9858203/-1",
+        "loss": 30.475,
+        "tick": 610,
+        "initial": 6.213,
+        "id": "away-6",
+        "rank": 1,
+        "observed": "home-8",
+        "phase": "confirmed",
+        "cue": 610,
+        "ongoing": null,
+        "facing": false,
+        "travelling": false,
+        "prior": "cover",
+        "action": "cover",
+        "revision": 610,
+        "issued": null,
+        "active": null,
+        "body": null,
+        "priorBody": 612,
+        "startGap": 6.149,
+        "gap": 6.144,
+        "held": -0.049,
+        "stopped": -0.045,
+        "fixed": 0.111,
+        "omitted": -0.013,
+        "status": "censored",
+        "affiliation": {
+          "request": 610,
+          "body": 612,
+          "affected": false,
+          "distanceGain": -0.09941902350589427,
+          "laneGain": null
+        },
+        "omitRival": {
+          "isolated": true,
+          "maskedAge": 0.05,
+          "changedAt": null
+        },
+        "runnerTouch": null,
+        "partner": {
+          "id": "away-3",
+          "rank": 2,
+          "status": "censored",
+          "at": 612
+        }
+      }
+    ],
+    "unavailable": [
+      "advanced/9858202/1",
+      "advanced/9858202/-1",
+      "advanced/9858203/1"
+    ],
+    "byArm": {
+      "hold": {
+        "n": 5,
+        "actual": {
+          "entries": {
+            "covered": 1,
+            "censored": 1,
+            "miss": 3
+          },
+          "touches": 0,
+          "regains": 2
+        },
+        "other": {
+          "entries": {
+            "censored": 2,
+            "miss": 2,
+            "covered": 1
+          },
+          "touches": 0,
+          "regains": 2
+        },
+        "changed": {
+          "request": 5,
+          "body": 5,
+          "ball": 4,
+          "events": 4
+        }
+      },
+      "miss": {
+        "n": 5,
+        "actual": {
+          "entries": {
+            "covered": 1,
+            "censored": 1,
+            "miss": 3
+          },
+          "touches": 0,
+          "regains": 2
+        },
+        "other": {
+          "entries": {
+            "covered": 1,
+            "censored": 1,
+            "miss": 3
+          },
+          "touches": 0,
+          "regains": 2
+        },
+        "changed": {
+          "request": 2,
+          "body": 4,
+          "ball": 1,
+          "events": 1
+        }
+      }
+    }
+  }
+}

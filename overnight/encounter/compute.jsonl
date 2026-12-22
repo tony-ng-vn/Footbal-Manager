@@ -1,0 +1,137 @@
+{"utc": "2026-12-22T07:20:30Z", "cmd": ["python3", "$PHASE1/encounter/check.py", "start"], "wall": 0.782856, "cpu": 0.193923, "charge": 0.782856, "exit": 1}
+{"utc": "2026-12-22T07:20:48Z", "cmd": ["python3", "$PHASE1/encounter/check.py", "start"], "wall": 0.805073, "cpu": 0.248715, "charge": 0.805073, "exit": 0}
+{"utc": "2026-12-22T07:22:49Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/baseline.mjs", "--pre"], "wall": 0.470091, "cpu": 0.437836, "charge": 0.470091, "exit": 0}
+{"utc": "2026-12-22T07:23:32Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.021338, "cpu": 0.018301, "charge": 0.021338, "exit": 0}
+{"utc": "2026-12-22T07:23:32Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--test", "--test-isolation=none", "--test-concurrency=1", "research/phase1/encounter/encounter.test.mjs"], "wall": 0.127033, "cpu": 0.139813, "charge": 0.139813, "exit": 1}
+{"utc": "2026-12-22T07:24:11Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/baseline.mjs"], "wall": 0.428219, "cpu": 0.450131, "charge": 0.450131, "exit": 0}
+{"utc": "2026-12-22T07:25:44Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--test", "--test-concurrency=1", "--test-isolation=none", "research/phase1/encounter/encounter.test.mjs"], "wall": 0.304755, "cpu": 0.299356, "charge": 0.304755, "exit": 0}
+{"utc": "2026-12-22T07:26:24Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/baseline.mjs"], "wall": 0.481768, "cpu": 0.472563, "charge": 0.481768, "exit": 0}
+{"utc": "2026-12-22T07:26:54Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/probe.mjs", "$PHASE1/encounter/round1.json"], "wall": 0.373855, "cpu": 0.384849, "charge": 0.384849, "exit": 0}
+{"utc": "2026-12-22T07:27:09Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.035924, "cpu": 0.017802, "charge": 0.035924, "exit": 0}
+{"utc": "2026-12-22T07:27:09Z", "cmd": ["python3", "-"], "wall": 0.024195, "cpu": 0.015614, "charge": 0.024195, "exit": 0}
+{"utc": "2026-12-22T07:27:31Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/turn.mjs", "$PHASE1/encounter/round2.json"], "wall": 1.342635, "cpu": 1.310316, "charge": 1.342635, "exit": 0}
+{"utc": "2026-12-22T07:27:39Z", "cmd": ["python3", "-"], "wall": 0.044273, "cpu": 0.02009, "charge": 0.044273, "exit": 0}
+{"utc": "2026-12-22T07:28:06Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.038841, "cpu": 0.019773, "charge": 0.038841, "exit": 0}
+{"utc": "2026-12-22T07:28:45Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/audit.mjs", "$PHASE1/timing/frozen", "$PHASE1/encounter/historical.json"], "wall": 0.200965, "cpu": 0.154919, "charge": 0.200965, "exit": 0}
+{"utc": "2026-12-22T07:28:46Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--test", "--test-concurrency=1", "--test-isolation=none", "research/phase1/encounter/encounter.test.mjs"], "wall": 0.312411, "cpu": 0.315295, "charge": 0.315295, "exit": 0}
+{"utc": "2026-12-22T07:28:52Z", "cmd": ["python3", "-"], "wall": 0.02415, "cpu": 0.017854, "charge": 0.02415, "exit": 0}
+{"utc": "2026-12-22T07:29:28Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/resolution.mjs", "$PHASE1/encounter/round3.json"], "wall": 1.426739, "cpu": 1.399602, "charge": 1.426739, "exit": 0}
+{"utc": "2026-12-22T07:30:14Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.02356, "cpu": 0.018443, "charge": 0.02356, "exit": 0}
+{"utc": "2026-12-22T07:30:32Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/early.mjs", "$PHASE1/encounter/round4.json.gz"], "wall": 1.091959, "cpu": 1.097171, "charge": 1.097171, "exit": 0}
+{"utc": "2026-12-22T07:31:04Z", "cmd": ["python3", "-"], "wall": 0.042373, "cpu": 0.022491, "charge": 0.042373, "exit": 0}
+{"utc": "2026-12-22T07:31:04Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.023734, "cpu": 0.017855, "charge": 0.023734, "exit": 0}
+{"utc": "2026-12-22T07:31:04Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--input-type=module", "-"], "wall": 0.249994, "cpu": 0.177549, "charge": 0.249994, "exit": 0}
+{"utc": "2026-12-22T07:31:24Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/response.mjs", "$PHASE1/encounter/round5.json.gz"], "wall": 1.57748, "cpu": 1.56281, "charge": 1.57748, "exit": 0}
+{"utc": "2026-12-22T07:31:36Z", "cmd": ["python3", "-"], "wall": 0.035154, "cpu": 0.024973, "charge": 0.035154, "exit": 0}
+{"utc": "2026-12-22T07:32:22Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.023233, "cpu": 0.018115, "charge": 0.023233, "exit": 0}
+{"utc": "2026-12-22T07:33:14Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--input-type=module", "-"], "wall": 0.252815, "cpu": 0.240329, "charge": 0.252815, "exit": 0}
+{"utc": "2026-12-22T07:33:44Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/causal.mjs", "$PHASE1/encounter/round6.json.gz"], "wall": 3.357702, "cpu": 3.373044, "charge": 3.373044, "exit": 0}
+{"utc": "2026-12-22T07:33:54Z", "cmd": ["python3", "-"], "wall": 0.045051, "cpu": 0.032551, "charge": 0.045051, "exit": 0}
+{"utc": "2026-12-22T07:33:54Z", "cmd": ["python3", "$PHASE1/encounter/check.py"], "wall": 0.605913, "cpu": 0.104631, "charge": 0.605913, "exit": 0}
+{"utc": "2026-12-22T07:34:39Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.024087, "cpu": 0.018429, "charge": 0.024087, "exit": 0}
+{"utc": "2026-12-22T07:34:40Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/opening.mjs", "$PHASE1/encounter/round7.json.gz"], "wall": 0.931396, "cpu": 0.923912, "charge": 0.931396, "exit": 0}
+{"utc": "2026-12-22T07:35:15Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.022854, "cpu": 0.01907, "charge": 0.022854, "exit": 0}
+{"utc": "2026-12-22T07:35:15Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/full-view.mjs", "$PHASE1/encounter/round8.json.gz"], "wall": 6.152093, "cpu": 6.154047, "charge": 6.154047, "exit": 0}
+{"utc": "2026-12-22T07:35:29Z", "cmd": ["python3", "-"], "wall": 0.040795, "cpu": 0.035931, "charge": 0.040795, "exit": 0}
+{"utc": "2026-12-22T07:35:51Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.023279, "cpu": 0.017871, "charge": 0.023279, "exit": 0}
+{"utc": "2026-12-22T07:37:08Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/baseline.mjs"], "wall": 0.470718, "cpu": 0.440002, "charge": 0.470718, "exit": 0}
+{"utc": "2026-12-22T07:40:20Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/study.mjs", "dev", "$PHASE1/encounter/dev"], "wall": 0.770758, "cpu": 0.757719, "charge": 0.770758, "exit": 1}
+{"utc": "2026-12-22T07:40:43Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/diagnose.mjs"], "wall": 1.832897, "cpu": 1.835972, "charge": 1.835972, "exit": 0}
+{"utc": "2026-12-22T07:40:55Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--test", "--test-concurrency=1", "--test-isolation=none", "--test-name-pattern=separating sweep", "research/phase1/encounter/encounter.test.mjs"], "wall": 0.25304, "cpu": 0.219197, "charge": 0.25304, "exit": 1}
+{"utc": "2026-12-22T07:41:27Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--test", "--test-concurrency=1", "--test-isolation=none", "research/phase1/encounter/encounter.test.mjs"], "wall": 0.359216, "cpu": 0.366296, "charge": 0.366296, "exit": 0}
+{"utc": "2026-12-22T07:41:28Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/study.mjs", "dev", "$PHASE1/encounter/dev"], "wall": 3.127674, "cpu": 3.143807, "charge": 3.143807, "exit": 0}
+{"utc": "2026-12-22T07:41:55Z", "cmd": ["python3", "-"], "wall": 0.041649, "cpu": 0.028287, "charge": 0.041649, "exit": 0}
+{"utc": "2026-12-22T07:41:56Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.023985, "cpu": 0.018093, "charge": 0.023985, "exit": 0}
+{"utc": "2026-12-22T07:43:28Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/limbs.mjs"], "wall": 0.728135, "cpu": 0.72416, "charge": 0.728135, "exit": 0}
+{"utc": "2026-12-22T07:44:51Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/witness.mjs"], "wall": 0.140105, "cpu": 0.145857, "charge": 0.145857, "exit": 1}
+{"utc": "2026-12-22T07:45:03Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/witness.mjs"], "wall": 0.427487, "cpu": 0.418217, "charge": 0.427487, "exit": 0}
+{"utc": "2026-12-22T07:46:26Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.024043, "cpu": 0.019359, "charge": 0.024043, "exit": 0}
+{"utc": "2026-12-22T07:47:31Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/lanes.mjs", "$PHASE1/encounter/round11.json"], "wall": 1.365164, "cpu": 1.385649, "charge": 1.385649, "exit": 0}
+{"utc": "2026-12-22T07:47:57Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.023264, "cpu": 0.018524, "charge": 0.023264, "exit": 0}
+{"utc": "2026-12-22T07:47:57Z", "cmd": ["python3", "$PHASE1/encounter/check.py"], "wall": 0.60071, "cpu": 0.09923, "charge": 0.60071, "exit": 0}
+{"utc": "2026-12-22T07:47:58Z", "cmd": ["python3", "-"], "wall": 0.024062, "cpu": 0.016473, "charge": 0.024062, "exit": 0}
+{"utc": "2026-12-22T07:49:00Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/study.mjs", "pilot", "$PHASE1/encounter/pilot"], "wall": 5.173205, "cpu": 5.192762, "charge": 5.192762, "exit": 0}
+{"utc": "2026-12-22T07:49:13Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/study.mjs", "stress", "$PHASE1/encounter/pilot"], "wall": 5.3108, "cpu": 5.312378, "charge": 5.312378, "exit": 0}
+{"utc": "2026-12-22T07:49:37Z", "cmd": ["python3", "-"], "wall": 0.04792, "cpu": 0.040099, "charge": 0.04792, "exit": 0}
+{"utc": "2026-12-22T07:49:46Z", "cmd": ["python3", "-"], "wall": 0.042104, "cpu": 0.028389, "charge": 0.042104, "exit": 0}
+{"utc": "2026-12-22T07:50:48Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.023016, "cpu": 0.019346, "charge": 0.023016, "exit": 0}
+{"utc": "2026-12-22T07:51:30Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/body-check.mjs", "$PHASE1/encounter/round13.json"], "wall": 1.735145, "cpu": 1.768051, "charge": 1.768051, "exit": 0}
+{"utc": "2026-12-22T07:52:51Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--test", "--test-concurrency=1", "--test-isolation=none", "research/phase1/encounter/encounter.test.mjs"], "wall": 0.95526, "cpu": 0.882471, "charge": 0.95526, "exit": 0}
+{"utc": "2026-12-22T07:56:37Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.023159, "cpu": 0.01766, "charge": 0.023159, "exit": 0}
+{"utc": "2026-12-22T07:57:17Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--test", "--test-concurrency=1", "--test-isolation=none", "research/phase1/encounter/replay.test.mjs"], "wall": 0.074358, "cpu": 0.051758, "charge": 0.074358, "exit": 1}
+{"utc": "2026-12-22T07:58:43Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--test", "--test-concurrency=1", "--test-isolation=none", "research/phase1/encounter/replay.test.mjs"], "wall": 0.598117, "cpu": 0.595474, "charge": 0.598117, "exit": 0}
+{"utc": "2026-12-22T07:58:48Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/export.mjs", "$PHASE1/encounter/replay"], "wall": 1.479433, "cpu": 1.482722, "charge": 1.482722, "exit": 0}
+{"utc": "2026-12-22T07:59:12Z", "cmd": ["python3", "$PHASE1/encounter/check.py"], "wall": 0.594094, "cpu": 0.102099, "charge": 0.594094, "exit": 0}
+{"utc": "2026-12-22T07:59:39Z", "cmd": ["python3", "-"], "wall": 0.071884, "cpu": 0.043323, "charge": 0.071884, "exit": 0}
+{"utc": "2026-12-22T07:59:47Z", "cmd": ["python3", "-"], "wall": 0.048139, "cpu": 0.03996, "charge": 0.048139, "exit": 0}
+{"utc": "2026-12-22T08:00:09Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.047072, "cpu": 0.020032, "charge": 0.047072, "exit": 0}
+{"utc": "2026-12-22T08:00:09Z", "cmd": ["python3", "-"], "wall": 0.041017, "cpu": 0.027933, "charge": 0.041017, "exit": 0}
+{"utc": "2026-12-22T08:00:14Z", "cmd": ["python3", "-"], "wall": 0.023361, "cpu": 0.01595, "charge": 0.023361, "exit": 0}
+{"utc": "2026-12-22T08:00:47Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/late.mjs", "$PHASE1/encounter/round15.json.gz"], "wall": 4.302403, "cpu": 4.343929, "charge": 4.343929, "exit": 0}
+{"utc": "2026-12-22T08:01:00Z", "cmd": ["python3", "-"], "wall": 0.041757, "cpu": 0.02622, "charge": 0.041757, "exit": 0}
+{"utc": "2026-12-22T08:01:08Z", "cmd": ["python3", "-"], "wall": 0.041465, "cpu": 0.026475, "charge": 0.041465, "exit": 0}
+{"utc": "2026-12-22T08:01:26Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--test", "--test-concurrency=1", "--test-isolation=none", "--test-name-pattern=refined cutoff", "research/phase1/encounter/encounter.test.mjs"], "wall": 0.308252, "cpu": 0.331654, "charge": 0.331654, "exit": 1}
+{"utc": "2026-12-22T08:01:53Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--test", "--test-concurrency=1", "--test-isolation=none", "research/phase1/encounter/encounter.test.mjs", "research/phase1/encounter/replay.test.mjs"], "wall": 1.170119, "cpu": 1.164091, "charge": 1.170119, "exit": 0}
+{"utc": "2026-12-22T08:02:11Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.024059, "cpu": 0.01782, "charge": 0.024059, "exit": 0}
+{"utc": "2026-12-22T08:02:11Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/late.mjs", "$PHASE1/encounter/round16.json.gz"], "wall": 4.130595, "cpu": 4.122524, "charge": 4.130595, "exit": 0}
+{"utc": "2026-12-22T08:02:29Z", "cmd": ["python3", "$PHASE1/encounter/compare.py"], "wall": 0.046006, "cpu": 0.039432, "charge": 0.046006, "exit": 0}
+{"utc": "2026-12-22T08:03:46Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.043346, "cpu": 0.019025, "charge": 0.043346, "exit": 0}
+{"utc": "2026-12-22T08:04:13Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/deadline.mjs", "$PHASE1/encounter/deadline.json", "$PHASE1/encounter/replay/clips.jsonl.gz"], "wall": 0.423318, "cpu": 0.433757, "charge": 0.433757, "exit": 0}
+{"utc": "2026-12-22T08:04:18Z", "cmd": ["python3", "-"], "wall": 0.022608, "cpu": 0.015458, "charge": 0.022608, "exit": 0}
+{"utc": "2026-12-22T08:04:48Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.024132, "cpu": 0.018864, "charge": 0.024132, "exit": 0}
+{"utc": "2026-12-22T08:06:07Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--test", "--test-concurrency=1", "--test-isolation=none", "research/phase1/encounter/encounter.test.mjs", "research/phase1/encounter/replay.test.mjs", "research/phase1/timing/timing.test.mjs", "research/phase1/feet/feet.test.mjs", "research/phase1/feet/export.test.mjs", "tests/body.test.ts", "tests/small-movement.test.ts"], "wall": 2.258919, "cpu": 2.219965, "charge": 2.258919, "exit": 0}
+{"utc": "2026-12-22T08:06:16Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/baseline.mjs"], "wall": 0.477857, "cpu": 0.453182, "charge": 0.477857, "exit": 0}
+{"utc": "2026-12-22T08:06:36Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/export.mjs", "$PHASE1/encounter/replay-next"], "wall": 1.845031, "cpu": 1.84858, "charge": 1.84858, "exit": 0}
+{"utc": "2026-12-22T08:06:56Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/archive.mjs"], "wall": 0.858095, "cpu": 0.829528, "charge": 0.858095, "exit": 0}
+{"utc": "2026-12-22T08:07:51Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/study.mjs", "pilot", "$PHASE1/encounter/rechecked"], "wall": 5.319127, "cpu": 5.331844, "charge": 5.331844, "exit": 0}
+{"utc": "2026-12-22T08:08:41Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/verify-data.mjs", "pilot", "$PHASE1/encounter/rechecked"], "wall": 0.204547, "cpu": 0.212168, "charge": 0.212168, "exit": 0}
+{"utc": "2026-12-22T08:08:41Z", "cmd": ["python3", "-"], "wall": 0.082619, "cpu": 0.045302, "charge": 0.082619, "exit": 0}
+{"utc": "2026-12-22T08:09:26Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.024191, "cpu": 0.017974, "charge": 0.024191, "exit": 0}
+{"utc": "2026-12-22T08:09:26Z", "cmd": ["python3", "$PHASE1/encounter/check.py"], "wall": 0.526903, "cpu": 0.099218, "charge": 0.526903, "exit": 0}
+{"utc": "2026-12-22T08:09:44Z", "cmd": ["python3", "$PHASE1/encounter/freeze.py", "--seal"], "wall": 0.086281, "cpu": 0.066585, "charge": 0.086281, "exit": 0}
+{"utc": "2026-12-22T08:09:48Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/study.mjs", "validation", "$PHASE1/encounter/frozen"], "wall": 9.009298, "cpu": 9.008631, "charge": 9.009298, "exit": 0}
+{"utc": "2026-12-22T08:10:09Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/study.mjs", "broad", "$PHASE1/encounter/frozen"], "wall": 9.139796, "cpu": 9.138999, "charge": 9.139796, "exit": 0}
+{"utc": "2026-12-22T08:10:22Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/study.mjs", "return", "$PHASE1/encounter/frozen"], "wall": 2.562888, "cpu": 2.576936, "charge": 2.576936, "exit": 0}
+{"utc": "2026-12-22T08:10:30Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/study.mjs", "open", "$PHASE1/encounter/frozen"], "wall": 1.631237, "cpu": 1.621784, "charge": 1.631237, "exit": 0}
+{"utc": "2026-12-22T08:10:37Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/verify-data.mjs", "validation", "$PHASE1/encounter/frozen", "--repeat"], "wall": 9.672752, "cpu": 9.681397, "charge": 9.681397, "exit": 0}
+{"utc": "2026-12-22T08:10:52Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/verify-data.mjs", "broad", "$PHASE1/encounter/frozen", "--repeat"], "wall": 9.440126, "cpu": 9.461601, "charge": 9.461601, "exit": 0}
+{"utc": "2026-12-22T08:11:11Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/verify-data.mjs", "return", "$PHASE1/encounter/frozen", "--repeat"], "wall": 2.650018, "cpu": 2.627062, "charge": 2.650018, "exit": 0}
+{"utc": "2026-12-22T08:11:18Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/verify-data.mjs", "open", "$PHASE1/encounter/frozen", "--repeat"], "wall": 1.631073, "cpu": 1.627215, "charge": 1.631073, "exit": 0}
+{"utc": "2026-12-22T08:11:20Z", "cmd": ["python3", "$PHASE1/encounter/inspect.py.txt"], "wall": 0.128296, "cpu": 0.074141, "charge": 0.128296, "exit": 0}
+{"utc": "2026-12-22T08:12:58Z", "cmd": ["python3", "$PHASE1/encounter/report.py"], "wall": 0.078214, "cpu": 0.057882, "charge": 0.078214, "exit": 1}
+{"utc": "2026-12-22T08:13:06Z", "cmd": ["python3", "$PHASE1/encounter/report.py"], "wall": 0.309129, "cpu": 0.284765, "charge": 0.309129, "exit": 0}
+{"utc": "2026-12-22T08:13:53Z", "cmd": ["python3", "-"], "wall": 0.082599, "cpu": 0.06983, "charge": 0.082599, "exit": 0}
+{"utc": "2026-12-22T08:14:47Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.023152, "cpu": 0.018249, "charge": 0.023152, "exit": 0}
+{"utc": "2026-12-22T08:15:38Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/skin-audit.mjs"], "wall": 2.371172, "cpu": 2.366575, "charge": 2.371172, "exit": 0}
+{"utc": "2026-12-22T08:16:24Z", "cmd": ["python3", "$PHASE1/encounter/package.py"], "wall": 0.991828, "cpu": 0.846613, "charge": 0.991828, "exit": 0}
+{"utc": "2026-12-22T08:16:43Z", "cmd": ["python3", "-"], "wall": 0.14607, "cpu": 0.111232, "charge": 0.14607, "exit": 0}
+{"utc": "2026-12-22T08:17:08Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/examples.mjs"], "wall": 1.139894, "cpu": 1.108511, "charge": 1.139894, "exit": 0}
+{"utc": "2026-12-22T08:17:38Z", "cmd": ["python3", "-"], "wall": 0.082275, "cpu": 0.069723, "charge": 0.082275, "exit": 0}
+{"utc": "2026-12-22T08:18:31Z", "cmd": ["python3", "$PHASE1/encounter/independent.py"], "wall": 0.640781, "cpu": 0.595199, "charge": 0.640781, "exit": 0}
+{"utc": "2026-12-22T08:19:14Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/replay-proof.mjs"], "wall": 0.663266, "cpu": 0.656947, "charge": 0.663266, "exit": 0}
+{"utc": "2026-12-22T08:19:38Z", "cmd": ["python3", "-"], "wall": 0.023571, "cpu": 0.020409, "charge": 0.023571, "exit": 0}
+{"utc": "2026-12-22T08:19:57Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.023152, "cpu": 0.019763, "charge": 0.023152, "exit": 0}
+{"utc": "2026-12-22T08:21:20Z", "cmd": ["python3", "-"], "wall": 0.082424, "cpu": 0.058779, "charge": 0.082424, "exit": 0}
+{"utc": "2026-12-22T08:22:46Z", "cmd": ["python3", "$PHASE1/encounter/measurements.py"], "wall": 0.045257, "cpu": 0.022675, "charge": 0.045257, "exit": 0}
+{"utc": "2026-12-22T08:22:55Z", "cmd": ["python3", "-"], "wall": 0.047994, "cpu": 0.041131, "charge": 0.047994, "exit": 0}
+{"utc": "2026-12-22T08:23:26Z", "cmd": ["python3", "$PHASE1/encounter/fault-map.py"], "wall": 0.082112, "cpu": 0.074599, "charge": 0.082112, "exit": 0}
+{"utc": "2026-12-22T08:23:26Z", "cmd": ["python3", "-"], "wall": 0.036848, "cpu": 0.020089, "charge": 0.036848, "exit": 0}
+{"utc": "2026-12-22T08:23:39Z", "cmd": ["python3", "-"], "wall": 0.081364, "cpu": 0.037374, "charge": 0.081364, "exit": 0}
+{"utc": "2026-12-22T08:24:04Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/examples.mjs", "--residual"], "wall": 0.812381, "cpu": 0.829165, "charge": 0.829165, "exit": 0}
+{"utc": "2026-12-22T08:24:05Z", "cmd": ["python3", "$PHASE1/encounter/measurements.py"], "wall": 0.02415, "cpu": 0.020835, "charge": 0.02415, "exit": 0}
+{"utc": "2026-12-22T08:24:10Z", "cmd": ["python3", "$PHASE1/encounter/independent.py"], "wall": 0.724588, "cpu": 0.717952, "charge": 0.724588, "exit": 0}
+{"utc": "2026-12-22T08:24:11Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$PHASE1/encounter/replay-proof.mjs"], "wall": 0.723136, "cpu": 0.705953, "charge": 0.723136, "exit": 0}
+{"utc": "2026-12-22T08:24:44Z", "cmd": ["python3", "$PHASE1/encounter/solver-witness.py"], "wall": 0.082255, "cpu": 0.078262, "charge": 0.082255, "exit": 0}
+{"utc": "2026-12-22T08:25:54Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--input-type=module", "-e", "import {REVISION} from \"three\"; console.log(process.version,process.platform,process.arch,\"Three r\"+REVISION)"], "wall": 0.137429, "cpu": 0.0678, "charge": 0.137429, "exit": 0}
+{"utc": "2026-12-22T08:25:54Z", "cmd": ["python3", "$PHASE1/encounter/check.py"], "wall": 0.61808, "cpu": 0.101569, "charge": 0.61808, "exit": 0}
+{"utc": "2026-12-22T08:26:44Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "--test", "--test-concurrency=1", "--test-isolation=none", "research/phase1/encounter/encounter.test.mjs", "research/phase1/encounter/replay.test.mjs", "research/phase1/timing/timing.test.mjs", "research/phase1/feet/feet.test.mjs", "research/phase1/feet/export.test.mjs", "tests/body.test.ts", "tests/small-movement.test.ts", "tests/motion.test.ts", "tests/strike.test.ts", "tests/footballer.test.ts", "tests/ball-replay.test.ts"], "wall": 2.16657, "cpu": 2.168607, "charge": 2.168607, "exit": 0}
+{"utc": "2026-12-22T08:26:46Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "$REPO/node_modules/typescript/bin/tsc", "--noEmit", "--skipLibCheck", "--strict", "--allowImportingTsExtensions", "--moduleResolution", "bundler", "--module", "esnext", "--target", "es2023", "--erasableSyntaxOnly", "--types", "node", "--typeRoots", "$REPO/node_modules/@types", "src/body/controller.ts"], "wall": 0.71012, "cpu": 0.619079, "charge": 0.71012, "exit": 0}
+{"utc": "2026-12-22T08:26:58Z", "cmd": ["python3", "-"], "wall": 0.023977, "cpu": 0.017773, "charge": 0.023977, "exit": 0}
+{"utc": "2026-12-22T08:27:28Z", "cmd": ["python3", "$PHASE1/encounter/append.py"], "wall": 0.024171, "cpu": 0.01832, "charge": 0.024171, "exit": 0}
+{"utc": "2026-12-22T08:29:55Z", "cmd": ["python3", "$PHASE1/encounter/freeze.py"], "wall": 0.083868, "cpu": 0.063681, "charge": 0.083868, "exit": 0}
+{"utc": "2026-12-22T08:29:55Z", "cmd": ["python3", "$PHASE1/encounter/package.py", "--verify"], "wall": 1.000488, "cpu": 0.836049, "charge": 1.000488, "exit": 0}
+{"utc": "2026-12-22T08:30:45Z", "cmd": ["node", "--single-threaded", "--import", "$PHASE1/encounter/local.mjs", "research/phase1/encounter/deadline.mjs", "$PHASE1/encounter/deadline-verified.json", "$PHASE1/encounter/replay/clips.jsonl.gz"], "wall": 0.435997, "cpu": 0.451551, "charge": 0.451551, "exit": 0}
+{"utc": "2026-12-22T08:31:52Z", "cmd": ["python3", "$PHASE1/encounter/check-handoff.py"], "wall": 0.680031, "cpu": 0.619818, "charge": 0.680031, "exit": 0}
+{"utc": "2026-12-22T08:32:49Z", "cmd": ["python3", "$PHASE1/encounter/measurements.py"], "wall": 0.045035, "cpu": 0.02276, "charge": 0.045035, "exit": 0}
+{"utc": "2026-12-22T08:32:49Z", "cmd": ["python3", "$PHASE1/encounter/check.py"], "wall": 0.653586, "cpu": 0.103588, "charge": 0.653586, "exit": 0}
+{"utc": "2026-12-22T08:33:30Z", "cmd": ["python3", "$PHASE1/encounter/check-handoff.py", "--save"], "wall": 0.703285, "cpu": 0.632818, "charge": 0.703285, "exit": 0}

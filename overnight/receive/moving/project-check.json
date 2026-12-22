@@ -1,0 +1,13 @@
+{
+  "extends": "$EXPERIMENT_CHECKOUT/tsconfig.json",
+  "compilerOptions": {
+    "typeRoots": ["$REPO/node_modules/@types","$REPO/node_modules"],
+    "paths": {
+      "three": ["$REPO/node_modules/@types/three/index.d.ts"],
+      "three/addons/*": ["$REPO/node_modules/@types/three/examples/jsm/*"],
+      "meshoptimizer/simplifier": ["$REPO/node_modules/meshoptimizer/meshopt_simplifier.d.ts"],
+      "@mujoco/mujoco": ["$REPO/node_modules/@mujoco/mujoco/mujoco.d.ts"],
+      "mp4box": ["$REPO/node_modules/mp4box/dist/mp4box.all.d.mts"]
+    }
+  }
+}

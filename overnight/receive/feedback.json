@@ -1,0 +1,50 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "A diagnostic control may coexist with a lost follow-up while closing pressure arrives.",
+    "change": "Measure the original brain and real contacts, no runtime edits.",
+    "command": "node search.mjs and node detail.mjs 9862003 -1 close 0 in the exchange folder, invoked from the checkout with the shared wrapper. The early panel was an exploratory clearance check.",
+    "inputs": "9862000-9862031, home, both approach angles, 64 close and 64 distant starts plus an early-marker geometry smoke check.",
+    "outcome": "Close: 62 receives, 52 later active strikes, 23 moving chains. Distant: 49 receives, 26 later active strikes, 13 moving chains. No treatment so zero rescues or losses. The exploratory early marker could delay kickoff and gave zero moving chains. On close 9862003 angle -1, home-7 received at tick 22 substep 0 fraction .473694, speed 2.865 m/s. Ball left at 1.901 m/s. Seven hold requests on ticks 23-29 drove the runner to rest by tick 30. Control at 1.800 s, competing touch by away-4 at 1.838176 s, no purposeful second. On 9862002 the later pass DID fire at 1.600 s after the passive burst, speed 1.020 m/s.",
+    "feedback": "The justTouched guard stops even a receiver whose foot did not swing. An away touch after a control label is still a loss. Start early pressure farther from halfway, keep distant and absent rivals separate.",
+    "decision": "Reproduce the blanket hold under the moving-reception switch before implementing it.",
+    "next": "Reuse the existing follow target after a felt, unpowered reception instead of stopping on a fresh, reachable moving ball.",
+    "recordedUtc": "2026-12-22T05:33:59.733783+00:00"
+  },
+  {
+    "round": 1,
+    "hypothesis": "Following the first touch on a recent, unswung receiving step will prevent the blanket stop and allow a second strike.",
+    "change": "Use follow with the short touch horizon during recovery for a freshly seen ball below running speed. Keep the original default off.",
+    "command": "round1.patch. node research/phase1/receive/study.ts 9862000 32 close,free,alone,long --rows (r1.json).",
+    "inputs": "32 seeds, two teams, two approaches, four contexts, 512 paired 3v3 openings. A 3v0 attempt failed before results because the next restart has no taker. All three autonomous rivals start in the far corner in the alone control instead.",
+    "outcome": "The red stop test now passes. All launches and first events matched. Close moving chains fell 46 to 44 of 128, 2 rescues and 4 losses. Seconds 104 to 102. Negative approach 34 to 32, positive 12 to 12. Each team lost one net. Distant marker 26 to 22 (+2/-6). Isolated 40 to 40 (+0/-0), minimum opponent gap at contact 17.36 m. Overhit 0 to 0 with no runner contacts. Close holds fell from 1.84 to .44 per attempt, mean travel rose 2.097 to 2.105 m.",
+    "feedback": "9862003 no longer stopped but still lost at 1.835 s. 9862005 used the last blended sighting of 5.83 m/s to follow a ball that had already slowed. That delayed the pass and cost an existing success. Earlier motion alone was insufficient.",
+    "decision": "Reject unconditional follow-through.",
+    "next": "After a felt unswung receipt, let a fresh, playable ball return to the existing choice and moving-touch path instead of always chasing.",
+    "recordedUtc": "2026-12-22T05:37:24.771811+00:00"
+  },
+  {
+    "round": 2,
+    "hypothesis": "A controllable, newly sighted ball can go back to the existing moving-touch approach immediately.",
+    "change": "Replace the temporary forced follow target with an exemption from post-contact hold after a receive when the observed ball is at most 3 m/s and no spent swing needs recovery.",
+    "command": "round2.patch. node research/phase1/receive/study.ts 9862000 32 close,free,alone,long --rows (r2.json).",
+    "inputs": "The same 512 matched 3v3 starts as round 1.",
+    "outcome": "Close moving chains 46 to 44 (+0/-2), each team 23 to 22. Negative approach 34 to 32, positive 12 to 12. Active seconds 104 to 102. Stronger progress check 28 to 30. Distant 26 to 26 (+4/-4), alone 40 to 40 (+0/-0), long 0 to 0. Close delay among successful seconds fell .285 to .278 s, travel 2.097 to 2.099 m. The original stop persists at tick 30, so the new regression remains red for this variant.",
+    "feedback": "9862003 chose a pass at tick 24. The first request itself cleared receiving memory before a powered strike. Five more holds cancelled preparation even though the foot was not spent. Requests and strikes are distinct.",
+    "decision": "Reject. Preserve that distinction explicitly in the next trial.",
+    "next": "Keep the receiving context during tactile feedback until a swing actually needs recovery, independent of merely requesting power.",
+    "recordedUtc": "2026-12-22T05:37:56.672415+00:00"
+  },
+  {
+    "round": 3,
+    "hypothesis": "A request to swing should not erase the player's knowledge of an unspent receiving foot.",
+    "change": "End reception memory when the swing is actually spent, the sensation ends or the restart changes, instead of on a request.",
+    "command": "round3.patch. node research/phase1/receive/study.ts 9862000 32 close,free,alone,long --rows (r3.json).",
+    "inputs": "Identical 512 paired 3v3 openings.",
+    "outcome": "Close moving chains tied 46/128 (+2/-2) and deliberate seconds 104/128. Both sides and angles tied. Stronger forward progress check 28 to 34. Distant marker 26 to 32 (+10/-4), isolated 40 to 44 (+6/-2), long 0 to 0. Close holds 1.84 to .81 and travel 2.097 to 2.098 m. 9862027 rescued, 9862012 lost on each side.",
+    "feedback": "The runner no longer stopped at tick 30 in 9862003. Three pass requests missed the ball while the sideways deflection crossed the body and the existing receiver tried to meet it again. The first touch is worth fixing too. The projected closing time assumes the full boot offset along the pass even when the runner turns it sideways.",
+    "decision": "Keep the best post-contact rule as comparator. No evidence yet for an improvement under pressure.",
+    "next": "Account for the shorter forward reach of a turned boot in the private pre-contact drift estimate and check for physical losses.",
+    "recordedUtc": "2026-12-22T05:38:27.097916+00:00"
+  }
+]

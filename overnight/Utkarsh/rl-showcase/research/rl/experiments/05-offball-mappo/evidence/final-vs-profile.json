@@ -1,0 +1,1340 @@
+{
+ "candidate": "Learned movement",
+ "baseline": "best-profile",
+ "seeds": {
+  "first": 570000000,
+  "last": 570000319,
+  "count": 320
+ },
+ "games": 7040,
+ "cpuSeconds": 822.9,
+ "verdict": "win",
+ "panels": [
+  {
+   "opponent": "compact",
+   "games": 1280,
+   "candidatePerGame": {
+    "gd": 0.3703,
+    "goals": 0.6531,
+    "conceded": 0.2828,
+    "shots": 3.1594,
+    "shotsAgainst": 1.7547,
+    "direct": 1.8766,
+    "passes": 7.5047,
+    "turnovers": 3.6906,
+    "recoveries": 3.8859,
+    "possession": 0.4723,
+    "territory": 0.1104
+   },
+   "baselinePerGame": {
+    "gd": 0.1891,
+    "goals": 0.6844,
+    "conceded": 0.4953,
+    "shots": 3.3672,
+    "shotsAgainst": 1.9937,
+    "direct": 2.1141,
+    "passes": 7.5453,
+    "turnovers": 3.6953,
+    "recoveries": 3.6906,
+    "possession": 0.481,
+    "territory": 0.1111
+   },
+   "diff": {
+    "gd": {
+     "mean": 0.1812,
+     "ci95": [
+      0.0841,
+      0.2784
+     ],
+     "boot95": [
+      0.0797,
+      0.2797
+     ],
+     "n": 320,
+     "gained": 160,
+     "equal": 69,
+     "lost": 91,
+     "signP": 0.0
+    },
+    "goals": {
+     "mean": -0.0312,
+     "ci95": [
+      -0.1064,
+      0.0439
+     ],
+     "boot95": [
+      -0.1062,
+      0.0422
+     ],
+     "n": 320,
+     "gained": 106,
+     "equal": 101,
+     "lost": 113,
+     "signP": 0.6852
+    },
+    "conceded": {
+     "mean": -0.2125,
+     "ci95": [
+      -0.2761,
+      -0.1489
+     ],
+     "boot95": [
+      -0.2766,
+      -0.1516
+     ],
+     "n": 320,
+     "gained": 68,
+     "equal": 101,
+     "lost": 151,
+     "signP": 0.0
+    },
+    "shots": {
+     "mean": -0.2078,
+     "ci95": [
+      -0.5016,
+      0.086
+     ],
+     "boot95": [
+      -0.4922,
+      0.0875
+     ],
+     "n": 320,
+     "gained": 138,
+     "equal": 25,
+     "lost": 157,
+     "signP": 0.2946
+    },
+    "shotsAgainst": {
+     "mean": -0.2391,
+     "ci95": [
+      -0.4727,
+      -0.0055
+     ],
+     "boot95": [
+      -0.475,
+      0
+     ],
+     "n": 320,
+     "gained": 130,
+     "equal": 34,
+     "lost": 156,
+     "signP": 0.1392
+    },
+    "direct": {
+     "mean": -0.2375,
+     "ci95": [
+      -0.3841,
+      -0.0909
+     ],
+     "boot95": [
+      -0.3828,
+      -0.0969
+     ],
+     "n": 320,
+     "gained": 112,
+     "equal": 55,
+     "lost": 153,
+     "signP": 0.0139
+    },
+    "passes": {
+     "mean": -0.0406,
+     "ci95": [
+      -0.3169,
+      0.2357
+     ],
+     "boot95": [
+      -0.3203,
+      0.2391
+     ],
+     "n": 320,
+     "gained": 146,
+     "equal": 21,
+     "lost": 153,
+     "signP": 0.7287
+    },
+    "turnovers": {
+     "mean": -0.0047,
+     "ci95": [
+      -0.1863,
+      0.1769
+     ],
+     "boot95": [
+      -0.1984,
+      0.1688
+     ],
+     "n": 320,
+     "gained": 152,
+     "equal": 30,
+     "lost": 138,
+     "signP": 0.4453
+    },
+    "recoveries": {
+     "mean": 0.1953,
+     "ci95": [
+      0.0139,
+      0.3767
+     ],
+     "boot95": [
+      0.0063,
+      0.3656
+     ],
+     "n": 320,
+     "gained": 158,
+     "equal": 42,
+     "lost": 120,
+     "signP": 0.0263
+    },
+    "possession": {
+     "mean": -0.0087,
+     "ci95": [
+      -0.0268,
+      0.0094
+     ],
+     "boot95": [
+      -0.0276,
+      0.0092
+     ],
+     "n": 320,
+     "gained": 148,
+     "equal": 0,
+     "lost": 172,
+     "signP": 0.1985
+    },
+    "territory": {
+     "mean": -0.0007,
+     "ci95": [
+      -0.032,
+      0.0306
+     ],
+     "boot95": [
+      -0.0345,
+      0.0322
+     ],
+     "n": 320,
+     "gained": 158,
+     "equal": 0,
+     "lost": 162,
+     "signP": 0.8668
+    }
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 4422,
+     "repeatStrikes": 0,
+     "concentrated": 59,
+     "outside": 1.4483606603223098
+    },
+    "baseline": {
+     "contactBursts": 4819,
+     "repeatStrikes": 0,
+     "concentrated": 64,
+     "outside": 1.3839173893425887
+    }
+   }
+  },
+  {
+   "opponent": "stretched",
+   "games": 1280,
+   "candidatePerGame": {
+    "gd": 0.0484,
+    "goals": 0.4703,
+    "conceded": 0.4219,
+    "shots": 2.3719,
+    "shotsAgainst": 2.0953,
+    "direct": 1.7937,
+    "passes": 8.3313,
+    "turnovers": 3.9734,
+    "recoveries": 3.8891,
+    "possession": 0.4925,
+    "territory": 0.0217
+   },
+   "baselinePerGame": {
+    "gd": 0.0,
+    "goals": 0.4922,
+    "conceded": 0.4922,
+    "shots": 2.2812,
+    "shotsAgainst": 2.0766,
+    "direct": 1.9047,
+    "passes": 8.2031,
+    "turnovers": 3.8922,
+    "recoveries": 4.0016,
+    "possession": 0.5005,
+    "territory": 0.036
+   },
+   "diff": {
+    "gd": {
+     "mean": 0.0484,
+     "ci95": [
+      -0.0494,
+      0.1463
+     ],
+     "boot95": [
+      -0.05,
+      0.1453
+     ],
+     "n": 320,
+     "gained": 126,
+     "equal": 86,
+     "lost": 108,
+     "signP": 0.2664
+    },
+    "goals": {
+     "mean": -0.0219,
+     "ci95": [
+      -0.0889,
+      0.0451
+     ],
+     "boot95": [
+      -0.0922,
+      0.0469
+     ],
+     "n": 320,
+     "gained": 108,
+     "equal": 90,
+     "lost": 122,
+     "signP": 0.3914
+    },
+    "conceded": {
+     "mean": -0.0703,
+     "ci95": [
+      -0.1377,
+      -0.0029
+     ],
+     "boot95": [
+      -0.1359,
+      -0.0047
+     ],
+     "n": 320,
+     "gained": 95,
+     "equal": 101,
+     "lost": 124,
+     "signP": 0.0582
+    },
+    "shots": {
+     "mean": 0.0906,
+     "ci95": [
+      -0.1414,
+      0.3227
+     ],
+     "boot95": [
+      -0.1437,
+      0.3281
+     ],
+     "n": 320,
+     "gained": 152,
+     "equal": 28,
+     "lost": 140,
+     "signP": 0.5198
+    },
+    "shotsAgainst": {
+     "mean": 0.0187,
+     "ci95": [
+      -0.2295,
+      0.267
+     ],
+     "boot95": [
+      -0.2437,
+      0.2719
+     ],
+     "n": 320,
+     "gained": 146,
+     "equal": 35,
+     "lost": 139,
+     "signP": 0.7224
+    },
+    "direct": {
+     "mean": -0.1109,
+     "ci95": [
+      -0.2489,
+      0.027
+     ],
+     "boot95": [
+      -0.2469,
+      0.0219
+     ],
+     "n": 320,
+     "gained": 127,
+     "equal": 48,
+     "lost": 145,
+     "signP": 0.3026
+    },
+    "passes": {
+     "mean": 0.1281,
+     "ci95": [
+      -0.1535,
+      0.4097
+     ],
+     "boot95": [
+      -0.1437,
+      0.4188
+     ],
+     "n": 320,
+     "gained": 154,
+     "equal": 23,
+     "lost": 143,
+     "signP": 0.5618
+    },
+    "turnovers": {
+     "mean": 0.0813,
+     "ci95": [
+      -0.0941,
+      0.2566
+     ],
+     "boot95": [
+      -0.0938,
+      0.2594
+     ],
+     "n": 320,
+     "gained": 140,
+     "equal": 41,
+     "lost": 139,
+     "signP": 1
+    },
+    "recoveries": {
+     "mean": -0.1125,
+     "ci95": [
+      -0.2909,
+      0.0659
+     ],
+     "boot95": [
+      -0.2828,
+      0.075
+     ],
+     "n": 320,
+     "gained": 133,
+     "equal": 35,
+     "lost": 152,
+     "signP": 0.2863
+    },
+    "possession": {
+     "mean": -0.008,
+     "ci95": [
+      -0.0246,
+      0.0087
+     ],
+     "boot95": [
+      -0.0242,
+      0.0092
+     ],
+     "n": 320,
+     "gained": 159,
+     "equal": 0,
+     "lost": 161,
+     "signP": 0.9554
+    },
+    "territory": {
+     "mean": -0.0142,
+     "ci95": [
+      -0.0427,
+      0.0142
+     ],
+     "boot95": [
+      -0.043,
+      0.0143
+     ],
+     "n": 320,
+     "gained": 160,
+     "equal": 0,
+     "lost": 160,
+     "signP": 1
+    }
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 4288,
+     "repeatStrikes": 1,
+     "concentrated": 46,
+     "outside": 1.432547432171427
+    },
+    "baseline": {
+     "contactBursts": 4437,
+     "repeatStrikes": 0,
+     "concentrated": 43,
+     "outside": 1.2770790589782912
+    }
+   }
+  },
+  {
+   "opponent": "intermediate",
+   "games": 1280,
+   "candidatePerGame": {
+    "gd": 0.2687,
+    "goals": 0.5703,
+    "conceded": 0.3016,
+    "shots": 3.0609,
+    "shotsAgainst": 1.7312,
+    "direct": 1.9344,
+    "passes": 8.0625,
+    "turnovers": 4.1688,
+    "recoveries": 4.2188,
+    "possession": 0.5138,
+    "territory": 0.1113
+   },
+   "baselinePerGame": {
+    "gd": 0.1359,
+    "goals": 0.5766,
+    "conceded": 0.4406,
+    "shots": 2.9656,
+    "shotsAgainst": 1.8797,
+    "direct": 2.1109,
+    "passes": 7.9047,
+    "turnovers": 3.9172,
+    "recoveries": 3.8797,
+    "possession": 0.5332,
+    "territory": 0.1007
+   },
+   "diff": {
+    "gd": {
+     "mean": 0.1328,
+     "ci95": [
+      0.0354,
+      0.2302
+     ],
+     "boot95": [
+      0.0312,
+      0.2313
+     ],
+     "n": 320,
+     "gained": 148,
+     "equal": 70,
+     "lost": 102,
+     "signP": 0.0043
+    },
+    "goals": {
+     "mean": -0.0063,
+     "ci95": [
+      -0.0748,
+      0.0623
+     ],
+     "boot95": [
+      -0.075,
+      0.0641
+     ],
+     "n": 320,
+     "gained": 109,
+     "equal": 109,
+     "lost": 102,
+     "signP": 0.6797
+    },
+    "conceded": {
+     "mean": -0.1391,
+     "ci95": [
+      -0.2036,
+      -0.0746
+     ],
+     "boot95": [
+      -0.2047,
+      -0.0719
+     ],
+     "n": 320,
+     "gained": 82,
+     "equal": 107,
+     "lost": 131,
+     "signP": 0.001
+    },
+    "shots": {
+     "mean": 0.0953,
+     "ci95": [
+      -0.1651,
+      0.3557
+     ],
+     "boot95": [
+      -0.1781,
+      0.3641
+     ],
+     "n": 320,
+     "gained": 147,
+     "equal": 25,
+     "lost": 148,
+     "signP": 1
+    },
+    "shotsAgainst": {
+     "mean": -0.1484,
+     "ci95": [
+      -0.3836,
+      0.0867
+     ],
+     "boot95": [
+      -0.375,
+      0.0938
+     ],
+     "n": 320,
+     "gained": 132,
+     "equal": 44,
+     "lost": 144,
+     "signP": 0.508
+    },
+    "direct": {
+     "mean": -0.1766,
+     "ci95": [
+      -0.328,
+      -0.0251
+     ],
+     "boot95": [
+      -0.3281,
+      -0.0219
+     ],
+     "n": 320,
+     "gained": 112,
+     "equal": 54,
+     "lost": 154,
+     "signP": 0.0118
+    },
+    "passes": {
+     "mean": 0.1578,
+     "ci95": [
+      -0.1055,
+      0.4212
+     ],
+     "boot95": [
+      -0.0969,
+      0.4125
+     ],
+     "n": 320,
+     "gained": 157,
+     "equal": 25,
+     "lost": 138,
+     "signP": 0.2946
+    },
+    "turnovers": {
+     "mean": 0.2516,
+     "ci95": [
+      0.0802,
+      0.4229
+     ],
+     "boot95": [
+      0.0844,
+      0.4188
+     ],
+     "n": 320,
+     "gained": 160,
+     "equal": 48,
+     "lost": 112,
+     "signP": 0.0043
+    },
+    "recoveries": {
+     "mean": 0.3391,
+     "ci95": [
+      0.1646,
+      0.5135
+     ],
+     "boot95": [
+      0.1578,
+      0.5031
+     ],
+     "n": 320,
+     "gained": 165,
+     "equal": 40,
+     "lost": 115,
+     "signP": 0.0033
+    },
+    "possession": {
+     "mean": -0.0194,
+     "ci95": [
+      -0.0367,
+      -0.0021
+     ],
+     "boot95": [
+      -0.0375,
+      -0.0027
+     ],
+     "n": 320,
+     "gained": 153,
+     "equal": 0,
+     "lost": 167,
+     "signP": 0.4675
+    },
+    "territory": {
+     "mean": 0.0107,
+     "ci95": [
+      -0.0179,
+      0.0392
+     ],
+     "boot95": [
+      -0.0182,
+      0.0396
+     ],
+     "n": 320,
+     "gained": 163,
+     "equal": 0,
+     "lost": 157,
+     "signP": 0.7799
+    }
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 4524,
+     "repeatStrikes": 0,
+     "concentrated": 62,
+     "outside": 1.5079793750637673
+    },
+    "baseline": {
+     "contactBursts": 4654,
+     "repeatStrikes": 0,
+     "concentrated": 52,
+     "outside": 1.4273270861662386
+    }
+   }
+  },
+  {
+   "opponent": "unfamiliar",
+   "games": 1280,
+   "candidatePerGame": {
+    "gd": 0.3922,
+    "goals": 0.6328,
+    "conceded": 0.2406,
+    "shots": 3.1375,
+    "shotsAgainst": 1.4859,
+    "direct": 2.0219,
+    "passes": 7.9359,
+    "turnovers": 4.1078,
+    "recoveries": 4.175,
+    "possession": 0.5121,
+    "territory": 0.1349
+   },
+   "baselinePerGame": {
+    "gd": 0.1453,
+    "goals": 0.5734,
+    "conceded": 0.4281,
+    "shots": 3.0406,
+    "shotsAgainst": 1.8906,
+    "direct": 2.2641,
+    "passes": 7.9484,
+    "turnovers": 3.9281,
+    "recoveries": 3.9828,
+    "possession": 0.5265,
+    "territory": 0.1074
+   },
+   "diff": {
+    "gd": {
+     "mean": 0.2469,
+     "ci95": [
+      0.1473,
+      0.3465
+     ],
+     "boot95": [
+      0.1437,
+      0.3438
+     ],
+     "n": 320,
+     "gained": 169,
+     "equal": 61,
+     "lost": 90,
+     "signP": 0.0
+    },
+    "goals": {
+     "mean": 0.0594,
+     "ci95": [
+      -0.0198,
+      0.1385
+     ],
+     "boot95": [
+      -0.0172,
+      0.1391
+     ],
+     "n": 320,
+     "gained": 129,
+     "equal": 91,
+     "lost": 100,
+     "signP": 0.064
+    },
+    "conceded": {
+     "mean": -0.1875,
+     "ci95": [
+      -0.2464,
+      -0.1286
+     ],
+     "boot95": [
+      -0.2469,
+      -0.1297
+     ],
+     "n": 320,
+     "gained": 58,
+     "equal": 122,
+     "lost": 140,
+     "signP": 0.0
+    },
+    "shots": {
+     "mean": 0.0969,
+     "ci95": [
+      -0.1781,
+      0.3719
+     ],
+     "boot95": [
+      -0.1766,
+      0.3797
+     ],
+     "n": 320,
+     "gained": 158,
+     "equal": 24,
+     "lost": 138,
+     "signP": 0.2694
+    },
+    "shotsAgainst": {
+     "mean": -0.4047,
+     "ci95": [
+      -0.6349,
+      -0.1744
+     ],
+     "boot95": [
+      -0.6328,
+      -0.1703
+     ],
+     "n": 320,
+     "gained": 123,
+     "equal": 27,
+     "lost": 170,
+     "signP": 0.0071
+    },
+    "direct": {
+     "mean": -0.2422,
+     "ci95": [
+      -0.3823,
+      -0.1021
+     ],
+     "boot95": [
+      -0.3797,
+      -0.1125
+     ],
+     "n": 320,
+     "gained": 104,
+     "equal": 54,
+     "lost": 162,
+     "signP": 0.0005
+    },
+    "passes": {
+     "mean": -0.0125,
+     "ci95": [
+      -0.2966,
+      0.2716
+     ],
+     "boot95": [
+      -0.2875,
+      0.275
+     ],
+     "n": 320,
+     "gained": 154,
+     "equal": 25,
+     "lost": 141,
+     "signP": 0.4848
+    },
+    "turnovers": {
+     "mean": 0.1797,
+     "ci95": [
+      0.0078,
+      0.3516
+     ],
+     "boot95": [
+      -0.0016,
+      0.3406
+     ],
+     "n": 320,
+     "gained": 147,
+     "equal": 49,
+     "lost": 124,
+     "signP": 0.1813
+    },
+    "recoveries": {
+     "mean": 0.1922,
+     "ci95": [
+      0.021,
+      0.3633
+     ],
+     "boot95": [
+      0.0125,
+      0.3641
+     ],
+     "n": 320,
+     "gained": 159,
+     "equal": 34,
+     "lost": 127,
+     "signP": 0.0666
+    },
+    "possession": {
+     "mean": -0.0143,
+     "ci95": [
+      -0.031,
+      0.0024
+     ],
+     "boot95": [
+      -0.0307,
+      0.003
+     ],
+     "n": 320,
+     "gained": 146,
+     "equal": 0,
+     "lost": 174,
+     "signP": 0.1311
+    },
+    "territory": {
+     "mean": 0.0274,
+     "ci95": [
+      -0.0019,
+      0.0567
+     ],
+     "boot95": [
+      -0.0018,
+      0.0571
+     ],
+     "n": 320,
+     "gained": 168,
+     "equal": 0,
+     "lost": 152,
+     "signP": 0.4018
+    }
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 4763,
+     "repeatStrikes": 0,
+     "concentrated": 63,
+     "outside": 1.4188129083954664
+    },
+    "baseline": {
+     "contactBursts": 4717,
+     "repeatStrikes": 1,
+     "concentrated": 49,
+     "outside": 1.4348218744147552
+    }
+   }
+  },
+  {
+   "opponent": "track-ball",
+   "games": 1280,
+   "candidatePerGame": {
+    "gd": 0.2062,
+    "goals": 0.5563,
+    "conceded": 0.35,
+    "shots": 2.7422,
+    "shotsAgainst": 1.8203,
+    "direct": 1.8672,
+    "passes": 8.0906,
+    "turnovers": 4.0266,
+    "recoveries": 4.0844,
+    "possession": 0.5129,
+    "territory": 0.0823
+   },
+   "baselinePerGame": {
+    "gd": 0.0531,
+    "goals": 0.5125,
+    "conceded": 0.4594,
+    "shots": 2.9922,
+    "shotsAgainst": 2.0609,
+    "direct": 2.1359,
+    "passes": 7.9344,
+    "turnovers": 3.9281,
+    "recoveries": 3.7547,
+    "possession": 0.5291,
+    "territory": 0.0843
+   },
+   "diff": {
+    "gd": {
+     "mean": 0.1531,
+     "ci95": [
+      0.0635,
+      0.2428
+     ],
+     "boot95": [
+      0.0656,
+      0.2437
+     ],
+     "n": 320,
+     "gained": 146,
+     "equal": 79,
+     "lost": 95,
+     "signP": 0.0012
+    },
+    "goals": {
+     "mean": 0.0437,
+     "ci95": [
+      -0.0274,
+      0.1149
+     ],
+     "boot95": [
+      -0.0219,
+      0.1156
+     ],
+     "n": 320,
+     "gained": 114,
+     "equal": 106,
+     "lost": 100,
+     "signP": 0.3742
+    },
+    "conceded": {
+     "mean": -0.1094,
+     "ci95": [
+      -0.1697,
+      -0.0491
+     ],
+     "boot95": [
+      -0.1719,
+      -0.05
+     ],
+     "n": 320,
+     "gained": 73,
+     "equal": 121,
+     "lost": 126,
+     "signP": 0.0002
+    },
+    "shots": {
+     "mean": -0.25,
+     "ci95": [
+      -0.5074,
+      0.0074
+     ],
+     "boot95": [
+      -0.4984,
+      0.0125
+     ],
+     "n": 320,
+     "gained": 129,
+     "equal": 33,
+     "lost": 158,
+     "signP": 0.0982
+    },
+    "shotsAgainst": {
+     "mean": -0.2406,
+     "ci95": [
+      -0.4679,
+      -0.0133
+     ],
+     "boot95": [
+      -0.4672,
+      -0.0219
+     ],
+     "n": 320,
+     "gained": 142,
+     "equal": 29,
+     "lost": 149,
+     "signP": 0.7251
+    },
+    "direct": {
+     "mean": -0.2687,
+     "ci95": [
+      -0.418,
+      -0.1195
+     ],
+     "boot95": [
+      -0.4125,
+      -0.125
+     ],
+     "n": 320,
+     "gained": 109,
+     "equal": 40,
+     "lost": 171,
+     "signP": 0.0003
+    },
+    "passes": {
+     "mean": 0.1562,
+     "ci95": [
+      -0.1259,
+      0.4384
+     ],
+     "boot95": [
+      -0.125,
+      0.4297
+     ],
+     "n": 320,
+     "gained": 148,
+     "equal": 28,
+     "lost": 144,
+     "signP": 0.8607
+    },
+    "turnovers": {
+     "mean": 0.0984,
+     "ci95": [
+      -0.0747,
+      0.2716
+     ],
+     "boot95": [
+      -0.0719,
+      0.2703
+     ],
+     "n": 320,
+     "gained": 146,
+     "equal": 45,
+     "lost": 129,
+     "signP": 0.3346
+    },
+    "recoveries": {
+     "mean": 0.3297,
+     "ci95": [
+      0.1443,
+      0.515
+     ],
+     "boot95": [
+      0.1437,
+      0.5062
+     ],
+     "n": 320,
+     "gained": 174,
+     "equal": 35,
+     "lost": 111,
+     "signP": 0.0002
+    },
+    "possession": {
+     "mean": -0.0162,
+     "ci95": [
+      -0.0334,
+      0.0009
+     ],
+     "boot95": [
+      -0.0331,
+      0.0008
+     ],
+     "n": 320,
+     "gained": 151,
+     "equal": 0,
+     "lost": 169,
+     "signP": 0.342
+    },
+    "territory": {
+     "mean": -0.002,
+     "ci95": [
+      -0.0292,
+      0.0251
+     ],
+     "boot95": [
+      -0.0283,
+      0.0267
+     ],
+     "n": 320,
+     "gained": 148,
+     "equal": 0,
+     "lost": 172,
+     "signP": 0.1985
+    }
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 4285,
+     "repeatStrikes": 1,
+     "concentrated": 43,
+     "outside": 1.2159357134596434
+    },
+    "baseline": {
+     "contactBursts": 4696,
+     "repeatStrikes": 1,
+     "concentrated": 48,
+     "outside": 1.330634242622942
+    }
+   }
+  }
+ ],
+ "pooled": {
+  "gd": {
+   "mean": 0.1525,
+   "ci95": [
+    0.1078,
+    0.1972
+   ],
+   "boot95": [
+    0.1081,
+    0.1975
+   ],
+   "n": 320,
+   "gained": 199,
+   "equal": 23,
+   "lost": 98,
+   "signP": 0.0
+  },
+  "goals": {
+   "mean": 0.0088,
+   "ci95": [
+    -0.025,
+    0.0425
+   ],
+   "boot95": [
+    -0.0256,
+    0.0416
+   ],
+   "n": 320,
+   "gained": 153,
+   "equal": 29,
+   "lost": 138,
+   "signP": 0.4119
+  },
+  "conceded": {
+   "mean": -0.1437,
+   "ci95": [
+    -0.1711,
+    -0.1164
+   ],
+   "boot95": [
+    -0.1712,
+    -0.1156
+   ],
+   "n": 320,
+   "gained": 71,
+   "equal": 43,
+   "lost": 206,
+   "signP": 0.0
+  },
+  "shots": {
+   "mean": -0.035,
+   "ci95": [
+    -0.1625,
+    0.0925
+   ],
+   "boot95": [
+    -0.1634,
+    0.0897
+   ],
+   "n": 320,
+   "gained": 153,
+   "equal": 6,
+   "lost": 161,
+   "signP": 0.6929
+  },
+  "shotsAgainst": {
+   "mean": -0.2028,
+   "ci95": [
+    -0.3128,
+    -0.0928
+   ],
+   "boot95": [
+    -0.3144,
+    -0.0922
+   ],
+   "n": 320,
+   "gained": 126,
+   "equal": 7,
+   "lost": 187,
+   "signP": 0.0007
+  },
+  "direct": {
+   "mean": -0.2072,
+   "ci95": [
+    -0.2736,
+    -0.1408
+   ],
+   "boot95": [
+    -0.2747,
+    -0.1391
+   ],
+   "n": 320,
+   "gained": 103,
+   "equal": 8,
+   "lost": 209,
+   "signP": 0.0
+  },
+  "passes": {
+   "mean": 0.0778,
+   "ci95": [
+    -0.0526,
+    0.2082
+   ],
+   "boot95": [
+    -0.0475,
+    0.2063
+   ],
+   "n": 320,
+   "gained": 170,
+   "equal": 3,
+   "lost": 147,
+   "signP": 0.2165
+  },
+  "turnovers": {
+   "mean": 0.1213,
+   "ci95": [
+    0.0462,
+    0.1963
+   ],
+   "boot95": [
+    0.0431,
+    0.1969
+   ],
+   "n": 320,
+   "gained": 177,
+   "equal": 7,
+   "lost": 136,
+   "signP": 0.0236
+  },
+  "recoveries": {
+   "mean": 0.1888,
+   "ci95": [
+    0.1092,
+    0.2683
+   ],
+   "boot95": [
+    0.1078,
+    0.2709
+   ],
+   "n": 320,
+   "gained": 192,
+   "equal": 9,
+   "lost": 119,
+   "signP": 0.0
+  },
+  "possession": {
+   "mean": -0.0133,
+   "ci95": [
+    -0.0211,
+    -0.0056
+   ],
+   "boot95": [
+    -0.021,
+    -0.0059
+   ],
+   "n": 320,
+   "gained": 137,
+   "equal": 0,
+   "lost": 183,
+   "signP": 0.0118
+  },
+  "territory": {
+   "mean": 0.0042,
+   "ci95": [
+    -0.01,
+    0.0185
+   ],
+   "boot95": [
+    -0.0106,
+    0.0191
+   ],
+   "n": 320,
+   "gained": 173,
+   "equal": 0,
+   "lost": 147,
+   "signP": 0.1621
+  }
+ },
+ "headToHead": {
+  "games": 640,
+  "wins": 198,
+  "draws": 311,
+  "losses": 131,
+  "goals": 353,
+  "conceded": 271,
+  "gd": {
+   "mean": 0.1281,
+   "ci95": [
+    0.0607,
+    0.1955
+   ],
+   "boot95": [
+    0.0625,
+    0.1953
+   ],
+   "n": 320,
+   "gained": 131,
+   "equal": 107,
+   "lost": 82
+  },
+  "flags": {
+   "candidate": {
+    "contactBursts": 4320,
+    "repeatStrikes": 0,
+    "concentrated": 46,
+    "outside": 1.4970442335791123
+   },
+   "baseline": {
+    "contactBursts": 4521,
+    "repeatStrikes": 1,
+    "concentrated": 28,
+    "outside": 1.4164918689171149
+   }
+  }
+ },
+ "split": "final"
+}

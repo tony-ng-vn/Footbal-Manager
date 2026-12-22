@@ -1,0 +1,513 @@
+diff --git a/src/physics/motion.ts b/src/physics/motion.ts
+index b12f355..2060160 100644
+--- a/src/physics/motion.ts
++++ b/src/physics/motion.ts
+@@ -3,8 +3,10 @@ import { DT, GRAVITY, MASS, RADIUS, type Ball, type Environment } from './types.
+ // SI units. Approximate an inflated ball as a thin spherical shell (I = k m R²).
+ // These are initial tuning values for a flat pitch, not measured turf data.
+ const K = 2 / 3
+-const AIR = 0.5 * 1.225 * Math.PI * RADIUS ** 2 / MASS
+-const DRAG = AIR * 0.24
++const SHARE = K / (1 + K)
++const HALF_DENSITY_AREA = 0.5 * 1.225 * Math.PI * RADIUS ** 2
++const AIR = HALF_DENSITY_AREA / MASS
++const DRAG = HALF_DENSITY_AREA * 0.24 / MASS
+ const TURF = {
+   dry:   { restitution: 0.60, friction: 0.55, rolling: 1.05 },
+   slick: { restitution: 0.63, friction: 0.32, rolling: 0.70 },
+@@ -26,13 +28,13 @@ export function spinDecay(rate: number, seconds: number) {
+   return first + (residual + x*x * rest)
+ }
+ 
+-// Coulomb impulse per kg at the bottom of the ball. Cap at zero slip so that
+-// friction cannot reverse the contact velocity. Return unused impulse capacity.
+-function grip({ velocity: v, spin: w }: Ball, limit: number): number {
++// The instantaneous landing impulse is capped at zero slip. Any time
++// after a settling impact belongs to the same ground step as a free pass.
++function grip({ velocity: v, spin: w }: Ball, limit: number) {
+   const sx = v.x - RADIUS * w.y
+   const sy = v.y + RADIUS * w.x
+   const slip = Math.hypot(sx, sy)
+-  if (!slip) return limit
++  if (!slip) return
+   const impulse = Math.min(limit, slip * K / (1 + K))
+   const dx = -impulse * sx / slip
+   const dy = -impulse * sy / slip
+@@ -40,31 +42,54 @@ function grip({ velocity: v, spin: w }: Ball, limit: number): number {
+   v.y += dy
+   w.x += dy / (K * RADIUS)
+   w.y -= dx / (K * RADIUS)
+-  return limit - impulse
+ }
+ 
+ function ground(ball: Ball, env: Environment, h: number) {
+   const { position: p, velocity: v, spin: w } = ball
+-  const turf = TURF[env.surface]
+-  const x = v.x, y = v.y
+-  // Neglect ground-level wind and lift. Apply still-air drag before grip.
+-  const drag = 1 + DRAG * Math.hypot(x, y) * h
+-  v.x /= drag
+-  v.y /= drag
+-  const friction = turf.friction * GRAVITY
+-  const rollingTime = grip(ball, friction * h) / friction
+-  if (rollingTime > 0) {
+-    const speed = Math.hypot(v.x, v.y)
+-    const factor = speed ? Math.max(0, 1 - turf.rolling * rollingTime / speed) : 0
+-    v.x *= factor
+-    v.y *= factor
++  const { friction, rolling } = TURF[env.surface]
++  const limit = friction * GRAVITY * h
++  const sx = v.x - RADIUS * w.y, sy = v.y + RADIUS * w.x
++  const slip = Math.sqrt(sx * sx + sy * sy)
++
++  // Estimate drag at mid-slide. Compare the impulse needed to remove slip
++  // after drag with the available grip. Both are impulses per unit mass.
++  const half = Math.min(SHARE, .5 * limit / (slip || 1))
++  const x = v.x - half * sx, y = v.y - half * sy
++  const d = DRAG * Math.sqrt(x * x + y * y) * h
++  const dx = x * d / (1 + d), dy = y * d / (1 + d)
++  const need = SHARE * Math.sqrt((sx - dx) ** 2 + (sy - dy) ** 2)
++  const sliding = need > limit
++  // Interpolate to the first zero of (required impulse minus grip).
++  // Static friction opposing drag on a rolling ball consumes no sliding time.
++  const f = sliding ? 1 : slip ? SHARE * slip / (SHARE * slip + (limit - need)) : 0
++  const scale = sliding ? SHARE * limit / need : SHARE
++  const ix = scale * (sx - f * dx), iy = scale * (sy - f * dy)
++  const vx = v.x - f * dx - ix, vy = v.y - f * dy - iy
++  p.x += (v.x + vx) * f * h / 2
++  p.y += (v.y + vy) * f * h / 2
++  if (sliding) {
++    v.x = vx
++    v.y = vy
++    w.x -= iy / (K * RADIUS)
++    w.y += ix / (K * RADIUS)
++  } else {
++    // Roll for the entire remaining time or until stopped. Split rolling
++    // resistance around quadratic drag with both mass and spin inertia.
++    const speed = Math.sqrt(vx * vx + vy * vy)
++    const t = Math.min(h * (1 - f), speed / rolling)
++    const loss = .5 * rolling * t
++    const mid = speed - loss
++    const end = t >= speed / rolling ? 0 : Math.max(0, mid / (1 + DRAG * mid * t / (1 + K)) - loss)
++    const ratio = speed ? end / speed : 0
++    v.x = vx * ratio
++    v.y = vy * ratio
+     w.x = v.y ? -v.y / RADIUS : 0
+     w.y = v.x / RADIUS
++    p.x += (vx + v.x) * t / 2
++    p.y += (vy + v.y) * t / 2
+   }
+   w.z *= spinDecay(2.4, h)
+   if (Math.abs(w.z) < 1e-3) w.z = 0
+-  p.x += (x + v.x) * h / 2
+-  p.y += (y + v.y) * h / 2
+ }
+ 
+ // Constant acceleration within each flight substep. Resolve the descending
+diff --git a/src/small-match/turf.ts b/src/small-match/turf.ts
+index 67ec923..82a4e51 100644
+--- a/src/small-match/turf.ts
++++ b/src/small-match/turf.ts
+@@ -1,64 +1 @@
+-import { advance as flight, spinDecay } from '../physics/motion.ts'
+-import { DT, GRAVITY, MASS, RADIUS, type Ball, type Environment } from '../physics/types.ts'
+-
+-// Same thin shell and provisional turf settings as the frozen 2v1 experiments.
+-const K = 2 / 3
+-const SHARE = K / (1 + K)
+-const DRAG = .5 * 1.225 * Math.PI * RADIUS ** 2 * .24 / MASS
+-const turf = {
+-  dry:   { friction: .55, rolling: 1.05 },
+-  slick: { friction: .32, rolling: .70 },
+-  slow:  { friction: .68, rolling: 1.55 },
+-}
+-
+-// A free interval within a match physics step. Flight still resolves its own landing.
+-export function advance(ball: Ball, env: Environment, h = DT): boolean {
+-  const { position: p, velocity: v, spin: w } = ball
+-  if (p.z > 0 || v.z !== 0) return flight(ball, env, h)
+-  if (h <= 0) return false
+-  const { friction, rolling } = turf[env.surface]
+-  const limit = friction * GRAVITY * h
+-  const sx = v.x - RADIUS * w.y, sy = v.y + RADIUS * w.x
+-  const slip = Math.sqrt(sx * sx + sy * sy)
+-
+-  // Estimate drag at mid-slide. Compare the impulse needed to remove slip
+-  // after drag with the available grip. Both are impulses per unit mass.
+-  const half = Math.min(SHARE, .5 * limit / (slip || 1))
+-  const x = v.x - half * sx, y = v.y - half * sy
+-  const d = DRAG * Math.sqrt(x * x + y * y) * h
+-  const dx = x * d / (1 + d), dy = y * d / (1 + d)
+-  const need = SHARE * Math.sqrt((sx - dx) ** 2 + (sy - dy) ** 2)
+-  const sliding = need > limit
+-  // Interpolate to the first zero of (required impulse minus grip).
+-  // Static friction opposing drag on a rolling ball consumes no sliding time.
+-  const f = sliding ? 1 : slip ? SHARE * slip / (SHARE * slip + (limit - need)) : 0
+-  const scale = sliding ? SHARE * limit / need : SHARE
+-  const ix = scale * (sx - f * dx), iy = scale * (sy - f * dy)
+-  const vx = v.x - f * dx - ix, vy = v.y - f * dy - iy
+-  p.x += (v.x + vx) * f * h / 2
+-  p.y += (v.y + vy) * f * h / 2
+-  if (sliding) {
+-    v.x = vx
+-    v.y = vy
+-    w.x -= iy / (K * RADIUS)
+-    w.y += ix / (K * RADIUS)
+-  } else {
+-    // Roll for the entire remaining time or until stopped. Split rolling
+-    // resistance around quadratic drag with both mass and spin inertia.
+-    const speed = Math.sqrt(vx * vx + vy * vy)
+-    const t = Math.min(h * (1 - f), speed / rolling)
+-    const loss = .5 * rolling * t
+-    const mid = speed - loss
+-    const end = t >= speed / rolling ? 0 : Math.max(0, mid / (1 + DRAG * mid * t / (1 + K)) - loss)
+-    const ratio = speed ? end / speed : 0
+-    v.x = vx * ratio
+-    v.y = vy * ratio
+-    w.x = v.y ? -v.y / RADIUS : 0
+-    w.y = v.x / RADIUS
+-    p.x += (vx + v.x) * t / 2
+-    p.y += (vy + v.y) * t / 2
+-  }
+-  w.z *= spinDecay(2.4, h)
+-  if (Math.abs(w.z) < 1e-3) w.z = 0
+-  return false
+-}
++export { advance } from '../physics/motion.ts'
+diff --git a/tests/turf.test.ts b/tests/turf.test.ts
+index 6c072f4..3c6884c 100644
+--- a/tests/turf.test.ts
++++ b/tests/turf.test.ts
+@@ -1,13 +1,43 @@
+ import assert from 'node:assert/strict'
+ import test from 'node:test'
+-import { DT, MASS, RADIUS, type Environment } from '../src/physics/types.ts'
++import { advance as lab } from '../src/physics/motion.ts'
++import { DT, GRAVITY, MASS, RADIUS, type Environment } from '../src/physics/types.ts'
+ import { advance } from '../src/small-match/turf.ts'
+ 
+ const pitch: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
+ 
+-function travel(speed: number, spin: number, steps: number[]) {
+-  const ball = { position: { x: 0, y: 0, z: 0 }, velocity: { x: speed, y: 0, z: 0 },
++function launch(speed: number, spin: number) {
++  return { position: { x: 0, y: 0, z: 0 }, velocity: { x: speed, y: 0, z: 0 },
+     spin: { x: 0, y: spin, z: 0 } }
++}
++
++test('lab and match agree on sliding and rolling through partial steps', () => {
++  for (const surface of ['dry', 'slick', 'slow'] as const) for (const spin of [0, 15 / RADIUS]) {
++    const env = { ...pitch, surface }
++    const a = launch(15, spin), b = structuredClone(a)
++    for (const h of [0, .37 * DT, .63 * DT, DT]) {
++      assert.equal(lab(a, env, h), advance(b, env, h))
++      assert.deepEqual(a, b)
++    }
++  }
++})
++
++test('a settling landing uses the same turf for the unused half step', () => {
++  const h = DT / 2
++  const ball = launch(15, 15 / RADIUS)
++  // Zero relative air speed makes the first half step a fall under gravity alone.
++  const env = { ...pitch, wind: { ...ball.velocity } }
++  ball.position.z = GRAVITY * h / 2 * h
++  const split = structuredClone(ball)
++  assert.equal(advance(ball, env), true)
++  assert.equal(advance(split, env, h), true)
++  assert.equal(split.velocity.z, 0)
++  assert.equal(advance(split, env, h), false)
++  assert.deepEqual(ball, split)
++})
++
++function travel(speed: number, spin: number, steps: number[]) {
++  const ball = launch(speed, spin)
+   for (let i = 0; i < 20 / DT && ball.velocity.x > 0; i++) {
+     for (const h of steps) advance(ball, pitch, h)
+   }
+diff --git a/research/phase1/turf/landings.mjs b/research/phase1/turf/landings.mjs
+new file mode 100644
+index 0000000..d28b64c
+--- /dev/null
++++ b/research/phase1/turf/landings.mjs
+@@ -0,0 +1,53 @@
++// Give the air the launch velocity. The flight solver then has exactly
++// gravitational acceleration up to the first hit, at a prescribed time.
++import assert from 'node:assert/strict'
++import { advance } from '../../../src/physics/motion.ts'
++import { DT, GRAVITY, RADIUS } from '../../../src/physics/types.ts'
++import { advance as match } from '../../../src/small-match/turf.ts'
++
++const surfaces = { dry: [.55, .60], slick: [.32, .63], slow: [.68, .49] }
++const k = 2 / 3
++const values = b => [b.position, b.velocity, b.spin].flatMap(v => [v.x, v.y, v.z])
++const errors = { settle: [], bounce: [], miss: [] }
++for (const [surface, [mu, restitution]] of Object.entries(surfaces)) {
++  for (const fraction of [0, .001, .17, .5, .87, .999, 1, 1.001]) {
++    for (const down of [.3, 1.3]) for (const slip of [-6, -.04, 0, .04, 6]) {
++      const h = DT * fraction
++      const wind = { x: 6, y: 8, z: -down }
++      const env = { surface, wind }
++      // At impact the bottom slips along (0.6, -0.8) at signed speed slip.
++      const wx = (-8 - .8 * slip) / RADIUS, wy = (6 - .6 * slip) / RADIUS
++      const fade = Math.exp(-.12 * h)
++      const ball = { position: { x: 0, y: 0, z: (down + GRAVITY * h / 2) * h },
++        velocity: { ...wind }, spin: { x: wx / fade, y: wy / fade, z: 20 / fade } }
++      const other = structuredClone(ball)
++      const hit = advance(ball, env)
++      assert.equal(match(other, env), hit)
++      assert.deepEqual(other, ball)
++      assert.equal(hit, fraction <= 1)
++      if (!hit) {
++        assert.ok(ball.position.z > 0 && ball.velocity.z < 0)
++        errors.miss.push(ball.position.z)
++        continue
++      }
++      // One Coulomb impulse per unit mass, followed only by the remainder.
++      // The two chosen descents bracket the settling threshold on every turf.
++      const speed = down + GRAVITY * h
++      const up = down === .3 ? 0 : restitution * speed
++      const impulse = Math.sign(slip) * Math.min(.4 * Math.abs(slip), mu * (speed + up))
++      const expected = { position: { x: 6 * h, y: 8 * h, z: 0 },
++        velocity: { x: 6 - .6 * impulse, y: 8 + .8 * impulse, z: up },
++        spin: { x: wx + .8 * impulse / (k * RADIUS), y: wy + .6 * impulse / (k * RADIUS), z: 20 } }
++      assert.equal(match(expected, env, DT - h), false)
++      const target = values(expected)
++      const error = Math.max(...values(ball).map((v, i) => Math.abs(v - target[i])))
++      errors[up ? 'bounce' : 'settle'].push(error)
++    }
++  }
++}
++for (const kind of ['settle', 'bounce']) {
++  const group = errors[kind]
++  console.log({ kind, count: group.length, maxComponentError: Math.max(...group), failures: group.filter(e => e > 1e-10).length })
++}
++console.log({ misses: errors.miss.length, minClearanceMetres: Math.min(...errors.miss) })
++assert.ok([...errors.settle, ...errors.bounce].every(e => e <= 1e-10))
+diff --git a/research/phase1/turf/prefixes.mjs b/research/phase1/turf/prefixes.mjs
+new file mode 100644
+index 0000000..a2680ec
+--- /dev/null
++++ b/research/phase1/turf/prefixes.mjs
+@@ -0,0 +1,34 @@
++// Run on each version separately. Compare stdout byte for byte.
++import assert from 'node:assert/strict'
++import { hash } from 'node:crypto'
++import { match, reference } from '../../../src/eleven/match.ts'
++import { play } from '../../../src/small-match/index.ts'
++import { substeps } from '../../../src/small-match/engine.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++
++const digest = data => hash('sha256', JSON.stringify(data))
++const seconds = 15
++const seeds = process.argv.includes('--validation') ? [9860900, 9860901] : [83167, 2201]
++for (const seed of seeds) {
++  const replay = play(seed, seconds)
++  assert.equal(replay.frames.length, seconds * TICK_HZ + 1)
++  assert.ok(replay.events.some(e => e.kind === 'strike'))
++  console.log(JSON.stringify({ seed, players: 6, seconds, events: replay.events.length, replay: digest(replay) }))
++
++  for (const homeDirection of [1, -1]) {
++    const turns = []
++    const fixture = { ...reference(seed), homeDirection }
++    const samples = [...match(fixture, { seconds, turn: (...args) => turns.push(args) })]
++    const events = samples.flatMap(s => s.events)
++    const hits = events.filter(e => e.kind === 'touch' || e.kind === 'strike')
++    assert.equal(samples.length, seconds * TICK_HZ + 1)
++    assert.ok(hits.length && turns.length)
++    // A timestamp on a step boundary cannot disambiguate end vs start.
++    const offset = e => e.time * (TICK_HZ * substeps) - e.decisionTick * substeps
++    const strike = hits.find(e => e.kind === 'strike' && Math.abs(offset(e) - Math.round(offset(e))) > 1e-8)
++    const example = strike && { player: strike.player, tick: strike.decisionTick, substep: Math.floor(offset(strike)),
++      fraction: offset(strike) % 1, speedMps: strike.speed }
++    console.log(JSON.stringify({ seed, players: 22, homeDirection, seconds, events: events.length,
++      hits: hits.length, samples: digest(samples), orderedEvents: digest(events), turns: digest(turns), example }))
++  }
++}
+diff --git a/research/phase1/turf/ranges.mjs b/research/phase1/turf/ranges.mjs
+new file mode 100644
+index 0000000..c307efe
+--- /dev/null
++++ b/research/phase1/turf/ranges.mjs
+@@ -0,0 +1,71 @@
++// Independent straight-line references, in metres and seconds.
++// These use the model parameters, not measurements of a real pitch.
++import assert from 'node:assert/strict'
++import { advance } from '../../../src/physics/motion.ts'
++import { DT, GRAVITY, MASS, RADIUS } from '../../../src/physics/types.ts'
++
++const k = 2 / 3
++const drag = .5 * 1.225 * Math.PI * RADIUS ** 2 * .24 / MASS
++const b = drag / (1 + k)
++const surfaces = { dry: [.55, 1.05], slick: [.32, .7], slow: [.68, 1.55] }
++const zero = () => ({ x: 0, y: 0, z: 0 })
++
++// With adequate grip, dv/dt = -a - b*v^2. Integrate v*dv/dx to rest.
++function roll(v, a) {
++  return { metres: Math.log1p(b * v * v / a) / (2 * b),
++    seconds: Math.atan(v * Math.sqrt(b / a)) / Math.sqrt(a * b) }
++}
++
++// Starting without spin, dv/dt = -F - drag*v^2 while R*omega grows
++// at F/k. Locate their meeting time without using a simulator step.
++function slide(v, F, a) {
++  const angle = Math.atan(v * Math.sqrt(drag / F))
++  const rate = Math.sqrt(F * drag)
++  let lo = 0, hi = angle / rate
++  for (let i = 0; i < 60; i++) {
++    const t = (lo + hi) / 2
++    if (Math.sqrt(F / drag) * Math.tan(angle - rate * t) > t * F / k) lo = t
++    else hi = t
++  }
++  const u = hi * F / k
++  const tail = roll(u, a)
++  return { metres: Math.log1p(drag * (v * v - u * u) / (F + drag * u * u)) / (2 * drag) + tail.metres,
++    seconds: hi + tail.seconds }
++}
++
++function run(surface, speed, rolling, h) {
++  const ball = { position: zero(), velocity: { ...zero(), x: speed },
++    spin: { ...zero(), y: rolling ? speed / RADIUS : 0 } }
++  const env = { surface, wind: zero() }
++  for (let n = 1; n <= 20 / h; n++) {
++    assert.equal(advance(ball, env, h), false)
++    assert.ok(ball.velocity.x >= 0)
++    if (!ball.velocity.x) {
++      assert.equal(ball.spin.y, 0)
++      return { metres: ball.position.x, seconds: n * h }
++    }
++  }
++  throw Error('Did not stop within 20 seconds')
++}
++
++const failures = []
++for (const [surface, [mu, a]] of Object.entries(surfaces)) {
++  for (const speed of [.001, .5, 8, 15]) for (const rolling of [true, false]) {
++    // Do not extend the no-slip reference past the static friction limit.
++    assert.ok(k * b * speed ** 2 < mu * GRAVITY)
++    const reference = rolling ? roll(speed, a) : slide(speed, mu * GRAVITY, a)
++    const steps = [1, 2, 4, 8, 16].map(n => {
++      const h = DT / n
++      const { metres, seconds } = run(surface, speed, rolling, h)
++      return { hz: 1 / h, metres, error: metres - reference.metres, stopLag: seconds - reference.seconds }
++    })
++    console.log(JSON.stringify({ surface, speed, rolling, reference, steps }))
++    // A sampled stop should occur in the step containing the analytic stop.
++    // The 1 mm/s launch can stop within even the finest substep.
++    if (steps.some(s => Math.abs(s.error) > 1e-5 * reference.metres || s.stopLag < 0 || s.stopLag > 1 / s.hz)
++      || (speed >= .5 && steps.some((s, i) => i && Math.abs(s.error) >= Math.abs(steps[i-1].error)))) {
++      failures.push({ surface, speed, rolling })
++    }
++  }
++}
++assert.deepEqual(failures, [])
+diff --git a/research/phase1/turf/splits.mjs b/research/phase1/turf/splits.mjs
+new file mode 100644
+index 0000000..ffcf46d
+--- /dev/null
++++ b/research/phase1/turf/splits.mjs
+@@ -0,0 +1,81 @@
++// Test changes of axes, spin signs and substep boundaries without altering the solver.
++import assert from 'node:assert/strict'
++import { advance } from '../../../src/physics/motion.ts'
++import { DT, RADIUS } from '../../../src/physics/types.ts'
++import { stepBall } from '../../../src/small-match/rules/contact.ts'
++import { advance as match } from '../../../src/small-match/turf.ts'
++
++const zero = () => ({ x: 0, y: 0, z: 0 })
++const norm2 = v => v.x ** 2 + v.y ** 2 + v.z ** 2
++const energy = b => norm2(b.velocity) / 2 + RADIUS ** 2 * norm2(b.spin) / 3
++
++function stop(env, spin, hz, split, sign = 1) {
++  // Reflection in y reverses the axial vector's x and z components.
++  const b = { position: zero(), velocity: { x: 6, y: sign * 8, z: 0 },
++    spin: { x: spin[0] * sign, y: spin[1], z: 25 * sign } }
++  const parts = split ? [.37 / hz, .63 / hz] : [1 / hz]
++  let previous = energy(b)
++  for (let i = 0; i < 25 * hz; i++) {
++    for (const h of parts) {
++      assert.equal(advance(b, env, h), false)
++      const next = energy(b)
++      assert.ok(next <= previous + 1e-10)
++      previous = next
++    }
++    if (!previous) {
++      const { x, y } = b.position
++      advance(b, env)
++      assert.equal(energy(b), 0)
++      assert.deepEqual(b.position, { x, y, z: 0 })
++      return { x, y: y * sign }
++    }
++  }
++  throw Error('Residual motion after 25 seconds')
++}
++
++for (const surface of ['dry', 'slick', 'slow']) {
++  const env = { surface, wind: zero() }
++  const spins = [[0, 0], [-8 / RADIUS, 6 / RADIUS], [8 / RADIUS, -6 / RADIUS], [15, -35]]
++  for (const spin of spins) {
++    const errors = [120, 240, 480, 960].map(hz => {
++      const full = stop(env, spin, hz, false)
++      const split = stop(env, spin, hz, true)
++      assert.deepEqual(stop(env, spin, hz, true, -1), split)
++      return Math.hypot(full.x - split.x, full.y - split.y)
++    })
++    console.log(JSON.stringify({ surface, spin, splitErrorMetres: errors }))
++    assert.ok(errors.at(-1) < errors[0])
++  }
++}
++
++// Stop the actual sweep immediately after a strike, then use the lab for
++// the remaining fraction. Preserve the match travel adapter's yaw rounding.
++const dry = { surface: 'dry', wind: zero() }
++function travel(b, duration, fn) {
++  const impact = fn(b, dry, duration)
++  b.spin.z = Math.fround(b.spin.z)
++  return impact
++}
++for (const x of [.22, .24, .27]) for (const wy of [-8, 0, 8]) {
++  const ball = { position: { ...zero(), x }, velocity: { ...zero(), x: -8 }, spin: { x: 0, y: wy, z: 2 } }
++  const boot = { x: 0, y: 0, swing: 9, phase: 0, plant: 1 }
++  const runner = { id: 'home-7', number: 7, team: 0, keeper: false, x: -.4, y: 0, vx: 0, vy: 0, facing: 0 }
++  const intent = { action: 'pass', target: ball.position, facing: 0, swing: 9, reason: 'Return the pass.' }
++  const sweep = stop => stepBall(structuredClone(ball), [runner], [intent],
++    { start: [boot], end: [boot], spent: new Set() }, 1, undefined, undefined, 1, stop)
++  const whole = sweep(), split = sweep(() => true)
++  const t = split.stoppedAt
++  assert.ok(t > 0 && t < 1)
++  assert.equal(whole.contacts.length, 1)
++  assert.equal(whole.contacts[0].kind, 'strike')
++  assert.deepEqual(whole.contacts, split.contacts)
++  const incident = structuredClone(ball)
++  assert.equal(travel(incident, t * DT, advance), false)
++  assert.deepEqual(incident, whole.contacts[0].incident)
++  const start = structuredClone(split.ball)
++  const landed = travel(split.ball, (1 - t) * DT, advance)
++  assert.equal(travel(start, (1 - t) * DT, match), landed)
++  assert.deepEqual(start, whole.ball)
++  assert.deepEqual(split.ball, whole.ball)
++  console.log(JSON.stringify({ x, wy, player: runner.id, fraction: t, speedMps: whole.contacts[0].speed, landed }))
++}
+diff --git a/research/phase1/turf/possession.mjs b/research/phase1/turf/possession.mjs
+new file mode 100644
+index 0000000..81e353b
+--- /dev/null
++++ b/research/phase1/turf/possession.mjs
+@@ -0,0 +1,17 @@
++// Compatibility probe only. Keep old studies, their data and their source pins intact.
++import { hash } from 'node:crypto'
++import { passOptions, passStart } from '../../../src/pass-scenarios.ts'
++import { finishPossession } from '../../../src/possession.ts'
++import { outcome } from '../../../src/timing-traces.ts'
++
++const validation = process.argv.includes('--validation')
++const first = validation ? 9860800 : 9860000
++for (let seed = first; seed < first + 64; seed++) {
++  const start = passStart(seed, validation, validation)
++  for (const wait of [0, 8]) {
++    const end = finishPossession(start, passOptions(wait))
++    const { received, clean, kickTime } = outcome(end)
++    console.log(JSON.stringify({ seed, wait, received, clean, kickTime, control: end.control,
++      first: end.touches[0], second: end.touches[1], terminal: hash('sha256', JSON.stringify(end)) }))
++  }
++}

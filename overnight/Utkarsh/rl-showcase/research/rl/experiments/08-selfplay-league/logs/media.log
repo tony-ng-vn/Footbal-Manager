@@ -1,0 +1,65 @@
+final main-g056 middle main-g028 rivals ['main-g048', 'exploiter-g064', 'main-g040']
+climb-ends 880000023 0 14 Same opening, same opponent. Generation 0 looks for a pass. The league champion shoots on sight.
+climb-early 880000023 0 14 Same opening. Generation 0 against a middle generation of the league.
+climb-late 880000023 0 14 Same opening. A middle generation against the league champion.
+adaptive-switch 880000000 54 72 The opponent changes from press and carry to wide passing at 60 s. The coach, reading possession, territory and pressure counts, settled on one style in the first 1 seconds and keeps it: this league holds no style worth changing to.
+final-loses 880000003 40 55 The league champion is not unbeatable. Generation 48 wins this opening 2-0.
+{
+ "climb": {
+  "seed": 880000023,
+  "finalGoalAt": 10.24,
+  "scores": {
+   "generation0": [
+    0,
+    1
+   ],
+   "middle": [
+    1,
+    0
+   ],
+   "final": [
+    2,
+    0
+   ]
+  },
+  "shotsBy": {
+   "generation0": 0,
+   "middle": 2,
+   "final": 2
+  }
+ },
+ "coach": {
+  "scanned": 48,
+  "changedStyleAtAll": 48,
+  "changedAfterTheSwitch": 0,
+  "lastChangeAt": 5.0,
+  "clip": {
+   "seed": 880000000,
+   "pair": [
+    "held-press-carry",
+    "held-wide-passing"
+   ],
+   "changeAt": null,
+   "settledAt": [
+    1.0,
+    "main-g056"
+   ],
+   "score": [
+    3,
+    0
+   ]
+  }
+ },
+ "loss": {
+  "seed": 880000003,
+  "against": "main-g048",
+  "score": [
+   0,
+   2
+  ],
+  "goalsAgainstAt": [
+   2.15,
+   51.54
+  ]
+ }
+}

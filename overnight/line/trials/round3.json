@@ -1,0 +1,226 @@
+{
+  "total": {
+    "decisions": 15230,
+    "oldFalse": 276,
+    "oldMiss": 494,
+    "newFalse": 12,
+    "newMiss": 98,
+    "lost": 18,
+    "gained": 414,
+    "repaired": 678,
+    "harmed": 18,
+    "unchangedCheckDifferentOutput": 0,
+    "maxOtherGap": 0,
+    "largestError": 1.5543122344752192e-15
+  },
+  "stats": {
+    "absent": {
+      "n": 1120,
+      "actualExcess": 0,
+      "equal": 0,
+      "oldWrong": 0,
+      "newWrong": 0,
+      "lost": 0,
+      "harmed": 0
+    },
+    "front": {
+      "n": 1206,
+      "actualExcess": 248,
+      "equal": 610,
+      "oldWrong": 230,
+      "newWrong": 0,
+      "lost": 0,
+      "harmed": 0
+    },
+    "wide": {
+      "n": 672,
+      "actualExcess": 0,
+      "equal": 0,
+      "oldWrong": 0,
+      "newWrong": 0,
+      "lost": 0,
+      "harmed": 0
+    },
+    "negative": {
+      "n": 3726,
+      "actualExcess": 2886,
+      "equal": 36,
+      "oldWrong": 324,
+      "newWrong": 66,
+      "lost": 18,
+      "harmed": 18
+    },
+    "zero": {
+      "n": 192,
+      "actualExcess": 36,
+      "equal": 96,
+      "oldWrong": 24,
+      "newWrong": 0,
+      "lost": 0,
+      "harmed": 0
+    },
+    "inside": {
+      "n": 2670,
+      "actualExcess": 608,
+      "equal": 0,
+      "oldWrong": 148,
+      "newWrong": 0,
+      "lost": 0,
+      "harmed": 0
+    },
+    "nonpositive": {
+      "n": 5644,
+      "actualExcess": 1320,
+      "equal": 48,
+      "oldWrong": 44,
+      "newWrong": 44,
+      "lost": 0,
+      "harmed": 0
+    }
+  },
+  "failures": {
+    "negative/inside/0/miss": 6,
+    "nonpositive/inside/0/miss": 2,
+    "negative/nine/0/miss": 6,
+    "nonpositive/nine/0/miss": 2,
+    "negative/wing/0/miss": 6,
+    "nonpositive/wing/0/miss": 2,
+    "nonpositive/overlap/0/miss": 4,
+    "nonpositive/overlap/0/false": 2,
+    "nonpositive/back/0/miss": 4,
+    "nonpositive/back/0/false": 2,
+    "negative/eight/0/miss": 6,
+    "nonpositive/eight/0/miss": 2,
+    "negative/pivot/1/miss": 12,
+    "nonpositive/pivot/1/miss": 4,
+    "nonpositive/pivot/1/false": 2,
+    "negative/false-nine/1/miss": 30,
+    "nonpositive/false-nine/1/miss": 6,
+    "nonpositive/false-nine/1/false": 4,
+    "nonpositive/eight/-1/miss": 2,
+    "nonpositive/invert/0/miss": 4,
+    "nonpositive/invert/0/false": 2
+  },
+  "samples": [
+    {
+      "duty": "inside",
+      "support": 0,
+      "sign": 1,
+      "depth": 0.57,
+      "forward": -4.25,
+      "line": 1.0250000000000001,
+      "old": false,
+      "fix": false,
+      "exactSign": 1,
+      "residual": -1.5543122344752192e-15
+    },
+    {
+      "duty": "inside",
+      "support": 0,
+      "sign": 1,
+      "depth": 0,
+      "forward": -4.1e-8,
+      "line": 3.9999999713,
+      "old": false,
+      "fix": false,
+      "exactSign": 1,
+      "residual": 0
+    },
+    {
+      "duty": "nine",
+      "support": 0,
+      "sign": 1,
+      "depth": 0.57,
+      "forward": -4.25,
+      "line": 1.0250000000000001,
+      "old": false,
+      "fix": false,
+      "exactSign": 1,
+      "residual": -1.5543122344752192e-15
+    },
+    {
+      "duty": "nine",
+      "support": 0,
+      "sign": 1,
+      "depth": 0,
+      "forward": -4.1e-8,
+      "line": 3.9999999713,
+      "old": false,
+      "fix": false,
+      "exactSign": 1,
+      "residual": 0
+    },
+    {
+      "duty": "wing",
+      "support": 0,
+      "sign": 1,
+      "depth": 0.57,
+      "forward": -4.25,
+      "line": 1.0250000000000001,
+      "old": false,
+      "fix": false,
+      "exactSign": 1,
+      "residual": -1.5543122344752192e-15
+    },
+    {
+      "duty": "wing",
+      "support": 0,
+      "sign": 1,
+      "depth": 0,
+      "forward": -4.1e-8,
+      "line": 3.9999999713,
+      "old": false,
+      "fix": false,
+      "exactSign": 1,
+      "residual": 0
+    },
+    {
+      "duty": "overlap",
+      "support": 0,
+      "sign": 1,
+      "depth": 0,
+      "forward": -4.1e-8,
+      "line": 3.99999997786,
+      "old": false,
+      "fix": false,
+      "exactSign": 1,
+      "residual": 0
+    },
+    {
+      "duty": "overlap",
+      "support": 0,
+      "sign": 1,
+      "depth": 0,
+      "forward": -4.25,
+      "line": 1.7049999999999998,
+      "old": true,
+      "fix": true,
+      "exactSign": 0,
+      "residual": 2.220446049250313e-16
+    },
+    {
+      "duty": "back",
+      "support": 0,
+      "sign": 1,
+      "depth": 0,
+      "forward": -4.1e-8,
+      "line": 3.99999997786,
+      "old": false,
+      "fix": false,
+      "exactSign": 1,
+      "residual": 0
+    },
+    {
+      "duty": "back",
+      "support": 0,
+      "sign": 1,
+      "depth": 0,
+      "forward": -4.25,
+      "line": 1.7049999999999998,
+      "old": true,
+      "fix": true,
+      "exactSign": 0,
+      "residual": 2.220446049250313e-16
+    }
+  ]
+}

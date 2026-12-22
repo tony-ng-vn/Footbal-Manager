@@ -1,0 +1,927 @@
+[
+  {
+    "utc": "2026-12-22T10:22:17.876145+00:00",
+    "round": 0,
+    "hypothesis": "The old first sphere crossing coincides with the visible surface.",
+    "change": "Reconstruct the unchanged baseline from the encounter patch and challenge its 2 mm sign check before building a candidate.",
+    "command": "run old-red.mjs and run --test --test-isolation=none --test-concurrency=1 research/phase1/shoe/reference.test.mjs",
+    "inputs": "All 44 published credit cases, both legs, plus analytic interior, tangent, overlap, wrong-order and poisoned-tail controls.",
+    "outcome": {
+      "identicalOld": 44,
+      "within2mm": 4,
+      "rangeMm": [
+        -6.813432480311354,
+        16.27721890077856
+      ],
+      "intervalControls": 5,
+      "savedInputsChecked": [
+        12,
+        58,
+        6
+      ]
+    },
+    "feedback": "The old red check failed 4 versus 44. The new reader and interval checks failed before their modules existed and passed after implementation. This reproduces a hit-conditioned failure only.",
+    "decision": "Proceed with a full moving reference including original misses.",
+    "next": "Check all 28 fixed face witnesses and isolate first crossings on the free path."
+  },
+  {
+    "utc": "2026-12-22T10:27:00.836128+00:00",
+    "round": 1,
+    "hypothesis": "A few real material points transported by the fitted motion might capture shape with no face solver.",
+    "change": "Use 52 source vertices per side from a 96-face offline reduction, each swept as a point against the incoming 110 mm sphere. Keep the recorded ankle.",
+    "command": "run research/phase1/shoe/run.mjs dev cloud OUT/r1",
+    "inputs": "12 original feet, six timing anchors, all 58 encounter clips and 32 development starts 9881000-9881031. The alternate stance is excluded from selection.",
+    "outcome": {
+      "n": 108,
+      "decided": 106,
+      "oldErrors": 0,
+      "newErrors": 3,
+      "within2": [
+        7,
+        37
+      ],
+      "predictions": [
+        86,
+        83
+      ],
+      "paired": 83,
+      "medianAbsMm": [
+        6.5837,
+        2.11392
+      ],
+      "medianTimeMs": [
+        0.95233,
+        0.41886
+      ],
+      "medianNormalDeg": [
+        9.01819,
+        6.28578
+      ],
+      "medianClosingError": [
+        0.35271,
+        0.43348
+      ],
+      "medianExitDeg": [
+        9.55806,
+        5.56535
+      ],
+      "lost": [
+        "9881002-Right-fixed",
+        "9881009-Left-fixed",
+        "9881019-Right-fixed"
+      ],
+      "witnessVertices": 252
+    },
+    "feedback": "All losses are forefoot entries. Three gaps between point trajectories lost contacts while the median material velocity error improved. The left inward heel still had a 28.44 degree normal error. One earlier body hit and the stopped sleeve trial were excluded.",
+    "decision": "Reject point-only geometry.",
+    "next": "Close the gaps with exactly the same vertices and their 96 simplified faces. Use a continuous separating-plane solver and the moving material point."
+  },
+  {
+    "utc": "2026-12-22T10:28:22.086726+00:00",
+    "round": 2,
+    "hypothesis": "The holes were due to ignoring the surface between retained points.",
+    "change": "Join the same 52 vertices per side with the 96 existing reduced triangles and sweep each with a separating-plane advance and an inward material witness.",
+    "command": "run research/phase1/shoe/run.mjs dev sparse OUT/r2",
+    "inputs": "Same 108 dev conditions as round 1. Five direct analytic face controls passed.",
+    "outcome": {
+      "decided": 106,
+      "paired": 83,
+      "errors": 3,
+      "within2": 40,
+      "hits": 83,
+      "timeMs": 0.29431,
+      "normalDeg": 4.87656,
+      "absMm": 2.11392,
+      "closingError": 0.35431,
+      "exitDeg": 3.9851,
+      "normalWorse": 17,
+      "maxExitDeg": 34.8654
+    },
+    "feedback": "Some angular errors shrank but all three losses survived. The 52 points and connections do not retain the actual forefoot profile.",
+    "decision": "Reject the 96-face surface. Keep the solver for a controlled detail test.",
+    "next": "Test all source triangles with the same ankle and interpolation. This isolates surface reduction from marker or pose error."
+  },
+  {
+    "utc": "2026-12-22T10:28:37.363345+00:00",
+    "round": 3,
+    "hypothesis": "Surface simplification erased the extent of the boot in approaches shared by the three losses.",
+    "change": "Retain all 962 boot vertices and 1856 source triangles per side. Keep the raw ankle and unchanged joint sweep.",
+    "command": "run research/phase1/shoe/run.mjs dev detailed OUT/r3",
+    "inputs": "The same 108 development conditions.",
+    "outcome": {
+      "decided": 106,
+      "paired": 86,
+      "errors": 0,
+      "recoveredFromR2": 3,
+      "within2": [
+        7,
+        82
+      ],
+      "medianTimeMs": [
+        0.95233,
+        0.00943
+      ],
+      "medianNormalDeg": [
+        8.57634,
+        0.02565
+      ],
+      "medianMm": [
+        6.5837,
+        0.07959
+      ],
+      "medianExitDeg": [
+        9.55806,
+        0.06111
+      ],
+      "worstExitDeg": 51.8363
+    },
+    "feedback": "All three lost contacts returned. Four visible failures remain at the two original wrong-foot cases and 9881002/9881019. One common contact was worse in every error metric. Error in exit direction peaked at 51.84 degrees despite lower medians.",
+    "decision": "Keep this as the full-shape comparison. It does not explain orientation and sole-height differences at late or shallow hits.",
+    "next": "Hold connectivity and time fixed. Derive the joint height from recorded sole clearance and the existing local boot profile as the viewer does. Measure IK remainder separately."
+  },
+  {
+    "utc": "2026-12-22T10:29:18.461702+00:00",
+    "round": 4,
+    "hypothesis": "Disagreement between the recorded ankle height and the recorded sole clearance explains large residuals in the dense shape.",
+    "change": "Use the sole clearance frame for the numeric shape, measuring its local low point from the baked shoe. No limb pose or trajectory changes.",
+    "command": "run research/phase1/shoe/run.mjs dev sole OUT/r4",
+    "inputs": "Same 108 conditions and full topology as round 3.",
+    "outcome": {
+      "decided": 106,
+      "paired": 86,
+      "errors": 0,
+      "within2": [
+        7,
+        86
+      ],
+      "medianTimeMs": [
+        0.95233,
+        0.00939
+      ],
+      "medianNormalDeg": [
+        8.57634,
+        0.01074
+      ],
+      "medianAbsMm": [
+        6.5837,
+        0.07106
+      ],
+      "maxAbsMm": 0.9384,
+      "maxNormalDeg": 1.5769,
+      "maxExitDeg": 2.2037,
+      "oldWrongFootResidualMm": [
+        0.00748,
+        0.01079
+      ]
+    },
+    "feedback": "All 86 shared hits improved in every median component and 20 clears stayed clear. These conditions have no baseline first-boot classification error. Contact labels are still untested on real near misses that defeat the spheres.",
+    "decision": "Retain as full-detail benchmark. Test how sparse the geometry can be without losing the gain.",
+    "next": "Compare smaller baked profiles with clearance and the same continuous solver. Extend the challenge to all archived active and fixed conditions."
+  },
+  {
+    "utc": "2026-12-22T10:30:01.911612+00:00",
+    "round": 5,
+    "hypothesis": "A moderate general-purpose 384-face reduction with an unchanged floor frame can retain the dense result.",
+    "change": "Reduce only collision faces to 384 with the same existing simplifier. Keep full source support offsets for measuring clearance.",
+    "command": "run research/phase1/shoe/run.mjs dev medium OUT/r5",
+    "inputs": "Same development list and ground profile.",
+    "outcome": {
+      "errors": 0,
+      "paired": 86,
+      "within2": 59,
+      "medianTimeMs": 0.17286,
+      "normalDeg": 3.86681,
+      "normalWorse": 8,
+      "medianAbsMm": 1.21716,
+      "worstExitDeg": 17.6862
+    },
+    "feedback": "The first-event counts held but 27 visible gaps failed. General simplification changes the actual contour as well as removing small details.",
+    "decision": "Reject. Test connected source shells instead of new planes spanning curve samples.",
+    "next": "Use connected components of the original bake, retaining shells as long as the ball diameter. Keep the raw sole measurement. Require the original gate plus a 90th percentile angle under one degree and time under 0.1 ms to call a reduction comparable to the full shape."
+  },
+  {
+    "utc": "2026-12-22T10:30:31.455493+00:00",
+    "round": 6,
+    "hypothesis": "Keeping the long source shells intact preserves the profile better than general simplification.",
+    "change": "Keep original components at least one ball diameter long, with the original material positions, connectivity and full sole frame.",
+    "command": "run research/phase1/shoe/run.mjs dev shells OUT/r6",
+    "inputs": "Original 108 development cases. Each boot retains 504 vertices and 1000 faces.",
+    "outcome": {
+      "decided": 106,
+      "hits": 86,
+      "within2": 86,
+      "errors": 0,
+      "timeP90Ms": 0.02927,
+      "normalP90Deg": 0.07583,
+      "maxTimeMs": 0.3862,
+      "maxNormalDeg": 7.9648,
+      "maxExitDeg": 10.5126,
+      "bytesPerSide": 29456
+    },
+    "feedback": "All gaps qualify. Two inner heel normals are now almost eight degrees off, and an elevated contact changes the exit by 10.51 degrees. A redundant full floor array makes this variant larger in bytes despite having fewer faces.",
+    "decision": "Keep the smaller face count as an ablation only. Test the side seams before selecting and remove redundant stored positions.",
+    "next": "Include components at least one ball radius long to challenge the two heel errors. Compare to full at the same height. Test all active and fixed openings separately."
+  },
+  {
+    "utc": "2026-12-22T10:31:01.989595+00:00",
+    "round": 7,
+    "hypothesis": "The moving side seams account for the inward heel normal drift.",
+    "change": "Include components as long as one ball radius, adding the two source seams.",
+    "command": "run research/phase1/shoe/run.mjs dev seams OUT/r7",
+    "inputs": "Same dev group, 588 vertices and 1160 faces per boot. The full floor data are retained separately.",
+    "outcome": {
+      "errors": 0,
+      "paired": 86,
+      "within2": 86,
+      "maxNormalDeg": 6.0194,
+      "maxExitDeg": 10.5126,
+      "extraStorage": true
+    },
+    "feedback": "The two heel failures disappeared from the worst normals, but the elevated case 9881028 still has 6.02 degrees of normal error and 10.51 degrees of exit error. Storing an extra floor table costs more than sharing all source coordinates.",
+    "decision": "Prefer the unmodified full source geometry for the broad comparison. It is already required by the sole measurement and avoids losing real material on a new approach.",
+    "next": "Challenge the full shape on all active and fixed original runs, including unselected misses. Factor timing, fitted marker, orientation, IK and shape at the old events."
+  },
+  {
+    "utc": "2026-12-22T10:32:26.668055+00:00",
+    "round": 8,
+    "hypothesis": "Conditioning on an old hit hid errors of first-boot identity and detection.",
+    "change": "Run full baked shape unchanged on every active and fixed arm of both published primary blocks. Check each full trajectory hash and original incident state. Measure every body and boot against the incoming ball.",
+    "command": "run research/phase1/shoe/run.mjs validation sole OUT/r8a and broad sole OUT/r8b",
+    "inputs": "64 published starting draws, two sides and two arms, 256 rows including 44 published successes. Draws and repeated poses are dependent.",
+    "outcome": {
+      "decided": 252,
+      "oldErrors": 4,
+      "newErrors": 0,
+      "rescues": [
+        "9868800 fixed both sides, a different first actor",
+        "9868824 fixed both sides, a missed forefoot"
+      ],
+      "losses": 0,
+      "shared": 210,
+      "candidateWithin2": 214,
+      "oldHitsWithin2": 12,
+      "unresolved": 4
+    },
+    "feedback": "The larger finite difference for 9868505 straddles a recorded motion key just 5.19 microseconds before the event. A narrower material derivative and signed gap derivative agree. Four rows of one physical draw remain unresolved in this pass. There are two paired timing losses in each block.",
+    "decision": "Preserve this result. A second measurement must refine the derivative without changing the tolerance, shape or poses.",
+    "next": "Bracket derivatives within the smooth side of each motion key and independently refine the ambiguous events, rescues and closest misses. Keep all original statuses."
+  },
+  {
+    "utc": "2026-12-22T10:34:12.175033+00:00",
+    "round": 9,
+    "hypothesis": "The four ambiguous velocities are a derivative across a pose key, and a denser independent time scan should confirm which player is first.",
+    "change": "Keep the first-contact geometry fixed. Narrow both reference material derivatives to stay within one stored step. Validate again at four subintervals with doubled curvature margin, tighter time resolution and no root-distance culling.",
+    "command": "run research/phase1/shoe/refine.mjs OUT/r9.json",
+    "inputs": "All 24 active and fixed sides on 9868505, 9868800, 9868824, 9868816, 9868803 and 9868513. Both actors and both feet.",
+    "outcome": {
+      "resolved": 4,
+      "firstIdentityAgreements": 24,
+      "largestTimeChangeUs": 0.000139,
+      "otherActorClearanceMm": 5.94044,
+      "positiveBeforeNegativeAfter": 24
+    },
+    "feedback": "The same physical draw explains the four unresolved rows. The original 9868800 fixed home marker is not a real entry. The other player first touches the incoming ball at step 95.195195 on both sides. The missed 9868824 fixed forefoot was also confirmed. No credited later hits.",
+    "decision": "Retain this reference refinement and keep the former inconclusive rows visible in r8a. Test a real graze entirely between successive keys.",
+    "next": "Run a fixed set of fast ground crossings across the measured moving foot, then compare timing refinements and challenging pose conventions."
+  },
+  {
+    "utc": "2026-12-22T10:39:09.409454+00:00",
+    "round": 10,
+    "hypothesis": "The two visible 9868503 Right releases could have false first winners.",
+    "change": "Match the full captured experiment to live proof, browser and archive hashes, including study annotations, then refine all boots on release-only flight.",
+    "command": "live.mjs live-first.json sole",
+    "inputs": "9868503 Right active and opposite, no new plays",
+    "outcome": {
+      "actors": [
+        "away-8/Left",
+        "home-8/Right"
+      ],
+      "seconds": [
+        0.692673396,
+        0.777089288
+      ],
+      "atOldMm": [
+        11.345,
+        -6.003
+      ],
+      "atSoleMm": [
+        -0.195,
+        -0.071
+      ]
+    },
+    "feedback": "The initial metadata comparison failed. The active arm includes extra paired diagnostics. Verified the entire measure against the frozen study before comparing every live field. Both first arrivals agree with the visible labels, including the half-cycle change.",
+    "decision": "Accept both first actors only. No later winner or possession claim.",
+    "next": "Explicitly challenge interior contact and the alternate orientation of the saved wrong foot."
+  },
+  {
+    "utc": "2026-12-22T10:40:51.845945+00:00",
+    "round": 11,
+    "hypothesis": "A leg already in motion and a fast ball can expose misses and false contacts near the edges.",
+    "change": "Independent releases on two complete grids with the same unmodified motion from key 84, from ahead and behind.",
+    "command": "run.mjs fast sole OUT/r11",
+    "inputs": "9881040 through 9881103 and 9881120 through 9881159",
+    "outcome": {
+      "cases": 104,
+      "clear": 16,
+      "oldFalse": 2,
+      "oldMiss": 1,
+      "newErrors": 0,
+      "newWithin2": 88,
+      "heel": 26,
+      "interior": 0,
+      "timingLosses": 35
+    },
+    "feedback": "All three errors closed, including a 0.740 mm true positive gap and a missed side. Large time interpolation losses remain on the fast shots. No hit is wholly enclosed by one pair of clear keys.",
+    "decision": "Keep both grids, including the 35 regressions. Add a complete phase-offset grid independent of any individual witness.",
+    "next": "Check the supporting track, then short contact intervals and temporal resolution."
+  },
+  {
+    "utc": "2026-12-22T10:40:51.846101+00:00",
+    "round": 12,
+    "hypothesis": "The same baked geometry could transfer unchanged to the separate stance view of the saved motions.",
+    "change": "Read only the existing stance playback as an independent reference and use unchanged original numeric transforms.",
+    "command": "run.mjs stride sole OUT/r12",
+    "inputs": "All 12 unchanged follow-through releases, including both otherLane trials.",
+    "outcome": {
+      "decided": 12,
+      "same": 10,
+      "newWithin2": 8,
+      "wrongFootMm": [
+        29.425043,
+        28.642601
+      ],
+      "wrongFootFirstStep": [
+        112.141744,
+        112.133084
+      ]
+    },
+    "feedback": "Two real losses. The wrong-foot arrival is later on the alternate support orientation. It remains the wrong foot. The extra 29 mm is a geometry-to-pose mismatch.",
+    "decision": "Reject transfer when the renderer and the collision track disagree. Test an explicit matching joint input as a separate ablation only.",
+    "next": "Compare an independent gait signal on the unchanged stance reference. Preserve the original baseline and failure."
+  },
+  {
+    "utc": "2026-12-22T10:41:18.423014+00:00",
+    "round": 13,
+    "hypothesis": "The relative launch phase can conceal a real grazing entry between clear 120 Hz endpoints.",
+    "change": "Sweep four fixed lateral lanes by five uniform distances in both forward and reverse directions at the previous speeds.",
+    "command": "run.mjs stagger sole OUT/r13",
+    "inputs": "9881160 through 9881199, same recorded motion and no change of aim",
+    "outcome": {
+      "decided": 40,
+      "clear": 15,
+      "hits": 25,
+      "interior": 13,
+      "oldMiss": 10,
+      "oldFalse": 5,
+      "oldMissEntirelyInterior": 5,
+      "newErrors": 0,
+      "oldWithin2": 0,
+      "newWithin2": 25
+    },
+    "feedback": "On 9881191 the boot is 6.073 and 9.755 mm clear at keys 7 and 8 yet enters at 7.279339. The spheres never touch. A grid without continuous tests would miss it. Closing and angular errors remain at high speed.",
+    "decision": "Use the full grid to test the interpolation change and refine challenging cases. Do not retune geometry.",
+    "next": "Subdivide headless pose and ball evaluations together. Measure work and regressions on every development row."
+  },
+  {
+    "utc": "2026-12-22T10:43:21.510945+00:00",
+    "round": 14,
+    "hypothesis": "The ordinary supporting-leg signal is sufficient for the same geometry against the separately saved stance pose.",
+    "change": "Feed original joint weights of the unmodified stride control into only the other leg. Require the same phase, root and serialized support boot at every key.",
+    "command": "run.mjs tracks sole OUT/r14b",
+    "inputs": "Same 12 unchanged follow-through starts as r12",
+    "outcome": {
+      "paired": 10,
+      "within2": 10,
+      "clear": 2,
+      "medianMm": 0.01065
+    },
+    "feedback": "The initial strict assertion found a signed zero in yaw removed by JSON serialization. Comparing the exact recording format passed. All ten contacts now pass, while the other boot remains first on both wrong-foot inputs.",
+    "decision": "Use the pose signal actually available. The ablation is not part of the main candidate. Keep r12 as a transfer failure.",
+    "next": "Time refinement without changing any poses."
+  },
+  {
+    "utc": "2026-12-22T10:43:21.511071+00:00",
+    "round": 15,
+    "hypothesis": "Two equal subdivisions of each close approach reduce timing and velocity errors.",
+    "change": "Interpolate the clocks and joints numerically and reintegrate the free ball at the same half step, using at least eight subintervals for a bounce.",
+    "command": "run.mjs study half OUT/r15",
+    "inputs": "108 development cases plus all 144 fast and staggered controls",
+    "outcome": {
+      "decided": 250,
+      "oldErrors": 18,
+      "newErrors": 0,
+      "paired": 188,
+      "within2": 199,
+      "medianMs": 0.00268,
+      "normalP90Deg": 0.89467,
+      "maxExitDeg": 7.2593,
+      "materialSpeedLosses": 44
+    },
+    "feedback": "Half steps help the median but the fast leg still crosses motion keys. On 9881160 the secant speed differs by 1.49 m/s in the normal direction.",
+    "decision": "Preserve as a cost comparator and shorten the material interval.",
+    "next": "Compare quarter steps at the same releases."
+  },
+  {
+    "utc": "2026-12-22T10:43:21.511074+00:00",
+    "round": 16,
+    "hypothesis": "Four equal subdivisions bound the larger errors exposed by fast grazing contact.",
+    "change": "Sweep the same geometry at quarter steps.",
+    "command": "run.mjs study quarter OUT/r16",
+    "inputs": "Identical 252 cases",
+    "outcome": {
+      "decided": 250,
+      "oldErrors": 18,
+      "newErrors": 0,
+      "within2": 199,
+      "medianMs": 0.0006,
+      "normalP90Deg": 0.24602,
+      "worstMm": 0.2776,
+      "maxExitDeg": 5.0507,
+      "timingLosses": 5,
+      "materialSpeedLosses": 1
+    },
+    "feedback": "Only one material velocity loss remains. The 9881160 result is close in space but differs in closing speed by 1.01 m/s because a quarter-step secant can still span a sharp motion change.",
+    "decision": "Keep this timing candidate. Test the derivative of the same skin material point at the first event, independent of rolling or integration of a response.",
+    "next": "Test a local material derivative. Measure the cost of the selected combination."
+  },
+  {
+    "utc": "2026-12-22T10:47:23.848823+00:00",
+    "round": 17,
+    "hypothesis": "The velocity of the incident material point is more stable than its chord through a large part of a key.",
+    "change": "Keep quarter-step casts and record their projected closing. Differentiate the same barycentric witness with a second-order one-sided incoming difference under existing joint state. Require both inward signs.",
+    "command": "run.mjs study incident OUT/r17 and bench.mjs OUT/bench1.json",
+    "inputs": "Same 252 development and challenge rows",
+    "outcome": {
+      "same": 188,
+      "materialLosses": 0,
+      "medianMaterialMps": 5e-05,
+      "worstClosingMps": 0.3214,
+      "worstExitDeg": 1.2857,
+      "movingMsPerPlayerSecond": 0.702
+    },
+    "feedback": "The high-speed material losses closed. The same five timing regressions remain and a sharp contour still shifts a normal by up to 0.585 degree.",
+    "decision": "Keep both the swept and incoming material checks. Compare more time detail before deciding.",
+    "next": "Halve the time intervals once and share identical index bytes across the two real boots."
+  },
+  {
+    "utc": "2026-12-22T10:47:23.848932+00:00",
+    "round": 18,
+    "hypothesis": "Eight subintervals for nearby boots will resolve the steep changes in the fast incoming pass at affordable cost.",
+    "change": "Use eight equal subdivisions everywhere near an ankle sweep. Verify identical triangle connectivity once and share it across the left and right point tables.",
+    "command": "run.mjs study eighth OUT/r18 and asset.mjs OUT/bake.json.gz",
+    "inputs": "Same 252 development rows, plus the six Right motion examples in a plain Node process checked against the previous quarter-step run.",
+    "outcome": {
+      "decided": 250,
+      "errors": 0,
+      "within2": 199,
+      "timingRegressions": 0,
+      "medianNormalDeg": 0.00021,
+      "p90Mm": 0.00565,
+      "sharedBytes": 41920,
+      "bareExact": 6
+    },
+    "feedback": "The shared topology retains different bind shapes on each side. Eight subdivisions eliminated the remaining timing regressions on these particular controls. The runtime only needs numeric inputs.",
+    "decision": "Keep this for comparison. Before freezing, challenge removal of small fixtures from the collision search with ground-level approaches to an elevated sole.",
+    "next": "Use only the existing fixed motion. Compare against the complete sole, then freeze before any new encounters."
+  },
+  {
+    "utc": "2026-12-22T10:48:44.789153+00:00",
+    "round": 19,
+    "hypothesis": "The smallest attached parts might be needed only for the sole plane, making their triangle tests redundant.",
+    "change": "Keep all sole points and shared topology. Drop only connected components shorter than one quarter of the ball radius on every axis. Add a uniform cross-field pass grid across the backswing and return.",
+    "command": "run.mjs material trim OUT/r19",
+    "inputs": "252 prior cases and 80 new independent lateral passes, 9881200 through 9881279",
+    "outcome": {
+      "same": 232,
+      "decided": 330,
+      "newErrors": 0,
+      "within2": 244,
+      "hits": 246,
+      "faces": 1440,
+      "savedBytes": 2496,
+      "worstMm": 5.2952,
+      "worstExitDeg": 23.0584
+    },
+    "feedback": "The smaller shape agrees on actor but two geometric failures appear in cross-field trials. On 9881260 its predicted normal misses by 9.93 degrees. One paired time and gap regression.",
+    "decision": "Averages hide the loss of real sole material. Test all 80 passes unpruned before selection.",
+    "next": "Restore full topology with identical numerical options."
+  },
+  {
+    "utc": "2026-12-22T10:48:44.789282+00:00",
+    "round": 20,
+    "hypothesis": "Actual stud faces are necessary on these angles of the lifted shoe.",
+    "change": "Repeat only the new 80 controls with the complete source topology, including the omitted components.",
+    "command": "run.mjs across eighth OUT/r20",
+    "inputs": "Complete 9881200 through 9881279 cross-field grid",
+    "outcome": {
+      "hits": 47,
+      "oldMiss": 3,
+      "correct": 80,
+      "within2": 47,
+      "worstMm": 0.0015,
+      "worstNormalDeg": 0.0016
+    },
+    "feedback": "Both errors above 2 mm and the large change in direction disappear. All 33 clear cases stay clear. Full connectivity costs 2496 bytes more across the pair as a shared table.",
+    "decision": "Select the full topology, eight near subintervals and the material derivative. Keep all other variants as ablations.",
+    "next": "Check reflections of the inputs and responses, exact saved cases and bare runtime again. Freeze before the new releases."
+  },
+  {
+    "utc": "2026-12-22T10:55:54.901030+00:00",
+    "round": 21,
+    "hypothesis": "Reflections, order and finer sampling should not turn the first event into a different score.",
+    "change": "Mirror both pitch axes separately with axial spin and handed local rotations. Reverse the actors, re-sweep all faces at the reflected first interval and demand direct outside/inside signs plus four-way finer checks on all identified risks.",
+    "command": "reflect.mjs OUT/reflections.json and run.mjs material eighth OUT/development",
+    "inputs": "31 paths on two axes and complete 332 development rows",
+    "outcome": {
+      "reflections": 62,
+      "reflectedContactIntervals": 42,
+      "maxTimeDeltaUs": 0,
+      "decided": 330,
+      "oldErrors": 21,
+      "errors": 0,
+      "hits": 246,
+      "within2": 246,
+      "censored": 2
+    },
+    "feedback": "No reflection or order change. One former heel label actually belongs to the visible middle, so a real heel from the rear is included as well. The contact region cannot be assumed from the old label.",
+    "decision": "Keep the verification rule. Preserve two unsupported rows. Check how the optional support signal is interpolated.",
+    "next": "Use the recorded support endpoint rotations as additional independent numeric input only on the alternate stance control."
+  },
+  {
+    "utc": "2026-12-22T10:55:54.901202+00:00",
+    "round": 22,
+    "hypothesis": "Sampling ordinary gait through a key interval is not the same as interpolating its recorded endpoint joint rotations.",
+    "change": "Supply independently computed numeric joint orientations at the two ordinary support keys for the peer stance reference only. Keep the original motion, release, swing leg and comparison unchanged.",
+    "command": "controls.mjs OUT and recordings.test.mjs",
+    "inputs": "Four sets of the same 12 releases and two direct live receipts",
+    "outcome": {
+      "withoutSignalMm": [
+        29.41056,
+        28.62252
+      ],
+      "ordinaryClockMm": [
+        -0.05907,
+        -0.05803
+      ],
+      "endpointRotationsMm": [
+        -0.00016,
+        -9e-05
+      ],
+      "tests": 16,
+      "liveSignReversals": 0
+    },
+    "feedback": "The ordinary clock failed the stricter 0.05 mm diagnostic even though it passed 2 mm. The endpoint rotation convention explains that loss. The wrong foot remains first and the original convention remains scored separately.",
+    "decision": "Do not infer unseen pose conventions from a ball. The default uses only the encounter path.",
+    "next": "Measure CPU cost and test a purely geometric exclusion with no change in outcomes."
+  },
+  {
+    "utc": "2026-12-22T10:55:54.901206+00:00",
+    "round": 23,
+    "hypothesis": "The selected full shoe may cost too much on close passes.",
+    "change": "Compare warmed searches on identical supplied poses, free paths and sparse lanes. Count actual work through each first event.",
+    "command": "bench.mjs OUT/benchmark.json",
+    "inputs": "Five moving Right launches, one wide miss, four two-actor duels and the same leader with 21 far runners.",
+    "outcome": {
+      "movingMsPerPlayerS": 1.7174,
+      "oldMoving": 0.0167,
+      "twoMsPerPlayerS": 0.3326,
+      "oldTwo": 0.012,
+      "sparse22MsPerPlayerS": 0.017
+    },
+    "feedback": "A sparse line-up mostly skips work. Costs near moving ankles are much higher. The shape itself is selected. Test an exact exclusion of linear subintervals before materializing every vertex.",
+    "decision": "Retain the full shape, eight subdivisions and response unchanged. Use the acceleration only if the close and two-actor benchmarks improve and every outcome is identical.",
+    "next": "Add a numeric joint-support bound to skip full triangle evaluation in empty subintervals. Then freeze."
+  },
+  {
+    "utc": "2026-12-22T10:58:00.263814+00:00",
+    "round": 24,
+    "hypothesis": "An enclosing box derived from both existing joints can reduce CPU without changing contact.",
+    "change": "Reject only when the whole relative swept box misses at the same physical radius. Check complete event serialization with and without the bound.",
+    "command": "bench.mjs OUT/bench-bound.json eighth boxed and equivalence.mjs OUT/development OUT/equivalence.json",
+    "inputs": "332 development rows and unchanged benchmark paths",
+    "outcome": {
+      "same": 332,
+      "fullSweeps": 7305,
+      "retainedSweeps": 2214,
+      "msMoving": [
+        1.8578,
+        0.5754
+      ],
+      "msTwo": [
+        0.3203,
+        0.1448
+      ]
+    },
+    "feedback": "The same full geometry was queried in the remaining intervals. Results were identical across all 332 rows. The wide case was already culled. Close searches remain slower than the spheres.",
+    "decision": "Select boxed. Freeze all detector, measurement, input and verification code. Do not tune on the new tests.",
+    "next": "Evaluate the saved active and fixed runs, then 100 new two-actor draws with matched controls and 100 new motion and geometry tests."
+  },
+  {
+    "utc": "2026-12-22T10:59:58.457151+00:00",
+    "round": 25,
+    "hypothesis": "The sealed candidate should preserve all first identities in the narrower historical block and close the daylight while resolving the prior velocity uncertainty.",
+    "change": "Apply the frozen boxed candidate, same-key material derivatives and independent direct/finer checks to every archived active and fixed release in validation.",
+    "command": "run.mjs validation boxed OUT/final/validation",
+    "inputs": "32 historical draws on two sides and two conditions, including 9868505",
+    "outcome": {
+      "decided": 128,
+      "same": 124,
+      "clear": 4,
+      "oldWithin2": 6,
+      "newWithin2": 124,
+      "medianMs": [
+        1.00942,
+        0.00025
+      ],
+      "medianNormalDeg": [
+        13.39263,
+        0.00035
+      ]
+    },
+    "feedback": "No new hits or losses. The four earlier velocity ambiguities resolve on one side of the recorded key. This is historical data.",
+    "decision": "Accept this consistency check. Keep r8a for the previous numerical limit.",
+    "next": "Test the corresponding broader block with actor changes and original misses."
+  },
+  {
+    "utc": "2026-12-22T10:59:58.457266+00:00",
+    "round": 26,
+    "hypothesis": "Correct first contact should change the real missed contacts and incorrect first actor in the broad archive.",
+    "change": "Apply the same sealed rule to all broad approaches including fixed misses.",
+    "command": "run.mjs broad boxed OUT/final/broad",
+    "inputs": "32 historical draws on two sides and two conditions",
+    "outcome": {
+      "decided": 128,
+      "oldWrong": 2,
+      "oldMiss": 2,
+      "rescues": 4,
+      "losses": 0,
+      "newWithin2": 94,
+      "clear": 34,
+      "medianNormalDeg": [
+        11.11664,
+        0.0002
+      ]
+    },
+    "feedback": "The four corrected labels come from only two physical draws tested on both sides. All 94 surface contacts now have a visible gap below 2 mm. No claim of unseen generalization follows from this history.",
+    "decision": "Retain all comparison results. Open the new draws with no changes.",
+    "next": "Test 100 disjoint two-actor starts with paired controls."
+  },
+  {
+    "utc": "2026-12-22T11:00:30.277506+00:00",
+    "round": 27,
+    "hypothesis": "Independent opposed starts may improve both visible error and wrong first contact labels.",
+    "change": "Open the sealed 100 new encounters with the preregistered action/control comparison. Retain all incomplete and unsupported pairs.",
+    "command": "run.mjs fresh boxed OUT/final/fresh",
+    "inputs": "9881500 through 9881599 with two arms each",
+    "outcome": {
+      "total": 200,
+      "decided": 183,
+      "pairedHits": 125,
+      "clear": 58,
+      "oldErrors": 0,
+      "newErrors": 0,
+      "oldWithin2": 21,
+      "newWithin2": 125,
+      "medianMs": [
+        1.07086,
+        7e-05
+      ],
+      "medianDeg": [
+        8.8791,
+        0.00022
+      ],
+      "unsupported": 17
+    },
+    "feedback": "The visible first hit improved but no baseline identity errors appeared among decidable rows. These draws cannot confirm a statistical reduction of errors. The 17 unsupported cases include an unresolved derivative, initial actor limits and earlier non-boot surfaces. Eighteen of the twenty deliberate wide pairs of rows were decidable clears. No classification losses.",
+    "decision": "Accept the normal and timing finding for these conditions. Keep the unsupported rows out of both denominators.",
+    "next": "Open the disjoint 100 motion transfers with the same close shoe."
+  },
+  {
+    "utc": "2026-12-22T11:01:07.878756+00:00",
+    "round": 28,
+    "hypothesis": "Numerical shoe and joint data may transfer to ordinary held-out motions and height changes.",
+    "change": "Use the sealed constant-input body controller, idle, walk, sprint and both sideways movements with independent low, rising, dropping and overhead deliveries.",
+    "command": "run.mjs transfer boxed OUT/final/transfer",
+    "inputs": "9881800 through 9881899. Separate from round 27, whose wide condition was ten paired starts or twenty rows.",
+    "outcome": {
+      "total": 100,
+      "earlierBody": 21,
+      "pairedHit": 35,
+      "clear": 44,
+      "oldErrors": 0,
+      "newErrors": 0,
+      "oldWithin2": 6,
+      "newWithin2": 35,
+      "medianMs": [
+        1.46381,
+        3e-05
+      ],
+      "medianNormalDeg": [
+        13.12894,
+        0.00011
+      ],
+      "materialLosses": 1
+    },
+    "feedback": "All five movements contain at least six decided hits. All 35 shared hits improve in time, normal and visible gap. One material velocity error is worse. Twenty-one earlier body contacts cannot be treated as successful boot negatives. No first-label errors here to repair.",
+    "decision": "Accept near detail in the single-player challenge only. Do not infer agreement at alternate tessellation.",
+    "next": "On exactly the same held movements and balls, measure against the independent middle-detail mesh."
+  },
+  {
+    "utc": "2026-12-22T11:02:07.576910+00:00",
+    "round": 29,
+    "hypothesis": "A collider built from the near asset might transfer unchanged to the different middle-detail mesh.",
+    "change": "Measure the same fixed predictions against the project middle-detail geometry, which keeps 466 left and 460 right triangles instead of 1856 per foot.",
+    "command": "run.mjs middle boxed OUT/final/middle",
+    "inputs": "Same 100 movements, release states and clocks as transfer",
+    "outcome": {
+      "decided": 79,
+      "bodyFirst": 21,
+      "oldWithin2": 7,
+      "newWithin2": 32,
+      "hits": 35,
+      "timingLosses": 3,
+      "normalLosses": 5,
+      "exitLosses": 6,
+      "worstMm": 3.452529,
+      "medianNormalDeg": 2.52863
+    },
+    "feedback": "The first actor and boot still agree on decidable cases. The 2 mm count narrowly exceeds 90 percent but the near-mesh normal quality does not transfer. Three visible gaps exceed 2 mm. Keep these losses. An independent boot-only search also would propose a later boot on nine of the 21 earlier body hits.",
+    "decision": "Do not generalize near-detail precision or use the boot in isolation. No changes to the sealed selection.",
+    "next": "The primary new draws produced no original mislabels. Use the unused reserve only for separately reported, sealed geometric stress verification of first classification, with all arms retained."
+  },
+  {
+    "utc": "2026-12-22T11:03:54.316069+00:00",
+    "round": 30,
+    "hypothesis": "Sphere mistakes may be detectable on a separate geometric challenge even though there were none among the primary held draws.",
+    "change": "Open the separately sealed reserve without changing the candidate, solver, gates or generation of any primary case. Pair each original single-runner edge draw with a behind and oblique grid release using the identical precommitted motion.",
+    "command": "reserve.mjs OUT/final/reserve",
+    "inputs": "9881900 through 9881999, 100 motions each with three releases. Secondary stress verification only.",
+    "outcome": {
+      "decided": 297,
+      "bodyFirst": 3,
+      "oldWrong": 1,
+      "oldFalse": 3,
+      "oldMiss": 4,
+      "rescues": 8,
+      "losses": 0,
+      "oldWithin2": 41,
+      "newWithin2": 164,
+      "medianMs": [
+        0.52078,
+        5e-05
+      ],
+      "medianNormalDeg": [
+        8.9501,
+        0.00012
+      ],
+      "identicalUnaccelerated": 300
+    },
+    "feedback": "The original edge draws supplied four errors, the rear grid three and the oblique grid one. The candidate fixed all eight while all 164 surface hits met the 2 mm limit. This is evidence on stress geometry. It is neither an independent 300-draw estimate nor evidence of any win or action after the first impact.",
+    "decision": "Report the reserve separately from primary pairs and saved results. Keep the three earlier body hits as unsupported.",
+    "next": "Check exact reproduction, including all missed swings, independent witnesses and the numerically excluded derivative. Keep source and scoring sealed."
+  },
+  {
+    "utc": "2026-12-22T11:18:10.001142+00:00",
+    "round": 31,
+    "hypothesis": "The two-joint surface can run on recorded motion and source numbers alone without changing existing pose, replay or ball behavior.",
+    "change": "Regenerate the bake, run the six original right-side traces without the Three resolver, and compare the sealed detection, reflected poses and stance witnesses, followed by the serial targeted suite.",
+    "command": "job /bin/bash core-checks.sh final and job /bin/bash tests.sh",
+    "inputs": "332 development rows, 6 headless traces, 62 transformations, 28 witness faces, 16 shoe and 76 prerequisite tests",
+    "outcome": {
+      "exactEvents": 332,
+      "skippedIntervals": 5091,
+      "totalIntervals": 7305,
+      "exactBare": 6,
+      "witnessVertices": 252,
+      "tests": 92,
+      "failed": 0,
+      "controllerTypecheck": true,
+      "nearMsPerPlayerSecond": 0.5498,
+      "oldMsPerPlayerSecond": 0.0175
+    },
+    "feedback": "The bounds skip most candidate work. The moving near case still costs about 31 times the marker sweep. Far actors are cheap. The special stance requires its own support orientation.",
+    "decision": "Keep the near model as an offline proposal. Do not assume a dense group or the alternate pose convention is covered.",
+    "next": "Independently reconstruct contact distances using both the actual free path and the linear sweep."
+  },
+  {
+    "utc": "2026-12-22T11:18:10.001290+00:00",
+    "round": 32,
+    "hypothesis": "The event point must be one radius from the ball in its stated motion model.",
+    "change": "Replace a failed reporting assumption about comparing the chord point to the nonlinear ball with independent re-integration, preserving both distances and the original failure.",
+    "command": "run kinematics.mjs kinematics.json and job python3 report.py, see checks/report.txt and checks/report-b.txt",
+    "inputs": "Every saved final cohort including regular and middle detail, and both 9881572 arms",
+    "outcome": {
+      "maxChordResidualMm": 4.579669976578771e-13,
+      "maxMeshResidualMm": 1.7529930285142825e-07,
+      "maxFreeVsChordRadialMm": 0.051739952844784276,
+      "bounceKey": 75.05020696,
+      "measuredKey": 75.04204103,
+      "predictedKey": 75.04264546,
+      "lateMs": 0.00503685
+    },
+    "feedback": "A bounce inside the short subdivision biases the chord before the bounce. The physical surface is still evaluated on the continuous incoming path. The measured residual remains in the reported score.",
+    "decision": "Record both radii and leave the frozen prediction and all grades unchanged.",
+    "next": "Inspect the velocity exclusion and try removing every old deflected ball from selected recorded inputs."
+  },
+  {
+    "utc": "2026-12-22T11:18:10.001296+00:00",
+    "round": 33,
+    "hypothesis": "The unsupported velocity may be a discontinuity in the posed mesh. Removing the saved post-touch tail must not affect the first incoming comparison.",
+    "change": "Hold the same material weights, shorten derivative windows and locate the supporting ankle switch. Replace all stored ball states after impulse with null in the controls.",
+    "command": "run limits.mjs limits.json and run ik-limit.mjs ik-limit.json",
+    "inputs": "Five fixed controls including 9881544-Left-active, 9881532-Right-active and the bounce case",
+    "outcome": {
+      "excludedClosingDisagreementMps": 2.08919951,
+      "materialJumpUm": 31.62,
+      "beforeUs": 3.06235,
+      "poisonedTails": 5,
+      "changedEvents": 0
+    },
+    "feedback": "The displayed ankle moves across the existing leg solver tolerance. The nearest smaller intervals agree but the predeclared velocity check fails. The long alternative flight also survives removing the saved tail.",
+    "decision": "Retain the exclusion. Make no solver correction or retroactive change to the velocity threshold.",
+    "next": "Resolve the apparent discrepancy with a different contact experiment at the first marker only."
+  },
+  {
+    "utc": "2026-12-22T11:18:10.001299+00:00",
+    "round": 34,
+    "hypothesis": "First marker events agree across experiments if both action and launch tick are matched.",
+    "change": "Join by full scenario, decision, side and action timing, retaining the provisional mixed-arm comparison as a failed diagnostic.",
+    "command": "job python3 contact.py then run markers.mjs markers.json",
+    "inputs": "First entries in the frozen contact/results/shoe.csv, including the declined otherLane and the committed original wrong-foot control",
+    "outcome": {
+      "entries": 43,
+      "maxTimeDifferenceUs": 1.348271055245931,
+      "maxSkinDifferenceMm": 0.009306736584862918
+    },
+    "feedback": "A declined action in the separate contact study cannot stand in for an executed swing at the same starting pose. The fixed wrong-foot case remains unchanged.",
+    "decision": "Use markers.json for first-marker reconciliation. Exclude later contact laws and keep contact-first.csv as a superseded diagnostic.",
+    "next": "Vary the temporal grid on the remainder of the saved archive and repeat all fresh encounters."
+  },
+  {
+    "utc": "2026-12-22T11:18:10.001302+00:00",
+    "round": 35,
+    "hypothesis": "Changing the initial time partition or rerunning identical inputs might invalidate a reported improvement.",
+    "change": "Re-run every historical row with and without the candidate bounds. For the remaining historical checks use three initial intervals with extra allowance and depth and no root shortcut. Rerun all fresh pairs to a private directory.",
+    "command": "run recheck.mjs validation validation-recheck.json and broad broad-recheck.json, then job python3 repeat.py",
+    "inputs": "256 historical rows, including 69 previously refined with four intervals and 187 further comparisons on thirds, plus all 200 new encounter rows",
+    "outcome": {
+      "identicalUnaccelerated": 256,
+      "identicalRepeat": 256,
+      "additionalThirds": 187,
+      "identityChanges": 0,
+      "maxDeltaUs": 0.00013895318229373288,
+      "freshRows": 200,
+      "freshGzipSHA256": "8a0adc234570dd2e6dad3f37def415a19ca01c6255213db0c1130f1ab8e4f2c7",
+      "freshSummaryIdentical": true
+    },
+    "feedback": "All historical arrivals and clears survive the additional check and both fresh files are byte-identical. This cannot prove arbitrary nonlinear trajectories safe.",
+    "decision": "Keep the sealed candidate for near-detail first contact only. Preserve all unsupported cases, metric losses and original failures.",
+    "next": "Check the source patches, sealed inputs, aggregate files and handoff. A subsequent integration test must order earlier bodies and ground before crediting an action."
+  },
+  {
+    "utc": "2026-12-22T11:23:05.970977+00:00",
+    "round": 36,
+    "hypothesis": "A different time partition might remove the losses on held-out geometry or change the first event.",
+    "change": "On all held controller motions compare the two actual meshes again with three initial intervals, twice the usual allowance, depth 22 and no horizontal root exclusion. Check the unaccelerated prediction and rescan any close clear witness by all faces on both boots.",
+    "command": "run motion-recheck.mjs motion-recheck.json",
+    "inputs": "All 100 transfer inputs and the same 100 middle-detail displays, 9881800 through 9881899",
+    "outcome": {
+      "differentFirst": 0,
+      "exactUnaccelerated": 100,
+      "nearWorstChangeUs": 1.21258e-05,
+      "middleWorstChangeUs": 6.94219e-05,
+      "nearMissesInBand": 7,
+      "middleMissesInBand": 7,
+      "closestPositiveMm": 0.48561126,
+      "nearOutside2": [],
+      "middleOutside2": [
+        9881812,
+        9881851,
+        9881873
+      ]
+    },
+    "feedback": "All three middle-detail failures persisted. The closest positive clearance was also recovered by direct skin vertices.",
+    "decision": "Keep distinct conclusions for the two surfaces. Leave all prior data and numeric gates unchanged.",
+    "next": "Apply an independent clearance check to the complete set of supported two-player negatives."
+  },
+  {
+    "utc": "2026-12-22T11:23:05.971120+00:00",
+    "round": 37,
+    "hypothesis": "A two-player clear result might hide a second boot or an earlier body when using larger bounds or altered time resolution.",
+    "change": "Recheck both actors with the root shortcut disabled, two initial intervals per key, twice the allowance and depth 22. Scan the full 30 mm band and independently rescan both boots at each reported close minimum.",
+    "command": "run clear-recheck.mjs clear-recheck.json",
+    "inputs": "All 58 supported clear new duel rows in release order, 116 actor paths, 9881500 through 9881599",
+    "outcome": {
+      "available": 58,
+      "completed": 58,
+      "nearActorMinima": 10,
+      "changed": 0,
+      "minimumPositiveMm": 6.519072987475435,
+      "maximumDifferenceMm": 0.0005208766499507078,
+      "cpuGuardUsed": false
+    },
+    "feedback": "The expanded sweep preserves all 58 clears. The ten reported close minima remain positive under all-face measurement. Together with the movement check every primary clear has an additional time partition.",
+    "decision": "Conclude the offline check. Do not claim support for a masked, earlier or post-impact contact.",
+    "next": "Check package reconstruction and all retained evidence hashes, then use the unmodified cases for body ordering before any integration."
+  }
+]

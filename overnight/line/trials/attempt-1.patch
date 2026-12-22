@@ -1,0 +1,26 @@
+diff --git a/src/eleven/decisions.ts b/src/eleven/decisions.ts
+index bc83d00..d563021 100644
+--- a/src/eleven/decisions.ts
++++ b/src/eleven/decisions.ts
+@@ -433,7 +433,9 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+   const back = ['back', 'invert', 'overlap', 'pivot'].includes(role.duty)
+   // Anchor the block around play, with less displacement for the last line.
+   const slide = back ? .54 : .7
+-  let x = anchor(0) * half + (kickoff ? 0 : slide * forward + plan.line)
++  const shift = kickoff ? 0 : slide * forward + plan.line
++  const anchorX = anchor(0) * half + shift
++  let x = anchorX
+   let y = anchor(1) * side * (kickoff ? 1 : plan.width)
+   if (!kickoff) y += (1 - weight) * .36 * (ball.y * sign - y)
+   // A positional instruction defines an area. Aim at the near edge, not
+@@ -480,7 +482,10 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+       const room = Math.max(0, (line ?? half) - 1 - slide * forward - plan.line)
+       let front = depth
+       for (const slot of plan.roles) front = Math.max(front, anchor(0, slot))
++      const advanced = x > anchorX
+       x -= depth * Math.max(0, half - room / front)
++      // A compressed slot cannot pass the limit unless its origin or duty already does.
++      if (line !== undefined && !advanced) x = Math.min(x, Math.max(shift, line - 1))
+     }
+     if (line !== undefined && x > line - 1) {
+       x = line - 1

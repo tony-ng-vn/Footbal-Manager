@@ -1,0 +1,213 @@
+{
+ "summary": {
+  "index": {
+   "mode": "111D",
+   "seed": 9898104,
+   "score": [
+    0,
+    0
+   ],
+   "events": 10023,
+   "changes": 52,
+   "passStrikes": 1063,
+   "openPass": 1040,
+   "mid": 745,
+   "entries": 20,
+   "finalThird": 82,
+   "clusters": 2,
+   "close": [
+    0,
+    24,
+    84
+   ],
+   "nearByTruth": 24,
+   "central": 3,
+   "fresh": 7776,
+   "evaluated": 7744,
+   "chosen": 1,
+   "commanded": 0,
+   "ticks": 0,
+   "struck": 0,
+   "restart": 1,
+   "priceChangedAction": 576,
+   "priceShotChanges": [],
+   "liveBox": 37,
+   "opponentFirst": 0,
+   "opponentAction": 0
+  },
+  "comparison": {
+   "mode": "111",
+   "seed": 9898104,
+   "score": [
+    1,
+    0
+   ],
+   "events": 10515,
+   "changes": 55,
+   "passStrikes": 1064,
+   "openPass": 1040,
+   "mid": 618,
+   "entries": 31,
+   "finalThird": 127,
+   "clusters": 26,
+   "close": [
+    33,
+    173,
+    411
+   ],
+   "nearByTruth": 173,
+   "central": 101,
+   "fresh": 7767,
+   "evaluated": 7756,
+   "chosen": 35,
+   "commanded": 23,
+   "ticks": 105,
+   "struck": 11,
+   "restart": 1,
+   "priceChangedAction": 543,
+   "priceShotChanges": [
+    [
+     93968,
+     "home-11",
+     "shoot",
+     "pass"
+    ]
+   ],
+   "liveBox": 156,
+   "opponentFirst": 0,
+   "opponentAction": 0
+  },
+  "repeat": {
+   "mode": "111D",
+   "seed": 9898107,
+   "score": [
+    0,
+    0
+   ],
+   "events": 10329,
+   "changes": 58,
+   "passStrikes": 1077,
+   "openPass": 1057,
+   "mid": 737,
+   "entries": 22,
+   "finalThird": 95,
+   "clusters": 8,
+   "close": [
+    1,
+    32,
+    123
+   ],
+   "nearByTruth": 32,
+   "central": 11,
+   "fresh": 7722,
+   "evaluated": 7703,
+   "chosen": 1,
+   "commanded": 0,
+   "ticks": 0,
+   "struck": 0,
+   "restart": 0,
+   "priceChangedAction": 531,
+   "priceShotChanges": [],
+   "liveBox": 59,
+   "opponentFirst": 0,
+   "opponentAction": 0
+  }
+ },
+ "approach": {
+  "first": {
+   "tick": 71471,
+   "id": "away-10",
+   "range": 21.071108311946105,
+   "distance": 1.9733373774700949,
+   "angle": 0.6654372712089311,
+   "across": 1.2183447518921233,
+   "around": false,
+   "age": 0,
+   "defender": "home-4",
+   "opponentDistance": 1.1546459778208575,
+   "opponentAge": 0,
+   "pressure": 0.6151180073930476,
+   "commandedImmediately": false,
+   "firstAction": "chase"
+  },
+  "positive": {
+   "tick": 14623,
+   "id": "home-9",
+   "range": 17.720590473985542,
+   "distance": 0.8905765291379282,
+   "angle": 0.1912990793476344,
+   "across": 0.16932926668720455,
+   "around": false,
+   "age": 0,
+   "defender": "away-8",
+   "opponentDistance": 0.6999781265269163,
+   "opponentAge": 0,
+   "pressure": 0.7666739578243612,
+   "commandedImmediately": true,
+   "firstAction": "shoot"
+  },
+  "repeat": {
+   "tick": 45815,
+   "id": "away-9",
+   "range": 18.78076297321964,
+   "distance": 1.0788537992707434,
+   "angle": 1.303251272327762,
+   "across": 1.040471204744254,
+   "around": true,
+   "age": 0,
+   "defender": "home-8",
+   "opponentDistance": 1.1236933104939661,
+   "opponentAge": 0,
+   "pressure": 0.6254355631686779,
+   "commandedImmediately": false,
+   "firstAction": "chase"
+  },
+  "minimumTicks": 7,
+  "elapsedTicks": 6,
+  "motion": 0.7280494706215714,
+  "elapsedSeconds": 0.3,
+  "actualNextImpulse": {
+   "i": 6590,
+   "time": 3574.314261500688,
+   "kind": "touch",
+   "team": 1,
+   "player": "away-10",
+   "action": "chase",
+   "position": {
+    "x": 30.104072739537283,
+    "y": -3.37045714202108
+   },
+   "speed": 1.9115372896194458,
+   "decisionTick": 71486
+  },
+  "actualNextStrike": {
+   "i": 6592,
+   "time": 3575.411552817947,
+   "kind": "strike",
+   "team": 1,
+   "player": "away-10",
+   "action": "carry",
+   "position": {
+    "x": 29.219033823482857,
+    "y": -4.450187744219257
+   },
+   "speed": 3.69734263420105,
+   "decisionTick": 71508
+  }
+ },
+ "challenge": {
+  "evaluated90": true,
+  "atMostOneLive": true,
+  "noCommand": true,
+  "fewer20": true,
+  "fewer15": true,
+  "fewerCentral": true,
+  "atMostIndex20": false,
+  "atMostIndex15": false,
+  "atMostIndexCentral": false,
+  "noRepriceShotChange": true,
+  "noSelectionBeforeOppTouch": true,
+  "noSelectionBeforeOppAction": true
+ },
+ "freeze": "0b757793f67ac049c13c02df87d56cc69f3a44e899d5b30254891de25505e963"
+}

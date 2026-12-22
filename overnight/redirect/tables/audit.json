@@ -1,0 +1,2633 @@
+{
+  "decision": {
+    "candidates": [
+      {
+        "mode": "load",
+        "redirects": 5,
+        "losses": -2,
+        "receipts": -2,
+        "qualified": false
+      },
+      {
+        "mode": "skid",
+        "redirects": 4,
+        "losses": 1,
+        "receipts": -2,
+        "qualified": false
+      }
+    ],
+    "selected": "ordinary",
+    "diagnostic": "load"
+  },
+  "panels": {
+    "archive": {
+      "games": 6,
+      "commandStarts": 62,
+      "withoutMatchingStrike": 26,
+      "releases": 38,
+      "powered": 38,
+      "named": 38,
+      "restarts": 6
+    },
+    "select-stock-load": {
+      "games": 8,
+      "commandStarts": 60,
+      "withoutMatchingStrike": 19,
+      "releases": 42,
+      "powered": 42,
+      "named": 42,
+      "restarts": 9
+    },
+    "select-stock-skid": {
+      "games": 8,
+      "commandStarts": 60,
+      "withoutMatchingStrike": 19,
+      "releases": 42,
+      "powered": 42,
+      "named": 42,
+      "restarts": 9
+    },
+    "select-low-load": {
+      "games": 8,
+      "commandStarts": 48,
+      "withoutMatchingStrike": 12,
+      "releases": 36,
+      "powered": 36,
+      "named": 36,
+      "restarts": 8
+    },
+    "select-low-skid": {
+      "games": 8,
+      "commandStarts": 48,
+      "withoutMatchingStrike": 12,
+      "releases": 36,
+      "powered": 36,
+      "named": 36,
+      "restarts": 8
+    },
+    "validate-stock-load": {
+      "games": 8,
+      "commandStarts": 77,
+      "withoutMatchingStrike": 28,
+      "releases": 48,
+      "powered": 48,
+      "named": 48,
+      "restarts": 8
+    },
+    "validate-low-load": {
+      "games": 8,
+      "commandStarts": 64,
+      "withoutMatchingStrike": 20,
+      "releases": 45,
+      "powered": 45,
+      "named": 45,
+      "restarts": 8
+    },
+    "confirm-stock-load": {
+      "games": 16,
+      "commandStarts": 146,
+      "withoutMatchingStrike": 52,
+      "releases": 95,
+      "powered": 95,
+      "named": 95,
+      "restarts": 17
+    },
+    "confirm-low-load": {
+      "games": 16,
+      "commandStarts": 127,
+      "withoutMatchingStrike": 46,
+      "releases": 80,
+      "powered": 80,
+      "named": 80,
+      "restarts": 17
+    },
+    "small-stock-load": {
+      "games": 12,
+      "commandStarts": 216,
+      "withoutMatchingStrike": 135,
+      "releases": 83,
+      "powered": 83,
+      "named": 83,
+      "restarts": 18
+    },
+    "small-low-load": {
+      "games": 12,
+      "commandStarts": 195,
+      "withoutMatchingStrike": 128,
+      "releases": 70,
+      "powered": 70,
+      "named": 70,
+      "restarts": 26
+    }
+  },
+  "open": {
+    "archive": {
+      "n": 32,
+      "plans": 13,
+      "poweredRequests": 8,
+      "sourceAvailable": 4,
+      "onwardAvailable": 13,
+      "both": 2,
+      "sourceChosen": 0,
+      "declined": {
+        "drift": 5,
+        "noReceive": 8,
+        "unsafe": 2,
+        "reach": 2,
+        "contested": 1,
+        "early": 1
+      },
+      "outcomes": {
+        "redirect": 4,
+        "withdrawn": 7,
+        "offTarget": 2
+      },
+      "withdrawals": {
+        "unsafe": 4,
+        "unsighted": 1,
+        "contested": 1,
+        "noOutlet": 1
+      },
+      "newLosses": {
+        "offTarget": 1,
+        "withdrawn": 1
+      },
+      "savedLosses": {},
+      "winsByRun": {
+        "across": 3,
+        "opposite": 1
+      },
+      "winsBySeed": {
+        "2201": 1,
+        "2203": 2,
+        "83167": 1
+      },
+      "paired": {
+        "received": [
+          22,
+          22,
+          0,
+          0
+        ],
+        "band": [
+          16,
+          16,
+          0,
+          0
+        ],
+        "firstTime": [
+          0,
+          6,
+          6,
+          0
+        ],
+        "directed": [
+          0,
+          4,
+          4,
+          0
+        ],
+        "redirected": [
+          0,
+          4,
+          4,
+          0
+        ],
+        "bandWin": [
+          0,
+          4,
+          4,
+          0
+        ],
+        "retained": [
+          0,
+          4,
+          4,
+          0
+        ],
+        "acted": [
+          0,
+          4,
+          4,
+          0
+        ],
+        "returnPass": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "lostControl": [
+          5,
+          6,
+          1,
+          0
+        ],
+        "opponent": [
+          10,
+          10,
+          2,
+          2
+        ],
+        "lost": [
+          6,
+          8,
+          2,
+          0
+        ],
+        "unknown": [
+          3,
+          3,
+          1,
+          1
+        ],
+        "censored": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opponent7": [
+          14,
+          16,
+          2,
+          0
+        ],
+        "loss7": [
+          7,
+          8,
+          1,
+          0
+        ]
+      },
+      "ordinary": {
+        "misses": {
+          "differentMate": 4,
+          "sender": 3,
+          "opponent": 3
+        },
+        "control": {
+          "us": 26,
+          "them": 5,
+          "none": 1
+        },
+        "actions": {
+          "us": 23,
+          "opponent": 6,
+          "unknown": 3
+        },
+        "opponentPlays": {
+          "none": 22,
+          "pass": 6,
+          "carry": 4
+        },
+        "opponentPlays7": {
+          "pass": 10,
+          "none": 18,
+          "carry": 4
+        },
+        "motion": {
+          "across": 11,
+          "opposite": 9,
+          "slow": 2
+        }
+      },
+      "optional": {
+        "misses": {
+          "differentMate": 4,
+          "sender": 3,
+          "opponent": 3
+        },
+        "control": {
+          "us": 24,
+          "them": 6,
+          "none": 2
+        },
+        "actions": {
+          "us": 21,
+          "opponent": 8,
+          "unknown": 3
+        },
+        "opponentPlays": {
+          "none": 22,
+          "pass": 6,
+          "carry": 4
+        },
+        "opponentPlays7": {
+          "pass": 11,
+          "none": 16,
+          "carry": 5
+        },
+        "motion": {
+          "across": 12,
+          "slow": 5,
+          "opposite": 5
+        }
+      }
+    },
+    "select-stock-load": {
+      "n": 33,
+      "plans": 15,
+      "poweredRequests": 11,
+      "sourceAvailable": 6,
+      "onwardAvailable": 13,
+      "both": 3,
+      "sourceChosen": 2,
+      "declined": {
+        "early": 6,
+        "contested": 1,
+        "drift": 2,
+        "reach": 2,
+        "noReceive": 3,
+        "unsafe": 4
+      },
+      "outcomes": {
+        "withdrawn": 6,
+        "redirect": 3,
+        "miss": 2,
+        "glance": 1,
+        "otherAngle": 1,
+        "offTarget": 2
+      },
+      "withdrawals": {
+        "unsafe": 5,
+        "ordinary": 1
+      },
+      "newLosses": {},
+      "savedLosses": {
+        "redirect": 1,
+        "withdrawn": 2
+      },
+      "winsByRun": {
+        "across": 2,
+        "opposite": 1
+      },
+      "winsBySeed": {
+        "9880200": 1,
+        "9880201": 1,
+        "9880204": 1
+      },
+      "paired": {
+        "received": [
+          23,
+          22,
+          0,
+          1
+        ],
+        "band": [
+          15,
+          14,
+          0,
+          1
+        ],
+        "firstTime": [
+          0,
+          6,
+          6,
+          0
+        ],
+        "directed": [
+          0,
+          4,
+          4,
+          0
+        ],
+        "redirected": [
+          0,
+          3,
+          3,
+          0
+        ],
+        "bandWin": [
+          0,
+          3,
+          3,
+          0
+        ],
+        "retained": [
+          0,
+          3,
+          3,
+          0
+        ],
+        "acted": [
+          0,
+          3,
+          3,
+          0
+        ],
+        "returnPass": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "lostControl": [
+          4,
+          3,
+          0,
+          1
+        ],
+        "opponent": [
+          10,
+          6,
+          0,
+          4
+        ],
+        "lost": [
+          9,
+          6,
+          0,
+          3
+        ],
+        "unknown": [
+          4,
+          8,
+          4,
+          0
+        ],
+        "censored": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opponent7": [
+          17,
+          14,
+          1,
+          4
+        ],
+        "loss7": [
+          11,
+          9,
+          0,
+          2
+        ]
+      },
+      "ordinary": {
+        "misses": {
+          "opponent": 6,
+          "lateOrContested": 1,
+          "differentMate": 1,
+          "sender": 2
+        },
+        "control": {
+          "us": 24,
+          "them": 4,
+          "none": 5
+        },
+        "actions": {
+          "us": 20,
+          "opponent": 8,
+          "unknown": 4,
+          "whistle": 1
+        },
+        "opponentPlays": {
+          "none": 23,
+          "pass": 6,
+          "carry": 4
+        },
+        "opponentPlays7": {
+          "none": 16,
+          "pass": 11,
+          "carry": 6
+        },
+        "motion": {
+          "across": 8,
+          "opposite": 14,
+          "slow": 1
+        }
+      },
+      "optional": {
+        "misses": {
+          "opponent": 6,
+          "lateOrContested": 2,
+          "differentMate": 1,
+          "sender": 2
+        },
+        "control": {
+          "us": 20,
+          "them": 3,
+          "none": 10
+        },
+        "actions": {
+          "us": 19,
+          "opponent": 5,
+          "unknown": 8,
+          "whistle": 1
+        },
+        "opponentPlays": {
+          "none": 27,
+          "carry": 3,
+          "pass": 3
+        },
+        "opponentPlays7": {
+          "pass": 9,
+          "none": 19,
+          "carry": 5
+        },
+        "motion": {
+          "across": 9,
+          "opposite": 12,
+          "slow": 1
+        }
+      }
+    },
+    "select-stock-skid": {
+      "n": 33,
+      "plans": 16,
+      "poweredRequests": 11,
+      "sourceAvailable": 6,
+      "onwardAvailable": 14,
+      "both": 3,
+      "sourceChosen": 2,
+      "declined": {
+        "early": 6,
+        "contested": 1,
+        "drift": 1,
+        "reach": 2,
+        "noReceive": 3,
+        "unsafe": 4
+      },
+      "outcomes": {
+        "withdrawn": 8,
+        "offTarget": 2,
+        "miss": 2,
+        "redirect": 2,
+        "otherAngle": 2
+      },
+      "withdrawals": {
+        "unsafe": 6,
+        "ordinary": 2
+      },
+      "newLosses": {
+        "withdrawn": 1
+      },
+      "savedLosses": {
+        "offTarget": 1
+      },
+      "winsByRun": {
+        "opposite": 1,
+        "across": 1
+      },
+      "winsBySeed": {
+        "9880201": 1,
+        "9880204": 1
+      },
+      "paired": {
+        "received": [
+          23,
+          22,
+          0,
+          1
+        ],
+        "band": [
+          15,
+          14,
+          0,
+          1
+        ],
+        "firstTime": [
+          0,
+          6,
+          6,
+          0
+        ],
+        "directed": [
+          0,
+          4,
+          4,
+          0
+        ],
+        "redirected": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "bandWin": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "retained": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "acted": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "returnPass": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "lostControl": [
+          4,
+          5,
+          2,
+          1
+        ],
+        "opponent": [
+          10,
+          8,
+          1,
+          3
+        ],
+        "lost": [
+          9,
+          9,
+          1,
+          1
+        ],
+        "unknown": [
+          4,
+          8,
+          4,
+          0
+        ],
+        "censored": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opponent7": [
+          17,
+          15,
+          2,
+          4
+        ],
+        "loss7": [
+          11,
+          11,
+          1,
+          1
+        ]
+      },
+      "ordinary": {
+        "misses": {
+          "opponent": 6,
+          "lateOrContested": 1,
+          "differentMate": 1,
+          "sender": 2
+        },
+        "control": {
+          "us": 24,
+          "them": 4,
+          "none": 5
+        },
+        "actions": {
+          "us": 20,
+          "opponent": 8,
+          "unknown": 4,
+          "whistle": 1
+        },
+        "opponentPlays": {
+          "none": 23,
+          "pass": 6,
+          "carry": 4
+        },
+        "opponentPlays7": {
+          "none": 16,
+          "pass": 11,
+          "carry": 6
+        },
+        "motion": {
+          "across": 8,
+          "opposite": 14,
+          "slow": 1
+        }
+      },
+      "optional": {
+        "misses": {
+          "opponent": 6,
+          "lateOrContested": 2,
+          "differentMate": 1,
+          "sender": 2
+        },
+        "control": {
+          "us": 19,
+          "none": 9,
+          "them": 5
+        },
+        "actions": {
+          "us": 16,
+          "unknown": 8,
+          "opponent": 8,
+          "whistle": 1
+        },
+        "opponentPlays": {
+          "none": 25,
+          "carry": 4,
+          "pass": 4
+        },
+        "opponentPlays7": {
+          "pass": 10,
+          "none": 18,
+          "carry": 5
+        },
+        "motion": {
+          "across": 8,
+          "opposite": 13,
+          "slow": 1
+        }
+      }
+    },
+    "select-low-load": {
+      "n": 28,
+      "plans": 13,
+      "poweredRequests": 10,
+      "sourceAvailable": 2,
+      "onwardAvailable": 12,
+      "both": 0,
+      "sourceChosen": 1,
+      "declined": {
+        "noReceive": 2,
+        "unsighted": 1,
+        "unsafe": 6,
+        "early": 2,
+        "contested": 2,
+        "drift": 1,
+        "reach": 1
+      },
+      "outcomes": {
+        "redirect": 2,
+        "offTarget": 4,
+        "withdrawn": 5,
+        "miss": 1,
+        "weakOrLate": 1
+      },
+      "withdrawals": {
+        "unsafe": 5
+      },
+      "newLosses": {
+        "offTarget": 1,
+        "miss": 1
+      },
+      "savedLosses": {
+        "withdrawn": 1
+      },
+      "winsByRun": {
+        "slow": 1,
+        "opposite": 1
+      },
+      "winsBySeed": {
+        "9880200": 2
+      },
+      "paired": {
+        "received": [
+          20,
+          19,
+          0,
+          1
+        ],
+        "band": [
+          14,
+          14,
+          1,
+          1
+        ],
+        "firstTime": [
+          0,
+          6,
+          6,
+          0
+        ],
+        "directed": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "redirected": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "bandWin": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "retained": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "acted": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "returnPass": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "lostControl": [
+          3,
+          5,
+          2,
+          0
+        ],
+        "opponent": [
+          8,
+          7,
+          2,
+          3
+        ],
+        "lost": [
+          5,
+          6,
+          2,
+          1
+        ],
+        "unknown": [
+          3,
+          7,
+          4,
+          0
+        ],
+        "censored": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opponent7": [
+          13,
+          12,
+          3,
+          4
+        ],
+        "loss7": [
+          6,
+          7,
+          2,
+          1
+        ]
+      },
+      "ordinary": {
+        "misses": {
+          "differentMate": 1,
+          "lateOrContested": 3,
+          "opponent": 4
+        },
+        "control": {
+          "us": 24,
+          "them": 3,
+          "none": 1
+        },
+        "actions": {
+          "us": 20,
+          "opponent": 5,
+          "unknown": 3
+        },
+        "opponentPlays": {
+          "carry": 7,
+          "none": 20,
+          "pass": 1
+        },
+        "opponentPlays7": {
+          "carry": 8,
+          "none": 15,
+          "pass": 5
+        },
+        "motion": {
+          "across": 12,
+          "opposite": 8
+        }
+      },
+      "optional": {
+        "misses": {
+          "differentMate": 1,
+          "lateOrContested": 3,
+          "opponent": 5
+        },
+        "control": {
+          "us": 19,
+          "them": 5,
+          "none": 4
+        },
+        "actions": {
+          "us": 15,
+          "opponent": 6,
+          "unknown": 7
+        },
+        "opponentPlays": {
+          "none": 21,
+          "carry": 6,
+          "pass": 1
+        },
+        "opponentPlays7": {
+          "none": 16,
+          "carry": 7,
+          "pass": 5
+        },
+        "motion": {
+          "slow": 1,
+          "opposite": 9,
+          "across": 8,
+          "following": 1
+        }
+      }
+    },
+    "select-low-skid": {
+      "n": 28,
+      "plans": 13,
+      "poweredRequests": 10,
+      "sourceAvailable": 2,
+      "onwardAvailable": 12,
+      "both": 0,
+      "sourceChosen": 1,
+      "declined": {
+        "noReceive": 2,
+        "unsighted": 1,
+        "unsafe": 6,
+        "early": 2,
+        "contested": 2,
+        "drift": 1,
+        "reach": 1
+      },
+      "outcomes": {
+        "redirect": 2,
+        "offTarget": 4,
+        "withdrawn": 6,
+        "miss": 1
+      },
+      "withdrawals": {
+        "unsafe": 5,
+        "ordinary": 1
+      },
+      "newLosses": {
+        "offTarget": 1,
+        "miss": 1
+      },
+      "savedLosses": {
+        "withdrawn": 1
+      },
+      "winsByRun": {
+        "slow": 1,
+        "opposite": 1
+      },
+      "winsBySeed": {
+        "9880200": 2
+      },
+      "paired": {
+        "received": [
+          20,
+          19,
+          0,
+          1
+        ],
+        "band": [
+          14,
+          13,
+          0,
+          1
+        ],
+        "firstTime": [
+          0,
+          6,
+          6,
+          0
+        ],
+        "directed": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "redirected": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "bandWin": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "retained": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "acted": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "returnPass": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "lostControl": [
+          3,
+          5,
+          2,
+          0
+        ],
+        "opponent": [
+          8,
+          6,
+          2,
+          4
+        ],
+        "lost": [
+          5,
+          6,
+          2,
+          1
+        ],
+        "unknown": [
+          3,
+          7,
+          4,
+          0
+        ],
+        "censored": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opponent7": [
+          13,
+          11,
+          3,
+          5
+        ],
+        "loss7": [
+          6,
+          8,
+          3,
+          1
+        ]
+      },
+      "ordinary": {
+        "misses": {
+          "differentMate": 1,
+          "lateOrContested": 3,
+          "opponent": 4
+        },
+        "control": {
+          "us": 24,
+          "them": 3,
+          "none": 1
+        },
+        "actions": {
+          "us": 20,
+          "opponent": 5,
+          "unknown": 3
+        },
+        "opponentPlays": {
+          "carry": 7,
+          "none": 20,
+          "pass": 1
+        },
+        "opponentPlays7": {
+          "carry": 8,
+          "none": 15,
+          "pass": 5
+        },
+        "motion": {
+          "across": 12,
+          "opposite": 8
+        }
+      },
+      "optional": {
+        "misses": {
+          "differentMate": 1,
+          "lateOrContested": 3,
+          "opponent": 5
+        },
+        "control": {
+          "us": 18,
+          "them": 5,
+          "none": 5
+        },
+        "actions": {
+          "us": 15,
+          "opponent": 6,
+          "unknown": 7
+        },
+        "opponentPlays": {
+          "none": 22,
+          "carry": 5,
+          "pass": 1
+        },
+        "opponentPlays7": {
+          "none": 17,
+          "carry": 7,
+          "pass": 4
+        },
+        "motion": {
+          "slow": 2,
+          "opposite": 9,
+          "across": 8
+        }
+      }
+    },
+    "validate-stock-load": {
+      "n": 40,
+      "plans": 14,
+      "poweredRequests": 9,
+      "sourceAvailable": 4,
+      "onwardAvailable": 12,
+      "both": 0,
+      "sourceChosen": 2,
+      "declined": {
+        "contested": 3,
+        "early": 3,
+        "late": 2,
+        "noReceive": 11,
+        "reach": 2,
+        "drift": 2,
+        "unsafe": 3
+      },
+      "outcomes": {
+        "miss": 3,
+        "redirect": 2,
+        "withdrawn": 7,
+        "offTarget": 2
+      },
+      "withdrawals": {
+        "unsafe": 5,
+        "ordinary": 1,
+        "contested": 1
+      },
+      "newLosses": {
+        "withdrawn": 1,
+        "miss": 1
+      },
+      "savedLosses": {
+        "miss": 1
+      },
+      "winsByRun": {
+        "across": 1,
+        "opposite": 1
+      },
+      "winsBySeed": {
+        "9880400": 1,
+        "9880407": 1
+      },
+      "paired": {
+        "received": [
+          21,
+          19,
+          0,
+          2
+        ],
+        "band": [
+          15,
+          14,
+          1,
+          2
+        ],
+        "firstTime": [
+          0,
+          4,
+          4,
+          0
+        ],
+        "directed": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "redirected": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "bandWin": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "retained": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "acted": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "returnPass": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "lostControl": [
+          7,
+          8,
+          2,
+          1
+        ],
+        "opponent": [
+          22,
+          20,
+          3,
+          5
+        ],
+        "lost": [
+          16,
+          17,
+          2,
+          1
+        ],
+        "unknown": [
+          3,
+          5,
+          2,
+          0
+        ],
+        "censored": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opponent7": [
+          26,
+          25,
+          3,
+          4
+        ],
+        "loss7": [
+          18,
+          19,
+          2,
+          1
+        ]
+      },
+      "ordinary": {
+        "misses": {
+          "opponent": 13,
+          "sender": 2,
+          "differentMate": 4
+        },
+        "control": {
+          "them": 7,
+          "us": 29,
+          "none": 4
+        },
+        "actions": {
+          "opponent": 16,
+          "us": 21,
+          "unknown": 3
+        },
+        "opponentPlays": {
+          "carry": 12,
+          "pass": 10,
+          "none": 18
+        },
+        "opponentPlays7": {
+          "carry": 13,
+          "pass": 13,
+          "none": 14
+        },
+        "motion": {
+          "across": 13,
+          "opposite": 8
+        }
+      },
+      "optional": {
+        "misses": {
+          "lateOrContested": 1,
+          "opponent": 14,
+          "sender": 2,
+          "differentMate": 4
+        },
+        "control": {
+          "none": 7,
+          "them": 8,
+          "us": 25
+        },
+        "actions": {
+          "unknown": 5,
+          "opponent": 17,
+          "us": 18
+        },
+        "opponentPlays": {
+          "none": 20,
+          "carry": 11,
+          "pass": 9
+        },
+        "opponentPlays7": {
+          "none": 15,
+          "carry": 13,
+          "pass": 12
+        },
+        "motion": {
+          "across": 9,
+          "opposite": 7,
+          "slow": 3
+        }
+      }
+    },
+    "validate-low-load": {
+      "n": 37,
+      "plans": 10,
+      "poweredRequests": 7,
+      "sourceAvailable": 2,
+      "onwardAvailable": 10,
+      "both": 0,
+      "sourceChosen": 0,
+      "declined": {
+        "unsafe": 9,
+        "late": 2,
+        "noReceive": 8,
+        "early": 2,
+        "reach": 5,
+        "drift": 1
+      },
+      "outcomes": {
+        "withdrawn": 6,
+        "miss": 3,
+        "otherAngle": 1
+      },
+      "withdrawals": {
+        "unsafe": 6
+      },
+      "newLosses": {
+        "miss": 1
+      },
+      "savedLosses": {},
+      "winsByRun": {},
+      "winsBySeed": {},
+      "paired": {
+        "received": [
+          25,
+          22,
+          0,
+          3
+        ],
+        "band": [
+          15,
+          13,
+          0,
+          2
+        ],
+        "firstTime": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "directed": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "redirected": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bandWin": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "retained": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "acted": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "returnPass": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "lostControl": [
+          9,
+          10,
+          1,
+          0
+        ],
+        "opponent": [
+          9,
+          10,
+          1,
+          0
+        ],
+        "lost": [
+          7,
+          8,
+          1,
+          0
+        ],
+        "unknown": [
+          3,
+          5,
+          2,
+          0
+        ],
+        "censored": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opponent7": [
+          14,
+          13,
+          2,
+          3
+        ],
+        "loss7": [
+          8,
+          9,
+          1,
+          0
+        ]
+      },
+      "ordinary": {
+        "misses": {
+          "differentMate": 3,
+          "opponent": 7,
+          "sender": 2
+        },
+        "control": {
+          "us": 27,
+          "them": 9,
+          "none": 1
+        },
+        "actions": {
+          "us": 27,
+          "opponent": 7,
+          "unknown": 3
+        },
+        "opponentPlays": {
+          "none": 28,
+          "carry": 6,
+          "pass": 3
+        },
+        "opponentPlays7": {
+          "none": 23,
+          "pass": 6,
+          "carry": 8
+        },
+        "motion": {
+          "opposite": 15,
+          "slow": 2,
+          "across": 7,
+          "following": 1
+        }
+      },
+      "optional": {
+        "misses": {
+          "differentMate": 3,
+          "opponent": 8,
+          "lateOrContested": 2,
+          "sender": 2
+        },
+        "control": {
+          "us": 24,
+          "them": 10,
+          "none": 3
+        },
+        "actions": {
+          "us": 24,
+          "opponent": 8,
+          "unknown": 5
+        },
+        "opponentPlays": {
+          "none": 27,
+          "carry": 6,
+          "pass": 4
+        },
+        "opponentPlays7": {
+          "none": 24,
+          "carry": 8,
+          "pass": 5
+        },
+        "motion": {
+          "opposite": 13,
+          "slow": 1,
+          "across": 7,
+          "following": 1
+        }
+      }
+    },
+    "confirm-stock-load": {
+      "n": 78,
+      "plans": 36,
+      "poweredRequests": 23,
+      "sourceAvailable": 9,
+      "onwardAvailable": 32,
+      "both": 2,
+      "sourceChosen": 5,
+      "declined": {
+        "noReceive": 17,
+        "unsighted": 3,
+        "reach": 3,
+        "unsafe": 7,
+        "drift": 3,
+        "early": 5,
+        "late": 3,
+        "contested": 1
+      },
+      "outcomes": {
+        "offTarget": 5,
+        "redirect": 6,
+        "withdrawn": 21,
+        "otherAngle": 1,
+        "miss": 2,
+        "weakOrLate": 1
+      },
+      "withdrawals": {
+        "unsafe": 13,
+        "return": 2,
+        "ordinary": 2,
+        "noOutlet": 4
+      },
+      "newLosses": {
+        "miss": 1,
+        "offTarget": 1,
+        "withdrawn": 3
+      },
+      "savedLosses": {},
+      "winsByRun": {
+        "across": 5,
+        "opposite": 1
+      },
+      "winsBySeed": {
+        "9880600": 1,
+        "9880602": 1,
+        "9880606": 1,
+        "9880611": 1,
+        "9880612": 1,
+        "9880614": 1
+      },
+      "paired": {
+        "received": [
+          49,
+          47,
+          0,
+          2
+        ],
+        "band": [
+          36,
+          34,
+          0,
+          2
+        ],
+        "firstTime": [
+          0,
+          12,
+          12,
+          0
+        ],
+        "directed": [
+          0,
+          7,
+          7,
+          0
+        ],
+        "redirected": [
+          0,
+          6,
+          6,
+          0
+        ],
+        "bandWin": [
+          0,
+          5,
+          5,
+          0
+        ],
+        "retained": [
+          0,
+          6,
+          6,
+          0
+        ],
+        "acted": [
+          0,
+          5,
+          5,
+          0
+        ],
+        "returnPass": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "lostControl": [
+          14,
+          16,
+          2,
+          0
+        ],
+        "opponent": [
+          35,
+          33,
+          4,
+          6
+        ],
+        "lost": [
+          20,
+          25,
+          5,
+          0
+        ],
+        "unknown": [
+          3,
+          6,
+          4,
+          1
+        ],
+        "censored": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opponent7": [
+          41,
+          41,
+          5,
+          5
+        ],
+        "loss7": [
+          20,
+          26,
+          6,
+          0
+        ]
+      },
+      "ordinary": {
+        "misses": {
+          "opponent": 20,
+          "sender": 5,
+          "differentMate": 4
+        },
+        "control": {
+          "us": 58,
+          "them": 14,
+          "none": 6
+        },
+        "actions": {
+          "us": 55,
+          "opponent": 20,
+          "unknown": 3
+        },
+        "opponentPlays": {
+          "carry": 18,
+          "none": 43,
+          "pass": 17
+        },
+        "opponentPlays7": {
+          "carry": 24,
+          "none": 37,
+          "pass": 17
+        },
+        "motion": {
+          "across": 26,
+          "slow": 3,
+          "opposite": 19,
+          "following": 1
+        }
+      },
+      "optional": {
+        "misses": {
+          "opponent": 22,
+          "sender": 5,
+          "differentMate": 4
+        },
+        "control": {
+          "none": 8,
+          "them": 16,
+          "us": 54
+        },
+        "actions": {
+          "unknown": 6,
+          "opponent": 25,
+          "us": 47
+        },
+        "opponentPlays": {
+          "none": 45,
+          "carry": 15,
+          "pass": 18
+        },
+        "opponentPlays7": {
+          "none": 37,
+          "carry": 21,
+          "pass": 20
+        },
+        "motion": {
+          "slow": 5,
+          "across": 24,
+          "opposite": 17,
+          "following": 1
+        }
+      }
+    },
+    "confirm-low-load": {
+      "n": 63,
+      "plans": 18,
+      "poweredRequests": 13,
+      "sourceAvailable": 6,
+      "onwardAvailable": 16,
+      "both": 3,
+      "sourceChosen": 2,
+      "declined": {
+        "unsighted": 3,
+        "unsafe": 11,
+        "early": 10,
+        "reach": 5,
+        "noReceive": 11,
+        "drift": 1,
+        "late": 4
+      },
+      "outcomes": {
+        "offTarget": 4,
+        "redirect": 1,
+        "miss": 3,
+        "withdrawn": 9,
+        "otherAngle": 1
+      },
+      "withdrawals": {
+        "ordinary": 2,
+        "unsafe": 6,
+        "return": 1
+      },
+      "newLosses": {
+        "offTarget": 2,
+        "miss": 1
+      },
+      "savedLosses": {
+        "miss": 1
+      },
+      "winsByRun": {
+        "across": 1
+      },
+      "winsBySeed": {
+        "9880601": 1
+      },
+      "paired": {
+        "received": [
+          36,
+          33,
+          0,
+          3
+        ],
+        "band": [
+          23,
+          21,
+          0,
+          2
+        ],
+        "firstTime": [
+          0,
+          6,
+          6,
+          0
+        ],
+        "directed": [
+          0,
+          2,
+          2,
+          0
+        ],
+        "redirected": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "bandWin": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "retained": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "acted": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "returnPass": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "lostControl": [
+          14,
+          18,
+          4,
+          0
+        ],
+        "opponent": [
+          24,
+          25,
+          3,
+          2
+        ],
+        "lost": [
+          19,
+          21,
+          3,
+          1
+        ],
+        "unknown": [
+          6,
+          10,
+          4,
+          0
+        ],
+        "censored": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opponent7": [
+          30,
+          34,
+          6,
+          2
+        ],
+        "loss7": [
+          22,
+          25,
+          4,
+          1
+        ]
+      },
+      "ordinary": {
+        "misses": {
+          "lateOrContested": 1,
+          "opponent": 14,
+          "differentMate": 8,
+          "sender": 3,
+          "noLiveFoot": 1
+        },
+        "control": {
+          "none": 7,
+          "us": 42,
+          "them": 14
+        },
+        "actions": {
+          "us": 38,
+          "opponent": 18,
+          "unknown": 6,
+          "whistle": 1
+        },
+        "opponentPlays": {
+          "none": 39,
+          "carry": 11,
+          "pass": 13
+        },
+        "opponentPlays7": {
+          "none": 33,
+          "carry": 12,
+          "pass": 18
+        },
+        "motion": {
+          "opposite": 23,
+          "across": 9,
+          "slow": 3,
+          "short": 1
+        }
+      },
+      "optional": {
+        "misses": {
+          "lateOrContested": 2,
+          "opponent": 16,
+          "differentMate": 8,
+          "sender": 3,
+          "noLiveFoot": 1
+        },
+        "control": {
+          "none": 8,
+          "them": 18,
+          "us": 37
+        },
+        "actions": {
+          "us": 32,
+          "unknown": 10,
+          "opponent": 20,
+          "whistle": 1
+        },
+        "opponentPlays": {
+          "none": 38,
+          "carry": 11,
+          "pass": 14
+        },
+        "opponentPlays7": {
+          "none": 29,
+          "pass": 21,
+          "carry": 13
+        },
+        "motion": {
+          "opposite": 21,
+          "across": 9,
+          "slow": 2,
+          "short": 1
+        }
+      }
+    },
+    "small-stock-load": {
+      "n": 65,
+      "plans": 9,
+      "poweredRequests": 4,
+      "sourceAvailable": 4,
+      "onwardAvailable": 9,
+      "both": 2,
+      "sourceChosen": 0,
+      "declined": {
+        "unsafe": 7,
+        "noReceive": 21,
+        "drift": 3,
+        "contested": 11,
+        "late": 6,
+        "reach": 3,
+        "early": 3,
+        "unsighted": 1,
+        "return": 1
+      },
+      "outcomes": {
+        "withdrawn": 6,
+        "weakOrLate": 2,
+        "otherAngle": 1
+      },
+      "withdrawals": {
+        "contested": 4,
+        "unsafe": 1,
+        "return": 1
+      },
+      "newLosses": {
+        "withdrawn": 2
+      },
+      "savedLosses": {
+        "weakOrLate": 1,
+        "otherAngle": 1
+      },
+      "winsByRun": {},
+      "winsBySeed": {},
+      "paired": {
+        "received": [
+          29,
+          29,
+          0,
+          0
+        ],
+        "band": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "firstTime": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "directed": [
+          0,
+          1,
+          1,
+          0
+        ],
+        "redirected": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bandWin": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "retained": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "acted": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "returnPass": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "lostControl": [
+          22,
+          23,
+          1,
+          0
+        ],
+        "opponent": [
+          36,
+          38,
+          4,
+          2
+        ],
+        "lost": [
+          33,
+          33,
+          2,
+          2
+        ],
+        "unknown": [
+          5,
+          3,
+          0,
+          2
+        ],
+        "censored": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opponent7": [
+          44,
+          47,
+          3,
+          0
+        ],
+        "loss7": [
+          34,
+          33,
+          1,
+          2
+        ]
+      },
+      "ordinary": {
+        "misses": {
+          "opponent": 31,
+          "sender": 4,
+          "differentMate": 1
+        },
+        "control": {
+          "us": 38,
+          "them": 22,
+          "none": 5
+        },
+        "actions": {
+          "us": 27,
+          "opponent": 32,
+          "unknown": 5,
+          "whistle": 1
+        },
+        "opponentPlays": {
+          "none": 29,
+          "carry": 6,
+          "pass": 23,
+          "shoot": 7
+        },
+        "opponentPlays7": {
+          "carry": 9,
+          "pass": 27,
+          "none": 21,
+          "shoot": 8
+        },
+        "motion": {
+          "slow": 6,
+          "across": 15,
+          "opposite": 2,
+          "following": 2,
+          "short": 4
+        }
+      },
+      "optional": {
+        "misses": {
+          "opponent": 31,
+          "sender": 4,
+          "differentMate": 1
+        },
+        "control": {
+          "us": 37,
+          "them": 23,
+          "none": 5
+        },
+        "actions": {
+          "us": 29,
+          "opponent": 32,
+          "whistle": 1,
+          "unknown": 3
+        },
+        "opponentPlays": {
+          "none": 27,
+          "carry": 9,
+          "pass": 22,
+          "shoot": 7
+        },
+        "opponentPlays7": {
+          "carry": 11,
+          "pass": 27,
+          "none": 18,
+          "shoot": 9
+        },
+        "motion": {
+          "slow": 6,
+          "across": 16,
+          "opposite": 2,
+          "following": 1,
+          "short": 4
+        }
+      }
+    },
+    "small-low-load": {
+      "n": 44,
+      "plans": 13,
+      "poweredRequests": 6,
+      "sourceAvailable": 3,
+      "onwardAvailable": 13,
+      "both": 2,
+      "sourceChosen": 0,
+      "declined": {
+        "unsafe": 2,
+        "noReceive": 22,
+        "reach": 2,
+        "late": 3,
+        "contested": 2
+      },
+      "outcomes": {
+        "glance": 2,
+        "withdrawn": 7,
+        "weakOrLate": 3,
+        "miss": 1
+      },
+      "withdrawals": {
+        "contested": 3,
+        "unsafe": 4
+      },
+      "newLosses": {
+        "withdrawn": 2
+      },
+      "savedLosses": {
+        "glance": 1,
+        "withdrawn": 3,
+        "weakOrLate": 2
+      },
+      "winsByRun": {},
+      "winsBySeed": {},
+      "paired": {
+        "received": [
+          17,
+          16,
+          0,
+          1
+        ],
+        "band": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "firstTime": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "directed": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "redirected": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "bandWin": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "retained": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "acted": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "returnPass": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "lostControl": [
+          14,
+          16,
+          3,
+          1
+        ],
+        "opponent": [
+          36,
+          34,
+          2,
+          4
+        ],
+        "lost": [
+          28,
+          24,
+          2,
+          6
+        ],
+        "unknown": [
+          1,
+          3,
+          2,
+          0
+        ],
+        "censored": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opponent7": [
+          40,
+          38,
+          0,
+          2
+        ],
+        "loss7": [
+          28,
+          26,
+          2,
+          4
+        ]
+      },
+      "ordinary": {
+        "misses": {
+          "opponent": 21,
+          "noLiveFoot": 1,
+          "sender": 5
+        },
+        "control": {
+          "them": 14,
+          "us": 21,
+          "none": 9
+        },
+        "actions": {
+          "opponent": 27,
+          "us": 11,
+          "unknown": 1,
+          "whistle": 3,
+          "contest": 2
+        },
+        "opponentPlays": {
+          "pass": 11,
+          "shoot": 15,
+          "carry": 10,
+          "none": 8
+        },
+        "opponentPlays7": {
+          "pass": 13,
+          "shoot": 15,
+          "carry": 12,
+          "none": 4
+        },
+        "motion": {
+          "following": 2,
+          "across": 11,
+          "opposite": 1,
+          "short": 1,
+          "slow": 2
+        }
+      },
+      "optional": {
+        "misses": {
+          "opponent": 22,
+          "noLiveFoot": 1,
+          "sender": 5
+        },
+        "control": {
+          "them": 16,
+          "us": 17,
+          "none": 11
+        },
+        "actions": {
+          "us": 13,
+          "opponent": 22,
+          "unknown": 3,
+          "whistle": 5,
+          "contest": 1
+        },
+        "opponentPlays": {
+          "pass": 9,
+          "shoot": 12,
+          "carry": 13,
+          "none": 10
+        },
+        "opponentPlays7": {
+          "pass": 10,
+          "shoot": 14,
+          "carry": 14,
+          "none": 6
+        },
+        "motion": {
+          "following": 4,
+          "across": 6,
+          "opposite": 1,
+          "short": 1,
+          "slow": 4
+        }
+      }
+    },
+    "post-selection": {
+      "n": 218,
+      "plans": 78,
+      "poweredRequests": 52,
+      "sourceAvailable": 21,
+      "onwardAvailable": 70,
+      "both": 5,
+      "sourceChosen": 9,
+      "declined": {
+        "contested": 4,
+        "early": 20,
+        "late": 11,
+        "noReceive": 47,
+        "reach": 15,
+        "drift": 7,
+        "unsafe": 30,
+        "unsighted": 6
+      },
+      "outcomes": {
+        "miss": 11,
+        "redirect": 9,
+        "withdrawn": 43,
+        "offTarget": 11,
+        "otherAngle": 3,
+        "weakOrLate": 1
+      },
+      "withdrawals": {
+        "unsafe": 30,
+        "ordinary": 5,
+        "contested": 1,
+        "return": 3,
+        "noOutlet": 4
+      },
+      "newLosses": {
+        "withdrawn": 4,
+        "miss": 4,
+        "offTarget": 3
+      },
+      "savedLosses": {
+        "miss": 2
+      },
+      "winsByRun": {
+        "across": 7,
+        "opposite": 2
+      },
+      "winsBySeed": {
+        "9880400": 1,
+        "9880407": 1,
+        "9880600": 1,
+        "9880601": 1,
+        "9880602": 1,
+        "9880606": 1,
+        "9880611": 1,
+        "9880612": 1,
+        "9880614": 1
+      },
+      "paired": {
+        "received": [
+          131,
+          121,
+          0,
+          10
+        ],
+        "band": [
+          89,
+          82,
+          1,
+          8
+        ],
+        "firstTime": [
+          0,
+          23,
+          23,
+          0
+        ],
+        "directed": [
+          0,
+          12,
+          12,
+          0
+        ],
+        "redirected": [
+          0,
+          9,
+          9,
+          0
+        ],
+        "bandWin": [
+          0,
+          6,
+          6,
+          0
+        ],
+        "retained": [
+          0,
+          8,
+          8,
+          0
+        ],
+        "acted": [
+          0,
+          7,
+          7,
+          0
+        ],
+        "returnPass": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "lostControl": [
+          44,
+          52,
+          9,
+          1
+        ],
+        "opponent": [
+          90,
+          88,
+          11,
+          13
+        ],
+        "lost": [
+          62,
+          71,
+          11,
+          2
+        ],
+        "unknown": [
+          15,
+          26,
+          12,
+          1
+        ],
+        "censored": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "opponent7": [
+          111,
+          113,
+          16,
+          14
+        ],
+        "loss7": [
+          68,
+          79,
+          13,
+          2
+        ]
+      },
+      "ordinary": {
+        "misses": {
+          "opponent": 54,
+          "sender": 12,
+          "differentMate": 19,
+          "lateOrContested": 1,
+          "noLiveFoot": 1
+        },
+        "control": {
+          "them": 44,
+          "us": 156,
+          "none": 18
+        },
+        "actions": {
+          "opponent": 61,
+          "us": 141,
+          "unknown": 15,
+          "whistle": 1
+        },
+        "opponentPlays": {
+          "carry": 47,
+          "pass": 43,
+          "none": 128
+        },
+        "opponentPlays7": {
+          "carry": 57,
+          "pass": 54,
+          "none": 107
+        },
+        "motion": {
+          "across": 55,
+          "opposite": 65,
+          "slow": 8,
+          "following": 2,
+          "short": 1
+        }
+      },
+      "optional": {
+        "misses": {
+          "lateOrContested": 5,
+          "opponent": 60,
+          "sender": 12,
+          "differentMate": 19,
+          "noLiveFoot": 1
+        },
+        "control": {
+          "none": 26,
+          "them": 52,
+          "us": 140
+        },
+        "actions": {
+          "unknown": 26,
+          "opponent": 70,
+          "us": 121,
+          "whistle": 1
+        },
+        "opponentPlays": {
+          "none": 130,
+          "carry": 43,
+          "pass": 45
+        },
+        "opponentPlays7": {
+          "none": 105,
+          "carry": 55,
+          "pass": 58
+        },
+        "motion": {
+          "across": 49,
+          "opposite": 58,
+          "slow": 11,
+          "following": 2,
+          "short": 1
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,884 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "The same ordinary running stride should place the measured support boot without stretching. A drifting source, bad scale or an unreachable target would contradict that account.",
+    "change": "Pose an ordinary stride control with the same clock and support path. Measure both actual skins, plus a detached diagnostic surface translated to the recorded ankle.",
+    "command": "node --single-threaded research/phase1/stance/diagnose.mjs traces.json.gz diagnosis.json",
+    "inputs": "Both reference sides, 482 fixed samples, 12 held anchor spans including edge fragments. Source motion and clock checked against a stride using the same motor.",
+    "outcome": {
+      "originalGuard": "All fields but the Node version matched the saved sole scan exactly. Retained the failed byte comparison and a separate numeric comparison.",
+      "covered": [
+        32,
+        32
+      ],
+      "boundMm": [
+        92.7194,
+        93.1319
+      ],
+      "ordinaryStrideMm": [
+        0.961,
+        0.86
+      ],
+      "detachedMm": [
+        0.839,
+        0.701
+      ],
+      "minimumReachReserveMm": [
+        19.018,
+        19.666
+      ],
+      "maxFootAngleDegrees": [
+        40.773,
+        40.951
+      ],
+      "originalEndBaseErrorMm": [
+        94.909,
+        95.211
+      ],
+      "originalEndRearHeightMm": [
+        71.202,
+        71.364
+      ],
+      "strideEndRearHeightMm": [
+        181.148,
+        181.446
+      ]
+    },
+    "feedback": "All anchor targets are within the existing limb radius. The kick blend holds the wrong sole orientation while the running ankle rolls. The detached boot sometimes dips below ground. Restoring ankle height alone is unsafe.",
+    "decision": "Test a change to orientation only with the existing sole height and fixed-length solve, preserving the baseline pelvis and observed strike.",
+    "next": "Split the support orientation from the stationary kick and measure the unchanged path through release.",
+    "correction": {
+      "cause": "The early stride control passed mutable skin vertices to the detached comparison, corrupting the prior endpoint of a stride-only chord. The off-overlay paths exposed this. Clone before translating. The frozen and detached metrics did not change.",
+      "earlierInvalidValues": [
+        0.841,
+        0.701
+      ],
+      "log": "cycle1-corrected.log",
+      "data": "diagnosis-corrected.json"
+    }
+  },
+  {
+    "round": 2,
+    "hypothesis": "Using the opposite foot's ordinary stride rotation before the existing reach solve should restore its roll while the original pelvis and striking leg stay fixed.",
+    "change": "Recover the discarded gait mix from recorded speeds and use only its foot and toe orientations in world space. Recompute sole height before the single original IK solve. Preserve the ankle horizontal target and apply no further yaw.",
+    "command": "bash test.sh, then node --single-threaded research/phase1/stance/trial.mjs traces.json.gz gait gait.json",
+    "inputs": "Both complete 241-step paths and fractional reference events. Failing control in red.log.",
+    "outcome": {
+      "restoredWeightSamples": 482,
+      "boundMm": [
+        0.9614,
+        0.8596
+      ],
+      "after92Mm": [
+        0.713,
+        0.6985
+      ],
+      "impactMm": [
+        0.0264,
+        0.0083
+      ],
+      "covered": [
+        32,
+        32
+      ],
+      "fixedLowVertexCount": [
+        0,
+        0
+      ],
+      "maxToeErrorMm": [
+        0.8676,
+        0.9398
+      ],
+      "maxHeelErrorMm": [
+        1.0475,
+        1.096
+      ],
+      "virtualBaseErrorMm": [
+        0.6711,
+        0.7012
+      ],
+      "unchangedBoneMatrices": 8712,
+      "swingChangeMm": 0,
+      "directStrikeSurfaceMm": [
+        -2.4863,
+        -2.4863
+      ],
+      "oldPeakKneeDegSec": [
+        1821.65,
+        2092.68
+      ],
+      "newPeakKneeDegSec": [
+        723.99,
+        672.41
+      ],
+      "oldPeakAnkleDegSec": [
+        789.02,
+        836.97
+      ],
+      "newPeakAnkleDegSec": [
+        889.26,
+        877.92
+      ]
+    },
+    "feedback": "The large drift disappeared with both feet still covering the plant. The shoe rolls off the heel, so the original single-vertex measure is undefined. Foot angular speed and some post-release tip chords rose even as knee speeds fell. A small base error remains.",
+    "decision": "Keep as a diagnostic candidate. A lower bound alone is insufficient evidence of sub-millimetre sliding.",
+    "next": "Test the baker's unrolled anchor explicitly, including the heel-to-forefoot switch. Compare marker accuracy, actual active material and release continuity before deciding."
+  },
+  {
+    "round": 3,
+    "hypothesis": "Enforcing the baker's virtual flat base after restoring stride rotation might remove the residual marker error without breaking release.",
+    "change": "Translate only the viewer ankle target in X/Z by the measured virtual-base residual while the same anchor exists. Keep all recorded targets unchanged. Probe the limit at +/-0.000001 step and require a low vertex present at both ends of each chord.",
+    "command": "node --single-threaded research/phase1/stance/switches.mjs traces.json.gz switches.json original gait anchor",
+    "inputs": "Two mirrored reference recordings. All support switches and kick blend edges. No outcomes supplied to the pose.",
+    "outcome": {
+      "baseAfterMm": [
+        0,
+        0
+      ],
+      "boundBeforeMm": [
+        0.9614,
+        0.8596
+      ],
+      "boundAfterMm": [
+        0.9234,
+        0.9543
+      ],
+      "gaitWitnessMm": [
+        1.7828,
+        1.6482
+      ],
+      "gaitMaxMaterialTransferMm": [
+        219.2923,
+        219.2551
+      ],
+      "gaitReleaseDiscontinuityMm": [
+        1.7e-05,
+        1.8e-05
+      ],
+      "anchorReleaseDiscontinuityMm": [
+        0.717994,
+        0.757028
+      ],
+      "peakHeelErrorMm": [
+        1.4234,
+        1.4434
+      ],
+      "kneeForwardMinimum": 0.9981,
+      "releaseAnkleDegSec": [
+        846.849,
+        830.679
+      ],
+      "originalAtReleaseDegSec": [
+        705.841,
+        695.987
+      ]
+    },
+    "feedback": "A zero virtual-base error improved one rolling bound and harmed the mirror. The anchor adjustment introduces a real switch jump. Gait alone is continuous at the switch but the finite ankle angular velocity and some velocity changes increased. The cheapest freely switching low vertex can jump more than 219 mm across the shoe.",
+    "decision": "Reject the extra anchor translation. Keep the original unrolled point only through the recorded ankle and one yaw. Do not present the cheapest material path as a load trace.",
+    "next": "Challenge the apparent sub-2-mm gain with a continuous, local rolling contact witness, greater sample rates and an unreachable negative. Evaluate whether a smaller orientation source is faithful."
+  },
+  {
+    "round": 4,
+    "hypothesis": "The orientation-only fix will remain below the 5 mm diagnostic even between samples and when material transfer is restricted. A two-metre unreachable target must fail coverage.",
+    "change": "Re-evaluate the identical poses at 120, 240 and 480 Hz. Clip the triangle band for an upper bound. Find a feasible low-vertex sequence with the smallest possible worst handoff. Displace one independent synthetic target only for the negative control.",
+    "command": "node --single-threaded research/phase1/stance/challenge.mjs traces.json.gz gait challenge.json",
+    "inputs": "Original and orientation-only. Both 75-106 anchors. Linear material chords at each rate plus separate invalid synthetic copies.",
+    "outcome": {
+      "lower120Mm": [
+        0.9614,
+        0.85959
+      ],
+      "local120Mm": [
+        1.86067,
+        1.69974
+      ],
+      "maxHandoff120Mm": [
+        106.6709,
+        106.66406
+      ],
+      "upper120Mm": [
+        9.7829,
+        9.83445
+      ],
+      "lower240Mm": [
+        4.12032,
+        4.09052
+      ],
+      "lower480Mm": [
+        5.3187,
+        5.24659
+      ],
+      "local480Mm": [
+        6.25838,
+        6.19046
+      ],
+      "upper480Mm": [
+        12.86504,
+        12.92247
+      ],
+      "covered480": [
+        125,
+        125
+      ],
+      "negativeReachDeficitMm": [
+        1491.492,
+        1491.367
+      ],
+      "negativeLostChords": [
+        1,
+        1
+      ],
+      "negativeStretchMmMax": 1.7e-13
+    },
+    "feedback": "The level of slide is much smaller but the full-pose interpolation crosses the warning at 480 Hz. A continuous same-vertex path is impossible. Even the most local sampled handoff spans about 107 mm between stud groups. Neither a single load path nor a sub-5-mm guarantee follows. The inflated-rate tests add no physical samples.",
+    "decision": "Keep the high-rate failure and the synthetic rejection. Check whether the fractional gait re-evaluation is out of phase with the archived ankle chord.",
+    "next": "Interpolate only ordinary support orientations sampled at the recorded endpoints. Preserve every exact endpoint, evaluate the effect at fractional poses and repeat the higher-rate challenge."
+  },
+  {
+    "round": 5,
+    "hypothesis": "Sampling the support rotations at the archived 120 Hz endpoints and interpolating those orientations should avoid evaluating a different substep phase from the ankle chord.",
+    "change": "Use the original ordinary orientation at integer keys and quaternion interpolation between them. Preserve original body mixing, clocks, ankle chords and all other transforms.",
+    "command": "bash cycle5.sh",
+    "inputs": "Both sides, all 482 endpoints in reverse with interleaved midpoints, support anchors at 120/240/480 Hz and negative controls.",
+    "outcome": {
+      "initialFailure": "Even slerp at zero normalizes the quaternion in this version. A matrix changed by 3.5e-18. Integer keys now return the original quaternion directly.",
+      "exactJointMatrices": 10604,
+      "exactSkinVertices": 463684,
+      "maxMidpointChangeMm": [
+        0.466,
+        0.382
+      ],
+      "lower120Mm": [
+        0.9614,
+        0.85959
+      ],
+      "lower240Mm": [
+        1.59179,
+        1.43778
+      ],
+      "lower480Mm": [
+        1.72886,
+        1.58344
+      ],
+      "local480Mm": [
+        2.40949,
+        2.16079
+      ],
+      "upper480Mm": [
+        9.1685,
+        9.1604
+      ],
+      "maxSwitchJumpMm": 4.3e-05,
+      "covered480": [
+        125,
+        125
+      ]
+    },
+    "feedback": "All exact samples stay unchanged relative to ordinary orientation. The extra high-frequency movement from re-evaluating the mixer largely disappeared. The remaining bounds do not identify actual load or guarantee less than 5 mm of slip.",
+    "decision": "Prefer endpoint orientations over re-sampling the ordinary clip at fractional phases.",
+    "next": "Test whether a smaller inverse using the three recorded landmarks alone can replace the second animation mixer. Keep the simpler route only if at least as faithful and continuous."
+  },
+  {
+    "round": 6,
+    "hypothesis": "The three anatomical simulation landmarks may permit a simpler per-frame inverse without a second mixer.",
+    "change": "Use the fitted heel direction to infer pitch, projected heel-to-toe heading for yaw, and the residual toe hinge direction for flexion. Keep the same clearance, fixed pelvis and reach solve.",
+    "command": "bash cycle6.sh",
+    "inputs": "Identical reference frames and the 120/240/480 Hz comparison. Both legs and the existing unreachable controls.",
+    "outcome": {
+      "bound120Mm": [
+        1.0578,
+        1.0188
+      ],
+      "bound480Mm": [
+        4.0435,
+        3.9727
+      ],
+      "local480Mm": [
+        5.52938,
+        5.51242
+      ],
+      "maxBaseErrorMm": [
+        1.8192,
+        1.8793
+      ],
+      "maxToeErrorMm": [
+        0.7424,
+        0.4042
+      ],
+      "maxHeelErrorMm": [
+        0.8048,
+        0.5926
+      ],
+      "peakToeFlexionDegSec": [
+        602.49,
+        614.4
+      ]
+    },
+    "feedback": "The inverse reduces raw marker error on the stance, at the cost of more virtual-base motion, higher toe rotation rates and greater motion at intermediate poses. Mixed Cartesian targets need not define a rigid boot.",
+    "decision": "Do not apply the per-frame inverse. Compare its endpoint-only version against the same interpolation as the leading candidate and check the actual activation threshold.",
+    "next": "Freeze the better of those two input sources before inspecting any non-reference contacts or pressure cases."
+  },
+  {
+    "round": 7,
+    "hypothesis": "Interpolating the landmark inverse at the same endpoint cadence may recover the smaller implementation without a transition penalty.",
+    "change": "Compare both orientation sources with the same endpoint interpolation. Sample either side of the actual action activation threshold rather than only at integer component boundaries.",
+    "command": "bash cycle7.sh",
+    "inputs": "Same two mirrored recordings. Kick weight crossing 1e-7 at samples 60.000016 and 119.999853. Recheck 120/240/480 Hz.",
+    "outcome": {
+      "inverseKeysLower480Mm": [
+        1.72309,
+        1.67331
+      ],
+      "inverseLocal480Mm": [
+        2.97413,
+        2.96167
+      ],
+      "inverseReleaseJumpMm": [
+        1.145988,
+        1.057293
+      ],
+      "inverseReleaseJumpDeg": [
+        2.483285,
+        2.194215
+      ],
+      "ordinaryKeysMaxJumpMm": [
+        3.236e-05,
+        2.926e-05
+      ],
+      "stockMaxJumpMm": 7.65e-06
+    },
+    "feedback": "The marker inverse no longer loses much in the rolling bound, but the actual switch exposes up to a 2.48-degree toe jump from the inconsistent geometry. The direct ordinary gait is materially more continuous. Its activation still inherits the 1e-7 cut in action weight.",
+    "decision": "Reject both marker inversions and retain the ordinary keyed orientation. No per-outcome or per-step correction.",
+    "next": "Reuse the existing mixer to extract the keys once, begin the track at the true zero boundary and verify equality with the double-mixer trial before freezing it for the challenge."
+  },
+  {
+    "round": 8,
+    "hypothesis": "The keyed track can use one existing animator without changing the result. Starting at the true zero mix should remove the tiny threshold discrepancy.",
+    "change": "Read the two support joint orientations with the existing animator on demand, cache the endpoints only, activate for every positive kick weight and never modify the archived feet, clearance or pelvis.",
+    "command": "bash cycle8.sh",
+    "inputs": "All 961 quarter-step samples per side with nonsequential seeks. Matrices for 22 bones, actual skinned support vertices, switch limits and original diagnostic controls.",
+    "outcome": {
+      "poses": 1922,
+      "identicalMatrices": 42284,
+      "identicalVertices": 1848964,
+      "maxErrorMm": 0,
+      "maxThresholdJumpMm": 7.646e-06,
+      "maxStockThresholdJumpMm": 7.647e-06,
+      "lower120Mm": [
+        0.9614,
+        0.85959
+      ],
+      "lower480Mm": [
+        1.72886,
+        1.58344
+      ],
+      "coverage480": [
+        125,
+        125
+      ]
+    },
+    "feedback": "The same animator suffices. Measured re-evaluation agrees on all quarter steps, and the action threshold stays at the baseline numerical scale. Keep the observed increase in foot speed and the geometric coverage limitations.",
+    "decision": "Freeze stride.mjs and the neutral placement hook before looking at delivery and pressure outcomes. Reject deployment if the reference or challenge failures are hidden or if any motion is outcome-dependent.",
+    "next": "Compare every original and alternative delivery including the untouched miss and wrong foot. Check a separate pressured exchange with a changed closing leg and verify direct seeks."
+  },
+  {
+    "round": 9,
+    "hypothesis": "The frozen track must keep contact on the actual boot for the unplanned opposite toe as well as the measured launch and miss.",
+    "change": "Replay all of the untouched deliveries with their original fractional contacts and surface-test both skins around each impulse. No pose changes.",
+    "command": "node --single-threaded research/phase1/stance/deliveries.mjs traces.json.gz deliveries.json skin.json",
+    "inputs": "Twelve deliveries and twelve impulses, including the two second contacts at fraction zero and both untouched misses. Check 81 nearby times plus each event, and all 241 regular samples for each miss.",
+    "outcome": {
+      "requestedSurfaceMm": [
+        -2.48631,
+        -2.48631
+      ],
+      "wideSurfaceMm": [
+        824.51291,
+        824.51291
+      ],
+      "wrongMarkerBeforeMm": [
+        39.7693,
+        39.28016
+      ],
+      "wrongMarkerAfterMm": [
+        0.67363,
+        0.69209
+      ],
+      "wrongSurfaceBeforeMm": [
+        -11.02432,
+        -10.70853
+      ],
+      "wrongSurfaceAfterMm": [
+        10.45819,
+        10.34331
+      ],
+      "newVisibleLostTouches": 2,
+      "newUnrequestedOverlaps": 0,
+      "unchangedRepeatSurfaceMm": [
+        -12.76988,
+        -12.77687
+      ]
+    },
+    "feedback": "The wrong marker moved much closer to its recorded position, yet the old accidental overlap became a visible gap larger than 5 mm. No actual mesh contact occurs over the sampled neighbourhood. This is a validation failure, not a clean animation.",
+    "decision": "Reject replacement of the first viewer. Retain the frozen alignment as a labelled headless diagnostic only. No corrections to hide the missing contact.",
+    "next": "Use the frozen version without modification on the separate pressure archive. Quantify the wrong-foot geometry independently with the fixed archived landmark direction and actual triangles."
+  },
+  {
+    "round": 10,
+    "hypothesis": "A separate runner on the opponent lane, with independent motion and observations, should benefit without a lost plant or new ball overlap.",
+    "change": "Evaluate the frozen proposal on the preselected active versus stride pair and both mirrors in the archived 9868503 exchange.",
+    "command": "node --single-threaded research/phase1/stance/pressure.mjs encounter/replay pair.json pair",
+    "inputs": "Four saved exchanges, eight actor appearances, six distinct body paths, four changed plants and six trusted impulses. Independent head, hips, toe, heel, skin gap and floor reference checks.",
+    "outcome": {
+      "oldBoundsMm": [
+        37.99573,
+        33.03426,
+        38.86698,
+        38.47523
+      ],
+      "newBoundsMm": [
+        1.58863,
+        1.50218,
+        1.53714,
+        1.8873
+      ],
+      "covered": [
+        26,
+        24,
+        26,
+        25
+      ],
+      "newLostEvents": 0,
+      "newOverlapsAtEvents": 0,
+      "archivedControlMaxErrorMm": 0
+    },
+    "feedback": "The same gait orientation generalizes to both pressured runners and the oblique lane. The original observation and decision records survived unchanged. This does not cure the separate wrong-foot failure.",
+    "decision": "Keep the original frozen candidate for diagnosis. Test the remaining existing clips including declines and the archive credibility cutoff.",
+    "next": "Count body paths once, report all worsening and partial intervals, and derive the wrong-foot surface residual."
+  },
+  {
+    "round": 11,
+    "hypothesis": "The change should also generalize beyond the selected pair and should leave all eight no-overlay paths identical.",
+    "change": "Include the entire original opponent archive, deduplicate identical actor poses and remove samples from and beyond the invalid boundary. Retain partial intervals as partial.",
+    "command": "node --single-threaded research/phase1/stance/pressure.mjs encounter/replay pressure.json all, then python3 analyse.py",
+    "inputs": "16 existing clips including the prior four. 29 appearances, 18 unique trusted paths with 10 affected plants, 9 complete and one clipped, 22 trusted impulses and 2 excluded.",
+    "outcome": {
+      "unchangedReferenceChecks": 980,
+      "maxReferenceDifferenceMm": 0,
+      "verifiedRegularSamples": 4080,
+      "unchangedMatrices": 73440,
+      "changedOldBoundRangeMm": [
+        33.03426,
+        124.40845
+      ],
+      "newRangeMm": [
+        0.80179,
+        1.8873
+      ],
+      "coverageBefore": 290,
+      "coverageAfter": 294,
+      "coverageTotal": 294,
+      "oldMaxToeHeelMm": [
+        104.07561,
+        115.12585
+      ],
+      "newMaxToeHeelMm": [
+        2.0496,
+        3.35328
+      ],
+      "peakAnkleSpeedBeforeAfterDegSec": [
+        881.1423,
+        937.8812
+      ],
+      "peakKneeBeforeAfterDegSec": [
+        1829.2413,
+        799.0125
+      ],
+      "newOverlaps": 0,
+      "changedEventGaps": 0,
+      "alreadySeparatedAtEvent": 11,
+      "maxExistingGapMm": 12.24285
+    },
+    "feedback": "Each affected support had smaller marker and skin motion error. All trusted plants retained coverage or improved. Ankle angular speed rises. Half the original pressure events already lack skin overlap, which an unchanged event gap cannot solve.",
+    "decision": "The stance change generalizes as a diagnostic. It still fails the separate wrong-foot contact check. The combined replay is not an accepted replacement.",
+    "next": "Bound the wrong-foot geometric separation over the interval including the exact impulse and estimate the distinct contribution of marker position and mesh shape."
+  },
+  {
+    "round": 12,
+    "hypothesis": "The visible late wrong-foot gap might be a substep miss or an error in rendering the marker rather than a different collision shape.",
+    "change": "Decompose each exact gap into the physical sphere residual, distance change from the marker offset and a shape residual. Bound the clearance of every moving triangle on explicit split chords around the impulse. No pose or ball changed.",
+    "command": "node --single-threaded research/phase1/stance/collision.mjs traces.json.gz collision.json",
+    "inputs": "Both reference and opposite-lane contacts, direct poses, 120 Hz endpoint skins and split 120/480/1920 Hz chords over five source intervals. A missing parenthesis in the initial diagnostic was fixed before measurement.",
+    "outcome": {
+      "modelRadiusMm": 55,
+      "referenceEffectiveExtentMm": 58.03408,
+      "wrongEffectiveExtentMm": [
+        44.26442,
+        44.36122
+      ],
+      "wrongShapeDifferenceMm": [
+        10.73558,
+        10.63878
+      ],
+      "wrongPositionContributionMm": [
+        -0.27382,
+        -0.29193
+      ],
+      "wrongSurfaceMm": [
+        10.45819,
+        10.34331
+      ],
+      "translationResidualFloorMm": [
+        9.78456,
+        9.65122
+      ],
+      "chordAtImpactMm": [
+        10.4812,
+        10.36466
+      ],
+      "minimumSplit120ChordClearanceMm": [
+        10.00779,
+        9.87788
+      ],
+      "minimumSplit1920ChordClearanceMm": [
+        10.45738,
+        10.34238
+      ]
+    },
+    "feedback": "The boot is genuinely separated on these chords. The old overlap was largely due to an 18 mm directional error. The sphere extends about 10.7 mm beyond the fitted surface in this direction, whereas it falls short on the requested strike. A single radius change would affect the other case.",
+    "decision": "Reject contact retouching. Report the discrepancy to the motion and collision owner. This is not a proof about all arbitrary boot rotations or subframe curves.",
+    "next": "Independently verify the recorded anchor reconstruction, actual skin coverage, relative pose contribution, controls and source packaging."
+  },
+  {
+    "round": 13,
+    "hypothesis": "The measured stride rotation, rather than root placement or anchoring, explains the slip. Each recorded boot should regenerate from its real sampled mix and anchor. All corrected plant vertices should follow the unmodified stride control.",
+    "change": "Independently reconstruct the raw and held virtual support poses, recover unlowered hips from fitted position tracks, and compare actual world vertices against ordinary stride on opposite legs and the original on untouched legs.",
+    "command": "node --single-threaded research/phase1/stance/source.mjs traces.json.gz output-directory",
+    "inputs": "All 324 anchored samples across 12 segments, including four edge fragments, 962 vertices per boot. The original and new pose keep exactly the same visible pelvis.",
+    "outcome": {
+      "regeneratedBootObjects": 324,
+      "verifiedVertices": 311688,
+      "maxDifferenceFromControlMm": 1.77e-06,
+      "maxPlanarAnkleChangeMm": 3.45e-09,
+      "maximumLockOffsetMm": 4.34956,
+      "maxPlantYawRad": 2.78e-17,
+      "minimumReserveWithoutDropMm": [
+        11.8101,
+        12.7723
+      ],
+      "originalFlatGoalDeficitWithoutDropMm": [
+        32.6023,
+        32.1295
+      ],
+      "existingDropMm": [
+        38.4215,
+        37.8424
+      ],
+      "originalNearFullExtensionSteps": [
+        97,
+        106
+      ],
+      "maxOriginalSkinDifferenceMm": [
+        126.8577,
+        127.5015
+      ]
+    },
+    "feedback": "The correct ankle is reachable even before the original extra pelvis drop. With the wrong stationary orientation the sole solver requested an ankle up to 32.6 mm beyond reach and the pelvis descended. The measured ankle X/Z was already correct to numerical noise. Near-straight IK was a symptom. Fitted heel rise, not a disappearing anchor, explains the difference.",
+    "decision": "Keep the original pelvis for the paired experiment and make no adjustments to the simulation or held marker path. Report the residual conditional on the chosen skin and the collider discrepancy separately.",
+    "next": "Export a readable numerical replay, independent controls, tests and the source patches. Leave the production and original replay behaviour unchanged."
+  },
+  {
+    "round": 14,
+    "hypothesis": "The existing viewer can show both poses in an isolated diagnostic bundle without altering any recorded trajectory or obscuring the lost touch.",
+    "change": "Bind the two pose options and measurement cards to the existing scene at build time. Preserve the shared delivery, exact event time and lab warnings. Add a fixed replay manifest and a fresh-mixer headless check using both embedded assets.",
+    "command": "bash build.sh, then node --single-threaded research/phase1/stance/verify.mjs 'Support study.html' traces.json.gz output-folder",
+    "inputs": "Exact archived traces, actions.bin, the 12 deliveries and both pose choices. No browser or GPU. The minifier used template quotes in the URL selector, so a quote-specific packaging assertion failed before verification and was replaced with a quote-independent syntax check.",
+    "outcome": {
+      "htmlBytes": 1338916,
+      "htmlSha256": "e0da32eaaad54e2b74b70ac7ed67ab3108ebbb7885267729715d68b1d0e956af",
+      "offlinePoseEvaluations": 1976,
+      "freshComparisons": 988,
+      "skinVertexComparisons": 1900912,
+      "matchedMatrices": 22724,
+      "verifiedSurfaceReadings": 28,
+      "browser": false
+    },
+    "feedback": "Both poses reproduce even on reordered cross-side seeks with the actual embedded motion. The wrong toe label distinguishes overlap and clearance. This proves the data and headless pose binding only. Force notes reinforce that the 3 mm band cannot indicate weight.",
+    "decision": "Keep the offline diagnostic annotated as load unknown and playback unverified. Hand the next owner exact suffixes and expected gaps. Do not replace the first replay.",
+    "next": "Test the independent camera projection, regressions, strict patch application and reproducible build."
+  },
+  {
+    "round": 15,
+    "hypothesis": "An existing lab view should reveal the wrong-foot clearance without changing the action.",
+    "change": "Check enclosing boxes of both skinned shoes and both ball spheres at every source sample and event in the existing Boots lens. At each key event test a separating line between the exact projected sphere and all vertices of the relevant boot on 360 screen axes under all six old views.",
+    "command": "node --single-threaded research/phase1/stance/projection.mjs traces.json.gz projection.json",
+    "inputs": "Two sides, both original and stride, all five B options, three panel sizes and both outcomes. Numeric camera matrices only.",
+    "outcome": {
+      "pairedViews": 14820,
+      "minMarginPx": 9.69124,
+      "wideBestSeparationPx": 151.238,
+      "requestedBestSeparationPx": -0.481,
+      "wrongBestSeparationPx": [
+        -2.009,
+        -1.914
+      ]
+    },
+    "feedback": "The measured boxes fit. None of the six existing lenses produced a positive separating line for the wrong-foot clearance. Nonpositive separation is inconclusive about occlusion. This makes a film of that gap hard to read.",
+    "decision": "Preserve the old lens choices and frozen pose. Test an additional rear three-quarter view from the support side with one fixed direction and identical framing in both modes.",
+    "next": "Require positive separating lines on both mirrored wrong-foot cases and a nonpositive result for the overlapping original and requested touches. Recheck box fit and direct package hashes."
+  },
+  {
+    "round": 16,
+    "hypothesis": "A low rear view on the opposite side can expose the real wrong-foot gap without rotating or spacing the player, changing a trajectory, or picking a different lens for success and failure.",
+    "change": "Use a fixed rear three-quarter camera at 20 degrees above horizontal. Fit a sphere about each recorded ankle and ball with the same rule for both poses. Repeat projection checks.",
+    "command": "node --single-threaded research/phase1/stance/projection.mjs traces.json.gz rear.json rear",
+    "inputs": "The same 14,820 paired camera configurations plus six existing lenses and the new rear view at each selected event. Single 1152 by 486 panel for separation.",
+    "outcome": {
+      "minimumBoxMarginPx": 9.91628,
+      "wrongStrideSeparationPx": [
+        2.21087,
+        2.22651
+      ],
+      "wrongOriginalSeparationPx": [
+        -8.57074,
+        -8.55643
+      ],
+      "requestedSeparationPx": [
+        -6.52571,
+        -6.52571
+      ]
+    },
+    "feedback": "A fixed camera projects the two separated wrong-foot poses with positive clearance and retains the requested and original overlaps. It does not show measured ground force. The screen separation is small and actual playback remains unverified.",
+    "decision": "Include the additional camera, keep all previous choices and the frozen motion. Check whether a ray to the gap is blocked by any other body geometry before selecting a suggested film frame.",
+    "next": "Run a geometric line-of-sight test, then rebuild and check the new package without a browser."
+  },
+  {
+    "round": 17,
+    "hypothesis": "The gap should have a clear line of sight without interference by the other boot, shin or ball. The final package must contain the same measured numbers as the previous check.",
+    "change": "Check a ray through the midpoint between the closest true shoe point and sphere against every full player triangle and the sphere. Add the fixed rear camera to the viewer and regenerate the frozen evidence index.",
+    "command": "node --single-threaded research/phase1/stance/sight.mjs traces.json.gz sight.json, then bash build.sh",
+    "inputs": "Both exact wrong-foot fractions, original camera controls and five single or paired viewport sizes. One missing assertion import after extracting the projection helper was corrected before measurement.",
+    "outcome": {
+      "gapPx1200x750": [
+        3.412,
+        3.436
+      ],
+      "gapPx1920x1080": [
+        4.913,
+        4.948
+      ],
+      "gapCentrePx1200x750": [
+        [
+          659,
+          553
+        ],
+        [
+          542,
+          553
+        ]
+      ],
+      "occludedLinesOfSight": 0,
+      "testedLinesOfSight": 10,
+      "finalBytes": 1339536,
+      "finalHtmlSha256": "86327e64060e9c818c8a8f39f2ff1aef2c6f0d3138542833109e4f5919ad359d",
+      "readingsUnchanged": true,
+      "browser": false
+    },
+    "feedback": "Geometric conditions for seeing the clearance hold in the rear view. The gap is only 1.4 to 1.5 pixels in the paired film layout. A future full-panel capture is better evidence. No rendered output was checked.",
+    "decision": "Keep the final diagnostic and one separate film recipe. The historical page and film remain unchanged.",
+    "next": "Finish the scoped regression suite, source and artifact reproduction and handoff."
+  },
+  {
+    "round": 18,
+    "hypothesis": "The wrong-foot clearance can be reproduced outside Three from the actual closest mesh face and the frozen ball, independently of the viewer and the marker radius.",
+    "change": "Store the indexed closest triangle at each event and its adjacent sample keys for both poses, plus bind coordinates, skin weights, matrices and the recorded sphere. Recompute all vertices and the face gap with standard Python arithmetic.",
+    "command": "bash geometry-check.sh",
+    "inputs": "The frozen gzip in inputs, 14 events including misses, both boots and both pose conventions.",
+    "outcome": {
+      "triangles": 84,
+      "worldVertices": 252,
+      "maxVertexErrorMm": 4.48e-13,
+      "wrongOriginalMm": [
+        -11.0243196,
+        -10.7085334
+      ],
+      "wrongStrideMm": [
+        10.4581923,
+        10.3433081
+      ],
+      "strideMarkerErrorMm": [
+        0.6736291,
+        0.6920913
+      ]
+    },
+    "feedback": "The face claim survives an independent vertex and point-to-triangle calculation. The saved witness alone does not prove global nearest face selection. The exhaustive search in contacts.mjs supplies that check.",
+    "decision": "Send the geometry owner the indexed witness and both replay conventions. Preserve the extra space at the involuntary impulse as a failed depiction of contact.",
+    "next": "Confirm source packaging and byte reproduction with the final regression suite."
+  },
+  {
+    "round": 19,
+    "hypothesis": "The near-surface displacement could occur entirely in the release as the shoe leaves an exactly flat plane. A held anchor alone does not settle that.",
+    "change": "Use the lowest actual vertex at both endpoints to partition the existing 3 mm motion sums. Repeat on the same originals and the frozen stride poses. Preserve all samples and count failures at 0.01, 0.1, 1 and 3 mm.",
+    "command": "python3 turf.py",
+    "inputs": "The original stride.json and both 120 Hz anchor tables. No new pose evaluations.",
+    "outcome": {
+      "samplesWithin001Mm": [
+        21,
+        21
+      ],
+      "samplesWithin01Mm": [
+        23,
+        23
+      ],
+      "samplesWithin1Mm": [
+        31,
+        31
+      ],
+      "samplesWithin3Mm": [
+        32,
+        32
+      ],
+      "numericalFloorInterval": [
+        76,
+        96
+      ],
+      "lowerOnThese20ChordsOriginalMm": [
+        10.02681,
+        10.58627
+      ],
+      "lowerOnThese20ChordsStrideMm": [
+        0.47712,
+        0.33365
+      ],
+      "lowerOnOther11ChordsOriginalMm": [
+        82.69261,
+        82.54559
+      ],
+      "firstRiseAfterStrike": 97
+    },
+    "feedback": "Most of the 3 mm displacement lower bound occurs on transitions where at least one endpoint is already more than 0.01 mm away. There is still over 10 mm of compulsory original material travel when both endpoints are on the numerical plane. There is no force measurement.",
+    "decision": "Report the full anchor and the shorter geometric window separately. Do not call the 96 mm statistic loaded slide.",
+    "next": "Tighten the material band itself to 0.01 mm over the measured geometric window, check both bounds and challenge at 240 and 480 Hz."
+  },
+  {
+    "round": 20,
+    "hypothesis": "At a 0.01 mm plane tolerance, actual low material can show a clear before and after difference, even with no single pressure-bearing vertex known.",
+    "change": "Measure the posterior, middle and front regions of actual skinned vertices by their rest positions relative to the ankle and toe hinge. Apply both displacement limits to the skin within 0.01 mm on the observed interval. Recheck coverage of the entire plant at all three rates.",
+    "command": "node --single-threaded research/phase1/stance/roll.mjs traces.json.gz roll.json",
+    "inputs": "Unchanged 75-106 anchors, 76-96 numerical window, two samples past release, exact planned and unplanned impulses, both mirrors and pose modes.",
+    "outcome": {
+      "lostStrictSamples120": 11,
+      "lostStrictSamples240": 22,
+      "lostStrictSamples480": 44,
+      "originalInterval120Mm": [
+        [
+          10.61813,
+          11.17152
+        ],
+        [
+          11.11408,
+          11.60498
+        ]
+      ],
+      "strideInterval120Mm": [
+        [
+          0.80365,
+          0.99234
+        ],
+        [
+          0.59537,
+          0.7588
+        ]
+      ],
+      "strideInterval480Mm": [
+        [
+          0.81694,
+          0.9741
+        ],
+        [
+          0.60135,
+          0.7413
+        ]
+      ],
+      "sharedLowVertexChordsStride120": [
+        19,
+        19
+      ],
+      "chords120": 20,
+      "actualPosteriorMinAt106OriginalMm": [
+        52.933,
+        53.062
+      ],
+      "actualPosteriorMinAt106StrideMm": [
+        137.804,
+        138.048
+      ],
+      "frontMinAt106Mm": [
+        1.181,
+        1.185
+      ],
+      "firstOver3MmAfterRelease": 108,
+      "wrongImpulseLowMm": [
+        28.38645,
+        28.39617
+      ]
+    },
+    "feedback": "The bounds separate even inside the strictly near-plane segment. One stride chord has no single qualifying vertex at both endpoints. The complete anchor still includes 11 failed strict samples. The unsolicited impulse is in the air after release. No test identifies the loaded material or validates a continuous contact curve.",
+    "decision": "Retain only the diagnostic. The original moving leg has excessive horizontal travel even on its near-plane chords. The rest of the held interval cannot be equated with a loaded foot.",
+    "next": "Round-trip the extra geometry receipts and finish the independent patch, check and replay handoff."
+  },
+  {
+    "round": 21,
+    "hypothesis": "The measured result can be reproduced with the original motion and a small reviewable change, including the complete older lab and the same pressure controls.",
+    "change": "Build in a disposable output folder. Compare the old and new artifacts directly. Apply and reverse source-only patches with a private Git index and object directory. Exercise the separate three-file implementation and test selection against the prior viewer.",
+    "command": "bash regress.sh, python3 reproduce.py with offline, stance, geometry, pressure and roll separately, then python3 patches.py",
+    "inputs": "Base fa0d8af, exact original 29-file viewer patch containing the frozen 11-file prerequisite, saved input hashes, renderer-free test suite and project TypeScript check.",
+    "outcome": {
+      "tests": 42,
+      "skipped": 0,
+      "failed": 0,
+      "types": true,
+      "fullFiles": 64,
+      "incrementFiles": 35,
+      "smallFiles": 3,
+      "sameGitTree": true,
+      "reverseClean": true,
+      "identicalOriginalExport": true,
+      "identicalOfflineHTML": true,
+      "independentPython": true,
+      "samePressureFiles": true,
+      "sameRollingEvidence": true,
+      "browser": false
+    },
+    "feedback": "The first single-file TypeScript invocation omitted the meshopt declaration. The full project configuration succeeds. The complete patch and stacked path have identical source content. Evidence generation did not require the browser.",
+    "decision": "Deliver a headless-verified diagnostic only. Preserve the first viewer and film. Do not change the match or the achieved ball.",
+    "next": "Check collision geometry against the saved wrong-foot, requested toe, heel and repeated touch witnesses. Verify playback under a subsequent hardware-only assignment."
+  },
+  {
+    "round": 22,
+    "hypothesis": "The actual source controls must recover the exact skinned world pose and ball centre after a seek or a support change, even if a local origin refuses fragment updates.",
+    "change": "Keep the same bundle, pose and geometry. Exercise the source handlers with plain Node control objects populated from the saved page. Block the renderer module and supply the actual headless Three.js model. Use the real pose selector, event handlers and independent face gap checks. Repeat with address changes refused.",
+    "command": "node --single-threaded research/phase1/stance/controls.mjs <evidence-directory>",
+    "inputs": "Both modes, both swings, the 28 route records, four speeds, scrubbed and direct positions, five rejected history writes, and the existing input bytes.",
+    "outcome": {
+      "sourceLoads": 14,
+      "poses": 259,
+      "routes": 28,
+      "supportChanges": 4,
+      "speeds": 4,
+      "maxStepError": 0,
+      "maxCentreErrorMm": 0,
+      "maxTriangleErrorMm": 0,
+      "staleAddressUpdates": 5,
+      "selectorPreservedExactInstant": true,
+      "scrubAndReloadWithHistory": true,
+      "finalPatchFiles": 65,
+      "incrementFiles": 36,
+      "coreFiles": 3,
+      "browser": false
+    },
+    "feedback": "The first control doubles lacked the select options and the grow lookup. The application writes URL parameters in a different order from the event manifest and writes its opening position before the blocked-update challenge. Correcting those test assumptions produced exact state agreement. An ordinary reload can only restore what the browser persisted. This test does not certify actual file navigation or pixels.",
+    "decision": "Include the portable control check in the complete and incremental source patches, verified forward and reverse again. The small mechanism patch, generated replay, motion and all earlier measurements remain identical. Keep the 64-file check from round 21 as history.",
+    "next": "Use the saved direct addresses for a separately authorized hardware pass and use the independent face witnesses to challenge swept contact geometry."
+  }
+]

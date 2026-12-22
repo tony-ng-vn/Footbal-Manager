@@ -1,0 +1,2362 @@
+diff --git a/research/phase1/feet/README.md b/research/phase1/feet/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..1bd10cb94d42d7dc4b6cb8b1f7bab5bdbc37d340
+--- /dev/null
++++ b/research/phase1/feet/README.md
+@@ -0,0 +1,103 @@
++# One moving runner and two boots
++
++A runner can deliver a moving strike with either anatomical foot and continue running on the same path after a miss.
++This is a headless movement experiment on fa0d8af.
++The fixed return reduced braking but gained no qualifying contacts over the previous moving swing.
++Only 12 of 96 broader trials contained a qualifying launched strike with sustained material support by the screen below.
++Keep it out of default gameplay.
++
++## Run from the repository root
++
++Use the project's Node 24 or later and existing dependencies.
++The recorded checks used Node 26.15.0.
++The last command writes a standalone inspection page, two CSVs and a full-precision trace archive to the specified directory.
++
++    node --single-threaded research/phase1/feet/baseline.mjs
++    node --single-threaded research/phase1/feet/run.mjs quintic dev --repeat
++    node --single-threaded research/phase1/feet/run.mjs quintic challenge --repeat
++    node --single-threaded research/phase1/feet/run.mjs quintic validation --repeat
++    node --single-threaded research/phase1/feet/run.mjs quintic fresh --repeat
++    node --single-threaded --test --test-isolation=none --test-concurrency=1 research/phase1/feet/feet.test.mjs research/phase1/feet/export.test.mjs tests/body.test.ts
++    node --single-threaded research/phase1/feet/export.mjs artifacts/feet
++
++Each group compares ordinary stride, the prior plant method and the named treatment on every start.
++The repeat flag recomputes all three and checks serialized motion, ball and hits separately from metrics.
++The 15 original development inputs vary launch by one or three decisions, phase, distance, lane, height, speed and angle.
++The additional development challenge uses seeds 9861000-9861011.
++Validation uses 9861400-9861423 and the broader group uses 9861800-9861847.
++Every start is mirrored and each pair shares its draws.
++These ranges have now been examined and must be treated as development evidence in future work.
++
++## What drives contact
++
++The stock Body Lab waits for a moving player to brake to rest before starting Kick.
++The moving experiment keeps the normal gait clock and sends a new straight-ahead target every six physics steps to the match motor.
++At launch the runner predicts whether the other foot can plant from its own phase and cadence.
++A rejected launch leaves ordinary running intact, including any incidental contacts.
++The ball, opening name and desired result never enter movement.
++The fitted right and mirrored left Kick tracks supply the moving leg.
++The other boot follows the unmodified running gait and plant lock.
++The selected quintic blend returns the striking leg to gait over 0.60 to 0.80 seconds after launch.
++A changed plant can outlive that blend.
++
++The pure Body Lab firstBootCrossing sweep tests both toes and heels in 3D each 1/120 second.
++The earliest closing segment supplies the normal and achieved world displacement divided by DT to the standard impact law.
++Root travel is already included.
++The ball advances independently to impact, then advances through the remaining time with its actual velocity and spin.
++No target correction, added swing speed or scripted travel is applied.
++As in Body Lab, only the earliest crossing within each step is processed.
++Later contacts and overlaps remain visible.
++
++## Interpreting the measurements
++
++A qualifying first touch requires the requested toe within eight physics steps of 0.55 s after the request and one continuous opposite plant across that step.
++Root and incoming speeds must reach 1 and 0.5 m/s respectively.
++The toe and outgoing ball must each move forward at least 3 m/s, with outgoing forward speed above absolute lateral speed.
++Closing speed must be positive and absolute surface gap below 2 mm.
++There must be no second touch within 100 ms and the runner must advance 0.5 m over the next half second without stopping.
++The driven column further requires an admitted swing.
++A miss is measured at closest approach along the relative segments.
++
++| Group | Starts x 2 | Stride | Plant | Quintic | Driven | Driven with support at hit / over 58 ms |
++| --- | ---: | ---: | ---: | ---: | ---: | ---: |
++| Development | 30 | 0 | 8 | 8 | 8 | 8 / 4 |
++| Challenge | 24 | 0 | 0 | 0 | 0 | 0 / 0 |
++| Validation | 48 | 6 | 38 | 38 | 36 | 32 / 16 |
++| Broader | 96 | 6 | 28 | 28 | 26 | 22 / 12 |
++
++The additional rig check evaluates the skinned boots using the existing Animator with no ball or contact target.
++The normal leg IK and sole-height adjustments still run.
++It requires a held anchor and at least one common material vertex within 3 mm of ground with planar bounding-box diagonal at most 5 mm.
++The short window covers k and k+1 and the longer window covers k-3 through k+4.
++These are sampled geometric screens.
++They cannot establish load, force balance, feasible torques or reaction to impact.
++
++The before, at and after vectors are adjacent unsmoothed 3D chord velocities.
++Left and right derivatives at an interior contact coincide, but can differ at a sample boundary.
++The [high-speed sampling study by Nunome and colleagues](https://pubmed.ncbi.nlm.nih.gov/16368610/) motivated retaining these differences.
++They describe the simulated sweep, with no claim to reconstruct human motion between recorded samples.
++Toe RMS compares 17 root-relative samples around the nominal strike with the fitted Kick.
++Exit braking measures negative forward acceleration from 0.55 to 0.90 seconds after launch.
++Rejoin measures the first lasting return of the ankle, heel and toe to the matched unmodified stride.
++Its velocity error measures the residual on the final return interval.
++The maximum adjacent velocity change is reported separately because a smooth final interval can hide an earlier jump.
++
++## Replay and integration boundary
++
++Open inspection.html directly from the output directory.
++Strike A and First touch B select the fractional impulse, while the step buttons select integer samples.
++Both columns share an asserted identical body trajectory.
++The two CSVs store the reference and wide miss in metres and seconds at 0.1 mm drawing precision.
++Their extra row is the fractional reference impulse.
++The full archive traces.json.gz stores the original per-side frames and each case's ball states, inputs, hits and metrics.
++Its ball position Z is bottom clearance, while the CSVs and viewer use centre height.
++The runner faces +X with left at -Y, right at +Y and vertical +Z.
++For the rig, follow rig.mjs and supply y, facing, turnRate and acceleration as zero, speed as vx and the side flag to Animator.pose.
++The archive contains the pose weights, gait phase, kick clock, cadence and both boots.
++
++A future opt-in experiment could pass each runner's achieved boot segments from the motor step into the existing ball step.
++Preserve the referee, simultaneous contacts, recoil and cancellations.
++Check support and repeat contacts first and keep only one source of foot velocity.
++
++The data used in this project was obtained from mocap.cs.cmu.edu.
++The database was created with funding from NSF EIA-0196217.
+diff --git a/research/phase1/feet/baseline.mjs b/research/phase1/feet/baseline.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c693f2a924fba74037cf98ca5a1719c73b89a610
+--- /dev/null
++++ b/research/phase1/feet/baseline.mjs
+@@ -0,0 +1,29 @@
++// Run directly against the stock brake-to-kick path, including the time
++// spent waiting for the athlete to stop. The free ball can hit either boot.
++import { initialWorld, placeBall, step } from '../../../src/body/controller.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { fittedMotion } from '../../contact/reach.mjs'
++import { rolling } from '../../contact/drills.ts'
++
++const motion = fittedMotion()
++const run = { direction: { x: 0, y: 1 }, speed: 2.8 }
++export function stock(moving) {
++  const w = initialWorld(motion), p = w.player
++  if (moving) {
++    w.ball = placeBall(p, 20, 2)
++    for (let i = 0; i < 180; i++) step(w, run, motion)
++    w.ball = rolling(-.23, p.y + 3.6, 0, -3.2)
++  }
++  const start = p.y, requestSpeed = p.speed
++  let launch, first, farthest = 0
++  for (let k = 0; k < 240; k++) {
++    step(w, { ...run, kick: k === 0 }, motion)
++    if (p.kick >= 0 && !launch) launch = { time: k * DT, speed: p.speed, travel: p.y - start }
++    if (w.touch && !first) first = { time: (w.touch.tick - (moving ? 180 : 0)) * DT,
++      side: w.touch.side, rootSpeed: p.speed, ballSpeed: w.touch.speed }
++    if (p.kick >= 0) farthest = Math.max(farthest, Math.abs(p.y - start - launch.travel))
++  }
++  return { requestSpeed, launch, first, maxTravelDuringKick: farthest, travel: p.y - start }
++}
++
++if (import.meta.main) console.log(JSON.stringify({ stationary: stock(false), moving: stock(true) }, null, 2))
+diff --git a/research/phase1/feet/export.mjs b/research/phase1/feet/export.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..294e8a51e5217e76780d200a5bee82baa28b19f5
+--- /dev/null
++++ b/research/phase1/feet/export.mjs
+@@ -0,0 +1,115 @@
++// Offline evidence only. This never writes to gameplay assets or feeds a pose back to the runner.
++import assert from 'node:assert/strict'
++import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { gzipSync } from 'node:zlib'
++import { advance } from '../../../src/physics/motion.ts'
++import { DT, RADIUS } from '../../../src/physics/types.ts'
++import { index, play, reference, substeps, turf } from './feet.mjs'
++import { measure } from './measure.mjs'
++import { rigCheck } from './rig.mjs'
++import { dev, selected } from './run.mjs'
++
++const names = ['reference', 'wide', 'otherLane', 'inside', 'far', 'near']
++export function capture() {
++  const inspect = rigCheck(), sides = {}
++  for (const side of ['Right', 'Left']) {
++    const run = sides[side] = { cases: {} }
++    const stride = play({ ...reference, side }, 'stride')
++    for (const name of names) {
++      const trial = play({ ...reference, ...dev[name], side }, selected)
++      const body = trial.frames.map(({ ball, ...state }) => state)
++      run.frames ??= body
++      assert.deepEqual(body, run.frames, 'A changed ball changed the runner')
++      run.cases[name] = { input: trial.input, hits: trial.hits, balls: trial.frames.map(f => f.ball),
++        metrics: { ...measure(trial, stride.frames), rig: inspect(trial) } }
++    }
++  }
++  return { mode: selected, dt: DT, ballRadius: RADIUS, bootRadius: .055, sides }
++}
++
++// Drawing precision is 0.1 mm. The separate archive retains the full simulation values.
++const rounded = n => Math.round(n * 1e4) / 1e4
++function poseAt(frames, step) {
++  const a = frames[Math.floor(step)], b = frames[Math.ceil(step)]
++  const mix = (u,v) => rounded(u + (step % 1) * (v-u))
++  // The motor advances x by the newly achieved vx over the entire interval.
++  return { x: mix(a.x, b.x), vx: rounded(b.vx), feet: a.boots.map((boot,i) => {
++    const next = b.boots[i]
++    const point = key => ['x','y','z'].map(axis => mix(boot[key][axis], next[key][axis]))
++    // An archive round trip preserves anchor values but loses object identity.
++    const p = boot.plant, q = next.plant
++    const held = p && q && p.x === q.x && p.y === q.y && p.heading === q.heading
++    return { toe: point('toe'), heel: point('heel'), ankle: point('ankle'),
++      plant: held ? [rounded(p.x),rounded(p.y),0] : null }
++  }) }
++}
++
++// Insert every impact instant on a shared clock. Advance the other balls from
++// the appropriate side of their own impulse, never across it by interpolation.
++function ballAt({ balls, hits }, step) {
++  const k = Math.floor(step)
++  const exact = hits.find(h => h.k + h.fraction === step)
++  let ball = exact?.incident ?? balls[k]
++  if (!exact && step !== k) {
++    const earlier = hits.find(h => h.k === k && k + h.fraction < step)
++    ball = structuredClone(earlier?.outgoing ?? ball)
++    advance(ball, turf, (step - k - (earlier?.fraction ?? 0)) * DT)
++  }
++  const p = ball.position
++  return [rounded(p.x), rounded(p.y), rounded(p.z + RADIUS)]
++}
++
++function compact({ cases, frames }) {
++  const steps = new Set(frames.keys())
++  for (const c of Object.values(cases)) for (const h of c.hits) steps.add(h.k + h.fraction)
++  const times = [...steps].sort((a,b) => a-b)
++  const out = { steps: times, body: times.map(s => poseAt(frames, s)), cases: {} }
++  const foot = index(cases.reference.input.side)
++  const toeX = k => frames[k].boots[foot].toe.x
++  out.drive = frames.slice(1).map((_,i) => rounded((toeX(i+1)-toeX(i))/DT))
++  out.brakeStep = cases.reference.metrics.brakeStep
++  for (const [name, c] of Object.entries(cases)) {
++    const { ok, reasons, contacts, gapMm, travel, rig, rejoin, exitBrake } = c.metrics
++    out.cases[name] = { ok, reasons, contacts, gapMm, travel, rig, rejoin, exitBrake,
++      launch: c.input.launch * substeps, ball: times.map(s => ballAt(c, s)) }
++  }
++  return out
++}
++
++export function inspection({ sides, ...header }) {
++  const data = { ...header, sides: { Left: compact(sides.Left), Right: compact(sides.Right) } }
++  const template = readFileSync(new URL('./viewer.html', import.meta.url), 'utf8')
++  return template.replace('__RECORDS__', () => JSON.stringify(data).replaceAll('<', '\\u003c'))
++}
++
++function csv(run) {
++  const { reference: hit, wide } = run.cases
++  const cols = ['step','time_s','root_x','root_vx']
++  for (const side of ['left','right']) {
++    for (const part of ['toe','heel','ankle']) for (const axis of 'xyz') cols.push([side,part,axis].join('_'))
++    cols.push(side+'_plant_x',side+'_plant_y')
++  }
++  for (const name of ['hit','miss']) for (const axis of 'xyz') cols.push(name+'_ball_centre_'+axis)
++  cols.push('contact')
++  const rows = [cols.join(',')]
++  const h = hit.hits[0], event = h.k + h.fraction
++  for (const step of [...new Set([...run.frames.keys(), event])].sort((a,b) => a-b)) {
++    const { x, vx, feet } = poseAt(run.frames, step)
++    const row = [step, step*DT, x, vx]
++    for (const b of feet) row.push(...b.toe,...b.heel,...b.ankle,b.plant?.[0],b.plant?.[1])
++    row.push(...ballAt(hit, step), ...ballAt(wide, step), event === step ? h.side+' '+h.part : '')
++    rows.push(row.join(','))
++  }
++  return rows.join('\n')+'\n'
++}
++
++if (import.meta.main) {
++  const dir = process.argv[2]
++  if (!dir) throw Error('Specify an output directory')
++  mkdirSync(dir, { recursive: true })
++  const records = capture()
++  writeFileSync(join(dir,'inspection.html'), inspection(records))
++  writeFileSync(join(dir,'traces.json.gz'), gzipSync(JSON.stringify(records)))
++  for (const [side, run] of Object.entries(records.sides)) writeFileSync(join(dir,side+'.csv'), csv(run))
++}
+diff --git a/research/phase1/feet/export.test.mjs b/research/phase1/feet/export.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..49b6fee83db4d2712297175a19831813c94dcaae
+--- /dev/null
++++ b/research/phase1/feet/export.test.mjs
+@@ -0,0 +1,100 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { runInNewContext } from 'node:vm'
++import { RADIUS } from '../../../src/physics/types.ts'
++import { capture, inspection } from './export.mjs'
++
++const record = capture(), html = inspection(record)
++const encoded = html.match(/<script id="records" type="application\/json">([^<]+)<\/script>/)[1]
++const near = (a,b) => assert.ok(Math.abs(a-b) < .000051, a+' vs '+b)
++
++test('offline samples keep the original ball centres and the actual fractional sweeps on both sides', () => {
++  assert.doesNotMatch(html, /<script[^>]+src=|<link |fetch\(|https?:\/\//)
++  for (const [side, run] of Object.entries(JSON.parse(encoded).sides)) {
++    const { frames, cases } = record.sides[side]
++    assert.equal(frames.length, 241)
++    for (const [name, original] of Object.entries(cases)) {
++      const drawn = run.cases[name]
++      assert.equal(drawn.contacts.length, original.hits.length)
++      for (const [k, ball] of original.balls.entries()) {
++        const i = run.steps.indexOf(k)
++        near(run.body[i].x, frames[k].x)
++        near(drawn.ball[i][0], ball.position.x)
++        near(drawn.ball[i][1], ball.position.y)
++        near(drawn.ball[i][2], ball.position.z + RADIUS)
++      }
++      for (const h of original.hits) {
++        const i = run.steps.indexOf(h.k + h.fraction)
++        if (h.fraction > 0) near(run.body[i].vx, (frames[h.k+1].x - frames[h.k].x)/record.dt)
++        const foot = run.body[i].feet[h.side === 'Left' ? 0 : 1]
++        for (const [j, axis] of ['x','y','z'].entries()) {
++          near(foot[h.part][j], h.start[axis] + h.fraction * (h.end[axis]-h.start[axis]))
++          near(drawn.ball[i][j], h.incident.position[axis] + (j === 2 ? RADIUS : 0))
++        }
++      }
++    }
++    assert.equal(run.cases.wide.contacts.length, 0)
++    assert.ok(run.cases.wide.gapMm > 800)
++  }
++})
++
++test('the full-precision archive can regenerate the same view, including its held anchors', () => {
++  assert.ok(inspection(JSON.parse(JSON.stringify(record))) === html)
++})
++
++test('inspection starts at impact and steps, scrubs, mirrors and changes its paired recording offline', () => {
++  // Exercise only the control logic and SVG strings, without opening a browser.
++  const el = Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m => [m[1], {}]))
++  el.records.textContent = encoded
++  el.side.value = 'Right'
++  el.pair.value = 'wide'
++  el.scale.value = 'boots'
++  let callback
++  const document = { getElementById: id => el[id] }
++  runInNewContext(html.match(/<script>([\s\S]+?)<\/script>/)[1], {
++    document, requestAnimationFrame(fn) { callback = fn; return 1 }, cancelAnimationFrame() {},
++  })
++  assert.match(el.clock.textContent, /0.762745/)
++  assert.match(el.infoA.innerHTML, /Right toe/)
++  assert.match(el.infoB.innerHTML, /823.4 mm/)
++  assert.equal(el.other.disabled, true)
++  assert.equal(el.viewsA.innerHTML.match(/<svg /g).length, 2)
++  el.back.onclick()
++  assert.match(el.clock.textContent, /0.758333/)
++  el.next.onclick()
++  assert.match(el.clock.textContent, /0.766667/)
++  el.side.value = 'Left'
++  el.side.onchange()
++  assert.match(el.infoA.innerHTML, /Left toe/)
++  el.pair.value = 'otherLane'
++  el.pair.onchange()
++  assert.match(el.infoB.innerHTML, /Right toe/)
++  assert.equal(el.other.disabled, false)
++  el.other.onclick()
++  assert.ok(Number(el.slider.value) > 92)
++  el.slider.value = '0'
++  el.slider.oninput()
++  assert.match(el.clock.textContent, /0.000000/)
++  el.play.onclick()
++  callback(1)
++  callback(101)
++  assert.ok(Number(el.slider.value) > 0)
++  el.strike.onclick()
++  assert.match(el.clock.textContent, /0.762745/)
++  el.scale.value = 'route'
++  el.scale.onchange()
++  for (const side of ['Left', 'Right']) for (const pair of ['wide','inside','near','far','otherLane']) {
++    el.side.value = side
++    el.pair.value = pair
++    el.pair.onchange()
++    if (pair !== 'wide') el.other.onclick()
++    el.brake.onclick()
++    assert.equal(Number(el.slider.value), record.sides[side].cases.reference.metrics.brakeStep)
++    el.rejoin.onclick()
++    assert.match(el.clock.textContent, /1.000000/)
++    el.slider.value = '240'
++    el.slider.oninput()
++    assert.equal(el.next.disabled, true)
++    assert.doesNotMatch(el.viewsA.innerHTML + el.viewsB.innerHTML + el.plot.innerHTML, /NaN|undefined|Infinity/)
++  }
++})
+diff --git a/research/phase1/feet/feet.mjs b/research/phase1/feet/feet.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6baa59f72019592fa185d84a431ad0b737ae8bd2
+--- /dev/null
++++ b/research/phase1/feet/feet.mjs
+@@ -0,0 +1,177 @@
++// Single-runner lab. A request can start a swing. The motion never follows the ball.
++import { firstBootCrossing, gait, initialWorld, sampleBoots } from '../../../src/body/controller.ts'
++import { leftFooted } from '../../../src/body/contacts.ts'
++import { advance } from '../../../src/physics/motion.ts'
++import { impact } from '../../../src/physics/strike.ts'
++import { DT, RADIUS } from '../../../src/physics/types.ts'
++import { approachTime } from '../../../src/small-match/model.ts'
++import { motor } from '../../../src/small-match/movement.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++import { request, rolling, runner } from '../../contact/drills.ts'
++import { fittedMotion } from '../../contact/reach.mjs'
++
++const right = fittedMotion()
++export const motion = { Right: right, Left: leftFooted(right) }
++export const modes = ['stride', 'whole', 'leg', 'window', 'clearance', 'plant', 'quintic', 'longer', 'landing', 'cadence']
++export const turf = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
++export const substeps = Math.round(1 / (DT * TICK_HZ))
++export const reference = { pace: 2.8, phase: .15, launch: 4, side: 'Right',
++  distance: 4.24, lane: .23, speed: 3.2, angle: 0, height: 0 }
++export const peak = Math.round(.55 / DT) // nominal phase, never a contact instruction
++export const index = side => side === 'Left' ? 0 : 1
++export const speed = v => Math.hypot(v.x, v.y, v.z)
++const copy = b => ({ position: { ...b.position }, velocity: { ...b.velocity }, spin: { ...b.spin } })
++
++export function incoming({ side, distance, lane, speed, angle, height }) {
++  const sign = side === 'Right' ? 1 : -1
++  const b = rolling(distance, sign * lane, -speed * Math.cos(angle), sign * speed * Math.sin(angle))
++  b.position.z = height
++  return b
++}
++
++function ease(t) {
++  t = Math.max(0, Math.min(1, t))
++  return t*t*(3-2*t)
++}
++
++function release(age, mode, end) {
++  const extended = ['longer', 'landing', 'cadence'].includes(mode)
++  const duration = extended ? end - peak*DT : .20
++  const u = Math.max(0, Math.min(1, (end-age)/duration))
++  return mode === 'quintic' || extended ? u**3 * (10 - 15*u + 6*u*u) : ease(u)
++}
++
++// Preserve gait cadence as the run continues. Sample the existing timed
++// overlay on a copy so a zero-stride clip cannot wind up the running clock.
++function pose(m, p, age, mode, foot, end) {
++  if (mode === 'stride' || age < 0 || age >= m.tracks.Kick.duration) {
++    return { boots: sampleBoots(m, p), weights: p.weights, kick: -1 }
++  }
++  const overlay = { ...p, weights: { ...p.weights }, kick: age }
++  if (mode !== 'whole' && mode !== 'leg') {
++    // Join the backswing after push-off and return before the next landing.
++    let weight = ease((age-.30)/.18) * release(age, mode, end)
++    if (mode === 'clearance') weight *= ease(sampleBoots(m, p, false)[foot].clearance / .10)
++    for (const key in overlay.weights) overlay.weights[key] *= 1 - weight
++    overlay.weights.Kick = weight
++  } else gait(m, overlay, false, 0)
++  const boots = sampleBoots(m, overlay)
++  // A stationary Kick carries a fixed local support. On a run the other
++  // leg still has to plant, roll forward and release at its own cadence.
++  if (mode !== 'whole') boots[1-foot] = sampleBoots(m, p)[1-foot]
++  return { boots, weights: overlay.weights, kick: age }
++}
++
++// At launch, extrapolate only the runner's own gait, one decision on
++// either side of the expected strike phase. A declined swing stays a run.
++function plan(m, p, foot, mode, priorPhase) {
++  if (mode === 'stride') return 0
++  if (mode === 'whole' || mode === 'leg') return m.tracks.Kick.duration
++  if (mode === 'window' || mode === 'clearance') return .80
++  function forecast(k, cadence = p.cadence) {
++    const phase = (p.phase + cadence * k * DT) % 1
++    return sampleBoots(m, { ...p, phase, boots: [{}, {}] })
++  }
++  for (const offset of [-substeps, 0, substeps]) {
++    const boots = forecast(peak + offset)
++    if (!boots[1-foot].plant || boots[foot].plant) return 0
++  }
++  if (mode !== 'landing' && mode !== 'cadence') return .80
++  const average = ((p.phase - priorPhase + 1) % 1) / (substeps * DT)
++  for (let k = peak + substeps + 1; k*DT < m.tracks.Kick.duration; k++) {
++    if (forecast(k, mode === 'cadence' ? average : p.cadence)[foot].plant) return k*DT
++  }
++  return 0
++}
++
++// The same admission check is available to a runner planning with its own gait.
++export function canStart(side, self) {
++  return plan(motion[side], self, index(side), 'quintic') > 0
++}
++
++export function movement({ pace, phase, launch, side }, mode, onFrame) {
++  if (!modes.includes(mode)) throw Error('Unknown motion ' + mode)
++  if (side !== 'Left' && side !== 'Right') throw Error('Specify an anatomical side')
++  const m = motion[side], move = motor()
++  const warm = Math.round(1 / DT), lead = reference.launch * substeps
++  const p = Object.assign(initialWorld(m).player, runner(-(warm + lead) * DT * pace, 0, 0, pace))
++  // Choose the initial stride once. The measured phase is free to drift.
++  gait(m, p, false, 1)
++  p.phase = (10 + phase + (side === 'Left' ? .5 : 0) - (warm + lead + peak) * DT * p.cadence) % 1
++  p.boots = sampleBoots(m, p, false)
++  const frames = []
++  let intent, end = 0, sample = p, priorPhase = p.phase
++  for (let k = -warm; k <= 2 / DT; k++) {
++    if (k >= 0) {
++      const frame = { id: p.id, x: p.x, vx: p.vx, phase: p.phase, boots: p.boots, swing: !!end, end,
++        weights: { ...sample.weights }, kick: sample.kick, idle: p.idle, cadence: p.cadence }
++      const requestNow = onFrame?.(k, frames.at(-1), frame)
++      if (requestNow && launch === undefined && k % substeps === 0) launch = k / substeps
++      if (k === launch * substeps) {
++        end = plan(m, p, index(side), mode, priorPhase)
++        frame.swing = !!end
++        frame.end = end
++      }
++      frames.push(frame)
++    }
++    if (k === 2 / DT) break
++    if (k % substeps === 0) {
++      priorPhase = p.phase
++      // Follow a constant-pace mark. Hold the target for the full decision.
++      const t = (k - lead + (substeps - 1) / 2) * DT
++      intent = request({ x: pace * (t + approachTime), y: 0 }, 0)
++    }
++    move([p], [intent])
++    gait(m, p, false)
++    sample = pose(m, p, (k + 1 - launch * substeps) * DT, end ? mode : 'stride', index(side), end)
++    p.boots = sample.boots
++  }
++  return frames
++}
++
++export function referenceToe(side, age) {
++  const m = motion[side], p = initialWorld(m).player
++  p.facing = 0
++  p.weights.Idle = 0
++  p.weights.Kick = 1
++  p.kick = age
++  return sampleBoots(m, p, false)[index(side)].toe
++}
++
++// The Body Lab convention is one earliest toe/heel sweep per 120 Hz step.
++// Keep the incident and outgoing states before integrating the unused time.
++export function play(input, mode, onTick) {
++  const hits = []
++  function segment(k, a, b) {
++    const free = copy(a.ball)
++    advance(free, turf)
++    const hit = firstBootCrossing(a.ball.position, free.position, a.boots, b.boots)
++    if (!hit) {
++      b.ball = free
++      return
++    }
++    const { fraction, side, part, velocity, normal } = hit
++    const incident = copy(a.ball)
++    advance(incident, turf, fraction * DT)
++    const out = copy(incident)
++    if (impact(out, velocity, normal)) {
++      const foot = index(side)
++      const start = a.boots[foot][part], end = b.boots[foot][part]
++      const delta = key => incident.position[key] - (start[key] + fraction * (end[key] - start[key]))
++      const gap = Math.hypot(delta('x'), delta('y'), delta('z') + RADIUS) - RADIUS - .055
++      const closing = ['x','y','z'].reduce((v, key) => v + (velocity[key] - incident.velocity[key]) * normal[key], 0)
++      hits.push({ ...hit, player: a.id, k, tick: Math.floor(k / substeps), substep: k % substeps,
++        time: (k + fraction) * DT, start, end, gap, closing, incident, outgoing: copy(out) })
++    }
++    advance(out, turf, (1 - fraction) * DT)
++    b.ball = out
++  }
++  // Finish the preceding physical segment before sensing. No later frames
++  // exist yet. The world callback handles sensing, never the private policy.
++  const frames = movement(input, mode, (k, a, b) => {
++    if (k === 0) b.ball = incoming(input)
++    else segment(k - 1, a, b)
++    if (k % substeps === 0 && k < 2 / DT) return onTick?.(k / substeps, b)
++  })
++  return { input, mode, frames, hits }
++}
+diff --git a/research/phase1/feet/feet.test.mjs b/research/phase1/feet/feet.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1ba4e9984c0587a2de700cf843d4ee7f730e9d37
+--- /dev/null
++++ b/research/phase1/feet/feet.test.mjs
+@@ -0,0 +1,130 @@
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import test from 'node:test'
++import * as body from '../../../src/body/controller.ts'
++import { advance } from '../../../src/physics/motion.ts'
++import { DT, RADIUS } from '../../../src/physics/types.ts'
++import { stock } from './baseline.mjs'
++import { incoming, motion, play, reference, turf } from './feet.mjs'
++import { measure, velocities } from './measure.mjs'
++import { rigCheck } from './rig.mjs'
++import { dev, selected } from './run.mjs'
++
++test('the stock moving request waits until stationary', () => {
++  const still = stock(false), moving = stock(true)
++  assert.equal(still.first.side, 'Right')
++  assert.ok(Math.abs(still.first.time - .54818) < .00001)
++  assert.ok(moving.requestSpeed > 2.7 && moving.launch.time > 0)
++  assert.ok(moving.launch.speed < .03 && moving.maxTravelDuringKick === 0)
++})
++
++test('the first crossing returns the actual 3D heel displacement and ignores a higher toe', () => {
++  const far = { x: 0, y: 2, z: 0 }
++  const boot = { heel: far, toe: far }
++  const p = { x: 0, y: 0, z: 0 }
++  const before = [{ toe: { ...p, z: .5 }, heel: { x: -.215, y: -.01, z: RADIUS - .02 } }, boot]
++  const after = [{ toe: { ...p, z: .4 }, heel: { x: -.115, y: .01, z: RADIUS + .02 } }, boot]
++  const hit = body.firstBootCrossing(p, p, before, after)
++  assert.equal(hit.side, 'Left')
++  assert.equal(hit.part, 'heel')
++  assert.ok(Math.abs(hit.fraction - .5) < 1e-10)
++  assert.ok(Math.abs(hit.velocity.x - .10 / DT) < 1e-10)
++  assert.ok(Math.abs(hit.velocity.y - .02 / DT) < 1e-10)
++  assert.ok(Math.abs(hit.velocity.z - .04 / DT) < 1e-10)
++  assert.equal(body.firstBootCrossing(p, p, after, before), undefined)
++})
++
++test('the extracted sweep preserves the stock Body Lab worlds at fa0d8af', () => {
++  // Digest captured before the extraction on Node 26.15.0, 54 openings.
++  const digest = createHash('sha256')
++  let contacts = 0
++  for (const side of [-.35,-.25,-.13,.15,.35,1]) for (const speed of [0,1,3]) for (const height of [0,.12,.48]) {
++    const w = body.initialWorld(motion.Right)
++    w.ball = body.placeBall(w.player, .46+speed*.5, side)
++    w.ball.velocity.y = -speed
++    w.ball.position.z = height
++    for (let k = 0; k < 240; k++) {
++      const last = w.touch
++      body.step(w, { kick: k === 0, direction: { x:1, y:1 }, speed:2.8 }, motion.Right)
++      if (w.touch !== last) contacts++
++      digest.update(JSON.stringify(w))
++    }
++  }
++  assert.equal(contacts, 60)
++  assert.equal(digest.digest('hex'), 'e47d536e046673c0e70660e70e7a616f96425f3a887882218dc408037ed11040')
++})
++
++test('mirrored physical strikes and wide misses share the entire run, including recovery', () => {
++  const inspect = rigCheck(), hits = []
++  for (const side of ['Right', 'Left']) {
++    const input = { ...reference, side }
++    const hit = play(input, selected), miss = play({ ...input, ...dev.wide }, selected)
++    hits.push(hit.hits[0])
++    assert.equal(hit.hits.length, 1)
++    assert.equal(miss.hits.length, 0)
++    const free = incoming(miss.input), incomingHit = incoming(input)
++    for (const [k, { ball, ...body }] of miss.frames.entries()) {
++      const { ball: played, ...other } = hit.frames[k]
++      assert.deepEqual(body, other)
++      assert.deepEqual(ball, free)
++      if (k <= hit.hits[0].k) assert.deepEqual(played, incomingHit)
++      advance(free, turf)
++      advance(incomingHit, turf)
++    }
++    const normal = play(input, 'stride')
++    const m = measure(hit, normal.frames), prior = measure(play(input, 'plant'), normal.frames)
++    assert.ok(m.ok && m.launched && m.side === side && m.part === 'toe')
++    assert.ok(m.exitBrake < prior.exitBrake && m.rejoinDv < prior.rejoinDv)
++    assert.equal(m.rejoin, .80)
++    assert.equal(m.plantLagMs, 0)
++    assert.deepEqual(hit.frames.at(-1).boots, normal.frames.at(-1).boots)
++    const check = inspect(hit)
++    assert.ok(check.through && check.markerErrorMm < 1)
++    assert.ok(!check.sustained && check.spanMm > 5)
++    assert.ok(measure(miss, normal.frames).gapMm > 800)
++  }
++  const [r, l] = hits
++  assert.equal(r.fraction, l.fraction)
++  assert.equal(r.velocity.x, l.velocity.x)
++  assert.equal(r.velocity.y, -l.velocity.y)
++  assert.ok(r.velocity.z > 2 && r.velocity.z === l.velocity.z)
++  assert.equal(r.outgoing.velocity.y, -l.outgoing.velocity.y)
++})
++
++test('foot speed is the raw incident chord, with both neighbouring samples retained', () => {
++  const trial = play(reference, selected), h = trial.hits[0]
++  const v = velocities(trial.frames, h)
++  assert.ok(h.fraction > 0 && h.fraction < 1)
++  assert.deepEqual(v.left, h.velocity)
++  assert.deepEqual(v.right, h.velocity)
++  assert.ok(v.before.z < 1 && v.at.z > 2 && v.after.z > v.at.z)
++  assert.throws(() => velocities(trial.frames, { ...h, velocity: { ...h.velocity, x: 12 } }), /disagree/)
++})
++
++test('a repeat exactly on a sample keeps both one-sided velocities and the second impulse', () => {
++  const early = play({ ...reference, ...dev.near }, selected)
++  const h = early.hits[1]
++  assert.equal(h.fraction, 0)
++  const v = velocities(early.frames, h)
++  assert.deepEqual(v.left, v.before)
++  assert.deepEqual(v.right, h.velocity)
++  assert.notDeepEqual(v.left, v.right)
++  assert.ok(v.gapMm < -2)
++  assert.equal(measure(early).ok, false)
++})
++
++test('wrong foot, heel, unsupported arrival, repeated hit and declined launch remain failures', () => {
++  for (const side of ['Right', 'Left']) {
++    const run = name => play({ ...reference, ...dev[name], side }, selected)
++    const other = run('otherLane'), heel = run('inside')
++    assert.notEqual(other.hits[0].side, side)
++    assert.equal(heel.hits[0].side, side)
++    assert.equal(heel.hits[0].part, 'heel')
++    assert.ok(!measure(other).ok && !measure(heel).ok)
++    assert.ok(measure(run('far')).reasons.includes('unsupported'))
++    assert.ok(measure(run('near')).reasons.includes('repeated'))
++    const refused = run('offPhase')
++    assert.deepEqual(refused.frames, play(refused.input, 'stride').frames)
++    assert.equal(run('overhead').hits.length, 0)
++  }
++})
+diff --git a/research/phase1/feet/measure.mjs b/research/phase1/feet/measure.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..79bb45736cb820c313bab410e77ca0608f4091cf
+--- /dev/null
++++ b/research/phase1/feet/measure.mjs
+@@ -0,0 +1,145 @@
++import { DT, RADIUS } from '../../../src/physics/types.ts'
++import { impact } from '../../../src/physics/strike.ts'
++import { advance } from '../../../src/physics/motion.ts'
++import { fitted } from '../../contact/reach.mjs'
++import { index, peak, referenceToe, speed, substeps, turf } from './feet.mjs'
++
++const { leg, lowHip } = fitted()
++const diff = (a, b, dt = 1) => ({ x: (a.x-b.x)/dt, y: (a.y-b.y)/dt, z: (a.z-b.z)/dt })
++const planar = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
++
++// Each swept landmark is piecewise linear. Inside one chord both one-sided
++// derivatives are the chord velocity. At a knot they can differ. Retain the
++// adjacent intervals, including any rapid changes which averaging would hide.
++export function velocities(frames, h) {
++  const point = k => frames[k].boots[index(h.side)][h.part]
++  const velocity = k => k < 0 || k + 1 >= frames.length ? null : diff(point(k+1), point(k), DT)
++  const before = velocity(h.k-1), at = velocity(h.k), after = velocity(h.k+1)
++  const ball = structuredClone(frames[h.k].ball)
++  advance(ball, turf, h.fraction*DT)
++  if (speed(diff(h.velocity, at)) !== 0 || !impact(ball, at, h.normal) ||
++      JSON.stringify(ball) !== JSON.stringify(h.outgoing)) throw Error('Sweep and impulse disagree')
++  advance(ball, turf, (1-h.fraction)*DT)
++  if (JSON.stringify(ball) !== JSON.stringify(frames[h.k+1].ball)) throw Error('Bad residual step')
++  return { player: h.player, k: h.k, tick: h.tick, substep: h.substep, fraction: h.fraction,
++    time: h.time, side: h.side, part: h.part, before, at, after,
++    left: h.fraction === 0 ? before : at, right: h.fraction === 1 ? after : at,
++    incoming: h.incident.velocity, outgoing: h.outgoing.velocity, position: h.incident.position,
++    normal: h.normal, gapMm: h.gap*1000, closing: h.closing }
++}
++
++// Distance on the relative chord, also for a clean miss between samples.
++function nearest(frames) {
++  let gap = Infinity
++  for (let k = 1; k < frames.length; k++) for (const i of [0, 1]) for (const key of ['heel','toe']) {
++    const offset = f => diff(f.ball.position, f.boots[i][key])
++    const a = offset(frames[k-1]), b = offset(frames[k]), d = diff(b, a)
++    a.z += RADIUS
++    const t = Math.max(0, Math.min(1, -(a.x*d.x + a.y*d.y + a.z*d.z) / (speed(d)**2 || 1)))
++    gap = Math.min(gap, Math.hypot(a.x+t*d.x, a.y+t*d.y, a.z+t*d.z) - RADIUS - .055)
++  }
++  return gap
++}
++
++// A fixed anchor can coexist with roll at the ankle and toe. Report actual
++// marker excursions during the whole plant and across the central 50 ms.
++function support(frames, k, i) {
++  const boot = n => frames[n].boots[i], anchor = boot(k).plant
++  if (!anchor || boot(k+1).plant !== anchor) return { supported: false, plantMs: 0 }
++  let lo = k, hi = k + 1
++  while (lo > 0 && boot(lo-1).plant === anchor) lo--
++  while (hi+1 < frames.length && boot(hi+1).plant === anchor) hi++
++  function drift(key, a, b) {
++    let max = 0
++    for (let j = a; j <= b; j++) max = Math.max(max, planar(boot(a)[key], boot(j)[key]))
++    return max * 1000
++  }
++  const from = Math.max(lo, k-3), to = Math.min(hi, k+3)
++  return { supported: true, plantMs: (hi-lo)*DT*1000, anchor: [anchor.x, anchor.y],
++    toeMm: drift('toe', lo, hi), heelMm: drift('heel', lo, hi),
++    nearMs: (to-from)*DT*1000, nearMm: Math.max(drift('toe', from, to), drift('heel', from, to)),
++    rootOffset: Math.hypot(frames[k].x - anchor.x, anchor.y) }
++}
++
++function motionMetrics(frames, launch, side, stride) {
++  let sq = 0, maxSpeed = 0, maxDv = 0, dvStep = 0, maxBrake = 0, maxReachExcess = 0, flight = 0
++  let exitBrake = 0, exitDv = 0, brakeStep = 0, lastDifference = 0, rejoinDv = 0
++  const i = index(side)
++  let prior, unplanted = 0, longest = 0, landed, ordinary
++  for (let k = 1; k < frames.length; k++) {
++    const f = frames[k], toe = f.boots[i].toe, last = frames[k-1]
++    unplanted = f.boots.some(b => b.plant) ? 0 : unplanted + 1
++    longest = Math.max(longest, unplanted)
++    if (k > launch + peak) {
++      if (!last.boots[i].plant && f.boots[i].plant) landed ??= k
++      if (stride && !stride[k-1].boots[i].plant && stride[k].boots[i].plant) ordinary ??= k
++    }
++    const v = diff(toe, last.boots[i].toe, DT)
++    maxSpeed = Math.max(maxSpeed, speed(v))
++    if (prior) {
++      const dv = speed(diff(v, prior))
++      if (dv > maxDv) { maxDv = dv; dvStep = k }
++      maxBrake = Math.max(maxBrake, (prior.x - v.x) / DT)
++      if (k >= launch + peak && (k-launch)*DT <= .90) {
++        exitDv = Math.max(exitDv, dv)
++        const braking = (prior.x - v.x) / DT
++        if (braking > exitBrake) { exitBrake = braking; brakeStep = k }
++      }
++    }
++    prior = v
++    if (stride && k >= launch + peak) {
++      const error = (n, part) => diff(frames[n].boots[i][part], stride[n].boots[i][part])
++      const parts = ['toe','heel','ankle']
++      if (parts.some(part => speed(error(k, part)) > 1e-8)) lastDifference = k
++      if (k === lastDifference + 1) {
++        rejoinDv = Math.max(...parts.map(part => speed(diff(error(k, part), error(k-1, part), DT))))
++      }
++    }
++    if (Math.abs(k - launch - peak) <= 8) {
++      const target = referenceToe(side, (k - launch) * DT)
++      sq += speed(diff({ ...toe, x: toe.x - f.x }, target)) ** 2
++      if (!f.boots.some(b => b.plant)) flight++
++    }
++    for (const [j, b] of f.boots.entries()) {
++      // Cheap screen only. Hip sway and height vary in the source poses.
++      const hip = { x: f.x, y: j ? .10 : -.10, z: lowHip }
++      maxReachExcess = Math.max(maxReachExcess, speed(diff(hip, b.ankle)) - leg)
++    }
++  }
++  const rejoin = lastDifference === frames.length-1 ? null : lastDifference ? (lastDifference+1-launch)*DT : 0
++  const landing = landed ? (landed-launch-peak)*DT : null
++  const plantLagMs = landed && ordinary ? (landed-ordinary)*DT*1000 : null
++  const plantShiftMm = landed && ordinary ? 1000*planar(frames[landed].boots[i].plant, stride[ordinary].boots[i].plant) : null
++  return { toeRmsMm: Math.sqrt(sq / 17) * 1000, maxSpeed, maxDv, dvStep, maxBrake,
++    exitBrake, brakeStep, exitDv, rejoin, rejoinDv: rejoin === null ? null : rejoinDv,
++    reachExcessMm: maxReachExcess*1000, flightSamples: flight, longestWithoutPlantMs: longest*DT*1000,
++    landing, plantLagMs, plantShiftMm }
++}
++
++export function measure({ frames, input, hits }, stride) {
++  const h = hits[0], launch = input.launch * substeps, nominal = launch + peak
++  const k = h?.k ?? nominal, fraction = h?.fraction ?? 0
++  const at = n => frames[n].x + fraction * (frames[n+1].x - frames[n].x)
++  const end = k + Math.round(.5 / DT)
++  const travel = end + 1 < frames.length ? at(end) - at(k) : null
++  const minSpeed = Math.min(...frames.slice(k, end+1).map(f => f.vx))
++  const plant = support(frames, k, 1 - index(h?.side ?? input.side))
++  const reasons = []
++  if (!h) reasons.push('miss')
++  else {
++    if (h.side !== input.side || h.part !== 'toe') reasons.push('wrong landmark')
++    if (Math.abs(k + fraction - nominal) > 8) reasons.push('off time')
++    if (!plant.supported) reasons.push('unsupported')
++    if (frames[k+1].vx < 1 || speed(h.incident.velocity) < .5) reasons.push('slow arrival')
++    const v = h.outgoing.velocity
++    if (h.velocity.x < 3 || v.x < 3 || v.x <= Math.abs(v.y)) reasons.push('weak or wide')
++    if (Math.abs(h.gap) >= .002 || h.closing <= 0) reasons.push('geometry')
++    if (hits[1] && hits[1].time - h.time <= .1) reasons.push('repeated')
++    if (travel === null || travel < .5 || minSpeed <= 0) reasons.push('recovery')
++  }
++  return { ok: !reasons.length, reasons, launched: frames[launch].swing, plannedEnd: frames[launch].end,
++    hits: hits.length, side: h?.side, part: h?.part,
++    time: h?.time, phaseMs: h && (h.time - launch*DT)*1000, gapMm: 1000*(h ? h.gap : nearest(frames)),
++    rootSpeed: frames[k+1].vx, travel, minSpeed, boot: h?.velocity, out: h?.outgoing.velocity,
++    contacts: hits.map(hit => velocities(frames, hit)), ...plant, ...motionMetrics(frames, launch, input.side, stride) }
++}
+diff --git a/research/phase1/feet/rig.mjs b/research/phase1/feet/rig.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1083d78e0989a8195a04b39867b579c9c39dab85
+--- /dev/null
++++ b/research/phase1/feet/rig.mjs
+@@ -0,0 +1,71 @@
++// A read-only kinematic check on the existing rig. No renderer, contact IK,
++// ball target or feedback into the solver. Only the two boots need skinning.
++import { SkinnedMesh, Vector3 } from 'three'
++import { Animator, makeClips } from '../../../src/body/animation.ts'
++import { boot, soleHeight } from '../../../src/body/boots.ts'
++import { createSkeleton, sides } from '../../../src/body/rig.ts'
++import { Surface } from '../../../src/body/surface.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { index, motion } from './feet.mjs'
++
++export function rigCheck() {
++  const surface = new Surface()
++  boot(surface, 'Left', 1)
++  boot(surface, 'Right', -1)
++  const mesh = new SkinnedMesh(surface.geometry()), { joints, skeleton } = createSkeleton()
++  mesh.add(joints.Hips)
++  mesh.bind(skeleton)
++  const actor = new Animator({ mesh, joints }, makeClips(motion.Right), makeClips(motion.Left, ['Kick'])[0])
++  const pos = mesh.geometry.attributes.position
++  const bySide = sides.map((_, side) => Array.from({ length: pos.count }, (_, i) => i)
++    .filter(i => (pos.getX(i) < 0 ? 1 : 0) === side))
++  const v = new Vector3()
++  const vertex = i => mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld)
++  return ({ frames, input, hits }) => {
++    const h = hits[0]
++    if (!h || h.k < 3 || h.k + 4 >= frames.length) return null
++    const support = 1 - index(h.side), side = sides[support], anchor = frames[h.k].boots[support].plant
++    const ground = [], tips = []
++    let locked = !!anchor, soleMm = 0, contactMm = null
++    const drift = () => {
++      let best = Infinity
++      for (const p of ground) if (p.low) best = Math.min(best, Math.hypot(p.x2-p.x1, p.z2-p.z1))
++      return Number.isFinite(best) ? 1000 * best : null
++    }
++    // Keep the same material vertex. Changing to the nearest stud on each
++    // sample would incorrectly report a sliding or rolling foot as fixed.
++    for (const offset of [0, 1, -3, -2, -1, 2, 3, 4]) {
++      const f = frames[h.k + offset]
++      actor.pose({ ...f, y: 0, facing: 0, turnRate: 0, acceleration: 0, speed: f.vx }, undefined, input.side === 'Left')
++      locked &&= anchor === f.boots[support].plant
++      soleMm = Math.max(soleMm, Math.abs(soleHeight(side, joints[side+'Foot'], joints[side+'ToeBase']))*1000)
++      if (offset === 0) {
++        for (const i of bySide[support]) {
++          const { x, y, z } = vertex(i)
++          if (Math.abs(y) <= .003) ground.push({ i, low: true, x1:x, x2:x, z1:z, z2:z })
++        }
++      } else for (const p of ground) if (p.low) {
++        const { x, y, z } = vertex(p.i)
++        p.low = Math.abs(y) <= .003
++        p.x1 = Math.min(p.x1, x)
++        p.x2 = Math.max(p.x2, x)
++        p.z1 = Math.min(p.z1, z)
++        p.z2 = Math.max(p.z2, z)
++      }
++      if (offset === 1) contactMm = drift()
++      if (offset === 0 || offset === 1) {
++        const toe = h.part === 'toe'
++        const marker = toe ? new Vector3(0,.019,.026) : new Vector3(0,-.036,-.028)
++        marker.applyMatrix4(joints[h.side + (toe ? 'ToeBase' : 'Foot')].matrixWorld)
++        tips.push(marker.set(marker.x, marker.z, marker.y))
++      }
++    }
++    const spanMm = drift(), actual = tips[0].clone().lerp(tips[1], h.fraction)
++    const expected = new Vector3().copy(h.start).lerp(h.end, h.fraction)
++    const velocity = tips[1].sub(tips[0]).divideScalar(DT)
++    return { contactMm, spanMm, soleMm, locked,
++      through: !!anchor && anchor === frames[h.k+1].boots[support].plant && contactMm !== null && contactMm <= 5,
++      sustained: locked && spanMm !== null && spanMm <= 5,
++      markerErrorMm: actual.distanceTo(expected)*1000, velocityError: velocity.distanceTo(h.velocity) }
++  }
++}
+diff --git a/research/phase1/feet/run.mjs b/research/phase1/feet/run.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a8b119648e488ce629214a4081ff0295b4e6c887
+--- /dev/null
++++ b/research/phase1/feet/run.mjs
+@@ -0,0 +1,85 @@
++import { rng } from '../../../src/random.ts'
++import { play, reference } from './feet.mjs'
++import { measure } from './measure.mjs'
++import { rigCheck } from './rig.mjs'
++
++export const selected = 'quintic'
++export const dev = {
++  reference: {}, early1: { launch: 3 }, late1: { launch: 5 },
++  early3: { launch: 1 }, late3: { launch: 7 },
++  near: { distance: 3.24 }, far: { distance: 5.24 },
++  slow: { speed: 2.2 }, fast: { speed: 4.2 },
++  inside: { angle: -.08 }, outside: { angle: .08 },
++  offPhase: { phase: .49 }, otherLane: { lane: -.23 },
++  wide: { lane: 1.23 }, overhead: { height: 4.5 },
++}
++
++function starts(group) {
++  if (group === 'dev') return dev
++  const ranges = { challenge: [9861000, 12], validation: [9861400, 24], fresh: [9861800, 48] }
++  const [first, count] = ranges[group]
++  const [pace, phase, ticks, distance, lane, speed, angle] = group === 'validation' ?
++    [.30,.075,1,.25,.07,.64,.045] : [.45,.14,2,.45,.09,.80,.075]
++  return Object.fromEntries(Array.from({ length: count }, (_, i) => {
++    const random = rng(first+i), vary = width => (2*random()-1)*width
++    return [first+i, { pace: reference.pace+vary(pace), phase: reference.phase+vary(phase),
++      launch: reference.launch+Math.floor(random()*(2*ticks+1))-ticks,
++      distance: reference.distance+vary(distance), lane: reference.lane+vary(lane),
++      speed: reference.speed+vary(speed), angle: vary(angle) }]
++  }))
++}
++
++function summary(rows, key) {
++  const a = rows.map(r => r[key]), n = f => a.filter(f).length
++  const max = field => Math.max(...a.map(row => row[field] ?? 0))
++  const reason = label => n(m => m.reasons.includes(label))
++  return { ok: n(m => m.ok), launched: n(m => m.launched), driven: n(m => m.launched && m.ok),
++    misses: n(m => !m.hits), hits: a.reduce((s, m) => s + m.hits, 0),
++    unsupported: reason('unsupported'), offTime: reason('off time'), repeated: reason('repeated'),
++    wrongSide: rows.filter(r => r[key].hits && r[key].side !== r.input.side).length,
++    heel: n(m => m.part === 'heel'), weakOrWide: reason('weak or wide'), geometry: reason('geometry'),
++    through: n(m => m.rig?.through), sustained: n(m => m.rig?.sustained),
++    supportedSuccesses: n(m => m.ok && m.rig?.through),
++    sustainedSuccesses: n(m => m.ok && m.rig?.sustained), noReturn: n(m => m.rejoin === null),
++    maxSpeed: max('maxSpeed'), maxDv: max('maxDv'), maxBrake: max('maxBrake'),
++    exitBrake: max('exitBrake'), exitDv: max('exitDv'), rejoinDv: max('rejoinDv'),
++    shiftedPlants: n(m => m.plantLagMs !== null && m.plantLagMs !== 0),
++    missingPlant: n(m => m.plantLagMs === null), plantShiftMm: max('plantShiftMm'),
++    reachExcessMm: max('reachExcessMm'), longestWithoutPlantMs: max('longestWithoutPlantMs') }
++}
++
++export function pairs(group, mode, repeat = false) {
++  const rows = [], inspect = rigCheck(), mismatches = []
++  let repeats = 0, sameMetrics = 0
++  for (const [name, changes] of Object.entries(starts(group))) for (const side of ['Right', 'Left']) {
++    const input = { ...reference, ...changes, side }
++    const stride = play(input, 'stride')
++    const metrics = trial => ({ ...measure(trial, stride.frames), rig: inspect(trial) })
++    function score(trial) {
++      const m = metrics(trial)
++      if (repeat) {
++        const again = play(input, trial.mode)
++        const exact = JSON.stringify(trial) === JSON.stringify(again)
++        const same = JSON.stringify(m) === JSON.stringify(metrics(again))
++        if (exact) repeats++
++        if (same) sameMetrics++
++        if (!exact || !same) mismatches.push({ name, side, mode: trial.mode, exact, same })
++      }
++      return m
++    }
++    rows.push({ name, input, stride: score(stride), plant: score(play(input, 'plant')), candidate: score(play(input, mode)) })
++  }
++  function vs(key) {
++    return { gains: rows.filter(r => r.candidate.ok && !r[key].ok).length,
++      losses: rows.filter(r => !r.candidate.ok && r[key].ok).length }
++  }
++  return { group, mode, n: rows.length, checked: repeat ? 3*rows.length : 0, repeats, sameMetrics, mismatches,
++    stride: summary(rows, 'stride'), plant: summary(rows, 'plant'),
++    candidate: summary(rows, 'candidate'), vsStride: vs('stride'), vsPlant: vs('plant'),
++    mirrored: rows.filter((r, i) => !(i%2) && r.candidate.ok && rows[i+1].candidate.ok).length, rows }
++}
++
++if (import.meta.main) {
++  const [mode = selected, group = 'dev', repeat] = process.argv.slice(2)
++  console.log(JSON.stringify(pairs(group, mode, repeat === '--repeat'), null, 2))
++}
+diff --git a/research/phase1/feet/viewer.html b/research/phase1/feet/viewer.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..d3fecaaf019092b9125dbc7e166f636f68336e78
+--- /dev/null
++++ b/research/phase1/feet/viewer.html
+@@ -0,0 +1,294 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<title>Moving boots | Paired runs</title>
++<style>
++* { box-sizing:border-box }
++:root { --ink:#142c3b; --muted:#50667a; --line:#d6e0e4; --paper:#f4f7f7; --left:#2748a4; --right:#006f5f; --ball:#c34d09 }
++body { background:var(--paper); color:var(--ink); font:14px/1.45 system-ui,sans-serif; margin:0 }
++main { max-width:1150px; margin:auto; padding:20px 22px 40px }
++header,.row,.legend,.controls,.stats { display:flex; align-items:center; gap:9px 16px; flex-wrap:wrap }
++header,.row { justify-content:space-between }
++header { margin-bottom:15px }
++h1,h2,p { margin:0 }
++h1 { font-size:clamp(22px,3vw,32px); letter-spacing:-.04em; font-weight:680 }
++h2 { font-size:17px; letter-spacing:-.025em }
++small,label,.legend,.notes { color:var(--muted); font-size:12px }
++small { text-transform:uppercase; font-weight:650; letter-spacing:.1em }
++label { display:grid; gap:3px; font-weight:600 }
++select,button { font:600 13px system-ui; border:1px solid #bccad0; background:white; color:var(--ink); padding:8px 11px; border-radius:6px; cursor:pointer }
++select:hover,button:not(:disabled):hover { border-color:var(--ink) }
++button:disabled { opacity:.42; cursor:default }
++#play { background:var(--ink); color:white; min-width:100px }
++.panel,article { background:white; border:1px solid var(--line); border-radius:11px; overflow:hidden }
++.panel { padding:13px 16px }
++.controls { gap:6px }
++#clock,.mono,output,.stats { font:13px/1.5 ui-monospace,Menlo,monospace; font-variant-numeric:tabular-nums }
++#clock { font-size:16px; font-weight:bold }
++#slider { width:100%; accent-color:var(--right); margin:12px 0 5px; cursor:ew-resize }
++.legend { margin:13px 0 }
++.key { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px }
++.grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px }
++article header { padding:12px 15px; margin:0; border-bottom:1px solid var(--line) }
++article header span { color:var(--muted); font-size:12px }
++svg { width:100%; display:block; overflow:hidden }
++svg text { font:600 11px system-ui,sans-serif; fill:#4a6270 }
++svg + svg { border-top:1px solid var(--line) }
++.info { padding:12px 15px; border-top:1px solid var(--line); font-size:13px }
++.info p+p,details p { margin-top:5px }
++.pass { color:var(--right) }
++.fail { color:#983d09 }
++.stats { margin-top:5px; color:var(--muted); font-size:12px }
++.chart { margin-top:13px }
++.chart svg { margin:6px 0 }
++summary { cursor:pointer; color:var(--ink); font-weight:650 }
++details { margin-top:10px }
++@media(max-width:740px) {
++ main { padding:14px 10px }
++ .grid { grid-template-columns:1fr }
++ .panel,.info { padding:10px }
++ .chart svg { min-height:60px }
++ .row,.controls { gap:6px }
++}
++</style>
++</head>
++<body>
++<main>
++<header>
++<div><small>Body Lab / 120 Hz</small><h1>One run, two ball paths</h1></div>
++<div class="row">
++<label>Striking leg<select id="side"><option>Right</option><option>Left</option></select></label>
++<label>Second ball<select id="pair">
++<option value="wide">Wide miss</option><option value="otherLane">Opposite lane</option>
++<option value="inside">Inward roll</option><option value="far">Late arrival</option><option value="near">Early arrival</option>
++</select></label>
++<label>View<select id="scale"><option value="boots">Follow feet</option><option value="route">Full paths</option></select></label>
++</div>
++</header>
++<section class="panel">
++<div class="row">
++<div class="controls">
++<button id="play">Play at 1/4</button>
++<button id="back" aria-label="Previous sample">-1</button><button id="next" aria-label="Next sample">+1</button>
++<button id="strike">Strike A</button><button id="other">First touch B</button>
++<button id="brake">Peak braking</button><button id="rejoin">Return to stride</button>
++</div>
++<output id="clock"></output>
++</div>
++<input id="slider" type="range" min="0" max="240" step="1" aria-label="Simulation sample">
++<div class="row"><span class="mono" id="sample"></span><span class="notes" id="state"></span></div>
++</section>
++<div class="legend">
++<span><i class="key" style="background:var(--left)"></i>Left boot</span>
++<span><i class="key" style="background:var(--right)"></i>Right boot</span>
++<span><i class="key" style="background:var(--ball)"></i>Ball</span>
++<span>Solid toe / open heel / ankle dot</span><span>Diamond root projection / cross plant</span>
++</div>
++<div class="grid">
++<article>
++<header><h2>A &nbsp; Reference</h2><span id="posA"></span></header>
++<div id="viewsA"></div><div class="info" id="infoA"></div>
++</article>
++<article>
++<header><h2 id="headingB">B &nbsp; Wide miss</h2><span id="posB"></span></header>
++<div id="viewsB"></div><div class="info" id="infoB"></div>
++</article>
++</div>
++<section class="panel chart">
++<div class="row"><h2>Striking toe, forward velocity</h2><span class="mono" id="drive"></span></div>
++<div id="plot"></div>
++<p class="notes">Both runs use the same measured body samples.
++The line connects successive 120 Hz velocities.
++The shaded band spans the 0.55 to 0.90 s exit window after the request.</p>
++<details>
++<summary>How to read the two views</summary>
++<p>The runner moves along +X.
++Positive Y points down in the top view.
++Height increases upward in the side view.
++The diamond is the root projected onto the ground.
++The ankle, heel and toe are recorded landmarks.
++The circles use the collision radii in the close view.
++Short trails show the preceding 0.2 s.
++Full paths keeps the whole two seconds in view and enlarges small markers for visibility.</p>
++<p>Use -1 and +1 to step through the original samples around an impact.
++Strike A and First touch B also show the fractional sweep at the exact impulse.
++The ball uses the original motion integrator on either side of impact.
++The boot follows its swept segment.
++Velocities are world X, Y and Z in m/s on the previous, contact and next intervals.</p>
++<p>A plant cross marks a locked gait anchor.
++The rig check follows the same sole vertex within 3 mm of ground and at most 5 mm of horizontal excursion.
++An interval passes only with a held anchor.
++A frozen anchor alone cannot establish balance.
++There is no generated body, contact correction or reaction force.</p>
++<p>The data used in this project was obtained from mocap.cs.cmu.edu.
++The database was created with funding from NSF EIA-0196217.</p>
++</details>
++</section>
++</main>
++<script id="records" type="application/json">__RECORDS__</script>
++<script>
++'use strict'
++const get = id => document.getElementById(id)
++const data = JSON.parse(get('records').textContent)
++const leg = ['Left','Right'], ink = ['#2748a4','#006f5f'], orange = '#c34d09'
++const titles = { wide:'Wide miss', otherLane:'Opposite lane', inside:'Inward roll', far:'Late arrival', near:'Early arrival' }
++const fixed = (n,d=2) => n.toFixed(d)
++const vector = v => v ? [v.x,v.y,v.z].map(n => fixed(n,3)).join(', ') : 'outside recording'
++const point = (x,y) => fixed(x)+','+fixed(y)
++const line = (a,b,c,w=1) => '<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+c+'" stroke-width="'+w+'"/>'
++const path = (pts,c,w=1) => '<polyline fill="none" stroke="'+c+'" stroke-width="'+w+'" points="'+pts.map(p=>point(...p)).join(' ')+'"/>'
++const circle = ([x,y],r,c,fill) => '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+c+'" stroke-width="1.7"/>'
++const label = (x,y,s) => '<text x="'+x+'" y="'+y+'">'+s+'</text>'
++const start = (w,h,title) => '<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="'+title+'">'
++const first = c => c.contacts[0]
++const stepOf = h => h.k+h.fraction
++const check = (ok,mm) => '<span class="'+(ok?'pass':'fail')+'">'+(mm===null?'no low point':fixed(mm)+' mm')+(ok?' pass':' fail')+'</span>'
++let run, a, b, step, bounds, animation, started, origin
++
++function info(c) {
++  const h = first(c)
++  if (!h) return '<p class="fail"><b>No contact</b> / minimum gap '+fixed(c.gapMm,1)+' mm</p>'+
++    '<p>The ball continues on its free path.</p><p>Travel over 0.50 s from the planned strike is '+fixed(c.travel,3)+' m.</p>'
++  const r = c.rig
++  const note = c.ok ? 'Qualifies' : c.reasons.join(', ')
++  return '<p class="'+(c.ok?'pass':'fail')+'"><b>'+h.side+' '+h.part+' at '+fixed(h.time,6)+' s</b> / '+note+'</p>'+
++    '<p>Tick '+h.tick+', substep '+h.substep+', fraction '+fixed(h.fraction,5)+'. Total touches '+c.contacts.length+'.</p>'+
++    '<p>First touch '+fixed(1000*(h.time-c.launch*data.dt),1)+' ms after the request.</p>'+
++    '<p>Support at impact '+check(r.through,r.contactMm)+' / 58 ms '+check(r.sustained,r.spanMm)+'</p>'+
++    '<p>Travel over the next 0.50 s is '+fixed(c.travel,3)+' m.</p>'+
++    '<details><summary>Measured velocities and contacts</summary><div class="mono">'+
++      c.contacts.map((v,i)=>'<p>'+(i+1)+'. '+v.side+' '+v.part+' / '+fixed(v.time,6)+' s</p>'+
++        'Before &nbsp; '+vector(v.before)+'<br>Contact &nbsp;'+vector(v.at)+'<br>After &nbsp;&nbsp; '+vector(v.after)+
++        '<br>Ball in &nbsp;'+vector(v.incoming)+'<br>Ball out '+vector(v.outgoing)).join('')+'</div></details>'
++}
++
++function view(c,i,top) {
++  const root = run.body[i], full = get('scale').value === 'route'
++  const w = 540, h = top ? 284 : 162, base = top ? h/2 : h-23
++  const scale = full ? bounds.scale : 92
++  const offset = full ? bounds.offset : 180-root.x*scale
++  const project = ([x,y,z]) => [offset+scale*x,base+scale*(top?y:-z)]
++  const rootXY = project([root.x,0,0])
++  let svg = start(w,h,top?'Top view of ball and feet':'Side view of ball and feet')
++  const spacing = full ? 2 : .5
++  for (let n = Math.ceil(-offset/scale/spacing); offset+n*scale*spacing<w; n++) {
++    const x = offset+n*scale*spacing
++    svg += line([x,0],[x,h],'#e5ebef')
++    if (!top && n%2===0) svg += label(x+3,h-6,fixed(n*spacing,0))
++  }
++  for (let n=-5;n<=5;n++) {
++    const y = base+n*scale*spacing
++    if (y>0 && y<h && (top || n<=0)) svg += line([0,y],[w,y],n?'#e5ebef':'#aabec8')
++  }
++  const tail = []
++  for (let j=i;j>=0 && (full || run.steps[i]-run.steps[j]<=.2/data.dt);j--) tail.push(j)
++  svg += '<g opacity=".5">'+path(tail.map(j=>project(c.ball[j])),orange,2)
++  for (const f of [0,1]) for (const part of ['toe','heel']) {
++    svg += path(tail.map(j=>project(run.body[j].feet[f][part])),ink[f],part==='toe'?1.9:1)
++  }
++  svg += '</g>'
++  const [x,y] = rootXY
++  svg += path([[x,y-6],[x+6,y],[x,y+6],[x-6,y],[x,y-6]],'#162b3b',2)
++  const r = Math.max(3,data.bootRadius*scale)
++  for (const [f,boot] of root.feet.entries()) {
++    const toe = project(boot.toe), heel = project(boot.heel), ankle = project(boot.ankle)
++    svg += path([heel,ankle,toe],ink[f],2)+circle(heel,r,ink[f],'white')+circle(toe,r,ink[f],ink[f])+circle(ankle,1.5,ink[f],'white')
++    if (boot.plant) {
++      const [u,v] = project(boot.plant)
++      svg += line([u-8,v],[u+8,v],'#152738',2)+line([u,v-8],[u,v+8],'#152738',2)
++    }
++  }
++  const pos = project(c.ball[i])
++  svg += circle(pos,Math.max(4,data.ballRadius*scale),orange,'#f8a35f')
++  if (c.contacts.some(v=>stepOf(v)===step)) svg += circle(pos,Math.max(4,data.ballRadius*scale)+4,orange,'none')
++  if (pos[0]<0 || pos[0]>w || pos[1]<0 || pos[1]>h) {
++    const direction = pos[0]<0 ? 'behind' : pos[0]>w ? 'ahead' : 'outside view'
++    svg += label(w-205,h-28,'Ball '+direction+' / select Full paths')
++  }
++  svg += label(12,18,top?'TOP / +Y down':'SIDE / height')+label(w-100,18,'Grid '+spacing+' m')
++  return svg+'</svg>'
++}
++
++function graph() {
++  const dx = 960/run.drive.length, x = n => 23+n*dx, y = v => 74-5*v
++  const lo = x(a.launch+.55/data.dt), hi = x(a.launch+.90/data.dt)
++  let svg = start(1010,111,'Forward toe velocity for the full run')
++  svg += '<rect x="'+lo+'" width="'+(hi-lo)+'" y="3" height="86" fill="#eff1e2"/>'
++  for (const n of [10,5,0]) svg += line([23,y(n)],[983,y(n)],'#d7e3e7')+label(1,y(n)+4,n)
++  for (const n of [0,60,120,180,240]) svg += label(x(n)-8,105,fixed(n*data.dt,1)+' s')
++  svg += path(run.drive.map((v,k)=>[x(k+.5),y(v)]),ink[leg.indexOf(get('side').value)],2)
++  svg += line([x(step),2],[x(step),89],orange,2)
++  const v = run.drive[Math.max(0,Math.ceil(step)-1)]
++  get('drive').textContent = fixed(v,3)+' m/s this interval / peak exit braking '+fixed(a.exitBrake,1)+' m/s^2'
++  get('plot').innerHTML = svg+'</svg>'
++}
++
++function show(s) {
++  step = Math.max(0,Math.min(s,run.steps.at(-1)))
++  const i = run.steps.indexOf(step), body = run.body[i]
++  get('slider').value = Math.round(step)
++  get('clock').textContent = fixed(step*data.dt,6)+' s'
++  get('sample').textContent = 'Sample '+fixed(step,3)+' / 240'
++  const plants = leg.filter((_,j)=>body.feet[j].plant).join(' + ') || 'None'
++  get('state').textContent = 'Root '+fixed(body.x,3)+' m at '+fixed(body.vx,3)+' m/s / Plant '+plants
++  get('back').disabled = step===0
++  get('next').disabled = step===240
++  for (const [name,c] of [['A',a],['B',b]]) {
++    const ball = c.ball[i]
++    get('pos'+name).textContent = 'Ball X '+fixed(ball[0])+' / Y '+fixed(ball[1])+' / Z '+fixed(ball[2])+' m'
++    get('views'+name).innerHTML = view(c,i,true)+view(c,i,false)
++  }
++  graph()
++}
++
++function pause() {
++  if (animation) cancelAnimationFrame(animation)
++  animation = started = undefined
++  get('play').textContent = 'Play at 1/4'
++}
++function jump(n) { pause(); show(n) }
++function tick(now) {
++  started ??= now
++  const k = Math.floor(origin+(now-started)/4000/data.dt)
++  if (k>step) show(k)
++  if (step<240) animation = requestAnimationFrame(tick)
++  else pause()
++}
++function loadPair() {
++  run = data.sides[get('side').value]
++  const key = get('pair').value
++  a = run.cases.reference
++  b = run.cases[key]
++  const points = [...a.ball,...b.ball,...run.body.flatMap(f=>f.feet.flatMap(p=>[p.toe,p.heel,p.ankle]))]
++  const xs = points.map(p=>p[0]), left = Math.min(...xs)-.4, right = Math.max(...xs)+.4
++  const scale = Math.min(520/(right-left),125/(.2+Math.max(...points.map(p=>Math.abs(p[1])))),
++    110/(.2+Math.max(...points.map(p=>p[2]))))
++  bounds = { scale, offset:270-scale*(left+right)/2 }
++  get('headingB').textContent = 'B  '+titles[key]
++  get('infoA').innerHTML = info(a)
++  get('infoB').innerHTML = info(b)
++  get('other').disabled = !first(b)
++  jump(stepOf(first(a)))
++}
++get('side').onchange = get('pair').onchange = loadPair
++get('scale').onchange = () => show(step)
++get('back').onclick = () => jump(Math.ceil(step)-1)
++get('next').onclick = () => jump(Math.floor(step)+1)
++get('strike').onclick = () => jump(stepOf(first(a)))
++get('other').onclick = () => jump(stepOf(first(b)))
++get('brake').onclick = () => jump(run.brakeStep)
++get('rejoin').onclick = () => jump(a.launch+Math.round(a.rejoin/data.dt))
++get('slider').oninput = () => jump(Number(get('slider').value))
++get('play').onclick = () => {
++  if (animation) { pause(); return }
++  if (step===240) show(0)
++  origin = step
++  get('play').textContent = 'Pause'
++  animation = requestAnimationFrame(tick)
++}
++loadPair()
++</script>
++</body>
++</html>
+diff --git a/research/phase1/timing/README.md b/research/phase1/timing/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..8d9899e8d475a7d4abf5f2b03dc66b26923ce24e
+--- /dev/null
++++ b/research/phase1/timing/README.md
+@@ -0,0 +1,139 @@
++# Choose when to strike a moving pass
++
++This headless experiment compares one moving swing with a single fixed request and an unmodified running stride.
++It uses the frozen feet pilot's quintic return.
++It changes neither match play nor its default controllers.
++The runner is home-8, facing down +X on level dry turf, with anatomical right at +Y.
++The other anatomical side mirrors the kick and delivery and shifts gait phase by half a cycle.
++
++## Reproduce from the repository root
++
++Use Node 24 or later and the project's existing dependencies.
++The measured version was Node 26.15.0 on macOS arm64.
++The full patch includes the feet pilot and its pure firstBootCrossing extraction from the Body Lab.
++The increment alone requires the frozen follow-through feet.patch first.
++The commands below show individual payloads.
++Use the team's single-slot limiter where required.
++
++    L=research/phase1/timing
++    OUT=artifacts/timing
++    node --single-threaded --test --test-concurrency=1 --test-isolation=none "$L/timing.test.mjs" research/phase1/feet/feet.test.mjs research/phase1/feet/export.test.mjs tests/body.test.ts tests/small-movement.test.ts
++    node --single-threaded "$L/study.mjs" controls "$OUT" --repeat
++    node --single-threaded "$L/study.mjs" validation "$OUT" --repeat
++    node --single-threaded "$L/study.mjs" final "$OUT" --repeat
++    node --single-threaded "$L/study.mjs" broad "$OUT" --repeat
++    node --single-threaded "$L/gate.mjs" "$OUT"
++    node --single-threaded "$L/export.mjs" "$OUT"
++
++Use dev or stress in place of controls to inspect the selected method on development starts.
++The old feet commands still run with the original schedules and metrics.
++See [the physical pilot](../feet/README.md).
++There is one deterministic physics path and no training, browser, renderer or network dependency.
++
++## What the runner can know
++
++The world callback in [the feet loop](../feet/feet.mjs) completes one 120 Hz segment at a time.
++At every sixth boundary it can ask for a decision before the next segment exists.
++The [trial adapter](trial.mjs) runs the repository [sensor](../../../src/small-match/perception/sight.ts) and queues only fresh planar positions.
++The runner receives a position and its age, or no new sample.
++It also receives its own position, pace, gait and intended striking side.
++The adapter keeps the clock, mask, delay setting, true ball state, future positions, start, arm and outcome private from [the controller](policy.mjs).
++The controller never receives a launch tick.
++Its first sight is insufficient to measure velocity.
++
++After two sightings the controller estimates planar velocity and uses the existing roll forecast.
++It estimates where a moving toe will approach the ball near the fitted 0.55 s drive phase.
++A lateral and vertical distance check uses the known drive shape and assumes a ground ball.
++The controller measures pace and cadence over its last 50 ms.
++It waits for a closer slot only if the gait predicts enough additional support after that meeting.
++This estimate can be wrong.
++The unchanged motion admission test can still reject a request.
++
++A single go is irrevocable.
++A decline leaves the stride alone.
++After tick 13 (650 ms), the harness ends an undecided attempt and records a distinct window-closed decline.
++This horizon is external to the policy.
++No physical contact label stops a search, reschedules a request or changes a boot.
++The original motor supplies the same running motion to all arms.
++Both toes and heels compete for the first closing 3D crossing per step.
++The ordinary impact uses the achieved world chord velocity once, followed by the remaining ball motion.
++A late-change control adds 3.6 m/s lateral velocity with the corresponding rolling spin at a known boundary without changing the ball centre.
++It is an imposed disturbance, not a simulated opponent.
++
++The [B-Human walk-kick design](https://docs.b-human.de/coderelease2024/motion/motion-walkkickengine/) suggested testing the relationship between current support phase and relative ball position.
++The extra prediction concerns the runner's own gait.
++No robot tolerances, code or postures were imported.
++[Local motion phases](https://github.com/sebastianstarke/AI4Animation/blob/master/AI4Animation/SIGGRAPH_2020/ReadMe.md) motivated keeping the running support separate from the striking foot.
++The feet pilot already did this and supplied the same-material-point check.
++The [pass timing studies](../../experiments/README.md) motivated paired gains and losses and a separate test of earlier evidence.
++All physical contacts remain outcomes even when the plan is declined.
++
++## Comparison and score
++
++[Starts](starts.mjs) use one repository random stream per independent draw.
++Treat both sides together for the primary advancement comparison.
++All ranges below have been examined and are now replay data only.
++
++| Group | Inclusive range | Independent starts | Delay in ticks |
++| --- | --- | ---: | --- |
++| dev | 9867000-9867047 | 48 | 0-2 |
++| stress | 9867100-9867147 | 48 | 0-3 |
++| validation | 9867400-9867431 | 32 | 0-2 |
++| final | 9867500-9867563 | 64 | 0-2 |
++| broad | 9867800-9867895 | 96 | 0-3 |
++
++The nominal runner is 2.8 m/s and the ball rolls toward the runner at 3.2 m/s from (4.24, +/-0.23) m.
++Pace, gait phase, distance, lane, incoming speed, angle and observation delay vary independently before mirroring.
++The fixed request is always at tick 4.
++Stride never asks to swing.
++Run the [score](score.mjs) on all three arms, including every decline and each contact after the first.
++A no-request arm has an offline nominal tick 4 for comparing raw physical passes only.
++The nominal time never drives that arm.
++
++The original test requires the first impact on the requested toe within eight physics intervals of the drive phase and an unchanged opposite anchor at both endpoints.
++Require at least 1 m/s root speed, 0.5 m/s incoming speed and 3 m/s forward toe and outgoing speeds.
++Outgoing forward speed must exceed absolute lateral speed.
++Require positive closing, less than 2 mm absolute gap, no repeat within 100 ms and at least 0.5 m progress without stopping over the next half second.
++Driven additionally requires an admitted, executed swing.
++Credit also requires a common support vertex within 3 mm of the ground and 5 mm planar span across the impact.
++The 58.3 ms screen repeats that check over k-3 through k+4.
++The separate 50 ms marker measure covers k-3 through k+3.
++Full-plant movement is excursion from the first anchored sample, including boot roll.
++None of these tests measures load or balance.
++
++The [gate](gate.mjs) requires at least three percentage points net improvement in mirrored pairs over fixed, more gains than losses over raw stride, multiple credited ticks and no increase in failed requests or unsupported launched hits on each independent final group.
++A failed activation is any go without credit.
++An unsupported launched hit lacks either the anchor or the impact material check.
++The gate also requires deterministic repeats, unchanged movement and private histories through the paired decision, successful reference legs and the counterfactual and negative controls.
++The 30 named controls have separate denominators.
++A high ball is a deliberate false-activation challenge because the sensor has no height channel.
++
++## Result and use
++
++Both mirrored legs passed the immediate criterion together on 50 of 64 final starts versus 44 fixed and on 26 of 96 broader starts versus 7 fixed.
++The longer support result fell from 44 to 29 of 128 final side-specific trials and rose from 6 to 29 of 192 broader trials.
++The next test is a two-person lab with explicit near-stance checks.
++These outcomes do not authorize a match change.
++The reference-centred starts, straight approach, perfect visible XY positions, no recoil, one crossing per step and open-loop follow-through limit interpretation.
++
++Each group JSON gives totals, explicit gains and losses, phase errors and motion ranges.
++The compressed JSON Lines file has one row per draw and anatomical side with all three arms and the chosen decision history.
++The event export orders each arm's first evidence, requests, possible disturbance, actual impacts, next plant and exit.
++Read time in seconds, positions in metres, velocities in m/s, spin in rad/s, and millimetres or milliseconds only where named.
++The hit time is (6 * tick + substep + fraction) / 120.
++Z on a ball is its bottom clearance.
++Add the radius once for the centre.
++A forecast's due is relative to its decision and meetingTime is absolute.
++A missing sighting has no reason code from the world.
++A missing hit is a real miss, with the closest swept gap supplied instead.
++
++The segments file has 241 samples per recording in Left, Right order.
++Each boot stores toe, heel and a nullable plant index into that recording's anchors.
++Treat index zero as valid.
++Use both endpoints of a segment for an opponent study and re-sweep the independent ball against all participating boots.
++Any earlier opponent impulse invalidates the archived downstream ball path.
++Never feed event times, traces, replay flags or future ball states to a decision.
++The archive preserves the original single-player result for comparison only.
++
++The motion data was obtained from mocap.cs.cmu.edu.
++The database was created with funding from NSF EIA-0196217.
+diff --git a/research/phase1/timing/export.mjs b/research/phase1/timing/export.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..31eaebbbf41781474dc56a1ff66af7653b37db4c
+--- /dev/null
++++ b/research/phase1/timing/export.mjs
+@@ -0,0 +1,83 @@
++// Offline only. Never send a recording, outcome or event identifier to a controller.
++import assert from 'node:assert/strict'
++import { join } from 'node:path'
++import { writeFileSync } from 'node:fs'
++import { gzipSync } from 'node:zlib'
++import { DT } from '../../../src/physics/types.ts'
++import { substeps, turf } from '../feet/feet.mjs'
++import { arms, run } from './trial.mjs'
++import { groups, readGroup } from './gate.mjs'
++import { score } from './score.mjs'
++
++const pack = records => gzipSync(records.map(r=>JSON.stringify(r)).join('\n')+'\n')
++const identity = (row,arm) => ({ v: 1, group: row.group, key: row.key, side: row.side, arm, player: row[arm].player })
++
++// Times of evidence, projections and actual events must not be conflated.
++// A prediction is dated at its decision, and carries its own meeting estimate.
++export function events(row, arm) {
++  const info = identity(row,arm), m = row[arm], output = []
++  function emit(kind, time, data) {
++    output.push({ ...info, kind, time, data })
++  }
++  if (m.firstSeen) emit('first sight',m.firstSeen.time,m.firstSeen)
++  for (const d of arm === 'chosen' ? row.decisions : [m.exit]) {
++    emit('decision',d.time,{...d, meetingTime: d.forecast ? d.time + d.forecast.due : null})
++  }
++  emit('request exit',m.exit.time,{tick:m.exit.tick,x:m.exit.x,status:m.status,reason:m.exit.reason})
++  if (m.intervention) emit('external change',m.intervention.tick * substeps * DT,m.intervention)
++  if (m.first) {
++    emit('first impact',m.first.time,{...m.first,support:m.support.side,anchor:m.support.anchor})
++    for (const h of m.extra) emit('later impact',h.time,h)
++  }
++  if (m.recovery.next) emit('next plant',m.recovery.next.time,m.recovery.next)
++  emit('end',2,{result:m.result,credit:m.credit,failures:m.failures,gapMm:m.gapMm,travel:m.recovery.travel})
++  return output.sort((a,b)=>a.time-b.time)
++}
++
++// This is a motion input for a subsequent sweep, never an instruction to
++// reproduce an impact. Both toe and heel endpoints are world coordinates.
++export function trajectory(row, arm) {
++  const r = run(row.input,arm)
++  const ordinary = arm === 'stride' ? r : run(row.input,'stride')
++  assert.equal(JSON.stringify(score(r,ordinary.trial)),JSON.stringify(row[arm]))
++  const anchors = new Map()
++  function boot({ toe, heel, plant }) {
++    if (plant && !anchors.has(plant)) anchors.set(plant,anchors.size)
++    return { toe, heel, plant: plant ? anchors.get(plant) : null }
++  }
++  const frames = r.trial.frames.map((f,k)=>({ k, x:f.x, vx:f.vx, phase:f.phase, weight:f.weights.Kick,
++    boots:f.boots.map(boot), ball:f.ball }))
++  return { ...identity(row,arm), dt:DT, substeps, turf, order:['Left','Right'], origin:[0,0,0],
++    intervention:r.intervention, anchors:[...anchors.keys()], frames, impacts:r.trial.hits }
++}
++
++export function exportStudy(out) {
++  const log = [], samples = [], index = []
++  for (const group of groups) {
++    const { rows, summary } = readGroup(out,group)
++    const examples = group === 'controls' ? ['reference','crossing','lateBoth','otherLane','high'] :
++      [summary.vsFixedPairs.gained[0],summary.vsFixedPairs.lost[0]]
++    for (const row of rows) {
++      for (const arm of arms) log.push(...events(row,arm))
++      if (!examples.includes(row.key)) continue
++      // Keep paired clocks on a rescue or loss. The reference also has a pure stride.
++      const show = group !== 'controls' ? ['chosen','fixed'] :
++        row.key === 'reference' ? arms : ['chosen']
++      for (const arm of show) {
++        const segment = trajectory(row,arm)
++        samples.push(segment)
++        index.push({...identity(row,arm),frames:segment.frames.length,impacts:segment.impacts.length})
++      }
++    }
++  }
++  writeFileSync(join(out,'events.jsonl.gz'),pack(log))
++  writeFileSync(join(out,'segments.jsonl.gz'),pack(samples))
++  const manifest = {events:log.length, recordings:index.length, index}
++  writeFileSync(join(out,'segments.json'),JSON.stringify(manifest,null,2)+'\n')
++  return manifest
++}
++
++if (import.meta.main) {
++  const { events, recordings } = exportStudy(process.argv[2])
++  console.log(events, 'events and', recordings, 'motion records')
++}
+diff --git a/research/phase1/timing/gate.mjs b/research/phase1/timing/gate.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f426017591576c0e22a6b3c239fc0216bdfe3045
+--- /dev/null
++++ b/research/phase1/timing/gate.mjs
+@@ -0,0 +1,81 @@
++// Read saved observations and outcomes only. No new launches or selection here.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { gunzipSync } from 'node:zlib'
++import { arms } from './trial.mjs'
++import { compare } from './score.mjs'
++import { negatives, starts } from './starts.mjs'
++
++export const groups = ['controls','validation','final','broad']
++
++export function readGroup(out, group) {
++  const path = join(out,group)
++  const summary = JSON.parse(readFileSync(path+'.json','utf8'))
++  const rows = gunzipSync(readFileSync(path+'.jsonl.gz')).toString().trim().split('\n').map(x=>JSON.parse(x))
++  assert.equal(summary.group,group)
++  assert.equal(summary.digest,createHash('sha256').update(JSON.stringify(rows)).digest('hex'))
++  let i = 0
++  for (const { key, start } of starts(group)) for (const side of ['Right','Left']) {
++    const row = rows[i++]
++    assert.equal(row.key,key)
++    assert.equal(row.side,side)
++    assert.equal(row.group,group)
++    assert.deepEqual(row.input,{ ...start, side })
++    for (const arm of arms) {
++      const r = row[arm]
++      assert.equal(r.credit, !!(r.went && r.launched && r.active && r.raw && r.support.rig?.through))
++      assert.equal(r.went,r.exit.choice === 'go')
++      if (r.went && arm === 'chosen') {
++        assert.ok(r.exit.forecast && r.exit.sighting && r.firstSeen.tick < r.exit.tick)
++        assert.equal(row.decisions.at(-1).tick, r.exit.tick)
++      }
++    }
++  }
++  assert.equal(i,rows.length)
++  assert.equal(summary.draws,i/2)
++  const tally = compare(rows)
++  for (const key of Object.keys(tally)) assert.deepEqual(summary[key],tally[key])
++  return { rows, summary }
++}
++
++export function screens(s) {
++  return {
++    pairedImprovement: s.vsFixedPairs.net * 100 >= 3 * s.draws,
++    beatsRawStride: s.vsStrideRaw.net > 0,
++    noMoreFailedActivations: s.chosen.activationsFailed <= s.fixed.activationsFailed,
++    noMoreUnsupportedLaunchHits: s.chosen.launchedUnsupported <= s.fixed.launchedUnsupported,
++    multipleCreditedTicks: Object.keys(s.chosen.creditedTicks).length > 1,
++  }
++}
++
++export function gate(out) {
++  const checks = {}
++  for (const group of groups) {
++    const { rows, summary: s } = readGroup(out,group)
++    checks[group] = { repeated: s.exact === rows.length * arms.length }
++    if (group === 'controls') {
++      checks.controls.noAlarms = rows.filter(r=>negatives.includes(r.key)).every(r=>!r.chosen.went)
++      for (const side of ['Right','Left']) {
++        const at = key => rows.find(r=>r.key === key && r.side === side)
++        const ref = at('reference')
++        checks.controls[side] = ref.chosen.credit
++        for (const key of ['lateChange','lateHidden','lateBoth']) {
++          const changed = at(key)
++          assert.deepEqual(changed.decisions,ref.decisions)
++          assert.deepEqual(changed.chosen.motion,ref.chosen.motion)
++          assert.deepEqual(changed.chosen.recovery.next,ref.chosen.recovery.next)
++          assert.equal(changed.chosen.first === null, key !== 'lateHidden')
++        }
++        assert.deepEqual(at('loseSight').decisions,at('unseenChange').decisions)
++        assert.deepEqual(at('single').decisions,at('concealedFast').decisions)
++      }
++    }
++    if (group === 'final' || group === 'broad') Object.assign(checks[group],screens(s))
++  }
++  const pass = Object.values(checks).every(g=>Object.values(g).every(Boolean))
++  return { pass, decision: pass ? 'paired opponent lab only' : 'remain in single-player lab', checks }
++}
++
++if (import.meta.main) console.log(JSON.stringify(gate(process.argv[2]),null,2))
+diff --git a/research/phase1/timing/policy.mjs b/research/phase1/timing/policy.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..294f493c2870c8f9f82b5416b9a63bd648e73e7b
+--- /dev/null
++++ b/research/phase1/timing/policy.mjs
+@@ -0,0 +1,60 @@
++// One forward running strike. The controller sees only delivered positions,
++// their age, its gait and the requested anatomical side. Times here are relative.
++import { roll } from '../../../src/small-match/perception/sight.ts'
++import { DT, RADIUS } from '../../../src/physics/types.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++import { canStart, peak, referenceToe } from '../feet/feet.mjs'
++
++const step = 1 / TICK_HZ
++const drive = peak * DT
++const action = (choice, reason, forecast = null) => ({ choice, reason, forecast })
++
++export function timing(side) {
++  const toe = referenceToe(side, drive)
++  const sweep = (referenceToe(side, drive+DT).x - referenceToe(side, drive-DT).x) / (2*DT)
++  let last, previousX, previousPhase
++  return ({ self, sighting }) => {
++    const pace = previousX === undefined ? self.vx : (self.x - previousX) / step
++    const cadence = previousPhase === undefined ? self.cadence : ((self.phase - previousPhase + 1) % 1) / step
++    previousX = self.x
++    previousPhase = self.phase
++    if (last) last.age += step
++    if (!sighting) {
++      if (last && last.age > .25) return action('decline', 'lost track')
++      return action('wait', last ? 'no update' : 'no evidence')
++    }
++    const prior = last
++    last = { ...sighting }
++    if (!prior) return action('wait', 'one position')
++    const dt = prior.age - last.age
++    if (dt <= 0 || dt > .25) return action('wait', 'reacquire')
++    const ball = { x: last.x, y: last.y, vx: (last.x - prior.x) / dt, vy: (last.y - prior.y) / dt }
++    if (ball.vx >= 0) return action('decline', 'not approaching')
++    const at = roll(ball, last.age + drive)
++    const closing = pace - at.vx
++    const reach = RADIUS + .055
++    const aimX = self.x + pace * drive + toe.x + reach
++    const offset = (at.x - aimX) / closing
++    const due = drive + offset * closing / (closing + sweep)
++    const meet = roll(ball, Math.max(0, last.age + due))
++    const foot = referenceToe(side, Math.max(drive-step, Math.min(drive+step, due)))
++    const ready = canStart(side, self)
++    const forecast = { due, x: meet.x, y: meet.y, offset, laneError: meet.y - foot.y, pace,
++      measured: [ball.vx, ball.vy], phase: (self.phase + cadence * due) % 1, ready }
++    // The fitted toe travels faster than the root. The same clearance can
++    // close within one drive interval even away from the nominal peak.
++    const margin = step * (1 + sweep / closing)
++    if (offset > margin) return action('wait', 'too soon', forecast)
++    if (offset < -margin) return action('decline', 'too late', forecast)
++    if (Math.hypot(forecast.laneError, RADIUS - foot.z) > reach) return action('decline', 'off line', forecast)
++    if (!ready) return action('wait', 'out of phase', forecast)
++    const next = { ...self, phase: (self.phase + self.cadence * step) % 1 }
++    // Keep one extra decision of support after the expected meeting. A late
++    // plant may pass the nominal check while its heel is already lifting.
++    const nextSlip = (offset - step) * closing / (closing + sweep)
++    const follow = { ...self, cadence, phase: (self.phase + cadence * (2*step + nextSlip)) % 1 }
++    if (offset > step / 2 && canStart(side, next) && canStart(side, follow))
++      return action('wait', 'nearer next step', forecast)
++    return action('go', 'aligned', forecast)
++  }
++}
+diff --git a/research/phase1/timing/score.mjs b/research/phase1/timing/score.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f92af72674a19a67251f2e6f2aa05cc7036903b0
+--- /dev/null
++++ b/research/phase1/timing/score.mjs
+@@ -0,0 +1,155 @@
++import assert from 'node:assert/strict'
++import { DT } from '../../../src/physics/types.ts'
++import { index, peak, substeps, speed } from '../feet/feet.mjs'
++import { measure } from '../feet/measure.mjs'
++import { rigCheck } from '../feet/rig.mjs'
++import { arms } from './trial.mjs'
++
++const inspect = rigCheck()
++const other = side => side === 'Right' ? 'Left' : 'Right'
++const ms = t => t * 1000
++const nullMax = values => values.length ? Math.max(...values) : null
++
++// The pilot clips the 50 ms marker window to the actual anchor. Also measure
++// an unconditional six-interval span so a release cannot hide marker movement.
++function drift(frames, k, side) {
++  if (k < 3 || k+3 >= frames.length) return null
++  const boots = frames.slice(k-3,k+4).map(f => f.boots[index(side)])
++  const anchor = boots[0].plant
++  const excursion = key => nullMax(boots.map(b => Math.hypot(b[key].x - boots[0][key].x, b[key].y - boots[0][key].y) * 1000))
++  const toeMm = excursion('toe'), heelMm = excursion('heel')
++  return { held: !!anchor && boots.every(b => b.plant === anchor), toeMm, heelMm, maxMm: Math.max(toeMm, heelMm) }
++}
++
++function nextStride(frames, from, side) {
++  const foot = index(side)
++  const k = frames.findIndex((f, i) => i > from && f.boots[foot].plant && !frames[i-1].boots[foot].plant)
++  if (k < 0) return null
++  const f = frames[k]
++  return { k, time: k * DT, side, rootX: f.x, vx: f.vx, phase: f.phase, plant: f.boots[foot].plant }
++}
++
++export function score(run, stride) {
++  const { trial, exit, firstSeen, decisions, intervention } = run
++  const { hits, frames, input } = trial
++  const m = measure(trial, stride.frames), rig = inspect(trial)
++  const h = hits[0], went = exit.choice === 'go'
++  const launched = went && m.launched
++  const active = !!(h && launched && h.side === input.side &&
++    (frames[h.k].weights.Kick > 0 || frames[h.k+1].weights.Kick > 0))
++  const driven = active && m.ok
++  const credit = driven && !!rig?.through
++  // Fail the audit rather than crediting an ordinary stride under a raised flag.
++  if (credit) {
++    const i = index(input.side)
++    assert.notDeepEqual([h.start, h.end], [stride.frames[h.k].boots[i].toe, stride.frames[h.k+1].boots[i].toe])
++    assert.ok(exit.tick * substeps < h.k)
++  }
++  const sustained = credit && rig.sustained
++  const status = !went ? 'declined' : !launched ? 'refused' : 'launched'
++  const result = !h ? 'no contact' : !launched ? 'stride' : h.side !== input.side ? 'opposite leg' :
++    !active ? 'outside swing' : h.part !== 'toe' ? 'heel' : !m.supported ? 'no anchor' :
++    !rig?.through ? 'material failed' : !m.ok ? 'transfer failed' : 'credited'
++  const at = h ? { ...m.contacts[0], start: h.start, end: h.end, incomingSpeed: speed(h.incident.velocity),
++    bootSpeed: speed(h.velocity), outgoingSpeed: speed(h.outgoing.velocity), phase: frames[h.k].phase,
++    rootX: frames[h.k].x + h.fraction*(frames[h.k+1].x - frames[h.k].x) } : null
++  const k = h?.k ?? input.launch * substeps + peak
++  const support = other(h?.side ?? input.side)
++  const forecast = exit.forecast
++  const when = forecast && went ? exit.time + forecast.due : null
++  const trajectory = went && h ? {
++    phaseSlipMs: m.phaseMs - ms(peak * DT),
++    forecastSlipMs: when === null ? null : ms(h.time - when),
++    forecastGapMm: when === null ? null : 1000 * Math.hypot(h.incident.position.x-forecast.x, h.incident.position.y-forecast.y),
++    phaseErrorCycles: !forecast ? null : ((at.phase - forecast.phase + 1.5) % 1) - .5,
++  } : null
++  return {
++    player: frames[0].id, side: input.side, firstSeen, firstForecast: decisions.find(d => d.forecast) ?? null,
++    exit, status, result, went, launched, active, driven, credit, sustained, raw: m.ok, failures: m.reasons,
++    first: at, extra: m.contacts.slice(1), gapMm: m.gapMm, rootSpeed: m.rootSpeed, trajectory, intervention,
++    support: { side: support, sample: h ? 'first hit' : 'nominal', anchored: m.supported, plantMs: m.plantMs,
++      anchor: m.anchor, clippedMs: m.nearMs, clippedMm: m.nearMm, span50: drift(frames, k, support),
++      fullToeMm: m.toeMm, fullHeelMm: m.heelMm, rig },
++    motion: { maxSpeed: m.maxSpeed, maxDv: m.maxDv, maxBrake: m.maxBrake, exitBrake: m.exitBrake,
++      exitDv: m.exitDv, longestFlightMs: m.longestWithoutPlantMs, reachExcessMm: m.reachExcessMm },
++    recovery: { travel: m.travel, minSpeed: m.minSpeed, rejoin: m.rejoin, rejoinDv: m.rejoinDv,
++      plantLagMs: m.plantLagMs, plantShiftMm: m.plantShiftMm, next: nextStride(frames, k, input.side) },
++  }
++}
++
++const count = (rows, f) => rows.filter(f).length
++const histogram = (rows, f) => {
++  const counts = {}
++  for (const row of rows) {
++    const key = f(row)
++    counts[key] = (counts[key] ?? 0) + 1
++  }
++  return counts
++}
++
++function stats(rows, f) {
++  const values = rows.map(f).filter(Number.isFinite).sort((a,b) => a-b)
++  if (!values.length) return { n: 0 }
++  const i = Math.floor(values.length / 2)
++  return { n: values.length, min: values[0], median: (values[i] + values[values.length-1-i])/2, max: values.at(-1) }
++}
++
++function summary(rows) {
++  const n = f => count(rows, f), hits = rows.filter(r => r.first), credited = rows.filter(r => r.credit)
++  const why = reason => n(r => r.failures.includes(reason))
++  const paired = f => n((r, i) => i % 2 === 0 && f(r) && f(rows[i+1]))
++  const ranges = rs => ({
++    rootMps: stats(rs,r=>r.rootSpeed), bootMps: stats(rs,r=>r.first?.bootSpeed),
++    forwardBootMps: stats(rs,r=>r.first?.at.x), approachMps: stats(rs,r=>r.first?.incomingSpeed),
++    outgoingMps: stats(rs,r=>r.first?.outgoingSpeed), forwardOutMps: stats(rs,r=>r.first?.outgoing.x),
++    phaseSlipMs: stats(rs,r=>r.trajectory?.phaseSlipMs), forecastSlipMs: stats(rs,r=>r.trajectory?.forecastSlipMs),
++    forecastGapMm: stats(rs,r=>r.trajectory?.forecastGapMm), phaseErrorCycles: stats(rs,r=>r.trajectory?.phaseErrorCycles),
++    held50: count(rs,r=>r.support.span50?.held), drift50Mm: stats(rs,r=>r.support.span50?.maxMm),
++    plantMs: stats(rs.filter(r=>r.support.anchored),r=>r.support.plantMs),
++    fullToeMm: stats(rs,r=>r.support.fullToeMm), fullHeelMm: stats(rs,r=>r.support.fullHeelMm),
++    materialHitMm: stats(rs,r=>r.support.rig?.contactMm), material58MsMm: stats(rs,r=>r.support.rig?.spanMm),
++    travelM: stats(rs,r=>r.recovery.travel), rejoinS: stats(rs,r=>r.recovery.rejoin),
++    lagMs: stats(rs,r=>r.recovery.plantLagMs), shiftMm: stats(rs,r=>r.recovery.plantShiftMm),
++    maxExitBrake: stats(rs,r=>r.motion.exitBrake), maxToeSpeed: stats(rs,r=>r.motion.maxSpeed),
++    maxVelocityStep: stats(rs,r=>r.motion.maxDv),
++    brakeWarnings: count(rs,r=>r.motion.exitBrake > 130), speedWarnings: count(rs,r=>r.motion.maxSpeed > 12),
++  })
++  return { n: rows.length, exits: histogram(rows,r=>r.status), reasons: histogram(rows,r=>r.exit.reason),
++    outcomes: histogram(rows,r=>r.result), go: n(r=>r.went), decline: n(r=>!r.went), launched: n(r=>r.launched),
++    ticks: histogram(rows.filter(r=>r.went),r=>r.exit.tick), creditedTicks: histogram(credited,r=>r.exit.tick),
++    activationsFailed: n(r=>r.went && !r.credit), noContact: n(r=>!r.first), launchedMiss: n(r=>r.launched && !r.first),
++    strideTouches: n(r=>r.first && !r.launched), firstOutsideSwing: n(r=>r.first && r.launched && !r.active),
++    raw: n(r=>r.raw), passiveRaw: n(r=>r.raw && !r.active), driven: n(r=>r.driven), credit: credited.length,
++    sustained: n(r=>r.sustained), paired: paired(r=>r.credit), pairedRaw: paired(r=>r.raw),
++    firstHits: hits.length, impulses: hits.reduce((s,r)=>s+1+r.extra.length,0),
++    repeated: why('repeated'), unsupported: why('unsupported'),
++    materialFailed: n(r=>r.first && r.support.anchored && !r.support.rig?.through),
++    launchedUnsupported: n(r=>r.first && r.launched && !r.support.rig?.through),
++    opposite: n(r=>r.first && r.first.side !== r.side), heel: n(r=>r.first?.part === 'heel'),
++    offTime: why('off time'), slow: why('slow arrival'), weak: why('weak or wide'),
++    recoveryFailed: why('recovery'), badGeometry: why('geometry'),
++    missingNext: n(r=>!r.recovery.next), neverRejoined: n(r=>r.recovery.rejoin === null),
++    replantShift: n(r=>Math.abs(r.recovery.plantLagMs) > 0),
++    contactStats: ranges(hits), creditedStats: ranges(credited),
++    runStats: { speed: stats(rows,r=>r.motion.maxSpeed), jump: stats(rows,r=>r.motion.maxDv),
++      brake: stats(rows,r=>r.motion.maxBrake), exitBrake: stats(rows,r=>r.motion.exitBrake),
++      flightMs: stats(rows,r=>r.motion.longestFlightMs) },
++  }
++}
++
++export function compare(rows) {
++  const tally = {}
++  for (const arm of arms) tally[arm] = summary(rows.map(r=>r[arm]))
++  function changes(arm, key, mirrored) {
++    const gains = [], losses = []
++    for (let i = 0; i < rows.length; i += mirrored ? 2 : 1) {
++      const r = rows[i], next = rows[i+1]
++      const a = r.chosen.credit && (!mirrored || next.chosen.credit)
++      const b = r[arm][key] && (!mirrored || next[arm][key])
++      if (a !== b) (a ? gains : losses).push(mirrored ? r.key : r.key + '/' + r.side)
++    }
++    return { gains: gains.length, losses: losses.length, net: gains.length-losses.length, gained: gains, lost: losses }
++  }
++  return { ...tally, vsFixed: changes('fixed','credit',false), vsFixedPairs: changes('fixed','credit',true),
++    vsStrideRaw: changes('stride','raw',false), vsStridePairs: changes('stride','raw',true) }
++}
+diff --git a/research/phase1/timing/starts.mjs b/research/phase1/timing/starts.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e894045da616390dbb3c0f624e0fc96da625bf7b
+--- /dev/null
++++ b/research/phase1/timing/starts.mjs
+@@ -0,0 +1,45 @@
++import { rng } from '../../../src/random.ts'
++import { reference } from '../feet/feet.mjs'
++
++const { launch, ...base } = reference
++export const fixedTick = launch
++const groups = {
++  dev: [9867000, 48, false], stress: [9867100, 48, true],
++  validation: [9867400, 32, false], final: [9867500, 64, false], broad: [9867800, 96, true],
++}
++
++// These are physical starting conditions and sensor transport tests, never policy inputs.
++// A change adds lateral velocity and corresponding rolling spin, without moving the centre.
++export const controls = {
++  reference: {},
++  earlier: { distance: 3.92 }, later: { distance: 4.56 },
++  near: { distance: 3.24 }, far: { distance: 5.24 },
++  fast: { speed: 4.2 }, slow: { speed: 2.2 },
++  inside: { angle: -.08 }, outside: { angle: .08 },
++  crossing: { lane: -.35, angle: .265 }, crossingAway: { angle: .32 },
++  otherLane: { lane: -.23 }, wrongPhase: { phase: .49 }, high: { height: 4.5 },
++  wide: { lane: 1.23 }, receding: { angle: Math.PI }, overlead: { distance: 8.24 },
++  hidden: { hideFrom: 0 }, single: { hideFrom: 1 }, concealedFast: { hideFrom: 1, speed: 5 },
++  delay1: { delay: 1 }, delay2: { delay: 2 }, delay4: { delay: 4 }, delay6: { delay: 6 },
++  loseSight: { hideFrom: 3 }, unseenChange: { hideFrom: 3, changeAt: 3 },
++  seenChange: { changeAt: 3 }, lateHidden: { hideFrom: 8 },
++  lateChange: { changeAt: 8 }, lateBoth: { changeAt: 8, hideFrom: 8 },
++}
++export const negatives = ['wide','receding','overlead','hidden','single','concealedFast']
++
++function draw(seed, wide) {
++  const random = rng(seed), vary = (a, b) => (random() * 2 - 1) * (wide ? b : a)
++  return { pace: base.pace + vary(.30, .55), phase: base.phase + vary(.075, .20),
++    distance: base.distance + vary(.25, .78), lane: base.lane + vary(.07, .14),
++    speed: base.speed + vary(.64, 1), angle: vary(.045, .11), delay: Math.floor(random() * (wide ? 4 : 3)) }
++}
++
++export function* starts(group) {
++  if (group === 'controls') {
++    for (const [key, c] of Object.entries(controls)) yield { key, start: { ...base, ...c } }
++    return
++  }
++  if (!Object.hasOwn(groups, group)) throw Error('Unknown group ' + group)
++  const [first, count, wide] = groups[group]
++  for (let i = 0; i < count; i++) yield { key: first + i, start: { ...base, ...draw(first + i, wide) } }
++}
+diff --git a/research/phase1/timing/study.mjs b/research/phase1/timing/study.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..da3e3546af70b9695bba9a554f3b7c0bfc7fbc5b
+--- /dev/null
++++ b/research/phase1/timing/study.mjs
+@@ -0,0 +1,67 @@
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { mkdirSync, writeFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { gzipSync } from 'node:zlib'
++import { arms, paired } from './trial.mjs'
++import { compare, score } from './score.mjs'
++import { starts, negatives } from './starts.mjs'
++import { timing } from './policy.mjs'
++
++const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
++const archive = records => gzipSync(records.map(r=>JSON.stringify(r)).join('\n')+'\n', { level: 6 })
++
++export function evaluate(group, repeat = false, policy = timing) {
++  const rows = []
++  let exact = 0
++  for (const { key, start } of starts(group)) for (const side of ['Right','Left']) {
++    const input = { ...start, side }
++    const runs = paired(input, policy)
++    const row = { version: 1, group, key, side, input, decisions: runs.chosen.decisions }
++    const again = repeat ? paired(input, policy) : null
++    for (const arm of arms) {
++      row[arm] = score(runs[arm], runs.stride.trial)
++      if (again) {
++        assert.equal(digest(runs[arm]), digest(again[arm]))
++        assert.deepEqual(row[arm], score(again[arm], again.stride.trial))
++        exact++
++      }
++    }
++    rows.push(row)
++  }
++  const summary = { group, draws: rows.length / 2, exact, digest: digest(rows), ...compare(rows) }
++  if (group === 'controls') summary.falseAlarms = rows.filter(r=>negatives.includes(r.key) && r.chosen.went)
++    .map(r=>r.key+'/'+r.side)
++  return { summary, rows }
++}
++
++function brief({ summary: s, rows }) {
++  for (const arm of arms) {
++    const a = s[arm]
++    console.log(s.group, arm, JSON.stringify({ n:a.n, go:a.go, launched:a.launched, raw:a.raw, driven:a.driven,
++      credit:a.credit, sustained:a.sustained, failed:a.activationsFailed, noContact:a.noContact,
++      unsupportedOnLaunch:a.launchedUnsupported, ticks:a.creditedTicks }))
++  }
++  console.log('chosen gains/losses vs fixed', s.vsFixed.gains, s.vsFixed.losses, 'vs raw stride',
++    s.vsStrideRaw.gains, s.vsStrideRaw.losses, 'exits', JSON.stringify(s.chosen.reasons), 'exact repeats', s.exact)
++  if (s.group === 'controls') {
++    console.log('negative false alarms',s.falseAlarms)
++    for (const { key, side, fixed, chosen: c } of rows) if (side === 'Right')
++      console.log(key, c.exit.tick, c.exit.reason, c.result, c.failures.join(','), 'fixed',fixed.result)
++  }
++}
++
++export function save(out, data) {
++  mkdirSync(out, {recursive:true})
++  const base = join(out, data.summary.group)
++  writeFileSync(base+'.json',JSON.stringify(data.summary,null,2)+'\n')
++  writeFileSync(base+'.jsonl.gz',archive(data.rows))
++}
++
++if (import.meta.main) {
++  const [group, out, repeat] = process.argv.slice(2)
++  if (!out || !group || (repeat && repeat !== '--repeat')) throw Error('Usage: study.mjs GROUP OUT [--repeat]')
++  const data = evaluate(group, repeat === '--repeat')
++  save(out, data)
++  brief(data)
++}
+diff --git a/research/phase1/timing/timing.test.mjs b/research/phase1/timing/timing.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d92a8c2ba49bfa5c532c37bb16eef8d03c2de033
+--- /dev/null
++++ b/research/phase1/timing/timing.test.mjs
+@@ -0,0 +1,218 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { advance } from '../../../src/physics/motion.ts'
++import { RADIUS } from '../../../src/physics/types.ts'
++import { incoming, play, reference, substeps, turf } from '../feet/feet.mjs'
++import { timing } from './policy.mjs'
++import { score } from './score.mjs'
++import { controls, fixedTick, negatives, starts } from './starts.mjs'
++import { paired, run } from './trial.mjs'
++
++test('the live boundary precedes each six-step block and keeps the scheduled motion exact', () => {
++  const { launch, ...start } = reference
++  const snapshots = []
++  const online = play(start, 'quintic', (tick, frame) => {
++    snapshots.push([tick, frame.x, frame.ball.position.x])
++    return tick === launch
++  })
++  assert.equal(substeps, 6)
++  assert.equal(snapshots.length, 40)
++  const old = play(reference, 'quintic')
++  assert.deepEqual(online.frames, old.frames)
++  assert.deepEqual(online.hits, old.hits)
++  assert.deepEqual(snapshots, old.frames.slice(0,-1).filter((_, k) => k % substeps === 0)
++    .map((f, tick) => [tick, f.x, f.ball.position.x]))
++})
++
++const fixture = (key, side = 'Right') => ({ ...reference, ...controls[key], side })
++const chosen = (key, side) => run(fixture(key,side), 'chosen')
++const body = r => r.trial.frames.map(({ball, ...frame}) => frame)
++
++test('the private interface carries only self motion and time-stamped positions', () => {
++  const seen = []
++  function spy(...args) {
++    assert.deepEqual(args, ['Right'])
++    const decide = timing(...args)
++    return (...inputs) => {
++      assert.equal(inputs.length, 1)
++      const [{ self, sighting }] = inputs
++      assert.deepEqual(Object.keys(inputs[0]).sort(), ['self','sighting'])
++      assert.deepEqual(Object.keys(self).sort(),
++        ['cadence','facing','idle','kick','phase','speed','turnRate','vx','vy','weights','x','y'])
++      if (sighting) assert.deepEqual(Object.keys(sighting).sort(), ['age','x','y'])
++      seen.push(structuredClone(inputs[0]))
++      return decide(...inputs)
++    }
++  }
++  const r = run({ ...fixture('delay2'), label: 'arbitrary', launch: 12, seed: 3 }, 'chosen', spy)
++  assert.deepEqual(r, chosen('delay2'))
++  assert.equal(seen.length, r.exit.tick+1)
++  assert.ok(seen[0].sighting === null && seen[1].sighting === null)
++  assert.deepEqual(seen[2].sighting, { x: reference.distance, y: reference.lane, age: .1 })
++  assert.equal(r.firstSeen.captured, 0)
++  assert.equal(r.decisions[2].choice, 'wait')
++  assert.equal(r.exit.choice,'go')
++  // Changing the origin or adding blank run-in ticks cannot schedule a launch.
++  const shifted = timing('Right')
++  for (let j = 0; j < 7; j++) shifted({ self: seen[0].self, sighting: null })
++  for (const [i, { self, sighting }] of seen.entries()) {
++    const result = shifted({ self: { ...self, x: self.x+11 },
++      sighting: sighting && { ...sighting, x: sighting.x+11 } })
++    assert.equal(result.choice, r.decisions[i].choice)
++  }
++})
++
++test('unknown velocity and unseen change have no effect until a new position arrives', () => {
++  const one = chosen('single'), concealed = chosen('concealedFast')
++  assert.deepEqual(one.decisions, concealed.decisions)
++  assert.notDeepEqual(one.trial.frames[0].ball.velocity, concealed.trial.frames[0].ball.velocity)
++  const lost = chosen('loseSight'), hidden = chosen('unseenChange'), seen = chosen('seenChange')
++  assert.deepEqual(lost.decisions, hidden.decisions)
++  assert.notEqual(lost.trial.hits.length, hidden.trial.hits.length)
++  assert.deepEqual(seen.decisions.slice(0,4), chosen('reference').decisions.slice(0,4))
++  assert.equal(seen.exit.reason, 'off line')
++  for (const key of negatives) for (const side of ['Left','Right']) {
++    const r = chosen(key, side)
++    assert.equal(r.exit.choice,'decline',key)
++    assert.ok(!r.trial.frames.some(f=>f.swing))
++  }
++})
++
++test('the same commitment and whole body continue into a free miss after a late deflection', () => {
++  for (const side of ['Left','Right']) {
++    const hit = chosen('reference',side)
++    assert.equal(hit.exit.choice,'go')
++    assert.equal(hit.trial.hits.length,1)
++    for (const name of ['lateChange','lateBoth','lateHidden']) {
++      const changed = chosen(name,side)
++      assert.deepEqual(changed.decisions,hit.decisions)
++      assert.deepEqual(body(changed),body(hit))
++      if (!changed.intervention) {
++        assert.deepEqual(changed.trial.hits,hit.trial.hits)
++        continue
++      }
++      assert.ok(changed.intervention.tick > hit.exit.tick)
++      assert.equal(changed.trial.hits.length,0)
++      const free = incoming(changed.trial.input)
++      for (const [k,f] of changed.trial.frames.entries()) {
++        if (k === changed.intervention.tick * substeps) {
++          free.velocity.y += changed.intervention.dv
++          free.spin.x -= changed.intervention.dv / RADIUS
++        }
++        assert.deepEqual(f.ball,free)
++        advance(free,turf)
++      }
++    }
++  }
++})
++
++test('same gait, changed delivery and opposite intention are distinguishable', () => {
++  const ref = chosen('reference'), fast = chosen('fast'), delayed = chosen('delay4')
++  assert.ok(fast.exit.tick < ref.exit.tick && delayed.exit.tick > ref.exit.tick)
++  assert.equal(chosen('delay6').exit.choice,'decline')
++  assert.equal(chosen('near').exit.choice,'go')
++  assert.equal(chosen('far').exit.choice,'decline')
++  const other = run({ ...reference, side:'Left', phase:reference.phase-.5, lane:-reference.lane }, 'chosen')
++  assert.equal(other.exit.reason,'off line')
++  for (let i=0; i<=other.exit.tick; i++) {
++    const a = ref.observations[i], b = other.observations[i]
++    assert.deepEqual(a.sighting,b.sighting)
++    assert.ok(Math.abs(a.phase-b.phase)<1e-12 && a.x===b.x)
++  }
++  for (const side of ['Right','Left']) {
++    const r = paired(fixture('crossing',side))
++    const c = score(r.chosen,r.stride.trial)
++    assert.ok(c.credit && c.first.side === side)
++    assert.ok(c.firstSeen.sighting.y * c.first.position.y < 0)
++  }
++})
++
++test('an anchor flag, a raw stride transfer, a heel and a miss cannot earn credit', () => {
++  const at = (key,arm) => {
++    const r = paired(fixture(key))
++    return score(r[arm], r.stride.trial)
++  }
++  const ref = at('reference','chosen')
++  assert.ok(ref.launched && ref.active && ref.driven && ref.credit && !ref.sustained)
++  assert.equal(ref.exit.tick,fixedTick)
++  assert.ok(ref.support.span50.held && ref.support.fullHeelMm > ref.support.span50.maxMm)
++  assert.ok(ref.recovery.next.time > ref.first.time && ref.recovery.travel > 1)
++  const stride = at('earlier','stride')
++  assert.ok(stride.raw && !stride.credit && !stride.launched)
++  const near = at('near','stride')
++  assert.ok(!near.raw && near.failures.includes('repeated'))
++  const heel = at('inside','fixed')
++  assert.ok(!heel.credit && heel.first.part === 'heel')
++  const wrong = at('otherLane','chosen')
++  assert.ok(!wrong.credit && wrong.first.side !== wrong.side && !wrong.launched)
++  const refused = at('wrongPhase','fixed')
++  assert.ok(refused.went && refused.status === 'refused' && !refused.credit)
++  const miss = at('high','chosen')
++  assert.ok(miss.launched && !miss.first && !miss.credit && miss.gapMm > 0)
++  const wide = at('wide','chosen')
++  assert.ok(!wide.launched && !wide.first && wide.gapMm > 800)
++  const slow = at('slow','chosen')
++  assert.ok(slow.launched && slow.first && !slow.support.anchored && !slow.credit)
++  let found = false
++  for (const { start } of starts('dev')) {
++    const r = paired(start)
++    const c = score(r.chosen, r.stride.trial)
++    if (c.driven && !c.support.rig.through) {
++      assert.ok(c.support.anchored && !c.credit && c.result === 'material failed')
++      found = true
++      break
++    }
++  }
++  assert.ok(found)
++})
++
++test('advancement counts independent mirrored starts and adverse activations', async () => {
++  const { screens } = await import('./gate.mjs')
++  const fixed = { activationsFailed: 8, launchedUnsupported: 5 }
++  const s = { draws: 64, vsFixedPairs: {net: 2}, vsStrideRaw: {net: 2}, fixed,
++    chosen: { ...fixed, creditedTicks: {3: 2, 4: 10} } }
++  assert.ok(Object.values(screens(s)).every(Boolean))
++  s.vsFixedPairs.net = 1
++  s.chosen.launchedUnsupported++
++  s.chosen.activationsFailed++
++  assert.ok(!screens(s).pairedImprovement)
++  assert.ok(!screens(s).noMoreFailedActivations)
++  assert.ok(!screens(s).noMoreUnsupportedLaunchHits)
++})
++
++test('a portable recording reconstructs the real strike and the same moving miss', async () => {
++  const { firstBootCrossing } = await import('../../../src/body/controller.ts')
++  const { events, trajectory } = await import('./export.mjs')
++  const paths = []
++  for (const key of ['reference','lateBoth']) {
++    const input = fixture(key), r = paired(input)
++    const row = JSON.parse(JSON.stringify({ key, side:input.side, group:'controls', input,
++      decisions:r.chosen.decisions, chosen:score(r.chosen,r.stride.trial) }))
++    const port = JSON.parse(JSON.stringify(trajectory(row,'chosen')))
++    const log = events(row,'chosen')
++    assert.equal(port.frames.length,241)
++    assert.equal(log[0].kind,'first sight')
++    assert.equal(log.at(-1).kind,'end')
++    assert.ok(log.every((e,i)=>!i || e.time >= log[i-1].time))
++    assert.equal(log.filter(e=>e.kind==='first impact').length,port.impacts.length)
++    paths.push(port.frames.map(f=>f.boots))
++    let found = false
++    for (const f of port.frames.slice(0,-1)) {
++      const next = port.frames[f.k+1], free = structuredClone(f.ball)
++      advance(free,port.turf)
++      const hit = firstBootCrossing(f.ball.position,free.position,f.boots,next.boots)
++      if (hit) {
++        found = true
++        const h = port.impacts[0]
++        assert.equal(f.k,h.k)
++        assert.equal(hit.fraction,h.fraction)
++        assert.deepEqual(hit.velocity,h.velocity)
++        assert.equal(f.boots[0].plant,next.boots[0].plant)
++        assert.ok(port.anchors[f.boots[0].plant])
++        break
++      }
++    }
++    assert.equal(found,key==='reference')
++  }
++  assert.deepEqual(paths[0],paths[1])
++})
+diff --git a/research/phase1/timing/trial.mjs b/research/phase1/timing/trial.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..52d33f2ed1bb36001fdf3e00e4492725654dcc74
+--- /dev/null
++++ b/research/phase1/timing/trial.mjs
+@@ -0,0 +1,100 @@
++import assert from 'node:assert/strict'
++import { isDeepStrictEqual } from 'node:util'
++import { makeSensor } from '../../../src/small-match/perception/sight.ts'
++import { DT, RADIUS } from '../../../src/physics/types.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++import { index, play, substeps } from '../feet/feet.mjs'
++import { timing } from './policy.mjs'
++import { fixedTick } from './starts.mjs'
++
++export const arms = ['stride', 'fixed', 'chosen']
++const lastDecision = Math.round(.65 * TICK_HZ)
++assert.equal(substeps, 6)
++assert.equal(TICK_HZ, 20)
++assert.equal(DT, 1 / 120)
++
++// No capture or delivery tick, raw velocity, ball height, seed, arm, scenario,
++// availability flag or simulation frame crosses the private interface.
++function camera({ delay = 0, hideFrom = Infinity }) {
++  const sense = makeSensor(), queue = []
++  return (tick, f, self) => {
++    if (tick < hideFrom) {
++      const { x, y } = f.ball.position
++      const seen = sense({ tick, self, others: [], ball: { x, y } }).ball
++      if (seen?.age === 0) queue.push({ tick, x: seen.x, y: seen.y })
++    }
++    if (!queue.length || queue[0].tick + delay > tick) return null
++    const p = queue.shift()
++    return { x: p.x, y: p.y, age: (tick - p.tick) / TICK_HZ }
++  }
++}
++
++function proprioception({ x, vx, phase, cadence, weights, idle, kick }) {
++  return { x, y: 0, vx, vy: 0, speed: vx, facing: 0, turnRate: 0, phase, cadence,
++    weights: { ...weights }, idle, kick }
++}
++
++// The harness alone supplies the fixed request and the observation schedule.
++// On the live branch the original solver receives a single boolean at this boundary.
++export function run(start, arm, policy = timing) {
++  assert.ok(arms.includes(arm))
++  const { pace, phase, side, distance, lane, speed, angle, height } = start
++  const input = { pace, phase, side, distance, lane, speed, angle, height }
++  const decide = arm === 'chosen' ? policy(side) : null
++  const see = camera(start), observations = [], decisions = []
++  let exit, firstSeen, intervention
++  const trial = play(input, arm === 'stride' ? 'stride' : 'quintic', (tick, f) => {
++    if (tick === start.changeAt) {
++      const dv = side === 'Right' ? 3.6 : -3.6
++      f.ball.velocity.y += dv
++      f.ball.spin.x -= dv / RADIUS
++      intervention = { tick, position: { ...f.ball.position }, dv }
++    }
++    const self = proprioception(f)
++    const sighting = see(tick, f, self)
++    const time = tick / TICK_HZ
++    const state = { tick, time, x: f.x, phase: f.phase, vx: f.vx, sighting }
++    observations.push(state)
++    if (sighting) firstSeen ??= { ...state, captured: time - sighting.age }
++    if (exit) return false
++    let decision
++    if (decide) {
++      decision = decide({ self, sighting: sighting && { ...sighting } })
++    } else if (arm === 'stride') {
++      decision = { choice: 'decline', reason: 'no swing control' }
++    } else {
++      decision = { choice: tick === fixedTick ? 'go' : 'wait', reason: 'fixed schedule' }
++    }
++    const event = { ...state, side, ...decision }
++    decisions.push(event)
++    if (event.choice === 'wait' && tick < lastDecision) return false
++    exit = event.choice === 'wait' ? { ...event, choice: 'decline', reason: 'window closed' } : event
++    return exit.choice === 'go'
++  })
++  // The pilot uses a nominal timestamp even for ordinary stride diagnostics.
++  // This assignment only happens after the final physics step and cannot cause a launch.
++  trial.input.launch = exit.choice === 'go' ? exit.tick : fixedTick
++  return { trial, observations, decisions, exit, firstSeen: firstSeen ?? null, intervention }
++}
++
++export function paired(start, policy = timing) {
++  const runs = Object.fromEntries(arms.map(arm => [arm, run(start, arm, policy)]))
++  const normal = runs.stride
++  const support = 1 - index(start.side)
++  const lastRequest = Math.max(fixedTick, runs.chosen.exit.tick)
++  for (const arm of ['fixed','chosen']) {
++    const r = runs[arm]
++    const first = Math.min(normal.trial.hits[0]?.k ?? Infinity, r.trial.hits[0]?.k ?? Infinity)
++    const through = Math.max(lastRequest, Math.floor(first / substeps))
++    assert.deepEqual(r.observations.slice(0, through+1), normal.observations.slice(0, through+1))
++    const launched = r.trial.frames[r.trial.input.launch * substeps].swing
++    for (const [k, f] of r.trial.frames.entries()) {
++      const base = normal.trial.frames[k]
++      assert.ok(f.x === base.x && f.vx === base.vx && f.phase === base.phase && f.cadence === base.cadence)
++      assert.ok(isDeepStrictEqual(f.boots[support], base.boots[support]))
++      if (k <= first) assert.ok(isDeepStrictEqual(f.ball, base.ball))
++      if (!launched) assert.ok(isDeepStrictEqual(f.boots, base.boots))
++    }
++  }
++  return runs
++}
+diff --git a/src/body/controller.ts b/src/body/controller.ts
+index 8c6a210634bd41e99ee62c70c1eeba2fb8ac18f3..f7430c9ea94097e04c8f4024bdcf1783a4142b02 100644
+--- a/src/body/controller.ts
++++ b/src/body/controller.ts
+@@ -204,29 +204,37 @@ function crossing(x: number, y: number, z: number, dx: number, dy: number, dz: n
+   return disc < 0 ? Infinity : c / (-b + Math.sqrt(disc))
+ }
+ 
+-function ballStep(world: World, before: [Boot,Boot]) {
+-  const { ball, player } = world
+-  const p = ball.position
+-  const next = { position:{...p}, velocity:{...ball.velocity}, spin:{...ball.spin} }
+-  advance(next,pitch)
++// Sweep the same toe and heel paths used for the impact velocity. The ball
++// endpoints are bottom clearances, while the boot landmarks are centres.
++export function firstBootCrossing(p: Vec, q: Vec, before: [Boot,Boot], after: [Boot,Boot]) {
+   let first = Infinity
+-  let hit: { side: 'Left'|'Right', velocity: Vec, normal: Vec } | undefined
++  let hit: { fraction: number, side: 'Left'|'Right', part: 'toe'|'heel', velocity: Vec, normal: Vec } | undefined
+   for (let i=0;i<2;i++) {
+     for (const key of ['toe','heel'] as const) {
+-      const start = before[i][key], end = player.boots[i][key]
++      const start = before[i][key], end = after[i][key]
+       const x = p.x-start.x, y = p.y-start.y, z = p.z+RADIUS-start.z
+       const bx = end.x-start.x, by = end.y-start.y, bz = end.z-start.z
+-      const dx = next.position.x-p.x-bx, dy = next.position.y-p.y-by, dz = next.position.z-p.z-bz
++      const dx = q.x-p.x-bx, dy = q.y-p.y-by, dz = q.z-p.z-bz
+       const t = crossing(x,y,z,dx,dy,dz)
+       if (t > 1 || t >= first) continue
+       const length = Math.hypot(x+t*dx,y+t*dy,z+t*dz)
+       if (length < 1e-8) continue
+       first = t
+-      hit = { side:i ? 'Right' : 'Left', velocity:{ x:bx/DT, y:by/DT, z:bz/DT },
++      hit = { fraction:t, side:i ? 'Right' : 'Left', part:key, velocity:{ x:bx/DT, y:by/DT, z:bz/DT },
+         normal:{ x:(x+t*dx)/length, y:(y+t*dy)/length, z:(z+t*dz)/length } }
+     }
+   }
++  return hit
++}
++
++function ballStep(world: World, before: [Boot,Boot]) {
++  const { ball, player } = world
++  const p = ball.position
++  const next = { position:{...p}, velocity:{...ball.velocity}, spin:{...ball.spin} }
++  advance(next,pitch)
++  const hit = firstBootCrossing(p,next.position,before,player.boots)
+   if (!hit) { world.ball = next; return }
++  const first = hit.fraction
+   advance(ball,pitch,first*DT)
+   if (impact(ball,hit.velocity,hit.normal)) {
+     const v = ball.velocity

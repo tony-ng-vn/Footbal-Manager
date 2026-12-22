@@ -1,0 +1,584 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "Holding the preceding request will pass the original per-event time and movement checks.",
+    "singleChange": "After the first joint post-loss sight, deliver only the preceding request for home-6.",
+    "command": "node \"$C/reproduce.mjs\" --reject-blind",
+    "inputs": "Original benchmark at fa0d8af. Seed 2201, ticks 0..540, cue 482. Verified audit.json and stock-dev-cover.json.",
+    "outcome": {
+      "expectedFailure": "baseline-red.log",
+      "results": "baseline.json",
+      "stockTick": 485,
+      "heldTick": 487,
+      "delaySeconds": 0.1,
+      "stockMetres": 0.5547399407960043,
+      "heldMetres": 0.5551230044650604,
+      "matchedPerArm": 61
+    },
+    "feedback": "Both runner contributions round to 0.555 m. The matched prefix and private view are identical. The negative control fails the intended rejection, passing the original event screen with no defensive command. The two full reports have not passed any movement gate.",
+    "decision": "Leave the old screen intact as a distance diagnostic.",
+    "nextChange": "Falsify defensive labels with a relabelled hold and compare the real request to withholding a single fresh ball observation at a matched clock.",
+    "recorded": "2026-12-22 09:33:34 UTC"
+  },
+  {
+    "round": 1,
+    "hypothesis": "An early defensive action label will distinguish stock from held support.",
+    "singleChange": "Require press, chase or cover within two subsequent decisions, then rename only the frozen label.",
+    "command": "node \"$C/label.mjs\" (expected red test)",
+    "inputs": "round1.md and both reproduced arms of 2201, no changes to the stored physical commands.",
+    "outcome": {
+      "normal": true,
+      "blind": false,
+      "relabelledBlind": true,
+      "retargetTicks": [
+        482,
+        null,
+        null
+      ],
+      "source": "label.json"
+    },
+    "feedback": "This rescued one rejection but admitted the identical negative path with a different action string.",
+    "decision": "Do not use labels to grant causal credit.",
+    "nextChange": "Ask the real player again after removing one observed opponent, check for other sight changes, then contrast one withheld ball update.",
+    "recorded": "2026-12-22 09:34:59 UTC"
+  },
+  {
+    "round": 2,
+    "hypothesis": "The fresh sight of away-7 is needed for the new request.",
+    "singleChange": "Hide away-7 in the runner's raw sight at tick 482 only and keep every other observation at that decision identical.",
+    "command": "node \"$C/omit.mjs\" winner",
+    "inputs": "round2.md, stock 2201 home-6 to tick 484, matched private view. The first harness run compared an absent aim to the copied undefined property. Use the engine's copyIntent before asserting parity.",
+    "outcome": {
+      "hiddenAgeSeconds": 0.05,
+      "isolated": true,
+      "changeFromPriorM": 8.867444881748497,
+      "maskedDifferencesM": [
+        0,
+        0,
+        0
+      ],
+      "source": "omit-rival.json"
+    },
+    "feedback": "The remembered runner was only one tick old. A large request change relative to 481 did not depend on updating this particular track. An opponent-only omission would miss a response to something else.",
+    "decision": "Do not require that a fresh carrier sight alone cause the request.",
+    "nextChange": "Remove only the simultaneous ball update, preserving the visible carrier and the rolling sensor memory.",
+    "recorded": "2026-12-22 09:36:21 UTC"
+  },
+  {
+    "round": 3,
+    "hypothesis": "The newly observed ball contributes to the retargeting.",
+    "singleChange": "Withhold the ball sensor update at 482 only while keeping the runner and the rest of the scene intact.",
+    "command": "node \"$C/omit.mjs\" ball",
+    "inputs": "round2.md and the same real 2201 observation history. Replay stock and masked decisions with the recorded world.",
+    "outcome": {
+      "isolated": true,
+      "maskedBallAgeSeconds": 0.4,
+      "metres": [
+        3.51442347157711,
+        0.3002405418250339,
+        0
+      ],
+      "facingRadians": [
+        0.5047540590463966,
+        0.005874822023321347,
+        0
+      ],
+      "source": "omit-ball.json"
+    },
+    "feedback": "A real decision difference lasts two ticks. Missing this sight still yields a chase from memory, which could be physically faster. Neither the new defensive label nor the size of the retarget proves better closing.",
+    "decision": "Separate the direct contribution of one ball update from execution relative to holding the request.",
+    "nextChange": "Run the actual motor with matched incoming gait, recorded neighbours and the same ball. Test stand, held movement, a false label and the missing update.",
+    "recorded": "2026-12-22 09:37:07 UTC"
+  },
+  {
+    "round": 4,
+    "hypothesis": "The private ball update improves physical closing as well as changing the request.",
+    "singleChange": "Apply the matched factual and alternative movement requests to the warmed motor against identical recorded ball and other bodies.",
+    "command": "node \"$C/body.mjs\"",
+    "inputs": "round4.md. 2201 at 482 until next strike. Phase 2.5276821007831267, right plant coded 1, no swing.",
+    "outcome": {
+      "entries": {
+        "actual": 485,
+        "held": 487,
+        "stopped": 498,
+        "omitted": 485,
+        "stationarySpot": null
+      },
+      "halfSecondMetres": {
+        "vsHeld": 1.298276142117376,
+        "vsStopped": 1.3400232244460089,
+        "vsOmitted": -0.06445410027343268,
+        "bodySeparationVsOmission": 0.11335336708513617
+      },
+      "source": "body.json"
+    },
+    "feedback": "The matched stock request sequence helps relative to continuing support, but missing the ball update actually closes slightly better. Even the commanded stop eventually gets inside the radius. A renamed hold reproduced the held path exactly and replay matched every body sample.",
+    "decision": "Separate execution relative to prior from benefit of this particular observation. Reject standalone distance credit.",
+    "nextChange": "Allow feedback for the focal request and single sight interventions. Audit whether the ball, a touch or possession actually changed.",
+    "recorded": "2026-12-22 09:38:08 UTC"
+  },
+  {
+    "round": 5,
+    "hypothesis": "The isolated movement contrast predicts a football consequence when play continues.",
+    "singleChange": "Let the same match run freely after each single intervention, with all other players and contacts active.",
+    "command": "node \"$C/free.mjs\"",
+    "inputs": "round5.md, 2201 home-6, first fresh post-loss cue 482 through tick 539.",
+    "outcome": {
+      "entryTicks": [
+        485,
+        487,
+        533,
+        485
+      ],
+      "minimumGapMetres": [
+        1.3521961169327326,
+        4.922873748738677,
+        4.923450438980021,
+        1.3459450095004717
+      ],
+      "runnerTouches": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "firstBallChange": 519,
+      "firstEventChange": 519,
+      "firstBodyChange": 483,
+      "source": "free.json"
+    },
+    "feedback": "The held command meets the old time rule, with much worse eventual proximity. No runner touch or regain. The stand arm enters at 533 instead of recorded-world tick 498, so the recorded-world late entry cannot be treated as an outcome. The carrier advanced even farther in stock than with frozen support.",
+    "decision": "Keep free and fixed-world results separate. Check for interaction contamination when the physical worlds diverge.",
+    "nextChange": "Find the first stand discrepancy, check whether an interaction precedes it, then audit closures and alternate lanes over the development series.",
+    "recorded": "2026-12-22 09:39:17 UTC"
+  },
+  {
+    "round": 6,
+    "hypothesis": "A stationary command can look like effective closing if the fixed-world neighbours push the runner.",
+    "singleChange": "Check the same stop command with live neighbours against the recorded-neighbour arm step by step.",
+    "command": "node \"$C/push.mjs\"",
+    "inputs": "round6.md. 2201 home-6 at 482..504. The ball is byte-identical throughout.",
+    "outcome": {
+      "firstDifference": 496,
+      "deltaM": 0.09220871332203949,
+      "nearest": "away-8",
+      "tick498FreeGap": 5.1244899522786564,
+      "tick498FixedGap": 4.9811983719911215,
+      "tick498FreeSpeed": 0,
+      "tick498FixedBodyGap": 0.6386796983155647,
+      "source": "push.json"
+    },
+    "feedback": "A stopped body on the recorded tape encounters away-8 while the live runner remains over 1 m from that player. Reimposing another player's recorded path can force a displacement.",
+    "decision": "Check a single-body replay for each branch and flag the first divergence. Do not credit contact-dependent movement as clean response.",
+    "nextChange": "Audit all historical losses, a secondary defender and actual observed releases, including missing cues, eligibility, timing, early play and separate geometric channels.",
+    "recorded": "2026-12-22 09:40:57 UTC"
+  },
+  {
+    "round": 7,
+    "hypothesis": "The first losing teammate usually has one clean half second for a response to a clear private loss.",
+    "singleChange": "Replace the anchor selection with the whole historical loss population, keeping initial conditions and selection fixed. Inspect the second defender separately.",
+    "command": "node \"$C/exposure.mjs\"",
+    "inputs": "round7.md. 2201-2205, 83167 at 60 s. Both roles on each of the 29 losses.",
+    "outcome": {
+      "digestsMatched": 6,
+      "originalResponsesMatched": 29,
+      "primary": {
+        "clear": 25,
+        "early": 26,
+        "facing": 18,
+        "travelling": 4,
+        "full": 14,
+        "possibleLane": 8,
+        "seenPass": 15
+      },
+      "secondary": {
+        "clear": 24,
+        "early": 24,
+        "facing": 13,
+        "travelling": 3,
+        "full": 13,
+        "possibleLane": 9,
+        "seenPass": 14
+      },
+      "passIncidents": 16,
+      "source": "exposure.json"
+    },
+    "feedback": "Less than half of first defenders have a complete post-loss interval. Seeing the ball and carrying motion are different. One candidate second defender lacks a fresh opponent, while eight cases across roles lack a clear joint cue.",
+    "decision": "Do not replace missing cases by the next convenient observation or a different runner. Keep the pass, early and settled clocks distinct.",
+    "nextChange": "Apply the predeclared causal chain to the selected population and challenge lane, chance, contact and delayed-entry logic.",
+    "recorded": "2026-12-22 09:42:44 UTC"
+  },
+  {
+    "round": 8,
+    "hypothesis": "A matched change in geometry identifies a defender reacting to lost possession.",
+    "singleChange": "Score the frozen exposure list through the issued request, isolated motor, body interaction and geometric contrasts.",
+    "command": "node \"$K/cover.ts\" development (first development version, reported in first-dev.json)",
+    "inputs": "round7.md and scoring-notes.md. All 29 settled losses, both runners, with separate early, settled and release clocks.",
+    "outcome": {
+      "primary": {
+        "requests": 6,
+        "body": 2,
+        "protected": 1,
+        "directClosing": 0
+      },
+      "secondary": {
+        "requests": 5,
+        "body": 3,
+        "directClosing": 1
+      },
+      "newScreens": 0,
+      "passExample": "2205 away-10 at 1183",
+      "source": "first-dev.json and r8-cases.txt"
+    },
+    "feedback": "The one direct post-loss advantage is away-11 in 2205, 0.311 m closer after the update but still 7.738 m away with a continuing support request. It need not represent a response to losing possession. The two full-window request-only cases have no 2 cm body effect. No new screen met the criterion, so sensitivity needs an independent positive control.",
+    "decision": "Do not promote a geometric response to a loss-specific claim.",
+    "nextChange": "Change only the perceived allegiance of the fresh opposing carrier on the indicated tick, preserving geometry and witnesses, to falsify that interpretation. Keep this artificial attribution test apart from raw outcomes.",
+    "recorded": "2026-12-22 09:46:25 UTC"
+  },
+  {
+    "round": 9,
+    "hypothesis": "The second defender moved only because the ball location changed, irrespective of who appeared to have it.",
+    "singleChange": "Present the very same observed rival as a teammate at the cue only, verify all other belief fields and use the identical 120 Hz motor.",
+    "command": "node \"$C/shirt.mjs\"",
+    "inputs": "round9.md. Artificial private affiliation control only. 2205 away-11 at 888 and 2201 home-6 at 482.",
+    "outcome": {
+      "away11": {
+        "firstTargetDifference": 0.8323887760772195,
+        "secondTargetDifference": 5.462345509070296,
+        "firstSeparationTick": 890,
+        "halfSecondGain": 0.7184759278154642
+      },
+      "home6": {
+        "firstTargetDifference": 7.340818205191789,
+        "firstSeparationTick": 484,
+        "halfSecondGain": 0.19725635976712264
+      },
+      "source": "shirt.json"
+    },
+    "feedback": "Both responses depend on which side the observed carrier belongs to in this controlled contrast. Away-11's label is still support at 888, then press one tick later. This defeats both a label-only test and a claim that the update means nothing. Neither result proves a prevented pass.",
+    "decision": "Retain affiliation sensitivity as a labelled falsification control, never as an observation from natural play or an automatic gate.",
+    "nextChange": "Test actual motor sensitivity to a useful lateral screen outside 5 m, no movement, chance proximity and correct prior positioning. Keep true passages separate.",
+    "recorded": "2026-12-22 09:47:47 UTC"
+  },
+  {
+    "round": 10,
+    "hypothesis": "A defender can provide useful measured cover without going within 5 m of the ball.",
+    "singleChange": "Present only a lateral forward passing lane to the stock decision and motor, then mirror it. Test an already occupied lane separately.",
+    "command": "node \"$C/lab.mjs\"",
+    "inputs": "round10.md, constructed five-person private scene with stationary carrier, one moving defender, both directions, two offsets.",
+    "outcome": {
+      "newScreenBothEnds": true,
+      "alreadyInStripFalsePasses": 0,
+      "minimumBallGap": 6.0235937874223655,
+      "finalLaneGap": 0.5326181708065556,
+      "improvementOverHold": 0.3673818291934444,
+      "improvementOverMiss": 0.0206961917957027,
+      "source": "lab.json"
+    },
+    "feedback": "The same decision and motor move laterally and the metric detects an eligible new screen outside 5 m. The omission contrast exceeds 0.02 m by only 0.000696 m. No real pass or recovery was established.",
+    "decision": "Retain a separate screen measure but treat it as threshold-sensitive geometry.",
+    "nextChange": "Vary initial offset without moving either cutoff, including the already protected case. Require a matched early advantage on a real pre-loss window, separate from the subsequent cue.",
+    "recorded": "2026-12-22 09:49:08 UTC"
+  },
+  {
+    "round": 11,
+    "hypothesis": "The controlled lane response is stable across modest offset changes, and an early advantage identifies response onset.",
+    "singleChange": "Move the initial defender offset by 0.15 m either way. As a separate timing check trace the first complete early advantage per rank without changing the match.",
+    "command": "bash \"$C/sensitivity.sh\" and node \"$C/early.mjs\"",
+    "inputs": "round11.md. Same isolated setup at 0.75 m and 1.05 m, mirrored. First qualifying historical early improvements.",
+    "outcome": {
+      "offsets": [
+        {
+          "start": 0.75,
+          "end": 0.4994124682274213,
+          "vsMiss": 0.01282659559440652
+        },
+        {
+          "start": 1.05,
+          "end": 0.5719482624339834,
+          "vsMiss": 0.02999348365625132
+        }
+      ],
+      "early": [
+        {
+          "runner": "away-9",
+          "end": 10.65,
+          "loss": 10.9,
+          "vsHeld": 0.3210050603548049
+        },
+        {
+          "runner": "away-7",
+          "end": 39.35,
+          "loss": 39.575,
+          "vsHeld": 0.6058853205815993
+        }
+      ],
+      "ongoing": 2,
+      "source": "offsets.json and early.json"
+    },
+    "feedback": "Both adjacent starts lose single-cue screen credit on both ends, for different reasons. The earlier 0.75 m start enters but gains just 0.0128 m over omission. Both first early advantages were already under way on the prior sample, so reaction onset is unknown.",
+    "decision": "Keep distances and sensitivity visible and flag ongoing evidence, including possible correct anticipation. Do not infer early onset by clipping.",
+    "nextChange": "Send stand, hold, relabelled hold and a missed sight through the same score as the real 2201 runner. Check counterexamples, release reaction and recovery timing with focused tests.",
+    "recorded": "2026-12-22 09:50:39 UTC"
+  },
+  {
+    "round": 12,
+    "hypothesis": "The full scorer should reject the held, renamed and stand commands and refuse a different cue even when entry time looks fine.",
+    "singleChange": "Route the same measured and shadow decisions through each negative delivery policy on its own free 11v11 replay. Keep stock physical and cognitive rules.",
+    "command": "node \"$K/cover.ts\" controls and node \"$C/controls-read.mjs\" \"$C/negative-1.json\"",
+    "inputs": "round12.md. First at-risk exposure with a clear observation in the first development fixture. The 2201 home-6 cue was selected.",
+    "outcome": {
+      "entryTicks": [
+        485,
+        487,
+        487,
+        533,
+        485
+      ],
+      "oldEventPass": [
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "newRetained": [
+        true,
+        false,
+        false,
+        false,
+        null
+      ],
+      "newCueTicks": [
+        482,
+        482,
+        482,
+        482,
+        483
+      ],
+      "source": "negative-1.json"
+    },
+    "feedback": "The three imposed non-responses have zero new movement credit, even if the brain internally decided to press. The one omitted update still enters in time but has no matched cue at 482. Full gait comparison identifies the neighbour effect on the recorded stand at completed step 2971. The first type check exposed ambiguous cosmetic Player array inference. Using exact incoming Runner values fixed it, with the second strict check clean.",
+    "decision": "Keep event-specific timing as well as causal safeguards. Do not convert a missing match to a loss or success.",
+    "nextChange": "Check the controls under strict focused tests and require a changed pass, inherited momentum, a useful lateral screen and the time boundary to be observed, then freeze.",
+    "recorded": "2026-12-22 09:52:17 UTC"
+  },
+  {
+    "round": 13,
+    "hypothesis": "The event gate already prevents a later change in body motion from explaining an earlier arrival.",
+    "singleChange": "Move either measured prior-body divergence or the revision tick to or after the actual entry while keeping all other inputs fixed.",
+    "command": "node \"$C/temporal.mjs\" (expected initial failure)",
+    "inputs": "round13.md, temporal-only alterations of the 2201 stock entry. These are scorer adversaries, not additional matches.",
+    "outcome": {
+      "stock": true,
+      "afterEntry": true,
+      "lateRequest": true,
+      "source": "temporal-red.json"
+    },
+    "feedback": "The half-second endpoint alone accepted both backwards attributions. The old crossing diagnostic still describes the event correctly.",
+    "decision": "Add explicit temporal precedence for new entries. Do not infer that reaching 5 m required a later response.",
+    "nextChange": "Require the active revision before an achieved change by the original entry. Preserve missing, clipped and affected pairs as distinct non-passing cases. Check orientation and velocity alongside position.",
+    "recorded": "2026-12-22 09:54:42 UTC"
+  },
+  {
+    "round": 14,
+    "hypothesis": "A timed requirement removes backwards attribution without losing the matched 2201 recovery.",
+    "singleChange": "Require the first active revision before a measured divergence from holding, and body divergence by the actual first entry.",
+    "command": "node \"$C/temporal.mjs\" and node \"$C/orientation.mjs\"",
+    "inputs": "round13.md. Factual and two displaced timestamps, then peak sensitivity on both complete historical request-only outcomes.",
+    "outcome": {
+      "stock": true,
+      "afterEntry": false,
+      "lateRequest": false,
+      "peakMetres": [
+        0.00012049326565016132,
+        0.002478317893203688
+      ],
+      "peakVelocityMps": [
+        0.0014924643929362432,
+        0.011862980267544758
+      ],
+      "peakFacingRadians": [
+        0.0004312708636518003,
+        0
+      ],
+      "source": "temporal-green.json and orientation.json"
+    },
+    "feedback": "The inverted timings fail. Both actual historical changes stayed below all declared position, velocity and orientation tolerances. This means unresolved movement, not mathematically identical tracks.",
+    "decision": "Keep temporal order and report peak yaw, speed-vector separation and positional contrast. Do not ignore a turn just because a route barely moved.",
+    "nextChange": "Finalize the comparison, preserve incomplete pairs explicitly and verify deterministic restoration and a changed-state adversary.",
+    "recorded": "2026-12-22 09:55:33 UTC"
+  },
+  {
+    "round": 15,
+    "hypothesis": "A headline improvement can still hide a lost protected recovery in the old aggregate.",
+    "singleChange": "On a synthetic quiet-improved copy of the verified development report, substitute one real negative event at a time. Separately perturb matching and censoring.",
+    "command": "node \"$K/cover.ts\" development, node \"$K/cover.ts\" controls, node \"$C/stress.mjs\"",
+    "inputs": "round15.md. All four original diagnostic modules and six saved development openings were verified. Artificial quiet improvement is report-only.",
+    "outcome": {
+      "originalScoreMatches": 6,
+      "matchedSightings": 49,
+      "required": 1,
+      "oldAggregateHeld": true,
+      "oldAggregateRelabelled": true,
+      "augmentedHeld": "reject",
+      "augmentedRelabelled": "reject",
+      "standing": "reject",
+      "missedUpdate": "inconclusive",
+      "delayFour": "retained",
+      "delayFive": "reject",
+      "source": "stress.json"
+    },
+    "feedback": "A 0.10 s matched delay still meets the old time bound and the improved headline masks the lost response. Both bad arms now fail. Changing only time, motion, incoming gait or the seen threat prevents attribution. Censored or missing records never count as success. Only one historical entry is sufficiently informative for the narrow timing guard.",
+    "decision": "Use the repaired instrument as an additional rejection and attribution screen only.",
+    "nextChange": "Freeze code, fixtures, selection and thresholds before opening the four new team 8 development starts. Retain all losses and matched or missing evidence.",
+    "recorded": "2026-12-22 09:57:02 UTC"
+  },
+  {
+    "round": "16a-frozen-compact",
+    "hypothesis": "The fixed instrument can isolate a reaction on brand new starts even if first entries are sparse.",
+    "singleChange": "Use the four reserved team 8 development starts with compact away instructions, running each in both orientations under the frozen score.",
+    "command": "bash \"$C/challenge.sh\" compact study",
+    "inputs": "challenge.md, freeze.log and plans.sha256, frozen at 09:58:38 UTC. Starts 9858200..9858203.",
+    "outcome": {
+      "seeds": 4,
+      "runs": 8,
+      "oldLosses": 43,
+      "oldChances": 15,
+      "oldAssisted": 3,
+      "seenPrimary": 37,
+      "completePrimary": 18,
+      "primaryCueHelped": 2,
+      "protectedEntries": 0,
+      "source": "compact.json"
+    },
+    "feedback": "Two first-runner geometry improvements but no new protected 5 m recovery. The fixed clock has insufficient evidence for acceptance here.",
+    "decision": "No tuning or inference of safety from an empty protected group.",
+    "nextChange": "Continue the prespecified second opponent and independent short free branches, keeping the selection rule fixed.",
+    "recorded": "2026-12-22 09:59:05 UTC"
+  },
+  {
+    "round": "16b-frozen-advanced",
+    "hypothesis": "Changing the away plan could expose a different response profile on the same openings.",
+    "singleChange": "Switch only the prespecified away plan and keep the same starts, clocks and orientations.",
+    "command": "bash \"$C/challenge.sh\" advanced study",
+    "inputs": "Same frozen inputs as 16a with line +5 m, press 0.95.",
+    "outcome": {
+      "seeds": 4,
+      "runs": 8,
+      "oldLosses": 43,
+      "oldChances": 18,
+      "oldAssisted": 7,
+      "seenPrimary": 33,
+      "completePrimary": 15,
+      "primaryCueHelped": 0,
+      "earlyPrimaryCueHelped": 2,
+      "protectedEntries": 0,
+      "source": "advanced.json"
+    },
+    "feedback": "The old diagnostic identified seven assisted entries. No full, ordered protected post-cue entry survived the controls. Two early responses improved the measured distance. No standalone acceptance evidence.",
+    "decision": "Retain the failed transfer and early evidence. Do not expand the sample based on the result.",
+    "nextChange": "Contrast the original runner's identical state with a held command and a single missed sight on the predeclared first real opportunity per opening.",
+    "recorded": "2026-12-22 09:59:16 UTC"
+  },
+  {
+    "round": "17-free-play",
+    "hypothesis": "An earlier five-metre entry can coexist with a worse actual outcome, including when the previous movement request already aimed toward the threat.",
+    "singleChange": "Let the game respond to the held previous request or one skipped update in separate branches, keeping all pre-cue state fixed.",
+    "command": "bash \"$C/challenge.sh\" compact free and advanced free, then node \"$C/summary.mjs\" and node \"$C/timing-audit.mjs\"",
+    "inputs": "Frozen first eligible rank-one joint sight in each of the 16 new openings. No selection using entry, direction or outcome.",
+    "outcome": {
+      "eligible": [
+        6,
+        5
+      ],
+      "none": [
+        2,
+        3
+      ],
+      "holdBallChanges": [
+        4,
+        4
+      ],
+      "omissionBallChanges": [
+        1,
+        1
+      ],
+      "advancedHeldEntriesGained": 1,
+      "advancedHeldEntriesLost": 1,
+      "compactReversed9858203": {
+        "id": "away-9",
+        "loss": 16.75,
+        "entry": [
+          357,
+          346
+        ],
+        "minGapMetres": [
+          0.637,
+          2.872
+        ],
+        "runnerTouch": [
+          18.558,
+          null
+        ],
+        "regain": [
+          18.758,
+          null
+        ]
+      },
+      "truncatedNonEntries": 7,
+      "source": "summary.json, compact-free.json, advanced-free.json, timing-audit.json and timing-audit.log"
+    },
+    "feedback": "On the reversed compact play a held prior press entered 0.55 s earlier but lost the recorded touch and regain. It is not a matched required recovery. Seven branches had a fractional 3 s horizon, no early stop and an erroneous truncated label. The explicit clock audit failed 7 versus 0.",
+    "decision": "Keep the original measurement and challenge sealed as run. Do not use truncated non-entry counts as misses without verification.",
+    "nextChange": "Archive exact frozen source then correct follow-up only, without changing selection, the 3 s window or scoring thresholds. Recheck all 22 alternatives.",
+    "recorded": "2026-12-22 10:05:49 UTC"
+  },
+  {
+    "round": "18-proof-of-follow-up",
+    "hypothesis": "Recording through a fractional horizon, while scoring only on or before it, will fix seven censoring labels without changing any football result.",
+    "singleChange": "Acquire proof through the boundary in free.ts and keep exact event time distinct from the last scorable position. No other measurement changes.",
+    "command": "node --test --test-concurrency=1 \"$K/causal.test.ts\", bash \"$C/types.sh\", python3 \"$C/pack.py\" final, node \"$C/recheck.mjs\"",
+    "inputs": "round18.md, all originally selected opportunities from the two locked panels, restored patch. Same prefixes and two interventions per runner.",
+    "outcome": {
+      "selected": 11,
+      "alternatives": 22,
+      "correctedToMiss": 7,
+      "unexpectedDifferences": 0,
+      "tests": 6,
+      "strictTypes": "pass",
+      "source": "verified/clock-audit.json, verified/compact-free.json, verified/advanced-free.json, recheck.log, pack.json"
+    },
+    "feedback": "All seven discrepancies were an incomplete recording. No entry tick, football outcome, command, private observation or other label changed. The early-arrival counterexample survived.",
+    "decision": "Keep both frozen and corrected reports, use only corrected follow-up to describe branch misses. No post-challenge threshold or gate change.",
+    "nextChange": "Regenerate development on the restored scorer, compare every field except the fingerprint and verify the candidate command on unchanged stock.",
+    "recorded": "2026-12-22 10:08:11 UTC"
+  },
+  {
+    "round": "19-verification",
+    "hypothesis": "The repaired replay clock leaves the frozen scorer's development findings, controls and stress cases unchanged.",
+    "singleChange": "Run the clean patch reconstruction as an external scorer on stock and audit all fields and lost opportunities.",
+    "command": "bash \"$C/score.sh\" \"$PWD\" \"$C/verified\", bash \"$C/repeat.sh\", node \"$C/gaps.mjs\" with the slot limiter",
+    "inputs": "Six stock development openings as before, no changed motor. Descriptive analysis of the frozen challenge.",
+    "outcome": {
+      "allOtherFieldsEqual": true,
+      "controlsAndStressEqual": true,
+      "matchedCurrent": 49,
+      "unmatched": 0,
+      "protected": 1,
+      "stockImprovement": false,
+      "expectedStatus": 1,
+      "mixedVersionsRefused": true,
+      "challengeAtRisk": 33,
+      "jointSight": 24,
+      "isolatedComplete": 10,
+      "cutAtStrike": 14,
+      "protectedNew": 0,
+      "source": "verified/readout.json, verified/gaps.json, verified/score.log, verified/compare.json"
+    },
+    "feedback": "The original aggregate still requires better quiet runs. Nine at-risk opportunities never had a usable cue and fourteen were cut short by a strike after sight. Neither new opponent supplies a protected entry. The two current-turn gains were already inside five metres on opposite ends of the same opening.",
+    "decision": "Use for causal diagnosis and rejection only. The available evidence cannot establish controller safety.",
+    "nextChange": "Before a controller test, preregister a separate development sample of complete matched losses, retain the interrupted denominator and evaluate the subsequent pass on its own clock.",
+    "recorded": "2026-12-22 10:10:30 UTC"
+  }
+]

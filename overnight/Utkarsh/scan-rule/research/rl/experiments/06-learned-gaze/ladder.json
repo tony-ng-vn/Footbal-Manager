@@ -1,0 +1,536 @@
+{
+ "experiment": "06-learned-gaze",
+ "title": "Learned gaze: Elo by PPO update",
+ "env": "3v3",
+ "xLabel": "PPO update",
+ "anchor": {
+  "id": "torso",
+  "elo": 1000
+ },
+ "mode": "anchored",
+ "seconds": 60,
+ "seeds": {
+  "first": 650001000,
+  "last": 650001031,
+  "count": 32
+ },
+ "games": 2496,
+ "simulatedMinutes": 2496,
+ "entries": [
+  {
+   "id": "torso",
+   "label": "Torso vision (baseline)",
+   "kind": "baseline",
+   "step": 0,
+   "elo": 1000,
+   "lo": 1000,
+   "hi": 1000,
+   "games": 896,
+   "wins": 182,
+   "draws": 423,
+   "losses": 291,
+   "gf": 345,
+   "ga": 495,
+   "spec": "specs/baseline.json"
+  },
+  {
+   "id": "track-ball",
+   "label": "Ball tracking",
+   "kind": "opponent",
+   "step": 0,
+   "elo": 1036.8,
+   "lo": 1017.2,
+   "hi": 1055.9,
+   "games": 896,
+   "wins": 235,
+   "draws": 419,
+   "losses": 242,
+   "gf": 406,
+   "ga": 413,
+   "spec": "specs/track-ball.json"
+  },
+  {
+   "id": "perfect-vision",
+   "label": "Perfect vision (research ceiling, not playable)",
+   "kind": "opponent",
+   "step": 0,
+   "elo": 1007.9,
+   "lo": 983.1,
+   "hi": 1032.9,
+   "games": 896,
+   "wins": 213,
+   "draws": 384,
+   "losses": 299,
+   "gf": 330,
+   "ga": 447,
+   "spec": "specs/perfect.json"
+  },
+  {
+   "id": "r1-004",
+   "label": "Update 4",
+   "kind": "checkpoint",
+   "step": 4,
+   "elo": 991.3,
+   "lo": 961.6,
+   "hi": 1021.5,
+   "games": 192,
+   "wins": 44,
+   "draws": 91,
+   "losses": 57,
+   "gf": 88,
+   "ga": 98,
+   "spec": "specs/r1-004.json"
+  },
+  {
+   "id": "r1-008",
+   "label": "Update 8",
+   "kind": "checkpoint",
+   "step": 8,
+   "elo": 1049.2,
+   "lo": 1013,
+   "hi": 1090.1,
+   "games": 192,
+   "wins": 67,
+   "draws": 77,
+   "losses": 48,
+   "gf": 104,
+   "ga": 73,
+   "spec": "specs/r1-008.json"
+  },
+  {
+   "id": "r1-012",
+   "label": "Update 12",
+   "kind": "checkpoint",
+   "step": 12,
+   "elo": 1112.9,
+   "lo": 1065.2,
+   "hi": 1158.6,
+   "games": 192,
+   "wins": 79,
+   "draws": 87,
+   "losses": 26,
+   "gf": 115,
+   "ga": 53,
+   "spec": "specs/r1-012.json"
+  },
+  {
+   "id": "r1-016",
+   "label": "Update 16 (frozen)",
+   "kind": "final",
+   "step": 16,
+   "elo": 1084.3,
+   "lo": 1046.2,
+   "hi": 1122.2,
+   "games": 192,
+   "wins": 73,
+   "draws": 84,
+   "losses": 35,
+   "gf": 111,
+   "ga": 66,
+   "spec": "specs/r1-016.json"
+  },
+  {
+   "id": "r1-020",
+   "label": "Update 20",
+   "kind": "checkpoint",
+   "step": 20,
+   "elo": 1088,
+   "lo": 1051.1,
+   "hi": 1127.2,
+   "games": 192,
+   "wins": 69,
+   "draws": 94,
+   "losses": 29,
+   "gf": 113,
+   "ga": 58,
+   "spec": "specs/r1-020.json"
+  },
+  {
+   "id": "r1-024",
+   "label": "Update 24",
+   "kind": "checkpoint",
+   "step": 24,
+   "elo": 1086.1,
+   "lo": 1049.7,
+   "hi": 1123,
+   "games": 192,
+   "wins": 69,
+   "draws": 93,
+   "losses": 30,
+   "gf": 113,
+   "ga": 59,
+   "spec": "specs/r1-024.json"
+  },
+  {
+   "id": "r2-004",
+   "label": "Update 28, goals only",
+   "kind": "checkpoint",
+   "step": 28,
+   "elo": 1014.8,
+   "lo": 982.8,
+   "hi": 1043.7,
+   "games": 192,
+   "wins": 53,
+   "draws": 86,
+   "losses": 53,
+   "gf": 97,
+   "ga": 91,
+   "spec": "specs/r2-004.json"
+  },
+  {
+   "id": "r2-008",
+   "label": "Update 32, goals only",
+   "kind": "checkpoint",
+   "step": 32,
+   "elo": 1034.7,
+   "lo": 997.7,
+   "hi": 1068.4,
+   "games": 192,
+   "wins": 55,
+   "draws": 93,
+   "losses": 44,
+   "gf": 97,
+   "ga": 87,
+   "spec": "specs/r2-008.json"
+  },
+  {
+   "id": "r2-012",
+   "label": "Update 36, goals only",
+   "kind": "checkpoint",
+   "step": 36,
+   "elo": 1009.4,
+   "lo": 977,
+   "hi": 1044.1,
+   "games": 192,
+   "wins": 49,
+   "draws": 91,
+   "losses": 52,
+   "gf": 80,
+   "ga": 80,
+   "spec": "specs/r2-012.json"
+  },
+  {
+   "id": "r2-016",
+   "label": "Update 40, goals only",
+   "kind": "checkpoint",
+   "step": 40,
+   "elo": 1032.9,
+   "lo": 997,
+   "hi": 1070,
+   "games": 192,
+   "wins": 59,
+   "draws": 84,
+   "losses": 49,
+   "gf": 88,
+   "ga": 75,
+   "spec": "specs/r2-016.json"
+  },
+  {
+   "id": "r2-020",
+   "label": "Update 44, goals only",
+   "kind": "checkpoint",
+   "step": 44,
+   "elo": 1013,
+   "lo": 971.8,
+   "hi": 1055.2,
+   "games": 192,
+   "wins": 54,
+   "draws": 83,
+   "losses": 55,
+   "gf": 84,
+   "ga": 87,
+   "spec": "specs/r2-020.json"
+  },
+  {
+   "id": "r2-024",
+   "label": "Update 48, goals only",
+   "kind": "checkpoint",
+   "step": 48,
+   "elo": 1031.1,
+   "lo": 993.4,
+   "hi": 1072.5,
+   "games": 192,
+   "wins": 61,
+   "draws": 79,
+   "losses": 52,
+   "gf": 86,
+   "ga": 75,
+   "spec": "specs/r2-024.json"
+  }
+ ],
+ "pairs": [
+  {
+   "a": "torso",
+   "b": "track-ball",
+   "wins": 17,
+   "draws": 29,
+   "losses": 18
+  },
+  {
+   "a": "torso",
+   "b": "perfect-vision",
+   "wins": 17,
+   "draws": 29,
+   "losses": 18
+  },
+  {
+   "a": "torso",
+   "b": "r1-004",
+   "wins": 17,
+   "draws": 30,
+   "losses": 17
+  },
+  {
+   "a": "torso",
+   "b": "r1-008",
+   "wins": 12,
+   "draws": 27,
+   "losses": 25
+  },
+  {
+   "a": "torso",
+   "b": "r1-012",
+   "wins": 8,
+   "draws": 31,
+   "losses": 25
+  },
+  {
+   "a": "torso",
+   "b": "r1-016",
+   "wins": 11,
+   "draws": 30,
+   "losses": 23
+  },
+  {
+   "a": "torso",
+   "b": "r1-020",
+   "wins": 5,
+   "draws": 35,
+   "losses": 24
+  },
+  {
+   "a": "torso",
+   "b": "r1-024",
+   "wins": 5,
+   "draws": 35,
+   "losses": 24
+  },
+  {
+   "a": "torso",
+   "b": "r2-004",
+   "wins": 18,
+   "draws": 26,
+   "losses": 20
+  },
+  {
+   "a": "torso",
+   "b": "r2-008",
+   "wins": 11,
+   "draws": 32,
+   "losses": 21
+  },
+  {
+   "a": "torso",
+   "b": "r2-012",
+   "wins": 13,
+   "draws": 32,
+   "losses": 19
+  },
+  {
+   "a": "torso",
+   "b": "r2-016",
+   "wins": 14,
+   "draws": 29,
+   "losses": 21
+  },
+  {
+   "a": "torso",
+   "b": "r2-020",
+   "wins": 19,
+   "draws": 27,
+   "losses": 18
+  },
+  {
+   "a": "torso",
+   "b": "r2-024",
+   "wins": 15,
+   "draws": 31,
+   "losses": 18
+  },
+  {
+   "a": "track-ball",
+   "b": "perfect-vision",
+   "wins": 19,
+   "draws": 34,
+   "losses": 11
+  },
+  {
+   "a": "track-ball",
+   "b": "r1-004",
+   "wins": 17,
+   "draws": 35,
+   "losses": 12
+  },
+  {
+   "a": "track-ball",
+   "b": "r1-008",
+   "wins": 19,
+   "draws": 27,
+   "losses": 18
+  },
+  {
+   "a": "track-ball",
+   "b": "r1-012",
+   "wins": 9,
+   "draws": 28,
+   "losses": 27
+  },
+  {
+   "a": "track-ball",
+   "b": "r1-016",
+   "wins": 12,
+   "draws": 33,
+   "losses": 19
+  },
+  {
+   "a": "track-ball",
+   "b": "r1-020",
+   "wins": 14,
+   "draws": 33,
+   "losses": 17
+  },
+  {
+   "a": "track-ball",
+   "b": "r1-024",
+   "wins": 14,
+   "draws": 33,
+   "losses": 17
+  },
+  {
+   "a": "track-ball",
+   "b": "r2-004",
+   "wins": 18,
+   "draws": 33,
+   "losses": 13
+  },
+  {
+   "a": "track-ball",
+   "b": "r2-008",
+   "wins": 14,
+   "draws": 30,
+   "losses": 20
+  },
+  {
+   "a": "track-ball",
+   "b": "r2-012",
+   "wins": 23,
+   "draws": 28,
+   "losses": 13
+  },
+  {
+   "a": "track-ball",
+   "b": "r2-016",
+   "wins": 19,
+   "draws": 27,
+   "losses": 18
+  },
+  {
+   "a": "track-ball",
+   "b": "r2-020",
+   "wins": 19,
+   "draws": 28,
+   "losses": 17
+  },
+  {
+   "a": "track-ball",
+   "b": "r2-024",
+   "wins": 20,
+   "draws": 21,
+   "losses": 23
+  },
+  {
+   "a": "perfect-vision",
+   "b": "r1-004",
+   "wins": 23,
+   "draws": 26,
+   "losses": 15
+  },
+  {
+   "a": "perfect-vision",
+   "b": "r1-008",
+   "wins": 17,
+   "draws": 23,
+   "losses": 24
+  },
+  {
+   "a": "perfect-vision",
+   "b": "r1-012",
+   "wins": 9,
+   "draws": 28,
+   "losses": 27
+  },
+  {
+   "a": "perfect-vision",
+   "b": "r1-016",
+   "wins": 12,
+   "draws": 21,
+   "losses": 31
+  },
+  {
+   "a": "perfect-vision",
+   "b": "r1-020",
+   "wins": 10,
+   "draws": 26,
+   "losses": 28
+  },
+  {
+   "a": "perfect-vision",
+   "b": "r1-024",
+   "wins": 11,
+   "draws": 25,
+   "losses": 28
+  },
+  {
+   "a": "perfect-vision",
+   "b": "r2-004",
+   "wins": 17,
+   "draws": 27,
+   "losses": 20
+  },
+  {
+   "a": "perfect-vision",
+   "b": "r2-008",
+   "wins": 19,
+   "draws": 31,
+   "losses": 14
+  },
+  {
+   "a": "perfect-vision",
+   "b": "r2-012",
+   "wins": 16,
+   "draws": 31,
+   "losses": 17
+  },
+  {
+   "a": "perfect-vision",
+   "b": "r2-016",
+   "wins": 16,
+   "draws": 28,
+   "losses": 20
+  },
+  {
+   "a": "perfect-vision",
+   "b": "r2-020",
+   "wins": 17,
+   "draws": 28,
+   "losses": 19
+  },
+  {
+   "a": "perfect-vision",
+   "b": "r2-024",
+   "wins": 17,
+   "draws": 27,
+   "losses": 20
+  }
+ ]
+}

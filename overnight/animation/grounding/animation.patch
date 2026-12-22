@@ -1,0 +1,1345 @@
+diff --git a/src/body/animation.ts b/src/body/animation.ts
+index 7c3210c..60a6d67 100644
+--- a/src/body/animation.ts
++++ b/src/body/animation.ts
+@@ -43,14 +43,19 @@ function aim(bone: Bone, child: Bone, goal: Vector3) {
+ 
+ // Two-link IK in world space. Retain the captured bend plane and the foot
+ // orientation, including heel strike and toe roll. No changes to the root.
+-function reach(joints: Record<string,Bone>, side: Side, goal: Vector3, yaw: number, swing: number, guard: number) {
++function reach(joints: Record<string,Bone>, side: Side, goal: Vector3, yaw: number, swing: number,
++  guard: number, crouch: number) {
+   const hip = joints[side+'UpLeg'], knee = joints[side+'Leg'], foot = joints[side+'Foot']
+-  if (!yaw && c.setFromMatrixPosition(foot.matrixWorld).distanceToSquared(goal)<1e-9) return
++  const aligned = !yaw && c.setFromMatrixPosition(foot.matrixWorld).addScaledVector(Y,crouch).distanceToSquared(goal)<1e-9
++  if (aligned && !crouch) return
+   ankle.setFromRotationMatrix(foot.matrixWorld).premultiply(delta.setFromAxisAngle(Y,-yaw))
+   a.setFromMatrixPosition(hip.matrixWorld)
+   b.setFromMatrixPosition(knee.matrixWorld)
+   source.setFromMatrixPosition(foot.matrixWorld).sub(a).normalize()
+   axis.subVectors(goal,a)
++  // Limit the stride from the original hip. Preparing must not lengthen a
++  // soft swing or move a boot that was already at its reachable endpoint.
++  axis.y -= crouch
+   const upper = knee.position.length(), lower = foot.position.length()
+   const span = upper+lower
+   const requested = Math.max(Math.abs(upper-lower)+.001,axis.length())
+@@ -63,6 +68,12 @@ function reach(joints: Record<string,Bone>, side: Side, goal: Vector3, yaw: numb
+     length += (soft-length)*swing
+   }
+   axis.normalize()
++  if (crouch) {
++    if (aligned) axis.subVectors(c,a)
++    else axis.multiplyScalar(length).addScaledVector(Y,crouch)
++    length = MathUtils.clamp(axis.length(),Math.abs(upper-lower)+.001,span-.0004)
++    axis.normalize()
++  }
+   // Carry the original knee plane through the change of direction. Using
+   // the old knee as a pole on the new axis can invert a near-straight leg.
+   pole.subVectors(b,a).addScaledVector(source,-pole.dot(source))
+@@ -170,12 +181,14 @@ export class Animator {
+     const drive = p.swingTurn === undefined ? 0 : p.weights.Kick
+     const guard = (p.guard ?? 0)*(1-drive)
+     const brace = Math.max(guard,(p.brace ?? 0)*(1-drive))
++    const gaitBrace = Math.max(guard,(p.gaitBrace ?? p.brace ?? 0)*(1-drive))
++    const crouch = .047*(brace-gaitBrace)
+     // During a change of support both feet may carry some load.
+     const shift = (p.support?.[0]?.weight ?? 0) - (p.support?.[1]?.weight ?? 0)
+     if (drive || brace || shift) {
+       const swing = p.swingTurn ?? 0
+       Hips.position.x += .024*shift
+-      Hips.position.y -= .047*brace
++      Hips.position.y -= .047*gaitBrace
+       if (guard) {
+         Hips.position.y -= .048*guard
+         Hips.position.z -= .036*guard
+@@ -259,8 +272,8 @@ export class Animator {
+       const landing = Math.max(contact,1-MathUtils.smoothstep(boot.clearance,.003,.065))
+       drop = Math.max(drop,Math.min(.042,need)*landing)
+     }
+-    if (drop>0) {
+-      this.joints.Hips.position.y -= drop
++    if (drop+crouch>0) {
++      this.joints.Hips.position.y -= drop+crouch
+       this.joints.Hips.updateMatrixWorld(true)
+     }
+     for (const [i,side] of sides.entries()) {
+@@ -268,7 +281,7 @@ export class Animator {
+       const kick = (i===0)===left ? Math.min(3*drive,MathUtils.smoothstep(clearance,0,.025)) : 0
+       const load = p.support?.[i]?.weight ?? 0
+       const release = MathUtils.smoothstep(load,0,.35)*MathUtils.smoothstep(clearance,.004,.032)
+-      reach(this.joints,side,targets[i],yaw,Math.max(kick,release),guard)
++      reach(this.joints,side,targets[i],yaw,Math.max(kick,release),guard,crouch)
+     }
+   }
+ 
+diff --git a/src/body/contacts.ts b/src/body/contacts.ts
+index a9ebcf6..380d298 100644
+--- a/src/body/contacts.ts
++++ b/src/body/contacts.ts
+@@ -19,6 +19,7 @@ export type MatchPose = Athlete & {
+   support?: { weight: number, heading: number }[]
+   swingTurn?: number
+   brace?: number
++  gaitBrace?: number // stance before an optional recorded preparation cue
+   guard?: number
+   spread?: number
+   gaze?: number
+diff --git a/src/body/match.ts b/src/body/match.ts
+index 4ff795f..191a242 100644
+--- a/src/body/match.ts
++++ b/src/body/match.ts
+@@ -3,15 +3,36 @@
+ // so jumping to a tick produces the same pose as playing through it.
+ import { Group, MathUtils, Vector3, type Camera } from 'three'
+ import { TICK_HZ, type Frame, type Player } from '../types.ts'
+-import type { Belief, Boot, Intent } from '../small-match/model.ts'
++import { running, type Belief, type Boot, type Intent } from '../small-match/model.ts'
+ import { contacts, leftFooted, type Impacts, type MatchPose } from './contacts.ts'
+ import { Animator, makeClips } from './animation.ts'
+ import { gait, initialWorld, sampleBoots, wrap } from './controller.ts'
+ import { ready } from './detail.ts'
+ import { Wardrobe, kits, type Colours, type Look } from './footballer.ts'
+ import { actions, loadMovements, type Movements } from './movement.ts'
++import { requestsBrace } from './preparation.ts'
+ 
+-type Observation = Frame & { intents?: Intent[], beliefs?: Pick<Belief,'self'|'gaze'|'ball'>[] }
++type Observation = Frame & {
++  intents?: Intent[], preparing?: boolean[], beliefs?: Pick<Belief,'self'|'gaze'|'ball'>[]
++}
++
++const response = .42
++
++function braceStep(previous: number, target: number) {
++  return previous+(target-previous)*(target>previous ? response : .22)
++}
++
++// The spine pitches along the player's facing. A sideways step should not
++// pitch forward, and a collision can change speed faster than a runner leans.
++function leanInput(previous: Player | undefined, p: Player, last: number) {
++  if (previous?.speed === undefined || p.speed === undefined) return 0
++  const dx = p.x-previous.x, dy = p.y-previous.y
++  const forward = (dx*Math.cos(p.facing)+dy*Math.sin(p.facing))/(Math.hypot(dx,dy)||1)
++  const rate = MathUtils.clamp((p.speed-previous.speed)*TICK_HZ,-running.acceleration,running.acceleration)
++  const target = rate*forward
++  // Ease in without carrying a lean past a stop or reversal.
++  return MathUtils.clamp(MathUtils.lerp(last,target,response),Math.min(0,target),Math.max(0,target))
++}
+ 
+ // A keeper can set when facing nearby play. Ease out on the run, when
+ // turning away, or with the ball already at the feet.
+@@ -25,7 +46,9 @@ function readiness(p: Player, speed: number, seen: Belief['ball']) {
+ 
+ function strip(m: Movements, frames: Observation[], player: Player, loop: boolean) {
+   const state = initialWorld(m).player
+-  let phase = player.number*.382, brace = 0, stance = 0, spread = 0
++  let phase = player.number*.382, brace = 0, gaitBrace = 0, stance = 0, spread = 0
++  let previous: Player | undefined
++  let priorCue = false
+   const dt = 1/TICK_HZ
+   const keys = frames.map((frame,i)=>{
+     const n = frame.players.findIndex(p=>p.id===player.id)
+@@ -38,14 +61,21 @@ function strip(m: Movements, frames: Observation[], player: Player, loop: boolea
+     state.vx = (next.x-p.x)/dt
+     state.vy = (next.y-p.y)/dt
+     const turn = wrap(next.facing-p.facing)/dt
+-    state.turnRate += .42*(turn-state.turnRate)
++    state.turnRate += response*(turn-state.turnRate)
+     state.speed = p.speed ?? Math.hypot(state.vx,state.vy)
++    state.acceleration = leanInput(previous,p,state.acceleration)
++    previous = p
+     // A player slowing into a challenge or preparing a pass opens their
+     // stance. The intent alone is never a reason to play a contact.
+-    const braking = Math.max(0,Math.min(1,(state.speed-(next.speed ?? state.speed))/(9*dt)))
+-    const ready = intent && (intent.swing>0 || ['cover','press','receive'].includes(intent.action))
+-    const set = Math.max(braking,ready ? .88 : 0)*Math.max(0,1-state.speed/4)
+-    brace += (set-brace)*(set>brace ? .42 : .22)
++    const braking = Math.max(0,Math.min(1,(state.speed-(next.speed ?? state.speed))/(running.acceleration*dt)))
++    // A 20 Hz request drives the following interval. Put its response
++    // at the next key so interpolation cannot anticipate the request.
++    const direct = !frame.preparing && intent && requestsBrace(intent)
++    const base = Math.max(braking,direct ? .88 : 0)
++    const slow = Math.max(0,1-state.speed/4)
++    gaitBrace = braceStep(gaitBrace,base*slow)
++    brace = braceStep(brace,Math.max(base,priorCue ? .88 : 0)*slow)
++    priorCue = frame.preparing?.[n] ?? false
+     if (p.keeper) {
+       const target = readiness(p,state.speed,seen)
+       stance += (target-stance)*(target>stance ? .32 : .18)
+@@ -57,8 +87,8 @@ function strip(m: Movements, frames: Observation[], player: Player, loop: boolea
+     gait(m,state,true,dt)
+     const forward = state.vx*Math.cos(p.facing)+state.vy*Math.sin(p.facing)
+     const cycles = state.cadence*dt*(forward<-.7*state.speed?-1:1)
+-    const key = {phase,cycles,speed:state.speed,turnRate:state.turnRate,weights:{...state.weights},
+-      brace,stance,spread,gaze:belief?.gaze,seen}
++    const key = {phase,cycles,speed:state.speed,acceleration:state.acceleration,turnRate:state.turnRate,weights:{...state.weights},
++      brace,gaitBrace,stance,spread,gaze:belief?.gaze,seen}
+     phase += cycles
+     return key
+   })
+@@ -133,8 +163,10 @@ export async function matchPlayers(colours?: MatchKits) {
+       const phase = boot ? boot.phase/(2*Math.PI)+middle
+         : k.phase+Math.floor(time/keys.length)*total+k.cycles*t
+       Object.assign(state,{x:p.x,y:p.y,facing:p.facing,speed:p.speed??k.speed,
++        acceleration:k.acceleration+t*(next.acceleration-k.acceleration),
+         guard:k.stance+t*(next.stance-k.stance),
+         spread:k.spread+t*(next.spread-k.spread),
++        gaitBrace:k.gaitBrace+t*(next.gaitBrace-k.gaitBrace),
+         brace:k.brace+t*(next.brace-k.brace),turnRate:k.turnRate+t*(next.turnRate-k.turnRate),
+         gaze:k.gaze===undefined ? undefined : k.gaze+t*wrap((next.gaze ?? k.gaze)-k.gaze),
+         phase:phase-Math.floor(phase),idle:((time+firstTick)/TICK_HZ+p.number*.25)%motion.tracks.Idle.duration,
+diff --git a/src/eleven/recording.ts b/src/eleven/recording.ts
+index 424a781..ca237cb 100644
+--- a/src/eleven/recording.ts
++++ b/src/eleven/recording.ts
+@@ -1,4 +1,5 @@
+ import { TICK_HZ, type Player } from '../types.ts'
++import { requestsBrace } from '../body/preparation.ts'
+ import { substeps } from '../small-match/engine.ts'
+ import type { Action, Belief, Boot, FrameImpact, MatchEvent, MatchFrame, Runner } from '../small-match/model.ts'
+ import { match, type Command, type Fixture, type HalfEnd } from './match.ts'
+@@ -18,6 +19,7 @@ type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
+ export type Packet = {
+   first: number, count: number, roster?: Identity[]
+   turns: Float32Array // x, y, z in radians for each 120 Hz interval following the pose
++  preparing?: Uint8Array // one bit per player per tick, starting at bit zero in each packet
+   poses: Float32Array, rows: Int32Array, decisions: Float32Array, ages: Uint8Array, reasons: string[]
+   events: MatchEvent[], hits: FrameImpact[], changes: Command[], halfEnd?: HalfEnd, final?: MatchFrame
+ }
+@@ -59,7 +61,8 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
+     const decisions = new Float32Array(count * n * mind)
+     const ages = new Uint8Array(count * n * n).fill(absent)
+     const turns = new Float32Array(count * turn.length)
+-    const packet: Packet = { first, count, turns, poses, rows, decisions, ages, reasons: [], events: [], hits: [], changes: [] }
++    const preparing = new Uint8Array(Math.ceil(count * n / 8))
++    const packet: Packet = { first, count, turns, poses, rows, decisions, ages, preparing, reasons: [], events: [], hits: [], changes: [] }
+     let traces = 0
+     const reasons = new Map<string, number>()
+     for (let k = 0; k < count; k++) {
+@@ -107,8 +110,11 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
+         const view = eyes[i]
+         if (!view || view.tick !== tick || view.self.id !== p.id || identities.get(p.id) !== i) throw new Error('Decision order changed.')
+         poses[b++] = view.gaze ?? NaN
+-        if (rows[k] < 0) continue
+         const plan = frame.intents[i]
++        // Stance can change between the inspector's sampled decisions.
++        const bit = k * n + i
++        if (requestsBrace(plan)) preparing[bit >>> 3] |= 1 << (bit & 7)
++        if (rows[k] < 0) continue
+         const row = rows[k] * n + i
+         let code = reasons.get(plan.reason)
+         if (code === undefined) {
+@@ -132,6 +138,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
+ 
+ export type Picture = {
+   beliefs: Pick<Belief, 'self' | 'gaze' | 'ball'>[]
++  preparing?: boolean[]
+   tick: number, players: Runner[], boots: Boot[], ball: MatchFrame['ball'], score: [number, number], period: number
+ }
+ 
+@@ -157,6 +164,7 @@ export class Archive {
+     this.changes.push(...data.changes)
+     this.end += data.count
+     this.bytes += data.turns.byteLength + data.poses.byteLength + data.rows.byteLength + data.decisions.byteLength + data.ages.byteLength
++    this.bytes += data.preparing?.byteLength ?? 0
+     this.final = data.final
+   }
+ 
+@@ -172,17 +180,22 @@ export class Archive {
+   }
+ 
+   frame(tick: number): Picture {
+-    const { poses: a, first } = this.packet(tick)
++    const { poses: a, first, preparing } = this.packet(tick)
+     let i = (tick - first) * poseStride(this.roster.length)
+     const ball = { x: a[i++], y: a[i++], z: a[i++] }
+     const score: [number, number] = [a[i++], a[i++]]
+     const period = a[i++]
+     const boots: Boot[] = []
+     const beliefs: Picture['beliefs'] = []
++    const ready: boolean[] = []
+     const players = this.roster.map((id, index) => {
+       const x = a[i++], y = a[i++], facing = a[i++], vx = a[i++], vy = a[i++]
+       boots.push({ x: a[i++], y: a[i++], phase: a[i++], plant: a[i++] as Boot['plant'], swing: a[i++] })
+       const self = { ...id, x, y, facing, vx, vy, speed: Math.hypot(vx, vy) }
++      if (preparing) {
++        const bit = (tick - first) * this.roster.length + index
++        ready.push(Boolean(preparing[bit >>> 3] & (1 << (bit & 7))))
++      }
+       const eyes: Picture['beliefs'][number] = { self, gaze: readBearing(a[i++]) }
+       if (id.keeper) {
+         // Gate the ready stance on this keeper's recorded sighting only.
+@@ -195,7 +208,9 @@ export class Archive {
+       beliefs.push(eyes)
+       return self
+     })
+-    return { tick, players, ball, boots, score, period, beliefs }
++    const picture: Picture = { tick, players, ball, boots, score, period, beliefs }
++    if (preparing) picture.preparing = ready
++    return picture
+   }
+ 
+   traceTick(at: number) {
+diff --git a/src/body/preparation.ts b/src/body/preparation.ts
+new file mode 100644
+index 0000000..de7f464
+--- /dev/null
++++ b/src/body/preparation.ts
+@@ -0,0 +1,6 @@
++import type { Intent } from '../small-match/model.ts'
++
++// A stance cue only. The recording worker can use it without loading a rig.
++export function requestsBrace({ action, swing }: Pick<Intent, 'action' | 'swing'>) {
++  return swing > 0 || action === 'cover' || action === 'press' || action === 'receive'
++}
+diff --git a/tests/eleven-preparation.test.ts b/tests/eleven-preparation.test.ts
+new file mode 100644
+index 0000000..fa2192d
+--- /dev/null
++++ b/tests/eleven-preparation.test.ts
+@@ -0,0 +1,104 @@
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import test from 'node:test'
++import { OrthographicCamera } from 'three'
++import { Animator } from '../src/body/animation.ts'
++import { matchPlayers } from '../src/body/match.ts'
++import { match, reference } from '../src/eleven/match.ts'
++import { Archive, record } from '../src/eleven/recording.ts'
++import { strip } from '../src/eleven-view/presentation.ts'
++import { running } from '../src/small-match/model.ts'
++
++test('one preparation bit follows each player through odd-sized packets and legacy playback', () => {
++  const game = reference(2201)
++  const modern = new Archive(), legacy = new Archive()
++  for (const packet of record(game, 7)) {
++    const { preparing, ...old } = packet
++    assert.equal(preparing?.byteLength, Math.ceil(7*22/8))
++    modern.append(structuredClone(packet))
++    legacy.append(old)
++    if (modern.end === 20) break
++  }
++  assert.equal(modern.bytes-legacy.bytes,60)
++  for (const { frame } of match(game,{seconds:1})) {
++    const { preparing, ...pose } = modern.frame(frame.tick)
++    assert.deepEqual(preparing,frame.intents.map(p=>p.swing>0 || ['cover','press','receive'].includes(p.action)))
++    const { preparing: absent, ...prior } = legacy.frame(frame.tick)
++    assert.equal(absent,undefined)
++    assert.deepEqual(pose,prior)
++  }
++})
++
++test('the match rig samples achieved acceleration and preparation by replay time', async t => {
++  // Only the shirt texture needs a canvas. Run the actual movement file and rig.
++  t.mock.method(globalThis, 'fetch', async () => new Response(readFileSync('public/motion/actions.bin')))
++  Object.assign(globalThis, { document: { createElement: () => ({
++    getContext: () => ({ fillRect() {}, fillText() {} }),
++  }) } })
++  t.after(() => { Reflect.deleteProperty(globalThis, 'document') })
++  const cast = await matchPlayers()
++  const camera = new OrthographicCamera(-25,25,15,-15,.1,100)
++  const pose = Animator.prototype.pose
++  const inputs: { acceleration: number, brace?: number, hip: number, ankle: number[], kick: number }[] = []
++  t.mock.method(Animator.prototype, 'pose', function(this: Animator, ...args: Parameters<Animator['pose']>) {
++    const [p] = args
++    pose.apply(this,args)
++    inputs.push({ acceleration:p.acceleration, brace:p.brace, kick:p.weights.Kick,
++      hip:this.joints.Hips.matrixWorld.elements[13], ankle:this.joints.LeftFoot.matrixWorld.toArray() })
++  })
++  const game = reference(83167)
++  const archive = new Archive()
++  const packet = record(game,321).next()
++  assert(!packet.done)
++  archive.append(packet.value)
++  let scene = strip(archive,game,64)
++  cast.prepare(scene.frames,false,scene.impacts)
++  function sample(tick: number, id: string) {
++    const frame = scene.reel.pose(tick-scene.first)
++    inputs.length = 0
++    cast.update(frame,camera,720)
++    return inputs[frame.players.findIndex(p => p.id === id)]
++  }
++  assert.equal(sample(0,'home-7').acceleration,0)
++  assert(sample(4,'away-9').acceleration > 0)
++  assert(sample(27,'away-9').acceleration < 0)
++  assert(sample(27,'away-9').brace! > .5, 'pass preparation')
++  assert(sample(62,'away-11').brace! > .5, 'before receiving the pass')
++  assert(sample(64,'home-7').brace! > .07, 'pressing the receiver')
++  const mid = sample(63.5,'home-7')
++  sample(5,'away-11')
++  assert.deepEqual(sample(63.5,'home-7'),mid)
++  const pressed = sample(64.5,'home-7')
++  const alternate = structuredClone(scene.frames)
++  const change = alternate[64]
++  assert('preparing' in change && change.preparing)
++  change.preparing[change.players.findIndex(p => p.id === 'home-7')] = false
++  cast.prepare(alternate,false,scene.impacts)
++  assert.deepEqual(sample(63.5,'home-7'),mid, 'a future request must not change this pose')
++  assert(sample(64.5,'home-7').brace! < pressed.brace!)
++  // Supplying no readiness request must leave the original braking intact.
++  const legacy = scene.frames.map(f => ({ ...f, preparing:undefined }))
++  cast.prepare(legacy,false,scene.impacts)
++  const braking = sample(62,'away-11')
++  const neutral = legacy.map(f => ({ ...f, preparing:f.players.map(() => false) }))
++  cast.prepare(neutral,false,scene.impacts)
++  assert.deepEqual(sample(62,'away-11'),braking)
++  scene = strip(archive,game,130)
++  cast.prepare(scene.frames,false,scene.impacts)
++  const prior = sample(129,'away-10').acceleration
++  const after = sample(130,'away-10').acceleration
++  assert(Math.abs(after-prior) <= running.acceleration, 'a reversal should load through neutral')
++  scene = strip(archive,game,216)
++  cast.prepare(scene.frames,false,scene.impacts)
++  assert(Math.abs(sample(216,'home-7').acceleration) <= running.acceleration)
++  assert.equal(sample(221+5/6,'away-8').kick,0, 'a missed request cannot become a strike')
++  // Soft extension on the releasing foot used to move with the extra crouch.
++  scene = strip(archive,game,276)
++  cast.prepare(scene.frames,false,scene.impacts)
++  const prepared = sample(276,'away-10')
++  cast.prepare(scene.frames.map(f=>({...f,preparing:undefined})),false,scene.impacts)
++  const unprepared = sample(276,'away-10')
++  assert(prepared.hip < unprepared.hip-.01)
++  assert(prepared.ankle.every((x,i)=>Math.abs(x-unprepared.ankle[i])<1e-6),
++    'preparing should not move the achieved boot')
++})
+diff --git a/research/phase1/animation/grounding/README.md b/research/phase1/animation/grounding/README.md
+new file mode 100644
+index 0000000..5282501
+--- /dev/null
++++ b/research/phase1/animation/grounding/README.md
+@@ -0,0 +1,41 @@
++# One-boot replay checks
++
++Use Node 24.13.0 at the repository root with the existing Three dependency and motion assets.
++Run one probe at a time under the local resource limiter when applicable.
++The stock comparison reads the original recorder, match rig and animator from Git at fa0d8af952a83b95c6d4e3617247448be6d6aa90.
++The simulation, assets and remaining runtime dependencies must match that base.
++The probes use headless Three and print JSON to standard output.
++No browser or graphics context is required.
++
++```sh
++R=research/phase1/animation/grounding
++node --single-threaded --max-old-space-size=180 --max-semi-space-size=4 "$R/passages.mjs"
++node --single-threaded --max-old-space-size=180 --max-semi-space-size=4 "$R/screen.mjs"
++node --single-threaded --max-old-space-size=180 --max-semi-space-size=4 "$R/instants.mjs"
++node --single-threaded --max-old-space-size=180 --max-semi-space-size=4 "$R/playback.mjs"
++node --single-threaded --max-old-space-size=180 --max-semi-space-size=4 "$R/passages.mjs" 9856050 9856051 9856052 9856053
++node --single-threaded --test --test-concurrency=1 tests/eleven-preparation.test.ts
++```
++
++The first four probes use seeds 83167 and 2201.
++The final passage check repeats the four reserved starts, alternating ends and swapping the second pair of teams.
++Those starts have already been evaluated.
++Use new fixtures for further independent validation.
++
++- `passages.mjs` compares the packets, fixed-time poses, sole coverage, drift on the same low frames, joint angles and full-body outlines.
++- `screen.mjs` checks every nearby actor within 1.4 m at 120 Hz, all exact impulses and the final interval of each missed request at 480 Hz.
++- `instants.mjs` prints boot gaps, sole heights and ball positions around the two disputed decisions.
++  Count impulses from the event list once, since a grid sample and the exact event time can differ by machine precision.
++- `playback.mjs` compares direct seeks with normal, quarter-speed and reverse reads across packet and strip boundaries.
++- `lab.mjs` is optional and depends on the separate Player Lab.
++  Pass a directory containing its source tree with the original screen saved beside the adapted screen as `research/phase1/integration/stock-screen.ts`.
++  Both screens must resolve the same project source and Three package.
++  The probe stubs the drawing stage and checks the actual preparation and pose path.
++
++Paired pose arrays list stock first, then the candidate.
++Foot arrays list the rig's left then right side.
++Gaps and heights are millimetres, pitch and joint angles are degrees, and replay time uses 20 ticks per second.
++Negative gaps indicate overlap with the display sphere.
++Only a recorded strike or touch establishes an impulse.
++The visible rig assigns a side to one effective boot, and geometric proximity alone cannot establish weight, force or a physical kicking side.
++The off-impulse checks reject new near frames, overlaps and lost low frames while reporting existing ones.
+diff --git a/research/phase1/animation/grounding/geometry.mjs b/research/phase1/animation/grounding/geometry.mjs
+new file mode 100644
+index 0000000..d9f2bc3
+--- /dev/null
++++ b/research/phase1/animation/grounding/geometry.mjs
+@@ -0,0 +1,99 @@
++// No renderer. Observe the same posed triangles and material vertices as Three.
++import assert from 'node:assert/strict'
++import { Vector3 } from 'three'
++import { slots } from '../../../../src/body/surface.ts'
++import { sides } from '../../../../src/body/rig.ts'
++import { contactDistance } from '../../../../src/small-match/model.ts'
++import { gaps } from '../../../contact/surface.ts'
++
++const deg = 180 / Math.PI
++const point = bone => new Vector3().setFromMatrixPosition(bone.matrixWorld)
++const markers = new WeakMap()
++function studs(mesh) {
++  const g = mesh.geometry
++  if (!markers.has(g)) {
++    const { position, uv } = g.attributes
++    const feet = [[], []]
++    for (let i = 0; i < position.count; i++) {
++      if (position.getY(i) >= .001 || uv.getY(i) !== .125 || uv.getX(i) !== (slots.indexOf('boots') + .5) / 8) continue
++      feet[Number(position.getX(i) < 0)].push(i)
++    }
++    // Eight studs, seven vertices on each ring in the close mesh.
++    assert.deepEqual(feet.map(f => f.length), [56, 56])
++    markers.set(g, feet)
++  }
++  return markers.get(g).map(foot => foot.map(i =>
++    mesh.getVertexPosition(i, new Vector3()).applyMatrix4(mesh.matrixWorld).multiplyScalar(1000)))
++}
++
++export function measure({ mesh, p, joints }, frame, index) {
++  const { ball, boots } = frame
++  const sole = studs(mesh)
++  const surface = gaps(mesh, ball)
++  const feet = sides.map((side, i) => {
++    const hip = point(joints[side+'UpLeg']), knee = point(joints[side+'Leg'])
++    const ankle = point(joints[side+'Foot']), toe = point(joints[side+'ToeBase'])
++    const shin = knee.clone().sub(ankle)
++    return { weight: p.support?.[i]?.weight ?? 0, studs: sole[i], ankle,
++      kneeDeg: deg * shin.angleTo(hip.sub(knee)), ankleDeg: deg * shin.angleTo(toe.sub(ankle)),
++      low: 1000 * surface[i].low, gap: 1000 * surface[i].visible }
++  })
++  const fore = new Vector3(Math.cos(p.facing), 0, Math.sin(p.facing))
++  const across = new Vector3(-fore.z, 0, fore.x)
++  const axis = point(joints.Neck).sub(point(joints.Spine1))
++  const boot = boots[index]
++  return { feet, hip: point(joints.Hips).y * 1000, pitch: deg * Math.atan2(axis.dot(fore), axis.y),
++    joints: mesh.skeleton.bones.map(point), speed: p.speed, brace: p.brace, acc: p.acceleration,
++    width: 1000 * feet[1].ankle.clone().sub(feet[0].ankle).dot(across),
++    gap: Math.min(...feet.map(f => f.gap)), kick: p.weights.Kick, contact: p.contact?.foot,
++    contactWeight: p.contact?.weight ?? 0, plant: boot.plant, swing: boot.swing,
++    discGap: 1000 * (Math.hypot(boot.x - ball.x, boot.y - ball.y) - contactDistance) }
++}
++
++// Orthographic outline of the whole dressed mesh, in facing-relative axes.
++// Intersect triangles with 1 cm spaced horizontal planes. Merge the projected
++// intervals, preserving holes between limbs. There is no camera or pixel test.
++function outline({ mesh, p }) {
++  const { index, attributes } = mesh.geometry
++  const c = Math.cos(p.facing), s = Math.sin(p.facing)
++  const v = Array.from({length: attributes.position.count}, (_, i) => {
++    const q = mesh.getVertexPosition(i, new Vector3()).applyMatrix4(mesh.matrixWorld).sub(mesh.position)
++    return [100 * (q.x*c + q.z*s), 100 * (-q.x*s + q.z*c), 100 * q.y]
++  })
++  const rows = [new Map(), new Map()]
++  for (let i = 0; i < index.count; i += 3) {
++    const tri = [v[index.getX(i)], v[index.getX(i+1)], v[index.getX(i+2)]].sort((a,b) => a[2] - b[2])
++    const [a,b,d] = tri
++    for (let y = Math.ceil(a[2] - .5) + .5; y < d[2]; y++) {
++      const [l,r] = y < b[2] ? [a,b] : [b,d]
++      for (let k = 0; k < 2; k++) {
++        const u = a[k] + (d[k]-a[k]) * (y-a[2]) / (d[2]-a[2])
++        const w = l[k] + (r[k]-l[k]) * (y-l[2]) / (r[2]-l[2])
++        if (!rows[k].has(y)) rows[k].set(y, [])
++        rows[k].get(y).push([Math.min(u,w), Math.max(u,w)])
++      }
++    }
++  }
++  return rows
++}
++function area(rows) {
++  let total = 0
++  for (const intervals of rows.values()) {
++    let right = -Infinity
++    for (const [a,b] of intervals.sort((x,y) => x[0] - y[0])) {
++      total += Math.max(0, b - Math.max(right, a))
++      right = Math.max(right, b)
++    }
++  }
++  return total
++}
++export function silhouettes(actors) {
++  const [a,b] = actors.map(outline)
++  return Object.fromEntries(['side','front'].map((view,i) => {
++    const union = new Map(a[i])
++    for (const [y,row] of b[i]) union.set(y, [...(union.get(y) ?? []), ...row])
++    const cm2 = [area(a[i]), area(b[i])]
++    const changedCm2 = 2 * area(union) - cm2[0] - cm2[1]
++    return [view,{cm2, changedCm2, fraction: changedCm2 / cm2[0]}]
++  }))
++}
+diff --git a/research/phase1/animation/grounding/instants.mjs b/research/phase1/animation/grounding/instants.mjs
+new file mode 100644
+index 0000000..82f50b2
+--- /dev/null
++++ b/research/phase1/animation/grounding/instants.mjs
+@@ -0,0 +1,31 @@
++// Print the original 120 Hz samples and exact event times side by side.
++// A fractional tick and a nearby floating-point event time may share one event.
++import assert from 'node:assert/strict'
++import { reference } from '../../../../src/eleven/match.ts'
++import { actor, casts, hz, impulse, paired, reader } from './rig.mjs'
++import { measure } from './geometry.mjs'
++
++const data = []
++for (const [seed,id,start,end,control] of [
++  [83167,'away-8',221,222,11.033333333333333],
++  [2201,'home-10',213,214,10.9],
++]) {
++  const game = reference(seed)
++  const { pair } = paired(game)
++  const read = pair.map((a,i)=>reader(casts[i],a,game))
++  const relevant = pair[0].events.filter(e=>e.player===id && e.time>=start/hz-.1 && e.time<=end/hz+.25)
++  const rows = []
++  const grid = Array.from({length:7},(_,i)=>start+i/6)
++  const ticks = [...new Set([...grid,control*hz,...relevant.map(e=>e.time*hz)])].sort((a,b)=>a-b)
++  for (const t of ticks) {
++    const frames = read.map(f=>f(t).frame)
++    assert.deepEqual(frames[0].ball,frames[1].ball)
++    const i = frames[0].players.findIndex(p=>p.id===id)
++    const pairPose = frames.map((f,k)=>measure(actor(casts[k],f,id),f,i))
++    const events = relevant.filter(e=>Math.abs(t-e.time*hz)<1e-8)
++    rows.push({tick:t,seconds:t/hz,event:events.map(e=>e.kind),impulse:events.some(impulse),ball:frames[0].ball,
++      surfaces:pairPose.map(p=>p.feet.map(f=>f.gap)),low:pairPose.map(p=>p.feet.map(f=>f.low)),kick:pairPose.map(p=>p.kick)})
++  }
++  data.push({seed,id,relevant,rows})
++}
++console.log(JSON.stringify(data,null,2))
+diff --git a/research/phase1/animation/grounding/lab.mjs b/research/phase1/animation/grounding/lab.mjs
+new file mode 100644
+index 0000000..73a69ab
+--- /dev/null
++++ b/research/phase1/animation/grounding/lab.mjs
+@@ -0,0 +1,109 @@
++// Optional, requires the separate Player Lab additions plus the screen adapter.
++// Exercise their actual opening, cast preparation, camera, clock and draw path.
++// Stub stage and the canvas gate only. No WebGL context, DOM or renderer runs.
++import assert from 'node:assert/strict'
++import { registerHooks } from 'node:module'
++import { resolve } from 'node:path'
++import { pathToFileURL } from 'node:url'
++import { reference } from '../../../../src/eleven/match.ts'
++import { timeline } from '../../../../src/match-view/timeline.ts'
++import { displayRadius } from '../../../../src/match-view/stage.ts'
++import { gaps } from '../../../contact/surface.ts'
++import { hash, hz, impulse, matrices, poseFor, print } from './rig.mjs'
++
++const folder = pathToFileURL(resolve(process.argv[2],'research/phase1/integration')+'/')
++const stub = new URL('../../../../src/match-view/stage.ts?poseOnly', import.meta.url).href
++const hook = registerHooks({
++  resolve(specifier, context, next) {
++    if (context.parentURL?.startsWith(folder.href)) {
++      if (specifier.endsWith('/stage.ts')) return {url:stub, shortCircuit:true}
++      if (specifier.endsWith('/body/match.ts') && context.parentURL.endsWith('?baseline'))
++        return next(specifier+'?stock',context)
++    }
++    return next(specifier,context)
++  },
++  load(url, context, next) {
++    if (url !== stub) return next(url,context)
++    return {shortCircuit:true,format:'module',source:`
++      import { Object3D } from 'three'
++      export { displayRadius } from './stage.ts'
++      export let scene
++      export function stage(canvas, pitch, group) {
++        scene = {group, ball:new Object3D(), renderer:{setPixelRatio(){}, setSize(){}, render(){}}}
++        return scene
++      }`}
++  },
++})
++const stage = await import(stub)
++const { opening } = await import(new URL('recording.ts', folder))
++const { noContactRuns, passages } = await import(new URL('passage.ts', folder))
++const screens = []
++for (const file of ['stock-screen.ts?baseline','stock-screen.ts','screen.ts'])
++  screens.push((await import(new URL(file,folder))).screen)
++hook.deregister()
++globalThis.devicePixelRatio = 1
++const canvas = {clientWidth:1200, clientHeight:750, getContext:()=>({})}
++
++async function sample(screen,game,replay,checks) {
++  const reel = timeline(replay)
++  const {draw} = await screen(canvas,reel,game)
++  const {group,ball} = stage.scene
++  assert.equal(group.children.length,22)
++  const plays = passages(replay)
++  const rows = []
++  for (const [id,t] of checks) {
++    const i = replay.roster.findIndex(p=>p.id===id)
++    const {pose} = draw(t,id,plays.find(p=>p.player===id),true)
++    const q = poseFor(group.children[i])
++    assert.equal(pose.tick,t)
++    assert.deepEqual(ball.position.toArray(),[pose.ball.x,pose.ball.z+displayRadius,pose.ball.y])
++    rows.push({id,t, pose:hash(pose), ball:[...ball.position.toArray(),...ball.quaternion.toArray()],
++      brace:q.p.brace, acc:q.p.acceleration, hip:q.joints.Hips.matrixWorld.elements[13]*1000,
++      kick:q.p.weights.Kick, gap:1000*Math.min(...gaps(q.mesh,pose.ball).map(f=>f.visible)),
++      vertices:q.mesh.geometry.attributes.position.count, rig:hash(matrices(q))})
++  }
++  return rows
++}
++async function check(seed,expected) {
++  const game = reference(seed)
++  const replay = opening(game)
++  assert.equal(hash(replay),expected)
++  assert(replay.frames.every(f=>!f.intents && !f.preparing))
++  const id = seed===83167 ? 'away-11' : 'away-6'
++  const hit = replay.events.find(e=>impulse(e) && e.player===id)
++  const miss = noContactRuns(replay).find(m=>m.player===(seed===83167?'away-8':'away-11'))
++  const i = replay.roster.findIndex(p=>p.id===id)
++  const t = hit.decisionTick
++  assert.equal(replay.requests[t][i].action,'receive')
++  const checks = [[id,t-.5],[id,t],[id,t+.5],[id,hit.time*hz],[miss.player,miss.end+5/6],
++    [miss.player,miss.end+1],...(seed===83167 ? [['home-2',187]] : [['home-10',213+5/6],['home-10',214],['home-10',218]])]
++  const series = []
++  for (const screen of screens) series.push(await sample(screen,game,replay,checks))
++  const changed = {...replay, requests:replay.requests.slice()}
++  changed.requests[t] = replay.requests[t].slice()
++  changed.requests[t][i] = {...replay.requests[t][i],action:'hold',swing:0}
++  const sensitivity = []
++  for (const k of [1,2]) {
++    const altered = await sample(screens[k],game,changed,checks.slice(0,3))
++    sensitivity.push(altered.map((p,j)=>p.brace-series[k][j].brace))
++    assert.equal(altered[0].rig,series[k][0].rig)
++    assert.equal(altered[1].rig,series[k][1].rig)
++  }
++  assert.deepEqual(sensitivity[0],[0,0,0])
++  if (seed===83167) assert(sensitivity[1][2]<0)
++  const rows = checks.map(([player,tick],j)=>{
++    const aligned = series.map(s=>s[j])
++    for (const k of ['ball','pose','vertices','kick']) for (const row of aligned) assert.deepEqual(row[k],aligned[0][k])
++    assert.equal(aligned[0].brace,aligned[1].brace)
++    assert.equal(aligned[1].acc,aligned[2].acc)
++    if (j===4) assert(aligned.every(row=>row.kick===0 && row.gap>1))
++    return {player,tick,vertices:aligned[0].vertices,kick:aligned[0].kick,
++      ...Object.fromEntries(['brace','acc','hip','gap'].map(k=>[k,aligned.map(row=>row[k])]))}
++  })
++  assert.equal(hash(replay),expected)
++  return {seed,opening:expected,miss,sensitivity,rows}
++}
++print({columns:['stock','candidate without adapter','candidate with adapter'],cases:[
++  await check(83167,'4635620c40a70dc455d94817a21629ecda3792e47bb98c257d762d9077c4ba0c'),
++  await check(2201,'09ed04b0b2d391d313b829fde4d0aae31f8bca20b4d1e85efe2c4073cc6f8dbe'),
++]})
+diff --git a/research/phase1/animation/grounding/passages.mjs b/research/phase1/animation/grounding/passages.mjs
+new file mode 100644
+index 0000000..41e303b
+--- /dev/null
++++ b/research/phase1/animation/grounding/passages.mjs
+@@ -0,0 +1,230 @@
++import assert from 'node:assert/strict'
++import { match, reference } from '../../../../src/eleven/match.ts'
++import { substeps } from '../../../../src/small-match/engine.ts'
++import { actor, casts, hash, hz, impulse, paired, print, reader } from './rig.mjs'
++import { measure, silhouettes } from './geometry.mjs'
++
++const short = new Map([
++  [83167,'ef2ff3d261f6ef29cb62967fa8f4334e811a50e4e833872739adabc4bfd3e5a5'],
++  [2201,'db709a6a2a57575a1ccc55453b94b3f0b841d0579529346af4cd6fe4dcc8a10d'],
++])
++const min = a => Math.min(...a)
++const max = a => Math.max(0, ...a)
++const avg = a => a.reduce((s,x)=>s+x,0) / a.length
++const both = f => [0,1].map(f)
++const dist = (a,b) => Math.hypot(a.x-b.x,a.z-b.z)
++const drift = (a,b) => max(a.studs.map((s,i)=>dist(s,b.studs[i])))
++
++function select(game, raw, events) {
++  const cases = []
++  function add(name,id,start,end,at,miss) { cases.push({name,id,start,end,at,miss}) }
++  function around(name,e) {
++    const t = e.time * hz
++    add(name, e.player, Math.floor(t)-7, Math.ceil(t)+6, t)
++  }
++  const hits = events.filter(impulse)
++  if (!short.has(game.seed)) {
++    const plays = events.filter(e => e.kind !== 'control')
++    const receive = plays.find((e,i) => {
++      const pass = plays[i-1]
++      return pass?.kind === 'strike' && pass.action === 'pass' && impulse(e) &&
++        e.player !== pass.player && e.team === pass.team && e.time * hz < raw.length-8
++    })
++    if (receive) around('reception',receive)
++    for (let t=1; t<raw.length-10; t++) {
++      const i = raw[t].players.findIndex((_,i)=>[0,1,2,3].every(k=>raw[t+k].intents[i].action === 'press'))
++      if (i < 0) continue
++      add('press',raw[t].players[i].id,Math.max(0,t-3),t+9,t+3)
++      break
++    }
++    return cases
++  }
++  if (game.seed === 83167) {
++    around('open reception', hits.find(e=>e.player === 'away-11'))
++    add('press','home-7',57,70,64)
++    add('brake and turn','home-2',180,220,200)
++    add('unpowered outcome','away-8',212,228,221,[214,222])
++    add('distant run','home-2',52,60,56)
++  } else {
++    around('closing reception',hits.find(e=>e.player === 'away-6'))
++    around('contested reception',hits.find(e=>e.player === 'away-9' && e.time > 8))
++    around('strike and recovery',hits.find(e=>e.player === 'home-10' && e.decisionTick === 213))
++    add('second miss','away-11',69,79,74,[71,75])
++  }
++  // The motor has no discrete decline event. Check a live aimed approach
++  // where the actor actually withholds power and never receives an impulse.
++  for (const f of raw) {
++    if (f.restart || f.tick < 2 || f.tick >= raw.length-3) continue
++    const i = f.intents.findIndex((intent,j) =>
++      intent.action === 'chase' && intent.aim && !intent.swing && !f.boots[j].swing &&
++      !hits.some(e=>e.player===f.players[j].id && Math.abs(e.time*hz-f.tick) <= .5*hz))
++    if (i < 0) continue
++    add('withheld',f.players[i].id,f.tick-1,f.tick+1,f.tick)
++    break
++  }
++  return cases
++}
++
++// Adjacent samples use the same material ring vertices. Low coverage does
++// not imply force. Leave every stock-low frame in the paired denominator.
++function support(series, band, requireSupport) {
++  const out = {band, requireSupport, eligible:0, low:[0,0], lost:0, gained:0, intervals:[0,0],
++    skids:[0,0], newSkids:0, maxStepMm:[0,0], maxRunMm:[0,0], fixedRunMm:[0,0], extraRunMm:0}
++  for (const side of [0,1]) {
++    const first = [], prior = []
++    let fixed
++    for (const row of series) {
++      const f = row.map(s=>s.feet[side])
++      const eligible = !requireSupport || f[0].weight >= .99
++      if (eligible) out.eligible++
++      const down = f.map(q=>eligible && Math.abs(q.low) <= band)
++      if (down[0] && !down[1]) out.lost++
++      if (!down[0] && down[1]) out.gained++
++      if (!down[0]) fixed = undefined
++      else {
++        fixed ??= f
++        const moved = both(i=>drift(f[i],fixed[i]))
++        out.extraRunMm = Math.max(out.extraRunMm, moved[1]-moved[0])
++        for (const i of [0,1]) out.fixedRunMm[i] = Math.max(out.fixedRunMm[i],moved[i])
++      }
++      const skids = [false,false]
++      for (const i of [0,1]) {
++        if (!down[i]) { first[i] = prior[i] = undefined; continue }
++        out.low[i]++
++        first[i] ??= f[i]
++        out.maxRunMm[i] = Math.max(out.maxRunMm[i],drift(f[i],first[i]))
++        if (prior[i]) {
++          const step = drift(f[i],prior[i])
++          out.intervals[i]++
++          out.maxStepMm[i] = Math.max(out.maxStepMm[i],step)
++          if (step > 10) { out.skids[i]++; skids[i] = true }
++        }
++        prior[i] = f[i]
++      }
++      if (skids[1] && !skids[0]) out.newSkids++
++    }
++  }
++  return out
++}
++
++function body(row) {
++  return row.map(({hip,pitch,speed,brace,acc,feet,plant,swing,kick,contactWeight,gap,discGap}) => ({
++    hip,pitch,speed,brace,acc,plant,swing,kick,contactWeight,gap,discGap,
++    ankles:feet.map(f=>f.ankleDeg), knees:feet.map(f=>f.kneeDeg), sole:feet.map(f=>f.low),
++  }))
++}
++function evaluate({name,id,start,end,at,miss}, raw, events, read) {
++  const index = raw[0].players.findIndex(p=>p.id===id)
++  const relevant = events.filter(e=>e.player===id && e.time*hz>=start && e.time*hz<=end)
++  const hits = relevant.filter(impulse)
++  const grid = Array.from({length:(end-start)*substeps+1},(_,k)=>start+k/substeps)
++  const exact = relevant.map(e=>e.time*hz)
++  const times = [...new Set([...grid,...exact,at])].sort((a,b)=>a-b)
++  const report = {name,id,start,end,at,action:raw[Math.floor(at)].intents[index]}
++  const frames = new Map()
++  const before = Math.max(start,Math.floor(at)-2)
++  for (const t of times) {
++    const samples = read.map(r=>r(t).frame)
++    const [a,b] = samples
++    for (const k of ['tick','players','ball','boots']) assert.deepEqual(a[k],b[k])
++    const actors = both(i=>actor(casts[i],samples[i],id))
++    const row = both(i=>measure(actors[i],samples[i],index))
++    for (const k of ['kick','contact','contactWeight','plant','swing']) assert.equal(row[0][k],row[1][k])
++    if (t===at || t===before) {
++      const key = t===at ? 'anchor' : 'before'
++      report[key] = {tick:t, pose:body(row), outline:silhouettes(actors)}
++    }
++    frames.set(t,row)
++  }
++  const series = grid.map(t=>frames.get(t))
++  report.samples = series.length
++  report.ground = [support(series,3,true),support(series,3,false),support(series,10,false)]
++  report.minHeightMm = both(i=>min(series.flatMap(r=>r[i].feet.map(f=>f.low))))
++  report.crossed = both(i=>series.filter(r=>r[i].width<0).length)
++  report.newCrossed = series.filter(([a,b])=>a.width>=0 && b.width<0).length
++  const steps = series.slice(1).map((r,k)=>both(i=>
++    max(r[i].joints.map((v,j)=>1000*v.distanceTo(series[k][i].joints[j])))))
++  report.maxJointStepMm = both(i=>max(steps.map(s=>s[i])))
++  report.jumps = both(i=>steps.filter(s=>s[i]>100).length)
++  report.newJumps = steps.filter(([a,b])=>a<=100 && b>100).length
++  report.maxMarkerDeltaMm = max(series.flatMap(([a,b])=>both(i=>drift(a.feet[i],b.feet[i]))))
++  const prep = grid.filter(t=>t<at)
++  report.pre = both(i=>Object.fromEntries(['hip','pitch','brace','acc'].map(k=>[k,avg(prep.map(t=>frames.get(t)[i][k]))])))
++  const brake = grid.filter(t=>Number.isInteger(t) && t>0 && raw[t].players[index].speed < raw[t-1].players[index].speed - .05)
++  report.braking = {count:brake.length, largest:brake.map(t=>({t,
++    delta: (raw[t].players[index].speed - raw[t-1].players[index].speed)*hz,
++    acc: frames.get(t)[1].acc, pitch: frames.get(t).map(s=>s.pitch)})).sort((a,b)=>a.delta-b.delta)[0]}
++  const off = grid.filter(t=>!hits.some(e=>Math.abs(t-e.time*hz)<1e-8))
++  report.offImpulse = {frames:off.length, near:both(i=>off.filter(t=>frames.get(t)[i].gap<=1).length),
++    overlap:both(i=>off.filter(t=>frames.get(t)[i].gap<0).length),
++    closestMm:both(i=>min(off.map(t=>frames.get(t)[i].gap))),
++    newNear:0, newOverlap:0}
++  for (const t of off) for (const i of [0,1]) {
++    const [a,b] = frames.get(t).map(s=>s.feet[i].gap)
++    if (a>1 && b<=1) report.offImpulse.newNear++
++    if (a>=0 && b<0) report.offImpulse.newOverlap++
++  }
++  report.events = relevant.map(e=>{
++    const t = e.time*hz, row = frames.get(t)
++    const offset = (t-e.decisionTick)*substeps
++    const near = grid.filter(q=>Math.abs(q-t)<=.2*hz)
++    const timing = both(i=>near.filter(q=>frames.get(q)[i].gap<=1).map(q=>(q-t)*1000/hz))
++    return {time:e.time, kind:e.kind, decision:e.decisionTick, action:e.action,
++      ...(impulse(e) ? {substepOffset:offset, nearFromToMs:timing.map(a=>[a.at(0),a.at(-1)])} : {}),
++      foot:row[0].contact, kick:row[0].kick, gapMm:row.map(s=>s.feet.map(f=>f.gap)) }
++  })
++  if (miss || name==='withheld' || name==='distant run') {
++    const [lo,hi] = miss ?? [at,at+1]
++    const part = grid.filter(t=>t>=lo && t<hi)
++    assert(!hits.some(e=>e.decisionTick>=lo && e.decisionTick<hi))
++    const command = t=>raw[t].intents[index].swing
++    if (miss) assert(command(lo)>0 && command(hi-1)>0 && !command(hi))
++    report.control = {lo,hi,samples:part.length, requested:[command(lo),command(hi-1),command(hi)],
++      power:max(part.map(t=>frames.get(t)[1].swing)), kick:max(part.map(t=>frames.get(t)[1].kick)),
++      contactBlend:max(part.map(t=>frames.get(t)[1].contactWeight)),
++      discMinMm:min(part.map(t=>frames.get(t)[1].discGap)),
++      closestMm:both(i=>min(part.map(t=>frames.get(t)[i].gap))),
++      near:both(i=>part.filter(t=>frames.get(t)[i].gap<=1).length)}
++  }
++  return report
++}
++
++function run(seed) {
++  const game = reference(seed)
++  if (!short.has(seed)) {
++    if (seed%2) game.homeDirection = -1
++    if (seed>=9856052) game.teams.reverse()
++  }
++  const dev = short.has(seed)
++  const {pair,report} = paired(game,dev ? 400 : 241,dev ? 200 : 241)
++  if (dev) assert.equal(report.first15,short.get(seed))
++  const raw = Array.from(match(game,{seconds:pair[0].end/hz}),s=>s.frame)
++  assert.equal(raw.length,report.ticks)
++  report.stanceChecks = 0
++  for (const f of raw) {
++    const got = pair[1].frame(f.tick)
++    const ready = f.intents.map(p=>p.swing>0 || ['press','cover','receive'].includes(p.action))
++    const decoded = got.preparing ?? got.cues.map(s=>['swing','press','cover','receive'].includes(s))
++    assert.deepEqual(decoded,ready)
++    report.stanceChecks += ready.length
++  }
++  report.raw = hash(raw)
++  const read = both(i=>reader(casts[i],pair[i],game))
++  const cases = select(game,raw,pair[0].events)
++  const results = cases.map(item=>evaluate(item,raw,pair[0].events,read))
++  assert.equal(hash(raw),report.raw)
++  return {report,results}
++}
++
++const seeds = process.argv.slice(2).map(Number)
++const data = (seeds.length ? seeds : [83167,2201]).map(run)
++print(data)
++for (const {results} of data) for (const r of results) {
++  assert.equal(r.newCrossed+r.newJumps+r.offImpulse.newNear+r.offImpulse.newOverlap,0, r.name)
++  for (const band of r.ground) assert(!band.lost && !band.newSkids && band.extraRunMm<=1,r.name)
++  if (r.control) assert(r.control.kick===0 && r.control.near[1]===0,r.name)
++  for (const e of r.events.filter(impulse)) {
++    assert(e.foot !== undefined)
++    assert(Math.abs(e.gapMm[1][e.foot]) <= Math.abs(e.gapMm[0][e.foot])+1,r.name)
++  }
++}
+diff --git a/research/phase1/animation/grounding/playback.mjs b/research/phase1/animation/grounding/playback.mjs
+new file mode 100644
+index 0000000..963d179
+--- /dev/null
++++ b/research/phase1/animation/grounding/playback.mjs
+@@ -0,0 +1,135 @@
++// Compare the real clock at 20 display frames/s with fractional seeks.
++// Only interpolation is sampled more often. There is no second simulation.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { OrthographicCamera, Quaternion } from 'three'
++import { reference } from '../../../../src/eleven/match.ts'
++import { Archive, record } from '../../../../src/eleven/recording.ts'
++import { ballOrientation } from '../../../../src/eleven-view/ball.ts'
++import { strip } from '../../../../src/eleven-view/presentation.ts'
++import { actor, casts, hash, hz, impulse, matrices, paired, poseFor, print, reader } from './rig.mjs'
++import { measure } from './geometry.mjs'
++
++const cast = casts[1]
++const wide = new OrthographicCamera(-45,45,24,-24,.1,100)
++const signature = a => {
++  const data = matrices(a)
++  assert(data.every(Number.isFinite))
++  return createHash('sha256').update(new Float64Array(data)).digest('hex')
++}
++
++function playback(game, archive, other, [id,start,end]) {
++  const sought = new Map()
++  const events = archive.events.filter(e=>e.player===id && e.time*hz>=start && e.time*hz<=end)
++  const ticks = Array.from({length:(end-start)*4+1},(_,i)=>start+i/4)
++  const times = [...new Set([...ticks,...events.map(e=>e.time*hz)])].sort((a,b)=>a-b)
++  const stats = {id,start,end,exactEvents:events.length,wholeCast:0,comparisons:0}
++  for (const [mode,tape,speed,list] of [
++    ['direct',archive,0,times], ['normal',other,1,ticks.filter(Number.isInteger)],
++    ['quarter',archive,.25,ticks], ['reverse',other,0,times.toReversed()],
++  ]) {
++    const spin = ballOrientation(tape)
++    let part
++    for (const t of list) {
++      if (!part || t<part.block || t>=part.limit) {
++        part = strip(tape,game,t)
++        cast.prepare(part.frames,false,part.impacts)
++        if (speed) {
++          part.reel.seek(t-part.first)
++          part.reel.clock.setSpeed(speed)
++          part.reel.clock.setPaused(false)
++        }
++      } else if (speed) part.reel.advance(50)
++      const frame = speed ? part.reel.pose() : part.reel.pose(t-part.first)
++      assert.equal(frame.tick+part.first,t)
++      const camera = mode==='reverse' ? wide : undefined
++      const only = actor(cast,frame,id,camera)
++      const jointHash = signature(only)
++      if (Number.isInteger(t) || events.some(e=>e.time*hz===t)) {
++        assert.equal(signature(actor(cast,frame,id,camera,true)),jointHash)
++        stats.wholeCast++
++      }
++      const value = [jointHash,hash(frame),spin(t,new Quaternion()).toArray(),only.p.weights.Kick]
++      if (mode==='direct') sought.set(t,value)
++      else {
++        assert.deepEqual(value,sought.get(t),mode+' '+id+' at '+t)
++        stats.comparisons++
++      }
++    }
++    stats[mode]=list.length
++  }
++  return stats
++}
++
++function direction(game, archive) {
++  const read = reader(cast,archive,game)
++  const result = {players:0,substantial:0,opposite:0,neutral:0,peakStep:0}
++  let last, prior
++  for (let t=0; t<=archive.end; t++) {
++    const {frame} = read(t)
++    cast.update(frame,wide,720)
++    const lean = cast.group.children.map(mesh=>poseFor(mesh).p.acceleration)
++    for (const [i,p] of frame.players.entries()) {
++      result.players++
++      if (!last) { assert.equal(lean[i],0); continue }
++      const q = last.players[i], dx=p.x-q.x, dy=p.y-q.y
++      const axis = (p.speed-q.speed)*hz*(dx*Math.cos(p.facing)+dy*Math.sin(p.facing))/(Math.hypot(dx,dy)||1)
++      result.peakStep = Math.max(result.peakStep,Math.abs(lean[i]-prior[i]))
++      if (Math.abs(axis)<=1) continue
++      result.substantial++
++      if (axis*lean[i]<0) result.opposite++
++      if (lean[i]===0) result.neutral++
++    }
++    last=frame
++    prior=lean
++  }
++  assert.equal(result.opposite,0)
++  return result
++}
++
++function sameReceiver(game, pair) {
++  const id = 'away-11'
++  const hit = pair[0].events.find(e=>e.player===id && impulse(e))
++  const t = hit.decisionTick
++  const ticks = [t-1,t,hit.time*hz,t+1,t+2]
++  const rows = []
++  for (const [label,rig,archive] of [
++    ['stock',casts[0],pair[0]],['lean only',cast,pair[0]],['lean and preparation',cast,pair[1]],
++  ]) {
++    const read = reader(rig,archive,game)
++    const poses = ticks.map(tick=>{
++      const {frame} = read(tick)
++      const i = frame.players.findIndex(p=>p.id===id)
++      const s = measure(actor(rig,frame,id),frame,i)
++      return {tick,speed:s.speed,hip:s.hip,pitch:s.pitch,acc:s.acc,brace:s.brace,
++        ankle:s.feet.map(f=>f.ankleDeg),knee:s.feet.map(f=>f.kneeDeg),gap:s.gap,low:s.feet.map(f=>f.low)}
++    })
++    rows.push({label,poses})
++  }
++  const [stock,lean,both] = rows.map(row=>row.poses[3])
++  assert(both.speed<rows[2].poses[1].speed && lean.acc<0 && lean.pitch<stock.pitch)
++  assert(both.hip<lean.hip && both.brace>lean.brace && both.acc===lean.acc)
++  return rows
++}
++
++function run(seed) {
++  const game = reference(seed)
++  const {pair,report} = paired(game)
++  const alt = new Archive()
++  for (const packet of record(game,25)) {
++    alt.append(packet)
++    if (alt.end===pair[1].end) break
++  }
++  const current = pair[1]
++  assert.deepEqual(alt.events,current.events)
++  for (let t=0; t<=current.end; t++) assert.deepEqual(alt.frame(t),current.frame(t))
++  const clips = seed===83167
++    ? [['away-11',55,70],['home-7',57,68],['home-2',180,220],['away-8',212,228]]
++    : [['away-6',114,128],['away-11',69,79],['away-9',164,177],['home-10',199,220]]
++  const samples = clips.map(clip=>playback(game,current,alt,clip))
++  const axis = direction(game,current)
++  const receiver = seed===83167 ? sameReceiver(game,pair) : undefined
++  for (let t=0; t<=current.end; t++) assert.deepEqual(alt.frame(t),current.frame(t))
++  return {report,samples,axis,receiver}
++}
++print([run(83167),run(2201)])
+diff --git a/research/phase1/animation/grounding/rig.mjs b/research/phase1/animation/grounding/rig.mjs
+new file mode 100644
+index 0000000..c6c276e
+--- /dev/null
++++ b/research/phase1/animation/grounding/rig.mjs
+@@ -0,0 +1,116 @@
++// Node 24, from the repository root. Only the kit texture needs a canvas stub.
++import assert from 'node:assert/strict'
++import { execFileSync } from 'node:child_process'
++import { createHash } from 'node:crypto'
++import { readFileSync } from 'node:fs'
++import { registerHooks } from 'node:module'
++import { OrthographicCamera } from 'three'
++import { Animator } from '../../../../src/body/animation.ts'
++import { matchPlayers, skyAndRed } from '../../../../src/body/match.ts'
++import * as current from '../../../../src/eleven/recording.ts'
++import { strip } from '../../../../src/eleven-view/presentation.ts'
++import { TICK_HZ } from '../../../../src/types.ts'
++
++const base = 'fa0d8af952a83b95c6d4e3617247448be6d6aa90'
++const stock = registerHooks({
++  resolve(specifier, context, next) {
++    if (context.parentURL?.endsWith('/body/match.ts?stock') && specifier === './animation.ts')
++      return next('./animation.ts?stock', context)
++    return next(specifier, context)
++  },
++  load(url, context, next) {
++    if (!url.endsWith('?stock')) return next(url, context)
++    const path = 'src/' + new URL(url).pathname.split('/src/').at(-1)
++    const source = execFileSync('git', ['show', base + ':' + path], { encoding: 'utf8' })
++    return { shortCircuit: true, format: 'module-typescript', source }
++  },
++})
++const original = await import('../../../../src/eleven/recording.ts?stock')
++const before = await import('../../../../src/body/match.ts?stock')
++const baseline = await import('../../../../src/body/animation.ts?stock')
++stock.deregister()
++
++globalThis.fetch = async url => new Response(readFileSync('public' + url))
++globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {} }) }) }
++export const casts = [await before.matchPlayers(skyAndRed), await matchPlayers(skyAndRed)]
++const poses = new WeakMap()
++export const poseFor = mesh => poses.get(mesh)
++for (const type of [baseline.Animator, Animator]) {
++  const animate = type.prototype.pose
++  type.prototype.pose = function(p, ...args) {
++    animate.call(this, p, ...args)
++    poses.set(this.mesh, { p, joints: this.joints, mesh: this.mesh })
++  }
++}
++
++export const hz = TICK_HZ
++export const impulse = e => e.kind === 'strike' || e.kind === 'touch'
++export const hash = x => createHash('sha256').update(JSON.stringify(x)).digest('hex')
++export const print = x => console.log(JSON.stringify(x, (_, v) =>
++  typeof v === 'number' && Number.isFinite(v) ? +v.toFixed(9) : v, 2))
++
++// Compare each original packet, including exact float bytes, before drawing.
++// Only the additional preparation field can differ.
++export function paired(game, count = 400, size = 200) {
++  const pair = [original, current].map(api => {
++    const a = new api.Archive()
++    for (const packet of api.record(game, size)) {
++      const transfer = ['poses','turns','rows','decisions','ages'].map(k => packet[k].buffer)
++      a.append(structuredClone(packet, { transfer }))
++      if (a.end + 1 >= count) break
++    }
++    return a
++  })
++  const [a, b] = pair
++  const digests = pair.map(archive => {
++    const h = createHash('sha256')
++    for (const packet of archive.packets) {
++      const { cues, preparing, ...fields } = packet
++      for (const [k,v] of Object.entries(fields)) {
++        h.update(k)
++        h.update(ArrayBuffer.isView(v) ? Buffer.from(v.buffer,v.byteOffset,v.byteLength) : JSON.stringify(v))
++      }
++    }
++    return h.digest('hex')
++  })
++  assert.equal(digests[0],digests[1])
++  for (let i = 0; i < a.packets.length; i++) {
++    const { cues, preparing, ...fields } = b.packets[i]
++    assert.deepEqual(fields, a.packets[i])
++  }
++  for (let tick = 0; tick <= a.end; tick++) {
++    const { cues, preparing, ...fields } = b.frame(tick)
++    assert.deepEqual(fields, a.frame(tick))
++  }
++  const first15 = hash(a.events.filter(e => e.time <= 15))
++  return { pair, report: { seed: game.seed, direction: game.homeDirection, teams: game.teams.map(t=>t.short),
++    size, ticks: a.end + 1, events: a.events.length, first15, digests, extraBytes: b.bytes - a.bytes } }
++}
++
++const close = new OrthographicCamera(-3, 3, 2, -2, .1, 100)
++export function reader(cast, archive, game) {
++  let tape
++  return t => {
++    if (!tape || t < tape.block || t >= tape.limit) {
++      tape = strip(archive, game, t)
++      cast.prepare(tape.frames, false, tape.impacts)
++    }
++    return { frame: tape.reel.pose(t - tape.first), tape }
++  }
++}
++
++// Prepare all 22. Repeated measurements can update just the selected ID.
++// The full-cast comparison in the playback probe checks this optimization.
++export function actor(cast, frame, id, camera = close, full = false, height = 720) {
++  const i = frame.players.findIndex(p => p.id === id)
++  assert(i >= 0)
++  const sample = full ? frame : { ...frame, players: [frame.players[i]], boots: [frame.boots[i]] }
++  cast.update(sample, camera, height)
++  const result = poses.get(cast.group.children[i])
++  assert.deepEqual(result.mesh.position.toArray(), [frame.players[i].x, 0, frame.players[i].y])
++  return result
++}
++
++export function matrices({ mesh }) {
++  return mesh.skeleton.bones.flatMap(b => b.matrixWorld.toArray())
++}
+diff --git a/research/phase1/animation/grounding/screen.mjs b/research/phase1/animation/grounding/screen.mjs
+new file mode 100644
+index 0000000..ceea70c
+--- /dev/null
++++ b/research/phase1/animation/grounding/screen.mjs
+@@ -0,0 +1,132 @@
++// Widen the guard beyond selected players. This never changes a replay.
++import assert from 'node:assert/strict'
++import { reference } from '../../../../src/eleven/match.ts'
++import { substeps } from '../../../../src/small-match/engine.ts'
++import { actor, casts, hz, impulse, paired, print, reader } from './rig.mjs'
++import { measure } from './geometry.mjs'
++
++const both = f => [0,1].map(f)
++const band = (mm, fixed) => ({mm,fixed,down:[0,0],lost:0,gained:0,intervals:[0,0],skids:[0,0],
++  maxStep:[0,0],extraStep:0,extraRun:0,newSkids:0,firstLoss:null})
++function drift(a,b) {
++  let high = 0
++  for (const [j,v] of a.studs.entries()) {
++    const w = b.studs[j]
++    high = Math.max(high, Math.hypot(v.x-w.x,v.z-w.z))
++  }
++  return high
++}
++
++function run(seed) {
++  const game = reference(seed)
++  const {pair, report} = paired(game)
++  const read = both(i=>reader(casts[i],pair[i],game))
++  const hits = pair[0].events.filter(impulse)
++  const result = {report, hits:hits.length, rows:0, boots:0, observed:new Set(),
++    near:[0,0], overlap:[0,0], newNear:0, newOverlap:0, worseOverlapMm:0, firstNew:null,
++    crossings:[0,0], newCross:0, jumps:[0,0], newJump:0, worstJointMm:[0,0],
++    bands:[band(3,true),band(3,false),band(10,false)], maxChange:null, worstImpact:null,
++    allImpacts:[], tail:[]}
++  function sample(frames,i) {
++    const id = frames[0].players[i].id
++    const row = both(k=>measure(actor(casts[k],frames[k],id),frames[k],i))
++    for (const k of ['kick','contact','contactWeight','plant','swing']) assert.equal(row[0][k],row[1][k])
++    return row
++  }
++  const prior = new Map()
++  for (let step=0; step<=pair[0].end*substeps; step++) {
++    const tick = step/substeps
++    const frames = read.map(r=>r(tick).frame)
++    const [a,b] = frames
++    assert.deepEqual(a.ball,b.ball)
++    for (const [i,player] of a.players.entries()) {
++      const id = player.id
++      if (Math.hypot(player.x-a.ball.x,player.y-a.ball.y)>1.4) { prior.delete(id); continue }
++      const row = sample(frames,i)
++      const prev = prior.get(id)
++      const starts = prev?.starts ?? result.bands.map(()=>[])
++      result.rows++
++      result.observed.add(id)
++      const atImpulse = hits.some(e=>e.player===id && Math.abs(e.time*hz-tick)<1e-8)
++      if (row[0].width>=0 && row[1].width<0) result.newCross++
++      for (const k of [0,1]) if (row[k].width<0) result.crossings[k]++
++      if (prev) {
++        const jump = both(k=>Math.max(...row[k].joints.map((p,j)=>p.distanceTo(prev.row[k].joints[j])*1000)))
++        for (const k of [0,1]) {
++          result.worstJointMm[k] = Math.max(result.worstJointMm[k],jump[k])
++          if (jump[k]>100) result.jumps[k]++
++        }
++        if (jump[0]<=100 && jump[1]>100) result.newJump++
++      }
++      for (const foot of [0,1]) {
++        const feet = row.map(r=>r.feet[foot])
++        const gap = feet.map(f=>f.gap), low = feet.map(f=>f.low)
++        const location = {tick,id,foot,gap,low,weight:feet[0].weight}
++        if (!atImpulse) {
++          result.boots++
++          for (const k of [0,1]) {
++            if (gap[k]<=1) result.near[k]++
++            if (gap[k]<0) result.overlap[k]++
++          }
++          if (gap[0]>1 && gap[1]<=1) result.newNear++
++          if (gap[0]>=0 && gap[1]<0) result.newOverlap++
++          if ((gap[0]>1 && gap[1]<=1) || (gap[0]>=0 && gap[1]<0)) result.firstNew ??= location
++          result.worseOverlapMm = Math.max(result.worseOverlapMm,Math.min(0,gap[0])-Math.min(0,gap[1]))
++        }
++        const mm = drift(...feet)
++        if (!result.maxChange || mm>result.maxChange.mm)
++          result.maxChange = {...location,mm,brace:row.map(s=>s.brace),hip:row.map(s=>s.hip)}
++        for (const [j,m] of result.bands.entries()) {
++          const eligible = q=>!m.fixed || q[0].feet[foot].weight>=.99
++          const down = (q,k)=>eligible(q) && Math.abs(q[k].feet[foot].low)<=m.mm
++          if (down(row,0) && !down(row,1)) { m.lost++; m.firstLoss ??= location }
++          if (!down(row,0) && down(row,1)) m.gained++
++          if (down(row,0)) {
++            const first = starts[j][foot] ??= feet
++            m.extraRun = Math.max(m.extraRun,drift(feet[1],first[1])-drift(feet[0],first[0]))
++          } else starts[j][foot] = undefined
++          const skids = [false,false], travel = []
++          for (const k of [0,1]) {
++            if (!down(row,k)) continue
++            m.down[k]++
++            if (!prev || !down(prev.row,k)) continue
++            m.intervals[k]++
++            travel[k] = drift(feet[k],prev.row[k].feet[foot])
++            if (travel[k]>10) { skids[k]=true; m.skids[k]++ }
++            m.maxStep[k]=Math.max(m.maxStep[k],travel[k])
++          }
++          if (!skids[0] && skids[1]) m.newSkids++
++          if (travel[0]!==undefined && travel[1]!==undefined) m.extraStep=Math.max(m.extraStep,travel[1]-travel[0])
++        }
++      }
++      prior.set(id,{row,starts})
++    }
++  }
++  for (const e of hits) {
++    const frames = read.map(r=>r(hz*e.time).frame)
++    const row = sample(frames,frames[0].players.findIndex(p=>p.id===e.player))
++    const gap = row.map(s=>s.feet[s.contact]?.gap ?? s.gap)
++    const extra = Math.abs(gap[1])-Math.abs(gap[0])
++    const hit = {id:e.player,time:e.time,decision:e.decisionTick,kind:e.kind,
++      side:row[0].contact,otherMm:row.map(s=>s.feet[1-s.contact]?.gap),gap,extra}
++    result.allImpacts.push(hit)
++    if (!result.worstImpact || extra>result.worstImpact.extra) result.worstImpact = hit
++  }
++  const [id,end] = seed===83167 ? ['away-8',222] : ['away-11',75]
++  for (let f=0; f<=24; f++) {
++    const tick = end-1+f/24
++    const frames = read.map(r=>r(tick).frame)
++    const row = sample(frames,frames[0].players.findIndex(p=>p.id===id))
++    result.tail.push({id,tick,gap:row.map(s=>s.gap),kick:row[1].kick,disc:row[1].discGap,reach:row[1].contactWeight})
++  }
++  result.observed = [...result.observed]
++  return result
++}
++const seeds = process.argv.slice(2).map(Number)
++const data = (seeds.length ? seeds : [83167,2201]).map(run)
++print(data)
++for (const r of data) {
++  assert(r.bands.every(b=>b.lost===0 && b.extraRun<=1 && b.newSkids===0), 'lost support or additional drift')
++  assert.equal(r.newNear+r.newOverlap+r.newCross+r.newJump,0,'new apparent contact, overlap, crossing or jump')
++  assert(r.worstImpact.extra<=1,'greater contact error')
++}

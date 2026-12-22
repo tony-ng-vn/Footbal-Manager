@@ -1,0 +1,1113 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "Does the existing step preserve support and boot contact under a shoulder impulse?",
+    "change": "Compare original fixed stance, Recovery and frozen Choice in the same free-ball rollouts.",
+    "command": "$py -B research/phase1/body/panel.py dev",
+    "file": "baseline.json",
+    "cpu_s": 5.8,
+    "wall_s": 5.847,
+    "feedback": "Recovery saved four stance falls but added two, lost six intended contacts, raised median slip from 1.574 to 29.175 mm and reached zero ready starts. Standing at 26.307 N s kept both intended contacts and did not fall. Choice saved two Recovery falls but kept its six missed contacts.",
+    "decision": "Keep all three references. Check whether the ankle-line trigger is too early for recoverable pressure.",
+    "next": "Use the outer sole edge instead of the ankle line as the threshold for starting Recovery. Keep the original control after the trigger.",
+    "recorded_utc": "2026-12-22T05:19:50+00:00",
+    "inputs": {
+      "panel": "dev",
+      "seeds": [
+        9851000,
+        9851001,
+        9851002,
+        9851003,
+        9851004,
+        9851005,
+        9851006,
+        9851007
+      ],
+      "signed_starts": 16,
+      "sides": [
+        1,
+        -1
+      ]
+    },
+    "measured": {
+      "stand": {
+        "n": 16,
+        "hits": 16,
+        "intended": 16,
+        "clean": 2,
+        "traps": 2,
+        "ready": 0,
+        "ready_then_fell": 0,
+        "falls": 8,
+        "recovered": 8,
+        "recovery_ms": 1350.0,
+        "slip_mm": 1.574,
+        "mean_slip_mm": 3.92,
+        "mean_low_ms": 0,
+        "mean_rms_Nm": 17.314
+      },
+      "recovery": {
+        "n": 16,
+        "hits": 10,
+        "intended": 10,
+        "clean": 4,
+        "traps": 0,
+        "ready": 0,
+        "ready_then_fell": 0,
+        "falls": 6,
+        "recovered": 10,
+        "recovery_ms": 502.0,
+        "slip_mm": 29.175,
+        "mean_slip_mm": 53.609,
+        "mean_low_ms": 30,
+        "mean_rms_Nm": 30.602
+      },
+      "choice": {
+        "n": 16,
+        "hits": 10,
+        "intended": 10,
+        "clean": 2,
+        "traps": 0,
+        "ready": 0,
+        "ready_then_fell": 0,
+        "falls": 4,
+        "recovered": 12,
+        "recovery_ms": 694.0,
+        "slip_mm": 29.175,
+        "mean_slip_mm": 52.008,
+        "mean_low_ms": 29.5,
+        "mean_rms_Nm": 28.607
+      }
+    },
+    "paired": {
+      "stand": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          2,
+          4
+        ],
+        "recovered_gained_lost": [
+          4,
+          2
+        ],
+        "both_recovered": 6,
+        "paired_recovery_ms": 0.0,
+        "paired_slip_mm": 27.852,
+        "changed": 12
+      },
+      "choice": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          2,
+          0
+        ],
+        "recovered_gained_lost": [
+          0,
+          2
+        ],
+        "both_recovered": 10,
+        "paired_recovery_ms": 0.0,
+        "paired_slip_mm": 0.0,
+        "changed": 2
+      }
+    }
+  },
+  {
+    "round": 1,
+    "hypothesis": "Waiting for the projected center of mass to cross the outside sole edge may preserve receiving contacts near the ankle threshold.",
+    "change": "Extend the lateral support interval by one nominal sole half-width on each side before handing control to unchanged Recovery.",
+    "command": "$py -B research/phase1/body/panel.py dev stand recovery choice edge",
+    "file": "round1.json",
+    "cpu_s": 7.641,
+    "wall_s": 7.661,
+    "feedback": "All six lost first contacts returned and 9851006 gained two ready outcomes. Four falls were saved, but 9851003 added two falls versus Recovery on the 33.466 N s low-grip push. Median slip rose 2.297 mm and mean low support rose 13.75 ms.",
+    "decision": "Reject a full-width wait on fast outward motion. Preserve the strong evidence that contact, slip and survival can move in different directions.",
+    "next": "Leave the edge threshold in place, but also project outward movement through the existing step's 370 ms reach adjustment so a fast departure can start earlier.",
+    "recorded_utc": "2026-12-22T05:20:47+00:00",
+    "inputs": {
+      "panel": "dev",
+      "seeds": [
+        9851000,
+        9851001,
+        9851002,
+        9851003,
+        9851004,
+        9851005,
+        9851006,
+        9851007
+      ],
+      "signed_starts": 16,
+      "sides": [
+        1,
+        -1
+      ]
+    },
+    "measured": {
+      "edge": {
+        "n": 16,
+        "hits": 16,
+        "intended": 16,
+        "clean": 6,
+        "traps": 2,
+        "ready": 2,
+        "ready_then_fell": 0,
+        "falls": 4,
+        "recovered": 12,
+        "recovery_ms": 1158.0,
+        "slip_mm": 31.472,
+        "mean_slip_mm": 47.265,
+        "mean_low_ms": 43.75,
+        "mean_rms_Nm": 26.051
+      }
+    },
+    "paired": {
+      "stand": {
+        "ready_gained_lost": [
+          2,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          4
+        ],
+        "recovered_gained_lost": [
+          4,
+          0
+        ],
+        "both_recovered": 8,
+        "paired_recovery_ms": 0.0,
+        "paired_slip_mm": 20.957,
+        "changed": 8
+      },
+      "recovery": {
+        "ready_gained_lost": [
+          2,
+          0
+        ],
+        "falls_added_saved": [
+          2,
+          4
+        ],
+        "recovered_gained_lost": [
+          4,
+          2
+        ],
+        "both_recovered": 8,
+        "paired_recovery_ms": 115.0,
+        "paired_slip_mm": 0.0,
+        "changed": 12
+      },
+      "choice": {
+        "ready_gained_lost": [
+          2,
+          0
+        ],
+        "falls_added_saved": [
+          2,
+          2
+        ],
+        "recovered_gained_lost": [
+          2,
+          2
+        ],
+        "both_recovered": 10,
+        "paired_recovery_ms": 0.0,
+        "paired_slip_mm": 0.0,
+        "changed": 10
+      }
+    }
+  },
+  {
+    "round": 2,
+    "hypothesis": "Projecting velocity through step completion should let a fast lateral exit trigger support earlier and recover the low-grip pair.",
+    "change": "Use the longer of the inverted pendulum horizon and the existing 370 ms reach adjustment to project lateral motion.",
+    "command": "$py -B research/phase1/body/panel.py dev stand recovery choice horizon",
+    "file": "round2.json",
+    "cpu_s": 7.775,
+    "wall_s": 7.822,
+    "feedback": "The early step saved 9851003. Falls dropped from four to two with no losses versus Recovery, but four first contacts and all six clean contacts disappeared versus round 1. Both ready outcomes disappeared. The same body-only diagnostic under stance saw peak lateral speeds around 0.405 m/s in 9851006 versus 0.471 in 9851003 and 0.366 in 9851001. Using the long horizon for all speeds spent unnecessary support.",
+    "decision": "Retain the early warning only if speed alone would use the available half stance in the time required to adjust the step.",
+    "next": "Project the long-horizon component from the midpoint of the support base. Keep the ordinary capture point measured from current body position as a second trigger.",
+    "recorded_utc": "2026-12-22T05:21:37+00:00",
+    "inputs": {
+      "panel": "dev",
+      "seeds": [
+        9851000,
+        9851001,
+        9851002,
+        9851003,
+        9851004,
+        9851005,
+        9851006,
+        9851007
+      ],
+      "signed_starts": 16,
+      "sides": [
+        1,
+        -1
+      ]
+    },
+    "measured": {
+      "horizon": {
+        "n": 16,
+        "hits": 12,
+        "intended": 12,
+        "clean": 0,
+        "traps": 0,
+        "ready": 0,
+        "ready_then_fell": 0,
+        "falls": 2,
+        "recovered": 14,
+        "recovery_ms": 594.0,
+        "slip_mm": 29.97,
+        "mean_slip_mm": 49.422,
+        "mean_low_ms": 38.75,
+        "mean_rms_Nm": 27.502
+      }
+    },
+    "paired": {
+      "stand": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          6
+        ],
+        "recovered_gained_lost": [
+          6,
+          0
+        ],
+        "both_recovered": 8,
+        "paired_recovery_ms": 0.0,
+        "paired_slip_mm": 28.647,
+        "changed": 10
+      },
+      "recovery": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          4
+        ],
+        "recovered_gained_lost": [
+          4,
+          0
+        ],
+        "both_recovered": 10,
+        "paired_recovery_ms": 16.0,
+        "paired_slip_mm": 0.0,
+        "changed": 10
+      },
+      "choice": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          2
+        ],
+        "recovered_gained_lost": [
+          2,
+          0
+        ],
+        "both_recovered": 12,
+        "paired_recovery_ms": 8.0,
+        "paired_slip_mm": 0.0,
+        "changed": 8
+      }
+    }
+  },
+  {
+    "round": 3,
+    "hypothesis": "Use speed alone for the long-horizon warning so moderate motion near the edge keeps the receiving foot down.",
+    "change": "Compare 370 ms lateral travel against the instantaneous ankle half-span plus nominal sole half-width. Retain the standard capture-point edge test.",
+    "command": "$py -B research/phase1/body/panel.py dev stand recovery choice speed",
+    "file": "round3.json",
+    "cpu_s": 7.579,
+    "wall_s": 7.586,
+    "feedback": "Two ready outcomes returned, median slip dropped from 29.970 to 22.120 mm and two first contacts returned versus round 2. The two new 9851003 falls also returned. At 46 ms the ankle-based half-span had widened to 173.8 mm while projected travel just reached 99.94% of that span. An ankle moving outward during foot roll need not move the contact edge.",
+    "decision": "Do not advance this version. Check a physical support bound instead of nudging a velocity threshold.",
+    "next": "Use the span of the actual transformed outer sole bottoms for the early speed warning. Retain the capture point trigger and unchanged one-step execution.",
+    "recorded_utc": "2026-12-22T05:22:44+00:00",
+    "inputs": {
+      "panel": "dev",
+      "seeds": [
+        9851000,
+        9851001,
+        9851002,
+        9851003,
+        9851004,
+        9851005,
+        9851006,
+        9851007
+      ],
+      "signed_starts": 16,
+      "sides": [
+        1,
+        -1
+      ]
+    },
+    "measured": {
+      "speed": {
+        "n": 16,
+        "hits": 14,
+        "intended": 14,
+        "clean": 4,
+        "traps": 2,
+        "ready": 2,
+        "ready_then_fell": 0,
+        "falls": 4,
+        "recovered": 12,
+        "recovery_ms": 1158.0,
+        "slip_mm": 22.12,
+        "mean_slip_mm": 38.673,
+        "mean_low_ms": 29.25,
+        "mean_rms_Nm": 24.969
+      }
+    },
+    "paired": {
+      "stand": {
+        "ready_gained_lost": [
+          2,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          4
+        ],
+        "recovered_gained_lost": [
+          4,
+          0
+        ],
+        "both_recovered": 8,
+        "paired_recovery_ms": 0.0,
+        "paired_slip_mm": 11.638,
+        "changed": 8
+      },
+      "recovery": {
+        "ready_gained_lost": [
+          2,
+          0
+        ],
+        "falls_added_saved": [
+          2,
+          4
+        ],
+        "recovered_gained_lost": [
+          4,
+          2
+        ],
+        "both_recovered": 8,
+        "paired_recovery_ms": 115.0,
+        "paired_slip_mm": 0.0,
+        "changed": 10
+      },
+      "choice": {
+        "ready_gained_lost": [
+          2,
+          0
+        ],
+        "falls_added_saved": [
+          2,
+          2
+        ],
+        "recovered_gained_lost": [
+          2,
+          2
+        ],
+        "both_recovered": 10,
+        "paired_recovery_ms": 0.0,
+        "paired_slip_mm": 0.0,
+        "changed": 8
+      }
+    }
+  },
+  {
+    "round": 4,
+    "hypothesis": "Ankle span may move relative to a rolling sole. Exact lower-face span may warn sooner on a fast departure.",
+    "change": "Use measured foot frames and the four transformed lower corners of each sole for the speed warning.",
+    "command": "$py -B research/phase1/body/panel.py dev stand recovery choice sole",
+    "file": "round4.json",
+    "cpu_s": 7.963,
+    "wall_s": 8.021,
+    "feedback": "The corner test matched MuJoCo geometry. At 46 ms in 9851003 the half span was 174.853 mm versus the earlier 173.825 mm, with only 173.717 mm of projected travel. No command or physical trajectory changed versus round 3. Two new falls still defeat the readiness gain.",
+    "decision": "Reject the additional geometric complexity. Stop adjusting the trigger and test a competing way of reducing the disturbance.",
+    "next": "Add bounded ankle-roll countertorque while the original edge gate still holds both feet in stance. Preserve the existing step once committed.",
+    "recorded_utc": "2026-12-22T05:24:03+00:00",
+    "inputs": {
+      "panel": "dev",
+      "seeds": [
+        9851000,
+        9851001,
+        9851002,
+        9851003,
+        9851004,
+        9851005,
+        9851006,
+        9851007
+      ],
+      "signed_starts": 16,
+      "sides": [
+        1,
+        -1
+      ]
+    },
+    "measured": {
+      "sole": {
+        "n": 16,
+        "hits": 14,
+        "intended": 14,
+        "clean": 4,
+        "traps": 2,
+        "ready": 2,
+        "ready_then_fell": 0,
+        "falls": 4,
+        "recovered": 12,
+        "recovery_ms": 1158.0,
+        "slip_mm": 22.12,
+        "mean_slip_mm": 38.673,
+        "mean_low_ms": 29.25,
+        "mean_rms_Nm": 24.969
+      }
+    },
+    "paired": {
+      "stand": {
+        "ready_gained_lost": [
+          2,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          4
+        ],
+        "recovered_gained_lost": [
+          4,
+          0
+        ],
+        "both_recovered": 8,
+        "paired_recovery_ms": 0.0,
+        "paired_slip_mm": 11.638,
+        "changed": 8
+      },
+      "recovery": {
+        "ready_gained_lost": [
+          2,
+          0
+        ],
+        "falls_added_saved": [
+          2,
+          4
+        ],
+        "recovered_gained_lost": [
+          4,
+          2
+        ],
+        "both_recovered": 8,
+        "paired_recovery_ms": 115.0,
+        "paired_slip_mm": 0.0,
+        "changed": 10
+      },
+      "choice": {
+        "ready_gained_lost": [
+          2,
+          0
+        ],
+        "falls_added_saved": [
+          2,
+          2
+        ],
+        "recovered_gained_lost": [
+          2,
+          2
+        ],
+        "both_recovered": 10,
+        "paired_recovery_ms": 0.0,
+        "paired_slip_mm": 0.0,
+        "changed": 8
+      }
+    }
+  },
+  {
+    "round": 5,
+    "hypothesis": "A small opposing ankle torque in stance may dissipate sway and free the next boot without changing the full step.",
+    "change": "Against the original edge baseline, apply a lateral ankle moment below nominal half-weight times half a sole width. Keep all existing motor limits and the original step.",
+    "command": "$py -B research/phase1/body/panel.py dev stand recovery choice brace",
+    "file": "round5.json",
+    "cpu_s": 7.892,
+    "wall_s": 8.272,
+    "feedback": "The median among recovered starts fell to 450 ms from 1158 in round 4, though only 9 ms faster on the eight common recoveries versus Recovery. 9851003 still fell on both sides, 9851006 gained repeat contacts and lost both ready outcomes. The brace changed all trajectories but added slip versus Recovery.",
+    "decision": "Reject this version. The early response of round 2 remains the only one without new falls. Check once whether the earlier response preserves the fast settling of the ankle correction before freezing.",
+    "next": "Use the round 2 projection horizon with precisely the round 5 stance torque. Stop development and freeze by the predeclared rule after this comparison.",
+    "recorded_utc": "2026-12-22T05:25:07+00:00",
+    "inputs": {
+      "panel": "dev",
+      "seeds": [
+        9851000,
+        9851001,
+        9851002,
+        9851003,
+        9851004,
+        9851005,
+        9851006,
+        9851007
+      ],
+      "signed_starts": 16,
+      "sides": [
+        1,
+        -1
+      ]
+    },
+    "measured": {
+      "brace": {
+        "n": 16,
+        "hits": 14,
+        "intended": 14,
+        "clean": 2,
+        "traps": 2,
+        "ready": 0,
+        "ready_then_fell": 0,
+        "falls": 4,
+        "recovered": 12,
+        "recovery_ms": 450.0,
+        "slip_mm": 30.996,
+        "mean_slip_mm": 38.995,
+        "mean_low_ms": 35.25,
+        "mean_rms_Nm": 25.16
+      }
+    },
+    "paired": {
+      "stand": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          4
+        ],
+        "recovered_gained_lost": [
+          4,
+          0
+        ],
+        "both_recovered": 8,
+        "paired_recovery_ms": -656.0,
+        "paired_slip_mm": 20.652,
+        "changed": 16
+      },
+      "recovery": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          2,
+          4
+        ],
+        "recovered_gained_lost": [
+          4,
+          2
+        ],
+        "both_recovered": 8,
+        "paired_recovery_ms": -9.0,
+        "paired_slip_mm": 0.745,
+        "changed": 16
+      },
+      "choice": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          2,
+          2
+        ],
+        "recovered_gained_lost": [
+          2,
+          2
+        ],
+        "both_recovered": 10,
+        "paired_recovery_ms": -14.0,
+        "paired_slip_mm": 0.838,
+        "changed": 16
+      }
+    }
+  },
+  {
+    "round": 6,
+    "hypothesis": "The earlier trigger should retain the stance correction on smaller pushes and allow stronger departures to step in time.",
+    "change": "Against round 5 use the 370 ms warning horizon from round 2. Compute the stance torque from the same natural capture point as before.",
+    "command": "$py -B research/phase1/body/panel.py dev stand recovery choice early_brace",
+    "file": "round6.json",
+    "cpu_s": 7.883,
+    "wall_s": 7.955,
+    "feedback": "No new falls and four saves versus Recovery. Two fewer falls than round 5, though two contacts and two clean touches were lost. Rounds 2 and 6 alone had no new falls versus Recovery, both at 0 ready and 14 recovered. Median slip favored round 6 at 22.424 versus 29.970 mm. Zero clean releases and no readiness gain preclude any gameplay claim.",
+    "decision": "Freeze early_brace by the development rule. Do not tune further. Treat the missing readiness gain as a serious failure mode.",
+    "next": "Verify paired histories and control tests, hash the selected method, then use only this frozen candidate on separate validation and held-out cases.",
+    "recorded_utc": "2026-12-22T05:25:40+00:00",
+    "inputs": {
+      "panel": "dev",
+      "seeds": [
+        9851000,
+        9851001,
+        9851002,
+        9851003,
+        9851004,
+        9851005,
+        9851006,
+        9851007
+      ],
+      "signed_starts": 16,
+      "sides": [
+        1,
+        -1
+      ]
+    },
+    "measured": {
+      "early_brace": {
+        "n": 16,
+        "hits": 12,
+        "intended": 12,
+        "clean": 0,
+        "traps": 2,
+        "ready": 0,
+        "ready_then_fell": 0,
+        "falls": 2,
+        "recovered": 14,
+        "recovery_ms": 512.0,
+        "slip_mm": 22.424,
+        "mean_slip_mm": 41.3,
+        "mean_low_ms": 22.5,
+        "mean_rms_Nm": 25.335
+      }
+    },
+    "paired": {
+      "stand": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          6
+        ],
+        "recovered_gained_lost": [
+          6,
+          0
+        ],
+        "both_recovered": 8,
+        "paired_recovery_ms": -656.0,
+        "paired_slip_mm": 12.079,
+        "changed": 16
+      },
+      "recovery": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          4
+        ],
+        "recovered_gained_lost": [
+          4,
+          0
+        ],
+        "both_recovered": 10,
+        "paired_recovery_ms": 2.0,
+        "paired_slip_mm": -0.96,
+        "changed": 14
+      },
+      "choice": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          2
+        ],
+        "recovered_gained_lost": [
+          2,
+          0
+        ],
+        "both_recovered": 12,
+        "paired_recovery_ms": -1.0,
+        "paired_slip_mm": 0.304,
+        "changed": 14
+      }
+    }
+  },
+  {
+    "round": "controls",
+    "hypothesis": "The frozen response leaves quiet straight and off-line passes untouched.",
+    "change": "Remove all shoulder pressure and shift the second mirrored launch 1 m wide.",
+    "command": "$py -B research/phase1/body/panel.py controls stand recovery choice early_brace",
+    "file": "controls.json",
+    "cpu_s": 1.772,
+    "wall_s": 1.775,
+    "feedback": "Identical integration and control hashes for all arms on all four starts. Both straight passes had two contact episodes and both off-line launches missed. No readiness claims on misses or repeated contacts.",
+    "decision": "Quiet and negative controls pass. Do not relax the clean-release requirement.",
+    "next": "Score the frozen early_brace on four independent paired openings with unfamiliar grip.",
+    "recorded_utc": "2026-12-22T05:27:36+00:00",
+    "inputs": {
+      "panel": "controls",
+      "seeds": [
+        0
+      ],
+      "signed_starts": 4,
+      "sides": [
+        1,
+        -1
+      ]
+    },
+    "measured": {
+      "early_brace": {
+        "n": 4,
+        "hits": 2,
+        "intended": 2,
+        "clean": 0,
+        "traps": 0,
+        "ready": 0,
+        "ready_then_fell": 0,
+        "falls": 0,
+        "recovered": 4,
+        "recovery_ms": 0.0,
+        "slip_mm": 0.043,
+        "mean_slip_mm": 0.043,
+        "mean_low_ms": 0,
+        "mean_rms_Nm": 3.091
+      }
+    },
+    "paired": {
+      "stand": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          0
+        ],
+        "recovered_gained_lost": [
+          0,
+          0
+        ],
+        "both_recovered": 4,
+        "paired_recovery_ms": 0.0,
+        "paired_slip_mm": 0.0,
+        "changed": 0
+      },
+      "recovery": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          0
+        ],
+        "recovered_gained_lost": [
+          0,
+          0
+        ],
+        "both_recovered": 4,
+        "paired_recovery_ms": 0.0,
+        "paired_slip_mm": 0.0,
+        "changed": 0
+      },
+      "choice": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          0
+        ],
+        "recovered_gained_lost": [
+          0,
+          0
+        ],
+        "both_recovered": 4,
+        "paired_recovery_ms": 0.0,
+        "paired_slip_mm": 0.0,
+        "changed": 0
+      }
+    }
+  },
+  {
+    "round": "validation",
+    "hypothesis": "The selected controller should preserve readiness while improving stability at an unfamiliar grip.",
+    "change": "New starts at 0.55 ground friction, identical frozen controllers, no further selection.",
+    "command": "$py -B research/phase1/body/panel.py validation stand recovery choice early_brace",
+    "file": "validation.json",
+    "cpu_s": 3.821,
+    "wall_s": 3.829,
+    "feedback": "Four fewer falls and no new falls versus Recovery. Median slip 17.209 versus 45.057 mm. Both ready outcomes were lost. On 9851102 Recovery looked ready 488 ms after contact then fell 1612 ms after the push. The candidate recovered at 752 ms but never met the proxy within the deadline.",
+    "decision": "Reject advancement. The readiness gate fails despite lower slip and fewer falls. The final panel is for falsification only.",
+    "next": "Use 16 fresh openings with mirrors, forward diagonals and counterpushes. No policy or metric changes.",
+    "recorded_utc": "2026-12-22T05:27:37+00:00",
+    "inputs": {
+      "panel": "validation",
+      "seeds": [
+        9851100,
+        9851101,
+        9851102,
+        9851103
+      ],
+      "signed_starts": 8,
+      "sides": [
+        1,
+        -1
+      ]
+    },
+    "measured": {
+      "early_brace": {
+        "n": 8,
+        "hits": 8,
+        "intended": 8,
+        "clean": 4,
+        "traps": 2,
+        "ready": 0,
+        "ready_then_fell": 0,
+        "falls": 2,
+        "recovered": 6,
+        "recovery_ms": 752.0,
+        "slip_mm": 17.209,
+        "mean_slip_mm": 21.115,
+        "mean_low_ms": 13,
+        "mean_rms_Nm": 24.636
+      }
+    },
+    "paired": {
+      "stand": {
+        "ready_gained_lost": [
+          0,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          2
+        ],
+        "recovered_gained_lost": [
+          2,
+          0
+        ],
+        "both_recovered": 4,
+        "paired_recovery_ms": -76.0,
+        "paired_slip_mm": 11.13,
+        "changed": 8
+      },
+      "recovery": {
+        "ready_gained_lost": [
+          0,
+          2
+        ],
+        "falls_added_saved": [
+          0,
+          4
+        ],
+        "recovered_gained_lost": [
+          4,
+          0
+        ],
+        "both_recovered": 2,
+        "paired_recovery_ms": -6.0,
+        "paired_slip_mm": -17.388,
+        "changed": 8
+      },
+      "choice": {
+        "ready_gained_lost": [
+          0,
+          2
+        ],
+        "falls_added_saved": [
+          0,
+          2
+        ],
+        "recovered_gained_lost": [
+          2,
+          0
+        ],
+        "both_recovered": 4,
+        "paired_recovery_ms": -76.0,
+        "paired_slip_mm": -1.175,
+        "changed": 8
+      }
+    }
+  },
+  {
+    "round": "final",
+    "hypothesis": "Check the frozen controller on unfamiliar directions and a second opposing push despite rejection at validation.",
+    "change": "Use 16 new openings with mirrors, including forward diagonals and eight signed counterpush starts.",
+    "command": "$py -B research/phase1/body/panel.py final stand recovery choice early_brace",
+    "file": "final.json",
+    "cpu_s": 15.649,
+    "wall_s": 15.739,
+    "feedback": "Against Recovery, four falls were saved, none added, and six ready starts gained versus two lost. Median slip fell 61.722 to 24.198 mm, but the median per-start change was +0.369 mm. Median recovered time was 904 versus 494 ms and the paired median was -1 ms on the 24 shared recoveries. 9851206 stayed up and missed the ball. 9851210 lost a clean release. 9851214 gained readiness with more slip.",
+    "decision": "Keep offline. The final result does not erase the validation readiness loss or establish actual second touches. Treat all groups as spent.",
+    "next": "Check deterministic replay, timing, worst slips and the separate ready-then-fell case. Hand off the frozen evidence for a later shared-motor test.",
+    "recorded_utc": "2026-12-22T05:28:16+00:00",
+    "inputs": {
+      "panel": "final",
+      "seeds": [
+        9851200,
+        9851201,
+        9851202,
+        9851203,
+        9851204,
+        9851205,
+        9851206,
+        9851207,
+        9851208,
+        9851209,
+        9851210,
+        9851211,
+        9851212,
+        9851213,
+        9851214,
+        9851215
+      ],
+      "signed_starts": 32,
+      "sides": [
+        1,
+        -1
+      ]
+    },
+    "measured": {
+      "early_brace": {
+        "n": 32,
+        "hits": 28,
+        "intended": 26,
+        "clean": 10,
+        "traps": 4,
+        "ready": 6,
+        "ready_then_fell": 0,
+        "falls": 4,
+        "recovered": 28,
+        "recovery_ms": 904.0,
+        "slip_mm": 24.198,
+        "mean_slip_mm": 58.648,
+        "mean_low_ms": 20.25,
+        "mean_rms_Nm": 25.337
+      }
+    },
+    "paired": {
+      "stand": {
+        "ready_gained_lost": [
+          6,
+          0
+        ],
+        "falls_added_saved": [
+          0,
+          10
+        ],
+        "recovered_gained_lost": [
+          10,
+          0
+        ],
+        "both_recovered": 18,
+        "paired_recovery_ms": -82.0,
+        "paired_slip_mm": 8.733,
+        "changed": 32
+      },
+      "recovery": {
+        "ready_gained_lost": [
+          6,
+          2
+        ],
+        "falls_added_saved": [
+          0,
+          4
+        ],
+        "recovered_gained_lost": [
+          4,
+          0
+        ],
+        "both_recovered": 24,
+        "paired_recovery_ms": -1.0,
+        "paired_slip_mm": 0.369,
+        "changed": 28
+      },
+      "choice": {
+        "ready_gained_lost": [
+          6,
+          2
+        ],
+        "falls_added_saved": [
+          0,
+          2
+        ],
+        "recovered_gained_lost": [
+          2,
+          0
+        ],
+        "both_recovered": 26,
+        "paired_recovery_ms": -2.0,
+        "paired_slip_mm": 0.369,
+        "changed": 28
+      }
+    }
+  },
+  {
+    "round": "verification",
+    "hypothesis": "The frozen method reproduces all scored outcomes and fits the single-player time target.",
+    "change": "Rerun the final set unchanged, replay selected openings with observation on, and apply the seven-file patch to a fresh archive of the relevant baseline sources.",
+    "command": "$py -B research/phase1/body/bench.py, same final command and cmp. See HANDOFF.md.",
+    "inputs": {
+      "cases": "The existing scored starts only",
+      "blocks": 320,
+      "serial_players": 22
+    },
+    "measured": {
+      "matched_final_rows": 128,
+      "matched_patched_rows": 128,
+      "matched_replay_rows": 10,
+      "matching_development_rows": 432,
+      "controller": {
+        "control": {
+          "n": 320,
+          "median_ms": 0.3725,
+          "p95_ms": 0.459
+        },
+        "control_and_solver": {
+          "n": 320,
+          "median_ms": 0.86,
+          "p95_ms": 1.51
+        },
+        "serial_22_cpu_s": 0.39524,
+        "serial_22_wall_s": 0.39602,
+        "repeats_s": [
+          [
+            0.395242,
+            0.396020167
+          ],
+          [
+            0.395186,
+            0.395902083
+          ],
+          [
+            0.397349,
+            0.398572792
+          ]
+        ]
+      },
+      "sha256": "7b8df7b3f5e9b57142eac4a6ef1ed2d26332cef52fe775b1410c04c6962a1e9c"
+    },
+    "feedback": "All rechecks matched. Early brace p95 CPU 0.459 ms per 50 ms block versus 0.379 ms for Recovery. Slip rose on 20 signed starts, fell on eight and tied on four. No new test data.",
+    "decision": "Keep the candidate offline. Timing passes, but separate validation and some paired outcomes fail.",
+    "next": "Test a supported second action on fresh starts with an actual closing opponent, without changing the contact law.",
+    "recorded_utc": "2026-12-22T05:33:38+00:00"
+  }
+]

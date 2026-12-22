@@ -1,0 +1,2374 @@
+{
+ "caveat": "On 96 fresh openings it leans to a small loss: −0.05 goals per game.",
+ "experiment": "03-release-timing-ppo",
+ "branch": "utkarsh/release-timing-ppo",
+ "title": "Pass now or wait?",
+ "question": "Can a release policy trained over whole one-minute games beat always starting the kick?",
+ "headline": {
+  "metric": "gd",
+  "baseline": 0.0104,
+  "learned": -0.0344,
+  "delta": -0.0448,
+  "ci95": [
+   -0.0933,
+   0.0038
+  ],
+  "n": 96,
+  "unit": "goals per game",
+  "verdict": "null",
+  "sign": {
+   "gained": 35,
+   "equal": 14,
+   "lost": 47,
+   "p": 0.2242
+  },
+  "boot95": [
+   -0.0948,
+   0.0042
+  ],
+  "higherIsBetter": true
+ },
+ "secondary": {
+  "direct": {
+   "baseline": 2.0333,
+   "learned": 2.0271,
+   "delta": -0.0063,
+   "ci95": [
+    -0.0765,
+    0.064
+   ],
+   "boot95": [
+    -0.0792,
+    0.0646
+   ],
+   "gained": 44,
+   "equal": 9,
+   "lost": 43,
+   "n": 96
+  },
+  "turnovers": {
+   "baseline": 3.7979,
+   "learned": 3.9104,
+   "delta": 0.1125,
+   "ci95": [
+    0.028,
+    0.197
+   ],
+   "boot95": [
+    0.025,
+    0.1969
+   ],
+   "gained": 55,
+   "equal": 10,
+   "lost": 31,
+   "n": 96
+  },
+  "shots": {
+   "baseline": 2.6104,
+   "learned": 2.5573,
+   "delta": -0.0531,
+   "ci95": [
+    -0.1718,
+    0.0656
+   ],
+   "boot95": [
+    -0.1719,
+    0.0688
+   ],
+   "gained": 43,
+   "equal": 9,
+   "lost": 44,
+   "n": 96
+  },
+  "passes": {
+   "baseline": 7.3917,
+   "learned": 7.3208,
+   "delta": -0.0708,
+   "ci95": [
+    -0.2138,
+    0.0721
+   ],
+   "boot95": [
+    -0.2104,
+    0.075
+   ],
+   "gained": 41,
+   "equal": 5,
+   "lost": 50,
+   "n": 96
+  },
+  "goals": {
+   "baseline": 0.4979,
+   "learned": 0.4927,
+   "delta": -0.0052,
+   "ci95": [
+    -0.0367,
+    0.0262
+   ],
+   "boot95": [
+    -0.0365,
+    0.026
+   ],
+   "gained": 34,
+   "equal": 27,
+   "lost": 35,
+   "n": 96
+  },
+  "conceded": {
+   "baseline": 0.4875,
+   "learned": 0.5271,
+   "delta": 0.0396,
+   "ci95": [
+    0.0052,
+    0.074
+   ],
+   "boot95": [
+    0.0042,
+    0.076
+   ],
+   "gained": 49,
+   "equal": 17,
+   "lost": 30,
+   "n": 96
+  },
+  "possession": {
+   "baseline": 0.4937,
+   "learned": 0.505,
+   "delta": 0.0113,
+   "ci95": [
+    0.0024,
+    0.0202
+   ],
+   "boot95": [
+    0.0025,
+    0.0202
+   ],
+   "gained": 59,
+   "equal": 0,
+   "lost": 37,
+   "n": 96
+  }
+ },
+ "simulations": {
+  "games": 14108,
+  "simulatedMinutes": 19149.1,
+  "decisions": 141329520,
+  "cpuHours": 1.1,
+  "cpuHoursNote": "Estimated from match-minutes: the laptop slept during the runs, so timers are unusable.",
+  "byStage": [
+   {
+    "stage": "ceiling: foresight oracle, ten seconds",
+    "games": 128,
+    "simulatedMinutes": 1872.0,
+    "decisions": 13478400,
+    "players": 6,
+    "branches": 10464,
+    "harness": true,
+    "branchedDecisions": 3488
+   },
+   {
+    "stage": "ceiling: foresight oracle, three seconds",
+    "games": 96,
+    "simulatedMinutes": 501.6,
+    "decisions": 3611520,
+    "players": 6,
+    "branches": 8112,
+    "harness": true,
+    "branchedDecisions": 2704
+   },
+   {
+    "stage": "ceiling: branches on the baseline's path",
+    "games": 96,
+    "simulatedMinutes": 1374.5,
+    "decisions": 9896400,
+    "players": 6,
+    "branches": 7671,
+    "harness": true,
+    "branchedDecisions": 2557
+   },
+   {
+    "stage": "round 2: branches on the policy's own path",
+    "games": 96,
+    "simulatedMinutes": 1565.0,
+    "decisions": 11268000,
+    "players": 6,
+    "branches": 8814,
+    "harness": true,
+    "branchedDecisions": 2938
+   },
+   {
+    "stage": "waits of the frozen policy",
+    "games": 192,
+    "simulatedMinutes": 192.0,
+    "decisions": 1382400,
+    "players": 6,
+    "branches": 0,
+    "harness": true,
+    "branchedDecisions": 6505
+   },
+   {
+    "stage": "round 1: PPO rollouts",
+    "games": 2880,
+    "simulatedMinutes": 2880.0,
+    "decisions": 20736000,
+    "players": 6,
+    "recordedDecisions": 86892
+   },
+   {
+    "stage": "control: rule evolution",
+    "games": 3240,
+    "simulatedMinutes": 3240.0,
+    "decisions": 23328000,
+    "players": 6
+   },
+   {
+    "stage": "selection",
+    "games": 1152,
+    "simulatedMinutes": 1152.0,
+    "decisions": 8294400,
+    "players": 6
+   },
+   {
+    "stage": "validation",
+    "games": 1088,
+    "simulatedMinutes": 1088.0,
+    "decisions": 7833600,
+    "players": 6
+   },
+   {
+    "stage": "final",
+    "games": 2112,
+    "simulatedMinutes": 2112.0,
+    "decisions": 15206400,
+    "players": 6
+   },
+   {
+    "stage": "ladder (beyond selection games)",
+    "games": 1216,
+    "simulatedMinutes": 1216.0,
+    "decisions": 8755200,
+    "players": 6
+   },
+   {
+    "stage": "clip search and checks",
+    "games": 1776,
+    "simulatedMinutes": 1776.0,
+    "decisions": 12787200,
+    "players": 6,
+    "demoOpeningsScanned": 848
+   },
+   {
+    "stage": "transfer: 11v11 openings",
+    "games": 36,
+    "simulatedMinutes": 180.0,
+    "decisions": 4752000,
+    "players": 22
+   }
+  ]
+ },
+ "panels": [
+  {
+   "opponent": "compact",
+   "games": 384,
+   "baseline": 20,
+   "learned": 8,
+   "delta": -0.0625,
+   "ci95": [
+    -0.1601,
+    0.0351
+   ],
+   "flags": {
+    "candidate": {
+     "contactBursts": 1367,
+     "repeatStrikes": 0,
+     "concentrated": 26,
+     "outside": 1.2228252166736695
+    },
+    "baseline": {
+     "contactBursts": 1316,
+     "repeatStrikes": 0,
+     "concentrated": 30,
+     "outside": 1.0704352212024926
+    }
+   }
+  },
+  {
+   "opponent": "stretched",
+   "games": 384,
+   "baseline": -30,
+   "learned": -28,
+   "delta": 0.0104,
+   "ci95": [
+    -0.102,
+    0.1228
+   ],
+   "flags": {
+    "candidate": {
+     "contactBursts": 1309,
+     "repeatStrikes": 0,
+     "concentrated": 23,
+     "outside": 1.1447397913321016
+    },
+    "baseline": {
+     "contactBursts": 1264,
+     "repeatStrikes": 0,
+     "concentrated": 20,
+     "outside": 0.9337335086679008
+    }
+   }
+  },
+  {
+   "opponent": "intermediate",
+   "games": 384,
+   "baseline": 5,
+   "learned": 5,
+   "delta": 0,
+   "ci95": [
+    -0.1096,
+    0.1096
+   ],
+   "flags": {
+    "candidate": {
+     "contactBursts": 1329,
+     "repeatStrikes": 0,
+     "concentrated": 21,
+     "outside": 1.3826064784182464
+    },
+    "baseline": {
+     "contactBursts": 1287,
+     "repeatStrikes": 0,
+     "concentrated": 14,
+     "outside": 1.3826064784182464
+    }
+   }
+  },
+  {
+   "opponent": "unfamiliar",
+   "games": 384,
+   "baseline": 21,
+   "learned": -1,
+   "delta": -0.1146,
+   "ci95": [
+    -0.2236,
+    -0.0055
+   ],
+   "flags": {
+    "candidate": {
+     "contactBursts": 1452,
+     "repeatStrikes": 0,
+     "concentrated": 14,
+     "outside": 1.083993251506044
+    },
+    "baseline": {
+     "contactBursts": 1330,
+     "repeatStrikes": 0,
+     "concentrated": 19,
+     "outside": 0.9791922762270051
+    }
+   }
+  },
+  {
+   "opponent": "track-ball",
+   "games": 384,
+   "baseline": -6,
+   "learned": -17,
+   "delta": -0.0573,
+   "ci95": [
+    -0.1608,
+    0.0462
+   ],
+   "flags": {
+    "candidate": {
+     "contactBursts": 1434,
+     "repeatStrikes": 0,
+     "concentrated": 22,
+     "outside": 0.9826693386953664
+    },
+    "baseline": {
+     "contactBursts": 1273,
+     "repeatStrikes": 0,
+     "concentrated": 22,
+     "outside": 1.5190111299263247
+    }
+   }
+  }
+ ],
+ "headToHead": {
+  "games": 192,
+  "wins": 46,
+  "draws": 93,
+  "losses": 53,
+  "gd": -0.0625,
+  "ci95": [
+   -0.1423,
+   0.0173
+  ],
+  "boot95": [
+   -0.1354,
+   0.0156
+  ],
+  "gained": 17,
+  "equal": 52,
+  "lost": 27,
+  "flags": {
+   "candidate": {
+    "contactBursts": 1410,
+    "repeatStrikes": 0,
+    "concentrated": 21,
+    "outside": 1.0599079156534934
+   },
+   "baseline": {
+    "contactBursts": 1335,
+    "repeatStrikes": 0,
+    "concentrated": 17,
+    "outside": 1.3837005721147193
+   }
+  }
+ },
+ "flags": {
+  "candidate": {
+   "contactBursts": 6891,
+   "repeatStrikes": 0,
+   "concentrated": 106,
+   "outside": 1.383
+  },
+  "baseline": {
+   "contactBursts": 6470,
+   "repeatStrikes": 0,
+   "concentrated": 105,
+   "outside": 1.519
+  }
+ },
+ "ceiling": {
+  "what": "Foresight oracle: branches every release opportunity and keeps the better next ten seconds",
+  "openings": 48,
+  "games": 96,
+  "gd": {
+   "baseline": 0.0,
+   "oracle": 0.7396,
+   "mean": 0.7396,
+   "ci95": [
+    0.5997,
+    0.8795
+   ],
+   "gained": 38,
+   "equal": 10,
+   "lost": 0
+  },
+  "goals": {
+   "baseline": 0.4792,
+   "oracle": 0.9688,
+   "mean": 0.4896,
+   "ci95": [
+    0.3182,
+    0.6609
+   ],
+   "gained": 34,
+   "equal": 9,
+   "lost": 5
+  },
+  "conceded": {
+   "baseline": 0.4792,
+   "oracle": 0.2292,
+   "mean": -0.25,
+   "ci95": [
+    -0.3738,
+    -0.1262
+   ],
+   "gained": 6,
+   "equal": 18,
+   "lost": 24
+  },
+  "direct": {
+   "baseline": 2.2708,
+   "oracle": 3.2604,
+   "mean": 0.9896,
+   "ci95": [
+    0.5806,
+    1.3986
+   ],
+   "gained": 34,
+   "equal": 4,
+   "lost": 10
+  },
+  "turnovers": {
+   "baseline": 4.0,
+   "oracle": 1.5,
+   "mean": -2.5,
+   "ci95": [
+    -2.9328,
+    -2.0672
+   ],
+   "gained": 2,
+   "equal": 1,
+   "lost": 45
+  },
+  "shots": {
+   "baseline": 2.7188,
+   "oracle": 2.5417,
+   "mean": -0.1771,
+   "ci95": [
+    -0.6426,
+    0.2884
+   ],
+   "gained": 18,
+   "equal": 9,
+   "lost": 21
+  },
+  "bursts": {
+   "baseline": 6.75,
+   "oracle": 5.8646,
+   "mean": -0.8854,
+   "ci95": [
+    -1.8616,
+    0.0908
+   ],
+   "gained": 13,
+   "equal": 3,
+   "lost": 32
+  },
+  "choices": {
+   "carry:delay": 8,
+   "carry:go": 776,
+   "carry:reconsider": 137,
+   "pass:delay": 52,
+   "pass:go": 1039,
+   "pass:reconsider": 234,
+   "shoot:delay": 23,
+   "shoot:go": 355,
+   "shoot:reconsider": 22
+  },
+  "longestWaitLooks": 4
+ },
+ "ceiling3s": {
+  "what": "The same oracle judging only the next three seconds",
+  "openings": 48,
+  "games": 96,
+  "gd": {
+   "baseline": 0.0,
+   "oracle": 0.25,
+   "mean": 0.25,
+   "ci95": [
+    0.0749,
+    0.4251
+   ],
+   "gained": 24,
+   "equal": 14,
+   "lost": 10
+  },
+  "goals": {
+   "baseline": 0.4792,
+   "oracle": 0.5833,
+   "mean": 0.1042,
+   "ci95": [
+    -0.0501,
+    0.2585
+   ],
+   "gained": 16,
+   "equal": 20,
+   "lost": 12
+  },
+  "conceded": {
+   "baseline": 0.4792,
+   "oracle": 0.3333,
+   "mean": -0.1458,
+   "ci95": [
+    -0.2762,
+    -0.0155
+   ],
+   "gained": 5,
+   "equal": 28,
+   "lost": 15
+  },
+  "direct": {
+   "baseline": 2.2708,
+   "oracle": 2.5938,
+   "mean": 0.3229,
+   "ci95": [
+    0.0134,
+    0.6324
+   ],
+   "gained": 23,
+   "equal": 10,
+   "lost": 15
+  },
+  "turnovers": {
+   "baseline": 4.0,
+   "oracle": 2.6146,
+   "mean": -1.3854,
+   "ci95": [
+    -1.8004,
+    -0.9705
+   ],
+   "gained": 4,
+   "equal": 9,
+   "lost": 35
+  },
+  "shots": {
+   "baseline": 2.7188,
+   "oracle": 2.6667,
+   "mean": -0.0521,
+   "ci95": [
+    -0.5783,
+    0.4741
+   ],
+   "gained": 20,
+   "equal": 3,
+   "lost": 25
+  },
+  "bursts": {
+   "baseline": 6.75,
+   "oracle": 6.9688,
+   "mean": 0.2188,
+   "ci95": [
+    -0.6137,
+    1.0512
+   ],
+   "gained": 23,
+   "equal": 6,
+   "lost": 19
+  },
+  "choices": {
+   "carry:delay": 5,
+   "carry:go": 894,
+   "carry:reconsider": 61,
+   "pass:delay": 39,
+   "pass:go": 1096,
+   "pass:reconsider": 127,
+   "shoot:delay": 6,
+   "shoot:go": 459,
+   "shoot:reconsider": 17
+  },
+  "longestWaitLooks": 2
+ },
+ "predictability": {
+  "cv-round0-full": [
+   {
+    "model": "linear",
+    "rows": 2557,
+    "openings": 48,
+    "foresight": 0.0851,
+    "heldOutCorrelation": [
+     -0.021,
+     -0.061
+    ],
+    "margins": {
+     "0.0": {
+      "gain": -0.0104,
+      "se": 0.0046,
+      "deferRate": 0.679
+     },
+     "0.01": {
+      "gain": -0.0073,
+      "se": 0.0039,
+      "deferRate": 0.486
+     },
+     "0.02": {
+      "gain": -0.0038,
+      "se": 0.0032,
+      "deferRate": 0.329
+     },
+     "0.04": {
+      "gain": -0.0015,
+      "se": 0.0025,
+      "deferRate": 0.136
+     },
+     "0.08": {
+      "gain": -0.001,
+      "se": 0.0013,
+      "deferRate": 0.02
+     }
+    }
+   },
+   {
+    "model": "mlp24",
+    "rows": 2557,
+    "openings": 48,
+    "foresight": 0.0851,
+    "heldOutCorrelation": [
+     -0.016,
+     -0.043
+    ],
+    "margins": {
+     "0.0": {
+      "gain": -0.0081,
+      "se": 0.0045,
+      "deferRate": 0.663
+     },
+     "0.01": {
+      "gain": -0.0052,
+      "se": 0.0041,
+      "deferRate": 0.47
+     },
+     "0.02": {
+      "gain": -0.0032,
+      "se": 0.0031,
+      "deferRate": 0.327
+     },
+     "0.04": {
+      "gain": -0.0033,
+      "se": 0.0028,
+      "deferRate": 0.163
+     },
+     "0.08": {
+      "gain": -0.0012,
+      "se": 0.0018,
+      "deferRate": 0.031
+     }
+    }
+   },
+   {
+    "model": "mlp24",
+    "rows": 936,
+    "openings": 48,
+    "foresight": 0.0666,
+    "heldOutCorrelation": [
+     0.001,
+     -0.043
+    ],
+    "margins": {
+     "0.0": {
+      "gain": -0.0114,
+      "se": 0.0074,
+      "deferRate": 0.706
+     },
+     "0.01": {
+      "gain": -0.0108,
+      "se": 0.0068,
+      "deferRate": 0.488
+     },
+     "0.02": {
+      "gain": -0.0115,
+      "se": 0.0065,
+      "deferRate": 0.313
+     },
+     "0.04": {
+      "gain": -0.0049,
+      "se": 0.005,
+      "deferRate": 0.197
+     },
+     "0.08": {
+      "gain": -0.0027,
+      "se": 0.0036,
+      "deferRate": 0.069
+     }
+    },
+    "kick": "carry"
+   },
+   {
+    "model": "mlp24",
+    "rows": 1121,
+    "openings": 48,
+    "foresight": 0.1044,
+    "heldOutCorrelation": [
+     -0.02,
+     -0.014
+    ],
+    "margins": {
+     "0.0": {
+      "gain": 0.0024,
+      "se": 0.0075,
+      "deferRate": 0.704
+     },
+     "0.01": {
+      "gain": 0.0044,
+      "se": 0.0072,
+      "deferRate": 0.603
+     },
+     "0.02": {
+      "gain": 0.001,
+      "se": 0.0061,
+      "deferRate": 0.49
+     },
+     "0.04": {
+      "gain": 0.0014,
+      "se": 0.0052,
+      "deferRate": 0.32
+     },
+     "0.08": {
+      "gain": 0.0008,
+      "se": 0.0038,
+      "deferRate": 0.132
+     }
+    },
+    "kick": "pass"
+   },
+   {
+    "model": "mlp24",
+    "rows": 500,
+    "openings": 48,
+    "foresight": 0.0765,
+    "heldOutCorrelation": [
+     -0.018,
+     -0.062
+    ],
+    "margins": {
+     "0.0": {
+      "gain": -0.0089,
+      "se": 0.0129,
+      "deferRate": 0.682
+     },
+     "0.01": {
+      "gain": -0.0097,
+      "se": 0.0129,
+      "deferRate": 0.606
+     },
+     "0.02": {
+      "gain": -0.0077,
+      "se": 0.0127,
+      "deferRate": 0.552
+     },
+     "0.04": {
+      "gain": -0.0007,
+      "se": 0.0114,
+      "deferRate": 0.402
+     },
+     "0.08": {
+      "gain": -0.0035,
+      "se": 0.0083,
+      "deferRate": 0.192
+     }
+    },
+    "kick": "shoot"
+   }
+  ],
+  "cv-round0-early": [
+   {
+    "model": "linear",
+    "rows": 2557,
+    "openings": 48,
+    "foresight": 0.0192,
+    "heldOutCorrelation": [
+     0.015,
+     -0.008
+    ],
+    "margins": {
+     "0.0": {
+      "gain": 0.0022,
+      "se": 0.0024,
+      "deferRate": 0.726
+     },
+     "0.01": {
+      "gain": -0.0004,
+      "se": 0.0019,
+      "deferRate": 0.395
+     },
+     "0.02": {
+      "gain": -0.0,
+      "se": 0.0014,
+      "deferRate": 0.165
+     },
+     "0.04": {
+      "gain": -0.0005,
+      "se": 0.0004,
+      "deferRate": 0.02
+     },
+     "0.08": {
+      "gain": 0.0,
+      "se": 0.0,
+      "deferRate": 0.001
+     }
+    }
+   },
+   {
+    "model": "mlp24",
+    "rows": 2557,
+    "openings": 48,
+    "foresight": 0.0192,
+    "heldOutCorrelation": [
+     -0.007,
+     -0.029
+    ],
+    "margins": {
+     "0.0": {
+      "gain": -0.0032,
+      "se": 0.0022,
+      "deferRate": 0.723
+     },
+     "0.01": {
+      "gain": -0.0022,
+      "se": 0.0017,
+      "deferRate": 0.28
+     },
+     "0.02": {
+      "gain": -0.0011,
+      "se": 0.0011,
+      "deferRate": 0.111
+     },
+     "0.04": {
+      "gain": -0.0002,
+      "se": 0.0001,
+      "deferRate": 0.014
+     },
+     "0.08": {
+      "gain": 0.0,
+      "se": 0.0,
+      "deferRate": 0.0
+     }
+    }
+   },
+   {
+    "model": "mlp24",
+    "rows": 936,
+    "openings": 48,
+    "foresight": 0.0094,
+    "heldOutCorrelation": [
+     0.112,
+     -0.071
+    ],
+    "margins": {
+     "0.0": {
+      "gain": -0.0055,
+      "se": 0.0034,
+      "deferRate": 0.71
+     },
+     "0.01": {
+      "gain": -0.0045,
+      "se": 0.0031,
+      "deferRate": 0.212
+     },
+     "0.02": {
+      "gain": -0.0024,
+      "se": 0.0016,
+      "deferRate": 0.08
+     },
+     "0.04": {
+      "gain": -0.0001,
+      "se": 0.0002,
+      "deferRate": 0.01
+     },
+     "0.08": {
+      "gain": 0.0,
+      "se": 0.0,
+      "deferRate": 0.0
+     }
+    },
+    "kick": "carry"
+   },
+   {
+    "model": "mlp24",
+    "rows": 1121,
+    "openings": 48,
+    "foresight": 0.027,
+    "heldOutCorrelation": [
+     0.018,
+     -0.028
+    ],
+    "margins": {
+     "0.0": {
+      "gain": -0.0014,
+      "se": 0.0038,
+      "deferRate": 0.756
+     },
+     "0.01": {
+      "gain": -0.0,
+      "se": 0.0033,
+      "deferRate": 0.44
+     },
+     "0.02": {
+      "gain": 0.0008,
+      "se": 0.0026,
+      "deferRate": 0.252
+     },
+     "0.04": {
+      "gain": 0.0001,
+      "se": 0.0011,
+      "deferRate": 0.087
+     },
+     "0.08": {
+      "gain": -0.0001,
+      "se": 0.0001,
+      "deferRate": 0.004
+     }
+    },
+    "kick": "pass"
+   },
+   {
+    "model": "mlp24",
+    "rows": 500,
+    "openings": 48,
+    "foresight": 0.0202,
+    "heldOutCorrelation": [
+     0.013,
+     0.027
+    ],
+    "margins": {
+     "0.0": {
+      "gain": 0.0007,
+      "se": 0.0056,
+      "deferRate": 0.7
+     },
+     "0.01": {
+      "gain": 0.0024,
+      "se": 0.0043,
+      "deferRate": 0.502
+     },
+     "0.02": {
+      "gain": 0.0044,
+      "se": 0.0038,
+      "deferRate": 0.36
+     },
+     "0.04": {
+      "gain": 0.0022,
+      "se": 0.0021,
+      "deferRate": 0.178
+     },
+     "0.08": {
+      "gain": 0.002,
+      "se": 0.002,
+      "deferRate": 0.046
+     }
+    },
+    "kick": "shoot"
+   }
+  ],
+  "cv-round2-own-path": [
+   {
+    "model": "linear",
+    "rows": 2938,
+    "openings": 48,
+    "foresight": 0.0999,
+    "heldOutCorrelation": [
+     0.015,
+     0.036
+    ],
+    "margins": {
+     "0.0": {
+      "gain": 0.0077,
+      "se": 0.0081,
+      "deferRate": 0.709
+     },
+     "0.01": {
+      "gain": 0.0079,
+      "se": 0.0074,
+      "deferRate": 0.581
+     },
+     "0.02": {
+      "gain": 0.0082,
+      "se": 0.0064,
+      "deferRate": 0.469
+     },
+     "0.04": {
+      "gain": 0.0059,
+      "se": 0.0051,
+      "deferRate": 0.273
+     },
+     "0.08": {
+      "gain": 0.0002,
+      "se": 0.002,
+      "deferRate": 0.067
+     }
+    }
+   },
+   {
+    "model": "mlp24",
+    "rows": 2938,
+    "openings": 48,
+    "foresight": 0.0999,
+    "heldOutCorrelation": [
+     0.025,
+     0.037
+    ],
+    "margins": {
+     "0.0": {
+      "gain": 0.0051,
+      "se": 0.008,
+      "deferRate": 0.688
+     },
+     "0.01": {
+      "gain": 0.0061,
+      "se": 0.008,
+      "deferRate": 0.575
+     },
+     "0.02": {
+      "gain": 0.005,
+      "se": 0.0068,
+      "deferRate": 0.467
+     },
+     "0.04": {
+      "gain": 0.0069,
+      "se": 0.0052,
+      "deferRate": 0.29
+     },
+     "0.08": {
+      "gain": 0.0012,
+      "se": 0.0031,
+      "deferRate": 0.095
+     }
+    }
+   },
+   {
+    "model": "mlp24",
+    "rows": 1109,
+    "openings": 48,
+    "foresight": 0.0946,
+    "heldOutCorrelation": [
+     0.017,
+     0.019
+    ],
+    "margins": {
+     "0.0": {
+      "gain": 0.0159,
+      "se": 0.0115,
+      "deferRate": 0.729
+     },
+     "0.01": {
+      "gain": 0.0156,
+      "se": 0.011,
+      "deferRate": 0.621
+     },
+     "0.02": {
+      "gain": 0.0151,
+      "se": 0.0107,
+      "deferRate": 0.531
+     },
+     "0.04": {
+      "gain": 0.0119,
+      "se": 0.0093,
+      "deferRate": 0.398
+     },
+     "0.08": {
+      "gain": 0.0072,
+      "se": 0.006,
+      "deferRate": 0.211
+     }
+    },
+    "kick": "carry"
+   },
+   {
+    "model": "mlp24",
+    "rows": 1276,
+    "openings": 48,
+    "foresight": 0.11,
+    "heldOutCorrelation": [
+     -0.017,
+     0.061
+    ],
+    "margins": {
+     "0.0": {
+      "gain": 0.0113,
+      "se": 0.0124,
+      "deferRate": 0.681
+     },
+     "0.01": {
+      "gain": 0.0144,
+      "se": 0.0118,
+      "deferRate": 0.591
+     },
+     "0.02": {
+      "gain": 0.0137,
+      "se": 0.0109,
+      "deferRate": 0.502
+     },
+     "0.04": {
+      "gain": 0.016,
+      "se": 0.0089,
+      "deferRate": 0.364
+     },
+     "0.08": {
+      "gain": 0.0098,
+      "se": 0.0064,
+      "deferRate": 0.169
+     }
+    },
+    "kick": "pass"
+   },
+   {
+    "model": "mlp24",
+    "rows": 553,
+    "openings": 48,
+    "foresight": 0.0875,
+    "heldOutCorrelation": [
+     0.062,
+     0.011
+    ],
+    "margins": {
+     "0.0": {
+      "gain": 0.0079,
+      "se": 0.0131,
+      "deferRate": 0.613
+     },
+     "0.01": {
+      "gain": 0.0005,
+      "se": 0.0128,
+      "deferRate": 0.548
+     },
+     "0.02": {
+      "gain": 0.0048,
+      "se": 0.0122,
+      "deferRate": 0.488
+     },
+     "0.04": {
+      "gain": 0.0036,
+      "se": 0.0101,
+      "deferRate": 0.385
+     },
+     "0.08": {
+      "gain": 0.0001,
+      "se": 0.007,
+      "deferRate": 0.222
+     }
+    },
+    "kick": "shoot"
+   }
+  ],
+  "cv-round2-all": [
+   {
+    "model": "linear",
+    "rows": 5495,
+    "openings": 96,
+    "foresight": 0.093,
+    "heldOutCorrelation": [
+     0.01,
+     0.018
+    ],
+    "margins": {
+     "0.0": {
+      "gain": -0.0003,
+      "se": 0.0048,
+      "deferRate": 0.696
+     },
+     "0.01": {
+      "gain": -0.0011,
+      "se": 0.0041,
+      "deferRate": 0.509
+     },
+     "0.02": {
+      "gain": 0.0009,
+      "se": 0.0031,
+      "deferRate": 0.33
+     },
+     "0.04": {
+      "gain": 0.0028,
+      "se": 0.0017,
+      "deferRate": 0.113
+     },
+     "0.08": {
+      "gain": -0.0,
+      "se": 0.0003,
+      "deferRate": 0.006
+     }
+    }
+   },
+   {
+    "model": "mlp24",
+    "rows": 5495,
+    "openings": 96,
+    "foresight": 0.093,
+    "heldOutCorrelation": [
+     0.015,
+     0.022
+    ],
+    "margins": {
+     "0.0": {
+      "gain": 0.0014,
+      "se": 0.0046,
+      "deferRate": 0.662
+     },
+     "0.01": {
+      "gain": 0.0002,
+      "se": 0.004,
+      "deferRate": 0.482
+     },
+     "0.02": {
+      "gain": 0.0023,
+      "se": 0.0032,
+      "deferRate": 0.327
+     },
+     "0.04": {
+      "gain": 0.0032,
+      "se": 0.0019,
+      "deferRate": 0.131
+     },
+     "0.08": {
+      "gain": 0.0011,
+      "se": 0.0007,
+      "deferRate": 0.015
+     }
+    }
+   },
+   {
+    "model": "mlp24",
+    "rows": 2045,
+    "openings": 96,
+    "foresight": 0.0818,
+    "heldOutCorrelation": [
+     0.089,
+     0.012
+    ],
+    "margins": {
+     "0.0": {
+      "gain": 0.0066,
+      "se": 0.0082,
+      "deferRate": 0.716
+     },
+     "0.01": {
+      "gain": 0.0056,
+      "se": 0.0074,
+      "deferRate": 0.508
+     },
+     "0.02": {
+      "gain": 0.0039,
+      "se": 0.006,
+      "deferRate": 0.383
+     },
+     "0.04": {
+      "gain": 0.0027,
+      "se": 0.0045,
+      "deferRate": 0.232
+     },
+     "0.08": {
+      "gain": 0.0039,
+      "se": 0.0025,
+      "deferRate": 0.071
+     }
+    },
+    "kick": "carry"
+   },
+   {
+    "model": "mlp24",
+    "rows": 2397,
+    "openings": 96,
+    "foresight": 0.1074,
+    "heldOutCorrelation": [
+     -0.014,
+     0.033
+    ],
+    "margins": {
+     "0.0": {
+      "gain": 0.0084,
+      "se": 0.0075,
+      "deferRate": 0.677
+     },
+     "0.01": {
+      "gain": 0.0083,
+      "se": 0.0072,
+      "deferRate": 0.528
+     },
+     "0.02": {
+      "gain": 0.0077,
+      "se": 0.007,
+      "deferRate": 0.425
+     },
+     "0.04": {
+      "gain": 0.0039,
+      "se": 0.0049,
+      "deferRate": 0.26
+     },
+     "0.08": {
+      "gain": 0.0003,
+      "se": 0.0027,
+      "deferRate": 0.073
+     }
+    },
+    "kick": "pass"
+   },
+   {
+    "model": "mlp24",
+    "rows": 1053,
+    "openings": 96,
+    "foresight": 0.0823,
+    "heldOutCorrelation": [
+     0.032,
+     -0.038
+    ],
+    "margins": {
+     "0.0": {
+      "gain": -0.0124,
+      "se": 0.0095,
+      "deferRate": 0.664
+     },
+     "0.01": {
+      "gain": -0.0193,
+      "se": 0.0081,
+      "deferRate": 0.527
+     },
+     "0.02": {
+      "gain": -0.0115,
+      "se": 0.0078,
+      "deferRate": 0.425
+     },
+     "0.04": {
+      "gain": -0.0029,
+      "se": 0.0058,
+      "deferRate": 0.24
+     },
+     "0.08": {
+      "gain": -0.0014,
+      "se": 0.0033,
+      "deferRate": 0.066
+     }
+    },
+    "kick": "shoot"
+   }
+  ]
+ },
+ "selection": {
+  "rule": "Among candidates that ever defer, freeze the highest pooled goal difference against baseline, tight and wide.",
+  "openings": 32,
+  "seeds": [
+   350000000,
+   350000031
+  ],
+  "chosen": "fitted-m05",
+  "candidates": {
+   "ppo-iter-060": {
+    "gd": 0,
+    "ci95": [
+     0,
+     0
+    ],
+    "gained": 0,
+    "equal": 32,
+    "lost": 0,
+    "direct": 0,
+    "turnovers": 0,
+    "shots": 0,
+    "everDefers": false,
+    "games": 384,
+    "panels": {
+     "baseline": 0,
+     "tight": 0,
+     "wide": 0
+    }
+   },
+   "fitted-m02": {
+    "gd": -0.224,
+    "ci95": [
+     -0.3877,
+     -0.0602
+    ],
+    "gained": 9,
+    "equal": 3,
+    "lost": 20,
+    "direct": 0.0781,
+    "turnovers": 0.4688,
+    "shots": -0.6927,
+    "everDefers": true,
+    "games": 384,
+    "panels": {
+     "baseline": -0.2344,
+     "tight": -0.0312,
+     "wide": -0.4062
+    }
+   },
+   "fitted-m05": {
+    "gd": 0.0,
+    "ci95": [
+     -0.0928,
+     0.0928
+    ],
+    "gained": 10,
+    "equal": 9,
+    "lost": 13,
+    "direct": -0.1354,
+    "turnovers": 0.1198,
+    "shots": 0.0885,
+    "everDefers": true,
+    "games": 384,
+    "panels": {
+     "baseline": 0.0625,
+     "tight": -0.0312,
+     "wide": -0.0312
+    }
+   },
+   "rule-fit": {
+    "gd": -0.0729,
+    "ci95": [
+     -0.2166,
+     0.0708
+    ],
+    "gained": 12,
+    "equal": 2,
+    "lost": 18,
+    "direct": 0.026,
+    "turnovers": 0.2448,
+    "shots": -0.6823,
+    "everDefers": true,
+    "games": 384,
+    "panels": {
+     "baseline": -0.1094,
+     "tight": 0.0312,
+     "wide": -0.1406
+    }
+   },
+   "rule-es": {
+    "gd": 0,
+    "ci95": [
+     0,
+     0
+    ],
+    "gained": 0,
+    "equal": 32,
+    "lost": 0,
+    "direct": 0,
+    "turnovers": 0,
+    "shots": 0,
+    "everDefers": false,
+    "games": 384,
+    "panels": {
+     "baseline": 0,
+     "tight": 0,
+     "wide": 0
+    }
+   }
+  }
+ },
+ "validation": {
+  "final": {
+   "openings": 32,
+   "seeds": [
+    360000000,
+    360000031
+   ],
+   "games": 704,
+   "verdict": "null",
+   "gd": {
+    "baseline": -0.0594,
+    "learned": -0.1281,
+    "delta": -0.0688,
+    "ci95": [
+     -0.1565,
+     0.019
+    ],
+    "boot95": [
+     -0.1625,
+     0.0156
+    ],
+    "gained": 13,
+    "equal": 4,
+    "lost": 15,
+    "n": 32
+   },
+   "direct": {
+    "baseline": 2.1938,
+    "learned": 2.1688,
+    "delta": -0.025,
+    "ci95": [
+     -0.163,
+     0.113
+    ],
+    "boot95": [
+     -0.1688,
+     0.1031
+    ],
+    "gained": 13,
+    "equal": 3,
+    "lost": 16,
+    "n": 32
+   },
+   "turnovers": {
+    "baseline": 3.9594,
+    "learned": 3.9937,
+    "delta": 0.0344,
+    "ci95": [
+     -0.1162,
+     0.1849
+    ],
+    "boot95": [
+     -0.1187,
+     0.1719
+    ],
+    "gained": 16,
+    "equal": 3,
+    "lost": 13,
+    "n": 32
+   },
+   "shots": {
+    "baseline": 2.2437,
+    "learned": 2.15,
+    "delta": -0.0938,
+    "ci95": [
+     -0.2436,
+     0.0561
+    ],
+    "boot95": [
+     -0.2406,
+     0.0563
+    ],
+    "gained": 12,
+    "equal": 2,
+    "lost": 18,
+    "n": 32
+   },
+   "passes": {
+    "baseline": 7.75,
+    "learned": 7.625,
+    "delta": -0.125,
+    "ci95": [
+     -0.3021,
+     0.0521
+    ],
+    "boot95": [
+     -0.2938,
+     0.0469
+    ],
+    "gained": 12,
+    "equal": 1,
+    "lost": 19,
+    "n": 32
+   },
+   "possession": {
+    "baseline": 0.4956,
+    "learned": 0.5037,
+    "delta": 0.0081,
+    "ci95": [
+     -0.0074,
+     0.0235
+    ],
+    "boot95": [
+     -0.0073,
+     0.0229
+    ],
+    "gained": 16,
+    "equal": 0,
+    "lost": 16,
+    "n": 32
+   },
+   "panels": [
+    {
+     "opponent": "compact",
+     "games": 128,
+     "baseline": 4,
+     "learned": -7,
+     "delta": -0.1719,
+     "ci95": [
+      -0.3667,
+      0.023
+     ],
+     "flags": {
+      "candidate": {
+       "contactBursts": 459,
+       "repeatStrikes": 0,
+       "concentrated": 6,
+       "outside": 0.9645040429223695
+      },
+      "baseline": {
+       "contactBursts": 453,
+       "repeatStrikes": 0,
+       "concentrated": 10,
+       "outside": 1.111208257543007
+      }
+     }
+    },
+    {
+     "opponent": "stretched",
+     "games": 128,
+     "baseline": -16,
+     "learned": -13,
+     "delta": 0.0469,
+     "ci95": [
+      -0.1747,
+      0.2685
+     ],
+     "flags": {
+      "candidate": {
+       "contactBursts": 425,
+       "repeatStrikes": 0,
+       "concentrated": 11,
+       "outside": 1.3720543495862145
+      },
+      "baseline": {
+       "contactBursts": 464,
+       "repeatStrikes": 0,
+       "concentrated": 4,
+       "outside": 1.3720543495862145
+      }
+     }
+    },
+    {
+     "opponent": "intermediate",
+     "games": 128,
+     "baseline": 0,
+     "learned": -5,
+     "delta": -0.0781,
+     "ci95": [
+      -0.2248,
+      0.0685
+     ],
+     "flags": {
+      "candidate": {
+       "contactBursts": 451,
+       "repeatStrikes": 0,
+       "concentrated": 6,
+       "outside": 1.0462006057894229
+      },
+      "baseline": {
+       "contactBursts": 406,
+       "repeatStrikes": 0,
+       "concentrated": 4,
+       "outside": 1.0462006057894229
+      }
+     }
+    },
+    {
+     "opponent": "unfamiliar",
+     "games": 128,
+     "baseline": 3,
+     "learned": -1,
+     "delta": -0.0625,
+     "ci95": [
+      -0.253,
+      0.128
+     ],
+     "flags": {
+      "candidate": {
+       "contactBursts": 442,
+       "repeatStrikes": 0,
+       "concentrated": 5,
+       "outside": 0.969744912211107
+      },
+      "baseline": {
+       "contactBursts": 364,
+       "repeatStrikes": 0,
+       "concentrated": 3,
+       "outside": 1.201059943745479
+      }
+     }
+    },
+    {
+     "opponent": "track-ball",
+     "games": 128,
+     "baseline": -10,
+     "learned": -15,
+     "delta": -0.0781,
+     "ci95": [
+      -0.2897,
+      0.1334
+     ],
+     "flags": {
+      "candidate": {
+       "contactBursts": 436,
+       "repeatStrikes": 0,
+       "concentrated": 4,
+       "outside": 0.9572186463478864
+      },
+      "baseline": {
+       "contactBursts": 430,
+       "repeatStrikes": 0,
+       "concentrated": 6,
+       "outside": 1.0350977057845636
+      }
+     }
+    }
+   ],
+   "headToHead": {
+    "games": 64,
+    "wins": 17,
+    "draws": 28,
+    "losses": 19,
+    "gd": -0.0312,
+    "ci95": [
+     -0.2123,
+     0.1498
+    ],
+    "boot95": [
+     -0.2188,
+     0.1406
+    ],
+    "gained": 9,
+    "equal": 13,
+    "lost": 10,
+    "flags": {
+     "candidate": {
+      "contactBursts": 451,
+      "repeatStrikes": 0,
+      "concentrated": 5,
+      "outside": 0.9564968429526797
+     },
+     "baseline": {
+      "contactBursts": 441,
+      "repeatStrikes": 0,
+      "concentrated": 3,
+      "outside": 0.9462537681486811
+     }
+    }
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 2213,
+     "repeatStrikes": 0,
+     "concentrated": 32,
+     "outside": 1.372
+    },
+    "baseline": {
+     "contactBursts": 2117,
+     "repeatStrikes": 0,
+     "concentrated": 27,
+     "outside": 1.372
+    }
+   }
+  },
+  "ppo": {
+   "openings": 32,
+   "seeds": [
+    360000000,
+    360000031
+   ],
+   "games": 704,
+   "verdict": "null",
+   "gd": {
+    "baseline": -0.0594,
+    "learned": -0.0594,
+    "delta": 0,
+    "ci95": [
+     0,
+     0
+    ],
+    "boot95": [
+     0,
+     0
+    ],
+    "gained": 0,
+    "equal": 32,
+    "lost": 0,
+    "n": 32
+   },
+   "direct": {
+    "baseline": 2.1938,
+    "learned": 2.1938,
+    "delta": 0,
+    "ci95": [
+     0,
+     0
+    ],
+    "boot95": [
+     0,
+     0
+    ],
+    "gained": 0,
+    "equal": 32,
+    "lost": 0,
+    "n": 32
+   },
+   "turnovers": {
+    "baseline": 3.9594,
+    "learned": 3.9594,
+    "delta": 0,
+    "ci95": [
+     0,
+     0
+    ],
+    "boot95": [
+     0,
+     0
+    ],
+    "gained": 0,
+    "equal": 32,
+    "lost": 0,
+    "n": 32
+   },
+   "shots": {
+    "baseline": 2.2437,
+    "learned": 2.2437,
+    "delta": 0,
+    "ci95": [
+     0,
+     0
+    ],
+    "boot95": [
+     0,
+     0
+    ],
+    "gained": 0,
+    "equal": 32,
+    "lost": 0,
+    "n": 32
+   },
+   "passes": {
+    "baseline": 7.75,
+    "learned": 7.75,
+    "delta": 0,
+    "ci95": [
+     0,
+     0
+    ],
+    "boot95": [
+     0,
+     0
+    ],
+    "gained": 0,
+    "equal": 32,
+    "lost": 0,
+    "n": 32
+   },
+   "possession": {
+    "baseline": 0.4956,
+    "learned": 0.4956,
+    "delta": 0,
+    "ci95": [
+     0,
+     0
+    ],
+    "boot95": [
+     0,
+     0
+    ],
+    "gained": 0,
+    "equal": 32,
+    "lost": 0,
+    "n": 32
+   },
+   "panels": [
+    {
+     "opponent": "compact",
+     "games": 128,
+     "baseline": 4,
+     "learned": 4,
+     "delta": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "flags": {
+      "candidate": {
+       "contactBursts": 453,
+       "repeatStrikes": 0,
+       "concentrated": 10,
+       "outside": 1.111208257543007
+      },
+      "baseline": {
+       "contactBursts": 453,
+       "repeatStrikes": 0,
+       "concentrated": 10,
+       "outside": 1.111208257543007
+      }
+     }
+    },
+    {
+     "opponent": "stretched",
+     "games": 128,
+     "baseline": -16,
+     "learned": -16,
+     "delta": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "flags": {
+      "candidate": {
+       "contactBursts": 464,
+       "repeatStrikes": 0,
+       "concentrated": 4,
+       "outside": 1.3720543495862145
+      },
+      "baseline": {
+       "contactBursts": 464,
+       "repeatStrikes": 0,
+       "concentrated": 4,
+       "outside": 1.3720543495862145
+      }
+     }
+    },
+    {
+     "opponent": "intermediate",
+     "games": 128,
+     "baseline": 0,
+     "learned": 0,
+     "delta": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "flags": {
+      "candidate": {
+       "contactBursts": 406,
+       "repeatStrikes": 0,
+       "concentrated": 4,
+       "outside": 1.0462006057894229
+      },
+      "baseline": {
+       "contactBursts": 406,
+       "repeatStrikes": 0,
+       "concentrated": 4,
+       "outside": 1.0462006057894229
+      }
+     }
+    },
+    {
+     "opponent": "unfamiliar",
+     "games": 128,
+     "baseline": 3,
+     "learned": 3,
+     "delta": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "flags": {
+      "candidate": {
+       "contactBursts": 364,
+       "repeatStrikes": 0,
+       "concentrated": 3,
+       "outside": 1.201059943745479
+      },
+      "baseline": {
+       "contactBursts": 364,
+       "repeatStrikes": 0,
+       "concentrated": 3,
+       "outside": 1.201059943745479
+      }
+     }
+    },
+    {
+     "opponent": "track-ball",
+     "games": 128,
+     "baseline": -10,
+     "learned": -10,
+     "delta": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "flags": {
+      "candidate": {
+       "contactBursts": 430,
+       "repeatStrikes": 0,
+       "concentrated": 6,
+       "outside": 1.0350977057845636
+      },
+      "baseline": {
+       "contactBursts": 430,
+       "repeatStrikes": 0,
+       "concentrated": 6,
+       "outside": 1.0350977057845636
+      }
+     }
+    }
+   ],
+   "headToHead": {
+    "games": 64,
+    "wins": 20,
+    "draws": 24,
+    "losses": 20,
+    "gd": 0,
+    "ci95": [
+     0,
+     0
+    ],
+    "boot95": [
+     0,
+     0
+    ],
+    "gained": 0,
+    "equal": 32,
+    "lost": 0,
+    "flags": {
+     "candidate": {
+      "contactBursts": 398,
+      "repeatStrikes": 1,
+      "concentrated": 3,
+      "outside": 0.9462537681486811
+     },
+     "baseline": {
+      "contactBursts": 398,
+      "repeatStrikes": 1,
+      "concentrated": 3,
+      "outside": 0.9462537681486811
+     }
+    }
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 2117,
+     "repeatStrikes": 0,
+     "concentrated": 27,
+     "outside": 1.372
+    },
+    "baseline": {
+     "contactBursts": 2117,
+     "repeatStrikes": 0,
+     "concentrated": 27,
+     "outside": 1.372
+    }
+   }
+  }
+ },
+ "transfer": {
+  "openings": 6,
+  "seeds": [
+   360005000,
+   360005005
+  ],
+  "games": 36,
+  "verdict": "null",
+  "gd": {
+   "baseline": 0.3333,
+   "learned": 0.3333,
+   "delta": 0,
+   "ci95": [
+    -0.253,
+    0.253
+   ],
+   "boot95": [
+    -0.25,
+    0.25
+   ],
+   "gained": 1,
+   "equal": 4,
+   "lost": 1,
+   "n": 6
+  },
+  "direct": {
+   "baseline": 13.3333,
+   "learned": 15.6667,
+   "delta": 2.3333,
+   "ci95": [
+    0.8222,
+    3.8445
+   ],
+   "boot95": [
+    1,
+    3.6667
+   ],
+   "gained": 5,
+   "equal": 1,
+   "lost": 0,
+   "n": 6
+  },
+  "turnovers": {
+   "baseline": 8.5,
+   "learned": 9.5833,
+   "delta": 1.0833,
+   "ci95": [
+    -0.4645,
+    2.6311
+   ],
+   "boot95": [
+    -0.0833,
+    2.5833
+   ],
+   "gained": 3,
+   "equal": 1,
+   "lost": 2,
+   "n": 6
+  },
+  "shots": {
+   "baseline": 2.5,
+   "learned": 2.6667,
+   "delta": 0.1667,
+   "ci95": [
+    -0.2465,
+    0.5799
+   ],
+   "boot95": [
+    -0.1667,
+    0.5833
+   ],
+   "gained": 2,
+   "equal": 3,
+   "lost": 1,
+   "n": 6
+  },
+  "passes": {
+   "baseline": 31.4167,
+   "learned": 36.4167,
+   "delta": 5,
+   "ci95": [
+    1.08,
+    8.92
+   ],
+   "boot95": [
+    1.8333,
+    8.6667
+   ],
+   "gained": 5,
+   "equal": 1,
+   "lost": 0,
+   "n": 6
+  },
+  "possession": {
+   "baseline": 0.2982,
+   "learned": 0.3885,
+   "delta": 0.0903,
+   "ci95": [
+    0.0106,
+    0.1699
+   ],
+   "boot95": [
+    0.029,
+    0.1673
+   ],
+   "gained": 5,
+   "equal": 1,
+   "lost": 0,
+   "n": 6
+  },
+  "panels": [
+   {
+    "opponent": "low-block",
+    "games": 24,
+    "baseline": 4,
+    "learned": 4,
+    "delta": 0,
+    "ci95": [
+     -0.253,
+     0.253
+    ],
+    "flags": {
+     "candidate": {
+      "contactBursts": 43,
+      "repeatStrikes": 0,
+      "concentrated": 0,
+      "outside": 0.791333748320973
+     },
+     "baseline": {
+      "contactBursts": 40,
+      "repeatStrikes": 0,
+      "concentrated": 0,
+      "outside": 0.16361443404142761
+     }
+    }
+   }
+  ],
+  "headToHead": {
+   "games": 12,
+   "wins": 0,
+   "draws": 12,
+   "losses": 0,
+   "gd": 0,
+   "ci95": [
+    0,
+    0
+   ],
+   "boot95": [
+    0,
+    0
+   ],
+   "gained": 0,
+   "equal": 6,
+   "lost": 0,
+   "flags": {
+    "candidate": {
+     "contactBursts": 59,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.9236829818452463
+    },
+    "baseline": {
+     "contactBursts": 52,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.9236829818452463
+    }
+   }
+  },
+  "flags": {
+   "candidate": {
+    "contactBursts": 43,
+    "repeatStrikes": 0,
+    "concentrated": 0,
+    "outside": 0.791
+   },
+   "baseline": {
+    "contactBursts": 40,
+    "repeatStrikes": 0,
+    "concentrated": 0,
+    "outside": 0.164
+   }
+  }
+ },
+ "waits": {
+  "note": "The frozen policy against the baseline on the final openings, both sides. Free decisions only.",
+  "teamMinutes": 192,
+  "decisions": 6505,
+  "decisionsPerTeamMinute": 33.88,
+  "deferred": 1831,
+  "deferRate": 0.2815,
+  "byKickAndChoice": {
+   "carry:go": 1702,
+   "carry:reconsider": 399,
+   "pass:go": 2167,
+   "pass:reconsider": 1145,
+   "shoot:go": 805,
+   "shoot:reconsider": 287
+  },
+  "underPressure": {
+   "decisions": 6275,
+   "deferred": 1778,
+   "rate": 0.2833
+  },
+  "noPressure": {
+   "decisions": 230,
+   "deferred": 53,
+   "rate": 0.2304
+  },
+  "waits": 295,
+  "waitsPerTeamMinute": 1.54,
+  "meanLooks": 6.21,
+  "meanSeconds": 0.37,
+  "longestLooks": 29,
+  "longestSeconds": 2.15
+ },
+ "demoScan": {
+  "note": "Not a registered comparison. Demo openings scanned for clips: the learned team at home against the hand-written team, beside the hand-written team's own match on the same opening. One side only.",
+  "openings": 800,
+  "seeds": [
+   380000000,
+   380000799
+  ],
+  "openingsWithAWait": 581,
+  "firstWaitInFirstNineSeconds": 37,
+  "tenSecondsAfterFirstWait": {
+   "better": 176,
+   "same": 211,
+   "worse": 194,
+   "meanValue": -0.0094,
+   "se": 0.0188,
+   "directAfterWait": 0.27,
+   "directAfterGoing": 0.306,
+   "turnoversAfterWait": 0.79,
+   "turnoversAfterGoing": 0.731
+  },
+  "heldPassCompletedWhereGoingLostIt": 2,
+  "heldPassLostWhereGoingCompletedIt": 16,
+  "wholeMatchGoalDifference": {
+   "delta": -0.0537,
+   "se": 0.0247,
+   "ci95": [
+    -0.1021,
+    -0.0054
+   ],
+   "gained": 108,
+   "equal": 546,
+   "lost": 146
+  }
+ },
+ "iterations": [
+  {
+   "n": 0,
+   "name": "Ceiling test and one-decision room",
+   "expected": "An oracle that branches every release and keeps the better next ten seconds gains a lot if timing at the release matters at all.",
+   "observed": "+0.74 goals per game with foresight (95% interval +0.60 to +0.88, 38 openings gained, 10 equal, 0 lost). On the hand-written team's own path a single deferral is better as often as worse, and a cross-validated fit on the 39 private inputs predicts none of it (held-out correlation -0.02 and -0.04).",
+   "change": "Registered a null as the expectation and kept the planned rounds to test it properly."
+  },
+  {
+   "n": 1,
+   "name": "PPO over whole games, with rule evolution as a control",
+   "expected": "PPO finds a cue if living with its own earlier waits is what the one-decision study lacked. Otherwise it drifts back to always going.",
+   "observed": "60 iterations, 2,880 games, 86,892 recorded decisions. The exploring policy's share of held swings fell from 21% to 12%, its goal difference stayed at zero and the greedy policy never defers at any checkpoint. Evolution on a three-threshold rule (3,240 games) ended on a rule that never triggers.",
+   "change": "Moved from whole-game returns to branch outcomes on the policy's own path, where each choice is compared from the same moment and the change-since-last-look inputs are populated."
+  },
+  {
+   "n": 2,
+   "name": "Fit to branch outcomes on the policy's own path, with a threshold rule as a control",
+   "expected": "With waits and second looks in the data, a fit predicts which waits help.",
+   "observed": "2,938 branched decisions: held-out correlation +0.03 and +0.04, cross-validated gain +0.005 +/- 0.007 per decision against 0.100 with foresight. In closed loop on 32 selection openings the looser fit lost 0.22 goals per game (-0.39 to -0.06), the stricter fit was level (0.00, -0.09 to +0.09) and the best of 120 threshold rules lost 0.07 (-0.22 to +0.07).",
+   "change": "Froze the stricter fit by the selection rule set in advance, expecting regression because it is the best of five on 32 openings."
+  },
+  {
+   "n": 3,
+   "name": "Validation, final and transfer",
+   "expected": "A null: about +0.02 goals per game with an interval that includes zero.",
+   "observed": "Validation -0.069 (-0.157 to +0.019) on 32 openings. Final -0.045 (-0.093 to +0.004) on 96 openings, 35 gained, 14 equal, 47 lost, with 0.11 more turnovers and 0.04 more goals conceded per team-minute. 11v11 transfer 0.000 (-0.253 to +0.253) on 6 openings.",
+   "change": "No gameplay change. The game keeps always going."
+  },
+  {
+   "n": 4,
+   "name": "Three-second foresight oracle, run after the final was scored",
+   "expected": "If the ceiling is mostly far-future luck, an oracle that judges only the next three seconds gains much less.",
+   "observed": "+0.25 goals per game (+0.07 to +0.43; 24 openings gained, 14 equal, 10 lost) against +0.74 for ten seconds, on the same 48 development openings. The three-second outcome is no more predictable from the 39 inputs than the ten-second one.",
+   "change": "No gameplay change. Points the next study at the defender's intent in the next second or two, not at more training on these inputs."
+  }
+ ]
+}

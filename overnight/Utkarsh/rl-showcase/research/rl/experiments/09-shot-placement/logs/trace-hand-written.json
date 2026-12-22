@@ -1,0 +1,122 @@
+{
+ "label": "trace hand-written",
+ "note": "Development chances. Nothing here is a score.",
+ "seeds": [
+  740010000,
+  740012999
+ ],
+ "condition": "familiar",
+ "legLimit": true,
+ "weights": null,
+ "brain": null,
+ "chances": 3000,
+ "directGoals": 143,
+ "goals": 217,
+ "shots": 1685,
+ "shotsWithGoalAim": 1672,
+ "replicaPicksTheSameKick": 1,
+ "a_keeperSeen": {
+  "inBelief": 1,
+  "olderThan200ms": 0.092,
+  "positionError": 0,
+  "riskOfPickedAim": 0.406,
+  "riskSpreadAcrossAims": 0.149
+ },
+ "b_choice": {
+  "pickedIsLowestRisk": 0.767,
+  "riskGivenUpWhenNot": 0.012,
+  "keeperFromPickedLine": 1.223,
+  "keeperFromWidestCandidate": 1.412
+ },
+ "c_execution": {
+  "shotsWithPath": 1360,
+  "aimErrorRad": {
+   "median": 0.08,
+   "p90": 0.14
+  },
+  "aimErrorAtGoalLine": 1.1,
+  "aimFromCentre": 2.222,
+  "crossFromCentre": 1.253,
+  "onTarget": 0.943,
+  "aimOffCentreRad": 0.167,
+  "facingOffAimAtStrike": 0.194,
+  "aimErrorPerRadOfFacing": 0.459,
+  "correlationWithFacing": 0.869,
+  "errorTowardsPost": {
+   "median": -0.065,
+   "p95": 0.098,
+   "p975": 0.128,
+   "shareInsideAim": 0.7
+  }
+ },
+ "d_commitment": {
+  "waitSeconds": 0.25,
+  "keeperMoved": 0.459,
+  "keeperFromChosenLineAtChoice": 1.223,
+  "atStrike": 1.02
+ },
+ "e_timing": {
+  "shotTime": 2.531,
+  "range": 11.423,
+  "ballSpeed": 11.627,
+  "run": 1.019,
+  "keeperAway": 5.592,
+  "keeperOffHisLine": 5.191,
+  "keeperSpeed": 2.788
+ },
+ "pastTheKeeper": {
+  "disc": 0.43,
+  "directGoalsFromAShot": 143,
+  "insideHisBodyDisc": 47,
+  "aboveBootHeight": 0,
+  "clear": 96,
+  "closest": {
+   "p10": 0.327,
+   "median": 0.506,
+   "p90": 0.788
+  }
+ },
+ "keeperFromPath": {
+  "aimedLineAtStrike": 1.189,
+  "actualPath": 0.67
+ },
+ "onTargetByKeeperFromPath": [
+  {
+   "from": 0,
+   "to": 0.5,
+   "shots": 496,
+   "directGoals": 65
+  },
+  {
+   "from": 0.5,
+   "to": 1,
+   "shots": 371,
+   "directGoals": 37
+  },
+  {
+   "from": 1,
+   "to": 1.5,
+   "shots": 177,
+   "directGoals": 23
+  },
+  {
+   "from": 1.5,
+   "to": 2.5,
+   "shots": 208,
+   "directGoals": 14
+  },
+  {
+   "from": 2.5,
+   "to": null,
+   "shots": 31,
+   "directGoals": 4
+  }
+ ],
+ "usage": {
+  "label": "trace hand-written",
+  "chances": 3000,
+  "simulatedSeconds": 12826.833,
+  "decisions": 689867,
+  "workerCpuSeconds": 27.977
+ }
+}

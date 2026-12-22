@@ -1,0 +1,1183 @@
+{
+  "set": "fresh",
+  "revision": "boxed",
+  "sizes": [
+    {
+      "side": "Left",
+      "vertices": 962,
+      "faces": 1856,
+      "bytes": 26528
+    },
+    {
+      "side": "Right",
+      "vertices": 962,
+      "faces": 1856,
+      "bytes": 26528
+    }
+  ],
+  "anatomy": {
+    "Left": 1856,
+    "Right": 1856,
+    "body": 22124
+  },
+  "hash": "4e2fc095c0fb1697ced40313825c5a0a69ce55f03da862f6c1b77d654b47c2a8",
+  "all": {
+    "n": 200,
+    "decided": 183,
+    "referenceHits": 125,
+    "censored": [
+      [
+        "9881512-Right-active",
+        "earlier non-boot surface"
+      ],
+      [
+        "9881512-Right-fixed",
+        "earlier non-boot surface"
+      ],
+      [
+        "9881521-Right-active",
+        "limb envelope"
+      ],
+      [
+        "9881521-Right-stride",
+        "limb envelope"
+      ],
+      [
+        "9881535-Left-active",
+        "limb envelope"
+      ],
+      [
+        "9881540-Left-active",
+        "root conflict"
+      ],
+      [
+        "9881540-Left-fixed",
+        "root conflict"
+      ],
+      [
+        "9881542-Left-active",
+        "earlier non-boot surface"
+      ],
+      [
+        "9881544-Left-active",
+        "surface or material velocity tolerance"
+      ],
+      [
+        "9881548-Right-active",
+        "earlier non-boot surface"
+      ],
+      [
+        "9881548-Right-fixed",
+        "earlier non-boot surface"
+      ],
+      [
+        "9881553-Left-active",
+        "limb envelope"
+      ],
+      [
+        "9881553-Left-stride",
+        "limb envelope"
+      ],
+      [
+        "9881554-Left-active",
+        "earlier non-boot surface"
+      ],
+      [
+        "9881554-Left-fixedStride",
+        "earlier non-boot surface"
+      ],
+      [
+        "9881582-Right-active",
+        "limb envelope"
+      ],
+      [
+        "9881584-Right-fixed",
+        "limb envelope"
+      ]
+    ],
+    "old": {
+      "codes": {
+        "clear": 58,
+        "same": 125,
+        "wrong": 0,
+        "false": 0,
+        "miss": 0,
+        "unresolved": 0
+      },
+      "errors": 0,
+      "hits": 125,
+      "within2": 21,
+      "allHitMm": {
+        "n": 125,
+        "median": 7.351581724605177,
+        "p90": 16.08385343929864,
+        "max": 29.97971125340991
+      }
+    },
+    "candidate": {
+      "codes": {
+        "clear": 58,
+        "same": 125,
+        "wrong": 0,
+        "false": 0,
+        "miss": 0,
+        "unresolved": 0
+      },
+      "errors": 0,
+      "hits": 125,
+      "within2": 125,
+      "allHitMm": {
+        "n": 125,
+        "median": 0.000423574202587651,
+        "p90": 0.006046842900275804,
+        "max": 0.052815231970093635
+      }
+    },
+    "rescues": [],
+    "losses": [],
+    "paired": 125,
+    "metrics": {
+      "timeMs": {
+        "old": {
+          "n": 125,
+          "median": 1.0708573297520951,
+          "p90": 4.322711508959132,
+          "max": 78.6106388203478
+        },
+        "candidate": {
+          "n": 125,
+          "median": 0.0000748366266734024,
+          "p90": 0.0006093383412730807,
+          "max": 0.005036850375450541
+        },
+        "better": 125,
+        "worse": 0
+      },
+      "normalDeg": {
+        "old": {
+          "n": 125,
+          "median": 8.879096497329328,
+          "p90": 16.155975423331483,
+          "max": 37.21545210833324
+        },
+        "candidate": {
+          "n": 125,
+          "median": 0.0002181888669555603,
+          "p90": 0.001627200291553153,
+          "max": 0.3004084104310965
+        },
+        "better": 125,
+        "worse": 0
+      },
+      "absMm": {
+        "old": {
+          "n": 125,
+          "median": 7.351581724605177,
+          "p90": 16.08385343929864,
+          "max": 29.97971125340991
+        },
+        "candidate": {
+          "n": 125,
+          "median": 0.000423574202587651,
+          "p90": 0.006046842900275804,
+          "max": 0.052815231970093635
+        },
+        "better": 125,
+        "worse": 0
+      },
+      "closingMps": {
+        "old": {
+          "n": 125,
+          "median": 0.32886747927676563,
+          "p90": 1.356140706055198,
+          "max": 4.0038555467042
+        },
+        "candidate": {
+          "n": 125,
+          "median": 0.000027241816765943838,
+          "p90": 0.00020767630289668718,
+          "max": 0.015877933238208186
+        },
+        "better": 125,
+        "worse": 0
+      },
+      "exitDeg": {
+        "old": {
+          "n": 125,
+          "median": 10.595462062506286,
+          "p90": 17.17553384817764,
+          "max": 97.79934743708772
+        },
+        "candidate": {
+          "n": 125,
+          "median": 0.0003157208306862858,
+          "p90": 0.0016670131958226387,
+          "max": 0.3268515927766723
+        },
+        "better": 125,
+        "worse": 0
+      },
+      "materialMps": {
+        "old": {
+          "n": 125,
+          "median": 0.32342488181232176,
+          "p90": 1.0256516374347142,
+          "max": 3.05175767511725
+        },
+        "candidate": {
+          "n": 125,
+          "median": 0.00002350374671703528,
+          "p90": 0.00007976042172088205,
+          "max": 0.03532260944780463
+        },
+        "better": 125,
+        "worse": 0
+      }
+    }
+  },
+  "groups": {
+    "wide": {
+      "n": 20,
+      "decided": 18,
+      "referenceHits": 0,
+      "censored": [
+        [
+          "9881540-Left-active",
+          "root conflict"
+        ],
+        [
+          "9881540-Left-fixed",
+          "root conflict"
+        ]
+      ],
+      "old": {
+        "codes": {
+          "clear": 18,
+          "same": 0,
+          "wrong": 0,
+          "false": 0,
+          "miss": 0,
+          "unresolved": 0
+        },
+        "errors": 0,
+        "hits": 0,
+        "within2": 0,
+        "allHitMm": {
+          "n": 0,
+          "median": null,
+          "p90": null,
+          "max": null
+        }
+      },
+      "candidate": {
+        "codes": {
+          "clear": 18,
+          "same": 0,
+          "wrong": 0,
+          "false": 0,
+          "miss": 0,
+          "unresolved": 0
+        },
+        "errors": 0,
+        "hits": 0,
+        "within2": 0,
+        "allHitMm": {
+          "n": 0,
+          "median": null,
+          "p90": null,
+          "max": null
+        }
+      },
+      "rescues": [],
+      "losses": [],
+      "paired": 0,
+      "metrics": {
+        "timeMs": {
+          "old": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "candidate": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "better": 0,
+          "worse": 0
+        },
+        "normalDeg": {
+          "old": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "candidate": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "better": 0,
+          "worse": 0
+        },
+        "absMm": {
+          "old": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "candidate": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "better": 0,
+          "worse": 0
+        },
+        "closingMps": {
+          "old": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "candidate": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "better": 0,
+          "worse": 0
+        },
+        "exitDeg": {
+          "old": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "candidate": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "better": 0,
+          "worse": 0
+        },
+        "materialMps": {
+          "old": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "candidate": {
+            "n": 0,
+            "median": null,
+            "p90": null,
+            "max": null
+          },
+          "better": 0,
+          "worse": 0
+        }
+      }
+    },
+    "active": {
+      "n": 90,
+      "decided": 81,
+      "referenceHits": 66,
+      "censored": [
+        [
+          "9881512-Right-active",
+          "earlier non-boot surface"
+        ],
+        [
+          "9881521-Right-active",
+          "limb envelope"
+        ],
+        [
+          "9881535-Left-active",
+          "limb envelope"
+        ],
+        [
+          "9881542-Left-active",
+          "earlier non-boot surface"
+        ],
+        [
+          "9881544-Left-active",
+          "surface or material velocity tolerance"
+        ],
+        [
+          "9881548-Right-active",
+          "earlier non-boot surface"
+        ],
+        [
+          "9881553-Left-active",
+          "limb envelope"
+        ],
+        [
+          "9881554-Left-active",
+          "earlier non-boot surface"
+        ],
+        [
+          "9881582-Right-active",
+          "limb envelope"
+        ]
+      ],
+      "old": {
+        "codes": {
+          "clear": 15,
+          "same": 66,
+          "wrong": 0,
+          "false": 0,
+          "miss": 0,
+          "unresolved": 0
+        },
+        "errors": 0,
+        "hits": 66,
+        "within2": 12,
+        "allHitMm": {
+          "n": 66,
+          "median": 7.410991044013674,
+          "p90": 16.069247747599047,
+          "max": 29.97971125340991
+        }
+      },
+      "candidate": {
+        "codes": {
+          "clear": 15,
+          "same": 66,
+          "wrong": 0,
+          "false": 0,
+          "miss": 0,
+          "unresolved": 0
+        },
+        "errors": 0,
+        "hits": 66,
+        "within2": 66,
+        "allHitMm": {
+          "n": 66,
+          "median": 0.0005160494348024902,
+          "p90": 0.006447545096981144,
+          "max": 0.052815231970093635
+        }
+      },
+      "rescues": [],
+      "losses": [],
+      "paired": 66,
+      "metrics": {
+        "timeMs": {
+          "old": {
+            "n": 66,
+            "median": 0.9979199892357071,
+            "p90": 3.9708319281933635,
+            "max": 78.6106388203478
+          },
+          "candidate": {
+            "n": 66,
+            "median": 0.00007514720806733877,
+            "p90": 0.0009715317333403028,
+            "max": 0.005036850375450541
+          },
+          "better": 66,
+          "worse": 0
+        },
+        "normalDeg": {
+          "old": {
+            "n": 66,
+            "median": 8.910652987554784,
+            "p90": 16.12147810070675,
+            "max": 18.830080489610555
+          },
+          "candidate": {
+            "n": 66,
+            "median": 0.00024951960292532167,
+            "p90": 0.0018181679737375414,
+            "max": 0.3004084104310965
+          },
+          "better": 66,
+          "worse": 0
+        },
+        "absMm": {
+          "old": {
+            "n": 66,
+            "median": 7.410991044013674,
+            "p90": 16.069247747599047,
+            "max": 29.97971125340991
+          },
+          "candidate": {
+            "n": 66,
+            "median": 0.0005160494348024902,
+            "p90": 0.006447545096981144,
+            "max": 0.052815231970093635
+          },
+          "better": 66,
+          "worse": 0
+        },
+        "closingMps": {
+          "old": {
+            "n": 66,
+            "median": 0.3451738863423054,
+            "p90": 1.4740485847172593,
+            "max": 2.403686808034858
+          },
+          "candidate": {
+            "n": 66,
+            "median": 0.00002970584351136285,
+            "p90": 0.0002883970843772232,
+            "max": 0.015877933238208186
+          },
+          "better": 66,
+          "worse": 0
+        },
+        "exitDeg": {
+          "old": {
+            "n": 66,
+            "median": 10.25886563344731,
+            "p90": 16.939830682079688,
+            "max": 82.10847653935953
+          },
+          "candidate": {
+            "n": 66,
+            "median": 0.0003378988891833178,
+            "p90": 0.0018603781679504107,
+            "max": 0.3268515927766723
+          },
+          "better": 66,
+          "worse": 0
+        },
+        "materialMps": {
+          "old": {
+            "n": 66,
+            "median": 0.3242766918702923,
+            "p90": 1.2198422251849699,
+            "max": 3.05175767511725
+          },
+          "candidate": {
+            "n": 66,
+            "median": 0.00003086734650356971,
+            "p90": 0.00009608313995736209,
+            "max": 0.03532260944780463
+          },
+          "better": 66,
+          "worse": 0
+        }
+      }
+    },
+    "stride": {
+      "n": 25,
+      "decided": 23,
+      "referenceHits": 19,
+      "censored": [
+        [
+          "9881521-Right-stride",
+          "limb envelope"
+        ],
+        [
+          "9881553-Left-stride",
+          "limb envelope"
+        ]
+      ],
+      "old": {
+        "codes": {
+          "clear": 4,
+          "same": 19,
+          "wrong": 0,
+          "false": 0,
+          "miss": 0,
+          "unresolved": 0
+        },
+        "errors": 0,
+        "hits": 19,
+        "within2": 4,
+        "allHitMm": {
+          "n": 19,
+          "median": 11.581674922282723,
+          "p90": 23.786285119835227,
+          "max": 27.503914145486295
+        }
+      },
+      "candidate": {
+        "codes": {
+          "clear": 4,
+          "same": 19,
+          "wrong": 0,
+          "false": 0,
+          "miss": 0,
+          "unresolved": 0
+        },
+        "errors": 0,
+        "hits": 19,
+        "within2": 19,
+        "allHitMm": {
+          "n": 19,
+          "median": 0.00023751590003118217,
+          "p90": 0.005325240143069786,
+          "max": 0.008846457407257757
+        }
+      },
+      "rescues": [],
+      "losses": [],
+      "paired": 19,
+      "metrics": {
+        "timeMs": {
+          "old": {
+            "n": 19,
+            "median": 1.2868354617824318,
+            "p90": 4.6022829879659,
+            "max": 8.275147640548708
+          },
+          "candidate": {
+            "n": 19,
+            "median": 0.000058372690125985116,
+            "p90": 0.0006649807354097696,
+            "max": 0.001953544262356388
+          },
+          "better": 19,
+          "worse": 0
+        },
+        "normalDeg": {
+          "old": {
+            "n": 19,
+            "median": 8.68490834715029,
+            "p90": 17.526647712236908,
+            "max": 18.830080489610555
+          },
+          "candidate": {
+            "n": 19,
+            "median": 0.00027514569536758493,
+            "p90": 0.0008067126443300677,
+            "max": 0.001627200291553153
+          },
+          "better": 19,
+          "worse": 0
+        },
+        "absMm": {
+          "old": {
+            "n": 19,
+            "median": 11.581674922282723,
+            "p90": 23.786285119835227,
+            "max": 27.503914145486295
+          },
+          "candidate": {
+            "n": 19,
+            "median": 0.00023751590003118217,
+            "p90": 0.005325240143069786,
+            "max": 0.008846457407257757
+          },
+          "better": 19,
+          "worse": 0
+        },
+        "closingMps": {
+          "old": {
+            "n": 19,
+            "median": 0.2865375924976181,
+            "p90": 1.0314249274193066,
+            "max": 1.4851471094246342
+          },
+          "candidate": {
+            "n": 19,
+            "median": 0.00002966916218838378,
+            "p90": 0.00008059069690951047,
+            "max": 0.0001675817690873771
+          },
+          "better": 19,
+          "worse": 0
+        },
+        "exitDeg": {
+          "old": {
+            "n": 19,
+            "median": 9.502012265909702,
+            "p90": 15.979656744203625,
+            "max": 17.400389754816675
+          },
+          "candidate": {
+            "n": 19,
+            "median": 0.0003093925384743184,
+            "p90": 0.0006103420158997839,
+            "max": 0.0019851006575753063
+          },
+          "better": 19,
+          "worse": 0
+        },
+        "materialMps": {
+          "old": {
+            "n": 19,
+            "median": 0.2822806870773935,
+            "p90": 0.7344082762495395,
+            "max": 1.6194757992560092
+          },
+          "candidate": {
+            "n": 19,
+            "median": 0.000021024481847783957,
+            "p90": 0.000048400070124956085,
+            "max": 0.00010969941197273495
+          },
+          "better": 19,
+          "worse": 0
+        }
+      }
+    },
+    "fixedStride": {
+      "n": 20,
+      "decided": 19,
+      "referenceHits": 12,
+      "censored": [
+        [
+          "9881554-Left-fixedStride",
+          "earlier non-boot surface"
+        ]
+      ],
+      "old": {
+        "codes": {
+          "clear": 7,
+          "same": 12,
+          "wrong": 0,
+          "false": 0,
+          "miss": 0,
+          "unresolved": 0
+        },
+        "errors": 0,
+        "hits": 12,
+        "within2": 1,
+        "allHitMm": {
+          "n": 12,
+          "median": 7.465458938192484,
+          "p90": 12.921689462218113,
+          "max": 14.99827348069073
+        }
+      },
+      "candidate": {
+        "codes": {
+          "clear": 7,
+          "same": 12,
+          "wrong": 0,
+          "false": 0,
+          "miss": 0,
+          "unresolved": 0
+        },
+        "errors": 0,
+        "hits": 12,
+        "within2": 12,
+        "allHitMm": {
+          "n": 12,
+          "median": 0.00043781880734033995,
+          "p90": 0.0030811087718435335,
+          "max": 0.004800197090690239
+        }
+      },
+      "rescues": [],
+      "losses": [],
+      "paired": 12,
+      "metrics": {
+        "timeMs": {
+          "old": {
+            "n": 12,
+            "median": 1.136181710628903,
+            "p90": 2.571679225767187,
+            "max": 5.808628734223387
+          },
+          "candidate": {
+            "n": 12,
+            "median": 0.00008406789786530311,
+            "p90": 0.00035323154266020396,
+            "max": 0.0003665596111090963
+          },
+          "better": 12,
+          "worse": 0
+        },
+        "normalDeg": {
+          "old": {
+            "n": 12,
+            "median": 7.068656375067095,
+            "p90": 17.347770362545642,
+            "max": 37.21545210833324
+          },
+          "candidate": {
+            "n": 12,
+            "median": 0.0002389052345481518,
+            "p90": 0.0004660436601739719,
+            "max": 0.0011322030068214033
+          },
+          "better": 12,
+          "worse": 0
+        },
+        "absMm": {
+          "old": {
+            "n": 12,
+            "median": 7.465458938192484,
+            "p90": 12.921689462218113,
+            "max": 14.99827348069073
+          },
+          "candidate": {
+            "n": 12,
+            "median": 0.00043781880734033995,
+            "p90": 0.0030811087718435335,
+            "max": 0.004800197090690239
+          },
+          "better": 12,
+          "worse": 0
+        },
+        "closingMps": {
+          "old": {
+            "n": 12,
+            "median": 0.21049571499272668,
+            "p90": 1.34133985150382,
+            "max": 4.0038555467042
+          },
+          "candidate": {
+            "n": 12,
+            "median": 0.000019976471652638494,
+            "p90": 0.00006166380871706068,
+            "max": 0.00015844054914637695
+          },
+          "better": 12,
+          "worse": 0
+        },
+        "exitDeg": {
+          "old": {
+            "n": 12,
+            "median": 8.367158953633336,
+            "p90": 36.732321924694475,
+            "max": 97.79934743708772
+          },
+          "candidate": {
+            "n": 12,
+            "median": 0.00032731230409071524,
+            "p90": 0.0009388902627308248,
+            "max": 0.0023761071243767994
+          },
+          "better": 12,
+          "worse": 0
+        },
+        "materialMps": {
+          "old": {
+            "n": 12,
+            "median": 0.23565915252716532,
+            "p90": 0.9476390637685601,
+            "max": 1.4884454557650564
+          },
+          "candidate": {
+            "n": 12,
+            "median": 0.000016442841061896414,
+            "p90": 0.00005251945932534278,
+            "max": 0.00012721904406456415
+          },
+          "better": 12,
+          "worse": 0
+        }
+      }
+    },
+    "passive": {
+      "n": 25,
+      "decided": 25,
+      "referenceHits": 15,
+      "censored": [],
+      "old": {
+        "codes": {
+          "clear": 10,
+          "same": 15,
+          "wrong": 0,
+          "false": 0,
+          "miss": 0,
+          "unresolved": 0
+        },
+        "errors": 0,
+        "hits": 15,
+        "within2": 4,
+        "allHitMm": {
+          "n": 15,
+          "median": 5.327187264226055,
+          "p90": 18.827732763728562,
+          "max": 24.36172345497524
+        }
+      },
+      "candidate": {
+        "codes": {
+          "clear": 10,
+          "same": 15,
+          "wrong": 0,
+          "false": 0,
+          "miss": 0,
+          "unresolved": 0
+        },
+        "errors": 0,
+        "hits": 15,
+        "within2": 15,
+        "allHitMm": {
+          "n": 15,
+          "median": 0.00017523885226244929,
+          "p90": 0.0036999191019959615,
+          "max": 0.007078287956430174
+        }
+      },
+      "rescues": [],
+      "losses": [],
+      "paired": 15,
+      "metrics": {
+        "timeMs": {
+          "old": {
+            "n": 15,
+            "median": 0.8362185320622828,
+            "p90": 2.653102674759822,
+            "max": 4.322711508959132
+          },
+          "candidate": {
+            "n": 15,
+            "median": 0.0000446755233918239,
+            "p90": 0.0010603297653233308,
+            "max": 0.004108098449973063
+          },
+          "better": 15,
+          "worse": 0
+        },
+        "normalDeg": {
+          "old": {
+            "n": 15,
+            "median": 8.942209477780239,
+            "p90": 14.105929787263966,
+            "max": 17.772544559906482
+          },
+          "candidate": {
+            "n": 15,
+            "median": 0.0001740023367076683,
+            "p90": 0.006255972970299825,
+            "max": 0.012403280644097844
+          },
+          "better": 15,
+          "worse": 0
+        },
+        "absMm": {
+          "old": {
+            "n": 15,
+            "median": 5.327187264226055,
+            "p90": 18.827732763728562,
+            "max": 24.36172345497524
+          },
+          "candidate": {
+            "n": 15,
+            "median": 0.00017523885226244929,
+            "p90": 0.0036999191019959615,
+            "max": 0.007078287956430174
+          },
+          "better": 15,
+          "worse": 0
+        },
+        "closingMps": {
+          "old": {
+            "n": 15,
+            "median": 0.28986872930939356,
+            "p90": 0.45191199560734957,
+            "max": 0.47834282539456563
+          },
+          "candidate": {
+            "n": 15,
+            "median": 0.000012231855004429804,
+            "p90": 0.00021110143425708816,
+            "max": 0.0005770290826085933
+          },
+          "better": 15,
+          "worse": 0
+        },
+        "exitDeg": {
+          "old": {
+            "n": 15,
+            "median": 9.589908050885677,
+            "p90": 17.175533848177636,
+            "max": 19.965464755401904
+          },
+          "candidate": {
+            "n": 15,
+            "median": 0.0003783277094262942,
+            "p90": 0.007034418330415825,
+            "max": 0.019244389886760676
+          },
+          "better": 15,
+          "worse": 0
+        },
+        "materialMps": {
+          "old": {
+            "n": 15,
+            "median": 0.14058349115284607,
+            "p90": 0.4156995775359125,
+            "max": 0.6260421376426539
+          },
+          "candidate": {
+            "n": 15,
+            "median": 0.00001736545349158679,
+            "p90": 0.00006430383379750234,
+            "max": 0.00007922289470909604
+          },
+          "better": 15,
+          "worse": 0
+        }
+      }
+    },
+    "fixed": {
+      "n": 20,
+      "decided": 17,
+      "referenceHits": 13,
+      "censored": [
+        [
+          "9881512-Right-fixed",
+          "earlier non-boot surface"
+        ],
+        [
+          "9881548-Right-fixed",
+          "earlier non-boot surface"
+        ],
+        [
+          "9881584-Right-fixed",
+          "limb envelope"
+        ]
+      ],
+      "old": {
+        "codes": {
+          "clear": 4,
+          "same": 13,
+          "wrong": 0,
+          "false": 0,
+          "miss": 0,
+          "unresolved": 0
+        },
+        "errors": 0,
+        "hits": 13,
+        "within2": 0,
+        "allHitMm": {
+          "n": 13,
+          "median": 6.310276037739912,
+          "p90": 12.01972136119583,
+          "max": 15.935035972511931
+        }
+      },
+      "candidate": {
+        "codes": {
+          "clear": 4,
+          "same": 13,
+          "wrong": 0,
+          "false": 0,
+          "miss": 0,
+          "unresolved": 0
+        },
+        "errors": 0,
+        "hits": 13,
+        "within2": 13,
+        "allHitMm": {
+          "n": 13,
+          "median": 0.0010321975328769772,
+          "p90": 0.00620495717526537,
+          "max": 0.052815231970093635
+        }
+      },
+      "rescues": [],
+      "losses": [],
+      "paired": 13,
+      "metrics": {
+        "timeMs": {
+          "old": {
+            "n": 13,
+            "median": 0.8276103416648972,
+            "p90": 2.4517144006962703,
+            "max": 78.6106388203478
+          },
+          "candidate": {
+            "n": 13,
+            "median": 0.0001301500063277672,
+            "p90": 0.0005391807696319973,
+            "max": 0.005036850375450541
+          },
+          "better": 13,
+          "worse": 0
+        },
+        "normalDeg": {
+          "old": {
+            "n": 13,
+            "median": 13.179392896711418,
+            "p90": 14.890715571498216,
+            "max": 16.052870602519214
+          },
+          "candidate": {
+            "n": 13,
+            "median": 0.00011166171257273507,
+            "p90": 0.0007402390062801748,
+            "max": 0.3004084104310965
+          },
+          "better": 13,
+          "worse": 0
+        },
+        "absMm": {
+          "old": {
+            "n": 13,
+            "median": 6.310276037739912,
+            "p90": 12.01972136119583,
+            "max": 15.935035972511931
+          },
+          "candidate": {
+            "n": 13,
+            "median": 0.0010321975328769772,
+            "p90": 0.00620495717526537,
+            "max": 0.052815231970093635
+          },
+          "better": 13,
+          "worse": 0
+        },
+        "closingMps": {
+          "old": {
+            "n": 13,
+            "median": 0.5603776375567178,
+            "p90": 1.5041702636105738,
+            "max": 2.00808139081878
+          },
+          "candidate": {
+            "n": 13,
+            "median": 0.00003221913578954627,
+            "p90": 0.00011577789123613514,
+            "max": 0.0047470084019707315
+          },
+          "better": 13,
+          "worse": 0
+        },
+        "exitDeg": {
+          "old": {
+            "n": 13,
+            "median": 12.434829524853741,
+            "p90": 19.108887409981076,
+            "max": 36.19734698369165
+          },
+          "candidate": {
+            "n": 13,
+            "median": 0.00018977219992647492,
+            "p90": 0.0006501782483544495,
+            "max": 0.3268515927766723
+          },
+          "better": 13,
+          "worse": 0
+        },
+        "materialMps": {
+          "old": {
+            "n": 13,
+            "median": 0.4815384622932641,
+            "p90": 1.3956966448474453,
+            "max": 3.05175767511725
+          },
+          "candidate": {
+            "n": 13,
+            "median": 0.000023388674708669232,
+            "p90": 0.0000440786335260623,
+            "max": 0.0000801187730620727
+          },
+          "better": 13,
+          "worse": 0
+        }
+      }
+    }
+  }
+}

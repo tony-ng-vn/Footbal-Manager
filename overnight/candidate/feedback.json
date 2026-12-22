@@ -1,0 +1,341 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "The Joint opening may retain a working reception followed by a genuine loss in the first Watch example.",
+    "change": "Change only the pinned simulator revision, using the original 400-sample Watch collector and selector unchanged.",
+    "command": "bash run.sh survey bash survey.sh, with L=research/phase1/candidate. See trial-original.json and trial-joint.json.",
+    "inputs": "Reference 2201, 0..399 at 20 Hz. Original source via original.mjs. The original recording and event digests agree with watch/parity.json.",
+    "measured": {
+      "events": [
+        32,
+        30
+      ],
+      "jointPlays": 5,
+      "pressured": 3,
+      "losses": 2,
+      "firstTouch": 6.050787483800647,
+      "pass": 8.059231723411676,
+      "secondTouch": 8.520129471135226,
+      "challengerControl": 10.9,
+      "emptyRequests": [
+        [
+          "away-11",
+          71,
+          74
+        ],
+        [
+          "home-10",
+          203,
+          210
+        ]
+      ],
+      "missing": 55,
+      "stale": 1236,
+      "announced": 616
+    },
+    "feedback": "The link from Luis Reis to Ciro Luz survives with changed times. Blue 10 requested a pass without contact on ticks 203-210, then struck at tick 213. The existing output ends at 19.95, drops control from the next-event helper and classifies a restart as fresh ball information. A stale ball value is a prediction, not its last seen position.",
+    "decision": "Keep the real linked plays and use a separate observer for the inclusive 20 s and 50 s cuts. Report input origin, request and recorded outcome separately.",
+    "next": "Challenge the complete streams against unobserved match() and independently stored full-match prefixes. Look for a disappeared play, stale sightline, control and same-tick contact."
+  },
+  {
+    "round": 2,
+    "hypothesis": "Observing an inclusive decision and recording private cues could change the full 11v11 match or miss a change outside the first example.",
+    "change": "Run the raw and read-only observed match generator independently, adding a complete final decision, the reversed opening and the longer historical passage.",
+    "command": "bash run.sh match bash measure.sh development 0 1 2 then node research/phase1/candidate/compare.mjs development.json development-before.temp development-after.temp. See development-original.log and development-joint.log.",
+    "inputs": "2201 for 20 s, 83167 for 50 s, 2202 reversed for 20 s. Both versions. Compare the two reference settings to full Joint receipts as a separate check.",
+    "measured": {
+      "matchingRawAndObservedStreams": 6,
+      "jointTicks": 1803,
+      "matchedFullMatchEvents": [
+        30,
+        135
+      ],
+      "matchedLiveSeconds": [
+        19,
+        49
+      ],
+      "firstChangedFrame": [
+        29,
+        28,
+        69
+      ],
+      "firstChangedIdentity": [
+        20,
+        31,
+        7
+      ],
+      "eventsOriginal": [
+        32,
+        140,
+        32
+      ],
+      "eventsJoint": [
+        30,
+        135,
+        48
+      ],
+      "sightForecastDiffersOver1cm": [
+        1068,
+        3305,
+        1111
+      ]
+    },
+    "feedback": "At 2201 event 20 the recipient changes from Blue 5 at 14.174441 to Blue 2 at 14.626044. In 83167 Blue 7's 45.521590 reception disappears. Here Blue 3 passes and Blue 6 receives instead. The old Red 8 empty interval 214-221 ends at 216 in Joint. The two versions have different plays.",
+    "decision": "Keep these failures and let the user jump to the different recipient. Use a timing-aware, version-specific observer. Preserve independent original access.",
+    "next": "Assert the tick, spot origin, private memory, replay order, later hit and missing observations before implementing the interactive cues. Measure the Watch camera at the same times."
+  },
+  {
+    "round": 3,
+    "hypothesis": "The observer can jump to a fractional hit, compare both roles and step without showing a later observation or fabricating control.",
+    "change": "Implement isolated private cues on the existing recording, resolve tied times by ordinal, include control events, and recover stale points only from the same observer's last fresh reading.",
+    "command": "node --single-threaded --test --test-concurrency=1 research/phase1/candidate/cues.test.ts plus scan.mjs and lens.mjs. See red-cues.log, green-cues.log, scan.log, lens0.jsonl.",
+    "inputs": "Joint 2201 Red 6, Red 9, Blue 10 and three cameras. Also use a tied boundary fixture in a test only, absent gaze, a true zero bearing, an altered world position and missing ball.",
+    "measured": {
+      "failedFirst": "The cue module was absent.",
+      "tests": 5,
+      "passed": 5,
+      "firstTouchTick": 121,
+      "challengerBallAgeSeconds": 0.1,
+      "loserSightAtTake": 0.45,
+      "loserLastSeenTick": 204,
+      "missingStarts": 222,
+      "renewed": 229,
+      "legacyMissedBall840": [
+        124,
+        207,
+        172
+      ],
+      "legacySamples840": [
+        485,
+        485,
+        421
+      ]
+    },
+    "feedback": "Luis has a fresh ball reading but no fresh sighting of Blue 10 on the receiving decision. At tick 213 Ciro has a 450 ms old observation. He has no ball track at tick 222. A camera anchored only on the player lost the ball in 503 of 1391 sampled poses at 840 by 500.",
+    "decision": "Keep explicit decision time and replay time. Compare opponents at the same instant. Reframe in the viewer only.",
+    "next": "Fit the actual ball, selected player and approaching challenger in one smooth camera track. Compare projected bounds and body separation at several sizes while retaining the exact event stream and poses."
+  },
+  {
+    "round": 4,
+    "hypothesis": "Reframing the existing scene around the actual ball, selected player and challenge will keep each in view without changing a match sample.",
+    "change": "Use the side of the contest from Watch, then apply only a camera position and distance envelope around the recorded actors and ball. Offer a high angle.",
+    "command": "node --single-threaded research/phase1/candidate/bounds.mjs. See lens1.json, compared with lens0.jsonl.",
+    "inputs": "Joint 2201. All 5 receptions and 2 complete contact-free requests, 2 camera heights, 3 canvas sizes, quarter ticks plus exact events in both directions.",
+    "measured": {
+      "views": 42,
+      "samples": 16974,
+      "ballOutside": 0,
+      "bodyClips": 0,
+      "tagClips": 0,
+      "firstTouchHorizontalPx840": 59,
+      "takeHorizontalPx840": 101,
+      "controlHorizontalPx840": 71,
+      "untouchedReplay": true
+    },
+    "feedback": "Extent checks pass for both players. Some pairs line up on the early approach. Projection does not prove a visible boot or unobstructed view, and a very broad shot can shrink the players.",
+    "decision": "Keep this framing subject to actual visual review. Keep the same Watch scene components and contact adapter and give the observer a high camera option.",
+    "next": "Package a quiet watch mode with precise inspection, then compare the exact inline code and the held-back configuration against collect-only traces. Hardware is a separate decision."
+  },
+  {
+    "round": 5,
+    "hypothesis": "The frozen package may alter replay poses, private reading age or contact order in changed conditions.",
+    "change": "Use a fresh plan exchange after the source freeze, then compare the exact inline module, raw stream, Watch and independent recording. Perturb a stored time by one microsecond for the negative control.",
+    "command": "freeze.sh, measure.sh held 3, compare.mjs and parity.sh parity, via run.sh. See frozen.sha256, held.log, parity.json and episodes.json.",
+    "inputs": "2201, 83167, 2202 reversed and untouched 9869000 with plan objects exchanged. Node 24.13.0. Final-inclusive 20/50/20/20 s.",
+    "measured": {
+      "jointFrames": 2204,
+      "events": 249,
+      "poses": 9160,
+      "contacts": 178,
+      "cues": 48488,
+      "peakHorizontalErrorM": 0,
+      "matchingRawAndObservedStreams": 8,
+      "heldEvents": [
+        32,
+        36
+      ],
+      "heldLossesInReceptions": 0,
+      "negativeControlsDetected": 4
+    },
+    "feedback": "The source, raw engine and package agree. The held variation has no lost reception in its first 20 seconds. Aged public spots are a distinct exception to private sighting labels. Packaging alone has not verified the actual Chrome simulation.",
+    "decision": "Retain the frozen game and selector. Let an offline viewer export the current event sequence, so the hardware test can check what the browser actually played.",
+    "next": "Compare browser export, pose, order and labels with the matching source. Test selection, direct seeks and playback at two rates before judging the actual recorded picture."
+  },
+  {
+    "round": 6,
+    "hypothesis": "The UI, actual rendered bodies or event sequence in offline Chrome could differ from the unpacked module, particularly after a perspective switch or slow replay.",
+    "change": "Add a local event export to the comparison dialog. Run a single assigned guarded hardware session, switching roles, sampling private cues and streaming real playback through VideoToolbox.",
+    "command": "See preflight.log, repack.log, browser1.json, browser1.log and cleanup1.log. CANDIDATE_HARDWARE=assigned PARITY=export LAB_CPU_SECONDS=32 node --single-threaded research/phase1/candidate/browser.mjs OUT 1 via run.sh with installed Chrome and the shared limiter.",
+    "inputs": "Exact Player Lab.html 739a1a68. Comparison against the Node 24.13.0 game at 1200 by 750 and a 390 by 844 layout. Metal and hardware H.264 required.",
+    "measured": {
+      "readyMs": 796,
+      "bodies": 22,
+      "bones": 484,
+      "balls": 1,
+      "movieFrames": 245,
+      "directChecks": 17,
+      "renderedSamples": 262,
+      "maxBodyErrorM": 0,
+      "maxBallErrorM": 1.0408340855860843e-17,
+      "maxQuaternionComponentError": 1.6653345369377348e-16,
+      "exportedEvents": 30,
+      "errors": 0,
+      "cpuSeconds": 9.6408,
+      "browserWallSeconds": 16.6646,
+      "peakSampledMiB": 1394
+    },
+    "feedback": "All direct checks and film frames matched. The photo of tick 210 shows a requested pass with space between boot and ball. The 390 px layout needs vertical scrolling for the complete inspector. The outer zsh command used its read-only status variable after a successful run. Cleanup was checked immediately in a separate admitted command, and the slot released at 05:37:07 Central. An earlier process-list probe used incompatible lsof flags and was corrected before launch.",
+    "decision": "Keep the first hardware attempt. The original browser ID remained the only one. No re-launch.",
+    "next": "Verify all encoded timings and active cues on a hardware decoder, examine the actual movie frames and check saved patch reproducibility independently."
+  },
+  {
+    "round": 7,
+    "hypothesis": "The MP4 still contains the same changing play and review cues, including the short jump back to the challenge.",
+    "change": "Independently decode the actual H.264 packets with the system hardware decoder and compare every marked time and cue cell with the saved time map.",
+    "command": "node --single-threaded research/phase1/candidate/time-map.mjs and bash research/phase1/candidate/decode.sh. Inspect nine decoded stills.",
+    "inputs": "The final 1200 by 750 film at 20 fps. No browser or solver changes.",
+    "measured": {
+      "hardwareDecode": true,
+      "frames": 245,
+      "ptsMismatches": 0,
+      "cueCells": 1330,
+      "wrong": 0,
+      "minActiveLuma": 166,
+      "maxOtherLuma": 53,
+      "adjacentGridRepeats": 0,
+      "reviewedFrames": [
+        0,
+        33,
+        60,
+        100,
+        109,
+        152,
+        156,
+        196,
+        230
+      ],
+      "twoContactsInOneFrame": [
+        152,
+        196
+      ]
+    },
+    "feedback": "Blue 10's strike and first touch after it are only 8.333 ms apart. Even the quarter-speed repeat puts both in one exposure. Bodies can crowd at control and peripheral players are cropped. The selected player, ball and challenger are legible in the inspected frames.",
+    "decision": "Keep the representative film. Treat the HTML exact event controls and index as authoritative when contacts are close. Single frames cannot show every physical step.",
+    "next": "Check actual interpolated rig inputs against the existing replay and disclose any visible contact limits without changing the mesh or animation."
+  },
+  {
+    "round": 8,
+    "hypothesis": "On a common Joint game, selecting an event should produce the same pose as Watch, even seeking backwards.",
+    "change": "Record the real Animator.pose inputs, compare every world bone matrix, and measure the nearest rendered boot triangle at 19 impulse times, 72 swing samples and eight other observations. Run the existing Watch, Joint, and cue checks separately.",
+    "command": "node --single-threaded research/phase1/candidate/geometry.mjs (initial check). See geometry.json, geometry.log, joint-tests.log, reference-tests.log and legacy-on-joint.log.",
+    "inputs": "2201. Watch's 400-sample and the new 401-sample recording including the 20 s endpoint. Boot sample grid 120 Hz. Also verify old and corrected 83167 tests separately.",
+    "measured": {
+      "strictTypes": true,
+      "testsJoint": [
+        39,
+        39
+      ],
+      "legacyOriginal": [
+        9,
+        9
+      ],
+      "legacyJoint": [
+        7,
+        9
+      ],
+      "matrixMatches": [
+        98,
+        99
+      ],
+      "onlyDifferenceEvent": 28,
+      "gazeChecks": 4356,
+      "maxGazeErrorRad": 1.7763568394002505e-15,
+      "missMinimaM": [
+        0.27479932700463716,
+        0.21914189870928674
+      ],
+      "visibleGapRangeM": [
+        -0.00030646366852518647,
+        0.0031995527042791294
+      ]
+    },
+    "feedback": "Event 28 at 19.541040159054912 s has a different full-body digest. The receiving player's visible gap and gaze match. The late event may be sensitive to the length of the sampled strip. Watch's old Home 8 reception and the Away 8 interval ending at 221 disappear on Joint, so two old assertions correctly fail on a different game.",
+    "decision": "Preserve both mismatches and the unedited Watch tests. No changes to contact or presentation.",
+    "next": "Use a matched endpoint in both playback directions, and isolate which joints change when only the endpoint differs."
+  },
+  {
+    "round": 9,
+    "hypothesis": "The endpoint alone explains the late discrepancy, while the approved Joint inputs and direct game remain identical.",
+    "change": "Hold playback length fixed in each direction. Compare the 400 actual Watch samples with a matching cut, and the inclusive 401 with Watch extended by the one observed last sample. Independently check the lead's compact receipts at the announced SHA.",
+    "command": "node --single-threaded research/phase1/candidate/geometry.mjs and python3 -B audit.py. See geometry-matched.json and independent.json. The optional --compare-unequal assertion recreates the initial failure.",
+    "inputs": "Same 99 poses, forward versus reverse. No changes to any displayed frame or source shared with gameplay. Two separate lead exports, eight streams.",
+    "measured": {
+      "same400": [
+        99,
+        99
+      ],
+      "same401": [
+        99,
+        99
+      ],
+      "gazeChecks": 8712,
+      "maxGazeErrorRad": 1.7763568394002505e-15,
+      "changedOffBallActor": "away-4",
+      "maxJointDistanceM": 0.00012603388748441485,
+      "strikingPlayerGapDeltaM": 0,
+      "independentTicks": 4408,
+      "leadLongPrefixEvents": 213,
+      "leadLongPositionRows": 87
+    },
+    "feedback": "With one extra endpoint only the off-ball Red 4 differs at the last probe. The largest difference is 0.126 mm at the left toe. The same endpoints match in both directions. All original and Joint receipt hashes agree, including the reversed-end full game prefix supplied by the lead.",
+    "decision": "Keep both endpoint cuts explicit. Do not describe the new lab as an identical render of an old clip.",
+    "next": "Measure grounding and continuity around the two real players at the film times. Keep all exceptions, then verify a portable rebuild."
+  },
+  {
+    "round": 10,
+    "hypothesis": "The film may conceal poor grounding or a new discontinuity with the same skinned mesh, especially near the loss.",
+    "change": "Run the existing unpainted game rig at all actual film samples for the linked player and challenger. Measure low boot vertices, clearance, bone lengths and joint steps within each cut. Pair a less pressured reception with the main readings.",
+    "command": "bash rig-test.sh under run.sh. See continuity.json, geometry-final.json and time-map.json.",
+    "inputs": "The 245 real film times and two players per section, 20 fps including the repeated final second. Follow and Close with the displayed aspect ratios.",
+    "measured": {
+      "samples": 245,
+      "bootSurfaces": 980,
+      "belowGround5mm": 0,
+      "overlapOver5mm": 0,
+      "maxLinkLengthDeltaM": 6.169115440712858e-9,
+      "largestStepMBySection": [
+        0.5290599806972542,
+        0.433077673831201,
+        0.12296534902660311
+      ],
+      "widestGapM": 5.195924103817246,
+      "equalGeometryAfterRefactor": true
+    },
+    "feedback": "The largest consecutive toe movement at full rate is 0.529 m over 50 ms at 3.40 s. At quarter speed it is 0.123 m over 12.5 ms of match time at 10.7125 s. At the more open Red 11 reception, the nearest opponent is 5.20 m away. These samples cannot establish continuous clearance or believable footwork.",
+    "decision": "Keep the body and timing untouched. Report these limits and use the headless geometry check separately from actual visual inspection.",
+    "next": "Prove that a fresh reconstruction from the saved source patch produces the same offline package. Check the scope and original files again."
+  },
+  {
+    "round": 11,
+    "hypothesis": "The exported source may depend on an unlisted file or produce a different game from a fresh module directory.",
+    "change": "Generate the full patch and the research-only increment without staging. Apply and reverse them in a disposable Git index with private objects. Compare each materialized file, rebuild from the recovered lab modules in a path with spaces, and regenerate the summary from saved data.",
+    "command": "LAB_DEPS=1 bash run.sh export python3 -B export.py --save --rebuild, then bash run.sh regeneration bash regenerate.sh. See export.log, scope.json, regeneration.log and receipt-check.log.",
+    "inputs": "fa0d8af, the four pinned inputs, the 25 research additions and unchanged episodes.json. The rebuilt module used the checked runtime, public assets and existing dependencies.",
+    "measured": {
+      "matchedApprovedSources": 29,
+      "fullPaths": 54,
+      "incrementPaths": 25,
+      "gitTree": "e512e3b397bc5f1c1ee56f41ac8f65bfc87c25de",
+      "fullPatchBytes": 260588,
+      "incrementBytes": 126138,
+      "identicalHtmlBytes": 980630,
+      "identicalEpisodeBytes": 368149,
+      "independentTicks": 4408,
+      "orderedEvents": 485,
+      "filmEventLinks": 19
+    },
+    "feedback": "The accepted inputs, both application paths, the regenerated summaries, film time map, events and recovered HTML all agree. No capture, unapproved patch, temporary path or binary is present in either diff. A different solver can produce a different football match even with the same seed.",
+    "decision": "Freeze the inspector and labels for review only. Use the two saved artifacts as separate versions. Keep the complete suite and build with the lead.",
+    "next": "Review the close contest in the interactive file before deciding whether the movement reads well enough. Do not infer a football-quality gain."
+  }
+]

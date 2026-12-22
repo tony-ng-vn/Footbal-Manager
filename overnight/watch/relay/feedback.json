@@ -1,0 +1,145 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "The two existing confirmation tapes may be complete Player Lab inputs.",
+    "change": "Inspect only the frozen tape and paired score fields, derive the four panel counts and independently recover the two preselected rows.",
+    "command": "node research/phase1/relay/recount.mjs REDIRECT; python3 -B receipts/relay-check.py",
+    "inputs": "Four load panels, frozen trace index and confirm gain/loss. The separate receipt also checks both historical examples.",
+    "measured": "Both tapes have 22 players but 0/2 have full gaze inputs, turn history or preroll. 108 and 111 rounded frames start at ticks 238 and 77. 218 open plays after 50 restarts. 78 choices, 52 powered, 9 strict, 8 retained with own next action, 7 by target, 1 unresolved. Named receptions 131 to 121. Losses 62 to 71 (+11/-2), 68 to 79 on a common seven-second window.",
+    "feedback": "The summary is independently reproducible from paired fields. Rounded traces alone cannot recover all cast inputs. A late touch by Blue 6 after Red 8 carries must remain in the replay.",
+    "decision": "Reject direct 3D playback from rounded tapes. Keep the rejection and distinguish the initial miss from later contacts.",
+    "next": "Read the original writer's two exact games from kickoff in a disposable archive, recover standard observer channels and verify every emitted witness byte."
+  },
+  {
+    "round": 2,
+    "hypothesis": "The existing writer plus the public observe and turn callbacks can recover all screen channels.",
+    "change": "Use the writer's generator parameter in a temporary archive and compare its emitted bytes and unhooked opening.",
+    "command": "node --single-threaded research/phase1/relay/recover.mjs REDIRECT replay.json.gz",
+    "inputs": "Two confirmation pairs only. No other seed or policy.",
+    "measured": "Both matched original row assertions. First witness byte comparison and unhooked control channels passed, then the verifier rejected an explicit undefined aim field absent in archived JSON on the ordinary receive. No file emitted. CPU 1.829 s.",
+    "feedback": "The asymmetric comparison of a JS object and a JSON object tests undefined object keys that the original writer cannot store.",
+    "decision": "Keep the exact witness byte check and unhooked comparisons. Compare both archived request fields using the same JSON boundary.",
+    "next": "Retry with symmetric JSON normalization, then test an altered recording and screen seek equivalence."
+  },
+  {
+    "round": 3,
+    "hypothesis": "Symmetric request comparison will reveal if either full-motion branch actually diverges.",
+    "change": "Compare the ordinary archived request at the JSON boundary, as already done for the trial.",
+    "command": "node --single-threaded research/phase1/relay/recover.mjs REDIRECT replay.json.gz",
+    "inputs": "Same two frozen pairs and separate uninstrumented Player Lab openings at fa0d8af.",
+    "measured": "Uncompressed witness byte equality for 502336 and 531025 bytes, including all decisions and events. Both complete ordinary recordings matched uninstrumented inputs. 366 and 208 frames per branch, 25256 player observations across four branches. Prefix poses and all predecision requests agree through ticks 249 and 92. Bundle 4150760 compressed bytes.",
+    "feedback": "Full motion is available without changing the game. Archived request JSON omits undefined fields predictably.",
+    "decision": "Use the exact 3D cast, preserving kickoff history and a second of lookahead. Keep the requests outside the frames passed to the renderer.",
+    "next": "Challenge a receiver-only shot under actual flight and withdrawal. Validate sampled poses, prefix and changed-input rejection."
+  },
+  {
+    "round": 4,
+    "hypothesis": "The unmodified receiver camera may keep both the player and ball on screen.",
+    "change": "Project the original Player Lab follow shot at 80 Hz into a 1200 by 540 view without any renderer.",
+    "command": "node inspection.mjs replay.json.gz",
+    "inputs": "All four recovered branches, both complete visible witness windows.",
+    "measured": "All 1740 receiver tags inside, but 149/429 ordinary and 269/429 trial ball samples out in the first pair. Second pair lost 275/441 and 80/441. Ball went behind the camera at 3.85 s. Red 5 touch projected at x 1420 in a 1200-wide viewport.",
+    "feedback": "A receiver-only camera hides the very gain and loss being compared. Aiming at the new winner alone would also hide who missed.",
+    "decision": "Reject the single-subject shot for the comparison.",
+    "next": "Use a smooth tracking envelope containing the receiver, ball and relevant teammate or opponent, and verify both branches, seeks and changed aspect."
+  },
+  {
+    "round": 5,
+    "hypothesis": "A common frustum over both branches can hold the relevant action at all times.",
+    "change": "Compute one side-on camera from the delivery, both ball paths and nearby recorded participants, then smooth it in both directions.",
+    "command": "node research/phase1/relay/project.mjs replay.json.gz calibrate",
+    "inputs": "9880600 only. 1200 by 540 at 80 Hz plus fractional landmarks. Other case held out for projection.",
+    "measured": "866/866 sampled views hold receiver, ball and secondary runner. Reference follow lost 421 ball samples and 333 secondary runner samples. New minimum projected body height 48 px, and a torso proxy flags 71/432 ordinary ball samples at risk of overlap, despite no clipping.",
+    "feedback": "Framing both outcomes together forever pulls back from the ordinary carry, and the ball may hide behind the runner.",
+    "decision": "Keep the common view through the choice. Test a side-on orientation using both trajectories, with framing allowed to follow the actual outcome after divergence.",
+    "next": "Measure overlap, player size and exact landmarks again, then challenge on the withheld no-contact case and alternate cameras."
+  },
+  {
+    "round": 6,
+    "hypothesis": "The two real flights supply a better stable side angle while the camera can frame one outcome after the choice.",
+    "change": "Use a shared initial shot that blends over nine ticks to a branch-specific envelope. Bisect the directions of long flights and let zoom adjust before the onward receipt.",
+    "command": "node research/phase1/relay/project.mjs replay.json.gz calibrate",
+    "inputs": "Same 866 views of Red 3.",
+    "measured": "Zero clipping on all 866 samples. Minimum head-to-foot height rose from 52 to 110 px ordinary and 48 to 62 px trial. Torsos near the ball fell from 71 to 47 ordinary, still 0 trial. None flagged at keyframes. Ball inside by >=143 px.",
+    "feedback": "Both endpoints are legible in the geometry test without moving an actor. The torso test only approximates occlusion.",
+    "decision": "Freeze the revised framing for an out-of-sample projection and inspect a decoded view before acceptance.",
+    "next": "Challenge Blue 6, reverse seeks, portrait-like narrow aspect and alternate high angle at new display rates."
+  },
+  {
+    "round": 7,
+    "hypothesis": "The frozen camera should also cover the withdrawal and the actual winner at different display rates, sizes and seek directions.",
+    "change": "Use the other pair and new samples at 37, 47, 59 and 80 Hz including reverse seeks, elevated and narrow shots.",
+    "command": "node research/phase1/relay/project.mjs replay.json.gz",
+    "inputs": "Both ordinary and trial pairs at 1200x540, 832x466, 390x292. 16 combinations including exact landmarks.",
+    "measured": "4936/4936 samples inside with the receiver, ball and all tagged runners. All reverse camera matrices match. Smallest ball edge 44 px. At 390 px the farthest body can measure 19 px. Torso proximity flags Red 3's ordinary carry in the high shot but none of the main shot landmarks.",
+    "feedback": "Frustum coverage generalizes, not proof of visible boot contact. Elevated camera is for optional inspection. Keep normal camera for the film.",
+    "decision": "Retain both angles. Prefer a wide screen and add a separate exact contact log.",
+    "next": "Test the real animated skeleton and irreversible malformed-input rejection, including the canceled request."
+  },
+  {
+    "round": 8,
+    "hypothesis": "The frozen data should drive the authentic skeleton through the same world-space matrices, and an intent without impact must not create a kick.",
+    "change": "Use the project rig's no-paint Node path and compare 22 complete skeletons across camera and sampling changes. Corrupt one millimetre of one boot on a temporary copy.",
+    "command": "node research/phase1/relay/verify.mjs replay.json.gz REDIRECT",
+    "inputs": "Both uninstrumented Player Lab openings and all four genuine branches, original binary motion asset. Render textures disabled, no rasterization.",
+    "measured": "2608 pose samples, 34 contacts with zero planar path error, 73 sets of 484 bone matrices with maximum absolute difference 0. Difference testing included reversed sample order and altered cameras. One-millimetre corruption rejected. 95 Blue 6 samples from choice to Red 8 receipt with zero kick and contact weight. Later Blue 6 touch at 6.733905332460961 s follows the Red 8 carry.",
+    "feedback": "The same rig can run on the recovered data. A permanent statement that Blue 6 never touches the ball would be wrong.",
+    "decision": "Use a time-specific miss label, visible later challenge and separate request and outcome records.",
+    "next": "Build an offline page and compare the actual emitted module, raw data, clock, labels and seeks against those inputs before browser use."
+  },
+  {
+    "round": 9,
+    "hypothesis": "The portable HTML can deliver all recorded channels without a server and preserve fractional event timings.",
+    "change": "Bundle shared Player Lab stage, motion and gzip array into one CSP-restricted document, then import the inline module directly.",
+    "command": "node research/phase1/relay/pack.mjs replay.json.gz 'First time.html'; node research/phase1/relay/check.mjs 'First time.html'",
+    "inputs": "Four full recovered branches, first shared camera revision, 53 Hz forward/reverse seeks and 20 fps presentation.",
+    "measured": "6455339 bytes, no linked import or external motion path. All 2432 pose seeks, all four labels and recordings, plus all 452 film frames matched. Both pairs share initial times, frame counts and intervals. Scoped strict types passed.",
+    "feedback": "Data and packaging checks cannot prove WebGL output, real UI click timing or actual label legibility.",
+    "decision": "Permit the assigned private hardware preflight with the existing guard only. No fallback.",
+    "next": "Inspect real film and UI on the assigned hardware, including camera changes and exact matched switches."
+  },
+  {
+    "round": 10,
+    "hypothesis": "The real renderer might show a false shoe contact despite correct match data.",
+    "change": "Measure nearest skinned boot triangle distance to the displayed ball at the archived events and during Blue 6's initial miss, using the existing contact study.",
+    "command": "node research/phase1/relay/verify.mjs replay.json.gz REDIRECT",
+    "inputs": "All 34 exact timed contacts plus 95 quarter-tick observations of the withdrawing player. Standard display detail chosen by the side camera.",
+    "measured": "Contact surface gaps round to 0-4 mm. Nearest Blue 6 surface across 95 miss samples was 385 mm away at 5.425 s. No kick or contact weight. No observation changed.",
+    "feedback": "This verifies the displayed fit at sample times, not anatomical striking-foot truth or continuous collision detection.",
+    "decision": "Keep the shared cast unchanged and print the one-boot caveat. No contact-side attribution.",
+    "next": "Confirm the real hardware scene uses this cast and that the page reaches the exact times offline."
+  },
+  {
+    "round": 11,
+    "hypothesis": "The offline file can drive all skinned players, controls and full presentation directly under guarded hardware rendering.",
+    "change": "Use one isolated Chrome page, click the public controls at the matched times and stream actual composited frames at 20 Hz into hardware-only VideoToolbox.",
+    "command": "RELAY_ASSIGNED=yes RELAY_STILLS=... bash run.sh browser1 node research/phase1/relay/capture.mjs HTML DATA MAP REPORT MP4",
+    "inputs": "Checked package d2d7a6b8, one 1200x750 private offline Apple Metal context, 22 players, 484 joints and one ball.",
+    "measured": "480 scene comparisons including all 452 film frames. 0 max body position error, ball error <=2.78e-17 m, spin components <=1.12e-16. No tag overlap, out-of-view labels, browser errors or external requests. Normal and quarter speed, switch, seek, camera, trace and exact event jumps passed. 25.851 wall and 14.986 CPU seconds, 1395 MiB sampled peak. 452 H.264 packets, 22.6 s. No process left.",
+    "feedback": "The interactive page and hardware recording ran. A packet count alone cannot establish that the encoded frames show each intended moment.",
+    "decision": "Keep the initial recording pending hardware-only decode verification. No new browser unless a meaningful defect needs repair.",
+    "next": "Read exact hardware-decoded timestamps and visible cues, inspect examples and test repeatability."
+  },
+  {
+    "round": 12,
+    "hypothesis": "Packet count and driver logs might hide duplicated pictures or mistimed on-screen highlights.",
+    "change": "Require hardware decoding, check each 20 Hz presentation timestamp and compare the luminance in every cue cell to its true state. Read all selected stills from the final movie.",
+    "command": "node research/phase1/relay/check.mjs 'First time.html' > decoded-map.json; bash research/phase1/relay/decode.sh 'First time.mp4' decoded-map.json OUTPUT 128 197 240 439",
+    "inputs": "The unmodified output MP4 with the six-segment clock. Hardware required on AVC decode. The updated map adds per-cell ticks and retains the original event seconds before multiplication by 20.",
+    "measured": "452 hardware-decoded frames, 452 correct presentation times and 2605/2605 correct event cells. Brightness >=218 active and <=32 inactive. Zero adjacent repeats on the sampled field grid. Four empty container markers had no samples. Reviewed all four selected stills.",
+    "feedback": "The first displayed frame after a contact can differ from the exact timestamp. The time map and event buttons distinguish them.",
+    "decision": "Keep the initial film, release the exclusive browser and make no new capture.",
+    "next": "Check strict source application and repeat the full recovery and offline package from the exported files."
+  },
+  {
+    "round": 13,
+    "hypothesis": "A clean source consumer can recreate the same record, labels and page from either application path.",
+    "change": "Apply the complete and incremental additions in isolated directories, rebuild with the patched base and replay the two archived pairs again.",
+    "command": "bash run.sh patch-export bash export.sh repeat",
+    "inputs": "Git archive fa0d8af. Original watch.patch, 17 new research additions, pinned external research assets, existing dependencies.",
+    "measured": "All 34 additions match byte for byte after both applications, forward and reverse checks succeeded. The prior watch checksum manifest remains unchanged. Regenerated recording gzip, writer report, comparison of the 22 skinned players, HTML and exact map are identical. 5.544 CPU seconds.",
+    "feedback": "The full patch starts with the unmodified watch patch. Only the external frozen data and installed packages are needed in addition to the source tree. Reproducing the original observer stream also requires the pinned redirect research patch.",
+    "decision": "Keep both patches, the frozen data and the first successful film. Do not integrate the trial or spend the second browser allowance.",
+    "next": "Confirm final scoped checks and receipt links, then hand over both matched plays."
+  }
+]

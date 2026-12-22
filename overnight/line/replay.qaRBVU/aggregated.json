@@ -1,0 +1,657 @@
+{
+  "public": {
+    "byMode": {
+      "base": {
+        "support": 11453,
+        "spurious": 367,
+        "requests": 248,
+        "genuine": 90,
+        "targetCm": 236,
+        "motionCm": 44,
+        "zeroMotion": 41
+      }
+    },
+    "original": {
+      "n": {
+        "liveTicks": 1272,
+        "support": 11453,
+        "withLine": 11036,
+        "absent": 417,
+        "travelling": 340,
+        "wide": 171,
+        "front": 1505,
+        "equalFront": 1505,
+        "invert": 625,
+        "offers": 3210,
+        "previous": 3170,
+        "decaying": 3725,
+        "highPrecision": 0,
+        "checks": 457,
+        "genuine": 90,
+        "false": 367,
+        "misses": 0,
+        "masked": 119,
+        "requests": 248,
+        "targetZero": 12,
+        "targetCm": 236,
+        "positiveDirection": 97,
+        "negativeDirection": 151,
+        "changedChecks": 367,
+        "otherChanges": 0,
+        "wrongFix": 0,
+        "motionPairs": 248,
+        "zeroMotion": 41,
+        "motionMm": 82,
+        "motionCm": 44,
+        "velocityCm": 96,
+        "ballChange": 0,
+        "eventChange": 0,
+        "censored": 3
+      },
+      "spells": 186,
+      "countsByTicks": {
+        "1": 143,
+        "2": 30,
+        "3": 9,
+        "4": 2,
+        "5": 2
+      },
+      "duties": {
+        "inside": 151,
+        "nine": 97
+      },
+      "meanSpellMs": 66.66666666666667,
+      "requestRate": 0.02165371518379464,
+      "largest": {
+        "metres": 0.026249637984681103,
+        "deltaVelocity": 0.8999913345347266,
+        "seed": 83167,
+        "mode": "base",
+        "tick": 200,
+        "id": "away-7"
+      }
+    },
+    "corrected": {
+      "n": {
+        "liveTicks": 1272,
+        "support": 11471,
+        "withLine": 10783,
+        "absent": 688,
+        "travelling": 611,
+        "wide": 185,
+        "front": 1517,
+        "equalFront": 1517,
+        "invert": 562,
+        "offers": 3102,
+        "previous": 3061,
+        "decaying": 3829,
+        "highPrecision": 0,
+        "checks": 90,
+        "genuine": 90,
+        "false": 0,
+        "misses": 0,
+        "masked": 0,
+        "requests": 0,
+        "targetZero": 0,
+        "targetCm": 0,
+        "positiveDirection": 0,
+        "negativeDirection": 0,
+        "changedChecks": 360,
+        "otherChanges": 0,
+        "wrongFix": 0,
+        "motionPairs": 0,
+        "zeroMotion": 0,
+        "motionMm": 0,
+        "motionCm": 0,
+        "velocityCm": 0,
+        "ballChange": 0,
+        "eventChange": 0,
+        "censored": 0
+      },
+      "spells": 0,
+      "countsByTicks": {},
+      "duties": {},
+      "meanSpellMs": null,
+      "requestRate": 0
+    },
+    "profileChanged": [],
+    "nudges": {
+      "originalLarge": {
+        "n": 24,
+        "incomplete": 0,
+        "firstRounding": 0,
+        "otherFirst": 24,
+        "none": 0,
+        "changedAction": 12,
+        "maxGap": 29.133557180009813
+      },
+      "originalSmall": {
+        "n": 24,
+        "incomplete": 0,
+        "firstRounding": 16,
+        "otherFirst": 0,
+        "none": 8,
+        "changedAction": 0,
+        "maxGap": 1.400000507755159
+      },
+      "fixedLarge": {
+        "n": 24,
+        "incomplete": 0,
+        "firstRounding": 0,
+        "otherFirst": 24,
+        "none": 0,
+        "changedAction": 12,
+        "maxGap": 29.133557180009813
+      },
+      "fixedSmall": {
+        "n": 24,
+        "incomplete": 0,
+        "firstRounding": 0,
+        "otherFirst": 0,
+        "none": 24,
+        "changedAction": 0,
+        "maxGap": 0.0003444948426254998
+      }
+    }
+  },
+  "dev": {
+    "byMode": {
+      "base": {
+        "support": 3765,
+        "spurious": 104,
+        "requests": 61,
+        "genuine": 65,
+        "targetCm": 60,
+        "motionCm": 19,
+        "zeroMotion": 3
+      },
+      "flip": {
+        "support": 3771,
+        "spurious": 93,
+        "requests": 56,
+        "genuine": 36,
+        "targetCm": 55,
+        "motionCm": 13,
+        "zeroMotion": 4
+      },
+      "swap": {
+        "support": 3707,
+        "spurious": 87,
+        "requests": 58,
+        "genuine": 43,
+        "targetCm": 55,
+        "motionCm": 5,
+        "zeroMotion": 11
+      },
+      "profile": {
+        "support": 3784,
+        "spurious": 88,
+        "requests": 44,
+        "genuine": 22,
+        "targetCm": 42,
+        "motionCm": 13,
+        "zeroMotion": 4
+      }
+    },
+    "original": {
+      "n": {
+        "liveTicks": 1692,
+        "support": 15027,
+        "withLine": 12814,
+        "absent": 2213,
+        "travelling": 2102,
+        "wide": 379,
+        "front": 1483,
+        "equalFront": 1483,
+        "invert": 921,
+        "offers": 3716,
+        "previous": 3683,
+        "decaying": 5708,
+        "highPrecision": 33,
+        "checks": 538,
+        "genuine": 166,
+        "false": 372,
+        "misses": 0,
+        "masked": 153,
+        "requests": 219,
+        "targetZero": 7,
+        "targetCm": 212,
+        "positiveDirection": 90,
+        "negativeDirection": 129,
+        "changedChecks": 372,
+        "otherChanges": 0,
+        "wrongFix": 0,
+        "motionPairs": 219,
+        "zeroMotion": 22,
+        "motionMm": 101,
+        "motionCm": 50,
+        "velocityCm": 104,
+        "ballChange": 0,
+        "eventChange": 0,
+        "censored": 1
+      },
+      "spells": 160,
+      "countsByTicks": {
+        "1": 117,
+        "2": 36,
+        "3": 2,
+        "4": 1,
+        "5": 4
+      },
+      "duties": {
+        "nine": 114,
+        "inside": 105
+      },
+      "meanSpellMs": 68.4375,
+      "requestRate": 0.014573767219005789,
+      "largest": {
+        "metres": 0.026249745242122004,
+        "deltaVelocity": 0.899991193886204,
+        "seed": 9891001,
+        "mode": "profile",
+        "tick": 140,
+        "id": "away-7"
+      }
+    },
+    "corrected": {
+      "n": {
+        "liveTicks": 1692,
+        "support": 14989,
+        "withLine": 12821,
+        "absent": 2168,
+        "travelling": 2056,
+        "wide": 376,
+        "front": 1559,
+        "equalFront": 1559,
+        "invert": 892,
+        "offers": 3713,
+        "previous": 3692,
+        "decaying": 5556,
+        "highPrecision": 33,
+        "checks": 135,
+        "genuine": 135,
+        "false": 0,
+        "misses": 0,
+        "masked": 0,
+        "requests": 0,
+        "targetZero": 0,
+        "targetCm": 0,
+        "positiveDirection": 0,
+        "negativeDirection": 0,
+        "changedChecks": 416,
+        "otherChanges": 0,
+        "wrongFix": 0,
+        "motionPairs": 0,
+        "zeroMotion": 0,
+        "motionMm": 0,
+        "motionCm": 0,
+        "velocityCm": 0,
+        "ballChange": 0,
+        "eventChange": 0,
+        "censored": 0
+      },
+      "spells": 0,
+      "countsByTicks": {},
+      "duties": {},
+      "meanSpellMs": null,
+      "requestRate": 0
+    },
+    "profileChanged": [
+      9891000,
+      9891001
+    ],
+    "nudges": {
+      "originalLarge": {
+        "n": 32,
+        "incomplete": 0,
+        "firstRounding": 0,
+        "otherFirst": 32,
+        "none": 0,
+        "changedAction": 9,
+        "maxGap": 29.660110621877884
+      },
+      "originalSmall": {
+        "n": 32,
+        "incomplete": 0,
+        "firstRounding": 16,
+        "otherFirst": 0,
+        "none": 16,
+        "changedAction": 0,
+        "maxGap": 1.4000007187471402
+      },
+      "fixedLarge": {
+        "n": 32,
+        "incomplete": 0,
+        "firstRounding": 0,
+        "otherFirst": 32,
+        "none": 0,
+        "changedAction": 9,
+        "maxGap": 29.660110621877884
+      },
+      "fixedSmall": {
+        "n": 32,
+        "incomplete": 0,
+        "firstRounding": 0,
+        "otherFirst": 0,
+        "none": 32,
+        "changedAction": 0,
+        "maxGap": 0.0003929714244035105
+      }
+    }
+  },
+  "control": {
+    "byMode": {
+      "base": {
+        "support": 3711,
+        "spurious": 91,
+        "requests": 55,
+        "genuine": 46,
+        "targetCm": 55,
+        "motionCm": 10,
+        "zeroMotion": 10
+      },
+      "no-line": {
+        "support": 3716,
+        "spurious": 0,
+        "requests": 0,
+        "genuine": 0,
+        "targetCm": 0,
+        "motionCm": 0,
+        "zeroMotion": 0
+      },
+      "high": {
+        "support": 3671,
+        "spurious": 25,
+        "requests": 25,
+        "genuine": 1803,
+        "targetCm": 25,
+        "motionCm": 0,
+        "zeroMotion": 10
+      }
+    }
+  },
+  "held": {
+    "byMode": {
+      "base": {
+        "support": 7678,
+        "spurious": 193,
+        "requests": 135,
+        "genuine": 59,
+        "targetCm": 132,
+        "motionCm": 31,
+        "zeroMotion": 14
+      },
+      "flip": {
+        "support": 7638,
+        "spurious": 196,
+        "requests": 135,
+        "genuine": 50,
+        "targetCm": 133,
+        "motionCm": 31,
+        "zeroMotion": 15
+      },
+      "swap": {
+        "support": 7590,
+        "spurious": 223,
+        "requests": 165,
+        "genuine": 104,
+        "targetCm": 164,
+        "motionCm": 31,
+        "zeroMotion": 22
+      },
+      "profile": {
+        "support": 7653,
+        "spurious": 180,
+        "requests": 127,
+        "genuine": 44,
+        "targetCm": 124,
+        "motionCm": 31,
+        "zeroMotion": 11
+      }
+    },
+    "original": {
+      "n": {
+        "liveTicks": 3388,
+        "support": 30559,
+        "withLine": 29288,
+        "absent": 1271,
+        "travelling": 1052,
+        "wide": 684,
+        "front": 3329,
+        "equalFront": 3329,
+        "invert": 1698,
+        "offers": 7539,
+        "previous": 7479,
+        "decaying": 10608,
+        "highPrecision": 0,
+        "checks": 1049,
+        "genuine": 257,
+        "false": 792,
+        "misses": 0,
+        "masked": 230,
+        "requests": 562,
+        "targetZero": 9,
+        "targetCm": 553,
+        "positiveDirection": 297,
+        "negativeDirection": 265,
+        "changedChecks": 792,
+        "otherChanges": 0,
+        "wrongFix": 0,
+        "motionPairs": 562,
+        "zeroMotion": 62,
+        "motionMm": 247,
+        "motionCm": 124,
+        "velocityCm": 287,
+        "ballChange": 0,
+        "eventChange": 0,
+        "censored": 4
+      },
+      "spells": 410,
+      "countsByTicks": {
+        "1": 295,
+        "2": 90,
+        "3": 15,
+        "4": 8,
+        "5": 2
+      },
+      "duties": {
+        "nine": 337,
+        "inside": 225
+      },
+      "meanSpellMs": 68.53658536585365,
+      "requestRate": 0.0183906541444419,
+      "largest": {
+        "metres": 0.026249519409528407,
+        "deltaVelocity": 0.899983540075103,
+        "seed": 9891900,
+        "mode": "swap",
+        "tick": 214,
+        "id": "home-7"
+      }
+    },
+    "corrected": {
+      "n": {
+        "liveTicks": 3388,
+        "support": 30465,
+        "withLine": 28668,
+        "absent": 1797,
+        "travelling": 1578,
+        "wide": 736,
+        "front": 3244,
+        "equalFront": 3244,
+        "invert": 1557,
+        "offers": 7859,
+        "previous": 7795,
+        "decaying": 10397,
+        "highPrecision": 0,
+        "checks": 262,
+        "genuine": 262,
+        "false": 0,
+        "misses": 0,
+        "masked": 0,
+        "requests": 0,
+        "targetZero": 0,
+        "targetCm": 0,
+        "positiveDirection": 0,
+        "negativeDirection": 0,
+        "changedChecks": 806,
+        "otherChanges": 0,
+        "wrongFix": 0,
+        "motionPairs": 0,
+        "zeroMotion": 0,
+        "motionMm": 0,
+        "motionCm": 0,
+        "velocityCm": 0,
+        "ballChange": 0,
+        "eventChange": 0,
+        "censored": 0
+      },
+      "spells": 0,
+      "countsByTicks": {},
+      "duties": {},
+      "meanSpellMs": null,
+      "requestRate": 0
+    },
+    "profileChanged": [
+      9891901,
+      9891902,
+      9891903
+    ],
+    "nudges": {
+      "originalLarge": {
+        "n": 64,
+        "incomplete": 0,
+        "firstRounding": 1,
+        "otherFirst": 63,
+        "none": 0,
+        "changedAction": 23,
+        "maxGap": 30.79674132255842
+      },
+      "originalSmall": {
+        "n": 64,
+        "incomplete": 0,
+        "firstRounding": 32,
+        "otherFirst": 0,
+        "none": 32,
+        "changedAction": 0,
+        "maxGap": 1.4000007106787196
+      },
+      "fixedLarge": {
+        "n": 64,
+        "incomplete": 0,
+        "firstRounding": 0,
+        "otherFirst": 64,
+        "none": 0,
+        "changedAction": 23,
+        "maxGap": 29.545740382933655
+      },
+      "fixedSmall": {
+        "n": 64,
+        "incomplete": 0,
+        "firstRounding": 0,
+        "otherFirst": 0,
+        "none": 64,
+        "changedAction": 0,
+        "maxGap": 0.007872945529347454
+      }
+    }
+  },
+  "long": [
+    {
+      "corrected": false,
+      "delta": 4.1e-8,
+      "n": 6,
+      "incomplete": 0,
+      "firstRounding": 6,
+      "otherFirst": 0,
+      "none": 0,
+      "changedAction": 6,
+      "switches": 306,
+      "max": 32.22062791749515
+    },
+    {
+      "corrected": false,
+      "delta": -4.1e-8,
+      "n": 6,
+      "incomplete": 0,
+      "firstRounding": 6,
+      "otherFirst": 0,
+      "none": 0,
+      "changedAction": 6,
+      "switches": 294,
+      "max": 34.69577568705009
+    },
+    {
+      "corrected": false,
+      "delta": 0.00001,
+      "n": 6,
+      "incomplete": 0,
+      "firstRounding": 6,
+      "otherFirst": 0,
+      "none": 0,
+      "changedAction": 6,
+      "switches": 343,
+      "max": 31.84195686019613
+    },
+    {
+      "corrected": false,
+      "delta": -0.00001,
+      "n": 6,
+      "incomplete": 0,
+      "firstRounding": 6,
+      "otherFirst": 0,
+      "none": 0,
+      "changedAction": 6,
+      "switches": 315,
+      "max": 29.829462783139217
+    },
+    {
+      "corrected": true,
+      "delta": 4.1e-8,
+      "n": 6,
+      "incomplete": 0,
+      "firstRounding": 0,
+      "otherFirst": 1,
+      "none": 5,
+      "changedAction": 1,
+      "switches": 0,
+      "max": 15.552563137665686
+    },
+    {
+      "corrected": true,
+      "delta": -4.1e-8,
+      "n": 6,
+      "incomplete": 0,
+      "firstRounding": 0,
+      "otherFirst": 1,
+      "none": 5,
+      "changedAction": 0,
+      "switches": 0,
+      "max": 0.02455264854565614
+    },
+    {
+      "corrected": true,
+      "delta": 0.00001,
+      "n": 6,
+      "incomplete": 0,
+      "firstRounding": 0,
+      "otherFirst": 3,
+      "none": 3,
+      "changedAction": 3,
+      "switches": 0,
+      "max": 29.16398707123636
+    },
+    {
+      "corrected": true,
+      "delta": -0.00001,
+      "n": 6,
+      "incomplete": 0,
+      "firstRounding": 0,
+      "otherFirst": 3,
+      "none": 3,
+      "changedAction": 2,
+      "switches": 0,
+      "max": 14.175037974204237
+    }
+  ]
+}

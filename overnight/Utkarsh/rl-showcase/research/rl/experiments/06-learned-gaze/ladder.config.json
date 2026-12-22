@@ -1,0 +1,121 @@
+{
+ "experiment": "06-learned-gaze",
+ "title": "Learned gaze: Elo by PPO update",
+ "env": "3v3",
+ "xLabel": "PPO update",
+ "mode": "anchored",
+ "seconds": 60,
+ "entries": [
+  {
+   "id": "torso",
+   "label": "Torso vision (baseline)",
+   "kind": "baseline",
+   "step": 0,
+   "spec": "specs/baseline.json"
+  },
+  {
+   "id": "track-ball",
+   "label": "Ball tracking",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/track-ball.json"
+  },
+  {
+   "id": "perfect-vision",
+   "label": "Perfect vision (research ceiling, not playable)",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/perfect.json"
+  },
+  {
+   "id": "r1-004",
+   "label": "Update 4",
+   "kind": "checkpoint",
+   "step": 4,
+   "spec": "specs/r1-004.json"
+  },
+  {
+   "id": "r1-008",
+   "label": "Update 8",
+   "kind": "checkpoint",
+   "step": 8,
+   "spec": "specs/r1-008.json"
+  },
+  {
+   "id": "r1-012",
+   "label": "Update 12",
+   "kind": "checkpoint",
+   "step": 12,
+   "spec": "specs/r1-012.json"
+  },
+  {
+   "id": "r1-016",
+   "label": "Update 16 (frozen)",
+   "kind": "final",
+   "step": 16,
+   "spec": "specs/r1-016.json"
+  },
+  {
+   "id": "r1-020",
+   "label": "Update 20",
+   "kind": "checkpoint",
+   "step": 20,
+   "spec": "specs/r1-020.json"
+  },
+  {
+   "id": "r1-024",
+   "label": "Update 24",
+   "kind": "checkpoint",
+   "step": 24,
+   "spec": "specs/r1-024.json"
+  },
+  {
+   "id": "r2-004",
+   "label": "Update 28, goals only",
+   "kind": "checkpoint",
+   "step": 28,
+   "spec": "specs/r2-004.json"
+  },
+  {
+   "id": "r2-008",
+   "label": "Update 32, goals only",
+   "kind": "checkpoint",
+   "step": 32,
+   "spec": "specs/r2-008.json"
+  },
+  {
+   "id": "r2-012",
+   "label": "Update 36, goals only",
+   "kind": "checkpoint",
+   "step": 36,
+   "spec": "specs/r2-012.json"
+  },
+  {
+   "id": "r2-016",
+   "label": "Update 40, goals only",
+   "kind": "checkpoint",
+   "step": 40,
+   "spec": "specs/r2-016.json"
+  },
+  {
+   "id": "r2-020",
+   "label": "Update 44, goals only",
+   "kind": "checkpoint",
+   "step": 44,
+   "spec": "specs/r2-020.json"
+  },
+  {
+   "id": "r2-024",
+   "label": "Update 48, goals only",
+   "kind": "checkpoint",
+   "step": 48,
+   "spec": "specs/r2-024.json"
+  }
+ ],
+ "seeds": {
+  "experiment": "06-learned-gaze",
+  "split": "selection",
+  "count": 32,
+  "offset": 1000
+ }
+}

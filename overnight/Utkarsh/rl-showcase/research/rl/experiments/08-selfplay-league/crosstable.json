@@ -1,0 +1,5103 @@
+{
+ "experiment": "08-selfplay-league",
+ "note": "share[a][b] is the share of points a took from b (win 1, draw one half). record is wins, draws, losses.",
+ "seeds": {
+  "first": 850000000,
+  "last": 850000031,
+  "count": 32
+ },
+ "gamesPerPair": 64,
+ "order": [
+  "main-g056",
+  "main-g048",
+  "main-g052",
+  "main-g044",
+  "main-g060",
+  "exploiter-g056",
+  "main-g064",
+  "exploiter-g064",
+  "main-g040",
+  "main-g036",
+  "exploiter-g040",
+  "exploiter-g048",
+  "exploiter-g032",
+  "exploiter-g024",
+  "main-g028",
+  "main-g012",
+  "main-g032",
+  "main-g024",
+  "main-g020",
+  "main-g008",
+  "exploiter-g008",
+  "main-g016",
+  "exploiter-g016",
+  "main-g004",
+  "seed-shooter",
+  "seed-carrier",
+  "seed-high-line",
+  "baseline",
+  "seed-low-block"
+ ],
+ "elo": {
+  "main-g056": 1511.9,
+  "main-g048": 1510.9,
+  "main-g052": 1510.7,
+  "main-g044": 1505.9,
+  "main-g060": 1503.3,
+  "exploiter-g056": 1502.9,
+  "main-g064": 1501,
+  "exploiter-g064": 1496.5,
+  "main-g040": 1489.5,
+  "main-g036": 1474.6,
+  "exploiter-g040": 1474.6,
+  "exploiter-g048": 1473.4,
+  "exploiter-g032": 1446.1,
+  "exploiter-g024": 1420.1,
+  "main-g028": 1397.4,
+  "main-g012": 1386.6,
+  "main-g032": 1368.5,
+  "main-g024": 1346.6,
+  "main-g020": 1338.8,
+  "main-g008": 1313.3,
+  "exploiter-g008": 1302.3,
+  "main-g016": 1298.3,
+  "exploiter-g016": 1274.9,
+  "main-g004": 1196.5,
+  "seed-shooter": 1191.6,
+  "seed-carrier": 1072.1,
+  "seed-high-line": 1063.5,
+  "baseline": 1000,
+  "seed-low-block": 983.6
+ },
+ "share": {
+  "baseline": {
+   "seed-shooter": 0.234,
+   "seed-carrier": 0.336,
+   "seed-high-line": 0.383,
+   "seed-low-block": 0.531,
+   "main-g004": 0.195,
+   "main-g008": 0.086,
+   "exploiter-g008": 0.117,
+   "main-g012": 0.078,
+   "main-g016": 0.086,
+   "exploiter-g016": 0.125,
+   "main-g020": 0.094,
+   "main-g024": 0.094,
+   "exploiter-g024": 0.102,
+   "main-g028": 0.055,
+   "main-g032": 0.078,
+   "exploiter-g032": 0.102,
+   "main-g036": 0.094,
+   "main-g040": 0.062,
+   "exploiter-g040": 0.086,
+   "main-g044": 0.055,
+   "main-g048": 0.055,
+   "exploiter-g048": 0.055,
+   "main-g052": 0.055,
+   "main-g056": 0.07,
+   "exploiter-g056": 0.055,
+   "main-g060": 0.109,
+   "main-g064": 0.086,
+   "exploiter-g064": 0.078
+  },
+  "seed-shooter": {
+   "baseline": 0.766,
+   "seed-carrier": 0.648,
+   "seed-high-line": 0.664,
+   "seed-low-block": 0.867,
+   "main-g004": 0.57,
+   "main-g008": 0.297,
+   "exploiter-g008": 0.312,
+   "main-g012": 0.18,
+   "main-g016": 0.305,
+   "exploiter-g016": 0.266,
+   "main-g020": 0.227,
+   "main-g024": 0.297,
+   "exploiter-g024": 0.219,
+   "main-g028": 0.242,
+   "main-g032": 0.172,
+   "exploiter-g032": 0.211,
+   "main-g036": 0.125,
+   "main-g040": 0.148,
+   "exploiter-g040": 0.227,
+   "main-g044": 0.172,
+   "main-g048": 0.188,
+   "exploiter-g048": 0.18,
+   "main-g052": 0.125,
+   "main-g056": 0.172,
+   "exploiter-g056": 0.148,
+   "main-g060": 0.156,
+   "main-g064": 0.188,
+   "exploiter-g064": 0.211
+  },
+  "seed-carrier": {
+   "baseline": 0.664,
+   "seed-shooter": 0.352,
+   "seed-high-line": 0.516,
+   "seed-low-block": 0.672,
+   "main-g004": 0.234,
+   "main-g008": 0.102,
+   "exploiter-g008": 0.156,
+   "main-g012": 0.133,
+   "main-g016": 0.078,
+   "exploiter-g016": 0.172,
+   "main-g020": 0.133,
+   "main-g024": 0.078,
+   "exploiter-g024": 0.156,
+   "main-g028": 0.062,
+   "main-g032": 0.102,
+   "exploiter-g032": 0.234,
+   "main-g036": 0.102,
+   "main-g040": 0.109,
+   "exploiter-g040": 0.172,
+   "main-g044": 0.094,
+   "main-g048": 0.086,
+   "exploiter-g048": 0.133,
+   "main-g052": 0.07,
+   "main-g056": 0.125,
+   "exploiter-g056": 0.133,
+   "main-g060": 0.117,
+   "main-g064": 0.125,
+   "exploiter-g064": 0.117
+  },
+  "seed-high-line": {
+   "baseline": 0.617,
+   "seed-shooter": 0.336,
+   "seed-carrier": 0.484,
+   "seed-low-block": 0.695,
+   "main-g004": 0.289,
+   "main-g008": 0.188,
+   "exploiter-g008": 0.133,
+   "main-g012": 0.102,
+   "main-g016": 0.133,
+   "exploiter-g016": 0.219,
+   "main-g020": 0.094,
+   "main-g024": 0.102,
+   "exploiter-g024": 0.125,
+   "main-g028": 0.133,
+   "main-g032": 0.125,
+   "exploiter-g032": 0.148,
+   "main-g036": 0.148,
+   "main-g040": 0.117,
+   "exploiter-g040": 0.078,
+   "main-g044": 0.109,
+   "main-g048": 0.07,
+   "exploiter-g048": 0.148,
+   "main-g052": 0.102,
+   "main-g056": 0.078,
+   "exploiter-g056": 0.078,
+   "main-g060": 0.07,
+   "main-g064": 0.07,
+   "exploiter-g064": 0.047
+  },
+  "seed-low-block": {
+   "baseline": 0.469,
+   "seed-shooter": 0.133,
+   "seed-carrier": 0.328,
+   "seed-high-line": 0.305,
+   "main-g004": 0.211,
+   "main-g008": 0.156,
+   "exploiter-g008": 0.156,
+   "main-g012": 0.047,
+   "main-g016": 0.109,
+   "exploiter-g016": 0.117,
+   "main-g020": 0.078,
+   "main-g024": 0.133,
+   "exploiter-g024": 0.078,
+   "main-g028": 0.094,
+   "main-g032": 0.062,
+   "exploiter-g032": 0.086,
+   "main-g036": 0.102,
+   "main-g040": 0.055,
+   "exploiter-g040": 0.07,
+   "main-g044": 0.078,
+   "main-g048": 0.07,
+   "exploiter-g048": 0.109,
+   "main-g052": 0.062,
+   "main-g056": 0.023,
+   "exploiter-g056": 0.094,
+   "main-g060": 0.086,
+   "main-g064": 0.062,
+   "exploiter-g064": 0.125
+  },
+  "main-g004": {
+   "baseline": 0.805,
+   "seed-shooter": 0.43,
+   "seed-carrier": 0.766,
+   "seed-high-line": 0.711,
+   "seed-low-block": 0.789,
+   "main-g008": 0.25,
+   "exploiter-g008": 0.336,
+   "main-g012": 0.25,
+   "main-g016": 0.336,
+   "exploiter-g016": 0.305,
+   "main-g020": 0.305,
+   "main-g024": 0.172,
+   "exploiter-g024": 0.219,
+   "main-g028": 0.258,
+   "main-g032": 0.234,
+   "exploiter-g032": 0.18,
+   "main-g036": 0.188,
+   "main-g040": 0.18,
+   "exploiter-g040": 0.172,
+   "main-g044": 0.148,
+   "main-g048": 0.133,
+   "exploiter-g048": 0.227,
+   "main-g052": 0.164,
+   "main-g056": 0.211,
+   "exploiter-g056": 0.148,
+   "main-g060": 0.164,
+   "main-g064": 0.172,
+   "exploiter-g064": 0.172
+  },
+  "main-g008": {
+   "baseline": 0.914,
+   "seed-shooter": 0.703,
+   "seed-carrier": 0.898,
+   "seed-high-line": 0.812,
+   "seed-low-block": 0.844,
+   "main-g004": 0.75,
+   "exploiter-g008": 0.578,
+   "main-g012": 0.422,
+   "main-g016": 0.531,
+   "exploiter-g016": 0.617,
+   "main-g020": 0.461,
+   "main-g024": 0.461,
+   "exploiter-g024": 0.328,
+   "main-g028": 0.391,
+   "main-g032": 0.352,
+   "exploiter-g032": 0.367,
+   "main-g036": 0.18,
+   "main-g040": 0.227,
+   "exploiter-g040": 0.266,
+   "main-g044": 0.219,
+   "main-g048": 0.195,
+   "exploiter-g048": 0.273,
+   "main-g052": 0.242,
+   "main-g056": 0.219,
+   "exploiter-g056": 0.211,
+   "main-g060": 0.266,
+   "main-g064": 0.195,
+   "exploiter-g064": 0.234
+  },
+  "exploiter-g008": {
+   "baseline": 0.883,
+   "seed-shooter": 0.688,
+   "seed-carrier": 0.844,
+   "seed-high-line": 0.867,
+   "seed-low-block": 0.844,
+   "main-g004": 0.664,
+   "main-g008": 0.422,
+   "main-g012": 0.406,
+   "main-g016": 0.547,
+   "exploiter-g016": 0.492,
+   "main-g020": 0.383,
+   "main-g024": 0.32,
+   "exploiter-g024": 0.359,
+   "main-g028": 0.375,
+   "main-g032": 0.375,
+   "exploiter-g032": 0.312,
+   "main-g036": 0.266,
+   "main-g040": 0.281,
+   "exploiter-g040": 0.297,
+   "main-g044": 0.25,
+   "main-g048": 0.211,
+   "exploiter-g048": 0.273,
+   "main-g052": 0.203,
+   "main-g056": 0.188,
+   "exploiter-g056": 0.25,
+   "main-g060": 0.266,
+   "main-g064": 0.227,
+   "exploiter-g064": 0.289
+  },
+  "main-g012": {
+   "baseline": 0.922,
+   "seed-shooter": 0.82,
+   "seed-carrier": 0.867,
+   "seed-high-line": 0.898,
+   "seed-low-block": 0.953,
+   "main-g004": 0.75,
+   "main-g008": 0.578,
+   "exploiter-g008": 0.594,
+   "main-g016": 0.703,
+   "exploiter-g016": 0.68,
+   "main-g020": 0.531,
+   "main-g024": 0.602,
+   "exploiter-g024": 0.453,
+   "main-g028": 0.43,
+   "main-g032": 0.445,
+   "exploiter-g032": 0.5,
+   "main-g036": 0.344,
+   "main-g040": 0.312,
+   "exploiter-g040": 0.359,
+   "main-g044": 0.289,
+   "main-g048": 0.336,
+   "exploiter-g048": 0.43,
+   "main-g052": 0.258,
+   "main-g056": 0.344,
+   "exploiter-g056": 0.414,
+   "main-g060": 0.336,
+   "main-g064": 0.297,
+   "exploiter-g064": 0.281
+  },
+  "main-g016": {
+   "baseline": 0.914,
+   "seed-shooter": 0.695,
+   "seed-carrier": 0.922,
+   "seed-high-line": 0.867,
+   "seed-low-block": 0.891,
+   "main-g004": 0.664,
+   "main-g008": 0.469,
+   "exploiter-g008": 0.453,
+   "main-g012": 0.297,
+   "exploiter-g016": 0.516,
+   "main-g020": 0.414,
+   "main-g024": 0.477,
+   "exploiter-g024": 0.266,
+   "main-g028": 0.414,
+   "main-g032": 0.414,
+   "exploiter-g032": 0.289,
+   "main-g036": 0.148,
+   "main-g040": 0.188,
+   "exploiter-g040": 0.266,
+   "main-g044": 0.203,
+   "main-g048": 0.195,
+   "exploiter-g048": 0.273,
+   "main-g052": 0.258,
+   "main-g056": 0.273,
+   "exploiter-g056": 0.234,
+   "main-g060": 0.234,
+   "main-g064": 0.203,
+   "exploiter-g064": 0.211
+  },
+  "exploiter-g016": {
+   "baseline": 0.875,
+   "seed-shooter": 0.734,
+   "seed-carrier": 0.828,
+   "seed-high-line": 0.781,
+   "seed-low-block": 0.883,
+   "main-g004": 0.695,
+   "main-g008": 0.383,
+   "exploiter-g008": 0.508,
+   "main-g012": 0.32,
+   "main-g016": 0.484,
+   "main-g020": 0.383,
+   "main-g024": 0.289,
+   "exploiter-g024": 0.305,
+   "main-g028": 0.266,
+   "main-g032": 0.391,
+   "exploiter-g032": 0.297,
+   "main-g036": 0.242,
+   "main-g040": 0.188,
+   "exploiter-g040": 0.219,
+   "main-g044": 0.195,
+   "main-g048": 0.18,
+   "exploiter-g048": 0.234,
+   "main-g052": 0.164,
+   "main-g056": 0.164,
+   "exploiter-g056": 0.234,
+   "main-g060": 0.203,
+   "main-g064": 0.219,
+   "exploiter-g064": 0.203
+  },
+  "main-g020": {
+   "baseline": 0.906,
+   "seed-shooter": 0.773,
+   "seed-carrier": 0.867,
+   "seed-high-line": 0.906,
+   "seed-low-block": 0.922,
+   "main-g004": 0.695,
+   "main-g008": 0.539,
+   "exploiter-g008": 0.617,
+   "main-g012": 0.469,
+   "main-g016": 0.586,
+   "exploiter-g016": 0.617,
+   "main-g024": 0.523,
+   "exploiter-g024": 0.312,
+   "main-g028": 0.445,
+   "main-g032": 0.469,
+   "exploiter-g032": 0.336,
+   "main-g036": 0.336,
+   "main-g040": 0.203,
+   "exploiter-g040": 0.266,
+   "main-g044": 0.211,
+   "main-g048": 0.289,
+   "exploiter-g048": 0.297,
+   "main-g052": 0.242,
+   "main-g056": 0.234,
+   "exploiter-g056": 0.273,
+   "main-g060": 0.164,
+   "main-g064": 0.305,
+   "exploiter-g064": 0.234
+  },
+  "main-g024": {
+   "baseline": 0.906,
+   "seed-shooter": 0.703,
+   "seed-carrier": 0.922,
+   "seed-high-line": 0.898,
+   "seed-low-block": 0.867,
+   "main-g004": 0.828,
+   "main-g008": 0.539,
+   "exploiter-g008": 0.68,
+   "main-g012": 0.398,
+   "main-g016": 0.523,
+   "exploiter-g016": 0.711,
+   "main-g020": 0.477,
+   "exploiter-g024": 0.43,
+   "main-g028": 0.391,
+   "main-g032": 0.492,
+   "exploiter-g032": 0.32,
+   "main-g036": 0.289,
+   "main-g040": 0.25,
+   "exploiter-g040": 0.336,
+   "main-g044": 0.266,
+   "main-g048": 0.242,
+   "exploiter-g048": 0.273,
+   "main-g052": 0.227,
+   "main-g056": 0.273,
+   "exploiter-g056": 0.219,
+   "main-g060": 0.289,
+   "main-g064": 0.312,
+   "exploiter-g064": 0.25
+  },
+  "exploiter-g024": {
+   "baseline": 0.898,
+   "seed-shooter": 0.781,
+   "seed-carrier": 0.844,
+   "seed-high-line": 0.875,
+   "seed-low-block": 0.922,
+   "main-g004": 0.781,
+   "main-g008": 0.672,
+   "exploiter-g008": 0.641,
+   "main-g012": 0.547,
+   "main-g016": 0.734,
+   "exploiter-g016": 0.695,
+   "main-g020": 0.688,
+   "main-g024": 0.57,
+   "main-g028": 0.578,
+   "main-g032": 0.648,
+   "exploiter-g032": 0.453,
+   "main-g036": 0.367,
+   "main-g040": 0.375,
+   "exploiter-g040": 0.445,
+   "main-g044": 0.344,
+   "main-g048": 0.375,
+   "exploiter-g048": 0.445,
+   "main-g052": 0.391,
+   "main-g056": 0.336,
+   "exploiter-g056": 0.391,
+   "main-g060": 0.32,
+   "main-g064": 0.383,
+   "exploiter-g064": 0.414
+  },
+  "main-g028": {
+   "baseline": 0.945,
+   "seed-shooter": 0.758,
+   "seed-carrier": 0.938,
+   "seed-high-line": 0.867,
+   "seed-low-block": 0.906,
+   "main-g004": 0.742,
+   "main-g008": 0.609,
+   "exploiter-g008": 0.625,
+   "main-g012": 0.57,
+   "main-g016": 0.586,
+   "exploiter-g016": 0.734,
+   "main-g020": 0.555,
+   "main-g024": 0.609,
+   "exploiter-g024": 0.422,
+   "main-g032": 0.5,
+   "exploiter-g032": 0.406,
+   "main-g036": 0.305,
+   "main-g040": 0.398,
+   "exploiter-g040": 0.297,
+   "main-g044": 0.32,
+   "main-g048": 0.352,
+   "exploiter-g048": 0.414,
+   "main-g052": 0.43,
+   "main-g056": 0.305,
+   "exploiter-g056": 0.383,
+   "main-g060": 0.367,
+   "main-g064": 0.43,
+   "exploiter-g064": 0.336
+  },
+  "main-g032": {
+   "baseline": 0.922,
+   "seed-shooter": 0.828,
+   "seed-carrier": 0.898,
+   "seed-high-line": 0.875,
+   "seed-low-block": 0.938,
+   "main-g004": 0.766,
+   "main-g008": 0.648,
+   "exploiter-g008": 0.625,
+   "main-g012": 0.555,
+   "main-g016": 0.586,
+   "exploiter-g016": 0.609,
+   "main-g020": 0.531,
+   "main-g024": 0.508,
+   "exploiter-g024": 0.352,
+   "main-g028": 0.5,
+   "exploiter-g032": 0.328,
+   "main-g036": 0.359,
+   "main-g040": 0.266,
+   "exploiter-g040": 0.328,
+   "main-g044": 0.281,
+   "main-g048": 0.281,
+   "exploiter-g048": 0.312,
+   "main-g052": 0.305,
+   "main-g056": 0.273,
+   "exploiter-g056": 0.305,
+   "main-g060": 0.32,
+   "main-g064": 0.289,
+   "exploiter-g064": 0.297
+  },
+  "exploiter-g032": {
+   "baseline": 0.898,
+   "seed-shooter": 0.789,
+   "seed-carrier": 0.766,
+   "seed-high-line": 0.852,
+   "seed-low-block": 0.914,
+   "main-g004": 0.82,
+   "main-g008": 0.633,
+   "exploiter-g008": 0.688,
+   "main-g012": 0.5,
+   "main-g016": 0.711,
+   "exploiter-g016": 0.703,
+   "main-g020": 0.664,
+   "main-g024": 0.68,
+   "exploiter-g024": 0.547,
+   "main-g028": 0.594,
+   "main-g032": 0.672,
+   "main-g036": 0.492,
+   "main-g040": 0.445,
+   "exploiter-g040": 0.469,
+   "main-g044": 0.438,
+   "main-g048": 0.398,
+   "exploiter-g048": 0.469,
+   "main-g052": 0.438,
+   "main-g056": 0.414,
+   "exploiter-g056": 0.445,
+   "main-g060": 0.445,
+   "main-g064": 0.469,
+   "exploiter-g064": 0.477
+  },
+  "main-g036": {
+   "baseline": 0.906,
+   "seed-shooter": 0.875,
+   "seed-carrier": 0.898,
+   "seed-high-line": 0.852,
+   "seed-low-block": 0.898,
+   "main-g004": 0.812,
+   "main-g008": 0.82,
+   "exploiter-g008": 0.734,
+   "main-g012": 0.656,
+   "main-g016": 0.852,
+   "exploiter-g016": 0.758,
+   "main-g020": 0.664,
+   "main-g024": 0.711,
+   "exploiter-g024": 0.633,
+   "main-g028": 0.695,
+   "main-g032": 0.641,
+   "exploiter-g032": 0.508,
+   "main-g040": 0.5,
+   "exploiter-g040": 0.508,
+   "main-g044": 0.445,
+   "main-g048": 0.438,
+   "exploiter-g048": 0.469,
+   "main-g052": 0.406,
+   "main-g056": 0.438,
+   "exploiter-g056": 0.43,
+   "main-g060": 0.398,
+   "main-g064": 0.398,
+   "exploiter-g064": 0.469
+  },
+  "main-g040": {
+   "baseline": 0.938,
+   "seed-shooter": 0.852,
+   "seed-carrier": 0.891,
+   "seed-high-line": 0.883,
+   "seed-low-block": 0.945,
+   "main-g004": 0.82,
+   "main-g008": 0.773,
+   "exploiter-g008": 0.719,
+   "main-g012": 0.688,
+   "main-g016": 0.812,
+   "exploiter-g016": 0.812,
+   "main-g020": 0.797,
+   "main-g024": 0.75,
+   "exploiter-g024": 0.625,
+   "main-g028": 0.602,
+   "main-g032": 0.734,
+   "exploiter-g032": 0.555,
+   "main-g036": 0.5,
+   "exploiter-g040": 0.508,
+   "main-g044": 0.422,
+   "main-g048": 0.445,
+   "exploiter-g048": 0.484,
+   "main-g052": 0.43,
+   "main-g056": 0.5,
+   "exploiter-g056": 0.453,
+   "main-g060": 0.461,
+   "main-g064": 0.453,
+   "exploiter-g064": 0.469
+  },
+  "exploiter-g040": {
+   "baseline": 0.914,
+   "seed-shooter": 0.773,
+   "seed-carrier": 0.828,
+   "seed-high-line": 0.922,
+   "seed-low-block": 0.93,
+   "main-g004": 0.828,
+   "main-g008": 0.734,
+   "exploiter-g008": 0.703,
+   "main-g012": 0.641,
+   "main-g016": 0.734,
+   "exploiter-g016": 0.781,
+   "main-g020": 0.734,
+   "main-g024": 0.664,
+   "exploiter-g024": 0.555,
+   "main-g028": 0.703,
+   "main-g032": 0.672,
+   "exploiter-g032": 0.531,
+   "main-g036": 0.492,
+   "main-g040": 0.492,
+   "main-g044": 0.484,
+   "main-g048": 0.469,
+   "exploiter-g048": 0.484,
+   "main-g052": 0.445,
+   "main-g056": 0.414,
+   "exploiter-g056": 0.492,
+   "main-g060": 0.445,
+   "main-g064": 0.453,
+   "exploiter-g064": 0.492
+  },
+  "main-g044": {
+   "baseline": 0.945,
+   "seed-shooter": 0.828,
+   "seed-carrier": 0.906,
+   "seed-high-line": 0.891,
+   "seed-low-block": 0.922,
+   "main-g004": 0.852,
+   "main-g008": 0.781,
+   "exploiter-g008": 0.75,
+   "main-g012": 0.711,
+   "main-g016": 0.797,
+   "exploiter-g016": 0.805,
+   "main-g020": 0.789,
+   "main-g024": 0.734,
+   "exploiter-g024": 0.656,
+   "main-g028": 0.68,
+   "main-g032": 0.719,
+   "exploiter-g032": 0.562,
+   "main-g036": 0.555,
+   "main-g040": 0.578,
+   "exploiter-g040": 0.516,
+   "main-g048": 0.492,
+   "exploiter-g048": 0.492,
+   "main-g052": 0.477,
+   "main-g056": 0.484,
+   "exploiter-g056": 0.461,
+   "main-g060": 0.469,
+   "main-g064": 0.492,
+   "exploiter-g064": 0.523
+  },
+  "main-g048": {
+   "baseline": 0.945,
+   "seed-shooter": 0.812,
+   "seed-carrier": 0.914,
+   "seed-high-line": 0.93,
+   "seed-low-block": 0.93,
+   "main-g004": 0.867,
+   "main-g008": 0.805,
+   "exploiter-g008": 0.789,
+   "main-g012": 0.664,
+   "main-g016": 0.805,
+   "exploiter-g016": 0.82,
+   "main-g020": 0.711,
+   "main-g024": 0.758,
+   "exploiter-g024": 0.625,
+   "main-g028": 0.648,
+   "main-g032": 0.719,
+   "exploiter-g032": 0.602,
+   "main-g036": 0.562,
+   "main-g040": 0.555,
+   "exploiter-g040": 0.531,
+   "main-g044": 0.508,
+   "exploiter-g048": 0.555,
+   "main-g052": 0.477,
+   "main-g056": 0.516,
+   "exploiter-g056": 0.523,
+   "main-g060": 0.5,
+   "main-g064": 0.477,
+   "exploiter-g064": 0.484
+  },
+  "exploiter-g048": {
+   "baseline": 0.945,
+   "seed-shooter": 0.82,
+   "seed-carrier": 0.867,
+   "seed-high-line": 0.852,
+   "seed-low-block": 0.891,
+   "main-g004": 0.773,
+   "main-g008": 0.727,
+   "exploiter-g008": 0.727,
+   "main-g012": 0.57,
+   "main-g016": 0.727,
+   "exploiter-g016": 0.766,
+   "main-g020": 0.703,
+   "main-g024": 0.727,
+   "exploiter-g024": 0.555,
+   "main-g028": 0.586,
+   "main-g032": 0.688,
+   "exploiter-g032": 0.531,
+   "main-g036": 0.531,
+   "main-g040": 0.516,
+   "exploiter-g040": 0.516,
+   "main-g044": 0.508,
+   "main-g048": 0.445,
+   "main-g052": 0.516,
+   "main-g056": 0.445,
+   "exploiter-g056": 0.453,
+   "main-g060": 0.438,
+   "main-g064": 0.5,
+   "exploiter-g064": 0.453
+  },
+  "main-g052": {
+   "baseline": 0.945,
+   "seed-shooter": 0.875,
+   "seed-carrier": 0.93,
+   "seed-high-line": 0.898,
+   "seed-low-block": 0.938,
+   "main-g004": 0.836,
+   "main-g008": 0.758,
+   "exploiter-g008": 0.797,
+   "main-g012": 0.742,
+   "main-g016": 0.742,
+   "exploiter-g016": 0.836,
+   "main-g020": 0.758,
+   "main-g024": 0.773,
+   "exploiter-g024": 0.609,
+   "main-g028": 0.57,
+   "main-g032": 0.695,
+   "exploiter-g032": 0.562,
+   "main-g036": 0.594,
+   "main-g040": 0.57,
+   "exploiter-g040": 0.555,
+   "main-g044": 0.523,
+   "main-g048": 0.523,
+   "exploiter-g048": 0.484,
+   "main-g056": 0.469,
+   "exploiter-g056": 0.461,
+   "main-g060": 0.531,
+   "main-g064": 0.508,
+   "exploiter-g064": 0.539
+  },
+  "main-g056": {
+   "baseline": 0.93,
+   "seed-shooter": 0.828,
+   "seed-carrier": 0.875,
+   "seed-high-line": 0.922,
+   "seed-low-block": 0.977,
+   "main-g004": 0.789,
+   "main-g008": 0.781,
+   "exploiter-g008": 0.812,
+   "main-g012": 0.656,
+   "main-g016": 0.727,
+   "exploiter-g016": 0.836,
+   "main-g020": 0.766,
+   "main-g024": 0.727,
+   "exploiter-g024": 0.664,
+   "main-g028": 0.695,
+   "main-g032": 0.727,
+   "exploiter-g032": 0.586,
+   "main-g036": 0.562,
+   "main-g040": 0.5,
+   "exploiter-g040": 0.586,
+   "main-g044": 0.516,
+   "main-g048": 0.484,
+   "exploiter-g048": 0.555,
+   "main-g052": 0.531,
+   "exploiter-g056": 0.508,
+   "main-g060": 0.523,
+   "main-g064": 0.516,
+   "exploiter-g064": 0.484
+  },
+  "exploiter-g056": {
+   "baseline": 0.945,
+   "seed-shooter": 0.852,
+   "seed-carrier": 0.867,
+   "seed-high-line": 0.922,
+   "seed-low-block": 0.906,
+   "main-g004": 0.852,
+   "main-g008": 0.789,
+   "exploiter-g008": 0.75,
+   "main-g012": 0.586,
+   "main-g016": 0.766,
+   "exploiter-g016": 0.766,
+   "main-g020": 0.727,
+   "main-g024": 0.781,
+   "exploiter-g024": 0.609,
+   "main-g028": 0.617,
+   "main-g032": 0.695,
+   "exploiter-g032": 0.555,
+   "main-g036": 0.57,
+   "main-g040": 0.547,
+   "exploiter-g040": 0.508,
+   "main-g044": 0.539,
+   "main-g048": 0.477,
+   "exploiter-g048": 0.547,
+   "main-g052": 0.539,
+   "main-g056": 0.492,
+   "main-g060": 0.508,
+   "main-g064": 0.5,
+   "exploiter-g064": 0.555
+  },
+  "main-g060": {
+   "baseline": 0.891,
+   "seed-shooter": 0.844,
+   "seed-carrier": 0.883,
+   "seed-high-line": 0.93,
+   "seed-low-block": 0.914,
+   "main-g004": 0.836,
+   "main-g008": 0.734,
+   "exploiter-g008": 0.734,
+   "main-g012": 0.664,
+   "main-g016": 0.766,
+   "exploiter-g016": 0.797,
+   "main-g020": 0.836,
+   "main-g024": 0.711,
+   "exploiter-g024": 0.68,
+   "main-g028": 0.633,
+   "main-g032": 0.68,
+   "exploiter-g032": 0.555,
+   "main-g036": 0.602,
+   "main-g040": 0.539,
+   "exploiter-g040": 0.555,
+   "main-g044": 0.531,
+   "main-g048": 0.5,
+   "exploiter-g048": 0.562,
+   "main-g052": 0.469,
+   "main-g056": 0.477,
+   "exploiter-g056": 0.492,
+   "main-g064": 0.469,
+   "exploiter-g064": 0.5
+  },
+  "main-g064": {
+   "baseline": 0.914,
+   "seed-shooter": 0.812,
+   "seed-carrier": 0.875,
+   "seed-high-line": 0.93,
+   "seed-low-block": 0.938,
+   "main-g004": 0.828,
+   "main-g008": 0.805,
+   "exploiter-g008": 0.773,
+   "main-g012": 0.703,
+   "main-g016": 0.797,
+   "exploiter-g016": 0.781,
+   "main-g020": 0.695,
+   "main-g024": 0.688,
+   "exploiter-g024": 0.617,
+   "main-g028": 0.57,
+   "main-g032": 0.711,
+   "exploiter-g032": 0.531,
+   "main-g036": 0.602,
+   "main-g040": 0.547,
+   "exploiter-g040": 0.547,
+   "main-g044": 0.508,
+   "main-g048": 0.523,
+   "exploiter-g048": 0.5,
+   "main-g052": 0.492,
+   "main-g056": 0.484,
+   "exploiter-g056": 0.5,
+   "main-g060": 0.531,
+   "exploiter-g064": 0.5
+  },
+  "exploiter-g064": {
+   "baseline": 0.922,
+   "seed-shooter": 0.789,
+   "seed-carrier": 0.883,
+   "seed-high-line": 0.953,
+   "seed-low-block": 0.875,
+   "main-g004": 0.828,
+   "main-g008": 0.766,
+   "exploiter-g008": 0.711,
+   "main-g012": 0.719,
+   "main-g016": 0.789,
+   "exploiter-g016": 0.797,
+   "main-g020": 0.766,
+   "main-g024": 0.75,
+   "exploiter-g024": 0.586,
+   "main-g028": 0.664,
+   "main-g032": 0.703,
+   "exploiter-g032": 0.523,
+   "main-g036": 0.531,
+   "main-g040": 0.531,
+   "exploiter-g040": 0.508,
+   "main-g044": 0.477,
+   "main-g048": 0.516,
+   "exploiter-g048": 0.547,
+   "main-g052": 0.461,
+   "main-g056": 0.516,
+   "exploiter-g056": 0.445,
+   "main-g060": 0.5,
+   "main-g064": 0.5
+  }
+ },
+ "record": {
+  "baseline": {
+   "seed-shooter": [
+    6,
+    18,
+    40
+   ],
+   "seed-carrier": [
+    7,
+    29,
+    28
+   ],
+   "seed-high-line": [
+    13,
+    23,
+    28
+   ],
+   "seed-low-block": [
+    22,
+    24,
+    18
+   ],
+   "main-g004": [
+    3,
+    19,
+    42
+   ],
+   "main-g008": [
+    1,
+    9,
+    54
+   ],
+   "exploiter-g008": [
+    3,
+    9,
+    52
+   ],
+   "main-g012": [
+    1,
+    8,
+    55
+   ],
+   "main-g016": [
+    0,
+    11,
+    53
+   ],
+   "exploiter-g016": [
+    2,
+    12,
+    50
+   ],
+   "main-g020": [
+    1,
+    10,
+    53
+   ],
+   "main-g024": [
+    0,
+    12,
+    52
+   ],
+   "exploiter-g024": [
+    0,
+    13,
+    51
+   ],
+   "main-g028": [
+    1,
+    5,
+    58
+   ],
+   "main-g032": [
+    0,
+    10,
+    54
+   ],
+   "exploiter-g032": [
+    0,
+    13,
+    51
+   ],
+   "main-g036": [
+    0,
+    12,
+    52
+   ],
+   "main-g040": [
+    0,
+    8,
+    56
+   ],
+   "exploiter-g040": [
+    0,
+    11,
+    53
+   ],
+   "main-g044": [
+    0,
+    7,
+    57
+   ],
+   "main-g048": [
+    0,
+    7,
+    57
+   ],
+   "exploiter-g048": [
+    0,
+    7,
+    57
+   ],
+   "main-g052": [
+    0,
+    7,
+    57
+   ],
+   "main-g056": [
+    0,
+    9,
+    55
+   ],
+   "exploiter-g056": [
+    0,
+    7,
+    57
+   ],
+   "main-g060": [
+    0,
+    14,
+    50
+   ],
+   "main-g064": [
+    1,
+    9,
+    54
+   ],
+   "exploiter-g064": [
+    0,
+    10,
+    54
+   ]
+  },
+  "seed-shooter": {
+   "baseline": [
+    40,
+    18,
+    6
+   ],
+   "seed-carrier": [
+    27,
+    29,
+    8
+   ],
+   "seed-high-line": [
+    30,
+    25,
+    9
+   ],
+   "seed-low-block": [
+    49,
+    13,
+    2
+   ],
+   "main-g004": [
+    23,
+    27,
+    14
+   ],
+   "main-g008": [
+    9,
+    20,
+    35
+   ],
+   "exploiter-g008": [
+    10,
+    20,
+    34
+   ],
+   "main-g012": [
+    1,
+    21,
+    42
+   ],
+   "main-g016": [
+    8,
+    23,
+    33
+   ],
+   "exploiter-g016": [
+    6,
+    22,
+    36
+   ],
+   "main-g020": [
+    5,
+    19,
+    40
+   ],
+   "main-g024": [
+    7,
+    24,
+    33
+   ],
+   "exploiter-g024": [
+    6,
+    16,
+    42
+   ],
+   "main-g028": [
+    4,
+    23,
+    37
+   ],
+   "main-g032": [
+    4,
+    14,
+    46
+   ],
+   "exploiter-g032": [
+    4,
+    19,
+    41
+   ],
+   "main-g036": [
+    2,
+    12,
+    50
+   ],
+   "main-g040": [
+    1,
+    17,
+    46
+   ],
+   "exploiter-g040": [
+    5,
+    19,
+    40
+   ],
+   "main-g044": [
+    2,
+    18,
+    44
+   ],
+   "main-g048": [
+    3,
+    18,
+    43
+   ],
+   "exploiter-g048": [
+    4,
+    15,
+    45
+   ],
+   "main-g052": [
+    1,
+    14,
+    49
+   ],
+   "main-g056": [
+    3,
+    16,
+    45
+   ],
+   "exploiter-g056": [
+    3,
+    13,
+    48
+   ],
+   "main-g060": [
+    2,
+    16,
+    46
+   ],
+   "main-g064": [
+    4,
+    16,
+    44
+   ],
+   "exploiter-g064": [
+    4,
+    19,
+    41
+   ]
+  },
+  "seed-carrier": {
+   "baseline": [
+    28,
+    29,
+    7
+   ],
+   "seed-shooter": [
+    8,
+    29,
+    27
+   ],
+   "seed-high-line": [
+    19,
+    28,
+    17
+   ],
+   "seed-low-block": [
+    30,
+    26,
+    8
+   ],
+   "main-g004": [
+    6,
+    18,
+    40
+   ],
+   "main-g008": [
+    1,
+    11,
+    52
+   ],
+   "exploiter-g008": [
+    2,
+    16,
+    46
+   ],
+   "main-g012": [
+    2,
+    13,
+    49
+   ],
+   "main-g016": [
+    0,
+    10,
+    54
+   ],
+   "exploiter-g016": [
+    4,
+    14,
+    46
+   ],
+   "main-g020": [
+    1,
+    15,
+    48
+   ],
+   "main-g024": [
+    2,
+    6,
+    56
+   ],
+   "exploiter-g024": [
+    5,
+    10,
+    49
+   ],
+   "main-g028": [
+    0,
+    8,
+    56
+   ],
+   "main-g032": [
+    1,
+    11,
+    52
+   ],
+   "exploiter-g032": [
+    7,
+    16,
+    41
+   ],
+   "main-g036": [
+    0,
+    13,
+    51
+   ],
+   "main-g040": [
+    2,
+    10,
+    52
+   ],
+   "exploiter-g040": [
+    5,
+    12,
+    47
+   ],
+   "main-g044": [
+    1,
+    10,
+    53
+   ],
+   "main-g048": [
+    2,
+    7,
+    55
+   ],
+   "exploiter-g048": [
+    2,
+    13,
+    49
+   ],
+   "main-g052": [
+    0,
+    9,
+    55
+   ],
+   "main-g056": [
+    1,
+    14,
+    49
+   ],
+   "exploiter-g056": [
+    2,
+    13,
+    49
+   ],
+   "main-g060": [
+    0,
+    15,
+    49
+   ],
+   "main-g064": [
+    1,
+    14,
+    49
+   ],
+   "exploiter-g064": [
+    2,
+    11,
+    51
+   ]
+  },
+  "seed-high-line": {
+   "baseline": [
+    28,
+    23,
+    13
+   ],
+   "seed-shooter": [
+    9,
+    25,
+    30
+   ],
+   "seed-carrier": [
+    17,
+    28,
+    19
+   ],
+   "seed-low-block": [
+    30,
+    29,
+    5
+   ],
+   "main-g004": [
+    6,
+    25,
+    33
+   ],
+   "main-g008": [
+    2,
+    20,
+    42
+   ],
+   "exploiter-g008": [
+    3,
+    11,
+    50
+   ],
+   "main-g012": [
+    0,
+    13,
+    51
+   ],
+   "main-g016": [
+    2,
+    13,
+    49
+   ],
+   "exploiter-g016": [
+    0,
+    28,
+    36
+   ],
+   "main-g020": [
+    1,
+    10,
+    53
+   ],
+   "main-g024": [
+    1,
+    11,
+    52
+   ],
+   "exploiter-g024": [
+    0,
+    16,
+    48
+   ],
+   "main-g028": [
+    1,
+    15,
+    48
+   ],
+   "main-g032": [
+    1,
+    14,
+    49
+   ],
+   "exploiter-g032": [
+    1,
+    17,
+    46
+   ],
+   "main-g036": [
+    1,
+    17,
+    46
+   ],
+   "main-g040": [
+    1,
+    13,
+    50
+   ],
+   "exploiter-g040": [
+    0,
+    10,
+    54
+   ],
+   "main-g044": [
+    0,
+    14,
+    50
+   ],
+   "main-g048": [
+    0,
+    9,
+    55
+   ],
+   "exploiter-g048": [
+    1,
+    17,
+    46
+   ],
+   "main-g052": [
+    0,
+    13,
+    51
+   ],
+   "main-g056": [
+    0,
+    10,
+    54
+   ],
+   "exploiter-g056": [
+    2,
+    6,
+    56
+   ],
+   "main-g060": [
+    0,
+    9,
+    55
+   ],
+   "main-g064": [
+    0,
+    9,
+    55
+   ],
+   "exploiter-g064": [
+    0,
+    6,
+    58
+   ]
+  },
+  "seed-low-block": {
+   "baseline": [
+    18,
+    24,
+    22
+   ],
+   "seed-shooter": [
+    2,
+    13,
+    49
+   ],
+   "seed-carrier": [
+    8,
+    26,
+    30
+   ],
+   "seed-high-line": [
+    5,
+    29,
+    30
+   ],
+   "main-g004": [
+    4,
+    19,
+    41
+   ],
+   "main-g008": [
+    2,
+    16,
+    46
+   ],
+   "exploiter-g008": [
+    2,
+    16,
+    46
+   ],
+   "main-g012": [
+    0,
+    6,
+    58
+   ],
+   "main-g016": [
+    1,
+    12,
+    51
+   ],
+   "exploiter-g016": [
+    2,
+    11,
+    51
+   ],
+   "main-g020": [
+    1,
+    8,
+    55
+   ],
+   "main-g024": [
+    1,
+    15,
+    48
+   ],
+   "exploiter-g024": [
+    1,
+    8,
+    55
+   ],
+   "main-g028": [
+    0,
+    12,
+    52
+   ],
+   "main-g032": [
+    0,
+    8,
+    56
+   ],
+   "exploiter-g032": [
+    0,
+    11,
+    53
+   ],
+   "main-g036": [
+    0,
+    13,
+    51
+   ],
+   "main-g040": [
+    0,
+    7,
+    57
+   ],
+   "exploiter-g040": [
+    0,
+    9,
+    55
+   ],
+   "main-g044": [
+    2,
+    6,
+    56
+   ],
+   "main-g048": [
+    0,
+    9,
+    55
+   ],
+   "exploiter-g048": [
+    1,
+    12,
+    51
+   ],
+   "main-g052": [
+    0,
+    8,
+    56
+   ],
+   "main-g056": [
+    0,
+    3,
+    61
+   ],
+   "exploiter-g056": [
+    0,
+    12,
+    52
+   ],
+   "main-g060": [
+    1,
+    9,
+    54
+   ],
+   "main-g064": [
+    0,
+    8,
+    56
+   ],
+   "exploiter-g064": [
+    0,
+    16,
+    48
+   ]
+  },
+  "main-g004": {
+   "baseline": [
+    42,
+    19,
+    3
+   ],
+   "seed-shooter": [
+    14,
+    27,
+    23
+   ],
+   "seed-carrier": [
+    40,
+    18,
+    6
+   ],
+   "seed-high-line": [
+    33,
+    25,
+    6
+   ],
+   "seed-low-block": [
+    41,
+    19,
+    4
+   ],
+   "main-g008": [
+    7,
+    18,
+    39
+   ],
+   "exploiter-g008": [
+    11,
+    21,
+    32
+   ],
+   "main-g012": [
+    5,
+    22,
+    37
+   ],
+   "main-g016": [
+    9,
+    25,
+    30
+   ],
+   "exploiter-g016": [
+    10,
+    19,
+    35
+   ],
+   "main-g020": [
+    10,
+    19,
+    35
+   ],
+   "main-g024": [
+    5,
+    12,
+    47
+   ],
+   "exploiter-g024": [
+    5,
+    18,
+    41
+   ],
+   "main-g028": [
+    4,
+    25,
+    35
+   ],
+   "main-g032": [
+    6,
+    18,
+    40
+   ],
+   "exploiter-g032": [
+    6,
+    11,
+    47
+   ],
+   "main-g036": [
+    4,
+    16,
+    44
+   ],
+   "main-g040": [
+    6,
+    11,
+    47
+   ],
+   "exploiter-g040": [
+    4,
+    14,
+    46
+   ],
+   "main-g044": [
+    2,
+    15,
+    47
+   ],
+   "main-g048": [
+    5,
+    7,
+    52
+   ],
+   "exploiter-g048": [
+    4,
+    21,
+    39
+   ],
+   "main-g052": [
+    4,
+    13,
+    47
+   ],
+   "main-g056": [
+    8,
+    11,
+    45
+   ],
+   "exploiter-g056": [
+    3,
+    13,
+    48
+   ],
+   "main-g060": [
+    3,
+    15,
+    46
+   ],
+   "main-g064": [
+    5,
+    12,
+    47
+   ],
+   "exploiter-g064": [
+    3,
+    16,
+    45
+   ]
+  },
+  "main-g008": {
+   "baseline": [
+    54,
+    9,
+    1
+   ],
+   "seed-shooter": [
+    35,
+    20,
+    9
+   ],
+   "seed-carrier": [
+    52,
+    11,
+    1
+   ],
+   "seed-high-line": [
+    42,
+    20,
+    2
+   ],
+   "seed-low-block": [
+    46,
+    16,
+    2
+   ],
+   "main-g004": [
+    39,
+    18,
+    7
+   ],
+   "exploiter-g008": [
+    23,
+    28,
+    13
+   ],
+   "main-g012": [
+    14,
+    26,
+    24
+   ],
+   "main-g016": [
+    21,
+    26,
+    17
+   ],
+   "exploiter-g016": [
+    23,
+    33,
+    8
+   ],
+   "main-g020": [
+    15,
+    29,
+    20
+   ],
+   "main-g024": [
+    15,
+    29,
+    20
+   ],
+   "exploiter-g024": [
+    11,
+    20,
+    33
+   ],
+   "main-g028": [
+    12,
+    26,
+    26
+   ],
+   "main-g032": [
+    11,
+    23,
+    30
+   ],
+   "exploiter-g032": [
+    16,
+    15,
+    33
+   ],
+   "main-g036": [
+    1,
+    21,
+    42
+   ],
+   "main-g040": [
+    7,
+    15,
+    42
+   ],
+   "exploiter-g040": [
+    7,
+    20,
+    37
+   ],
+   "main-g044": [
+    8,
+    12,
+    44
+   ],
+   "main-g048": [
+    5,
+    15,
+    44
+   ],
+   "exploiter-g048": [
+    7,
+    21,
+    36
+   ],
+   "main-g052": [
+    5,
+    21,
+    38
+   ],
+   "main-g056": [
+    8,
+    12,
+    44
+   ],
+   "exploiter-g056": [
+    6,
+    15,
+    43
+   ],
+   "main-g060": [
+    9,
+    16,
+    39
+   ],
+   "main-g064": [
+    2,
+    21,
+    41
+   ],
+   "exploiter-g064": [
+    5,
+    20,
+    39
+   ]
+  },
+  "exploiter-g008": {
+   "baseline": [
+    52,
+    9,
+    3
+   ],
+   "seed-shooter": [
+    34,
+    20,
+    10
+   ],
+   "seed-carrier": [
+    46,
+    16,
+    2
+   ],
+   "seed-high-line": [
+    50,
+    11,
+    3
+   ],
+   "seed-low-block": [
+    46,
+    16,
+    2
+   ],
+   "main-g004": [
+    32,
+    21,
+    11
+   ],
+   "main-g008": [
+    13,
+    28,
+    23
+   ],
+   "main-g012": [
+    10,
+    32,
+    22
+   ],
+   "main-g016": [
+    23,
+    24,
+    17
+   ],
+   "exploiter-g016": [
+    15,
+    33,
+    16
+   ],
+   "main-g020": [
+    9,
+    31,
+    24
+   ],
+   "main-g024": [
+    10,
+    21,
+    33
+   ],
+   "exploiter-g024": [
+    14,
+    18,
+    32
+   ],
+   "main-g028": [
+    12,
+    24,
+    28
+   ],
+   "main-g032": [
+    12,
+    24,
+    28
+   ],
+   "exploiter-g032": [
+    10,
+    20,
+    34
+   ],
+   "main-g036": [
+    5,
+    24,
+    35
+   ],
+   "main-g040": [
+    8,
+    20,
+    36
+   ],
+   "exploiter-g040": [
+    10,
+    18,
+    36
+   ],
+   "main-g044": [
+    7,
+    18,
+    39
+   ],
+   "main-g048": [
+    4,
+    19,
+    41
+   ],
+   "exploiter-g048": [
+    9,
+    17,
+    38
+   ],
+   "main-g052": [
+    5,
+    16,
+    43
+   ],
+   "main-g056": [
+    2,
+    20,
+    42
+   ],
+   "exploiter-g056": [
+    7,
+    18,
+    39
+   ],
+   "main-g060": [
+    8,
+    18,
+    38
+   ],
+   "main-g064": [
+    3,
+    23,
+    38
+   ],
+   "exploiter-g064": [
+    8,
+    21,
+    35
+   ]
+  },
+  "main-g012": {
+   "baseline": [
+    55,
+    8,
+    1
+   ],
+   "seed-shooter": [
+    42,
+    21,
+    1
+   ],
+   "seed-carrier": [
+    49,
+    13,
+    2
+   ],
+   "seed-high-line": [
+    51,
+    13,
+    0
+   ],
+   "seed-low-block": [
+    58,
+    6,
+    0
+   ],
+   "main-g004": [
+    37,
+    22,
+    5
+   ],
+   "main-g008": [
+    24,
+    26,
+    14
+   ],
+   "exploiter-g008": [
+    22,
+    32,
+    10
+   ],
+   "main-g016": [
+    31,
+    28,
+    5
+   ],
+   "exploiter-g016": [
+    32,
+    23,
+    9
+   ],
+   "main-g020": [
+    21,
+    26,
+    17
+   ],
+   "main-g024": [
+    20,
+    37,
+    7
+   ],
+   "exploiter-g024": [
+    13,
+    32,
+    19
+   ],
+   "main-g028": [
+    11,
+    33,
+    20
+   ],
+   "main-g032": [
+    15,
+    27,
+    22
+   ],
+   "exploiter-g032": [
+    17,
+    30,
+    17
+   ],
+   "main-g036": [
+    10,
+    24,
+    30
+   ],
+   "main-g040": [
+    9,
+    22,
+    33
+   ],
+   "exploiter-g040": [
+    9,
+    28,
+    27
+   ],
+   "main-g044": [
+    9,
+    19,
+    36
+   ],
+   "main-g048": [
+    6,
+    31,
+    27
+   ],
+   "exploiter-g048": [
+    9,
+    37,
+    18
+   ],
+   "main-g052": [
+    7,
+    19,
+    38
+   ],
+   "main-g056": [
+    10,
+    24,
+    30
+   ],
+   "exploiter-g056": [
+    12,
+    29,
+    23
+   ],
+   "main-g060": [
+    10,
+    23,
+    31
+   ],
+   "main-g064": [
+    7,
+    24,
+    33
+   ],
+   "exploiter-g064": [
+    6,
+    24,
+    34
+   ]
+  },
+  "main-g016": {
+   "baseline": [
+    53,
+    11,
+    0
+   ],
+   "seed-shooter": [
+    33,
+    23,
+    8
+   ],
+   "seed-carrier": [
+    54,
+    10,
+    0
+   ],
+   "seed-high-line": [
+    49,
+    13,
+    2
+   ],
+   "seed-low-block": [
+    51,
+    12,
+    1
+   ],
+   "main-g004": [
+    30,
+    25,
+    9
+   ],
+   "main-g008": [
+    17,
+    26,
+    21
+   ],
+   "exploiter-g008": [
+    17,
+    24,
+    23
+   ],
+   "main-g012": [
+    5,
+    28,
+    31
+   ],
+   "exploiter-g016": [
+    16,
+    34,
+    14
+   ],
+   "main-g020": [
+    15,
+    23,
+    26
+   ],
+   "main-g024": [
+    20,
+    21,
+    23
+   ],
+   "exploiter-g024": [
+    7,
+    20,
+    37
+   ],
+   "main-g028": [
+    17,
+    19,
+    28
+   ],
+   "main-g032": [
+    11,
+    31,
+    22
+   ],
+   "exploiter-g032": [
+    7,
+    23,
+    34
+   ],
+   "main-g036": [
+    2,
+    15,
+    47
+   ],
+   "main-g040": [
+    1,
+    22,
+    41
+   ],
+   "exploiter-g040": [
+    8,
+    18,
+    38
+   ],
+   "main-g044": [
+    7,
+    12,
+    45
+   ],
+   "main-g048": [
+    4,
+    17,
+    43
+   ],
+   "exploiter-g048": [
+    8,
+    19,
+    37
+   ],
+   "main-g052": [
+    7,
+    19,
+    38
+   ],
+   "main-g056": [
+    6,
+    23,
+    35
+   ],
+   "exploiter-g056": [
+    4,
+    22,
+    38
+   ],
+   "main-g060": [
+    3,
+    24,
+    37
+   ],
+   "main-g064": [
+    3,
+    20,
+    41
+   ],
+   "exploiter-g064": [
+    3,
+    21,
+    40
+   ]
+  },
+  "exploiter-g016": {
+   "baseline": [
+    50,
+    12,
+    2
+   ],
+   "seed-shooter": [
+    36,
+    22,
+    6
+   ],
+   "seed-carrier": [
+    46,
+    14,
+    4
+   ],
+   "seed-high-line": [
+    36,
+    28,
+    0
+   ],
+   "seed-low-block": [
+    51,
+    11,
+    2
+   ],
+   "main-g004": [
+    35,
+    19,
+    10
+   ],
+   "main-g008": [
+    8,
+    33,
+    23
+   ],
+   "exploiter-g008": [
+    16,
+    33,
+    15
+   ],
+   "main-g012": [
+    9,
+    23,
+    32
+   ],
+   "main-g016": [
+    14,
+    34,
+    16
+   ],
+   "main-g020": [
+    11,
+    27,
+    26
+   ],
+   "main-g024": [
+    5,
+    27,
+    32
+   ],
+   "exploiter-g024": [
+    11,
+    17,
+    36
+   ],
+   "main-g028": [
+    6,
+    22,
+    36
+   ],
+   "main-g032": [
+    13,
+    24,
+    27
+   ],
+   "exploiter-g032": [
+    9,
+    20,
+    35
+   ],
+   "main-g036": [
+    4,
+    23,
+    37
+   ],
+   "main-g040": [
+    3,
+    18,
+    43
+   ],
+   "exploiter-g040": [
+    5,
+    18,
+    41
+   ],
+   "main-g044": [
+    2,
+    21,
+    41
+   ],
+   "main-g048": [
+    5,
+    13,
+    46
+   ],
+   "exploiter-g048": [
+    6,
+    18,
+    40
+   ],
+   "main-g052": [
+    2,
+    17,
+    45
+   ],
+   "main-g056": [
+    2,
+    17,
+    45
+   ],
+   "exploiter-g056": [
+    5,
+    20,
+    39
+   ],
+   "main-g060": [
+    6,
+    14,
+    44
+   ],
+   "main-g064": [
+    8,
+    12,
+    44
+   ],
+   "exploiter-g064": [
+    6,
+    14,
+    44
+   ]
+  },
+  "main-g020": {
+   "baseline": [
+    53,
+    10,
+    1
+   ],
+   "seed-shooter": [
+    40,
+    19,
+    5
+   ],
+   "seed-carrier": [
+    48,
+    15,
+    1
+   ],
+   "seed-high-line": [
+    53,
+    10,
+    1
+   ],
+   "seed-low-block": [
+    55,
+    8,
+    1
+   ],
+   "main-g004": [
+    35,
+    19,
+    10
+   ],
+   "main-g008": [
+    20,
+    29,
+    15
+   ],
+   "exploiter-g008": [
+    24,
+    31,
+    9
+   ],
+   "main-g012": [
+    17,
+    26,
+    21
+   ],
+   "main-g016": [
+    26,
+    23,
+    15
+   ],
+   "exploiter-g016": [
+    26,
+    27,
+    11
+   ],
+   "main-g024": [
+    27,
+    13,
+    24
+   ],
+   "exploiter-g024": [
+    11,
+    18,
+    35
+   ],
+   "main-g028": [
+    18,
+    21,
+    25
+   ],
+   "main-g032": [
+    16,
+    28,
+    20
+   ],
+   "exploiter-g032": [
+    13,
+    17,
+    34
+   ],
+   "main-g036": [
+    12,
+    19,
+    33
+   ],
+   "main-g040": [
+    3,
+    20,
+    41
+   ],
+   "exploiter-g040": [
+    8,
+    18,
+    38
+   ],
+   "main-g044": [
+    5,
+    17,
+    42
+   ],
+   "main-g048": [
+    11,
+    15,
+    38
+   ],
+   "exploiter-g048": [
+    11,
+    16,
+    37
+   ],
+   "main-g052": [
+    7,
+    17,
+    40
+   ],
+   "main-g056": [
+    6,
+    18,
+    40
+   ],
+   "exploiter-g056": [
+    7,
+    21,
+    36
+   ],
+   "main-g060": [
+    2,
+    17,
+    45
+   ],
+   "main-g064": [
+    8,
+    23,
+    33
+   ],
+   "exploiter-g064": [
+    6,
+    18,
+    40
+   ]
+  },
+  "main-g024": {
+   "baseline": [
+    52,
+    12,
+    0
+   ],
+   "seed-shooter": [
+    33,
+    24,
+    7
+   ],
+   "seed-carrier": [
+    56,
+    6,
+    2
+   ],
+   "seed-high-line": [
+    52,
+    11,
+    1
+   ],
+   "seed-low-block": [
+    48,
+    15,
+    1
+   ],
+   "main-g004": [
+    47,
+    12,
+    5
+   ],
+   "main-g008": [
+    20,
+    29,
+    15
+   ],
+   "exploiter-g008": [
+    33,
+    21,
+    10
+   ],
+   "main-g012": [
+    7,
+    37,
+    20
+   ],
+   "main-g016": [
+    23,
+    21,
+    20
+   ],
+   "exploiter-g016": [
+    32,
+    27,
+    5
+   ],
+   "main-g020": [
+    24,
+    13,
+    27
+   ],
+   "exploiter-g024": [
+    18,
+    19,
+    27
+   ],
+   "main-g028": [
+    12,
+    26,
+    26
+   ],
+   "main-g032": [
+    17,
+    29,
+    18
+   ],
+   "exploiter-g032": [
+    12,
+    17,
+    35
+   ],
+   "main-g036": [
+    8,
+    21,
+    35
+   ],
+   "main-g040": [
+    8,
+    16,
+    40
+   ],
+   "exploiter-g040": [
+    10,
+    23,
+    31
+   ],
+   "main-g044": [
+    8,
+    18,
+    38
+   ],
+   "main-g048": [
+    10,
+    11,
+    43
+   ],
+   "exploiter-g048": [
+    9,
+    17,
+    38
+   ],
+   "main-g052": [
+    8,
+    13,
+    43
+   ],
+   "main-g056": [
+    8,
+    19,
+    37
+   ],
+   "exploiter-g056": [
+    6,
+    16,
+    42
+   ],
+   "main-g060": [
+    8,
+    21,
+    35
+   ],
+   "main-g064": [
+    11,
+    18,
+    35
+   ],
+   "exploiter-g064": [
+    10,
+    12,
+    42
+   ]
+  },
+  "exploiter-g024": {
+   "baseline": [
+    51,
+    13,
+    0
+   ],
+   "seed-shooter": [
+    42,
+    16,
+    6
+   ],
+   "seed-carrier": [
+    49,
+    10,
+    5
+   ],
+   "seed-high-line": [
+    48,
+    16,
+    0
+   ],
+   "seed-low-block": [
+    55,
+    8,
+    1
+   ],
+   "main-g004": [
+    41,
+    18,
+    5
+   ],
+   "main-g008": [
+    33,
+    20,
+    11
+   ],
+   "exploiter-g008": [
+    32,
+    18,
+    14
+   ],
+   "main-g012": [
+    19,
+    32,
+    13
+   ],
+   "main-g016": [
+    37,
+    20,
+    7
+   ],
+   "exploiter-g016": [
+    36,
+    17,
+    11
+   ],
+   "main-g020": [
+    35,
+    18,
+    11
+   ],
+   "main-g024": [
+    27,
+    19,
+    18
+   ],
+   "main-g028": [
+    22,
+    30,
+    12
+   ],
+   "main-g032": [
+    32,
+    19,
+    13
+   ],
+   "exploiter-g032": [
+    22,
+    14,
+    28
+   ],
+   "main-g036": [
+    19,
+    9,
+    36
+   ],
+   "main-g040": [
+    14,
+    20,
+    30
+   ],
+   "exploiter-g040": [
+    25,
+    7,
+    32
+   ],
+   "main-g044": [
+    13,
+    18,
+    33
+   ],
+   "main-g048": [
+    18,
+    12,
+    34
+   ],
+   "exploiter-g048": [
+    19,
+    19,
+    26
+   ],
+   "main-g052": [
+    17,
+    16,
+    31
+   ],
+   "main-g056": [
+    13,
+    17,
+    34
+   ],
+   "exploiter-g056": [
+    18,
+    14,
+    32
+   ],
+   "main-g060": [
+    13,
+    15,
+    36
+   ],
+   "main-g064": [
+    20,
+    9,
+    35
+   ],
+   "exploiter-g064": [
+    20,
+    13,
+    31
+   ]
+  },
+  "main-g028": {
+   "baseline": [
+    58,
+    5,
+    1
+   ],
+   "seed-shooter": [
+    37,
+    23,
+    4
+   ],
+   "seed-carrier": [
+    56,
+    8,
+    0
+   ],
+   "seed-high-line": [
+    48,
+    15,
+    1
+   ],
+   "seed-low-block": [
+    52,
+    12,
+    0
+   ],
+   "main-g004": [
+    35,
+    25,
+    4
+   ],
+   "main-g008": [
+    26,
+    26,
+    12
+   ],
+   "exploiter-g008": [
+    28,
+    24,
+    12
+   ],
+   "main-g012": [
+    20,
+    33,
+    11
+   ],
+   "main-g016": [
+    28,
+    19,
+    17
+   ],
+   "exploiter-g016": [
+    36,
+    22,
+    6
+   ],
+   "main-g020": [
+    25,
+    21,
+    18
+   ],
+   "main-g024": [
+    26,
+    26,
+    12
+   ],
+   "exploiter-g024": [
+    12,
+    30,
+    22
+   ],
+   "main-g032": [
+    21,
+    22,
+    21
+   ],
+   "exploiter-g032": [
+    13,
+    26,
+    25
+   ],
+   "main-g036": [
+    8,
+    23,
+    33
+   ],
+   "main-g040": [
+    14,
+    23,
+    27
+   ],
+   "exploiter-g040": [
+    7,
+    24,
+    33
+   ],
+   "main-g044": [
+    12,
+    17,
+    35
+   ],
+   "main-g048": [
+    10,
+    25,
+    29
+   ],
+   "exploiter-g048": [
+    14,
+    25,
+    25
+   ],
+   "main-g052": [
+    15,
+    25,
+    24
+   ],
+   "main-g056": [
+    11,
+    17,
+    36
+   ],
+   "exploiter-g056": [
+    14,
+    21,
+    29
+   ],
+   "main-g060": [
+    10,
+    27,
+    27
+   ],
+   "main-g064": [
+    17,
+    21,
+    26
+   ],
+   "exploiter-g064": [
+    10,
+    23,
+    31
+   ]
+  },
+  "main-g032": {
+   "baseline": [
+    54,
+    10,
+    0
+   ],
+   "seed-shooter": [
+    46,
+    14,
+    4
+   ],
+   "seed-carrier": [
+    52,
+    11,
+    1
+   ],
+   "seed-high-line": [
+    49,
+    14,
+    1
+   ],
+   "seed-low-block": [
+    56,
+    8,
+    0
+   ],
+   "main-g004": [
+    40,
+    18,
+    6
+   ],
+   "main-g008": [
+    30,
+    23,
+    11
+   ],
+   "exploiter-g008": [
+    28,
+    24,
+    12
+   ],
+   "main-g012": [
+    22,
+    27,
+    15
+   ],
+   "main-g016": [
+    22,
+    31,
+    11
+   ],
+   "exploiter-g016": [
+    27,
+    24,
+    13
+   ],
+   "main-g020": [
+    20,
+    28,
+    16
+   ],
+   "main-g024": [
+    18,
+    29,
+    17
+   ],
+   "exploiter-g024": [
+    13,
+    19,
+    32
+   ],
+   "main-g028": [
+    21,
+    22,
+    21
+   ],
+   "exploiter-g032": [
+    9,
+    24,
+    31
+   ],
+   "main-g036": [
+    14,
+    18,
+    32
+   ],
+   "main-g040": [
+    8,
+    18,
+    38
+   ],
+   "exploiter-g040": [
+    9,
+    24,
+    31
+   ],
+   "main-g044": [
+    8,
+    20,
+    36
+   ],
+   "main-g048": [
+    10,
+    16,
+    38
+   ],
+   "exploiter-g048": [
+    9,
+    22,
+    33
+   ],
+   "main-g052": [
+    7,
+    25,
+    32
+   ],
+   "main-g056": [
+    8,
+    19,
+    37
+   ],
+   "exploiter-g056": [
+    6,
+    27,
+    31
+   ],
+   "main-g060": [
+    11,
+    19,
+    34
+   ],
+   "main-g064": [
+    6,
+    25,
+    33
+   ],
+   "exploiter-g064": [
+    7,
+    24,
+    33
+   ]
+  },
+  "exploiter-g032": {
+   "baseline": [
+    51,
+    13,
+    0
+   ],
+   "seed-shooter": [
+    41,
+    19,
+    4
+   ],
+   "seed-carrier": [
+    41,
+    16,
+    7
+   ],
+   "seed-high-line": [
+    46,
+    17,
+    1
+   ],
+   "seed-low-block": [
+    53,
+    11,
+    0
+   ],
+   "main-g004": [
+    47,
+    11,
+    6
+   ],
+   "main-g008": [
+    33,
+    15,
+    16
+   ],
+   "exploiter-g008": [
+    34,
+    20,
+    10
+   ],
+   "main-g012": [
+    17,
+    30,
+    17
+   ],
+   "main-g016": [
+    34,
+    23,
+    7
+   ],
+   "exploiter-g016": [
+    35,
+    20,
+    9
+   ],
+   "main-g020": [
+    34,
+    17,
+    13
+   ],
+   "main-g024": [
+    35,
+    17,
+    12
+   ],
+   "exploiter-g024": [
+    28,
+    14,
+    22
+   ],
+   "main-g028": [
+    25,
+    26,
+    13
+   ],
+   "main-g032": [
+    31,
+    24,
+    9
+   ],
+   "main-g036": [
+    23,
+    17,
+    24
+   ],
+   "main-g040": [
+    23,
+    11,
+    30
+   ],
+   "exploiter-g040": [
+    26,
+    8,
+    30
+   ],
+   "main-g044": [
+    24,
+    8,
+    32
+   ],
+   "main-g048": [
+    16,
+    19,
+    29
+   ],
+   "exploiter-g048": [
+    26,
+    8,
+    30
+   ],
+   "main-g052": [
+    21,
+    14,
+    29
+   ],
+   "main-g056": [
+    18,
+    17,
+    29
+   ],
+   "exploiter-g056": [
+    22,
+    13,
+    29
+   ],
+   "main-g060": [
+    24,
+    9,
+    31
+   ],
+   "main-g064": [
+    22,
+    16,
+    26
+   ],
+   "exploiter-g064": [
+    23,
+    15,
+    26
+   ]
+  },
+  "main-g036": {
+   "baseline": [
+    52,
+    12,
+    0
+   ],
+   "seed-shooter": [
+    50,
+    12,
+    2
+   ],
+   "seed-carrier": [
+    51,
+    13,
+    0
+   ],
+   "seed-high-line": [
+    46,
+    17,
+    1
+   ],
+   "seed-low-block": [
+    51,
+    13,
+    0
+   ],
+   "main-g004": [
+    44,
+    16,
+    4
+   ],
+   "main-g008": [
+    42,
+    21,
+    1
+   ],
+   "exploiter-g008": [
+    35,
+    24,
+    5
+   ],
+   "main-g012": [
+    30,
+    24,
+    10
+   ],
+   "main-g016": [
+    47,
+    15,
+    2
+   ],
+   "exploiter-g016": [
+    37,
+    23,
+    4
+   ],
+   "main-g020": [
+    33,
+    19,
+    12
+   ],
+   "main-g024": [
+    35,
+    21,
+    8
+   ],
+   "exploiter-g024": [
+    36,
+    9,
+    19
+   ],
+   "main-g028": [
+    33,
+    23,
+    8
+   ],
+   "main-g032": [
+    32,
+    18,
+    14
+   ],
+   "exploiter-g032": [
+    24,
+    17,
+    23
+   ],
+   "main-g040": [
+    26,
+    12,
+    26
+   ],
+   "exploiter-g040": [
+    28,
+    9,
+    27
+   ],
+   "main-g044": [
+    25,
+    7,
+    32
+   ],
+   "main-g048": [
+    23,
+    10,
+    31
+   ],
+   "exploiter-g048": [
+    27,
+    6,
+    31
+   ],
+   "main-g052": [
+    19,
+    14,
+    31
+   ],
+   "main-g056": [
+    22,
+    12,
+    30
+   ],
+   "exploiter-g056": [
+    23,
+    9,
+    32
+   ],
+   "main-g060": [
+    18,
+    15,
+    31
+   ],
+   "main-g064": [
+    21,
+    9,
+    34
+   ],
+   "exploiter-g064": [
+    23,
+    14,
+    27
+   ]
+  },
+  "main-g040": {
+   "baseline": [
+    56,
+    8,
+    0
+   ],
+   "seed-shooter": [
+    46,
+    17,
+    1
+   ],
+   "seed-carrier": [
+    52,
+    10,
+    2
+   ],
+   "seed-high-line": [
+    50,
+    13,
+    1
+   ],
+   "seed-low-block": [
+    57,
+    7,
+    0
+   ],
+   "main-g004": [
+    47,
+    11,
+    6
+   ],
+   "main-g008": [
+    42,
+    15,
+    7
+   ],
+   "exploiter-g008": [
+    36,
+    20,
+    8
+   ],
+   "main-g012": [
+    33,
+    22,
+    9
+   ],
+   "main-g016": [
+    41,
+    22,
+    1
+   ],
+   "exploiter-g016": [
+    43,
+    18,
+    3
+   ],
+   "main-g020": [
+    41,
+    20,
+    3
+   ],
+   "main-g024": [
+    40,
+    16,
+    8
+   ],
+   "exploiter-g024": [
+    30,
+    20,
+    14
+   ],
+   "main-g028": [
+    27,
+    23,
+    14
+   ],
+   "main-g032": [
+    38,
+    18,
+    8
+   ],
+   "exploiter-g032": [
+    30,
+    11,
+    23
+   ],
+   "main-g036": [
+    26,
+    12,
+    26
+   ],
+   "exploiter-g040": [
+    24,
+    17,
+    23
+   ],
+   "main-g044": [
+    23,
+    8,
+    33
+   ],
+   "main-g048": [
+    23,
+    11,
+    30
+   ],
+   "exploiter-g048": [
+    25,
+    12,
+    27
+   ],
+   "main-g052": [
+    23,
+    9,
+    32
+   ],
+   "main-g056": [
+    27,
+    10,
+    27
+   ],
+   "exploiter-g056": [
+    24,
+    10,
+    30
+   ],
+   "main-g060": [
+    21,
+    17,
+    26
+   ],
+   "main-g064": [
+    24,
+    10,
+    30
+   ],
+   "exploiter-g064": [
+    24,
+    12,
+    28
+   ]
+  },
+  "exploiter-g040": {
+   "baseline": [
+    53,
+    11,
+    0
+   ],
+   "seed-shooter": [
+    40,
+    19,
+    5
+   ],
+   "seed-carrier": [
+    47,
+    12,
+    5
+   ],
+   "seed-high-line": [
+    54,
+    10,
+    0
+   ],
+   "seed-low-block": [
+    55,
+    9,
+    0
+   ],
+   "main-g004": [
+    46,
+    14,
+    4
+   ],
+   "main-g008": [
+    37,
+    20,
+    7
+   ],
+   "exploiter-g008": [
+    36,
+    18,
+    10
+   ],
+   "main-g012": [
+    27,
+    28,
+    9
+   ],
+   "main-g016": [
+    38,
+    18,
+    8
+   ],
+   "exploiter-g016": [
+    41,
+    18,
+    5
+   ],
+   "main-g020": [
+    38,
+    18,
+    8
+   ],
+   "main-g024": [
+    31,
+    23,
+    10
+   ],
+   "exploiter-g024": [
+    32,
+    7,
+    25
+   ],
+   "main-g028": [
+    33,
+    24,
+    7
+   ],
+   "main-g032": [
+    31,
+    24,
+    9
+   ],
+   "exploiter-g032": [
+    30,
+    8,
+    26
+   ],
+   "main-g036": [
+    27,
+    9,
+    28
+   ],
+   "main-g040": [
+    23,
+    17,
+    24
+   ],
+   "main-g044": [
+    27,
+    8,
+    29
+   ],
+   "main-g048": [
+    26,
+    8,
+    30
+   ],
+   "exploiter-g048": [
+    24,
+    14,
+    26
+   ],
+   "main-g052": [
+    24,
+    9,
+    31
+   ],
+   "main-g056": [
+    21,
+    11,
+    32
+   ],
+   "exploiter-g056": [
+    24,
+    15,
+    25
+   ],
+   "main-g060": [
+    22,
+    13,
+    29
+   ],
+   "main-g064": [
+    24,
+    10,
+    30
+   ],
+   "exploiter-g064": [
+    25,
+    13,
+    26
+   ]
+  },
+  "main-g044": {
+   "baseline": [
+    57,
+    7,
+    0
+   ],
+   "seed-shooter": [
+    44,
+    18,
+    2
+   ],
+   "seed-carrier": [
+    53,
+    10,
+    1
+   ],
+   "seed-high-line": [
+    50,
+    14,
+    0
+   ],
+   "seed-low-block": [
+    56,
+    6,
+    2
+   ],
+   "main-g004": [
+    47,
+    15,
+    2
+   ],
+   "main-g008": [
+    44,
+    12,
+    8
+   ],
+   "exploiter-g008": [
+    39,
+    18,
+    7
+   ],
+   "main-g012": [
+    36,
+    19,
+    9
+   ],
+   "main-g016": [
+    45,
+    12,
+    7
+   ],
+   "exploiter-g016": [
+    41,
+    21,
+    2
+   ],
+   "main-g020": [
+    42,
+    17,
+    5
+   ],
+   "main-g024": [
+    38,
+    18,
+    8
+   ],
+   "exploiter-g024": [
+    33,
+    18,
+    13
+   ],
+   "main-g028": [
+    35,
+    17,
+    12
+   ],
+   "main-g032": [
+    36,
+    20,
+    8
+   ],
+   "exploiter-g032": [
+    32,
+    8,
+    24
+   ],
+   "main-g036": [
+    32,
+    7,
+    25
+   ],
+   "main-g040": [
+    33,
+    8,
+    23
+   ],
+   "exploiter-g040": [
+    29,
+    8,
+    27
+   ],
+   "main-g048": [
+    28,
+    7,
+    29
+   ],
+   "exploiter-g048": [
+    29,
+    5,
+    30
+   ],
+   "main-g052": [
+    25,
+    11,
+    28
+   ],
+   "main-g056": [
+    26,
+    10,
+    28
+   ],
+   "exploiter-g056": [
+    22,
+    15,
+    27
+   ],
+   "main-g060": [
+    25,
+    10,
+    29
+   ],
+   "main-g064": [
+    27,
+    9,
+    28
+   ],
+   "exploiter-g064": [
+    28,
+    11,
+    25
+   ]
+  },
+  "main-g048": {
+   "baseline": [
+    57,
+    7,
+    0
+   ],
+   "seed-shooter": [
+    43,
+    18,
+    3
+   ],
+   "seed-carrier": [
+    55,
+    7,
+    2
+   ],
+   "seed-high-line": [
+    55,
+    9,
+    0
+   ],
+   "seed-low-block": [
+    55,
+    9,
+    0
+   ],
+   "main-g004": [
+    52,
+    7,
+    5
+   ],
+   "main-g008": [
+    44,
+    15,
+    5
+   ],
+   "exploiter-g008": [
+    41,
+    19,
+    4
+   ],
+   "main-g012": [
+    27,
+    31,
+    6
+   ],
+   "main-g016": [
+    43,
+    17,
+    4
+   ],
+   "exploiter-g016": [
+    46,
+    13,
+    5
+   ],
+   "main-g020": [
+    38,
+    15,
+    11
+   ],
+   "main-g024": [
+    43,
+    11,
+    10
+   ],
+   "exploiter-g024": [
+    34,
+    12,
+    18
+   ],
+   "main-g028": [
+    29,
+    25,
+    10
+   ],
+   "main-g032": [
+    38,
+    16,
+    10
+   ],
+   "exploiter-g032": [
+    29,
+    19,
+    16
+   ],
+   "main-g036": [
+    31,
+    10,
+    23
+   ],
+   "main-g040": [
+    30,
+    11,
+    23
+   ],
+   "exploiter-g040": [
+    30,
+    8,
+    26
+   ],
+   "main-g044": [
+    29,
+    7,
+    28
+   ],
+   "exploiter-g048": [
+    30,
+    11,
+    23
+   ],
+   "main-g052": [
+    24,
+    13,
+    27
+   ],
+   "main-g056": [
+    30,
+    6,
+    28
+   ],
+   "exploiter-g056": [
+    30,
+    7,
+    27
+   ],
+   "main-g060": [
+    27,
+    10,
+    27
+   ],
+   "main-g064": [
+    26,
+    9,
+    29
+   ],
+   "exploiter-g064": [
+    27,
+    8,
+    29
+   ]
+  },
+  "exploiter-g048": {
+   "baseline": [
+    57,
+    7,
+    0
+   ],
+   "seed-shooter": [
+    45,
+    15,
+    4
+   ],
+   "seed-carrier": [
+    49,
+    13,
+    2
+   ],
+   "seed-high-line": [
+    46,
+    17,
+    1
+   ],
+   "seed-low-block": [
+    51,
+    12,
+    1
+   ],
+   "main-g004": [
+    39,
+    21,
+    4
+   ],
+   "main-g008": [
+    36,
+    21,
+    7
+   ],
+   "exploiter-g008": [
+    38,
+    17,
+    9
+   ],
+   "main-g012": [
+    18,
+    37,
+    9
+   ],
+   "main-g016": [
+    37,
+    19,
+    8
+   ],
+   "exploiter-g016": [
+    40,
+    18,
+    6
+   ],
+   "main-g020": [
+    37,
+    16,
+    11
+   ],
+   "main-g024": [
+    38,
+    17,
+    9
+   ],
+   "exploiter-g024": [
+    26,
+    19,
+    19
+   ],
+   "main-g028": [
+    25,
+    25,
+    14
+   ],
+   "main-g032": [
+    33,
+    22,
+    9
+   ],
+   "exploiter-g032": [
+    30,
+    8,
+    26
+   ],
+   "main-g036": [
+    31,
+    6,
+    27
+   ],
+   "main-g040": [
+    27,
+    12,
+    25
+   ],
+   "exploiter-g040": [
+    26,
+    14,
+    24
+   ],
+   "main-g044": [
+    30,
+    5,
+    29
+   ],
+   "main-g048": [
+    23,
+    11,
+    30
+   ],
+   "main-g052": [
+    30,
+    6,
+    28
+   ],
+   "main-g056": [
+    26,
+    5,
+    33
+   ],
+   "exploiter-g056": [
+    26,
+    6,
+    32
+   ],
+   "main-g060": [
+    21,
+    14,
+    29
+   ],
+   "main-g064": [
+    30,
+    4,
+    30
+   ],
+   "exploiter-g064": [
+    24,
+    10,
+    30
+   ]
+  },
+  "main-g052": {
+   "baseline": [
+    57,
+    7,
+    0
+   ],
+   "seed-shooter": [
+    49,
+    14,
+    1
+   ],
+   "seed-carrier": [
+    55,
+    9,
+    0
+   ],
+   "seed-high-line": [
+    51,
+    13,
+    0
+   ],
+   "seed-low-block": [
+    56,
+    8,
+    0
+   ],
+   "main-g004": [
+    47,
+    13,
+    4
+   ],
+   "main-g008": [
+    38,
+    21,
+    5
+   ],
+   "exploiter-g008": [
+    43,
+    16,
+    5
+   ],
+   "main-g012": [
+    38,
+    19,
+    7
+   ],
+   "main-g016": [
+    38,
+    19,
+    7
+   ],
+   "exploiter-g016": [
+    45,
+    17,
+    2
+   ],
+   "main-g020": [
+    40,
+    17,
+    7
+   ],
+   "main-g024": [
+    43,
+    13,
+    8
+   ],
+   "exploiter-g024": [
+    31,
+    16,
+    17
+   ],
+   "main-g028": [
+    24,
+    25,
+    15
+   ],
+   "main-g032": [
+    32,
+    25,
+    7
+   ],
+   "exploiter-g032": [
+    29,
+    14,
+    21
+   ],
+   "main-g036": [
+    31,
+    14,
+    19
+   ],
+   "main-g040": [
+    32,
+    9,
+    23
+   ],
+   "exploiter-g040": [
+    31,
+    9,
+    24
+   ],
+   "main-g044": [
+    28,
+    11,
+    25
+   ],
+   "main-g048": [
+    27,
+    13,
+    24
+   ],
+   "exploiter-g048": [
+    28,
+    6,
+    30
+   ],
+   "main-g056": [
+    25,
+    10,
+    29
+   ],
+   "exploiter-g056": [
+    23,
+    13,
+    28
+   ],
+   "main-g060": [
+    27,
+    14,
+    23
+   ],
+   "main-g064": [
+    27,
+    11,
+    26
+   ],
+   "exploiter-g064": [
+    27,
+    15,
+    22
+   ]
+  },
+  "main-g056": {
+   "baseline": [
+    55,
+    9,
+    0
+   ],
+   "seed-shooter": [
+    45,
+    16,
+    3
+   ],
+   "seed-carrier": [
+    49,
+    14,
+    1
+   ],
+   "seed-high-line": [
+    54,
+    10,
+    0
+   ],
+   "seed-low-block": [
+    61,
+    3,
+    0
+   ],
+   "main-g004": [
+    45,
+    11,
+    8
+   ],
+   "main-g008": [
+    44,
+    12,
+    8
+   ],
+   "exploiter-g008": [
+    42,
+    20,
+    2
+   ],
+   "main-g012": [
+    30,
+    24,
+    10
+   ],
+   "main-g016": [
+    35,
+    23,
+    6
+   ],
+   "exploiter-g016": [
+    45,
+    17,
+    2
+   ],
+   "main-g020": [
+    40,
+    18,
+    6
+   ],
+   "main-g024": [
+    37,
+    19,
+    8
+   ],
+   "exploiter-g024": [
+    34,
+    17,
+    13
+   ],
+   "main-g028": [
+    36,
+    17,
+    11
+   ],
+   "main-g032": [
+    37,
+    19,
+    8
+   ],
+   "exploiter-g032": [
+    29,
+    17,
+    18
+   ],
+   "main-g036": [
+    30,
+    12,
+    22
+   ],
+   "main-g040": [
+    27,
+    10,
+    27
+   ],
+   "exploiter-g040": [
+    32,
+    11,
+    21
+   ],
+   "main-g044": [
+    28,
+    10,
+    26
+   ],
+   "main-g048": [
+    28,
+    6,
+    30
+   ],
+   "exploiter-g048": [
+    33,
+    5,
+    26
+   ],
+   "main-g052": [
+    29,
+    10,
+    25
+   ],
+   "exploiter-g056": [
+    27,
+    11,
+    26
+   ],
+   "main-g060": [
+    29,
+    9,
+    26
+   ],
+   "main-g064": [
+    26,
+    14,
+    24
+   ],
+   "exploiter-g064": [
+    26,
+    10,
+    28
+   ]
+  },
+  "exploiter-g056": {
+   "baseline": [
+    57,
+    7,
+    0
+   ],
+   "seed-shooter": [
+    48,
+    13,
+    3
+   ],
+   "seed-carrier": [
+    49,
+    13,
+    2
+   ],
+   "seed-high-line": [
+    56,
+    6,
+    2
+   ],
+   "seed-low-block": [
+    52,
+    12,
+    0
+   ],
+   "main-g004": [
+    48,
+    13,
+    3
+   ],
+   "main-g008": [
+    43,
+    15,
+    6
+   ],
+   "exploiter-g008": [
+    39,
+    18,
+    7
+   ],
+   "main-g012": [
+    23,
+    29,
+    12
+   ],
+   "main-g016": [
+    38,
+    22,
+    4
+   ],
+   "exploiter-g016": [
+    39,
+    20,
+    5
+   ],
+   "main-g020": [
+    36,
+    21,
+    7
+   ],
+   "main-g024": [
+    42,
+    16,
+    6
+   ],
+   "exploiter-g024": [
+    32,
+    14,
+    18
+   ],
+   "main-g028": [
+    29,
+    21,
+    14
+   ],
+   "main-g032": [
+    31,
+    27,
+    6
+   ],
+   "exploiter-g032": [
+    29,
+    13,
+    22
+   ],
+   "main-g036": [
+    32,
+    9,
+    23
+   ],
+   "main-g040": [
+    30,
+    10,
+    24
+   ],
+   "exploiter-g040": [
+    25,
+    15,
+    24
+   ],
+   "main-g044": [
+    27,
+    15,
+    22
+   ],
+   "main-g048": [
+    27,
+    7,
+    30
+   ],
+   "exploiter-g048": [
+    32,
+    6,
+    26
+   ],
+   "main-g052": [
+    28,
+    13,
+    23
+   ],
+   "main-g056": [
+    26,
+    11,
+    27
+   ],
+   "main-g060": [
+    28,
+    9,
+    27
+   ],
+   "main-g064": [
+    28,
+    8,
+    28
+   ],
+   "exploiter-g064": [
+    29,
+    13,
+    22
+   ]
+  },
+  "main-g060": {
+   "baseline": [
+    50,
+    14,
+    0
+   ],
+   "seed-shooter": [
+    46,
+    16,
+    2
+   ],
+   "seed-carrier": [
+    49,
+    15,
+    0
+   ],
+   "seed-high-line": [
+    55,
+    9,
+    0
+   ],
+   "seed-low-block": [
+    54,
+    9,
+    1
+   ],
+   "main-g004": [
+    46,
+    15,
+    3
+   ],
+   "main-g008": [
+    39,
+    16,
+    9
+   ],
+   "exploiter-g008": [
+    38,
+    18,
+    8
+   ],
+   "main-g012": [
+    31,
+    23,
+    10
+   ],
+   "main-g016": [
+    37,
+    24,
+    3
+   ],
+   "exploiter-g016": [
+    44,
+    14,
+    6
+   ],
+   "main-g020": [
+    45,
+    17,
+    2
+   ],
+   "main-g024": [
+    35,
+    21,
+    8
+   ],
+   "exploiter-g024": [
+    36,
+    15,
+    13
+   ],
+   "main-g028": [
+    27,
+    27,
+    10
+   ],
+   "main-g032": [
+    34,
+    19,
+    11
+   ],
+   "exploiter-g032": [
+    31,
+    9,
+    24
+   ],
+   "main-g036": [
+    31,
+    15,
+    18
+   ],
+   "main-g040": [
+    26,
+    17,
+    21
+   ],
+   "exploiter-g040": [
+    29,
+    13,
+    22
+   ],
+   "main-g044": [
+    29,
+    10,
+    25
+   ],
+   "main-g048": [
+    27,
+    10,
+    27
+   ],
+   "exploiter-g048": [
+    29,
+    14,
+    21
+   ],
+   "main-g052": [
+    23,
+    14,
+    27
+   ],
+   "main-g056": [
+    26,
+    9,
+    29
+   ],
+   "exploiter-g056": [
+    27,
+    9,
+    28
+   ],
+   "main-g064": [
+    25,
+    10,
+    29
+   ],
+   "exploiter-g064": [
+    28,
+    8,
+    28
+   ]
+  },
+  "main-g064": {
+   "baseline": [
+    54,
+    9,
+    1
+   ],
+   "seed-shooter": [
+    44,
+    16,
+    4
+   ],
+   "seed-carrier": [
+    49,
+    14,
+    1
+   ],
+   "seed-high-line": [
+    55,
+    9,
+    0
+   ],
+   "seed-low-block": [
+    56,
+    8,
+    0
+   ],
+   "main-g004": [
+    47,
+    12,
+    5
+   ],
+   "main-g008": [
+    41,
+    21,
+    2
+   ],
+   "exploiter-g008": [
+    38,
+    23,
+    3
+   ],
+   "main-g012": [
+    33,
+    24,
+    7
+   ],
+   "main-g016": [
+    41,
+    20,
+    3
+   ],
+   "exploiter-g016": [
+    44,
+    12,
+    8
+   ],
+   "main-g020": [
+    33,
+    23,
+    8
+   ],
+   "main-g024": [
+    35,
+    18,
+    11
+   ],
+   "exploiter-g024": [
+    35,
+    9,
+    20
+   ],
+   "main-g028": [
+    26,
+    21,
+    17
+   ],
+   "main-g032": [
+    33,
+    25,
+    6
+   ],
+   "exploiter-g032": [
+    26,
+    16,
+    22
+   ],
+   "main-g036": [
+    34,
+    9,
+    21
+   ],
+   "main-g040": [
+    30,
+    10,
+    24
+   ],
+   "exploiter-g040": [
+    30,
+    10,
+    24
+   ],
+   "main-g044": [
+    28,
+    9,
+    27
+   ],
+   "main-g048": [
+    29,
+    9,
+    26
+   ],
+   "exploiter-g048": [
+    30,
+    4,
+    30
+   ],
+   "main-g052": [
+    26,
+    11,
+    27
+   ],
+   "main-g056": [
+    24,
+    14,
+    26
+   ],
+   "exploiter-g056": [
+    28,
+    8,
+    28
+   ],
+   "main-g060": [
+    29,
+    10,
+    25
+   ],
+   "exploiter-g064": [
+    29,
+    6,
+    29
+   ]
+  },
+  "exploiter-g064": {
+   "baseline": [
+    54,
+    10,
+    0
+   ],
+   "seed-shooter": [
+    41,
+    19,
+    4
+   ],
+   "seed-carrier": [
+    51,
+    11,
+    2
+   ],
+   "seed-high-line": [
+    58,
+    6,
+    0
+   ],
+   "seed-low-block": [
+    48,
+    16,
+    0
+   ],
+   "main-g004": [
+    45,
+    16,
+    3
+   ],
+   "main-g008": [
+    39,
+    20,
+    5
+   ],
+   "exploiter-g008": [
+    35,
+    21,
+    8
+   ],
+   "main-g012": [
+    34,
+    24,
+    6
+   ],
+   "main-g016": [
+    40,
+    21,
+    3
+   ],
+   "exploiter-g016": [
+    44,
+    14,
+    6
+   ],
+   "main-g020": [
+    40,
+    18,
+    6
+   ],
+   "main-g024": [
+    42,
+    12,
+    10
+   ],
+   "exploiter-g024": [
+    31,
+    13,
+    20
+   ],
+   "main-g028": [
+    31,
+    23,
+    10
+   ],
+   "main-g032": [
+    33,
+    24,
+    7
+   ],
+   "exploiter-g032": [
+    26,
+    15,
+    23
+   ],
+   "main-g036": [
+    27,
+    14,
+    23
+   ],
+   "main-g040": [
+    28,
+    12,
+    24
+   ],
+   "exploiter-g040": [
+    26,
+    13,
+    25
+   ],
+   "main-g044": [
+    25,
+    11,
+    28
+   ],
+   "main-g048": [
+    29,
+    8,
+    27
+   ],
+   "exploiter-g048": [
+    30,
+    10,
+    24
+   ],
+   "main-g052": [
+    22,
+    15,
+    27
+   ],
+   "main-g056": [
+    28,
+    10,
+    26
+   ],
+   "exploiter-g056": [
+    22,
+    13,
+    29
+   ],
+   "main-g060": [
+    28,
+    8,
+    28
+   ],
+   "main-g064": [
+    29,
+    6,
+    29
+   ]
+  }
+ },
+ "cycles": [],
+ "upsets": [
+  {
+   "higher": "main-g052",
+   "lower": "exploiter-g048",
+   "eloGap": 37.3,
+   "expectedShare": 0.553,
+   "share": 0.484,
+   "record": [
+    28,
+    6,
+    30
+   ]
+  },
+  {
+   "higher": "main-g044",
+   "lower": "exploiter-g048",
+   "eloGap": 32.5,
+   "expectedShare": 0.547,
+   "share": 0.492,
+   "record": [
+    29,
+    5,
+    30
+   ]
+  },
+  {
+   "higher": "exploiter-g008",
+   "lower": "exploiter-g016",
+   "eloGap": 27.4,
+   "expectedShare": 0.539,
+   "share": 0.492,
+   "record": [
+    15,
+    33,
+    16
+   ]
+  }
+ ]
+}

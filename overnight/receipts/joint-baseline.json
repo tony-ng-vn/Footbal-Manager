@@ -1,0 +1,32 @@
+{
+ "stage": "baseline",
+ "patch": "9807311a9cdc2d7d9c83647897669b70e5308f266b6550cdf909970b3ba1bad7",
+ "node": "v24.13.0",
+ "cmd": [
+  "node",
+  "--test",
+  "--test-concurrency=1",
+  "--test-reporter=tap",
+  "tests/turf.test.ts",
+  "tests/eleven-shape.test.ts",
+  "tests/full-player.test.ts"
+ ],
+ "runner": "d8c988959e02964fa7a54656587d6d1c7ad1ceaa1ae87fd811ec8b000b9ee178",
+ "output": "10b938807864af2c38c9c1ab593cbb732674eb66b1a1727e9c60ae535edcb1f5",
+ "rc": 1,
+ "failed": [
+  "a compressed front runner only checks when the shifted block passes the margin",
+  "a stopped forecast gives a distant runner the arrival time at the resting point",
+  "lab and match agree on sliding and rolling through partial steps",
+  "a settling landing uses the same turf for the unused half step"
+ ],
+ "tests": {
+  "tests": 34,
+  "pass": 30,
+  "fail": 4,
+  "cancelled": 0,
+  "skipped": 0,
+  "todo": 0
+ },
+ "removed": 23124915
+}

@@ -1,0 +1,898 @@
+diff --git a/research/phase1/reuse/archive.mjs b/research/phase1/reuse/archive.mjs
+new file mode 100644
+index 0000000..34b9d01
+--- /dev/null
++++ b/research/phase1/reuse/archive.mjs
+@@ -0,0 +1,85 @@
++// Read-only web playback check under Node. Textures are unused. The one
++// fetch resolves only the tracked action file. No browser or WebGL implied.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { reference } from '../../../src/eleven/match.ts'
++import { record,Archive } from '../../../src/eleven/recording.ts'
++import { strip } from '../../../src/eleven-view/presentation.ts'
++import { cameraTrack } from '../../../src/eleven-view/camera.ts'
++import { matchPlayers,skyAndRed } from '../../../src/body/match.ts'
++import { prefix } from '../../../src/body/rig.ts'
++import { RADIUS } from '../../../src/physics/types.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++import { fullPitch } from '../../../src/match-view/ground.ts'
++import { gaps } from '../../contact/surface.ts'
++import { dev, windows, windowHits, eventData, round, quantile } from './match.mjs'
++import { readFeet,xy } from './rig.mjs'
++
++export async function archiveCheck(cases) {
++  const fetch=globalThis.fetch, doc=globalThis.document
++  try {
++    globalThis.fetch=async path=>{
++      assert.equal(path,'/motion/actions.bin')
++      return new Response(readFileSync(new URL('../../../public/motion/actions.bin',import.meta.url)))
++    }
++    globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})}
++    return inspectCases(cases,await matchPlayers(skyAndRed))
++  } finally {
++    globalThis.fetch=fetch
++    if(doc===undefined) delete globalThis.document
++    else globalThis.document=doc
++  }
++}
++
++function inspectCases(cases,cast) {
++  const results=[]
++  for(const {game,spec,idx} of cases) {
++    const hits=windowHits(game,spec)
++    if(!hits.length) continue
++    const config=reference(game.seed), archive=new Archive()
++    config.homeDirection=game.direction
++    const packets=record(config,17*TICK_HZ+1)
++    archive.append(packets.next().value)
++    packets.return()
++    assert.deepEqual(archive.events.filter(e=>e.time<=15),game.events)
++    assert.equal(archive.roster[idx].id,spec.id)
++    let scene,camera,prior
++    function inspect(e,enabled) {
++      const tick=e.time*TICK_HZ
++      if(!scene||tick<scene.block||tick>=scene.limit||prior!==enabled) {
++        scene=strip(archive,config,tick)
++        const impacts=enabled ? scene.impacts : {...scene.impacts,events:[]}
++        cast.prepare(scene.frames,false,impacts)
++        camera=cameraTrack(scene.frames,{...fullPitch,...config.pitch},1280/720,
++          'Broadcast',1,scene.reel.cuts,720)
++        prior=enabled
++      }
++      const t=tick-scene.first, pose=scene.reel.pose(t)
++      assert.equal(pose.players[idx].id,spec.id)
++      cast.update(pose,camera(t),720)
++      const mesh=cast.group.children[idx]
++      const joints=Object.fromEntries(mesh.skeleton.bones.map(b=>[b.name.slice(prefix.length),b]))
++      assert.equal(Object.keys(joints).length,22)
++      const feet=readFeet({joints})
++      const gap=Math.min(...feet.flatMap(b=>[xy(b.toe,e.position),xy(b.heel,e.position)]))-RADIUS-.055
++      const face=gaps(mesh,pose.ball).sort((a,b)=>a.visible-b.visible)[0]
++      return {landmarkMm:round(1000*gap),nearer:face.side,meshMm:round(1000*face.visible)}
++    }
++    const rows=hits.map(e=>({...eventData(game,e)}))
++    for(const on of [false,true]) {
++      const key=on?'recorded':'noEvents'
++      for(const [i,e] of hits.entries()) rows[i][key]=inspect(e,on)
++      for(const [i,e] of [...hits.entries()].reverse()) assert.deepEqual(inspect(e,on),rows[i][key])
++    }
++    results.push(...rows.map(r=>({seed:game.seed,direction:game.direction,...r})))
++  }
++  const close=r=>Math.abs(r.meshMm)<=20
++  const score=key=>({within20mm:results.filter(r=>close(r[key])).length,
++    medianAbsMeshMm:quantile(results.map(r=>Math.abs(r[key].meshMm)),.5),
++    medianBoundMm:quantile(results.map(r=>r[key].landmarkMm),.5)})
++  return {n:results.length,noEvents:score('noEvents'),recorded:score('recorded'),
++    gain:results.filter(r=>!close(r.noEvents)&&close(r.recorded)).length,
++    loss:results.filter(r=>close(r.noEvents)&&!close(r.recorded)).length,
++    reverseChecks:2*results.length,results}
++}
++if(import.meta.main) console.log(JSON.stringify(await archiveCheck(windows(dev)),null,2))
+diff --git a/research/phase1/reuse/calls.mjs b/research/phase1/reuse/calls.mjs
+new file mode 100644
+index 0000000..663bd1e
+--- /dev/null
++++ b/research/phase1/reuse/calls.mjs
+@@ -0,0 +1,55 @@
++// Score a call without selecting its tick using contact labels.
++import assert from 'node:assert/strict'
++import { fixture, round, eventData } from './match.mjs'
++import { predict, scoreForecast } from './timing.mjs'
++
++function schedule(id,observations,count) {
++  // No event access. One forecast for each arm per run of receive requests.
++  const complete=[]
++  let open
++  for(let tick=0;tick<count;tick++) {
++    const obs=observations.get(tick+'/'+id)
++    if(obs?.action!=='receive') {
++      if(open) complete.push({...open,end:tick})
++      open=undefined
++      continue
++    }
++    open??={id,start:tick}
++    for(const key of ['fixed','moving']) {
++      if(open[key]) continue
++      const p=predict(obs.self,obs.ball,key==='moving')
++      assert.equal(predict(obs.self,undefined,key==='moving'),undefined)
++      if(p&&p.t>=.05&&p.t<=.20) open[key]={tick,p}
++    }
++  }
++  return {complete,censored:Number(!!open)}
++}
++export function calls(games) {
++  const rows=[]
++  let censored=0
++  for(const game of games) for(const {id} of game.frames[0].players) {
++    const runs=schedule(id,game.observations,game.frames.length-1)
++    censored+=runs.censored
++    for(const episode of runs.complete) {
++      const hit=game.events.find(e=>e.kind==='touch'&&e.player===id&&
++        e.decisionTick>=episode.start&&e.decisionTick<episode.end)
++      const score=entry=>entry?{tick:entry.tick,leadMs:round(1000*entry.p.t),
++        ...scoreForecast(entry.p,entry.tick,hit)}:{abstain:true,pass:false}
++      rows.push({seed:game.seed,direction:game.direction,id,start:episode.start,endExclusive:episode.end,
++        hit:hit?eventData(game,hit):null,fixed:score(episode.fixed),moving:score(episode.moving)})
++    }
++  }
++  const touched=rows.filter(r=>r.hit).length
++  const describe=k=>({correct:rows.filter(r=>r[k].pass).length,
++    falseCalls:rows.filter(r=>!r[k].pass&&!r[k].abstain).length,
++    abstain:rows.filter(r=>r[k].abstain).length,missed:rows.filter(r=>r.hit&&!r[k].pass).length})
++  const fixed=describe('fixed'),moving=describe('moving')
++  const gain=rows.filter(r=>!r.fixed.pass&&r.moving.pass).length
++  const loss=rows.filter(r=>r.fixed.pass&&!r.moving.pass).length
++  return {n:rows.length,censored,touched,gain,loss,fixed,moving,
++    pass:gain>loss&&moving.falseCalls<=fixed.falseCalls&&moving.correct>touched/2,rows}
++}
++if(import.meta.main) {
++  const games=[83167,2201,9857000,9857001].map(s=>fixture(s))
++  console.log(JSON.stringify(calls(games),null,2))
++}
+diff --git a/research/phase1/reuse/cost.mjs b/research/phase1/reuse/cost.mjs
+new file mode 100644
+index 0000000..3e36242
+--- /dev/null
++++ b/research/phase1/reuse/cost.mjs
+@@ -0,0 +1,80 @@
++// Microbenchmarks. No rendering, training, ball solver or decisions in timed code.
++import assert from 'node:assert/strict'
++import { cpus } from 'node:os'
++import { motor } from '../../../src/small-match/movement.ts'
++import { substeps } from '../../../src/small-match/engine.ts'
++import { reference } from '../../../src/eleven/match.ts'
++import { createPlayer } from '../../../src/body/browser-recovery.ts'
++import { fixture,quantile,round } from './match.mjs'
++import { bodyTrack } from './probe.mjs'
++import { edgeTrack,projectedTrack } from './edge.mjs'
++
++const start=()=>({cpu:process.threadCpuUsage(),wall:performance.now()})
++function elapsed(t,seconds) {
++  const {user,system}=process.threadCpuUsage(t.cpu)
++  return {cpu:(user+system)/(1000*seconds),wall:(performance.now()-t.wall)/seconds}
++}
++const summarize=rows=>({cpuMedian:quantile(rows.map(r=>r.cpu),.5),
++  wallMedian:quantile(rows.map(r=>r.wall),.5),wallP95:quantile(rows.map(r=>r.wall),.95),
++  threadCpuMs:rows.map(r=>round(r.cpu)),wallMs:rows.map(r=>round(r.wall))})
++
++function movement() {
++  const seed=83167, seconds=12, {frames}=fixture(seed,1,seconds)
++  const pitch=reference(seed).pitch
++  const modes={motor:null,unlocked:bodyTrack(false),lab:bodyTrack(true),edge:edgeTrack,projected:projectedTrack}
++  const order=Object.keys(modes), timed=Object.fromEntries(order.map(k=>[k,[]]))
++  const signatures={}
++  for(let i=-3;i<9;i++) {
++    order.push(order.shift())
++    for(const name of order) {
++      const players=structuredClone(frames[0].players),move=motor()
++      const tracks=modes[name]&&players.map(()=>modes[name]())
++      let checksum=0
++      const t=start()
++      for(let j=0;j<frames.length-1;j++) for(let k=0;k<substeps;k++) {
++        const boots=move(players,frames[j].intents,pitch)
++        if(tracks) for(let q=0;q<players.length;q++) {
++          const feet=tracks[q](players[q],boots[q]).boots
++          checksum+=feet[0].toe.x+feet[1].heel.y
++        }
++      }
++      const timing=elapsed(t,seconds)
++      assert.deepEqual(players,frames.at(-1).players)
++      assert(Number.isFinite(checksum))
++      if(name in signatures) assert.equal(checksum,signatures[name])
++      signatures[name]=checksum
++      if(i>=0) timed[name].push(timing)
++    }
++  }
++  return Object.fromEntries(order.map(name=>[name,summarize(timed[name])]))
++}
++async function physics() {
++  // Reuse one model with full resets, not 22 WASM instances. No other player.
++  const p=await createPlayer(), rows=[]
++  let expected
++  for(let rep=-1;rep<3;rep++) {
++    let cpu=0,wall=0
++    for(let j=0;j<22;j++) {
++      p.reset(true,.85)
++      for(let k=0;k<258;k++) p.step()
++      p.push(29.5,0)
++      const t=start()
++      for(let k=0;k<500;k++) p.step()
++      const cost=elapsed(t,1)
++      cpu+=cost.cpu
++      wall+=cost.wall
++      assert(Math.abs(p.data.time-1.516)<1e-8)
++      const state=[...p.data.qpos,...p.data.qvel]
++      if(expected) assert.deepEqual(state,expected)
++      expected=state
++    }
++    if(rep>=0) rows.push({cpu,wall})
++  }
++  p.data.delete()
++  p.model.delete()
++  return summarize(rows)
++}
++const result={cpu:cpus()[0].model,platform:process.platform,arch:process.arch,node:process.version,
++  unit:'ms per simulated second for 22 players',sequence:'12 s, three warmups, nine rounds',
++  movement120Hz:movement(),independentBodies500Hz:await physics()}
++console.log(JSON.stringify(result,null,2))
+diff --git a/research/phase1/reuse/deps.mjs b/research/phase1/reuse/deps.mjs
+new file mode 100644
+index 0000000..da57e2a
+--- /dev/null
++++ b/research/phase1/reuse/deps.mjs
+@@ -0,0 +1,35 @@
++// Resolve only existing, version-matched dependencies from another checkout.
++// Usage: node --import ./research/phase1/reuse/deps.mjs <probe file>
++import { readFileSync } from 'node:fs'
++import { registerHooks } from 'node:module'
++import { resolve } from 'node:path'
++import { pathToFileURL } from 'node:url'
++import assert from 'node:assert/strict'
++
++const root = process.env.PHASE1_DEPS || process.cwd()
++const pkg = file => JSON.parse(readFileSync(file, 'utf8'))
++const expected = pkg(new URL('../../../package.json', import.meta.url))
++const parentURL = pathToFileURL(resolve(root, 'package.json')).href
++const checked = new Set()
++const asText=value=>({shortCircuit:true,url:'data:text/javascript,'+
++  encodeURIComponent('export default '+JSON.stringify(value))})
++
++registerHooks({
++  resolve(specifier, context, next) {
++    // Only the two Vite asset imports in the existing recovery lab.
++    if (context.parentURL?.endsWith('/src/body/browser-recovery.ts')) {
++      if (specifier==='../../research/body/player.xml?raw')
++        return asText(readFileSync(new URL('../../../research/body/player.xml',import.meta.url),'utf8'))
++      if (specifier==='@mujoco/mujoco/mujoco.wasm?url')
++        return asText(resolve(root,'node_modules/@mujoco/mujoco/mujoco.wasm'))
++    }
++    const name = ['three', '@mujoco/mujoco'].find(s => specifier === s || specifier.startsWith(s+'/'))
++    if (!name) return next(specifier, context)
++    if (!checked.has(name)) {
++      const installed = pkg(resolve(root, 'node_modules', name, 'package.json'))
++      assert.equal(installed.version, expected.dependencies[name] ?? expected.devDependencies[name])
++      checked.add(name)
++    }
++    return next(specifier, { ...context, parentURL })
++  }
++})
+diff --git a/research/phase1/reuse/edge.mjs b/research/phase1/reuse/edge.mjs
+new file mode 100644
+index 0000000..8c95dc5
+--- /dev/null
++++ b/research/phase1/reuse/edge.mjs
+@@ -0,0 +1,76 @@
++// A small independent contact-edge experiment. Keep the fitted vertical
++// motion. Model a broken anchor explicitly instead of scheduling a new step.
++// See README for external sources and what is deliberately left out.
++import { wrap } from '../../../src/body/controller.ts'
++import { sin,cos } from '../../../src/small-match/angles.ts'
++import { newTrack, dev, windows, hz } from './match.mjs'
++import { bodyTrack, compare } from './probe.mjs'
++
++function latch(project,hip) {
++  let down=false, anchor, release, x=0, y=0, yaw=0
++  const outside=(p,flat)=>{
++    if (!project) return Math.hypot(anchor.x-flat.x,anchor.y-flat.y)>.124
++    // Lateral hip in pitch coordinates, advanced through the release.
++    const px=p.x+sin(p.facing)*hip+p.vx*.10
++    const py=p.y-cos(p.facing)*hip+p.vy*.10
++    return Math.hypot(anchor.x-px,anchor.y-py)>.40
++  }
++  return (b,p)=>{
++    // Empty prior state makes sampleBoots expose the current flat support
++    // only while this action is low enough. No future contact label.
++    const flat=b.plant
++    b.plant=undefined
++    if (flat&&!down) {
++      anchor={x:flat.x+x,y:flat.y+y,heading:flat.heading+yaw}
++      release=undefined
++    }
++    down=!!flat
++    if (anchor) {
++      if (!flat||outside(p,flat)||
++          Math.abs(wrap(anchor.heading-flat.heading))>1.05) {
++        release={x,y,yaw,age:0}
++        anchor=undefined
++      } else {
++        yaw=wrap(anchor.heading-flat.heading)
++        const u=b.ankle.x-flat.x,v=b.ankle.y-flat.y
++        x=anchor.x+cos(yaw)*u-sin(yaw)*v-b.ankle.x
++        y=anchor.y+sin(yaw)*u+cos(yaw)*v-b.ankle.y
++      }
++    }
++    if (release) {
++      const t=Math.min(1,++release.age/(hz*.10))
++      const left=1-t*t*(3-2*t)
++      x=left*release.x
++      y=left*release.y
++      yaw=left*release.yaw
++      if (t===1) release=undefined
++    }
++    const c=cos(yaw),s=sin(yaw)
++    for(const point of [b.heel,b.toe]) {
++      const dx=point.x-b.ankle.x,dy=point.y-b.ankle.y
++      point.x=b.ankle.x+x+c*dx-s*dy
++      point.y=b.ankle.y+y+s*dx+c*dy
++    }
++    b.ankle.x+=x
++    b.ankle.y+=y
++    b.yaw=yaw
++  }
++}
++
++export function edgeTrack(project=false) {
++  const track=newTrack(), locks=[latch(project,.10),latch(project,-.10)]
++  let started=false
++  return (r,b)=>{
++    // First sample clears Body Lab's unrelated default starting stance.
++    const p=track(r,b,started)
++    started=true
++    p.boots.forEach((boot,i)=>locks[i](boot,p))
++    return p
++  }
++}
++
++export const projectedTrack=()=>edgeTrack(true)
++if (import.meta.main) {
++  const test=process.argv.includes('--project')?projectedTrack:edgeTrack
++  console.log(JSON.stringify(compare(windows(dev),[bodyTrack(false),test]),null,2))
++}
+diff --git a/research/phase1/reuse/ik.mjs b/research/phase1/reuse/ik.mjs
+new file mode 100644
+index 0000000..b15763b
+--- /dev/null
++++ b/research/phase1/reuse/ik.mjs
+@@ -0,0 +1,98 @@
++// Can a generic IK iteration realize the same dual-foot goals more reliably?
++import assert from 'node:assert/strict'
++import { Bone, Quaternion, Skeleton, SkinnedMesh, Vector3 } from 'three'
++import { CCDIKSolver } from 'three/addons/animation/CCDIKSolver.js'
++import { sides } from '../../../src/body/rig.ts'
++import { soleHeight } from '../../../src/body/boots.ts'
++import { dev, windows, newTrack, hz, quantile } from './match.mjs'
++import { actor, world } from './rig.mjs'
++
++const Y=new Vector3(0,1,0)
++const orientation=bone=>new Quaternion().setFromRotationMatrix(bone.matrixWorld)
++const metrics=()=>({kept:0,excluded:0,recovered:0,lost:0,analytic:[],ccd:[],rotation:[],sole:[]})
++function describe(x) {
++  return {eligible:x.kept,unreachableOrTiny:x.excluded,gain:x.recovered,loss:x.lost,
++    analyticP95mm:quantile(x.analytic,.95),ccdP95mm:quantile(x.ccd,.95),
++    ccdMedianMm:quantile(x.ccd,.5),ccdMaxMm:quantile(x.ccd,1),
++    rotationP95deg:quantile(x.rotation,.95),soleErrorP95mm:quantile(x.sole,.95)}
++}
++
++function solver(actor,iteration) {
++  // The solver reads effector/goal indices from a skeleton. Append two
++  // unparented targets here, never to the actor's actual deforming rig.
++  const bones=actor.mesh.skeleton.bones
++  const markers=sides.map(()=>new Bone()), view=new SkinnedMesh()
++  view.skeleton=new Skeleton([...bones,...markers])
++  const index=name=>bones.indexOf(actor.joints[name])
++  const chains=sides.map((side,j)=>({
++    target:bones.length+j,effector:index(side+'Foot'),iteration,
++    links:[{index:index(side+'Leg')},{index:index(side+'UpLeg')}]
++  }))
++  const ccd=new CCDIKSolver(view,chains)
++  return {markers,ccd}
++}
++
++export function ik(cases,iterations) {
++  const totals=metrics(),details=[]
++  for(const {game,spec,idx} of cases) {
++    const raw=newTrack(),locked=newTrack(),base=actor(),candidate=actor()
++    const {markers,ccd}=solver(candidate,iterations)
++    const part=metrics()
++    for(let k=1;k<=spec.end*hz;k++) {
++      const row=game.rows[k],r=row.players[idx],b=row.boots[idx]
++      const unlocked=raw(r,b,false), desired=locked(r,b,true)
++      if(k<spec.start*hz) continue
++      base.pose(desired)
++      candidate.pose(unlocked)
++      // Hold the same ring of reach and vertical pelvis compensation fixed.
++      candidate.joints.Hips.position.copy(base.joints.Hips.position)
++      candidate.joints.Hips.updateMatrixWorld(true)
++      const goals=sides.map((side,j)=>{
++        const foot=candidate.joints[side+'Foot'],toe=candidate.joints[side+'ToeBase']
++        const hip=candidate.joints[side+'UpLeg'],knee=candidate.joints[side+'Leg']
++        const boot=desired.boots[j],ankle=world(foot),marker=markers[j]
++        const h=ankle.y+boot.clearance-soleHeight(side,foot,toe)
++        marker.position.set(boot.ankle.x,h,boot.ankle.y)
++        marker.updateMatrixWorld(true)
++        const target=marker.position
++        const q=orientation(foot).premultiply(new Quaternion().setFromAxisAngle(Y,-boot.yaw))
++        const reachable=target.distanceTo(world(hip))<=knee.position.length()+foot.position.length()-.001
++        return {side,foot,toe,knee,boot,target,q,keep:reachable&&target.distanceTo(ankle)>=.005}
++      })
++      ccd.update()
++      for(const {side,foot,toe,knee,boot,target,q,keep} of goals) {
++        if(!keep) { totals.excluded++; part.excluded++; continue }
++        const analytic=world(base.joints[side+'Foot']).distanceTo(target)*1000
++        const error=world(foot).distanceTo(target)*1000
++        const drift=orientation(foot).angleTo(q)*180/Math.PI
++        // Even an explicit foot orientation correction leaves position error.
++        foot.quaternion.copy(orientation(knee).invert().multiply(q))
++        foot.updateMatrixWorld(true)
++        const soleError=Math.abs(soleHeight(side,foot,toe)-boot.clearance)*1000
++        assert(Number.isFinite(analytic+error+drift+soleError))
++        for(const m of [part,totals]) {
++          m.kept++
++          m.recovered+=Number(analytic>10&&error<=10)
++          m.lost+=Number(analytic<=10&&error>10)
++          m.analytic.push(analytic)
++          m.ccd.push(error)
++          m.rotation.push(drift)
++          m.sole.push(soleError)
++        }
++      }
++    }
++    assert.equal(candidate.mesh.skeleton.bones.length,22)
++    details.push({spec,...describe(part)})
++    base.dispose()
++    candidate.dispose()
++    ccd.mesh.skeleton.dispose()
++  }
++  assert(totals.kept>0)
++  return {iterations,total:describe(totals),details}
++}
++
++if(import.meta.main) {
++  const passes=Number(process.argv[2]??1)
++  assert([1,8].includes(passes))
++  console.log(JSON.stringify(ik(windows(dev),passes),null,2))
++}
+diff --git a/research/phase1/reuse/match.mjs b/research/phase1/reuse/match.mjs
+new file mode 100644
+index 0000000..85ea525
+--- /dev/null
++++ b/research/phase1/reuse/match.mjs
+@@ -0,0 +1,109 @@
++// Shadow the same six motor advances as the engine. No graph or source edits.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { match, reference } from '../../../src/eleven/match.ts'
++import { motor } from '../../../src/small-match/movement.ts'
++import { substeps } from '../../../src/small-match/engine.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++import { parseMovements } from '../../../src/body/movement.ts'
++import { gait, initialWorld, sampleBoots, wrap } from '../../../src/body/controller.ts'
++
++const input = readFileSync(new URL('../../../public/motion/actions.bin', import.meta.url))
++export const motion = parseMovements(input.buffer.slice(input.byteOffset, input.byteOffset + input.byteLength))
++assert.equal(motion.bones.length, 22)
++assert.equal(TICK_HZ * substeps, 1/DT)
++export const hz = 1/DT
++export const round = x => Number(x.toFixed(6))
++export const quantile = (items, q) => items.length
++  ? round([...items].sort((x,y)=>x-y)[Math.max(0,Math.ceil(q*items.length)-1)]) : null
++export const dev = [
++  {seed:83167, id:'away-8', start:9, end:12},
++  {seed:83167, id:'home-2', start:9, end:11},
++  {seed:2201, id:'home-10', start:9, end:14.25},
++]
++export function fixture(seed, direction=1, seconds=15) {
++  const f = reference(seed)
++  f.homeDirection = direction
++  const observations = new Map()
++  const result = [...match(f, { seconds, observe(view,intent) {
++    observations.set(view.tick + '/' + view.self.id, {ballAge:view.ball?.age ?? null,
++      self:{...view.self},ball:view.ball&&{...view.ball},action:intent.action})
++  }})]
++  const events = result.flatMap(s=>s.events)
++  const frames = result.map(s=>s.frame)
++  assert.equal(observations.size,frames.length*frames[0].players.length)
++  const players = frames[0].players.map(p=>({...p})), move = motor()
++  const rows = [{ players:frames[0].players, boots:frames[0].boots }]
++  let checked = 0
++  for (const frame of frames.slice(0,-1)) {
++    for (let s=0;s<substeps;s++) {
++      const boots = move(players,frame.intents,f.pitch)
++      rows.push({players:players.map(p=>({...p})),boots})
++    }
++    const actual = frames[frame.tick+1]
++    for (const [i,p] of players.entries()) {
++      for (const k of ['id','x','y','vx','vy','facing','speed']) assert.equal(p[k],actual.players[i][k],k)
++      // The live solver can displace the effective boot after motor(). Do not
++      // use the uncorrected x/y as a physical contact or copy recoil into gait.
++      for (const k of ['phase','plant','swing']) assert.equal(rows.at(-1).boots[i][k],actual.boots[i][k],k)
++      checked++
++    }
++  }
++  return {seed, direction, frames, events, rows, observations, checked}
++}
++
++export const isHit = e => e.kind==='touch'||e.kind==='strike'
++export function eventData(game,e) {
++  const tick = e.decisionTick
++  const sub = e.time*hz - tick*substeps
++  const step = Math.min(substeps-1,Math.floor(sub+1e-9))
++  const frame = game.frames[tick], i = frame.players.findIndex(p=>p.id===e.player)
++  const p = frame.players[i], obs = game.observations.get(tick+'/'+p.id)
++  assert.equal(frame.intents[i].action, e.action)
++  assert.equal(obs.action,e.action)
++  const near = frame.players.filter(o=>o.team!==p.team).map(o=>{
++    const x=o.x-p.x, y=o.y-p.y, d=Math.hypot(x,y)
++    return {id:o.id, m:round(d), closingMps:round(((p.vx-o.vx)*x+(p.vy-o.vy)*y)/d)}
++  }).sort((x,y)=>x.m-y.m)[0]
++  return {player:e.player,tick,substep:step,fraction:round(sub-step),kind:e.kind,
++    action:e.action,ballAgeS:obs.ballAge,nearestAtDecision:near,playerMps:round(p.speed),
++    outgoingMps:round(e.speed)}
++}
++
++// Same alignment as the replay adapter, but only achieved self motion and
++// the current motor phase enter the two tracks. No lookahead or ball input.
++export function newTrack() {
++  const p=initialWorld(motion).player
++  return (runner,boot,locked)=>{
++    const {x,y,vx,vy,facing,speed}=runner
++    const turnRate=wrap(facing-p.facing)*hz
++    Object.assign(p,{x,y,vx,vy,facing,speed,turnRate})
++    gait(motion,p,true,DT)
++    const w=p.weights
++    const middle=.295*(w.Walk+w.Idle)+.16*w.Jog+.105*w.Sprint+.18*(w.SideLeft+w.SideRight)
++    p.phase=(boot.phase/(2*Math.PI)+middle)%1
++    p.boots=sampleBoots(motion,p,locked)
++    return p
++  }
++}
++export function windowHits(game, spec) {
++  return game.events.filter(e=>isHit(e)&&e.player===spec.id&&e.time>=spec.start&&e.time<=spec.end)
++}
++export function windows(specs) {
++  const cache=new Map()
++  return specs.map(spec=>{
++    const key=spec.seed+'/'+(spec.direction??1)
++    if (!cache.has(key)) cache.set(key,fixture(spec.seed,spec.direction))
++    const game=cache.get(key)
++    return {game,spec,idx:game.frames[0].players.findIndex(p=>p.id===spec.id)}
++  })
++}
++if (import.meta.main) {
++  for (const {game,spec,idx} of windows(dev)) {
++    const hits=windowHits(game,spec)
++    console.log(JSON.stringify({spec,verifiedEndpoints:game.checked,players:game.frames[0].players.length,
++      boots:game.frames[0].boots.length,commands:[...new Set(game.frames.slice(spec.start*TICK_HZ,
++        spec.end*TICK_HZ+1).map(f=>f.intents[idx].action))],hits:hits.map(e=>eventData(game,e))}))
++  }
++}
+diff --git a/research/phase1/reuse/probe.mjs b/research/phase1/reuse/probe.mjs
+new file mode 100644
+index 0000000..af1fa47
+--- /dev/null
++++ b/research/phase1/reuse/probe.mjs
+@@ -0,0 +1,96 @@
++// Geometric measurements only. The real simulated contacts are unchanged.
++import assert from 'node:assert/strict'
++import { RADIUS } from '../../../src/physics/types.ts'
++import { actor, readFeet, xy } from './rig.mjs'
++import { dev, windows, newTrack, windowHits, eventData, hz, round, quantile } from './match.mjs'
++
++const stats=()=>({eligible:0,common:0,gain:0,loss:0,methods:[0,1].map(()=>({
++  ground:0,speeds:[],errors:[],allSpeeds:[],peak:0,events:[],crossed:0}))})
++function report(s) {
++  const [a,b]=s.methods.map(m=>({ground:m.ground,
++    commonMedianMps:quantile(m.speeds,.5),commonP95Mps:quantile(m.speeds,.95),
++    ownMedianMps:quantile(m.allSpeeds,.5),ankleP95mm:quantile(m.errors,.95),
++    peakAnkleMps:round(m.peak),crossedFrames:m.crossed,
++    eventGapMedianMm:quantile(m.events,.5)}))
++  const coveragePP=s.eligible?round(100*(s.gain-s.loss)/s.eligible):null
++  const slower=s.common>0 && (a.commonMedianMps>0
++    ? b.commonMedianMps<=.5*a.commonMedianMps : b.commonP95Mps<a.commonP95Mps)
++  return {eligible:s.eligible,common:s.common,gain:s.gain,loss:s.loss,coveragePP,
++    baseline:a,candidate:b,pass:slower&&coveragePP>=-2&&b.ankleP95mm<=10}
++}
++// Horizontal lower bound for the distance between a radius-.055 m Body Lab
++// landmark and the recorded ball. It cannot certify a 3D contact or a touch.
++function eventGap(feet,e) {
++  const t=e.time*hz, k=Math.floor(t), w=t-k, A=feet[k], B=w ? feet[k+1] : A
++  assert(A&&B)
++  const gaps=A.map((a,i)=>Math.min(...['heel','toe'].map(part=>{
++    const u=a[part],v=B[i][part]
++    return xy({x:u.x+w*(v.x-u.x),y:u.y+w*(v.y-u.y)},e.position)-RADIUS-.055
++  })))
++  return round(1000*Math.min(...gaps))
++}
++export function compare(cases, methods) {
++  const total=stats(), details=[]
++  for (const {game,spec,idx} of cases) {
++    const part=stats(), summary=[part,total]
++    const tracks=methods.map(make=>make()), bodies=methods.map(()=>actor()), samples=[[],[]]
++    for (let k=1;k<=Math.ceil(spec.end*hz);k++) {
++      const row=game.rows[k], runner=row.players[idx], boot=row.boots[idx]
++      const prev=game.rows[k-1]
++      const state=tracks.map(step=>step(runner,boot))
++      if (k<Math.floor(spec.start*hz)) continue
++      const feet=state.map((p,m)=>{
++        bodies[m].pose(p)
++        return samples[m][k]=readFeet(bodies[m],p)
++      })
++      const prior=samples.map(f=>f[k-1])
++      if (!prior[0]) continue
++      const load=boot.plant===-1?0:1
++      const eligible=boot.plant!==0&&boot.plant===prev.boots[idx].plant
++        &&Math.min(runner.speed,prev.players[idx].speed)>=.25
++      const grounds=feet.map((f,m)=>f[load].grounded&&prior[m][load].grounded)
++      for (const s of summary) {
++        if (eligible) {
++          s.eligible++
++          if (grounds[0]&&grounds[1]) s.common++
++          else if (grounds[0]) s.loss++
++          else if (grounds[1]) s.gain++
++        }
++        feet.forEach((f,m)=>{
++          const r=s.methods[m]
++          for (let j=0;j<2;j++) {
++            r.errors.push(f[j].err*1000)
++            r.peak=Math.max(r.peak,xy(f[j].ankle,prior[m][j].ankle)*hz)
++          }
++          const l=f[0].ankle, b=f[1].ankle
++          if ((b.y-l.y)*Math.cos(runner.facing)-(b.x-l.x)*Math.sin(runner.facing)<0) r.crossed++
++          if (eligible&&grounds[m]) {
++            r.ground++
++            const v=xy(f[load].base,prior[m][load].base)*hz
++            r.allSpeeds.push(v)
++            if (grounds[1-m]) r.speeds.push(v)
++          }
++        })
++      }
++    }
++    const hits=windowHits(game,spec)
++    const gaps=hits.map(e=>samples.map((f,m)=>{
++      const gap=eventGap(f,e)
++      for(const s of summary) s.methods[m].events.push(gap)
++      return gap
++    }))
++    details.push({spec,...report(part),hits:hits.length,first:hits.length
++      ? {...eventData(game,hits[0]),gapMm:gaps[0]} : null})
++    for(const b of bodies) b.dispose()
++  }
++  return {total:report(total),details}
++}
++export function bodyTrack(locked) {
++  return ()=>{
++    const step=newTrack()
++    return (r,b)=>step(r,b,locked)
++  }
++}
++if (import.meta.main) {
++  console.log(JSON.stringify(compare(windows(dev),[bodyTrack(false),bodyTrack(true)]),null,2))
++}
+diff --git a/research/phase1/reuse/recovery.mjs b/research/phase1/reuse/recovery.mjs
+new file mode 100644
+index 0000000..31bd213
+--- /dev/null
++++ b/research/phase1/reuse/recovery.mjs
+@@ -0,0 +1,51 @@
++// The existing browser controller with its own physical model, contact loads
++// and five-second observer. Read-only assets resolved by deps.mjs.
++import assert from 'node:assert/strict'
++import { createPlayer,observeRecovery } from '../../../src/body/browser-recovery.ts'
++import { round } from './match.mjs'
++
++export function run(player,enabled,lateral,forward,onset=.516,grip=.85) {
++  player.reset(enabled,grip)
++  const dt=player.model.opt.timestep
++  for(let i=0;i<Math.round(onset/dt);i++) player.step()
++  if(lateral||forward) player.push(lateral,forward)
++  const initial=[...player.data.qpos,...player.data.qvel]
++  const observer=observeRecovery(player)
++  for(let i=0;i<observer.count;i++) observer.advance()
++  const r=observer.result
++  assert(Number.isFinite(r.low+r.peak+r.rms+r.speed))
++  return {initial,result:r}
++}
++
++function summary(r) {
++  return {state:r.state,requestedLeg:r.lead,lowM:round(r.low),peakTiltDeg:round(r.peak),
++    rmsNm:round(r.rms),bothBelow20Nms:round(r.unsupported*1000),
++    slipMm:round(1000*r.support.reduce((v,f)=>v+f.slip,0))}
++}
++function pair(player,lateral,forward) {
++  const a=run(player,false,lateral,forward), b=run(player,true,lateral,forward)
++  assert.deepEqual(a.initial,b.initial)
++  return {lateralNs:round(lateral),forwardNs:round(forward),
++    fixed:summary(a.result),step:summary(b.result)}
++}
++if(import.meta.main) {
++  const p=await createPlayer()
++  const version=p.mj.mj_versionString()
++  assert.equal(p.model.nu,27)
++  assert.equal(p.model.opt.timestep,.002)
++  const quiet=pair(p,0,0)
++  assert.equal(quiet.fixed.state,'stable')
++  assert.deepEqual(quiet.step,quiet.fixed)
++  const diagonal=process.argv.includes('--rotate')
++  const tilts=diagonal?[-20,20]:[0]
++  const cases=tilts.flatMap(a=>[-1,1].map(s=>[s*29.5*Math.cos(a*Math.PI/180),29.5*Math.sin(a*Math.PI/180)]))
++  const tests=cases.map(v=>pair(p,...v))
++  const again=run(p,true,...cases[0])
++  assert.deepEqual(again,run(p,true,...cases[0]))
++  const gain=tests.filter(t=>t.fixed.state!=='stable'&&t.step.state==='stable').length
++  const loss=tests.filter(t=>t.fixed.state==='stable'&&t.step.state!=='stable').length
++  console.log(JSON.stringify({version,motors:p.model.nu,hz:1/p.model.opt.timestep,onsetS:.516,
++    grip:.85,quiet:quiet.step,exactReset:true,gain,loss,tests},null,2))
++  p.data.delete()
++  p.model.delete()
++}
+diff --git a/research/phase1/reuse/rig.mjs b/research/phase1/reuse/rig.mjs
+new file mode 100644
+index 0000000..a59ae34
+--- /dev/null
++++ b/research/phase1/reuse/rig.mjs
+@@ -0,0 +1,40 @@
++// Run the same mixer, two-link IK and skinned sole sampler used by web replay.
++// A mesh with a skeleton suffices. No wardrobe, DOM, camera or WebGL context.
++import assert from 'node:assert/strict'
++import { SkinnedMesh, Vector3 } from 'three'
++import { Animator, makeClips } from '../../../src/body/animation.ts'
++import { createSkeleton, sides, sole } from '../../../src/body/rig.ts'
++import { soleHeight } from '../../../src/body/boots.ts'
++import { motion } from './match.mjs'
++
++export function actor() {
++  const {joints,skeleton}=createSkeleton(), mesh=new SkinnedMesh()
++  assert.equal(skeleton.bones.length,22)
++  assert.deepEqual(Object.keys(joints),motion.bones)
++  mesh.add(joints.Hips)
++  mesh.bind(skeleton)
++  return new Animator({mesh,joints},makeClips(motion))
++}
++export const world = bone => new Vector3().setFromMatrixPosition(bone.matrixWorld)
++export const xy = (a,b) => Math.hypot(a.x-b.x,a.y-b.y)
++const pitch = v => ({x:v.x,y:v.z,z:v.y})
++
++export function readFeet(body,p) {
++  return sides.map((side,j)=>{
++    const foot=body.joints[side+'Foot'], toe=body.joints[side+'ToeBase']
++    const ankle=pitch(world(foot))
++    const at=(z,y,part=foot)=>new Vector3(0,y,z).applyMatrix4(part.matrixWorld)
++    const low=soleHeight(side,foot,toe)
++    // Follow assets/footballer/bake.ts. Avoid measuring heel roll as translation.
++    const heel=at(sole[0][2],sole[0][1])
++    const front=at(sole[2][2]-toe.position.z,sole[2][1]-toe.position.y,toe)
++    const forward=new Vector3().setFromMatrixColumn(foot.matrixWorld,2).setY(0).normalize()
++    const base=heel.y<front.y?heel.addScaledVector(forward,-sole[0][2])
++      :front.addScaledVector(forward,-sole[2][2])
++    const err=p ? xy(ankle,p.boots[j].ankle) : null
++    const result={base:pitch(base), ankle, low, err, grounded:Math.abs(low)<=.01,
++      heel:pitch(at(-.028,-.036)), toe:pitch(at(.026,.019,toe))}
++    assert(Number.isFinite(err+low+base.x+base.z+result.heel.z+result.toe.z))
++    return result
++  })
++}
+diff --git a/research/phase1/reuse/timing.mjs b/research/phase1/reuse/timing.mjs
+new file mode 100644
+index 0000000..422e319
+--- /dev/null
++++ b/research/phase1/reuse/timing.mjs
+@@ -0,0 +1,72 @@
++// Can private sight and measured momentum already time a possible step?
++// Select labels offline. Neither predictor receives the future event.
++import assert from 'node:assert/strict'
++import { roll } from '../../../src/small-match/perception/sight.ts'
++import { receptionTime } from '../../../src/small-match/perception/reach.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++import { RADIUS } from '../../../src/physics/types.ts'
++import { dev, windows, windowHits, fixture, eventData, round, quantile } from './match.mjs'
++
++export function receivers(seeds,directions) {
++  const found=[],absent=[],games=[]
++  for(const seed of seeds) for(const direction of directions) {
++    const game=fixture(seed,direction)
++    games.push(game)
++    let pass,received
++    for(const e of game.events) {
++      if(e.kind==='strike') pass=e
++      else if(e.kind==='touch'&&pass&&e.player!==pass.player) {
++        if(e.team===pass.team) { received=e; break }
++        pass=undefined
++      } else if(!['touch','control'].includes(e.kind)) pass=undefined
++    }
++    if(!received) { absent.push({seed,direction}); continue }
++    const spec={seed,direction,id:received.player,start:Math.max(0,received.time-2),
++      end:Math.min(15,received.time+.5)}
++    const idx=game.frames[0].players.findIndex(p=>p.id===spec.id)
++    found.push({game,spec,idx,received,pass})
++  }
++  return {found,absent,games}
++}
++
++export function predict(self,ball,moving) {
++  if(!ball) return
++  const v=Math.hypot(ball.vx,ball.vy)
++  if(!v) return
++  const t=receptionTime(moving?self:{...self,vx:0,vy:0},ball,v)
++  return {t,point:roll(ball,t)}
++}
++export function scoreForecast(p,tick,e) {
++  if(!p) return {pass:false,abstain:true}
++  if(!e || tick/TICK_HZ>e.time) return {pass:false}
++  const dt=Math.abs(tick/TICK_HZ+p.t-e.time)
++  const dx=Math.hypot(p.point.x-e.position.x,p.point.y-e.position.y)
++  assert(Number.isFinite(dt+dx))
++  return {timeMs:round(1000*dt),xyMm:round(1000*dx),pass:dt<=1/TICK_HZ&&dx<=RADIUS+.055}
++}
++export function timing(cases) {
++  const rows=cases.map(({game,received:e,pass})=>{
++    const tick=e.decisionTick-2
++    const obs=game.observations.get(tick+'/'+e.player)
++    const {self,ball,action}=obs??{}
++    assert.equal(predict(self,undefined,true),undefined)
++    const score=p=>scoreForecast(p,tick,e)
++    return {seed:game.seed,direction:game.direction,from:pass?.player,...eventData(game,e),
++      forecastTick:tick,request:action,ageS:ball?.age??null,actualLeadMs:round(1000*(e.time-tick/TICK_HZ)),
++      fixed:score(predict(self,ball,false)),moving:score(predict(self,ball,true))}
++  })
++  const stats=k=>({within:rows.filter(r=>r[k].pass).length,
++    abstain:rows.filter(r=>r[k].abstain).length,
++    medianTimeMs:quantile(rows.filter(r=>!r[k].abstain).map(r=>r[k].timeMs),.5),
++    medianMm:quantile(rows.filter(r=>!r[k].abstain).map(r=>r[k].xyMm),.5)})
++  const fixed=stats('fixed'),moving=stats('moving')
++  const gain=rows.filter(r=>!r.fixed.pass&&r.moving.pass).length
++  const loss=rows.filter(r=>r.fixed.pass&&!r.moving.pass).length
++  return {n:rows.length,fixed,moving,gain,loss,pass:moving.within>rows.length/2&&gain>loss,rows}
++}
++if(import.meta.main) {
++  const [anchor]=windows([dev[0]])
++  const received=windowHits(anchor.game,anchor.spec)[0]
++  const {found,absent}=receivers([9857000,9857001],[1])
++  console.log(JSON.stringify({absent,...timing([{...anchor,received},...found])},null,2))
++}
+diff --git a/research/phase1/reuse/validate.mjs b/research/phase1/reuse/validate.mjs
+new file mode 100644
+index 0000000..11ffcea
+--- /dev/null
++++ b/research/phase1/reuse/validate.mjs
+@@ -0,0 +1,29 @@
++// The first four validation seeds are spent after this evaluation. Never
++// optimize on these episodes. Treat replays only as reproducibility checks.
++import assert from 'node:assert/strict'
++import { receivers, timing } from './timing.mjs'
++import { calls } from './calls.mjs'
++import { compare,bodyTrack } from './probe.mjs'
++import { projectedTrack,edgeTrack } from './edge.mjs'
++import { ik } from './ik.mjs'
++import { archiveCheck } from './archive.mjs'
++import { eventData } from './match.mjs'
++
++const dev=process.argv.includes('--dev')
++const seeds=dev?[9857000,9857001]:[9857100,9857101,9857102,9857103]
++const {found,absent,games}=receivers(seeds,[1,-1])
++assert.equal(found.length+absent.length,seeds.length*2)
++const short=({rows,...summary})=>summary
++const sample=found.map(({game,spec,received,pass})=>({spec,from:pass.player,...eventData(game,received)}))
++const schedule=calls(games)
++const byEnd=[1,-1].map(direction=>({direction,...short(calls(games.filter(g=>g.direction===direction)))}))
++const checked=games.reduce((n,g)=>n+g.checked,0)
++const result={seeds,absent,sample,checked,schedule,byEnd,selected:timing(found)}
++if(found.length) {
++  result.lab=compare(found,[bodyTrack(false),bodyTrack(true)])
++  result.edge=compare(found,[bodyTrack(false),edgeTrack])
++  result.projected=compare(found,[bodyTrack(false),projectedTrack])
++  result.ik=ik(found,8)
++  result.playback=await archiveCheck(found)
++}
++console.log(JSON.stringify(result))

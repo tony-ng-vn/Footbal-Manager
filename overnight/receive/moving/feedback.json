@@ -1,0 +1,74 @@
+[
+  {
+    "round": "reconstruction",
+    "hypothesis": "The old angle result mixes initial location, approach, private pressure and what counts as moving.",
+    "change": "Replay default, independently flip the entry velocity or offset, move opposition away or hide only the marker from the receiver. Use a real kick-in after a motor run-up as a second situation.",
+    "command": "panel.ts OUT diagnose ../r3.json then panel.ts OUT development ../r3.json, each under the shared limiter.",
+    "inputs": "768 diagnostic and 912 development rows, including overlapping starts. The 384 archived close, isolated and hard miss baseline records matched every stored field in each run. The kick-in defender starts at equal range for each movement alternative.",
+    "outcome": "Close -1 vs +1 had 34 vs 12 moving chains but 42 vs 62 second actions and 52 vs 14 moving arrivals per 64. Offset -1 with opposite velocity gave 10 chains and offset +1 with opposite velocity gave 6. Hiding the marker gave 6 vs 24. Isolated gave 10 vs 30. Kick-in moving chains were 12/192 with pressure and 32/48 distant. There were 24 rival actions or control diagnoses and 6 slides in the pressure panel.",
+    "feedback": "Mirroring the entire setup preserved the geometry. The original runner had mean signed lateral velocities -2.88 vs +0.04 m/s already at the launch decision. A later boot edit cannot erase that imbalance. A slow successful receipt must remain a separate outcome.",
+    "decision": "Keep both panels and all failures. Split the private mask at launch to isolate support from the receive decision.",
+    "next": "Test the postponed turned-boot correction to drift time only. Keep the old reaction to a touch disabled.",
+    "recordedUtc": "2026-12-22 12:07:34 UTC"
+  },
+  {
+    "round": 4,
+    "hypothesis": "Using the forward projection of the turned boot should improve the late alignment of the first touch.",
+    "change": "Allow an optional private receive proposal in player.ts, disabled by default. The drift proposal only changes the last lateral drift time in receiveFacing. Stop intervening on personal touch. No post-contact options enabled.",
+    "command": "study.ts OUT r4 drift and isolate.ts OUT. The pre-contact proposal test first failed with zero callbacks on the frozen controller.",
+    "inputs": "Same 912 development attempts as the unchanged run, scored against saved baselines, every kick checked. Separately isolate pre- and post-launch masking and forgetting the previous ball sample across 384 runs.",
+    "outcome": "Close 46 to 50 chains (+10/-6), 104 to 108 seconds, 28 to 40 strong, rival control or strike 10 to 4 (+2/-8), 2 slides unchanged. Isolated 40 to 50. Long miss stayed 0 contacts. Kick-in pressure 12 to 12 chains and 130 to 132 seconds but 6 to 8 slides. Hiding the defender only until launch gave 30/128 chains and 56 seconds, hiding from tick 8 onward gave 68 chains but 72 seconds and 18 rival outcomes. Losing one prior ball sample gave 46 (+16/-16) and 90 seconds.",
+    "feedback": "The boot adjustment changes which passes survive on the same body approach. It leaves 66 vs 66 moving arrivals in the kickoff and 32 vs 32 in the kick-in. The angle effect begins before release. More moving contacts can cost real second actions.",
+    "decision": "Reject for integration. Retain as a comparator and inspect the added real opponent loss.",
+    "next": "Change the movement destination alone to let the runner yield with the ball by a boot reach instead of braking at the arrival point. Keep the ordinary facing request.",
+    "recordedUtc": "2026-12-22 12:09:46 UTC"
+  },
+  {
+    "round": 5,
+    "hypothesis": "An extra boot reach along the observed delivery lets the runner stay in motion through the first contact.",
+    "change": "Only change the target, one OFFSET along the incoming velocity, retaining ordinary receiveFacing and settle. No drift correction.",
+    "command": "study.ts OUT r5 travel",
+    "inputs": "Same 912 paired rows. Both original entry angles and both rotations, motion, cue, masked, distant and overlead controls.",
+    "outcome": "Close 46 to 110 chains (+70/-6) but 104 to 110 seconds (+14/-8). Strong remained 28, with 18 to 14 at angle -1. Pressure 12 to 44 chains (+34/-2), but only 178/192 contacts and 130 to 44 seconds (+16/-102), 14 opponent-firsts, 6 rival strikes vs 0. Pressure slides 6 to 0. Isolated 40 to 66 (+40/-14) with 66 seconds unchanged, distant 32 to 20 (+8/-20). Long still missed. Travel 2.10 to 2.60 m close and 1.61 to 2.25 m under kick-in pressure.",
+    "feedback": "The new movement reaches roughly the backpedalling limit at impact. Mean outgoing speed under pressure rose from 0.94 to 2.59 m/s. The runner can arrive moving yet fail to reach the next ball. The retreating opponent case fell from 48 seconds to 8 despite full contact. The 0.6 m check was met on only 28 of 110 close moving chains.",
+    "decision": "Reject. Retain as the matched movement-only comparator.",
+    "next": "Hold the extra distance fixed and direct it to get behind a projected visible teammate lane. Compare with movement alone and with the unchanged controller. A hidden teammate must cause no preparation.",
+    "recordedUtc": "2026-12-22 12:10:41 UTC"
+  },
+  {
+    "round": 6,
+    "hypothesis": "Preparing the body behind an observed outlet line should improve a later pass over just yielding to the delivery.",
+    "change": "Turn the extra boot length from round 5 toward the position behind the nearest currently seen, non-restricted teammate projected one approach interval ahead. Retain the same movement if no cue. Do not choose the next pass.",
+    "command": "study.ts OUT r6 outlet development r5",
+    "inputs": "Same 912 pairs against unchanged and movement-only reference, with explicit outlet on the opposite side and a missing outlet sight.",
+    "outcome": "Against default, close 46 to 28 moving chains (+10/-28), 104 to 28 seconds, opponent strikes 6 to 18. Pressure 12 to 20 (+20/-12), 130 to 22 seconds. Compared with movement alone, chains 110 to 28 (+2/-84) and 44 to 20 (+14/-38). On the opposite outlet, 8 to 10 (+4/-2) vs movement alone. No-cue chains tied 2/48 with no gains or losses. Distant fell from 32 to 8 against default. Hard miss stayed 0/128.",
+    "feedback": "Visible lane preparation in this form moved the body across the approaching ball. Close mean ball speed 200 ms after contact rose from 1.47 m/s with movement alone to 2.10. A momentary visual option is not a committed pass. Both movement methods keep asking for a step even at contact.",
+    "decision": "Reject the outlet displacement. Test against movement alone to avoid mixing the two effects.",
+    "next": "Keep the round 5 direction and taper its lead over the existing motor approach interval, using only observed time remaining to the boot. Stop asking for extra travel as the pass arrives.",
+    "recordedUtc": "2026-12-22 12:12:05 UTC"
+  },
+  {
+    "round": 7,
+    "hypothesis": "Reducing the movement lead as contact nears should avoid the large rebound and retain second actions.",
+    "change": "Only taper the extra reach from round 5 over the motor approachTime using the existing private receptionTime. No outlet cue or drift change.",
+    "command": "study.ts OUT r7 taper development r5. cases.ts OUT r4=drift r5=travel r6=outlet r7=taper reproduced first gains, slides, losses and timeouts against stored grades.",
+    "inputs": "Same 912 starts plus replay checks. No reserved starts used.",
+    "outcome": "Close vs unchanged 46 to 88 chains (+52/-10), seconds 104 to 88 (+4/-20), 10 to 22 opponent outcomes. Pressure 12 to 40 (+30/-2) but 130 to 40 seconds (+16/-106) and 12 opponent-firsts. Isolated 40 to 78 (+44/-6), distant tied 32 (+16/-16), hard miss unchanged. Against movement alone close 110 to 88 (+8/-30), pressure 44 to 40 (+14/-18). Slides 0 across those two test panels. All directed second actions including slow contacts fell 86 to 16 close and 116 to 28 pressure.",
+    "feedback": "Tapering lowered average ball speed after 200 ms from 1.42 to 1.24 m/s in the kick-in but failed to protect purposeful follow-ups. All three movement tests harmed the independent task. Only round 4 retained contacts and did not reduce total seconds in both main situations.",
+    "decision": "No candidate qualified. Keep the default. Freeze drift alone as a falsification test. Drift tied on pressure chains and caused two new in-place flags. It must still face a changed opponent and new starts.",
+    "next": "Check private and hidden-future controls, test frozen drift on reserved starts and use short autonomous prefixes as coverage only. Do not retune.",
+    "recordedUtc": "2026-12-22 12:12:55 UTC"
+  },
+  {
+    "round": "frozen validation and private controls",
+    "hypothesis": "A smaller forward projection might generalize beyond the same starts. Any hidden changes must remain inert until new evidence.",
+    "change": "Freeze drift and vary only starts or private evidence within the paired game. Use a new closer, faster opponent and faster delivery, then ordinary autonomous games. No adjustment after validation.",
+    "command": "controls.ts OUT, panel.ts OUT validation, study.ts OUT held drift validation, prefix.ts OUT three, prefix.ts OUT eleven and cases.ts OUT held=drift.",
+    "inputs": "1,088 validation pairs covering 32 new kickoff seeds and 16 new kick-in seeds with correlated rotations. Twelve eight-second paired openings each at standard 3v3 and 11v11. 64 hidden marker pairs, 64 hidden outlet pairs, 16 raw velocity pairs, 48 all-teammate masks. All independent on-field actions retained.",
+    "outcome": "Close 32 to 42 moving chains (+10/-0), 76 to 86 seconds, 22 to 30 strong, first rival strike instead of control 0 to 6 among 8 rival outcomes in each arm. Isolated 34 to 42. Hard overlead 0/128 both. Changed pressure 24 to 24 (+0/-0), 148 to 152 seconds and 6 strong each. Distant tied 48 (+2/-2). No early hidden reactions. All 16 raw velocity and 48 fully hidden teammate controls were replay-identical. Ordinary 3v3 stayed at 1 moving chain and 9 seconds, 11v11 at 6 and 6. All launches matched. 32 tests passed.",
+    "feedback": "The named outlet mask alone produced identical grades in 46 of 48 tests. In two, the original passer was privately eligible before the defender made contact. The stricter all-teammates-hidden check resolved the discrepancy. In fresh starts there was no moving gain against changed pressure or in autonomous games. A new opponent strike is a real counterexample.",
+    "decision": "Keep the default. The small change to turned-boot timing remains a research comparator only.",
+    "next": "Trace the yaw and effective boot trajectory into an actual opponent strike and a gain. For future work compare private support before release while holding subsequent arrival conditions fixed.",
+    "recordedUtc": "2026-12-22 12:18:15 UTC"
+  }
+]

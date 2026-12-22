@@ -1,0 +1,26 @@
+{
+ "experiment": "00-smoke",
+ "sample": true,
+ "ladder": "ladder.json",
+ "clips": [
+  {
+   "id": "sample-compare",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 980000000,
+   "from": 0,
+   "to": 20,
+   "left": {
+    "label": "Hand-written",
+    "home": "specs/baseline.json",
+    "away": "specs/baseline.json"
+   },
+   "right": {
+    "label": "Evolved profile",
+    "home": "specs/final.json",
+    "away": "specs/baseline.json"
+   },
+   "caption": "Sample clip: the same opening with the default and the evolved support profile."
+  }
+ ]
+}

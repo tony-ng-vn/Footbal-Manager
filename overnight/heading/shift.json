@@ -1,0 +1,549 @@
+{
+  "scope": "shift",
+  "seed": 2201,
+  "mode": "backward",
+  "original": {
+    "streamHash": "d5ca5da37498861957d57b3d016022faa74eb689d6163218dc10048361cc86be",
+    "frameHash": "82921ca9c2670d5125cdb71c516ed1df2470c399db03e03d8c2b2456bc5d2891",
+    "eventHash": "4a5b49a993360ff78de4f3ee2d2b73b7bc8e6723043a3a9625de3bc0072c037e",
+    "replayHash": "d8e949fe1c454362b57e43eca7d0694b1dfdfaf094f04fa8d9f3f989462afa37",
+    "prefix15": "cdc50d4c5ae4a4bae63c9cc6fd50ec82f1f5215045d179f1b89294aa6c271458"
+  },
+  "applied": {
+    "streamHash": "616cc06ef536732f459a80fdd619a5c078d63ea927c8facf73ea9b24e738f6f0",
+    "frameHash": "362d4261ef70f58319c7d0709af691d450978f2059ce326eb07ffcfc7eb8c426",
+    "eventHash": "be30c36462a290b0ae6a7787e2246c6d8db5cb4962a54a26a3a18dd66c5e3b55",
+    "replayHash": "cf0ba62fdd8a7e523bda473eab8fd068d352821cf7441ac6b9c387b723bd699d",
+    "prefix15": "3b73db1f5825a253046633e341929e1241803f402612317f6b886f2a0d90b5ad"
+  },
+  "first": {
+    "id": "away-8",
+    "tick": 89,
+    "action": "support",
+    "stock": 1.618496657,
+    "request": 1.704185841,
+    "progress": 1.199796277,
+    "prefixHash": "8762ddb4b20ad5370d86efe76cc47dfbf29769ebd7b6355bd008c027a19678a0",
+    "stateAndViewsHash": "0a8e6e3d15559eaa5e93d4f55309f690ebd159873c0ede6709592b0ec055dead"
+  },
+  "departures": {
+    "movement": {
+      "tick": 89,
+      "substep": 0,
+      "id": "away-8"
+    },
+    "rawMotorBoot": {
+      "tick": 89,
+      "substep": 0,
+      "id": "away-8"
+    },
+    "ballAt20Hz": 164,
+    "otherDecision": {
+      "tick": 133,
+      "id": "home-10"
+    }
+  },
+  "requests": 42,
+  "players": 5,
+  "maxRequestRate": 3,
+  "limits": [
+    {
+      "steps": 52800,
+      "free": 49766,
+      "possibleCollision": 3034,
+      "freeFlight": 2893,
+      "maxSpeed": 6,
+      "maxYaw": 6,
+      "maxFreeAccel": 9,
+      "maxFlightDelta": 0,
+      "violations": 0
+    },
+    {
+      "steps": 52800,
+      "free": 49622,
+      "possibleCollision": 3178,
+      "freeFlight": 2795,
+      "maxSpeed": 6,
+      "maxYaw": 6,
+      "maxFreeAccel": 9,
+      "maxFlightDelta": 0,
+      "violations": 0
+    }
+  ],
+  "sightings": {
+    "common": 8206,
+    "cut": 616,
+    "stockFresh": 6931,
+    "trialFresh": 6894,
+    "lost": {
+      "n": 544,
+      "cone": 0,
+      "occluded": 544,
+      "players": 22,
+      "afterOwnChange": 65,
+      "first": [
+        {
+          "tick": 202,
+          "id": "home-7",
+          "action": "cover",
+          "reason": "occlusion",
+          "age": 0.15,
+          "blockers": [
+            "away-11"
+          ]
+        },
+        {
+          "tick": 203,
+          "id": "home-7",
+          "action": "cover",
+          "reason": "occlusion",
+          "age": 0.2,
+          "blockers": [
+            "away-11"
+          ]
+        },
+        {
+          "tick": 203,
+          "id": "home-11",
+          "action": "cover",
+          "reason": "occlusion",
+          "age": 0.15,
+          "blockers": [
+            "away-8"
+          ]
+        },
+        {
+          "tick": 204,
+          "id": "home-7",
+          "action": "cover",
+          "reason": "occlusion",
+          "age": 0.25,
+          "blockers": [
+            "away-11"
+          ]
+        }
+      ]
+    },
+    "gained": {
+      "n": 507,
+      "cone": 17,
+      "occluded": 490,
+      "players": 22,
+      "afterOwnChange": 75,
+      "first": [
+        {
+          "tick": 198,
+          "id": "home-7",
+          "action": "cover",
+          "reason": "occlusion",
+          "age": 0.05,
+          "blockers": [
+            "away-11"
+          ]
+        },
+        {
+          "tick": 199,
+          "id": "home-7",
+          "action": "cover",
+          "reason": "occlusion",
+          "age": 0.1,
+          "blockers": [
+            "away-11"
+          ]
+        },
+        {
+          "tick": 200,
+          "id": "home-11",
+          "action": "cover",
+          "reason": "occlusion",
+          "age": 0.05,
+          "blockers": [
+            "away-8"
+          ]
+        },
+        {
+          "tick": 201,
+          "id": "away-9",
+          "action": "support",
+          "reason": "occlusion",
+          "age": 0.05,
+          "blockers": [
+            "home-9"
+          ]
+        }
+      ]
+    }
+  },
+  "events": {
+    "stock": 42,
+    "trial": 40,
+    "exact": {
+      "count": 15,
+      "stock": {
+        "time": 8.151408772,
+        "kind": "touch",
+        "team": 0,
+        "player": "home-9",
+        "action": "pass",
+        "position": {
+          "x": -1.325460089,
+          "y": 4.776862756
+        },
+        "speed": 1.191454291,
+        "decisionTick": 163
+      },
+      "trial": {
+        "time": 8.151408776,
+        "kind": "touch",
+        "team": 0,
+        "player": "home-9",
+        "action": "pass",
+        "position": {
+          "x": -1.325460096,
+          "y": 4.776862753
+        },
+        "speed": 1.191454172,
+        "decisionTick": 163
+      }
+    },
+    "actorOrder": {
+      "count": 28,
+      "stock": {
+        "time": 12.422577094,
+        "kind": "touch",
+        "team": 1,
+        "player": "away-6",
+        "action": "chase",
+        "position": {
+          "x": -1.087664728,
+          "y": 9.396754002
+        },
+        "speed": 0.947486103,
+        "decisionTick": 248
+      },
+      "trial": {
+        "time": 12.54565611,
+        "kind": "strike",
+        "team": 1,
+        "player": "away-6",
+        "action": "pass",
+        "position": {
+          "x": -0.986666252,
+          "y": 9.291129047
+        },
+        "speed": 8.666311264,
+        "decisionTick": 250
+      }
+    },
+    "timed": {
+      "touch": {
+        "stock": 15,
+        "trial": 14,
+        "lost": 6,
+        "gained": 5,
+        "firstLoss": {
+          "time": 12.422577094,
+          "kind": "touch",
+          "team": 1,
+          "player": "away-6",
+          "action": "chase",
+          "position": {
+            "x": -1.087664728,
+            "y": 9.396754002
+          },
+          "speed": 0.947486103,
+          "decisionTick": 248
+        },
+        "firstGain": {
+          "time": 13.348269294,
+          "kind": "touch",
+          "team": 1,
+          "player": "away-9",
+          "action": "receive",
+          "position": {
+            "x": -2.462976291,
+            "y": 4.404689422
+          },
+          "speed": 0.448327005,
+          "decisionTick": 266
+        }
+      },
+      "strike": {
+        "stock": 9,
+        "trial": 10,
+        "lost": 3,
+        "gained": 4,
+        "firstLoss": {
+          "time": 13.069732935,
+          "kind": "strike",
+          "team": 1,
+          "player": "away-6",
+          "action": "pass",
+          "position": {
+            "x": -0.861945231,
+            "y": 9.114121082
+          },
+          "speed": 9.268973351,
+          "decisionTick": 261
+        },
+        "firstGain": {
+          "time": 12.54565611,
+          "kind": "strike",
+          "team": 1,
+          "player": "away-6",
+          "action": "pass",
+          "position": {
+            "x": -0.986666252,
+            "y": 9.291129047
+          },
+          "speed": 8.666311264,
+          "decisionTick": 250
+        }
+      },
+      "control": {
+        "stock": 17,
+        "trial": 15,
+        "lost": 6,
+        "gained": 4,
+        "firstLoss": {
+          "time": 12.4,
+          "kind": "control",
+          "player": "away-6",
+          "team": 1,
+          "position": {
+            "x": -1.110322129,
+            "y": 9.400292274
+          }
+        },
+        "firstGain": {
+          "time": 12.525,
+          "kind": "control",
+          "player": "away-6",
+          "team": 1,
+          "position": {
+            "x": -1.004658555,
+            "y": 9.296794057
+          }
+        }
+      }
+    }
+  },
+  "coverage": {
+    "stock": 30,
+    "trial": 26,
+    "commonKeys": 20,
+    "stillQuiet": 21,
+    "comparable": 21,
+    "stockRear": 3,
+    "trialRear": 1
+  },
+  "rear": [
+    {
+      "id": "home-3",
+      "start": 278,
+      "stockRear": true,
+      "available": true,
+      "quiet": false,
+      "common": false,
+      "stockSpeed": 3.473711063,
+      "trialSpeed": 1.920731816,
+      "stockAngle": 98.208607205,
+      "trialAngle": 107.426038959,
+      "action": "cover",
+      "changes": 0,
+      "sameActions": 9,
+      "signedTravelChange": 16.533622044,
+      "stock": {
+        "gate": 1.25,
+        "arrival": 0.333333333,
+        "nearest": 0.037768859,
+        "progress": 4.350707074,
+        "startGap": 0,
+        "censored": false
+      },
+      "trial": {
+        "gate": null,
+        "arrival": null,
+        "nearest": 5.881395147,
+        "progress": -0.234727338,
+        "startGap": 1.251132519,
+        "censored": false
+      },
+      "lost": 5,
+      "gained": 17,
+      "plantChanges": 108,
+      "maxBootShift": 4.704702089,
+      "turns": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "home-4",
+      "start": 277,
+      "stockRear": true,
+      "available": true,
+      "quiet": false,
+      "common": false,
+      "stockSpeed": 3.133261023,
+      "trialSpeed": 2.107703561,
+      "stockAngle": 128.150205537,
+      "trialAngle": 46.062586074,
+      "action": "cover",
+      "changes": 0,
+      "sameActions": 7,
+      "signedTravelChange": 117.184054746,
+      "stock": {
+        "gate": 1.25,
+        "arrival": null,
+        "nearest": 1.616356899,
+        "progress": 3.842587314,
+        "startGap": 0,
+        "censored": false
+      },
+      "trial": {
+        "gate": null,
+        "arrival": null,
+        "nearest": 7.730926321,
+        "progress": 2.23022492,
+        "startGap": 5.774545445,
+        "censored": false
+      },
+      "lost": 0,
+      "gained": 2,
+      "plantChanges": 104,
+      "maxBootShift": 5.87778787,
+      "turns": [
+        0,
+        2
+      ]
+    },
+    {
+      "id": "home-5",
+      "start": 129,
+      "stockRear": true,
+      "available": true,
+      "quiet": true,
+      "common": true,
+      "stockSpeed": 2.959411536,
+      "trialSpeed": 2.959411567,
+      "stockAngle": 164.915610041,
+      "trialAngle": 156.827527717,
+      "action": "cover",
+      "changes": 21,
+      "sameActions": 25,
+      "signedTravelChange": -0.000140595,
+      "stock": {
+        "gate": 1.25,
+        "arrival": null,
+        "nearest": 0.994083475,
+        "progress": 3.736736248,
+        "startGap": 0,
+        "censored": false
+      },
+      "trial": {
+        "gate": 1.25,
+        "arrival": null,
+        "nearest": 1.004651517,
+        "progress": 3.736736328,
+        "startGap": 0,
+        "censored": false
+      },
+      "lost": 0,
+      "gained": 0,
+      "plantChanges": 0,
+      "maxBootShift": 0.300466536,
+      "turns": [
+        2,
+        2
+      ]
+    }
+  ],
+  "lostComparisons": [
+    {
+      "id": "home-5",
+      "start": 267,
+      "stockRear": false,
+      "available": true,
+      "quiet": false,
+      "common": false,
+      "stockSpeed": 3.471747843,
+      "trialSpeed": 1.575389826,
+      "stockAngle": 81.913750507,
+      "trialAngle": 165.045021489
+    },
+    {
+      "id": "home-7",
+      "start": 221,
+      "stockRear": false,
+      "available": true,
+      "quiet": false,
+      "common": false,
+      "stockSpeed": 5.814855108,
+      "trialSpeed": 5.554978576,
+      "stockAngle": 3.844146652,
+      "trialAngle": 3.090399156
+    },
+    {
+      "id": "home-8",
+      "start": 329,
+      "stockRear": false,
+      "available": true,
+      "quiet": false,
+      "common": false,
+      "stockSpeed": 5.721337766,
+      "trialSpeed": 3.280168558,
+      "stockAngle": 10.247190059,
+      "trialAngle": 98.589893234
+    },
+    {
+      "id": "home-11",
+      "start": 310,
+      "stockRear": false,
+      "available": true,
+      "quiet": false,
+      "common": false,
+      "stockSpeed": 5.409542573,
+      "trialSpeed": 4.332661227,
+      "stockAngle": 8.26612441,
+      "trialAngle": 64.923641356
+    },
+    {
+      "id": "away-2",
+      "start": 271,
+      "stockRear": false,
+      "available": true,
+      "quiet": false,
+      "common": false,
+      "stockSpeed": 5.872349804,
+      "trialSpeed": 3.213638406,
+      "stockAngle": 1.870833903,
+      "trialAngle": 38.035520837
+    },
+    {
+      "id": "away-2",
+      "start": 360,
+      "stockRear": false,
+      "available": true,
+      "quiet": false,
+      "common": false,
+      "stockSpeed": 5.866858453,
+      "trialSpeed": 2.656044187,
+      "stockAngle": 4.017138566,
+      "trialAngle": 145.873987084
+    },
+    {
+      "id": "away-3",
+      "start": 266,
+      "stockRear": false,
+      "available": true,
+      "quiet": false,
+      "common": false,
+      "stockSpeed": 5.793604488,
+      "trialSpeed": 2.818345845,
+      "stockAngle": 9.403020797,
+      "trialAngle": 85.641420249
+    }
+  ],
+  "alteredY": 25.019329602
+}

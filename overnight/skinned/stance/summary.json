@@ -1,0 +1,505 @@
+{
+  "recommendation": "Keep as diagnostic only. Reject as a contact-faithful replacement.",
+  "scope": "Two-foot recording, fixed poses, no match, no GPU or browser.",
+  "motion": "487f0f8edeac780e084d9cbee33186f9f301765539ddfce1937a8079e57e6a08",
+  "trace": "f287887efa428c714411d3de2684a0da3f90f58c14b49999d1afd1053fb605cc",
+  "html": "86327e64060e9c818c8a8f39f2ff1aef2c6f0d3138542833109e4f5919ad359d",
+  "clockHz": 120,
+  "groundForce": null,
+  "limits": "Horizontal material chord distances. The 0.01 mm comparison covers 76..96 only.",
+  "warningMss": 130,
+  "swings": {
+    "Right": {
+      "support": "Left",
+      "exitBrakeMss": 158.05335604316681,
+      "launchStep": 24,
+      "poses": {
+        "original": {
+          "fixedAnchor75to106": {
+            "x": 1.3768847467099306,
+            "y": -0.06306194447438676,
+            "heading": -0.07500000298023225
+          },
+          "covered3mm": 32,
+          "commonLowVertices": 8,
+          "bestCommonBoxMm": 96.33381951432094,
+          "full3mmBandTravelMm": [
+            92.71942520842825,
+            101.81387940668425
+          ],
+          "at91to92Mm": 0.5307489215043787,
+          "after92Mm": 89.64713690559059,
+          "numericalFloor": [
+            {
+              "hz": 120,
+              "total": 32,
+              "missing": 11,
+              "start": 76,
+              "end": 96,
+              "chords": 20,
+              "commonVertexChords": 19,
+              "lowerMm": 10.618134142161919,
+              "upperMm": 11.171516215887682
+            },
+            {
+              "hz": 240,
+              "total": 63,
+              "missing": 22,
+              "start": 76,
+              "end": 96,
+              "chords": 40,
+              "commonVertexChords": 40,
+              "lowerMm": 10.662583575880298,
+              "upperMm": 11.128087649576054
+            },
+            {
+              "hz": 480,
+              "total": 125,
+              "missing": 44,
+              "start": 76,
+              "end": 96,
+              "chords": 80,
+              "commonVertexChords": 80,
+              "lowerMm": 10.687032478974482,
+              "upperMm": 11.11045203228292
+            }
+          ],
+          "supportToePeakMm": 80.21572869676461,
+          "supportHeelPeakMm": 83.87397674047058,
+          "supportToeAtImpactMm": 15.088072635355804,
+          "supportHeelAtImpactMm": 3.667846372646941
+        },
+        "stride": {
+          "fixedAnchor75to106": {
+            "x": 1.3768847467099306,
+            "y": -0.06306194447438676,
+            "heading": -0.07500000298023225
+          },
+          "covered3mm": 32,
+          "commonLowVertices": 0,
+          "bestCommonBoxMm": null,
+          "full3mmBandTravelMm": [
+            0.9613988478092287,
+            9.78290385104068
+          ],
+          "at91to92Mm": 0.02642565053738659,
+          "after92Mm": 0.7130074752621962,
+          "numericalFloor": [
+            {
+              "hz": 120,
+              "total": 32,
+              "missing": 11,
+              "start": 76,
+              "end": 96,
+              "chords": 20,
+              "commonVertexChords": 19,
+              "lowerMm": 0.8036538148884256,
+              "upperMm": 0.9923434507331034
+            },
+            {
+              "hz": 240,
+              "total": 63,
+              "missing": 22,
+              "start": 76,
+              "end": 96,
+              "chords": 40,
+              "commonVertexChords": 39,
+              "lowerMm": 0.8151647157148096,
+              "upperMm": 0.9764019437335987
+            },
+            {
+              "hz": 480,
+              "total": 125,
+              "missing": 44,
+              "start": 76,
+              "end": 96,
+              "chords": 80,
+              "commonVertexChords": 79,
+              "lowerMm": 0.8169445794188951,
+              "upperMm": 0.9741031211299462
+            }
+          ],
+          "supportToePeakMm": 0.8675732471842086,
+          "supportHeelPeakMm": 1.0474964789647858,
+          "supportToeAtImpactMm": 0.0595059016619849,
+          "supportHeelAtImpactMm": 0.05053328933678681
+        }
+      },
+      "events": [
+        {
+          "case": "near",
+          "step": 82.21231368665688,
+          "seconds": 0.685102614055474,
+          "signedSkinGapMm": {
+            "original": 3.7409820727995897,
+            "stride": 3.7409820727995897
+          },
+          "part": "toe",
+          "physicalSide": "Right",
+          "centreM": [
+            1.3080000320317196,
+            0.11,
+            0.23
+          ],
+          "sphereGapMm": -0.005150451366696396
+        },
+        {
+          "case": "near",
+          "step": 83,
+          "seconds": 0.6916666666666667,
+          "signedSkinGapMm": {
+            "original": -12.769876197485111,
+            "stride": -12.769876197485111
+          },
+          "part": "toe",
+          "physicalSide": "Right",
+          "centreM": [
+            1.351990874439822,
+            0.13473409176462864,
+            0.23992647590661315
+          ],
+          "sphereGapMm": -26.662302090916906
+        },
+        {
+          "case": "reference",
+          "step": 91.5293844997349,
+          "seconds": 0.7627448708311242,
+          "signedSkinGapMm": {
+            "original": -2.4863083747627828,
+            "stride": -2.4863083747627828
+          },
+          "part": "toe",
+          "physicalSide": "Right",
+          "centreM": [
+            2.1215780429049667,
+            0.11,
+            0.23
+          ],
+          "sphereGapMm": -0.009072792443214073
+        },
+        {
+          "case": "wide",
+          "step": 92.77405860495318,
+          "seconds": 0.7731171550412765,
+          "signedSkinGapMm": {
+            "original": 824.51291192794,
+            "stride": 824.51291192794
+          },
+          "part": "toe",
+          "physicalSide": "Right",
+          "centreM": [
+            2.097170730808201,
+            0.11,
+            1.23
+          ],
+          "sphereGapMm": 823.3733093004804
+        },
+        {
+          "case": "inside",
+          "step": 93.70520166146252,
+          "seconds": 0.7808766805121877,
+          "signedSkinGapMm": {
+            "original": 1.3723254942886038,
+            "stride": 1.3723254942886038
+          },
+          "part": "heel",
+          "physicalSide": "Right",
+          "centreM": [
+            2.085899631911972,
+            0.11,
+            0.0573033938383169
+          ],
+          "sphereGapMm": -0.005276438548938722
+        },
+        {
+          "case": "otherLane",
+          "step": 111.71229444657311,
+          "seconds": 0.930935787054776,
+          "signedSkinGapMm": {
+            "original": -11.024319600011683,
+            "stride": 10.45819230451063
+          },
+          "part": "toe",
+          "physicalSide": "Left",
+          "centreM": [
+            1.7402145884428433,
+            0.11,
+            -0.23
+          ],
+          "sphereGapMm": -0.00356510623854972
+        },
+        {
+          "case": "far",
+          "step": 118.58061977071269,
+          "seconds": 0.9881718314226057,
+          "signedSkinGapMm": {
+            "original": 3.11472417689955,
+            "stride": 3.11472417689955
+          },
+          "part": "toe",
+          "physicalSide": "Right",
+          "centreM": [
+            2.6174248903542856,
+            0.11,
+            0.23
+          ],
+          "sphereGapMm": -0.0035033795626124298
+        }
+      ]
+    },
+    "Left": {
+      "support": "Right",
+      "exitBrakeMss": 159.42047857798087,
+      "launchStep": 24,
+      "poses": {
+        "original": {
+          "fixedAnchor75to106": {
+            "x": 1.3769001070369473,
+            "y": 0.06304691347380927,
+            "heading": 0.07500000298023225
+          },
+          "covered3mm": 32,
+          "commonLowVertices": 8,
+          "bestCommonBoxMm": 96.82712534398385,
+          "full3mmBandTravelMm": [
+            93.1318616388992,
+            102.19371612674047
+          ],
+          "at91to92Mm": 0.5803622392444239,
+          "after92Mm": 89.84649562002019,
+          "numericalFloor": [
+            {
+              "hz": 120,
+              "total": 32,
+              "missing": 11,
+              "start": 76,
+              "end": 96,
+              "chords": 20,
+              "commonVertexChords": 19,
+              "lowerMm": 11.114082400634068,
+              "upperMm": 11.604981214176105
+            },
+            {
+              "hz": 240,
+              "total": 63,
+              "missing": 22,
+              "start": 76,
+              "end": 96,
+              "chords": 40,
+              "commonVertexChords": 40,
+              "lowerMm": 11.14498616318805,
+              "upperMm": 11.566192193639795
+            },
+            {
+              "hz": 480,
+              "total": 125,
+              "missing": 44,
+              "start": 76,
+              "end": 96,
+              "chords": 80,
+              "commonVertexChords": 80,
+              "lowerMm": 11.166267027832944,
+              "upperMm": 11.552000327250987
+            }
+          ],
+          "supportToePeakMm": 80.47564292204149,
+          "supportHeelPeakMm": 84.20558244601554,
+          "supportToeAtImpactMm": 15.081097115873604,
+          "supportHeelAtImpactMm": 3.8096657425420526
+        },
+        "stride": {
+          "fixedAnchor75to106": {
+            "x": 1.3769001070369473,
+            "y": 0.06304691347380927,
+            "heading": 0.07500000298023225
+          },
+          "covered3mm": 32,
+          "commonLowVertices": 0,
+          "bestCommonBoxMm": null,
+          "full3mmBandTravelMm": [
+            0.8595878422484552,
+            9.834445493556943
+          ],
+          "at91to92Mm": 0.008318659070914888,
+          "after92Mm": 0.6985058552384716,
+          "numericalFloor": [
+            {
+              "hz": 120,
+              "total": 32,
+              "missing": 11,
+              "start": 76,
+              "end": 96,
+              "chords": 20,
+              "commonVertexChords": 19,
+              "lowerMm": 0.5953749143068507,
+              "upperMm": 0.7588003623964743
+            },
+            {
+              "hz": 240,
+              "total": 63,
+              "missing": 22,
+              "start": 76,
+              "end": 96,
+              "chords": 40,
+              "commonVertexChords": 39,
+              "lowerMm": 0.5985710730650975,
+              "upperMm": 0.7416108162146058
+            },
+            {
+              "hz": 480,
+              "total": 125,
+              "missing": 44,
+              "start": 76,
+              "end": 96,
+              "chords": 80,
+              "commonVertexChords": 79,
+              "lowerMm": 0.6013486077320433,
+              "upperMm": 0.7412975435454924
+            }
+          ],
+          "supportToePeakMm": 0.9397917729777194,
+          "supportHeelPeakMm": 1.096048498522478,
+          "supportToeAtImpactMm": 0.08796452020260985,
+          "supportHeelAtImpactMm": 0.03210764409659487
+        }
+      },
+      "events": [
+        {
+          "case": "near",
+          "step": 82.21231368665688,
+          "seconds": 0.685102614055474,
+          "signedSkinGapMm": {
+            "original": 3.74098207279952,
+            "stride": 3.74098207279952
+          },
+          "part": "toe",
+          "physicalSide": "Left",
+          "centreM": [
+            1.3080000320317196,
+            0.11,
+            -0.23
+          ],
+          "sphereGapMm": -0.005150451366696396
+        },
+        {
+          "case": "near",
+          "step": 83,
+          "seconds": 0.6916666666666667,
+          "signedSkinGapMm": {
+            "original": -12.776873256621663,
+            "stride": -12.776873256621663
+          },
+          "part": "toe",
+          "physicalSide": "Left",
+          "centreM": [
+            1.351990874439822,
+            0.13473409176462864,
+            -0.23992647590661315
+          ],
+          "sphereGapMm": -26.662302090916906
+        },
+        {
+          "case": "reference",
+          "step": 91.5293844997349,
+          "seconds": 0.7627448708311242,
+          "signedSkinGapMm": {
+            "original": -2.4863083081429203,
+            "stride": -2.4863083081429203
+          },
+          "part": "toe",
+          "physicalSide": "Left",
+          "centreM": [
+            2.1215780429049667,
+            0.11,
+            -0.23
+          ],
+          "sphereGapMm": -0.009072792443214073
+        },
+        {
+          "case": "wide",
+          "step": 92.77405860495318,
+          "seconds": 0.7731171550412765,
+          "signedSkinGapMm": {
+            "original": 824.5129119264122,
+            "stride": 824.5129119264122
+          },
+          "part": "toe",
+          "physicalSide": "Left",
+          "centreM": [
+            2.097170730808201,
+            0.11,
+            -1.23
+          ],
+          "sphereGapMm": 823.3733093004804
+        },
+        {
+          "case": "inside",
+          "step": 93.70520166146252,
+          "seconds": 0.7808766805121877,
+          "signedSkinGapMm": {
+            "original": 1.3723254942887841,
+            "stride": 1.3723254942887841
+          },
+          "part": "heel",
+          "physicalSide": "Left",
+          "centreM": [
+            2.085899631911972,
+            0.11,
+            -0.0573033938383169
+          ],
+          "sphereGapMm": -0.005276438548938722
+        },
+        {
+          "case": "otherLane",
+          "step": 111.71034812435529,
+          "seconds": 0.9309195677029608,
+          "signedSkinGapMm": {
+            "original": -10.708533358182004,
+            "stride": 10.34330806726183
+          },
+          "part": "toe",
+          "physicalSide": "Right",
+          "centreM": [
+            1.7402498863730491,
+            0.11,
+            0.23
+          ],
+          "sphereGapMm": -0.0035454081757299583
+        },
+        {
+          "case": "far",
+          "step": 118.58395792861606,
+          "seconds": 0.9881996494051338,
+          "signedSkinGapMm": {
+            "original": 3.015590455428013,
+            "stride": 3.015590455428013
+          },
+          "part": "toe",
+          "physicalSide": "Left",
+          "centreM": [
+            2.617366072886437,
+            0.11,
+            -0.23
+          ],
+          "sphereGapMm": -0.003555048675711603
+        }
+      ]
+    }
+  },
+  "pressure": {
+    "digest": "74b32fff02e2b3fde226c852fcf8742f5da9a67343d8fcbfb0a9dc02f812c67f",
+    "clips": 16,
+    "uniquePaths": 18,
+    "affected": 10,
+    "clipped": 1,
+    "measurements": 980,
+    "impulses": 22,
+    "existingPositiveGaps": 11,
+    "excluded": 2,
+    "coverage": [
+      290,
+      294
+    ],
+    "outOf": 294
+  }
+}

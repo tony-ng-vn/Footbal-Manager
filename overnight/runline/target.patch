@@ -1,0 +1,96 @@
+diff --git a/research/phase1/runline/target.ts b/research/phase1/runline/target.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..c92833aafe7f61b5c5a25f17754abfab5af4dd6b
+--- /dev/null
++++ b/research/phase1/runline/target.ts
+@@ -0,0 +1,66 @@
++import { OFFSET } from '../../../src/possession.ts'
++import { approachTime, contactDistance, type Belief, type Pitch, type Point } from '../../../src/small-match/model.ts'
++import { arrival, receptionTime } from '../../../src/small-match/perception/reach.ts'
++import { roll } from '../../../src/small-match/perception/sight.ts'
++import { intercept, pursuitSeconds } from '../../../src/small-match/player.ts'
++
++export type Rule = 'clock' | 'boot' | 'both' | 'run' | 'moving' | 'lane' | 'step'
++export type Proposal = { reason: string, seconds?: number, target?: Point, rival?: string, margin?: number, step?: number }
++const reach = OFFSET + contactDistance
++
++// Invert the shared observable forecast, not the engine's hidden turf/spin state.
++// A stopped ball at or before the intended crossing is not a later moving pass.
++function crossing(ball: NonNullable<Belief['ball']>, ux: number, uy: number, gap: number) {
++  const short = (p: Point) => (p.x - ball.x) * ux + (p.y - ball.y) * uy <= gap
++  let lo = 0, hi = pursuitSeconds
++  const end = roll(ball, hi)
++  if (short(end)) return end.vx || end.vy ? 'horizon' : 'short'
++  for (let i = 0; i < 32; i++) {
++    const t = (lo + hi) / 2
++    if (short(roll(ball, t))) lo = t
++    else hi = t
++  }
++  return hi
++}
++
++// Invoked only after the ordinary settle decision. A decline keeps its original step.
++export function propose(rule: Rule, { self, ball, others }: Belief, pitch: Pitch, meeting: Point): Proposal {
++  if (!ball || ball.age || self.keeper) return { reason: 'unavailable' }
++  const speed = Math.hypot(ball.vx, ball.vy)
++  if (!speed) return { reason: 'stationary' }
++  const ux = ball.vx / speed, uy = ball.vy / speed
++  const gap = (self.x - ball.x) * ux + (self.y - ball.y) * uy - reach
++  if (gap <= 0) return { reason: 'past' }
++  // A gap of v * approachTime requests v from the existing motor. Keep
++  // lateral alignment with the pass, without inventing a new run from rest.
++  const checkLane = rule === 'lane' || rule === 'step'
++  const continuing = rule === 'moving' || checkLane
++  const step = rule === 'run' || continuing ? Math.max(0, self.vx * ux + self.vy * uy) * approachTime : 0
++  if (continuing && !step) return { reason: 'checking' }
++  const clock = rule === 'boot' ? receptionTime({ ...self, vx: 0, vy: 0 }, ball, speed)
++    : crossing(ball, ux, uy, gap + step)
++  if (typeof clock === 'string') return { reason: clock }
++  const point = rule === 'boot' ? meeting : roll(ball, clock)
++  const offset = rule === 'clock' ? .5 : reach
++  const target = { x: point.x + ux * offset, y: point.y + uy * offset }
++  if ([point, target].some(p => Math.abs(p.x) >= pitch.length / 2 || Math.abs(p.y) >= pitch.width / 2))
++    return { reason: 'line', seconds: clock }
++  // The body, not just the tip of a boot, must be able to reach this destination.
++  const body = arrival(self, target, 0)
++  if (body > clock) return { reason: 'reach', seconds: clock }
++  if (rule === 'step' && body > approachTime) return { reason: 'stride', seconds: clock }
++  let margin = Infinity, rival: string | undefined
++  for (const p of others) {
++    if (p.team === self.team) continue
++    const spare = arrival(p, point) - (clock + approachTime + p.age)
++    if (spare < margin) { margin = spare; rival = p.id }
++  }
++  if (margin <= 0 || !rival) return { reason: 'pressure', seconds: clock, margin, rival }
++  if (checkLane) for (const p of others) {
++    if (p.team === self.team) continue
++    const race = intercept(p, ball, pitch)
++    if (!race.exitsFirst && race.time <= clock + p.age)
++      return { reason: 'lane-risk', seconds: clock, margin: race.time - clock - p.age, rival: p.id }
++  }
++  return { reason: rule, target, seconds: clock, margin, rival, step }
++}
+diff --git a/src/small-match/player.ts b/src/small-match/player.ts
+index dac602e24c05ca11d50184d237cddc87163534e4..638c43df5ad3308ec3bba2138d9dacd28d15a2de 100644
+--- a/src/small-match/player.ts
++++ b/src/small-match/player.ts
+@@ -32,6 +32,7 @@ export function playerMemory(): Memory {
+ 
+ export type Choices = {
+   // Evaluate options from a private belief. Preferences change the ranking, never the contact.
++  waitTarget?: (belief: Belief, field: Pitch, meeting: Point) => Point | undefined
+   value?: (belief: Belief, option: Kick, facts: {
+     base: number, metres: number, arrival: Point, seconds: number, receiver?: Seen
+   }) => number
+@@ -395,8 +396,10 @@ export function makeBrain(support: Support, options: Options = {}) {
+         if (speed > 1.5 && incoming > .5 * speed) {
+           const course = atan2(ball.vy, ball.vx)
+           const room = options.timedRoutes && !me.exitsFirst ? settle(belief, ball, field, speed) : undefined
++          // Only a player already waiting can request an alternative body position.
++          const target = room && options.waitTarget?.(belief, field, room)
+           return { action: 'receive', facing: receiveFacing(self, ball, speed, course),
+-            target: inside(shift(room ?? me.point, course, .5), field, 0), swing: 0,
++            target: inside(target ?? shift(room ?? me.point, course, .5), field, 0), swing: 0,
+             reason: room ? 'Let the ball come closer before the nearest opponent can challenge.'
+               : `Line up my foot with the incoming ball, about ${me.time.toFixed(1)} s away.` }
+         }

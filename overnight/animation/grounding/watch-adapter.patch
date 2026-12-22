@@ -1,0 +1,22 @@
+diff --git a/research/phase1/integration/screen.ts b/research/phase1/integration/screen.ts
+--- a/research/phase1/integration/screen.ts
++++ b/research/phase1/integration/screen.ts
+@@ -1,5 +1,6 @@
+ import { Vector3 } from 'three'
+ import { matchPlayers, skyAndRed } from '../../../src/body/match.ts'
++import { requestsBrace } from '../../../src/body/preparation.ts'
+ import { Archive } from '../../../src/eleven/recording.ts'
+ import type { Fixture } from '../../../src/eleven/match.ts'
+ import { ballOrientation } from '../../../src/eleven-view/ball.ts'
+@@ -81,7 +82,10 @@
+   const { renderer, world, ball } = stage(canvas, { ...fullPitch, ...config.pitch }, cast.group)
+   ball.name = 'Match ball'
+   const orient = rotation(replay)
+-  cast.prepare(replay.frames, false, { events: replay.events, radius: displayRadius })
++  const frames = replay.frames.map((frame, tick) => ({
++    ...frame, preparing: replay.requests[tick].map(requestsBrace),
++  }))
++  cast.prepare(frames, false, { events: replay.events, radius: displayRadius })
+   let shot: ReturnType<typeof follow> | undefined
+   let subject: string | undefined, width = 0, height = 0
+   let focus: Passage | undefined

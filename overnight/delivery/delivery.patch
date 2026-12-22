@@ -1,0 +1,1840 @@
+diff --git a/research/phase1/delivery/README.md b/research/phase1/delivery/README.md
+new file mode 100644
+index 0000000..8e6f8cf
+--- /dev/null
++++ b/research/phase1/delivery/README.md
+@@ -0,0 +1,153 @@
++# Does the next team keep the ball?
++
++This local 11v11 evaluation is pinned to fa0d8af952a83b95c6d4e3617247448be6d6aa90.
++It contains no controller, physics change or candidate patch.
++The input package supplies two frozen patches, the earlier screen and a prospective manifest.
++Use Node 24.13.0, Python 3, Git and tar from the reviewed repository root.
++No build, installation or browser is needed.
++
++## Check a counterexample in seconds
++
++In the Phase 1 exchange, set P to the folder containing slot.py, receipts, turf, reach and delivery.
++The supplied node and run wrappers in delivery enforce one low-priority CPU admission.
++Give every run a new output directory.
++Existing observations are read-only.
++
++```sh
++D="$P/delivery"
++R=research/phase1/delivery
++"$D/node" "$R/case.mjs" "$D/openings/2204-stock-plus-both.json.gz" 13
++"$D/node" "$R/case.mjs" "$D/challenge-1/9865201-low-minus-both.json.gz" fork
++"$D/run" python3 "$R/recount.py" --manifest "$D/confirmation.json" "$D"/final-[0-3]
++"$D/node" "$R/report.mjs" "$D"/final-[0-3]
++```
++
++Event 13 is a real pass, a defender's graze and a teammate's next pass.
++The fork compares two executed choices for one player from a verified identical prefix.
++Omit the source directory to read recorded evidence only.
++For re-simulation append the exported arms path to either case command after the setup below.
++
++## Reproduce under a separate admitted budget
++
++Use a fresh ignored scratch folder under this checkout.
++Keep the engine and evidence independent of its uncommitted files.
++The exporter checks HEAD and both SHA-256 hashes, uses four independent copies of the same Git archive and checks reverse application.
++Only the runtime, package type and the required original turf test need exporting.
++Candidate files live exclusively in these copies.
++Never run the two patches on the evaluation checkout itself.
++
++```sh
++S=artifacts/delivery-reproduction
++mkdir -p "$S"
++A="$S/arms"
++"$D/node" "$R/export.mjs" "$A" "$P/turf/validation/turf.patch" "$P/reach/interpolation/reach.patch"
++DELIVERY_ARMS="$A" "$D/node" --test --test-isolation=none --test-concurrency=1 "$R"/*.test.mjs
++"$D/node" "$R/openings.mjs" "$A" "$S/openings" "$P/receipts/ground-reach-01"
++"$D/node" "$R/examples.mjs" "$S/openings"
++"$D/node" "$R/replay.mjs" "$A" "$S/openings" "$S/paired"
++"$D/node" "$R/run.mjs" "$A" "$S/forks" history "$S/paired"
++"$D/node" "$R/run.mjs" "$A" "$S/stock" stock
++"$D/node" "$R/run.mjs" "$A" "$S/c0" challenge 9865200
++"$D/node" "$R/run.mjs" "$A" "$S/c1" challenge 9865201
++"$D/node" "$R/report.mjs" "$S/stock" "$S/c0" "$S/c1"
++```
++
++Each line is a separate serial job.
++Do not loop on denied admission.
++To resume an interrupted confirmation batch, the optional argument after the batch number is a SHA-256 list of the completed files.
++The harness checks the saved digests, verifies the fixture identity and never overwrites these observations.
++The original allowance may already be spent.
++A replay of the supplied manifest is a reproduction and cannot be fresh confirmation for another decision.
++Use a new approved reservation for any altered evaluation.
++Keep the manifest and analysis fixed across all four jobs.
++
++```sh
++M="$D/confirmation.json"
++"$D/node" "$R/run.mjs" "$A" "$S/final-0" confirm "$M" 0
++"$D/node" "$R/run.mjs" "$A" "$S/final-1" confirm "$M" 1
++"$D/node" "$R/run.mjs" "$A" "$S/final-2" confirm "$M" 2
++"$D/node" "$R/run.mjs" "$A" "$S/final-3" confirm "$M" 3
++"$D/run" python3 "$R/recount.py" --manifest "$M" "$S"/final-[0-3]
++"$D/node" "$R/report.mjs" "$S"/final-[0-3]
++```
++
++Without the exchange wrappers, use your environment's approved single-core launcher with node --single-threaded --v8-pool-size=1 and python3 -B.
++Do not bypass a required limiter.
++
++## How to read a tape
++
++Each immutable gzip file is JSON for one seed, opponent, home attack direction and arm.
++The arms are reference, turf, forecast and both.
++The stock opponent uses the original intensity plan.
++Low changes only the opposing press to 0.35 and line to -3 m.
++Equal gives the other side the home plan and keeps its own player profiles.
++A minus sign in the direction field means the home team attacks toward negative x.
++Both plans and both teams use the intervention.
++Changing ends and changing opponent are repeated conditions on one seed.
++
++- events contains all ordered engine events, including passive touches and controls.
++  Indices start at zero.
++  Time is absolute seconds, position is metres and speed is the recorded outgoing ball speed in m/s.
++  Requested is the commanded swing speed in m/s.
++  ChosenAt is the original decision tick, which can precede the 20 Hz decisionTick in force at impact.
++  After is the next frame's ball and may include subsequent contacts.
++  Path records the still untouched ball every five decision ticks from that frame through four seconds as [tick, x, y, z].
++  An empty path means another event intervened before the next frame.
++  Nearest is the opposing body distance at that next frame, up to 50 ms later.
++- rows contains every pass strike through the cutoff including restarts.
++  Rows refer to the event array for foot, settled, power, act and signal.
++  These independently track first contact, the engine's 0.2 s proximity diagnostic, any powered strike, the next positive commanded pass/carry/shot strike, and the earlier of the control or commanded strike.
++  Legacy uses the earlier of control or any powered strike.
++  A passive contact with a pass request never establishes completion.
++  Equal times within 1e-9 s are treated together.
++  A whistle ends attribution, a full window without evidence is unknown and a short recording is censored.
++  A first-time pass can close one attempt and start the next.
++- loss means an opposing next commanded action or an opponent restart award before that action, excluding goals.
++  A regained interception is a separate event.
++  Complete requires another teammate's next commanded strike without an opponent or the passer previously settling it.
++  Clean additionally requires only the receiver's intervening touches.
++  Signed metres use the beginning of that player's last exclusive sequence of touches, excluding later carrying.
++  A relay is such a delivery of at most 13 m followed by a pass.
++  Linked requires the second in-window pass to complete too.
++  Open requires over 4 m of sampled separation.
++  Wide also requires the outer half of one flank, at least 17 m from the centre line in y.
++  Visits count new spells of control or commanded strikes within 20 m of the opposing goal centre.
++- choices records fresh commitments with both native selectors priced on the same private belief, run estimates and live preference function.
++  Before and after always mean original and revised forecast at fixed turf.
++  Digest identifies the private input, not a link across diverged games.
++  Request and strike are the first positive swing tick and first strike event index for that choice, including follow-up.
++  FurtherStrikes records any additional actual strikes by the player still using that choice.
++  Each pass strike counts separately, even when the player did not choose a new target.
++  WithinMinute counts only actual in-minute releases.
++  The optional switches show [meeting point, utility, danger, seconds] for changed winning pass routes.
++  A moved meeting differs by over one micrometre.
++  The 13 m short-choice split uses believed ball to aim.
++  A separate exact-speed dry square strike and turf roll measure ideal feasibility.
++  OldLate and newLate count priced meetings where the ball stops short or the projected runner plus 0.2 s would arrive too late.
++  Actual motion, hidden positions and outcomes never feed either selector.
++- fork exists only in the separate historical and challenge replays.
++  A synchronous in-memory hook exposes the original private selector and observations in each isolated module.
++  The live replay always issues its own choice.
++  A separate fresh replay substitutes just the first eligible alternative with eight seconds left, no restart or residual swing.
++  Both continuations start at kickoff and must match through the chosen tick excluding only that player's new intent.
++  The selected action must be the first commanded strike within two seconds by that player with that exact chosenAt.
++  A different commitment is a miss even if the actor happens to be the same.
++  The fork sequence uses indexOffset for original event indices.
++  No fork can change a recorded free-running minute.
++
++## Decision
++
++See the frozen PROTOCOL.md and SIZE.md in the exchange.
++The 30-second historical selector has a different clock from the four-second outcome window.
++One-minute estimates have six seconds of follow-up for late passes.
++Read panels by opponent, team 0, team 1 or all, then primary, short (2 s), long (6 s), live (open-play releases), plus or minus.
++Counts are totals.
++Contrasts are first arm minus second, or both minus turf minus forecast plus reference for interaction.
++Rate differences use all releases in percentage points.
++Distances, attempts, relays, visits and shots are per minute.
++The approximate 95 percent interval uses a delete-one-seed jackknife and a two-sided Student t multiplier.
++Omit gives the range of estimates with one seed removed.
++LossBounds assigns every unresolved attempt to adverse and favourable extremes separately.
++These bounds do not include sampling uncertainty.
++Check the actual ordered events before interpreting a sign.
++The Python recount independently verifies the principal times, losses, completions, progression and release denominator from the tapes.
+diff --git a/research/phase1/delivery/case.mjs b/research/phase1/delivery/case.mjs
+new file mode 100644
+index 0000000..9406dca
+--- /dev/null
++++ b/research/phase1/delivery/case.mjs
+@@ -0,0 +1,31 @@
++// One saved row by its event index. Supply the exported arms directory as
++// a third argument to re-simulate this fixture before inspecting the path.
++import assert from 'node:assert/strict'
++import { read, moduleAt, play, sha } from './tape.mjs'
++import { score } from './outcomes.mjs'
++import { load } from './choices.mjs'
++import { linked } from './matched.mjs'
++import { fork } from './fork.mjs'
++
++const [file, index, root] = process.argv.slice(2)
++const tape = read(file)
++const { seed, arm, direction, opponent, seconds } = tape
++const spec = { seed, arm, direction, opponent, seconds }
++if (index === 'fork') {
++  assert(tape.fork?.choice, 'No eligible decision here')
++  if (root) assert.equal(sha(fork(await load(root), tape)), sha(tape.fork))
++  console.log(JSON.stringify({ ...spec, ...tape.fork }, null, 2))
++} else {
++  const row = score(tape).find(r => r.index === Number(index))
++  assert(row, 'Choose an event index containing a pass strike')
++  if (root) {
++    const engine = await import(moduleAt(root, arm, 'eleven/match.ts'))
++    const repeat = play(engine, spec, { audit: !!tape.frameHash })
++    for (const field of ['opening', 'minute', 'entire', 'frameHash', 'events', 'changes', 'hits'])
++      assert.equal(sha(repeat[field] ?? null), sha(tape[field] ?? null), field)
++  }
++  const end = Math.min(row.time + 4, row.act.time ?? Infinity, row.stop?.time ?? Infinity)
++  const sequence = tape.events.filter(e => e.time >= row.time - 1e-9 && e.time <= end + 1e-9)
++  const choice = tape.choices?.find(c => linked(c, row.index))
++  console.log(JSON.stringify({ ...spec, row, choice, sequence }, null, 2))
++}
+diff --git a/research/phase1/delivery/choices.mjs b/research/phase1/delivery/choices.mjs
+new file mode 100644
+index 0000000..ac50f15
+--- /dev/null
++++ b/research/phase1/delivery/choices.mjs
+@@ -0,0 +1,184 @@
++// In-memory taps for the pinned revision. Keep all exported sources intact.
++// Only the separate fork experiment may replace one deliberation. Ordinary
++// replays and both shadow calls return their own native choice unchanged.
++import assert from 'node:assert/strict'
++import { registerHooks } from 'node:module'
++import { readFileSync, realpathSync } from 'node:fs'
++import { arms, moduleAt, sha } from './tape.mjs'
++
++const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
++const key = k => [k.action, k.aim.x, k.aim.y, k.swing, k.to ?? ''].join('/')
++const cache = new Map()
++
++function observe(source) {
++  const edit = (anchor, replacement) => {
++    assert.equal(source.split(anchor).length, 2, 'Unexpected selector version at ' + anchor)
++    source = source.replace(anchor, replacement)
++  }
++  // Observe the option before the guard as well as after pricing, so a
++  // declined runner remains visible in the common denominator.
++  const meeting = 'const end = runner ? meetingPoint(start, kick.aim, kick.swing, runner) : kick.aim'
++  edit(meeting, meeting + '\n    options.seeRoute?.({ kick, receiver, runner, start, end, delay })')
++  const utility = 'const utility = benefit - cost - 5 * risk'
++  edit(utility, utility + '\n    options.seePrice?.(kick, utility, risk)')
++  const choice = 'const kick = chooseKick(belief, ball, options, runs)'
++  edit(choice, 'const native = chooseKick(belief, ball, options, runs)\n' +
++    '        const kick = inspectChoice?.(native, belief, ball, options, runs) ?? native')
++  return source + '\nlet inspectChoice\nexport { chooseKick }\n' +
++    'export function setInspector(fn) { inspectChoice = fn }\n'
++}
++
++export async function load(directory) {
++  const root = realpathSync(directory)
++  if (cache.has(root)) return cache.get(root)
++  const players = new Set(arms.map(a => moduleAt(root, a, 'small-match/player.ts')))
++  const hook = registerHooks({
++    load(url, context, next) {
++      if (!players.has(url)) return next(url, context)
++      return { shortCircuit: true, format: 'module-typescript', source: observe(readFileSync(new URL(url), 'utf8')) }
++    }
++  })
++  const api = {}
++  try {
++    for (const arm of arms) {
++      const path = file => moduleAt(root, arm, file)
++      const player = await import(path('small-match/player.ts'))
++      assert.equal(typeof player.setInspector, 'function', 'Load the inspector before importing any fixture')
++      const { strike } = await import(path('physics/strike.ts'))
++      const { advance } = await import(path('small-match/turf.ts'))
++      const { DT } = await import(path('physics/types.ts'))
++      api[arm] = { ...player, ...await import(path('small-match/perception/reach.ts')),
++        ...await import(path('eleven/match.ts')), sight: path('small-match/perception/sight.ts'),
++        measure: square(strike, advance, DT) }
++    }
++  } finally { hook.deregister() }
++  cache.set(root, api)
++  return api
++}
++
++// A diagnostic after selection. Use the actual requested swing, without
++// interpolation, on a separate stationary ball. Never use this as the
++// outcome of a moving delivery or as input to the value function.
++function square(strike, advance, dt) {
++  const zero = () => ({ x: 0, y: 0, z: 0 })
++  const env = { wind: zero(), surface: 'dry' }
++  let firm
++  return speed => {
++    if (speed === 11 && firm) return firm
++    const ball = { position: zero(), velocity: zero(), spin: zero() }
++    assert(strike(ball, { speed, side: 0, height: 0, azimuth: 0, elevation: 0 }))
++    const x = [0]
++    while (ball.velocity.x > 0) {
++      advance(ball, env)
++      x.push(ball.position.x)
++      assert(x.length < 2000)
++    }
++    const time = d => {
++      if (d > x.at(-1)) return null
++      const i = x.findIndex(m => m >= d)
++      return i * dt
++    }
++    if (speed === 11) firm = time
++    return time
++  }
++}
++
++function price(api, view, ball, options, runs) {
++  const routes = new Map(), passes = new Map()
++  const selected = api.chooseKick(view, ball, { ...options,
++    seeRoute(r) {
++      routes.set(r.kick, r)
++      if (r.receiver) passes.set(r.receiver.id, r)
++    },
++    seePrice(kick, utility, risk) {
++      assert(Number.isFinite(utility) && Number.isFinite(risk))
++      Object.assign(routes.get(kick), { utility, risk })
++    }
++  }, runs)
++  const route = routes.get(selected)
++  if (route) assert(Number.isFinite(route.utility))
++  return { selected, passes, route }
++}
++
++function describe(api, route, selected, ball) {
++  const { action, aim, swing } = selected
++  const summary = { action, aim, swing, length: distance(ball, aim) }
++  if (!route) return { ...summary, fallback: true }
++  const { start, end, receiver, runner, delay, risk, utility } = route
++  if (!receiver) return { ...summary, utility, risk }
++  const metres = distance(start, end)
++  const measured = api.measure(swing)(metres)
++  return { ...summary, to: receiver.id, age: receiver.age, start: { x: start.x, y: start.y },
++    delay, risk, utility, meet: end, eta: api.passTime(metres, swing), measured,
++    ready: .2 + api.arrival(runner, end), direct: api.passTime(distance(start, aim), swing) ?? null }
++}
++
++// Pairs are local to a single actual decision. The same private view,
++// previous run estimates, pitch, preferences and scoring closure are used.
++// No position from the event tape or opponent state enters this function.
++export function compare(api, arm, native, view, ball, options, runs, swap) {
++  const ground = arm === 'turf' || arm === 'both'
++  const before = api[ground ? 'turf' : 'reference']
++  const after = api[ground ? 'both' : 'forecast']
++  const old = price(before, view, ball, options, runs)
++  const revised = price(after, view, ball, options, runs)
++  const usesForecast = api[arm] === after
++  assert.deepEqual((usesForecast ? revised : old).selected, native)
++  assert.equal(old.passes.size, revised.passes.size)
++  const row = { tick: view.tick, player: view.self.id, team: view.self.team, restart: !!view.restart,
++    digest: sha([view, [...runs ?? []], options.lead, options.homeDirection]),
++    before: describe(before, old.route, old.selected, ball),
++    after: describe(after, revised.route, revised.selected, ball),
++    passOptions: old.passes.size, shortOptions: 0, declined: 0, shortDeclined: 0,
++    moved: 0, shortMoved: 0, cameShort: 0, oldImpossible: 0, newImpossible: 0,
++    oldLate: 0, newLate: 0, directDeclined: 0, oldHits: 0, newHits: 0, reachable: 0 }
++  row.changed = key(row.before) !== key(row.after)
++  for (const [id, a] of old.passes) {
++    const b = revised.passes.get(id)
++    assert.deepEqual(a.kick, b.kick)
++    assert.deepEqual(a.start, b.start)
++    assert.deepEqual(a.runner, b.runner)
++    const short = distance(ball, a.kick.aim) <= 13
++    if (short) row.shortOptions++
++    const { aim, swing } = a.kick
++    const measured = before.measure(swing)
++    const length = distance(a.start, aim)
++    const crossing = measured(length)
++    const oldTime = before.passTime(length, swing), newTime = after.passTime(length, swing)
++    if (crossing === null) {
++      if (oldTime !== undefined) row.oldImpossible++
++      if (newTime !== undefined) row.newImpossible++
++    } else {
++      row.reachable++
++      if (Math.abs(oldTime - crossing) <= .25) row.oldHits++
++      if (Math.abs(newTime - crossing) <= .25) row.newHits++
++    }
++    if (newTime === undefined) row.directDeclined++
++    if (b.utility === undefined) {
++      row.declined++
++      if (short) row.shortDeclined++
++    } else {
++      if (newTime === undefined) row.cameShort++
++      if (distance(a.end, b.end) > 1e-6) {
++        row.moved++
++        if (short) row.shortMoved++
++      }
++    }
++    const late = r => {
++      if (!r.end) return false
++      const time = measured(distance(r.start, r.end))
++      return time === null || .2 + before.arrival(r.runner, r.end) > time + 1e-9
++    }
++    if (late(a)) row.oldLate++
++    if (late(b)) row.newLate++
++    if (row.changed && (a === old.route || b === revised.route)) {
++      // Compare the price of the old and new winners on both estimators.
++      const switches = row.switches ??= []
++      switches.push({ id, short, start: { x: a.start.x, y: a.start.y }, aim,
++        old: [a.end, a.utility, a.risk, before.passTime(distance(a.start, a.end), swing)],
++        revised: b.end ? [b.end, b.utility, b.risk, after.passTime(distance(b.start, b.end), swing)] : null })
++    }
++  }
++  if (swap) swap(usesForecast ? old.selected : revised.selected)
++  return row
++}
+diff --git a/research/phase1/delivery/choices.test.mjs b/research/phase1/delivery/choices.test.mjs
+new file mode 100644
+index 0000000..7f5b2b7
+--- /dev/null
++++ b/research/phase1/delivery/choices.test.mjs
+@@ -0,0 +1,48 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { load, compare } from './choices.mjs'
++
++const base = process.env.DELIVERY_ARMS
++const player = (id, team, x, y) => ({ id, number: 7, team, keeper: false, facing: 0, x, y, vx: 0, vy: 0, age: 0 })
++const point = { x: -45, y: 0 }
++const ball = { ...point, vx: 0, vy: 0, age: 0 }
++
++test('the private route list includes declined and short options and retains a runner coming short', async () => {
++  const api = await load(base)
++  for (const arm of ['reference', 'turf', 'forecast', 'both']) {
++    const self = player('k', 0, -46, 0)
++    const others = [player('too-far', 0, 45, 0), player('come-short', 0, -5, 0), player('near', 0, -40, 2)]
++    const view = { tick: 0, self, ball, others, restart: { kind: 'kickoff', taker: 'k', team: 0, spot: point } }
++    const options = { timedRoutes: true, pitch: { length: 105, width: 68, goalWidth: 7.32 },
++      homeDirection: 1, value: (_, k, f) => f.receiver?.id === 'too-far' ? 100 : f.receiver?.id === 'near' ? 50 : 1 }
++    const orig = structuredClone(view)
++    const actual = api[arm].chooseKick(view, ball, options)
++    const row = compare(api, arm, actual, view, ball, options)
++    assert.deepEqual(view, orig)
++    assert.equal(row.passOptions, 3)
++    assert.equal(row.declined, 1)
++    assert.equal(row.shortOptions, 1)
++    assert.equal(row.cameShort, 1)
++    assert.equal(row.before.to, 'too-far')
++    assert.equal(row.after.to, 'near')
++    assert.equal(row.before.measured, null)
++    assert(row.after.measured > 0)
++    assert(row.changed)
++  }
++})
++
++test('a missing opponent stays absent from both calls, even with a changed unseen runner', async () => {
++  const api = await load(base)
++  const { makeSensor } = await import(api.reference.sight)
++  const self = player('k', 0, -46, 0)
++  const results = []
++  for (const x of [-48, -51]) {
++    const view = makeSensor()({ tick: 1, self, ball, justTouched: true,
++      others: [player('near', 0, -39, 6), player('unseen', 1, x, 0)] })
++    assert.deepEqual(view.others.map(p => p.id), ['near'])
++    const options = { timedRoutes: true, homeDirection: 1, pitch: { length: 105, width: 68, goalWidth: 7.32 } }
++    const actual = api.reference.chooseKick(view, view.ball, options)
++    results.push(compare(api, 'reference', actual, view, view.ball, options))
++  }
++  assert.deepEqual(results[0], results[1])
++})
+diff --git a/research/phase1/delivery/examples.mjs b/research/phase1/delivery/examples.mjs
+new file mode 100644
+index 0000000..23a235b
+--- /dev/null
++++ b/research/phase1/delivery/examples.mjs
+@@ -0,0 +1,41 @@
++// Independent rescoring from the compact event tapes. Keep the time cutoffs
++// for the release and for the follow-up distinct.
++import assert from 'node:assert/strict'
++import { join } from 'node:path'
++import { arms, history, basename, read } from './tape.mjs'
++import { score, summarize } from './outcomes.mjs'
++
++const source = process.argv[2]
++const anchors = [[83167, 'away-6', 6.051], [2201, 'away-9', 8.520], [2202, 'home-10', 14.155]]
++const output = { independentStarts: history.length, windows: {}, anchors: [], reversals: [] }
++function story(tape, row) {
++  const { arm, seed, events } = tape
++  const next = Math.min(row.act.time ?? row.time + 4, row.stop?.time ?? Infinity)
++  const sequence = events.slice(row.index).filter(e => e.time <= next + 1e-9)
++  return { seed, arm, row, sequence }
++}
++for (const arm of arms) {
++  const runs = history.map(seed => read(join(source, basename({ arm, seed, opponent: 'stock', direction: 1 }) + '.json.gz')))
++  for (const t of runs) {
++    assert.deepEqual(JSON.parse(JSON.stringify(score(t))), t.rows)
++    if (arm === 'reference') for (const [seed, player, time] of anchors) {
++      if (seed !== t.seed) continue
++      const found = t.rows.find(r => r.foot.player === player && Math.abs(r.foot.time - time) < .001)
++      assert(found)
++      const next = t.rows.find(r => r.index === found.act.index)
++      output.anchors.push({ player, ...story(t, found), onward: next && story(t, next) })
++    }
++    if (arm === 'both') for (const row of t.rows) {
++      if (row.foot.side === 'opp' && ['mate', 'self'].includes(row.act.side) || row.lost || row.stop?.award !== undefined)
++        output.reversals.push(story(t, row))
++    }
++  }
++  output.windows[arm] = {}
++  for (const h of [2, 4, 6]) {
++    const rows = runs.flatMap(t => score(t, h))
++    output.windows[arm][h] = { all: summarize(rows), home: summarize(rows.filter(r => r.team === 0)),
++      away: summarize(rows.filter(r => r.team === 1)), live: summarize(rows.filter(r => !r.restart)) }
++  }
++}
++assert.equal(output.anchors.length, 3)
++console.log(JSON.stringify(output, null, 2))
+diff --git a/research/phase1/delivery/export.mjs b/research/phase1/delivery/export.mjs
+new file mode 100644
+index 0000000..44bca84
+--- /dev/null
++++ b/research/phase1/delivery/export.mjs
+@@ -0,0 +1,43 @@
++// Usage: node export.mjs <ignored empty output directory> <turf.patch> <reach.patch>
++import assert from 'node:assert/strict'
++import { execFileSync } from 'node:child_process'
++import { createHash } from 'node:crypto'
++import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
++import { resolve, sep } from 'node:path'
++
++const base = 'fa0d8af952a83b95c6d4e3617247448be6d6aa90'
++const hash = bytes => createHash('sha256').update(bytes).digest('hex')
++const [target, turf, forecast] = process.argv.slice(2)
++const sha = [
++  'bc002bea0cf22eda06ab6b48827e6e9075fa8df6b5faaa755cc6d5b799bc44d4',
++  '5d16dc217f8f1e22fdd3a076ff1470bf8b86cdcbb273ba922a2a77329a7eac1f'
++]
++const run = (program, args, options = {}) => execFileSync(program, args, { maxBuffer: 64 * 1024 ** 2, ...options })
++const git = (...args) => run('git', args).toString().trim()
++assert.equal(git('rev-parse', 'HEAD'), base)
++assert.equal(realpathSync('.'), git('rev-parse', '--show-toplevel'))
++const patches = [turf, forecast].map(path => readFileSync(path))
++assert.deepEqual(patches.map(hash), sha)
++assert(resolve(target).startsWith(resolve('artifacts') + sep))
++mkdirSync('artifacts', { recursive: true })
++assert.equal(realpathSync('artifacts'), resolve('artifacts'))
++mkdirSync(target) // Never reuse an earlier export.
++const root = realpathSync(target)
++assert.equal(root, resolve(target))
++const archive = run('git', ['archive', base, 'src', 'package.json', 'tests/turf.test.ts'])
++const arms = { reference: [], turf: [0], forecast: [1], both: [0, 1] }
++const manifest = { base, sha, archive: hash(archive), arms, node: process.version }
++for (const [arm, inputs] of Object.entries(arms)) {
++  const cwd = resolve(root, arm)
++  mkdirSync(cwd)
++  run('tar', ['-xf', '-'], { input: archive, cwd })
++  const env = { ...process.env, GIT_CEILING_DIRECTORIES: root }
++  for (const i of inputs) {
++    const apply = flags => run('git', ['apply', '--whitespace=error-all', ...flags, '-'],
++      { cwd, env, input: patches[i] })
++    apply([])
++    apply(['--check', '--reverse'])
++  }
++}
++writeFileSync(resolve(root, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n')
++console.log(manifest)
+diff --git a/research/phase1/delivery/fork.mjs b/research/phase1/delivery/fork.mjs
+new file mode 100644
+index 0000000..c0453f4
+--- /dev/null
++++ b/research/phase1/delivery/fork.mjs
+@@ -0,0 +1,90 @@
++// A separate counterfactual test. Replay from kickoff (no reconstructed
++// memories), exchange a single selected kick and allow both teams to react.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { compare } from './choices.mjs'
++import { eligible, treated } from './matched.mjs'
++import { deliberate, score } from './outcomes.mjs'
++import { play, sha } from './tape.mjs'
++
++export function cropped(events, tick) {
++  return events.filter(e => e.decisionTick === undefined ? e.time <= tick / 20 : e.decisionTick < tick)
++    .map(e => e.path ? { ...e, path: e.path.filter(([t]) => t <= tick) } : e)
++}
++
++function prefix(choice) {
++  const digest = createHash('sha256')
++  const intent = []
++  return {
++    record(sample) {
++      const { frame } = sample
++      if (frame.tick < choice.tick) digest.update(JSON.stringify(sample))
++      else {
++        const i = frame.players.findIndex(p => p.id === choice.player)
++        const command = frame.intents[i]
++        if (frame.tick === choice.tick) {
++          const other = frame.intents.slice()
++          other[i] = null
++          digest.update(JSON.stringify({ ...sample, frame: { ...frame, intents: other } }))
++        }
++        if (command.chosenAt === choice.tick && frame.tick <= choice.tick + 40 &&
++            (frame.tick === choice.tick || (command.swing > 0 && intent.at(-1)?.swing === 0))) {
++          intent.push({ tick: frame.tick, ...command })
++        }
++      }
++    },
++    read() { return { prefix: digest.digest('hex'), intent } }
++  }
++}
++
++function result(tape, choice, plan, trace) {
++  const { tick, player } = choice
++  const time = tick / 20
++  const relevant = e => e.decisionTick !== undefined ? e.decisionTick >= tick : e.time > time
++  const first = tape.events.find(e => relevant(e) && e.time <= time + 2 &&
++    (deliberate(e) || !['strike', 'touch', 'control'].includes(e.kind)))
++  const executed = !!first && first.player === player && first.chosenAt === tick && first.action === plan.action
++  const continuation = executed ? score(tape, 4, e => e.index === tape.events.indexOf(first))[0] : undefined
++  if (executed) assert(continuation)
++  const end = executed ? first.time + 4 : time + 2
++  const sequence = tape.events.filter(e => relevant(e) && e.time <= end)
++  return { ...trace, plan, executed, first, indexOffset: tape.events.indexOf(sequence[0]), sequence,
++    next: continuation?.act, loss: continuation?.loss,
++    completedPass: plan.action === 'pass' && continuation?.complete,
++    metres: plan.action === 'pass' ? continuation?.metres : undefined }
++}
++
++export function fork(api, tape) {
++  const { arm, seed, direction, opponent, seconds } = tape
++  const candidates = tape.choices.filter(r => eligible(r, seconds))
++  const header = { seed, arm, direction, opponent, eligible: candidates.length }
++  if (!candidates.length) return header
++  const choice = candidates[0]
++  const spec = { arm, seed, direction, opponent, seconds: choice.tick / 20 + 2 }
++  const engine = api[arm]
++  const base = prefix(choice), alt = prefix(choice)
++  const repeat = play(engine, spec, { onFrame: base.record })
++  assert.equal(sha(repeat.events), sha(cropped(tape.events, choice.tick + 8 * 20)))
++  let calls = 0
++  engine.setInspector((native, view, ball, options, runs) => {
++    if (view.tick !== choice.tick || view.self.id !== choice.player) return
++    let replacement
++    const check = compare(api, arm, native, view, ball, options, runs, kick => { replacement = kick })
++    assert.equal(check.digest, choice.digest)
++    assert.equal(sha(check.before), sha(choice.before))
++    assert.equal(sha(check.after), sha(choice.after))
++    calls++
++    return replacement
++  })
++  let alternative
++  try {
++    alternative = play(engine, spec, { onFrame: alt.record })
++  } finally { engine.setInspector(undefined) }
++  const factual = base.read(), counter = alt.read()
++  assert.equal(calls, 1)
++  assert.equal(factual.prefix, counter.prefix)
++  const before = treated(arm) ? [alternative, counter] : [repeat, factual]
++  const after = treated(arm) ? [repeat, factual] : [alternative, counter]
++  return { ...header, choice, before: result(before[0], choice, choice.before, before[1]),
++    after: result(after[0], choice, choice.after, after[1]) }
++}
+diff --git a/research/phase1/delivery/fork.test.mjs b/research/phase1/delivery/fork.test.mjs
+new file mode 100644
+index 0000000..5d52a56
+--- /dev/null
++++ b/research/phase1/delivery/fork.test.mjs
+@@ -0,0 +1,13 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { cropped } from './fork.mjs'
++
++test('limit retrospective trajectory samples to the online prefix, retaining every available contact', () => {
++  const events = [
++    { kind: 'strike', decisionTick: 99, time: 5, path: [[100, 1, 2, 0], [105, 3, 4, 0]] },
++    { kind: 'control', time: 5 },
++    { kind: 'touch', decisionTick: 100, time: 5 }
++  ]
++  assert.deepEqual(cropped(events, 100), [{ ...events[0], path: [[100, 1, 2, 0]] }, events[1]])
++  assert.equal(events[0].path.length, 2)
++})
+diff --git a/research/phase1/delivery/links.test.mjs b/research/phase1/delivery/links.test.mjs
+new file mode 100644
+index 0000000..327e129
+--- /dev/null
++++ b/research/phase1/delivery/links.test.mjs
+@@ -0,0 +1,16 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { tally } from './matched.mjs'
++
++test('two actual releases can share one selection and one activation, with no fabricated pairing', () => {
++  const plan = { action: 'pass', length: 5 }
++  const choice = { player: 'h2', team: 0, tick: 857, request: 858, before: plan, after: plan,
++    strike: 3, furtherStrikes: [8] }
++  const tape = { arm: 'both', choices: [choice], rows: [{ index: 3 }, { index: 8 }] }
++  const counts = tally(tape)
++  assert.equal(counts.struck, 1)
++  assert.equal(counts.active, 1)
++  assert.equal(counts.unpairedRelease, 0)
++  tape.rows.push({ index: 11 })
++  assert.equal(tally(tape).unpairedRelease, 1)
++})
+diff --git a/research/phase1/delivery/matched.mjs b/research/phase1/delivery/matched.mjs
+new file mode 100644
+index 0000000..b5574e7
+--- /dev/null
++++ b/research/phase1/delivery/matched.mjs
+@@ -0,0 +1,95 @@
++import assert from 'node:assert/strict'
++import { compare } from './choices.mjs'
++import { play } from './tape.mjs'
++import { score } from './outcomes.mjs'
++
++const key = (id, tick) => id + '/' + tick
++const pass = option => option.action === 'pass'
++const short = option => pass(option) && option.length <= 13
++export const treated = arm => ['both', 'forecast'].includes(arm)
++export const chosen = (arm, row) => treated(arm) ? row.after : row.before
++export const linked = (choice, index) => choice.strike === index || !!choice.furtherStrikes?.includes(index)
++
++export function paired(api, spec, { audit, onFrame } = {}) {
++  const arm = spec.arm, engine = api[arm]
++  const choices = [], byKey = new Map()
++  // Only observe here. There is no return path from an outcome to a choice.
++  engine.setInspector((native, view, ball, options, runs) => {
++    if (view.tick >= spec.seconds * 20) return
++    const row = compare(api, arm, native, view, ball, options, runs)
++    choices.push(row)
++    byKey.set(key(row.player, row.tick), row)
++  })
++  let tape
++  try {
++    tape = play(engine, spec, { audit, onFrame(sample) {
++      const { tick, players, intents, boots } = sample.frame
++      for (const [i, intent] of intents.entries()) {
++        if (intent.chosenAt === undefined || intent.chosenAt >= spec.seconds * 20) continue
++        const row = byKey.get(key(players[i].id, intent.chosenAt))
++        assert(row)
++        if (tick === intent.chosenAt) row.residual = boots[i].swing
++        if (intent.swing > 0 && row.request === undefined) {
++          const plan = chosen(arm, row)
++          assert.equal(plan.action, intent.action)
++          assert.equal(plan.swing, intent.swing)
++          assert.deepEqual(plan.aim, intent.aim)
++          row.request = tick
++        }
++      }
++      onFrame?.(sample)
++    } })
++  } finally { engine.setInspector(undefined) }
++  tape.rows = score(tape)
++  for (const [i, e] of tape.events.entries()) {
++    if (e.kind !== 'strike' || e.chosenAt === undefined) continue
++    const c = byKey.get(key(e.player, e.chosenAt))
++    if (c && chosen(arm, c).action === e.action) {
++      assert(c.request !== undefined)
++      // The motor can recover and strike again before this choice expires.
++      if (c.strike === undefined) c.strike = i
++      else (c.furtherStrikes ??= []).push(i)
++    }
++  }
++  for (const row of tape.rows) {
++    const e = tape.events[row.index]
++    const c = byKey.get(key(e.player, e.chosenAt))
++    assert(c && linked(c, row.index) && pass(chosen(arm, c)))
++    const request = chosen(arm, c)
++    if (!request.fallback) assert.equal(e.to, request.to)
++  }
++  assert.equal(choices.length, byKey.size)
++  return { ...tape, choices }
++}
++
++export function eligible(row, seconds) {
++  return row.changed && !row.restart && row.residual === 0 &&
++    row.tick <= (seconds - 8) * 20 && (pass(row.before) || pass(row.after))
++}
++
++export function tally(tape, team) {
++  const rows = tape.choices.filter(c => team === undefined || team === c.team)
++  const count = fn => rows.filter(fn).length
++  const selected = c => chosen(tape.arm, c)
++  const result = { choices: rows.length, changed: count(c => c.changed),
++    passEither: count(c => pass(c.before) || pass(c.after)),
++    passChoice: count(c => pass(selected(c))),
++    active: count(c => pass(selected(c)) && c.request !== undefined),
++    struck: count(c => pass(selected(c)) && c.strike !== undefined),
++    changedPass: count(c => c.changed && (pass(c.before) || pass(c.after))),
++    eligible: count(c => eligible(c, tape.seconds)),
++    toShort: count(c => !short(c.before) && short(c.after)),
++    fromShort: count(c => short(c.before) && !short(c.after)),
++    toPass: count(c => !pass(c.before) && pass(c.after)),
++    fromPass: count(c => pass(c.before) && !pass(c.after)),
++    switchedMate: count(c => pass(c.before) && pass(c.after) && c.before.to !== c.after.to),
++    sameMoved: count(c => !c.changed && c.before.meet && c.after.meet &&
++      Math.hypot(c.before.meet.x - c.after.meet.x, c.before.meet.y - c.after.meet.y) > 1e-6),
++    issuedShort: count(c => short(selected(c))),
++    unpairedRelease: tape.rows.filter(r => (team === undefined || team === r.team) &&
++      !rows.some(c => linked(c, r.index))).length }
++  for (const field of ['passOptions', 'shortOptions', 'declined', 'shortDeclined', 'moved', 'shortMoved',
++    'cameShort', 'oldImpossible', 'newImpossible', 'directDeclined', 'oldHits', 'newHits', 'reachable',
++    'oldLate', 'newLate']) result[field] = rows.reduce((n, r) => n + r[field], 0)
++  return result
++}
+diff --git a/research/phase1/delivery/openings.mjs b/research/phase1/delivery/openings.mjs
+new file mode 100644
+index 0000000..b31c3d8
+--- /dev/null
++++ b/research/phase1/delivery/openings.mjs
+@@ -0,0 +1,46 @@
++// Reproduce the historical screen without turning its six starts into validation.
++import assert from 'node:assert/strict'
++import { mkdirSync, readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { arms, history, basename, moduleAt, play, save } from './tape.mjs'
++import { score, summarize } from './outcomes.mjs'
++
++const [source, target, receipts] = process.argv.slice(2)
++const names = ['reference', 'ground', 'reach', 'combined']
++const old = path => JSON.parse(readFileSync(join(receipts, path)))
++const starts = new Map()
++mkdirSync(target)
++for (const [i, arm] of arms.entries()) {
++  const engine = await import(moduleAt(source, arm, 'eleven/match.ts'))
++  const published = old(names[i] + '-sequence.json')
++  const all = [], contacts = []
++  for (const seed of history) {
++    const spec = { seed, arm, opponent: 'stock', direction: 1, seconds: 30 }
++    const audit = seed === 83167 || seed === 2201
++    const tape = play(engine, spec, { audit })
++    if (!starts.has(seed)) starts.set(seed, tape.opening)
++    assert.equal(tape.opening, starts.get(seed))
++    const past = published.find(s => s.seed === seed)
++    assert.equal(tape.prefix.eventHash, past.shortHash)
++    if (audit) {
++      const expected = old(names[i] + '-' + seed + '.json')
++      for (const key in tape.prefix) assert.equal(tape.prefix[key], expected[key])
++      assert.deepEqual(play(engine, spec, { audit }), tape)
++    }
++    const rows = score(tape), screen = score(tape, 36)
++    assert.equal(rows.length, past.rows.length)
++    for (const [k, row] of rows.entries()) {
++      const saved = past.rows[k]
++      assert.equal(row.player, saved.from)
++      assert(Math.abs(row.time - saved.pass) <= .000501)
++      if (saved.by && saved.contact <= 30 && saved.label !== 'after-window') assert.equal(screen[k].foot.player, saved.by)
++    }
++    save(join(target, basename(spec) + '.json.gz'), { ...tape, rows })
++    contacts.push(...screen)
++    all.push(...rows.map(r => ({ ...r, seed })))
++  }
++  const s = summarize(all)
++  assert.equal(contacts.filter(r => r.foot.side === 'opp' && r.foot.time <= 30).length,
++    old('summary.json')[names[i]].tags.opponent)
++  console.log(JSON.stringify({ arm, seeds: starts.size, aa: 2, screenOpp: contacts.filter(r => r.foot.side === "opp" && r.foot.time <= 30).length, ...s }))
++}
+diff --git a/research/phase1/delivery/outcomes.mjs b/research/phase1/delivery/outcomes.mjs
+new file mode 100644
+index 0000000..8e644eb
+--- /dev/null
++++ b/research/phase1/delivery/outcomes.mjs
+@@ -0,0 +1,183 @@
++// A row always starts with a physical pass strike. All event indices refer to
++// the fixture's ordered tape, so later touches remain independently auditable.
++import assert from 'node:assert/strict'
++
++const eps = 1e-9
++const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
++const foot = e => e.kind === 'strike' || e.kind === 'touch'
++const stop = e => !foot(e) && e.kind !== 'control'
++const pass = e => e.kind === 'strike' && e.action === 'pass'
++export const inPeriod = (e, end) => e.time < end ||
++  (e.time === end && (e.decisionTick === undefined || e.decisionTick < end * 20))
++export const deliberate = e => e.kind === 'strike' && e.requested > 0 &&
++  ['pass', 'shoot', 'carry'].includes(e.action)
++const ours = side => side === 'self' || side === 'mate' || side === 'joint'
++const unresolved = side => ['unknown', 'censored', 'half', 'contest', 'restart'].includes(side)
++const sideOf = (p, e) => e.team !== p.team ? 'opp' : e.player === p.player ? 'self' : 'mate'
++
++// The final uninterrupted run belongs to one actor. A shared impact
++// breaks that run in either array order, even if the other boot was passive.
++export function receipt(contacts, actor, action) {
++  let result = action
++  for (let i = contacts.length - 1; i >= 0;) {
++    const t = contacts[i].time
++    let first = i
++    while (first > 0 && t - contacts[first - 1].time <= eps) first--
++    for (let j = first; j <= i; j++) if (contacts[j].player !== actor) return result
++    if (!result || t < result.time - eps) result = contacts[first]
++    i = first - 1
++  }
++  return result
++}
++const pick = (p, group) => {
++  const actors = new Set(group.map(e => e.player))
++  const teams = new Set(group.map(e => e.team))
++  const e = group[0]
++  const side = teams.size > 1 ? 'contest' : actors.size === 1 ? sideOf(p, e)
++    : e.team === p.team ? 'joint' : 'opp'
++  return actors.size === 1 ? { side, time: e.time, player: e.player, index: e.index, kind: e.kind }
++    : { side, time: e.time, indices: group.map(x => x.index), kind: 'multiple' }
++}
++
++function instants(events) {
++  const groups = []
++  for (const [index, event] of events.entries()) {
++    const e = { ...event, index }
++    assert(Number.isFinite(e.time) && (index === 0 || e.time >= events[index - 1].time - eps))
++    if (!groups.length || e.time - groups.at(-1)[0].time > eps) groups.push([])
++    groups.at(-1).push(e)
++  }
++  return groups
++}
++
++// Do not let a control terminate the foot search or an impulse terminate
++// the strike search. The first control may even be the passer's own.
++function trace(groups, k, p, until, half, horizon) {
++  const end = Math.min(p.time + horizon, until, half)
++  const row = { index: p.index, time: p.time, team: p.team, player: p.player, restart: !!p.fromRestart }
++  const touches = [], controls = []
++  let passiveAtRelease = false
++  let reason = half <= end ? 'half' : until + eps < p.time + horizon ? 'censored' : 'unknown'
++  for (let i = k; i < groups.length; i++) {
++    const g = groups[i], t = g[0].time
++    if (t > end + eps || t >= half) break
++    const atKick = i === k
++    const contacts = g.filter(foot)
++    const whistle = g.find(e => stop(e) && e.kind !== 'restart') ?? (!atKick && g.find(stop))
++    if (atKick) {
++      if (contacts.some(e => e.player !== p.player)) {
++        row.foot = pick(p, contacts)
++        row.coincident = true
++        passiveAtRelease = contacts.some(e => e.team !== p.team && e.kind === 'touch')
++      }
++    } else if (contacts.length) {
++      row.foot ??= pick(p, contacts)
++    }
++    // Keep the physical contact at an infringement, never allow an
++    // offside touch or an action after the whistle to complete the pass.
++    if (whistle) {
++      reason = whistle.kind
++      row.stop = { index: whistle.index, kind: reason, time: t }
++      if (['offside', 'second-touch', 'out'].includes(reason)) {
++        const next = g.find(e => e.kind === 'restart') ?? groups[i + 1]?.find(e => e.kind === 'restart')
++        row.stop.award = next?.team ?? (1 - whistle.team)
++      }
++      break
++    }
++    if (atKick) continue
++    const signals = g.filter(e => e.kind === 'control')
++    const strikes = contacts.filter(e => e.kind === 'strike')
++    const actions = contacts.filter(deliberate)
++    const mixed = contacts.some(e => e.team !== contacts[0].team)
++    const select = subset => pick(p, mixed ? contacts : subset)
++    if (!row.act) {
++      touches.push(...contacts)
++      controls.push(...signals)
++    }
++    if (signals.length) row.settled ??= pick(p, signals)
++    if (strikes.length) row.power ??= select(strikes)
++    if (actions.length) row.act ??= select(actions)
++    if (signals.length || actions.length) row.signal ??= select([...signals, ...actions])
++    if (signals.length || strikes.length) row.legacy ??= select([...signals, ...strikes])
++  }
++  for (const key of ['foot', 'settled', 'power', 'act', 'signal', 'legacy'])
++    row[key] ??= { side: reason }
++  const a = row.act
++  const exitLoss = row.stop?.award === 1 - p.team
++  row.loss = a.side === 'opp' || (a.time === undefined && exitLoss)
++  row.signalLoss = row.signal.side === 'opp' || (row.signal.time === undefined && exitLoss)
++  row.retouch = touches.some(e => e.player === p.player)
++  row.deflected = passiveAtRelease || touches.some(e => e.team !== p.team && e.kind === 'touch')
++  row.regain = controls.some(e => e.team !== p.team) && ours(a.side)
++  row.lost = row.foot.side === 'mate' && row.loss
++  row.complete = a.side === 'mate' && a.player !== undefined &&
++    !controls.some(e => e.team !== p.team || e.player === p.player)
++  row.clean = row.complete && !row.coincident && touches.every(e => e.player === a.player)
++  row.metres = 0
++  if (row.complete) {
++    // Starting at the next deliberate strike, walk back through that
++    // player's uninterrupted run of impulses. Exclude later carry metres.
++    const action = touches.find(e => e.index === a.index)
++    const receive = receipt(touches, a.player, action)
++    row.receiveIndex = receive.index
++    row.open = receive.nearest > 4
++    row.oneTouch = receive === action
++    row.intended = p.to === a.player
++    row.length = distance(p.position, receive.position)
++    row.dx = receive.position.x - p.position.x
++    row.relay = row.length <= 13 && pass(action)
++  }
++  return row
++}
++
++export function score(tape, horizon = 4, include = pass) {
++  const { events, until, seconds, direction, half } = tape
++  const groups = instants(events), rows = []
++  for (const [k, group] of groups.entries()) for (const e of group) {
++    if (!include(e) || !inPeriod(e, seconds)) continue
++    const second = !inPeriod(e, half)
++    const row = trace(groups, k, e, until, second ? 2 * half : half, horizon)
++    const sign = (e.team ? -1 : 1) * direction * (second ? -1 : 1)
++    if (row.complete) row.metres = sign * row.dx
++    rows.push(row)
++  }
++  const byIndex = new Map(rows.map(r => [r.index, r]))
++  for (const row of rows) {
++    // Require both releases inside the observation minute for a linked relay.
++    if (!row.relay) continue
++    const next = byIndex.get(row.act.index)
++    if (next?.complete) row.chainMetres = row.metres + next.metres
++  }
++  return rows
++}
++
++export function summarize(rows) {
++  const count = fn => rows.filter(fn).length
++  const sum = fn => rows.reduce((total, r) => total + fn(r), 0)
++  return {
++    passes: rows.length, restarts: count(r => r.restart),
++    oppFoot: count(r => r.foot.side === 'opp'), mateFoot: count(r => r.foot.side === 'mate'),
++    selfFoot: count(r => r.foot.side === 'self'), contest: count(r => r.foot.side === 'contest'),
++    oppSettled: count(r => r.settled.side === 'opp'), oppPower: count(r => r.power.side === 'opp'),
++    oppSignal: count(r => r.signal.side === 'opp'), oppLegacy: count(r => r.legacy.side === 'opp'),
++    oppAct: count(r => r.act.side === 'opp'), mateAct: count(r => r.act.side === 'mate'),
++    selfAct: count(r => r.act.side === 'self'), retouch: count(r => r.retouch),
++    oppThenOurs: count(r => r.foot.side === 'opp' && ours(r.act.side)),
++    oppThenOwnSignal: count(r => r.foot.side === 'opp' && ours(r.signal.side) && r.signal.time >= r.foot.time - eps),
++    mateThenOppSignal: count(r => r.foot.side === 'mate' && r.signal.side === 'opp'),
++    grazeKept: count(r => r.deflected && ours(r.act.side) && !r.regain),
++    regain: count(r => r.regain), lost: count(r => r.lost),
++    settledLost: count(r => r.settled.side === 'mate' && r.settled.time <= (r.act.time ?? Infinity) && r.loss),
++    loss: count(r => r.loss), signalLoss: count(r => r.signalLoss),
++    complete: count(r => r.complete), clean: count(r => r.clean), intended: count(r => r.intended),
++    oneTouch: count(r => r.oneTouch), deflectedComplete: count(r => r.complete && r.deflected),
++    out: count(r => r.act.side === 'out'), awardedLoss: count(r => r.loss && r.act.side !== 'opp'),
++    dead: count(r => r.act.time === undefined && r.stop),
++    unknown: count(r => r.act.side === 'unknown'), censored: count(r => ['censored', 'half'].includes(r.act.side)),
++    unresolved: count(r => unresolved(r.act.side)), signalUnknown: count(r => unresolved(r.signal.side)),
++    metres: sum(r => r.metres), forward: sum(r => Math.max(0, r.metres)),
++    openMetres: sum(r => r.open ? r.metres : 0), open: count(r => r.open),
++    relay: count(r => r.relay), linked: count(r => r.chainMetres !== undefined),
++    forwardChains: count(r => r.chainMetres > 0),
++  }
++}
+diff --git a/research/phase1/delivery/outcomes.test.mjs b/research/phase1/delivery/outcomes.test.mjs
+new file mode 100644
+index 0000000..1039f8c
+--- /dev/null
++++ b/research/phase1/delivery/outcomes.test.mjs
+@@ -0,0 +1,138 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { score, summarize } from './outcomes.mjs'
++
++function event(time, player, kind = 'touch', action = 'pass', x = 0, requested = 8) {
++  return { time, team: player.startsWith('a') ? 1 : 0, player, kind, action, requested, position: { x, y: 0 } }
++}
++const pass = event(1, 'h1', 'strike')
++const run = (events, until = 10, direction = 1) =>
++  score({ events, until, direction, seconds: until, half: 2700 }, 4)
++
++test('a graze does not decide the next act or turn a one-touch continuation into two passes by the same player', () => {
++  const events = [pass, event(2, 'a1'), event(2.001, 'a1'), event(2.003, 'a1'),
++    event(2.5, 'h2', 'strike', 'pass', 8), event(3, 'a2', 'strike', 'carry', 9)]
++  const rows = run(events)
++  assert.equal(rows.length, 2)
++  assert.deepEqual(rows.map(r => [r.foot.side, r.act.side, r.loss, r.complete]),
++    [['opp', 'mate', false, true], ['opp', 'opp', true, false]])
++  assert.equal(rows[0].settled.side, 'unknown')
++  assert.equal(rows[0].deflected, true)
++  assert.equal(rows[0].clean, false)
++  assert.equal(rows[0].metres, 8)
++  assert.equal(rows[0].act.index, rows[1].index)
++  assert.equal(rows[0].relay, true)
++})
++
++test('a control can occur before any new foot, and passive retouches are not strikes', () => {
++  const row = run([pass, event(1.25, 'h1', 'control'), event(1.3, 'h1'),
++    event(1.301, 'h2'), event(1.302, 'h2'), event(1.4, 'a3', 'strike', 'shoot')])[0]
++  assert.equal(row.foot.side, 'self')
++  assert.equal(row.signal.time, 1.25)
++  assert.equal(row.act.side, 'opp')
++  assert.equal(row.retouch, true)
++  assert(row.loss)
++})
++
++test('a settled interception followed by a recovery is not an uninterrupted completion', () => {
++  const row = run([pass, event(1.1, 'a1'), event(1.31, 'a1', 'control'),
++    event(1.33, 'h2'), event(1.9, 'h2', 'strike', 'carry')])[0]
++  assert.equal(row.signal.side, 'opp')
++  assert.equal(row.regain, true)
++  assert.equal(row.complete, false)
++  assert.equal(row.loss, false)
++})
++
++test('order of coincident feet never awards a pass to one team', () => {
++  const a = event(1, 'a1'), b = event(2, 'h2'), c = event(2, 'a2')
++  for (const events of [[a, pass], [pass, a], [pass, b, c], [pass, c, b]]) {
++    const row = run([...events, event(2.5, 'h2', 'strike', 'carry')])[0]
++    assert.equal(row.foot.side, 'contest')
++    assert.equal(row.act.side, 'mate')
++    assert(!row.clean)
++  }
++  for (const pair of [[b, c], [c, b]]) {
++    const row = run([pass, ...pair.map(e => ({ ...e, kind: 'strike', action: 'carry' }))])[0]
++    assert.equal(row.act.side, 'contest')
++    assert.equal(row.complete, false)
++  }
++})
++
++test('separate residual power from the next commanded strike and use reception rather than carry distance', () => {
++  const events = [pass, event(1.1, 'a1', 'strike', 'chase', 2, 0), event(1.4, 'h2', 'touch', 'pass', -5),
++    event(2, 'h2', 'control', 'carry', -8), event(2.1, 'h2', 'strike', 'carry', -10)]
++  const row = run(events, 10, -1)[0]
++  assert.equal(row.power.side, 'opp')
++  assert.equal(row.act.side, 'mate')
++  assert.equal(row.metres, 5)
++  assert.equal(row.receiveIndex, 2)
++})
++
++test('honour dead balls, simultaneous infringements, half time, right censoring and the inclusive horizon', () => {
++  const after = event(2.5, 'h2', 'strike', 'carry')
++  for (const kind of ['out', 'offside', 'second-touch']) {
++    const row = run([pass, event(2, 'h2', kind), event(2, 'h2', 'strike', 'carry'),
++      event(2.05, 'a3', 'restart'), after])[0]
++    assert.equal(row.act.side, kind)
++    assert(row.loss)
++    assert(!row.complete)
++  }
++  assert.equal(run([pass, event(1.5, 'h2', 'goal'), after])[0].loss, false)
++  assert.equal(run([pass], 4)[0].act.side, 'censored')
++  assert.equal(run([pass], 5)[0].act.side, 'unknown')
++  assert.equal(run([pass, { ...after, time: 5 }])[0].act.side, 'mate')
++  assert.equal(run([pass, { ...after, time: 5.0001 }])[0].act.side, 'unknown')
++  assert.equal(run([{ ...pass, time: 2699 }, { ...after, time: 2700 }], 2701)[0].act.side, 'half')
++})
++
++test('same passer and first teammate lost are kept apart, with every release in the denominator', () => {
++  const rows = run([pass, event(1.2, 'h1', 'strike'), event(2, 'h2'),
++    event(2.1, 'a1', 'strike', 'carry'), event(9, 'a1', 'strike')])
++  assert.equal(rows[0].act.side, 'self')
++  assert(!rows[0].complete)
++  assert(rows[1].lost)
++  const s = summarize(rows)
++  assert.equal(s.passes, 3)
++  assert.equal(s.loss, 1)
++  assert.equal(s.censored, 1)
++})
++
++test('a simultaneous assisting boot cannot be mistaken for the player who actually struck', () => {
++  const assist = event(2, 'h3', 'touch', 'receive', 6)
++  const release = event(2, 'h2', 'strike', 'pass', 6)
++  for (const peers of [[assist, release], [release, assist]]) {
++    const tape = [pass, ...peers, event(2.2, 'h4', 'strike', 'carry', 11)]
++    const row = run(tape)[0]
++    assert.equal(row.foot.side, 'joint')
++    assert.equal(row.act.player, 'h2')
++    assert.equal(tape[row.receiveIndex].player, 'h2')
++    assert(row.relay)
++    assert.equal(row.chainMetres, 11)
++    assert(!row.clean)
++  }
++})
++
++test('the decision tick separates a boundary strike from work in the following period', () => {
++  const atWhistle = { ...pass, time: 2700, decisionTick: 53999 }
++  assert.equal(run([atWhistle, event(2701, 'h2', 'strike', 'carry')], 2705)[0].act.side, 'half')
++  const atCut = { ...pass, time: 60, decisionTick: 1200 }
++  const records = score({ events: [atCut], until: 66, seconds: 60, direction: 1, half: 2700 })
++  assert.equal(records.length, 0)
++})
++
++test('a co-timed opposing strike is a contest, not a passive deflection', () => {
++  const rival = event(1, 'a1', 'strike', 'carry')
++  const row = run([pass, rival, event(1.5, 'h2', 'strike', 'carry')])[0]
++  assert.equal(row.foot.side, 'contest')
++  assert.equal(row.deflected, false)
++})
++
++test('order within a contested earlier touch cannot move the point of completed progress', () => {
++  const rival = event(2, 'a2', 'touch', 'receive', 6)
++  const mate = event(2, 'h2', 'touch', 'receive', 6)
++  for (const peers of [[mate, rival], [rival, mate]]) {
++    const row = run([pass, ...peers, event(3, 'h2', 'strike', 'carry', 9)])[0]
++    assert.equal(row.metres, 9)
++    assert.equal(row.receiveIndex, 3)
++  }
++})
+diff --git a/research/phase1/delivery/recount.py b/research/phase1/delivery/recount.py
+new file mode 100644
+index 0000000..b394ae4
+--- /dev/null
++++ b/research/phase1/delivery/recount.py
+@@ -0,0 +1,123 @@
++"""Independent first-period recount from recorded event positions and live requests.
++
++Use only the standard library. Reconstruct denominators before reading any row
++labels. A set of archived passes is never a substitute for the event stream.
++"""
++import argparse
++from collections import Counter, defaultdict
++import gzip
++import json
++import math
++from pathlib import Path
++
++EPS = 1e-9
++FEET = {"touch", "strike"}
++LIVE = FEET | {"control"}
++
++
++def require(condition, where):
++    if not condition:
++        raise ValueError(f"Recount mismatch at {where}")
++
++
++def active(event):
++    return (event["kind"] == "strike" and event.get("requested", 0) > 0
++            and event["action"] in {"pass", "carry", "shoot"})
++
++
++def recount(tape, i):
++    events = tape["events"]
++    kick = events[i]
++    team, actor, start = kick["team"], kick["player"], kick["time"]
++    require(active(kick), ("missing requested swing", i))
++    end = start + 4
++    later = [e for e in events[i+1:] if start + EPS < e["time"] <= end + EPS]
++    dead = next((e for e in later if e["kind"] not in LIVE), None)
++    whistle = dead["time"] if dead else math.inf
++    simultaneous = [e for e in events if abs(e["time"] - start) <= EPS and e["kind"] in FEET]
++    if any(e["kind"] not in LIVE | {"restart"} and abs(e["time"] - start) <= EPS for e in events):
++        dead = next(e for e in events if e["kind"] not in LIVE | {"restart"} and abs(e["time"] - start) <= EPS)
++        whistle = start
++    foot = next((e for e in later if e["kind"] in FEET and e["time"] <= whistle + EPS), None)
++    if any(e["player"] != actor for e in simultaneous):
++        foot = kick
++    live = [e for e in later if e["time"] < whistle - EPS]
++    action = next((e for e in live if active(e)), None)
++    control = next((e for e in live if e["kind"] == "control"), None)
++    final = action["time"] if action else math.inf
++    contacts = [e for e in live if e["kind"] in FEET and e["time"] <= final + EPS]
++    settled = {e["player"] for e in live if e["kind"] == "control" and e["time"] <= final + EPS}
++    enemies = {e["player"] for e in live if e["team"] != team and e.get("player")}
++    joint = [e for e in contacts if abs(e["time"] - final) <= EPS]
++    contested = len({e["team"] for e in joint}) > 1
++    sole = len({e["player"] for e in joint if active(e)}) == 1
++    loss = bool(action and not contested and action["team"] != team)
++    if not action and dead and dead["kind"] in {"offside", "second-touch", "out"}:
++        loss = dead["team"] == team  # The tape labels the offender or last toucher.
++    complete = bool(action and sole and not contested and action["team"] == team
++                    and action["player"] != actor and not settled.intersection(enemies | {actor}))
++    gain = 0
++    if complete:
++        receiver = action["player"]
++        last_other = max((e["time"] for e in contacts if e["player"] != receiver), default=-math.inf)
++        receipt = next((e for e in contacts if e["time"] > last_other + EPS), action)
++        gain = (receipt["position"]["x"] - kick["position"]["x"]) * tape["direction"] * (1 - 2 * team)
++    return dict(loss=loss, complete=complete, metres=gain, foot=foot, settled=control, act=action)
++
++
++def verify(tape):
++    events, limit = tape["events"], tape["seconds"]
++    require(limit <= 60 and tape["until"] >= limit + 4 and tape["half"] > tape["until"], "clock")
++    require(all(a["time"] <= b["time"] + EPS for a, b in zip(events, events[1:])), "ordering")
++    expected = {i: recount(tape, i) for i, p in enumerate(events)
++                if p["kind"] == "strike" and p["action"] == "pass" and p["decisionTick"] < 20 * limit}
++    require([r["index"] for r in tape["rows"]] == list(expected), "pass list")
++    counts = [Counter(), Counter()]
++    for row in tape["rows"]:
++        index = row["index"]
++        r = expected[index]
++        kick = events[index]
++        require(row["team"] == kick["team"] and row["player"] == kick["player"], index)
++        for key in ("loss", "complete", "metres"):
++            require(math.isclose(row[key], r[key], abs_tol=1e-9), (index, key))
++        for key in ("foot", "settled", "act"):
++            time = row[key].get("time")
++            require(time is None if r[key] is None else time is not None and abs(time-r[key]["time"]) <= EPS,
++                    (index, key))
++        counts[kick["team"]].update(passes=1, loss=int(r["loss"]), complete=int(r["complete"]),
++                                    metres=r["metres"])
++    return counts
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("directories", type=Path, nargs="+")
++    parser.add_argument("--manifest", type=Path)
++    args = parser.parse_args()
++    groups = defaultdict(Counter)
++    seen = set()
++    starts = set()
++    for directory in args.directories:
++        files = sorted(directory.glob("*.json.gz"))
++        require(files, directory)
++        for path in files:
++            with gzip.open(path, "rt") as f:
++                tape = json.load(f)
++            key = tuple(tape[k] for k in ("seed", "opponent", "direction", "arm"))
++            require(key not in seen, ("duplicate", key))
++            seen.add(key)
++            starts.add(key[0])
++            for team, values in enumerate(verify(tape)):
++                groups[f"{key[1]}/{key[3]}/{team}"].update(values)
++    if args.manifest:
++        plan = json.loads(args.manifest.read_text())
++        expected = {(seed, opponent, 1 if seed % 4 < 2 else -1, arm)
++                    for batch in plan["batches"] for seed in batch
++                    for opponent in plan["opponents"] for arm in plan["arms"]}
++        require(expected == seen and len(seen) == plan["minutes"], "prospective panel")
++    print(json.dumps(dict(seeds=len(starts), runs=len(seen), verified=sum(g["passes"] for g in groups.values()),
++                          totals=groups), indent=2, sort_keys=True))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/research/phase1/delivery/replay.mjs b/research/phase1/delivery/replay.mjs
+new file mode 100644
+index 0000000..1570ff4
+--- /dev/null
++++ b/research/phase1/delivery/replay.mjs
+@@ -0,0 +1,22 @@
++// Check noninterference against the earlier uninstrumented control, including
++// its full 20 Hz digest. All shadow inputs come from the active fixture.
++import assert from 'node:assert/strict'
++import { mkdirSync } from 'node:fs'
++import { join } from 'node:path'
++import { load } from './choices.mjs'
++import { paired, tally } from './matched.mjs'
++import { arms, basename, read, save } from './tape.mjs'
++
++const [root, original, target] = process.argv.slice(2)
++const api = await load(root)
++mkdirSync(target)
++for (const arm of arms) for (const seed of [83167, 2201, 2202]) {
++  const spec = { arm, seed, seconds: 30, direction: 1, opponent: 'stock' }
++  const file = basename(spec) + '.json.gz'
++  const control = read(join(original, file))
++  const tape = paired(api, spec, { audit: !!control.frameHash })
++  const { choices, ...actual } = tape
++  assert.deepEqual(JSON.parse(JSON.stringify(actual)), control)
++  save(join(target, file), tape)
++  console.log(JSON.stringify({ arm, seed, ...tally(tape) }))
++}
+diff --git a/research/phase1/delivery/report.mjs b/research/phase1/delivery/report.mjs
+new file mode 100644
+index 0000000..ac63f22
+--- /dev/null
++++ b/research/phase1/delivery/report.mjs
+@@ -0,0 +1,155 @@
++// Offline recount. No gameplay import and no treatment-specific line matching.
++import assert from 'node:assert/strict'
++import { readdirSync } from 'node:fs'
++import { join } from 'node:path'
++import { arms, read, sha, visits } from './tape.mjs'
++import { chosen, linked, tally } from './matched.mjs'
++import { inPeriod, receipt, score, summarize } from './outcomes.mjs'
++import { contrasts, estimate, panel, totals } from './stats.mjs'
++
++const fields = ['passes', 'oppFoot', 'oppSettled', 'oppPower', 'oppAct', 'oppSignal', 'signalLoss',
++  'loss', 'unresolved', 'complete', 'clean', 'metres', 'forward', 'openMetres', 'signalMetres',
++  'wideMetres', 'visits', 'shots', 'relay', 'linked', 'forwardChains']
++const sensitivity = ['oppAct', 'loss', 'signalLoss', 'complete', 'unresolved', 'metres']
++const focus = ['forecast-reference', 'both-turf']
++const actors = [0, 1, 'all']
++
++function signalGain(tape, r) {
++  const actor = r.signal.player
++  if (r.signal.side !== 'mate' || !actor) return 0
++  const touches = tape.events.filter(e => e.time > r.time + 1e-9 && e.time <= r.signal.time + 1e-9 &&
++    (e.kind === 'touch' || e.kind === 'strike'))
++  const first = receipt(touches, actor, r.signal.kind === 'strike' ? tape.events[r.signal.index] : undefined)
++  return first ? (r.team ? -1 : 1) * tape.direction * (first.position.x - tape.events[r.index].position.x) : 0
++}
++
++function digest(tape) {
++  assert.equal(tape.seconds, 60)
++  assert.equal(tape.until, 66)
++  const { seed, opponent, direction, arm } = tape
++  const rows = score(tape)
++  assert.equal(sha(rows), sha(tape.rows))
++  assert.equal(rows.length, tape.events.filter(e => e.kind === 'strike' && e.action === 'pass' && inPeriod(e, 60)).length)
++  const windows = { primary: rows, short: score(tape, 2), long: score(tape, 6), live: rows.filter(r => !r.restart) }
++  const outcomes = {}
++  for (const [window, sample] of Object.entries(windows)) {
++    const sides = {}
++    for (const team of [0, 1]) {
++      const attempts = sample.filter(r => r.team === team)
++      const s = summarize(attempts)
++      assert(!s.censored)
++      const opp = attempts.filter(r => r.foot.side === 'opp')
++      s.oppFootLost = opp.filter(r => r.loss).length
++      s.oppFootRegain = opp.filter(r => r.regain).length
++      s.oppFootGrazeKept = opp.filter(r => r.foot.kind === 'touch' &&
++        !r.regain && ['self', 'mate', 'joint'].includes(r.act.side)).length
++      s.oppFootUnknown = opp.filter(r => r.act.side === 'unknown').length
++      s.selfFootLost = attempts.filter(r => r.foot.side === 'self' && r.loss).length
++      s.beforeFoot = attempts.filter(r => r.settled.time < r.foot.time).length
++      s.signalComplete = attempts.filter(r => r.signal.side === 'mate').length
++      s.struckWithoutSettling = attempts.filter(r => r.complete &&
++        (r.settled.time === undefined || r.act.time < r.settled.time)).length
++      s.signalMetres = attempts.reduce((n, r) => n + signalGain(tape, r), 0)
++      s.wideMetres = attempts.reduce((n, r) => n +
++        (r.open && Math.abs(tape.events[r.receiveIndex].position.y) >= 17 ? r.metres : 0), 0)
++      sides[team] = { ...s, ...visits(tape, team) }
++    }
++    sides.all = totals([sides[0], sides[1]])
++    outcomes[window] = sides
++  }
++  const decisions = {}
++  for (const team of [0, 1]) {
++    const counts = tally(tape, team)
++    assert.equal(counts.unpairedRelease, 0)
++    counts.withinMinute = 0
++    counts.releasedChanged = 0
++    counts.matchedRecipient = 0
++    counts.withinOneMetre = 0
++    counts.differentMeeting = 0
++    for (const r of rows) {
++      if (r.team !== team) continue
++      const c = tape.choices.find(c => linked(c, r.index))
++      assert(c)
++      const request = chosen(arm, c)
++      counts.withinMinute++
++      if (c.changed) counts.releasedChanged++
++      if (request.to && r.foot.player === request.to) {
++        counts.matchedRecipient++
++        const at = tape.events[r.foot.index].position
++        if (Math.hypot(at.x - request.meet.x, at.y - request.meet.y) <= 1) counts.withinOneMetre++
++      }
++      if (!c.changed && c.before.meet && c.after.meet &&
++          Math.hypot(c.before.meet.x - c.after.meet.x, c.before.meet.y - c.after.meet.y) > 1e-6)
++        counts.differentMeeting++
++    }
++    decisions[team] = counts
++  }
++  decisions.all = totals([decisions[0], decisions[1]])
++  const branch = tape.fork
++  const paired = branch && { eligible: branch.eligible, tested: +!!branch.choice,
++    executedBoth: +(!!branch.before?.executed && !!branch.after?.executed),
++    twoPasses: +(!!branch.before?.executed && !!branch.after?.executed &&
++      branch.before.plan.action === 'pass' && branch.after.plan.action === 'pass'),
++    beforeOnly: +(!!branch.before?.executed && !branch.after?.executed),
++    afterOnly: +(!branch.before?.executed && !!branch.after?.executed) }
++  if (branch?.choice) assert.equal(branch.before.prefix, branch.after.prefix)
++  return { seed, opponent, direction, arm, opening: tape.opening, outcomes, decisions, paired }
++}
++
++function effect(rows, full) {
++  const groups = panel(rows)
++  const data = {}
++  const counts = Object.fromEntries(arms.map(a => [a, totals(rows.filter(r => r.arm === a))]))
++  for (const contrast of full ? Object.keys(contrasts) : focus) {
++    const result = {}
++    for (const metric of full ? fields : sensitivity) result[metric] = estimate(groups, contrast, metric)
++    if (contrast !== 'interaction') {
++      const [x, y] = contrast.split('-').map(k => counts[k])
++      result.lossBounds = !x.passes || !y.passes ? null : [
++        100 * (x.loss / x.passes - (y.loss + y.unresolved) / y.passes),
++        100 * ((x.loss + x.unresolved) / x.passes - y.loss / y.passes)
++      ]
++    }
++    data[contrast] = result
++  }
++  return { counts, contrasts: data }
++}
++
++function compare(games) {
++  const result = { seeds: [...new Set(games.map(g => g.seed))], minutes: games.length }
++  const groups = panel(games)
++  for (const variants of groups) for (const pair of variants) {
++    assert.equal(Object.keys(pair).length, arms.length)
++    assert.equal(new Set(arms.map(arm => pair[arm].opening)).size, 1)
++  }
++  result.forks = totals(games.flatMap(g => g.paired ? [g.paired] : []))
++  for (const team of actors) {
++    const reports = {}
++    for (const window of ['primary', 'short', 'long', 'live', 'plus', 'minus']) {
++      const sign = window === 'plus' ? 1 : window === 'minus' ? -1 : 0
++      const rows = games.filter(g => !sign || g.direction === sign).map(g => ({
++        seed: g.seed, arm: g.arm, direction: g.direction, opponent: g.opponent,
++        ...g.outcomes[sign ? 'primary' : window][team]
++      }))
++      if (rows.length) reports[window] = effect(rows, window === 'primary')
++    }
++    reports.decisions = Object.fromEntries(arms.map(a =>
++      [a, totals(games.filter(g => g.arm === a).map(g => g.decisions[team]))]))
++    result[team] = reports
++  }
++  return result
++}
++
++const games = []
++for (const directory of process.argv.slice(2)) {
++  for (const file of readdirSync(directory).filter(f => f.endsWith('.json.gz')).sort())
++    games.push(digest(read(join(directory, file))))
++}
++assert(games.length > 0)
++const panels = {}
++for (const opponent of new Set(games.map(g => g.opponent))) {
++  panels[opponent] = compare(games.filter(g => g.opponent === opponent))
++}
++const byStart = games.map(({ seed, opponent, direction, arm, outcomes }) =>
++  ({ seed, opponent, direction, arm, home: outcomes.primary[0], away: outcomes.primary[1] }))
++console.log(JSON.stringify({ starts: new Set(games.map(g => g.seed)).size, minutes: games.length, panels, byStart }))
+diff --git a/research/phase1/delivery/run.mjs b/research/phase1/delivery/run.mjs
+new file mode 100644
+index 0000000..087c044
+--- /dev/null
++++ b/research/phase1/delivery/run.mjs
+@@ -0,0 +1,96 @@
++// One serial batch. No workers, rendering or learning. Every recorded minute
++// is fully free-running. Optionally collect separate one-decision forks.
++import assert from 'node:assert/strict'
++import { existsSync, mkdirSync, readFileSync } from 'node:fs'
++import { createHash } from 'node:crypto'
++import { join } from 'node:path'
++import { load } from './choices.mjs'
++import { paired, tally } from './matched.mjs'
++import { fork } from './fork.mjs'
++import { arms, history, basename, opponents, read, save } from './tape.mjs'
++import { summarize } from './outcomes.mjs'
++
++const [root, output, stage, ...args] = process.argv.slice(2)
++const jobs = [], manifests = new Map()
++const saved = new Map()
++function schedule(seed, opponent, direction, seconds = 60) {
++  for (const arm of arms) jobs.push({ seed, opponent, direction, arm, seconds })
++}
++switch (stage) {
++  case 'history':
++    for (const seed of history.slice(0, 3)) schedule(seed, 'stock', 1, 30)
++    break
++  case 'challenge':
++    for (const seed of args.map(Number)) {
++      assert([9865200, 9865201].includes(seed))
++      for (const opponent of opponents) for (const side of [1, -1]) schedule(seed, opponent, side)
++    }
++    break
++  case 'stock':
++    for (const seed of [9865000, 9865001]) for (const side of [1, -1]) schedule(seed, 'stock', side)
++    break
++  case 'confirm': {
++    const [manifest, group, checksums] = args
++    const data = JSON.parse(readFileSync(manifest))
++    const source = JSON.parse(readFileSync(join(root, 'manifest.json')))
++    assert.equal(source.base, data.base)
++    assert.equal(source.node, process.version)
++    assert.deepEqual(data.arms, arms)
++    assert.deepEqual(data.opponents, opponents)
++    const seeds = data.batches.flat()
++    assert.equal(data.phase, 'prospective')
++    assert.equal(seeds.length * arms.length * opponents.length, data.minutes)
++    assert(seeds.length <= 40 && seeds.length % 4 === 0)
++    assert(seeds.every((seed, i) => seed === 9865500 + i))
++    const batch = data.batches[Number(group)]
++    assert(batch?.length && batch.length <= 4)
++    if (checksums) {
++      for (const line of readFileSync(checksums, 'utf8').trim().split('\n')) {
++        const [digest, name] = line.split(/\s+/)
++        saved.set(name.split('/').at(-1), digest)
++      }
++    }
++    for (const seed of batch) {
++      assert(seed >= 9865500 && seed <= 9865999)
++      for (const opponent of opponents) schedule(seed, opponent, seed % 4 < 2 ? 1 : -1)
++    }
++    break
++  }
++  default: throw Error('Use history, stock, challenge or confirm')
++}
++assert(jobs.length > 0)
++const api = await load(root)
++if (!saved.size) mkdirSync(output)
++let forkMicroseconds = 0
++for (const spec of jobs) {
++  const file = basename(spec) + '.json.gz'
++  const path = join(output, file)
++  const reuse = saved.has(file)
++  if (reuse) {
++    assert.equal(createHash('sha256').update(readFileSync(path)).digest('hex'), saved.get(file))
++    saved.delete(file)
++  } else assert(!existsSync(path))
++  const tape = reuse ? read(path) : stage === 'history' && args.length ? read(join(args[0], file)) : paired(api, spec)
++  for (const [key, value] of Object.entries(spec)) assert.equal(tape[key], value)
++  const { arm, ...fixture } = spec
++  const key = JSON.stringify(fixture)
++  if (!manifests.has(key)) manifests.set(key, tape.opening)
++  assert.equal(manifests.get(key), tape.opening)
++  const counts = tally(tape)
++  assert.equal(counts.unpairedRelease, 0)
++  if (stage === 'history' || stage === 'challenge') {
++    const start = process.cpuUsage()
++    tape.fork = fork(api, tape)
++    const usage = process.cpuUsage(start)
++    forkMicroseconds += usage.user + usage.system
++  }
++  if (!reuse) save(path, tape)
++  if (stage !== 'confirm') {
++    const summary = summarize(tape.rows)
++    console.log(JSON.stringify({ ...spec, ...counts, passes: summary.passes, lostPasses: summary.loss,
++      complete: summary.complete, change: tape.fork?.choice?.tick, oldExecuted: tape.fork?.before?.executed,
++      newExecuted: tape.fork?.after?.executed }))
++  }
++}
++assert.equal(saved.size, 0, 'Unused tape in recovery list')
++console.error(JSON.stringify({ jobs: jobs.length, forkSeconds: forkMicroseconds / 1e6 }))
+diff --git a/research/phase1/delivery/stats.mjs b/research/phase1/delivery/stats.mjs
+new file mode 100644
+index 0000000..a77ca67
+--- /dev/null
++++ b/research/phase1/delivery/stats.mjs
+@@ -0,0 +1,88 @@
++// A seed clusters its mirrored variants, successive passes and both teams.
++// A treatment can change the number of passes. Estimate ratios of totals,
++// deleting one whole seed at a time on both sides of each comparison.
++import assert from 'node:assert/strict'
++
++export const contrasts = {
++  'forecast-reference': { forecast: 1, reference: -1 },
++  'both-turf': { both: 1, turf: -1 },
++  'turf-reference': { turf: 1, reference: -1 },
++  'both-forecast': { both: 1, forecast: -1 },
++  'both-reference': { both: 1, reference: -1 },
++  interaction: { both: 1, turf: -1, forecast: -1, reference: 1 }
++}
++const perMinute = new Set(['metres', 'forward', 'openMetres', 'signalMetres', 'visits', 'shots', 'goals',
++  'passes', 'relay', 'linked', 'forwardChains', 'wideMetres'])
++
++// Two-sided t(0.975), rounded up to three decimals. No extrapolation.
++const critical = [null, 12.707, 4.303, 3.183, 2.777, 2.571, 2.447, 2.365, 2.307, 2.263,
++  2.229, 2.201, 2.179, 2.161, 2.145, 2.132, 2.120, 2.110, 2.101, 2.094,
++  2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.049, 2.046,
++  2.043, 2.040, 2.037, 2.035, 2.033, 2.031, 2.029, 2.027, 2.025, 2.023]
++
++export function panel(rows) {
++  const seeds = new Map()
++  for (const row of rows) {
++    if (!seeds.has(row.seed)) seeds.set(row.seed, new Map())
++    const group = seeds.get(row.seed)
++    const key = row.opponent + '/' + row.direction
++    if (!group.has(key)) group.set(key, {})
++    const pair = group.get(key)
++    assert(!(row.arm in pair), 'Duplicate fixture')
++    pair[row.arm] = row
++  }
++  assert(seeds.size > 0)
++  return [...seeds.values()].map(group => [...group.values()])
++}
++
++function interval(delta, leave) {
++  if (leave.length < 2 || leave.includes(null)) return { ci: null, omit: null }
++  const n = leave.length
++  assert(critical[n - 1])
++  const mean = leave.reduce((s, x) => s + x, 0) / n
++  const se = Math.sqrt((n - 1) / n * leave.reduce((s, x) => s + (x - mean) ** 2, 0))
++  const half = critical[n - 1] * se
++  return { ci: [delta - half, delta + half], omit: [Math.min(...leave), Math.max(...leave)] }
++}
++
++export function estimate(groups, contrast, field) {
++  const weights = Object.entries(contrasts[contrast])
++  const minutes = perMinute.has(field)
++  const values = weights.map(([arm, weight]) => {
++    const parts = groups.map(group => {
++      let num = 0, den = 0
++      for (const pair of group) {
++        const row = pair[arm]
++        assert(row, 'Incomplete paired fixture for ' + arm)
++        assert(Number.isFinite(row[field]), 'Missing ' + field)
++        num += row[field]
++        den += minutes ? 1 : row.passes
++      }
++      return { num, den }
++    })
++    const num = parts.reduce((n, r) => n + r.num, 0)
++    const den = parts.reduce((n, r) => n + r.den, 0)
++    return { parts, num, den, weight }
++  })
++  function difference(drop) {
++    let delta = 0
++    for (const item of values) {
++      const part = item.parts[drop]
++      const den = item.den - (part?.den ?? 0)
++      if (!den) return null
++      delta += item.weight * (item.num - (part?.num ?? 0)) / den
++    }
++    return delta * (minutes ? 1 : 100)
++  }
++  const delta = difference()
++  const leave = groups.map((_, i) => difference(i))
++  return { seeds: groups.length, delta, ...interval(delta, leave) }
++}
++
++export function totals(rows) {
++  const result = {}
++  for (const row of rows) for (const [k, v] of Object.entries(row)) {
++    if (Number.isFinite(v) && k !== 'seed' && k !== 'direction') result[k] = (result[k] ?? 0) + v
++  }
++  return result
++}
+diff --git a/research/phase1/delivery/stats.test.mjs b/research/phase1/delivery/stats.test.mjs
+new file mode 100644
+index 0000000..66a4e39
+--- /dev/null
++++ b/research/phase1/delivery/stats.test.mjs
+@@ -0,0 +1,38 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { estimate, panel } from './stats.mjs'
++
++function game(seed, arm, passes, loss, metres, direction = 1) {
++  return { seed, arm, direction, opponent: 'equal', passes, loss, metres, unresolved: 0 }
++}
++
++test('the two orientations are one start and passes are never independent units', () => {
++  const rows = []
++  for (const seed of [1, 2, 3, 4]) for (const side of [1, -1]) {
++    rows.push(game(seed, 'turf', 4, 2, 2, side), game(seed, 'both', 3, 1, seed + 2, side))
++  }
++  const data = panel(rows)
++  const m = estimate(data, 'both-turf', 'metres')
++  assert.equal(m.seeds, 4)
++  assert.equal(m.delta, 2.5)
++  assert.deepEqual(m.omit, [2, 3])
++  assert(Math.abs(m.ci[0] - .44574) < .001)
++  assert(Math.abs(estimate(data, 'both-turf', 'loss').delta + 100 / 6) < 1e-8)
++  assert.throws(() => panel([...rows, rows[0]]))
++  assert.throws(() => estimate(panel(rows.slice(1)), 'both-turf', 'loss'))
++})
++
++test('rate uses total events divided by total attempts and keeps a zero-pass seed', () => {
++  const data = panel([game(1, 'reference', 10, 1, 0), game(1, 'forecast', 2, 2, 0),
++    game(2, 'reference', 0, 0, 0), game(2, 'forecast', 18, 2, 0)])
++  const r = estimate(data, 'forecast-reference', 'loss')
++  assert.equal(r.seeds, 2)
++  assert.equal(r.delta, 10)
++  assert.equal(r.ci, null)
++})
++
++test('same-seed interaction subtracts both main effects', () => {
++  const data = panel(['reference', 'turf', 'forecast', 'both'].map((arm, i) =>
++    game(9, arm, 1, 0, [3, 9, 5, 6][i])))
++  assert.equal(estimate(data, 'interaction', 'metres').delta, -5)
++})
+diff --git a/research/phase1/delivery/tape.mjs b/research/phase1/delivery/tape.mjs
+new file mode 100644
+index 0000000..7f54d54
+--- /dev/null
++++ b/research/phase1/delivery/tape.mjs
+@@ -0,0 +1,117 @@
++// Stream the real fixture. Keep event positions, the command in force and
++// small ball samples. Never assign a receiver or a ball state to the game.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { resolve } from 'node:path'
++import { pathToFileURL } from 'node:url'
++import { gzipSync, gunzipSync } from 'node:zlib'
++import { deliberate, inPeriod } from './outcomes.mjs'
++
++export const sha = data => createHash('sha256').update(JSON.stringify(data)).digest('hex')
++export const read = path => JSON.parse(gunzipSync(readFileSync(path)))
++export const save = (path, data) =>
++  writeFileSync(path, gzipSync(JSON.stringify(data), { level: 3 }), { flag: 'wx' })
++export const arms = ['reference', 'turf', 'forecast', 'both']
++export const history = [83167, 2201, 2202, 2203, 2204, 2205]
++export const opponents = ['low', 'equal']
++export const basename = ({ seed, opponent, direction, arm }) =>
++  [seed, opponent, direction === 1 ? 'plus' : 'minus', arm].join('-')
++export const moduleAt = (root, arm, path) => pathToFileURL(resolve(root, arm, 'src', path)).href
++
++export function fixture(reference, { seed, opponent, direction }) {
++  assert(history.includes(seed) || Number.isInteger(seed) && seed >= 9865000 && seed <= 9865999)
++  assert([1, -1].includes(direction))
++  const f = reference(seed)
++  assert.equal(f.halfSeconds, 2700)
++  f.homeDirection = direction
++  const away = f.teams[1]
++  if (opponent === 'low') Object.assign(away.plan, { press: .35, line: -3 })
++  else if (opponent === 'equal') away.plan = structuredClone(f.teams[0].plan)
++  else assert.equal(opponent, 'stock')
++  return f
++}
++
++function stamp(events, final, changes) {
++  return { eventHash: sha(events), finalHash: sha(final), coachHash: sha(changes) }
++}
++
++function sampled(e, frame, previous, after, fromRestart) {
++  if (!['touch', 'strike'].includes(e.kind)) return e
++  assert.equal(previous.tick, e.decisionTick)
++  const i = previous.players.findIndex(p => p.id === e.player)
++  const request = previous.intents[i]
++  assert.equal(request.action, e.action)
++  const p = frame.players[i]
++  assert.equal(p.id, e.player)
++  let nearest = Infinity, rival
++  for (const q of frame.players) if (q.team !== e.team) {
++    const d = Math.hypot(q.x - p.x, q.y - p.y)
++    if (d < nearest) { nearest = d; rival = q.id }
++  }
++  const outcome = { ...e, requested: request.swing, nearest, rival, sampleTick: frame.tick }
++  if (e.kind === 'strike') {
++    Object.assign(outcome, { chosenAt: request.chosenAt, aim: request.aim, after: frame.ball,
++      fromRestart, to: request.reason.match(/^Lead (\S+) by /)?.[1] })
++    if (e.action === 'pass') {
++      outcome.path = []
++      after.push(outcome)
++    }
++  }
++  return outcome
++}
++
++export function play(engine, spec, { audit = false, extra = 6, onFrame } = {}) {
++  const { seconds } = spec, until = seconds + extra
++  const config = fixture(engine.reference, spec)
++  const events = [], raw = [], changes = [], hits = [], paths = []
++  const frames = audit && createHash('sha256')
++  let previous, opening, prefix, minute
++  for (const sample of engine.match(config, { seconds: until })) {
++    const { frame, frameHits } = sample
++    const { tick, ball, players } = frame
++    assert.equal(tick, previous ? previous.tick + 1 : 0)
++    assert.equal(players.length, 22)
++    assert(Number.isFinite(ball.x + ball.y + ball.z))
++    if (!tick) opening = sha([players, frame.boots, ball, frame.restart, frame.score])
++    if (frames) frames.update(JSON.stringify(sample))
++    onFrame?.(sample)
++    raw.push(...sample.events)
++    changes.push(...sample.changes)
++    if (frameHits) hits.push(...frameHits)
++    if (tick === 300) prefix = stamp(raw, frame, changes)
++    if (tick === seconds * 20) minute = { ...stamp(raw, frame, changes), score: frame.score }
++    let restart = previous?.restart?.kind
++    for (const e of sample.events) {
++      if (e.kind !== 'control') paths.length = 0
++      events.push(sampled(e, frame, previous, paths, restart))
++      if (e.kind === 'strike' || e.kind === 'touch') restart = undefined
++    }
++    // Only the untouched outgoing segment: a frame after another impulse
++    // cannot demonstrate the first kick's trajectory.
++    for (const p of paths) if ((tick - p.sampleTick) % 5 === 0 && tick - p.sampleTick <= 80)
++      p.path.push([tick, ball.x, ball.y, ball.z])
++    previous = frame
++  }
++  assert.equal(previous.tick, until * 20)
++  assert(minute)
++  return { ...spec, until, half: config.halfSeconds, opening, prefix, minute,
++    entire: stamp(raw, previous, changes), frameHash: frames ? frames.digest('hex') : undefined,
++    changes, hits, events }
++}
++
++export function visits(tape, team) {
++  let inside = false, visits = 0, shots = 0, goals = 0
++  const goal = (team ? -1 : 1) * tape.direction * 52.5
++  for (const e of tape.events) {
++    if (!inPeriod(e, tape.seconds)) break
++    if (e.kind === 'restart') inside = false
++    if (e.team === team && e.kind === 'goal') goals++
++    if (!deliberate(e) && e.kind !== 'control') continue
++    if (e.team === team && deliberate(e) && e.action === 'shoot') shots++
++    const here = e.team === team && Math.hypot(goal - e.position.x, e.position.y) <= 20
++    if (!inside && here) visits++
++    inside = here
++  }
++  return { visits, shots, goals }
++}

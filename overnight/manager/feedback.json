@@ -1,0 +1,559 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "The suggested directness change produces a completed pass on one side and a lost first contact on the other.",
+    "change": "Run the exact Joint opening twice with a read-only private observer. Change only home plan.direct from 0.32 to 0.65.",
+    "command": "bash \"$O/run.sh\" initial bash -euc 'node \"$O/shortlist.mjs\"; node \"$O/initial.mjs\"'",
+    "inputs": "Joint on fa0d8af, Node 24.13.0, 83167, 24 s, 481 samples. Shortlist uses existing development receipts except 9898031.",
+    "measured": {
+      "fullDigestsMatched": 2,
+      "events": [
+        76,
+        60
+      ],
+      "tick": 215,
+      "samePrivateHash": true,
+      "nearestMetres": 0.7152288098722186,
+      "firstContacts": [
+        10.903850262852723,
+        11.072421484800461
+      ],
+      "followingContacts": [
+        11.525,
+        11.330859450570715
+      ],
+      "passesCompletedOnFirstAction": 0
+    },
+    "feedback": "A pass request or strike does not establish completion. Home 10 strikes toward Home 2, then Away 8 touches. On the right Away 8 touches first, then Home 10 touches. A control entry even precedes the first new touch on the right. The chase reason names no recipient.",
+    "decision": "Show a real pass strike and a lost race for first contact. Keep both later reversals. Distinguish control from impulse. The first qualifying second-side candidate by a fresh rival under 5 m is 9898009. Break the zero ball displacement tie by taking the earliest request, home press.",
+    "next": "Use the existing valuation and physics callbacks to identify the exact selected pass by aim and the ball between decisions. Compare with plain streams, the first real contact and both plan mechanisms."
+  },
+  {
+    "round": 2,
+    "hypothesis": "The pass option, recorded ball path and pressure target can be recovered without changing a single raw replay sample.",
+    "change": "Attach the existing stream.inspect callback and pass-through option and closeDown readers. Test the other side and a low-effect press. Run the same fixtures without observers.",
+    "command": "bash \"$O/run.sh\" probe node --single-threaded \"$O/probe.mjs\"",
+    "inputs": "83167 home direct and press. 9898009 away direct. Six paired observed and plain captures through 24 seconds.",
+    "measured": {
+      "plainObservedReceiptTriplesMatched": 6,
+      "uniqueStreams": 5,
+      "missingStepsInFourSecondWindows": 0,
+      "freshOtherPlayersAtChoice": [
+        8,
+        18,
+        13
+      ],
+      "firstAimRecipients": [
+        "home-2",
+        "home-8"
+      ],
+      "agesSeconds": [
+        0,
+        0.6
+      ],
+      "pressTargetDifferenceMetres": 0.33,
+      "pressFirstContact": 3.1334508394062746,
+      "awayStrikeTimes": [
+        5.9511835,
+        6.0176741
+      ],
+      "nextPlayers": [
+        "away-2",
+        "away-6"
+      ]
+    },
+    "feedback": "A live velocity or proximity lookup could not identify the old forward target. The exact aim matches the option for Home 8 last seen 0.60 s ago. On 9898009 both action labels still read chase at first divergence. The original later changes from a pass request to carry on the strike tick. The change in press produces identical first and second contacts despite a different destination.",
+    "decision": "Use observed options and their ages, not the nearest world position or last action label. Show the action active at contact and preserve earlier requests separately. Keep 9898009 to show a pass that actually reaches its intended teammate.",
+    "next": "Challenge first difference detection with every pilot branch, a no-op, a width edit, wrong actor, stale observations, second changed fields and altered contact order."
+  },
+  {
+    "round": 3,
+    "hypothesis": "A full independent run should reproduce every pilot stream and detect edits even if the story still sounds plausible.",
+    "change": "Find the first intent, physical command, action label, body position and ball position independently. Verify exact observations, all candidate pass benefit changes at the primary choice and altered fixtures.",
+    "command": "bash \"$O/run.sh\" pilot node --single-threaded \"$M/check.mjs\" \"$R\" pilot \"$O/pilot.json\"",
+    "inputs": "83167 reference, repeat, sham, both press and direct fields on both sides, separate home width 1.04 to 1.",
+    "measured": {
+      "receiptStreamsMatched": 7,
+      "uniqueReceiptStreams": 5,
+      "rejectedCorruptions": 5,
+      "passValuesCompared": 9,
+      "noOpChanges": 0,
+      "widthFirstIntent": 28,
+      "widthFirstBall": 85,
+      "homePressFirstCommand": 61,
+      "homePressFirstLabel": 92,
+      "alternateTimeoutSeconds": 33
+    },
+    "feedback": "A 31-tick lag in the action label would hide the altered press. The same setting gave the identical raw digest. Width changed the stream without changing the opening positions. Invalid actor, a second edit, different end, stale input and swapped contacts all failed closed. An additional alternate probe timed out at the guard after only 1.25 s of admitted time because the shared slot was occupied. No alternate result was claimed.",
+    "decision": "Preserve the timeout and the passing pilot evidence. Keep the first intent and the first physical request separately, including the earlier-aim counterexample suggested by the lead.",
+    "next": "Test the alternative team and the earlier aim after other work has left the shared slot. Then check exact live ball capture and public versus private extraction."
+  },
+  {
+    "round": 4,
+    "hypothesis": "The first differing motor command alone may identify the wrong decision or skip a real contact.",
+    "change": "Challenge the independent comparator with Away directness and a supplied earlier-aim case. Start the contact scan at both the first changed intent and first motor instruction.",
+    "command": "bash \"$O/run.sh\" alternative-check node --single-threaded \"$M/check.mjs\" \"$R\" alternate \"$O/alternate.json\"",
+    "inputs": "9898009 Away direct and 9898021 Home direct. Original and one-field variant, observed and unobserved.",
+    "measured": {
+      "matchingStreams": 4,
+      "awayBenefitsChecked": 8,
+      "awayFirstIntent": 98,
+      "awayFirstLabel": 106,
+      "earlyAim": 369,
+      "earlyMotor": 385,
+      "firstRealTouch": 18.950413670769866,
+      "firstContactsAfterMotor": [
+        19.895642129908097,
+        19.837827942054652
+      ]
+    },
+    "feedback": "The alternate check completed in 2.30 admitted seconds. Scanning from the motor change would skip an identical touch by Home 11. It occurs after the new aim but before the changed command. On the away-side example a carry and a pass lead to different teammates.",
+    "decision": "Anchor the display and contact sequence to first differing intent, and record the distinct motor time. Preserve the earlier-aim case as a regression check.",
+    "next": "Measure packed 120 Hz and 20 Hz positions, contact transitions, stale or missing sightings and layout. Exercise a completely offline playback path before freezing."
+  },
+  {
+    "round": 5,
+    "hypothesis": "A top-down comparison could store all live samples as flat ground positions.",
+    "change": "Pack all actual 120 Hz samples, refusing a missing step, restart, post or nonzero ball clearance in the clips.",
+    "command": "bash \"$O/run.sh\" pack-probe node --single-threaded \"$O/pack-check.mjs\"",
+    "inputs": "Three paired windows, starting with 83167 Home direct.",
+    "measured": {
+      "status": 1,
+      "completedWindows": 0,
+      "firstRejectedHeightMetres": 0.0005322738434103539
+    },
+    "feedback": "The first comparison contains a ball above the turf. Assuming exactly zero clearance is incorrect even in a ground pass study.",
+    "decision": "Preserve the sampled ball height and report the horizontal projection explicitly. The event log supplies only exact x and y at contact.",
+    "next": "Repack heights to 0.1 mm, measure every coordinate against the live game and verify exact impulse transitions. Keep the original failure log."
+  },
+  {
+    "round": 6,
+    "hypothesis": "Absolute samples can preserve complete local trajectories with distinct private ages and exact contact times in a portable file.",
+    "change": "Retain vertical clearance and all 22 real live positions and headings. Encode private tracks separately including absence and age. Decode every exported value and compare with the generator.",
+    "command": "bash \"$O/run.sh\" pack-height bash -euc 'node --single-threaded \"$O/pack-check.mjs\"; node --single-threaded \"$O/geometry.mjs\"'",
+    "inputs": "The six selected clips from ticks 191-249, 41-100 and 78-177. Both plans in each pair.",
+    "measured": {
+      "samples": 2598,
+      "privateViews": 438,
+      "impulses": 58,
+      "maximumHorizontalErrorMetres": 0.001408125399380348,
+      "largestHeightMetres": 0.02933949709438553,
+      "oldBallViews": 32,
+      "sharedMissingBallViews": 0,
+      "rawDisplayBytes": 745623
+    },
+    "feedback": "The compressed coordinates stayed within the declared 1 mm per axis and every exact impulse used its event coordinates. There are repeated contacts on the same clock before the main decision. The last case sends the two balls about 17 m apart, so a fixed close camera could hide an entire receiver. The observed samples include stale tracks and omitted players, but no absent ball. Test that case explicitly.",
+    "decision": "Keep the full interval. Use a camera shared by both arms that includes the two balls. Preserve all same-time identities, permit exact seeks, and use a separate private pitch with no hidden-world fallback.",
+    "next": "Exercise the renderer at wide and narrow sizes, check the opening arrows, overlaps and time stability, and run the exported script with simulated controls."
+  },
+  {
+    "round": 7,
+    "hypothesis": "Precise positions and shirt numbers are enough to read the options at both desktop and compact sizes.",
+    "change": "Draw the actual SVG map code for seven time and view combinations per width. Inspect CPU-only SVG rasters using the installed read-only Sharp package, without any browser or GPU.",
+    "command": "bash \"$O/run.sh\" map-proof bash -euc 'export VIPS_CONCURRENCY=1; node --single-threaded \"$O/map-proof.mjs\" 545 276; node --single-threaded \"$O/map-proof.mjs\" 328 216'",
+    "inputs": "The real capture at the decision, first strike, full and private pitch, both other decisions and the away delivery.",
+    "measured": {
+      "panels": 28,
+      "widths": [
+        545,
+        328
+      ],
+      "primaryFocusVisiblePlayers": 3,
+      "primaryFocusLabels": [
+        "Sol",
+        "Dale"
+      ],
+      "primaryOffscreenRecipientLabels": 0
+    },
+    "feedback": "The close-up hid the name of both intended receivers. The forward route ran under Dale's name and the press arrow ran under Arlen's name. The full pitch has overlapping players near the ball. Private positions were distinct but the closest-world flag was unnecessary.",
+    "decision": "Reserve the dashed route while placing labels, name targets at clipped arrows, keep the rival in the shared camera and remove the nearest-world flag from the private mode.",
+    "next": "Repeat the two widths after the corrections. Test isolated private projections and complete controls against the real exported program."
+  },
+  {
+    "round": 8,
+    "hypothesis": "The page built from the verified map functions starts paused with an accurate choice on the initial load.",
+    "change": "Run the full embedded script under a minimal offline Node DOM and a controlled animation clock. The isolated SVG renderer had already passed.",
+    "command": "bash \"$O/run.sh\" trial-export node --single-threaded \"$M/generate.mjs\" \"$O/trial\" then self-check.mjs against trial",
+    "inputs": "First complete 790737 byte HTML export with all cases and compressed body data.",
+    "measured": {
+      "initialization": false,
+      "status": 1,
+      "completedCaseControls": 0,
+      "wideLabelsAfterCorrection": 2,
+      "narrowLabelsBeforeFit": 1
+    },
+    "feedback": "The exported page tried to pause before loading its first clip, so playState dereferenced an undefined end time. Separate narrow SVG inspection found one name needed more clearance beside a clipped arrow.",
+    "decision": "Pause only an existing play when switching cases. Use compact target labels when space is tight. Keep the startup failure in trial-self.log.",
+    "next": "Regenerate from the independent headless capture. Exercise every event, changes of view and playback speed, delayed callbacks, and compact target labels."
+  },
+  {
+    "round": 9,
+    "hypothesis": "After fixing startup the exact exported code can rewind, stop at the first different instruction, seek all events and isolate private readings.",
+    "change": "Load the first play before pausing anything. Use a controlled animation clock, zero full-world data for a private-only challenge, an absent ball, screen size changes and individual arm contact selections.",
+    "command": "bash \"$O/run.sh\" trial-2 bash \"$O/rebuild.sh\" trial-2 round8.json",
+    "inputs": "Second HTML export. Six widths from 294 to 565 px per panel. All events, sensors and displayed live steps.",
+    "measured": {
+      "successfulStarts": 3,
+      "eventSeeks": 75,
+      "labelChecks": 12,
+      "cameraChecks": 15876,
+      "minimumEdgePixels": 26,
+      "bytes": 790747,
+      "firstChoiceStops": 3,
+      "status": 0
+    },
+    "feedback": "Both targets now read correctly at all six widths. All three selections start and pause correctly. Single-instant highlighting is still easy to miss during playback. The press currently reports the runner's distance to the target rather than the tactical cushion being adjusted. The current stacked phone layout separates the two close-ups.",
+    "decision": "Keep the synchronized clock, explicit names and independent private mode. Make the latest contact persist until the next one, show the actual pressing cushion, and test two close-ups at phone widths.",
+    "next": "Challenge narrow geometry, rapid and delayed callbacks, simultaneous contacts and the press distances. Compare packed and plain streams again."
+  },
+  {
+    "round": 10,
+    "hypothesis": "The compact caption should survive the range of side-by-side phone and tablet layouts.",
+    "change": "Add three phone widths to the exported-program checks. Sweep every width from 142 through 566 px on the initial decision. Render a paired panel at 176 px using only CPU SVG rasterization.",
+    "command": "bash \"$O/run.sh\" small-screens bash \"$O/rebuild.sh\" small-screens round9.json and a label-audit admission using widths.mjs and map-proof.mjs",
+    "inputs": "The same choice and real geometry as round 9, including the phone layout.",
+    "measured": {
+      "status": 1,
+      "firstFailedWidth": 176,
+      "panelsInSweep": 850,
+      "missingReed": 62,
+      "missingBeck": 37,
+      "missingActorOrPresser": 0
+    },
+    "feedback": "The intended H2 name was missing beside the clipped arrow at 176 px per side. All eight centred label positions could be outside the panel or overlap another name. The broader sweep also caught a different missing name around tablet widths.",
+    "decision": "Slide only the edge captions into the panel while protecting the arrowheads, player names, bodies and ball. Keep the geometry of every match sample unchanged.",
+    "next": "Repeat the full sweep and inspect the narrow maps. Check that the text rows align and the earlier press callback is still distinct from the current target."
+  },
+  {
+    "round": 11,
+    "hypothesis": "A caption may move independently of the arrow at a panel boundary without hiding the destination or shifting a body.",
+    "change": "Keep a 9 px clear radius at the tip and clamp only edge captions inside the margin, retaining the original player, line and text collision checks.",
+    "command": "bash \"$O/run.sh\" edge-case bash -euc 'node --single-threaded \"$O/widths.mjs\"; node --single-threaded \"$O/map-proof.mjs\" 177 199; node --single-threaded \"$O/map-proof.mjs\" 305 240'",
+    "inputs": "The same 850 panel sweep. New 177 by 199 px and 305 by 240 px CPU-only SVG samples.",
+    "measured": {
+      "panelsInSweep": 850,
+      "missingReed": 0,
+      "missingBeck": 0,
+      "missingActorOrPresser": 0,
+      "pixelsOfClearanceAtTip": 9
+    },
+    "feedback": "All opening targets are now identified. Narrow focus has readable shirt codes, wider panels can also show surnames. Full-pitch markers overlap at real pressure distances. These map-only checks do not measure CSS or browser behavior.",
+    "decision": "Use the side-by-side phone view for pressure and stack the full pitches on phones. Test each destination at the exact first and next contact, including the different-side play.",
+    "next": "Audit impact labels, validate the movement and ball readouts in the embedded program and recheck the source of option values."
+  },
+  {
+    "round": 12,
+    "hypothesis": "The first and next contact can always be attributed to the correct player directly on the close-up.",
+    "change": "Audit each exact physical time across 142 widths from 142 to 565 px. Count missing player markers and missing written identities separately.",
+    "command": "bash \"$O/run.sh\" impact node --single-threaded \"$O/impact.mjs\" \"$O/small-screens\"",
+    "inputs": "Twelve marked impacts across three paired selections. These positions are the same real capture used for the initial label checks.",
+    "measured": {
+      "panels": 1704,
+      "missingPlayers": 0,
+      "missingDale": 13,
+      "missingEllis": 6,
+      "closestHeldBodyMetres": 0.5902944344248086,
+      "furthestHeldBodyMetres": 0.6216205757794997
+    },
+    "feedback": "The right player and true ball contact are always in frame. On the narrowest screens the surname of the actual next player can be dropped even though it is written below. Body-to-contact distances use the last real physics step, with no reconstruction of boot or impact pose.",
+    "decision": "Prioritize the most recent player's name and allow a caption near a panel edge to slide inward. Keep the two time buttons below each map and the physical times unchanged.",
+    "next": "Repeat all 1704 checks and the initial 850 panel checks. Include checks at the measured sizes inside the portable self-check."
+  },
+  {
+    "round": 13,
+    "hypothesis": "Prioritizing the last contact and keeping its label away from the edges is sufficient at small sizes.",
+    "change": "Use the same edge-caption treatment for an active touch as for the pass target.",
+    "command": "The impact-labels admission used impact.mjs and widths.mjs. close-impact.mjs inspected one remaining overlap.",
+    "inputs": "All 1704 click targets and 850 opening panels. The closest 142 by 177 px fit has the two nearby bodies separated by 7.9 screen pixels.",
+    "measured": {
+      "lostOpeningNames": 0,
+      "missingDale": 0,
+      "missingEllis": 1,
+      "impactNameFailuresRemoved": 18,
+      "remainingWidth": 142
+    },
+    "feedback": "A second body and ball in front of Ellis still excluded all eight places. The old 6 px gap barely reached the ball at this size. Moving the body would falsify the recording.",
+    "decision": "Use the same 10 px caption gap for the focus player and the last contact. Add the actual ball speed to the event log and display measured option benefit changes separately from setup costs. Couple the main rows with CSS subgrid when available.",
+    "next": "Rerun the complete embedded app with checks for every featured contact, actual ball speed, before-cost value changes, the pressing cushion and the first visible request at all sizes. Repeat the source geometry audit."
+  },
+  {
+    "round": 14,
+    "hypothesis": "With the corrected placement, a viewer can identify every decision and touch at all tested panel sizes.",
+    "change": "Use 10 px of clearance around the latest player's caption and challenge the exact exported script against both distinct and identical contact outcomes.",
+    "command": "bash \"$O/run.sh\" repeated-screens bash \"$O/rebuild.sh\" trial-4 round13.json followed by impact.mjs and widths.mjs in the same admission",
+    "inputs": "Complete 795925 byte export, all nine test panel sizes and the two geometry sweeps.",
+    "measured": {
+      "missedImpactLabels": 0,
+      "impactPanelCount": 1704,
+      "missedInitialTargets": 0,
+      "initialPanelCount": 850,
+      "mapChecks": 23814,
+      "minimumEdgePixels": 23.01,
+      "verifiedContactLabels": 108,
+      "exactEventSeeks": 75,
+      "choiceStops": 3,
+      "status": 0
+    },
+    "feedback": "The real ball and body stayed within frame. The chosen target and the actual player on the ball are named separately. The program correctly reports 2.94 versus 2.61 m and the independently recorded valuation changes. The running clock and event buttons still use different decimal precision. Tall vertical spacing could push the second touch below a short desktop screen.",
+    "decision": "Use matching readout precision and reduce vertical space for short desktop viewports. Include more panel sizes in the self-check. Keep the CSS conclusions conditional on an eventual manual review.",
+    "next": "Add an exact clock consistency challenge before changing the readout. Stress all controls with delayed callbacks and speed changes. Then freeze before the independent recorded start."
+  },
+  {
+    "round": 15,
+    "hypothesis": "Choosing a contact gives exactly the same time readout in the central clock and the touch row.",
+    "change": "Assert string equality on the existing export, in addition to checking full numerical event times.",
+    "command": "bash \"$O/run.sh\" clock-check node --single-threaded \"$M/self-check.mjs\" \"$O/trial-4\"",
+    "inputs": "The unchanged fourth export at Sol's first strike.",
+    "measured": {
+      "status": 1,
+      "raw": 10.903850262852723,
+      "priorClock": "10.904 s",
+      "touchRow": "10.90385 s"
+    },
+    "feedback": "The numerical seek was correct but precision differed in the displayed labels. A reader could reasonably interpret the rounded clock as an error.",
+    "decision": "Keep full precision internally. Use five decimal places for the running clock and main buttons, retaining seven decimals in the complete log. Explain the meaning of higher plan values above the maps.",
+    "next": "Check the new export against all controls, every speed, keyboard shortcuts, irregular callbacks, two additional landscape panel sizes and all impacts."
+  },
+  {
+    "round": 16,
+    "hypothesis": "The embedded page can keep a shared clock and every contact visible even with delayed animation callbacks and speed changes.",
+    "change": "Synchronize the precision of the clock with the featured times. Exercise replay, visibility changes, keyboard behavior and all speeds with irregular frame timestamps. Add two landscape sizes.",
+    "command": "bash \"$O/run.sh\" controls bash \"$O/rebuild.sh\" trial-5 round15.json",
+    "inputs": "All three real paired clips and 11 panel sizes including 458 by 200 and 565 by 223. Four speeds. The offline Node DOM harness runs the program in the actual HTML.",
+    "measured": {
+      "status": 0,
+      "eventSeeks": 75,
+      "playbackRuns": 12,
+      "automaticChoiceStops": 3,
+      "selectedContactLabels": 132,
+      "initialArrowTargets": 22,
+      "cameraChecks": 29106,
+      "minimumMarginPixels": 23.01
+    },
+    "feedback": "The clock now agrees with every selected contact. All featured players and recipients were visible in the close-up. Delayed callbacks visited each distinct contact time in order, including pre-choice contacts. Browser layout and actual keyboard focus have not been tested.",
+    "decision": "Keep the portable presentation and proceed with independent cross-checks between the high-rate samples, decision frames, input hashes and event timeline.",
+    "next": "Check every body's position and heading at each exported observation, fresh ball sightings and actual press targets. Reject a false stream and confirm all pilot and alternate digests. Freeze before using 9898031."
+  },
+  {
+    "round": 17,
+    "hypothesis": "Recordings from the 120 Hz inspection path are aligned with the observer and leave the full 24 second game intact.",
+    "change": "Compare every exported player's identity, position and heading at 20 Hz against the faster inspection path. Check fresh ball positions, press targets, both main contact sequences and a deliberately incorrect digest.",
+    "command": "bash \"$O/run.sh\" audit bash \"$O/verify.sh\" pre",
+    "inputs": "83167, 9898009 and 9898021, selected captures and plain runs. The 0.32 to 0.65 directness pilot and all supplied control variants use the original pinned receipts.",
+    "measured": {
+      "matchedPilotRows": 7,
+      "uniquePilotDigests": 5,
+      "matchedAlternateStreams": 4,
+      "pilotPassOptions": 9,
+      "awayPassOptions": 8,
+      "checkedPlayerDecisionAlignments": 9636,
+      "rejectedInvalidInputs": 6,
+      "deterministicWidth": true,
+      "htmlBytes": 796677,
+      "checksum": "8bfa612cb3eec8f984367145488be41fa68075456084bcce1f3ca55228c3565b"
+    },
+    "feedback": "All checks passed. Setup and risk costs remain separate from the pass option response. The contacts after the choice on 9898021 still differ from contacts after its later motor change. The known baseline and earlier probes are development observations.",
+    "decision": "Freeze the complete generator, selection, layout, evidence and tests using per-file SHA-256 before looking at the new challenge result.",
+    "next": "Use the withheld 9898031 opening for both teams' fields. Record every failure or null response. Test the package and byte-for-byte regeneration."
+  },
+  {
+    "round": 18,
+    "hypothesis": "The frozen observer can reproduce a different recorded start across both sides without relying on the three selected windows.",
+    "change": "Freeze all 13 tool files. For the first time in this work, test 9898031 without revising the predeclared comparisons.",
+    "command": "bash \"$O/run.sh\" frozen bash \"$O/freeze.sh\"",
+    "inputs": "The highest unused start, pre-scanned by the lead. One baseline and all four press and directness changes under the identical Joint simulation.",
+    "measured": {
+      "matchedFullStreams": 5,
+      "requestTicks": [
+        62,
+        411,
+        407,
+        304
+      ],
+      "receiptRequestRecords": 2,
+      "lateChanges": 2,
+      "sameEarlyContactSeconds": 3.1790284744548485,
+      "otherFirstStrikeSeconds": [
+        16.569322066247903,
+        17.047868499092633
+      ]
+    },
+    "feedback": "The 24 s hashes match. Only two first requests have detailed reference records because that summary stops at tick 400. The two other fields first affect requests at ticks 411 and 407. A null request in a 20 s summary does not imply a null response in a 24 s recording.",
+    "decision": "Keep the tool source and clips frozen. Report the two late changes explicitly. They cannot claim the same independent event-level reference as the first two rows.",
+    "next": "Run a supplemental read-only comparison for those two fields. Discover their actors from a plain match. Test exact first contacts against plain event order and the complete hash. Then verify the delivery patches."
+  },
+  {
+    "round": 19,
+    "hypothesis": "The missing per-request records are a reporting cutoff and the late actors and contacts can be checked using the untouched game stream.",
+    "change": "Use a supplemental observer outside the frozen generator. Detect the first different actor from the entire ordinary stream and compare with the inspected run.",
+    "command": "bash \"$O/run.sh\" late-changes node --single-threaded \"$O/late.mjs\"",
+    "inputs": "The 9898031 baseline, home direct and away press. Recheck the original full hashes. Retain all available contacts up to two, including incomplete pairs.",
+    "measured": {
+      "actors": [
+        "home-6",
+        "away-9"
+      ],
+      "ticks": [
+        411,
+        407
+      ],
+      "matchedContactLists": 4,
+      "lateHomeFirstStrike": [
+        21.96368966748866,
+        21.027058180363404
+      ],
+      "lateAwayCommonFirstTouch": 20.511497199044303,
+      "truncatedContactLists": 1
+    },
+    "feedback": "Both full streams and all available plain contact times agree. One arm has only one contact left by 24 s. A display that promises two contacts cannot use that passage as a complete example.",
+    "decision": "Retain this incomplete observation in checks/late.json. Keep the three original displays unchanged. No extension beyond the pinned 24 s.",
+    "next": "Package the frozen increment and full patch, verify strict apply checks, and confirm identical reproduction in the final destination."
+  },
+  {
+    "round": 20,
+    "hypothesis": "The frozen source can be delivered directly in a strict patch without modifying the assigned index.",
+    "change": "Build an increment from only the 13 new tracked-path candidates, prefix the original Joint bytes for the complete patch, and test both against a temporary base index.",
+    "command": "bash \"$O/run.sh\" assemble bash \"$O/package.sh\"",
+    "inputs": "Frozen files, exact Joint.patch and the base fa0d8af tree. No staging or second application of gameplay.",
+    "measured": {
+      "status": 1,
+      "strictForwardCheck": false,
+      "whitespaceErrors": 1,
+      "lineInIncrement": 387,
+      "outputPatchesWritten": 0
+    },
+    "feedback": "The ordinary git diff whitespace check missed an extra blank line at the end of the new untracked app.js. The strict check on the complete increment caught it. No game file was affected.",
+    "decision": "Move exactly that newline into the surrounding template immediately after the embedded program. Keep the pre-challenge hashes. Require a source-delta proof and byte-identical HTML, evidence and self-check output before accepting the package.",
+    "next": "Check hashes of the source with only the one newline moved back in memory. Repeat both strict patch checks and verify that every delivered output matches the frozen reference."
+  },
+  {
+    "round": 21,
+    "hypothesis": "A single formatting correction can satisfy the strict patch check while preserving the frozen comparison byte for byte.",
+    "change": "Move one extra trailing newline from app.js into index.template.html after the code insertion point. Check that reversing just that change in memory reproduces all 13 original source hashes.",
+    "command": "bash \"$O/run.sh\" clean-source bash \"$O/package-format.sh\"",
+    "inputs": "All frozen source hashes and the pre-challenge export, evidence and self-check output in the assigned checkout.",
+    "measured": {
+      "status": 0,
+      "recoveredFrozenHashes": 13,
+      "sourceWhitespaceMoves": 1,
+      "unchangedJointFiles": 7,
+      "toolFilesComparedByBytes": 13,
+      "frozenOutputsIdentical": 3,
+      "incrementBytes": 104180,
+      "fullPatchBytes": 124704,
+      "htmlBytes": 796677
+    },
+    "feedback": "Both patches pass strict forward and reverse validation. The tool-only patch materializes exactly the 13 current source files. The combined patch starts with the original Joint bytes. Every delivered output matches the pre-challenge freeze.",
+    "decision": "Accept the source formatting correction and preserve both sets of hashes. No simulation file or selection changed.",
+    "next": "Challenge the offline copy in an isolated directory, deliberately edit a byte and an actor, verify methods against exact contact order and run the pre-existing focused tests."
+  },
+  {
+    "round": 22,
+    "hypothesis": "The final page works offline from a path with spaces, catches edits, reproduces from source and preserves the private-view counts.",
+    "change": "Run the delivered self-check on isolated copies. Alter the actor in the page and then in its separate evidence. Analyze the exported readings and rerun the three existing relevant test files serially.",
+    "command": "bash \"$O/run.sh\" verify-copy bash \"$O/confirm.sh\"",
+    "inputs": "Frozen HTML, source and delivered scripts. Existing eleven-shape, full-player and turf tests.",
+    "measured": {
+      "isolatedParity": true,
+      "alteredCopiesRejected": 2,
+      "byteIdenticalRegeneration": true,
+      "existingTestsPassed": 34,
+      "existingTestsFailed": 0,
+      "extraMissingTrackInExternalReport": 1
+    },
+    "feedback": "The standalone checks passed, but reviewing the supplementary Python report caught that it counted the actor's own empty others slot as an unseen teammate. The frozen HTML and generator already use the correct 21 other players. Keep the flawed external result for audit and correct that supplementary report.",
+    "decision": "Exclude the actor by ID and check each total against the already-frozen independently collected numbers. Tighten the page edit to a single byte.",
+    "next": "Verify all 438 readings, repeat the isolated test and confirm the corrected counts before finalizing the handoff."
+  },
+  {
+    "round": 23,
+    "hypothesis": "Counting only other actors will preserve all 438 private rows exactly, including missing tracks.",
+    "change": "Correct the separate Python audit to exclude self by player ID and assert totals against the generator for each asset. Also mutate exactly one page byte.",
+    "command": "bash \"$O/run.sh\" other-players bash \"$O/validate-counts.sh\"",
+    "inputs": "Only isolated copies for edits. All six recorded clips and the same seven reviewed source files. Check the remote coordination hash read-only.",
+    "measured": {
+      "rows": 438,
+      "otherPlayerSlots": 9198,
+      "countsAtChoice": [
+        [
+          8,
+          12,
+          1
+        ],
+        [
+          18,
+          3,
+          0
+        ],
+        [
+          13,
+          7,
+          1
+        ]
+      ],
+      "mutatedBytesRejected": 1,
+      "matchedCoordination": true,
+      "sourceChanged": false
+    },
+    "feedback": "The corrected counts agree across all sampled positions. Each triple lists fresh, estimated and absent players among the 21 others. The superseded report is explicitly marked as including the actor.",
+    "decision": "Use checks/integrity.json. Do not use checks/integrity-includes-self.json to infer missing sightings.",
+    "next": "Cross-check the selected pass benefit, actual next player and exact timing against the lead's independent touch records. Only read their data. Do not import any alternate simulation."
+  },
+  {
+    "round": 24,
+    "hypothesis": "The exact selected aim, benefit, first strike and next contact agree with an independent recorded choice probe.",
+    "change": "Read only the supplied pilot and earlier-aim JSON. Compare the normal and full-setting branches with the frozen capture and check the separate one-tick diagnostics without running them.",
+    "command": "bash \"$O/run.sh\" other-records node --single-threaded \"$O/corroborate.mjs\"",
+    "inputs": "The independent touch-branches-pilot and touch-branches-early records, the delivered evidence and the ordinary 9898021 receipt check.",
+    "measured": {
+      "matchedExactPilotContacts": 4,
+      "matchedTopOptionAims": 2,
+      "matchedOptionBenefits": 2,
+      "selectedTotalsFromIndependentProbe": [
+        -1.179494811319917,
+        -1.5621883897391735
+      ],
+      "earlierAimSeconds": 0.8,
+      "sharedTouchBeforeMotor": 18.950413670769866
+    },
+    "feedback": "The scored aims and actual contacts agree exactly. The supplied earlier-aim probe reports that a one-tick cue at the motor difference retains the baseline digest while the first aim cue yields the changed digest. Those cue experiments are independent data only.",
+    "decision": "Keep the first different instruction as the pause point. Do not add a one-tick cue or any diagnostic policy to the match.",
+    "next": "Run the public reproduction commands as written. Compare reports byte for byte, retain only one portable HTML file and leave browser review to the lead."
+  },
+  {
+    "round": 25,
+    "hypothesis": "The documented verification commands can reproduce the measurements without touching the saved page or receipts.",
+    "change": "Repeat all three delivery modes. Use fresh temporary comparison files and compare their bytes with the preserved output.",
+    "command": "Run verify-delivery.sh in receipts, offline and capture modes using run.sh. The commands appear in HANDOFF.md.",
+    "inputs": "The final source hashes, local receipts, output folder and unchanged Joint engine.",
+    "measured": {
+      "receiptReportsIdentical": 5,
+      "offlineReportsIdentical": 2,
+      "htmlAndEvidenceIdentical": true,
+      "strictPatchChecks": true,
+      "focusedTestsPassed": 34,
+      "largestRepeatChargeSeconds": 10.5332
+    },
+    "feedback": "The complete receipt reports, corrupted-copy rejections, page and source verification reproduced. The accepted map test includes 11 panel shapes and sampling every third width on the physical touches. Wider coverage of intermediate widths is possible with a short read-only sweep.",
+    "decision": "Finish with a continuous width sweep against the delivered data, leaving browser layout unclaimed.",
+    "next": "Verify all featured labels and first receivers at every panel width from 142 to 566 px, including short desktop and tall cases. Keep a compact result, tidy intermediate exports, and report any failures."
+  },
+  {
+    "round": 26,
+    "hypothesis": "The exact final data should preserve both receiver labels and the player making each physical contact across continuous widths and alternate landscape heights.",
+    "change": "Use the released HTML data and checked source with every integer panel width from 142 through 566 px, then add short and tall desktop dimensions. Inspect both sides for the opening and every featured contact.",
+    "command": "bash \"$O/run.sh\" all-widths node --single-threaded \"$O/panels.mjs\"",
+    "inputs": "The single final 796677 byte HTML file, identified by its frozen SHA-256, and the identical renderer source. Browser layout remains outside this test.",
+    "measured": {
+      "dimensions": 863,
+      "openingPanels": 1726,
+      "contactPanels": 10356,
+      "missingFeaturedMarkers": 0,
+      "missingFeaturedLabels": 0,
+      "chargeThroughGeometry": 73.228
+    },
+    "feedback": "All checked SVG targets, names and bodies remained present. This tests numeric projection and text placement instructions. It cannot establish the browser's actual font metrics, wrapping, accessibility behavior or frame pacing.",
+    "decision": "Keep the selected comparison for manual display review and retain all scope caveats. The delivered simulation continues to match the frozen reference.",
+    "next": "The lead should inspect the actual offline display on desktop and phone, especially during the first touch and while switching to the recorded private view. Do not infer plan quality from these selections."
+  }
+]

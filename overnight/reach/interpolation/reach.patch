@@ -1,0 +1,774 @@
+diff --git a/src/eleven/match.ts b/src/eleven/match.ts
+index 99d9a2a..84207bc 100644
+--- a/src/eleven/match.ts
++++ b/src/eleven/match.ts
+@@ -82,7 +82,8 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
+         const target = { x: direction * depth, y: p.y }
+         const length = Math.hypot(ball.x - target.x, ball.y - target.y)
+         const swing = passSwing(length)
+-        if (arrival(p, target) <= passTime(length, swing) &&
++        const seconds = passTime(length, swing)
++        if (seconds !== undefined && arrival(p, target) <= seconds &&
+             danger(defenders, ball, target, 7, swing) < .5) behind++
+       }
+     }
+diff --git a/src/eleven/offers.ts b/src/eleven/offers.ts
+index 3e6874b..967b13a 100644
+--- a/src/eleven/offers.ts
++++ b/src/eleven/offers.ts
+@@ -24,6 +24,7 @@ export function opening(view: Belief, anchor: Point, sign: Direction, pitch: Gro
+     ready.y = point.y
+     const swing = passSwing(length)
+     const end = meetingPoint(ball!, point, swing, ready)
++    if (!end) return Infinity
+     // Leave enough room for a receiving stride and a turn. A teammate
+     // closer than a short passing distance also draws a marker here.
+     let space = 8
+diff --git a/src/small-match/perception/reach.ts b/src/small-match/perception/reach.ts
+index 6076a28..1cc13ea 100644
+--- a/src/small-match/perception/reach.ts
++++ b/src/small-match/perception/reach.ts
+@@ -1,5 +1,8 @@
+ import { OFFSET } from '../../possession.ts'
++import { impact } from '../../physics/strike.ts'
++import { DT } from '../../physics/types.ts'
+ import { contactDistance, running, type Belief, type Runner, type Point } from '../model.ts'
++import { advance } from '../turf.ts'
+ 
+ type Seen = Belief['others'][number]
+ const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
+@@ -35,12 +38,62 @@ export function passSwing(metres: number) {
+   return Math.min(11, 3.2 + .43 * metres)
+ }
+ 
+-// A player's estimate from square strikes on dry turf, not a ball update.
+-// Swing in m/s. Initial travel is about 1.4 times that speed. The second
+-// term (2.8 m/s^2) approximates slowing over an ordinary ground pass.
+-// A firm 11 m/s swing takes about 1.8 s for 18 m, almost 4 s for 30 m.
++// Sample the swing every 0.1 m/s, on demand, with the match strike and
++// dry turf. A stationary square hit has the same range in any direction.
++const tracks: number[][] = []
++const dry = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } } as const
++function track(index: number) {
++  if (tracks[index]) return tracks[index]
++  const zero = { x: 0, y: 0, z: 0 }
++  const ball = { position: { ...zero }, velocity: { ...zero }, spin: { ...zero } }
++  impact(ball, { ...zero, x: index / 10 }, { ...zero, x: 1 })
++  const path = [0]
++  while (ball.velocity.x > 0) {
++    advance(ball, dry)
++    path.push(ball.position.x)
++  }
++  tracks[index] = path
++  return path
++}
++
++// Only model powered swings up to the motor's 12 m/s limit. This bounds
++// the cache even when callers supply a continuous range of requests.
++function delivery(swing: number) {
++  if (!(swing > 0 && swing <= 12)) return
++  const speed = 10 * swing, i = Math.floor(speed), mix = speed - i
++  const slow = track(i), fast = mix ? track(i + 1) : slow
++  const a = slow[slow.length - 1], b = fast[fast.length - 1]
++  // Range varies nonlinearly with speed. Joining two measured stops
++  // can overshoot. Use a third stop for the local second difference.
++  let range = a
++  if (mix) {
++    const other = track(i ? i - 1 : i + 2)
++    const curvature = other[other.length - 1] + (i ? b - 2 * a : a - 2 * b)
++    range += mix * (b - a) - .5 * mix * (1 - mix) * curvature
++  }
++  // A fractional first step and impact rounding shift the stop slightly.
++  // Reserve an empirical 5 ppm, at least 5 micrometres (research/phase1/reach).
++  const limit = Math.max(0, range - 5e-6 * Math.max(1, range))
++  return { slow, fast, mix, limit }
++}
++
++// Invert the measured distance at equal times. Hold the slower ball at
++// rest if it stopped first. Only search within the estimated range.
++function crossing({ slow, fast, mix }: NonNullable<ReturnType<typeof delivery>>, metres: number) {
++  let lo = 0, hi = fast.length - 1
++  while (lo < hi) {
++    const mid = (lo + hi) >> 1
++    const x = slow[Math.min(mid, slow.length - 1)]
++    if (x + mix * (fast[mid] - x) < metres) lo = mid + 1
++    else hi = mid
++  }
++  return lo * DT
++}
++
++// Seconds from impact. A ball that stops short has no arrival time.
+ export function passTime(metres: number, swing: number) {
+-  return metres / swing * (.7 + 2.8 * metres / (swing * swing))
++  const path = delivery(swing)
++  if (path && metres >= 0 && metres <= path.limit) return crossing(path, metres)
+ }
+ 
+ // A receiver can come towards a ground pass. Find the first part of
+@@ -48,12 +101,22 @@ export function passTime(metres: number, swing: number) {
+ // recover from their own touch. Search the latter half in eighths.
+ // Use this only to assess a route. The receiver makes their own decision.
+ export function meetingPoint(from: Point, aim: Point, swing: number, receiver: Runner) {
++  const path = delivery(swing)
++  if (!path) return
+   const length = distance(from, aim)
+-  for (let part = .5; part < 1; part += .125) {
+-    const point = { x: from.x + part * (aim.x - from.x), y: from.y + part * (aim.y - from.y) }
+-    if (.2 + arrival(receiver, point) <= passTime(part * length, swing)) return point
++  if (!Number.isFinite(length)) return
++  if (length === 0) return aim
++  // If the aim is beyond range, also test the last moving part of the
++  // lane. Leave room for rounding when converting back to world points.
++  const direct = length <= path.limit
++  const end = direct ? length : Math.max(0, path.limit - 1e-9)
++  for (let part = .5; part <= 1; part += .125) {
++    if (direct && part === 1) return aim
++    const metres = part * end
++    const f = direct ? part : metres / length
++    const point = { x: from.x + f * (aim.x - from.x), y: from.y + f * (aim.y - from.y) }
++    if (.2 + arrival(receiver, point) <= crossing(path, metres)) return point
+   }
+-  return aim
+ }
+ 
+ // Project nearby opposition onto each proposed ball path. Allow a player
+@@ -61,12 +124,15 @@ export function meetingPoint(from: Point, aim: Point, swing: number, receiver: R
+ export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swing?: number) {
+   const dx = to.x - from.x, dy = to.y - from.y
+   const length = Math.hypot(dx, dy) || 1
++  const path = swing === undefined ? undefined : delivery(swing)
++  if (swing !== undefined && !path) return 1
++  const limit = path ? Math.min(length, path.limit) : length
+   let risk = 0
+   for (const p of rivals) {
+-    const along = Math.max(0, Math.min(length, ((p.x - from.x) * dx + (p.y - from.y) * dy) / length))
+-    if (swing) {
+-      const crossing = { x: from.x + dx * along / length, y: from.y + dy * along / length }
+-      const margin = passTime(along, swing) - arrival(p, crossing)
++    const along = Math.max(0, Math.min(limit, ((p.x - from.x) * dx + (p.y - from.y) * dy) / length))
++    if (path) {
++      const point = { x: from.x + dx * along / length, y: from.y + dy * along / length }
++      const margin = crossing(path, along) - arrival(p, point)
+       // A race within about a stride either way is uncertain. Use the
+       // observed motion once, in arrival, and discount old sightings.
+       risk = Math.max(risk, Math.min(1, .5 + 1.6 * margin) / (1 + p.age))
+diff --git a/tests/pass-reach.test.ts b/tests/pass-reach.test.ts
+new file mode 100644
+index 0000000..0a67771
+--- /dev/null
++++ b/tests/pass-reach.test.ts
+@@ -0,0 +1,109 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { regulation } from '../src/eleven/formation.ts'
++import { sideline } from '../src/eleven/match.ts'
++import { impact } from '../src/physics/strike.ts'
++import { DT } from '../src/physics/types.ts'
++import { runner, rolling } from '../research/contact/drills.ts'
++import { arrival, danger, meetingPoint, passSwing, passTime } from '../src/small-match/perception/reach.ts'
++import { makeBrain } from '../src/small-match/player.ts'
++import { advance } from '../src/small-match/turf.ts'
++
++test('a dry square strike can reach shorter marks but stops before a long target', () => {
++  for (const swing of [2.7, passSwing(7), 8.735, passSwing(40)]) {
++    const ball = rolling(0, 0)
++    assert(impact(ball, { x: swing, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }))
++    const path = [0]
++    while (ball.velocity.x > 0 && path.length <= 20 / DT) {
++      advance(ball, { surface: 'dry', wind: { x: 0, y: 0, z: 0 } })
++      path.push(ball.position.x)
++    }
++    assert.equal(ball.velocity.x, 0)
++    const stop = path.at(-1)!
++    for (const metres of [0, stop / 2, stop - .001, stop + .000001, 30, 37, 40]) {
++      const tick = path.findIndex(x => x >= metres)
++      const estimate = passTime(metres, swing)
++      if (tick < 0) assert.equal(estimate, undefined)
++      else assert(estimate !== undefined && Math.abs(estimate - tick * DT) <= .25)
++    }
++  }
++})
++
++test('an invalid swing or distance cannot become a timed option', () => {
++  for (const swing of [0, -1, NaN, Infinity, 13]) {
++    assert.equal(passTime(5, swing), undefined)
++    assert.equal(meetingPoint({ x: 0, y: 0 }, { x: 5, y: 0 }, swing, runner(5, 0)), undefined)
++  }
++  for (const metres of [-1, NaN, Infinity]) assert.equal(passTime(metres, 11), undefined)
++})
++
++test('a teammate can come short of an unreachable aim, but cannot meet beyond the stop', () => {
++  const from = { x: 0, y: 0 }
++  for (const sign of [1, -1]) {
++    for (const metres of [40, 70]) {
++      const mate = runner(sign * metres, 0)
++      const point = meetingPoint(from, mate, 11, mate)
++      assert(point && point.x * sign > 0 && point.x * sign < 38)
++      const time = passTime(Math.abs(point.x), 11)
++      assert(time !== undefined && arrival(mate, point) + .2 <= time)
++    }
++    const far = runner(sign * 90, 0)
++    assert.equal(meetingPoint(from, far, 11, far), undefined)
++    const risk = (x: number, y: number, vy = 0) =>
++      danger([{ ...runner(sign * x, y), vy, age: 0 }], from, far, 7, 11)
++    assert(risk(10, 5, -5) > .5)
++    assert(risk(10, 5, 5) < .5)
++    assert.equal(risk(38, 0), 1, 'a defender beyond the stop can still step back')
++    assert.equal(risk(90, 0), 0)
++  }
++})
++
++test('the last moving part of a diagonal pass is available only to a runner who can get there', () => {
++  const from = { x: -44, y: -20 }, aim = { x: 22, y: 29.5 }
++  const meet = (speed: number) => meetingPoint(from, aim, 11,
++    { ...runner(aim.x, aim.y), vx: .8 * speed, vy: .6 * speed })
++  const point = meet(-6)
++  assert(point)
++  const distance = Math.hypot(point.x - from.x, point.y - from.y)
++  assert(distance > 37 && passTime(distance, 11) !== undefined)
++  assert.equal(meet(6), undefined)
++})
++
++test('a timed pass is priced only at an attainable meeting, with finite seconds', () => {
++  const ball = { x: -45, y: 0, vx: 0, vy: 0 }
++  const self = runner(-46, 0)
++  function score(metres: number) {
++    const meetings: number[] = []
++    const decide = makeBrain(() => { throw new Error('Expected the taker to choose') }, {
++      pitch: regulation, timedRoutes: true,
++      value(_, option, facts) {
++        assert(Number.isFinite(facts.seconds))
++        if (option.action === 'pass') {
++          const distance = facts.arrival.x - ball.x
++          assert.equal(facts.seconds, passTime(distance, option.swing))
++          meetings.push(distance)
++        }
++        return facts.base
++      }
++    })()
++    decide({ tick: 0, self, ball, others: [runner(ball.x + metres, 0, 0, 0, 0, 9)],
++      justTouched: false, restart: { team: 0, taker: self.id, kind: 'indirect', spot: ball } })
++    return meetings
++  }
++  const short = score(40)
++  assert(short.length === 1 && short[0] < 38)
++  assert.deepEqual(score(90), [])
++})
++
++test('a run into the space behind the line requires the pass to reach that space', () => {
++  for (const sign of [1, -1] as const) {
++    const point = (x: number) => -sign * x
++    const threat = (x: number) => sideline({
++      tick: 0, ball: rolling(point(x), 18),
++      players: [runner(point(48), -32, 0, 0, 0, 1), runner(point(23), -32, 0, 0, 0, 2),
++        runner(point(x), 18, 0, 0, 1, 8), runner(point(22), 18, sign === 1 ? Math.PI : 0, 4, 1, 9)]
++    }, 0, sign, regulation, true).behind
++    assert.equal(threat(8), 1)
++    assert.equal(threat(-13), 0)
++  }
++})
+diff --git a/research/phase1/reach/README.md b/research/phase1/reach/README.md
+new file mode 100644
+index 0000000..2c59c4e
+--- /dev/null
++++ b/research/phase1/reach/README.md
+@@ -0,0 +1,77 @@
++# Can a square pass reach the runner?
++
++The dry 11 m/s swing launches a stationary ball at 15.486 m/s and stops after 37.686 m.
++The old estimate offered 40 m in 5.911 s.
++The measured path reaches 18 m in 1.842 s, 30 m in 4.017 s and 37 m in 6.667 s.
++The proposed estimate gives these first crossing samples and declines 40 m.
++A runner can still meet that pass earlier.
++A coach evaluating a particular space behind the defence needs the ball to get all the way there.
++
++## Mechanism
++
++[Reach](../../../src/small-match/perception/reach.ts) lazily samples the standard [impact](../../../src/physics/strike.ts) and [dry match turf](../../../src/small-match/turf.ts) at 120 Hz for a bounded set of boot speeds.
++It interpolates distances at equal times and finds the first crossing by binary search.
++Nearest-speed rounding incorrectly accepted 304 of 3,010 unreachable development marks.
++Linear interpolation still accepted 136.
++A third measured range corrects the curvature of the stop with speed.
++The last five parts per million of estimated travel, at least five micrometres, are treated as uncertain because of interpolation, single-precision impact and substep timing.
++This empirical allowance needs retesting if the turf, contact model or time step changes.
++
++For an unreachable aim the receiver search includes the last moving part of the available lane.
++It uses the existing 0.2 s recognition time and runner arrival estimate.
++A defender beyond that lane can still run back to the last reachable point.
++A missing route is excluded before scoring.
++The estimate has no access to future touches, windup completion or the true trajectory of a ball already in play.
++
++## Physical check
++
++The gate requires zero predicted arrivals past rest and a time within 0.25 s on at least 90% of **all** measured reachable marks, including false negatives.
++The reference is the first physical sample on or beyond the mark.
++Each group uses 240 seeds, two headings and both a stationary square impact and a centred [match contact](../../../src/small-match/rules/contact.ts) inside a substep.
++The latter retains the remaining fraction of that step, followed by an empty pitch through rest.
++Each trajectory contributes twelve perturbed distances, eleven range fractions, the exact stop and six paired offsets on either side.
++Marks within a trajectory are correlated.
++
++| Frozen set | Timely / reachable | Predicted beyond stop / unreachable | False negatives | Worst accepted error |
++| --- | --- | --- | --- | --- |
++| Validation 9863200-9863439 | 20994 / 22476 | 0 / 12084 | 1482 | 0.01850 s |
++| Final 9863500-9863739 | 21010 / 22468 | 0 / 12092 | 1458 | 0.02001 s |
++
++On the final set the previous formula timed 13,792 reachable marks within tolerance and predicted every unreachable mark would arrive.
++The new estimate gained 19,742 correct classifications or timings and lost 432.
++It declined all 960 exact stops and 498 marks 0.05 mm before rest.
++Within 1 cm of rest it timed only 3,198 of 4,656 reachable marks.
++All 17,812 reachable marks farther away met the tolerance.
++The extra random-distance panel timed all 9,688 reachable marks and rejected all 1,832 beyond rest.
++Both sides of the separate one-micrometre probe were declined.
++Including both extras gives 30,698 of 33,116 timely with zero false positives in 14,884 unreachable cases.
++
++## Reproduction
++
++Use Node 24 or later at the repository root, one command at a time.
++The saved groups are for reproduction of this version only.
++
++```sh
++lab=research/phase1/reach
++node --test --test-concurrency=1 tests/pass-reach.test.ts
++node "$lab/deliveries.ts" audit
++node "$lab/deliveries.ts" develop
++node "$lab/deliveries.ts" stress
++node "$lab/deliveries.ts" validate
++node "$lab/deliveries.ts" final
++node "$lab/contact.ts"
++node "$lab/cost.ts"
++node "$lab/prefix.ts" develop
++node "$lab/prefix.ts" validate
++node "$lab/prefix.ts" final
++```
++
++[Prefix](prefix.ts) compares each 15 s 11v11 passage with a second stream using the existing [swing meter](../../intelligence/stopping/release-time/power.ts).
++Run the same script against the parent sources at fa0d8af to compare matching initial states.
++The independent matches use 9863440-9863443 and 9863740-9863743 with reversed ends on odd seeds and a lower away press on each second pair.
++Timing fields depend on the machine.
++A local warm query cost about 47 ns versus 10 ns before.
++In the eight independent passages, three of 32 pass strikes fell short of requested boot speed.
++In the [controlled approach](contact.ts), delaying an 11 m/s request from 0.25 s to 0.35 s cut achieved swing to 7.5 m/s and range to 20.94 m.
++Preserve the distinction between a reachable ideal strike, actual contact and a successful reception.
++These short passages do not establish a tactical improvement.
+diff --git a/research/phase1/reach/contact.ts b/research/phase1/reach/contact.ts
+new file mode 100644
+index 0000000..a36440d
+--- /dev/null
++++ b/research/phase1/reach/contact.ts
+@@ -0,0 +1,55 @@
++// Separate the requested swing from execution. One player makes the same
++// run and asks for the same square pass at different points in the approach.
++import assert from 'node:assert/strict'
++import { regulation } from '../../../src/eleven/formation.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { stream, substeps } from '../../../src/small-match/engine.ts'
++import { motor } from '../../../src/small-match/movement.ts'
++import { passTime } from '../../../src/small-match/perception/reach.ts'
++import { drill, request, rolling, runner } from '../../contact/drills.ts'
++import { meter } from '../../intelligence/stopping/release-time/power.ts'
++import { loadAt, type Stroke } from '../../intelligence/stopping/release-time/timing.ts'
++
++function attempt(cue: number) {
++  const swing = 11
++  const { from, options } = drill({
++    players: [runner(-1.15, 0)], ball: rolling(0, 0), seconds: 9,
++    command: (_, t) => request({ x: -.48, y: 0 }, 0, t >= cue ? swing : 0)
++  }, 9863199)
++  options.period = { pitch: regulation, homeDirection: 1, circle: regulation.circle, opening: 0,
++    players: from.players, startTick: 0, score: [0, 0] }
++  const instrument = meter()
++  let strokes: Stroke[] = [], first: Stroke | null = null
++  const path: number[] = [0]
++  let speed = 0
++  const events = []
++  for (const sample of stream({ ...options, motor: () => instrument.wrap(motor()) }, {
++    from,
++    before(state) { strokes = instrument.before(state) },
++    inspect(end, ball) {
++      instrument.inspect(end)
++      path[end] = ball.position.x
++      speed = Math.hypot(ball.velocity.x, ball.velocity.y)
++    }
++  })) {
++    for (const event of sample.events) {
++      if (event.kind !== 'strike' && event.kind !== 'touch') continue
++      if (!events.length) first = loadAt(event, strokes)
++      events.push(event)
++    }
++  }
++  const hit = events[0], end = first?.end
++  const isolated = events.length === 1 && speed === 0
++  if (hit?.kind === 'strike') assert(first)
++  const times = [10, 20, 30, 40].map(metres => {
++    const step = path.findIndex(d => d >= metres)
++    return { metres, requested: passTime(metres, swing) ?? null,
++      achieved: first ? passTime(metres, first.swing) ?? null : null,
++      measured: isolated && step >= 0 ? step * DT - hit.time : null }
++  })
++  return { cue, intendedSwing: swing, contacts: events.length, first: hit ?? null,
++    achievedSwing: first?.swing ?? null, substep: end ? (end - 1) % substeps : null,
++    fraction: end ? hit.time / DT - (end - 1) : null,
++    isolatedStop: isolated ? path.at(-1) : null, times }
++}
++console.log(JSON.stringify([0, .25, .35, .4, .45, .5, .55, .6].map(attempt), null, 2))
+diff --git a/research/phase1/reach/cost.ts b/research/phase1/reach/cost.ts
+new file mode 100644
+index 0000000..9da5201
+--- /dev/null
++++ b/research/phase1/reach/cost.ts
+@@ -0,0 +1,36 @@
++// A fresh process for the cold measurement. Pair the same distances and
++// swings after warming both functions. Include rejected queries in the cost.
++import { rng } from '../../../src/random.ts'
++import { passSwing, passTime } from '../../../src/small-match/perception/reach.ts'
++import { original } from './deliveries.ts'
++
++const random = rng(9863199)
++const queries = Array.from({ length: 8192 }, (_, i) => {
++  const length = 2 + 58 * random()
++  if (i % 4 === 0) return [random() * 2.6, 2.7]
++  if (i % 4 === 1) return [random() * length, passSwing(length)]
++  return [length, passSwing(length)]
++})
++const start = performance.now()
++for (let i = 1; i <= 120; i++) passTime(1, i / 10)
++const coldMs = performance.now() - start
++
++function run(estimate: typeof passTime) {
++  let sum = 0, absent = 0
++  const begin = performance.now()
++  for (let j = 0; j < 16; j++) {
++    for (const [distance, swing] of queries) {
++      const seconds = estimate(distance, swing)
++      if (seconds === undefined) absent++
++      else sum += seconds
++    }
++  }
++  const count = queries.length * 16
++  return { ns: (performance.now() - begin) * 1e6 / count, count, absent, sum }
++}
++run(original)
++run(passTime)
++const pairs = Array.from({ length: 7 }, (_, i) =>
++  i % 2 ? { before: run(original), after: run(passTime) } : { after: run(passTime), before: run(original) })
++const median = (key: 'before' | 'after') => pairs.map(pair => pair[key].ns).sort((a, b) => a - b)[3]
++console.log(JSON.stringify({ coldMs, beforeNs: median('before'), afterNs: median('after'), pairs }, null, 2))
+diff --git a/research/phase1/reach/deliveries.ts b/research/phase1/reach/deliveries.ts
+new file mode 100644
+index 0000000..a703fe1
+--- /dev/null
++++ b/research/phase1/reach/deliveries.ts
+@@ -0,0 +1,172 @@
++// No rendering, learning or fixtures. Measure every query on its own actual
++// ball path, including marks just short of, at and beyond the measured stop.
++import assert from 'node:assert/strict'
++import { OFFSET } from '../../../src/possession.ts'
++import { impact } from '../../../src/physics/strike.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { rng } from '../../../src/random.ts'
++import { contactDistance, type Boot } from '../../../src/small-match/model.ts'
++import { stepBall } from '../../../src/small-match/rules/contact.ts'
++import { advance } from '../../../src/small-match/turf.ts'
++import { passSwing, passTime } from '../../../src/small-match/perception/reach.ts'
++import { request, rolling, runner } from '../../contact/drills.ts'
++
++const dry = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } } as const
++// Make room to measure rest without a boundary, irrespective of heading.
++const field = { length: 120, width: 120, goalWidth: 7.32, goalHeight: 2.44 }
++const marks = [1, 2, 5, 10, 15, 18, 20, 25, 30, 35, 37, 40]
++const offsets = [.00005, .0005, .005, .05, .25, 1]
++const fractions = [.05, .2, .4, .6, .75, .85, .9, .95, .975, .99, .999]
++type Path = 'impact' | 'sweep'
++type Estimate = (metres: number, swing: number) => number | undefined
++
++function measure(swing: number, heading: number, path: Path, phase: number) {
++  let ball = rolling(0, 0), fraction = 0, speed: number
++  const x = Math.cos(heading), y = Math.sin(heading)
++  const along = [0]
++  if (path === 'impact') {
++    assert(impact(ball, { x: x * swing, y: y * swing, z: 0 }, { x, y, z: 0 }))
++    speed = Math.hypot(ball.velocity.x, ball.velocity.y)
++  } else {
++    // Prepared normal contact inside the step, then an empty pitch. Keep
++    // the solver's impact rounding and the remainder of that same step.
++    const boot = (d: number): Boot => ({ x: -x * d, y: -y * d, phase: 0, plant: 1, swing })
++    const start = [boot(contactDistance + phase * .01)]
++    const end = [boot(contactDistance - (1 - phase) * .01)]
++    const distance = contactDistance + OFFSET
++    const p = runner(-x * distance, -y * distance, heading)
++    const result = stepBall(ball, [p], [request(p, heading, swing)], { start, end, spent: new Set() }, 0, undefined, field)
++    assert.equal(result.contacts.length, 1)
++    const hit = result.contacts[0]
++    assert.equal(hit.kind, 'strike')
++    assert(Math.abs(hit.fraction - phase) < 1e-10)
++    fraction = hit.fraction
++    speed = hit.speed
++    ball = result.ball
++    along.push(x * ball.position.x + y * ball.position.y)
++  }
++  const empty = { start: [], end: [], spent: new Set<number>() }
++  while (ball.velocity.x || ball.velocity.y) {
++    assert(along.length <= 20 / DT, 'ball failed to stop')
++    if (path === 'impact') advance(ball, dry)
++    else {
++      const result = stepBall(ball, [], [], empty, 0, undefined, field)
++      assert(!result.exit && !result.frameHits)
++      ball = result.ball
++    }
++    along.push(x * ball.position.x + y * ball.position.y)
++  }
++  const stop = along.at(-1)!
++  function arrival(metres: number) {
++    const i = along.findIndex(d => d >= metres)
++    return i < 0 ? undefined : Math.max(0, (i - fraction) * DT)
++  }
++  return { speed, stop, arrival }
++}
++
++// Frozen pre-change estimate at fa0d8af, for a paired negative control.
++export const original: Estimate = (d, s) => d / s * (.7 + 2.8 * d / (s * s))
++
++function audit() {
++  const swing = passSwing(40)
++  const { speed, stop, arrival } = measure(swing, 0, 'impact', 0)
++  return { swing, speed, stop, secondsToStop: arrival(stop),
++    marks: marks.map(metres => ({ metres, measured: arrival(metres) ?? null,
++      before: original(metres, swing), estimate: passTime(metres, swing) ?? null })) }
++}
++
++type Observation = {
++  seed: number, path: Path, heading: number, swing: number, metres: number, stop: number,
++  measured?: number, forecast?: number
++}
++function score(rows: Observation[]) {
++  const reachable = rows.filter(r => r.measured !== undefined)
++  const predicted = reachable.filter(r => r.forecast !== undefined)
++  const rejects = reachable.filter(r => r.forecast === undefined)
++  const beyond = rows.filter(r => r.measured === undefined && r.forecast !== undefined)
++  const error = (r: Observation) => Math.abs(r.forecast! - r.measured!)
++  const errors = predicted.map(error).sort((a, b) => a - b)
++  const hits = errors.filter(e => e <= .25).length
++  const quantile = (q: number) => errors[Math.ceil(q * errors.length) - 1] ?? null
++  return { n: rows.length, reachable: reachable.length, beyond: rows.length - reachable.length,
++    falsePositive: beyond.length, falseNegative: rejects.length, hits, missesTimed: errors.length - hits,
++    rateAllReachable: reachable.length ? hits / reachable.length : null,
++    rateConditional: errors.length ? hits / errors.length : null,
++    medianSeconds: quantile(.5), p95Seconds: quantile(.95), worstSeconds: quantile(1),
++    furthestOverMetres: beyond.reduce((d, r) => Math.max(d, r.metres - r.stop), 0),
++    furthestUnderMetres: rejects.reduce((d, r) => Math.max(d, r.stop - r.metres), 0),
++    worstTime: predicted.find(r => error(r) === quantile(1)), firstFalsePositive: beyond[0], firstFalseNegative: rejects[0] }
++}
++
++function compare(first: number, count: number, sweep: boolean, additional: boolean) {
++  const rows: Observation[] = []
++  const randomDistances: Observation[] = [], boundary: Observation[] = []
++  let maxStopDelta = 0
++  for (let i = 0; i < count; i++) {
++    const seed = first + i, random = rng(seed)
++    const heading = (random() * 2 - 1) * Math.PI
++    const swing = [.5, 2.7, 4, 11, 12][i % 12] ?? .5 + random() * 11.5
++    const phase = .01 + .98 * random()
++    const varied = marks.map(d => d + (random() - .5) * .8)
++    const control = measure(swing, 0, 'impact', 0).stop
++    // Keep the original denominator. Also compare identical random distances
++    // in metres on both headings and paths, independent of the measured stop
++    // on each path. Test the two sides of the final micrometre separately.
++    const extra = additional ? marks.map(() => random() * 1.2 * control) : []
++    for (const angle of [heading, heading + Math.PI / 2]) {
++      for (const path of (sweep ? ['impact', 'sweep'] : ['impact']) as Path[]) {
++        const { stop, arrival } = measure(swing, angle, path, phase)
++        maxStopDelta = Math.max(maxStopDelta, Math.abs(stop - control))
++        const distances = [...varied, ...fractions.map(f => f * stop), stop,
++          ...offsets.flatMap(d => [stop - Math.min(stop / 2, d), stop + d])]
++        function observe(metres: number): Observation {
++          const forecast = passTime(metres, swing)
++          assert(forecast === undefined || (Number.isFinite(forecast) && forecast >= 0))
++          return { seed, path, heading: angle, swing, metres, stop, measured: arrival(metres), forecast }
++        }
++        rows.push(...distances.map(observe))
++        if (additional) {
++          randomDistances.push(...extra.map(observe))
++          boundary.push(observe(stop - 1e-6), observe(stop + 1e-6))
++        }
++      }
++    }
++  }
++  const before = rows.map(r => ({ ...r, forecast: original(r.metres, r.swing) }))
++  const split = (data: Observation[]) => ({
++    all: score(data), impact: score(data.filter(r => r.path === 'impact')),
++    sweep: sweep ? score(data.filter(r => r.path === 'sweep')) : undefined,
++    exactStop: score(data.filter(r => r.metres === r.stop)),
++    withinOneCm: score(data.filter(r => Math.abs(r.metres - r.stop) <= .01)),
++    awayFromStop: score(data.filter(r => Math.abs(r.metres - r.stop) > .01)),
++    weak: score(data.filter(r => r.swing <= 4)), firm: score(data.filter(r => r.swing === 11)),
++    offGrid: score(data.filter(r => !Number.isInteger(r.swing * 10))) })
++  const good = (r: Observation) => r.measured !== undefined
++    ? r.forecast !== undefined && Math.abs(r.measured - r.forecast) <= .25 : r.forecast === undefined
++  return { first, count, maxStopDelta, original: split(before), candidate: split(rows),
++    rescued: rows.filter((r, i) => good(r) && !good(before[i])).length,
++    lost: rows.filter((r, i) => !good(r) && good(before[i])).length,
++    extra: additional ? {
++      randomDistances: score(randomDistances), oneMicrometre: score(boundary),
++      allIncludingExtras: score([...rows, ...randomDistances, ...boundary])
++    } : undefined }
++}
++
++if (import.meta.main) {
++  const group = process.argv[2]
++  if (group === 'audit') console.log(JSON.stringify(audit(), null, 2))
++  else {
++    const plan = { develop: [9863000, 120], stress: [9863120, 80],
++      validate: [9863200, 240], final: [9863500, 240] }[group]
++    assert(plan, 'Choose audit, develop, stress, validate or final')
++    const heldOut = group === 'validate' || group === 'final'
++    const result = compare(plan[0], plan[1], group !== 'develop', heldOut)
++    console.log(JSON.stringify(result, null, 2))
++    if (heldOut) {
++      for (const s of [result.candidate.impact, result.candidate.sweep!, result.extra!.allIncludingExtras]) {
++        assert.equal(s.falsePositive, 0)
++        assert(s.rateAllReachable! >= .9)
++      }
++    }
++  }
++}
+diff --git a/research/phase1/reach/prefix.ts b/research/phase1/reach/prefix.ts
+new file mode 100644
+index 0000000..7d700ba
+--- /dev/null
++++ b/research/phase1/reach/prefix.ts
+@@ -0,0 +1,115 @@
++// Compare the actual match with a motor observer in lockstep. Reuse the
++// release-time meter to identify which substep spent each powered swing.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { formation } from '../../../src/eleven/formation.ts'
++import { squadBrain } from '../../../src/eleven/decisions.ts'
++import { match, reference, type Fixture } from '../../../src/eleven/match.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { impact } from '../../../src/physics/strike.ts'
++import { stream, substeps } from '../../../src/small-match/engine.ts'
++import type { MatchEvent, Team } from '../../../src/small-match/model.ts'
++import { motor } from '../../../src/small-match/movement.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++import { rolling } from '../../contact/drills.ts'
++import { meter } from '../../intelligence/stopping/release-time/power.ts'
++import { loadAt, type Stroke } from '../../intelligence/stopping/release-time/timing.ts'
++
++const seconds = 15
++const hash = (data: unknown) => createHash('sha256').update(JSON.stringify(data)).digest('hex')
++
++function square(swing: number) {
++  const b = rolling(0, 0)
++  impact(b, { x: swing, y: 0, z: 0 }, { x: 1, y: 0, z: 0 })
++  return b.velocity.x
++}
++
++function prefix(config: Fixture) {
++  const { seed, pitch, teams, homeDirection, opening, offside } = config
++  const fixture = structuredClone(config)
++  const cpu = process.cpuUsage(), start = performance.now()
++  const samples = Array.from(match(fixture, { seconds }))
++  const wallMs = performance.now() - start, used = process.cpuUsage(cpu)
++  assert.equal(samples.length, seconds * TICK_HZ + 1)
++  const slot = (side: Fixture['teams'][number]) => ({ roles: side.plan.roles, starter: side.starter })
++  const period = formation(seed, pitch, [slot(teams[0]), slot(teams[1])], homeDirection, opening)
++  period.endTick = config.halfSeconds * TICK_HZ
++  period.offside = offside
++  const brain = (team: Team) => squadBrain(team, homeDirection, pitch, teams[team].plan,
++    new Map(teams[team].roster.map(p => [p.number, p])), undefined, offside)
++  const instrument = meter()
++  let strokes: Stroke[] = []
++  const replay = stream({ seed, period, seconds, brains: [brain(0), brain(1)],
++    motor: () => instrument.wrap(motor()) }, {
++    before(state) {
++      strokes = instrument.before(state)
++      for (const change of samples[state.tick].changes) {
++        const plan = teams[change.team].plan
++        assert.equal(plan[change.key], change.before)
++        plan[change.key] = change.after
++      }
++    },
++    inspect(end) { instrument.inspect(end) }
++  })
++  const events = samples.flatMap(s => s.events)
++  const passes = [], requests = new Set<string>(), executed = new Set<string>()
++  let frames = 0, strikes = 0, matched = 0
++  for (const sample of replay) {
++    const expected = samples[frames++]
++    assert.deepEqual(sample.frame, expected.frame)
++    assert.deepEqual(sample.events, expected.events)
++    assert.deepEqual(sample.frameHits, expected.frameHits)
++    const { frame } = sample
++    assert.equal(frame.players.length, 22)
++    for (const [i, intent] of frame.intents.entries()) {
++      const { target, aim, swing, facing } = intent
++      assert([target.x, target.y, swing, facing, aim?.x ?? 0, aim?.y ?? 0].every(Number.isFinite))
++      if (intent.action === 'pass' && swing > 0) requests.add(frame.players[i].id + '/' + intent.chosenAt)
++    }
++    for (const event of expected.events) {
++      if (event.kind !== 'strike') continue
++      strikes++
++      const stroke = loadAt(event, strokes)
++      if (stroke) matched++
++      if (event.action !== 'pass') continue
++      const tick = event.decisionTick!
++      const prior = samples[tick].frame
++      const order = prior.intents[prior.players.findIndex(p => p.id === event.player)]
++      assert.equal(order.action, 'pass')
++      assert(order.chosenAt !== undefined && order.aim)
++      executed.add(event.player + '/' + order.chosenAt)
++      const step = stroke ? stroke.end - 1 : undefined
++      if (step !== undefined) assert.equal(Math.floor(step / substeps), tick)
++      const next = events.slice(events.indexOf(event) + 1)
++      const whistle = (e: MatchEvent) => ['out', 'goal', 'offside', 'second-touch', 'restart'].includes(e.kind)
++      const contact = next.find(e => whistle(e) || e.kind === 'strike' || e.kind === 'touch')
++      const control = next.find(e => whistle(e) || e.kind === 'strike' || e.kind === 'control')
++      passes.push({ player: event.player, tick, chosenAt: order.chosenAt, time: event.time,
++        substep: step === undefined ? null : step % substeps,
++        fraction: step === undefined ? null : event.time / DT - step,
++        requested: order.swing, achieved: stroke?.swing ?? null, launch: event.speed,
++        squareRequested: square(order.swing), squareAchieved: stroke ? square(stroke.swing) : null,
++        aimDistance: Math.hypot(event.position.x - order.aim.x, event.position.y - order.aim.y),
++        nextContact: contact ?? null, nextControlStrikeOrWhistle: control ?? null })
++    }
++  }
++  assert.equal(frames, samples.length)
++  const initial = samples[0].frame
++  return { seed, homeDirection, opening, press: fixture.teams[1].plan.press, frames, events: events.length, strikes, matched,
++    activePassChoices: requests.size, choicesWithoutPassStrike: [...requests].filter(id => !executed.has(id)).length,
++    initialHash: hash([initial.players, initial.ball, initial.boots]),
++    eventHash: hash(events), changeHash: hash(samples.flatMap(s => s.changes)), finalHash: hash(samples.at(-1)!.frame),
++    passes, wallMs, cpuMs: (used.user + used.system) / 1000 }
++}
++
++const group = process.argv[2]
++const first = { validate: 9863440, final: 9863740 }[group]
++assert(group === 'develop' || first, 'Choose develop, validate or final')
++const seeds = first ? [first, first + 1, first + 2, first + 3] : [83167, 2201]
++const cases = seeds.map((seed, i) => {
++  const config = reference(seed)
++  if (first && i % 2) config.homeDirection = -1
++  if (i >= 2) config.teams[1].plan.press = .64
++  return prefix(config)
++})
++console.log(JSON.stringify(cases, null, 2))
+diff --git a/src/small-match/player.ts b/src/small-match/player.ts
+index dac602e..e8f615e 100644
+--- a/src/small-match/player.ts
++++ b/src/small-match/player.ts
+@@ -198,10 +198,13 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
+     const receiverAtKick = receiver && delay ? projectRun(receiver, delay, receiver.age) : receiver
+     const runner = options.timedRoutes && (receiverAtKick ?? (kick.action === 'carry' ? self : undefined))
+     const end = runner ? meetingPoint(start, kick.aim, kick.swing, runner) : kick.aim
+-    const risk = danger(defenders, start, end, pace, runner ? kick.swing : undefined)
++    if (!end) return
+     const metres = distance(ball, kick.aim)
++    const seconds = runner ? passTime(distance(start, end), kick.swing) : metres / pace
++    if (seconds === undefined) return
++    const risk = danger(defenders, start, end, pace, runner ? kick.swing : undefined)
+     const benefit = options.value?.(belief, kick, {
+-      base, metres, arrival: end, seconds: runner ? passTime(distance(start, end), kick.swing) : metres / pace, receiver
++      base, metres, arrival: end, seconds, receiver
+     }) ?? base
+     // Price preparation once instead of adding a second penalty for turning.
+     // A half second lost to the approach costs roughly one open short pass.

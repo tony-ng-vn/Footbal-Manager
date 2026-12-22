@@ -1,0 +1,2375 @@
+{
+  "arm": "joint",
+  "games": {
+    "83167": {
+      "stats": {
+        "goals": 3,
+        "shots": 20,
+        "pass_strikes": 1118,
+        "all_contacts": 6708,
+        "peaks": 128,
+        "biggest_group": 28,
+        "high_z": 0.16928994508272452,
+        "highest_xy": 16.484538070605986,
+        "wait": 12.150000000000038,
+        "still": 3.649999999999995,
+        "restarts": 31,
+        "live_seconds": 5292.15,
+        "diagnosed_seconds": 1040.6,
+        "mean_outfield_km": 14.20681683685784,
+        "combined_opp": 260,
+        "opp_first": 271,
+        "first_then_ours": 42,
+        "quiet_in": 6473,
+        "quiet_back": 990,
+        "two_in": 2470,
+        "two_back": 681
+      },
+      "score": [
+        0,
+        3
+      ],
+      "sides": {
+        "restart-kickoff": [
+          4,
+          1
+        ],
+        "pass": [
+          616,
+          502
+        ],
+        "touch": [
+          1901,
+          2122
+        ],
+        "control": [
+          1469,
+          1695
+        ],
+        "carry": [
+          557,
+          929
+        ],
+        "chase": [
+          27,
+          24
+        ],
+        "hold": [
+          3,
+          3
+        ],
+        "out": [
+          13,
+          10
+        ],
+        "restart-kick-in": [
+          6,
+          11
+        ],
+        "restart-goal-kick": [
+          4,
+          0
+        ],
+        "shoot": [
+          0,
+          20
+        ],
+        "restart-corner": [
+          0,
+          2
+        ],
+        "offside": [
+          0,
+          3
+        ],
+        "restart-indirect": [
+          3,
+          0
+        ],
+        "goal": [
+          0,
+          3
+        ],
+        "receive": [
+          3,
+          1
+        ]
+      },
+      "movement": {
+        "original": {
+          "a": 1761,
+          "r": 518
+        },
+        "invalid": 0,
+        "clear": {
+          "observations": 29974,
+          "slow": 7969,
+          "fast": 1468,
+          "entries": 6473,
+          "advance": 3607,
+          "settle": 1179,
+          "across": 697,
+          "return": 990
+        },
+        "far": {
+          "observations": 24209,
+          "slow": 6825,
+          "fast": 1181,
+          "entries": 4861,
+          "advance": 2686,
+          "settle": 953,
+          "across": 487,
+          "return": 735
+        },
+        "near": {
+          "observations": 8214,
+          "slow": 1031,
+          "fast": 216,
+          "entries": 1925,
+          "advance": 1244,
+          "settle": 172,
+          "across": 333,
+          "return": 176
+        },
+        "spaced": {
+          "observations": 19376,
+          "slow": 5918,
+          "fast": 767,
+          "entries": 3714,
+          "advance": 2034,
+          "settle": 769,
+          "across": 347,
+          "return": 564
+        },
+        "anywhere": {
+          "observations": 71460,
+          "slow": 14993,
+          "fast": 3522,
+          "entries": 18176,
+          "advance": 10604,
+          "settle": 2456,
+          "across": 2495,
+          "return": 2621
+        },
+        "odd": {
+          "observations": 15057,
+          "slow": 4009,
+          "fast": 728,
+          "entries": 3276,
+          "advance": 1803,
+          "settle": 633,
+          "across": 328,
+          "return": 512
+        },
+        "even": {
+          "observations": 14917,
+          "slow": 3960,
+          "fast": 740,
+          "entries": 3197,
+          "advance": 1804,
+          "settle": 546,
+          "across": 369,
+          "return": 478
+        },
+        "slower": {
+          "observations": 29974,
+          "slow": 7969,
+          "fast": 1468,
+          "entries": 6320,
+          "advance": 2782,
+          "settle": 1312,
+          "across": 1167,
+          "return": 1059
+        }
+      },
+      "return_sensitivity": {
+        "leg1-mix0": {
+          "raw": 6473,
+          "back": 990,
+          "filtered": 6473,
+          "filtered_back": 990,
+          "same_keys_back": 990,
+          "both": 6473,
+          "persistence": 990
+        },
+        "leg1-mix1": {
+          "raw": 6383,
+          "back": 983,
+          "filtered": 4241,
+          "filtered_back": 13,
+          "same_keys_back": 318,
+          "both": 2248,
+          "persistence": 315
+        },
+        "leg1-mix2": {
+          "raw": 6328,
+          "back": 975,
+          "filtered": 2998,
+          "filtered_back": 0,
+          "same_keys_back": 138,
+          "both": 1221,
+          "persistence": 137
+        },
+        "leg2-mix0": {
+          "raw": 2470,
+          "back": 681,
+          "filtered": 2470,
+          "filtered_back": 681,
+          "same_keys_back": 681,
+          "both": 2470,
+          "persistence": 681
+        },
+        "leg2-mix1": {
+          "raw": 2430,
+          "back": 675,
+          "filtered": 1632,
+          "filtered_back": 213,
+          "same_keys_back": 456,
+          "both": 1313,
+          "persistence": 455
+        },
+        "leg2-mix2": {
+          "raw": 2391,
+          "back": 659,
+          "filtered": 1165,
+          "filtered_back": 62,
+          "same_keys_back": 311,
+          "both": 770,
+          "persistence": 310
+        }
+      },
+      "summary": {
+        "n": 1118,
+        "action_before_contact": 22,
+        "opp_first_ours_later": 42,
+        "opp_touch": 271,
+        "opp_action": 260,
+        "opp_to_ours": 44,
+        "mate_to_opp": 48,
+        "original_to_opp": 1,
+        "unknown": 58,
+        "matrix": {
+          "contest/contest": 2,
+          "contest/self": 1,
+          "mate/mate": 726,
+          "mate/missing": 21,
+          "mate/offside": 1,
+          "mate/opp": 48,
+          "mate/out": 1,
+          "mate/self": 1,
+          "missing/missing": 15,
+          "opp/mate": 28,
+          "opp/missing": 9,
+          "opp/opp": 211,
+          "opp/out": 7,
+          "opp/self": 16,
+          "out/out": 2,
+          "self/opp": 1,
+          "self/self": 28
+        }
+      },
+      "compare": {
+        "ball": {
+          "0": 4,
+          "0.001": 10,
+          "0.1": 11,
+          "1": 12,
+          "5": 13
+        },
+        "actor": {
+          "0": 2,
+          "0.001": 6,
+          "0.1": 6,
+          "1": 9,
+          "5": 13
+        },
+        "event": {
+          "index": 31,
+          "before": {
+            "time": 11.033333333333333,
+            "kind": "control",
+            "player": "away-8",
+            "team": 1,
+            "position": {
+              "x": -4.765516817553018,
+              "y": 1.9326014831791014
+            }
+          },
+          "after": {
+            "time": 10.903850262852723,
+            "kind": "strike",
+            "team": 0,
+            "player": "home-10",
+            "action": "pass",
+            "position": {
+              "x": -4.556811143092335,
+              "y": 1.84369197219632
+            },
+            "speed": 3.236884593963623,
+            "decisionTick": 218
+          }
+        }
+      },
+      "peaks": [
+        {
+          "start": 1325.7641027376023,
+          "peak": 28,
+          "end": 1325.9166666666667,
+          "when": 1325.9083333333333,
+          "players": [
+            "away-11",
+            "home-2"
+          ],
+          "strikes": 1,
+          "span": 0.09542309090579693,
+          "travel": 0.07773778181424887
+        },
+        {
+          "start": 1415.6226845518677,
+          "peak": 27,
+          "end": 1415.8002536995905,
+          "when": 1415.725,
+          "players": [
+            "away-8",
+            "home-11"
+          ],
+          "strikes": 0,
+          "span": 0.09501810125516386,
+          "travel": 0.18758704741822227
+        },
+        {
+          "start": 2699.0883310150707,
+          "peak": 27,
+          "end": 2699.4969193930456,
+          "when": 2699.4083333333333,
+          "players": [
+            "away-7",
+            "home-5"
+          ],
+          "strikes": 0,
+          "span": 0.09699112390717346,
+          "travel": 0.09849579347756914
+        },
+        {
+          "start": 4220.413057866619,
+          "peak": 25,
+          "end": 4220.608333333334,
+          "when": 4220.584229882531,
+          "players": [
+            "away-9",
+            "home-10"
+          ],
+          "strikes": 0,
+          "span": 0.09228640990295389,
+          "travel": 0.1306564180886279
+        },
+        {
+          "start": 4967.49470825544,
+          "peak": 24,
+          "end": 4967.658333333334,
+          "when": 4967.658333333334,
+          "players": [
+            "away-2",
+            "home-11"
+          ],
+          "strikes": 1,
+          "span": 0.07564046892730403,
+          "travel": 0.10574722642769055
+        },
+        {
+          "start": 1800.585995506205,
+          "peak": 22,
+          "end": 1800.762476201282,
+          "when": 1800.725,
+          "players": [
+            "away-6",
+            "home-9"
+          ],
+          "strikes": 0,
+          "span": 0.08231945302668464,
+          "travel": 0.12589836504683094
+        }
+      ],
+      "eventHash": "a852a0b9e043f34924118403f0c453e2eb84cd6b7176b2fb44c911968cfd5b15"
+    },
+    "2201": {
+      "stats": {
+        "goals": 5,
+        "shots": 12,
+        "pass_strikes": 1129,
+        "all_contacts": 6559,
+        "peaks": 127,
+        "biggest_group": 28,
+        "high_z": 0.19597557479984704,
+        "highest_xy": 16.873538388019178,
+        "wait": 12.050000000000036,
+        "still": 2.3,
+        "restarts": 28,
+        "live_seconds": 5288.0,
+        "diagnosed_seconds": 1032.8,
+        "mean_outfield_km": 14.096365750898332,
+        "combined_opp": 234,
+        "opp_first": 247,
+        "first_then_ours": 35,
+        "quiet_in": 6546,
+        "quiet_back": 969,
+        "two_in": 2560,
+        "two_back": 660
+      },
+      "score": [
+        1,
+        4
+      ],
+      "sides": {
+        "restart-kickoff": [
+          5,
+          2
+        ],
+        "pass": [
+          626,
+          503
+        ],
+        "touch": [
+          1990,
+          1900
+        ],
+        "control": [
+          1556,
+          1673
+        ],
+        "carry": [
+          644,
+          833
+        ],
+        "shoot": [
+          3,
+          9
+        ],
+        "chase": [
+          27,
+          20
+        ],
+        "out": [
+          8,
+          11
+        ],
+        "restart-kick-in": [
+          10,
+          4
+        ],
+        "goal": [
+          1,
+          4
+        ],
+        "restart-goal-kick": [
+          1,
+          4
+        ],
+        "offside": [
+          1,
+          1
+        ],
+        "restart-indirect": [
+          1,
+          1
+        ],
+        "receive": [
+          3,
+          1
+        ]
+      },
+      "movement": {
+        "original": {
+          "a": 1736,
+          "r": 498
+        },
+        "invalid": 0,
+        "clear": {
+          "observations": 31189,
+          "slow": 8541,
+          "fast": 1520,
+          "entries": 6546,
+          "advance": 3557,
+          "settle": 1234,
+          "across": 786,
+          "return": 969
+        },
+        "far": {
+          "observations": 25347,
+          "slow": 7371,
+          "fast": 1211,
+          "entries": 4919,
+          "advance": 2684,
+          "settle": 1018,
+          "across": 515,
+          "return": 702
+        },
+        "near": {
+          "observations": 8451,
+          "slow": 1075,
+          "fast": 210,
+          "entries": 1998,
+          "advance": 1233,
+          "settle": 197,
+          "across": 359,
+          "return": 209
+        },
+        "spaced": {
+          "observations": 20277,
+          "slow": 6305,
+          "fast": 806,
+          "entries": 3703,
+          "advance": 2003,
+          "settle": 812,
+          "across": 356,
+          "return": 532
+        },
+        "anywhere": {
+          "observations": 74360,
+          "slow": 15672,
+          "fast": 3640,
+          "entries": 18829,
+          "advance": 10828,
+          "settle": 2616,
+          "across": 2702,
+          "return": 2683
+        },
+        "odd": {
+          "observations": 15668,
+          "slow": 4331,
+          "fast": 718,
+          "entries": 3215,
+          "advance": 1767,
+          "settle": 576,
+          "across": 401,
+          "return": 471
+        },
+        "even": {
+          "observations": 15521,
+          "slow": 4210,
+          "fast": 802,
+          "entries": 3331,
+          "advance": 1790,
+          "settle": 658,
+          "across": 385,
+          "return": 498
+        },
+        "slower": {
+          "observations": 31189,
+          "slow": 8541,
+          "fast": 1520,
+          "entries": 6306,
+          "advance": 2765,
+          "settle": 1411,
+          "across": 1089,
+          "return": 1041
+        }
+      },
+      "return_sensitivity": {
+        "leg1-mix0": {
+          "raw": 6546,
+          "back": 969,
+          "filtered": 6546,
+          "filtered_back": 969,
+          "same_keys_back": 969,
+          "both": 6546,
+          "persistence": 969
+        },
+        "leg1-mix1": {
+          "raw": 6468,
+          "back": 960,
+          "filtered": 4308,
+          "filtered_back": 18,
+          "same_keys_back": 266,
+          "both": 2294,
+          "persistence": 264
+        },
+        "leg1-mix2": {
+          "raw": 6379,
+          "back": 945,
+          "filtered": 2954,
+          "filtered_back": 0,
+          "same_keys_back": 110,
+          "both": 1188,
+          "persistence": 107
+        },
+        "leg2-mix0": {
+          "raw": 2560,
+          "back": 660,
+          "filtered": 2560,
+          "filtered_back": 660,
+          "same_keys_back": 660,
+          "both": 2560,
+          "persistence": 660
+        },
+        "leg2-mix1": {
+          "raw": 2502,
+          "back": 647,
+          "filtered": 1671,
+          "filtered_back": 181,
+          "same_keys_back": 421,
+          "both": 1315,
+          "persistence": 420
+        },
+        "leg2-mix2": {
+          "raw": 2455,
+          "back": 629,
+          "filtered": 1179,
+          "filtered_back": 47,
+          "same_keys_back": 270,
+          "both": 738,
+          "persistence": 270
+        }
+      },
+      "summary": {
+        "n": 1129,
+        "action_before_contact": 29,
+        "opp_first_ours_later": 35,
+        "opp_touch": 247,
+        "opp_action": 234,
+        "opp_to_ours": 39,
+        "mate_to_opp": 38,
+        "original_to_opp": 1,
+        "unknown": 43,
+        "matrix": {
+          "contest/contest": 2,
+          "contest/opp": 1,
+          "contest/self": 1,
+          "mate/mate": 772,
+          "mate/missing": 11,
+          "mate/opp": 38,
+          "mate/self": 10,
+          "missing/missing": 14,
+          "opp/mate": 20,
+          "opp/missing": 10,
+          "opp/opp": 194,
+          "opp/out": 4,
+          "opp/self": 19,
+          "out/out": 2,
+          "self/opp": 1,
+          "self/self": 30
+        }
+      },
+      "compare": {
+        "ball": {
+          "0": 4,
+          "0.001": 11,
+          "0.1": 13,
+          "1": 14,
+          "5": 14
+        },
+        "actor": {
+          "0": 2,
+          "0.001": 6,
+          "0.1": 7,
+          "1": 7,
+          "5": 14
+        },
+        "event": {
+          "index": 20,
+          "before": {
+            "time": 14.174440739418687,
+            "kind": "touch",
+            "team": 0,
+            "player": "home-5",
+            "action": "receive",
+            "position": {
+              "x": -13.558077613885308,
+              "y": -1.8447596877826615
+            },
+            "speed": 0.5334553122520447,
+            "decisionTick": 283
+          },
+          "after": {
+            "time": 14.62604378973675,
+            "kind": "touch",
+            "team": 0,
+            "player": "home-2",
+            "action": "receive",
+            "position": {
+              "x": -8.135086183869596,
+              "y": 9.456049679458571
+            },
+            "speed": 2.9410855770111084,
+            "decisionTick": 292
+          }
+        }
+      },
+      "peaks": [
+        {
+          "start": 420.1724996894844,
+          "peak": 28,
+          "end": 420.7607006777287,
+          "when": 420.4166666666667,
+          "players": [
+            "away-8",
+            "home-6"
+          ],
+          "strikes": 1,
+          "span": 0.09770497495128438,
+          "travel": 0.09338945903135464
+        },
+        {
+          "start": 3277.4432675030434,
+          "peak": 27,
+          "end": 3277.65,
+          "when": 3277.625,
+          "players": [
+            "away-10",
+            "home-7"
+          ],
+          "strikes": 1,
+          "span": 0.09472415815389468,
+          "travel": 0.12676497037276246
+        },
+        {
+          "start": 150.52585073321865,
+          "peak": 20,
+          "end": 150.65,
+          "when": 150.65,
+          "players": [
+            "away-3",
+            "home-7"
+          ],
+          "strikes": 1,
+          "span": 0.07786949706752466,
+          "travel": 0.13331361099868033
+        },
+        {
+          "start": 1377.503602650128,
+          "peak": 20,
+          "end": 1377.6583333333333,
+          "when": 1377.6583333333333,
+          "players": [
+            "away-2",
+            "home-11"
+          ],
+          "strikes": 1,
+          "span": 0.06334130390405335,
+          "travel": 0.12636540272166
+        },
+        {
+          "start": 126.12330639677731,
+          "peak": 19,
+          "end": 126.19166666666666,
+          "when": 126.19166666666666,
+          "players": [
+            "away-9",
+            "home-8"
+          ],
+          "strikes": 1,
+          "span": 0.06836026988935373,
+          "travel": 0.07008835341816433
+        },
+        {
+          "start": 2038.2225134862751,
+          "peak": 16,
+          "end": 2038.3263321699092,
+          "when": 2038.3215132589846,
+          "players": [
+            "away-2",
+            "home-11"
+          ],
+          "strikes": 0,
+          "span": 0.09899977270947602,
+          "travel": 0.2562428870495204
+        }
+      ],
+      "eventHash": "25f4d1a989e3283eac23ca4b6108928931788578a87216c3357e78055fdf4a73"
+    },
+    "2202": {
+      "stats": {
+        "goals": 1,
+        "shots": 15,
+        "pass_strikes": 1085,
+        "all_contacts": 6856,
+        "peaks": 133,
+        "biggest_group": 28,
+        "high_z": 0.20663432320792524,
+        "highest_xy": 16.397217432948327,
+        "wait": 9.700000000000003,
+        "still": 2.9499999999999975,
+        "restarts": 22,
+        "live_seconds": 5335.85,
+        "diagnosed_seconds": 1073.5,
+        "mean_outfield_km": 14.129475642529794,
+        "combined_opp": 239,
+        "opp_first": 246,
+        "first_then_ours": 38,
+        "quiet_in": 6137,
+        "quiet_back": 940,
+        "two_in": 2334,
+        "two_back": 626
+      },
+      "score": [
+        0,
+        1
+      ],
+      "sides": {
+        "restart-kickoff": [
+          2,
+          1
+        ],
+        "pass": [
+          599,
+          486
+        ],
+        "touch": [
+          1994,
+          2128
+        ],
+        "control": [
+          1429,
+          1838
+        ],
+        "carry": [
+          527,
+          1064
+        ],
+        "shoot": [
+          0,
+          15
+        ],
+        "chase": [
+          24,
+          15
+        ],
+        "offside": [
+          0,
+          2
+        ],
+        "restart-indirect": [
+          2,
+          0
+        ],
+        "out": [
+          8,
+          9
+        ],
+        "restart-goal-kick": [
+          2,
+          0
+        ],
+        "restart-kick-in": [
+          7,
+          6
+        ],
+        "receive": [
+          3,
+          1
+        ],
+        "restart-corner": [
+          0,
+          2
+        ],
+        "goal": [
+          0,
+          1
+        ]
+      },
+      "movement": {
+        "original": {
+          "a": 1600,
+          "r": 459
+        },
+        "invalid": 0,
+        "clear": {
+          "observations": 29922,
+          "slow": 8125,
+          "fast": 1507,
+          "entries": 6137,
+          "advance": 3374,
+          "settle": 1121,
+          "across": 702,
+          "return": 940
+        },
+        "far": {
+          "observations": 24172,
+          "slow": 6909,
+          "fast": 1218,
+          "entries": 4653,
+          "advance": 2567,
+          "settle": 914,
+          "across": 474,
+          "return": 698
+        },
+        "near": {
+          "observations": 8191,
+          "slow": 1082,
+          "fast": 201,
+          "entries": 1864,
+          "advance": 1213,
+          "settle": 167,
+          "across": 292,
+          "return": 192
+        },
+        "spaced": {
+          "observations": 19340,
+          "slow": 5946,
+          "fast": 808,
+          "entries": 3613,
+          "advance": 2011,
+          "settle": 754,
+          "across": 331,
+          "return": 517
+        },
+        "anywhere": {
+          "observations": 71640,
+          "slow": 15389,
+          "fast": 3620,
+          "entries": 17487,
+          "advance": 10252,
+          "settle": 2342,
+          "across": 2388,
+          "return": 2505
+        },
+        "odd": {
+          "observations": 14991,
+          "slow": 4050,
+          "fast": 757,
+          "entries": 3135,
+          "advance": 1773,
+          "settle": 555,
+          "across": 369,
+          "return": 438
+        },
+        "even": {
+          "observations": 14931,
+          "slow": 4075,
+          "fast": 750,
+          "entries": 3002,
+          "advance": 1601,
+          "settle": 566,
+          "across": 333,
+          "return": 502
+        },
+        "slower": {
+          "observations": 29922,
+          "slow": 8125,
+          "fast": 1507,
+          "entries": 6409,
+          "advance": 2743,
+          "settle": 1414,
+          "across": 1254,
+          "return": 998
+        }
+      },
+      "return_sensitivity": {
+        "leg1-mix0": {
+          "raw": 6137,
+          "back": 940,
+          "filtered": 6137,
+          "filtered_back": 940,
+          "same_keys_back": 940,
+          "both": 6137,
+          "persistence": 940
+        },
+        "leg1-mix1": {
+          "raw": 6091,
+          "back": 937,
+          "filtered": 4113,
+          "filtered_back": 22,
+          "same_keys_back": 267,
+          "both": 2129,
+          "persistence": 267
+        },
+        "leg1-mix2": {
+          "raw": 6047,
+          "back": 930,
+          "filtered": 2917,
+          "filtered_back": 0,
+          "same_keys_back": 121,
+          "both": 1137,
+          "persistence": 120
+        },
+        "leg2-mix0": {
+          "raw": 2334,
+          "back": 626,
+          "filtered": 2334,
+          "filtered_back": 626,
+          "same_keys_back": 626,
+          "both": 2334,
+          "persistence": 626
+        },
+        "leg2-mix1": {
+          "raw": 2318,
+          "back": 617,
+          "filtered": 1588,
+          "filtered_back": 194,
+          "same_keys_back": 394,
+          "both": 1255,
+          "persistence": 390
+        },
+        "leg2-mix2": {
+          "raw": 2306,
+          "back": 614,
+          "filtered": 1141,
+          "filtered_back": 67,
+          "same_keys_back": 259,
+          "both": 735,
+          "persistence": 257
+        }
+      },
+      "summary": {
+        "n": 1085,
+        "action_before_contact": 31,
+        "opp_first_ours_later": 38,
+        "opp_touch": 246,
+        "opp_action": 239,
+        "opp_to_ours": 40,
+        "mate_to_opp": 45,
+        "original_to_opp": 1,
+        "unknown": 51,
+        "matrix": {
+          "contest/contest": 1,
+          "contest/opp": 1,
+          "end/end": 1,
+          "half/half": 1,
+          "mate/mate": 716,
+          "mate/missing": 16,
+          "mate/offside": 2,
+          "mate/opp": 45,
+          "mate/out": 1,
+          "mate/self": 3,
+          "missing/missing": 13,
+          "opp/mate": 22,
+          "opp/missing": 10,
+          "opp/opp": 192,
+          "opp/out": 4,
+          "opp/self": 18,
+          "out/out": 2,
+          "self/opp": 1,
+          "self/self": 36
+        }
+      },
+      "compare": {
+        "ball": {
+          "0": 4,
+          "0.001": 7,
+          "0.1": 8,
+          "1": 8,
+          "5": 8
+        },
+        "actor": {
+          "0": 4,
+          "0.001": 4,
+          "0.1": 5,
+          "1": 6,
+          "5": 7
+        },
+        "event": {
+          "index": 7,
+          "before": {
+            "time": 7.112843432048168,
+            "kind": "strike",
+            "team": 0,
+            "player": "home-6",
+            "action": "pass",
+            "position": {
+              "x": -2.810780744103575,
+              "y": -0.18473243691436103
+            },
+            "speed": 12.282724380493164,
+            "decisionTick": 142
+          },
+          "after": {
+            "time": 6.869842822180565,
+            "kind": "touch",
+            "team": 0,
+            "player": "home-6",
+            "action": "chase",
+            "position": {
+              "x": -2.801599601949995,
+              "y": 0.057067432864086685
+            },
+            "speed": 0.9763543009757996,
+            "decisionTick": 137
+          }
+        }
+      },
+      "peaks": [
+        {
+          "start": 2927.794582454592,
+          "peak": 28,
+          "end": 2928.0004778321,
+          "when": 2927.9416666666666,
+          "players": [
+            "away-7",
+            "home-3"
+          ],
+          "strikes": 1,
+          "span": 0.09937672724572622,
+          "travel": 0.06436431489344946
+        },
+        {
+          "start": 81.70536055207502,
+          "peak": 27,
+          "end": 81.9,
+          "when": 81.83333333333333,
+          "players": [
+            "away-8",
+            "home-3"
+          ],
+          "strikes": 0,
+          "span": 0.09575943582164825,
+          "travel": 0.08780816932117883
+        },
+        {
+          "start": 713.6427309336212,
+          "peak": 27,
+          "end": 713.8650076638224,
+          "when": 713.7833333333333,
+          "players": [
+            "away-9",
+            "home-11"
+          ],
+          "strikes": 0,
+          "span": 0.09827900159177716,
+          "travel": 0.12767690348889438
+        },
+        {
+          "start": 2548.7716437499066,
+          "peak": 24,
+          "end": 2549.103268793814,
+          "when": 2549.075,
+          "players": [
+            "away-6",
+            "home-8"
+          ],
+          "strikes": 0,
+          "span": 0.0849413445321261,
+          "travel": 0.13509319813629783
+        },
+        {
+          "start": 3568.234480326452,
+          "peak": 24,
+          "end": 3568.358333333333,
+          "when": 3568.3500073077325,
+          "players": [
+            "away-3",
+            "home-7"
+          ],
+          "strikes": 1,
+          "span": 0.09821132150955236,
+          "travel": 0.15227938466422902
+        },
+        {
+          "start": 1945.6935675423288,
+          "peak": 19,
+          "end": 1945.9333333333334,
+          "when": 1945.925,
+          "players": [
+            "away-7",
+            "home-6"
+          ],
+          "strikes": 0,
+          "span": 0.09897799917234806,
+          "travel": 0.15988235524440184
+        }
+      ],
+      "eventHash": "89db8cfe93398d314a5a625585d3bea286caa3988c4aeafdb810144bb8e7b880"
+    },
+    "2203": {
+      "stats": {
+        "goals": 3,
+        "shots": 16,
+        "pass_strikes": 1053,
+        "all_contacts": 6981,
+        "peaks": 133,
+        "biggest_group": 28,
+        "high_z": 0.2548728988650948,
+        "highest_xy": 18.574071439873148,
+        "wait": 12.400000000000041,
+        "still": 3.599999999999995,
+        "restarts": 23,
+        "live_seconds": 5300.8,
+        "diagnosed_seconds": 1091.2,
+        "mean_outfield_km": 14.11973703577209,
+        "combined_opp": 241,
+        "opp_first": 257,
+        "first_then_ours": 40,
+        "quiet_in": 6433,
+        "quiet_back": 904,
+        "two_in": 2473,
+        "two_back": 690
+      },
+      "score": [
+        0,
+        3
+      ],
+      "sides": {
+        "restart-kickoff": [
+          4,
+          1
+        ],
+        "pass": [
+          575,
+          478
+        ],
+        "touch": [
+          2100,
+          2133
+        ],
+        "control": [
+          1365,
+          1834
+        ],
+        "carry": [
+          487,
+          1130
+        ],
+        "chase": [
+          29,
+          28
+        ],
+        "shoot": [
+          0,
+          16
+        ],
+        "out": [
+          7,
+          10
+        ],
+        "restart-corner": [
+          0,
+          3
+        ],
+        "restart-kick-in": [
+          8,
+          4
+        ],
+        "restart-goal-kick": [
+          2,
+          0
+        ],
+        "goal": [
+          0,
+          3
+        ],
+        "receive": [
+          3,
+          2
+        ],
+        "offside": [
+          0,
+          1
+        ],
+        "restart-indirect": [
+          1,
+          0
+        ]
+      },
+      "movement": {
+        "original": {
+          "a": 1760,
+          "r": 504
+        },
+        "invalid": 0,
+        "clear": {
+          "observations": 30502,
+          "slow": 8182,
+          "fast": 1511,
+          "entries": 6433,
+          "advance": 3672,
+          "settle": 1143,
+          "across": 714,
+          "return": 904
+        },
+        "far": {
+          "observations": 24576,
+          "slow": 6919,
+          "fast": 1191,
+          "entries": 4846,
+          "advance": 2765,
+          "settle": 928,
+          "across": 495,
+          "return": 658
+        },
+        "near": {
+          "observations": 8260,
+          "slow": 1062,
+          "fast": 218,
+          "entries": 1887,
+          "advance": 1256,
+          "settle": 195,
+          "across": 279,
+          "return": 157
+        },
+        "spaced": {
+          "observations": 19450,
+          "slow": 5992,
+          "fast": 747,
+          "entries": 3665,
+          "advance": 2069,
+          "settle": 784,
+          "across": 355,
+          "return": 457
+        },
+        "anywhere": {
+          "observations": 72600,
+          "slow": 15357,
+          "fast": 3541,
+          "entries": 18066,
+          "advance": 10770,
+          "settle": 2365,
+          "across": 2420,
+          "return": 2511
+        },
+        "odd": {
+          "observations": 15193,
+          "slow": 4067,
+          "fast": 783,
+          "entries": 3179,
+          "advance": 1789,
+          "settle": 561,
+          "across": 362,
+          "return": 467
+        },
+        "even": {
+          "observations": 15309,
+          "slow": 4115,
+          "fast": 728,
+          "entries": 3254,
+          "advance": 1883,
+          "settle": 582,
+          "across": 352,
+          "return": 437
+        },
+        "slower": {
+          "observations": 30502,
+          "slow": 8182,
+          "fast": 1511,
+          "entries": 6460,
+          "advance": 2706,
+          "settle": 1408,
+          "across": 1266,
+          "return": 1080
+        }
+      },
+      "return_sensitivity": {
+        "leg1-mix0": {
+          "raw": 6433,
+          "back": 904,
+          "filtered": 6433,
+          "filtered_back": 904,
+          "same_keys_back": 904,
+          "both": 6433,
+          "persistence": 904
+        },
+        "leg1-mix1": {
+          "raw": 6355,
+          "back": 900,
+          "filtered": 4281,
+          "filtered_back": 10,
+          "same_keys_back": 254,
+          "both": 2300,
+          "persistence": 254
+        },
+        "leg1-mix2": {
+          "raw": 6282,
+          "back": 894,
+          "filtered": 2988,
+          "filtered_back": 0,
+          "same_keys_back": 103,
+          "both": 1240,
+          "persistence": 101
+        },
+        "leg2-mix0": {
+          "raw": 2473,
+          "back": 690,
+          "filtered": 2473,
+          "filtered_back": 690,
+          "same_keys_back": 690,
+          "both": 2473,
+          "persistence": 690
+        },
+        "leg2-mix1": {
+          "raw": 2424,
+          "back": 684,
+          "filtered": 1620,
+          "filtered_back": 204,
+          "same_keys_back": 453,
+          "both": 1308,
+          "persistence": 450
+        },
+        "leg2-mix2": {
+          "raw": 2379,
+          "back": 667,
+          "filtered": 1208,
+          "filtered_back": 54,
+          "same_keys_back": 305,
+          "both": 795,
+          "persistence": 302
+        }
+      },
+      "summary": {
+        "n": 1053,
+        "action_before_contact": 18,
+        "opp_first_ours_later": 40,
+        "opp_touch": 257,
+        "opp_action": 241,
+        "opp_to_ours": 41,
+        "mate_to_opp": 39,
+        "original_to_opp": 1,
+        "unknown": 45,
+        "matrix": {
+          "contest/contest": 2,
+          "mate/mate": 695,
+          "mate/missing": 13,
+          "mate/opp": 39,
+          "mate/out": 1,
+          "mate/self": 6,
+          "missing/missing": 13,
+          "opp/mate": 25,
+          "opp/missing": 11,
+          "opp/opp": 201,
+          "opp/out": 4,
+          "opp/self": 16,
+          "out/out": 1,
+          "self/opp": 1,
+          "self/self": 25
+        }
+      },
+      "compare": {
+        "ball": {
+          "0": 4,
+          "0.001": 10,
+          "0.1": 13,
+          "1": 14,
+          "5": 17
+        },
+        "actor": {
+          "0": 2,
+          "0.001": 6,
+          "0.1": 7,
+          "1": 10,
+          "5": 14
+        },
+        "event": {
+          "index": 24,
+          "before": {
+            "time": 13.179998115769166,
+            "kind": "touch",
+            "team": 1,
+            "player": "away-7",
+            "action": "chase",
+            "position": {
+              "x": -4.286804232300074,
+              "y": -13.341114056993499
+            },
+            "speed": 5.1981401443481445,
+            "decisionTick": 263
+          },
+          "after": {
+            "time": 15.311375234048331,
+            "kind": "strike",
+            "team": 1,
+            "player": "away-7",
+            "action": "pass",
+            "position": {
+              "x": 0.4891902981771364,
+              "y": -9.207553449388
+            },
+            "speed": 13.817402839660645,
+            "decisionTick": 306
+          }
+        }
+      },
+      "peaks": [
+        {
+          "start": 3464.9392003006,
+          "peak": 28,
+          "end": 3465.080528798103,
+          "when": 3465.0333333333333,
+          "players": [
+            "away-11",
+            "home-8"
+          ],
+          "strikes": 0,
+          "span": 0.09413303273322526,
+          "travel": 0.22072271583491251
+        },
+        {
+          "start": 1984.206073791969,
+          "peak": 27,
+          "end": 1984.4387929394923,
+          "when": 1984.375,
+          "players": [
+            "home-5",
+            "home-6"
+          ],
+          "strikes": 0,
+          "span": 0.09846340592935121,
+          "travel": 0.18549605659772173
+        },
+        {
+          "start": 4442.8469701700715,
+          "peak": 26,
+          "end": 4442.958333333333,
+          "when": 4442.95,
+          "players": [
+            "away-2",
+            "home-11"
+          ],
+          "strikes": 1,
+          "span": 0.09417106675391551,
+          "travel": 0.14694989269172423
+        },
+        {
+          "start": 4754.710661399862,
+          "peak": 25,
+          "end": 4754.858333333334,
+          "when": 4754.85,
+          "players": [
+            "away-2",
+            "home-11"
+          ],
+          "strikes": 0,
+          "span": 0.0996062545254972,
+          "travel": 0.13821387134483576
+        },
+        {
+          "start": 3662.2564002392783,
+          "peak": 19,
+          "end": 3662.358333333333,
+          "when": 3662.358333333333,
+          "players": [
+            "away-7",
+            "home-6"
+          ],
+          "strikes": 0,
+          "span": 0.08445662996200554,
+          "travel": 0.26971834549955076
+        },
+        {
+          "start": 999.960877506091,
+          "peak": 18,
+          "end": 1000.0532748037809,
+          "when": 1000.0532748037809,
+          "players": [
+            "away-3",
+            "home-7"
+          ],
+          "strikes": 1,
+          "span": 0.09239729768989946,
+          "travel": 0.11723668456109805
+        }
+      ],
+      "eventHash": "e542a188e0e908c7473d6cadf29fec55425deaba3ad054d3ff31c6a1d5caf46e"
+    },
+    "2204": {
+      "stats": {
+        "goals": 2,
+        "shots": 11,
+        "pass_strikes": 1071,
+        "all_contacts": 7023,
+        "peaks": 135,
+        "biggest_group": 27,
+        "high_z": 0.18016589952830295,
+        "highest_xy": 16.56742641009406,
+        "wait": 12.550000000000043,
+        "still": 2.0500000000000007,
+        "restarts": 20,
+        "live_seconds": 5329.7,
+        "diagnosed_seconds": 1115.85,
+        "mean_outfield_km": 14.023807263812152,
+        "combined_opp": 237,
+        "opp_first": 249,
+        "first_then_ours": 42,
+        "quiet_in": 6468,
+        "quiet_back": 1039,
+        "two_in": 2545,
+        "two_back": 682
+      },
+      "score": [
+        0,
+        2
+      ],
+      "sides": {
+        "restart-kickoff": [
+          3,
+          1
+        ],
+        "pass": [
+          559,
+          512
+        ],
+        "touch": [
+          2073,
+          2179
+        ],
+        "control": [
+          1392,
+          1892
+        ],
+        "carry": [
+          574,
+          1079
+        ],
+        "out": [
+          7,
+          9
+        ],
+        "restart-kick-in": [
+          7,
+          3
+        ],
+        "chase": [
+          11,
+          17
+        ],
+        "restart-goal-kick": [
+          2,
+          3
+        ],
+        "shoot": [
+          2,
+          9
+        ],
+        "hold": [
+          0,
+          2
+        ],
+        "receive": [
+          3,
+          3
+        ],
+        "goal": [
+          0,
+          2
+        ],
+        "restart-corner": [
+          0,
+          1
+        ]
+      },
+      "movement": {
+        "original": {
+          "a": 1683,
+          "r": 499
+        },
+        "invalid": 0,
+        "clear": {
+          "observations": 31258,
+          "slow": 8506,
+          "fast": 1456,
+          "entries": 6468,
+          "advance": 3497,
+          "settle": 1193,
+          "across": 739,
+          "return": 1039
+        },
+        "far": {
+          "observations": 25555,
+          "slow": 7386,
+          "fast": 1178,
+          "entries": 4888,
+          "advance": 2656,
+          "settle": 993,
+          "across": 494,
+          "return": 745
+        },
+        "near": {
+          "observations": 8476,
+          "slow": 1075,
+          "fast": 204,
+          "entries": 1920,
+          "advance": 1211,
+          "settle": 188,
+          "across": 317,
+          "return": 204
+        },
+        "spaced": {
+          "observations": 19911,
+          "slow": 6120,
+          "fast": 761,
+          "entries": 3643,
+          "advance": 1927,
+          "settle": 789,
+          "across": 357,
+          "return": 570
+        },
+        "anywhere": {
+          "observations": 73460,
+          "slow": 15846,
+          "fast": 3320,
+          "entries": 18022,
+          "advance": 10371,
+          "settle": 2510,
+          "across": 2470,
+          "return": 2671
+        },
+        "odd": {
+          "observations": 15630,
+          "slow": 4277,
+          "fast": 802,
+          "entries": 3248,
+          "advance": 1766,
+          "settle": 590,
+          "across": 380,
+          "return": 512
+        },
+        "even": {
+          "observations": 15628,
+          "slow": 4229,
+          "fast": 654,
+          "entries": 3220,
+          "advance": 1731,
+          "settle": 603,
+          "across": 359,
+          "return": 527
+        },
+        "slower": {
+          "observations": 31258,
+          "slow": 8506,
+          "fast": 1456,
+          "entries": 6538,
+          "advance": 2711,
+          "settle": 1445,
+          "across": 1288,
+          "return": 1094
+        }
+      },
+      "return_sensitivity": {
+        "leg1-mix0": {
+          "raw": 6468,
+          "back": 1039,
+          "filtered": 6468,
+          "filtered_back": 1039,
+          "same_keys_back": 1039,
+          "both": 6468,
+          "persistence": 1039
+        },
+        "leg1-mix1": {
+          "raw": 6371,
+          "back": 1034,
+          "filtered": 4283,
+          "filtered_back": 19,
+          "same_keys_back": 290,
+          "both": 2248,
+          "persistence": 289
+        },
+        "leg1-mix2": {
+          "raw": 6326,
+          "back": 1026,
+          "filtered": 3024,
+          "filtered_back": 0,
+          "same_keys_back": 128,
+          "both": 1214,
+          "persistence": 128
+        },
+        "leg2-mix0": {
+          "raw": 2545,
+          "back": 682,
+          "filtered": 2545,
+          "filtered_back": 682,
+          "same_keys_back": 682,
+          "both": 2545,
+          "persistence": 682
+        },
+        "leg2-mix1": {
+          "raw": 2518,
+          "back": 675,
+          "filtered": 1712,
+          "filtered_back": 180,
+          "same_keys_back": 419,
+          "both": 1347,
+          "persistence": 416
+        },
+        "leg2-mix2": {
+          "raw": 2477,
+          "back": 670,
+          "filtered": 1214,
+          "filtered_back": 61,
+          "same_keys_back": 287,
+          "both": 786,
+          "persistence": 284
+        }
+      },
+      "summary": {
+        "n": 1071,
+        "action_before_contact": 22,
+        "opp_first_ours_later": 42,
+        "opp_touch": 249,
+        "opp_action": 237,
+        "opp_to_ours": 46,
+        "mate_to_opp": 44,
+        "original_to_opp": 0,
+        "unknown": 41,
+        "matrix": {
+          "contest/contest": 2,
+          "mate/mate": 712,
+          "mate/missing": 15,
+          "mate/opp": 44,
+          "mate/self": 9,
+          "missing/missing": 11,
+          "opp/mate": 32,
+          "opp/missing": 8,
+          "opp/opp": 193,
+          "opp/out": 2,
+          "opp/self": 14,
+          "out/out": 2,
+          "self/end": 1,
+          "self/self": 26
+        }
+      },
+      "compare": {
+        "ball": {
+          "0": 4,
+          "0.001": 7,
+          "0.1": 8,
+          "1": 8,
+          "5": 8
+        },
+        "actor": {
+          "0": 3,
+          "0.001": 4,
+          "0.1": 5,
+          "1": 6,
+          "5": 8
+        },
+        "event": {
+          "index": 7,
+          "before": {
+            "time": 6.816209019974252,
+            "kind": "touch",
+            "team": 0,
+            "player": "home-6",
+            "action": "chase",
+            "position": {
+              "x": -2.8865625595286386,
+              "y": -0.019300067305321255
+            },
+            "speed": 0.8734115958213806,
+            "decisionTick": 136
+          },
+          "after": {
+            "time": 7.118520948988861,
+            "kind": "strike",
+            "team": 0,
+            "player": "home-6",
+            "action": "pass",
+            "position": {
+              "x": -2.8988493180411874,
+              "y": -0.32995347204673525
+            },
+            "speed": 13.308838844299316,
+            "decisionTick": 142
+          }
+        }
+      },
+      "peaks": [
+        {
+          "start": 3700.7068348621106,
+          "peak": 27,
+          "end": 3700.8416666666667,
+          "when": 3700.825,
+          "players": [
+            "away-8",
+            "home-10"
+          ],
+          "strikes": 0,
+          "span": 0.0999841278594431,
+          "travel": 0.20635955883687349
+        },
+        {
+          "start": 4299.69696603116,
+          "peak": 25,
+          "end": 4299.800790642874,
+          "when": 4299.800790642874,
+          "players": [
+            "away-9",
+            "home-9"
+          ],
+          "strikes": 0,
+          "span": 0.09920894174138084,
+          "travel": 0.24744317289264903
+        },
+        {
+          "start": 3613.6360160397116,
+          "peak": 24,
+          "end": 3613.9003432131426,
+          "when": 3613.9003432131426,
+          "players": [
+            "away-9",
+            "home-6"
+          ],
+          "strikes": 0,
+          "span": 0.09650517221052723,
+          "travel": 0.24280161871679054
+        },
+        {
+          "start": 5223.060832446858,
+          "peak": 20,
+          "end": 5223.191666666667,
+          "when": 5223.191666666667,
+          "players": [
+            "away-8",
+            "home-10"
+          ],
+          "strikes": 0,
+          "span": 0.07827130177520303,
+          "travel": 0.19855626294059206
+        },
+        {
+          "start": 3261.8724961272237,
+          "peak": 18,
+          "end": 3262.058375138117,
+          "when": 3262.02215634682,
+          "players": [
+            "away-10",
+            "home-8"
+          ],
+          "strikes": 0,
+          "span": 0.07458818794520994,
+          "travel": 0.10124646556147551
+        },
+        {
+          "start": 756.9498643975544,
+          "peak": 16,
+          "end": 757.0083333333333,
+          "when": 757.0083333333333,
+          "players": [
+            "away-7",
+            "home-3"
+          ],
+          "strikes": 0,
+          "span": 0.05846893577893297,
+          "travel": 0.23121480365550734
+        }
+      ],
+      "eventHash": "5120e4724c49531585152e412ed0291b330ad0443a42c2f3a244a248d20a9b1a"
+    },
+    "2205": {
+      "stats": {
+        "goals": 3,
+        "shots": 10,
+        "pass_strikes": 1100,
+        "all_contacts": 7150,
+        "peaks": 146,
+        "biggest_group": 27,
+        "high_z": 0.19536576349354023,
+        "highest_xy": 16.565481642066878,
+        "wait": 11.60000000000003,
+        "still": 1.7500000000000009,
+        "restarts": 17,
+        "live_seconds": 5340.25,
+        "diagnosed_seconds": 1069.35,
+        "mean_outfield_km": 14.20237544153105,
+        "combined_opp": 234,
+        "opp_first": 243,
+        "first_then_ours": 39,
+        "quiet_in": 6282,
+        "quiet_back": 1023,
+        "two_in": 2480,
+        "two_back": 668
+      },
+      "score": [
+        1,
+        2
+      ],
+      "sides": {
+        "restart-kickoff": [
+          3,
+          2
+        ],
+        "pass": [
+          628,
+          472
+        ],
+        "touch": [
+          2218,
+          2270
+        ],
+        "control": [
+          1586,
+          1641
+        ],
+        "carry": [
+          637,
+          872
+        ],
+        "chase": [
+          19,
+          20
+        ],
+        "shoot": [
+          2,
+          8
+        ],
+        "goal": [
+          1,
+          2
+        ],
+        "out": [
+          4,
+          7
+        ],
+        "restart-kick-in": [
+          7,
+          3
+        ],
+        "restart-goal-kick": [
+          0,
+          1
+        ],
+        "receive": [
+          0,
+          3
+        ],
+        "offside": [
+          0,
+          1
+        ],
+        "restart-indirect": [
+          1,
+          0
+        ],
+        "hold": [
+          1,
+          0
+        ]
+      },
+      "movement": {
+        "original": {
+          "a": 1760,
+          "r": 545
+        },
+        "invalid": 0,
+        "clear": {
+          "observations": 29961,
+          "slow": 8143,
+          "fast": 1426,
+          "entries": 6282,
+          "advance": 3482,
+          "settle": 1068,
+          "across": 709,
+          "return": 1023
+        },
+        "far": {
+          "observations": 24397,
+          "slow": 7024,
+          "fast": 1127,
+          "entries": 4720,
+          "advance": 2630,
+          "settle": 889,
+          "across": 475,
+          "return": 726
+        },
+        "near": {
+          "observations": 8074,
+          "slow": 1061,
+          "fast": 194,
+          "entries": 1834,
+          "advance": 1198,
+          "settle": 169,
+          "across": 278,
+          "return": 189
+        },
+        "spaced": {
+          "observations": 19498,
+          "slow": 5983,
+          "fast": 744,
+          "entries": 3641,
+          "advance": 2004,
+          "settle": 719,
+          "across": 347,
+          "return": 571
+        },
+        "anywhere": {
+          "observations": 72040,
+          "slow": 15339,
+          "fast": 3370,
+          "entries": 18010,
+          "advance": 10509,
+          "settle": 2323,
+          "across": 2497,
+          "return": 2681
+        },
+        "odd": {
+          "observations": 14943,
+          "slow": 4135,
+          "fast": 711,
+          "entries": 3096,
+          "advance": 1689,
+          "settle": 543,
+          "across": 344,
+          "return": 520
+        },
+        "even": {
+          "observations": 15018,
+          "slow": 4008,
+          "fast": 715,
+          "entries": 3186,
+          "advance": 1793,
+          "settle": 525,
+          "across": 365,
+          "return": 503
+        },
+        "slower": {
+          "observations": 29961,
+          "slow": 8143,
+          "fast": 1426,
+          "entries": 6204,
+          "advance": 2673,
+          "settle": 1384,
+          "across": 1167,
+          "return": 980
+        }
+      },
+      "return_sensitivity": {
+        "leg1-mix0": {
+          "raw": 6282,
+          "back": 1023,
+          "filtered": 6282,
+          "filtered_back": 1023,
+          "same_keys_back": 1023,
+          "both": 6282,
+          "persistence": 1023
+        },
+        "leg1-mix1": {
+          "raw": 6239,
+          "back": 1016,
+          "filtered": 4108,
+          "filtered_back": 17,
+          "same_keys_back": 299,
+          "both": 2222,
+          "persistence": 298
+        },
+        "leg1-mix2": {
+          "raw": 6178,
+          "back": 1005,
+          "filtered": 2933,
+          "filtered_back": 0,
+          "same_keys_back": 116,
+          "both": 1212,
+          "persistence": 115
+        },
+        "leg2-mix0": {
+          "raw": 2480,
+          "back": 668,
+          "filtered": 2480,
+          "filtered_back": 668,
+          "same_keys_back": 668,
+          "both": 2480,
+          "persistence": 668
+        },
+        "leg2-mix1": {
+          "raw": 2444,
+          "back": 656,
+          "filtered": 1577,
+          "filtered_back": 206,
+          "same_keys_back": 427,
+          "both": 1253,
+          "persistence": 425
+        },
+        "leg2-mix2": {
+          "raw": 2419,
+          "back": 646,
+          "filtered": 1122,
+          "filtered_back": 52,
+          "same_keys_back": 260,
+          "both": 713,
+          "persistence": 259
+        }
+      },
+      "summary": {
+        "n": 1100,
+        "action_before_contact": 22,
+        "opp_first_ours_later": 39,
+        "opp_touch": 243,
+        "opp_action": 234,
+        "opp_to_ours": 40,
+        "mate_to_opp": 39,
+        "original_to_opp": 2,
+        "unknown": 43,
+        "matrix": {
+          "contest/contest": 1,
+          "half/half": 1,
+          "mate/mate": 754,
+          "mate/missing": 15,
+          "mate/opp": 39,
+          "mate/out": 1,
+          "mate/self": 2,
+          "missing/missing": 13,
+          "missing/self": 1,
+          "opp/mate": 23,
+          "opp/missing": 9,
+          "opp/opp": 193,
+          "opp/out": 1,
+          "opp/self": 17,
+          "out/out": 1,
+          "self/opp": 2,
+          "self/out": 1,
+          "self/self": 26
+        }
+      },
+      "compare": {
+        "ball": {
+          "0": 4,
+          "0.001": 11,
+          "0.1": 12,
+          "1": 14,
+          "5": 15
+        },
+        "actor": {
+          "0": 2,
+          "0.001": 6,
+          "0.1": 7,
+          "1": 10,
+          "5": 14
+        },
+        "event": {
+          "index": 18,
+          "before": {
+            "time": 11.750059401186366,
+            "kind": "strike",
+            "team": 1,
+            "player": "away-3",
+            "action": "carry",
+            "position": {
+              "x": -8.905788273227298,
+              "y": 19.754355879104352
+            },
+            "speed": 3.8265655040740967,
+            "decisionTick": 235
+          },
+          "after": {
+            "time": 11.9,
+            "kind": "control",
+            "player": "away-3",
+            "team": 1,
+            "position": {
+              "x": -8.82655129793437,
+              "y": 19.61143671191817
+            }
+          }
+        }
+      },
+      "peaks": [
+        {
+          "start": 1292.0143559513433,
+          "peak": 27,
+          "end": 1292.3595970091517,
+          "when": 1292.15,
+          "players": [
+            "away-5",
+            "home-7"
+          ],
+          "strikes": 1,
+          "span": 0.09624703325403061,
+          "travel": 0.0644446917771078
+        },
+        {
+          "start": 3401.7946529554924,
+          "peak": 27,
+          "end": 3401.9699793843565,
+          "when": 3401.9166666666665,
+          "players": [
+            "away-11",
+            "home-4"
+          ],
+          "strikes": 0,
+          "span": 0.09365179420638015,
+          "travel": 0.17074585509289578
+        },
+        {
+          "start": 558.3916615001871,
+          "peak": 25,
+          "end": 558.5707075088511,
+          "when": 558.525,
+          "players": [
+            "away-2",
+            "away-8"
+          ],
+          "strikes": 0,
+          "span": 0.09423884785860537,
+          "travel": 0.37865463457987136
+        },
+        {
+          "start": 2554.7229937021116,
+          "peak": 25,
+          "end": 2554.8166666666666,
+          "when": 2554.8166666666666,
+          "players": [
+            "away-9",
+            "home-5"
+          ],
+          "strikes": 0,
+          "span": 0.09367296455502583,
+          "travel": 0.24533345624478123
+        },
+        {
+          "start": 5050.762666631971,
+          "peak": 25,
+          "end": 5050.9833033534815,
+          "when": 5050.925,
+          "players": [
+            "away-7",
+            "home-3"
+          ],
+          "strikes": 0,
+          "span": 0.09386331371388223,
+          "travel": 0.18207062265823667
+        },
+        {
+          "start": 531.8379348337116,
+          "peak": 24,
+          "end": 532.1506861819413,
+          "when": 532.1506861819413,
+          "players": [
+            "away-8",
+            "home-10"
+          ],
+          "strikes": 0,
+          "span": 0.0939039234192478,
+          "travel": 0.15917491262703298
+        }
+      ],
+      "eventHash": "b83511499af5a3679554759dd0021303f69d103670961a141860563f75441b02"
+    }
+  },
+  "total": {
+    "goals": 17,
+    "shots": 84,
+    "pass_strikes": 6556,
+    "all_contacts": 41277,
+    "peaks": 802,
+    "biggest_group": 28,
+    "high_z": 0.2548728988650948,
+    "highest_xy": 18.574071439873148,
+    "wait": 12.550000000000043,
+    "still": 3.649999999999995,
+    "restarts": 141,
+    "live_seconds": 31886.75,
+    "diagnosed_seconds": 6423.299999999999,
+    "mean_outfield_km": 14.129762995233543,
+    "combined_opp": 1445,
+    "opp_first": 1513,
+    "first_then_ours": 236,
+    "quiet_in": 38339,
+    "quiet_back": 5865,
+    "two_in": 14862,
+    "two_back": 4007
+  },
+  "bounds": {
+    "biggest_group": 29,
+    "high_z": 0.2722113613678234,
+    "highest_xy": 16.843882223743098,
+    "wait": 13.450000000000042,
+    "still": 3.7499999999999982,
+    "goals": 5
+  },
+  "flags": {
+    "83167": {},
+    "2201": {
+      "highest_xy": 16.873538388019178
+    },
+    "2202": {},
+    "2203": {
+      "highest_xy": 18.574071439873148
+    },
+    "2204": {},
+    "2205": {}
+  }
+}

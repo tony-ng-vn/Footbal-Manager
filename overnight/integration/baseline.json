@@ -1,0 +1,281 @@
+[
+  {
+    "seed": 83167,
+    "frames": 400,
+    "actors": 22,
+    "events": 59,
+    "contacts": 49,
+    "decisions": 8800,
+    "stale": 5170,
+    "maxLag": 3,
+    "wrong": 199,
+    "nextWrong": 104,
+    "changes": 231,
+    "firstPacketBytes": 710340,
+    "ms": 184.15,
+    "trace": [
+      [
+        221,
+        "carry",
+        2.7,
+        0
+      ],
+      [
+        222,
+        "chase",
+        0,
+        1
+      ]
+    ],
+    "receivers": [
+      {
+        "id": "away-11",
+        "from": "away-9",
+        "passed": 1.3897,
+        "tick": 62,
+        "time": 3.1335,
+        "kind": "touch",
+        "action": "receive",
+        "next": [
+          63,
+          "hold"
+        ],
+        "q": "home-7",
+        "gap": 5.4205,
+        "was": 6.8199,
+        "support": 27,
+        "moving": 2
+      },
+      {
+        "id": "away-6",
+        "from": "away-11",
+        "passed": 4.7129,
+        "tick": 121,
+        "time": 6.0515,
+        "kind": "touch",
+        "action": "receive",
+        "next": [
+          122,
+          "hold"
+        ],
+        "q": "home-10",
+        "gap": 2.1526,
+        "was": 4.7738,
+        "support": 34,
+        "moving": 29
+      },
+      {
+        "id": "home-8",
+        "from": "home-10",
+        "passed": 11.7355,
+        "tick": 257,
+        "time": 12.858,
+        "kind": "touch",
+        "action": "receive",
+        "next": [
+          258,
+          "chase"
+        ],
+        "q": "away-10",
+        "gap": 1.2938,
+        "was": 3.1739,
+        "support": 13,
+        "moving": 13
+      },
+      {
+        "id": "away-3",
+        "from": "away-10",
+        "passed": 17.1473,
+        "tick": 375,
+        "time": 18.7753,
+        "kind": "touch",
+        "action": "receive",
+        "next": [
+          376,
+          "hold"
+        ],
+        "q": "home-7",
+        "gap": 5.166,
+        "was": 7.2104,
+        "support": 25,
+        "moving": 25
+      }
+    ],
+    "run": [
+      {
+        "t": 180,
+        "action": "support",
+        "x": -8.3983,
+        "y": 20.6512,
+        "gap": 20.5299,
+        "speed": 5.8641
+      },
+      {
+        "t": 184,
+        "action": "support",
+        "x": -8.1448,
+        "y": 20.7249,
+        "gap": 20.6994,
+        "speed": 5.8001
+      },
+      {
+        "t": 192,
+        "action": "support",
+        "x": -14.8703,
+        "y": 17.355,
+        "gap": 21.1773,
+        "speed": 2.9147
+      },
+      {
+        "t": 198,
+        "action": "support",
+        "x": -15.1645,
+        "y": 16.8308,
+        "gap": 20.6284,
+        "speed": 0.2471
+      },
+      {
+        "t": 200,
+        "action": "support",
+        "x": -15.6068,
+        "y": 16.6824,
+        "gap": 20.381,
+        "speed": 0.6973
+      },
+      {
+        "t": 220,
+        "action": "cover",
+        "x": -16.3237,
+        "y": 13.5384,
+        "gap": 17.3634,
+        "speed": 5.9999
+      }
+    ],
+    "visible": {
+      "visible": 0,
+      "outOf": 41,
+      "aspect": 1.6
+    }
+  },
+  {
+    "seed": 2201,
+    "frames": 400,
+    "actors": 22,
+    "events": 32,
+    "contacts": 19,
+    "decisions": 8800,
+    "stale": 5412,
+    "maxLag": 3,
+    "wrong": 143,
+    "nextWrong": 70,
+    "changes": 168,
+    "firstPacketBytes": 691464,
+    "ms": 140.3669,
+    "trace": [
+      [
+        213,
+        "pass",
+        5.1810818904660385,
+        1
+      ],
+      [
+        214,
+        "hold",
+        0,
+        1
+      ]
+    ],
+    "receivers": [
+      {
+        "id": "away-11",
+        "from": "away-9",
+        "passed": 1.3899,
+        "tick": 61,
+        "time": 3.0816,
+        "kind": "touch",
+        "action": "receive",
+        "next": [
+          62,
+          "hold"
+        ],
+        "q": "home-7",
+        "gap": 5.1959,
+        "was": 6.6752,
+        "support": 28,
+        "moving": 5
+      },
+      {
+        "id": "away-6",
+        "from": "away-11",
+        "passed": 4.7153,
+        "tick": 121,
+        "time": 6.0508,
+        "kind": "touch",
+        "action": "receive",
+        "next": [
+          122,
+          "chase"
+        ],
+        "q": "home-10",
+        "gap": 1.3042,
+        "was": 4.0485,
+        "support": 34,
+        "moving": 28
+      },
+      {
+        "id": "away-9",
+        "from": "away-6",
+        "passed": 8.0592,
+        "tick": 170,
+        "time": 8.5201,
+        "kind": "touch",
+        "action": "receive",
+        "next": [
+          171,
+          "support"
+        ],
+        "q": "home-10",
+        "gap": 2.3682,
+        "was": 3.1343,
+        "support": 52,
+        "moving": 43
+      },
+      {
+        "id": "home-5",
+        "from": "home-10",
+        "passed": 12.9826,
+        "tick": 283,
+        "time": 14.1744,
+        "kind": "touch",
+        "action": "receive",
+        "next": [
+          284,
+          "hold"
+        ],
+        "q": "away-7",
+        "gap": 8.7693,
+        "was": 9.7632,
+        "support": 38,
+        "moving": 5
+      },
+      {
+        "id": "home-3",
+        "from": "home-5",
+        "passed": 16.75,
+        "tick": 363,
+        "time": 18.1559,
+        "kind": "touch",
+        "action": "receive",
+        "next": [
+          364,
+          "carry"
+        ],
+        "q": "away-9",
+        "gap": 6.7476,
+        "was": 9.1636,
+        "support": 33,
+        "moving": 16
+      }
+    ]
+  }
+]

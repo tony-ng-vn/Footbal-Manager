@@ -1,0 +1,225 @@
+{
+ "experiment": "00-smoke",
+ "title": "Sample ladder: support profile by evolution",
+ "env": "3v3",
+ "sample": true,
+ "xLabel": "Generation",
+ "anchor": {
+  "id": "baseline",
+  "elo": 1000
+ },
+ "mode": "roundrobin",
+ "seconds": 60,
+ "seeds": {
+  "first": 950000000,
+  "last": 950000005,
+  "count": 6
+ },
+ "games": 180,
+ "simulatedMinutes": 180,
+ "entries": [
+  {
+   "id": "baseline",
+   "label": "Hand-written",
+   "kind": "baseline",
+   "step": 0,
+   "elo": 1000,
+   "lo": 1000,
+   "hi": 1000,
+   "games": 60,
+   "wins": 12,
+   "draws": 30,
+   "losses": 18,
+   "gf": 23,
+   "ga": 29,
+   "spec": "specs/baseline.json"
+  },
+  {
+   "id": "compact",
+   "label": "Compact opponent",
+   "kind": "opponent",
+   "step": 0,
+   "elo": 992.9,
+   "lo": 921.5,
+   "hi": 1068.2,
+   "games": 60,
+   "wins": 17,
+   "draws": 19,
+   "losses": 24,
+   "gf": 29,
+   "ga": 39,
+   "spec": "specs/compact.json"
+  },
+  {
+   "id": "gen-1",
+   "label": "Generation 1",
+   "kind": "checkpoint",
+   "step": 1,
+   "elo": 1105.2,
+   "lo": 1063.7,
+   "hi": 1157.7,
+   "games": 60,
+   "wins": 25,
+   "draws": 26,
+   "losses": 9,
+   "gf": 44,
+   "ga": 24,
+   "spec": "specs/gen-1.json"
+  },
+  {
+   "id": "gen-2",
+   "label": "Generation 2",
+   "kind": "checkpoint",
+   "step": 2,
+   "elo": 1055.8,
+   "lo": 983.8,
+   "hi": 1142.5,
+   "games": 60,
+   "wins": 20,
+   "draws": 26,
+   "losses": 14,
+   "gf": 37,
+   "ga": 30,
+   "spec": "specs/gen-2.json"
+  },
+  {
+   "id": "gen-3",
+   "label": "Generation 3",
+   "kind": "checkpoint",
+   "step": 3,
+   "elo": 1002.6,
+   "lo": 931.6,
+   "hi": 1087.1,
+   "games": 60,
+   "wins": 16,
+   "draws": 23,
+   "losses": 21,
+   "gf": 26,
+   "ga": 32,
+   "spec": "specs/gen-3.json"
+  },
+  {
+   "id": "final",
+   "label": "Final",
+   "kind": "final",
+   "step": 4,
+   "elo": 1007.4,
+   "lo": 942.8,
+   "hi": 1072.6,
+   "games": 60,
+   "wins": 15,
+   "draws": 26,
+   "losses": 19,
+   "gf": 28,
+   "ga": 33,
+   "spec": "specs/final.json"
+  }
+ ],
+ "pairs": [
+  {
+   "a": "baseline",
+   "b": "compact",
+   "wins": 2,
+   "draws": 6,
+   "losses": 4
+  },
+  {
+   "a": "baseline",
+   "b": "gen-1",
+   "wins": 1,
+   "draws": 6,
+   "losses": 5
+  },
+  {
+   "a": "baseline",
+   "b": "gen-2",
+   "wins": 3,
+   "draws": 4,
+   "losses": 5
+  },
+  {
+   "a": "baseline",
+   "b": "gen-3",
+   "wins": 4,
+   "draws": 8,
+   "losses": 0
+  },
+  {
+   "a": "baseline",
+   "b": "final",
+   "wins": 2,
+   "draws": 6,
+   "losses": 4
+  },
+  {
+   "a": "compact",
+   "b": "gen-1",
+   "wins": 1,
+   "draws": 2,
+   "losses": 9
+  },
+  {
+   "a": "compact",
+   "b": "gen-2",
+   "wins": 2,
+   "draws": 5,
+   "losses": 5
+  },
+  {
+   "a": "compact",
+   "b": "gen-3",
+   "wins": 3,
+   "draws": 4,
+   "losses": 5
+  },
+  {
+   "a": "compact",
+   "b": "final",
+   "wins": 7,
+   "draws": 2,
+   "losses": 3
+  },
+  {
+   "a": "gen-1",
+   "b": "gen-2",
+   "wins": 2,
+   "draws": 7,
+   "losses": 3
+  },
+  {
+   "a": "gen-1",
+   "b": "gen-3",
+   "wins": 7,
+   "draws": 3,
+   "losses": 2
+  },
+  {
+   "a": "gen-1",
+   "b": "final",
+   "wins": 2,
+   "draws": 8,
+   "losses": 2
+  },
+  {
+   "a": "gen-2",
+   "b": "gen-3",
+   "wins": 4,
+   "draws": 4,
+   "losses": 4
+  },
+  {
+   "a": "gen-2",
+   "b": "final",
+   "wins": 3,
+   "draws": 6,
+   "losses": 3
+  },
+  {
+   "a": "gen-3",
+   "b": "final",
+   "wins": 5,
+   "draws": 4,
+   "losses": 3
+  }
+ ]
+}

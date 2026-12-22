@@ -1,0 +1,109 @@
+{
+  "version": "4.2.0",
+  "motors": 27,
+  "hz": 500,
+  "onsetS": 0.516,
+  "grip": 0.85,
+  "quiet": {
+    "state": "stable",
+    "requestedLeg": "None",
+    "lowM": 0.969496,
+    "peakTiltDeg": 0.130082,
+    "rmsNm": 3.097055,
+    "bothBelow20Nms": 0,
+    "slipMm": 0.064559
+  },
+  "exactReset": true,
+  "gain": 1,
+  "loss": 0,
+  "tests": [
+    {
+      "lateralNs": -27.720932,
+      "forwardNs": -10.089594,
+      "fixed": {
+        "state": "fell",
+        "requestedLeg": "None",
+        "lowM": 0.128909,
+        "peakTiltDeg": 98.0816,
+        "rmsNm": 20.401283,
+        "bothBelow20Nms": 0,
+        "slipMm": 12.422769
+      },
+      "step": {
+        "state": "fell",
+        "requestedLeg": "Right",
+        "lowM": 0.106851,
+        "peakTiltDeg": 91.850619,
+        "rmsNm": 14.979586,
+        "bothBelow20Nms": 0,
+        "slipMm": 49.848533
+      }
+    },
+    {
+      "lateralNs": 27.720932,
+      "forwardNs": -10.089594,
+      "fixed": {
+        "state": "fell",
+        "requestedLeg": "None",
+        "lowM": 0.108659,
+        "peakTiltDeg": 91.984093,
+        "rmsNm": 13.269197,
+        "bothBelow20Nms": 0,
+        "slipMm": 21.975411
+      },
+      "step": {
+        "state": "fell",
+        "requestedLeg": "Left",
+        "lowM": 0.105118,
+        "peakTiltDeg": 92.113276,
+        "rmsNm": 14.50325,
+        "bothBelow20Nms": 0,
+        "slipMm": 52.990751
+      }
+    },
+    {
+      "lateralNs": -27.720932,
+      "forwardNs": 10.089594,
+      "fixed": {
+        "state": "fell",
+        "requestedLeg": "None",
+        "lowM": 0.114617,
+        "peakTiltDeg": 90.379547,
+        "rmsNm": 17.908268,
+        "bothBelow20Nms": 0,
+        "slipMm": 15.561671
+      },
+      "step": {
+        "state": "stable",
+        "requestedLeg": "Right",
+        "lowM": 0.9336,
+        "peakTiltDeg": 10.80743,
+        "rmsNm": 13.320163,
+        "bothBelow20Nms": 4,
+        "slipMm": 109.981013
+      }
+    },
+    {
+      "lateralNs": 27.720932,
+      "forwardNs": 10.089594,
+      "fixed": {
+        "state": "fell",
+        "requestedLeg": "None",
+        "lowM": 0.109457,
+        "peakTiltDeg": 91.913758,
+        "rmsNm": 15.215285,
+        "bothBelow20Nms": 0,
+        "slipMm": 52.762517
+      },
+      "step": {
+        "state": "fell",
+        "requestedLeg": "Left",
+        "lowM": 0.119709,
+        "peakTiltDeg": 93.201208,
+        "rmsNm": 21.845278,
+        "bothBelow20Nms": 4,
+        "slipMm": 170.719323
+      }
+    }
+  ]
+}

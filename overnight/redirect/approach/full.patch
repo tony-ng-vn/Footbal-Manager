@@ -1,0 +1,2937 @@
+diff --git a/research/phase1/redirect/README.md b/research/phase1/redirect/README.md
+new file mode 100644
+index 0000000..5344f42
+--- /dev/null
++++ b/research/phase1/redirect/README.md
+@@ -0,0 +1,52 @@
++# First-contact pass experiment
++
++This optional Node experiment runs against fa0d8af.
++Ordinary games import none of it.
++The player decision is the single export in [prepare.ts](prepare.ts).
++Create one closure per receiver per incoming delivery.
++It can change an ordinary receive, refuse an option, or release the request and let the existing motor wind down.
++Inputs are that receiver's private belief, usual decision and residual swing.
++The evaluator uses the passer's original emitted target to assign one player, never to supply information to the decision.
++This isolates the first branch of a specific incoming pass.
++It is unsuitable as a general activation rule.
++
++[The observer](tap.mjs) installs two temporary Node source hooks with checked anchors.
++Start it in a new Node process before loading the player or engine.
++The first hook sees the private decision before release, recording and gaze.
++The other records the live physical contact before the next substep.
++Movement, perception, rules and impact code stay intact.
++[native.mjs](native.mjs) is the independent uninstrumented control.
++The harness fails on different prefixes or a changed bystander command.
++
++## Short reconstruction
++
++Use the repository root and the reviewed Node environment.
++Set `PHASE1` to the local exchange root with its shared `slot.py` and `OUT` to a new empty destination.
++All data files are separate from source.
++Here is the historical development pair and a small replay check.
++
++```bash
++R=research/phase1/redirect
++redirect_node() {
++  "$HOME/.local/bin/agent-process" run --name phase1-redirect --ttl 42 -- \
++    python3 "$PHASE1/slot.py" node --single-threaded --v8-pool-size=1 "$@"
++}
++redirect_node --test --test-concurrency=1 "$R/redirect.test.mjs"
++redirect_node "$R/native.mjs" > "$OUT/native.json"
++redirect_node "$R/baseline.mjs" "$OUT/native.json" > "$OUT/baseline.json"
++redirect_node "$R/study.mjs" "$OUT/historical.json" 11 25 2201,2202,2203,2204,2205,83167 stock skid
++```
++
++The study takes an output path, team size, release window in seconds, comma-separated seeds, opposing shape and forecast.
++Use `stock` or `low` for the opponent and `load` or `skid` for immediate impact or a short turf forecast.
++The small format has real support on both sides.
++The observational window adds seven seconds of follow-up.
++A missing alternative in a paired row means the outcomes are identical.
++Each four-entry metric lists control, option, gains and losses.
++See [score.mjs](score.mjs) for the strict moving first-contact test and [audit.mjs](audit.mjs) for independent reconciliation.
++
++[Information controls](cues.mjs), [component removals](isolate.mjs) and [past sightings](history.mjs) test the decision.
++[Limits](limits.mjs) uses completed events only for offline necessary conditions.
++[Rolling starts](rolling.mjs) have no original pass strike and stay separate.
++[Traces](trace.mjs) write two preselected historical and two ordered confirmation witnesses for animation.
++There is no renderer or motor override here.
+diff --git a/research/phase1/redirect/prepare.ts b/research/phase1/redirect/prepare.ts
+new file mode 100644
+index 0000000..d3218c9
+--- /dev/null
++++ b/research/phase1/redirect/prepare.ts
+@@ -0,0 +1,160 @@
++// Optional decision for one receiver and one delivery. Only detached private
++// tracks, my own request and my residual swing are available here.
++import { atan2, cos, sin } from '../../../src/small-match/angles.ts'
++import { approachTime, contactDistance, type Belief, type Direction, type Intent, type Point, running, windup } from '../../../src/small-match/model.ts'
++import { readLine } from '../../../src/small-match/perception/line.ts'
++import { arrival, danger, meetingPoint, passSwing, passTime, receptionTime } from '../../../src/small-match/perception/reach.ts'
++import { projectRun, roll } from '../../../src/small-match/perception/sight.ts'
++import { attacks } from '../../../src/small-match/rules/boundary.ts'
++import { OFFSET } from '../../../src/possession.ts'
++import { impact } from '../../../src/physics/strike.ts'
++import { DT, RADIUS } from '../../../src/physics/types.ts'
++import { advance } from '../../../src/small-match/turf.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++
++const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
++const distance = (a: Point, b: Point) => Math.hypot(b.y - a.y, b.x - a.x)
++const wrap = (a: number) => atan2(sin(a), cos(a))
++
++// A square strike still leaves tangential velocity. Approximate a rolling
++// ball from sight, never the world's spin. Invert the ordinary impact map
++// by correcting the error of a candidate normal in the ground plane.
++const dry = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } } as const
++function square(from: ReturnType<typeof roll>, aim: Point, swing: number, skid: boolean) {
++  const want = angle(from, aim)
++  let heading = want
++  for (let i = 0; i < 4; i++) {
++    const estimate = {
++      position: { x: from.x, y: from.y, z: 0 },
++      velocity: { x: from.vx, y: from.vy, z: 0 },
++      spin: { x: -from.vy / RADIUS, y: from.vx / RADIUS, z: 0 }
++    }
++    const x = cos(heading), y = sin(heading)
++    if (!impact(estimate, { x: swing*x, y: swing*y, z: 0 }, { x, y, z: 0 })) break
++    if (skid) {
++      const seconds = Math.min(1, passTime(distance(from, aim), swing))
++      for (let t = 0; t < seconds; t += DT) advance(estimate, dry)
++    }
++    heading += wrap(want - (skid ? angle(from, estimate.position) : atan2(estimate.velocity.y, estimate.velocity.x)))
++  }
++  return heading
++}
++
++type Plan = { id: string, aim: Point, swing: number, facing: number, chosenAt: number }
++type Reading = {
++  tick: number, why: string, seconds?: number, returns?: number, visible?: number,
++  safe?: number, aligned?: number, to?: string, age?: number, turn?: number, travel?: number,
++  crossed?: number, sideways?: number
++}
++type Options = {
++  home?: Direction, offside?: boolean, report?: (reading: Reading) => void, mode?: 'load' | 'skid'
++  // Emit diagnostics without giving the chooser any knowledge of the passer.
++  offer?: (id: string, reversed: boolean, reason: string) => void
++}
++
++export function prepare({ home = 1, offside, report, offer, mode = 'skid' }: Options = {}) {
++  let plan: Plan | undefined, ended = false, loading = false
++  return (view: Belief, usual: Intent, residual = 0): Intent | undefined => {
++    if (ended) return
++    const { ball, self, others, tick } = view
++    const read: Reading = { tick, why: 'ordinary' }
++    function decline(why: string) {
++      if (plan) ended = true // cancel the request, never reset the physical swing
++      report?.({ ...read, why, to: plan?.id })
++      return undefined
++    }
++    if (usual.action !== 'receive' || view.restart || view.justTouched || view.recovering ||
++        self.keeper || (!plan && residual)) return decline('ordinary')
++    if (!ball || ball.age) return decline('unsighted')
++    const speed = Math.hypot(ball.vx, ball.vy)
++    if (!speed) return decline('still')
++    const time = read.seconds = receptionTime(self, ball, speed)
++    if (!plan && time > .6) return decline('early')
++    const ux = ball.vx / speed, uy = ball.vy / speed
++    const across = (p: Point) => (p.y - ball.y) * ux - (p.x - ball.x) * uy
++    const from = roll(ball, time)
++    const sign = attacks(self.team, home)
++    const line = offside ? readLine({ ...view, ball: { ...from, age: 0 } }, sign) : undefined
++    const rivals = others.filter(p => p.team !== self.team)
++    if (rivals.some(p => arrival(p, from) <= time + .05)) return decline('contested')
++    const defenders = rivals.map(p => projectRun(p, time, p.age))
++    let best: Plan | undefined, cost = Infinity
++    read.returns = read.visible = read.safe = read.aligned = read.crossed = 0
++    for (const mate of others) {
++      if (mate.team !== self.team || mate.age > .45 || (plan && mate.id !== plan.id)) continue
++      const runner = projectRun(mate, time, mate.age)
++      if (line !== undefined && runner.x * sign > line) continue
++      const d = distance(from, runner)
++      if (d < 2 || passTime(d, passSwing(d)) > 2) continue
++      const projected = projectRun(mate, time + d / 9, mate.age)
++      const aim = plan?.aim ?? { x: projected.x, y: projected.y }
++      const swing = plan?.swing ?? passSwing(d)
++      // A near reverse along the incoming lane remains available to the
++      // ordinary controller. This decision tries a distinct passing lane.
++      const reversed = cos(angle(from, aim) - atan2(ball.vy, ball.vx)) < -.94
++      if (reversed) read.returns++
++      else read.visible++
++      const meeting = meetingPoint(from, aim, swing, runner)
++      const risk = danger(defenders, from, meeting, 7, swing)
++      if (risk >= .4) { offer?.(mate.id, reversed, 'unsafe'); continue }
++      if (!reversed) read.safe++
++      const facing = square(from, aim, swing, mode === 'skid')
++      const turn = Math.abs(wrap(facing - self.facing))
++      if (!plan && time < windup(swing) + Math.max(0, turn - .2) / running.turn) {
++        offer?.(mate.id, reversed, 'late')
++        continue
++      }
++      if (!reversed) read.aligned++
++      const reach = OFFSET + contactDistance
++      const plant = { x: from.x - reach * cos(facing), y: from.y - reach * sin(facing) }
++      const travel = arrival(self, plant, 0)
++      if (!plan && travel > time) { offer?.(mate.id, reversed, 'reach'); continue }
++      // Budget a side step at the requested heading. A backward step
++      // cannot be planned at forward sprint speed in this motor.
++      const lateral = across(plant) - across(self)
++      const forward = Math.sign(lateral) * (sin(facing) * ux - cos(facing) * uy)
++      const pace = running.speed * (.5 + .5 * Math.max(0, forward))
++      const drift = (self.vy * ux - self.vx * uy) * time
++      if (!plan && (Math.abs(lateral) > pace * time ||
++          Math.abs(lateral - drift) > .5 * running.acceleration * time * time)) {
++        if (!reversed) read.crossed++
++        offer?.(mate.id, reversed, 'drift')
++        continue
++      }
++      offer?.(mate.id, reversed, 'available')
++      if (reversed) continue
++      const delay = turn / running.turn + passTime(distance(from, meeting), swing) + mate.age + risk
++      if (delay >= cost) continue
++      cost = delay
++      read.age = mate.age
++      read.turn = turn
++      read.travel = travel
++      read.sideways = lateral / Math.max(.05, time)
++      best = { id: mate.id, chosenAt: plan?.chosenAt ?? tick, aim, swing, facing }
++    }
++    if (!best) {
++      if (read.crossed) return decline('drift')
++      if (read.aligned) return decline('reach')
++      if (read.safe) return decline('late')
++      if (read.visible) return decline('unsafe')
++      return decline(read.returns ? 'return' : 'noOutlet')
++    }
++    plan = best
++    report?.({ ...read, why: 'pass', to: best.id })
++    const { aim, facing, swing, chosenAt } = best
++    // Preserve the requested motion along the incoming lane. Across it,
++    // plan room for the turned front boot and the radius of contact.
++    const reach = OFFSET + contactDistance
++    const lateral = -reach * (sin(facing) * ux - cos(facing) * uy)
++    const closing = Math.max(.5, speed - self.vx * ux - self.vy * uy)
++    const remaining = time + reach * (1 + cos(facing) * ux + sin(facing) * uy) / closing
++    const correct = (lateral - across(self)) * approachTime / Math.max(.05, remaining)
++    const step = across(self) + correct - across(usual.target)
++    const target = { x: usual.target.x - uy * step, y: usual.target.y + ux * step }
++    // Face and step first. Loading late retains the option to withdraw
++    // without a powered contact during wind-down.
++    loading ||= time <= windup(swing) + 1 / TICK_HZ
++    return { action: 'pass', aim, chosenAt, facing, swing: loading ? swing : 0, target,
++      reason: 'Play first time to ' + best.id + '.' }
++  }
++}
+diff --git a/research/phase1/redirect/audit.mjs b/research/phase1/redirect/audit.mjs
+new file mode 100644
+index 0000000..0538367
+--- /dev/null
++++ b/research/phase1/redirect/audit.mjs
+@@ -0,0 +1,173 @@
++// Read-only reconciliation. No imports from the simulation or its evaluator.
++import assert from 'node:assert/strict'
++import { existsSync, readFileSync, writeFileSync } from 'node:fs'
++import { join } from 'node:path'
++
++const [root, dest = root] = process.argv.slice(2)
++const read = name => JSON.parse(readFileSync(join(root, name + '.json')))
++const write = (name, content) => writeFileSync(join(dest, name), content, { flag: 'wx' })
++const count = (rows, test) => rows.filter(test).length
++const tally = (rows, key) => {
++  const totals = {}
++  for (const p of rows) {
++    const k = key(p) ?? 'none'
++    totals[k] = (totals[k] ?? 0) + 1
++  }
++  return totals
++}
++const applied = p => p.alt ?? p.base
++const paired = (rows, key) => {
++  const before = count(rows, p => p.base[key]), after = count(rows, p => applied(p)[key])
++  const gained = count(rows, p => !p.base[key] && applied(p)[key])
++  const lost = count(rows, p => p.base[key] && !applied(p)[key])
++  assert.equal(after - before, gained - lost)
++  return [before, after, gained, lost]
++}
++const fields = ['received','band','firstTime','directed','redirected','bandWin','retained','acted','returnPass',
++  'lostControl','opponent','lost','unknown','censored','opponent7','loss7']
++const metrics = rows => Object.fromEntries(fields.map(k => [k, paired(rows, k)]))
++const redirection = x => x >= 45 && x < 135
++
++function check(p) {
++  assert.equal(!!p.alt, p.change !== undefined)
++  if (p.alt) {
++    assert.ok(p.change > p.tick && p.hash?.length === 64)
++    assert.equal(p.first.to, p.id)
++    assert.equal(p.first.tick, p.change)
++    assert.equal(p.targetIsSource, p.from === p.id)
++  }
++  for (const r of [p.base, p.alt].filter(Boolean)) {
++    assert.ok(!r.censored)
++    if (r.received) {
++      assert.equal(r.first.id, p.mate)
++      assert.equal(r.band, r.length >= 8 && r.length < 16 && r.average >= 6 && r.average < 14)
++    }
++    if (r.firstTime) {
++      assert.ok(r.received && r.first.kind === 'strike' && r.first.action === 'pass' &&
++        r.incident >= 4 && r.exit >= 4 && r.fresh && r.prepared && r.swing > 0 && r.begin < r.tick)
++      if (r === p.alt) {
++        assert.equal(p.loaded, r.begin)
++        assert.equal(r.target, p.id)
++        assert.ok(p.change <= p.loaded)
++      }
++    }
++    if (r.directed) {
++      assert.ok(r.firstTime && r.to >= 4 && r.second.at - r.first.at <= 3)
++      assert.equal(r.second.team, p.team)
++      assert.equal(r.target, r.second.id)
++      assert.ok(![p.from,p.mate].includes(r.target))
++    }
++    assert.equal(r.redirected, !!(r.directed && redirection(r.angle) && redirection(r.chord)))
++    assert.equal(r.bandWin, !!(r.band && r.redirected))
++    if (r.acted) assert.ok(r.redirected && r.next.id === r.target)
++    if (r.returnPass) assert.ok(!r.redirected && r.second.id === p.from)
++    if (r.opponent) assert.ok(r.opponent.team !== p.team && r.opponent.kind === 'strike')
++    if (r.followUp === 'opponent') assert.ok(r.lost && r.next?.team !== p.team)
++  }
++}
++function detail(rows) {
++  const changed = rows.filter(p => p.alt)
++  const redirects = rows.filter(p => applied(p).redirected)
++  const reason = p => p.last?.why
++  function branch(get) {
++    const failed = rows.filter(p => !get(p).received)
++    return {
++      misses: tally(failed, p => {
++        const e = get(p).first
++        if (!e || !['strike','touch'].includes(e.kind)) return 'noLiveFoot'
++        if (e.id === p.from) return 'sender'
++        if (e.id === p.mate) return 'lateOrContested'
++        return e.team === p.team ? 'differentMate' : 'opponent'
++      }),
++      control: tally(rows, p => !get(p).control ? 'none' : get(p).control.team === p.team ? 'us' : 'them'),
++      actions: tally(rows, p => get(p).followUp),
++      opponentPlays: tally(rows, p => get(p).opponent?.action),
++      opponentPlays7: tally(rows, p => get(p).opponent7?.action),
++      motion: tally(rows.filter(p => get(p).received), p => get(p).run ?? 'short')
++    }
++  }
++  return { n: rows.length, plans: changed.length, poweredRequests: count(changed,p => p.loaded !== undefined),
++    sourceAvailable: count(rows,p => p.sourceAvailable), onwardAvailable: count(rows,p => p.thirdAvailable),
++    both: count(rows,p => p.both), sourceChosen: count(changed,p => p.targetIsSource),
++    declined: tally(rows.filter(p => !p.alt), p => p.why),
++    outcomes: tally(changed, p => p.outcome), withdrawals: tally(changed.filter(p => p.outcome === 'withdrawn'),reason),
++    newLosses: tally(changed.filter(p => p.alt.lost && !p.base.lost), p => p.outcome),
++    savedLosses: tally(changed.filter(p => !p.alt.lost && p.base.lost), p => p.outcome),
++    winsByRun: tally(redirects,p => applied(p).run),
++    winsBySeed: tally(redirects,p => p.seed), paired: metrics(rows),
++    ordinary: branch(p => p.base), optional: branch(applied) }
++}
++const panels = {}, groups = {}, controls = new Map()
++const table = [['panel','sample','releases','plans','positive', ...fields.flatMap(k => ['ordinary','optional','gained','lost'].map(c => k+'_'+c))]]
++function add(name, rows) {
++  const open = rows.filter(p => !p.restart)
++  groups[name] = detail(open)
++  for (const [key, subset] of Object.entries({ all: rows, open, restart: rows.filter(p => p.restart),
++    homeOpen: open.filter(p => p.team === 0), ordinaryBandOpen: open.filter(p => p.base.band),
++    plansOpen: open.filter(p => p.alt) })) {
++    table.push([name,key,subset.length,count(subset,p => p.alt),count(subset,p => p.loaded !== undefined),
++      ...fields.flatMap(k => paired(subset,k))])
++  }
++}
++const late = []
++for (const [stage, first, n] of [['archive',0,6],['select',9880200,8],['validate',9880400,8],
++  ['confirm',9880600,16],['small',9880700,12]]) {
++  for (const opponent of stage === 'archive' ? ['stock'] : ['stock','low']) {
++    for (const mode of stage === 'archive' ? ['skid'] : stage === 'select' ? ['load','skid'] : ['load']) {
++      const name = stage === 'archive' ? 'archive' : [stage,opponent,mode].join('-')
++      const data = read(name)
++      assert.equal(data.settings.mode, mode)
++      assert.equal(data.games.length, n)
++      for (const [index, g] of data.games.entries()) {
++        if (first) assert.equal(g.seed, first + index)
++        assert.equal(g.low, opponent === 'low')
++        assert.equal(g.size, stage === 'small' ? 3 : 11)
++        assert.equal(g.until, 25)
++        assert.equal(g.deliveries, count(data.pairs,p => p.game === index))
++      }
++      const rows = data.pairs.map(p => ({ ...p, seed: data.games[p.game].seed }))
++      for (const p of rows) check(p)
++      for (const k of fields) assert.deepEqual(paired(rows,k), data.summary[k])
++      const key = stage + '-' + opponent
++      const control = [data.games, rows.map(({ seed, tick, at, from, mate, base }) => [seed,tick,at,from,mate,base])]
++      if (controls.has(key)) assert.deepEqual(control, controls.get(key))
++      controls.set(key, control)
++      const sum = k => data.games.reduce((s,g) => s + g[k], 0)
++      panels[name] = { games: n, commandStarts: sum('commands'), withoutMatchingStrike: sum('without'),
++        releases: rows.length, powered: count(rows,p => p.powered), named: count(rows,p => p.mate),
++        restarts: count(rows,p => p.restart) }
++      add(name,rows)
++      if (stage === 'validate' || stage === 'confirm') late.push(...rows)
++    }
++  }
++}
++add('post-selection',late)
++const delta = a => a[1] - a[0]
++const candidates = ['load','skid'].map(mode => {
++  const g = ['stock','low'].map(opp => groups['select-'+opp+'-'+mode].paired)
++  const sum = k => g.reduce((n,p) => n + delta(p[k]), 0)
++  return { mode, redirects: sum('redirected'), losses: sum('lost'), receipts: sum('received'),
++    qualified: sum('redirected') > 0 && g.every(p => delta(p.lost) <= 0 && delta(p.received) >= 0) }
++})
++const accepted = candidates.find(c => c.qualified)
++const diagnostic = accepted ?? [...candidates].sort((a,b) => b.redirects - a.redirects ||
++  a.losses - b.losses || b.receipts - a.receipts)[0]
++assert.equal(diagnostic.mode, 'load')
++const decision = { candidates, selected: accepted?.mode ?? 'ordinary', diagnostic: diagnostic.mode }
++write('audit.json', JSON.stringify({ decision, panels, open: groups }, null, 2) + '\n')
++write('counts.csv', table.map(r => r.join(',')).join('\n') + '\n')
++if (existsSync(join(root, 'limits.json'))) {
++  const columns = ['source','seed','feed','from','mate','outlet','choice','positive','stockTick','stockStep',
++    'stockFraction','requestedSpeed','minimumBodyShiftMetres','powerBoundAtChoice','powerBoundFourTicksBefore',
++    'powerBoundTwoTicksBefore','powerBoundLastTick','turnFailsTwoTicksBefore','outcome','actualContactTick']
++  const lines = [columns]
++  for (const panel of read('limits')) for (const p of panel.rows) {
++    if (p.restart || !p.decision) continue
++    lines.push([panel.source,p.seed,p.feed,p.from,p.mate,p.id,p.change,p.loaded,p.last.tick,p.ordinaryStep,
++      p.fraction,p.swing,p.decision.minimumShift,p.decision.fixedMax,p.fourBefore?.fixedMax,p.twoBefore?.fixedMax,
++      p.final.fixedMax,p.twoBefore?.turnFails,p.outcome,p.actualTick])
++  }
++  write('feasibility.csv', lines.map(row => row.join(',')).join('\n') + '\n')
++}
++console.log(JSON.stringify(decision))
++console.log(JSON.stringify(groups['post-selection']))
+diff --git a/research/phase1/redirect/baseline.mjs b/research/phase1/redirect/baseline.mjs
+new file mode 100644
+index 0000000..eb60542
+--- /dev/null
++++ b/research/phase1/redirect/baseline.mjs
+@@ -0,0 +1,32 @@
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { deliveries, digest, play, playerIntent } from './passage.mjs'
++import { score, summary } from './score.mjs'
++const [native, archive] = process.argv.slice(2)
++const json = path => JSON.parse(readFileSync(path, 'utf8'))
++const equality = []
++for (const { game, hash } of json(native)) {
++  for (const zero of [undefined, () => undefined]) {
++    const run = play(game, zero)
++    const events = run.events.map(({ c, commanded, ...original }) => original)
++    assert.equal(digest([run.frames, events, run.posts, run.changes]), hash)
++    equality.push({ ...game, arm: zero ? 'zero' : 'observe', hash })
++  }
++}
++const pairs = [], checked = []
++for (const seed of [2201, 2202, 2203, 2204, 2205, 83167]) {
++  const seconds = seed === 2203 ? 65 : 32
++  const base = play({ size: 11, seed, seconds })
++  if (archive) for (const row of json(archive + '/tempo-trace-' + seed + '.json').rows) {
++    const e = row.incoming
++    if (e.time > seconds) continue
++    const original = base.events.find(q => q.time === e.time && q.player === e.player && q.kind === e.kind)
++    const { c, commanded, ...event } = original
++    assert.deepEqual(event, e)
++    const i = playerIntent(base.frames[c.tick], e.player)
++    assert.equal(i.swing, row.sight[12][7])
++    checked.push({ seed, time: e.time, player: e.player, tick: c.tick, sub: c.substep, action: i.action, swing: i.swing })
++  }
++  for (const feed of deliveries(base, seconds - 7)) pairs.push({ base: score(base, feed), ...feed })
++}
++console.log(JSON.stringify({ equality, checked, summary: summary(pairs) }))
+diff --git a/research/phase1/redirect/cues.mjs b/research/phase1/redirect/cues.mjs
+new file mode 100644
+index 0000000..e7d27f0
+--- /dev/null
++++ b/research/phase1/redirect/cues.mjs
+@@ -0,0 +1,98 @@
++// Information interventions affect only the optional receiver decision.
++// All its inputs can be removed or aged here. Nothing hidden is added.
++import assert from 'node:assert/strict'
++import { writeFileSync } from 'node:fs'
++import { deliveries, digest, hz, play, playerIntent, screen } from './passage.mjs'
++import { compare } from './study.mjs'
++import { projectRun } from '../../../src/small-match/perception/sight.ts'
++import { prepare } from './prepare.ts'
++
++const output = [], [file, mode = 'skid'] = process.argv.slice(2)
++assert.ok(['load','skid'].includes(mode))
++for (const [seed, release, purpose] of [[2203, 377, 'information'], [2204, 459, 'return'],
++  [2201, 409, 'early pressure'], [2202, 80, 'late pressure'], [2204, 353, 'natural sight loss']]) {
++  const game = { size: 11, seed, seconds: Math.ceil(release / hz) + 8 }
++  const base = play(game)
++  const feed = deliveries(base, game.seconds - 7).find(e => e.tick === release)
++  const probe = screen(base, feed, { mode })
++  const start = probe.tick
++  if (start === undefined) {
++    const { row } = compare(base, feed, { mode })
++    output.push({ seed, release, purpose, declined: row.why, offers: probe.offers, cases: [] })
++    console.log(seed, release, 'no planned pass to interrupt', row.why)
++    continue
++  }
++  const target = probe.reads.at(-1).to
++  const opening = base.receives.get(start + '/' + feed.mate).view
++  const first = opening.others.find(p => p.id === target)
++  assert.ok(first)
++  const check = { seed, release, purpose, source: feed.from, receiver: feed.mate, target, start,
++    initialAge: first.age, offers: probe.offers.filter(p => p.tick === start), cases: [] }
++  const visible = (v, keep) => ({ ...v, others: v.others.filter(p => p.team !== v.self.team || keep(p)) })
++  const filters = { ordinary: v => v }
++  if (purpose === 'information' || purpose === 'return') {
++    filters.senderOnly = v => visible(v, p => p.id === feed.from)
++    filters.maskOne = v => visible(v, p => p.id !== target)
++  }
++  if (purpose === 'information') {
++    assert.equal(first.age, 0)
++    filters.flash = v => {
++      if (v.tick < start) return visible(v, p => p.id !== target)
++      if (v.tick === start) return v
++      const age = (v.tick - start) / hz
++      return { ...v, others: v.others.flatMap(p => p.id !== target ? [p] :
++        age > 1.5 ? [] : [{ ...projectRun(first, age), age }]) }
++    }
++    // A genuine one-position sample carries no velocity measurement.
++    filters.positionOnly = v => {
++      const keep = visible(v, p => p.id !== target)
++      const age = (v.tick - start) / hz
++      if (age < 0 || age > 1.5) return keep
++      const memory = { ...first, vx: 0, vy: 0, age }
++      return { ...keep, others: [...keep.others, memory].sort((p, q) => p.id < q.id ? -1 : 1) }
++    }
++    for (const step of [2, 14, 16]) {
++      filters['loseBallAfter' + step] = v => v.tick >= start + step ? { ...v, ball: undefined } : v
++    }
++    const arm = prepare({ offside: true, mode })
++    let requests = 0
++    const zero = play(game, (v, i, residual) => {
++      if (v.tick >= start && v.self.id === feed.mate && arm(v, i, residual)) requests++
++      return undefined
++    })
++    const hash = run => digest([run.frames, run.events, run.changes, run.posts])
++    check.zero = { requests, hash: hash(zero) }
++    assert.ok(requests > 0)
++    assert.equal(check.zero.hash, hash(base))
++  }
++  for (const [name, filter] of Object.entries(filters)) {
++    const { row, alt, applied } = compare(base, feed, { mode }, filter, undefined, true)
++    const x = row.alt ?? row.base
++    const evidence = { name, start: row.change, to: row.id, positive: row.loaded, why: row.why,
++      outcome: row.outcome, source: row.sourceAvailable, onward: row.thirdAvailable, sameView: row.both,
++      last: row.last, received: x.received, contact: x.first, next: x.next, opponent: x.opponent,
++      swing: x.swing, prepared: x.prepared, redirect: x.redirected, loss: x.lost, hash: row.hash }
++    if (alt) {
++      const t = row.last.tick
++      const w = alt.watches[t]
++      evidence.atExit = { action: playerIntent(alt.frames[t], feed.mate).action,
++        residual: w.swing, ballAge: w.view.ball?.age, reportedAge: filter(w.view).ball?.age ?? null,
++        outletAge: filter(w.view).others.find(p => p.id === row.id)?.age ?? null,
++        nearestRivals: w.view.others.filter(p => p.team !== w.view.self.team)
++          .sort((a,b) => Math.hypot(a.x-w.view.self.x,a.y-w.view.self.y) - Math.hypot(b.x-w.view.self.x,b.y-w.view.self.y))
++          .slice(0,2).map(p => ({ id: p.id, age: p.age, distance: Math.hypot(p.x-w.view.self.x,p.y-w.view.self.y) })) }
++      if (name === 'flash' || name === 'positionOnly') {
++        if (name === 'flash') {
++          assert.equal(row.change, start)
++          assert.equal(row.id, target)
++        }
++        evidence.remembered = applied.filter(r => r.why === 'pass' && r.age > 0).length
++      }
++    }
++    check.cases.push(evidence)
++    console.log(seed, release, name, row.change, row.id, row.loaded, row.last?.why, row.last?.tick,
++      x.first?.kind, x.first?.action, x.swing?.toFixed(2), x.redirected, x.next?.id)
++  }
++  output.push(check)
++}
++writeFileSync(file, JSON.stringify(output) + '\n', { flag: 'wx' })
+diff --git a/research/phase1/redirect/history.mjs b/research/phase1/redirect/history.mjs
+new file mode 100644
+index 0000000..777b445
+--- /dev/null
++++ b/research/phase1/redirect/history.mjs
+@@ -0,0 +1,61 @@
++// Remove information from the optional choice only. The player's usual
++// decisions, observations, opponents, clocks and motor stay intact.
++import assert from 'node:assert/strict'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { deliveries, hz, play, screen } from './passage.mjs'
++import { compare } from './study.mjs'
++import { summary } from './score.mjs'
++
++const [dest, ...files] = process.argv.slice(2)
++const census = files[0] === '--all-open'
++if (census) files.shift()
++const current = v => ({ ...v, others: v.others.filter(q => q.team !== v.self.team || !q.age) })
++const records = []
++for (const path of files) {
++  const study = JSON.parse(readFileSync(path))
++  if (census) {
++    const rows = [], differences = []
++    for (const [index, game] of study.games.entries()) {
++      const base = play(game)
++      const feeds = deliveries(base, game.until)
++      for (const original of study.pairs.filter(p => !p.restart && p.game === index)) {
++        const feed = feeds.find(f => f.i === original.i)
++        const { row } = compare(base, feed, study.settings, current)
++        assert.deepEqual(JSON.parse(JSON.stringify(row.base)), original.base)
++        const full = original.alt ?? original.base, masked = row.alt ?? row.base
++        rows.push({ ...row, game: index })
++        differences.push({ base: full, alt: masked })
++      }
++    }
++    const report = { source: path.split('/').pop(), current: summary(rows), fullToCurrent: summary(differences),
++      pairs: rows.map(({ base, ...rest }) => rest) }
++    records.push(report)
++    const { n, attempts, loaded, firstTime, redirected, received, lost, loss7, opponent, unknown } = report.current
++    console.log(report.source, JSON.stringify({ n, attempts, loaded, firstTime, redirected, received, lost, loss7, opponent, unknown }))
++    continue
++  }
++  for (const p of study.pairs.filter(p => !p.restart && p.alt?.redirected)) {
++    const game = study.games[p.game]
++    const run = play(game, undefined, p.mate)
++    const feed = deliveries(run, game.until).find(f => f.i === p.i)
++    const decision = screen(run, feed, study.settings)
++    assert.equal(decision.tick, p.change)
++    const seen = p.change - Math.round(p.first.age * hz)
++    const sight = t => run.watches[t].view.others.find(o => o.id === p.id)
++    assert.equal(sight(seen).age, 0)
++    for (let t = seen; t <= p.change; t++) assert.equal(sight(t).age, (t - seen) / hz)
++    const sample = { game, feed, receiver: p.mate, target: p.id, choice: p.change, power: p.loaded,
++      sightedAt: seen, before: sight(seen), chosenTrack: sight(p.change), result: p.alt, probes: [] }
++    const one = v => ({ ...v, others: v.others.filter(q => q.id !== p.id || !q.age) })
++    for (const mask of seen === p.change ? [current] : [current, one]) {
++      const { row } = compare(run, feed, study.settings, mask)
++      const result = row.alt ?? row.base
++      sample.probes.push({ mask: mask.name, why: row.why, choice: row.change, power: row.loaded,
++        target: row.id, prefix: row.hash, outcome: row.outcome, result })
++      console.log(game.seed, feed.tick, p.mate, p.id, p.first.age, p.change, mask.name, row.change,
++        row.id, row.why, row.outcome, result.redirected, result.next?.id)
++    }
++    records.push(sample)
++  }
++}
++writeFileSync(dest, JSON.stringify(records) + '\n', { flag: 'wx' })
+diff --git a/research/phase1/redirect/isolate.mjs b/research/phase1/redirect/isolate.mjs
+new file mode 100644
+index 0000000..a058a2b
+--- /dev/null
++++ b/research/phase1/redirect/isolate.mjs
+@@ -0,0 +1,97 @@
++// Withhold one input or one requested component on a development case.
++// All physical effects, including cancellation lag, still come from the motor.
++import assert from 'node:assert/strict'
++import { writeFileSync } from 'node:fs'
++import { prepare } from './prepare.ts'
++import { compare } from './study.mjs'
++import { deliveries, digest, gap, hit, hz, norm, play, playerIntent, screen, stop } from './passage.mjs'
++import { score } from './score.mjs'
++
++const [file] = process.argv.slice(2)
++const settings = { mode: 'skid' }
++const game = { seed: 2203, size: 11, seconds: 28 }
++const base = play(game, undefined, 'away-8')
++const feed = deliveries(base, 21).find(e => e.tick === 377)
++const start = screen(base, feed, settings)
++const cases = []
++const prefix = (run, tick) => digest([run.frames.slice(0, tick), run.events.filter(e => e.time < tick / hz),
++  run.posts.filter(e => e.time < tick / hz), run.changes.filter(e => e.tick <= tick)])
++for (const [name, remove] of Object.entries({
++  full: i => i, noPower: i => ({ ...i, swing: 0 }),
++  noLateralStep: (i, usual) => ({ ...i, target: usual.target }),
++  noEarlyTurn: (i, usual) => ({ ...i, facing: i.swing ? i.facing : usual.facing })
++})) {
++  const reads = []
++  const decide = prepare({ ...settings, offside: true, report: r => reads.push(r) })
++  const run = play(game, (view, usual, residual) => {
++    if (view.tick < start.tick || view.self.id !== feed.mate) return
++    const proposed = decide(view, usual, residual)
++    if (view.tick === start.tick) assert.deepEqual(proposed, start.ask)
++    return proposed && remove(proposed, usual)
++  }, feed.mate)
++  const hash = prefix(run, start.tick)
++  assert.equal(hash, prefix(base, start.tick))
++  const f = run.frames[start.tick], original = base.frames[start.tick]
++  const j = f.players.findIndex(p => p.id === feed.mate)
++  assert.deepEqual({ ...f, intents: f.intents.with(j, original.intents[j]) }, original)
++  const first = playerIntent(f, feed.mate)
++  const result = score(run, feed, first)
++  cases.push({ name, hash, tick: start.tick, first, last: reads.at(-1), result })
++}
++assert.ok(cases[0].result.redirected)
++assert.ok(!cases[1].result.redirected)
++
++// A later look can be useless even if the very same outlet is still visible.
++// Keep the ordinary approach until this observer may consider teammates.
++for (const delay of [4, 8, 12]) {
++  const after = start.tick + delay
++  const filter = v => v.tick >= after ? v : { ...v, others: v.others.filter(p => p.team !== v.self.team) }
++  const { row } = compare(base, feed, settings, filter)
++  const probe = screen(base, feed, settings, filter)
++  cases.push({ name: 'delay' + delay, after, tick: row.change, id: row.id, hash: row.hash, why: row.why,
++    offers: probe.offers.filter(o => o.id === start.reads.at(-1).to), result: row.alt ?? row.base })
++}
++
++const leave = []
++// The intended receiver can lose the foot race, including to his own side.
++// Offer the option on every decision of that player, not only receive ticks.
++for (const [seed, tick] of [[2201,161],[2203,453],[2202,435]]) {
++  const g = { seed, size: 11, seconds: Math.ceil(tick / hz) + 6 }
++  const run = play(g), a = deliveries(run, g.seconds).find(d => d.tick === tick)
++  const b = run.events.slice(a.i + 1).find(e => hit(e) || stop(e))
++  const decide = prepare({ mode: 'load', offside: true })
++  const decisions = []
++  const test = play(g, (v, usual, swing) => {
++    if (v.self.id !== a.mate || v.tick <= a.tick || v.tick > b.c.tick) return
++    const ask = decide(v, usual, swing)
++    const q = v.ball
++    decisions.push({ tick: v.tick, action: usual.action, proposed: ask?.action, age: q?.age,
++      distance: q && gap(v.self, q), speed: q && norm(q), reason: usual.reason })
++    return ask
++  })
++  const hash = prefix(test, test.frames.length)
++  assert.equal(hash, prefix(run, run.frames.length))
++  assert.ok(!decisions.some(d => d.proposed))
++  leave.push({ seed, feed: a, result: score(test, a), hash, decisions })
++}
++
++// Revisit the reported fast re-kick without a long game or swapped plans.
++const anchorGame = { seed: 2203, size: 11, seconds: 67 }
++const anchor = play(anchorGame)
++const incoming = deliveries(anchor, 60).find(a => a.tick === 1184)
++const anchorRows = []
++for (const mode of ['skid', 'load']) {
++  const { row } = compare(anchor, incoming, { mode })
++  const { reads, offers } = screen(anchor, incoming, { mode })
++  assert.equal(row.base.tick, 1211)
++  assert.equal(row.base.firstTime, false)
++  anchorRows.push({ mode, row, reads, offers })
++}
++for (const c of cases) {
++  const r = c.result
++  console.log(c.name, c.tick, c.why, r.first?.id, r.first?.action, r.first?.kind, r.swing, r.cone, r.redirected, r.next?.id)
++}
++for (const c of leave) console.log('leave', c.seed, c.feed.tick, c.feed.mate, c.result.first.id,
++  [...new Set(c.decisions.map(d => d.action))], c.decisions.filter(d => d.age === 0).length)
++for (const { mode, row } of anchorRows) console.log('anchor', mode, row.why, row.change, row.outcome, row.id)
++writeFileSync(file, JSON.stringify({ cases, leave, anchorRows }) + '\n', { flag: 'wx' })
+diff --git a/research/phase1/redirect/limits.mjs b/research/phase1/redirect/limits.mjs
+new file mode 100644
+index 0000000..bd3f9e6
+--- /dev/null
++++ b/research/phase1/redirect/limits.mjs
+@@ -0,0 +1,111 @@
++// Offline necessary conditions at the ordinary contact's place and time.
++// Neither this file nor any ordinary event enters the player's decision.
++import assert from 'node:assert/strict'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { deliveries, gap, play, screen, stepRate, hz } from './passage.mjs'
++import { OFFSET } from '../../../src/possession.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { contactDistance, running, swingLimit } from '../../../src/small-match/model.ts'
++import { passSwing } from '../../../src/small-match/perception/reach.ts'
++import { projectRun, roll } from '../../../src/small-match/perception/sight.ts'
++
++const perTick = stepRate / hz
++const prep = Math.round(swingLimit.prepare / DT)
++const turn = running.turn * DT
++const tolerance = .2 // movement.ts and rules/contact.ts
++const slew = swingLimit.acceleration * DT
++const epsilon = .002 // metres of slack for swept contact and rounding
++const turnBy = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
++const power = n => Math.max(0, Math.min(12, n * slew))
++
++function bound(run, b, tick, heading, wanted) {
++  const c = b.c, frame = run.frames[tick]
++  const i = frame.players.findIndex(p => p.id === b.player)
++  const p = frame.players[i], steps = c.step - tick * perTick + 1
++  assert.ok(steps > 0)
++  // A zero-speed boot can already have preparation steps. Check the
++  // previous request too, before interpreting a cold start as observed.
++  const cold = !frame.boots[i].swing && !run.frames[tick - 1]?.intents[i].swing
++  const anyMax = power(steps - prep)
++  if (heading == null) return { tick, steps, cold, anyMax }
++  // Best case: turn at the limit and stay planted every step. The first
++  // aligned step counts as preparation, not as another waiting interval.
++  const diff = turnBy(p.facing, heading)
++  const aligned = Math.max(1, Math.ceil((diff - tolerance - 1e-10) / turn))
++  const fixedMax = power(steps - aligned + 1 - prep)
++  const elapsed = (steps - 1 + c.fraction) * DT
++  const behind = { x: b.position.x - OFFSET * Math.cos(heading), y: b.position.y - OFFSET * Math.sin(heading) }
++  // A free boot at either sweep endpoint is within this enlarged disc.
++  // Its position during the sweep is a convex combination of the ends.
++  const reach = contactDistance + OFFSET * (tolerance + turn) + epsilon
++  const minimumShift = Math.max(0, gap(c.root, behind) - reach)
++  const coasting = { x: p.x + p.vx * elapsed, y: p.y + p.vy * elapsed }
++  // Steering before integration. Includes a fractional last displacement.
++  const move = running.acceleration * DT * DT * steps * ((steps - 1) / 2 + c.fraction)
++  return { tick, steps, cold, anyMax, diff, aligned, fixedMax, turnFails: aligned > steps,
++    noPower: !fixedMax, short: fixedMax + 1e-8 < wanted, minimumShift,
++    speedFails: gap(p, behind) > reach + running.speed * elapsed,
++    freeAccelerationFails: gap(coasting, behind) > reach + move }
++}
++
++function assess(data) {
++  const rows = []
++  for (const [index, game] of data.games.entries()) {
++    const run = play(game)
++    const feeds = deliveries(run, game.until)
++    const pairs = data.pairs.filter(p => p.game === index)
++    assert.equal(feeds.length, pairs.length)
++    for (const [i, feed] of feeds.entries()) {
++      const p = pairs[i]
++      assert.equal(p.at, feed.at)
++      if (!p.base.received) continue
++      const b = run.events.find(e => e.time === p.base.first.at && e.player === p.mate && e.c)
++      assert.equal(b.c.tick, p.base.tick)
++      const t = b.c.tick
++      const row = { seed: game.seed, feed: feed.tick, restart: feed.restart, from: feed.from, mate: p.mate,
++        action: b.action, last: bound(run, b, t), why: p.why,
++        incident: p.base.incident, ordinaryStep: b.c.step, fraction: b.c.fraction }
++      rows.push(row)
++      if (p.change === undefined) continue
++      const plan = screen(run, feed, data.settings)
++      assert.equal(plan.tick, p.change)
++      assert.equal(plan.ask.facing, p.heading)
++      const { view } = run.receives.get(p.change + '/' + p.mate)
++      const mate = view.others.find(q => q.id === p.id), time = p.first.seconds
++      const swing = passSwing(gap(roll(view.ball, time), projectRun(mate, time, mate.age)))
++      const at = tick => tick >= p.change && tick <= t ? bound(run, b, tick, p.heading, swing) : undefined
++      Object.assign(row, { id: p.id, change: p.change, loaded: p.loaded, swing, heading: p.heading,
++        samePoseError: Math.abs(gap(b.c.root, b.c.foot) - OFFSET),
++        decision: at(p.change), fourBefore: at(t - 4), twoBefore: at(t - 2), final: at(t),
++        atLoadOnOrdinaryPath: at(p.loaded), outcome: p.outcome, actualSwing: p.alt.swing, actualCone: p.alt.cone,
++        actualTick: p.alt.tick, actualPrepared: p.alt.prepared, actualFirstTime: p.alt.firstTime,
++        actualDelta: p.alt.received ? p.alt.first.at - p.base.first.at : undefined })
++    }
++  }
++  return rows
++}
++
++function describe(rows) {
++  const declared = rows.filter(r => r.decision)
++  const result = { received: rows.length, coldAtContact: rows.filter(r => r.last.cold && !r.last.anyMax).length,
++    declared: declared.length, samePoseFails: declared.filter(r => r.decision.minimumShift > 0).length,
++    laterContact: declared.filter(r => r.actualDelta > 0).length,
++    changedTimeSuccess: declared.filter(r => r.decision.minimumShift > 0 && r.outcome === 'redirect').length }
++  for (const label of ['decision', 'fourBefore', 'twoBefore', 'final', 'atLoadOnOrdinaryPath']) {
++    const tests = declared.map(r => r[label]).filter(Boolean)
++    const counts = key => tests.filter(b => b[key]).length
++    result[label] = { n: tests.length, ...Object.fromEntries(
++      ['cold', 'turnFails','noPower','short','speedFails','freeAccelerationFails'].map(k => [k, counts(k)])) }
++  }
++  return result
++}
++
++const [out, ...panels] = process.argv.slice(2)
++const reports = panels.map(file => {
++  const data = JSON.parse(readFileSync(file))
++  const rows = assess(data), open = describe(rows.filter(r => !r.restart))
++  const all = describe(rows)
++  console.log(file.split('/').pop(), JSON.stringify({ all: all.received, open }))
++  return { source: file.split('/').pop(), mode: data.settings.mode, all, open, rows }
++})
++writeFileSync(out, JSON.stringify(reports) + '\n', { flag: 'wx' })
+diff --git a/research/phase1/redirect/native.mjs b/research/phase1/redirect/native.mjs
+new file mode 100644
+index 0000000..1d5294f
+--- /dev/null
++++ b/research/phase1/redirect/native.mjs
+@@ -0,0 +1,21 @@
++// Separate process with no research tap or intervention.
++import { match, reference } from '../../../src/eleven/match.ts'
++import { play } from '../../../src/small-match/index.ts'
++import { createHash } from 'node:crypto'
++const digest = v => createHash('sha256').update(JSON.stringify(v)).digest('hex')
++export function control(g) {
++  if (g.size === 3) {
++    const { frames, events, frameHits } = play(g.seed, g.seconds)
++    return digest([frames, events, frameHits ?? [], []])
++  }
++  const frames = [], events = [], hits = [], changes = []
++  for (const s of match(reference(g.seed), { seconds: g.seconds })) {
++    frames.push(s.frame)
++    events.push(...s.events)
++    if (s.frameHits) hits.push(...s.frameHits)
++    changes.push(...s.changes)
++  }
++  return digest([frames, events, hits, changes])
++}
++const games = [{ size: 11, seed: 2201, seconds: 18 }, { size: 3, seed: 83167, seconds: 12 }]
++console.log(JSON.stringify(games.map(game => ({ game, hash: control(game) }))))
+diff --git a/research/phase1/redirect/passage.mjs b/research/phase1/redirect/passage.mjs
+new file mode 100644
+index 0000000..8e81125
+--- /dev/null
++++ b/research/phase1/redirect/passage.mjs
+@@ -0,0 +1,184 @@
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { makeBrain, match, measure, reference, stream, substeps } from './tap.mjs'
++import { motor } from '../../../src/small-match/movement.ts'
++import { copyIntent } from '../../../src/small-match/model.ts'
++import { makeSupport, support } from '../../../src/small-match/team.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { impact } from '../../../src/physics/strike.ts'
++import { passive } from '../../../src/small-match/rules/compression.ts'
++import { cos, sin } from '../../../src/small-match/angles.ts'
++import { advance } from '../../../src/small-match/turf.ts'
++import { prepare } from './prepare.ts'
++
++export const hz = TICK_HZ
++export const stepRate = substeps * hz
++assert.equal(stepRate, 1 / DT)
++export const digest = v => createHash('sha256').update(JSON.stringify(v)).digest('hex')
++export const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
++export const norm = v => Math.hypot(v.x, v.y)
++export const delta = (a, b) => ({ x: b.x - a.x, y: b.y - a.y })
++export const degrees = (a, b) => Math.atan2(Math.abs(a.x * b.y - a.y * b.x), a.x * b.x + a.y * b.y) * 180 / Math.PI
++export const stop = e => ['out', 'goal', 'offside', 'second-touch', 'restart'].includes(e.kind)
++export const hit = e => e.kind === 'strike' || e.kind === 'touch'
++export const named = i => i.reason.match(/^(?:Lead |Play first time to )([a-z]+-\d+)/)?.[1]
++export const onBall = e => e.kind === 'strike' && e.commanded
++export const options = game => ({ home: game.home ?? 1, offside: game.size === 11 })
++export const playerIntent = (frame, id) => frame.intents[frame.players.findIndex(p => p.id === id)]
++
++function fixture(game) {
++  const setup = reference(game.seed)
++  setup.homeDirection = game.home ?? 1
++  if (game.low) Object.assign(setup.teams[1].plan, { press: .35, line: -3 })
++  return setup
++}
++
++export function schedule(game) {
++  if (game.size === 11) return match(fixture(game), { seconds: game.seconds })
++  const away = game.low ? makeSupport({ range: 5, depth: .7 }) : support
++  return stream({ seed: game.seed, seconds: game.seconds, brains: [makeBrain(support), makeBrain(away)], motor })
++}
++
++// The live contact gives the exact incident state, fraction and exit speed.
++// Independently replay a single impulse on a copy to recover the exit vector
++// before turf friction. Check it against the actual end of the same step.
++function exitVector(c, result, start, end, facing) {
++  if (result.contacts.length !== 1 || result.frameHits?.length || result.exit || result.stoppedAt != null) return
++  const p = c.position, dx = end.x - start.x, dy = end.y - start.y
++  const nx = p.x - start.x - c.fraction * dx, ny = p.y - start.y - c.fraction * dy
++  const d = Math.hypot(nx, ny)
++  const normal = { x: nx / d, y: ny / d, z: 0 }
++  const ball = structuredClone(c.incident)
++  const ok = c.kind === 'strike'
++    ? impact(ball, { x: end.swing * facing.x, y: end.swing * facing.y, z: 0 }, normal)
++    : impact(ball, { x: dx / DT, y: dy / DT, z: 0 }, normal, passive.rebound, passive.friction)
++  if (!ok) return
++  for (const q of [ball.velocity, ball.spin]) for (const k of ['x', 'y', 'z']) q[k] = Math.fround(q[k])
++  const v = { ...ball.velocity }
++  if (Math.fround(Math.hypot(v.x, v.y, v.z)) !== c.speed) return
++  advance(ball, { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }, (1 - c.fraction) * DT)
++  if (['x', 'y', 'z'].some(k => Math.abs(ball.velocity[k] - result.ball.velocity[k]) > 1e-8 ||
++      Math.abs(ball.position[k] - result.ball.position[k]) > 1e-8)) return
++  return v
++}
++
++// The trace never enters the decision. Keep only the request and private
++// observation needed for a possible fork. Capture a full witness on demand.
++export function play(game, intervention, watch, generator = schedule) {
++  const frames = [], events = [], impacts = [], receives = new Map(), watches = [], changes = [], posts = []
++  const decisions = (view, intent, swing) => {
++    if (intent.action === 'receive') receives.set(view.tick + '/' + view.self.id, { view, intent, swing })
++    if (watch === view.self.id) watches[view.tick] = { view, intent, swing }
++    return intervention?.(view, intent, swing)
++  }
++  function record(step, result, before, boots, players, intents) {
++    for (const c of result.contacts) {
++      const { index: i, fraction: f } = c
++      const boot = boots[i], p = players[i], intent = intents[i]
++      const x = before[i].x * (1 - f) + boot.x * f, y = before[i].y * (1 - f) + boot.y * f
++      const normal = delta({ x, y }, c.position)
++      const facing = { x: cos(p.facing), y: sin(p.facing) }
++      const point = { x: p.x - (1 - f) * DT * p.vx, y: p.y - (1 - f) * DT * p.vy }
++      impacts.push({
++        id: p.id, kind: c.kind, step, substep: step % substeps, fraction: f,
++        tick: Math.floor(step / substeps), incident: c.incident.velocity, afterStep: result.ball.velocity,
++        exit: exitVector(c, result, before[i], boot, facing), ball: c.incident.position,
++        prepared: c.prepared, plant: boot.plant, swing: boot.swing, facing: p.facing,
++        cone: degrees(normal, facing), foot: { x, y }, root: point, request: intent,
++        single: result.contacts.length === 1 && !result.frameHits?.length
++      })
++    }
++  }
++  const roles = game.size === 11 ? fixture(game).teams.map(t => t.plan.roles) : null
++  measure(decisions, record, () => {
++    let n = 0
++    for (const sample of generator(game)) {
++      const { frame } = sample
++      assert.equal(frame.tick, frames.length)
++      frames.push(frame)
++      if (sample.changes?.length) changes.push(...sample.changes)
++      if (sample.frameHits) posts.push(...sample.frameHits)
++      for (const event of sample.events) {
++        if (!hit(event)) { events.push(event); continue }
++        const c = impacts[n++]
++        assert.equal(event.player, c.id)
++        assert.equal(event.kind, c.kind)
++        assert.equal(event.time, (c.step + c.fraction) / stepRate)
++        assert.equal(event.action, c.request.action)
++        assert.equal(event.decisionTick ?? c.tick, c.tick)
++        assert.deepEqual(playerIntent(frames[c.tick], c.id), copyIntent(c.request))
++        const commanded = c.kind === 'strike' && c.request.swing > 0 && !!c.request.aim &&
++          ['shoot', 'pass', 'carry'].includes(c.request.action)
++        events.push({ ...event, c, commanded })
++      }
++    }
++    assert.equal(n, impacts.length)
++  })
++  return { game, frames, events, receives, watches, changes, posts, roles }
++}
++
++export function deliveries(base, until) {
++  const out = []
++  for (const [i, e] of base.events.entries()) {
++    if (e.time >= until || e.kind !== 'strike' || e.action !== 'pass') continue
++    const root = base.frames[e.c.tick]
++    const mate = named(e.c.request)
++    out.push({ i, tick: e.c.tick, from: e.player, team: e.team, mate, at: e.time,
++      restart: !!root.restart, powered: e.commanded })
++  }
++  return out
++}
++
++// The fixed assignment is made at release, before seeing who will receive.
++// The shadow can only schedule a fork while this delivery is still live.
++export function screen(base, feed, settings = {}, filter = v => v) {
++  const reads = [], offers = []
++  if (!feed.powered || !feed.mate) return { reads, offers }
++  let at
++  const arm = prepare({ ...options(base.game), ...settings, report: r => reads.push(r),
++    offer: (id, reversed, why) => offers.push({ tick: at, id, reversed, why }) })
++  const next = base.events.slice(feed.i + 1).find(e => hit(e) || stop(e))
++  const limit = Math.min(Math.floor((feed.at + 3) * hz), base.frames.length - 1,
++    next?.c?.tick ?? (next ? Math.ceil(next.time * hz) - 1 : Infinity))
++  for (let t = feed.tick + 1; t <= limit; t++) {
++    const seen = base.receives.get(t + '/' + feed.mate)
++    if (!seen) continue
++    at = t
++    const { view, intent, swing } = seen
++    const ask = arm(filter(view), intent, swing)
++    if (ask) return { reads, offers, tick: t, ask }
++  }
++  return { reads, offers }
++}
++
++// Repeat from kickoff. Stop after one decision episode. Only the named
++// receiver can change and natural reactions start on the next observation.
++export function fork(base, feed, screened, settings = {}, filter = v => v, generator = schedule, witness = false) {
++  const { tick, ask } = screened
++  const reads = []
++  const arm = prepare({ ...options(base.game), ...settings, report: r => reads.push(r) })
++  const original = base.receives.get(tick + '/' + feed.mate)
++  const invoke = (view, usual, swing) => {
++    if (view.self.id !== feed.mate || view.tick < tick) return
++    const intent = arm(filter(view), usual, swing)
++    if (view.tick === tick) {
++      assert.deepEqual({ view, intent: usual, swing }, original)
++      assert.deepEqual(intent, ask)
++    }
++    return intent
++  }
++  const seconds = Math.min(base.game.seconds, Math.ceil((feed.at + 7) * hz) / hz)
++  const alt = play({ ...base.game, seconds }, invoke, witness ? feed.mate : undefined, generator)
++  if (feed.i !== undefined) assert.deepEqual(alt.events[feed.i], base.events[feed.i])
++  const frame = alt.frames[tick]
++  const i = frame.players.findIndex(p => p.id === feed.mate)
++  assert.deepEqual(frame.intents[i], ask)
++  assert.deepEqual({ ...frame, intents: frame.intents.map((x, j) => j === i ? copyIntent(original.intent) : x) }, base.frames[tick])
++  // Include every emitted command and event, even if it never touched a ball.
++  const prefix = run => digest([run.frames.slice(0, tick), run.events.filter(e => (e.c?.tick ?? e.time * hz) < tick),
++    run.changes.filter(a => a.tick <= tick), run.posts.filter(e => e.time < tick / hz)])
++  const hash = prefix(base)
++  assert.equal(prefix(alt), hash)
++  return { alt, reads, hash }
++}
+diff --git a/research/phase1/redirect/redirect.test.mjs b/research/phase1/redirect/redirect.test.mjs
+new file mode 100644
+index 0000000..bea9b82
+--- /dev/null
++++ b/research/phase1/redirect/redirect.test.mjs
+@@ -0,0 +1,122 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { measure, makeBrain } from './tap.mjs'
++import { prepare } from './prepare.ts'
++import { runner } from '../../contact/drills.ts'
++import { support } from '../../../src/small-match/team.ts'
++import { deliveries, play, screen, fork, playerIntent } from './passage.mjs'
++import { score } from './score.mjs'
++import { compare } from './study.mjs'
++
++// Supply positions to the actual sensor, including a deliberately false
++// world velocity. Only the motion measured from successive sightings counts.
++function privateRun(decision, { raw = 88, visible = () => true, threat = Infinity, block = false } = {}) {
++  const self = runner(0, 0, Math.PI)
++  const decide = makeBrain(support)()
++  const records = []
++  const tap = (v, i, speed) => {
++    records.push(v)
++    return decision?.(v, i, speed)
++  }
++  const intents = measure(tap, undefined, () => Array.from({ length: 10 }, (_, tick) => {
++    const others = [runner(-10, 0, 0, 0, 0, 7)]
++    if (visible(tick)) others.push(runner(-3, 6, 0, 0, 0, 9))
++    if (tick >= threat || block) others.push(runner(-1.5, 3, 0, 0, 1, 4))
++    return decide({ tick, self, others, ball: { x: -4.55 + tick * .4, y: 0, vx: raw, vy: 42 }, justTouched: false })
++  }))
++  return { intents, records }
++}
++
++test('the unmodified receiver waits for this sighted approach', () => {
++  const intent = privateRun().intents[1]
++  assert.equal(intent.action, 'receive')
++  assert.equal(intent.swing, 0)
++})
++
++test('choose early, load later, never read raw velocity or require a head turn', () => {
++  const { intents, records } = privateRun(prepare())
++  assert.deepEqual(intents, privateRun(prepare(), { raw: -777 }).intents)
++  const first = intents.find(i => i.action === 'pass')
++  assert.equal(first.chosenAt, 1)
++  assert.equal(first.swing, 0)
++  assert.ok(first.aim.y > 4)
++  assert.ok(intents.some(i => i.swing > 0 && i.chosenAt === first.chosenAt))
++  assert.equal(records[1].ball.vx.toFixed(1), '8.0')
++})
++
++test('an accessible return is distinct from an unseen onward pass or a remembered flash', () => {
++  const seen = privateRun(prepare(), { visible: t => t === 1 })
++  assert.equal(seen.intents[2].action, 'pass')
++  assert.equal(seen.records[2].others.find(p => p.number === 9).age, .05)
++  const blocked = privateRun(prepare(), { block: true })
++  assert.ok(blocked.records.every(v => !v.others.some(p => p.number === 9)))
++  assert.deepEqual(blocked, privateRun(prepare(), { block: true, visible: () => false }))
++  assert.ok(privateRun(prepare(), { visible: () => false }).intents.every(i => !i.swing))
++})
++
++test('early and late visible pressure withdraw the live request', () => {
++  for (const threat of [2, 8]) {
++    const { intents } = privateRun(prepare(), { threat })
++    assert.equal(intents[1].action, 'pass')
++    assert.equal(intents[threat].swing, 0)
++    assert.ok(intents.slice(threat).every(i => i.action !== 'pass'))
++    assert.equal(intents.slice(0, threat).some(i => i.swing > 0), threat === 8)
++  }
++})
++
++test('leave a teammate in a better race alone and never rearm on an existing touch', () => {
++  const { records } = privateRun()
++  const view = records[1], request = privateRun().intents[1]
++  for (const action of ['support', 'hold', 'cover', 'press', 'chase'])
++    assert.equal(prepare()(view, { ...request, action }), undefined)
++  for (const v of [{ ...view, justTouched: true }, { ...view, recovering: true },
++    { ...view, ball: { ...view.ball, age: .05 } }]) assert.equal(prepare()(v, request), undefined)
++  assert.equal(prepare()(view, request, 1.5), undefined)
++})
++
++test('the 2203 kick is physical and a stale, returned, late or glancing attempt cannot score', () => {
++  const base = play({ seed: 2203, size: 11, seconds: 26 })
++  const feed = deliveries(base, 19).find(e => e.tick === 377)
++  const start = screen(base, feed)
++  const { alt } = fork(base, feed, start)
++  const result = score(alt, feed)
++  assert.equal(result.bandWin && result.acted, true)
++  assert.equal(result.target, 'away-4')
++  assert.ok(result.incident > 5 && result.angle > 90)
++  assert.equal(score(base, feed).firstTime, false)
++  const index = alt.events.findIndex(e => e.time === result.first.at && e.player === feed.mate)
++  const b = alt.events[index]
++  const altered = event => score({ ...alt, events: alt.events.with(index, event) }, feed)
++  assert.equal(altered({ ...b, kind: 'touch' }).redirected, false)
++  assert.equal(altered({ ...b, commanded: false, action: 'chase' }).redirected, false)
++  assert.equal(altered({ ...b, c: { ...b.c, prepared: false } }).redirected, false)
++  assert.equal(altered({ ...b, c: { ...b.c, incident: { x: .1, y: 0 } } }).redirected, false)
++  const duplicate = alt.events.toSpliced(index, 0, { ...b, player: 'away-10' })
++  assert.equal(score({ ...alt, events: duplicate }, feed).redirected, false)
++  const sender = alt.events.with(feed.i, { ...alt.events[feed.i], player: result.target })
++  assert.equal(score({ ...alt, events: sender }, feed).redirected, false)
++  const frames = structuredClone(alt.frames.slice(0, b.c.tick + 1))
++  // Same aim and target, but one of the positive commands was reselected.
++  const mid = playerIntent(frames[result.begin + 1], feed.mate)
++  mid.chosenAt++
++  assert.equal(score({ ...alt, frames }, feed).redirected, false)
++  mid.chosenAt--
++  assert.equal(score(alt, feed, { ...start.ask, chosenAt: start.tick + 1 }).redirected, false)
++  for (let t = result.begin; t < b.c.tick; t++) playerIntent(frames[t], feed.mate).swing = 0
++  assert.equal(score({ ...alt, frames }, feed).redirected, false)
++})
++
++test('a real powered strike after withdrawal is still a chase, even if the outlet acts next', () => {
++  const base = play({ seed: 2203, size: 11, seconds: 26 })
++  const feed = deliveries(base, 19).find(e => e.tick === 377)
++  const breakSight = v => v.tick >= 403 ? { ...v, ball: undefined } : v
++  const { row } = compare(base, feed, { mode: 'load' }, breakSight)
++  assert.ok(row.loaded < row.last.tick)
++  assert.equal(row.last.why, 'unsighted')
++  assert.equal(row.alt.first.kind, 'strike')
++  assert.equal(row.alt.first.action, 'chase')
++  assert.ok(row.alt.swing > 6)
++  assert.equal(row.alt.next.id, row.id)
++  assert.equal(row.alt.firstTime, false)
++  assert.equal(row.alt.redirected, false)
++})
+diff --git a/research/phase1/redirect/rolling.mjs b/research/phase1/redirect/rolling.mjs
+new file mode 100644
+index 0000000..6390b06
+--- /dev/null
++++ b/research/phase1/redirect/rolling.mjs
+@@ -0,0 +1,114 @@
++// Controlled, already rolling balls. No artificial pass or new release event.
++// Vary velocity alone within each layout and use the actual supported brains.
++import assert from 'node:assert/strict'
++import { writeFileSync } from 'node:fs'
++import { makeBrain, stream } from './tap.mjs'
++import { degrees, delta, fork, gap, hit, hz, named, norm, onBall, play, playerIntent, stop } from './passage.mjs'
++import { prepare } from './prepare.ts'
++import { drill, rolling, runner } from '../../contact/drills.ts'
++import { rng } from '../../../src/random.ts'
++import { support } from '../../../src/small-match/team.ts'
++
++function moving({ seed, mirror, pace, velocity, marker, seconds, offset, distance }) {
++  const random = rng(seed)
++  const randomOffset = () => (random() - .5) * .4
++  const x = randomOffset(), y = mirror * (offset + randomOffset())
++  const receiver = runner(x, y, mirror * 2.2, 0, 0, 7)
++  receiver.vx = velocity === 'along' ? 4.5 : 0
++  receiver.vy = velocity === 'across' ? mirror * 3.2 : 0
++  receiver.speed = Math.hypot(receiver.vx, receiver.vy)
++  const players = [
++    runner(-11, 0, 0, 0, 0, 8), receiver, runner(-2 + randomOffset(), mirror * 7, -mirror, 0, 0, 9),
++    runner(marker ? -1.5 : 7, mirror * 3, -mirror * 2, 0, 1, 4),
++    runner(9, -mirror * 4, Math.PI, 0, 1, 5), runner(10, mirror * 7, Math.PI, 0, 1, 6)
++  ]
++  const { options, from } = drill({ players, seconds, ball: rolling(-distance, 0, pace),
++    command() { throw Error('Both sides must use the real support policy') } }, seed)
++  return stream({ ...options, brains: [makeBrain(support), makeBrain(support)] }, { from })
++}
++
++const receiver = 'home-7'
++function evaluate(run) {
++  const i = run.events.findIndex(e => hit(e) || stop(e))
++  const e = run.events[i]
++  const received = !!e && hit(e) && e.player === receiver && e.time <= 1.6
++  const later = run.events.slice(received ? i + 1 : 0).filter(x => x.time <= (received ? e.time : 0) + 4)
++  const dead = later.findIndex(stop)
++  const live = dead < 0 ? later : later.slice(0, dead)
++  const next = live.find(onBall), control = live.find(x => x.kind === 'control')
++  const opponent = live.find(x => x.team === 1 && onBall(x))
++  const record = { received, first: e?.player, at: e?.time, control: control?.player, next: next?.player,
++    opponent: opponent?.player, lost: next?.team === 1, unknown: !next && dead < 0 }
++  if (!received) return record
++  const c = e.c, after = live.find(hit)
++  const turn = c.exit && degrees(c.incident, c.exit)
++  const intended = named(c.request)
++  const preceding = c.tick > 0 && playerIntent(run.frames[c.tick - 1], receiver)
++  const active = !!(onBall(e) && c.single && c.prepared && c.request.action === 'pass' &&
++    preceding && preceding.swing > 0 && preceding.chosenAt === c.request.chosenAt &&
++    c.request.chosenAt < c.tick && c.exit && norm(c.incident) >= 4 && norm(c.exit) >= 4)
++  const onward = !!(active && after && after.player === 'home-9' && intended === after.player &&
++    gap(after.position, e.position) >= 4 && after.time - e.time <= 3 && turn >= 45 && turn < 135)
++  const t = Math.floor(e.time * hz)
++  let movement = 'short', speed, angle
++  if (t >= 12) {
++    const a = run.frames[t - 12], b = run.frames[t - 4]
++    const v = delta(a.players[1], b.players[1]), w = delta(a.ball, b.ball)
++    speed = norm(v) / .4
++    angle = degrees(v, w)
++    movement = speed < 1 ? 'slow' : angle <= 30 ? 'following' : angle >= 150 ? 'opposite' : 'across'
++  }
++  return { ...record, intended, turn, speed, angle, movement, active, onward, after: after?.player,
++    mps: norm(c.incident), request: e.action, loaded: c.swing, cone: c.cone, step: c.step, fraction: c.fraction }
++}
++
++const pairs = []
++const wide = process.argv[3] === 'wide'
++const settings = { mode: process.argv[4] ?? 'skid' }
++assert.ok(['load','skid'].includes(settings.mode))
++// Explicit distance selects a separate matched-jitter development challenge.
++const distance = Number(process.argv[5] ?? 5)
++assert.ok([5, 7.5].includes(distance))
++const start = process.argv[5] ? 9880020 : wide ? 9880010 : 9880000
++const offset = wide ? -1.65 : -.55
++for (let seed = start; seed < start + 4; seed++) for (const velocity of ['rest','across','along'])
++  for (const pace of [7, 10]) for (const marker of [false, true]) for (const mirror of [-1, 1]) {
++    const game = { seed, mirror, pace, velocity, marker, seconds: 5.6, size: 3, offset, distance }
++    const base = play(game, undefined, undefined, moving)
++    const row = { seed, mirror, pace, velocity, marker, offset, base: evaluate(base) }
++    const first = base.events.find(e => hit(e) || stop(e))
++    const reads = [], arm = prepare({ ...settings, report: r => reads.push(r) })
++    for (let tick = 0; tick <= Math.min(1.6 * hz, first?.c?.tick ?? (first ? first.time * hz - 1 : Infinity)); tick++) {
++      const seen = base.receives.get(tick + '/' + receiver)
++      if (!seen) continue
++      const ask = arm(seen.view, seen.intent, seen.swing)
++      if (!ask) continue
++      const { alt, hash, reads: applied } = fork(base, { mate: receiver, at: 0 }, { tick, ask }, settings, undefined, moving)
++      Object.assign(row, { change: tick, hash, target: named(ask), last: applied.at(-1).why, alt: evaluate(alt) })
++      break
++    }
++    row.gates = [...new Set(reads.map(r => r.why))]
++    pairs.push(row)
++  }
++
++function report(rows) {
++  const count = (list, key) => list.filter(r => r[key]).length
++  const result = { n: rows.length, plans: rows.filter(r => r.alt).length }
++  for (const side of ['base', 'alt']) {
++    const group = rows.map(p => p[side] ?? p.base)
++    const counts = Object.fromEntries(['received', 'active', 'onward', 'lost', 'opponent', 'unknown'].map(k => [k,count(group,k)]))
++    const movement = {}
++    for (const r of group) if (r.movement) movement[r.movement] = (movement[r.movement] ?? 0) + 1
++    result[side] = { ...counts, movement }
++  }
++  return result
++}
++const groups = {}
++for (const key of ['velocity','pace','marker','mirror']) for (const value of new Set(pairs.map(p => p[key]))) {
++  groups[key + '=' + value] = report(pairs.filter(p => p[key] === value))
++}
++assert.equal(pairs.length, 96)
++writeFileSync(process.argv[2], JSON.stringify({ all: report(pairs), groups, pairs }) + '\n', { flag: 'wx' })
++console.log(report(pairs))
++for (const [id, v] of Object.entries(groups)) console.log(id, v.plans, v.base.received, v.alt.received,
++  v.alt.active, v.alt.onward, v.base.lost, v.alt.lost, v.alt.movement)
+diff --git a/research/phase1/redirect/score.mjs b/research/phase1/redirect/score.mjs
+new file mode 100644
+index 0000000..ec4ce14
+--- /dev/null
++++ b/research/phase1/redirect/score.mjs
+@@ -0,0 +1,125 @@
++import { degrees, delta, gap, hit, hz, named, norm, onBall, playerIntent, stop } from './passage.mjs'
++
++export const label = e => e && { at: e.time, id: e.player, team: e.team, kind: e.kind, action: e.action }
++const group = (list, e) => list.some(q => q !== e && hit(q) && q.time === e.time)
++const positive = i => i.action === 'pass' && i.swing > 0 && i.aim
++export const samePass = (a, b) => a?.action === 'pass' && b?.action === 'pass' &&
++  a.chosenAt === b.chosenAt && a.aim?.x === b.aim?.x && a.aim?.y === b.aim?.y &&
++  named(a) === named(b)
++const lossAtExit = (all, end, us) => end && (end.kind === 'goal' ? end.team !== us :
++  end.kind === 'offside' || end.kind === 'second-touch' ? end.team === us :
++  all.find(e => e.time >= end.time && e.kind === 'restart')?.team === 1 - us)
++
++function chain(frames, id, t, request) {
++  let tick = t
++  while (tick > 0) {
++    const i = playerIntent(frames[tick - 1], id)
++    if (!positive(i) || !samePass(i, request)) break
++    tick--
++  }
++  return tick
++}
++
++function movement(run, a, b) {
++  const t = Math.floor(b.time * hz)
++  if (t < 12 || a.time > (t - 12) / hz) return
++  const l = run.frames[t - 12], r = run.frames[t - 4]
++  const p = f => f.players.find(x => x.id === b.player)
++  const v = delta(p(l), p(r)), w = delta(l.ball, r.ball)
++  const angle = degrees(v, w)
++  return { runAngle: angle, mps: norm(v) / .4, ballMps: norm(w) / .4,
++    run: norm(v) < .4 ? 'slow' : angle < 30 ? 'following' : angle > 150 ? 'opposite' : 'across' }
++}
++
++// An event label alone is insufficient. Compare the continuous request,
++// actual impulse, immediate next foot, and later control/action independently.
++export function score(run, feed, declared) {
++  const { events, frames, posts } = run
++  const a = events[feed.i]
++  const rest = events.slice(feed.i + 1)
++  const b = rest.find(e => hit(e) || stop(e))
++  const received = !!(b && hit(b) && b.player === feed.mate && b.time - a.time <= 3 &&
++    !group(events, a) && !group(events, b) && !rest.some(e => stop(e) && e.time === b.time))
++  const at = received ? b.time : a.time
++  const start = received ? events.indexOf(b) + 1 : feed.i + 1
++  const follow = events.slice(start).filter(e => e.time <= at + 4)
++  const dead = follow.findIndex(stop)
++  const live = dead < 0 ? follow : follow.slice(0, dead)
++  const play = live.find(onBall)
++  const control = live.find(e => e.kind === 'control')
++  const opponent = live.find(e => e.team !== a.team && onBall(e))
++  const contested = !!play && group(events, play)
++  const lost = !!(play ? !contested && play.team !== a.team : dead >= 0 && lossAtExit(follow, follow[dead], a.team))
++  const followUp = play ? contested ? 'contest' : lost ? 'opponent' : 'us' : dead >= 0 ? 'whistle' : 'unknown'
++  // A second clock gives misses the same amount of follow-up from release.
++  const all = events.slice(start).filter(e => e.time <= a.time + 7)
++  const whistle = all.findIndex(stop)
++  const beforeWhistle = whistle < 0 ? all : all.slice(0, whistle)
++  const later = beforeWhistle.find(onBall)
++  const loss7 = !!(later ? !group(events, later) && later.team !== a.team :
++    whistle >= 0 && lossAtExit(all, all[whistle], a.team))
++  const row = { received, first: label(b), control: label(control), next: label(play), opponent: label(opponent),
++    loss7, opponent7: label(beforeWhistle.find(e => e.team !== a.team && onBall(e))),
++    lostControl: !!control && control.team !== a.team,
++    end: dead >= 0 ? label(follow[dead]) : undefined, followUp, lost,
++    unknown: followUp === 'unknown', censored: (frames.length - 1) / hz + 1e-8 < at + 4,
++    redirected: false, bandWin: false, retained: false }
++  if (!received) return row
++  const c = live.find(hit)
++  const { incident, exit, request, tick, swing, prepared, single } = b.c
++  const length = gap(a.position, b.position), average = length / (b.time - a.time)
++  const band = length >= 8 && length < 16 && average >= 6 && average < 14
++  const begin = positive(request) ? chain(frames, b.player, tick, request) : undefined
++  const target = named(request)
++  const chosen = request.chosenAt ?? begin
++  const fresh = begin !== undefined && (!declared || samePass(declared, request)) &&
++    chosen > a.c.tick && chosen <= begin && begin < tick &&
++    frames.slice(chosen, begin).every(frame => {
++      const i = playerIntent(frame, b.player)
++      return !i.swing && samePass(i, request)
++    }) &&
++    frames[begin].boots[frames[begin].players.findIndex(p => p.id === b.player)].swing === 0
++  const firstTime = !!(a.commanded && a.c.single && onBall(b) && positive(request) && target && fresh &&
++    single && prepared && swing > 0 && norm(incident) >= 4 && exit && norm(exit) >= 4 &&
++    !posts.some(e => e.time >= a.time && e.time <= b.time))
++  const to = c && gap(b.position, c.position)
++  const clean = !!(c && c.team === b.team && c.player !== b.player && !group(events, c) &&
++    c.time - b.time <= 3 && !follow.some(e => stop(e) && e.time <= c.time) &&
++    !posts.some(e => e.time >= b.time && e.time <= c.time))
++  const returned = clean && c.player === a.player
++  const angle = exit && degrees(incident, exit)
++  const chord = c && degrees(delta(a.position, b.position), delta(b.position, c.position))
++  const corner = x => x >= 45 && x < 135
++  const directed = firstTime && clean && c.player === target && !returned && to >= 4
++  const redirected = directed && corner(angle) && corner(chord)
++  const acted = !!(redirected && play && play.player === c.player && !contested &&
++    (!control || control.time >= play.time || control.player === c.player))
++  const retained = !!(redirected && (acted || control && control.player === c.player && (!play || control.time < play.time)))
++  return { ...row, ...movement(run, a, b), length, average, band, incident: norm(incident), exit: exit && norm(exit),
++    tick, speed: b.speed, prepared, swing, cone: b.c.cone, plant: b.c.plant, target, begin, fresh, firstTime,
++    second: label(c), to, angle, chord, returned, returnPass: firstTime && returned,
++    directed, redirected, bandWin: band && redirected, acted, retained }
++}
++
++const sum = (rows, key) => rows.reduce((n, r) => n + (r[key] ? 1 : 0), 0)
++const count = (rows, key) => {
++  const out = {}
++  for (const r of rows) out[r[key] ?? 'none'] = (out[r[key] ?? 'none'] ?? 0) + 1
++  return out
++}
++export function summary(pairs) {
++  const metrics = ['received', 'band', 'firstTime', 'directed', 'redirected', 'bandWin', 'retained',
++    'acted', 'returnPass', 'lostControl', 'opponent', 'lost', 'unknown', 'censored', 'opponent7', 'loss7']
++  const changed = pairs.filter(p => p.change !== undefined)
++  const out = { n: pairs.length, attempts: changed.length, restart: sum(pairs, 'restart'),
++    declines: count(pairs, 'why'), outcomes: count(changed, 'outcome'),
++    loaded: sum(changed, 'loaded'), sourceAvailable: sum(pairs, 'sourceAvailable'),
++    thirdAvailable: sum(pairs, 'thirdAvailable'), both: sum(pairs, 'both'), targetIsSource: sum(changed, 'targetIsSource') }
++  for (const k of metrics) {
++    const a = pairs.map(r => r.base), b = pairs.map(r => r.alt ?? r.base)
++    const gain = pairs.filter(r => r.alt?.[k] && !r.base[k]).length
++    const loss = pairs.filter(r => r.base[k] && r.alt && !r.alt[k]).length
++    out[k] = [sum(a, k), sum(b, k), gain, loss]
++  }
++  return out
++}
+diff --git a/research/phase1/redirect/study.mjs b/research/phase1/redirect/study.mjs
+new file mode 100644
+index 0000000..6b49e0f
+--- /dev/null
++++ b/research/phase1/redirect/study.mjs
+@@ -0,0 +1,86 @@
++import { writeFileSync } from 'node:fs'
++import { deliveries, fork, play, screen, named, hz } from './passage.mjs'
++import { samePass, score, summary } from './score.mjs'
++
++export function reason(reads) {
++  for (const why of ['pass', 'waiting', 'drift', 'reach', 'late', 'unsafe', 'contested', 'return', 'noOutlet', 'unsighted', 'early', 'ordinary'])
++    if (reads.some(r => r.why === why)) return why
++  return 'noReceive'
++}
++export function classify(row, last) {
++  if (row.redirected) return 'redirect'
++  if (!row.received) return 'miss'
++  if (last?.why !== 'pass') return 'withdrawn'
++  if (!row.prepared) return 'unloaded'
++  if (row.first.kind !== 'strike') return 'glance'
++  if (!row.firstTime) return 'weakOrLate'
++  if (row.returned) return 'return'
++  if (row.directed) return 'otherAngle'
++  return 'offTarget'
++}
++
++export function compare(base, feed, settings = {}, filter, generator, witness = false) {
++  const control = score(base, feed)
++  const screened = screen(base, feed, settings, filter)
++  const { reads, offers, tick: change, ask } = screened
++  const available = offers.filter(o => o.why === 'available')
++  const sources = available.filter(o => o.id === feed.from)
++  const thirds = available.filter(o => o.id !== feed.from && !o.reversed)
++  const row = { ...feed, base: control, why: reason(reads), change,
++    returnSeen: reads.some(r => r.returns), onwardSeen: reads.some(r => r.visible),
++    sourceAvailable: !!sources.length, thirdAvailable: !!thirds.length,
++    both: sources.some(s => thirds.some(t => s.tick === t.tick)),
++    rejected: [...new Set(offers.map(o => o.why))],
++    safe: reads.some(r => r.safe), samples: reads.length }
++  if (!ask) return { row }
++  const { alt, reads: applied, hash } = fork(base, feed, screened, settings, filter, generator, witness)
++  const result = score(alt, feed, ask)
++  const last = applied.at(-1)
++  const loaded = applied.find(r => r.why === 'pass' &&
++    alt.frames[r.tick].intents[alt.frames[r.tick].players.findIndex(p => p.id === feed.mate)].swing > 0)?.tick
++  return { row: { ...row, id: named(ask), heading: ask.facing, aim: ask.aim,
++    first: applied[0], hash, last, alt: result, loaded,
++    targetIsSource: named(ask) === feed.from,
++    outcome: classify(result, applied.find(r => r.tick === result.tick) ?? last) }, alt, applied }
++}
++
++export function study(games, settings = {}) {
++  const pairs = [], totals = []
++  for (const game of games) {
++    const until = game.seconds - 7
++    const base = play(game)
++    const feeds = deliveries(base, until)
++    let commands = 0, without = 0
++    for (const f of base.frames.slice(0, until * hz)) {
++      for (const [i, intent] of f.intents.entries()) {
++        const prior = base.frames[f.tick - 1]?.intents[i]
++        if (intent.action !== 'pass' || !intent.swing || (prior?.swing && samePass(intent, prior))) continue
++        commands++
++        const id = f.players[i].id
++        const e = base.events.find(e => e.c?.tick >= f.tick && e.player === id)
++        if (!e?.commanded || base.frames.slice(f.tick, e.c.tick + 1)
++          .some(q => !q.intents[i].swing || !samePass(q.intents[i], intent))) without++
++      }
++    }
++    totals.push({ ...game, until, commands, without, deliveries: feeds.length })
++    for (const feed of feeds) {
++      const { row } = compare(base, feed, settings)
++      pairs.push({ game: totals.length - 1, ...row })
++    }
++  }
++  return { settings, games: totals, summary: summary(pairs), pairs }
++}
++
++if (import.meta.main) {
++  const [path, size, length, seeds, opponent = 'stock', mode] = process.argv.slice(2)
++  const games = seeds.split(',').map(seed => ({ seed: +seed, seconds: +length + 7, size: +size, low: opponent === 'low' }))
++  const data = study(games, mode ? { mode } : {})
++  writeFileSync(path, JSON.stringify(data) + '\n', { flag: 'wx' })
++  console.log(JSON.stringify(data.summary))
++  for (const p of data.pairs.filter(p => p.alt).slice(0, 12)) {
++    const x = p.alt
++    console.log(games[p.game].seed, p.from, p.mate, p.id, p.change, p.outcome, x.tick,
++      x.incident?.toFixed(1), x.swing?.toFixed(1), x.cone?.toFixed(1), x.angle?.toFixed(1), x.second?.id,
++      x.next?.id, p.last?.why)
++  }
++}
+diff --git a/research/phase1/redirect/tap.mjs b/research/phase1/redirect/tap.mjs
+new file mode 100644
+index 0000000..d5f7a44
+--- /dev/null
++++ b/research/phase1/redirect/tap.mjs
+@@ -0,0 +1,46 @@
++// Two research-only observation points in the pinned Node modules.
++// The policy runs before request recording, gaze and the live motor. Neither
++// the solver nor movement is edited. A normal game never imports this file.
++import { registerHooks } from 'node:module'
++import { readFileSync } from 'node:fs'
++import assert from 'node:assert/strict'
++
++const url = file => new URL('../../../src/small-match/' + file + '.ts', import.meta.url).href
++const taps = new Map([
++  [url('player'), ['      // An unspent, cancelled swing',
++    '      if (tap) intent = tap(belief, intent, sight.bootSwing ?? 0) ?? intent\n']],
++  [url('engine'), ['      ball = result.ball',
++    '      if (tap && result.contacts.length) tap(step, result, before, boots, players, intents)\n']]
++])
++const hooks = registerHooks({
++  load(path, context, next) {
++    if (!taps.has(path)) return next(path, context)
++    const [anchor, insert] = taps.get(path)
++    const body = readFileSync(new URL(path), 'utf8')
++    assert.equal(body.split(anchor).length, 2, 'Check research hook against fa0d8af')
++    const source = body.replace(anchor, insert + anchor) +
++      '\nlet tap\nexport function setTap(observer) { tap = observer }\n'
++    return { shortCircuit: true, format: 'module-typescript', source }
++  }
++})
++let player, engine
++try {
++  player = await import(url('player'))
++  engine = await import(url('engine'))
++  assert.ok(player.setTap && engine.setTap, 'Import tap before any player or engine module')
++} finally {
++  hooks.deregister()
++}
++
++export function measure(decide, contact, run) {
++  player.setTap(decide)
++  engine.setTap(contact)
++  try { return run() }
++  finally {
++    player.setTap(undefined)
++    engine.setTap(undefined)
++  }
++}
++export const { makeBrain } = player
++export const { stream, substeps } = engine
++export const { match, reference } = await import('../../../src/eleven/match.ts')
+diff --git a/research/phase1/redirect/trace.mjs b/research/phase1/redirect/trace.mjs
+new file mode 100644
+index 0000000..9e33101
+--- /dev/null
++++ b/research/phase1/redirect/trace.mjs
+@@ -0,0 +1,92 @@
++// Animation witnesses, derived after evaluation. Only the predeclared
++// examples are exported. Never feed a trace or an event into the controller.
++import assert from 'node:assert/strict'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { gzipSync, gunzipSync } from 'node:zlib'
++import { join } from 'node:path'
++import { deliveries, gap, hit, hz, play, playerIntent, stepRate, stop } from './passage.mjs'
++import { compare } from './study.mjs'
++import { regulation } from '../../../src/eleven/formation.ts'
++
++const [directory, archive, confirmation] = process.argv.slice(2)
++const development = JSON.parse(readFileSync(archive)), fresh = JSON.parse(readFileSync(confirmation))
++const historical = (seed, tick) => development.pairs.find(p => p.tick === tick && development.games[p.game].seed === seed)
++const gain = fresh.pairs.find(p => !p.restart && p.alt?.redirected && !p.base.redirected)
++const loss = fresh.pairs.find(p => !p.restart && p.alt?.lost && !p.base.lost)
++const round = x => typeof x === 'number' ? Math.round(x * 1e5) / 1e5 : x
++const fields = ['x','y','vx','vy','facing','bootX','bootY','plant','phase','swing','action']
++const track = p => p && [p.x, p.y, p.vx, p.vy, p.age].map(round)
++const key = e => e && { at: e.time, id: e.player, kind: e.kind, action: e.action, tick: e.c?.tick,
++  step: e.c?.step, substep: e.c?.substep, fraction: e.c?.fraction, position: e.position, exit: e.c?.exit,
++  incident: e.c?.incident, swing: e.c?.swing, prepared: e.c?.prepared, commanded: e.commanded }
++
++function sample(run, receiver, target, a, z, order) {
++  const frames = run.frames.slice(a, z + 1).map(f => {
++    const w = run.watches[f.tick], view = w?.view
++    const players = f.players.map((p, i) => {
++      const b = f.boots[i]
++      assert.equal(p.id, order[i].id)
++      return [p.x,p.y,p.vx,p.vy,p.facing,b.x,b.y,b.plant,b.phase,b.swing,f.intents[i].action].map(round)
++    })
++    const request = playerIntent(f, receiver)
++    return { tick: f.tick, t: f.tick / hz, ball: f.ball, players, control: f.control, request,
++      usual: w?.intent.action, gaze: view?.gaze, sight: track(view?.ball), outlet: track(view?.others.find(p => p.id === target)) }
++  })
++  const between = e => e.time >= a / hz && e.time <= z / hz
++  const events = run.events.filter(between)
++  for (const e of events.filter(hit)) {
++    assert.equal(e.time, (e.c.step + e.c.fraction) / stepRate)
++    assert.equal(e.c.step, e.c.tick * stepRate / hz + e.c.substep)
++    assert.ok(e.c.fraction >= 0 && e.c.fraction <= 1)
++  }
++  assert.equal(frames.length, z - a + 1)
++  return { frames, events, posts: run.posts.filter(between), coach: run.changes.filter(c => c.tick >= a && c.tick <= z) }
++}
++
++function witness(label, data, saved) {
++  const { game: index, ...expected } = saved
++  const game = data.games[index], base = play(game, undefined, saved.mate)
++  const feed = deliveries(base, game.until).find(e => e.i === saved.i)
++  const { row, alt, applied } = compare(base, feed, data.settings, undefined, undefined, true)
++  assert.deepEqual(JSON.parse(JSON.stringify(row)), expected)
++  const first = run => run.events.slice(feed.i + 1).find(e => hit(e) || stop(e))
++  const before = first(base), b = first(alt)
++  const c = b && alt.events.slice(alt.events.indexOf(b) + 1).find(e => hit(e) || stop(e))
++  const start = Math.max(0, feed.tick - 3)
++  const end = Math.min(alt.frames.length - 1, Math.ceil(hz * (4 + Math.max(
++    row.base.received ? before.time : feed.at, row.alt.received ? b.time : feed.at))))
++  const roster = base.frames[0].players.map(({ id, team, number }) => {
++    const { name, duty } = base.roles[team].find(r => r.number === number)
++    return { id, team, number, name, duty }
++  })
++  const roles = new Set([feed.from, feed.mate, row.id, b?.player, c?.player, row.alt.next?.id, row.alt.opponent?.id])
++  const speeds = []
++  for (let t = Math.ceil(feed.at * hz); (t + 1) / hz <= b.time; t++)
++    speeds.push(gap(alt.frames[t].ball, alt.frames[t + 1].ball) * hz)
++  const file = label + '.json.gz'
++  const entry = { label, file, seed: game.seed, settings: data.settings, start, end,
++    source: feed.from, receiver: feed.mate, target: row.id, participants: roster.filter(r => roles.has(r.id)),
++    changedTick: row.change, changedSeconds: row.change / hz, positiveTick: row.loaded, prefix: row.hash,
++    usual: playerIntent(base.frames[row.change], feed.mate), request: playerIntent(alt.frames[row.change], feed.mate),
++    feed: key(alt.events[feed.i]), ordinaryFirst: key(before), first: key(b), following: key(c),
++    minCompleteFrameSpeed: Math.min(...speeds), outcome: row.outcome, baseScore: row.base, changedScore: row.alt }
++  const trace = { ...entry, hz, stepRate, pitch: regulation, homeAttacks: 1, roster, fields,
++    units: 'Metres, seconds, radians. Ball z is clearance. Player columns follow roster order. Pose rounded to 1e-5.',
++    clock: 'Frame is pre-motion. Tick, step and substep start at zero. Contact at (step + fraction) / stepRate.',
++    trackFields: ['x','y','vx','vy','ageSeconds'], decisions: applied,
++    control: sample(base, feed.mate, row.id, start, end, roster), intervention: sample(alt, feed.mate, row.id, start, end, roster) }
++  const path = join(directory, file), content = JSON.stringify(trace) + '\n'
++  writeFileSync(path, gzipSync(content), { flag: 'wx' })
++  assert.equal(gunzipSync(readFileSync(path)).toString(), content)
++  console.log(label, game.seed, start, end, row.change, row.loaded, b?.player, b?.c?.step, b?.c?.fraction,
++    row.alt.incident, row.alt.angle, row.alt.next?.id, row.alt.opponent?.id)
++  return entry
++}
++
++const examples = [
++  witness('archive-gain', development, historical(2203, 377)),
++  witness('archive-interception', development, historical(2204, 269)),
++  witness('confirm-gain', fresh, gain),
++  witness('confirm-loss', fresh, loss)
++]
++writeFileSync(join(directory, 'traces.json'), JSON.stringify(examples, null, 2) + '\n', { flag: 'wx' })
+diff --git a/research/phase1/redirect/approach/README.md b/research/phase1/redirect/approach/README.md
+new file mode 100644
+index 0000000..f49e01a
+--- /dev/null
++++ b/research/phase1/redirect/approach/README.md
+@@ -0,0 +1,77 @@
++# Can the receiving player keep a fallback touch?
++
++This is an optional experiment on the original 11v11 match.
++It is off the gameplay import path.
++The conclusion is to keep ordinary receiving.
++All 51 original named receptions survived in the 76 fresh open feeds, but no new strict redirect qualified.
++Three new opponent actions or awards followed withdrawals.
++Only five positive requests survived against eleven prior positive requests under reference opposition.
++The pilot therefore stopped before expansion.
++
++## What is here
++
++[cover.ts](cover.ts) wraps the [original proposal](../prepare.ts).
++It keeps the usual receiving orientation until loading and checks two possible return times to the current ordinary command.
++It only knows the player's own view, ordinary request and residual swing.
++The approximation rolls the private ball estimate past an isolated copy of the runner using the real motor with a default gait.
++It uses the closest separation of the moving ball and front foot over each substep.
++One scenario holds the shared command until the next observation.
++The other allows one more observation before returning.
++A miss in either causes withdrawal without removing momentum or winding down the boot artificially.
++There is no prediction of opponents, actual foot support, spin or new sight in this check.
++Physical overlap does not ensure continued possession.
++
++[trial.mjs](trial.mjs) considers the first ordinary receive that admits a private proposal by any player after a release.
++ID order resolves equal decision ticks.
++This is offline assignment of one intervention, with no intended-receiver or team restriction.
++A complete game still needs local episode boundaries.
++[panel.mjs](panel.mjs) repeats the original path from kickoff and checks all other players through the first changed request.
++It follows every open strike for seven seconds.
++The original named first receipt within three seconds, moving impulse, intended next contact and later actual play are separate tests.
++Only a genuine pass to a different player from the sender, changing the immediate direction and both chords by 45 to under 135 degrees, can qualify.
++A useful gain additionally needs the intended third player to make the next live commanded strike.
++Branches are independent per release and the games are short.
++Never add interventions from independent forks together as if they happened in a single match.
++
++## Reproduction
++
++Use Node 26.15.0 from the repository root with an empty output directory.
++Use a single low-priority slot and separate short jobs.
++These Bash examples assume `run_one` is the host's serial admission wrapper and `D` the empty directory.
++The match and tests require no downloads or generated inputs.
++
++```bash
++A=research/phase1/redirect/approach
++node_one() {
++  run_one node --single-threaded --v8-pool-size=1 "$@"
++}
++node_one --test --test-concurrency=1 "$A/approach.test.mjs"
++node_one "$A/panel.mjs" cover "$D/pilot-a.json" 9889000 4 both
++node_one "$A/panel.mjs" cover "$D/pilot-b.json" 9889004 4 both
++node_one "$A/report.mjs" "$D/pilot" "$D/pilot-a.json" "$D/pilot-b.json"
++node_one "$A/native-check.mjs" "$D/pilot-a.json"
++node_one "$A/check.mjs" "$D"
++```
++
++The two jobs are the whole fresh pilot.
++Each plays four starts under both opponents.
++Program outputs are exclusive writes.
++The original old-controller counts were sampled by the name in a release command and are not the old arm here.
++For inspected examples, the prior results archive is optional.
++[diagnose.mjs](diagnose.mjs) and [pivots.mjs](pivots.mjs) accept an optional second argument pointing to the old panel directory for equality assertions only.
++
++```bash
++node_one "$A/diagnose.mjs" "$D/diagnose.json"
++node_one "$A/pivots.mjs" "$D/pivots.json"
++node_one "$A/attention.mjs" "$D/pivots.json"
++node_one "$A/panel.mjs" late "$D/inspect-late.json" 9880400 8 both
++node_one "$A/recheck.mjs" "$D/inspect-late.json" "$D/inspect-extra.json" extra
++node_one "$A/witness.mjs" "$D" "$D/pilot-a.json" "$D/pilot-b.json"
++```
++
++The first two files compare identical prefixes and individual movement, power and attention changes.
++[probe.mjs](probe.mjs) accepts one of `late`, `face`, `blind`, `provisional`, `brake` and `extra` followed by its own destination.
++[recheck.mjs](recheck.mjs) compares development proposals on the same saved panel.
++The `extra` method is the frozen controller.
++The recorded gain is inspected development, the loss is fresh, and the other two examples identify the foregone fresh pass and protected slow receipt.
++These are short decision and event records, with no film dependency.
+diff --git a/research/phase1/redirect/approach/approach.test.mjs b/research/phase1/redirect/approach/approach.test.mjs
+new file mode 100644
+index 0000000..78dc64a
+--- /dev/null
++++ b/research/phase1/redirect/approach/approach.test.mjs
+@@ -0,0 +1,85 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { against, branch, feeds, legacy, opportunities } from './trial.mjs'
++import { cover } from './cover.ts'
++import { withoutPower } from './diagnose.mjs'
++import { contactDistance } from '../../../../src/small-match/model.ts'
++
++function live(seed, tick) {
++  const base = against(seed,false,Math.ceil(tick/20)+1)
++  const feed = feeds(base).find(f => f.tick === tick)
++  const [key] = opportunities(base,feed)
++  assert.ok(key)
++  // The experimental assignment is independent of the sender and nominee.
++  assert.deepEqual(opportunities(base,{...feed,from:'different',mate:undefined,team:1-feed.team})[0],key)
++  return make => branch(base,feed,key,make)
++}
++
++test('preserve the reachable first ball on the inspected miss', () => {
++  const fork = live(9880407,99)
++  const original = fork(() => () => undefined)
++  assert.ok(original.result.received && original.result.ours)
++  assert.equal(original.change, undefined)
++  const old = fork(legacy)
++  assert.equal(old.result.received, false)
++  assert.ok(old.result.loss)
++  const revised = fork(cover)
++  assert.ok(revised.result.received && revised.result.ours)
++})
++
++test('a genuine option must play on a moving ball and let the third player act', () => {
++  const fork = live(9880614,162)
++  const active = fork(cover)
++  const inert = fork(() => () => undefined)
++  const empty = fork(withoutPower(cover))
++  assert.ok(active.change && active.change.power < active.result.firstAt)
++  assert.ok(active.result.acted)
++  assert.equal(inert.result.acted,false)
++  assert.equal(empty.result.redirect,false)
++  assert.equal(empty.change?.power,undefined)
++})
++
++test('the delayed fallback alone can cancel before loading on the lower line', () => {
++  const base = against(9880405,true)
++  const feed = feeds(base).find(f=>f.tick===432)
++  const [key] = opportunities(base,feed)
++  const old = branch(base,feed,key,legacy)
++  const guarded = branch(base,feed,key,cover)
++  const stop = guarded.reads.at(-1)
++  assert.equal(guarded.change.hash,old.change.hash)
++  assert.equal(old.result.received,false)
++  assert.equal(stop.why,'uncovered')
++  assert.ok(stop.gap<=contactDistance && stop.later>contactDistance)
++  assert.ok(guarded.change.cancelled && guarded.change.power===undefined)
++  assert.ok(guarded.result.received && guarded.result.firstAction)
++})
++
++test('missing the next ball sight cancels without rearming or altering the view', () => {
++  const base = against(9880614,false,10)
++  const f = feeds(base).find(f=>f.tick===162)
++  const [{tick,actor}] = opportunities(base,f)
++  const {view,intent,swing} = base.receives.get(tick+'/'+actor)
++  const before = structuredClone({view,intent})
++  const read = []
++  const prepare = cover(r=>read.push(r))
++  const a = prepare(view,intent,swing)
++  assert.equal(a.action,'pass')
++  assert.equal(a.facing,intent.facing)
++  assert.equal(a.swing,0)
++  assert.deepEqual({view,intent},before)
++  assert.equal(prepare({...view,tick:tick+1,ball:undefined},intent,swing),undefined)
++  assert.equal(read.at(-1).why,'unsighted')
++  assert.equal(prepare({...view,tick:tick+2},intent,swing),undefined)
++  assert.equal(cover()(view,intent,1),undefined)
++})
++
++test('a marginal estimate remains fallible and an eventual re-kick cannot pass', () => {
++  const base = against(9880401,true)
++  const f = feeds(base).find(f=>f.tick===300)
++  const [key] = opportunities(base,f)
++  const changed = branch(base,f,key,cover)
++  assert.ok(changed.change.power)
++  assert.ok(changed.result.lateNominee && !changed.result.received)
++  assert.equal(changed.result.acted,false)
++  assert.equal(changed.result.strike,false)
++})
+diff --git a/research/phase1/redirect/approach/attention.mjs b/research/phase1/redirect/approach/attention.mjs
+new file mode 100644
+index 0000000..33196df
+--- /dev/null
++++ b/research/phase1/redirect/approach/attention.mjs
+@@ -0,0 +1,45 @@
++// Audit the same inspected one-decision comparisons as pivots.mjs.
++// Read the existing request, verify it and watch only the subsequent views.
++import { readFileSync } from 'node:fs'
++import assert from 'node:assert/strict'
++import { isDeepStrictEqual as equal } from 'node:util'
++import { example } from './diagnose.mjs'
++import { branch,legacy,prefix } from './trial.mjs'
++import { playerIntent } from '../passage.mjs'
++
++const rows = JSON.parse(readFileSync(process.argv[2]))
++const comparisons = []
++for (const { seed,tick,at,n,cases,before } of rows) {
++  const {base,feed,key} = example(undefined,seed,tick)
++  const start = (declaration) => branch(base,feed,key,report=>{
++    const decide = legacy(report)
++    return (v,i,s) => {
++      if (v.tick<at) return decide(v,i,s)
++      if (!declaration || v.tick!==at) return
++      const {action,aim,reason,chosenAt} = decide(v,i,s)
++      return {...i,action,aim,reason,chosenAt}
++    }
++  },true)
++  const stop = start(false), say = start(true)
++  const saved = cases['aim+reason+chosenAt+action']
++  assert.equal(prefix(stop.run,say.run,feed,at,key.actor),saved.hash)
++  assert.deepEqual(say.result.first,saved.result.first)
++  assert.deepEqual(stop.result.first,before.first)
++  assert.deepEqual(stop.result.action,before.action)
++  assert.deepEqual(say.result.action,saved.result.action)
++  assert.deepEqual(stop.run.frames[at+1].players,say.run.frames[at+1].players)
++  assert.deepEqual(stop.run.frames[at+1].boots,say.run.frames[at+1].boots)
++  const first = {}
++  for (let t=at+1;t<=Math.min(stop.result.firstAt,say.result.firstAt);t++) {
++    const view = b=>b.run.watches[t].view
++    const fields = {gaze:b=>view(b).gaze,ball:b=>view(b).ball,
++      visible:b=>view(b).others.filter(o=>o.age===0).map(o=>o.id),
++      request:b=>playerIntent(b.run.frames[t],key.actor),self:b=>view(b).self}
++    for (const [k,get] of Object.entries(fields)) {
++      const a = get(stop), b = get(say)
++      if (!equal(a,b)) first[k] ??= {tick:t,ordinary:a,declaration:b}
++    }
++  }
++  comparisons.push({seed,tick,at,n,first,ordinary:stop.result.action,declaration:say.result.action})
++}
++console.log(JSON.stringify(comparisons,null,2))
+diff --git a/research/phase1/redirect/approach/check.mjs b/research/phase1/redirect/approach/check.mjs
+new file mode 100644
+index 0000000..6ea8374
+--- /dev/null
++++ b/research/phase1/redirect/approach/check.mjs
+@@ -0,0 +1,68 @@
++// Audit the saved fresh records without importing the policy or scorer.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { join } from 'node:path'
++const [root] = process.argv.slice(2)
++const read = name=>JSON.parse(readFileSync(join(root,name+'.json')))
++const games = [...read('pilot-a').games,...read('pilot-b').games]
++const summary = read('pilot').summary
++assert.equal(games.length,16)
++assert.equal(new Set(games.map(g=>g.seed+'/'+g.low)).size,16)
++const test = (r,k)=>r[k]??r.stock
++const qualifies = n=>n>=45 && n<135
++const count = (rows,fn)=>rows.filter(fn).length
++const out = {}
++for (const side of ['reference','low','both']) {
++  const rows = games.filter(g=>side==='both'||g.low===(side==='low')).flatMap(g=>g.rows)
++  const totals = {}
++  for (const arm of ['stock','prior','new','empty']) {
++    const all = summary[side].all[arm]
++    const values = rows.map(r=>test(r,arm).result)
++    assert.equal(rows.length,all.n)
++    for (const field of ['received','loss','strike','redirect','acted','firstAction','unknown']) {
++      assert.equal(count(values,a=>a[field]),all[field])
++      if (field+'Plus' in all)
++        assert.equal(all[field]-summary[side].all.stock[field],all[field+'Plus']-all[field+'Minus'])
++    }
++    const log = {starts:0,positive:0,returnAims:0,strikes:0,delivered:0,namedNext:0,redirects:0,credited:0}
++    for (const r of rows) {
++      const f = r.feed, {result:a,change:c} = test(r,arm)
++      assert.ok(!f.restart && f.at<25)
++      if (a.firstStep!=null) assert.equal(a.first.at,(a.firstStep+a.firstFraction)/120)
++      if (a.received) assert.ok(a.first?.id===f.mate && a.first.at <= f.at+3)
++      if (a.firstAction) assert.ok(a.received && a.action.team===f.team && a.action.at>a.first.at)
++      for (const e of [a.first,a.control,a.next,a.action,a.opponent,a.whistle].filter(Boolean))
++        assert.ok(e.at<=f.at+7)
++      if (a.opponent) assert.ok(a.opponent.kind==='strike' && a.opponent.team!==f.team)
++      if (!c) { assert.deepEqual(a,r.stock.result); continue }
++      assert.ok(c.tick>f.tick && c.tick===r.offers[0].tick && c.actor===r.offers[0].actor)
++      assert.equal(c.hash,r.prior.change.hash)
++      assert.equal(c.chosen,c.tick)
++      log.starts++
++      if (c.power!=null) { log.positive++; if (c.aim===f.from) log.returnAims++ }
++      if (!a.strike) { assert.ok(!a.redirect && !a.acted); continue }
++      log.strikes++
++      assert.ok(a.received && a.first.kind==='strike' && a.firstCommand==='pass' && a.firstPower>0 &&
++        a.same && a.prepared && a.footSpeed>0 && a.validChoice && a.activeContact &&
++        c.power===a.start && c.power<a.firstAt && a.contactChoice===c.chosen && c.aim===a.contactAim &&
++        a.incident>=4 && a.exit>=4 && !a.residual)
++      const reached = !!(a.next && a.next.id===c.aim && a.next.id!==f.from && a.next.team===f.team &&
++        a.next.at-a.first.at<=3 && a.metres>=4)
++      if (reached) log.delivered++
++      const acted = !!(reached && a.firstAction && a.action.id===c.aim)
++      if (acted) log.namedNext++
++      const turn = reached && qualifies(a.angle) && qualifies(a.chord)
++      assert.equal(a.redirect,turn)
++      assert.equal(a.acted,turn && acted)
++      if (turn) log.redirects++
++      if (turn && acted) log.credited++
++    }
++    assert.deepEqual([log.starts,log.positive,log.strikes,log.redirects,log.credited],
++      [all.changed,all.loads,all.strike,all.redirect,all.acted])
++    totals[arm] = log
++  }
++  out[side] = totals
++}
++assert.equal(out.both.empty.strikes,0)
++assert.equal(out.both.empty.positive,0)
++console.log(JSON.stringify(out,null,2))
+diff --git a/research/phase1/redirect/approach/cover.ts b/research/phase1/redirect/approach/cover.ts
+new file mode 100644
+index 0000000..7227edf
+--- /dev/null
++++ b/research/phase1/redirect/approach/cover.ts
+@@ -0,0 +1,62 @@
++// An optional private decision. The approach is shared for one observation
++// with a possible return to the currently available receiving request.
++import { prepare } from '../prepare.ts'
++import { OFFSET } from '../../../../src/possession.ts'
++import { DT } from '../../../../src/physics/types.ts'
++import { TICK_HZ } from '../../../../src/types.ts'
++import { cos, sin } from '../../../../src/small-match/angles.ts'
++import { approachTime, contactDistance, type Belief, type Intent } from '../../../../src/small-match/model.ts'
++import { motor } from '../../../../src/small-match/movement.ts'
++import { roll } from '../../../../src/small-match/perception/sight.ts'
++import { receptionTime } from '../../../../src/small-match/perception/reach.ts'
++
++const steps = Math.round(1 / (DT * TICK_HZ))
++type Note = { tick: number, why: string, to?: string, seconds?: number, gap?: number, ordinaryGap?: number, later?: number }
++
++// A private roll forecast, one isolated runner with default gait, no
++// opponent read or imagined next sight. Replay motor steering, not contacts.
++export function recovery(view: Belief, request: Intent, ordinary: Intent, hold = 1) {
++  if (!view.ball || view.ball.age || !(view.ball.vx || view.ball.vy)) return Infinity
++  const self = { ...view.self }, ball = view.ball
++  const time = receptionTime(self, ball, Math.hypot(ball.vx, ball.vy))
++  const horizon = Math.ceil((time + approachTime) / DT)
++  const step = motor()
++  let x = self.x + OFFSET * cos(self.facing) - ball.x
++  let y = self.y + OFFSET * sin(self.facing) - ball.y
++  let gap = Math.hypot(x, y)
++  for (let i = 1; i <= horizon; i++) {
++    const [foot] = step([self], [i <= steps * hold ? request : ordinary])
++    const b = roll(ball, i * DT)
++    const dx = foot.x - b.x - x, dy = foot.y - b.y - y
++    const fraction = Math.max(0, Math.min(1, -(x*dx + y*dy) / (dx*dx + dy*dy || 1)))
++    gap = Math.min(gap, Math.hypot(x + fraction*dx, y + fraction*dy))
++    x = foot.x - b.x
++    y = foot.y - b.y
++  }
++  return gap
++}
++
++// One private delivery episode. Reuse the existing proposal and checks.
++// Stay lined up to receive while approaching the turned striking position.
++// Allow one extra observation of motion if the next look is unhelpful.
++export function cover(report?: (note: Note) => void) {
++  let read: Note, ended = false, started = false
++  const choose = prepare({ offside: true, mode: 'load', report: r => { read = r } })
++  return (view: Belief, usual: Intent, swing = 0): Intent | undefined => {
++    if (ended) return
++    const plan = choose(view, usual, swing)
++    if (!plan) {
++      ended = started
++      report?.(read)
++      return
++    }
++    started = true
++    const request = plan.swing ? plan : { ...plan, facing: usual.facing }
++    const gap = recovery(view, request, usual)
++    const later = recovery(view, request, usual, 2)
++    ended = Math.max(gap, later) > contactDistance
++    report?.({ ...read, gap, later, ordinaryGap: recovery(view, usual, usual),
++      why: ended ? 'uncovered' : 'pass' })
++    if (!ended) return request
++  }
++}
+diff --git a/research/phase1/redirect/approach/diagnose.mjs b/research/phase1/redirect/approach/diagnose.mjs
+new file mode 100644
+index 0000000..cb8a610
+--- /dev/null
++++ b/research/phase1/redirect/approach/diagnose.mjs
+@@ -0,0 +1,111 @@
++import assert from 'node:assert/strict'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { against, branch, evaluate, feeds, legacy, opportunities } from './trial.mjs'
++import { gap, hz, playerIntent, stepRate } from '../passage.mjs'
++import { motor } from '../../../../src/small-match/movement.ts'
++import { regulation } from '../../../../src/eleven/formation.ts'
++
++export const inspected = [[9880407,99],[9880404,265],[9880614,162],[9880613,93],[9880407,171]]
++export function example(source, seed, tick) {
++  const base = against(seed,false,Math.ceil(tick/hz)+1)
++  const feed = feeds(base).find(f => f.tick === tick)
++  const [key] = opportunities(base,feed)
++  if (!source) return { base,feed,key }
++  const archive = seed < 9880600 ? 'validate-stock-load.json' : 'confirm-stock-load.json'
++  const data = JSON.parse(readFileSync(join(source,archive)))
++  const prev = data.pairs.find(p => data.games[p.game].seed === seed && p.tick === tick)
++  assert.deepEqual(key,{actor:prev.mate,tick:prev.change})
++  return { prev, base, feed, key }
++}
++
++// Re-evaluate the motor from its starting gait using the real, unmodified
++// command stream. Check all resulting root samples before using substeps.
++export function motion(run, key, end) {
++  const frames = run.frames, players = structuredClone(frames[0].players)
++  const index = players.findIndex(p => p.id === key.actor)
++  const move = motor(), steps = []
++  for (let t = 0; t < end; t++) {
++    for (let j = 0; j < stepRate / hz; j++) {
++      const boots = move(players,frames[t].intents,regulation)
++      if (t >= key.tick) {
++        const { x,y,vx,vy,facing } = players[index]
++        steps.push({ step:t*stepRate/hz+j,x,y,vx,vy,facing,foot:boots[index] })
++      }
++    }
++    for (const [i,p] of players.entries()) {
++      const q = frames[t+1].players[i]
++      assert.ok(gap(p,q) < 1e-10 && Math.abs(p.facing-q.facing) < 1e-10)
++    }
++  }
++  return steps
++}
++export function signals(base, run, key, end) {
++  const a = motion(base,key,end), b = motion(run,key,end)
++  const signals = {}
++  for (const [i,p] of a.entries()) {
++    const q = b[i]
++    const delta = { body:gap(p,q), foot:gap(p.foot,q.foot), turn:Math.abs(p.facing-q.facing),
++      velocity:Math.hypot(p.vx-q.vx,p.vy-q.vy), swing:Math.abs(p.foot.swing-q.foot.swing) }
++    for (const [k,value] of Object.entries(delta)) if (value > 1e-9) signals[k] ??= { step:p.step, value }
++  }
++  return { first:signals, ordinary:a[0], changed:b[0], beforeContact:[a.at(-1),b.at(-1)] }
++}
++export const withoutPower = make => report => {
++  const choose = make(report)
++  return (v,i,s) => {
++    const request = choose(v,i,s)
++    return request && { ...request, swing:0 }
++  }
++}
++function limited(key, n, remove) {
++  return report => {
++    const ask = legacy(report)
++    return (v,i,s) => {
++      if (v.tick >= key.tick + n) return
++      const q = ask(v,i,s)
++      return q && remove ? { ...q, [remove]:i[remove] } : q
++    }
++  }
++}
++
++if (import.meta.main) {
++  const [dest,source] = process.argv.slice(2)
++  const examples = []
++  for (const [seed, tick] of inspected) {
++    const { prev, base, feed, key } = example(source,seed,tick)
++    const control = evaluate(base,feed)
++    const old = branch(base,feed,key,legacy,true)
++    if (prev) {
++      assert.equal(old.change.hash,prev.hash)
++      assert.equal(old.result.received,prev.alt.received)
++      assert.equal(old.result.first?.at,prev.alt.first?.at)
++    }
++    const target = key.actor
++    const w = base.receives.get(key.tick+'/'+target)
++    const frame = base.frames[key.tick]
++    const before = playerIntent(frame,target)
++    const item = { seed, tick, key, candidates:opportunities(base,feed), feed, control, prior:old.result,
++      change:old.change, body:w.view.self, reading:w.view.ball, before, ask:old.plan.ask,
++      separation:signals(base,old.run,key,Math.min(control.firstAt,old.result.firstAt)),
++      cut:[], variants:{} }
++    for (const [condition,make] of Object.entries({ noPower:withoutPower(legacy),
++      usualTarget:limited(key,Infinity,'target'), usualFacing:limited(key,Infinity,'facing') })) {
++      const { change,result } = branch(base,feed,key,make)
++      item.variants[condition] = { change,result }
++      if (condition === 'noPower') assert.ok(!result.redirect && change.power === undefined)
++    }
++    if (tick === 99 || tick === 93 || tick === 162) {
++      for (let n = 1; n < old.change.count; n++) {
++        const { result, change } = branch(base,feed,key,limited(key,n))
++        item.cut.push({ n,last:key.tick+n-1,power:change.power,result })
++      }
++    }
++    const compact = r => [r.first?.id,r.first?.action,r.action?.id,r.loss,r.acted]
++    console.log(seed,tick,key.actor,key.tick,JSON.stringify(item.candidates),old.change.count,
++      JSON.stringify([compact(control),compact(old.result),...Object.values(item.variants).map(x=>compact(x.result))]))
++    console.log('steps',JSON.stringify(item.separation.first),'prefixes',item.cut.map(q=>[q.n,q.result.first?.id,q.result.action?.id,q.result.loss].join('/')).join(' '))
++    examples.push(item)
++  }
++  writeFileSync(dest,JSON.stringify(examples)+'\n',{ flag:'wx' })
++}
+diff --git a/research/phase1/redirect/approach/experiments.mjs b/research/phase1/redirect/approach/experiments.mjs
+new file mode 100644
+index 0000000..701ed01
+--- /dev/null
++++ b/research/phase1/redirect/approach/experiments.mjs
+@@ -0,0 +1,55 @@
++// Inspected development alternatives only. No selections on new fixtures.
++import { cover as extra, recovery } from './cover.ts'
++import { legacy } from './trial.mjs'
++import { OFFSET } from '../../../../src/possession.ts'
++import { TICK_HZ } from '../../../../src/types.ts'
++import { approachTime, contactDistance, running } from '../../../../src/small-match/model.ts'
++import { cos, sin } from '../../../../src/small-match/angles.ts'
++
++export { extra }
++function guarded(report,steer) {
++  const choose = legacy(r=>{ read=r })
++  let read, ended = false
++  return (v,i,s) => {
++    if (ended) return
++    const p = choose(v,i,s)
++    if (!p) { ended=true; report?.(read); return }
++    const request = steer(v,p,i)
++    const gap = recovery(v,request,i)
++    ended = gap > contactDistance
++    report?.({ ...read,gap,ordinaryGap:recovery(v,i,i),why:ended?'uncovered':'pass' })
++    if (!ended) return request
++  }
++}
++
++export const blind = report => guarded(report,(_v,p,i) => p.swing ? p : { ...p,facing:i.facing })
++
++// Keep the ordinary shoulder check during the provisional movement.
++// A new declaration starts on the real pass, never during receiving.
++export const provisional = report => {
++  const choose = blind(report)
++  let declared
++  return (v,i,s) => {
++    const p = choose(v,i,s)
++    if (!p) return
++    if (!p.swing) return { ...i, target:p.target }
++    declared ??= v.tick
++    return { ...p, chosenAt:declared }
++  }
++}
++
++export const brake = report => guarded(report, (v,p,i) => {
++  const { self,ball } = v
++  const speed = Math.hypot(ball.vx,ball.vy)
++  const nx = -ball.vy / speed, ny = ball.vx / speed
++  const lateral = (p.target.x-self.x)*nx + (p.target.y-self.y)*ny
++  const gap = (ball.x-self.x)*nx + (ball.y-self.y)*ny -
++    (OFFSET + contactDistance)*(cos(p.facing)*nx + sin(p.facing)*ny)
++  // Leave room to brake to a stationary plant after a full observation
++  // at the requested speed. v/HZ + v^2/(2a) cannot exceed the distance.
++  const a = running.acceleration
++  const cap = Math.sqrt((a/TICK_HZ)**2 + 2*a*Math.abs(gap)) - a/TICK_HZ
++  const change = Math.sign(lateral)*Math.min(Math.abs(lateral),cap*approachTime)-lateral
++  const target = {x:p.target.x+nx*change,y:p.target.y+ny*change}
++  return { ...p, facing:p.swing?p.facing:i.facing, target }
++})
+diff --git a/research/phase1/redirect/approach/native-check.mjs b/research/phase1/redirect/approach/native-check.mjs
+new file mode 100644
+index 0000000..163a3dd
+--- /dev/null
++++ b/research/phase1/redirect/approach/native-check.mjs
+@@ -0,0 +1,23 @@
++// Separate process. The untouched game has no tap or optional imports.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync } from 'node:fs'
++import { match, reference } from '../../../../src/eleven/match.ts'
++
++for (const path of process.argv.slice(2)) {
++  const {games} = JSON.parse(readFileSync(path))
++  for (const {seed,low,native} of games.slice(0,2)) {
++    const fixture = reference(seed)
++    if (low) Object.assign(fixture.teams[1].plan,{press:.35,line:-3})
++    const frames = [], events = [], posts = [], changes = []
++    for (const s of match(fixture,{seconds:32})) {
++      frames.push(s.frame)
++      events.push(...s.events)
++      posts.push(...s.frameHits??[])
++      changes.push(...s.changes)
++    }
++    const hash = createHash('sha256').update(JSON.stringify([frames,events,posts,changes])).digest('hex')
++    assert.equal(hash,native)
++    console.log(seed,low?'low':'reference',hash,'equal')
++  }
++}
+diff --git a/research/phase1/redirect/approach/panel.mjs b/research/phase1/redirect/approach/panel.mjs
+new file mode 100644
+index 0000000..3f6e97e
+--- /dev/null
++++ b/research/phase1/redirect/approach/panel.mjs
+@@ -0,0 +1,100 @@
++import assert from 'node:assert/strict'
++import { writeFileSync } from 'node:fs'
++import { against, branch, evaluate, feeds, legacy, opportunities } from './trial.mjs'
++import { withoutPower } from './diagnose.mjs'
++import { posture } from './probe.mjs'
++import { deliveries, digest, hz } from '../passage.mjs'
++import { samePass } from '../score.mjs'
++import { contactDistance } from '../../../../src/small-match/model.ts'
++
++// Store each native feed once. The absence of a key means all arms are
++// exactly the control by construction. A declined offer is replayed too.
++export const arms = ['stock','prior','new','empty']
++export const answer = (row, arm) => row[arm]?.result ?? row.stock.result
++const sum = list => list.filter(Boolean).length
++export const stats = rows => Object.fromEntries(arms.map(arm => {
++  const count = key => sum(rows.map(r=>answer(r,arm)[key]))
++  return [arm, { n:rows.length, changed:sum(rows.map(r=>r[arm]?.change)),
++    loads:sum(rows.map(r=>r[arm]?.change?.power)), received:count('received'),
++    dropped:sum(rows.map(r=>r.stock.result.received && !answer(r,arm).received)),
++    strike:count('strike'), redirect:count('redirect'), acted:count('acted'), keep:count('keep'),
++    loss:count('loss'), newLoss:sum(rows.map(r=>!r.stock.result.loss && answer(r,arm).loss)),
++    ours:count('ours'), continued:count('firstAction'), unknown:count('unknown') }]
++}))
++
++function one(base,feed,make) {
++  const stock = { result:evaluate(base,feed) }
++  const offers = opportunities(base,feed)
++  const row = { feed, stock, offers }
++  const key = offers[0]
++  if (!key) return row
++  const { actor,tick } = key
++  assert.deepEqual(opportunities(base,{...feed,from:'hidden',mate:undefined,team:1-feed.team}),offers)
++  const {view} = base.receives.get(tick + '/' + actor)
++  const shot = { actor,tick,team:view.self.team,ball:view.ball,body:view.self }
++  row.offer = shot
++  for (const [arm, choose] of Object.entries({prior:legacy,new:make,empty:withoutPower(make)})) {
++    const { change,result,reads,plan } = branch(base,feed,key,choose)
++    if (arm === 'prior') assert.ok(change)
++    else if (change) {
++      assert.equal(change.hash,row.prior.change.hash)
++      assert.equal(change.actor,actor)
++      assert.equal(change.aim,row.prior.change.aim)
++      assert.deepEqual(plan.ask.aim,row.prior.ask.aim)
++      assert.ok(change.peak <= contactDistance && change.delayed <= contactDistance)
++    }
++    if (arm === 'empty') {
++      assert.ok(!result.acted && !result.redirect && !result.strike && change?.power === undefined)
++      assert.deepEqual(change && plan.ask,row.new.change && {...row.new.ask,swing:0})
++    }
++    if (!change) assert.deepEqual(result,stock.result)
++    if (result.acted) assert.ok(result.received && result.redirect && result.firstAction &&
++      result.action.id === change.aim && change.power < result.firstAt && !result.loss)
++    row[arm] = { change,ask:plan?.ask,firstRead:reads[0],lastRead:reads.at(-1),result }
++  }
++  return row
++}
++
++function nativeRequests(base) {
++  let commands = 0, without = 0
++  for (const frame of base.frames.slice(0,25*hz)) {
++    if (frame.restart) continue
++    for (const [i,ask] of frame.intents.entries()) {
++      const prev = base.frames[frame.tick-1]?.intents[i]
++      if (ask.action!=='pass' || !ask.swing || (prev?.swing && samePass(ask,prev))) continue
++      commands++
++      const e = base.events.find(e=>e.c?.tick>=frame.tick && e.player===frame.players[i].id)
++      if (!e?.commanded || base.frames.slice(frame.tick,e.c.tick+1)
++        .some(f=>!f.intents[i].swing || !samePass(f.intents[i],ask))) without++
++    }
++  }
++  return {commands,without}
++}
++
++export function panel(seed, low, make) {
++  const base = against(seed,low)
++  const restarts = deliveries(base,25).filter(f=>f.restart).length
++  const rows = feeds(base).map(feed=>one(base,feed,make))
++  const events = base.events.map(({ c,commanded,...original })=>original)
++  const native = digest([base.frames,events,base.posts,base.changes])
++  return {seed,low,restarts,...nativeRequests(base),native,
++    hash:digest([base.frames,base.events,base.posts,base.changes]),rows}
++}
++
++if (import.meta.main) {
++  const [method,out,start,n,profile='both'] = process.argv.slice(2)
++  assert.ok(['late','cover'].includes(method) && ['both','low','reference'].includes(profile))
++  const make = method === 'late' ? posture(true) : (await import('./cover.ts')).cover
++  const games = []
++  for (let seed=+start; seed<+start + +n; seed++) {
++    for (const low of [false,true]) {
++      if (profile !== 'both' && low !== (profile === 'low')) continue
++      games.push(panel(seed,low,make))
++    }
++  }
++  for (const low of [false,true]) {
++    const rows = games.filter(g=>g.low===low).flatMap(g=>g.rows)
++    if (rows.length) console.log(low?'low':'reference',JSON.stringify(stats(rows)))
++  }
++  writeFileSync(out,JSON.stringify({method,games})+'\n',{flag:'wx'})
++}
+diff --git a/research/phase1/redirect/approach/pivots.mjs b/research/phase1/redirect/approach/pivots.mjs
+new file mode 100644
+index 0000000..18ed63e
+--- /dev/null
++++ b/research/phase1/redirect/approach/pivots.mjs
+@@ -0,0 +1,48 @@
++import { example, signals } from './diagnose.mjs'
++import { branch, legacy, prefix } from './trial.mjs'
++import { playerIntent } from '../passage.mjs'
++import { writeFileSync } from 'node:fs'
++import assert from 'node:assert/strict'
++
++// Replay the old approach to a particular decision. Change one request
++// for exactly six motor steps, then allow ordinary decisions on both paths.
++function splice(at,fields) {
++  return report => {
++    const decide = legacy(report)
++    return (v,i,s) => {
++      if (v.tick > at) return
++      const q = decide(v,i,s)
++      if (v.tick < at) return q
++      if (!fields.length) return
++      if (fields[0] === 'all') return q
++      const a = { ...i }
++      for (const field of fields) a[field] = q[field]
++      return a
++    }
++  }
++}
++
++const [dest,source] = process.argv.slice(2)
++const rows = []
++for (const [seed,tick,n] of [[9880407,99,3],[9880407,99,16],[9880613,93,3]]) {
++  const {base,feed,key} = example(source,seed,tick)
++  const at = key.tick+n-1
++  const a = branch(base,feed,key,splice(at,[]),true)
++  const ordinary = playerIntent(a.run.frames[at],key.actor)
++  const row = {seed,tick,n,at,key,ordinary,before:a.result,cases:{}}
++  for (const fields of [['all'],['facing'],['target'],['swing'],['target','facing'],['aim','reason','chosenAt','action']]) {
++    const b = branch(base,feed,key,splice(at,fields),true)
++    const hash = prefix(a.run,b.run,feed,at,key.actor)
++    assert.deepEqual(a.run.watches[at],b.run.watches[at])
++    const ask = playerIntent(b.run.frames[at],key.actor)
++    const motion = signals(a.run,b.run,{...key,tick:at},at+1)
++    const name = fields.join('+')
++    row.cases[name] = {hash,ask,first:motion.first,result:b.result}
++    if (name === 'all') row.motion = motion
++    if (!b.result.received && b.result.firstAt === at) row.impact = b.run.events[feed.i+1].c
++  }
++  const short = r => [r.received,r.first?.id,r.action?.id,r.loss,r.first?.at].join('/')
++  console.log(seed,tick,n,at,short(a.result),Object.entries(row.cases).map(([k,v])=>k+'='+short(v.result)).join(' '))
++  rows.push(row)
++}
++writeFileSync(dest,JSON.stringify(rows)+'\n',{flag:'wx'})
+diff --git a/research/phase1/redirect/approach/probe.mjs b/research/phase1/redirect/approach/probe.mjs
+new file mode 100644
+index 0000000..ff934e5
+--- /dev/null
++++ b/research/phase1/redirect/approach/probe.mjs
+@@ -0,0 +1,61 @@
++// Mechanism tests on inspected passages only. Each proposal starts with
++// the same ordinary decision and the same private offer.
++import assert from 'node:assert/strict'
++import { writeFileSync } from 'node:fs'
++import { branch, evaluate, legacy, opportunities } from './trial.mjs'
++import { example, inspected, withoutPower } from './diagnose.mjs'
++import { hz, named, playerIntent } from '../passage.mjs'
++
++export const posture = release => report => {
++  const select = legacy(report)
++  return (v,i,s) => {
++    const p = select(v,i,s)
++    return p && !(release && p.swing) ? { ...p, facing:i.facing } : p
++  }
++}
++
++export function trajectory(run, key, end, reads) {
++  const path = []
++  for (let t = key.tick; t <= end; t++) {
++    const { view, intent, swing } = run.watches[t]
++    const request = playerIntent(run.frames[t],key.actor)
++    const { self,ball } = view
++    const i = run.frames[t].players.findIndex(p => p.id === key.actor)
++    const boot = run.frames[t].boots[i]
++    const a = Math.atan2(ball.vy,ball.vx)
++    const across = p => (p.y-ball.y)*Math.cos(a)-(p.x-ball.x)*Math.sin(a)
++    const yaw = q => Math.atan2(Math.sin(q-a-Math.PI),Math.cos(q-a-Math.PI))
++    const target = named(request)
++    const r = { t,when:t/hz,step:6*t,saw:ball.age,root:across(self),boot:across(boot),
++      lateral:self.vy*Math.cos(a)-self.vx*Math.sin(a),current:yaw(self.facing),
++      usual:yaw(intent.facing),asked:yaw(request.facing),target:across(request.target),
++      original:intent.action,action:request.action,targetID:target,requested:request.swing,
++      residual:swing,plant:boot.plant,read:reads.find(r=>r.tick===t) }
++    path.push(r)
++  }
++  return path
++}
++
++if (import.meta.main) {
++  const [method,dest,source] = process.argv.slice(2)
++  const make = method === 'late' ? posture(true) : method === 'face' ? posture(false) :
++    (await import('./experiments.mjs'))[method]
++  const rows = []
++  for (const [seed,tick] of inspected) {
++    const { base,feed,prev } = example(source,seed,tick)
++    const [key] = opportunities(base,feed)
++    if (prev) assert.deepEqual(key,{actor:prev.mate,tick:prev.change})
++    const r = branch(base,feed,key,make,true)
++    const no = branch(base,feed,key,withoutPower(make))
++    assert.ok(!no.result.redirect && no.change?.power === undefined)
++    const end = Math.min(key.tick+20,r.result.firstAt ?? key.tick+20)
++    const path = trajectory(r.run,key,end,r.reads)
++    const { result, change } = r
++    console.log(seed,tick,key.actor,change?.tick,change?.power,change?.count,
++      result.first?.id,result.first?.action,result.action?.id,result.failure,
++      result.loss,'empty',no.result.first?.id,no.result.action?.id,no.result.loss)
++    rows.push({ seed,tick,method,key,control:evaluate(base,feed),result,change,path,
++      noPower:{ change:no.change,result:no.result } })
++  }
++  writeFileSync(dest,JSON.stringify(rows)+'\n',{flag:'wx'})
++}
+diff --git a/research/phase1/redirect/approach/recheck.mjs b/research/phase1/redirect/approach/recheck.mjs
+new file mode 100644
+index 0000000..fa6ee1d
+--- /dev/null
++++ b/research/phase1/redirect/approach/recheck.mjs
+@@ -0,0 +1,33 @@
++// Development only. Reboot every old game and require exact original-run
++// identity and offer. The prior and control numbers are already on disk.
++import assert from 'node:assert/strict'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { digest } from '../passage.mjs'
++import { against, branch, feeds, opportunities } from './trial.mjs'
++
++const [input,out,method='blind'] = process.argv.slice(2)
++const { games } = JSON.parse(readFileSync(input))
++const selected = (await import('./experiments.mjs'))[method]
++const rows = []
++for (const {seed,low,hash,rows:old} of games) {
++  const base = against(seed,low)
++  assert.equal(digest([base.frames,base.events,base.posts,base.changes]),hash)
++  assert.deepEqual(feeds(base),old.map(r=>r.feed))
++  for (const r of old) {
++    const {feed,offers} = r
++    assert.deepEqual(opportunities(base,feed),offers)
++    if (!offers.length) continue
++    const {result,change,reads,plan} = branch(base,feed,offers[0],selected)
++    if (change) assert.equal(change.hash,r.prior.change.hash)
++    const before = r.new.result
++    const row = { seed,low,feed,change,result,first:reads[0],last:reads.at(-1),ask:plan?.ask,reads }
++    rows.push(row)
++    if (result.acted || result.received!==before.received || result.loss!==before.loss ||
++      change?.why==='uncovered' || !change) {
++      console.log(seed,low?'low':'ref',feed.tick,'changed',change?.tick,'power',change?.power,
++        row.last?.why,row.last?.tick,'received',+before.received,+result.received,'loss',+before.loss,+result.loss,
++        'acted',+before.acted,+result.acted,'play',result.action?.id)
++    }
++  }
++}
++writeFileSync(out,JSON.stringify({method,rows})+'\n',{flag:'wx'})
+diff --git a/research/phase1/redirect/approach/report.mjs b/research/phase1/redirect/approach/report.mjs
+new file mode 100644
+index 0000000..4f0c1ca
+--- /dev/null
++++ b/research/phase1/redirect/approach/report.mjs
+@@ -0,0 +1,137 @@
++// All denominators derive from one record per original native feed.
++// Conditional views never filter a panel by the new receipt or success.
++import assert from 'node:assert/strict'
++import { readFileSync,writeFileSync } from 'node:fs'
++import { arms,answer,stats } from './panel.mjs'
++
++export function readGames(paths) {
++  const games = paths.flatMap(p=>{
++    const data = JSON.parse(readFileSync(p))
++    assert.equal(data.method,'cover')
++    return data.games
++  })
++  const keys = new Set(games.map(g=>g.seed+'/'+g.low))
++  assert.equal(keys.size,games.length)
++  for (const g of games) assert.ok(keys.has(g.seed+'/'+!g.low))
++  return games
++}
++export const relationship = r => !r.offer ? 'none' : r.offer.actor===r.feed.mate ? 'named' :
++  r.offer.team===r.feed.team ? 'otherTeamMate' : 'opponent'
++
++export function group(games) {
++  return games.flatMap(g=>g.rows.map(r=>({...r,seed:g.seed,low:g.low})))
++}
++const count = (rows,fn) => rows.filter(fn).length
++const distribution = values => Object.fromEntries([...new Set(values)].sort()
++  .map(v=>[v,values.filter(k=>k===v).length]))
++
++function detail(rows) {
++  const value = stats(rows)
++  for (const arm of arms) {
++    const changed = rows.filter(r=>r[arm]?.change)
++    const out = value[arm]
++    for (const key of ['strike','redirect','acted','keep','targetTeamPlay','afterReceipt','receiverActs',
++      'keeper','controlLost','opponentFirst','opponent','tie','whistle','original','same',
++      'labelled','wrongIntent','wrongAction','activeContact','firstAction','explicitReturn','residual',
++      'sameTick','lateNominee','lateFoot','actorTouched','validChoice','fired']) {
++      out[key] = count(rows,r=>answer(r,arm)[key])
++    }
++    for (const key of ['received','ours','firstAction','loss','acted','unknown','controlLost']) {
++      out[key+'Plus'] = count(rows,r=>!r.stock.result[key] && answer(r,arm)[key])
++      out[key+'Minus'] = count(rows,r=>r.stock.result[key] && !answer(r,arm)[key])
++    }
++    out.noFollow = count(rows,r=>answer(r,arm).received && !answer(r,arm).action)
++    out.changedNext = count(rows,r=>r.offer && answer(r,arm).action?.team===r.offer.team)
++    out.positiveMiss = count(changed,r=>r[arm].change.power && !answer(r,arm).activeContact)
++    out.cancelled = count(changed,r=>r[arm].change.cancelled)
++    out.afterLoad = count(changed,r=>r[arm].change.cancelled && r[arm].change.power)
++    out.duringWindDown = count(changed,r=>r[arm].change.remaining>0)
++    out.cancelLoss = count(changed,r=>r[arm].change.cancelled && !r.stock.result.loss && answer(r,arm).loss)
++    out.failures = distribution(changed.map(r=>r[arm].result.failure))
++    out.ends = distribution(changed.map(r=>r[arm].change.cancelled ? r[arm].change.why : 'firstFoot'))
++  }
++  return value
++}
++
++export function report(games) {
++  const rows = group(games)
++  const summary = {}
++  for (const side of ['reference','low','both']) {
++    const matches = games.filter(g=>side==='both'||g.low===(side==='low'))
++    const sample = group(matches)
++    const all = detail(sample)
++    const subsets = {
++      offered:r=>r.offer, active:r=>r.new?.change, priorPositive:r=>r.prior?.change?.power,
++      newPositive:r=>r.new?.change?.power, received:r=>r.stock.result.received, band:r=>r.stock.result.band,
++      named:r=>relationship(r)==='named', otherTeamMate:r=>relationship(r)==='otherTeamMate',
++      opponent:r=>relationship(r)==='opponent', home:r=>r.feed.team===0, away:r=>r.feed.team===1
++    }
++    const sub = Object.fromEntries(Object.entries(subsets).map(([key,take])=>[key,stats(sample.filter(take))]))
++    const saved = count(sample,r=>r.stock.result.received && !answer(r,'prior').received && answer(r,'new').received)
++    const droppedVsPrior = count(sample,r=>r.stock.result.received && answer(r,'prior').received && !answer(r,'new').received)
++    const add = k=>matches.reduce((n,g)=>n+g[k],0)
++    const attempts = sample.filter(r=>r.offer)
++    const declined = distribution(attempts.filter(r=>!r.new.change).map(r=>r.new.lastRead.why))
++    const old = all.prior, p = all.new, normal = all.stock
++    const coverage = old.loads>0 && 2*p.loads>=old.loads && p.strike>0
++    const originalSafety = p.received>=normal.received && p.loss<=normal.loss
++    const safety = originalSafety && !p.dropped && !p.newLoss && p.continued>=normal.continued
++    summary[side] = { games:matches.length, restarts:add('restarts'), commands:add('commands'), without:add('without'),
++      unpowered:count(sample,r=>!r.feed.powered), unnamed:count(sample,r=>!r.feed.mate),
++      competing:count(sample,r=>r.offers.length>1),saved,droppedVsPrior,coverage,originalSafety,safety,
++      pass:safety && coverage && p.acted>normal.acted, declined,all,sub }
++  }
++  const {reference,low,both} = summary
++  const opponents = [reference,low]
++  const p = both.all.new, prior = both.all.prior
++  const stop = []
++  if (!p.strike) stop.push('no moving strike')
++  if (opponents.some(({all})=>all.prior.loads>=4 && 2*all.new.loads<all.prior.loads)) stop.push('coverage')
++  if (!p.acted && !both.saved) stop.push('neither target play nor saved receipt')
++  if (opponents.every(({all})=>all.new.newLoss>=all.prior.newLoss && all.new.dropped>=all.prior.dropped &&
++      all.new.acted<=all.prior.acted) &&
++      (p.newLoss>prior.newLoss || p.dropped>prior.dropped || p.acted<prior.acted)) stop.push('dominated')
++  assert.equal(both.all.empty.strike,0)
++  assert.equal(both.all.empty.loads,0)
++  assert.equal(both.all.stock.n,rows.length)
++  return { starts:games.length/2, stop, qualifies:opponents.every(s=>s.pass),summary }
++}
++
++export function identity(r) {
++  return [r.seed,r.low?'low':'reference',r.feed.tick,r.feed.from,r.feed.mate,r.offer?.actor,relationship(r)]
++}
++function csv(rows) {
++  const keys = ['seed','opposition','releaseTick','from','nominee','actor','relationship','arm',
++    'offer','change','passChoice','recipient','power','finalTick','withdrawn','endReason','remaining',
++    'received','first','step','fraction','firstActionLabel','incident','exit','angle','chord','distance',
++    'strike','redirect','heldOrPlayed','targetPlayed','control','play','by','at','opponent','opponentAt',
++    'continued','loss','newLoss','drop','outcome','unknown','prefix']
++  const lines = [keys.join(',')]
++  for (const r of rows) for (const arm of arms) {
++    const a = answer(r,arm), c = r[arm]?.change
++    const row = [...identity(r),arm,r.offer?.tick,c?.tick,c?.chosen,c?.aim,c?.power,c?.lastActive,c?.cancelled,
++      c?.why??r[arm]?.lastRead?.why,c?.remaining,a.received,a.first?.id,a.firstStep,a.firstFraction,
++      a.firstCommand,a.incident,a.exit,a.angle,a.chord,a.metres,a.strike,a.redirect,a.keep,a.acted,
++      a.control?.id,a.action?.action,a.action?.id,a.action?.at,a.opponent?.id,a.opponent?.at,a.firstAction,
++      a.loss,!r.stock.result.loss&&a.loss,r.stock.result.received&&!a.received,a.failure,a.unknown,c?.hash]
++    assert.equal(keys.length,row.length)
++    assert.ok(!row.some(v=>String(v).includes(',')))
++    lines.push(row.join(','))
++  }
++  return lines.join('\n')+'\n'
++}
++
++if (import.meta.main) {
++  const [dest,...paths] = process.argv.slice(2)
++  const games = readGames(paths)
++  const {starts,stop,qualifies,summary} = report(games)
++  writeFileSync(dest+'.json',JSON.stringify({starts,stop,qualifies,summary},null,2)+'\n',{flag:'wx'})
++  writeFileSync(dest+'.csv',csv(group(games)),{flag:'wx'})
++  console.log({starts,stop,qualifies})
++  for (const [k,s] of Object.entries(summary)) {
++    console.log(k,'rescued',s.saved,'coverage',s.coverage,'safety',s.originalSafety,s.safety)
++    console.log('arm n changes loads received dropped moving redirects targetActions losses newLosses continued unknown')
++    for (const [arm,a] of Object.entries(s.all)) console.log(arm,a.n,a.changed,a.loads,a.received,
++      a.dropped,a.strike,a.redirect,a.acted,a.loss,a.newLoss,a.continued,a.unknown)
++  }
++}
+diff --git a/research/phase1/redirect/approach/trial.mjs b/research/phase1/redirect/approach/trial.mjs
+new file mode 100644
+index 0000000..a084de6
+--- /dev/null
++++ b/research/phase1/redirect/approach/trial.mjs
+@@ -0,0 +1,160 @@
++// Paired research harness. No feed metadata enters either private decision.
++import assert from 'node:assert/strict'
++import { deliveries, digest, hit, hz, named, onBall, play, playerIntent, stop } from '../passage.mjs'
++import { label, samePass, score } from '../score.mjs'
++import { prepare } from '../prepare.ts'
++import { copyIntent } from '../../../../src/small-match/model.ts'
++
++export const legacy = report => prepare({ offside: true, mode: 'load', report })
++export const against = (seed, low = false, until = 25, id) =>
++  play({ seed, low, size: 11, seconds: until + 7 }, undefined, id)
++export const feeds = base => deliveries(base, base.game.seconds - 7).filter(f => !f.restart)
++export const firstFoot = (run, feed) => run.events.slice(feed.i + 1).find(e => hit(e) || stop(e))
++
++// Shadow every outfield player's own receipt. Assignment is to the first
++// private offer in the window, without using the passer's reason or side.
++// The event boundary only partitions the evaluator's sample of native feeds.
++export function opportunities(base, f) {
++  const first = firstFoot(base, f)
++  const end = Math.min(Math.floor((f.at + 3) * hz), first?.c?.tick ?? (first ? Math.ceil(first.time * hz) - 1 : Infinity))
++  const offers = []
++  for (const { view, intent, swing } of base.receives.values()) {
++    if (view.tick <= f.tick || view.tick > end) continue
++    if (offers.length && offers[0].tick < view.tick) break
++    const ask = legacy()(view, intent, swing)
++    if (ask) offers.push({ tick: view.tick, actor: view.self.id })
++  }
++  return offers.sort((a,b) => a.actor < b.actor ? -1 : a.actor > b.actor ? 1 : 0)
++}
++
++function slice(run, tick) {
++  return digest([run.frames.slice(0, tick), run.events.filter(e => (e.c?.tick ?? e.time * hz) < tick),
++    run.changes.filter(c => c.tick <= tick), run.posts.filter(e => e.time < tick / hz)])
++}
++export function prefix(base, run, f, t, id) {
++  const expected = base.frames[t], actual = run.frames[t]
++  const index = actual.players.findIndex(p => p.id === id)
++  assert.ok(index >= 0)
++  assert.deepEqual(run.events[f.i],base.events[f.i])
++  assert.deepEqual({ ...actual, intents: actual.intents.with(index, expected.intents[index]) }, expected)
++  const key = slice(base, t)
++  assert.equal(slice(run,t),key)
++  return key
++}
++
++// Score two different things. An original pass to the nominated player
++// may be lost even when a different foot got there sooner. The original
++// strict impulse/chord test is reused. Every later count uses one clock.
++export function evaluate(run, f, plan) {
++  const end = f.at + 7
++  assert.ok(run.frames.at(-1).tick / hz >= end - 1e-10)
++  const strict = score(run, f, plan?.declaration ?? plan?.ask)
++  const b = firstFoot(run, f)
++  const begin = strict.received ? run.events.indexOf(b) + 1 : f.i + 1
++  const events = run.events.slice(begin).filter(e => e.time <= end)
++  const dead = events.findIndex(stop)
++  const live = dead < 0 ? events : events.slice(0,dead)
++  const play = live.find(onBall), opponent = live.find(e => e.team !== f.team && onBall(e))
++  const control = live.find(e => e.kind === 'control')
++  const next = live.find(hit)
++  const tie = play && live.some(e => e !== play && hit(e) && e.time === play.time)
++  const ours = !!(play && !tie && play.team === f.team)
++  const held = control?.team === f.team && (!play || control.time <= play.time)
++  const actor = plan?.actor
++  const attributable = !plan || plan.declaration && actor === f.mate && plan.power === strict.begin &&
++    plan.chosen === b?.c?.request.chosenAt && named(plan.declaration) === strict.target
++  const strike = !!(strict.firstTime && attributable)
++  const redirect = strike && strict.redirected
++  const acted = !!(redirect && ours && play.player === strict.target &&
++    !live.some(e => e.time < play.time && (hit(e) || e.kind === 'control') && e.player !== strict.target))
++  const keep = !!(redirect && (acted || held && control.player === strict.target))
++  const received = strict.received
++  const contact = b && b.time <= end ? b : undefined
++  const wrongAction = !!(received && b.kind === 'strike' && (!b.commanded || b.action !== 'pass'))
++  const fired = !!(received && b.action === 'pass' && b.c.request.swing > 0)
++  const immediate = !!(contact && hit(contact) && contact.time - f.at <= 3)
++  const afterFirst = immediate ? run.events.slice(run.events.indexOf(contact)+1)
++    .find(e => e.time <= end && (stop(e) || onBall(e))) : undefined
++  const same = !!(plan?.declaration && immediate && contact.player === actor &&
++    samePass(contact.c.request,plan.declaration))
++  const original = received && b.action === 'receive'
++  const activeContact = !!(same && b.commanded && b.c.prepared)
++  const firstAction = !!(received && ours && live.every(e => e.time >= play.time ||
++    (e.kind !== 'control' && !hit(e)) || e.team === f.team))
++  const wrongIntent = !!(plan && immediate && contact.player === actor && contact.kind === 'strike' && !activeContact)
++  const active = !!(plan && immediate && contact.player === actor && b.c.tick >= plan.tick)
++  const residual = !!(active && contact.c.swing > 0 && !contact.c.request.swing)
++  const labelled = !!(same && !activeContact)
++  const loss = strict.loss7
++  const failure = !received ? 'miss' : acted ? 'targetPlay' : redirect ? 'noTargetPlay' :
++    strike ? strict.returned ? 'return' : strict.directed ? 'angle' : 'wrongFoot' :
++    wrongAction ? 'wrongAction' : fired ? b.kind !== 'strike' ? 'glance' : 'weakOrLate' :
++    plan ? 'withdrawn' : 'ordinary'
++  return { received, band: !!strict.band, strike, redirect, acted, keep, loss, ours,
++    firstAction, afterReceipt: received && ours, receiverActs: firstAction && play.player === f.mate,
++    original, same, activeContact, wrongIntent, labelled, returned: !!strict.returned,
++    targetTeamPlay: redirect && ours, keeper: !!held, unknown: !play && dead < 0, tie: !!tie,
++    controlLost: !!control && control.team !== f.team, control: label(control), action: label(play),
++    opponent: label(opponent), whistle: dead >= 0 ? label(events[dead]) : undefined,
++    first: label(contact), next: label(next), firstAt: contact?.c?.tick, failure, wrongAction, fired,
++    incident: strict.incident, exit: strict.exit, angle: strict.angle, chord: strict.chord, metres: strict.to,
++    footSpeed: strict.swing, explicitReturn: !!strict.returnPass, firstCommand: contact?.c?.request.action,
++    firstPower: contact?.c?.request.swing, achieved:contact?.c?.swing, prepared: !!contact?.c?.prepared,
++    contactChoice:contact?.c?.request.chosenAt, contactAim:contact?.c && named(contact.c.request),
++    residual, sameTick:!!(same && plan.power===contact.c.tick),
++    afterFirst:afterFirst && onBall(afterFirst) ? label(afterFirst) : undefined,
++    validChoice: !!strict.fresh, start:strict.begin, delay:play && play.time - f.at, run:strict.run,
++    firstStep:contact?.c?.step, firstFraction:contact?.c?.fraction,
++    immediate, lateFoot: !!(contact && hit(contact) && !immediate),
++    lateNominee: !!(contact && hit(contact) && !immediate && contact.player === f.mate),
++    actorTouched: !!(immediate && actor && contact.player === actor),
++    opponentFirst: !!(immediate && contact.team !== f.team) }
++}
++
++// Recompute the private choice. A decline on this offer ends this one fork.
++// Never inject the shadow's plan or reactivate after an interruption.
++export function branch(base, f, key, make, witness = false) {
++  if (!key) return { result: evaluate(base,f), run: base }
++  const { actor, tick } = key
++  const reads = []
++  const choose = make(r => reads.push(r))
++  let plan, done = false, count = 0
++  const invoke = (v, normal, power) => {
++    if (done || v.self.id !== actor || v.tick < tick) return
++    if (!plan && normal.action !== 'receive') { done = true; return }
++    const ask = choose(v,normal,power)
++    if (!plan) {
++      assert.deepEqual({ view:v, intent:normal, swing:power }, base.receives.get(v.tick + '/' + actor))
++      if (!ask) { done = true; return }
++      plan = { actor, tick:v.tick, ask }
++    }
++    if (!ask) { done = true; return }
++    if (ask.action === 'pass' && !plan.declaration) {
++      plan.chosen = v.tick
++      plan.declaration = ask
++    }
++    if (ask.swing > 0) plan.power ??= v.tick
++    count++
++    return ask
++  }
++  const seconds = Math.ceil((f.at + 7) * hz) / hz
++  const run = play({ ...base.game, seconds }, invoke, witness ? actor : undefined)
++  if (!plan) {
++    assert.equal(slice(run,run.frames.length - 1),slice(base,run.frames.length - 1))
++    assert.deepEqual(run.frames.at(-1),base.frames[run.frames.length - 1])
++    return { result: evaluate(run,f), run, reads }
++  }
++  const hash = prefix(base,run,f,plan.tick,actor)
++  assert.deepEqual(playerIntent(run.frames[plan.tick],actor),copyIntent(plan.ask))
++  if (plan.declaration) assert.deepEqual(playerIntent(run.frames[plan.chosen],actor),copyIntent(plan.declaration))
++  const answer = evaluate(run,f,plan)
++  const lastActive = plan.tick + count - 1
++  const cancelled = answer.firstAt === undefined || lastActive < answer.firstAt
++  const pulls = cancelled && lastActive + 1 < run.frames.length ? run.frames[lastActive+1] : undefined
++  const remaining = pulls?.boots[pulls.players.findIndex(p=>p.id===actor)].swing
++  const maxGap = k => Math.max(0,...reads.filter(r=>r.why==='pass').map(r=>r[k]??0))
++  return { result: answer, run, reads, plan, change: { hash, actor, tick:plan.tick, power:plan.power,
++    chosen:plan.chosen, aim:plan.declaration && named(plan.declaration), count,
++    lastActive,cancelled,remaining,peak:maxGap('gap'),delayed:maxGap('later'),
++    why:reads.at(-1)?.why, last:reads.at(-1)?.tick } }
++}
+diff --git a/research/phase1/redirect/approach/witness.mjs b/research/phase1/redirect/approach/witness.mjs
+new file mode 100644
+index 0000000..c37b174
+--- /dev/null
++++ b/research/phase1/redirect/approach/witness.mjs
+@@ -0,0 +1,112 @@
++// Recompute a small player decision log and the exact contacts, not a film.
++import assert from 'node:assert/strict'
++import { writeFileSync,readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { against,branch,evaluate,feeds,firstFoot,legacy,opportunities } from './trial.mjs'
++import { group,readGames } from './report.mjs'
++import { cover } from './cover.ts'
++import { signals,withoutPower } from './diagnose.mjs'
++import { digest,hz,playerIntent,stepRate } from '../passage.mjs'
++
++const [out,...paths] = process.argv.slice(2)
++const rows = group(readGames(paths)).sort((a,b)=>a.seed-b.seed || +a.low - +b.low || a.feed.at-b.feed.at)
++const changed = rows.filter(r=>r.new?.change)
++const losses = changed.filter(r=>!r.stock.result.loss && r.new.result.loss)
++const fresh = changed.find(r=>!r.stock.result.acted && r.new.result.acted)
++const cases = {
++  gain:fresh ?? {seed:9880407,low:false,feed:{tick:99},inspected:true},
++  loss:losses.find(r=>r.stock.result.received && !r.new.result.received) ?? losses[0],
++  foregone:changed.find(r=>r.prior.result.acted && !r.new.result.acted),
++  protected:changed.find(r=>r.stock.result.received && !r.prior.result.received && r.new.result.received)
++}
++const plain = value => JSON.parse(JSON.stringify(value))
++const save = (name,item) => writeFileSync(join(out,name+'.json'),JSON.stringify(item)+'\n',{flag:'wx'})
++
++function observation(run,key,id,feed,reads) {
++  const end = Math.min(firstFoot(run,feed)?.c?.tick ?? Infinity,Math.floor((feed.at+3)*hz))
++  const steps = []
++  for (let t=key.tick; t<=end; t++) {
++    const {view,intent,swing} = run.watches[t]
++    const frame = run.frames[t], index = frame.players.findIndex(p=>p.id===key.actor)
++    const {x,y,facing,vx,vy} = frame.players[index]
++    const {x:bx,y:by,swing:achieved,plant} = frame.boots[index]
++    const mate = view.others.find(p=>p.id===id)
++    const request = playerIntent(frame,key.actor)
++    steps.push([t,x,y,vx,vy,facing,bx,by,plant,achieved,swing,view.gaze,view.ball?.age,
++      mate?.age,intent.action,request.action,request.chosenAt,request.target.x,request.target.y,
++      request.facing,request.swing,reads.find(r=>r.tick===t)?.why])
++  }
++  return steps
++}
++
++const index = {}
++for (const [name,r] of Object.entries(cases)) {
++  if (!r) continue
++  const {seed,low} = r
++  const preliminary = r.inspected ? {actor:'away-6',tick:112} : r.offers[0]
++  const base = against(seed,low,25,preliminary.actor)
++  const feed = feeds(base).find(f=>f.tick===r.feed.tick)
++  const [key] = opportunities(base,feed)
++  assert.deepEqual(key,preliminary)
++  if (!r.inspected) assert.deepEqual(plain(feed),r.feed)
++  const stock = {run:base,result:evaluate(base,feed),reads:[]}
++  const prior = branch(base,feed,key,legacy,true)
++  const revised = branch(base,feed,key,cover,true)
++  const empty = branch(base,feed,key,withoutPower(cover),true)
++  const outlet = prior.change.aim
++  const fork = {stock,prior,new:revised,empty}
++  for (const [arm,b] of Object.entries(fork)) {
++    if (b.change) assert.equal(b.change.hash,prior.change.hash)
++    if (!r.inspected) {
++      assert.deepEqual(plain(b.result),r[arm].result)
++      assert.deepEqual(plain(b.change??null),r[arm].change??null)
++    }
++  }
++  if (r.inspected) {
++    const dev = JSON.parse(readFileSync(join(out,'inspect-extra.json'))).rows
++    const q = dev.find(p=>p.seed===seed && p.low===low && p.feed.tick===feed.tick)
++    assert.equal(revised.change.hash,q.change.hash)
++    for (const k of ['first','next','action','acted','angle','chord','incident','exit','loss'])
++      assert.deepEqual(plain(revised.result[k]),q.result[k])
++  }
++  if (name==='gain') assert.ok(revised.result.acted && !stock.result.acted)
++  if (name==='loss') assert.ok(!stock.result.loss && revised.result.loss)
++  assert.ok(!empty.result.acted && !empty.result.strike)
++  const roles = base.frames[0].players.map(p=>{
++    const {name,duty} = base.roles[p.team].find(t=>t.number===p.number)
++    return {id:p.id,team:p.team,number:p.number,name,duty}
++  })
++  const branches = {}, short = {}
++  for (const [arm,b] of Object.entries(fork)) {
++    const {run,change,result,reads} = b
++    const events = run.events.slice(feed.i).filter(e=>e.time<=feed.at+7)
++    for (const e of events) if (e.c) {
++      assert.equal(e.time,(e.c.step+e.c.fraction)/stepRate)
++      assert.equal(e.c.step,e.c.tick*stepRate/hz+e.c.substep)
++      assert.equal(e.c.request.action,e.action)
++    }
++    const pivot = run.watches[key.tick]
++    assert.deepEqual(pivot,base.watches[key.tick])
++    const approach = observation(run,key,outlet,feed,reads)
++    const first = firstFoot(run,feed)
++    const separation = change && signals(base,run,key,key.tick+1).first
++    branches[arm] = {change,request:b.plan?.ask,separation,approach,reads,events,result}
++    short[arm] = {tick:change?.tick,chosen:change?.chosen,power:change?.power,
++      end:change?.lastActive,cancel:change?.cancelled,arrival:first?.player,step:first?.c?.step,
++      substep:first?.c?.substep,fraction:first?.c?.fraction,time:first?.time,kind:first?.kind,
++      command:first?.action,next:result.action,credited:result.acted,loss:result.loss}
++  }
++  const cohort = r.inspected?'inspected development':'locked fresh pilot'
++  const path = name+'-replay'
++  const data = {name,cohort,base:'fa0d8af952a83b95c6d4e3617247448be6d6aa90',seed,low,feed,
++    key,outlet,roles,hz,stepRate,prefix:prior.change.hash,privateAtChange:base.watches[key.tick],
++    approachColumns:['tick','x','y','vx','vy','facing','bootX','bootY','plant','bootSwing',
++      'residual','gaze','ballAge','outletAge','ordinary','request','chosenAt','targetX','targetY',
++      'heading','requestedSwing','decision'],branches}
++  save(path,data)
++  index[name] = {cohort,seed,low,release:feed.tick,from:feed.from,nominee:feed.mate,key,outlet,
++    file:path+'.json',digest:digest(data),branches:short}
++  console.log(name,cohort,seed,feed.tick,key.actor,prior.change.aim,
++    ...Object.values(short).map(v=>[v.step,v.arrival,v.next?.id,v.credited,v.loss].join('/')))
++}
++save('replays',index)

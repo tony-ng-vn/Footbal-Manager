@@ -1,0 +1,78 @@
+{
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "generatedUTC": "2026-12-22T08:31:11.519258+00:00",
+  "verifiedInputs": {
+    "reference": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "solver": "e6858459909888bc95b58fde99b18157a691ee59f85600ea40f34224a9290afb",
+    "caller": "6275e44e9d6f15eb8057994eeb31e9de087328aeb04367ebc4db0d25e7f230ca",
+    "both": "1f9dee4e3a3c5d732a3065b722328f6dcb90566139fa2eba61bae329d842e1a9",
+    "incremental": "6275e44e9d6f15eb8057994eeb31e9de087328aeb04367ebc4db0d25e7f230ca"
+  },
+  "solver": {
+    "sha256": "9a28ff7fd29a57ce49bb21e09f078a3a7c4340b2daf62bb1d9e47b178608e9ed",
+    "bytes": 18098,
+    "from": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+    "check": true,
+    "applyReverse": true,
+    "files": {
+      "src/small-match/rules/compression.ts": "4a5a2ce7cbd8f8f4f45a4ad47e6ab95639664ecbd97f1adbe0f44751805fbe87",
+      "src/small-match/rules/pressure.ts": "fe28e381c6b6ceb00c3f3295a35da320513bc5f5548b97846e4890ca0d3ae14d",
+      "tests/compression.test.ts": "d03abf70550d5f3b196f8bf3b58926334ac3f1f73b54a95551492871a148c24a",
+      "tests/pressure.test.ts": "252f10cc8f015d7882193137f8ffb130c36d941b05a8cd897a35925f904dd6fc",
+      "src/small-match/rules/frame.ts": "748f701a50403273053c1f9bad1488607769376c26e4d35cd4a758a1c87dd693",
+      "src/small-match/rules/contact.ts": "d0062f59baba6ac1fe9143067cff66da7846cd2118a37851f25b503328cb5128"
+    }
+  },
+  "full": {
+    "sha256": "2fae8736f28a48b1692120b1f0c9f2f67228480394f589c2a895d001ba8f63c7",
+    "bytes": 61613,
+    "from": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+    "check": true,
+    "applyReverse": true,
+    "files": {
+      "src/small-match/rules/compression.ts": "4a5a2ce7cbd8f8f4f45a4ad47e6ab95639664ecbd97f1adbe0f44751805fbe87",
+      "src/small-match/rules/contact.ts": "22ea9c39af68368228e207bb130037f715aecfb8e8e7e6ef6008035a22337d01",
+      "src/small-match/rules/frame.ts": "1b1605e7a57c643900c4529a670fc4202503c8571ad413883eb18975926448fa",
+      "src/small-match/rules/pressure.ts": "fe28e381c6b6ceb00c3f3295a35da320513bc5f5548b97846e4890ca0d3ae14d",
+      "src/small-match/rules/support.ts": "d975771e7d86145ff387db201302bc1881431f9989c7939cdb52713aae524eef",
+      "tests/compression.test.ts": "d03abf70550d5f3b196f8bf3b58926334ac3f1f73b54a95551492871a148c24a",
+      "tests/persistent.test.ts": "2fb778ddfafa355c296ccb100350a656bc1eabc21de27bddf00699fac6e56bbf",
+      "tests/pressure.test.ts": "252f10cc8f015d7882193137f8ffb130c36d941b05a8cd897a35925f904dd6fc",
+      "tests/support-reentry.test.ts": "e3f2608b7e23fbfd0e90e3d872f18d1772acbcccb49a3360632507254fac6ef7"
+    }
+  },
+  "after-both": {
+    "sha256": "8b794aa30f071c2606dc08a68e9cc83a244d9091e691feba1b81904c3eab6067",
+    "bytes": 50395,
+    "from": "1f9dee4e3a3c5d732a3065b722328f6dcb90566139fa2eba61bae329d842e1a9",
+    "check": true,
+    "applyReverse": true,
+    "files": {
+      "src/small-match/rules/compression.ts": "4a5a2ce7cbd8f8f4f45a4ad47e6ab95639664ecbd97f1adbe0f44751805fbe87",
+      "src/small-match/rules/contact.ts": "22ea9c39af68368228e207bb130037f715aecfb8e8e7e6ef6008035a22337d01",
+      "src/small-match/rules/frame.ts": "1b1605e7a57c643900c4529a670fc4202503c8571ad413883eb18975926448fa",
+      "src/small-match/rules/pressure.ts": "fe28e381c6b6ceb00c3f3295a35da320513bc5f5548b97846e4890ca0d3ae14d",
+      "src/small-match/rules/support.ts": "d975771e7d86145ff387db201302bc1881431f9989c7939cdb52713aae524eef",
+      "tests/compression.test.ts": "d03abf70550d5f3b196f8bf3b58926334ac3f1f73b54a95551492871a148c24a",
+      "tests/persistent.test.ts": "2fb778ddfafa355c296ccb100350a656bc1eabc21de27bddf00699fac6e56bbf",
+      "tests/pressure.test.ts": "252f10cc8f015d7882193137f8ffb130c36d941b05a8cd897a35925f904dd6fc",
+      "tests/support-reentry.test.ts": "e3f2608b7e23fbfd0e90e3d872f18d1772acbcccb49a3360632507254fac6ef7"
+    }
+  },
+  "guards": [
+    "let elapsed = 0, impacts = 0",
+    "if (++impacts > 24) throw new Error('Frame contact did not converge within the physics step')",
+    "if (++impacts > 24) throw new Error('Boot contact did not converge within the physics step')"
+  ],
+  "sources": {
+    "pairs.mjs": "952ba82010e275eaf45def4e918d6eedd0e284a072f72be69bdb8ee1e296c9a7",
+    "cases.mjs": "09a6d3c4eedc628e7f17f793d118d4af5038401bfd4b7319eef5216afc1d8e20",
+    "PROTOCOL.md": "194648dc25b4108125b4aa2fe0d4cb6e5133dd5b945f18ffbc3ac9c108978523",
+    "witnesses.json": "97762ce15f89b4a4db59c765fd760d25525e8a84406f8f0eaf7b1754c3774da3",
+    "pinch-ideal.json": "fd2afd9f813fb9073c04820633149e54c3a056bdff3f96ae6127072e78a47b5f",
+    "lab.mjs": "e90f2329554eef0e278d8626faba8a094d0ab9f990319a5b573bd3af33c634c1",
+    "trace.mjs": "70054d0471832d71f3ee00a09769ff5ed64627ae6f94f4dc80a8b268dcb82cd9",
+    "stress.mjs": "0e5dec71040aa21ab7a5d03763c9a1430533d723e0ee6c540518b3fd04b7515c",
+    "angles.mjs": "1660db28911f7f324c7edf67bf15e8f8d20603432a8b9eec8c979920a21c2fcc"
+  }
+}

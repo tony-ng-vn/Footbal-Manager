@@ -1,0 +1,6098 @@
+{
+  "group": "diagnostic",
+  "method": "memory",
+  "seeds": [
+    9859100,
+    9859101,
+    9859102,
+    9859103,
+    9859104,
+    9859105,
+    9859106,
+    9859107,
+    9859108,
+    9859109,
+    9859110,
+    9859111,
+    9859112,
+    9859113,
+    9859114,
+    9859115,
+    9859116,
+    9859117,
+    9859118,
+    9859119,
+    9859120,
+    9859121,
+    9859122,
+    9859123,
+    9859124,
+    9859125,
+    9859126,
+    9859127,
+    9859128,
+    9859129,
+    9859130,
+    9859131
+  ],
+  "controlled": {
+    "clean": {
+      "n": 32,
+      "meanM": 0.0041199124352537765,
+      "byTickM": [
+        0.004323302432159157,
+        0.004112254047068303,
+        0.0039241808265338685
+      ],
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "noise": {
+      "n": 32,
+      "meanM": 0.06180892280512729,
+      "byTickM": [
+        0.16898239863190664,
+        0.01252018895694143,
+        0.0039241808265338685
+      ],
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "turn": {
+      "n": 32,
+      "meanM": 0.29478234273870196,
+      "byTickM": [
+        0.8371091575902847,
+        0.02357394959087027,
+        0.023663921034950637
+      ],
+      "delayMs": 50,
+      "missed": 0,
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          0,
+          2.453202843107283,
+          2.4532028431072836
+        ]
+      }
+    },
+    "noiseGap": {
+      "n": 32,
+      "meanM": 0.11975991257498063,
+      "byTickM": [
+        0.16898239863190664,
+        0.16951088878739354,
+        0.020786450305641607
+      ],
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "turnGap": {
+      "n": 32,
+      "meanM": 0.6232682629667288,
+      "byTickM": [
+        0.8371091575902847,
+        1.004500803876272,
+        0.02819482743362901
+      ],
+      "delayMs": 100,
+      "missed": 0,
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          0,
+          0,
+          2.4532028431072836
+        ]
+      }
+    },
+    "noiseChallenge": {
+      "n": 32,
+      "meanM": 0.33317753733308925,
+      "byTickM": [
+        0.9830882422157925,
+        0.01252018895694143,
+        0.0039241808265338685
+      ],
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          2.453202843107283,
+          0,
+          0
+        ]
+      }
+    },
+    "turnChallenge": {
+      "n": 32,
+      "meanM": 0.02357596257491881,
+      "byTickM": [
+        0.023490017098935508,
+        0.02357394959087027,
+        0.023663921034950637
+      ],
+      "delayMs": 0,
+      "missed": 0,
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          2.453202843107283,
+          2.453202843107283,
+          2.4532028431072836
+        ]
+      }
+    },
+    "noiseHidden": {
+      "n": 32,
+      "meanM": 0.33317753733308925,
+      "byTickM": [
+        0.9830882422157925,
+        0.01252018895694143,
+        0.0039241808265338685
+      ],
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          2.453202843107283,
+          0,
+          0
+        ]
+      }
+    },
+    "turnHidden": {
+      "n": 32,
+      "meanM": 0.02357596257491881,
+      "byTickM": [
+        0.023490017098935508,
+        0.02357394959087027,
+        0.023663921034950637
+      ],
+      "delayMs": 0,
+      "missed": 0,
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          2.453202843107283,
+          2.453202843107283,
+          2.4532028431072836
+        ]
+      }
+    },
+    "weak": {
+      "n": 32,
+      "meanM": 0.10889462631064463,
+      "byTickM": [
+        0.1756192183220925,
+        0.14714047978330752,
+        0.0039241808265338685
+      ],
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.03,
+        "vy": [
+          0.6,
+          0.6,
+          0
+        ]
+      }
+    },
+    "repeat": {
+      "n": 32,
+      "meanM": 0.11906009231147548,
+      "byTickM": [
+        0.16898239863190664,
+        0.16743975881936538,
+        0.020758119483154314
+      ],
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "original": {
+    "clean": {
+      "n": 32,
+      "meanM": 0.0041199124352537765,
+      "byTickM": [
+        0.004323302432159157,
+        0.004112254047068303,
+        0.0039241808265338685
+      ],
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "noise": {
+      "n": 32,
+      "meanM": 0.6008612070687037,
+      "byTickM": [
+        0.9830882422157925,
+        0.8155711981637849,
+        0.0039241808265338685
+      ],
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          2.453202843107283,
+          -2.453202843107283,
+          0
+        ]
+      }
+    },
+    "turn": {
+      "n": 32,
+      "meanM": 0.02357596257491881,
+      "byTickM": [
+        0.023490017098935508,
+        0.02357394959087027,
+        0.023663921034950637
+      ],
+      "delayMs": 0,
+      "missed": 0,
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          2.453202843107283,
+          2.453202843107283,
+          2.4532028431072836
+        ]
+      }
+    },
+    "noiseGap": {
+      "n": 32,
+      "meanM": 0.8436303890016754,
+      "byTickM": [
+        0.9830882422157925,
+        1.1411757686459485,
+        0.4066271561432847
+      ],
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          2.453202843107283,
+          2.425943492977204,
+          -1.2266014215536416
+        ]
+      }
+    },
+    "turnGap": {
+      "n": 32,
+      "meanM": 0.02821781664573235,
+      "byTickM": [
+        0.023490017098935508,
+        0.03296860540463251,
+        0.02819482743362901
+      ],
+      "delayMs": 0,
+      "missed": 0,
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          2.453202843107283,
+          2.425943492977204,
+          2.4532028431072836
+        ]
+      }
+    },
+    "noiseChallenge": {
+      "n": 32,
+      "meanM": 0.6008612070687037,
+      "byTickM": [
+        0.9830882422157925,
+        0.8155711981637849,
+        0.0039241808265338685
+      ],
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          2.453202843107283,
+          -2.453202843107283,
+          0
+        ]
+      }
+    },
+    "turnChallenge": {
+      "n": 32,
+      "meanM": 0.02357596257491881,
+      "byTickM": [
+        0.023490017098935508,
+        0.02357394959087027,
+        0.023663921034950637
+      ],
+      "delayMs": 0,
+      "missed": 0,
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          2.453202843107283,
+          2.453202843107283,
+          2.4532028431072836
+        ]
+      }
+    },
+    "noiseHidden": {
+      "n": 32,
+      "meanM": 0.6008612070687037,
+      "byTickM": [
+        0.9830882422157925,
+        0.8155711981637849,
+        0.0039241808265338685
+      ],
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          2.453202843107283,
+          -2.453202843107283,
+          0
+        ]
+      }
+    },
+    "turnHidden": {
+      "n": 32,
+      "meanM": 0.02357596257491881,
+      "byTickM": [
+        0.023490017098935508,
+        0.02357394959087027,
+        0.023663921034950637
+      ],
+      "delayMs": 0,
+      "missed": 0,
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          2.453202843107283,
+          2.453202843107283,
+          2.4532028431072836
+        ]
+      }
+    },
+    "weak": {
+      "n": 32,
+      "meanM": 0.10837404681723772,
+      "byTickM": [
+        0.1756192183220925,
+        0.14557874130308657,
+        0.0039241808265338685
+      ],
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.03,
+        "vy": [
+          0.6,
+          -0.6,
+          0
+        ]
+      }
+    },
+    "repeat": {
+      "n": 32,
+      "meanM": 0.655308712066269,
+      "byTickM": [
+        0.9830882422157925,
+        0.16743975881936538,
+        0.8153981351636498
+      ],
+      "example": {
+        "seed": 9859100,
+        "deltaM": 0.12266014215536417,
+        "vy": [
+          2.453202843107283,
+          0,
+          -2.453202843107283
+        ]
+      }
+    }
+  },
+  "pressure": {
+    "raw": {
+      "n": 32,
+      "both": 32,
+      "flips": 2,
+      "switches": 2,
+      "cleanSwitches": 1,
+      "over1m": 31,
+      "meanBody250M": 0.15088124516831009,
+      "meanBody500M": 0.2304719057825384,
+      "meanPlantM": 0.09249019200775077,
+      "noPlant": 0,
+      "cleanFirst": 16,
+      "noisyFirst": 14
+    },
+    "candidate": {
+      "n": 32,
+      "both": 32,
+      "flips": 0,
+      "switches": 1,
+      "cleanSwitches": 1,
+      "over1m": 0,
+      "meanBody250M": 0.026208028297874685,
+      "meanBody500M": 0.03234591964262108,
+      "meanPlantM": 0.020229920158139278,
+      "noPlant": 0,
+      "cleanFirst": 16,
+      "noisyFirst": 16
+    },
+    "closing": 32,
+    "under2m": 28,
+    "receiveRequests": 32,
+    "felt": 16,
+    "cleanBodyChanges": 1,
+    "rescues": [
+      9859119,
+      9859128
+    ],
+    "losses": [],
+    "cleanLosses": []
+  },
+  "isolation": [
+    {
+      "seed": 9859100,
+      "direction": 1,
+      "coachChanges": [],
+      "frames": 321,
+      "counts": {
+        "velocity": 7062,
+        "rear": 3609,
+        "remembered": 776,
+        "hiddenBall": 897,
+        "felt": 91,
+        "recovering": 21,
+        "swinging": 64
+      },
+      "actionDifferences": 0,
+      "newlyHidden": {
+        "n": 1449,
+        "forecastM": 0.01710885288337365
+      },
+      "shortReturn": {
+        "n": 885,
+        "forecastM": 0.11655523035258526
+      },
+      "longReturn": {
+        "n": 428,
+        "forecastM": 0.8337459025853117
+      },
+      "afterExpiry": 67,
+      "cleanForecast": {
+        "n": 4122,
+        "rawM": 0.1325203870401,
+        "filteredM": 0.13264509885791398,
+        "worse": 1,
+        "better": 0
+      },
+      "turnCount": 0,
+      "uniqueTouches": 0,
+      "seen": 0,
+      "delayed": 0,
+      "unresolved": 0
+    },
+    {
+      "seed": 9859101,
+      "direction": 1,
+      "coachChanges": [],
+      "frames": 321,
+      "counts": {
+        "velocity": 7062,
+        "rear": 3916,
+        "remembered": 508,
+        "hiddenBall": 910,
+        "felt": 86,
+        "recovering": 23,
+        "swinging": 52
+      },
+      "actionDifferences": 0,
+      "newlyHidden": {
+        "n": 1189,
+        "forecastM": 0.016611751005937387
+      },
+      "shortReturn": {
+        "n": 631,
+        "forecastM": 0.11683764125410807
+      },
+      "longReturn": {
+        "n": 389,
+        "forecastM": 0.7823629077773067
+      },
+      "afterExpiry": 114,
+      "cleanForecast": {
+        "n": 4042,
+        "rawM": 0.14603794639418421,
+        "filteredM": 0.14603794639418421,
+        "worse": 0,
+        "better": 0
+      },
+      "turnCount": 0,
+      "uniqueTouches": 0,
+      "seen": 0,
+      "delayed": 0,
+      "unresolved": 0
+    },
+    {
+      "seed": 9859102,
+      "direction": -1,
+      "coachChanges": [
+        {
+          "tick": 280,
+          "team": 0,
+          "key": "support",
+          "after": 4
+        }
+      ],
+      "frames": 321,
+      "counts": {
+        "velocity": 7062,
+        "rear": 3992,
+        "remembered": 798,
+        "hiddenBall": 1056,
+        "felt": 111,
+        "recovering": 18,
+        "swinging": 53
+      },
+      "actionDifferences": 0,
+      "newlyHidden": {
+        "n": 1251,
+        "forecastM": 0.015709873656351143
+      },
+      "shortReturn": {
+        "n": 676,
+        "forecastM": 0.11004152413433296
+      },
+      "longReturn": {
+        "n": 436,
+        "forecastM": 0.8342174071983197
+      },
+      "afterExpiry": 97,
+      "cleanForecast": {
+        "n": 3821,
+        "rawM": 0.14856815089256462,
+        "filteredM": 0.14889648533384303,
+        "worse": 1,
+        "better": 0
+      },
+      "turnCount": 30,
+      "uniqueTouches": 2,
+      "seen": 29,
+      "delayed": 0,
+      "unresolved": 0,
+      "immediateExample": {
+        "tick": 236,
+        "observer": "home-1",
+        "touch": {
+          "player": "home-6",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 235,
+          "substep": 0,
+          "fraction": 0.8784315839673127,
+          "timeS": 11.757320263199727,
+          "positionM": {
+            "x": 11.193680216663317,
+            "y": 10.121319343103307
+          }
+        },
+        "seen": true,
+        "delay": 0
+      }
+    },
+    {
+      "seed": 9859103,
+      "direction": -1,
+      "coachChanges": [],
+      "frames": 321,
+      "counts": {
+        "velocity": 7062,
+        "rear": 3707,
+        "remembered": 831,
+        "hiddenBall": 1152,
+        "felt": 111,
+        "recovering": 18,
+        "swinging": 52
+      },
+      "actionDifferences": 0,
+      "newlyHidden": {
+        "n": 1371,
+        "forecastM": 0.016762650882146145
+      },
+      "shortReturn": {
+        "n": 769,
+        "forecastM": 0.12270228116239627
+      },
+      "longReturn": {
+        "n": 467,
+        "forecastM": 0.7488644347654568
+      },
+      "afterExpiry": 94,
+      "cleanForecast": {
+        "n": 3634,
+        "rawM": 0.10506412102808328,
+        "filteredM": 0.10506412102808328,
+        "worse": 0,
+        "better": 0
+      },
+      "turnCount": 0,
+      "uniqueTouches": 0,
+      "seen": 0,
+      "delayed": 0,
+      "unresolved": 0
+    }
+  ],
+  "transfer": [
+    {
+      "seed": 9859100,
+      "direction": 1,
+      "tick": 50,
+      "id": "home-7",
+      "supportTick": 28,
+      "pass": {
+        "player": "home-9",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 27,
+        "substep": 4,
+        "fraction": 0.830121834552088,
+        "timeS": 1.3902510152879342,
+        "positionM": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "defenderM": 4.856706159310488,
+      "previousM": 5.4419873173335205,
+      "delta": 0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 1.5567835966887866,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.01082642352842668,
+          1.2105819045472501
+        ],
+        "firstPlayerTick": 51,
+        "firstBallTick": 64,
+        "nextPlant": 53,
+        "atPlantM": 0.02880862663178087,
+        "body250M": 0.027445586938373862,
+        "body500M": 0.009897892245259679,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 3,
+            "fraction": 0.8339302800161192,
+            "timeS": 3.1819494190001345,
+            "positionM": {
+              "x": -2.051245976069375,
+              "y": 17.552283831468294
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 3,
+            "fraction": 0.6923374377183791,
+            "timeS": 3.1807694786476532,
+            "positionM": {
+              "x": -2.05028672913872,
+              "y": 17.54407566209819
+            }
+          },
+          "nextOther": null
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.811629465741445,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.01082642352842668,
+          0.23016382829927154
+        ],
+        "firstPlayerTick": 51,
+        "firstBallTick": 64,
+        "nextPlant": 53,
+        "atPlantM": 0.018509677466764695,
+        "body250M": 0.020369707192581275,
+        "body500M": 0.01066922016146747,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 3,
+            "fraction": 0.8339302800161192,
+            "timeS": 3.1819494190001345,
+            "positionM": {
+              "x": -2.051245976069375,
+              "y": 17.552283831468294
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 3,
+            "fraction": 0.7597711117496431,
+            "timeS": 3.181331425931247,
+            "positionM": {
+              "x": -2.0507435999127783,
+              "y": 17.547985054532905
+            }
+          },
+          "nextOther": null
+        }
+      }
+    },
+    {
+      "seed": 9859101,
+      "direction": 1,
+      "tick": 112,
+      "id": "away-6",
+      "supportTick": 94,
+      "pass": {
+        "player": "away-7",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 93,
+        "substep": 5,
+        "fraction": 0.7195241129434748,
+        "timeS": 4.697662700941196,
+        "positionM": {
+          "x": 3.0089215113206382,
+          "y": -18.395484742445824
+        }
+      },
+      "defenderM": 4.84300606084289,
+      "previousM": 5.427756955379747,
+      "delta": 0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 2.005066551183505,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.004446160109176681,
+          1.203699991842347
+        ],
+        "firstPlayerTick": 113,
+        "firstBallTick": 123,
+        "nextPlant": 117,
+        "atPlantM": 0.17374113928821258,
+        "body250M": 0.17374113928821258,
+        "body500M": 0.3253620982376777,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-6",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 122,
+            "substep": 0,
+            "fraction": 0.941696604894247,
+            "timeS": 6.107847471707452,
+            "positionM": {
+              "x": 0.6982936410213263,
+              "y": -7.358667479918905
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-6",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 123,
+            "substep": 1,
+            "fraction": 0.27283835444384863,
+            "timeS": 6.160606986287032,
+            "positionM": {
+              "x": 0.6342649092163538,
+              "y": -7.063358194689366
+            }
+          },
+          "nextOther": {
+            "player": "home-8",
+            "kind": "touch",
+            "action": "chase",
+            "tick": 150,
+            "substep": 4,
+            "fraction": 0.4840053102720958,
+            "timeS": 7.537366710918935,
+            "positionM": {
+              "x": 0.11905444040293536,
+              "y": -6.671976580428256
+            }
+          }
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.28881278604160615,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.004446160109176681,
+          0.25359174576409105
+        ],
+        "firstPlayerTick": 113,
+        "firstBallTick": 123,
+        "nextPlant": 117,
+        "atPlantM": 0.0074301766397651455,
+        "body250M": 0.0074301766397651455,
+        "body500M": 0.007956719828624087,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-6",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 122,
+            "substep": 0,
+            "fraction": 0.941696604894247,
+            "timeS": 6.107847471707452,
+            "positionM": {
+              "x": 0.6982936410213263,
+              "y": -7.358667479918905
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-6",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 122,
+            "substep": 1,
+            "fraction": 0.07482154657623141,
+            "timeS": 6.108956846221469,
+            "positionM": {
+              "x": 0.6969393756508034,
+              "y": -7.35242142244898
+            }
+          },
+          "nextOther": null
+        }
+      }
+    },
+    {
+      "seed": 9859102,
+      "direction": -1,
+      "tick": 51,
+      "id": "home-11",
+      "supportTick": 28,
+      "pass": {
+        "player": "home-9",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 27,
+        "substep": 4,
+        "fraction": 0.8070955386528738,
+        "timeS": 1.3900591294887739,
+        "positionM": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "defenderM": 4.8787916638415165,
+      "previousM": 5.395064852729653,
+      "delta": 0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.9465300307835126,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.010469779381047314,
+          1.210142755135587
+        ],
+        "firstPlayerTick": 52,
+        "firstBallTick": 64,
+        "nextPlant": 55,
+        "atPlantM": 0.023401616408650704,
+        "body250M": 0.020239884765048722,
+        "body500M": 0.007781853361285077,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.08186724246419885,
+            "timeS": 3.1840155603538682,
+            "positionM": {
+              "x": 2.3799357720537966,
+              "y": 17.525642291074764
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.12630617631411667,
+            "timeS": 3.1843858848026176,
+            "positionM": {
+              "x": 2.3802845457632023,
+              "y": 17.528210630667516
+            }
+          },
+          "nextOther": null
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.24619523293809975,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.010469779381047314,
+          0.22962453959193543
+        ],
+        "firstPlayerTick": 52,
+        "firstBallTick": 64,
+        "nextPlant": 55,
+        "atPlantM": 0.0036626364806042304,
+        "body250M": 0.0031466407627413267,
+        "body500M": 0.0010833905818398769,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.08186724246419885,
+            "timeS": 3.1840155603538682,
+            "positionM": {
+              "x": 2.3799357720537966,
+              "y": 17.525642291074764
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.08542027217622206,
+            "timeS": 3.184045168934802,
+            "positionM": {
+              "x": 2.379963658558592,
+              "y": 17.525847644897137
+            }
+          },
+          "nextOther": null
+        }
+      }
+    },
+    {
+      "seed": 9859103,
+      "direction": -1,
+      "tick": 111,
+      "id": "away-6",
+      "supportTick": 94,
+      "pass": {
+        "player": "away-11",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 94,
+        "substep": 0,
+        "fraction": 0.8031553283955759,
+        "timeS": 4.7066929610699635,
+        "positionM": {
+          "x": -2.8340446034496147,
+          "y": -18.35885104072314
+        }
+      },
+      "defenderM": 4.753039526051998,
+      "previousM": 5.394150079339301,
+      "delta": 0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 2.003863583548938,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.07956620890719487,
+          1.2783241052766436
+        ],
+        "firstPlayerTick": 112,
+        "firstBallTick": 122,
+        "nextPlant": 118,
+        "atPlantM": 0.0910538944284713,
+        "body250M": 0.09275370244589182,
+        "body500M": 0.09538996618959929,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-6",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 121,
+            "substep": 4,
+            "fraction": 0.44626183118273843,
+            "timeS": 6.087052181926523,
+            "positionM": {
+              "x": -0.6577715273094555,
+              "y": -6.798677640370954
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-6",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 121,
+            "substep": 5,
+            "fraction": 0.8364369367782274,
+            "timeS": 6.098636974473152,
+            "positionM": {
+              "x": -0.6440505674517694,
+              "y": -6.72889537239875
+            }
+          },
+          "nextOther": null
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.33645014159571257,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.07956620890719487,
+          0.3548882741021339
+        ],
+        "firstPlayerTick": 112,
+        "firstBallTick": 122,
+        "nextPlant": 118,
+        "atPlantM": 0.00946891871878421,
+        "body250M": 0.011446269861258294,
+        "body500M": 0.006138441260629496,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-6",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 121,
+            "substep": 4,
+            "fraction": 0.44626183118273843,
+            "timeS": 6.087052181926523,
+            "positionM": {
+              "x": -0.6577715273094555,
+              "y": -6.798677640370954
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-6",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 121,
+            "substep": 4,
+            "fraction": 0.45501759466458225,
+            "timeS": 6.0871251466222045,
+            "positionM": {
+              "x": -0.6576849994520102,
+              "y": -6.7982375756671765
+            }
+          },
+          "nextOther": null
+        }
+      }
+    },
+    {
+      "seed": 9859104,
+      "direction": 1,
+      "tick": 50,
+      "id": "home-11",
+      "supportTick": 28,
+      "pass": {
+        "player": "home-9",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 27,
+        "substep": 4,
+        "fraction": 0.8391756939445116,
+        "timeS": 1.3903264641162043,
+        "positionM": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "defenderM": 4.7715047471608285,
+      "previousM": 5.374213094065675,
+      "delta": -0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 1.5551622131857161,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.01082770051281474,
+          1.2106117580471656
+        ],
+        "firstPlayerTick": 51,
+        "firstBallTick": 64,
+        "nextPlant": 55,
+        "atPlantM": 0.02090083564164777,
+        "body250M": 0.02090083564164777,
+        "body500M": 0.013371754731373224,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.6830475330386037,
+            "timeS": 3.189025396108655,
+            "positionM": {
+              "x": -1.933350087267852,
+              "y": -17.615359118846854
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.7930571927659003,
+            "timeS": 3.1899421432730493,
+            "positionM": {
+              "x": -1.9340494368705405,
+              "y": -17.621731112456345
+            }
+          },
+          "nextOther": null
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.8114717342224578,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.01082770051281474,
+          0.23018710604789847
+        ],
+        "firstPlayerTick": 51,
+        "firstBallTick": 64,
+        "nextPlant": 55,
+        "atPlantM": 0.006701148160542598,
+        "body250M": 0.006701148160542598,
+        "body500M": 0.0025593317560210277,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.6830475330386037,
+            "timeS": 3.189025396108655,
+            "positionM": {
+              "x": -1.933350087267852,
+              "y": -17.615359118846854
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.6746666241484149,
+            "timeS": 3.188955555201237,
+            "positionM": {
+              "x": -1.933296803065942,
+              "y": -17.6148736297685
+            }
+          },
+          "nextOther": null
+        }
+      }
+    },
+    {
+      "seed": 9859105,
+      "direction": 1,
+      "tick": 127,
+      "id": "away-2",
+      "supportTick": 115,
+      "pass": {
+        "player": "away-7",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 114,
+        "substep": 2,
+        "fraction": 0.8384853500507461,
+        "timeS": 5.723654044583756,
+        "positionM": {
+          "x": 1.5720007059749244,
+          "y": -20.52319367810151
+        }
+      },
+      "defenderM": 4.749166919883958,
+      "previousM": 5.349759781863736,
+      "delta": -0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 8.416465721731708,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "press",
+            "press"
+          ],
+          [
+            "receive",
+            "support",
+            "receive",
+            "press",
+            "press"
+          ]
+        ],
+        "forecastM": [
+          0.0019740748881054483,
+          1.1926920738012265
+        ],
+        "firstPlayerTick": 128,
+        "firstBallTick": 144,
+        "nextPlant": 129,
+        "atPlantM": 0.05724173831607916,
+        "body250M": 0.2386362811421643,
+        "body500M": 0.5358991328713358,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-2",
+            "kind": "touch",
+            "action": "chase",
+            "tick": 143,
+            "substep": 5,
+            "fraction": 0.22016220346336013,
+            "timeS": 7.193501351695527,
+            "positionM": {
+              "x": -2.2409735059910765,
+              "y": -26.14010447652128
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": null,
+          "nextOther": null
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.23092249859509104,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "press",
+            "press"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "press",
+            "press"
+          ]
+        ],
+        "forecastM": [
+          0.0019740748881054483,
+          0.2110043442925452
+        ],
+        "firstPlayerTick": 128,
+        "firstBallTick": 144,
+        "nextPlant": 129,
+        "atPlantM": 0.006216272826911945,
+        "body250M": 0.015809248373758755,
+        "body500M": 0.02540487163890546,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-2",
+            "kind": "touch",
+            "action": "chase",
+            "tick": 143,
+            "substep": 5,
+            "fraction": 0.22016220346336013,
+            "timeS": 7.193501351695527,
+            "positionM": {
+              "x": -2.2409735059910765,
+              "y": -26.14010447652128
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": null,
+          "nextOther": null
+        }
+      }
+    },
+    {
+      "seed": 9859106,
+      "direction": -1,
+      "tick": 50,
+      "id": "home-7",
+      "supportTick": 28,
+      "pass": {
+        "player": "home-9",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 27,
+        "substep": 4,
+        "fraction": 0.820596771207093,
+        "timeS": 1.3901716397600592,
+        "positionM": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "defenderM": 4.949886185356538,
+      "previousM": 5.517409657517672,
+      "delta": -0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 1.5586573422421912,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.010825078412832971,
+          1.210547423572285
+        ],
+        "firstPlayerTick": 51,
+        "firstBallTick": 64,
+        "nextPlant": 52,
+        "atPlantM": 0.008475121071180099,
+        "body250M": 0.010797043588880065,
+        "body500M": 0.004595588188373815,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.051436919369436396,
+            "timeS": 3.1837619743280787,
+            "positionM": {
+              "x": 2.1870065348438876,
+              "y": -17.548806083531815
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.02486580052901388,
+            "timeS": 3.1835405483377417,
+            "positionM": {
+              "x": 2.186814846435405,
+              "y": -17.547267952458434
+            }
+          },
+          "nextOther": null
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.8118159937604825,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.010825078412832971,
+          0.23013729698285434
+        ],
+        "firstPlayerTick": 51,
+        "firstBallTick": 64,
+        "nextPlant": 52,
+        "atPlantM": 0.006860464347168104,
+        "body250M": 0.004451811130651039,
+        "body500M": 0.001676348266877089,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.051436919369436396,
+            "timeS": 3.1837619743280787,
+            "positionM": {
+              "x": 2.1870065348438876,
+              "y": -17.548806083531815
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.04721877964895782,
+            "timeS": 3.1837268231637412,
+            "positionM": {
+              "x": 2.186976105072049,
+              "y": -17.54856191134638
+            }
+          },
+          "nextOther": null
+        }
+      }
+    },
+    {
+      "seed": 9859107,
+      "direction": -1,
+      "skipped": "No eligible reception in 16 s"
+    },
+    {
+      "seed": 9859108,
+      "direction": 1,
+      "tick": 50,
+      "id": "home-7",
+      "supportTick": 28,
+      "pass": {
+        "player": "home-9",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 27,
+        "substep": 4,
+        "fraction": 0.8428803610705842,
+        "timeS": 1.3903573363422548,
+        "positionM": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "defenderM": 4.743015273210371,
+      "previousM": 5.355606820301989,
+      "delta": 0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 1.5545314057737862,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.010828215211592303,
+          1.2106233724929591
+        ],
+        "firstPlayerTick": 51,
+        "firstBallTick": 64,
+        "nextPlant": 55,
+        "atPlantM": 0.021401307841934735,
+        "body250M": 0.021401307841934735,
+        "body500M": 0.014090592573378169,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.6978555741828245,
+            "timeS": 3.1891487964515237,
+            "positionM": {
+              "x": -1.8832062005670251,
+              "y": 17.621608410382603
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.8142779295143896,
+            "timeS": 3.190118982745953,
+            "positionM": {
+              "x": -1.8839270763132658,
+              "y": 17.628353816227683
+            }
+          },
+          "nextOther": null
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.8114109015354753,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.010828215211592303,
+          0.2301962381806027
+        ],
+        "firstPlayerTick": 51,
+        "firstBallTick": 64,
+        "nextPlant": 55,
+        "atPlantM": 0.007183917694757218,
+        "body250M": 0.007183917694757218,
+        "body500M": 0.002793245483028432,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.6978555741828245,
+            "timeS": 3.1891487964515237,
+            "positionM": {
+              "x": -1.8832062005670251,
+              "y": 17.621608410382603
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.6899855820274325,
+            "timeS": 3.189083213183562,
+            "positionM": {
+              "x": -1.8831574651875438,
+              "y": 17.62115238184325
+            }
+          },
+          "nextOther": null
+        }
+      }
+    },
+    {
+      "seed": 9859109,
+      "direction": 1,
+      "tick": 173,
+      "id": "away-2",
+      "supportTick": 152,
+      "pass": {
+        "player": "away-7",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 151,
+        "substep": 3,
+        "fraction": 0.888766186027965,
+        "timeS": 7.582406384883566,
+        "positionM": {
+          "x": 1.2538975959346343,
+          "y": -23.39120593430509
+        }
+      },
+      "defenderM": 4.945322438913436,
+      "previousM": 5.862072074019135,
+      "delta": 0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 2.0070324712827743,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.001491309718841866,
+          1.1650229554148925
+        ],
+        "firstPlayerTick": 174,
+        "firstBallTick": 179,
+        "nextPlant": 178,
+        "atPlantM": 0.08263831690200178,
+        "body250M": 0.08263831690200178,
+        "body500M": 0.09512162865593222,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-2",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 179,
+            "substep": 0,
+            "fraction": 0.7546899797741844,
+            "timeS": 8.956289083164785,
+            "positionM": {
+              "x": -7.1161000041563955,
+              "y": -27.898493261145184
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-2",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 178,
+            "substep": 5,
+            "fraction": 0.04369057333491355,
+            "timeS": 8.942030754777791,
+            "positionM": {
+              "x": -7.050824984469092,
+              "y": -27.861922770323783
+            }
+          },
+          "nextOther": null
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.1912090575840938,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.001491309718841866,
+          0.19193819774399118
+        ],
+        "firstPlayerTick": 174,
+        "firstBallTick": 179,
+        "nextPlant": 178,
+        "atPlantM": 0.06821283045656618,
+        "body250M": 0.06821283045656618,
+        "body500M": 0.10392818497267452,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-2",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 179,
+            "substep": 0,
+            "fraction": 0.7546899797741844,
+            "timeS": 8.956289083164785,
+            "positionM": {
+              "x": -7.1161000041563955,
+              "y": -27.898493261145184
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-2",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 178,
+            "substep": 5,
+            "fraction": 0.6058891517724305,
+            "timeS": 8.946715742931437,
+            "positionM": {
+              "x": -7.072297732817683,
+              "y": -27.873952930562023
+            }
+          },
+          "nextOther": null
+        }
+      }
+    },
+    {
+      "seed": 9859110,
+      "direction": -1,
+      "tick": 50,
+      "id": "home-7",
+      "supportTick": 28,
+      "pass": {
+        "player": "home-9",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 27,
+        "substep": 4,
+        "fraction": 0.8221678924474958,
+        "timeS": 1.3901847324370624,
+        "positionM": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "defenderM": 4.944202726189646,
+      "previousM": 5.515172926290384,
+      "delta": 0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 2.784653359974186,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.010825303507091138,
+          1.1882507304465222
+        ],
+        "firstPlayerTick": 51,
+        "firstBallTick": 64,
+        "nextPlant": 55,
+        "atPlantM": 0.01589595678550469,
+        "body250M": 0.01589595678550469,
+        "body500M": 0.006320661232001393,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.12539243062376215,
+            "timeS": 3.184378270255198,
+            "positionM": {
+              "x": 2.1652853329333692,
+              "y": -17.555825454329995
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.1426043191409576,
+            "timeS": 3.184521702659508,
+            "positionM": {
+              "x": 2.165408219951246,
+              "y": -17.55682180478951
+            }
+          },
+          "nextOther": null
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.1420770715145189,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.010825303507091138,
+          0.16992876993620415
+        ],
+        "firstPlayerTick": 51,
+        "firstBallTick": 64,
+        "nextPlant": 55,
+        "atPlantM": 0.0037761946250891945,
+        "body250M": 0.0037761946250891945,
+        "body500M": 0.0018187117403901272,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.12539243062376215,
+            "timeS": 3.184378270255198,
+            "positionM": {
+              "x": 2.1652853329333692,
+              "y": -17.555825454329995
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.11405639511988852,
+            "timeS": 3.184283803292666,
+            "positionM": {
+              "x": 2.1652043955338502,
+              "y": -17.555169225408537
+            }
+          },
+          "nextOther": null
+        }
+      }
+    },
+    {
+      "seed": 9859111,
+      "direction": -1,
+      "tick": 132,
+      "id": "away-2",
+      "supportTick": 116,
+      "pass": {
+        "player": "away-7",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 115,
+        "substep": 3,
+        "fraction": 0.8502809625342991,
+        "timeS": 5.782085674687786,
+        "positionM": {
+          "x": -2.0236110315342626,
+          "y": 19.853347352173362
+        }
+      },
+      "defenderM": 4.937231877130248,
+      "previousM": 5.542788353638112,
+      "delta": 0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 7.727376909102075,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.0018036426593625694,
+          1.1934875388045492
+        ],
+        "firstPlayerTick": 133,
+        "firstBallTick": 145,
+        "nextPlant": 140,
+        "atPlantM": 0.23972175867065978,
+        "body250M": 0.1471301629640727,
+        "body500M": 0.2329413884507041,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-2",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 144,
+            "substep": 0,
+            "fraction": 0.3645516427269513,
+            "timeS": 7.203037930356057,
+            "positionM": {
+              "x": 1.8476463366773204,
+              "y": 26.0554356092288
+            }
+          },
+          "nextOther": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "chase",
+            "tick": 146,
+            "substep": 2,
+            "fraction": 0.4947071580039619,
+            "timeS": 7.3207892263167,
+            "positionM": {
+              "x": 1.8479968440037309,
+              "y": 26.005711831574715
+            }
+          }
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-2",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 145,
+            "substep": 0,
+            "fraction": 0.6890196852463077,
+            "timeS": 7.255741830710386,
+            "positionM": {
+              "x": 1.9518779072707024,
+              "y": 26.223289548081024
+            }
+          },
+          "nextOther": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 147,
+            "substep": 0,
+            "fraction": 0.031149804498113554,
+            "timeS": 7.350259581704151,
+            "positionM": {
+              "x": 2.07275773643996,
+              "y": 26.08859220006659
+            }
+          }
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.23167620837575742,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.0018036426593625694,
+          0.21145209816360552
+        ],
+        "firstPlayerTick": 133,
+        "firstBallTick": 145,
+        "nextPlant": 140,
+        "atPlantM": 0.016146916022591235,
+        "body250M": 0.015679175087586688,
+        "body500M": 0.014288945568504673,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-2",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 144,
+            "substep": 0,
+            "fraction": 0.3645516427269513,
+            "timeS": 7.203037930356057,
+            "positionM": {
+              "x": 1.8476463366773204,
+              "y": 26.0554356092288
+            }
+          },
+          "nextOther": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "chase",
+            "tick": 146,
+            "substep": 2,
+            "fraction": 0.4947071580039619,
+            "timeS": 7.3207892263167,
+            "positionM": {
+              "x": 1.8479968440037309,
+              "y": 26.005711831574715
+            }
+          }
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-2",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 144,
+            "substep": 0,
+            "fraction": 0.5985085121818088,
+            "timeS": 7.204987570934848,
+            "positionM": {
+              "x": 1.8515323862197137,
+              "y": 26.06169368169717
+            }
+          },
+          "nextOther": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "chase",
+            "tick": 146,
+            "substep": 3,
+            "fraction": 0.8787948735876512,
+            "timeS": 7.332323290613231,
+            "positionM": {
+              "x": 1.8626897852908457,
+              "y": 26.048346547876637
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 9859112,
+      "direction": 1,
+      "tick": 50,
+      "id": "home-11",
+      "supportTick": 28,
+      "pass": {
+        "player": "home-9",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 27,
+        "substep": 4,
+        "fraction": 0.8178804611371433,
+        "timeS": 1.3901490038428095,
+        "positionM": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "defenderM": 4.990399379575425,
+      "previousM": 5.55295652375622,
+      "delta": -0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 1.5592166983383464,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.010824688815093544,
+          1.2105371278962294
+        ],
+        "firstPlayerTick": 51,
+        "firstBallTick": 64,
+        "nextPlant": 51,
+        "atPlantM": 0.0032787900443896466,
+        "body250M": 0.011095684692755037,
+        "body500M": 0.00717688854358157,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 3,
+            "fraction": 0.3186256476836178,
+            "timeS": 3.177655213730697,
+            "positionM": {
+              "x": -2.220178496098341,
+              "y": -17.501560193793097
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 3,
+            "fraction": 0.3776970702855067,
+            "timeS": 3.1781474755857126,
+            "positionM": {
+              "x": -2.2206126642544923,
+              "y": -17.504982720464927
+            }
+          },
+          "nextOther": null
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.8118720405909652,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.010824688815093544,
+          0.23012942806713454
+        ],
+        "firstPlayerTick": 51,
+        "firstBallTick": 64,
+        "nextPlant": 51,
+        "atPlantM": 0.004324344925990821,
+        "body250M": 0.003795031505205982,
+        "body500M": 0.001995997878179029,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 3,
+            "fraction": 0.3186256476836178,
+            "timeS": 3.177655213730697,
+            "positionM": {
+              "x": -2.220178496098341,
+              "y": -17.501560193793097
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-11",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 3,
+            "fraction": 0.303816432383627,
+            "timeS": 3.177531803603197,
+            "positionM": {
+              "x": -2.2200696432206004,
+              "y": -17.500702111798613
+            }
+          },
+          "nextOther": null
+        }
+      }
+    },
+    {
+      "seed": 9859113,
+      "direction": 1,
+      "tick": 240,
+      "id": "home-10",
+      "supportTick": 221,
+      "pass": {
+        "player": "home-11",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 221,
+        "substep": 5,
+        "fraction": 0.07430830070728689,
+        "timeS": 11.092285902505894,
+        "positionM": {
+          "x": 3.1998035270984007,
+          "y": -34
+        }
+      },
+      "defenderM": 2.904467356253012,
+      "previousM": 2.9196738387381584,
+      "delta": -0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 1.489692938030821,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "press",
+            "press",
+            "press",
+            "press"
+          ],
+          [
+            "receive",
+            "support",
+            "press",
+            "receive",
+            "press"
+          ]
+        ],
+        "forecastM": [
+          0.9162158656197704,
+          0.4077852348762561
+        ],
+        "firstPlayerTick": 241,
+        "firstBallTick": null,
+        "nextPlant": 244,
+        "atPlantM": 0.08840870068298703,
+        "body250M": 0.11143467097350584,
+        "body500M": 0.2552485038271196,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-8",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 243,
+            "substep": 0,
+            "fraction": 0.7011583872353526,
+            "timeS": 12.155842986560295,
+            "positionM": {
+              "x": 6.644952236593475,
+              "y": -22.291686101596092
+            }
+          },
+          "nextOther": {
+            "player": "away-8",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 243,
+            "substep": 0,
+            "fraction": 0.7011583872353526,
+            "timeS": 12.155842986560295,
+            "positionM": {
+              "x": 6.644952236593475,
+              "y": -22.291686101596092
+            }
+          }
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-8",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 243,
+            "substep": 0,
+            "fraction": 0.7011583872353526,
+            "timeS": 12.155842986560295,
+            "positionM": {
+              "x": 6.644952236593475,
+              "y": -22.291686101596092
+            }
+          },
+          "nextOther": {
+            "player": "away-8",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 243,
+            "substep": 0,
+            "fraction": 0.7011583872353526,
+            "timeS": 12.155842986560295,
+            "positionM": {
+              "x": 6.644952236593475,
+              "y": -22.291686101596092
+            }
+          }
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.07276358471882685,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "press",
+            "press",
+            "press",
+            "press"
+          ],
+          [
+            "receive",
+            "press",
+            "press",
+            "press",
+            "press"
+          ]
+        ],
+        "forecastM": [
+          0.9162158656197704,
+          0.8077879815920503
+        ],
+        "firstPlayerTick": 241,
+        "firstBallTick": null,
+        "nextPlant": 244,
+        "atPlantM": 0.01278558957154597,
+        "body250M": 0.016021743077544545,
+        "body500M": 0.029509939721270324,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-8",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 243,
+            "substep": 0,
+            "fraction": 0.7011583872353526,
+            "timeS": 12.155842986560295,
+            "positionM": {
+              "x": 6.644952236593475,
+              "y": -22.291686101596092
+            }
+          },
+          "nextOther": {
+            "player": "away-8",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 243,
+            "substep": 0,
+            "fraction": 0.7011583872353526,
+            "timeS": 12.155842986560295,
+            "positionM": {
+              "x": 6.644952236593475,
+              "y": -22.291686101596092
+            }
+          }
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-8",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 243,
+            "substep": 0,
+            "fraction": 0.7011583872353526,
+            "timeS": 12.155842986560295,
+            "positionM": {
+              "x": 6.644952236593475,
+              "y": -22.291686101596092
+            }
+          },
+          "nextOther": {
+            "player": "away-8",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 243,
+            "substep": 0,
+            "fraction": 0.7011583872353526,
+            "timeS": 12.155842986560295,
+            "positionM": {
+              "x": 6.644952236593475,
+              "y": -22.291686101596092
+            }
+          }
+        }
+      }
+    },
+    {
+      "seed": 9859114,
+      "direction": -1,
+      "tick": 51,
+      "id": "home-7",
+      "supportTick": 28,
+      "pass": {
+        "player": "home-9",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 27,
+        "substep": 4,
+        "fraction": 0.8158221858298305,
+        "timeS": 1.3901318515485819,
+        "positionM": {
+          "x": 0,
+          "y": 0
+        }
+      },
+      "defenderM": 4.746010777602562,
+      "previousM": 5.2857393057722515,
+      "delta": -0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.9439241502038325,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.01047104367914188,
+          1.210177538810015
+        ],
+        "firstPlayerTick": 52,
+        "firstBallTick": 64,
+        "nextPlant": 55,
+        "atPlantM": 0.025930427744220465,
+        "body250M": 0.02219370588566595,
+        "body500M": 0.00765720191531684,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.10214494644137062,
+            "timeS": 3.1841845412203447,
+            "positionM": {
+              "x": 2.255226838222252,
+              "y": -17.54321422424476
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.13058675520305485,
+            "timeS": 3.184421556293359,
+            "positionM": {
+              "x": 2.2554383539882035,
+              "y": -17.544859587066366
+            }
+          },
+          "nextOther": null
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.24623154735652744,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.01047104367914188,
+          0.22965049510972046
+        ],
+        "firstPlayerTick": 52,
+        "firstBallTick": 64,
+        "nextPlant": 55,
+        "atPlantM": 0.003976151343742966,
+        "body250M": 0.0034463582741106683,
+        "body500M": 0.0013431961494664983,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.10214494644137062,
+            "timeS": 3.1841845412203447,
+            "positionM": {
+              "x": 2.255226838222252,
+              "y": -17.54321422424476
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-7",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 63,
+            "substep": 4,
+            "fraction": 0.10999447770549864,
+            "timeS": 3.184249953980879,
+            "positionM": {
+              "x": 2.2552852145644664,
+              "y": -17.543668328754222
+            }
+          },
+          "nextOther": null
+        }
+      }
+    },
+    {
+      "seed": 9859115,
+      "direction": -1,
+      "tick": 270,
+      "id": "home-9",
+      "supportTick": 267,
+      "pass": {
+        "player": "home-8",
+        "kind": "strike",
+        "action": "pass",
+        "tick": 267,
+        "substep": 2,
+        "fraction": 0.3041327754901886,
+        "timeS": 13.369201106462418,
+        "positionM": {
+          "x": 0.7743860076621281,
+          "y": -9.927820439822428
+        }
+      },
+      "defenderM": 3.1317260450271083,
+      "previousM": 3.446751676689751,
+      "delta": -0.2,
+      "matchedPrefix": true,
+      "raw": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 6.808265363820961,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "press",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.2185442380393489,
+          1.0770049756395927
+        ],
+        "firstPlayerTick": 271,
+        "firstBallTick": 282,
+        "nextPlant": 275,
+        "atPlantM": 0.1343745432543003,
+        "body250M": 0.1343745432543003,
+        "body500M": 0.31220772423889975,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-9",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 281,
+            "substep": 1,
+            "fraction": 0.09258238062795954,
+            "timeS": 14.059104853171899,
+            "positionM": {
+              "x": -5.136529612311938,
+              "y": -5.886388465658158
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "away-5",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 296,
+            "substep": 1,
+            "fraction": 0.49587808377009424,
+            "timeS": 14.812465650698085,
+            "positionM": {
+              "x": -9.38473310466913,
+              "y": -2.981791863271872
+            }
+          },
+          "nextOther": {
+            "player": "away-5",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 296,
+            "substep": 1,
+            "fraction": 0.49587808377009424,
+            "timeS": 14.812465650698085,
+            "positionM": {
+              "x": -9.38473310466913,
+              "y": -2.981791863271872
+            }
+          }
+        }
+      },
+      "candidate": {
+        "ageS": [
+          0,
+          0
+        ],
+        "targetM": 0.16528296745628115,
+        "aimM": [
+          null,
+          null
+        ],
+        "actions": [
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ],
+          [
+            "receive",
+            "receive",
+            "receive",
+            "receive",
+            "receive"
+          ]
+        ],
+        "forecastM": [
+          0.2185442380393489,
+          0.2572686874109371
+        ],
+        "firstPlayerTick": 271,
+        "firstBallTick": 282,
+        "nextPlant": 275,
+        "atPlantM": 0.006415384504451207,
+        "body250M": 0.006415384504451207,
+        "body500M": 0.009372759653888025,
+        "clean": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-9",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 281,
+            "substep": 1,
+            "fraction": 0.09258238062795954,
+            "timeS": 14.059104853171899,
+            "positionM": {
+              "x": -5.136529612311938,
+              "y": -5.886388465658158
+            }
+          },
+          "nextOther": null
+        },
+        "altered": {
+          "coachChanges": [],
+          "first": {
+            "player": "home-9",
+            "kind": "touch",
+            "action": "receive",
+            "tick": 281,
+            "substep": 0,
+            "fraction": 0.9593649111762943,
+            "timeS": 14.057994707593135,
+            "positionM": {
+              "x": -5.1291037865906555,
+              "y": -5.891465677283909
+            }
+          },
+          "nextOther": null
+        }
+      }
+    }
+  ],
+  "rows": [
+    {
+      "seed": 9859100,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.2756289772875607,
+      "startedGapM": 2.7547483558071395,
+      "atErrorGapM": 2.1200527913607115,
+      "minGapM": 0.6400037944367208,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 13.069105004602916,
+        "body250M": 0.27610757117314727,
+        "body500M": 0.36540719458848325,
+        "plantTick": 8,
+        "atPlantM": 0.12209855646938603,
+        "maxBodyM": 2.5860489240532414,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 2,
+          "fraction": 0.18115032790829844,
+          "timeS": 0.7181762527325691,
+          "positionM": {
+            "x": 1.1872017462375466,
+            "y": 0.032356316689401865
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 4,
+          "fraction": 0.644273576040483,
+          "timeS": 0.7387022798003373,
+          "positionM": {
+            "x": 1.0661408559993106,
+            "y": 0.032356316689401865
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.2774004491708497,
+        "body250M": 0.08215873035165945,
+        "body500M": 0.017899935458949356,
+        "plantTick": 8,
+        "atPlantM": 0.03967793323832929,
+        "maxBodyM": 0.2589761511582519,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 4,
+          "fraction": 0.06431257357444764,
+          "timeS": 0.7338692714464538,
+          "positionM": {
+            "x": 1.0945954613105908,
+            "y": 0.032356316689401865
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 4,
+          "fraction": 0.644273576040483,
+          "timeS": 0.7387022798003373,
+          "positionM": {
+            "x": 1.0661408559993106,
+            "y": 0.032356316689401865
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859101,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": -0.1320296448841691,
+      "startedGapM": 2.657979803545252,
+      "atErrorGapM": 2.0625758805182564,
+      "minGapM": 0.6402796713660975,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 2.0306793410698485,
+        "body250M": 0.17819673256325966,
+        "body500M": 0.26412180956227055,
+        "plantTick": 8,
+        "atPlantM": 0.10655506688059084,
+        "maxBodyM": 0.38675856670199305,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 3,
+          "fraction": 0.40846737695204993,
+          "timeS": 0.7284038948079338,
+          "positionM": {
+            "x": -1.8080768856074017,
+            "y": 0.4017376189585775
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 3,
+          "fraction": 0.1286939787090553,
+          "timeS": 0.7260724498225755,
+          "positionM": {
+            "x": -1.823216451868785,
+            "y": 0.4017376189585775
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.13604867171517523,
+        "body250M": 0.0029820114391897394,
+        "body500M": 0.002503502764218616,
+        "plantTick": 8,
+        "atPlantM": 0.004728921849942682,
+        "maxBodyM": 0.023005300344959824,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 3,
+          "fraction": 0.15358619665410345,
+          "timeS": 0.7262798849721175,
+          "positionM": {
+            "x": -1.821869138797312,
+            "y": 0.4017376189585775
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 3,
+          "fraction": 0.1286939787090553,
+          "timeS": 0.7260724498225755,
+          "positionM": {
+            "x": -1.823216451868785,
+            "y": 0.4017376189585775
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859102,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.0814603815972805,
+      "startedGapM": 2.8060823323714885,
+      "atErrorGapM": 2.079239814996123,
+      "minGapM": 0.6400560573238449,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 1.1110591642018295,
+        "body250M": 0.1323941633452606,
+        "body500M": 0.22065379908657867,
+        "plantTick": 8,
+        "atPlantM": 0.08121232180498911,
+        "maxBodyM": 0.41456853044416186,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 2,
+          "fraction": 0.6450218217628105,
+          "timeS": 0.77204184851469,
+          "positionM": {
+            "x": 1.8308577106032944,
+            "y": -0.30535620683804154
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 4,
+          "fraction": 0.7989678315506374,
+          "timeS": 0.7899913985962553,
+          "positionM": {
+            "x": 1.718903029787989,
+            "y": -0.30535620683804154
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.09216759143396444,
+        "body250M": 0.008489165244550928,
+        "body500M": 0.005526054099808916,
+        "plantTick": 8,
+        "atPlantM": 0.007689621861565993,
+        "maxBodyM": 0.18189699317113014,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 4,
+          "fraction": 0.7961694521428448,
+          "timeS": 0.789968078767857,
+          "positionM": {
+            "x": 1.7190481971200384,
+            "y": -0.30535620683804154
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 4,
+          "fraction": 0.7989678315506374,
+          "timeS": 0.7899913985962553,
+          "positionM": {
+            "x": 1.718903029787989,
+            "y": -0.30535620683804154
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859103,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.17618360856547954,
+      "startedGapM": 3.153316321915359,
+      "atErrorGapM": 2.642657844171509,
+      "minGapM": 0.6400772779013928,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 2.943085449038256,
+        "body250M": 0.17805716328546073,
+        "body500M": 0.23265453178601225,
+        "plantTick": 8,
+        "atPlantM": 0.11118365074895997,
+        "maxBodyM": 0.8166018668135596,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 5,
+          "fraction": 0.06895434384468757,
+          "timeS": 0.7922412861987057,
+          "positionM": {
+            "x": -1.8394571284492127,
+            "y": 0.16535127442330122
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 4,
+          "fraction": 0.2946694531815126,
+          "timeS": 0.7857889121098459,
+          "positionM": {
+            "x": -1.8717374427843914,
+            "y": 0.16535127442330122
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.1805017162726797,
+        "body250M": 0.009292691587482811,
+        "body500M": 0.0024488812669241715,
+        "plantTick": 8,
+        "atPlantM": 0.013881812092257702,
+        "maxBodyM": 2.4729257865727288,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 4,
+          "fraction": 0.2996368106549383,
+          "timeS": 0.7858303067554578,
+          "positionM": {
+            "x": -1.8715301860213278,
+            "y": 0.16535127442330122
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 4,
+          "fraction": 0.2946694531815126,
+          "timeS": 0.7857889121098459,
+          "positionM": {
+            "x": -1.8717374427843914,
+            "y": 0.16535127442330122
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859104,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.27244774049147963,
+      "startedGapM": 2.5642527049366954,
+      "atErrorGapM": 1.8229514315653677,
+      "minGapM": 0.6401326269400809,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 2,
+        "switches": 1,
+        "cleanSwitches": 0,
+        "shiftM": 14.36877445982653,
+        "body250M": 0.127831500711519,
+        "body500M": 0.5333443376261499,
+        "plantTick": 11,
+        "atPlantM": 0.20432959588448285,
+        "maxBodyM": 0.7507278100652467,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 12,
+          "substep": 1,
+          "fraction": 0.8967631746596432,
+          "timeS": 0.6158063597888304,
+          "positionM": {
+            "x": 1.2683290598730164,
+            "y": 0.025567471981048584
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 12,
+          "substep": 0,
+          "fraction": 0.9883468493410703,
+          "timeS": 0.6082362237445089,
+          "positionM": {
+            "x": 1.32297848305585,
+            "y": 0.025567471981048584
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.2746097606126002,
+        "body250M": 0.08266983717729244,
+        "body500M": 0.1802638919960354,
+        "plantTick": 11,
+        "atPlantM": 0.09215938178954518,
+        "maxBodyM": 4.0034712357967335,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 12,
+          "substep": 0,
+          "fraction": 0.6502937221532079,
+          "timeS": 0.6054191143512767,
+          "positionM": {
+            "x": 1.3433367395445164,
+            "y": 0.025567471981048584
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 12,
+          "substep": 0,
+          "fraction": 0.9883468493410703,
+          "timeS": 0.6082362237445089,
+          "positionM": {
+            "x": 1.32297848305585,
+            "y": 0.025567471981048584
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859105,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.2488094587996602,
+      "startedGapM": 3.1360480201934564,
+      "atErrorGapM": 2.5734128528165443,
+      "minGapM": 1.0899822067320355,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 12.66574580957443,
+        "body250M": 0.026680617943787927,
+        "body500M": 0.007895049780478159,
+        "plantTick": 9,
+        "atPlantM": 0.028473989718572273,
+        "maxBodyM": 0.030596094162166642,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 3,
+          "fraction": 0.4526104430752653,
+          "timeS": 0.6787717536922939,
+          "positionM": {
+            "x": -0.7223869323850685,
+            "y": -0.17433475120924413
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 3,
+          "fraction": 0.12709308008697207,
+          "timeS": 0.6760591090007247,
+          "positionM": {
+            "x": -0.7395446816102912,
+            "y": -0.17433475120924413
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.2508844742883647,
+        "body250M": 0.014780839150995834,
+        "body500M": 0.004178267027775658,
+        "plantTick": 9,
+        "atPlantM": 0.01731847783287355,
+        "maxBodyM": 0.12483418855973313,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 2,
+          "fraction": 0.9863314398496499,
+          "timeS": 0.6748860953320804,
+          "positionM": {
+            "x": -0.746967214582012,
+            "y": -0.17433475120924413
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 3,
+          "fraction": 0.12709308008697207,
+          "timeS": 0.6760591090007247,
+          "positionM": {
+            "x": -0.7395446816102912,
+            "y": -0.17433475120924413
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859106,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.27206313197501003,
+      "startedGapM": 2.648420732952661,
+      "atErrorGapM": 2.1304950792230946,
+      "minGapM": 0.6401057661579033,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 10.98786612640014,
+        "body250M": 0.2770225798556609,
+        "body500M": 0.2551443257706079,
+        "plantTick": 8,
+        "atPlantM": 0.15518391389203753,
+        "maxBodyM": 0.33210802952235974,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 0,
+          "fraction": 0.6913877142670088,
+          "timeS": 0.8057615642855583,
+          "positionM": {
+            "x": 2.2790476264096515,
+            "y": 0.06486435187980533
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 5,
+          "fraction": 0.7298274728353391,
+          "timeS": 0.7977485622736278,
+          "positionM": {
+            "x": 2.3196550087864827,
+            "y": 0.06486435187980533
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.27491212213574945,
+        "body250M": 0.012724235623222516,
+        "body500M": 0.006970845969998669,
+        "plantTick": 8,
+        "atPlantM": 0.012688458905252858,
+        "maxBodyM": 0.01528405735689177,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 5,
+          "fraction": 0.711780244043986,
+          "timeS": 0.7975981687003666,
+          "positionM": {
+            "x": 2.3204179238811005,
+            "y": 0.06486435187980533
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 5,
+          "fraction": 0.7298274728353391,
+          "timeS": 0.7977485622736278,
+          "positionM": {
+            "x": 2.3196550087864827,
+            "y": 0.06486435187980533
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859107,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.15293807901442052,
+      "startedGapM": 3.147830283816402,
+      "atErrorGapM": 2.473912578822402,
+      "minGapM": 0.6400803427329695,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 2.2242146000227994,
+        "body250M": 0.16192688751053533,
+        "body500M": 0.2415160853759928,
+        "plantTick": 8,
+        "atPlantM": 0.0941811076788005,
+        "maxBodyM": 1.0043029353518387,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 1,
+          "fraction": 0.10728241162432539,
+          "timeS": 0.8092273534302027,
+          "positionM": {
+            "x": -1.1435721294641967,
+            "y": -0.00976379425264895
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 0,
+          "fraction": 0.6974758545714259,
+          "timeS": 0.7558122987880952,
+          "positionM": {
+            "x": -1.4240454236443503,
+            "y": -0.00976379425264895
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.1558438976754312,
+        "body250M": 0.006445581839701116,
+        "body500M": 0.0026740614872833965,
+        "plantTick": 8,
+        "atPlantM": 0.0072986435688536,
+        "maxBodyM": 0.048599899382061836,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 0,
+          "fraction": 0.7464938788810827,
+          "timeS": 0.756220782324009,
+          "positionM": {
+            "x": -1.4218868418038475,
+            "y": -0.00976379425264895
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 0,
+          "fraction": 0.6974758545714259,
+          "timeS": 0.7558122987880952,
+          "positionM": {
+            "x": -1.4240454236443503,
+            "y": -0.00976379425264895
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859108,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.08456852256320417,
+      "startedGapM": 2.8993441335715016,
+      "atErrorGapM": 2.414793057699352,
+      "minGapM": 0.6400000015233727,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 1.1646147798046893,
+        "body250M": 0.057933140007444595,
+        "body500M": 0.1454912794837039,
+        "plantTick": 8,
+        "atPlantM": 0.029752435264570533,
+        "maxBodyM": 1.5983673076769707,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 17,
+          "substep": 0,
+          "fraction": 0.4335911466450284,
+          "timeS": 0.8536132595553753,
+          "positionM": {
+            "x": 2.4219775282830014,
+            "y": 0.14710560557432473
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 17,
+          "substep": 2,
+          "fraction": 0.016262236340111258,
+          "timeS": 0.8668021853028343,
+          "positionM": {
+            "x": 2.3571423270846403,
+            "y": 0.14710560557432473
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.09323281957226004,
+        "body250M": 0.004382892831617841,
+        "body500M": 0.001040967088802077,
+        "plantTick": 8,
+        "atPlantM": 0.0032917207812021483,
+        "maxBodyM": 0.004382892831617841,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 17,
+          "substep": 2,
+          "fraction": 0.02830698275808885,
+          "timeS": 0.8669025581896508,
+          "positionM": {
+            "x": 2.3566497317122503,
+            "y": 0.14710560557432473
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 17,
+          "substep": 2,
+          "fraction": 0.016262236340111258,
+          "timeS": 0.8668021853028343,
+          "positionM": {
+            "x": 2.3571423270846403,
+            "y": 0.14710560557432473
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859109,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": -0.1694333214033395,
+      "startedGapM": 3.0768729032423967,
+      "atErrorGapM": 2.7077172862749004,
+      "minGapM": 1.774450570931083,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 2.5138990445908687,
+        "body250M": 0.032342345360417635,
+        "body500M": 0.13014584044089622,
+        "plantTick": 9,
+        "atPlantM": 0.026431823885502293,
+        "maxBodyM": 1.2472221689006129,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 0,
+          "fraction": 0.050760620398694556,
+          "timeS": 0.7004230051699891,
+          "positionM": {
+            "x": -0.7669180519130063,
+            "y": -0.33775378204882145
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 2,
+          "fraction": 0.44481465750433813,
+          "timeS": 0.7203734554792028,
+          "positionM": {
+            "x": -0.626398127573885,
+            "y": -0.33775378204882145
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.17286924080352933,
+        "body250M": 0.0443895179380488,
+        "body500M": 0.1613765720420626,
+        "plantTick": 9,
+        "atPlantM": 0.03705814138488714,
+        "maxBodyM": 1.6887069482012564,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 5,
+          "fraction": 0.9721589576658758,
+          "timeS": 0.6997679913138823,
+          "positionM": {
+            "x": -0.7715413069393962,
+            "y": -0.33775378204882145
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 2,
+          "fraction": 0.44481465750433813,
+          "timeS": 0.7203734554792028,
+          "positionM": {
+            "x": -0.626398127573885,
+            "y": -0.33775378204882145
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859110,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": -0.18150392837822438,
+      "startedGapM": 2.3352287126037212,
+      "atErrorGapM": 1.7896003115286396,
+      "minGapM": 0.6401015042314293,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 3.031703492197832,
+        "body250M": 0.18823300192258768,
+        "body500M": 0.1599283800830418,
+        "plantTick": 8,
+        "atPlantM": 0.11368369479505899,
+        "maxBodyM": 0.19396145433582102,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 3,
+          "fraction": 0.4851333998370606,
+          "timeS": 0.7790427783319755,
+          "positionM": {
+            "x": 2.287672283789844,
+            "y": -0.023259879322722554
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 3,
+          "fraction": 0.6351152032757597,
+          "timeS": 0.7802926266939647,
+          "positionM": {
+            "x": 2.2812073772129926,
+            "y": -0.023259879322722554
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.1857947267393019,
+        "body250M": 0.010913231393264286,
+        "body500M": 0.008844478596371181,
+        "plantTick": 8,
+        "atPlantM": 0.009568395265001752,
+        "maxBodyM": 0.24373873922484968,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 3,
+          "fraction": 0.5948005145638646,
+          "timeS": 0.7799566709546989,
+          "positionM": {
+            "x": 2.2829449328186273,
+            "y": -0.023259879322722554
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 3,
+          "fraction": 0.6351152032757597,
+          "timeS": 0.7802926266939647,
+          "positionM": {
+            "x": 2.2812073772129926,
+            "y": -0.023259879322722554
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859111,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.24341672986745838,
+      "startedGapM": 3.7473895495612277,
+      "atErrorGapM": 3.250217881193047,
+      "minGapM": 1.0398337146751142,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 5.57428503205254,
+        "body250M": 0.2617105626896613,
+        "body500M": 0.45799700484530276,
+        "plantTick": 8,
+        "atPlantM": 0.13769397961954635,
+        "maxBodyM": 0.7163356985418525,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 19,
+          "substep": 0,
+          "fraction": 0.9523959157261572,
+          "timeS": 0.9579366326310512,
+          "positionM": {
+            "x": -1.857287695425743,
+            "y": -0.09900262323208153
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 17,
+          "substep": 2,
+          "fraction": 0.08973710365029319,
+          "timeS": 0.8674144758637524,
+          "positionM": {
+            "x": -2.3057279739405097,
+            "y": -0.09900262323208153
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.24660821200713662,
+        "body250M": 0.012109525197750442,
+        "body500M": 0.006393422298492186,
+        "plantTick": 8,
+        "atPlantM": 0.009220986245053214,
+        "maxBodyM": 0.012109525197750442,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 17,
+          "substep": 2,
+          "fraction": 0.21419388001576323,
+          "timeS": 0.8684516156667981,
+          "positionM": {
+            "x": -2.300532388207381,
+            "y": -0.09900262323208153
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 17,
+          "substep": 2,
+          "fraction": 0.08973710365029319,
+          "timeS": 0.8674144758637524,
+          "positionM": {
+            "x": -2.3057279739405097,
+            "y": -0.09900262323208153
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859112,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": -0.10383897807449102,
+      "startedGapM": 3.592305929552616,
+      "atErrorGapM": 2.9846117757099684,
+      "minGapM": 2.2567026037336317,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 1.1272998207175882,
+        "body250M": 0.10645285130228505,
+        "body500M": 0.22252235420344973,
+        "plantTick": 8,
+        "atPlantM": 0.07779279272181577,
+        "maxBodyM": 0.847663860636345,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 4,
+          "fraction": 0.5821267544343236,
+          "timeS": 0.688184389620286,
+          "positionM": {
+            "x": 0.7943744210666694,
+            "y": 0.4588964271824807
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 2,
+          "fraction": 0.3272658273978415,
+          "timeS": 0.719393881894982,
+          "positionM": {
+            "x": 0.5710962706187344,
+            "y": 0.4588964271824807
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.10944875795116987,
+        "body250M": 0.03461511220010123,
+        "body500M": 0.018947973074776785,
+        "plantTick": 8,
+        "atPlantM": 0.029492820289460132,
+        "maxBodyM": 0.24382581882555845,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 2,
+          "fraction": 0.6807426615358771,
+          "timeS": 0.7223395221794656,
+          "positionM": {
+            "x": 0.5500954915676073,
+            "y": 0.4588964271824807
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 2,
+          "fraction": 0.3272658273978415,
+          "timeS": 0.719393881894982,
+          "positionM": {
+            "x": 0.5710962706187344,
+            "y": 0.4588964271824807
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859113,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": -0.19158153209835294,
+      "startedGapM": 2.9440384529025665,
+      "atErrorGapM": 2.0838181350618727,
+      "minGapM": 0.6400115266864049,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 12.010715906064393,
+        "body250M": 0.05301450586013629,
+        "body500M": 0.037006318270501236,
+        "plantTick": 9,
+        "atPlantM": 0.044652184836113835,
+        "maxBodyM": 0.8815378753550032,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 3,
+          "fraction": 0.6254594889838501,
+          "timeS": 0.6802121624081987,
+          "positionM": {
+            "x": -0.34628928883565885,
+            "y": 0.40314405877143145
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 3,
+          "fraction": 0.9436541811983439,
+          "timeS": 0.6828637848433196,
+          "positionM": {
+            "x": -0.32776608184206274,
+            "y": 0.40314405877143145
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.19457674277934145,
+        "body250M": 0.009992373409180366,
+        "body500M": 0.004489949956776406,
+        "plantTick": 9,
+        "atPlantM": 0.012610001601461758,
+        "maxBodyM": 0.3644961479080314,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 3,
+          "fraction": 0.9725938616733032,
+          "timeS": 0.6831049488472776,
+          "positionM": {
+            "x": -0.32608190230705636,
+            "y": 0.40314405877143145
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 3,
+          "fraction": 0.9436541811983439,
+          "timeS": 0.6828637848433196,
+          "positionM": {
+            "x": -0.32776608184206274,
+            "y": 0.40314405877143145
+          }
+        }
+      },
+      "cleanDriftM": 0.07963378524023525,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859114,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": -0.2673210655990988,
+      "startedGapM": 3.0523425643472635,
+      "atErrorGapM": 2.1918594021805973,
+      "minGapM": 0.6402266074993961,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 14.197428004169586,
+        "body250M": 0.2321548588278616,
+        "body500M": 0.2578810652152579,
+        "plantTick": 8,
+        "atPlantM": 0.11175908682910989,
+        "maxBodyM": 0.9877523853765326,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 0,
+          "fraction": 0.9908739214581921,
+          "timeS": 0.7082572826788183,
+          "positionM": {
+            "x": 1.3877260942963316,
+            "y": -0.3044846027623862
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 1,
+          "fraction": 0.5822482513348746,
+          "timeS": 0.7131854020944572,
+          "positionM": {
+            "x": 1.352935757414564,
+            "y": -0.3044846027623862
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.26951805690569675,
+        "body250M": 0.012945122856881564,
+        "body500M": 0.016850952896351593,
+        "plantTick": 8,
+        "atPlantM": 0.01046697716834824,
+        "maxBodyM": 2.440648942529618,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 1,
+          "fraction": 0.4565215249278509,
+          "timeS": 0.7121376793743988,
+          "positionM": {
+            "x": 1.3603292912511946,
+            "y": -0.3044846027623862
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 1,
+          "fraction": 0.5822482513348746,
+          "timeS": 0.7131854020944572,
+          "positionM": {
+            "x": 1.352935757414564,
+            "y": -0.3044846027623862
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859115,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": -0.2580477436259389,
+      "startedGapM": 3.8466596874332915,
+      "atErrorGapM": 3.0139561036708424,
+      "minGapM": 0.8631744119926948,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 13.26883462003227,
+        "body250M": 0.23507423842337424,
+        "body500M": 0.39787918733271754,
+        "plantTick": 8,
+        "atPlantM": 0.12917470132423042,
+        "maxBodyM": 1.7079688831541187,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 3,
+          "fraction": 0.2395499155146652,
+          "timeS": 0.8269962492959556,
+          "positionM": {
+            "x": -0.6224344230152982,
+            "y": 0.4531870137434453
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 5,
+          "fraction": 0.9453348791884189,
+          "timeS": 0.7495444573265702,
+          "positionM": {
+            "x": -1.1208574194634557,
+            "y": 0.4531870137434453
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.26013571599909757,
+        "body250M": 0.023584746137661698,
+        "body500M": 0.011009416029434463,
+        "plantTick": 8,
+        "atPlantM": 0.021222869628519554,
+        "maxBodyM": 0.024006715062655528,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 5,
+          "fraction": 0.9328247689531786,
+          "timeS": 0.7494402064079432,
+          "positionM": {
+            "x": -1.121533859535004,
+            "y": 0.4531870137434453
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 5,
+          "fraction": 0.9453348791884189,
+          "timeS": 0.7495444573265702,
+          "positionM": {
+            "x": -1.1208574194634557,
+            "y": 0.4531870137434453
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859116,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": -0.14451110416091978,
+      "startedGapM": 3.878507446691103,
+      "atErrorGapM": 3.161976070251961,
+      "minGapM": 2.408022451548355,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 2.2282387519340796,
+        "body250M": 0.08310991943829364,
+        "body500M": 0.10000791847419563,
+        "plantTick": 8,
+        "atPlantM": 0.061164171993386654,
+        "maxBodyM": 0.8985587275741864,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 0,
+          "fraction": 0.4883857881126552,
+          "timeS": 0.7540698815676055,
+          "positionM": {
+            "x": 0.749555287683728,
+            "y": 0.37336268671788275
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 4,
+          "fraction": 0.546032175580784,
+          "timeS": 0.7378836014631732,
+          "positionM": {
+            "x": 0.8661236553730619,
+            "y": 0.37336268671788275
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.1486688521451343,
+        "body250M": 0.023238446511651533,
+        "body500M": 0.010095662691026694,
+        "plantTick": 8,
+        "atPlantM": 0.021560834767653737,
+        "maxBodyM": 0.10773358761082086,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 4,
+          "fraction": 0.5389575301570133,
+          "timeS": 0.7378246460846418,
+          "positionM": {
+            "x": 0.8665489296640773,
+            "y": 0.37336268671788275
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 4,
+          "fraction": 0.546032175580784,
+          "timeS": 0.7378836014631732,
+          "positionM": {
+            "x": 0.8661236553730619,
+            "y": 0.37336268671788275
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859117,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.1876204489916563,
+      "startedGapM": 3.0855930550695563,
+      "atErrorGapM": 2.3987686322633377,
+      "minGapM": 0.8243829303647564,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 3.1693614221302013,
+        "body250M": 0.21149525343157438,
+        "body500M": 0.3086163157656923,
+        "plantTick": 8,
+        "atPlantM": 0.13129519451740385,
+        "maxBodyM": 0.7858066591577626,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 5,
+          "fraction": 0.7819924205605986,
+          "timeS": 0.8481832701713383,
+          "positionM": {
+            "x": -1.1986850409856014,
+            "y": 0.4779832079075277
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 0,
+          "fraction": 0.07380564004810708,
+          "timeS": 0.8006150470004009,
+          "positionM": {
+            "x": -1.495742718248727,
+            "y": 0.4779832079075277
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.19256364854051328,
+        "body250M": 0.030296804237002702,
+        "body500M": 0.041851070137370466,
+        "plantTick": 8,
+        "atPlantM": 0.01981906497141333,
+        "maxBodyM": 0.25696878086020225,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 0,
+          "fraction": 0.8868500241190347,
+          "timeS": 0.8073904168676587,
+          "positionM": {
+            "x": -1.453244143026654,
+            "y": 0.4779832079075277
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 0,
+          "fraction": 0.07380564004810708,
+          "timeS": 0.8006150470004009,
+          "positionM": {
+            "x": -1.495742718248727,
+            "y": 0.4779832079075277
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859118,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": -0.2549587637837976,
+      "startedGapM": 2.8856597605792933,
+      "atErrorGapM": 2.1827080398545604,
+      "minGapM": 0.6402702037440655,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 12.543849555670164,
+        "body250M": 0.22011126309148865,
+        "body500M": 0.2822213903138886,
+        "plantTick": 8,
+        "atPlantM": 0.14921281835908937,
+        "maxBodyM": 2.555973413734235,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 2,
+          "fraction": 0.6937636769622948,
+          "timeS": 0.7224480306413524,
+          "positionM": {
+            "x": 1.8037546508638453,
+            "y": 0.16769014718011022
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 2,
+          "fraction": 0.20998354349020687,
+          "timeS": 0.7184165295290851,
+          "positionM": {
+            "x": 1.8280058784435789,
+            "y": 0.16769014718011022
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.25690505484550447,
+        "body250M": 0.005495502448402833,
+        "body500M": 0.005903336468537592,
+        "plantTick": 8,
+        "atPlantM": 0.008949781311759511,
+        "maxBodyM": 1.805968988736754,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 2,
+          "fraction": 0.2585500770863973,
+          "timeS": 0.7188212506423867,
+          "positionM": {
+            "x": 1.825570327842988,
+            "y": 0.16769014718011022
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 2,
+          "fraction": 0.20998354349020687,
+          "timeS": 0.7184165295290851,
+          "positionM": {
+            "x": 1.8280058784435789,
+            "y": 0.16769014718011022
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859119,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.15479915232397617,
+      "startedGapM": 3.600528915316042,
+      "atErrorGapM": 2.7524869656517295,
+      "minGapM": 0.640011584869678,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 2.1100544042463056,
+        "body250M": 0.16676739036952595,
+        "body500M": 0.31409208850515014,
+        "plantTick": 8,
+        "atPlantM": 0.08906474242244163,
+        "maxBodyM": 0.7955903983438022,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 4,
+          "fraction": 0.5311877357258297,
+          "timeS": 0.8377598977977153,
+          "positionM": {
+            "x": -1.7220652512714225,
+            "y": -0.43023095512762666
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 3,
+          "fraction": 0.30875496730481444,
+          "timeS": 0.8275729580608734,
+          "positionM": {
+            "x": -1.7810475338875102,
+            "y": -0.43023095512762666
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.1603510164803078,
+        "body250M": 0.00892329978242792,
+        "body500M": 0.0005186977502587026,
+        "plantTick": 8,
+        "atPlantM": 0.00954340278510618,
+        "maxBodyM": 0.010457204299792449,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 3,
+          "fraction": 0.2779354328508248,
+          "timeS": 0.8273161286070903,
+          "positionM": {
+            "x": -1.7825363328610433,
+            "y": -0.43023095512762666
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 3,
+          "fraction": 0.30875496730481444,
+          "timeS": 0.8275729580608734,
+          "positionM": {
+            "x": -1.7810475338875102,
+            "y": -0.43023095512762666
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859120,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.22650355973280967,
+      "startedGapM": 2.460188500120496,
+      "atErrorGapM": 1.9304508446569966,
+      "minGapM": 0.6400374443558783,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 11.773286027163302,
+        "body250M": 0.2621034058605917,
+        "body500M": 0.3846933410719339,
+        "plantTick": 8,
+        "atPlantM": 0.14449332264653372,
+        "maxBodyM": 0.8417573154454357,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 1,
+          "fraction": 0.8058143462966143,
+          "timeS": 0.7150484528858051,
+          "positionM": {
+            "x": 1.5389258183599486,
+            "y": 0.11112512275576591
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 3,
+          "fraction": 0.9031860999528831,
+          "timeS": 0.7325265508329407,
+          "positionM": {
+            "x": 1.4327576162181326,
+            "y": 0.11112512275576591
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.22871406695977703,
+        "body250M": 0.013047575680176803,
+        "body500M": 0.029277497689918375,
+        "plantTick": 8,
+        "atPlantM": 0.01036828022820655,
+        "maxBodyM": 0.5519842590188718,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 3,
+          "fraction": 0.6843637673130445,
+          "timeS": 0.7307030313942754,
+          "positionM": {
+            "x": 1.4438152358708836,
+            "y": 0.11112512275576591
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 3,
+          "fraction": 0.9031860999528831,
+          "timeS": 0.7325265508329407,
+          "positionM": {
+            "x": 1.4327576162181326,
+            "y": 0.11112512275576591
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859121,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.24012259549461307,
+      "startedGapM": 3.2014742650388928,
+      "atErrorGapM": 2.34911068149342,
+      "minGapM": 0.6400047993472964,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 13.788420853162743,
+        "body250M": 0.028401058087696378,
+        "body500M": 0.08477653180104464,
+        "plantTick": 9,
+        "atPlantM": 0.02225387114929287,
+        "maxBodyM": 0.7861288333207167,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 5,
+          "fraction": 0.9786332789136232,
+          "timeS": 0.6998219439909469,
+          "positionM": {
+            "x": -0.4625105737816656,
+            "y": 0.3629038210492581
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 1,
+          "fraction": 0.19620112013804913,
+          "timeS": 0.709968342667817,
+          "positionM": {
+            "x": -0.3880793069831156,
+            "y": 0.3629038210492581
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.24267970662315416,
+        "body250M": 0.040716928686186836,
+        "body500M": 0.04624070322467083,
+        "plantTick": 9,
+        "atPlantM": 0.03669328325804416,
+        "maxBodyM": 0.28683894041826197,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 0,
+          "fraction": 0.27339763250054006,
+          "timeS": 0.7022783136041711,
+          "positionM": {
+            "x": -0.44447742343022467,
+            "y": 0.3629038210492581
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 1,
+          "fraction": 0.19620112013804913,
+          "timeS": 0.709968342667817,
+          "positionM": {
+            "x": -0.3880793069831156,
+            "y": 0.3629038210492581
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859122,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": -0.14725530154071748,
+      "startedGapM": 2.9850967969912365,
+      "atErrorGapM": 2.4414999767547556,
+      "minGapM": 0.6400120689856643,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 2.014936195726832,
+        "body250M": 0.12193698210509897,
+        "body500M": 0.14205424407470946,
+        "plantTick": 8,
+        "atPlantM": 0.09771128981297178,
+        "maxBodyM": 0.362879629075257,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 4,
+          "fraction": 0.6825258000722485,
+          "timeS": 0.8390210483339354,
+          "positionM": {
+            "x": 1.439649463850863,
+            "y": 0.017583893844857812
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 0,
+          "fraction": 0.5952737426207335,
+          "timeS": 0.8049606145218395,
+          "positionM": {
+            "x": 1.6197223318236298,
+            "y": 0.017583893844857812
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.15264286599978302,
+        "body250M": 0.0166793483810073,
+        "body500M": 0.014894299308428874,
+        "plantTick": 8,
+        "atPlantM": 0.01602675080845141,
+        "maxBodyM": 0.04622934223865713,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 1,
+          "fraction": 0.00504373523821755,
+          "timeS": 0.8083753644603185,
+          "positionM": {
+            "x": 1.6016026447172413,
+            "y": 0.017583893844857812
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 0,
+          "fraction": 0.5952737426207335,
+          "timeS": 0.8049606145218395,
+          "positionM": {
+            "x": 1.6197223318236298,
+            "y": 0.017583893844857812
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859123,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": -0.21690473763272167,
+      "startedGapM": 2.4386535999423873,
+      "atErrorGapM": 1.7688602079985656,
+      "minGapM": 0.6400535388061729,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 11.476363070798923,
+        "body250M": 0.22554564543681527,
+        "body500M": 0.39354870592440117,
+        "plantTick": 8,
+        "atPlantM": 0.12039747714128904,
+        "maxBodyM": 1.0007303042896778,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 1,
+          "fraction": 0.41393145375979756,
+          "timeS": 0.711782762114665,
+          "positionM": {
+            "x": -1.4264489164655672,
+            "y": 0.06771247717551887
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 3,
+          "fraction": 0.8155364964429026,
+          "timeS": 0.7317961374703575,
+          "positionM": {
+            "x": -1.3051822913787592,
+            "y": 0.06771247717551887
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.21920562135721647,
+        "body250M": 0.011650556631442878,
+        "body500M": 0.028284938822366035,
+        "plantTick": 8,
+        "atPlantM": 0.008367521218367462,
+        "maxBodyM": 0.346924031268713,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 3,
+          "fraction": 0.6998600311046488,
+          "timeS": 0.730832166925872,
+          "positionM": {
+            "x": -1.311010992822825,
+            "y": 0.06771247717551887
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 3,
+          "fraction": 0.8155364964429026,
+          "timeS": 0.7317961374703575,
+          "positionM": {
+            "x": -1.3051822913787592,
+            "y": 0.06771247717551887
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859124,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.2635808199364692,
+      "startedGapM": 3.2390945792063226,
+      "atErrorGapM": 2.648353169807885,
+      "minGapM": 1.2132580690731067,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 13.201482060143652,
+        "body250M": 0.03585165181854261,
+        "body500M": 0.013142601704748258,
+        "plantTick": 13,
+        "atPlantM": 0.027478799136568855,
+        "maxBodyM": 0.17173858852408141,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 3,
+          "fraction": 0.5141624218963905,
+          "timeS": 0.6792846868491366,
+          "positionM": {
+            "x": 0.6156801370246026,
+            "y": -0.05823377147316933
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 2,
+          "fraction": 0.9720469068762689,
+          "timeS": 0.6747670575573023,
+          "positionM": {
+            "x": 0.6445869220052401,
+            "y": -0.05823377147316933
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.2655634587055978,
+        "body250M": 0.012373962326364046,
+        "body500M": 0.0030429718246036607,
+        "plantTick": 13,
+        "atPlantM": 0.005430800874123754,
+        "maxBodyM": 0.020900813126111605,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 2,
+          "fraction": 0.92820865165708,
+          "timeS": 0.674401738763809,
+          "positionM": {
+            "x": 0.6469256956765094,
+            "y": -0.05823377147316933
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 2,
+          "fraction": 0.9720469068762689,
+          "timeS": 0.6747670575573023,
+          "positionM": {
+            "x": 0.6445869220052401,
+            "y": -0.05823377147316933
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859125,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.16131723375990986,
+      "startedGapM": 2.556480889694885,
+      "atErrorGapM": 1.935330029198947,
+      "minGapM": 0.6404834298584337,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 2.2051309925258042,
+        "body250M": 0.17129335841171675,
+        "body500M": 0.19252162271960424,
+        "plantTick": 8,
+        "atPlantM": 0.08621758288311623,
+        "maxBodyM": 0.23916258565624923,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 5,
+          "fraction": 0.8392906144106966,
+          "timeS": 0.7486607551200891,
+          "positionM": {
+            "x": -2.281061495439115,
+            "y": -0.3264132032636553
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 4,
+          "fraction": 0.7195905729708585,
+          "timeS": 0.7393299214414238,
+          "positionM": {
+            "x": -2.3314420537042997,
+            "y": -0.3264132032636553
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.16625936273809067,
+        "body250M": 0.01046336692784658,
+        "body500M": 0.00879464634192993,
+        "plantTick": 8,
+        "atPlantM": 0.009759445139496371,
+        "maxBodyM": 0.010954431380068314,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 4,
+          "fraction": 0.7211099682645248,
+          "timeS": 0.739342583068871,
+          "positionM": {
+            "x": -2.331373613617165,
+            "y": -0.3264132032636553
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 4,
+          "fraction": 0.7195905729708585,
+          "timeS": 0.7393299214414238,
+          "positionM": {
+            "x": -2.3314420537042997,
+            "y": -0.3264132032636553
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859126,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.11698562271893025,
+      "startedGapM": 3.7420509282932826,
+      "atErrorGapM": 3.1657948202861816,
+      "minGapM": 1.4161807209919015,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 1.2681305265279437,
+        "body250M": 0.0878220810373926,
+        "body500M": 0.0830430826313433,
+        "plantTick": 8,
+        "atPlantM": 0.043198089969524185,
+        "maxBodyM": 0.18312608404248962,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 4,
+          "fraction": 0.8678093154564337,
+          "timeS": 0.7405650776288036,
+          "positionM": {
+            "x": 0.7210864335937447,
+            "y": 0.4862916376441717
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 3,
+          "fraction": 0.14758927965289104,
+          "timeS": 0.7262299106637741,
+          "positionM": {
+            "x": 0.8242507334507914,
+            "y": 0.4862916376441717
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.12206440234108634,
+        "body250M": 0.1002927834022534,
+        "body500M": 0.10994132076848505,
+        "plantTick": 8,
+        "atPlantM": 0.04153232914612015,
+        "maxBodyM": 0.1364455408572364,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 5,
+          "fraction": 0.3281676016975652,
+          "timeS": 0.7444013966808131,
+          "positionM": {
+            "x": 0.6935286771872512,
+            "y": 0.4862916376441717
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 3,
+          "fraction": 0.14758927965289104,
+          "timeS": 0.7262299106637741,
+          "positionM": {
+            "x": 0.8242507334507914,
+            "y": 0.4862916376441717
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859127,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": -0.20267744773998858,
+      "startedGapM": 3.290234333980629,
+      "atErrorGapM": 2.7734127586606534,
+      "minGapM": 2.0007196717872784,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 11.475496423011824,
+        "body250M": 0.026902311707079487,
+        "body500M": 0.031232732237237097,
+        "plantTick": 8,
+        "atPlantM": 0.01969670701033633,
+        "maxBodyM": 1.3590431066895454,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 0,
+          "fraction": 0.017793572689448922,
+          "timeS": 0.7001482797724121,
+          "positionM": {
+            "x": -0.4908199231243037,
+            "y": -0.4939498445019126
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 0,
+          "fraction": 0.7448055259800448,
+          "timeS": 0.7062067127165004,
+          "positionM": {
+            "x": -0.45220013153281413,
+            "y": -0.4939498445019126
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.2052540508251847,
+        "body250M": 0.12740817351313113,
+        "body500M": 0.18013996706044644,
+        "plantTick": 8,
+        "atPlantM": 0.07659710363756426,
+        "maxBodyM": 1.1962678659061325,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 13,
+          "substep": 3,
+          "fraction": 0.028178632251105284,
+          "timeS": 0.6752348219354258,
+          "positionM": {
+            "x": -0.6501598729664693,
+            "y": -0.4939498445019126
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 0,
+          "fraction": 0.7448055259800448,
+          "timeS": 0.7062067127165004,
+          "positionM": {
+            "x": -0.45220013153281413,
+            "y": -0.4939498445019126
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859128,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": -0.199718240108341,
+      "startedGapM": 2.8979954068479064,
+      "atErrorGapM": 2.26964432451493,
+      "minGapM": 0.6400006695640887,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 7.9812923558804485,
+        "body250M": 0.2343637659157082,
+        "body500M": 0.4613206013035059,
+        "plantTick": 8,
+        "atPlantM": 0.13153277078720813,
+        "maxBodyM": 3.3464633926504845,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 0,
+          "fraction": 0.8968324627955582,
+          "timeS": 0.7574736038566297,
+          "positionM": {
+            "x": 1.2911246799357077,
+            "y": 0.3488236980047077
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 2,
+          "fraction": 0.8325695712668626,
+          "timeS": 0.7736047464272239,
+          "positionM": {
+            "x": 1.194408032853476,
+            "y": 0.3488236980047077
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.20221269123817218,
+        "body250M": 0.009794730614210078,
+        "body500M": 0.008282796592770952,
+        "plantTick": 8,
+        "atPlantM": 0.009317991220437338,
+        "maxBodyM": 1.5449213793450158,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 3,
+          "fraction": 0.09042249631079358,
+          "timeS": 0.77575352080259,
+          "positionM": {
+            "x": 1.1815508559590713,
+            "y": 0.3488236980047077
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 2,
+          "fraction": 0.8325695712668626,
+          "timeS": 0.7736047464272239,
+          "positionM": {
+            "x": 1.194408032853476,
+            "y": 0.3488236980047077
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    },
+    {
+      "seed": 9859129,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.24762028853408996,
+      "startedGapM": 2.9775267476712943,
+      "atErrorGapM": 2.5113794578751194,
+      "minGapM": 0.6400278886106023,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 6.443802250122158,
+        "body250M": 0.2607320976459167,
+        "body500M": 0.27766451982212037,
+        "plantTick": 8,
+        "atPlantM": 0.14486245226442906,
+        "maxBodyM": 1.2555100759378603,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 3,
+          "fraction": 0.3995129819469767,
+          "timeS": 0.8283292748495582,
+          "positionM": {
+            "x": -2.1883895408202245,
+            "y": 0.11964080226607621
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 5,
+          "fraction": 0.6006825069465762,
+          "timeS": 0.8466723542245548,
+          "positionM": {
+            "x": -2.097174206658967,
+            "y": 0.11964080226607621
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.2507244612620405,
+        "body250M": 0.011588649646579198,
+        "body500M": 0.001707445533647849,
+        "plantTick": 8,
+        "atPlantM": 0.011410324820705968,
+        "maxBodyM": 0.013790432852498327,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 5,
+          "fraction": 0.6002074101636481,
+          "timeS": 0.8466683950846972,
+          "positionM": {
+            "x": -2.097193849318057,
+            "y": 0.11964080226607621
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 16,
+          "substep": 5,
+          "fraction": 0.6006825069465762,
+          "timeS": 0.8466723542245548,
+          "positionM": {
+            "x": -2.097174206658967,
+            "y": 0.11964080226607621
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859130,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": -0.13397431175224483,
+      "startedGapM": 2.5704038114086347,
+      "atErrorGapM": 1.9049322973685634,
+      "minGapM": 0.640104899486999,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 1,
+        "cleanSwitches": 1,
+        "shiftM": 1.4572551919392251,
+        "body250M": 0.09577252367524765,
+        "body500M": 0.22150625772649976,
+        "plantTick": 9,
+        "atPlantM": 0.07550261302678757,
+        "maxBodyM": 4.010389594641713,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 12,
+          "substep": 0,
+          "fraction": 0.8722507594531059,
+          "timeS": 0.6072687563287759,
+          "positionM": {
+            "x": 1.4736271375804546,
+            "y": -0.3398522101342678
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 12,
+          "substep": 0,
+          "fraction": 0.6248395900103212,
+          "timeS": 0.6052069965834194,
+          "positionM": {
+            "x": 1.4879101574389106,
+            "y": -0.3398522101342678
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 1,
+        "cleanSwitches": 1,
+        "shiftM": 0.1381099531292294,
+        "body250M": 0.033446710432188505,
+        "body500M": 0.08430916636846889,
+        "plantTick": 9,
+        "atPlantM": 0.027291406761879602,
+        "maxBodyM": 3.175714474846366,
+        "first": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 12,
+          "substep": 0,
+          "fraction": 0.38215809136589485,
+          "timeS": 0.6031846507613825,
+          "positionM": {
+            "x": 1.501926014460084,
+            "y": -0.3398522101342678
+          }
+        },
+        "cleanFirst": {
+          "player": "away-4",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 12,
+          "substep": 0,
+          "fraction": 0.6248395900103212,
+          "timeS": 0.6052069965834194,
+          "positionM": {
+            "x": 1.4879101574389106,
+            "y": -0.3398522101342678
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": false
+    },
+    {
+      "seed": 9859131,
+      "id": "home-9",
+      "tick": 5,
+      "deltaM": 0.08551993623375893,
+      "startedGapM": 3.61318561472632,
+      "atErrorGapM": 2.994639594730139,
+      "minGapM": 2.1389366972026003,
+      "action": "receive",
+      "raw": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.9342869390865807,
+        "body250M": 0.07085841657083214,
+        "body500M": 0.15507046751370915,
+        "plantTick": 8,
+        "atPlantM": 0.041445338773877946,
+        "maxBodyM": 0.5625366162023997,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 3,
+          "fraction": 0.29741469024545,
+          "timeS": 0.7774784557520454,
+          "positionM": {
+            "x": -0.9927800214010803,
+            "y": 0.41591206984594464
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 5,
+          "fraction": 0.9366768299796107,
+          "timeS": 0.7494723069164968,
+          "positionM": {
+            "x": -1.1767221669556263,
+            "y": 0.41591206984594464
+          }
+        }
+      },
+      "candidate": {
+        "pairedVisible": true,
+        "flips": 0,
+        "switches": 0,
+        "cleanSwitches": 0,
+        "shiftM": 0.09172453312567647,
+        "body250M": 0.010764451932517113,
+        "body500M": 0.010365735926882754,
+        "plantTick": 8,
+        "atPlantM": 0.006313960608572409,
+        "maxBodyM": 0.28893540756376723,
+        "first": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 15,
+          "substep": 0,
+          "fraction": 0.13205829733848873,
+          "timeS": 0.7511004858111541,
+          "positionM": {
+            "x": -1.1659986351304144,
+            "y": 0.41591206984594464
+          }
+        },
+        "cleanFirst": {
+          "player": "home-9",
+          "kind": "touch",
+          "action": "receive",
+          "tick": 14,
+          "substep": 5,
+          "fraction": 0.9366768299796107,
+          "timeS": 0.7494723069164968,
+          "positionM": {
+            "x": -1.1767221669556263,
+            "y": 0.41591206984594464
+          }
+        }
+      },
+      "cleanDriftM": 0,
+      "feltAfterFirst": true
+    }
+  ]
+}

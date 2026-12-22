@@ -1,0 +1,1403 @@
+diff --git a/research/phase1/paired/build.mjs b/research/phase1/paired/build.mjs
+new file mode 100644
+index 0000000..0145dfd
+--- /dev/null
++++ b/research/phase1/paired/build.mjs
+@@ -0,0 +1,32 @@
++import assert from 'node:assert/strict'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { createHash } from 'node:crypto'
++import { loadPairs } from './clips.mjs'
++
++const [, , receipts,real,work,out] = process.argv
++const file = out+'/Watch a reception.html'
++const plan = JSON.parse(readFileSync(out+'/selection.json'))
++const pairs = loadPairs(receipts,real,work,out)
++assert.equal(pairs.length,2,'The two-pair template expects two selected examples')
++const data = {pairs,tolerances:plan.tolerances,pool:plan.games.reduce((n,g) => n+g.kept,0)}
++for (const pair of pairs) {
++  assert.ok(pair.from < 0 && pair.to > 0)
++  pair.tighter = plan.audit.find(row => row.start === pair.sim.p.start && row.seed === pair.sim.p.seed).tighter
++  for (const clip of [pair.real,pair.sim]) {
++    assert.equal(clip.players.length,22)
++    assert.ok(Math.abs(Math.hypot(clip.axis[2],clip.axis[3])-1)<1e-10)
++    // This fixed camera needs a one-metre margin around the two subjects.
++    const [[left,right],[top,bottom]] = clip.checks.ranges
++    assert.ok(left >= -14 && right <= 8 && top >= -6.2 && bottom <= 6.2,'Check the framing')
++  }
++}
++const read = name => readFileSync(new URL(name,import.meta.url),'utf8')
++const recordings = JSON.stringify(data).replaceAll('<','\\u003c')
++const html = read('viewer.html').replace('__RECORDINGS__',() => recordings)
++  .replace('__MOTION__',() => read('motion.mjs').replace(/^export /gm,''))
++  .replace('__PLAYER__',() => read('player.js'))
++assert.ok(!/__\w+__/.test(html))
++assert.ok(!/[^\x00-\x7F]/.test(html))
++if (process.env.VERIFY) assert.equal(html,readFileSync(file,'utf8'),'Rebuilt document differs')
++else writeFileSync(file,html)
++console.log({bytes:Buffer.byteLength(html),sha256:createHash('sha256').update(html).digest('hex')})
+diff --git a/research/phase1/paired/capture.mjs b/research/phase1/paired/capture.mjs
+new file mode 100644
+index 0000000..892b07f
+--- /dev/null
++++ b/research/phase1/paired/capture.mjs
+@@ -0,0 +1,72 @@
++// Retain only windows needed by the earlier space study. No observer or modified fixture.
++import assert from 'node:assert/strict'
++import { execFileSync } from 'node:child_process'
++import { createHash } from 'node:crypto'
++import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
++import { gunzipSync } from 'node:zlib'
++import { match, reference } from '../../../src/eleven/match.ts'
++
++const [, , receipts, work, input] = process.argv
++const seed = Number(input)
++assert.ok([2201, 83167].includes(seed))
++const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim()
++assert.equal(git('rev-parse','HEAD'), 'fa0d8af952a83b95c6d4e3617247448be6d6aa90')
++assert.equal(git('status','--porcelain','--','src'), '')
++const read = name => JSON.parse(readFileSync(receipts + '/' + name))
++const sha = bytes => createHash('sha256').update(bytes).digest('hex')
++const index = read('space-' + seed + '.json')
++const archive = readFileSync(receipts + '/run-cues' + seed + '.json.gz')
++assert.equal(sha(archive), read('run-sim' + seed + '.json').sha256)
++const cues = JSON.parse(gunzipSync(archive))
++const audit = read('arrival-sim' + seed + '.json').audit.match
++assert.equal(index.arm, 'base')
++assert.equal(index.digest, audit.prefix)
++assert.equal(cues.digest, audit.prefix)
++const cuts = index.rows.map(({time,id}) => {
++  const found = cues.reads.filter(r => r.release === time && r.actor === id)
++  assert.equal(found.length, 1)
++  return found[0]
++}).sort((a,b) => a.release - b.release)
++const frames = {}, wanted = new Set(), events = []
++for (const r of cuts) {
++  for (let i = Math.floor(20 * Math.min(r.release, r.time - 1.7)); i <= Math.ceil(20 * (r.time + 1.32)); i++) {
++    if (i >= 0 && i <= 6000) wanted.add(i)
++  }
++}
++const point = p => [p.x, p.y]
++for (const s of match(reference(seed), {seconds:300})) {
++  events.push(...s.events)
++  const f = s.frame
++  if (!wanted.has(f.tick)) continue
++  assert.equal(f.players.length, 22)
++  assert.ok(!frames[f.tick])
++  const positions = Object.fromEntries(f.players.map(p => [p.id,point(p)]))
++  assert.equal(Object.keys(positions).length, 22)
++  frames[f.tick] = {n:f.tick, half:s.period, dead:Boolean(f.restart || s.halfEnd),
++    at:{ball:point(f.ball), ...positions}}
++}
++assert.equal(Object.keys(frames).length, wanted.size)
++assert.equal(events.length, audit.n)
++const digest = sha(JSON.stringify(events))
++assert.equal(digest, audit.prefix, 'Event stream differs from original')
++const contacts = events.filter(e => e.kind !== 'control')
++const passes = cuts.map(r => {
++  const j = contacts.findIndex(e => e.time === r.release && e.player === r.passer && e.kind === 'strike' && e.action === 'pass')
++  assert.ok(j >= 0)
++  const hit = contacts[j + 1]
++  assert.equal(hit.time, r.time)
++  assert.equal(hit.player, r.actor)
++  assert.ok(['touch','strike'].includes(hit.kind) && hit.team === contacts[j].team)
++  assert.deepEqual(point(contacts[j].position), r.start)
++  assert.deepEqual(point(hit.position), r.end)
++  assert.equal(hit.decisionTick, r.e)
++  for (const n of [r.k, r.e]) {
++    assert.deepEqual(frames[n].at[r.actor], r.route[n - r.k + 8].slice(2,4))
++    assert.deepEqual(frames[n].at.ball, n === r.k ? r.launch.ball : r.ballEnd)
++  }
++  return {seed, hz:20, actor:r.actor, passer:r.passer, half:1, start:r.release, zero:r.time,
++    launch:r.start, kind:hit.kind, tick:r.e}
++})
++mkdirSync(work, {recursive:true})
++writeFileSync(work + '/sim-' + seed + '.json', JSON.stringify({digest,passes,frames,contacts}))
++console.log({seed, passes:passes.length, clock:20, frames:wanted.size, events:events.length, digest})
+diff --git a/research/phase1/paired/choose.mjs b/research/phase1/paired/choose.mjs
+new file mode 100644
+index 0000000..d54bcb6
+--- /dev/null
++++ b/research/phase1/paired/choose.mjs
+@@ -0,0 +1,40 @@
++import assert from 'node:assert/strict'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { createHash } from 'node:crypto'
++import { gameSource } from './tracks.mjs'
++import { lower, upper, pool, select, tolerances } from './selection.mjs'
++
++const [, , receipts, real, work, out, step, ...seeds] = process.argv
++const read = name => JSON.parse(readFileSync(work+'/'+name+'.json'))
++const save = (file,data) => writeFileSync(file,JSON.stringify(data,null,2)+'\n')
++const summary = ({records,...stats}) => stats
++const simulations = seeds.map(seed => {
++  const {passes,frames,digest} = read('sim-'+seed)
++  return {seed,digest,...pool(passes,frames)}
++})
++const sims = simulations.flatMap(v => v.records)
++if (step === '1' || step === '2') {
++  const g = Number(step)
++  const source = gameSource(receipts,real,g)
++  const want = new Set()
++  for (const p of source.passes) {
++    for (let n=lower(p.start*25); n<=upper((p.zero-.12)*25); n++) want.add(n)
++  }
++  const part = {game:g,sha:source.sha,...pool(source.passes,source.frames(want))}
++  save(work+'/real-'+g+'.json',part)
++  const {audit} = select(sims,part.records)
++  const result = {simulations:simulations.map(summary),source:summary(part),audit}
++  save(out+'/pilot-'+g+'.json',result)
++  console.log(JSON.stringify({stats:summary(part),sim:simulations.map(summary),candidates:audit.map(a=>[a.start,a.n,a.best[0]])}))
++} else {
++  assert.equal(step,'freeze')
++  const games = [read('real-1'),read('real-2')]
++  const {chosen,audit} = select(sims,games.flatMap(v => v.records))
++  assert.ok(chosen.length >= 2)
++  const rules = createHash('sha256').update(readFileSync(out+'/protocol.md')).digest('hex')
++  const result = {rules, tolerances, simulations:simulations.map(summary), games:games.map(summary), chosen, audit}
++  const target = out+'/selection.json'
++  if (process.env.VERIFY) assert.deepEqual(result,JSON.parse(readFileSync(target)))
++  else writeFileSync(target,JSON.stringify(result,null,2)+'\n',{flag:'wx'})
++  for (const {sim,real,n,score} of chosen) console.log({start:sim.pass.start, sim:sim.f, game:real.pass.game, line:real.pass.line, real:real.f, n, score})
++}
+diff --git a/research/phase1/paired/clips.mjs b/research/phase1/paired/clips.mjs
+new file mode 100644
+index 0000000..5aa136e
+--- /dev/null
++++ b/research/phase1/paired/clips.mjs
+@@ -0,0 +1,117 @@
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { createHash } from 'node:crypto'
++import { gameSource } from './tracks.mjs'
++import { at, dist, gap, lower, upper, measure, team, valid } from './selection.mjs'
++import { sample, project, orientation } from './motion.mjs'
++
++const json = file => JSON.parse(readFileSync(file))
++const round = x => +x.toFixed(6)
++const point = p => [p.x,p.y]
++const relative = (t,p) => round(1000*(t-p.zero))
++const hit = e => e.kind === 'touch' || e.kind === 'strike'
++
++// Keep only the uninterrupted native run containing zero. Fail closed at either side.
++export function interval(frames,p,events,first,last) {
++  const centre = lower(p.hz*p.zero)
++  const ids = Object.keys(frames[centre].at).filter(id => id !== 'ball').sort()
++  assert.equal(ids.length,22)
++  const problem = (n,prev) => {
++    const cur = frames[n]
++    const bad = gap(prev,cur,p)
++    if (bad) return bad
++    if (cur.n !== n || ids.some(id => !valid(cur.at[id]))) return 'roster change'
++    if (!prev) return null
++    if (events.some(e => !hit(e) && e.time > prev.n/p.hz && e.time <= n/p.hz)) return 'stoppage'
++    if (ids.some(id => dist(prev.at[id],cur.at[id])*p.hz > 14+1e-8)) return 'other jump'
++    return null
++  }
++  assert.equal(problem(centre,null),null,'Reception frame unavailable')
++  let lo = centre, hi = centre, before = null, after = null
++  while (lo > first) {
++    before = problem(lo-1,null) || problem(lo,frames[lo-1])
++    if (before) break
++    lo--
++  }
++  while (hi < last) {
++    after = problem(hi+1,frames[hi])
++    if (after) break
++    hi++
++  }
++  assert.ok(hi >= upper(p.hz*p.zero),'Cannot show the contact across a break')
++  return {ids,lo,hi,before,after}
++}
++
++export function clip(item, frames, events) {
++  const {pass:p,f} = item, {hz,actor,zero} = p
++  assert.deepEqual(measure(p,frames),f)
++  const times = interval(frames,p,p.seed ? events : [],lower((zero-1.4)*hz),upper((zero+1.28)*hz))
++  const {ids,lo,hi} = times
++  const axis = orientation(at(frames,hz,zero,actor),f.chord,
++    at(frames,hz,zero-.6,actor),at(frames,hz,zero-.2,actor))
++  const stamp = n => relative(n/hz,p)
++  const source = id => Array.from({length:hi-lo+1},(_,i) => [stamp(lo+i),...frames[lo+i].at[id]])
++  const ball = source('ball')
++  const extra = []
++  if (p.seed) {
++    for (const e of events) {
++      if (!hit(e) || e.time < lo/hz || e.time > hi/hz) continue
++      const t = relative(e.time,p), pos = point(e.position)
++      const existing = ball.find(b => b[0] === t)
++      if (existing) assert.ok(dist(pos,existing.slice(1)) < 1e-6)
++      else ball.push([t,...pos])
++      extra.push({ms:t,kind:e.kind,action:e.action,id:e.player})
++    }
++    ball.sort((a,b) => a[0]-b[0])
++    assert.ok(extra.some(e => e.ms === 0 && e.id === actor && e.kind === p.kind))
++  } else {
++    for (const e of events) {
++      if (e.half !== p.half || e.begin < lo || e.begin > hi) continue
++      extra.push({ms:stamp(e.begin),kind:e.kind,action:e.sub,id:e.from,line:e.line})
++    }
++    extra.sort((a,b) => a.ms-b.ms)
++  }
++  const players = ids.map(id => ({id,role:id === actor ? 'receiver' :
++    team(id) === team(actor) ? 'teammate' : 'opponent', path:source(id)}))
++  const runner = players.find(a => a.id === actor).path
++  const move = (path,from,to) => {
++    const a = sample(path,from), b = sample(path,to)
++    return a && b ? dist(a,b) : null
++  }
++  const shift = [-80,0,80].map(ms => ({ms,run:move(runner,200+ms,1200+ms),
++    approach:(move(runner,-600+ms,-200+ms) ?? NaN)/.4}))
++  const separation = t => dist(sample(runner,t),sample(ball,t))
++  const gaps = runner.map(r => r[0]).filter(t => t >= 200 && t <= 1200).map(separation)
++  const pressure = Math.min(...players.filter(q => q.role === 'opponent')
++    .map(q => dist(sample(q.path,0),sample(runner,0))))
++  const result = {run:shift[1].run,ball:move(ball,200,1200),gap:separation(0),pressure,
++    maxNativeGap:gaps.length ? Math.max(...gaps) : null, shift}
++  const roleEvents = extra.filter(e => e.ms >= 0 && e.ms <= 1200)
++  const projected = [...runner,...ball].filter(q => q[0] <= 1200).map(q => project(q.slice(1),axis))
++  const ranges = [0,1].map(i => [Math.min(...projected.map(q=>q[i])),Math.max(...projected.map(q=>q[i]))])
++  const checks = {hz,lo,hi,before:times.before,after:times.after, n:hi-lo+1,
++    ballKnots:ball.length, roleEvents, ranges, result}
++  return {p,f,axis,players,ball,extra,checks,from:Math.max(-1400,Math.ceil(stamp(lo))),to:Math.min(1200,Math.floor(stamp(hi)))}
++}
++
++export function loadPairs(receipts,real,work,out) {
++  const plan = json(out+'/selection.json')
++  assert.equal(createHash('sha256').update(readFileSync(out+'/protocol.md')).digest('hex'),plan.rules)
++  const games = new Map(), runs = new Map()
++  return plan.chosen.map(({sim,real:tracked,score,n}) => {
++    const {game,line,zero,frame} = tracked.pass
++    const {seed} = sim.pass
++    if (!games.has(game)) games.set(game,gameSource(receipts,real,game))
++    if (!runs.has(seed)) runs.set(seed,json(work+'/sim-'+seed+'.json'))
++    const source = games.get(game), run = runs.get(seed)
++    assert.equal(run.digest,plan.simulations.find(r => +r.seed === seed).digest)
++    assert.deepEqual(run.passes.find(p => p.zero === sim.pass.zero),sim.pass)
++    assert.deepEqual(source.sha,plan.games.find(g => g.game === game).sha)
++    assert.deepEqual(source.passes.find(p => p.line === line),tracked.pass)
++    const want = new Set()
++    for (let i=Math.min(frame-35,lower(tracked.pass.start*25)); i<=upper((zero+1.28)*25); i++) want.add(i)
++    const a = clip(tracked,source.frames(want),source.events)
++    const b = clip(sim,run.frames,run.contacts)
++    return {real:a,sim:b,from:Math.max(a.from,b.from),to:Math.min(a.to,b.to),score,n}
++  })
++}
+diff --git a/research/phase1/paired/measure.mjs b/research/phase1/paired/measure.mjs
+new file mode 100644
+index 0000000..411c84e
+--- /dev/null
++++ b/research/phase1/paired/measure.mjs
+@@ -0,0 +1,7 @@
++import { writeFileSync } from 'node:fs'
++import { loadPairs } from './clips.mjs'
++const [, , receipts,real,work,out] = process.argv
++const pairs = loadPairs(receipts,real,work,out)
++const checks = pairs.map(({real,sim,from,to}) => ({from,to,real:real.checks,sim:sim.checks}))
++writeFileSync(out+'/geometry.json',JSON.stringify(checks,null,2)+'\n')
++console.log(JSON.stringify(checks))
+diff --git a/research/phase1/paired/motion.mjs b/research/phase1/paired/motion.mjs
+new file mode 100644
+index 0000000..0b1d3e3
+--- /dev/null
++++ b/research/phase1/paired/motion.mjs
+@@ -0,0 +1,47 @@
++// The HTML uses these same functions. Time is signed milliseconds from the reception.
++export function sample(path, t) {
++  const eps = 1e-6
++  if (!Number.isFinite(t) || !path.length || t < path[0][0]-eps || t > path.at(-1)[0]+eps) return null
++  let lo = 0, hi = path.length-1
++  while (lo < hi) {
++    const j = (lo+hi) >> 1
++    if (path[j][0] < t-eps) lo = j+1
++    else hi = j
++  }
++  const b = path[lo]
++  if (Math.abs(t-b[0]) <= eps) return b.slice(1)
++  const a = path[lo-1]
++  if (!a || b[0]-a[0] > 50+eps) return null
++  const f = (t-a[0])/(b[0]-a[0])
++  return [a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]
++}
++
++export function trace(path, start, time) {
++  const a = sample(path,start), b = sample(path,time)
++  if (!a || !b || time < start) return []
++  const points = [a]
++  let prev = start
++  for (const [t,x,y] of path) {
++    if (t <= start || t >= time) continue
++    if (t-prev > 50.000001) return []
++    points.push([x,y])
++    prev = t
++  }
++  if (time-prev > 50.000001) return []
++  points.push(b)
++  return points
++}
++
++export function project([x,y], axis) {
++  const [ox,oy,u,v,side=1] = axis
++  return [(x-ox)*u+(y-oy)*v,side*((y-oy)*u-(x-ox)*v)]
++}
++
++export function orientation(origin, chord, early, late) {
++  const length = Math.hypot(...chord)
++  if (!Number.isFinite(length) || length < 1e-8) throw new Error('Missing approach')
++  const axis = [...origin,chord[0]/length,chord[1]/length]
++  // Apply one rigid transform to the entire scene. Choose the side before arrival.
++  axis.push(project(late,axis)[1] < project(early,axis)[1] ? -1 : 1)
++  return axis
++}
+diff --git a/research/phase1/paired/selection.mjs b/research/phase1/paired/selection.mjs
+new file mode 100644
+index 0000000..a70d74d
+--- /dev/null
++++ b/research/phase1/paired/selection.mjs
+@@ -0,0 +1,98 @@
++export const tolerances = {length:2.5, pace:2, speed:1.25, space:3.5, angle:35}
++export const dist = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1])
++export const sub = (a,b) => [a[0]-b[0],a[1]-b[1]]
++export const team = id => id.split('-')[0]
++export const valid = a => Array.isArray(a) && a.length === 2 && a.every(Number.isFinite)
++export const lower = x => Math.floor(x+1e-8)
++export const upper = x => Math.ceil(x-1e-8)
++
++export function gap(previous, current, pass) {
++  if (!current || (previous && current.n !== previous.n+1)) return 'missing frame'
++  if (current.half !== pass.half) return 'changed half'
++  if (current.dead) return 'break'
++  for (const id of ['ball',pass.actor]) {
++    const name = id === 'ball' ? 'ball' : 'receiver'
++    if (!valid(current.at[id])) return 'missing ' + name
++    if (previous && dist(previous.at[id],current.at[id])*pass.hz > (id === 'ball' ? 45 : 14)+1e-8)
++      return name + ' jump'
++  }
++  return null
++}
++
++// Call only on a contiguous interval that has passed gap(). Never carry a missing point forward.
++export function at(frames, hz, time, id) {
++  const k = time*hz, i = lower(k), j = upper(k)
++  const a = frames[i]?.at[id], b = frames[j]?.at[id]
++  if (!valid(a) || !valid(b)) return null
++  if (i === j) return a
++  return [a[0]+(b[0]-a[0])*(k-i), a[1]+(b[1]-a[1])*(k-i)]
++}
++
++export function measure(pass, frames) {
++  const {actor,hz,start,zero} = pass
++  const stop = zero-.12
++  const begin = lower(start*hz), last = upper(stop*hz)
++  if (last/hz >= zero || start > zero-.6) return {skip:'short'}
++  for (let n=begin; n<=last; n++) {
++    const reason = gap(n===begin ? null : frames[n-1],frames[n],pass)
++    if (reason) return {skip:reason}
++  }
++  const xy = (t,id=actor) => at(frames,hz,t,id)
++  const a = pass.launch ?? xy(start,'ball'), b = xy(stop,'ball')
++  const length = dist(a,b), pace = length/(stop-start)
++  if (length < 7 || length > 16 || pace < 6 || pace > 14) return {skip:'travel'}
++  const launch = xy(start)
++  const rivals = Object.keys(frames[begin].at)
++    .filter(id => id !== 'ball' && team(id) !== team(actor)).map(id => xy(start,id)).filter(valid)
++  if (rivals.length !== 11) return {skip:'opponents'}
++  const space = Math.min(...rivals.map(p => dist(launch,p)))
++  const chord = sub(b,a)
++  const run = sub(xy(zero-.2),xy(zero-.6))
++  const speed = Math.hypot(...run)/.4
++  const angle = speed < 1 ? null : Math.atan2(Math.abs(run[0]*chord[1]-run[1]*chord[0]),
++    run[0]*chord[0]+run[1]*chord[1])*180/Math.PI
++  return {length, pace, speed, space, angle, chord, last}
++}
++
++export function pool(passes,frames) {
++  const records = [], skipped = {}
++  for (const pass of passes) {
++    const f = measure(pass,frames)
++    if (f.skip) skipped[f.skip] = (skipped[f.skip] || 0)+1
++    else records.push({pass,f})
++  }
++  return {seen:passes.length,kept:records.length,skipped,records}
++}
++
++export function distance(a,b,limit=1) {
++  if ((a.angle === null) !== (b.angle === null)) return Infinity
++  let sum = 0
++  for (const [k,t] of Object.entries(tolerances)) {
++    if (k === 'angle' && a.angle === null) continue
++    const d = Math.abs(a[k]-b[k])/t
++    if (!Number.isFinite(d) || d > limit) return Infinity
++    sum += d*d
++  }
++  return sum
++}
++
++export function select(sims,real) {
++  const used = new Set(), chosen = [], audit = []
++  for (const sim of sims) {
++    if (chosen.length >= 2 && chosen.some(c => c.sim.f.angle === null)) break
++    if (chosen.length >= 2 && sim.f.angle !== null) continue
++    const rank = real.filter(r => !used.has(r)).map(r => ({r,score:distance(sim.f,r.f)}))
++      .filter(x => Number.isFinite(x.score))
++      .sort((a,b) => a.score-b.score || a.r.pass.game-b.r.pass.game || a.r.pass.line-b.r.pass.line)
++    const brief = ({r,score}) => ({game:r.pass.game,line:r.pass.line,score})
++    const row = {seed:sim.pass.seed, start:sim.pass.start, n:rank.length, best:rank.slice(0,3).map(brief),
++      tighter:rank.filter(x => Number.isFinite(distance(sim.f,x.r.f,.8))).length,
++      byGame:[1,2].map(g => rank.filter(x => x.r.pass.game === g).slice(0,1).map(brief)[0] ?? null)}
++    audit.push(row)
++    if (!rank.length) continue
++    const {r,score} = rank[0]
++    used.add(r)
++    chosen.push({sim,real:r,score,n:rank.length})
++  }
++  return {chosen,audit}
++}
+diff --git a/research/phase1/paired/test-player.mjs b/research/phase1/paired/test-player.mjs
+new file mode 100644
+index 0000000..f36d6cd
+--- /dev/null
++++ b/research/phase1/paired/test-player.mjs
+@@ -0,0 +1,165 @@
++// Execute the exact inline script and controls without opening a browser.
++// The DOM substitute checks state and SVG geometry. It cannot check CSS or visual comfort.
++import { readFileSync, writeFileSync } from 'node:fs'
++import assert from 'node:assert/strict'
++import vm from 'node:vm'
++import { dist } from './selection.mjs'
++import { project, sample } from './motion.mjs'
++
++const dir = process.argv[2]
++const html = readFileSync(dir+'/Watch a reception.html','utf8')
++assert.ok(!/(\s(?:src|srcset)=|url\(|@import|fetch\(|XMLHttpRequest|WebSocket|localStorage|<iframe|<canvas|[0-9]vh|height:\s*100%)/i.test(html))
++assert.ok(html.includes("default-src 'none'"))
++assert.ok(html.includes('href="https://github.com/metrica-sports/sample-data"'))
++assert.equal((html.match(/<script\b/g)||[]).length,2)
++const text = html.match(/<script id="recordings" type="application\/json">(.+)<\/script>/)[1]
++const {pairs} = JSON.parse(text)
++const script = html.match(/<script>\n([\s\S]+?)<\/script>/)[1]
++class Element {
++  constructor(tag) {
++    this.tagName=tag.toUpperCase()
++    this.children=[]
++    this.attrs={}
++    this.style={setProperty:(k,v) => this.style[k]=v}
++  }
++  get firstElementChild() {return this.children[0]}
++  setAttribute(k,v) {
++    if (k==='transform' || k==='d') assert.ok(!/NaN|Infinity|undefined|null/.test(v))
++    this.attrs[k]=String(v)
++  }
++  appendChild(c) {
++    this.children=this.children.filter(child=>child!==c)
++    this.children.push(c)
++  }
++  replaceChildren() {this.children=[]}
++}
++const elements = new Map(), listeners = {}
++for (const [_,tag,id] of html.matchAll(/<(\w+)[^>]*\sid="([^"]+)"/g)) {
++  assert.ok(!elements.has(id),id)
++  elements.set(id,new Element(tag))
++}
++const get = id => {assert.ok(elements.has(id),id);return elements.get(id)}
++get('recordings').textContent=text
++get('playIcon').appendChild(new Element('path'))
++let now=0,token=0
++const pending=new Map()
++const doc={getElementById:get,createElementNS:(ns,tag)=>new Element(tag),
++  createElement:t=>new Element(t),addEventListener:(k,fn)=>{listeners[k]=fn}}
++const box=vm.createContext({document:doc,performance:{now:()=>now},
++  requestAnimationFrame:fn=>{pending.set(++token,fn);return token},
++  cancelAnimationFrame:n=>pending.delete(n)})
++vm.runInContext(script,box,{filename:'standalone-viewer.js'})
++const click = id => get(id).onclick()
++const scrub = t => {get('scrub').value=t;get('scrub').oninput()}
++const time = () => Number(get('scrub').value)
++const step = dt => {
++  assert.equal(pending.size,1)
++  now+=dt
++  const cb = [...pending.values()][0]
++  pending.clear()
++  cb(now)
++  assert.ok(pending.size<=1)
++}
++const key = (k,tagName='BODY') => {
++  let prevented=false
++  listeners.keydown({key:k,code:k===' '?'Space':'',target:{tagName},preventDefault(){prevented=true}})
++  return prevented
++}
++const label = id => get(id).textContent
++const snapped = el => el.attrs.transform.slice(10,-1).split(' ').map(Number)
++const evidence=[]
++for (const [i,pair] of pairs.entries()) {
++  click(i?'second':'first')
++  assert.equal(get(i?'second':'first').attrs['aria-pressed'],'true')
++  assert.equal(time(),pair.from)
++  assert.equal(get('scrub').min,pair.from)
++  assert.equal(get('scrub').max,pair.to)
++  assert.equal(label('playText'),'Play')
++  assert.equal(get('metrics').children.length,5)
++  assert.ok(label('realAction').includes(i?'PASS at +0.68':'CHALLENGE (TACKLE-WON) at +1.08'))
++  assert.ok(label('simAction').includes(i?'strike at +1.17':'touch at +0.45'))
++  assert.ok(label('selection').includes(String(pair.n)+' of 553'))
++  const audit = {}
++  for (const which of ['real','sim']) {
++    const c = pair[which], root=get(which+'View')
++    const dots = root.children.filter(x=>x.attrs['data-player'])
++    assert.equal(dots.length,22)
++    const halo = root.children.find(e=>e.attrs['data-halo'])
++    const dot = dots.at(-1)
++    const ball = root.children.at(-1)
++    assert.equal(dot.attrs['data-player'],c.p.actor)
++    assert.equal(ball.attrs['data-ball'],'true')
++    assert.ok(root.children.indexOf(halo)<root.children.indexOf(dots[0]))
++    const radius = +dot.firstElementChild.attrs.r + +dot.firstElementChild.attrs['stroke-width']/2
++    const byId = new Map(dots.map(x=>[x.attrs['data-player'],x]))
++    const toXY = p => {const [x,y]=project(p,c.axis);return [375+25*x,180+25*y]}
++    let hidden=0,old=0,count=0,worst=0,minMargin=1e5,closest=1e5
++    const compare = (node,pt) => {
++      const delta=dist(snapped(node),toXY(pt))
++      worst=Math.max(worst,delta)
++      assert.ok(delta<.00072)
++      count++
++    }
++    for (let t=pair.from;t<=pair.to;t+=10) {
++      scrub(t)
++      assert.equal(pending.size,0)
++      const p=snapped(dot), b=snapped(ball)
++      assert.deepEqual(snapped(halo),p)
++      for(const [x,y] of [p,b]) minMargin=Math.min(minMargin,x,600-x,y,360-y)
++      const rp=sample(c.players.find(q=>q.role==='receiver').path,t), bp=sample(c.ball,t)
++      compare(ball,bp)
++      let near=Infinity
++      for(const q of c.players) {
++        const value=sample(q.path,t)
++        compare(byId.get(q.id),value)
++        if(q.role==='opponent') near=Math.min(near,dist(value,rp))
++      }
++      assert.equal(label(which+'Near'),near.toFixed(2)+' m')
++      assert.equal(label(which+'Gap'),dist(bp,rp).toFixed(2)+' m')
++      if(near*25<=18.5)old++
++      if(near*25<=radius)hidden++
++      closest=Math.min(closest,near*25)
++    }
++    assert.equal(hidden,0)
++    assert.ok(minMargin>19)
++    assert.ok(label(which+'Move').includes(c.checks.result.run.toFixed(2)+' m'))
++    audit[which]={count,worst,old,hidden,closest,minMargin}
++  }
++  evidence.push(audit)
++  // All actions below go through the actual page handlers.
++  scrub(-9999);click('back');assert.equal(time(),pair.from)
++  scrub(9999);click('forward');assert.equal(time(),pair.to)
++  assert.equal(label('playText'),'Replay')
++  click('play');assert.equal(time(),pair.from)
++  step(400); assert.equal(time(),pair.from+400)
++  click('speed');step(800);assert.equal(time(),pair.from+600)
++  assert.equal(label('speed'),'Speed 0.25x')
++  click('speed');step(800);assert.equal(time(),0)
++  click('play');assert.equal(pending.size,0)
++  click('forward');assert.equal(time(),40)
++  click('back');assert.equal(time(),0)
++  click('play');step(1200);assert.equal(time(),pair.to)
++  assert.equal(pending.size,0)
++  click('play');step(160);scrub(246);assert.equal(time(),246)
++  assert.equal(pending.size,0)
++  click('arrival');assert.equal(time(),0)
++  assert.ok(key('ArrowLeft'));assert.equal(time(),-40)
++  assert.ok(key('ArrowRight'));assert.equal(time(),0)
++  assert.ok(!key(' ','BUTTON'))
++  assert.ok(key(' '));step(300);assert.equal(time(),300)
++  assert.ok(key('0'));assert.equal(time(),0)
++  get('loop').checked=true
++  click('play');step(1220);assert.equal(time(),pair.from+20)
++  doc.hidden=true;listeners.visibilitychange();assert.equal(pending.size,0)
++  doc.hidden=false;get('loop').checked=false
++  click('play');step(11)
++  click(i?'first':'second')
++  assert.equal(pending.size,0)
++  assert.equal(time(),pair.from)
++}
++assert.equal(evidence[0].sim.old,40)
++const result={pairs:evidence,svgCentres:evidence.reduce((v,p)=>v+p.real.count+p.sim.count,0),
++  controls:'play, pause, replay, rate change in motion, forward, back, seek, bounds, arrival, keyboard, loop, hide and pair change',
++  limits:'Node VM with a small DOM substitute. No browser, CSS layout, physical keys or frame-rate measurement.'}
++writeFileSync(dir+'/player-checks.json',JSON.stringify(result,null,2)+'\n')
++console.log(JSON.stringify(result))
+diff --git a/research/phase1/paired/test-source.mjs b/research/phase1/paired/test-source.mjs
+new file mode 100644
+index 0000000..1006e9f
+--- /dev/null
++++ b/research/phase1/paired/test-source.mjs
+@@ -0,0 +1,194 @@
++// Decode each embedded point against the recording, independently of the exporter.
++import assert from 'node:assert/strict'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { gunzipSync } from 'node:zlib'
++import { createHash } from 'node:crypto'
++import { match, reference } from '../../../src/eleven/match.ts'
++import { dist, measure, pool, select, distance } from './selection.mjs'
++import { interval } from './clips.mjs'
++import { sample, trace, orientation, project } from './motion.mjs'
++
++const [, , receipts,real,work,out] = process.argv
++const read = name => JSON.parse(readFileSync(name))
++const file = readFileSync(out+'/Watch a reception.html','utf8')
++const data = JSON.parse(file.match(/<script id="recordings" type="application\/json">(.+)<\/script>/)[1])
++const plan = read(out+'/selection.json')
++const replay = read(work+'/sim-2201.json')
++const flat = data.pairs.flatMap(pair => [pair.real,pair.sim])
++const report = {nativePlayers:0,nativeBalls:0,extraContacts:0,comparisons:[],failuresCaught:[],frames:0}
++const near = (u,v,tol=1e-8) => assert.ok(Math.abs(u-v)<tol, [u,v].join(' differs from '))
++const clock = (c,k) => (k/c.p.hz-c.p.zero)*1000
++const check = (c,k,roster,ball) => {
++  const t = clock(c,k), j = k-c.checks.lo
++  assert.equal(c.players.length,22)
++  assert.equal(Object.keys(roster).length,22)
++  for (const q of c.players) {
++    const r = q.path[j]
++    near(t,r[0],1e-6)
++    assert.deepEqual(r.slice(1),roster[q.id])
++    report.nativePlayers++
++  }
++  const r = c.ball.find(a=>Math.abs(a[0]-t)<1e-6)
++  assert.deepEqual(r.slice(1),ball)
++  report.nativeBalls++
++  report.frames++
++}
++
++// Re-read the relevant source lines by row index, not the exporter's index.
++for (const g of new Set(data.pairs.map(x=>x.real.p.game))) {
++  const src = {}
++  for (const side of ['Home','Away']) {
++    const lines = readFileSync(real+'/met_'+g+'_'+side+'.csv','utf8').split('\n')
++    const ids = lines[1].trimEnd().split(',')
++    for (const {real:c} of data.pairs.filter(x => x.real.p.game===g)) {
++      for (let k=c.checks.lo;k<=c.checks.hi;k++) {
++        const r = lines[k+2].trimEnd().split(',')
++        assert.equal(+r[1],k)
++        assert.equal(+r[0],c.p.half)
++        near(+r[2],k/25,.001)
++        const xy = j => [Number(r[j])*105,Number(r[j+1])*68]
++        const ball = xy(r.length-2)
++        if (!src[k]) src[k] = {ball,roster:{}}
++        else assert.deepEqual(src[k].ball,ball)
++        for (let j=3;j<ids.length-2;j+=2) {
++          if (ids[j] && Number.isFinite(+r[j]) && Number.isFinite(+r[j+1]))
++            src[k].roster[side+'-Player'+ids[j]]=xy(j)
++        }
++      }
++    }
++  }
++  const events = readFileSync(receipts+'/arrival-events-'+g+'.csv','utf8').split('\n')
++  for (const {real:c} of data.pairs.filter(x => x.real.p.game===g)) {
++    const e = events[c.p.line-1].split(',')
++    assert.equal(e[1],'PASS')
++    assert.equal(e[0]+'-'+e[9].replaceAll(' ',''),c.p.actor)
++    assert.equal(+e[6],c.p.frame)
++    assert.equal(+e[7],c.p.zero)
++    for (const op of c.checks.roleEvents) {
++      const row = events[op.line-1].split(',')
++      assert.equal(row[1],op.kind)
++      assert.equal(row[2],op.action)
++      near((+row[4]-c.p.frame)*40,op.ms)
++    }
++    for (let k=c.checks.lo;k<=c.checks.hi;k++) check(c,k,src[k].roster,src[k].ball)
++  }
++}
++
++// A fresh generator traverses the same fixture without the cut reader or its clock calculations.
++const events=[]
++for (const {frame:f,events:batch} of match(reference(2201),{seconds:300})) {
++  events.push(...batch)
++  for (const {sim:c} of data.pairs) if (f.tick>=c.checks.lo && f.tick<=c.checks.hi) {
++    assert.ok(!f.restart)
++    const roster={}
++    for (const q of f.players) roster[q.id]=[q.x,q.y]
++    check(c,f.tick,roster,[f.ball.x,f.ball.y])
++  }
++}
++report.digest=createHash('sha256').update(JSON.stringify(events)).digest('hex')
++assert.equal(report.digest,'67d20327fc809b9ea3ad8f223d9b3ae573149c5e172033ba447693cbf4fe8692')
++assert.equal(report.digest,replay.digest)
++const hits = events.filter(e=>e.kind!=='control')
++const early = hits.filter(e=>e.time<=data.pairs[1].sim.p.zero)
++const releases = early.filter((e,j) => e.kind==='strike' && e.action==='pass' && early[j-1]?.kind!=='restart' &&
++  early[j+1]?.team===e.team && early[j+1].player!==e.player && early[j+1].time-e.time >= .8)
++assert.deepEqual(releases.map(e=>e.time),data.pairs.map(q=>q.sim.p.start))
++report.releaseOrder = releases.map(e=>e.time)
++
++for (const c of flat) {
++  const q=c.players.find(v=>v.role==='receiver'), p=c.p
++  assert.equal(q.id,p.actor)
++  assert.equal(c.players.filter(a=>a.role==='opponent').length,11)
++  assert.equal(c.players.filter(a=>a.role==='teammate').length,10)
++  const expected = JSON.parse(gunzipSync(readFileSync(receipts+'/after-'+
++    (p.game?'real-'+p.game:'sim-'+p.seed)+'.json.gz'))).rows
++    .find(v=>p.game?v.label.event===p.line:v.label.time===p.zero)
++  const run=dist(sample(q.path,200),sample(q.path,1200))
++  near(run,expected.run)
++  near(run,c.checks.result.run)
++  report.comparisons.push({source:p.actor,run,prior:expected.run,delta:Math.abs(run-expected.run)})
++  if (p.seed) {
++    const contacts = hits.filter(e=>e.time>=c.checks.lo/20 && e.time<=c.checks.hi/20)
++    for (const e of contacts) {
++      const actual=sample(c.ball,(e.time-p.zero)*1000)
++      assert.deepEqual(actual,[e.position.x,e.position.y])
++      report.extraContacts++
++    }
++    assert.equal(c.ball.length,contacts.length+c.checks.n)
++    const atZero=contacts.find(e=>e.time===p.zero)
++    assert.equal(atZero.player,p.actor)
++    assert.equal(atZero.kind,p.kind)
++    assert.equal(atZero.decisionTick,p.tick)
++  } else assert.equal(c.ball.length,c.checks.n)
++  // Mirroring positions, changing translation and reorienting the whole scene must commute.
++  const mirror=([x,y])=>[42-y,13-x]
++  const origin=sample(q.path,0)
++  const axis=orientation(mirror(origin),[-c.f.chord[1],-c.f.chord[0]],
++    mirror(sample(q.path,-600)),mirror(sample(q.path,-200)))
++  for (const path of [c.ball,...c.players.map(v=>v.path)]) for (const [t,x,y] of path) {
++    const a=project([x,y],c.axis)
++    near(dist(a,project(mirror([x,y]),axis)),0,1e-7)
++    near(dist(a,[0,0]),dist([x,y],origin),1e-7)
++    assert.deepEqual(sample(path,t),[x,y])
++  }
++  // Forbid every access to the last native sample at or after zero.
++  const native={}
++  for (let j=0;j<c.checks.n;j++) {
++    const n=c.checks.lo+j
++    const at={ball:sample(c.ball,clock(c,n))}
++    for (const v of c.players) at[v.id]=v.path[j].slice(1)
++    native[n]={n,half:p.half,at}
++  }
++  const preOnly = new Proxy(native,{get(obj,k) {assert.ok(+k/p.hz<p.zero);return obj[k]}})
++  assert.deepEqual(measure(p,preOnly),c.f)
++  const after = Math.ceil(p.zero*p.hz)+5
++  const original = native[after]
++  const reset = () => {native[after]=structuredClone(original)}
++  const cut = (reason,ev=[]) => {
++    const span=interval(native,p,ev,c.checks.lo,c.checks.hi)
++    assert.equal(span.hi,after-1)
++    assert.equal(span.after,reason)
++    assert.deepEqual(measure(p,native),c.f)
++    report.failuresCaught.push(reason)
++    reset()
++  }
++  delete native[after];cut('missing frame')
++  native[after].half=3;cut('changed half')
++  native[after].dead=true;cut('break')
++  native[after].at.ball=null;cut('missing ball')
++  delete native[after].at[p.actor];cut('missing receiver')
++  native[after].at[p.actor]=[100,100];cut('receiver jump')
++  native[after].at.ball=[-100,-100];cut('ball jump')
++  cut('stoppage',[{time:(after-.3)/p.hz,kind:'out'}])
++  const before = c.f.last-1
++  delete native[before]
++  assert.equal(measure(p,native).skip,'missing frame')
++  report.failuresCaught.push('bad incoming frame')
++}
++assert.equal(report.frames,flat.reduce((s,c)=>s+c.checks.n,0))
++for (const dt of [40,50]) {
++  const path=[[-dt,0,2],[0,1,2],[dt,2,2]]
++  assert.deepEqual(sample(path,-dt/2),[.5,2])
++  assert.deepEqual(sample(path,0),[1,2])
++  assert.equal(sample(path,dt+1),null)
++  assert.equal(sample(path,-dt-1),null)
++  path.splice(1,1)
++  assert.equal(sample(path,0),null)
++  assert.deepEqual(trace(path,-dt,dt),[])
++}
++const sims=pool(replay.passes,replay.frames).records
++const reals=[1,2].flatMap(n=>read(work+'/real-'+n+'.json').records)
++const poisoned=[...reals].reverse().map((c,i)=>({...c, outcome:i&1?'scored':'lost',run:1e5-i}))
++const alt=select(sims,poisoned)
++assert.deepEqual(alt.chosen.map(v=>v.real.pass.line),plan.chosen.map(v=>v.real.pass.line))
++assert.deepEqual(alt.audit,plan.audit)
++const ref=plan.chosen[0].sim.f
++assert.equal(distance(ref,{...ref,angle:null}),Infinity)
++assert.equal(distance(ref,{...ref,pace:ref.pace+2.01}),Infinity)
++assert.equal(distance(ref,{...ref,space:NaN}),Infinity)
++report.attack = 'Reversed pool with invented after-only labels kept the same ranking. These labels never enter the viewer.'
++report.mirror = 'All tracks preserve distances and orientation under a reflected coordinate system.'
++report.outcomes = 'Pre-touch reads guarded on all four clips. Prior one-second displacements agree within 1e-8 m.'
++writeFileSync(out+'/source-checks.json',JSON.stringify(report,null,2)+'\n')
++console.log({frames:report.frames,players:report.nativePlayers,balls:report.nativeBalls,contacts:report.extraContacts,
++  disruptions:report.failuresCaught.length,digest:report.digest})
+diff --git a/research/phase1/paired/tracks.mjs b/research/phase1/paired/tracks.mjs
+new file mode 100644
+index 0000000..9d2c928
+--- /dev/null
++++ b/research/phase1/paired/tracks.mjs
+@@ -0,0 +1,86 @@
++// Local, hash-checked Metrica samples only. Event labels never stand in for the ball.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync } from 'node:fs'
++
++const json = file => JSON.parse(readFileSync(file))
++const player = (side,id) => side + '-' + id.replace(/\s/g,'')
++const point = (row,i) => {
++  const x = Number(row[i]), y = Number(row[i+1])
++  return row[i] && row[i+1] && Number.isFinite(x) && Number.isFinite(y) ? [105*x,68*y] : null
++}
++function lines(file, sha, blob) {
++  const b = readFileSync(file)
++  assert.equal(createHash('sha256').update(b).digest('hex'), sha, 'Source SHA-256 mismatch')
++  assert.equal(createHash('sha1').update('blob ' + b.length + '\0').update(b).digest('hex'), blob, 'Source object mismatch')
++  const source = b.toString('utf8')
++  assert.ok(!source.includes('"'), 'Reader expects the checked unquoted CSV format')
++  return source.trimEnd().split(/\r?\n/)
++}
++
++export function gameSource(receipts, real, game) {
++  const manifest = json(receipts + '/arrival-input.json')[game]
++  assert.equal(manifest.ref, 'e706dd506b360d69d9d123d5b8026e7294b13996')
++  const sha = json(receipts + '/arrival-tracked' + game + '.json').sha256
++  const events = lines(receipts + '/arrival-events-' + game + '.csv',sha.events,manifest.sha)
++    .slice(1).map((line,i) => {
++      const r = line.split(',')
++      assert.equal(r.length,14)
++      return {line:i+2, side:r[0], kind:r[1], sub:r[2], half:+r[3], begin:+r[4], end:+r[6],
++        from:player(r[0],r[8]), to:r[9] ? player(r[0],r[9]) : null, duration:+r[7]-Number(r[5])}
++    })
++  const key = e => [e.side,e.half,e.begin].join('/')
++  const restarts = new Set(events.filter(e => e.kind === 'SET PIECE').map(key))
++  const breaks = new Set(events.filter(e => ['SET PIECE','BALL OUT','FAULT RECEIVED'].includes(e.kind))
++    .map(e => e.half + '/' + e.begin))
++  const passes = events.filter(e => e.kind === 'PASS' && e.to && e.to !== e.from &&
++    !restarts.has(key(e)) && !/HEAD|GOAL KICK|CLEARANCE/.test(e.sub) &&
++    e.end-e.begin >= 20 && e.end-e.begin <= 112).map(e => {
++      assert.ok(Math.abs(e.duration - (e.end-e.begin)/25) < .001)
++      return {game, line:e.line, hz:25, actor:e.to, passer:e.from, half:e.half,
++        start:e.begin/25, zero:e.end/25, frame:e.end, kind:e.kind, sub:e.sub}
++    })
++  function frames(want) {
++    const output = {}
++    for (const side of ['Home','Away']) {
++      const rows = lines(real + '/met_' + game + '_' + side + '.csv',sha[side],manifest[side].sha)
++      const shirt = rows[1].split(','), names = rows[2].split(',')
++      const fields = []
++      assert.equal(names.at(-2).trim(), 'Ball')
++      shirt.forEach((number,i) => {
++        if (!number) return
++        const id = player(side,names[i])
++        assert.equal(id,side + '-Player' + number)
++        fields.push([i,id])
++      })
++      assert.equal(new Set(fields.map(f => f[1])).size,fields.length)
++      const seen = new Set()
++      for (let j=3; j<rows.length; j++) {
++        const row = rows[j]
++        if (!row) continue
++        const a = row.indexOf(',')+1
++        const n = Number(row.slice(a,row.indexOf(',',a)))
++        if (!want.has(n)) continue
++        assert.ok(!seen.has(n))
++        seen.add(n)
++        const r = row.split(',')
++        assert.equal(r.length,names.length)
++        assert.ok(Math.abs(+r[2] - n/25) < .001)
++        const half = +r[0], ball = point(r,r.length-2)
++        if (side === 'Home') {
++          output[n] = {n, half, dead:breaks.has(half+'/'+n), at:{ball}}
++        } else {
++          assert.equal(output[n]?.half,half)
++          assert.deepEqual(output[n].at.ball,ball,'Ball columns disagree')
++        }
++        for (const [i,id] of fields) {
++          const p = point(r,i)
++          if (p) output[n].at[id] = p
++        }
++      }
++      if (side === 'Away') assert.equal(seen.size,Object.keys(output).length)
++    }
++    return output
++  }
++  return {events, passes, frames, sha}
++}
+diff --git a/research/phase1/paired/player.js b/research/phase1/paired/player.js
+new file mode 100644
+index 0000000..07d9012
+--- /dev/null
++++ b/research/phase1/paired/player.js
+@@ -0,0 +1,220 @@
++const $ = id => document.getElementById(id)
++const model = JSON.parse($('recordings').textContent)
++const fmt = ms => (ms > 0 ? '+' : '') + (ms/1000).toFixed(2) + ' s'
++const metres = n => n.toFixed(2) + ' m'
++const gapMetres = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1])
++const number = id => id.replace(/-Player|-/,' ').replace(/^\w/,c => c.toUpperCase())
++const scale = 25
++const screen = (p,axis) => {
++  const [x,y] = project(p,axis)
++  return [375+x*scale,180+y*scale]
++}
++const xyText = p => p.map(v => v.toFixed(3)).join(' ')
++const svg = (parent,name,attrs) => {
++  const el = document.createElementNS('http://www.w3.org/2000/svg',name)
++  for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,value)
++  parent.appendChild(el)
++  return el
++}
++function field(root,clip) {
++  const {axis,p} = clip
++  const centre = p.game ? [52.5,34] : [0,0]
++  const mark = (x,y) => screen([centre[0]+x,centre[1]+y],axis)
++  const corners = [[-52.5,-34],[52.5,-34],[52.5,34],[-52.5,34]]
++  const outline = 'M'+corners.map(([x,y]) => xyText(mark(x,y))).join(' L')+' Z'
++  svg(root,'path',{d:outline,fill:'#164c40',stroke:'#9dbfb0','stroke-width':1.7})
++  const lines = svg(root,'g',{fill:'none',stroke:'#b2cec1','stroke-width':1.7,opacity:.52})
++  svg(lines,'path',{d:'M'+xyText(mark(0,-34))+' L'+xyText(mark(0,34))})
++  const [cx,cy] = mark(0,0)
++  svg(lines,'circle',{cx,cy,r:9.15*scale})
++  svg(lines,'circle',{cx,cy,r:2.6,fill:'#b2cec1'})
++  let d = ''
++  for (let x=25;x<600;x+=50) d += 'M'+x+' 0V360'
++  for (let y=30;y<360;y+=50) d += 'M0 '+y+'H600'
++  svg(root,'path',{d,fill:'none',stroke:'#ddf5e3',opacity:.12,'stroke-width':1})
++  const bar = svg(root,'g',{transform:'translate(18 337)'})
++  svg(bar,'path',{d:'M0 -6V0H50V-6',stroke:'#f1fff5','stroke-width':2,fill:'none'})
++  svg(bar,'text',{x:59,y:3,fill:'#f1fff5','font-size':15,'font-weight':600}).textContent = '2 m'
++}
++
++function panel(prefix,clip,from) {
++  const root = $(prefix+'View')
++  root.replaceChildren()
++  const {p,players,axis,ball} = clip
++  $(prefix+'Name').textContent = (p.game ? 'Game '+p.game : 'Seed '+p.seed)+' / '+number(p.actor)+' / '+p.hz+' Hz'
++  field(root,clip)
++  const tail = (color,width,dash) => svg(root,'path',{fill:'none',stroke:color,'stroke-width':width,
++    'stroke-linecap':'round','stroke-linejoin':'round','stroke-dasharray':dash || 'none'})
++  const runLines = [tail('#103d35',8),tail('#60f2ce',4.5)]
++  const ballLines = [tail('#10352d',4,'5 7'),tail('white',2.5,'5 7')]
++  // A closing defender can be closer than the ring radius. Keep the halo behind all dots.
++  const halo = svg(root,'g',{'data-halo':'true'})
++  svg(halo,'circle',{r:16,fill:'none',stroke:'#0b362e','stroke-width':6})
++  svg(halo,'circle',{r:16,fill:'none',stroke:'#72ffda','stroke-width':3})
++  const nodes = players.map(q => {
++    const g = svg(root,'g',{'data-player':q.id})
++    if (q.role === 'receiver') {
++      svg(g,'circle',{r:10,fill:'#5bf3d5',stroke:'#0b362e','stroke-width':2})
++    } else if (q.role === 'opponent') {
++      svg(g,'path',{d:'M0 -12L12 0L0 12L-12 0Z',fill:'#ff9c6e',stroke:'#372e23','stroke-width':2,'stroke-linejoin':'round'})
++    } else {
++      svg(g,'circle',{r:9,fill:'#80beff',stroke:'#143643','stroke-width':2})
++    }
++    return {...q,g}
++  })
++  const runner = nodes.find(q => q.role === 'receiver')
++  root.appendChild(runner.g)
++  const mark = svg(root,'circle',{r:6.2,fill:'#fff',stroke:'#101f22','stroke-width':2.6,'data-ball':'true'})
++  const place = (node,pos) => node.setAttribute('transform','translate('+xyText(screen(pos,axis))+')')
++  const drawLine = (lines,path,time) => {
++    const points = trace(path,from,time)
++    const d = points.length ? 'M'+points.map(v => xyText(screen(v,axis))).join(' L') : ''
++    for (const line of lines) line.setAttribute('d',d)
++  }
++  return time => {
++    const rp = sample(runner.path,time), bp = sample(ball,time)
++    let near = Infinity
++    for (const q of nodes) {
++      const pos = sample(q.path,time)
++      place(q.g,pos)
++      if (q.role === 'opponent') near = Math.min(near,gapMetres(pos,rp))
++    }
++    place(halo,rp)
++    place(mark,bp)
++    drawLine(runLines,runner.path,time)
++    drawLine(ballLines,ball,time)
++    $(prefix+'Gap').textContent = metres(gapMetres(bp,rp))
++    $(prefix+'Near').textContent = metres(near)
++  }
++}
++
++function notes(pair) {
++  const {real,sim,n} = pair, a = real.checks.result, b = sim.checks.result
++  const moved = x => x === null ? 'The measured second was interrupted.' : 'The receiver moved '+metres(x)+'.'
++  $('realMove').textContent = 'Real match. '+moved(a.run)
++  $('simMove').textContent = 'Simulation. '+moved(b.run)
++  const realEvents = real.checks.roleEvents.filter(e => e.id === real.p.actor)
++  $('realAction').textContent = realEvents.map(e =>
++    'The recording labels a '+e.kind+(e.action ? ' ('+e.action+')' : '')+' at '+fmt(e.ms)+'.').join(' ')
++  if (a.maxNativeGap !== null && a.maxNativeGap < .2)
++    $('realAction').textContent += ' The recorded ball stayed within '+metres(Math.ceil(a.maxNativeGap*100)/100)+' of the player centre throughout the measured samples. It may be a processed track.'
++  const simEvents = sim.checks.roleEvents.filter(e => e.id === sim.p.actor && e.ms > 0)
++  $('simAction').textContent = 'The engine records a '+sim.p.kind+' at zero. '+
++    simEvents.map(e => 'It records a '+e.kind+' at '+fmt(e.ms)+'.').join(' ')
++  $('pressure').textContent = 'At arrival the nearest opponent was '+metres(a.pressure)+' away in the recording and '+metres(b.pressure)+' away in the simulation. We matched space at release, before those gaps changed.'
++  $('selection').textContent = 'We took the first two eligible simulated receptions in order. For this pass, '+n+
++    ' of '+model.pool+' screened real passes met all limits. This is the closest one. Both choices came from game 1, even with game 2 included.'
++  const rows = [
++    ['Ball distance','length',' m'],['Ball speed','pace',' m/s'],['Receiver speed','speed',' m/s'],
++    ['Nearest opponent at release','space',' m'],['Run angle','angle',' deg']
++  ]
++  $('metrics').replaceChildren()
++  for (const [label,key,unit] of rows) {
++    const fmtValue = x => x === null ? 'Slow' : x.toFixed(key === 'angle' ? 0 : 2)+unit
++    const tr = document.createElement('tr')
++    for (const val of [label,fmtValue(real.f[key]),fmtValue(sim.f[key]),real.f[key]===null ? 'Unused' : model.tolerances[key]+unit]) {
++      const cell = document.createElement('td')
++      cell.textContent = val
++      tr.appendChild(cell)
++    }
++    $('metrics').appendChild(tr)
++  }
++  $('sensitivity').textContent = 'Allowing 20% less difference on every measure left '+pair.tighter+
++    ' eligible passes and the same choice. '+(sim.f.angle === null ?
++      'The simulated speed is close to the cutoff. Moving the measurement 80 ms earlier would put it above 1 m/s.' :
++      'A run angle of 90 degrees means the receiver moves across the pass.')
++  $('reference').textContent = 'Metrica Sports game '+real.p.game+', period '+real.p.half+', PASS row '+real.p.line+
++    ', end frame '+real.p.frame+' at '+real.p.zero.toFixed(2)+' s. Simulation fa0d8af, seed '+sim.p.seed+
++    ', '+sim.p.kind+' at '+sim.p.zero.toFixed(6)+' s within decision tick '+sim.p.tick+'.'
++}
++
++let pair,drawReal,drawSim,time,playing=false,rate=1,base=0,stamp=0,request=null
++function draw(value) {
++  time = Math.max(pair.from,Math.min(pair.to,value))
++  $('scrub').value = Math.round(time)
++  $('scrub').setAttribute('aria-valuetext',fmt(time))
++  $('track').style.setProperty('--progress',100*(time-pair.from)/(pair.to-pair.from)+'%')
++  $('clock').textContent = fmt(time)
++  $('back').disabled = time <= pair.from
++  $('forward').disabled = time >= pair.to
++  drawReal(time)
++  drawSim(time)
++  $('playText').textContent = playing ? 'Pause' : time >= pair.to ? 'Replay' : 'Play'
++}
++function stop() {
++  if (request !== null) cancelAnimationFrame(request)
++  request = null
++  playing = false
++  $('playIcon').firstElementChild.setAttribute('d','M2 1L13 8L2 15Z')
++}
++function seek(t) {
++  if (!Number.isFinite(t)) return
++  stop()
++  draw(t)
++}
++function advance(now) {
++  const next = base+Math.max(0,now-stamp)*rate
++  if (next >= pair.to) {
++    if (!$('loop').checked) { seek(pair.to); return }
++    base = pair.from+(next-pair.from)%(pair.to-pair.from)
++    stamp = now
++    draw(base)
++  } else draw(next)
++}
++function tick(now) {
++  request = null
++  if (!playing) return
++  advance(now)
++  if (playing) request = requestAnimationFrame(tick)
++}
++function toggle() {
++  if (playing) { seek(time); return }
++  base = time >= pair.to ? pair.from : time
++  playing = true
++  stamp = performance.now()
++  $('playIcon').firstElementChild.setAttribute('d','M2 1H6V15H2ZM9 1H13V15H9Z')
++  draw(base)
++  request = requestAnimationFrame(tick)
++}
++function choose(i) {
++  stop()
++  pair = model.pairs[i]
++  $('first').setAttribute('aria-pressed',i === 0)
++  $('second').setAttribute('aria-pressed',i === 1)
++  $('start').textContent = fmt(pair.from)
++  $('end').textContent = fmt(pair.to)
++  $('scrub').min = pair.from
++  $('scrub').max = pair.to
++  $('track').style.setProperty('--zero',-100*pair.from/(pair.to-pair.from)+'%')
++  drawReal = panel('real',pair.real,pair.from)
++  drawSim = panel('sim',pair.sim,pair.from)
++  notes(pair)
++  draw(pair.from)
++}
++$('first').onclick = () => choose(0)
++$('second').onclick = () => choose(1)
++$('back').onclick = () => seek(Math.round(time)-40)
++$('forward').onclick = () => seek(Math.round(time)+40)
++$('arrival').onclick = () => seek(0)
++$('scrub').oninput = () => seek(Number($('scrub').value))
++$('play').onclick = toggle
++$('speed').onclick = () => {
++  const now = performance.now()
++  if (playing) advance(now)
++  base = time
++  stamp = now
++  rate = rate === 1 ? .25 : 1
++  $('speed').textContent = 'Speed '+rate+'x'
++  $('speed').setAttribute('aria-pressed',rate !== 1)
++}
++document.addEventListener('visibilitychange',() => { if (document.hidden && playing) seek(time) })
++document.addEventListener('keydown',e => {
++  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return
++  if (e.code === 'Space' && !['BUTTON','SUMMARY','INPUT','A'].includes(e.target.tagName)) toggle()
++  else if (e.key === 'ArrowRight') $('forward').onclick()
++  else if (e.key === 'ArrowLeft') $('back').onclick()
++  else if (e.key === '0') seek(0)
++  else return
++  e.preventDefault()
++})
++choose(0)
+diff --git a/research/phase1/paired/viewer.html b/research/phase1/paired/viewer.html
+new file mode 100644
+index 0000000..c96643a
+--- /dev/null
++++ b/research/phase1/paired/viewer.html
+@@ -0,0 +1,253 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
++<title>Watch a reception</title>
++<style>
++* { box-sizing:border-box }
++:root { color-scheme:light; --ink:#152f2b; --teal:#086754; --muted:#526963; --line:#d6dfd9; --paper:#f6f7f3 }
++body { margin:0; color:var(--ink); background:var(--paper); font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; font-variant-numeric:tabular-nums }
++main { max-width:1120px; margin:auto; padding:25px 28px 38px }
++button,input,select { font:inherit; accent-color:var(--teal); color:inherit; cursor:pointer }
++button { font-weight:600; background:#fff; white-space:nowrap; padding:9px 14px; border:1px solid #cad7d1; border-radius:8px; min-height:42px }
++button:hover,summary:hover { background:#e7efea }
++button:disabled { opacity:.46; cursor:default }
++:focus-visible { outline:3px solid #d87a23; outline-offset:3px }
++h1,h2,p { margin:0 }
++h1 { font-size:clamp(25px,3.1vw,36px); line-height:1.15; font-weight:720; letter-spacing:-.04em }
++h2 { font-size:18px; letter-spacing:-.02em }
++a { color:var(--teal); text-underline-offset:3px }
++header,.row,.legend,.meta,.controls,.keys,.tabs,.tools,.live { display:flex; align-items:center; gap:12px }
++header,.row,.meta,.live { justify-content:space-between }
++header { flex-wrap:wrap; margin-bottom:16px }
++header p { color:var(--muted); margin-top:5px }
++.tabs { background:#e6ebe6; padding:4px; border-radius:11px; gap:3px }
++.tabs button { font-size:14px; border-color:transparent; background:transparent; min-height:36px; padding:7px 13px }
++.tabs button[aria-pressed=true] { background:white; box-shadow:0 1px 4px #172e2425; color:#08533f }
++.tabs button:hover { color:var(--teal) }
++.pitches { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
++.panel { min-width:0; border-radius:13px; overflow:hidden; background:white; border:1px solid var(--line) }
++.meta { padding:10px 15px; gap:6px }
++.meta span,.live span { font-size:13px; color:var(--muted) }
++.live { padding:8px 14px; gap:5px }
++.live strong { color:var(--ink); margin-left:3px; font-size:14px }
++.scene { display:block; width:100%; aspect-ratio:5/3; background:#0c2d2b; overflow:hidden }
++.legend { flex-wrap:wrap; justify-content:center; gap:8px 22px; padding:11px 0; color:#405852; font-size:13px }
++.legend span { display:inline-flex; align-items:center; gap:7px; white-space:nowrap }
++.mark { display:block; width:12px; height:12px; border-radius:50%; border:1.5px solid #163b37 }
++.ring { background:#5bf3d5; border:2px solid #0e4942; box-shadow:0 0 0 2px #42cbb8 }
++.friend { background:#80beff }
++.rival { border-radius:2px; transform:rotate(45deg); background:#ff9c6e; width:11px; height:11px }
++.white { background:white; border:2px solid #133833 }
++.transport { border-radius:13px; background:#fff; padding:13px 18px; border:1px solid var(--line) }
++.controls { justify-content:space-between; flex-wrap:wrap; gap:8px }
++.keys,.tools { gap:6px; flex-wrap:wrap }
++.keys button,.tools button,.tools label { font-size:14px }
++#play { color:white; background:var(--teal); border-color:var(--teal); min-width:96px; display:flex; gap:8px; justify-content:center; align-items:center }
++#play:hover { background:#074d41 }
++#playIcon { width:13px; height:15px; fill:currentColor }
++#speed[aria-pressed=true] { background:#daf3ea; color:#073d32; border-color:#65a99a }
++.tools label { display:inline-flex; align-items:center; gap:5px; padding:4px 2px 4px 6px }
++.tools input { margin:0; width:16px; height:16px }
++#clock { font:650 20px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace; color:#095f50; min-width:86px; text-align:center }
++.track { position:relative; margin:0 8px; height:52px; font-size:12px; line-height:16px; color:var(--muted); --zero:53.846%; --progress:0% }
++.track span { position:absolute; bottom:7px }
++#start { left:0 }
++#end { right:0 }
++#origin { left:var(--zero); transform:translateX(-50%); font-weight:650; color:#1a544b; white-space:nowrap }
++#origin:before { content:""; width:2px; height:17px; background:#45736a; position:absolute; left:50%; bottom:17px }
++#scrub { appearance:none; -webkit-appearance:none; display:block; position:absolute; background:transparent; width:calc(100% + 16px); height:26px; margin:0; left:-8px; top:0; z-index:1 }
++#scrub::-webkit-slider-runnable-track { height:5px; border-radius:5px; background:linear-gradient(to right,var(--teal) var(--progress),#d8e3df var(--progress)) }
++#scrub::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:16px; height:16px; margin-top:-5.5px; border-radius:50%; background:var(--teal); border:2px solid white; box-shadow:0 0 0 1px var(--teal) }
++#scrub::-moz-range-track { height:5px; background:#d8e3df }
++#scrub::-moz-range-progress { background:var(--teal); height:5px }
++#scrub::-moz-range-thumb { background:var(--teal); width:14px; height:14px; border:2px solid white; border-radius:50% }
++.note,footer { color:var(--muted); font-size:13px; margin:12px 2px }
++details { background:white; border:1px solid var(--line); border-radius:10px; margin-top:9px; overflow:hidden }
++summary { padding:12px 15px; font-weight:650; cursor:pointer }
++.body { padding:0 16px 15px; font-size:14px }
++.body p { margin-top:9px; max-width:98ch }
++.body strong { color:#085646 }
++.body .row { align-items:flex-start; gap:24px }
++.body .row > div { flex:1 }
++table { border-spacing:0; width:100%; text-align:right; margin:8px 0; font-size:14px }
++th,td { padding:6px; border-bottom:1px solid #e0e8e1; font-weight:400 }
++th:first-child,td:first-child { text-align:left }
++thead th { font-weight:650 }
++#reference { color:var(--muted); font-size:13px }
++footer { line-height:1.6 }
++@media (max-width:850px) {
++  main { padding:16px }
++  .meta,.live { padding:7px 10px }
++  .meta span,.live span,.live strong { font-size:12px }
++  .pitches { gap:9px }
++  .controls button { padding:8px 11px }
++  .legend { gap:7px 14px }
++}
++@media (max-width:680px) {
++  main { padding:10px 11px 22px }
++  header { gap:9px; margin-bottom:9px }
++  header p { margin-top:3px; font-size:13px }
++  .tabs { width:100% }
++  .tabs button { flex:1; font-size:13px; padding:5px 4px; min-height:33px }
++  .pitches { grid-template-columns:1fr }
++  h2 { font-size:15px }
++  .meta,.live { padding:4px 9px }
++  .panel { border-radius:9px }
++  .legend { font-size:12px; gap:5px 11px; padding:8px 0 }
++  .legend span { gap:5px }
++  .legend .gridKey { display:none }
++  .transport { padding:9px }
++  .keys { width:100%; gap:4px }
++  .controls button { flex:1; padding:7px 5px; min-height:38px; font-size:13px }
++  #play { min-width:70px }
++  .tools { gap:4px }
++  #speed { padding-inline:11px }
++  .body .row { display:block }
++  table,.body { font-size:13px }
++  th,td { padding:5px 2px }
++  .note { margin:8px 2px }
++}
++</style>
++</head>
++<body>
++<main>
++<header>
++  <div>
++    <h1>Watch a reception</h1>
++    <p>Follow the ringed player as the ball arrives.</p>
++  </div>
++  <div class="tabs" role="group" aria-label="Choose a pair of passes">
++    <button id="first" aria-pressed="true">1. On the run</button>
++    <button id="second" aria-pressed="false">2. Moving slowly</button>
++  </div>
++</header>
++<noscript>This offline replay needs JavaScript enabled.</noscript>
++<div class="pitches">
++  <section class="panel" aria-label="Real tracking">
++    <div class="meta"><h2>Real match</h2><span id="realName"></span></div>
++    <svg id="realView" class="scene" viewBox="0 0 600 360" role="img" aria-label="Actual Metrica Sports player and ball positions"></svg>
++    <div class="live">
++      <span>Ball gap <strong id="realGap"></strong></span>
++      <span>Nearest opponent <strong id="realNear"></strong></span>
++    </div>
++  </section>
++  <section class="panel" aria-label="Original simulation">
++    <div class="meta"><h2>Simulation</h2><span id="simName"></span></div>
++    <svg id="simView" class="scene" viewBox="0 0 600 360" role="img" aria-label="Unchanged match replay of the simulated players and ball"></svg>
++    <div class="live">
++      <span>Ball gap <strong id="simGap"></strong></span>
++      <span>Nearest opponent <strong id="simNear"></strong></span>
++    </div>
++  </section>
++</div>
++<div class="legend" aria-label="Key">
++  <span><i class="mark ring"></i>Receiver</span>
++  <span><i class="mark white"></i>Ball</span>
++  <span><i class="mark friend"></i>Teammate</span>
++  <span><i class="mark rival"></i>Opponent</span>
++  <span class="gridKey">Grid squares are 2 m wide.</span>
++</div>
++<section class="transport" aria-label="Playback">
++  <div class="track" id="track">
++    <span id="start"></span>
++    <span id="origin">Arrival at 0 s</span>
++    <span id="end"></span>
++    <input id="scrub" type="range" min="-1400" max="1200" value="-1400" step="1" aria-label="Time relative to arrival">
++  </div>
++  <div class="controls">
++    <div class="keys">
++      <button id="play"><svg id="playIcon" viewBox="0 0 14 16" aria-hidden="true"><path d="M2 1L13 8L2 15Z"/></svg><span id="playText">Play</span></button>
++      <button id="back" title="Back 40 milliseconds" aria-label="Step back 40 milliseconds">-40 ms</button>
++      <button id="forward" title="Forward 40 milliseconds" aria-label="Step forward 40 milliseconds">+40 ms</button>
++      <button id="arrival" title="Pause on both time origins">Arrival</button>
++    </div>
++    <output id="clock" for="scrub" aria-live="off">-1.40 s</output>
++    <div class="tools">
++      <button id="speed" aria-pressed="false" title="Switch between real time and quarter speed">Speed 1x</button>
++      <label><input type="checkbox" id="loop">Loop</label>
++    </div>
++  </div>
++</section>
++<p class="note">Zero marks the recorded PASS end in the real match and the first physical touch in the simulation.
++The real touch time is approximate.</p>
++<details id="findings">
++  <summary>What happened after arrival?</summary>
++  <div class="body">
++    <p>Compare the receiver's straight-line displacement from +0.20 s to +1.20 s.
++    A short move can be the right choice.</p>
++    <div class="row">
++      <div><p><strong id="realMove"></strong></p><p id="realAction"></p></div>
++      <div><p><strong id="simMove"></strong></p><p id="simAction"></p></div>
++    </div>
++    <p id="pressure"></p>
++  </div>
++</details>
++<details>
++  <summary>How were these passes matched?</summary>
++  <div class="body">
++    <p id="selection"></p>
++    <p>The simulation used the original short passes in the first five minutes of seed 2201.
++    The two games supplied 1,297 open passes to a teammate lasting 0.8 to 4.5 seconds after exclusions for set pieces, headers, goal kicks and clearances.
++    We required continuous incoming tracks with 7 to 16 m already covered at 6 to 14 m/s on average.
++    Only pre-arrival measurements entered the ranking.</p>
++    <table aria-label="Conditions before arrival">
++      <thead><tr><th>Before arrival</th><th>Real</th><th>Simulation</th><th>Max gap</th></tr></thead>
++      <tbody id="metrics"></tbody>
++    </table>
++    <p>Distance is the ball's straight-line travel from release to 0.12 s before zero.
++    Average speed uses that same interval.
++    The receiver's speed and unsigned angle to the pass use -0.60 to -0.20 s.
++    If both speeds are under 1 m/s, the direction is left out.</p>
++    <p>Each difference must fit its limit.
++    We divide each difference by its limit, square it and add the results.
++    The smallest total wins, with ties broken by game and then event row.
++    The same real pass cannot win twice.</p>
++    <p id="sensitivity"></p>
++    <p>These examples concern completed passes only.
++    They do not match tactical intent, facing, pressure at contact, ball height or the next action.
++    Two examples cannot establish how often a pattern occurs or explain its cause.</p>
++    <p id="reference"></p>
++  </div>
++</details>
++<details>
++  <summary>Reading the tracks and controls</summary>
++  <div class="body">
++    <p>Both views use the same metre scale and a fixed camera.
++    The pitch rotates to send the pass right.
++    If needed the whole scene is reflected so the receiver's approach points down.
++    The grid is 2 m, and trails show only the elapsed path.
++    The crop shows nearby players, but distances include all eleven opponents.
++    The solid line follows the receiver and the dashed line follows the ball.</p>
++    <p>Each dot marks a centre projected onto the ground.
++    Symbols are enlarged for visibility.
++    The gap is the distance between centres, not a measurement at the shoe.
++    Ball positions come from the ball columns or simulation ball state.
++    The provider may have interpolated or linked some tracks.
++    The display cannot establish possession or the exact instant of a real touch.</p>
++    <p>The real game uses 25 samples per second and a 105 by 68 m pitch assumption.
++    The simulation uses 20 snapshots per second and contact events within 120 Hz physics steps.
++    Between adjacent samples, straight segments join positions on their own clocks.
++    The simulated ball also passes through recorded contact positions.
++    A break ends the usable interval.</p>
++    <p>Drag the timeline to pause and seek.
++    Use Space for play or pause, the arrow keys for 40 ms steps and 0 for arrival.
++    A step is a common time change, not one native frame on both sides.</p>
++  </div>
++</details>
++<footer>Tracking and event data courtesy of <a href="https://github.com/metrica-sports/sample-data" rel="noreferrer">Metrica Sports</a>.
++The recordings are anonymized.
++This local file works offline.</footer>
++</main>
++<script id="recordings" type="application/json">__RECORDINGS__</script>
++<script>
++'use strict'
++;(() => {
++__MOTION__
++__PLAYER__
++})()
++</script>
++</body>
++</html>

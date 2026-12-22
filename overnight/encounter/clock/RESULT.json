@@ -1,0 +1,545 @@
+{
+  "schema": "encounter-clock/1",
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "seal": "e4d470adba0403bc9b5dd68758dca6b9b18c7389de45a6dc709446f8b74d790a",
+  "decision": {
+    "gates": {
+      "ordinary": {
+        "markerThreePP": false,
+        "commonClean": true,
+        "commonOpportunity": true,
+        "longer": true,
+        "deliberateThreat": true,
+        "sameLaunchEligibility": true,
+        "firstAgreement": false,
+        "strictClearance": false
+      },
+      "wide": {
+        "markerThreePP": false,
+        "commonClean": true,
+        "commonOpportunity": true,
+        "longer": true,
+        "deliberateThreat": true,
+        "sameLaunchEligibility": true,
+        "firstAgreement": false,
+        "strictClearance": false
+      }
+    },
+    "changedArrivalWins": 0,
+    "brakingWarnings": 93,
+    "result": "hold"
+  },
+  "unit": "one physical start requiring both mirrors",
+  "qualification": "All marker pressure counts are conditional. Every arm has zero dual-screen pressure clearances.",
+  "archived": {
+    "n": 64,
+    "chosen": 13,
+    "fixed": 9,
+    "retry": 13,
+    "once5": 8,
+    "retry5": 8,
+    "jitter": 7,
+    "recovered": 4
+  },
+  "primaryMarker": {
+    "fixed": {
+      "n": 96,
+      "chosen": 10,
+      "control": 7,
+      "gains": 3,
+      "losses": 0,
+      "both": 7,
+      "neither": 86,
+      "netPP": 3.125,
+      "signP": 0.25
+    },
+    "retry": {
+      "n": 96,
+      "chosen": 10,
+      "control": 8,
+      "gains": 2,
+      "losses": 0,
+      "both": 8,
+      "neither": 86,
+      "netPP": 2.08333,
+      "signP": 0.5
+    },
+    "once5": {
+      "n": 96,
+      "chosen": 10,
+      "control": 5,
+      "gains": 5,
+      "losses": 0,
+      "both": 5,
+      "neither": 86,
+      "netPP": 5.20833,
+      "signP": 0.0625
+    },
+    "retry5": {
+      "n": 96,
+      "chosen": 10,
+      "control": 6,
+      "gains": 4,
+      "losses": 0,
+      "both": 6,
+      "neither": 86,
+      "netPP": 4.16667,
+      "signP": 0.125
+    },
+    "jitter": {
+      "n": 96,
+      "chosen": 10,
+      "control": 5,
+      "gains": 5,
+      "losses": 0,
+      "both": 5,
+      "neither": 86,
+      "netPP": 5.20833,
+      "signP": 0.0625
+    }
+  },
+  "ordinary": {
+    "n": 48,
+    "chosen": 7,
+    "control": 6,
+    "gains": 1,
+    "losses": 0,
+    "both": 6,
+    "neither": 41,
+    "netPP": 2.08333,
+    "signP": 1.0
+  },
+  "wide": {
+    "n": 48,
+    "chosen": 3,
+    "control": 2,
+    "gains": 1,
+    "losses": 0,
+    "both": 2,
+    "neither": 45,
+    "netPP": 2.08333,
+    "signP": 1.0
+  },
+  "privateVsHeld": {
+    "legacyFirst": {
+      "n": 96,
+      "chosen": 30,
+      "control": 30,
+      "gains": 4,
+      "losses": 4,
+      "both": 26,
+      "neither": 62,
+      "netPP": 0.0,
+      "signP": 1.0
+    },
+    "legacyUseful": {
+      "n": 96,
+      "chosen": 24,
+      "control": 22,
+      "gains": 2,
+      "losses": 0,
+      "both": 22,
+      "neither": 72,
+      "netPP": 2.08333,
+      "signP": 0.5
+    },
+    "legacySolo": {
+      "n": 96,
+      "chosen": 59,
+      "control": 54,
+      "gains": 5,
+      "losses": 0,
+      "both": 54,
+      "neither": 37,
+      "netPP": 5.20833,
+      "signP": 0.0625
+    },
+    "legacyLong": {
+      "n": 96,
+      "chosen": 6,
+      "control": 5,
+      "gains": 2,
+      "losses": 1,
+      "both": 4,
+      "neither": 89,
+      "netPP": 1.04167,
+      "signP": 1.0
+    },
+    "complete": {
+      "n": 96,
+      "chosen": 77,
+      "control": 78,
+      "gains": 3,
+      "losses": 4,
+      "both": 74,
+      "neither": 15,
+      "netPP": -1.04167,
+      "signP": 1.0
+    },
+    "complete_threat": {
+      "n": 46,
+      "chosen": 10,
+      "control": 8,
+      "gains": 2,
+      "losses": 0,
+      "both": 8,
+      "neither": 36,
+      "netPP": 4.34783,
+      "signP": 0.5
+    },
+    "common_intent": {
+      "n": 70,
+      "chosen": 9,
+      "control": 8,
+      "gains": 1,
+      "losses": 0,
+      "both": 8,
+      "neither": 61,
+      "netPP": 1.42857,
+      "signP": 1.0
+    },
+    "common_activeThreat": {
+      "n": 35,
+      "chosen": 4,
+      "control": 4,
+      "gains": 0,
+      "losses": 0,
+      "both": 4,
+      "neither": 31,
+      "netPP": 0.0,
+      "signP": 1.0
+    },
+    "compatible": {
+      "n": 96,
+      "chosen": 0,
+      "control": 0,
+      "gains": 0,
+      "losses": 0,
+      "both": 0,
+      "neither": 96,
+      "netPP": 0.0,
+      "signP": 1.0
+    },
+    "clean": {
+      "n": 96,
+      "chosen": 12,
+      "control": 15,
+      "gains": 1,
+      "losses": 4,
+      "both": 11,
+      "neither": 80,
+      "netPP": -3.125,
+      "signP": 0.375
+    },
+    "useful": {
+      "n": 96,
+      "chosen": 0,
+      "control": 2,
+      "gains": 0,
+      "losses": 2,
+      "both": 0,
+      "neither": 94,
+      "netPP": -2.08333,
+      "signP": 0.5
+    },
+    "clear": {
+      "n": 96,
+      "chosen": 0,
+      "control": 0,
+      "gains": 0,
+      "losses": 0,
+      "both": 0,
+      "neither": 96,
+      "netPP": 0.0,
+      "signP": 1.0
+    },
+    "projection": {
+      "n": 96,
+      "chosen": 39,
+      "control": 39,
+      "gains": 3,
+      "losses": 3,
+      "both": 36,
+      "neither": 54,
+      "netPP": 0.0,
+      "signP": 1.0
+    }
+  },
+  "identicalHistories": 42,
+  "primaryCensoredEither": 85,
+  "independentResponse": {
+    "original": {
+      "pressure": {
+        "n": 24,
+        "chosen": 3,
+        "control": 3,
+        "gains": 1,
+        "losses": 1,
+        "both": 2,
+        "neither": 20,
+        "netPP": 0.0,
+        "signP": 1.0
+      },
+      "moved": null
+    },
+    "blind": {
+      "pressure": {
+        "n": 24,
+        "chosen": 0,
+        "control": 3,
+        "gains": 0,
+        "losses": 3,
+        "both": 0,
+        "neither": 21,
+        "netPP": -12.5,
+        "signP": 0.25
+      },
+      "moved": 21
+    },
+    "late": {
+      "pressure": {
+        "n": 24,
+        "chosen": 1,
+        "control": 3,
+        "gains": 0,
+        "losses": 2,
+        "both": 1,
+        "neither": 21,
+        "netPP": -8.33333,
+        "signP": 0.5
+      },
+      "moved": 17
+    },
+    "otherPlant": {
+      "pressure": {
+        "n": 24,
+        "chosen": 2,
+        "control": 3,
+        "gains": 0,
+        "losses": 1,
+        "both": 2,
+        "neither": 21,
+        "netPP": -4.16667,
+        "signP": 1.0
+      },
+      "moved": 0
+    },
+    "shiftedA": {
+      "pressure": {
+        "n": 24,
+        "chosen": 0,
+        "control": 0,
+        "gains": 0,
+        "losses": 0,
+        "both": 0,
+        "neither": 24,
+        "netPP": 0.0,
+        "signP": 1.0
+      },
+      "moved": 22
+    },
+    "faster": {
+      "pressure": {
+        "n": 24,
+        "chosen": 6,
+        "control": 6,
+        "gains": 0,
+        "losses": 0,
+        "both": 6,
+        "neither": 18,
+        "netPP": 0.0,
+        "signP": 1.0
+      },
+      "moved": 8
+    },
+    "slower": {
+      "pressure": {
+        "n": 24,
+        "chosen": 0,
+        "control": 0,
+        "gains": 0,
+        "losses": 0,
+        "both": 0,
+        "neither": 24,
+        "netPP": 0.0,
+        "signP": 1.0
+      },
+      "moved": 19
+    }
+  },
+  "aggregate": {
+    "draws": 120,
+    "distinctStarts": 120,
+    "trials": 5136,
+    "trajectories": 2242,
+    "actors": 7440,
+    "commands": {
+      "launch": 4652,
+      "decline": 1998,
+      "refused": 788,
+      "censored": 2
+    },
+    "frozenCommands": {
+      "launch": 4652,
+      "decline": 2000,
+      "refused": 788
+    },
+    "prefixes": 11644,
+    "scans": 1413,
+    "clean": 1767,
+    "originalComplete": 4633,
+    "invalid": {
+      "surface gap": 2994,
+      "occupied at handover": 96,
+      "wrong foot or player": 4,
+      "missed": 36,
+      "missed residual entry + surface gap": 71,
+      "limb envelope": 127,
+      "phantom": 25,
+      "ball and limb bounds": 16
+    },
+    "sphereBodies": {
+      "limb envelope": 168,
+      "simultaneous contacts": 4
+    },
+    "surface": {
+      "surface gap": 3065,
+      "clear": 1794,
+      "within 2 mm": 212,
+      "wrong foot or player": 4,
+      "missed": 36,
+      "phantom": 25
+    },
+    "events": 3997,
+    "beforeCut": 116,
+    "sawResidual": 178,
+    "deep": 105,
+    "stopsBeforeMarker": 1257
+  },
+  "motors": {
+    "asks": 2038,
+    "blocked": 1360,
+    "accepted": 678,
+    "windows": 88,
+    "go": 2014,
+    "refused": 394,
+    "distinctIsolatedMotorCopies": 1545
+  },
+  "attemptsByHistory": {
+    "anyEarlier": {
+      "occurrences": 116,
+      "trajectories": 48,
+      "starts": 12
+    },
+    "censored": {
+      "occurrences": 3369,
+      "trajectories": 1456,
+      "starts": 110
+    },
+    "clean": {
+      "occurrences": 1767,
+      "trajectories": 786,
+      "starts": 94
+    },
+    "cleanHit": {
+      "occurrences": 100,
+      "trajectories": 44,
+      "starts": 12
+    },
+    "cleanNoHit": {
+      "occurrences": 1667,
+      "trajectories": 742,
+      "starts": 92
+    },
+    "deep": {
+      "occurrences": 105,
+      "trajectories": 41,
+      "starts": 13
+    },
+    "differentActors": {
+      "occurrences": 272,
+      "trajectories": 105,
+      "starts": 32
+    },
+    "limb envelope": {
+      "occurrences": 168,
+      "trajectories": 79,
+      "starts": 12
+    },
+    "missed": {
+      "occurrences": 36,
+      "trajectories": 14,
+      "starts": 5
+    },
+    "multiple": {
+      "occurrences": 338,
+      "trajectories": 135,
+      "starts": 36
+    },
+    "phantom": {
+      "occurrences": 25,
+      "trajectories": 9,
+      "starts": 3
+    },
+    "post": {
+      "occurrences": 96,
+      "trajectories": 42,
+      "starts": 11
+    },
+    "residual": {
+      "occurrences": 178,
+      "trajectories": 73,
+      "starts": 21
+    },
+    "residualNoDeepFlag": {
+      "occurrences": 73,
+      "trajectories": 32,
+      "starts": 11
+    },
+    "sameActorRepeated": {
+      "occurrences": 194,
+      "trajectories": 72,
+      "starts": 24
+    },
+    "simultaneous contacts": {
+      "occurrences": 4,
+      "trajectories": 2,
+      "starts": 1
+    },
+    "stoppedAfterEarlierCut": {
+      "occurrences": 45,
+      "trajectories": 23,
+      "starts": 6
+    },
+    "surface gap": {
+      "occurrences": 3065,
+      "trajectories": 1321,
+      "starts": 107
+    },
+    "wrong foot or player": {
+      "occurrences": 4,
+      "trajectories": 4,
+      "starts": 2
+    }
+  },
+  "verification": {
+    "tests": 83,
+    "archivedHashes": 256,
+    "repeatedTrials": 856,
+    "independentPairedTables": 336,
+    "fullSkinChecks": 24,
+    "lateTies": 4
+  },
+  "next": "Verify first surface and residual entry ordering plus support and braking before reconsidering timing.",
+  "hashes": {
+    "clock.patch": "c9fb13ce72bfe7b2c16e9f44d8a585f9a4af2ffe0a9a695056138bebd03360c2",
+    "clock-increment.patch": "47d43f4bd073d01268d179ef8f72721da9223db3e5de2b08d1d2b4d8668c4882",
+    "report/contrasts.csv": "0ef4afce67a4aee5f7b2072a4d9ff90a8d8dedb347c28a43aa4171ee680373eb",
+    "report/pairs.csv": "9393a3a47881d40f59661a28d38fc4e89570744df0a0783843257648b3791150",
+    "report/totals.json": "21698e7000e91c5386516aa5aebed37cad0670480f430fb55604a60aa2776cba",
+    "report/cutoffs.csv.gz": "620b46a841f588e4dc9f0d2ea876b04b352c1d13e29f477612850fe64f9c5116",
+    "report/starts.csv": "1c8c0194a395ed0af0706560b34e99f03018e03d04549f07d850f269dfb13a75",
+    "feedback.json": "6f5dec94a1f82cd17d7d7bbed54ef12d2a7e633733c88a39df5f1f0a65178d0b",
+    "examples.jsonl.gz": "d6ffcd263b9ca6c27fb822f0550ee93cc71cffe5fe27cd3212474e9641d2543f"
+  }
+}

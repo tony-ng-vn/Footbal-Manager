@@ -1,0 +1,38 @@
+diff --git a/src/eleven/decisions.ts b/src/eleven/decisions.ts
+index bc83d00..07be3fb 100644
+--- a/src/eleven/decisions.ts
++++ b/src/eleven/decisions.ts
+@@ -433,6 +433,7 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+   const back = ['back', 'invert', 'overlap', 'pivot'].includes(role.duty)
+   // Anchor the block around play, with less displacement for the last line.
+   const slide = back ? .54 : .7
++  let canAdvance = false
+   let x = anchor(0) * half + (kickoff ? 0 : slide * forward + plan.line)
+   let y = anchor(1) * side * (kickoff ? 1 : plan.width)
+   if (!kickoff) y += (1 - weight) * .36 * (ball.y * sign - y)
+@@ -448,6 +449,7 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     // for one sample. Ease between the covering line and the pivot slot.
+     phase.release += ((safe ? 1 : 0) - phase.release) / (.5 * TICK_HZ)
+     const backs = plan.roles.filter(r => r.duty === 'back')
++    canAdvance = backs.length ? backs.some(r => r.attack[0] > role.attack[0]) : role.defend[0] > role.attack[0]
+     const base = backs.length ? backs.reduce((sum, r) => sum + r.attack[0], 0) / backs.length : role.defend[0]
+     x += (1 - phase.release) * weight * half * (base - role.attack[0])
+     y += (1 - phase.release) * weight * (lane - y)
+@@ -465,6 +467,7 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     if (role.duty === 'nine' || role.duty === 'inside') reason = 'Occupy the last line and threaten space beyond it.'
+     if (role.duty === 'pivot' || role.duty === 'eight' || role.duty === 'false-nine') {
+       x -= plan.support
++      canAdvance = plan.support < 0
+       y += .22 * (ball.y * sign - y)
+       reason = role.duty === 'false-nine' ? 'Drop into the space between lines.' : 'Show between opponents for a short exit.'
+     }
+@@ -481,6 +484,9 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+       let front = depth
+       for (const slot of plan.roles) front = Math.max(front, anchor(0, slot))
+       x -= depth * Math.max(0, half - room / front)
++      // With space available the shape cannot overshoot on its own.
++      if (line !== undefined && !canAdvance && line - 1 + 1 === line && slide * forward < line - 1 - plan.line)
++        x = Math.min(x, line - 1)
+     }
+     if (line !== undefined && x > line - 1) {
+       x = line - 1

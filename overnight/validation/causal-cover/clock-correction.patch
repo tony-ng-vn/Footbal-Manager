@@ -1,0 +1,112 @@
+diff --git a/research/phase1/validation/causal-cover/README.md b/research/phase1/validation/causal-cover/README.md
+index 16f0510a634e2e13089c3e0cde2eaf14f0b6162a..da035ad6c581b29d6fc7a0181e76d2467af3eb19 100644
+--- a/research/phase1/validation/causal-cover/README.md
++++ b/research/phase1/validation/causal-cover/README.md
+@@ -101,6 +101,9 @@ For each opening use the first original at-risk runner with a clear cue, at leas
+ Check the prefix, other simultaneous decisions and the private observation before tracing request, body, ball, events, touch, release and control.
+ The controls command also tests a renamed frozen request and an explicit stop.
+ It selects the first eligible historical example before inspecting its outcomes.
++For a loss between frames, record through the first frame on or after the three-second boundary to verify follow-up.
++Score only events and positions at or before the exact boundary, subject to earlier stops or clip end.
++In the free report, last is the frame acquired for follow-up and lastLive is the last position used.
+ 
+ ## Comparing reports
+ 
+diff --git a/research/phase1/validation/causal-cover/causal.test.ts b/research/phase1/validation/causal-cover/causal.test.ts
+index 49bf8838cd1564ad7a43c405b764f1eb5f3d33f8..b8d9bdfb6f738e254ad31d8c316aa7ad8ac891e3 100644
+--- a/research/phase1/validation/causal-cover/causal.test.ts
++++ b/research/phase1/validation/causal-cover/causal.test.ts
+@@ -7,7 +7,7 @@ import { negatives } from './controls.ts'
+ import { timing } from './compare.ts'
+ import { motor, movement, omit, record, reference, squadBrain, stand } from './game.ts'
+ import { checkpoints } from './motor.ts'
+-import { prefixes } from './free.ts'
++import { followUp, prefixes } from './free.ts'
+ import { heading, joint, laneGap, opportunities, outlet } from './opportunity.ts'
+ import { assess, benefit, precedes, probe } from './response.ts'
+ import { fixtures } from './study.ts'
+@@ -137,6 +137,24 @@ test('a new screen can help outside 5 m on either end without turning into a pur
+   assert.equal(laneGap({ x: 12, y: 0 }, { x: 0, y: 0 }, { x: 11, y: 0 }), null)
+ })
+ 
++test('a fractional deadline needs proof of follow-up without credit for a late entry', () => {
++  const loss = { previous: { player: 'old', team: 0 as const, time: 0 },
++    gain: { player: 'new', team: 1 as const, time: .025 }, stop: Infinity }
++  const clock = followUp(loss.gain.time, 1200)
++  assert.deepEqual(clock, { end: 3.025, last: 61, sample: 60 })
++  assert.deepEqual(followUp(.05, 1200), { end: 3.05, last: 61, sample: 61 })
++  assert.deepEqual(followUp(.025, 60), { end: 3, last: 60, sample: 60 })
++  const frames = Array.from({ length: clock.last + 1 }, (_, tick) => ({
++    tick, ball: { x: 0, y: 0 },
++    players: [{ id: 'next', team: 0 as const, keeper: false, x: tick <= clock.sample ? 6 : 4, y: 0 }]
++  }))
++  assert.equal(cover(frames.slice(0, -1), loss).status, 'censored')
++  assert.equal(cover(frames, loss).status, 'miss')
++  assert.equal(cover(frames, { ...loss, stop: 3.012 }).status, 'censored')
++  assert.equal(cover(frames, { ...loss, stop: 3.03 }).status, 'miss')
++  assert.equal(cover(frames, { ...loss, gain: { ...loss.gain, time: .05 } }).entered, 61)
++})
++
+ test('only four ticks of matched delay are safe and missing events cannot win', () => {
+   assert(precedes(482, 484, 485))
+   assert(!precedes(485, 486, 485))
+diff --git a/research/phase1/validation/causal-cover/free.ts b/research/phase1/validation/causal-cover/free.ts
+index 26e142616429ef2e5b636c262e4dc53f1c5a47b6..d862de2da6e4e48c1147ace5a79c11ead8a73c51 100644
+--- a/research/phase1/validation/causal-cover/free.ts
++++ b/research/phase1/validation/causal-cover/free.ts
+@@ -23,20 +23,28 @@ export function prefixes(tape: Tape, ticks: Set<number>) {
+ const contact = (e: MatchEvent) => e.kind === 'strike' || e.kind === 'touch'
+ const interruption = (e: MatchEvent) => !contact(e) && e.kind !== 'control'
+ 
+-function effects(tape: Tape, index: number, start: number, last: number, loss: Loss) {
++// A turnover can occur between two decisions. Acquire proof of follow-up
++// through the boundary, but never score the next position or event past it.
++export function followUp(lossTime: number, finalTick: number) {
++  const end = Math.min(lossTime + 3, finalTick / 20)
++  const near = Math.round(end * 20)
++  return { end, last: near / 20 < end ? near + 1 : near, sample: near / 20 > end ? near - 1 : near }
++}
++
++function effects(tape: Tape, index: number, start: number, clock: ReturnType<typeof followUp>, loss: Loss) {
+   const { frames, events, fixture } = tape
+   const focal = frames[start].players[index]
+-  const follow = events.filter(e => e.time > start / 20 && e.time <= last / 20)
++  const follow = events.filter(e => e.time > start / 20 && e.time <= clock.end)
+   const stop = follow.find(e => interruption(e) || (e.kind === 'control' && e.team === focal.team))
+   const live = follow.filter(e => !stop || e.time < stop.time)
+   const carrier = frames[start].players.findIndex(p => p.id === loss.gain.player)
+-  const lastLive = stop ? Math.ceil(stop.time * 20 - 1e-8) - 1 : last
++  const lastLive = stop ? Math.ceil(stop.time * 20 - 1e-8) - 1 : clock.sample
+   const attack = focal.team === 0 ? -fixture.homeDirection : fixture.homeDirection
+   const through = frames.slice(start, lastLive + 1)
+   const release = live.find(e => (e.kind === 'strike' && e.action !== 'carry') ||
+     (contact(e) && e.player !== loss.gain.player))
+   const carrierFrames = through.filter(f => !release || f.tick / 20 < release.time)
+-  const change = timeline(events, last).losses.find(l => l.gain.time === loss.gain.time &&
++  const change = timeline(events, clock.last).losses.find(l => l.gain.time === loss.gain.time &&
+     l.gain.player === loss.gain.player && l.previous.player === loss.previous.player)
+   assert(change, 'Different incoming turnover')
+   return {
+@@ -56,8 +64,9 @@ function effects(tape: Tape, index: number, start: number, last: number, loss: L
+ // offside history, ankle state or coach state from which to fork the match.
+ export function branch(stock: Tape, loss: Loss, index: number, view: Belief, arm: Fork['arm']) {
+   const tick = view.tick, id = view.self.id
+-  const last = Math.min(stock.frames.length - 1, Math.floor(20 * (loss.gain.time + 3) + 1e-8))
+-  assert(tick >= Math.ceil(loss.gain.time * 20 - 1e-8) && tick < last && tick / 20 < loss.stop)
++  const clock = followUp(loss.gain.time, stock.frames.length - 1)
++  const { last } = clock
++  assert(tick >= Math.ceil(loss.gain.time * 20 - 1e-8) && tick < clock.sample && tick / 20 < loss.stop)
+   const other = record(stock.fixture, last, { id, tick, arm })
+   const prefix = (t: Tape) => prefixes(t, new Set([tick])).get(tick)!
+   const key = prefix(stock)
+@@ -68,8 +77,8 @@ export function branch(stock: Tape, loss: Loss, index: number, view: Belief, arm
+   assert.deepEqual(rest(other.view!), rest(view))
+   if (arm === 'miss') assert(view.ball?.age === 0 && other.view?.ball?.age !== 0)
+   else assert.equal(digest(other.first), digest(stock.frames[tick].intents[index]))
+-  const actual = effects(stock, index, tick, last, loss)
+-  const alternative = effects(other, index, tick, last, loss)
++  const actual = effects(stock, index, tick, clock, loss)
++  const alternative = effects(other, index, tick, clock, loss)
+   const commonEnd = Math.min(actual.lastLive, alternative.lastLive)
+   const first: Record<string, number> = {}
+   for (let t = tick; t <= commonEnd; t++) {

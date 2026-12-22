@@ -1,0 +1,86 @@
+{
+ "label": "candidate",
+ "mode": "build",
+ "job": "candidate-build01",
+ "inputs": {
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "changes": [
+   {
+    "path": "candidate/candidate.patch",
+    "sha256": "2229b05eca02ff3f4fadda3f88d706d28cdd19dec66a41ce63cac52c6974b224"
+   }
+  ]
+ },
+ "spec": "81719f2e99a1f6bfbdc81f89971e1fe9e9827c230559bf6b6d167242203cf293",
+ "node": "v24.13.0",
+ "npm": "11.6.2",
+ "sources": "8d1070247986282c603cd32aebfae009eb08abcbde352a15d9373cd429077c68",
+ "sourceFiles": 1388,
+ "packages": {
+  "three": {
+   "version": "0.187.0",
+   "locked": "0.187.0"
+  },
+  "@mujoco/mujoco": {
+   "version": "4.2.0",
+   "locked": "4.2.0"
+  },
+  "@types/node": {
+   "version": "24.19.5",
+   "locked": "24.19.5"
+  },
+  "@types/three": {
+   "version": "0.187.0",
+   "locked": "0.187.0"
+  },
+  "mp4box": {
+   "version": "2.6.0",
+   "locked": "2.6.0"
+  },
+  "playwright-core": {
+   "version": "1.66.1",
+   "locked": "1.66.1"
+  },
+  "sharp": {
+   "version": "0.35.6",
+   "locked": "0.35.6"
+  },
+  "typescript": {
+   "version": "5.9.3",
+   "locked": "5.9.3"
+  },
+  "vite": {
+   "version": "8.4.4",
+   "locked": "8.4.4"
+  }
+ },
+ "command": [
+  "npm",
+  "run",
+  "build"
+ ],
+ "code": 0,
+ "seconds": 2.0067568749946076,
+ "logHash": "6fad9653bd9608d0626cc2297bdaeab723ab4e92a70572ea6910c3b11e815444",
+ "pages": [
+  "ball.html",
+  "body.html",
+  "eleven.html",
+  "index.html",
+  "learn.html",
+  "movement.html",
+  "mujoco.html",
+  "results.html",
+  "timing.html",
+  "watch.html"
+ ],
+ "ok": true,
+ "dist": "f0c637498e6073de2435df7cd8bddd2b8c237552c1dc9141ed8352e988283f2c",
+ "warnings": [
+  "(!) Some chunks are larger than 500 kB after minification. Consider:",
+  "- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit."
+ ],
+ "sourceIntact": true,
+ "removedRegularBytes": 36557312,
+ "temporaryRemoved": true
+}

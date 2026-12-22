@@ -1,0 +1,38 @@
+{
+  "outcome": "HOLD",
+  "commit": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "branch": "t3/football-16-two-boots-and-a-trapped-ball",
+  "checkout": "$EXPERIMENT_CHECKOUT",
+  "timeUTC": "2026-12-22T07:35:22.335764+00:00",
+  "minutesFromStart": 55.91,
+  "coordination": "38e33b92d94c68ce96c3c90715a6892daf056bcf",
+  "preSealJobs": 116,
+  "preSealReportedCPUSeconds": 78.1979,
+  "preSealSumMaxCPUorWallSeconds": 89.6565,
+  "cpuCaveat": "The child meter can miss some grandchildren of shell commands. The per-job larger of wall time after admission and CPU time is a conservative estimate for the serial jobs. Packaging itself is logged separately after this snapshot.",
+  "checks": [
+    "Pinned source and retained index",
+    "Cached apply including regression tests",
+    "Exact analytical and stored result regeneration",
+    "All 108 frozen manifest entries",
+    "Four path, impulse and opening tables",
+    "Linked local document targets",
+    "JSON and shell syntax",
+    "No dependency link retained"
+  ],
+  "regressions": {
+    "reference": 81,
+    "solver": 90,
+    "caller": 83,
+    "both": 92
+  },
+  "frozenManifestCounts": {
+    "solver-freeze.sha256": 19,
+    "solver-validation.sha256": 11,
+    "caller/freeze.sha256": 78
+  },
+  "guardFailures": 41,
+  "archivedStepsMatched": 576,
+  "feedbackRounds": 21,
+  "originalCaller": true
+}

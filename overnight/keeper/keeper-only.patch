@@ -1,0 +1,2422 @@
+diff --git a/research/phase1/keeper/build.mjs b/research/phase1/keeper/build.mjs
+new file mode 100644
+index 0000000..80d81c0
+--- /dev/null
++++ b/research/phase1/keeper/build.mjs
+@@ -0,0 +1,18 @@
++import assert from 'node:assert/strict'
++import {join} from 'node:path'
++import {readFileSync,writeFileSync} from 'node:fs'
++import {out,load,save,sha} from './input.mjs'
++const htmlFile=join(out,'Second touch.html')
++const local=name=>readFileSync(new URL(name,import.meta.url),'utf8')
++const template=local('page.html'),program=local('playback.js')
++const {data,proof}=load(join(out,'packet.json'))
++const raw=JSON.stringify(data).replaceAll('<','\\u003c')
++const html=template.replace('/*PACKET*/',()=>raw).replace('/*PLAYER*/',()=>program)
++assert.ok(html.length<950000)
++assert.ok(!/[^\x00-\x7f]/.test(html))
++assert.ok(!/(?:\d|\b)(?:d|l|s)?vh\b|https?:\/\/|<script[^>]*\bsrc=/i.test(html))
++assert.equal(html.split(raw).length,2)
++assert.equal(html.split(program).length,2)
++writeFileSync(htmlFile,html)
++save('film',{proof,size:html.length,packet:sha(raw),file:sha(html),marks:data.marks})
++console.log(html.length,sha(html))
+diff --git a/research/phase1/keeper/checkpoint.mjs b/research/phase1/keeper/checkpoint.mjs
+new file mode 100644
+index 0000000..6ea74f7
+--- /dev/null
++++ b/research/phase1/keeper/checkpoint.mjs
+@@ -0,0 +1,111 @@
++// Expose existing closure state to the engine's continuation API in this process only.
++// In particular, a position recording alone cannot resume a match.
++import assert from 'node:assert/strict'
++import {readFileSync,writeFileSync} from 'node:fs'
++import {fileURLToPath,pathToFileURL} from 'node:url'
++import {resolve,join} from 'node:path'
++import {registerHooks} from 'node:module'
++import {serialize,deserialize} from 'node:v8'
++import {hash,sha,load,out,seed,stopTick} from './input.mjs'
++
++export const windows = {
++  incident:{begin:63004,end:stopTick,part:2},
++  previous:{begin:48680,end:48740,part:1}
++}
++const src = f => pathToFileURL(resolve('src',f+'.ts')).href
++export const lab = globalThis.__goalAudit = {
++  brains:new Map(), coaches:[], snapshots:{}, restore:null,
++  gait(legs) {
++    if(this.restore)for(const [id,gait] of this.restore.legs)legs.set(id,gait)
++    this.legs=legs
++  },
++  save(state){
++    const label = Object.keys(windows).find(k=>windows[k].begin===state.tick)
++    if(!label || this.restore)return
++    const data={state,legs:this.legs,coaches:this.coaches.map(read=>read()),brains:this.brains}
++    assert.equal(this.legs.size,22)
++    assert.equal(this.brains.size,22)
++    assert.equal(this.coaches.length,2)
++    const bytes=serialize(data)
++    writeFileSync(join(out,label+'.v8'),bytes)
++    this.snapshots[label]={tick:state.tick,bytes:bytes.length,sha256:sha(bytes)}
++  }
++}
++const points=new Map()
++const bind=(file,changes)=>points.set(src(file),changes)
++bind('eleven/match',[
++  ['for (const part of [1, 2] as const) {',`for (const part of [1, 2] as const) {
++     if (globalThis.__goalAudit.restore && part !== globalThis.__goalAudit.part) continue`],
++  ['turn: options.turn,','turn: options.turn, from: globalThis.__goalAudit.restore?.state,'],
++  ['before(state) {',`before(state) {
++     if (state.tick === ${windows.incident.begin} || state.tick === ${windows.previous.begin}) globalThis.__goalAudit.save(state)`]
++])
++bind('eleven/coaching',[
++  ['let nextSample = 0, cooldownUntil = 0',`let nextSample = 0, cooldownUntil = 0
++  const audit=globalThis.__goalAudit
++  const saved=audit.restore?.coaches[audit.coaches.length]
++  if(saved){
++    Object.assign(plan, saved.plan)
++    Object.assign(recent, saved.recent)
++    nextSample=saved.nextSample
++    cooldownUntil=saved.cooldownUntil
++  }
++  audit.coaches.push(()=>({plan,recent,nextSample,cooldownUntil}))`]
++])
++bind('small-match/movement',[
++  ['export function motor(legs: Legs = new Map()): ReturnType<Motor> {',
++   'export function motor(legs: Legs = new Map()): ReturnType<Motor> { globalThis.__goalAudit.gait(legs)']
++])
++bind('eleven/decisions',[
++  ['intercept, makeBrain, pursuitSeconds','intercept, makeBrain, pursuitSeconds, playerMemory'],
++  ['function makeSearch(pitch: Ground) {','function makeSearch(pitch: Ground, slot) {'],
++  ['let step: { start: number, last: number, facing: number, target: Point } | undefined',
++   'let step = slot.search'],
++  ['step.last = tick','step.last = tick; slot.search = step'],
++  ['const phase: Phase = { tick: sight.tick, confidence: 0, attacking: false, release: 0 }',
++   `const audit=globalThis.__goalAudit
++    const slot=audit.restore?.brains.get(sight.self.id) ?? {
++      phase:{tick:sight.tick,confidence:0,attacking:false,release:0},memory:playerMemory()
++    }
++    audit.brains.set(sight.self.id,slot)
++    const phase=slot.phase`],
++  ['search: makeSearch(pitch),','search: makeSearch(pitch,slot),'],
++  ['})()','})(slot.memory)']
++])
++
++export async function instrument(extra={}){
++  for(const [file,edits] of Object.entries(extra)){
++    const key=src(file)
++    points.set(key,[...points.get(key)??[],...edits])
++  }
++  const visited=new Set()
++  registerHooks({load(url,context,next){
++    const original=next(url,context)
++    if(!points.has(url))return original
++    let source=readFileSync(fileURLToPath(url),'utf8')
++    for(const [token,insert] of points.get(url)){
++      assert.equal(source.split(token).length,2,'Expected a unique hook: '+token)
++      source=source.replace(token,()=>insert)
++    }
++    visited.add(url)
++    return {...original,source}
++  }})
++  const core=await import(src('eleven/match'))
++  assert.deepEqual(visited,new Set(points.keys()))
++  return core
++}
++export const resume = key => {
++  const receipt=load(join(out,'prefix.json'))
++  const file=readFileSync(join(out,key+'.v8'))
++  assert.equal(sha(file),receipt.snapshots[key].sha256)
++  lab.restore=deserialize(file)
++  lab.part=windows[key].part
++  lab.brains=new Map()
++  lab.coaches=[]
++  assert.equal(lab.restore.state.seed,seed)
++  assert.equal(lab.restore.state.tick,windows[key].begin)
++  return receipt.windows[key]
++}
++// An engine checkpoint is before a decision. The first sample can carry
++// events emitted by the preceding tick, unavailable after resuming.
++export const fingerprint = (s,start) => hash(s.frame.tick===start ? {...s,events:[]} : s)
+diff --git a/research/phase1/keeper/compare.mjs b/research/phase1/keeper/compare.mjs
+new file mode 100644
+index 0000000..7a5845f
+--- /dev/null
++++ b/research/phase1/keeper/compare.mjs
+@@ -0,0 +1,50 @@
++import assert from 'node:assert/strict'
++import {hash,who} from './input.mjs'
++import {run,view,at,nearest,gap} from './trace.mjs'
++
++const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
++const first=(a,b,f)=>{const i=a.findIndex((x,i)=>!same(f(x),f(b[i])));return i<0?null:i}
++const command=i=>[i.facing,i.target,i.swing]
++export const brief=h=>({time:h.time,step:h.step,sub:h.sub,tick:h.tick,
++  actors:h.impulses.map(p=>[p.id,p.event.kind,p.command.action,p.command.swing,p.end.swing,p.spent]),
++  position:h.incident.position,incoming:h.incident.velocity,outgoing:h.outgoing.velocity})
++export function difference(a,b,spec) {
++  assert.equal(a.begin,b.begin)
++  const t=spec.tick
++  const changes={}
++  for(const [key,get] of Object.entries({
++    decision:f=>f.intents, motor:f=>f.intents.map(command),
++    keeper:f=>command(f.intents[a.focus])})){
++    const idx=first(a.frames,b.frames,get)
++    changes[key]=idx===null?null:idx+a.begin
++  }
++  for(const [key,get] of Object.entries({body:s=>s.after,boot:s=>s.sweepEnd,
++    bootXY:s=>s.sweepEnd&&[s.sweepEnd.x,s.sweepEnd.y],ball:s=>s.endBall})){
++    const idx=first(a.steps,b.steps,get)
++    changes[key]=idx===null?null:idx+6*a.begin
++  }
++  const s0=a.steps[(t-a.begin)*6],s1=b.steps[(t-a.begin)*6]
++  const before=s=>[s.ball,s.players,s.boots,s.ankle,s.gait,s.spent]
++  assert.deepEqual(before(s0),before(s1))
++  const start=hash(before(s0))
++  const v=view(b,t),base=view(a,t)
++  const f=at(b,t)
++  const privateSame=same(v.b,base.b)
++  if(!['omitTrack','miss'].includes(spec.kind))assert.ok(privateSame)
++  const choice=x=>x.choices.filter(c=>c.tick===t).sort((a,b)=>b.utility-a.utility).slice(0,3)
++  const outcomes=b.hits.filter(h=>h.tick>=t)
++  const other=outcomes.find(h=>h.impulses.some(p=>p.id!==who))
++  const close=b.steps.filter(s=>s.step>=t*6&&s.collisions.length)
++  return {spec,applied:b.applied,start,t,digest:b.digest,privateSame,changes,
++    old:base.intent,new:v.intent,sent:f.intents[b.focus],firstChoices:choice(b),
++    rival:nearest(v.b.self,v.b.others),seenBall:v.b.ball,first:outcomes.slice(0,3).map(brief),
++    other:other&&brief(other),last:outcomes.length?brief(outcomes.at(-1)):null,
++    exit:b.events.find(e=>e.time>=t/20&&['goal','out','offside','second-touch'].includes(e.kind))??null,
++    collisions:close.length,firstCollision:close[0]?.step,score:b.frames.at(-1).score,
++    atEnd:{time:b.end/20,ball:b.frames.at(-1).ball,restart:b.frames.at(-1).restart,control:b.frames.at(-1).control},
++    allHits:hash(b.hits),allEvents:hash(b.events),contacts:outcomes.length}
++}
++export function trial(a,spec){
++  const b=run(spec,a.key)
++  return difference(a,b,spec)
++}
+diff --git a/research/phase1/keeper/contacts.mjs b/research/phase1/keeper/contacts.mjs
+new file mode 100644
+index 0000000..0e5ce75
+--- /dev/null
++++ b/research/phase1/keeper/contacts.mjs
+@@ -0,0 +1,60 @@
++// Read-only decomposition of the already resolved velocity change.
++// The projection and residual together recover the solver's raw delta.
++// The difference to the saved outgoing state is the solver's float rounding.
++import assert from 'node:assert/strict'
++import {readFileSync,writeFileSync} from 'node:fs'
++import {join} from 'node:path'
++import {out,load,sha,archive,t1,t2,who,goal} from './input.mjs'
++const trace=load(join(out,'incident.json')),free=load(join(out,'earlier.json')).standalone
++const {events}=archive()
++const start=trace.hits[0].time
++const live=events.filter(e=>e.time>=start&&e.time<=goal&&['strike','touch'].includes(e.kind))
++const axes=['x','y','z']
++const xy=p=>[p.x,p.y]
++const angle=r=>Math.atan2(Math.sin(r),Math.cos(r))*180/Math.PI
++assert.equal(free.length,trace.hits.length)
++assert.equal(live.length,trace.hits.length)
++const values=[]
++const rows=trace.hits.map((h,j)=>{
++  const p=h.impulses[0],n=p.normal
++  assert.equal(h.impulses.length,1)
++  assert.ok(p.isolatedVerified)
++  assert.deepEqual(p.event,live[j])
++  assert.equal(free[j].start,h.time)
++  assert.ok(Math.abs(Math.hypot(n.x,n.y,n.z)-1)<1e-12)
++  const dv=axes.map(k=>h.raw.velocity[k]-h.incident.velocity[k])
++  const along=dv.reduce((s,v,i)=>s+v*n[axes[i]],0)
++  const normal=axes.map(k=>along*n[k]),tangent=dv.map((d,i)=>d-normal[i])
++  assert.ok(Math.abs(axes.reduce((s,k,i)=>s+tangent[i]*n[k],0))<1e-12)
++  assert.ok(along>0)
++  for(const k of axes){
++    assert.equal(h.outgoing.velocity[k],Math.fround(h.raw.velocity[k]))
++    assert.equal(h.outgoing.spin[k],Math.fround(h.raw.spin[k]))
++  }
++  const roundX=h.outgoing.velocity.x-h.raw.velocity.x
++  const totalX=h.outgoing.velocity.x-h.incident.velocity.x
++  assert.ok(Math.abs(normal[0]+tangent[0]+roundX-totalX)<1e-12)
++  const record={time:h.time,player:p.id,kind:p.event.kind,action:p.event.action,
++    swingCommand:p.command.swing,spent:p.spent,faceDegrees:angle(p.runner.facing),
++    normalDegrees:angle(Math.atan2(n.y,n.x)),alignment:p.alignment,
++    normalDVx:normal[0],tangentDVx:tangent[0],roundX,totalX,isolatedEnd:free[j].t}
++  if(h.time===t1||h.time===t2)values.push(record)
++  return [h.time,h.tick,h.sub,h.fraction,p.id,p.event.kind,p.event.action,p.command.chosenAt??'',
++    p.command.swing,p.end.swing,Number(p.spent),record.faceDegrees,
++    ...xy(p.body),...xy(p.boot),...xy(p.marker),...xy(p.foot),...xy(n),p.alignment,
++    ...xy(h.incident.position),...xy(h.incident.velocity),...xy(h.outgoing.velocity),
++    normal[0],tangent[0],roundX,totalX,p.event.speed,free[j].kind,free[j].t]
++})
++const fields=['time_s','decision_tick','substep_0_to_5','fraction','player','event','action',
++  'aim_tick','requested_swing_mps','motor_swing_mps','spent','body_deg','body_x_m','body_y_m',
++  'boot_x_m','boot_y_m','marker_vx_mps','marker_vy_mps','impact_vx_mps','impact_vy_mps',
++  'normal_x','normal_y','alignment','ball_x_m','ball_y_m','in_vx_mps','in_vy_mps','out_vx_mps','out_vy_mps',
++  'normal_dvx_mps','tangent_dvx_mps','rounding_dvx_mps','total_dvx_mps','event_speed_3d_mps',
++  'no_more_boots_ending','no_more_boots_time_s']
++assert.deepEqual(values.map(v=>v.player),[who,who])
++assert.ok(rows.every(row=>row.length===fields.length&&row.every(v=>typeof v==='string'?/^[a-z0-9-]*$/.test(v):Number.isFinite(v))))
++const csv=[fields,...rows].map(r=>r.join(',')).join('\n')+'\n'
++const file=join(out,'contacts.csv')
++if(process.argv.includes('--verify'))assert.equal(readFileSync(file,'utf8'),csv)
++else writeFileSync(file,csv)
++console.log(JSON.stringify({contacts:rows.length,fields:fields.length,sha256:sha(csv),lastTwo:values},null,2))
+diff --git a/research/phase1/keeper/earlier.mjs b/research/phase1/keeper/earlier.mjs
+new file mode 100644
+index 0000000..4539438
+--- /dev/null
++++ b/research/phase1/keeper/earlier.mjs
+@@ -0,0 +1,57 @@
++import assert from 'node:assert/strict'
++import {hash,load,out,save,who} from './input.mjs'
++import {run,alone,at,view,gap,speed,nearest,constants} from './trace.mjs'
++import {difference} from './compare.mjs'
++// Let the guard install every observation hook before loading the forecast.
++const {roll}=await import('../../../src/small-match/perception/sight.ts')
++const a=run()
++assert.equal(a.digest,load(out+'/incident.json').digest)
++const ticks=[63081,63093,63101]
++assert.deepEqual([...new Set(a.choices.filter(c=>c.tick<63114&&c.tick>=63076).map(c=>c.tick))],ticks)
++const {RADIUS:R,DT}=constants
++const energy=b=>.5*.43*(speed(b.velocity)**2+(2/3)*R*R*speed(b.spin)**2)
++const point=(time,b)=>{
++  const v=b.velocity,w=b.spin
++  const slip=Math.hypot(v.x-R*w.y,v.y+R*w.x)
++  return {time,p:b.position,speed:speed(v),v,spin:w,slip,energy:energy(b)}
++}
++const standalone=a.hits.map(h=>{
++  const q=alone(h)
++  return {start:h.time,player:h.impulses[0].id,action:h.impulses[0].command.action,
++    t:q.time,kind:q.event.kind,position:q.ball.position,frames:q.posts.length}
++})
++const carry=a.hits.find(h=>h.impulses[0].id===who&&h.impulses[0].strike)
++const prior=a.hits.filter(h=>h.time<carry.time).at(-1)
++assert.equal(prior.time,3154.15)
++const coast=[point(prior.time,prior.outgoing)]
++for(const q of a.steps)if(q.step>=prior.step && q.step<carry.step){
++  coast.push(point((q.step+1)/120,q.endBall))
++}
++coast.push(point(carry.time,carry.incident))
++const peak=coast.reduce((m,b)=>m.speed>=b.speed?m:b)
++const rolling=coast.find(b=>b.slip<1e-6&&b.p.z===0)
++const maxEnergyGain=Math.max(...coast.slice(1).map((q,i)=>q.energy-coast[i].energy))
++const results=[]
++for(const tick of ticks){
++  const spec={kind:'omitTrack',id:'away-9',tick}
++  const b=run(spec)
++  const change=difference(a,b,spec)
++  const bv=view(a,tick).b
++  const options=a.choices.filter(c=>c.tick===tick).sort((p,q)=>q.utility-p.utility)
++  const normal=options[0]
++  const predicted=roll(bv.ball,2)
++  const r=bv.others.find(p=>p.id===spec.id)
++  assert.equal(r.age,0)
++  assert.deepEqual({...bv,others:bv.others.filter(p=>p.id!==spec.id)},view(b,tick).b)
++  const previous=b.events.filter(e=>e.time>=tick/20)
++  const row={...change,rival:r,trueGap:gap(r,bv.ball),normal,ball:bv.ball,predicted,
++    forecastLine:predicted.x>52.5,forecastWhole:predicted.x>52.61,priorToEnd:previous.map(e=>[e.time,e.kind,e.player,e.action])}
++  results.push(row)
++  console.log(JSON.stringify({tick,source:r.id,d:row.trueGap,pressure:normal.pressure,base:normal.kick,alt:change.firstChoices[0]?.kick,
++    changes:change.changes,exit:change.exit,last:change.atEnd,contacts:change.contacts,
++    first:change.first[0],forecast:predicted,private:bv.ball}))
++}
++const flight={start:coast[0],peak,rolling,end:coast.at(-1),maxEnergyGain}
++save('earlier',{digest:a.digest,results,standalone,flight,coast})
++console.log('Ground travel',JSON.stringify(flight))
++console.log(standalone.map(h=>[h.start.toFixed(4),h.kind,h.t.toFixed(4),h.position.x.toFixed(4),h.position.y.toFixed(4)].join(' ')).join('\n'))
+diff --git a/research/phase1/keeper/film.mjs b/research/phase1/keeper/film.mjs
+new file mode 100644
+index 0000000..452cb8f
+--- /dev/null
++++ b/research/phase1/keeper/film.mjs
+@@ -0,0 +1,105 @@
++// Package recorded samples only. No engine code or predictor runs in the page.
++import assert from 'node:assert/strict'
++import {join} from 'node:path'
++import {readFileSync,writeFileSync} from 'node:fs'
++import {out,who,load,save,t1,t2,goal,hash,sha} from './input.mjs'
++import {run,at,view,gap,mix,speed,constants,labels,degrees} from './trace.mjs'
++const scale=(v,n=4)=>+v.toFixed(n)
++const pitch=constants.pitch
++const early=load(join(out,'earlier.json')),actual=load(join(out,'incident.json'))
++const press=load(join(out,'pressure.json')),turn=load(join(out,'turn.json'))
++const rivalTest=load(join(out,'opponent.json'))
++const start=3152.35
++const arms=[
++  {id:'live',from:start,expected:actual.digest,change:null},
++  {id:'steady',from:3156,expected:turn.results[0].digest,
++    change:{kind:'facing',tick:63120,value:self=>self.facing}},
++  {id:'blind',from:3155.70,expected:press.results[1].digest,
++    change:{kind:'omitTrack',tick:63114,id:'away-9'}},
++  {id:'brake',from:rivalTest.from/20,expected:rivalTest.results[1].digest,
++    change:{kind:'target',actor:rivalTest.actor,tick:rivalTest.from,ticks:rivalTest.choice-rivalTest.from,
++      value:self=>({x:self.x,y:self.y})}}
++]
++const records=[],proof=[]
++const ids=Object.keys(labels)
++const [shot,block,carry,strike,touch]=actual.landmarks.map(x=>x.time)
++assert.deepEqual([strike,touch],[t1,t2])
++const marks={shot,block,slow:early.flight.start.time,carry,choice:3155.70,strike,touch,goal}
++const keeper=ids.indexOf(who),rival=ids.indexOf('away-9')
++for(const arm of arms){
++  const r=run(arm.change)
++  assert.equal(r.digest,arm.expected)
++  assert.deepEqual(r.frames[0].players.map(p=>p.id),ids)
++  const exit=r.steps.find(q=>q.exit)
++  const end=(exit.step+exit.exit.fraction)/120
++  assert.equal(r.events.find(q=>q.kind==='goal').time,end)
++  const samples=new Map(),decisions=[],contacts=[]
++  const actors=ps=>ps.flatMap(p=>[scale(p.x),scale(p.y)])
++  // Fields are listed in playback.js. Keep exact time and all focal
++  // coordinates at encounters, crossings and the immediately preceding step.
++  const sample=(time,ball,player,boot,opp,exact=false)=>{
++    const {position:p,velocity:v}=ball
++    const fields=[p.x,p.y,p.z,v.x,v.y,v.z,player.x,player.y,degrees(player.facing),
++      boot.x,boot.y,boot.swing,opp.x,opp.y]
++    assert.ok(fields.every(Number.isFinite))
++    samples.set(time,[time,...(exact?fields:fields.map(x=>scale(x,5)))])
++  }
++  const reads=(q,time,ps)=>{
++    const f=at(r,Math.floor(q.step/6)),i=f.intents[keeper],v=view(r,f.tick)
++    const b=v.b
++    const opp=b.others.find(p=>p.id==='away-9')
++    const truth=ps[rival]
++    decisions.push({time,tick:f.tick,field:actors(ps),action:i.action,
++      intended:v.intent.action,reason:i.reason,face:scale(degrees(i.facing),5),gaze:scale(degrees(b.gaze),5),
++      aim:i.aim&&[i.aim.x,i.aim.y],target:[i.target.x,i.target.y],swing:i.swing,chosen:i.chosenAt,
++      memory:opp?.age??null,observed:b.ball?[b.ball.x,b.ball.y,b.ball.vx,b.ball.vy,b.ball.age]:null,
++      distance:scale(gap(ps[keeper],truth),4),felt:b.justTouched,recovering:b.recovering,
++      rivalBallGap:opp&&b.ball?scale(gap(opp,b.ball),4):null})
++  }
++  const between=(q,i,f)=>({...mix(q.players[i],q.after[i],f),facing:q.after[i].facing})
++  const bootAt=(q,f)=>({...mix(q.boots[keeper],q.sweepEnd,f),swing:q.sweepEnd.swing})
++  for(const q of r.steps){
++    const time=q.step/120
++    if(time<arm.from || time>=end)continue
++    if(q.step%6===0)reads(q,time,q.players)
++    const exact=time>3155.94 && time<3156.04
++    sample(time,q.ball,q.players[keeper],q.boots[keeper],q.players[rival],exact)
++  }
++  for(const h of r.hits){
++    if(h.time<arm.from||h.time>end)continue
++    const q=r.steps[h.step-6*r.begin],i=h.impulses[0]
++    assert.equal(h.impulses.length,1)
++    assert.ok(i.isolatedVerified)
++    const body=between(q,keeper,h.fraction)
++    const boot=bootAt(q,h.fraction)
++    if(i.id===who){
++      assert.equal(gap(body,i.body),0)
++      assert.equal(gap(boot,i.boot),0)
++    }
++    sample(h.time,h.outgoing,body,boot,between(q,rival,h.fraction),true)
++    contacts.push({time:h.time,step:h.step,sub:h.sub,f:h.fraction,id:i.id,kind:i.event.kind,
++      action:i.event.action,spent:i.spent,plant:i.end.plant,request:i.command.swing,swing:i.end.swing,
++      alignment:i.alignment,
++      boot:[i.boot.x,i.boot.y],body:[i.body.x,i.body.y],normal:[i.normal.x,i.normal.y],
++      foot:[i.foot.x,i.foot.y],marker:[i.marker.x,i.marker.y],
++      in:[h.incident.velocity.x,h.incident.velocity.y,h.incident.velocity.z],
++      out:[h.outgoing.velocity.x,h.outgoing.velocity.y,h.outgoing.velocity.z]})
++  }
++  const f=exit.exit.fraction
++  sample(end,exit.endBall,between(exit,keeper,f),bootAt(exit,f),between(exit,rival,f),true)
++  const finalField=actors(exit.players.map((p,i)=>between(exit,i,f)))
++  const rows=[...samples.values()].sort((a,b)=>a[0]-b[0])
++  const record={id:arm.id,from:arm.from,end,rows,decisions,contacts,finalField}
++  assert.equal(rows[0][0],arm.from)
++  assert.equal(rows.at(-1)[0],end)
++  assert.equal(rows.at(-1)[1],pitch.length/2+constants.RADIUS)
++  assert.ok(rows.every((p,i)=>!i||p[0]-rows[i-1][0]<=1/120+1e-10))
++  records.push(record)
++  proof.push({id:arm.id,from:arm.from,end,goal:exit.exit,liveDigest:r.digest,
++    rows:rows.length,decisions:decisions.length,contacts:contacts.length,digest:hash(record)})
++}
++const data={start,marks,records,ids,keeper,rival,pitch,ballRadius:constants.RADIUS,
++  bootRadius:constants.bootRadius,bodyRadius:constants.bodyRadius,score:actual.exit.scoreBefore,
++  after:actual.exit.scoreAfter,scale:{bodyHz:120,fieldHz:20}}
++save('packet',{data,proof})
++console.log(JSON.stringify(data).length,proof.map(q=>[q.id,q.rows,q.contacts,q.end]))
+diff --git a/research/phase1/keeper/incident.mjs b/research/phase1/keeper/incident.mjs
+new file mode 100644
+index 0000000..7ace4aa
+--- /dev/null
++++ b/research/phase1/keeper/incident.mjs
+@@ -0,0 +1,74 @@
++import assert from 'node:assert/strict'
++import {hash,save,who,t1,t2,goal,archive} from './input.mjs'
++import {run,alone,speed,delta,view,nearest,at,gap,constants,degrees,labels} from './trace.mjs'
++const r=run()
++const {events}=archive()
++assert.equal(hash(r.events),hash(events.filter(e=>e.time>=r.begin/20&&e.time<=r.end/20)))
++const byTime=t=>r.hits.find(h=>h.time===t)
++const a=byTime(t1),b=byTime(t2)
++const incoming=r.hits.find(h=>h.impulses.some(p=>p.command.action==='shoot'&&p.strike))
++const receive=r.hits.find(h=>h.time>incoming.time&&h.impulses.some(p=>p.id===who))
++const early=r.hits.find(h=>h.impulses.some(p=>p.id===who&&p.strike))
++assert.ok(incoming && receive && early && a && b)
++assert.equal(incoming.impulses[0].id,'away-9')
++const exit=r.steps.find(q=>q.exit?.kind==='goal')
++assert.equal((exit.step+exit.exit.fraction)/120,goal)
++assert.equal(exit.exit.team,1)
++assert.equal(exit.exit.next.team,0)
++const {pitch,RADIUS}=constants
++const {x,y,z}=exit.endBall.position
++assert.equal(x,pitch.length/2+RADIUS)
++assert.ok(Math.abs(y)+RADIUS<=pitch.goalWidth/2&&z+2*RADIUS<=pitch.goalHeight)
++const rollouts={shot:alone(incoming),blocked:alone(receive),prior:alone(early),
++  intoStrike:alone(a,'incident'),strike:alone(a),intoTouch:alone(b,'incident'),touch:alone(b)}
++assert.equal(rollouts.touch.time,goal)
++assert.deepEqual(rollouts.touch.ball,exit.endBall)
++const report=h=>{
++  const p=h.impulses[0]
++  const f=at(r,h.tick),v=view(r,h.tick)
++  const s=r.steps[h.step-6*r.begin]
++  const which=f.players.findIndex(x=>x.id===p.id)
++  const keeper=s.players[r.focus]
++  const gapNow=nearest(keeper,s.players)
++  const bl=v.b
++  return {step:h.step,tick:h.tick,sub:h.sub,time:h.time,player:p.id,action:p.command.action,
++    chosen:p.command.chosenAt,spent:p.spent,request:p.command.swing,gait:p.end.swing,plant:p.end.plant,
++    face:degrees(p.runner.facing),requestFace:degrees(p.command.facing),ballIn:h.incident.velocity,
++    ballOut:h.outgoing.velocity,delta:delta(h.outgoing.velocity,h.incident.velocity),
++    effective:p.foot,marker:p.marker,normal:p.normal,closing:p.closing,
++    achievedSpeed:speed(h.outgoing.velocity),gapToNearestAway:gapNow.gap,nearest:gapNow.id,
++    currentGaze:degrees(bl.gaze),observedBall:bl.ball,privateRival:nearest(bl.self,bl.others),
++    runnerSpeed:speed({x:p.runner.vx,y:p.runner.vy}),which}
++}
++const landmarks=[incoming,receive,early,a,b].map(report)
++const changes=[]
++for(const v of r.readings){
++  const {tick,b,intent:i,commitment:c}=v
++  const f=at(r,tick)
++  const key=[i.action,i.chosenAt,i.reason,i.swing,c?.chosenAt].join('/')
++  if(changes.at(-1)?.key!==key||[a.tick,b.tick].includes(tick)){
++    const rival=nearest(b.self,f.players)
++    changes.push({key,tick,action:i.action,chosenAt:i.chosenAt,reason:i.reason,aim:i.aim,
++      target:i.target,face:degrees(b.self.facing),requested:degrees(i.facing),swing:i.swing,boot:f.boots[r.focus].swing,
++      age:b.ball?.age,felt:b.justTouched,recovering:b.recovering,nearest:rival.id,gap:rival.gap,observed:nearest(b.self,b.others)})
++  }
++}
++const collisions=r.steps.filter(s=>s.collisions.length).map(q=>({step:q.step,collisions:q.collisions}))
++const played=r.steps.filter(q=>q.endBall)
++const reportExit={step:exit.step,sub:exit.step%6,time:goal,exit:exit.exit,from:exit.ball,to:exit.endBall,
++  line:pitch.length/2,whole:pitch.length/2+RADIUS,insidePost:pitch.goalWidth/2-Math.abs(y)-RADIUS,
++  belowBar:pitch.goalHeight-z-2*RADIUS,scoreBefore:at(r,Math.floor(goal*20)).score,
++  scoreAfter:at(r,Math.ceil(goal*20)).score}
++const counts={frames:r.frames.length,steps:r.steps.length,played:played.length,
++  contacts:r.hits.length,impulses:r.hits.flatMap(h=>h.impulses).length,
++  isolated:r.hits.flatMap(h=>h.impulses).filter(p=>p.isolatedVerified).length,
++  posts:r.steps.flatMap(q=>q.posts??[]).length,events:r.events.length,keeperCollisions:collisions.length}
++const decisions=r.readings.filter(v=>[receive.tick,early.tick,a.tick,b.tick,...r.choices.map(u=>u.tick)].includes(v.tick))
++const trace={digest:r.digest,counts,labels,constants,landmarks,exit:reportExit,events:r.events,
++  hits:r.hits,changes,decisions,choices:r.choices,collisions,rollouts}
++save('incident',trace)
++console.log(counts,reportExit)
++console.log('closing',landmarks.slice(-2))
++for(const [id,h] of Object.entries(rollouts))console.log(id,h.event.kind,h.time,h.ball.position,h.posts.length)
++console.log(changes.filter(v=>v.tick>=63070).map(v=>[v.tick,v.action,v.chosenAt,v.swing,v.boot,
++  v.age,v.nearest,+v.gap.toFixed(2),v.observed?.id,v.observed?.age,v.reason].join(' ')).join('\n'))
+diff --git a/research/phase1/keeper/input.mjs b/research/phase1/keeper/input.mjs
+new file mode 100644
+index 0000000..e18a89a
+--- /dev/null
++++ b/research/phase1/keeper/input.mjs
+@@ -0,0 +1,65 @@
++// Run from the assigned checkout. Only the Joint 2203 development archive is read.
++import assert from 'node:assert/strict'
++import {createHash} from 'node:crypto'
++import {readFileSync,writeFileSync} from 'node:fs'
++import {gunzipSync} from 'node:zlib'
++import {join} from 'node:path'
++import {execFileSync} from 'node:child_process'
++export const sha = b => createHash('sha256').update(b).digest('hex')
++export const hash = o => sha(JSON.stringify(o))
++export const load = p => JSON.parse(readFileSync(p))
++export const out = process.env.K
++export const save = (key,x) => writeFileSync(join(out,key+'.json'),JSON.stringify(x)+'\n')
++export const base='fa0d8af952a83b95c6d4e3617247448be6d6aa90'
++export const patch='9807311a9cdc2d7d9c83647897669b70e5308f266b6550cdf909970b3ba1bad7'
++export const eventSHA='e542a188e0e908c7473d6cadf29fec55425deaba3ad054d3ff31c6a1d5caf46e'
++export const pathSHA='c1a128ceecf31d2b0e55cba518d31daa5ee4c53698423b71a7c78ac8b537da0c'
++export const t1=3155.987380532454, t2=3156.0009590748045, goal=3156.484448448459
++export const who='home-1', seed=2203, stopTick=3157*20
++export const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim()
++export function checkSource(mode='after') {
++  assert.equal(process.version,'v24.13.0')
++  assert.equal(git('rev-parse','HEAD'),base)
++  const folder = process.env.D, freeze=load(join(folder,'receipts/joint-freeze.json'))
++  const file=join(folder,'Joint.patch')
++  assert.equal(sha(readFileSync(file)),patch)
++  assert.equal(freeze.patch,patch)
++  assert.equal(freeze.base,base)
++  const changed = mode==='after' ? Object.keys(freeze.after).sort() : []
++  assert.deepEqual(git('diff','--name-only','HEAD','--','src','tests','package.json').split('\n').filter(Boolean),changed)
++  assert.equal(git('ls-files','--others','--exclude-standard','src','tests'),'')
++  for(const [f,h] of Object.entries(freeze[mode]))assert.equal(sha(readFileSync(f)),h,f)
++  git('apply','--check',...(mode==='after'?['--reverse']:[]),file)
++  return freeze
++}
++export function archive() {
++  const dir=join(process.env.D,'receipts/full/joint/2203')
++  const manifest=load(join(dir,'manifest.json'))
++  assert.equal(manifest.base,base)
++  assert.equal(manifest.variant,'joint')
++  assert.equal(manifest.seed,seed)
++  assert.equal(manifest.version,process.version)
++  assert.equal(manifest.manifest,sha(readFileSync(join(dir,'../../../full-joint.json'))))
++  const rows=(file,digest)=>{
++    const data=gunzipSync(readFileSync(join(dir,file+'.json.gz')))
++    assert.equal(sha(data),digest)
++    return JSON.parse(data)
++  }
++  const events=rows('events',eventSHA), paths=rows('paths',pathSHA), changes=load(join(dir,'changes.json'))
++  const near=events.filter(e=>e.time>=t1 && e.time<=goal)
++  assert.deepEqual(near.map(e=>[e.time,e.kind,e.player,e.team]),[
++    [t1,'strike',who,0],[t2,'touch',who,0],[goal,'goal',who,1]])
++  return {events,paths,changes,manifest}
++}
++if(import.meta.main){
++  const state=process.argv[2]
++  checkSource(state)
++  const {events,paths,changes,manifest}=archive()
++  const near=events.filter(e=>e.time>=3146 && e.time<=3158)
++  const actor=events.filter(e=>e.player===who&&e.kind==='strike'&&e.time<t1)
++  const info={base,patch,manifest,eventSHA,pathSHA,nEvents:events.length,nPaths:paths.length,
++    nAdjustments:changes.length,near,priorKeeperStrikes:actor.length,lastKeeperStrikes:actor.slice(-4)}
++  save('anchor',info)
++  console.log(near.map(e=>[e.time,e.player,e.kind,e.action,e.position.x,e.position.y,e.speed]))
++  console.log(info.lastKeeperStrikes)
++}
+diff --git a/research/phase1/keeper/ledger.mjs b/research/phase1/keeper/ledger.mjs
+new file mode 100644
+index 0000000..614f9fe
+--- /dev/null
++++ b/research/phase1/keeper/ledger.mjs
+@@ -0,0 +1,61 @@
++// Read-only cross-check of the original ledger flags, no new simulation.
++import assert from 'node:assert/strict'
++import {join} from 'node:path'
++import {readFileSync} from 'node:fs'
++import {gunzipSync} from 'node:zlib'
++import {base,patch,eventSHA,load,sha,save} from './input.mjs'
++const d=join(process.env.D,'receipts')
++const file=join(d,'shot-ledger-1.json')
++const source=load(file).batches[0]
++const cases=[],flags=[]
++let count=0
++for(const [seed,per] of Object.entries(source.games))for(const [mode,game] of Object.entries(per)){
++  count++
++  for(const [team,time,player,action] of game.other){
++    if(player && player.startsWith(team?'home-':'away-'))flags.push({seed:+seed,mode,team,time,player,action})
++  }
++}
++assert.equal(count,48)
++const groups=[[2203,'000'],[2204,'001'],[2205,'110']]
++for(const [seed,mode] of groups){
++  const folder=mode==='000'?join(d,'full/joint/2203'):join(d,'factor',mode,''+seed)
++  const pass=load(join(folder,'passed.json')),sum=load(join(folder,'summary.json'))
++  const gz=readFileSync(join(folder,'events.json.gz')),raw=gunzipSync(gz)
++  assert.equal(sum.seed,seed)
++  assert.equal(sha(raw),sum.eventHash)
++  if(mode!=='000'){
++    assert.equal(pass.base,base)
++    assert.equal(pass.patch,patch)
++    assert.equal(pass.seed,seed)
++    assert.equal(pass.mode,mode)
++    assert.equal(sha(gz),pass.hashes['events.json.gz'])
++    assert.equal(sha(readFileSync(join(folder,'summary.json'))),pass.hashes['summary.json'])
++  }else assert.equal(sha(raw),eventSHA)
++  const events=JSON.parse(raw)
++  assert.equal(events.length,sum.events)
++  let lastStrike=-1,lastImpact=-1
++  for(const [i,e] of events.entries()){
++    if(e.kind==='restart')lastStrike=lastImpact=-1
++    if(e.kind==='strike')lastStrike=i
++    if(['touch','strike'].includes(e.kind))lastImpact=i
++    if(e.kind!=='goal'||lastStrike<0||events[lastStrike].team===e.team)continue
++    const strike=events[lastStrike],touch=events[lastImpact]
++    const flag=flags.find(x=>x.seed===seed&&x.mode===mode&&Math.abs(x.time-e.time)<.000051)
++    assert.ok(flag)
++    assert.equal(flag.player,strike.player)
++    assert.equal(flag.team,e.team)
++    assert.equal(flag.action,strike.action)
++    assert.equal(e.player,touch.player)
++    const sequence=events.slice(lastStrike+1,i).filter(x=>x.kind==='touch')
++    cases.push({seed,mode,eventSHA:sum.eventHash,goal:e,strike,lastImpact:touch,
++      touchCount:sequence.length,otherTouches:[...new Set(sequence.map(x=>x.player))],
++      intervening:sequence.map(x=>[x.time,x.player,x.action,x.speed]),seconds:e.time-strike.time,
++      lastByConcedingSide:touch.team!==e.team,playerStayed:touch.player===strike.player})
++  }
++}
++assert.equal(cases.length,flags.length)
++assert.equal(cases.length,4)
++const result={ledger:sha(readFileSync(file)),entries:count,flags,cases}
++save('ledger',result)
++for(const {seed,mode,goal,strike,lastImpact,touchCount,otherTouches,seconds} of cases)console.log(
++  seed,mode,goal.time,strike.player,strike.action,touchCount,otherTouches,lastImpact.player,lastImpact.action,seconds)
+diff --git a/research/phase1/keeper/opponent.mjs b/research/phase1/keeper/opponent.mjs
+new file mode 100644
+index 0000000..b7cb02c
+--- /dev/null
++++ b/research/phase1/keeper/opponent.mjs
+@@ -0,0 +1,71 @@
++// A player is different from a missing perception. Away 9 keeps deciding,
++// but his target is his current position for one fixed interval. No other edit.
++import assert from 'node:assert/strict'
++import {save,out,load,hash,who} from './input.mjs'
++import {at,view,run,gap} from './trace.mjs'
++import {difference,brief} from './compare.mjs'
++
++const a=run(),from=63101,choice=63114,actor='away-9'
++assert.equal(a.digest,load(out+'/incident.json').digest)
++assert.ok(a.choices.some(o=>o.tick===from))
++assert.ok(a.choices.some(o=>o.tick===choice))
++function report(r,t){
++  const f=at(r,t),v=view(r,t),p=f.players.find(p=>p.id===actor)
++  const other=v.b.others.find(p=>p.id===actor)
++  const player=v.b.self
++  const options=r.choices.filter(c=>c.tick===t).sort((a,b)=>b.utility-a.utility)
++  const best=options[0],pass=options.find(o=>o.kick.action==='pass')
++  return {tick:t,rival:{x:p.x,y:p.y,vx:p.vx,vy:p.vy,speed:Math.hypot(p.vx,p.vy)},
++    actualGap:gap(p,f.ball),toKeeper:gap(p,player),
++    seen:other??null,seenGap:other&&v.b.ball?gap(other,v.b.ball):null,
++    keeper:[player.x,player.y,player.facing],ball:f.ball,
++    command:v.intent,best:best??null,pass:pass??null}
++}
++const baseline=[report(a,from),report(a,choice)]
++const stopAtSelf=self=>({x:self.x,y:self.y})
++const results=[]
++for(const ticks of [1,choice-from]){
++  const spec={kind:'target',actor,tick:from,ticks,value:stopAtSelf}
++  const b=run(spec),row=difference(a,b,spec)
++  assert.equal(row.applied.length,ticks)
++  // All players and all prior impacts agree before the one changed input.
++  assert.deepEqual(b.steps.slice(0,6*(from-b.begin)),a.steps.slice(0,6*(from-a.begin)))
++  assert.deepEqual(view(b,from),view(a,from))
++  const first=at(b,from),original=at(a,from),j=first.players.findIndex(p=>p.id===actor)
++  const intents=structuredClone(original.intents)
++  intents[j].target=stopAtSelf(first.players[j])
++  assert.deepEqual(first.intents,intents)
++  for(const [i,applied] of row.applied.entries()){
++    const f=at(b,from+i)
++    assert.equal(applied.tick,from+i)
++    assert.equal(applied.field,'target')
++    assert.deepEqual(applied.after,stopAtSelf(f.players[j]))
++  }
++  const decision=report(b,choice)
++  const upcoming=b.hits.filter(h=>h.tick>=choice).map(brief)
++  const stamps=r=>r.hits.filter(h=>h.tick<choice).map(h=>[h.time,h.incident,h.outgoing])
++  const samePriorImpacts=hash(stamps(a))===hash(stamps(b))
++  const sameEvents=hash(a.events)===hash(b.events)
++  const keeperMotor=r=>r.frames.map(f=>{
++    const i=f.intents[r.focus]
++    return [i.target,i.facing,i.swing]
++  })
++  const sameKeeperMotor=hash(keeperMotor(a))===hash(keeperMotor(b))
++  const diffRead=b.readings.find(v=>hash(v.b)!==hash(view(a,v.tick).b))?.tick??null
++  const otherH1=view(b,choice).b
++  const sameExceptRival=x=>({...x,others:x.others.filter(p=>p.id!==actor)})
++  const sameRest=hash(sameExceptRival(otherH1))===hash(sameExceptRival(view(a,choice).b))
++  const arm={ticks,decision,sameEvents,sameKeeperMotor,diffRead,samePriorImpacts,sameRest,
++    applied:row.applied,start:row.start,digest:b.digest,changes:row.changes,
++    upcoming,exit:row.exit,collisions:row.collisions}
++  results.push(arm)
++}
++save('opponent',{digest:a.digest,from,choice,actor,baseline,results})
++for(const arm of [{ticks:0,decision:baseline[1]},...results]){
++  const {decision:d}=arm
++  console.log(JSON.stringify({ticks:arm.ticks,speed:d.rival.speed,gap:d.actualGap,
++    age:d.seen?.age,privateGap:d.seenGap,pressure:d.best?.pressure,utility:d.best?.utility,risk:d.best?.risk,
++    kick:d.best?.kick,action:d.command.action,pass:d.pass?.utility,diffRead:arm.diffRead,
++    sameKeeperMotor:arm.sameKeeperMotor,samePrior:arm.samePriorImpacts,sameRest:arm.sameRest,
++    changes:arm.changes,hits:arm.upcoming?.map(h=>[h.time,h.actors[0][0]]),exit:arm.exit,sameEvents:arm.sameEvents}))
++}
+diff --git a/research/phase1/keeper/page.html b/research/phase1/keeper/page.html
+new file mode 100644
+index 0000000..9fa158a
+--- /dev/null
++++ b/research/phase1/keeper/page.html
+@@ -0,0 +1,269 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width,initial-scale=1">
++<meta name="color-scheme" content="light dark">
++<title>The second touch | Match 2203</title>
++<style>
++:root{
++  --ink:var(--foreground,#172c31);
++  --sub:var(--muted-foreground,#53696b);
++  --rule:var(--border,#cbd8d6);
++  --wash:var(--secondary,#ecf2f1);
++  --go:#006c57;
++  --ong:#fff;
++  --round:var(--radius,12px);
++  --mono:var(--font-mono,ui-monospace,"SFMono-Regular",Consolas,monospace);
++  font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif);
++  color:var(--ink);
++  font-size:15px;
++  line-height:1.4;
++  font-variant-numeric:tabular-nums;
++}
++@media(prefers-color-scheme:dark){
++  :root{
++    --ink:var(--foreground,#e1eee9);
++    --sub:var(--muted-foreground,#a2b8b7);
++    --rule:var(--border,#425456);
++    --wash:var(--secondary,#1f3435);
++    --go:#6ee5c3;
++    --ong:#102d27;
++  }
++}
++*{box-sizing:border-box}
++@supports (color:color-mix(in srgb,blue,white)){
++  :root{--sub:color-mix(in srgb,var(--muted-foreground,#647778),var(--ink) 26%)}
++}
++body{margin:0}
++main{max-width:938px;margin:0 auto;padding:12px 0 16px;container-type:inline-size}
++p,h1,h2{margin:0}
++h1{font-size:clamp(21px,3.9cqw,31px);letter-spacing:-.04em;line-height:1.12;font-weight:720}
++h2{font-size:16px;line-height:1.24;letter-spacing:-.015em}
++small,.muted{color:var(--sub)}
++button,select,input{font:inherit;color:inherit}
++button,select{
++  cursor:pointer;
++  background:transparent;
++  border:1px solid var(--rule);
++  border-radius:8px;
++  font-size:13px;
++  font-weight:570;
++  min-height:34px;
++  line-height:1.2;
++  padding:7px 10px;
++}
++button:hover,select:hover{background:var(--wash)}
++button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--ring,#119375);outline-offset:2px}
++button[aria-pressed=true],#play{background:var(--go);color:var(--ong);border-color:var(--go)}
++#play{min-width:78px;display:flex;align-items:center;justify-content:center;gap:6px}
++#play svg{width:12px;height:12px;fill:currentColor}
++.top,.teams,.clock,.toolbar,.readout,.legend,.switches,.boxhead,.eventbar{display:flex;align-items:center}
++.top{justify-content:space-between;gap:14px;margin-bottom:11px}
++.kicker{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);font-weight:720;margin-bottom:4px}
++.score{text-align:right;flex-shrink:0}
++.teams{font-size:12px;font-weight:560;gap:7px;justify-content:flex-end}
++.teams b{font:700 16px var(--mono)}
++.clock{font:650 20px var(--mono);justify-content:flex-end;letter-spacing:-.04em;gap:8px}
++.clock small{font:500 11px var(--mono);letter-spacing:0}
++.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0}
++.home{background:#7bd5ff;box-shadow:inset 0 0 0 1px #136682}
++.away{background:#ff7564;box-shadow:inset 0 0 0 1px #a3372d}
++.ball{background:#ffdc54;box-shadow:inset 0 0 0 1px #ae7408}
++.scene{
++  background:#0d302d;
++  border-radius:var(--round);
++  overflow:hidden;
++  display:grid;
++  grid-template-columns:1.32fr 1fr;
++  color:#eafff5;
++}
++.scene figure{margin:0;position:relative;min-width:0}
++.scene svg{display:block;width:100%;height:auto}
++.scene figure+figure{border-left:1px solid #8eae99}
++.scene text{font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);font-variant-numeric:tabular-nums}
++.legend{padding:7px 0 6px;gap:7px 15px;flex-wrap:wrap;font-size:11.5px;color:var(--sub)}
++.legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
++.legend svg{width:20px;height:12px;overflow:visible}
++.legend .bar{width:17px;border-bottom:2px dashed #d0a137}
++.legend .gaze{width:17px;border-bottom:2px dotted #419ec0}
++.legend .boot{border:2px solid #829c96;background:#0e292c;width:10px;height:10px;border-radius:50%}
++.scrub{height:30px;position:relative}
++#seek{width:100%;margin:0;height:27px;cursor:ew-resize;accent-color:var(--go);position:relative;z-index:1}
++#pins{position:absolute;left:8px;right:8px;top:24px;pointer-events:none}
++#pins i{position:absolute;height:5px;width:1px;background:var(--sub);opacity:.65}
++.toolbar{gap:6px;flex-wrap:wrap;margin:7px 0 10px}
++.toolbar .at{margin-left:auto;color:var(--sub);font:12px var(--mono)}
++#rate{max-width:132px}
++.eventbar{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
++.eventbar button{padding:6px 2px;min-width:0;line-height:1.3}
++.eventbar small{display:block;color:inherit;font:10.5px var(--mono);opacity:.85;margin-top:4px}
++.readout{padding:13px 0 12px;align-items:flex-start;gap:10px;justify-content:space-between}
++.readout p{margin-top:4px;font-size:13.5px;color:var(--sub);line-height:1.42;max-width:65ch}
++.readout>div:first-child{flex:1}
++.readout .metric{border-left:1px solid var(--rule);padding-left:14px;min-width:148px}
++.metric strong{font:640 19px var(--mono);letter-spacing:-.04em}
++.metric span{display:block;color:var(--sub);font-size:11px;line-height:1.4}
++.section{border-top:1px solid var(--rule);padding-top:12px}
++.switches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
++.switches button{text-align:left;padding:9px 10px;min-height:55px}
++.switches small{display:block;font-size:11px;color:inherit;opacity:.85;margin-top:4px}
++#caseNote{font-size:13px;line-height:1.42;color:var(--sub)}
++details{margin-top:12px;padding-top:10px;border-top:1px solid var(--rule);font-size:13px}
++summary{cursor:pointer;font-weight:620}
++details p{margin:9px 0;max-width:82ch}
++dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
++dl div{padding:6px 0;border-bottom:1px solid var(--rule)}
++dt{color:var(--sub);font-size:12px}
++dd{font:12.5px var(--mono);margin:3px 0}
++#timeline{display:block;max-width:100%;height:auto;margin-top:8px}
++.fineprint{font-size:11px;color:var(--sub);margin-top:12px}
++@container (max-width:620px){
++  .eventbar{grid-template-columns:repeat(4,minmax(0,1fr))}
++  .eventbar button{min-height:36px;display:flex;justify-content:center;flex-wrap:wrap;gap:1px 5px;align-items:center}
++  .eventbar small{margin:0;font-size:10px}
++  .toolbar .at{display:none}
++  .readout{display:block}
++  .readout .metric{display:flex;align-items:baseline;gap:9px;padding:5px 0 0;border:0;flex-wrap:wrap}
++  .metric strong{font-size:16px}
++  .legend{gap:4px 10px;font-size:11px}
++  .switches button{padding:8px 6px;font-size:12px}
++  .switches{grid-template-columns:repeat(2,minmax(0,1fr))}
++  .switches small{font-size:10.5px}
++}
++@container (max-width:510px){
++  .scene{grid-template-columns:1fr}
++  .scene figure+figure{border-left:none;border-top:1px solid #8eae99}
++  .scene figure:first-child svg{max-height:203px}
++  .scene figure:last-child svg{max-height:226px}
++  .toolbar{gap:4px}
++  .toolbar button,.toolbar select{padding:7px 8px;font-size:12px}
++  .teams{gap:5px;font-size:11px}
++  .teams b{font-size:14px}
++  .clock{font-size:17px}
++  .clock small{display:none}
++  .top{gap:6px}
++  .kicker{font-size:9px}
++  dl{grid-template-columns:1fr}
++}
++</style>
++</head>
++<body>
++<main>
++  <header class="top">
++    <div>
++      <div class="kicker" id="source">Match 2203 / Second half</div>
++      <h1>The second touch</h1>
++    </div>
++    <div class="score">
++      <div class="teams"><i class="dot home"></i>Home <b id="score">0 - 1</b> Away<i class="dot away"></i></div>
++      <div class="clock"><small id="clockTag">MATCH</small><span id="clock">52:35.987</span></div>
++    </div>
++  </header>
++  <div class="scene">
++    <figure><svg id="field" viewBox="0 0 396 282" role="img" aria-label="Overhead view of Home's penalty area. Away attacks to the right."></svg></figure>
++    <figure><svg id="zoom" viewBox="0 0 300 282" role="img" aria-label="Close view of Home 1, his effective boot and the ball."></svg></figure>
++  </div>
++  <div class="legend">
++    <span><i class="dot home"></i>Home 1 / Vale</span>
++    <span><i class="dot away"></i>Away 9 / Luz</span>
++    <span><i class="dot ball"></i>Ball</span>
++    <span><i class="boot"></i>Boot</span>
++    <span><i class="bar"></i>Aim</span>
++    <span><i class="gaze"></i>Gaze</span>
++    <span><svg viewBox="0 0 21 12" aria-hidden="true"><path fill="currentColor" d="M0 5h13V1l8 5-8 5V7H0z"/></svg>Facing</span>
++    <span><svg viewBox="0 0 21 12" aria-hidden="true"><path fill="#e173b5" d="M0 5h13V1l8 5-8 5V7H0z"/></svg>Impact</span>
++  </div>
++  <div class="scrub"><input id="seek" type="range" min="0" max="100000" step="1" value="0" aria-label="Match time"><div id="pins"></div></div>
++  <div class="toolbar" aria-label="Playback">
++    <button id="play">Play</button>
++    <button id="restart" title="Play from the approach to the shot">From start</button>
++    <button id="prev" title="Previous physics sample or exact event" aria-label="Previous sample or contact">-1</button>
++    <button id="next" title="Next physics sample or exact event" aria-label="Next sample or contact">+1</button>
++    <select id="rate" aria-label="Playback speed">
++      <option value="auto">Auto slow</option>
++      <option value="1">1x</option>
++      <option value=".25">1/4 speed</option>
++      <option value=".05">1/20 speed</option>
++      <option value=".005">1/200 speed</option>
++    </select>
++    <span class="at" id="exact"></span>
++  </div>
++  <nav class="eventbar" id="stops" aria-label="Jump to match instants"></nav>
++  <section class="readout" aria-label="Current play">
++    <div><h2 id="headline"></h2><p id="copy"></p></div>
++    <div class="metric"><span id="label">Ball speed</span><strong id="stat"></strong><span id="substat"></span></div>
++  </section>
++  <section class="section">
++    <h2>Replay one change</h2>
++    <div class="switches" aria-label="Compare a single changed input">
++      <button id="live" aria-pressed="true">Recorded play<small>Original match</small></button>
++      <button id="steady" aria-pressed="false">Hold facing<small>One 50 ms turn</small></button>
++      <button id="blind" aria-pressed="false">Omit Away 9's track<small>One decision only</small></button>
++      <button id="brake" aria-pressed="false">Slow Away 9<small>Brake for 650 ms</small></button>
++    </div>
++    <p id="caseNote"></p>
++  </section>
++  <details id="detail">
++    <summary>Inspect the current sample</summary>
++    <dl id="facts"></dl>
++    <p id="reason"></p>
++    <p>Positive x runs right toward Home's goal.
++    Positive y runs down.
++    Angles are clockwise from right in degrees.
++    The arrow on Vale shows his body's facing and the dotted line shows recorded gaze.
++    The dashed line shows a requested aim when available.
++    Pink arrows briefly show the foot velocity direction used at late impacts.
++    A powered strike uses the swing direction.
++    A passive touch uses the boot's sweep.
++    The yellow arrow shows ball travel.
++    Arrow lengths do not measure speed.
++    The pitch view enlarges symbols for readability.
++    The close view uses the model's ball and boot radii.</p>
++    <p>Positions use 120 Hz physical samples with exact contacts inserted.
++    Other players use 20 Hz positions.
++    Playback interpolates between samples and holds private readings until the next decision.
++    An impact on a decision boundary shows the command responsible for it.
++    Normal alignment is the cosine between the player's facing and the line from boot to ball.
++    A strike requires at least 0.8253 here, as well as a prepared swing.
++    The motor can retain swing speed while the powered strike is already spent.
++    The recorded heading used at an impact is the solver's step heading.
++    The game has one effective boot per player and no goalkeeper handling.
++    The image is a plan view, so height is omitted.</p>
++  </details>
++  <details>
++    <summary>What changed the crossing time?</summary>
++    <svg id="timeline" viewBox="0 0 570 160" role="img" aria-label="All four paths ended in goals. Holding the heading delayed the goal by 313 milliseconds. Omitting the rival track delayed it by 319 milliseconds. Slowing the rival brought the goal forward by 181 milliseconds."></svg>
++    <p>Away 9's shot slowed at the keeper's boot.
++    After several more touches the ball was moving at just 0.35 m/s, but it still had spin.
++    It reached 2.14 m/s on the turf before the next boot contact.
++    At 52:34.20 the keeper's short forecast put the ball at rest 0.30 seconds later.
++    In the match it was moving at 2.07 m/s then.</p>
++    <p>The final carry was aimed back into the field.
++    It left the ball moving slightly toward the goal line.
++    The next turn swept the boot into the ball 13.58 milliseconds later.
++    Holding the facing steady removed the immediate touch.
++    Two later touches still ended in a goal for Away.</p>
++    <p>A missed sighting differs from removing a track.
++    Missing one update retained a 50 ms memory of Away 9 and left the play unchanged.
++    The comparison removes that memory from one choice while the opponent stays on the pitch.
++    Actually slowing Luz left him visible 3.29 m from the ball instead of 2.61 m.
++    Vale changed his aim and neither later contact qualified as a powered strike.
++    Away scored earlier.
++    The keeper responded to the space he saw, and the outcome still depended on where his boot met the ball.</p>
++    <p>The goals shown here follow the whole-ball crossing rule.
++    The goal record names the last toucher and credits the scoring team separately.
++    No choice here is a proposed fix or evidence of intent.</p>
++  </details>
++  <p class="fineprint">Joint 2203 / Offline reconstruction.
++  The comparisons resume the same match state.
++  Auto slow stretches the late contacts or their original times.
++  Use -1 and +1 to step through physical samples and contacts.</p>
++  <noscript>Enable JavaScript to play this offline recording.</noscript>
++</main>
++<script id="samples" type="application/json">/*PACKET*/</script>
++<script>
++/*PLAYER*/
++</script>
++</body>
++</html>
+diff --git a/research/phase1/keeper/playback.js b/research/phase1/keeper/playback.js
+new file mode 100644
+index 0000000..bc4cd8f
+--- /dev/null
++++ b/research/phase1/keeper/playback.js
+@@ -0,0 +1,461 @@
++(() => {
++  'use strict'
++  const $ = id => document.getElementById(id)
++  const packet = JSON.parse($('samples').textContent)
++  const {start,marks:m,records,keeper,rival,pitch,ids}=packet
++  const line=pitch.length/2, radius=packet.ballRadius
++  const clips=records.map(arm=>{
++    const past=key=>records[0][key].filter(r=>(key==='rows'?r[0]:r.time)<arm.from)
++    return {...arm,rows:past('rows').concat(arm.rows),
++      decisions:past('decisions').concat(arm.decisions),
++      contacts:past('contacts').concat(arm.contacts)}
++  })
++  const live=clips[0]
++  let clip=clips[0],time=m.strike,playing=false,token=0,last=0
++  const fmt=(x,n=2)=>x.toFixed(n)
++  const limit=(x,a,b)=>Math.min(b,Math.max(a,x))
++  const pair=(x,y)=>fmt(x,3)+', '+fmt(y,3)
++  const clock=t=>{
++    const ms=Math.round(t*1000)
++    return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')
++  }
++  const text=(id,s)=>{$(id).textContent=String(s)}
++  function index(items,t,key){
++    let lo=0,hi=items.length
++    while(lo+1<hi){
++      const mid=(lo+hi)>>1
++      if(items[mid][key]<=t)lo=mid
++      else hi=mid
++    }
++    return lo
++  }
++  const mix=(a,b,u)=>a+(b-a)*u
++  const angle=(a,b,u)=>a+(((b-a+540)%360)-180)*u
++  // Row: time, ball xyz, velocity xyz, body xy, step heading, boot xy,
++  // prepared swing speed, Away 9 xy. All displayed motion is read-only.
++  function snapshot(t){
++    const k=index(clip.rows,t,0),a=clip.rows[k],b=clip.rows[k+1]||a
++    const u=a===b?0:(t-a[0])/(b[0]-a[0])
++    const current=clip.contacts.find(h=>h.time===t)
++    const soon=clip.contacts.find(h=>h.time===b[0])
++    const row=a.map((v,i)=>{
++      if(!u||i===12)return v
++      if(i===9)return angle(v,b[i],u)
++      // Do not draw the outgoing velocity before the impulse.
++      const next=soon&&i>=4&&i<=6?soon.in[i-4]:b[i]
++      return mix(v,next,u)
++    })
++    // A contact at fraction one belongs to the decision that sent the boot.
++    const sampleTime=current?Math.floor(current.step/6)/20:t
++    const j=index(clip.decisions,sampleTime,'time'),d=clip.decisions[j]
++    const e=clip.decisions[j+1]||{time:clip.end,field:clip.finalField}
++    const q=(t-d.time)/(e.time-d.time||1)
++    const field=d.field.map((value,i)=>mix(value,e.field[i],q))
++    field[keeper*2]=row[7];field[keeper*2+1]=row[8]
++    field[rival*2]=row[13];field[rival*2+1]=row[14]
++    return {t,row,d,field,current,k,done:t===clip.end,speed:Math.hypot(...row.slice(4,7))}
++  }
++  function view(s,close,narrow){
++    const W=close?(narrow?400:300):396,H=narrow?(close?235:212):282
++    const a=s.row,field=s.field
++    const size=close?(narrow?47:57):Math.min((W-18)/23.5,(H-14)/19.2)
++    const cx=close?limit(a[7]-.57,49.82,51.89):43.32
++    const cy=close?limit(a[8]+.68,-.3,2.17):-.12
++    const X=x=>W/2+size*(x-cx),Y=y=>H/2+size*(y-cy)
++    const green=close?'#103f38':'#206449'
++    let svg=''
++    const rect=(x,y,w,h,fill,stroke='none',sw=1,r=0,more='')=>{
++      svg+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" rx="'+r+'" '+more+'/>'
++    }
++    const circle=(x,y,r,fill,stroke='none',sw=1,more='')=>{
++      svg+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" '+more+'/>'
++    }
++    const segment=(x,y,u,v,colour,width=1,more='')=>{
++      svg+='<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="'+colour+'" stroke-width="'+width+'" stroke-linecap="round" '+more+'/>'
++    }
++    const label=(x,y,txt,font=12,anchor='start',color='#f3fff6',weight=610,more='')=>{
++      svg+='<text x="'+x+'" y="'+y+'" font-size="'+font+'" fill="'+color+'" text-anchor="'+anchor+'" font-weight="'+weight+'" '+more+'>'+txt+'</text>'
++    }
++    function arrow(x,y,u,v,colour,width=2,l=6){
++      const theta=Math.atan2(v-y,u-x)
++      const dx=Math.cos(theta)*l,dy=Math.sin(theta)*l
++      segment(x,y,u-dx*.6,v-dy*.6,colour,width)
++      svg+='<path d="M'+u+' '+v+'L'+(u-dx+dy*.58)+' '+(v-dy-dx*.58)+'L'+(u-dx-dy*.58)+' '+(v-dy+dx*.58)+'Z" fill="'+colour+'"/>'
++    }
++    const chalk=close?'#cbecda':'#c6e6cf'
++    const chalkXY=(x,y,u,v,w=1.4)=>segment(X(x),Y(y),X(u),Y(v),chalk,w)
++    const lx=X(line),mouth=pitch.goalWidth/2,postTop=Y(-mouth),postBottom=Y(mouth)
++    rect(0,0,W,H,green)
++    if(close){
++      for(let i=46;i<56;i+=.5)segment(X(i),0,X(i),H,'#256053',.65)
++      for(let i=-5;i<9;i+=.5)segment(0,Y(i),W,Y(i),'#256053',.65)
++    }else{
++      for(let x=line;x>=20;x-=7.5)rect(X(x-3.75),0,3.75*size,H,'#ffffff0b')
++      const box=line-pitch.boxDepth,six=line-pitch.goalArea
++      const half=pitch.goalAreaWidth/2
++      chalkXY(box,-pitch.boxWidth/2,box,pitch.boxWidth/2)
++      chalkXY(six,-half,six,half)
++      for(const side of [-1,1])chalkXY(six,side*half,line,side*half)
++      const yArc=Math.sqrt(pitch.circle**2-(pitch.boxDepth-11)**2)
++      svg+='<path d="M '+X(box)+' '+Y(-yArc)+' A '+pitch.circle*size+' '+pitch.circle*size+' 0 0 0 '+X(box)+' '+Y(yArc)+'" stroke="'+chalk+'" stroke-width="1.4" fill="none"/>'
++      circle(X(line-11),Y(0),2.15,chalk)
++    }
++    if(lx<W)rect(Math.max(0,lx),0,Math.max(0,W-lx),H,close?'#092b2b':'#104032')
++    // The regulation opening and rectangular posts come from the matched pitch.
++    const netX=X(line+1.75),net='#819d96'
++    rect(lx,postTop,1.75*size,pitch.goalWidth*size,'#a7cec41b',net,1.1)
++    const mesh=close?10:5
++    for(let x=lx+mesh;x<netX;x+=mesh)segment(x,postTop,x,postBottom,'#a9cec448',.7)
++    for(let y=postTop+mesh;y<postBottom;y+=mesh)segment(lx,y,netX,y,'#a9cec448',.7)
++    segment(lx,0,lx,H,chalk,close?2.5:1.65)
++    for(const y of [-mouth-.10,mouth])rect(X(line-.05),Y(y),.1*size,.1*size,'#f7fff9','#e2f3e6',close?1.4:2)
++    if(close)segment(X(line+radius),0,X(line+radius),H,'#e7fde793',1.2,'stroke-dasharray="3 5"')
++
++    const bx=X(a[1]),by=Y(a[2]),hx=X(a[7]),hy=Y(a[8]),fx=X(a[10]),fy=Y(a[11])
++    const travel=[]
++    const cutoff=s.t-(close ? .37 : 1.1)
++    for(let k=s.k;k>=0&&clip.rows[k][0]>=cutoff;k--){
++      const p=clip.rows[k]
++      travel.push(fmt(X(p[1]),2)+','+fmt(Y(p[2]),2))
++    }
++    travel.unshift(bx+','+by)
++    svg+='<polyline fill="none" stroke="#f1d567" stroke-opacity=".68" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(close?2.4:1.85)+'" points="'+travel.join(' ')+'"/>'
++    if(s.d.aim&&!s.done){
++      const x=X(s.d.aim[0]),y=Y(s.d.aim[1])
++      segment(bx,by,x,y,'#ffe499',close?1.8:1.5,'stroke-dasharray="5 5"')
++      circle(x,y,close?5:3.5,'none','#ffe499',1.8)
++      if(close&&x>23&&x<W-25&&y>42&&y<H-16)label(x-10,y+3,'Aim',12,'end','#ffe299')
++    }
++    if(!close){
++      for(let i=0;i<ids.length;i++){
++        if(i===keeper||i===rival)continue
++        const x=X(field[2*i]),y=Y(field[2*i+1])
++        if(x<2||x>W-2||y<2||y>H-2)continue
++        circle(x,y,5.4,ids[i].startsWith('home')?'#8dcde2':'#ef9382','#11382f',1.1)
++      }
++      const ox=X(a[13]),oy=Y(a[14])
++      const plate=(x,y,title,c,above)=>{
++        const ty=limit(y+(above?-35:16),31,H-25)
++        const tx=limit(x-29-(!above&&Math.abs(x-hx)<60?12:0),6,W-64)
++        segment(x,y,tx+29,ty+9,'#cfe4db',1)
++        rect(tx,ty,58,19,'#092a28e8','none',0,5)
++        label(tx+29,ty+13.2,title,11.5,'middle',c,680)
++      }
++      plate(hx,hy,'H1 Vale','#b8ebff',true)
++      plate(ox,oy,'A9 Luz','#ffc1ad',false)
++      for(const [x,y,col] of [[ox,oy,'#fb7963'],[hx,hy,'#7bd5ff']]){
++        circle(x,y,7.4,col,'#092a28',1.65)
++        circle(x,y,8.9,'none','#effff464',.9)
++      }
++      const r=a[9]*Math.PI/180
++      arrow(hx,hy,hx+Math.cos(r)*15,hy+Math.sin(r)*15,'#f7fffa',1.6,5)
++    }else{
++      const g=s.d.gaze*Math.PI/180,h=a[9]*Math.PI/180
++      const bodyR=packet.bodyRadius*size,bootR=packet.bootRadius*size
++      const ox=X(a[13]),oy=Y(a[14])
++      if(ox>-bodyR&&ox<W+bodyR){
++        circle(ox,oy,bodyR,'#fa806e','#163933',2)
++        label(ox,oy+4.5,'9',13,'middle','#39261e',720)
++      }
++      segment(hx,hy,hx+Math.cos(g)*1.52*size,hy+Math.sin(g)*1.52*size,'#9ae5ff',2,'stroke-dasharray="1 5"')
++      segment(hx,hy,fx,fy,'#c7e7f4',4)
++      circle(hx,hy,bodyR,'#8ad6f7','#052e3c',2.6,'data-object="keeper"')
++      label(hx-Math.cos(h)*4,hy+4.8-Math.sin(h)*4,'1',15,'middle','#073748',780)
++      const root=bodyR*.26
++      arrow(hx+root*Math.cos(h),hy+root*Math.sin(h),hx+Math.cos(h)*bodyR*.91,hy+Math.sin(h)*bodyR*.91,'#083140',2.5,7)
++      circle(fx,fy,bootR,'#102831','#f2faf5',1.8,'data-object="boot"')
++      if(s.current?.id==='home-1'){
++        const x=fx+bootR*s.current.normal[0],y=fy+bootR*s.current.normal[1]
++        circle(x,y,14,'none','#fff7b4',1.45,'stroke-dasharray="3 4"')
++      }
++      if(bx<0||bx>W||by<0||by>H){
++        const dx=bx-hx,dy=by-hy
++        const f=Math.min((dx>0?W-19-hx:19-hx)/dx,(dy>0?H-37-hy:38-hy)/dy)
++        if(f>0&&Number.isFinite(f)){
++          const x=hx+dx*f,y=hy+dy*f
++          arrow(hx+dx*f*.78,hy+dy*f*.78,x,y,'#ffdd6f',1.8,6)
++          label(limit(x+10,42,W-42),limit(y-12,52,H-28),'Ball '+fmt(Math.hypot(dx,dy)/size,1)+' m',11.5,'middle','#ffe284')
++        }
++      }
++    }
++    if(close&&!s.done&&s.t>=m.block&&s.speed>.15&&bx>0&&bx<W&&by>0&&by<H){
++      const mag=Math.hypot(a[4],a[5])||1,length=Math.min(39,18+mag*5)
++      arrow(bx,by,bx+a[4]*length/mag,by+a[5]*length/mag,'#ffda5f',2.25,7)
++    }
++    if(close&&!s.done&&s.t>=m.strike){
++      // Leave the impact vector anchored at the contact during the slow frames.
++      // It is a direction cue only. Numeric magnitudes are in the inspector.
++      const hit=clip.contacts.findLast(h=>h.id==='home-1'&&h.time<=s.t&&
++        (h.time===s.t||(playing&&s.t-h.time<.018&&Math.floor(h.step/6)===s.d.tick)))
++      if(hit){
++        const x=X(hit.boot[0]),y=Y(hit.boot[1]),[vx,vy]=hit.foot
++        const f=57/(Math.hypot(vx,vy)||1)
++        const u=x+vx*f,v=y+vy*f,side=vx<0?-1:1
++        const tint='#ffaedf'
++        arrow(x,y,u,v,tint,2.7,8)
++        const title=hit.kind==='strike'?'Swing':'Sweep'
++        const tx=limit(u+side*30,32,W-32),ty=limit(v,45,H-14)
++        rect(tx-25,ty-10,50,20,'#092622ef','none',0,5)
++        label(tx,ty+4,title,11.8,'middle',tint,690,'data-vector="'+hit.kind+'"')
++      }
++    }
++    const ballR=close?radius*size:5.1
++    circle(bx,by,ballR+1.7,'#102419be')
++    circle(bx,by,ballR,'#ffdb51','#fff2a9',1.15,'data-object="ball"')
++    if(s.done){
++      circle(bx,by,ballR+5,'none','#fff9cd',1.4)
++      if(close){
++        const tagX=62,tagY=38
++        rect(tagX-53,tagY,106,22,'#f9edb3','none',0,5)
++        label(tagX,tagY+15,'Whole ball in',12,'middle','#12352c',730)
++      }
++    }
++    if(close){
++      rect(9,9,91,21,'#092622dd','none',0,5)
++      label(18,23.5,'BOOT DETAIL',10.6,'start','#e0f4eb',690)
++      if(lx<W-4&&lx>108){
++        const x=limit(lx,147,W-49)
++        rect(x-43,9,86,21,'#092622de','none',0,5)
++        label(x,23.5,'Goal line',11.5,'middle','#e0f4eb',600)
++      }
++      const x=14,y=H-14
++      segment(x,y,x+size*.5,y,'#edf7f1',1.7)
++      for(const xx of [x,x+size*.5])segment(xx,y-3,xx,y+2,'#edf7f1',1.4)
++      label(x+size*.5+6,y+3.5,'0.5 m',10.5,'start','#ecf9ee',550)
++    }else{
++      rect(9,9,116,21,'#092622dc','none',0,5)
++      label(17,23.5,'AWAY ATTACK',10.7,'start','#effcf2',700)
++      arrow(101,19.5,116,19.5,'#fff5e3',1.4,5)
++      if(clip!==live){
++        rect(W-136,9,126,21,'#f9e8c2','none',0,5)
++        label(W-73,23.5,'COMPARISON',10.7,'middle','#302914',720)
++      }
++    }
++    return {svg,W,H}
++  }
++  function narrative(s){
++    const a=s.row,h=s.current,t=s.t
++    const active=clip!==live&&t>=clip.from
++    const off=clip.id==='blind'&&active
++    const held=clip.id==='steady'&&active
++    const braking=clip.id==='brake'&&active
++    let title,copy
++    let label='Ball speed',stat=fmt(s.speed)+' m/s',substat='x speed '+(a[4]>0?'+':'')+fmt(a[4])+' m/s'
++    if(s.done){
++      title='The whole ball crosses for Away'
++      copy='Home 1 touched it last. The centre reached x = 52.61 m, one ball radius beyond the line. The ball cleared the nearer post by '+fmt(pitch.goalWidth/2-Math.abs(a[2])-radius)+' m.'
++      label='Score after crossing';stat='Home 0 - 2 Away';substat=clock(t)
++    }else if(braking){
++      const [first,second]=clip.contacts.slice(-2)
++      if(t<m.choice){
++        title='Luz slows before the decision'
++        copy='Only Away 9 receives a new movement target. He brakes for 0.65 s while Vale and the other players keep making their own decisions.'
++      }else if(t<first.time){
++        title='Vale chooses a different short carry'
++        copy='He still sees Luz, now 3.29 m from the ball. The original second choice comes first. The ball slips past the expected strike point.'
++      }else if(t<second.time){
++        title='The swing misses its angle'
++        copy='The boot is prepared, but the ball meets it too far to the side for a powered strike. The moving boot still deflects the ball.'
++      }else{
++        title='Both contacts are unpowered'
++        copy='The next touch speeds the ball toward the line. It now travels faster toward goal than in the recorded play. Away scores 181 ms earlier.'
++      }
++    }else if(off){
++      title='The earlier carry keeps rolling'
++      copy='For one decision, Vale had no track of Luz. He set up a longer carry infield but never reached the ball again. Luz stayed on the pitch.'
++    }else if(held){
++      if(t<clip.contacts.at(-2).time){
++        title='The quick touch disappears'
++        copy='Vale kept the same facing for 50 ms. His body started with the same movement, but his boot no longer swept into the ball on the first step.'
++      }else{
++        title='A later contact still comes'
++        copy='With the original turn delayed, the keeper meets the ball twice near the line. Away still scores.'
++      }
++    }else if(t<m.shot){
++      title='Luz prepares to shoot'
++      copy='Away 9 has turned toward goal. Watch the ball reach Vale, then slow down at his boot.'
++    }else if(t<m.block){
++      title='Away 9 shoots across the box'
++      copy='The shot leaves the boot at 15.70 m/s. Vale turns to meet it. His last ball reading at the moment of the shot was already 0.20 s old.'
++    }else if(t<m.slow){
++      title='Vale gets a boot to the shot'
++      copy='The first block cuts the speed to 1.84 m/s. A cluster of lighter contacts follows. A control event does not stop the ball.'
++    }else if(t<m.carry){
++      title=t<3154.52?'The slow ball picks up speed':'The ball runs toward the line'
++      copy='The ball still has spin. Grip on the turf takes its speed from 0.35 to 2.14 m/s with no new touch. Vale moves to get behind it.'
++    }else if(t<m.choice){
++      title='The first carry turns the ball across goal'
++      copy='Vale pushes across the goalmouth. The ball still drifts toward his own line as Luz closes from the field.'
++    }else if(t<m.strike){
++      title='Vale chooses a short carry'
++      copy='He sees Luz 2.61 m from the ball and aims back into the field at x = 51.70 m. His body is still moving toward the goal line.'
++      label='Requested swing';stat='2.70 m/s';substat='Chosen at 52:35.700'
++    }else if(t<m.touch){
++      title=t<3156?'The strike leaves the ball moving goalward':'A turn starts with no new swing'
++      copy=t<3156?'Vale aims back into the field. His swing points slightly left. The ball keeps drifting right as the strike adds speed across the goalmouth.':'At 52:36.000 Vale senses contact and turns to follow the ball. His swing is spent. The moving boot is about to meet it again.'
++      label='Goalward ball speed';stat=fmt(a[4],3)+' m/s';substat=t<3156?'Next touch in '+fmt(1000*(m.touch-t),2)+' ms':'Requested swing 0 m/s'
++    }else if(t<m.touch+.085){
++      title='A second touch, 13.58 ms later'
++      copy='Vale turns to follow the carry. The turn sweeps the boot into the ball even though the swing is spent. The ball speeds up toward the line.'
++      label='At the second touch';stat='0.43 to 0.73';substat='Goalward speed in m/s'
++    }else{
++      title='The ball runs free'
++      copy='No player or post touches it again. The centre must go 11 cm beyond the painted line before the referee awards a goal.'
++      label='Still to cross';stat=fmt(Math.max(0,line+radius-a[1])*100,1)+' cm';substat='Whole-ball threshold'
++    }
++    if(!active&&clip!==live)copy+=' The comparison has not changed any input yet.'
++    return {title,copy,label,stat,substat}
++  }
++  const titles=['Shot','Block','Spin','Carry','Choice','Strike','Touch','Goal']
++  function pairTimes(){
++    return clip.id==='brake'?clip.contacts.slice(-2).map(h=>h.time):[m.strike,m.touch]
++  }
++  function stops(){
++    return [m.shot,m.block,m.slow,m.carry,m.choice,...pairTimes(),clip.end]
++  }
++  function initStops(){
++    $('stops').innerHTML=stops().map((t,i)=>{
++      let tag=titles[i]
++      if(clip!==live&&t>=clip.from&&[5,6].includes(i)){
++        tag=clip.id==='brake'?'Touch '+(i-4):(i===5?'At strike':'At touch')
++      }
++      return '<button data-stop="'+i+'" title="Jump to '+fmt(t,9)+' seconds">'+tag+'<small>'+clock(t).slice(3)+'</small></button>'
++    }).join('')
++    $('pins').innerHTML=stops().map(t=>'<i style="left:'+100*(t-start)/(clip.end-start)+'%"></i>').join('')
++    for(const btn of $('stops').children)btn.onclick=()=>seek(stops()[+btn.dataset.stop])
++    const v=clip.id==='live'
++    text('source',v?'Match 2203 / Second half':'2203 / Live comparison')
++    text('clockTag',v?'MATCH':'TEST')
++    text('caseNote',v?
++      'Away scores in all four replays. Hold the keeper\'s facing steady to see which touch disappears. Slow the opponent to see how the keeper changes his aim.':
++      clip.id==='steady'?
++      'Only the facing request changed at 52:36.000. The original strike is identical. "At touch" shows the missing contact. The next touch comes at 52:36.745 and Away scores 313 ms later.':
++      clip.id==='brake'?
++      'Luz brakes from 52:35.050 until the carry choice. Both late contacts are unpowered. The goal comes 181 ms earlier. The two touch buttons show the changed times.':
++      'Only Vale\'s private track of Luz was omitted at 52:35.700. "At strike" and "At touch" mark the original times. Neither contact occurs. The ball crosses 319 ms later.')
++    for(const c of clips)$(c.id).setAttribute('aria-pressed',String(c===clip))
++  }
++  function inspect(s){
++    const {row:a,current:h,d}=s
++    const fields=[
++      ['Match time in seconds',fmt(s.t,9)],['Decision tick',d.tick],
++      ['Ball position x, y in m',pair(a[1],a[2])],['Ball velocity x, y in m/s',pair(a[4],a[5])],
++      ['Home 1 position x, y in m',pair(a[7],a[8])],['Boot centre x, y in m',pair(a[10],a[11])],
++      ['Body facing / gaze',fmt(a[9],1)+' / '+fmt(d.gaze,1)+' deg'],['Facing request',fmt(d.face,1)+' deg'],
++      ['Home 1 action / swing',d.action+' / '+fmt(d.swing,1)+' m/s'],['Aim x, y in m',d.aim?pair(...d.aim):'No aim'],
++      ['Body target x, y in m',pair(...d.target)],['Aim chosen at',d.chosen==null?'No new aim':clock(d.chosen/20)],
++      ['Private ball reading',d.observed?'Age '+fmt(d.observed[4],2)+' s':'Unavailable'],
++      ["Away 9 in Vale's decision",d.memory==null?'No track':'Age '+fmt(d.memory,2)+' s'],
++      ['Estimated ball velocity in m/s',d.observed?pair(d.observed[2],d.observed[3]):'Unavailable'],
++      ['Estimated Away 9 to ball',d.rivalBallGap==null?'Unknown':fmt(d.rivalBallGap,3)+' m']
++    ]
++    if(h)fields.push(['Player at contact',h.id],['Contact / action',h.kind+' / '+h.action],
++      ['Step / fraction',h.step+' / '+fmt(h.f,6)],['Swing spent before impact',h.spent?'Yes':'No'],
++      ['Motor swing at step end',fmt(h.swing,2)+' m/s'],['Normal alignment',fmt(h.alignment,4)],
++      ['Incoming x, y in m/s',pair(...h.in)],['Outgoing x, y in m/s',pair(...h.out)],
++      ['Impact velocity x, y in m/s',pair(...h.foot)],['Boot motion x, y in m/s',pair(...h.marker)])
++    $('facts').innerHTML=fields.map(([key,value])=>'<div><dt>'+key+'</dt><dd>'+value+'</dd></div>').join('')
++    text('reason','Home 1 at decision time. '+d.reason)
++  }
++  function chart(){
++    const w=316,x=141,unit=w/1.15
++    const startAt=m.choice
++    $('timeline').innerHTML=clips.map((c,i)=>{
++      const y=20+i*35,len=(c.end-startAt)*unit
++      const name=['Recorded','Hold facing','Omit track','Slow Away 9'][i]
++      return '<text x="0" y="'+(y+5)+'" font-size="14" fill="currentColor">'+name+'</text>'+
++        '<line x1="'+x+'" y1="'+y+'" x2="'+(x+w)+'" y2="'+y+'" stroke="currentColor" stroke-opacity=".12" stroke-width="8" stroke-linecap="round"/>'+
++        '<line x1="'+x+'" y1="'+y+'" x2="'+(x+len)+'" y2="'+y+'" stroke="var(--go)" stroke-width="8" stroke-linecap="round"/>'+
++        '<text x="566" y="'+(y+5)+'" font-size="14" text-anchor="end" fill="currentColor">'+fmt(1000*(c.end-startAt),0)+' ms</text>'
++    }).join('')+'<text x="0" y="155" fill="currentColor" font-size="13">Time from the carry choice at 52:35.700 until the whole ball crosses</text>'
++    // The chart shows 1.104 s at most, including the pre-strike choice.
++  }
++  function render(){
++    const s=snapshot(time)
++    const narrow=document.querySelector('main').clientWidth<=510
++    for(const isClose of [false,true]){
++      const id=isClose?'zoom':'field',frame=view(s,isClose,narrow),el=$(id)
++      el.setAttribute('viewBox','0 0 '+frame.W+' '+frame.H)
++      el.innerHTML=frame.svg
++    }
++    text('clock',clock(time))
++    text('exact',fmt(time,6)+' s')
++    text('score',(s.done?packet.after:packet.score).join(' - '))
++    const note=narrative(s)
++    for(const key of ['copy','label','stat','substat'])text(key,note[key])
++    text('headline',note.title)
++    $('seek').value=Math.round(100000*(time-start)/(clip.end-start))
++    $('seek').setAttribute('aria-valuetext',clock(time))
++    const anchors=stops()
++    let active=-1
++    anchors.forEach((t,i)=>{if(time>=t)active=i})
++    for(const btn of $('stops').children)btn.setAttribute('aria-pressed',String(+btn.dataset.stop===active))
++    if($('detail').open)inspect(s)
++  }
++  function state(on){
++    playing=on
++    $('play').innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="'+
++      (on?'M1 1h4v10H1zM7 1h4v10H7z':'M2 1l9 5-9 5z')+'"/></svg>'+(on?'Pause':time===clip.end?'Replay':'Play')
++    if(!on)cancelAnimationFrame(token)
++  }
++  function seek(t){
++    time=limit(t,start,clip.end)
++    state(false)
++    render()
++  }
++  function advance(t,elapsed){
++    if($('rate').value!=='auto')return t+elapsed*Number($('rate').value)
++    const [first,second]=pairTimes()
++    for(const [end,rate] of [[first-.12,.65],[first-.012,.15],[second+.016,.012],[clip.end,.32]]){
++      if(t>=end)continue
++      const seconds=(end-t)/rate
++      if(elapsed<seconds)return t+elapsed*rate
++      elapsed-=seconds
++      t=end
++    }
++    return t
++  }
++  function frame(ms){
++    if(!playing)return
++    time=Math.min(advance(time,Math.max(0,Math.min(.08,(ms-last)/1000))),clip.end)
++    last=ms
++    render()
++    if(time>=clip.end)state(false)
++    else token=requestAnimationFrame(frame)
++  }
++  function toggle(){
++    if(playing){state(false);render();return}
++    if(time>=clip.end)time=start
++    state(true)
++    last=performance.now()
++    token=requestAnimationFrame(frame)
++  }
++  function step(by){
++    const i=index(clip.rows,time,0)
++    const next=by>0?i+1:clip.rows[i][0]===time?i-1:i
++    seek(clip.rows[limit(next,0,clip.rows.length-1)][0])
++  }
++  function select(c){
++    const anchor=c.id==='live'?m.strike:c.id==='steady'?m.touch:m.choice
++    clip=c
++    initStops()
++    seek(anchor)
++  }
++  $('play').onclick=toggle
++  $('prev').onclick=()=>step(-1)
++  $('next').onclick=()=>step(1)
++  $('restart').onclick=()=>{seek(start);toggle()}
++  $('seek').oninput=()=>seek(start+Number($('seek').value)/100000*(clip.end-start))
++  for(const c of clips)$(c.id).onclick=()=>select(c)
++  $('detail').ontoggle=()=>{if($('detail').open)inspect(snapshot(time))}
++  document.addEventListener('visibilitychange',()=>{if(document.hidden)state(false)})
++  document.addEventListener('keydown',e=>{
++    if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return
++    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
++    if(e.code==='Space'&&!['BUTTON','SUMMARY'].includes(e.target.tagName)){e.preventDefault();toggle()}
++  })
++  window.addEventListener('resize',render)
++  chart()
++  initStops()
++  seek(time)
++})()
+diff --git a/research/phase1/keeper/prefix.mjs b/research/phase1/keeper/prefix.mjs
+new file mode 100644
+index 0000000..a54288d
+--- /dev/null
++++ b/research/phase1/keeper/prefix.mjs
+@@ -0,0 +1,48 @@
++import assert from 'node:assert/strict'
++import {checkSource,archive,base,patch,seed,stopTick,save,hash,eventSHA,pathSHA} from './input.mjs'
++import {lab,windows,instrument,fingerprint} from './checkpoint.mjs'
++checkSource()
++const {events:original,changes:coaching,paths:tracks}=archive()
++const {match,reference}=await instrument()
++const ranges=Object.fromEntries(Object.keys(windows).map(k=>[k,[]]))
++const events=[],changes=[],paths=[]
++let count=0,half=0
++const seconds=process.argv.includes('--smoke') ? 1 : stopTick/20
++for(const s of match(reference(seed),{seconds})){
++  const f=s.frame,t=f.tick
++  assert.equal(t,count++)
++  if(s.halfEnd)half++
++  events.push(...s.events)
++  changes.push(...s.changes)
++  if(!f.restart && !(t%20))paths.push([t/20,f.ball.x,f.ball.y,...f.players.flatMap(p=>[p.x,p.y])])
++  for(const [key,r] of Object.entries(windows)){
++    if(t>=r.begin&&t<=r.end)ranges[key].push(fingerprint(s,r.begin))
++  }
++}
++if(seconds>1)save('prefix-diagnostics',{snapshots:lab.snapshots,windows:ranges,actual:
++  [events,changes,paths].map(rows=>({count:rows.length,sha256:hash(rows)}))})
++function compare(name,actual,all,at) {
++  const expected=all.filter(r=>at(r)<=seconds)
++  assert.equal(actual.length,expected.length,name)
++  const digest=hash(expected)
++  if(hash(actual)!==digest){
++    const i=actual.findIndex((r,i)=>hash(r)!==hash(expected[i]))
++    assert.deepEqual(JSON.parse(JSON.stringify(actual[i])),expected[i],name+' '+i)
++    assert.fail(name+' byte mismatch')
++  }
++  return {count:actual.length,sha256:digest}
++}
++const record={base,patch,seed,version:process.version,eventSHA,pathSHA,seconds,count,half,
++  events:compare('events',events,original,e=>e.time),
++  changes:compare('changes',changes,coaching,c=>c.tick/20),
++  paths:compare('paths',paths,tracks,p=>p[0]),snapshots:lab.snapshots}
++assert.equal(count,seconds*20+1)
++if(seconds>1){
++  assert.equal(half,1)
++  for(const [label,r] of Object.entries(windows)){
++    assert.ok(lab.snapshots[label])
++    assert.equal(ranges[label].length,r.end-r.begin+1)
++  }
++  save('prefix',{...record,windows:ranges})
++}
++console.log(JSON.stringify(record))
+diff --git a/research/phase1/keeper/pressure.mjs b/research/phase1/keeper/pressure.mjs
+new file mode 100644
+index 0000000..7747ec6
+--- /dev/null
++++ b/research/phase1/keeper/pressure.mjs
+@@ -0,0 +1,44 @@
++import assert from 'node:assert/strict'
++import {load,out,hash,save,who,t1,t2} from './input.mjs'
++import {run,view,at,nearest,gap} from './trace.mjs'
++import {difference} from './compare.mjs'
++const a=run()
++assert.equal(a.digest,load(out+'/incident.json').digest)
++const choice=a.hits.find(h=>h.time===t1).impulses[0].command.chosenAt
++const pursue=a.hits.find(h=>h.time===t2).tick
++const rival=nearest(view(a,choice).b.ball,view(a,choice).b.others)
++assert.equal(rival.id,'away-9')
++assert.equal(rival.age,0)
++const clean=b=>({...b,others:b.others.filter(p=>p.id!==rival.id)})
++const ranking=(r,t)=>r.choices.filter(c=>c.tick===t).sort((a,b)=>b.utility-a.utility)
++const read=(r,t)=>{
++  const {b,intent}=view(r,t)
++  const opp=b.others.find(p=>p.id===rival.id)
++  const options=ranking(r,t),pass=options.find(o=>o.kick.action==='pass')
++  return {t,source:opp??null,pressure:options[0]?.pressure,intent,
++    top:options[0],second:options[1],pass,options,reading:hash(b)}
++}
++const baseline=[read(a,choice),read(a,pursue)]
++const results=[]
++for(const [tick,kind] of [[choice,'miss'],[choice,'omitTrack'],[pursue,'omitTrack']]){
++  const spec={kind,id:rival.id,tick}
++  const b=run(spec)
++  const row=difference(a,b,spec)
++  assert.equal(row.applied.length,1)
++  assert.equal(row.privateSame,false)
++  const from=view(a,tick).b,to=view(b,tick).b
++  assert.deepEqual(clean(from),clean(to))
++  const observed=read(b,tick)
++  if(kind==='miss')assert.equal(observed.source.age,.05)
++  else assert.equal(observed.source,null)
++  const identicalEvents=hash(a.events)===hash(b.events)
++  const identicalSteps=hash(a.steps)===hash(b.steps)
++  results.push({...row,observed,identicalEvents,identicalSteps})
++}
++save('pressure',{digest:a.digest,rival,choice,pursue,baseline,results})
++for(const r of [...baseline.map(observed=>({observed})),...results]){
++  const o=r.observed,p=o.top
++  console.log(JSON.stringify({kind:r.spec?.kind??'base',tick:o.t,age:o.source?.age,pressure:o.pressure,
++    top:p?.kick,utility:p?.utility,second:o.second?.utility,bestPass:o.pass?.receiver,pass:o.pass?.utility,
++    selected:o.intent.action,changes:r.changes,same:r.identicalSteps,first:r.first?.[0],exit:r.exit}))
++}
+diff --git a/research/phase1/keeper/reproduce.sh b/research/phase1/keeper/reproduce.sh
+new file mode 100644
+index 0000000..3a2df57
+--- /dev/null
++++ b/research/phase1/keeper/reproduce.sh
+@@ -0,0 +1,54 @@
++#!/bin/bash
++# From the assigned root via the owner's metered runner. State stays in K.
++# 'check' compares fresh results with every saved deterministic result.
++# 'prefix' is an optional, separate long job, never implicit in 'check'.
++set -euo pipefail
++: "${D:?Need the local phase folder}"
++: "${K:?Need the study output folder}"
++: "${QUEUED_AT:?Use the shared admission wrapper}"
++S=research/phase1/keeper
++test -r "$S/input.mjs"
++test -r "$D/Joint.patch"
++evidence=$K
++scratch=$(mktemp -d "$evidence/recheck.XXXXXXXX")
++trap 'rm -rf -- "$scratch"' EXIT
++export K="$scratch"
++step(){
++  node --single-threaded "$S/$1.mjs" "${@:2}" > "$scratch/progress"
++  printf 'Passed %s\n' "$1"
++}
++compare(){
++  cmp "$K/$1" "$evidence/$1"
++  printf 'Identical bytes in %s\n' "$1"
++}
++case "${1:-check}" in
++  check)
++    step input after
++    compare anchor.json
++    for file in incident.v8 previous.v8 prefix.json; do
++      cp "$evidence/$file" "$K/$file"
++    done
++    for stage in ledger incident requests turn pressure earlier sight validate opponent sample film build test-page; do
++      step "$stage"
++      case "$stage" in
++        validate) compare validation.json ;;
++        film) compare packet.json ;;
++        build) compare film.json; compare 'Second touch.html' ;;
++        test-page) compare playback-check.json ;;
++        *) compare "$stage.json" ;;
++      esac
++    done
++    ;;
++  prefix)
++    step prefix
++    for file in prefix.json prefix-diagnostics.json incident.v8 previous.v8; do
++      compare "$file"
++    done
++    ;;
++  tests)
++    node --single-threaded --test --test-isolation=none --test-concurrency=1 --test-reporter=tap \
++      tests/eleven-keeper.test.ts tests/small-engine.test.ts tests/small-frame.test.ts \
++      tests/full-player.test.ts tests/eleven-shape.test.ts tests/turf.test.ts tests/motion.test.ts
++    ;;
++  *) echo 'Choose check, prefix or tests.' >&2; exit 2 ;;
++esac
+diff --git a/research/phase1/keeper/requests.mjs b/research/phase1/keeper/requests.mjs
+new file mode 100644
+index 0000000..effcf6c
+--- /dev/null
++++ b/research/phase1/keeper/requests.mjs
+@@ -0,0 +1,56 @@
++import assert from 'node:assert/strict'
++import {load,out,hash,save,who,t1,t2,goal} from './input.mjs'
++import {run,view,at,nearest,speed,gap,degrees,constants} from './trace.mjs'
++import {difference,brief} from './compare.mjs'
++const a=run()
++const source=load(out+'/incident.json')
++assert.equal(a.digest,source.digest)
++const last=a.hits.find(h=>h.time===t1)
++const tick=last.tick, focus=a.focus
++const sham={kind:'reason',tick,value:'Test only. Change the explanation.'}
++const same=run(sham)
++const negative=difference(a,same,sham)
++assert.equal(negative.changes.motor,null)
++assert.equal(negative.changes.body,null)
++assert.equal(negative.changes.boot,null)
++assert.equal(negative.changes.ball,null)
++assert.deepEqual(a.events,same.events)
++assert.deepEqual(a.steps,same.steps)
++const off={kind:'swing',tick,value:0}
++const b=run(off)
++const change=difference(a,b,off)
++assert.equal(change.applied.length,1)
++assert.equal(change.applied[0].before,2.7)
++assert.equal(change.changes.motor,tick)
++assert.equal(view(b,tick).intent.swing,2.7)
++assert.deepEqual(view(a,tick),view(b,tick))
++assert.deepEqual(at(a,tick).players,at(b,tick).players)
++const profile=r=>r.steps.filter(q=>q.step>=tick*6&&q.step<tick*6+10).map(s=>({
++  step:s.step,request:at(r,Math.floor(s.step/6)).intents[focus].swing,
++  gait:s.leg.swing,spent:s.spent,prepared:s.leg.preparationSteps,
++  start:s.boots[focus],end:s.sweepEnd,body:s.after[focus],
++  ball:s.ball,after:s.endBall,hits:r.hits.filter(h=>h.step===s.step).map(brief)
++}))
++const rank=[]
++for(const t of new Set(a.choices.map(v=>v.tick))){
++  const {b,intent,commitment}=view(a,t)
++  const f=at(a,t)
++  const score=a.choices.filter(v=>v.tick===t).sort((u,v)=>v.utility-u.utility)
++  const chosen=score[0]
++  const pass=score.find(x=>x.kick.action==='pass')
++  const row={tick:t,command:intent.action,selected:commitment?.kick,choices:score.length,
++    self:b.self,ball:b.ball,gaze:b.gaze,face:degrees(b.self.facing),
++    trueBall:a.steps[(t-a.begin)*6].ball,visible:b.others.filter(o=>!o.age).map(o=>o.id),
++    teammateAge:b.others.filter(o=>o.team===0).map(o=>[o.id,o.age]),
++    nearest:nearest(b.self,f.players),pressureSource:nearest(b.ball,b.others),best:chosen,runnerUp:score[1],pass}
++  rank.push(row)
++  if(t>63076&&t<=63120)console.log(JSON.stringify({tick:t,chosen:chosen.kick,
++    gap:row.nearest.gap,ballRival:row.pressureSource?.gap,pressure:chosen.pressure,
++    eyes:row.visible,agedMates:row.teammateAge,bv:chosen.utility,runnerUp:row.runnerUp?.utility,
++    bestPass:pass?.receiver,passUtility:pass?.utility,self:[b.self.x,b.self.y],ball:[b.ball.x,b.ball.y]}))
++}
++const data={baseline:a.digest,negative,change,normal:profile(a),altered:profile(b),rank,
++  next:b.events.filter(e=>e.time>=tick/20).slice(0,12)}
++save('requests',data)
++console.log(JSON.stringify({first:change.changes,contacts:change.first,exit:change.exit,
++  sham:negative.changes,normal:data.normal.map(x=>x.gait),altered:data.altered.map(x=>x.gait)}))
+diff --git a/research/phase1/keeper/sample.mjs b/research/phase1/keeper/sample.mjs
+new file mode 100644
+index 0000000..f607ef1
+--- /dev/null
++++ b/research/phase1/keeper/sample.mjs
+@@ -0,0 +1,66 @@
++// Does this one observation suffice? Transplant nothing else from the live brake.
++// The other player and the whole physical history are original in every trial.
++import assert from 'node:assert/strict'
++import {hash,save,out,load,who,goal} from './input.mjs'
++import {run,at,view,nearest,gap,degrees} from './trace.mjs'
++import {brief} from './compare.mjs'
++const other=load(out+'/opponent.json')
++const a=run(),tick=other.choice,id=other.actor
++assert.equal(a.digest,other.digest)
++const changed=other.results[1]
++const slow=run({kind:'target',actor:id,tick:other.from,ticks:tick-other.from,value:p=>({x:p.x,y:p.y})})
++assert.equal(slow.digest,changed.digest)
++const get=r=>view(r,tick).b.others.find(p=>p.id===id)
++const seen=get(a),alt=get(slow)
++assert.deepEqual(alt,changed.decision.seen)
++assert.equal(alt.age,0)
++assert.equal(seen.age,0)
++const tests={identical:seen,observed:alt,position:{...seen,x:alt.x,y:alt.y},velocity:{...seen,vx:alt.vx,vy:alt.vy}}
++const physical=r=>r.hits.filter(h=>h.tick>=tick).map(h=>{
++  assert.equal(h.impulses.length,1)
++  const p=h.impulses[0]
++  const angle=Math.abs(degrees(p.runner.facing-p.command.facing))
++  return {...brief(h),strike:p.strike,normal:p.normal,foot:p.foot,
++    angle,alignment:p.alignment,aligned:p.alignment>=Math.cos(.6),
++    prepared:p.end.plant!==0 && p.end.swing>0 && !p.spent && angle<=.2*180/Math.PI,
++    plant:p.end.plant,swing:p.end.swing,spent:p.spent}
++})
++const read=r=>{
++  const opts=r.choices.filter(o=>o.tick===tick).sort((x,y)=>y.utility-x.utility)
++  const contacts=physical(r)
++  return {digest:r.digest,seen:get(r),intent:view(r,tick).intent,first:opts[0],second:opts[1],
++    pass:opts.find(q=>q.kick.action==='pass'),contacts,exit:r.events.find(e=>e.kind==='goal'),
++    sameKeeperRequestAsBraking:hash(view(r,tick).intent)===hash(view(slow,tick).intent),
++    sameBallAsBraking:hash(r.steps.map(s=>s.endBall))===hash(slow.steps.map(s=>s.endBall)),
++    sameContactsAsBraking:hash(contacts)===hash(physical(slow)),sameMatchEvents:hash(r.events)===hash(a.events)}
++}
++const baseline=read(a),braking=read(slow),results=[]
++for(const [key,value] of Object.entries(tests)){
++  const b=run({kind:'sample',tick,id,value})
++  assert.equal(b.applied.length,1)
++  const copy=structuredClone(view(a,tick).b)
++  copy.others[copy.others.findIndex(p=>p.id===id)]=value
++  assert.deepEqual(view(b,tick).b,copy)
++  assert.deepEqual(a.steps.slice(0,(tick-a.begin)*6),b.steps.slice(0,(tick-b.begin)*6))
++  const x=at(a,tick),y=at(b,tick)
++  assert.deepEqual(x.players,y.players)
++  assert.deepEqual(x.ball,y.ball)
++  assert.deepEqual(x.boots,y.boots)
++  assert.deepEqual(x.intents.filter((q,i)=>i!==a.focus),y.intents.filter((q,i)=>i!==b.focus))
++  if(key==='identical'){
++    assert.equal(b.digest,a.digest)
++    assert.deepEqual(a.steps,b.steps)
++    assert.deepEqual(a.events,b.events)
++  }
++  const info=read(b)
++  results.push({key,...info})
++}
++save('sample',{tick,id,baseline,braking,results})
++for(const [k,r] of Object.entries({baseline,braking,...Object.fromEntries(results.map(r=>[r.key,r]))})){
++  const {intent:i,first:f,second:s,contacts,exit:e}=r
++  console.log(JSON.stringify({key:k,pressure:f?.pressure,risk:f?.risk,aim:i.aim,second:s?.kick.aim,
++    risk2:s?.risk,utility:f?.utility,pass:r.pass?.utility,match:r.sameMatchEvents,
++    motor:r.sameKeeperRequestAsBraking,ball:r.sameBallAsBraking,contacts:r.sameContactsAsBraking,
++    first:contacts[0]&&[contacts[0].time,contacts[0].strike,contacts[0].prepared,contacts[0].alignment],
++    goal:e?.time}))
++}
+diff --git a/research/phase1/keeper/sight.mjs b/research/phase1/keeper/sight.mjs
+new file mode 100644
+index 0000000..dffccbc
+--- /dev/null
++++ b/research/phase1/keeper/sight.mjs
+@@ -0,0 +1,51 @@
++import assert from 'node:assert/strict'
++import {load,hash,save,out,who} from './input.mjs'
++import {run,view,at,nearest,alone,gap,speed,constants} from './trace.mjs'
++import {difference} from './compare.mjs'
++const {roll}=await import('../../../src/small-match/perception/sight.ts')
++const {pursuitSeconds}=await import('../../../src/small-match/player.ts')
++const a=run()
++assert.equal(a.digest,load(out+'/incident.json').digest)
++const ticks=[63076,63081,63083,63084,63090,63093,63101,63114,63119,63120]
++const rows=[]
++for(const tick of ticks){
++  const q=a.steps[(tick-a.begin)*6]
++  const v=view(a,tick),b=v.b.ball
++  const t=tick/20
++  const p=roll(b,pursuitSeconds)
++  const last=a.hits.filter(h=>h.time<t).at(-1)
++  const free=alone({time:t,step:q.step,fraction:0,outgoing:q.ball,impulses:last.impulses})
++  const liveCall=a.forecasts.find(x=>x.tick===tick)
++  const y=liveCall?.y
++  const r={tick,time:t,command:v.intent,seen:b,measured:q.ball,
++    sensedSpeed:Math.hypot(b.vx,b.vy),speed:speed(q.ball.velocity),
++    rollHorizon:pursuitSeconds,privateEnd:p,projectedCrossingCalledInClearMiss:!!liveCall,
++    projectedY:y,freeExit:free.event.kind,freeTime:free.time,freePoint:free.ball.position}
++  if(tick===63084){
++    const end=3154.50,measured=a.steps[Math.round((end-t)*120)+tick*6-a.begin*6].ball
++    assert.equal(a.hits.filter(h=>h.time>t&&h.time<=end).length,0)
++    r.compare={end,forecast:roll(b,end-t),measured,
++      miss:gap(roll(b,end-t),measured.position)}
++  }
++  rows.push(r)
++  console.log([tick,v.intent.action,'endX',p.x.toFixed(3),'predictY',y===null?'none':y??'unused',
++    'actual if alone',free.event.kind,free.time.toFixed(6),'estimate m/s',r.sensedSpeed.toFixed(3),
++    'real m/s',r.speed.toFixed(3)].join(' '))
++  if(r.compare)console.log(r.compare)
++}
++const results=[]
++for(const [tick,id] of [[63081,'away-9'],[63093,'away-9'],[63101,'away-9'],[63120,'ball']]){
++  const spec={tick,kind:'miss',id}
++  const b=run(spec)
++  const row=difference(a,b,spec)
++  assert.equal(row.applied.length,1)
++  assert.equal(row.privateSame,false)
++  const obs=view(b,tick).b
++  const track=id==='ball'?obs.ball:obs.others.find(p=>p.id===id)
++  assert.ok(!track||track.age>0)
++  const sameEvents=hash(a.events)===hash(b.events)
++  const sameSteps=hash(a.steps)===hash(b.steps)
++  results.push({...row,track,sameEvents,sameSteps})
++  console.log(tick,id,track?.age,row.new.action,row.changes.motor,row.changes.ball,sameSteps,row.exit?.time)
++}
++save('sight',{digest:a.digest,rows,results})
+diff --git a/research/phase1/keeper/test-page.mjs b/research/phase1/keeper/test-page.mjs
+new file mode 100644
+index 0000000..d07f43c
+--- /dev/null
++++ b/research/phase1/keeper/test-page.mjs
+@@ -0,0 +1,192 @@
++// Run the actual embedded player against a minimal DOM in Node.
++// A separate host preview is useful for layout, but cannot prove the data.
++import assert from 'node:assert/strict'
++import {readFileSync,writeFileSync} from 'node:fs'
++import {join} from 'node:path'
++import vm from 'node:vm'
++import {sha,hash,save,out,load,t1,t2,goal,who} from './input.mjs'
++const html=readFileSync(join(out,'Second touch.html'),'utf8')
++const film=load(join(out,'film.json'))
++const raw=html.split('<script id="samples" type="application/json">')[1].split('</script>')[0]
++const program=html.split('<script>')[1].split('</script>')[0]
++const data=JSON.parse(raw)
++assert.equal(sha(raw),film.packet)
++assert.equal(sha(html),film.file)
++assert.ok(!/https?:|fetch\(|import\(|WebSocket|eval\(|\.innerHTML\s*=\s*location|\b(?:[dls])?vh\b/i.test(html))
++assert.equal(data.records.length,4)
++for(const [i,row] of data.records.entries())assert.equal(hash(row),film.proof[i].digest)
++const ids=[...html.matchAll(/ id="([a-zA-Z0-9-]+)"/g)].map(r=>r[1])
++assert.equal(new Set(ids).size,ids.length)
++const elements={}
++let stamp=0,lastId=0
++const tasks=new Map(),handlers={}
++class Element{
++  constructor(id){this.id=id;this.attrs={};this.children=[];this.dataset={};this.value='';this.open=false}
++  set innerHTML(s){
++    this.html=s
++    if(this.id==='stops')this.children=[...s.matchAll(/data-stop="(\d+)"/g)].map(q=>{
++      const b=new Element('b'+q[1])
++      b.dataset.stop=q[1]
++      return b
++    })
++  }
++  get innerHTML(){return this.html}
++  setAttribute(k,v){this.attrs[k]=String(v)}
++}
++for(const id of ids)elements[id]=new Element(id)
++const $=id=>elements[id]
++$('samples').textContent=raw
++$('rate').value='auto'
++const main={clientWidth:712}
++const context=vm.createContext({document:{
++  getElementById:$,querySelector:selector=>{assert.equal(selector,'main');return main},
++  addEventListener:(name,fn)=>handlers[name]=fn
++},window:{addEventListener:(name,fn)=>handlers[name]=fn},
++  performance:{now:()=>stamp},requestAnimationFrame:fn=>{tasks.set(++lastId,fn);return lastId},
++  cancelAnimationFrame:id=>tasks.delete(id)})
++vm.runInContext(program,context)
++assert.equal($('live').attrs['aria-pressed'],'true')
++assert.ok(!$('field').html.includes('COMPARISON'),'recorded match must never have a comparison stamp')
++assert.equal($('stops').children.length,8)
++assert.equal($('clock').textContent,'52:35.987')
++assert.ok(!$('stops').html.includes('At strike'))
++assert.equal($('score').textContent,'0 - 1')
++const stop=i=>$('stops').children[i].onclick()
++const scene=()=>{
++  for(const name of ['field','zoom'])assert.doesNotMatch($(name).innerHTML,/NaN|Infinity|undefined/)
++}
++const circle=key=>{
++  const tag=$('zoom').html.match(new RegExp('<circle[^>]+data-object="'+key+'"[^>]*>'))?.[0]
++  assert.ok(tag,'Missing '+key)
++  const nums=['cx','cy','r'].map(attr=>Number(tag.match(new RegExp(' '+attr+'="([^"]+)"'))[1]))
++  assert.ok(nums.every(Number.isFinite))
++  return nums
++}
++const time=()=>Number($('exact').textContent.split(' ')[0])
++const jump=t=>{assert.ok(Math.abs(time()-t)<5.1e-7,'expected '+t+' saw '+time())}
++const recording=load(join(out,'incident.json'))
++const n=recording.hits.filter(h=>h.time>=data.start)
++let maxGapError=0,checked=0,walked=0,playFrames=0,boundaries=0,actorChecks=0
++for(const width of [712,374]){
++  main.clientWidth=width
++  handlers.resize()
++  for(const [i,arm] of data.records.entries()){
++    $(arm.id).onclick()
++    assert.equal($(arm.id).attrs['aria-pressed'],'true')
++    assert.equal($('field').html.includes('COMPARISON'),i>0)
++    assert.ok(!$('field').html.includes('undefined'))
++    const all=data.records[0].rows.filter(x=>x[0]<arm.from).concat(arm.rows)
++    const contacts=data.records[0].contacts.filter(h=>h.time<arm.from).concat(arm.contacts)
++    const late=arm.id==='brake'?arm.contacts.slice(-2).map(h=>h.time):[t1,t2]
++    const stops=[...Object.values(data.marks).slice(0,5),...late,arm.end]
++    $('detail').open=true
++    $('detail').ontoggle()
++    $('seek').value=0
++    $('seek').oninput()
++    for(const [j,row] of all.entries()){
++      if(j)$('next').onclick()
++      walked++
++      scene()
++      jump(row[0])
++      assert.equal($('score').textContent,j===all.length-1?'0 - 2':'0 - 1')
++      const hit=contacts.find(h=>h.time===row[0])
++      if(hit){
++        const tick=Math.floor(hit.step/6)
++        assert.ok($('facts').html.includes('<dt>Decision tick</dt><dd>'+tick+'</dd>'))
++        assert.ok($('facts').html.includes('<dt>Player at contact</dt><dd>'+hit.id+'</dd>'))
++        if(hit.time===tick/20){
++          assert.equal(hit.step%6,0)
++          assert.equal(hit.f,0)
++          boundaries++
++        }
++        if(hit.time>=t1)assert.ok($('zoom').html.includes('data-vector="'+hit.kind+'"'))
++        actorChecks++
++      }
++      const h=n.find(h=>h.time===row[0])
++      if(i===0&&h){
++        assert.deepEqual(row.slice(1,4),Object.values(h.incident.position))
++        assert.deepEqual(row.slice(4,7),Object.values(h.outgoing.velocity))
++        const actor=h.impulses[0]
++        if(actor.id===who){
++          assert.deepEqual(row.slice(10,12),[actor.boot.x,actor.boot.y])
++          assert.deepEqual(row.slice(7,9),[actor.body.x,actor.body.y])
++          const [x,y,r]=circle('ball'),[bx,by]=circle('boot')
++          const measured=Math.hypot(x-bx,y-by)*data.ballRadius/r
++          maxGapError=Math.max(maxGapError,Math.abs(measured-actor.contactGap))
++          checked++
++        }
++      }
++    }
++    assert.equal(all.at(-1)[1],52.61)
++    assert.ok($('headline').textContent.includes('crosses'))
++    $('detail').open=true
++    $('detail').ontoggle()
++    for(let j=0;j<8;j++){
++      stop(j)
++      const t=stops[j]
++      jump(t)
++      assert.ok($('facts').html.includes(t.toFixed(9)))
++      assert.ok($('stops').children[j].attrs['aria-pressed']==='true')
++      if(arm.id==='steady'&&j===6)assert.ok(!$('zoom').html.includes('data-vector='))
++      if(arm.id==='blind'&&(j===5||j===6))assert.ok(!$('zoom').html.includes('data-vector='))
++    }
++    $('detail').open=false
++    if(i===0){
++      stop(5);jump(t1)
++      for(let step=0;step<3;step++)$('next').onclick()
++      jump(t2)
++      assert.ok($('headline').textContent.includes('13.58'))
++      $('prev').onclick();jump(3156)
++      handlers.keydown({key:'ArrowRight',target:{tagName:'BODY'},preventDefault(){}})
++      jump(t2)
++    }
++    if(width===712){
++      $('restart').onclick()
++      assert.equal(tasks.size,1)
++      stamp+=17
++      $('play').onclick()
++      assert.equal(tasks.size,0)
++      $('play').onclick()
++      let count=0,within=0
++      while(tasks.size){
++        assert.equal(tasks.size,1)
++        assert.ok(++count<860)
++        const [k,fn]=[...tasks][0]
++        tasks.delete(k)
++        stamp+=1000/60
++        fn(stamp)
++        scene()
++        if(time()>=late[0]&&time()<=late[1])within++
++      }
++      assert.ok(within>=65)
++      jump(arm.end)
++      playFrames+=count
++    }
++  }
++}
++assert.equal(checked,46)
++// The three impacts at 3154.05, .10 and .15 begin a decision.
++assert.equal(boundaries,3*data.records.length*2)
++assert.ok(maxGapError<1e-11)
++assert.equal(n.length,24)
++assert.equal(data.records[0].end,goal)
++assert.deepEqual(data.records.map(q=>q.end),[goal,3156.797001773938,3156.8035998608193,3156.3038298177316])
++assert.equal(data.records[2].contacts.length,0)
++assert.equal(data.records[1].contacts[0].time,3156.744676104427)
++assert.deepEqual(data.records[3].contacts.slice(-2).map(h=>[h.kind,h.time]),
++  [['touch',3156.026062022539],['touch',3156.050791719486]])
++const summary={file:film.file,walked,playFrames,checked,maxGapError,distinctRecordedContacts:n.length,
++  boundaries,actorChecks,displayWidths:[712,374],allGoals:data.records.map(q=>q.end),
++  verified:'actual inline script, mock DOM, no browser'}
++save('playback-check',summary)
++console.log(JSON.stringify(summary))
++if(process.argv.includes('--layout')){
++  for(const [key,code] of Object.entries({goal:'document.getElementById("stops").children[7].click()',
++    touch:'document.getElementById("stops").children[6].click();document.getElementById("detail").open=true',
++    choice:'document.getElementById("blind").click();document.querySelectorAll("details")[1].open=true',
++    brake:'document.getElementById("brake").click();document.getElementById("stops").children[5].click()',
++    steady:'document.getElementById("steady").click()',shot:'document.getElementById("stops").children[0].click()',
++    slow:'document.getElementById("stops").children[2].click()'})){
++    writeFileSync(join(out,'check-'+key+'.html'),html.replace('</body>','<script>'+code+'</script></body>'))
++  }
++}
+diff --git a/research/phase1/keeper/trace.mjs b/research/phase1/keeper/trace.mjs
+new file mode 100644
+index 0000000..83ed120
+--- /dev/null
++++ b/research/phase1/keeper/trace.mjs
+@@ -0,0 +1,228 @@
++// No separate physics. Read the same motor, sweeps, ball and referee as match().
++// Instrument only the short continuation. No callbacks on the long prefix here.
++import assert from 'node:assert/strict'
++import {lab,resume,windows,instrument,fingerprint} from './checkpoint.mjs'
++import {checkSource,seed,who,hash} from './input.mjs'
++import {resolve} from 'node:path'
++import {pathToFileURL} from 'node:url'
++
++const api='globalThis.__goalAudit'
++const inject={
++  'small-match/movement':[
++    ['const delta = b ? .5 * excess : excess',
++     'const delta = b ? .5 * excess : excess; '+api+'.body(a,b,nx,ny,delta)']
++  ],
++  'small-match/perception/sight':[
++    ['if (!visible(p)) continue','if (!visible(p) || '+api+'.hide(tick,self.id,p.id)) continue'],
++    ['else if (visible(raw)) {','else if (visible(raw) && !'+api+'.hide(tick,self.id,"ball")) {']
++  ],
++  'small-match/engine':[
++    ['const before = boots',api+'.begin(step,ball,players,boots,intents,spent,ankles); const before = boots'],
++    ['if (ankles.size) recover',api+'.motor(boots,players); if (ankles.size) recover'],
++    ['const result = stepBall(ball, players, intents,',api+'.start(boots,players); const result = stepBall(ball, players, intents,'],
++    ['ball = result.ball',api+'.finish(result); ball = result.ball'],
++    ['yieldToBall(ankles, boots, ball, pitch)\n      if (restartPlay',
++      'yieldToBall(ankles, boots, ball, pitch)\n      '+api+'.done(boots,ankles); if (restartPlay']
++  ],
++  'small-match/rules/contact':[
++    ['let elapsed = 0, impacts = 0','let elapsed = '+api+'.fraction ?? 0, impacts = 0'],
++    ['ball = resolved.ball',api+'.collision(elapsed,incident,resolved,players,start,end,intents,spent,ankles,hit.constraints,result.frameHits); ball = resolved.ball'],
++    ['roundImpact(ball)\n    // Use private', 'roundImpact(ball); '+api+'.rounded(ball)\n    // Use private']
++  ],
++  'small-match/player':[
++    ['let intent = decide(belief)',api+'.filter(belief); let intent = decide(belief)'],
++    ['const utility = benefit - cost - 5 * risk',`const utility = benefit - cost - 5 * risk
++      ${api}.candidate(belief,{kick,pressure,base,benefit,delay,cost,risk,utility,start,end,receiver:receiver?.id})`],
++    ['options.record?.(belief, copyIntent(intent))',api+'.reading(belief,intent,memory); options.record?.(belief, copyIntent(intent))']
++  ],
++  'eleven/decisions':[
++    ['const y = projectedCrossing(ball, sign, pitch)',
++     'const y = projectedCrossing(ball, sign, pitch); '+api+'.forecast(self,y)'],
++    ['return decide(sight)','return '+api+'.send(sight,decide(sight))']
++  ]
++}
++checkSource()
++const {match,reference}=await instrument(inject)
++const core=part=>import(pathToFileURL(resolve('src',part+'.ts')).href)
++const {stepBall}=await core('small-match/rules/contact')
++const {impact}=await core('physics/strike')
++const {passive}=await core('small-match/rules/compression')
++const {DT,RADIUS}=await core('physics/types')
++const {bodyRadius,bootRadius,contactDistance}=await core('small-match/model')
++const {cos,sin}=await core('small-match/angles')
++const {pitch,teams}=reference(seed)
++export const constants={DT,RADIUS,bodyRadius,bootRadius,contactDistance,pitch}
++export const labels=Object.fromEntries(teams.flatMap((t,k)=>t.roster.map(p=>[(k?'away-':'home-')+p.number,p.name])))
++export const clone=structuredClone
++export const speed=v=>Math.hypot(v.x,v.y,v.z??0)
++export const delta=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:(a.z??0)-(b.z??0)})
++export const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
++export const mix=(a,b,f)=>({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f})
++export const bearing=v=>Math.atan2(v.y,v.x)*180/Math.PI
++export const degrees=a=>Math.atan2(Math.sin(a),Math.cos(a))*180/Math.PI
++const dot=(v,n)=>v.x*n.x+v.y*n.y
++export const at=(r,t)=>r.frames.find(f=>f.tick===t)
++export const view=(r,t)=>r.readings.find(v=>v.tick===t)
++export const nearest=(b,others)=>others.filter(p=>p.team===1).map(p=>({
++  id:p.id,x:p.x,y:p.y,vx:p.vx,vy:p.vy,age:p.age,gap:gap(b,p)
++})).sort((a,b)=>a.gap-b.gap)[0]
++
++// One intervention with no access to hidden world state. A private removal
++// leaves the actual player, any occlusion and, for a missed sample, memory intact.
++export function run(spec=null,key='incident'){
++  const expected=resume(key)
++  const {begin,end}=windows[key]
++  const frames=[],events=[],steps=[],hits=[],readings=[],choices=[],applied=[],identities=[],changes=[]
++  const forecasts=[]
++  let now,focus=-1,decisionTick
++  const selected=(tick,id)=>spec && (spec.actor??who)===id &&
++    tick>=spec.tick && tick<spec.tick+(spec.ticks??1)
++  Object.assign(lab,{
++    filter(b){
++      decisionTick=b.tick
++      if(!selected(b.tick,b.self.id)||!['omitTrack','sample'].includes(spec.kind))return
++      const idx=b.others.findIndex(p=>p.id===spec.id)
++      if(spec.kind==='sample'){
++        assert.ok(idx>=0)
++        const before=b.others[idx]
++        assert.equal(spec.value.id,before.id)
++        assert.equal(spec.value.age,before.age)
++        // Switch just this decision's copy, leaving sensor memory untouched.
++        b.others[idx]=clone(spec.value)
++        applied.push({tick:b.tick,before:clone(before),after:clone(b.others[idx])})
++        return
++      }
++      if(idx!==-1)applied.push({tick:b.tick,removed:b.others.splice(idx,1)[0]})
++    },
++    forecast(self,y){
++      if(self.id===who)forecasts.push({tick:decisionTick,y:y??null})
++    },
++    hide(tick,id,what){
++      if(!selected(tick,id)||spec.kind!=='miss'||what!==spec.id)return false
++      applied.push({tick,id,what})
++      return true
++    },
++    candidate(b,data){
++      if(b.self.id===who)choices.push(clone({tick:b.tick,...data}))
++    },
++    reading(b,intent,memory){
++      if(b.self.id!==who)return
++      readings.push(clone({tick:b.tick,b,intent,commitment:memory.commitment}))
++    },
++    send(sight,intent){
++      if(!selected(sight.tick,sight.self.id)||!['swing','target','facing','reason'].includes(spec.kind))return intent
++      const field=spec.kind
++      const replacement=typeof spec.value==='function'?spec.value(sight.self,intent):spec.value
++      applied.push(clone({tick:sight.tick,field,before:intent[field],after:replacement}))
++      return {...intent,[field]:replacement}
++    },
++    begin(step,ball,players,boots,intents,spent,ankles){
++      if(focus<0)focus=players.findIndex(p=>p.id===who)
++      now={step,ball:clone(ball),players:players.map(p=>({...p})),boots:boots.map(b=>({...b})),
++        collisions:[],spent:spent.has(focus),ankle:clone(ankles.get(focus)),gait:clone(lab.legs.get(who))}
++      steps.push(now)
++    },
++    body(a,b,nx,ny,d){
++      if(a.id!==who && b?.id!==who)return
++      const flip=a.id===who?-1:1
++      now.collisions.push({other:(flip===-1?b?.id:a.id)??'post',dv:{x:flip*d*nx,y:flip*d*ny}})
++    },
++    motor(boots,players){
++      now.nominal={...boots[focus]}
++      now.leg={...lab.legs.get(who)}
++      now.after=players.map(p=>({...p}))
++    },
++    start(boots){now.sweepEnd={...boots[focus]}},
++    finish(result){
++      now.endBall=clone(result.ball)
++      if(result.exit)now.exit=clone(result.exit)
++      if(result.frameHits)now.posts=clone(result.frameHits)
++    },
++    done(boots,ankles){
++      now.endBoot={...boots[focus]}
++      now.endAnkle=clone(ankles.get(focus))
++    },
++    collision(fraction,incident,resolved,players,start,end,intents,spent,ankles,constraints,posts){
++      const step=now.step
++      const impulses=resolved.impulses.map(p=>{
++        const i=p.index,q=players[i]
++        const marker={x:(end[i].x-start[i].x)/DT,y:(end[i].y-start[i].y)/DT,z:0}
++        const body=mix(now.players[i],q,fraction)
++        const boot=mix(start[i],end[i],fraction)
++        const face={x:cos(q.facing),y:sin(q.facing)}
++        return clone({...p,id:q.id,command:intents[i],spent:spent.has(i),ankle:ankles.get(i),
++          begin:start[i],end:end[i],marker,body,boot,face,runner:q,
++          contactGap:gap(boot,incident.position),alignment:dot(face,p.normal),
++          closing:dot(delta(p.foot,incident.velocity),p.normal)})
++      })
++      hits.push(clone({step,tick:Math.floor(step/6),sub:step%6,fraction,time:(step+fraction)/120,
++        incident,raw:resolved.ball,impulses,constraints,posts:posts??[]}))
++    },
++    rounded(ball){hits.at(-1).outgoing=clone(ball)}
++  })
++  for(const s of match(reference(seed),{seconds:end/20})){
++    const id=fingerprint(s,begin)
++    const tick=s.frame.tick
++    if(!spec||tick<spec.tick)assert.equal(id,expected[tick-begin],'unmodified frame '+tick)
++    identities.push(id)
++    frames.push(s.frame)
++    events.push(...s.events)
++    changes.push(...s.changes)
++  }
++  assert.equal(frames.length,end-begin+1)
++  assert.equal(readings.length,frames.length)
++  assert.equal(steps.length,(frames.length-1)*6)
++  if(spec)assert.ok(applied.length,'intervention never applied '+JSON.stringify(spec))
++  const contacts=events.filter(e=>['touch','strike'].includes(e.kind))
++  let n=0
++  for(const h of hits){
++    for(const p of h.impulses){
++      const e=contacts[n++]
++      assert.equal(e.player,p.id)
++      assert.equal(e.time,h.time)
++      assert.equal(e.decisionTick,h.tick)
++      assert.equal(e.kind,p.strike?'strike':'touch')
++      assert.equal(e.action,p.command.action)
++      assert.deepEqual(e.position,{x:h.incident.position.x,y:h.incident.position.y})
++      assert.ok(Math.abs(e.speed-speed(h.outgoing.velocity))<.00001)
++      p.event=e
++      if(h.impulses.length!==1||h.constraints.length!==1||h.posts.length)continue
++      const isolated=clone(h.incident)
++      assert.ok(p.strike?impact(isolated,p.foot,p.normal):
++        impact(isolated,p.foot,p.normal,passive.rebound,passive.friction))
++      assert.deepEqual(isolated,h.raw)
++      p.isolatedVerified=true
++    }
++  }
++  assert.equal(n,contacts.length)
++  return {key,spec,begin,end,focus,frames,steps,hits,readings,choices,events,changes,applied,forecasts,
++    identities,digest:hash(identities)}
++}
++
++// Continue from a substep using the production sweep and the actual remaining
++// fraction. No more boots are admitted. The posts, drag, spin and lines remain.
++export function alone(h,which='outgoing',key='incident'){
++  let ball=clone(h[which])
++  const start=h.step
++  const defending=windows[key].part===2?-1:1
++  const path=[{time:h.time,...ball.position}],posts=[]
++  const result={from:h.time,which,path,posts}
++  for(let step=start;step<=start+240;step++){
++    if((step+1)/120-h.time>2)
++      return {...result,time:step/120,ball,event:{kind:'horizon'}}
++    lab.fraction=step===start?h.fraction:0
++    if(lab.fraction>=1){lab.fraction=undefined;continue}
++    const r=stepBall(ball,[],[],{start:[],end:[],spent:new Set()},
++      h.impulses[0].runner.team,undefined,pitch,defending)
++    lab.fraction=undefined
++    ball=r.ball
++    const time=(step+(r.exit?.fraction??1))/120
++    path.push({time,...ball.position})
++    if(r.frameHits)posts.push(...r.frameHits)
++    const rest=speed(ball.velocity)===0 && !ball.position.z && !ball.spin.x && !ball.spin.y
++    if(r.exit||rest||time-h.time>=2){
++      return {...result,time,ball,event:r.exit??{kind:rest?'rest':'horizon'}}
++    }
++  }
++  throw Error('free path did not finish')
++}
+diff --git a/research/phase1/keeper/turn.mjs b/research/phase1/keeper/turn.mjs
+new file mode 100644
+index 0000000..d4ca182
+--- /dev/null
++++ b/research/phase1/keeper/turn.mjs
+@@ -0,0 +1,54 @@
++import assert from 'node:assert/strict'
++import {hash,save,load,out,who,t1,t2,goal} from './input.mjs'
++import {run,at,view,mix,gap,speed,degrees,delta,constants} from './trace.mjs'
++import {difference,brief} from './compare.mjs'
++
++const a=run()
++assert.equal(a.digest,load(out+'/incident.json').digest)
++const strike=a.hits.find(h=>h.time===t1)
++const touch=a.hits.find(h=>h.time===t2),tick=touch.tick
++const prior=a.hits.filter(h=>h.time<tick/20)
++assert.equal(prior.at(-1).time,t1)
++function capture(r){
++  const i=r.focus,q=r.steps[6*(tick-r.begin)],p=q.players[i],p1=q.after[i]
++  const f=at(r,tick),command=f.intents[i]
++  const v=view(r,tick)
++  const body={x:p1.vx,y:p1.vy}
++  const vel=(a,b)=>({x:(b.x-a.x)/constants.DT,y:(b.y-a.y)/constants.DT})
++  const marker=vel(q.boots[i],q.sweepEnd)
++  const start={x:q.boots[i].x-p.x,y:q.boots[i].y-p.y}
++  const stop={x:q.sweepEnd.x-p1.x,y:q.sweepEnd.y-p1.y}
++  const relative=vel(start,stop)
++  const error=gap(marker,{x:body.x+relative.x,y:body.y+relative.y})
++  assert.ok(error<1e-10)
++  const next=r.hits.find(h=>h.tick>=tick)
++  return {tick,step:q.step,position:p,ending:p1,command,belief:v.b.ball,felt:v.b.justTouched,
++    recovering:v.b.recovering,spent:q.spent,requested:degrees(command.facing),
++    faceBefore:degrees(p.facing),faceAfter:degrees(p1.facing),turn:degrees(p1.facing-p.facing),
++    body,marker,relative,error,ankle:q.ankle??null,bootStart:q.boots[i],sweepEnd:q.sweepEnd,
++    recoveryOrPostShift:gap(q.nominal,q.sweepEnd),first:next&&brief(next),initialBall:q.ball,
++    endingBall:q.endBall,atGoal:r.steps.find(s=>s.exit)?.endBall}
++}
++const tests=[
++  {kind:'facing',tick,rule:'Keep current facing.',value:self=>self.facing},
++  {kind:'target',tick,rule:'Request current body position.',value:self=>({x:self.x,y:self.y})}
++]
++const baseline=capture(a)
++const results=tests.map(spec=>{
++  const b=run(spec)
++  const row=difference(a,b,spec)
++  const before=b.hits.filter(h=>h.time<tick/20)
++  assert.deepEqual(before,prior)
++  assert.deepEqual(view(a,tick),view(b,tick))
++  assert.deepEqual(a.steps.slice(0,6*(tick-a.begin)),b.steps.slice(0,6*(tick-b.begin)))
++  assert.deepEqual(b.hits.find(h=>h.time===t1),strike)
++  const details=capture(b)
++  return {...row,identicalPriorImpulses:prior.length,details}
++})
++save('turn',{digest:a.digest,baseline,results})
++for(const q of [{details:baseline},...results]){
++  const d=q.details
++  console.log(JSON.stringify({kind:q.spec?.kind??'as recorded',turn:d.turn,body:d.body,relative:d.relative,
++    marker:d.marker,spent:d.spent,ankle:d.ankle,recovery:d.recoveryOrPostShift,
++    first:d.first,changes:q.changes,exit:q.exit,contacts:q.contacts}))
++}
+diff --git a/research/phase1/keeper/validate.mjs b/research/phase1/keeper/validate.mjs
+new file mode 100644
+index 0000000..4796d68
+--- /dev/null
++++ b/research/phase1/keeper/validate.mjs
+@@ -0,0 +1,95 @@
++import assert from 'node:assert/strict'
++import {load,hash,save,out,who,t1,t2,goal,archive} from './input.mjs'
++import {run,at,view,alone,speed,delta,gap,constants} from './trace.mjs'
++const {events}=archive(),{RADIUS,pitch}=constants
++const result={}
++for(const key of ['incident','previous']){
++  const r=run(null,key)
++  const list=events.filter(e=>e.time>=r.begin/20 && e.time<=r.end/20)
++  assert.equal(hash(r.events),hash(list))
++  const errors=[],spacings=[]
++  for(const h of r.hits){
++    for(const p of h.impulses){
++      const f=at(r,h.tick)
++      assert.ok(p.index>=0&&p.index<f.players.length)
++      assert.equal(f.players[p.index].id,p.id)
++      const angle=p.runner.facing
++      const measured=p.strike?{x:p.end.swing*Math.cos(angle),y:p.end.swing*Math.sin(angle)}:
++        {x:120*(p.end.x-p.begin.x),y:120*(p.end.y-p.begin.y)}
++      errors.push(gap(measured,p.foot))
++      if(p.strike)assert.ok(!p.spent&&p.end.swing>0&&p.end.plant)
++      if(h.constraints.length===1&&h.impulses.length===1&&!h.posts.length)assert.ok(p.isolatedVerified)
++      spacings.push(p.contactGap)
++      const pushed=h.outgoing.velocity
++      assert.ok(Math.abs(speed(pushed)-p.event.speed)<1e-5)
++      assert.ok(h.fraction>=0&&h.fraction<=1)
++      assert.equal(h.tick*6+h.sub,h.step)
++      assert.equal(h.time,(h.step+h.fraction)/120)
++    }
++  }
++  assert.ok(Math.max(...errors)<1e-10)
++  const time=key==='incident'?t1:2435.7349197227986
++  const g=r.hits.find(h=>h.time===time)
++  const actor=g.impulses.find(p=>p.id===who)
++  assert.ok(actor.strike)
++  const direction=key==='incident'?-1:1
++  const independent=alone(g,'outgoing',key)
++  const response=r.events.filter(e=>e.time>time)
++  const past=r.frames.at(-1)
++  const measured={key,start:r.begin/20,end:r.end/20,stream:r.digest,frames:r.frames.length,
++    steps:r.steps.length,contacts:r.hits.length,events:r.events.length,eventDigest:hash(r.events),
++    maxFootVelocityError:Math.max(...errors),isolated:r.hits.flatMap(h=>h.impulses).filter(p=>p.isolatedVerified).length,
++    spacing:[Math.min(...spacings),Math.max(...spacings)],direction,actor,observation:view(r,g.tick),
++    incoming:g.incident,outgoing:g.outgoing,infieldX:direction*g.outgoing.velocity.x,
++    free:{event:independent.event,time:independent.time,ball:independent.ball},response,
++    atEnd:{score:past.score,ball:past.ball,control:past.control}}
++  if(key==='incident'){
++    assert.equal(r.digest,load(out+'/incident.json').digest)
++    assert.equal(response[0].time,t2)
++    assert.equal(response[1].time,goal)
++    assert.equal(response[1].team,1)
++    assert.equal(response[1].player,who)
++    assert.equal(response[1].position.x,pitch.length/2+RADIUS)
++    assert.ok(Math.abs(response[1].position.y)+RADIUS<=pitch.goalWidth/2)
++    assert.equal(r.steps.filter(q=>q.collisions.length).length,0)
++    const earlier=load(out+'/earlier.json')
++    const post=earlier.standalone.filter(p=>p.start>=3152.744076513407)
++    assert.equal(post.length,24)
++    assert.ok(post.every(q=>q.kind==='goal'))
++    assert.ok(earlier.flight.maxEnergyGain<=0)
++    const sight=load(out+'/sight.json')
++    const press=load(out+'/pressure.json')
++    assert.ok(press.results[0].identicalSteps && press.results[2].identicalSteps)
++    assert.equal(press.results[1].contacts,0)
++    assert.ok(sight.results.slice(0,3).every(q=>q.sameSteps&&q.sameEvents))
++    assert.equal(sight.results[3].new.action,'hold')
++    const turn=load(out+'/turn.json')
++    const missed=run({kind:'miss',tick:63120,id:'ball'})
++    const braked=run({kind:'target',tick:63120,value:self=>({x:self.x,y:self.y})})
++    assert.equal(hash(missed.events),sight.results[3].allEvents)
++    assert.equal(hash(braked.events),turn.results[1].allEvents)
++    assert.notEqual(hash(missed.events),hash(braked.events))
++    const facts=rows=>rows.map(({action,...physical})=>physical)
++    assert.deepEqual(facts(missed.events),facts(braked.events))
++    const labels=missed.events.flatMap((e,i)=>e.action===braked.events[i].action?[]:
++      [{time:e.time,missed:e.action,braked:braked.events[i].action}])
++    assert.equal(labels.length,1)
++    assert.equal(labels[0].missed,'hold')
++    assert.equal(labels[0].braked,'chase')
++    const physical=r=>r.hits.map(h=>({step:h.step,time:h.time,incident:h.incident,
++      outgoing:h.outgoing,tools:h.impulses.map(p=>[p.id,p.foot,p.normal,p.boot])}))
++    assert.deepEqual(physical(missed),physical(braked))
++    measured.credit={labels,samePhysicalHash:hash(physical(missed)),sameEventFacts:hash(facts(missed.events))}
++    assert.equal(turn.results[0].identicalPriorImpulses,25)
++    assert.equal(turn.baseline.body.x,turn.results[0].details.body.x)
++    assert.equal(turn.baseline.body.y,turn.results[0].details.body.y)
++    assert.ok(turn.results.every(q=>q.exit.team===1))
++    assert.ok(turn.results[0].first[0].time>goal)
++    assert.equal(load(out+'/requests.json').change.exit.team,1)
++  }
++  result[key]=measured
++  console.log(JSON.stringify({key,frames:r.frames.length,checks:errors.length,velError:measured.maxFootVelocityError,
++    spacing:measured.spacing,request:actor.command,foot:actor.foot,v:g.outgoing.velocity,
++    free:measured.free,next:response.slice(0,2),last:measured.atEnd}))
++}
++save('validation',result)

@@ -1,0 +1,90 @@
+[
+ {
+  "round": 1,
+  "hypothesis": "Twenty arrivals might be all of the advanced teammate contacts or already put attackers close to goal.",
+  "change": "Independently follow each open strike to the first physical player group. Split the start and end zones, orient by period, check the 4 s window, and inspect the next action.",
+  "command": "sh source/run.sh audit index",
+  "inputs": "9898104 111D. Read the sealed events, factors, coach changes, territory reference, fixture and source.",
+  "measured": "10023 events, 6804 impulses. 1063 pass strikes, 1040 in open play. 20/745 midfield attempts entered the final third, 13 home and 7 away. All 20 first contacts lay outside 20 m. Another 62 arrived from inside the third. The recipient supplied the next control or strike within four seconds in 19, an opponent in 1. Away nevertheless had 18 open box strikes, including 14 carries, 3 passes and 1 chase. A +2 tick sham accepts 0/6804. The first setup rejected Node 26 before replay. The installed pinned Node 24.13.0 passed.",
+  "feedback": "The first contact measure misses recycling, and its distance at entry does not establish how close the next actions got. Existing event labels cannot expose rejected options.",
+  "decision": "Retain this provisional classification pending full frame parity. Do not infer intent from a strike.",
+  "next": "Compare the exact reciprocal settings fixture and physical opportunities. Inspect new kick rankings and commands in the original play."
+ }
+ ,{
+  "round": 2,
+  "hypothesis": "The volumes of passes or initial midfield entries alone explain the absence of shots.",
+  "change": "Audit the paired fixture after exchanging directness on both sides, verifying both 22-player starts. Test a sham clock and separate the distances of the actual later contacts.",
+  "command": "sh source/run.sh audit comparison",
+  "inputs": "9898104 111 versus 111D with only home/away directness reversed, coach responses still active.",
+  "measured": "1064 versus 1063 pass strikes, both with 1040 open. Entry counts 31 versus 20. Neither game has an entry first touched within 20 m, yet 111 has 140 versus 23 later or other live attacking contacts within 20 m, 65 versus 18 box strikes and 11 versus 0 shots. None of 7176 comparison times match the two-tick sham. The two kickoff geometries agree and reversing directness restores the entire fixture.",
+  "feedback": "Both sides change and game histories diverge. Many shots may come from a different route. The event data alone cannot distinguish a losing shot option from a failed approach.",
+  "decision": "Measure private rankings and execution, conditional on exact stream reproduction. Keep pass volume and first-contact distance as failed sole explanations.",
+  "next": "Instrument the selected games without writing to simulation state. Test the two directness settings arithmetically on identical recorded options, without playing the counterfactual."
+ }
+ ,{
+  "round": 3,
+  "hypothesis": "Players did request shots but the boot repeatedly failed to connect.",
+  "change": "Tap actual option scoring, fresh commitment, powered request and physical event separately. Keep the terminal samples out of playable decisions and compare exact output digests.",
+  "command": "sh source/run.sh replay index",
+  "inputs": "The exact corrected 9898104 111D fixture and all 108001 sealed frames.",
+  "measured": "Full parity. 7895 new kick choices, 7863 scored a shot. Two won, a dead-ball hold at 34155 and a live approach at 71471. Zero positive shot commands, zero shot impacts. Only 24 live choices within 20 m, 21 shot evaluations, 18 carries and 6 passes. All 24 had a real opponent within 3 m. 59 strikes occurred under other labels with no current swing request. Repricing the same options changed 788 winners and no shot selections.",
+  "feedback": "The hypothesis of misses under shot power fails. The live plan changed just six ticks later. A positive shot chain in the other match must verify that the observer can actually detect kicks.",
+  "decision": "Trace the live reassessment against the movement and expiry gates. Keep the other choice distinct from open play.",
+  "next": "Try the same observer against the matched game with recorded releases, quantify passive touches and failed commands, then test which passages followed the counted entries."
+ }
+ ,{
+  "round": 4,
+  "hypothesis": "An observer blind to releases or pressure alone could generate the apparent zero.",
+  "change": "Challenge the unmodified probe against the paired full game with actual released shots.",
+  "command": "sh source/run.sh replay comparison",
+  "inputs": "9898104 111. Identical formation and roster, exchanged pre-match directness, live coaches.",
+  "measured": "Full parity. 7756/7767 live decisions scored a shot, 35 chose it, 23 commanded (105 ticks), 11 struck. Of 173 decisions within 20 m, 166 still had an opponent within 3 m. There were 33 choices within 15 m versus zero in 111D. Nine releases originated from those 33. First release tied choice 14623 to tick 14629, substep 0, fraction 0.804003. Twelve powered plans did not yield a shot strike and twelve live choices did not command. The reciprocal repricing removed one shot choice in 111.",
+  "feedback": "The positive control resolves the zero-command question. Counting any nearby opponent as an automatic veto fails. The direct scalar can alter pass rankings and occasionally displace a shot, but cannot explain this gap by repricing the index views alone.",
+  "decision": "Use actual approach, contact and alternative-ranking evidence separately. Do not recommend a lower shooting threshold or a boot change.",
+  "next": "Audit the observed six-tick change, check all stages independently, trace the counted entries to the next opposing contact, then freeze before looking at the named repeat."
+ }
+ ,{
+  "round": 5,
+  "hypothesis": "The named entries became close opportunities before the next defender touch, or the original selection tick is interchangeable with the active kick tick.",
+  "change": "Recompute each active ranking and join the compressed decision rows to the sealed events in Python. Follow entries only up to the next opposing contact, stoppage or fresh entry.",
+  "command": "sh source/run.sh check index and sh source/run.sh check comparison as separate jobs",
+  "inputs": "Both 9898104 choice streams and the corresponding full ordered events.",
+  "measured": "All 15821 rows verified. 0/20 versus 1/31 strict entry windows reached a fresh choice within 20 m. Neither produced a shot before this cut. Substituting chosenAt for decisionTick missed 8 of 11 comparison releases. The index live choice lasted six ticks. Fresh ball motion was 0.728049 m with no intervening impulse, above 0.70 before the minimum seven-tick expiry. Seven of 21 shot evaluations within 20 m led before lane risk but lost to carries. All 11 comparison releases began with a defender within 3 m.",
+  "feedback": "A single deflection can end this narrow window without winning possession. Count a second, looser boundary and inspect lateral position before treating distance as opportunity quality.",
+  "decision": "Keep first touch and control boundaries separate. A close defender alone cannot rule out a successful release.",
+  "next": "Test a second end rule, lateral separation at the regulation goal-area width, and fixed-option pass repricing. Freeze before testing the repeat."
+ }
+ ,{
+  "round": 6,
+  "hypothesis": "Ending at every deflection hides chances, or directness simply displaces the missing shots when the identical options are compared.",
+  "change": "Let deflections pass until the next opposing control or strike. Separate the lateral width of the goal area within 20 m, and check the frozen option set with swapped direct values.",
+  "command": "sh source/run.sh check sensitivity index and sh source/run.sh check sensitivity comparison",
+  "inputs": "Same saved choice rows from 9898104 only. No new simulation.",
+  "measured": "Neither window definition links a shot to those 20 or 31 midfield entries. Twenty-four close index choices occupy two 4 s gap clusters, only 3 at |y| <=9.16 m versus 101 of 173 in the comparison. All 35 comparison live shot selections start in that lateral band. Repricing the index altered 576 live action types (295 carry to pass, 281 pass to carry), zero shot winners. One 111 shot switched to pass, at tick 93968.",
+  "feedback": "A clean entry is too weak a proxy for access to central shooting space. A small lateral sample and correlated repeated choices cannot establish a universal conversion rule.",
+  "decision": "Retain scarcity of central evaluations plus a lost approach as the index mechanism. Do not turn any descriptive cut into a controller rule.",
+  "next": "Challenge the no-command, central access and repricing claims separately on the previously selected repeat."
+ }
+ ,{
+  "round": 7,
+  "hypothesis": "Kickoff arrays can be directly compared from raw JS to the serialized sealed manifest, including the opposite kickoff.",
+  "change": "Challenge the frozen observer against the designated repeat and reproduce its failed equality check without running a game.",
+  "command": "sh source/run.sh audit repeat, sh source/run.sh replay repeat (rejected), sh recovery/retry.sh roundtrip",
+  "inputs": "9898107 111D. The freeze preceded inspection. Full replay diagnostics were still in memory at failure and the failed run exported no trace or choice file.",
+  "measured": "The strict assertion in source/probe.mjs line 248 failed before the digest checks. The observed diff is -0 versus 0 for y of away-9 at tick 0 and home-9 at 54000. The two regenerated formations reproduce both differences and no others. JSON serialization of the actual starts exactly matches the recorded starts. Replacing zero with either Number.EPSILON or Number.MIN_VALUE still fails. The rejected replay consumed 33.830653 CPU seconds.",
+  "feedback": "The sealed file stores JSON. A matching engine can generate a negative zero that this format cannot preserve. The failed comparison is evidence about the observer, not the game.",
+  "decision": "Keep the original source, failed record and freeze. Apply only serialization.diff to the observer argument after the game. The lead authorized exactly one additional admitted attempt with the same total cap. The original strict comparison between the live kickoff and formation remains in place. No numeric tolerance or gameplay change.",
+  "next": "Use the guarded recovery of the same 9898107 fixture, then demand every original parity gate and challenge the predictions without revisions."
+ }
+ ,{
+  "round": 8,
+  "hypothesis": "The separate repeat also rarely reaches central shooting space, chooses at most one live shot, and never commands a shot.",
+  "change": "Read the previously selected second 111D fixture through the same frozen diagnostic with only the documented postmatch start serialization.",
+  "command": "sh recovery/retry.sh repeat, sh source/run.sh check repeat and sh source/run.sh check sensitivity repeat",
+  "inputs": "9898107 111D only. Original source, 108001-frame digest, paths, kickoffs, events, coaches, final and score all matched.",
+  "measured": "7703 of 7722 live choices scored a shot. One won, at tick 45815. Its player chased for four ticks then pressed at 45819, without a swing. All 22 clean entries yielded zero shots before both end rules. Fixed-view repricing gained and lost zero shot winners. Within 20 m, 15 m and the central width the counts were 32, 1 and 11, below the 111 counts of 173, 33 and 101 but above all three stricter 111D predictions (24, 0, 3).",
+  "feedback": "The broad scarcity and zero-command findings repeated. The more stringent scarcity prediction failed on every cut. The interruption was different. A single movement threshold cannot explain both games.",
+  "decision": "Keep the original result local. Do not treat the two selected cases as a prevalence estimate or a reason for a shooting bonus.",
+  "next": "Cross-check the first approach geometry, publish no gameplay changes and recommend following the origin of central opportunities in the existing traces."
+ }
+]

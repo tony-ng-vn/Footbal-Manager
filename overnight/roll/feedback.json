@@ -1,0 +1,101 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "A surviving velocity changes the winner without moving the ball's predicted resting point.",
+    "change": "Use the recorded stopped-speed-only override and its inverse on unchanged private inputs, then check directly against the original roll, intercept and arrival.",
+    "command": "node --single-threaded receipts/race-why.mjs; node --single-threaded research/phase1/roll/witness.mjs receipts stock",
+    "inputs": "Five views of one development event, 9877005 with plans exchanged, home-10 at tick 107. Original source fa0d8af. Synthetic 0.21 and -0.23 m/s from rest coordinates.",
+    "outcome": "The replay matched all 15 rows. The original 8.904749838818105e-17 m/s y component accompanied a 1.5281250000000002 s tie. Zeroed late velocity made home-7 earlier by 0.00279275346433705 s with unchanged coordinates. All four nudged cases already agreed with direct arrival. Injecting the witness residual restored five ties. Synthetic stock returned 1.078125 s twice instead of 1.07745 and 1.0779388888888888 s. See stock.json, race-reference.txt, red.txt.",
+    "feedback": "A reverse residual is possible too. The -0.23 m/s half-speed is -0.11499999999999998, so demanding exact division by two before the stop would mistake ordinary rounding for this bug.",
+    "decision": "Keep the original travel calculation and require forward motion at halfway in the lean test.",
+    "next": "Check the small source change against both signs, adjacent times, slow motion, and the unmodified extracted private records."
+  },
+  {
+    "round": 2,
+    "hypothesis": "The endpoint, rather than a speed threshold, can select rest without shifting the rest coordinates.",
+    "change": "Apply the t === stop check only to velocity after computing the original travel. Challenge the source fix against the two signs, adjacent times, an oblique track and a hidden track.",
+    "command": "node --single-threaded research/phase1/roll/witness.mjs receipts fixed and boundaries.mjs; serial full-player, small-player and small-gaze tests.",
+    "inputs": "Five original views, plus 6020 synthetic vectors and their opposites, 7 times per vector, including adjacent representable times and magnitudes down to 1e-90. Two position-derived memory tracks.",
+    "outcome": "21 tests passed. All five late estimates matched direct arrival. Of 42140 queries, no changed pre-stop velocities, no changed positions or surviving motion at or after the stop. Stock left forward motion 293 times and reversed 286 times. Changing the distance fraction too would move 286 positions. Half-step recomposition stopped throughout, with maximum position gap 7.33e-15 m. The first memory assertion failed because .21/20 times 20 is .20999999999999996. Retained as negative; from two observations 250 ms apart, a stale 2.33e-17 disappeared at ages .15 and .85 with unchanged memory expiry, hidden-input and return behavior.",
+    "feedback": "At the time immediately before the computed stop 687 inputs were already zero in both versions. The old product can round to the input speed. Changing those would broaden the intervention.",
+    "decision": "Keep that separate pre-existing limitation visible. Preserve all original pre-stop outputs for the requested velocity-only test.",
+    "next": "Test one third and other offsets in chained forecasts, arrival on either side of the sampling boundary, near and far races, and reassignment without any true-ball change."
+  },
+  {
+    "round": 3,
+    "hypothesis": "Only timed late arrivals change and both unnecessary pursuit and unnecessary yielding are possible.",
+    "change": "Hold private inputs and runners fixed, pair original and changed pursuit, then feed real brains the same observations under identity and sign changes. Split the horizon unevenly.",
+    "command": "node --single-threaded research/phase1/roll/races.mjs",
+    "inputs": "10827 timed and 10827 untimed races, three axes, 401 magnitudes, nine gaps. Sixteen paired personal decisions. 7218 split horizons. Six independently ordered contact probes.",
+    "outcome": "219 timed estimates became earlier by up to 3.646 ms and all changed values equaled direct arrival. No untimed times, exit decisions or meeting coordinates changed. When one contender was 2 mm nearer, either chasing or yielding could change according to identifier order. An arrival at 148.33 ms still returned 150 ms in both sources. 1832 of 7218 composed horizons retained motion (stock 2489) because the second horizon was short of the recomputed stop. Every call at its own stop succeeded. See races.json.",
+    "feedback": "The nominally equal distances used a rounded square root. They are not a reliable exact tie control. The first squeeze compared independent private times, not actual measured offsets from impact.",
+    "decision": "Keep the correction at one call's stop. Do not change sampling, physical contacts or tie authority.",
+    "next": "Add an exact mirror tie, measure the actual sweep offset relative to the private horizon and intervene only in Home 10's pursuit at tick 107 in the recorded match."
+  },
+  {
+    "round": 4,
+    "hypothesis": "Correcting the observer's estimate of just one teammate can account for the whole causal switch. Unchanged arithmetic and real equal races should stay equal.",
+    "change": "In the exact reconstructed development match, switch only the private forecast used for one runner at tick 107. Compare self-only, mate-only, all actual private race calls, sensor-only, pass-through, full correction and inverse tests. Extend the independent physical and tie controls.",
+    "command": "node --single-threaded research/phase1/roll/replay.mjs receipts line/decision.patch zero and nudges; races.mjs (revised).",
+    "inputs": "9877005, plans exchanged, exact external line patch; original plus four displacements. Four mirror ties and eighteen physical sweeps each repeated with swapped roster order.",
+    "outcome": "All five 270-frame original hashes and private snapshots reproduced. The unmodified code and pass-through, sensor-only and self-only arms shared 8ad3caf5. One returned speed changed for home-7 in home-10's forecast. Mate-only, all race calls at that observer, its repeat and the whole corrected match shared b7df7453. Home-10 alone first changed at tick 107 by 3.7099390214804338 m. The next strike still belonged to away-6 at 5.8025862862706346 s. The second went from home-10 at 7.526760062923533 s to away-6 at 8.018360826522294 s after separation. The nudged inputs were already correct. Reinserting the residual reversed every decision. All exact mirror ties retained priority. All 18 physical sweeps retained their order on roster permutation. See replay-zero.json, replay-nudges.json and races-final.json.",
+    "feedback": "The initial combined historical job reached its 22 s lease without a completion record. The two smaller replays measured 1.54 and 2.13 CPU s. The first attempt is conservatively charged at 22 s. The second changed contact says nothing about whether the press helped.",
+    "decision": "Accept the numerical diagnosis for this development event. Keep this seed and the other owner's support patch outside the independent study.",
+    "next": "Run the measurement harness on development starts only, then freeze a cost-bounded paired original 11v11 challenge, including lost and gained responses and clean hash controls."
+  },
+  {
+    "round": 5,
+    "hypothesis": "An observer-level probe will locate the same rank reversal without treating subsequent motion as independent evidence.",
+    "change": "Pair two actual match generators, recording only the comparisons the real brain makes. Check the incoming estimates and distinguish changed inferred memory. Stop paired causal counting at the first different motor request.",
+    "command": "node --single-threaded research/phase1/roll/survey.mjs pilot 0 1 13.45 line/decision.patch and pilot 0 4 12",
+    "inputs": "Development controls only. Original 83167 and 2201 under four settings. External line snapshot only for the positive control at 9877005.",
+    "outcome": "The first pilot stopped on a missing optional historical before callback. Added a read-only no-op to that diagnostic. It then reproduced both historical complete hashes, 107 as the first altered request, 108 as the first changed body and 151 as the first changed ball. In 108 comparable frames, 46 changed pursuit times across 32 views and two contact intervals led to one switched rank and one goal-side wait lost. In four other development pairs there were memory changes and no changed requests. They took 1.522 CPU seconds total including startup.",
+    "feedback": "An observer can be sampled repeatedly after a single touch. A missed or extra response needs an independent comparison for both late runners, and waiting after separation is descriptive.",
+    "decision": "Count contact intervals and player-intervals as well as calls. Separately compare the two memory paths, only test direct priority for pairs known to be late, and report lost or gained waits in a separate post-split field.",
+    "next": "Freeze the source and sample before observing fresh data. Verify native replay hashes and repeated diagnostics on preselected groups and any split."
+  },
+  {
+    "round": 6,
+    "hypothesis": "After freezing, natural endpoint residue may distort late priority and isolated reactions even with the original unpatched tactical rules.",
+    "change": "Switch only the frozen velocity scale in two lockstep match generators. Test the original fixture, then reversed ends, exchanged plans and changed in-play roles separately.",
+    "command": "survey.mjs base {0,18,36,54} 18 12; survey.mjs {flip,swap,role} 0 8 12; report.mjs fresh/*.jsonl; clean.mjs {stock,fixed} control fresh/*.jsonl and repeat first full diagnostic",
+    "inputs": "72 distinct reference starts assigned in STUDY.md plus 24 matched controls on the first eight. 12 seconds each. No line patch. Seed 9896000 repeated without instrumentation, then with an observer on both sources for all four configurations.",
+    "outcome": "Among 296559 primary decisions reaching a private race, pursuit time changed on 11555 views across 459 distinct contact or restart periods. The 15423 adjusted terms all became exact late arrival estimates. A separate 383 hidden estimates changed, with timing consequences in 275 views. Four ties resolved, three comparisons against 29792 late duels stopped yielding to a slower teammate and no new mismatch appeared. All 72 primary streams and all 24 controls matched exactly. One role control changed a comparison. Zero changed requests, waits or ordered contacts. All 16 clean control runs and the repeated instrumented row matched. See summary.json, clean-stock.json, clean-fixed.json, repeat.jsonl and freeze-check.txt.",
+    "feedback": "A different first winning competitor did not change any request. This needs a direct explanation. Twelve seconds may also be too short to see an unusual live reaction.",
+    "decision": "Retain the source correction on arithmetic grounds alone. Keep the finite zero-change result visible and do not pool any later challenge with it.",
+    "next": "Re-extract all four changed comparisons and test whether a subsequent competitor masked the change. Separately challenge the same source in a small predeclared longer sample if budget allows."
+  },
+  {
+    "round": 7,
+    "hypothesis": "A changed pairwise winner can be masked when another stronger contender is later in the real search order.",
+    "change": "Re-extract each rank reversal using the actual checked contender list for each arm, retaining the complete input and output hashes.",
+    "command": "node --single-threaded research/phase1/roll/explain.mjs fresh/*.jsonl",
+    "inputs": "All three affected primary starts plus one role control. No opening was changed or dropped.",
+    "outcome": "All four paired replays matched the frozen stream hashes. The original comparisons ended on a tie with a lexically earlier teammate. The corrected searches continued until number 6 had a genuinely earlier estimated time in all four. All requests and next contacts were identical. On 9896192 at tick 136, away-9 originally tied away-11 at 1.6640625 s. At 1.660814 s against 1.660998 s, away-9 then yielded to away-6 at 1.342683 s. See comparisons.json.",
+    "feedback": "Correcting a private comparison can be invisible on the pitch. The witness involved a race without that masking effect.",
+    "decision": "Keep the 96 matched outcomes closed and count all four changes as comparisons only.",
+    "next": "Run the longer, separately declared sample under the same frozen code."
+  },
+  {
+    "round": 8,
+    "hypothesis": "A longer observation can reveal a direct request switch on the unchanged original fixture.",
+    "change": "Keep the source and instrumentation frozen and extend the observation window to 36 seconds on a fresh, unpooled set.",
+    "command": "survey.mjs base 72 4 36 and base 76 4 36; clean.mjs stock changed and fixed changed over long-*.jsonl",
+    "inputs": "Eight reserved fresh reference starts, indices 72 through 79. No injections or line change. The first batch charged 3.034 seconds and the second 2.799.",
+    "outcome": "Seven complete replays remained equal. In 9896823 at 25.65 s, home-7's private time tied home-8 at 0.740625 s in the original. The corrected 0.7396415453790828 and 0.7363815898295137 s produced a press-to-cover change of 5.0478566009588155 m and two self-selected contenders became one. The player states first diverged at tick 514 and the ball at tick 545. The next contact remained away-3 at 25.886688682720617 s, with the first order difference at the fifth contact. Both native hashes 7e8aeb2b and 61451761 reproduced with and without an observer.",
+    "feedback": "This event lies outside the 12 s primary window. Whole-source comparison still permits changes to other observers and earlier decisions that have no immediate visible consequence.",
+    "decision": "Treat this as an independent positive witness and retain the seven unchanged matched openings. Avoid pooling, match-quality, or realism claims.",
+    "next": "Use the common private reading to change at most one stopped velocity for one runner, then repeat with that change disabled and with only the observer's own estimate changed."
+  },
+  {
+    "round": 9,
+    "hypothesis": "One late velocity return in Home 7's estimate of Home 8 is enough to reproduce the fresh game divergence.",
+    "change": "Change at most one returned velocity in the original 36 s match. Test a pass-through and the observer's own estimate separately. Keep the actual private observation, horizontal coordinates and all other roll calls unchanged.",
+    "command": "node --single-threaded research/phase1/roll/one.mjs long-72.jsonl long-76.jsonl",
+    "inputs": "All eight longer rows for totals and the uniquely changed opening 9896823 for three additional reseeded replays. The first scheduled attempt had too little lease left after queueing and launched no experiment.",
+    "outcome": "All three matched their predicted complete hashes. The one change was at t=0.15 s after a private stopping time of 0.008642362359574699 s, replacing (2.166177040728427e-18,-1.8956139819658234e-18) m/s with zero. The comparison used private input 2f29c3260a0140e5936fecd9143a105e35cee160c4ef1fb389b5c1e1a5959272. Mate-only gave the corrected 61451761 stream. Pass-through and self-only retained 7e8aeb2b. Home 8 still pressed. The first two contacts, including times, remained equal. The third contact time and fifth player changed after paths had split. See one.json.",
+    "feedback": "The natural witness is independent of both the tactical patch and the earlier position nudge. Counts are small and the independent longer group followed an initially negative outcome.",
+    "decision": "Recommend a minimal endpoint correction for independent full-match integration review. No controller or physical changes and no claim about winning football.",
+    "next": "Verify the packaged source, checksums, feedback and dry runs, then hand off to the integration owner."
+  }
+]

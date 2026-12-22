@@ -1,0 +1,189 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "The 130 m/s^2 screen may reflect one authored action at one measurement scale.",
+    "change": "Reproduce the exact stationary and moving one-step forward braking clocks before comparisons.",
+    "command": "node --single-threaded research/phase1/feet/source-motion/lab.mjs baseline",
+    "inputs": "Both sides, 120 Hz, nominal age 0.55 s through 0.90 s. Asset preparation used offline inspect on 10_01. See baseline.json and input-a1.log.",
+    "outcome": "Both stationary toes already reached 132.480 m/s^2 at centre 66, end 67. Low horizontal speed 8.885 m/s, full 3D speed 9.111 m/s. The moving peaks were 158.053 and 159.420 m/s^2 at centre 99, end 100. Both reference strikes were at 0.762744871 s. The original BVH reader reproduced 5.587 and 11.161 leg lengths per second at the two ankles over 50 ms.",
+    "feedback": "The authored clip fails a strict interpretation of its own rounded warning. The moving peak is later than the contact and occurs inside the return.",
+    "decision": "Use the screen for comparison only. No retiming or change to play.",
+    "next": "Change the velocity chord length, holding derivative centre, trajectory and exit window fixed. Include ordinary running and the original blend."
+  },
+  {
+    "round": 1,
+    "hypothesis": "If an exit warning has meaning independent of sampling, the relative order of the two returns should persist across comparable time scales.",
+    "change": "Use adjacent nonoverlapping chords of 1, 3, 6 and 12 physics steps on the same 120 Hz centre knots. Keep a second fully post-event window.",
+    "command": "node --single-threaded research/phase1/feet/source-motion/lab.mjs clock",
+    "inputs": "Right and left ankle, forefoot and heel on stationary Kick, moving-root Kick, ordinary stride, plant and quintic. See clock.json and metrics-green.txt.",
+    "outcome": "Right toe exit braking at 8.33/25/50/100 ms is 132.48/90.56/72.50/55.38 stationary, 141.46/90.73/59.40/38.81 on stride and 158.05/135.81/112.52/85.65 on quintic. Plant is 185.77/148.66/115.77/83.35. Quintic wins at three scales and loses at 100 ms. At 8.33 ms the stationary maximum drops to 105.12 if both velocity chords must be post-event. Moving peak speed remains identical between the two returns at all scales. No gameplay gain or loss.",
+    "feedback": "Even stride crosses the original figure. A wider estimate filters a real short event as well as noise. The relative order reverses at 100 ms. A scale change alone is no correction.",
+    "decision": "Keep 130 as a labelled historical comparator. Retain all time scales, separate approach from return and use a shared ankle joint for capture comparisons.",
+    "next": "Fit the same four anonymised development actions through the existing research body and final reduced rig, checking side, timing, clipping, lever and approach."
+  },
+  {
+    "round": 2,
+    "hypothesis": "The 120 Hz reference could be an artefact of fitting, an unmatched toe proxy or a different approach speed.",
+    "change": "Hold event centre and axis per trial and compare the same world ankle joint on the BVH, research kinematic fit and reduced game skeleton. Keep the end site, lever and actual game toe separate.",
+    "command": "node import.mjs CACHE 10_01 10_02 10_03 10_05, python -B fit.py CACHE IDS, then node captures.mjs CACHE IDS. Use paths in HANDOFF.md.",
+    "inputs": "Four repeated actions by subject A, excluded 30 startup frames, no outcome or toe speed in the stance-crossing detector. Fit each with existing retarget and pack in scratch only. See a-dev.json.",
+    "outcome": "All four geometric drives are right sided, at original samples 599, 353, 139 and 302. All four game reductions independently agree in side within one sample. The existing 10_01 packed clip was reproduced byte exactly. Scaled approach speeds 2.02 to 3.13 m/s. BVH ankle peak braking at 8.33 ms ranged 293.7-1106.5 and at 50 ms 79.5-95.9 m/s^2. Reduced ankles ranged 291.0-1106.8 and 80.0-96.2. All four clip fits reached the 20 rad/s hinge slew guard at some point. The largest spike preceded the final game reduction. No simulated motions changed.",
+    "feedback": "The short-scale readings are far above the historical warning. At longer scales the moving reference ankle can brake harder than every A development kick. Neither the BVH end site nor the static authored action can substitute for a matched moving ankle.",
+    "decision": "Keep all traces, including the largest spike. Do not call a speed peak a real ball impulse or pool repeated actions across subjects.",
+    "next": "Check the source spike, the direct authoring filter and clipping, then split frozen moving braking into root, fitted swing, stride, blend and anchor terms."
+  },
+  {
+    "round": 3,
+    "hypothesis": "Independent reconstruction of the converted BVH should remove a one-frame spike if the loader or animation mixer introduced it.",
+    "change": "Read the original leg-channel hierarchy in double precision at the actual source keys, using the reverse order of the supplied axes. Keep the same ankle, swing direction and time knots.",
+    "command": "node --single-threaded research/phase1/feet/source-motion/spikes.mjs CACHE 10_01 10_02 10_03 10_05",
+    "inputs": "Subject A development actions. Raw leg and opposite ankle, segments, and direction-tilt controls. See spikes-a.json.",
+    "outcome": "Maximum channel-to-mixer ankle error across four repeats was 0.000142 mm. All four native peaks survived within rounding. On 10_01 the peak is at source frame 609, ten samples after the geometric drive. The forward velocity jumps from 8.10 to -1.13 m/s and the opposite ankle simultaneously brakes at 1145.79 m/s^2. The closest two-neighbour midpoint error is 55.34 mm. A same-centred [1,4,6,4,1]/16 diagnostic reduced the ankle peaks from 294-1107 to 143-151 m/s^2 at one step. No movement or ball was changed.",
+    "feedback": "The recorded converted keys already carry the short spikes. Calling the native maximum the force of a ball impact would be unsupported. A common movement affects both feet after the candidate crossing.",
+    "decision": "Inspect the shared root rotation contribution and projected leg motion independently. Retain the native value as well as filtered scales.",
+    "next": "Hold the parent rotation locally for an attribution calculation only. Check whether the largest left and right ankle changes share a root cause."
+  },
+  {
+    "round": 4,
+    "hypothesis": "A large shared root change may dominate a source peak attributed to the swinging foot.",
+    "change": "At the same three original samples freeze only parent orientation, then isolate the orientation term at a fixed local pose. Retain translation and the joint interaction residual so the terms sum exactly.",
+    "command": "node --single-threaded research/phase1/feet/source-motion/spikes.mjs CACHE 10_01 10_02 10_03 10_05",
+    "inputs": "The same four A repeats and the earlier peak on each, including the opposite ankle. See root-a.json.",
+    "outcome": "The largest spike splits into +240.32 translation, +759.35 rotation, +97.73 leg motion and +9.13 coupling m/s^2. The opposite foot at that sample has +240.32, +806.25, +99.75 and -0.53. All four repeats show larger contributions from root translation plus rotation than from local leg motion. Simultaneous two-ankle differences are -39.26, -81.69, +93.76 and -39.73 m/s^2. This diagnosis produces no new ball outcomes.",
+    "feedback": "The BVH is already retargeted. Shared rotation makes these high native spikes unsafe as direct local braking calibration. The evidence cannot establish whether the original capture, conversion or physical motion caused those changes.",
+    "decision": "Do not normalize away the effect to claim a pass. Keep unmodified source and local readings, test the actual authoring reduction next.",
+    "next": "Read the pipeline at 10_01 frames 534-678, check the actual five-key authoring filter and endpoint clipping, and isolate the moving blend on the same axis."
+  },
+  {
+    "round": 5,
+    "hypothesis": "The high converted-key spike may survive into the authored in-place Kick and account for the moving return.",
+    "change": "Trace only the 10_01 action through its actual fixed crop, axis, horizontal root removal and symmetric authoring filter. Compare the middle ankle formula with the shipped samples. Keep research reduction separate.",
+    "command": "node --single-threaded research/phase1/feet/source-motion/authored.mjs CACHE",
+    "inputs": "Original frames 534-678, axis from 588 to 605, nominal frame 600. See authored.json. This axis differs from the automatic candidate axis.",
+    "outcome": "One-step world ankle peak 1002.81, root-relative 807.79, actual filtered capture 122.47 and shipped ankle 104.40 m/s^2. Shipped toe 132.48. At 50 ms the corresponding four ankle values were 86.34, 84.01, 78.36 and 67.52. The filter reconstruction agreed to less than 1e-6 mm and the 39 fully active ankle keys to 0.02493 mm, within half a stored position unit. Of 145 keys, pitch at the centre tap was outside its clamp on 77, twist on 16 and vertical floor active on 14. No variation of physics or scores.",
+    "feedback": "The authored filter suppresses most of the high-frequency spike. The simulation's later maximum needs a direct calculation from the moving blend. The independently reduced research fit is not the source of the shipped Kick.",
+    "decision": "Do not replace the filtered clip with an unsmoothed source. Preserve both calibration views.",
+    "next": "Account for every contribution to the actual forward peak on the original reference and all existing paired starts, keeping the physical impulses and event intervals unmodified."
+  },
+  {
+    "round": 6,
+    "hypothesis": "The largest moving spike might be a snap at one of the two return joins, or an earlier source feature, rather than acceleration inside the fade.",
+    "change": "Apply the exact discrete product rule to the frozen forward toe coordinate, reconstructing ordinary gait without its anchor and using the existing fitted sample. Separate root, weighted source, weighted gait, weight curvature, cross term and residual lock.",
+    "command": "node --single-threaded research/phase1/feet/source-motion/blend.mjs dev challenge validation fresh",
+    "inputs": "All previous 198 side-specific starts and two references. No altered physics or body. See blend.json.",
+    "outcome": "Peak at centre 99, end 100, 62.255 ms after the right impact. Of 158.053 m/s^2, root contributes 9.000, weighted swing 70.844, weighted stride 0.286, weight curvature 81.399, interaction -3.476 and lock approximately zero. The two right joins reach 102.688 and 46.703. The sources differ by 666.824 mm at 98.4% kick weight. Of 26 broader delivered strikes, 25 peak inside the fade and one after. The same paths exceed 130 in 26, 12, 2 and 0 of those strikes at 8.33, 25, 50 and 100 ms. All original events and scores match.",
+    "feedback": "The net changing-weight term is 77.923 m/s^2 at the right peak. The kick and stride are far apart. A smooth scalar fade can still generate a substantial braking pulse. It is not dominated by a release lock or an endpoint snap.",
+    "decision": "Separate the real mid-blend pulse from the unsupported global threshold. Do not revise the archived motion.",
+    "next": "In an isolated counterfactual, test whether replacing only the free fore-aft return by the minimum squared velocity-change path can reduce this pulse while preserving boundary velocities, stance, every impulse and every original miss."
+  },
+  {
+    "round": 7,
+    "hypothesis": "A return that minimises squared forward velocity changes between fixed endpoint chords can lower braking without affecting delivered hits, failed contacts or plant timing.",
+    "change": "Change only the free, root-relative ankle X from age .60 to .80 s or the last free sample before landing. Translate toe and heel equally. Keep two endpoint chords fixed. Compare the first swept landmark and exact ball on every unchanged interval. Stop on first mismatch.",
+    "command": "node --single-threaded research/phase1/feet/source-motion/return.mjs dev challenge validation fresh",
+    "inputs": "Original controls only. Both reference sides and synthetic removed and added crossings passed the seven diagnostic tests. The first full sweep intentionally asserted equality even for the separate velocity sample after the impact chord.",
+    "outcome": "The first batch stopped on a strict contact-record equality assertion. The same 7.231376 m/s forward striking chord, outgoing velocity and ball survived, but the separately logged forward velocity on the subsequent chord changed from 6.370411 to 6.178516 m/s. This was not the chord that applied the impulse. No ball data overwritten.",
+    "feedback": "The contact log includes adjacent diagnostics in addition to the achieved left and right contact derivatives. It is possible to preserve the actual impulse while changing a neighbouring sample, which matters for continuity.",
+    "decision": "Keep the proposed trajectory identical and retain this finding. Compare exact impulses, incident and outgoing balls, residual steps and one-sided contact derivatives, separately counting changed neighbouring samples and adverse continuity. No credit if any contact, miss or stance changes.",
+    "next": "Report all first discrepancies, including rejected cases and the change in adjacent samples, across every original start without reselecting the interval."
+  },
+  {
+    "round": 8,
+    "hypothesis": "If the pulse is only an avoidable cost of changing blend weights this minimum-change test should also preserve non-reference contacts, off-time cases and clean misses.",
+    "change": "Keep that same path and separate time-of-contact derivatives from adjacent chords. Check every original substep, stance and release, fixed anchors and planted boot, original driven and missed groups and matched support check. Stop the shadow comparison on first disagreement without advancing another ball.",
+    "command": "node --single-threaded research/phase1/feet/source-motion/return.mjs dev challenge validation fresh",
+    "inputs": "198 previous side-specific starts, 130 launched. 54 original misses. See return.json. No new action opened.",
+    "outcome": "The right reference toe fell from 158.05 to 141.46 m/s^2 but moved by up to 90.97 mm. Prior broader driven median toe fell from 149.02 to 127.84, with 25 of 26 peaks lower. Over all groups 18/198 earliest sweep discrepancies, including 4/70 delivered strikes and both originally clean misses at 9861819. Six other starts changed a neighbouring contact diagnostic. The 12 broader sustained successes kept their impulses and stance timing, but all 12 increased toe path RMS. Two of 36 validation deliveries worsened at 100 ms. No change to original feeds.",
+    "feedback": "At least one allowed miss gains a crossing and a useful kick can change. A lower number on the return alone is insufficient. The reference peak is now the same size as an unrelated stride peak.",
+    "decision": "Reject the new path for integration. Keep the original motion and ball records. No tuning of timing, amplitudes or thresholds.",
+    "next": "Establish which fixed-endpoint one-step warnings cannot be eliminated by any return-only solution and check whether the first altered sweeps would really apply impulse on copied states before discarding them."
+  },
+  {
+    "round": 9,
+    "hypothesis": "Even an unconstrained optimiser could fail the 130 warning if the runner already exceeds it outside the editable interval.",
+    "change": "Use the end-chord inequalities and the maximum on unaffected knots to bound the best possible forward peak. Apply the unchanged impact law to a copy at each first disputed crossing, then discard the copy.",
+    "command": "node --single-threaded research/phase1/feet/source-motion/return.mjs dev challenge validation fresh; read bounds.json",
+    "inputs": "The same 198 inputs and fixed .60-.80 s return, shortened before any lock or release. Validate bounds with uniform braking and an immutable sample and on both markers before and after.",
+    "outcome": "Right reference internal lower bound 58.13 but the unchanged toe already brakes at 141.465 m/s^2 at centre 122. Left unchanged 142.602. Of 26 broader delivered swings, 10 retain an above-130 toe knot regardless of the return shape, including 8 of 12 with sustained support. None is forced above 130 by the interior endpoint constraints alone. All 18 first alternative crossings would apply a real impulse, versus 13 original impulses at those steps. The mirrored clear miss at 9861819 would be lost at steps 115 and 116. Eight diagnostic tests passed.",
+    "feedback": "A return-only edit cannot meet the putative goal on either reference or most of the sustained subset. A lower mean on successful strikes would hide lost misses.",
+    "decision": "Reject the counterfactual and keep 130 only as a historical, marker-specific diagnostic. Freeze all comparison rules before new observations.",
+    "next": "Apply the unchanged measurement to A's unopened 10_06, then B's 11_01 separately. Challenge the blend attribution and the already rejected trajectory on 24 disjoint mirrored starts."
+  },
+  {
+    "round": 10,
+    "hypothesis": "Preserving the research root translation on shorter reduced legs may make equivalent ankle comparisons misleading even at 50 ms.",
+    "change": "Attach both relative ankle paths to precisely the same scaled BVH pelvis translation, including height, as a sensitivity check only. Repeat side detection on the leg-normalised research fit.",
+    "command": "node --single-threaded research/phase1/feet/source-motion/captures.mjs CACHE 10_01 10_02 10_03 10_05",
+    "inputs": "Four A development repeats only. Retain all previously measured world trajectories as primary. See scale-a.json and reference.json.",
+    "outcome": "The largest one-step change on the reduced ankle from root replacement is -16.11 m/s^2 on A1. At 50 ms the largest absolute difference across all four is 2.85 m/s^2. Normalised and actual research fit still identify a right-foot corridor within one step of the original. Lab approach speed on the same preceding 300 ms is 2.79245 m/s.",
+    "feedback": "Retaining the actual world translation is material at the shortest sampling interval. It does not explain a 1000 m/s^2 spike or eliminate the 50 ms difference.",
+    "decision": "Use actual world measurements with the matched-root sensitivity alongside. No changes to the selected comparison, physical model, trajectory or rejection.",
+    "next": "Freeze the analyses and repeat once on reserved A, separate B and disjoint paired simulation starts without revising any rules."
+  },
+  {
+    "round": 11,
+    "hypothesis": "The earlier short-scale peaks and right-foot corridor may persist in a previously unopened repeated action from A.",
+    "change": "Open only reserved A6 after sealing 40 input and diagnostic hashes. Use the same fit and measurements.",
+    "command": "Run import.mjs, fit.py, captures.mjs, spikes.mjs on cached 10_06 only, in that order.",
+    "inputs": "A6, 543 retained knots. No role in rule selection. See a6.json and root-a6.json.",
+    "outcome": "Right candidate 410-413 at 411, matching both fitted centres. An earlier weaker left option at 354 remains visible. Approach 2.88 m/s. World ankle brakes 508.76, 117.01, 92.16 and 69.17 m/s^2, versus 507.8, 118.9, 92.7 and 69.0 on the reduced rig. Four hinge slew limits at sample 412. The unshifted translated fit exceeds the fixed-point horizontal range. A constant 2.0165 m offset was removed on X only for scratch packing. No end window clipped. Direct channel discrepancy below 0.0002 mm.",
+    "feedback": "The new repeated action supports the short versus long scale distinction. The reduced toe exceeds 130 at 50 ms while the same reduced ankle reads 92.7. The marker matters.",
+    "decision": "Keep A6 separate. No calibration change. Do not count the weaker crossing as a second kick or claim a ball hit.",
+    "next": "Apply the exact same sealed method to B, a distinct subject that may contradict the direction or approach seen in A."
+  },
+  {
+    "round": 12,
+    "hypothesis": "A separate subject could reverse the scale or marker result even with an equally fast approach.",
+    "change": "Run the sealed analysis on B1, an independent subject already present in the repository.",
+    "command": "Run import.mjs, fit.py, captures.mjs and spikes.mjs on cached 11_01 only.",
+    "inputs": "B1 alone. 568 retained knots. See b1.json, root-b1.json and fit-b1.log.",
+    "outcome": "Right 409-413, centre 410, same two fitted centres. Weaker left option at 357. Approach 2.83 m/s. World ankle 709.03/231.58/105.94/60.61 m/s^2. The highest one-step sample is one knot before the selected centre. Reduced ankle 695.0/229.5/106.8/60.8 versus reduced tip 840.7/341.5/175.5/78.4. Direct channel discrepancy under 0.0002 mm. Six near-window slew guard hits. No clipped window. The local re-packed B1 differs in bytes from the published one despite a matching A1.",
+    "feedback": "A 50 ms ankle reading can be below the warning at the same time as a much larger forefoot reading. B differs in timing and 25 ms braking from A. An exact published-byte reproduction claim is unsafe.",
+    "decision": "Keep B separate and report the mismatch. Leave the frozen scripts unchanged.",
+    "next": "Check the exact byte discrepancy, and measure the shipped B1 reduction through the same parser to quantify whether any conclusion changes. Keep the fresh simulation verification unchanged."
+  },
+  {
+    "round": 13,
+    "hypothesis": "The packed B1 disagreement might affect the chosen side or braking values and make the comparison inapplicable to the shipped inspection rig.",
+    "change": "Read the shipped packed bytes directly, compare every int16 field and clip header, and run the sealed report on an isolated one-clip copy of the shipped pose data. Do the same on A1 as a control.",
+    "command": "node --single-threaded research/phase1/feet/source-motion/published.mjs CACHE",
+    "inputs": "A1 and B1 only. See published.json. No sealed source or input changed.",
+    "outcome": "A1 identical in 26,248 fields. B1 differs in 1 of 19,312 fields, left foot hinge 0 by 0.0001 rad at original sample 480, beyond the final measurement support sample 463. Whole-clip maximum difference below 0.005 mm on either ankle or forefoot. Both candidate and every measured field agree exactly for A1 and B1.",
+    "feedback": "One difference exists, and its origin remains undetermined. The first numeric mismatch should not be described as a difference in the actual measurements. The shipped measurement replication resolves that concern.",
+    "decision": "Keep the single mismatch and exact measurement agreement in the report. No selective replacement of the fresh fit.",
+    "next": "Run the frozen paired challenge on 9872000-9872023 and record both improved peaks and lost contacts."
+  },
+  {
+    "round": 14,
+    "hypothesis": "On 24 new mirrored starts, most driven forefoot maxima should be inside the return and should depend on the derivative scale. The rejected alternative may or may not cause another error.",
+    "change": "Apply the frozen original and shadow audits to 9872000-9872023 without tuning or selection. Recheck the sealed code and asset hashes first.",
+    "command": "shasum -a 256 -c freeze.sha256, then node --single-threaded research/phase1/feet/source-motion/return.mjs verification",
+    "inputs": "24 untouched starts, 48 side-specific paths, prior broad draw order. See verification.json.",
+    "outcome": "22 launches, 16 driven strikes, 4 driven with sustained support, 10 misses overall. All 16 driven peaks were inside the return. Peak toe braking exceeded 130 on 16/8/0/0 at 8.33/25/50/100 ms. The trial path reduced the one-step median 150.26 to 127.56. No altered impulses, misses or stance timing in these 48 starts. Two adjacent diagnostic velocities changed, ten path RMS values worsened including all four sustained deliveries. All four sustained successes have an immutable toe knot above 130. A maximum 103.92 mm position change remains.",
+    "feedback": "This is independent support for the location and measurement conclusion. No repeat of the divergent contacts in this small verification batch is a genuine favourable result for the proposed change, but it does not remove the prior failures.",
+    "decision": "Keep the unmodified runner and warning as a named diagnostic, no correction promoted. Report the counterexamples and supportive new batch together. Do not extrapolate from four paired sustained cases.",
+    "next": "Re-run sealed inputs independently, check the exact prior patch and all original evidence, and provide both ordered and standalone tested patches."
+  },
+  {
+    "round": 15,
+    "hypothesis": "B1's maximum on the first admissible knot exposes uncertainty in the timing convention. A longer chord sampled at every knot also differs from a slower observation stream.",
+    "change": "Post-verification sensitivity only. Hold the axis fixed and move the event through its original ankle corridor or the two 120 Hz knots bracketing the simulated contact. Separately retain every nth centre in all possible phases. No smoothing, fitting, tuning or motion change.",
+    "command": "node --single-threaded research/phase1/feet/source-motion/sensitivity.mjs CACHE 10_01 10_02 10_03 10_05 10_06 11_01",
+    "inputs": "See sensitivity-plan.md and sensitivity.json. Original seal and decision stand. Two new unit checks cover a one-knot feature and bad cached input.",
+    "outcome": "A's five raw ankle maxima remain unchanged across their candidate windows. B's possible one-step maximum is 250.50-709.03, and 25 ms gives 76.59-231.58 m/s^2. Both bounding contact knots preserve the lab reference peaks. On the same unchanged right toe, 25 ms chords retained every third sample give 126.88-135.81 solely depending on phase. The 50 ms right ankle can read 92.41-112.68. No actual contact changed.",
+    "feedback": "The choice of sampling phase alone can cross 130. In B the exact window matters even at the original rate. No justification for selecting a friendlier phase or treating the number as a physical bound.",
+    "decision": "Preserve the 120 Hz centre comparisons with the 4 separate chord widths and the uncertainty diagnostic. Neither the motion correction nor a hard gate qualifies.",
+    "next": "Check all saved code, fresh regeneration and both patch application paths and leave the practical next test in the handoff."
+  },
+  {
+    "round": 16,
+    "hypothesis": "A deterministic offline repeat and patch reconstruction must reproduce the measurements without modifying any original evidence.",
+    "change": "Verification only. Reconstruct marker and fit caches under a new private directory using read-only links to the same six verified BVHs. Regenerate both cohorts and all comparison reports, verify 594 earlier arm traces, run serial tests and reconstruct three equivalent patch sequences.",
+    "command": "Run repeat.py capture and runner, original follow-through verify.mjs, single-threaded node --test --test-isolation=none --test-concurrency=1, precheck.py and package.py as documented in HANDOFF.md.",
+    "inputs": "Forty sealed digests, 91 protected prior files, all 6 actions and 246 simulated paths. No additional seed or input.",
+    "outcome": "38 tests passed. All marker exports, local fits, packed clips, sealed reports, scalar tables and the later sensitivity check were byte-identical on rerun. All 594 earlier control or candidate replays matched. The full and both layered patch paths reconstructed 27 files exactly and kept the original patch intact. The four new sustained successes were the two mirrored pairs 9872013 and 9872023. The B1 one-unit difference against the stored inspection clip remains disclosed.",
+    "feedback": "The replicated results and negative controls support the diagnostic. The material-support scarcity and shadow path's changed contacts block adoption.",
+    "decision": "Keep the original runner and files untouched. No gameplay or force-law recommendation follows from the scale alone.",
+    "next": "Test a phase-matched ordinary stride return against the same first-discrepancy and material-stance checks with new disjoint paired starts and the known lost misses retained."
+  }
+]

@@ -1,0 +1,284 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "The supplied tests distinguish the original behavior from the seven-file candidate.",
+    "singleChange": "Run the same three test files with original imports and then with the frozen imports, under the same Node 26.15.0 runtime.",
+    "command": "bash \"$A/test.sh\" red, then joint, under meter.py and the shared limiter",
+    "inputs": "protocol.md, preflight.log, mentions.txt, extract.json. Private Git index, 155 files in each export, exactly seven matched before/after changes. Only range declarations and a settings rejection test refer to the reserve.",
+    "outcome": {
+      "stock": {
+        "passed": 30,
+        "failed": 4
+      },
+      "joint": {
+        "passed": 34,
+        "failed": 0
+      },
+      "unsealed": 0,
+      "source": "red-tests.log and joint-tests.log"
+    },
+    "feedback": "Each proposed correction has a failing supplied check. Passing those tests does not test a shared numerical error or the old research path.",
+    "decision": "Keep all three claims provisional.",
+    "nextChange": "Compare lab and match calls against the analytic rolling solution and a gravity-only impact split instead of trusting agreement between aliases.",
+    "recorded": "2026-12-22 11:35:50 UTC"
+  },
+  {
+    "round": 1,
+    "hypothesis": "Sharing code can conceal a common error. A known fall with spin and an analytic rolling solution should distinguish a corrected step from a matching alias.",
+    "singleChange": "Vary the ground calculation on the same three surfaces, contact fractions, directions, speeds and spin, retaining air and rebound controls.",
+    "command": "node \"$K/ground.mjs\" under the limiter",
+    "inputs": "round1.md. No match starts.",
+    "outcome": {
+      "groundCalls": 75,
+      "labGameDisagreement": [
+        60,
+        0
+      ],
+      "oldGroundChanged": 0,
+      "settlingFailuresOf54": [
+        54,
+        0
+      ],
+      "controlsChangedOf24": 0,
+      "terminalDriftOrNonRestOf63": 0,
+      "peakEnergyIncrease": 0,
+      "relativeError120Hz": [
+        0.082429266,
+        2.3616906e-7
+      ],
+      "joint480Hz": 1.4760557e-8,
+      "source": "r1.json and r1.log"
+    },
+    "feedback": "The lab's range error did not disappear at 480 Hz. The correction followed the analytic rolling law, retained original ground calls and used the right remainder. This is a numerical result under the model.",
+    "decision": "Keep the shared ground step eligible as a distinct simulator version. The observer's assumed braking rate is a separate calculation.",
+    "nextChange": "Probe the exact endpoint and its immediate neighbors in the private forecast, check sensors and verify a priority comparison for a distant and a reachable runner.",
+    "recorded": "2026-12-22 11:37:28 UTC"
+  },
+  {
+    "round": 2,
+    "hypothesis": "Clamping only the reported velocity at its own computed endpoint should restore direct late arrivals while preserving positions and earlier motion.",
+    "singleChange": "Use the same observed motion with the original or patched private forecast. Vary the observation and time controls as planned.",
+    "command": "node \"$K/forecast.mjs\"",
+    "inputs": "round2.md. Ordinary motion, adjacent times, two real sensor glances then occlusion, same direct races and line exits.",
+    "outcome": {
+      "queries": 276,
+      "changedPositions": 0,
+      "earlyChangesOf132": 0,
+      "lateMoving": [
+        36,
+        0
+      ],
+      "memoryChangesOf144": 10,
+      "lost": 24,
+      "hiddenLeaks": 0,
+      "lateErrorsOf52": [
+        24,
+        0
+      ],
+      "earlyRacesChangedOf20": 0,
+      "exitChangesOf4": 0,
+      "witness": {
+        "vx": 0.21,
+        "runnerX": 0.6714220000000001,
+        "endpoint": 0.014699999999999998,
+        "oldResidual": 2.3314683517128286e-17,
+        "oldArrival": 0.15468749999999998,
+        "patchedArrival": 0.154,
+        "direct": 0.154
+      },
+      "source": "r2.json and r2.log"
+    },
+    "feedback": "All pre-stop values and positions agreed. Early reachable queries still use a sampled meeting, so the endpoint result does not prove earliest possible meeting or accurate natural motion.",
+    "decision": "Keep the per-call endpoint correction eligible. Never assign a late priority change to a coordinate change.",
+    "nextChange": "Challenge the strict line decision with independent exact arithmetic, matched public views and nearby true overshoots before consulting real play.",
+    "recorded": "2026-12-22 11:39:30 UTC"
+  },
+  {
+    "round": 3,
+    "hypothesis": "A forward role at the compressed margin should retain its tolerance without suppressing true excess from a coach shift or a duty change.",
+    "singleChange": "Compare the exact role centre with the private margin on matched public support calls, isolated travelling controls and a raw boundary grid in both versions.",
+    "command": "node \"$K/shape.mjs\" followed by python3 \"$K/independent.py\" \"$A/r3.json\"",
+    "inputs": "round3.md. 438 public observations and two isolated travelling controls. Six have no usable line. Reported team examples are historical development checks.",
+    "outcome": {
+      "inScope": 302,
+      "corrected": 36,
+      "trueExcessKept": 22,
+      "priorNegativeSameErrorsOf6": 4,
+      "additionalNegativeSameMissesOf126": 12,
+      "rawComparisons": 5796,
+      "rawWrong": [
+        782,
+        0
+      ],
+      "independentSignsOf6230Wrong": 0,
+      "minimalPositive": {
+        "forward": 0.38,
+        "shift": -3,
+        "line": 2,
+        "areaExcess": 0,
+        "roundedExcess": 3.552713678800501e-15,
+        "targets": [
+          0.4,
+          -1
+        ]
+      },
+      "minimalNegative": {
+        "forward": -1.25,
+        "line": 1.714062500000001,
+        "residual": 5.551115123125783e-17,
+        "missedByBoth": true
+      },
+      "source": "r3.json, r3-fractions.json and r3-minimal.json"
+    },
+    "feedback": "All 6230 rational signs agreed with Python. Both engines can still miss a negative-depth check on the unchanged intensity eight. A prominent negative result here does not implicate the positive-depth repair.",
+    "decision": "Retain the exact sign test for nonnegative depth. Quote the unchanged negative-depth limitation and keep genuine beyond-line or travelling movement.",
+    "nextChange": "Test whether direct users of the shared motion path retain acceptance labels, and whether the same outcome can hide a changed physical contact.",
+    "recorded": "2026-12-22 11:42:44 UTC"
+  },
+  {
+    "round": 4,
+    "hypothesis": "Unchanged first strikes can still lead to different labels once the lab shares the match solver.",
+    "singleChange": "Replay fixed 2v1 wait choices and two 3v3 historical clips on both engines, including the previously reported loss under small input changes.",
+    "command": "node \"$K/consumers.mjs\" via meter.py. Adjacent suite failed on an omitted JSON fixture, then passed in check.sh after checkpoints.py restored the three original tracked inputs to both exports.",
+    "inputs": "round4.md and r4.json. Six historical development starts and one previously reported turf case. No new starts.",
+    "outcome": {
+      "adjacent": 40,
+      "pairs": 264,
+      "changedFirst": 0,
+      "changedLater": 264,
+      "changedOrder": 2,
+      "changedControl": 2,
+      "home7Losses": 0,
+      "oldWitnessContexts": 8,
+      "oldWitnessLosses": 2,
+      "watchedPairs": 2,
+      "source": "adjacent-tests.log, adjacent-retry.log and r4.json"
+    },
+    "feedback": "Both mirrors of 83167 ordinary wait 12 end loose instead of away-3. Prior 9860124 receiver loss repeats on both mirrors at the original input only. The second 3v3 game even changes its score, after a ball difference at tick 53. These are replay compatibility losses, not additional independent seeds.",
+    "decision": "Preserve separate versioning, then test the first changed calls and the measurement before any held examples.",
+    "nextChange": "Watch only existing advance calls on identical input, replay the unopened 3v3 versions against historical uninstrumented digests and challenge the witness with the untouched first pass.",
+    "recorded": "2026-12-22 11:47:48 UTC"
+  },
+  {
+    "round": 5,
+    "hypothesis": "The new observer can locate which calls change while leaving each real outcome intact.",
+    "singleChange": "Forward the existing caller's advance call unmodified and compare its result with a detached copy propagated through the other version.",
+    "command": "node \"$K/follow.mjs\" \"$A/r4.json\"",
+    "inputs": "round5.md and matching ordinary-run digests from round 4.",
+    "outcome": {
+      "unchangedDigests": 12,
+      "matched3v3Replays": 4,
+      "matchedLabEnds": 8,
+      "first3v3": "landing call 115 in both clips",
+      "firstLab": "ground calls 145 and 63",
+      "otherDifferences": 0,
+      "source": "r5.json"
+    },
+    "feedback": "The first identical inputs separate only on a landing in 3v3 and the lab ground in 2v1. Even a real score difference is downstream of a mechanical change. Repeated projection calls are not touches.",
+    "decision": "Retain the observer for locating a split. Require uninstrumented 11v11 parity on development and a preselected acceptance repeat.",
+    "nextChange": "Replay support and one tick of the shared motor from the same visible state in a historical 11v11 development minute, checking every actual target and physical endpoint.",
+    "recorded": "2026-12-22 11:49:11 UTC"
+  },
+  {
+    "round": 6,
+    "hypothesis": "A corrected tactical check is not necessarily a changed command or a changed physical step.",
+    "singleChange": "Hold the belief, history and gait fixed. Replay both decisions and substitute only the individual candidate request over six physical steps. Verify public endpoints and compare against unobserved play.",
+    "command": "node \"$K/development.mjs\" probe baseline \"$V/development.json\", then plain baseline with the probe digest",
+    "inputs": "round6.md. 2201 historical reference, one minute each. No new starts.",
+    "outcome": {
+      "distinct": 1,
+      "publicReportsMatched": 1,
+      "unobservedDigestsMatched": 2,
+      "pairedRoleCalls": 42052,
+      "endpointErrors": 0,
+      "stockPath": {
+        "positive": 5913,
+        "wrongOld": 348,
+        "wrongJoint": 0,
+        "targets": 195,
+        "moved": 174,
+        "oneMillimetre": 67,
+        "oneCentimetre": 37
+      },
+      "jointPath": {
+        "positive": 6076,
+        "wrongOld": 395,
+        "wrongJoint": 0,
+        "targets": 220,
+        "moved": 207,
+        "oneMillimetre": 114,
+        "oneCentimetre": 82
+      },
+      "source": "r6.json and r6-plain.log"
+    },
+    "feedback": "The first command split was away-7 at tick 29, physical position at tick 30 and first ball difference at tick 65. A smaller count is not evidence of a saved pass. Association with a later touch does not isolate its cause.",
+    "decision": "Keep matched-state physical displacement and challenge contact attribution.",
+    "nextChange": "Use the existing one-tick continuation of the engine to adjudicate each alternative contact independently and require exact factual contact replay. Test detector sensitivity with a development-only altered swing and a reversed opponent.",
+    "recorded": "2026-12-22 11:52:59 UTC"
+  },
+  {
+    "round": 7,
+    "hypothesis": "An actual same-tick contact difference can be distinguished from changes to a later world.",
+    "singleChange": "Use the engine's own detached continuation with exactly the current states and recorded actions, then one substituted support target. Test detector sensitivity by canceling one requested swing on development only.",
+    "command": "development.mjs probe baseline, then probe reversed and plain reversed in second.sh. Use original plain baseline from round 6.",
+    "inputs": "round7.md, 2201 reference and 83167 reversed with advanced away plan, stock and joint.",
+    "outcome": {
+      "exactNextIntervals": 1798,
+      "controlledContacts": 170,
+      "changedSwings": 126,
+      "swings": 961,
+      "changedSupportCommands": 905,
+      "directContactChanges": 0,
+      "errors": 0,
+      "distinct": 2,
+      "source": "r7.json, r7b.json, r6-plain.json and r7b-plain.json"
+    },
+    "feedback": "The alternate support command changed no immediate contact on either path. The swing intervention changed contacts on 63 ticks at each opening. Both reversed versions matched the ordinary replay and the split came first from a support command at tick 28.",
+    "decision": "Keep six steps as the attribution limit. Later touches will be labelled association only.",
+    "nextChange": "Estimate cost on the four prespecified opponent and end conditions of one other development seed. Validate the same-tick boundary, statuses and outcome aggregation before fixing scope.",
+    "recorded": "2026-12-22 11:55:03 UTC"
+  },
+  {
+    "round": 8,
+    "hypothesis": "All four contexts can be observed under the local budget with the same scorer and complete endpoint controls.",
+    "singleChange": "Use one four-condition serial process with swing interventions removed and a precise event issue tick to exclude prior whistles.",
+    "command": "node \"$K/pilot.mjs\"",
+    "inputs": "round8.md, 2202 in compact and advanced contexts in both directions. Development only.",
+    "outcome": {
+      "pairs": 4,
+      "observed": 8,
+      "supportCommands": 1885,
+      "controlledIntervals": 2175,
+      "controlledContacts": 127,
+      "error": 0,
+      "firstSplit": "line in all four",
+      "cpuSeconds": 7.54307,
+      "source": "r8.jsonl and r8.log"
+    },
+    "feedback": "A single paired opening costs 1.41 to 2.58 CPU s including cold startup. Two starts per batch allow a margin for checks and untouched repeat observations. The exact role and endpoint checks detected no drift.",
+    "decision": "Keep the original 12 starts and four contexts per start, subject to reserve and final validation guards.",
+    "nextChange": "Attack the summary itself with missing records, incorrectly spared true excess, retained false checks, altered motion and artificially decreased turning. Freeze only after detection.",
+    "recorded": "2026-12-22 11:56:09 UTC"
+  },
+  {
+    "round": 9,
+    "hypothesis": "A falsely helpful movement summary can be rejected despite a large drop in turns.",
+    "singleChange": "Attack count, trace, missing-data and matched-play handling with mutations of the same measured reports, including an artificial loss of assisted coverage. Independently recalculate signs, clocks and displacements from decimal round trips.",
+    "command": "node \"$K/challenge.mjs\" \"$A/r8.jsonl\", then python3 \"$K/crosscheck.py\" \"$A/r8.jsonl\"",
+    "inputs": "round9.md, all four development rows. Three changed requests are at the final clock, with no next step.",
+    "outcome": {
+      "corruptionsRejected": 13,
+      "savedSignsChecked": 3202,
+      "physicalContactsChecked": 535,
+      "changedRequests": 1885,
+      "observedEffects": 1882,
+      "falseMovementGainRejected": true,
+      "matchedCoverOnsets": 0,
+      "source": "r9.json and r9-cross.json"
+    },
+    "feedback": "The old response scores had no matched onsets on this pilot. Quiet turns alone can be made to vanish while leaving a worse intervention. The measurement must carry missing opportunities and an explicit limit on what unchanged scores mean.",
+    "decision": "Supersede raw turn frequency and proximity-only causal attribution for this patch with exact same-input support tests and controlled observation of the next six steps. Preserve both old screens as diagnostics.",
+    "nextChange": "Seal the fixed input designs and all measurement code, test the freeze and refusal paths without a new start, then use the prespecified 12 clusters only if admitted.",
+    "recorded": "2026-12-22 11:59:11 UTC"
+  }
+]

@@ -1,5 +1,7 @@
 # Football Manager
 
+**[Start with the overnight review](overnight/README.md)** for the playable baseline, six films, the proposed corrections and the experiments that failed.
+
 Watch two autonomous teams play a full match and trace a decision back to what an individual player saw.
 The reference fixture pairs a possession side inspired by 2022/23 Manchester City with a pressing side inspired by 2019/20 Liverpool.
 The players are fictional.

@@ -1,0 +1,38 @@
+[
+ {
+  "n": 0,
+  "expected": "The possession side fails to shoot because of its shooting rule or its plan. Swap one ingredient at a time with the pressing side and trace every kick choice near goal.",
+  "observed": "The drought is territorial. The possession side shot on 8 of 10 kick choices inside 16 m but reached the final third in 6 of 133 spells. Only the five plan numbers move territory, and they interact: no single number cuts the shots conceded, all five together cut them by three quarters.",
+  "change": "Search the five numbers jointly. Report the shooting range of the common brain (about 18 m for both sides) as something no plan number reaches."
+ },
+ {
+  "n": 1,
+  "expected": "A cross-entropy search from the reference plan (8 candidates, best 3 kept, 3 openings each, 6 generations, 324 matches) lifts fitness from about -2 toward 0.",
+  "observed": "No climb: the centre scored -2.33, -0.17, -1.17, -1.33, -1.83, -2.33. Six matches per candidate cannot separate plans closer than about one shot, so the search kept the luckiest three. A pooled fit over all 54 candidates still found the direction: line +1.08, direct +0.70, press +0.52, support -0.41 per search step.",
+  "change": "More openings before more generations: 12 matches per candidate, mirrored pairs with a rank-weighted step, half the spread, and a start chosen on fresh openings among three evidence-backed plans."
+ },
+ {
+  "n": 2,
+  "expected": "From the reference roles with the pressing side's five numbers (the best of three starts on fresh openings, fitness +0.25), four generations of evolution strategies (336 matches) hold a fitness near 0 and climb by about +0.3.",
+  "observed": "A climb on fresh openings each generation: +0.67, -0.17, +1.08, +1.58. On common selection openings the round-two checkpoints scored +0.13, 0.00, +0.88, +1.50, +0.19 against -1.00 for the reference and -1.3 to -1.9 for round one.",
+  "change": "Freeze generation 3 of round two, chosen by fitness on selection openings, and validate it against the held-out low block before any final score."
+ },
+ {
+  "n": 3,
+  "expected": "On 12 validation openings the frozen plan gains about +1 shot difference against the pressing side and about +0.2 against the held-out low block.",
+  "observed": "+1.25 against the pressing side (interval 0.37 to 2.13, 9 gained, 2 lost) and +6.92 against the low block (5.51 to 8.32, 12 gained, none lost). The low-block gain was 30 times the prediction: it never presses, so a higher, more direct side shoots again and again. Audit flags unchanged.",
+  "change": "None. The frozen plan went to the final openings once."
+ },
+ {
+  "n": 4,
+  "expected": "On the 24 final openings, about the validation numbers: +1.25 against the pressing side and +6.9 against the low block.",
+  "observed": "+1.58 against the pressing side (1.02 to 2.14, 20 gained, 2 lost) and +8.04 against the low block (5.97 to 10.11, 23 gained, 1 lost). Pooled +4.81 (3.79 to 5.84), a win by the registered rule. Shots conceded fell by 0.79 per opening.",
+  "change": "None to the plan. The final seeds are spent."
+ },
+ {
+  "n": 5,
+  "expected": "Over full matches the gain holds. Against the low block many extra shots are second attempts in the same attack, so attacks rise less than shots.",
+  "observed": "Four ninety-minute matches per arm: 6 points to 1, shots 17-8 against 2-37. The audit was wrong about rebounds: attacks against the low block rose from 240 to 501, as much as shots, with the same median range of 14.2 m and the same goals per shot.",
+  "change": "None. Not promoted: the evolved plan presses harder and plays more directly than the reference pressing side, which a game test forbids."
+ }
+]

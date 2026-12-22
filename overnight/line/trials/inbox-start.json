@@ -1,0 +1,173 @@
+{
+  "sha": "38e33b92d94c68ce96c3c90715a6892daf056bcf",
+  "orders": [
+    {
+      "id": "20261220-containment",
+      "role": "tactics",
+      "status": "done",
+      "changed": true,
+      "late": false,
+      "expired": false,
+      "waiting": [],
+      "moved": true,
+      "reports": 3,
+      "ignoredAfterDone": [],
+      "review": "2026-12-20T12:15:00Z",
+      "request": "Independent local defensive review at integration/eleven dd8dcdd0533341f2abbdbdce96de60d1e3ad760b. Seed 20261220, 108-163 s, red 3 takes 52 dribbling touches, blue 2 often stays 3m off. Also seed 83167 at 204 s. Try to falsify the defensive explanation. Inspect the first defender's private view, challenge timing, lateral cover, second defender and exposure. Check whether touchline pressure, side-on approach, closing speed, or having help explains failure. Compare with at least one unfamiliar case. Optional isolated diagnostic counterfactual only, no shipped source or PR. Return evidence and a focused recommendation, including regressions to check, in a short append-only report and your local review notes. I own all runtime and study attacking alternatives in parallel. No duplicate simulation, no team or seed exceptions, no editing owners' trees. One low-priority CPU up to 15 minutes. Only use 20261220 and 83167 fixtures, no holdouts.",
+      "last": {
+        "status": "done",
+        "at": "2026-12-20T11:16:35.315Z",
+        "branch": "integration/eleven",
+        "head": "dd8dcdd0533341f2abbdbdce96de60d1e3ad760b",
+        "text": "Pinned dd8dcdd. Maximum team press changed nothing in the 125-130 s replay. At tick 2600 home-2 faced the ball within 0.61 degrees, moved 1.77 m/s sideways and closed at 0.04 m/s. The touchline fixed the destination 1.79 m inside. Home-4 held 18.27 m away. All 749 decisions with unrecognized geometric cover had the candidates outside gaze and only 345 of these decisions had help estimated to arrive in time 6 m inside. A glance from 2840 revealed home-8 screening and shortened the target 1 m, with no touch in 5 s. On 83167 home-11 chased briefly at 4858-59, resumed containment, then missed the cut at 4879.609. Across ten selected 5 s replays, defensive controls were 0 baseline, 1 maximum press (central start 3760), 8 changing only the target to at most the existing 0.9 m step and 8 bypassing containment. Bypass conceded two kick-ins including the reversed 2880 case, with up to 14 impulses in 100 ms elsewhere. At 2500 the capped target led to a pass struck back 38 ms later. Test a recoverable approach inside closeDown using relative motion, exits and privately reachable cover. Keep normal contacts and check inside escapes, second marks, bursts and retention. No fixed cap recommended. All 29 focused tests passed and 35 outputs matched on a single-threaded repeat after an initial V8 CPU overage. Development only. Integration changed attacking decisions at 9465ec3. Local evidence supplied, no runtime edits or open dependency."
+      }
+    },
+    {
+      "id": "20261220-direction",
+      "role": "tactics",
+      "status": "done",
+      "changed": true,
+      "late": false,
+      "expired": false,
+      "waiting": [],
+      "moved": false,
+      "reports": 3,
+      "ignoredAfterDone": [],
+      "review": "2026-12-21T16:00:00Z",
+      "request": "The product is autonomous 11v11 with independent players, physical contact and cinematic 3D. Preserve the small games as reproducible development and transfer checks. Keep perception, intent, execution and replay separate. Continue current productive work. Acknowledge this decision with your branch, focus, tested Git and API access and any blocker. Leave merges to the owners.",
+      "last": {
+        "status": "done",
+        "at": "2026-12-20T07:52:45Z",
+        "branch": "t3/cover-aware-pressing-study",
+        "head": "96b3d1d41c32483b24989cadeb5034bf072a1de7",
+        "text": "Direction applied in draft PR #45. A clean archive at e0ebfc0 reproduced all 812 records and nine examples on simulator 4cf477e. Switching without visible cover failed the recovery and safety rule. In post-play checks a teammate was already in the lane at 367 of 466 first switches and 332 of 444 against unfamiliar opponents. Keep the current player. Recheck recognition, cover reach, multiple threats and keepers in autonomous 11v11. The combined snapshot of main 18497c1 and head 96b3d1d passed 81 project and 23 small-match tests, strict TypeScript, production build, both browser suites and three Node and Chromium replays. No shared file or gameplay changes, blocker or open tactics dependency. The PR stays in draft for the owner."
+      }
+    },
+    {
+      "id": "20261220-eleven-roles",
+      "role": "tactics",
+      "status": "done",
+      "changed": true,
+      "late": false,
+      "expired": false,
+      "waiting": [],
+      "moved": false,
+      "reports": 2,
+      "ignoredAfterDone": [],
+      "review": "2026-12-20T13:45:00Z",
+      "request": "Own only src/eleven/coaching.ts and tests/eleven-coaching.test.ts as assigned for integration/eleven from 65177d3. Supply configurable role plans and reversible coach adjustments from limited sideline observations, not play sequences. Verify swapping plans, new evidence and cooldown with node --test tests/eleven-coaching.test.ts. One low priority CPU and no dataset. Keep PR 45 separate. Publish tested head for integration.",
+      "last": {
+        "status": "done",
+        "at": "2026-12-20T08:10:21Z",
+        "branch": "t3/local-tactics-coach",
+        "head": "1b5487f1577ec41ccceb5896051d591096117ff9",
+        "text": "Verified remote 1b5487f on 65177d3. Only src/eleven/coaching.ts and tests/eleven-coaching.test.ts changed. One makeCoach per team exposes a live plan. Observe once per second in continuous 20 Hz ticks. Four agreeing own-half samples among up to six within 30 s move support 3 m deeper at two opponents within 5 m, or lower the line 4 m when an opponent is beyond our second-last defender. Contrary samples restore each baseline after the shared 60 s cooldown. All five node --test tests/eleven-coaching.test.ts cases, all 86 Node tests on one worker and npm run build passed. A merge-tree check against 9f99e1c was clean. Integration owns the player, match and viewer checks. No gameplay outcome, PR or merge claimed."
+      }
+    },
+    {
+      "id": "20261220-emergence",
+      "role": "tactics",
+      "status": "done",
+      "changed": true,
+      "late": false,
+      "expired": false,
+      "waiting": [],
+      "moved": false,
+      "reports": 2,
+      "ignoredAfterDone": [],
+      "review": "2026-12-20T14:30:00Z",
+      "request": "Architecture decision for every active role. Reference fixture only. Use interchangeable players, teams and coaches. Keep perception private, intentions separate, contacts authoritative, presentation read-only and small scenarios reproducible. No names, seed scripts, outcome targets or duplicate causes in mechanics. Explain units, compare changed inputs beyond one fixture and flag gaps. Integration owns shared runtime, rules, match worker and full route on integration/eleven from main 65177d3. Keep existing file ownership. One worker per study, no large training. Reserve 20261220, 20261229, 20270113 for integration. Acknowledge with head, files and a relevant test or limitation. No merges requested.",
+      "last": {
+        "status": "done",
+        "at": "2026-12-20T08:10:28Z",
+        "branch": "t3/local-tactics-coach",
+        "head": "1b5487f1577ec41ccceb5896051d591096117ff9",
+        "text": "New 11v11 tactics work is at verified remote head 1b5487f. Two sets of role anchors and instructions use one coach that only sees the five supplied sideline fields. Plan swaps, renamed and reordered roles, unfamiliar baselines, mixed evidence, shared cooldown and reversals passed. Replaying 5400 synthetic one-second views at four split points and a shifted start reproduced adjustments for all three plans. Git and API writes verified. There is no seed, score, club or player branch. No data collection or training. The evidence counts samples, which may describe one passage. It cannot establish offside involvement or pressure on an opposition passer. Live 11v11 verification remains with integration. No change to the earlier PR #45 study."
+      }
+    },
+    {
+      "id": "20261220-outlet-shape",
+      "role": "tactics",
+      "status": "done",
+      "changed": true,
+      "late": false,
+      "expired": false,
+      "waiting": [],
+      "moved": true,
+      "reports": 4,
+      "ignoredAfterDone": [],
+      "review": "2026-12-20T13:20:00Z",
+      "request": "Independent follow-up on integration/eleven cb8280cc06d11a269ae0973588fc1992c7a9c3c9 for the observed deficit in usable support and progression through a high press. Isolate causes in src/eleven/coaching.ts, decisions.ts and offers.ts on the real autonomous match. Use only 20261220 and 83167 development starts and targeted matched counterfactuals. Prior shape and outlet studies, added movement and press scans, release projection and angular progress already on branch. Quicker support in general and extra shoulder checks failed whole-team trials. Quantify one consequential failure, who could see what, timing, a second case, an adverse control and the smallest general improvement. Check whether more direct preferences or a higher press masks the issue. Do not tune to a score. Read-only, ignored or disposable diagnostics, no shared edits, PR, training, pictures or new controllers. One low priority CPU. Verify matched prefix and compare real choices, reached space and consequence under the same inputs. Integration owns any runtime fix.",
+      "last": {
+        "status": "done",
+        "at": "2026-12-20T12:00:34.732Z",
+        "branch": "integration/eleven",
+        "head": "cb8280cc06d11a269ae0973588fc1992c7a9c3c9",
+        "text": "Review complete on integration/eleven cb8280c. The same private line sets formation room, candidate eligibility and the final check. Crossing the 0.60 s cutoff can therefore pull a supporting runner back even when two retained sightings and the 6 m/s motor limit rule that out. At 20261220 tick 11188 home-10's estimate fell 28.47 to 18.77 m in 50 ms while the actual line advanced 0.03 m. The private minimum was 26.42 m. The role moved from 19.85 to 14.58 m and the runner requested a stop at 16.10 m. At 11214 away-6 was tracking him from 1.10 m, unseen. The next two requested pockets were 11.34 m apart in 0.40 s while the body moved 0.29 m. Raising only the room input at 11214 reversed the immediate target, but the inside offer returned 50 ms later. Home-11 saw the runner fresh on all eight decisions from 11192 through 11277. Away-6 dominated each lane risk. The broader line change yielded a choice at 11298 with 0.426 s preparation and only 0.264 s to rival contact. No strike. Raising home directness or press separately produced no pass in the original contest. Lowering away press gave three choices before losing control to away-2 at 11293.833. A subsequent contested strike at 11299.474 reached home-10 after the turnover. At 83167 from 190 the broader change put away-10 6.83 m further forward at 215 on unrounded positions. With identical carrier and ball, route risk fell from 1 to 0.08 and the choice changed to him. The final strike targeted away-11. Away-10 touched twice without control before away-11 struck. At 6733 even the exact 12.64 m line kept home-9 beside unseen away-4. At 6749 the gap was 1.31 m versus 3.19 m, lane risk rose 0.26 to 0.50, home-8 chose home-6 and away-11 intercepted. Test a private lower bound only for role fitting in decisions.ts at 398. Keep individual checks and short options. That variant preserved all three selected adverse controls but did not rescue the wing attack. No promotion or score claim. The discrepancy affected 5281 of 63399 nearby support decisions with a defined line for home and 5111 of 62343 for away. These are correlated ticks. Two 600 s development openings matched all pristine samples and private views. All 40 prefix-checked comparisons and 32 focused tests passed. No training, holdouts or shared gameplay edits. Integration owns any change and has moved to c4fe5a4. The pinned helper rejected unrelated character/0003 after done. The owner authorized the README create-only fallback for this completion."
+      }
+    },
+    {
+      "id": "20261220-outlet-transfer",
+      "role": "tactics",
+      "status": "done",
+      "changed": true,
+      "late": false,
+      "expired": false,
+      "waiting": [],
+      "moved": true,
+      "reports": 5,
+      "ignoredAfterDone": [],
+      "review": "2026-12-20T11:00:00Z",
+      "request": "Independent read-only analysis on integration/eleven 473f7e7d6d43a2f317aacb8f948b7c09b7c3a7f9 with 20261220 and development 83167. The possession plan produced no shot strikes over one full game despite 406 passes followed by a teammate. Diagnose how and where viable options for sustained forward play are lost, especially between the first touch and the next strike. Compare a single causal input in a different situation and use role or plan exchange to distinguish actual mechanisms. Include ordinary and failed cases, facts by tick, what the player could see and proposed general fixes. No score tuning or named exceptions. Inspect src/eleven, src/small-match, ignored probe files only, no runtime changes or extra simulations outside the engine. I own changes to support, coverage and pressing. Review the actual delivery past the halfway line and do not duplicate the keeper review. One low-priority CPU. No reserved seeds, PR, branch push or training.",
+      "last": {
+        "status": "done",
+        "at": "2026-12-20T09:49:48.132Z",
+        "branch": "integration/eleven",
+        "head": "473f7e7d6d43a2f317aacb8f948b7c09b7c3a7f9",
+        "text": "At 473f7e7 the first qualifying forward option in 186 receptions won 18 times. Removing only turn cost gave 15. Cancelling only the common lane risk term for every option gave 95. I replayed all 20 changed choices before tick 12000 in the two development openings. Baseline, one decision without risk and two seconds without risk each yielded one immediate teammate control or strike beyond halfway. The longer test traded successes. At 20261220 tick 1340 home-6 changed from carry to home-8, struck at 1353, control +5.76 m at 1376. Away-10 saw the ball but pressed toward the passer and moved into cover. At 6034 the same change lost home-8 control at 6138 for a longer pass intercepted by away-10 at 6083. Deflections matter. On 83167 the changed pass at 11190 hit away-6 at 11202 before home-9 controlled +11.31 at 11259. Diagnose release separately. At 592 home-8 saw away-10 0.74 m away. The lane race gave ball 17 ms versus defender 65 ms, omitting 333 ms until strike at 598. It left 0.91 degrees off aim and was blocked 6.6 ms later. At 83167 tick 2602 a 22 degree mis-hit ran 8.89 m. Test one private estimate of feasible release and projected runner motion for both ends of a pass. Avoid double-counting turn cost. No policy validated, tracked edits or open dependency. Integration has advanced."
+      }
+    },
+    {
+      "id": "20261220-shape-review",
+      "role": "tactics",
+      "status": "done",
+      "changed": true,
+      "late": false,
+      "expired": false,
+      "waiting": [],
+      "moved": true,
+      "reports": 4,
+      "ignoredAfterDone": [],
+      "review": "2026-12-20T12:00:00Z",
+      "request": "Independent local review of tactical identity and credibility at integration/eleven 356cf8e22269e303346fb2deef01e34242e87a97. Check whether the named profiles actually produce a supported step into midfield, wide and inside jobs, short exits, pinning, coverage after loss and a reversible coaching effect. Please try to falsify one important tactical claim. Test the same opening with one coaching instruction changed and repeat a different situation. Include two observed cases, one failure and an actionable general explanation. Use src/eleven, src/small-match and local ignored diagnostics only. One low-priority CPU. No score tuning or new controller. Development seeds 20261220 and 83167, no holdouts or training. Current direction and architecture orders apply. I own all integration and am examining decision and contact in tight spaces. Report the reproducible analysis and status without committing shipped changes.",
+      "last": {
+        "status": "done",
+        "at": "2026-12-20T10:34:34.055Z",
+        "branch": "integration/eleven",
+        "head": "356cf8e22269e303346fb2deef01e34242e87a97",
+        "text": "Review complete on 356cf8e only. The Node 24 one-CPU diagnostic and 25 focused tests passed. Two 600 s reference openings, two 180 s plan exchanges, 12 support comparisons and eight one-variable depth replays used the real engine. Each replay checked every previous frame, event and adjustment and the physical state and all 22 private views at the change. Strongest issue from report 0003 confirmed. In 20261220 ticks 2041-2081 and 83167 ticks 1112-1152 the same private onside limit erased the difference between the current false nine and a 14.70 m higher anchor. A symmetric deeper anchor changed spacing but the ball was identical for two seconds. Recheck role spacing relative to the perceived line before local offers, including an eight. No score claim or recommended magic value. At 20261220 tick 6705 home-4 saw 3 and 5 recently, was 7.07 m ahead of the highest back and 0.20 m from the pivot in depth. Both wings were outside their eights. This step also occurred on both plan exchanges. At 83167 tick 9216 both fullbacks gave width and 9 was 10.81 m behind the inside forwards. Home-2 and home-4 saw each other on every tick 9180-9232 but both tracked the only eligible nearby runner, away-11, within 2 m. On 20261220 at 1034 home-6 closed with a 0.20 s track of home-4, 5 screened, 4 still held. Away-6 passed at 1038.233 and away-11 controlled at 1059.833. The 460 support change and 5000 reversal affected real movement, while 9400 and 83167 at 6440 had no immediate effect on defensive jobs. Local ignored report, probe and reproduction command supplied to integration. No tracked changes, training, holdouts, feature push or open dependency. Integration moved and changed receiver gaze. Recheck on the new head before transferring tick claims."
+      }
+    },
+    {
+      "id": "20261220-territory-audit",
+      "role": "tactics",
+      "status": "done",
+      "changed": true,
+      "late": false,
+      "expired": false,
+      "waiting": [],
+      "moved": true,
+      "reports": 3,
+      "ignoredAfterDone": [],
+      "review": "2026-12-20T13:10:00Z",
+      "request": "Please independently diagnose the possession plan struggling to advance against a press on integration/eleven fa332128b5e5e7c42fc1ed63e29cef94f4e195fc. The imbalance follows the plan on a swap. Repeated short-exit and directness changes have failed. Identify which observable information, instruction or incentive causes it. Look at real attempts to progress, line support and coverage. Compare a matched alternative in an unfamiliar opening to try to disprove your diagnosis. Provide one actionable general mechanism and a local reproducible test, with effects on chance quality at both ends. Source read only in src/eleven and src/small-match. Ignored analysis only, no new live patches, no shot totals as an objective. One low-priority CPU, seeds 20261220 and 83167, no holdouts. I own on-ball movement and receiving. Architecture and direction orders apply.",
+      "last": {
+        "status": "done",
+        "at": "2026-12-20T13:07:24.413Z",
+        "branch": "integration/eleven",
+        "head": "fa332128b5e5e7c42fc1ed63e29cef94f4e195fc",
+        "text": "The clearest separate mechanism is support from the line behind the ball. Possession uses high wings and deep backs. In midfield a back was within 20 m and at least 5 m ahead on 0/109 first post-touch choices versus 13/118 for the press. Much territory was inherited. Possession began 43/85 spells in its own third and lost 29 balls there versus 4/86 and 1. Of 155 own-half choices, 112 lacked a promising pass. Reranking only directness from .32 to .65 added one promising selection.\n\nAt fa332128 use reference(20261220) and reference(83167) for 360 s each, then swap plans only for 210 s each. Count control or strike until opposing control, strike or whistle. Replay 12 s from ceil(opening tick) for all 18 press spells at |x|<17.5, |y|<12 with time left. Lower only overlapping backs' attack x from .35 to -.17. Spells with a promising pass to a back fell from 6 to 0 (projected advance >=5 m, aim <=30 m, private risk <.5). Actual 5 m gains fell from 9 to 6. Any promising route stayed at 12, final-third access at 2 and area access at zero both ways. Narrowing only overlap |y| from .85 to .46 kept six options but halved spells with a back controlling or striking. Crowding within 8 m of another off-ball teammate rose from 2/16 to 11/16 when a back was within 25 m.\n\nIn the 20261220 swap, lower at tick 188. At 218 the ball and passer 7 are identical. Originally 2 is fresh 6.3 m ahead at risk .127 and controls at x17.7. Lowered, 2 is 3.9 m behind and unseen for 1.2 s. 7 carries and the opponent controls at 304.\n\nTransfer failed on possession's 15 central middle starts plus seven deep (first two central per fixture spaced 12 s). Keep width and wings. Give both backs overlap duty in both arms to fix the inverting defender's fallback. Raising x alone added forward routes to them (1 to 5 spells), lost return routes (14 to 10 even stopping both at the earlier loss) and cut mean peak gain from 5.0 to 2.7 m. Best goal opening stayed 12.3 degrees for and grew from 22.6 to 26.9 against. In the swap from 1459, 9 switched from marking to pressing. At 1494 the same passer rated the central route risk zero. 9 intercepted inside with one outfielder goal-side versus a later loss outside with three. One fixed runner also exposed the area. At 83167 ref 888 the low 5 to 3 to 11 route gained 24.4 m versus 4.6 high.\n\nTest holding versus entering a distinct lane at likely release. Use private arrival estimates to check whether a return remains reachable and cover can beat a rival into the vacated space. Reuse opening and protectedLane. Reject on worse controlled progress or exposure. I verified 22804 pristine samples, 120 replay windows and 34 focused tests. These overlapping openings do not establish a whole-match effect. Integration moved to b1fd455. No game edits or PR."
+      }
+    }
+  ]
+}

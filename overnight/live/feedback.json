@@ -1,0 +1,122 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "A small displacement of red along the pitch can change first contact without changing blue or the pass.",
+    "change": "Run the untouched source instead of archived playback. Change just the red offset for each pair, then challenge it independently with phase, stride and unfamiliar deliveries.",
+    "command": "node --single-threaded research/phase1/live/reference.mjs OUT probe",
+    "inputs": "20 cases on 9868503 and 9868816, 16 fresh broad openings times two mirrors, all under the shared limiter.",
+    "outcome": "Red reached 2.660 ms earlier at +37 mm. None of 11 nonzero forward offsets changed the first player on a clean run. Five backward moves stopped at a limb bound and +615 mm had a ball and limb warning. Three of five phase shifts gave a clean reversal, two ended at bounds. On 9882001 both declined and nobody touched it, while 9882003 had two launches and a real red miss. The raw solver logged a second impulse on 9868816 after the residual fault.",
+    "source": "evidence/probe.json, evidence/probe.txt, evidence/control-check.txt, evidence/compare.txt and evidence/control-physical.txt",
+    "feedback": "A starting lead changes arrival, but red's gait gives a clearer choice reversal. A raw hit list is unsafe. Group records also contain paired labels that the individual simulator cannot supply.",
+    "decision": "Keep both red controls and the ordinary stride. Retain the first no-touch and first clean blue-first launched miss. Compare all single-run physics and observations, excluding only group labels. Do not infer possession.",
+    "next": "Build and test a fail-closed replay boundary against real and constructed faults. Test the same fresh offset through a browser build of the original module graph."
+  },
+  {
+    "round": 2,
+    "hypothesis": "The frozen capture plus a strict prefix can retain the exact first split and discard every unsupported outcome without modifying the physical player.",
+    "change": "Expose direct enumeration of an existing draw and project the certified capture to a bounded replay, including the last good event between regular samples.",
+    "command": "node --single-threaded --test --test-isolation=none --test-concurrency=1 research/phase1/live/live.test.mjs",
+    "inputs": "11 control and changed runs, the opposed mirrors, outward reversal, shallow faults, sleeve, and 9867857. Missing fields and constructed tie and conflict reports challenged the gate.",
+    "outcome": "6 of 6 tests passed after the missing-module red run. All 11 serialized captures matched the reference. Both 9868816 mirrors retained 1 of 2 raw impulses at 0.7174152124654648 s and excluded the 0.7174661383290432 s crossing. The reversed order stopped 3.073 ms after blue. The historical 16-impulse row earned zero touches. Forward changes and the 37 mm mirror matched. Truncation gives up at most one sample of plausible follow-through and never exposes a missing miss distance as a real one.",
+    "source": "evidence/red.txt and evidence/prefix.txt",
+    "feedback": "The frozen capture already tests residual motion and limb bounds. The CLI also imports filesystem, assertion and research-only modules. Node agreement alone says nothing about browser execution.",
+    "decision": "Keep the exact shared integrator, both independent motor clocks, the existing camera controls and the certified stop. Only add an environment bridge for offline motion bytes and runtime checks.",
+    "next": "Execute the actual compressed browser module independently of the DOM and compare the entire chronology with unbundled Node, including negative controls and unseen values."
+  },
+  {
+    "round": 3,
+    "hypothesis": "Bundle the same engine using a narrow adapter for asset input and assertions. Achieve exact agreement even on new values, without embedding footage or event tables.",
+    "change": "Use the original Vite single-file pattern with the checked movement bytes, explicit browser assertions for plain vectors and a build failure if any CLI-only dependency survives.",
+    "command": "node --single-threaded research/phase1/live/bundle-check.mjs OUT",
+    "inputs": "14 stock, source and bundled triplets. Both legs and stride, +37 mm, +61.75 mm with -0.17342 cycles, +0.5 and +0.173 cycles, a body conflict, miss, both residual mirrors.",
+    "outcome": "All 14 full capture hashes and all playable projections matched. 6414 poses and 17 diagnostic splits included 10 complete and four censored cases. The engine test build used 467893 bytes with one embedded 138884 byte motion asset. First execution took 102.4 ms in this Node run. It is still not a hardware browser test.",
+    "source": "evidence/engine-first.txt",
+    "feedback": "Every serialized run agrees with the original. The draw uses a mirrored foot and camera orientation may hide the ball. A safe prefix can end between two samples and cannot be sent through a full-plant inspector.",
+    "decision": "Use the bundled graph and original absolute reader. Restrict detailed support measurements to complete runs and report the screen's uncorrected boot surface separately.",
+    "next": "Measure frame margins, actual boot triangles and visibility in the two cameras across new starts, both legs and stops. Use the findings to choose the presentation."
+  },
+  {
+    "round": 4,
+    "hypothesis": "A frozen pair of spectator angles frames the boot and ball for changed releases and mirrored runs.",
+    "change": "Probe the full two skinned players with 21 ray tests on the ball at contact or closest approach. Compare each original sideline with its opposite.",
+    "command": "node --single-threaded research/phase1/live/geometry.mjs --probe",
+    "inputs": "16 configurations, 4 angles, 212 camera and time pairs, including true misses and incomplete paths.",
+    "outcome": "All sampled points stayed inside the image. On 9868816 Right only 18 of 21 probes were clear from the default sideline and zero from high view. On the opposite side all 21 were clear on both. The opposite angle alone completely concealed the ball at the first 9868503 Right stride touch from high view.",
+    "source": "evidence/angles.json and cpu.jsonl. The initial cameras invocation passed an angle array where the original track helper expects a name. The corrected probe registers the extra names locally.",
+    "feedback": "One camera for every opening sacrifices the sight line. The separation of the initial roots suggests the viewing side independently of an outcome.",
+    "decision": "Keep both cameras and the frozen lens fit. Choose their sideline using the unmodified initial lead and lateral separation.",
+    "next": "Check the new choice across full bodies, five aspect ratios, narrower sight lines, a 20 Hz cadence and actual fractional events."
+  },
+  {
+    "round": 5,
+    "hypothesis": "Choosing the sideline from the initial two root positions makes each intervention legible without moving players, the ball or the camera on a result.",
+    "change": "Reflect the viewing angle for the opposing diagonal of the original runs. Keep the same side when moving red or reviewing the original.",
+    "command": "node --single-threaded research/phase1/live/geometry.mjs --full",
+    "inputs": "The same 16 tests at aspects 1.13, 1.46, 2.1, 2.7 and 3.5. Actual vertices at 20 Hz and fractional events. Visibility probes at 1.13 and 2.1.",
+    "outcome": "5750 camera evaluations, 154686500 projected vertices, minimum image margin 6.61 percent for the bodies and 2.99 percent for the ball bounds. All 21 rays clear in the normal view at all tested moments. The high view still had partial occlusion of the no-touch opening, as few as 13 of 21 probes clear. No new launch or touch.",
+    "source": "evidence/geometry.json, evidence/geometry-table.txt and evidence/roots.txt",
+    "feedback": "The normal view is the stronger default. The 11.345 mm visible gap and 32.909 mm full-plant movement still matter, even though the landing and release look plausible at normal speed.",
+    "decision": "Keep the normal camera as default, use a specific high-view caution, and show shoe and support readings as separate measurements. This sampling does not prove continuous mesh clearance.",
+    "next": "Build the offline controls, test true comparison state, exact fractional seeking and restoration. Then freeze, test fresh starts and check actual hardware."
+  },
+  {
+    "round": 6,
+    "hypothesis": "A half-cycle control must use precisely the same initial double as the existing opposite-foot intervention.",
+    "change": "Compare the phase and frame stream against the archived opposite arm. Reduce the sum once and only add one if the result is negative.",
+    "command": "node --single-threaded --test --test-concurrency=1 --test-isolation=none research/phase1/live/live.test.mjs and node --single-threaded $L/check-views.mjs",
+    "inputs": "One exact opposite-arm shape check, all 58 frozen physical controls, 52 stock probes including three beyond the slider range, and all 16 saved chronology comparisons.",
+    "outcome": "The first test failed at 0.6697420401172711 versus 0.6697420401172712. After the correction the frame and hit streams matched the archive. Three phase capture hashes changed. None of the 52 raw contact lists changed. All 58 old physical records matched and every control was rerun independently.",
+    "source": "evidence/phase-red.txt, evidence/corrected/all.txt, evidence/corrected/view-test.txt, evidence/proof.json and evidence/chronology.jsonl.gz",
+    "feedback": "A touch-only comparison missed an initial-value difference. A separate inspection script also described other starts against the opening pass. Pair its captions by seed and mirror just like the actual page.",
+    "decision": "Use exact serialized trajectory checks in addition to contact checks. Keep the phase correction. Use the same active opening and mirror as the control for every pair.",
+    "next": "Challenge damaged evidence and legal endpoints, scrub every available time link including incomplete runs, and test release state without graphics."
+  },
+  {
+    "round": 7,
+    "hypothesis": "A viewer can fail closed when a measured proof is missing, while valid extreme settings still allow inspection and all previous releases remain recoverable.",
+    "change": "Delete parts of the audit and decision records, then check the completeness and consistency of the existing solver report before allowing playback. Check the actual page handlers with a null WebGL context.",
+    "command": "node --single-threaded research/phase1/live/stress.mjs, node --single-threaded --test --test-concurrency=1 --test-isolation=none research/phase1/live/live.test.mjs and the idle.mjs harness",
+    "inputs": "10 additional corruptions, paired labels on the previous 52 probes, 112 combinations of the four displayed starts, both legs and modes, limits, mirrored half cycles and one-step offsets.",
+    "outcome": "Before correction, deleting the subdivision count passed. The new check rejects all ten changes. There were 33 complete and 19 limited captures on the 52 probes. All 298 caption and cue targets were seekable. The limit challenge produced 74 complete paths, 32 limb stops and six missed residual stops. All 836 targets and adjacent frames were in range. The no-graphics harness retained the actual release through previews and replay.",
+    "source": "evidence/incomplete-red.txt, evidence/guard.txt, evidence/paired-views.txt, evidence/edges.json, evidence/session.txt and evidence/idle2.txt",
+    "feedback": "No new solver or interpolation rule is needed. Even small valid controls can make the next contact unreliable, so keep the fault story and last supported view. A DOM harness cannot show the user a real moving footballer.",
+    "decision": "Keep strict report checks and actual phase and distance labels, provide a visible restore action and avoid a redundant draw on release. Freeze the engine, page and input mapping.",
+    "next": "Try four unused starts and exact submillimetre changes against the command-line and built graph. Run the submitted file under one native hardware admission."
+  },
+  {
+    "round": 8,
+    "hypothesis": "Released code and optimized browser logic should handle fresh starting geometry, including earlier invalid crossings, with the same evidence as the independent command-line enumerator.",
+    "change": "After a hash freeze, replace the development cases with the predeclared four unused starts, mirrored and perturbed. Neither simulator nor selector reads any recording.",
+    "command": "python3 $L/freeze.py, node --single-threaded research/phase1/live/bundle-check.mjs $L --extra, python3 $L/freeze.py --check",
+    "inputs": "Seeds 9882900 to 9882903, both legs, unchanged and red +83.375 mm with -0.09125 cycle. These exceed the fineness of the human sliders.",
+    "outcome": "All 20 hashes held. All 16 stock, unbundled and optimized simulation records agreed exactly. The diagnostic trajectory comparison included 7712 poses and 26 splits before trimming. Twelve paths completed. Four stopped on a missed residual entry. A second run on the development set again gave 14 of 14 exact captures, ten complete and four limited.",
+    "source": "evidence/freeze.json, evidence/holdout.txt, evidence/engine-final.txt, evidence/build.txt and evidence/idle-final.txt",
+    "feedback": "The bad residual recurs on other geometry. The evidence justifies stopping at first uncertainty, even when the raw suffix appears plausible. Node cannot establish hardware playback or local movie support.",
+    "decision": "Retain this freeze. Do not use the new starts to select or tune examples. Compare the actual disk page on 16 previously specified control and changed releases.",
+    "next": "Use the exclusive guarded native browser admission for one short offline lab test and independent guide check. Preserve the original browser."
+  },
+  {
+    "round": 9,
+    "hypothesis": "The submitted file can run new physics with the actual skinned players on disk, leave edits pending, suppress idle draws, and present the same safe contact chronology as Node.",
+    "change": "Open the frozen page once in stock offline Chrome on Apple Metal. Use real pointer input, type a new position, exercise both leg switches and change red's stride. Compare every displayed physical prefix and independently pose selected landmarks. Close the lab before a separate guide smoke.",
+    "command": "bash $L/run.sh browser bash $L/capture.sh after preflight. One browser launch with a disposable profile and the original hardware guard.",
+    "inputs": "20 snapshots across 16 settings, 17 releases, two viewports, normal and high cameras, zero and fractional clocks, repeat and restoration, 1x and 0.1x playback, boundary stepping, and all three native guide videos.",
+    "outcome": "All 20 physics hashes matched the reference exactly. 17 of 20 accompanying reading hashes matched. The three ordinary-stride records differed by at most 1.137e-13 in their recorded units. 1848 landmarks over 12 views stayed within 5e-13 mm. The ball and root positions matched exactly. Median compute was 24.6 ms and the maximum was 33.5 ms. Zero extra draws during the 200 ms idle sample. The process tree peaked at 1141 MiB sampled RSS. All three films sought before play then advanced, ended and replayed on VideoToolbox. No network requests or browser errors. The temporary profile was removed.",
+    "source": "evidence/preflight.txt, evidence/native.txt, evidence/postflight.txt, evidence/browser/browser.json, evidence/browser/guide.json and five unedited JPEG captures",
+    "feedback": "The 390 px view requires a scroll to reach setup. At 1200 by 750 the explanatory copy can extend a few pixels below the viewport. The players, comparison and launch controls fit. Hardware and latency results describe one short Mac sample only.",
+    "decision": "Keep the hash-frozen page and both layouts. Preserve the measured shoe difference and observed fault limits. Release the exclusive browser admission. No second browser launch.",
+    "next": "Read back the compressed chronology independently, reproduce the archived reader, verify both patch routes and decide whether the lab can remain a reference for the next solver check."
+  },
+  {
+    "round": 10,
+    "hypothesis": "Restoring the exact unmodified CLI exports, removing the other physical player and rebuilding both patch routes will expose hidden coupling or a packaging dependency.",
+    "change": "Use the private-index predecessor tree to supply the two original modules in memory. Rerun stock inputs and two single-player removals per selected duel. Independently rebuild the old archives and viewer and apply and reverse both new patch routes.",
+    "command": "original.py, rebuild-exports.py, baseline.sh, reproduce.sh, package.py, tests.sh, tests.sh --physics and geometry.mjs --full under run.sh",
+    "inputs": "74 distinct stock captures including the held-back set, 14 one-runner removals, 58 frozen controls, 79 core and 15 additional tests, and private indexes rooted at fa0d8af.",
+    "outcome": "All 74 capture hashes and 1,080 saved observation rows matched. All 1,236 pre-contact actor and ball samples and the delivered sights were unchanged across 14 single-runner removals. Seven solo touches matched the corresponding first duel impulse exactly. The ten old encounter exports, archived viewer, submitted HTML, proof and chronology reproduced byte for byte. The camera rerun was identical. Both patch routes produced tree 4593218332862f6a731171fa4c5ead4844833c76 and reversed cleanly. All 94 tests passed.",
+    "source": "evidence/stock-union.json, evidence/readback.json, evidence/archive-rebuild.json, evidence/rebuild-prior.txt, evidence/reproduce.txt, evidence/final-camera.txt, evidence/suite.txt, evidence/physics.txt and patch-audit.json",
+    "feedback": "This verifies the existing moving-boot result and a repeatable browser experiment. It provides no evidence of recovery after unresolved body or boot contact. A tiny fitted marker error cannot establish visible shoe contact or a stationary support plant.",
+    "decision": "Keep this as a comparison instrument. The active 9868816 reversal remains unsupported after the exact first split. Keep every censored example in the receipts.",
+    "next": "Use the same unchanged inputs as an independent admission check for a separately reviewed multi-contact step, starting with 9868816 and both mirrors. Require untouched valid single contacts, no overlap at any new split and no outcome at an unresolved boundary."
+  }
+]

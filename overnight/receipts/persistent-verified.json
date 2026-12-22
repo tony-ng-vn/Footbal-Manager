@@ -1,0 +1,63 @@
+[
+ {
+  "path": "persistent/solver.patch",
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "sha256": "9a28ff7fd29a57ce49bb21e09f078a3a7c4340b2daf62bb1d9e47b178608e9ed",
+  "applies": true,
+  "reverse": true,
+  "files": [
+   "src/small-match/rules/compression.ts",
+   "src/small-match/rules/frame.ts",
+   "src/small-match/rules/pressure.ts",
+   "tests/compression.test.ts",
+   "tests/pressure.test.ts"
+  ],
+  "after": {
+   "src/small-match/rules/compression.ts": "4a5a2ce7cbd8f8f4f45a4ad47e6ab95639664ecbd97f1adbe0f44751805fbe87",
+   "src/small-match/rules/frame.ts": "748f701a50403273053c1f9bad1488607769376c26e4d35cd4a758a1c87dd693",
+   "src/small-match/rules/pressure.ts": "fe28e381c6b6ceb00c3f3295a35da320513bc5f5548b97846e4890ca0d3ae14d",
+   "tests/compression.test.ts": "d03abf70550d5f3b196f8bf3b58926334ac3f1f73b54a95551492871a148c24a",
+   "tests/pressure.test.ts": "252f10cc8f015d7882193137f8ffb130c36d941b05a8cd897a35925f904dd6fc"
+  },
+  "original": {
+   "src/small-match/rules/compression.ts": "030edfcac588cb38933e4e8b8f52719982e021777b956c0fefeb861f786a9b73",
+   "src/small-match/rules/frame.ts": "577c58fe86b7bd066103f4fb45cdccd56125a5086ce8fe2e686a521e9ad92447"
+  },
+  "absoluteLocalPaths": false
+ },
+ {
+  "path": "persistent/full.patch",
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "sha256": "2fae8736f28a48b1692120b1f0c9f2f67228480394f589c2a895d001ba8f63c7",
+  "applies": true,
+  "reverse": true,
+  "files": [
+   "src/small-match/rules/compression.ts",
+   "src/small-match/rules/contact.ts",
+   "src/small-match/rules/frame.ts",
+   "src/small-match/rules/pressure.ts",
+   "src/small-match/rules/support.ts",
+   "tests/compression.test.ts",
+   "tests/persistent.test.ts",
+   "tests/pressure.test.ts",
+   "tests/support-reentry.test.ts"
+  ],
+  "after": {
+   "src/small-match/rules/compression.ts": "4a5a2ce7cbd8f8f4f45a4ad47e6ab95639664ecbd97f1adbe0f44751805fbe87",
+   "src/small-match/rules/contact.ts": "22ea9c39af68368228e207bb130037f715aecfb8e8e7e6ef6008035a22337d01",
+   "src/small-match/rules/frame.ts": "1b1605e7a57c643900c4529a670fc4202503c8571ad413883eb18975926448fa",
+   "src/small-match/rules/pressure.ts": "fe28e381c6b6ceb00c3f3295a35da320513bc5f5548b97846e4890ca0d3ae14d",
+   "src/small-match/rules/support.ts": "d975771e7d86145ff387db201302bc1881431f9989c7939cdb52713aae524eef",
+   "tests/compression.test.ts": "d03abf70550d5f3b196f8bf3b58926334ac3f1f73b54a95551492871a148c24a",
+   "tests/persistent.test.ts": "2fb778ddfafa355c296ccb100350a656bc1eabc21de27bddf00699fac6e56bbf",
+   "tests/pressure.test.ts": "252f10cc8f015d7882193137f8ffb130c36d941b05a8cd897a35925f904dd6fc",
+   "tests/support-reentry.test.ts": "e3f2608b7e23fbfd0e90e3d872f18d1772acbcccb49a3360632507254fac6ef7"
+  },
+  "original": {
+   "src/small-match/rules/compression.ts": "030edfcac588cb38933e4e8b8f52719982e021777b956c0fefeb861f786a9b73",
+   "src/small-match/rules/contact.ts": "d0062f59baba6ac1fe9143067cff66da7846cd2118a37851f25b503328cb5128",
+   "src/small-match/rules/frame.ts": "577c58fe86b7bd066103f4fb45cdccd56125a5086ce8fe2e686a521e9ad92447"
+  },
+  "absoluteLocalPaths": false
+ }
+]

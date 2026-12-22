@@ -1,0 +1,20 @@
+{
+  "round": 4,
+  "hypothesis": "Widening only the toe close-up can remove the crop and preserve a distinct error.",
+  "change": "Set 62 cm width and 54 cm height minima, preserving aim, position in the action and angular direction.",
+  "command": "checks/wider.log and wider.json",
+  "inputs": "Both poses of the right wrong-foot case at steps 108..115 and the exact impulse",
+  "outcome": {
+    "minimumShoeMarginPx": 24.752,
+    "minimumSphereMarginPx": 29.642,
+    "gapProjectionPx": 5.383,
+    "blockedRay": false,
+    "geometryMm": [
+      -11.02432,
+      10.45819
+    ]
+  },
+  "feedback": "The revised angle has a clear line of sight between the nearest triangles and sphere. The old shoe overlaps while Stride is clear on the identical ball.",
+  "decision": "Freeze the framing for mirror and timeline checks. Reject a claim of improved ball contact.",
+  "next": "Try both poses on the left-foot case with no angle or timing change. Include the wide miss, unplanned opposite toe and full plant."
+}

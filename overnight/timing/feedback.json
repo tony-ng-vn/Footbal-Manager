@@ -1,0 +1,112 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "The reviewed base and frozen feet patch reproduce the prior motion controls.",
+    "change": "None. Apply only the verified original patch and replay every archived comparison.",
+    "command": "$O/job node --single-threaded --import $O/local.mjs $O/baseline.mjs",
+    "inputs": "Original feet dev, challenge, validation and fresh, with their original per-start request ticks, two anatomical sides, three arms each.",
+    "outcome": "18/18 original source digests. Stock movement baseline matched. All groups equal saved metrics including 594/594 trace and metric repeat checks. Stride vs scheduled raw passes 0/8, 0/0, 6/38 and 6/28. Scheduled anchored launched counts 8, 0, 36, 26. The impact material check reduces those to 8, 0, 32, 22. No changes versus archived results. See baseline.txt.",
+    "feedback": "A supplied tick can succeed but raw successes include passive deflections. Use the tighter launched and material-supported score.",
+    "decision": "Keep the motion, sweep, plant and original transfer test. Count failed launches and all non-launch contacts explicitly.",
+    "next": "Try nearest 20 Hz onset from the last two delivered sight positions, stock roll and the fitted toe near the drive crest. Match against tick 4 and no swing."
+  },
+  {
+    "round": 1,
+    "hypothesis": "The nearest decision to the forecast centre of a running strike can beat a clock when pass speed and approach change.",
+    "change": "Project two delivered positions with stock roll, estimate forward pace from the last stride interval and take the nearest tick if the fitted toe lane and the gait check agree.",
+    "command": "$O/run research/phase1/timing/study.mjs GROUP $O/round1 for controls, dev, stress. Snapshot in round1/policy.mjs.",
+    "inputs": "30 named controls and 48 ordinary plus 48 wide development draws, each mirrored. See round1/ for all decisions and outcomes.",
+    "outcome": "Ordinary 34/96 credited versus 69 fixed, 2 gains and 37 losses, 26/2 against raw stride. 50 go, 46 declines, 16 failed activations. Wider 10/96 versus 8 fixed, 6 gains and 4 losses, 10/2 against stride. 16 go, 80 declines, 6 failed activations. Controls 12/60 versus 26 fixed, 0/14. No negative alarms and the reference and diagonal crossing work. A high delivery and a late deflection defeat the swing.",
+    "feedback": "Twelve ordinary paired losses were shifted into material failure. Ten more were out of phase and five too late. The nearest single tick can pass a viable gait slot. At 9867002 the error fell from +29 ms on a supported tick to -22 ms on a refused one. Fixed credited strikes span -42 to +60 ms of drive phase, while the new credited strikes span -12 to +7 ms.",
+    "decision": "Reject the point-in-time choice. Keep the forecast and the estimator blind to the trial.",
+    "next": "Treat the fast toe sweep as a time interval. Take the closest available support slot, including one now if the next gait forecast is closed."
+  },
+  {
+    "round": 2,
+    "hypothesis": "A short drive interval should recover useful foot phases skipped by a single nearest tick.",
+    "change": "Use the fitted toe's drive speed to translate a 50 ms drive window to a timing margin. Take an open slot now if the next projected gait slot will close. Keep the same two positions and roll.",
+    "command": "$O/run research/phase1/timing/study.mjs GROUP $O/round2 for dev, stress, controls. Snapshot in round2/policy.mjs.",
+    "inputs": "Identical 48 ordinary, 48 wider, 30 control starts with both legs.",
+    "outcome": "Ordinary 42/96, 2 gains and 29 losses against fixed, +8/-0 versus round 1, 72 go, 24 declines, 30 failed activations. Wider 20/96, +12/-0 against fixed, +10/-0 versus round 1, 38 go, 58 declines, 18 failed activations. Controls 18/60, +2/-10 against fixed, 0 negative alarms. Sustained 22 ordinary and 10 wider.",
+    "feedback": "Thirty ordinary transfers passed the anchor but failed material support. Their actual side-normalized contact phases spanned 0.221 to 0.299 cycles, all later than credited transfers at 0.047 to 0.210. The later slot often drives through toe roll. At 9867011 a wait at +63 ms lost the stable fixed launch.",
+    "decision": "Preserve the kinematic window, but stop using the simple next nominal phase as a reason to defer into late stance.",
+    "next": "Reserve an additional decision of stance at the estimated next contact. Estimate future support from the preceding complete stride interval, without changing the motor or its own admission."
+  },
+  {
+    "round": 3,
+    "hypothesis": "Deferring only when a subsequent interval of support is plausible should keep the swing off the rolling end of stance.",
+    "change": "When choosing whether to wait, require one further decision of predicted support after the next estimated meeting. Use observed phase advance over the previous whole 50 ms in this estimate, retaining the original instantaneous motor check.",
+    "command": "$O/run research/phase1/timing/study.mjs GROUP $O/round3 for dev, stress, controls. Snapshot in round3/policy.mjs.",
+    "inputs": "Same mirrored development draws and controls.",
+    "outcome": "Ordinary 66/96, +9/-12 against fixed, +24/-0 against round 2, 76 go, 20 declines, 10 failed activations. Wider 26/96, +18/-0 against fixed, +6/-0 against round 2, 38 go, 58 declines, 12 failed. Controls 20/60, +2/-8 against fixed, 0 negative alarms. Sustained 27 ordinary and 10 wider.",
+    "feedback": "All 12 ordinary fixed successes lost by the policy came from the ball-radius-only lane test, including 9867012 and 9867031 on opposite sides of the toe. The predicted meeting assumed a still toe relative to the runner. Median actual minus forecast time was -36.3 ms on credited ordinary swings.",
+    "decision": "Retain the support reserve. The remaining fixed losses warrant a kinematic test of the meeting geometry.",
+    "next": "Use the moving toe and circular cross section of the ball and toe for the predicted lane, keeping the side choice, longitudinal window and motor unchanged."
+  },
+  {
+    "round": 4,
+    "hypothesis": "Projecting where the moving toe crosses the lane should recover legitimate edge contacts dismissed by a static ball-radius cutoff.",
+    "change": "Estimate relative closing with the fitted toe speed, sample the known drive shape at the estimated contact age and test the lateral and vertical gap against the combined radii. Preserve longitudinal margin, gaze, motor and scoring.",
+    "command": "$O/run research/phase1/timing/study.mjs GROUP $O/round4 for dev, stress, controls. Snapshot in round4/policy.mjs.",
+    "inputs": "Same ordinary, wider and control sets with mirrored sides. Each retains every attempted pass.",
+    "outcome": "Ordinary 78/96 versus 69 fixed, +9/-0 fixed, +12/-0 round 3, +68/-0 raw stride. 92 go, 4 declines, 14 failed activations. Wider 26/96 versus 8 fixed, +18/-0 fixed, +0/-0 round 3, +26/-2 raw stride. 42 go, 54 declines, 16 failed activations. Sustained 31 and 10. Controls 20/60, +2/-8 fixed and 0 alarms on 12 clear negatives. Median forecast error on ordinary credits -0.55 ms.",
+    "feedback": "Wider attempts added four failures without extra credit versus round 3. The actual support at impact was still unsatisfactory on 10 ordinary and 14 wider launches. A high ball and the unseen late knock still induce a real miss. Never-seen and late-sight controls cannot recover some scheduled hits.",
+    "decision": "Choose round 4 by total development credit (104 versus 92, 62 and 44). Do not modify the timing policy further. Require decision isolation, parity, external perturbation and event consistency checks before freezing.",
+    "next": "Test paired pre-commit histories, observation age, opposing leg, negative cases, transfer and physical export. Freeze one version before independent starts."
+  },
+  {
+    "round": "freeze and validation",
+    "hypothesis": "A frozen decision can preserve the support gains on fresh modest variation and the causal controls.",
+    "change": "Stop selection. Check private input isolation, the matched counterfactual, altered timing and transfer attribution. Open the untouched validation starts only after the recorded freeze.",
+    "command": "$O/job python3 $O/freeze.py create, then $O/run research/phase1/timing/study.mjs GROUP $O/frozen --repeat for controls and validation.",
+    "inputs": "30 mirrored controls and 9867400-9867431 on both sides. Source digests and the gate are pinned in freeze.json.",
+    "outcome": "All 180 control and 192 validation repeats exact. Controls 20/60 versus 26 fixed, +2/-8, no alarms in 12 negatives. Validation 46/64 versus 44 fixed, +2/-0 fixed and +40/-2 versus raw stride. 64 go, no declines, 18 failed activations and 16 unsupported launched hits versus 20 and 16 fixed. Twenty sustained successes versus 18 fixed.",
+    "feedback": "The held-out ordinary benefit is smaller. All validation requests fired, showing no evidence that declining alone improved ordinary results.",
+    "decision": "Keep the frozen selection and predeclared independent comparisons.",
+    "next": "Evaluate the independent final starts without editing the code or gate."
+  },
+  {
+    "round": "final",
+    "hypothesis": "The selected launch decision should improve fully mirrored supported transfers by three percentage points, with no increase in failed or unsupported activations.",
+    "change": "Open only the separate final group. No changes to selected code.",
+    "command": "$O/run research/phase1/timing/study.mjs final $O/frozen --repeat",
+    "inputs": "9867500-9867563 on both legs, 128 attempts per arm, delay 0-2 ticks.",
+    "outcome": "100/128 versus 88 fixed, +14/-2. Mirrored 50/64 versus 44, +7/-1. Versus raw stride +93/-0. 122 launches, 6 declines, 22 failed activations and 16 unsupported launched hits versus 40 and 20 fixed. All 384 repeats exact. Sustained 29 versus 44 fixed.",
+    "feedback": "The immediate support rule improved, but sustained material support regressed by 15 and limits any interpretation of balance.",
+    "decision": "The final group clears the declared primary criteria. Preserve the longer support regression without retroactively changing the gate.",
+    "next": "Open the separate broader challenge. Retain all losses, overtravel and post-commit failures."
+  },
+  {
+    "round": "broader challenge",
+    "hypothesis": "A different speed, phase, route and observation delay distribution may erase the final gains.",
+    "change": "Evaluate the frozen method and the same two controls on broader independent starts. Recompute the declared gate and export the archived movements.",
+    "command": "$O/run research/phase1/timing/study.mjs broad $O/frozen --repeat, then gate.mjs and export.mjs with $O/frozen. See gate.json and export.txt.",
+    "inputs": "9867800-9867895 on both legs. The 96 physical starts have 0-3 ticks of delay. No earlier groups re-entered selection.",
+    "outcome": "52/192 versus 14 fixed (+38/-0), mirrored 26/96 versus 7 (+19/-0), +50/-4 against raw stride. 88 launches, 104 declines, 36 failures and 24 unsupported launched contacts versus 178 failures and 34 unsupported fixed. Two passive successes excluded. Sustained 29 versus 6. 576/576 repeats exact. 10,123 portable events and 30 recorded paths exported.",
+    "feedback": "Of 38 gains, 32 came from a refused fixed launch. Only 26 of 96 mirrored starts work. Extra contact counts alone are misleading. The final support regression and repeated touches still limit the approach.",
+    "decision": "The frozen gate permits an opt-in two-person lab only. No match promotion or change to the selection.",
+    "next": "Audit saved records, decisions, observer timing, the effect of changing only delivery latency, motion export, negative cases and both clean patches."
+  },
+  {
+    "round": "latency diagnostic after freeze",
+    "hypothesis": "If the runner uses observation history, removing earlier images can change a decision even with the same current sighting. Longer transport delays should also expose missed timing windows.",
+    "change": "Change only delivery of evidence on already examined starts, using delays 0, 2, 4 and 6 ticks and a separate removal of the first four samples. No new policy, seed, tuning or selection.",
+    "command": "$O/run $O/latency.mjs GROUP for final and broad. See audit-plan.md, latency-*.json and latency-*.jsonl.gz.",
+    "inputs": "Identical final and broad starts. At 200 ms compare those still waiting to the same tracker receiving only that same present position.",
+    "outcome": "The tick-4 go became wait with the first four images absent in 57/95 eligible final and 12/114 broader trials. Clean, 100 ms, 200 ms and 300 ms credited counts were 100,100,70,2 of 128 and 58,54,34,10 of 192. At 200 ms paired changes versus clean were +2/-32 final and +0/-24 broader. Removing the first four images gave +2/-32 and +0/-24 respectively. Stride and fixed physics matched under all transport delays.",
+    "feedback": "Earlier evidence has a causal effect on initiation. Heavy latency destroys success. Identical position alone does not identify approaching speed.",
+    "decision": "Preserve the frozen gate and limit the finding to private timing on this moving lab path.",
+    "next": "Independently reconstruct the exported physical segments and compare all repeat, stance, failure and outcome records."
+  },
+  {
+    "round": "physical replay and support audit",
+    "hypothesis": "The final sustained regressions may be real timing changes on the same anchor. Portable endpoints should reproduce real collisions and misses including repeats.",
+    "change": "Audit archived decisions, actual contacts and stance, then replay the original sweep and impact law from exported endpoints. Verify identical file contents after a fresh run of each frozen group.",
+    "command": "$O/job python3 -B $O/diagnostics.py and support-loss.py. $O/run $O/edge-segments.mjs then $O/run $O/verify.mjs MODE for port, edges and each frozen group. $O/job python3 $O/package.py --verify.",
+    "inputs": "All 444 paired side-specific starts, 1,332 arm recordings, 10,123 events, 42 selected motion recordings and both patch paths.",
+    "outcome": "All 1,332 arm repeats and the separate file regenerations agree. Replayed all 10,080 intervals in 42 exported paths with 66 impacts and 8 free misses. Longer support final +0/-15 and broader +23/-0. All 15 final losses followed a one-tick delay on the same anchor. Median impact moved 28.295 ms later. Median vertex span rose from 2.274 to 9.893 mm. Both patch paths reconstruct the same 20 files. No changes to frozen launch decisions or scores.",
+    "feedback": "Later can be better or worse by start. The fixed threshold screens material movement but does not establish balance. A declined action can still leave many ordinary impacts. See CORRECTIONS.md for the negative checks and corrected verification wrapper.",
+    "decision": "Proceed only to a controlled two-actor experiment. Do not ship or change the contact model on this evidence.",
+    "next": "Reuse the recorded moving segments in a ball race against a single moving opponent, first just missing and then arriving after commitment. Require no paired loss of sustained support before considering wider transfer."
+  }
+]

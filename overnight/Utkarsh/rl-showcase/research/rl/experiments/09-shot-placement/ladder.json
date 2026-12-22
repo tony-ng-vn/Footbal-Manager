@@ -1,0 +1,95 @@
+{
+ "experiment": "09-shot-placement",
+ "title": "Conversion ladder (not Elo): direct goals per 1,000 chances against a keeper",
+ "env": "drill",
+ "xLabel": "Iteration",
+ "metric": "direct goals per 1,000 chances",
+ "mode": "conversion",
+ "note": "The elo, lo and hi fields hold direct goals per 1,000 chances and a 95% Wilson interval, not Elo. Every rung is scored on the same 2000 validation chances, familiar condition, keeper present, leg limit on. The iteration 1 rung was scored at its own commit. The learned finisher is experiment 07's frozen forward, a reference and not something built here. results.json has the rates on the final chances.",
+ "anchor": {
+  "id": "hand-written",
+  "elo": 53.5
+ },
+ "learnerLabel": "Hits its aim",
+ "seeds": {
+  "first": 765000000,
+  "last": 765001999,
+  "count": 2000
+ },
+ "games": 8000,
+ "entries": [
+  {
+   "id": "hand-written",
+   "label": "Hand-written",
+   "kind": "baseline",
+   "step": 0,
+   "elo": 53.5,
+   "lo": 44.5,
+   "hi": 64.2,
+   "games": 2000,
+   "directGoals": 107,
+   "goals": 158,
+   "shotSpeed": 11.819,
+   "legLimit": true,
+   "throughKeeper": 31,
+   "directClearOfKeeper": 76
+  },
+  {
+   "id": "iteration-1",
+   "label": "Contact placed",
+   "kind": "checkpoint",
+   "step": 1,
+   "elo": 82.0,
+   "lo": 70.8,
+   "hi": 94.8,
+   "games": 2000,
+   "directGoals": 164,
+   "goals": 205,
+   "shotSpeed": 11.475,
+   "legLimit": true,
+   "commit": "e9d4e2a",
+   "brain": {
+    "placeContact": true
+   },
+   "note": "The option at iteration 1: the contact is placed, the accuracy margin is still 0.10 rad."
+  },
+  {
+   "id": "iteration-2",
+   "label": "Hits its aim",
+   "kind": "final",
+   "step": 2,
+   "elo": 95.0,
+   "lo": 82.9,
+   "hi": 108.6,
+   "games": 2000,
+   "directGoals": 190,
+   "goals": 230,
+   "shotSpeed": 11.47,
+   "legLimit": true,
+   "throughKeeper": 26,
+   "directClearOfKeeper": 164,
+   "commit": "88a597e",
+   "brain": {
+    "placeContact": true
+   },
+   "note": "The option as shipped: the contact is placed and the accuracy margin is 0.05 rad."
+  },
+  {
+   "id": "learned",
+   "label": "Learned finisher",
+   "kind": "opponent",
+   "step": 2,
+   "elo": 163.5,
+   "lo": 147.9,
+   "hi": 180.4,
+   "games": 2000,
+   "directGoals": 327,
+   "goals": 368,
+   "shotSpeed": 12.768,
+   "legLimit": true,
+   "throughKeeper": 17,
+   "directClearOfKeeper": 310,
+   "spec": "../07-finishing-vs-keeper/weights/final-legal.json"
+  }
+ ]
+}

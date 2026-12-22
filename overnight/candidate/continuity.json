@@ -1,0 +1,1094 @@
+{
+  "seed": 2201,
+  "eventHash": "4698492d8a6164950531c9e400ef1eb15641655647df6c9458d9d418bf4ecff4",
+  "units": "metres, seconds, radians. Steps compare adjacent movie frames inside each shot. The slow repeat counts again.",
+  "scope": "Skinned boot triangles and leg joints of the two named players. An overlap is geometry only. The 5 mm and 50 ms bins describe the samples and do not define a contact.",
+  "samples": 245,
+  "sections": [
+    {
+      "frames": 105,
+      "rate": 1,
+      "player": "away-6",
+      "rival": "home-10",
+      "bootSurfaces": 420,
+      "belowGround5mm": 0,
+      "overlapMoreThan5mm": 0,
+      "overlapAwayFromImpulse": 0,
+      "maxLengthChangeM": 6.169115440712858e-9,
+      "lowest": {
+        "frame": 92,
+        "seconds": 7.7,
+        "id": "away-6",
+        "side": "Left",
+        "m": 2.3830286606857617e-9
+      },
+      "minGap": {
+        "frame": 59,
+        "seconds": 6.05,
+        "id": "away-6",
+        "side": "Right",
+        "m": 0.006122285492186769
+      },
+      "largestStep": {
+        "frame": 6,
+        "seconds": 3.4,
+        "id": "away-6",
+        "name": "LeftToeBase",
+        "m": 0.5290599806972542
+      }
+    },
+    {
+      "frames": 60,
+      "rate": 1,
+      "player": "away-9",
+      "rival": "home-10",
+      "bootSurfaces": 240,
+      "belowGround5mm": 0,
+      "overlapMoreThan5mm": 0,
+      "overlapAwayFromImpulse": 0,
+      "maxLengthChangeM": 5.850819606578739e-9,
+      "lowest": {
+        "frame": 151,
+        "seconds": 10.65,
+        "id": "away-9",
+        "side": "Left",
+        "m": 3.488311601582716e-9
+      },
+      "minGap": {
+        "frame": 152,
+        "seconds": 10.7,
+        "id": "home-10",
+        "side": "Left",
+        "m": 8.50419006159786e-7
+      },
+      "largestStep": {
+        "frame": 153,
+        "seconds": 10.75,
+        "id": "away-9",
+        "name": "RightToeBase",
+        "m": 0.433077673831201
+      }
+    },
+    {
+      "frames": 80,
+      "rate": 0.25,
+      "player": "away-9",
+      "rival": "home-10",
+      "bootSurfaces": 320,
+      "belowGround5mm": 0,
+      "overlapMoreThan5mm": 0,
+      "overlapAwayFromImpulse": 0,
+      "maxLengthChangeM": 5.850813222796347e-9,
+      "lowest": {
+        "frame": 237,
+        "seconds": 11.2125,
+        "id": "away-9",
+        "side": "Right",
+        "m": 3.0861890410109635e-9
+      },
+      "minGap": {
+        "frame": 196,
+        "seconds": 10.7,
+        "id": "home-10",
+        "side": "Left",
+        "m": 8.50419006159786e-7
+      },
+      "largestStep": {
+        "frame": 197,
+        "seconds": 10.7125,
+        "id": "away-9",
+        "name": "RightToeBase",
+        "m": 0.12296534902660311
+      }
+    }
+  ],
+  "widestReception": 2,
+  "decisions": [
+    {
+      "id": "away-6",
+      "seconds": 3.05,
+      "tick": 61,
+      "request": {
+        "action": "support",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 2.085204773514482,
+        "facing": 2.934210631578113,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 61,
+          "point": {
+            "x": 2.552131956353328,
+            "y": 16.54017112180967
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-9",
+          "gap": 17.533196058026316,
+          "visible": true
+        },
+        "latest": 1,
+        "next": 2
+      }
+    },
+    {
+      "id": "home-10",
+      "seconds": 3.05,
+      "tick": 61,
+      "request": {
+        "action": "cover",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 1.1524621929581353,
+        "facing": 1.2868380757080382,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 61,
+          "point": {
+            "x": 2.552131956353328,
+            "y": 16.54017112180967
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "away-9",
+          "gap": 6.698388446996269,
+          "visible": true
+        },
+        "latest": 1,
+        "next": 2
+      }
+    },
+    {
+      "id": "away-6",
+      "seconds": 4.715341795236879,
+      "tick": 94,
+      "atEvent": 8,
+      "request": {
+        "action": "support",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 1.6830459855708697,
+        "facing": 1.7103406718967022,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 94,
+          "point": {
+            "x": 2.4765278162594644,
+            "y": 18.069444992961106
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-10",
+          "gap": 8.192471848213184,
+          "visible": true
+        },
+        "latest": 8,
+        "next": 9
+      }
+    },
+    {
+      "id": "home-10",
+      "seconds": 4.715341795236879,
+      "tick": 94,
+      "atEvent": 8,
+      "request": {
+        "action": "cover",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 1.2640721052513235,
+        "facing": 1.2089462414198915,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 94,
+          "point": {
+            "x": 2.4765278162594644,
+            "y": 18.069444992961106
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "away-9",
+          "gap": 6.097471656387168,
+          "visible": true
+        },
+        "latest": 8,
+        "next": 9
+      }
+    },
+    {
+      "id": "away-6",
+      "seconds": 6.050787483800647,
+      "tick": 121,
+      "atEvent": 9,
+      "request": {
+        "action": "receive",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 1.2337224265892377,
+        "facing": 1.2337224265892377,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 121,
+          "point": {
+            "x": 0.5215185947417376,
+            "y": 6.089907754965318
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-10",
+          "gap": 1.3042370603716504,
+          "visible": false
+        },
+        "latest": 9,
+        "next": 10
+      }
+    },
+    {
+      "id": "home-10",
+      "seconds": 6.050787483800647,
+      "tick": 121,
+      "atEvent": 9,
+      "request": {
+        "action": "receive",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 1.1992954284578903,
+        "facing": 1.1992954284578903,
+        "sight": {
+          "kind": "last",
+          "age": 0.1,
+          "sourceTick": 119,
+          "point": {
+            "x": 0.6333259947025014,
+            "y": 6.742600925595694
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "away-6",
+          "gap": 1.3042370603716504,
+          "visible": true
+        },
+        "latest": 9,
+        "next": 10
+      }
+    },
+    {
+      "id": "away-6",
+      "seconds": 6.708333333333333,
+      "tick": 134,
+      "atEvent": 11,
+      "request": {
+        "action": "chase",
+        "swing": 0,
+        "chosenAt": 122
+      },
+      "private": {
+        "gaze": 2.3406342639171838,
+        "facing": 1.2934367127205866,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 134,
+          "point": {
+            "x": 0.5137908699520448,
+            "y": 6.426710265620061
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-10",
+          "gap": 0.6887584980549342,
+          "visible": true
+        },
+        "latest": 11,
+        "next": 12
+      }
+    },
+    {
+      "id": "home-10",
+      "seconds": 6.708333333333333,
+      "tick": 134,
+      "atEvent": 11,
+      "request": {
+        "action": "press",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 1.3126577446077867,
+        "facing": 1.5157045242837288,
+        "sight": {
+          "kind": "last",
+          "age": 0.25,
+          "sourceTick": 129,
+          "point": {
+            "x": 0.4418706520346553,
+            "y": 6.244693590217542
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "away-6",
+          "gap": 0.6887584980549342,
+          "visible": true
+        },
+        "latest": 11,
+        "next": 12
+      }
+    },
+    {
+      "id": "away-6",
+      "seconds": 8.059231723411676,
+      "tick": 161,
+      "atEvent": 13,
+      "request": {
+        "action": "pass",
+        "swing": 7.988107764806221,
+        "chosenAt": 144
+      },
+      "private": {
+        "gaze": 4.434291041237189,
+        "facing": 4.434291041237189,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 161,
+          "point": {
+            "x": 0.5529650906501351,
+            "y": 6.470577376753503
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-8",
+          "gap": 2.0731099183952604,
+          "visible": true
+        },
+        "latest": 13,
+        "next": 14
+      }
+    },
+    {
+      "id": "home-10",
+      "seconds": 8.059231723411676,
+      "tick": 161,
+      "atEvent": 13,
+      "request": {
+        "action": "press",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 0.5296346206319379,
+        "facing": 0.034533551771991834,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 161,
+          "point": {
+            "x": 0.5529650906501351,
+            "y": 6.470577376753503
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "away-9",
+          "gap": 2.9781005380266166,
+          "visible": false
+        },
+        "latest": 13,
+        "next": 14
+      }
+    },
+    {
+      "id": "away-6",
+      "seconds": 8.520129471135226,
+      "tick": 170,
+      "atEvent": 14,
+      "request": {
+        "action": "support",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 4.416207242648827,
+        "facing": 5.051274717987113,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 170,
+          "point": {
+            "x": -0.2871881713145282,
+            "y": 2.2717597784122456
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-8",
+          "gap": 2.7477537472604854,
+          "visible": true
+        },
+        "latest": 14,
+        "next": 15
+      }
+    },
+    {
+      "id": "home-10",
+      "seconds": 8.520129471135226,
+      "tick": 170,
+      "atEvent": 14,
+      "request": {
+        "action": "press",
+        "swing": 0
+      },
+      "private": {
+        "gaze": -0.2493367469576136,
+        "facing": -0.6558866930508668,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 170,
+          "point": {
+            "x": -0.2871881713145282,
+            "y": 2.2717597784122456
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "away-9",
+          "gap": 2.3682178251301607,
+          "visible": true
+        },
+        "latest": 14,
+        "next": 15
+      }
+    },
+    {
+      "id": "away-9",
+      "seconds": 5.95,
+      "tick": 119,
+      "request": {
+        "action": "support",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 0.3792166550490066,
+        "facing": 0.4954002227827476,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 119,
+          "point": {
+            "x": 0.6333259947025014,
+            "y": 6.742600925595694
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-6",
+          "gap": 2.233407094871562,
+          "visible": false
+        },
+        "latest": 8,
+        "next": 9
+      }
+    },
+    {
+      "id": "home-10",
+      "seconds": 5.95,
+      "tick": 119,
+      "request": {
+        "action": "receive",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 0.9983080775399454,
+        "facing": 0.9983080775399454,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 119,
+          "point": {
+            "x": 0.6333259947025014,
+            "y": 6.742600925595694
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "away-6",
+          "gap": 1.6777067305732318,
+          "visible": true
+        },
+        "latest": 8,
+        "next": 9
+      }
+    },
+    {
+      "id": "away-9",
+      "seconds": 8.059231723411676,
+      "tick": 161,
+      "atEvent": 13,
+      "request": {
+        "action": "support",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 1.0212764048053407,
+        "facing": 0.3069447765314492,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 161,
+          "point": {
+            "x": 0.5529650906501351,
+            "y": 6.470577376753503
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-10",
+          "gap": 2.9781005380266166,
+          "visible": true
+        },
+        "latest": 13,
+        "next": 14
+      }
+    },
+    {
+      "id": "home-10",
+      "seconds": 8.059231723411676,
+      "tick": 161,
+      "atEvent": 13,
+      "request": {
+        "action": "press",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 0.5296346206319379,
+        "facing": 0.034533551771991834,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 161,
+          "point": {
+            "x": 0.5529650906501351,
+            "y": 6.470577376753503
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "away-9",
+          "gap": 2.9781005380266166,
+          "visible": false
+        },
+        "latest": 13,
+        "next": 14
+      }
+    },
+    {
+      "id": "away-9",
+      "seconds": 8.520129471135226,
+      "tick": 170,
+      "atEvent": 14,
+      "request": {
+        "action": "receive",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 2.026275055492736,
+        "facing": 2.026275055492736,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 170,
+          "point": {
+            "x": -0.2871881713145282,
+            "y": 2.2717597784122456
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-10",
+          "gap": 2.3682178251301607,
+          "visible": true
+        },
+        "latest": 14,
+        "next": 15
+      }
+    },
+    {
+      "id": "home-10",
+      "seconds": 8.520129471135226,
+      "tick": 170,
+      "atEvent": 14,
+      "request": {
+        "action": "press",
+        "swing": 0
+      },
+      "private": {
+        "gaze": -0.2493367469576136,
+        "facing": -0.6558866930508668,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 170,
+          "point": {
+            "x": -0.2871881713145282,
+            "y": 2.2717597784122456
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "away-9",
+          "gap": 2.3682178251301607,
+          "visible": true
+        },
+        "latest": 14,
+        "next": 15
+      }
+    },
+    {
+      "id": "away-9",
+      "seconds": 10.691666666666666,
+      "tick": 213,
+      "atEvent": 15,
+      "request": {
+        "action": "chase",
+        "swing": 0,
+        "chosenAt": 210
+      },
+      "private": {
+        "gaze": 3.2724784596506558,
+        "facing": 3.2724784596506558,
+        "sight": {
+          "kind": "last",
+          "age": 0.45,
+          "sourceTick": 204,
+          "point": {
+            "x": -3.7952870246513877,
+            "y": -2.236921014060776
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-10",
+          "gap": 0.9781409735556206,
+          "visible": true
+        },
+        "latest": 15,
+        "next": 16
+      }
+    },
+    {
+      "id": "home-10",
+      "seconds": 10.691666666666666,
+      "tick": 213,
+      "atEvent": 15,
+      "request": {
+        "action": "pass",
+        "swing": 5.17823742757645,
+        "chosenAt": 211
+      },
+      "private": {
+        "gaze": -2.7696519121235914,
+        "facing": -2.7696519121235914,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 213,
+          "point": {
+            "x": -4.371222293471152,
+            "y": -2.986506292653189
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "away-9",
+          "gap": 0.9781409735556206,
+          "visible": false
+        },
+        "latest": 15,
+        "next": 16
+      }
+    },
+    {
+      "id": "away-9",
+      "seconds": 10.9,
+      "tick": 218,
+      "atEvent": 17,
+      "request": {
+        "action": "chase",
+        "swing": 0,
+        "chosenAt": 210
+      },
+      "private": {
+        "gaze": 3.6223395110728625,
+        "facing": 3.6223395110728625,
+        "sight": {
+          "kind": "last",
+          "age": 0.7,
+          "sourceTick": 204,
+          "point": {
+            "x": -3.7952870246513877,
+            "y": -2.236921014060776
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-10",
+          "gap": 0.6400773651174525,
+          "visible": true
+        },
+        "latest": 17,
+        "next": 18
+      }
+    },
+    {
+      "id": "home-10",
+      "seconds": 10.9,
+      "tick": 218,
+      "atEvent": 17,
+      "request": {
+        "action": "hold",
+        "swing": 0
+      },
+      "private": {
+        "gaze": -2.558628402981487,
+        "facing": -2.558628402981487,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 218,
+          "point": {
+            "x": -4.694168442703643,
+            "y": -3.360339348360823
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "away-9",
+          "gap": 0.6400773651174525,
+          "visible": false
+        },
+        "latest": 17,
+        "next": 18
+      }
+    },
+    {
+      "id": "away-11",
+      "seconds": 3.55,
+      "tick": 71,
+      "request": {
+        "action": "carry",
+        "swing": 2.7,
+        "chosenAt": 63
+      },
+      "private": {
+        "gaze": -2.7497626684671825,
+        "facing": -2.849336347465267,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 71,
+          "point": {
+            "x": 2.5853375464014166,
+            "y": 16.748634330734813
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-7",
+          "gap": 3.6368208901259464,
+          "visible": true
+        },
+        "latest": 3,
+        "next": 4
+      }
+    },
+    {
+      "id": "away-11",
+      "seconds": 3.7,
+      "tick": 74,
+      "request": {
+        "action": "carry",
+        "swing": 2.7,
+        "chosenAt": 63
+      },
+      "private": {
+        "gaze": -2.7807737888119544,
+        "facing": -2.7807737888119544,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 74,
+          "point": {
+            "x": 2.622407911250125,
+            "y": 16.987350981973496
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-7",
+          "gap": 3.079585084162445,
+          "visible": true
+        },
+        "latest": 3,
+        "next": 4
+      }
+    },
+    {
+      "id": "away-11",
+      "seconds": 3.75,
+      "tick": 75,
+      "request": {
+        "action": "chase",
+        "swing": 0,
+        "chosenAt": 63
+      },
+      "private": {
+        "gaze": -2.7516026657120887,
+        "facing": -2.7516026657120887,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 75,
+          "point": {
+            "x": 2.636230742827209,
+            "y": 17.076470745491505
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-7",
+          "gap": 2.88271369992603,
+          "visible": true
+        },
+        "latest": 3,
+        "next": 4
+      }
+    },
+    {
+      "id": "home-10",
+      "seconds": 10.15,
+      "tick": 203,
+      "request": {
+        "action": "pass",
+        "swing": 5.385113145799545,
+        "chosenAt": 198
+      },
+      "private": {
+        "gaze": -2.9370166830768043,
+        "facing": -2.9370166830768043,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 203,
+          "point": {
+            "x": -3.7230092676973756,
+            "y": -2.1428508198644165
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "away-9",
+          "gap": 1.746485028940169,
+          "visible": false
+        },
+        "latest": 14,
+        "next": 15
+      }
+    },
+    {
+      "id": "home-10",
+      "seconds": 10.5,
+      "tick": 210,
+      "request": {
+        "action": "pass",
+        "swing": 5.374947527959247,
+        "chosenAt": 204
+      },
+      "private": {
+        "gaze": -2.7348967299411386,
+        "facing": -2.7348967299411386,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 210,
+          "point": {
+            "x": -4.194098393197882,
+            "y": -2.75597783690539
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "away-9",
+          "gap": 1.2497521667443687,
+          "visible": false
+        },
+        "latest": 14,
+        "next": 15
+      }
+    },
+    {
+      "id": "home-10",
+      "seconds": 10.55,
+      "tick": 211,
+      "request": {
+        "action": "chase",
+        "swing": 0,
+        "chosenAt": 211
+      },
+      "private": {
+        "gaze": -2.733125867133386,
+        "facing": -2.733125867133386,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 211,
+          "point": {
+            "x": -4.254784055739901,
+            "y": -2.8349608089958873
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "away-9",
+          "gap": 1.168112660149866,
+          "visible": false
+        },
+        "latest": 14,
+        "next": 15
+      }
+    },
+    {
+      "id": "away-9",
+      "seconds": 11.05,
+      "tick": 221,
+      "request": {
+        "action": "chase",
+        "swing": 0,
+        "chosenAt": 219
+      },
+      "private": {
+        "gaze": 3.816641991257315,
+        "facing": 3.816641991257315,
+        "sight": {
+          "kind": "last",
+          "age": 0.85,
+          "sourceTick": 204,
+          "point": {
+            "x": -3.7952870246513877,
+            "y": -2.236921014060776
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-10",
+          "gap": 0.6400286569492479,
+          "visible": true
+        },
+        "latest": 17,
+        "next": 18
+      }
+    },
+    {
+      "id": "away-9",
+      "seconds": 11.1,
+      "tick": 222,
+      "request": {
+        "action": "scan",
+        "swing": 0
+      },
+      "private": {
+        "gaze": 3.8616683836062453,
+        "facing": 3.8616683836062453,
+        "sight": {
+          "kind": "unknown"
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-10",
+          "gap": 0.6400009032641494,
+          "visible": true
+        },
+        "latest": 17,
+        "next": 18
+      }
+    },
+    {
+      "id": "away-11",
+      "seconds": 3.081596459074546,
+      "tick": 61,
+      "atEvent": 2,
+      "request": {
+        "action": "receive",
+        "swing": 0
+      },
+      "private": {
+        "gaze": -1.7075981514981502,
+        "facing": -1.7075981514981502,
+        "sight": {
+          "kind": "seen",
+          "age": 0,
+          "sourceTick": 61,
+          "point": {
+            "x": 2.552131956353328,
+            "y": 16.54017112180967
+          }
+        }
+      },
+      "replay": {
+        "nearest": {
+          "id": "home-7",
+          "gap": 5.195924103817246,
+          "visible": false
+        },
+        "latest": 2,
+        "next": 3
+      }
+    }
+  ]
+}

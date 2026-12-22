@@ -1,0 +1,1494 @@
+diff --git a/research/phase1/quiet/PREDICTIONS.md b/research/phase1/quiet/PREDICTIONS.md
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/PREDICTIONS.md
+@@ -0,0 +1,38 @@
++# Frozen before checking the repeat
++
++This challenge was selected by the coordinator for an anomalous outcome.
++It tests the proposed explanation, with no claim to random selection or prevalence.
++Only the two 9898104 records have been evaluated for this diagnosis.
++Use exactly the same observer, contact and clock checks, and definitions on 9898107 111D.
++Reject a diagnostic if the producer, fixture, frame, path, event, score, final state or coach evidence disagrees.
++
++## What we know
++
++Recorded 9898104 111D has 7,744 live choices evaluating at least one shot, one live winner, no powered shot commands and no shot strikes.
++A held kick-in accounts for a separate dead-ball winner.
++At 59:33.55 away-10 picked a shot from 21.071 m.
++After six 50 ms ticks of chasing, the freshly seen ball had moved 0.728049 m and a carry won the next evaluation.
++No physical contact intervened and the minimum seven-tick expiry had not elapsed.
++Within 20 m there were only 24 choices, zero within 15 m, and three within the lateral width of the goal area (absolute y <=9.16 m) and 20 m of goal centre.
++The 111 comparison has 173, 33 and 101 respectively.
++It has 35 live shot winners, 23 distinct plans with commands and 11 released shots.
++Both changed direct values affect passes in the score function.
++Rescoring unchanged 111D alternatives changes 576 live action types and no shot winners.
++In 111 one shot winner changes to a pass.
++No outcome is replayed with altered values.
++
++## Independent ways to fail
++
++1. Expect many considerations (at least 90% of new live kick decisions), at most one live shot winner, and zero powered shot commands.
++Test each claim separately.
++Even one command contradicts the no-command explanation for the repeat, whether or not it reaches the ball.
++A dead-ball hold is a separate choice.
++2. Expect fewer total live choices within 20 m, fewer within 15 m, and fewer central choices (within 20 m and absolute y <=9.16 m) than 9898104 111.
++For a sharper challenge report separately whether it is as scarce as 111D (at most 24, zero and at most three, respectively).
++Check 25 m and true ball position as sensitivity measures.
++3. Expect zero new shot winners from exchanging only the pass directness scalar on the same recorded options of 9898107 111D.
++Report even one gain or loss.
++This calculation says nothing about the states a different choice would later create.
++4. Expect no shot selection following a counted entry before opponent contact.
++Repeat using opponent control or strike as the end of the window, with the same break and new-entry limits.
++Record failures without modifying the rules.
+diff --git a/research/phase1/quiet/PROTOCOL.md b/research/phase1/quiet/PROTOCOL.md
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/PROTOCOL.md
+@@ -0,0 +1,46 @@
++# Why did the shot count vanish?
++
++Written before opening the individual outcomes, apart from the question's counts.
++This is an advisory audit of already selected anomalies on fa0d8af plus the sealed Joint correction.
++No new match input, controller, tuning or rollout is allowed.
++
++## Comparison
++
++The index is 9898104 with 111D.
++The comparison is 9898104 with 111, exchanging both teams' direct values before kickoff, with other settings, the roster and starting formations fixed.
++Use the first public numbers as hypotheses, including the proposed origin of the 20 arrivals.
++First audit events independently by player, side, period and clock.
++Count a pass attempt or shot only on a physical strike with the matching action.
++Check the first subsequent physical contact within four seconds, clear teammate versus contested, restart and break exclusions, and separate final-third endpoints from actual entries and from control.
++Report central goal distance in metres, actual attacking box, close range (<=20 m from goal centre), and 15/25 m sensitivity.
++These are descriptive bins, never hard rules available to the controller.
++Use one index example selected by nearest live shot evaluation, breaking ties by earliest tick then ID.
++If there is a chosen shot, prefer the nearest such choice.
++Use the earliest released shot as a positive check in the comparison if present.
++Do not assume that action labels, correct positioning, an aim, an attempt and a ball impact are interchangeable.
++
++## Decisions and challenges
++
++If the saved streams omit private alternatives, use exact read-only observation of all original deliberations.
++A consideration is one call evaluating at least one shot, irrespective of target count.
++Count new chosen aims once per player and chosenAt, then positive swing commands under that aim, then a separate strike event by decisionTick, player and action.
++Keep command ticks and unique plans separate.
++Inspect passive touches and ambiguous or residual strikes independently.
++Reject any category explanation contradicted by its own stage count.
++Distinguish scarcity of live near-goal evaluations, a ranking loss at those evaluations, a choice that never commands and a commanded swing without a release.
++Show the scoring terms, pressure from private opponents and the actual nearest opposition separately.
++Use the same units in both games.
++A change in opportunities alongside a change in shots supports a difference in access, without isolating one team or the best remedy.
++Check an impossible clock or deliberately incorrect action join as a negative control.
++Check agreement with sealed event, score, final, coach, path and full frame digests, source, patches, fixture, halftime starts and time boundaries before using any replay.
++Record initial audit and at least three increasingly demanding checks with the failure of each explanation retained.
++Freeze findings, probe hashes and falsification predictions before opening the already identified 9898107 111D repeat.
++It is a challenge from the same selected panel, never an independent estimate of prevalence.
++
++## Limits
++
++Each job uses the shared slot through agent-process with 150 s outer TTL.
++Allow at most one exact replay of each of the three games, 65 s after admission per game and 170 single-thread CPU seconds in total including checks.
++Keep compact evidence and research-only source here.
++Stop on failed admission, incomplete agreement or insufficient remaining budget.
++No other simulation, browser, GPU, pool, installs, shared experiment outputs, updates to the checkout or remote writes.
+diff --git a/research/phase1/quiet/README.md b/research/phase1/quiet/README.md
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/README.md
+@@ -0,0 +1,104 @@
++# Verifying the quiet match audit
++
++The [handoff](HANDOFF.md) explains the decision.
++The [findings](findings.json) collect the three outcomes and the failed predictions.
++The default verification command reads existing data and runs no matches.
++
++## Verify saved evidence
++
++Start at the root of the reviewed fa0d8af checkout.
++Set Q to the absolute path of this quiet folder.
++The original exchange is the folder immediately above it.
++
++```sh
++sh "$Q/verify.sh"
++```
++
++The wrapper uses the existing agent-process, slot.py, Python standard library, Git and Node v24.13.0.
++It starts one low-priority check with a 150-second outer guard.
++It checks relative SHA-256 manifests, the pre-repeat freeze, all receipt hashes, the research patch and the independent JSON reports.
++The patch adds only research/phase1/quiet files.
++Verification applies it in temporary storage under this folder, compares every source byte and uses the extracted verifier to check the saved evidence.
++It never applies the patch to the working checkout.
++The [original producer code](producer/) is retained for inspection.
++The authoritative inputs remain in the exchange, listed relative to this folder in [INPUTS.sha256](INPUTS.sha256).
++Large event and frame streams are not duplicated.
++
++## Reproduction from the original inputs
++
++These are the recorded run steps for a future authorized reproduction, not part of the default check.
++They require the same local limiter, machine budget and sealed input files.
++Use the original quiet folder for the scripts, or point CODE at research/phase1/quiet after applying quiet.patch to a disposable reviewed base.
++Use an empty output directory, separate from the sealed evidence.
++The corrected path reconstructs 9898107 once.
++It does not spend another full match on the already recorded signed-zero failure.
++
++```sh
++set -eu
++CODE="$Q"
++export QUIET_EXCHANGE="$(dirname "$Q")"
++export QUIET_OUT="$(mktemp -d "$Q/reproduction.XXXXXXXX")"
++cp "$CODE/PROTOCOL.md" "$CODE/PREDICTIONS.md" "$QUIET_OUT/"
++run_quiet_check() { sh "$CODE/source/run.sh" "$@"; }
++run_quiet_check audit index
++run_quiet_check audit comparison
++run_quiet_check replay index --dry
++run_quiet_check replay index
++run_quiet_check replay comparison
++run_quiet_check check index
++run_quiet_check check comparison
++run_quiet_check check sensitivity index
++run_quiet_check check sensitivity comparison
++run_quiet_check check freeze
++run_quiet_check audit repeat
++sh "$CODE/recovery/retry.sh" roundtrip
++sh "$CODE/recovery/retry.sh" repeat
++run_quiet_check check repeat
++run_quiet_check check sensitivity repeat
++run_quiet_check bundle assess
++run_quiet_check bundle verify
++```
++
++Each command is admitted separately and stops on failure.
++The wrapper reads only the prescribed games.
++A fresh run changes the local freeze timestamp, timings and derived file checksums.
++Compare the actual game hashes, counts, selected example and alternative digests with the originals.
++Keep the truth checks and the applied Joint source identical.
++
++## Evidence guide
++
++The prefixes index, comparison and repeat denote 9898104 111D, 9898104 111 and 9898107 111D respectively.
++Event indices and physics substeps start at zero.
++Each file ending in -events.json records the sealed hashes, independent counts and event indices of the first arrivals.
++Each -trace.json contains the full-precision example, aggregate choices, shot plans, contact witnesses and identity checks.
++The identity.events field counts physical impulses only.
++The events field in -events.json counts all ordered events.
++Each -choices.csv.gz contains one row per fresh choice, including restarts, with numeric display values rounded to four decimals.
++A target count greater than zero means that at least one shooting aim was scored.
++The action that won is chosen.
++A positive nCmd counts powered request ticks under the same player and chosenAt.
++The nStrike and releaseIndex fields refer to matched powered physical releases.
++A passive touch or a strike under another action is recorded separately.
++The preRisk column names the best option after preparation cost and before lane risk.
++The alt column gives the winning action when only the pass directness coefficient is exchanged on the same recorded options.
++The switch field includes changes between two receivers.
++No rescoring was sent to the match.
++
++The -checks.json files give a second-language recount, pressure and distance bands, event windows and a clock check.
++The -sensitivity.json files vary the end of each entry window and document the lateral split.
++Goal-centre distances use the player's perceived ball at the decision.
++The alternative physical ball count within 20 m was identical in each game.
++The goal-area width split and four-second clusters were exploratory on the first pair and frozen for the repeat.
++A cluster is a group of a team's decisions with consecutive gaps of at most four seconds in the same half.
++It does not award possession.
++
++The [frozen observer](source/probe.mjs) aggregates the complete playable 20 Hz stream, excluding both end-of-period dummy decisions.
++The engine advances at 120 Hz.
++The original event.decisionTick identifies the active request and intent.chosenAt identifies the earlier aim.
++The six passive hooks in [observer.diff](observer.diff) apply to the Joint snapshot only.
++The recorder separately observes each published frame.
++The [serialization change](serialization.diff) is confined to the postgame kickoff array, after the strict live check.
++The pre-freeze aggregate check command named check verify is superseded by bundle verify.
++The former compared one tuple to its JSON array representation.
++The latter checks the entire serialized output and rejects a one-tick corruption.
++See [the original receipt](verified.json) and [the failed checks](REJECTION.md).
+diff --git a/research/phase1/quiet/package.py b/research/phase1/quiet/package.py
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/package.py
+@@ -0,0 +1,83 @@
++"""Bundle local diagnostics only. Never launch a simulation or edit a checkout."""
++import difflib, json, os, resource, subprocess as sp, sys, tempfile, time
++from pathlib import Path
++root=Path(__file__).resolve().parent
++sys.path.insert(0,str(root/'source'))
++from seal import BASE, B, P, OUT, GAMES, preflight, digest, sha, checked, read, load, snapshot, recorder
++from replay import taps
++assert sys.argv[1:] in ([],['build'])
++build=bool(sys.argv[1:])
++assert not build or root==OUT
++start=time.monotonic()
++prefix='research/phase1/quiet'
++def cpu():
++    return sum(r.ru_utime+r.ru_stime for r in (resource.getrusage(resource.RUSAGE_SELF),resource.getrusage(resource.RUSAGE_CHILDREN)))
++def artifact(path,body):
++    if build and not path.exists():
++        path.parent.mkdir(parents=True,exist_ok=True)
++        with path.open('xb') as f:f.write(body)
++    assert path.read_bytes()==body, str(path)
++def lines(files):
++    return ''.join(digest(p)+'  '+os.path.relpath(p,OUT)+'\n' for p in sorted(files)).encode()
++def sources():
++    v=[root/n for n in ('README.md','PROTOCOL.md','PREDICTIONS.md','verify.sh','package.py')]
++    for d in ('source','recovery'):
++        v.extend(p for p in (root/d).iterdir() if p.is_file() and p.suffix in ('.mjs','.py','.sh'))
++    return {p.relative_to(root).as_posix():p.read_bytes() for p in sorted(v)}
++def patch_for(files):
++    parts=[]
++    for n,raw in files.items():
++        p=prefix+'/'+n
++        assert raw.endswith(b'\n') and os.fsencode(Path.home()) not in raw,n
++        parts.append(f'diff --git a/{p} b/{p}\nnew file mode 100644\n')
++        parts.extend(difflib.unified_diff([],raw.decode('ascii').splitlines(True),fromfile='/dev/null',tofile='b/'+p))
++    return ''.join(parts).encode()
++def verify_patch(files,patch):
++    args=['git','apply','--whitespace=error-all']
++    sp.run(args+['--check','-'],input=patch,check=True)
++    with tempfile.TemporaryDirectory(dir=OUT,prefix='.apply-') as tmp:
++        tmp=Path(tmp)
++        env={**os.environ,'GIT_CEILING_DIRECTORIES':str(tmp.parent)}
++        sp.run(args+['-'],input=patch,check=True,cwd=tmp,env=env)
++        src=tmp/prefix
++        actual={p.relative_to(src).as_posix():p.read_bytes() for p in tmp.rglob('*') if p.is_file()}
++        assert actual==files
++        assert (OUT/'verified.json').is_file()
++        sp.run([sys.executable,'-B',str(src/'source/bundle.py'),'verify'],check=True,timeout=10)
++def main():
++    preflight()
++    usage=[json.loads(v) for v in (OUT/'usage.jsonl').read_text().splitlines()]
++    total=sum(r['cpu'] for r in usage)
++    assert total<160 and all(r['wall']<65 for r in usage if r['match'])
++    assert len(read(OUT/'feedback.json'))>=4
++    with snapshot() as w:assert taps(w)==(OUT/'observer.diff').read_text()
++    initial=[B/'Joint.patch']+[P/n for n in ('joint-freeze.json','match-check.mjs','one-value.mjs','value.py',
++      'factors.mjs','factors.py','factor-score.py','cross-score.py','value-score.py','retention.py','territory.py')]
++    inputs=initial+[P/'values-confirm.json',P/'territory-3.json',B/'slot.py']
++    for key in GAMES:
++        g=load(key)
++        assert sha(recorder(g['arm']).encode())==g['passed']['source']
++        inputs.extend([g['d']/n for n in [*g['passed']['hashes'],'passed.json']])
++    for p in initial:artifact(OUT/'producer'/p.relative_to(B),p.read_bytes())
++    artifact(OUT/'INPUTS.sha256',lines(inputs))
++    files=sources()
++    patch=patch_for(files)
++    verify_patch(files,patch)
++    artifact(OUT/'quiet.patch',patch)
++    report=dict(base=BASE,patch=sha(patch),files=list(files),root=prefix,gitApplyCheck=True,appliedBytesEqual=True,
++      verifiedFromAppliedSource=True,verifiedInputs=len(inputs),priorCpu=round(total,6),simulation=False)
++    artifact(OUT/'package-check.json',(json.dumps(report,indent=1)+'\n').encode())
++    # Do not include the digest file itself or any later reproduction directories.
++    candidates=[x for x in OUT.rglob('*') if x.is_file() and x.name not in ('.DS_Store','SHA256SUMS')
++        and (x.parent==OUT or x.relative_to(OUT).parts[0] in ('source','recovery','producer'))]
++    artifact(OUT/'SHA256SUMS',lines(candidates))
++    for name in ['SHA256SUMS','INPUTS.sha256']:
++        for line in (OUT/name).read_text().splitlines():
++            value,relative=line.split('  ',1)
++            assert not os.path.isabs(relative)
++            checked(OUT/relative,value)
++    elapsed=cpu()
++    assert total+elapsed<170
++    print('Checked',len(files),'research files,',len(inputs),'relative inputs,',len(candidates),'local files. Patch',sha(patch))
++    print('Prior jobs',round(total,4),'CPU s. This check',round(elapsed,4),'CPU s,',round(time.monotonic()-start,3),'wall s.')
++if __name__=='__main__':main()
+diff --git a/research/phase1/quiet/recovery/approach.mjs b/research/phase1/quiet/recovery/approach.mjs
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/recovery/approach.mjs
+@@ -0,0 +1,53 @@
++// Independent geometric check on the selected decision and two witnesses.
++// Load exactly the same trigonometry as the verified match. Do not play a match.
++import {atan2,sin,cos} from './src/small-match/angles.ts'
++import assert from 'node:assert/strict'
++import {readFileSync} from 'node:fs'
++const p=process.env.QUIET_OUT
++const get=file=>JSON.parse(readFileSync(p+'/'+file+'.json'))
++const source=readFileSync('src/small-match/player.ts','utf8')
++for(const test of [
++ 'const approachDistance = 2.2',
++ 'const around = Math.abs(turn) > 1 && d < 2',
++ 'const linedUp = !around && Math.abs(turn) < .5 && across < .2',
++ 'if (ball.age || !linedUp || d > approachDistance)',
++ 'if (!commitment || tick >= commitment.end || distance(ball, commitment.from) > .7)',
++ 'const seconds = preparing ? options.restartSetup ?? .35 : .35 + setup',
++ 'const pressure = Math.max(0, ...rivals.map(p => 1 - distance(ball, p) / 3 - p.age))'
++])assert.ok(source.includes(test),test)
++function approach(row){
++ const [x,y]=row.ball,[sx,sy]=row.self,[gx,gy]=row.winner.aim
++ const to=atan2(y-sy,x-sx),through=atan2(gy-y,gx-x)
++ const diff=through-to
++ const angle=atan2(sin(diff),cos(diff))
++ const distance=Math.hypot(y-sy,x-sx),across=Math.abs(distance*sin(angle))
++ const around=Math.abs(angle)>1&&distance<2
++ const candidate=!around&&Math.abs(angle)<.5&&across<.2&&distance<=2.2&&!row.age
++ assert.equal(row.action,'shoot')
++ assert.equal(row.firstAction,candidate?'shoot':'chase')
++ assert.equal(row.timeline[0].swing,candidate?12:0)
++ const nearest=row.near
++ const seen=Math.hypot(x-nearest.x,y-nearest.y)
++ assert.equal(nearest.d,seen)
++ // A fresh nearest track maximizes the unprojected pressure term.
++ if(nearest.age===0)assert.equal(Math.max(0,1-seen/3),row.pressure)
++ return {tick:row.tick,id:row.id,range:row.range,distance,angle,across,around,age:row.age,
++  defender:nearest.id,opponentDistance:seen,opponentAge:nearest.age,pressure:row.pressure,
++  commandedImmediately:candidate,firstAction:row.firstAction}
++}
++const a=get('index-trace').example,z=get('index-checks').example
++const b=get('comparison-trace').firstReleased,c=get('repeat-trace').example
++const first=approach(a),positive=approach(b),repeat=approach(c)
++assert.equal(a.timeline.length,1)
++assert.equal(a.timeline[0].end,a.firstInterruption.tick-1)
++assert.equal(a.timeline[0].start,a.tick)
++assert.ok(first.distance<2.2&&Math.abs(first.angle)>.5&&first.across>.2)
++assert.ok(z.bothFresh && z.otherEvents.length===0 && z.realMotion>.7 && z.dticks<Math.ceil(.35*20))
++assert.equal(a.firstInterruption.chosenAt,z.next.tick)
++assert.equal(z.next.chosen,'carry')
++assert.equal(c.firstInterruption.action,'press')
++assert.equal(b.impacts[0].kind,'strike')
++const h=b.impacts[0]
++assert.equal(h.t,(h.tick*6+h.substep+h.fraction)/120)
++console.log(JSON.stringify({first,positive,repeat,minimumTicks:Math.ceil(.35*20),elapsedTicks:z.dticks,
++ motion:z.realMotion,elapsedSeconds:z.dticks/20,actualNextImpulse:z.nextHits[0],actualNextStrike:z.nextHits.find(e=>e.kind==='strike')}))
+diff --git a/research/phase1/quiet/recovery/retry.py b/research/phase1/quiet/recovery/retry.py
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/recovery/retry.py
+@@ -0,0 +1,60 @@
++"""One approved serialization-only recovery. The registered probe and match stay byte-identical."""
++import os, sys, time, resource, difflib
++from pathlib import Path
++start=time.monotonic()
++here=Path(__file__).resolve().parent
++os.environ.setdefault('QUIET_OUT',str(here.parent))
++sys.path.insert(0,str(here.parent/'source'))
++from seal import *
++log=OUT/'usage.jsonl'
++assert __debug__ and sys.argv[1:] in (['roundtrip'],['repeat'])
++game=sys.argv[1]=='repeat'
++prior=[json.loads(x) for x in log.read_text().splitlines()]
++used=sum(x['cpu'] for x in prior)
++cap=min(64.5 if game else 10,168-used)
++assert cap>=(42 if game else 2)
++assert not any(x['args']==['recovery','repeat'] and x['match'] for x in prior)
++assert not (OUT/'repeat-trace.json').exists() and not (OUT/'repeat-choices.csv.gz').exists()
++assert not list(OUT.rglob('trace.json')) and not list(OUT.rglob('choices.csv.gz'))
++assert not list(OUT.glob('.snapshot-*'))
++assert sum(x['match'] for x in prior)<=3
++assert all(x['rc']!=0 for x in prior if x['args']==['replay','repeat'])
++os.environ['QUIET_STOP']=str(start+cap)
++status=1
++try:
++    preflight()
++    g=load('repeat')
++    original=(HERE/'replay.py').read_text()
++    line='monitor.close({data,extra,starts,events,changes,paths})'
++    assert original.count(line)==1
++    revised=original.replace(line,'monitor.close({data,extra,starts:JSON.parse(JSON.stringify(starts)),events,changes,paths})')
++    diff=''.join(difflib.unified_diff(original.splitlines(True),revised.splitlines(True),
++        fromfile='a/source/replay.py',tofile='b/source/replay.py'))
++    if not game:
++        with snapshot() as w:
++            (w/'roundtrip.mjs').write_bytes((here/'roundtrip.mjs').read_bytes())
++            response=sp.check_output(['node','--single-threaded','roundtrip.mjs'],cwd=w,
++                env={**os.environ,'QUIET_INPUT':str(g['d'])},timeout=4,text=True)
++        check=json.loads(response)
++        assert check['epsilonRejected']>0 and check['rawStrictRejected'] and check['serializedExact']
++        with (OUT/'serialization.diff').open('x') as f:f.write(diff)
++        save('roundtrip.json',dict(check=check,revised=sha(revised.encode()),source=digest(here/'roundtrip.mjs'),
++                                   frozen=digest(OUT/'frozen.json')))
++        print(check)
++    else:
++        proof=read(OUT/'roundtrip.json')
++        assert proof['frozen']==digest(OUT/'frozen.json') and proof['source']==digest(here/'roundtrip.mjs')
++        assert proof['revised']==sha(revised.encode()) and (OUT/'serialization.diff').read_text()==diff
++        assert proof['check']['epsilonRejected']>0 and proof['check']['rawStrictRejected'] and proof['check']['serializedExact']
++        with tempfile.TemporaryDirectory(dir=OUT,prefix='.diagnostic-') as tmp:
++            p=Path(tmp)/'replay.py'
++            p.write_text(revised)
++            env={**os.environ,'PYTHONPATH':str(HERE)}
++            sp.run([sys.executable,'-B',str(p),'repeat'],env=env,check=True,timeout=cap-(time.monotonic()-start))
++    status=0
++finally:
++    cpu=sum(u.ru_utime+u.ru_stime for u in (resource.getrusage(resource.RUSAGE_SELF),resource.getrusage(resource.RUSAGE_CHILDREN)))
++    receipt=dict(args=['recovery',sys.argv[1]],match=game,rc=status,cpu=round(cpu,6),wall=round(time.monotonic()-start,4),
++                 total=round(used+cpu,5),utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
++    with log.open('a') as f:f.write(json.dumps(receipt)+'\n')
++    print(receipt)
+diff --git a/research/phase1/quiet/recovery/retry.sh b/research/phase1/quiet/recovery/retry.sh
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/recovery/retry.sh
+@@ -0,0 +1,8 @@
++#!/bin/sh
++set -eu
++d=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
++export QUIET_EXCHANGE=${QUIET_EXCHANGE:-"$(dirname "$(dirname "$d")")"}
++export PYTHONDONTWRITEBYTECODE=1
++unset NODE_OPTIONS NODE_COMPILE_CACHE
++if [ -x "$HOME/.nvm/versions/node/v24.13.0/bin/node" ]; then export PATH="$HOME/.nvm/versions/node/v24.13.0/bin:$PATH"; fi
++exec "$HOME/.local/bin/agent-process" run --name phase1-quiet --ttl 150 -- python3 -B "$QUIET_EXCHANGE/slot.py" python3 -B "$d/retry.py" "$@"
+diff --git a/research/phase1/quiet/recovery/roundtrip.mjs b/research/phase1/quiet/recovery/roundtrip.mjs
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/recovery/roundtrip.mjs
+@@ -0,0 +1,33 @@
++// Reproduce the serialization boundary with the two real kickoff formations only.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { formation } from './src/eleven/formation.ts'
++const input=process.env.QUIET_INPUT
++const f=JSON.parse(readFileSync(input+'/fixture.json'))
++const expected=JSON.parse(readFileSync(input+'/passed.json')).start
++assert.equal(f.seed,9898107)
++const teams=f.teams.map(t=>({roles:t.plan.roles,starter:t.starter}))
++const starts=[0,54000].map(tick=>formation(f.seed,f.pitch,teams,tick?-1:1,tick?1-f.opening:f.opening,tick,[0,0])
++ .players.map(p=>[p.id,p.team,p.number,p.x,p.y,p.vx,p.vy,p.facing,p.keeper]))
++const serialize=x=>JSON.parse(JSON.stringify(x))
++const rejected=(x,y)=>assert.throws(()=>assert.deepEqual(x,y),{code:'ERR_ASSERTION'})
++rejected(-0,serialize(-0))
++rejected(starts,expected)
++const differences=[]
++for(const [i,side] of starts.entries())for(const [j,row] of side.entries())for(const [k,n] of row.entries()){
++ const want=expected[i][j][k]
++ if(Object.is(n,want))continue
++ assert.ok(Object.is(n,-0)&&Object.is(want,0))
++ differences.push({tick:i*54000,id:row[0],column:k,raw:'-0',saved:'0'})
++}
++assert.deepEqual(differences.map(x=>[x.id,x.column]),[['away-9',4],['home-9',4]])
++assert.deepEqual(serialize(starts),expected)
++assert.equal(JSON.stringify(starts),JSON.stringify(expected))
++for(const epsilon of [Number.EPSILON,Number.MIN_VALUE]){
++ const altered=structuredClone(starts)
++ altered[0].find(p=>p[0]==='away-9')[4]=epsilon
++ assert.ok(serialize(epsilon)>0)
++ rejected(serialize(altered),expected)
++}
++console.log(JSON.stringify({seed:f.seed,rawStrictRejected:true,serializedExact:true,differences,
++ epsilonRejected:Number.EPSILON,smallestPositiveRejected:Number.MIN_VALUE,simulation:false}))
+diff --git a/research/phase1/quiet/source/audit.py b/research/phase1/quiet/source/audit.py
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/source/audit.py
+@@ -0,0 +1,145 @@
++"""Recount passes from ordered impulses. Only use time to check decisionTick, not to label commands."""
++from seal import *
++from collections import Counter
++from math import hypot, isfinite
++from copy import deepcopy
++import sys
++EPS=1e-9
++PHYSICAL=('strike','touch')
++def actor_x(e):
++    return e['position']['x']*(1-2*e['team'])*(1 if e['decisionTick']<54000 else -1)
++def radius(e):
++    return hypot(52.5-actor_x(e), e['position']['y'])
++def box(e):
++    return actor_x(e)>=36 and abs(e['position']['y'])<=20.16
++def next_impact(es,i):
++    a=es[i]; t=a['time']
++    first=i
++    while first>0 and abs(es[first-1]['time']-t)<=EPS:first-=1
++    j=first
++    while j<len(es) and es[j]['time']<=t+EPS:
++        if es[j]['kind'] in PHYSICAL and es[j]['team']!=a['team']:return 'mixed',None
++        j+=1
++    cut=2700 if a['decisionTick']<54000 else 5400
++    while j<len(es):
++        now=es[j]['time']
++        if now>t+4+EPS or now>=cut and cut==2700:return 'expired',None
++        k=j+1
++        while k<len(es) and abs(es[k]['time']-now)<=EPS:k+=1
++        hits=[n for n in range(j,k) if es[n]['kind'] in PHYSICAL]
++        if hits:
++            ids={es[n]['player'] for n in hits}
++            if len({es[n]['team'] for n in hits})>1:return 'mixed',None
++            if es[hits[0]]['team']!=a['team']:return 'opp',hits[0]
++            if len(ids)>1:return 'joint',None
++            return ('self' if a['player'] in ids else 'mate'),hits[0]
++        if any(v['kind']!='control' for v in es[j:k]):return 'stopped',None
++        j=k
++    return 'end',None
++def in_window(t,tick):
++    return type(tick)==int and 0<=tick<108000 and tick/20-EPS<=t<=(tick+1)/20+EPS
++def measure(g):
++    es=g['events'];s=g['summary'];ref=g['ref']['metrics'];f=g['fixture']
++    p=[t['plan'] for t in deepcopy(f['teams'])]
++    cooldown=[0,0]
++    for ch in g['changes']:
++        j=ch['team'];key=ch['key'];t=ch['tick']
++        assert key in ['line','support'] and t%20==0 and cooldown[j]<=t<=108000
++        assert ch['before']==p[j][key] and ch['cooldownUntil']==t+1200
++        p[j][key]=ch['after'];cooldown[j]=t+1200
++    starts=[(e['time'],e['team']) for e in es if e['kind']=='restart' and e['restart']=='kickoff' and e['time'] in (0,2700)]
++    assert starts==[(0,f['opening']),(2700,1-f['opening'])]
++    sides=[Counter(),Counter()]
++    closest=[None,None];entries=[];shots=[];periods=[Counter(),Counter()]
++    sealed_counts={};counts=Counter();pending=True;phase=0
++    for i,e in enumerate(es):
++        j=e['team'];c=sides[j];k=e['kind'];t=e['time']
++        assert 0<=t<=5400 and (not i or es[i-1]['time']<=t+EPS)
++        assert all(isfinite(u) for u in e['position'].values())
++        label=e['action'] if k=='strike' else k+('-'+e['restart'] if 'restart' in e else '')
++        sealed_counts.setdefault(label,[0,0])[j]+=1
++        if k=='control':
++            assert abs(t*120-round(t*120))<1e-7
++            continue
++        if k not in PHYSICAL:
++            if k=='restart':
++                assert abs(t*20-round(t*20))<1e-7
++                if t==2700 and e['restart']=='kickoff':phase=1
++            if k=='goal': c['goals']+=1
++            pending=True
++            continue
++        tick=e['decisionTick']
++        assert in_window(t,tick) and phase==int(tick>=54000)
++        counts['physical']+=1
++        counts['shiftedTwoTicksAccepted']+=int(in_window(t,tick+2))
++        counts['floorDiffers']+=int(int(t*20)!=tick)
++        periods[phase]['physical']+=1
++        op=not pending;pending=False
++        if op:
++            if closest[j] is None or radius(e)<closest[j]['range']:
++                closest[j]=dict(index=i,range=radius(e),event=e)
++            c['boxContacts']+=int(box(e));c['closeContacts']+=int(radius(e)<=20)
++            if k=='strike' and box(e):c['boxStrikes']+=1;c['box:'+e['action']]+=1
++        if k=='touch':
++            if e['action']=='shoot': c['passiveWithShotCommand']+=1
++            continue
++        if e['action']=='shoot':
++            c['shoot']+=1;periods[phase]['shoot']+=1;shots.append(i)
++            continue
++        if e['action']!='pass':
++            if e['action']!='carry':c['otherStrikeLabel']+=1
++            continue
++        c['pass']+=1;periods[phase]['pass']+=1
++        tag,q=next_impact(es,i)
++        c['first:'+tag]+=1
++        if not op:continue
++        c['openPass']+=1
++        x=actor_x(e);mid=-17.5<=x<17.5
++        c['midAttempt']+=int(mid)
++        if tag!='mate':continue
++        b=es[q];end=actor_x(b)
++        assert b['team']==j and b['player']!=e['player'] and 0<b['time']-t<=4+EPS
++        c['openMate']+=1;c['mateIntoBox']+=int(box(b));c['midMate']+=int(mid)
++        if end<17.5:continue
++        c['mateIntoThird']+=1
++        if not mid:
++            c['fromOwnThird' if x< -17.5 else 'withinThird']+=1
++            continue
++        c['entry']+=1;c['entryClose']+=int(radius(b)<=20);c['entryBox']+=int(box(b))
++        periods[phase]['entry']+=1
++        follow='unresolved'
++        for v in es[q:]:
++            if v['time']>b['time']+4+EPS:break
++            if v['kind'] not in ('strike','control','touch'):follow='break';break
++            if v['kind'] in ('strike','control'):
++                follow=('recipient' if v['player']==b['player'] else 'mate' if v['team']==j else 'opponent')+'-'+v['kind']
++                break
++        c['follow:'+follow]+=1
++        entries.append(dict(release=i,arrival=q,team=j,player=b['player'],t=b['time'],x=end,y=b['position']['y'],range=radius(b),follow=follow))
++    assert counts['shiftedTwoTicksAccepted']==0 and counts['physical']>0
++    assert sealed_counts==s['counts']
++    for key in ['pass','shoot','goals','openPass','openMate','first:opp','mateIntoThird','mateIntoBox','boxStrikes']:
++        assert [c[key] for c in sides]==ref[key],key
++    assert [c['goals'] for c in sides]==s['score']
++    territory=read(P/'territory-3.json')['groups'][2]['games'][str(g['seed'])][g['arm']]['out']
++    for j,c in enumerate(sides):
++        assert [c[k] for k in ('entry','midAttempt','midMate')]==[territory[j][0][k] for k in ('entry','attempt','mate')]
++    return dict(seed=g['seed'],mode=g['arm'],events=len(es),changes=len(g['changes']),score=s['score'],clock=counts,
++        halves=periods,sides=sides,entryRows=entries,closestOpen=closest,shotIndices=shots,
++        hashes=dict(event=s['eventHash'],coach=s['coachHash'],final=s['finalHash'],path=g['passed']['path'],frame=g['extra']['frameHash'],
++                    runner=g['passed']['runner'],source=g['passed']['source'],files=g['passed']['hashes'],manifest=digest(g['d']/'passed.json')))
++def compare():
++    a,b=load('index'),load('comparison')
++    copy=deepcopy(a['fixture']);x,y=(t['plan'] for t in copy['teams'])
++    assert (x['direct'],y['direct'])==(.32,.65)
++    x['direct'],y['direct']=y['direct'],x['direct']
++    assert copy==b['fixture'] and a['passed']['start']==b['passed']['start']
++    return dict(directOnly=True,startsEqual=True,index=[.32,.65],comparison=[.65,.32])
++if __name__=='__main__':
++    name=sys.argv[1]
++    with snapshot() as w:
++        record=measure(load(name))
++        if name=='comparison':record['pair']=compare()
++        print({k:record[k] for k in ('events','changes','clock','score','halves','sides')})
++        print(record['closestOpen'])
++        save(name+'-events.json',record)
+diff --git a/research/phase1/quiet/source/bundle.py b/research/phase1/quiet/source/bundle.py
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/source/bundle.py
+@@ -0,0 +1,87 @@
++"""Post-freeze report, evidence integrity and portable research-only patch."""
++from seal import *
++from pathlib import Path
++import sys, tempfile, shutil, difflib, io, csv
++from check import rows
++from audit import compare
++ROOT=HERE.parent
++SCRIPTS=ROOT/'recovery'
++def assess():
++    traces={k:read(OUT/(k+'-trace.json')) for k in GAMES}
++    events={k:read(OUT/(k+'-events.json')) for k in GAMES}
++    extra={k:read(OUT/(k+'-sensitivity.json')) for k in GAMES}
++    assert compare()==events['comparison']['pair']
++    assert digest(OUT/'frozen.json')==read(OUT/'roundtrip.json')['frozen']
++    for key,g in traces.items():
++        sealed=load(key)
++        assert g['verified'] and not g['checks']['errors'] and g['identity']['hashes']==events[key]['hashes']
++        assert g['identity']['hashes']['frame']==sealed['extra']['frameHash']
++        assert g['identity']['samples']==108001 and g['checks']['calls']==108000*22
++        assert g['identity']['score']==sealed['summary']['score']
++        assert g['identity']['events']==events[key]['clock']['physical']
++        assert g['identity']['coachChanges']==len(sealed['changes'])
++        checked(HERE/'probe.mjs',g['probe'])
++    with snapshot() as w:
++        shutil.copyfile(SCRIPTS/'approach.mjs',w/'approach.mjs')
++        angle=json.loads(sp.check_output(['node','--single-threaded','approach.mjs'],cwd=w,timeout=4))
++    print(angle)
++    results={}
++    for n,v in traces.items():
++        a=v['all'];ev=events[n];sens=extra[n]
++        def total(k):return sum(s.get(k,0) for s in ev['sides'])
++        results[n]=dict(mode=ev['mode'],seed=ev['seed'],score=ev['score'],events=ev['events'],changes=ev['changes'],
++           passStrikes=total('pass'),openPass=total('openPass'),mid=total('midAttempt'),entries=total('entry'),finalThird=total('mateIntoThird'),
++           clusters=sens['clusters'],close=[a['within'+str(d)]['choices'] for d in [15,20,25]],
++           nearByTruth=a['physicalWithin20']['choices'],central=sens['geometry']['lateralInside']['n'],
++           fresh=a['live']['choices'],evaluated=a['live']['considered'],chosen=a['live']['chosen'],commanded=a['live']['commanded'],
++           ticks=a['live']['commandTicks'],struck=a['live']['shotStrikes'],restart=a['restart']['chosen'],
++           priceChangedAction=sens['geometry']['live']['actionChange'],priceShotChanges=sens['changesToOrFromShoot'],
++           liveBox=a['box']['choices'],opponentFirst=sens['strict']['entryShotPlan'],opponentAction=sens['loose']['chose'])
++        print(n,results[n])
++    i,b,r=map(results.get,('index','comparison','repeat'))
++    flags=dict(evaluated90=r['evaluated']>=.9*r['fresh'],atMostOneLive=r['chosen']<=1,noCommand=r['commanded']==0,
++       fewer20=r['close'][1]<b['close'][1],fewer15=r['close'][0]<b['close'][0],fewerCentral=r['central']<b['central'],
++       atMostIndex20=r['close'][1]<=i['close'][1],atMostIndex15=r['close'][0]<=i['close'][0],atMostIndexCentral=r['central']<=i['central'],
++       noRepriceShotChange=not r['priceShotChanges'],noSelectionBeforeOppTouch=r['opponentFirst']==0,
++       noSelectionBeforeOppAction=r['opponentAction']==0)
++    return dict(summary=results,approach=angle,challenge=flags,freeze=digest(OUT/'frozen.json'))
++def verify():
++    """Check the saved JSON encoding byte for byte, including ordered arrays."""
++    import contextlib
++    from check import independent
++    from sensitivity import sensitivity
++    def encoded(obj):return (json.dumps(obj,indent=1,allow_nan=False)+'\n').encode()
++    verified={};typeDiff={}
++    for label in GAMES:
++        with contextlib.redirect_stdout(io.StringIO()):
++            core=independent(label)
++            sensitivityResult=sensitivity(label,list(rows(label)))
++        saved=read(OUT/(label+'-sensitivity.json'))
++        if sensitivityResult!=saved:
++            different=[k for k,v in sensitivityResult.items() if v!=saved[k]]
++            assert different==['changesToOrFromShoot']
++            generated=sensitivityResult[different[0]]
++            assert all(type(x) is tuple for x in generated)
++            assert [list(x) for x in generated]==saved[different[0]]
++            typeDiff[label]=[different[0],len(generated)]
++        for f,data in [('checks',core),('sensitivity',sensitivityResult)]:
++            path=OUT/(label+'-'+f+'.json')
++            assert encoded(data)==path.read_bytes(),path.name
++            verified[path.name]=digest(path)
++        if label=='comparison':
++            # A one-tick corruption must still fail after serialization.
++            wrong=json.loads(encoded(sensitivityResult));wrong['changesToOrFromShoot'][0][0]+=1
++            assert encoded(wrong)!=(OUT/'comparison-sensitivity.json').read_bytes()
++    assert typeDiff=={'comparison':['changesToOrFromShoot',1]}
++    with contextlib.redirect_stdout(io.StringIO()):summary=assess()
++    assert encoded(summary)==(OUT/'findings.json').read_bytes()
++    print('Verified six complete JSON reports and findings byte for byte. Type-only mismatch:',typeDiff)
++    return dict(verified=verified,findings=digest(OUT/'findings.json'),tupleVersusList=typeDiff,alteredTickRejected=True)
++if __name__=='__main__':
++    preflight()
++    if sys.argv[1]=='assess':save('findings.json',assess())
++    elif sys.argv[1]=='verify':
++        report=verify()
++        if (OUT/'verified.json').exists():assert read(OUT/'verified.json')==report
++        else:save('verified.json',report)
++    else:raise SystemExit('unknown operation')
+diff --git a/research/phase1/quiet/source/check.py b/research/phase1/quiet/source/check.py
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/source/check.py
+@@ -0,0 +1,182 @@
++"""Second pass over compact CSV and the exact original event stream, without simulation."""
++import csv, sys, io, statistics, math
++from collections import Counter
++from seal import *
++from audit import measure, compare, in_window, radius, box, PHYSICAL
++def rows(which):
++    raw=gzip.decompress((OUT/(which+'-choices.csv.gz')).read_bytes()).decode('ascii')
++    for r in csv.DictReader(io.StringIO(raw)):
++        for k in ['tick','dead','box','realBox','targets','switch','firstCmd','lastCmd','nCmd','nTouch','nStrike','releaseIndex']:
++            r[k]=int(r[k]) if r[k] else None
++        for k in ['x','y','age','range','realRange','pressure','seenD','actualD','bestShot','shotBenefit','shotCost','shotRisk','value','pass','carry']:
++            r[k]=float(r[k]) if r[k] else None
++        r['team']=int(r['player'].startswith('away-'))
++        yield r
++
++def moving_windows(choices,audit,tape):
++    # Follow a clean entry until the first opposing impulse, whistle or period cut.
++    # For exclusive assignment reset also on the next clean midfield entry.
++    entries=audit['entryRows']
++    results=[]
++    for n,row in enumerate(entries):
++        j=row['team'];q=row['arrival'];t=row['t']
++        cut=2700 if t<2700 else 5400
++        cap=entries[n+1]['arrival'] if n+1<len(entries) else len(tape)
++        stop='half'
++        for v in tape[q+1:cap]:
++            if v['time']>=cut:break
++            if v['kind'] not in ('strike','touch','control'):
++                cut=v['time'];stop=v['kind'];break
++            if v['kind'] in PHYSICAL and v['team']!=j:
++                cut=v['time'];stop='opponent';break
++        if cap<len(tape) and tape[cap]['time']<cut:
++            cut=tape[cap]['time'];stop='nextEntry'
++        frame=[r for r in choices if r['team']==j and not r['dead'] and t<r['tick']/20<cut]
++        impacts=[i for i in audit['shotIndices'] if t<=tape[i]['time']<cut and tape[i]['team']==j]
++        results.append(dict(i=q,team=j,first=t,last=cut,reason=stop,choices=len(frame),close=sum(r['range']<=20 for r in frame),
++           box=sum(r['box'] for r in frame),selected=[r['tick'] for r in frame if r['chosen']=='shoot'],strikes=impacts))
++    return results
++def one_trace(tr,seq,es):
++    a=tr['example']
++    tick=a['tick'];p=a['id'];t=tick/20
++    ordering=sorted((r for r in seq if r['targets'] and not r['dead']),key=lambda r:(r['chosen']!='shoot',r['range'],r['tick'],r['player']))
++    assert (p,tick)==(ordering[0]['player'],ordering[0]['tick'])
++    first=next(r for r in seq if r['player']==p and r['tick']==tick)
++    nxt=next((r for r in seq if r['player']==p and r['tick']>tick),None)
++    prev=[i for i,e in enumerate(es) if e['kind'] in PHYSICAL and e['time']<t]
++    later=[i for i,e in enumerate(es) if e['kind'] in PHYSICAL and e['time']>=t]
++    def pick_event(i):return dict(i=i,**es[i])
++    res=dict(first=first,next=nxt,previousHit=pick_event(prev[-1]) if prev else None,
++             nextHits=[pick_event(i) for i in later[:4]])
++    if 'firstInterruption' in a and nxt is not None and a['firstInterruption']['tick']==nxt['tick']:
++        at=a['firstInterruption']
++        res.update(dticks=nxt['tick']-tick,realMotion=math.dist(a['trueBall'],at['ball']),
++          privateMotion4dp=math.dist(a['ball'],[nxt['x'],nxt['y']]),bothFresh=not first['age'] and not nxt['age'],
++          otherEvents=[dict(i=i,**e) for i,e in enumerate(es) if t<=e['time']<nxt['tick']/20])
++    return res
++
++def summary(group):
++    s=[r for r in group if r['chosen']=='shoot']
++    return dict(choices=len(group),considered=sum(bool(r['targets']) for r in group),
++      targets=sum(r['targets'] for r in group),chosen=len(s),commanded=sum(bool(r['nCmd']) for r in s),
++      commandTicks=sum(r['nCmd'] for r in s),shotTouches=sum(r['nTouch'] for r in s),shotStrikes=sum(r['nStrike'] for r in s),
++      plansWithStrike=sum(bool(r['nStrike']) for r in s),otherWinners=Counter(r['chosen'] for r in group if r['chosen']!='shoot'),
++      wouldSwitch=sum(r['switch'] for r in group),wouldGainShot=sum(r['alt']=='shoot' and r['chosen']!='shoot' for r in group),
++      wouldLoseShot=sum(r['alt']!='shoot' for r in s),shotBestBeforeCosts=sum(r['preCost']=='shoot' for r in group),
++      shotBestBeforeRisk=sum(r['preRisk']=='shoot' for r in group),staleBall=sum(bool(r['age']) for r in group))
++def positive(r):return r['nStrike'] and r['chosen']=='shoot'
++def detail(group):
++    s=[r for r in group if r['targets']]
++    strike=[r for r in group if positive(r)]
++    return dict(n=len(group),evaluations=len(s),wins=sum(r['chosen']=='shoot' for r in s),
++      releases=len(strike),releasedWithRealRivalUnder3=sum(r['actualD']<3 for r in strike),
++      releasedWithPrivatePressure=sum(r['pressure']>0 for r in strike),
++      uniquePlayers=len({r['player'] for r in group}),decisionsWithBallControl=sum(r['ctrl']==r['player'] for r in group),
++      decisionsWithDifferentControl=sum(bool(r['ctrl']) and r['ctrl']!=r['player'] for r in group),
++      medianGoalRange=statistics.median(r['range'] for r in group) if group else None,
++      medianBestShotRisk=statistics.median(r['shotRisk'] for r in s) if s else None,
++      decisionsBeforeRiskToLoss=Counter(r['chosen'] for r in s if r['preRisk']=='shoot' and r['chosen']!='shoot'),
++      decisionsBeforeRiskToWin=sum(r['preRisk']!='shoot' and r['chosen']=='shoot' for r in s),
++      alternatives=Counter(r['chosen'] for r in s), angleExcluded=Counter(r['chosen'] for r in group if not r['targets']))
++def independent(which):
++    g=load(which);es=g['events'];a=read(OUT/(which+'-events.json'))
++    assert measure(g)=={k:v for k,v in a.items() if k!='pair'}
++    if 'pair' in a: assert a['pair']==compare()
++    tr=read(OUT/(which+'-trace.json'))
++    assert tr['verified'] and tr['identity']['hashes']==a['hashes']
++    assert tr['base']==BASE and tr['patch']==PATCH and tr['node']=='v24.13.0'
++    checked(HERE/'probe.mjs',tr['probe']);checked(OUT/'observer.diff',tr['edits'])
++    checked(OUT/(which+'-choices.csv.gz'),tr['choices'])
++    seq=list(rows(which));live=[r for r in seq if not r['dead']]
++    assert len(seq)==len({(r['tick'],r['player']) for r in seq})
++    assert all(a['tick']<=b['tick'] for a,b in zip(seq,seq[1:]))
++    represented=set()
++    for r in seq:
++        t=r['tick'];j=r['team']
++        assert 0<=t<108000 and r['targets'] in (0,1,5)
++        x=r['x']*(1-2*j)*(1 if t<54000 else -1)
++        assert abs(math.hypot(52.5-x,r['y'])-r['range'])<.00013
++        assert bool(r['targets'])==(r['bestShot'] is not None)
++        if abs(abs(52.5-x)/r['range']-.15)>.0001:
++            assert (abs(52.5-x)/r['range']>.15)==bool(r['targets'])
++        if r['targets']:
++            assert abs(r['shotBenefit']-r['shotCost']-5*r['shotRisk']-r['bestShot'])<.00041
++        candidates={k:r[v] for k,v in [('shoot','bestShot'),('pass','pass'),('carry','carry')] if r[v] is not None}
++        if candidates:
++            assert candidates[r['chosen']]==r['value']==max(candidates.values())
++        else:assert r['chosen']=='pass'
++        if r['nCmd']:
++            assert t<=r['firstCmd']<=r['lastCmd']<108000 and r['nCmd']<=r['lastCmd']-r['firstCmd']+1
++        if r['nStrike']:
++            i=r['releaseIndex'];e=es[i]
++            assert e['kind']=='strike' and e['player']==r['player'] and e['action']==r['chosen'] and i not in represented
++            assert r['firstCmd']<=e['decisionTick']<=r['lastCmd']
++            represented.add(i)
++        else:assert r['releaseIndex'] is None
++    assert sum(r['nCmd'] for r in seq)==tr['checks']['commandTicks']
++    assert sum(r['nTouch'] for r in seq)==tr['physical']['touch_command']
++    assert sum(r['nStrike'] for r in seq)==tr['physical']['strike_command']
++    assert [r['releaseIndex'] for r in seq if positive(r)]==a['shotIndices'] or sorted(r['releaseIndex'] for r in seq if positive(r))==a['shotIndices']
++    # A wrong join confuses when an aim won with when the ball left.
++    bad=0
++    for h in tr['shots']+tr['entryInfo']:
++        e=es[h['index']]
++        assert (e['decisionTick'],e['player'],e['action'],e['kind'])==(h['tick'],h['player'],h['action'],h['kind'])
++        assert h['step']==6*h['tick']+h['substep'] and 0<=h['substep']<6 and 0<=h['fraction']<=1
++        assert abs((h['step']+h['fraction'])/120-e['time'])<1e-10
++        if h['action']=='shoot' and h['kind']=='strike':
++            assert h['boot']>0 and h['prepared'] and h['command']>0
++            bad+=int(not in_window(e['time'],h['chosenAt']))
++    for team in [None,0,1]:
++        rs=[r for r in seq if team is None or team==r['team']]
++        gr=tr['all'] if team is None else tr['bySide'][team]
++        bins={'all':rs,'live':[r for r in rs if not r['dead']],'restart':[r for r in rs if r['dead']]}
++        for k in [15,20,25]:bins['within'+str(k)]=[r for r in bins['live'] if r['range']<=k]
++        for k,key in [('physicalWithin20','realRange'),('box','box'),('physicalBox','realBox')]:
++            bins[k]=[r for r in bins['live'] if (r[key]<=20 if key=='realRange' else r[key])]
++        for k,v in bins.items():
++            for field,value in summary(v).items():
++                assert gr[k][field]==value,(team,k,field,value,gr[k][field])
++    spells=moving_windows(seq,a,es)
++    arrivals=len(spells)
++    link=dict(entries=arrivals,entryClose=sum(w['close']>0 for w in spells),entryBox=sum(w['box']>0 for w in spells),
++        entryShotPlan=sum(bool(w['selected']) for w in spells),entryShotImpact=sum(bool(w['strikes']) for w in spells),
++        choicesWithin20=sum(w['close'] for w in spells),shotSelections=sum(len(w['selected']) for w in spells),
++        shots=sum(len(w['strikes']) for w in spells),endReason=Counter(w['reason'] for w in spells))
++    slices={'live20':[r for r in live if r['range']<=20],'live15':[r for r in live if r['range']<=15],
++      'live15to20':[r for r in live if 15<r['range']<=20],'live25':[r for r in live if r['range']<=25],
++      'allLive':[r for r in live],'liveBox':[r for r in live if r['box']]}
++    example=one_trace(tr,seq,es)
++    if which=='index':
++        assert example['bothFresh'] and example['dticks']<7 and example['realMotion']>.7 and example['privateMotion4dp']>.7001
++        assert not any(e['kind'] in PHYSICAL for e in example['otherEvents'])
++    result=dict(name=which,rows=len(seq),verified=True,wrongChoiceClockMisses=bad,shotCount=len(a['shotIndices']),
++        within={k:detail(v) for k,v in slices.items()},entrySummary=link,entryWindows=spells,example=example)
++    print(which,'wrong clock misses',bad,'/',len(a['shotIndices']),link)
++    print('20m',result['within']['live20'])
++    print('15-20m',result['within']['live15to20'])
++    return result
++def freeze():
++    assert not (OUT/'repeat-events.json').exists()
++    names=['PROTOCOL.md','PREDICTIONS.md','observer.diff']+[a+'-'+b for a in ['comparison','index'] for b in ['events.json','trace.json','choices.csv.gz','checks.json','sensitivity.json']]
++    files={n:digest(OUT/n) for n in names}
++    files.update({'source/'+p.name:digest(p) for p in sorted(HERE.iterdir()) if p.is_file() and p.name!='bundle.py'})
++    save('frozen.json',dict(utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),files=files))
++    print('Pre-repeat freeze',digest(OUT/'frozen.json'))
++if __name__=='__main__':
++    preflight()
++    task=sys.argv[1]
++    if task=='freeze':freeze()
++    elif task=='sensitivity':
++        from sensitivity import sensitivity
++        name=sys.argv[2]
++        save(name+'-sensitivity.json',sensitivity(name,list(rows(name))))
++    elif task=='verify':
++        from sensitivity import sensitivity
++        for w in GAMES:
++            assert independent(w)==read(OUT/(w+'-checks.json'))
++            assert sensitivity(w,list(rows(w)))==read(OUT/(w+'-sensitivity.json'))
++        print('All event, command, ranking and trace checks reproduced.')
++    else:
++        result=independent(task)
++        save(task+'-checks.json',result)
+diff --git a/research/phase1/quiet/source/meter.py b/research/phase1/quiet/source/meter.py
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/source/meter.py
+@@ -0,0 +1,31 @@
++"""Run one named admitted check and account for child and driver CPU."""
++import os, sys, time, subprocess as sp, resource, json
++from pathlib import Path
++start = time.monotonic()
++here = Path(__file__).resolve().parent
++out = Path(os.environ.get('QUIET_OUT', here.parent)).resolve()
++out.mkdir(exist_ok=True)
++os.environ['QUIET_OUT'] = str(out)
++log = out / 'usage.jsonl'
++args = sys.argv[1:]
++assert args and args[0] in ('audit', 'replay', 'check', 'bundle')
++prior = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
++used = sum(x['cpu'] for x in prior)
++isgame = args[0]=='replay' and '--dry' not in args
++if isgame:
++    assert not any(x['args']==args and x.get('match') for x in prior), 'one attempt per game'
++    assert sum(x.get('match',False) for x in prior)<3
++limit = min(64.5 if isgame else 12, 168-used)
++assert limit >= (42 if isgame else 1), 'insufficient headroom'
++os.environ['QUIET_STOP'] = str(start+limit)
++# All work is serial. The game child has its own shorter subprocess timeout.
++status = 124
++try:
++    status = sp.run([sys.executable,'-B',str(here/(args[0]+'.py')),*args[1:]],timeout=limit).returncode
++finally:
++    cpu = sum(r.ru_stime+r.ru_utime for r in [resource.getrusage(w) for w in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)])
++    row = dict(args=args,match=isgame,rc=status,cpu=round(cpu,6),wall=round(time.monotonic()-start,4),
++               total=round(used+cpu,5),utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()))
++    with log.open('a') as f: f.write(json.dumps(row)+'\n')
++    print(row,flush=True)
++sys.exit(status)
+diff --git a/research/phase1/quiet/source/probe.mjs b/research/phase1/quiet/source/probe.mjs
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/source/probe.mjs
+@@ -0,0 +1,283 @@
++// Synchronous, read-only hooks. No random draws, engine calls, controller writes or output overrides.
++import {createHash} from 'node:crypto'
++import {readFileSync,writeFileSync} from 'node:fs'
++import {gunzipSync,gzipSync} from 'node:zlib'
++import assert from 'node:assert/strict'
++
++const hash = data => createHash('sha256').update(data).digest('hex')
++const jsonHash = o => hash(JSON.stringify(o))
++const distance = (p,q) => Math.hypot(p.x-q.x,p.y-q.y)
++const xy = p => [p.x,p.y]
++const attack = (team,tick) => (1-2*team)*(tick<54000 ? 1 : -1)
++const range = (ball,team,tick) => Math.hypot(52.5-attack(team,tick)*ball.x,ball.y)
++const box = (ball,team,tick) => attack(team,tick)*ball.x>=36 && Math.abs(ball.y)<=20.16
++const increment = (o,k,n=1) => {o[k]=(o[k]??0)+n}
++const rank = (options,field) => options.reduce((a,x)=>!a||x[field]>a[field]?x:a,undefined)
++const round = n => typeof n==='number'? Math.round(n*10000)/10000:n
++const close = (x,y) => Math.abs(x-y)<1e-9
++function nearest(players,team,b,back=0){
++ let r
++ for(const p of players){
++  if(p.team===team)continue
++  const x=p.x-p.vx*back,y=p.y-p.vy*back,d=Math.hypot(x-b.x,y-b.y)
++  if(!r||d<r.d)r={id:p.id,d,x,y,age:p.age}
++ }
++ return r
++}
++// Recalculate the best projected blocker on a shot. Pressure around the current
++// ball is a different input and must never be substituted for lane risk.
++function blocker(defenders,start,end){
++ const dx=end.x-start.x,dy=end.y-start.y,L=Math.hypot(dx,dy)||1
++ let risk=0,id,detail
++ for(const p of defenders){
++  const along=Math.max(0,Math.min(L,((p.x-start.x)*dx+(p.y-start.y)*dy)/L))
++  const seconds=along/12, lead=Math.min(.35,seconds)
++  const gap=Math.hypot(p.x+p.vx*lead-start.x-dx*along/L,p.y+p.vy*lead-start.y-dy*along/L)
++  const z=(1-gap/(1.4+1.5*seconds))/(1+p.age)
++  if(z>risk){risk=z;id=p.id;detail={gap,seconds,age:p.age,projected:xy(p)}}
++ }
++ return {risk,id,...detail}
++}
++function passValue(d,v){
++ const gain=Math.max(-10,Math.min(18,v.advance))*(.09+.15*d)
++ return 1.4+(1.75-1.2*d)*v.room+gain-.48*v.seconds-.5*Math.max(0,v.metres-30)+(v.dead?1:0)-2*v.age
++}
++function band(rows){
++ const out={choices:rows.length,considered:0,targets:0,chosen:0,commanded:0,commandTicks:0,shotTouches:0,
++  shotStrikes:0,plansWithStrike:0,otherWinners:{},wouldSwitch:0,wouldGainShot:0,wouldLoseShot:0,
++  shotBestBeforeCosts:0,shotBestBeforeRisk:0,privatePressure:0,realOpponentUnder3:0,staleBall:0}
++ for(const r of rows){
++  const shoot=r.action==='shoot'
++  if(r.nShot){out.considered++;out.targets+=r.nShot}
++  if(r.pressure>0)out.privatePressure++
++  if(r.trueNear.d<3)out.realOpponentUnder3++
++  if(r.age)out.staleBall++
++  if(r.preCost==='shoot')out.shotBestBeforeCosts++
++  if(r.preRisk==='shoot')out.shotBestBeforeRisk++
++  if(r.switch)out.wouldSwitch++
++  if(!shoot&&r.alternate==='shoot')out.wouldGainShot++
++  if(shoot&&r.alternate!=='shoot')out.wouldLoseShot++
++  if(!shoot){increment(out.otherWinners,r.action);continue}
++  out.chosen++
++  if(r.cmd)out.commanded++
++  out.commandTicks+=r.cmd
++  out.shotTouches+=r.touch
++  out.shotStrikes+=r.strikes
++  if(r.strikes)out.plansWithStrike++
++ }
++ return out
++}
++function summarize(rows){
++ const live=rows.filter(r=>!r.dead)
++ return {all:band(rows),restart:band(rows.filter(r=>r.dead)),live:band(live),
++  within15:band(live.filter(r=>r.range<=15)),within20:band(live.filter(r=>r.range<=20)),
++  within25:band(live.filter(r=>r.range<=25)),box:band(live.filter(r=>r.box)),
++  physicalWithin20:band(live.filter(r=>r.trueRange<=20)),physicalBox:band(live.filter(r=>r.trueBox)),
++  nearest:live.reduce((n,r)=>Math.min(n,r.range),Infinity)}
++}
++function spill(rows){
++ const lines=['tick,player,dead,x,y,age,range,realRange,box,realBox,pressure,seenD,actualD,targets,bestShot,shotBenefit,shotCost,shotRisk,chosen,value,pass,carry,preCost,preRisk,alt,switch,firstCmd,lastCmd,nCmd,nTouch,nStrike,releaseIndex,ctrl,firstAction,firstNearId']
++ for(const r of rows){
++  lines.push([r.tick,r.id,+r.dead,...r.ball,r.age,r.range,r.trueRange,+r.box,+r.trueBox,r.pressure,
++   r.near?.d,r.trueNear.d,r.nShot,r.shot?.utility,r.shot?.benefit,r.shot?.cost,r.shot?.risk,r.action,r.winner?.utility,
++   r.pass?.utility,r.carry?.utility,r.preCost,r.preRisk,r.alternate,+r.switch,r.firstCmd,r.lastCmd,r.cmd,r.touch,r.strikes,r.releaseIndex,
++   r.control,r.firstAction,r.trueNear.id].map(round).join(','))
++ }
++ writeFileSync('choices.csv.gz',gzipSync(lines.join('\n')+'\n',{level:5}),{flag:'wx'})
++}
++export function openProbe(c,initial){
++ const dir=process.env.QUIET_INPUT
++ const read=name=>JSON.parse(readFileSync(dir+'/'+name+'.json'))
++ const audit=JSON.parse(readFileSync(process.env.QUIET_AUDIT))
++ const saved=read('summary'),extra0=read('extra'),passed=read('passed')
++ assert.equal(initial,readFileSync(dir+'/fixture.json','utf8'))
++ const tape=JSON.parse(gunzipSync(readFileSync(dir+'/events.json.gz')))
++ const contactIDs=tape.flatMap((x,i)=>['touch','strike'].includes(x.kind)?[i]:[])
++ const choices=[],byID=new Map(),actions={},physical={},samples=[],shots=[],entryInfo=[],errors={}
++ const choiceHash=createHash('sha256'),motorHash=createHash('sha256')
++ let active=false,clock=-1,options=[],facts,idx=0,newRows=[],armed=[],calls=0,plays=0,dummies=0,optionCount=0
++ let shotRiskChecks=0,passChecks=0,scoreChecks=0,commandTicks=0,pressed=0,realPress=0,ballAge=0
++ const entryIDs=new Set(audit.entryRows.map(x=>x.arrival))
++ const id=(tick,p)=>tick+'/'+p
++ const miss=label=>increment(errors,label)
++ const shotMap=new Map()
++ const probe={
++  armed:false,
++  clock(tick,end){
++   clock=tick;active=tick<end
++   if(active){if(tick!==plays)miss('tick');plays++}else dummies++
++  },
++  outlet(direct,room,advance,seconds,metres,age,dead){
++   if(active)facts={direct,room,advance,seconds,metres,age,dead}
++  },
++  option(k,base,delay,benefit,cost,risk,utility,receiver,start,end,defenders){
++   if(!active)return
++   optionCount++
++   const o={action:k.action,aim:xy(k.aim),base,delay,benefit,cost,risk,utility,preRisk:benefit-cost,alt:utility}
++   if(k.action==='shoot'){
++    o.blocker=blocker(defenders,start,end)
++    if(!close(o.blocker.risk,risk))miss('risk')
++    shotRiskChecks++
++   }
++   if(receiver){
++    const v=facts
++    o.receiver=receiver.id;o.valueInputs=v
++    if(!v||!close(passValue(v.direct,v),benefit))miss('pass')
++    else o.alt=passValue(v.direct===.32?.65:.32,v)-cost-5*risk
++    passChecks++;facts=undefined
++   }
++   if(!close(benefit-cost-5*risk,utility))miss('utility')
++   options.push(o)
++  },
++  pick(view,k){
++   if(!active)return
++   const {tick,self,ball:b,restart,others}=view
++   const pid=self.id, team=self.team, key=id(tick,pid)
++   if(clock!==tick||byID.has(key))miss('pickID')
++   const winner=rank(options,'utility'),alt=rank(options,'alt')
++   if(winner&&(winner.action!==k.action||winner.aim[0]!==k.aim.x||winner.aim[1]!==k.aim.y))miss('winner')
++   const seen=others.filter(p=>p.team!==team)
++   const pressure=Math.max(0,...seen.map(p=>1-distance(b,p)/3-p.age))
++   const s=options.filter(o=>o.action==='shoot'),shot=rank(s,'utility')
++   const d=range(b,team,tick),opening=Math.abs(52.5-attack(team,tick)*b.x)/(d||1)
++   if((opening>.15)!==!!shot)miss('angle')
++   if(shot){
++    const expected=10.8-.6*d-5*(1-opening)
++    if(!close(expected,shot.base)||!close(expected+.18*Math.min(distance(b,kPoint(shot)),20),shot.benefit))miss('shot')
++    scoreChecks++
++   }
++   function kPoint(o){return {x:o.aim[0],y:o.aim[1]}}
++   const row={tick,id:pid,team,dead:!!restart,ball:xy(b),age:b.age,ballVelocity:[b.vx,b.vy],self:xy(self),range:d,
++    box:box(b,team,tick),opening,pressure,near:nearest(others,team,b),opponents:seen.length,nShot:s.length,
++    shot,pass:rank(options.filter(o=>o.action==='pass'),'utility'),carry:rank(options.filter(o=>o.action==='carry'),'utility'),
++    winner,action:k.action,reason:k.reason,preCost:rank(options,'benefit')?.action,preRisk:rank(options,'preRisk')?.action,
++    alternate:alt?.action??k.action,switch:winner!==alt,cmd:0,touch:0,strikes:0}
++   if(d<=25||k.action==='shoot'){
++    row.shotOptions=s.map(o=>[o.aim[1],o.benefit,o.cost,o.risk,o.utility])
++    row.timeline=[];row.impacts=[]
++   }
++   // Keep all fresh choices and digest every scored alternative. No input here is passed back.
++   choiceHash.update(JSON.stringify([tick,pid,xy(b),b.age,pressure,options,k.action,xy(k.aim)])+'\n')
++   choices.push(row);byID.set(key,row);newRows.push(row);options=[]
++  },
++  frame({frame:f,period,halfEnd}){
++   const tick=f.tick
++   if(tick!==clock||period!==(tick>=54000?2:1)||!!halfEnd!==(tick===54000))miss('frameClock')
++   if(!active)return
++   if(tick===54000)shotMap.clear()
++   for(const r of newRows){
++    r.trueNear=nearest(f.players,r.team,f.ball)
++    r.trueRange=range(f.ball,r.team,tick);r.trueBox=box(f.ball,r.team,tick)
++    r.control=f.control;r.trueBall=xy(f.ball)
++    if(r.pressure>0)pressed++
++    if(r.trueNear.d<3)realPress++
++    if(r.age)ballAge++
++    if(!r.age&&!close(r.range,r.trueRange))miss('freshBall')
++    if(r.action==='shoot')shotMap.set(r.id,r)
++   }
++   newRows=[];armed=[]
++   for(let i=0;i<22;i++){
++    const p=f.players[i],q=f.intents[i],boot=f.boots[i]
++    calls++
++    increment(actions,q.action)
++    const r=q.chosenAt===undefined?undefined:byID.get(id(q.chosenAt,p.id))
++    if(q.chosenAt!==undefined&&!r)miss('intentNotLinked')
++    if(q.chosenAt===tick&&r)r.firstAction=q.action
++    if(r?.timeline){
++     const old=r.timeline.at(-1)
++     if(!old||old.action!==q.action||old.swing!==q.swing||old.end+1!==tick){
++      r.timeline.push({start:tick,end:tick,action:q.action,swing:q.swing,reason:q.reason,bootStart:boot.swing})
++     }else old.end=tick
++    }
++    if(q.swing>0){
++     commandTicks++
++     if(!r||q.action!==r.action||q.chosenAt>tick)miss('command')
++     else {
++      r.cmd++;r.firstCmd??=tick;r.lastCmd=tick
++      if(q.action==='shoot')armed.push([i,r])
++     }
++    }else if(q.action==='shoot')miss('unpoweredShoot')
++    const prev=shotMap.get(p.id)
++    if(prev&&r!==prev){
++     if(!prev.firstInterruption)prev.firstInterruption={tick,action:q.action,reason:q.reason,chosenAt:q.chosenAt,boot:boot.swing,ball:xy(f.ball)}
++     if(r||tick-prev.tick>100)shotMap.delete(p.id)
++    }
++   }
++   probe.armed=armed.length!==0
++  },
++  motor(step,boots,players,ball){
++   for(const [i,r] of armed){
++    const b=boots[i],p=players[i]
++    // These are diagnostic endpoints before the sweep. Only hit() establishes an impulse.
++    const d=distance(b,ball.position)
++    const m=r.motor??={steps:0,maxSwing:0,planted:0,minGap:Infinity}
++    m.steps++;m.maxSwing=Math.max(m.maxSwing,b.swing)
++    if(b.plant)m.planted++
++    if(d<m.minGap){m.minGap=d;m.step=step;m.swing=b.swing}
++    motorHash.update(JSON.stringify([r.tick,p.id,step,b.swing,b.plant,d])+'\n')
++   }
++  },
++  hit(e,h,step,players,boots,q){
++   const index=contactIDs[idx++], x=tape[index]
++   if(!x||x.time!==e.time||x.kind!==e.kind||x.player!==e.player||x.decisionTick!==e.decisionTick||e.action!==q.action||
++      step<6*clock||step>=6*(clock+1)||e.decisionTick!==clock||!close(e.time,(step+h.fraction)/120))miss('contactClock')
++   const commanded=q.swing>0
++   const r=q.chosenAt===undefined?undefined:byID.get(id(q.chosenAt,e.player))
++   if(e.kind==='strike'&&commanded&&(!r||r.action!==e.action))miss('release')
++   if(e.kind==='strike'&&e.action==='shoot'&&!commanded)miss('residualShot')
++   increment(physical,e.kind+'_'+(commanded?'command':'noCommand'))
++   if(e.kind==='strike'&&!commanded)increment(physical,'residual_'+e.action)
++   if(e.action==='shoot')increment(physical,'shotLabel_'+e.kind)
++   if(commanded&&r){
++    if(e.kind==='strike'){r.strikes++;r.releaseIndex??=index}
++    else r.touch++
++   }
++   if(r?.impacts||entryIDs.has(index)||e.action==='shoot'){
++    const v=h.incident.velocity
++    const item={index,t:e.time,tick:clock,step,substep:step%6,fraction:h.fraction,player:e.player,kind:e.kind,
++     action:e.action,chosenAt:q.chosenAt,command:q.swing,boot:boots[h.index].swing,plant:boots[h.index].plant,prepared:h.prepared,
++     xy:xy(e.position),incomingSpeed:Math.hypot(v.x,v.y,v.z),resultSpeed:e.speed,
++     trueNear:nearest(players,e.team,e.position,(1-h.fraction)/120)}
++    if(r?.impacts)r.impacts.push(item)
++    if(e.action==='shoot')shots.push(item)
++    if(entryIDs.has(index))entryInfo.push(item)
++   }
++  },
++  close({data,extra,starts,events,changes,paths}){
++   // Never export diagnostic claims unless all sealed outputs and internal joins agree.
++   assert.deepEqual(starts,passed.start)
++   for(const k of ['eventHash','coachHash','finalHash','score','counts','tick','events','samples'])assert.deepEqual(data[k],saved[k],k)
++   assert.equal(jsonHash(events),hash(gunzipSync(readFileSync(dir+'/events.json.gz'))))
++   assert.equal(jsonHash(changes),hash(readFileSync(dir+'/changes.json')))
++   assert.equal(jsonHash(paths),passed.path)
++   assert.deepEqual(data.score,audit.score)
++   for(const k of ['frameHash','samples','boundary','frameHits','maxGap','maxGapEnd'])assert.equal(extra[k],extra0[k],k)
++   assert.equal(idx,contactIDs.length);assert.equal(entryInfo.length,entryIDs.size)
++   assert.equal(calls,108000*22);assert.equal(plays,108000);assert.equal(dummies,2)
++   assert.equal(options.length,0);assert.equal(newRows.length,0)
++   assert.equal(choices.filter(r=>!r.firstAction).length,0)
++   assert.deepEqual(errors,{})
++   assert.equal(choices.reduce((a,r)=>a+r.strikes,0),physical.strike_command)
++   const all=summarize(choices),bySide=[0,1].map(i=>summarize(choices.filter(r=>r.team===i)))
++   assert.equal(all.all.shotStrikes,audit.shotIndices.length)
++   assert.deepEqual(shots.filter(x=>x.kind==='strike').map(x=>x.index),audit.shotIndices)
++   const shotChoices=choices.filter(r=>r.action==='shoot')
++   const sorted=choices.filter(r=>!r.dead&&r.shot).sort((a,b)=>a.range-b.range||a.tick-b.tick||a.id.localeCompare(b.id))
++   const example=sorted.find(r=>r.action==='shoot')??sorted[0]
++   const positive=shots.find(x=>x.kind==='strike')
++   const digest={allOptions:choiceHash.digest('hex'),shotMotor:motorHash.digest('hex')}
++   const out={verified:true,identity:{seed:c.seed,mode:data.mode,hashes:audit.hashes,score:data.score,coachChanges:changes.length,
++    samples:extra.samples,pathSamples:paths.length,frameHits:extra.frameHits,events:idx,starts:jsonHash(starts)},
++    checks:{calls,plays,dummies,optionCount,shotRiskChecks,passChecks,scoreChecks,commandTicks,pressed,realPress,ballAge,errors},
++    digest,seconds:data.elapsed,actions,physical,all,bySide,example,
++    closestEvaluation:sorted[0].tick,firstReleased:positive&&byID.get(id(positive.chosenAt,positive.player)),
++    shotPlans:shotChoices.map(r=>({tick:r.tick,id:r.id,range:r.range,dead:r.dead,first:r.firstAction,firstCmd:r.firstCmd,
++     lastCmd:r.lastCmd,cmd:r.cmd,touch:r.touch,releases:r.strikes,releaseIndex:r.releaseIndex,
++     motor:r.motor,interruption:r.firstInterruption})),shots,entryInfo}
++   spill(choices)
++   writeFileSync('trace.json',JSON.stringify(out),{flag:'wx'})
++   console.log(data.mode,c.seed,JSON.stringify(all.all),JSON.stringify(all.within20),JSON.stringify(physical))
++  }
++ }
++ return probe
++}
+diff --git a/research/phase1/quiet/source/replay.py b/research/phase1/quiet/source/replay.py
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/source/replay.py
+@@ -0,0 +1,83 @@
++"""Add passive taps in a temporary verified Joint tree, leave all sealed games untouched."""
++from seal import *
++from audit import measure
++import sys, shutil, difflib
++
++def once(s,old,new):
++    assert s.count(old)==1,old
++    return s.replace(old,new)
++def taps(w):
++    patch=[]
++    def edit(path,edits):
++        p=w/path
++        orig=s=p.read_text()
++        for anchor,after in edits:
++            s=once(s,anchor,anchor+after)
++        p.write_text(s)
++        patch.extend(difflib.unified_diff(orig.splitlines(True),s.splitlines(True),fromfile='a/'+path,tofile='b/'+path))
++    edit('src/small-match/player.ts',[
++        ("    const utility = benefit - cost - 5 * risk",
++         "\n    globalThis.quiet.option(kick, base, delay, benefit, cost, risk, utility, receiver, start, end, defenders)"),
++        ("        const kick = chooseKick(belief, ball, options, runs)",
++         "\n        globalThis.quiet.pick(belief, kick)")])
++    edit('src/eleven/decisions.ts',[
++        ("            const gain = clamp(advance, -10, 18) * (.09 + .15 * plan.direct)",
++         "\n            globalThis.quiet.outlet(plan.direct, room, advance, seconds, metres, receiver.age, !!view.restart)")])
++    edit('src/small-match/engine.ts',[
++        ('    const { position, velocity } = ball',
++         '\n    globalThis.quiet.clock(tick, period.endTick)'),
++        ('      clearPosts(ankles, boots, before, players, pitch)',
++         '\n      if (globalThis.quiet.armed) globalThis.quiet.motor(step, boots, players, ball)'),
++        ('            events.push(event)',
++         '\n            globalThis.quiet.hit(event, contact, step, players, boots, intents[index])')])
++    return ''.join(patch)
++def run(w,which,g,dry):
++    # Retain the exact sample, digest, match, fixture and final score logic.
++    # Drop the original disk writer to avoid outputting full paths or events.
++    probe=taps(w)
++    template=recorder(g['arm'])
++    raw=template[:template.index('for(const [name,val] of Object.entries({summary:data')]
++    raw=once(raw,'for(let s of match(c)){',"""import {openProbe} from './probe.mjs'
++const monitor=openProbe(c,initial)
++globalThis.quiet=monitor
++for(let s of match(c)){
++ monitor.frame(s)""")
++    raw+="""
++assert.equal(initial,JSON.stringify(c))
++assert.equal(starts.length,2)
++monitor.close({data,extra,starts,events,changes,paths})
++"""
++    (w/'record.mjs').write_text(raw)
++    shutil.copyfile(HERE/'probe.mjs',w/'probe.mjs')
++    if not (OUT/'observer.diff').exists():
++        save_file=OUT/'observer.diff'
++        with save_file.open('x') as f:f.write(probe)
++    assert (OUT/'observer.diff').read_text()==probe
++    receipt=read(OUT/(which+'-events.json'))
++    assert measure(g)=={k:v for k,v in receipt.items() if k!='pair'}
++    env={**os.environ,'QUIET_INPUT':str(g['d']),'QUIET_AUDIT':str(OUT/(which+'-events.json'))}
++    cmd=['node','--single-threaded']
++    if dry:
++        for path in ['record.mjs','probe.mjs','src/small-match/player.ts','src/eleven/decisions.ts','src/small-match/engine.ts']:
++            sp.run(cmd+['--check',path],cwd=w,check=True,timeout=3,env=env)
++        # Fixture reconstruction through the producer's original prelude. No game.
++        (w/'prelude.mjs').write_text(raw[:raw.index('for(let s of match(c)){')]+'\nconsole.log("Checked fixture and imports, no simulation")\n')
++        sp.run(cmd+['prelude.mjs',str(g['seed']),g['arm']],cwd=w,check=True,timeout=3,env=env)
++        checked(w/'fixture.json',g['passed']['hashes']['fixture.json'])
++        return
++    cmd+=['record.mjs',str(g['seed']),g['arm']]
++    seconds=float(os.environ['QUIET_STOP'])-time.monotonic()-1.5
++    assert seconds>39
++    sp.run(cmd,cwd=w,check=True,timeout=seconds,env=env)
++    checked(w/'fixture.json',g['passed']['hashes']['fixture.json'])
++    result=read(w/'trace.json')
++    assert result['verified'] and result['identity']['hashes']==receipt['hashes']
++    result.update(instrumented=sha(raw.encode()),edits=sha(probe.encode()),probe=digest(w/'probe.mjs'),
++                  choices=digest(w/'choices.csv.gz'),node='v24.13.0',base=BASE,patch=PATCH)
++    assert (w/'choices.csv.gz').stat().st_size < 1_000_000
++    save(which+'-trace.json',result)
++    with (OUT/(which+'-choices.csv.gz')).open('xb') as f:f.write((w/'choices.csv.gz').read_bytes())
++if __name__=='__main__':
++    which=sys.argv[1]
++    assert sys.argv[2:] in ([],['--dry'])
++    with snapshot() as w:run(w,which,load(which),'--dry' in sys.argv)
+diff --git a/research/phase1/quiet/source/run.sh b/research/phase1/quiet/source/run.sh
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/source/run.sh
+@@ -0,0 +1,9 @@
++#!/bin/sh
++# Invoke from the reviewed checkout. The argument is a single job, never a batch.
++set -eu
++d=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
++b=${QUIET_EXCHANGE:-"$(dirname "$(dirname "$d")")"}
++export QUIET_EXCHANGE="$b" PYTHONDONTWRITEBYTECODE=1
++unset NODE_OPTIONS NODE_COMPILE_CACHE
++if [ -x "$HOME/.nvm/versions/node/v24.13.0/bin/node" ]; then export PATH="$HOME/.nvm/versions/node/v24.13.0/bin:$PATH"; fi
++exec "$HOME/.local/bin/agent-process" run --name phase1-quiet --ttl 150 -- python3 -B "$b/slot.py" python3 -B "$d/meter.py" "$@"
+diff --git a/research/phase1/quiet/source/seal.py b/research/phase1/quiet/source/seal.py
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/source/seal.py
+@@ -0,0 +1,77 @@
++"""Read only the named sealed games. Never execute code from exchange receipts."""
++import hashlib, os, json, subprocess as sp, gzip, tempfile, time
++from pathlib import Path
++from contextlib import contextmanager
++
++HERE=Path(__file__).resolve().parent
++OUT=Path(os.environ['QUIET_OUT'])
++B=Path(os.environ['QUIET_EXCHANGE']).resolve()
++P=B/'receipts'
++BASE='fa0d8af952a83b95c6d4e3617247448be6d6aa90'
++PATCH='9807311a9cdc2d7d9c83647897669b70e5308f266b6550cdf909970b3ba1bad7'
++GAMES={'index':('111D',9898104),'comparison':('111',9898104),'repeat':('111D',9898107)}
++def sha(b): return hashlib.sha256(b).hexdigest()
++def read(p): return json.loads(p.read_bytes())
++def save(name,x):
++    with (OUT/name).open('x') as fp: json.dump(x,fp,indent=1,allow_nan=False);fp.write('\n')
++def digest(p):return sha(p.read_bytes())
++def checked(p,h):
++    assert digest(p)==h, p.name
++def recorder(mode):
++    data=(P/'match-check.mjs').read_text()
++    a=data.index("if(mode==='swap')")
++    b=data.index('let start=performance.now()')
++    extra='one-value.mjs' if len(mode)==4 else 'factors.mjs'
++    return (data[:a]+(P/extra).read_text()+data[b:].replace(
++      ' assert.equal(f.tick,samples++)',' inspectStart(f)\n assert.equal(f.tick,samples++)')
++      +'\nassert.equal(initial,JSON.stringify(c))\nassert.equal(starts.length,2)\nwriteFileSync("starts.json",JSON.stringify(starts),{flag:"wx"})\n')
++def preflight():
++    assert __debug__ and sp.check_output(['git','rev-parse','HEAD'],text=True).strip()==BASE
++    assert not sp.check_output(['git','diff','--name-only','HEAD','--','src','tests','package.json'])
++    assert sp.check_output(['node','-v'],text=True).strip()=='v24.13.0'
++    checked(B/'Joint.patch',PATCH)
++    m=read(P/'joint-freeze.json')
++    assert m['base']==BASE and m['patch']==PATCH and len(m['after'])==7
++    for name,h in m['before'].items(): checked(Path(name),h)
++    return m
++@contextmanager
++def snapshot():
++    m=preflight()
++    with tempfile.TemporaryDirectory(dir=OUT,prefix='.snapshot-') as tmp:
++        w=Path(tmp)
++        # Only committed code and the three Joint tests. No shared build or cache.
++        names=['src','package.json']+[x for x in m['before'] if x.startswith('tests/')]
++        data=sp.check_output(['git','archive',BASE,'--',*names])
++        sp.run(['tar','-xf','-','-C',tmp],input=data,check=True)
++        for name,h in m['before'].items(): checked(w/name,h)
++        sp.run(['git','apply','--whitespace=error-all',str(B/'Joint.patch')],cwd=w,
++               env={**os.environ,'GIT_CEILING_DIRECTORIES':str(w.parent)},check=True)
++        for name,h in m['after'].items(): checked(w/name,h)
++        yield w
++def load(which):
++    arm,seed=GAMES[which]
++    if which=='repeat':
++        frozen=read(OUT/'frozen.json')
++        for name,h in frozen['files'].items():
++            checked((HERE/name[7:] if name.startswith('source/') else OUT/name),h)
++    d=P/'factor'/arm/str(seed)
++    a=read(d/'passed.json')
++    assert (a['mode'],a['seed'],a['node'],a['base'],a['patch'])==(arm,seed,'v24.13.0',BASE,PATCH)
++    assert a['command']==['node','--single-threaded','record.mjs',str(seed),arm]
++    assert set(a['hashes'])=={'fixture.json','extra.json','events.json.gz','summary.json','changes.json'}
++    for name,h in a['hashes'].items():checked(d/name,h)
++    runner='value.py' if arm=='111D' else 'factors.py'
++    checked(P/runner,a['runner'])
++    assert sha(recorder(arm).encode())==a['source']
++    f,s,x,c=[read(d/(key+'.json')) for key in ['fixture','summary','extra','changes']]
++    assert (f['seed'],s['seed'],s['mode'],s['tick'],x['boundary'],x['samples'])==(seed,seed,arm,108000,1,108001)
++    assert (f['homeDirection'],f['halfSeconds'],f['pitch']['length'],f['pitch']['boxDepth'],f['pitch']['boxWidth'])==(1,2700,105,16.5,40.32)
++    raw=gzip.decompress((d/'events.json.gz').read_bytes())
++    e=json.loads(raw)
++    # The shared file is opened only for the requested record. No aggregate outcomes.
++    ref=read(P/'values-confirm.json')['raw'][str(seed)][arm]
++    assert sha(raw)==s['eventHash']==ref['event'] and len(e)==s['events']
++    assert digest(d/'changes.json')==s['coachHash']==ref['coach']
++    assert s['finalHash']==ref['final'] and s['score']==ref['metrics']['goals']
++    assert len(a['start'])==2 and all(len(v)==22 for v in a['start'])
++    return dict(arm=arm,seed=seed,d=d,passed=a,fixture=f,summary=s,extra=x,changes=c,events=e,ref=ref)
+diff --git a/research/phase1/quiet/source/sensitivity.py b/research/phase1/quiet/source/sensitivity.py
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/source/sensitivity.py
+@@ -0,0 +1,72 @@
++"""Descriptive sensitivity checks. Nothing here is called from match()."""
++from seal import *
++from collections import Counter
++from statistics import median
++from math import hypot
++def sensitivity(name,seq):
++    a=read(OUT/(name+'-events.json'));tr=read(OUT/(name+'-trace.json'))
++    sealed=load(name);es=sealed['events']
++    assert tr['verified'] and a['hashes']==tr['identity']['hashes']
++    checked(OUT/(name+'-choices.csv.gz'),tr['choices'])
++    live=[r for r in seq if not r['dead']]
++    def group(rs):
++        wins=[r for r in rs if r['chosen']=='shoot']
++        return dict(n=len(rs),considered=sum(r['targets']>0 for r in rs),wins=len(wins),shots=sum(r['nStrike'] for r in wins),
++         home=sum(r['team']==0 for r in rs),targetChange=sum(r['switch'] for r in rs),
++         actionChange=sum(r['chosen']!=r['alt'] for r in rs),pressureUnder3=sum(r['actualD']<3 for r in rs),
++         medianAbsY=median(abs(r['y']) for r in rs) if rs else None,
++         medianOpening=median(abs(52.5-r['x']*(1-2*r['team'])*(1 if r['tick']<54000 else -1))/r['range'] for r in rs) if rs else None)
++    close=[r for r in live if r['range']<=20]
++    extent=sealed['fixture']['pitch']['goalAreaWidth']/2
++    assert extent==9.16
++    bands={'within20':close,'lateralInside':[r for r in close if abs(r['y'])<=extent],
++        'lateralOutside':[r for r in close if abs(r['y'])>extent],
++        'postWidth':[r for r in close if abs(r['y'])<=3.66],
++        'live':live,'all':seq}
++    # This boundary ignores defensive deflections. It can count later own recoveries.
++    # End immediately on any new clean entry, a stoppage, half or opposing control/strike.
++    spells=[]
++    for n,row in enumerate(a['entryRows']):
++        start,j,q=row['t'],row['team'],row['arrival']
++        end=2700 if start<2700 else 5400
++        reason='half'
++        cap=a['entryRows'][n+1]['arrival'] if n+1<len(a['entryRows']) else len(es)
++        for ev in es[q+1:cap]:
++            if ev['time']>=end:break
++            if ev['kind'] not in ('touch','strike','control') or (ev['team']!=j and ev['kind'] in ('strike','control')):
++                reason=ev['kind'];end=ev['time'];break
++        if cap<len(es) and es[cap]['time']<end:end=es[cap]['time'];reason='nextEntry'
++        rs=[r for r in live if r['team']==j and start<r['tick']/20<end]
++        ids=[i for i in a['shotIndices'] if es[i]['team']==j and start<=es[i]['time']<end]
++        spells.append(dict(i=q,team=j,until=end,reason=reason,near=sum(r['range']<=20 for r in rs),
++           close15=sum(r['range']<=15 for r in rs),chosen=sum(r['chosen']=='shoot' for r in rs),releases=ids))
++    planned=[(r['tick'],r['player'],r['chosen'],r['alt']) for r in seq if
++             r['chosen']!=r['alt'] and 'shoot' in (r['chosen'],r['alt'])]
++    restarts=[]
++    for r in seq:
++        if r['dead'] and r['chosen']=='shoot':
++            i=next(i for i in reversed(range(len(es))) if es[i]['kind']=='restart' and es[i]['time']<=r['tick']/20)
++            hit=next((k for k in range(i+1,len(es)) if es[k]['kind'] in ('touch','strike')),None)
++            restarts.append(dict(tick=r['tick'],player=r['player'],start=i,kind=es[i]['restart'],next=hit,
++                released=es[hit]['action'] if hit is not None else None))
++    ids=[i for i in a['shotIndices']]
++    streaks=[]
++    # Coalesce repeated evaluations by team with at most a 4 s gap. This is a
++    # count of clusters, not a claim that a team retained the ball throughout.
++    for team in [0,1]:
++        t=None
++        for r in close:
++            if r['team']!=team:continue
++            if t is None or r['tick']-t>80 or (t<54000<=r['tick']):
++                streaks.append(dict(team=team,start=r['tick'],choices=0,wins=0))
++            s=streaks[-1];t=r['tick'];s['end']=t;s['choices']+=1;s['wins']+=int(r['chosen']=='shoot')
++    compact=dict(entries=len(spells),near=sum(w['near']>0 for w in spells),
++        close15=sum(w['close15']>0 for w in spells),chose=sum(w['chosen']>0 for w in spells),
++        released=sum(bool(w['releases']) for w in spells),shots=sum(len(w['releases']) for w in spells))
++    result=dict(geometry={k:group(v) for k,v in bands.items()},changesToOrFromShoot=planned,
++        changedActions=Counter(r['chosen']+'->'+r['alt'] for r in live if r['chosen']!=r['alt']),
++        deadShots=restarts,strict=read(OUT/(name+'-checks.json'))['entrySummary'],loose=compact,looseWindows=spells,
++        clusters=len(streaks),overTime=streaks)
++    print(name,result['geometry']['lateralInside'],result['geometry']['lateralOutside'])
++    print('looser',compact,'clusters',len(streaks),'alt',planned,'changes',result['changedActions'],'dead shots',restarts)
++    return result
+diff --git a/research/phase1/quiet/verify.sh b/research/phase1/quiet/verify.sh
+new file mode 100644
+--- /dev/null
++++ b/research/phase1/quiet/verify.sh
+@@ -0,0 +1,10 @@
++#!/bin/sh
++# Package or inspect archived results. This entry point cannot start a match.
++set -eu
++d=$(CDPATH='' cd -- "$(dirname "$0")" && pwd)
++export QUIET_OUT="${QUIET_OUT:-$d}"
++export QUIET_EXCHANGE="${QUIET_EXCHANGE:-$(dirname "$QUIET_OUT")}"
++export PYTHONDONTWRITEBYTECODE=1
++unset NODE_OPTIONS NODE_COMPILE_CACHE
++if [ -x "$HOME/.nvm/versions/node/v24.13.0/bin/node" ]; then export PATH="$HOME/.nvm/versions/node/v24.13.0/bin:$PATH"; fi
++exec "$HOME/.local/bin/agent-process" run --name phase1-quiet-package --ttl 150 -- python3 -B "$QUIET_EXCHANGE/slot.py" python3 -B "$d/package.py" "$@"

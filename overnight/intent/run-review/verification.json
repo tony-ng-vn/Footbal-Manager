@@ -1,0 +1,54 @@
+{
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "patchSHA256": "17e35359af6595890bf34303bfc14fe02a4bb23c9b9d804cab7e38b6aca44c0c",
+  "restoredStudyFiles": 24,
+  "originalRound5And10Unchanged": true,
+  "byteIdenticalReplaySHA256": {
+    "stock-compact-report.json": "20e270dd412f501cb24beeafd8ff416e52f82fe9e017b581d2ee2f26233ad4e2",
+    "stock-compact-support.json": "790bd9f08347f5acbe41b49fd7b6f7b6162ab65fb15409634505ba7c54da9b7d",
+    "stock-compact-summary.json": "cc1e2291a3c9cf7c186f1f139c444a53552e5cbd759bd1130265e935a6bf050c",
+    "stock-advanced-report.json": "1004fbf4e3d86ee43a5f54a3ed8045b2dcaa37bd9841de27f13b98b5faab7d5b",
+    "stock-advanced-support.json": "eab89bae2c3545069578112596c64ecff9d11225536c92010dea05a34b7795db",
+    "stock-advanced-summary.json": "07252af18084363ece82745f48740ebd652211cced91687f29e6bee5b231c696",
+    "r5-compact-report.json": "cb373c11cca7996846fb13b9fa552406d2766b73926c4eb0592c23162725da28",
+    "r5-compact-support.json": "16407a14c59a1878bb905be4d7f157ccfdee3c623ceeab3d60fba9bb6f1dd4aa",
+    "r5-compact-summary.json": "9f23eab080e0de9ef5151017efc0b56be0fe5750ecd39eb6b5c16ba92385e01c",
+    "r5-advanced-report.json": "9fcf33ac11f823b3c3e2c5bc95b81c33d6b0774ef38d829e6eae67d599303b60",
+    "r5-advanced-support.json": "c4c32db8b64ad30d73e9603b108f5f45f2378dadb0534b320294a40a85eabfaf",
+    "r5-advanced-summary.json": "746262b20d3ab27444a6c2504e56d8364326b793651df0cf3a1f020c3626d788",
+    "audit.json": "236be48841b8c9958c05002ea98bd08053781a7de230dc9ee061f3bb5b0d83ab",
+    "observation.json": "40e26633ca2f3bce0fec9da9120db6d4160e3cbfdb6ab7546a37196184464cb9"
+  },
+  "retainedInputs": [
+    "challenge-lock.json",
+    "stock-dev-cover.json"
+  ],
+  "restoredTests": {
+    "passed": 51,
+    "failed": 0
+  },
+  "otherShapeTests": {
+    "passed": 119,
+    "failed": 1,
+    "failure": "r1 failed to move across the defender to offer an angle."
+  },
+  "typeCheck": "node node_modules/typescript/bin/tsc --noEmit --strict --skipLibCheck --allowImportingTsExtensions --erasableSyntaxOnly --target ES2023 --module ESNext --moduleResolution Bundler --types node",
+  "typeInputs": "Each staged tests/eleven-shape.test.ts and its imports.",
+  "typeBatches": {
+    "type-r4-r5": [
+      "r4",
+      "r5"
+    ],
+    "type-rest": [
+      "stock",
+      "r1",
+      "r2",
+      "r3",
+      "r6"
+    ]
+  },
+  "typeExitCodes": [
+    0,
+    0
+  ]
+}

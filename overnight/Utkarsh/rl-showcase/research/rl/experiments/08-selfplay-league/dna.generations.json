@@ -1,0 +1,1699 @@
+{
+ "experiment": "08-selfplay-league",
+ "genes": [
+  {
+   "name": "range",
+   "default": 7,
+   "lo": 4,
+   "hi": 12,
+   "unit": "m",
+   "what": "Off the ball in attack: preferred passing distance from the ball."
+  },
+  {
+   "name": "depth",
+   "default": 0.42,
+   "lo": 0.08,
+   "hi": 0.92,
+   "unit": "fraction",
+   "what": "Off the ball in defence: how far back from the ball toward our goal the screen stands."
+  },
+  {
+   "name": "push",
+   "default": 0,
+   "lo": -8,
+   "hi": 8,
+   "unit": "m",
+   "what": "In attack, support positions shifted toward the opponent goal."
+  },
+  {
+   "name": "width",
+   "default": 0,
+   "lo": -0.5,
+   "hi": 1,
+   "unit": "fraction",
+   "what": "In attack, support positions stretched away from the centre line."
+  },
+  {
+   "name": "line",
+   "default": 0,
+   "lo": -6,
+   "hi": 8,
+   "unit": "m",
+   "what": "In defence, cover positions shifted upfield (positive) or deeper (negative)."
+  },
+  {
+   "name": "shoot",
+   "default": 0,
+   "lo": -8,
+   "hi": 20,
+   "unit": "m",
+   "what": "On the ball: shoot from this much further out (negative: only from closer)."
+  },
+  {
+   "name": "pass",
+   "default": 0,
+   "lo": -3,
+   "hi": 3,
+   "unit": "value",
+   "what": "On the ball: preference for a pass over a carry."
+  },
+  {
+   "name": "direct",
+   "default": 0,
+   "lo": -0.6,
+   "hi": 1.2,
+   "unit": "value per m",
+   "what": "On the ball: extra value per metre a pass or carry moves the ball toward goal."
+  },
+  {
+   "name": "wait",
+   "default": 0,
+   "lo": 0,
+   "hi": 1.5,
+   "unit": "s",
+   "what": "Patience: hold a pass up to this long while no opponent is close."
+  },
+  {
+   "name": "space",
+   "default": 1.2,
+   "lo": 0.4,
+   "hi": 4,
+   "unit": "m",
+   "what": "Patience: an opponent this close ends the wait. Only matters when wait is above zero."
+  },
+  {
+   "name": "press",
+   "default": 24,
+   "lo": 2,
+   "hi": 24,
+   "unit": "m",
+   "what": "Press or cover: challenge an opponent on the ball only from within this distance. 24 always presses."
+  },
+  {
+   "name": "gaze",
+   "default": 0,
+   "lo": 0,
+   "hi": 1,
+   "unit": "switch",
+   "what": "Eyes follow the ball independently of the body when at least 0.5."
+  }
+ ],
+ "note": "Generation 0 is the hand-written team. Each row is the main team's DNA after that generation's step. `fitness` is the centre's mean goal difference against that generation's opponents, on fresh openings, so it is not comparable across generations.",
+ "final": "main-g056",
+ "generations": [
+  {
+   "generation": 0,
+   "round": 0,
+   "dna": {
+    "range": 7.0,
+    "depth": 0.42,
+    "push": 0.0,
+    "width": 0.0,
+    "line": 0.0,
+    "shoot": 0.0,
+    "pass": 0.0,
+    "direct": 0.0,
+    "wait": 0.0,
+    "space": 1.2,
+    "press": 24.0,
+    "gaze": 0.0
+   }
+  },
+  {
+   "generation": 1,
+   "round": 1,
+   "dna": {
+    "range": 7.6079,
+    "depth": 0.4366,
+    "push": -0.5253,
+    "width": -0.0121,
+    "line": 0.5637,
+    "shoot": 0.9257,
+    "pass": 0.0194,
+    "direct": 0.0051,
+    "wait": 0.0186,
+    "space": 1.0451,
+    "press": 24.0,
+    "gaze": 0.0
+   },
+   "fitness": 0.1667,
+   "opponents": [
+    "baseline",
+    "seed-carrier",
+    "seed-low-block"
+   ]
+  },
+  {
+   "generation": 2,
+   "round": 1,
+   "dna": {
+    "range": 7.5281,
+    "depth": 0.439,
+    "push": -1.2309,
+    "width": 0.1713,
+    "line": 1.1614,
+    "shoot": 2.3114,
+    "pass": -0.1219,
+    "direct": 0.0919,
+    "wait": 0.156,
+    "space": 1.0944,
+    "press": 23.6306,
+    "gaze": 0.0
+   },
+   "fitness": -0.0833,
+   "opponents": [
+    "baseline",
+    "seed-carrier",
+    "seed-high-line"
+   ]
+  },
+  {
+   "generation": 3,
+   "round": 1,
+   "dna": {
+    "range": 7.7911,
+    "depth": 0.464,
+    "push": -1.5431,
+    "width": 0.0738,
+    "line": 1.9275,
+    "shoot": 2.8955,
+    "pass": -0.2589,
+    "direct": 0.1645,
+    "wait": 0.1664,
+    "space": 1.2493,
+    "press": 22.3646,
+    "gaze": 0.0
+   },
+   "fitness": 0.4167,
+   "opponents": [
+    "baseline",
+    "seed-carrier",
+    "seed-low-block"
+   ]
+  },
+  {
+   "generation": 4,
+   "round": 1,
+   "dna": {
+    "range": 8.0603,
+    "depth": 0.4028,
+    "push": -0.7415,
+    "width": 0.1449,
+    "line": 2.6222,
+    "shoot": 3.0397,
+    "pass": -0.6022,
+    "direct": 0.1934,
+    "wait": 0.0,
+    "space": 1.0435,
+    "press": 22.8705,
+    "gaze": 0.0
+   },
+   "fitness": 0.1667,
+   "opponents": [
+    "baseline",
+    "seed-high-line",
+    "seed-carrier"
+   ],
+   "frozen": "main-g004"
+  },
+  {
+   "generation": 5,
+   "round": 1,
+   "dna": {
+    "range": 7.875,
+    "depth": 0.3637,
+    "push": -0.8872,
+    "width": -0.0485,
+    "line": 1.4003,
+    "shoot": 4.2838,
+    "pass": -0.7062,
+    "direct": 0.2132,
+    "wait": 0.0,
+    "space": 1.0341,
+    "press": 23.8683,
+    "gaze": 0.0
+   },
+   "fitness": 0.25,
+   "opponents": [
+    "main-g004",
+    "baseline",
+    "seed-shooter"
+   ]
+  },
+  {
+   "generation": 6,
+   "round": 1,
+   "dna": {
+    "range": 8.2471,
+    "depth": 0.3749,
+    "push": -1.9129,
+    "width": 0.1016,
+    "line": 1.2654,
+    "shoot": 4.9325,
+    "pass": -0.9316,
+    "direct": 0.1643,
+    "wait": 0.0,
+    "space": 1.0058,
+    "press": 23.8152,
+    "gaze": 0.0
+   },
+   "fitness": 0.75,
+   "opponents": [
+    "main-g004",
+    "seed-high-line",
+    "seed-low-block"
+   ]
+  },
+  {
+   "generation": 7,
+   "round": 1,
+   "dna": {
+    "range": 7.8368,
+    "depth": 0.3217,
+    "push": -2.1709,
+    "width": 0.1087,
+    "line": 0.9661,
+    "shoot": 6.408,
+    "pass": -1.1333,
+    "direct": 0.1784,
+    "wait": 0.0,
+    "space": 0.9118,
+    "press": 23.1592,
+    "gaze": 0.0
+   },
+   "fitness": 0.25,
+   "opponents": [
+    "main-g004",
+    "seed-shooter",
+    "seed-high-line"
+   ]
+  },
+  {
+   "generation": 8,
+   "round": 1,
+   "dna": {
+    "range": 7.8618,
+    "depth": 0.3042,
+    "push": -1.6974,
+    "width": 0.2073,
+    "line": 1.3345,
+    "shoot": 6.3171,
+    "pass": -1.1778,
+    "direct": 0.2717,
+    "wait": 0.0,
+    "space": 0.9014,
+    "press": 23.6026,
+    "gaze": 0.0
+   },
+   "fitness": 0.5,
+   "opponents": [
+    "main-g004",
+    "seed-shooter",
+    "baseline"
+   ],
+   "frozen": "main-g008"
+  },
+  {
+   "generation": 9,
+   "round": 1,
+   "dna": {
+    "range": 7.765,
+    "depth": 0.3106,
+    "push": -2.1431,
+    "width": 0.2486,
+    "line": 1.3117,
+    "shoot": 7.6435,
+    "pass": -1.3466,
+    "direct": 0.2733,
+    "wait": 0.0712,
+    "space": 0.9109,
+    "press": 23.5232,
+    "gaze": 0.0
+   },
+   "fitness": 0.4167,
+   "opponents": [
+    "main-g008",
+    "exploiter-g008",
+    "seed-carrier"
+   ]
+  },
+  {
+   "generation": 10,
+   "round": 1,
+   "dna": {
+    "range": 7.86,
+    "depth": 0.2903,
+    "push": -2.3242,
+    "width": 0.2335,
+    "line": 1.0379,
+    "shoot": 7.9889,
+    "pass": -1.6299,
+    "direct": 0.2095,
+    "wait": 0.0598,
+    "space": 1.028,
+    "press": 24.0,
+    "gaze": 0.0
+   },
+   "fitness": 0.3333,
+   "opponents": [
+    "main-g008",
+    "seed-carrier",
+    "exploiter-g008"
+   ]
+  },
+  {
+   "generation": 11,
+   "round": 1,
+   "dna": {
+    "range": 7.6223,
+    "depth": 0.2534,
+    "push": -2.2509,
+    "width": 0.3439,
+    "line": 1.5764,
+    "shoot": 7.3153,
+    "pass": -1.6522,
+    "direct": 0.171,
+    "wait": 0.0493,
+    "space": 1.0156,
+    "press": 24.0,
+    "gaze": 0.0
+   },
+   "fitness": 0.3333,
+   "opponents": [
+    "main-g008",
+    "baseline",
+    "exploiter-g008"
+   ]
+  },
+  {
+   "generation": 12,
+   "round": 1,
+   "dna": {
+    "range": 7.4387,
+    "depth": 0.2798,
+    "push": -2.1046,
+    "width": 0.3455,
+    "line": 1.4839,
+    "shoot": 8.5018,
+    "pass": -1.9632,
+    "direct": 0.2111,
+    "wait": 0.0476,
+    "space": 0.9982,
+    "press": 24.0,
+    "gaze": 0.0
+   },
+   "fitness": 0.3333,
+   "opponents": [
+    "main-g008",
+    "seed-shooter",
+    "main-g004"
+   ],
+   "frozen": "main-g012"
+  },
+  {
+   "generation": 13,
+   "round": 1,
+   "dna": {
+    "range": 7.0139,
+    "depth": 0.2552,
+    "push": -2.4883,
+    "width": 0.2252,
+    "line": 2.1566,
+    "shoot": 9.1387,
+    "pass": -2.1593,
+    "direct": 0.1442,
+    "wait": 0.2949,
+    "space": 1.0322,
+    "press": 23.3337,
+    "gaze": 0.0
+   },
+   "fitness": 0.9167,
+   "opponents": [
+    "main-g012",
+    "main-g004",
+    "seed-carrier"
+   ]
+  },
+  {
+   "generation": 14,
+   "round": 1,
+   "dna": {
+    "range": 6.8402,
+    "depth": 0.2511,
+    "push": -2.5588,
+    "width": 0.2113,
+    "line": 1.6972,
+    "shoot": 9.236,
+    "pass": -2.1256,
+    "direct": 0.1623,
+    "wait": 0.2118,
+    "space": 0.9433,
+    "press": 23.0481,
+    "gaze": 0.0
+   },
+   "fitness": 0.6667,
+   "opponents": [
+    "main-g012",
+    "main-g008",
+    "seed-shooter"
+   ]
+  },
+  {
+   "generation": 15,
+   "round": 1,
+   "dna": {
+    "range": 6.6425,
+    "depth": 0.2858,
+    "push": -2.8094,
+    "width": 0.2184,
+    "line": 1.1293,
+    "shoot": 10.1491,
+    "pass": -2.101,
+    "direct": 0.1598,
+    "wait": 0.2317,
+    "space": 0.938,
+    "press": 23.09,
+    "gaze": 0.0
+   },
+   "fitness": 0.3333,
+   "opponents": [
+    "main-g012",
+    "main-g008",
+    "seed-low-block"
+   ]
+  },
+  {
+   "generation": 16,
+   "round": 1,
+   "dna": {
+    "range": 6.6554,
+    "depth": 0.3321,
+    "push": -2.6798,
+    "width": 0.104,
+    "line": 1.0237,
+    "shoot": 10.6993,
+    "pass": -2.0807,
+    "direct": 0.0807,
+    "wait": 0.3305,
+    "space": 0.8101,
+    "press": 24.0,
+    "gaze": 0.0
+   },
+   "fitness": 1.25,
+   "opponents": [
+    "main-g012",
+    "baseline",
+    "seed-low-block"
+   ],
+   "frozen": "main-g016"
+  },
+  {
+   "generation": 17,
+   "round": 2,
+   "dna": {
+    "range": 6.8552,
+    "depth": 0.3312,
+    "push": -3.1394,
+    "width": 0.1319,
+    "line": 0.9184,
+    "shoot": 11.7289,
+    "pass": -2.2162,
+    "direct": 0.1176,
+    "wait": 0.0857,
+    "space": 0.8267,
+    "press": 24.0,
+    "gaze": 0.0
+   },
+   "fitness": -0.1667,
+   "opponents": [
+    "main-g016",
+    "main-g008",
+    "main-g012"
+   ]
+  },
+  {
+   "generation": 18,
+   "round": 2,
+   "dna": {
+    "range": 6.6185,
+    "depth": 0.3205,
+    "push": -3.3125,
+    "width": 0.1384,
+    "line": 0.9293,
+    "shoot": 12.0998,
+    "pass": -2.2499,
+    "direct": 0.0921,
+    "wait": 0.1264,
+    "space": 0.8637,
+    "press": 24.0,
+    "gaze": 0.0
+   },
+   "fitness": 0.375,
+   "opponents": [
+    "main-g016",
+    "main-g004",
+    "exploiter-g008"
+   ]
+  },
+  {
+   "generation": 19,
+   "round": 2,
+   "dna": {
+    "range": 6.1153,
+    "depth": 0.2955,
+    "push": -3.635,
+    "width": 0.114,
+    "line": 0.6633,
+    "shoot": 12.9095,
+    "pass": -2.2908,
+    "direct": 0.0596,
+    "wait": 0.0777,
+    "space": 0.7556,
+    "press": 23.0902,
+    "gaze": 0.0
+   },
+   "fitness": 0.1667,
+   "opponents": [
+    "main-g016",
+    "main-g012",
+    "main-g008"
+   ]
+  },
+  {
+   "generation": 20,
+   "round": 2,
+   "dna": {
+    "range": 5.991,
+    "depth": 0.3136,
+    "push": -3.3341,
+    "width": 0.1226,
+    "line": 0.5988,
+    "shoot": 12.5935,
+    "pass": -2.2007,
+    "direct": 0.0569,
+    "wait": 0.026,
+    "space": 0.6823,
+    "press": 22.3722,
+    "gaze": 0.0
+   },
+   "fitness": 0.75,
+   "opponents": [
+    "main-g016",
+    "exploiter-g008",
+    "seed-high-line"
+   ],
+   "frozen": "main-g020"
+  },
+  {
+   "generation": 21,
+   "round": 2,
+   "dna": {
+    "range": 5.703,
+    "depth": 0.2823,
+    "push": -3.5593,
+    "width": 0.1437,
+    "line": 0.2358,
+    "shoot": 12.4172,
+    "pass": -2.0992,
+    "direct": 0.1066,
+    "wait": 0.0521,
+    "space": 0.8208,
+    "press": 22.9282,
+    "gaze": 0.0
+   },
+   "fitness": 0.2083,
+   "opponents": [
+    "main-g020",
+    "main-g012",
+    "exploiter-g016"
+   ]
+  },
+  {
+   "generation": 22,
+   "round": 2,
+   "dna": {
+    "range": 5.5385,
+    "depth": 0.3426,
+    "push": -3.2179,
+    "width": 0.0605,
+    "line": 0.0638,
+    "shoot": 12.5537,
+    "pass": -2.2126,
+    "direct": 0.198,
+    "wait": 0.0302,
+    "space": 0.7159,
+    "press": 22.0477,
+    "gaze": 0.0
+   },
+   "fitness": 0.7917,
+   "opponents": [
+    "main-g020",
+    "main-g008",
+    "seed-low-block"
+   ]
+  },
+  {
+   "generation": 23,
+   "round": 2,
+   "dna": {
+    "range": 5.7789,
+    "depth": 0.3477,
+    "push": -3.7029,
+    "width": 0.059,
+    "line": 0.3109,
+    "shoot": 13.3512,
+    "pass": -2.4039,
+    "direct": 0.1752,
+    "wait": 0.0,
+    "space": 0.6912,
+    "press": 22.1474,
+    "gaze": 0.0
+   },
+   "fitness": 0.125,
+   "opponents": [
+    "main-g020",
+    "main-g016",
+    "main-g012"
+   ]
+  },
+  {
+   "generation": 24,
+   "round": 2,
+   "dna": {
+    "range": 5.3703,
+    "depth": 0.3473,
+    "push": -3.2195,
+    "width": 0.1072,
+    "line": 0.3224,
+    "shoot": 13.733,
+    "pass": -2.5433,
+    "direct": 0.2103,
+    "wait": 0.105,
+    "space": 0.9201,
+    "press": 21.7719,
+    "gaze": 0.0
+   },
+   "fitness": 0.5,
+   "opponents": [
+    "main-g020",
+    "exploiter-g016",
+    "exploiter-g008"
+   ],
+   "frozen": "main-g024"
+  },
+  {
+   "generation": 25,
+   "round": 2,
+   "dna": {
+    "range": 5.1898,
+    "depth": 0.3265,
+    "push": -2.9709,
+    "width": 0.0239,
+    "line": 0.4477,
+    "shoot": 13.7475,
+    "pass": -2.6244,
+    "direct": 0.1448,
+    "wait": 0.1402,
+    "space": 0.9249,
+    "press": 21.3143,
+    "gaze": 0.0
+   },
+   "fitness": 0.3333,
+   "opponents": [
+    "main-g024",
+    "main-g008",
+    "seed-shooter"
+   ]
+  },
+  {
+   "generation": 26,
+   "round": 2,
+   "dna": {
+    "range": 5.0104,
+    "depth": 0.3554,
+    "push": -2.5782,
+    "width": 0.0343,
+    "line": -0.0312,
+    "shoot": 14.3915,
+    "pass": -2.8189,
+    "direct": 0.1238,
+    "wait": 0.1347,
+    "space": 0.9475,
+    "press": 19.9376,
+    "gaze": 0.0
+   },
+   "fitness": 0.0,
+   "opponents": [
+    "main-g024",
+    "main-g020",
+    "exploiter-g024"
+   ]
+  },
+  {
+   "generation": 27,
+   "round": 2,
+   "dna": {
+    "range": 5.5105,
+    "depth": 0.3601,
+    "push": -3.7378,
+    "width": 0.1696,
+    "line": -0.0883,
+    "shoot": 14.9501,
+    "pass": -2.7091,
+    "direct": 0.1354,
+    "wait": 0.0854,
+    "space": 0.9598,
+    "press": 21.2038,
+    "gaze": 0.0
+   },
+   "fitness": 0.0,
+   "opponents": [
+    "main-g024",
+    "exploiter-g016",
+    "main-g012"
+   ]
+  },
+  {
+   "generation": 28,
+   "round": 2,
+   "dna": {
+    "range": 5.4479,
+    "depth": 0.3684,
+    "push": -4.0,
+    "width": 0.1987,
+    "line": 0.4095,
+    "shoot": 16.0334,
+    "pass": -2.8236,
+    "direct": 0.0827,
+    "wait": 0.0797,
+    "space": 1.1461,
+    "press": 21.8133,
+    "gaze": 0.0
+   },
+   "fitness": 0.75,
+   "opponents": [
+    "main-g024",
+    "seed-carrier",
+    "main-g004"
+   ],
+   "frozen": "main-g028"
+  },
+  {
+   "generation": 29,
+   "round": 2,
+   "dna": {
+    "range": 5.188,
+    "depth": 0.3648,
+    "push": -4.0,
+    "width": 0.2479,
+    "line": 0.6034,
+    "shoot": 16.0272,
+    "pass": -2.7176,
+    "direct": 0.0421,
+    "wait": 0.0324,
+    "space": 1.0812,
+    "press": 22.3441,
+    "gaze": 0.0
+   },
+   "fitness": 0.4167,
+   "opponents": [
+    "main-g028",
+    "main-g016",
+    "main-g020"
+   ]
+  },
+  {
+   "generation": 30,
+   "round": 2,
+   "dna": {
+    "range": 5.2528,
+    "depth": 0.3516,
+    "push": -4.0,
+    "width": 0.2286,
+    "line": -0.119,
+    "shoot": 16.3857,
+    "pass": -2.8149,
+    "direct": 0.1046,
+    "wait": 0.0,
+    "space": 1.2377,
+    "press": 23.4763,
+    "gaze": 0.0
+   },
+   "fitness": -0.1667,
+   "opponents": [
+    "main-g028",
+    "exploiter-g024",
+    "main-g020"
+   ]
+  },
+  {
+   "generation": 31,
+   "round": 2,
+   "dna": {
+    "range": 4.3154,
+    "depth": 0.3825,
+    "push": -3.9849,
+    "width": 0.197,
+    "line": -0.6449,
+    "shoot": 16.5629,
+    "pass": -3.0,
+    "direct": 0.0514,
+    "wait": 0.0,
+    "space": 1.2789,
+    "press": 23.0764,
+    "gaze": 0.0
+   },
+   "fitness": -0.1667,
+   "opponents": [
+    "main-g028",
+    "main-g012",
+    "exploiter-g024"
+   ]
+  },
+  {
+   "generation": 32,
+   "round": 2,
+   "dna": {
+    "range": 4.1438,
+    "depth": 0.4208,
+    "push": -3.8632,
+    "width": 0.1481,
+    "line": -0.7548,
+    "shoot": 17.259,
+    "pass": -2.9783,
+    "direct": 0.0162,
+    "wait": 0.063,
+    "space": 1.4012,
+    "press": 22.3403,
+    "gaze": 0.0
+   },
+   "fitness": 0.0417,
+   "opponents": [
+    "main-g028",
+    "exploiter-g024",
+    "main-g016"
+   ],
+   "frozen": "main-g032"
+  },
+  {
+   "generation": 33,
+   "round": 2,
+   "dna": {
+    "range": 4.0061,
+    "depth": 0.43,
+    "push": -3.7188,
+    "width": 0.1605,
+    "line": -1.031,
+    "shoot": 17.4027,
+    "pass": -2.9218,
+    "direct": 0.0162,
+    "wait": 0.0893,
+    "space": 1.334,
+    "press": 22.13,
+    "gaze": 0.0
+   },
+   "fitness": 0.25,
+   "opponents": [
+    "main-g032",
+    "main-g008",
+    "main-g024"
+   ]
+  },
+  {
+   "generation": 34,
+   "round": 2,
+   "dna": {
+    "range": 4.2069,
+    "depth": 0.4861,
+    "push": -3.423,
+    "width": 0.1631,
+    "line": -0.8945,
+    "shoot": 17.7814,
+    "pass": -2.9083,
+    "direct": -0.055,
+    "wait": 0.0801,
+    "space": 1.3427,
+    "press": 21.9348,
+    "gaze": 0.0
+   },
+   "fitness": 0.4583,
+   "opponents": [
+    "main-g032",
+    "main-g020",
+    "main-g008"
+   ]
+  },
+  {
+   "generation": 35,
+   "round": 2,
+   "dna": {
+    "range": 4.4357,
+    "depth": 0.5239,
+    "push": -4.0,
+    "width": 0.2226,
+    "line": -0.8327,
+    "shoot": 17.991,
+    "pass": -2.7409,
+    "direct": -0.0791,
+    "wait": 0.0336,
+    "space": 1.2122,
+    "press": 22.3447,
+    "gaze": 0.0
+   },
+   "fitness": 0.5,
+   "opponents": [
+    "main-g032",
+    "exploiter-g008",
+    "main-g028"
+   ]
+  },
+  {
+   "generation": 36,
+   "round": 2,
+   "dna": {
+    "range": 4.6,
+    "depth": 0.5657,
+    "push": -4.0,
+    "width": 0.1022,
+    "line": -1.5001,
+    "shoot": 18.6715,
+    "pass": -2.2957,
+    "direct": -0.0587,
+    "wait": 0.0429,
+    "space": 1.2626,
+    "press": 23.5364,
+    "gaze": 0.0
+   },
+   "fitness": 0.3333,
+   "opponents": [
+    "main-g032",
+    "main-g020",
+    "main-g012"
+   ],
+   "frozen": "main-g036"
+  },
+  {
+   "generation": 37,
+   "round": 2,
+   "dna": {
+    "range": 4.4438,
+    "depth": 0.6164,
+    "push": -3.9598,
+    "width": 0.0877,
+    "line": -1.8523,
+    "shoot": 18.3539,
+    "pass": -2.2104,
+    "direct": -0.0558,
+    "wait": 0.1658,
+    "space": 1.4408,
+    "press": 23.019,
+    "gaze": 0.0
+   },
+   "fitness": 0.0417,
+   "opponents": [
+    "main-g036",
+    "main-g008",
+    "exploiter-g032"
+   ]
+  },
+  {
+   "generation": 38,
+   "round": 2,
+   "dna": {
+    "range": 4.0,
+    "depth": 0.5978,
+    "push": -4.0,
+    "width": 0.019,
+    "line": -1.6276,
+    "shoot": 18.7756,
+    "pass": -2.3052,
+    "direct": -0.0129,
+    "wait": 0.211,
+    "space": 1.3418,
+    "press": 22.9409,
+    "gaze": 0.0
+   },
+   "fitness": 0.5417,
+   "opponents": [
+    "main-g036",
+    "exploiter-g016",
+    "main-g008"
+   ]
+  },
+  {
+   "generation": 39,
+   "round": 2,
+   "dna": {
+    "range": 4.1121,
+    "depth": 0.5993,
+    "push": -4.0,
+    "width": 0.0368,
+    "line": -1.8381,
+    "shoot": 18.6967,
+    "pass": -2.2398,
+    "direct": -0.0495,
+    "wait": 0.2341,
+    "space": 1.3218,
+    "press": 22.1453,
+    "gaze": 0.0
+   },
+   "fitness": 0.5417,
+   "opponents": [
+    "main-g036",
+    "exploiter-g024",
+    "main-g008"
+   ]
+  },
+  {
+   "generation": 40,
+   "round": 2,
+   "dna": {
+    "range": 4.1919,
+    "depth": 0.6321,
+    "push": -4.0,
+    "width": 0.1374,
+    "line": -1.9014,
+    "shoot": 18.2216,
+    "pass": -2.3789,
+    "direct": -0.04,
+    "wait": 0.184,
+    "space": 1.2394,
+    "press": 22.553,
+    "gaze": 0.0
+   },
+   "fitness": 0.8333,
+   "opponents": [
+    "main-g036",
+    "main-g012",
+    "seed-low-block"
+   ],
+   "frozen": "main-g040"
+  },
+  {
+   "generation": 41,
+   "round": 3,
+   "dna": {
+    "range": 4.0,
+    "depth": 0.6313,
+    "push": -4.4405,
+    "width": 0.1152,
+    "line": -2.0676,
+    "shoot": 19.0556,
+    "pass": -2.4388,
+    "direct": -0.0336,
+    "wait": 0.1593,
+    "space": 1.3631,
+    "press": 23.1419,
+    "gaze": 0.0
+   },
+   "fitness": 0.75,
+   "opponents": [
+    "main-g040",
+    "exploiter-g024",
+    "main-g016",
+    "seed-shooter"
+   ]
+  },
+  {
+   "generation": 42,
+   "round": 3,
+   "dna": {
+    "range": 4.0,
+    "depth": 0.6443,
+    "push": -4.5355,
+    "width": 0.074,
+    "line": -2.3628,
+    "shoot": 19.3405,
+    "pass": -2.4997,
+    "direct": -0.0863,
+    "wait": 0.2297,
+    "space": 1.458,
+    "press": 23.4567,
+    "gaze": 0.0
+   },
+   "fitness": 0.1875,
+   "opponents": [
+    "main-g040",
+    "main-g016",
+    "exploiter-g032",
+    "exploiter-g040"
+   ]
+  },
+  {
+   "generation": 43,
+   "round": 3,
+   "dna": {
+    "range": 4.1601,
+    "depth": 0.6373,
+    "push": -4.7165,
+    "width": 0.06,
+    "line": -2.5425,
+    "shoot": 20.0,
+    "pass": -2.5,
+    "direct": -0.1664,
+    "wait": 0.2295,
+    "space": 1.5838,
+    "press": 22.2444,
+    "gaze": 0.0
+   },
+   "fitness": 0.4375,
+   "opponents": [
+    "main-g040",
+    "main-g016",
+    "main-g024",
+    "main-g032"
+   ]
+  },
+  {
+   "generation": 44,
+   "round": 3,
+   "dna": {
+    "range": 4.087,
+    "depth": 0.6432,
+    "push": -4.6896,
+    "width": 0.0558,
+    "line": -2.5737,
+    "shoot": 20.0,
+    "pass": -2.5488,
+    "direct": -0.1693,
+    "wait": 0.2485,
+    "space": 1.5876,
+    "press": 22.1417,
+    "gaze": 0.0
+   },
+   "fitness": 0.4688,
+   "opponents": [
+    "main-g040",
+    "main-g012",
+    "exploiter-g024",
+    "main-g016"
+   ],
+   "frozen": "main-g044"
+  },
+  {
+   "generation": 45,
+   "round": 3,
+   "dna": {
+    "range": 4.0027,
+    "depth": 0.6608,
+    "push": -5.0324,
+    "width": 0.0202,
+    "line": -2.5071,
+    "shoot": 20.0,
+    "pass": -2.6645,
+    "direct": -0.2374,
+    "wait": 0.2604,
+    "space": 1.4554,
+    "press": 22.9489,
+    "gaze": 0.0
+   },
+   "fitness": 0.3438,
+   "opponents": [
+    "main-g044",
+    "main-g036",
+    "exploiter-g024",
+    "exploiter-g032"
+   ]
+  },
+  {
+   "generation": 46,
+   "round": 3,
+   "dna": {
+    "range": 4.0,
+    "depth": 0.6682,
+    "push": -4.8209,
+    "width": 0.0266,
+    "line": -2.6726,
+    "shoot": 20.0,
+    "pass": -2.6286,
+    "direct": -0.2305,
+    "wait": 0.23,
+    "space": 1.4203,
+    "press": 22.511,
+    "gaze": 0.0
+   },
+   "fitness": 0.3125,
+   "opponents": [
+    "main-g044",
+    "main-g004",
+    "exploiter-g008",
+    "exploiter-g040"
+   ]
+  },
+  {
+   "generation": 47,
+   "round": 3,
+   "dna": {
+    "range": 4.0,
+    "depth": 0.6495,
+    "push": -5.2571,
+    "width": 0.0846,
+    "line": -3.2137,
+    "shoot": 20.0,
+    "pass": -2.829,
+    "direct": -0.2117,
+    "wait": 0.2544,
+    "space": 1.3114,
+    "press": 23.2511,
+    "gaze": 0.0
+   },
+   "fitness": 0.3438,
+   "opponents": [
+    "main-g044",
+    "exploiter-g008",
+    "exploiter-g040",
+    "main-g036"
+   ]
+  },
+  {
+   "generation": 48,
+   "round": 3,
+   "dna": {
+    "range": 4.019,
+    "depth": 0.642,
+    "push": -5.1895,
+    "width": 0.071,
+    "line": -3.1973,
+    "shoot": 19.9543,
+    "pass": -2.7543,
+    "direct": -0.2072,
+    "wait": 0.2523,
+    "space": 1.3108,
+    "press": 23.1667,
+    "gaze": 0.0
+   },
+   "fitness": 0.2812,
+   "opponents": [
+    "main-g044",
+    "main-g040",
+    "exploiter-g016",
+    "main-g012"
+   ],
+   "frozen": "main-g048"
+  },
+  {
+   "generation": 49,
+   "round": 3,
+   "dna": {
+    "range": 4.2076,
+    "depth": 0.644,
+    "push": -5.3247,
+    "width": 0.074,
+    "line": -3.5094,
+    "shoot": 20.0,
+    "pass": -2.8866,
+    "direct": -0.2082,
+    "wait": 0.2823,
+    "space": 1.3015,
+    "press": 23.0894,
+    "gaze": 0.0
+   },
+   "fitness": 0.5,
+   "opponents": [
+    "main-g048",
+    "exploiter-g024",
+    "main-g020",
+    "main-g032"
+   ]
+  },
+  {
+   "generation": 50,
+   "round": 3,
+   "dna": {
+    "range": 4.17,
+    "depth": 0.6256,
+    "push": -5.2419,
+    "width": 0.0304,
+    "line": -3.1606,
+    "shoot": 20.0,
+    "pass": -2.8922,
+    "direct": -0.2237,
+    "wait": 0.2886,
+    "space": 1.3023,
+    "press": 23.9142,
+    "gaze": 0.0
+   },
+   "fitness": 0.4375,
+   "opponents": [
+    "main-g048",
+    "main-g016",
+    "exploiter-g040",
+    "main-g032"
+   ]
+  },
+  {
+   "generation": 51,
+   "round": 3,
+   "dna": {
+    "range": 4.2915,
+    "depth": 0.6447,
+    "push": -5.1445,
+    "width": -0.0196,
+    "line": -3.0747,
+    "shoot": 20.0,
+    "pass": -2.7982,
+    "direct": -0.2092,
+    "wait": 0.2304,
+    "space": 1.263,
+    "press": 24.0,
+    "gaze": 0.0
+   },
+   "fitness": 0.0312,
+   "opponents": [
+    "main-g048",
+    "exploiter-g048",
+    "exploiter-g040",
+    "main-g036"
+   ]
+  },
+  {
+   "generation": 52,
+   "round": 3,
+   "dna": {
+    "range": 4.0906,
+    "depth": 0.6662,
+    "push": -5.5169,
+    "width": 0.0602,
+    "line": -3.1569,
+    "shoot": 20.0,
+    "pass": -2.9143,
+    "direct": -0.2595,
+    "wait": 0.1724,
+    "space": 1.1639,
+    "press": 24.0,
+    "gaze": 0.0
+   },
+   "fitness": 0.5625,
+   "opponents": [
+    "main-g048",
+    "main-g032",
+    "seed-high-line",
+    "main-g028"
+   ],
+   "frozen": "main-g052"
+  },
+  {
+   "generation": 53,
+   "round": 3,
+   "dna": {
+    "range": 4.0,
+    "depth": 0.6653,
+    "push": -6.0496,
+    "width": 0.0564,
+    "line": -2.7318,
+    "shoot": 20.0,
+    "pass": -3.0,
+    "direct": -0.2698,
+    "wait": 0.162,
+    "space": 1.1773,
+    "press": 24.0,
+    "gaze": 0.0
+   },
+   "fitness": 0.375,
+   "opponents": [
+    "main-g052",
+    "exploiter-g040",
+    "exploiter-g032",
+    "seed-low-block"
+   ]
+  },
+  {
+   "generation": 54,
+   "round": 3,
+   "dna": {
+    "range": 4.0,
+    "depth": 0.6698,
+    "push": -5.9231,
+    "width": -0.0057,
+    "line": -2.8365,
+    "shoot": 20.0,
+    "pass": -2.9964,
+    "direct": -0.2412,
+    "wait": 0.1358,
+    "space": 1.1847,
+    "press": 23.3913,
+    "gaze": 0.0
+   },
+   "fitness": 0.0,
+   "opponents": [
+    "main-g052",
+    "exploiter-g048",
+    "main-g044",
+    "exploiter-g040"
+   ]
+  },
+  {
+   "generation": 55,
+   "round": 3,
+   "dna": {
+    "range": 4.0,
+    "depth": 0.6673,
+    "push": -5.9849,
+    "width": -0.0443,
+    "line": -2.9858,
+    "shoot": 19.6328,
+    "pass": -2.946,
+    "direct": -0.2572,
+    "wait": 0.0997,
+    "space": 1.1431,
+    "press": 23.9267,
+    "gaze": 0.0
+   },
+   "fitness": 0.4375,
+   "opponents": [
+    "main-g052",
+    "main-g012",
+    "main-g044",
+    "exploiter-g032"
+   ]
+  },
+  {
+   "generation": 56,
+   "round": 3,
+   "dna": {
+    "range": 4.0,
+    "depth": 0.677,
+    "push": -5.8773,
+    "width": -0.0554,
+    "line": -2.8242,
+    "shoot": 20.0,
+    "pass": -2.786,
+    "direct": -0.2824,
+    "wait": 0.082,
+    "space": 1.0612,
+    "press": 24.0,
+    "gaze": 0.0
+   },
+   "fitness": 0.3438,
+   "opponents": [
+    "main-g052",
+    "exploiter-g032",
+    "main-g036",
+    "exploiter-g008"
+   ],
+   "frozen": "main-g056"
+  },
+  {
+   "generation": 57,
+   "round": 3,
+   "dna": {
+    "range": 4.0,
+    "depth": 0.6737,
+    "push": -6.0842,
+    "width": -0.1909,
+    "line": -2.8629,
+    "shoot": 20.0,
+    "pass": -2.7891,
+    "direct": -0.3052,
+    "wait": 0.1902,
+    "space": 1.1186,
+    "press": 24.0,
+    "gaze": 0.0
+   },
+   "fitness": -0.0312,
+   "opponents": [
+    "main-g056",
+    "main-g048",
+    "main-g040",
+    "exploiter-g040"
+   ]
+  },
+  {
+   "generation": 58,
+   "round": 3,
+   "dna": {
+    "range": 4.0,
+    "depth": 0.6444,
+    "push": -5.9745,
+    "width": -0.1866,
+    "line": -2.8412,
+    "shoot": 19.7925,
+    "pass": -2.9167,
+    "direct": -0.2942,
+    "wait": 0.2732,
+    "space": 0.8995,
+    "press": 23.0219,
+    "gaze": 0.0
+   },
+   "fitness": 0.5312,
+   "opponents": [
+    "main-g056",
+    "exploiter-g024",
+    "seed-low-block",
+    "exploiter-g056"
+   ]
+  },
+  {
+   "generation": 59,
+   "round": 3,
+   "dna": {
+    "range": 4.1762,
+    "depth": 0.6728,
+    "push": -6.0176,
+    "width": -0.1743,
+    "line": -2.9624,
+    "shoot": 19.7465,
+    "pass": -2.9304,
+    "direct": -0.2853,
+    "wait": 0.2592,
+    "space": 0.8149,
+    "press": 22.5317,
+    "gaze": 0.0
+   },
+   "fitness": 0.25,
+   "opponents": [
+    "main-g056",
+    "exploiter-g048",
+    "main-g048",
+    "exploiter-g024"
+   ]
+  },
+  {
+   "generation": 60,
+   "round": 3,
+   "dna": {
+    "range": 4.2437,
+    "depth": 0.6809,
+    "push": -5.8103,
+    "width": -0.2603,
+    "line": -3.4699,
+    "shoot": 20.0,
+    "pass": -2.9016,
+    "direct": -0.3116,
+    "wait": 0.2605,
+    "space": 0.9259,
+    "press": 21.6405,
+    "gaze": 0.0
+   },
+   "fitness": 0.0625,
+   "opponents": [
+    "main-g056",
+    "main-g044",
+    "exploiter-g056",
+    "exploiter-g048"
+   ],
+   "frozen": "main-g060"
+  },
+  {
+   "generation": 61,
+   "round": 3,
+   "dna": {
+    "range": 4.5582,
+    "depth": 0.6648,
+    "push": -5.4889,
+    "width": -0.2872,
+    "line": -3.7157,
+    "shoot": 20.0,
+    "pass": -3.0,
+    "direct": -0.3425,
+    "wait": 0.2283,
+    "space": 1.078,
+    "press": 20.9749,
+    "gaze": 0.0
+   },
+   "fitness": -0.0625,
+   "opponents": [
+    "main-g060",
+    "exploiter-g040",
+    "exploiter-g048",
+    "main-g056"
+   ]
+  },
+  {
+   "generation": 62,
+   "round": 3,
+   "dna": {
+    "range": 4.3496,
+    "depth": 0.6674,
+    "push": -5.1163,
+    "width": -0.3097,
+    "line": -3.6682,
+    "shoot": 19.5716,
+    "pass": -3.0,
+    "direct": -0.3523,
+    "wait": 0.2026,
+    "space": 1.0847,
+    "press": 21.99,
+    "gaze": 0.0
+   },
+   "fitness": 0.2188,
+   "opponents": [
+    "main-g060",
+    "main-g036",
+    "main-g056",
+    "exploiter-g032"
+   ]
+  },
+  {
+   "generation": 63,
+   "round": 3,
+   "dna": {
+    "range": 4.5038,
+    "depth": 0.69,
+    "push": -4.8528,
+    "width": -0.2507,
+    "line": -3.6633,
+    "shoot": 19.8076,
+    "pass": -3.0,
+    "direct": -0.38,
+    "wait": 0.186,
+    "space": 1.1638,
+    "press": 21.7446,
+    "gaze": 0.0
+   },
+   "fitness": 0.4688,
+   "opponents": [
+    "main-g060",
+    "main-g008",
+    "main-g040",
+    "main-g048"
+   ]
+  },
+  {
+   "generation": 64,
+   "round": 3,
+   "dna": {
+    "range": 4.8779,
+    "depth": 0.6876,
+    "push": -5.1617,
+    "width": -0.2551,
+    "line": -3.3306,
+    "shoot": 19.5518,
+    "pass": -3.0,
+    "direct": -0.3734,
+    "wait": 0.2105,
+    "space": 1.1465,
+    "press": 21.1359,
+    "gaze": 0.0
+   },
+   "fitness": 0.2812,
+   "opponents": [
+    "main-g060",
+    "main-g052",
+    "main-g044",
+    "main-g024"
+   ],
+   "frozen": "main-g064"
+  }
+ ]
+}

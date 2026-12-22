@@ -1,0 +1,365 @@
+[
+  {
+    "round": 1,
+    "method": "span",
+    "hypothesis": "Averaging velocity across two intervals should limit the one-image jump.",
+    "change": "Measure velocity over 100 ms when three consecutive positions are available. Keep the latest position.",
+    "feedback": "Noise error fell from 0.58917 to 0.32467 m and first touches rose from 6 to 8. The spurious opposite motion moved to the third sample (0.39869 m error), the real-turn error rose from 0.02332 to 0.15934 m, and 15 of 16 clean audit intents changed. The half-speed delay test counts the initial half response as detection.",
+    "decision": "Reject unconditional averaging.",
+    "next": "Use the ordinary reading unless an unexpected displacement is large. Keep one tentative sample so the next image can confirm a turn or reject an outlier.",
+    "atUTC": "2026-12-22T05:20:05.684507+00:00",
+    "command": "node --experimental-test-module-mocks research/phase1/perception/probe.mjs span",
+    "inputs": "9859000-9859015, 2201 and 83167. One low priority CPU. 600 s cap. See PROTOCOL.md for the controls and excluded final seeds.",
+    "baseline": {
+      "controlledMeanM": {
+        "clean": 0.00404773,
+        "noise": 0.58917472,
+        "turn": 0.02331706,
+        "noiseGap": 0.82718956,
+        "turnGap": 0.02789746
+      },
+      "noiseByTickM": [
+        0.9639701,
+        0.79966269,
+        0.00389135
+      ],
+      "turnDelayMs": 0,
+      "gapTurnDelayMs": 0,
+      "missedTurns": 0,
+      "audit": {
+        "over1m": 3,
+        "changedCleanIntents": 0
+      },
+      "flipsAt200": 2,
+      "pressure": {
+        "candidate": {
+          "n": 16,
+          "both": 16,
+          "flips": 0,
+          "switches": 0,
+          "cleanSwitches": 0,
+          "over1m": 16,
+          "meanBody250M": 0.1608634663414028,
+          "meanBody500M": 0.26274315380437147,
+          "cleanFirst": 12,
+          "noisyFirst": 6
+        },
+        "closing": 16,
+        "under2m": 16,
+        "receiveRequests": 16,
+        "felt": 12,
+        "cleanBodyChanges": 0,
+        "rescues": [],
+        "losses": [],
+        "cleanLosses": []
+      }
+    },
+    "measured": {
+      "controlledMeanM": {
+        "clean": 0.01233155,
+        "noise": 0.32467404,
+        "turn": 0.15934062,
+        "noiseGap": 0.5338843,
+        "turnGap": 0.31992164
+      },
+      "noiseByTickM": [
+        0.56300558,
+        0.01233003,
+        0.39868653
+      ],
+      "turnDelayMs": 0,
+      "gapTurnDelayMs": 0,
+      "missedTurns": 0,
+      "audit": {
+        "over1m": 2,
+        "changedCleanIntents": 15
+      },
+      "flipsAt200": 1,
+      "pressure": {
+        "candidate": {
+          "n": 16,
+          "both": 16,
+          "flips": 0,
+          "switches": 0,
+          "cleanSwitches": 0,
+          "over1m": 10,
+          "meanBody250M": 0.06946115954093646,
+          "meanBody500M": 0.12469945581654504,
+          "cleanFirst": 12,
+          "noisyFirst": 8
+        },
+        "closing": 16,
+        "under2m": 16,
+        "receiveRequests": 16,
+        "felt": 12,
+        "cleanBodyChanges": 16,
+        "rescues": [
+          9859002,
+          9859014
+        ],
+        "losses": [],
+        "cleanLosses": []
+      }
+    }
+  },
+  {
+    "round": 2,
+    "method": "tentative",
+    "hypothesis": "A single abrupt sample is insufficient evidence to change a settled velocity. Confirm it on the next image.",
+    "change": "Temporarily retain the preceding velocity when the measured point lies over half a ball radius from its forecast. On return to the line, obtain velocity across the two reliable points.",
+    "feedback": "Noisy error fell to 0.06064 m, the two audit action flips disappeared and all 6 lost development touches returned. However the ambiguous genuine turn reacted after 50 ms (100 ms through a missing frame), 13 of 16 clean audit intents changed and 14 clean drill bodies diverged. Default coasting can delay recognition of a physical touch.",
+    "decision": "Retain one-sample confirmation for refinement but test the cost around a boot.",
+    "next": "Accept an abrupt change immediately when private sight or self feedback supplies evidence of a plausible touch. Add a visible challenge, including an error next to a boot.",
+    "atUTC": "2026-12-22T05:20:31.052587+00:00",
+    "command": "node --experimental-test-module-mocks research/phase1/perception/probe.mjs tentative",
+    "inputs": "9859000-9859015, 2201 and 83167. One low priority CPU. 600 s cap. See PROTOCOL.md for the controls and excluded final seeds.",
+    "measured": {
+      "controlledMeanM": {
+        "clean": 0.00404773,
+        "noise": 0.06064341,
+        "turn": 0.28925536,
+        "noiseGap": 0.11749483,
+        "turnGap": 0.61136723
+      },
+      "noiseByTickM": [
+        0.16570884,
+        0.01233003,
+        0.00389135
+      ],
+      "turnDelayMs": 50,
+      "gapTurnDelayMs": 100,
+      "missedTurns": 0,
+      "audit": {
+        "over1m": 0,
+        "changedCleanIntents": 13
+      },
+      "flipsAt200": 0,
+      "pressure": {
+        "candidate": {
+          "n": 16,
+          "both": 16,
+          "flips": 0,
+          "switches": 0,
+          "cleanSwitches": 0,
+          "over1m": 0,
+          "meanBody250M": 0.018475708129340025,
+          "meanBody500M": 0.02956869603974943,
+          "cleanFirst": 12,
+          "noisyFirst": 12
+        },
+        "closing": 16,
+        "under2m": 16,
+        "receiveRequests": 16,
+        "felt": 12,
+        "cleanBodyChanges": 14,
+        "rescues": [
+          9859002,
+          9859003,
+          9859005,
+          9859006,
+          9859011,
+          9859014
+        ],
+        "losses": [],
+        "cleanLosses": []
+      }
+    }
+  },
+  {
+    "round": 3,
+    "method": "challenge",
+    "hypothesis": "A visible nearby player or a felt touch makes an abrupt turn credible immediately.",
+    "change": "Bypass velocity confirmation if self feedback reports contact or the current observer or a fresh runner is within possible boot reach of the measured path over one interval.",
+    "feedback": "With a visible challenge the real turn recovered immediately, mean error 0.02332 m versus 0.28926 m with unconditional confirmation. All 16 clean drill bodies now match. The away-8 audit flip returned, 9 of 16 clean audit intents still differed, and noise beside a boot reached 0.60763 m versus raw 0.58917 m. The spurious reversal could itself become a trusted direction.",
+    "decision": "Keep immediate recognition near a boot, but retain the competing trajectory.",
+    "next": "When a challenge is possible, still carry the last reliable position as an alternative. If the next point is back on that line, use the longer difference to avoid a false reversal.",
+    "atUTC": "2026-12-22T05:21:21.502443+00:00",
+    "command": "node --experimental-test-module-mocks research/phase1/perception/probe.mjs challenge",
+    "inputs": "9859000-9859015, 2201 and 83167. One low priority CPU. 600 s cap. See PROTOCOL.md for the controls and excluded final seeds.",
+    "measured": {
+      "controlledMeanM": {
+        "clean": 0.00404773,
+        "noise": 0.06064341,
+        "turn": 0.28925536,
+        "noiseGap": 0.11749483,
+        "turnGap": 0.61136723,
+        "noiseChallenge": 0.60763475,
+        "turnChallenge": 0.02331706
+      },
+      "noiseByTickM": [
+        0.16570884,
+        0.01233003,
+        0.00389135
+      ],
+      "turnDelayMs": 50,
+      "gapTurnDelayMs": 100,
+      "missedTurns": 0,
+      "audit": {
+        "over1m": 1,
+        "changedCleanIntents": 9
+      },
+      "flipsAt200": 1,
+      "pressure": {
+        "candidate": {
+          "n": 16,
+          "both": 16,
+          "flips": 0,
+          "switches": 0,
+          "cleanSwitches": 0,
+          "over1m": 0,
+          "meanBody250M": 0.018475708129340025,
+          "meanBody500M": 0.02956869603974943,
+          "cleanFirst": 12,
+          "noisyFirst": 12
+        },
+        "closing": 16,
+        "under2m": 16,
+        "receiveRequests": 16,
+        "felt": 12,
+        "cleanBodyChanges": 0,
+        "rescues": [
+          9859002,
+          9859003,
+          9859005,
+          9859006,
+          9859011,
+          9859014
+        ],
+        "losses": [],
+        "cleanLosses": []
+      }
+    }
+  },
+  {
+    "round": 4,
+    "method": "alternative",
+    "hypothesis": "An immediate reaction can coexist with retaining a competing track for the next visible image.",
+    "change": "Keep the pre-deviation sample for one confirmation even when a touch is immediately plausible.",
+    "feedback": "Beside a visible boot, noise error fell to 0.32673 m from 0.60763 m at zero turn latency. Clean audit intent differences fell to 3 of 16. The away-8 first-frame error remains 5.00 m. Ambiguous real turns still cost 50 ms, or 100 ms through a one-frame obstruction. Six more noisy first touches and zero losses in 16 pressured development starts are exploratory.",
+    "decision": "Select the alternative track for falsification. It protects the unchallenged pass and avoids slowing visible challenges. Do not enable as a default.",
+    "next": "Check hidden and returning runners, clean physical deflections and played audit branches with the unchanged controller. Freeze before the independent mirrored panel.",
+    "atUTC": "2026-12-22T05:21:36.602818+00:00",
+    "command": "node --experimental-test-module-mocks research/phase1/perception/probe.mjs alternative",
+    "inputs": "9859000-9859015, 2201 and 83167. One low priority CPU. 600 s cap. See PROTOCOL.md for the controls and excluded final seeds.",
+    "measured": {
+      "controlledMeanM": {
+        "clean": 0.00404773,
+        "noise": 0.06064341,
+        "turn": 0.28925536,
+        "noiseGap": 0.11749483,
+        "turnGap": 0.61136723,
+        "noiseChallenge": 0.32673049,
+        "turnChallenge": 0.02331706
+      },
+      "noiseByTickM": [
+        0.16570884,
+        0.01233003,
+        0.00389135
+      ],
+      "turnDelayMs": 50,
+      "gapTurnDelayMs": 100,
+      "missedTurns": 0,
+      "audit": {
+        "over1m": 1,
+        "changedCleanIntents": 3
+      },
+      "flipsAt200": 1,
+      "pressure": {
+        "candidate": {
+          "n": 16,
+          "both": 16,
+          "flips": 0,
+          "switches": 0,
+          "cleanSwitches": 0,
+          "over1m": 0,
+          "meanBody250M": 0.018475708129340025,
+          "meanBody500M": 0.02956869603974943,
+          "cleanFirst": 12,
+          "noisyFirst": 12
+        },
+        "closing": 16,
+        "under2m": 16,
+        "receiveRequests": 16,
+        "felt": 12,
+        "cleanBodyChanges": 0,
+        "rescues": [
+          9859002,
+          9859003,
+          9859005,
+          9859006,
+          9859011,
+          9859014
+        ],
+        "losses": [],
+        "cleanLosses": []
+      }
+    }
+  },
+  {
+    "round": 5,
+    "method": "memory",
+    "hypothesis": "A just-hidden teammate or opponent could still reach the ball. Their last position may explain apparent changes without needing raw coordinates.",
+    "change": "Undo the private runner extrapolation, and allow at most a sprint since the last sighting when testing boot reach. Leave visibility and ages unmodified.",
+    "feedback": "The two delayed views among 47 matched physical turns became immediate. The four clean action differences on 2201 fell to zero. Zero belief or intent differences under 14124 raw-velocity, 7388 rear-position and 2145 hidden-ball perturbations. Open noise and pressured touches tied round four. A just-hidden teammate raised controlled noise error from 0.06064 to 0.32673 m but cut turn latency from 50 to 0 ms. Two targets over 1 m in the audit instead of one in round four.",
+    "decision": "Select private reach memory for the frozen test. Extra round prompted by the actual clean-turn loss, as described in the protocol amendment. No default change.",
+    "next": "Freeze and run the untouched validation panel, compare actual played noise and omission outcomes and retain losses.",
+    "atUTC": "2026-12-22T05:25:01.565193+00:00",
+    "command": "node --experimental-test-module-mocks research/phase1/perception/probe.mjs memory",
+    "inputs": "9859000-9859015, 2201 and 83167. One low priority CPU. 600 s cap. See PROTOCOL.md for the controls and excluded final seeds.",
+    "measured": {
+      "controlledMeanM": {
+        "clean": 0.00404773,
+        "noise": 0.06064341,
+        "turn": 0.28925536,
+        "noiseGap": 0.11749483,
+        "turnGap": 0.61136723,
+        "noiseChallenge": 0.32673049,
+        "turnChallenge": 0.02331706,
+        "noiseHidden": 0.32673049,
+        "turnHidden": 0.02331706
+      },
+      "noiseByTickM": [
+        0.16570884,
+        0.01233003,
+        0.00389135
+      ],
+      "turnDelayMs": 50,
+      "gapTurnDelayMs": 100,
+      "missedTurns": 0,
+      "audit": {
+        "over1m": 2,
+        "changedCleanIntents": 0
+      },
+      "flipsAt200": 1,
+      "pressure": {
+        "candidate": {
+          "n": 16,
+          "both": 16,
+          "flips": 0,
+          "switches": 0,
+          "cleanSwitches": 0,
+          "over1m": 0,
+          "meanBody250M": 0.018475708129340025,
+          "meanBody500M": 0.02956869603974943,
+          "cleanFirst": 12,
+          "noisyFirst": 12
+        },
+        "closing": 16,
+        "under2m": 16,
+        "receiveRequests": 16,
+        "felt": 12,
+        "cleanBodyChanges": 0,
+        "rescues": [
+          9859002,
+          9859003,
+          9859005,
+          9859006,
+          9859011,
+          9859014
+        ],
+        "losses": [],
+        "cleanLosses": []
+      }
+    }
+  }
+]

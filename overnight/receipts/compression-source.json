@@ -1,0 +1,18 @@
+{
+  "work": "compression",
+  "patch": "compression/compression.patch",
+  "sha256": "1f9dee4e3a3c5d732a3065b722328f6dcb90566139fa2eba61bae329d842e1a9",
+  "files": [
+    "src/small-match/rules/compression.ts",
+    "tests/compression.test.ts",
+    "src/small-match/rules/contact.ts",
+    "tests/support-reentry.test.ts"
+  ],
+  "applies": true,
+  "reverse_applies": false,
+  "forwardIssue": "",
+  "reverseIssue": "error: tests/support-reentry.test.ts: No such file or directory\nerror: patch failed: src/small-match/rules/contact.ts:74\nerror: src/small-match/rules/contact.ts: patch does not apply\n",
+  "checkPaths": [],
+  "feedbackEntries": 21,
+  "handoff": true
+}

@@ -1,0 +1,91 @@
+{
+ "env": "11v11",
+ "seconds": 600,
+ "candidate": "On-ball DNA",
+ "baseline": "Possession plan",
+ "seeds": {
+  "first": 870003000,
+  "last": 870003011,
+  "count": 12
+ },
+ "games": 24,
+ "simulatedMinutes": 240,
+ "cpuSeconds": 271.9145572080001,
+ "measures": [
+  "gd",
+  "points",
+  "goals",
+  "conceded",
+  "shots",
+  "shotsAgainst",
+  "passes",
+  "direct",
+  "completed",
+  "turnovers",
+  "recoveries",
+  "possession",
+  "territory",
+  "finalThird"
+ ],
+ "flagKeys": [
+  "contactBursts",
+  "repeatStrikes",
+  "concentrated",
+  "outside"
+ ],
+ "panels": [],
+ "headToHead": {
+  "games": 24,
+  "wins": 0,
+  "draws": 18,
+  "losses": 6,
+  "candidate": {
+   "gd": -7,
+   "points": 18,
+   "goals": 0,
+   "conceded": 7,
+   "shots": 1,
+   "shotsAgainst": 22,
+   "passes": 391,
+   "direct": 125,
+   "completed": 268,
+   "turnovers": 581,
+   "recoveries": 587,
+   "possession": 0.8957126497171913,
+   "territory": -0.5094887677020229,
+   "finalThird": 0.005701044222446317
+  },
+  "gd": {
+   "n": 12,
+   "mean": -0.2916666666666667,
+   "se": 0.09649802426406816,
+   "ci95": [
+    -0.48080279422424027,
+    -0.1025305391090931
+   ],
+   "boot95": [
+    -0.4583333333333333,
+    -0.125
+   ],
+   "gained": 0,
+   "equal": 6,
+   "lost": 6,
+   "signP": 0.031250000000000014
+  },
+  "flags": {
+   "candidate": {
+    "contactBursts": 147,
+    "repeatStrikes": 0,
+    "concentrated": 11,
+    "outside": 1.030471590119248
+   },
+   "baseline": {
+    "contactBursts": 142,
+    "repeatStrikes": 0,
+    "concentrated": 0,
+    "outside": 0.9498543781556705
+   }
+  }
+ },
+ "verdict": "loss"
+}

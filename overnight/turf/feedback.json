@@ -1,0 +1,62 @@
+[
+  {
+    "round": "baseline",
+    "hypothesis": "If two ground laws cause the discrepancy, the archived launch and the two ways to finish a landing should disagree before editing.",
+    "change": "Only redirected the audit imports to the assigned checkout. Added cross-path and half-step landing tests with no source edits.",
+    "command": "sed \"s|'\\./source/src/|'./src/|g\" \"$A/range.mjs\" | node --input-type=module ; cmp the output to range.txt ; node --test --test-concurrency=1 tests/turf.test.ts",
+    "inputs": "fa0d8af, Node 26.15.0. Six launches per path, 120 Hz, one no-relative-wind settling drop. See PROTOCOL.md.",
+    "outcome": "12/12 lines identical to range.txt, SHA256 3ad2e8353871ad3017530c031808f5663458c7319203274eae0b329e664fff72. Dry roll 62.996435725 m in match vs 66.143372861 m in lab. Slick 80.448706148 vs 86.032432014 m. Slow 48.542604162 vs 50.918929274 m. Both new tests red, both old turf tests green. Half-step split mismatch 0.000947451524 m/s. See red.log and range-before.txt.",
+    "feedback": "The match forwards airborne intervals to the lab for their full duration, including time after a settling impact. Direct lab and match drift appears even in the first fractional slide.",
+    "decision": "Keep one ground path in the module already hashed by old studies. Preserve existing airborne impact and match integration order.",
+    "next": "Record clean prefixes and 2v1 compatibility references before replacing the lab update.",
+    "utc": "2026-12-22T05:30:35+00:00"
+  },
+  {
+    "round": 1,
+    "hypothesis": "The known match update can serve all ground durations without changing ordinary match calculations or flight.",
+    "change": "Moved the exact match two-phase slide and roll calculation into motion.ts, reusing its turf table and advance loop, and re-exported advance through turf.ts. Landing grip no longer reports an unused capacity.",
+    "command": "node --test --test-concurrency=1 tests/{turf,motion,ball-replay,strike,possession}.test.ts simulation-engine/branch.test.ts ; node --input-type=module < range-local.mjs ; node --input-type=module < controls.mjs",
+    "inputs": "Two audit launches on dry, slick and slow. Seven durations including zero, oblique speeds through 36.7 m/s, five spin states. Baseline flight controls either stay aloft or rebound.",
+    "outcome": "25/25 tests passed including the two newly red cases. Six lab range gaps closed, all six prior match rows retained, across ranges, times and pass estimates. All 735 ground and 1470 air/rebound control records retained exactly, including signed zero and flags in Float64 digests. See round1.log, range-after.txt and controls-{before,after}.txt.",
+    "feedback": "Cross-path equality now follows from shared code. A shared error could remain, especially in how drag and friction divide the interval.",
+    "decision": "Keep candidate provisional. No updates to the boot, AI or old observations.",
+    "next": "Compare independently against ideal pure roll and a one-dimensional sliding-then-rolling trajectory, including time refinements and a grip-limit counterexample.",
+    "utc": "2026-12-22T05:33:06+00:00"
+  },
+  {
+    "round": 2,
+    "hypothesis": "If the match calculation allocates slide and roll correctly, halving the step should approach independent continuous solutions for both regimes. The old lab should retain a systematic error.",
+    "change": "Replaced shared-path agreement as the probe with an independent thin-shell range/time test, including a spin-up root solve for sliding. Used log1p for stable tiny ranges.",
+    "command": "node --single-threaded research/phase1/turf/ranges.mjs ; repeat with --import \"$T/original.mjs\" before the filename for the expected negative control. See reference-summary.txt and grip-limit.txt.",
+    "inputs": "3 surfaces x 4 speeds (0.001, 0.5, 8, 15 m/s) x 2 initial spins (no spin or pure roll) x 5 frequencies (120-1920 Hz). Separate 35 m/s slick no-slip assumption control.",
+    "outcome": "All 120 candidate ranges satisfied relative error below 1e-5 and stopped within the predicted sample. All 18 ordinary cases improved at each refinement. Maximum absolute roll error fell from 1.0505911e-5 to 4.10243e-8 m, slide from 5.1796082e-5 to 1.72657e-7 m. At 0.001 m/s the slow slide stopped within even the smallest step and repeated a 1.76e-16 m error. All 24 original lab groups failed the gate, including a 5.58565 m excess at 1920 Hz for the slick 15 m/s roll. Slick grip limit about 24.575 m/s, observed slip -0.0667588 m/s after one step from 35 m/s vs zero at 15.",
+    "feedback": "The pure-roll reference is valid only with adequate static grip. One-dimensional tests cannot catch reversed cross-axis spin signs, errors at real split contacts or sideways residual drift.",
+    "decision": "Keep the match arithmetic. No tuning. The reference tests model consistency only.",
+    "next": "Challenge phase transitions, oblique motion, rest, signed spin and arbitrary splits with and without an actual impulse.",
+    "utc": "2026-12-22T05:35:11+00:00"
+  },
+  {
+    "round": 3,
+    "hypothesis": "If the shared law is consistent with signed spin and real sweep boundaries, free split drift should shrink on refinement and resuming a stopped strike should recover the uninterrupted state.",
+    "change": "Added off-axis split probes and used the match solver's existing stopAfter callback to separate a real strike from free travel. Did not alter solver rounding.",
+    "command": "node --single-threaded research/phase1/turf/splits.mjs > splits.jsonl",
+    "inputs": "12 combinations of surface and spin, v=(6,8) m/s, 120/240/480/960 Hz, whole vs 37/63 splits and reflected splits. Nine dry solver strikes with vx=-8 m/s at x=.22,.24,.27 m, initial wy=-8,0,8 rad/s, boot swing 9 m/s.",
+    "outcome": "144 trajectories reached exact persistent rest without energy gain above 1e-10 J/kg. All 48 mirrored endpoint pairs matched. All 12 partition errors strictly decreased, worst 0.066459 mm at 120 Hz down to 0.008077 mm at 960 Hz. The oblique spin case converged more slowly than pure roll. Nine strikes matched pre-impact and final states exactly including five landing flags, fractions .150488, .451463 and .902926.",
+    "feedback": "The interrupted sweep exercise covers dry ground and mixed vertical impulses only. It cannot independently exclude a second landing impulse shared by both entry points.",
+    "decision": "Keep the single update and existing match precision boundaries. No exact invariance claim for arbitrary subdivisions.",
+    "next": "Construct landings at prescribed times on all surfaces, independently calculate one impact, and compare each remaining interval with free ground travel. Include a bounce and missed-contact negative control.",
+    "utc": "2026-12-22T05:37:51+00:00"
+  },
+  {
+    "round": 4,
+    "hypothesis": "A single settling impulse plus the remaining free interval should reproduce the direct landing on any turf.",
+    "change": "Added prescribed touchdown times with a known signed slip and independent landing impulse.",
+    "command": "node --single-threaded research/phase1/turf/landings.mjs, compared with the same command using --import original.mjs from the exchange folder.",
+    "inputs": "Three surfaces, eight fractions including one miss, two descent speeds and five signed slip values.",
+    "outcome": "Settling failures fell from 84/105 to 0/105. Both versions passed 105 bounces and 30 misses. Candidate maximum component error 1.4211e-14. See landing-before.txt and landing-after.txt.",
+    "feedback": "The old discrepancy was specific to the settling remainder. Air and bounce controls passed.",
+    "decision": "Keep a local candidate only. The user halted computation due to Mac crashes.",
+    "next": "Incomplete independent prefix and 2v1 comparisons, holdout and final verification. Do not resume on this Mac without clearance.",
+    "utc": "2026-12-22T05:38:31+00:00"
+  }
+]

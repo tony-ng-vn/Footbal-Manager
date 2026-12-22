@@ -1,0 +1,94 @@
+{
+ "label": "joint",
+ "mode": "build",
+ "job": "joint-build01",
+ "inputs": {
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "changes": [
+   {
+    "path": "turf/validation/turf.patch",
+    "sha256": "bc002bea0cf22eda06ab6b48827e6e9075fa8df6b5faaa755cc6d5b799bc44d4"
+   },
+   {
+    "path": "line/decision.patch",
+    "sha256": "ac517a55298f2e349cb491c49bf0329b46951c9bda506cb8288c413906913c87"
+   },
+   {
+    "path": "roll/roll.patch",
+    "sha256": "9111c6728f7b9914eb265322edfbe5959cfab133f6cbd3353b18df71fca4a2f7"
+   }
+  ]
+ },
+ "spec": "598770378ebaa22fd39c215e9191facd3ae9bc2c350139e7dcc72687f99f6c18",
+ "node": "v24.13.0",
+ "npm": "11.6.2",
+ "sources": "909e75a5b5c1f88260fcf6658d29f8fa9e8c17dd7c8d4fab6969f62c1c697d8d",
+ "sourceFiles": 1346,
+ "packages": {
+  "three": {
+   "version": "0.187.0",
+   "locked": "0.187.0"
+  },
+  "@mujoco/mujoco": {
+   "version": "4.2.0",
+   "locked": "4.2.0"
+  },
+  "@types/node": {
+   "version": "24.19.5",
+   "locked": "24.19.5"
+  },
+  "@types/three": {
+   "version": "0.187.0",
+   "locked": "0.187.0"
+  },
+  "mp4box": {
+   "version": "2.6.0",
+   "locked": "2.6.0"
+  },
+  "playwright-core": {
+   "version": "1.66.1",
+   "locked": "1.66.1"
+  },
+  "sharp": {
+   "version": "0.35.6",
+   "locked": "0.35.6"
+  },
+  "typescript": {
+   "version": "5.9.3",
+   "locked": "5.9.3"
+  },
+  "vite": {
+   "version": "8.4.4",
+   "locked": "8.4.4"
+  }
+ },
+ "command": [
+  "npm",
+  "run",
+  "build"
+ ],
+ "code": 0,
+ "seconds": 1.9222987919929437,
+ "logHash": "0d3707b01824fa59d97dc993c4523c15fac5c1bedee523f911b260c2c67103dd",
+ "pages": [
+  "ball.html",
+  "body.html",
+  "eleven.html",
+  "index.html",
+  "learn.html",
+  "movement.html",
+  "mujoco.html",
+  "results.html",
+  "timing.html",
+  "watch.html"
+ ],
+ "ok": true,
+ "dist": "f0c637498e6073de2435df7cd8bddd2b8c237552c1dc9141ed8352e988283f2c",
+ "warnings": [
+  "(!) Some chunks are larger than 500 kB after minification. Consider:",
+  "- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit."
+ ],
+ "sourceIntact": true,
+ "removedRegularBytes": 36328215,
+ "temporaryRemoved": true
+}

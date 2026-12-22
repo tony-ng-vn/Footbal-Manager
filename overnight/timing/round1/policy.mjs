@@ -1,0 +1,45 @@
+// One forward running strike. The controller sees only delivered positions,
+// their age, its gait and the requested anatomical side. Times here are relative.
+import { roll } from '../../../src/small-match/perception/sight.ts'
+import { DT, RADIUS } from '../../../src/physics/types.ts'
+import { TICK_HZ } from '../../../src/types.ts'
+import { canStart, peak, referenceToe } from '../feet/feet.mjs'
+
+const step = 1 / TICK_HZ
+const drive = peak * DT
+const action = (choice, reason, forecast = null) => ({ choice, reason, forecast })
+
+export function timing(side) {
+  const toe = referenceToe(side, drive)
+  let last, previousX
+  return ({ self, sighting }) => {
+    const pace = previousX === undefined ? self.vx : (self.x - previousX) / step
+    previousX = self.x
+    if (last) last.age += step
+    if (!sighting) {
+      if (last && last.age > .25) return action('decline', 'lost track')
+      return action('wait', last ? 'no update' : 'no evidence')
+    }
+    const prior = last
+    last = { ...sighting }
+    if (!prior) return action('wait', 'one position')
+    const dt = prior.age - last.age
+    if (dt <= 0 || dt > .25) return action('wait', 'reacquire')
+    const ball = { x: last.x, y: last.y, vx: (last.x - prior.x) / dt, vy: (last.y - prior.y) / dt }
+    if (ball.vx >= 0) return action('decline', 'not approaching')
+    const at = roll(ball, last.age + drive)
+    const closing = pace - at.vx
+    const aimX = self.x + pace * drive + toe.x + RADIUS + .055
+    const offset = (at.x - aimX) / closing
+    const due = drive + offset
+    const meet = roll(ball, Math.max(0, last.age + due))
+    const ready = canStart(side, self)
+    const forecast = { due, x: meet.x, y: meet.y, offset, laneError: meet.y - toe.y, pace,
+      measured: [ball.vx, ball.vy], phase: (self.phase + self.cadence * drive) % 1, ready }
+    if (offset > step / 2) return action('wait', 'too soon', forecast)
+    if (offset < -step / 2) return action('decline', 'too late', forecast)
+    if (Math.abs(forecast.laneError) > RADIUS) return action('decline', 'off line', forecast)
+    if (!ready) return action('decline', 'out of phase', forecast)
+    return action('go', 'aligned', forecast)
+  }
+}

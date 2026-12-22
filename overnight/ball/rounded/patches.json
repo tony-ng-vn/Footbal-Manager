@@ -1,0 +1,38 @@
+[
+  {
+    "model": "unified",
+    "patch": "ball.patch",
+    "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+    "sha256": "941f1c36d836e308bba30dac7df2e00282a0ae4060b58b10613655256de1711d",
+    "bytes": 26585,
+    "files": {
+      "src/small-match/rules/contact.ts": "b6f7765f1871660a6523cc0d4e683b0d441a0429faf5eb494c139ffd0db54b88",
+      "src/small-match/ankle.ts": "aeb34493b66ccaa42a93f57d3e72ea5ccace6371568c53c3990b572018e6d5b1",
+      "tests/finite-boot.test.ts": "b5ab2613f2cc00b416cd8e86217a66c66451ef7fb4afddab221ed465546b4079",
+      "tests/passive-catch.test.ts": "cf195de297813ef1e15e4960338f069c00ed2b60622b4e61189c31aa99d219c4"
+    }
+  },
+  {
+    "model": "precise",
+    "patch": "geometry-only.patch",
+    "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+    "sha256": "43c78558e5c68d27a8c6daa1aaaa84740e9642d3aae2445ef7dc2906a1d071fc",
+    "bytes": 24061,
+    "files": {
+      "src/small-match/rules/contact.ts": "674223ebe6d105db6d9e29c03a569a6ed3455637385a344bdc5095ea530223d4",
+      "src/small-match/ankle.ts": "aeb34493b66ccaa42a93f57d3e72ea5ccace6371568c53c3990b572018e6d5b1",
+      "tests/finite-boot.test.ts": "b5ab2613f2cc00b416cd8e86217a66c66451ef7fb4afddab221ed465546b4079"
+    }
+  },
+  {
+    "model": "catch",
+    "patch": "passive-catch.patch",
+    "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+    "sha256": "9c3d4cc24b77eeb6ec20fee64b9ebb7ece2453745edeebf43f30ccf30a802f58",
+    "bytes": 6317,
+    "files": {
+      "src/small-match/rules/contact.ts": "fe1d61a28e10682dee9743fb4f2f70d97cf96d8a19c302040518e99b06bb6d85",
+      "tests/passive-catch.test.ts": "cf195de297813ef1e15e4960338f069c00ed2b60622b4e61189c31aa99d219c4"
+    }
+  }
+]

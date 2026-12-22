@@ -1,0 +1,21 @@
+{
+  "round": 7,
+  "hypothesis": "The Player Lab ball-flight lens can keep the ball and full runner visible at 1x without reversing attack direction at the detail cut.",
+  "change": "Try both sides in context-check.mjs. Use the support-side tracking lens for the two flight shots only. The body and ball at all 330 timestamps and the static ruler are unchanged.",
+  "command": "checks/follow.log, follow.json, bash reframe.sh, checks/reframe.log, timeline.json, repeat.json and frustum-final.json",
+  "inputs": "Both sides through the normal cuts. Test all eight shots and midpoints using the exact original and stride bindings, plus narrow, stacked and solo panels.",
+  "outcome": {
+    "normalFullSphereFrames": "68/68",
+    "ballRaysNearLaunchEventPerProbe": "21/21",
+    "minimumFilmPlayerMarginPx": 60.77,
+    "minFlightSphereMarginPx": 42.41,
+    "midpoints": 303,
+    "projectedBodiesOrShoes": 17768,
+    "occlusionsOrCropsOfRequiredTargets": 0,
+    "repeatPoseDifferences": 0,
+    "coldReopens": 24
+  },
+  "feedback": "At the intended impulse the player stands 306 px tall per half. All normal shots now keep the ball in frame and use the same attack direction as the detail. In the boots crop the departing ball leaves after step 95, and the stationary macro follows only the other shoe throughout.",
+  "decision": "Freeze this edit. Reuse the actual poses, independent sweeps, ruler and clock in the page. Preserve a fully interactive wide view for every delivery.",
+  "next": "Test the packed controls, direct seek, negative cases, offline integrity and isolated hardware readiness before opening a browser."
+}

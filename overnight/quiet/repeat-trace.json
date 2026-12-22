@@ -1,0 +1,1529 @@
+{
+ "verified": true,
+ "identity": {
+  "seed": 9898107,
+  "mode": "111D",
+  "hashes": {
+   "event": "ba7e6485f7ee85687493f286725d9d64e2cc9307033710fda41e5789ae154a96",
+   "coach": "026318b3acb5e08e73a23a2781bb5917c3a03ba8c4cc5f30a6f0773b60bebf8c",
+   "final": "2cb4b41b68343ed0fbd84012545bfd5b76932771deb0e42731988491ea58db59",
+   "path": "b6fa65dc3a46091b0396c4b78c57ef081212155ccd629fdbdbc2b9219893e64d",
+   "frame": "3a0f14ab86aa136f4e9e82988034adfd3134306d04621f52c1090e421206f3b5",
+   "runner": "7a7b19ee0a2d2b07c415db6d3eaad5dc49062219a520897d73ddfcaf87cf62b2",
+   "source": "04f3e8098b60a4b9fe58aa471f353c7054ae3c645620411ee2352b0aab430f0c",
+   "files": {
+    "events.json.gz": "3954b360a9cd205bbf0fe90ddde7df4f716796014a3cbdfaa2c3a9045baabe7b",
+    "changes.json": "026318b3acb5e08e73a23a2781bb5917c3a03ba8c4cc5f30a6f0773b60bebf8c",
+    "fixture.json": "284e6b3658bdf0c9f7a7283d6f2ed1d08ebe039b80f5250c78272f2bd3b704c3",
+    "extra.json": "8aca33824b70b664eeecf601f23541fdef8a6e4e1d74410d790b103e84830e26",
+    "summary.json": "10bd3a35c4cb378a558501f68b5631e13d767cb19e626119515f8bbdb1e9f096"
+   },
+   "manifest": "57c6dc73d5b2ecf5ed2a88440fcac6cbe228521def2ff31f10c732fcc1fbfd71"
+  },
+  "score": [
+   0,
+   0
+  ],
+  "coachChanges": 58,
+  "samples": 108001,
+  "pathSamples": 5353,
+  "frameHits": 0,
+  "events": 7013,
+  "starts": "ecbc347f8b3432890c2c04a440cc617734c311539b041c85f02f416f5fafa187"
+ },
+ "checks": {
+  "calls": 2376000,
+  "plays": 108000,
+  "dummies": 2,
+  "optionCount": 112899,
+  "shotRiskChecks": 9038,
+  "passChecks": 57529,
+  "scoreChecks": 7810,
+  "commandTicks": 21942,
+  "pressed": 6479,
+  "realPress": 6881,
+  "ballAge": 152,
+  "errors": {}
+ },
+ "digest": {
+  "allOptions": "99b610062a61860ee93202b0af99121e5a14bc0445a2aa7237431501ffdeea09",
+  "shotMotor": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "seconds": 33.448039125,
+ "actions": {
+  "cover": 1051552,
+  "support": 942878,
+  "chase": 75107,
+  "pass": 9004,
+  "receive": 45722,
+  "press": 140115,
+  "hold": 4525,
+  "carry": 12938,
+  "scan": 94159
+ },
+ "physical": {
+  "strike_command": 2767,
+  "touch_noCommand": 3113,
+  "touch_command": 1087,
+  "strike_noCommand": 46,
+  "residual_chase": 40,
+  "residual_receive": 4,
+  "residual_cover": 1,
+  "residual_hold": 1
+ },
+ "all": {
+  "all": {
+   "choices": 7829,
+   "considered": 7810,
+   "targets": 9038,
+   "chosen": 1,
+   "commanded": 0,
+   "commandTicks": 0,
+   "shotTouches": 0,
+   "shotStrikes": 0,
+   "plansWithStrike": 0,
+   "otherWinners": {
+    "pass": 3148,
+    "carry": 4680
+   },
+   "wouldSwitch": 714,
+   "wouldGainShot": 0,
+   "wouldLoseShot": 0,
+   "shotBestBeforeCosts": 12,
+   "shotBestBeforeRisk": 11,
+   "privatePressure": 6479,
+   "realOpponentUnder3": 6881,
+   "staleBall": 152
+  },
+  "restart": {
+   "choices": 107,
+   "considered": 107,
+   "targets": 107,
+   "chosen": 0,
+   "commanded": 0,
+   "commandTicks": 0,
+   "shotTouches": 0,
+   "shotStrikes": 0,
+   "plansWithStrike": 0,
+   "otherWinners": {
+    "pass": 107
+   },
+   "wouldSwitch": 9,
+   "wouldGainShot": 0,
+   "wouldLoseShot": 0,
+   "shotBestBeforeCosts": 0,
+   "shotBestBeforeRisk": 0,
+   "privatePressure": 60,
+   "realOpponentUnder3": 64,
+   "staleBall": 0
+  },
+  "live": {
+   "choices": 7722,
+   "considered": 7703,
+   "targets": 8931,
+   "chosen": 1,
+   "commanded": 0,
+   "commandTicks": 0,
+   "shotTouches": 0,
+   "shotStrikes": 0,
+   "plansWithStrike": 0,
+   "otherWinners": {
+    "carry": 4680,
+    "pass": 3041
+   },
+   "wouldSwitch": 705,
+   "wouldGainShot": 0,
+   "wouldLoseShot": 0,
+   "shotBestBeforeCosts": 12,
+   "shotBestBeforeRisk": 11,
+   "privatePressure": 6419,
+   "realOpponentUnder3": 6817,
+   "staleBall": 152
+  },
+  "within15": {
+   "choices": 1,
+   "considered": 1,
+   "targets": 5,
+   "chosen": 0,
+   "commanded": 0,
+   "commandTicks": 0,
+   "shotTouches": 0,
+   "shotStrikes": 0,
+   "plansWithStrike": 0,
+   "otherWinners": {
+    "carry": 1
+   },
+   "wouldSwitch": 0,
+   "wouldGainShot": 0,
+   "wouldLoseShot": 0,
+   "shotBestBeforeCosts": 1,
+   "shotBestBeforeRisk": 1,
+   "privatePressure": 0,
+   "realOpponentUnder3": 0,
+   "staleBall": 0
+  },
+  "within20": {
+   "choices": 32,
+   "considered": 28,
+   "targets": 96,
+   "chosen": 1,
+   "commanded": 0,
+   "commandTicks": 0,
+   "shotTouches": 0,
+   "shotStrikes": 0,
+   "plansWithStrike": 0,
+   "otherWinners": {
+    "pass": 9,
+    "carry": 22
+   },
+   "wouldSwitch": 1,
+   "wouldGainShot": 0,
+   "wouldLoseShot": 0,
+   "shotBestBeforeCosts": 9,
+   "shotBestBeforeRisk": 9,
+   "privatePressure": 27,
+   "realOpponentUnder3": 30,
+   "staleBall": 0
+  },
+  "within25": {
+   "choices": 123,
+   "considered": 113,
+   "targets": 381,
+   "chosen": 1,
+   "commanded": 0,
+   "commandTicks": 0,
+   "shotTouches": 0,
+   "shotStrikes": 0,
+   "plansWithStrike": 0,
+   "otherWinners": {
+    "carry": 88,
+    "pass": 34
+   },
+   "wouldSwitch": 10,
+   "wouldGainShot": 0,
+   "wouldLoseShot": 0,
+   "shotBestBeforeCosts": 12,
+   "shotBestBeforeRisk": 11,
+   "privatePressure": 107,
+   "realOpponentUnder3": 116,
+   "staleBall": 0
+  },
+  "box": {
+   "choices": 59,
+   "considered": 54,
+   "targets": 118,
+   "chosen": 0,
+   "commanded": 0,
+   "commandTicks": 0,
+   "shotTouches": 0,
+   "shotStrikes": 0,
+   "plansWithStrike": 0,
+   "otherWinners": {
+    "carry": 42,
+    "pass": 17
+   },
+   "wouldSwitch": 3,
+   "wouldGainShot": 0,
+   "wouldLoseShot": 0,
+   "shotBestBeforeCosts": 5,
+   "shotBestBeforeRisk": 5,
+   "privatePressure": 49,
+   "realOpponentUnder3": 54,
+   "staleBall": 0
+  },
+  "physicalWithin20": {
+   "choices": 32,
+   "considered": 28,
+   "targets": 96,
+   "chosen": 1,
+   "commanded": 0,
+   "commandTicks": 0,
+   "shotTouches": 0,
+   "shotStrikes": 0,
+   "plansWithStrike": 0,
+   "otherWinners": {
+    "pass": 9,
+    "carry": 22
+   },
+   "wouldSwitch": 1,
+   "wouldGainShot": 0,
+   "wouldLoseShot": 0,
+   "shotBestBeforeCosts": 9,
+   "shotBestBeforeRisk": 9,
+   "privatePressure": 27,
+   "realOpponentUnder3": 30,
+   "staleBall": 0
+  },
+  "physicalBox": {
+   "choices": 59,
+   "considered": 54,
+   "targets": 118,
+   "chosen": 0,
+   "commanded": 0,
+   "commandTicks": 0,
+   "shotTouches": 0,
+   "shotStrikes": 0,
+   "plansWithStrike": 0,
+   "otherWinners": {
+    "carry": 42,
+    "pass": 17
+   },
+   "wouldSwitch": 3,
+   "wouldGainShot": 0,
+   "wouldLoseShot": 0,
+   "shotBestBeforeCosts": 5,
+   "shotBestBeforeRisk": 5,
+   "privatePressure": 49,
+   "realOpponentUnder3": 54,
+   "staleBall": 0
+  },
+  "nearest": 14.82579556538332
+ },
+ "bySide": [
+  {
+   "all": {
+    "choices": 3823,
+    "considered": 3820,
+    "targets": 4312,
+    "chosen": 0,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "carry": 2058,
+     "pass": 1765
+    },
+    "wouldSwitch": 363,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 3,
+    "shotBestBeforeRisk": 3,
+    "privatePressure": 3123,
+    "realOpponentUnder3": 3315,
+    "staleBall": 74
+   },
+   "restart": {
+    "choices": 57,
+    "considered": 57,
+    "targets": 57,
+    "chosen": 0,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "pass": 57
+    },
+    "wouldSwitch": 4,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 0,
+    "shotBestBeforeRisk": 0,
+    "privatePressure": 28,
+    "realOpponentUnder3": 32,
+    "staleBall": 0
+   },
+   "live": {
+    "choices": 3766,
+    "considered": 3763,
+    "targets": 4255,
+    "chosen": 0,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "carry": 2058,
+     "pass": 1708
+    },
+    "wouldSwitch": 359,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 3,
+    "shotBestBeforeRisk": 3,
+    "privatePressure": 3095,
+    "realOpponentUnder3": 3283,
+    "staleBall": 74
+   },
+   "within15": {
+    "choices": 0,
+    "considered": 0,
+    "targets": 0,
+    "chosen": 0,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {},
+    "wouldSwitch": 0,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 0,
+    "shotBestBeforeRisk": 0,
+    "privatePressure": 0,
+    "realOpponentUnder3": 0,
+    "staleBall": 0
+   },
+   "within20": {
+    "choices": 11,
+    "considered": 8,
+    "targets": 24,
+    "chosen": 0,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "pass": 3,
+     "carry": 8
+    },
+    "wouldSwitch": 0,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 1,
+    "shotBestBeforeRisk": 1,
+    "privatePressure": 10,
+    "realOpponentUnder3": 11,
+    "staleBall": 0
+   },
+   "within25": {
+    "choices": 50,
+    "considered": 47,
+    "targets": 159,
+    "chosen": 0,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "pass": 13,
+     "carry": 37
+    },
+    "wouldSwitch": 3,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 3,
+    "shotBestBeforeRisk": 3,
+    "privatePressure": 43,
+    "realOpponentUnder3": 47,
+    "staleBall": 0
+   },
+   "box": {
+    "choices": 23,
+    "considered": 20,
+    "targets": 28,
+    "chosen": 0,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "carry": 18,
+     "pass": 5
+    },
+    "wouldSwitch": 0,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 0,
+    "shotBestBeforeRisk": 0,
+    "privatePressure": 19,
+    "realOpponentUnder3": 21,
+    "staleBall": 0
+   },
+   "physicalWithin20": {
+    "choices": 11,
+    "considered": 8,
+    "targets": 24,
+    "chosen": 0,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "pass": 3,
+     "carry": 8
+    },
+    "wouldSwitch": 0,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 1,
+    "shotBestBeforeRisk": 1,
+    "privatePressure": 10,
+    "realOpponentUnder3": 11,
+    "staleBall": 0
+   },
+   "physicalBox": {
+    "choices": 23,
+    "considered": 20,
+    "targets": 28,
+    "chosen": 0,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "carry": 18,
+     "pass": 5
+    },
+    "wouldSwitch": 0,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 0,
+    "shotBestBeforeRisk": 0,
+    "privatePressure": 19,
+    "realOpponentUnder3": 21,
+    "staleBall": 0
+   },
+   "nearest": 16.968712393576116
+  },
+  {
+   "all": {
+    "choices": 4006,
+    "considered": 3990,
+    "targets": 4726,
+    "chosen": 1,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "pass": 1383,
+     "carry": 2622
+    },
+    "wouldSwitch": 351,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 9,
+    "shotBestBeforeRisk": 8,
+    "privatePressure": 3356,
+    "realOpponentUnder3": 3566,
+    "staleBall": 78
+   },
+   "restart": {
+    "choices": 50,
+    "considered": 50,
+    "targets": 50,
+    "chosen": 0,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "pass": 50
+    },
+    "wouldSwitch": 5,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 0,
+    "shotBestBeforeRisk": 0,
+    "privatePressure": 32,
+    "realOpponentUnder3": 32,
+    "staleBall": 0
+   },
+   "live": {
+    "choices": 3956,
+    "considered": 3940,
+    "targets": 4676,
+    "chosen": 1,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "carry": 2622,
+     "pass": 1333
+    },
+    "wouldSwitch": 346,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 9,
+    "shotBestBeforeRisk": 8,
+    "privatePressure": 3324,
+    "realOpponentUnder3": 3534,
+    "staleBall": 78
+   },
+   "within15": {
+    "choices": 1,
+    "considered": 1,
+    "targets": 5,
+    "chosen": 0,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "carry": 1
+    },
+    "wouldSwitch": 0,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 1,
+    "shotBestBeforeRisk": 1,
+    "privatePressure": 0,
+    "realOpponentUnder3": 0,
+    "staleBall": 0
+   },
+   "within20": {
+    "choices": 21,
+    "considered": 20,
+    "targets": 72,
+    "chosen": 1,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "pass": 6,
+     "carry": 14
+    },
+    "wouldSwitch": 1,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 8,
+    "shotBestBeforeRisk": 8,
+    "privatePressure": 17,
+    "realOpponentUnder3": 19,
+    "staleBall": 0
+   },
+   "within25": {
+    "choices": 73,
+    "considered": 66,
+    "targets": 222,
+    "chosen": 1,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "carry": 51,
+     "pass": 21
+    },
+    "wouldSwitch": 7,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 9,
+    "shotBestBeforeRisk": 8,
+    "privatePressure": 64,
+    "realOpponentUnder3": 69,
+    "staleBall": 0
+   },
+   "box": {
+    "choices": 36,
+    "considered": 34,
+    "targets": 90,
+    "chosen": 0,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "carry": 24,
+     "pass": 12
+    },
+    "wouldSwitch": 3,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 5,
+    "shotBestBeforeRisk": 5,
+    "privatePressure": 30,
+    "realOpponentUnder3": 33,
+    "staleBall": 0
+   },
+   "physicalWithin20": {
+    "choices": 21,
+    "considered": 20,
+    "targets": 72,
+    "chosen": 1,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "pass": 6,
+     "carry": 14
+    },
+    "wouldSwitch": 1,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 8,
+    "shotBestBeforeRisk": 8,
+    "privatePressure": 17,
+    "realOpponentUnder3": 19,
+    "staleBall": 0
+   },
+   "physicalBox": {
+    "choices": 36,
+    "considered": 34,
+    "targets": 90,
+    "chosen": 0,
+    "commanded": 0,
+    "commandTicks": 0,
+    "shotTouches": 0,
+    "shotStrikes": 0,
+    "plansWithStrike": 0,
+    "otherWinners": {
+     "carry": 24,
+     "pass": 12
+    },
+    "wouldSwitch": 3,
+    "wouldGainShot": 0,
+    "wouldLoseShot": 0,
+    "shotBestBeforeCosts": 5,
+    "shotBestBeforeRisk": 5,
+    "privatePressure": 30,
+    "realOpponentUnder3": 33,
+    "staleBall": 0
+   },
+   "nearest": 14.82579556538332
+  }
+ ],
+ "example": {
+  "tick": 45815,
+  "id": "away-9",
+  "team": 1,
+  "dead": false,
+  "ball": [
+   -33.75012808090241,
+   1.076736213607334
+  ],
+  "age": 0,
+  "ballVelocity": [
+   -1.0733381578748435,
+   2.1009365983323303
+  ],
+  "self": [
+   -33.49789957105267,
+   0.027781353272582066
+  ],
+  "range": 18.78076297321964,
+  "box": false,
+  "opening": 0.9983551757633011,
+  "pressure": 0.6254355631686779,
+  "near": {
+   "id": "home-8",
+   "d": 1.1236933104939661,
+   "x": -34.13789347988812,
+   "y": 0.02206818460563001,
+   "age": 0
+  },
+  "opponents": 8,
+  "nShot": 5,
+  "shot": {
+   "action": "shoot",
+   "aim": [
+    -52.5,
+    1.6688295078592001
+   ],
+   "base": -0.47668190511527864,
+   "delay": 0.5172174439259896,
+   "benefit": 2.8999773899623076,
+   "cost": 1.0344348878519791,
+   "risk": 0.30870519518494915,
+   "utility": 0.32201652618558274,
+   "preRisk": 1.8655425021103285,
+   "alt": 0.32201652618558274,
+   "blocker": {
+    "risk": 0.30870519518494915,
+    "id": "home-1",
+    "gap": 1.6771100754365096,
+    "seconds": 1.2105947371607997,
+    "age": 0.55,
+    "projected": [
+     -48.70917687480342,
+     0.009227303261229683
+    ]
+   }
+  },
+  "pass": {
+   "action": "pass",
+   "aim": [
+    -27.83447725702146,
+    13.064666533067744
+   ],
+   "base": -4.733955938384557,
+   "delay": 0.26484144246968966,
+   "benefit": 0.936521111626275,
+   "cost": 0.5296828849393793,
+   "risk": 0.17334414116148295,
+   "utility": -0.45988247912051894,
+   "preRisk": 0.40683822668689573,
+   "alt": 0.15732917310370387,
+   "receiver": "away-10",
+   "valueInputs": {
+    "direct": 0.65,
+    "room": 1,
+    "advance": -4.46892226715602,
+    "seconds": 1.2407415901707737,
+    "metres": 13.368073833365878,
+    "age": 0,
+    "dead": false
+   }
+  },
+  "carry": {
+   "action": "carry",
+   "aim": [
+    -36.345851537886986,
+    0.9276733582073144
+   ],
+   "base": 2.0393030989301097,
+   "delay": 0.49316949789502484,
+   "benefit": 2.0393030989301097,
+   "cost": 0.9863389957900497,
+   "risk": 0.6951540391162365,
+   "utility": -2.4228060924411228,
+   "preRisk": 1.05296410314006,
+   "alt": -2.4228060924411228
+  },
+  "winner": {
+   "action": "shoot",
+   "aim": [
+    -52.5,
+    1.6688295078592001
+   ],
+   "base": -0.47668190511527864,
+   "delay": 0.5172174439259896,
+   "benefit": 2.8999773899623076,
+   "cost": 1.0344348878519791,
+   "risk": 0.30870519518494915,
+   "utility": 0.32201652618558274,
+   "preRisk": 1.8655425021103285,
+   "alt": 0.32201652618558274,
+   "blocker": {
+    "risk": 0.30870519518494915,
+    "id": "home-1",
+    "gap": 1.6771100754365096,
+    "seconds": 1.2105947371607997,
+    "age": 0.55,
+    "projected": [
+     -48.70917687480342,
+     0.009227303261229683
+    ]
+   }
+  },
+  "action": "shoot",
+  "reason": "Shoot through the gap from 18.8 m.",
+  "preCost": "shoot",
+  "preRisk": "shoot",
+  "alternate": "shoot",
+  "switch": false,
+  "cmd": 0,
+  "touch": 0,
+  "strikes": 0,
+  "shotOptions": [
+   [
+    0,
+    2.9038554300642563,
+    1.0640786732025656,
+    0.5724831301167054,
+    -1.0226388937218363
+   ],
+   [
+    -0.8344147539296001,
+    2.915781848280819,
+    1.078816878253701,
+    0.5759292935497421,
+    -1.0426814977215928
+   ],
+   [
+    0.8344147539296001,
+    2.8985768849903435,
+    1.0492652926085877,
+    0.442382230255623,
+    -0.3625995588963593
+   ],
+   [
+    -1.6688295078592001,
+    2.9342864076774378,
+    1.0934235117012387,
+    0.4492223214308084,
+    -0.4052487111778431
+   ],
+   [
+    1.6688295078592001,
+    2.8999773899623076,
+    1.0344348878519791,
+    0.30870519518494915,
+    0.32201652618558274
+   ]
+  ],
+  "timeline": [
+   {
+    "start": 45815,
+    "end": 45818,
+    "action": "chase",
+    "swing": 0,
+    "reason": "Get behind the ball to shoot.",
+    "bootStart": 0
+   }
+  ],
+  "impacts": [],
+  "trueNear": {
+   "id": "home-8",
+   "d": 1.1236933104939661,
+   "x": -34.13789347988812,
+   "y": 0.02206818460563001
+  },
+  "trueRange": 18.78076297321964,
+  "trueBox": false,
+  "trueBall": [
+   -33.75012808090241,
+   1.076736213607334
+  ],
+  "firstAction": "chase",
+  "firstInterruption": {
+   "tick": 45819,
+   "action": "press",
+   "reason": "Stay goal-side and wait for a loose touch.",
+   "boot": 0,
+   "ball": [
+    -33.952392963115415,
+    1.4726465709172891
+   ]
+  }
+ },
+ "closestEvaluation": 74037,
+ "shotPlans": [
+  {
+   "tick": 45815,
+   "id": "away-9",
+   "range": 18.78076297321964,
+   "dead": false,
+   "first": "chase",
+   "cmd": 0,
+   "touch": 0,
+   "releases": 0,
+   "interruption": {
+    "tick": 45819,
+    "action": "press",
+    "reason": "Stay goal-side and wait for a loose touch.",
+    "boot": 0,
+    "ball": [
+     -33.952392963115415,
+     1.4726465709172891
+    ]
+   }
+  }
+ ],
+ "shots": [],
+ "entryInfo": [
+  {
+   "index": 74,
+   "t": 44.68348350933546,
+   "tick": 893,
+   "step": 5362,
+   "substep": 4,
+   "fraction": 0.018021120255350718,
+   "player": "away-11",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": -1,
+   "prepared": false,
+   "xy": [
+    -21.17915014947348,
+    25.790507627242867
+   ],
+   "incomingSpeed": 4.7411122773533245,
+   "resultSpeed": 0.7160102128982544,
+   "trueNear": {
+    "id": "home-2",
+    "d": 3.180559890511284,
+    "x": -20.97071477962276,
+    "y": 22.616784905623295
+   }
+  },
+  {
+   "index": 816,
+   "t": 467.0788116770549,
+   "tick": 9341,
+   "step": 56049,
+   "substep": 3,
+   "fraction": 0.45740124658814824,
+   "player": "home-2",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": -1,
+   "prepared": false,
+   "xy": [
+    21.728523356609436,
+    26.25453438558637
+   ],
+   "incomingSpeed": 4.534605294852017,
+   "resultSpeed": 0.7561758756637573,
+   "trueNear": {
+    "id": "away-11",
+    "d": 2.5054001548343536,
+    "x": 20.28031027247433,
+    "y": 24.21010077238591
+   }
+  },
+  {
+   "index": 2059,
+   "t": 1177.496806267512,
+   "tick": 23549,
+   "step": 141299,
+   "substep": 5,
+   "fraction": 0.6167521014660372,
+   "player": "away-11",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": 1,
+   "prepared": false,
+   "xy": [
+    -17.73335582765086,
+    21.09061695793501
+   ],
+   "incomingSpeed": 6.73531226313283,
+   "resultSpeed": 3.3823397159576416,
+   "trueNear": {
+    "id": "home-2",
+    "d": 3.1755117847545833,
+    "x": -20.8779466596535,
+    "y": 20.648549548595447
+   }
+  },
+  {
+   "index": 2155,
+   "t": 1227.30075324078,
+   "tick": 24546,
+   "step": 147276,
+   "substep": 0,
+   "fraction": 0.09038889361810429,
+   "player": "home-3",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": -1,
+   "prepared": false,
+   "xy": [
+    20.604916523534353,
+    -23.39473672654611
+   ],
+   "incomingSpeed": 6.1512729909114885,
+   "resultSpeed": 0.7938061952590942,
+   "trueNear": {
+    "id": "away-2",
+    "d": 3.933137348473144,
+    "x": 24.198190200633128,
+    "y": -21.795376328317055
+   }
+  },
+  {
+   "index": 2524,
+   "t": 1418.9240315156437,
+   "tick": 28378,
+   "step": 170270,
+   "substep": 2,
+   "fraction": 0.8837818772576137,
+   "player": "home-10",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": 1,
+   "prepared": false,
+   "xy": [
+    17.759282848969885,
+    -5.461363716149076
+   ],
+   "incomingSpeed": 4.667586731051707,
+   "resultSpeed": 6.866074085235596,
+   "trueNear": {
+    "id": "away-8",
+    "d": 0.7516320827865548,
+    "x": 17.37851776581546,
+    "y": -4.813313764891877
+   }
+  },
+  {
+   "index": 2827,
+   "t": 1563.795709590061,
+   "tick": 31275,
+   "step": 187655,
+   "substep": 5,
+   "fraction": 0.48515080732069943,
+   "player": "home-2",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": 1,
+   "prepared": false,
+   "xy": [
+    18.84140913291217,
+    24.52052554257694
+   ],
+   "incomingSpeed": 7.065781937016357,
+   "resultSpeed": 0.9939646124839783,
+   "trueNear": {
+    "id": "away-11",
+    "d": 5.953426898959826,
+    "x": 13.017188323110936,
+    "y": 23.286935740439827
+   }
+  },
+  {
+   "index": 3475,
+   "t": 1891.3357874215171,
+   "tick": 37826,
+   "step": 226960,
+   "substep": 4,
+   "fraction": 0.2944905820616906,
+   "player": "away-11",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": 1,
+   "prepared": false,
+   "xy": [
+    -18.992815180601646,
+    25.07227640132494
+   ],
+   "incomingSpeed": 7.1393918018254485,
+   "resultSpeed": 2.147642135620117,
+   "trueNear": {
+    "id": "home-2",
+    "d": 3.3345019882270592,
+    "x": -21.392014908612328,
+    "y": 22.75651644515425
+   }
+  },
+  {
+   "index": 3841,
+   "t": 2104.9714487379874,
+   "tick": 42099,
+   "step": 252596,
+   "substep": 2,
+   "fraction": 0.5738485584940957,
+   "player": "home-2",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": -1,
+   "prepared": false,
+   "xy": [
+    19.081264303659317,
+    23.724564393680744
+   ],
+   "incomingSpeed": 7.032063059494643,
+   "resultSpeed": 0.8053174018859863,
+   "trueNear": {
+    "id": "away-11",
+    "d": 4.710533293344535,
+    "x": 14.574016354979463,
+    "y": 22.355681697161955
+   }
+  },
+  {
+   "index": 4611,
+   "t": 2528.0967128571506,
+   "tick": 50561,
+   "step": 303371,
+   "substep": 5,
+   "fraction": 0.6055428580545396,
+   "player": "away-7",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": 1,
+   "prepared": false,
+   "xy": [
+    -20.670472624848173,
+    -24.18978227865475
+   ],
+   "incomingSpeed": 7.289870693192286,
+   "resultSpeed": 1.0276069641113281,
+   "trueNear": {
+    "id": "home-10",
+    "d": 5.098458716076348,
+    "x": -18.22917386169329,
+    "y": -19.713808459634656
+   }
+  },
+  {
+   "index": 5079,
+   "t": 2741.8169596466273,
+   "tick": 54836,
+   "step": 329018,
+   "substep": 2,
+   "fraction": 0.035157595271640404,
+   "player": "home-3",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": -1,
+   "prepared": false,
+   "xy": [
+    -19.208379123745523,
+    27.252705620267687
+   ],
+   "incomingSpeed": 4.438593534451528,
+   "resultSpeed": 1.2087265253067017,
+   "trueNear": {
+    "id": "away-7",
+    "d": 2.273300459005265,
+    "x": -21.440993430106346,
+    "y": 27.68087420382623
+   }
+  },
+  {
+   "index": 6348,
+   "t": 3393.0593107231784,
+   "tick": 67861,
+   "step": 407167,
+   "substep": 1,
+   "fraction": 0.11728678144709201,
+   "player": "away-11",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": 1,
+   "prepared": false,
+   "xy": [
+    18.50114934737065,
+    -23.630910130441702
+   ],
+   "incomingSpeed": 6.4495265835175415,
+   "resultSpeed": 0.7767360806465149,
+   "trueNear": {
+    "id": "home-2",
+    "d": 4.128060743778073,
+    "x": 20.94199041573092,
+    "y": -20.301769042514145
+   }
+  },
+  {
+   "index": 6659,
+   "t": 3544.7312967949943,
+   "tick": 70894,
+   "step": 425367,
+   "substep": 3,
+   "fraction": 0.7556153993485445,
+   "player": "away-7",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": -1,
+   "prepared": false,
+   "xy": [
+    20.95201650701174,
+    24.678925317056848
+   ],
+   "incomingSpeed": 7.377545964252937,
+   "resultSpeed": 1.1761788129806519,
+   "trueNear": {
+    "id": "home-3",
+    "d": 4.774687116671059,
+    "x": 24.872801112379044,
+    "y": 21.954024375661113
+   }
+  },
+  {
+   "index": 6981,
+   "t": 3747.6376859723578,
+   "tick": 74952,
+   "step": 449716,
+   "substep": 4,
+   "fraction": 0.5223166829161402,
+   "player": "away-7",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": 1,
+   "prepared": false,
+   "xy": [
+    21.16983564857435,
+    24.498326326823378
+   ],
+   "incomingSpeed": 6.69430956363267,
+   "resultSpeed": 1.006026268005371,
+   "trueNear": {
+    "id": "home-8",
+    "d": 6.137239530909443,
+    "x": 17.47971619631544,
+    "y": 19.594376134598953
+   }
+  },
+  {
+   "index": 7351,
+   "t": 3915.1754126821115,
+   "tick": 78303,
+   "step": 469821,
+   "substep": 3,
+   "fraction": 0.049521853409293715,
+   "player": "away-11",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": 1,
+   "prepared": false,
+   "xy": [
+    18.607414001844692,
+    -27.199971835675438
+   ],
+   "incomingSpeed": 5.485965770857299,
+   "resultSpeed": 0.5330297350883484,
+   "trueNear": {
+    "id": "home-2",
+    "d": 3.183006671991096,
+    "x": 21.46073733283597,
+    "y": -25.78927078911714
+   }
+  },
+  {
+   "index": 8016,
+   "t": 4245.861825168796,
+   "tick": 84917,
+   "step": 509503,
+   "substep": 1,
+   "fraction": 0.41902025552856725,
+   "player": "away-11",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": 1,
+   "prepared": false,
+   "xy": [
+    23.963729422255412,
+    -17.15746958954952
+   ],
+   "incomingSpeed": 6.918128138591359,
+   "resultSpeed": 0.846114456653595,
+   "trueNear": {
+    "id": "home-2",
+    "d": 5.93560258126656,
+    "x": 19.18678865598064,
+    "y": -20.68056693680526
+   }
+  },
+  {
+   "index": 8640,
+   "t": 4576.345375163345,
+   "tick": 91526,
+   "step": 549161,
+   "substep": 5,
+   "fraction": 0.44501960138242924,
+   "player": "home-7",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": 1,
+   "prepared": false,
+   "xy": [
+    -18.645767050563354,
+    -11.489665396682021
+   ],
+   "incomingSpeed": 6.02046853938874,
+   "resultSpeed": 3.0982563495635986,
+   "trueNear": {
+    "id": "away-5",
+    "d": 3.9344888706626504,
+    "x": -22.58016106265775,
+    "y": -11.516986285467114
+   }
+  },
+  {
+   "index": 8742,
+   "t": 4637.6334962941355,
+   "tick": 92752,
+   "step": 556516,
+   "substep": 4,
+   "fraction": 0.019555296287928216,
+   "player": "home-2",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": -1,
+   "prepared": false,
+   "xy": [
+    -21.28196613885693,
+    -22.227279724811346
+   ],
+   "incomingSpeed": 7.060031567464697,
+   "resultSpeed": 1.0582541227340698,
+   "trueNear": {
+    "id": "away-11",
+    "d": 5.93471423050526,
+    "x": -15.533226630567944,
+    "y": -20.753228482961546
+   }
+  },
+  {
+   "index": 9024,
+   "t": 4746.573439330195,
+   "tick": 94931,
+   "step": 569588,
+   "substep": 2,
+   "fraction": 0.8127196233259643,
+   "player": "away-11",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": 1,
+   "prepared": false,
+   "xy": [
+    24.861039559928084,
+    -25.41027358919579
+   ],
+   "incomingSpeed": 6.920840331839867,
+   "resultSpeed": 0.7901678681373596,
+   "trueNear": {
+    "id": "home-2",
+    "d": 7.267204318940893,
+    "x": 23.080366407310283,
+    "y": -18.36460387391823
+   }
+  },
+  {
+   "index": 9166,
+   "t": 4841.814571585949,
+   "tick": 96836,
+   "step": 581017,
+   "substep": 1,
+   "fraction": 0.748590313892352,
+   "player": "away-11",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": -1,
+   "prepared": false,
+   "xy": [
+    21.136741501182225,
+    -28.10421948649243
+   ],
+   "incomingSpeed": 5.808948032596862,
+   "resultSpeed": 0.6858506202697754,
+   "trueNear": {
+    "id": "home-7",
+    "d": 6.455323283548965,
+    "x": 18.451802829059744,
+    "y": -22.23375928118735
+   }
+  },
+  {
+   "index": 9380,
+   "t": 4951.981954873414,
+   "tick": 99039,
+   "step": 594237,
+   "substep": 3,
+   "fraction": 0.8345848097308414,
+   "player": "away-11",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": -1,
+   "prepared": false,
+   "xy": [
+    20.34911762261651,
+    -24.19827845012153
+   ],
+   "incomingSpeed": 6.918727254589529,
+   "resultSpeed": 1.108784794807434,
+   "trueNear": {
+    "id": "home-2",
+    "d": 6.8721707275698085,
+    "x": 19.90523976625438,
+    "y": -17.34045788105597
+   }
+  },
+  {
+   "index": 9599,
+   "t": 5059.613806615899,
+   "tick": 101192,
+   "step": 607153,
+   "substep": 1,
+   "fraction": 0.6567939078657123,
+   "player": "home-8",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": 1,
+   "prepared": false,
+   "xy": [
+    -20.885716398730406,
+    -5.6831949020073935
+   ],
+   "incomingSpeed": 5.586414641771281,
+   "resultSpeed": 0.4498429596424103,
+   "trueNear": {
+    "id": "away-3",
+    "d": 2.008331466192763,
+    "x": -21.878255313066347,
+    "y": -7.429122100268765
+   }
+  },
+  {
+   "index": 10026,
+   "t": 5242.883810272625,
+   "tick": 104857,
+   "step": 629146,
+   "substep": 4,
+   "fraction": 0.05723271490156026,
+   "player": "away-11",
+   "kind": "touch",
+   "action": "receive",
+   "command": 0,
+   "boot": 0,
+   "plant": 1,
+   "prepared": false,
+   "xy": [
+    19.67265826875961,
+    -23.087337648562904
+   ],
+   "incomingSpeed": 6.801298827360714,
+   "resultSpeed": 1.0202000141143799,
+   "trueNear": {
+    "id": "home-2",
+    "d": 8.178671957857937,
+    "x": 18.954501608862653,
+    "y": -14.940256821291248
+   }
+  }
+ ],
+ "instrumented": "72b93cc4011d39bc44644cc5e4b62159e5832bae4fe142d6e24c8a8b3217af14",
+ "edits": "f879a96ef99eddfaf497f34256825420188644a0fbfdbb5fe0c937a3f03850d2",
+ "probe": "d6ea3ef760d02c7186307b6b6768a5b405aa612e6131f955c1c594085116f27e",
+ "choices": "b26f7b086a70e690d944933dfdf24833efaac6d8b775c490abf5abb41fe4f4c5",
+ "node": "v24.13.0",
+ "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+ "patch": "9807311a9cdc2d7d9c83647897669b70e5308f266b6550cdf909970b3ba1bad7"
+}

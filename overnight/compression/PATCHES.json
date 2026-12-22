@@ -1,0 +1,62 @@
+{
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "referenceNotes": "No patch. SHA-256 of the empty diff. Each content set hashes sorted path, NUL, file bytes, NUL for the affected runtime and test files present in that arm.",
+  "arms": {
+    "reference": {
+      "file": null,
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "files": {
+        "src/small-match/rules/compression.ts": "030edfcac588cb38933e4e8b8f52719982e021777b956c0fefeb861f786a9b73",
+        "src/small-match/rules/contact.ts": "d0062f59baba6ac1fe9143067cff66da7846cd2118a37851f25b503328cb5128"
+      },
+      "exactApplyAndReverse": true,
+      "contentSetSHA256": "0cf162fc0c8b18a9dc8a691ce9edbbf475cfec0dd3475c028640db99f2651366"
+    },
+    "solver": {
+      "file": "compression-only.patch",
+      "bytes": 11200,
+      "sha256": "e6858459909888bc95b58fde99b18157a691ee59f85600ea40f34224a9290afb",
+      "files": {
+        "src/small-match/rules/compression.ts": "f9a2e002e1e163b3b5f3eeb83c302e72a4d04d66273812b4aac5ffe4f4466401",
+        "src/small-match/rules/contact.ts": "d0062f59baba6ac1fe9143067cff66da7846cd2118a37851f25b503328cb5128",
+        "tests/compression.test.ts": "d03abf70550d5f3b196f8bf3b58926334ac3f1f73b54a95551492871a148c24a"
+      },
+      "exactApplyAndReverse": true,
+      "contentSetSHA256": "28f264890b08c4bda9ac4dbd114aeb4d167ca9af15003349076c591744ff75ff"
+    },
+    "caller": {
+      "file": "caller-only.patch",
+      "bytes": 4550,
+      "sha256": "6275e44e9d6f15eb8057994eeb31e9de087328aeb04367ebc4db0d25e7f230ca",
+      "files": {
+        "src/small-match/rules/compression.ts": "030edfcac588cb38933e4e8b8f52719982e021777b956c0fefeb861f786a9b73",
+        "src/small-match/rules/contact.ts": "af9933c598cc062adb5f6afd62ca20d7654b38de61710006069a48c6a49e9d4e",
+        "tests/support-reentry.test.ts": "e3f2608b7e23fbfd0e90e3d872f18d1772acbcccb49a3360632507254fac6ef7"
+      },
+      "exactApplyAndReverse": true,
+      "contentSetSHA256": "c5a2f4a2a9aef78645369d4ebdeb557f56ac1457b52cdbfea3d2c6f0552c1fb8"
+    },
+    "both": {
+      "file": "compression.patch",
+      "bytes": 15750,
+      "sha256": "1f9dee4e3a3c5d732a3065b722328f6dcb90566139fa2eba61bae329d842e1a9",
+      "files": {
+        "src/small-match/rules/compression.ts": "f9a2e002e1e163b3b5f3eeb83c302e72a4d04d66273812b4aac5ffe4f4466401",
+        "src/small-match/rules/contact.ts": "af9933c598cc062adb5f6afd62ca20d7654b38de61710006069a48c6a49e9d4e",
+        "tests/compression.test.ts": "d03abf70550d5f3b196f8bf3b58926334ac3f1f73b54a95551492871a148c24a",
+        "tests/support-reentry.test.ts": "e3f2608b7e23fbfd0e90e3d872f18d1772acbcccb49a3360632507254fac6ef7"
+      },
+      "exactApplyAndReverse": true,
+      "contentSetSHA256": "f7bfc5e25e4928941ca784ee9b179a2b87b2ed7191861e6cacfdc70576a3d30a"
+    },
+    "incremental": {
+      "from": "solver",
+      "to": "both",
+      "file": "caller-after-compression.patch",
+      "sha256": "6275e44e9d6f15eb8057994eeb31e9de087328aeb04367ebc4db0d25e7f230ca",
+      "exactApplyAndReverse": true,
+      "sameBytesAs": "caller-only.patch"
+    }
+  }
+}

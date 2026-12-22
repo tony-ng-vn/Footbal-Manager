@@ -1,0 +1,222 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "Withholding the first mixed sighting may prevent a race back without costing a pass.",
+    "change": "Omit only k+1 at the actual sensor. Keep all other inputs and all player code stock. The next velocity spans the missed sample.",
+    "command": "node --single-threaded research/phase1/perception/changes/study.mjs first",
+    "inputs": "Four known releases and the first two eligible open-play strikes per 16 s on 9878000-9878005. See PROTOCOL.md for selection and budget.",
+    "outcome": "The earlier 17 clean forecast losses reproduce on two occasions (16 observers of the same bounce, 1 observer of a strike). In 11 development releases the named first touches stayed 7 and team next plays stayed 8, zero paired gains or losses on both. On 10 with forecasts the median error at 250 ms rose from 1.562 to 3.119 m. One named approach gained at least 10 cm and one lost that much. Home 7 retreated 3.400 instead of 3.505 m. Away 9 lost the first touch on 2201 but Away 8 took it and made a team play instead of a rival strike. Data in baseline.json and first.json.",
+    "feedback": "A substitute teammate can hide a missed receipt. Missing a view also changes the next measured velocity.",
+    "decision": "Reject blanket loss of the early image.",
+    "next": "Remove the same duration of vision 250 ms later, preserving the first mixed view. Report early events outside the timing comparison."
+  },
+  {
+    "round": 2,
+    "hypothesis": "If the first image matters because it contains the new direction, losing just one later image should be less damaging to receiving it.",
+    "change": "Move only the omitted sighting to k+6. Do not count a previously missing sighting or an intervening event as a late omission.",
+    "command": "node --single-threaded research/phase1/perception/changes/study.mjs late",
+    "inputs": "Identical openings and releases as round 1. Ten development pairs and four historical pairs had both readings. One development flight ended early.",
+    "outcome": "No later omission changed the immediate action in 10 development pairs or four anchors. Development had 7/10 named touches and 8/10 team plays throughout, no paired gains or losses. Median common-time body separation at first event was 0.028 m late against 0.061 m early. Home 7 retreated 3.507 m, Away 9 got there at 8.5207 s, and Away 8 made a carry rather than a pass. The 9 comparable later 250 ms forecasts worsened from 0.203 to 0.285 m. See late.json.",
+    "feedback": "Away 9 responded to the early image with both a new target and heading. A missed image also affects subsequent estimates.",
+    "decision": "Keep the two times distinct. The comparison gives no general reason to delay.",
+    "next": "Feed just the first alternative destination, first heading, or both to the unmodified motor with the rest of stock sensing intact."
+  },
+  {
+    "round": 3,
+    "hypothesis": "A particular first step rather than an entire new belief history may explain the missed meeting.",
+    "change": "Keep stock observations, action and swing. Replay only one motor destination, orientation, or both from the first-omission branch for exactly one decision, returning to the real live player thereafter.",
+    "command": "node --single-threaded research/phase1/perception/changes/study.mjs channels",
+    "inputs": "Four historical passages and the same 11 development releases. Full pre-intervention frame and receiver belief equality checked.",
+    "outcome": "Neither target alone nor facing alone cost any of the 4 historical or 7 development named hits. On 2201 Away 9, the combined command alone cost the hit, with 0.1574 m extra lateral travel by the earlier meeting. Translation differed at the end of step 973, rotation at 974. Using only the 8.247 m alternative target for Home 7 reduced his 3.505 m return to 3.393 m but did not create a play. On development, median body gaps were 0.00487, 0.00000455 and 0.00478 m. Team plays stayed 8/11 for each. See channels.json.",
+    "feedback": "A fresh observation did not save the meeting if both movement outputs were changed. The separate recovery by Away 8 prevents calling it a lost team possession.",
+    "decision": "Keep stock movement. Challenge velocity-only deferral separately from missing a position.",
+    "next": "Test a reader that retains the new position but waits one fresh interval to accept a surprising new velocity. Test it against a real pass and added pressure, with pure unchanged-progress controls."
+  },
+  {
+    "round": 4,
+    "hypothesis": "Keeping the fresh position but deferring a surprising velocity may avoid a needless first step back.",
+    "change": "In this controlled panel only, evaluate a causal reader from the opening. Retain the old rolling velocity for one image if a fresh position after two fresh observations is more than half a ball radius from its prediction. Keep the new position and the next ordinary chord. The receiver and defender use live match brains.",
+    "command": "node --single-threaded research/phase1/perception/changes/pressure.mjs dev still defer",
+    "inputs": "9878300-9878363, mirrored ground passes, one scripted pass request, rival initially stationary and then free to close. Four seconds after a physical strike. See signal.test.mjs, red.log, green.log.",
+    "outcome": "64 actual passes. 55 first-interval changes and 9 later changes before a first event. 33 named first contacts in both arms, no switches. The receiver was 0.100 m farther along on average on those same hits. Team next plays remained 19/64 but gained 5 and lost 5, 4 losses to a rival. First plus own next play fell 15 to 13. Median 250 ms error worsened from 0.973 to 2.443 m on 58 pairs. See defer.json.",
+    "feedback": "More forward progress hid lost second plays. A late-in-interval strike could trigger deferral on the second, better velocity.",
+    "decision": "Reject all-purpose confirmation. Retain it only as a cost comparison.",
+    "next": "Change the rival's initial closing velocity alone and check the first-hit losses and actual turns. Repeat the early and late screen on these arrivals."
+  },
+  {
+    "round": 5,
+    "hypothesis": "A rival already moving toward the ball should expose the cost of the delayed reading.",
+    "change": "Change only the defender's initial closing speed on the same development starts. Include the previously defined first and later 50 ms masks as separate controls.",
+    "command": "node --single-threaded research/phase1/perception/changes/pressure.mjs dev closing defer first late",
+    "inputs": "Same 64 inputs as round 4, plus initial closing velocity, outcomes within 4 s.",
+    "outcome": "63 eligible. All 13 named first hits held, but deferral lost 5 team plays and gained 1 (13 to 9), four changed to the rival. Complete early omission gave 3 gains, 4 losses. Among 44 later-visible flights losing that sighting gained 1 and lost 5 team plays (12 to 8). The 13 common deferral hits gained 0.097 m mean progress. See closing.json.",
+    "feedback": "A team-play loss is real, but no defender yet replaced a first receiver. The old and new opponent conditions are repeated seeds.",
+    "decision": "Reject the deferral improvement claim. Open the reserved short-delivery development challenge to look for a measurable first-hit threat.",
+    "next": "Shorten pass distance alone. Preserve both pressure conditions, early events, failed first touches and signed changes."
+  },
+  {
+    "round": 6,
+    "hypothesis": "Shortening the delivery may reveal cases where losing the first look costs a real interception.",
+    "change": "Vary release distance on paired normal and shorter starts. Leave the runner and strike request strength fixed and repeat under each initial closing speed. On shorter starts compare the earlier masks as separate controls.",
+    "command": "node --single-threaded research/phase1/perception/changes/pressure.mjs {normal|short} {still|closing} defer [first late for short]",
+    "inputs": "9878400-9878527 development challenge. All 128 in each condition retained or listed as exclusions.",
+    "outcome": "Normal length, deferral gained 1 and lost 4 of 58 named hits on 128 stationary-rival starts. With a closing rival it gained 1 and lost 1 of 16 on 125. On short starts deferral and first omission each gained 1 and lost 5 of 63/127 and gained 0 and lost 4 of 25/123 respectively. Each short group had one direct rival replacement. On 9878458, letting Home 9 use his fresh 7.763 m/s reading delivered the first touch at 0.71039 s and his carry at 2.69639 s. Waiting changed the first toucher to Away 4 at 0.72361 s and the next carry to Away 4 at 2.34597 s. On 9878461 the rival played next even after a named first touch. See short.log and normal-*.json and short-*.json.",
+    "feedback": "The first partly mixed observation could be useful. Initial closing speed and different distances change the value of waiting. Hiding the second chord as well would confound the result.",
+    "decision": "Keep the immediate response as baseline. Resolve later choices and true positive/negative evidence before considering a narrower delay.",
+    "next": "Isolate the direction signal with the same approach and naturally blocked rival, control an unseen turn and restore one informative late sight. Diagnose the lost meeting with separate belief and movement replays."
+  },
+  {
+    "round": 7,
+    "hypothesis": "A receiver can react to a physical deflection without information about the hidden opponent or their intention.",
+    "change": "Hold a rolling approach and a screening player fixed. Ask the hidden challenger to turn one boot into or away from the route. Change which measurements reach the receiver, using the same real visibility filter. Repeat the same-track control and a pass through a gap.",
+    "command": "node --single-threaded research/phase1/perception/changes/causal.mjs stock memory defer",
+    "inputs": "Development geometry and its mirror. The rival is behind another player. Two additional launches through the gap on 9878300 and 9878301. The repeated layouts do not count as extra events.",
+    "outcome": "A contact at 0.334073 s changed the stock target by 1.0533 m at tick 7 (0.350 s) and the achieved position by step 43 (0.35833 s). The action label changed at tick 8. A one-image screen postponed the first response to tick 8, one late view to tick 9. Masking ticks 7-11 preserved the full private view, request and movement through tick 11 despite different flights. Hidden intention and raw velocity controls matched. Both gap passes had a named first and next play. No extra deferral on steady rolling progress. See causal.json.",
+    "feedback": "The same action label hid a timely adjustment. The first decision can be tested through its physical command alone. A missing sweep result cannot establish an impossible recovery.",
+    "decision": "Keep this negative control and the isolated actionable sighting. Use the real substeps to diagnose the missed meeting.",
+    "next": "Split the lost pass into velocity-only, position loss, target, facing, combined movement and alternate late views. Check the available movement against the physical contact window."
+  },
+  {
+    "round": 8,
+    "hypothesis": "The observed lost chance could be caused by a specific first destination that leaves too little reach by the final image.",
+    "change": "Replay the first deferred command through one motor input at a time, then restore each input. Compare one late fresh view at a time against a screened approach. Bound remaining movement by the live motor limits and already sampled free-flight chords.",
+    "command": "node --single-threaded research/phase1/perception/changes/witness.mjs",
+    "inputs": "Two direct rival replacements on shorter starts, 9878458 and 9878461. Post-hoc diagnosis, not independent validation.",
+    "outcome": "On 9878458 an age-zero view with an intentionally held speed changed the destination by 28.305 m at tick 8. The ordinary velocity returned at tick 9. The first destination alone lost the meeting, restoring it alone rescued the meeting, and heading alone left the touch intact. By tick 14 even a generous full-three-step advance left at least 0.04194 m beyond possible contact before the rival got there. The body could move at most 0.00655 m and there was no earlier powered swing. An isolated view at 8 won, and 9 through 14 each failed. On 9878461 the destination also mattered but the bound could not prove a final physical impossibility. See bounded.json and bounded.log.",
+    "feedback": "Changing both channels can have a different effect on a later carry. A 50 ms delay can count even after reported speed recovers. A negative reach margin is not evidence of feasibility.",
+    "decision": "Reject delaying the first usable velocity. Also challenge the opposite response rather than assume stock is optimal.",
+    "next": "Verify the match failure under naturally blocked views and a committed kick. Then test projecting an unexpected observed acceleration forward by half a sample, without granting knowledge of the event."
+  },
+  {
+    "round": 9,
+    "hypothesis": "On the original 2201 loss, an old sighting could be the entire explanation for the player's failure.",
+    "change": "Reconstruct the visibility cone and body screen for Away 9. Omit only his last possible direct ball observation, compare an already blocked omission, and follow the opposing powered request. Check a no-strike control in 83167.",
+    "command": "node --single-threaded research/phase1/perception/changes/screen.mjs",
+    "inputs": "2201 Away 9 from ticks 168-228 and Home 10 from 195-219, plus 83167 Away 8 from 210-225.",
+    "outcome": "Home 10 screened the ball from Away 9 at ticks 205-227. At 213 a 450 ms old estimate was just 0.02949 m off. Home 10 chose his aim at 211, requested power again at 212 and struck at 10.691667 s. Withholding Away 9's last available sight at 204 kept the same opponent strike, next touch and control times. He next saw the ball at 228 with measured speed reset. Withholding already hidden images changed nothing. In 83167 the 2.7 m/s requests on 214-221 had fresh ball positions but no powered strike, followed by a passive touch on 222. See screen.json and screen.log.",
+    "feedback": "An old reading alone does not prove stale information caused the initial loss. There was no look through the body to reveal. The approach and a powered kick need separate checks.",
+    "decision": "Do not offer the player any unobservable position or a hypothetical earlier touch.",
+    "next": "Evaluate the half-interval projection on the identical development opportunities. Keep real subsequent plays and harms in the choice."
+  },
+  {
+    "round": 10,
+    "hypothesis": "An adjacent-chord estimate projected by half an interval could reduce the first mixed velocity error.",
+    "change": "At the same private surprise use v + (v - previous v)/2 for one reading instead of retaining stale velocity. This is the endpoint of a constant-acceleration model, not knowledge of release time. Keep direct measurement, ages and next chord.",
+    "command": "node --single-threaded research/phase1/perception/changes/compare.mjs dev endpoint and short endpoint",
+    "inputs": "The same 64 ordinary and 128 shorter development starts, with each initial defender velocity. The new constant-acceleration test failed before implementation and passed after.",
+    "outcome": "Ordinary direct hits stayed 33/64 and 13/63. Subsequent team strikes rose 19 to 24 (6 gains, 1 loss) and fell 13 to 12 (1 gain, 2 losses). Short direct hits rose 63 to 65 (3 gains, 1 loss) and 25 to 28 (3 gains, 0 losses). The first-hit loss was again 9878458. Team strikes rose 37 to 41 and 19 to 20 but each shorter group lost six successes. See endpoint.json and endpoint-short.json.",
+    "feedback": "Both too little and too much estimated speed can lose the same touch. Smooth acceleration can be a poor model of a hidden-time impulse. The earlier progress gain failed to predict these reversals.",
+    "decision": "No adoption. Keep the half-interval estimate as a diagnostic challenger against direct reading in untouched tests. Do not fit a correction to a named failure.",
+    "next": "Audit repeated observations and natural cues, check genuine unseen runner changes and independently verify the original-player branches before freezing."
+  },
+  {
+    "round": 11,
+    "hypothesis": "Many views or repeated time samples might make a single event look like independent evidence. A real runner's unseen reversal must leave the player unchanged until observation.",
+    "change": "Recount the old pairs with the separate observer memories and identify unique physical windows. Then let one motor-driven rival change course behind a real obstruction. Compare a new approach after the private track goes stale, with both directions of play.",
+    "command": "node --single-threaded --experimental-test-module-mocks research/phase1/perception/changes/cluster.mjs PHASE_DIRECTORY, runner.mjs and causal.mjs stock memory defer endpoint",
+    "inputs": "Four previously measured openings at 9859200-9859203. Same runner approach and its mirror. Neither fresh group opened.",
+    "outcome": "15,406 forecasts covered 901 distinct clock instants in 48 segments separated by boot contact or restart across four starts. Greedy disjoint windows numbered 132 and are still correlated. The old reader's single non-bounce miss had no track of the passer. The runner became hidden on tick 2, actual paths differed at tick 7, and complete receiver views and requests first differed at tick 9, when the runner reappeared on one route. Target difference was 4.513 m with the same ball, and measurable body difference first appeared at step 78. All three tested methods agreed in the mirrored case and raised no steady-approach alarm in the gap control. See runner.json, cluster.json, causal-all.json.",
+    "feedback": "An unchanged movement for several steps can coexist with a real private decision change. A single first or second sighting is an unsuitable universal rule.",
+    "decision": "Retain immediate stock. Freeze the half-sample estimate as a diagnostic challenger and deferral as a controlled cost test.",
+    "next": "Validate one release at a time on fresh starts. Keep ordinary and changed opponents separate. Check unscheduled all-player use separately, without treating changed launches as the same pass."
+  },
+  {
+    "round": 12,
+    "hypothesis": "Does the faster first estimate preserve a useful next play if only one private estimate is changed in the full match?",
+    "change": "Offer the extrapolated velocity at k+1 only, from unmodified warm-up history. Keep the original flight and every other player unchanged until responses propagate.",
+    "command": "node --single-threaded research/phase1/perception/changes/paired.mjs dev both",
+    "inputs": "4 known deliveries and the 11 selected development releases. No held-out starts.",
+    "outcome": "All 4 and 7/11 named firsts retained. The four anchors lost one of two team next plays to an opponent on 2201, Away 6 at 94, despite a lower median 250 ms miss (1.083 to 0.587 m across four). Development held 8/11 team plays with zero gains and losses. See paired-dev.json.",
+    "feedback": "The observed cost is possible even with one modified decision and no initial lost contact. A full-match method would have no trigger from a release label.",
+    "decision": "Retain as a falsification test only.",
+    "next": "Check ungated execution and false activations on the same stock approach before the frozen panel."
+  },
+  {
+    "round": 13,
+    "hypothesis": "Can the same reader operate with no event label or privileged scheduling without flagging unchanged rolls?",
+    "change": "Apply it to all private histories from kickoff. On stock, independently log where it would activate without returning its edits.",
+    "command": "node --single-threaded research/phase1/perception/changes/fixture.mjs dev base 0",
+    "inputs": "9878000 and 9878001 in their original configuration for 20 s.",
+    "outcome": "None of 349 proposed changes occurred on uninterrupted steady progress. They fell on 22 impact-ending ticks (306 readings) or 9 following ticks (43 readings). First differing decisions on ticks 64 and 63 preceded the first observable physical differences by one sampled frame. Both branches had 3 and 1 named open-play launches through 16 s. See fixture-dev.json.",
+    "feedback": "Repeated proposals often describe a single physical interval. An unscheduled trial can diverge before a selected pass is ever attempted.",
+    "decision": "Keep ungated counts separate from the matched intervention, even if the number of launches agrees.",
+    "next": "Freeze the tests, modes, exclusions and sample before opening the untouched cases."
+  },
+  {
+    "round": 14,
+    "hypothesis": "Can a reader avoid a repeated alarm yet worsen its own next estimate on the same straight delivery?",
+    "change": "Compare the next forecast from the delivered belief to the next forecast from the unedited private sample. Retain the initial failing assertion. Trace the old bounce in the independent solver log.",
+    "command": "node --single-threaded research/phase1/perception/changes/causal.mjs stock memory defer endpoint and rebound.mjs. See controls.sh.",
+    "inputs": "Two gap passages from 9878300-301 and 9859200 at ticks 180-181. Ten current tests and six previous tests.",
+    "outcome": "The first test incorrectly required every delivered residual to be below 0.055 m. On 9878301 the candidate changed tick 9 after a late release in 7. The next miss was 0.26301 m (deferral 0.48478 m, unchanged 0.01500 m). No later alarm and both players still made their own next play in the two gap cases. At the bounce there was exactly one negative-to-positive vertical velocity change between steps 1081 and 1082 and no player impact. See tests.log, tests-green.log, prior-tests.log, rebound.json, audit.log and controls.json.",
+    "feedback": "Silence alone is a poor accuracy test. A pending correction inhibits another edit for one reading even if the preceding extrapolation was wrong. The three clean raw-sample test and the forecast actually delivered need separate records.",
+    "decision": "Retain that counterexample. No rule or threshold change. Keep first-touch losses and turnovers as rejection tests.",
+    "next": "Run fixed validation cells. Score whistled contacts physically but exclude any simultaneous whistled strike as a successful next play. The development audit found zero such next plays."
+  },
+  {
+    "round": 15,
+    "hypothesis": "Will skipping the initial sight or taking the half-interval velocity offer help 11v11 on unseen reference starts?",
+    "change": "Apply the frozen alternatives separately on the same selected stock launches.",
+    "command": "paired.mjs fresh base 0, 4, 8, one batch of four starts per invocation. See paired-base-*.json.",
+    "inputs": "9878100-9878111, original opponent, both sides and alternating ends, up to two eligible open-play release windows through 16 s per start.",
+    "outcome": "23 launches. Named first contacts were 16 stock, 17 with the early omission (+1/-0), 16 with the single extrapolation (+0/-0). Team next plays were 19, 17 (+1/-3) and 19 (+2/-2). The late comparison had 22 pairs, named touches 16 to 17 (+1/-0), team plays 18 to 19 (+2/-1).",
+    "feedback": "A higher number of individual contacts does not ensure more team plays. Equal totals can conceal losses. These are nested releases.",
+    "decision": "The reference panel alone fails the selection rule for either alternative. Retain all configurations.",
+    "next": "Challenge the ranking with a changed non-opening team's press and line, and use the live-rival and short geometries to test first contact."
+  },
+  {
+    "round": 16,
+    "hypothesis": "Do matched launch comparisons generalize to fresh, controlled initial conditions?",
+    "change": "Run the ordinary-length, live-opponent controlled start on each new seed, then change only initial closing speed. All interventions remain separate.",
+    "command": "pressure.mjs fresh still first late defer endpoint target facing motion, then closing, see fresh-still.json and fresh-closing.json.",
+    "inputs": "Same 64 new seeds 9878200-9878263 per condition. Opponent starts still or runs toward the route and then decides live.",
+    "outcome": "All 64 eligible per group. Delay lost 2 first contacts without gain in each group (35 to 33 and 13 to 11). Team next plays were 25 to 20 (+3/-8) and 9 to 12 (+6/-3). The extrapolator kept all 35 and 13 contacts. It gained 8 and lost 4 team plays in the first configuration, gained 3 and lost 1 in the second. First omission lost one contact each. Under pressure destination alone lost a first touch directly to a rival.",
+    "feedback": "The delayed method could improve a team count on a changed opponent but failed the physical first-touch safeguard on both. A real gain requires checking more than the easiest launch geometry.",
+    "decision": "Keep the original recommendation and the actual turnovers.",
+    "next": "Use the frozen shorter variant on the same 64 seeds and inspect whether any gain in first touches survives as an extra deliberate play."
+  },
+  {
+    "round": 17,
+    "hypothesis": "Does a shorter approach expose a loss missed by a successful first-contact tally?",
+    "change": "Shorten only the distance rule, retaining opponent modes, the same seeds and the frozen comparisons.",
+    "command": "pressure.mjs freshShort still first late defer endpoint target facing motion and the same with closing. See freshShort-still.json and freshShort-closing.json.",
+    "inputs": "The same 64 new controlled seeds in each of two harder geometries. These are repeated conditions.",
+    "outcome": "64 and 63 eligible. Deferral changed 37 first contacts to 34 (+1/-4) and 18 to 17 (+1/-2). Team plays changed 29 to 28 (+5/-6) and 14 to 12 (+1/-3). Extrapolation retained the first 37 and gained a contact with the closing opponent (18 to 19). Team plays fell to 28 (+6/-7) and 12 (+3/-5). Omitting just the first sighting lost four contacts with one gain and lost two with zero gains. Orientation alone lost one directly to a rival on the shorter initially still setup.",
+    "feedback": "Initial orientation can decide a meeting in other settings even though destination dominated the named development witness. Raw first-touch totals mask the reversal in follow-up plays.",
+    "decision": "Do not use either reader or prescribe a destination correction.",
+    "next": "Test direct rival replacements and missing late observations separately in the altered 11v11 configuration."
+  },
+  {
+    "round": 18,
+    "hypothesis": "Will the changed opponent keep the extra named first contact seen under the reference setup?",
+    "change": "Set only the team not taking kickoff to line +5 and press 0.95. Match within each new baseline. Reverse ends as frozen.",
+    "command": "paired.mjs fresh altered with offsets 0, 4 and 8, see paired-altered-*.json.",
+    "inputs": "The same twelve previously unseen seeds as the reference group, selecting again within the altered opening. One batch hit the shared job time limit and a subsequent late slot was declined before measurement. Only the completed frozen batch was scored.",
+    "outcome": "24 launches. First omission reduced 11 named touches to 9 (+0/-2) with both going directly to rivals on 9878101 and 9878111 at Away 10 tick 66. The same recipient and release tick recur, so these should not be interpreted as independent mechanisms. Team plays rose from 13 to 14 (+1/-0), also 13 to 14 for extrapolation with all 11 original firsts retained. The late arm preserved 9/21 firsts and changed team plays 13 to 13 (+1/-1).",
+    "feedback": "Both missed meetings appear outside the equal-late comparison by totals, requiring an individual-row check. The possible gain on the altered side does not overturn the prespecified losses.",
+    "decision": "Report the two cases with their original next plays, exclusions and configuration, without pooling with the originals.",
+    "next": "Inspect the unselected full opening trial for changed opportunities and false activations using the frozen reporting rule."
+  },
+  {
+    "round": 19,
+    "hypothesis": "Can ungated execution avoid repeated activations on steady grounded progress and retain full start outcomes?",
+    "change": "Let the extrapolator run at all times for every observer from kickoff. Count proposals on an independent ordinary game and recheck all 47 chosen stock releases against it.",
+    "command": "fixture.mjs fresh base and altered, each with offsets 0, 4 and 8, then report.mjs on the output folder. See report.json and compact.log.",
+    "inputs": "12 starts under each plan for 20 s, all named open-play launches before 16 s. Each proposed or applied change is counted by observer and time.",
+    "outcome": "The 47 stock comparisons all agreed. Zero alarms in 64,680 and 64,206 steady private triples from 3,802 and 3,736 different match ticks. There were 268 and 409 proposals one reading beyond a contact interval and 20 and 27 further proposals outside steady progress and either contact class. Named releases changed 42 to 35 and 45 to 55. Named firsts changed 25 to 24 and 26 to 31. Team next plays changed 30 to 27 and 25 to 37. All games diverged before the selected follow-ups, with the first physical frame difference one tick after the changed request. Rechecked the native and raw-velocity controls on the final hooks (36,586 private decisions).",
+    "feedback": "The continuously changed games create different opportunities. Stronger totals under the changed opponent cannot be interpreted as rescues of the same passes. Both Away 10 threats were verified to have occurred before the scheduled late view.",
+    "decision": "Reject integration, keep the live control and record the direct threats with the timing comparison.",
+    "next": "For explanation only, replay all named-to-rival losses from the first-omission full matches with a fresh-point speed hold and the three single-command movement substitutions. This is no longer a selection set."
+  },
+  {
+    "round": 20,
+    "hypothesis": "Do the two altered Away 10 rival-first reversals require a lost position, a specific choice, or both changed motor requests?",
+    "change": "After the panel, replay every 11v11 named-to-rival reversal of the first mask. Freeze just one velocity output while retaining the new position, or transplant only the original mask's target, facing or both.",
+    "command": "node --single-threaded research/phase1/perception/changes/explain.mjs <evidence-directory>. See explain.json and explain.log.",
+    "inputs": "Selected losses only, 9878101 and 9878111, Away 11 to Away 10 in tick 66 under the altered plan. Post-panel diagnostic, no refitting.",
+    "outcome": "The passes were close but distinct, at 3.310976 and 3.310085 s. The first raw speeds 5.195 and 5.331 m/s led to wait and touches at 3.588132 and 3.588202 s. Omitting 67 led to support, with targets 9.25 m away and Home 8 first in each case. Each substituted destination alone, orientation alone and both together also lost the touch to Home 8 despite a fresh original view. Each held velocity avoided the original meeting too. Away 10 lost to Home 8 at 5.716006 on 9878101, but recovered a later first contact and passed at 5.492630 on 9878111. Stock produced Home 8 passes next on both. The matched late sight would fall after both actual meetings.",
+    "feedback": "The setup repeats at opposite ends but the launches and recoveries differ. Neither the missed position nor a single universal bad movement channel explains every failure. The substitute command can displace or turn the player even if the action label stays wait.",
+    "decision": "Keep stock with the first measurement available. Neither universal rejection nor extrapolation passes the loss guard. No conclusion about a human reaction threshold.",
+    "next": "On fresh starts test whether an upcoming request remains physically achievable before committing to it, using identical private evidence. Keep the exact-trajectory and first-touch loss controls."
+  }
+]

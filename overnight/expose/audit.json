@@ -1,0 +1,3947 @@
+{
+  "seal": "0b6e0fec5ab08c2a53ac0d2eda6a35939c06258df017c62ca60b3d3a0eea071b",
+  "hashes": {
+    "crossA": "ffc8a81f8eae80ba551e004fc04e5b18101f2114e865fc85aa94df6f4db87c44",
+    "crossB": "8aafd75bf6a74fc020ca428e62f435dd54300c228a9b7ba572c0d48bcc4edbe3",
+    "live": "7ec87596b5303ee5f1d2cd69b46d9ae6211c6fd62d008b59718ffa653d71d4cc",
+    "late": "5e09b5a0af65bd58b748ff9704d9323617f28fc2f4bb1202e2f15eae90add7f4",
+    "controls": "8bf76e33261c89d1d55dfd670cd9b734d5d8f49cc60f23345ef86247d9de3cfa",
+    "ordinary": "54482797edabec2837fb4d9af8b4f2205e5d931923ae4d9f08f2bc394926d678"
+  },
+  "checks": {
+    "constructed impulse clocks": 1176,
+    "directed pass ledgers": 98,
+    "response windows": 294,
+    "primary signs": 18,
+    "verified pairs": 18,
+    "masked signs": 9,
+    "genuine signs": 3,
+    "early signs": 20,
+    "early masked signs": 9,
+    "early genuine signs": 4,
+    "early kickoff signs": 2,
+    "early kickoff impulse clocks": 4
+  },
+  "exactMetresFromMargin": {
+    "primary": {
+      "n": 18,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 0.0
+    },
+    "masked": {
+      "n": 9,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 0.0
+    },
+    "genuine": {
+      "n": 3,
+      "min": 4.185834439503342,
+      "median": 4.87406907408768,
+      "max": 8.51408942062862
+    },
+    "early": {
+      "n": 20,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 0.0
+    },
+    "early masked": {
+      "n": 9,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 0.0
+    },
+    "early genuine": {
+      "n": 4,
+      "min": 3.7081850339450293,
+      "median": 6.458620068478172,
+      "max": 8.571683810882314
+    },
+    "early kickoff": {
+      "n": 2,
+      "min": 0.0,
+      "median": 0.0,
+      "max": 0.0
+    }
+  },
+  "primary": {
+    "n": 144,
+    "seeds": 36,
+    "clean": 12,
+    "launches": {
+      "carry": 84,
+      "home-9": 60
+    },
+    "directedStartSeeds": [
+      9898400,
+      9898404,
+      9898409,
+      9898410,
+      9898415,
+      9898416,
+      9898419,
+      9898422,
+      9898423,
+      9898424,
+      9898425,
+      9898427,
+      9898429,
+      9898431,
+      9898435
+    ],
+    "firstAmongPasses": {
+      "away-6": 24,
+      "home-9": 36
+    },
+    "before": {
+      "ticks": 452,
+      "starts": 60,
+      "statuses": {
+        "exposed": 28,
+        "masked": 122,
+        "unchanged": 302
+      },
+      "offers": 330,
+      "withSight": {
+        "exposed": 24,
+        "masked": 30,
+        "unchanged": 94
+      },
+      "exposedStarts": 18,
+      "maskedStarts": 44,
+      "qualifiedStarts": 18
+    },
+    "after": {
+      "ticks": 580,
+      "starts": 60,
+      "statuses": {
+        "exposed": 2,
+        "masked": 9,
+        "press": 6,
+        "receive": 554,
+        "unchanged": 9
+      },
+      "offers": 16,
+      "withSight": {
+        "press": 2,
+        "receive": 98
+      },
+      "exposedStarts": 2,
+      "maskedStarts": 9,
+      "qualifiedStarts": 0
+    },
+    "cuts": 18,
+    "cutSeeds": [
+      9898415,
+      9898416,
+      9898422,
+      9898427,
+      9898429
+    ],
+    "changedRequests": 14,
+    "noMatchedKick": [],
+    "reasonOnly": [
+      [
+        9898415,
+        "reference",
+        "normal"
+      ],
+      [
+        9898415,
+        "reference",
+        "reverse"
+      ],
+      [
+        9898415,
+        "compact",
+        "normal"
+      ],
+      [
+        9898415,
+        "compact",
+        "reverse"
+      ]
+    ],
+    "pairSeeds": [
+      9898416,
+      9898422,
+      9898427,
+      9898429
+    ],
+    "originalRequests": 14,
+    "cutTick": {
+      "1": 18
+    },
+    "kickAfterCutSeconds": {
+      "n": 14,
+      "min": 0.2779649905248331,
+      "median": 0.2783706903165529,
+      "max": 0.3485753302435136
+    },
+    "contactAfterKickSeconds": {
+      "n": 6,
+      "min": 0.9742528360467688,
+      "median": 1.0261455633924008,
+      "max": 1.0599613837504935
+    },
+    "firstReceiptDifferenceSeconds": {
+      "n": 6,
+      "min": -0.00032905893875456727,
+      "median": 0.003787389429443788,
+      "max": 0.009837555099506234
+    },
+    "earlier": 2,
+    "later": 4,
+    "visibleAtCut": {
+      "n": 14,
+      "min": 8,
+      "median": 9.0,
+      "max": 9
+    },
+    "freshMovingAtCut": {
+      "n": 14,
+      "min": 7,
+      "median": 8.0,
+      "max": 8
+    },
+    "seenMarkerClosingMetres": {
+      "n": 14,
+      "min": 0.10269462619627667,
+      "median": 0.2771803109228914,
+      "max": 0.2993373161078958
+    },
+    "nearestBeforeReceiptMetres": {
+      "n": 6,
+      "min": 3.2459282532207174,
+      "median": 3.99076080276438,
+      "max": 4.899402279045804
+    },
+    "interceptPreContactSampledBootGapMetres": {
+      "n": 8,
+      "min": 7.404806803361051,
+      "median": 7.841018991120153,
+      "max": 8.087658169397665
+    },
+    "initialPostKick": {
+      "receive": 40,
+      "support": 20
+    },
+    "privateAbsXSpeedFirstPostKick": {
+      "n": 60,
+      "min": 0.32199784085467087,
+      "median": 6.866735703205551,
+      "max": 11.298983068617943
+    },
+    "timestampFromKick": {
+      "n": 60,
+      "min": 0.0014246697564864186,
+      "median": 0.032562344097805396,
+      "max": 0.046069312039731636
+    },
+    "changedBodyByNext": {
+      "n": 14,
+      "min": 0.01219587319578972,
+      "median": 0.018875014366061663,
+      "max": 0.026227899381270656
+    },
+    "firstBootLagSeconds": {
+      "n": 14,
+      "min": 0.008333333333333331,
+      "median": 0.008333333333333331,
+      "max": 0.008333333333333331
+    },
+    "firstBodyLagSeconds": {
+      "n": 14,
+      "min": 0.008333333333333331,
+      "median": 0.008333333333333331,
+      "max": 0.008333333333333331
+    },
+    "otherActorFirstChanges": {
+      "away-4": 14
+    },
+    "changedBall": 10,
+    "preContactBumps": {
+      "old": 0,
+      "fixed": 0,
+      "gain": 0,
+      "loss": 0
+    },
+    "pairs": {
+      "n": 14,
+      "seeds": 4,
+      "received": {
+        "old": 6,
+        "fixed": 6,
+        "gain": 0,
+        "loss": 0
+      },
+      "control": {
+        "old": 4,
+        "fixed": 6,
+        "gain": 2,
+        "loss": 0
+      },
+      "action": {
+        "old": 2,
+        "fixed": 2,
+        "gain": 0,
+        "loss": 0
+      },
+      "both": {
+        "old": 2,
+        "fixed": 2,
+        "gain": 0,
+        "loss": 0
+      },
+      "collision": {
+        "old": 2,
+        "fixed": 6,
+        "gain": 4,
+        "loss": 0
+      },
+      "opponentControl": {
+        "old": 6,
+        "fixed": 6,
+        "gain": 0,
+        "loss": 0
+      },
+      "opponentStrike": {
+        "old": 4,
+        "fixed": 4,
+        "gain": 0,
+        "loss": 0
+      },
+      "lostTo": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "stop": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "bumpAfterCut": {
+        "old": 2,
+        "fixed": 6,
+        "gain": 4,
+        "loss": 0
+      },
+      "bumpDuringPass": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "actionsByWindow": {
+        "1": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "1.5": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "2": {
+          "old": 4,
+          "fixed": 6,
+          "gain": 2,
+          "loss": 0,
+          "censored": 0
+        }
+      },
+      "first": {
+        "old": {
+          "away-6": 8,
+          "home-9": 6
+        },
+        "fixed": {
+          "away-6": 8,
+          "home-9": 6
+        }
+      },
+      "play": {
+        "old": {
+          "-": 12,
+          "pass": 2
+        },
+        "fixed": {
+          "-": 12,
+          "pass": 2
+        }
+      },
+      "changes": {
+        "first": [],
+        "control": [
+          [
+            9898429,
+            "reference",
+            "normal",
+            false,
+            true
+          ],
+          [
+            9898429,
+            "reference",
+            "reverse",
+            false,
+            true
+          ]
+        ],
+        "action": [],
+        "interruptedBy": [],
+        "nextAfterAction": [
+          [
+            9898427,
+            "compact",
+            "normal",
+            "away-7",
+            "home-10"
+          ],
+          [
+            9898427,
+            "compact",
+            "reverse",
+            "away-7",
+            "home-10"
+          ]
+        ],
+        "opponentControl": [],
+        "opponentStrike": [],
+        "firstBump": [
+          [
+            9898429,
+            "reference",
+            "normal",
+            null,
+            "away-6"
+          ],
+          [
+            9898429,
+            "reference",
+            "reverse",
+            null,
+            "away-6"
+          ],
+          [
+            9898429,
+            "compact",
+            "normal",
+            null,
+            "away-10"
+          ],
+          [
+            9898429,
+            "compact",
+            "reverse",
+            null,
+            "away-10"
+          ]
+        ],
+        "controlAtEnd": [
+          [
+            9898429,
+            "reference",
+            "reverse",
+            null,
+            "home-8"
+          ]
+        ]
+      }
+    },
+    "allCuts": {
+      "n": 18,
+      "seeds": 5,
+      "received": {
+        "old": 6,
+        "fixed": 6,
+        "gain": 0,
+        "loss": 0
+      },
+      "control": {
+        "old": 4,
+        "fixed": 6,
+        "gain": 2,
+        "loss": 0
+      },
+      "action": {
+        "old": 2,
+        "fixed": 2,
+        "gain": 0,
+        "loss": 0
+      },
+      "both": {
+        "old": 2,
+        "fixed": 2,
+        "gain": 0,
+        "loss": 0
+      },
+      "collision": {
+        "old": 2,
+        "fixed": 6,
+        "gain": 4,
+        "loss": 0
+      },
+      "opponentControl": {
+        "old": 8,
+        "fixed": 8,
+        "gain": 0,
+        "loss": 0
+      },
+      "opponentStrike": {
+        "old": 4,
+        "fixed": 4,
+        "gain": 0,
+        "loss": 0
+      },
+      "lostTo": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "stop": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "bumpAfterCut": {
+        "old": 2,
+        "fixed": 6,
+        "gain": 4,
+        "loss": 0
+      },
+      "bumpDuringPass": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "actionsByWindow": {
+        "1": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "1.5": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "2": {
+          "old": 4,
+          "fixed": 6,
+          "gain": 2,
+          "loss": 0,
+          "censored": 0
+        }
+      },
+      "first": {
+        "old": {
+          "away-6": 12,
+          "home-9": 6
+        },
+        "fixed": {
+          "away-6": 12,
+          "home-9": 6
+        }
+      },
+      "play": {
+        "old": {
+          "-": 16,
+          "pass": 2
+        },
+        "fixed": {
+          "-": 16,
+          "pass": 2
+        }
+      },
+      "changes": {
+        "first": [],
+        "control": [
+          [
+            9898429,
+            "reference",
+            "normal",
+            false,
+            true
+          ],
+          [
+            9898429,
+            "reference",
+            "reverse",
+            false,
+            true
+          ]
+        ],
+        "action": [],
+        "interruptedBy": [],
+        "nextAfterAction": [
+          [
+            9898427,
+            "compact",
+            "normal",
+            "away-7",
+            "home-10"
+          ],
+          [
+            9898427,
+            "compact",
+            "reverse",
+            "away-7",
+            "home-10"
+          ]
+        ],
+        "opponentControl": [],
+        "opponentStrike": [],
+        "firstBump": [
+          [
+            9898429,
+            "reference",
+            "normal",
+            null,
+            "away-6"
+          ],
+          [
+            9898429,
+            "reference",
+            "reverse",
+            null,
+            "away-6"
+          ],
+          [
+            9898429,
+            "compact",
+            "normal",
+            null,
+            "away-10"
+          ],
+          [
+            9898429,
+            "compact",
+            "reverse",
+            null,
+            "away-10"
+          ]
+        ],
+        "controlAtEnd": [
+          [
+            9898429,
+            "reference",
+            "reverse",
+            null,
+            "home-8"
+          ]
+        ]
+      }
+    },
+    "nextWindowedMarker": {
+      "away-4": 10,
+      "away-6": 2,
+      "away-8": 2
+    }
+  },
+  "crossing": {
+    "n": 96,
+    "seeds": 24,
+    "clean": 8,
+    "launches": {
+      "carry": 60,
+      "home-9": 36
+    },
+    "directedStartSeeds": [
+      9898400,
+      9898404,
+      9898409,
+      9898410,
+      9898415,
+      9898416,
+      9898419,
+      9898422,
+      9898423
+    ],
+    "firstAmongPasses": {
+      "away-6": 24,
+      "home-9": 12
+    },
+    "before": {
+      "ticks": 272,
+      "starts": 36,
+      "statuses": {
+        "exposed": 22,
+        "masked": 82,
+        "unchanged": 168
+      },
+      "offers": 210,
+      "withSight": {
+        "exposed": 18,
+        "masked": 22,
+        "unchanged": 56
+      },
+      "exposedStarts": 12,
+      "maskedStarts": 26,
+      "qualifiedStarts": 12
+    },
+    "after": {
+      "ticks": 292,
+      "starts": 36,
+      "statuses": {
+        "masked": 6,
+        "press": 6,
+        "receive": 274,
+        "unchanged": 6
+      },
+      "offers": 12,
+      "withSight": {
+        "press": 2,
+        "receive": 56
+      },
+      "exposedStarts": 0,
+      "maskedStarts": 6,
+      "qualifiedStarts": 0
+    },
+    "cuts": 12,
+    "cutSeeds": [
+      9898415,
+      9898416,
+      9898422
+    ],
+    "changedRequests": 8,
+    "noMatchedKick": [],
+    "reasonOnly": [
+      [
+        9898415,
+        "reference",
+        "normal"
+      ],
+      [
+        9898415,
+        "reference",
+        "reverse"
+      ],
+      [
+        9898415,
+        "compact",
+        "normal"
+      ],
+      [
+        9898415,
+        "compact",
+        "reverse"
+      ]
+    ],
+    "pairSeeds": [
+      9898416,
+      9898422
+    ],
+    "originalRequests": 8,
+    "cutTick": {
+      "1": 12
+    },
+    "kickAfterCutSeconds": {
+      "n": 8,
+      "min": 0.2779649905248331,
+      "median": 0.3132701603841733,
+      "max": 0.3485753302435136
+    },
+    "contactAfterKickSeconds": {
+      "n": 0
+    },
+    "firstReceiptDifferenceSeconds": {
+      "n": 0
+    },
+    "earlier": 0,
+    "later": 0,
+    "visibleAtCut": {
+      "n": 8,
+      "min": 9,
+      "median": 9.0,
+      "max": 9
+    },
+    "freshMovingAtCut": {
+      "n": 8,
+      "min": 8,
+      "median": 8.0,
+      "max": 8
+    },
+    "seenMarkerClosingMetres": {
+      "n": 8,
+      "min": 0.2771803109228914,
+      "median": 0.28841939364188596,
+      "max": 0.2993373161078958
+    },
+    "nearestBeforeReceiptMetres": {
+      "n": 0
+    },
+    "interceptPreContactSampledBootGapMetres": {
+      "n": 8,
+      "min": 7.404806803361051,
+      "median": 7.841018991120153,
+      "max": 8.087658169397665
+    },
+    "initialPostKick": {
+      "receive": 24,
+      "support": 12
+    },
+    "privateAbsXSpeedFirstPostKick": {
+      "n": 36,
+      "min": 0.32199784085467087,
+      "median": 6.866735703205551,
+      "max": 11.298983068617943
+    },
+    "timestampFromKick": {
+      "n": 36,
+      "min": 0.0014246697564864186,
+      "median": 0.032562344097805396,
+      "max": 0.046069312039731636
+    },
+    "changedBodyByNext": {
+      "n": 8,
+      "min": 0.01887461159038663,
+      "median": 0.022551261959359123,
+      "max": 0.026227899381270656
+    },
+    "firstBootLagSeconds": {
+      "n": 8,
+      "min": 0.008333333333333331,
+      "median": 0.008333333333333331,
+      "max": 0.008333333333333331
+    },
+    "firstBodyLagSeconds": {
+      "n": 8,
+      "min": 0.008333333333333331,
+      "median": 0.008333333333333331,
+      "max": 0.008333333333333331
+    },
+    "otherActorFirstChanges": {
+      "away-4": 8
+    },
+    "changedBall": 4,
+    "preContactBumps": {
+      "old": 0,
+      "fixed": 0,
+      "gain": 0,
+      "loss": 0
+    },
+    "pairs": {
+      "n": 8,
+      "seeds": 2,
+      "received": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "control": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "action": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "both": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "collision": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "opponentControl": {
+        "old": 6,
+        "fixed": 6,
+        "gain": 0,
+        "loss": 0
+      },
+      "opponentStrike": {
+        "old": 4,
+        "fixed": 4,
+        "gain": 0,
+        "loss": 0
+      },
+      "lostTo": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "stop": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "bumpAfterCut": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "bumpDuringPass": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "actionsByWindow": {
+        "1": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "1.5": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "2": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        }
+      },
+      "first": {
+        "old": {
+          "away-6": 8
+        },
+        "fixed": {
+          "away-6": 8
+        }
+      },
+      "play": {
+        "old": {
+          "-": 8
+        },
+        "fixed": {
+          "-": 8
+        }
+      },
+      "changes": {
+        "first": [],
+        "control": [],
+        "action": [],
+        "interruptedBy": [],
+        "nextAfterAction": [],
+        "opponentControl": [],
+        "opponentStrike": [],
+        "firstBump": [],
+        "controlAtEnd": []
+      }
+    },
+    "allCuts": {
+      "n": 12,
+      "seeds": 3,
+      "received": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "control": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "action": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "both": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "collision": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "opponentControl": {
+        "old": 8,
+        "fixed": 8,
+        "gain": 0,
+        "loss": 0
+      },
+      "opponentStrike": {
+        "old": 4,
+        "fixed": 4,
+        "gain": 0,
+        "loss": 0
+      },
+      "lostTo": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "stop": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "bumpAfterCut": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "bumpDuringPass": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "actionsByWindow": {
+        "1": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "1.5": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "2": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        }
+      },
+      "first": {
+        "old": {
+          "away-6": 12
+        },
+        "fixed": {
+          "away-6": 12
+        }
+      },
+      "play": {
+        "old": {
+          "-": 12
+        },
+        "fixed": {
+          "-": 12
+        }
+      },
+      "changes": {
+        "first": [],
+        "control": [],
+        "action": [],
+        "interruptedBy": [],
+        "nextAfterAction": [],
+        "opponentControl": [],
+        "opponentStrike": [],
+        "firstBump": [],
+        "controlAtEnd": []
+      }
+    },
+    "nextWindowedMarker": {
+      "away-4": 8
+    }
+  },
+  "originalPressure": {
+    "n": 48,
+    "seeds": 12,
+    "clean": 4,
+    "launches": {
+      "carry": 24,
+      "home-9": 24
+    },
+    "directedStartSeeds": [
+      9898424,
+      9898425,
+      9898427,
+      9898429,
+      9898431,
+      9898435
+    ],
+    "firstAmongPasses": {
+      "home-9": 24
+    },
+    "before": {
+      "ticks": 180,
+      "starts": 24,
+      "statuses": {
+        "exposed": 6,
+        "masked": 40,
+        "unchanged": 134
+      },
+      "offers": 120,
+      "withSight": {
+        "exposed": 6,
+        "masked": 8,
+        "unchanged": 38
+      },
+      "exposedStarts": 6,
+      "maskedStarts": 18,
+      "qualifiedStarts": 6
+    },
+    "after": {
+      "ticks": 288,
+      "starts": 24,
+      "statuses": {
+        "exposed": 2,
+        "masked": 3,
+        "receive": 280,
+        "unchanged": 3
+      },
+      "offers": 4,
+      "withSight": {
+        "receive": 42
+      },
+      "exposedStarts": 2,
+      "maskedStarts": 3,
+      "qualifiedStarts": 0
+    },
+    "cuts": 6,
+    "cutSeeds": [
+      9898427,
+      9898429
+    ],
+    "changedRequests": 6,
+    "noMatchedKick": [],
+    "reasonOnly": [],
+    "pairSeeds": [
+      9898427,
+      9898429
+    ],
+    "originalRequests": 6,
+    "cutTick": {
+      "1": 6
+    },
+    "kickAfterCutSeconds": {
+      "n": 6,
+      "min": 0.2783706903165528,
+      "median": 0.2783706903165529,
+      "max": 0.32548957590463695
+    },
+    "contactAfterKickSeconds": {
+      "n": 6,
+      "min": 0.9742528360467688,
+      "median": 1.0261455633924008,
+      "max": 1.0599613837504935
+    },
+    "firstReceiptDifferenceSeconds": {
+      "n": 6,
+      "min": -0.00032905893875456727,
+      "median": 0.003787389429443788,
+      "max": 0.009837555099506234
+    },
+    "earlier": 2,
+    "later": 4,
+    "visibleAtCut": {
+      "n": 6,
+      "min": 8,
+      "median": 8.0,
+      "max": 9
+    },
+    "freshMovingAtCut": {
+      "n": 6,
+      "min": 7,
+      "median": 7.0,
+      "max": 7
+    },
+    "seenMarkerClosingMetres": {
+      "n": 6,
+      "min": 0.10269462619627667,
+      "median": 0.11790230383266476,
+      "max": 0.13486144900725883
+    },
+    "nearestBeforeReceiptMetres": {
+      "n": 6,
+      "min": 3.2459282532207174,
+      "median": 3.99076080276438,
+      "max": 4.899402279045804
+    },
+    "interceptPreContactSampledBootGapMetres": {
+      "n": 0
+    },
+    "initialPostKick": {
+      "receive": 16,
+      "support": 8
+    },
+    "privateAbsXSpeedFirstPostKick": {
+      "n": 24,
+      "min": 1.5723277982651507,
+      "median": 6.437709777613671,
+      "max": 9.654594403417203
+    },
+    "timestampFromKick": {
+      "n": 24,
+      "min": 0.006191252550092063,
+      "median": 0.029129270800209883,
+      "max": 0.03840287029910561
+    },
+    "changedBodyByNext": {
+      "n": 6,
+      "min": 0.01219587319578972,
+      "median": 0.012868530518735115,
+      "max": 0.026135574190618648
+    },
+    "firstBootLagSeconds": {
+      "n": 6,
+      "min": 0.008333333333333331,
+      "median": 0.008333333333333331,
+      "max": 0.008333333333333331
+    },
+    "firstBodyLagSeconds": {
+      "n": 6,
+      "min": 0.008333333333333331,
+      "median": 0.008333333333333331,
+      "max": 0.008333333333333331
+    },
+    "otherActorFirstChanges": {
+      "away-4": 6
+    },
+    "changedBall": 6,
+    "preContactBumps": {
+      "old": 0,
+      "fixed": 0,
+      "gain": 0,
+      "loss": 0
+    },
+    "pairs": {
+      "n": 6,
+      "seeds": 2,
+      "received": {
+        "old": 6,
+        "fixed": 6,
+        "gain": 0,
+        "loss": 0
+      },
+      "control": {
+        "old": 4,
+        "fixed": 6,
+        "gain": 2,
+        "loss": 0
+      },
+      "action": {
+        "old": 2,
+        "fixed": 2,
+        "gain": 0,
+        "loss": 0
+      },
+      "both": {
+        "old": 2,
+        "fixed": 2,
+        "gain": 0,
+        "loss": 0
+      },
+      "collision": {
+        "old": 2,
+        "fixed": 6,
+        "gain": 4,
+        "loss": 0
+      },
+      "opponentControl": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "opponentStrike": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "lostTo": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "stop": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "bumpAfterCut": {
+        "old": 2,
+        "fixed": 6,
+        "gain": 4,
+        "loss": 0
+      },
+      "bumpDuringPass": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "actionsByWindow": {
+        "1": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "1.5": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "2": {
+          "old": 4,
+          "fixed": 6,
+          "gain": 2,
+          "loss": 0,
+          "censored": 0
+        }
+      },
+      "first": {
+        "old": {
+          "home-9": 6
+        },
+        "fixed": {
+          "home-9": 6
+        }
+      },
+      "play": {
+        "old": {
+          "-": 4,
+          "pass": 2
+        },
+        "fixed": {
+          "-": 4,
+          "pass": 2
+        }
+      },
+      "changes": {
+        "first": [],
+        "control": [
+          [
+            9898429,
+            "reference",
+            "normal",
+            false,
+            true
+          ],
+          [
+            9898429,
+            "reference",
+            "reverse",
+            false,
+            true
+          ]
+        ],
+        "action": [],
+        "interruptedBy": [],
+        "nextAfterAction": [
+          [
+            9898427,
+            "compact",
+            "normal",
+            "away-7",
+            "home-10"
+          ],
+          [
+            9898427,
+            "compact",
+            "reverse",
+            "away-7",
+            "home-10"
+          ]
+        ],
+        "opponentControl": [],
+        "opponentStrike": [],
+        "firstBump": [
+          [
+            9898429,
+            "reference",
+            "normal",
+            null,
+            "away-6"
+          ],
+          [
+            9898429,
+            "reference",
+            "reverse",
+            null,
+            "away-6"
+          ],
+          [
+            9898429,
+            "compact",
+            "normal",
+            null,
+            "away-10"
+          ],
+          [
+            9898429,
+            "compact",
+            "reverse",
+            null,
+            "away-10"
+          ]
+        ],
+        "controlAtEnd": [
+          [
+            9898429,
+            "reference",
+            "reverse",
+            null,
+            "home-8"
+          ]
+        ]
+      }
+    },
+    "allCuts": {
+      "n": 6,
+      "seeds": 2,
+      "received": {
+        "old": 6,
+        "fixed": 6,
+        "gain": 0,
+        "loss": 0
+      },
+      "control": {
+        "old": 4,
+        "fixed": 6,
+        "gain": 2,
+        "loss": 0
+      },
+      "action": {
+        "old": 2,
+        "fixed": 2,
+        "gain": 0,
+        "loss": 0
+      },
+      "both": {
+        "old": 2,
+        "fixed": 2,
+        "gain": 0,
+        "loss": 0
+      },
+      "collision": {
+        "old": 2,
+        "fixed": 6,
+        "gain": 4,
+        "loss": 0
+      },
+      "opponentControl": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "opponentStrike": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "lostTo": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "stop": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "bumpAfterCut": {
+        "old": 2,
+        "fixed": 6,
+        "gain": 4,
+        "loss": 0
+      },
+      "bumpDuringPass": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "actionsByWindow": {
+        "1": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "1.5": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "2": {
+          "old": 4,
+          "fixed": 6,
+          "gain": 2,
+          "loss": 0,
+          "censored": 0
+        }
+      },
+      "first": {
+        "old": {
+          "home-9": 6
+        },
+        "fixed": {
+          "home-9": 6
+        }
+      },
+      "play": {
+        "old": {
+          "-": 4,
+          "pass": 2
+        },
+        "fixed": {
+          "-": 4,
+          "pass": 2
+        }
+      },
+      "changes": {
+        "first": [],
+        "control": [
+          [
+            9898429,
+            "reference",
+            "normal",
+            false,
+            true
+          ],
+          [
+            9898429,
+            "reference",
+            "reverse",
+            false,
+            true
+          ]
+        ],
+        "action": [],
+        "interruptedBy": [],
+        "nextAfterAction": [
+          [
+            9898427,
+            "compact",
+            "normal",
+            "away-7",
+            "home-10"
+          ],
+          [
+            9898427,
+            "compact",
+            "reverse",
+            "away-7",
+            "home-10"
+          ]
+        ],
+        "opponentControl": [],
+        "opponentStrike": [],
+        "firstBump": [
+          [
+            9898429,
+            "reference",
+            "normal",
+            null,
+            "away-6"
+          ],
+          [
+            9898429,
+            "reference",
+            "reverse",
+            null,
+            "away-6"
+          ],
+          [
+            9898429,
+            "compact",
+            "normal",
+            null,
+            "away-10"
+          ],
+          [
+            9898429,
+            "compact",
+            "reverse",
+            null,
+            "away-10"
+          ]
+        ],
+        "controlAtEnd": [
+          [
+            9898429,
+            "reference",
+            "reverse",
+            null,
+            "home-8"
+          ]
+        ]
+      }
+    },
+    "nextWindowedMarker": {
+      "away-4": 2,
+      "away-6": 2,
+      "away-8": 2
+    }
+  },
+  "byContext": {
+    "reference normal": {
+      "n": 36,
+      "seeds": 36,
+      "clean": 3,
+      "launches": {
+        "carry": 21,
+        "home-9": 15
+      },
+      "directedStartSeeds": [
+        9898400,
+        9898404,
+        9898409,
+        9898410,
+        9898415,
+        9898416,
+        9898419,
+        9898422,
+        9898423,
+        9898424,
+        9898425,
+        9898427,
+        9898429,
+        9898431,
+        9898435
+      ],
+      "firstAmongPasses": {
+        "away-6": 5,
+        "home-9": 10
+      },
+      "before": {
+        "ticks": 113,
+        "starts": 15,
+        "statuses": {
+          "exposed": 7,
+          "masked": 27,
+          "unchanged": 79
+        },
+        "offers": 83,
+        "withSight": {
+          "exposed": 6,
+          "masked": 7,
+          "unchanged": 25
+        },
+        "exposedStarts": 4,
+        "maskedStarts": 9,
+        "qualifiedStarts": 4
+      },
+      "after": {
+        "ticks": 150,
+        "starts": 15,
+        "statuses": {
+          "masked": 2,
+          "receive": 145,
+          "unchanged": 3
+        },
+        "offers": 4,
+        "withSight": {
+          "receive": 33
+        },
+        "exposedStarts": 0,
+        "maskedStarts": 2,
+        "qualifiedStarts": 0
+      },
+      "cuts": 4,
+      "cutSeeds": [
+        9898415,
+        9898416,
+        9898422,
+        9898429
+      ],
+      "changedRequests": 3,
+      "noMatchedKick": [],
+      "reasonOnly": [
+        [
+          9898415,
+          "reference",
+          "normal"
+        ]
+      ],
+      "pairSeeds": [
+        9898416,
+        9898422,
+        9898429
+      ],
+      "originalRequests": 3,
+      "cutTick": {
+        "1": 4
+      },
+      "kickAfterCutSeconds": {
+        "n": 3,
+        "min": 0.2779649905248331,
+        "median": 0.2783706903165528,
+        "max": 0.3485753302435136
+      },
+      "contactAfterKickSeconds": {
+        "n": 1,
+        "min": 0.974252836046769,
+        "median": 0.974252836046769,
+        "max": 0.974252836046769
+      },
+      "firstReceiptDifferenceSeconds": {
+        "n": 1,
+        "min": 0.009837555099506234,
+        "median": 0.009837555099506234,
+        "max": 0.009837555099506234
+      },
+      "earlier": 0,
+      "later": 1,
+      "visibleAtCut": {
+        "n": 3,
+        "min": 8,
+        "median": 9,
+        "max": 9
+      },
+      "freshMovingAtCut": {
+        "n": 3,
+        "min": 7,
+        "median": 8,
+        "max": 8
+      },
+      "seenMarkerClosingMetres": {
+        "n": 3,
+        "min": 0.11790230383266476,
+        "median": 0.28317023554775744,
+        "max": 0.2993373161078958
+      },
+      "nearestBeforeReceiptMetres": {
+        "n": 1,
+        "min": 3.2459282532207174,
+        "median": 3.2459282532207174,
+        "max": 3.2459282532207174
+      },
+      "interceptPreContactSampledBootGapMetres": {
+        "n": 2,
+        "min": 7.59705294154209,
+        "median": 7.841018991120153,
+        "max": 8.084985040698216
+      },
+      "initialPostKick": {
+        "receive": 10,
+        "support": 5
+      },
+      "privateAbsXSpeedFirstPostKick": {
+        "n": 15,
+        "min": 0.32199784085467087,
+        "median": 6.866735703205551,
+        "max": 11.298983068617929
+      },
+      "timestampFromKick": {
+        "n": 15,
+        "min": 0.0014246697564864186,
+        "median": 0.032562344097805396,
+        "max": 0.046069312039731636
+      },
+      "changedBodyByNext": {
+        "n": 3,
+        "min": 0.012868530518735115,
+        "median": 0.01887461159038663,
+        "max": 0.026227509552656587
+      },
+      "firstBootLagSeconds": {
+        "n": 3,
+        "min": 0.008333333333333331,
+        "median": 0.008333333333333331,
+        "max": 0.008333333333333331
+      },
+      "firstBodyLagSeconds": {
+        "n": 3,
+        "min": 0.008333333333333331,
+        "median": 0.008333333333333331,
+        "max": 0.008333333333333331
+      },
+      "otherActorFirstChanges": {
+        "away-4": 3
+      },
+      "changedBall": 2,
+      "preContactBumps": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "pairs": {
+        "n": 3,
+        "seeds": 3,
+        "received": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "control": {
+          "old": 0,
+          "fixed": 1,
+          "gain": 1,
+          "loss": 0
+        },
+        "action": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "both": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "collision": {
+          "old": 0,
+          "fixed": 1,
+          "gain": 1,
+          "loss": 0
+        },
+        "opponentControl": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "opponentStrike": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "lostTo": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "stop": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "bumpAfterCut": {
+          "old": 0,
+          "fixed": 1,
+          "gain": 1,
+          "loss": 0
+        },
+        "bumpDuringPass": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "actionsByWindow": {
+          "1": {
+            "old": 0,
+            "fixed": 0,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "1.5": {
+            "old": 0,
+            "fixed": 0,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "2": {
+            "old": 0,
+            "fixed": 1,
+            "gain": 1,
+            "loss": 0,
+            "censored": 0
+          }
+        },
+        "first": {
+          "old": {
+            "away-6": 2,
+            "home-9": 1
+          },
+          "fixed": {
+            "away-6": 2,
+            "home-9": 1
+          }
+        },
+        "play": {
+          "old": {
+            "-": 3
+          },
+          "fixed": {
+            "-": 3
+          }
+        },
+        "changes": {
+          "first": [],
+          "control": [
+            [
+              9898429,
+              "reference",
+              "normal",
+              false,
+              true
+            ]
+          ],
+          "action": [],
+          "interruptedBy": [],
+          "nextAfterAction": [],
+          "opponentControl": [],
+          "opponentStrike": [],
+          "firstBump": [
+            [
+              9898429,
+              "reference",
+              "normal",
+              null,
+              "away-6"
+            ]
+          ],
+          "controlAtEnd": []
+        }
+      },
+      "allCuts": {
+        "n": 4,
+        "seeds": 4,
+        "received": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "control": {
+          "old": 0,
+          "fixed": 1,
+          "gain": 1,
+          "loss": 0
+        },
+        "action": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "both": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "collision": {
+          "old": 0,
+          "fixed": 1,
+          "gain": 1,
+          "loss": 0
+        },
+        "opponentControl": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "opponentStrike": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "lostTo": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "stop": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "bumpAfterCut": {
+          "old": 0,
+          "fixed": 1,
+          "gain": 1,
+          "loss": 0
+        },
+        "bumpDuringPass": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "actionsByWindow": {
+          "1": {
+            "old": 0,
+            "fixed": 0,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "1.5": {
+            "old": 0,
+            "fixed": 0,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "2": {
+            "old": 0,
+            "fixed": 1,
+            "gain": 1,
+            "loss": 0,
+            "censored": 0
+          }
+        },
+        "first": {
+          "old": {
+            "away-6": 3,
+            "home-9": 1
+          },
+          "fixed": {
+            "away-6": 3,
+            "home-9": 1
+          }
+        },
+        "play": {
+          "old": {
+            "-": 4
+          },
+          "fixed": {
+            "-": 4
+          }
+        },
+        "changes": {
+          "first": [],
+          "control": [
+            [
+              9898429,
+              "reference",
+              "normal",
+              false,
+              true
+            ]
+          ],
+          "action": [],
+          "interruptedBy": [],
+          "nextAfterAction": [],
+          "opponentControl": [],
+          "opponentStrike": [],
+          "firstBump": [
+            [
+              9898429,
+              "reference",
+              "normal",
+              null,
+              "away-6"
+            ]
+          ],
+          "controlAtEnd": []
+        }
+      },
+      "nextWindowedMarker": {
+        "away-4": 2,
+        "away-6": 1
+      }
+    },
+    "reference reverse": {
+      "n": 36,
+      "seeds": 36,
+      "clean": 3,
+      "launches": {
+        "carry": 21,
+        "home-9": 15
+      },
+      "directedStartSeeds": [
+        9898400,
+        9898404,
+        9898409,
+        9898410,
+        9898415,
+        9898416,
+        9898419,
+        9898422,
+        9898423,
+        9898424,
+        9898425,
+        9898427,
+        9898429,
+        9898431,
+        9898435
+      ],
+      "firstAmongPasses": {
+        "away-6": 5,
+        "home-9": 10
+      },
+      "before": {
+        "ticks": 113,
+        "starts": 15,
+        "statuses": {
+          "exposed": 7,
+          "masked": 27,
+          "unchanged": 79
+        },
+        "offers": 83,
+        "withSight": {
+          "exposed": 6,
+          "masked": 7,
+          "unchanged": 25
+        },
+        "exposedStarts": 4,
+        "maskedStarts": 9,
+        "qualifiedStarts": 4
+      },
+      "after": {
+        "ticks": 150,
+        "starts": 15,
+        "statuses": {
+          "exposed": 1,
+          "masked": 3,
+          "receive": 145,
+          "unchanged": 1
+        },
+        "offers": 4,
+        "withSight": {
+          "receive": 33
+        },
+        "exposedStarts": 1,
+        "maskedStarts": 3,
+        "qualifiedStarts": 0
+      },
+      "cuts": 4,
+      "cutSeeds": [
+        9898415,
+        9898416,
+        9898422,
+        9898429
+      ],
+      "changedRequests": 3,
+      "noMatchedKick": [],
+      "reasonOnly": [
+        [
+          9898415,
+          "reference",
+          "reverse"
+        ]
+      ],
+      "pairSeeds": [
+        9898416,
+        9898422,
+        9898429
+      ],
+      "originalRequests": 3,
+      "cutTick": {
+        "1": 4
+      },
+      "kickAfterCutSeconds": {
+        "n": 3,
+        "min": 0.2779649905248331,
+        "median": 0.2783706903165529,
+        "max": 0.3485753302435136
+      },
+      "contactAfterKickSeconds": {
+        "n": 1,
+        "min": 0.9742528360467688,
+        "median": 0.9742528360467688,
+        "max": 0.9742528360467688
+      },
+      "firstReceiptDifferenceSeconds": {
+        "n": 1,
+        "min": 0.009837555099506234,
+        "median": 0.009837555099506234,
+        "max": 0.009837555099506234
+      },
+      "earlier": 0,
+      "later": 1,
+      "visibleAtCut": {
+        "n": 3,
+        "min": 8,
+        "median": 9,
+        "max": 9
+      },
+      "freshMovingAtCut": {
+        "n": 3,
+        "min": 7,
+        "median": 8,
+        "max": 8
+      },
+      "seenMarkerClosingMetres": {
+        "n": 3,
+        "min": 0.11790230383266476,
+        "median": 0.28317023554775744,
+        "max": 0.2993373161078958
+      },
+      "nearestBeforeReceiptMetres": {
+        "n": 1,
+        "min": 3.245928253220719,
+        "median": 3.245928253220719,
+        "max": 3.245928253220719
+      },
+      "interceptPreContactSampledBootGapMetres": {
+        "n": 2,
+        "min": 7.59705294154209,
+        "median": 7.841018991120153,
+        "max": 8.084985040698216
+      },
+      "initialPostKick": {
+        "receive": 10,
+        "support": 5
+      },
+      "privateAbsXSpeedFirstPostKick": {
+        "n": 15,
+        "min": 0.32199784085467753,
+        "median": 6.866735703205551,
+        "max": 11.298983068617943
+      },
+      "timestampFromKick": {
+        "n": 15,
+        "min": 0.0014246697564864186,
+        "median": 0.032562344097805396,
+        "max": 0.046069312039731525
+      },
+      "changedBodyByNext": {
+        "n": 3,
+        "min": 0.012868530518735115,
+        "median": 0.01887461159038663,
+        "max": 0.026227509552656587
+      },
+      "firstBootLagSeconds": {
+        "n": 3,
+        "min": 0.008333333333333331,
+        "median": 0.008333333333333331,
+        "max": 0.008333333333333331
+      },
+      "firstBodyLagSeconds": {
+        "n": 3,
+        "min": 0.008333333333333331,
+        "median": 0.008333333333333331,
+        "max": 0.008333333333333331
+      },
+      "otherActorFirstChanges": {
+        "away-4": 3
+      },
+      "changedBall": 2,
+      "preContactBumps": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "pairs": {
+        "n": 3,
+        "seeds": 3,
+        "received": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "control": {
+          "old": 0,
+          "fixed": 1,
+          "gain": 1,
+          "loss": 0
+        },
+        "action": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "both": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "collision": {
+          "old": 0,
+          "fixed": 1,
+          "gain": 1,
+          "loss": 0
+        },
+        "opponentControl": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "opponentStrike": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "lostTo": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "stop": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "bumpAfterCut": {
+          "old": 0,
+          "fixed": 1,
+          "gain": 1,
+          "loss": 0
+        },
+        "bumpDuringPass": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "actionsByWindow": {
+          "1": {
+            "old": 0,
+            "fixed": 0,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "1.5": {
+            "old": 0,
+            "fixed": 0,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "2": {
+            "old": 0,
+            "fixed": 1,
+            "gain": 1,
+            "loss": 0,
+            "censored": 0
+          }
+        },
+        "first": {
+          "old": {
+            "away-6": 2,
+            "home-9": 1
+          },
+          "fixed": {
+            "away-6": 2,
+            "home-9": 1
+          }
+        },
+        "play": {
+          "old": {
+            "-": 3
+          },
+          "fixed": {
+            "-": 3
+          }
+        },
+        "changes": {
+          "first": [],
+          "control": [
+            [
+              9898429,
+              "reference",
+              "reverse",
+              false,
+              true
+            ]
+          ],
+          "action": [],
+          "interruptedBy": [],
+          "nextAfterAction": [],
+          "opponentControl": [],
+          "opponentStrike": [],
+          "firstBump": [
+            [
+              9898429,
+              "reference",
+              "reverse",
+              null,
+              "away-6"
+            ]
+          ],
+          "controlAtEnd": [
+            [
+              9898429,
+              "reference",
+              "reverse",
+              null,
+              "home-8"
+            ]
+          ]
+        }
+      },
+      "allCuts": {
+        "n": 4,
+        "seeds": 4,
+        "received": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "control": {
+          "old": 0,
+          "fixed": 1,
+          "gain": 1,
+          "loss": 0
+        },
+        "action": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "both": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "collision": {
+          "old": 0,
+          "fixed": 1,
+          "gain": 1,
+          "loss": 0
+        },
+        "opponentControl": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "opponentStrike": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "lostTo": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "stop": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "bumpAfterCut": {
+          "old": 0,
+          "fixed": 1,
+          "gain": 1,
+          "loss": 0
+        },
+        "bumpDuringPass": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "actionsByWindow": {
+          "1": {
+            "old": 0,
+            "fixed": 0,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "1.5": {
+            "old": 0,
+            "fixed": 0,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "2": {
+            "old": 0,
+            "fixed": 1,
+            "gain": 1,
+            "loss": 0,
+            "censored": 0
+          }
+        },
+        "first": {
+          "old": {
+            "away-6": 3,
+            "home-9": 1
+          },
+          "fixed": {
+            "away-6": 3,
+            "home-9": 1
+          }
+        },
+        "play": {
+          "old": {
+            "-": 4
+          },
+          "fixed": {
+            "-": 4
+          }
+        },
+        "changes": {
+          "first": [],
+          "control": [
+            [
+              9898429,
+              "reference",
+              "reverse",
+              false,
+              true
+            ]
+          ],
+          "action": [],
+          "interruptedBy": [],
+          "nextAfterAction": [],
+          "opponentControl": [],
+          "opponentStrike": [],
+          "firstBump": [
+            [
+              9898429,
+              "reference",
+              "reverse",
+              null,
+              "away-6"
+            ]
+          ],
+          "controlAtEnd": [
+            [
+              9898429,
+              "reference",
+              "reverse",
+              null,
+              "home-8"
+            ]
+          ]
+        }
+      },
+      "nextWindowedMarker": {
+        "away-4": 2,
+        "away-6": 1
+      }
+    },
+    "compact normal": {
+      "n": 36,
+      "seeds": 36,
+      "clean": 3,
+      "launches": {
+        "carry": 21,
+        "home-9": 15
+      },
+      "directedStartSeeds": [
+        9898400,
+        9898404,
+        9898409,
+        9898410,
+        9898415,
+        9898416,
+        9898419,
+        9898422,
+        9898423,
+        9898424,
+        9898425,
+        9898427,
+        9898429,
+        9898431,
+        9898435
+      ],
+      "firstAmongPasses": {
+        "away-6": 7,
+        "home-9": 8
+      },
+      "before": {
+        "ticks": 113,
+        "starts": 15,
+        "statuses": {
+          "exposed": 7,
+          "masked": 34,
+          "unchanged": 72
+        },
+        "offers": 82,
+        "withSight": {
+          "exposed": 6,
+          "masked": 8,
+          "unchanged": 22
+        },
+        "exposedStarts": 5,
+        "maskedStarts": 13,
+        "qualifiedStarts": 5
+      },
+      "after": {
+        "ticks": 140,
+        "starts": 15,
+        "statuses": {
+          "masked": 2,
+          "press": 3,
+          "receive": 132,
+          "unchanged": 3
+        },
+        "offers": 4,
+        "withSight": {
+          "press": 1,
+          "receive": 16
+        },
+        "exposedStarts": 0,
+        "maskedStarts": 2,
+        "qualifiedStarts": 0
+      },
+      "cuts": 5,
+      "cutSeeds": [
+        9898415,
+        9898416,
+        9898422,
+        9898427,
+        9898429
+      ],
+      "changedRequests": 4,
+      "noMatchedKick": [],
+      "reasonOnly": [
+        [
+          9898415,
+          "compact",
+          "normal"
+        ]
+      ],
+      "pairSeeds": [
+        9898416,
+        9898422,
+        9898427,
+        9898429
+      ],
+      "originalRequests": 4,
+      "cutTick": {
+        "1": 5
+      },
+      "kickAfterCutSeconds": {
+        "n": 4,
+        "min": 0.2779649905248331,
+        "median": 0.3019301331105949,
+        "max": 0.3485753302435136
+      },
+      "contactAfterKickSeconds": {
+        "n": 2,
+        "min": 1.0261455633924008,
+        "median": 1.0430534735714472,
+        "max": 1.0599613837504935
+      },
+      "firstReceiptDifferenceSeconds": {
+        "n": 2,
+        "min": -0.00032905893875456727,
+        "median": 0.0017291652453446105,
+        "max": 0.003787389429443788
+      },
+      "earlier": 1,
+      "later": 1,
+      "visibleAtCut": {
+        "n": 4,
+        "min": 8,
+        "median": 9.0,
+        "max": 9
+      },
+      "freshMovingAtCut": {
+        "n": 4,
+        "min": 7,
+        "median": 7.5,
+        "max": 8
+      },
+      "seenMarkerClosingMetres": {
+        "n": 4,
+        "min": 0.10269462619627667,
+        "median": 0.20602087996507512,
+        "max": 0.29366855173601447
+      },
+      "nearestBeforeReceiptMetres": {
+        "n": 2,
+        "min": 3.99076080276438,
+        "median": 4.445081540905091,
+        "max": 4.899402279045802
+      },
+      "interceptPreContactSampledBootGapMetres": {
+        "n": 2,
+        "min": 7.404806803361051,
+        "median": 7.746232486379358,
+        "max": 8.087658169397665
+      },
+      "initialPostKick": {
+        "receive": 10,
+        "support": 5
+      },
+      "privateAbsXSpeedFirstPostKick": {
+        "n": 15,
+        "min": 0.32199784085467087,
+        "median": 6.866735703205551,
+        "max": 11.298983068617929
+      },
+      "timestampFromKick": {
+        "n": 15,
+        "min": 0.0014246697564864186,
+        "median": 0.032562344097805396,
+        "max": 0.046069312039731636
+      },
+      "changedBodyByNext": {
+        "n": 4,
+        "min": 0.01219587319578972,
+        "median": 0.022505294278340155,
+        "max": 0.026227899381270656
+      },
+      "firstBootLagSeconds": {
+        "n": 4,
+        "min": 0.008333333333333331,
+        "median": 0.008333333333333331,
+        "max": 0.008333333333333331
+      },
+      "firstBodyLagSeconds": {
+        "n": 4,
+        "min": 0.008333333333333331,
+        "median": 0.008333333333333331,
+        "max": 0.008333333333333331
+      },
+      "otherActorFirstChanges": {
+        "away-4": 4
+      },
+      "changedBall": 3,
+      "preContactBumps": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "pairs": {
+        "n": 4,
+        "seeds": 4,
+        "received": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0
+        },
+        "control": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0
+        },
+        "action": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "both": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "collision": {
+          "old": 1,
+          "fixed": 2,
+          "gain": 1,
+          "loss": 0
+        },
+        "opponentControl": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0
+        },
+        "opponentStrike": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "lostTo": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "stop": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "bumpAfterCut": {
+          "old": 1,
+          "fixed": 2,
+          "gain": 1,
+          "loss": 0
+        },
+        "bumpDuringPass": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "actionsByWindow": {
+          "1": {
+            "old": 1,
+            "fixed": 1,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "1.5": {
+            "old": 1,
+            "fixed": 1,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "2": {
+            "old": 2,
+            "fixed": 2,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          }
+        },
+        "first": {
+          "old": {
+            "away-6": 2,
+            "home-9": 2
+          },
+          "fixed": {
+            "away-6": 2,
+            "home-9": 2
+          }
+        },
+        "play": {
+          "old": {
+            "-": 3,
+            "pass": 1
+          },
+          "fixed": {
+            "-": 3,
+            "pass": 1
+          }
+        },
+        "changes": {
+          "first": [],
+          "control": [],
+          "action": [],
+          "interruptedBy": [],
+          "nextAfterAction": [
+            [
+              9898427,
+              "compact",
+              "normal",
+              "away-7",
+              "home-10"
+            ]
+          ],
+          "opponentControl": [],
+          "opponentStrike": [],
+          "firstBump": [
+            [
+              9898429,
+              "compact",
+              "normal",
+              null,
+              "away-10"
+            ]
+          ],
+          "controlAtEnd": []
+        }
+      },
+      "allCuts": {
+        "n": 5,
+        "seeds": 5,
+        "received": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0
+        },
+        "control": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0
+        },
+        "action": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "both": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "collision": {
+          "old": 1,
+          "fixed": 2,
+          "gain": 1,
+          "loss": 0
+        },
+        "opponentControl": {
+          "old": 3,
+          "fixed": 3,
+          "gain": 0,
+          "loss": 0
+        },
+        "opponentStrike": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "lostTo": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "stop": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "bumpAfterCut": {
+          "old": 1,
+          "fixed": 2,
+          "gain": 1,
+          "loss": 0
+        },
+        "bumpDuringPass": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "actionsByWindow": {
+          "1": {
+            "old": 1,
+            "fixed": 1,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "1.5": {
+            "old": 1,
+            "fixed": 1,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "2": {
+            "old": 2,
+            "fixed": 2,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          }
+        },
+        "first": {
+          "old": {
+            "away-6": 3,
+            "home-9": 2
+          },
+          "fixed": {
+            "away-6": 3,
+            "home-9": 2
+          }
+        },
+        "play": {
+          "old": {
+            "-": 4,
+            "pass": 1
+          },
+          "fixed": {
+            "-": 4,
+            "pass": 1
+          }
+        },
+        "changes": {
+          "first": [],
+          "control": [],
+          "action": [],
+          "interruptedBy": [],
+          "nextAfterAction": [
+            [
+              9898427,
+              "compact",
+              "normal",
+              "away-7",
+              "home-10"
+            ]
+          ],
+          "opponentControl": [],
+          "opponentStrike": [],
+          "firstBump": [
+            [
+              9898429,
+              "compact",
+              "normal",
+              null,
+              "away-10"
+            ]
+          ],
+          "controlAtEnd": []
+        }
+      },
+      "nextWindowedMarker": {
+        "away-4": 3,
+        "away-8": 1
+      }
+    },
+    "compact reverse": {
+      "n": 36,
+      "seeds": 36,
+      "clean": 3,
+      "launches": {
+        "carry": 21,
+        "home-9": 15
+      },
+      "directedStartSeeds": [
+        9898400,
+        9898404,
+        9898409,
+        9898410,
+        9898415,
+        9898416,
+        9898419,
+        9898422,
+        9898423,
+        9898424,
+        9898425,
+        9898427,
+        9898429,
+        9898431,
+        9898435
+      ],
+      "firstAmongPasses": {
+        "away-6": 7,
+        "home-9": 8
+      },
+      "before": {
+        "ticks": 113,
+        "starts": 15,
+        "statuses": {
+          "exposed": 7,
+          "masked": 34,
+          "unchanged": 72
+        },
+        "offers": 82,
+        "withSight": {
+          "exposed": 6,
+          "masked": 8,
+          "unchanged": 22
+        },
+        "exposedStarts": 5,
+        "maskedStarts": 13,
+        "qualifiedStarts": 5
+      },
+      "after": {
+        "ticks": 140,
+        "starts": 15,
+        "statuses": {
+          "exposed": 1,
+          "masked": 2,
+          "press": 3,
+          "receive": 132,
+          "unchanged": 2
+        },
+        "offers": 4,
+        "withSight": {
+          "press": 1,
+          "receive": 16
+        },
+        "exposedStarts": 1,
+        "maskedStarts": 2,
+        "qualifiedStarts": 0
+      },
+      "cuts": 5,
+      "cutSeeds": [
+        9898415,
+        9898416,
+        9898422,
+        9898427,
+        9898429
+      ],
+      "changedRequests": 4,
+      "noMatchedKick": [],
+      "reasonOnly": [
+        [
+          9898415,
+          "compact",
+          "reverse"
+        ]
+      ],
+      "pairSeeds": [
+        9898416,
+        9898422,
+        9898427,
+        9898429
+      ],
+      "originalRequests": 4,
+      "cutTick": {
+        "1": 5
+      },
+      "kickAfterCutSeconds": {
+        "n": 4,
+        "min": 0.2779649905248331,
+        "median": 0.3019301331105949,
+        "max": 0.3485753302435136
+      },
+      "contactAfterKickSeconds": {
+        "n": 2,
+        "min": 1.0261455633924006,
+        "median": 1.043053473571447,
+        "max": 1.0599613837504935
+      },
+      "firstReceiptDifferenceSeconds": {
+        "n": 2,
+        "min": -0.00032905893875456727,
+        "median": 0.0017291652453446105,
+        "max": 0.003787389429443788
+      },
+      "earlier": 1,
+      "later": 1,
+      "visibleAtCut": {
+        "n": 4,
+        "min": 8,
+        "median": 9.0,
+        "max": 9
+      },
+      "freshMovingAtCut": {
+        "n": 4,
+        "min": 7,
+        "median": 7.5,
+        "max": 8
+      },
+      "seenMarkerClosingMetres": {
+        "n": 4,
+        "min": 0.10269462619627667,
+        "median": 0.20602087996507512,
+        "max": 0.29366855173601447
+      },
+      "nearestBeforeReceiptMetres": {
+        "n": 2,
+        "min": 3.99076080276438,
+        "median": 4.445081540905091,
+        "max": 4.899402279045804
+      },
+      "interceptPreContactSampledBootGapMetres": {
+        "n": 2,
+        "min": 7.404806803361051,
+        "median": 7.746232486379358,
+        "max": 8.087658169397665
+      },
+      "initialPostKick": {
+        "receive": 10,
+        "support": 5
+      },
+      "privateAbsXSpeedFirstPostKick": {
+        "n": 15,
+        "min": 0.32199784085467753,
+        "median": 6.866735703205551,
+        "max": 11.298983068617943
+      },
+      "timestampFromKick": {
+        "n": 15,
+        "min": 0.0014246697564864186,
+        "median": 0.032562344097805396,
+        "max": 0.046069312039731525
+      },
+      "changedBodyByNext": {
+        "n": 4,
+        "min": 0.01219587319578972,
+        "median": 0.022505294278340155,
+        "max": 0.026227899381270656
+      },
+      "firstBootLagSeconds": {
+        "n": 4,
+        "min": 0.008333333333333331,
+        "median": 0.008333333333333331,
+        "max": 0.008333333333333331
+      },
+      "firstBodyLagSeconds": {
+        "n": 4,
+        "min": 0.008333333333333331,
+        "median": 0.008333333333333331,
+        "max": 0.008333333333333331
+      },
+      "otherActorFirstChanges": {
+        "away-4": 4
+      },
+      "changedBall": 3,
+      "preContactBumps": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "pairs": {
+        "n": 4,
+        "seeds": 4,
+        "received": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0
+        },
+        "control": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0
+        },
+        "action": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "both": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "collision": {
+          "old": 1,
+          "fixed": 2,
+          "gain": 1,
+          "loss": 0
+        },
+        "opponentControl": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0
+        },
+        "opponentStrike": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "lostTo": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "stop": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "bumpAfterCut": {
+          "old": 1,
+          "fixed": 2,
+          "gain": 1,
+          "loss": 0
+        },
+        "bumpDuringPass": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "actionsByWindow": {
+          "1": {
+            "old": 1,
+            "fixed": 1,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "1.5": {
+            "old": 1,
+            "fixed": 1,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "2": {
+            "old": 2,
+            "fixed": 2,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          }
+        },
+        "first": {
+          "old": {
+            "away-6": 2,
+            "home-9": 2
+          },
+          "fixed": {
+            "away-6": 2,
+            "home-9": 2
+          }
+        },
+        "play": {
+          "old": {
+            "-": 3,
+            "pass": 1
+          },
+          "fixed": {
+            "-": 3,
+            "pass": 1
+          }
+        },
+        "changes": {
+          "first": [],
+          "control": [],
+          "action": [],
+          "interruptedBy": [],
+          "nextAfterAction": [
+            [
+              9898427,
+              "compact",
+              "reverse",
+              "away-7",
+              "home-10"
+            ]
+          ],
+          "opponentControl": [],
+          "opponentStrike": [],
+          "firstBump": [
+            [
+              9898429,
+              "compact",
+              "reverse",
+              null,
+              "away-10"
+            ]
+          ],
+          "controlAtEnd": []
+        }
+      },
+      "allCuts": {
+        "n": 5,
+        "seeds": 5,
+        "received": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0
+        },
+        "control": {
+          "old": 2,
+          "fixed": 2,
+          "gain": 0,
+          "loss": 0
+        },
+        "action": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "both": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "collision": {
+          "old": 1,
+          "fixed": 2,
+          "gain": 1,
+          "loss": 0
+        },
+        "opponentControl": {
+          "old": 3,
+          "fixed": 3,
+          "gain": 0,
+          "loss": 0
+        },
+        "opponentStrike": {
+          "old": 1,
+          "fixed": 1,
+          "gain": 0,
+          "loss": 0
+        },
+        "lostTo": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "stop": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "bumpAfterCut": {
+          "old": 1,
+          "fixed": 2,
+          "gain": 1,
+          "loss": 0
+        },
+        "bumpDuringPass": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0
+        },
+        "actionsByWindow": {
+          "1": {
+            "old": 1,
+            "fixed": 1,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "1.5": {
+            "old": 1,
+            "fixed": 1,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          },
+          "2": {
+            "old": 2,
+            "fixed": 2,
+            "gain": 0,
+            "loss": 0,
+            "censored": 0
+          }
+        },
+        "first": {
+          "old": {
+            "away-6": 3,
+            "home-9": 2
+          },
+          "fixed": {
+            "away-6": 3,
+            "home-9": 2
+          }
+        },
+        "play": {
+          "old": {
+            "-": 4,
+            "pass": 1
+          },
+          "fixed": {
+            "-": 4,
+            "pass": 1
+          }
+        },
+        "changes": {
+          "first": [],
+          "control": [],
+          "action": [],
+          "interruptedBy": [],
+          "nextAfterAction": [
+            [
+              9898427,
+              "compact",
+              "reverse",
+              "away-7",
+              "home-10"
+            ]
+          ],
+          "opponentControl": [],
+          "opponentStrike": [],
+          "firstBump": [
+            [
+              9898429,
+              "compact",
+              "reverse",
+              null,
+              "away-10"
+            ]
+          ],
+          "controlAtEnd": []
+        }
+      },
+      "nextWindowedMarker": {
+        "away-4": 3,
+        "away-8": 1
+      }
+    }
+  },
+  "late": {
+    "n": 32,
+    "seeds": 8,
+    "clean": 4,
+    "launches": {
+      "carry": 12,
+      "home-9": 20
+    },
+    "directedStartSeeds": [
+      9898438,
+      9898440,
+      9898441,
+      9898442,
+      9898443
+    ],
+    "firstAmongPasses": {
+      "away-6": 16,
+      "home-9": 4
+    },
+    "before": {
+      "ticks": 140,
+      "starts": 20,
+      "statuses": {
+        "exposed": 6,
+        "masked": 38,
+        "unchanged": 96
+      },
+      "offers": 112,
+      "withSight": {
+        "exposed": 6,
+        "masked": 12,
+        "unchanged": 50
+      },
+      "exposedStarts": 6,
+      "maskedStarts": 16,
+      "qualifiedStarts": 6
+    },
+    "after": {
+      "ticks": 146,
+      "starts": 20,
+      "statuses": {
+        "masked": 14,
+        "press": 2,
+        "receive": 124,
+        "unchanged": 6
+      },
+      "offers": 20,
+      "withSight": {
+        "press": 2,
+        "receive": 24
+      },
+      "exposedStarts": 0,
+      "maskedStarts": 14,
+      "qualifiedStarts": 0
+    },
+    "cuts": 0,
+    "cutSeeds": [],
+    "changedRequests": 0,
+    "noMatchedKick": [],
+    "reasonOnly": [],
+    "pairSeeds": [],
+    "originalRequests": 0,
+    "cutTick": {},
+    "kickAfterCutSeconds": {
+      "n": 0
+    },
+    "contactAfterKickSeconds": {
+      "n": 0
+    },
+    "firstReceiptDifferenceSeconds": {
+      "n": 0
+    },
+    "earlier": 0,
+    "later": 0,
+    "visibleAtCut": {
+      "n": 0
+    },
+    "freshMovingAtCut": {
+      "n": 0
+    },
+    "seenMarkerClosingMetres": {
+      "n": 0
+    },
+    "nearestBeforeReceiptMetres": {
+      "n": 0
+    },
+    "interceptPreContactSampledBootGapMetres": {
+      "n": 0
+    },
+    "initialPostKick": {
+      "support": 20
+    },
+    "privateAbsXSpeedFirstPostKick": {
+      "n": 20,
+      "min": 0.752659281711785,
+      "median": 0.8752000792748205,
+      "max": 0.934215143618734
+    },
+    "timestampFromKick": {
+      "n": 20,
+      "min": 0.003875386385115809,
+      "median": 0.0038753863851166415,
+      "max": 0.0038753863851170856
+    },
+    "changedBodyByNext": {
+      "n": 0
+    },
+    "firstBootLagSeconds": {
+      "n": 0
+    },
+    "firstBodyLagSeconds": {
+      "n": 0
+    },
+    "otherActorFirstChanges": {},
+    "changedBall": 0,
+    "preContactBumps": {
+      "old": 0,
+      "fixed": 0,
+      "gain": 0,
+      "loss": 0
+    },
+    "pairs": {
+      "n": 0,
+      "seeds": 0,
+      "received": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "control": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "action": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "both": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "collision": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "opponentControl": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "opponentStrike": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "lostTo": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "stop": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "bumpAfterCut": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "bumpDuringPass": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "actionsByWindow": {
+        "1": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "1.5": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "2": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        }
+      },
+      "first": {
+        "old": {},
+        "fixed": {}
+      },
+      "play": {
+        "old": {},
+        "fixed": {}
+      },
+      "changes": {
+        "first": [],
+        "control": [],
+        "action": [],
+        "interruptedBy": [],
+        "nextAfterAction": [],
+        "opponentControl": [],
+        "opponentStrike": [],
+        "firstBump": [],
+        "controlAtEnd": []
+      }
+    },
+    "allCuts": {
+      "n": 0,
+      "seeds": 0,
+      "received": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "control": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "action": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "both": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "collision": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "opponentControl": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "opponentStrike": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "lostTo": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "stop": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "bumpAfterCut": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "bumpDuringPass": {
+        "old": 0,
+        "fixed": 0,
+        "gain": 0,
+        "loss": 0
+      },
+      "actionsByWindow": {
+        "1": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "1.5": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        },
+        "2": {
+          "old": 0,
+          "fixed": 0,
+          "gain": 0,
+          "loss": 0,
+          "censored": 0
+        }
+      },
+      "first": {
+        "old": {},
+        "fixed": {}
+      },
+      "play": {
+        "old": {},
+        "fixed": {}
+      },
+      "changes": {
+        "first": [],
+        "control": [],
+        "action": [],
+        "interruptedBy": [],
+        "nextAfterAction": [],
+        "opponentControl": [],
+        "opponentStrike": [],
+        "firstBump": [],
+        "controlAtEnd": []
+      }
+    },
+    "nextWindowedMarker": {}
+  },
+  "planComparison": {
+    "pairs": 72,
+    "commands": 72,
+    "motion": 72,
+    "firstActor": 4,
+    "sameCut": 8,
+    "sameExposure": 6
+  },
+  "latePlans": {
+    "pairs": 16,
+    "commands": 16,
+    "motion": 16,
+    "firstActor": 0,
+    "sameCut": 0,
+    "sameExposure": 0
+  },
+  "controls": {
+    "masked": {
+      "runs": 12,
+      "opportunities": 33,
+      "checked": 9,
+      "reversed": 4
+    },
+    "genuine": {
+      "runs": 12,
+      "opportunities": 24,
+      "checked": 3,
+      "reversed": 1
+    },
+    "disabled": {
+      "runs": 12,
+      "opportunities": 0,
+      "checked": 12,
+      "reversed": 6
+    }
+  },
+  "ordinary": {
+    "before": {
+      "n": 16,
+      "ticks": 81,
+      "statuses": {
+        "cover": 2,
+        "unchanged": 74,
+        "validCheck": 5
+      },
+      "offers": 49,
+      "exposed": 0,
+      "qualified": 0
+    },
+    "after": {
+      "n": 10,
+      "ticks": 120,
+      "statuses": {
+        "press": 1,
+        "receive": 102,
+        "unchanged": 17
+      },
+      "offers": 11,
+      "exposed": 0,
+      "qualified": 0
+    },
+    "clean": 4,
+    "matched": 0,
+    "trials": 0,
+    "first": {
+      "away-2": 1,
+      "away-6": 1,
+      "away-7": 1,
+      "away-8": 1,
+      "home-10": 1,
+      "home-4": 1,
+      "home-6": 2,
+      "home-9": 1,
+      "none": 1
+    },
+    "independentChoices": 10,
+    "controls": 7,
+    "actions": 5,
+    "launches": 14,
+    "restarters": 4,
+    "results": []
+  }
+}

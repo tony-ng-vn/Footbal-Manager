@@ -1,0 +1,10 @@
+import json,sys,pathlib,datetime
+path=pathlib.Path(__file__).with_name("feedback.json")
+a=json.loads(path.read_text())
+item=json.load(sys.stdin)
+assert all(item.get(k)!=None for k in ['round','hypothesis','singleChange','commandOrSource','inputs','outcome','feedback','decision','nextChange'])
+assert all(x["round"]!=item["round"] for x in a)
+a.append(dict(utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),**item))
+tmp=path.with_suffix('.tmp')
+tmp.write_text(json.dumps(a,indent=2)+'\n')
+tmp.replace(path)

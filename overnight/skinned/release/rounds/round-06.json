@@ -1,0 +1,22 @@
+{
+  "round": 6,
+  "hypothesis": "The first film cut can preserve context while following the whole player at normal speed.",
+  "change": "Construct 330 positions on one time map. Check both real pose bindings against the earlier replay tracks, repeat and random order, then project all frames, halfway samples and alternate viewports.",
+  "command": "checks/timeline.log, checks/frustum.log, rounds/first-cut/ and frustum.json",
+  "inputs": "Two normal sequences, slow boots, both plant close-ups, high miss and wrong foot. Four viewport shapes for the geometry checks.",
+  "outcome": {
+    "maximumSkinErrorMm": 0,
+    "matrices": 14520,
+    "bootVertices": 1269840,
+    "coldReopens": 24,
+    "otherOrders": 3,
+    "projections": 17768,
+    "tickRays": 38736,
+    "midpoints": 303,
+    "croppedTargets": 0,
+    "normalFramesWithWholeBall": "5/34 per side"
+  },
+  "feedback": "No lost target at impact and no lost ruler, but following the player loses both the incoming and departing ball for most of each normal-speed shot. This is poor context.",
+  "decision": "Retain the fixed detail views. Drop player-only tracking for the two normal context shots. Do not slow or divert the ball.",
+  "next": "Test the existing ball-flight lens on both camera sides. Preserve attack direction across the cut and require the entire sphere at all normal-speed times."
+}

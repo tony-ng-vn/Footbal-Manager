@@ -1,0 +1,1800 @@
+{
+  "status": "HOLD",
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "manifests": {
+    "solver-freeze.sha256": 19,
+    "solver-validation.sha256": 11,
+    "caller/freeze.sha256": 78
+  },
+  "regressions": {
+    "reference": 81,
+    "solver": 90,
+    "caller": 83,
+    "both": 92
+  },
+  "solver": {
+    "frozen": {
+      "n": 900,
+      "loads": 1998,
+      "unloaded": 302,
+      "passive": 838,
+      "sticking": 1127,
+      "sliding": 871,
+      "ballGains": 291,
+      "maxBallGain": 122.06755885946632,
+      "wallsLoaded": 99,
+      "newlyLoaded": 8,
+      "positiveTangentialWork": 61,
+      "reordered": 900,
+      "mirrored": 900,
+      "single": 100,
+      "minK": -393.19308853866755,
+      "maxK": 0,
+      "maxIterations": 2041
+    },
+    "maxima": {
+      "momentum": 1.4226891858287598e-14,
+      "angular": 1.1935099225047982e-15,
+      "work": 1.2789769243681803e-13,
+      "excess": 0,
+      "cone": 3.552713678800501e-15,
+      "closing": 1.4473054436869118e-10,
+      "friction": 1.0633738247686397e-10,
+      "reference": 5.687116766346677e-15,
+      "reorder": 0,
+      "mirror": 0,
+      "compression": 1.652391300011312e-10,
+      "floor": 7.569456172973332e-11,
+      "separation": 1.2065770604863246e-10,
+      "restitution": 3.019806626980426e-11
+    },
+    "analytic21": {
+      "momentumResidual": 8.881936661623154e-16,
+      "angularResidual": 8.337007132078991e-17,
+      "workResidual": 5.684341886080802e-14,
+      "cone": 6.661338147750939e-16,
+      "closing": 9.590594984842937e-11,
+      "slipPowerAboveMinimum": 8.997231301079357e-11,
+      "gain": 0
+    }
+  },
+  "prefixes": {
+    "9866400": {
+      "config": "28a8ad0c5e67520677abe8d4281ee0f9fd456f219aa89c07d2ae0f42bb33aadc",
+      "sampleHash": "de8ede155008cbf5e2664ef4d8afa4f0b4304d33812150b91de9a5b142ab3c7b",
+      "events": "952f808b3f11cc233fad18976ce9620f52957071dff84a332696e17ecd68f232",
+      "direction": 1,
+      "teams": [
+        "MCI",
+        "LIV"
+      ],
+      "swapProfiles": false,
+      "arms": 2,
+      "finite": 1440,
+      "all": {
+        "raw": 16,
+        "instants": 16,
+        "powered": 6,
+        "passive": 10,
+        "onsets": 14,
+        "passiveRepeats100ms": 4,
+        "sustained": 2,
+        "sustainedPassive": 2,
+        "discarded": 0,
+        "induced": 0
+      },
+      "peak": 3,
+      "coupled": 0
+    },
+    "9866401": {
+      "config": "2f580d95147076c27279b386342bc517a4e8418e15f866dbda8051b33f876da2",
+      "sampleHash": "7c3aab6b7cdd06f9906d71d2550ea556f88cf3955e1d462c33a69a2d9688bea1",
+      "events": "707db3860fb5bcb6bcc719e0a6519512eca67f1070739464ae0cba64ff52711e",
+      "direction": -1,
+      "teams": [
+        "LIV",
+        "MCI"
+      ],
+      "swapProfiles": false,
+      "arms": 2,
+      "finite": 1440,
+      "all": {
+        "raw": 9,
+        "instants": 9,
+        "powered": 5,
+        "passive": 4,
+        "onsets": 9,
+        "passiveRepeats100ms": 0,
+        "sustained": 0,
+        "sustainedPassive": 0,
+        "discarded": 0,
+        "induced": 0
+      },
+      "peak": 1,
+      "coupled": 0
+    },
+    "9866900": {
+      "config": "f53a7f0a4f62f60f5968a4d269a64a3fe6a986e2c2021642f22a7fceed7c44fb",
+      "sampleHash": "96f97b140f79fa8af935310f6b962eef8333693a93f09fe210afec3d41c12a43",
+      "events": "4f229b73a91cc6dbd91a1c33de9ad73ec666a9d1873128648c4ad9955d56e692",
+      "direction": -1,
+      "teams": [
+        "MCI",
+        "LIV"
+      ],
+      "swapProfiles": true,
+      "arms": 2,
+      "finite": 1440,
+      "all": {
+        "raw": 10,
+        "instants": 10,
+        "powered": 5,
+        "passive": 5,
+        "onsets": 10,
+        "passiveRepeats100ms": 1,
+        "sustained": 0,
+        "sustainedPassive": 0,
+        "discarded": 0,
+        "induced": 0
+      },
+      "peak": 2,
+      "coupled": 0
+    },
+    "9866901": {
+      "config": "fc97151fe3052c902bd8d8b667c1383b3c3ac64ba3c3e0d440bb51add6207c0a",
+      "sampleHash": "0f2dbdadffc6d72d2bd73b8245c70f435af487f94610033710b67fd762ff9a5d",
+      "events": "5ca4a2724918bf918443bcf29337772d20269720b2d2653a49775173b078d68b",
+      "direction": -1,
+      "teams": [
+        "LIV",
+        "MCI"
+      ],
+      "swapProfiles": true,
+      "arms": 2,
+      "finite": 1440,
+      "all": {
+        "raw": 8,
+        "instants": 8,
+        "powered": 4,
+        "passive": 4,
+        "onsets": 8,
+        "passiveRepeats100ms": 1,
+        "sustained": 0,
+        "sustainedPassive": 0,
+        "discarded": 0,
+        "induced": 0
+      },
+      "peak": 2,
+      "coupled": 0
+    },
+    "9866950": {
+      "config": "9f277a0c21bb0b29ef8b7c7d29c0f80e74fc2cff38f6a95afae91b96ff1f6d86",
+      "sampleHash": "2ebc677050f910ca6d95538b71b2f0d10424306d1dc7d90556ee45edca86e280",
+      "events": "7e2eac2ee35174b042848434b66c8c41a263ef2a7e018047f7230ffddf617b9b",
+      "direction": -1,
+      "teams": [
+        "MCI",
+        "LIV"
+      ],
+      "swapProfiles": true,
+      "arms": 4,
+      "finite": 1440,
+      "all": {
+        "raw": 14,
+        "instants": 14,
+        "powered": 7,
+        "passive": 7,
+        "onsets": 14,
+        "passiveRepeats100ms": 1,
+        "sustained": 0,
+        "sustainedPassive": 0,
+        "discarded": 0,
+        "induced": 0
+      },
+      "peak": 2,
+      "coupled": 0
+    }
+  },
+  "history": {
+    "stock": {
+      "reference": {
+        "input1158": "5081a68f5dfdb2aed180d7735640090e170659aaf70d3d2af398829107cfda8c",
+        "input1160": "ddac6518d3a6ca7cb97ca58072254ec988ab3a86b2076751c130cb60b20336d7",
+        "sampleHash": "48197e806506f1657c262e6337eb744b36df175d3dd923ad5339e90081590445",
+        "all": {
+          "raw": 15,
+          "instants": 9,
+          "powered": 0,
+          "passive": 15,
+          "onsets": 4,
+          "passiveRepeats100ms": 13,
+          "sustained": 11,
+          "sustainedPassive": 11,
+          "discarded": 9,
+          "induced": 2
+        },
+        "peak": {
+          "start": 9.657222104286577,
+          "raw": 15,
+          "instants": 9,
+          "powered": 0,
+          "passive": 15,
+          "onsets": 4,
+          "passiveRepeats100ms": 13,
+          "sustained": 11,
+          "sustainedPassive": 11,
+          "discarded": 9,
+          "induced": 2
+        },
+        "finite": 72,
+        "unused": 0,
+        "joint": 6,
+        "support": {
+          "swept": 13,
+          "admitted": 2,
+          "open": 1,
+          "sameStepReturns": 1,
+          "sameStepAfterGap": 1,
+          "duplicates": 0,
+          "maxOpen": 0.001033512856093599,
+          "maxChordGap": 0,
+          "maxDepthAtEntry": 4.4911448204815185e-05,
+          "noPhysicalRoot": 0,
+          "maxTimeMismatch": 7.81657225245776e-06
+        },
+        "byStep": {
+          "1158": 1,
+          "1160": 4,
+          "1161": 2,
+          "1162": 2,
+          "1163": 2,
+          "1164": 2,
+          "1165": 2
+        },
+        "impulseWorkJ": -66.07983011929392,
+        "maxError": 0.5383030041345089
+      },
+      "solver": {
+        "input1158": "5081a68f5dfdb2aed180d7735640090e170659aaf70d3d2af398829107cfda8c",
+        "input1160": "ddac6518d3a6ca7cb97ca58072254ec988ab3a86b2076751c130cb60b20336d7",
+        "sampleHash": "cf9266c4d5e171278e01f10e478dfb809783f5b721c2e716391d4934c2a16492",
+        "all": {
+          "raw": 15,
+          "instants": 9,
+          "powered": 0,
+          "passive": 15,
+          "onsets": 4,
+          "passiveRepeats100ms": 13,
+          "sustained": 11,
+          "sustainedPassive": 11,
+          "discarded": 9,
+          "induced": 2
+        },
+        "peak": {
+          "start": 9.657222104286577,
+          "raw": 15,
+          "instants": 9,
+          "powered": 0,
+          "passive": 15,
+          "onsets": 4,
+          "passiveRepeats100ms": 13,
+          "sustained": 11,
+          "sustainedPassive": 11,
+          "discarded": 9,
+          "induced": 2
+        },
+        "finite": 72,
+        "unused": 0,
+        "joint": 6,
+        "support": {
+          "swept": 13,
+          "admitted": 2,
+          "open": 1,
+          "sameStepReturns": 1,
+          "sameStepAfterGap": 1,
+          "duplicates": 0,
+          "maxOpen": 0.001033512856093599,
+          "maxChordGap": 0,
+          "maxDepthAtEntry": 4.4911448204815185e-05,
+          "noPhysicalRoot": 0,
+          "maxTimeMismatch": 7.81657225245776e-06
+        },
+        "byStep": {
+          "1158": 1,
+          "1160": 4,
+          "1161": 2,
+          "1162": 2,
+          "1163": 2,
+          "1164": 2,
+          "1165": 2
+        },
+        "impulseWorkJ": -65.80547865090777,
+        "maxError": 2.3449083267307794e-11
+      },
+      "caller": {
+        "input1158": "5081a68f5dfdb2aed180d7735640090e170659aaf70d3d2af398829107cfda8c",
+        "input1160": "ddac6518d3a6ca7cb97ca58072254ec988ab3a86b2076751c130cb60b20336d7",
+        "sampleHash": "dadd632e409b6d0c95cfeff543be80b4a9f8eda84db12427d77ebbf93df73fd5",
+        "all": {
+          "raw": 32,
+          "instants": 27,
+          "powered": 0,
+          "passive": 32,
+          "onsets": 4,
+          "passiveRepeats100ms": 30,
+          "sustained": 28,
+          "sustainedPassive": 28,
+          "discarded": 6,
+          "induced": 1
+        },
+        "peak": {
+          "start": 9.657222104286577,
+          "raw": 32,
+          "instants": 27,
+          "powered": 0,
+          "passive": 32,
+          "onsets": 4,
+          "passiveRepeats100ms": 30,
+          "sustained": 28,
+          "sustainedPassive": 28,
+          "discarded": 6,
+          "induced": 1
+        },
+        "finite": 72,
+        "unused": 0,
+        "joint": 5,
+        "support": {
+          "swept": 31,
+          "admitted": 1,
+          "open": 0,
+          "sameStepReturns": 20,
+          "sameStepAfterGap": 20,
+          "duplicates": 0,
+          "maxOpen": 0,
+          "maxChordGap": 5.512083511849397e-09,
+          "maxDepthAtEntry": 4.4911448204815185e-05,
+          "noPhysicalRoot": 0,
+          "maxTimeMismatch": 7.81657225245776e-06
+        },
+        "byStep": {
+          "1158": 1,
+          "1160": 23,
+          "1161": 2,
+          "1162": 2,
+          "1163": 2,
+          "1164": 2
+        },
+        "impulseWorkJ": -64.41460207401443,
+        "maxError": 0.03498968238439334
+      },
+      "both": {
+        "input1158": "5081a68f5dfdb2aed180d7735640090e170659aaf70d3d2af398829107cfda8c",
+        "input1160": "ddac6518d3a6ca7cb97ca58072254ec988ab3a86b2076751c130cb60b20336d7",
+        "sampleHash": "6555dfabc1dcd0eff977f544494652263c9f679864bafad83b78dece480c9423",
+        "all": {
+          "raw": 32,
+          "instants": 27,
+          "powered": 0,
+          "passive": 32,
+          "onsets": 4,
+          "passiveRepeats100ms": 30,
+          "sustained": 28,
+          "sustainedPassive": 28,
+          "discarded": 6,
+          "induced": 1
+        },
+        "peak": {
+          "start": 9.657222104286577,
+          "raw": 32,
+          "instants": 27,
+          "powered": 0,
+          "passive": 32,
+          "onsets": 4,
+          "passiveRepeats100ms": 30,
+          "sustained": 28,
+          "sustainedPassive": 28,
+          "discarded": 6,
+          "induced": 1
+        },
+        "finite": 72,
+        "unused": 0,
+        "joint": 5,
+        "support": {
+          "swept": 31,
+          "admitted": 1,
+          "open": 0,
+          "sameStepReturns": 20,
+          "sameStepAfterGap": 20,
+          "duplicates": 0,
+          "maxOpen": 0,
+          "maxChordGap": 5.512083511849397e-09,
+          "maxDepthAtEntry": 4.4911448204815185e-05,
+          "noPhysicalRoot": 0,
+          "maxTimeMismatch": 7.81657225245776e-06
+        },
+        "byStep": {
+          "1158": 1,
+          "1160": 23,
+          "1161": 2,
+          "1162": 2,
+          "1163": 2,
+          "1164": 2
+        },
+        "impulseWorkJ": -63.7898185582029,
+        "maxError": 1.784805561117287e-11
+      },
+      "deltaRawByStep": {
+        "1160": 19,
+        "1165": -2
+      }
+    },
+    "r9": {
+      "reference": {
+        "input1158": "cd90cd28b1910d49208813aad14bf016abd7672eb75c48e52f028b0c06aa549d",
+        "input1160": "a2e6279fee33bd9a259bbac45c77bcabd15240fac7dff94cf1bb74499fc31823",
+        "sampleHash": "6449ffcd9cc72a4a72aae393de3f4d1052852723a3044b67772fa07268441263",
+        "all": {
+          "raw": 34,
+          "instants": 19,
+          "powered": 0,
+          "passive": 34,
+          "onsets": 5,
+          "passiveRepeats100ms": 32,
+          "sustained": 29,
+          "sustainedPassive": 29,
+          "discarded": 13,
+          "induced": 1
+        },
+        "peak": {
+          "start": 9.673282559391849,
+          "raw": 27,
+          "instants": 14,
+          "powered": 0,
+          "passive": 27,
+          "onsets": 2,
+          "passiveRepeats100ms": 26,
+          "sustained": 25,
+          "sustainedPassive": 25,
+          "discarded": 13,
+          "induced": 1
+        },
+        "finite": 72,
+        "unused": 0,
+        "joint": 15,
+        "support": {
+          "swept": 33,
+          "admitted": 1,
+          "open": 1,
+          "sameStepReturns": 0,
+          "sameStepAfterGap": 0,
+          "duplicates": 0,
+          "maxOpen": 0.0019540326434092925,
+          "maxChordGap": 3.07739828542819e-05,
+          "maxDepthAtEntry": 4.532704439155766e-05,
+          "noPhysicalRoot": 0,
+          "maxTimeMismatch": 7.044271088306002e-05
+        },
+        "byStep": {
+          "1159": 1,
+          "1160": 3,
+          "1161": 2,
+          "1162": 2,
+          "1163": 2,
+          "1164": 2,
+          "1165": 2,
+          "1166": 2,
+          "1167": 2,
+          "1168": 2,
+          "1169": 2,
+          "1170": 2,
+          "1171": 2,
+          "1172": 2,
+          "1173": 2,
+          "1174": 2,
+          "1176": 1,
+          "1177": 1
+        },
+        "impulseWorkJ": -103.61963684788847,
+        "maxError": 0.5074448838432145
+      },
+      "solver": {
+        "input1158": "cd90cd28b1910d49208813aad14bf016abd7672eb75c48e52f028b0c06aa549d",
+        "input1160": "a2e6279fee33bd9a259bbac45c77bcabd15240fac7dff94cf1bb74499fc31823",
+        "sampleHash": "8664b4bc109718994124accf21b3ebfbd48f1e1443291d70d6e123bdd577579a",
+        "all": {
+          "raw": 35,
+          "instants": 19,
+          "powered": 0,
+          "passive": 35,
+          "onsets": 4,
+          "passiveRepeats100ms": 33,
+          "sustained": 31,
+          "sustainedPassive": 31,
+          "discarded": 13,
+          "induced": 2
+        },
+        "peak": {
+          "start": 9.673282559391849,
+          "raw": 27,
+          "instants": 14,
+          "powered": 0,
+          "passive": 27,
+          "onsets": 2,
+          "passiveRepeats100ms": 26,
+          "sustained": 25,
+          "sustainedPassive": 25,
+          "discarded": 13,
+          "induced": 1
+        },
+        "finite": 72,
+        "unused": 0,
+        "joint": 16,
+        "support": {
+          "swept": 33,
+          "admitted": 2,
+          "open": 2,
+          "sameStepReturns": 0,
+          "sameStepAfterGap": 0,
+          "duplicates": 0,
+          "maxOpen": 0.0019540326434092925,
+          "maxChordGap": 3.225779252943872e-05,
+          "maxDepthAtEntry": 4.532704439155766e-05,
+          "noPhysicalRoot": 0,
+          "maxTimeMismatch": 7.352302771857407e-05
+        },
+        "byStep": {
+          "1159": 1,
+          "1160": 3,
+          "1161": 2,
+          "1162": 2,
+          "1163": 2,
+          "1164": 2,
+          "1165": 2,
+          "1166": 2,
+          "1167": 2,
+          "1168": 2,
+          "1169": 2,
+          "1170": 2,
+          "1171": 2,
+          "1172": 2,
+          "1173": 2,
+          "1174": 2,
+          "1176": 3
+        },
+        "impulseWorkJ": -104.35338187961793,
+        "maxError": 1.9635679516057346e-11
+      },
+      "caller": {
+        "input1158": "cd90cd28b1910d49208813aad14bf016abd7672eb75c48e52f028b0c06aa549d",
+        "input1160": "a2e6279fee33bd9a259bbac45c77bcabd15240fac7dff94cf1bb74499fc31823",
+        "sampleHash": "1ce0348ee1d308cadd213aa77f0695283aca860b11e03213e2cb3d6d6444bb7c",
+        "all": {
+          "raw": 35,
+          "instants": 21,
+          "powered": 0,
+          "passive": 35,
+          "onsets": 4,
+          "passiveRepeats100ms": 33,
+          "sustained": 31,
+          "sustainedPassive": 31,
+          "discarded": 12,
+          "induced": 1
+        },
+        "peak": {
+          "start": 9.673282559391849,
+          "raw": 28,
+          "instants": 16,
+          "powered": 0,
+          "passive": 28,
+          "onsets": 2,
+          "passiveRepeats100ms": 27,
+          "sustained": 26,
+          "sustainedPassive": 26,
+          "discarded": 12,
+          "induced": 1
+        },
+        "finite": 72,
+        "unused": 0,
+        "joint": 14,
+        "support": {
+          "swept": 34,
+          "admitted": 1,
+          "open": 0,
+          "sameStepReturns": 1,
+          "sameStepAfterGap": 1,
+          "duplicates": 0,
+          "maxOpen": 0,
+          "maxChordGap": 2.9103660927176644e-05,
+          "maxDepthAtEntry": 4.532704439155766e-05,
+          "noPhysicalRoot": 0,
+          "maxTimeMismatch": 6.27063766412093e-05
+        },
+        "byStep": {
+          "1159": 1,
+          "1160": 3,
+          "1161": 3,
+          "1162": 2,
+          "1163": 2,
+          "1164": 2,
+          "1165": 2,
+          "1166": 2,
+          "1167": 2,
+          "1168": 2,
+          "1169": 2,
+          "1170": 2,
+          "1171": 2,
+          "1172": 2,
+          "1173": 2,
+          "1174": 2,
+          "1176": 2
+        },
+        "impulseWorkJ": -103.3858524850196,
+        "maxError": 0.28738650020619516
+      },
+      "both": {
+        "input1158": "cd90cd28b1910d49208813aad14bf016abd7672eb75c48e52f028b0c06aa549d",
+        "input1160": "a2e6279fee33bd9a259bbac45c77bcabd15240fac7dff94cf1bb74499fc31823",
+        "sampleHash": "404adecabb649a2dc5fac2b93c5002ca5e0e3c331c9a3534d5f14bfed5bf3eba",
+        "all": {
+          "raw": 35,
+          "instants": 21,
+          "powered": 0,
+          "passive": 35,
+          "onsets": 4,
+          "passiveRepeats100ms": 33,
+          "sustained": 31,
+          "sustainedPassive": 31,
+          "discarded": 12,
+          "induced": 1
+        },
+        "peak": {
+          "start": 9.673282559391849,
+          "raw": 28,
+          "instants": 16,
+          "powered": 0,
+          "passive": 28,
+          "onsets": 2,
+          "passiveRepeats100ms": 27,
+          "sustained": 26,
+          "sustainedPassive": 26,
+          "discarded": 12,
+          "induced": 1
+        },
+        "finite": 72,
+        "unused": 0,
+        "joint": 14,
+        "support": {
+          "swept": 34,
+          "admitted": 1,
+          "open": 0,
+          "sameStepReturns": 1,
+          "sameStepAfterGap": 1,
+          "duplicates": 0,
+          "maxOpen": 0,
+          "maxChordGap": 2.7341161716987195e-05,
+          "maxDepthAtEntry": 4.532704439155766e-05,
+          "noPhysicalRoot": 0,
+          "maxTimeMismatch": 5.8748668024042e-05
+        },
+        "byStep": {
+          "1159": 1,
+          "1160": 3,
+          "1161": 3,
+          "1162": 2,
+          "1163": 2,
+          "1164": 2,
+          "1165": 2,
+          "1166": 2,
+          "1167": 2,
+          "1168": 2,
+          "1169": 2,
+          "1170": 2,
+          "1171": 2,
+          "1172": 2,
+          "1173": 2,
+          "1174": 2,
+          "1176": 2
+        },
+        "impulseWorkJ": -103.20875410257912,
+        "maxError": 2.0695612273734412e-11
+      },
+      "deltaRawByStep": {
+        "1161": 1,
+        "1176": 1,
+        "1177": -1
+      }
+    }
+  },
+  "panels": {
+    "anchors": {
+      "reference": {
+        "num": 23,
+        "raw": 40,
+        "onsets": 34,
+        "sustained": 6,
+        "afterGap": 3,
+        "zero": 6,
+        "open": 4,
+        "repeat": 7,
+        "at24": 0,
+        "summary": {
+          "attempts": 92,
+          "finite": 92,
+          "mirrors": 46,
+          "orders": 46,
+          "symmetryErrors": 0,
+          "cap": 0,
+          "exceptions": 0,
+          "open": 4,
+          "duplicates": 0,
+          "noRoot": 0,
+          "maxFreshGap": 3.225779252943872e-05,
+          "maxRepeatedGap": 0.001967363384519083,
+          "maxTimeError": 7.352302771857407e-05,
+          "maxGroups": 3,
+          "afterGap": 3,
+          "physicalErrors": 11
+        }
+      },
+      "solver": {
+        "num": 23,
+        "raw": 42,
+        "onsets": 35,
+        "sustained": 7,
+        "afterGap": 1,
+        "zero": 2,
+        "open": 7,
+        "repeat": 8,
+        "at24": 0,
+        "summary": {
+          "attempts": 92,
+          "finite": 92,
+          "mirrors": 46,
+          "orders": 46,
+          "symmetryErrors": 0,
+          "cap": 0,
+          "exceptions": 0,
+          "open": 7,
+          "duplicates": 0,
+          "noRoot": 0,
+          "maxFreshGap": 3.225779252943872e-05,
+          "maxRepeatedGap": 0.001967363384519083,
+          "maxTimeError": 7.352302771857407e-05,
+          "maxGroups": 3,
+          "afterGap": 1,
+          "physicalErrors": 0
+        }
+      },
+      "caller": {
+        "num": 23,
+        "raw": 59,
+        "onsets": 34,
+        "sustained": 25,
+        "afterGap": 24,
+        "zero": 3,
+        "open": 0,
+        "repeat": 26,
+        "at24": 0,
+        "summary": {
+          "attempts": 92,
+          "finite": 92,
+          "mirrors": 46,
+          "orders": 46,
+          "symmetryErrors": 0,
+          "cap": 0,
+          "exceptions": 0,
+          "open": 0,
+          "duplicates": 0,
+          "noRoot": 0,
+          "maxFreshGap": 3.225779252943872e-05,
+          "maxRepeatedGap": 5.512083511849397e-09,
+          "maxTimeError": 7.352302771857407e-05,
+          "maxGroups": 22,
+          "afterGap": 24,
+          "physicalErrors": 6
+        }
+      },
+      "both": {
+        "num": 23,
+        "raw": 60,
+        "onsets": 35,
+        "sustained": 25,
+        "afterGap": 24,
+        "zero": 2,
+        "open": 0,
+        "repeat": 26,
+        "at24": 0,
+        "summary": {
+          "attempts": 92,
+          "finite": 92,
+          "mirrors": 46,
+          "orders": 46,
+          "symmetryErrors": 0,
+          "cap": 0,
+          "exceptions": 0,
+          "open": 0,
+          "duplicates": 0,
+          "noRoot": 0,
+          "maxFreshGap": 3.225779252943872e-05,
+          "maxRepeatedGap": 5.512083511849397e-09,
+          "maxTimeError": 7.352302771857407e-05,
+          "maxGroups": 22,
+          "afterGap": 24,
+          "physicalErrors": 0
+        }
+      }
+    },
+    "dev": {
+      "reference": {
+        "num": 160,
+        "raw": 477,
+        "onsets": 357,
+        "sustained": 120,
+        "afterGap": 69,
+        "zero": 69,
+        "open": 88,
+        "repeat": 157,
+        "at24": 0,
+        "summary": {
+          "attempts": 640,
+          "finite": 640,
+          "mirrors": 320,
+          "orders": 320,
+          "symmetryErrors": 0,
+          "cap": 0,
+          "exceptions": 0,
+          "open": 88,
+          "duplicates": 0,
+          "noRoot": 0,
+          "maxFreshGap": 0,
+          "maxRepeatedGap": 0.0019997097688357057,
+          "maxTimeError": 3.4889350448745934e-05,
+          "maxGroups": 3,
+          "afterGap": 69,
+          "physicalErrors": 152
+        },
+        "families": {
+          "early": {
+            "num": 32,
+            "raw": 64,
+            "onsets": 64,
+            "sustained": 0,
+            "afterGap": 0,
+            "zero": 32,
+            "open": 0,
+            "repeat": 0,
+            "at24": 0
+          },
+          "later": {
+            "num": 32,
+            "raw": 96,
+            "onsets": 64,
+            "sustained": 32,
+            "afterGap": 32,
+            "zero": 37,
+            "open": 0,
+            "repeat": 32,
+            "at24": 0
+          },
+          "pin": {
+            "num": 32,
+            "raw": 96,
+            "onsets": 64,
+            "sustained": 32,
+            "afterGap": 0,
+            "zero": 0,
+            "open": 32,
+            "repeat": 32,
+            "at24": 0
+          },
+          "stock1160": {
+            "num": 32,
+            "raw": 128,
+            "onsets": 96,
+            "sustained": 32,
+            "afterGap": 32,
+            "zero": 0,
+            "open": 32,
+            "repeat": 64,
+            "at24": 0
+          },
+          "r91160": {
+            "num": 32,
+            "raw": 93,
+            "onsets": 69,
+            "sustained": 24,
+            "afterGap": 5,
+            "zero": 0,
+            "open": 24,
+            "repeat": 29,
+            "at24": 0
+          }
+        }
+      },
+      "solver": {
+        "num": 160,
+        "raw": 509,
+        "onsets": 357,
+        "sustained": 152,
+        "afterGap": 37,
+        "zero": 0,
+        "open": 152,
+        "repeat": 189,
+        "at24": 0,
+        "summary": {
+          "attempts": 640,
+          "finite": 640,
+          "mirrors": 320,
+          "orders": 320,
+          "symmetryErrors": 0,
+          "cap": 0,
+          "exceptions": 0,
+          "open": 152,
+          "duplicates": 0,
+          "noRoot": 0,
+          "maxFreshGap": 0,
+          "maxRepeatedGap": 0.0019997097688357057,
+          "maxTimeError": 8.223100024023582e-06,
+          "maxGroups": 3,
+          "afterGap": 37,
+          "physicalErrors": 0
+        },
+        "families": {
+          "early": {
+            "num": 32,
+            "raw": 96,
+            "onsets": 64,
+            "sustained": 32,
+            "afterGap": 0,
+            "zero": 0,
+            "open": 32,
+            "repeat": 32,
+            "at24": 0
+          },
+          "later": {
+            "num": 32,
+            "raw": 96,
+            "onsets": 64,
+            "sustained": 32,
+            "afterGap": 0,
+            "zero": 0,
+            "open": 32,
+            "repeat": 32,
+            "at24": 0
+          },
+          "pin": {
+            "num": 32,
+            "raw": 96,
+            "onsets": 64,
+            "sustained": 32,
+            "afterGap": 0,
+            "zero": 0,
+            "open": 32,
+            "repeat": 32,
+            "at24": 0
+          },
+          "stock1160": {
+            "num": 32,
+            "raw": 128,
+            "onsets": 96,
+            "sustained": 32,
+            "afterGap": 32,
+            "zero": 0,
+            "open": 32,
+            "repeat": 64,
+            "at24": 0
+          },
+          "r91160": {
+            "num": 32,
+            "raw": 93,
+            "onsets": 69,
+            "sustained": 24,
+            "afterGap": 5,
+            "zero": 0,
+            "open": 24,
+            "repeat": 29,
+            "at24": 0
+          }
+        }
+      },
+      "caller": {
+        "num": 160,
+        "raw": 1522,
+        "onsets": 357,
+        "sustained": 1165,
+        "afterGap": 1138,
+        "zero": 0,
+        "open": 0,
+        "repeat": 1202,
+        "at24": 7,
+        "summary": {
+          "attempts": 640,
+          "finite": 640,
+          "mirrors": 320,
+          "orders": 320,
+          "symmetryErrors": 0,
+          "cap": 0,
+          "exceptions": 0,
+          "open": 0,
+          "duplicates": 0,
+          "noRoot": 0,
+          "maxFreshGap": 1.1369764438273755e-07,
+          "maxRepeatedGap": 1.1369764438273755e-07,
+          "maxTimeError": 3.4902607714211906e-05,
+          "maxGroups": 24,
+          "afterGap": 1138,
+          "physicalErrors": 64
+        },
+        "families": {
+          "early": {
+            "num": 32,
+            "raw": 64,
+            "onsets": 64,
+            "sustained": 0,
+            "afterGap": 0,
+            "zero": 0,
+            "open": 0,
+            "repeat": 0,
+            "at24": 0
+          },
+          "later": {
+            "num": 32,
+            "raw": 96,
+            "onsets": 64,
+            "sustained": 32,
+            "afterGap": 32,
+            "zero": 0,
+            "open": 0,
+            "repeat": 32,
+            "at24": 0
+          },
+          "pin": {
+            "num": 32,
+            "raw": 526,
+            "onsets": 64,
+            "sustained": 462,
+            "afterGap": 430,
+            "zero": 0,
+            "open": 0,
+            "repeat": 462,
+            "at24": 0
+          },
+          "stock1160": {
+            "num": 32,
+            "raw": 752,
+            "onsets": 96,
+            "sustained": 656,
+            "afterGap": 656,
+            "zero": 0,
+            "open": 0,
+            "repeat": 688,
+            "at24": 7
+          },
+          "r91160": {
+            "num": 32,
+            "raw": 84,
+            "onsets": 69,
+            "sustained": 15,
+            "afterGap": 20,
+            "zero": 0,
+            "open": 0,
+            "repeat": 20,
+            "at24": 0
+          }
+        }
+      },
+      "both": {
+        "num": 160,
+        "raw": 1522,
+        "onsets": 357,
+        "sustained": 1165,
+        "afterGap": 1138,
+        "zero": 0,
+        "open": 0,
+        "repeat": 1202,
+        "at24": 7,
+        "summary": {
+          "attempts": 640,
+          "finite": 640,
+          "mirrors": 320,
+          "orders": 320,
+          "symmetryErrors": 0,
+          "cap": 0,
+          "exceptions": 0,
+          "open": 0,
+          "duplicates": 0,
+          "noRoot": 0,
+          "maxFreshGap": 1.1369764438273755e-07,
+          "maxRepeatedGap": 1.1369764438273755e-07,
+          "maxTimeError": 3.4902607714211906e-05,
+          "maxGroups": 24,
+          "afterGap": 1138,
+          "physicalErrors": 0
+        },
+        "families": {
+          "early": {
+            "num": 32,
+            "raw": 64,
+            "onsets": 64,
+            "sustained": 0,
+            "afterGap": 0,
+            "zero": 0,
+            "open": 0,
+            "repeat": 0,
+            "at24": 0
+          },
+          "later": {
+            "num": 32,
+            "raw": 96,
+            "onsets": 64,
+            "sustained": 32,
+            "afterGap": 32,
+            "zero": 0,
+            "open": 0,
+            "repeat": 32,
+            "at24": 0
+          },
+          "pin": {
+            "num": 32,
+            "raw": 526,
+            "onsets": 64,
+            "sustained": 462,
+            "afterGap": 430,
+            "zero": 0,
+            "open": 0,
+            "repeat": 462,
+            "at24": 0
+          },
+          "stock1160": {
+            "num": 32,
+            "raw": 752,
+            "onsets": 96,
+            "sustained": 656,
+            "afterGap": 656,
+            "zero": 0,
+            "open": 0,
+            "repeat": 688,
+            "at24": 7
+          },
+          "r91160": {
+            "num": 32,
+            "raw": 84,
+            "onsets": 69,
+            "sustained": 15,
+            "afterGap": 20,
+            "zero": 0,
+            "open": 0,
+            "repeat": 20,
+            "at24": 0
+          }
+        }
+      }
+    },
+    "fresh": {
+      "reference": {
+        "num": 160,
+        "raw": 476,
+        "onsets": 359,
+        "sustained": 117,
+        "afterGap": 71,
+        "zero": 73,
+        "open": 85,
+        "repeat": 156,
+        "at24": 0,
+        "summary": {
+          "attempts": 640,
+          "finite": 640,
+          "mirrors": 320,
+          "orders": 320,
+          "symmetryErrors": 0,
+          "cap": 0,
+          "exceptions": 0,
+          "open": 85,
+          "duplicates": 0,
+          "noRoot": 0,
+          "maxFreshGap": 0,
+          "maxRepeatedGap": 0.00198126720305411,
+          "maxTimeError": 3.670491523601697e-05,
+          "maxGroups": 3,
+          "afterGap": 71,
+          "physicalErrors": 149
+        },
+        "families": {
+          "early": {
+            "num": 32,
+            "raw": 64,
+            "onsets": 64,
+            "sustained": 0,
+            "afterGap": 0,
+            "zero": 32,
+            "open": 0,
+            "repeat": 0,
+            "at24": 0
+          },
+          "later": {
+            "num": 32,
+            "raw": 96,
+            "onsets": 64,
+            "sustained": 32,
+            "afterGap": 32,
+            "zero": 41,
+            "open": 0,
+            "repeat": 32,
+            "at24": 0
+          },
+          "pin": {
+            "num": 32,
+            "raw": 96,
+            "onsets": 64,
+            "sustained": 32,
+            "afterGap": 0,
+            "zero": 0,
+            "open": 32,
+            "repeat": 32,
+            "at24": 0
+          },
+          "stock1160": {
+            "num": 32,
+            "raw": 128,
+            "onsets": 96,
+            "sustained": 32,
+            "afterGap": 32,
+            "zero": 0,
+            "open": 32,
+            "repeat": 64,
+            "at24": 0
+          },
+          "r91160": {
+            "num": 32,
+            "raw": 92,
+            "onsets": 71,
+            "sustained": 21,
+            "afterGap": 7,
+            "zero": 0,
+            "open": 21,
+            "repeat": 28,
+            "at24": 0
+          }
+        }
+      },
+      "solver": {
+        "num": 160,
+        "raw": 508,
+        "onsets": 359,
+        "sustained": 149,
+        "afterGap": 39,
+        "zero": 0,
+        "open": 149,
+        "repeat": 188,
+        "at24": 0,
+        "summary": {
+          "attempts": 640,
+          "finite": 640,
+          "mirrors": 320,
+          "orders": 320,
+          "symmetryErrors": 0,
+          "cap": 0,
+          "exceptions": 0,
+          "open": 149,
+          "duplicates": 0,
+          "noRoot": 0,
+          "maxFreshGap": 0,
+          "maxRepeatedGap": 0.00198126720305411,
+          "maxTimeError": 8.25466272297154e-06,
+          "maxGroups": 3,
+          "afterGap": 39,
+          "physicalErrors": 0
+        },
+        "families": {
+          "early": {
+            "num": 32,
+            "raw": 96,
+            "onsets": 64,
+            "sustained": 32,
+            "afterGap": 0,
+            "zero": 0,
+            "open": 32,
+            "repeat": 32,
+            "at24": 0
+          },
+          "later": {
+            "num": 32,
+            "raw": 96,
+            "onsets": 64,
+            "sustained": 32,
+            "afterGap": 0,
+            "zero": 0,
+            "open": 32,
+            "repeat": 32,
+            "at24": 0
+          },
+          "pin": {
+            "num": 32,
+            "raw": 96,
+            "onsets": 64,
+            "sustained": 32,
+            "afterGap": 0,
+            "zero": 0,
+            "open": 32,
+            "repeat": 32,
+            "at24": 0
+          },
+          "stock1160": {
+            "num": 32,
+            "raw": 128,
+            "onsets": 96,
+            "sustained": 32,
+            "afterGap": 32,
+            "zero": 0,
+            "open": 32,
+            "repeat": 64,
+            "at24": 0
+          },
+          "r91160": {
+            "num": 32,
+            "raw": 92,
+            "onsets": 71,
+            "sustained": 21,
+            "afterGap": 7,
+            "zero": 0,
+            "open": 21,
+            "repeat": 28,
+            "at24": 0
+          }
+        }
+      },
+      "caller": {
+        "num": 160,
+        "raw": 1532,
+        "onsets": 359,
+        "sustained": 1173,
+        "afterGap": 1148,
+        "zero": 0,
+        "open": 0,
+        "repeat": 1212,
+        "at24": 12,
+        "summary": {
+          "attempts": 640,
+          "finite": 640,
+          "mirrors": 320,
+          "orders": 320,
+          "symmetryErrors": 0,
+          "cap": 0,
+          "exceptions": 0,
+          "open": 0,
+          "duplicates": 0,
+          "noRoot": 0,
+          "maxFreshGap": 2.2210842576253498e-07,
+          "maxRepeatedGap": 2.2210842576253498e-07,
+          "maxTimeError": 3.671965355406259e-05,
+          "maxGroups": 24,
+          "afterGap": 1148,
+          "physicalErrors": 64
+        },
+        "families": {
+          "early": {
+            "num": 32,
+            "raw": 64,
+            "onsets": 64,
+            "sustained": 0,
+            "afterGap": 0,
+            "zero": 0,
+            "open": 0,
+            "repeat": 0,
+            "at24": 0
+          },
+          "later": {
+            "num": 32,
+            "raw": 96,
+            "onsets": 64,
+            "sustained": 32,
+            "afterGap": 32,
+            "zero": 0,
+            "open": 0,
+            "repeat": 32,
+            "at24": 0
+          },
+          "pin": {
+            "num": 32,
+            "raw": 519,
+            "onsets": 64,
+            "sustained": 455,
+            "afterGap": 423,
+            "zero": 0,
+            "open": 0,
+            "repeat": 455,
+            "at24": 0
+          },
+          "stock1160": {
+            "num": 32,
+            "raw": 763,
+            "onsets": 96,
+            "sustained": 667,
+            "afterGap": 667,
+            "zero": 0,
+            "open": 0,
+            "repeat": 699,
+            "at24": 12
+          },
+          "r91160": {
+            "num": 32,
+            "raw": 90,
+            "onsets": 71,
+            "sustained": 19,
+            "afterGap": 26,
+            "zero": 0,
+            "open": 0,
+            "repeat": 26,
+            "at24": 0
+          }
+        }
+      },
+      "both": {
+        "num": 160,
+        "raw": 1532,
+        "onsets": 359,
+        "sustained": 1173,
+        "afterGap": 1148,
+        "zero": 0,
+        "open": 0,
+        "repeat": 1212,
+        "at24": 12,
+        "summary": {
+          "attempts": 640,
+          "finite": 640,
+          "mirrors": 320,
+          "orders": 320,
+          "symmetryErrors": 0,
+          "cap": 0,
+          "exceptions": 0,
+          "open": 0,
+          "duplicates": 0,
+          "noRoot": 0,
+          "maxFreshGap": 2.2210842576253498e-07,
+          "maxRepeatedGap": 2.2210842576253498e-07,
+          "maxTimeError": 3.671965355406259e-05,
+          "maxGroups": 24,
+          "afterGap": 1148,
+          "physicalErrors": 0
+        },
+        "families": {
+          "early": {
+            "num": 32,
+            "raw": 64,
+            "onsets": 64,
+            "sustained": 0,
+            "afterGap": 0,
+            "zero": 0,
+            "open": 0,
+            "repeat": 0,
+            "at24": 0
+          },
+          "later": {
+            "num": 32,
+            "raw": 96,
+            "onsets": 64,
+            "sustained": 32,
+            "afterGap": 32,
+            "zero": 0,
+            "open": 0,
+            "repeat": 32,
+            "at24": 0
+          },
+          "pin": {
+            "num": 32,
+            "raw": 519,
+            "onsets": 64,
+            "sustained": 455,
+            "afterGap": 423,
+            "zero": 0,
+            "open": 0,
+            "repeat": 455,
+            "at24": 0
+          },
+          "stock1160": {
+            "num": 32,
+            "raw": 763,
+            "onsets": 96,
+            "sustained": 667,
+            "afterGap": 667,
+            "zero": 0,
+            "open": 0,
+            "repeat": 699,
+            "at24": 12
+          },
+          "r91160": {
+            "num": 32,
+            "raw": 90,
+            "onsets": 71,
+            "sustained": 19,
+            "afterGap": 26,
+            "zero": 0,
+            "open": 0,
+            "repeat": 26,
+            "at24": 0
+          }
+        }
+      }
+    }
+  },
+  "pressure": {
+    "ceiling": {
+      "reference": {
+        "attempted": 120,
+        "guard": 0,
+        "maxGroups": 5,
+        "at24IncludingFailed": 0,
+        "noRoot": 0,
+        "openCases": 108,
+        "completedRaw": 473
+      },
+      "solver": {
+        "attempted": 120,
+        "guard": 0,
+        "maxGroups": 5,
+        "at24IncludingFailed": 0,
+        "noRoot": 0,
+        "openCases": 108,
+        "completedRaw": 448
+      },
+      "caller": {
+        "attempted": 120,
+        "guard": 0,
+        "maxGroups": 21,
+        "at24IncludingFailed": 0,
+        "noRoot": 0,
+        "openCases": 0,
+        "completedRaw": 1849
+      },
+      "both": {
+        "attempted": 120,
+        "guard": 0,
+        "maxGroups": 21,
+        "at24IncludingFailed": 0,
+        "noRoot": 0,
+        "openCases": 0,
+        "completedRaw": 1843
+      }
+    },
+    "oblique": {
+      "reference": {
+        "attempted": 128,
+        "guard": 0,
+        "maxGroups": 4,
+        "at24IncludingFailed": 0,
+        "noRoot": 0,
+        "openCases": 128,
+        "completedRaw": 464
+      },
+      "solver": {
+        "attempted": 128,
+        "guard": 0,
+        "maxGroups": 4,
+        "at24IncludingFailed": 0,
+        "noRoot": 0,
+        "openCases": 128,
+        "completedRaw": 464
+      },
+      "caller": {
+        "attempted": 128,
+        "guard": 0,
+        "maxGroups": 24,
+        "at24IncludingFailed": 21,
+        "noRoot": 0,
+        "openCases": 0,
+        "completedRaw": 2831
+      },
+      "both": {
+        "attempted": 128,
+        "guard": 0,
+        "maxGroups": 24,
+        "at24IncludingFailed": 21,
+        "noRoot": 0,
+        "openCases": 0,
+        "completedRaw": 2831
+      }
+    },
+    "pressure": {
+      "reference": {
+        "attempted": 120,
+        "guard": 0,
+        "maxGroups": 7,
+        "at24IncludingFailed": 0,
+        "noRoot": 0,
+        "openCases": 82,
+        "completedRaw": 616
+      },
+      "solver": {
+        "attempted": 120,
+        "guard": 0,
+        "maxGroups": 7,
+        "at24IncludingFailed": 0,
+        "noRoot": 0,
+        "openCases": 82,
+        "completedRaw": 601
+      },
+      "caller": {
+        "attempted": 120,
+        "guard": 41,
+        "maxGroups": 24,
+        "at24IncludingFailed": 54,
+        "noRoot": 0,
+        "openCases": 0,
+        "completedRaw": 698
+      },
+      "both": {
+        "attempted": 120,
+        "guard": 41,
+        "maxGroups": 24,
+        "at24IncludingFailed": 54,
+        "noRoot": 0,
+        "openCases": 0,
+        "completedRaw": 698
+      }
+    },
+    "limit": {
+      "reference": {
+        "attempted": 32,
+        "guard": 0,
+        "maxGroups": 3,
+        "at24IncludingFailed": 0,
+        "noRoot": 0,
+        "openCases": 32,
+        "completedRaw": 127
+      },
+      "solver": {
+        "attempted": 32,
+        "guard": 0,
+        "maxGroups": 3,
+        "at24IncludingFailed": 0,
+        "noRoot": 0,
+        "openCases": 32,
+        "completedRaw": 127
+      },
+      "caller": {
+        "attempted": 32,
+        "guard": 0,
+        "maxGroups": 24,
+        "at24IncludingFailed": 9,
+        "noRoot": 2,
+        "openCases": 0,
+        "completedRaw": 739
+      },
+      "both": {
+        "attempted": 32,
+        "guard": 0,
+        "maxGroups": 24,
+        "at24IncludingFailed": 9,
+        "noRoot": 2,
+        "openCases": 0,
+        "completedRaw": 740
+      }
+    }
+  },
+  "guardWitness": {
+    "reference": {
+      "two": {
+        "style": "two",
+        "variant": "reference",
+        "input": "d15dc9f2480d189db2f4d40368065f18b9be9adad540f0749d151409b3cf6c7d",
+        "completed": 4,
+        "firstJoint": 4,
+        "raw": 5,
+        "finishedAt": 0.005465753148711649,
+        "minNextGap": null,
+        "exactMirrors": 4,
+        "officialResult": "53c0d3336888c10d62712463ce8d2d0b31b4a73d4486e2caab76d44c4e183f2f"
+      },
+      "third": {
+        "style": "third",
+        "variant": "reference",
+        "input": "010ef756a05a5de04f5986d1abc00b49ec67cd75535d9e28fc8e6572918c824b",
+        "completed": 4,
+        "firstJoint": 3,
+        "raw": 6,
+        "finishedAt": 0.00667999057457729,
+        "minNextGap": null,
+        "exactMirrors": 4,
+        "officialResult": "bf91082041500bb1a84c525198ee1d0116a9dcae795c17b2d55f3cbc719f91dd"
+      }
+    },
+    "solver": {
+      "two": {
+        "style": "two",
+        "variant": "solver",
+        "input": "d15dc9f2480d189db2f4d40368065f18b9be9adad540f0749d151409b3cf6c7d",
+        "completed": 4,
+        "firstJoint": 4,
+        "raw": 5,
+        "finishedAt": 0.005465753148711649,
+        "minNextGap": null,
+        "exactMirrors": 4,
+        "officialResult": "749cd63b08f8a7fb72a836a1ea75f4157d0b5681bae33e81ea0e701bdc743cb4"
+      },
+      "third": {
+        "style": "third",
+        "variant": "solver",
+        "input": "010ef756a05a5de04f5986d1abc00b49ec67cd75535d9e28fc8e6572918c824b",
+        "completed": 4,
+        "firstJoint": 3,
+        "raw": 6,
+        "finishedAt": 0.0066750101657524355,
+        "minNextGap": null,
+        "exactMirrors": 4,
+        "officialResult": "62229d8d4bfb947c6ff0cf53751ff6afe89d11800f27f46e0926ba46596ee2ca"
+      }
+    },
+    "caller": {
+      "two": {
+        "style": "two",
+        "variant": "caller",
+        "input": "d15dc9f2480d189db2f4d40368065f18b9be9adad540f0749d151409b3cf6c7d",
+        "completed": 24,
+        "firstJoint": null,
+        "error": "Boot contact did not converge within the physics step",
+        "raw": 24,
+        "finishedAt": 0.0073300837166390435,
+        "attemptTime": 0.00733534721295136,
+        "remaining": 0.0009979861203819726,
+        "upcoming": [
+          "A"
+        ],
+        "minNextGap": -7.71305241897835e-12,
+        "exactMirrors": 4
+      },
+      "third": {
+        "style": "third",
+        "variant": "caller",
+        "input": "010ef756a05a5de04f5986d1abc00b49ec67cd75535d9e28fc8e6572918c824b",
+        "completed": 24,
+        "firstJoint": 24,
+        "error": "Boot contact did not converge within the physics step",
+        "raw": 25,
+        "finishedAt": 0.005865480958250945,
+        "attemptTime": 0.006674056519154204,
+        "remaining": 0.001659276814179129,
+        "upcoming": [
+          "C"
+        ],
+        "minNextGap": -2.6881947667867223e-08,
+        "exactMirrors": 4
+      }
+    },
+    "both": {
+      "two": {
+        "style": "two",
+        "variant": "both",
+        "input": "d15dc9f2480d189db2f4d40368065f18b9be9adad540f0749d151409b3cf6c7d",
+        "completed": 24,
+        "firstJoint": null,
+        "error": "Boot contact did not converge within the physics step",
+        "raw": 24,
+        "finishedAt": 0.0073300837166390435,
+        "attemptTime": 0.00733534721295136,
+        "remaining": 0.0009979861203819726,
+        "upcoming": [
+          "A"
+        ],
+        "minNextGap": -7.71305241897835e-12,
+        "exactMirrors": 4
+      },
+      "third": {
+        "style": "third",
+        "variant": "both",
+        "input": "010ef756a05a5de04f5986d1abc00b49ec67cd75535d9e28fc8e6572918c824b",
+        "completed": 24,
+        "firstJoint": 24,
+        "error": "Boot contact did not converge within the physics step",
+        "raw": 25,
+        "finishedAt": 0.005865480958250945,
+        "attemptTime": 0.006674056607325466,
+        "remaining": 0.001659276726007867,
+        "upcoming": [
+          "C"
+        ],
+        "minNextGap": -9.231393427455714e-12,
+        "exactMirrors": 4
+      }
+    }
+  }
+}

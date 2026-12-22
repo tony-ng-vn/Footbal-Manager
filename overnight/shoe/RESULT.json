@@ -1,0 +1,912 @@
+{
+  "decision": "Retain for near first-contact comparison only. Require body and pitch ordering before any integration.",
+  "scope": "Incoming pass on committed motion only. Nested and matched cohorts must not be summed.",
+  "hashes": {
+    "shoe.patch": "bded6b8b030a0d5597ca3491b8685976b35fac7e15131a49fa5af9b06e51078c",
+    "shoe-increment.patch": "c9bde4371c626f519eaa732ade96c7a2bf2b2778b0a35a36ca0c9e8e3bc8e2ca",
+    "freeze.json": "ac753db2b9eff6bef73e1767e78cd28c9f86954a640649ef7bf2c5aab3b88d4b",
+    "reserve-seal.json": "2775de32ec2dd8fbf27118be23e07c8da538dcdfdf8c5440b37d1ea4acad8716",
+    "final/benchmark.json": "2163ca26e3de9b76f06594280ac51e682dee0231679223eb36938c5a2376696c",
+    "totals.json": "9c3a7b03b420fac27bb2d944d24e1a6cdc0a7d3ff78f5c87b8f94ca038e12b0f",
+    "feedback.json": "da9187d9a21f3947b9d5777eae0e1c946eeec74b9933d2f70dad5a3733701008",
+    "events.csv": "4cc9010d1d5978db862fa561cbfb6347ad9276737b8b49e3c9c243a909eebfa9",
+    "misses.csv": "3a04a2cc124de17bf3704ca71b26c008cbcdc27f9c66812174cbb016376a77a5",
+    "exceptions.csv": "2a90ea2e1394f30b7f1bbadba5a35e9798da1ac9741ad014433add8b23c34017",
+    "mechanisms.csv": "940619c092dc22efbe490bd8a6014ce985f0d25508499400ff901bb5bbd63984",
+    "motion-recheck.json": "926f17dfc6ce8d6534008d3c09ae8e2b04331f8d95e3aaf932a64d6262e2b279",
+    "clear-recheck.json": "686edeee92ca6feeb3bb1fd4d15821227dfc3c3021cc12a646d38090d4f5de2e"
+  },
+  "live": [
+    {
+      "key": "original",
+      "ordered": "same first boot",
+      "first": "away-8/Left",
+      "sphereS": 0.6914761041946862,
+      "surfaceS": 0.6926733962453878,
+      "candidateS": 0.6926734827807032,
+      "originalMm": 11.344709778003406,
+      "candidateMm": -0.0008091908870050402,
+      "oldNormalDeg": 16.19467095782903,
+      "newNormalDeg": 0.00015208678101476234,
+      "decision": "go"
+    },
+    {
+      "key": "half",
+      "ordered": "same first boot",
+      "first": "home-8/Right",
+      "sphereS": 0.7777850844389204,
+      "surfaceS": 0.7770892880320377,
+      "candidateS": 0.7770892900327145,
+      "originalMm": -6.002584034872832,
+      "candidateMm": -1.752841269353489e-05,
+      "oldNormalDeg": 5.6737619766869845,
+      "newNormalDeg": 1.9766288961818032e-05,
+      "decision": "decline"
+    }
+  ],
+  "cohorts": {
+    "historical": {
+      "n": 256,
+      "decided": 256,
+      "excluded": {},
+      "hit": 218,
+      "clear": 38,
+      "paired": 214,
+      "old": {
+        "same": 214,
+        "clear": 38,
+        "wrong": 2,
+        "miss": 2
+      },
+      "new": {
+        "same": 218,
+        "clear": 38
+      },
+      "oldWithin2": 12,
+      "newWithin2": 218,
+      "gains": [
+        "9868800-Right-fixed",
+        "9868800-Left-fixed",
+        "9868824-Right-fixed",
+        "9868824-Left-fixed"
+      ],
+      "losses": [],
+      "gainDraws": 2,
+      "regions": {
+        "forefoot": 218
+      },
+      "air": 0,
+      "insideKeys": 0,
+      "insideMissed": 0,
+      "negativeVerticalExitOnGround": 37,
+      "postBodyPredictions": 0,
+      "matchedErrors": {
+        "absMm": {
+          "oldMedian": 7.694401049232219,
+          "newMedian": 0.0014775282294876568,
+          "oldP90": 14.279389417772611,
+          "newP90": 0.005536984023860048,
+          "newMax": 0.18675875754256555,
+          "better": 214,
+          "worse": 0
+        },
+        "timeMs": {
+          "oldMedian": 0.989211300128634,
+          "newMedian": 0.00015068239400672923,
+          "oldP90": 1.4584985956761498,
+          "newP90": 0.0005592719432678807,
+          "newMax": 0.015531682100555777,
+          "better": 214,
+          "worse": 0
+        },
+        "normalDeg": {
+          "oldMedian": 12.757259006960759,
+          "newMedian": 0.00024869060221392714,
+          "oldP90": 17.492170112396703,
+          "newP90": 0.0009830835905938107,
+          "newMax": 0.21811555355175868,
+          "better": 214,
+          "worse": 0
+        },
+        "closingMps": {
+          "oldMedian": 0.5322925688004592,
+          "newMedian": 3.2832759821133095e-05,
+          "oldP90": 1.5532701840930527,
+          "newP90": 0.00016470875766039233,
+          "newMax": 0.00773674677619951,
+          "better": 214,
+          "worse": 0
+        },
+        "exitDeg": {
+          "oldMedian": 11.786659118021982,
+          "newMedian": 0.0003009000193524639,
+          "oldP90": 16.04866275218637,
+          "newP90": 0.0007823794662694436,
+          "newMax": 0.18340548809361426,
+          "better": 214,
+          "worse": 0
+        },
+        "materialMps": {
+          "oldMedian": 0.6789868715338744,
+          "newMedian": 3.339849965935925e-05,
+          "oldP90": 1.5257878890831493,
+          "newP90": 0.00012176512913201857,
+          "newMax": 0.002861846377159768,
+          "better": 214,
+          "worse": 0
+        }
+      },
+      "largestAbsoluteGapMm": 0.18675875754256555
+    },
+    "credit": {
+      "n": 44,
+      "decided": 44,
+      "excluded": {},
+      "hit": 44,
+      "clear": 0,
+      "paired": 44,
+      "old": {
+        "same": 44
+      },
+      "new": {
+        "same": 44
+      },
+      "oldWithin2": 4,
+      "newWithin2": 44,
+      "gains": [],
+      "losses": [],
+      "gainDraws": 0,
+      "regions": {
+        "forefoot": 44
+      },
+      "air": 0,
+      "insideKeys": 0,
+      "insideMissed": 0,
+      "negativeVerticalExitOnGround": 0,
+      "postBodyPredictions": 0,
+      "matchedErrors": {
+        "absMm": {
+          "oldMedian": 8.431967584264267,
+          "newMedian": 0.0033872232788542678,
+          "oldP90": 16.18502648971694,
+          "newP90": 0.004880461941872416,
+          "newMax": 0.005631496196867314,
+          "better": 44,
+          "worse": 0
+        },
+        "timeMs": {
+          "oldMedian": 0.9070964530336623,
+          "newMedian": 0.00034202344528777573,
+          "oldP90": 1.6336863299585724,
+          "newP90": 0.0005559960252199403,
+          "newMax": 0.0005924555507297313,
+          "better": 44,
+          "worse": 0
+        },
+        "normalDeg": {
+          "oldMedian": 14.71329318169683,
+          "newMedian": 0.0005290993955945269,
+          "oldP90": 17.51879199033247,
+          "newP90": 0.0009334077331512701,
+          "newMax": 0.0012996625241249937,
+          "better": 44,
+          "worse": 0
+        },
+        "closingMps": {
+          "oldMedian": 0.8950932468143424,
+          "newMedian": 0.0001055193891028594,
+          "oldP90": 1.9266168528916372,
+          "newP90": 0.0001933021067852536,
+          "newMax": 0.00020797041519138304,
+          "better": 44,
+          "worse": 0
+        },
+        "exitDeg": {
+          "oldMedian": 13.686498640457906,
+          "newMedian": 0.00043743299189073727,
+          "oldP90": 16.106123211998764,
+          "newP90": 0.0007603953166912268,
+          "newMax": 0.001053855527068061,
+          "better": 44,
+          "worse": 0
+        },
+        "materialMps": {
+          "oldMedian": 0.7952987738902786,
+          "newMedian": 3.2848706737244744e-05,
+          "oldP90": 1.5084213163853009,
+          "newP90": 7.564825984018907e-05,
+          "newMax": 0.00024666434901446333,
+          "better": 44,
+          "worse": 0
+        }
+      },
+      "largestAbsoluteGapMm": 0.005631496196867314
+    },
+    "fresh": {
+      "n": 200,
+      "decided": 183,
+      "excluded": {
+        "earlier non-boot surface": 7,
+        "limb envelope": 7,
+        "root conflict": 2,
+        "surface or material velocity tolerance": 1
+      },
+      "hit": 125,
+      "clear": 58,
+      "paired": 125,
+      "old": {
+        "clear": 58,
+        "same": 125
+      },
+      "new": {
+        "clear": 58,
+        "same": 125
+      },
+      "oldWithin2": 21,
+      "newWithin2": 125,
+      "gains": [],
+      "losses": [],
+      "gainDraws": 0,
+      "regions": {
+        "forefoot": 122,
+        "middle": 3
+      },
+      "air": 31,
+      "insideKeys": 1,
+      "insideMissed": 0,
+      "negativeVerticalExitOnGround": 22,
+      "postBodyPredictions": 6,
+      "matchedErrors": {
+        "absMm": {
+          "oldMedian": 7.351581724605177,
+          "newMedian": 0.000423574202587651,
+          "oldP90": 16.08385343929864,
+          "newP90": 0.006046842900275804,
+          "newMax": 0.052815231970093635,
+          "better": 125,
+          "worse": 0
+        },
+        "timeMs": {
+          "oldMedian": 1.0708573297520951,
+          "newMedian": 7.48366266734024e-05,
+          "oldP90": 4.322711508959132,
+          "newP90": 0.0006093383412730807,
+          "newMax": 0.005036850375450541,
+          "better": 125,
+          "worse": 0
+        },
+        "normalDeg": {
+          "oldMedian": 8.879096497329328,
+          "newMedian": 0.0002181888669555603,
+          "oldP90": 16.155975423331483,
+          "newP90": 0.001627200291553153,
+          "newMax": 0.3004084104310965,
+          "better": 125,
+          "worse": 0
+        },
+        "closingMps": {
+          "oldMedian": 0.32886747927676563,
+          "newMedian": 2.7241816765943838e-05,
+          "oldP90": 1.356140706055198,
+          "newP90": 0.00020767630289668718,
+          "newMax": 0.015877933238208186,
+          "better": 125,
+          "worse": 0
+        },
+        "exitDeg": {
+          "oldMedian": 10.595462062506286,
+          "newMedian": 0.0003157208306862858,
+          "oldP90": 17.17553384817764,
+          "newP90": 0.0016670131958226387,
+          "newMax": 0.3268515927766723,
+          "better": 125,
+          "worse": 0
+        },
+        "materialMps": {
+          "oldMedian": 0.32342488181232176,
+          "newMedian": 2.350374671703528e-05,
+          "oldP90": 1.0256516374347142,
+          "newP90": 7.976042172088205e-05,
+          "newMax": 0.03532260944780463,
+          "better": 125,
+          "worse": 0
+        }
+      },
+      "largestAbsoluteGapMm": 0.052815231970093635
+    },
+    "transfer": {
+      "n": 100,
+      "decided": 79,
+      "excluded": {
+        "earlier non-boot surface": 21
+      },
+      "hit": 35,
+      "clear": 44,
+      "paired": 35,
+      "old": {
+        "same": 35,
+        "clear": 44
+      },
+      "new": {
+        "same": 35,
+        "clear": 44
+      },
+      "oldWithin2": 6,
+      "newWithin2": 35,
+      "gains": [],
+      "losses": [],
+      "gainDraws": 0,
+      "regions": {
+        "forefoot": 18,
+        "heel": 8,
+        "middle": 9
+      },
+      "air": 20,
+      "insideKeys": 0,
+      "insideMissed": 0,
+      "negativeVerticalExitOnGround": 2,
+      "postBodyPredictions": 9,
+      "matchedErrors": {
+        "absMm": {
+          "oldMedian": 5.855347056106671,
+          "newMedian": 9.78767220882748e-05,
+          "oldP90": 19.019072458859096,
+          "newP90": 0.0008978775913187631,
+          "newMax": 0.007512758041783307,
+          "better": 35,
+          "worse": 0
+        },
+        "timeMs": {
+          "oldMedian": 1.4638067051672143,
+          "newMedian": 2.7542951974712793e-05,
+          "oldP90": 5.522886445706554,
+          "newP90": 0.0002926529730773453,
+          "newMax": 0.0015262751706379696,
+          "better": 35,
+          "worse": 0
+        },
+        "normalDeg": {
+          "oldMedian": 13.128940432917554,
+          "newMedian": 0.00011299525677708404,
+          "oldP90": 26.008901048632627,
+          "newP90": 0.0009104809553753714,
+          "newMax": 0.001240808952601653,
+          "better": 35,
+          "worse": 0
+        },
+        "closingMps": {
+          "oldMedian": 0.52581467740535,
+          "newMedian": 9.396288211505066e-06,
+          "oldP90": 2.500074599323304,
+          "newP90": 8.597996429635659e-05,
+          "newMax": 0.0006651868948255313,
+          "better": 35,
+          "worse": 0
+        },
+        "exitDeg": {
+          "oldMedian": 13.909965020517099,
+          "newMedian": 0.00021552669772424712,
+          "oldP90": 38.47512460277842,
+          "newP90": 0.001052418385807437,
+          "newMax": 0.018001283490177693,
+          "better": 35,
+          "worse": 0
+        },
+        "materialMps": {
+          "oldMedian": 0.00971812154089349,
+          "newMedian": 1.998155251492232e-06,
+          "oldP90": 0.4863884407990146,
+          "newP90": 3.114557625822419e-05,
+          "newMax": 0.0019823553541009763,
+          "better": 34,
+          "worse": 1
+        }
+      },
+      "largestAbsoluteGapMm": 0.007512758041783307
+    },
+    "held-primary": {
+      "n": 300,
+      "decided": 262,
+      "excluded": {
+        "earlier non-boot surface": 28,
+        "limb envelope": 7,
+        "root conflict": 2,
+        "surface or material velocity tolerance": 1
+      },
+      "hit": 160,
+      "clear": 102,
+      "paired": 160,
+      "old": {
+        "clear": 102,
+        "same": 160
+      },
+      "new": {
+        "clear": 102,
+        "same": 160
+      },
+      "oldWithin2": 27,
+      "newWithin2": 160,
+      "gains": [],
+      "losses": [],
+      "gainDraws": 0,
+      "regions": {
+        "forefoot": 140,
+        "middle": 12,
+        "heel": 8
+      },
+      "air": 51,
+      "insideKeys": 1,
+      "insideMissed": 0,
+      "negativeVerticalExitOnGround": 24,
+      "postBodyPredictions": 15,
+      "matchedErrors": {
+        "absMm": {
+          "oldMedian": 6.975371993679827,
+          "newMedian": 0.00026457103882715494,
+          "oldP90": 18.648975602984873,
+          "newP90": 0.005366356441344199,
+          "newMax": 0.052815231970093635,
+          "better": 160,
+          "worse": 0
+        },
+        "timeMs": {
+          "oldMedian": 1.084117226945569,
+          "newMedian": 6.500122107233608e-05,
+          "oldP90": 4.418101547600938,
+          "newP90": 0.000536467894129977,
+          "newMax": 0.005036850375450541,
+          "better": 160,
+          "worse": 0
+        },
+        "normalDeg": {
+          "oldMedian": 9.632315656713939,
+          "newMedian": 0.0001905543532174154,
+          "oldP90": 17.934673212607667,
+          "newP90": 0.001205843142373585,
+          "newMax": 0.3004084104310965,
+          "better": 160,
+          "worse": 0
+        },
+        "closingMps": {
+          "oldMedian": 0.3490273277314426,
+          "newMedian": 1.6417515074529376e-05,
+          "oldP90": 1.5625988632760595,
+          "newP90": 0.0001593546711404769,
+          "newMax": 0.015877933238208186,
+          "better": 160,
+          "worse": 0
+        },
+        "exitDeg": {
+          "oldMedian": 11.031177219483105,
+          "newMedian": 0.00029873294656302155,
+          "oldP90": 22.241771924643068,
+          "newP90": 0.0015551000056149905,
+          "newMax": 0.3268515927766723,
+          "better": 160,
+          "worse": 0
+        },
+        "materialMps": {
+          "oldMedian": 0.24323407221335938,
+          "newMedian": 1.736545349158679e-05,
+          "oldP90": 0.8389658239892315,
+          "newP90": 7.922289470909604e-05,
+          "newMax": 0.03532260944780463,
+          "better": 159,
+          "worse": 1
+        }
+      },
+      "largestAbsoluteGapMm": 0.052815231970093635
+    },
+    "middle": {
+      "n": 100,
+      "decided": 79,
+      "excluded": {
+        "earlier non-boot surface": 21
+      },
+      "hit": 35,
+      "clear": 44,
+      "paired": 35,
+      "old": {
+        "same": 35,
+        "clear": 44
+      },
+      "new": {
+        "same": 35,
+        "clear": 44
+      },
+      "oldWithin2": 7,
+      "newWithin2": 32,
+      "gains": [],
+      "losses": [],
+      "gainDraws": 0,
+      "regions": {
+        "forefoot": 18,
+        "heel": 8,
+        "middle": 9
+      },
+      "air": 20,
+      "insideKeys": 0,
+      "insideMissed": 0,
+      "negativeVerticalExitOnGround": 2,
+      "postBodyPredictions": 9,
+      "matchedErrors": {
+        "absMm": {
+          "oldMedian": 5.0025422150798,
+          "newMedian": 0.39209530603526166,
+          "oldP90": 19.235617836138026,
+          "newP90": 1.749952073643063,
+          "newMax": 3.4525288308376867,
+          "better": 32,
+          "worse": 3
+        },
+        "timeMs": {
+          "oldMedian": 1.3131740717250984,
+          "newMedian": 0.07235354463624999,
+          "oldP90": 5.305672298652387,
+          "newP90": 0.2994668040284256,
+          "newMax": 0.6929689012938334,
+          "better": 32,
+          "worse": 3
+        },
+        "normalDeg": {
+          "oldMedian": 13.15557159572977,
+          "newMedian": 2.52862998770563,
+          "oldP90": 25.96831012659986,
+          "newP90": 5.7744539876618814,
+          "newMax": 13.011129052657283,
+          "better": 30,
+          "worse": 5
+        },
+        "closingMps": {
+          "oldMedian": 0.5377162866039846,
+          "newMedian": 0.14498919547463807,
+          "oldP90": 2.6537513954090586,
+          "newP90": 0.4237638338068062,
+          "newMax": 0.7932220207157936,
+          "better": 25,
+          "worse": 10
+        },
+        "exitDeg": {
+          "oldMedian": 17.080856500351885,
+          "newMedian": 3.3487143875556935,
+          "oldP90": 36.461068295741924,
+          "newP90": 8.70208437439576,
+          "newMax": 16.338106201718123,
+          "better": 29,
+          "worse": 6
+        },
+        "materialMps": {
+          "oldMedian": 0.010505713523698727,
+          "newMedian": 0.0001547532390310264,
+          "oldP90": 0.47453359809014467,
+          "newP90": 0.02165094364468085,
+          "newMax": 0.09475117747788,
+          "better": 34,
+          "worse": 1
+        }
+      },
+      "largestAbsoluteGapMm": 3.4525288308376867
+    },
+    "reserve": {
+      "n": 300,
+      "decided": 297,
+      "excluded": {
+        "earlier non-boot surface": 3
+      },
+      "hit": 164,
+      "clear": 133,
+      "paired": 159,
+      "old": {
+        "clear": 130,
+        "same": 159,
+        "false": 3,
+        "miss": 4,
+        "wrong": 1
+      },
+      "new": {
+        "clear": 133,
+        "same": 164
+      },
+      "oldWithin2": 41,
+      "newWithin2": 164,
+      "gains": [
+        "9881916-Right-fixed",
+        "9881942-Right-fixed-behind",
+        "9881952-Left-fixed",
+        "9881956-Left-fixed",
+        "9881961-Right-fixed-oblique",
+        "9881971-Left-fixed",
+        "9881973-Right-fixed-behind",
+        "9881995-Left-stride-behind"
+      ],
+      "losses": [],
+      "gainDraws": 8,
+      "regions": {
+        "forefoot": 80,
+        "middle": 19,
+        "heel": 65
+      },
+      "air": 5,
+      "insideKeys": 5,
+      "insideMissed": 2,
+      "negativeVerticalExitOnGround": 16,
+      "postBodyPredictions": 1,
+      "matchedErrors": {
+        "absMm": {
+          "oldMedian": 4.864749712043939,
+          "newMedian": 0.0004211565952233487,
+          "oldP90": 13.792240461942914,
+          "newP90": 0.004131327434880877,
+          "newMax": 0.05065690104776033,
+          "better": 159,
+          "worse": 0
+        },
+        "timeMs": {
+          "oldMedian": 0.5207833379886131,
+          "newMedian": 4.6086464922101555e-05,
+          "oldP90": 1.5578657675095402,
+          "newP90": 0.00037323346775419713,
+          "newMax": 0.03159603574021119,
+          "better": 159,
+          "worse": 0
+        },
+        "normalDeg": {
+          "oldMedian": 8.950101053842268,
+          "newMedian": 0.00012324541229023889,
+          "oldP90": 18.63894919264889,
+          "newP90": 0.0022178910925484074,
+          "newMax": 0.24428531008942495,
+          "better": 159,
+          "worse": 0
+        },
+        "closingMps": {
+          "oldMedian": 0.7238762835550556,
+          "newMedian": 1.3935470629888869e-05,
+          "oldP90": 2.6958105675478006,
+          "newP90": 0.00035213031411842667,
+          "newMax": 0.054308744329025105,
+          "better": 159,
+          "worse": 0
+        },
+        "exitDeg": {
+          "oldMedian": 11.120917847039728,
+          "newMedian": 0.00016995886505284243,
+          "oldP90": 28.91956824348044,
+          "newP90": 0.0035944783179468172,
+          "newMax": 1.9216242098048233,
+          "better": 159,
+          "worse": 0
+        },
+        "materialMps": {
+          "oldMedian": 0.40736545773054944,
+          "newMedian": 1.7061684873903935e-05,
+          "oldP90": 1.1486626321686944,
+          "newP90": 6.993587604148492e-05,
+          "newMax": 0.002440433274581417,
+          "better": 159,
+          "worse": 0
+        }
+      },
+      "largestAbsoluteGapMm": 0.05065690104776033
+    },
+    "material": {
+      "n": 332,
+      "decided": 330,
+      "excluded": {
+        "limb envelope": 1,
+        "earlier non-boot surface": 1
+      },
+      "hit": 246,
+      "clear": 84,
+      "paired": 232,
+      "old": {
+        "same": 232,
+        "clear": 77,
+        "false": 7,
+        "miss": 14
+      },
+      "new": {
+        "same": 246,
+        "clear": 84
+      },
+      "oldWithin2": 71,
+      "newWithin2": 246,
+      "gains": [
+        "9881098-Right-grid",
+        "9881099-Right-grid",
+        "9881129-Right-rear",
+        "9881175-Right-stagger",
+        "9881176-Right-stagger",
+        "9881177-Right-stagger",
+        "9881178-Right-stagger",
+        "9881179-Right-stagger",
+        "9881190-Right-stagger",
+        "9881191-Right-stagger",
+        "9881192-Right-stagger",
+        "9881193-Right-stagger",
+        "9881194-Right-stagger",
+        "9881195-Right-stagger",
+        "9881196-Right-stagger",
+        "9881197-Right-stagger",
+        "9881198-Right-stagger",
+        "9881199-Right-stagger",
+        "9881249-Right-across",
+        "9881256-Right-across",
+        "9881270-Right-across"
+      ],
+      "losses": [],
+      "gainDraws": 21,
+      "regions": {
+        "forefoot": 183,
+        "middle": 23,
+        "heel": 40
+      },
+      "air": 1,
+      "insideKeys": 15,
+      "insideMissed": 5,
+      "negativeVerticalExitOnGround": 23,
+      "postBodyPredictions": 0,
+      "matchedErrors": {
+        "absMm": {
+          "oldMedian": 4.066129350153034,
+          "newMedian": 0.000845027718236746,
+          "oldP90": 12.242849057041095,
+          "newP90": 0.004940176451952163,
+          "newMax": 0.14625541246317264,
+          "better": 232,
+          "worse": 0
+        },
+        "timeMs": {
+          "oldMedian": 0.3924847791016255,
+          "newMedian": 8.64952058865498e-05,
+          "oldP90": 1.7008504939621687,
+          "newP90": 0.0005250783378096813,
+          "newMax": 0.016315565624785977,
+          "better": 232,
+          "worse": 0
+        },
+        "normalDeg": {
+          "oldMedian": 10.098028091862137,
+          "newMedian": 0.00019666467917541346,
+          "oldP90": 15.387129769777966,
+          "newP90": 0.001634361133070841,
+          "newMax": 0.18979550219976002,
+          "better": 232,
+          "worse": 0
+        },
+        "closingMps": {
+          "oldMedian": 0.9362191385653662,
+          "newMedian": 2.8219224821768307e-05,
+          "oldP90": 2.7691824162288166,
+          "newP90": 0.0003432047477008206,
+          "newMax": 0.05998580177581658,
+          "better": 232,
+          "worse": 0
+        },
+        "exitDeg": {
+          "oldMedian": 13.310124728970024,
+          "newMedian": 0.0002522081181541376,
+          "oldP90": 23.078427760590255,
+          "newP90": 0.0029627574650772405,
+          "newMax": 0.28346469347317954,
+          "better": 232,
+          "worse": 0
+        },
+        "materialMps": {
+          "oldMedian": 0.5366819052355686,
+          "newMedian": 2.749213091814625e-05,
+          "oldP90": 1.5030600097724796,
+          "newP90": 6.591858673038185e-05,
+          "newMax": 0.004492914410106888,
+          "better": 232,
+          "worse": 0
+        }
+      },
+      "largestAbsoluteGapMm": 0.14625541246317264
+    }
+  },
+  "historicalAdditionalChecks": [
+    {
+      "group": "validation",
+      "n": 128,
+      "repeated": 128,
+      "unaccelerated": 128,
+      "nonNested": 82,
+      "failures": [],
+      "timeUs": 1.6545875780593633e-05,
+      "normalDeg": 1.7075472925031877e-06,
+      "materialMps": 9.631201061741808e-10,
+      "closingMps": 8.806615880985191e-09
+    },
+    {
+      "group": "broad",
+      "n": 128,
+      "repeated": 128,
+      "unaccelerated": 128,
+      "nonNested": 105,
+      "failures": [],
+      "timeUs": 0.00013895318229373288,
+      "normalDeg": 1.4787793334710982e-06,
+      "materialMps": 2.5955063588672785e-09,
+      "closingMps": 9.377343079819411e-08
+    }
+  ],
+  "movementRecheck": {
+    "n": 100,
+    "failures": [],
+    "unaccelerated": 100,
+    "near": {
+      "maxTimeUs": 1.2125800363804728e-05,
+      "maxNormalDeg": 1.2074182697257333e-06,
+      "maxMaterialMps": 2.397390986169281e-10,
+      "maxClosingMps": 3.3096405616106495e-09,
+      "missedBand": 7,
+      "closestPositiveMm": 0.4856112635143184,
+      "overTwo": []
+    },
+    "middle": {
+      "maxTimeUs": 6.942191266290365e-05,
+      "maxNormalDeg": 1.4787793334710982e-06,
+      "maxMaterialMps": 4.3710334527905717e-10,
+      "maxClosingMps": 1.0923056015244015e-08,
+      "missedBand": 7,
+      "closestPositiveMm": 0.4856112635143184,
+      "overTwo": [
+        "9881812-walk-0",
+        "9881851-side-right-2",
+        "9881873-sprint-2"
+      ]
+    }
+  },
+  "clearDuelRecheck": {
+    "available": 58,
+    "checked": 58,
+    "actors": 116,
+    "nearActors": 10,
+    "minPositiveMm": 6.519072987475435,
+    "maxChangeMm": 0.0005208766499507078,
+    "guard": false,
+    "failures": []
+  },
+  "missLedger": {
+    "actorRows": 108,
+    "cases": 108,
+    "result": {
+      "other actor first": 98,
+      "this actor first": 4,
+      "no incoming hit": 6
+    }
+  },
+  "freshPairs": {
+    "decidedArmsPerDraw": {
+      "2": 89,
+      "0": 6,
+      "1": 5
+    }
+  },
+  "msPerSimulatedPlayerSecond": {
+    "moving": {
+      "old": 0.0174525,
+      "eighth": 1.83764,
+      "boxed": 0.5498000000000001
+    },
+    "wide": {
+      "old": 0.017796875,
+      "eighth": 0.00940625,
+      "boxed": 0.009453125
+    },
+    "two": {
+      "old": 0.012083333333333333,
+      "eighth": 0.31387755102040815,
+      "boxed": 0.14793002915451894
+    },
+    "sparse22": {
+      "old": 0.0122949604743083,
+      "eighth": 0.01973320158102767,
+      "boxed": 0.017450592885375493
+    }
+  },
+  "packedBytes": 41920,
+  "offlineReaderCpuMs": 100.359,
+  "offlineInputs": 10
+}

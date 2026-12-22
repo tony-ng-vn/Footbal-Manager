@@ -1,0 +1,204 @@
+diff --git a/research/phase1/stance/core.test.mjs b/research/phase1/stance/core.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6dc163fc330ee5d04d56e61729fcbeef8e191da2
+--- /dev/null
++++ b/research/phase1/stance/core.test.mjs
+@@ -0,0 +1,91 @@
++// This file and stride.mjs are sufficient on the original viewer with the
++// protected placement method. None of the comparison scripts are required.
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { Quaternion,Vector3 } from 'three'
++import { sides } from '../../../src/body/rig.ts'
++import { movement,motion } from '../feet/feet.mjs'
++import { surfaceGap } from '../skinned/audit.mjs'
++import { bootIndices,marker,modelForAudit,vertex } from '../skinned/mesh.mjs'
++import { recording } from '../skinned/recording.mjs'
++import { centre, eventStep, player, point, samePlant } from '../skinned/replay.mjs'
++import { ordinaryFrames,stridePlayer } from './stride.mjs'
++
++const {data} = recording(process.env.FEET+'/traces.json.gz')
++const run = data.sides
++test('the ordinary mix is exact even when the overlay discarded every gait weight',()=>{
++  for (const r of Object.values(run)) {
++    const stride = movement(r.cases.reference.input,'stride')
++    const restored = ordinaryFrames(r.frames,motion.Right)
++    for (const [k,f] of restored.entries()) assert.deepEqual(f.weights,stride[k].weights)
++    const cut = r.frames.findIndex(f=>f.weights.Kick===1)
++    assert.throws(()=>ordinaryFrames(r.frames.slice(cut),motion.Right),/initial ordinary gait/)
++  }
++})
++
++for (const [side,r] of Object.entries(run)) {
++  const i = 1-sides.indexOf(side), support = sides[i]
++  test(side+' keeps the original root and striking leg while the support rolls',()=>{
++    const a = modelForAudit(), b = modelForAudit(), before = player(a,motion.Right)
++    const pose = stridePlayer(b,motion.Right), hit = r.cases.reference.hits[0]
++    const anchor = r.frames[hit.k].boots[i].plant
++    const ids = bootIndices(b.mesh,support)
++    let oldWorst = 0, newWorst = 0, held = 0
++    const saved = JSON.stringify(r)
++    for (const k of [eventStep(hit),...r.frames.keys()]) {
++      before(r,k)
++      const f = pose(r.frames,side,k)
++      for (const name of ['Hips','Head',...['UpLeg','Leg','Foot','ToeBase'].map(n=>side+n)])
++        assert.deepEqual(a.joints[name].matrixWorld.elements,b.joints[name].matrixWorld.elements)
++      if (!Number.isInteger(k) || !samePlant(f.boots[i].plant,anchor)) continue
++      held++
++      const floor = Math.min(...ids.map(j=>vertex(b.mesh,j).y))
++      assert.ok(floor>=-.0001 && floor<=.003)
++      for (const part of ['toe','heel']) {
++        const target = point(f.boots[i][part])
++        oldWorst = Math.max(oldWorst,marker(a,support,part).distanceTo(target))
++        newWorst = Math.max(newWorst,marker(b,support,part).distanceTo(target))
++      }
++    }
++    assert.equal(held,32)
++    assert.ok(oldWorst>.075 && newWorst<.002)
++    assert.equal(JSON.stringify(r),saved)
++  })
++
++  test(side+' preserves the strike and honest wrong-foot separation',()=>{
++    const model = modelForAudit(), baseline = modelForAudit()
++    const pose = stridePlayer(model,motion.Right), before = player(baseline,motion.Right)
++    for (const [name,c] of Object.entries(r.cases)) for (const h of c.hits) {
++      const step = eventStep(h), ball = centre(h.incident.position)
++      before(r,step)
++      const f = pose(r.frames,side,step)
++      const gap = m=>surfaceGap(m.mesh,bootIndices(m.mesh,h.side),ball).gapMm
++      if (name==='otherLane') {
++        assert.equal(h.side,support)
++        assert.ok(gap(baseline)<-10 && gap(model)>10)
++        assert.ok(marker(model,support,h.part).distanceTo(point(f.boots[i][h.part]))<.001)
++      } else assert.equal(gap(model),gap(baseline))
++    }
++    const miss = r.cases.wide
++    assert.equal(miss.hits.length,0)
++    const h = r.cases.reference.hits[0]
++    pose(r.frames,side,h.k)
++    for (const s of sides)
++      assert.ok(surfaceGap(model.mesh,bootIndices(model.mesh,s),centre(miss.balls[h.k].position)).gapMm>800)
++  })
++
++  test(side+' applies one plant yaw and does not need a ball or a contact record',()=>{
++    const model = modelForAudit(), pose = stridePlayer(model,motion.Right)
++    const k = r.cases.reference.hits[0].k
++    const read = frames=>{
++      pose(frames,side,k)
++      return model.joints[support+'Foot'].getWorldQuaternion(new Quaternion()).normalize()
++    }
++    const base = read(r.frames), synthetic = structuredClone(r.frames)
++    const turn = .25
++    synthetic[k].boots[i].yaw += turn
++    const expected = new Quaternion().setFromAxisAngle(new Vector3(0,1,0),-turn).multiply(base)
++    assert.ok(expected.angleTo(read(synthetic))<1e-6)
++    assert.ok(base.angleTo(read(r.frames))<1e-6)
++  })
++}
+diff --git a/research/phase1/stance/stride.mjs b/research/phase1/stance/stride.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0a7cf9fa6992944848da232f6897f4e1dcccea84
+--- /dev/null
++++ b/research/phase1/stance/stride.mjs
+@@ -0,0 +1,79 @@
++// Playback only. One straight runner whose opposite boot retained the ordinary
++// gait under a Kick overlay. No delivery, observations or outcome inputs.
++import { Quaternion } from 'three'
++import { Animator, makeClips } from '../../../src/body/animation.ts'
++import { soleHeight } from '../../../src/body/boots.ts'
++import { leftFooted } from '../../../src/body/contacts.ts'
++import { gait } from '../../../src/body/controller.ts'
++import { sides } from '../../../src/body/rig.ts'
++import { frameAt } from '../skinned/replay.mjs'
++
++const input = f=>({ y:0, vy:0, facing:0, turnRate:0, acceleration:0, speed:f.vx, ...f })
++const world = joint=>joint.getWorldQuaternion(new Quaternion()).normalize()
++
++export function sample(frames,step,motion) {
++  const f = frameAt(frames,step,motion.tracks.Idle.duration)
++  if (Number.isInteger(step) || frames[0].y===undefined) return input(f)
++  const a = frames[Math.floor(step)], b = frames[Math.ceil(step)]
++  if (a.facing!==b.facing) throw Error('Only straight recorded lanes are supported')
++  return input({ ...f, y:a.y+(b.y-a.y)*(step%1), vy:b.vy, speed:b.speed, facing:a.facing })
++}
++
++// The overlay loses the ordinary mix completely at full weight. Restore the
++// original filter from recorded self speeds. Discard its computed clocks.
++export function ordinaryFrames(frames,motion) {
++  if (frames[0].weights.Kick) throw Error('An initial ordinary gait sample is required')
++  const weights = { ...frames[0].weights }
++  return frames.map((f,k)=>{
++    if (k) gait(motion,{ ...input(f), weights, kick:-1 },false)
++    return { ...f, weights:{ ...weights }, kick:-1 }
++  })
++}
++
++export class SeparateTrack extends Animator {
++  placeLeg(side,target,yaw,swing,guard) {
++    const t = this.track
++    if (!t || t.side!==side) return super.placeLeg(side,target,yaw,swing,guard)
++    const foot = this.joints[side+'Foot'], toe = this.joints[side+'ToeBase']
++    foot.quaternion.copy(world(foot.parent).invert().multiply(t.rotation))
++    toe.quaternion.copy(t.toe)
++    foot.updateMatrixWorld(true)
++    target.y = foot.matrixWorld.elements[13] + t.boot.clearance - soleHeight(side,foot,toe)
++    // The ordinary world rotation already includes the recorded plant yaw.
++    // Keep the recorded horizontal ankle, fixed pelvis, knee plane and lengths.
++    super.placeLeg(side,target,0,swing,guard)
++  }
++}
++
++export function between(key,step) {
++  if (Number.isInteger(step)) return key(step)
++  const a = key(Math.floor(step)), b = key(Math.ceil(step))
++  return { rotation:a.rotation.clone().slerp(b.rotation,step%1), toe:a.toe.clone().slerp(b.toe,step%1) }
++}
++
++// Read only the two ordinary rotations at each needed 120 Hz endpoint.
++// Use the same animator, with no override, then its usual mixed pose once.
++// A seek depends only on fixed keys. Rendering never advances the gait.
++export function stridePlayer(model,motion) {
++  const actor = new SeparateTrack(model,makeClips(motion),makeClips(leftFooted(motion),['Kick'])[0])
++  const cache = new WeakMap()
++  return (frames,swingSide,step)=>{
++    if (!sides.includes(swingSide)) throw Error('A recorded anatomical swing side is required')
++    const f = sample(frames,step,motion), i = swingSide==='Left' ? 1 : 0, side = sides[i]
++    actor.track = undefined
++    if (f.weights.Kick>0) {
++      if (!cache.has(frames)) cache.set(frames,{ordinary:ordinaryFrames(frames,motion),keys:[[],[]]})
++      const {ordinary,keys} = cache.get(frames)
++      function key(k) {
++        if (!keys[i][k]) {
++          actor.pose(input(ordinary[k]))
++          keys[i][k] = { rotation:world(actor.joints[side+'Foot']), toe:actor.joints[side+'ToeBase'].quaternion.clone() }
++        }
++        return keys[i][k]
++      }
++      actor.track = { side, boot:f.boots[i], ...between(key,step) }
++    }
++    actor.pose(f,undefined,swingSide==='Left')
++    return f
++  }
++}
+diff --git a/src/body/animation.ts b/src/body/animation.ts
+index 7c3210c3ed75dd546ec0c71717903f69e2d83e22..352f6681ac1362573339d64736f6fed60b353e94 100644
+--- a/src/body/animation.ts
++++ b/src/body/animation.ts
+@@ -268,10 +268,16 @@ export class Animator {
+       const kick = (i===0)===left ? Math.min(3*drive,MathUtils.smoothstep(clearance,0,.025)) : 0
+       const load = p.support?.[i]?.weight ?? 0
+       const release = MathUtils.smoothstep(load,0,.35)*MathUtils.smoothstep(clearance,.004,.032)
+-      reach(this.joints,side,targets[i],yaw,Math.max(kick,release),guard)
++      this.placeLeg(side,targets[i],yaw,Math.max(kick,release),guard)
+     }
+   }
+ 
++  // An independent limb track can supply its orientation here, after the
++  // common pelvis has been placed and before the sole two-link solve.
++  protected placeLeg(side: Side, target: Vector3, yaw: number, swing: number, guard: number) {
++    reach(this.joints,side,target,yaw,swing,guard)
++  }
++
+   dispose() {
+     this.mixer.stopAllAction()
+     this.mixer.uncacheRoot(this.mesh)

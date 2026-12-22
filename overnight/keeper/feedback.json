@@ -1,0 +1,358 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "The final carry may have put a previously safe ball on target. Check the actual paths and flag any ambiguity in event credit.",
+    "change": "At each selected contact in a separate copy, admit no subsequent boots and let the existing stepBall finish the current fraction, then use the ordinary ground, frame and crossing rules. Keep the no-intervention match as control.",
+    "source": "node --single-threaded research/phase1/keeper/incident.mjs and ledger.mjs under run.sh. See incident.json, ledger.json and prefix.json.",
+    "inputs": "Joint 2203 at 3150.20 through 3157.00. First two reservations left too little time and a third expired in the queue. The admitted 18.68 CPU second prefix reproduced 5846 events, 3087 full path rows and 24 coach changes. Static ledger check covers only three archived files.",
+    "measured": {
+      "matchingDecisionSamples": 137,
+      "physicalSteps": 816,
+      "independentlyMatchedImpulses": 26,
+      "keeperBodyCorrections": 0,
+      "frameHits": 0,
+      "withoutLaterBoots": {
+        "shotGoal": 3154.188675730411,
+        "afterFirstBlockGoal": 3154.698159959991,
+        "afterPriorCarryGoal": 3156.8035998608193,
+        "beforeFinalStrikeGoal": 3156.8035998622136,
+        "afterFinalStrikeGoal": 3156.821084693066,
+        "afterLastTouchGoal": 3156.484448448459
+      },
+      "goal": {
+        "x": 52.61,
+        "y": 3.049566662525414,
+        "postMargin": 0.5004333374745861
+      },
+      "otherRecords": "Three of four last-opposite-strike flags ended with the conceding team touching last. In 2204/001 Home 9 touched after Away 1's pass."
+    },
+    "feedback": "The final strike barely changed x speed. The next passive touch raised x speed from 0.4334 to 0.7321 m/s and brought the crossing forward by 0.337 s on the isolated path. All selected isolated paths scored. These paths exclude further intervention and cannot stand in for a live alternative.",
+    "decision": "Reject the inference that a chase event or a carry label establishes a second kick or the start of the danger. Keep the real goal.",
+    "next": "At 63119 suppress only the swing request for that decision. Compare unmodified belief, first different ball state and the live exit. Separately relabel only the reason as a negative control."
+  },
+  {
+    "round": 2,
+    "hypothesis": "If the last powered swing was necessary to concede, withdrawing its final request should break the live chain.",
+    "change": "At 63119 only, set requested swing to zero just after the brain returns its intent. Keep the selected action, facing, target, ball, world and memory. In a separate negative control edit only the displayed reason.",
+    "source": "node --single-threaded research/phase1/keeper/requests.mjs under run.sh. See requests.json.",
+    "inputs": "Independent restores from tick 63004. Identical private state and players through the 63119 decision. End tick 63140.",
+    "measured": {
+      "baselineTime": 3156.484448448459,
+      "noPowerTime": 3156.3847560870186,
+      "leadSeconds": 0.0996923614404,
+      "firstDifferentBallStep": 378718,
+      "firstDifferentBodyStep": 378720,
+      "passiveContacts": [
+        3155.991666666667,
+        3156
+      ],
+      "changedLabelOnly": "All physical steps and all events identical."
+    },
+    "feedback": "Withdrawing the last command let the prepared speed fall to zero. Two passive contacts still occurred and Away scored earlier. The first recorded strike therefore was not required for the outcome. The chase used zero requested swing but the contact marker moved at 2.833 m/s along +x.",
+    "decision": "Do not suppress the strike or treat a zero command as a stationary boot. The last live touch deserves an independent turn test.",
+    "next": "At 63120 hold just the requested facing at the body's current angle for one decision. Separately request the current body position as target for one decision and leave the turn untouched. Keep the strike identical in both trials."
+  },
+  {
+    "round": 3,
+    "hypothesis": "The follow-up turn can sweep an unpowered boot into the ball. Merely asking to stop moving may not remove that contact.",
+    "change": "In separate live restorations at 63120 set only facing to the current torso angle, or only target to the current position, for 50 ms. All players remain active.",
+    "source": "node --single-threaded research/phase1/keeper/turn.mjs under run.sh. See turn.json.",
+    "inputs": "Both arms match every step through 378719, all 25 prior impulses, and the private decision at 63120. Only the outgoing motor field is intercepted.",
+    "measured": {
+      "normalBodyVx": 0.5124658917310052,
+      "normalBootVx": 2.8328893325084437,
+      "relativeVx": 2.3204234407771196,
+      "ankleOrPostShift": 0,
+      "turnInStepDegrees": -2.8647889756539535,
+      "holdFacing": {
+        "bootVx": 0.5124658917313241,
+        "nextContact": 3156.744676104427,
+        "goal": 3156.797001773938
+      },
+      "brakeOnly": {
+        "bootVx": 2.8485083024270352,
+        "nextContact": 3156.000961343743,
+        "goal": 3156.4849381231
+      }
+    },
+    "feedback": "Removing the turn kept initial translation identical and removed the immediate contact. A later touch and the goal still occurred. Braking alone retained the immediate contact within 0.003 ms. The boot marker rotates with the body in this model.",
+    "decision": "The follow-up turn caused the rapid second contact in this comparison. It was not necessary for the goal. Do not infer anatomical ankle motion from a single simulated boot.",
+    "next": "At the final aim choice 63114, omit the current Away 9 sighting while keeping memory, then separately omit the one private Away 9 track for the decision. Repeat the one-track omission at 63120. Test whether pressure changes the ranking, turn or ball, with the opponent still physical."
+  },
+  {
+    "round": 4,
+    "hypothesis": "Pressure could affect the choice at 3155.70 or the chase after contact, even without a body collision.",
+    "change": "Keep Away 9 physically active. In separate branches skip one fresh observation at tick 63114, omit that single rival from that decision's private list, or omit him at tick 63120 only.",
+    "source": "node --single-threaded research/phase1/keeper/pressure.mjs under run.sh. See pressure.json.",
+    "inputs": "Home 1 saw Away 9 at 2.61038 m from the ball and 2.68835 m from self when choosing the final aim. Verify the rest of the belief is unchanged. Live through 3157.",
+    "measured": {
+      "seen": {
+        "pressure": 0.12987235305487577,
+        "utility": 0.6572035538183215,
+        "aim": [
+          51.7,
+          3.8028535248307223
+        ],
+        "request": 2.7,
+        "exit": 3156.484448448459
+      },
+      "missOne": {
+        "memorySeconds": 0.05,
+        "pressure": 0.08709283291023333,
+        "sameSteps": true
+      },
+      "omitTrackAtChoice": {
+        "pressure": 0,
+        "aim": [
+          47.687311259255544,
+          1.1592948280493254
+        ],
+        "plan": 4,
+        "request": 0,
+        "firstChangedBody": 378684,
+        "firstChangedBall": 378718,
+        "laterContacts": 0,
+        "exit": 3156.8035998608193
+      },
+      "omitAtChase": {
+        "sameSteps": true
+      }
+    },
+    "feedback": "One missed sight retained a useful rival memory and did not change any physical step. Removing the entire track for one choice changed the aim and lost both late contacts, but the earlier ball rolled in. Removing the track during the follow-up did nothing.",
+    "decision": "Pressure affected which carry was attempted, without proving that pressure caused the goal. The matched live branch gives a better control for the film than the isolated projection.",
+    "next": "Repeat the same omission at all three earlier post-shot choice ticks (63081, 63093, 63101), one at a time. Check the ball's untouched paths after each prior impulse and measure its speed recovery after the low-speed contact at 3154.15."
+  },
+  {
+    "round": 5,
+    "hypothesis": "Moving the same private omission earlier may expose when the ball's path was still alterable. A slow event speed may also conceal continued spin.",
+    "change": "Three isolated replays, each with Away 9 removed from the keeper's decision only at one earlier choice. For path attribution, roll forward from every recorded contact independently with no further boots. Measure actual free motion from 3154.15 until the next carry.",
+    "source": "node --single-threaded research/phase1/keeper/earlier.mjs under run.sh. See earlier.json. A first load refused to run with 7/8 hooks and was corrected as logged in queue.md.",
+    "inputs": "Same 2203 snapshot. All three earlier post-shot choices at 63081, 63093, 63101. The player, sight lines and other observed values remain present. No isolated projection exceeds about two seconds.",
+    "measured": {
+      "at63081": {
+        "planned": "different carry",
+        "nextImpulses": 29,
+        "ballAt3157": [
+          47.48657,
+          -2.14197
+        ],
+        "exit": null
+      },
+      "at63093": {
+        "planned": "pass to Home 5",
+        "executed": "carry strike at 3155.292873",
+        "ballAt3157": [
+          52.12713,
+          4.57612
+        ],
+        "exit": null
+      },
+      "at63101": {
+        "planned": "longer carry",
+        "nextImpulses": 0,
+        "goal": 3156.089114252277
+      },
+      "isolatedGoalsFromShotThroughCrossing": 24,
+      "after3154_15": {
+        "speed": 0.35315965819797784,
+        "slip": 4.855452787907739,
+        "withoutAnotherBootSpeed": 2.140728515713138,
+        "at": 3154.516666666667,
+        "kineticJoules": [
+          3.6849725306979657,
+          1.6421641928238806
+        ]
+      }
+    },
+    "feedback": "At 3154.65 the change produced a pass plan, yet a later carry was executed. Both early branches had no exit by 3157. At 3155.05 the same change lost all later contacts and conceded earlier. Neither memory removal nor avoiding a goal is itself an improvement. Every recorded state immediately after the shot or a later impulse still sent the isolated ball into goal.",
+    "decision": "Inspect the early mismatch between the slowing private forecast and a spinning ball regaining speed on the turf. Confirm what a lost sighting alone does before attributing the other branches to visibility.",
+    "next": "Measure the unchanged private roll and the live no-boot path at the actual decisions. Test one missed rival sample at each earlier choice, one missed ball sample at 63120, and an independent mirrored-end keeper pass after freezing the trace checks."
+  },
+  {
+    "round": 6,
+    "hypothesis": "A single missed current observation may reproduce the decision effects of removing an opponent's track. The keeper's private rolling estimate may miss the danger of a slow spinning ball.",
+    "change": "Suppress only the current Away 9 update at each earlier choice, or only the current ball update at 63120, in separate branches. Observe the existing clearMiss projection and compare the private forecast at 3154.20 with 300 ms of actual boot-free travel.",
+    "source": "node --single-threaded research/phase1/keeper/sight.mjs under run.sh. See sight.json and the previous full-track comparisons.",
+    "inputs": "At 63081, 63093, 63101 and previously at 63114 the rival was visible and had a 50 ms memory substitute. At 63120 the ball was visible and had a 50 ms memory substitute.",
+    "measured": {
+      "rivalMissesWithUnchangedPhysicalSteps": 4,
+      "ballMissAt63120": {
+        "command": "hold",
+        "exit": 3156.4849381231
+      },
+      "at3154_20": {
+        "estimatedSpeed": 0.425,
+        "rollTo3154_50": [
+          50.462044313900314,
+          -0.5508330047781027
+        ],
+        "forecastSpeed": 0,
+        "actualSpeed": 2.071,
+        "positionErrorMetres": 0.33398090164974753
+      },
+      "at3155_05": {
+        "forecastEndX": 52.424,
+        "freeGoal": 3156.089114252277
+      },
+      "at3155_70": {
+        "forecastEndX": 52.577,
+        "predictedPaintedLineY": 2.4479376740867917
+      }
+    },
+    "feedback": "Filtering sight is weaker than erasing a track. The ball-only miss switched chase to hold, but a near-identical passive contact and goal persisted. Early the simple private roll stopped short while the real spinning ball continued. At the final choice clearMiss did project a path between the posts at the painted line. This is not a prediction of a whole-ball goal.",
+    "decision": "Keep perception, control labels, motor output and referee credit separate. Treat earlier recovery after a block as an evaluation target. A keeper-specific scoring exception is unsupported.",
+    "next": "Check the frozen measurement on the earlier keeper pass from the same prefix at the other end, then verify replay fidelity and controls offline."
+  },
+  {
+    "round": 7,
+    "hypothesis": "The same observer should recover a pass by this keeper at the opposite end, and two branches reaching an identical goal may still have different credits.",
+    "change": "Use the previously frozen first-half window with the identical instrument. After the original event-hash equality failed, require the separate action labels, matching physical evidence and each branch's own original digest.",
+    "source": "node --single-threaded research/phase1/keeper/validate.mjs under run.sh. See validation.json, correction.md, validate-initial.txt and engine.tap.",
+    "inputs": "Independent 2434.0 through 2437.0 window from the same prefix. Previous keeper strike at 2435.7349197227986. Same tolerances, no candidate tuning. The label failure occurred before opening this comparison.",
+    "measured": {
+      "earlierFrames": 61,
+      "earlierImpulses": 2,
+      "earlierInfieldXVelocity": 9.182938575744629,
+      "incidentInfieldXVelocity": -0.45196521282196045,
+      "earlierEndBall": [
+        -37.20379777222515,
+        -10.71441054068411
+      ],
+      "maxBootError": 1.0144304071057855e-13,
+      "eventDifference": "Only the final unpowered contact label differed between brake and missed sight. All physical impact times, foot velocities, normals, ball states and coordinates matched.",
+      "existingTests": 59,
+      "failedTests": 0
+    },
+    "feedback": "The previous pass moved away from the defended goal and had no later contact before the replay cutoff. Pass completion is unknown from that window. Equal impacts did not imply equal action labels.",
+    "decision": "Accept the trace for offline inspection only. Describe the concerning mismatch as an earlier recovery problem to test, not a score correction.",
+    "next": "Verify the rendered coordinates and exact contact controls, check horizon rounding in ancillary projections and package the replay and patch."
+  },
+  {
+    "round": 8,
+    "hypothesis": "The offline film preserves actual impacts and timings and visibly distinguishes the recorded match from both interventions.",
+    "change": "Use single-input continuations and insert unrounded impact samples. Exercise the embedded script at two widths and freeze on strike, touch and goal. Correct the original label after the first preview failed.",
+    "source": "film.mjs, build.mjs and test-page.mjs via run.sh. See film.json, playback-check.json and first-screen.log.",
+    "inputs": "Three live trajectories at 120 Hz with field and decisions at 20 Hz. Desktop 728 px and phone 390 px host preview. No browser process launched.",
+    "measured": {
+      "initialFailure": "COMPARISON stamp appeared on recorded play because the original and assembled clip objects were distinct.",
+      "fixed": "Match stamp correct. No console messages in the three corrected host previews.",
+      "walked": 3184,
+      "autoFrames": 2111,
+      "distinctContacts": 24,
+      "keeperGapsChecked": 46,
+      "maxGapErrorMetres": 6.661338147750939e-16
+    },
+    "feedback": "A visual label can invalidate an otherwise exact trace. The main clip has 23 keeper contacts after the shot. Its last pair are 13.58 ms apart. The full rival-omission case is diagnostic and stronger than a missed sighting.",
+    "decision": "Keep the exact stops, score change only at each crossing, inspector and separate comparison label. Challenge the pressure explanation with a physical opponent response.",
+    "next": "At the prior commitment tick 63101, request only Away 9's current body position as his movement target until tick 63114, leaving his perception and physical presence intact. Use a one-tick brake separately. Check actual spacing, candidate values, private reading, subsequent contact and score. Do not tune on the result."
+  },
+  {
+    "round": 9,
+    "hypothesis": "If the press matters in a live match, reducing it while keeping a visible rival should affect the keeper's choice.",
+    "change": "Change only Away 9's movement target to his current position, beginning at 63101. Two separate runs cover 50 ms and the 650 ms until 63114. Restore normal decisions afterwards.",
+    "source": "opponent.mjs via run.sh. See opponent.json.",
+    "inputs": "Original 2203 checkpoint in all three arms. Check the whole previous step history, unchanged first request except Away 9's target, and every changed target.",
+    "measured": {
+      "observed": {
+        "gap": 2.6103829408353727,
+        "speed": 3.316394722112552,
+        "age": 0,
+        "aim": [
+          51.7,
+          3.8028535248307223
+        ],
+        "exit": 3156.484448448459
+      },
+      "brief": {
+        "gap": 2.612117324964517,
+        "keeperCommandsAndEventsIdentical": true
+      },
+      "sustained": {
+        "gap": 3.287646035178155,
+        "speed": 0.01600933484009185,
+        "age": 0,
+        "pressure": 0,
+        "aim": [
+          51.46257262117117,
+          3.7083984076261998
+        ],
+        "changedKeeperTick": 63114,
+        "changedBallStep": 378718,
+        "hits": [
+          3156.026062022539,
+          3156.050791719486
+        ],
+        "exit": 3156.3038298177316
+      }
+    },
+    "feedback": "After sustained braking, the rival was still visible, the original second choice became best, and two passive touches sent the ball in 181 ms earlier. Earlier physical impacts were identical. Other readings also differed, so this cannot yet isolate which information caused the change.",
+    "decision": "Reduced pressure did not rescue the keeper. Keep the braked rival separate from the much stronger omission of a whole track.",
+    "next": "At 63114 transplant only the keeper's measured Away 9 sighting from the sustained brake into the unchanged live match. Use the original reading as a placebo. Separately change only the observed position or velocity from that sample. Preserve the previous hook and require the prior streams to reproduce."
+  },
+  {
+    "round": 10,
+    "hypothesis": "The single Away 9 observation at 63114 should be sufficient to reproduce the choice from the sustained brake.",
+    "change": "On four separate original continuations replace this one private observation with itself, the entire measured sighting from the sustained brake, its position alone, or its velocity alone. The last two are artificial diagnostics.",
+    "source": "sample.mjs via run.sh. See sample.json and the preceding trace in trace-validated.txt.",
+    "inputs": "Require all physical steps before the change and the current frame's players, boots, ball, other commands and private reading except the named track to match. Recheck the original and live-brake stream digests.",
+    "measured": {
+      "originalSubstitution": "Identical frames, steps and events.",
+      "wholeTrack": "Plans a pass to Home 6 without making contact. The goal is at 3156.8035998608193.",
+      "positionOnly": "Matches the alternate short carry, all later ball states and both contacts of the physical brake. The goal is at 3156.3038298177316.",
+      "velocityOnly": "Pressure remains 0.12987235305487577. The player plans a pass to Home 6. There are no further contacts and the goal is at 3156.8035998608193.",
+      "liveBrakeFirstAlignment": 0.7183925180227886,
+      "originalStrikeAlignment": 0.8696200219300412
+    },
+    "feedback": "Replacing the whole sighting did not reproduce the physical brake. The observed position alone did. The velocity alone changed the plan without changing the scalar pressure. A changed opponent also changes the available teammate readings. The comparison's first contact missed the normal alignment threshold despite a prepared swing.",
+    "decision": "Judge the keeper's response using observed routes and the resulting contact, not the pressure number or the action name alone. Preserve the original score in all evidence.",
+    "next": "Include the actual slowed opponent as a fourth film, label its two unpowered contacts, show the effective impact direction, and recheck the saved streams and the entire generated page."
+  },
+  {
+    "round": 11,
+    "hypothesis": "Showing four real continuations can preserve exact attribution at contact, on a decision boundary and at the whole-ball crossing.",
+    "change": "Add the actual braking branch with its own two contact times. Attach the foot direction to the measured contact. Check timing against the physical step instead of assigning a boundary by display time.",
+    "source": "film.mjs, build.mjs, test-page.mjs, reproduce.sh check, playback-check.json, film-notes.md and repro.log.",
+    "inputs": "Original and three live continuations. The host preview exposed a lingering swing arrow over a missing contact in the held-facing scene. Require no arrow on either paused missing-contact comparison. Each output is rebuilt into a temporary folder inside this study.",
+    "measured": {
+      "walked": 4152,
+      "autoFrames": 2791,
+      "actorChecks": 190,
+      "decisionBoundaries": 24,
+      "keeperGapChecks": 46,
+      "maximumGapErrorMetres": 6.661338147750939e-16,
+      "bytesComparedFiles": 15,
+      "earlierAssumption": "No contacts end at fraction one. Three contacts start exactly at fraction zero of the first step of the decision. The original boundary counter failed.",
+      "replayBytes": 283719
+    },
+    "feedback": "Every regenerated result from the snapshots, including the updated original observer, ledger, branches, tests and HTML, matched the saved bytes. The keeper comparison must not imply a second swing or an earlier referee decision.",
+    "decision": "Freeze the offline replay and comparison results. Keep the match result intact.",
+    "next": "Verify the full patch against the reviewed base, record checksums and hand off a test of early post-block recovery against a separate infield pass."
+  },
+  {
+    "round": 12,
+    "hypothesis": "A leftward swing can leave a rightward ball if the contact geometry produces offsetting changes in goalward speed.",
+    "change": "Project the recorded raw change in velocity onto the contact normal and its tangent. Recover the stored value after single-precision rounding. This reads the frozen trace only.",
+    "source": "contacts.mjs and contacts.mjs --verify under run.sh. See contacts.csv and velocity.json.",
+    "inputs": "Compare the 26 single-boot impacts directly with their archived events. Preserve the same 15 byte-matched outputs and unchanged page.",
+    "measured": {
+      "rows": 26,
+      "columns": 36,
+      "strike": {
+        "normalX": 0.16413592896531357,
+        "tangentX": -0.16472518169241981,
+        "netX": -0.0005892403017895842
+      },
+      "touch": {
+        "normalX": 0.22868747740896905,
+        "tangentX": 0.0699695755393469,
+        "netX": 0.2986570517590759
+      },
+      "csv": "d728e8154bb54a64e7c81af4e3e8081d45cfa6e5a1e553e0def4676306d75848",
+      "secondTargetedTestRun": "All 59 passed again.",
+      "appliedPaths": 29
+    },
+    "feedback": "The two horizontal components nearly cancelled in the strike and reinforced in the passive touch. The sign of the swing alone could not establish the direction or credit for the ball. This is a decomposition of measured velocity, with no new impulse or controller.",
+    "decision": "Return the observed goal, actual pressure response and three live comparisons. Keep this local diagnostic separate from game integration.",
+    "next": "Test a private forecast after a spinning block against clean infield outlets, recording early forecast error, achieved contact and any lost successful clearances before any promotion."
+  }
+]

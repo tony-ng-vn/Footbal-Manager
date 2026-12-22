@@ -1,0 +1,72 @@
+diff --git a/src/small-match/movement.ts b/src/small-match/movement.ts
+index 5a96218..8f85921 100644
+--- a/src/small-match/movement.ts
++++ b/src/small-match/movement.ts
+@@ -1,6 +1,7 @@
+ import { nearbyPost } from './rules/frame.ts'
+ import { sin, cos, atan2 } from './angles.ts'
+ import { DT } from '../physics/types.ts'
++import { TICK_HZ } from '../types.ts'
+ import { OFFSET } from '../possession.ts'
+ import { approachTime, bodyRadius, running, swingLimit, type Boot, type Intent, type Motor, type Pitch, type Runner } from './model.ts'
+ 
+@@ -15,9 +16,21 @@ const MAX_PASSES = 80
+ const limit = (value: number, max: number) => Math.max(-max, Math.min(max, value))
+ const wrap = (angle: number) => atan2(sin(angle), cos(angle))
+ const byId = (a: Runner, b: Runner) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+-type Gait = Pick<Boot, 'phase' | 'plant' | 'swing'> & { preparationSteps: number }
++type Gait = Pick<Boot, 'phase' | 'plant' | 'swing'> & { preparationSteps: number, yawRate?: number }
+ 
+ export type Legs = Map<string, Gait>
++// Signed angle in radians and previous achieved rate in rad/s.
++export type TurnControl = (remaining: number, rate: number) => number
++
++// Experimental. Ramp to the turn ceiling over one decision. Near the
++// target the two equal time constants damp the response without a snap.
++// These time scales are engineering choices, not measured human torques.
++const yawStep = TURN * TICK_HZ * DT
++const gain = 2 * TICK_HZ * DT
++export const dampedTurn: TurnControl = (angle, rate) => {
++  const desired = gain * gain * angle / DT + (1 - gain) ** 2 * rate
++  return rate + limit(desired - rate, yawStep)
++}
+ 
+ function capSpeed(p: Runner) {
+   const squared = p.vx * p.vx + p.vy * p.vy
+@@ -28,9 +41,15 @@ function capSpeed(p: Runner) {
+   return scale < 1 - 1e-10
+ }
+ 
+-function steer(p: Runner, intent: Intent, plant: Gait['plant']) {
+-  p.facing += limit(wrap(intent.facing - p.facing), TURN * DT)
+-  if (plant) {
++function steer(p: Runner, intent: Intent, gait: Gait, turn?: TurnControl) {
++  const angle = wrap(intent.facing - p.facing)
++  if (turn) {
++    // Resume the achieved rate with the gait. Alignment for a swing
++    // still uses the unmodified request and the actual new facing.
++    gait.yawRate = limit(turn(angle, gait.yawRate ?? 0), TURN)
++    p.facing += gait.yawRate * DT
++  } else p.facing += limit(angle, TURN * DT)
++  if (gait.plant) {
+     const dx = intent.target.x - p.x, dy = intent.target.y - p.y
+     const d = Math.hypot(dx, dy)
+     const forward = (dx * cos(p.facing) + dy * sin(p.facing)) / (d || 1)
+@@ -128,7 +147,7 @@ function advance(p: Runner, intent: Intent, gait: Gait): Boot {
+     phase: gait.phase, plant: gait.plant, swing: gait.swing }
+ }
+ 
+-export function motor(legs: Legs = new Map()): ReturnType<Motor> {
++export function motor(legs: Legs = new Map(), turn?: TurnControl): ReturnType<Motor> {
+   return (players, intents, pitch) => {
+     for (const [i, p] of players.entries()) {
+       let gait = legs.get(p.id)
+@@ -136,7 +155,7 @@ export function motor(legs: Legs = new Map()): ReturnType<Motor> {
+         gait = { phase: 0, plant: -1, preparationSteps: 0, swing: 0 }
+         legs.set(p.id, gait)
+       }
+-      steer(p, intents[i], gait.plant)
++      steer(p, intents[i], gait, turn)
+     }
+     collide(players, pitch)
+     return players.map((p, i) => advance(p, intents[i], legs.get(p.id)!))

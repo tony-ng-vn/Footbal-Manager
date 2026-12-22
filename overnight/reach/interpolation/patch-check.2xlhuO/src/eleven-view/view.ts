@@ -1,0 +1,508 @@
+import { TICK_HZ, type Player } from '../types.ts'
+import { skyAndRed } from '../body/match.ts'
+import { reference, type Command } from '../eleven/match.ts'
+import { Archive, type Packet } from '../eleven/recording.ts'
+import { labelShape, shirt } from './shape.ts'
+import { lookahead, presentation } from './presentation.ts'
+import type { MatchEvent, Point } from '../small-match/model.ts'
+import type { View } from './camera.ts'
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
+const canvas = $<HTMLCanvasElement>('pitch')
+const root = $('match'), panel = $('panel'), loading = $('loading')
+const overlay = document.querySelector<SVGSVGElement>('#overlay')!
+const shape = $('shape'), ring = shape.querySelector('i')!
+const labels: HTMLButtonElement[] = []
+const play = $('play'), seek = $<HTMLInputElement>('seek'), speed = $<HTMLSelectElement>('speed')
+const camera = $<HTMLSelectElement>('camera'), choose = $<HTMLSelectElement>('player')
+const inspector = $('inspect'), announcement = $('announcement')
+const options = $<HTMLDialogElement>('options'), number = $<HTMLInputElement>('number')
+const args = new URLSearchParams(location.search)
+const initial = args.has('seed') ? Number(args.get('seed')) : undefined
+const archive = new Archive()
+const config = reference(initial)
+const half = config.halfSeconds * TICK_HZ, finish = 2 * half
+const clamp = (n: number, end = finish) => Math.min(end, Math.max(0, n))
+const delay = (t: number) => Math.floor(t).toString().padStart(2, '0')
+const stamp = (tick: number) => delay(tick / TICK_HZ / 60) + ':' + delay(tick / TICK_HZ % 60)
+const fine = (tick: number) => stamp(tick) + '.' + delay(tick % TICK_HZ * (100 / TICK_HZ))
+const set = (id: string, value: string) => { if ($(id).textContent !== value) $(id).textContent = value }
+let at = clamp(Math.round(Number(args.get('tick')) || 0))
+let paused = args.has('tick')
+let live: Awaited<ReturnType<typeof presentation>>
+let worker: Worker
+let prior = 0, lastInput = performance.now(), failed = false
+// A crossing and the following kickoff can share a tick. Keep the visible
+// hold and its remaining display time with the replay return point.
+type Hold = { remainingMs: number, goal?: MatchEvent }
+let hold: Hold | undefined
+let review: { tick: number, paused: boolean, speed: string, camera: string, hold?: Hold } | undefined
+let drawn: ReturnType<typeof live.draw> | undefined
+let changed = true, ready = false, resume = false, lastMark = 0
+const goals: { tick: number, event: MatchEvent }[] = []
+const halfTime = () => ({ remainingMs: 2500 })
+let notice = '', noticeUntil = 0
+
+function fail(error: unknown) {
+  failed = true
+  root.dataset.state = 'failed'
+  worker?.terminate()
+  loading.hidden = false
+  loading.setAttribute('role', 'alert')
+  loading.textContent = 'Match unavailable. ' + (error instanceof Error ? error.message : String(error))
+  panel.hidden = true
+  console.error(error)
+}
+
+function wake() {
+  lastInput = performance.now()
+  root.classList.remove('quiet')
+}
+
+function syncPlayback() {
+  if (failed) return
+  // A requested seek can outrun the simulation. Only the displayed last
+  // frame ends the match, and moving away from it clears that state.
+  const state = drawn?.absolute !== Math.floor(at) || waiting() ? 'buffering'
+    : drawn.absolute === finish ? 'finished' : paused ? 'paused' : 'playing'
+  if (root.dataset.state !== state) root.dataset.state = state
+}
+
+function pause(value: boolean) {
+  paused = value
+  // Count down a resumed hold only after its first visible frame.
+  if (!paused && hold) prior = 0
+  play.setAttribute('aria-label', paused ? 'Play' : 'Pause')
+  syncPlayback()
+  wake()
+}
+
+const playableThrough = () => archive.final ? archive.end : archive.end - lookahead
+const waiting = () => at > playableThrough() || (!paused && !hold && !archive.final && at === playableThrough())
+
+function go(tick: number, savedHold?: Hold) {
+  // Stepping forward to the saved frame behaves like reaching it at speed.
+  if (review && tick >= review.tick) return replay()
+  at = clamp(tick)
+  if (!inspector.hidden) {
+    if (at <= playableThrough()) at = archive.traceTick(at)
+    if (at > playableThrough()) {
+      // Never put a previous player's decision under a new selection.
+      overlay.replaceChildren()
+      set('role', 'Waiting for ' + fine(at))
+      $('readout').replaceChildren()
+      $('coach').replaceChildren()
+    }
+  }
+  hold = savedHold
+  noticeUntil = 0
+  syncPlayback()
+  changed = true
+  wake()
+}
+
+function replay() {
+  if (review) {
+    const back = review
+    review = undefined
+    closeInspection()
+    speed.value = back.speed
+    camera.value = back.camera
+    go(back.tick, back.hold)
+    pause(back.paused)
+    set('replay', 'Replay')
+    return
+  }
+  if (at < 1) return
+  closeInspection()
+  review = { tick: at, paused, speed: speed.value, camera: camera.value, hold }
+  speed.value = '0.5'
+  set('replay', 'Return')
+  go(Math.max(at <= half ? 0 : half, at - 10 * TICK_HZ))
+  pause(false)
+}
+
+function closeInspection() {
+  inspector.hidden = true
+  overlay.replaceChildren()
+  $('inspect-toggle').setAttribute('aria-pressed', 'false')
+  changed = true
+}
+
+function inspect(index?: number) {
+  pause(true)
+  if (index === undefined && inspector.hidden && drawn) {
+    const { players, ball } = drawn.pose
+    const d = (i: number) => Math.hypot(players[i].x - ball.x, players[i].y - ball.y)
+    index = players.reduce((best, _, j) => d(j) < d(best) ? j : best, 0)
+  }
+  if (index !== undefined) {
+    choose.selectedIndex = index
+    inspector.scrollTop = 0
+    // Only the readout changes when picking another player on a still frame.
+    if (!inspector.hidden && !changed) return describe()
+  }
+  shape.hidden = true
+  inspector.hidden = false
+  $('inspect-toggle').setAttribute('aria-pressed', 'true')
+  if ((review || hold) && at <= playableThrough()) changed = true
+  else go(at)
+}
+
+function label(tag: keyof HTMLElementTagNameMap, text: string, className = '') {
+  const node = document.createElement(tag)
+  node.className = className
+  node.textContent = text
+  return node
+}
+
+type Decision = ReturnType<Archive['inspect']>
+
+function inspectTime(text: string, tick: number, name: string) {
+  const button = label('button', text + fine(tick), name)
+  button.onclick = () => {
+    inspector.scrollTop = 0
+    go(tick)
+  }
+  return button
+}
+
+function instruction({ key, before, after }: Command) {
+  const distance = Math.abs(after - before)
+  if (key === 'support') return after > before ? `Drop ${distance} m deeper to offer a short pass.`
+    : `Offer the short pass ${distance} m higher upfield.`
+  if (key === 'line') return after > before ? `Push the line up ${distance} m.` : `Drop the line ${distance} m.`
+  const title = { direct: 'Forward passing preference', width: 'Width', press: 'Pressing intensity' }[key]
+  return `${title} from ${Math.round(before * 100)} to ${Math.round(after * 100)}` +
+    (key === 'width' ? '% of normal.' : ' out of 100.')
+}
+
+function sightings(seen: Decision['tracks'], lost: Decision['tracks']) {
+  const list = label('div', '', 'sightings')
+  list.append(label('b', 'In sight now / ' + seen.length))
+  for (const [i, team] of config.teams.entries()) {
+    const numbers = seen.filter(t => t.team === i).map(t => t.number).sort((a, b) => a - b)
+    if (numbers.length) list.append(label('div', team.short + ' ' + numbers.join(', '), 'in-sight'))
+  }
+  if (lost.length) {
+    const memory = label('div', '', 'last-seen')
+    for (const q of lost.sort((a, b) => a.age - b.age))
+      memory.append(label('span', config.teams[q.team].short + ' ' + q.number + ' (' + q.age.toFixed(2) + ' s)'))
+    list.append(label('b', 'Last seen / ' + lost.length), memory)
+  }
+  return list
+}
+
+function describe() {
+  if (!drawn || inspector.hidden) return
+  const { absolute } = drawn
+  const i = choose.selectedIndex
+  // At a goal the result tick can show the next kickoff. Read the last
+  // decision in play, anchoring every sighting to that same moment.
+  const mind = archive.inspect(hold?.goal ? absolute - 1 : absolute, i)
+  const { players } = archive.frame(mind.tick)
+  const p = players[i]
+  const team = config.teams[p.team]
+  const role = team.plan.roles.find(r => r.number === p.number)!
+  const seen = mind.tracks.filter(t => t.age === 0)
+  const lost = mind.tracks.filter(t => t.age > 0)
+  const track = mind.ball
+  // A fresh ball update can also be an announced restart spot.
+  const ball = !track ? 'Ball position unknown.' : track.age
+    ? 'Last ball update ' + track.age.toFixed(2) + ' s ago.' : 'Ball position known now.'
+  set('role', team.name + ' / ' + role.duty.replace('-', ' ') + ' / ' + fine(mind.tick))
+  const glance = mind.gaze === undefined ? undefined : mind.gaze - p.facing
+  const yaw = glance === undefined ? undefined :
+    Math.round(Math.atan2(Math.sin(glance), Math.cos(glance)) * 180 / Math.PI)
+  const attempt = mind.swing > 0 ? ' Requested swing ' + mind.swing.toFixed(1) + ' m/s.' : ''
+  const actual = archive.events.findLast(e => e.player === p.id && (e.kind === 'strike' || e.kind === 'touch')
+    && e.time <= (hold?.goal?.time ?? mind.tick / TICK_HZ))
+  const recent = label('div', '', 'recent')
+  if (!actual) recent.append('No recorded touch yet.')
+  else {
+    const centis = Math.round(actual.time * 100)
+    const when = stamp(centis * TICK_HZ / 100) + '.' + delay(centis % 100)
+    recent.append('Last ' + actual.kind + ' at ' + when + '.')
+    if (actual.speed !== undefined) recent.append(' Ball left at ' + actual.speed.toFixed(1) + ' m/s.')
+    if (actual.decisionTick !== undefined && actual.decisionTick < mind.tick)
+      recent.append(inspectTime('View ' + actual.action + ' request at ', actual.decisionTick, 'request-time'))
+  }
+  const intent = label('div', '', 'intent')
+  intent.append(label('strong', mind.action[0].toUpperCase() + mind.action.slice(1)))
+  const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y).toFixed(1) + ' m'
+  intent.append(label('span', 'Move ' + distance(p, mind.target), 'move'))
+  if (mind.aim && track) intent.append(label('span', 'Aim ' + distance(track, mind.aim), 'aim'))
+  const look = label('p', '')
+  look.append(label('span', ball, 'ball'))
+  if (yaw !== undefined) look.append(yaw === 0 ? ' Looking straight ahead.'
+    : ' Looking ' + Math.abs(yaw) + ' deg ' + (yaw < 0 ? 'left' : 'right') + ' of the body.')
+  const readout = $('readout')
+  readout.replaceChildren(intent)
+  if (mind.chosenAt !== undefined && mind.chosenAt < mind.tick && mind.swing)
+    readout.append(inspectTime('Aim chosen at ', mind.chosenAt, 'aim-time'))
+  readout.append(label('p', mind.reason + attempt), look, sightings(seen, lost), recent)
+  const last = archive.changes.findLast(c => c.team === p.team && c.tick <= mind.tick)
+  const notes = last ? [
+    stamp(last.tick) + ' / ' + instruction(last) + ' ' + last.evidence,
+    mind.tick < last.cooldownUntil ? 'Next change available at ' + stamp(last.cooldownUntil) + '.'
+      : 'The coach can adjust again.',
+  ] : ['Opening instructions in effect.']
+  $('coach').replaceChildren(label('strong', 'From the touchline'), ...notes.map(text => label('p', text)))
+  markDecision(p, mind, seen, players)
+}
+
+function markDecision(p: Player, mind: Decision, seen: Decision['tracks'], players: Player[]) {
+  const track = mind.ball
+  const start = live.project(p)
+  const dot = (point: Point, r: number, attrs = 'fill="none"') =>
+    `<circle cx="${point.x}" cy="${point.y}" r="${r}" ${attrs}/>`
+  function route(from: Point, target: Point, style: string) {
+    const to = live.project(target)
+    if (Math.hypot(to.x - from.x, to.y - from.y) < 4) return ''
+    return `<g class="${style}"><path d="M${from.x} ${from.y}L${to.x} ${to.y}"/>${dot(to, 3)}</g>`
+  }
+  // Use the scene only to anchor shirts seen on this exact trace. It
+  // cannot supply a missing ball or a remembered player's current position.
+  const observed = seen.map(t => {
+    const index = players.findIndex(q => q.id === t.id)
+    return dot(live.project(players[index], 2.15), 3, `fill="${skyAndRed[t.team].outfield.shirt}" data-player="${index}"`)
+  }).join('')
+  const kit = skyAndRed[p.team].outfield
+  const area = overlay.viewBox.baseVal
+  const targetAbove = live.project(mind.aim ?? mind.target).y < start.y - 10
+  const below = start.y - area.y < 34 || (targetAbove && area.y + area.height - start.y >= 34)
+  const y = start.y + (below ? 23 : -23)
+  overlay.innerHTML = `<g class="selection">${dot(start, 11)}</g>
+    <g class="observed">${observed}</g>
+    ${route(start, mind.target, 'move')}
+    ${mind.aim && track ? route(live.project(track), mind.aim, 'aim') : ''}
+    ${track?.age === 0 ? `<g class="ball">${dot(live.project(track), 4)}</g>` : ''}
+    <g class="shirt" transform="translate(${start.x} ${y})">
+      <rect x="-12" y="-9" width="24" height="18" rx="5" fill="${kit.shirt}"/>
+      <text y="4" text-anchor="middle" fill="${kit.print}">${p.number}</text>
+    </g>`
+}
+
+function draw() {
+  const area = inspector.hidden ? undefined : overlay.getBoundingClientRect()
+  // Keep SVG and WebGL in the same full-screen pixel coordinates.
+  if (area) overlay.setAttribute('viewBox', [area.x, area.y, area.width, area.height].join(' '))
+  drawn = live.draw(at, camera.value as View, hold?.goal, area)
+  const tactical = inspector.hidden && camera.value === 'Tactical'
+  if (shape.hidden === tactical) shape.hidden = !tactical
+  if (tactical) labelShape(drawn.pose, live.project, labels, ring)
+  const { picture, absolute } = drawn
+  set('clock', stamp(absolute))
+  set('period', hold?.goal ? (absolute <= half ? '1H' : '2H') :
+    absolute >= finish ? 'FT' : hold ? 'HT' : picture.period + 'H')
+  set('score', picture.score.join(' - '))
+  seek.valueAsNumber = absolute
+  seek.style.setProperty('--at', absolute / finish * 100 + '%')
+  if (absolute === finish && !hold) pause(true)
+  else syncPlayback()
+  if (!inspector.hidden) describe()
+  changed = false
+}
+
+function markGoals(now: number) {
+  const absolute = Math.floor(at)
+  const past = goals.filter(g => g.tick <= absolute)
+  if (lastMark !== past.length) {
+    $('marks').replaceChildren(...past.map(({ tick }) => {
+      const mark = document.createElement('i')
+      mark.style.left = tick / finish * 100 + '%'
+      return mark
+    }))
+    lastMark = past.length
+  }
+  const last = past.at(-1)
+  if (last && absolute - last.tick < 3 * TICK_HZ) {
+    notice = 'Goal / ' + config.teams[last.event.team].short
+    noticeUntil = now + 250
+  }
+}
+
+function animate(now: number) {
+  if (failed) return
+  try {
+    const elapsed = prior ? now - prior : 0
+    const buffered = playableThrough()
+    const available = live && buffered >= at
+    if (available) {
+      if (!inspector.hidden && !review && !hold) at = archive.traceTick(at)
+      // The first draw uploads meshes and compiles the material programs.
+      // Its callback timestamp predates that work. Start playback on the
+      // next display frame so loading time never advances the match.
+      if (!ready && drawn) {
+        ready = true
+        loading.hidden = true
+        panel.hidden = false
+        performance.mark('match-first-frame')
+        pause(paused)
+      } else if (hold) {
+        if (!paused) hold.remainingMs -= elapsed
+        if (hold.remainingMs <= 0) {
+          hold = hold.goal && at === half && !review ? halfTime() : undefined
+          changed = true
+        }
+      } else if (!paused && ready) {
+        const next = Math.min(buffered, at + Math.min(125, elapsed) * TICK_HZ * Number(speed.value) / 1000)
+        // The simulation can place the kickoff on the very next sample. Show
+        // the crossing even if one fast display frame spans the whole play.
+        const goal = goals.find(g => g.tick > at && g.tick <= Math.min(next, review?.tick ?? finish,
+          at < half ? half : finish))
+        // Returning to this crossing will restore its original hold.
+        if (goal && goal.event !== review?.hold?.goal) {
+          at = goal.tick
+          hold = { goal: goal.event, remainingMs: 1100 }
+        } else if (!review && at < half && next >= half) {
+          at = half
+          hold = halfTime()
+        } else if (review && next >= review.tick) replay()
+        else at = next
+        changed = true
+      }
+      if (changed || !ready) markGoals(now)
+    }
+    const label = waiting() ? 'Preparing match' : hold?.goal ? notice : review ? 'Replay' : hold ?
+      'Half-time / Teams change ends' : at === finish ? 'Full time' : noticeUntil > now ? notice : ''
+    // A banner can move the pitch without resizing it. Settle the layout
+    // before projecting, without restarting a goal notice when it expires.
+    const hidden = !label
+    const reframe = !inspector.hidden && announcement.hidden !== hidden
+    announcement.hidden = hidden
+    if (label) set('announcement', label)
+    if (available && (changed || !ready || reframe)) {
+      draw()
+      if (!ready) performance.mark('match-first-submit')
+    }
+    if (!paused && !review && now - lastInput > 3750 && !options.open) root.classList.add('quiet')
+    prior = now
+    requestAnimationFrame(animate)
+  } catch (error) { fail(error) }
+}
+
+function toggle() {
+  closeInspection()
+  if (at >= finish && drawn?.absolute === finish && !hold) go(0)
+  pause(!paused)
+}
+
+function controls() {
+  play.onclick = toggle
+  $('back').onclick = () => go(at - 10 * TICK_HZ)
+  camera.onchange = () => { closeInspection(); camera.blur() }
+  speed.onchange = () => { wake(); speed.blur() }
+  seek.max = String(finish)
+  seek.oninput = () => {
+    const t = seek.valueAsNumber
+    if (review) replay()
+    go(t)
+    pause(true)
+  }
+  $('replay').onclick = replay
+  $('inspect-toggle').onclick = () => inspector.hidden ? inspect() : closeInspection()
+  $('close').onclick = closeInspection
+  choose.onchange = () => inspect(choose.selectedIndex)
+  $('expand').onclick = () => document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()
+  number.valueAsNumber = config.seed
+  set('seed', 'Seed ' + config.seed)
+  $('seed').onclick = () => { resume = !paused; pause(true); options.showModal() }
+  options.onclose = () => { if (resume) pause(false) }
+  $('cancel').onclick = () => options.close()
+  $('new').onclick = () => { location.search = '?seed=' + crypto.getRandomValues(new Uint32Array(1))[0] }
+  $('settings').onsubmit = e => {
+    e.preventDefault()
+    if (number.valueAsNumber !== config.seed) location.search = '?seed=' + number.value
+    else {
+      resume = false
+      options.close()
+      if (review) replay()
+      closeInspection()
+      go(0)
+      pause(false)
+    }
+  }
+  // A sighting above a shirt can be closer to another player's body.
+  overlay.onclick = e => {
+    if (e.target instanceof SVGCircleElement && e.target.dataset.player)
+      inspect(Number(e.target.dataset.player))
+  }
+  canvas.onclick = e => {
+    let found = -1, gap = 28
+    drawn?.pose.players.forEach((p,i) => {
+      const q = live.project(p, .95)
+      const d = Math.hypot(q.x - e.clientX, q.y - e.clientY)
+      if (d < gap) { found = i; gap = d }
+    })
+    if (found >= 0) inspect(found)
+    else if (!inspector.hidden) closeInspection()
+    else toggle()
+  }
+  window.addEventListener('pointermove', wake)
+  window.addEventListener('resize', () => { changed = true })
+  window.addEventListener('keydown', e => {
+    if (!ready || options.open || e.altKey || e.ctrlKey || e.metaKey) return
+    const sliderStep = !inspector.hidden && e.target === seek && e.code.startsWith('Arrow')
+    if (!sliderStep && (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement)) return
+    if (e.code === 'Space') toggle()
+    else if (e.code === 'KeyI') $('inspect-toggle').click()
+    else if (e.code === 'KeyF') $('expand').click()
+    else if (e.code === 'KeyR') replay()
+    else if (e.code === 'KeyC') { camera.selectedIndex = (camera.selectedIndex + 1) % camera.length; closeInspection() }
+    else if (sliderStep || e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+      const sign = e.code === 'ArrowLeft' || e.code === 'ArrowDown' ? -1 : 1
+      const step = sliderStep || e.shiftKey
+      let next = at + sign * (step ? 1 : 10 * TICK_HZ)
+      if (!inspector.hidden && step && sign > 0) {
+        next = Math.floor(next)
+        while (next <= archive.end && archive.traceTick(next) < next) next++
+      }
+      go(next)
+    } else if (e.code === 'Escape' && review) replay()
+    else if (e.code === 'Escape') closeInspection()
+    else return
+    e.preventDefault()
+    wake()
+  })
+}
+
+async function boot() {
+  if (!Number.isSafeInteger(config.seed) || config.seed < 0 || config.seed > 0xffffffff)
+    throw new RangeError('Use a whole-number seed from 0 to 4294967295.')
+  for (const [param, select] of [['camera', camera], ['speed', speed]] as const) {
+    const value = args.get(param)
+    if (value && [...select.options].some(o => o.value === value)) select.value = value
+  }
+  const [home, away] = config.teams
+  set('home', home.short)
+  set('away', away.short)
+  controls()
+  worker = new Worker(new URL('../eleven/worker.ts', import.meta.url), { type: 'module' })
+  worker.onerror = event => fail(event.message || 'The simulation worker could not load.')
+  worker.onmessage = ({ data }: MessageEvent<Packet | { error: string }>) => {
+    if ('error' in data) return fail(data.error)
+    try {
+      archive.append(data)
+      if (data.roster) for (const p of data.roster) {
+        const team = config.teams[p.team]
+        const name = team.roster.find(r => r.number === p.number)!.name
+        const entry = new Option(team.short + '  ' + p.number + '  ' + name, p.id)
+        choose.add(entry)
+        labels.push(shirt(shape, p, entry.text, () => inspect(entry.index)))
+      }
+      for (const e of data.events) if (e.kind === 'goal') goals.push({ tick: Math.ceil(e.time * TICK_HZ - 1e-9), event: e })
+      seek.style.setProperty('--ready', (archive.end / finish * 100) + '%')
+      if (data.final) {
+        performance.mark('match-full-time-ready')
+        worker.terminate()
+      }
+    } catch (error) { fail(error) }
+  }
+  worker.postMessage(config)
+  canvas.addEventListener('webglcontextlost', () => fail('The graphics device lost its context. Reload to resume.'))
+  live = await presentation(canvas, archive, config)
+  requestAnimationFrame(animate)
+}
+
+boot().catch(fail)

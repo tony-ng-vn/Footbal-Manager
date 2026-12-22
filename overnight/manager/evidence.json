@@ -1,0 +1,558 @@
+{
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "joint": "9807311a9cdc2d7d9c83647897669b70e5308f266b6550cdf909970b3ba1bad7",
+  "source": "match(fixture,{seconds:24}). SHA-256 of the direct concatenation of JSON.stringify(sample), no delimiters.",
+  "units": "metres, radians, seconds and zero-based decision ticks",
+  "seconds": 24,
+  "samples": 481,
+  "node": "v24.13.0",
+  "bytes": 796677,
+  "html": "8bfa612cb3eec8f984367145488be41fa68075456084bcce1f3ca55228c3565b",
+  "cases": [
+    {
+      "seed": 83167,
+      "team": 0,
+      "key": "direct",
+      "from": 0.32,
+      "to": 0.65,
+      "actor": "home-10",
+      "first": {
+        "intent": 215,
+        "motor": 215,
+        "label": 215,
+        "body": 216,
+        "ball": 219
+      },
+      "belief": "130b6ef075ea3c3f41651d8531f71b6971d16668abad74376558002092bb8bd0",
+      "priorEvents": 31,
+      "priorDigest": "591ea0a9b53ed649906d67032d7f54f9fa02ed4180453e982dce40fc9b8ba95f",
+      "nearest": {
+        "id": "away-8",
+        "metres": 0.7152288098722186
+      },
+      "targetGap": 0.7335015308141418,
+      "oneSecond": {
+        "body": 0.7702084425918481,
+        "ball": 0.532954061247369
+      },
+      "branches": [
+        {
+          "input": "3646616f4fba3133090707969c5e35c0b15df92ccc76dbf04cce8cde90903ff8",
+          "stream": "2b8f2529e1092dcfb73ffa5c41f656037c65168811fb7b39f9f4889ba57e677f",
+          "eventCount": 76,
+          "changes": [],
+          "request": {
+            "action": "pass",
+            "aim": {
+              "x": -13.854382682661699,
+              "y": 15.968211957275038
+            },
+            "swing": 11,
+            "reason": "Lead home-2 by 0.53 s, last seen 0.00 s ago.",
+            "facing": 2.224680188186572,
+            "target": {
+              "x": -4.4508835867527345,
+              "y": 1.5214668250746646
+            },
+            "chosenAt": 215
+          },
+          "choice": {
+            "kind": "pass",
+            "receiver": "home-2",
+            "aim": {
+              "x": -13.854382682661699,
+              "y": 15.968211957275038
+            },
+            "arrival": {
+              "x": -11.597504787045613,
+              "y": 12.468850038950423
+            },
+            "benefit": 1.009043922449445
+          },
+          "contacts": [
+            {
+              "time": 10.903850262852723,
+              "kind": "strike",
+              "team": 0,
+              "player": "home-10",
+              "action": "pass",
+              "position": {
+                "x": -4.556811143092335,
+                "y": 1.84369197219632
+              },
+              "speed": 3.236884593963623,
+              "decisionTick": 218
+            },
+            {
+              "time": 11.525,
+              "kind": "touch",
+              "team": 1,
+              "player": "away-8",
+              "action": "carry",
+              "position": {
+                "x": -5.492578330890125,
+                "y": 2.88016778996057
+              },
+              "speed": 2.396800994873047,
+              "decisionTick": 230
+            }
+          ]
+        },
+        {
+          "input": "fffc069944750cd11d4d6536cda3f684cda33a6129349a51823ec645bf38d072",
+          "stream": "846e89835417f2086866acddd7d6c2a84170e1c403d4816993e0bde2e4dd4237",
+          "eventCount": 60,
+          "changes": [
+            {
+              "team": 0,
+              "tick": 300,
+              "key": "support",
+              "before": 1,
+              "after": 4,
+              "evidence": "In 4 of 4 build-up samples in our half, at least two opponents were within 5 m of the ball.",
+              "cooldownUntil": 1500
+            }
+          ],
+          "request": {
+            "action": "chase",
+            "target": {
+              "x": -4.4593896644728614,
+              "y": 0.7880146164417445
+            },
+            "swing": 0,
+            "aim": {
+              "x": 9.083329350551988,
+              "y": 10.17986732109955
+            },
+            "facing": 2.267930717538878,
+            "reason": "Get behind the ball to pass.",
+            "chosenAt": 215
+          },
+          "choice": {
+            "kind": "pass",
+            "receiver": "home-8",
+            "aim": {
+              "x": 9.083329350551988,
+              "y": 10.17986732109955
+            },
+            "arrival": {
+              "x": 7.302788322514544,
+              "y": 9.173381738799998
+            },
+            "benefit": 2.5428415632487207
+          },
+          "contacts": [
+            {
+              "time": 11.072421484800461,
+              "kind": "touch",
+              "team": 1,
+              "player": "away-8",
+              "action": "chase",
+              "position": {
+                "x": -4.844498741794404,
+                "y": 1.979058683460985
+              },
+              "speed": 2.7488484382629395,
+              "decisionTick": 221
+            },
+            {
+              "time": 11.330859450570715,
+              "kind": "touch",
+              "team": 0,
+              "player": "home-10",
+              "action": "chase",
+              "position": {
+                "x": -5.403007407880147,
+                "y": 2.194526857325072
+              },
+              "speed": 2.032407522201538,
+              "decisionTick": 226
+            }
+          ]
+        }
+      ],
+      "benefits": [
+        {
+          "receiver": "home-2",
+          "benefit": [
+            1.009043922449445,
+            0.31022817484370413
+          ]
+        },
+        {
+          "receiver": "home-8",
+          "benefit": [
+            2.365988477661001,
+            2.5428415632487207
+          ]
+        }
+      ],
+      "start": 191,
+      "end": 249,
+      "checks": [
+        {
+          "live": 349,
+          "views": 59,
+          "impulses": 20,
+          "fresh": 599,
+          "memory": 561,
+          "absent": 79,
+          "missingBall": 0,
+          "oldBall": 4,
+          "maxHeightMetres": 0.0017134267700450482,
+          "maxPositionErrorMetres": 0.0014025628525289764
+        },
+        {
+          "live": 349,
+          "views": 59,
+          "impulses": 23,
+          "fresh": 600,
+          "memory": 552,
+          "absent": 87,
+          "missingBall": 0,
+          "oldBall": 4,
+          "maxHeightMetres": 0.0017134267700450482,
+          "maxPositionErrorMetres": 0.0014025628525289764
+        }
+      ],
+      "clip": "3980c2c6f97b63d4c031a3c24330913899dc820b922af58ea54d98bc5aa90f24"
+    },
+    {
+      "seed": 83167,
+      "team": 0,
+      "key": "press",
+      "from": 0.64,
+      "to": 0.86,
+      "actor": "home-7",
+      "first": {
+        "intent": 61,
+        "motor": 61,
+        "label": 92,
+        "body": 62,
+        "ball": 85
+      },
+      "belief": "4a3642f08f2e95d4dc1199348f9e8f6a7a3cfbb0ec77d08612ee6fadd9e1f104",
+      "priorEvents": 2,
+      "priorDigest": "33cc8dbaadff737b588a258ae08c11b5d033d2d86c74eb5911955cd49e38b9f3",
+      "nearest": {
+        "id": "away-11",
+        "metres": 5.53082060646364
+      },
+      "targetGap": 0.33,
+      "oneSecond": {
+        "body": 0.11453986515259179,
+        "ball": 0
+      },
+      "branches": [
+        {
+          "input": "3646616f4fba3133090707969c5e35c0b15df92ccc76dbf04cce8cde90903ff8",
+          "stream": "2b8f2529e1092dcfb73ffa5c41f656037c65168811fb7b39f9f4889ba57e677f",
+          "eventCount": 76,
+          "changes": [],
+          "request": {
+            "action": "press",
+            "facing": -1.6142849222049669,
+            "target": {
+              "x": 0.3960476029207558,
+              "y": 17.304962197563167
+            },
+            "swing": 0,
+            "reason": "Stay goal-side and wait for a loose touch."
+          },
+          "contacts": [
+            {
+              "time": 3.1334508394062746,
+              "kind": "touch",
+              "team": 1,
+              "player": "away-11",
+              "action": "receive",
+              "position": {
+                "x": 2.9893762290384194,
+                "y": 17.071589648068457
+              },
+              "speed": 1.0598138570785522,
+              "decisionTick": 62
+            },
+            {
+              "time": 4.103139246194011,
+              "kind": "touch",
+              "team": 1,
+              "player": "away-11",
+              "action": "chase",
+              "position": {
+                "x": 3.139048107863945,
+                "y": 17.927009378814944
+              },
+              "speed": 1.2021188735961914,
+              "decisionTick": 82
+            }
+          ]
+        },
+        {
+          "input": "bf7cde30736cf017ed5e6bc5e037bdc25ca69f5aa3c52dadc25ebefef8c3b0b5",
+          "stream": "3c48a3c77412e2b45c8bb54927733ead90ef2326622c6bdf7c79b1bb8c4bcb80",
+          "eventCount": 66,
+          "changes": [],
+          "request": {
+            "action": "press",
+            "facing": -1.6142849222049669,
+            "target": {
+              "x": 0.7096899969262473,
+              "y": 17.407570426680056
+            },
+            "swing": 0,
+            "reason": "Stay goal-side and wait for a loose touch."
+          },
+          "contacts": [
+            {
+              "time": 3.1334508394062746,
+              "kind": "touch",
+              "team": 1,
+              "player": "away-11",
+              "action": "receive",
+              "position": {
+                "x": 2.9893762290384194,
+                "y": 17.071589648068457
+              },
+              "speed": 1.0598138570785522,
+              "decisionTick": 62
+            },
+            {
+              "time": 4.103139246194011,
+              "kind": "touch",
+              "team": 1,
+              "player": "away-11",
+              "action": "chase",
+              "position": {
+                "x": 3.139048107863945,
+                "y": 17.927009378814944
+              },
+              "speed": 1.2021188735961914,
+              "decisionTick": 82
+            }
+          ]
+        }
+      ],
+      "benefits": [],
+      "start": 41,
+      "end": 100,
+      "checks": [
+        {
+          "live": 355,
+          "views": 60,
+          "impulses": 4,
+          "fresh": 927,
+          "memory": 331,
+          "absent": 2,
+          "missingBall": 0,
+          "oldBall": 0,
+          "maxHeightMetres": 0.0204579170867733,
+          "maxPositionErrorMetres": 0.0013915741156303747
+        },
+        {
+          "live": 355,
+          "views": 60,
+          "impulses": 4,
+          "fresh": 928,
+          "memory": 330,
+          "absent": 2,
+          "missingBall": 0,
+          "oldBall": 0,
+          "maxHeightMetres": 0.0204579170867733,
+          "maxPositionErrorMetres": 0.0013915741156303747
+        }
+      ],
+      "clip": "1f24d8fe78d475d679a1673afa39c9838353412bef7be4e04ee4ce8057ed9877"
+    },
+    {
+      "seed": 9898009,
+      "team": 1,
+      "key": "direct",
+      "from": 0.65,
+      "to": 0.32,
+      "actor": "away-7",
+      "first": {
+        "intent": 98,
+        "motor": 98,
+        "label": 106,
+        "body": 99,
+        "ball": 120
+      },
+      "belief": "d0ce7034ffd4203d72871bdeedbdab3531cee2903b41b276eff25b2a9fd5e183",
+      "priorEvents": 6,
+      "priorDigest": "b33ffac13fb286bf37d27e22dae70939d530dab5840abf2935d617c12d9e1f2d",
+      "nearest": {
+        "id": "home-11",
+        "metres": 3.5931075298604886
+      },
+      "targetGap": 1.1211586764392276,
+      "oneSecond": {
+        "body": 1.2567988505955792,
+        "ball": 0
+      },
+      "branches": [
+        {
+          "input": "2ead446c4955415a39d74c5e5b83a05fdbdf5c5a81e8d62cc59e71e2fd364c54",
+          "stream": "1d972eec5ed2ccf54d4c8c021a21ba4b0510fba74d67699018ca8cc8bc85dd7e",
+          "eventCount": 48,
+          "changes": [],
+          "request": {
+            "action": "chase",
+            "target": {
+              "x": 2.697859006416866,
+              "y": -19.18729658274888
+            },
+            "swing": 0,
+            "aim": {
+              "x": 0.9716087816476748,
+              "y": -21.65561530162228
+            },
+            "facing": -2.182956248913422,
+            "reason": "Get behind the ball to carry.",
+            "chosenAt": 98
+          },
+          "choice": {
+            "kind": "carry",
+            "aim": {
+              "x": 0.9716087816476748,
+              "y": -21.65561530162228
+            },
+            "arrival": {
+              "x": 1.1073987393777154,
+              "y": -21.46023501288822
+            },
+            "benefit": 1.1368835250567522
+          },
+          "contacts": [
+            {
+              "time": 5.951183503439197,
+              "kind": "strike",
+              "team": 1,
+              "player": "away-7",
+              "action": "carry",
+              "position": {
+                "x": 1.6589767547370777,
+                "y": -20.64522593370722
+              },
+              "speed": 7.049996852874756,
+              "decisionTick": 119
+            },
+            {
+              "time": 7.3570834006583254,
+              "kind": "touch",
+              "team": 1,
+              "player": "away-2",
+              "action": "receive",
+              "position": {
+                "x": -1.5488014430825012,
+                "y": -25.76234990818741
+              },
+              "speed": 6.669127941131592,
+              "decisionTick": 147
+            }
+          ]
+        },
+        {
+          "input": "4850cdeb4de3cb722102acd37cdf4fd5f84ab5df8612bb5281b3807c398f187b",
+          "stream": "973685cc9d71b93d84ecafdcd0bad1abb7989eee9b74a531d86dfaacfd9072ca",
+          "eventCount": 37,
+          "changes": [],
+          "request": {
+            "action": "chase",
+            "target": {
+              "x": 3.0757907064695003,
+              "y": -20.24283644833913
+            },
+            "swing": 0,
+            "aim": {
+              "x": 4.083748163817432,
+              "y": -3.3601501646832928
+            },
+            "facing": -3.10602597533503,
+            "reason": "Get behind the ball to pass.",
+            "chosenAt": 98
+          },
+          "choice": {
+            "kind": "pass",
+            "receiver": "away-6",
+            "aim": {
+              "x": 4.083748163817432,
+              "y": -3.3601501646832928
+            },
+            "arrival": {
+              "x": 3.565507392140222,
+              "y": -7.559582359630058
+            },
+            "benefit": 1.5906609745204543
+          },
+          "contacts": [
+            {
+              "time": 6.017674103743682,
+              "kind": "strike",
+              "team": 1,
+              "player": "away-7",
+              "action": "pass",
+              "position": {
+                "x": 1.631005552261573,
+                "y": -20.68397340056611
+              },
+              "speed": 14.063369750976562,
+              "decisionTick": 120
+            },
+            {
+              "time": 7.248727643740093,
+              "kind": "touch",
+              "team": 1,
+              "player": "away-6",
+              "action": "receive",
+              "position": {
+                "x": 2.3812407047154247,
+                "y": -8.451453607712768
+              },
+              "speed": 2.514777421951294,
+              "decisionTick": 144
+            }
+          ]
+        }
+      ],
+      "benefits": [
+        {
+          "receiver": "away-6",
+          "benefit": [
+            1.1402187106346982,
+            1.5906609745204543
+          ]
+        }
+      ],
+      "start": 78,
+      "end": 177,
+      "checks": [
+        {
+          "live": 595,
+          "views": 100,
+          "impulses": 3,
+          "fresh": 651,
+          "memory": 757,
+          "absent": 692,
+          "missingBall": 0,
+          "oldBall": 14,
+          "maxHeightMetres": 0.000056913792634780364,
+          "maxPositionErrorMetres": 0.0014045861996065177
+        },
+        {
+          "live": 595,
+          "views": 100,
+          "impulses": 4,
+          "fresh": 1524,
+          "memory": 426,
+          "absent": 150,
+          "missingBall": 0,
+          "oldBall": 10,
+          "maxHeightMetres": 0.02933949709438553,
+          "maxPositionErrorMetres": 0.001408125399380348
+        }
+      ],
+      "clip": "db1001a11ee0398a126e3518034765f56e129404d88b4bf5ff6778cbf8d4aec6"
+    }
+  ]
+}

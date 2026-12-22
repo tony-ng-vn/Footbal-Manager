@@ -1,0 +1,832 @@
+diff --git a/research/phase1/body/README.md b/research/phase1/body/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..12090107e90ec814fbc2cfdc865359754c6282d5
+--- /dev/null
++++ b/research/phase1/body/README.md
+@@ -0,0 +1,87 @@
++# Receiving under shoulder pressure
++
++Keep this prototype offline.
++A balance response cut falls in a small independent test, but it lost both ready outcomes on a separate validation panel.
++It has no active second kick, closing defender, run, perception model or match integration.
++
++The [receiving pilot](../../human-motion/receiving-pilot/pilot.py) supplies one freely moving player and a rolling 0.43 kg sphere.
++The [push pilot](../../human-motion/trailing-pilot/pilot.py) supplies the mirrored shoulder impulse.
++MuJoCo steps the combined world at 500 Hz.
++An unstepped kinematic buffer exposes only current player pose, velocity and clock to the controller.
++The single standing request does not supply the ball, intended receiving foot, pressure schedule, grip or seed.
++The original torque limits, contact solver and [Recovery](../../body/recovery.py) step remain unchanged.
++
++## Reproduce
++
++Run from the repository root in the existing [body environment](../../README.md).
++Use one CPU and the local resource wrapper when required.
++Only replay the numbered groups as historical data.
++New studies need new openings.
++
++```sh
++py=research/.venv/bin/python
++lab=research/phase1/body
++out=artifacts/phase1-body
++mkdir -p "$out"
++export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
++"$py" -B -m unittest discover -s "$lab"
++"$py" -B "$lab/panel.py" dev stand recovery choice edge horizon speed sole brace early_brace
++"$py" -B "$lab/panel.py" controls stand recovery choice early_brace
++"$py" -B "$lab/panel.py" validation stand recovery choice early_brace
++"$py" -B "$lab/panel.py" final stand recovery choice early_brace > "$out/final.json"
++"$py" -B "$lab/replay.py" "$out/final.json" 9851209 9851210 > "$out/replay.json"
++"$py" -B "$lab/bench.py"
++```
++
++The paired references are standing, Recovery and the earlier [Choice](../../human-motion/trailing-pilot/step-choice/choice.py).
++The development sequence tested an outer edge trigger, a longer projection, a separate speed warning, sole geometry, opposing ankle torques and then the longer projection with those torques.
++Require no new falls against Recovery first, then prefer more ready starts, more recoveries, lower median slip and earlier settling.
++Only the longer projection and its braced version avoided new falls on development.
++Both recovered 14/16 with zero ready outcomes.
++The braced version won the slip tie-break (22.424 versus 29.970 mm).
++It projects lateral motion through the existing 370 ms reach adjustment and, while holding stance, applies a bounded opposing ankle moment from current sway.
++No additional step or future rollout is requested.
++
++## Measurements and decision
++
++Use the larger of the two soles' force-weighted tangential travel over the first 500 ms, counting only loads of at least 20 N per sole.
++Low support means combined load below 20 N.
++Motor RMS and low support cover the same window.
++A fall means pelvis height below 0.65 m in five seconds after pressure.
++Recovery starts when pelvis height stays at least 0.85 m, pelvis speed at most 0.20 m/s and chest tilt at most 8 degrees through the end for at least 500 ms.
++Failed recoveries have no time value.
++
++A positive normal impulse identifies a physical contact.
++Allow first contact from pressure onset to 200 ms after nominal arrival.
++A clean release requires only the intended foot, one loaded episode lasting at most 60 ms, release before 100 ms and no further contact through 500 ms.
++Within that half second the freed ball must stay below 0.12 m, within 0.85 m of the pelvis and below 1.6 m/s relative horizontal speed for 200 ms.
++At a 20 Hz sample meeting those conditions, require a boot within 0.55 m, opposite sole load at least 35% of body weight, pelvis at least 0.85 m high and chest tilt at most 12 degrees.
++This readiness proxy cannot establish possession.
++The evaluator can observe a later fall independently.
++
++The clock records 2 ms sample starts and their containing 20 Hz tick, zero-based 120 Hz substep and fraction.
++These are timestamps for comparison with the match clock.
++The match solver did not run.
++Readiness times start at first contact, while fall and recovery times start at pressure onset.
++Case onset and lead are in samples, speed in m/s, angle in degrees, impulses in N s and coordinates in metres.
++Mirroring changes the target foot, pass direction, shoulder and lateral impulse together.
++
++| Final 32 signed starts | Falls | Clean | Ready | Median slip, mm | Recovered | Median recovery, ms |
++| --- | ---: | ---: | ---: | ---: | ---: | ---: |
++| Stand | 14 | 6 | 0 | 2.026 | 18 | 1202 |
++| Recovery | 8 | 6 | 2 | 61.722 | 24 | 494 |
++| Choice | 6 | 6 | 2 | 61.722 | 26 | 516 |
++| Early brace | 4 | 10 | 6 | 24.198 | 28 | 904 |
++
++The 16 openings and their mirrors gained six ready starts and lost two against Recovery.
++Slip increased on 20 starts, was unchanged on four and dropped on eight.
++The median paired change was +0.369 mm despite the lower group median.
++Median paired recovery time changed by -1 ms over 24 joint recoveries.
++On the separate eight validation starts, Early brace saved four falls and lost both ready outcomes against Recovery.
++Both of those early ready outcomes preceded a fall.
++This fails the required readiness gain on each panel, so the final comparison is diagnostic only.
++All seeds 9851000-9851007, 9851100-9851103 and 9851200-9851215 are spent.
++
++For a transfer test, ask the same player to play an actual second touch from the same private observation with and without pressure.
++Measure which boot contacts the independent ball before a closing opponent can intercept.
++Preserve the existing contact solve and reject a new fall, a single-fixture advantage or a duplicate effect on accuracy.
+diff --git a/research/phase1/body/bench.py b/research/phase1/body/bench.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9462a19a0b7cc2b7a8e44aabfc81de4bb21e7941
+--- /dev/null
++++ b/research/phase1/body/bench.py
+@@ -0,0 +1,59 @@
++"""One CPU. Measure controller cost apart from the 22-body serial simulation."""
++import json
++import math
++from statistics import median
++from time import perf_counter_ns, process_time_ns
++
++import mujoco as mj
++
++from receiving import ARMS, HZ, TICK, Player, cases, disturb, setup
++
++
++def timed(arm, count, instrument):
++    # Independent worlds. Each has one player and one free ball.
++    pool = list(cases("dev"))
++    batch = []
++    for i in range(count):
++        case = pool[i % len(pool)]
++        batch.append((case, *setup(case), Player(arm)))
++    control_ms, total_ms = [], []
++    cpu, wall = process_time_ns(), perf_counter_ns()
++    for start in range(0, HZ, TICK):
++        for case, m, d, player in batch:
++            if instrument:
++                begin = process_time_ns()
++                control = 0
++            for k in range(start, start + TICK):
++                disturb(case, m, d, k)
++                mj.mj_step1(m, d)
++                if instrument:
++                    before = process_time_ns()
++                d.ctrl[:] = player.request(d)
++                if instrument:
++                    control += process_time_ns() - before
++                mj.mj_step2(m, d)
++            if instrument:
++                total_ms.append((process_time_ns() - begin) / 1e6)
++                control_ms.append(control / 1e6)
++    elapsed = ((process_time_ns() - cpu) / 1e9, (perf_counter_ns() - wall) / 1e9)
++    if any(not math.isclose(d.time, 1.) or d.warning.number.any() for _, _, d, _ in batch):
++        raise RuntimeError("Invalid timing run")
++    return control_ms, total_ms, elapsed
++
++
++def detail(samples):
++    return dict(n=len(samples), median_ms=round(median(samples), 4),
++                p95_ms=round(sorted(samples)[math.ceil(.95 * len(samples)) - 1], 4))
++
++
++def bench(arm):
++    timed(arm, 2, False)
++    control, block, _ = timed(arm, 16, True)
++    repeats = [timed(arm, 22, False)[2] for _ in range(3)]
++    cpu, wall = (round(median(x), 5) for x in zip(*repeats))
++    return dict(control=detail(control), control_and_solver=detail(block),
++                serial_22_cpu_s=cpu, serial_22_wall_s=wall, repeats_s=repeats)
++
++
++if __name__ == "__main__":
++    print(json.dumps({arm: bench(arm) for arm in (*ARMS, "early_brace")}, indent=2))
+diff --git a/research/phase1/body/panel.py b/research/phase1/body/panel.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2d06b2fb72ac0e6eb1104c3b1d4ee8a71d3b7f07
+--- /dev/null
++++ b/research/phase1/body/panel.py
+@@ -0,0 +1,74 @@
++"""Paired pressure comparisons. JSON to stdout, timing to stderr."""
++import argparse
++from dataclasses import asdict
++import json
++from statistics import mean, median
++import sys
++from time import perf_counter, process_time
++
++import mujoco
++import numpy
++
++from receiving import ARMS, cases, run
++
++
++def middle(values):
++    numbers = [v for v in values if v is not None]
++    return round(median(numbers), 3) if numbers else None
++
++
++def summary(rows, arm):
++    group = [row[arm] for row in rows]
++    return dict(n=len(group), hits=sum(r["first"] is not None for r in group),
++                intended=sum(row[arm]["first"] == row["case"]["target"] for row in rows),
++                clean=sum(r["clean"] for r in group), traps=sum(r["trap"] for r in group),
++                ready=sum(r["ready_ms"] is not None for r in group),
++                ready_then_fell=sum(r["ready_ms"] is not None and r["fall_ms"] is not None
++                                     for r in group),
++                falls=sum(r["fall_ms"] is not None for r in group),
++                recovered=sum(r["recovery_ms"] is not None for r in group),
++                recovery_ms=middle(r["recovery_ms"] for r in group),
++                slip_mm=middle(r["slip_mm"] for r in group),
++                mean_slip_mm=round(mean(r["slip_mm"] for r in group), 3),
++                mean_low_ms=round(mean(r["low_ms"] for r in group), 3),
++                mean_rms_Nm=round(mean(r["rms_Nm"] for r in group), 3))
++
++
++def paired(rows, reference, candidate):
++    pairs = [(r[reference], r[candidate]) for r in rows]
++    def changes(key):
++        return [sum(a[key] is None and b[key] is not None for a, b in pairs),
++                sum(b[key] is None and a[key] is not None for a, b in pairs)]
++    shared = [b["recovery_ms"] - a["recovery_ms"] for a, b in pairs
++              if a["recovery_ms"] is not None and b["recovery_ms"] is not None]
++    return dict(ready_gained_lost=changes("ready_ms"), falls_added_saved=changes("fall_ms"),
++                recovered_gained_lost=changes("recovery_ms"), both_recovered=len(shared),
++                paired_recovery_ms=middle(shared),
++                paired_slip_mm=middle(b["slip_mm"] - a["slip_mm"] for a, b in pairs),
++                changed=sum(a["digest"] != b["digest"] for a, b in pairs))
++
++
++def panel(group, arms):
++    rows = []
++    for case in cases(group):
++        row = {"case": asdict(case) | {"target": case.target}}
++        for arm in arms:
++            row[arm] = run(case, arm)
++        if len({row[a]["prefix"] for a in arms}) != 1:
++            raise RuntimeError("Unequal history before pressure")
++        rows.append(row)
++    return dict(group=group, player="receiver", mujoco=mujoco.__version__, numpy=numpy.__version__,
++                summary={a: summary(rows, a) for a in arms},
++                paired={a: {b: paired(rows, b, a) for b in ARMS if b in arms and b != a}
++                        for a in arms if a != "stand"}, rows=rows)
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("group", choices=["controls", "dev", "validation", "final"])
++    cli.add_argument("arms", nargs="*", default=ARMS)
++    args = cli.parse_args()
++    cpu, wall = process_time(), perf_counter()
++    report = panel(args.group, args.arms)
++    print(json.dumps(report, separators=(",", ":"), allow_nan=False))
++    print(f"cpu={process_time()-cpu:.3f}s wall={perf_counter()-wall:.3f}s", file=sys.stderr)
+diff --git a/research/phase1/body/receiving.py b/research/phase1/body/receiving.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4d38a5c97f51990685ab943d5a5075bbb7e482fd
+--- /dev/null
++++ b/research/phase1/body/receiving.py
+@@ -0,0 +1,286 @@
++"""One physical receiver. Run from repository root with the body environment."""
++import hashlib
++import importlib.util
++import math
++import random
++import sys
++from copy import copy
++from dataclasses import dataclass
++from pathlib import Path
++
++import mujoco as mj
++import numpy as np
++
++MOTION = Path(__file__).resolve().parents[2] / "human-motion"
++sys.path.insert(0, str(MOTION / "trailing-pilot" / "step-choice"))
++from choice import Choice, Recovery, body, push  # Also imports trailing-pilot/pilot.py.
++from learn import FALL_HEIGHT
++from responses import RESPONSES
++
++# Load the other pilot by file name to avoid colliding with the push module.
++spec = importlib.util.spec_from_file_location("rolling_pass", MOTION / "receiving-pilot" / "pilot.py")
++pilot = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(pilot)
++
++HZ = 500
++TICK = HZ // 20
++END = 5 * HZ
++SIDES = ("left", "right")
++TILT = math.cos(math.radians(8))
++READY_TILT = math.cos(math.radians(12))
++ARMS = ("stand", "recovery", "choice")
++
++
++@dataclass(frozen=True)
++class Case:
++    seed: int
++    sign: int
++    onset: int  # All times in 2 ms samples. Nominal toe arrival is onset + lead.
++    lead: int
++    lateral: float  # N s. Positive moves the body left before reflection.
++    back: float
++    grip: float
++    speed: float
++    angle: float  # Degrees towards +y, before reflection.
++    foot: int
++    counter: float = 0.
++    offset: float = 0.
++
++    @property
++    def target(self):
++        return SIDES[self.foot if self.sign > 0 else 1 - self.foot] + "_foot"
++
++
++def cases(group):
++    """One seeded opening and its exact reflection, never two independent draws."""
++    if group == "controls":
++        for offset in (0., 1.):
++            for s in (1, -1):
++                yield Case(0, s, 150, 50, 0., 0., .85, 4., 0., 0, offset=offset)
++        return
++    first, count = {"dev": (9851000, 8), "validation": (9851100, 4),
++                    "final": (9851200, 16)}[group]
++    for i in range(count):
++        rng = random.Random(first + i)
++        onset, lead = rng.randrange(155, 221), rng.randrange(45, 146)
++        lateral = round((20, 25, 30, 35)[i % 4] + rng.uniform(-1.7, 1.7), 3)
++        back = 0. if i < 4 and group != "validation" else round(rng.uniform(3, 8), 3)
++        if i >= 8:
++            back *= -1
++        grip = .55 if group == "validation" else (.85, .40)[(i + i // 4) % 2]
++        speed = round(rng.uniform(2.7, 4.4), 3)
++        angle = round(rng.uniform(-11, 11), 3)
++        counter = round(rng.uniform(14, 23), 3) if i >= 12 else 0.
++        for s in (1, -1):
++            yield Case(first + i, s, onset, lead, lateral, back, grip, speed,
++                       angle, (i // 2 + i // 4) % 2, counter)
++
++
++def clock(sample):
++    """Map sample start onto the match clock for inspection, without resampling physics."""
++    step, remainder = divmod(sample * 120, HZ)
++    return dict(sample=sample, tick=step // 6, substep=step % 6, fraction=remainder / HZ)
++
++
++def setup(case):
++    m = copy(pilot.model)
++    ground = m.geom("ground")
++    ground.priority[0] = m.geom_priority.max() + 1
++    ground.friction[0] = case.grip
++    d = mj.MjData(m)
++    angle = math.radians(case.angle)
++    vx = -case.speed * math.cos(angle)
++    vy = case.sign * case.speed * math.sin(angle)
++    t = (case.onset + case.lead) / HZ
++    y = .115 if case.target == "left_foot" else -.115
++    d.qpos[-7:-4] = [.30 - t * vx, y - t * vy + case.sign * case.offset, .11]
++    d.qvel[-6:-4] = [vx, vy]
++    d.qvel[-3:-1] = [-vy / .11, vx / .11]
++    return m, d
++
++
++class Player:
++    """The original controllers expect just a player with no extra free joint.
++
++    The scratch data never steps. Only current proprioception reaches the policy.
++    The actual player and the rolling sphere share one contact solve.
++    """
++    def __init__(self, arm):
++        self.model = pilot.plain
++        self.own = mj.MjData(self.model)
++        controllers = {"recovery": Recovery, "choice": Choice, **RESPONSES}
++        self.policy = None if arm == "stand" else controllers[arm](self.model)
++        self.control = self.policy.control if self.policy else body.control
++
++    def step_request(self):
++        # A request may fail to lift the foot. Do not infer a landing from it.
++        policy = self.policy
++        if isinstance(policy, Choice):
++            policy = policy.r if policy.route == "R" else None
++        if policy is not None and policy.start is not None:
++            return clock(round(policy.start * HZ))
++        return None
++
++    def request(self, world):
++        m, d = self.model, self.own
++        d.time = world.time
++        d.qpos[:] = world.qpos[:m.nq]
++        d.qvel[:] = world.qvel[:m.nv]
++        mj.mj_kinematics(m, d)
++        mj.mj_comPos(m, d)
++        mj.mj_comVel(m, d)
++        self.control(m, d)
++        return d.ctrl
++
++
++def disturb(case, m, d, k):
++    if k == case.onset and case.lateral:
++        push(m, d, case.sign * case.lateral, case.back)
++    if case.counter and k == case.onset + 100:
++        push(m, d, -case.sign * case.counter, 0.)
++
++
++class Contacts:
++    """Use only active constraints and the force solved for their own interval."""
++    def __init__(self, m):
++        if m.opt.cone != mj.mjtCone.mjCONE_ELLIPTIC or m.opt.timestep != 1 / HZ:
++            raise ValueError("Expected the original elliptic 500 Hz model")
++        self.ground = m.geom("ground").id
++        self.soles = {m.geom(side + "_sole").id: i for i, side in enumerate(SIDES)}
++        self.ball = m.body("ball").id
++        self.travel = [0., 0.]
++        self.load = [0., 0.]
++        self.low = 0
++        self.first = self.hit = self.last = None
++        self.episodes = self.loaded = 0
++        self.parts = set()
++        self.impulse = 0.
++
++    def measure(self, m, d, k, age, grip):
++        self.load = [0., 0.]
++        slip = [0., 0.]
++        for c in d.contact:
++            j = c.efc_address
++            if j < 0 or d.efc_force[j] <= 0:
++                continue
++            normal = float(d.efc_force[j])
++            a, b = c.geom1, c.geom2
++            if b == self.ground:
++                a, b = b, a
++            if a == self.ground:
++                if b in self.soles:
++                    if c.dim < 3 or abs(c.friction[0] - grip) > 1e-9:
++                        raise RuntimeError("Unexpected sole constraint")
++                    idx = self.soles[b]
++                    self.load[idx] += normal
++                    slip[idx] += normal * math.hypot(d.efc_vel[j+1], d.efc_vel[j+2])
++                continue
++            x, y = m.geom_bodyid[a], m.geom_bodyid[b]
++            if self.ball not in (x, y):
++                continue
++            other = m.body(int(y if x == self.ball else x)).name
++            if self.hit is None:
++                self.hit, self.first = k, other
++            if k - self.hit <= HZ // 2:
++                self.parts.add(other)
++                self.impulse += normal / HZ
++                self.episodes += self.last is None or k > self.last + 1
++                self.loaded += self.last != k
++                self.last = k
++        if 0 <= age < HZ // 2:
++            self.low += sum(self.load) < 20
++            for i, force in enumerate(self.load):
++                if force >= 20:
++                    self.travel[i] += slip[i] / (force * HZ)
++
++    def clean(self, target):
++        return (self.parts == {target} and self.episodes == 1 and self.loaded <= 30
++                and self.last - self.hit < 50)
++
++
++def available(d, soles, load, required):
++    """A possible reaching boot with support on the other side. No swing is inferred."""
++    ball = d.qpos[-7:-4]
++    return any(load[1-i] >= required and math.dist(ball, sole.xpos) <= .55
++               for i, sole in enumerate(soles))
++
++
++def run(case, arm, frames=None):
++    m, d = setup(case)
++    p = Player(arm)
++    contacts = Contacts(m)
++    chest = d.body("chest")
++    soles = [d.geom(side + "_sole") for side in SIDES]
++    support = .35 * m.body_subtreemass[m.body("pelvis").id] * -m.opt.gravity[2]
++    fall = close = ready = distance = None
++    last_bad = -1
++    energy = 0.
++    last_contact_sample = case.onset + case.lead + 100 + HZ // 2
++    digest = hashlib.sha256()
++    for k in range(case.onset + END + 1):
++        age = k - case.onset
++        if age == 0:
++            prefix = digest.hexdigest()
++        disturb(case, m, d, k)
++        mj.mj_step1(m, d)
++        z = d.qpos[2]
++        tilt = chest.xmat[8]
++        if age >= 0:
++            if fall is None and z < FALL_HEIGHT:
++                fall = 2 * age
++            if z < .85 or tilt < TILT or math.hypot(*d.qvel[:3]) > .20:
++                last_bad = age
++        # Check the released ball with the preceding solved loads. A miss stays a miss.
++        if contacts.hit is not None and k <= contacts.hit + HZ // 2:
++            gap = math.dist(d.qpos[:2], d.qpos[-7:-5])
++            if k == contacts.hit + HZ // 2:
++                distance = round(gap, 8)
++            if (k > contacts.last + 1 and d.qpos[-5] < .12 and gap < .85
++                    and math.dist(d.qvel[:2], d.qvel[-6:-4]) < 1.6):
++                if close is None:
++                    close = k
++                if (ready is None and fall is None and k % TICK == 0 and k - close >= HZ // 5
++                        and z >= .85 and tilt >= READY_TILT
++                        and available(d, soles, contacts.load, support)):
++                    ready = 2 * (k - contacts.hit)
++            else:
++                close = None
++        if frames is not None and (k % TICK == 0 or age == 0 or (case.counter and age == 100)):
++            # Joint origins, head centre, sole centres and ball, in metres.
++            points = [d.body("head").xipos, d.qpos[:3]]
++            for side, sole in zip(SIDES, soles):
++                points.extend(d.body(side + "_" + part).xpos
++                              for part in ("upper_arm", "forearm", "hand", "thigh", "shin", "foot"))
++                points.append(sole.xpos)
++            points.append(d.qpos[-7:-4])
++            frames.append(dict(**clock(k), points_m=np.round(points, 5).tolist(),
++                               previous_load_N=(contacts.load.copy()
++                                                if 0 < k <= last_contact_sample + 1 else None)))
++        if age == END:
++            break
++        d.ctrl[:] = p.request(d)
++        digest.update(d.qpos)
++        digest.update(d.qvel)
++        digest.update(d.ctrl)
++        mj.mj_step2(m, d)
++        if 0 <= age < HZ // 2:
++            energy += d.actuator_force @ d.actuator_force
++        # Through the latest eligible arrival plus the complete contact observation.
++        if k <= last_contact_sample:
++            contacts.measure(m, d, k, age, case.grip)
++    if (d.warning.number.any() or abs(d.time - (case.onset + END) / HZ) > 1e-8
++            or not all(np.isfinite(v).all() for v in (d.qpos, d.qvel, d.qacc, energy))):
++        raise RuntimeError("Invalid rollout")
++    recovered = fall is None and END - last_bad - 1 >= HZ // 2
++    hit = contacts.hit
++    timely = hit is not None and case.onset <= hit <= case.onset + case.lead + 100
++    clean = timely and contacts.clean(case.target)
++    return dict(prefix=prefix, digest=digest.hexdigest(), first=contacts.first,
++                step_request=p.step_request(),
++                impact=clock(hit) if hit is not None else None,
++                normal_Ns=round(contacts.impulse, 6), episodes=contacts.episodes,
++                trap=contacts.loaded > 30, clean=clean, range_500_m=distance,
++                ready_ms=ready if clean else None, fall_ms=fall,
++                recovery_ms=2 * (last_bad + 1) if recovered else None,
++                slip_mm=round(max(contacts.travel) * 1000, 6), low_ms=2 * contacts.low,
++                rms_Nm=round(math.sqrt(energy / (HZ / 2 * m.nu)), 6))
+diff --git a/research/phase1/body/replay.py b/research/phase1/body/replay.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c073c30d980fd9bd1279ff451f7b7c972d26272d
+--- /dev/null
++++ b/research/phase1/body/replay.py
+@@ -0,0 +1,41 @@
++"""Replay selected scored starts and verify the observed and unobserved runs agree."""
++import argparse
++from dataclasses import asdict
++import json
++from pathlib import Path
++
++from receiving import cases, run
++
++
++def replay(path, seeds, sign):
++    data = json.loads(path.read_text())
++    rows = {(r["case"]["seed"], r["case"]["sign"]): r for r in data["rows"]}
++    starts = {c.seed: c for c in cases(data["group"]) if c.sign == sign}
++    for seed in seeds:
++        case = starts[seed]
++        row = rows[seed, sign]
++        if row["case"] != asdict(case) | {"target": case.target}:
++            raise ValueError("Different opening")
++        panels = {}
++        for arm in ("recovery", "early_brace"):
++            frames = []
++            result = run(case, arm, frames)
++            if result != row[arm]:
++                raise ValueError(f"Replay diverged for {seed} and {arm}")
++            panels[arm] = dict(outcome=result, frames=frames)
++        yield dict(group=data["group"], player=data["player"], case=row["case"], panels=panels)
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("results", type=Path)
++    cli.add_argument("seeds", type=int, nargs="+")
++    cli.add_argument("--sign", type=int, choices=(-1, 1), default=1)
++    args = cli.parse_args()
++    print(json.dumps(dict(hz=500, frame_hz=20, axes=["forward", "left", "up"],
++                          points=["head", "pelvis"] + [
++                              f"{side}_{part}" for side in ("left", "right")
++                              for part in ("shoulder", "elbow", "wrist", "hip", "knee", "ankle", "sole")
++                          ] + ["ball"],
++                          replays=list(replay(args.results, args.seeds, args.sign))),
++                     separators=(",", ":"), allow_nan=False))
+diff --git a/research/phase1/body/responses.py b/research/phase1/body/responses.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3e96deae53cec76def23b014fd3cfce05c288240
+--- /dev/null
++++ b/research/phase1/body/responses.py
+@@ -0,0 +1,88 @@
++"""Experimental choices called with the same body-only state as Recovery."""
++import math
++
++import mujoco as mj
++
++import body
++from recovery import Recovery
++
++
++class Edge(Recovery):
++    """Wait for projected lateral motion to cross a nominal outer sole edge."""
++    horizon = 0.
++
++    def __init__(self, m):
++        super().__init__(m)
++        self.width = float(m.geom("left_sole").size[1])
++
++    def urgent(self, d, vy):
++        return False
++
++    def hold(self, m, d, offset):
++        body.control(m, d)
++
++    def control(self, m, d):
++        if self.start is None:
++            mj.mj_subtreeVel(m, d)
++            _, y, z = d.subtree_com[self.root]
++            vy = d.subtree_linvel[self.root, 1]
++            natural = math.sqrt(z / -m.opt.gravity[2])
++            capture = y + vy * max(self.horizon, natural)
++            left, right = d.xpos[self.feet[0], 1], d.xpos[self.feet[1], 1]
++            if (right - self.width < capture < left + self.width
++                    and not self.urgent(d, vy)):
++                self.hold(m, d, y + vy * natural - (left + right) / 2)
++                return
++        super().control(m, d)
++
++
++class Horizon(Edge):
++    # The existing reach adjustment lasts from 150 ms to 370 ms.
++    horizon = .15 + .22
++
++
++class Speed(Edge):
++    def span(self, d):
++        return (d.xpos[self.feet[0], 1] - d.xpos[self.feet[1], 1]) / 2 + self.width
++
++    def urgent(self, d, vy):
++        return abs(vy) * Horizon.horizon >= self.span(d)
++
++
++class Sole(Speed):
++    def __init__(self, m):
++        super().__init__(m)
++        self.boxes = [m.geom(side + "_sole") for side in ("left", "right")]
++
++    def span(self, d):
++        # Lateral extent of each box's lower face, including foot roll and yaw.
++        # This is a geometric bound. There need not be load on every corner.
++        width = 0.
++        for sign, foot, box in zip((1, -1), self.feet, self.boxes):
++            x, y, z = d.xmat[foot, 3:6]
++            sx, sy, sz = box.size
++            px, py, pz = box.pos
++            center = d.xpos[foot, 1] + x * px + y * py + z * (pz - sz)
++            width += sign * center + abs(x) * sx + abs(y) * sy
++        return width / 2
++
++
++class Brace(Edge):
++    def hold(self, m, d, offset):
++        body.control(m, d)
++        # Nominal half weight per boot, with at most half a sole width of leverage.
++        lever = min(self.width, max(0., abs(offset) - self.width))
++        weight = m.body_subtreemass[self.root] * -m.opt.gravity[2]
++        moment = math.copysign(lever * weight / 2, offset)
++        for hip in self.hips:
++            j = hip + 3
++            lo, hi = m.actuator_ctrlrange[j]
++            d.ctrl[j] = min(hi, max(lo, d.ctrl[j] - moment))
++
++
++class EarlyBrace(Brace):
++    horizon = Horizon.horizon
++
++
++RESPONSES = {"edge": Edge, "horizon": Horizon, "speed": Speed, "sole": Sole,
++             "brace": Brace, "early_brace": EarlyBrace}
+diff --git a/research/phase1/body/test_receiving.py b/research/phase1/body/test_receiving.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..91fc15873ba8a161cdee4b84bf4c30aa3fd13a38
+--- /dev/null
++++ b/research/phase1/body/test_receiving.py
+@@ -0,0 +1,155 @@
++"""Small checks on existing inputs only. Never score a reserved seed here."""
++import unittest
++from dataclasses import replace
++
++import mujoco as mj
++import numpy as np
++
++from receiving import Case, Contacts, Player, Recovery, body, clock, pilot, run, setup
++
++# 4 m/s for 400 ms reproduces the upstream pilot's 1.6 m straight pass.
++QUIET = Case(0, 1, 150, 50, 0., 0., .85, 4., 0., 0)
++
++
++class ReceivingTest(unittest.TestCase):
++    def test_own_state_adapter_preserves_existing_recovery(self):
++        m = body.make_model()
++        d = body.reset(m)
++        policy = Recovery(m)
++        player = Player("recovery")
++        for step in range(270):
++            if step == 150:
++                body.push(m, d, 30.)
++            mj.mj_step1(m, d)
++            policy.control(m, d)
++            np.testing.assert_allclose(player.request(d), d.ctrl, atol=1e-11, rtol=0)
++            mj.mj_step2(m, d)
++        self.assertIsNotNone(policy.start)
++
++    def test_outer_edge_preserves_plant_on_small_capture_overshoot(self):
++        m = body.make_model()
++        d = body.reset(m)
++        d.qvel[1] = .42  # Capture crosses the 115 mm ankle but stays within 170 mm.
++        edge = Player("edge")
++        expected = Player("stand").request(d)
++        self.assertFalse(np.allclose(Player("recovery").request(d), expected))
++        np.testing.assert_array_equal(edge.request(d), expected)
++        d.qvel[1] = .49
++        np.testing.assert_array_equal(edge.request(d), expected)
++        self.assertFalse(np.allclose(Player("horizon").request(d), expected))
++        d.qvel[1] = .65
++        self.assertFalse(np.allclose(edge.request(d), expected))
++
++    def test_speed_warning_does_not_count_lateral_displacement_twice(self):
++        m = body.make_model()
++        d = body.reset(m)
++        # Lean the torso into the push. At this speed most of the step is unnecessary.
++        d.qpos[m.joint("trunk_roll").qposadr[0]] = -.2
++        d.qvel[1] = .40
++        standing = Player("stand").request(d)
++        self.assertFalse(np.allclose(Player("horizon").request(d), standing))
++        np.testing.assert_array_equal(Player("speed").request(d), standing)
++        d.qvel[1] = .48
++        self.assertFalse(np.allclose(Player("speed").request(d), standing))
++
++    def test_support_width_comes_from_rotated_box_corners(self):
++        m = body.make_model()
++        d = body.reset(m)
++        d.qpos[m.joint("right_ankle_roll").qposadr[0]] = -.18
++        d.qpos[m.joint("left_hip_yaw").qposadr[0]] = .09
++        mj.mj_step1(m, d)
++        points = []
++        for leg in ("left", "right"):
++            geom = d.geom(leg + "_sole")
++            sx, sy, sz = m.geom_size[geom.id]
++            for x in (-sx, sx):
++                for y in (-sy, sy):
++                    points.append((geom.xpos + geom.xmat.reshape(3, 3) @ [x, y, -sz])[1])
++        stance = Player("sole").policy
++        self.assertAlmostEqual(stance.span(d), (max(points) - min(points)) / 2)
++        self.assertNotAlmostEqual(stance.span(d), .170, places=3)
++
++    def test_brace_only_adds_bounded_opposing_ankle_torques(self):
++        m = body.make_model()
++        d = body.reset(m)
++        brace = Player("brace")
++        base = Player("stand")
++        np.testing.assert_array_equal(brace.request(d), base.request(d))
++        for sign in (1, -1):
++            d.qvel[1] = sign * .4
++            early = Player("early_brace")
++            np.testing.assert_array_equal(early.request(d), brace.request(d))
++            delta = brace.request(d) - base.request(d)
++            self.assertEqual(np.count_nonzero(delta), 2)
++            for side in ("left", "right"):
++                j = m.joint(side + "_ankle_roll").id - 1
++                self.assertTrue(0 < -sign * delta[j] <= .055 * 75.01 * 9.81 / 2)
++
++            d.qvel[1] = sign * .49
++            np.testing.assert_array_equal(early.request(d), Player("horizon").request(d))
++
++    def test_unchanged_pass_matches_free_ball_pilot(self):
++        earlier = pilot.run(4, 0, "L", False)
++        result = run(QUIET, "stand")
++        self.assertEqual(result["impact"]["sample"], earlier["hit"])
++        self.assertEqual(result["first"], earlier["first"])
++        self.assertAlmostEqual(result["range_500_m"], earlier["pelvis"], places=6)
++        self.assertEqual(result["clean"], earlier["clean"])
++
++    def test_mirrors_change_boot_and_keep_outcomes(self):
++        case = replace(QUIET, lateral=30., back=3., angle=6.)
++        left, right = (run(replace(case, sign=s), "recovery") for s in (1, -1))
++        self.assertEqual(left["first"], "left_foot")
++        self.assertEqual(right["first"], "right_foot")
++        for key in ("fall_ms", "recovery_ms", "clean", "ready_ms"):
++            self.assertEqual(left[key], right[key])
++        self.assertAlmostEqual(left["slip_mm"], right["slip_mm"], places=3)
++
++    def test_a_miss_cannot_be_ready(self):
++        result = run(replace(QUIET, offset=1.), "stand")
++        self.assertIsNone(result["impact"])
++        self.assertIsNone(result["ready_ms"])
++        self.assertIsNone(result["fall_ms"])
++        self.assertFalse(result["clean"])
++
++    def test_hidden_ball_and_future_push_cannot_change_earlier_torques(self):
++        _, first = setup(QUIET)
++        _, second = setup(replace(QUIET, speed=2.7, lateral=35., angle=10., counter=15.))
++        self.assertFalse(np.array_equal(first.qpos[-7:], second.qpos[-7:]))
++        a, b = Player("early_brace"), Player("early_brace")
++        for v in (0., .32, .48):
++            first.qvel[1] = second.qvel[1] = v
++            np.testing.assert_array_equal(a.request(first), b.request(second))
++
++    def test_slip_uses_loaded_tangential_motion_only(self):
++        m, d = setup(QUIET)
++        contacts = Contacts(m)
++        d.qvel[:3] = [.3, .4, -.2]
++        mj.mj_step1(m, d)
++        mj.mj_step2(m, d)
++        contacts.measure(m, d, 0, 0, QUIET.grip)
++        self.assertTrue(min(contacts.load) > 20)
++        np.testing.assert_allclose(contacts.travel, [.001, .001], atol=1e-12)
++        d.qpos[2] += .1
++        mj.mj_step1(m, d)
++        mj.mj_step2(m, d)
++        contacts.measure(m, d, 1, 1, QUIET.grip)
++        self.assertEqual(contacts.low, 1)
++        np.testing.assert_allclose(contacts.travel, [.001, .001], atol=1e-12)
++
++    def test_replay_is_read_only_and_does_not_repeat_stale_loads(self):
++        case = replace(QUIET, lateral=34., back=3.)
++        frames = []
++        measured = run(case, "early_brace", frames)
++        self.assertEqual(measured, run(case, "early_brace"))
++        self.assertIsNotNone(measured["step_request"])
++        self.assertIsNone(frames[-1]["previous_load_N"])
++        self.assertEqual(len(frames[0]["points_m"]), 17)
++
++    def test_measurement_clock_keeps_2ms_resolution(self):
++        self.assertEqual(clock(24), dict(sample=24, tick=0, substep=5, fraction=.76))
++        self.assertEqual(clock(25), dict(sample=25, tick=1, substep=0, fraction=0.))
++
++
++if __name__ == "__main__":
++    unittest.main()

@@ -1,0 +1,1125 @@
+diff --git a/src/physics/motion.ts b/src/physics/motion.ts
+index b12f355b5e6ef061042b171dff0495a655a9fe70..47fa07de75392e3d9b8bf2738274f3258fcbdbf0 100644
+--- a/src/physics/motion.ts
++++ b/src/physics/motion.ts
+@@ -67,6 +67,18 @@ function ground(ball: Ball, env: Environment, h: number) {
+   p.y += (y + v.y) * h / 2
+ }
+ 
++// Resolve an actual descending plane crossing without advancing time.
++// A touching boot can carry the horizontal reaction to this impulse.
++export function land({ position, velocity: v, spin }: Ball, env: Environment) {
++  position.z = 0
++  const turf = TURF[env.surface]
++  const rebound = -v.z * turf.restitution
++  // Treat roughly one centimetre of rebound or less as a settling impact.
++  const next = rebound < 0.45 ? 0 : rebound
++  grip({ position, velocity: v, spin }, turf.friction * (next - v.z))
++  v.z = next
++}
++
+ // Constant acceleration within each flight substep. Resolve the descending
+ // plane crossing analytically, then integrate the unused fraction of this tick.
+ export function advance(ball: Ball, env: Environment, duration = DT): boolean {
+@@ -110,13 +122,7 @@ export function advance(ball: Ball, env: Environment, duration = DT): boolean {
+     remaining -= h
+     if (hit) {
+       bounced = true
+-      p.z = 0
+-      const turf = TURF[env.surface]
+-      const rebound = -v.z * turf.restitution
+-      // Treat roughly one centimetre of rebound or less as a settling impact.
+-      const next = rebound < 0.45 ? 0 : rebound
+-      grip(ball, turf.friction * (next - v.z))
+-      v.z = next
++      land(ball, env)
+     }
+   }
+   return bounced
+diff --git a/src/small-match/ankle.ts b/src/small-match/ankle.ts
+index 03df7235a38316512a8586f484ad1edd218b5740..2b81f3187f26550dfc72607ea88cc585ba20f0b7 100644
+--- a/src/small-match/ankle.ts
++++ b/src/small-match/ankle.ts
+@@ -2,6 +2,7 @@ import { DT, MASS, RADIUS, type Ball } from '../physics/types.ts'
+ import { OFFSET } from '../possession.ts'
+ import { bootRadius, contactDistance, type Pitch, type Boot, type Point } from './model.ts'
+ import { nearbyPost, postDeflection } from './rules/frame.ts'
++import { sin } from './angles.ts'
+ 
+ // One effective boot per runner. Keep its displacement from the motor target
+ // in the physical state, so resuming a replay also resumes a loaded ankle.
+@@ -19,6 +20,7 @@ export function separated(boot: Point, position: Ball['position']) {
+ const range = .29, deflectionSpeed = 8.4
+ const recoverySpeed = .65, recoveryRate = 15
+ const footMass = 2.5 // same effective mass as physics/strike.ts
++export { range as ankleRange, footMass }
+ 
+ export function recover(ankles: Ankles, feet: Boot[], ball: Ball, before: Boot[]) {
+   const p = ball.position
+@@ -38,13 +40,17 @@ export function recover(ankles: Ankles, feet: Boot[], ball: Ball, before: Boot[]
+   }
+ }
+ 
+-function limited(offset: Point, dx: number, dy: number, blocked = false) {
+-  const x = offset.x + dx, y = offset.y + dy
++export function travelRange(offset?: Point, blocked = false) {
+   // A runner can share pressure with another runner. A rigid post cannot
+   // give at all, so the foot may have to fold all the way under the hip.
+   // Let a folded ankle recover normally when it leaves the obstruction.
+-  const folded = offset.x * offset.x + offset.y * offset.y > range * range + 1e-12
+-  const scale = Math.min(1, (blocked || folded ? OFFSET : range) / Math.hypot(x, y))
++  const folded = offset && offset.x * offset.x + offset.y * offset.y > range * range + 1e-12
++  return blocked || folded ? OFFSET : range
++}
++
++function limited(offset: Point, dx: number, dy: number, blocked = false) {
++  const x = offset.x + dx, y = offset.y + dy
++  const scale = Math.min(1, travelRange(offset, blocked) / Math.hypot(x, y))
+   return { x: x * scale, y: y * scale }
+ }
+ 
+@@ -93,10 +99,8 @@ export function yieldToBall(ankles: Ankles, feet: Boot[], { position: p }: Ball,
+ // For a rebound in this same interval, use the equal and opposite impulse
+ // on the boot. Pivot the remaining sweep about the instant of impact. A
+ // powered swing can absorb recoil before it pushes the leg back.
+-export function recoil(start: Boot[], end: Boot[], offset: Point | undefined, t: number, i: number,
+-  change: Point, normal: Point, swing?: Point) {
+-  const h = (1 - t) * DT
+-  if (h <= 1e-9) return
++export function recoil(start: Boot[], end: Boot[], t: number, i: number,
++  change: Point, normal: Point, origin: Point, since = t, swing?: Point) {
+   const a = start[i], b = end[i]
+   let vx = -change.x * MASS / footMass, vy = -change.y * MASS / footMass
+   if (swing) {
+@@ -105,10 +109,49 @@ export function recoil(start: Boot[], end: Boot[], offset: Point | undefined, t:
+     vx = back * normal.x
+     vy = back * normal.y
+   }
+-  if (!vx && !vy) return
+-  offset ??= { x: 0, y: 0 }
+-  const next = limited(offset, vx * h, vy * h)
+-  const x = next.x - offset.x, y = next.y - offset.y
+-  start[i] = { ...a, x: a.x - x * t / (1 - t), y: a.y - y * t / (1 - t) }
+-  end[i] = { ...b, x: b.x + x, y: b.y + y }
++  pivot(start, end, t, i, vx, vy, origin, since)
++}
++
++// Evaluate relative displacement from the measured start of the segment.
++// Subtract the two translations before adding them to the separation.
++// The stored value is the actual relative coordinate, never a radius.
++type Guide = { t: number, x: number, y: number, omega: number }
++export type Path = Boot & { anchor?: { t: number, p: Point, delta: Point, shift: Point }, guide?: Guide }
++
++// A frictionless circular stop supplies centripetal acceleration. In
++// the translating motor frame a freely sliding foot keeps its speed.
++// Return the difference from the tangent line, including its derivative.
++export function curve(boot: Path, t: number) {
++  const a = boot.guide
++  if (!a) return
++  const angle = a.omega*(t-a.t)*DT
++  const c = -2*sin(angle/2)**2, s = sin(angle)
++  return { x: c*a.x - (s-angle)*a.y, y: c*a.y + (s-angle)*a.x,
++    vx: -a.omega*(s*a.x+c*a.y), vy: a.omega*(c*a.x-s*a.y) }
++}
++export function relative(p: Point, boot: Path, t: number, dx: number, dy: number) {
++  const a = boot.anchor
++  if (!a) return { x: p.x-boot.x-t*dx, y: p.y-boot.y-t*dy }
++  const turn = curve(boot, t)
++  return { x: a.delta.x + (p.x-a.p.x - (t-a.t)*dx + a.shift.x - (turn?.x ?? 0)),
++    y: a.delta.y + (p.y-a.p.y - (t-a.t)*dy + a.shift.y - (turn?.y ?? 0)) }
++}
++
++// Apply the velocity change at its actual time. The sweep handles a
++// later travel limit as a separate event, before a possible return.
++export function pivot(start: Boot[], end: Boot[], t: number, i: number, vx: number, vy: number,
++  origin: Point, since = t) {
++  const a = start[i], b = end[i]
++  const delta = relative(origin, a, since, b.x-a.x, b.y-a.y)
++  const before = curve(a, since)
++  const prior = curve(a, t)
++  vx += prior?.vx ?? 0
++  vy += prior?.vy ?? 0
++  const shift = { x: (t-since)*vx*DT - ((prior?.x ?? 0)-(before?.x ?? 0)),
++    y: (t-since)*vy*DT - ((prior?.y ?? 0)-(before?.y ?? 0)) }
++  const anchor = { p: origin, t: since, delta, shift }
++  const path: Path = { ...a, anchor, guide: undefined,
++    x: a.x+(prior?.x ?? 0) - vx*DT*t, y: a.y+(prior?.y ?? 0) - vy*DT*t }
++  start[i] = path
++  end[i] = { ...b, x: b.x+(prior?.x ?? 0) + vx*DT*(1-t), y: b.y+(prior?.y ?? 0) + vy*DT*(1-t) }
+ }
+diff --git a/src/small-match/rules/compression.ts b/src/small-match/rules/compression.ts
+index ab01fa9e8047a162f0257e7045811259f42ce92b..4ab1dfb89e3872a0ab1bb6cb4c0a208c00904496 100644
+--- a/src/small-match/rules/compression.ts
++++ b/src/small-match/rules/compression.ts
+@@ -1,8 +1,10 @@
+ import { frameImpulse } from './frame.ts'
+ import { impact } from '../../physics/strike.ts'
+-import { RADIUS, type Ball, type Vec } from '../../physics/types.ts'
++import { MASS, RADIUS, type Ball, type Vec } from '../../physics/types.ts'
++import { footMass } from '../ankle.ts'
+ 
+-export type Constraint = { index: number, strike: boolean, foot: Vec, normal: Vec, rebound?: number }
++export type Constraint = { index: number, strike: boolean, foot: Vec, normal: Vec, rebound?: number,
++  stop?: { axis: Vec, rate: number } }
+ export const passive = { rebound: .31, friction: .08 }
+ // The powered contact uses the same coefficients as physics/strike.ts.
+ export const powered = { rebound: .65, friction: .45 }
+@@ -13,6 +15,14 @@ const dot = (a: Vec, b: Vec) => a.x*b.x + a.y*b.y + a.z*b.z
+ 
+ type Response = { c?: Constraint, normal: Vec, v: Vec, w: Vec, minimum: number }
+ 
++// Reactions here use the same units as change, impulse divided by ball
++// mass. Only cancel recoil that would drive the ankle farther out.
++function reaction({ stop }: Constraint, change: Vec) {
++  if (!stop) return zero
++  const radial = dot(change, stop.axis) - stop.rate * footMass / MASS
++  return radial < 0 ? add(zero, stop.axis, radial) : zero
++}
++
+ // Addition rounds after every term. A near tie can change last touch.
+ // Sum impulses before applying them to the incident motion. For larger
+ // groups pair the extremes on each axis. Reordering leaves the pairs
+@@ -36,6 +46,18 @@ export function coupled(initial: Ball, constraints: Constraint[], fixed: Vec[] =
+   const boots = constraints.map(c => ({ c, normal: c.normal, v: zero, w: zero, minimum: 0 }))
+   const walls = fixed.map(normal => ({ normal, v: zero, w: zero, minimum: 0 }))
+   const list: Response[] = [...boots, ...walls]
++  const limited = constraints.some(c => c.stop)
++  if (limited) {
++    // A stop opposing the contact normal sets a lower bound on the
++    // ball speed. Two opposing prescribed speeds can have no solution.
++    const prescribed = list.filter(p => !p.c || (p.c.stop &&
++      size(add(p.c.stop.axis, p.normal)) <= 8*Number.EPSILON))
++    const minimum = (p: Response) => p.c ? dot(p.c.foot, p.normal) + p.c.stop!.rate : 0
++    for (const p of prescribed) for (const q of prescribed) {
++      if (size(add(p.normal, q.normal)) <= 8*Number.EPSILON && minimum(p)+minimum(q) > 1e-12)
++        throw new Error('Incompatible prescribed contact velocities')
++    }
++  }
+   let v = initial.velocity, w = initial.spin
+   const weight = Math.min(1, 1.8 / list.length)
+   // A fixed face cannot recoil, so opposing impulses converge more slowly.
+@@ -49,8 +71,8 @@ export function coupled(initial: Ball, constraints: Constraint[], fixed: Vec[] =
+         if (p.c) {
+           // Normal impulse is proportional to closing speed. Impose its
+           // lower bound in speed units so impact still owns mass and grip.
+-          const foot = p.c.foot
+-          const extra = p.minimum ? Math.max(0, p.minimum - dot(add(foot, trial.velocity, -1), p.normal)) : 0
++          const foot = p.c.stop ? add(p.c.foot, reaction(p.c, p.v), MASS/footMass) : p.c.foot
++          const extra = p.minimum ? Math.max(0, p.minimum - dot(add(p.c.foot, trial.velocity, -1), p.normal)) : 0
+           impact(trial, extra ? add(foot, p.normal, extra) : foot, p.normal, 0,
+             stage === 'support' ? 0 : p.c.strike ? powered.friction : passive.friction)
+         } else frameImpulse(trial, p.normal, 0, 0, stage !== 'support')
+@@ -66,6 +88,8 @@ export function coupled(initial: Ball, constraints: Constraint[], fixed: Vec[] =
+       if (!i) tolerance = stage === 'impact' ? 1e-10 * Math.min(1, residual)
+         : 32 * Number.EPSILON * Math.max(1, size(v), RADIUS*size(w))
+       if (residual <= tolerance) break
++      if (limited && i+1 === limit && residual > 1e-8)
++        throw new Error('Ankle constraint did not converge at the existing iteration limit')
+     }
+   }
+   solve()
+@@ -75,7 +99,8 @@ export function coupled(initial: Ball, constraints: Constraint[], fixed: Vec[] =
+   if (stage === 'impact' && !walls.some(p => size(p.v) > 1e-7)) {
+     for (const p of boots) {
+       const other = add(v, p.v, -1)
+-      p.minimum = Math.max(0, dot(add(p.c.foot, other, -1), p.normal))
++      const foot = p.c.stop ? add(p.c.foot, reaction(p.c, p.v), MASS/footMass) : p.c.foot
++      p.minimum = Math.max(0, dot(add(foot, other, -1), p.normal))
+     }
+     // Share the total normal return in proportion to compression.
+     // A vanishing support then has vanishing influence on the rebound.
+@@ -88,10 +113,16 @@ export function coupled(initial: Ball, constraints: Constraint[], fixed: Vec[] =
+         return (base - (p.c.rebound ?? base)) * p.minimum
+       }).sort((a, b) => a - b).reduce((a, b) => a + b, 0)
+       const e = Math.max(0, (powered.rebound * kick + passive.rebound * touch - reduction) / (kick + touch))
+-      for (const p of boots) p.minimum *= 1 + e
++      for (const p of boots) {
++        // Grip may switch from sliding to sticking during release. Only
++        // return the compression approach. Recompute the stop reaction
++        // against the total impulse instead of scaling the old reaction.
++        if (p.c.stop) p.minimum -= dot(reaction(p.c,p.v),p.normal)*MASS/footMass
++        p.minimum *= 1 + e
++      }
+       solve()
+     }
+   }
+-  const changes = boots.map(({ c, v }) => ({ ...c, change: v }))
++  const changes = boots.map(({ c, v }) => ({ ...c, change: v, driver: reaction(c, v) }))
+   return { ball: { position: initial.position, velocity: v, spin: w }, changes }
+ }
+diff --git a/src/small-match/rules/contact.ts b/src/small-match/rules/contact.ts
+index d1023d74dce98f8fb727695de2029753b38f5a82..6c5ed2dc86b1fa191390c7ee4c670396afa204e7 100644
+--- a/src/small-match/rules/contact.ts
++++ b/src/small-match/rules/contact.ts
+@@ -1,10 +1,12 @@
+ import { sin, cos } from '../angles.ts'
+ import { advance } from '../turf.ts'
++import { land } from '../../physics/motion.ts'
+ import { magnitude } from '../../physics/shot.ts'
+ import { impact } from '../../physics/strike.ts'
+ import { DT, RADIUS, type Ball, type Environment } from '../../physics/types.ts'
+ import { contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
+-import { bootHeight, give, recoil, separated, type Ankles } from '../ankle.ts'
++import { bootHeight, curve, relative as separation, give, recoil, separated, type Ankles, type Path } from '../ankle.ts'
++import { travelStops } from './stop.ts'
+ import { coupled, passive, powered, type Constraint } from './compression.ts'
+ import { recovery, rebound, type Load } from './pressure.ts'
+ import { continuing } from './support.ts'
+@@ -26,9 +28,9 @@ type Contact = {
+ type Step = { ball: Ball, contacts: Contact[], exit?: Exit, stoppedAt?: number, frameHits?: (FrameHit & { touching: number[] })[] }
+ type Feet = { start: Boot[], end: Boot[], spent: Set<number>, ankles?: Ankles }
+ 
+-function travel(ball: Ball, duration: number) {
++function travel(ball: Ball, duration: number, midpoint?: Point) {
+   const next = { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
+-  advance(next, turf, duration)
++  advance(next, turf, duration, midpoint)
+   // Keep vertical spin at the same precision between contact substeps.
+   next.spin.z = Math.fround(next.spin.z)
+   return next
+@@ -88,23 +90,27 @@ function approach(x: number, y: number, dx: number, dy: number, radius: number)
+   return disc < 0 ? Infinity : c / (Math.sqrt(disc) - b)
+ }
+ 
+-type Motion = { at: Ball, boot: Boot, dx: number, dy: number }
++type Motion = { at: Ball, boot: Boot, dx: number, dy: number, loaded?: boolean }
+ function meeting(ball: Ball, free: Ball, boot: Boot, dx: number, dy: number, elapsed: number, bend: number,
+   remaining: number, canSwing: boolean, sample: (u: number) => Motion) {
+   const a = ball.position, b = free.position
+-  const x = a.x - boot.x - elapsed * dx, y = a.y - boot.y - elapsed * dy
+-  const touching = Math.hypot(x, y) <= contactDistance + roundoff(a)
+-  const opening = x*(ball.velocity.x - dx/DT) + y*(ball.velocity.y - dy/DT)
++  const { x, y } = separation(a, boot, elapsed, dx, dy)
++  const touching = Math.hypot(x, y) <= contactDistance
++  const turn = curve(boot, elapsed)
++  const opening = x*(ball.velocity.x - dx/DT - (turn?.vx ?? 0)) + y*(ball.velocity.y - dy/DT - (turn?.vy ?? 0))
+   if (touching && (canSwing || opening < -contactDistance*1e-6)) return 0
++  const guide = (boot as Path).guide
++  if (guide) bend += .5*Math.hypot(guide.x,guide.y)*(guide.omega*DT)**2
+   const u = approach(x, y, b.x - a.x - remaining * dx, b.y - a.y - remaining * dy, contactDistance + bend)
+-  if (u > 1 || !bend) return touching ? Infinity : u
++  if (u > 1 || (touching && !bend)) return Infinity
+   // A glancing path can leave before the end. Bracket up to the
+   // nearest point in that case, then require true contact.
+   function relative(u: number) {
+     const { at, boot: foot, dx, dy } = sample(u)
+     const t = elapsed + u * remaining, p = at.position, v = at.velocity
+-    const x = p.x - foot.x - t*dx, y = p.y - foot.y - t*dy
+-    return { p, distance: Math.hypot(x, y), rate: x*(v.x-dx/DT) + y*(v.y-dy/DT) }
++    const { x, y } = separation(p, foot, t, dx, dy)
++    const turn = curve(foot, t)
++    return { distance: Math.hypot(x, y), rate: x*(v.x-dx/DT-(turn?.vx ?? 0)) + y*(v.y-dy/DT-(turn?.vy ?? 0)) }
+   }
+   const passes = relative(1).distance > contactDistance
+   let lo = 0, hi = 1
+@@ -115,13 +121,13 @@ function meeting(ball: Ball, free: Ball, boot: Boot, dx: number, dy: number, ela
+     if (passes) return Infinity
+     for (let j = 0; j < 40; j++) {
+       const mid = (lo + hi) / 2
+-      const { p, distance, rate } = relative(mid)
+-      if (distance > contactDistance + roundoff(p)) { lo = mid; break }
++      const { distance, rate } = relative(mid)
++      if (distance > contactDistance) { lo = mid; break }
+       if (rate > 0) lo = mid
+       else hi = mid
+     }
+-    const { p, distance } = relative(lo)
+-    if (distance <= contactDistance + roundoff(p)) return Infinity
++    const { distance } = relative(lo)
++    if (distance <= contactDistance) return Infinity
+     hi = 1
+   }
+   for (let j = 0; j < 44; j++) {
+@@ -139,8 +145,6 @@ function inward(spot: Point, velocity: Point, field: Pitch) {
+ }
+ 
+ type Hit = { ball: Ball, constraints: Constraint[], release: boolean, pinned?: ReturnType<typeof coupled> }
+-// Metres, allowing roundoff in pitch coordinates only.
+-const roundoff = (p: Point) => 8 * Number.EPSILON * Math.max(1, Math.abs(p.x), Math.abs(p.y))
+ 
+ // A touching boot can load when another impulse drives the ball into it.
+ // A gap, even after recoil, belongs to the next sweep of the remaining time.
+@@ -148,18 +152,19 @@ function supports(constraints: Constraint[], { position: p }: Ball, t: number, s
+   for (let i = 0; i < start.length; i++) {
+     if (constraints.some(c => c.index === i)) continue
+     const dx = end[i].x - start[i].x, dy = end[i].y - start[i].y
+-    const x = p.x - start[i].x - t * dx, y = p.y - start[i].y - t * dy
++    const { x, y } = separation(p, start[i], t, dx, dy)
+     const d = Math.hypot(x, y)
+-    if (d > contactDistance + roundoff(p) || d < 1e-10) continue
++    if (d > contactDistance || d < 1e-10) continue
++    const turn = curve(start[i], t)
+     constraints.push({ index: i, strike: false,
+-      foot: { x: dx / DT, y: dy / DT, z: 0 }, normal: { x: x / d, y: y / d, z: 0 } })
++      foot: { x: dx/DT+(turn?.vx ?? 0), y: dy/DT+(turn?.vy ?? 0), z: 0 }, normal: { x: x / d, y: y / d, z: 0 } })
+   }
+ }
+ 
+ function resolve(hit: Hit, incident: Ball, players: Runner[], field: Pitch) {
+   const { ball, constraints } = hit
+-  const fixed = supportFaces(incident.position, roundoff(incident.position), field)
+-  if (constraints.length > 1 || fixed.length) {
++  const fixed = supportFaces(incident.position, 0, field)
++  if (constraints.length > 1 || fixed.length || constraints[0]?.stop) {
+     const joint = hit.pinned ?? coupled(incident, constraints, fixed, hit.release ? 'impact' : 'compression')
+     // Credit the largest impulse last for boundary decisions. Equal impulses
+     // use stable player IDs. Event order has no effect on the solved motion.
+@@ -169,7 +174,7 @@ function resolve(hit: Hit, incident: Ball, players: Runner[], field: Pitch) {
+     if (impulses.length) return { ball: joint.ball, impulses }
+   }
+   const change = { x: ball.velocity.x - incident.velocity.x, y: ball.velocity.y - incident.velocity.y }
+-  return { ball, impulses: [{ ...constraints[0], change }] }
++  return { ball, impulses: [{ ...constraints[0], change, driver: { x: 0, y: 0, z: 0 } }] }
+ }
+ 
+ function roundImpact(ball: Ball) {
+@@ -199,14 +204,36 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+   const contacts: Contact[] = []
+   const result: Step = { ball, contacts }
+   const loads = new Map<number | FrameHit['part'], Load>()
++  const drive = travelStops(start, end, ankles)
+   let elapsed = 0, impacts = 0
+   while (elapsed < 1) {
+-    const remaining = 1 - elapsed
++    const horizon = 1
+     const current: Constraint[] = []
+     if (!restart && ball.position.z <= bootHeight) supports(current, ball, elapsed, start, end)
++    drive.mark(current, elapsed, start, end)
++    // A downward impulse at ground height settles before any flight.
++    // A closed surface can carry its normal reaction at the same time.
++    // Without that reaction leave the entire original flight intact.
++    if (current.length && ball.position.z === 0 && ball.velocity.z < 0) {
++      const resting = current.filter(({ foot, normal: n }) =>
++        (ball.velocity.x-foot.x)*n.x + (ball.velocity.y-foot.y)*n.y >= -1e-6)
++      const grounded = { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
++      land(grounded, turf)
++      const ground = coupled(grounded, resting, supportFaces(grounded.position, 0, field), 'support')
++      if (ground.changes.some(c => c.change.x || c.change.y)) {
++        start = start.slice()
++        end = end.slice()
++        for (const c of ground.changes) drive.press(start, end, elapsed, 0, { ...c, centre: 0 }, ball, true)
++        ball = ground.ball
++        continue
++      }
++    }
+     const load = !restart
+-      ? continuing(ball, current, start, elapsed, field, roundoff(ball.position), travel)
++      ? continuing(ball, current, start, elapsed, field, 0, travel)
+       : undefined
++    const bound = drive.next(start, end, elapsed, horizon,
++      load ? h => load(travel(ball, h), h)?.changes : undefined)
++    const remaining = (bound?.t ?? horizon) - elapsed
+     const move = load ? (b: Ball, h: number) => {
+       const next = travel(b, h)
+       return load(next, h)?.ball ?? next
+@@ -224,6 +251,7 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+       Math.abs(free.position.x - ball.position.x - h*ball.velocity.x) +
+       Math.abs(free.position.y - ball.position.y - h*ball.velocity.y)
+     let first = limit
++    let onset = Infinity
+     let hit: Hit | undefined
+     for (let i = 0; i < players.length; i++) {
+       const p = players[i], command = intents[i], boot = end[i]
+@@ -242,18 +270,20 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+         const at = pressure?.ball ?? raw
+         if (!force) return { at, boot: start[i], dx: vx, dy: vy }
+         const a = start.slice(), b = end.slice()
+-        recoil(a, b, ankles?.get(i), elapsed + force.centre*duration/DT, i, force.change, force.normal)
+-        return { at, boot: a[i], dx: b[i].x-a[i].x, dy: b[i].y-a[i].y }
++        const { change } = force
++        drive.press(a, b, elapsed, duration, force, ball)
++        return { at, boot: a[i], dx: b[i].x-a[i].x, dy: b[i].y-a[i].y,
++          loaded: change.x*force.normal.x + change.y*force.normal.y > 0 }
+       }
+       const u = meeting(ball, free, start[i], vx, vy, elapsed, bend, remaining, canSwing, sample)
+       if (!u && loads.get(i)?.fraction === elapsed) continue
+-      if (u > 1 || u >= limit || u > first + 1e-13) continue
+-      const { at, boot: origin, dx, dy } = sample(u)
++      if (u > 1 || u >= limit || u > first) continue
++      const { at, boot: origin, dx, dy, loaded } = sample(u)
+       if (at.position.z > bootHeight) continue
+       const t = elapsed + u * remaining
+-      const nx = at.position.x - origin.x - t * dx, ny = at.position.y - origin.y - t * dy
++      const { x: nx, y: ny } = separation(at.position, origin, t, dx, dy)
+       const distance = Math.hypot(nx, ny)
+-      if (!distance || distance > contactDistance + roundoff(at.position)) continue
++      if (!distance || distance > contactDistance) continue
+       const normal = { x: nx / distance, y: ny / distance, z: 0 }
+       const fx = cos(p.facing), fy = sin(p.facing)
+       // Use the achieved swing, including its wind-down. A glancing or unplanted
+@@ -262,15 +292,22 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+         normal.x * fx + normal.y * fy >= cos(.6)
+       if (restart && !strike) continue
+       const swing = Math.min(12, boot.swing)
+-      const foot = strike ? { x: swing * fx, y: swing * fy, z: 0 } : { x: dx / DT, y: dy / DT, z: 0 }
++      const turn = curve(origin, t)
++      const foot = strike ? { x: swing * fx, y: swing * fy, z: 0 }
++        : { x: dx/DT+(turn?.vx ?? 0), y: dy/DT+(turn?.vy ?? 0), z: 0 }
+       const closing = (foot.x - at.velocity.x) * normal.x + (foot.y - at.velocity.y) * normal.y
+-      if (closing < 1e-6) continue
++      if (closing < 1e-6) {
++        // Below the impact law's speed threshold a new contact may
++        // still carry pressure. Integrate freely until the actual root.
++        if (!loaded && !strike && closing > 0 && u > 0) onset = Math.min(onset, u)
++        continue
++      }
+       const material = strike ? powered : passive
+       const e = rebound(material.rebound, closing, recovery(loads.get(i), normal, t, give))
+       const touched = impact(at, foot, normal, e, material.friction)
+       if (!touched || (restart && !inward(restart.spot, at.velocity, field))) continue
+       const constraint = { index: i, strike, foot, normal, rebound: e }
+-      if (!hit || u < first - 1e-13) hit = { ball: at, constraints: [constraint], release: e > 0 }
++      if (!hit || u < first) hit = { ball: at, constraints: [constraint], release: e > 0 }
+       else {
+         hit.constraints.push(constraint)
+         hit.release ||= e > 0
+@@ -278,20 +315,42 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+       first = Math.min(first, u)
+     }
+     if (load) {
+-      const duration = (hit ? first : obstacle?.frame.fraction ?? exit?.fraction ?? 1) * remaining * DT
++      const duration = Math.min(onset, hit ? first : obstacle?.frame.fraction ?? exit?.fraction ?? 1) * remaining * DT
+       const pressure = load(travel(ball, duration), duration)
+       if (pressure) {
+         start = start.slice()
+         end = end.slice()
+-        for (const { index, normal, change, centre } of pressure.changes) {
+-          recoil(start, end, ankles?.get(index), elapsed + centre*duration/DT, index, change, normal)
+-        }
++        for (const load of pressure.changes) drive.press(start, end, elapsed, duration, load, ball, true)
+       }
+     }
++    drive.verify(start, end, elapsed + remaining*Math.min(onset, first, 1))
++    if (onset < first) {
++      const t = elapsed + onset*remaining
++      if (!(t > elapsed)) throw new Error('Incompatible contact time resolution')
++      ball = move(ball, onset*remaining*DT)
++      elapsed = t
++      continue
++    }
+     if (!hit && obstacle) {
+       const { part, normal, fraction } = obstacle.frame
+       const at = move(ball, remaining * DT * fraction)
+       const incoming = at.velocity, t = elapsed + remaining * fraction
++      if (obstacle.frame.bearing) {
++        if (!(t > elapsed)) throw new Error('Incompatible frame contact time resolution')
++        const closed: Constraint[] = []
++        if (at.position.z <= bootHeight) supports(closed, at, t, start, end)
++        drive.mark(closed, t, start, end)
++        const bearing = coupled(at, closed, supportFaces(at.position, 0, field), 'support')
++        start = start.slice()
++        end = end.slice()
++        for (const { index, normal, change, driver } of bearing.changes) {
++          recoil(start, end, t, index, { x: change.x-driver.x, y: change.y-driver.y }, normal, at.position)
++          if (driver.x || driver.y) drive.guide(start, end, t, index)
++        }
++        elapsed = t
++        ball = bearing.ball
++        continue
++      }
+       const closing = -(incoming.x*normal.x + incoming.y*normal.y + incoming.z*normal.z)
+       loads.set(part, { normal, fraction: t,
+         speed: Math.max(closing, recovery(loads.get(part), normal, t, give)) })
+@@ -309,7 +368,8 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+         const boots: Constraint[] = []
+         if (at.position.z <= bootHeight) supports(boots, at, t, start, end)
+         if (boots.length) {
+-          const fixed = supportFaces(at.position, roundoff(at.position), field)
++          drive.mark(boots, t, start, end)
++          const fixed = supportFaces(at.position, 0, field)
+           const pinned = coupled(at, boots, fixed, 'compression')
+           if (fixed.length && pinned.changes.some(c => magnitude(c.change) > 1e-6)) {
+             first = fraction
+@@ -327,6 +387,16 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+       }
+     }
+     if (!hit) {
++      if (!exit && bound) {
++        elapsed = bound.t
++        start = start.slice()
++        end = end.slice()
++        const closed: Constraint[] = []
++        if (free.position.z <= bootHeight) supports(closed, free, elapsed, start, end)
++        const stopImpulse = drive.engage(start, end, bound, free, closed, supportFaces(free.position, 0, field))
++        ball = stopImpulse.ball
++        continue
++      }
+       result.ball = free
+       if (!exit) return result
+       // The free endpoint was a prediction. End the step at the whistle,
+@@ -342,22 +412,25 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+     const incident = move(ball, first * remaining * DT)
+     elapsed += remaining * first
+     if (!restart) supports(hit.constraints, incident, elapsed, start, end)
++    drive.mark(hit.constraints, elapsed, start, end)
+     const resolved = resolve(hit, incident, players, field)
+     ball = resolved.ball
+     // A plastic contact and its recoil share exactly one normal speed.
+     // Rounding one side alone introduces a spurious opening or closure.
+-    if (hit.release) roundImpact(ball)
++    if (hit.release && resolved.impulses.length === 1) roundImpact(ball)
+     // Use private trajectories for substep rebounds. Only the displacement
+     // needed to clear the ball at the endpoint persists into the next step.
+     start = start.slice()
+     end = end.slice()
+     const firstContact = contacts.length
+-    for (const { index, strike, normal, foot, change } of resolved.impulses) {
++    for (const { index, strike, normal, foot, change, driver } of resolved.impulses) {
+       // A smaller load cannot instantly erase a previous deformation.
+       const closing = (foot.x-incident.velocity.x)*normal.x + (foot.y-incident.velocity.y)*normal.y
+       loads.set(index, { normal, fraction: elapsed,
+         speed: Math.max(closing, recovery(loads.get(index), normal, elapsed, give)) })
+-      recoil(start, end, ankles?.get(index), elapsed, index, change, normal, strike ? foot : undefined)
++      recoil(start, end, elapsed, index,
++        { x: change.x-driver.x, y: change.y-driver.y }, normal, ball.position, elapsed, strike ? foot : undefined)
++      if (driver.x || driver.y) drive.guide(start, end, elapsed, index)
+       const loaded = prepared(end[index], intents[index], players[index], spent.has(index))
+       if (strike) spent.add(index)
+       last = players[index].team
+diff --git a/src/small-match/rules/frame.ts b/src/small-match/rules/frame.ts
+index ce3a809699b3c5f4f46e7dec717fb11795fc75bd..f02677642712b3006c729b5cd55574f187d1e9c0 100644
+--- a/src/small-match/rules/frame.ts
++++ b/src/small-match/rules/frame.ts
+@@ -3,7 +3,7 @@ import { rebound } from './pressure.ts'
+ import { field as small, type Pitch, type Point } from '../model.ts'
+ 
+ type Member = { part: 'post' | 'bar', min: Vec, max: Vec }
+-export type FrameHit = { part: Member['part'], fraction: number, position: Vec, normal: Vec, resting?: boolean }
++export type FrameHit = { part: Member['part'], fraction: number, position: Vec, normal: Vec, resting?: boolean, bearing?: boolean }
+ // Rectangular stock, matching match-view/ground.ts. The mouth is the clear
+ // opening. Subtract the ball radius in z because positions store clearance.
+ const postHalfWidth = .05
+@@ -132,31 +132,53 @@ export function frameImpact(ball: Ball, free: Ball, duration: number, before: nu
+   const bend = duration * (Math.abs(free.velocity.x - ball.velocity.x) +
+     Math.abs(free.velocity.y - ball.velocity.y) + Math.abs(free.velocity.z - ball.velocity.z))
+   if (Math.max(Math.abs(a.x), Math.abs(b.x)) < end - .055 - RADIUS - bend) return
++  // On a straight flight the sweep already defines the path. The
++  // callback may supply only velocity and spin. Check the actual
++  // translated coordinate as a rounded chord root can be just clear.
++  function sample(fraction: number) {
++    const t = duration * fraction
++    if (bend) return travel(ball,t)
++    const v = ball.velocity
++    return { position: { x: a.x+t*v.x, y: a.y+t*v.y, z: a.z+t*v.z }, velocity: v }
++  }
+   let first: { frame: FrameHit, ball: Ball } | undefined
+   let grazing = false
+   for (const member of goalMembers(field)) {
+     let hit = sweep(a, b, member, RADIUS + bend)
+     if (!hit) continue
+-    if (bend) {
++    const onChord = !bend && separation(sample(hit.fraction).position, member)
++    if (!onChord || onChord.distance > RADIUS) {
+       // The chord is a broad phase only. Resolve the first approach up
+       // to the nearest feature and verify the actual unpadded separation.
++      const endGap = separation(b, member)
++      const passes = endGap && endGap.distance > RADIUS
+       let lo = 0, hi = 1
+       for (let j = 0; j < 44; j++) {
+         const mid = (lo + hi) / 2
+-        const { position, velocity: v } = travel(ball, mid * duration)
++        const { position, velocity: v } = sample(mid)
+         const gap = separation(position, member)
+         if (!gap || gap.distance <= RADIUS ||
+-          axes.reduce((s, k) => s + v[k] * gap.normal[k], 0) >= 0) hi = mid
++          (passes && axes.reduce((s, k) => s + v[k] * gap.normal[k], 0) >= 0)) hi = mid
+         else lo = mid
+       }
+-      const position = travel(ball, hi * duration).position
++      const position = sample(hi).position
+       const gap = separation(position, member)
+-      if (!gap || gap.distance > RADIUS + 1e-13) continue
++      if (!gap || gap.distance > RADIUS) continue
+       hit = { part: member.part, position, normal: gap.normal, fraction: hi }
+-    }
++    } else hit = { ...hit, position: sample(hit.fraction).position, normal: onChord.normal }
+     if (hit.fraction >= before) continue
+     const at = travel(ball, duration * hit.fraction)
+     if (!frameImpulse(at, hit.normal, restitution, resolution?.(hit))) {
++      const initial = separation(a, member)
++      const n = hit.normal, v = at.velocity
++      if (initial && initial.distance > RADIUS && hit.fraction > 0 && !n.z &&
++          v.x*n.x + v.y*n.y < 0) {
++        // A new pressure contact below the impact threshold begins here,
++        // before an endpoint repair could drive the ball into another foot.
++        first = { frame: { ...hit, bearing: true }, ball: at }
++        before = hit.fraction
++        continue
++      }
+       grazing = true
+       continue
+     }
+diff --git a/src/small-match/rules/stop.ts b/src/small-match/rules/stop.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..5dc0aadedf54a08eae26dcb8261691ca8d794eea
+--- /dev/null
++++ b/src/small-match/rules/stop.ts
+@@ -0,0 +1,128 @@
++import { DT, MASS, type Ball, type Vec } from '../../physics/types.ts'
++import { curve, travelRange, footMass, pivot, type Ankles, type Path } from '../ankle.ts'
++import type { Boot } from '../model.ts'
++import { coupled, type Constraint } from './compression.ts'
++
++type Limit = { t: number, indices: number[] }
++type Force = { index: number, change: Vec, driver: Vec, centre: number }
++
++// Position relative to the motor path, including all preceding pivots.
++// A limit impulse can affect a later collision, but is not a ball hit.
++export function travelStops(from: Boot[], to: Boot[], ankles?: Ankles) {
++  const held = new Set<number>()
++  function state(a: Boot[], b: Boot[], t: number, i: number) {
++    const p = ankles?.get(i)
++    const turn = curve(a[i], t)
++    const vx = b[i].x-a[i].x - (to[i].x-from[i].x)
++    const vy = b[i].y-a[i].y - (to[i].y-from[i].y)
++    const x = (p?.x ?? 0) + (a[i].x-from[i].x) + t*vx + (turn?.x ?? 0)
++    const y = (p?.y ?? 0) + (a[i].y-from[i].y) + t*vy + (turn?.y ?? 0)
++    return { x, y, dx: vx+(turn?.vx ?? 0)*DT, dy: vy+(turn?.vy ?? 0)*DT, d: Math.hypot(x,y), radius: travelRange(p) }
++  }
++  function guide(a: Path[], b: Boot[], t: number, i: number, commit = true) {
++    const { x, y, dx, dy, d } = state(a,b,t,i)
++    const omega = (x*dy-y*dx)/(DT*d*d)
++    if (omega) a[i].guide = { t, x, y, omega }
++    if (commit) held.add(i)
++  }
++  // A distributed impulse acts at its first moment. On an existing
++  // guide, use the radial direction *there* and turn the new tangent.
++  function press(a: Path[], b: Boot[], from: number, h: number, c: Force, ball: Ball, commit = false) {
++    const { index: i, change, centre } = c
++    if (!change.x && !change.y) return
++    const t = from+centre*h/DT, k = MASS/footMass
++    let { x: rx, y: ry } = c.driver
++    if (a[i].guide) {
++      const { x,y,d } = state(a,b,t,i)
++      const share = Math.min(0, (change.x*x+change.y*y)/(d*d))
++      rx = x*share
++      ry = y*share
++    }
++    pivot(a,b,t,i,k*(rx-change.x),k*(ry-change.y),ball.position,from)
++    if (rx || ry) guide(a,b,t,i,commit)
++  }
++  function verify(a: Boot[], b: Boot[], t: number) {
++    if (a === from) return
++    for (let i = 0; i < a.length; i++) {
++      if (a[i] === from[i]) continue
++      const { d, radius } = state(a,b,t,i)
++      if (d > radius + 64*Number.EPSILON*Math.max(1,Math.abs(a[i].x),Math.abs(a[i].y)))
++        throw new Error('Unsupported motion beyond ankle travel')
++    }
++  }
++  function mark(rows: Constraint[], t: number, a: Boot[], b: Boot[]) {
++    for (const c of rows) {
++      if (c.strike) continue
++      const { x, y, dx, dy, d, radius } = state(a,b,t,c.index)
++      if (d < radius && !held.has(c.index)) continue
++      const axis = { x: x/d, y: y/d, z: 0 }
++      c.stop = { axis, rate: (dx*axis.x + dy*axis.y)/DT }
++    }
++  }
++  function next(a: Boot[], b: Boot[], t: number, end: number, loads?: (h: number) => Force[] | undefined) {
++    if (a === from && !loads) return
++    let first: Limit | undefined
++    const predicted = loads?.((end-t)*DT)
++    for (let i = 0; i < a.length; i++) {
++      const force = predicted?.find(c => c.index === i)
++      if (!force && a[i] === from[i] && b[i] === to[i]) continue
++      const { x, y, dx, dy, d, radius: ankleRange } = state(a,b,t,i)
++      const speed2 = dx*dx+dy*dy, along = x*dx+y*dy
++      if (held.has(i) || d >= ankleRange) {
++        if (along >= -64*Number.EPSILON) continue
++        held.delete(i)
++      }
++      let u: number
++      if (force) {
++        // A load can consume the remaining travel with zero initial rate.
++        // Evaluate its first moment on the same path used by the sweep.
++        const radius = (s: number, c?: Force) => {
++          const k = c ? (1-c.centre)*s*DT*MASS/footMass : 0
++          return Math.hypot(x+s*dx-(c ? k*(c.change.x-c.driver.x) : 0),
++            y+s*dy-(c ? k*(c.change.y-c.driver.y) : 0))
++        }
++        if (radius(end-t,force) < ankleRange) continue
++        let lo = 0, hi = end-t
++        for (let j = 0; j < 44; j++) {
++          const mid = (lo+hi)/2
++          if (radius(mid,loads?.(mid*DT)?.find(c => c.index === i)) < ankleRange) lo = mid
++          else hi = mid
++        }
++        u = hi
++      } else {
++        if (!speed2) continue
++        const room = Math.max(0, (ankleRange-d)*(ankleRange+d))
++        const root = Math.sqrt(along*along + room*speed2)
++        u = along < 0 ? (root-along)/speed2 : room/(root+along)
++      }
++      if (t+u > end) continue
++      if (!first || t+u < first.t) first = { t: t+u, indices: [i] }
++      else if (t+u === first.t) first.indices.push(i)
++    }
++    return first
++  }
++  function engage(a: Boot[], b: Boot[], bound: Limit, ball: Ball, rows: Constraint[], walls: Vec[]) {
++    const { t, indices } = bound
++    for (const i of indices) held.add(i)
++    mark(rows,t,a,b)
++    // Only an actual contact can transmit the internal impulse to the
++    // ball. Include the incoming outward rate in the unilateral solve.
++    const active = rows.some(c => indices.includes(c.index))
++    const result = active ? coupled(ball, rows, walls, 'support') : { ball, changes: [] }
++    for (const c of result.changes) {
++      const k = MASS/footMass
++      pivot(a,b,t,c.index,k*(c.driver.x-c.change.x),k*(c.driver.y-c.change.y),ball.position)
++      if (c.driver.x || c.driver.y) guide(a,b,t,c.index)
++    }
++    for (const i of indices) {
++      if (result.changes.some(c => c.index === i)) continue
++      const { x,y,dx,dy,d } = state(a,b,t,i)
++      const rate = (dx*x+dy*y)/(DT*d*d)
++      if (rate <= 0) throw new Error('Incompatible ankle stop direction')
++      pivot(a,b,t,i,-rate*x,-rate*y,ball.position)
++      guide(a,b,t,i)
++    }
++    return result
++  }
++  return { mark, next, engage, guide, verify, press }
++}
+diff --git a/src/small-match/rules/support.ts b/src/small-match/rules/support.ts
+index afdfa7ab55c27cddaba598ecf1a11cc80b321b00..f2854fe48f4d037177c83afab8c0d55a8452ddca 100644
+--- a/src/small-match/rules/support.ts
++++ b/src/small-match/rules/support.ts
+@@ -1,6 +1,7 @@
+-import { DT, type Ball, type Vec } from '../../physics/types.ts'
++import { DT, RADIUS, type Ball, type Vec } from '../../physics/types.ts'
+ import type { Boot, Pitch } from '../model.ts'
+-import { bootHeight } from '../ankle.ts'
++import { bootHeight, curve, relative, type Path } from '../ankle.ts'
++import { sin, cos } from '../angles.ts'
+ import { supportFaces } from './frame.ts'
+ import { coupled, type Constraint } from './compression.ts'
+ 
+@@ -12,30 +13,62 @@ const offset = (b: Vec, n: Vec, k: number) => ({ x: b.x+k*n.x, y: b.y+k*n.y, z:
+ // additional normal load only for a contact which is already bearing.
+ // The unilateral compression solve allows a free lift-off with zero force.
+ export function continuing(ball: Ball, candidates: Constraint[], start: Boot[], elapsed: number,
+-  field: Pitch, roundoff: number, travel: (ball: Ball, h: number) => Ball) {
++  field: Pitch, roundoff: number, travel: (ball: Ball, h: number, midpoint?: Vec) => Ball) {
+   const v = ball.velocity
+-  const resting = candidates.filter(({ foot, normal: n }) =>
+-    Math.abs((v.x-foot.x)*n.x + (v.y-foot.y)*n.y) <= 1e-6)
++  const resting = candidates.filter(({ foot, normal: n }) => {
++    const rate = (v.x-foot.x)*n.x + (v.y-foot.y)*n.y
++    return rate >= -1e-6 && rate <= 1e-12
++  })
+   const walls = supportFaces(ball.position, roundoff, field)
+     .filter(n => !n.z && Math.abs(dot(v, n)) <= 1e-6)
+   if (!resting.length && !walls.length) return
++  // A boot sliding on a circular limit has different mean and terminal
++  // velocities. Use the same free guide as the collision search.
++  function motion(c: Constraint, h: number) {
++    const boot: Path = start[c.index], f = c.foot
++    const a = curve(boot,elapsed), b = curve(boot,elapsed+h/DT)
++    if (!a || !b || !boot.guide) return { row: c, base: f, mean: f }
++    const base = { x: f.x-a.vx, y: f.y-a.vy, z: 0 }
++    const foot = { x: base.x+b.vx, y: base.y+b.vy, z: 0 }
++    const mean = { x: base.x+(b.x-a.x)/h, y: base.y+(b.y-a.y)/h, z: 0 }
++    let stop = c.stop
++    if (stop) {
++      const q = stop.axis, angle = boot.guide.omega*h, s = sin(angle), k = cos(angle)
++      stop = { axis: { x: k*q.x-s*q.y, y: s*q.x+k*q.y, z: 0 }, rate: 0 }
++    }
++    return { row: { ...c, foot, stop }, base, mean }
++  }
+   // A free normal acceleration out of contact means lift-off, even if
+   // a later landing would close the same gap. Estimate its sign on a
+   // copy, including relative curvature. No state or time is advanced.
+   const probe = Math.cbrt(Number.EPSILON) * DT
+   const copy = travel(ball, probe)
+   const initial = resting.map(c => {
+-    const b = start[c.index], t = elapsed * DT + probe
+-    const x = copy.position.x - b.x - t*c.foot.x, y = copy.position.y - b.y - t*c.foot.y
++    const { base, row } = motion(c,probe)
++    const { x, y } = relative(copy.position, start[c.index], elapsed+probe/DT, DT*base.x, DT*base.y)
+     const d = Math.hypot(x,y)
+-    return { ...c, normal: { x: x/d, y: y/d, z: 0 } }
++    return { ...row, normal: { x: x/d, y: y/d, z: 0 } }
+   })
+   const initialV = coupled(copy, initial, walls, 'support').ball.velocity
+-  const boots = initial.filter(c => dot(initialV, c.normal) - dot(c.foot, c.normal) <= 1e-12)
++  const boots = resting.filter((_,i) => {
++    const c = initial[i]
++    return dot(initialV, c.normal) - dot(c.foot, c.normal) <= 1e-12
++  })
+   const faces = walls.filter(n => dot(initialV, n) <= 1e-12)
+   if (!boots.length && !faces.length) return
+   return (free: Ball, h: number) => {
+     if (!h || free.position.z > bootHeight) return
++    // During sliding, the support changes centre speed and therefore
++    // drag. Use the predicted loaded midpoint to re-evaluate the same
++    // free increment from its original state. Commit only one increment.
++    if (!ball.position.z && !v.z) {
++      const sx = v.x - RADIUS*ball.spin.y, sy = v.y + RADIUS*ball.spin.x
++      if (sx*(free.velocity.x - RADIUS*free.spin.y) + sy*(free.velocity.y + RADIUS*free.spin.x) > 0) {
++        const q = coupled(free, boots, faces, 'support').ball.velocity
++        if (q.x !== free.velocity.x || q.y !== free.velocity.y)
++          free = travel(ball, h, { x: (q.x+v.x)/2, y: (q.y+v.y)/2, z: 0 })
++      }
++    }
+     const p = free.position, a = ball.position
+     const mean: Vec = { x: (p.x-a.x)/h, y: (p.y-a.y)/h, z: (p.z-a.z)/h }
+     // A flat post can carry a load even without a boot. Do not extend
+@@ -45,16 +78,16 @@ export function continuing(ball: Ball, candidates: Constraint[], start: Boot[],
+       return supportFaces(onPlane, roundoff, field).some(f => dot(f, n) >= 1 - 1e-13)
+     })
+     if (!boots.length && !fixed.length) return
+-    const path = boots.map(({ foot: f, index }) => {
+-      const b = start[index]
+-      const x = a.x - b.x - elapsed*DT*f.x, y = a.y - b.y - elapsed*DT*f.y
++    const path = boots.map(c => {
++      const { base, row, mean: f } = motion(c,h)
++      const { x, y } = relative(a, start[c.index], elapsed, DT*base.x, DT*base.y)
+       const dx = mean.x - f.x, dy = mean.y - f.y
+       const ex = x+h*dx, ey = y+h*dy, d = Math.hypot(ex, ey)
+       // Difference of squared distances, divided by h times their sum.
+       const rate = (dx*(x+ex) + dy*(y+ey)) / (Math.hypot(x,y) + d)
+-      return { ex, ey, d, rate, normal: { x: ex/d, y: ey/d, z: 0 } }
++      return { ex, ey, d, rate, row, normal: { x: ex/d, y: ey/d, z: 0 } }
+     })
+-    const moving = boots.map((c, i) => ({ ...c, normal: path[i].normal }))
++    const moving = path.map(({ row, normal }) => ({ ...row, normal }))
+     const q = free.velocity
+     if (moving.every(({ foot, normal: n }) => (q.x-foot.x)*n.x + (q.y-foot.y)*n.y >= 0) &&
+       fixed.every(n => dot(q, n) >= 0 && dot(mean, n) >= 0)) return
+diff --git a/src/small-match/turf.ts b/src/small-match/turf.ts
+index 67ec9231017f5e386ba26eedbc33ac80951cd37a..2107f93d54c7354f83e7ea0a627211bfbca34e44 100644
+--- a/src/small-match/turf.ts
++++ b/src/small-match/turf.ts
+@@ -12,7 +12,7 @@ const turf = {
+ }
+ 
+ // A free interval within a match physics step. Flight still resolves its own landing.
+-export function advance(ball: Ball, env: Environment, h = DT): boolean {
++export function advance(ball: Ball, env: Environment, h = DT, midpoint?: { x: number, y: number }): boolean {
+   const { position: p, velocity: v, spin: w } = ball
+   if (p.z > 0 || v.z !== 0) return flight(ball, env, h)
+   if (h <= 0) return false
+@@ -24,9 +24,11 @@ export function advance(ball: Ball, env: Environment, h = DT): boolean {
+   // Estimate drag at mid-slide. Compare the impulse needed to remove slip
+   // after drag with the available grip. Both are impulses per unit mass.
+   const half = Math.min(SHARE, .5 * limit / (slip || 1))
+-  const x = v.x - half * sx, y = v.y - half * sy
++  // A known supported midpoint already includes its drag estimate.
++  const x = midpoint?.x ?? v.x - half * sx, y = midpoint?.y ?? v.y - half * sy
+   const d = DRAG * Math.sqrt(x * x + y * y) * h
+-  const dx = x * d / (1 + d), dy = y * d / (1 + d)
++  const divisor = midpoint ? 1 : 1 + d
++  const dx = x * d / divisor, dy = y * d / divisor
+   const need = SHARE * Math.sqrt((sx - dx) ** 2 + (sy - dy) ** 2)
+   const sliding = need > limit
+   // Interpolate to the first zero of (required impulse minus grip).
+diff --git a/tests/ankle-stop.test.ts b/tests/ankle-stop.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..fb724c46fe1dc04f50ac63e89c1e2aabfbc3f0e6
+--- /dev/null
++++ b/tests/ankle-stop.test.ts
+@@ -0,0 +1,130 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { DT, type Ball } from '../src/physics/types.ts'
++import { contactDistance as D, type Boot, type Runner } from '../src/small-match/model.ts'
++import { stepBall } from '../src/small-match/rules/contact.ts'
++import { frameImpact, supportFaces } from '../src/small-match/rules/frame.ts'
++import { advance } from '../src/small-match/turf.ts'
++
++const vector = (x = 0, y = 0, z = 0) => ({ x, y, z })
++
++function drive(speed: number, reserve: number, pair = false, sign = 1, reverse = false, probeGap?: number,
++  drop = 0, slip = 0) {
++  const players: Runner[] = [{ id: 'A', team: 0, x: -sign*D, y: 0, vx: sign*speed, vy: 0,
++    facing: sign === 1 ? 0 : Math.PI, number: 8, keeper: false }]
++  if (pair) players.push({ ...players[0], id: 'B', team: 1,
++    x: sign*(D+(probeGap ?? 0)), vx: probeGap === undefined ? 0 : -sign*speed })
++  if (reverse) players.reverse()
++  const feet = (t: number) => players.map((p): Boot => ({
++    x: p.x + t*p.vx, y: 0, plant: 1, swing: 0, phase: 0,
++  }))
++  const intents = players.map(p => ({ action: 'hold' as const, target: p, facing: p.facing, swing: 0, reason: 'Block.' }))
++  const ankles = new Map([[players.findIndex(p => p.id === 'A'), { x: sign*(reserve-.29), y: 0 }]])
++  const ball: Ball = { position: vector(0, 0, pair ? .005 : 0),
++    velocity: vector(pair ? 0 : sign*speed,sign*slip,-drop), spin: vector() }
++  const calls: number[] = []
++  const spent = new Set<number>()
++  const step = stepBall(ball, players, intents, { start: feet(0), end: feet(DT), spent, ankles }, 0,
++    undefined, undefined, 1, hits => { calls.push(hits[0].fraction * DT); return probeGap !== undefined })
++  assert.equal(spent.size, 0)
++  assert.ok(step.contacts.every(c => c.kind === 'touch'))
++  return { calls, count: step.contacts.length, x: step.ball.position.x*sign,
++    vx: step.ball.velocity.x*sign, spin: step.ball.spin.y*sign }
++}
++
++test('a driven ankle carries dry turf load without a hit or recoil through its stop', () => {
++  for (const sign of [1, -1]) {
++    const fixed = drive(1, 0, false, sign)
++    assert.equal(fixed.count, 0)
++    assert.deepEqual(fixed.calls, [])
++    assert.ok(Math.abs(fixed.vx-1) < 1e-10)
++    assert.ok(Math.abs(fixed.x-DT) < 1e-12)
++    assert.ok(Math.abs(fixed.spin-.613125) < 1e-6)
++    const free = drive(1, .29, false, sign)
++    assert.ok(free.vx < .995 && free.x < DT)
++    assert.deepEqual(drive(1, .002, false, sign), free)
++  }
++})
++
++test('a stop reached under continuous pressure transfers load without another touch', () => {
++  for (const sign of [1, -1]) {
++    const inside = drive(1, .00001, false, sign)
++    assert.equal(inside.count, 0)
++    assert.deepEqual(inside.calls, [])
++    assert.ok(Math.abs(inside.x - (DT-.00001)) < 1e-10)
++    assert.ok(Math.abs(inside.vx-1) < 1e-10)
++    assert.deepEqual(drive(1, .58, false, sign), drive(1, .29, false, sign))
++  }
++})
++
++test('an immediate turf impulse is carried without a second boot collision', () => {
++  const down = .02
++  for (const sign of [1,-1]) {
++    const q = drive(1,0,false,sign,false,undefined,down)
++    assert.deepEqual(q.calls, [])
++    assert.ok(Math.abs(q.vx-1) < 1e-10)
++    assert.ok(Math.abs(q.x-DT) < 1e-10)
++    // The landing and the remaining slide each transfer spin once.
++    assert.ok(Math.abs(q.spin-(.613125 + .55*down/(.11*(2/3)))) < 1e-6)
++  }
++})
++
++test('a later sideways opening cannot erase an earlier landing reaction', () => {
++  const down = .02, side = 2, grip = .55*down/Math.hypot(1,side), inertia = .11*(2/3)
++  // Turf reduces both components. The locked contact restores only x.
++  // Sideways speed then curves the pair apart faster than turf closes it.
++  const free = { position: vector(), velocity: vector(1,side*(1-grip)),
++    spin: vector(-side*grip/inertia,grip/inertia) }
++  advance(free,{ surface: 'dry', wind: vector() },DT)
++  assert.ok(Math.hypot(D+free.position.x-DT,free.position.y) > D)
++  for (const sign of [1,-1]) {
++    const q = drive(1,0,false,sign,false,undefined,down,side)
++    assert.deepEqual(q.calls, [])
++    assert.ok(Math.abs(q.vx-free.velocity.x) < 1e-9)
++    assert.ok(Math.abs(q.x-free.position.x) < 1e-10)
++    assert.ok(Math.abs(q.spin-free.spin.y) < 1e-9)
++  }
++})
++
++test('a second approaching boot one increment away cannot share the first hit', () => {
++  const gap = 2**-55
++  assert.ok(D+gap > D)
++  for (const sign of [1,-1]) for (const reverse of [false,true]) {
++    assert.equal(drive(.2,0,true,sign,reverse,0).count, 2)
++    const separated = drive(.2,0,true,sign,reverse,gap)
++    assert.deepEqual(separated.calls, [0])
++    assert.equal(separated.count, 1)
++    assert.ok(Math.abs(separated.vx-.262) < 1e-6)
++  }
++})
++
++test('the first straight flight around a post edge reaches its actual support face', () => {
++  const move = (b: Ball, h: number) => ({ position: vector(b.position.x+h*b.velocity.x,b.position.y),
++    velocity: { ...b.velocity }, spin: { ...b.spin } })
++  for (const sign of [1,-1]) for (let i = 0; i <= 80; i++) {
++    const b = { position: vector(sign*15.8,2-i*.001), velocity: vector(sign*12), spin: vector() }
++    const hit = frameImpact(b,move(b,DT),DT,Infinity,move)
++    assert.ok(hit)
++    const at = move(b,DT*hit.frame.fraction)
++    assert.ok(supportFaces(at.position,0).length)
++  }
++})
++
++test('exhausting ankle travel is separate from a later ball return', () => {
++  for (const sign of [1,-1]) for (const reverse of [false,true]) {
++    const blocked = drive(.2, 0, true, sign, reverse)
++    assert.deepEqual(blocked.calls, [0])
++    assert.ok(Math.abs(blocked.vx-.262) < .00001)
++    const later = drive(.2, .0001, true, sign, reverse)
++    // A opens, reaches its stop around .707 ms, then catches the ball.
++    // The slight real airborne drag also opens a short gap to B.
++    assert.equal(later.calls[0], 0)
++    assert.ok(Math.abs(later.calls[1]-.001259861) < 1e-7)
++    assert.ok(Math.abs(later.vx-.2) < 1e-5)
++    for (const spare of [.001, .002]) {
++      const other = drive(.2, spare, true, sign, reverse)
++      assert.deepEqual(other.calls, [0])
++      assert.ok(Math.abs(other.vx-.120626151) < 1e-5)
++    }
++  }
++})
+diff --git a/tests/driver.test.ts b/tests/driver.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..5609f6cbbab36b293b745f18fdf6248c835cfefe
+--- /dev/null
++++ b/tests/driver.test.ts
+@@ -0,0 +1,65 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { MASS, RADIUS, type Vec } from '../src/physics/types.ts'
++import { footMass } from '../src/small-match/ankle.ts'
++import { coupled, passive, type Constraint } from '../src/small-match/rules/compression.ts'
++
++const v = (x = 0, y = 0, z = 0) => ({ x, y, z })
++const ball = (velocity = v()) => ({ position: v(), velocity, spin: v() })
++const dot = (a: Vec, b: Vec) => a.x*b.x + a.y*b.y + a.z*b.z
++const near = (a: number, b: number) => assert.ok(Math.abs(a-b) < 1e-8, a + ' vs ' + b)
++const foot = (index: number, x: number, u: number): Constraint =>
++  ({ index, strike: false, normal: v(x), foot: v(u), stop: { axis: v(-x), rate: 0 } })
++
++test('an opposed post or a second prescribed drive can make closure impossible', () => {
++  const a = foot(0, 1, .2), b = foot(1, -1, 0)
++  for (const pair of [[a,b], [b,a]]) {
++    assert.throws(() => coupled(ball(), pair), /Incompatible/)
++  }
++  assert.throws(() => coupled(ball(), [a], [v(-1)]), /Incompatible/)
++  assert.deepEqual(coupled(ball(), [b], [v(1)], 'support').ball, ball())
++})
++
++test('an unloading stop exerts no pull and supplies no work', () => {
++  const a = foot(0, 1, 1)
++  const free = coupled(ball(), [{ ...a, stop: undefined }])
++  for (const stop of [{ axis: v(1), rate: 0 }, { axis: v(-1), rate: -1 }]) {
++    const actual = coupled(ball(), [{ ...a, stop }])
++    assert.deepEqual(actual.ball, free.ball)
++    assert.deepEqual(actual.changes[0].driver, v())
++  }
++})
++
++test('a stop blocks radial recoil only and retains grip, spin and the work balance', () => {
++  for (const sign of [1, -1]) {
++    const a = foot(0, sign, sign)
++    const q = coupled(ball(v(0, 5*sign)), [a])
++    const c = q.changes[0], normal = (1+passive.rebound)*MASS
++    const tangent = -passive.friction*normal
++    near(c.change.x*MASS, sign*normal)
++    near(c.change.y*MASS, sign*tangent)
++    near(c.driver.x*MASS, sign*normal)
++    near(c.driver.y, 0)
++    const I = 2*MASS*RADIUS**2/3
++    near(I*q.ball.spin.z, -RADIUS*tangent)
++    const change = .5*MASS*(dot(q.ball.velocity,q.ball.velocity)-25) + .5*I*q.ball.spin.z**2 +
++      .5*tangent**2/footMass
++    const work = MASS*dot(c.driver,a.foot)
++    const slipLoss = -5*tangent - .5*tangent**2*(1/MASS + RADIUS**2/I + 1/footMass)
++    near(work-change, .5*MASS*(1-passive.rebound**2)+slipLoss)
++  }
++})
++
++test('a moving stop and a finite support return the compression load exactly once', () => {
++  for (const sign of [1,-1]) {
++    const a = foot(0,sign,.2*sign), b = { ...foot(1,-sign,0), stop: undefined }
++    for (const rows of [[a,b], [b,a]]) {
++      const q = coupled(ball(), rows)
++      const speed = (1+passive.rebound)*.2
++      near(q.ball.velocity.x, sign*speed)
++      const drive = q.changes.find(c => c.index === 0)!
++      near(MASS*drive.driver.x, sign*(MASS+footMass)*speed)
++      near(MASS*dot(drive.driver,a.foot), .2*(MASS+footMass)*speed)
++    }
++  }
++})

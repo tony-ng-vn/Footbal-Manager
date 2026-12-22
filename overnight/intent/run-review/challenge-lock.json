@@ -1,0 +1,188 @@
+{
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "version": "6d3ad9e96fb0747baccbd3383d72a6adfac8c5ca59fc161bc428a723e3ad0152",
+  "hashes": {
+    "branches.md": "fc9aa793b3a9f86c8b9356e1cae9cdee081ae25446adf8e933e755de7f2b5d9f",
+    "protocol.md": "de03dd66f26235dc1bb27254801c379a3843545f5dd6f66a0a01fc20086e917a",
+    "measure.mjs": "e86d96b9a48559f24ea0f87ee74ba8bad960115e9176e8ed1569368f046779fe",
+    "panels.mjs": "26b09920c3f046fc46070e34d24304dbcc5fc01ead010b8ecc32586e289db055",
+    "focus.mjs": "5e6635a3338e9b506166a871be705c3fcac88e986ee22f249e3e4d291c1309e5",
+    "probe.mjs": "2e8074e4ce34d34742d032fdf90fc40ee1f5cb2819523d67e7994fbb860b9364",
+    "select.mjs": "33020ae95e304b86989dbd3c3be8ee426d3cce060664a0c6a95aa95c067447e2",
+    "r1.diff": "da93463c431ba38f3eb2a679a1339a09e2ca1ea2cf1586bc77df81d9436066a8",
+    "r2.diff": "7a1b2b09ea5037eca8e758f9b32df83f6adba3db421e68633cb5371deb8a375e",
+    "r3.diff": "573fead2b03a73bb831b8cf7fe7b16351ee0de9d118e4f42d3cc67735212e67f",
+    "r4.diff": "3c2ead1b86096a24420dcfbc78c6e6547809ac356fecd0f543fad786d894e2fe",
+    "r5.diff": "c817167e889c9258e7c142034e60362429924bb54d0c7e74c70418b98c123d68",
+    "r6.diff": "332ab89c6c704d5987938adb2cae86782cdb64e5b1a1bfe30162681b1e00cc03"
+  },
+  "sources": {
+    "r1": "b4823feca7d46c44d6a329d9cd8e7a077f3dfcb62e0e2c742e7afd4b00aa7cab",
+    "r2": "dbe18b51d0e0e72d159d71687158df0b552f9dc54e54106992affc6cea9e93f0",
+    "r3": "79a9f84ec210633fa0663aa8c533728bdd999bc7b68583f19ee2ad34d47439e4",
+    "r4": "c7d2e65965d0147cf64018550dfcf821b4a921804ee24e8f8efdc8d57372c589",
+    "r5": "7f467e45254edb7d752ba81b5270e9a67fc300656dd85ba6c50aa52182e6d2ee",
+    "r6": "3f22bee5652480d5f1c28d05dfdcfa3311af77fac4f5984505096f4b8f0722a6"
+  },
+  "selection": [
+    9853400,
+    9853405
+  ],
+  "challenge": [
+    9853500,
+    9853503
+  ],
+  "rule": "Diagnostic only. Pool development and selection counts. Keep at least 80% of both quiet windows and support starts on each panel. Prefer lower return rate, then fewer lost arrivals and assisted entries, then fewer changed lines.",
+  "table": [
+    {
+      "name": "stock",
+      "count": 64,
+      "windows": 407,
+      "rate": 0.15724815724815724,
+      "minimums": [
+        {
+          "group": "dev",
+          "quiet": 1,
+          "support": 1
+        },
+        {
+          "group": "selection",
+          "quiet": 1,
+          "support": 1
+        }
+      ],
+      "eligible": false,
+      "losses": 0,
+      "changes": 0
+    },
+    {
+      "name": "r1",
+      "count": 35,
+      "windows": 320,
+      "rate": 0.109375,
+      "minimums": [
+        {
+          "group": "dev",
+          "quiet": 0.6896551724137931,
+          "support": 0.8698167791706847
+        },
+        {
+          "group": "selection",
+          "quiet": 0.8823529411764706,
+          "support": 0.8714555765595463
+        }
+      ],
+      "eligible": false,
+      "losses": 0,
+      "changes": 11
+    },
+    {
+      "name": "r2",
+      "count": 43,
+      "windows": 410,
+      "rate": 0.1048780487804878,
+      "minimums": [
+        {
+          "group": "dev",
+          "quiet": 0.9753694581280788,
+          "support": 1.0665380906460944
+        },
+        {
+          "group": "selection",
+          "quiet": 1.0392156862745099,
+          "support": 0.9111531190926276
+        }
+      ],
+      "eligible": true,
+      "losses": 0,
+      "changes": 12
+    },
+    {
+      "name": "r3",
+      "count": 48,
+      "windows": 399,
+      "rate": 0.12030075187969924,
+      "minimums": [
+        {
+          "group": "dev",
+          "quiet": 0.9359605911330049,
+          "support": 0.9672131147540983
+        },
+        {
+          "group": "selection",
+          "quiet": 1.0245098039215685,
+          "support": 1.0368620037807184
+        }
+      ],
+      "eligible": true,
+      "losses": 0,
+      "changes": 29
+    },
+    {
+      "name": "r4",
+      "count": 40,
+      "windows": 435,
+      "rate": 0.09195402298850575,
+      "minimums": [
+        {
+          "group": "dev",
+          "quiet": 1.251231527093596,
+          "support": 0.9575699132111861
+        },
+        {
+          "group": "selection",
+          "quiet": 0.8872549019607843,
+          "support": 0.9102079395085066
+        }
+      ],
+      "eligible": true,
+      "losses": 0,
+      "changes": 33
+    },
+    {
+      "name": "r5",
+      "count": 43,
+      "windows": 471,
+      "rate": 0.09129511677282377,
+      "minimums": [
+        {
+          "group": "dev",
+          "quiet": 1.1231527093596059,
+          "support": 0.9932497589199615
+        },
+        {
+          "group": "selection",
+          "quiet": 1.1911764705882353,
+          "support": 0.9187145557655955
+        }
+      ],
+      "eligible": true,
+      "losses": 0,
+      "changes": 37
+    },
+    {
+      "name": "r6",
+      "count": 56,
+      "windows": 434,
+      "rate": 0.12903225806451613,
+      "minimums": [
+        {
+          "group": "dev",
+          "quiet": 1.1133004926108374,
+          "support": 0.991321118611379
+        },
+        {
+          "group": "selection",
+          "quiet": 1.0196078431372548,
+          "support": 0.9376181474480151
+        }
+      ],
+      "eligible": true,
+      "losses": 0,
+      "changes": 26
+    }
+  ],
+  "diagnostic": "r5",
+  "decisions": "7f467e45254edb7d752ba81b5270e9a67fc300656dd85ba6c50aa52182e6d2ee",
+  "promotable": false
+}

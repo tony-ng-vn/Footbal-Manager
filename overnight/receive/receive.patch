@@ -1,0 +1,412 @@
+diff --git a/src/small-match/player.ts b/src/small-match/player.ts
+index dac602e..2ae7fb6 100644
+--- a/src/small-match/player.ts
++++ b/src/small-match/player.ts
+@@ -23,6 +23,7 @@ type Memory = {
+   scan?: { facing: number, turned: number }
+   commitment?: { kick: Kick, chosenAt?: number, end: number, from: Point, restart: boolean, swinging: boolean }
+   requesting?: boolean
++  receiving?: boolean
+   restartTaker?: { id: string, away: boolean }
+ }
+ 
+@@ -40,6 +41,7 @@ export type Choices = {
+   search?: (belief: Belief) => Intent
+   restartSetup?: number // seconds to commit to the final approach at a dead ball
+   timedRoutes?: boolean // compare visible challengers with a ground pass or a running touch
++  movingReception?: boolean // experimental follow-through after a receiving step
+   offside?: boolean // consider the sighted line when choosing an outlet
+   estimateTouches?: boolean // infer who can play again from personal evidence
+   lead?: number // multiplier for projected run time
+@@ -378,7 +380,8 @@ export function makeBrain(support: Support, options: Options = {}) {
+         }
+         const speed = Math.hypot(ball.vx, ball.vy)
+         const d = distance(self, ball)
+-        if (belief.justTouched && speed > 1.5 && d < 1.1) {
++        const playable = memory.receiving && !belief.recovering && !ball.age && speed <= 3
++        if (belief.justTouched && speed > 1.5 && d < 1.1 && !playable) {
+           if (options.timedRoutes && !ball.age && commitment?.kick.action === 'carry' &&
+               speed < running.speed && ball.vx * cos(bearing) + ball.vy * sin(bearing) > .5 * speed)
+             return { action: 'chase', facing: bearing, target: follow(ball, bearing, commitment.kick.swing), swing: 0,
+@@ -491,6 +494,8 @@ export function makeBrain(support: Support, options: Options = {}) {
+       memory.scan = scan
+       memory.commitment = commitment
+       memory.requesting = requesting
++      if (options.movingReception) memory.receiving = intent.action === 'receive' ||
++        (memory.receiving && belief.justTouched && !belief.restart && !belief.recovering)
+       if (attention && gaze) {
+         const target = attention(belief, intent.action)
+         if (target !== undefined && !Number.isFinite(target)) throw new RangeError('Invalid gaze bearing')
+diff --git a/research/phase1/receive/opening.ts b/research/phase1/receive/opening.ts
+new file mode 100644
+index 0000000..cceea59
+--- /dev/null
++++ b/research/phase1/receive/opening.ts
+@@ -0,0 +1,81 @@
++// Controlled kickoff on the real six-player engine. Only the taker's delivery
++// is a drill instruction. Nobody gets a message about the ball's destination.
++import { rng } from '../../../src/random.ts'
++import { simulate } from '../../../src/small-match/engine.ts'
++import { field, type Belief, type Brain, type Direction, type Period, type Runner, type Team } from '../../../src/small-match/model.ts'
++import { motor } from '../../../src/small-match/movement.ts'
++import { makeBrain, playerMemory } from '../../../src/small-match/player.ts'
++import { support } from '../../../src/small-match/team.ts'
++import { pass } from '../../receiver-scanning/players.ts'
++import { recordSteps } from './score.ts'
++
++export type Start = {
++  seed: number
++  team: Team
++  angle: Direction
++  pressure: 'close' | 'free' | 'early' | 'alone'
++  long?: boolean
++}
++
++export function setup({ seed, team, angle, pressure, long }: Start) {
++  const random = rng(seed)
++  const rival: Team = team ? 0 : 1
++  const sign = team ? -1 : 1
++  const rotation = team ? Math.PI : 0
++  function player(side: Team, number: number, x: number, y: number, vx = 0, vy = 0): Runner {
++    return { id: (side ? 'away-' : 'home-') + number, team: side, number, keeper: false,
++      x: sign*x, y: sign*y, vx: sign*vx, vy: sign*vy, facing: rotation + Math.atan2(-y, -x) }
++  }
++  const lane = Math.PI / 2 + .5 + .2 * random()
++  const ux = Math.cos(lane), uy = Math.sin(lane)
++  const length = 5.5 + 2.5 * random(), lateral = angle * (.75 + .6 * random())
++  const across = angle * (1.8 + 1.8 * random()), toward = .5 + 1.5 * random()
++  const runner = player(team, 7, length*ux + lateral*uy, length*uy - lateral*ux,
++    -toward*ux - across*uy, -toward*uy + across*ux)
++  const error = (random() - .5) * .08
++  const course = lane + (long ? angle * .72 : error)
++  const power = 7 + 2 * random()
++  const taker = player(team, 8, -1.08*Math.cos(course), -1.08*Math.sin(course))
++  const markX = .8 + 2.4 * random(), markY = length*uy + 2*random() - 1
++  const pace = 1.5 + 2 * random()
++  const marker = player(rival, 4, pressure === 'free' ? 14 : pressure === 'early' ? 1.9 : markX, pressure === 'early' ? markY - 1.5 : markY,
++    pressure === 'early' ? -4.5 : -pace)
++  // Keep both teams for legal restarts even in the unopposed control.
++  const opponents = pressure === 'alone'
++    ? [player(rival, 4, 15, -10), player(rival, 5, 14, -9), player(rival, 6, 15, -8)]
++    : [marker, player(rival, 5, 12, -7), player(rival, 6, 9, -2)]
++  const players = [taker, runner, player(team, 9, -9, -7), ...opponents]
++  const period: Period = { players, startTick: 0, homeDirection: 1, opening: team, score: [0, 0], pitch: field, circle: 0 }
++  return { period, runner, taker, marker, course: course + rotation, power: long ? 12 : power }
++}
++
++export type Intervention = { tick: number, change: 'forgetPreviousBall' | 'rawVelocity' }
++
++export function trial(start: Start, movingReception = false, probe?: Intervention) {
++  const { period, runner, taker, course, power } = setup(start)
++  const views: Belief[] = []
++  const steps = recordSteps()
++  const brain: Brain = () => {
++    const memory = playerMemory()
++    let decide: ReturnType<Brain>
++    return sight => {
++      const test = sight.self.id === runner.id
++      if (!decide) {
++        const options = { timedRoutes: true, estimateTouches: true, movingReception: test && movingReception,
++          record: test ? (b: Belief) => { views[b.tick] = b } : undefined }
++        decide = makeBrain(support, options)(memory)
++      }
++      // One player's observation only. Neither experiment changes a world sample.
++      if (test && probe?.tick === sight.tick) {
++        if (probe.change === 'forgetPreviousBall') memory.sensor.ball = undefined
++        else sight = { ...sight, ball: { ...sight.ball, vx: -99, vy: 99 } }
++      }
++      const intent = decide(sight)
++      if (sight.restart?.kind === 'kickoff' && sight.self.id === taker.id && !sight.justTouched && sight.tick < 12)
++        return pass(sight.self, course, power, false, 2)
++      return intent
++    }
++  }
++  const replay = simulate({ seed: start.seed, period, seconds: 4, brains: [brain, brain], motor }, { inspect: steps.inspect })
++  return { replay, views, samples: steps.samples, runner: runner.id }
++}
+diff --git a/research/phase1/receive/score.ts b/research/phase1/receive/score.ts
+new file mode 100644
+index 0000000..8591edb
+--- /dev/null
++++ b/research/phase1/receive/score.ts
+@@ -0,0 +1,97 @@
++import { TICK_HZ } from '../../../src/types.ts'
++import { substeps } from '../../../src/small-match/engine.ts'
++import type { simulate } from '../../../src/small-match/engine.ts'
++import type { MatchEvent, Point, Replay, Runner, Team } from '../../../src/small-match/model.ts'
++import { actor, distance, epsilon } from '../../small-match/evaluation/events.ts'
++
++const hz = TICK_HZ * substeps
++const speed = (p: Runner) => Math.hypot(p.vx, p.vy)
++type Sample = { players: Runner[], ball: Point, speed: number }
++type Inspect = NonNullable<Parameters<typeof simulate>[1]>['inspect']
++
++export function recordSteps() {
++  const samples: Sample[] = []
++  const inspect: Inspect = (step, ball, _boots, players) => {
++    const v = ball.velocity
++    samples[step] = { players, ball: ball.position, speed: Math.hypot(v.x, v.y, v.z) }
++  }
++  return { samples, inspect }
++}
++
++export const physical = (e: MatchEvent) => e.kind === 'touch' || e.kind === 'strike'
++const whistle = (e: MatchEvent) => !physical(e) && e.kind !== 'control'
++const tickAt = (e: MatchEvent) => e.decisionTick ?? Math.floor(e.time * TICK_HZ + epsilon)
++
++export function clock(e: MatchEvent) {
++  const tick = tickAt(e)
++  const within = e.time * hz - tick * substeps
++  // Exact interior boundaries can be either the end of one step or the start
++  // of the next. Record that ambiguity instead of claiming extra precision.
++  const ambiguous = Math.abs(within - Math.round(within)) < epsilon && within > epsilon && within < substeps - epsilon
++  const substep = Math.max(0, Math.min(substeps - 1, Math.floor(within + epsilon)))
++  return { tick, substep, fraction: Math.max(0, Math.min(1, within - substep)), ambiguous }
++}
++
++export function launch(replay: Replay, team: Team) {
++  const e = replay.events.find(physical)
++  if (e?.team === team && e.kind === 'strike' && e.action === 'pass') return e
++}
++
++// A possession label, passive burst or fresh swing request alone cannot
++// complete a second action. Count ties against the uninterrupted chain.
++export function receipt(replay: Replay, pass: MatchEvent, samples?: Sample[], focus?: string) {
++  const { events, frames } = replay
++  const after = events.slice(events.indexOf(pass) + 1)
++  const end = after.find(whistle)
++  const contacts = after.filter(e => physical(e) && (!end || e.time <= end.time + epsilon))
++  const first = contacts[0]
++  const direct = first && first.team === pass.team && first.player !== pass.player &&
++    first.time <= pass.time + 2 + epsilon && (!focus || first.player === focus) ? first : undefined
++  const id = direct?.player ?? focus
++  const rival = contacts.find(e => e.team !== pass.team)
++  const other = contacts.find(e => e.player !== id)
++  const until = Math.min(other?.time ?? Infinity, end?.time ?? Infinity)
++  const base = { first, rival, other, end }
++  if (!id || !direct) return { ...base, direct: undefined, detail: undefined }
++  const index = actor(frames[0], id)
++  const intent = frames[tickAt(direct)].intents[index]
++  const receive = direct.kind === 'touch' && direct.action === 'receive' &&
++    intent.action === 'receive' && intent.swing === 0
++  const limit = direct.time + 1.25
++  const interrupted = (t: number) => t >= until - epsilon || t > limit + epsilon
++  const touch = contacts.slice(1).find(e => e.player === id && !interrupted(e.time))
++  const second = contacts.slice(1).find(e => {
++    if (interrupted(e.time) || e.player !== id || e.kind !== 'strike' || (e.speed ?? 0) < 1 ||
++      !['carry', 'pass', 'shoot'].includes(e.action ?? '') || tickAt(e) / TICK_HZ <= direct.time + epsilon) return false
++    const request = frames[tickAt(e)].intents[index]
++    return request.action === e.action && request.swing > 0 && !!request.aim
++  })
++  const control = after.find(e => e.kind === 'control' && e.player === id && e.time >= direct.time && !interrupted(e.time))
++  const at = clock(direct)
++  const step = at.tick * substeps + at.substep + 1
++  const sample = samples?.[step]
++  const player = (sample ?? frames[at.tick + 1]).players[index]
++  const delay = direct.time + .2
++  const measured = samples?.[Math.ceil(delay * hz - epsilon)]
++  const time = Math.ceil(delay * (measured ? hz : TICK_HZ) - epsilon) / (measured ? hz : TICK_HZ)
++  const later = measured ?? frames[Math.round(time * TICK_HZ)]
++  const nearest = Math.min(...(sample ?? frames[at.tick + 1]).players
++    .filter(p => p.team !== pass.team).map(p => distance(p, player)))
++  const detail = {
++    receive, runnerSpeed: speed(player), nearest, stepHz: sample ? hz : TICK_HZ,
++    gap: distance(player, direct.position), touch, second, control,
++    later: later && (!end || time < end.time) ? {
++      time, gap: distance(later.players[index], later.ball), ballSpeed: measured?.speed,
++      travel: distance(direct.position, later.ball), contested: time >= until - epsilon
++    } : undefined,
++  }
++  return { ...base, direct, detail }
++}
++
++export function path(replay: Replay, id: string, start: number, seconds: number) {
++  const frames = replay.frames, i = actor(frames[0], id)
++  let length = 0
++  for (let j = start + 1; j <= start + Math.round(seconds*TICK_HZ); j++)
++    length += distance(frames[j - 1].players[i], frames[j].players[i])
++  return length
++}
+diff --git a/research/phase1/receive/study.ts b/research/phase1/receive/study.ts
+new file mode 100644
+index 0000000..bb19dbd
+--- /dev/null
++++ b/research/phase1/receive/study.ts
+@@ -0,0 +1,145 @@
++// Run from the repo root. Results go to stdout, never into gameplay.
++import assert from 'node:assert/strict'
++import { TICK_HZ } from '../../../src/types.ts'
++import { substeps } from '../../../src/small-match/engine.ts'
++import type { MatchEvent, Replay, Team } from '../../../src/small-match/model.ts'
++import { actor, distance } from '../../small-match/evaluation/events.ts'
++import { trial, type Start } from './opening.ts'
++import { clock, launch, path, receipt } from './score.ts'
++
++const hz = TICK_HZ * substeps
++const compact = (e?: MatchEvent) => e && ({
++  player: e.player, kind: e.kind, action: e.action, time: e.time, speed: e.speed, ...clock(e)
++})
++
++export function outcome(replay: Replay, team: Team, samples?: ReturnType<typeof trial>['samples'], focus?: string) {
++  const pass = launch(replay, team)
++  const result = pass && receipt(replay, pass, samples, focus)
++  const { direct, detail, first, rival, other, end } = result ?? {}
++  const second = detail?.second
++  const moving = !!detail?.receive && detail.runnerSpeed >= 1
++  const cutoff = (direct?.time ?? pass?.time ?? 0) + (direct ? 1.25 : 2)
++  const contested = !!other && other.time <= cutoff && (!second || other.time <= second.time)
++  const stopped = end && end.time <= cutoff && (!second || end.time <= second.time)
++  let closing: number | undefined, before: number | undefined, holds = 0, progress: number | undefined
++  if (direct && detail) {
++    const i = actor(replay.frames[0], direct.player!)
++    const { tick, substep } = clock(direct)
++    const step = tick * substeps + substep + 1
++    before = samples?.[step - 1]?.speed
++    const previous = samples?.[step - 1 - hz / 5]
++    const rivals = previous?.players.filter(p => p.team !== team)
++    if (previous && rivals?.length)
++      closing = Math.min(...rivals.map(p => distance(previous.players[i], p))) - detail.nearest
++    holds = replay.frames.slice(tick + 1, tick + 8).filter(f =>
++      f.tick / TICK_HZ < (other?.time ?? Infinity) && f.intents[i].action === 'hold').length
++    if (second) {
++      const { tick } = clock(second)
++      const aim = replay.frames[tick].intents[i].aim!
++      const later = replay.frames[Math.ceil((second.time + .3) * TICK_HZ)]
++      if (later && (other?.time ?? Infinity) > later.tick / TICK_HZ && (end?.time ?? Infinity) > later.tick / TICK_HZ) {
++        const dx = aim.x - second.position.x, dy = aim.y - second.position.y
++        progress = ((later.ball.x - second.position.x) * dx + (later.ball.y - second.position.y) * dy) / (Math.hypot(dx, dy) || 1)
++      }
++    }
++  }
++  const outcome = !pass ? 'no opening pass' : !direct ? !first ? 'miss' :
++    first.team !== team ? 'opponent first' : first.player !== focus && focus ? 'other teammate' : 'late or repeated' :
++    !second ? contested ? 'competing touch' : stopped ? 'whistle' : 'no second strike' :
++    !detail?.receive ? 'other first action' : !moving ? 'slow receipt' : 'moving chain'
++  return {
++    outcome, first: compact(first), contact: !!direct, receive: !!detail?.receive, moving,
++    second: compact(second), chain: moving && !!second, delay: second && second.time - direct!.time,
++    progress, strong: moving && (progress ?? 0) >= .6,
++    runnerSpeed: detail?.runnerSpeed, incoming: before, gap: detail?.gap, later: detail?.later,
++    nearest: detail?.nearest, closing, holds, control: detail?.control?.time, passive: compact(detail?.touch),
++    rival: compact(rival), contested, other: compact(other), whistle: end?.kind,
++    travel: focus && path(replay, focus, 0, 1.2)
++  }
++}
++
++export type Result = ReturnType<typeof outcome>
++export type Pair = { seed: number, team: Team, panel: string, angle?: number, base: Result, test: Result }
++
++export function compare(start: Start) {
++  const a = trial(start), b = trial(start, true)
++  const kick = launch(a.replay, start.team)
++  assert.deepEqual(launch(b.replay, start.team), kick, 'different delivery')
++  if (kick) {
++    const tick = clock(kick).tick
++    assert.deepEqual(a.replay.frames[tick], b.replay.frames[tick], 'different kickoff state')
++    assert.deepEqual(a.views[tick], b.views[tick], 'different kickoff sight')
++  }
++  const measure = (run: typeof a) => outcome(run.replay, start.team, run.samples, run.runner)
++  return { ...start, panel: start.long ? 'long' : start.pressure, kick: compact(kick), base: measure(a), test: measure(b) }
++}
++
++const mean = (xs: (number | undefined)[]) => {
++  const values = xs.filter((x): x is number => x !== undefined && Number.isFinite(x))
++  if (values.length) return values.reduce((a, b) => a + b, 0) / values.length
++}
++
++function totals(rows: Result[]) {
++  const count = (f: (r: Result) => unknown) => rows.filter(f).length
++  const average = (f: (r: Result) => number | undefined) => mean(rows.map(f))
++  const failures: Record<string, number> = {}
++  for (const r of rows) if (!r.chain) failures[r.outcome] = (failures[r.outcome] ?? 0) + 1
++  const actions = (name: string) => count(r => r.chain && r.second?.action === name)
++  return {
++    contacts: count(r => r.contact), receives: count(r => r.receive), moving: count(r => r.moving),
++    seconds: count(r => r.second), chains: count(r => r.chain), strong: count(r => r.strong),
++    carry: actions('carry'), shot: actions('shoot'), pass: actions('pass'),
++    contested: count(r => r.contested), controlWithoutSecond: count(r => r.control && !r.second),
++    runnerSpeed: average(r => r.runnerSpeed), travel: average(r => r.travel), holds: average(r => r.holds),
++    before: average(r => r.incoming), after: average(r => r.contact ? r.first?.speed : undefined),
++    gap: average(r => r.gap), gap200: average(r => r.later?.gap), speed200: average(r => r.later?.ballSpeed),
++    travel200: average(r => r.later?.travel), opponentGap: average(r => r.nearest), closing200: average(r => r.closing),
++    delay: average(r => r.delay), failures
++  }
++}
++
++export function summary(rows: Pair[]) {
++  const paired = (f: (r: Result) => unknown) => ({
++    gained: rows.filter(r => !f(r.base) && f(r.test)).length,
++    lost: rows.filter(r => f(r.base) && !f(r.test)).length
++  })
++  // Cluster rotated copies and both approaches by seed. Descriptive standard
++  // errors only. Each seed must have the same number of copies in the group.
++  const seeds = new Map<number, number[]>()
++  for (const { seed, base, test } of rows) {
++    if (!seeds.has(seed)) seeds.set(seed, [])
++    seeds.get(seed)!.push(Number(test.chain) - Number(base.chain))
++  }
++  const differences = [...seeds.values()].map(v => mean(v)!)
++  const n = seeds.size, delta = mean(differences)!
++  const se = n > 1 ? Math.sqrt(differences.reduce((s, x) => s + (x - delta) ** 2, 0) / (n * (n - 1))) : undefined
++  return { attempts: rows.length, seeds: n, delta, se,
++    chains: paired(r => r.chain), strong: paired(r => r.strong), contacts: paired(r => r.contact), seconds: paired(r => r.second),
++    base: totals(rows.map(r => r.base)), test: totals(rows.map(r => r.test)) }
++}
++
++export function groups(rows: Pair[]) {
++  const result: Record<string, ReturnType<typeof summary>> = {}
++  for (const panel of new Set(rows.map(r => r.panel))) {
++    const subset = rows.filter(r => r.panel === panel)
++    result[panel] = summary(subset)
++    for (const key of ['team', 'angle'] as const)
++      for (const value of new Set(subset.map(r => r[key]))) if (value !== undefined)
++        result[[panel, key, value].join('/')] = summary(subset.filter(r => r[key] === value))
++  }
++  return result
++}
++
++if (import.meta.main) {
++  const [first, count, panels = 'close,free,alone,long', verbose] = process.argv.slice(2)
++  const rows: Pair[] = []
++  const n = Number(count)
++  assert(Number.isSafeInteger(n) && n >= 1 && Number(first) >= 9862000 && Number(first) + n <= 9863000)
++  for (let seed = Number(first); seed < Number(first) + n; seed++) {
++    for (const team of [0, 1] as const) for (const angle of [-1, 1] as const) for (const panel of panels.split(',')) {
++      assert(panel === 'close' || panel === 'free' || panel === 'alone' || panel === 'long' || panel === 'early')
++      rows.push(compare({ seed, team, angle, pressure: panel === 'long' ? 'close' : panel, long: panel === 'long' }))
++    }
++  }
++  console.log(JSON.stringify({ groups: groups(rows), rows: verbose === '--rows' ? rows : undefined }))
++}
+diff --git a/research/phase1/receive/receive.test.ts b/research/phase1/receive/receive.test.ts
+new file mode 100644
+index 0000000..82267a6
+--- /dev/null
++++ b/research/phase1/receive/receive.test.ts
+@@ -0,0 +1,26 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { trial, type Start } from './opening.ts'
++import { launch, receipt } from './score.ts'
++
++const start: Start = { seed: 9862003, angle: -1, team: 0, pressure: 'close' }
++
++test('a closing defender reaches a stationary recovery before another strike', () => {
++  const { replay, samples, runner } = trial(start)
++  const pass = launch(replay, start.team)!
++  const { direct, detail, rival } = receipt(replay, pass, samples, runner)
++  assert.equal(direct?.decisionTick, 22)
++  assert(detail?.receive && detail.runnerSpeed > 2.8)
++  assert(detail.control && rival && detail.control.time < rival.time && rival.time < direct.time + 1)
++  assert(!detail.second)
++  assert(replay.frames.slice(23, 30).every(f => f.intents[1].action === 'hold'))
++  assert.equal(replay.frames[30].players[1].speed, 0)
++})
++
++test('a fresh moving reception need not wait for recovery of an unused swing', () => {
++  const { replay, views } = trial(start, true)
++  assert(views[23].justTouched && !views[23].recovering)
++  assert.equal(views[23].ball?.age, 0)
++  assert(replay.frames.slice(23, 30).some(f => f.intents[1].action !== 'hold'))
++  assert((replay.frames[30].players[1].speed ?? 0) > 0)
++})

@@ -1,0 +1,96 @@
+{
+ "experiment": "04-press-or-cover",
+ "ladder": "ladder.json",
+ "clips": [
+  {
+   "id": "cover-wins-it-back",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 480000053,
+   "from": 0,
+   "to": 13,
+   "left": {
+    "label": "Chase",
+    "home": "specs/baseline.json",
+    "away": "specs/baseline.json"
+   },
+   "right": {
+    "label": "Cover",
+    "home": "specs/baseline.json",
+    "away": "specs/cover.json",
+    "role": "neutral"
+   },
+   "caption": "Same turnover at 6.7 s. Left: away-8 keeps chasing, the ball is not won back within five seconds. Right: away-8 drops into cover, the team wins the ball back.",
+   "focus": [
+    "away-8"
+   ]
+  },
+  {
+   "id": "chase-wins-it-back",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 480000108,
+   "from": 0,
+   "to": 10,
+   "left": {
+    "label": "Chase",
+    "home": "specs/baseline.json",
+    "away": "specs/baseline.json"
+   },
+   "right": {
+    "label": "Cover",
+    "home": "specs/cover.json",
+    "away": "specs/baseline.json",
+    "role": "neutral"
+   },
+   "caption": "Same turnover at 3.5 s. Left: home-8 keeps chasing, the team wins the ball back. Right: home-8 drops into cover, the ball is not won back within five seconds.",
+   "focus": [
+    "home-8"
+   ]
+  },
+  {
+   "id": "learned-cover-wins-it-back",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 480000045,
+   "from": 0,
+   "to": 22,
+   "left": {
+    "label": "Chase",
+    "home": "specs/baseline.json",
+    "away": "specs/baseline.json"
+   },
+   "right": {
+    "label": "Learned",
+    "home": "specs/baseline.json",
+    "away": "specs/final.json"
+   },
+   "caption": "Same turnover at 15.9 s. Left: away-8 keeps chasing, the ball is not won back within five seconds. Right: away-8 drops into cover, the team wins the ball back.",
+   "focus": [
+    "away-8"
+   ]
+  },
+  {
+   "id": "learned-cover-loses-it",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 480000109,
+   "from": 0,
+   "to": 10,
+   "left": {
+    "label": "Chase",
+    "home": "specs/baseline.json",
+    "away": "specs/baseline.json"
+   },
+   "right": {
+    "label": "Learned",
+    "home": "specs/final.json",
+    "away": "specs/baseline.json"
+   },
+   "caption": "Same turnover at 3.8 s. Left: home-9 keeps chasing, the team wins the ball back. Right: home-9 drops into cover, the ball is not won back within five seconds.",
+   "focus": [
+    "home-9"
+   ]
+  }
+ ]
+}

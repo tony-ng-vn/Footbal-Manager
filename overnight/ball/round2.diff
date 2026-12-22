@@ -1,0 +1,27 @@
+diff --git a/src/small-match/rules/contact.ts b/src/small-match/rules/contact.ts
+index 4de5275..d310839 100644
+--- a/src/small-match/rules/contact.ts
++++ b/src/small-match/rules/contact.ts
+@@ -161,13 +161,16 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+       if (!distance) continue
+       const normal = { x: nx / distance, y: ny / distance, z: 0 }
+       const fx = cos(p.facing), fy = sin(p.facing)
+-      // Use the achieved swing, including its wind-down. A glancing or unplanted
+-      // boot can still deflect a live ball at its actual translation speed.
+-      const strike = prepared(boot, command, p, spent.has(i)) &&
+-        normal.x * fx + normal.y * fy >= cos(.6)
+-      if (restart && !strike) continue
++      // The motor publishes a total striking speed, not an increment to
++      // translation. Only one can drive an impact. A slow wind-up cannot
++      // take away a closing live touch or spend the swing on that touch.
++      const motion = { x: dx / DT, y: dy / DT, z: 0 }
+       const swing = Math.min(12, boot.swing)
+-      const foot = strike ? { x: swing * fx, y: swing * fy, z: 0 } : { x: dx / DT, y: dy / DT, z: 0 }
++      const face = normal.x * fx + normal.y * fy
++      const strike = prepared(boot, command, p, spent.has(i)) && face >= cos(.6) &&
++        (!!restart || swing * face > motion.x * normal.x + motion.y * normal.y)
++      if (restart && !strike) continue
++      const foot = strike ? { x: swing * fx, y: swing * fy, z: 0 } : motion
+       if ((foot.x - at.velocity.x) * normal.x + (foot.y - at.velocity.y) * normal.y < 1e-6) continue
+       const touched = strike ? impact(at, foot, normal) : impact(at, foot, normal, passive.rebound, passive.friction)
+       if (!touched || (restart && !inward(restart.spot, at.velocity, field))) continue

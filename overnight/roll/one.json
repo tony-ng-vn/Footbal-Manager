@@ -1,0 +1,381 @@
+{
+  "counts": {
+    "ticks": 5561,
+    "views": 122342,
+    "remembered": 18184,
+    "races": 102889,
+    "calls": 350423,
+    "stopsInRange": 62394,
+    "receive": 2933,
+    "wait_hold": 276,
+    "susceptible": 8210,
+    "latePoints": 23946,
+    "lateViews": 8141,
+    "lateDuels": 10271,
+    "wait_press": 1673,
+    "pursuitTimes": 5056,
+    "pursuitTimeViews": 3937,
+    "pursuitVisible": 3422,
+    "wait_receive": 856,
+    "pursuitRemembered": 515,
+    "memory": 172,
+    "memoryTimes": 92,
+    "bothStages": 84,
+    "memoryTimeViews": 91,
+    "intervals": 263,
+    "contestedIntervals": 253,
+    "sensorOnly": 8,
+    "tiesRemoved": 3,
+    "rankFlips": 2,
+    "oldYieldedToSlower": 1,
+    "firstWinnerChanged": 2,
+    "oldIgnoredFaster": 1,
+    "authorityChanged": 1,
+    "requests": 1,
+    "endedMultiple": 1
+  },
+  "intervals": {
+    "susceptible": 187,
+    "lateViews": 186,
+    "pursuitTimeViews": 157,
+    "memory": 38,
+    "memoryTimeViews": 27,
+    "rankFlips": 2,
+    "firstWinnerChanged": 2,
+    "authorityChanged": 1,
+    "requests": 1
+  },
+  "seed": 9896823,
+  "tick": 513,
+  "checks": [
+    {
+      "mode": "noop",
+      "stream": "7e8aeb2ba35f0287fab0fc4b495f17b550533437dab52a77e5bfdc3769027059",
+      "matchesComplete": true,
+      "checked": 11,
+      "full": {
+        "self": {
+          "id": "home-7",
+          "team": 0,
+          "number": 7,
+          "keeper": false,
+          "x": -13.440366369885492,
+          "y": 22.385861237606317,
+          "vx": -1.812549836335482,
+          "vy": 2.3821507154862953,
+          "facing": 2.3748755183946275,
+          "speed": 2.9933223916731135
+        },
+        "mate": {
+          "id": "home-8",
+          "team": 0,
+          "number": 8,
+          "keeper": false,
+          "facing": 0.6133210017826979,
+          "x": -19.73100174966914,
+          "y": 22.706387307376843,
+          "vx": -0.10585676276065215,
+          "vy": 0.04109273408069214,
+          "age": 0
+        },
+        "ball": {
+          "x": -17.338280466308877,
+          "y": 24.390793549964616,
+          "vx": -0.009755594113443067,
+          "vy": 0.008537086422819584,
+          "age": 0
+        },
+        "intent": {
+          "action": "press",
+          "facing": 2.402444457766574,
+          "target": {
+            "x": -18.785189471454096,
+            "y": 23.38717286115026
+          },
+          "swing": 0,
+          "reason": "Close the carrier with cover inside."
+        }
+      },
+      "fellow": {
+        "action": "press",
+        "facing": 0.6133340121542098,
+        "target": {
+          "x": -19.75401909514899,
+          "y": 22.71511848720765
+        },
+        "swing": 0,
+        "reason": "Stay goal-side and wait for a loose touch."
+      },
+      "before": {
+        "time": 23.228500103830946,
+        "kind": "strike",
+        "team": 1,
+        "player": "away-3",
+        "action": "carry",
+        "position": {
+          "x": -14.898867808657764,
+          "y": 22.226254665570924
+        },
+        "speed": 3.834167957305908,
+        "decisionTick": 464
+      },
+      "next": [
+        [
+          "strike/away-3/pass",
+          25.886688682720617,
+          517
+        ],
+        [
+          "touch/away-10/receive",
+          26.70427030589612,
+          534
+        ],
+        [
+          "strike/away-10/carry",
+          28.174798430759104,
+          563
+        ],
+        [
+          "strike/away-10/pass",
+          29.91189166102372,
+          598
+        ],
+        [
+          "touch/away-8/receive",
+          31.52130044237013,
+          630
+        ]
+      ]
+    },
+    {
+      "mode": "self",
+      "stream": "7e8aeb2ba35f0287fab0fc4b495f17b550533437dab52a77e5bfdc3769027059",
+      "matchesComplete": true,
+      "checked": 2,
+      "replaced": {
+        "time": 0.15,
+        "stop": 0.008642362359574699,
+        "stock": {
+          "x": -17.338322621998557,
+          "y": 24.390830440261798,
+          "vx": 2.166177040728427e-18,
+          "vy": -1.8956139819658234e-18
+        },
+        "fixed": {
+          "x": -17.338322621998557,
+          "y": 24.390830440261798,
+          "vx": 0,
+          "vy": 0
+        }
+      },
+      "full": {
+        "self": {
+          "id": "home-7",
+          "team": 0,
+          "number": 7,
+          "keeper": false,
+          "x": -13.440366369885492,
+          "y": 22.385861237606317,
+          "vx": -1.812549836335482,
+          "vy": 2.3821507154862953,
+          "facing": 2.3748755183946275,
+          "speed": 2.9933223916731135
+        },
+        "mate": {
+          "id": "home-8",
+          "team": 0,
+          "number": 8,
+          "keeper": false,
+          "facing": 0.6133210017826979,
+          "x": -19.73100174966914,
+          "y": 22.706387307376843,
+          "vx": -0.10585676276065215,
+          "vy": 0.04109273408069214,
+          "age": 0
+        },
+        "ball": {
+          "x": -17.338280466308877,
+          "y": 24.390793549964616,
+          "vx": -0.009755594113443067,
+          "vy": 0.008537086422819584,
+          "age": 0
+        },
+        "intent": {
+          "action": "press",
+          "facing": 2.402444457766574,
+          "target": {
+            "x": -18.785189471454096,
+            "y": 23.38717286115026
+          },
+          "swing": 0,
+          "reason": "Close the carrier with cover inside."
+        }
+      },
+      "fellow": {
+        "action": "press",
+        "facing": 0.6133340121542098,
+        "target": {
+          "x": -19.75401909514899,
+          "y": 22.71511848720765
+        },
+        "swing": 0,
+        "reason": "Stay goal-side and wait for a loose touch."
+      },
+      "before": {
+        "time": 23.228500103830946,
+        "kind": "strike",
+        "team": 1,
+        "player": "away-3",
+        "action": "carry",
+        "position": {
+          "x": -14.898867808657764,
+          "y": 22.226254665570924
+        },
+        "speed": 3.834167957305908,
+        "decisionTick": 464
+      },
+      "next": [
+        [
+          "strike/away-3/pass",
+          25.886688682720617,
+          517
+        ],
+        [
+          "touch/away-10/receive",
+          26.70427030589612,
+          534
+        ],
+        [
+          "strike/away-10/carry",
+          28.174798430759104,
+          563
+        ],
+        [
+          "strike/away-10/pass",
+          29.91189166102372,
+          598
+        ],
+        [
+          "touch/away-8/receive",
+          31.52130044237013,
+          630
+        ]
+      ]
+    },
+    {
+      "mode": "mate",
+      "stream": "61451761ed5ba0f367f43b1b857f1556b8ec3a1915b4ac6c6489939b7e99560d",
+      "matchesComplete": true,
+      "checked": 2,
+      "replaced": {
+        "time": 0.15,
+        "stop": 0.008642362359574699,
+        "stock": {
+          "x": -17.338322621998557,
+          "y": 24.390830440261798,
+          "vx": 2.166177040728427e-18,
+          "vy": -1.8956139819658234e-18
+        },
+        "fixed": {
+          "x": -17.338322621998557,
+          "y": 24.390830440261798,
+          "vx": 0,
+          "vy": 0
+        }
+      },
+      "full": {
+        "self": {
+          "id": "home-7",
+          "team": 0,
+          "number": 7,
+          "keeper": false,
+          "x": -13.440366369885492,
+          "y": 22.385861237606317,
+          "vx": -1.812549836335482,
+          "vy": 2.3821507154862953,
+          "facing": 2.3748755183946275,
+          "speed": 2.9933223916731135
+        },
+        "mate": {
+          "id": "home-8",
+          "team": 0,
+          "number": 8,
+          "keeper": false,
+          "facing": 0.6133210017826979,
+          "x": -19.73100174966914,
+          "y": 22.706387307376843,
+          "vx": -0.10585676276065215,
+          "vy": 0.04109273408069214,
+          "age": 0
+        },
+        "ball": {
+          "x": -17.338280466308877,
+          "y": 24.390793549964616,
+          "vx": -0.009755594113443067,
+          "vy": 0.008537086422819584,
+          "age": 0
+        },
+        "intent": {
+          "action": "cover",
+          "target": {
+            "x": -13.793940181693458,
+            "y": 22.633324871627565
+          },
+          "facing": 2.433204995611023,
+          "swing": 0,
+          "reason": "Stay goal-side and screen the central lane."
+        }
+      },
+      "fellow": {
+        "action": "press",
+        "facing": 0.6133340121542098,
+        "target": {
+          "x": -19.75401909514899,
+          "y": 22.71511848720765
+        },
+        "swing": 0,
+        "reason": "Stay goal-side and wait for a loose touch."
+      },
+      "before": {
+        "time": 23.228500103830946,
+        "kind": "strike",
+        "team": 1,
+        "player": "away-3",
+        "action": "carry",
+        "position": {
+          "x": -14.898867808657764,
+          "y": 22.226254665570924
+        },
+        "speed": 3.834167957305908,
+        "decisionTick": 464
+      },
+      "next": [
+        [
+          "strike/away-3/pass",
+          25.886688682720617,
+          517
+        ],
+        [
+          "touch/away-10/receive",
+          26.70427030589612,
+          534
+        ],
+        [
+          "strike/away-10/carry",
+          27.224495323158557,
+          544
+        ],
+        [
+          "strike/away-10/pass",
+          28.347996315526533,
+          566
+        ],
+        [
+          "touch/away-3/receive",
+          29.585995045869222,
+          591
+        ]
+      ]
+    }
+  ]
+}

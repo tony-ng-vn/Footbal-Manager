@@ -1,0 +1,231 @@
+--- a/research/phase1/surface/app.mjs
++++ b/research/phase1/surface/app.mjs
+@@ -116,10 +116,10 @@
+   })
+   function preview() {
+     const draft=s.draft, fixed=openings.find(([seed])=>seed===draft.seed)[2]==='fixed'
+-    text('schedule',(fixed?'Blue has a timed swing request. ':'Blue decides from the pass. ')+
+-      (draft.stride?'Red runs without a swing.':'Red decides from its own view.'))
++    text('schedule',(fixed?'Blue tries a timed swing. ':'Blue reads the pass. ')+
++      (draft.stride?'Red runs without a swing.':'Red decides whether to swing.'))
+     id('draft').dataset.dirty=String(s.pending)
+-    text('draft',s.pending?'Preview only. The pitch still shows the last run.':'Change a start or repeat this release.')
++    text('draft',s.pending?'Preview only. The pitch still shows the last run.':'Only the next release uses your changes.')
+     text('run',s.pending?'Run this change':'Repeat this run')
+     pressed('left',draft.side==='Left')
+     pressed('right',draft.side==='Right')
+@@ -214,16 +214,30 @@
+       r.check.delta.timeUs.toFixed(6)+' microseconds. The ball was '+(a.ground?'on the ground.':'in flight.'):
+       'Each near player has 1,856 triangles per shoe and 22,124 other triangles.')
+     id('difference').hidden=!s.trial
++    text('insight','Where play stops')
++    text('insightText','The first surface ends the test. A touch alone cannot establish control.')
+     if(s.trial) {
+       const base=s.base.record.people[1].exit, change=s.trial.record.people[1].exit
+-      const changed=base?.choice!==change?.choice
+-      text('difference','Original / '+resultLabel(s.base)+'. Your run / '+resultLabel(s.trial)+'.'+
+-        (changed?' Red changed its swing decision.':''))
++      const alternative=s.trial.record.input
++      let reason=''
++      if(alternative.stride) reason='Red runs without requesting a swing.'
++      else if(base && change && base.choice!==change.choice)
++        reason=change.choice==='go'?'Red now requests a swing.':'Red now decides against a swing.'
++      else if(base && change && base.tick!==change.tick)
++        reason='Red decides '+Math.abs(base.tick-change.tick)*50+' ms '+(base.tick>change.tick?'earlier.':'later.')
++      else if(s.delta.B.pose!=null) reason=alternative.phase===0?'Red starts in a different position.':
++        alternative.mm===0?'Red starts at a different point in the stride.':'Red starts in a different position and stride phase.'
++      if(reason) {
++        text('insight','What changed')
++        text('insightText',reason+(s.delta.A.pose==null?' Blue keeps the same movement.':'')+' First touch alone cannot establish control.')
++      }
++      text('difference','Original / '+resultLabel(s.base)+'. Your run / '+resultLabel(s.trial)+'.')
+     }
+     const diff=s.delta?.B
+-    text('changes',diff?'Red first changed its '+(diff.decision!=null?'decision at '+diff.decision*50+' ms.':
+-      diff.pose!=null?'pose at '+ms(diff.pose)+'.':'movement only if the release changed.'):
+-      'Sight is delivered at 20 Hz. The players and free ball move at 120 Hz.')
++    const timing=diff?[['sighting',diff.sight,6],['decision',diff.decision,6],['pose',diff.pose,1]]
++      .filter(([,at])=>at!=null).map(([name,at,scale])=>name+' at '+ms(at*scale)):[]
++    text('changes',timing.length?'For Red, the first differences were '+timing.join(', ')+'.':
++      'The players receive sightings at 20 Hz. The players and free ball move at 120 Hz.')
+     id('seek').max=String(r.end)
+     sync()
+     clock.load(r.end,Math.max(0,focus.step-30))
+--- a/research/phase1/surface/hardware-check.mjs
++++ b/research/phase1/surface/hardware-check.mjs
+@@ -3,7 +3,7 @@
+ import { readFileSync,writeFileSync,mkdirSync,existsSync } from 'node:fs'
+ import { join,basename } from 'node:path'
+ import { pathToFileURL } from 'node:url'
+-import { gunzipSync } from 'node:zlib'
++import { gunzipSync, gzipSync } from 'node:zlib'
+ import { hardware } from '../skinned/hardware.mjs'
+ import { sha } from '../duel/archive.mjs'
+ import { wanted } from './expected.mjs'
+@@ -18,6 +18,27 @@
+   return d
+ }
+ 
++// Do not apply a single dimensionless tolerance to a derived angle in
++// degrees. Keep the original comparison too. Recompute the angle directly
++// from the two normal vectors without acos near its singular endpoint.
++function angleOfNormal(trace) {
++  const [x,y,z]=trace.first.normal, [a,b,c]=trace.check.finer.normal
++  return Math.atan2(Math.hypot(y*c-z*b,z*a-x*c,x*b-y*a),x*a+y*b+z*c)*180/Math.PI
++}
++function compareTrace(actual,stock) {
++  const maxError=delta(actual,stock)
++  const rawPass=maxError<1e-7
++  if(!actual.check.delta||!stock.check.delta) return {maxError,rawPass,physicalPass:rawPass}
++  const actualDeg=actual.check.delta.normalDeg, stockDeg=stock.check.delta.normalDeg
++  const separate=trace=>({...trace,check:{...trace.check,delta:{...trace.check.delta,normalDeg:null}}})
++  const otherError=delta(separate(actual),separate(stock))
++  const normalError=Math.max(delta(actual.first.normal,stock.first.normal),
++    delta(actual.check.finer.normal,stock.check.finer.normal))
++  const angles=[angleOfNormal(actual),angleOfNormal(stock)]
++  const physicalPass=otherError<1e-7 && normalError<1e-11 && Math.abs(angles[0]-angles[1])<1e-9 &&
++    [actualDeg,stockDeg,...angles].every(a=>a>=0 && a<.01)
++  return {maxError,rawPass,physicalPass,otherError,normalError,angles,actualDeg,stockDeg}
++}
+ function layout() {
+   const rect=id=>{
+     const e=document.getElementById(id)
+@@ -91,6 +112,7 @@
+   assert.equal(report.file,expected.page)
+   assert.equal(report.file,proof.page)
+   const start=performance.now()
++  const rawReceipts=[]
+   const need=(test,note)=>{if(!test)report.failures.push(note)}
+   const save=()=>writeFileSync(join(out,'browser.json'),JSON.stringify(report,null,2)+'\n')
+   mkdirSync(out)
+@@ -133,10 +155,11 @@
+         const actual=JSON.parse(row.raw)
+         row.digest=sha(row.raw)
+         row.exact=row.digest===target.digest
+-        row.maxError=delta(actual,proof.results[key].trace)
++        rawReceipts.push({key,tag,actual})
++        Object.assign(row,compareTrace(actual,proof.results[key].trace))
+         delete row.raw
+         report.cases.push({key,tag,...row})
+-        need(row.maxError<1e-7 && row.step<=actual.end && !row.playing && row.graphics==='hardware',tag+' trace')
++        need(row.physicalPass && row.step<=actual.end && !row.playing && row.graphics==='hardware',tag+' trace')
+         need(row.label.startsWith(target.input.seed+' / ')&&!/NaN|undefined|Infinity/.test(row.why),tag+' labels')
+         need(row.controls.join()===Object.keys(target.moments).join(),tag+' allowed seeks')
+         return row
+@@ -228,7 +251,7 @@
+         await capture('half','shortcut')
+         await pose('half','arrival')
+         await click('ground')
+-        await photo('Comparison')
++        await photo('Comparison',true)
+         await click('base')
+         await capture('race')
+         await pose('race','arrival')
+@@ -241,8 +264,9 @@
+           await run(key)
+           const names=Object.keys(expected.rows[key].moments)
+           await pose(key,names.at(-1))
+-          if(key==='body') await photo('Body')
+-          if(key==='unknown') await photo('Limit')
++          if(key==='body') await photo('Body',true)
++          if(key==='unknown') await photo('Limit',true)
++          if(key==='pass') await photo('Miss',true)
+           check()
+         }
+         await page.setViewportSize({width:390,height:844})
+@@ -287,10 +311,12 @@
+     report.ms=performance.now()-start
+     report.profileRemoved=!!profile&&!existsSync(profile)
+     report.unchanged=report.file===hash()
++    writeFileSync(join(out,'readings.json.gz'),gzipSync(JSON.stringify(rawReceipts)+'\n'),{flag:'wx'})
+     need(report.closed&&report.profileRemoved&&report.unchanged,'page/profile cleanup')
+     save()
+   }
+   console.log(JSON.stringify({file:report.file,ready:report.readyMs,guard:report.guard,ms:report.ms,
++    rawPass:report.cases.filter(r=>r.rawPass).length,physicalPass:report.cases.filter(r=>r.physicalPass).length,
+     cases:report.cases.length,exact:report.cases.filter(r=>r.exact).length,geometry:report.geometry.length,
+     failures:report.failures,errors:report.errors,profileRemoved:report.profileRemoved}))
+   assert.deepEqual(report.failures,[])
+--- a/research/phase1/surface/index.html
++++ b/research/phase1/surface/index.html
+@@ -107,8 +107,8 @@
+       <p id="difference" hidden></p>
+     </section>
+     <section id="limits">
+-      <h2>Where play stops</h2>
+-      <p>The first surface ends the test.
++      <h2 id="insight">Where play stops</h2>
++      <p id="insightText">The first surface ends the test.
+ A touch alone cannot establish control.</p>
+     </section>
+   </div>
+--- a/research/phase1/surface/text.mjs
++++ b/research/phase1/surface/text.mjs
+@@ -2,6 +2,7 @@
+ // completed inspection. A marker crossing can be later than the visible stop.
+ export const team=id=>id?.startsWith('home-8')?'Blue':'Red'
+ export const boot=name=>team(name)+' '+name.split('/')[1].toLowerCase()
++const whose=name=>team(name)+"'s "+name.split('/')[1].toLowerCase()
+ export const ms=step=>(step*1000/120).toFixed(2)+' ms'
+ export function signed(n,digits) {
+   return (n>0?'+':'')+n.toFixed(digits)
+@@ -24,8 +25,8 @@
+ }
+ export function title(r) {
+   const a=r.first
+-  if(a.kind==='hit') return boot(a.name)+' boot first'
+-  if(a.kind==='other') return team(a.name)+' body first'
++  if(a.kind==='hit') return whose(a.name)+' boot gets there first'
++  if(a.kind==='other') return 'The ball reaches '+team(a.name)+"'s body first"
+   if(a.kind==='clear') return 'The pass gets through'
+   return 'First touch is uncertain'
+ }
+@@ -60,28 +61,30 @@
+   if(a.kind==='clear') {
+     const n=near[0]
+     return 'Neither player touches the ball in two seconds. '+
+-      (n?boot(n.name)+' comes closest at '+n.gapMm.toFixed(2)+' mm.':'Both players stay more than 90 mm clear.')+
++      (n?whose(n.name)+' boot comes closest at '+n.gapMm.toFixed(2)+' mm.':'Both players stay more than 90 mm clear.')+
+       (m?' The old marker would have fired with '+m.gapMm.toFixed(2)+' mm of air.':'')
+   }
+   const region=a.region==='forefoot'?'forefoot':a.region==='middle'?'midfoot':'heel'
+-  const reached=boot(a.name)+' '+region+' meets the ball at '+ms(end)+'.'
++  const reached=whose(a.name)+' '+region+' meets the ball at '+ms(end)+'.'
+   if(!m) return reached+' The old toe and heel markers missed this contact.'
+   const n=near.find(n=>n.name===m.name)
+   if(m.step>end) return reached+' On an uninterrupted path the old '+m.part+' marker would cross '+
+     ms(m.step-end)+' later'+(m.name===a.name && m.gapMm<-.002?', with '+(-m.gapMm).toFixed(2)+' mm of overlap.':'.')
+-  const at=boot(m.name)+' '+m.part+' marker crossed with '+m.gapMm.toFixed(2)+' mm of air.'
++  const at=whose(m.name)+' '+m.part+' marker crossed with '+m.gapMm.toFixed(2)+' mm of air.'
+   if(m.gapMm<=.002) return reached+' The old marker gap was '+m.gapMm.toFixed(3)+' mm.'
+-  if(n) return at+' That boot stayed '+n.gapMm.toFixed(2)+' mm clear at its closest. '+boot(a.name)+' arrived '+ms(end-m.step)+' later.'
+-  return at+' '+boot(a.name)+' '+region+' arrived '+ms(end-m.step)+' later.'
++  if(n) return at+' The boot stayed '+n.gapMm.toFixed(2)+' mm clear. '+team(a.name)+' arrived '+ms(end-m.step)+' later.'
++  return at+' '+whose(a.name)+' '+region+' arrived '+ms(end-m.step)+' later.'
+ }
+ export function opposite(r) {
+   const s=r.support
+-  if(!s) return 'No first boot was verified, so no support phase is attributed.'
++  if(!s) return 'There was no verified boot contact to check for support.'
+   const subject=team(s.id)+'\'s '+s.side.toLowerCase()+' sole'
+-  if(!s.shared) return subject+' is '+s.floorMm.toFixed(2)+' mm above the pitch at arrival. There is no shared plant across that step.'
++  if(!s.shared) return subject+' is '+Math.abs(s.floorMm).toFixed(2)+' mm '+(s.floorMm<0?'below':'above')+
++    ' the pitch at arrival. The foot has no consistent plant across that step.'
+   if(s.spanMm==null) return subject+' has a plant signal, but no single vertex stayed within 3 mm of the pitch.'
+-  return subject+' shows '+s.spanMm.toFixed(2)+' mm of movement over '+(s.duration*1000).toFixed(1)+
+-    ' ms, even at the least moving of '+s.lowCount+' continuously low vertices. This measures the diagonal of its horizontal range. Foot loading is unknown.'
++  return 'On '+subject+', '+s.lowCount+' vertices stayed within 3 mm of the pitch at every sample over '+
++    (s.duration*1000).toFixed(1)+' ms. Even the smallest horizontal range measured '+s.spanMm.toFixed(2)+
++    ' mm across its diagonal. Foot loading is unknown.'
+ }
+ export function cueReading(cue) {
+   if(cue.key==='arrival') return resultLabel({first:{kind:cue.name.endsWith('/body')?'other':'hit',name:cue.name},end:cue.step})
+@@ -90,7 +93,7 @@
+ }
+ export function playerLine(p) {
+   const label=team(p.config.id)
+-  const delivered=p.firstSeen?'First delivery at '+(p.firstSeen.time*1000).toFixed(0)+' ms.':'No ball sighting was delivered before the decision.'
++  const delivered=p.firstSeen?'The first sighting reached the player at '+(p.firstSeen.time*1000).toFixed(0)+' ms.':'No ball sighting reached the player before the decision.'
+   const requested=p.exit?.choice==='go'
+   const launch=p.poses.findIndex(f=>f.swing)
+   const other=p.config.arm==='stride'?'keeps an ordinary stride':

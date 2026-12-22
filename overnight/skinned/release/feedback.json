@@ -1,0 +1,242 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "One of the existing frozen camera presets can compare the two poses on a fixed ground reference.",
+    "change": "Test the same right stride with each existing camera, varying only the lens. Measure a fixed 10 cm reference and the unplanned toe contact.",
+    "command": "node --single-threaded research/phase1/release/prior.mjs <traces> prior.json",
+    "inputs": "Right reference and previously documented opposite toe at 512 by 464 pixels per viewport. No renderer.",
+    "outcome": {
+      "existingBootsShiftPx": 147.376,
+      "bestReferenceShiftPx": 114.488,
+      "bestMinimumBootWidthPx": 54.82,
+      "positiveWrongGapPx": {
+        "rear": 2.111
+      }
+    },
+    "feedback": "Every reference moved with the old tracking lenses. The sole becomes small after launch and only Rear shows a positive separating line. These view choices would hide the motion under investigation.",
+    "decision": "Keep the original wide views as optional context, use a stationary ground frame for direct comparison.",
+    "next": "Fix a camera about the recorded anchor, fit the real shoe in that frame and evaluate the actual visibility of a turf ruler."
+  },
+  {
+    "round": 2,
+    "hypothesis": "A locked view on the support side can keep the rolling boot and a world-fixed ruler in frame, with no motion of the camera or the reference.",
+    "change": "Use the same camera relative to the saved anchor and a 40 cm guide with 10 cm major ticks on the camera side. Test the old and restored shoes without changing player coordinates.",
+    "command": "node --single-threaded research/phase1/release/plant-check.mjs <traces> plant1.json",
+    "inputs": "Right swing, two poses, steps 72 to 109 plus the exact strike, 512 by 464. Use a ray from the lens to each of the nine ticks against the whole skin and ball.",
+    "outcome": {
+      "poses": 78,
+      "cropped": 0,
+      "hiddenTickCentres": 0,
+      "minimumRulerMarginPx": 37.7163,
+      "minimumShoeMarginPx": 33.8002,
+      "minimumScale100mmPx": 99.223,
+      "bootWidthsPx": [
+        157.776,
+        270.295
+      ],
+      "cameraChanges": 0
+    },
+    "feedback": "The stationary reference is legible and the measured shoe stays clear of the frame. The closest projected vertical space between the ruler and the shoe boxes is only 7.76 pixels. Check quarter steps and perspective on smaller panels before accepting.",
+    "decision": "Retain the lock. Keep the age and clearance of the recorded action unchanged. Do not infer load from the guide.",
+    "next": "Test contextual views and a tighter lens for the known failed opposite toe. Require visible separation with the same centre and timing in both panels."
+  },
+  {
+    "round": 3,
+    "hypothesis": "One oblique camera near the toe can hold the whole wrong-foot sequence and show the gap.",
+    "change": "Test the narrower 52 cm width after the right plant passed. Keep independent full, foot and miss cameras.",
+    "command": "checks/angles.log and angles1.json with rounds/lens-narrow.mjs",
+    "inputs": "Right at 120 Hz plus 3 fractional events, both poses, full body and boot surfaces",
+    "outcome": {
+      "bodyCrops": 0,
+      "wideCrops": 0,
+      "pixelsMinBody": 41.99,
+      "pixelsMinWide": 10.828,
+      "visibleAtEvents": 21,
+      "wrongGapPx": 6.299,
+      "wrongStartMarginPx": -25.756,
+      "ballMinPx": -15.815
+    },
+    "feedback": "The visible 10.458 mm separation at the wrong-foot impulse survives, but the entering shoe clips at step 108. The ball also clips. A departing ball can leave the player-following views.",
+    "decision": "Reject the first tight lens. Preserve the foot, timeline and ball. Widen only this field of view.",
+    "next": "Measure the entire 108..115 window at width 62 cm and freeze angles before the mirror test."
+  },
+  {
+    "round": 4,
+    "hypothesis": "Widening only the toe close-up can remove the crop and preserve a distinct error.",
+    "change": "Set 62 cm width and 54 cm height minima, preserving aim, position in the action and angular direction.",
+    "command": "checks/wider.log and wider.json",
+    "inputs": "Both poses of the right wrong-foot case at steps 108..115 and the exact impulse",
+    "outcome": {
+      "minimumShoeMarginPx": 24.752,
+      "minimumSphereMarginPx": 29.642,
+      "gapProjectionPx": 5.383,
+      "blockedRay": false,
+      "geometryMm": [
+        -11.02432,
+        10.45819
+      ]
+    },
+    "feedback": "The revised angle has a clear line of sight between the nearest triangles and sphere. The old shoe overlaps while Stride is clear on the identical ball.",
+    "decision": "Freeze the framing for mirror and timeline checks. Reject a claim of improved ball contact.",
+    "next": "Try both poses on the left-foot case with no angle or timing change. Include the wide miss, unplanned opposite toe and full plant."
+  },
+  {
+    "round": 5,
+    "hypothesis": "The locked angles can fail on the mirrored asymmetric rig, especially at the opposite-toe hit.",
+    "change": "Mirror the camera with the anatomical side only. Give it the frozen Left trace without pose fitting or timing offsets.",
+    "command": "bash mirror.sh, checks/mirror.log, plant-mirror.json and mirror.json",
+    "inputs": "Two poses, Left swing, three deliveries, whole body through 240, feet 70..121, guide 72..109 and unplanned hit 108..115. Lens SHA-256 be1cd4a2c42e064082ecb692208c9fb015af370ccc130785933e93d6392abd80.",
+    "outcome": {
+      "croppedTargets": 0,
+      "hiddenTickCentres": 0,
+      "fullMinPx": 42.131,
+      "widePlayerMinPx": 12.017,
+      "wideBallMinPx": 11.144,
+      "wrongFootMinPx": 24.414,
+      "wrongMm": [
+        -10.709,
+        10.343
+      ],
+      "gapProjectionPx": 5.103,
+      "blocked": false,
+      "visibleEventRays": "21/21 on each sampled sphere"
+    },
+    "feedback": "Mirroring changes the measured gap and heel heights. The known failure survives both sides and the unplanned event is slightly earlier on Left. A follow shot can lose the far ball. The early and late absolute coordinates of the ball are still available in Ball flight.",
+    "decision": "Retain the independent side-specific event times and use a full-trajectory option in addition to the detail shots.",
+    "next": "Make one time map shared by the page and movie. Challenge held timestamps, real seek order, between-frame margins and the fixed world planes."
+  },
+  {
+    "round": 6,
+    "hypothesis": "The first film cut can preserve context while following the whole player at normal speed.",
+    "change": "Construct 330 positions on one time map. Check both real pose bindings against the earlier replay tracks, repeat and random order, then project all frames, halfway samples and alternate viewports.",
+    "command": "checks/timeline.log, checks/frustum.log, rounds/first-cut/ and frustum.json",
+    "inputs": "Two normal sequences, slow boots, both plant close-ups, high miss and wrong foot. Four viewport shapes for the geometry checks.",
+    "outcome": {
+      "maximumSkinErrorMm": 0,
+      "matrices": 14520,
+      "bootVertices": 1269840,
+      "coldReopens": 24,
+      "otherOrders": 3,
+      "projections": 17768,
+      "tickRays": 38736,
+      "midpoints": 303,
+      "croppedTargets": 0,
+      "normalFramesWithWholeBall": "5/34 per side"
+    },
+    "feedback": "No lost target at impact and no lost ruler, but following the player loses both the incoming and departing ball for most of each normal-speed shot. This is poor context.",
+    "decision": "Retain the fixed detail views. Drop player-only tracking for the two normal context shots. Do not slow or divert the ball.",
+    "next": "Test the existing ball-flight lens on both camera sides. Preserve attack direction across the cut and require the entire sphere at all normal-speed times."
+  },
+  {
+    "round": 7,
+    "hypothesis": "The Player Lab ball-flight lens can keep the ball and full runner visible at 1x without reversing attack direction at the detail cut.",
+    "change": "Try both sides in context-check.mjs. Use the support-side tracking lens for the two flight shots only. The body and ball at all 330 timestamps and the static ruler are unchanged.",
+    "command": "checks/follow.log, follow.json, bash reframe.sh, checks/reframe.log, timeline.json, repeat.json and frustum-final.json",
+    "inputs": "Both sides through the normal cuts. Test all eight shots and midpoints using the exact original and stride bindings, plus narrow, stacked and solo panels.",
+    "outcome": {
+      "normalFullSphereFrames": "68/68",
+      "ballRaysNearLaunchEventPerProbe": "21/21",
+      "minimumFilmPlayerMarginPx": 60.77,
+      "minFlightSphereMarginPx": 42.41,
+      "midpoints": 303,
+      "projectedBodiesOrShoes": 17768,
+      "occlusionsOrCropsOfRequiredTargets": 0,
+      "repeatPoseDifferences": 0,
+      "coldReopens": 24
+    },
+    "feedback": "At the intended impulse the player stands 306 px tall per half. All normal shots now keep the ball in frame and use the same attack direction as the detail. In the boots crop the departing ball leaves after step 95, and the stationary macro follows only the other shoe throughout.",
+    "decision": "Freeze this edit. Reuse the actual poses, independent sweeps, ruler and clock in the page. Preserve a fully interactive wide view for every delivery.",
+    "next": "Test the packed controls, direct seek, negative cases, offline integrity and isolated hardware readiness before opening a browser."
+  },
+  {
+    "round": 8,
+    "hypothesis": "An offline build could silently lose the measured instant on a direct seek or after a case switch.",
+    "change": "Load the packaged bytes with the source controls. Exercise reopens, shot clock, scrubber, inspector and deliberately corrupt two observer inputs in isolated negative tests.",
+    "command": "checks/pack1.log, controls1.json, checks/regress.log, checks/preflight.log",
+    "inputs": "Paired archived gait, recorded motion, support readings, three deliveries on two sides, 330 film frames and 32 playback cases",
+    "outcome": {
+      "bytes": 1343086,
+      "draws": 905,
+      "recordedCases": 6,
+      "clockedFrames": 330,
+      "seekFrames": 330,
+      "reopens": 6,
+      "testsPassed": 45,
+      "tsc": true,
+      "corruptionsDetected": 2,
+      "identicalBuilds": 2
+    },
+    "feedback": "The real mesh checks reject a 1 mm point error and a 1 cm ruler shift. The intended event remains -2.4863 mm and the wide miss +824.5129 mm for both poses. This check did not render pixels.",
+    "decision": "Proceed only on the guarded Metal route, using this exact HTML and time map.",
+    "next": "Compare browser vertices with the headless witness faces, verify file-origin reload and capture the film at its explicit source instants."
+  },
+  {
+    "round": 9,
+    "hypothesis": "The actual Player Lab stage could show the wrong skeleton, omit the guide, or diverge from headless geometry after a reload.",
+    "change": "Observe the visible mesh in both scissored renders on one private offline Apple M4 Pro Metal context. Verify opaque pitch depth, shadows, markers, triangle distances, individual paths, screen sizes and actual film frames.",
+    "command": "checks/hardware1.log, hardware-1.json, stills/, Stance.html and Stance.mp4",
+    "inputs": "Frozen build d88793847aae46845dcbb1ca14abd9a61204dafb5a514bd7f1ed074b42ff4d13. One authorized browser. Hardware H.264 only.",
+    "outcome": {
+      "attempts": 1,
+      "seconds": 19.81906,
+      "peakRssMiB": 1182,
+      "worldPoints": 50750,
+      "poses": 725,
+      "cameraError": 0,
+      "ballErrorM": 0,
+      "skinErrorMm": 1.0260181809315384e-12,
+      "triangleChecks": 71,
+      "triangleErrorMm": 8.35e-14,
+      "filmViews": 660,
+      "guideChecks": 280,
+      "consoleErrors": 0,
+      "externalRequests": 0,
+      "stills": 9
+    },
+    "feedback": "Browser render calls match the two frozen poses on both sides. The detector confirms the visible 10.46 mm gap on the actual unplanned impulse. Direct reload restored the earlier mirrored instant. No layout overflow was recorded.",
+    "decision": "Keep the unchanged HTML and first movie. One private browser closed, no further attempt required.",
+    "next": "Decode every frame on hardware and examine the intended strikes, ball departure, opposite-toe hold, miss, readable labels and tick contrast."
+  },
+  {
+    "round": 10,
+    "hypothesis": "Compression, occlusion or a shifted camera could still erase the visual reference in the delivered movie.",
+    "change": "Check each presentation timestamp, decoded dimensions and frame count on VideoToolbox. Compare centre luminance of each projected tick with neighbouring turf eight pixels either side. Inspect fourteen decoded stills.",
+    "command": "checks/decode.log, film/decoded.json, film/visibility.json, film/luma.csv and film/check-*.jpg",
+    "inputs": "First H.264 capture, 1024 by 576, 20 fps. Each of nine ticks in both panels over all 120 fixed support frames. No second browser.",
+    "outcome": {
+      "decoded": 330,
+      "periodMs": 50,
+      "durationSeconds": 16.5,
+      "bytes": 10178407,
+      "emptyMarkers": 4,
+      "decodedTickChecks": 2160,
+      "minimumLumaAdvantage": 100,
+      "below15": 0,
+      "reviewedImages": 14
+    },
+    "feedback": "Every measured tick remained bright against the neighbouring grass. The narrow visible gap survives the one-second hold and the ball then continues. The errors and the anchor release remain uncorrected.",
+    "decision": "Accept the offline comparison for inspection only. Reject adoption of the stride pose as proof of physical contact. Release of the browser slot was confirmed to the lead.",
+    "next": "Package the source and compare strict both-way patch application, frozen evidence, marker values and time maps. Future work should test the swept shoe surface at the unplanned toe."
+  },
+  {
+    "round": 11,
+    "hypothesis": "A different interactive delivery or a clean application of the files could invalidate the result despite a correct movie.",
+    "change": "Add a read-only sphere sight-line check for every interactive delivery, compare encoded packet timestamps to the frozen map and apply both source routes through a private Git index.",
+    "command": "checks/edges.log, all-guides.json, checks/guide.log, guide.json, checks/patches.log and patch-audit.json",
+    "inputs": "Six paired choices at eight viewport shapes and 297 times per choice. The two frozen patch paths share reviewed base fa0d8af.",
+    "outcome": {
+      "sphereRays": 698544,
+      "intersections": 0,
+      "closestTickRayMm": 43.7912638,
+      "packetsMatched": 330,
+      "fullFiles": 91,
+      "incrementFiles": 26,
+      "frozenFilesChanged": 0,
+      "identicalGitTree": "4eeac9d7d0d75ff27a9b207861b664172d56f33c",
+      "strictReversals": true
+    },
+    "feedback": "The real ball never blocks a checked tick centre or corner. The two source routes yield the same files. The close views intentionally leave portions of unrelated trajectories outside frame.",
+    "decision": "Deliver the comparison, guard the prior folders, leave the original motion unchanged and use Ball flight to follow the whole ball.",
+    "next": "Review the swept proxy against the moving actual shoe on the two failed toe impulses before making any gameplay decision."
+  }
+]

@@ -1,0 +1,186 @@
+{
+  "arms": 25,
+  "counts": {
+    "gait": {
+      "ownLaunch": 0,
+      "ownMotion": 0,
+      "onTime": 0,
+      "lateHeel": 0,
+      "held": 0,
+      "smallerGap": 0,
+      "largerGap": 0
+    },
+    "zero": {
+      "ownLaunch": 0,
+      "ownMotion": 0,
+      "onTime": 0,
+      "lateHeel": 0,
+      "held": 0,
+      "smallerGap": 0,
+      "largerGap": 0
+    },
+    "once": {
+      "ownLaunch": 2,
+      "ownMotion": 2,
+      "onTime": 0,
+      "lateHeel": 2,
+      "held": 1,
+      "smallerGap": 2,
+      "largerGap": 0
+    },
+    "retry": {
+      "ownLaunch": 5,
+      "ownMotion": 4,
+      "onTime": 0,
+      "lateHeel": 3,
+      "held": 1,
+      "smallerGap": 4,
+      "largerGap": 0
+    },
+    "confirm": {
+      "ownLaunch": 1,
+      "ownMotion": 1,
+      "onTime": 0,
+      "lateHeel": 0,
+      "held": 0,
+      "smallerGap": 0,
+      "largerGap": 1
+    }
+  },
+  "paired": [
+    {
+      "key": "focal",
+      "rawBounds": [
+        {
+          "reason": "limb",
+          "fraction": 0.8410124596461038,
+          "parts": [
+            [
+              "away-7",
+              "Right thigh"
+            ],
+            [
+              "home-11",
+              "Left thigh"
+            ]
+          ],
+          "k": 565,
+          "time": 4.715341770497051,
+          "receiver": false
+        },
+        {
+          "reason": "limb",
+          "fraction": 0.21684059500694275,
+          "parts": [
+            [
+              "away-11",
+              "Right hand"
+            ],
+            [
+              "home-7",
+              "Right sleeve"
+            ]
+          ],
+          "k": 635,
+          "time": 5.293473671625057,
+          "receiver": false
+        }
+      ],
+      "heelDelayMs": 11.020924841996127,
+      "entryCriteria": {
+        "incidental": false,
+        "outsideWindow": false,
+        "wrongRegion": true,
+        "noOppositeAnchor": true,
+        "slowRoot": false,
+        "slowBall": false,
+        "slowToe": true,
+        "nonclosing": false,
+        "gap": false,
+        "downward": true
+      }
+    },
+    {
+      "key": "short",
+      "rawBounds": [],
+      "heelDelayMs": null,
+      "entryCriteria": null
+    },
+    {
+      "key": "approach",
+      "rawBounds": [],
+      "heelDelayMs": null,
+      "entryCriteria": null
+    },
+    {
+      "key": "home",
+      "rawBounds": [
+        {
+          "reason": "limb",
+          "fraction": 0.16165262460708618,
+          "parts": [
+            [
+              "away-9",
+              "core"
+            ],
+            [
+              "home-9",
+              "Left hand"
+            ]
+          ],
+          "k": 317,
+          "time": 2.643013771871726,
+          "receiver": false
+        }
+      ],
+      "heelDelayMs": 8.615869645152596,
+      "entryCriteria": {
+        "incidental": false,
+        "outsideWindow": true,
+        "wrongRegion": true,
+        "noOppositeAnchor": false,
+        "slowRoot": false,
+        "slowBall": false,
+        "slowToe": true,
+        "nonclosing": false,
+        "gap": false,
+        "downward": true
+      }
+    },
+    {
+      "key": "away",
+      "rawBounds": [
+        {
+          "reason": "limb",
+          "fraction": 0.9891878664493561,
+          "parts": [
+            [
+              "away-7",
+              "Right hand"
+            ],
+            [
+              "home-11",
+              "Left hand"
+            ]
+          ],
+          "k": 371,
+          "time": 3.099909898887078,
+          "receiver": false
+        }
+      ],
+      "heelDelayMs": 7.946167746579302,
+      "entryCriteria": {
+        "incidental": false,
+        "outsideWindow": true,
+        "wrongRegion": true,
+        "noOppositeAnchor": true,
+        "slowRoot": true,
+        "slowBall": false,
+        "slowToe": true,
+        "nonclosing": false,
+        "gap": false,
+        "downward": true
+      }
+    }
+  ]
+}

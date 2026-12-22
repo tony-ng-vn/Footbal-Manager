@@ -1,0 +1,18 @@
+{
+  "round": 1,
+  "hypothesis": "One of the existing frozen camera presets can compare the two poses on a fixed ground reference.",
+  "change": "Test the same right stride with each existing camera, varying only the lens. Measure a fixed 10 cm reference and the unplanned toe contact.",
+  "command": "node --single-threaded research/phase1/release/prior.mjs <traces> prior.json",
+  "inputs": "Right reference and previously documented opposite toe at 512 by 464 pixels per viewport. No renderer.",
+  "outcome": {
+    "existingBootsShiftPx": 147.376,
+    "bestReferenceShiftPx": 114.488,
+    "bestMinimumBootWidthPx": 54.82,
+    "positiveWrongGapPx": {
+      "rear": 2.111
+    }
+  },
+  "feedback": "Every reference moved with the old tracking lenses. The sole becomes small after launch and only Rear shows a positive separating line. These view choices would hide the motion under investigation.",
+  "decision": "Keep the original wide views as optional context, use a stationary ground frame for direct comparison.",
+  "next": "Fix a camera about the recorded anchor, fit the real shoe in that frame and evaluate the actual visibility of a turf ruler."
+}

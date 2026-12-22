@@ -1,0 +1,207 @@
+{
+  "sum": {
+    "feeds": 218,
+    "unchanged": 140,
+    "choices": 78,
+    "loaded": 52,
+    "strict": 9,
+    "retained": 8,
+    "byTarget": 7,
+    "unknown": 1,
+    "ordinaryTouches": 131,
+    "trialTouches": 121,
+    "ordinaryLosses": 62,
+    "trialLosses": 71,
+    "added": 11,
+    "saved": 2,
+    "ordinaryLoss7": 68,
+    "trialLoss7": 79,
+    "restarts": 50
+  },
+  "panels": {
+    "validate-stock-load.json": {
+      "feeds": 40,
+      "unchanged": 26,
+      "choices": 14,
+      "loaded": 9,
+      "strict": 2,
+      "retained": 2,
+      "byTarget": 2,
+      "unknown": 0,
+      "ordinaryTouches": 21,
+      "trialTouches": 19,
+      "ordinaryLosses": 16,
+      "trialLosses": 17,
+      "added": 2,
+      "saved": 1,
+      "ordinaryLoss7": 18,
+      "trialLoss7": 19,
+      "restarts": 8
+    },
+    "validate-low-load.json": {
+      "feeds": 37,
+      "unchanged": 27,
+      "choices": 10,
+      "loaded": 7,
+      "strict": 0,
+      "retained": 0,
+      "byTarget": 0,
+      "unknown": 0,
+      "ordinaryTouches": 25,
+      "trialTouches": 22,
+      "ordinaryLosses": 7,
+      "trialLosses": 8,
+      "added": 1,
+      "saved": 0,
+      "ordinaryLoss7": 8,
+      "trialLoss7": 9,
+      "restarts": 8
+    },
+    "confirm-stock-load.json": {
+      "feeds": 78,
+      "unchanged": 42,
+      "choices": 36,
+      "loaded": 23,
+      "strict": 6,
+      "retained": 6,
+      "byTarget": 5,
+      "unknown": 0,
+      "ordinaryTouches": 49,
+      "trialTouches": 47,
+      "ordinaryLosses": 20,
+      "trialLosses": 25,
+      "added": 5,
+      "saved": 0,
+      "ordinaryLoss7": 20,
+      "trialLoss7": 26,
+      "restarts": 17
+    },
+    "confirm-low-load.json": {
+      "feeds": 63,
+      "unchanged": 45,
+      "choices": 18,
+      "loaded": 13,
+      "strict": 1,
+      "retained": 0,
+      "byTarget": 0,
+      "unknown": 1,
+      "ordinaryTouches": 36,
+      "trialTouches": 33,
+      "ordinaryLosses": 19,
+      "trialLosses": 21,
+      "added": 3,
+      "saved": 1,
+      "ordinaryLoss7": 22,
+      "trialLoss7": 25,
+      "restarts": 17
+    }
+  },
+  "redirected": [
+    {
+      "name": "validate-stock-load.json",
+      "id": "false/9880400/40",
+      "target": "home-6",
+      "next": "home-6",
+      "retained": true,
+      "unknown": false
+    },
+    {
+      "name": "validate-stock-load.json",
+      "id": "false/9880407/16",
+      "target": "away-5",
+      "next": "away-5",
+      "retained": true,
+      "unknown": false
+    },
+    {
+      "name": "confirm-stock-load.json",
+      "id": "false/9880600/19",
+      "target": "away-5",
+      "next": "away-5",
+      "retained": true,
+      "unknown": false
+    },
+    {
+      "name": "confirm-stock-load.json",
+      "id": "false/9880602/10",
+      "target": "home-5",
+      "next": "home-5",
+      "retained": true,
+      "unknown": false
+    },
+    {
+      "name": "confirm-stock-load.json",
+      "id": "false/9880606/3",
+      "target": "home-3",
+      "next": "home-3",
+      "retained": true,
+      "unknown": false
+    },
+    {
+      "name": "confirm-stock-load.json",
+      "id": "false/9880611/25",
+      "target": "away-7",
+      "next": "away-8",
+      "retained": true,
+      "unknown": false
+    },
+    {
+      "name": "confirm-stock-load.json",
+      "id": "false/9880612/19",
+      "target": "home-5",
+      "next": "home-5",
+      "retained": true,
+      "unknown": false
+    },
+    {
+      "name": "confirm-stock-load.json",
+      "id": "false/9880614/15",
+      "target": "home-2",
+      "next": "home-2",
+      "retained": true,
+      "unknown": false
+    },
+    {
+      "name": "confirm-low-load.json",
+      "id": "true/9880601/30",
+      "target": "away-10",
+      "next": null,
+      "retained": false,
+      "unknown": true
+    }
+  ],
+  "selected": [
+    [
+      9880600,
+      249,
+      "c284c711e998ed95d3859851e7870eb2e74e19ad65f93d294a4f704994c7f166"
+    ],
+    [
+      9880604,
+      92,
+      "16f1f4e3f9dcdef06e496a0db01df478bb658af5143f31cf137fc204e654b8c7"
+    ]
+  ],
+  "coverage": [
+    {
+      "name": "confirm-gain",
+      "roster": 22,
+      "startTick": 238,
+      "frames": 108,
+      "allBeliefs": false,
+      "turns": false,
+      "prior": false,
+      "rounded": true
+    },
+    {
+      "name": "confirm-loss",
+      "roster": 22,
+      "startTick": 77,
+      "frames": 111,
+      "allBeliefs": false,
+      "turns": false,
+      "prior": false,
+      "rounded": true
+    }
+  ]
+}

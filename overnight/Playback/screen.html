@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>First touch | Six football films</title>
+<style>
+:root{color-scheme:light dark;--ink:var(--foreground, light-dark(#112623,#f1f6f5));--sub:var(--muted-foreground, light-dark(#465c56,#bccac8));--edge:var(--border, light-dark(#ccd8d5,#394744));--action:var(--primary, light-dark(#006647,#c4ef86));--fill:var(--secondary,light-dark(#eef5f2,#172522));--round:var(--radius,10px)}
+*{box-sizing:border-box}
+html,body,main,figure,figcaption,header,nav,h1,p{margin:0}
+body{font:15px/1.46 var(--font-sans,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);color:var(--ink)}
+[hidden]{display:none!important}
+main{max-width:1120px;margin:auto}
+button,select{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button{background:none;border:0;padding:0;text-align:left}
+button:hover .name,button:hover{text-decoration:underline;text-underline-offset:3px}
+button:focus-visible,video:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ring,var(--action));outline-offset:3px}
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:4px 0 14px}
+nav button{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;line-height:1.25}
+.thumb{position:relative;width:100%;display:block;pointer-events:none}
+.thumb img{display:block;border-radius:7px;width:100%;aspect-ratio:8/5;object-fit:cover;background:#152e27}
+.thumb time{position:absolute;bottom:4px;right:4px;border-radius:4px;background:#050b0ada;color:white;font-size:11px;font-variant-numeric:tabular-nums;padding:1px 4px;line-height:1.35}
+.name{font-weight:550;overflow-wrap:anywhere}
+nav button[aria-pressed=true] img{outline:2px solid var(--action);outline-offset:2px}
+nav button[aria-pressed=true] .name{font-weight:740;color:var(--action)}
+.stage{background:#081311;position:relative;overflow:hidden;border-radius:var(--round)}
+video{display:block;width:100%;aspect-ratio:8/5;object-fit:contain}
+#notice{position:absolute;inset:auto 0 0;padding:16px;background:#352b12;color:#fff0cc;z-index:2}
+#watch{position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:flex-end;padding:clamp(12px,3%,22px);background:linear-gradient(0deg,#020605b0,transparent 43%)}
+#watch span{display:inline-flex;align-items:center;gap:8px;border-radius:32px;padding:10px 17px;background:#daff8d;color:#142405;font-size:15px;line-height:1.4;font-weight:720;box-shadow:0 3px 16px #0006}
+#watch:hover span{background:#efffca}
+#watch:focus-visible{outline-offset:-5px}
+#watch svg{width:14px;height:14px}
+.tools,.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px}
+.tools{font-size:13px;padding:10px 0;line-height:1.2}
+.tools label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+input{accent-color:var(--action);margin:0;width:16px;height:16px}
+.tools select{font-weight:620;border:1px solid var(--edge);border-radius:6px;padding:4px 5px;background:var(--fill);font-variant-numeric:tabular-nums}
+#cues{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#cues button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:13px;line-height:1.25;font-weight:530;padding:8px 10px;border:1px solid var(--edge);border-radius:8px;background:var(--fill)}
+#cues button[aria-pressed=true]{box-shadow:0 0 0 1px var(--action) inset}
+#cues time{font-family:var(--font-mono,ui-monospace,monospace);font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
+.small{font-size:12px;color:var(--sub)}
+h1{font-size:19px;line-height:1.25;letter-spacing:-.02em;font-weight:680;margin:15px 0 5px}
+#intro{font-size:14px;color:var(--sub)}
+#context{font-variant-numeric:tabular-nums}
+details{margin:10px 0 4px}
+summary{font-weight:610;cursor:pointer;font-size:14px}
+details p{font-size:14px;margin:6px 0 0}
+details p:last-child{color:var(--sub)}
+@media(max-width:610px){nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 9px}nav button{font-size:13px;gap:4px}.thumb img{aspect-ratio:1.95}#cues{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}#cues button{font-size:12px;flex-direction:row;gap:6px;align-items:baseline;min-height:36px;padding:9px 7px}#cues time{font-size:10px}#watch span{font-size:13px;padding:8px 12px}.tools{font-size:12px}h1{font-size:17px}.small{display:none}}
+@media(max-width:365px){#cues button{padding:8px 6px}nav button{font-size:12px}}
+/*local-style*/
+</style>
+</head>
+<body>
+<main>
+<nav id="films" aria-label="Choose a clip to play"></nav>
+<figure>
+<div class="stage">
+<video id="movie" muted playsinline preload="auto" controls aria-labelledby="title" aria-describedby="intro"></video>
+<button id="watch"><span><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M2 1 15 8 2 15Z"/></svg><b id="playlabel">Play</b></span></button>
+<div id="notice" role="alert" hidden>This viewer could not start the film. Try the native play control or open FirstTouch.mp4.</div>
+</div>
+<div class="tools">
+<label><input id="advance" type="checkbox" checked>Play next clip</label>
+<span class="small">Select a moment to pause there</span>
+<label>Speed <select id="rate"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option></select></label>
+</div>
+<div id="cues" aria-label="Pause at a specific moment"></div>
+<figcaption aria-live="polite">
+<div class="bar"><h1 id="title"></h1><span class="small" id="context"></span></div>
+<p id="intro"></p>
+</figcaption>
+</figure>
+<details id="findings">
+<summary>What to watch for</summary>
+<p id="story"></p>
+<p id="look"></p>
+<p id="caveat"></p>
+</details>
+<!--local-section-->
+<noscript>Use FirstTouch.mp4 if this viewer blocks JavaScript.</noscript>
+</main>
+<script id="data" type="application/json">__MOTION__</script>
+<script>
+"use strict";
+const guide=JSON.parse(document.getElementById("data").textContent);
+document.getElementById("data").remove();
+const {films}=guide;
+const $=id=>document.getElementById(id);
+const movie=$("movie"),nav=$("films"),cues=$("cues"),watch=$("watch");
+let index=0,generation=0;
+function speed(){movie.playbackRate=Number($("rate").value)}
+$("rate").onchange=speed;
+function expose(){
+ watch.hidden=true;
+ movie.controls=true;
+ movie.removeAttribute("inert");
+ $("notice").hidden=true;
+}
+function play(){
+ const gen=++generation;
+ expose();
+ speed();
+ if(movie.ended) movie.currentTime=0;
+ movie.play().catch(e=>{if(gen===generation && e.name!=="AbortError")$("notice").hidden=false});
+}
+watch.onclick=play;
+movie.onplaying=()=>{$("notice").hidden=true;watch.hidden=true};
+movie.onerror=()=>{expose();$("notice").hidden=false};
+function jump(t){
+ const gen=++generation;
+ expose();
+ movie.pause();
+ function seek(){if(gen===generation)movie.currentTime=Math.min(movie.duration-.01,t+.006)}
+ if(movie.readyState) seek();
+ else movie.addEventListener("loadedmetadata",seek,{once:true});
+}
+function mark(){
+ const shown=movie.paused && watch.hidden;
+ const points=films[index].cues;
+ for(const [j,b] of Array.from(cues.children).entries()) b.setAttribute("aria-pressed",shown&&Math.abs(movie.currentTime-points[j][0])<.025);
+}
+for(const evt of ["seeked","pause","play","timeupdate"])movie.addEventListener(evt,mark);
+function choose(n,run){
+ generation++;
+ movie.pause();
+ index=n;
+ const f=films[n];
+ $("notice").hidden=true;
+ watch.hidden=false;
+ movie.controls=false;
+ movie.setAttribute("inert","");
+ movie.poster=f.img;
+ movie.src=f.movie;
+ movie.defaultPlaybackRate=Number($("rate").value);
+ movie.muted=true;
+ movie.load();
+ $("playlabel").textContent="Play "+f.tab.toLowerCase();
+ watch.setAttribute("aria-label","Play "+f.tab+", "+f.seconds+" seconds");
+ for(const id of ["title","intro","story","look","caveat"]) $(id).textContent=f[id];
+ $("context").textContent=f.scope;
+ for(const [j,b] of Array.from(nav.children).entries())b.setAttribute("aria-pressed",n===j);
+ cues.replaceChildren();
+ for(const [t,label] of f.cues){
+  const b=document.createElement("button"),stamp=document.createElement("time");
+  stamp.textContent=t.toFixed(2)+"s";
+  b.append(stamp,label);
+  b.setAttribute("aria-label","Pause at "+label+", "+t+" seconds");
+  b.onclick=()=>jump(t);
+  cues.append(b);
+ }
+ if(typeof showLabs==="function")showLabs(f);
+ if(run)play();
+}
+for (const [n,f] of films.entries()){
+ const b=document.createElement("button"),box=document.createElement("span"),thumb=document.createElement("img"),d=document.createElement("time"),s=document.createElement("span");
+ b.setAttribute("aria-label","Play "+f.tab+", "+f.seconds+" seconds");
+ box.className="thumb";thumb.alt="";thumb.src=f.img;
+ d.textContent="0:"+String(Math.round(f.seconds)).padStart(2,"0");
+ s.textContent=f.tab;s.className="name";
+ box.append(thumb,d);b.append(box,s);
+ b.onclick=()=>{choose(n,true);if(!guide.inline)try{history.replaceState(null,"","#"+f.id)}catch{}};
+ nav.append(b);
+}
+movie.onended=()=>{
+ if(!$("advance").checked||index+1>=films.length)return;
+ const active=document.activeElement===movie;
+ choose(index+1,true);
+ if(active) movie.focus({preventScroll:true});
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden){generation++;movie.pause()}});
+/*local-logic*/
+function start(){choose(Math.max(0,films.findIndex(f=>f.id===location.hash.slice(1))),false)}
+if(!guide.inline)window.addEventListener("hashchange",start);
+start();
+</script>
+</body>
+</html>

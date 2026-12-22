@@ -1,0 +1,125 @@
+[
+  {
+    "round": "9a",
+    "hypothesis": "The previous shell failure did not lose any source.",
+    "change": "Use Bash with a fixed list of new files, a separate baseline index and a temporary source export containing spaces.",
+    "command": "bash \"$out/export.sh\" test",
+    "inputs": "fa0d8af, Node 24.13.0, prior 11 untracked source and test files, six round-8 images and round8.json.",
+    "measured": {
+      "files": 11,
+      "bytes": 60620,
+      "sha256": "5ca6b230fa65c0db81b5eb8ff9509658bb60b6e1e78799dc41acbe4336ba0f8f",
+      "byteDifferences": 0,
+      "tests": 6,
+      "cpuSeconds": 1.94,
+      "forward": true,
+      "reverse": true,
+      "losses": "Desktop control image hides the ball and the phone image requires scrolling to the inspector. At 2201 the 2.37 m decision gap is not a qualifying close under the independent 2 m rule."
+    },
+    "feedback": "The route and tests survived. The lab only extends a verified loss and does not expose a full three-second follow-up on an unresolved contest.",
+    "decision": "Keep the original analysis and 3 m tag distinct from the independent selection. Preserve the failed touch and document the original patch digest.",
+    "next": "Check actual requests, ball movement, timed contacts and control after both a strike and a passage with no decisive contact."
+  },
+  {
+    "round": "9b",
+    "hypothesis": "The two seconds after a receiving decision cover the next deliberate strike or other player's touch.",
+    "change": "Probe end time against the first strike or a different player's contact from the independent three-second selection.",
+    "command": "Read the two 400-frame openings from opening(reference(seed)), then run node --test --test-concurrency=1 --test-name-pattern='the clip follows' research/phase1/integration/lab.test.ts.",
+    "inputs": "83167 Away 6 and Home 8, 2201 Away 6 and Away 9. Use contact time for the follow-up and decisionTick for requests.",
+    "measured": {
+      "oldEndS": 8.05,
+      "strikeS": 8.0592,
+      "followingTouchS": 8.5201,
+      "redTests": 1,
+      "cpuSeconds": 1.49,
+      "losses": "On 2201 the 8.05 s cutoff missed the strike and subsequent Away 9 touch. The red check also lacked a testable endTick. On 83167 a second player struck in the same decision as Away 6. Home 8 had recorded control but neither a new strike nor another player touching in three seconds."
+    },
+    "feedback": "The independent selector counts strikes or different players, omitting passive repeat touches. The engine records a separate proximity-based control event.",
+    "decision": "Extend the inspection window from the actual touch, stopping at interruptions or the recording end. Expose recorded ball and control evidence without inferring pass completion.",
+    "next": "Verify event order, both clock scales, the changed delivery and missing contact before checking 2202."
+  },
+  {
+    "round": "9c",
+    "hypothesis": "A three-second horizon from the fractional touch can retain both the late strike and a later contact without crediting an owner.",
+    "change": "Move the window and measured follow-up events to passage.ts. Preserve longer explicit losses.",
+    "command": "node --test --test-concurrency=1 --test-name-pattern='the clip follows|a closing reception' research/phase1/integration/lab.test.ts",
+    "inputs": "Same development recordings, same-tick block, control without another touch, physical substeps and reverse timeline seeks.",
+    "measured": {
+      "tests": 2,
+      "failing": 0,
+      "seekChecks": 6,
+      "changedEndS": 9.1,
+      "cpuSeconds": 0.89,
+      "losses": "Extending a window does not prove that a strike achieved the requested pass. The old UI still needs to consume the new window."
+    },
+    "feedback": "The strike and following touch are in range. The same-tick block occurs after Away 6 recorded control, so it must not be labelled a failed reception.",
+    "decision": "Show separate request, strike, contact and control landmarks in event order and show the ball independently of the selected actor.",
+    "next": "Wire the existing route and browser assertions, then check the independent event hashes, a different receiver and a no-touch case without a browser."
+  },
+  {
+    "round": "9d",
+    "hypothesis": "The landmarks should remain ordered and measured when a different opponent reaches a new receiver first.",
+    "change": "Use the tested passage end and landmarks in the route. Read the replay ball independently, including comparisons. Freeze the event reader before checking another development seed.",
+    "command": "node \"$out/verify.mjs\" > \"$out/verification.json\"",
+    "inputs": "Node 24.13.0, 83167, 2201 and 2202. Five independent anchors, three 15 s event hashes, all 400 frames per opening, no validation seeds.",
+    "measured": {
+      "matchedHashes": 3,
+      "matchedAnchorResults": 5,
+      "contacts": 87,
+      "seekChecks": 174,
+      "maximumTimeErrorS": 3.552713678800501e-15,
+      "maximumHorizontalErrorM": 0,
+      "unchangedAfterSeeks": 3,
+      "noContactSwingMps": 2.7,
+      "negativeControlDetectedRows": [
+        122
+      ],
+      "cpuSeconds": 1.12,
+      "losses": "The independent pressure sample comes one observation later. The 2201 Away 9 failure is middle by that definition. The 2202 Home 10 case has an opponent touch 0.145 s later but later records Home 10 control."
+    },
+    "feedback": "The independent anchor rules and the loss label answer different questions. Ball positions are exact at the recorded contacts only. The rig still interpolates.",
+    "decision": "Keep the explicit failure and its counterexample. Do not claim better gameplay or a camera fix.",
+    "next": "Build a single-file copy for local inspection, then verify the complete patch, route, checks and byte identity."
+  },
+  {
+    "round": "9e",
+    "hypothesis": "The updated route can be checked without a browser and exported as clean additions.",
+    "change": "Keep type checking separate from a lightweight static patch check. Remove optional index lines so regenerated new-file diffs have a canonical header.",
+    "command": "Scoped tsc as in HANDOFF.md was refused by slot.py. The separate static command was bash \"$out/export.sh\" check.",
+    "inputs": "All 11 current files, baseline fa0d8af952a83b95c6d4e3617247448be6d6aa90, temporary path with a space, no browser or build.",
+    "measured": {
+      "files": 11,
+      "bytes": 63936,
+      "forwardCheck": true,
+      "reverseCheck": true,
+      "regeneratedIdentical": true,
+      "byteDifferences": 0,
+      "sha256": "20e69997fc50662bfe4107b62d772082adeae7b41fe414fa8c177c5e1a981f85",
+      "staticCpuSeconds": 0.2,
+      "losses": "The limiter refused tsc due to CPU load or memory pressure. No retry, full rerun of the updated test file or Vite build. Only the original six and the two focused updated tests ran."
+    },
+    "feedback": "The revised export can be independently applied and regenerated. The new route still needs typed and visual review.",
+    "decision": "Keep the original and current exports separate and label the limit. Reuse existing stills with the actual event times.",
+    "next": "Check the self-contained stills and leave the next live capture procedure in the handoff."
+  },
+  {
+    "round": "9f",
+    "hypothesis": "The existing images and measured times can explain the failure without starting a local server.",
+    "change": "Embed the five existing desktop JPEGs and independent captions in an offline, script-free HTML sequence. Keep the updated source in its own patch.",
+    "command": "Static HTMLParser read, base64 validation and byte comparison with artifacts/player-lab/round8-{support,touch,loss-first,loss-rival,loss-control}.jpg.",
+    "inputs": "Original round 8 images, round8.json and the event times and positions from verification.json.",
+    "measured": {
+      "images": 5,
+      "identical": 5,
+      "linkedLabelsAndControls": 19,
+      "htmlBytes": 1050896,
+      "externalAssets": 0,
+      "scripts": 0,
+      "staticCpuSeconds": 0.03,
+      "losses": "No continuous movement or visual test of the new controls. The original image at control retains the overlap."
+    },
+    "feedback": "The stills cover support, reception and a real loss. The missing strike between pictures is a recorded event in the captions.",
+    "decision": "Provide the offline stills alongside the current patch. No game changes, acceptance claim or new GPU work.",
+    "next": "On an authorized healthy environment, run the updated lab tests and scoped type check, then use the capture plan to verify seeks and the control sightline."
+  }
+]

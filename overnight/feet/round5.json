@@ -1,0 +1,2902 @@
+{
+  "mode": "plant",
+  "n": 30,
+  "stride": {
+    "ok": 0,
+    "launched": 0,
+    "misses": 8,
+    "hits": 25,
+    "unsupported": 6,
+    "offTime": 14,
+    "wrong": 2,
+    "repeated": 3,
+    "maxSpeed": 6.033799855319265,
+    "maxDv": 2.7743645576338003,
+    "maxBrake": 155.38065673848394,
+    "reachExcessMm": 0,
+    "longestWithoutPlantMs": 133.33333333333334
+  },
+  "candidate": {
+    "ok": 8,
+    "launched": 24,
+    "misses": 6,
+    "hits": 26,
+    "unsupported": 6,
+    "offTime": 8,
+    "wrong": 4,
+    "repeated": 2,
+    "maxSpeed": 11.882530159308937,
+    "maxDv": 2.7743645576338003,
+    "maxBrake": 206.71540164961968,
+    "reachExcessMm": 0,
+    "longestWithoutPlantMs": 158.33333333333331
+  },
+  "gains": 8,
+  "losses": 0,
+  "mirrored": 4,
+  "rows": [
+    {
+      "name": "reference",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Right",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.8418567162862429,
+        "phaseMs": 641.856716286243,
+        "gapMm": -0.0004959072961094324,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4045032991213842,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.207324610276025,
+          "y": -0.10085453022775248,
+          "z": -0.4162339476095156
+        },
+        "out": {
+          "x": 3.355302028762602,
+          "y": 3.5613602048346302,
+          "z": -0.3964676157009058
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 67.49820053232676,
+        "rootOffset": 0.403649498591482,
+        "toeRmsMm": 517.3660664495964,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": true,
+        "reasons": [],
+        "launched": true,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.7627448708311242,
+        "phaseMs": 562.7448708311242,
+        "gapMm": -0.009072792443214073,
+        "rootSpeed": 2.837854393813261,
+        "travel": 1.4040870063918316,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 9.497854479643948,
+          "y": -0.41999995708465576,
+          "z": 2.4240003526210785
+        },
+        "out": {
+          "x": 13.886606709628914,
+          "y": -1.4758891865707944,
+          "z": 4.797156903950221
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 2.0116555047290596,
+        "rootOffset": 0.1757813966870877,
+        "toeRmsMm": 3.3756094868384117,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 185.76612670454722,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "reference",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Left",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.8433734061348697,
+        "phaseMs": 643.3734061348697,
+        "gapMm": -0.003625063370586712,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4045099447901808,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.21282959268448,
+          "y": 0.11105894510505643,
+          "z": -0.437506612058689
+        },
+        "out": {
+          "x": 3.369115811651532,
+          "y": -3.5506063715911638,
+          "z": -0.44784036059853105
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 68.04336652314063,
+        "rootOffset": 0.40363197878393536,
+        "toeRmsMm": 527.4058353842481,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": true,
+        "reasons": [],
+        "launched": true,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.7627448708311242,
+        "phaseMs": 562.7448708311242,
+        "gapMm": -0.009072792443214073,
+        "rootSpeed": 2.837854393813261,
+        "travel": 1.4040870063918316,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 9.497854479643948,
+          "y": 0.41999995708465576,
+          "z": 2.4240003526210785
+        },
+        "out": {
+          "x": 13.886606709628914,
+          "y": 1.4758891865707944,
+          "z": 4.797156903950221
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 2.1118681340742995,
+        "rootOffset": 0.17576166665640303,
+        "toeRmsMm": 3.4301523738036543,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 187.3558430397388,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "early1",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 3,
+        "side": "Right",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.8418567162862429,
+        "phaseMs": 691.8567162862429,
+        "gapMm": -0.0004959072961094324,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4045032991213842,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.207324610276025,
+          "y": -0.10085453022775248,
+          "z": -0.4162339476095156
+        },
+        "out": {
+          "x": 3.355302028762602,
+          "y": 3.5613602048346302,
+          "z": -0.3964676157009058
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 67.49820053232676,
+        "rootOffset": 0.403649498591482,
+        "toeRmsMm": 622.3409905799399,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.325
+      },
+      "candidate": {
+        "ok": true,
+        "reasons": [],
+        "launched": true,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.7361329488632029,
+        "phaseMs": 586.1329488632028,
+        "gapMm": -0.008346761205195452,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.4038995056735768,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 7.742858227584026,
+          "y": -0.46800076961517334,
+          "z": 2.4420011043548584
+        },
+        "out": {
+          "x": 11.461246924854219,
+          "y": -0.609556575661436,
+          "z": 0.4271149832411562
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 0.2756038542938186,
+        "rootOffset": 0.11455403842971484,
+        "toeRmsMm": 4.0432461862343425,
+        "maxSpeed": 11.87867012559771,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 205.03686456272732,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 158.33333333333331,
+        "landing": 0.325
+      }
+    },
+    {
+      "name": "early1",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 3,
+        "side": "Left",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.8433734061348697,
+        "phaseMs": 693.3734061348697,
+        "gapMm": -0.003625063370586712,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4045099447901808,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.21282959268448,
+          "y": 0.11105894510505643,
+          "z": -0.437506612058689
+        },
+        "out": {
+          "x": 3.369115811651532,
+          "y": -3.5506063715911638,
+          "z": -0.44784036059853105
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 68.04336652314063,
+        "rootOffset": 0.40363197878393536,
+        "toeRmsMm": 631.0318427597691,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.325
+      },
+      "candidate": {
+        "ok": true,
+        "reasons": [],
+        "launched": true,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.7361329488632029,
+        "phaseMs": 586.1329488632028,
+        "gapMm": -0.008346761205195452,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.4038995056735768,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 7.742858227584026,
+          "y": 0.46800076961517334,
+          "z": 2.4420011043548584
+        },
+        "out": {
+          "x": 11.461246924854219,
+          "y": 0.609556575661436,
+          "z": 0.4271149832411562
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 0.32419062731279413,
+        "rootOffset": 0.1145329405981986,
+        "toeRmsMm": 4.101783536730889,
+        "maxSpeed": 11.87867012559771,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 206.71540164961968,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 158.33333333333331,
+        "landing": 0.325
+      }
+    },
+    {
+      "name": "late1",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 5,
+        "side": "Right",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.8418567162862429,
+        "phaseMs": 591.8567162862429,
+        "gapMm": -0.0004959072961094324,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4045032991213842,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.207324610276025,
+          "y": -0.10085453022775248,
+          "z": -0.4162339476095156
+        },
+        "out": {
+          "x": 3.355302028762602,
+          "y": 3.5613602048346302,
+          "z": -0.3964676157009058
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 67.49820053232676,
+        "rootOffset": 0.403649498591482,
+        "toeRmsMm": 399.0112480901024,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.225
+      },
+      "candidate": {
+        "ok": true,
+        "reasons": [],
+        "launched": true,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.7926855099129617,
+        "phaseMs": 542.6855099129617,
+        "gapMm": -0.0038267168611869073,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4042594517985885,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 11.099853738639007,
+          "y": 0.2879995107650757,
+          "z": -0.2940000593662262
+        },
+        "out": {
+          "x": 14.704555373841746,
+          "y": -1.3675070225215302,
+          "z": 4.695369413786905
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 11.029049504579355,
+        "rootOffset": 0.26625121575005756,
+        "toeRmsMm": 2.715271623205148,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7649701035379652,
+        "dvStep": 156,
+        "maxBrake": 166.32601140445828,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 150,
+        "landing": 0.24166666666666667
+      }
+    },
+    {
+      "name": "late1",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 5,
+        "side": "Left",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.8433734061348697,
+        "phaseMs": 593.3734061348697,
+        "gapMm": -0.003625063370586712,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4045099447901808,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.21282959268448,
+          "y": 0.11105894510505643,
+          "z": -0.437506612058689
+        },
+        "out": {
+          "x": 3.369115811651532,
+          "y": -3.5506063715911638,
+          "z": -0.44784036059853105
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 68.04336652314063,
+        "rootOffset": 0.40363197878393536,
+        "toeRmsMm": 408.781218503426,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.225
+      },
+      "candidate": {
+        "ok": true,
+        "reasons": [],
+        "launched": true,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.7926855099129617,
+        "phaseMs": 542.6855099129617,
+        "gapMm": -0.0038267168611869073,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4042594517985885,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 11.099853738639007,
+          "y": -0.2879995107650757,
+          "z": -0.2940000593662262
+        },
+        "out": {
+          "x": 14.704555373841746,
+          "y": 1.3675070225215302,
+          "z": 4.695369413786905
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 11.384679962458751,
+        "rootOffset": 0.2662327326009882,
+        "toeRmsMm": 2.766953420941416,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7537110119108292,
+        "dvStep": 156,
+        "maxBrake": 167.84152408144948,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 150,
+        "landing": 0.24166666666666667
+      }
+    },
+    {
+      "name": "early3",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 1,
+        "side": "Right",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.8418567162862429,
+        "phaseMs": 791.8567162862429,
+        "gapMm": -0.0004959072961094324,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4045032991213842,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.207324610276025,
+          "y": -0.10085453022775248,
+          "z": -0.4162339476095156
+        },
+        "out": {
+          "x": 3.355302028762602,
+          "y": 3.5613602048346302,
+          "z": -0.3964676157009058
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 67.49820053232676,
+        "rootOffset": 0.403649498591482,
+        "toeRmsMm": 722.340411070724,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 11,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.425
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.8418567162862429,
+        "phaseMs": 791.8567162862429,
+        "gapMm": -0.0004959072961094324,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4045032991213842,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.207324610276025,
+          "y": -0.10085453022775248,
+          "z": -0.4162339476095156
+        },
+        "out": {
+          "x": 3.355302028762602,
+          "y": 3.5613602048346302,
+          "z": -0.3964676157009058
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 67.49820053232676,
+        "rootOffset": 0.403649498591482,
+        "toeRmsMm": 722.340411070724,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 11,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.425
+      }
+    },
+    {
+      "name": "early3",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 1,
+        "side": "Left",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.8433734061348697,
+        "phaseMs": 793.3734061348696,
+        "gapMm": -0.003625063370586712,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4045099447901808,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.21282959268448,
+          "y": 0.11105894510505643,
+          "z": -0.437506612058689
+        },
+        "out": {
+          "x": 3.369115811651532,
+          "y": -3.5506063715911638,
+          "z": -0.44784036059853105
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 68.04336652314063,
+        "rootOffset": 0.40363197878393536,
+        "toeRmsMm": 727.9891582014083,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 11,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.425
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.8433734061348697,
+        "phaseMs": 793.3734061348696,
+        "gapMm": -0.003625063370586712,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4045099447901808,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.21282959268448,
+          "y": 0.11105894510505643,
+          "z": -0.437506612058689
+        },
+        "out": {
+          "x": 3.369115811651532,
+          "y": -3.5506063715911638,
+          "z": -0.44784036059853105
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 68.04336652314063,
+        "rootOffset": 0.40363197878393536,
+        "toeRmsMm": 727.9891582014083,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 11,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.425
+      }
+    },
+    {
+      "name": "late3",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 7,
+        "side": "Right",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.8418567162862429,
+        "phaseMs": 491.85671628624294,
+        "gapMm": -0.0004959072961094324,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4045032991213842,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.207324610276025,
+          "y": -0.10085453022775248,
+          "z": -0.4162339476095156
+        },
+        "out": {
+          "x": 3.355302028762602,
+          "y": 3.5613602048346302,
+          "z": -0.3964676157009058
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 67.49820053232676,
+        "rootOffset": 0.403649498591482,
+        "toeRmsMm": 242.03685257919432,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 10,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.125
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.8418567162862429,
+        "phaseMs": 491.85671628624294,
+        "gapMm": -0.0004959072961094324,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4045032991213842,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.207324610276025,
+          "y": -0.10085453022775248,
+          "z": -0.4162339476095156
+        },
+        "out": {
+          "x": 3.355302028762602,
+          "y": 3.5613602048346302,
+          "z": -0.3964676157009058
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 67.49820053232676,
+        "rootOffset": 0.403649498591482,
+        "toeRmsMm": 242.03685257919432,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 10,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.125
+      }
+    },
+    {
+      "name": "late3",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 7,
+        "side": "Left",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.8433734061348697,
+        "phaseMs": 493.3734061348697,
+        "gapMm": -0.003625063370586712,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4045099447901808,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.21282959268448,
+          "y": 0.11105894510505643,
+          "z": -0.437506612058689
+        },
+        "out": {
+          "x": 3.369115811651532,
+          "y": -3.5506063715911638,
+          "z": -0.44784036059853105
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 68.04336652314063,
+        "rootOffset": 0.40363197878393536,
+        "toeRmsMm": 242.7787183715355,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 10,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.125
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.8433734061348697,
+        "phaseMs": 493.3734061348697,
+        "gapMm": -0.003625063370586712,
+        "rootSpeed": 2.687854393813261,
+        "travel": 1.4045099447901808,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.21282959268448,
+          "y": 0.11105894510505643,
+          "z": -0.437506612058689
+        },
+        "out": {
+          "x": 3.369115811651532,
+          "y": -3.5506063715911638,
+          "z": -0.44784036059853105
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 68.04336652314063,
+        "rootOffset": 0.40363197878393536,
+        "toeRmsMm": 242.7787183715355,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 10,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.125
+      }
+    },
+    {
+      "name": "near",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Right",
+        "distance": 3.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "weak or wide",
+          "repeated"
+        ],
+        "launched": false,
+        "hits": 2,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.7158478311244163,
+        "phaseMs": 515.8478311244163,
+        "gapMm": -0.0016500118821746734,
+        "rootSpeed": 2.8339239896887705,
+        "travel": 1.4037190953855991,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.050495137534323,
+          "y": -0.08199316230040943,
+          "z": -0.1360988789165396
+        },
+        "out": {
+          "x": 2.158196446424832,
+          "y": 2.9202304446029355,
+          "z": -1.6960871683180803
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 0.0436225454385186,
+        "rootOffset": 0.06752011141325837,
+        "toeRmsMm": 517.3660664495964,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "repeated"
+        ],
+        "launched": true,
+        "hits": 2,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.685102614055474,
+        "phaseMs": 485.102614055474,
+        "gapMm": -0.005150451366696396,
+        "rootSpeed": 2.7589239896887703,
+        "travel": 1.4033247517210163,
+        "minSpeed": 2.68392398968877,
+        "boot": {
+          "x": 8.050924164211164,
+          "y": 0.7499992847442627,
+          "z": -3.2039988040924072
+        },
+        "out": {
+          "x": 10.75512533445942,
+          "y": 2.458899770073162,
+          "z": -6.340413006552214
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 0.36848534800253685,
+        "rootOffset": 0.07702099057505644,
+        "toeRmsMm": 3.3756094868384117,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 185.76612670454722,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "near",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Left",
+        "distance": 3.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "weak or wide",
+          "repeated"
+        ],
+        "launched": false,
+        "hits": 2,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.7171067806360822,
+        "phaseMs": 517.1067806360822,
+        "gapMm": -0.0009328317989651391,
+        "rootSpeed": 2.9089239896887706,
+        "travel": 1.403734428671965,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.110134769634875,
+          "y": 0.009777466674730229,
+          "z": -0.000041615614694290315
+        },
+        "out": {
+          "x": 2.1834038205181012,
+          "y": -2.946637892039416,
+          "z": -1.689688030083366
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 0.05068089046947534,
+        "rootOffset": 0.0790754831831666,
+        "toeRmsMm": 527.4058353842481,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "repeated"
+        ],
+        "launched": true,
+        "hits": 2,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.685102614055474,
+        "phaseMs": 485.102614055474,
+        "gapMm": -0.005150451366696396,
+        "rootSpeed": 2.7589239896887703,
+        "travel": 1.4033247517210163,
+        "minSpeed": 2.68392398968877,
+        "boot": {
+          "x": 8.050924164211164,
+          "y": -0.7499992847442627,
+          "z": -3.2039988040924072
+        },
+        "out": {
+          "x": 10.75512533445942,
+          "y": -2.458899770073162,
+          "z": -6.340413006552214
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 0.3664467178098857,
+        "rootOffset": 0.07701750551386113,
+        "toeRmsMm": 3.4301523738036543,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 187.3558430397388,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "far",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Right",
+        "distance": 5.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "unsupported",
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.988356290252114,
+        "phaseMs": 788.3562902521139,
+        "gapMm": -0.0034348126516856037,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.4022061878299015,
+        "minSpeed": 2.6758214663782436,
+        "boot": {
+          "x": 3.2524097475236324,
+          "y": -0.1777244826958574,
+          "z": -1.308218177004099
+        },
+        "out": {
+          "x": -0.029818177634568954,
+          "y": 1.9729611759597594,
+          "z": -0.07015181444404887
+        },
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 517.3660664495964,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "unsupported",
+          "weak or wide"
+        ],
+        "launched": true,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.9874709522458818,
+        "phaseMs": 787.4709522458818,
+        "gapMm": -0.0036324714717747564,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.4022147731479513,
+        "minSpeed": 2.6758214663782436,
+        "boot": {
+          "x": 2.6789395437488928,
+          "y": -0.20109735876098267,
+          "z": -1.6464136787963468
+        },
+        "out": {
+          "x": -0.24303397090388668,
+          "y": 1.766483648787866,
+          "z": -0.19199811176626136
+        },
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 3.3756094868384117,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 185.76612670454722,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "far",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Left",
+        "distance": 5.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "unsupported",
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.9883787737894779,
+        "phaseMs": 788.3787737894778,
+        "gapMm": -0.003486259429912042,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.4022059698020772,
+        "minSpeed": 2.6758214663782436,
+        "boot": {
+          "x": 3.3101767881735356,
+          "y": 0.20667323396676207,
+          "z": -1.3049155754796034
+        },
+        "out": {
+          "x": 0.036111807084458825,
+          "y": -2.0045865453362617,
+          "z": -0.08933826710510108
+        },
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 527.4058353842481,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "unsupported",
+          "weak or wide"
+        ],
+        "launched": true,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.9875193956354714,
+        "phaseMs": 787.5193956354714,
+        "gapMm": -0.0036903356392323228,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.4022143033817107,
+        "minSpeed": 2.6758214663782436,
+        "boot": {
+          "x": 2.7337704102273186,
+          "y": 0.22888675310450857,
+          "z": -1.6401116333138372
+        },
+        "out": {
+          "x": -0.1824473064436798,
+          "y": -1.7956790160751943,
+          "z": -0.20962219530379037
+        },
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 3.4301523738036543,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 187.3558430397388,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "slow",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Right",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 2.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "unsupported",
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.9816230656463548,
+        "phaseMs": 781.6230656463548,
+        "gapMm": -0.0024014529867930068,
+        "rootSpeed": 2.837854393813261,
+        "travel": 1.402271481394998,
+        "minSpeed": 2.6758214663782436,
+        "boot": {
+          "x": 3.47352882247538,
+          "y": -0.23122470219664903,
+          "z": -0.8999240447358992
+        },
+        "out": {
+          "x": 0.7490510734906015,
+          "y": 1.7228903164548297,
+          "z": -0.15923169776252044
+        },
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 517.3660664495964,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "unsupported",
+          "weak or wide"
+        ],
+        "launched": true,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.9790621006099335,
+        "phaseMs": 779.0621006099334,
+        "gapMm": -0.003752491654150647,
+        "rootSpeed": 2.837854393813261,
+        "travel": 1.4022963156381887,
+        "minSpeed": 2.6758214663782436,
+        "boot": {
+          "x": 2.488867158509631,
+          "y": -0.28752603633184715,
+          "z": -1.4043409356727687
+        },
+        "out": {
+          "x": 0.35994091004818896,
+          "y": 1.3585091352164353,
+          "z": -0.34029943425829173
+        },
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 3.3756094868384117,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 185.76612670454722,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "slow",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Left",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 2.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "unsupported",
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.9817113945208065,
+        "phaseMs": 781.7113945208065,
+        "gapMm": -0.0023512804546640953,
+        "rootSpeed": 2.837854393813261,
+        "travel": 1.4022706248504075,
+        "minSpeed": 2.6758214663782436,
+        "boot": {
+          "x": 3.5631950971849413,
+          "y": 0.2613774983887579,
+          "z": -0.8638634557229696
+        },
+        "out": {
+          "x": 0.8242286338068687,
+          "y": -1.758749437440865,
+          "z": -0.17026681587926415
+        },
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 527.4058353842481,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "off time",
+          "unsupported",
+          "weak or wide"
+        ],
+        "launched": true,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.9792510448859827,
+        "phaseMs": 779.2510448859827,
+        "gapMm": -0.0038158684823250133,
+        "rootSpeed": 2.837854393813261,
+        "travel": 1.4022944834038418,
+        "minSpeed": 2.6758214663782436,
+        "boot": {
+          "x": 2.57046643172945,
+          "y": 0.31476878843050005,
+          "z": -1.3650218753978345
+        },
+        "out": {
+          "x": 0.4221913652219391,
+          "y": -1.3866346171216104,
+          "z": -0.3478016768986529
+        },
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 3.4301523738036543,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 187.3558430397388,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "fast",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Right",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 4.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.7502712825147918,
+        "phaseMs": 550.2712825147918,
+        "gapMm": -0.0006495597482045201,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.4039991207152032,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.31431299478637,
+          "y": -0.1086892438418785,
+          "z": -0.3850799483409917
+        },
+        "out": {
+          "x": 2.6101425492359054,
+          "y": 3.619457070671656,
+          "z": -1.7995138056018327
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 1.173094144355096,
+        "rootOffset": 0.15451117162308242,
+        "toeRmsMm": 517.3660664495964,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": true,
+        "reasons": [],
+        "launched": true,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.7094634118013449,
+        "phaseMs": 509.4634118013448,
+        "gapMm": -0.0045579046660179645,
+        "rootSpeed": 2.8339239896887705,
+        "travel": 1.4036372076790837,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 10.087923848783342,
+          "y": 1.1220002174377375,
+          "z": -2.7420008182525435
+        },
+        "out": {
+          "x": 15.858627305185733,
+          "y": 1.41099235065064,
+          "z": -1.126098628611121
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 0.0436225454385186,
+        "rootOffset": 0.06752011141325837,
+        "toeRmsMm": 3.3756094868384117,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 185.76612670454722,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "fast",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Left",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 4.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "weak or wide",
+          "repeated"
+        ],
+        "launched": false,
+        "hits": 2,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.7517470729650922,
+        "phaseMs": 551.7470729650922,
+        "gapMm": -0.0033834303426114043,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.4040095187529609,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.287018244385999,
+          "y": 0.12642254572140188,
+          "z": -0.3675883716387196
+        },
+        "out": {
+          "x": 2.4906760798916645,
+          "y": -3.560846203241178,
+          "z": -1.844771302515092
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 1.2580191193772579,
+        "rootOffset": 0.1544910143234681,
+        "toeRmsMm": 527.4058353842481,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": true,
+        "reasons": [],
+        "launched": true,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.7094634118013449,
+        "phaseMs": 509.4634118013448,
+        "gapMm": -0.0045579046660179645,
+        "rootSpeed": 2.8339239896887705,
+        "travel": 1.4036372076790837,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 10.087923848783342,
+          "y": -1.1220002174377375,
+          "z": -2.7420008182525435
+        },
+        "out": {
+          "x": 15.858627305185733,
+          "y": -1.41099235065064,
+          "z": -1.126098628611121
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 0.04430667757291717,
+        "rootOffset": 0.0675005845407837,
+        "toeRmsMm": 3.4301523738036543,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 187.3558430397388,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "inside",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Right",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": -0.08,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "off time"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.8355898565986821,
+        "phaseMs": 635.5898565986822,
+        "gapMm": -0.006702772871451657,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.4044758396682082,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.484468852237097,
+          "y": -0.10986295029372928,
+          "z": -0.4608871434338768
+        },
+        "out": {
+          "x": 7.767888416492603,
+          "y": -2.560161624048573,
+          "z": -0.7611070541364506
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 54.90465210065675,
+        "rootOffset": 0.38092540912019013,
+        "toeRmsMm": 517.3660664495964,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "wrong landmark"
+        ],
+        "launched": true,
+        "hits": 1,
+        "side": "Right",
+        "part": "heel",
+        "time": 0.7808766805121877,
+        "phaseMs": 580.8766805121877,
+        "gapMm": -0.005276438548938722,
+        "rootSpeed": 2.837854393813261,
+        "travel": 1.40419372722799,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 8.237856396529324,
+          "y": -0.3060007095336914,
+          "z": 1.8540000915527344
+        },
+        "out": {
+          "x": 7.544521407216281,
+          "y": -5.818818284824648,
+          "z": 2.2546437648023123
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 4.633168831389483,
+        "rootOffset": 0.22118308475374276,
+        "toeRmsMm": 3.3756094868384117,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 185.76612670454722,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "inside",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Left",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": -0.08,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "off time"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.8371273652434567,
+        "phaseMs": 637.1273652434566,
+        "gapMm": -0.008384501120915766,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.4044825765585716,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 5.484218754772385,
+          "y": 0.1171589189584532,
+          "z": -0.47661355681909545
+        },
+        "out": {
+          "x": 7.734763213690597,
+          "y": 2.586403337154411,
+          "z": -0.8387848486977898
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 55.629786365269325,
+        "rootOffset": 0.3809077725684365,
+        "toeRmsMm": 527.4058353842481,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "wrong landmark"
+        ],
+        "launched": true,
+        "hits": 1,
+        "side": "Left",
+        "part": "heel",
+        "time": 0.7808766805121877,
+        "phaseMs": 580.8766805121877,
+        "gapMm": -0.005276438548938722,
+        "rootSpeed": 2.837854393813261,
+        "travel": 1.40419372722799,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 8.237856396529324,
+          "y": 0.3060007095336914,
+          "z": 1.8540000915527344
+        },
+        "out": {
+          "x": 7.544521407216281,
+          "y": 5.818818284824648,
+          "z": 2.2546437648023123
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 4.813707707678886,
+        "rootOffset": 0.22116407667829327,
+        "toeRmsMm": 3.4301523738036543,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 187.3558430397388,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "outside",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Right",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0.08,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "miss"
+        ],
+        "launched": false,
+        "hits": 0,
+        "gapMm": 153.639060129098,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.403997209328779,
+        "minSpeed": 2.687854393813261,
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 1.173094144355096,
+        "rootOffset": 0.15451117162308242,
+        "toeRmsMm": 517.3660664495964,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "weak or wide"
+        ],
+        "launched": true,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.7736543280739583,
+        "phaseMs": 573.6543280739584,
+        "gapMm": -0.0009031017459346091,
+        "rootSpeed": 2.9128543938132614,
+        "travel": 1.4041535296777843,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 8.732854565474675,
+          "y": -0.4980003833770752,
+          "z": 2.507999539375305
+        },
+        "out": {
+          "x": -0.10404586535830607,
+          "y": 2.9878136872930776,
+          "z": 0.6347322783410259
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 3.0799210226239317,
+        "rootOffset": 0.19803776587545693,
+        "toeRmsMm": 3.3756094868384117,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 185.76612670454722,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "outside",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Left",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0.08,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "miss"
+        ],
+        "launched": false,
+        "hits": 0,
+        "gapMm": 153.70857547722662,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.403997209328779,
+        "minSpeed": 2.687854393813261,
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 1.2580191193772579,
+        "rootOffset": 0.1544910143234681,
+        "toeRmsMm": 527.4058353842481,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "weak or wide"
+        ],
+        "launched": true,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.7736543280739583,
+        "phaseMs": 573.6543280739584,
+        "gapMm": -0.0009031017459346091,
+        "rootSpeed": 2.9128543938132614,
+        "travel": 1.4041535296777843,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 8.732854565474675,
+          "y": 0.4980003833770752,
+          "z": 2.507999539375305
+        },
+        "out": {
+          "x": -0.10404586535830607,
+          "y": -2.9878136872930776,
+          "z": 0.6347322783410259
+        },
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 3.213265899360739,
+        "rootOffset": 0.19801841896986158,
+        "toeRmsMm": 3.4301523738036543,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 187.3558430397388,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "offPhase",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.49,
+        "launch": 4,
+        "side": "Right",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "miss"
+        ],
+        "launched": false,
+        "hits": 0,
+        "gapMm": 1.5196121588392855,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.403997209328779,
+        "minSpeed": 2.687854393813261,
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 373.8577464819963,
+        "maxSpeed": 6.015068628865263,
+        "maxDv": 2.5713024880175324,
+        "dvStep": 124,
+        "maxBrake": 144.4438917082419,
+        "reachExcessMm": 0,
+        "flightSamples": 8,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.8
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "miss"
+        ],
+        "launched": false,
+        "hits": 0,
+        "gapMm": 1.5196121588392855,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.403997209328779,
+        "minSpeed": 2.687854393813261,
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 373.8577464819963,
+        "maxSpeed": 6.015068628865263,
+        "maxDv": 2.5713024880175324,
+        "dvStep": 124,
+        "maxBrake": 144.4438917082419,
+        "reachExcessMm": 0,
+        "flightSamples": 8,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.8
+      }
+    },
+    {
+      "name": "offPhase",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.49,
+        "launch": 4,
+        "side": "Left",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "miss"
+        ],
+        "launched": false,
+        "hits": 0,
+        "gapMm": 1.4886616320667414,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.403997209328779,
+        "minSpeed": 2.687854393813261,
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 372.62854493759653,
+        "maxSpeed": 6.021985990644809,
+        "maxDv": 2.562006915719743,
+        "dvStep": 124,
+        "maxBrake": 146.42353828927597,
+        "reachExcessMm": 0,
+        "flightSamples": 8,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.8
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "miss"
+        ],
+        "launched": false,
+        "hits": 0,
+        "gapMm": 1.4886616320667414,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.403997209328779,
+        "minSpeed": 2.687854393813261,
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 372.62854493759653,
+        "maxSpeed": 6.021985990644809,
+        "maxDv": 2.562006915719743,
+        "dvStep": 124,
+        "maxBrake": 146.42353828927597,
+        "reachExcessMm": 0,
+        "flightSamples": 8,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.8
+      }
+    },
+    {
+      "name": "otherLane",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Right",
+        "distance": 4.24,
+        "lane": -0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "wrong landmark",
+          "off time",
+          "unsupported",
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.9309357870547759,
+        "phaseMs": 730.9357870547759,
+        "gapMm": -0.00356510623854972,
+        "rootSpeed": 2.837854393813261,
+        "travel": 1.4028659282012033,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 2.6880195170902876,
+          "y": -0.34735978378853005,
+          "z": 0.7259904046565718
+        },
+        "out": {
+          "x": 0.8114097397084312,
+          "y": -2.530190114980418,
+          "z": 0.9778038900359569
+        },
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 517.3660664495964,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "wrong landmark",
+          "off time",
+          "unsupported",
+          "weak or wide"
+        ],
+        "launched": true,
+        "hits": 1,
+        "side": "Left",
+        "part": "toe",
+        "time": 0.9309357870547759,
+        "phaseMs": 730.9357870547759,
+        "gapMm": -0.00356510623854972,
+        "rootSpeed": 2.837854393813261,
+        "travel": 1.4028659282012033,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 2.6880195170902876,
+          "y": -0.34735978378853005,
+          "z": 0.7259904046565718
+        },
+        "out": {
+          "x": 0.8114097397084312,
+          "y": -2.530190114980418,
+          "z": 0.9778038900359569
+        },
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 3.3756094868384117,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 185.76612670454722,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "otherLane",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Left",
+        "distance": 4.24,
+        "lane": -0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "wrong landmark",
+          "off time",
+          "unsupported",
+          "weak or wide"
+        ],
+        "launched": false,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.9309195677029608,
+        "phaseMs": 730.9195677029608,
+        "gapMm": -0.0035454081757299583,
+        "rootSpeed": 2.837854393813261,
+        "travel": 1.4028661233674864,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 2.7487645174797404,
+          "y": 0.3408893920215611,
+          "z": 0.7274006295252861
+        },
+        "out": {
+          "x": 0.8225187239607581,
+          "y": 2.5358591961924786,
+          "z": 0.9773655543332644
+        },
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 527.4058353842481,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "wrong landmark",
+          "off time",
+          "unsupported",
+          "weak or wide"
+        ],
+        "launched": true,
+        "hits": 1,
+        "side": "Right",
+        "part": "toe",
+        "time": 0.9309195677029608,
+        "phaseMs": 730.9195677029608,
+        "gapMm": -0.0035454081757299583,
+        "rootSpeed": 2.837854393813261,
+        "travel": 1.4028661233674864,
+        "minSpeed": 2.687854393813261,
+        "boot": {
+          "x": 2.7487645174797404,
+          "y": 0.3408893920215611,
+          "z": 0.7274006295252861
+        },
+        "out": {
+          "x": 0.8225187239607581,
+          "y": 2.5358591961924786,
+          "z": 0.9773655543332644
+        },
+        "supported": false,
+        "plantMs": 0,
+        "toeRmsMm": 3.4301523738036543,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 187.3558430397388,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "wide",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Right",
+        "distance": 4.24,
+        "lane": 1.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "miss"
+        ],
+        "launched": false,
+        "hits": 0,
+        "gapMm": 966.7301706409522,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.403997209328779,
+        "minSpeed": 2.687854393813261,
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 1.173094144355096,
+        "rootOffset": 0.15451117162308242,
+        "toeRmsMm": 517.3660664495964,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "miss"
+        ],
+        "launched": true,
+        "hits": 0,
+        "gapMm": 823.3733093004803,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.403997209328779,
+        "minSpeed": 2.687854393813261,
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 1.173094144355096,
+        "rootOffset": 0.15451117162308242,
+        "toeRmsMm": 3.3756094868384117,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 185.76612670454722,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "wide",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Left",
+        "distance": 4.24,
+        "lane": 1.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 0
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "miss"
+        ],
+        "launched": false,
+        "hits": 0,
+        "gapMm": 966.4637055975348,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.403997209328779,
+        "minSpeed": 2.687854393813261,
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 1.2580191193772579,
+        "rootOffset": 0.1544910143234681,
+        "toeRmsMm": 527.4058353842481,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "miss"
+        ],
+        "launched": true,
+        "hits": 0,
+        "gapMm": 823.3733093004803,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.403997209328779,
+        "minSpeed": 2.687854393813261,
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 1.2580191193772579,
+        "rootOffset": 0.1544910143234681,
+        "toeRmsMm": 3.4301523738036543,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 187.3558430397388,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "overhead",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Right",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 4.5
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "miss"
+        ],
+        "launched": false,
+        "hits": 0,
+        "gapMm": 202.823648014255,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.403997209328779,
+        "minSpeed": 2.687854393813261,
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 1.173094144355096,
+        "rootOffset": 0.15451117162308242,
+        "toeRmsMm": 517.3660664495964,
+        "maxSpeed": 6.0127323663614485,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 153.06912627660836,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "miss"
+        ],
+        "launched": true,
+        "hits": 0,
+        "gapMm": 202.823648014255,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.403997209328779,
+        "minSpeed": 2.687854393813261,
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3768847467099306,
+          -0.06306194447438676
+        ],
+        "toeMm": 25.128411223875613,
+        "heelMm": 114.0375561042482,
+        "nearMs": 50,
+        "nearMm": 1.173094144355096,
+        "rootOffset": 0.15451117162308242,
+        "toeRmsMm": 3.3756094868384117,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7743645576338003,
+        "dvStep": 156,
+        "maxBrake": 185.76612670454722,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    },
+    {
+      "name": "overhead",
+      "input": {
+        "pace": 2.8,
+        "phase": 0.15,
+        "launch": 4,
+        "side": "Left",
+        "distance": 4.24,
+        "lane": 0.23,
+        "speed": 3.2,
+        "angle": 0,
+        "height": 4.5
+      },
+      "stride": {
+        "ok": false,
+        "reasons": [
+          "miss"
+        ],
+        "launched": false,
+        "hits": 0,
+        "gapMm": 201.9435652270915,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.403997209328779,
+        "minSpeed": 2.687854393813261,
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 1.2580191193772579,
+        "rootOffset": 0.1544910143234681,
+        "toeRmsMm": 527.4058353842481,
+        "maxSpeed": 6.033799855319265,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 155.38065673848394,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      },
+      "candidate": {
+        "ok": false,
+        "reasons": [
+          "miss"
+        ],
+        "launched": true,
+        "hits": 0,
+        "gapMm": 201.9435652270915,
+        "rootSpeed": 2.762854393813261,
+        "travel": 1.403997209328779,
+        "minSpeed": 2.687854393813261,
+        "supported": true,
+        "plantMs": 258.3333333333333,
+        "anchor": [
+          1.3769001070369473,
+          0.06304691347380927
+        ],
+        "toeMm": 25.35152448714639,
+        "heelMm": 114.56633095275616,
+        "nearMs": 50,
+        "nearMm": 1.2580191193772579,
+        "rootOffset": 0.1544910143234681,
+        "toeRmsMm": 3.4301523738036543,
+        "maxSpeed": 11.882530159308937,
+        "maxDv": 2.7631383164696413,
+        "dvStep": 156,
+        "maxBrake": 187.3558430397388,
+        "reachExcessMm": 0,
+        "flightSamples": 0,
+        "longestWithoutPlantMs": 133.33333333333334,
+        "landing": 0.275
+      }
+    }
+  ]
+}

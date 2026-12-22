@@ -1,0 +1,80 @@
+{
+ "experiment": "01-coach-plan-es",
+ "ladder": "ladder.json",
+ "clips": [
+  {
+   "id": "evolved-shoots-against-the-press",
+   "kind": "compare",
+   "env": "11v11",
+   "seed": 180000037,
+   "from": 0,
+   "to": 52,
+   "left": {
+    "label": "Reference plan",
+    "home": "specs/baseline.json",
+    "away": "specs/intensity.json",
+    "role": "reference"
+   },
+   "right": {
+    "label": "Evolved plan",
+    "home": "specs/final.json",
+    "away": "specs/intensity.json",
+    "role": "learned"
+   },
+   "caption": "Same kickoff against the pressing side; the two matches split at 2.3 s. Left: the reference side never takes the ball more than 3 m past halfway and loses it three times in its own half. Right: the evolved side wins it in midfield at 10 s, keeps it for half a minute, wins it back twice out wide by the box and #9 shoots from 14 m at 48.5 s.",
+   "focus": [
+    "home-9"
+   ]
+  },
+  {
+   "id": "evolved-pins-the-low-block",
+   "kind": "compare",
+   "env": "11v11",
+   "seed": 180000014,
+   "from": 0,
+   "to": 50,
+   "left": {
+    "label": "Reference plan",
+    "home": "specs/baseline.json",
+    "away": "specs/low-block.json",
+    "role": "reference"
+   },
+   "right": {
+    "label": "Evolved plan",
+    "home": "specs/final.json",
+    "away": "specs/low-block.json",
+    "role": "learned"
+   },
+   "caption": "Same kickoff against the low block; the two matches split at 3.6 s. Left: the reference side and the low block trade the ball around halfway by the touchline. Right: the evolved side wins it back at halfway at 15 s, #10 shoots from 16 m at 39 s, and when the clearance comes out #8 wins it on the edge of the box and shoots again at 47 s.",
+   "focus": [
+    "home-10",
+    "home-8"
+   ]
+  },
+  {
+   "id": "evolved-concedes-a-shot",
+   "kind": "compare",
+   "env": "11v11",
+   "seed": 180000063,
+   "from": 0,
+   "to": 50,
+   "left": {
+    "label": "Reference plan",
+    "home": "specs/baseline.json",
+    "away": "specs/intensity.json",
+    "role": "reference"
+   },
+   "right": {
+    "label": "Evolved plan",
+    "home": "specs/final.json",
+    "away": "specs/intensity.json",
+    "role": "learned"
+   },
+   "caption": "Where the evolved plan does worse. Same kickoff against the pressing side; the two matches split at 2.2 s. Left: the reference side wins a throw-in at 11 s and the ball stays around halfway for half a minute; no shot by 50 s. Right: the evolved side chases for 43 s without winning the ball and is pushed back toward its own box from 24 s, and the pressing side's #7 takes the ball off #7 and shoots from 17 m at 46.6 s.",
+   "focus": [
+    "away-7",
+    "home-7"
+   ]
+  }
+ ]
+}

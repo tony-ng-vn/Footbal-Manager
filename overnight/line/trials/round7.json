@@ -1,0 +1,212 @@
+{
+  "total": {
+    "decisions": 14480,
+    "oldFalse": 494,
+    "oldMiss": 1636,
+    "newFalse": 92,
+    "newMiss": 578,
+    "lost": 40,
+    "gained": 1098,
+    "repaired": 1552,
+    "harmed": 92,
+    "unchangedCheckDifferentOutput": 0,
+    "maxOtherGap": 0,
+    "largestError": 3.1086244689504383e-15
+  },
+  "stats": {
+    "nonpositive": {
+      "n": 4974,
+      "actualExcess": 1772,
+      "equal": 90,
+      "oldWrong": 414,
+      "newWrong": 414,
+      "lost": 0,
+      "harmed": 0
+    },
+    "inside": {
+      "n": 1934,
+      "actualExcess": 394,
+      "equal": 0,
+      "oldWrong": 224,
+      "newWrong": 90,
+      "lost": 24,
+      "harmed": 32
+    },
+    "negative": {
+      "n": 5754,
+      "actualExcess": 2662,
+      "equal": 100,
+      "oldWrong": 1234,
+      "newWrong": 124,
+      "lost": 8,
+      "harmed": 52
+    },
+    "zero": {
+      "n": 360,
+      "actualExcess": 80,
+      "equal": 40,
+      "oldWrong": 48,
+      "newWrong": 40,
+      "lost": 8,
+      "harmed": 8
+    },
+    "front": {
+      "n": 1458,
+      "actualExcess": 324,
+      "equal": 162,
+      "oldWrong": 210,
+      "newWrong": 2,
+      "lost": 0,
+      "harmed": 0
+    }
+  },
+  "failures": {
+    "nonpositive/eight/1/miss/existing": 212,
+    "negative/eight/1/miss/existing": 44,
+    "negative/eight/1/miss/new": 8,
+    "nonpositive/eight/-1/miss/existing": 144,
+    "zero/eight/-1/miss/existing": 32,
+    "zero/eight/-1/miss/new": 8,
+    "inside/eight/-1/miss/existing": 58,
+    "nonpositive/eight/0/miss/existing": 46,
+    "negative/eight/1/false/existing": 28,
+    "inside/eight/-1/miss/new": 24,
+    "negative/eight/1/false/new": 44,
+    "nonpositive/eight/1/false/existing": 10,
+    "nonpositive/eight/-1/false/existing": 2,
+    "inside/eight/-1/false/new": 8,
+    "front/eight/-1/miss/existing": 2
+  },
+  "samples": [
+    {
+      "duty": "eight",
+      "support": 0.375,
+      "sign": 1,
+      "depth": 0,
+      "forward": -2,
+      "shift": 1,
+      "line": 0.22500000000000006,
+      "old": false,
+      "fix": false,
+      "exactSign": 1,
+      "residual": 0
+    },
+    {
+      "duty": "eight",
+      "support": 0.375,
+      "sign": 1,
+      "depth": 0.25,
+      "forward": -2,
+      "shift": 1,
+      "line": 0.22500000000000006,
+      "old": false,
+      "fix": false,
+      "exactSign": 1,
+      "residual": -4.440892098500626e-16
+    },
+    {
+      "duty": "eight",
+      "support": 0.375,
+      "sign": 1,
+      "depth": 0.57,
+      "forward": -2,
+      "shift": 1,
+      "line": 0.22500000000000006,
+      "old": true,
+      "fix": false,
+      "exactSign": 1,
+      "residual": 0
+    },
+    {
+      "duty": "eight",
+      "support": -1e-17,
+      "sign": 1,
+      "depth": 0,
+      "forward": -2,
+      "shift": 1,
+      "line": 0.6000000000000001,
+      "old": false,
+      "fix": false,
+      "exactSign": 1,
+      "residual": 0
+    },
+    {
+      "duty": "eight",
+      "support": -1e-17,
+      "sign": 1,
+      "depth": 0.25,
+      "forward": -2,
+      "shift": 1,
+      "line": 0.6000000000000001,
+      "old": false,
+      "fix": false,
+      "exactSign": 1,
+      "residual": -4.440892098500626e-16
+    },
+    {
+      "duty": "eight",
+      "support": -1e-17,
+      "sign": 1,
+      "depth": 0.57,
+      "forward": -2,
+      "shift": 1,
+      "line": 0.6000000000000001,
+      "old": true,
+      "fix": false,
+      "exactSign": 1,
+      "residual": 0
+    },
+    {
+      "duty": "eight",
+      "support": -1,
+      "sign": 1,
+      "depth": 0.25,
+      "forward": -2,
+      "shift": 1,
+      "line": 2.38125,
+      "old": false,
+      "fix": false,
+      "exactSign": 1,
+      "residual": -4.440892098500626e-16
+    },
+    {
+      "duty": "eight",
+      "support": 0,
+      "sign": 1,
+      "depth": 0,
+      "forward": -1.1,
+      "shift": 1,
+      "line": 1.23,
+      "old": false,
+      "fix": false,
+      "exactSign": 1,
+      "residual": 0
+    },
+    {
+      "duty": "eight",
+      "support": 1,
+      "sign": 1,
+      "depth": 0.25,
+      "forward": -1.1,
+      "shift": 1,
+      "line": 0.23,
+      "old": true,
+      "fix": true,
+      "exactSign": -1,
+      "residual": 0
+    },
+    {
+      "duty": "eight",
+      "support": -1,
+      "sign": 1,
+      "depth": 0.25,
+      "forward": -1.1,
+      "shift": 1,
+      "line": 3.01125,
+      "old": true,
+      "fix": false,
+      "exactSign": 1,
+      "residual": 0
+    }
+  ]
+}

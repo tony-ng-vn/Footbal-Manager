@@ -1,0 +1,55 @@
+{
+  "method": "Read-only cross-check against supplied data. No cue or modified simulation used by the delivered replay.",
+  "crosschecks": [
+    {
+      "job": "pilot",
+      "source": "f198f3b543a723a0b2979f7cbc5a9647a16a6138b5383a721988939936b89c6c",
+      "actor": "home-10",
+      "first": 215,
+      "motor": 215,
+      "scores": [
+        {
+          "tick": 215,
+          "action": "pass",
+          "id": "home-2",
+          "total": -1.179494811319917,
+          "benefit": 1.009043922449445,
+          "cost": 0.6371307098365832,
+          "risk": 0.31028160478655575,
+          "aim": {
+            "x": -13.854382682661699,
+            "y": 15.968211957275038
+          }
+        },
+        {
+          "tick": 215,
+          "action": "pass",
+          "id": "home-8",
+          "total": -1.5621883897391735,
+          "benefit": 2.5428415632487207,
+          "cost": 1.1263885371567735,
+          "risk": 0.5957282831662242,
+          "aim": {
+            "x": 9.083329350551988,
+            "y": 10.17986732109955
+          }
+        }
+      ],
+      "matchedContacts": 4,
+      "supplementalFirstOnlyMatchesEditedPair": true
+    },
+    {
+      "job": "early",
+      "source": "e24d6570195ee85552dfdb15919bc9e4b5376ae66681ff41cee85a4a07266b34",
+      "actor": "home-11",
+      "first": 369,
+      "motor": 385,
+      "firstContacts": [
+        18.950413670769866,
+        18.950413670769866
+      ],
+      "supplementalFirstOnlyEqualsEdited": true,
+      "supplementalMotionOnlyEqualsBaseline": true
+    }
+  ]
+}

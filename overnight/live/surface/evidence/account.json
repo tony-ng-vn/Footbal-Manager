@@ -1,0 +1,29 @@
+{
+  "started": "2026-12-22T11:30:32+00:00",
+  "sealed": "2026-12-22T12:22:04.592351+00:00",
+  "elapsedSeconds": 3092.59,
+  "jobs": 36,
+  "chargedSeconds": 91.0246,
+  "childCPUSeconds": 78.2753,
+  "longestPayloadSeconds": 9.0564,
+  "maxBatchTTLSeconds": 38,
+  "cpuLimitSeconds": 165,
+  "maxChargedPayloadSeconds": 157,
+  "wallLimitMinutes": 108,
+  "ledgerDigest": "17650ad587c7a1e02049bcdc3e4aad410f038be80bd48c2d61fc03abc6645991",
+  "browserGuardSeconds": [
+    5.2,
+    5.3
+  ],
+  "failedPayloads": [
+    "red",
+    "browser1",
+    "package"
+  ],
+  "noPayload": [
+    "evidence/rebuild-dev.txt",
+    "evidence/rebuild.txt",
+    "evidence/reproduce.txt"
+  ],
+  "accounting": "The log covers the admitted work up to sealing. Each charge uses the largest of elapsed, direct child CPU and monitored browser CPU, plus 0.06 s. Admission waits and the outer limiter are excluded. The live ledger continues after this snapshot."
+}

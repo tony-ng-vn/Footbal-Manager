@@ -1,0 +1,1331 @@
+diff --git a/src/eleven/decisions.ts b/src/eleven/decisions.ts
+index bc83d00e8b93542ecf0f1df3193d2a0505ecdd4a..2dc07fe59dcc34c93507f531ec251e58fce9e317 100644
+--- a/src/eleven/decisions.ts
++++ b/src/eleven/decisions.ts
+@@ -398,6 +398,50 @@ function passingLane({ self, others, ball }: Belief) {
+   return screen
+ }
+ 
++type Inversion = { backs: number[], slot: number, release: number, weight: number }
++
++// A forward slot uses at most the available room. A drop can only
++// overshoot if the shifted origin already does. Compare before rounding x.
++function beyondShape(line: number, shift: number, slide: number, forward: number,
++  adjustment: number | Inversion, depth: number, front: number, half: number) {
++  const limit = line - 1, origin = shift + 1, move = slide * forward
++  // Apply the metre on a side where it is exact. Rounding the remaining
++  // difference and product can hide their order in a tie but cannot reverse it.
++  const room = limit + 1 === line ? limit - shift : origin - 1 === shift ? line - origin : undefined
++  if (room !== undefined) {
++    const drops = typeof adjustment === 'number' ? adjustment <= 0 : adjustment.backs.every(x => x <= adjustment.slot)
++    if (move < room && drops) return false
++    if (move > room && typeof adjustment === 'number' && adjustment >= 0) return true
++  }
++  // A tie or a competing adjustment needs the exact sign. Express each
++  // binary64 value in units of 2^-1074, then clear the positive divisor.
++  const bits = new DataView(new ArrayBuffer(8))
++  const units = (x: number) => {
++    bits.setFloat64(0, Math.abs(x))
++    const raw = bits.getBigUint64(0), power = raw >> 52n
++    const mantissa = raw & ((1n << 52n) - 1n)
++    const n = power ? ((1n << 52n) + mantissa) << (power - 1n) : mantissa
++    return x < 0 ? -n : n
++  }
++  const one = units(1)
++  let scale = 1n, offset: bigint
++  if (typeof adjustment === 'number') offset = units(adjustment) * one
++  else {
++    // Summing the back line before subtracting this slot can turn a
++    // shared depth into a tiny advance, even for three identical backs.
++    const { backs, slot, release, weight } = adjustment
++    const delta = backs.reduce((sum, x) => sum + units(x) - units(slot), 0n)
++    offset = (one - units(release)) * units(weight) * units(half) * delta
++    scale = one * one * BigInt(backs.length)
++  }
++  const space = ((units(line) - one - units(shift)) * one - units(slide) * units(forward)) * scale
++  if (space <= 0n || depth === 0) return offset > space
++  // The smaller of the uncompressed and scaled depths must exceed
++  // the margin after the adjustment. Check both without division.
++  const d = units(depth), f = units(front)
++  return offset + d * units(half) * scale > space && offset * f > (f - d) * space
++}
++
+ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: Ground, phase: Phase, offside: boolean): Intent {
+   const { self, others, restart } = view
+   const ball = view.ball!
+@@ -433,7 +477,9 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+   const back = ['back', 'invert', 'overlap', 'pivot'].includes(role.duty)
+   // Anchor the block around play, with less displacement for the last line.
+   const slide = back ? .54 : .7
+-  let x = anchor(0) * half + (kickoff ? 0 : slide * forward + plan.line)
++  const depth = anchor(0)
++  let x = depth * half + (kickoff ? 0 : slide * forward + plan.line)
++  let adjustment: number | Inversion = 0
+   let y = anchor(1) * side * (kickoff ? 1 : plan.width)
+   if (!kickoff) y += (1 - weight) * .36 * (ball.y * sign - y)
+   // A positional instruction defines an area. Aim at the near edge, not
+@@ -447,9 +493,11 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     // Do not sprint back when a covering teammate drops out of sight
+     // for one sample. Ease between the covering line and the pivot slot.
+     phase.release += ((safe ? 1 : 0) - phase.release) / (.5 * TICK_HZ)
+-    const backs = plan.roles.filter(r => r.duty === 'back')
+-    const base = backs.length ? backs.reduce((sum, r) => sum + r.attack[0], 0) / backs.length : role.defend[0]
++    const backs = plan.roles.filter(r => r.duty === 'back').map(r => r.attack[0])
++    if (!backs.length) backs.push(role.defend[0])
++    const base = backs.reduce((sum, x) => sum + x, 0) / backs.length
+     x += (1 - phase.release) * weight * half * (base - role.attack[0])
++    adjustment = { backs, slot: role.attack[0], release: phase.release, weight }
+     y += (1 - phase.release) * weight * (lane - y)
+     if (attacking) reason = phase.release > .5
+       ? 'Step alongside the pivot with cover behind the lane.'
+@@ -464,7 +512,8 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     if (role.duty === 'wing' || role.duty === 'overlap') reason = 'Keep the outside lane available for a switch.'
+     if (role.duty === 'nine' || role.duty === 'inside') reason = 'Occupy the last line and threaten space beyond it.'
+     if (role.duty === 'pivot' || role.duty === 'eight' || role.duty === 'false-nine') {
+-      x -= plan.support
++      adjustment = -plan.support
++      x += adjustment
+       y += .22 * (ball.y * sign - y)
+       reason = role.duty === 'false-nine' ? 'Drop into the space between lines.' : 'Show between opponents for a short exit.'
+     }
+@@ -475,17 +524,20 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     // If space ahead of the block is short, fit the forward part of
+     // the formation into it. Clamping everyone separately puts a deeper
+     // outlet level with the last runner. Keep the coach's drop in metres.
+-    const depth = anchor(0)
++    let front = depth
+     if (depth > 0) {
+       const room = Math.max(0, (line ?? half) - 1 - slide * forward - plan.line)
+-      let front = depth
+       for (const slot of plan.roles) front = Math.max(front, anchor(0, slot))
+       x -= depth * Math.max(0, half - room / front)
+     }
+-    if (line !== undefined && x > line - 1) {
+-      x = line - 1
+-      tolerance = .6
+-      reason = 'Check my run against the defenders I can see before the pass.'
++    if (line !== undefined) {
++      const beyond = depth < 0 ? x > line - 1 :
++        beyondShape(line, plan.line, slide, forward, adjustment, depth, front, half)
++      x = beyond ? line - 1 : Math.min(x, line - 1)
++      if (beyond) {
++        tolerance = .6
++        reason = 'Check my run against the defenders I can see before the pass.'
++      }
+     }
+     if (!travelling && !restart && ally < 3 && ball.age <= .45) {
+       const anchor = { x: sign * x, y: sign * y }
+diff --git a/tests/eleven-shape.test.ts b/tests/eleven-shape.test.ts
+index 410b38d477ceeaa6f9b3f90d6d1572964a11954b..74ef6768ecb2f228b05aa24e3486e50edae67370 100644
+--- a/tests/eleven-shape.test.ts
++++ b/tests/eleven-shape.test.ts
+@@ -201,6 +201,29 @@ test('an attacker checks the last line while waiting for the pass, in either dir
+   }
+ })
+ 
++test('a compressed front runner only checks when the shifted block passes the margin', () => {
++  for (const sign of [-1, 1] as const) {
++    // Too far from the ball for a local offer. The nine and ball are on the centre axis.
++    const self = { ...runner(0, 9, -30 * sign, 0), facing: sign === 1 ? 0 : Math.PI }
++    function request(line: number, x: number, shift = possession.line) {
++      const decide = squadBrain(0, sign, regulation, { ...possession, line: shift }, new Map())()
++      const others = [runner(0, 8, 0, -sign), runner(1, 4, line * sign, 12 * sign),
++        runner(1, 5, (line + 3) * sign, -9 * sign)]
++      const intent = decide({ tick: 0, self, others, justTouched: false, ball: { x: x * sign, y: 0, vx: 0, vy: 0 } })
++      assert.equal(intent.action, 'support')
++      return sign * intent.target.x
++    }
++    for (const x of [0, 41e-9, -41e-9])
++      assert(Math.abs(request(7, x) - (7 - 1 - 2)) < 1e-12)
++    assert(Math.abs(request(8, -41e-9, .4) - (8 - 1 - 2)) < 1e-12)
++    // At line 2 the plan's one metre shift uses exactly the space available.
++    assert.equal(request(2, 0), 2 - 1 - 2)
++    assert.equal(request(2, 41e-9), 2 - 1 - .6)
++    const closer = 2 - Number.EPSILON
++    assert(Math.abs(request(closer, 0) - (closer - 1 - .6)) < 1e-12)
++  }
++})
++
+ test('a covering teammate frees the next defender to track a second runner', () => {
+   for (const team of [0, 1] as const) {
+     const sign = team ? -1 : 1
+diff --git a/research/phase1/line/README.md b/research/phase1/line/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..a440c69cd3fa2b5742a6dd7170e590bd0d91c869
+--- /dev/null
++++ b/research/phase1/line/README.md
+@@ -0,0 +1,104 @@
++# A support check at the front of the formation
++
++This local study compares one tactical decision with commit fa0d8af952a83b95c6d4e3617247448be6d6aa90.
++The game imports none of the study code.
++Keep the reviewed commit checked out and apply the full patch as uncommitted edits.
++Run the following from the repository root with the line handoff directory, the shared slot next to that directory and the existing Node installation.
++
++```sh
++bash research/phase1/line/replay.sh "$LINE_HANDOFF"
++```
++
++Set LINE_NODE_MODULES to an existing node_modules directory if needed.
++The script uses the shared low-priority slot for each batch, stops on failure and writes fresh results outside the repository.
++It compares every deterministic result with the frozen files.
++The last batch also checks the aggregate and a separate negative-depth challenge recorded after the decision freeze.
++The test comparison ignores wall-clock durations.
++Add --quick for just the serial tests, type check, arithmetic, public edge and history probes.
++Node 26.15.0 and TypeScript 5.9.3 were used here.
++A replay on another runtime can test the assertions even if a byte comparison differs.
++
++## The deciding inequality
++
++Use attacking coordinates in metres.
++Let H be half the pitch length, d the player's blended depth and f the greatest blended depth including d.
++Let b be the ball slide plus the coach's line shift, a the duty adjustment, L the private line, and R = L - 1 - b.
++Compare the exact values of the binary inputs at the shape calculation.
++The depth blend, line reading, release, and control weight are already observations or decisions.
++Do not infer unobserved positions.
++
++For d > 0 the reviewed expression before offers is
++
++```text
++x = d H + b + a - d max(0, H - max(0, R) / f)
++  = b + a + min(d H, d max(0, R) / f).
++```
++
++When R is positive, the forward part uses at most R since d <= f.
++For a compressed front runner with a = 0, x is exactly L - 1.
++A drop cannot overshoot when there is room.
++If there is negative room, even a slot moved all the way back to the shifted origin can overshoot.
++For R <= 0 or d = 0, check exactly when a > R.
++Otherwise both a + d H > R and a f > (f - d) R must hold.
++For d < 0 the original uncompressed test is unchanged.
++
++Apply the metre where its addition or subtraction is exact.
++On finite pitch coordinates, subtracting one is exact for L >= 0.5, and for smaller nonnegative L the reverse addition is exact.
++The analogous round trip checks the plan shift.
++A strict order between the rounded difference and product certifies their exact order by monotonicity.
++A tie alone does not certify equality.
++When the sign cannot be decided this way, express the inputs as integers times 2^-1074 and clear the positive denominators.
++For an inversion include the number of backs in that denominator.
++Keep the original world coordinate, projection into the lane, and existing offer logic.
++Only the strict check can select the tighter tolerance.
++The referee and the timing of the ball remain independent.
++
++[Goldberg on cancellation](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html) explains why subtracting rounded quantities can reveal earlier errors even if the final subtraction is exact.
++This led to comparing available space before reconstructing the world coordinate.
++[CGAL on constructive predicates](https://doc.cgal.org/latest/Kernel_23/index.html) motivated using the defining inputs directly for the comparison.
++[Shewchuk on robust predicates](https://www.cs.cmu.edu/~quake/robust.html) motivated resolving easy cases first and doing exact work only when the sign is uncertain.
++[Ogita, Rump and Oishi](https://www.tuhh.de/ti3/paper/rump/OgRuOi05.pdf) informed a rejected attempt to recover a single product and difference.
++It missed earlier rounding of the margin or a coach's adjustment.
++The code does not add an epsilon or quantize positions.
++
++## What a row means
++
++- The geometry probe runs both support functions on identical private inputs, including manufactured neighboring binary values and fractional plans.
++  The independent Python audit uses rational division in the original expression.
++  These are adversarial controls and do not estimate rates in play.
++- The probe adds in-memory hooks to copies of the reviewed and proposed source.
++  Playback is compared with ordinary uninstrumented modules per sample, including events.
++  No production export or extra input is needed.
++- The live count uses [0,12 s) and excludes restarts.
++  The first effective difference must have identical earlier samples and the same physical frame.
++  Both decisions also run from a copy of the same private phase before each actual choice.
++  An active passing offer can override the reason and tolerance.
++  A spell ends on any intervening observation without that player's false request.
++- For each effective false request, replay one interval of six normal physical steps with the same state, legs and all recorded requests.
++  Require the original interval to match the next physical frame and events.
++  Replace just the selected player's request and record achieved position and velocity.
++  Repeat the largest position change per opening from kickoff as a cross-check.
++- The nudge test changes a freely moving ball once, sideways, in an experimental copy.
++  By default both policies follow the reviewed history through the decision immediately before the perturbation.
++  The short window observes the intervention and 12 further ticks.
++  The public long window covers 240 further ticks.
++  These are sensitivity tests, not evaluations of the quality of subsequent play.
++
++The public openings are development examples.
++The four reserved seeds each appear in four paired configurations.
++Repeated ticks and the four configurations are correlated.
++Full matches, browser playback and integration belong to the independent review.
++
++## Additional challenge after freeze
++
++The original grid used a limited set of negative depths and found no failure there.
++The decision patch deliberately preserves the uncompressed comparison for d < 0.
++The supplemental study takes a reported boundary case through the public squad brain and checks both revisions against the same observed decision.
++It constructs a full 22-player input with normal sensing in either direction.
++The first example moves a back's attack and defence depths to -0.02.
++The second uses the ordinary intensity eight with its unchanged plan and ability.
++At each of 61 ball positions it places the defender at the rounded boundary and the neighboring binary values.
++The aggregate excludes these deliberately selected probes.
++The independent fraction check confirms a missed check and three spurious checks per direction on the stock plan in both versions.
++These are existing errors on constructed sights.
++Their incidence in ordinary play is unknown.
+diff --git a/research/phase1/line/check_fraction.py b/research/phase1/line/check_fraction.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..937f6afb85981989b8bec81291b3eecc67b98b11
+--- /dev/null
++++ b/research/phase1/line/check_fraction.py
+@@ -0,0 +1,34 @@
++"""Independent check. Evaluate the original expression with rational division."""
++import json
++import sys
++from collections import Counter
++from fractions import Fraction
++
++counts = Counter()
++for text in sys.stdin:
++    row = json.loads(text)
++    counts["total"] += 1
++    if row[3] is None:
++        assert row[14:] == [None, False, False]
++        counts["absent"] += 1
++        continue
++    depth, front, half, line, slide, forward, plan = map(Fraction, row[:7])
++    duty = row[7]
++    support, release, weight, attack, defend = map(Fraction, row[8:13])
++    backs = list(map(Fraction, row[13]))
++    x = depth * half + (slide * forward + plan)
++    if duty == "invert":
++        base = sum(backs) / len(backs) if backs else defend
++        x += (1 - release) * weight * half * (base - attack)
++    if duty in ("pivot", "eight", "false-nine"):
++        x -= support
++    if depth > 0:
++        room = max(Fraction(0), line - 1 - slide * forward - plan)
++        x -= depth * max(0, half - room / front)
++    side = (x > line - 1) - (x < line - 1)
++    counts[{0: "equal", 1: "beyond", -1: "short"}[side]] += 1
++    assert side == row[14], (x, line, row)
++    counts["originalWrong"] += row[15] != (side > 0)
++    counts["candidateWrong"] += row[16] != (side > 0)
++print(json.dumps(counts, sort_keys=True))
++assert counts["total"] == 30718 and counts["originalWrong"] > 0 and counts["candidateWrong"] == 0
+diff --git a/research/phase1/line/check_negative.py b/research/phase1/line/check_negative.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..45159d803bd3e683979f17fa4905de6b4efa0a8e
+--- /dev/null
++++ b/research/phase1/line/check_negative.py
+@@ -0,0 +1,28 @@
++"""Audit the post-freeze, uncompressed examples separately from the acceptance grid."""
++import json
++import sys
++from fractions import Fraction
++
++
++def audit(row, cases):
++    depth, half, slide, shift = (Fraction(row[k]) for k in ("depth", "half", "slide", "shift"))
++    assert depth < 0
++    missed, spurious = [], []
++    for forward, line, sign, old, fix in cases:
++        excess = depth * half + slide * Fraction(forward) + shift + 1 - Fraction(line)
++        assert sign == (excess > 0) - (excess < 0)
++        assert old == fix
++        if old != (excess > 0):
++            (spurious if old else missed).append([forward, line, float(excess)])
++    return {"n": len(cases), "missed": missed, "spurious": spurious}
++
++
++results = []
++for g in json.load(sys.stdin):
++    reported = g["reported"]["rows"]
++    example = audit(reported[0], [[r[k] for k in ("forward", "line", "exactSign", "old", "fix")] for r in reported])
++    stock = audit(g["stockControl"]["rows"][0], g["stockRows"])
++    assert len(example["missed"]) == 1 and stock["n"] == 183
++    results.append({"direction": reported[0]["sign"], "reported": example, "stock": stock})
++assert len(results) == 2 and results[0]["stock"] == results[1]["stock"]
++print(json.dumps(results, indent=2))
+diff --git a/research/phase1/line/edge.mjs b/research/phase1/line/edge.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ddc640d70a710bd9e78bec90216a4eb79992ff2f
+--- /dev/null
++++ b/research/phase1/line/edge.mjs
+@@ -0,0 +1,45 @@
++import assert from 'node:assert/strict'
++import { fixture, gap, parity, play } from './probe.mjs'
++import { readFileSync } from 'node:fs'
++
++const f = fixture(83167)
++const rows = []
++for (const delta of [0, 41e-9]) {
++  let detail
++  const a = play(f, 30, { delta, observe(pair, view) {
++    if (view.tick === 29 && view.self.id === 'away-7') {
++      const { old, fix } = pair
++      const { line, depth, front, forward, slide, half } = old.row
++      assert.equal(depth, front)
++      assert(line - 1 > slide * forward + 3 && line - 1 < slide * forward + 3 + depth * half)
++      detail = { line, depth, front, forward, old: old.intent, fix: fix.intent,
++        residual: [old, fix].map(p => p.row.x - (line - 1)) }
++    }
++  } })
++  assert.equal(a.start.tick, 29)
++  const b = play(f, 30, { delta, use: (t, id) => t === 29 && id === 'away-7' })
++  assert.deepEqual(a.digests.slice(0, 29), b.digests.slice(0, 29))
++  assert.deepEqual(a.frames[29].players, b.frames[29].players)
++  assert.deepEqual(a.frames[29].ball, b.frames[29].ball)
++  const j = a.frames[29].players.findIndex(p => p.id === 'away-7')
++  assert.deepEqual(a.frames[29].intents[j].target, detail.old.target)
++  assert.deepEqual(b.frames[29].intents[j].target, detail.fix.target)
++  const p = a.frames[30].players[j], q = b.frames[30].players[j]
++  if (!delta) parity(f, play(f, 30, { use: () => true, observe() {} }))
++  rows.push({ delta, ...detail, start: a.start, player: a.frames[29].players[j],
++    before: a.digest, after: b.digest, nextMetres: gap(p, q), nextSpeedDelta: Math.hypot(p.vx - q.vx, p.vy - q.vy) })
++}
++assert.deepEqual(rows[0].start, rows[1].start)
++assert.deepEqual(rows[0].player, rows[1].player)
++const jumps = ['old', 'fix'].map(key => gap(...rows.map(r => r[key].target)))
++assert(Math.abs(jumps[0] - 1.4) < 1e-10)
++if (process.argv[2]) {
++  const ref = JSON.parse(readFileSync(process.argv[2], 'utf8')).bundle[0]
++  for (const [i, sample] of [ref.original, ref.other].entries()) {
++    assert.deepEqual(rows[i].player, sample.p)
++    assert.deepEqual(JSON.parse(JSON.stringify(rows[i].old)), sample.aim)
++    assert.equal(rows[i].residual[0], sample.calculation.excess)
++  }
++}
++console.log(JSON.stringify({ jumps, rows }, null, 2))
++if (process.env.CHECK_FIX) assert(jumps[1] < 1e-6)
+diff --git a/research/phase1/line/exact.mjs b/research/phase1/line/exact.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..233271a6957057c8830b4441172ae030915dcf24
+--- /dev/null
++++ b/research/phase1/line/exact.mjs
+@@ -0,0 +1,45 @@
++// Independent strict sign of the reviewed expression, without floating-point
++// products, sums or division. Every finite binary64 is an integer times 2^-1074.
++const bits = new DataView(new ArrayBuffer(8))
++const unit = 1n << 1074n
++function integer(x) {
++  if (!Number.isFinite(x)) throw Error('Expected a finite input')
++  bits.setFloat64(0, Math.abs(x))
++  const b = bits.getBigUint64(0)
++  const e = b >> 52n, fraction = b & ((1n << 52n) - 1n)
++  const value = e ? ((1n << 52n) + fraction) << (e - 1n) : fraction
++  return x < 0 ? -value : value
++}
++const sign = n => n > 0n ? 1 : n === 0n ? 0 : -1
++export function exact(r, role, plan) {
++  if (r.line === undefined) return { kind: 'absent', check: false }
++  const [d, f, h, l, slide, forward, line] =
++    [r.depth, r.front, r.half, r.line, r.slide, r.forward, plan.line].map(integer)
++  const room = (l - unit - line) * unit - slide * forward
++  const available = room > 0n ? room : 0n
++  // The unclipped residual d H - room and the shrinkage d max(0,H - available/f).
++  // Clear the positive denominator only for forward slots.
++  const shrink = d > 0n && h * f > available ? h * f - available : 0n
++  const denominator = d > 0n ? f : unit
++  let residual = (d * h - room) * denominator - d * shrink
++  if (['pivot', 'eight', 'false-nine'].includes(role.duty)) {
++    residual -= integer(plan.support) * unit * denominator
++  } else if (role.duty === 'invert') {
++    const backs = plan.roles.filter(v => v.duty === 'back').map(v => integer(v.attack[0]))
++    if (!backs.length) backs.push(integer(role.defend[0]))
++    const count = BigInt(backs.length)
++    const difference = backs.reduce((a, b) => a + b, 0n) - count * integer(role.attack[0])
++    const offset = (unit - integer(r.release)) * integer(r.weight) * h * difference
++    residual = residual * count * unit * unit + offset * denominator
++  }
++  const kind = d <= 0n ? 'nonpositive' : room < 0n ? 'negative' : !room ? 'zero' :
++    !shrink ? 'wide' : d === f ? 'front' : 'inside'
++  return { kind, sign: sign(residual), check: residual > 0n }
++}
++
++export function neighbor(x, direction) {
++  if (x === 0) return direction * Number.MIN_VALUE
++  bits.setFloat64(0, x)
++  bits.setBigUint64(0, bits.getBigUint64(0) + BigInt(direction * Math.sign(x)))
++  return bits.getFloat64(0)
++}
+diff --git a/research/phase1/line/geometry.mjs b/research/phase1/line/geometry.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3c9c140fdaee7959fd40bde70aa4b4e50cb7cb2f
+--- /dev/null
++++ b/research/phase1/line/geometry.mjs
+@@ -0,0 +1,123 @@
++// Drive the real decision branch with explicit private beliefs and plans.
++import assert from 'node:assert/strict'
++import { isDeepStrictEqual as same } from 'node:util'
++import { intensity } from '../../../src/eleven/coaching.ts'
++import { regulation } from '../../../src/eleven/formation.ts'
++import { pair, gap } from './probe.mjs'
++import { exact, neighbor } from './exact.mjs'
++
++const stats = {}, failures = {}, samples = {}
++const extra = process.argv.includes('--extended')
++const audit = process.argv.includes('--fractions')
++const total = { decisions: 0, oldFalse: 0, oldMiss: 0, newFalse: 0, newMiss: 0, lost: 0, gained: 0,
++  repaired: 0, harmed: 0, unchangedCheckDifferentOutput: 0, maxOtherGap: 0, largestError: 0 }
++const margin = d => [.54, .7][Number(!['invert', 'pivot', 'back', 'overlap'].includes(d))]
++const around = x => [neighbor(x, -1), x, neighbor(x, 1)]
++const variants = [
++  ['inside', 0], ['nine', 0], ['wing', 0], ['overlap', 0], ['back', 0],
++  ['eight', 0], ['pivot', 1], ['false-nine', 3], ['eight', -1],
++  ['eight', -(2 ** -50)], ['false-nine', 2 ** -50],
++  ['invert', 0, -.18], ['invert', 0, .625], ['invert', 0, null]
++]
++function assess(duty, support, back, depth, forward, targetLine, sign, shift = intensity.line) {
++  const plan = structuredClone(intensity)
++  plan.line = shift
++  plan.support = support
++  const role = plan.roles[6]
++  role.duty = duty
++  role.attack[0] = role.defend[0] = depth
++  plan.roles[10].attack[0] = plan.roles[10].defend[0] = .57
++  if (duty === 'invert') {
++    if (Array.isArray(back)) {
++      // Make a line of three backs share a nominal depth with a central
++      // inverter. Different orders can change the rounded mean.
++      for (const p of plan.roles) if (p !== role) {
++        p.attack[0] = p.defend[0] = -0.2
++        p.duty = 'wing'
++      }
++      for (const [i, x] of back.entries()) {
++        plan.roles[i + 1].duty = 'back'
++        plan.roles[i + 1].attack[0] = x
++      }
++    } else for (const p of plan.roles) {
++      if (p.duty !== 'back') continue
++      if (back === null) p.duty = 'wing'
++      else p.attack[0] = back
++    }
++  }
++  const runner = (id, team, x, y) => ({ id, team, age: 0, x: sign * x, y: sign * y, vx: 0, vy: 0, facing: 0 })
++  const self = runner('runner', 0, -35, 3)
++  const ball = { x: sign * forward, y: 0, vx: 0, vy: 0, age: 0 }
++  const others = [runner('mate', 0, forward, -1), runner('last', 1, 51, -15)]
++  if (targetLine !== undefined) others.push(runner('second', 1, targetLine, 15))
++  const view = { tick: 12, self, ball, others, justTouched: false }
++  const phase = { tick: 11, confidence: 1, attacking: true, release: 0 }
++  const { old, fix } = pair(view, role, plan, sign, regulation, phase, true)
++  const r = old.row
++  assert.equal(r.line, targetLine)
++  assert.equal(old.intent.action, 'support')
++  assert(!old.offer && !fix.offer)
++  assert.deepEqual({ ...r, x: 0, checked: false }, { ...fix.row, x: 0, checked: false })
++  const ref = exact(r, role, plan)
++  if (audit) console.log(JSON.stringify([r.depth, r.front, r.half, r.line, r.slide, r.forward, plan.line,
++    duty, support, r.release, r.weight, role.attack[0], role.defend[0],
++    plan.roles.filter(p => p.duty === 'back').map(p => p.attack[0]), ref.sign, old.check, fix.check]))
++  const k = ref.kind
++  const s = stats[k] ??= { n: 0, actualExcess: 0, equal: 0, oldWrong: 0, newWrong: 0, lost: 0, harmed: 0 }
++  s.n++
++  total.decisions++
++  if (ref.check) s.actualExcess++
++  if (ref.sign === 0) s.equal++
++  if (old.check !== ref.check) { s.oldWrong++; total[old.check ? 'oldFalse' : 'oldMiss']++ }
++  if (fix.check !== ref.check) {
++    s.newWrong++
++    total[fix.check ? 'newFalse' : 'newMiss']++
++    const label = [k, duty, Math.sign(support), fix.check ? 'false' : 'miss', old.check === ref.check ? 'new' : 'existing'].join('/')
++    failures[label] = (failures[label] ?? 0) + 1
++    samples[label] ??= { duty, support, back, sign, depth, forward, shift, line: r.line, old: old.check,
++      fix: fix.check, exactSign: ref.sign, residual: fix.row.x - (r.line - 1) }
++    total.largestError = Math.max(total.largestError, Math.abs(fix.row.x - (r.line - 1)))
++  }
++  if (old.check && !fix.check && ref.check) { total.lost++; s.lost++ }
++  if (!old.check && fix.check && ref.check) total.gained++
++  if (old.check !== fix.check) {
++    if (fix.check === ref.check) total.repaired++
++    else { total.harmed++; s.harmed++ }
++  } else if (!same(old.intent, fix.intent)) {
++    total.unchangedCheckDifferentOutput++
++    total.maxOtherGap = Math.max(total.maxOtherGap, gap(old.intent.target, fix.intent.target))
++  }
++  if (k === 'absent' || k === 'wide' || depth < 0) assert.deepEqual(old.intent, fix.intent)
++}
++if (process.argv.includes('--invert')) {
++  for (const sign of [1, -1]) for (const depth of [.05, .1, .17, .21, .4, .57]) {
++    for (const back of [[depth, depth, depth], [depth, depth, neighbor(depth, 1)],
++      [neighbor(depth, -1), depth, depth], [neighbor(depth, 1), depth, neighbor(depth, -1)]])
++      for (const forward of [0, -.5, .5])
++        for (const line of [3, 4, 5, 6, 7, 8, 12]) assess('invert', 0, back, depth, forward, line, sign)
++  }
++} else if (extra) {
++  for (const sign of [1, -1]) for (const shift of [1, 3, -1, -3, .4, 2.1, 6.5])
++    for (const forward of [-4.25, -2, -1.1, -.3, -1e-17, 0, 1e-17, .3, 2, 2.45, 3.25, 5.3, 7])
++      for (const support of [0, 1, 3, 4, .1, .375, 1e-17, -1e-17, -1])
++        for (const depth of [0, .25, .57]) {
++          const origin = 1 + shift + .7 * forward
++          const threshold = origin - support * (support >= 0 || !depth ? 1 : .57 / (.57 - depth))
++          for (const line of new Set([...around(origin), ...around(threshold)]))
++            if (line >= Math.max(0, forward) && line < 51)
++              assess('eight', support, undefined, depth, forward, line, sign, shift)
++        }
++} else for (const sign of [1, -1]) for (const [duty, support, back] of variants)
++  for (const depth of [.57, neighbor(.57, -1), .25, 0, -.125])
++    for (const forward of [0, 41e-9, -41e-9, .125, -.25, 2, 5, -4.25]) {
++      const origin = 1 + intensity.line + margin(duty) * forward
++      const lines = new Set([undefined, 7, 12, 26.61, 48, origin - .25, origin + .25,
++        ...around(origin), ...around(origin - support), ...around(origin - 1)])
++      for (const line of lines) if (line === undefined || line >= Math.max(0, forward))
++        assess(duty, support, back, depth, forward, line, sign)
++    }
++if (!audit) console.log(JSON.stringify({ total, stats, failures, samples: Object.values(samples).slice(0, 10) }, null, 2))
++if (process.env.CHECK_FIX) {
++  assert.equal(total.harmed, 0)
++  assert.equal(total.newFalse + total.newMiss, 0)
++}
+diff --git a/research/phase1/line/history.mjs b/research/phase1/line/history.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..cf20efc91272534be4fd96f0efdd435dbe256b97
+--- /dev/null
++++ b/research/phase1/line/history.mjs
+@@ -0,0 +1,90 @@
++import assert from 'node:assert/strict'
++import { squadBrain } from '../../../src/eleven/decisions.ts'
++import { possession } from '../../../src/eleven/coaching.ts'
++import { regulation } from '../../../src/eleven/formation.ts'
++import { readLine } from '../../../src/small-match/perception/line.ts'
++import { exact, neighbor } from './exact.mjs'
++import { fixture, gap, pair, play } from './probe.mjs'
++
++// Independent observers see the same defenders before their final observation.
++// No change to a runner's true position, to the ball or to a referee decision.
++function seen(sign, start, line, missing = 0) {
++  const player = (team, n, x, y) => ({ team, number: n, id: team + '-' + n,
++    keeper: false, x: sign * x, y: sign * y, vx: 0, vy: 0, facing: sign > 0 ? 0 : Math.PI })
++  const self = player(0, 9, -30, 0)
++  let result
++  const decide = squadBrain(0, sign, regulation, possession, new Map(), (view, intent) => {
++    result = { perceived: readLine(view, sign) ?? null, target: sign * intent.target.x,
++      check: intent.reason.startsWith('Check my run'), reason: intent.reason }
++  })()
++  for (let tick = 0; tick <= 4 + missing; tick++) {
++    const x = tick < 4 ? start : line
++    const others = [player(0, 8, 0, -1), player(1, 5, 45, -9)]
++    if (tick <= 4) others.push(player(1, 4, x, 12))
++    const intent = decide({ tick, self, others, justTouched: false, ball: { x: 0, y: 0, vx: 0, vy: 0 } })
++    assert.equal(intent.action, 'support')
++  }
++  return result
++}
++const privateLine = []
++for (const sign of [1, -1]) {
++  for (const start of [2, 7, 16]) {
++    const points = [1.75, neighbor(2, -1), 2 - 41e-9, 2, neighbor(2, 1), 2 + 41e-9, 7 - 41e-9, 7, 7 + 41e-9, 12]
++    const series = points.map(x => seen(sign, start, x))
++    for (const [i, r] of series.entries()) {
++      const x = points[i]
++      assert.equal(r.perceived, x)
++      assert.equal(r.check, x < 2)
++      assert(Math.abs(r.target - (x - 1 - (r.check ? .6 : 2))) < 1e-12)
++    }
++    privateLine.push({ sign, start, strictCrossingJump: Math.abs(series[2].target - series[5].target),
++      compressedJump: Math.abs(series[6].target - series[8].target),
++      fiveMetres: series[9].target - series[7].target })
++  }
++  assert.equal(seen(sign, 7, 7, 12).perceived, 7)
++  assert.equal(seen(sign, 7, 7, 13).perceived, null)
++}
++
++// Revisit actual previous offers, changes of line and actual negative room.
++// Keep all inputs except the specified rival sightings or the offer age.
++const cases = {}
++for (const seed of [83167, 2201, 2202, 2203, 2204, 2205]) {
++  play(fixture(seed), 240, { observe(result, view, role, plan, sign, prior, pitch, offside) {
++    const { old, fix } = result
++    if (view.restart || !old.row || old.row.line === undefined) return
++    const categories = {
++      active: old.check && !fix.check && old.offer,
++      retained: old.offer && prior.offer && prior.offer.until > view.tick && old.offer.until === prior.offer.until,
++      decaying: old.check && !fix.check && !old.offer && old.offset.x,
++      genuine: old.check && fix.check && !old.offer && old.row.line > 0 && old.row.depth > 0,
++      lineZero: old.row.line === 0 && old.check && fix.check,
++      inverted: role.duty === 'invert' && old.row.depth > 0,
++      free: !old.offer && !old.check && exact(old.row, role, plan).kind === 'wide'
++    }
++    for (const [key, relevant] of Object.entries(categories)) {
++      if (!relevant || cases[key]) continue
++      const outcomes = {}
++      for (const how of ['same', 'missing', 'retreat', 'step', 'gap']) {
++        const v = structuredClone(view)
++        if (how === 'missing') v.others = v.others.filter(p => p.team === v.self.team)
++        if (how === 'retreat' || how === 'step') for (const p of v.others)
++          if (p.team !== v.self.team) p.x += sign * (how === 'retreat' ? 1 : -1)
++        if (how === 'gap') v.tick++
++        const branch = pair(v, role, plan, sign, pitch, structuredClone(prior), offside)
++        const a = branch.old, b = branch.fix, ref = exact(a.row, role, plan)
++        if (how === 'same') { assert.deepEqual(a, old); assert.deepEqual(b, fix) }
++        if (how === 'missing') assert.equal(a.row.line, undefined)
++        assert.equal(b.check, ref.check)
++        assert.deepEqual(a.offer, b.offer)
++        assert.deepEqual(a.offset, b.offset)
++        if (a.check === b.check || b.offer) assert.deepEqual(a.intent, b.intent)
++        outcomes[how] = { line: a.row.line ?? null, kind: ref.kind, before: a.check, after: b.check,
++          offer: !!b.offer, offsetX: b.offset.x, changeMetres: gap(a.intent.target, b.intent.target) }
++      }
++      cases[key] = { seed, tick: view.tick, id: view.self.id, duty: role.duty, outcomes }
++    }
++  } })
++  if (Object.keys(cases).length === 7) break
++}
++console.log(JSON.stringify({ privateLine, cases }, null, 2))
++assert.equal(Object.keys(cases).length, 7)
+diff --git a/research/phase1/line/live.mjs b/research/phase1/line/live.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..47f230318de1e3b329ebc1f793b03fdcb3fbd2d4
+--- /dev/null
++++ b/research/phase1/line/live.mjs
+@@ -0,0 +1,201 @@
++import assert from 'node:assert/strict'
++import { isDeepStrictEqual as same } from 'node:util'
++import { simulate } from '../../../src/small-match/engine.ts'
++import { motor } from '../../../src/small-match/movement.ts'
++import { exact } from './exact.mjs'
++import { fixture, gap, hash, hz, parity, play } from './probe.mjs'
++
++const [group, seconds = '12'] = process.argv.slice(2)
++const ticks = Number(seconds) * hz
++assert(ticks > 0 && ticks <= 60 * hz && Number.isInteger(ticks))
++const modes = ['base', 'flip', 'swap', 'profile']
++const matrix = {
++  public: [[83167, 2201, 2202, 2203, 2204, 2205], ['base']],
++  dev: [[9891000, 9891001], modes],
++  heldA: [[9891900, 9891901], modes],
++  heldB: [[9891902, 9891903], modes],
++  control: [[9891002, 9891003], ['base', 'no-line', 'high']],
++  pilot: [[83167], ['base']]
++}
++const [seeds, settings] = matrix[group]
++
++// Replay only the physical interval, with all requests held fixed as in the
++// live tick. Copy the entire world including restart and contact history.
++function follow(f, frame, state, legs, change) {
++  const brain = () => ({ self }) => {
++    const j = frame.players.findIndex(p => p.id === self.id)
++    return self.id === change?.id ? change.intent : frame.intents[j]
++  }
++  const period = { ...f, circle: f.pitch.circle, startTick: 0, score: [0, 0], players: state.players }
++  const next = simulate({ seed: f.seed, seconds: (frame.tick + 1) / hz, period,
++    motor: () => motor(structuredClone(legs)), brains: [brain, brain] }, { from: structuredClone(state) })
++  assert.equal(next.frames.length, 2)
++  return { frame: next.frames[1], events: next.events, frameHits: next.frameHits }
++}
++const physical = ({ frame, events, frameHits }) => {
++  const { intents, ...rest } = frame
++  return { ...rest, events, frameHits }
++}
++function spell(map, id, tick, bins) {
++  const previous = map.get(id)
++  if (previous && previous.end + 1 === tick) {
++    bins[previous.n]--
++    previous.end++
++    previous.n++
++  } else map.set(id, { end: tick, n: 1 })
++  const n = map.get(id).n
++  bins[n] = (bins[n] || 0) + 1
++}
++function collect(seeds, mode, corrected) {
++  const n = { liveTicks: 0, support: 0, withLine: 0, absent: 0, travelling: 0, wide: 0, front: 0, equalFront: 0,
++    invert: 0, offers: 0, previous: 0, decaying: 0, highPrecision: 0, checks: 0, genuine: 0, false: 0, misses: 0,
++    masked: 0, requests: 0, targetZero: 0, targetCm: 0, positiveDirection: 0, negativeDirection: 0,
++    changedChecks: 0, otherChanges: 0, wrongFix: 0, motionPairs: 0, zeroMotion: 0, motionMm: 0,
++    motionCm: 0, velocityCm: 0, ballChange: 0, eventChange: 0, censored: 0 }
++  const bins = {}, checks = {}, samples = {}, fixtures = [], duties = {}
++  for (const seed of seeds) {
++    const f = fixture(seed, mode)
++    const ids = new Map(), checkIds = new Map(), changes = []
++    const start = n.requests
++    let next, strongest, first, launch = 0
++    const trial = play(f, ticks, { use: () => corrected,
++      observe({ old, fix, active, previous }, view, role, plan, sign) {
++        if (view.restart || !old.row) return
++        const { self: { id }, tick } = view
++        const r = old.row, reference = exact(r, role, plan)
++        const kind = reference.kind
++        const effective = gap(old.intent.target, fix.intent.target)
++        const details = { seed, mode, tick, id, duty: role.duty, line: r.line, sign, targetMetres: effective }
++        if (!first && !same(old.intent, fix.intent)) {
++          assert.notEqual(old.check, fix.check)
++          first = { tick, id, old: old.check, fix: fix.check, kind, targetMetres: effective }
++        }
++        assert.equal(active.intent.action, 'support')
++        n.support++
++        if (r.line === undefined) n.absent++
++        else n.withLine++
++        if (r.travelling) n.travelling++
++        if (role.duty === 'invert') n.invert++
++        if (kind === 'wide') n.wide++
++        if (kind === 'front') {
++          n.front++
++          if (reference.sign === 0) n.equalFront++
++        }
++        if (active.offer) n.offers++
++        if (previous) n.previous++
++        if (!active.offer && active.offset?.x) n.decaying++
++        if (fix.usedExact) n.highPrecision++
++        if (fix.check !== reference.check) {
++          n.wrongFix++
++          samples.unexpected ??= { ...details, reference, r, fix: fix.row }
++        }
++        if (old.check === fix.check) {
++          if (!same(old.intent, fix.intent)) n.otherChanges++
++        } else n.changedChecks++
++        assert.deepEqual(old.offer, fix.offer)
++        assert.deepEqual(old.offset, fix.offset)
++        if (active.check) n.checks++
++        if (reference.check) {
++          n.genuine++
++          if (!active.check) n.misses++
++          samples.genuine ??= { ...details, residual: r.x - (r.line - 1), reason: active.intent.reason }
++        }
++        if (!active.check || reference.check) return
++        n.false++
++        spell(checkIds, id, tick, checks)
++        if (active.offer) {
++          n.masked++
++          assert.deepEqual(old.intent, fix.intent)
++          samples.masked ??= details
++          return
++        }
++        assert.match(old.intent.reason, /^Check my run/)
++        n.requests++
++        duties[role.duty] = (duties[role.duty] || 0) + 1
++        if (sign === 1) n.positiveDirection++
++        else n.negativeDirection++
++        if (effective === 0) n.targetZero++
++        if (effective > .01) n.targetCm++
++        spell(ids, id, tick, bins)
++        assert(kind === 'front' && reference.sign === 0, 'unclassified live check ' + JSON.stringify(details))
++        changes.push({ id, intent: fix.intent, details })
++      },
++      interval(sample, state, legs) {
++        if (next) {
++          assert.deepEqual(physical(sample), physical(next))
++          next = undefined
++        }
++        const frame = sample.frame
++        if (frame.restart || frame.tick === ticks) { assert.equal(changes.length, 0); return }
++        n.liveTicks++
++        launch += frame.intents.filter(d => d.action === 'support').length
++        if (!changes.length) return
++        next = follow(f, frame, state, legs)
++        for (const change of changes) {
++          const alternative = follow(f, frame, state, legs, change)
++          const j = frame.players.findIndex(p => p.id === change.id)
++          const a = next.frame.players[j], b = alternative.frame.players[j]
++          const metres = gap(a, b), velocity = Math.hypot(a.vx - b.vx, a.vy - b.vy)
++          const outcome = { ...change.details, metres, velocity, from: frame.intents[j].target, to: change.intent.target,
++            start: frame.players[j], unmodifiedEnd: a, correctedEnd: b }
++          if (!strongest || metres > strongest.metres) strongest = outcome
++          if (!samples.largest || metres > samples.largest.metres) samples.largest = outcome
++          n.motionPairs++
++          if (!metres) { n.zeroMotion++; samples.zero ??= outcome }
++          if (metres > .001) n.motionMm++
++          if (metres > .01) n.motionCm++
++          if (velocity > .01) n.velocityCm++
++          if (!same(next.frame.ball, alternative.frame.ball)) n.ballChange++
++          if (!same(next.events, alternative.events)) n.eventChange++
++        }
++        changes.length = 0
++      }
++    })
++    assert(!next && !changes.length)
++    for (const { end } of ids.values()) if (end === ticks - 1) n.censored++
++    assert.equal(trial.frames.length, ticks + 1)
++    parity(f, trial, corrected)
++    if (first) {
++      first.prefix = hash(trial.digests.slice(0, first.tick))
++      const { intents, ...world } = trial.frames[first.tick]
++      first.world = hash(world)
++      first.requests = hash(intents)
++    }
++    if (strongest) {
++      // Re-run from kickoff and switch exactly one decision at the chosen tick.
++      const { tick, id } = strongest
++      const replay = play(f, tick + 1, { use: (t, p) => t === tick && p === id })
++      assert.deepEqual(replay.digests.slice(0, tick), trial.digests.slice(0, tick))
++      const j = replay.frames[tick].players.findIndex(p => p.id === id)
++      assert.deepEqual(replay.frames[tick].players, trial.frames[tick].players)
++      assert.deepEqual(replay.frames[tick].ball, trial.frames[tick].ball)
++      assert.deepEqual(replay.frames[tick].intents[j].target, strongest.to)
++      assert.deepEqual(replay.frames[tick + 1].players[j], strongest.correctedEnd)
++    }
++    fixtures.push({ seed, digest: trial.digest, support: launch, requests: n.requests - start, first,
++      largestMetres: strongest?.metres, tick: strongest?.tick, id: strongest?.id })
++  }
++  assert.equal(fixtures.reduce((s, f) => s + f.support, 0), n.support)
++  assert.equal(n.false, n.masked + n.requests)
++  assert.equal(n.wrongFix + n.otherChanges, 0, JSON.stringify(samples.unexpected))
++  return { mode, corrected, n, requestsByTicks: bins, falseByTicks: checks, duties, fixtures, samples }
++}
++const rows = []
++for (const mode of settings) for (const corrected of [false, true]) rows.push(collect(seeds, mode, corrected))
++for (const row of rows.filter(r => !r.corrected)) {
++  const other = rows.find(r => r.mode === row.mode && r.corrected)
++  for (const [i, opening] of row.fixtures.entries()) {
++    const a = opening.first, b = other.fixtures[i].first
++    if (!a) assert.equal(opening.digest, other.fixtures[i].digest)
++    else {
++      assert.deepEqual({ ...a, requests: null }, { ...b, requests: null })
++      assert.notEqual(a.requests, b.requests)
++    }
++  }
++}
++for (const row of rows) if (row.mode === 'no-line') {
++  const other = rows.find(r => r.mode === row.mode && r !== row)
++  assert.deepEqual(row.fixtures, other.fixtures)
++  assert.equal(row.n.withLine, 0)
++}
++console.log(JSON.stringify({ group, ticks, rows, digest: hash(rows) }, null, 2))
+diff --git a/research/phase1/line/negative.mjs b/research/phase1/line/negative.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..cc667a662c9acaec91a321cd0782126c742586d1
+--- /dev/null
++++ b/research/phase1/line/negative.mjs
+@@ -0,0 +1,75 @@
++// Post-freeze challenge. This constructed sight is not a played match.
++import assert from 'node:assert/strict'
++import { squadBrain } from '../../../src/eleven/decisions.ts'
++import { readLine } from '../../../src/small-match/perception/line.ts'
++import { offsideLine } from '../../../src/small-match/rules/offside.ts'
++import { fixture, gap, pair } from './probe.mjs'
++import { exact, neighbor } from './exact.mjs'
++
++function observe(stock, sign, forward, line) {
++  const f = fixture(9891002)
++  const team = stock ? 1 : 0, number = stock ? 8 : 2
++  const { plan, roster } = f.teams[team]
++  const role = plan.roles.find(r => r.number === number)
++  if (!stock) role.attack[0] = role.defend[0] = -.02
++  const player = (side, n, x, y) => ({ team: side, number: n, id: (side ? 'away-' : 'home-') + n,
++    x: sign * x, y: sign * y, keeper: n === 1, vx: 0, vy: 0, speed: 0, facing: sign > 0 ? 0 : Math.PI })
++  const self = player(team, number, -30, 0)
++  const others = [player(team, 9, forward, -1), player(1 - team, 4, line, 12), player(1 - team, 1, 45, -9)]
++  for (const side of [0, 1]) {
++    const lanes = [-26, -22, -18, -14, -10, 10, 14, 18, 22]
++    for (const { number: n } of f.teams[side].roster) {
++      if ((side === team && (n === number || n === 9)) || (side !== team && (n === 1 || n === 4))) continue
++      others.push(player(side, n, n === 1 ? -47 : side === team ? -14 : -8, n === 1 ? 0 : lanes.shift()))
++    }
++  }
++  assert.equal(others.length, 21)
++  const ball = { x: sign * forward, y: 0, vx: 0, vy: 0 }
++  assert.equal(offsideLine({ players: others, player: self, direction: sign, ball }), line)
++  const abilities = new Map(roster.map(p => [p.number, p]))
++  let belief
++  const brain = squadBrain(team, team ? -sign : sign, f.pitch, plan, abilities, v => { belief = v })()
++  const intent = brain({ tick: 0, self, others, ball, justTouched: false })
++  assert.equal(intent.action, 'support')
++  assert.equal(readLine(belief, sign), line)
++  const { old, fix } = pair(belief, role, plan, sign, f.pitch,
++    { tick: 0, confidence: 0, attacking: false, release: 0 }, true)
++  assert.deepEqual(old.intent, intent)
++  assert.deepEqual(fix.intent, intent)
++  assert(!old.offer && !fix.offer)
++  assert.deepEqual(old.row, fix.row)
++  const row = old.row
++  assert.equal(row.forward, forward)
++  assert(row.depth < 0 && (role.duty === 'back' || (role.duty === 'eight' && plan.support === 0)))
++  const reference = exact(row, role, plan)
++  return { line, sign, id: self.id, forward, depth: row.depth, half: row.half, weight: row.weight, slide: row.slide,
++    shift: plan.line, rounded: row.x - (line - 1), exactSign: reference.sign, old: old.check, fix: fix.check,
++    target: intent.target }
++}
++function series(stock, sign, forward) {
++  // The first observation has complete evidence of control. Read its blend
++  // through the actual decision so the unaltered role needs no guessed depth.
++  const sample = observe(stock, sign, forward, 1)
++  const centre = stock ? 1 + (sample.depth * sample.half + (sample.slide * forward + sample.shift)) :
++    .7555999999999999
++  const values = [neighbor(centre, -1), centre, neighbor(centre, 1)]
++  const rows = values.map(line => observe(stock, sign, forward, line))
++  const missed = rows.filter(r => !r.fix && r.exactSign === 1).length
++  const spurious = rows.filter(r => r.fix && r.exactSign !== 1).length
++  return { stock, sign, rows, missed, spurious, targetGaps: rows.slice(1).map((r, i) => gap(rows[i].target, r.target)) }
++}
++const output = []
++for (const sign of [1, -1]) {
++  const reported = series(false, sign, -.36)
++  assert.equal(reported.missed, 1)
++  const sweep = [series(true, sign, -.36)]
++  for (let cm = 1; cm <= 30; cm++)
++    for (const side of [1, -1]) sweep.push(series(true, sign, (-36 + side * cm) / 100))
++  const { shift, depth, half, slide } = sweep[0].rows[0]
++  for (const { rows } of sweep) for (const r of rows)
++    assert(r.depth === depth && r.slide === slide && r.half === half && r.shift === shift)
++  output.push({ reported, stockControl: sweep[0], firstMiss: sweep.find(s => s.missed),
++    firstSpurious: sweep.find(s => s.spurious),
++    stockRows: sweep.flatMap(s => s.rows.map(r => [r.forward, r.line, r.exactSign, r.old, r.fix])) })
++}
++console.log(JSON.stringify(output, null, 2))
+diff --git a/research/phase1/line/nudge.mjs b/research/phase1/line/nudge.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4753ab888be940ed35430db720f2f5deb390c8b3
+--- /dev/null
++++ b/research/phase1/line/nudge.mjs
+@@ -0,0 +1,89 @@
++import assert from 'node:assert/strict'
++import { exact } from './exact.mjs'
++import { fixture, gap, hash, hz, play } from './probe.mjs'
++
++const modes = ['base', 'flip', 'swap', 'profile']
++const group = process.argv[2]
++const [seeds, settings] = {
++  public: [[83167, 2201, 2202, 2203, 2204, 2205], ['base']],
++  dev: [[9891000, 9891001], modes],
++  heldA: [[9891900, 9891901], modes],
++  heldB: [[9891902, 9891903], modes]
++}[group]
++const fromKickoff = process.argv.includes('--kickoff')
++const long = process.argv.includes('--long')
++if (long) assert.equal(group, 'public')
++const tail = long ? 12 * hz : 12
++const offsets = [41e-9, -41e-9, 1e-5, -1e-5]
++if (!long) offsets.push(.001, -.001, .5, -.5)
++function run(seed, mode, corrected, delta) {
++  const records = new Map()
++  const match = play(fixture(seed, mode), 12 * hz + tail, { delta, tail,
++    use: (tick, id, start) => corrected && (fromKickoff || !!start),
++    observe({ active: a, fix }, view, role, plan) {
++      if (!a.row) return
++      const ref = exact(a.row, role, plan)
++      assert.equal(fix.check, ref.check)
++      records.set(view.tick + '/' + view.self.id, { check: a.check, kind: ref.kind, offer: !!a.offer,
++        boundary: ref.kind === 'front' && ref.sign === 0 && !a.offer,
++        residual: a.row.line === undefined ? null : a.row.x - (a.row.line - 1) })
++    }
++  })
++  return { ...match, records }
++}
++function compare(a, b) {
++  assert.deepEqual(a.start, b.start)
++  if (!a.start || a.frames.length <= a.start.tick + tail) return { incomplete: true }
++  const start = a.start.tick
++  assert.equal(a.frames.length, b.frames.length)
++  assert.deepEqual(a.digests.slice(0, start), b.digests.slice(0, start))
++  assert.deepEqual(a.frames[start].players, b.frames[start].players)
++  assert.deepEqual(a.frames[start].boots, b.frames[start].boots)
++  let first, firstAction, max = 0, switches = 0
++  for (let t = start; t <= start + tail; t++) {
++    const f = a.frames[t], g = b.frames[t]
++    for (const [j, p] of f.players.entries()) {
++      const key = t + '/' + p.id, u = f.intents[j], v = g.intents[j]
++      const r = a.records.get(key), s = b.records.get(key)
++      assert.equal(p.id, g.players[j].id)
++      const metres = gap(u.target, v.target)
++      const rounding = !!(r?.boundary && s?.boundary && r.check !== s.check && u.action === 'support' && v.action === 'support')
++      if (rounding) switches++
++      if (u.action !== v.action) firstAction ??= [t, p.id, u.action, v.action]
++      if (metres > .01 && !first) first = { t, id: p.id, actions: [u.action, v.action], metres,
++        rounding, reasons: [u.reason, v.reason], checks: [r, s], body: gap(p, g.players[j]), ball: gap(f.ball, g.ball) }
++      max = Math.max(max, metres)
++    }
++  }
++  return { first, firstAction, max, switches }
++}
++const rows = []
++for (const seed of seeds) for (const mode of settings) for (const corrected of [false, true]) {
++  const trial = d => run(seed, mode, corrected, d)
++  const a = trial(0)
++  if (seed === seeds[0]) assert.equal(trial(0).digest, a.digest)
++  const variants = offsets.map(delta => {
++    const b = trial(delta)
++    if (seed === seeds[0] && delta === 41e-9) assert.equal(trial(delta).digest, b.digest)
++    return { delta, digest: b.digest, ...compare(a, b) }
++  })
++  const prefix = hash(a.digests.slice(0, a.start?.tick))
++  if (corrected && !fromKickoff) {
++    assert.equal(rows.at(-1).prefix, prefix)
++    assert.equal(rows.at(-1).world, a.start?.world)
++    assert.equal(rows.at(-1).tick, a.start?.tick)
++  }
++  rows.push({ seed, mode, corrected, tick: a.start?.tick, world: a.start?.world, prefix, digest: a.digest, variants })
++}
++const counts = []
++for (const corrected of [false, true]) for (const delta of offsets) {
++  const cases = rows.filter(r => r.corrected === corrected).map(r => r.variants.find(v => v.delta === delta))
++  const n = fn => cases.filter(fn).length
++  const switches = cases.reduce((s, v) => s + (v.switches ?? 0), 0)
++  if (corrected) assert.equal(switches, 0)
++  counts.push({ corrected, delta, n: cases.length, incomplete: n(v => v.incomplete),
++    firstRounding: n(v => v.first?.rounding), otherFirst: n(v => v.first && !v.first.rounding),
++    none: n(v => !v.incomplete && !v.first), changedAction: n(v => v.firstAction), switches,
++    max: Math.max(...cases.map(v => v.max ?? 0)) })
++}
++console.log(JSON.stringify({ group, tail, fromKickoff, counts, digest: hash(rows), rows }))
+diff --git a/research/phase1/line/probe.mjs b/research/phase1/line/probe.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..cf13bba5bc5a014d806ff01b6ae4dd97f7a5f25a
+--- /dev/null
++++ b/research/phase1/line/probe.mjs
+@@ -0,0 +1,132 @@
++// Research only. Replay the two real support functions on the same private state.
++// No test symbols, additional game inputs or recording fields in the shipped API.
++import assert from 'node:assert/strict'
++import { execFileSync } from 'node:child_process'
++import { createHash } from 'node:crypto'
++import { readFileSync } from 'node:fs'
++import { registerHooks } from 'node:module'
++import { pathToFileURL } from 'node:url'
++import { match as unmodified, reference } from '../../../src/eleven/match.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++
++const head = 'fa0d8af952a83b95c6d4e3617247448be6d6aa90'
++const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
++assert.equal(git('rev-parse', 'HEAD').trim(), head)
++const decisions = 'src/eleven/decisions.ts'
++const matchFile = 'src/eleven/match.ts'
++const changed = git('diff', '--name-only', head, '--', 'src').trim()
++assert(!changed || changed === decisions, changed)
++export const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
++export const gap = (p, q) => Math.hypot(p.x - q.x, p.y - q.y)
++export const hz = TICK_HZ
++const url = path => pathToFileURL(path).href
++function once(source, key, replacement) {
++  assert.equal(source.split(key).length, 2, key)
++  return source.replace(key, replacement)
++}
++const historical = git('show', head + ':' + decisions)
++const candidate = readFileSync(decisions, 'utf8')
++const modules = new Map()
++for (const [name, source] of [['old', historical], ['new', candidate]]) {
++  const compare = source.includes('function beyondShape') ?
++    'if (line !== undefined) {' : 'if (line !== undefined && x > line - 1) {'
++  const entry = 'support(view, role, plan, sign, pitch, phase, offside)'
++  let code = once(source, compare, `
++    globalThis.__lineRead({ x, line, depth, front: Math.max(depth, ...plan.roles.map(r => anchor(0, r))),
++      weight, slide, forward, half, release: phase.release, travelling })
++    ` + compare)
++  code = once(code, "reason = 'Check my run", "globalThis.__didCheck(); reason = 'Check my run")
++  code = once(code, entry, 'globalThis.__lineRun(view, role, plan, sign, pitch, phase, offside)')
++  if (code.includes('const bits = new DataView')) code = once(code, 'const bits = new DataView',
++    'globalThis.__lineExact(); const bits = new DataView')
++  modules.set(url(decisions) + '?' + name, code + '\nexport { support }\n')
++}
++const matchSource = readFileSync(matchFile, 'utf8')
++modules.set(url(decisions) + '?stock', historical)
++modules.set(url(matchFile) + '?stock', once(matchSource, "'./decisions.ts'", "'./decisions.ts?stock'"))
++let traced = once(matchSource, 'before(state) {', 'before(state) { globalThis.__lineBefore(state)')
++traced = once(traced, 'motor, brains:', 'motor: () => motor(globalThis.__lineLegs), brains:')
++modules.set(url(matchFile) + '?trace', once(traced, "'./decisions.ts'", "'./decisions.ts?new'"))
++const hook = registerHooks({ load(path, context, next) {
++  const original = next(path, context)
++  return modules.has(path) ? { ...original, source: modules.get(path) } : original
++} })
++const original = (await import(url(decisions) + '?old')).support
++const updated = (await import(url(decisions) + '?new')).support
++const { match } = await import(url(matchFile) + '?trace')
++const stock = (await import(url(matchFile) + '?stock')).match
++hook.deregister()
++
++let reading, usedExact
++globalThis.__lineRead = value => { reading = value }
++globalThis.__didCheck = () => { reading.checked = true }
++globalThis.__lineExact = () => { usedExact = true }
++export function pair(view, role, plan, sign, pitch, phase, offside, useNew = false) {
++  // Only the live arm can advance private state. The other receives a snapshot.
++  const shadow = { ...phase, offer: phase.offer && { ...phase.offer }, offset: phase.offset && { ...phase.offset } }
++  const previous = !!phase.offer
++  const run = (fn, state) => {
++    reading = undefined
++    usedExact = false
++    const intent = fn(view, role, plan, sign, pitch, state, offside)
++    const row = reading
++    return { intent, row, check: !!row?.checked, usedExact,
++      offer: state.offer, offset: state.offset && { ...state.offset } }
++  }
++  const old = run(original, useNew ? shadow : phase)
++  const fix = run(updated, useNew ? phase : shadow)
++  return { old, fix, previous, active: useNew ? fix : old }
++}
++
++export function fixture(seed, mode = 'base') {
++  assert([83167, 2201, 2202, 2203, 2204, 2205].includes(seed) ||
++    (seed >= 9891000 && seed <= 9891003) || (seed >= 9891900 && seed <= 9891903))
++  const f = reference(seed)
++  const [home, away] = f.teams
++  if (mode === 'flip') f.homeDirection = -1
++  else if (mode === 'swap') [home.plan, away.plan] = [away.plan, home.plan]
++  else if (mode === 'profile') away.roster.find(p => p.number === 7).peripheral = -.12
++  else if (mode === 'no-line') f.offside = false
++  else if (mode === 'high') for (const team of f.teams) team.plan.line = 15
++  else assert.equal(mode, 'base')
++  return f
++}
++
++// Branch once from freely moving play. No persistent write to any fixture.
++export function play(fixture, ticks, { use = () => false, observe, interval, delta = 0, tail } = {}) {
++  let start, state
++  globalThis.__lineLegs = new Map()
++  globalThis.__lineBefore = s => {
++    state = s
++    if (start || s.pending || s.restart || s.last?.kind !== 'strike' || s.last.action !== 'pass') return
++    const { position: p, velocity: v } = s.ball
++    const speed = Math.hypot(v.x, v.y), clearance = Math.min(...s.boots.map(b => gap(b, p)))
++    if (speed < 2 || clearance <= 1) return
++    start = { tick: s.tick, speed, clearance, position: { ...p }, world: hash([s.players, s.boots, s.ball, s.last]) }
++    if (delta) { p.x -= v.y / speed * delta; p.y += v.x / speed * delta }
++    assert(Math.abs(gap(start.position, p) - Math.abs(delta)) < 1e-13)
++  }
++  globalThis.__lineRun = (view, role, plan, sign, pitch, phase, offside) => {
++    const apply = use(view.tick, view.self.id, start)
++    if (!observe) return (apply ? updated : original)(view, role, plan, sign, pitch, phase, offside)
++    const prior = { ...phase, offset: phase.offset && { ...phase.offset } }
++    const result = pair(view, role, plan, sign, pitch, phase, offside, apply)
++    if (view.tick < ticks) observe(result, view, role, plan, sign, prior, pitch, offside)
++    return result.active.intent
++  }
++  const frames = [], digests = []
++  for (const sample of match(fixture, { seconds: ticks / hz })) {
++    interval?.(sample, state, globalThis.__lineLegs)
++    frames.push(sample.frame)
++    digests.push(hash(sample))
++    if (tail !== undefined && start && sample.frame.tick >= start.tick + tail) break
++  }
++  return { frames, digests, start, digest: hash(digests) }
++}
++export function parity(f, trial, corrected = true) {
++  let count = 0
++  const run = corrected ? unmodified : stock
++  for (const sample of run(f, { seconds: (trial.frames.length - 1) / hz }))
++    assert.equal(hash(sample), trial.digests[count++], 'unmodified playback at ' + sample.frame.tick)
++  assert.equal(count, trial.frames.length)
++}
+diff --git a/research/phase1/line/replay.sh b/research/phase1/line/replay.sh
+new file mode 100755
+index 0000000000000000000000000000000000000000..3410d53a1907ffe11353361542ed8eabae99fb34
+--- /dev/null
++++ b/research/phase1/line/replay.sh
+@@ -0,0 +1,80 @@
++#!/bin/bash
++# Pass the handoff directory. Each group releases the shared slot.
++set -euo pipefail
++lab=research/phase1/line
++if [[ ${1:-} != --batch ]]; then
++  cd "$(dirname "$0")/../../.."
++  exchange=$(cd "${1:?Supply the line handoff directory}" && pwd)
++  results=$(mktemp -d "$exchange/replay.XXXXXX")
++  groups=(checks geometry public dev control heldA heldB long supplement)
++  if [[ ${2:-} == --quick ]]; then groups=(checks geometry); fi
++  echo "Replay in $results"
++  for group in "${groups[@]}"; do
++    "$HOME/.local/bin/agent-process" run --name phase1-line --ttl 39 -- \
++      python3 "$exchange/../slot.py" /usr/bin/time -p /bin/bash "$lab/replay.sh" \
++      --batch "$group" "$results" "$exchange" 2> "$results/$group.time" || {
++        cat "$results/$group.time" >&2
++        exit 1
++      }
++    echo "$group passed"
++  done
++  echo "All requested results match the frozen files."
++  exit 0
++fi
++
++export UV_THREADPOOL_SIZE=1 CHECK_FIX=1
++group=$2
++out=$3
++exchange=$4
++test "$(git rev-parse HEAD)" = fa0d8af952a83b95c6d4e3617247448be6d6aa90
++node_cmd=(node --v8-pool-size=1)
++check_output() {
++  local name=$1
++  shift
++  "${node_cmd[@]}" "$@" > "$out/$name.json"
++  cmp "$exchange/frozen/$name.json" "$out/$name.json"
++}
++case "$group" in
++  checks)
++    git apply --check --reverse "$exchange/decision.patch"
++    modules=${LINE_NODE_MODULES:-"$(dirname "$(git rev-parse --git-common-dir)")/node_modules"}
++    if [[ -d node_modules/typescript ]]; then modules=node_modules; fi
++    "${node_cmd[@]}" "$modules/typescript/bin/tsc" --target ES2023 --module ESNext --moduleResolution Bundler \
++      --strict --allowImportingTsExtensions --erasableSyntaxOnly --skipLibCheck --noEmit --types node \
++      --typeRoots "$modules/@types" src/eleven/decisions.ts tests/eleven-shape.test.ts
++    "${node_cmd[@]}" --test --test-concurrency=1 --test-reporter=tap tests/eleven-shape.test.ts \
++      tests/eleven-outlets.test.ts tests/eleven-coaching.test.ts tests/eleven-restart.test.ts \
++      tests/eleven-feedback.test.ts tests/eleven-keeper.test.ts tests/offside.test.ts \
++      tests/small-team.test.ts tests/eleven.test.ts > "$out/tests.tap"
++    grep -E '^(ok |not ok |# (tests|pass|fail|skipped|cancelled|todo) )' "$out/tests.tap" > "$out/test-results.txt"
++    cmp "$exchange/frozen/test-results.txt" "$out/test-results.txt"
++    check_output edge "$lab/edge.mjs"
++    check_output history "$lab/history.mjs"
++    ;;
++  geometry)
++    check_output geometry "$lab/geometry.mjs"
++    check_output extended "$lab/geometry.mjs" --extended
++    check_output invert "$lab/geometry.mjs" --invert
++    rows=$(mktemp "$out/rational.XXXXXX")
++    trap 'rm -f "$rows"' EXIT
++    for variant in '' '--extended' '--invert'; do
++      "${node_cmd[@]}" "$lab/geometry.mjs" --fractions $variant >> "$rows"
++    done
++    python3 -B "$lab/check_fraction.py" < "$rows" > "$out/fractions.json"
++    cmp "$exchange/frozen/fractions.json" "$out/fractions.json"
++    ;;
++  public|dev|control|heldA|heldB)
++    check_output "live-$group" "$lab/live.mjs" "$group"
++    if [[ $group != control ]]; then check_output "nudge-$group" "$lab/nudge.mjs" "$group"; fi
++    ;;
++  long) check_output nudge-long "$lab/nudge.mjs" public --long ;;
++  supplement)
++    "${node_cmd[@]}" "$lab/summary.mjs" "$out" > "$out/aggregated.json"
++    cmp "$exchange/summary.json" "$out/aggregated.json"
++    "${node_cmd[@]}" "$lab/negative.mjs" > "$out/negative.json"
++    python3 -B "$lab/check_negative.py" < "$out/negative.json" > "$out/negative-signs.json"
++    for name in negative negative-signs; do
++      cmp "$exchange/supplement/$name.json" "$out/$name.json"
++    done ;;
++  *) exit 2 ;;
++esac
+diff --git a/research/phase1/line/summary.mjs b/research/phase1/line/summary.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..30ce3cf0348333bb17e64f2c0c398e5ca7b445dc
+--- /dev/null
++++ b/research/phase1/line/summary.mjs
+@@ -0,0 +1,56 @@
++// Read-only aggregation of the compact live and perturbation receipts.
++import { readFileSync } from 'node:fs'
++import assert from 'node:assert/strict'
++const dir = process.argv[2]
++const read = name => JSON.parse(readFileSync(dir + '/' + name + '.json', 'utf8'))
++const sum = records => {
++  const counts = {}
++  for (const record of records) for (const [key, n] of Object.entries(record))
++    counts[key] = (counts[key] ?? 0) + n
++  return counts
++}
++function summarize(rows) {
++  const n = sum(rows.map(r => r.n))
++  const sizes = sum(rows.map(r => r.requestsByTicks))
++  const spells = Object.values(sizes).reduce((a, b) => a + b, 0)
++  const largest = rows.map(r => r.samples.largest).filter(Boolean).sort((a, b) => b.metres - a.metres)[0]
++  assert.equal(n.requests, n.motionPairs)
++  assert.equal(n.requests, Object.entries(sizes).reduce((s, [len, count]) => s + Number(len) * count, 0))
++  assert.equal(n.otherChanges + n.wrongFix, 0)
++  return { n, spells, countsByTicks: sizes, duties: sum(rows.map(r => r.duties)),
++    meanSpellMs: spells ? 50 * n.requests / spells : null, requestRate: n.requests / n.support,
++    largest: largest && { metres: largest.metres, deltaVelocity: largest.velocity, seed: largest.seed,
++      mode: largest.mode, tick: largest.tick, id: largest.id } }
++}
++const result = {}
++for (const [label, names] of Object.entries({ public: ['public'], dev: ['dev'], control: ['control'], held: ['heldA', 'heldB'] })) {
++  const rows = names.flatMap(n => read('live-' + n).rows)
++  const original = rows.filter(r => !r.corrected)
++  const corrected = rows.filter(r => r.corrected)
++  const byMode = {}
++  for (const mode of new Set(original.map(r => r.mode))) {
++    const summary = summarize(original.filter(r => r.mode === mode))
++    const { support, false: spurious, requests, genuine, targetCm, motionCm, zeroMotion } = summary.n
++    byMode[mode] = { support, spurious, requests, genuine, targetCm, motionCm, zeroMotion }
++  }
++  result[label] = { byMode }
++  if (label === 'control') continue
++  const data = result[label]
++  data.original = summarize(original)
++  data.corrected = summarize(corrected)
++  const base = original.filter(r => r.mode === 'base').flatMap(r => r.fixtures)
++  const profile = original.filter(r => r.mode === 'profile').flatMap(r => r.fixtures)
++  data.profileChanged = profile.filter(p => !base.some(b => b.seed === p.seed && b.digest === p.digest)).map(p => p.seed)
++  const nudges = names.flatMap(n => read('nudge-' + n).counts)
++  data.nudges = {}
++  for (const corrected of [false, true]) for (const small of [false, true]) {
++    const set = nudges.filter(c => c.corrected === corrected && (Math.abs(c.delta) < .001) === small)
++    const counts = sum(set.map(({ n, incomplete, firstRounding, otherFirst, none, changedAction }) =>
++      ({ n, incomplete, firstRounding, otherFirst, none, changedAction })))
++    assert.equal(counts.n, counts.incomplete + counts.firstRounding + counts.otherFirst + counts.none)
++    data.nudges[(corrected ? 'fixed' : 'original') + (small ? 'Small' : 'Large')] =
++      { ...counts, maxGap: Math.max(...set.map(c => c.max)) }
++  }
++}
++result.long = read('nudge-long').counts
++console.log(JSON.stringify(result, null, 2))

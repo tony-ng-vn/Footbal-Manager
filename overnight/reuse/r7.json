@@ -1,0 +1,65 @@
+{
+  "version": "4.2.0",
+  "motors": 27,
+  "hz": 500,
+  "onsetS": 0.516,
+  "grip": 0.85,
+  "quiet": {
+    "state": "stable",
+    "requestedLeg": "None",
+    "lowM": 0.969496,
+    "peakTiltDeg": 0.130082,
+    "rmsNm": 3.097055,
+    "bothBelow20Nms": 0,
+    "slipMm": 0.064559
+  },
+  "exactReset": true,
+  "gain": 2,
+  "loss": 0,
+  "tests": [
+    {
+      "lateralNs": -29.5,
+      "forwardNs": 0,
+      "fixed": {
+        "state": "fell",
+        "requestedLeg": "None",
+        "lowM": 0.114561,
+        "peakTiltDeg": 91.149244,
+        "rmsNm": 15.918825,
+        "bothBelow20Nms": 0,
+        "slipMm": 6.990343
+      },
+      "step": {
+        "state": "stable",
+        "requestedLeg": "Right",
+        "lowM": 0.929737,
+        "peakTiltDeg": 10.014264,
+        "rmsNm": 14.064741,
+        "bothBelow20Nms": 2,
+        "slipMm": 64.54158
+      }
+    },
+    {
+      "lateralNs": 29.5,
+      "forwardNs": 0,
+      "fixed": {
+        "state": "fell",
+        "requestedLeg": "None",
+        "lowM": 0.114561,
+        "peakTiltDeg": 91.149244,
+        "rmsNm": 15.918825,
+        "bothBelow20Nms": 0,
+        "slipMm": 6.990343
+      },
+      "step": {
+        "state": "stable",
+        "requestedLeg": "Left",
+        "lowM": 0.929737,
+        "peakTiltDeg": 10.014264,
+        "rmsNm": 14.064741,
+        "bothBelow20Nms": 2,
+        "slipMm": 64.54158
+      }
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+diff --git a/src/eleven/decisions.ts b/src/eleven/decisions.ts
+index bc83d00..82b4ba2 100644
+--- a/src/eleven/decisions.ts
++++ b/src/eleven/decisions.ts
+@@ -227,7 +227,7 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
+ // unseen play with the current image. Let the previous judgment fade instead.
+ type Phase = {
+   tick: number, confidence: number, attacking: boolean, release: number, marking?: string, glance?: number,
+-  offer?: ReturnType<typeof opening>, offset?: Point
++  offer?: ReturnType<typeof opening>, offset?: Point, run?: { target: Point, until: number }
+ }
+ 
+ // An opponent just passed by a fast ball may be closest to it and
+@@ -260,6 +260,7 @@ function nextTouch(view: Belief, pitch: Ground) {
+ }
+ 
+ function readControl(state: Phase, view: Belief, ally: number, enemy: number, pitch: Ground) {
++  let evidence = 0
+   if (view.restart) {
+     state.confidence = view.restart.team === view.self.team ? 1 : -1
+   } else {
+@@ -272,7 +273,7 @@ function readControl(state: Phase, view: Belief, ally: number, enemy: number, pi
+     const ball = view.ball!
+     const moving = clamp(2 * Math.hypot(ball.vx, ball.vy) / running.speed - 1, 0, 1)
+     const estimate = moving ? near + moving * (nextTouch(view, pitch) - near) : near
+-    const evidence = estimate / (1 + 3 * ball.age)
++    evidence = estimate / (1 + 3 * ball.age)
+     const gap = Math.max(0, view.tick - state.tick - 1) / TICK_HZ
+     if (gap) state.confidence /= 1 + gap / .5
+     // Allow roughly one step to recognise a change of possession. Close
+@@ -281,7 +282,7 @@ function readControl(state: Phase, view: Belief, ally: number, enemy: number, pi
+   }
+   state.tick = view.tick
+   if (Math.abs(state.confidence) > .12) state.attacking = state.confidence > 0
+-  return .5 + .5 * state.confidence
++  return { weight: .5 + .5 * state.confidence, evidence }
+ }
+ 
+ // A short shuffle can stay square to the ball. Over several strides open
+@@ -422,9 +423,10 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+   if (phase.tick !== view.tick - 1 || restart) {
+     phase.offer = undefined
+     phase.offset = undefined
++    phase.run = undefined
+   }
+   phase.marking = undefined
+-  const weight = readControl(phase, view, ally, enemy, pitch)
++  const { weight, evidence } = readControl(phase, view, ally, enemy, pitch)
+   const attacking = phase.attacking
+   const kickoff = restart?.kind === 'kickoff'
+   const anchor = (axis: 0 | 1, slot = role) => kickoff ? slot.home[axis]
+@@ -439,6 +441,7 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+   // A positional instruction defines an area. Aim at the near edge, not
+   // the centre on every tick. A marked player needs closer attention.
+   let tolerance = restart ? 0 : 2
++  let line: number | undefined
+   let action: Intent['action'] = attacking ? 'support' : 'cover'
+   let reason = attacking ? 'Offer a passing angle from my role.' : 'Stay goal-side and screen the central lane.'
+   if (role.duty === 'invert' && !kickoff) {
+@@ -471,7 +474,7 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     // Wait a stride onside while a teammate is preparing the pass.
+     // Once the ball is away, let the usual pursuit and runs take over.
+     const travelling = sign * ball.vx > 3 && ally > 2
+-    const line = offside && !travelling ? readLine(view, sign) : undefined
++    line = offside && !travelling ? readLine(view, sign) : undefined
+     // If space ahead of the block is short, fit the forward part of
+     // the formation into it. Clamping everyone separately puts a deeper
+     // outlet level with the last runner. Keep the coach's drop in metres.
+@@ -541,6 +544,24 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+   }
+   target.x = clamp(target.x, -half + 1, half - 1)
+   target.y = clamp(target.y, -side + 1, side - 1)
++  const run = phase.run
++  phase.run = undefined
++  const speed = Math.hypot(self.vx, self.vy)
++  if (action === 'support' && !restart && ball.age <= .45 && evidence > -.5) {
++    const ahead = (p: Point) => ((p.x - self.x) * self.vx + (p.y - self.y) * self.vy) / (speed || 1)
++    if (speed >= 3 && ahead(target) >= .4 * speed) {
++      const seconds = Math.min(.8, arrival(self, target, 0))
++      phase.run = { target: { ...target }, until: view.tick + seconds * TICK_HZ }
++    } else if (run && ((speed >= 3 && view.tick < run.until && ahead(run.target) > .7) ||
++        (view.tick < run.until + approachTime * TICK_HZ && distance(self, run.target) < 1 &&
++          ahead(target) <= 0)) &&
++        (line === undefined || sign * run.target.x <= line - 1) &&
++        !others.some(p => Math.min(distance(p, self), distance(p, run.target)) + 2 * p.age < 2)) {
++      phase.run = run
++      Object.assign(target, run.target)
++      reason = 'Finish my run into the passing lane.'
++    }
++  }
+   const facing = runFacing(self, ball, target)
+   return { action, target, facing, swing: 0, reason }
+ }

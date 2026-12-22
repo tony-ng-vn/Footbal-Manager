@@ -1,0 +1,22 @@
+{
+  "round": 8,
+  "hypothesis": "An offline build could silently lose the measured instant on a direct seek or after a case switch.",
+  "change": "Load the packaged bytes with the source controls. Exercise reopens, shot clock, scrubber, inspector and deliberately corrupt two observer inputs in isolated negative tests.",
+  "command": "checks/pack1.log, controls1.json, checks/regress.log, checks/preflight.log",
+  "inputs": "Paired archived gait, recorded motion, support readings, three deliveries on two sides, 330 film frames and 32 playback cases",
+  "outcome": {
+    "bytes": 1343086,
+    "draws": 905,
+    "recordedCases": 6,
+    "clockedFrames": 330,
+    "seekFrames": 330,
+    "reopens": 6,
+    "testsPassed": 45,
+    "tsc": true,
+    "corruptionsDetected": 2,
+    "identicalBuilds": 2
+  },
+  "feedback": "The real mesh checks reject a 1 mm point error and a 1 cm ruler shift. The intended event remains -2.4863 mm and the wide miss +824.5129 mm for both poses. This check did not render pixels.",
+  "decision": "Proceed only on the guarded Metal route, using this exact HTML and time map.",
+  "next": "Compare browser vertices with the headless witness faces, verify file-origin reload and capture the film at its explicit source instants."
+}

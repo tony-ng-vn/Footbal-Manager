@@ -1,0 +1,659 @@
+{
+  "scope": "headless laboratory only",
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "tree": "6cef705e027b27eab79203602bf224c6e27845b3",
+  "worktree": "$EXPERIMENT_CHECKOUT",
+  "decision": "replication only",
+  "advantage": "All four paired gains came after refusal of the fixed request.",
+  "blocker": "Missed second contacts, severe exit braking and visual contact error.",
+  "next": "Use 9868816 and the shallow and historical failures in the shared interval solver. Compare against a gait-matched clock on new draws.",
+  "frozenAt": "2026-12-22T08:09:45.058016+00:00",
+  "freezeSha256": "c264f6b80e67aab5602c48c0b8ae60aea302d3946694aa83a3239345654cb93c",
+  "primary": {
+    "private": 13,
+    "fixed": 9,
+    "draws": 64,
+    "gains": 4,
+    "losses": 0
+  },
+  "counts": {
+    "n": 2528,
+    "clean": 2272,
+    "invalid": 242,
+    "stops": 14,
+    "noConclusion": 795,
+    "noContactClean": 539,
+    "overlap": 0,
+    "rejected": 0,
+    "causes": {
+      "ball and limb bounds": 74,
+      "missed residual entry": 168,
+      "limb envelope": 14
+    },
+    "nominal": 2337,
+    "sub": 177,
+    "risk": 82,
+    "deep": 64,
+    "raw": 2492,
+    "cleanHits": 1964,
+    "over2": 78,
+    "zero": 100,
+    "rawRepeat": 111,
+    "cleanRepeat": 20,
+    "rapid": 230,
+    "cleanRapid": 114,
+    "cleanExchange": 211,
+    "through": 1439,
+    "missing": 0,
+    "long": 1015,
+    "unsupported": 525,
+    "unknownLong": 128,
+    "credited": 1134,
+    "warned": 1132,
+    "brake": {
+      "n": 1132,
+      "min": 133.62661447467445,
+      "median": 161.8965483745768,
+      "max": 194.3694917344807
+    },
+    "material": {
+      "n": 1134,
+      "min": 0.0005185333669589582,
+      "median": 0.13876373558730437,
+      "max": 4.94769540226652
+    },
+    "longDrift": {
+      "n": 1116,
+      "min": 0.10810497249317055,
+      "median": 1.6087003692254642,
+      "max": 41.35508651009224
+    },
+    "marker": {
+      "n": 1134,
+      "min": 0.006387451992431336,
+      "median": 0.025755620082544232,
+      "max": 0.21262422229070355
+    },
+    "near": {
+      "n": 1134,
+      "min": 0.030888694858088928,
+      "median": 0.5876931458831599,
+      "max": 20.773383697137557
+    },
+    "toe": {
+      "n": 1134,
+      "min": 5.638306953512195,
+      "median": 25.143717905876507,
+      "max": 28.490609670715976
+    },
+    "heel": {
+      "n": 1134,
+      "min": 27.727719327445687,
+      "median": 112.31236207539813,
+      "max": 123.3318621615373
+    },
+    "launches": 2124,
+    "go": 2258,
+    "attempts": 4544,
+    "miss": 305,
+    "statuses": {
+      "launch": 2124,
+      "decline": 2284,
+      "refused": 134,
+      "stopped": 2
+    },
+    "later": 23,
+    "playerIntervals": 1086822,
+    "activeFixedTrials": 320
+  },
+  "blocks": {
+    "validation": {
+      "range": [
+        9868500,
+        9868531
+      ],
+      "draws": 32,
+      "conditions": 1024,
+      "rawImpulses": 1066,
+      "invalid": 94,
+      "stops": 6,
+      "rowsHash": "740bfd083d1216d4595e358e8143ca7ffd74d7c8839b50d19d6c304ba5015116",
+      "gapHash": "5df21dbb7949609bd49bfae32586b72cedd701f81c5bda19909ec324e04cf397",
+      "choice": {
+        "bothValid": 54,
+        "shared": 36,
+        "gains": 6,
+        "losses": 0,
+        "heldA": 64,
+        "heldAll": 64,
+        "heldLaunch": 64,
+        "intervenedLaunch": 8,
+        "interventions": 8,
+        "Bgain": 8,
+        "Bloss": 0,
+        "gate": true
+      },
+      "paired": {
+        "main": {
+          "n": 32,
+          "current": 11,
+          "base": 8,
+          "gains": [
+            9868500,
+            9868508,
+            9868524
+          ],
+          "losses": [],
+          "net": 3
+        },
+        "valid": {
+          "n": 27,
+          "current": 10,
+          "base": 8,
+          "gains": [
+            9868500,
+            9868524
+          ],
+          "losses": [],
+          "net": 2
+        },
+        "sharedOpportunity": {
+          "n": 18,
+          "current": 10,
+          "base": 8,
+          "gains": [
+            9868500,
+            9868524
+          ],
+          "losses": [],
+          "net": 2
+        },
+        "bothReach": {
+          "n": 14,
+          "current": 8,
+          "base": 8,
+          "gains": [],
+          "losses": [],
+          "net": 0
+        },
+        "bothLaunched": {
+          "n": 27,
+          "current": 8,
+          "base": 8,
+          "gains": [],
+          "losses": [],
+          "net": 0
+        },
+        "bothLaunchedAndOpportunity": {
+          "n": 16,
+          "current": 8,
+          "base": 8,
+          "gains": [],
+          "losses": [],
+          "net": 0
+        },
+        "longer": {
+          "n": 32,
+          "current": 6,
+          "base": 4,
+          "gains": [
+            9868500,
+            9868508,
+            9868524
+          ],
+          "losses": [
+            9868515
+          ],
+          "net": 2
+        },
+        "beforeVeto": {
+          "n": 32,
+          "current": 11,
+          "base": 8,
+          "gains": [
+            9868500,
+            9868508,
+            9868524
+          ],
+          "losses": [],
+          "net": 3
+        },
+        "contact": {
+          "n": 32,
+          "current": 22,
+          "base": 17,
+          "gains": [
+            9868500,
+            9868508,
+            9868513,
+            9868514,
+            9868518,
+            9868524,
+            9868527
+          ],
+          "losses": [
+            9868501,
+            9868512
+          ],
+          "net": 5
+        },
+        "supported": {
+          "n": 32,
+          "current": 19,
+          "base": 15,
+          "gains": [
+            9868500,
+            9868508,
+            9868514,
+            9868524,
+            9868527
+          ],
+          "losses": [
+            9868512
+          ],
+          "net": 4
+        },
+        "unopposed": {
+          "n": 32,
+          "current": 27,
+          "base": 21,
+          "gains": [
+            9868500,
+            9868508,
+            9868514,
+            9868516,
+            9868519,
+            9868524,
+            9868527
+          ],
+          "losses": [
+            9868512
+          ],
+          "net": 6
+        },
+        "passive": {
+          "n": 32,
+          "current": 19,
+          "base": 15,
+          "gains": [
+            9868500,
+            9868508,
+            9868514,
+            9868524,
+            9868527
+          ],
+          "losses": [
+            9868512
+          ],
+          "net": 4
+        },
+        "BfirstVsStride": {
+          "n": 25,
+          "current": 3,
+          "base": 0,
+          "gains": [
+            9868503,
+            9868504,
+            9868531
+          ],
+          "losses": [],
+          "net": 3
+        },
+        "BfirstVsLate": {
+          "n": 25,
+          "current": 3,
+          "base": 0,
+          "gains": [
+            9868503,
+            9868504,
+            9868531
+          ],
+          "losses": [],
+          "net": 3
+        }
+      }
+    },
+    "broad": {
+      "range": [
+        9868800,
+        9868831
+      ],
+      "draws": 32,
+      "conditions": 1024,
+      "rawImpulses": 813,
+      "invalid": 78,
+      "stops": 8,
+      "rowsHash": "049c4275056dc3b902d07c19fe39e7cc1c125676d707fd036f9052b8d64a87ef",
+      "gapHash": "d7e61f6b168cee0e67ca2bf5ae2457e7c027bf8a43c2622c9efc4db8652e33c2",
+      "choice": {
+        "bothValid": 57,
+        "shared": 18,
+        "gains": 2,
+        "losses": 0,
+        "heldA": 64,
+        "heldAll": 64,
+        "heldLaunch": 40,
+        "intervenedLaunch": 0,
+        "interventions": 6,
+        "Bgain": 2,
+        "Bloss": 0,
+        "gate": true
+      },
+      "paired": {
+        "main": {
+          "n": 32,
+          "current": 2,
+          "base": 1,
+          "gains": [
+            9868818
+          ],
+          "losses": [],
+          "net": 1
+        },
+        "valid": {
+          "n": 28,
+          "current": 2,
+          "base": 1,
+          "gains": [
+            9868818
+          ],
+          "losses": [],
+          "net": 1
+        },
+        "sharedOpportunity": {
+          "n": 9,
+          "current": 2,
+          "base": 1,
+          "gains": [
+            9868818
+          ],
+          "losses": [],
+          "net": 1
+        },
+        "bothReach": {
+          "n": 2,
+          "current": 1,
+          "base": 1,
+          "gains": [],
+          "losses": [],
+          "net": 0
+        },
+        "bothLaunched": {
+          "n": 16,
+          "current": 1,
+          "base": 1,
+          "gains": [],
+          "losses": [],
+          "net": 0
+        },
+        "bothLaunchedAndOpportunity": {
+          "n": 2,
+          "current": 1,
+          "base": 1,
+          "gains": [],
+          "losses": [],
+          "net": 0
+        },
+        "longer": {
+          "n": 32,
+          "current": 1,
+          "base": 1,
+          "gains": [],
+          "losses": [],
+          "net": 0
+        },
+        "beforeVeto": {
+          "n": 32,
+          "current": 2,
+          "base": 1,
+          "gains": [
+            9868818
+          ],
+          "losses": [],
+          "net": 1
+        },
+        "contact": {
+          "n": 32,
+          "current": 18,
+          "base": 11,
+          "gains": [
+            9868803,
+            9868815,
+            9868818,
+            9868822,
+            9868823,
+            9868824,
+            9868827,
+            9868830
+          ],
+          "losses": [
+            9868826
+          ],
+          "net": 7
+        },
+        "supported": {
+          "n": 32,
+          "current": 9,
+          "base": 5,
+          "gains": [
+            9868812,
+            9868814,
+            9868818,
+            9868822,
+            9868827
+          ],
+          "losses": [
+            9868826
+          ],
+          "net": 4
+        },
+        "unopposed": {
+          "n": 32,
+          "current": 11,
+          "base": 6,
+          "gains": [
+            9868812,
+            9868814,
+            9868818,
+            9868822,
+            9868827
+          ],
+          "losses": [],
+          "net": 5
+        },
+        "passive": {
+          "n": 32,
+          "current": 9,
+          "base": 5,
+          "gains": [
+            9868812,
+            9868814,
+            9868818,
+            9868822,
+            9868827
+          ],
+          "losses": [
+            9868826
+          ],
+          "net": 4
+        },
+        "BfirstVsStride": {
+          "n": 29,
+          "current": 4,
+          "base": 3,
+          "gains": [
+            9868802
+          ],
+          "losses": [],
+          "net": 1
+        },
+        "BfirstVsLate": {
+          "n": 28,
+          "current": 3,
+          "base": 3,
+          "gains": [],
+          "losses": [],
+          "net": 0
+        }
+      }
+    },
+    "return": {
+      "range": [
+        9868600,
+        9868615
+      ],
+      "draws": 16,
+      "conditions": 320,
+      "rawImpulses": 446,
+      "invalid": 70,
+      "stops": 0,
+      "rowsHash": "2807e48b61562ed1006a1cf308bb81cd23b0c599874ef1f5a02ac1cb89314957",
+      "gapHash": "1f96c18968d42c44f8589c1da2ce7146951fc1339f527bc327f5e0eaa4947033",
+      "choice": {
+        "changed": {
+          "sides": 12,
+          "pairs": 6
+        },
+        "responds": {
+          "sides": 3,
+          "pairs": 1
+        },
+        "both": {
+          "sides": 3,
+          "pairs": 1
+        },
+        "long": {
+          "sides": 2,
+          "pairs": 1
+        }
+      }
+    },
+    "open": {
+      "range": [
+        9868700,
+        9868715
+      ],
+      "draws": 16,
+      "conditions": 160,
+      "rawImpulses": 167,
+      "invalid": 0,
+      "stops": 0,
+      "rowsHash": "24d23b24ddf95d5652100f67a855506a88cf07b9a13389e4fcf1b5f4e6d9fcaf",
+      "gapHash": "289b3450c38d6b5c7db9cd7f412151d1fadb6eb2b6f6df04902f2e67ae261cde",
+      "choice": {
+        "early": {
+          "sides": 32,
+          "pairs": 16
+        },
+        "causal": {
+          "sides": 7,
+          "pairs": 3
+        },
+        "credit": {
+          "sides": 7,
+          "pairs": 3
+        },
+        "long": {
+          "sides": 7,
+          "pairs": 3
+        }
+      }
+    }
+  },
+  "geometry": {
+    "vertices": [
+      962,
+      962
+    ],
+    "bound": [
+      0.12559937531689233,
+      0.12559937531689233
+    ],
+    "successes": 44,
+    "tested": 21208,
+    "refined": 0,
+    "unresolved": 0,
+    "opponentBoundMm": [
+      141.40786250065486,
+      1192.1129455541359
+    ],
+    "skinMm": [
+      -6.813432480311354,
+      16.27721890077856
+    ],
+    "skinWithin2": 4,
+    "above": 32,
+    "below": 8,
+    "proxyRangeMm": [
+      -0.0083425636670173,
+      -3.532102307163276e-05
+    ],
+    "refMarkerMm": [
+      0.017124379359347065,
+      3.0448625010846073
+    ]
+  },
+  "archives": {
+    "frames": 13763,
+    "private camera frames": 4050,
+    "private go": 63,
+    "recordings": 58,
+    "splits": 105,
+    "supported events": 28,
+    "verified delivered sightings": 3329,
+    "verified landmark minima": 97972
+  },
+  "poseChecks": {
+    "n": 58,
+    "stamps": 325,
+    "impacts": 105,
+    "skips": 39,
+    "samples": 1
+  },
+  "patches": {
+    "encounter.patch": {
+      "sha256": "357bec288d28b65dfb182bb9627c88d5f65ba22cf145baa1908faffcddc92750",
+      "files": 51,
+      "bytes": 250792
+    },
+    "encounter-increment.patch": {
+      "sha256": "b059f8bdb6217241766073ed432c9ebe0e73bbc2ef2f57a0d2e439d9ac35468c",
+      "files": 35,
+      "bytes": 141068
+    }
+  },
+  "tests": {
+    "targeted": 76,
+    "controllerTypes": true,
+    "rendered": false,
+    "match": false,
+    "freshRecomputed": true,
+    "repeatPerPass": 320,
+    "identityPerPass": 320,
+    "orderPerPass": 320
+  },
+  "evidence": {
+    "results": "MEASUREMENTS.md",
+    "source": "REPRODUCE.md",
+    "traces": "REPLAY.md",
+    "viewer": "VIEWER.md",
+    "failures": "failures.csv",
+    "firstStep": "solver-witness.json",
+    "credits": "differences.csv",
+    "historical": "historical.json",
+    "feedback": "feedback.json"
+  },
+  "budget": {
+    "start": "2026-12-22T07:19:26+00:00",
+    "checkpoint": "2026-12-22T08:33:31.373777+00:00",
+    "elapsedSeconds": 4445.374,
+    "maxWallSeconds": 6000,
+    "throughLoggedJobs": 136,
+    "rawPayloadCpu": 126.477691,
+    "charge": 132.652392,
+    "cpuLimit": 155,
+    "longestJobWall": 9.672752,
+    "longestJobCpu": 9.681397,
+    "note": "Checkpoint before this receipt writer finishes. The append-only compute.jsonl includes the final job too."
+  }
+}

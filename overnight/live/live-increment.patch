@@ -1,0 +1,2505 @@
+diff --git a/research/phase1/duel/surface.mjs b/research/phase1/duel/surface.mjs
+index ec5c9df4b39d961e4cda7640f1f75e7a5cf375f7..457c9c3bdcbf5e734bd07b8d45d0bbf70e27b747 100644
+--- a/research/phase1/duel/surface.mjs
++++ b/research/phase1/duel/surface.mjs
+@@ -9,7 +9,10 @@ import { cast, point } from './pose.mjs'
+ import { movements } from './archive.mjs'
+ 
+ export function auditCast() {
+-  const bytes = movements()
++  return inspectionCast(movements())
++}
++
++export function inspectionCast(bytes) {
+   return cast(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),look=>{
+     const model = modelForAudit()
+     if (look.hair!=='Crop') model.mesh.geometry = geometry(look.hair)
+diff --git a/research/phase1/encounter/starts.mjs b/research/phase1/encounter/starts.mjs
+index 25d74d9806f9deaf35b64adbf943c1f813264814..cdbd384a160734e81c85bf8c1a6f7f09911710dd 100644
+--- a/research/phase1/encounter/starts.mjs
++++ b/research/phase1/encounter/starts.mjs
+@@ -8,7 +8,7 @@ export const blocks = {
+   open:[9868700,16], broad:[9868800,32],
+ }
+ 
+-function draw(group, seed) {
++export function draw(group, seed) {
+   const r = rng(seed)
+   const wider = group === 'broad' || group === 'stress'
+   const vary = (mean, half, broad = half) => mean+(2*r()-1)*(wider ? broad : half)
+diff --git a/research/phase1/live/README.md b/research/phase1/live/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..adccdc526f16786172fa83724045e38dc1cdb328
+--- /dev/null
++++ b/research/phase1/live/README.md
+@@ -0,0 +1,102 @@
++# Play the duel
++
++This is one two-player experiment on the reviewed fa0d8af game.
++The HTML file contains the two actors, the motion asset, the pass generator and the frozen command-line physics.
++It runs offline from disk and opens paused at the original interception.
++There is no server, outcome lookup, scoring control, full match or second collision algorithm.
++
++## Try one change
++
++Choose Replay to see the original release from zero.
++On 9868503 Right, red starts a left-foot swing 50 ms before blue starts the right-foot swing.
++Red deflects the ball with the toe at 0.691476104 s.
++Select Try a half-cycle shift and Run duel.
++Red now judges it too late to swing and blue reaches the unchanged pass at 0.777785084 s.
++A change of +3.7 cm from the original gives a different result again, with red there 2.660 ms earlier than before.
++
++The settings belong to the next release.
++Changing a slider cannot move anyone in the current view.
++The text under the pitch records the displayed settings.
++Original and Your run share a clock up to the shorter run's limit.
++The reference always uses the selected pass and mirror with red active at the original position and phase.
++Reset restores that original and Restore run recovers the last comparison without recalculating it.
++Pause before editing again.
++Jump to a touch or closest approach, step by a 120 Hz frame with the arrows, or use the slider and playback speed for an approximate time.
++The exact cue stays between samples where applicable.
++
++Keep stride removes the swing request but red's moving boot can still hit the ball.
++Through the gap shows a pass that neither runner touches.
++Two swings shows a real miss by red.
++Split second reproduces an invalid second crossing.
++There is no award for possession.
++
++## Build from the repository root
++
++Use Node 26 with the existing project dependencies.
++Use an empty output directory.
++No archive files are needed to build or use the page.
++On the shared Mac, set P to the supplied exchange directory and use its one-slot limiter for each command.
++The example assumes dependencies are already visible to the checkout.
++The separate handoff describes the temporary read-only dependency link used for these runs.
++
++```bash
++F=research/phase1/live
++export E="$P/encounter"
++OUT=$(mktemp -d)
++run_duel_check() {
++  "$HOME/.local/bin/agent-process" run --name phase1-live-check --ttl 42 -- \
++    python3 -B "$P/slot.py" node --single-threaded "$@"
++}
++run_duel_check "$F/pack.mjs" "$OUT/Play the duel.html"
++run_duel_check --test --test-isolation=none --test-concurrency=1 "$F/live.test.mjs" "$F/session.test.mjs"
++run_duel_check "$F/bundle-check.mjs" "$OUT"
++run_duel_check "$F/bundle-check.mjs" "$OUT" --extra
++run_duel_check "$F/proof.mjs" "$OUT"
++run_duel_check "$F/readback.mjs" "$OUT"
++run_duel_check "$F/stress.mjs"
++```
++
++The bundle check compares full raw captures from the CLI, live source and optimized browser engine.
++The extra set uses four previously withheld starts with both legs and an off-grid perturbation.
++The proof includes motion and observation digests, unrounded contacts and a gzip JSON Lines chronology.
++Readback also replays seven starts with one runner at a time.
++Optional camera sampling uses `geometry.mjs --full`.
++With the signed encounter export present at E, `reference.mjs "$OUT" controls` checks the 58 archived physical records and per-run measures.
++The comparative group labels require paired trials and are excluded.
++Use a fresh destination for every run that creates files.
++
++The hardware smoke is a separate check for an explicitly admitted Apple Metal session with an existing Chrome executable.
++Use the same limiter, set GAME_CHROMIUM and LAB_CPU_SECONDS, and pass the HTML path, proof.json path and an empty evidence directory to hardware-check.mjs.
++It uses a temporary profile, caps the process tree and refuses software rendering.
++It never connects to a signed-in browser.
++The player page retains the simulation and measurements if hardware WebGL 2 is unavailable.
++
++## Scope and evidence
++
++The editable values are a displacement of red along the pitch x axis in mm, the initial red gait shift in cycles and the request mode.
++The chosen leg mirrors the opening.
++Observation delivery and decisions use the original private 20 Hz path.
++Both straight runs and their two moving boots feed the original 120 Hz contact and independent ball step.
++The screen and 16-piece audit are unchanged.
++A fault removes later contacts, labels, nearest-foot claims and unsupported motion.
++The last safe clock value is the previous complete sample or a later valid fractional impact.
++If needed, the original reader uses one more endpoint only to interpolate to that impact.
++The returned copy from `window.duelEvidence()` omits that endpoint.
++Missing evidence rejects the release without replacing the last pair.
++
++Only the original generator export and the viewer's byte input are exposed for reuse.
++The Node CLI keeps the old no-argument audit function.
++The packer substitutes the hash-checked motion bytes and the assertion subset required by the CLI verifier.
++It checks the import graph, embedded asset count and absence of external dependencies.
++The page draws the existing footballer without moving the visible boot to a collision centre.
++The solver tests spheres centred on the toe and heel markers.
++The inspection reports shoe gaps and observable plant drift independently.
++The yellow line is a projection of the recent ball path.
++Panel rotation is a visual estimate from spin.
++A short test cannot establish balance, possession or subsequent match behaviour.
++
++The procedural mesh and motion terms are documented in [the body lab](../../../docs/body-lab.md) and [the motion source notes](../../mocap/locomotion.md).
++The data used in this project was obtained from mocap.cs.cmu.edu.
++The database was created with funding from NSF EIA-0196217.
++Direct resale of motion data, including conversions, is prohibited.
++The generated page carries the Three.js and meshoptimizer notices.
+diff --git a/research/phase1/live/angle.mjs b/research/phase1/live/angle.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..baaa0cd53834282e27c2d51a4274dd09a2043c93
+--- /dev/null
++++ b/research/phase1/live/angle.mjs
+@@ -0,0 +1,14 @@
++import { angles } from '../duel/camera.mjs'
++
++// Keep the same image-plane fit and pitch coordinates for both views. Add the
++// opposite sideline to this page's camera registry only. Use the original roots,
++// before the slider displacement, so switching runs never flips the lens.
++export function angle(c,view) {
++  const [a,b]=c.frames[0].poses
++  const lead=b.x-a.x-c.input.mm/1000
++  if (lead*(b.y-a.y)>=0) return view
++  const mirror='opposite-'+view
++  const [yaw,rise]=angles[view]
++  angles[mirror]??=[180-yaw,rise]
++  return mirror
++}
+diff --git a/research/phase1/live/app.mjs b/research/phase1/live/app.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c7bbef7f3cb9190d58f6dee80efd4c911b6ae556
+--- /dev/null
++++ b/research/phase1/live/app.mjs
+@@ -0,0 +1,292 @@
++import { screen } from '../duel/screen.mjs'
++import { inspectionCast } from '../duel/surface.mjs'
++import { actionBytes } from './bridge.mjs'
++import { angle } from './angle.mjs'
++import { openings } from './lab.mjs'
++import { session, moment, adjacent, unchanged } from './session.mjs'
++import { outcome, tab, comparison, cues, readings, details, shoe, configText } from './readings.mjs'
++import { A } from '../encounter/design.mjs'
++import { observed } from './guard.mjs'
++
++const el=id=>document.getElementById(id)
++const text=(id,value)=>{ el(id).textContent=value }
++const on=id=>el(id).getAttribute('aria-pressed')==='true'
++const press=(id,value)=>el(id).setAttribute('aria-pressed',String(value))
++const lab=el('lab')
++const mark=performance.now()
++function fill(node) {
++  const range=Number(node.max)-Number(node.min)
++  node.style.setProperty('--fill',range?(node.value-node.min)*100/range+'%':'0%')
++}
++
++async function start() {
++  const rig=inspectionCast(actionBytes)
++  const model=session(c=>readings(c,rig))
++  const current=()=>model.showing.clip
++  let draw,clock=moment(current()),playing=false,request,origin,started,lastDraw=-Infinity
++  const overlays=[el('marks')]
++  const canvas=el('pitch')
++  const fallback=()=>{
++    draw=null
++    el('status').hidden=false
++    el('status').setAttribute('role','alert')
++    text('status','3D is unavailable. Use hardware WebGL 2 for the players. The simulation, clock and measurements still work offline.')
++    for (const id of ['high','debug']) el(id).disabled=true
++    el('marks').replaceChildren()
++  }
++  try {
++    draw=await screen(canvas,actionBytes.buffer)
++    el('status').hidden=true
++  } catch { fallback() }
++  canvas.addEventListener('webglcontextlost',()=>{ pause(); fallback() })
++
++  for(const [seed,title] of openings) el('opening').add(new Option(title+' / '+seed,String(seed)))
++
++  function editStatus() {
++    const valid=el('cm').validity.valid && el('percent').validity.valid
++    const pending=model.dirty || !valid
++    const canRestore=pending || (!!model.trial && model.showing!==model.trial)
++    const atOriginal=valid && model.trial && model.showing===model.base && unchanged(model.draft,model.base.clip.input)
++    el('preview').dataset.dirty=pending && !playing && !atOriginal
++    text('preview',playing?'Pause to set up another release.':!valid?'Enter both values in tenths within the ranges.':
++      atOriginal?'Original settings restored. Your run is saved.':
++      pending?'Preview only. Run the duel to apply your edits.':
++      model.showing!==model.trial && model.trial?'Viewing the original. Your settings are saved.':
++      'Only the next release uses these settings.')
++    text('run',playing?'In play':model.dirty || !model.trial?'Run duel':'Repeat duel')
++    el('inputs').disabled=playing
++    el('run').disabled=playing || !valid
++    el('reset').disabled=el('half').disabled=playing
++    el('restore').hidden=playing || !canRestore
++    text('restore',model.trial && (!model.dirty || atOriginal)?'Restore run':'Undo edits')
++  }
++
++  function showSettings() {
++    const d=model.draft
++    el('opening').value=d.seed
++    press('right',d.side==='Right')
++    press('left',d.side==='Left')
++    for(const mode of ['active','stride']) press(mode,d.mode===mode)
++    text('modeNote',d.mode==='stride'?'Red runs normally and can still touch the ball.':'Red decides whether to swing.')
++    el('lead').value=d.mm
++    el('phase').value=Math.round(d.phase*1000)
++    el('cm').value=(d.mm/10).toFixed(1)
++    el('percent').value=(d.phase*100).toFixed(1)
++    for(const id of ['lead','phase']) fill(el(id))
++    el('lead').setAttribute('aria-valuetext',el('cm').value+' centimetres')
++    el('phase').setAttribute('aria-valuetext',el('percent').value+' percent of a stride')
++    editStatus()
++  }
++
++  function paint() {
++    const c=current()
++    lab.dataset.time=String(clock)
++    lab.dataset.state=playing?'playing':'paused'
++    text('state',playing?'Playing':clock===c.duration && c.fault?'Stopped':'Paused')
++    text('time',clock.toFixed(6)+' s')
++    el('seek').value=clock
++    fill(el('seek'))
++    el('back').disabled=clock<=0
++    el('step').disabled=clock>=c.duration
++    for(const button of el('cues').children) button.classList.toggle('current',clock===Number(button.dataset.t))
++    if(!draw) return
++    try {
++      draw([c],clock,{view:angle(c,on('high')?'high':'match'),debug:on('debug'),path:true,overlays})
++    } catch (error) {
++      fallback()
++      console.error(error)
++    }
++  }
++
++  function summary(id,c) {
++    const node=el(id+'Note')
++    node.className=!c?'':c.fault?'warning':!c.hits.length?'':c.hits[0].player===A?'blue':'red'
++    node.textContent=c?tab(c):'Run a change to compare'
++  }
++  function panel(t,playNow=false) {
++    const c=current()
++    lab.dataset.run=model.serial
++    lab.dataset.view=model.showing===model.base?'base':'trial'
++    press('base',model.showing===model.base)
++    press('trial',model.showing===model.trial)
++    el('trial').disabled=!model.trial
++    summary('base',model.base.clip)
++    summary('trial',model.trial?.clip)
++    text('signature',configText(c.input))
++    el('seek').max=c.duration
++    el('play').disabled=el('replay').disabled=el('seek').disabled=!c.duration
++    el('pips').replaceChildren()
++    el('cues').replaceChildren()
++    for(const cue of cues(c)) {
++      const colour=cue.id===A?'blue':cue.id?'red':'warning'
++      const tick=document.createElement('i')
++      tick.className=colour
++      tick.style.left=(c.duration?cue.time/c.duration*100:0)+'%'
++      el('pips').append(tick)
++      const button=document.createElement('button')
++      button.dataset.t=String(cue.time)
++      button.className=colour
++      button.textContent=cue.text
++      const label=document.createElement('span')
++      label.textContent=cue.time.toFixed(4)+' s'
++      button.append(label)
++      el('cues').append(button)
++    }
++    el('result').classList.toggle('warning',!!c.fault)
++    const [title,story]=outcome(c)
++    text('verdict',title)
++    text('story',story)
++    text('delta',comparison(model.base.clip,model.trial?.clip))
++    text('shoe',shoe(model.showing))
++    el('report').innerHTML=details(model.showing,model.changes)
++    clock=Math.max(0,Math.min(c.duration,t))
++    if(playNow && c.duration && !document.hidden) resume()
++    else {
++      editStatus()
++      paint()
++    }
++  }
++
++  function pause() {
++    cancelAnimationFrame(request)
++    playing=false
++    text('playText','Play')
++    lab.dataset.state='paused'
++    text('state',current().fault && clock===current().duration?'Stopped':'Paused')
++    editStatus()
++  }
++  function jump(t) {
++    pause()
++    clock=Math.max(0,Math.min(current().duration,t))
++    paint()
++  }
++  function advance(now) {
++    if(!playing) return
++    const end=current().duration
++    const next=origin+Math.max(0,now-started)/1000*Number(el('speed').value)
++    if(next>=end) return jump(end)
++    if(now-lastDraw>=1000/30-1) {
++      clock=next
++      lastDraw=now
++      paint()
++    }
++    request=requestAnimationFrame(advance)
++  }
++  function resume(fromStart=false) {
++    if(!current().duration || document.hidden) return
++    cancelAnimationFrame(request)
++    if(fromStart || clock>=current().duration) clock=0
++    origin=clock
++    started=lastDraw=performance.now()
++    playing=true
++    text('playText','Pause')
++    editStatus()
++    paint()
++    request=requestAnimationFrame(advance)
++  }
++  const toggle=()=>playing?pause():resume()
++  const step=d=>jump(adjacent(clock,d,current().duration))
++  el('play').onclick=toggle
++  el('replay').onclick=()=>resume(true)
++  el('speed').onchange=()=>{ if(playing) resume() }
++  el('back').onclick=()=>step(-1)
++  el('step').onclick=()=>step(1)
++  el('seek').oninput=e=>jump(Number(e.target.value))
++  for(const id of ['cues','report']) el(id).onclick=event=>{
++    const button=event.target.closest('button[data-t]')
++    if(!button) return
++    jump(Number(button.dataset.t))
++    if(id==='report') el('viewer').scrollIntoView({block:'nearest'})
++  }
++  for(const id of ['high','debug']) el(id).onclick=()=>{
++    press(id,!on(id))
++    el('guide').hidden=!on('debug')
++    el('highNote').hidden=!on('high')
++    paint()
++  }
++
++  function change(values) {
++    if(playing) return
++    model.edit(values)
++    el('problem').hidden=true
++    showSettings()
++  }
++  el('opening').onchange=e=>change({seed:Number(e.target.value)})
++  for(const side of ['Right','Left']) el(side.toLowerCase()).onclick=()=>change({side})
++  for(const mode of ['active','stride']) el(mode).onclick=()=>change({mode})
++  el('half').onclick=()=>change({phase:.5})
++  for(const [slider,input,key,scale] of [['lead','cm','mm',1],['phase','percent','phase',1000]]) {
++    el(slider).oninput=e=>change({[key]:Number(e.target.value)/scale})
++    el(input).oninput=e=>{
++      const node=e.target
++      if(node.validity.valid && !playing) {
++        const value=Math.round(node.valueAsNumber*10)
++        el(slider).value=value
++        fill(el(slider))
++        el(slider).setAttribute('aria-valuetext',node.value+(key==='mm'?' centimetres':' percent of a stride'))
++        model.edit({[key]:value/scale})
++      }
++      editStatus()
++    }
++  }
++
++  for(const key of ['base','trial']) el(key).onclick=()=>{
++    pause()
++    model.view(key)
++    panel(clock)
++  }
++  for(const id of ['reset','restore']) el(id).onclick=()=>{
++    pause()
++    model[id]()
++    el('problem').hidden=true
++    showSettings()
++    panel(moment(current()))
++  }
++  el('setup').onsubmit=e=>{
++    e.preventDefault()
++    if(playing || !el('setup').checkValidity()) return
++    const start=performance.now()
++    try {
++      model.release()
++    } catch {
++      text('problem','The physics record could not be verified. Your previous run stays on screen.')
++      el('problem').hidden=false
++      return
++    }
++    const cost=performance.now()-start
++    lab.dataset.compute=cost
++    text('cost',Math.round(cost)+' ms to run')
++    el('problem').hidden=true
++    showSettings()
++    panel(0,true)
++    if(matchMedia('(max-width:900px)').matches) el('viewer').scrollIntoView({block:'start'})
++  }
++  document.addEventListener('keydown',e=>{
++    if(e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('input,select,textarea')) return
++    if(e.code==='Space' && !e.target.closest?.('button,summary')) toggle()
++    else if(e.key==='ArrowLeft') step(-1)
++    else if(e.key==='ArrowRight') step(1)
++    else return
++    e.preventDefault()
++  })
++  document.addEventListener('visibilitychange',()=>{ if(document.hidden && playing) pause() })
++  window.addEventListener('pagehide',pause)
++  new ResizeObserver(()=>{ if(!document.hidden) paint() }).observe(canvas)
++  // Read-only evidence for repeatable checks. The one endpoint behind a
++  // fractional stop is a bracket, not another observation for the reader.
++  Object.defineProperty(window,'duelEvidence',{value:()=>{
++    const c=current()
++    return structuredClone({clip:observed(c),
++      readings:model.showing.readings,changes:model.changes,clock,serial:model.serial})
++  }})
++  showSettings()
++  panel(clock)
++  lab.dataset.ready=performance.now()-mark
++}
++start().catch(error=>{
++  el('status').hidden=false
++  el('status').setAttribute('role','alert')
++  text('status','The local test did not finish its checks. No release is available.')
++  lab.dataset.state='failed'
++  console.error(error)
++})
+diff --git a/research/phase1/live/bridge.mjs b/research/phase1/live/bridge.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6ae44c79bf4b636317a9789c96816dfdd9105775
+--- /dev/null
++++ b/research/phase1/live/bridge.mjs
+@@ -0,0 +1,28 @@
++// The same bytes back the sensor-side foot sampler and the presentation rig.
++// Vite substitutes this constant once from the SHA-checked project asset.
++export const actionBytes = Uint8Array.from(atob(__LIVE_MOTION__),c=>c.charCodeAt(0))
++export function readFileSync(name) {
++  if (name!=='public/motion/actions.bin') throw Error('Unknown offline asset')
++  return actionBytes
++}
++
++function ok(value) {
++  if (!value) throw Error('The encounter failed a consistency check. No result is available.')
++}
++
++// The CLI verifier compares plain, acyclic states and vectors. Keep object
++// shape, signed zero and every number rather than rounding or skipping checks.
++function same(a,b) {
++  if (Object.is(a,b)) return true
++  if (!a || !b || typeof a!=='object' || typeof b!=='object' ||
++      Object.getPrototypeOf(a)!==Object.getPrototypeOf(b)) return false
++  const keys=Object.keys(a)
++  return keys.length===Object.keys(b).length && keys.every(k=>Object.hasOwn(b,k) && same(a[k],b[k]))
++}
++export default {ok,equal:(a,b)=>ok(Object.is(a,b)),deepEqual:(a,b)=>ok(same(a,b))}
++
++// These imports exist only below unused CLI entry points. The build fails
++// if any of this sentinel survives dead-code elimination.
++function cliOnly() { throw Error('UNEXPECTED_CLI_DEPENDENCY') }
++export {cliOnly as mkdirSync,cliOnly as writeFileSync,cliOnly as join,cliOnly as createHash,
++  cliOnly as gzipSync,cliOnly as gunzipSync,cliOnly as isDeepStrictEqual}
+diff --git a/research/phase1/live/bundle-check.mjs b/research/phase1/live/bundle-check.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..db2db21557a1f47bb435674df74485812d530d78
+--- /dev/null
++++ b/research/phase1/live/bundle-check.mjs
+@@ -0,0 +1,48 @@
++// Exercise the optimized code without browser globals or a renderer.
++// Compare the entire capture before discarding diagnostic tails.
++import assert from 'node:assert/strict'
++import { mkdtemp,writeFile,rm } from 'node:fs/promises'
++import { join,resolve } from 'node:path'
++import { pathToFileURL } from 'node:url'
++import { stock,sha } from './reference.mjs'
++import { bundle } from './pack.mjs'
++import { simulate } from './lab.mjs'
++import { playback } from './guard.mjs'
++
++const root=await mkdtemp(join(resolve(process.argv[2]),'check-'))
++const extra=process.argv.includes('--extra')
++const inputs=[{},{mode:'stride'},{side:'Left'},{side:'Left',mode:'stride'},{mm:37},
++  {mm:37,side:'Left'},{mm:61.75,phase:-.17342},{phase:.5},{phase:.173},{mm:-150},
++  {seed:9868816},{seed:9868816,side:'Left'},{seed:9882001},{seed:9882003}]
++if (extra) {
++  inputs.length=0
++  for (let seed=9882900;seed<9882904;seed++) for(const side of ['Right','Left'])
++    inputs.push({seed,side},{seed,side,mm:83.375,phase:-.09125})
++}
++
++try {
++  const file=join(root,'browser.mjs')
++  await writeFile(file,await bundle('lab.mjs'))
++  const browser=await import(pathToFileURL(file))
++  let poses=0, splits=0, clean=0, stopped=0
++  const rows=[]
++  for(const change of inputs) {
++    const input=browser.settings(change)
++    const ref=stock(input), start=performance.now()
++    const run=browser.simulate(input), cost=performance.now()-start
++    const clip=browser.play(input)
++    const expected=sha(ref)
++    assert.equal(sha(simulate(input)),expected)
++    assert.equal(sha(run),expected,JSON.stringify(input))
++    assert.equal(sha(clip),sha({...playback(ref),input}))
++    poses+=2*run.frames.length
++    splits+=run.hits.length+run.rejected.length
++    if(clip.fault) stopped++
++    else clean++
++    rows.push({input,expected,prefix:sha(clip),ms:cost,stop:clip.fault?.reason??null,
++      until:clip.duration,contacts:clip.hits.map(h=>h.time)})
++  }
++  console.log(JSON.stringify({cases:inputs.length,poses,splits,clean,stopped,rows},null,2))
++} finally {
++  await rm(root,{recursive:true})
++}
+diff --git a/research/phase1/live/geometry.mjs b/research/phase1/live/geometry.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2f31d00404431ab76318c41f4c6e6e31bd5d118f
+--- /dev/null
++++ b/research/phase1/live/geometry.mjs
+@@ -0,0 +1,97 @@
++// Sample the actually posed meshes, including both hands and the full boot,
++// using the same rays as the measured viewer. These are camera checks only.
++import assert from 'node:assert/strict'
++import { Matrix4, Ray, Vector3 } from 'three'
++import { seek } from '../encounter/seek.mjs'
++import { vertex } from '../skinned/mesh.mjs'
++import { track, angles } from '../duel/camera.mjs'
++import { auditCast, inspect } from '../duel/surface.mjs'
++import { play,settings } from './lab.mjs'
++import { angle } from './angle.mjs'
++
++const rig=auditCast()
++const point=new Vector3()
++function visible(camera,centre,faces,radius) {
++  const from=camera.position
++  const normal=from.clone().sub(centre).normalize()
++  const right=new Vector3(normal.z,0,-normal.x).normalize(), up=normal.clone().cross(right)
++  function clear(target) {
++    const ray=new Ray(from,target.clone().sub(from).normalize()), d=from.distanceToSquared(target)
++    for(const {index,v} of faces) for(let i=0;i<index.length;i+=3) {
++      if(ray.intersectTriangle(v[index[i]],v[index[i+1]],v[index[i+2]],false,point) &&
++         point.distanceToSquared(from)<d-1e-9) return false
++    }
++    return true
++  }
++  let rays=0,hits=0
++  for(let i=-2;i<=2;i++) for(let j=-2;j<=2;j++) {
++    const x=i*.4,y=j*.4,z=1-x*x-y*y
++    if(z<=0) continue
++    const target=centre.clone().addScaledVector(right,x*radius).addScaledVector(up,y*radius)
++      .addScaledVector(normal,Math.sqrt(z)*radius)
++    hits+=Number(clear(target))
++    rays++
++  }
++  assert.equal(rays,21)
++  return hits
++}
++
++const cases=[{}, {side:'Left'}, {mm:37}, {side:'Left',mm:37}, {phase:.5},{phase:-.173},{phase:.173},
++  {mode:'stride'},{mode:'stride',side:'Left'}, {seed:9882001},{seed:9882001,side:'Left'},
++  {seed:9882003},{seed:9882003,side:'Left'},{seed:9868816},{seed:9868816,side:'Left'}, {mm:-150}]
++const probe=process.argv.includes('--probe')
++if (probe) Object.assign(angles,{flank:[30,23],opposite:[13,58]})
++const wide=process.argv.includes('--full')
++const rows=[]
++let evaluations=0, vertices=0, minBody=1,minBall=1
++for (const input of cases) {
++  const c=play(settings(input))
++  const event=new Set([...c.hits.map(h=>h.time),...c.players.filter(p=>p.near&&!c.hits.some(h=>h.player===p.config.id)).map(p=>p.near.time)])
++  if (!event.size) event.add(c.duration)
++  const times=new Set([0,c.duration,...event])
++  const row={input:c.input,events:[],observations:c.players.map(p=>[p.config.delay,p.observations.find(o=>o.sighting)?.time,p.launch])}
++  if(!c.fault) row.surfaces=inspect(c,rig).map(q=>({player:q.player,side:q.side,at:q.time,
++    hit:q.contact,skinMm:q.skinMm,markerMm:q.chordMm,support:q.support}))
++  if(wide) for(let k=0;k/120<c.duration;k+=6) times.add(k/120)
++  const cameras=[]
++  for(const view of (probe?Object.keys(angles):['match','high'])) {
++    for(const aspect of (probe?[2.1]:[1.13,1.46,2.1,2.7,3.5]))
++      cameras.push({view,aspect,move:track([c],probe?view:angle(c,view),aspect)})
++  }
++  for(const t of times) {
++    const f=seek(c,t), centre=new Vector3(...f.centre)
++    rig.place(c.players,f.poses)
++    const meshes=[...rig.actors.values()].map(a=>a.mesh)
++    const faces=meshes.map(mesh=>({index:mesh.geometry.index.array,
++      v:Array.from({length:mesh.geometry.attributes.position.count},(_,i)=>vertex(mesh,i))}))
++    const heads=[...rig.actors.values()].map(m=>new Vector3().setFromMatrixPosition(m.joints.Head.matrixWorld))
++    const observation={t,views:{}}
++    for(const {view,aspect,move} of cameras) {
++      const camera=move([f])
++      const matrix=new Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
++      const margin=p=>{
++        point.copy(p).applyMatrix4(matrix)
++        return Math.abs(point.z)>=1?-1:(1-Math.max(Math.abs(point.x),Math.abs(point.y)))/2
++      }
++      for (const {v} of faces) {
++        for(const p of v) minBody=Math.min(minBody,margin(p))
++        vertices+=v.length
++      }
++      for(const x of [-1,1]) for(const y of [-1,1]) for(const z of [-1,1])
++        minBall=Math.min(minBall,margin(new Vector3(x,y,z).multiplyScalar(c.radius).add(centre)))
++      evaluations++
++      if(event.has(t) && (aspect===2.1 || (wide && aspect===1.13))) {
++        const headGap=Math.abs(heads[0].clone().project(camera).x-heads[1].clone().project(camera).x)*aspect/2
++        observation.views[view+'/'+aspect]={visible:visible(camera,centre,faces,c.radius),headGap}
++      }
++    }
++    if(event.has(t)) row.events.push(observation)
++  }
++  rows.push(row)
++}
++console.log(JSON.stringify({minBody,minBall,evaluations,vertices,rows},null,2))
++assert.ok(minBody>0 && minBall>0)
++if(!probe) for(const row of rows) for(const e of row.events) {
++  assert.ok(Object.values(e.views).every(v=>v.visible>0))
++  assert.ok(Object.values(e.views).some(v=>v.visible===21))
++}
+diff --git a/research/phase1/live/guard.mjs b/research/phase1/live/guard.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..9e9d2cf0e079b4fa58109f8cdfc84ae1625dbea4
+--- /dev/null
++++ b/research/phase1/live/guard.mjs
+@@ -0,0 +1,145 @@
++// Project a full diagnostic capture to a safe, seekable view. Never send the
++// archived score, inferred miss or a diagnostic suffix to the presentation.
++import { nearest } from '../duel/archive.mjs'
++import { A, B } from '../encounter/design.mjs'
++
++const finite = Number.isFinite
++const point = v=>v && [v.x,v.y,v.z].every(finite)
++const state = v=>point(v?.position) && point(v.velocity) && point(v.spin)
++const near = (a,b)=>Math.abs(a-b)<1e-12
++function need(pass) {
++  if (!pass) throw Error('Incomplete evidence. This run cannot be shown safely.')
++}
++
++// Capture.verify has already checked the impulses against the stock integrator.
++// Check the shape and continuity here before allowing a viewer to use any row.
++function evidence(c) {
++  const m=c?.measure
++  need(c?.schema==='encounter/1' && c.hz===120 && c.sightHz===20 && c.radius===.11 &&
++    finite(c.idle) && c.players?.length===2 && c.frames?.length===c.checks?.length+1 &&
++    c.frames.length>=2 && c.frames.length<=241 && finite(c.credibleUntil) &&
++    c.duration===(c.stop?.time??2) && c.credibleUntil>=0 && c.credibleUntil<=c.duration &&
++    c.frames.length===(c.stop?c.stop.k+2:241) && m?.sub?.pieces===16 &&
++    Number.isInteger(m.sub.tested) && m.sub.tested>=0 && m.sub.tested%m.sub.pieces===0 &&
++    (m.sub.tested?finite(m.sub.worst?.gapMm):m.sub.worst===null) &&
++    [c.invalid,c.stop,m.invalid,m.stop,m.sub.fault,m.risk,m.original,m.chordFault].every(
++      issue=>issue===null || (issue && finite(issue.time) && typeof issue.reason==='string')) &&
++    Array.isArray(c.issues) && Array.isArray(c.hits) && Array.isArray(c.rejected))
++  need(m.warnings===c.issues.length && m.events?.length===c.hits.length && (!c.hits.length || m.sub.tested))
++  for(const [i,h] of c.hits.entries()) {
++    const event=m.events[i]
++    need(h && event?.who===(h.player===A?'A':'B') && event.side===h.side && event.part===h.part &&
++      event.k===h.k && event.fraction===h.fraction && event.time===h.time)
++  }
++  for (const [i,id] of [A,B].entries()) {
++    const p=c.players[i]
++    need(p?.config?.id===id && ['Left','Right'].includes(p.config.side) && Array.isArray(p.anchors) &&
++      p.observations?.length===Math.ceil(c.checks.length/6) && Array.isArray(p.decisions) && p.decisions.length &&
++      p.decisions.length===m[i?'B':'A']?.decisions && p.decisions.length<=p.observations.length)
++    for (const [tick,o] of p.observations.entries()) need(o?.tick===tick && o.time===tick/20 &&
++      [o.x,o.vx,o.phase].every(finite) && (o.sighting===null ||
++        (o.sighting && [o.sighting.x,o.sighting.y,o.sighting.age].every(finite))))
++    for (const [tick,d] of p.decisions.entries()) need(d?.tick===tick && d.time===tick/20 &&
++      ['wait','go','decline'].includes(d.choice) && typeof d.reason==='string')
++    if(p.exit) need(p.exit.tick===p.decisions.length-1 && p.exit.time===p.exit.tick/20 &&
++      ['go','decline'].includes(p.exit.choice))
++    else need(p.decisions.at(-1).choice==='wait' && p.decisions.length===p.observations.length)
++  }
++  const splits=new Map()
++  for (const h of [...c.hits,...c.rejected]) {
++    need(h && !splits.has(h.k) && Number.isInteger(h.k) && h.k>=0 && h.k<c.checks.length &&
++      h.fraction>=0 && h.fraction<=1 && near(h.time,(h.k+h.fraction)/c.hz) &&
++      [A,B].includes(h.player) && ['Left','Right'].includes(h.side) && ['toe','heel'].includes(h.part) &&
++      state(h.incident) && state(h.outgoing) && point(h.velocity) && finite(h.gap) && finite(h.closing))
++    splits.set(h.k,h)
++  }
++  for (const [k,f] of c.frames.entries()) {
++    need(f?.k===k && state(f.ball) && f.poses?.length===2)
++    for (const [i,p] of f.poses.entries()) {
++      need(p?.id===c.players[i].config.id && [p.x,p.y,p.phase,p.speed,p.kick,p.facing].every(finite) &&
++        p.boots?.length===2 && p.weights && Object.values(p.weights).every(finite))
++      for (const b of p.boots) need(point(b?.ankle) && point(b.toe) && point(b.heel) && finite(b.yaw) && finite(b.clearance) &&
++        (b.plant===null || c.players[i].anchors[b.plant]))
++    }
++    if (!k) continue
++    const spans=c.checks[k-1], hit=splits.get(k-1)
++    need(spans?.length===(hit?2:1))
++    for (const [i,s] of spans.entries()) {
++      const last=i===spans.length-1
++      need(s?.from===(i?hit.fraction:0) && s.to===(last?(c.stop?.k===k-1?c.stop.fraction:1):hit.fraction) &&
++        s.gaps?.length===8 && s.gaps.every(g=>finite(g?.[0]) && finite(g[1]) &&
++          g[1]>=s.from-1e-12 && g[1]<=s.to+1e-12))
++    }
++  }
++  need(c.hits.every((h,i)=>!i || c.hits[i-1].time<h.time))
++}
++
++function firstFault(c) {
++  const m=c.measure
++  const faults=[c.stop,c.invalid,m.stop,m.invalid,m.sub.fault,m.original,m.risk,m.chordFault,...c.issues]
++  for (const h of c.rejected) faults.push({time:h.time,reason:'nonclosing sweep'})
++  let first=null
++  for(const v of faults) if(v) {
++    need(finite(v.time) && v.time>=0 && v.time<=2 && typeof v.reason==='string')
++    if(!first || v.time<first.time) first=v
++  }
++  if(c.credibleUntil<c.duration && (!first || c.credibleUntil<first.time))
++    first={time:c.credibleUntil,reason:'incomplete interval'}
++  need(first || m.clean===true)
++  return first
++}
++
++export function playback(c) {
++  evidence(c)
++  const fault=firstFault(c)
++  const cutoff=fault?.time??Infinity
++  const hits=c.hits.filter(h=>h.time<cutoff)
++  // Show the most recent complete 120 Hz sample or its later exact strike.
++  // A following endpoint is only an interpolation bracket, never a pose to play.
++  let sample=Math.ceil(cutoff*c.hz)-1
++  if (fault && sample/c.hz>=cutoff) sample--
++  const last=fault?Math.max(0,sample/c.hz,hits.at(-1)?.time??0):c.duration
++  const keep=o=>o.time<=last && o.time<cutoff
++  const frames=c.frames.slice(0,Math.ceil(last*c.hz)+1)
++  const players=c.players.map((p,i)=>{
++    const exit=p.exit && keep(p.exit)?p.exit:null
++    const launch=exit?.choice==='go' && frames[exit.tick*6]?.poses[i].swing?exit.time:null
++    const lastAnchor=frames.reduce((n,f)=>Math.max(n,...f.poses[i].boots.map(b=>b.plant??-1)),-1)
++    return {config:p.config,anchors:p.anchors.slice(0,lastAnchor+1),observations:p.observations.filter(keep),
++      decisions:p.decisions.filter(keep),exit,launch,
++      near:fault?null:nearest(c,i),leg:fault?null:nearest(c,i,p.config.side),
++      braking:fault?null:c.measure[i?'B':'A'].exitBrake}
++  })
++  const {name,hz,sightHz,idle,radius,start}=c
++  return {name,hz,sightHz,idle,radius,start,players,frames,hits,rejected:[],
++    duration:last,credibleUntil:last,fault}
++}
++
++// An endpoint on the far side of a fractional stop is for interpolation only.
++export function observed(c) {
++  return {...c,frames:c.frames.filter(f=>f.k/c.hz<=c.duration)}
++}
++
++export function explainStop(c) {
++  const f=c.fault
++  if (!f) return ''
++  const reason=f.cause??f.reason
++  const what=f.marker?.split('/')[0]
++  const who=what===A?'Blue':what===B?'Red':'A boot'
++  const delta=f.time-(c.hits.at(-1)?.time??-1)
++  switch(reason) {
++    case 'missed residual entry': case 'occupied second surface':
++      return (delta>0 && delta<1/120?who+' reaches the deflection '+(delta*1000).toFixed(3)+' ms later.':
++        'Two boot paths meet the ball within one step.')+' The solver can resolve only one touch in that step.'
++    case 'simultaneous contacts': return 'Two contacts arrive together. The solver cannot separate them.'
++    case 'root conflict': case 'limb envelope': case 'opposing boot conflict':
++      return 'The players may collide. This test cannot resolve contact between their bodies.'
++    case 'ball and limb bounds': return 'The ball may clip a body part outside the boot. This test handles boots only.'
++    case 'nonclosing sweep': return 'The boot was moving away at the predicted crossing. No strike is confirmed.'
++    case 'unresolved entry': case 'new crossing': return 'A moving foot crossed the ball path without a resolved touch.'
++    case 'occupied start': case 'occupied incident surface': case 'overlap beyond 2 mm': case 'bad impulse':
++    case 'clipping': case 'subdivision overlap': return 'The boot and ball may overlap. A reliable contact point is missing.'
++    case 'solver limit': return 'The solver reached its limit before it could finish this step.'
++    default: return 'There is too little evidence to finish this run safely.'
++  }
++}
+diff --git a/research/phase1/live/hardware-check.mjs b/research/phase1/live/hardware-check.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..dfcd520c021043060700d2e00ad46996e403fc07
+--- /dev/null
++++ b/research/phase1/live/hardware-check.mjs
+@@ -0,0 +1,375 @@
++// One admitted, offline Apple hardware check. No shared profile or server.
++// Inspect the final Three scene. Never drive a player or move the ball here.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync,writeFileSync,existsSync } from 'node:fs'
++import { join,basename } from 'node:path'
++import { pathToFileURL } from 'node:url'
++import { Vector3 } from 'three'
++import { hardware } from '../skinned/hardware.mjs'
++import { marker,vertex,bootIndices } from '../skinned/mesh.mjs'
++import { auditCast } from '../duel/surface.mjs'
++import { seek } from '../encounter/seek.mjs'
++import { stock,sha } from './reference.mjs'
++import { observed,playback } from './guard.mjs'
++import { readings } from './readings.mjs'
++
++const fileHash=path=>createHash('sha256').update(readFileSync(path)).digest('hex')
++const bones=['Head','Hips','LeftHand','RightHand','LeftForeArm','RightForeArm']
++const gap=(a,b)=>Math.max(...a.map((n,i)=>Math.abs(n-b[i])))
++function difference(a,b) {
++  if(a===b) return 0
++  if(typeof a==='number' && typeof b==='number') return Math.abs(a-b)
++  if(!a || !b || typeof a!=='object' || typeof b!=='object') return Infinity
++  if(Array.isArray(a)!==Array.isArray(b) || Object.keys(a).length!==Object.keys(b).length) return Infinity
++  let max=0
++  for(const k of Object.keys(a)) max=Math.max(max,difference(a[k],b[k]))
++  return max
++}
++
++function observe({bones,ids}) {
++  const el=id=>document.getElementById(id)
++  const click=id=>el(id).click()
++  const set=(id,v,event='input')=>{
++    el(id).value=String(v)
++    el(id).dispatchEvent(new Event(event,{bubbles:true}))
++  }
++  const scene=window.scene, players=[],balls=[]
++  scene.traverse(obj=>{
++    if(obj.isSkinnedMesh) players.push(obj)
++    if(obj.name==='Match ball') balls.push(obj)
++  })
++  const [ball]=balls
++  let camera,viewport,draws=0
++  const after=scene.onAfterRender
++  scene.onAfterRender=function(renderer,world,view,...args) {
++    after.call(this,renderer,world,view,...args)
++    draws++
++    camera=view
++    viewport=renderer.getViewport({copy:v=>v.toArray()})
++  }
++  function frame() {
++    const actors=players.filter(m=>m.visible).map(m=>{
++      const joint=(n,y=0,z=0)=>m.position.clone().set(0,y,z)
++        .applyMatrix4(m.skeleton.getBoneByName('mixamorig'+n).matrixWorld).toArray()
++      const points=bones.map(n=>joint(n))
++      for(const s of ['Left','Right']) points.push(joint(s+'ToeBase',.019,.026),joint(s+'Foot',-.036,-.028))
++      for(const i of ids[m.name]) points.push(m.getVertexPosition(i,m.position.clone()).applyMatrix4(m.matrixWorld).toArray())
++      return {id:m.name,root:m.position.toArray(),points}
++    })
++    const p=ball.position.clone().project(camera)
++    const depth=-ball.position.clone().applyMatrix4(camera.matrixWorldInverse).z
++    const radius=ball.geometry.parameters.radius*viewport[3]*camera.projectionMatrix.elements[5]/(2*depth)
++    const margin=Math.min((1-Math.abs(p.x))*viewport[2]/2,(1-Math.abs(p.y))*viewport[3]/2)-radius
++    return {actors,centre:ball.position.toArray(),lens:camera.matrixWorld.toArray(),margin,viewport,draws}
++  }
++  const lab=el('lab')
++  const info=()=>({time:Number(lab.dataset.time),state:lab.dataset.state,view:lab.dataset.view,
++    run:+lab.dataset.run,signature:el('signature').textContent,dirty:el('preview').dataset.dirty,
++    locked:el('inputs').disabled && el('run').disabled && el('half').disabled,draws})
++  function release(input) {
++    if(input) {
++      set('opening',input.seed,'change')
++      click(input.side.toLowerCase())
++      click(input.mode)
++      set('lead',input.mm)
++      if(input.phase===.5) click('half')
++      else if(input.phase===-.117) set('percent',-11.7)
++      else set('phase',Math.round(input.phase*1000))
++    }
++    const before=info(),start=performance.now()
++    click('run')
++    const after=info()
++    click('half')
++    const held=el('percent').value
++    if(after.state==='playing') click('play')
++    return {before,after,held,compute:+lab.dataset.compute,ms:performance.now()-start}
++  }
++  function jump(t) {
++    const cues=[...el('cues').children]
++    const cue=t==null?cues[0]:cues.find(n=>Math.abs(+n.dataset.t-t)<1e-7)
++    if(!cue) throw Error('No cue for '+t)
++    cue.click()
++    return info()
++  }
++  async function digest(value) {
++    const bytes=new TextEncoder().encode(JSON.stringify(value))
++    const hash=await crypto.subtle.digest('SHA-256',bytes)
++    return [...new Uint8Array(hash)].map(v=>v.toString(16).padStart(2,'0')).join('')
++  }
++  async function record() {
++    const {clip:c,readings,changes}=window.duelEvidence()
++    return {...info(),input:c.input,prefix:await digest(c),skin:await digest(readings),changes,
++      events:c.hits.map(h=>[h.player,h.side,h.part,h.time,h.k,h.fraction]),
++      last:c.duration,stop:c.fault?.time??null,reason:c.fault?.reason??null,
++      maxCue:Math.max(...[...document.querySelectorAll('[data-t]')].map(n=>+n.dataset.t)),
++      sampleCount:c.frames.length,verdict:el('verdict').textContent,story:el('story').textContent,
++      shoe:el('shoe').textContent,delta:el('delta').textContent,banner:el('preview').textContent,
++      shown:el('status').hidden,reading:el('report').textContent}
++  }
++  window.probe={el,click,set,info,frame,release,jump,record}
++  return {device:window.pitchRenderer,readyMs:+lab.dataset.ready,opening:info(),balls:balls.length,
++    actors:players.map(m=>({id:m.name,vertices:m.geometry.attributes.position.count,bones:m.skeleton.bones.length}))}
++}
++
++function layout() {
++  const rect=id=>{
++    const node=document.getElementById(id)
++    const {x,y,width,height,bottom}=node.getBoundingClientRect()
++    return {x,y,width,height,bottom,overflow:node.scrollWidth-node.clientWidth}
++  }
++  return {width:innerWidth,height:innerHeight,scroll:document.documentElement.scrollWidth,
++    field:rect('field'),viewer:rect('viewer'),run:rect('run'),setup:rect('setup'),result:rect('result'),
++    buffers:[document.getElementById('pitch').width,document.getElementById('pitch').height],
++    heap:performance.memory?.usedJSHeapSize}
++}
++
++async function lab(page,check,report,entry,proof,out) {
++  const rig=auditCast(),ids={},cache=new Map()
++  for(const [id,{mesh}] of rig.actors) {
++    const count=mesh.geometry.attributes.position.count
++    ids[id]=[0,1000,5000,8000,count-1]
++    for(const side of ['Left','Right']) {
++      const foot=bootIndices(mesh,side)
++      ids[id].push(...foot.filter((_,i)=>i%32===0))
++    }
++  }
++  const reference=key=>{
++    if(!cache.has(key)) {
++      const input=proof[key].input
++      const raw=stock(input)
++      assert.equal(sha(raw),proof[key].raw)
++      cache.set(key,{...playback(raw),input})
++    }
++    return cache.get(key)
++  }
++  const need=(condition,note)=>{if(!condition)report.failures.push(note)}
++  const still=async(name,fullPage=false)=>{
++    await page.screenshot({path:join(out,name+'.jpg'),type:'jpeg',quality:92,fullPage,timeout:2200})
++    report.stills.push(name)
++  }
++  const info=()=>page.evaluate(()=>window.probe.info())
++  const capture=async(key,tag)=>{
++    const row=await page.evaluate(()=>window.probe.record())
++    const expected=proof[key], text=row.reading
++    delete row.reading
++    row.key=key
++    row.tag=tag
++    report.cases.push(row)
++    need(row.shown && row.state==='paused' && row.maxCue<=row.last && row.time<=row.last,tag+' controls')
++    need(!/NaN|undefined|Infinity/.test(text) && row.signature.startsWith(row.input.seed+' / '),tag+' labels')
++    need(difference(row.input,expected.input)===0 && difference(row.stop,expected.stop)<1e-7,tag+' settings or cutoff')
++    need(Math.abs(row.last-expected.until)<1e-7 && row.events.length===expected.contacts.length,tag+' event count')
++    if(row.view==='trial') need(difference(row.changes,expected.changes)<1e-7,tag+' change times')
++    if(row.stop!==null) need(row.verdict.includes('No result') && row.last<row.stop,tag+' premature claim')
++    row.exact=row.prefix===expected.prefix && row.skin===expected.skin
++    if(!row.exact) {
++      const copy=JSON.parse(await page.evaluate(()=>JSON.stringify(window.duelEvidence())))
++      const c=reference(key)
++      row.maxError=difference(copy.clip,JSON.parse(JSON.stringify(observed(c))))
++      row.skinError=difference(copy.readings,JSON.parse(JSON.stringify(readings(c,rig))))
++      need(row.maxError<1e-7 && row.skinError<1e-4,tag+' evidence mismatch')
++    }
++    return row
++  }
++  const sample=async(key,tag)=>{
++    const {time,frame}=await page.evaluate(()=>({time:window.probe.info().time,frame:window.probe.frame()}))
++    const c=reference(key), f=seek(c,time)
++    rig.place(c.players,f.poses)
++    const result={key,tag,time,marginPx:frame.margin,viewport:frame.viewport,points:0,
++      centre:frame.centre,ballM:gap(f.centre,frame.centre),rootM:0,worldMm:0}
++    need(frame.actors.length===2 && frame.margin>0,tag+' scene')
++    for(const a of frame.actors) {
++      const m=rig.actors.get(a.id)
++      const points=bones.map(n=>new Vector3().setFromMatrixPosition(m.joints[n].matrixWorld))
++      for(const s of ['Left','Right']) points.push(marker(m,s,'toe'),marker(m,s,'heel'))
++      for(const j of ids[a.id]) points.push(vertex(m.mesh,j))
++      result.rootM=Math.max(result.rootM,gap(m.mesh.position.toArray(),a.root))
++      for(const [i,v] of points.entries()) result.worldMm=Math.max(result.worldMm,1000*v.distanceTo(new Vector3(...a.points[i])))
++      result.points+=points.length
++    }
++    need(result.ballM<1e-7 && result.rootM<1e-7 && result.worldMm<1e-4,tag+' geometry')
++    report.geometry.push(result)
++    return frame.lens
++  }
++  async function run(key,useForm=false) {
++    const expected=proof[key]
++    const data=await page.evaluate(input=>window.probe.release(input),useForm?null:expected.input)
++    report.releases.push({key,...data})
++    need(data.after.run===data.before.run+1 && data.after.time===0 && data.after.state==='playing' &&
++      data.after.locked && Math.abs(+data.held-expected.input.phase*100)<1e-8,key+' release lock')
++    await page.evaluate(t=>window.probe.jump(t),expected.contacts[0]?.[3]??null)
++    return capture(key,key+' '+data.after.run)
++  }
++
++  const start=performance.now()
++  await page.goto(pathToFileURL(entry).href,{timeout:6500})
++  await page.waitForSelector('#lab[data-state=paused],#status[role=alert]',{timeout:4500})
++  report.readyMs=performance.now()-start
++  report.status=await page.locator('#status').textContent()
++  assert.ok(await page.locator('#status').isHidden(),report.status)
++  report.scene=await page.evaluate(observe,{bones,ids})
++  const s=report.scene
++  need(/Metal/.test(s.device) && s.balls===1 && s.actors.length===2 && s.actors.every(a=>a.bones===22 &&
++    a.vertices===rig.actors.get(a.id).mesh.geometry.attributes.position.count),'match players')
++  need(s.opening.state==='paused' && s.opening.run===0 && Math.abs(s.opening.time-proof.original.contacts[0][3])<1e-7,'paused opening')
++  await page.evaluate(t=>window.probe.jump(t),proof.original.contacts[0][3])
++  await capture('original','opening')
++  const lens=await sample('original','opening')
++  report.desktop=await page.evaluate(layout)
++  await still('Opening')
++  need(report.desktop.scroll===1200 && report.desktop.run.bottom<=750 && report.desktop.viewer.overflow<=1,'desktop layout')
++  const before=await info()
++  await page.waitForTimeout(200)
++  const after=await info()
++  report.idle={ms:200,draws:after.draws-before.draws,delta:after.time-before.time}
++  need(!report.idle.draws && !report.idle.delta,'idle rendering')
++  check()
++
++  const slider=await page.locator('#lead').boundingBox()
++  const y=slider.y+slider.height/2
++  await page.mouse.move(slider.x+8+(slider.width-16)*300/950,y)
++  await page.mouse.down()
++  await page.mouse.move(slider.x+slider.width*.48,y,{steps:4})
++  await page.mouse.up()
++  report.drag=await page.evaluate(()=>({value:window.probe.el('lead').value,...window.probe.info()}))
++  need(report.drag.dirty==='true' && +report.drag.value!==0 && report.drag.run===0,'preview from drag')
++  await page.locator('#cm').fill('3.7')
++  const preview=await capture('original','preview at 3.7 cm')
++  need(preview.run===0 && preview.dirty==='true' && preview.time===s.opening.time,'pending release')
++  await run('offset',true)
++  await sample('offset','changed start')
++  report.compare=await page.evaluate(()=>{
++    const p=window.probe
++    p.set('seek',.67)
++    const values=[p.info()]
++    for(const id of ['base','trial','reset','restore']) {p.click(id);values.push(p.info())}
++    return values
++  })
++  const views=report.compare
++  need(views.map(v=>v.view).join('/')==='trial/base/trial/base/trial' && views.slice(0,3).every(v=>v.time===.67) &&
++    views[3].time===s.opening.time && views[4].signature===views[0].signature,'restore and compare')
++  const repeat=await run('offset',true)
++  need(repeat.prefix===report.cases.find(r=>r.key==='offset').prefix,'repeatability')
++
++  for(const key of ['mirror','left','leftStride','stride','half','shift','custom','noTouch','miss','residual','residualLeft','bounds','clash','safeStride']) {
++    const row=await run(key)
++    if(['mirror','half','stride','noTouch','miss','residual','clash'].includes(key)) await sample(key,'primary cue')
++    if(key==='stride') {
++      await page.evaluate(t=>window.probe.jump(t),row.events[1][3])
++      await sample(key,'ordinary stride')
++      check()
++    }
++    if(key==='half') {
++      await still('Comparison')
++      await page.locator('#high').click()
++      await page.locator('#debug').click()
++      const angle=await sample(key,'high with markers')
++      const markers=await page.locator('#marks circle').count()
++      report.markers=markers
++      need(markers===16 && gap(lens,angle)>.01 && await page.locator('#highNote').isVisible(),'high view and boot centres')
++      await still('Inspection')
++      await page.evaluate(()=>{window.probe.click('debug');window.probe.click('high')})
++    }
++    if(key==='noTouch') need(row.events.length===0 && row.maxCue>0,'two-runner miss')
++    if(key==='residual') {
++      report.limit=await page.evaluate(()=>{
++        const p=window.probe
++        p.set('seek',2)
++        p.click('step')
++        return {...p.info(),stepDisabled:p.el('step').disabled}
++      })
++      need(row.events.length===1 && report.limit.time===row.events[0][3] && report.limit.stepDisabled,'residual cutoff')
++      await still('Boundary')
++      check()
++    }
++  }
++  await page.evaluate(()=>window.probe.click('base'))
++  await capture('residual','original on the safe stride comparison')
++
++  await run('half')
++  report.frameSteps=await page.evaluate(()=>{
++    const p=window.probe
++    p.set('seek',.5)
++    p.click('step')
++    const forward=p.info().time
++    p.click('back')
++    return [forward,p.info().time]
++  })
++  need(gap(report.frameSteps,[61/120,.5])<1e-12,'single frame')
++  for(const speed of ['1','.1']) {
++    const playback=await page.evaluate(async speed=>{
++      const p=window.probe
++      p.set('speed',speed,'change')
++      const now=performance.now()
++      p.click('replay')
++      const start=p.info()
++      await new Promise(resolve=>setTimeout(resolve,285))
++      p.click('play')
++      const end=p.info()
++      return {speed,ms:performance.now()-now,start,end}
++    },speed)
++    report.playback.push(playback)
++    const {start,end,ms}=playback
++    need(start.locked && start.time===0 && end.state==='paused' && end.time>0 && !end.locked &&
++      Math.abs(end.time/+speed-ms/1000)<.15 && end.draws>start.draws,'playback '+speed)
++  }
++  await page.evaluate(t=>window.probe.jump(t),proof.half.contacts[0][3])
++  await page.setViewportSize({width:390,height:844})
++  await page.waitForTimeout(100)
++  report.narrow=await page.evaluate(layout)
++  await sample('half','narrow')
++  await still('Narrow',true)
++  need(report.narrow.scroll===390 && report.narrow.viewer.overflow<=1 && report.narrow.setup.overflow<=1 &&
++    report.narrow.field.height>200,'narrow layout')
++  report.seen=Array.from(new Set(report.cases.map(r=>r.key)))
++  need(report.seen.length===Object.keys(proof).length,'missing input')
++  check()
++}
++
++export async function verifyPage(entry,expectations,out,extra) {
++  const start=performance.now(),proof=JSON.parse(readFileSync(expectations))
++  const report={file:fileHash(entry),offline:true,cases:[],geometry:[],stills:[],playback:[],releases:[],failures:[],requests:[]}
++  let profile,timer
++  const save=()=>writeFileSync(join(out,'browser.json'),JSON.stringify(report,null,2)+'\n')
++  assert.ok(!existsSync(join(out,'browser.json')),'Use an empty output directory')
++  try {
++    await hardware(report,async(page,check)=>{
++      const context=page.context(),browser=context.browser()
++      timer=setTimeout(()=>{report.failures.push('Time budget');void browser.close().catch(()=>{})},
++        Math.max(1,28000-(performance.now()-start)))
++      const cdp=await browser.newBrowserCDPSession()
++      const {arguments:args}=await cdp.send('Browser.getBrowserCommandLine')
++      profile=args.find(f=>f.startsWith('--user-data-dir='))?.slice('--user-data-dir='.length)
++      report.isolated=!!profile && /playwright_chromiumdev_profile/.test(basename(profile)) && existsSync(profile)
++      assert.ok(report.isolated,'Expected a disposable Playwright profile')
++      page.on('request',r=>report.requests.push(new URL(r.url()).protocol))
++      page.setDefaultTimeout(1900)
++      try {
++        await lab(page,check,report,entry,proof,out)
++      } catch(error) {
++        report.failures.push(String(error.stack).slice(0,1400))
++      } finally {
++        await page.close().catch(()=>{})
++        report.labClosed=page.isClosed()
++        save()
++      }
++      check()
++      if(extra && performance.now()-start<21400 && report.guard.cpu<report.guard.budget-5)
++        await extra(context,check,report)
++    })
++  } catch(error) {
++    report.failures.push(String(error.stack).slice(0,1200))
++  } finally {
++    clearTimeout(timer)
++    report.profileRemoved=!!profile && !existsSync(profile)
++    report.ms=performance.now()-start
++    report.unchanged=report.file===fileHash(entry)
++    if(!report.profileRemoved || !report.unchanged) report.failures.push('Cleanup or page identity')
++    save()
++  }
++  console.log(JSON.stringify({file:report.file,guard:report.guard,readyMs:report.readyMs,cases:report.cases.length,
++    exact:report.cases.filter(r=>r.exact).length,errors:report.errors,failures:report.failures,removed:report.profileRemoved}))
++  assert.deepEqual(report.failures,[])
++}
++if(import.meta.main) await verifyPage(...process.argv.slice(2,5))
+diff --git a/research/phase1/live/index.html b/research/phase1/live/index.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..9c6fcd8ecdffb49bccddfc0f175668ee74f19548
+--- /dev/null
++++ b/research/phase1/live/index.html
+@@ -0,0 +1,192 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<meta name="color-scheme" content="dark">
++<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
++<title>Play the duel / First touch</title>
++<style>__STYLE__</style>
++</head>
++<body>
++<main id="lab" data-state="loading">
++  <header>
++    <div>
++      <div class="eyebrow">
++        <svg aria-hidden="true" width="24" height="16" viewBox="0 0 24 16" stroke="currentColor" fill="none" stroke-width="1.45">
++          <rect x=".8" y=".8" width="22.4" height="14.4" rx="2"/><path d="M12 1v14M1 5h3v6H1m22-6h-3v6h3"/><circle cx="12" cy="8" r="3.2"/>
++        </svg>
++        First touch <span class="rule"></span> Two-player test
++      </div>
++      <h1>Can blue get there first?</h1>
++    </div>
++    <div class="legend">
++      <span class="blue"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3Q12 8 16 3L23 7L20 12L18 11V21H6V11L4 12L1 7Z"/></svg>Blue 8 <em>Receiver</em></span>
++      <span class="red"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3Q12 8 16 3L23 7L20 12L18 11V21H6V11L4 12L1 7Z"/></svg>Red 8 <em>Opponent</em></span>
++    </div>
++  </header>
++  <div class="work">
++    <section id="viewer" aria-label="Release and replay">
++      <div class="tabs" role="group" aria-label="Compare at the same time">
++        <button id="base" aria-pressed="true"><strong>Original</strong><span id="baseNote"></span></button>
++        <button id="trial" aria-pressed="false" disabled><strong>Your run</strong><span id="trialNote">Run a change to compare</span></button>
++      </div>
++      <div id="field">
++        <canvas id="pitch" aria-label="A player in blue and a player in red run toward an independent ball."></canvas>
++        <svg id="marks" aria-hidden="true"></svg>
++        <div id="status" role="status">Preparing the players and pass...</div>
++        <noscript>Turn on JavaScript to run this local experiment.</noscript>
++      </div>
++      <div class="deck">
++        <div class="rail">
++          <span id="pips" aria-hidden="true"></span>
++          <input id="seek" type="range" min="0" max="2" step="any" value="0" aria-label="Seek in the displayed run">
++        </div>
++        <div class="transport">
++          <button class="primary" id="play" title="Play or pause (Space)">
++            <svg aria-hidden="true" class="playIcon" viewBox="0 0 16 16"><path d="M3 1L15 8L3 15Z"/></svg>
++            <svg aria-hidden="true" class="pauseIcon" viewBox="0 0 16 16"><path d="M2 1h4v14H2zm8 0h4v14h-4z"/></svg>
++            <span id="playText">Play</span>
++          </button>
++          <button id="replay" title="Replay from release">
++            <svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v5h5M3.7 6.5a6 6 0 1 1-.1 5"/></svg>
++            Replay
++          </button>
++          <div class="pair">
++            <button id="back" aria-label="Previous frame" title="Previous 120 Hz frame (Left arrow)"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 2h2v12H2zM14 2L5 8L14 14Z"/></svg></button>
++            <button id="step" aria-label="Next frame" title="Next 120 Hz frame (Right arrow)"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M12 2h2v12h-2zM2 2L11 8L2 14Z"/></svg></button>
++          </div>
++          <output id="time" for="seek">0.000000 s</output>
++          <select id="speed" aria-label="Playback speed">
++            <option value="1">1x</option>
++            <option value=".5" selected>0.5x</option>
++            <option value=".25">0.25x</option>
++            <option value=".1">0.1x</option>
++          </select>
++          <div class="angles">
++            <button id="high" aria-pressed="false" title="Switch between pitch and high cameras">High view</button>
++            <button id="debug" aria-pressed="false" title="Compare the drawn boot to the collision markers">Boot markers</button>
++          </div>
++        </div>
++        <div id="cues" aria-label="Pause at the exact moment"></div>
++        <p id="guide" hidden>Green rings mark the contact centres.
++Orange dots show the posed boot markers.
++White crosses mark the support anchors.</p>
++        <p id="highNote" hidden>The high camera can hide the ball behind a leg.
++Use the pitch view to check the gap.</p>
++      </div>
++      <div id="actual">
++        <span id="state">Paused</span>
++        <span id="signature"></span>
++      </div>
++    </section>
++
++    <form id="setup" autocomplete="off" aria-label="Change the initial conditions">
++      <div class="panelTitle">
++        <h2>Set up the duel</h2>
++        <button class="plain" type="button" id="reset">Reset</button>
++      </div>
++      <fieldset id="inputs">
++        <div class="block">
++          <label for="opening">Starting pass</label>
++          <select id="opening"></select>
++          <div class="row leg">
++            <span>Blue's foot</span>
++            <div class="segment" aria-label="Mirror both players" role="group">
++              <button type="button" id="right" aria-pressed="true">Right</button>
++              <button type="button" id="left" aria-pressed="false">Left</button>
++            </div>
++          </div>
++        </div>
++        <div class="block mode">
++          <div class="row"><h3>Red's approach</h3><span class="tag red">Opponent</span></div>
++          <div class="segment" role="group" aria-label="Red's approach">
++            <button type="button" id="active" aria-pressed="true">Read the pass</button>
++            <button type="button" id="stride" aria-pressed="false">Keep stride</button>
++          </div>
++          <p id="modeNote">Red decides whether to swing.</p>
++        </div>
++        <div class="block dials">
++          <div class="row">
++            <label for="lead">Move red</label>
++            <div class="number"><input id="cm" aria-label="Change red's start in centimetres" type="number" min="-30" max="65" step=".1" value="0" required><span>cm</span></div>
++          </div>
++          <input id="lead" aria-label="Change red's forward start" type="range" min="-300" max="650" step="1" value="0">
++          <div class="ends"><span>30 cm back</span><span>65 cm forward</span></div>
++          <div class="row second">
++            <label for="phase">Shift red's stride</label>
++            <div class="number"><input id="percent" aria-label="Shift red's stride in percent of a cycle" type="number" min="-50" max="50" step=".1" value="0" required><span>%</span></div>
++          </div>
++          <input id="phase" aria-label="Change red's starting gait" type="range" min="-500" max="500" step="1" value="0">
++          <div class="ends"><span>Half a cycle back</span><span>Half a cycle ahead</span></div>
++        </div>
++      </fieldset>
++      <div class="launch">
++        <div id="preview" role="status"></div>
++        <div class="action">
++          <button class="primary" id="run" type="submit">Run duel</button>
++          <button id="restore" type="button" hidden>Undo edits</button>
++        </div>
++        <div class="example">
++          <button class="plain" type="button" id="half">Try a half-cycle shift</button>
++          <span id="cost"></span>
++        </div>
++        <p id="problem" role="alert" hidden></p>
++      </div>
++    </form>
++    <section id="result" aria-live="polite" aria-atomic="true">
++      <div><h2 id="verdict"></h2><p id="story"></p></div>
++      <div><h3 id="delta"></h3><p id="shoe"></p></div>
++    </section>
++  </div>
++  <div id="note">This two-player test uses straight runs and a free ball.
++Toe and heel markers determine contact.
++The support shoe can slide.
++A first touch alone does not prove control.</div>
++
++  <details id="inspect">
++    <summary>Inspect the run <span>Timing, shoe gap and support</span></summary>
++    <div id="report"></div>
++    <p>Green rings mark the centres of 55 mm toe and heel spheres.
++A positive marker gap means air.
++The drawn shoe is measured separately against the ball.
++Support movement tracks one low vertex through a plant, using the smallest bounding-box diagonal within 3 mm of the ground.
++An unavailable reading means the test could not track that support.
++It cannot measure weight or balance.</p>
++    <p>Both cameras start sensing at release, but a player only receives local ball positions and their age when the view permits.
++Sight and choices update at 20 Hz.
++Measured movement and ball checks run at 120 Hz.
++The display interpolates around the precise strike time.
++The ball panel rotation is estimated from spin.
++The spectator angle has no effect on what the players can see.</p>
++  </details>
++  <details class="about">
++    <summary>How to play <span>Controls and credits</span></summary>
++    <p>Start with Replay to see the original pass from the beginning.
++Change red's starting position or stride and select Run duel.
++The numbers beside the sliders apply only to the next release.
++The values under the picture identify the run on screen.
++Switch between Original and Your run to compare at the same time up to the shorter run's limit.
++Reset returns to the original release for this comparison.
++Restore run brings back your last submitted settings.</p>
++    <p>A positive distance moves red forward along the pitch.
++The stride setting shifts where red begins in a running cycle without changing the pace.
++A half-cycle shift exchanges the leading foot.
++Switching blue's foot mirrors the drill.
++Keep stride disables red's swing request but the moving foot can still touch the ball.
++The two players cannot steer the ball after their decisions.
++They can touch it only through physical contact.</p>
++    <p>Press Space to play or pause and the left and right arrows to move by one physical sample.
++Use the moment buttons for exact contacts between samples.
++Slower playback never changes the simulation.
++This offline experiment needs hardware WebGL 2 to show the players.
++It runs separately from the full match.</p>
++    <p>The data used in this project was obtained from mocap.cs.cmu.edu.
++The database was created with funding from NSF EIA-0196217.
++You may not resell motion data directly, even in converted form.</p>
++    <pre>__LICENCES__</pre>
++  </details>
++</main>
++<script type="module">__MODULE__</script>
++</body>
++</html>
+diff --git a/research/phase1/live/lab.mjs b/research/phase1/live/lab.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..5061eeafb6da415810d1be06b355f0c7dea63576
+--- /dev/null
++++ b/research/phase1/live/lab.mjs
+@@ -0,0 +1,62 @@
++// A fresh release always goes through the original generator, observer, motor,
++// collision step, independent audit and archive conversion. No score state.
++import { draw } from '../encounter/starts.mjs'
++import { duel } from '../encounter/duel.mjs'
++import { capture } from '../encounter/export.mjs'
++import { limbScreen } from '../encounter/limbs.mjs'
++import { playback } from './guard.mjs'
++
++export const original = Object.freeze({seed:9868503,side:'Right',mm:0,phase:0,mode:'active'})
++export const openings = [
++  [9868503,'Shoulder race'], [9882001,'Through the gap'],
++  [9882003,'Two swings'], [9868816,'Split second'],
++]
++
++export function settings(change={}) {
++  const input = {...original,...change}
++  const {seed,side,mm,phase,mode} = input
++  if (!Object.keys(input).every(k=>Object.hasOwn(original,k)) ||
++      !Number.isInteger(seed) || !(seed===original.seed || seed===9868816 || (seed>=9882000 && seed<9883000)) ||
++      !['Left','Right'].includes(side) || !['active','stride'].includes(mode) ||
++      !Number.isFinite(mm) || mm< -300 || mm>650 || !Number.isFinite(phase) || Math.abs(phase)>.5)
++    throw Error('Choose an available opening, leg and starting values.')
++  return Object.freeze(input)
++}
++
++export function simulate(input) {
++  const {seed,side,mm,phase,mode} = settings(input)
++  const {start,a,b} = draw(seed===original.seed?'validation':'broad',seed)(side)
++  const red = {...b, x:b.x+mm/1000, arm:mode==='stride'?'stride':b.arm}
++  if (phase) {
++    red.phase = (b.phase+phase)%1
++    if (red.phase<0) red.phase+=1
++  }
++  const screen = limbScreen()
++  return capture([seed,side,mode,mm,phase].join('/'),duel(start,[a,red],screen),screen)
++}
++
++export function play(input) {
++  const args = settings(input)
++  return {...playback(simulate(args)),input:args}
++}
++
++// Only compare the common, observed prefix. Distinguish actual delivered sight
++// from the runner's own phase and from the response to that evidence.
++export function compare(a,b) {
++  const through = Math.min(a.duration,b.duration)
++  const first = (left,right,read,hz) => {
++    for (let k=0; k<Math.min(left.length,right.length) && k/hz<=through; k++)
++      if (JSON.stringify(read(left[k]))!==JSON.stringify(read(right[k]))) return k
++    return null
++  }
++  const frame = get=>first(a.frames,b.frames,get,a.hz)
++  const person = i=>{
++    const x=a.players[i], y=b.players[i]
++    return {
++      sight:first(x.observations,y.observations,o=>o.sighting,a.sightHz),
++      decision:first(x.decisions,y.decisions,d=>[d.choice,d.reason],a.sightHz),
++      pose:frame(f=>f.poses[i]), boot:frame(f=>f.poses[i].boots),
++    }
++  }
++  return {through,ball:frame(f=>f.ball),A:person(0),B:person(1)}
++}
+diff --git a/research/phase1/live/live.test.mjs b/research/phase1/live/live.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..9b1027d02cd16959d9c4153db7db726ad0dba198
+--- /dev/null
++++ b/research/phase1/live/live.test.mjs
+@@ -0,0 +1,131 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { capture, scenario } from '../encounter/export.mjs'
++import { limbScreen } from '../encounter/limbs.mjs'
++import { seek } from '../encounter/seek.mjs'
++import { stock, sha } from './reference.mjs'
++import { play, simulate, original, compare, settings } from './lab.mjs'
++import { playback, explainStop } from './guard.mjs'
++
++const eye = limbScreen()
++function example(key,side='Right',arm='active') {
++  return capture(key,scenario(key,side,arm,eye),eye)
++}
++
++test('new forward distance and stride offsets, mirrors, switches, miss and residual match the stock CLI',()=>{
++  for(const change of [{},{mm:37},{side:'Left',mm:37},{mm:61.75,phase:-.17342},{phase:.5},
++      {phase:.173},{mode:'stride'},{seed:9882001},{seed:9882003},{seed:9868816},{mm:-150}]) {
++    const args=settings(change)
++    const c=simulate(args)
++    assert.equal(sha(c),sha(stock(args)),JSON.stringify(args))
++    const clip=playback(c)
++    for(const event of clip.hits) assert.deepEqual(seek(clip,event.time).ball,event.outgoing)
++    assert.throws(()=>seek(clip,clip.duration+1e-9))
++    console.log(clip.name,clip.duration,clip.fault?.reason??'complete',clip.hits.map(h=>[h.player,h.time]))
++  }
++})
++
++test('known loss, mirror and ordinary step preserve fractional first contact and all unchanged blue poses',()=>{
++  for(const side of ['Right','Left']) {
++    const active=play(settings({side})), stride=play(settings({side,mode:'stride'}))
++    const row=compare(active,stride)
++    assert.equal(row.A.pose,null)
++    assert.equal(row.A.decision,null)
++    assert.equal(row.ball,83)
++    assert.equal(active.hits[0].player,'away-8')
++    assert.equal(stride.hits[0].player,'home-8')
++    assert.equal(stride.hits.length,2)
++    assert.ok(stride.hits[1].time>stride.hits[0].time)
++    assert.equal(active.players[0].exit.time,.2)
++    assert.equal(stride.players[0].exit.time,.2)
++    assert.equal(active.players[1].exit.time,.15)
++    assert.equal(stride.players[1].launch,null)
++    assert.ok(active.players[0].near.gap>.7)
++  }
++})
++
++test('the same pass and red changing gait yield a real refusal or decline, while an untouched pair stays untouched',()=>{
++  const shift=play(settings({phase:.5})), nominal=play(original)
++  const archived=example('9868503','Right','opposite')
++  assert.equal(shift.players[1].config.phase,archived.players[1].config.phase)
++  assert.equal(sha(shift.frames),sha(archived.frames))
++  assert.equal(shift.hits[0].player,'home-8')
++  assert.equal(shift.players[1].exit.choice,'decline')
++  assert.equal(shift.players[1].launch,null)
++  assert.ok(Math.abs(shift.players[1].near.gap-.109674468)<1e-6)
++  assert.equal(compare(nominal,shift).A.pose,null)
++  const empty=play(settings({seed:9882001}))
++  assert.equal(empty.hits.length,0)
++  assert.equal(empty.fault,null)
++  assert.ok(empty.players.every(p=>p.near.gap>0 && p.launch===null))
++  const miss=play(settings({seed:9882003}))
++  assert.ok(miss.players[1].launch!=null && miss.players[1].near.gap>.6)
++  assert.deepEqual(miss.hits.map(h=>h.player),['home-8'])
++})
++
++test('only a strict prefix survives the earliest warning, even if the next impulse looks shallow',()=>{
++  for(const [key,side,arm,t] of [
++    ['9868816','Right','active',.717466138],
++    ['9868816','Left','active',.717466138],
++    ['9868816','Right','outward',.720521352],
++    ['offset_-4_-6','Left','stride',.732981205],
++    ['offset_0_-5','Left','stride',.733260103],
++    ['sleeve','Right','active',.206693938],
++    ['9867857','Left','active',.724063823],
++  ]) {
++    const raw=example(key,side,arm), c=playback(raw)
++    assert.ok(Math.abs(c.fault.time-t)<1e-8)
++    assert.ok(c.duration<c.fault.time && c.hits.length<=1)
++    assert.ok(!c.players.some(p=>p.near || p.exit?.time>=c.fault.time || p.observations.some(o=>o.time>=c.fault.time)))
++    assert.equal(c.hits.length,raw.hits.filter(h=>h.time<c.fault.time).length)
++    assert.throws(()=>seek(c,c.fault.time,true))
++    assert.ok(!('measure' in c))
++    if(key==='9868816' && arm==='active') {
++      assert.equal(c.hits.length,1)
++      assert.equal(c.hits[0].time,raw.hits[0].time)
++      assert.ok(raw.hits[1].time>c.fault.time)
++    }
++    console.log(key,side,arm,raw.hits.length,c.hits.length,c.fault.time,explainStop(c))
++  }
++})
++
++test('ties, unsupported bounds, missing data and inconsistent summaries fail closed',()=>{
++  const raw=simulate(original)
++  for (const reason of ['simultaneous contacts','limb envelope','root conflict','opposing boot conflict',
++      'ball and limb bounds','solver limit','new crossing','clipping','unrecognized error']) {
++    const flag={reason,time:.41,k:49,fraction:.2}
++    const clip=playback({...raw,invalid:flag})
++    assert.equal(clip.fault.reason,reason)
++    assert.ok(clip.duration<.41)
++    assert.equal(clip.hits.length,0)
++    assert.ok(explainStop(clip).length>15)
++  }
++  for(const alter of [c=>delete c.measure.sub,c=>delete c.frames[7],c=>c.checks[10][0].gaps.pop(),
++      c=>c.frames[4].poses[0].boots[0].heel.x=NaN,c=>c.hits[0].time+=.001,c=>c.hits=[],
++      c=>c.measure.clean=false,c=>c.duration=.6,c=>c.credibleUntil=NaN,c=>delete c.players[1].observations]) {
++    const c=structuredClone(raw)
++    alter(c)
++    assert.throws(()=>playback(c),/evidence/i)
++  }
++})
++
++test('only red settings and the initial draw can be supplied',()=>{
++  for(const o of [{phase:NaN},{side:'up'},{mm:1e6},{mode:'fixed'},{seed:9841000},{ball:{}},{winner:'A'}])
++    assert.throws(()=>settings(o))
++  assert.ok(Object.isFrozen(settings({mm:37})))
++})
++
++test('an incomplete audit, decision stream or contact record cannot authorize a result',()=>{
++  const source=simulate(original)
++  for(const edit of [
++    c=>delete c.measure.sub.tested, c=>c.measure.sub.tested=0,
++    c=>c.measure.risk=undefined, c=>delete c.invalid, c=>delete c.measure.stop,
++    c=>c.measure.events.pop(), c=>c.hits[0].player='home-8',
++    c=>c.players[0].decisions.splice(1,1), c=>delete c.players[1].exit,
++    c=>c.frames[0].poses[1].boots[0].yaw=NaN,
++  ]) {
++    const copy=structuredClone(source)
++    edit(copy)
++    assert.throws(()=>playback(copy),/evidence/i,String(edit))
++  }
++})
+diff --git a/research/phase1/live/pack.mjs b/research/phase1/live/pack.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d6e9fb9cc62a2a89b48b64e74549022aeeae4994
+--- /dev/null
++++ b/research/phase1/live/pack.mjs
+@@ -0,0 +1,66 @@
++// Based on duel/pack.mjs. There is no serialized encounter here.
++import assert from 'node:assert/strict'
++import { readFile,writeFile } from 'node:fs/promises'
++import { fileURLToPath } from 'node:url'
++import { build } from 'vite'
++import { movements,sha } from '../duel/archive.mjs'
++
++const local = name=>new URL(name,import.meta.url)
++const text = name=>readFile(local(name),'utf8')
++const bridge=fileURLToPath(local('bridge.mjs'))
++const nodeImports=new Set(['node:assert/strict','node:fs','node:crypto','node:path','node:util','node:zlib'])
++const physics=['encounter/duel.mjs','encounter/export.mjs','encounter/limbs.mjs',
++  'encounter/geometry.mjs','encounter/refine.mjs','encounter/study.mjs','timing/policy.mjs',
++  'timing/trial.mjs','feet/feet.mjs','physics/strike.ts','physics/motion.ts','body/controller.ts']
++
++export async function bundle(entry) {
++  const bytes=movements()
++  const [{output}]=await build({
++    configFile:false,publicDir:false,logLevel:'error',
++    plugins:[{name:'offline-encounter',enforce:'pre',
++      resolveId(id) { if(nodeImports.has(id)) return bridge },
++    }],
++    define:{'import.meta.main':'false',__LIVE_MOTION__:JSON.stringify(bytes.toString('base64'))},
++    build:{write:false,reportCompressedSize:false,target:'es2023',
++      lib:{entry:fileURLToPath(local(entry)),formats:['es'],fileName:'live'},
++      rolldownOptions:{output:{minify:true}}},
++  })
++  assert.equal(output.length,1)
++  const [chunk]=output
++  assert.equal(chunk.type,'chunk')
++  assert.deepEqual([...chunk.imports,...chunk.dynamicImports,...(chunk.referencedFiles??[])],[])
++  const expected=entry==='app.mjs'?[...physics,'duel/screen.mjs','duel/surface.mjs',
++    'duel/camera.mjs','duel/pose.mjs','encounter/seek.mjs']:physics
++  for (const name of expected)
++    assert.ok(chunk.moduleIds.some(id=>id.endsWith('/'+name)),'Missing '+name)
++  const {code}=chunk
++  assert.doesNotMatch(code,/<\/script|UNEXPECTED_CLI_DEPENDENCY|__LIVE_MOTION__|process\.argv|node:fs|\.jsonl\.gz|__vite-browser-external/i)
++  assert.equal(code.split(bytes.toString('base64')).length,2,'One verified movement asset only')
++  console.log(JSON.stringify({source:entry,module:sha(code),motion:sha(bytes),codeBytes:Buffer.byteLength(code),
++    modules:chunk.moduleIds.length,required:expected}))
++  return code
++}
++
++if (import.meta.main) {
++  const destination=process.argv[2]
++  if (!destination?.endsWith('.html')) throw Error('Choose a new local HTML filename')
++  const css=await text('view.css')
++  assert.doesNotMatch(css,/@import|url\s*\(|<\/style/i)
++  let html=await text('index.html')
++  assert.doesNotMatch(html,/(?:src|href)="(?!data:)/i)
++  assert.match(html,/connect-src 'none'/)
++  const notices=await Promise.all(['three','meshoptimizer'].map(async name=>{
++    const file=name==='three'?'LICENSE':'LICENSE.md'
++    const licence=await readFile('node_modules/'+name+'/'+file,'utf8')
++    assert.match(licence,/Permission is hereby granted/)
++    return name+'\n'+licence.trim().replaceAll('\u00a9','(c)').replaceAll('&','&amp;').replaceAll('<','&lt;')
++  }))
++  const values={STYLE:css,MODULE:await bundle('app.mjs'),LICENCES:notices.join('\n\n')}
++  for (const [key,value] of Object.entries(values)) {
++    const token='__'+key+'__'
++    assert.equal(html.split(token).length,2)
++    html=html.replace(token,()=>value)
++  }
++  await writeFile(destination,html,{flag:'wx'})
++  console.log(JSON.stringify({bytes:Buffer.byteLength(html),sha256:sha(html)}))
++}
+diff --git a/research/phase1/live/proof.mjs b/research/phase1/live/proof.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d7f300d899eeaf8bb7389f815c13d41c82702dc4
+--- /dev/null
++++ b/research/phase1/live/proof.mjs
+@@ -0,0 +1,93 @@
++// Compact chronology for auditing a new release without an installed browser.
++// Only unmodified CLI and research modules are used for reference calculations.
++import assert from 'node:assert/strict'
++import { writeFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { gzipSync } from 'node:zlib'
++import { duel } from '../encounter/duel.mjs'
++import { A,B } from '../encounter/design.mjs'
++import { sameRun } from '../encounter/checks.mjs'
++import { limbScreen } from '../encounter/limbs.mjs'
++import { seek } from '../encounter/seek.mjs'
++import { auditCast } from '../duel/surface.mjs'
++import { sha,stock } from './reference.mjs'
++import { settings,simulate,compare } from './lab.mjs'
++import { readings } from './readings.mjs'
++import { playback,observed } from './guard.mjs'
++
++export const examples = {
++  original:{}, offset:{mm:37}, mirror:{mm:37,side:'Left'}, left:{side:'Left'},
++  stride:{mode:'stride'}, leftStride:{side:'Left',mode:'stride'}, half:{phase:.5},
++  shift:{phase:-.173}, custom:{mm:123,phase:-.117}, bounds:{phase:.173}, clash:{mm:-150},
++  noTouch:{seed:9882001}, miss:{seed:9882003}, residual:{seed:9868816},
++  residualLeft:{seed:9868816,side:'Left'}, safeStride:{seed:9868816,mode:'stride'},
++}
++
++const name=id=>id===A?'A':'B'
++const stable=(r,screen)=>{
++  const lanes=r.players.map(p=>p.config)
++  const run=order=>duel(r.start,order,screen)
++  const swapped=lanes.map(p=>({...p,id:p.id===A?B:A}))
++  return sameRun(run(lanes),run(lanes),run(lanes.toReversed()),run(swapped))
++}
++
++function chronology(c,source,changes,skin) {
++  const keys=new Set([0,c.duration,...c.hits.map(h=>h.time)])
++  for(const p of c.players) {
++    if(p.near) keys.add(p.near.time)
++    if(p.launch!=null) keys.add(p.launch)
++  }
++  if(changes.ball!=null) keys.add(changes.ball/c.hz)
++  const sample=t=>{
++    const {k,f,poses,ball}=seek(c,t)
++    return {t,k,f,ball,poses:poses.map(({id,x,y,facing,phase,swing,boots})=>({id,x,y,facing,phase,swing,
++      boots:boots.map(({toe,heel,plant})=>({toe,heel,plant}))}))}
++  }
++  return {
++    input:c.input,start:c.start,hz:c.hz,sightHz:c.sightHz,radius:c.radius,changes,
++    players:c.players.map(p=>({
++      config:p.config,launch:p.launch,exit:p.exit,near:p.near,leg:p.leg,braking:p.braking,
++      // Null is a missing sighting. A delivered position is in the player's
++      // lane. Its capture time is delivery time minus age.
++      eye:p.observations.map(({tick,x,vx,phase,sighting:s})=>[tick,x,vx,phase,s?[s.x,s.y,s.age]:null]),
++      decisions:p.decisions.map(({tick,choice,reason})=>[tick,choice,reason]),
++    })),
++    hits:c.hits,skin,samples:[...keys].sort((a,b)=>a-b).map(sample),
++    lastShown:c.duration,fault:c.fault,
++    diagnostic:{stop:source.stop,chord:source.measure.chordFault,refinement:source.measure.sub.fault,
++      limb:source.measure.risk,appliedCount:source.hits.length,rejectedCount:source.rejected.length,
++      excludedCount:source.hits.length-c.hits.length},
++  }
++}
++
++if(import.meta.main) {
++  const root=process.argv[2]
++  const rig=auditCast(),screen=limbScreen(), rows={}, samples=[]
++  for(const [key,values] of Object.entries(examples)) {
++    const input=settings(values)
++    const ref=stock(input)
++    const candidate=simulate(input)
++    assert.equal(sha(candidate),sha(ref))
++    const fingerprint=stable(ref,screen)
++    const clip={...playback(candidate),input}
++    const baseInput=settings({seed:input.seed,side:input.side})
++    const base={...playback(stock(baseInput)),input:baseInput}
++    const changes=compare(base,clip), skin=readings(clip,rig)
++    assert.deepEqual(base.frames[0].ball,clip.frames[0].ball)
++    assert.deepEqual(base.players[0].config,clip.players[0].config)
++    assert.deepEqual(base.frames[0].poses[0],clip.frames[0].poses[0])
++    const contact=Math.min(base.hits[0]?.time??Infinity,clip.hits[0]?.time??Infinity)
++    if(changes.ball!==null) assert.ok(changes.ball/clip.hz>contact)
++    if(clip.fault) assert.ok(clip.duration<clip.fault.time && clip.hits.every(h=>h.time<clip.fault.time))
++    const row=chronology(clip,ref,changes,skin)
++    samples.push(JSON.stringify({key,...row}))
++    const first=clip.hits[0]
++    rows[key]={input,raw:sha(ref),fingerprint,prefix:sha(observed(clip)),skin:sha(skin),chronology:sha(row),
++      changes,contacts:clip.hits.map(h=>[name(h.player),h.side,h.part,h.time]),
++      first:clip.fault?null:first?name(first.player):'none',stop:clip.fault?.time??null,until:clip.duration}
++    console.log(key,rows[key].first??'stopped',clip.fault?.reason??'complete',clip.duration,
++      'ball',changes.ball,'A sight/pose',changes.A.sight,changes.A.pose,'B sight/pose',changes.B.sight,changes.B.pose)
++  }
++  writeFileSync(join(root,'chronology.jsonl.gz'),gzipSync(samples.join('\n')+'\n'),{flag:'wx'})
++  writeFileSync(join(root,'proof.json'),JSON.stringify(rows,null,2)+'\n',{flag:'wx'})
++}
+diff --git a/research/phase1/live/readback.mjs b/research/phase1/live/readback.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..53a703eec76cbc3b579c799b543ad41cd18b6ee5
+--- /dev/null
++++ b/research/phase1/live/readback.mjs
+@@ -0,0 +1,88 @@
++// Read the small public receipt using the command-line generator and actors.
++// Kept independent of the app and its release state. No rendering is needed.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { gunzipSync } from 'node:zlib'
++import { duel } from '../encounter/duel.mjs'
++import { capture } from '../encounter/export.mjs'
++import { limbScreen } from '../encounter/limbs.mjs'
++import { seek } from '../encounter/seek.mjs'
++import { auditCast } from '../duel/surface.mjs'
++import { stock,sha } from './reference.mjs'
++import { observed,playback } from './guard.mjs'
++import { readings } from './readings.mjs'
++
++export function readback(dir) {
++  const rig=auditCast(),screen=limbScreen()
++  const proof=JSON.parse(readFileSync(join(dir,'proof.json')))
++  const records=gunzipSync(readFileSync(join(dir,'chronology.jsonl.gz'))).toString().trim().split('\n').map(s=>JSON.parse(s))
++  assert.deepEqual(records.map(r=>r.key),Object.keys(proof))
++  const result={cases:records.length,eyes:0,decisions:0,samples:0,contacts:0,stopped:0,solo:[]}
++  for(const {key,...row} of records) {
++    const expected=proof[key],input=expected.input
++    assert.equal(sha(row),expected.chronology)
++    const raw=stock(input)
++    assert.equal(sha(raw),expected.raw)
++    const c={...playback(raw),input}
++    assert.equal(sha(observed(c)),expected.prefix)
++    assert.equal(sha(readings(c,rig)),expected.skin)
++    assert.equal(sha(row.skin),expected.skin)
++    assert.equal(sha(row.hits),sha(c.hits))
++    assert.equal(sha(row.changes),sha(expected.changes))
++    assert.equal(row.lastShown,c.duration)
++    assert.equal(row.diagnostic.excludedCount,raw.hits.length-c.hits.length)
++    assert.equal(sha(row.fault),sha(c.fault))
++    assert.equal(sha(row.start),sha(c.start))
++    assert.deepEqual(row.input,input)
++    result.contacts+=row.hits.length
++    if(c.fault) {
++      result.stopped++
++      assert.ok(c.duration<c.fault.time && expected.first===null)
++      assert.ok(c.hits.every(h=>h.time<c.fault.time))
++    }
++    for(const [i,p] of c.players.entries()) {
++      const saved=row.players[i]
++      assert.equal(sha(p.config),sha(saved.config))
++      assert.equal(sha(saved.eye),sha(p.observations.map(o=>[o.tick,o.x,o.vx,o.phase,
++        o.sighting && [o.sighting.x,o.sighting.y,o.sighting.age]])))
++      assert.deepEqual(saved.decisions,p.decisions.map(o=>[o.tick,o.choice,o.reason]))
++      result.eyes+=saved.eye.length
++      result.decisions+=saved.decisions.length
++    }
++    for(const sample of row.samples) {
++      const f=seek(c,sample.t)
++      assert.equal(sha(f.ball),sha(sample.ball))
++      assert.equal(f.k,sample.k)
++      assert.equal(f.f,sample.f)
++      for(const [i,p] of sample.poses.entries()) {
++        const source=f.poses[i]
++        for(const k of ['x','y','phase','facing','id','swing']) assert.equal(p[k],source[k])
++        for(const [j,b] of p.boots.entries()) for(const key of ['toe','heel','plant'])
++          assert.equal(JSON.stringify(b[key]),JSON.stringify(source.boots[j][key]))
++      }
++      result.samples++
++    }
++    // Remove the other runner without moving the remaining one or the ball.
++    // Only assert pre-contact independence on the specified pressure controls.
++    if(!['original','offset','mirror','half','stride','custom','residual'].includes(key)) continue
++    const event=c.hits[0]
++    for(const [i,p] of raw.players.entries()) {
++      const solo=capture(key+'-one',duel(raw.start,[p.config],screen),screen)
++      const unchanged=event.k+1
++      const prefix=solo.frames.slice(0,unchanged)
++      assert.equal(prefix.length,unchanged)
++      assert.equal(sha(prefix.map(f=>f.ball)),sha(raw.frames.slice(0,unchanged).map(f=>f.ball)))
++      assert.equal(sha(prefix.map(f=>f.poses[0])),sha(raw.frames.slice(0,unchanged).map(f=>f.poses[i])))
++      const delivered=v=>v.observations.filter(o=>o.time<event.time)
++      const sameEye=sha(delivered(solo.players[0]))===sha(delivered(p))
++      if(event.player===p.config.id) assert.equal(sha(solo.hits[0]),sha(event))
++      result.solo.push({key,id:p.config.id,unchanged,preTouchSightSame:sameEye,
++        occurrence:solo.hits[0]?.time??null,limit:solo.invalid?.time??solo.stop?.time??null,
++        firstInPair:event.player===p.config.id})
++    }
++  }
++  return result
++}
++
++if(import.meta.main) console.log(JSON.stringify(readback(process.argv[2]),null,2))
+diff --git a/research/phase1/live/readings.mjs b/research/phase1/live/readings.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..05d8b180d6aa0a4f77cea43c2f8a46c1a4210045
+--- /dev/null
++++ b/research/phase1/live/readings.mjs
+@@ -0,0 +1,156 @@
++// Report the same skinned triangles as the recorded viewer. Never move either
++// mesh to improve a measurement, and never finish a plant using a censored tail.
++import { Vector3 } from 'three'
++import { seek } from '../encounter/seek.mjs'
++import { inspect, surface } from '../duel/surface.mjs'
++import { A } from '../encounter/design.mjs'
++import { explainStop } from './guard.mjs'
++
++export function readings(c,rig) {
++  if(!c.fault) return inspect(c,rig)
++  return c.hits.map(h=>{
++    const f=seek(c,h.time)
++    rig.place(c.players,f.poses)
++    const {mesh}=rig.actors.get(h.player)
++    const skin=surface(mesh,h.side,new Vector3(...f.centre),c.radius)
++    return {player:h.player,contact:true,side:h.side,part:h.part,time:h.time,
++      chordMm:h.gap*1000,skinMm:skin.gapMm,support:null}
++  })
++}
++
++const side=id=>id===A?'Blue':'Red'
++const colour=id=>side(id).toLowerCase()
++const who=(c,id)=>c.players.find(p=>p.config.id===id)
++const speed=v=>Math.hypot(v.x,v.y,v.z).toFixed(2)
++const seconds=t=>t.toFixed(6)+' s'
++const ms=t=>(t*1000).toFixed(3)+' ms'
++const signed=n=>(n>0?'+':'')+n.toFixed(1)
++const gap=g=>Math.abs(g)<.1?g.toFixed(3)+' mm':g.toFixed(1)+' mm'
++const pointName=h=>h.side.toLowerCase()+' '+h.part
++const surfaceText=g=>g===0?'on the ball':gap(Math.abs(g))+(g>0?' clear':' inside the ball')
++const link=(t,label,id)=>'<button type="button" data-t="'+t+'" class="jump '+colour(id)+'">'+label+'</button>'
++export const configText=({seed,side,mode,mm,phase})=>seed+' / Blue '+side.toLowerCase()+
++  ' / Red '+(mode==='stride'?'in stride':'active')+' / '+signed(mm/10)+' cm / '+signed(phase*100)+'% stride'
++
++export function tab(c) {
++  if(c.fault) return 'Stopped early'
++  if(!c.hits.length) return 'No contact'
++  return side(c.hits[0].player)+' first at '+c.hits[0].time.toFixed(4)+' s'
++}
++
++function choice(p) {
++  if(p.config.arm==='stride') return 'Red stays in stride by design.'
++  const player=side(p.config.id)
++  if(p.launch!=null) return player+' starts a '+p.config.side.toLowerCase()+'-foot swing at '+p.launch.toFixed(2)+' s.'
++  if(!p.exit) return player+' has no recorded decision before the stop.'
++  if(p.exit.choice==='go') return player+' asks to swing, but the support foot is out of phase.'
++  const reason={
++    'too late':'judges it too late to swing',
++    'off line':'expects the ball outside the reach of the chosen foot',
++    'window closed':'is still waiting when the decision window closes',
++    'lost track':'loses sight of the pass',
++    'not approaching':'sees the ball moving away',
++  }[p.exit.reason]??'declines to swing'
++  return player+' '+reason+' at '+p.exit.time.toFixed(2)+' s.'
++}
++
++export function outcome(c) {
++  const [hit,second]=c.hits
++  if(c.fault) return ['Stopped early. No result.',explainStop(c)+' Limit at '+c.fault.time.toFixed(9)+' s.']
++  if(!hit) {
++    const nearest=c.players.reduce((a,b)=>a.near.gap<b.near.gap?a:b)
++    const n=c.players.filter(p=>p.launch!=null).length
++    return ['The pass runs through.',(n===0?'Neither player swings.':n===1?'One player swings and misses.':'Both players swing and miss.')+
++      ' '+side(nearest.config.id)+"'s "+pointName(nearest.near)+' comes closest, '+gap(nearest.near.gap*1000)+' clear.']
++  }
++  const first=who(c,hit.player), other=c.players.find(p=>p!==first)
++  const lead=side(hit.player), next=side(other.config.id)
++  const title=lead+' touches first.'
++  if(second) {
++    const mover=who(c,second.player)
++    return [title,lead+"'s "+pointName(hit)+' redirects the pass. '+side(second.player)+
++      (mover.config.arm==='stride'?' deflects it in an ordinary stride':' makes the next contact')+
++      ' '+ms(second.time-hit.time)+' later.']
++  }
++  if(other.launch!=null) {
++    const earlier=first.launch!=null && first.launch<other.launch
++    const detail=earlier?lead+' starts the swing '+Math.round((other.launch-first.launch)*1000)+' ms earlier.':
++      lead+"'s "+pointName(hit)+' redirects the pass.'
++    return [title,detail+' '+next+' swings and misses. The closest marker stays '+gap(other.near.gap*1000)+' clear.']
++  }
++  return [title,choice(other)+' '+lead+"'s "+pointName(hit)+' reaches the pass at '+seconds(hit.time)+'.']
++}
++
++export function comparison(base,trial) {
++  if (!trial) return 'Change red and run the same pass again.'
++  if (base.fault || trial.fault) return 'A run stopped early. Compare only the observed part.'
++  const a=base.hits[0], b=trial.hits[0]
++  if (!a || !b) return !a&&!b?'Neither run has a touch.':!a?'Only your run has a touch.':'Only the original has a touch.'
++  const delta=b.time-a.time
++  if (!delta && a.player===b.player) return 'First contact is unchanged.'
++  if (!delta) return side(b.player)+' touches at the same time as '+side(a.player)+' in the original.'
++  return side(b.player)+' touches '+ms(Math.abs(delta))+(delta>0?' later':' earlier')+
++    (a.player===b.player?' than before.':' than '+side(a.player).toLowerCase()+' did in the original.')
++}
++
++export function cues(c) {
++  const list=c.hits.map((h,i)=>({time:h.time,id:h.player,text:side(h.player)+(i?' next':' touch')}))
++  if(!c.fault) for(const p of c.players) if(!c.hits.some(h=>h.player===p.config.id))
++    list.push({time:p.near.time,id:p.config.id,text:side(p.config.id)+' closest'})
++  if(!list.length) list.push({time:c.duration,id:null,text:'Last safe frame'})
++  return list.sort((a,b)=>a.time-b.time)
++}
++
++export function shoe({clip,readings}) {
++  const q=readings.find(v=>v.contact)
++  if(q) return 'At the first touch the drawn shoe is '+surfaceText(q.skinMm)+'.'
++  if(clip.fault) return 'No touch can be confirmed before the stop.'
++  const first=readings.reduce((a,b)=>a.chordMm<b.chordMm?a:b)
++  return 'At the closest marker the drawn shoe is '+surfaceText(first.skinMm)+'.'
++}
++
++export function details({clip:c,readings:rows},changes) {
++  const [a,b]=c.frames[0].poses
++  const lead=b.x-a.x
++  const note=['<p>At release red is '+Math.abs(lead*100).toFixed(2)+' cm '+(lead>=0?'ahead of':'behind')+
++    ' blue along the pitch. Red starts '+(b.phase*100).toFixed(2)+'% through a stride.</p>']
++  if(c.fault) note.push('<p>'+explainStop(c)+' The last supported view is at '+seconds(c.duration)+'. Later movement is hidden.</p>')
++  for(const [i,p] of c.players.entries()) {
++    const id=p.config.id
++    const observed=p.observations.find(o=>o.sighting)
++    const seen=observed?'A position captured at '+(observed.time-observed.sighting.age).toFixed(2)+
++      ' s first arrives at '+observed.time.toFixed(2)+' s.':'No ball position reaches this runner before the stop.'
++    note.push('<article><h3 class="'+colour(id)+'">'+side(id)+' 8 / '+p.config.side+' foot</h3>',
++      '<p>'+(p.exit?link(p.exit.time,choice(p),id):choice(p))+' '+seen+'</p>')
++    if(p.near && !c.hits.some(h=>h.player===id)) {
++      note.push('<p>'+link(p.near.time,'Closest '+pointName(p.near)+' at '+seconds(p.near.time),id)+
++        ' stayed '+gap(p.near.gap*1000)+' clear. The chosen leg stayed '+gap(p.leg.gap*1000)+' clear.</p>')
++    }
++    if(p.launch!=null && p.braking!=null) note.push('<p>Peak toe braking on exit was '+p.braking.toFixed(1)+
++      ' m/s^2'+(p.braking>130?', above this test\'s 130 m/s^2 warning':'')+'.</p>')
++    note.push('</article>')
++  }
++  for(const [i,h] of c.hits.entries()) {
++    const q=rows.find(r=>r.contact && r.time===h.time && r.player===h.player)
++    note.push('<article><h3>'+link(h.time,side(h.player)+' / '+pointName(h)+' at '+h.time.toFixed(9)+' s',h.player)+'</h3>',
++      '<p>Step '+h.k+' + '+h.fraction.toFixed(9)+'. The ball changes from '+speed(h.incident.velocity)+' to '+
++      speed(h.outgoing.velocity)+' m/s. The marker gap is '+q.chordMm.toFixed(5)+' mm. The drawn boot is '+surfaceText(q.skinMm)+'.</p>')
++    const support=q.support
++    if(support) {
++      const measure=v=>v==null?'unavailable':gap(v)
++      note.push('<p>'+support.side+' support shoe movement was '+measure(support.splitMm)+' across the touch and '+
++        measure(support.plantMm)+' over the recorded plant.'+
++        (support.firstFree!=null?' '+link(support.firstFree,'See release at '+seconds(support.firstFree),h.player)+'.':'')+'</p>')
++    } else note.push('<p>There is no complete support measurement for this touch.</p>')
++    note.push('</article>')
++  }
++  if(changes) {
++    const at=(k,hz)=>k==null?'unchanged':(k/hz).toFixed(6)+' s'
++    note.push('<article><h3>First differences between runs</h3><p>Ball sample '+at(changes.ball,120)+
++      '. Compared through '+seconds(changes.through)+'.</p>')
++    for(const [label,p] of [['Blue',changes.A],['Red',changes.B]])
++      note.push('<p>'+label+' / delivered sight '+at(p.sight,20)+', decision '+at(p.decision,20)+', boot '+at(p.boot,120)+'.</p>')
++    note.push('</article>')
++  }
++  return note.join('')
++}
+diff --git a/research/phase1/live/reference.mjs b/research/phase1/live/reference.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..316a4e1e4cb25de567d9129043a2fc7533a55ee4
+--- /dev/null
++++ b/research/phase1/live/reference.mjs
+@@ -0,0 +1,81 @@
++// Independent Node reference. Run with just the two source patches present.
++// The browser never imports this file, reads a recording or calls this runner.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { writeFileSync } from 'node:fs'
++import { blocks, starts } from '../encounter/starts.mjs'
++import { duel } from '../encounter/duel.mjs'
++import { capture, scenario } from '../encounter/export.mjs'
++import { fingerprint } from '../encounter/checks.mjs'
++import { limbScreen } from '../encounter/limbs.mjs'
++import { frozen } from '../duel/archive.mjs'
++
++export const sha = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
++export const short = c => ({
++  hash:sha(c), duration:c.credibleUntil, failure:c.invalid ?? c.stop,
++  actions:c.players.map(({exit},i)=>[exit?.choice,exit?.reason,exit?.time,c.measure[i?'B':'A'].status]),
++  nearest:[c.measure.A.minMm,c.measure.B.minMm],
++  raw:c.hits.map(h=>[h.player,h.side,h.part,h.time,h.k,h.fraction]),
++})
++const screen = limbScreen()
++
++export function stock({seed=9868503,side='Right',mm=0,phase=0,mode='active'}={}) {
++  const group = seed===9868503 ? 'validation' : 'broad'
++  const old = blocks.broad
++  // Select an extra generator input in this Node process only.
++  if (seed>=9882000 && seed<9883000) blocks.broad = [seed,1]
++  let spec
++  try {
++    spec = [...starts(group)].find(r=>r.key===seed && r.side===side).spec
++  } finally {
++    blocks.broad = old
++  }
++  const { start,a,b } = spec
++  b.x += mm/1000
++  if (phase) {
++    const value=b.phase+phase
++    b.phase=value-Math.floor(value)
++  }
++  if (mode==='stride') b.arm = 'stride'
++  return capture([seed,side,mode,mm,phase].join('/'),duel(start,[a,b],screen),screen)
++}
++
++function controls(root) {
++  const outputs=[]
++  for (const file of ['held-out.jsonl.gz','residual-9868816.jsonl.gz','clips.jsonl.gz']) {
++    const clips = frozen(root,file)
++    for (const name of Object.keys(clips)) {
++      const row=clips[name]
++      const [,key,side,arm]=name.match(/^(.+)-(Right|Left)-([^-]+)$/)
++      const raw=scenario(key,side,arm,screen)
++      const next=capture(name,raw,screen)
++      // The group exporter adds cross-arm labels only after simulation.
++      // Compare every physical field and every single-arm measurement.
++      const {measure:group,...archive}=row, {measure,...simulation}=next
++      assert.equal(sha(archive),sha(simulation),name)
++      if(group.hash) assert.equal(group.hash,fingerprint(raw))
++      for (const k of Object.keys(measure)) if (!['clearance','longer'].includes(k))
++        assert.equal(sha(measure[k]),sha(group[k]),name+' '+k)
++      outputs.push({name,frames:row.frames.length,archive:sha(row),physical:sha(simulation),hits:row.hits.length,until:row.credibleUntil})
++    }
++  }
++  assert.equal(outputs.length,58)
++  console.log('Matched serialized physical records with raw suffixes, single-arm measurements and sensor traces',outputs.length)
++  return outputs
++}
++if (import.meta.main) {
++  const [folder,which] = process.argv.slice(2)
++  const save = (name,data) => writeFileSync(folder+'/'+name+'.json',JSON.stringify(data,null,2)+'\n',{flag:'wx'})
++  if (which==='controls') save('controls',controls(process.env.E))
++  else if (which==='probe') {
++    const inputs = [0,37,130,250,390,615,-70,-150,-250,-390,-615,-900].map(mm=>({mm}))
++    for (const phase of [.173,.25,.5,-.173,-.25]) inputs.push({phase})
++    inputs.push({mode:'stride'},{side:'Left',mm:37},{seed:9868816})
++    for(let seed=9882000;seed<9882016;seed++) for(const side of ['Right','Left']) inputs.push({seed,side})
++    const rows = inputs.map(input=>({input,...short(stock(input))}))
++    save('probe',rows)
++    for (const r of rows) console.log(JSON.stringify(r.input),r.failure?.reason??'clear',
++      r.actions.map(a=>a[3]).join('/'),r.raw.map(h=>h[0]+'@'+h[3].toFixed(6)).join('/').slice(0,42),
++      r.nearest.map(n=>n.toFixed(1)).join('/'))
++  } else throw Error('Choose controls or probe')
++}
+diff --git a/research/phase1/live/session.mjs b/research/phase1/live/session.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3791b00a73b8d79125e2bfb0950ad338d8d85f05
+--- /dev/null
++++ b/research/phase1/live/session.mjs
+@@ -0,0 +1,49 @@
++import { original, settings, play, compare } from './lab.mjs'
++
++export const unchanged=(a,b)=>Object.keys(original).every(k=>a[k]===b[k])
++export const moment=c=>c.hits[0]?.time ?? (c.fault?c.duration:Math.min(...c.players.map(p=>p.near.time)))
++export function adjacent(t,direction,end) {
++  const sample=direction<0?Math.ceil(t*120-1e-10)-1:Math.floor(t*120+1e-10)+1
++  return Math.max(0,Math.min(end,sample/120))
++}
++
++// Only release() may replace a comparison. Editing, pausing and scrubbing have
++// no route into a previous simulation. The prior pair survives a failed run.
++export function session(measure) {
++  function calculate(args) {
++    const clip=play(args)
++    return {clip,readings:measure(clip)}
++  }
++  let base=calculate(original), trial=null, draft=original, showing=base
++  let changes=null, serial=0
++  function edit(values) { draft=settings({...draft,...values}) }
++  function release() {
++    const args=draft
++    const baseline=settings({seed:args.seed,side:args.side})
++    const next=unchanged(baseline,base.clip.input)?base:calculate(baseline)
++    const submitted=calculate(args)
++    const delta=compare(next.clip,submitted.clip)
++    base=next
++    showing=trial=submitted
++    changes=delta
++    serial++
++  }
++  function view(which) {
++    if (which==='trial' && !trial) return
++    showing=which==='base'?base:trial
++  }
++  function reset() {
++    draft=base.clip.input
++    showing=base
++  }
++  function restore() {
++    showing=trial??base
++    draft=showing.clip.input
++  }
++  return {
++    edit,release,view,reset,restore,
++    get base(){return base},get trial(){return trial},get showing(){return showing},
++    get draft(){return draft},get changes(){return changes},get serial(){return serial},
++    get dirty(){return !unchanged(draft,(trial??base).clip.input)},
++  }
++}
+diff --git a/research/phase1/live/session.test.mjs b/research/phase1/live/session.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..420e332087a9d2c8fff359d3c18e5242f47fd9e7
+--- /dev/null
++++ b/research/phase1/live/session.test.mjs
+@@ -0,0 +1,75 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { session, moment, adjacent } from './session.mjs'
++import { sha } from './reference.mjs'
++import { original } from './lab.mjs'
++import { seek } from '../encounter/seek.mjs'
++
++test('a preview cannot change the last release and a failed measurement cannot replace it',()=>{
++  let runs=0, fail=false
++  const state=session(c=>{
++    if(fail) throw Error('No geometry')
++    runs++
++    return [c.name]
++  })
++  const base=state.base, digest=sha(base)
++  assert.ok(!state.dirty && !state.trial && state.showing===base)
++  for(let mm=0;mm<200;mm++)state.edit({mm})
++  assert.equal(state.showing,base)
++  assert.equal(sha(base),digest)
++  assert.equal(runs,1)
++  state.edit({mm:37})
++  state.release()
++  assert.equal(state.serial,1)
++  assert.equal(runs,2)
++  assert.equal(state.changes.A.pose,null)
++  assert.equal(state.changes.B.pose,0)
++  assert.ok(!state.dirty)
++  const first=sha(state.trial)
++  state.edit({side:'Left',phase:.5})
++  state.view('base')
++  assert.equal(state.showing,base)
++  state.view('trial')
++  assert.equal(sha(state.showing),first)
++  assert.equal(runs,2)
++  fail=true
++  assert.throws(()=>state.release(),/geometry/)
++  assert.equal(state.serial,1)
++  assert.equal(sha(state.trial),first)
++  state.restore()
++  assert.deepEqual(state.draft,{...original,mm:37})
++  state.reset()
++  assert.deepEqual(state.draft,original)
++  assert.equal(state.showing,base)
++  state.restore()
++  fail=false
++  state.release()
++  assert.equal(state.serial,2)
++  assert.equal(runs,3)
++  assert.equal(sha(state.trial),first)
++  state.edit({seed:9882001,side:'Left'})
++  state.release()
++  assert.equal(runs,5)
++  assert.equal(state.base.clip.input.side,'Left')
++  assert.equal(state.base.clip.input.mm,0)
++  assert.equal(state.trial.clip.input.mm,37)
++  assert.equal(state.base.clip.input.seed,state.trial.clip.input.seed)
++  assert.equal(state.base.clip.hits.length,0)
++  assert.ok(moment(state.base.clip)>0)
++})
++
++test('one sample back and forward and a direct jump respect the fractional boundary',()=>{
++  const state=session(()=>[])
++  for(const seed of [9868503,9868816,9882001]) {
++    state.edit({seed})
++    state.release()
++    const c=state.trial.clip, t=moment(c)
++    const back=adjacent(t,-1,c.duration)
++    assert.ok(back<t)
++    assert.equal(adjacent(back,1,c.duration),Math.min(c.duration,Math.ceil(t*120)/120))
++    for(const at of [t,back,c.duration,0,t]) assert.equal(seek(c,at).t,at)
++    assert.equal(adjacent(c.duration,1,c.duration),c.duration)
++    assert.equal(adjacent(0,-1,c.duration),0)
++    if (c.hits.length) assert.deepEqual(seek(c,t).ball,c.hits[0].outgoing)
++  }
++})
+diff --git a/research/phase1/live/stress.mjs b/research/phase1/live/stress.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c0366eea97407f6f948eca060ab276d04dcb87bd
+--- /dev/null
++++ b/research/phase1/live/stress.mjs
+@@ -0,0 +1,43 @@
++// Development challenge for the exposed limits and off-grid human input.
++// Covers the selectable passes only. No new seeds or reference recordings.
++import assert from 'node:assert/strict'
++import { openings,settings,play } from './lab.mjs'
++import { outcome,readings,details,shoe,cues } from './readings.mjs'
++import { auditCast } from '../duel/surface.mjs'
++import { seek } from '../encounter/seek.mjs'
++import { adjacent } from './session.mjs'
++import { observed } from './guard.mjs'
++import { sha } from './reference.mjs'
++
++const rig=auditCast(), cases=[]
++const challenges=[[-300,-500],[-300,500],[650,-500],[650,500],[-1,1],[1,-1],[0,0]]
++const counts={}
++for(const [seed] of openings) for(const side of ['Left','Right']) for(const mode of ['active','stride']) {
++  for (const [mm,steps] of challenges) {
++    const input=settings({seed,side,mode,mm,phase:steps/1000})
++    const c=play(input)
++    const info={clip:c,readings:readings(c,rig)}
++    const links=details(info)
++    assert.doesNotMatch([links,shoe(info),...outcome(c)].join(' '),/NaN|undefined|Infinity/)
++    const times=[0,c.duration,...cues(c).map(e=>e.time),...[...links.matchAll(/data-t="([^"]+)"/g)].map(m=>+m[1])]
++    for(const t of times) {
++      assert.ok(t>=0 && t<=c.duration)
++      for(const at of [t,adjacent(t,-1,c.duration),adjacent(t,1,c.duration)]) {
++        const f=seek(c,at)
++        assert.ok(f.centre.every(Number.isFinite))
++      }
++    }
++    if(c.fault) {
++      assert.ok(c.fault.time===0?c.duration===0:c.duration<c.fault.time)
++      assert.ok(c.hits.every(h=>h.time<c.fault.time))
++      assert.ok(observed(c).frames.every(f=>f.k/c.hz<=c.duration))
++      assert.match(outcome(c)[0],/No result/)
++      assert.throws(()=>seek(c,c.duration+1e-8))
++    }
++    const tag=c.fault?.reason??c.hits[0]?.player??'neither'
++    counts[tag]=(counts[tag]??0)+1
++    cases.push({input,tag,until:c.duration,stop:c.fault?.time,clockTargets:times.length,
++      contacts:c.hits.map(h=>h.time),release:sha(observed(c))})
++  }
++}
++console.log(JSON.stringify({count:cases.length,counts,targets:cases.reduce((n,r)=>n+r.clockTargets,0),cases},null,2))
+diff --git a/research/phase1/live/view.css b/research/phase1/live/view.css
+new file mode 100644
+index 0000000000000000000000000000000000000000..6549f7419b6202a147083c723281a660762a9ee9
+--- /dev/null
++++ b/research/phase1/live/view.css
+@@ -0,0 +1,219 @@
++:root {
++  color-scheme:dark;
++  --ink:#f4f8f6;
++  --quiet:#a9bbbc;
++  --line:#304247;
++  --base:#0a1317;
++  --panel:#132126;
++  --control:#1c2d32;
++  --green:#d5fa81;
++  --blue:#92d8ff;
++  --red:#ff918c;
++  --amber:#ffd391;
++  --radius:17px;
++  background:var(--base);
++  color:var(--ink);
++  font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
++  font-variant-numeric:tabular-nums;
++  -webkit-font-smoothing:antialiased;
++}
++* { box-sizing:border-box }
++[hidden] { display:none!important }
++body,h1,h2,h3,p,fieldset { margin:0 }
++main { width:min(1392px,96%); margin:0 auto; padding:17px 0 32px }
++button,input,select { font:inherit; color:inherit; margin:0; font-variant-numeric:tabular-nums }
++button,select,summary { cursor:pointer }
++button,select,.number { background:var(--control); border:1px solid #35494e; border-radius:9px; min-height:35px }
++button { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:6px 12px; font-size:13px; font-weight:620; white-space:nowrap; line-height:1.22 }
++select { padding:4px 9px; font-size:14px; font-weight:550; max-width:100% }
++button svg { width:16px; height:16px }
++button svg:not([fill]) { fill:currentColor }
++button:hover:not(:disabled),select:hover,.number:focus-within { border-color:#74918f; background:#293d41 }
++button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:2px solid var(--green); outline-offset:3px }
++button:disabled,fieldset:disabled,select:disabled { cursor:default; opacity:.5 }
++button:active:not(:disabled) { transform:translateY(1px) }
++button[aria-pressed=true] { color:var(--green); background:#293d32; border-color:#65814e }
++button.primary { color:#101b11; background:var(--green); border-color:transparent; font-weight:730 }
++button.primary:hover:not(:disabled) { color:#101b11; background:#e4ffa8; border-color:#e4ffa8 }
++button.plain,.jump { background:none; min-height:0; padding:3px 0; border:none; color:var(--green); border-radius:3px }
++button.plain:hover:not(:disabled),.jump:hover:not(:disabled) { text-decoration:underline; background:none }
++header,.legend,.eyebrow,.row,.transport,.panelTitle,.action,.example,.angles,.pair,#actual { display:flex; align-items:center }
++header,.row,.panelTitle,.example { justify-content:space-between }
++header { padding:0 2px 14px; gap:12px }
++h1 { margin-top:5px; font-size:clamp(27px,2.6vw,36px); line-height:1.12; font-weight:715; letter-spacing:-.042em }
++h2 { font-size:20px; line-height:1.24; letter-spacing:-.025em }
++h3,label,.leg { font-size:14px; line-height:1.25; font-weight:640 }
++.eyebrow,.tag,#state { text-transform:uppercase; font-size:10.5px; letter-spacing:.15em; font-weight:730; color:var(--green) }
++.eyebrow { gap:9px }
++.rule { width:20px; height:1px; background:#819361 }
++.legend { gap:25px; font-size:14px; font-weight:680 }
++.legend span { display:flex; align-items:center; gap:7px }
++.legend svg { width:22px; height:22px; fill:currentColor }
++.legend em { color:var(--quiet); font-weight:450; font-style:normal; font-size:13px }
++.blue,.jump.blue { color:var(--blue) }
++.red,.jump.red { color:var(--red) }
++.work { display:grid; grid-template-columns:minmax(0,1fr) clamp(316px,28vw,368px); gap:18px; align-items:stretch }
++#viewer,#setup { min-width:0; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); overflow:hidden; display:flex; flex-direction:column }
++.tabs { display:grid; grid-template-columns:1fr 1fr; background:#101c20 }
++.tabs button { border-radius:0; gap:12px; padding:10px 16px; border:0; border-bottom:2px solid transparent; background:transparent; min-height:46px; justify-content:flex-start }
++.tabs button+button { border-left:1px solid var(--line) }
++.tabs button:focus-visible { outline-offset:-4px }
++.tabs strong { font-size:15px; letter-spacing:-.015em }
++.tabs span { font-weight:530; font-size:13px; white-space:normal; text-align:left }
++.tabs button[aria-pressed=true] { border-bottom-color:var(--green); background:#223535 }
++.tabs button[aria-pressed=true] strong { color:var(--green) }
++.tabs button:disabled { color:#9eafb0; opacity:.93 }
++#field { position:relative; flex:1 0 clamp(310px,calc(100svh - 392px),560px); background:#0c1a1d; isolation:isolate }
++#pitch,#marks,#status,noscript { position:absolute; inset:0; width:100%; height:100%; display:block }
++#pitch { touch-action:pan-y }
++#marks { pointer-events:none }
++#status,noscript { display:grid; place-content:center; background:#101d21; color:var(--quiet); font-size:16px; text-align:center; padding:28px }
++#status[role=alert] { color:var(--amber) }
++.deck { padding:4px 14px 9px }
++.rail { position:relative; height:25px; display:flex; align-items:center; margin:0 3px }
++#pips { position:absolute; inset:0 8px; pointer-events:none }
++#pips i { position:absolute; top:16px; width:2px; height:6px; background:currentColor; transform:translateX(-1px) }
++input[type=range] { appearance:none; width:100%; height:24px; cursor:pointer; background:none; position:relative; display:block; border:0; padding:0; border-radius:9px; --fill:0% }
++input[type=range]::-webkit-slider-runnable-track { height:5px; border-radius:8px; background:linear-gradient(to right,var(--green) var(--fill),#405558 var(--fill)) }
++input[type=range]::-moz-range-track { height:5px; border-radius:8px; background:linear-gradient(to right,var(--green) var(--fill),#405558 var(--fill)) }
++input[type=range]::-webkit-slider-thumb { appearance:none; width:16px; height:16px; border-radius:50%; background:var(--ink); margin-top:-5.5px; box-shadow:0 1px 4px #0008 }
++input[type=range]::-moz-range-thumb { width:16px; height:16px; border:none; border-radius:50%; background:var(--ink); box-shadow:0 1px 4px #0008 }
++.transport,.angles,.pair { gap:7px }
++.transport { margin-top:4px }
++.angles { margin-left:auto }
++.pair { gap:0 }
++.pair button { padding:6px 8px; width:35px }
++.pair button:first-child { border-radius:9px 0 0 9px }
++.pair button:last-child { border-radius:0 9px 9px 0; border-left:0 }
++#play { min-width:82px; font-size:14px }
++#speed { min-width:73px; padding:4px 6px; font-size:13px }
++#time { font:600 13px/1.2 ui-monospace,Menlo,monospace; text-align:center; padding:0 5px; white-space:nowrap }
++#lab:not([data-state=playing]) .pauseIcon,#lab[data-state=playing] .playIcon { display:none }
++#cues { display:flex; align-items:center; gap:7px; margin-top:10px; flex-wrap:wrap }
++#cues::before { content:"Jump to"; color:var(--quiet); font-size:12px }
++#cues button { min-height:30px; padding:4px 10px; background:#0e191d; font-size:12.5px; gap:8px }
++#cues button.current { border-color:currentColor }
++#cues button span { font-size:12px; font-weight:500; color:#c3d0d1 }
++#actual { gap:13px; padding:8px 15px; font-size:12.5px; color:#c5d2d3; background:#101c20; border-top:1px solid #283b40 }
++#state { letter-spacing:.065em; font-size:10px }
++#guide,#highNote { margin-top:6px; font-size:12.5px; color:var(--quiet) }
++#setup { padding:15px 19px; gap:13px }
++#setup h2 { font-size:19px }
++fieldset { min-width:0; padding:0; border:none; display:flex; flex-direction:column; gap:14px; flex:1; justify-content:space-around }
++.block { min-width:0 }
++.block+.block { border-top:1px solid var(--line); padding-top:13px }
++#opening { display:block; width:100%; margin:7px 0 9px; min-height:37px }
++.segment { background:#0c171b; border:1px solid #34464a; border-radius:10px; display:flex; padding:3px; gap:3px }
++.segment button { flex:1; background:none; min-height:29px; color:var(--quiet); border-color:transparent; border-radius:7px; padding:5px 10px }
++.segment button[aria-pressed=true] { color:var(--ink); background:#2d4246; box-shadow:0 1px 2px #0003; border-color:#455b5f }
++.leg button { min-width:58px }
++.tag { font-size:10px; letter-spacing:.08em }
++.mode .segment { margin:8px 0 5px }
++#modeNote,#preview,#problem { color:var(--quiet); font-size:12.5px }
++#preview[data-dirty=true],#problem,.warning { color:var(--amber) }
++.number { display:flex; gap:4px; padding:3px 9px 3px 0; align-items:center; min-height:30px; background:#0e1b20; font-size:13px }
++.number span { color:var(--quiet); width:19px }
++.number input { background:transparent; border:0; width:60px; font-size:14px; font-weight:650; color:var(--green); text-align:right; padding:0; appearance:textfield }
++.number input::-webkit-inner-spin-button { appearance:none }
++.number input:invalid { color:var(--amber) }
++.ends { display:flex; justify-content:space-between; color:var(--quiet); font-size:11.5px }
++.second { margin-top:13px }
++.action { gap:8px; margin:9px 0 6px }
++#run { flex:1; font-size:15px; min-height:43px; padding:8px 14px }
++#restore { min-height:43px }
++.example { gap:5px; color:var(--quiet); font-size:11.5px }
++.example button { font-size:12.5px }
++#result { grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:28px; margin:0 2px 4px; align-items:baseline }
++#result h2 { font-size:18px }
++#result h3 { font-size:14px; color:var(--green); font-weight:620 }
++#result.warning h3 { color:var(--amber) }
++#result p { color:#ccd8d7; font-size:14px; margin-top:4px; line-height:1.4 }
++#note { padding:8px 2px 12px; color:var(--quiet); font-size:12.5px }
++details { border-top:1px solid var(--line); color:#c2d0d0; font-size:14px; padding:0 2px }
++summary { padding:13px 0; font-size:14px; color:var(--ink); font-weight:630 }
++summary span { margin-left:10px; color:var(--quiet); font-size:13px; font-weight:430 }
++details[open] { padding-bottom:14px }
++details p { margin:4px 0 8px; max-width:94ch }
++#report { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:12px; margin-bottom:12px }
++#report>p { grid-column:1/-1; margin:0 }
++#report article { background:var(--panel); border-radius:12px; padding:13px 16px }
++.jump { white-space:normal; text-align:left; text-decoration:underline; text-underline-offset:3px; font-size:14px }
++pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:11px }
++@media(min-width:1350px) and (min-height:840px) {
++  main { padding-top:23px }
++  header { padding-bottom:20px }
++  #setup { padding:20px 23px }
++  .deck { padding:7px 17px 13px }
++  .block+.block { padding-top:18px }
++  #result p,label,.leg,h3 { font-size:15px }
++}
++@media(max-width:1130px) {
++  .work { gap:12px }
++  #setup { padding:14px 15px }
++  #viewer .transport button { padding:6px 8px }
++  .transport,.angles { gap:5px }
++  #play { min-width:72px }
++  #time { padding:0 2px }
++}
++@media(min-width:901px) and (max-width:1040px) {
++  .transport { flex-wrap:wrap }
++  .angles { width:100%; margin-top:4px }
++  .tabs button { flex-direction:column; gap:2px; align-items:start; padding:7px 12px }
++  #field { flex-basis:310px }
++}
++@media(max-width:900px) {
++  main { width:min(740px,95%) }
++  header { flex-wrap:wrap }
++  .work { grid-template-columns:1fr }
++  #field { flex:0 0 clamp(290px,52vw,420px) }
++  #setup { padding:16px 18px }
++  fieldset { display:grid; grid-template-columns:1fr 1fr; align-items:start; column-gap:20px }
++  .dials { grid-column:2; grid-row:1/3 }
++  .block+.dials { border:0; padding:0 }
++  #result { gap:17px; grid-row:2 }
++  .legend { gap:16px }
++  .legend em { display:none }
++}
++@media(max-width:710px) {
++  main { width:100%; padding:13px 12px 25px }
++  header { gap:10px; padding:0 2px 12px; align-items:flex-end }
++  .legend { font-size:12px; gap:4px; flex-direction:column; align-items:flex-start }
++  .legend svg { width:16px; height:16px }
++  .legend span { gap:4px }
++  .eyebrow { font-size:9.5px; gap:6px }
++  h1 { font-size:clamp(21px,5.6vw,27px) }
++  #field { flex-basis:clamp(224px,65vw,330px) }
++  .tabs button { flex-direction:column; align-items:flex-start; padding:8px 11px; gap:3px }
++  .tabs strong { font-size:14px }
++  .tabs span { font-size:12px }
++  .deck { padding:1px 10px 9px }
++  .transport { flex-wrap:wrap; margin-top:1px; justify-content:space-between }
++  #viewer .transport button { padding:6px 7px; min-height:36px; font-size:12.5px }
++  .angles { margin-left:0 }
++  .pair button { width:31px }
++  #time { font-size:12px; margin-right:auto; padding:0 4px }
++  #play { min-width:70px }
++  #speed { min-width:61px; padding:4px; font-size:12px }
++  #cues::before { display:none }
++  #cues { gap:5px; margin-top:7px }
++  #cues button { font-size:12px; padding:5px 7px; min-height:34px }
++  #actual { font-size:11px; gap:8px; padding:8px 10px }
++  #setup { padding:14px 15px }
++  #result { grid-template-columns:1fr; gap:12px }
++  summary span { display:block; margin:4px 0 0 16px }
++}
++@media(max-width:590px) {
++  fieldset { display:flex; align-items:stretch }
++  .block+.dials { border-top:1px solid var(--line); padding-top:12px }
++  .angles { flex:1; justify-content:flex-end }
++  #time { order:2; margin:0; text-align:left; padding:0; min-width:84px }
++  .angles { order:3 }
++  #speed { margin-left:auto }
++  #cues button { flex:1 }
++}
++@media(max-width:360px) {
++  .legend { flex-direction:row; gap:18px }
++  #cues button span { font-size:11px }
++  #viewer .transport button { gap:4px }
++  #restore { padding:5px }
++}

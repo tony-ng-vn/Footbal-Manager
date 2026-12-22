@@ -1,0 +1,647 @@
+{
+ "title": "Why does the hand-written forward shoot so close to the keeper?",
+ "question": "Why does the hand-written forward shoot so close to the keeper, what is the smallest general change to its decision that fixes the cause, and how much of the learned forward's gain does that recover?",
+ "caveat": "A finishing-drill result: in 48 paired 11v11 openings the team took 7 shots with the option and 8 without, so match play neither confirms nor refutes it.",
+ "cause": "The forward picks the aim furthest from the keeper (lowest-risk aim in 77% of shot choices), then squares the contact to that aim while its boot swings along the line its body came in on. The contact physics sends the ball between the two: 0.08 rad inside the aim at the median, 1.1 m at the goal line, towards the keeper on seven shots in ten. The keeper is 1.19 m from the aimed line and 0.67 m from the line the ball takes.",
+ "iterations": [
+  {
+   "n": 1,
+   "expected": "Placing the contact for the expected deflection puts the ball on the aimed line: about +3 direct goals per 100 with the leg limit and about +3.5 without, no change with the defender close.",
+   "observed": "Validation, 2,000 chances per condition. Leg limit, familiar: 164 against 107 (+2.9 per 100, 1.9 to 3.8), 26% of the learned forward's gain. Pooled held-out 340 against 219 of 6,000 (+2.0, 1.5 to 2.5). No leg limit, familiar: 302 against 221 (+4.1, 2.9 to 5.2), 49% of the learned gain. Defender close: +0.3 per 100 with the limit, a null without.",
+   "change": "The option placeContact in approach, with the player's estimate `deflection` in perception/reach.ts. The accuracy margin stays 0.10 rad."
+  },
+  {
+   "n": 2,
+   "expected": "The accuracy margin is the 95th percentile of the directional error. With the contact placed that error is 0.035 rad with the leg limit and 0.025 without, so the same rule gives 0.05 rad and the corner aims move out: about +0.5 per 100 over iteration 1 with the leg limit and about +3 without, shots on target above 95%.",
+   "observed": "Validation, the same chances. Leg limit, familiar: 190 against 107 and iteration 1's 164 (+4.2 per 100 over hand-written, 2.9 to 5.4), 38% of the learned gain. Pooled held-out 360 against 219 (+2.4, 1.7 to 3.0). No leg limit, familiar: 381 against 221 and 302 (+8.0, 6.4 to 9.6), 96% of the learned gain. Shots on target 95.8% and 96.5% on development chances.",
+   "change": "With placeContact on, the accuracy margin in chooseKick is 0.05 rad instead of 0.10. One option, no new setting. Frozen here."
+  }
+ ],
+ "matches": {
+  "note": "The same 11v11 team with the option on and off, on the same five-minute openings from both sides against the unchanged team. One opening is one unit: sides are averaged first. Shots on target and aim error come from matches.ts, which was checked against cli.ts paired on the first 24 openings (identical totals).",
+  "elevenFinal": {
+   "seeds": {
+    "first": 770300000,
+    "last": 770300047,
+    "count": 48
+   },
+   "teamGamesPerArm": 96,
+   "optionOn": {
+    "goals": 1,
+    "conceded": 3,
+    "shots": 7,
+    "onTarget": 6,
+    "shotsAgainst": 22,
+    "onTargetAgainst": 14,
+    "passes": 2939,
+    "direct": 1267,
+    "completed": 1986,
+    "turnovers": 1175,
+    "contactBursts": 525,
+    "repeatStrikes": 0,
+    "outside": 0.9418,
+    "concentrated": 0,
+    "passAimError": {
+     "n": 2813,
+     "median": 0.006,
+     "p90": 0.0893,
+     "p95": 0.1788
+    },
+    "shotAimError": {
+     "n": 6,
+     "median": 0.0086,
+     "p90": 0.0445,
+     "p95": 0.0445
+    }
+   },
+   "optionOff": {
+    "goals": 0,
+    "conceded": 0,
+    "shots": 8,
+    "onTarget": 4,
+    "shotsAgainst": 8,
+    "onTargetAgainst": 4,
+    "passes": 2994,
+    "direct": 1329,
+    "completed": 2025,
+    "turnovers": 1148,
+    "contactBursts": 463,
+    "repeatStrikes": 0,
+    "outside": 0.9277,
+    "concentrated": 0,
+    "passAimError": {
+     "n": 2874,
+     "median": 0.0459,
+     "p90": 0.1296,
+     "p95": 0.2031
+    },
+    "shotAimError": {
+     "n": 4,
+     "median": 0.0689,
+     "p90": 0.0794,
+     "p95": 0.0794
+    }
+   },
+   "differencePerTeamGame": {
+    "goalDifference": {
+     "mean": -0.0208,
+     "ci95": [
+      -0.0617,
+      0.02
+     ],
+     "boot95": [
+      -0.0625,
+      0.0104
+     ],
+     "verdict": "null"
+    },
+    "goals": {
+     "mean": 0.0104,
+     "ci95": [
+      -0.01,
+      0.0308
+     ],
+     "boot95": [
+      0,
+      0.0313
+     ],
+     "gained": 1,
+     "equal": 47,
+     "lost": 0,
+     "verdict": "null"
+    },
+    "conceded": {
+     "mean": 0.0313,
+     "ci95": [
+      -0.0034,
+      0.0659
+     ],
+     "boot95": [
+      0,
+      0.0729
+     ],
+     "gained": 3,
+     "equal": 45,
+     "lost": 0,
+     "verdict": "null"
+    },
+    "shots": {
+     "mean": -0.0104,
+     "ci95": [
+      -0.0903,
+      0.0694
+     ],
+     "boot95": [
+      -0.0938,
+      0.0625
+     ],
+     "gained": 6,
+     "equal": 36,
+     "lost": 6,
+     "verdict": "null"
+    },
+    "onTarget": {
+     "mean": 0.0208,
+     "ci95": [
+      -0.0441,
+      0.0858
+     ],
+     "boot95": [
+      -0.0417,
+      0.0833
+     ],
+     "gained": 5,
+     "equal": 41,
+     "lost": 2,
+     "verdict": "null"
+    },
+    "shotsAgainst": {
+     "mean": 0.1458,
+     "ci95": [
+      -0.0028,
+      0.2945
+     ],
+     "boot95": [
+      0.0104,
+      0.3021
+     ],
+     "gained": 12,
+     "equal": 31,
+     "lost": 5,
+     "verdict": "null"
+    },
+    "onTargetAgainst": {
+     "mean": 0.1042,
+     "ci95": [
+      0.0033,
+      0.2051
+     ],
+     "boot95": [
+      0,
+      0.2083
+     ],
+     "gained": 11,
+     "equal": 34,
+     "lost": 3,
+     "verdict": "null"
+    },
+    "passes": {
+     "mean": -0.5729,
+     "ci95": [
+      -2.0496,
+      0.9037
+     ],
+     "boot95": [
+      -2.0208,
+      0.9688
+     ],
+     "gained": 20,
+     "equal": 4,
+     "lost": 24,
+     "verdict": "null"
+    },
+    "direct": {
+     "mean": -0.6458,
+     "ci95": [
+      -1.5731,
+      0.2815
+     ],
+     "boot95": [
+      -1.5521,
+      0.2813
+     ],
+     "gained": 19,
+     "equal": 4,
+     "lost": 25,
+     "verdict": "null"
+    },
+    "completed": {
+     "mean": -0.4063,
+     "ci95": [
+      -1.5437,
+      0.7312
+     ],
+     "boot95": [
+      -1.5417,
+      0.7188
+     ],
+     "gained": 20,
+     "equal": 2,
+     "lost": 26,
+     "verdict": "null"
+    },
+    "turnovers": {
+     "mean": 0.2813,
+     "ci95": [
+      -0.7404,
+      1.3029
+     ],
+     "boot95": [
+      -0.7292,
+      1.2604
+     ],
+     "gained": 30,
+     "equal": 0,
+     "lost": 18,
+     "verdict": "null"
+    },
+    "contactBursts": {
+     "mean": 0.6458,
+     "ci95": [
+      -0.0641,
+      1.3558
+     ],
+     "boot95": [
+      -0.0313,
+      1.3438
+     ],
+     "gained": 28,
+     "equal": 2,
+     "lost": 18,
+     "verdict": "null"
+    },
+    "repeatStrikes": {
+     "mean": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "boot95": [
+      0,
+      0
+     ],
+     "gained": 0,
+     "equal": 48,
+     "lost": 0,
+     "verdict": "null"
+    }
+   }
+  },
+  "elevenValidation": {
+   "seeds": {
+    "first": 766000000,
+    "last": 766000017,
+    "count": 18
+   },
+   "teamGamesPerArm": 36,
+   "optionOn": {
+    "goals": 0,
+    "conceded": 0,
+    "shots": 0,
+    "onTarget": 0,
+    "shotsAgainst": 3,
+    "onTargetAgainst": 2,
+    "passes": 1110,
+    "direct": 454,
+    "completed": 721,
+    "turnovers": 431,
+    "contactBursts": 169,
+    "repeatStrikes": 0,
+    "outside": 0.991,
+    "concentrated": 0,
+    "passAimError": {
+     "n": 1068,
+     "median": 0.0064,
+     "p90": 0.1014,
+     "p95": 0.1839
+    },
+    "shotAimError": {
+     "n": 0,
+     "median": null,
+     "p90": null,
+     "p95": null
+    }
+   },
+   "optionOff": {
+    "goals": 0,
+    "conceded": 0,
+    "shots": 1,
+    "onTarget": 0,
+    "shotsAgainst": 1,
+    "onTargetAgainst": 0,
+    "passes": 1161,
+    "direct": 522,
+    "completed": 776,
+    "turnovers": 428,
+    "contactBursts": 205,
+    "repeatStrikes": 0,
+    "outside": 0.9105,
+    "concentrated": 0,
+    "passAimError": {
+     "n": 1103,
+     "median": 0.0467,
+     "p90": 0.1208,
+     "p95": 0.183
+    },
+    "shotAimError": {
+     "n": 1,
+     "median": 0.3799,
+     "p90": 0.3799,
+     "p95": 0.3799
+    }
+   },
+   "differencePerTeamGame": {
+    "goalDifference": {
+     "mean": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "boot95": [
+      0,
+      0
+     ],
+     "verdict": "null"
+    },
+    "goals": {
+     "mean": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "boot95": [
+      0,
+      0
+     ],
+     "gained": 0,
+     "equal": 18,
+     "lost": 0,
+     "verdict": "null"
+    },
+    "conceded": {
+     "mean": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "boot95": [
+      0,
+      0
+     ],
+     "gained": 0,
+     "equal": 18,
+     "lost": 0,
+     "verdict": "null"
+    },
+    "shots": {
+     "mean": -0.0278,
+     "ci95": [
+      -0.0822,
+      0.0267
+     ],
+     "boot95": [
+      -0.0833,
+      0
+     ],
+     "gained": 0,
+     "equal": 17,
+     "lost": 1,
+     "verdict": "null"
+    },
+    "onTarget": {
+     "mean": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "boot95": [
+      0,
+      0
+     ],
+     "gained": 0,
+     "equal": 18,
+     "lost": 0,
+     "verdict": "null"
+    },
+    "shotsAgainst": {
+     "mean": 0.0556,
+     "ci95": [
+      -0.0791,
+      0.1902
+     ],
+     "boot95": [
+      -0.0556,
+      0.1944
+     ],
+     "gained": 2,
+     "equal": 15,
+     "lost": 1,
+     "verdict": "null"
+    },
+    "onTargetAgainst": {
+     "mean": 0.0556,
+     "ci95": [
+      -0.0191,
+      0.1303
+     ],
+     "boot95": [
+      0,
+      0.1389
+     ],
+     "gained": 2,
+     "equal": 16,
+     "lost": 0,
+     "verdict": "null"
+    },
+    "passes": {
+     "mean": -1.4167,
+     "ci95": [
+      -4.2024,
+      1.369
+     ],
+     "boot95": [
+      -4,
+      1.4722
+     ],
+     "gained": 7,
+     "equal": 0,
+     "lost": 11,
+     "verdict": "null"
+    },
+    "direct": {
+     "mean": -1.8889,
+     "ci95": [
+      -3.8126,
+      0.0348
+     ],
+     "boot95": [
+      -3.6667,
+      0.1111
+     ],
+     "gained": 4,
+     "equal": 2,
+     "lost": 12,
+     "verdict": "null"
+    },
+    "completed": {
+     "mean": -1.5278,
+     "ci95": [
+      -3.7454,
+      0.6899
+     ],
+     "boot95": [
+      -3.6111,
+      0.75
+     ],
+     "gained": 7,
+     "equal": 1,
+     "lost": 10,
+     "verdict": "null"
+    },
+    "turnovers": {
+     "mean": 0.0833,
+     "ci95": [
+      -1.3189,
+      1.4856
+     ],
+     "boot95": [
+      -1.3333,
+      1.3333
+     ],
+     "gained": 9,
+     "equal": 3,
+     "lost": 6,
+     "verdict": "null"
+    },
+    "contactBursts": {
+     "mean": -1,
+     "ci95": [
+      -2.0688,
+      0.0688
+     ],
+     "boot95": [
+      -2.0278,
+      0
+     ],
+     "gained": 4,
+     "equal": 4,
+     "lost": 10,
+     "verdict": "null"
+    },
+    "repeatStrikes": {
+     "mean": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "boot95": [
+      0,
+      0
+     ],
+     "gained": 0,
+     "equal": 18,
+     "lost": 0,
+     "verdict": "null"
+    }
+   }
+  },
+  "threeVsThree": {
+   "seeds": {
+    "first": 770301000,
+    "last": 770301023,
+    "count": 24
+   },
+   "games": 528,
+   "result": "Every count is identical with the option on and off against all five held-out opponents and head to head (14 wins, 20 draws, 14 losses, goal difference 0). 3v3 has no timed routes, so the option changes nothing there."
+  }
+ },
+ "defaultOn": {
+  "commit": "the last commit on the branch, alone",
+  "change": "squadBrain in src/eleven/decisions.ts sets placeContact for the 11v11 team. A TeamSpec can still switch it off for one team.",
+  "npmTest": {
+   "before": "215 of 215 pass",
+   "after": "214 of 215 pass",
+   "fails": "tests/eleven-feedback.test.ts: an angled approach tracks a lateral roll before the foot can start a swing",
+   "why": "The fixture puts a runner 0.6 m off the line to a ball 10 m out. With the option the corner aim is 3.05 m from centre instead of 2.55 m, the runner is already lined up for it, and it starts its swing where the test expects none. It still tracks the roll. With the runner 0.8 m off the line the test's premise holds again. The test was left as it is."
+  },
+  "replayHashes": {
+   "before": "Default 11v11 replays are byte-identical to the base branch cc82eb3 on four seed and length pairs.",
+   "after": "All four change.",
+   "seed83167For180s": {
+    "before": {
+     "eventHash": "9cbbed8ee4885f156bcf4ac916fbaa15c066ec89af5336a04d7354775331c21e",
+     "finalHash": "117b9837c8dac66d3303fb873a2fb66bf41561ddf4d337a0464dfb1a5d675228",
+     "coachHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+     "score": [
+      0,
+      0
+     ],
+     "events": 382
+    },
+    "after": {
+     "eventHash": "85e749a603bf46706b8a052080a4321ece87ddcfa7cc1f3e6a70d6ebde19cc93",
+     "finalHash": "26b69f4b962d306596f1b342264fded3fdc63d8a3d5e62a1c5c230b3202bcd71",
+     "coachHash": "e690ef5e4ec43b2c39fa1e3a238480e0c4af29e463cb89ea4a4a664a7fd46f39",
+     "score": [
+      0,
+      0
+     ],
+     "events": 319
+    }
+   },
+   "others": [
+    {
+     "seed": 83167,
+     "seconds": 900,
+     "scoreBefore": [
+      1,
+      0
+     ],
+     "scoreAfter": [
+      0,
+      1
+     ],
+     "eventsBefore": 1560,
+     "eventsAfter": 1539,
+     "shotsBefore": 2,
+     "shotsAfter": 1
+    },
+    {
+     "seed": 12345,
+     "seconds": 600,
+     "scoreBefore": [
+      0,
+      0
+     ],
+     "scoreAfter": [
+      0,
+      0
+     ],
+     "eventsBefore": 1183,
+     "eventsAfter": 1101
+    },
+    {
+     "seed": 4242,
+     "seconds": 600,
+     "scoreBefore": [
+      0,
+      0
+     ],
+     "scoreAfter": [
+      0,
+      0
+     ],
+     "eventsBefore": 1149,
+     "eventsAfter": 1143
+    }
+   ],
+   "log": "logs/default-on-checks.txt"
+  },
+  "otherTests": "With the default on, this folder's placed.test.ts (updated in the same commit), experiment 07's drill.test.ts and the core tests pass, 15 of 15. tsc --noEmit passes on src and tests.",
+  "notMeasured": "The drill was not scored again with the default on. There the keeper and defender place their contacts too."
+ },
+ "matchUsage": {
+  "games": 798,
+  "simulatedMinutes": 1878,
+  "decisions": 39445956,
+  "cpuSeconds": 1100,
+  "note": "54 validation and 144 final five-minute 11v11 games in matches.ts (773 processor seconds), 72 more played by cli.ts paired as a cross-check (its other 24 results were cache hits) and 528 one-minute 3v3 games. cli.ts times a game by the clock inside a busy worker, so its 11v11 games are counted at the rate matches.ts measured (0.77 processor seconds per simulated minute, 276 s) and its 3v3 games as logged (51 s)."
+ },
+ "notLogged": {
+  "chances": 60000,
+  "simulatedSeconds": 256000,
+  "decisions": 13800000,
+  "cpuSeconds": 300,
+  "note": "An estimate: about twenty 3,000-chance development traces and probes before the usage log existed. Also not counted: three rounds of the default replay hash check (38 simulated minutes of 11v11 on each of two checkouts per round) and three runs of npm test."
+ }
+}

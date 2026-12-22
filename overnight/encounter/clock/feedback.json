@@ -1,0 +1,145 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "The published margin was entirely associated with missed gait admission.",
+    "change": "Recreate both original requests on each development draw and compare full hashes to the archive.",
+    "command": "run research/phase1/encounter-clock/archive.mjs ../frozen from the project root with absolute evidence paths. See round0b.json.",
+    "inputs": "64 archived validation and broad draws, 128 sides, 256 duels.",
+    "outcome": "All 256 hashes, full recorded events, both actor summaries, stops, invalid times and every sphere clearance reproduced. Private versus fixed had 4 gains, 0 losses, 9 both, 51 neither. All four gains and their mirrors had tick 4 refusal and tick 5 launch.",
+    "feedback": "The first comparison failed on an omitted undefined hideFrom field in JSON. The saved log is round0.log. Comparing serialized specifications fixed the harness with no change to motion or the archived hashes.",
+    "decision": "These are development data. The comparison confounds sensing with having the chance to wait.",
+    "next": "Query the frozen admission predicate every decision from tick 4. Compare actual physical equality at matched launch times."
+  },
+  {
+    "round": 1,
+    "hypothesis": "A retry from the original 200 ms might recover every apparent gain without sight.",
+    "change": "Add a private gait gate to the clock and retry through 650 ms without consuming a refused latch.",
+    "command": "run research/phase1/encounter-clock/develop.mjs $E/frozen retry. See round1.json and round1.log.",
+    "inputs": "64 archived paired draws with both mirrors and unchanged active opponent.",
+    "outcome": "Private 13, retry 13. Zero gains and zero losses, 13 both and 51 neither. All four old gains recovered. Every one of 246 gate answers matched actually attempting it on a fresh unfired motor, including 128 closed gates. Retry launched 118 sides and declined 10, with 112 complete sides.",
+    "feedback": "The two policies did not always ask together. Both launched on 102 sides with 58 equal launch times and equal outcomes.",
+    "decision": "The apparent 13 to 9 advantage disappears on development. This is still a marker-only diagnostic.",
+    "next": "Try a single 250 ms request before attributing the recovery to persistent retries."
+  },
+  {
+    "round": 2,
+    "hypothesis": "Simply waiting one additional observation could explain all of the recovery.",
+    "change": "One single request at 250 ms instead of 200 ms.",
+    "command": "run research/phase1/encounter-clock/develop.mjs $E/frozen once5. See round2.json.",
+    "inputs": "The same 64 archived paired starts.",
+    "outcome": "Private 13, once5 8. Private gained 5 and lost 0, 8 both and 51 neither. All four original gains recovered, but five other draws were lost. On 128 sides, 96 launches and 32 refusals.",
+    "feedback": "The four highlighted cases alone do not distinguish waiting a little longer from retrying. Fixed delay misses other opportunities.",
+    "decision": "Keep the offset control but test it with the same gate access.",
+    "next": "Move only the start of the retry window to tick 5 and measure the independent predeclared jitter control."
+  },
+  {
+    "round": 3,
+    "hypothesis": "A 250 ms onset with repeated opportunities may be equally good, or clock selection might account for the effect.",
+    "change": "Move only the retry onset one tick later. Separately jitter the fixed clock once using an independent draw.",
+    "command": "run research/phase1/encounter-clock/develop.mjs $E/frozen retry5 jitter. See round3.json.",
+    "inputs": "64 paired starts, one independent jitter assignment per mirrored draw.",
+    "outcome": "Against retry5, private gained 5 and lost 0 with 8 both and 51 neither. Retry5 produced exactly the once5 positive set despite 356 checks, 256 closed gates, 100 launches and 28 window declines. Against jitter, private gained 6 and lost 0, 7 both and 51 neither. Jitter recovered only one of the four withheld successes with 82 launches and 46 refusals.",
+    "feedback": "Starting the retry window late drops opportunities. The onset and the option to wait must be separated.",
+    "decision": "Use retry from 200 ms as the primary alternative. The alternatives remain descriptive.",
+    "next": "Test the original wrong actor, missed toe and residual before trusting an apparent clearance. Check for geometry errors independently of controller timing."
+  },
+  {
+    "round": 4,
+    "hypothesis": "Do the four highlighted successes and the legacy contact failures survive a near-detail first-arrival check?",
+    "change": "Import the independent posed player and shoe triangle scan read-only. Stop at the earlier incompatible contact or original invalid point.",
+    "command": "run research/phase1/encounter-clock/challenge.mjs $E/frozen. See round4.json and shoe-modules.txt.",
+    "inputs": "Eight directed archived starts including the four original gains, the live example, 9868800, 9868824 and 9868816. Both mirrors, chosen, fixed and retry.",
+    "outcome": "48 branches, 44 distinct incoming player scans, 8 original cutoffs and 48 after the geometry challenge. No branch within 2 mm. Four nominal chosen gains over fixed and zero losses became zero eligible gains and zero losses. Both wrong fixed first actors and both missed fixed entries reproduced. On 9868816 Right the actual boot enters near step 86.052878 before the marker impulse and 50.925864 microsecond marker residual.",
+    "feedback": "This was a failure-enriched sample. The marker impulse is already 3.006 mm inside the boot on that example. The next marker impulse is 29.280 mm inside after a missed second entry.",
+    "decision": "Keep the original endpoint explicitly conditional. No replacement impulse. Preserve independent geometric first-arrival and earliest cutoff alongside it.",
+    "next": "Test a measurable action even where a clearance cannot be credited. Withhold or delay only private observations, change arrival speed at identical gait and validate fresh prefixes."
+  },
+  {
+    "round": 5,
+    "hypothesis": "When both controllers tie on the pressure endpoint, are they simply the same launch schedule?",
+    "change": "Compare two archived draws under one view, gait or incoming-speed intervention at a time, with matching A-alone and B-alone runs.",
+    "command": "run research/phase1/encounter-clock/pilot.mjs $E/frozen $C round5 2 challenge. See round5.log and look5.txt.",
+    "inputs": "9868500 and 9868501, 2 mirrors, original and 6 altered conditions.",
+    "outcome": "220 runs, 92 unique physical records, 50 player surface scans and 794 prefix reconstructions. Baseline pressure 1 versus 1, 0 gains or losses. Blind was 0 versus 1, 0 gains and 1 loss. Late tied at 1 each. Both phase flips yielded 0 both. Slower delivery changed the second private request from tick 3 to 4. The retry remained at 4. Neither standard path gave a strict clearance.",
+    "feedback": "On both draws the private command changed with sensory availability. The clock kept its physical output when the camera changed. Changing cues does not establish a useful benefit.",
+    "decision": "Keep all interventions and their failures as paired probes. Test on a wider range of launch phases and both original blocks.",
+    "next": "Verify repeats, activation, the stronger support and post-contact screens, physically different delivery, and refusal on an unfamiliar archived subset before freezing."
+  },
+  {
+    "round": 6,
+    "hypothesis": "The 2 mm compatibility rule could still hide occupied boots or a second event.",
+    "change": "On archived compatible contacts, recheck each incoming half-step with twice the padding and follow each compatible impulse through the full residual and subsequent flight.",
+    "command": "run research/phase1/encounter-clock/limits.mjs $E/frozen. See round6.json, round6.log and tests1.txt.",
+    "inputs": "Five archived starts, both mirrors, private and retry plus two targeted fixed cases, 24 rows.",
+    "outcome": "All fine incoming scans agreed on actor and category. Only 9868801 carried through to a clean B-first in both conditions. No strict A gain or loss. On the right of 9868525 the 1.600 mm initial overlap stopped the chosen path before the marker while retry was 9.058 mm clear of the shoe.",
+    "feedback": "Compatibility alone does not establish release. The initial unit suite had five passes and one assertion differing by 1.11e-16 seconds from reciprocal multiplication. Keep 1e-14 seconds only for this equality check.",
+    "decision": "Keep continuity separate from compatibility. Preserve both an occupied failure and a complete B-first as test fixtures.",
+    "next": "Challenge missing observations, motor parity and different phases on a larger broad pilot. Lock all choices and scoring before creating fresh releases."
+  },
+  {
+    "round": 7,
+    "hypothesis": "A slower release may change actual private launch timing under the broader archived conditions, even when the clock remains fixed.",
+    "change": "Use the same perturbations on the first four archived broad draws and check every cached pose input including ankle, yaw, clearance, acceleration and rotation.",
+    "command": "run research/phase1/encounter-clock/pilot.mjs $E/frozen $C round7 4 challenge 32. See look7.txt, tests2.txt and round7.log.",
+    "inputs": "9868800 through 9868803. Both mirrors and seven paired conditions.",
+    "outcome": "440 runs, 180 distinct physical trajectories, 98 scans, 1687 prefix checks. The original and faster conditions had 0 gains and 0 losses against retry with 4 neither. Slower moved two of the four private launch schedules while the clock stayed fixed. Private and retry tied at 1, with 0 gains and 0 losses. Blind and late each removed the two original private launches. No strict clearance. Seven focused regression tests passed.",
+    "feedback": "The fact that a policy used information does not show that the resulting action helped. Repeated physical paths were frequent.",
+    "decision": "Keep the unmatched starts and every clock refusal in the denominator. Treat new releases as a finite paired diagnostic.",
+    "next": "Predeclare the unmodified clock and all comparison arms, final groups, two physical screens, reporting and stop rule. Seal before generating the first fresh start."
+  },
+  {
+    "round": 8,
+    "hypothesis": "Can all held-out scoring paths handle a residual and a real body stop without recording later action as valid?",
+    "change": "Run the final decision, support, prefix and cutoff schema against the archived residual start and its neighbor with the response matrix.",
+    "command": "run research/phase1/encounter-clock/pilot.mjs $E/frozen $C round8 2 challenge 48, then python3 research/phase1/encounter-clock/report.py $C $C/pilot8-report round8.jsonl.gz through job.",
+    "inputs": "9868816 and 9868817, 220 branches, 316 actor exposures.",
+    "outcome": "Original pressure had 0 gains and 0 losses, both failed on both draws. Slower tied 1 each. The report found 74 distinct paths, 992 tested prefixes, 16 body stops, 32 residual flags, 24 deep warnings and 2 censored decisions. None of 124 diagnostic impulses preceded the strict cutoff.",
+    "feedback": "A marker comparison may include substantial diagnostic motion after an incompatible release. Physical summaries must stay independent.",
+    "decision": "Censoring and the one-step witness are preserved even when the original score changes. All seven focused regressions have passed.",
+    "next": "Seal the exact rules, independent start ranges, report and source, then run the registered batches."
+  },
+  {
+    "round": 9,
+    "hypothesis": "Does any predeclared private advantage survive a clock with equal gate access on the fresh paired pressure draws?",
+    "change": "Open the sealed ordinary and wide ranges without altering the controller or marker score.",
+    "command": "For each name ordinary and wide and each part 0, 1, 2 use run research/phase1/encounter-clock/fresh.mjs $C/freeze.json $C/fresh NAME PART, then the frozen report.",
+    "inputs": "96 independent pressure releases with both mirrors, 2496 trials including both solos.",
+    "outcome": "Private 10 and retry 8, only 2 gains, 0 losses, 8 both and 86 neither. Fixed 7, 250 ms single 5, 250 ms retry 6, one-shot jitter 5. Each primary block gained 1 of 48, below 3 percentage points. Active B threat tied 4 each. Compatible and strict scores both 0 against every comparison.",
+    "feedback": "Only one gain over retry remained among the 70 draws where both commands launched. Both nominal gains were incompatible with the skin. A stronger denominator reveals weak evidence for any sensing claim.",
+    "decision": "Hold. No change to controller. Keep the raw marker difference distinct from the stopped physical continuations.",
+    "next": "Read the separate response and support perturbations without changing the sealed tests."
+  },
+  {
+    "round": 10,
+    "hypothesis": "Can a changed arrival induce a useful pressure gain, and can changing the camera accidentally change a clock?",
+    "change": "Open the distinct response and responseWide starts with six matched one-factor changes.",
+    "command": "For each name response and responseWide and each part 0, 1, 2 use run research/phase1/encounter-clock/fresh.mjs $C/freeze.json $C/fresh NAME PART. See report/totals.json and changed.csv.",
+    "inputs": "24 independent response starts, 2640 trials. Each has the original and six ablations.",
+    "outcome": "Original 3 each with 1 private gain, 1 loss, 2 both and 20 neither. Blind 0 versus 3, 0 gains and 3 losses. Late 1 versus 3, 0 gains and 2 losses. B phase shift 2 versus 3, 0 gains and 1 loss. A phase shift 0 each. Faster tied on the same 6, slower tied on 0, neither yielded a pressure gain or loss. Launch status or time changed on both mirrors of 8 faster and 19 slower starts.",
+    "feedback": "Private choice used the delivered evidence. Neither arrival direction produced a new pressure benefit over retry. Late and blinded clocks preserved their trajectories while the private policy lost actions.",
+    "decision": "Retain the hold rule. Do not nominate either control as a replacement.",
+    "next": "Reconstruct every recorded gate answer and paired table independently, then reproduce the two registered subsets byte for byte."
+  },
+  {
+    "round": 11,
+    "hypothesis": "The nominal timing effect may reflect an invalid continuation or an adapter side effect.",
+    "change": "Independently replay the motor queries, stored outcomes, complete archived hashes and two registered fresh batches.",
+    "command": "job python3 $C/independent.py, run $C/admissions.mjs, run $C/adapter-check.mjs $E/frozen, then the first ordinary and response batches to a separate folder and job python3 $C/repeat.py.",
+    "inputs": "All 5136 trial records on 120 independent starts. Repeat 856 trials across 20 starts and recheck all 256 old comparisons through the new adapter.",
+    "outcome": "All 336 reconstructed comparison tables and 12 raw hashes agree. The two batches repeated byte for byte. All 2038 held gate inquiries agreed with real motor attempts, including 1360 blocked. All 256 original hashes still agree. The nominal 2 gains and 0 losses under retry become 0 gains and 0 losses under surface agreement, with no qualifying outcome for either command.",
+    "feedback": "3881 of 3997 diagnostic impulses occur at or after a cutoff. A strict zero is heavily censored. The first wide-response attempts and a response repeat had queue deferrals. All registered batches subsequently finished, with original logs retained.",
+    "decision": "Keep the measured difference as conditional. No advantage has survived all checks.",
+    "next": "Check whether a single mirror, a near-threshold support measurement, or roster order explains a remaining discordance."
+  },
+  {
+    "round": 12,
+    "hypothesis": "An apparent win could depend on one mirror passing a small support threshold, or on an unstable first detector.",
+    "change": "Recheck the two discordant gains and four other directed examples against the full world-space boot, finer triangle brackets, reverse order and identity exchange. Verify every simultaneous record separately.",
+    "command": "run $C/recheck.mjs and run $C/tie.mjs. See RECHECK.md, recheck.json and tie.txt.",
+    "inputs": "24 primary rechecks, both mirrors and both main commands on six observed keys, plus four late ties from one additional response start.",
+    "outcome": "All 24 actor, support and order checks agree. On 9884007 retry has 4.915324 mm of drift on the right and 5.019591 on the left. Only the latter fails the 5 mm gate. On 9884231 an actual 50 ms private launch precedes the retry window. Both gains have unsupported B-only contact and incompatible skin. Against deliberately supported B the marker result is 4 each with zero gains and zero losses. All four ties happened after earlier cutoffs and no impulse occurred at the tie.",
+    "feedback": "The two fresh marker gains have distinct causes and neither warrants a controller change. The sign of the smaller support margin was reproducible on the actual mesh.",
+    "decision": "Hold the controller. Audit whether the contact model can order the first shoe or body entry and a residual before retesting timing.",
+    "next": "Verify pinned source and archived bytes and save the reproducibility receipt. No further treatment changes or starts in this study."
+  }
+]

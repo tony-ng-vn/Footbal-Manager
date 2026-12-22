@@ -1,0 +1,1057 @@
+{
+  "study": "across",
+  "stage": "closed local lab",
+  "decision": "Keep the trigger out of the match and check the planted shoe during the kick blend.",
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "timingTree": "cc6cdd4e6bae43f1d85d0c3fe48793afa2efde32",
+  "resultTree": "2f71a22af97b7ef620d35788adf2102eb2acbf77",
+  "sha256": {
+    "across.patch": "103acc49e228633dc5955f5c79792b96d62ef9e13fda919fdebd9980e699be75",
+    "across-increment.patch": "baf998d7d36da87e631657633e6088ed4e92776b4941aa0ed09eda2213de5140",
+    "freeze.json": "7b74d1be539154cb3a4794bda33bcb820cbd5a76b3e895b77e43a29c75f515a0",
+    "feedback.json": "efc23b6b12f47937ac73f5541306fa0274398dfe40d3ff82f49143cf5ff1f3b8",
+    "ledger.csv.gz": "a944225bac22ce30010706ece46329b92a22b0f60ca9a4acb002af69143ecdb1"
+  },
+  "started": "2026-12-22T09:50:28+00:00",
+  "frozen": "2026-12-22T10:16:29.881005+00:00",
+  "assembled": "2026-12-22T10:38:36.482101+00:00",
+  "wallSecondsToAssembly": 2888.482101,
+  "costBeforeReceipt": {
+    "cpuSeconds": 95.976518,
+    "admittedBatches": 127,
+    "maxBatchSeconds": 6.090102207992459,
+    "chargedSeconds": 108.09257766787859,
+    "bytes": 43942,
+    "sha256": "9911ddd5a478dc6648662e7b9637a16277c867dc4a835419b6bc7ae69de3fa19",
+    "method": "Per admitted payload, max of child CPU and elapsed time plus 55 ms. Final receipt jobs append to compute.jsonl. Outside launcher overhead is not directly metered."
+  },
+  "budget": {
+    "cpuSeconds": 145,
+    "chargeCeilingBeforeReserve": 134,
+    "wallSeconds": 5400,
+    "wrapperSeconds": 35,
+    "payloadSeconds": 31
+  },
+  "previousChecks": {
+    "archiveBlobs": 27,
+    "dependencies": 5,
+    "files": 35,
+    "priorClipSteps": 10080,
+    "priorImpulses": 66
+  },
+  "frozenComparison": {
+    "validation": {
+      "draws": 16,
+      "firstForwardDrivenLongNext": {
+        "stride": {
+          "first": 3,
+          "forward": 1,
+          "driven": 0,
+          "sustained": 1,
+          "next": 0
+        },
+        "fixed": {
+          "first": 2,
+          "forward": 0,
+          "driven": 0,
+          "sustained": 0,
+          "next": 0
+        },
+        "clock": {
+          "first": 3,
+          "forward": 0,
+          "driven": 0,
+          "sustained": 0,
+          "next": 0
+        },
+        "original": {
+          "first": 3,
+          "forward": 1,
+          "driven": 0,
+          "sustained": 1,
+          "next": 0
+        },
+        "ready": {
+          "first": 3,
+          "forward": 1,
+          "driven": 1,
+          "sustained": 0,
+          "next": 0
+        },
+        "guard": {
+          "first": 3,
+          "forward": 0,
+          "driven": 0,
+          "sustained": 0,
+          "next": 0
+        },
+        "reserve": {
+          "first": 3,
+          "forward": 1,
+          "driven": 1,
+          "sustained": 0,
+          "next": 0
+        }
+      },
+      "launches": {
+        "stride": 0,
+        "fixed": 10,
+        "clock": 18,
+        "original": 0,
+        "ready": 26,
+        "guard": 14,
+        "reserve": 2
+      },
+      "reserveVsClock": {
+        "all": {
+          "n": 16,
+          "first": {
+            "a": 3,
+            "b": 3,
+            "gains": [
+              "9883414"
+            ],
+            "losses": [
+              "9883405"
+            ]
+          },
+          "forward": {
+            "a": 1,
+            "b": 0,
+            "gains": [
+              "9883414"
+            ],
+            "losses": []
+          },
+          "driven": {
+            "a": 1,
+            "b": 0,
+            "gains": [
+              "9883414"
+            ],
+            "losses": []
+          },
+          "sustained": {
+            "a": 0,
+            "b": 0,
+            "gains": [],
+            "losses": []
+          },
+          "next": {
+            "a": 0,
+            "b": 0,
+            "gains": [],
+            "losses": []
+          }
+        },
+        "clean": {
+          "n": 13,
+          "first": {
+            "a": 2,
+            "b": 1,
+            "gains": [
+              "9883414"
+            ],
+            "losses": []
+          },
+          "forward": {
+            "a": 1,
+            "b": 0,
+            "gains": [
+              "9883414"
+            ],
+            "losses": []
+          },
+          "driven": {
+            "a": 1,
+            "b": 0,
+            "gains": [
+              "9883414"
+            ],
+            "losses": []
+          },
+          "sustained": {
+            "a": 0,
+            "b": 0,
+            "gains": [],
+            "losses": []
+          },
+          "next": {
+            "a": 0,
+            "b": 0,
+            "gains": [],
+            "losses": []
+          }
+        }
+      },
+      "reserveRawSecondWarnings": {
+        "n": 0,
+        "residual": 0,
+        "body": 0,
+        "early": 0,
+        "afterRepeat": 0,
+        "noRelease": 0,
+        "short": 0,
+        "firstUnsupported": 0,
+        "secondUnsupported": 0,
+        "noRun": 0,
+        "eitherPlant": 0,
+        "anyEarly": 0,
+        "missingRigWindow": 0
+      }
+    },
+    "cross": {
+      "draws": 32,
+      "firstForwardDrivenLongNext": {
+        "stride": {
+          "first": 7,
+          "forward": 0,
+          "driven": 0,
+          "sustained": 0,
+          "next": 0
+        },
+        "fixed": {
+          "first": 8,
+          "forward": 3,
+          "driven": 3,
+          "sustained": 1,
+          "next": 0
+        },
+        "clock": {
+          "first": 9,
+          "forward": 3,
+          "driven": 3,
+          "sustained": 1,
+          "next": 0
+        },
+        "original": {
+          "first": 7,
+          "forward": 0,
+          "driven": 0,
+          "sustained": 0,
+          "next": 0
+        },
+        "ready": {
+          "first": 10,
+          "forward": 1,
+          "driven": 1,
+          "sustained": 0,
+          "next": 0
+        },
+        "guard": {
+          "first": 10,
+          "forward": 1,
+          "driven": 1,
+          "sustained": 0,
+          "next": 0
+        },
+        "reserve": {
+          "first": 9,
+          "forward": 1,
+          "driven": 1,
+          "sustained": 1,
+          "next": 0
+        }
+      },
+      "launches": {
+        "stride": 0,
+        "fixed": 22,
+        "clock": 46,
+        "original": 0,
+        "ready": 58,
+        "guard": 48,
+        "reserve": 4
+      },
+      "reserveVsClock": {
+        "all": {
+          "n": 32,
+          "first": {
+            "a": 9,
+            "b": 9,
+            "gains": [
+              "9883502"
+            ],
+            "losses": [
+              "9883517"
+            ]
+          },
+          "forward": {
+            "a": 1,
+            "b": 3,
+            "gains": [],
+            "losses": [
+              "9883517",
+              "9883521"
+            ]
+          },
+          "driven": {
+            "a": 1,
+            "b": 3,
+            "gains": [],
+            "losses": [
+              "9883517",
+              "9883521"
+            ]
+          },
+          "sustained": {
+            "a": 1,
+            "b": 1,
+            "gains": [],
+            "losses": []
+          },
+          "next": {
+            "a": 0,
+            "b": 0,
+            "gains": [],
+            "losses": []
+          }
+        },
+        "clean": {
+          "n": 27,
+          "first": {
+            "a": 5,
+            "b": 6,
+            "gains": [],
+            "losses": [
+              "9883517"
+            ]
+          },
+          "forward": {
+            "a": 1,
+            "b": 2,
+            "gains": [],
+            "losses": [
+              "9883517"
+            ]
+          },
+          "driven": {
+            "a": 1,
+            "b": 2,
+            "gains": [],
+            "losses": [
+              "9883517"
+            ]
+          },
+          "sustained": {
+            "a": 1,
+            "b": 1,
+            "gains": [],
+            "losses": []
+          },
+          "next": {
+            "a": 0,
+            "b": 0,
+            "gains": [],
+            "losses": []
+          }
+        }
+      },
+      "reserveRawSecondWarnings": {
+        "n": 2,
+        "residual": 0,
+        "body": 2,
+        "early": 2,
+        "afterRepeat": 0,
+        "noRelease": 1,
+        "short": 0,
+        "firstUnsupported": 2,
+        "secondUnsupported": 2,
+        "noRun": 0,
+        "eitherPlant": 2,
+        "anyEarly": 2,
+        "missingRigWindow": 0
+      }
+    },
+    "follow": {
+      "draws": 32,
+      "firstForwardDrivenLongNext": {
+        "stride": {
+          "first": 14,
+          "forward": 0,
+          "driven": 0,
+          "sustained": 0,
+          "next": 0
+        },
+        "fixed": {
+          "first": 12,
+          "forward": 0,
+          "driven": 0,
+          "sustained": 0,
+          "next": 0
+        },
+        "clock": {
+          "first": 13,
+          "forward": 1,
+          "driven": 1,
+          "sustained": 1,
+          "next": 0
+        },
+        "original": {
+          "first": 14,
+          "forward": 0,
+          "driven": 0,
+          "sustained": 0,
+          "next": 0
+        },
+        "ready": {
+          "first": 14,
+          "forward": 0,
+          "driven": 0,
+          "sustained": 0,
+          "next": 0
+        },
+        "guard": {
+          "first": 14,
+          "forward": 0,
+          "driven": 0,
+          "sustained": 0,
+          "next": 0
+        },
+        "reserve": {
+          "first": 14,
+          "forward": 0,
+          "driven": 0,
+          "sustained": 0,
+          "next": 0
+        }
+      },
+      "launches": {
+        "stride": 0,
+        "fixed": 26,
+        "clock": 46,
+        "original": 0,
+        "ready": 2,
+        "guard": 0,
+        "reserve": 0
+      },
+      "reserveVsClock": {
+        "all": {
+          "n": 32,
+          "first": {
+            "a": 14,
+            "b": 13,
+            "gains": [
+              "9883601",
+              "9883608"
+            ],
+            "losses": [
+              "9883618"
+            ]
+          },
+          "forward": {
+            "a": 0,
+            "b": 1,
+            "gains": [],
+            "losses": [
+              "9883618"
+            ]
+          },
+          "driven": {
+            "a": 0,
+            "b": 1,
+            "gains": [],
+            "losses": [
+              "9883618"
+            ]
+          },
+          "sustained": {
+            "a": 0,
+            "b": 1,
+            "gains": [],
+            "losses": [
+              "9883618"
+            ]
+          },
+          "next": {
+            "a": 0,
+            "b": 0,
+            "gains": [],
+            "losses": []
+          }
+        },
+        "clean": {
+          "n": 26,
+          "first": {
+            "a": 12,
+            "b": 12,
+            "gains": [
+              "9883608"
+            ],
+            "losses": [
+              "9883618"
+            ]
+          },
+          "forward": {
+            "a": 0,
+            "b": 1,
+            "gains": [],
+            "losses": [
+              "9883618"
+            ]
+          },
+          "driven": {
+            "a": 0,
+            "b": 1,
+            "gains": [],
+            "losses": [
+              "9883618"
+            ]
+          },
+          "sustained": {
+            "a": 0,
+            "b": 1,
+            "gains": [],
+            "losses": [
+              "9883618"
+            ]
+          },
+          "next": {
+            "a": 0,
+            "b": 0,
+            "gains": [],
+            "losses": []
+          }
+        }
+      },
+      "reserveRawSecondWarnings": {
+        "n": 6,
+        "residual": 3,
+        "body": 1,
+        "early": 4,
+        "afterRepeat": 2,
+        "noRelease": 3,
+        "short": 0,
+        "firstUnsupported": 1,
+        "secondUnsupported": 4,
+        "noRun": 0,
+        "eitherPlant": 4,
+        "anyEarly": 4,
+        "missingRigWindow": 0
+      }
+    },
+    "unseen": {
+      "draws": 32,
+      "firstForwardDrivenLongNext": {
+        "stride": {
+          "first": 3,
+          "forward": 2,
+          "driven": 0,
+          "sustained": 0,
+          "next": 0
+        },
+        "fixed": {
+          "first": 4,
+          "forward": 2,
+          "driven": 1,
+          "sustained": 1,
+          "next": 0
+        },
+        "clock": {
+          "first": 5,
+          "forward": 4,
+          "driven": 3,
+          "sustained": 3,
+          "next": 0
+        },
+        "original": {
+          "first": 3,
+          "forward": 2,
+          "driven": 0,
+          "sustained": 0,
+          "next": 0
+        },
+        "ready": {
+          "first": 5,
+          "forward": 3,
+          "driven": 2,
+          "sustained": 2,
+          "next": 0
+        },
+        "guard": {
+          "first": 5,
+          "forward": 3,
+          "driven": 2,
+          "sustained": 2,
+          "next": 0
+        },
+        "reserve": {
+          "first": 4,
+          "forward": 3,
+          "driven": 1,
+          "sustained": 1,
+          "next": 0
+        }
+      },
+      "launches": {
+        "stride": 0,
+        "fixed": 26,
+        "clock": 52,
+        "original": 0,
+        "ready": 54,
+        "guard": 48,
+        "reserve": 2
+      },
+      "reserveVsClock": {
+        "all": {
+          "n": 32,
+          "first": {
+            "a": 4,
+            "b": 5,
+            "gains": [
+              "9883725"
+            ],
+            "losses": [
+              "9883702",
+              "9883714"
+            ]
+          },
+          "forward": {
+            "a": 3,
+            "b": 4,
+            "gains": [
+              "9883725"
+            ],
+            "losses": [
+              "9883702",
+              "9883715"
+            ]
+          },
+          "driven": {
+            "a": 1,
+            "b": 3,
+            "gains": [],
+            "losses": [
+              "9883702",
+              "9883715"
+            ]
+          },
+          "sustained": {
+            "a": 1,
+            "b": 3,
+            "gains": [],
+            "losses": [
+              "9883702",
+              "9883715"
+            ]
+          },
+          "next": {
+            "a": 0,
+            "b": 0,
+            "gains": [],
+            "losses": []
+          }
+        },
+        "clean": {
+          "n": 28,
+          "first": {
+            "a": 3,
+            "b": 3,
+            "gains": [
+              "9883725"
+            ],
+            "losses": [
+              "9883702"
+            ]
+          },
+          "forward": {
+            "a": 3,
+            "b": 3,
+            "gains": [
+              "9883725"
+            ],
+            "losses": [
+              "9883702"
+            ]
+          },
+          "driven": {
+            "a": 1,
+            "b": 2,
+            "gains": [],
+            "losses": [
+              "9883702"
+            ]
+          },
+          "sustained": {
+            "a": 1,
+            "b": 2,
+            "gains": [],
+            "losses": [
+              "9883702"
+            ]
+          },
+          "next": {
+            "a": 0,
+            "b": 0,
+            "gains": [],
+            "losses": []
+          }
+        }
+      },
+      "reserveRawSecondWarnings": {
+        "n": 2,
+        "residual": 0,
+        "body": 2,
+        "early": 2,
+        "afterRepeat": 0,
+        "noRelease": 0,
+        "short": 0,
+        "firstUnsupported": 2,
+        "secondUnsupported": 2,
+        "noRun": 0,
+        "eitherPlant": 2,
+        "anyEarly": 2,
+        "missingRigWindow": 0
+      }
+    },
+    "head": {
+      "draws": 16,
+      "firstForwardDrivenLongNext": {
+        "stride": {
+          "first": 10,
+          "forward": 5,
+          "driven": 0,
+          "sustained": 5,
+          "next": 0
+        },
+        "fixed": {
+          "first": 12,
+          "forward": 6,
+          "driven": 4,
+          "sustained": 4,
+          "next": 0
+        },
+        "clock": {
+          "first": 11,
+          "forward": 5,
+          "driven": 5,
+          "sustained": 3,
+          "next": 0
+        },
+        "original": {
+          "first": 13,
+          "forward": 7,
+          "driven": 6,
+          "sustained": 4,
+          "next": 0
+        },
+        "ready": {
+          "first": 10,
+          "forward": 5,
+          "driven": 5,
+          "sustained": 3,
+          "next": 0
+        },
+        "guard": {
+          "first": 9,
+          "forward": 4,
+          "driven": 4,
+          "sustained": 3,
+          "next": 0
+        },
+        "reserve": {
+          "first": 10,
+          "forward": 5,
+          "driven": 3,
+          "sustained": 5,
+          "next": 0
+        }
+      },
+      "launches": {
+        "stride": 0,
+        "fixed": 12,
+        "clock": 24,
+        "original": 14,
+        "ready": 30,
+        "guard": 20,
+        "reserve": 8
+      },
+      "reserveVsClock": {
+        "all": {
+          "n": 16,
+          "first": {
+            "a": 10,
+            "b": 11,
+            "gains": [],
+            "losses": [
+              "9883815"
+            ]
+          },
+          "forward": {
+            "a": 5,
+            "b": 5,
+            "gains": [],
+            "losses": []
+          },
+          "driven": {
+            "a": 3,
+            "b": 5,
+            "gains": [],
+            "losses": [
+              "9883803",
+              "9883811"
+            ]
+          },
+          "sustained": {
+            "a": 5,
+            "b": 3,
+            "gains": [
+              "9883803",
+              "9883811"
+            ],
+            "losses": []
+          },
+          "next": {
+            "a": 0,
+            "b": 0,
+            "gains": [],
+            "losses": []
+          }
+        },
+        "clean": {
+          "n": 15,
+          "first": {
+            "a": 10,
+            "b": 11,
+            "gains": [],
+            "losses": [
+              "9883815"
+            ]
+          },
+          "forward": {
+            "a": 5,
+            "b": 5,
+            "gains": [],
+            "losses": []
+          },
+          "driven": {
+            "a": 3,
+            "b": 5,
+            "gains": [],
+            "losses": [
+              "9883803",
+              "9883811"
+            ]
+          },
+          "sustained": {
+            "a": 5,
+            "b": 3,
+            "gains": [
+              "9883803",
+              "9883811"
+            ],
+            "losses": []
+          },
+          "next": {
+            "a": 0,
+            "b": 0,
+            "gains": [],
+            "losses": []
+          }
+        }
+      },
+      "reserveRawSecondWarnings": {
+        "n": 3,
+        "residual": 2,
+        "body": 0,
+        "early": 2,
+        "afterRepeat": 2,
+        "noRelease": 2,
+        "short": 0,
+        "firstUnsupported": 1,
+        "secondUnsupported": 1,
+        "noRun": 0,
+        "eitherPlant": 1,
+        "anyEarly": 2,
+        "missingRigWindow": 0
+      }
+    },
+    "slowFollow": {
+      "draws": 32,
+      "firstForwardDrivenLongNext": {
+        "stride": {
+          "first": 17,
+          "forward": 2,
+          "driven": 0,
+          "sustained": 2,
+          "next": 0
+        },
+        "fixed": {
+          "first": 18,
+          "forward": 6,
+          "driven": 4,
+          "sustained": 4,
+          "next": 0
+        },
+        "clock": {
+          "first": 20,
+          "forward": 10,
+          "driven": 8,
+          "sustained": 8,
+          "next": 0
+        },
+        "original": {
+          "first": 17,
+          "forward": 2,
+          "driven": 0,
+          "sustained": 2,
+          "next": 0
+        },
+        "ready": {
+          "first": 19,
+          "forward": 10,
+          "driven": 10,
+          "sustained": 8,
+          "next": 0
+        },
+        "guard": {
+          "first": 20,
+          "forward": 12,
+          "driven": 10,
+          "sustained": 10,
+          "next": 0
+        },
+        "reserve": {
+          "first": 20,
+          "forward": 11,
+          "driven": 9,
+          "sustained": 10,
+          "next": 0
+        }
+      },
+      "launches": {
+        "stride": 0,
+        "fixed": 26,
+        "clock": 46,
+        "original": 0,
+        "ready": 54,
+        "guard": 42,
+        "reserve": 22
+      },
+      "reserveVsClock": {
+        "all": {
+          "n": 32,
+          "first": {
+            "a": 20,
+            "b": 20,
+            "gains": [],
+            "losses": []
+          },
+          "forward": {
+            "a": 11,
+            "b": 10,
+            "gains": [
+              "9883601"
+            ],
+            "losses": []
+          },
+          "driven": {
+            "a": 9,
+            "b": 8,
+            "gains": [
+              "9883601"
+            ],
+            "losses": []
+          },
+          "sustained": {
+            "a": 10,
+            "b": 8,
+            "gains": [
+              "9883601",
+              "9883623"
+            ],
+            "losses": []
+          },
+          "next": {
+            "a": 0,
+            "b": 0,
+            "gains": [],
+            "losses": []
+          }
+        },
+        "clean": {
+          "n": 27,
+          "first": {
+            "a": 16,
+            "b": 16,
+            "gains": [],
+            "losses": []
+          },
+          "forward": {
+            "a": 11,
+            "b": 10,
+            "gains": [
+              "9883601"
+            ],
+            "losses": []
+          },
+          "driven": {
+            "a": 9,
+            "b": 8,
+            "gains": [
+              "9883601"
+            ],
+            "losses": []
+          },
+          "sustained": {
+            "a": 10,
+            "b": 8,
+            "gains": [
+              "9883601",
+              "9883623"
+            ],
+            "losses": []
+          },
+          "next": {
+            "a": 0,
+            "b": 0,
+            "gains": [],
+            "losses": []
+          }
+        }
+      },
+      "reserveRawSecondWarnings": {
+        "n": 13,
+        "residual": 10,
+        "body": 2,
+        "early": 8,
+        "afterRepeat": 3,
+        "noRelease": 8,
+        "short": 0,
+        "firstUnsupported": 4,
+        "secondUnsupported": 3,
+        "noRun": 0,
+        "eitherPlant": 5,
+        "anyEarly": 10,
+        "missingRigWindow": 0
+      }
+    }
+  },
+  "decisionCheck": {
+    "criteria": {
+      "betterThanClockCross": false,
+      "betterThanStrideCross": true,
+      "betterThanOriginalCross": true,
+      "noLostNext": true,
+      "neverOrSingleDeclines": true,
+      "betterThanClockUnseen": false
+    },
+    "advance": false,
+    "addedSecond": false
+  },
+  "testsPassed": 60,
+  "feedbackEntries": 18,
+  "frozenPaths": 2240,
+  "steps": 537600,
+  "impulses": 1249,
+  "replay": {
+    "clips": 52,
+    "endpoints": 12532,
+    "impulses": 40,
+    "cutoffs": 5,
+    "invalidSuffixImpulses": 1,
+    "pairedControls": 22
+  },
+  "developmentWitness": "phase2.7/phase22/Right/clock and Left with matched stride, 284 and 291 ms. Longer support failed.",
+  "matchedSupport": "Whole shoe lower bound over the same full anchor linked to action mix in 32 distinct main paths and 22 dependent slow paths.",
+  "constraints": "No graphics, browser, publication, shared installation, default gameplay, contact or body change in the increment. No second decision, opponent or human velocity estimate."
+}

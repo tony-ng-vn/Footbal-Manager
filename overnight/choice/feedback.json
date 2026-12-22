@@ -1,0 +1,388 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "The existing close view and its 20 Hz interpolation can be used without changes for this paired replay.",
+    "change": "Feed the two exact full match prefixes into the original candidate recording, timeline and Close lens.",
+    "command": "node --single-threaded research/phase1/choice/trial.mjs \"$P\" (expected failure)",
+    "inputs": "83167, both Home directness plans, same 24 seconds and 9.55 to 12.45 s window. 960 x 480.",
+    "measured": {
+      "streamsMatched": 2,
+      "clipEventsMatched": 48,
+      "comparedTimes": 349,
+      "differentCameras": 349,
+      "bodiesOutside2DRounding": [
+        3554,
+        3604
+      ],
+      "ballsOutside2DRounding": [
+        38,
+        36
+      ],
+      "maxBodyM": 0.048801883048889716,
+      "maxBallM": 0.0026932809583703177
+    },
+    "feedback": "The legacy interpolation is plausible but misses recorded physical steps. The moving camera changes even on some identical body samples. See checks/baseline.json and the retained red assertion.",
+    "decision": "Keep the original skinned rig and spin packets. Use authoritative 120 Hz steps for the visible roots and ball, and one shared camera for both branches.",
+    "next": "Tap stream.inspect only in a detached Node import. Regenerate every encoded step, event and private row and reject any mismatch."
+  },
+  {
+    "round": 2,
+    "hypothesis": "A diagnostic tap on the original candidate recording can reproduce the physical steps and private inputs without changing the match.",
+    "change": "Record inspect rows, selected options and private inputs in an isolated Node import. Encode those traces exactly as the frozen map does. Replay both branches without the diagnostic and A again with it.",
+    "command": "node --single-threaded research/phase1/choice/capture.mjs \"$P\" \"$O\" 0 repeat",
+    "inputs": "The two original 24 s fixtures, candidate 83167 event prefix, manager HTML, evidence.json, checks/pilot.json and touch-branches-pilot.json.",
+    "measured": {
+      "sameStreams": 2,
+      "repeatIdentical": true,
+      "completeSamples": 962,
+      "fullEvents": 136,
+      "matchedClipEvents": 48,
+      "matchedClipSteps": 698,
+      "privateRows": 118,
+      "matchedPositionsIncludingBall": 16054,
+      "privateDecisionEqual": true,
+      "maxMapRoundingM": 0.0014025628525289764,
+      "oneSecondBodyDifferenceM": 0.7702084425918481,
+      "oneSecondBallDifferenceM": 0.532954061247369
+    },
+    "feedback": "The first import formed a top-level await cycle, retained in checks/import-cycle.log. Delaying attachment until the export is initialized resolves it. The data identifies a real empty swing interval for Dale on both sides. B records his control before his next physical touch. A later empty Sol interval crosses the clip end.",
+    "decision": "Keep the full precision replay data separate from any viewer code. Explain the control and empty intervals, including the cutoff. Do not fill in a missing kick.",
+    "next": "Measure the original rig on that data for each contact, test a common camera and look for clipping and actual picture overlap."
+  },
+  {
+    "round": 3,
+    "hypothesis": "Holding the previous physical sample up to each fractional event, as on the 2D map, will also work for the moving skinned players.",
+    "change": "Use one camera at spectator height for both plans, rebuild the full 481-decision animation strips and sample at the held 120 Hz body and exact horizontal event point.",
+    "command": "node --single-threaded \"$L/geometry.mjs\" \"$O/clip0.gz\" all (held version archived in checks/rig-held.json)",
+    "inputs": "The same frozen pair. Actual skinned shoe triangles, all 43 impulses, nine near-ball visibility rays, reverse seeks and all visible missed-swing steps. 866 x 486.",
+    "measured": {
+      "reverseMatches": 88,
+      "allFeaturedBallRaysClear": true,
+      "cameraHeightM": 1.82775,
+      "bootGapAtDaleFirstM": 0.01150081426549239,
+      "largestGapM": 0.024649362085896506,
+      "over5mm": 7,
+      "missOverlap": 0,
+      "identicalChoiceSkeletons": false
+    },
+    "feedback": "The 20 Hz decisions and 120 Hz roots at the choice are identical. The existing replay rig can already anticipate different later contacts in the skinned pose. The held root at a fractional time lags the animated leg. The ball is visible in all nine sampled rays, but a touch cannot certify boot contact.",
+    "decision": "Keep the spectator camera and the original contact solver. Report the anticipatory visual cue and explicitly separate it from the player's information. Preserve the mismatches.",
+    "next": "Try the same linear interpolation between adjacent unrounded physical samples at all fractional times, including the opponent's event time. Compare with the held version without moving any recorded sample or event."
+  },
+  {
+    "round": 4,
+    "hypothesis": "At exact fractional contacts the candidate's continuous replay clock should interpolate between the adjacent 120 Hz samples rather than holding a lagging body.",
+    "change": "Interpolate unrounded body and ball samples over the enclosing substep. Preserve exact horizontal contact points and split any span around other actual impacts. The immutable strips, camera, event times and original animation adapter stay fixed.",
+    "command": "node --single-threaded \"$L/geometry.mjs\" \"$O/clip0.gz\" all",
+    "inputs": "The identical 43 physical contacts, 88 reverse seeks, camera and empty intervals used for the held-sample test. See checks/rig-interpolated.json.",
+    "measured": {
+      "over5mmBefore": 7,
+      "over5mmAfter": 0,
+      "mostOverlapM": -0.0023525546379582624,
+      "mostGapM": 0.0004811716497219315,
+      "DaleFirstM": -0.001154202305882479,
+      "visibleMissSamples": 79,
+      "missOverlap": 0,
+      "reverseMatched": 88,
+      "fullyClearFeaturedBallRays": 54
+    },
+    "feedback": "Both regimes preserve the same measured positions. The legacy skinned contact presentation fits the continuous clock much more closely. The selected pose can still reflect a later event. No two-foot collision model was tested.",
+    "decision": "Use interpolation only between real 120 Hz positions with measured contact knots. Keep the held control available to reproduce the mismatch. State height and spin limits explicitly.",
+    "next": "Challenge the implementation with simultaneous events, withheld contexts, same-time switches, the pressure control and a new receiver. Verify the packaged module independently."
+  },
+  {
+    "round": 5,
+    "hypothesis": "A shared numeric clock should be enough to restore an exact click on any contact after A to B to A.",
+    "change": "Bundle the offline page and test its actual module against every slider position and every event, including exact co-timed pairs at the start. Also test eight delayed-clock runs and six corruptions.",
+    "command": "node --single-threaded \"$L/verify.mjs\" \"$P\" \"$O\" \"$O/module.tmp\" 0",
+    "inputs": "The first packaged module on the frozen primary clip. See checks/transport-initial.json and checks/transport-initial.log.",
+    "measured": {
+      "exactSwitches": 722,
+      "exactStepPositions": 15356,
+      "matchedEvents": 48,
+      "controls": 5,
+      "restoredEventSelections": 36,
+      "lostTiedSelections": 12,
+      "distinctRootInstants": 209,
+      "distinctBallInstants": 193,
+      "mutationsRejected": 6
+    },
+    "feedback": "Restoring just time showed the final event at a tied time instead of the row selected. This affected six ordered contacts per side in the shared approach. Initial packing also found a literal copyright character in the installed notice. The notice check now accepts its supplied ASCII spelling.",
+    "decision": "Keep the unrounded clock and preserve each explicit tie ordinal while switching at the same time. Measure possible overlays over the ball and labels.",
+    "next": "Challenge the camera and labels across screen shapes, then recheck every selection on the real bundle."
+  },
+  {
+    "round": 6,
+    "hypothesis": "If the player and ball projections fit every view, the two name tags and clock should leave the picture clear on small screens.",
+    "change": "Project the full shared clock and all 22 subjects in the wide view across 17 screen shapes and three camera choices. Include conservative overlay bounds, not just the camera frustum.",
+    "command": "node --single-threaded \"$L/bounds.mjs\" \"$O/clip0.gz\" survey",
+    "inputs": "All 361 instants per side, 294 x 270 to 1200 x 436. See checks/bounds-initial.json.",
+    "measured": {
+      "views": 36822,
+      "subjectChecks": 319124,
+      "offPitch": 0,
+      "possibleTagCover": 3772,
+      "possibleBallCover": 1738,
+      "smallestBallDiameterPx": 0.5823
+    },
+    "feedback": "All subjects fit, but the risk boxes for the captions and clock could cover the ball and shirt labels. A true-size ball can also project below one pixel on the full field.",
+    "decision": "Move readouts and angle controls into a reserved strip outside the picture. Add an explicitly labeled location ring in All 22 only.",
+    "next": "Verify the reserved strip and tags at additional heights. Retest ties, shared switching and the controls before freezing."
+  },
+  {
+    "round": 7,
+    "hypothesis": "Preserving the contact's ordinal inside a tie and reserving a separate strip for the controls should fix both failures without changing the loaded recording.",
+    "change": "Transport keeps the selected position among equal timestamps. The clock, angle and caption now use reserved space. The wide camera shows a ring outside the one actual ball.",
+    "command": "Build the revised module, then run verify.mjs, bounds.mjs and types.sh through run.sh. See checks/transport-revised.json and checks/bounds-revised.json.",
+    "inputs": "Same unmodified payload. All 361 instants on both sides at 25 field sizes including the smaller display area. Four rates.",
+    "measured": {
+      "exactSwitches": 722,
+      "restoredEventSelections": 48,
+      "lostSelections": 0,
+      "ties": 12,
+      "checkedLayouts": 54150,
+      "subjectProjections": 469300,
+      "overflowOrNameRisk": 0,
+      "minimumBallMarginPx": 26.215,
+      "minimumPitchsideHeightPx": 104.38,
+      "distinctRootInstants": 209,
+      "distinctBallInstants": 193,
+      "maxEventOffsetM": 0
+    },
+    "feedback": "All choices and ties now round-trip and the projected bodies, ball and two labels fit. Type checking passed. These checks cannot establish legibility, 3D occlusion or natural motion in a browser.",
+    "decision": "Freeze the shared path. Keep a one-decision page and run the other recordings in the same module without making the user load more matches.",
+    "next": "Challenge it with the earlier pressure change where the outcome stays the same, then reverse the team under study and change the seed."
+  },
+  {
+    "round": 8,
+    "hypothesis": "A closer pressing target with unchanged first contacts should stay visibly uneventful under the same code.",
+    "change": "Use the second frozen fixture, Home 7 Arlen with only Home pressure changing from 0.64 to 0.86 at kickoff. Feed the second payload to the frozen inline module, with no special camera rules.",
+    "command": "capture.mjs 1 repeat, verify.mjs on input 1, bounds.mjs survey and geometry.mjs normal. See checks/transport-pressure.json, rig-pressure.json and bounds-pressure.json.",
+    "inputs": "83167, tick 61, 24 s per run and unmodified 2D window. Geometry uses the same 22 original match actors.",
+    "measured": {
+      "matchedSteps": 710,
+      "privateViews": 120,
+      "events": 14,
+      "contactsSame": 2,
+      "bodyDeltaAtOneSecondM": 0.11453986515259179,
+      "ballDeltaAtOneSecondM": 0,
+      "exactSwitches": 722,
+      "reverseSkeletons": 39,
+      "emptySwingSamples": 48,
+      "possibleNameBallOverlaps": 2205,
+      "projectedChecks": 54150
+    },
+    "feedback": "Sarr still touches first and next at exactly the recorded instants. On a longer-distance view, a shirt label can cross in front of the ball, especially at high angles on small displays. The narrowest pitchside actor projects to about 20 pixels. The primary pair passed the same check.",
+    "decision": "Keep the pressure result and the frozen failure. Move only a potentially occluding label above the projected ball. No camera or match change.",
+    "next": "Recheck both situations and refreeze before the independent Away directness test."
+  },
+  {
+    "round": 9,
+    "hypothesis": "Moving the name tag only when its area intersects the projected ball should protect the high angle without changing either recording.",
+    "change": "Reserve clear space around the projected ball before positioning a label, then rebuild the standalone viewer and repeat both control tests.",
+    "command": "Run pack.mjs, verify.mjs and bounds.mjs on cases 0 and 1. See checks/proof-primary.json, proof-control.json, bounds-final.json, bounds-control.json and refreeze.sha256.",
+    "inputs": "The same physical data. One updated renderer, 25 sizes, three views and both plans of both settings.",
+    "measured": {
+      "viewChecks": 108300,
+      "playerProjections": 938600,
+      "riskAreasRemaining": 0,
+      "exactSwitches": 1444,
+      "restoredEvents": 62,
+      "primaryPayloadIdentical": true
+    },
+    "feedback": "The possible tag overlap disappears from the sampled views without reducing the framing or changing any player or ball input. The hard test left is the other team with a different recipient.",
+    "decision": "Refreeze the module and preserve the first geometry failure alongside this check.",
+    "next": "Use 9898009 as a development challenge for the frozen module. Do not tune the result or the match to it."
+  },
+  {
+    "round": 10,
+    "hypothesis": "A different opening and an Away decision with a genuine receiving change may expose a hard-coded actor, outcome or camera assumption.",
+    "change": "Challenge the sealed module with the pre-existing Away directness example. Check the full streams again, plus the 3D rig, camera bounds, manual jumps and time order.",
+    "command": "Validate checks/refreeze.sha256, then run capture.mjs 2 repeat, verify.mjs on case 2, bounds.mjs and geometry.mjs. See checks/proof-away.json, rig-away.json, source2.json and bounds-away.json.",
+    "inputs": "9898009, Away 7 Noor. Change only Away directness from 0.65 to 0.32 before kickoff. This is a prior development replay, not new acceptance data.",
+    "measured": {
+      "steps": 1190,
+      "privateViews": 200,
+      "orderedEvents": 13,
+      "exactSwitches": 1202,
+      "reversePoseMatches": 37,
+      "projectionChecks": 90150,
+      "projectionFailures": 0,
+      "firstReceivers": [
+        "Away 2 Ellis",
+        "Away 6 Reis"
+      ],
+      "minPitchsideHeightPx": 15.08,
+      "blockedRaysAtSecondStrike": 1,
+      "raysPerSample": 9
+    },
+    "feedback": "The same playback path distinguishes the two recipients and keeps Noor's carry-labelled strike. In the wider situation one sampled ray to the ball was blocked at 6.01767 s. The widest framing can make players small. This independent check does not establish readability on every device.",
+    "decision": "Keep the shared camera and do not tune to the challenge. Ship only the requested independent Sol comparison as an offline research file.",
+    "next": "Compare the recovered rig against the untouched candidate recorder. Run strict CPU and packaging checks before the only permitted Metal launch."
+  },
+  {
+    "round": 11,
+    "hypothesis": "The compact recording might reproduce positions but change the existing movement adapter, especially across initialization or a different endpoint.",
+    "change": "Re-run all cases directly through plain match() without inspection or turn hooks. For each primary plan prepare the unmodified candidate recorder in the same rig and compare its 484 world-space bone matrices at every decision with the offline strip.",
+    "command": "node --single-threaded \"$L/integrity.mjs\" \"$P\" \"$O\" \"$O/proof.tmp\", then types.sh and the serial candidate and correction tests. See checks/integrity.json and targeted.tap.",
+    "inputs": "Six 24-second streams across three pairs with the reference repeated. Full 481-frame strips. Primary clip motion, 722 orientation samples and two 59-decision sequences.",
+    "measured": {
+      "matchedRaw": 6,
+      "rawSamples": 2886,
+      "orderedEvents": 363,
+      "matchedPrimaryPoses": 118,
+      "matchedBoneMatrices": 57112,
+      "orientationComparisons": 722,
+      "differentSkeletonsAtChoice": 12,
+      "passedFocusedTests": 39
+    },
+    "feedback": "The initial decision has identical physical roots and private input. Twelve skinned skeletons differ at the level of exact numeric matrix equality, including the main pair, because the stock renderer can depend on later motion. This is a presentation property, not new information supplied to the game. The original rig was reproduced.",
+    "decision": "Preserve the animation, document the distinction and leave the simulation untouched. Keep the serial test scope.",
+    "next": "Verify byte-identical generation, then use only the assigned hardware check on the resulting offline file."
+  },
+  {
+    "round": 12,
+    "hypothesis": "The CPU package could still fail at startup, select a different timeline, change a skinned pose on A/B/A or obscure the ball in the real browser.",
+    "change": "One offline one-page test through the candidate Watch hardware guard in an isolated temporary Chrome profile. Exercise actual controls and collect a finite set of stills.",
+    "command": "One reserved run only via run.sh metal and metal.sh after the CPU gates. Do not rerun. See checks/metal.json and checks/before-hardware.log and after-hardware.log.",
+    "inputs": "Exact file 35eb659dacf78a056ec6a8345bde7b01f0bf08ba25f7c25b41b24da5f520acad on Apple M4 Pro Metal, 1200 x 750 and 390 x 844 CSS pixels.",
+    "measured": {
+      "admittedSeconds": 4.0418,
+      "guardSampledCPU": 3.55,
+      "reservedCharge": 30,
+      "peakSampledMiB": 1256,
+      "readyMs": 1079,
+      "players": 22,
+      "bones": 484,
+      "balls": 1,
+      "canvases": 1,
+      "stills": 11,
+      "visibleExternalRequests": 0,
+      "browserErrors": 0,
+      "issues": 0,
+      "positionErrorM": 0,
+      "spinError": 0,
+      "ballErrorM": 4.0115480381963664e-18
+    },
+    "feedback": "The paired frames show Sol's extended boot versus his repositioning and Dale touching first. The handheld-width view keeps the main controls above the fold. The second pair requires scrolling. Peripheral players can be cropped or overlap. The footage says nothing about two real feet.",
+    "decision": "The event and camera evidence supports shipping the local standalone replay alone. Closed Chrome and released the reservation at 13:01:58 UTC. Existing Chrome PID unchanged. No second launch.",
+    "next": "Compare the visible shoe gaps at the same moments on both sides, keep the negative evidence and verify both patch routes."
+  },
+  {
+    "round": 13,
+    "hypothesis": "At the exact same clock the different actions should be legible geometrically. Good impulse-time fit may still hide false-looking shoe contact elsewhere.",
+    "change": "Sample the featured players on the actual camera dimensions at every step and union event, comparing full skinned shoe surfaces and joint origins, independent of labels.",
+    "command": "node --single-threaded \"$L/paired.mjs\" \"$O/See the decision.html\" \"$O/checks/metal.json\" > \"$O/checks/paired.json\"",
+    "inputs": "Desktop pitch 818 x 446. Both arms, 361 shared instants, 1444 featured player poses.",
+    "measured": {
+      "sameCameraTimes": 361,
+      "choiceRootAndBallDeltaM": 0,
+      "largestPreChoiceJointDeltaM": 0.036079175325162964,
+      "peakChoiceJointDeltaM": 0.037256314436374505,
+      "solBootAtStrikeAandBM": [
+        0.00002691012342263821,
+        0.35010684374064266
+      ],
+      "ballSeparationAtDaleFirstM": 0.21151267573436072,
+      "ballSeparationAtDaleFirstPx": 23.90138,
+      "apparentOverlapOver5mmAway8A": 8,
+      "worstAt": 11.925,
+      "worstOverlapM": 0.029708575600108603
+    },
+    "feedback": "The displayed Sol boot is 35 cm clear in B at the time of his strike in A. At 11.925 s Dale's shoe in A visibly intrudes without a new touch. Actual impact times alone would have missed this discrepancy. The visible rig can also anticipate the future before the private choice.",
+    "decision": "Leave the play exactly as measured. Disclose this as an animation mismatch rather than a physical result.",
+    "next": "Check the original candidate timeline at the same times and measure the effective marker separately. Recheck the frozen early prefix with no later decisions available."
+  },
+  {
+    "round": 14,
+    "hypothesis": "The shoe overlap could be specific to the reconstructed display, or to the existing skin. Separately, ending simulation at the choice must give the same prefix without later contacts.",
+    "change": "Match each apparent overlap against the stock candidate timeline and the simulated marker. Compare a plain run cut at 10.75 s with the same first 216 records from a 24 s run before attaching probes.",
+    "command": "node --single-threaded \"$L/discrepancy.mjs\" \"$P\" \"$O\" \"$O/See the decision.html\" > \"$O/checks/discrepancy.json\"",
+    "inputs": "Both primary inputs. All eight main-pair states exceeding 5 mm overlap without a simultaneous event. The first diagnostic omitted attach() and failed before comparison. See checks/discrepancy.log. The corrected probe attaches only after the plain prefix checks.",
+    "measured": {
+      "matchingPlainPrefixes": 2,
+      "identicalPreChoiceRows": 215,
+      "firstRootStep": 1293,
+      "firstBallStep": 1309,
+      "overlapSamples": 8,
+      "worstAt": 11.925,
+      "originalOverlapM": 0.02873630653374562,
+      "replayOverlapM": 0.029708575600108603,
+      "simulatedMarkerClearM": 0.09436848322189428,
+      "adjacentImpulses": [
+        11.55,
+        12.1353778737623
+      ]
+    },
+    "feedback": "The stock timeline also shows all eight overlaps. At the peak the difference between presentations is 0.97 mm. The marker is clear of nominal spacing. The earlier difference between arms in the animation is distinct from the first difference in the simulation.",
+    "decision": "Keep this as a known viewing defect with an exact reproduction. Preserve the independent ball and both event logs. Do not infer collisions from the skin.",
+    "next": "Verify the packaged files and both patch routes, then hand off for blind viewing before deciding on a separate rig correction."
+  },
+  {
+    "round": 15,
+    "hypothesis": "A fresh build and two valid patch routes must reproduce the delivered page and sources without using the active index or a second browser.",
+    "change": "Rebuild from pinned evidence into a fresh path containing a space. Check both tree transitions, all source bytes and reverse applications. Independently decode and test the supplied HTML and all saved stills using Node built-ins.",
+    "command": "bash \"$L/rebuild.sh\" \"$P\" \"$NEW\" under the CPU guard, python3 -B \"$O/export.py\" --save then compare mode, node --single-threaded \"$O/verify-package.mjs\". See checks/recipe.json, patch-check.json and delivery.json.",
+    "inputs": "Base fa0d8af, exact candidate patch and isolated assignment source. Only the primary package is built.",
+    "measured": {
+      "identicalOutputs": 5,
+      "htmlBytes": 4125551,
+      "sha256": "35eb659dacf78a056ec6a8345bde7b01f0bf08ba25f7c25b41b24da5f520acad",
+      "completePaths": 76,
+      "incrementalPaths": 22,
+      "pathsOutsideChoiceIncrement": 0,
+      "verifiedStills": 11,
+      "matchedFinalTree": "a5668040740543ad8a7c44c3e5e77175cfa223da"
+    },
+    "feedback": "The HTML, source evidence, compressed recording, package report and inline checks are byte-identical. Both patch routes and their reversals are exact. The saved evidence only quantifies non-event shoe overlap for the two principals.",
+    "decision": "Leave both patch routes as tested. Extend the audit without changing the page or patch.",
+    "next": "Scan both displayed shoes on all 22 players over the entire shared clock. Change camera detail and reverse the order."
+  },
+  {
+    "round": 16,
+    "hypothesis": "The close-view overlap could be one of many missed visual discrepancies outside the highlighted pair, and changing detail on a reverse seek might change a player pose.",
+    "change": "Scan all shoes at every shared time in Pitchside and reverse in All 22, using the unpainted candidate skin with the delivered replay module. Include every same-time contact actor.",
+    "command": "node --single-threaded \"$O/check-surfaces.mjs\" > \"$O/checks/all-players.json\"",
+    "inputs": "Primary pair on the measured 818 by 446 desktop pitch surface. 361 instants per arm, 22 players and both feet, including off-camera players. Use a 5 mm display threshold only for counting.",
+    "measured": {
+      "skeletonChecks": 722,
+      "identicalBoneMatrices": 349448,
+      "playerPoses": 31768,
+      "shoeMeasurements": 63536,
+      "maxRootErrorM": 0,
+      "closeOverlapWithoutSimultaneousHit": 20,
+      "wideOverlapWithoutSimultaneousHit": 10,
+      "over5mmPerCamera": 8,
+      "worstCloseM": -0.029708575600108603,
+      "worstWideM": -0.02489962869374565,
+      "widestGapAtWideImpulseM": 0.0059865930190142885
+    },
+    "feedback": "The only non-impact overlaps over 5 mm are the same eight Dale samples. At All 22 distance the lower-detail shoe surface can also sit almost 6 mm clear at a real impulse. No bones changed, but mesh detail changes surface fit.",
+    "decision": "Keep the full-field locator, use Pitchside to inspect contact and never infer the event log from the shoes.",
+    "next": "Check and list the exact impacts affected by mesh detail in all three camera modes on both captured layouts."
+  },
+  {
+    "round": 17,
+    "hypothesis": "The extra separation in All 22 might affect a named contact or be confined to the opening scramble.",
+    "change": "Select every ordered impulse, including both players at a shared time. Compare the actor's skeleton and closest boot over all camera modes and both measured canvas sizes.",
+    "command": "node --single-threaded \"$O/check-detail.mjs\" > \"$O/checks/detail.json\"",
+    "inputs": "Desktop 818 by 446 and narrow 364 by 284. Pitchside, High, All 22. Both arms including all four named impulses.",
+    "measured": {
+      "impulsesPerView": 43,
+      "measurements": 258,
+      "actorBoneMismatches": 0,
+      "over5mmPerSizeByCamera": [
+        0,
+        0,
+        8
+      ],
+      "over5mmNamed": 0,
+      "worstTime": 9.7,
+      "worstM": 0.0059865930190142885,
+      "largestAbsoluteNamedM": 0.0023525546379582624
+    },
+    "feedback": "The All 22 mismatch affects four common early impulses per arm at 9.68333, 9.69167 twice and 9.70000. The four named contacts are within 2.36 mm in all sampled views. Contact-time fit alone cannot exclude a false-looking non-event overlap later in A.",
+    "decision": "Keep the tested page unchanged. Document the early distance effect and the larger late Dale overlap. Limit the result to local replay evidence.",
+    "next": "Use the existing file for an unprompted viewing comparison, then decide separately whether to investigate the common skin discrepancy."
+  }
+]

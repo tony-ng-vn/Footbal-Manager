@@ -1,0 +1,347 @@
+diff --git a/src/small-match/rules/compression.ts b/src/small-match/rules/compression.ts
+index cd05a6c4f9cb89b8b624b069f207cf5ce94fdc9a..ab01fa9e8047a162f0257e7045811259f42ce92b 100644
+--- a/src/small-match/rules/compression.ts
++++ b/src/small-match/rules/compression.ts
+@@ -2,15 +2,16 @@ import { frameImpulse } from './frame.ts'
+ import { impact } from '../../physics/strike.ts'
+ import { RADIUS, type Ball, type Vec } from '../../physics/types.ts'
+ 
+-export type Constraint = { index: number, strike: boolean, foot: Vec, normal: Vec }
++export type Constraint = { index: number, strike: boolean, foot: Vec, normal: Vec, rebound?: number }
+ export const passive = { rebound: .31, friction: .08 }
+ // The powered contact uses the same coefficients as physics/strike.ts.
+-const powered = { rebound: .65, friction: .45 }
++export const powered = { rebound: .65, friction: .45 }
+ const zero = { x: 0, y: 0, z: 0 }
+ const add = (a: Vec, b: Vec, s = 1): Vec => ({ x: a.x + s*b.x, y: a.y + s*b.y, z: a.z + s*b.z })
+ const size = (v: Vec) => Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z))
++const dot = (a: Vec, b: Vec) => a.x*b.x + a.y*b.y + a.z*b.z
+ 
+-type Response = { c?: Constraint, normal: Vec, v: Vec, w: Vec }
++type Response = { c?: Constraint, normal: Vec, v: Vec, w: Vec, minimum: number }
+ 
+ // Addition rounds after every term. A near tie can change last touch.
+ // Sum impulses before applying them to the incident motion. For larger
+@@ -30,37 +31,67 @@ function sum(list: Response[], field: 'v' | 'w') {
+ // Resolve a cluster of contacts at one instant. Each boot sees the incident
+ // ball plus all OTHER impulses. Update from the same previous velocities
+ // so opposite kicks can cancel without either side getting the last word.
+-export function coupled(initial: Ball, constraints: Constraint[], fixed: Vec[] = []) {
+-  const boots = constraints.map(c => ({ c, normal: c.normal, v: zero, w: zero }))
+-  const walls = fixed.map(normal => ({ normal, v: zero, w: zero }))
++export function coupled(initial: Ball, constraints: Constraint[], fixed: Vec[] = [],
++  stage: 'impact' | 'compression' | 'support' = 'impact') {
++  const boots = constraints.map(c => ({ c, normal: c.normal, v: zero, w: zero, minimum: 0 }))
++  const walls = fixed.map(normal => ({ normal, v: zero, w: zero, minimum: 0 }))
+   const list: Response[] = [...boots, ...walls]
+   let v = initial.velocity, w = initial.spin
+-  // Relax the simultaneous proposals. This slow path only runs when at
+-  // least two feet touch. Bound its work even for coincident boot centres.
+-  const weight = 1.8 / list.length
+-  for (let i = 0; i < 192 * list.length; i++) {
+-    let residual = 0
+-    for (const p of list) {
+-      const trial = { position: initial.position, velocity: add(v, p.v, -1), spin: add(w, p.w, -1) }
+-      if (p.c) impact(trial, p.c.foot, p.normal, 0, p.c.strike ? powered.friction : passive.friction)
+-      else frameImpulse(trial, p.normal, 0)
+-      const dv = add(trial.velocity, v, -1), dw = add(trial.spin, w, -1)
+-      residual = Math.max(residual, size(dv), RADIUS * size(dw))
+-      p.v = add(p.v, dv, weight)
+-      p.w = add(p.w, dw, weight)
++  const weight = Math.min(1, 1.8 / list.length)
++  // A fixed face cannot recoil, so opposing impulses converge more slowly.
++  const limit = 192 * list.length * (walls.length ? 2 : 1)
++  function solve() {
++    let tolerance = 0
++    for (let i = 0; i < limit; i++) {
++      let residual = 0
++      for (const p of list) {
++        const trial = { position: initial.position, velocity: add(v, p.v, -1), spin: add(w, p.w, -1) }
++        if (p.c) {
++          // Normal impulse is proportional to closing speed. Impose its
++          // lower bound in speed units so impact still owns mass and grip.
++          const foot = p.c.foot
++          const extra = p.minimum ? Math.max(0, p.minimum - dot(add(foot, trial.velocity, -1), p.normal)) : 0
++          impact(trial, extra ? add(foot, p.normal, extra) : foot, p.normal, 0,
++            stage === 'support' ? 0 : p.c.strike ? powered.friction : passive.friction)
++        } else frameImpulse(trial, p.normal, 0, 0, stage !== 'support')
++        const dv = add(trial.velocity, v, -1), dw = add(trial.spin, w, -1)
++        residual = Math.max(residual, size(dv), RADIUS * size(dw))
++        p.v = add(p.v, dv, weight)
++        p.w = add(p.w, dw, weight)
++      }
++      v = add(initial.velocity, sum(list, 'v'))
++      w = add(initial.spin, sum(list, 'w'))
++      // At zero restitution the remaining velocity error advances directly
++      // into the next gap. Converge to working precision before carrying it.
++      if (!i) tolerance = stage === 'impact' ? 1e-10 * Math.min(1, residual)
++        : 32 * Number.EPSILON * Math.max(1, size(v), RADIUS*size(w))
++      if (residual <= tolerance) break
+     }
+-    v = add(initial.velocity, sum(list, 'v'))
+-    w = add(initial.spin, sum(list, 'w'))
+-    if (residual < 1e-7) break
+   }
+-  // Compress first, then return a common fraction of those impulses.
+-  // Independent restitution targets can create energy in a trapped ball.
+-  // A second elastic return against an already loaded wall would drive
+-  // the ball straight back into it. Sustain the compression instead.
+-  const loaded = walls.some(p => size(p.v) > 1e-7)
+-  const e = loaded ? 0 : constraints.every(c => c.strike) ? powered.rebound : passive.rebound
+-  const velocity = add(v, add(v, initial.velocity, -1), e)
+-  const spin = add(w, add(w, initial.spin, -1), e)
+-  const changes = boots.map(({ c, v }) => ({ ...c, change: add(v, v, e) }))
+-  return { ball: { position: initial.position, velocity, spin }, changes }
++  solve()
++  // A loaded frame sustains compression. Otherwise return a common
++  // fraction of the normal loads and let friction solve for total slip.
++  // A boot unloaded at compression may still have to catch the rebound.
++  if (stage === 'impact' && !walls.some(p => size(p.v) > 1e-7)) {
++    for (const p of boots) {
++      const other = add(v, p.v, -1)
++      p.minimum = Math.max(0, dot(add(p.c.foot, other, -1), p.normal))
++    }
++    // Share the total normal return in proportion to compression.
++    // A vanishing support then has vanishing influence on the rebound.
++    const load = (strike: boolean) => boots.filter(p => p.c.strike === strike)
++      .map(p => p.minimum).sort((a, b) => a - b).reduce((a, b) => a + b, 0)
++    const kick = load(true), touch = load(false)
++    if (kick + touch > 0) {
++      const reduction = boots.map(p => {
++        const base = p.c.strike ? powered.rebound : passive.rebound
++        return (base - (p.c.rebound ?? base)) * p.minimum
++      }).sort((a, b) => a - b).reduce((a, b) => a + b, 0)
++      const e = Math.max(0, (powered.rebound * kick + passive.rebound * touch - reduction) / (kick + touch))
++      for (const p of boots) p.minimum *= 1 + e
++      solve()
++    }
++  }
++  const changes = boots.map(({ c, v }) => ({ ...c, change: v }))
++  return { ball: { position: initial.position, velocity: v, spin: w }, changes }
+ }
+diff --git a/src/small-match/rules/frame.ts b/src/small-match/rules/frame.ts
+index 12cf93ea3afa9e71efb711a0ea274bd9c8a5e544..25d84e0a123fd62596088272dc4f905d313b802d 100644
+--- a/src/small-match/rules/frame.ts
++++ b/src/small-match/rules/frame.ts
+@@ -1,4 +1,5 @@
+ import { RADIUS, type Ball, type Vec } from '../../physics/types.ts'
++import { rebound } from './pressure.ts'
+ import { field as small, type Pitch, type Point } from '../model.ts'
+ 
+ type Member = { part: 'post' | 'bar', min: Vec, max: Vec }
+@@ -102,15 +103,15 @@ export function postDeflection(from: Point, to: Point, radius: number, field: Pi
+ // tangential slip takes 2/5 of the slip speed as a velocity impulse. Cap
+ // this by Coulomb friction. Material coefficients are provisional.
+ const restitution = .72, friction = .24
+-export function frameImpulse({ velocity: v, spin: w }: Ball, n: Vec, bounce: number) {
++export function frameImpulse({ velocity: v, spin: w }: Ball, n: Vec, bounce: number, resolution = 0, gripEnabled = true) {
+   const closing = -(v.x*n.x + v.y*n.y + v.z*n.z)
+   // Resolve a ball resting on the top face as support, not repeated impacts.
+-  if (closing <= 1e-7) return false
+-  const push = (1 + bounce) * closing
++  if (closing <= (gripEnabled ? 1e-7 : 0)) return false
++  const push = (1 + rebound(bounce, closing, resolution)) * closing
+   const x = v.x + closing*n.x + RADIUS * (n.y*w.z - n.z*w.y)
+   const y = v.y + closing*n.y + RADIUS * (n.z*w.x - n.x*w.z)
+   const z = v.z + closing*n.z + RADIUS * (n.x*w.y - n.y*w.x)
+-  const grip = Math.min(.4, friction * push / (Math.sqrt(x*x + y*y + z*z) || 1))
++  const grip = gripEnabled ? Math.min(.4, friction * push / (Math.sqrt(x*x + y*y + z*z) || 1)) : 0
+   v.x += push*n.x - grip*x
+   v.y += push*n.y - grip*y
+   v.z += push*n.z - grip*z
+diff --git a/src/small-match/rules/pressure.ts b/src/small-match/rules/pressure.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..4f95162fc7b8a2913730d78ee6bb154532d3b0e6
+--- /dev/null
++++ b/src/small-match/rules/pressure.ts
+@@ -0,0 +1,24 @@
++import { DT, type Vec } from '../../physics/types.ts'
++
++// Compressive travel x corresponds to normal speed w*x in a linear
++// spring with the contact's reduced mass. T is a provisional half-cycle.
++// Only a fresh, real reloading of the same surface uses this state.
++const frequency = Math.PI / .009
++export type Load = { normal: Vec, fraction: number, speed: number }
++
++export function recovery(prior: Load | undefined, normal: Vec, fraction: number, give: number) {
++  if (!prior) return 0
++  const n = prior.normal
++  const alignment = Math.max(0, n.x*normal.x + n.y*normal.y + n.z*normal.z)
++  const priorSpeed = Math.min(frequency * give, Math.max(0, prior.speed))
++  // Backward Euler relaxation from the last compression to this instant.
++  return alignment * priorSpeed / (1 + frequency * DT * (fraction - prior.fraction))
++}
++
++export function rebound(e: number, closing: number, resolution: number) {
++  if (!resolution) return e
++  // Subtract residual deformation work from the recoverable kinetic
++  // energy. The reduced mass appears on both sides and cancels.
++  const loss = resolution / closing
++  return Math.sqrt(Math.max(0, e*e - loss*loss))
++}
+diff --git a/tests/compression.test.ts b/tests/compression.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f9d8a7c4465318486b9517802b32d638cd0d7a95
+--- /dev/null
++++ b/tests/compression.test.ts
+@@ -0,0 +1,116 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { impact } from '../src/physics/strike.ts'
++import { MASS, RADIUS, type Ball, type Vec } from '../src/physics/types.ts'
++import { coupled, passive, type Constraint } from '../src/small-match/rules/compression.ts'
++
++const v = (x = 0, y = 0, z = 0) => ({ x, y, z })
++const ball = (velocity: Vec, spin = v()): Ball => ({ position: v(), velocity, spin })
++const boot = (index: number, normal: Vec, foot: Vec, strike = false): Constraint =>
++  ({ index, normal, foot, strike })
++const footMass = 2.5
++function close(actual: number, expected: number, tolerance = 2e-6) {
++  assert.ok(Math.abs(actual - expected) < tolerance, actual + ' vs ' + expected)
++}
++
++for (const strike of [false, true]) {
++  const material = strike ? { rebound: .65, friction: .45 } : passive
++  const label = strike ? 'striking' : 'passive'
++  test('opposing ' + label + ' boots stop relative slip only within the friction limit', () => {
++    const feet = [1, -1].map((s, i) => boot(i, v(s), v(10 * s), strike))
++    for (const speed of [10, -10, 80]) {
++      const input = ball(v(0, speed))
++      const { ball: result, changes } = coupled(input, feet)
++      // Symmetry cancels torque. Share transverse momentum among all three
++      // masses until the tangential impulse on either boot reaches its cap.
++      const normal = footMass * (1 + material.rebound) * 10
++      const shared = speed * MASS / (MASS + 2 * footMass)
++      const tangent = -Math.sign(speed) * Math.min(Math.abs(shared) * footMass, material.friction * normal)
++      close(result.velocity.y, speed + 2 * tangent / MASS)
++      close(result.velocity.x, 0)
++      close(result.spin.z, 0)
++      for (const c of changes) {
++        close(c.change.x * MASS, normal * c.normal.x)
++        close(c.change.y * MASS, tangent)
++        close(c.foot.x - c.change.x * MASS / footMass, -material.rebound * c.foot.x)
++        close(c.foot.y - c.change.y * MASS / footMass, -tangent / footMass)
++      }
++    }
++  })
++
++  test('an unloaded support leaves a single ' + label + ' impact unchanged', () => {
++    const hit = boot(0, v(1), v(10), strike)
++    const free = boot(1, v(0, 1), v(0, -2))
++    for (const speed of [0, 1, 18]) {
++      const input = ball(v(0, speed), v(0, 0, 1 / RADIUS))
++      const expected = structuredClone(input)
++      impact(expected, hit.foot, hit.normal, material.rebound, material.friction)
++      for (const feet of [[hit, free], [hit]]) {
++        const result = coupled(input, feet)
++        if (feet.length > 1) assert.deepEqual(result.changes[1].change, v())
++        close(result.ball.velocity.x, expected.velocity.x)
++        close(result.ball.velocity.y, expected.velocity.y)
++        close(result.ball.spin.z, expected.spin.z)
++      }
++    }
++  })
++}
++
++test('a rebound can load the trailing boot without adding work to the trapped ball and feet', () => {
++  const feet = [boot(0, v(1), v(), true), boot(1, v(-1), v(), true)]
++  const { ball: result, changes } = coupled(ball(v(10)), feet)
++  let twiceEnergy = MASS * result.velocity.x ** 2
++  for (const { normal, change } of changes) {
++    const recoil = -change.x * MASS / footMass
++    assert.ok(change.x * normal.x > 0)
++    assert.ok((result.velocity.x - recoil) * normal.x >= -1e-6)
++    twiceEnergy += footMass * recoil ** 2
++  }
++  assert.ok(twiceEnergy <= MASS * 10 ** 2)
++})
++
++test('a rigid support can pin the ball, but a separating one cannot reduce rebound', () => {
++  const c = boot(0, v(1), v(3))
++  const pinned = coupled(ball(v()), [c], [v(-1)])
++  close(pinned.ball.velocity.x, 0)
++  close(pinned.changes[0].change.x * MASS, 3 * footMass)
++  const free = ball(v(2))
++  const released = coupled(free, [c], [v(1)])
++  impact(free, c.foot, c.normal, passive.rebound, passive.friction)
++  close(released.ball.velocity.x, free.velocity.x)
++})
++
++test('the squeeze scales down and separating feet carry no load', () => {
++  for (const speed of [1e-10, 0, -1]) {
++    const feet = [1, -1].map((s, i) => boot(i, v(s), v(speed * s)))
++    const result = coupled(ball(v()), feet)
++    for (const c of result.changes) {
++      close(c.change.x * MASS * c.normal.x, footMass * (1 + passive.rebound) * Math.max(0, speed), 1e-16)
++    }
++  }
++})
++
++test('roundoff at a tangent support cannot change the striking material', () => {
++  const hit = boot(0, v(5/13, 12/13), v(3 * (5/13), 3 * (12/13)), true)
++  const other = boot(1, v(-12/13, 5/13), v())
++  const expected = ball(v())
++  impact(expected, hit.foot, hit.normal)
++  const result = coupled(ball(v()), [hit, other])
++  close(result.ball.velocity.x, expected.velocity.x)
++  close(result.ball.velocity.y, expected.velocity.y)
++  close(result.changes[1].change.x, 0)
++  close(result.changes[1].change.y, 0)
++})
++
++test('mixed restitution follows the normal load, including a vanishing neighbour', () => {
++  const striker = boot(0, v(1), v(10), true)
++  const equal = coupled(ball(v()), [striker, boot(1, v(-1), v(-10))])
++  const normal = footMass * 10 * (1 + (.65 + passive.rebound) / 2)
++  close(MASS * equal.changes[0].change.x, normal)
++  close(MASS * equal.changes[1].change.x, -normal)
++  const solo = ball(v())
++  impact(solo, striker.foot, striker.normal)
++  const light = coupled(ball(v()), [striker, boot(1, v(0, 1), v(0, 1e-8))])
++  assert.ok(light.changes[1].change.y > 0)
++  close(light.ball.velocity.x, solo.velocity.x)
++})
+diff --git a/tests/pressure.test.ts b/tests/pressure.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..80e1fda1f1a6ba30ec9b89b2fc6d4f6bf499c1cb
+--- /dev/null
++++ b/tests/pressure.test.ts
+@@ -0,0 +1,38 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { DT, MASS } from '../src/physics/types.ts'
++import { coupled, passive } from '../src/small-match/rules/compression.ts'
++import { recovery, rebound } from '../src/small-match/rules/pressure.ts'
++
++const v = (x = 0, y = 0, z = 0) => ({ x, y, z })
++const boot = (index: number, x: number, speed: number) => ({ index, strike: false, normal: v(x), foot: v(speed) })
++
++test('the ordinary law survives a fresh impact, residual energy reduces only the release', () => {
++  const e = passive.rebound, give = .002, speed = 5
++  const first = { normal: v(1), fraction: 0, speed: 10 }
++  const w = Math.PI / .009
++  const loss = recovery(first, v(1), .5, give)
++  assert.equal(recovery(undefined, v(1), .5, give), 0)
++  assert.equal(recovery(first, v(-1), .5, give), 0)
++  assert.equal(loss, w*give / (1 + w*DT/2))
++  assert.equal(rebound(e, .001, 0), e)
++  assert.equal(rebound(e, loss, loss), 0)
++  const effective = rebound(e, speed, loss)
++  assert.ok(Math.abs((effective*speed)**2 + loss**2 - (e*speed)**2) < 1e-12)
++  const result = coupled({ position: v(), velocity: v(), spin: v() },
++    [{ ...boot(0, 1, speed), rebound: effective }])
++  assert.ok(Math.abs(result.ball.velocity.x - (1+effective)*speed/(1+MASS/2.5)) < 1e-10)
++})
++
++test('a continuing reaction is unilateral, normal only and can unload', () => {
++  const b = { position: v(), velocity: v(2, 3), spin: v(-4, 5, 6) }
++  const result = coupled(b, [boot(0, 1, 3), boot(1, -1, 6)], [], 'support')
++  const dv = 1/(1+MASS/2.5)
++  assert.ok(Math.abs(result.ball.velocity.x - 2 - dv) < 1e-12)
++  assert.equal(result.ball.velocity.y, 3)
++  assert.deepEqual(result.ball.spin, b.spin)
++  assert.deepEqual(result.changes[1].change, v())
++  const supported = coupled(b, [boot(0, 1, 3)], [v(-1)], 'support')
++  assert.ok(Math.abs(supported.ball.velocity.x) < 1e-12)
++  assert.ok(Math.abs(supported.changes[0].change.x*MASS-7.5) < 1e-11)
++})

@@ -1,0 +1,10 @@
+--- a/tools/play-match.ts
++++ b/tools/play-match.ts
+@@ -11,6 +11,7 @@
+   seconds: { type: 'string' }, seed: { type: 'string' }, record: { type: 'string' },
+ } })
+ const config = reference(values.seed === undefined ? undefined : Number(values.seed))
++config.homeDirection = -1
+ const seconds = Number(values.seconds ?? config.halfSeconds * 2)
+ if (!Number.isSafeInteger(config.seed) || config.seed < 0 || config.seed > 0xffffffff)
+   throw new RangeError('Expected an unsigned 32-bit seed.')

@@ -1,0 +1,411 @@
+diff --git a/src/body/controller.ts b/src/body/controller.ts
+index 8c6a210..f7430c9 100644
+--- a/src/body/controller.ts
++++ b/src/body/controller.ts
+@@ -204,29 +204,37 @@ function crossing(x: number, y: number, z: number, dx: number, dy: number, dz: n
+   return disc < 0 ? Infinity : c / (-b + Math.sqrt(disc))
+ }
+ 
+-function ballStep(world: World, before: [Boot,Boot]) {
+-  const { ball, player } = world
+-  const p = ball.position
+-  const next = { position:{...p}, velocity:{...ball.velocity}, spin:{...ball.spin} }
+-  advance(next,pitch)
++// Sweep the same toe and heel paths used for the impact velocity. The ball
++// endpoints are bottom clearances, while the boot landmarks are centres.
++export function firstBootCrossing(p: Vec, q: Vec, before: [Boot,Boot], after: [Boot,Boot]) {
+   let first = Infinity
+-  let hit: { side: 'Left'|'Right', velocity: Vec, normal: Vec } | undefined
++  let hit: { fraction: number, side: 'Left'|'Right', part: 'toe'|'heel', velocity: Vec, normal: Vec } | undefined
+   for (let i=0;i<2;i++) {
+     for (const key of ['toe','heel'] as const) {
+-      const start = before[i][key], end = player.boots[i][key]
++      const start = before[i][key], end = after[i][key]
+       const x = p.x-start.x, y = p.y-start.y, z = p.z+RADIUS-start.z
+       const bx = end.x-start.x, by = end.y-start.y, bz = end.z-start.z
+-      const dx = next.position.x-p.x-bx, dy = next.position.y-p.y-by, dz = next.position.z-p.z-bz
++      const dx = q.x-p.x-bx, dy = q.y-p.y-by, dz = q.z-p.z-bz
+       const t = crossing(x,y,z,dx,dy,dz)
+       if (t > 1 || t >= first) continue
+       const length = Math.hypot(x+t*dx,y+t*dy,z+t*dz)
+       if (length < 1e-8) continue
+       first = t
+-      hit = { side:i ? 'Right' : 'Left', velocity:{ x:bx/DT, y:by/DT, z:bz/DT },
++      hit = { fraction:t, side:i ? 'Right' : 'Left', part:key, velocity:{ x:bx/DT, y:by/DT, z:bz/DT },
+         normal:{ x:(x+t*dx)/length, y:(y+t*dy)/length, z:(z+t*dz)/length } }
+     }
+   }
++  return hit
++}
++
++function ballStep(world: World, before: [Boot,Boot]) {
++  const { ball, player } = world
++  const p = ball.position
++  const next = { position:{...p}, velocity:{...ball.velocity}, spin:{...ball.spin} }
++  advance(next,pitch)
++  const hit = firstBootCrossing(p,next.position,before,player.boots)
+   if (!hit) { world.ball = next; return }
++  const first = hit.fraction
+   advance(ball,pitch,first*DT)
+   if (impact(ball,hit.velocity,hit.normal)) {
+     const v = ball.velocity
+diff --git a/research/phase1/feet/baseline.mjs b/research/phase1/feet/baseline.mjs
+new file mode 100644
+index 0000000..c693f2a
+--- /dev/null
++++ b/research/phase1/feet/baseline.mjs
+@@ -0,0 +1,29 @@
++// Run directly against the stock brake-to-kick path, including the time
++// spent waiting for the athlete to stop. The free ball can hit either boot.
++import { initialWorld, placeBall, step } from '../../../src/body/controller.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { fittedMotion } from '../../contact/reach.mjs'
++import { rolling } from '../../contact/drills.ts'
++
++const motion = fittedMotion()
++const run = { direction: { x: 0, y: 1 }, speed: 2.8 }
++export function stock(moving) {
++  const w = initialWorld(motion), p = w.player
++  if (moving) {
++    w.ball = placeBall(p, 20, 2)
++    for (let i = 0; i < 180; i++) step(w, run, motion)
++    w.ball = rolling(-.23, p.y + 3.6, 0, -3.2)
++  }
++  const start = p.y, requestSpeed = p.speed
++  let launch, first, farthest = 0
++  for (let k = 0; k < 240; k++) {
++    step(w, { ...run, kick: k === 0 }, motion)
++    if (p.kick >= 0 && !launch) launch = { time: k * DT, speed: p.speed, travel: p.y - start }
++    if (w.touch && !first) first = { time: (w.touch.tick - (moving ? 180 : 0)) * DT,
++      side: w.touch.side, rootSpeed: p.speed, ballSpeed: w.touch.speed }
++    if (p.kick >= 0) farthest = Math.max(farthest, Math.abs(p.y - start - launch.travel))
++  }
++  return { requestSpeed, launch, first, maxTravelDuringKick: farthest, travel: p.y - start }
++}
++
++if (import.meta.main) console.log(JSON.stringify({ stationary: stock(false), moving: stock(true) }, null, 2))
+diff --git a/research/phase1/feet/feet.mjs b/research/phase1/feet/feet.mjs
+new file mode 100644
+index 0000000..9335408
+--- /dev/null
++++ b/research/phase1/feet/feet.mjs
+@@ -0,0 +1,130 @@
++// Single-runner lab. All motion is computed without a ball, even on a hit.
++import { firstBootCrossing, gait, initialWorld, sampleBoots } from '../../../src/body/controller.ts'
++import { leftFooted } from '../../../src/body/contacts.ts'
++import { advance } from '../../../src/physics/motion.ts'
++import { impact } from '../../../src/physics/strike.ts'
++import { DT, RADIUS } from '../../../src/physics/types.ts'
++import { approachTime } from '../../../src/small-match/model.ts'
++import { motor } from '../../../src/small-match/movement.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++import { request, rolling, runner } from '../../contact/drills.ts'
++import { fittedMotion } from '../../contact/reach.mjs'
++
++const right = fittedMotion()
++const motion = { Right: right, Left: leftFooted(right) }
++export const turf = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
++export const substeps = Math.round(1 / (DT * TICK_HZ))
++export const reference = { pace: 2.8, phase: .15, launch: 4, side: 'Right',
++  distance: 4.24, lane: .23, speed: 3.2, angle: 0, height: 0 }
++export const peak = Math.round(.55 / DT) // nominal phase, never a contact instruction
++export const index = side => side === 'Left' ? 0 : 1
++export const speed = v => Math.hypot(v.x, v.y, v.z)
++const copy = b => ({ position: { ...b.position }, velocity: { ...b.velocity }, spin: { ...b.spin } })
++
++export function incoming({ side, distance, lane, speed, angle, height }) {
++  const sign = side === 'Right' ? 1 : -1
++  const b = rolling(distance, sign * lane, -speed * Math.cos(angle), sign * speed * Math.sin(angle))
++  b.position.z = height
++  return b
++}
++
++function ease(t) {
++  t = Math.max(0, Math.min(1, t))
++  return t*t*(3-2*t)
++}
++
++// Preserve gait cadence as the run continues. Sample the existing timed
++// overlay on a copy so a zero-stride clip cannot wind up the running clock.
++function pose(m, p, age, mode, foot) {
++  if (mode === 'stride' || age < 0 || age >= m.tracks.Kick.duration) return sampleBoots(m, p)
++  const overlay = { ...p, weights: { ...p.weights }, kick: age }
++  if (mode === 'window' || mode === 'clearance' || mode === 'plant') {
++    // Join the backswing after push-off and return before the next landing.
++    let weight = ease((age-.30)/.18) * ease((.80-age)/.20)
++    if (mode === 'clearance') weight *= ease(sampleBoots(m, p, false)[foot].clearance / .10)
++    for (const key in overlay.weights) overlay.weights[key] *= 1 - weight
++    overlay.weights.Kick = weight
++  } else gait(m, overlay, false, 0)
++  const boots = sampleBoots(m, overlay)
++  // A stationary Kick carries a fixed local support. On a run the other
++  // leg still has to plant, roll forward and release at its own cadence.
++  if (mode !== 'whole') boots[1-foot] = sampleBoots(m, p)[1-foot]
++  return boots
++}
++
++// At launch, extrapolate only the runner's own gait, one decision on
++// either side of the expected strike phase. A declined swing stays a run.
++function available(m, p, foot) {
++  return [-substeps, 0, substeps].every(offset => {
++    const phase = (p.phase + p.cadence * (peak + offset) * DT) % 1
++    const boots = sampleBoots(m, { ...p, phase, boots: [{}, {}] })
++    return boots[1-foot].plant && !boots[foot].plant
++  })
++}
++
++export function movement({ pace, phase, launch, side }, mode) {
++  const m = motion[side], move = motor()
++  const warm = Math.round(1 / DT), lead = reference.launch * substeps
++  const p = Object.assign(initialWorld(m).player, runner(-(warm + lead) * DT * pace, 0, 0, pace))
++  // Choose the initial stride once. The measured phase is free to drift.
++  gait(m, p, false, 1)
++  p.phase = (10 + phase + (side === 'Left' ? .5 : 0) - (warm + lead + peak) * DT * p.cadence) % 1
++  p.boots = sampleBoots(m, p, false)
++  const frames = []
++  let intent, swing = false
++  for (let k = -warm; k <= 2 / DT; k++) {
++    if (k === launch * substeps) swing = mode !== 'stride' && (mode !== 'plant' || available(m, p, index(side)))
++    if (k >= 0) frames.push({ x: p.x, vx: p.vx, phase: p.phase, boots: p.boots, swing })
++    if (k === 2 / DT) break
++    if (k % substeps === 0) {
++      // Follow a constant-pace mark. Hold the target for the full decision.
++      const t = (k - lead + (substeps - 1) / 2) * DT
++      intent = request({ x: pace * (t + approachTime), y: 0 }, 0)
++    }
++    move([p], [intent])
++    gait(m, p, false)
++    p.boots = pose(m, p, (k + 1 - launch * substeps) * DT, swing ? mode : 'stride', index(side))
++  }
++  return frames
++}
++
++export function referenceToe(side, age) {
++  const m = motion[side], p = initialWorld(m).player
++  p.facing = 0
++  p.weights.Idle = 0
++  p.weights.Kick = 1
++  p.kick = age
++  return sampleBoots(m, p, false)[index(side)].toe
++}
++
++// The Body Lab convention is one earliest toe/heel sweep per 120 Hz step.
++// Keep the incident and outgoing states before integrating the unused time.
++export function play(input, mode) {
++  const frames = movement(input, mode), hits = []
++  frames[0].ball = incoming(input)
++  for (let k = 0; k + 1 < frames.length; k++) {
++    const a = frames[k], b = frames[k + 1], free = copy(a.ball)
++    advance(free, turf)
++    const hit = firstBootCrossing(a.ball.position, free.position, a.boots, b.boots)
++    if (!hit) {
++      b.ball = free
++      continue
++    }
++    const { fraction, side, part, velocity, normal } = hit
++    const incident = copy(a.ball)
++    advance(incident, turf, fraction * DT)
++    const out = copy(incident)
++    if (impact(out, velocity, normal)) {
++      const foot = index(side)
++      const start = a.boots[foot][part], end = b.boots[foot][part]
++      const delta = key => incident.position[key] - (start[key] + fraction * (end[key] - start[key]))
++      const gap = Math.hypot(delta('x'), delta('y'), delta('z') + RADIUS) - RADIUS - .055
++      const closing = ['x','y','z'].reduce((v, key) => v + (velocity[key] - incident.velocity[key]) * normal[key], 0)
++      hits.push({ ...hit, k, tick: Math.floor(k / substeps), substep: k % substeps,
++        time: (k + fraction) * DT, start, end, gap, closing, incident, outgoing: copy(out) })
++    }
++    advance(out, turf, (1 - fraction) * DT)
++    b.ball = out
++  }
++  return { input, mode, frames, hits }
++}
+diff --git a/research/phase1/feet/feet.test.mjs b/research/phase1/feet/feet.test.mjs
+new file mode 100644
+index 0000000..ebb4778
+--- /dev/null
++++ b/research/phase1/feet/feet.test.mjs
+@@ -0,0 +1,29 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import * as body from '../../../src/body/controller.ts'
++import { DT, RADIUS } from '../../../src/physics/types.ts'
++import { stock } from './baseline.mjs'
++
++test('the stock moving request waits until stationary', () => {
++  const still = stock(false), moving = stock(true)
++  assert.equal(still.first.side, 'Right')
++  assert.ok(Math.abs(still.first.time - .54818) < .00001)
++  assert.ok(moving.requestSpeed > 2.7 && moving.launch.time > 0)
++  assert.ok(moving.launch.speed < .03 && moving.maxTravelDuringKick === 0)
++})
++
++test('the first crossing returns the actual 3D heel displacement and ignores a higher toe', () => {
++  const far = { x: 0, y: 2, z: 0 }
++  const boot = { heel: far, toe: far }
++  const p = { x: 0, y: 0, z: 0 }
++  const before = [{ toe: { ...p, z: .5 }, heel: { x: -.215, y: -.01, z: RADIUS - .02 } }, boot]
++  const after = [{ toe: { ...p, z: .4 }, heel: { x: -.115, y: .01, z: RADIUS + .02 } }, boot]
++  const hit = body.firstBootCrossing(p, p, before, after)
++  assert.equal(hit.side, 'Left')
++  assert.equal(hit.part, 'heel')
++  assert.ok(Math.abs(hit.fraction - .5) < 1e-10)
++  assert.ok(Math.abs(hit.velocity.x - .10 / DT) < 1e-10)
++  assert.ok(Math.abs(hit.velocity.y - .02 / DT) < 1e-10)
++  assert.ok(Math.abs(hit.velocity.z - .04 / DT) < 1e-10)
++  assert.equal(body.firstBootCrossing(p, p, after, before), undefined)
++})
+diff --git a/research/phase1/feet/measure.mjs b/research/phase1/feet/measure.mjs
+new file mode 100644
+index 0000000..852edf4
+--- /dev/null
++++ b/research/phase1/feet/measure.mjs
+@@ -0,0 +1,101 @@
++import { DT, RADIUS } from '../../../src/physics/types.ts'
++import { fitted } from '../../contact/reach.mjs'
++import { index, peak, referenceToe, speed, substeps } from './feet.mjs'
++
++const { leg, lowHip } = fitted()
++const diff = (a, b, dt = 1) => ({ x: (a.x-b.x)/dt, y: (a.y-b.y)/dt, z: (a.z-b.z)/dt })
++const planar = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
++
++// Distance on the relative chord, also for a clean miss between samples.
++function nearest(frames) {
++  let gap = Infinity
++  for (let k = 1; k < frames.length; k++) for (const i of [0, 1]) for (const key of ['heel','toe']) {
++    const offset = f => diff(f.ball.position, f.boots[i][key])
++    const a = offset(frames[k-1]), b = offset(frames[k]), d = diff(b, a)
++    a.z += RADIUS
++    const t = Math.max(0, Math.min(1, -(a.x*d.x + a.y*d.y + a.z*d.z) / (speed(d)**2 || 1)))
++    gap = Math.min(gap, Math.hypot(a.x+t*d.x, a.y+t*d.y, a.z+t*d.z) - RADIUS - .055)
++  }
++  return gap
++}
++
++// A fixed anchor can coexist with roll at the ankle and toe. Report actual
++// marker excursions during the whole plant and across the central 50 ms.
++function support(frames, k, i) {
++  const boot = n => frames[n].boots[i], anchor = boot(k).plant
++  if (!anchor || boot(k+1).plant !== anchor) return { supported: false, plantMs: 0 }
++  let lo = k, hi = k + 1
++  while (lo > 0 && boot(lo-1).plant === anchor) lo--
++  while (hi+1 < frames.length && boot(hi+1).plant === anchor) hi++
++  function drift(key, a, b) {
++    let max = 0
++    for (let j = a; j <= b; j++) max = Math.max(max, planar(boot(a)[key], boot(j)[key]))
++    return max * 1000
++  }
++  const from = Math.max(lo, k-3), to = Math.min(hi, k+3)
++  return { supported: true, plantMs: (hi-lo)*DT*1000, anchor: [anchor.x, anchor.y],
++    toeMm: drift('toe', lo, hi), heelMm: drift('heel', lo, hi),
++    nearMs: (to-from)*DT*1000, nearMm: Math.max(drift('toe', from, to), drift('heel', from, to)),
++    rootOffset: Math.hypot(frames[k].x - anchor.x, anchor.y) }
++}
++
++function motionMetrics(frames, launch, side) {
++  let sq = 0, maxSpeed = 0, maxDv = 0, dvStep = 0, maxBrake = 0, maxReachExcess = 0, flight = 0
++  const i = index(side)
++  let prior, unplanted = 0, longest = 0, landing = null
++  for (let k = 1; k < frames.length; k++) {
++    const f = frames[k], toe = f.boots[i].toe, last = frames[k-1]
++    unplanted = f.boots.some(b => b.plant) ? 0 : unplanted + 1
++    longest = Math.max(longest, unplanted)
++    if (k > launch + peak && !last.boots[i].plant && f.boots[i].plant && landing === null) {
++      landing = (k - launch - peak) * DT
++    }
++    const v = diff(toe, last.boots[i].toe, DT)
++    maxSpeed = Math.max(maxSpeed, speed(v))
++    if (prior) {
++      const dv = speed(diff(v, prior))
++      if (dv > maxDv) { maxDv = dv; dvStep = k }
++      maxBrake = Math.max(maxBrake, (prior.x - v.x) / DT)
++    }
++    prior = v
++    if (Math.abs(k - launch - peak) <= 8) {
++      const target = referenceToe(side, (k - launch) * DT)
++      sq += speed(diff({ ...toe, x: toe.x - f.x }, target)) ** 2
++      if (!f.boots.some(b => b.plant)) flight++
++    }
++    for (const [j, b] of f.boots.entries()) {
++      // Cheap screen only. Hip sway and height vary in the source poses.
++      const hip = { x: f.x, y: j ? .10 : -.10, z: lowHip }
++      maxReachExcess = Math.max(maxReachExcess, speed(diff(hip, b.ankle)) - leg)
++    }
++  }
++  return { toeRmsMm: Math.sqrt(sq / 17) * 1000, maxSpeed, maxDv, dvStep, maxBrake,
++    reachExcessMm: maxReachExcess*1000, flightSamples: flight, longestWithoutPlantMs: longest*DT*1000, landing }
++}
++
++export function measure({ frames, input, hits }) {
++  const h = hits[0], launch = input.launch * substeps, nominal = launch + peak
++  const k = h?.k ?? nominal, fraction = h?.fraction ?? 0
++  const at = n => frames[n].x + fraction * (frames[n+1].x - frames[n].x)
++  const end = k + Math.round(.5 / DT)
++  const travel = end + 1 < frames.length ? at(end) - at(k) : null
++  const minSpeed = Math.min(...frames.slice(k, end+1).map(f => f.vx))
++  const plant = support(frames, k, 1 - index(h?.side ?? input.side))
++  const reasons = []
++  if (!h) reasons.push('miss')
++  else {
++    if (h.side !== input.side || h.part !== 'toe') reasons.push('wrong landmark')
++    if (Math.abs(k + fraction - nominal) > 8) reasons.push('off time')
++    if (!plant.supported) reasons.push('unsupported')
++    if (frames[k+1].vx < 1 || speed(h.incident.velocity) < .5) reasons.push('slow arrival')
++    const v = h.outgoing.velocity
++    if (h.velocity.x < 3 || v.x < 3 || v.x <= Math.abs(v.y)) reasons.push('weak or wide')
++    if (Math.abs(h.gap) >= .002 || h.closing <= 0) reasons.push('geometry')
++    if (hits[1] && hits[1].time - h.time <= .1) reasons.push('repeated')
++    if (travel === null || travel < .5 || minSpeed <= 0) reasons.push('recovery')
++  }
++  return { ok: !reasons.length, reasons, launched: frames[launch].swing, hits: hits.length, side: h?.side, part: h?.part,
++    time: h?.time, phaseMs: h && (h.time - launch*DT)*1000, gapMm: 1000*(h ? h.gap : nearest(frames)),
++    rootSpeed: frames[k+1].vx, travel, minSpeed, boot: h?.velocity, out: h?.outgoing.velocity,
++    ...plant, ...motionMetrics(frames, launch, input.side) }
++}
+diff --git a/research/phase1/feet/run.mjs b/research/phase1/feet/run.mjs
+new file mode 100644
+index 0000000..8b10bce
+--- /dev/null
++++ b/research/phase1/feet/run.mjs
+@@ -0,0 +1,41 @@
++import { play, reference } from './feet.mjs'
++import { measure } from './measure.mjs'
++
++const dev = {
++  reference: {}, early1: { launch: 3 }, late1: { launch: 5 },
++  early3: { launch: 1 }, late3: { launch: 7 },
++  near: { distance: 3.24 }, far: { distance: 5.24 },
++  slow: { speed: 2.2 }, fast: { speed: 4.2 },
++  inside: { angle: -.08 }, outside: { angle: .08 },
++  offPhase: { phase: .49 }, otherLane: { lane: -.23 },
++  wide: { lane: 1.23 }, overhead: { height: 4.5 },
++}
++
++export function pairs(starts, mode) {
++  const rows = []
++  for (const [name, changes] of Object.entries(starts)) for (const side of ['Right', 'Left']) {
++    const input = { ...reference, ...changes, side }
++    rows.push({ name, input, stride: measure(play(input, 'stride')), candidate: measure(play(input, mode)) })
++  }
++  const count = f => rows.filter(f).length
++  const total = key => {
++    const attempts = rows.map(r => r[key])
++    const max = field => Math.max(...attempts.map(x => x[field]))
++    const n = f => attempts.filter(f).length
++    return { ok: n(a => a.ok), launched: n(a => a.launched), misses: n(a => !a.hits), hits: attempts.reduce((s, a) => s + a.hits, 0),
++      unsupported: n(a => a.hits && !a.supported), offTime: n(a => a.reasons.includes('off time')),
++      wrong: n(a => a.reasons.includes('wrong landmark')), repeated: n(a => a.reasons.includes('repeated')),
++      maxSpeed: max('maxSpeed'), maxDv: max('maxDv'), maxBrake: max('maxBrake'),
++      reachExcessMm: max('reachExcessMm'), longestWithoutPlantMs: max('longestWithoutPlantMs') }
++  }
++  return { mode, n: rows.length, stride: total('stride'), candidate: total('candidate'),
++    gains: count(r => r.candidate.ok && !r.stride.ok), losses: count(r => !r.candidate.ok && r.stride.ok),
++    mirrored: count((r) => r.input.side === 'Right' && r.candidate.ok &&
++      rows.some(s => s.name === r.name && s.input.side === 'Left' && s.candidate.ok)), rows }
++}
++
++if (import.meta.main) {
++  const mode = process.argv[2] ?? 'whole'
++  if (!['whole', 'leg', 'window', 'clearance', 'plant'].includes(mode)) throw Error('Unknown mode')
++  console.log(JSON.stringify(pairs(dev, mode), null, 2))
++}

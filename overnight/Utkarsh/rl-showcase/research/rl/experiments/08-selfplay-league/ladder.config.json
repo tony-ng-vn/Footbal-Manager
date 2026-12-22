@@ -1,0 +1,218 @@
+{
+ "experiment": "08-selfplay-league",
+ "title": "Self-play league ladder",
+ "env": "3v3",
+ "xLabel": "Generation",
+ "mode": "roundrobin",
+ "seconds": 60,
+ "seeds": {
+  "experiment": "08-selfplay-league",
+  "split": "selection",
+  "count": 32
+ },
+ "entries": [
+  {
+   "id": "baseline",
+   "label": "Hand-written",
+   "kind": "baseline",
+   "step": 0,
+   "spec": "specs/baseline.json"
+  },
+  {
+   "id": "seed-shooter",
+   "label": "Seed: long shots",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/seed-shooter.json"
+  },
+  {
+   "id": "seed-carrier",
+   "label": "Seed: carry first",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/seed-carrier.json"
+  },
+  {
+   "id": "seed-high-line",
+   "label": "Seed: high line",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/seed-high-line.json"
+  },
+  {
+   "id": "seed-low-block",
+   "label": "Seed: low block",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/seed-low-block.json"
+  },
+  {
+   "id": "main-g004",
+   "label": "Generation 4",
+   "kind": "checkpoint",
+   "step": 4,
+   "spec": "specs/main-g004.json"
+  },
+  {
+   "id": "main-g008",
+   "label": "Generation 8",
+   "kind": "checkpoint",
+   "step": 8,
+   "spec": "specs/main-g008.json"
+  },
+  {
+   "id": "exploiter-g008",
+   "label": "Exploiter of generation 8",
+   "kind": "opponent",
+   "step": 8,
+   "spec": "specs/exploiter-g008.json"
+  },
+  {
+   "id": "main-g012",
+   "label": "Generation 12",
+   "kind": "checkpoint",
+   "step": 12,
+   "spec": "specs/main-g012.json"
+  },
+  {
+   "id": "main-g016",
+   "label": "Generation 16",
+   "kind": "checkpoint",
+   "step": 16,
+   "spec": "specs/main-g016.json"
+  },
+  {
+   "id": "exploiter-g016",
+   "label": "Exploiter of generation 16",
+   "kind": "opponent",
+   "step": 16,
+   "spec": "specs/exploiter-g016.json"
+  },
+  {
+   "id": "main-g020",
+   "label": "Generation 20",
+   "kind": "checkpoint",
+   "step": 20,
+   "spec": "specs/main-g020.json"
+  },
+  {
+   "id": "main-g024",
+   "label": "Generation 24",
+   "kind": "checkpoint",
+   "step": 24,
+   "spec": "specs/main-g024.json"
+  },
+  {
+   "id": "exploiter-g024",
+   "label": "Exploiter of generation 24",
+   "kind": "opponent",
+   "step": 24,
+   "spec": "specs/exploiter-g024.json"
+  },
+  {
+   "id": "main-g028",
+   "label": "Generation 28",
+   "kind": "checkpoint",
+   "step": 28,
+   "spec": "specs/main-g028.json"
+  },
+  {
+   "id": "main-g032",
+   "label": "Generation 32",
+   "kind": "checkpoint",
+   "step": 32,
+   "spec": "specs/main-g032.json"
+  },
+  {
+   "id": "exploiter-g032",
+   "label": "Exploiter of generation 32",
+   "kind": "opponent",
+   "step": 32,
+   "spec": "specs/exploiter-g032.json"
+  },
+  {
+   "id": "main-g036",
+   "label": "Generation 36",
+   "kind": "checkpoint",
+   "step": 36,
+   "spec": "specs/main-g036.json"
+  },
+  {
+   "id": "main-g040",
+   "label": "Generation 40",
+   "kind": "checkpoint",
+   "step": 40,
+   "spec": "specs/main-g040.json"
+  },
+  {
+   "id": "exploiter-g040",
+   "label": "Exploiter of generation 40",
+   "kind": "opponent",
+   "step": 40,
+   "spec": "specs/exploiter-g040.json"
+  },
+  {
+   "id": "main-g044",
+   "label": "Generation 44",
+   "kind": "checkpoint",
+   "step": 44,
+   "spec": "specs/main-g044.json"
+  },
+  {
+   "id": "main-g048",
+   "label": "Generation 48",
+   "kind": "checkpoint",
+   "step": 48,
+   "spec": "specs/main-g048.json"
+  },
+  {
+   "id": "exploiter-g048",
+   "label": "Exploiter of generation 48",
+   "kind": "opponent",
+   "step": 48,
+   "spec": "specs/exploiter-g048.json"
+  },
+  {
+   "id": "main-g052",
+   "label": "Generation 52",
+   "kind": "checkpoint",
+   "step": 52,
+   "spec": "specs/main-g052.json"
+  },
+  {
+   "id": "main-g056",
+   "label": "Generation 56",
+   "kind": "final",
+   "step": 56,
+   "spec": "specs/main-g056.json"
+  },
+  {
+   "id": "exploiter-g056",
+   "label": "Exploiter of generation 56",
+   "kind": "opponent",
+   "step": 56,
+   "spec": "specs/exploiter-g056.json"
+  },
+  {
+   "id": "main-g060",
+   "label": "Generation 60",
+   "kind": "checkpoint",
+   "step": 60,
+   "spec": "specs/main-g060.json"
+  },
+  {
+   "id": "main-g064",
+   "label": "Generation 64",
+   "kind": "checkpoint",
+   "step": 64,
+   "spec": "specs/main-g064.json"
+  },
+  {
+   "id": "exploiter-g064",
+   "label": "Exploiter of generation 64",
+   "kind": "opponent",
+   "step": 64,
+   "spec": "specs/exploiter-g064.json"
+  }
+ ]
+}

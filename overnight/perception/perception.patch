@@ -1,0 +1,1133 @@
+diff --git a/research/phase1/perception/PROTOCOL.md b/research/phase1/perception/PROTOCOL.md
+new file mode 100644
+index 0000000..7f41d12
+--- /dev/null
++++ b/research/phase1/perception/PROTOCOL.md
+@@ -0,0 +1,104 @@
++# A receiver's reading of an incoming pass
++
++This is a local experiment on fa0d8af952a83b95c6d4e3617247448be6d6aa90.
++The question is whether private observation history can reject a single bad ball position without missing a real deflection under pressure.
++The baseline is the ordinary 20 Hz two-position measurement in makeSensor, the unchanged squadBrain and the six physical steps in stream.
++Only the ball track update varies between policies.
++There are no gameplay changes to the fixture, brain, visibility, runner tracker, contacts or motor.
++An invented observation error is a stress test of the current exact observer.
++It is not evidence that this noise occurs during normal matches.
++
++## Comparison
++
++First reproduce the missed home-5 observation of home-10 at tick 252 on seed 2201.
++Recheck the single ball y error of +0.20 m at tick 200 on 2201 and 83167 for numbers 4, 5, 6 and 8 on each team.
++Count both-visible, neither and changed visibility separately.
++Start with a two-interval velocity estimate and record subsequent single changes from actual failures.
++
++Use matched visible histories for an isolated observation error, a clean pass and a persistent turn whose first deviation looks like the error.
++Use a separate deflection with a visible challenge and test a gap after an anomaly.
++Age a newly hidden teammate and check the first return and the long-gap reset.
++Perturb unseen positions and raw velocities separately.
++Require equality of private beliefs and requests in these negative controls.
++Use the engine's own feedback for played cases, including justTouched, recovering, bootSwing and the achieved body state.
++Synthetic sight sequences are partial diagnostics only.
++Measure physical travel and first contacts in separate played branches.
++For matched observation replays keep the original decisions in charge of physics.
++
++Score Euclidean error in metres of the ball rolled forward 250 ms from the private belief.
++Score at the error and the next two images, also reporting the first image alone.
++Measure how long until a real change is reflected in the perceived lateral velocity (at least half the new component in the correct direction).
++Report misses separately.
++Count action changes versus the clean request, consecutive action switches and target shifts over 1 m, distinguish a restored choice from a new error, and measure achieved distance and first touch separately.
++Preserve substep times and report any ambiguous or unmatched pairs rather than scoring a missing belief as zero error.
++
++Use the historical openings and seeds 9859000 through 9859015 for development.
++Reserve 9859100 through 9859131 for one frozen paired evaluation with varied observations, mirrored sides and a closing opponent.
++The private tracker must not read later images, raw velocity, hidden positions, pressure labels or the evaluation outcome.
++Reject any candidate with a hidden-information difference, a missed confirmed clear turn or more than one extra visible image of delay on the sustained controlled turn.
++Prefer lower mean noisy forecast error, then fewer request changes, with clean and turn errors and physical losses reported separately.
++Require improvement over baseline on noise and no larger than 5 cm mean clean forecast regression for a proposal.
++A clean-play regression or a loss of a real touch requires scrutiny even if other scores improve.
++This small correlated study cannot support default adoption or a general match advantage.
++Freeze the selected method and inputs before the independent evaluation.
++Use one low-priority worker per run with a 600 second cap, up to 30 CPU minutes total for the short probes and checks.
++
++## Development amendment before validation
++
++Round four still delayed two of 47 paired views of a physical direction change in the two historical openings.
++The striker had disappeared 200 ms earlier in both cases.
++Test one additional mechanism against round four.
++Use the last actually observed position and the existing running speed bound to include a recently hidden player's possible reach.
++Preserve the open-pass noise score, immediate response at a visible boot and pressured first touches.
++Prefer fewer delayed physical changes subject to those constraints and report the cost of mistakes beside a hidden runner.
++The hidden challenge omits the nearby player for exactly the first divergent image, then restores that player.
++The two historical openings remain development data.
++No reserved openings have been evaluated.
++
++## Frozen procedure
++
++Select the private reach reader called memory from round five.
++The controlled tracks use an independent ground roll for the approach and a piecewise lateral displacement for the turn.
++On tick 5 the observation error or the sustained change has magnitude 0.08 to 0.28 m, with either sign.
++A visible challenge and a one-image missing teammate place the same plausible foot beside the line.
++For the gap condition the ball itself is screened on tick 6.
++Also report a small 0.03 m disturbance and a repeated two-frame error as stress cases outside the single-error design.
++Keep these stress cases separate from selection.
++
++On all 32 reserved seeds use paired clean and perturbed three-player passages, with the direct sensor and the selected reader.
++Start with the ball already moving, retain live decisions and the marked pitch, and change only the receiver's image at tick 5.
++Count a reception if the receiver supplies the first physical touch or strike within 1.6 s.
++Report defender distance, the action at the error, switches and paired action differences over five observations.
++Report displacement at the first sampled change of planted foot on the clean trajectory and at 250 and 500 ms, independent of the request.
++Report clean body differences and gains and losses in first touch.
++The two arms use the same opening, and each arm feeds its own achieved body, boot, recent contacts and recovery back to the next decision.
++
++On the first four held-out seeds also replay 16 seconds of clean 11v11, two with ends reversed.
++Match every frame and event to the original match with its coaches before using the fixed-plan replay.
++Use separate copies of the selected observer to change raw ball velocity, other players' raw velocities, one rear player's position and the position of the hidden ball.
++Require exact private belief and intent equality at every decision.
++Check the age and last-seen projection of a newly hidden teammate, estimate error immediately before rediscovery, immediate position correction and the long-gap velocity reset.
++Compare 250 ms forecasts on three fresh observations with no intervening new touch or restart before the endpoint.
++For an observed turn require a single actual impulse since the previous sample, a speed at least 1.5 m/s both ways and a change of at least 45 degrees.
++Count detection at half the velocity change projected onto its measured direction.
++Report unresolved next images and the number of distinct physical events behind the observer counts.
++
++On the first 16 held-out seeds also take the first qualifying 11v11 reception per opening during 16 seconds.
++The player must have offered support in the last 24 ticks and be asking to receive a teammate's pass after three consecutive fresh ball images.
++The nearest defender must be within 5 m and closer than 100 ms ago.
++Measure the two seconds after one plus or minus 0.20 m ball y error with no coaching changes.
++Reverse ends every two seeds and alternate the error sign every four, crossing both with the kickoff side.
++Report missing opportunities, unmatched pre-intervention trajectories and visibility changes separately.
++These nested probes share openings with the controlled tests.
++Do not pool them as independent evidence.
++
++## Coaching correction
++
++The first run stopped at a coach adjustment on tick 280 before the program emitted results.
++The fixed-plan assumption failed.
++Retain the reader and every scoring and case-selection rule.
++For isolated observer comparisons apply only the native match's public coach changes at their actual ticks before deciding.
++Assert equality of all frames and events against that match.
++For played interventions use the native match directly and report adjustments in both branches.
++Treat 9859100 through 9859131 as diagnostic after that correction.
++Use untouched 9859200 through 9859231 for confirmation, with the same relative subsets and end reversals.
+diff --git a/research/phase1/perception/README.md b/research/phase1/perception/README.md
+new file mode 100644
+index 0000000..49f3699
+--- /dev/null
++++ b/research/phase1/perception/README.md
+@@ -0,0 +1,58 @@
++# Reading a pass through a missed image
++
++This local study uses the existing sensor, squad brain and match engine.
++Only the private ball velocity estimate changes.
++Gameplay imports none of the experiment.
++
++[The protocol](PROTOCOL.md) records selection, held-out groups and the correction for a live coaching change.
++[The reader](reading.ts) takes only a filtered belief and one history per observer.
++It keeps a sudden displacement provisional for one more sighting unless the player can feel a touch or a seen or remembered runner could reach the ball.
++A return to the old line measures across the two reliable positions.
++The current measured position, sighting age, gaze limits and runner memory stay intact.
++The approach can lag a genuine change when there is no visible cause.
++
++## Reproduce
++
++Run from the repository root with Node 26.15.0 and Python 3.
++The standalone probes need no training, local dependencies or server.
++Use the team's single-worker limiter for each command when running in a shared batch.
++Node's experimental module mock is confined to the probe process.
++The existing named exports syntax can emit a deprecation warning.
++
++```sh
++lab=research/phase1/perception
++out=artifacts/phase1/perception
++mkdir -p "$out"
++node --test --test-concurrency=1 "$lab/reading.test.ts"
++node --experimental-test-module-mocks "$lab/probe.mjs" memory > "$out/development.json"
++node --experimental-test-module-mocks "$lab/probe.mjs" validate > "$out/validation.json"
++python3 "$lab/score.py" "$out/validation.json"
++node --experimental-test-module-mocks "$lab/losses.mjs" > "$out/losses.json"
++```
++
++The development arguments in order are `raw`, `span`, `tentative`, `challenge`, `alternative` and `memory`.
++The last one also plays the original missed sighting and the two audit action flips through the real match.
++The `diagnostic` argument replays the first group after fixing the coaching harness.
++The `validate` command always compares the frozen reader with the original on the second group.
++All listed seed ranges are spent.
++Replay them for verification only.
++
++## Inspect the evidence
++
++- `controlled` contains partial sight sequences with identical prefixes for noise and a sustained turn.
++  Errors measure the horizontal 250 ms forecast in metres at three consecutive observation times.
++- `rows` contains one played, three-player reception per seed with four branches.
++  The ball is already moving at the start.
++  Each player uses their own real movement and touch feedback.
++- `transfer` contains live 11v11 receptions with support history and a closing defender.
++  The score script excludes unmatched prefixes, missing chances and changed visibility.
++  First touch does not imply control or retention.
++- `isolation` compares candidate observers on the original trajectory, with negative controls, real coach commands and exact frame and event checks.
++  A count of turns is a count of observer views.
++  Consult `uniqueTouches` for the underlying physical events.
++- `losses.mjs` replays clean regressions after validation and lets the affected player drive the motor in separate branches.
++
++Time is in seconds unless labelled in milliseconds.
++A contact tick identifies the active decision, with a zero-based substep and a fraction within that substep inferred from the event time.
++An exact substep boundary is represented by the next substep at fraction zero when it lies within the decision interval.
++Distances are in metres and velocities in metres per second.
+diff --git a/research/phase1/perception/bridge.mjs b/research/phase1/perception/bridge.mjs
+new file mode 100644
+index 0000000..f989f61
+--- /dev/null
++++ b/research/phase1/perception/bridge.mjs
+@@ -0,0 +1,58 @@
++// As in tools/check-eleven-sight.mjs, replace only the sensor in this
++// process. Preserve the engine's entire Sight and the real squad brain.
++import { mock } from 'node:test'
++import * as sight from '../../../src/small-match/perception/sight.ts'
++import { readBall } from './reading.ts'
++
++let update, changeScene
++mock.module('../../../src/small-match/perception/sight.ts', { namedExports: {
++  ...sight,
++  makeSensor(...args) {
++    const look = sight.makeSensor(...args)
++    return scene => {
++      const view = look(changeScene ? changeScene(scene) : scene)
++      return update ? update(view) : view
++    }
++  },
++} })
++const { squadBrain } = await import('../../../src/eleven/decisions.ts')
++export const { reference, match } = await import('../../../src/eleven/match.ts')
++
++export function observer(fixture, team, method) {
++  const { homeDirection, pitch, teams, offside } = fixture
++  const { plan, roster } = teams[team]
++  const profiles = new Map(roster.map(r => [r.number, r]))
++  let belief
++  const decide = squadBrain(team, homeDirection, pitch, plan, profiles, v => { belief = v }, offside)()
++  const history = {}
++  return scene => {
++    const previous = update
++    try {
++      update = view => readBall(view, history, method)
++      const intent = decide(scene)
++      return { belief, intent }
++    } finally {
++      update = previous
++    }
++  }
++}
++
++// Keep coaching and feedback live. Scope the coordinate perturbation and
++// private reading to a single synchronous advance of the real match.
++export function* measuredMatch(fixture, options, adjust, read) {
++  const game = match(fixture, options)
++  for (;;) {
++    const oldScene = changeScene, oldRead = update
++    let sample
++    try {
++      changeScene = adjust
++      update = read
++      sample = game.next()
++    } finally {
++      changeScene = oldScene
++      update = oldRead
++    }
++    if (sample.done) return
++    yield sample.value
++  }
++}
+diff --git a/research/phase1/perception/isolation.mjs b/research/phase1/perception/isolation.mjs
+new file mode 100644
+index 0000000..9b5b652
+--- /dev/null
++++ b/research/phase1/perception/isolation.mjs
+@@ -0,0 +1,160 @@
++// Truth and perturbed worlds are used only by the paired evaluator.
++// The tested controller always receives a private belief from its own look.
++import assert from 'node:assert/strict'
++import { TICK_HZ } from '../../../src/types.ts'
++import { roll, projectRun } from '../../../src/small-match/perception/sight.ts'
++import { match, observer, reference } from './bridge.mjs'
++import { openingPlay, contact } from './played.mjs'
++import { mean, distance } from './paths.mjs'
++
++function farther(p, self) {
++  const d = distance(p, self)
++  assert.ok(d > 0)
++  return { ...p, x: p.x + (p.x - self.x) / d, y: p.y + (p.y - self.y) / d }
++}
++
++function trackMates(last, s, belief, measures) {
++  const { self, tick } = s
++  if (s.restart) { last.clear(); return }
++  for (const p of s.others) {
++    if (p.team !== self.team) continue
++    const old = last.get(p.id)
++    const track = belief.others.find(q => q.id === p.id)
++    const age = old && (tick - old.tick) / TICK_HZ
++    if (track?.age === 0) {
++      assert.equal(distance(track, p), 0)
++      if (old && tick > old.tick + 1) {
++        const error = distance(projectRun(old.seen, age), p)
++        if (age <= .25) measures.shortReturn.push(error)
++        else {
++          assert.equal(Math.hypot(track.vx, track.vy), 0)
++          if (age <= 1.5) measures.longReturn.push(error)
++          else measures.afterExpiry++
++        }
++      }
++      last.set(p.id, { tick, seen: track })
++    } else if (old && age <= 1.5) {
++      assert.equal(track?.age, age)
++      assert.equal(distance(track, projectRun(old.seen, age)), 0)
++      if (tick === old.tick + 1) measures.newlyHidden.push(distance(track, p))
++    } else if (old) {
++      assert.equal(track, undefined)
++    }
++  }
++}
++
++// Change one hidden position on the same ray. A rear player cannot
++// unblock a front runner, and a ball farther behind a screen stays hidden.
++function controls(team, fixture, method, counts) {
++  const ballSpeed = observer(fixture, team, method), runnerSpeed = observer(fixture, team, method)
++  const runners = observer(fixture, team, method), ball = observer(fixture, team, method)
++  return (s, result) => {
++    const { self } = s, { gaze, others } = result.belief
++    const changed = p => ({ ...p, vx: p.vx + 11, vy: p.vy - 7 })
++    assert.deepEqual(ballSpeed({ ...s, ball: changed(s.ball) }), result)
++    assert.deepEqual(runnerSpeed({ ...s, others: s.others.map(changed) }), result)
++    counts.velocity++
++    if (s.justTouched) counts.felt++
++    if (s.recovering) counts.recovering++
++    if (s.bootSwing > 0) counts.swinging++
++    const rear = !s.restart && s.others.find(p => distance(p, self) > 1 &&
++      Math.cos(Math.atan2(p.y - self.y, p.x - self.x) - gaze) < -.75)
++    if (rear) {
++      const track = others.find(p => p.id === rear.id)
++      assert.ok(!track || track.age > 0)
++      counts.rear++
++      if (track) counts.remembered++
++    }
++    assert.deepEqual(runners(rear ? { ...s, others: s.others.map(p => p === rear ? farther(p, self) : p) } : s), result)
++    const blind = !s.restart && result.belief.ball?.age !== 0
++    if (blind) counts.hiddenBall++
++    assert.deepEqual(ball(blind ? { ...s, ball: farther(s.ball, self) } : s), result)
++  }
++}
++
++// A large turn needs a real impulse, a moving ball on both intervals
++// and three fresh views. Score the correction along the observed change.
++function deflections(frames) {
++  const turns = [], raw = [], filtered = []
++  for (let t = 2; t < frames.length; t++) {
++    const { touches, eyes } = frames[t]
++    for (const [id, now] of eyes) {
++      const prev = frames[t - 1].eyes.get(id), old = frames[t - 2].eyes.get(id)
++      if (![old, prev, now].every(p => p.raw?.age === 0 && p.filtered?.age === 0 && !p.restart)) continue
++      if (frames[t + 5] && frames.slice(t + 1, t + 6).every(f => !f.touches.length && !f.restart)) {
++        const truth = frames[t + 5].ball
++        raw.push(distance(roll(now.raw, .25), truth))
++        filtered.push(distance(roll(now.filtered, .25), truth))
++      }
++      if (touches.length !== 1) continue
++      const a = prev.raw, b = now.raw
++      const speed = v => Math.hypot(v.vx, v.vy)
++      if (speed(a) < 1.5 || speed(b) < 1.5 ||
++          a.vx * b.vx + a.vy * b.vy > Math.SQRT1_2 * speed(a) * speed(b)) continue
++      const dx = b.vx - a.vx, dy = b.vy - a.vy
++      const detected = v => v?.age === 0 && (v.vx - a.vx) * dx + (v.vy - a.vy) * dy >= .5 * (dx * dx + dy * dy)
++      const next = frames[t + 1]
++      const delay = detected(now.filtered) ? 0 :
++        next && !next.touches.length && detected(next.eyes.get(id).filtered) ? 50 : null
++      turns.push({ tick: t, observer: id, touch: contact(touches[0]), seen: now.sawToucher, delay })
++    }
++  }
++  return { cleanForecast: { n: raw.length, rawM: mean(raw), filteredM: mean(filtered),
++      worse: raw.filter((e, i) => e + 1e-9 < filtered[i]).length,
++      better: raw.filter((e, i) => e - 1e-9 > filtered[i]).length },
++    turnCount: turns.length, uniqueTouches: new Set(turns.map(r => r.touch.timeS)).size,
++    seen: turns.filter(r => r.seen).length,
++    delayed: turns.filter(r => r.delay === 50).length, unresolved: turns.filter(r => r.delay === null).length,
++    delayedExample: turns.find(r => r.delay !== 0), immediateExample: turns.find(r => r.delay === 0) }
++}
++
++export function isolation(seed, method, seconds = 16, direction = 1) {
++  const fixture = reference(seed)
++  fixture.homeDirection = direction
++  const exact = match(structuredClone(fixture), { seconds }), coachChanges = []
++  let referenceSample
++  const counts = { velocity: 0, rear: 0, remembered: 0, hiddenBall: 0, felt: 0, recovering: 0, swinging: 0 }
++  const mates = { shortReturn: [], longReturn: [], afterExpiry: 0, newlyHidden: [] }
++  const frames = []
++  const eyes = new Map()
++  let changed = 0
++  const passage = openingPlay(fixture, seconds, team => {
++    const drive = observer(fixture, team, 'raw'), trial = observer(fixture, team, method)
++    const check = controls(team, fixture, method, counts), last = new Map()
++    return scene => {
++      const raw = drive(scene), result = trial(scene)
++      check(scene, result)
++      trackMates(last, scene, result.belief, mates)
++      if (raw.intent.action !== result.intent.action) changed++
++      eyes.set(scene.self.id, { raw: raw.belief.ball, filtered: result.belief.ball,
++        restart: !!scene.restart, others: result.belief.others })
++      return raw.intent
++    }
++  }, ({ tick }) => {
++    // Apply only the native coach's broadcast to all twins before they
++    // decide. No private sideline measurements enter a player.
++    referenceSample = exact.next().value
++    assert.equal(referenceSample.frame.tick, tick)
++    for (const { team, key, before, after } of referenceSample.changes) {
++      const plan = fixture.teams[team].plan
++      assert.equal(plan[key], before)
++      plan[key] = after
++      coachChanges.push({ tick, team, key, after })
++    }
++  })
++  for (const { frame, events } of passage) {
++    assert.deepEqual(frame, referenceSample.frame)
++    assert.deepEqual(events, referenceSample.events)
++    const touches = events.filter(e => e.kind === 'touch' || e.kind === 'strike')
++    for (const [id, row] of eyes) {
++      const player = touches[0]?.player
++      row.sawToucher = id === player || row.others.some(p => p.id === player && !p.age)
++      delete row.others
++    }
++    frames.push({ touches, eyes: new Map(eyes), ball: frame.ball, restart: !!frame.restart })
++  }
++  const summary = xs => ({ n: xs.length, forecastM: mean(xs) })
++  return { seed, direction, coachChanges, frames: frames.length, counts, actionDifferences: changed,
++    newlyHidden: summary(mates.newlyHidden), shortReturn: summary(mates.shortReturn),
++    longReturn: summary(mates.longReturn), afterExpiry: mates.afterExpiry, ...deflections(frames) }
++}
+diff --git a/research/phase1/perception/losses.mjs b/research/phase1/perception/losses.mjs
+new file mode 100644
+index 0000000..edd975f
+--- /dev/null
++++ b/research/phase1/perception/losses.mjs
+@@ -0,0 +1,80 @@
++// Post-hoc case finder for clean failures. No world state is admitted to
++// the private reader. Match the frozen summary before interpreting a case.
++import { measuredMatch, observer, reference } from './bridge.mjs'
++import { readBall } from './reading.ts'
++import { contact } from './played.mjs'
++import { distance } from './paths.mjs'
++import { TICK_HZ } from '../../../src/types.ts'
++import { roll } from '../../../src/small-match/perception/sight.ts'
++
++function inspect(seed, direction) {
++  const fixture = reference(seed), peers = reference(seed)
++  fixture.homeDirection = peers.homeDirection = direction
++  const trials = new Map(), scenes = new Map(), observed = new Map()
++  const play = measuredMatch(fixture, { seconds: 16,
++    observe(view, intent) { observed.set(view.self.id, { view, intent }) },
++  }, scene => {
++    scenes.set(scene.self.id, scene)
++    return scene
++  }, view => view)
++  const frames = [], actions = [], forecasts = []
++  let last
++  for (const { frame, events, changes } of play) {
++    for (const { team, key, after } of changes) peers.teams[team].plan[key] = after
++    const impulses = events.filter(e => e.kind === 'touch' || e.kind === 'strike')
++    if (impulses.length) last = contact(impulses.at(-1))
++    const readings = new Map()
++    for (const [id, scene] of scenes) {
++      if (!trials.has(id)) trials.set(id, observer(peers, scene.self.team, 'memory'))
++      const a = observed.get(id), b = trials.get(id)(scene)
++      const raw = a.view.ball, filtered = b.belief.ball
++      readings.set(id, { raw, filtered })
++      if (a.intent.action !== b.intent.action)
++        actions.push({ tick: frame.tick, id, raw: a.intent.action, filtered: b.intent.action,
++          shiftM: distance(a.intent.target, b.intent.target), last })
++    }
++    frames.push({ readings, ball: frame.ball, last, restart: !!frame.restart, touches: impulses.length })
++  }
++  for (let t = 2; t + 5 < frames.length; t++) {
++    if (frames.slice(t + 1, t + 6).some(f => f.touches || f.restart)) continue
++    for (const [id, { raw, filtered }] of frames[t].readings) {
++      if (!frames.slice(t - 2, t + 1).every(f => !f.restart && f.readings.get(id).raw?.age === 0 &&
++          f.readings.get(id).filtered?.age === 0)) continue
++      const error = p => distance(roll(p, .25), frames[t + 5].ball)
++      if (Math.abs(error(raw) - error(filtered)) > 1e-9)
++        forecasts.push({ tick: t, id, rawM: error(raw), filteredM: error(filtered),
++          rawVelocity: [raw.vx, raw.vy], filteredVelocity: [filtered.vx, filtered.vy], last: frames[t].last })
++    }
++  }
++  return { seed, direction, actions, forecasts }
++}
++
++// Replay the first clean action and worst forecast case per opening with
++// the selected player in charge of their own steps, leaving all others raw.
++function playLoss(seed, direction, id, tick) {
++  function run(method) {
++    const fixture = reference(seed), history = {}, rows = [], touches = []
++    fixture.homeDirection = direction
++    for (const { frame, events } of measuredMatch(fixture, { seconds: (tick + 40) / TICK_HZ },
++      scene => scene, view => view.self.id === id ? readBall(view, history, method) : view)) {
++      const i = frame.players.findIndex(p => p.id === id)
++      rows.push({ body: frame.players[i], ball: frame.ball, intent: frame.intents[i] })
++      if (frame.tick > tick) for (const e of events)
++        if (e.kind === 'touch' || e.kind === 'strike') touches.push(contact(e))
++    }
++    return { rows, first: touches[0] ?? null, firstByPlayer: touches.find(e => e.player === id) ?? null }
++  }
++  const a = run('raw'), b = run('memory')
++  const drift = a.rows.map((r, i) => distance(r.body, b.rows[i].body))
++  return { id, tick, firstBodyDifference: drift.findIndex(d => d > 1e-9), body500M: drift[tick + 10],
++    maxBodyM: Math.max(...drift), action: [a.rows[tick].intent.action, b.rows[tick].intent.action],
++    first: [a.first, b.first], firstByPlayer: [a.firstByPlayer, b.firstByPlayer],
++    heightsM: a.rows.slice(tick - 2, tick + 3).map(row => row.ball.z) }
++}
++
++const losses = Array.from({ length: 4 }, (_, i) => inspect(9859200 + i, i < 2 ? 1 : -1))
++for (const row of losses) {
++  const worst = row.forecasts.slice().sort((a, b) => (b.filteredM - b.rawM) - (a.filteredM - a.rawM))[0]
++  row.played = [row.actions[0], worst].filter(Boolean).map(r => playLoss(row.seed, row.direction, r.id, r.tick))
++}
++console.log(JSON.stringify(losses, null, 2))
+diff --git a/research/phase1/perception/paths.mjs b/research/phase1/perception/paths.mjs
+new file mode 100644
+index 0000000..b2bd388
+--- /dev/null
++++ b/research/phase1/perception/paths.mjs
+@@ -0,0 +1,75 @@
++// Controlled sightings only. A turn and an error have the same visible
++// prefix. No labels, true velocities or future frames enter the reader.
++import assert from 'node:assert/strict'
++import { TICK_HZ } from '../../../src/types.ts'
++import { rng } from '../../../src/random.ts'
++import { advance } from '../../../src/small-match/turf.ts'
++import { makeSensor, roll } from '../../../src/small-match/perception/sight.ts'
++import { substeps } from '../../../src/small-match/engine.ts'
++import { runner, rolling } from '../../contact/drills.ts'
++import { readBall } from './reading.ts'
++
++export const distance = (p, q) => Math.hypot(p.x - q.x, p.y - q.y)
++export const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null
++const onset = 5, horizon = .25, lead = horizon * TICK_HZ
++const dry = { wind: { x: 0, y: 0, z: 0 }, surface: 'dry' }
++
++function sequence(seed, method, condition) {
++  const random = rng(seed)
++  const sign = seed % 2 ? 1 : -1, facing = sign === 1 ? 0 : Math.PI
++  const self = runner(0, 0, facing, 0, 0, 9)
++  const incoming = rolling(sign * (7 + random()), random() - .5, -sign * (5 + 3 * random()))
++  const side = random() < .5 ? 1 : -1
++  const error = side * (condition === 'weak' ? .03 : .08 + .2 * random())
++  const marker = runner(incoming.position.x + incoming.velocity.x * (onset - 1) / TICK_HZ,
++    incoming.position.y + .56, -Math.PI / 2, 0, condition.endsWith('Hidden') ? 0 : 1, 4)
++  const changing = condition.startsWith('turn')
++  const gap = condition.endsWith('Gap'), challenge = condition.endsWith('Challenge')
++  const hidden = condition.endsWith('Hidden')
++  const look = makeSensor(), history = {}, samples = [], truth = []
++  for (let tick = 0; tick <= onset + 2 + lead; tick++) {
++    const { x, y } = incoming.position
++    const actual = { x, y: y + (changing ? Math.max(0, tick - onset + 1) * error : 0) }
++    truth.push(actual)
++    if (tick <= onset + 2) {
++      const others = []
++      if (challenge || (hidden && tick !== onset)) others.push(marker)
++      if (gap && tick === onset + 1) others.push(runner(x / 2, actual.y / 2, facing, 0, 1, 6))
++      const perturbed = !changing && condition !== 'clean' &&
++        (tick === onset || (condition === 'repeat' && tick === onset + 1))
++      const measuredY = actual.y + (perturbed ? error : 0)
++      const view = look({ tick, self, others, justTouched: false,
++        ball: { x, y: measuredY, vx: 333, vy: -111 } })
++      const reading = readBall(view, history, method)
++      if (hidden && tick >= onset - 1) {
++        const mate = reading.others.find(p => p.id === marker.id)
++        assert.equal(mate?.age, tick === onset ? 1 / TICK_HZ : 0)
++      }
++      samples.push(reading.ball)
++    }
++    for (let i = 0; i < substeps; i++) advance(incoming, dry)
++  }
++  const recent = samples.slice(onset)
++  assert.equal(recent[0]?.age, 0)
++  if (gap) assert.ok(recent[1]?.age > 0)
++  const errors = recent.map((p, i) => distance(roll(p, horizon), truth[onset + lead + i]))
++  const threshold = Math.abs(error) * TICK_HZ / 2
++  const detection = recent.findIndex(p => !p.age && p.vy * Math.sign(error) + 1e-10 >= threshold)
++  return { seed, condition, error, errors, vy: recent.map(p => p.vy), first: recent[0],
++    delayMs: !changing || detection < 0 ? null : 1000 * detection / TICK_HZ }
++}
++
++export function controlled(seeds, method) {
++  const results = {}
++  for (const condition of ['clean', 'noise', 'turn', 'noiseGap', 'turnGap', 'noiseChallenge', 'turnChallenge', 'noiseHidden', 'turnHidden', 'weak', 'repeat']) {
++    const rows = seeds.map(seed => sequence(seed, method, condition))
++    if (condition.startsWith('turn')) for (const row of rows)
++      assert.deepEqual(row.first, sequence(row.seed, method, condition.replace('turn', 'noise')).first)
++    const delays = rows.map(r => r.delayMs).filter(v => v !== null)
++    results[condition] = { n: rows.length, meanM: mean(rows.flatMap(r => r.errors)),
++      byTickM: [0, 1, 2].map(i => mean(rows.map(r => r.errors[i]))),
++      ...(condition.startsWith('turn') && { delayMs: mean(delays), missed: rows.length - delays.length }),
++      example: { seed: rows[0].seed, deltaM: rows[0].error, vy: rows[0].vy } }
++  }
++  return results
++}
+diff --git a/research/phase1/perception/played.mjs b/research/phase1/perception/played.mjs
+new file mode 100644
+index 0000000..8c2fe33
+--- /dev/null
++++ b/research/phase1/perception/played.mjs
+@@ -0,0 +1,162 @@
++import assert from 'node:assert/strict'
++import { isDeepStrictEqual as equal } from 'node:util'
++import { TICK_HZ } from '../../../src/types.ts'
++import { rng } from '../../../src/random.ts'
++import { formation } from '../../../src/eleven/formation.ts'
++import { stream, substeps } from '../../../src/small-match/engine.ts'
++import { motor } from '../../../src/small-match/movement.ts'
++import { drill, runner, rolling } from '../../contact/drills.ts'
++import { observer, reference } from './bridge.mjs'
++import { distance, mean } from './paths.mjs'
++
++export const pulse = (s, tick, delta) => s.tick === tick ? { ...s, ball: { ...s.ball, y: s.ball.y + delta } } : s
++const count = (rows, predicate) => rows.filter(predicate).length
++const firstTick = 200
++const anchor = id => [4, 5, 6, 8].includes(Number(id.split('-')[1]))
++
++// Replay the reference opening with optional public coaching changes. Each controller retains its
++// own gaze. Only the original request drives a paired observation replay.
++export function openingPlay(fixture, seconds, makePlayer, before) {
++  const { seed, pitch, teams, homeDirection, opening, offside } = fixture
++  const period = formation(seed, pitch, teams.map(t => ({ roles: t.plan.roles, starter: t.starter })),
++    homeDirection, opening)
++  period.offside = offside
++  const brains = teams.map((_, team) => () => makePlayer(team))
++  return stream({ seed, period, seconds, motor, brains }, { before })
++}
++
++export function audit(method) {
++  const rows = []
++  for (const seed of [2201, 83167]) {
++    const fixture = reference(seed)
++    const playTeam = team => {
++      const play = observer(fixture, team, 'raw')
++      const clean = observer(fixture, team, method), noisy = observer(fixture, team, method)
++      return scene => {
++        const action = play(scene)
++        if (!anchor(scene.self.id)) return action.intent
++        const a = clean(scene), b = noisy(pulse(scene, firstTick, .2))
++        if (scene.tick < firstTick) assert.deepEqual(a, b)
++        else {
++          const seenA = a.belief.ball?.age === 0, seenB = b.belief.ball?.age === 0
++          rows.push({ seed, id: scene.self.id, tick: scene.tick,
++            visibility: seenA !== seenB ? 'changed' : seenA ? 'both' : 'neither',
++            clean: a.intent.action, noisy: b.intent.action, shift: distance(a.intent.target, b.intent.target),
++            changedCleanIntent: !equal(a.intent, action.intent) })
++        }
++        return action.intent
++      }
++    }
++    for (const sample of openingPlay(fixture, (firstTick + 4) / TICK_HZ, playTeam))
++      assert.equal(sample.frame.players.length, 22)
++  }
++  const now = rows.filter(r => r.tick === firstTick)
++  const visible = now.filter(r => r.visibility === 'both')
++  const both = rows.filter(r => visible.some(v => v.id === r.id && v.seed === r.seed))
++  return { both: visible.length, neither: count(now, r => r.visibility === 'neither'),
++    changed: count(now, r => r.visibility === 'changed'),
++    over1cm: count(visible, r => r.shift > .01), over1m: count(visible, r => r.shift > 1),
++    flips: visible.filter(r => r.clean !== r.noisy), changedCleanIntents: count(now, r => r.changedCleanIntent),
++    byTick: Array.from({ length: 5 }, (_, i) => {
++      const sample = both.filter(r => r.tick === firstTick + i)
++      return { tick: firstTick + i, flips: count(sample, r => r.clean !== r.noisy),
++        over1m: count(sample, r => r.shift > 1), maxM: Math.max(...sample.map(r => r.shift)) }
++    }) }
++}
++
++export function contact(e) {
++  if (!e) return null
++  const offset = (e.time * TICK_HZ - e.decisionTick) * substeps
++  const exact = Math.abs(Math.round(offset) - offset) < 1e-9 ? Math.round(offset) : offset
++  const substep = Math.min(substeps - 1, Math.floor(exact))
++  return { player: e.player, kind: e.kind, action: e.action, tick: e.decisionTick,
++    substep, fraction: exact - substep, timeS: e.time, positionM: e.position }
++}
++
++const target = 'home-9', onset = 5
++// Start in live play with a moving ball, a closing defender and a passer.
++// No prescribed commands. All three players run the regular match brain.
++function reception(seed, method, noise) {
++  const fixture = reference(seed), random = rng(seed), sign = seed % 2 ? 1 : -1
++  fixture.homeDirection = sign
++  const wing = random() < .5 ? 1 : -1, x = -sign * (5.2 + 2 * random())
++  const y = random() - .5, speed = 6 + 2.5 * random()
++  const delta = (random() < .5 ? 1 : -1) * (.08 + .2 * random())
++  const players = [
++    runner(x - sign * 1.6, y + .75, sign > 0 ? 0 : Math.PI, .6, 0, 8),
++    runner(0, 0, sign > 0 ? Math.PI : 0, 0, 0, 9),
++    runner(sign * (random() - 1), wing * (2.2 + 1.7 * random()), -wing * Math.PI / 2, 1 + 2 * random(), 1, 4),
++  ]
++  const { from, options } = drill({ players, ball: rolling(x, y, sign * speed), seconds: 1.6,
++    command() { throw Error('Use the live controllers') } }, seed)
++  options.period = { players, pitch: fixture.pitch, homeDirection: sign, opening: 0, offside: fixture.offside,
++    circle: fixture.pitch.circle, startTick: 0, score: [0, 0] }
++  const trace = [], events = []
++  options.brains = fixture.teams.map((_, team) => () => {
++    const play = observer(fixture, team, 'raw'), trial = observer(fixture, team, method)
++    return s => {
++      if (s.self.id !== target) return play(s).intent
++      const result = trial(noise ? pulse(s, onset, delta) : s)
++      trace.push({ action: result.intent.action, target: result.intent.target, body: s.self,
++        age: result.belief.ball?.age, felt: s.justTouched, bootSwing: s.bootSwing, recovering: s.recovering,
++        gap: distance(s.self, s.others.find(p => p.team !== s.self.team)) })
++      return result.intent
++    }
++  })
++  for (const { frame, events: recent } of stream(options, { from })) {
++    const i = frame.players.findIndex(p => p.id === target)
++    trace.at(-1).plant = frame.boots[i].plant
++    events.push(...recent.filter(e => e.kind === 'touch' || e.kind === 'strike'))
++  }
++  return { seed, delta, trace, first: contact(events[0]) }
++}
++
++function effects(a, b) {
++  const x = a.trace, y = b.trace
++  const displacement = i => distance(x[i].body, y[i].body)
++  const switched = rows => rows.slice(onset, onset + 5).filter((r, i) => r.action !== rows[onset + i - 1].action).length
++  const plant = x.findIndex((r, i) => i > onset && r.plant && r.plant !== x[onset].plant)
++  return {
++    pairedVisible: x[onset].age === 0 && y[onset].age === 0,
++    flips: x.slice(onset, onset + 5).filter((r, i) => r.action !== y[onset + i].action).length,
++    switches: switched(y), cleanSwitches: switched(x),
++    shiftM: distance(x[onset].target, y[onset].target),
++    body250M: displacement(onset + 5), body500M: displacement(onset + 10),
++    plantTick: plant < 0 ? null : plant, atPlantM: plant < 0 ? null : displacement(plant),
++    maxBodyM: Math.max(...x.slice(onset).map((_, i) => displacement(i + onset))),
++    first: b.first, cleanFirst: a.first }
++}
++
++export function pressure(seeds, method) {
++  const rows = seeds.map(seed => {
++    const clean = reception(seed, 'raw', false), noisy = reception(seed, 'raw', true)
++    const candidate = reception(seed, method, false), perturbed = reception(seed, method, true)
++    assert.deepEqual(clean.trace.slice(0, onset), noisy.trace.slice(0, onset))
++    assert.deepEqual(candidate.trace.slice(0, onset), perturbed.trace.slice(0, onset))
++    const x = clean.trace
++    return { seed, id: target, tick: onset, deltaM: clean.delta, startedGapM: x[0].gap, atErrorGapM: x[onset].gap,
++      minGapM: Math.min(...x.slice(0, (clean.first?.tick ?? 30) + 1).map(r => r.gap)),
++      action: x[onset].action, raw: effects(clean, noisy), candidate: effects(candidate, perturbed),
++      cleanDriftM: effects(clean, candidate).maxBodyM,
++      feltAfterFirst: clean.first?.player === target && !!x[clean.first.tick + 1]?.felt }
++  })
++  const received = first => first?.player === target
++  const summary = key => {
++    const all = rows.map(row => row[key])
++    return { n: all.length, both: count(all, r => r.pairedVisible), flips: all.reduce((n, r) => n + r.flips, 0),
++      switches: all.reduce((n, r) => n + r.switches, 0), cleanSwitches: all.reduce((n, r) => n + r.cleanSwitches, 0),
++      over1m: count(all, r => r.shiftM > 1), meanBody250M: mean(all.map(r => r.body250M)),
++      meanBody500M: mean(all.map(r => r.body500M)),
++      meanPlantM: mean(all.filter(r => r.atPlantM !== null).map(r => r.atPlantM)),
++      noPlant: count(all, r => r.atPlantM === null), cleanFirst: count(all, r => received(r.cleanFirst)),
++      noisyFirst: count(all, r => received(r.first)) }
++  }
++  const ids = fn => rows.filter(fn).map(r => r.seed)
++  return { summary: { raw: summary('raw'), candidate: summary('candidate'),
++    closing: count(rows, r => r.atErrorGapM < r.startedGapM), under2m: count(rows, r => r.minGapM < 2),
++    receiveRequests: count(rows, r => r.action === 'receive'), felt: count(rows, r => r.feltAfterFirst),
++    cleanBodyChanges: count(rows, r => r.cleanDriftM > 1e-9),
++    rescues: ids(r => !received(r.raw.first) && received(r.candidate.first)),
++    losses: ids(r => received(r.raw.first) && !received(r.candidate.first)),
++    cleanLosses: ids(r => received(r.raw.cleanFirst) && !received(r.candidate.cleanFirst)) }, rows }
++}
+diff --git a/research/phase1/perception/probe.mjs b/research/phase1/perception/probe.mjs
+new file mode 100644
+index 0000000..7c936c4
+--- /dev/null
++++ b/research/phase1/perception/probe.mjs
+@@ -0,0 +1,29 @@
++// Usage and selection rule are in PROTOCOL.md. The held-out command
++// always runs the selected reader and the original sensor together.
++import { controlled } from './paths.mjs'
++import { isolation } from './isolation.mjs'
++import { audit, pressure } from './played.mjs'
++import { anchors, transfer } from './transfer.mjs'
++
++const methods = ['raw', 'span', 'tentative', 'challenge', 'alternative', 'memory']
++const command = process.argv[2], validation = command === 'validate' || command === 'diagnostic'
++if (process.argv.length !== 3 || (!validation && !methods.includes(command)))
++  throw Error('Supply one of ' + [...methods, 'diagnostic', 'validate'].join(', '))
++
++const method = validation ? 'memory' : command
++const first = command === 'validate' ? 9859200 : command === 'diagnostic' ? 9859100 : 9859000
++const seeds = Array.from({ length: validation ? 32 : 16 }, (_, i) => first + i)
++const trials = pressure(seeds, method)
++const fixtures = validation ? seeds.slice(0, 4) : [83167, 2201]
++const result = {
++  group: validation ? command : 'development', method, seeds,
++  controlled: controlled(seeds, method),
++  ...(validation && { original: controlled(seeds, 'raw') }),
++  ...(!validation && { audit: audit(method) }),
++  pressure: trials.summary,
++  isolation: fixtures.map((seed, i) => isolation(seed, method, 16, i < 2 ? 1 : -1)),
++  ...(!validation && method === 'memory' && { anchors: anchors(method) }),
++  ...(method === 'memory' && { transfer: transfer(validation ? seeds.slice(0, 16) : [2201, 83167], method) }),
++  rows: trials.rows,
++}
++console.log(JSON.stringify(result, null, 2))
+diff --git a/research/phase1/perception/reading.test.ts b/research/phase1/perception/reading.test.ts
+new file mode 100644
+index 0000000..0ef5cd4
+--- /dev/null
++++ b/research/phase1/perception/reading.test.ts
+@@ -0,0 +1,89 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { makeSensor } from '../../../src/small-match/perception/sight.ts'
++import type { Runner, Sight } from '../../../src/small-match/model.ts'
++import { runner } from '../../contact/drills.ts'
++import { readBall, type History } from './reading.ts'
++
++function scene(tick: number, y = 0, others: Runner[] = []): Sight {
++  return { self: runner(0, 0), tick, others, justTouched: false,
++    ball: { x: 7 - .3 * tick, y, vx: 10, vy: -19 } }
++}
++
++function trace(deltas: number[], nearby = false) {
++  const look = makeSensor(), history: History = {}
++  const marker = runner(6.45, .55, -Math.PI / 2, 0, 1, 4)
++  return deltas.map((y, tick) => readBall(look(scene(tick, y, nearby ? [marker] : [])), history).ball!)
++}
++
++test('one bad image cannot reverse a settled pass on the following image', () => {
++  const pass = trace([0, 0, 0, .2, 0, 0])
++  for (const p of pass.slice(3)) assert.ok(Math.abs(p.vy) < .1, String(p.vy))
++  assert.equal(pass[3].y, .2)
++})
++
++test('an initially indistinguishable turn must be accepted on confirmation', () => {
++  const pass = trace([0, 0, 0, .2, .4, .6])
++  assert.deepEqual(pass.slice(0, 4), trace([0, 0, 0, .2, 0, 0]).slice(0, 4))
++  assert.ok(pass[4].vy >= 3.9)
++})
++
++test('a plausible challenge allows the turn now, without a false reversal on return', () => {
++  const pass = trace([0, 0, 0, -.2, 0, 0], true)
++  assert.equal(pass[3].vy, -4)
++  assert.equal(pass[4].vy, 0)
++})
++
++test('only a private last sighting can explain a turn behind a screen', () => {
++  const nearby = runner(6.45, .55, -Math.PI / 2, 0, 0, 8)
++  function observe(shift: number, remembered: boolean) {
++    const look = makeSensor(), history: History = {}
++    const views = []
++    for (let tick = 0; tick < 5; tick++) {
++      const hidden = { ...nearby, x: nearby.x + shift, vx: 100 * shift }
++      const screen = runner(nearby.x / 2, nearby.y / 2, 0, 0, 1, 4)
++      const others = tick === 3 ? [hidden, screen] : remembered || tick === 4 ? [nearby] : []
++      views.push(readBall(look(scene(tick, tick < 3 ? 0 : (tick - 2) * -.2, others)), history))
++    }
++    return views
++  }
++  const seen = observe(-.1, true)
++  assert.deepEqual(seen, observe(.1, true))
++  assert.equal(seen[3].others.find(p => p.id === nearby.id)?.age, .05)
++  assert.equal(seen[3].ball?.vy, -4)
++  assert.equal(observe(-.1, false)[3].ball?.vy, 0)
++  assert.equal(seen[4].others.find(p => p.id === nearby.id)?.age, 0)
++})
++
++test('a copied pending track survives one occlusion without turning a forecast into a sighting', () => {
++  const sensor = { runners: new Map() }, look = makeSensor(sensor), history: History = {}
++  for (let tick = 0; tick < 4; tick++) readBall(look(scene(tick, tick === 3 ? .2 : 0)), history)
++  const copy = structuredClone({ sensor, history })
++  const resume = (see: ReturnType<typeof makeSensor>, state: History, hiddenX: number) => {
++    const blind = scene(4)
++    blind.ball.x = hiddenX
++    const missing = readBall(see(blind), state)
++    const next = readBall(see(scene(5)), state)
++    return { missing, next }
++  }
++  const original = resume(look, history, -5)
++  assert.deepEqual(resume(makeSensor(copy.sensor), copy.history, -10), original)
++  assert.equal(original.missing.ball?.age, .05)
++  assert.equal(original.missing.ball?.vy, 0)
++  assert.equal(original.next.ball?.vy, 0)
++})
++
++test('a restart or a long disappearance clears the tentative trajectory', () => {
++  for (const restart of [false, true]) {
++    const look = makeSensor(), history: History = {}
++    for (let tick = 0; tick < 4; tick++) readBall(look(scene(tick, tick === 3 ? .2 : 0)), history)
++    assert.ok(history.anchor)
++    const next = scene(restart ? 4 : 21)
++    next.ball.x = -9
++    if (restart) next.restart = { kind: 'indirect', team: 1, spot: { x: 4, y: 1 }, taker: 'away-7' }
++    const result = readBall(look(next), history)
++    assert.equal(history.anchor, undefined)
++    if (restart) assert.deepEqual(result.ball, { x: 4, y: 1, vx: 0, vy: 0, age: 0 })
++    else assert.equal(result.ball, undefined)
++  }
++})
+diff --git a/research/phase1/perception/reading.ts b/research/phase1/perception/reading.ts
+new file mode 100644
+index 0000000..02bd7c8
+--- /dev/null
++++ b/research/phase1/perception/reading.ts
+@@ -0,0 +1,74 @@
++import { RADIUS } from '../../../src/physics/types.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++import { OFFSET } from '../../../src/possession.ts'
++import { contactDistance, running, type Belief, type Point } from '../../../src/small-match/model.ts'
++import { projectRun, roll } from '../../../src/small-match/perception/sight.ts'
++
++type Ball = NonNullable<Belief['ball']>
++type Sample = { tick: number, ball: Ball }
++export type History = { last?: Sample, previous?: Sample, anchor?: Sample }
++export type Method = 'raw' | 'span' | 'tentative' | 'challenge' | 'alternative' | 'memory'
++
++export function readBall(view: Belief, history: History, method: Method = 'memory'): Belief {
++  if (method === 'raw') return view
++  const { tick, ball } = view
++  const { last, previous } = history
++  if (!ball || view.restart) {
++    history.last = history.previous = history.anchor = undefined
++    return view
++  }
++  if (ball.age) {
++    if (!last) return view
++    return { ...view, ball: { ...roll(last.ball, ball.age), age: ball.age } }
++  }
++
++  const consecutive = last?.tick === tick - 1
++  let estimate = ball
++  const settled = consecutive && previous?.tick === tick - 2
++  if (method === 'span' && settled) {
++    estimate = { ...ball, vx: (ball.x - previous.ball.x) * TICK_HZ / 2,
++      vy: (ball.y - previous.ball.y) * TICK_HZ / 2 }
++  }
++  if (method !== 'span') {
++    const anchor = history.anchor
++    history.anchor = undefined
++    // A visible displacement of half a ball radius in one image is
++    // already a large acceleration on a rolling pass.
++    const surprising = (from: Sample) => {
++      const at = roll(from.ball, (tick - from.tick) / TICK_HZ)
++      return Math.hypot(at.x - ball.x, at.y - ball.y) > RADIUS / 2
++    }
++    if (anchor && tick > anchor.tick && tick - anchor.tick <= TICK_HZ / 4) {
++      if (!surprising(anchor)) {
++        const rate = TICK_HZ / (tick - anchor.tick)
++        estimate = { ...ball, vx: (ball.x - anchor.ball.x) * rate, vy: (ball.y - anchor.ball.y) * rate }
++      }
++    } else if (settled && surprising(last)) {
++      const plausible = method !== 'tentative' && touchPossible(view, last.ball, ball, method === 'memory')
++      if (!plausible || method !== 'challenge') history.anchor = last
++      if (!plausible) estimate = { ...ball, vx: last.ball.vx, vy: last.ball.vy }
++    }
++  }
++  history.previous = consecutive ? last : undefined
++  history.last = { tick, ball: { ...estimate } }
++  return { ...view, ball: estimate }
++}
++
++// Test the swept segment against each player's reachable boot.
++function touchPossible(view: Belief, from: Point, to: Point, remember: boolean) {
++  const dx = to.x - from.x, dy = to.y - from.y
++  const near = (p: Point, seconds = 1 / TICK_HZ) => {
++    const reach = OFFSET + contactDistance + running.speed * seconds
++    const along = ((p.x - from.x) * dx + (p.y - from.y) * dy) / (dx * dx + dy * dy || 1)
++    const u = Math.min(1, Math.max(0, along))
++    return Math.hypot(p.x - from.x - u * dx, p.y - from.y - u * dy) <= reach
++  }
++  return view.justTouched || near(view.self) || view.others.some(p => {
++    if (!p.age) return near(p)
++    if (!remember) return false
++    // Undo exactly the sensor's capped extrapolation. Bound travel from
++    // the actual sighting rather than adding a sprint to a prediction.
++    const seen = projectRun({ ...p, vx: -p.vx, vy: -p.vy }, p.age)
++    return near(seen, p.age)
++  })
++}
+diff --git a/research/phase1/perception/score.py b/research/phase1/perception/score.py
+new file mode 100644
+index 0000000..e8106a0
+--- /dev/null
++++ b/research/phase1/perception/score.py
+@@ -0,0 +1,58 @@
++"""Reduce a saved probe JSON file. Only pairs with identical prefixes and both images visible enter transfer totals."""
++import json
++import statistics
++import sys
++from pathlib import Path
++
++report = json.loads(Path(sys.argv[1]).read_text())
++opening = report['isolation']
++eligible = [q for q in report.get('transfer', []) if q.get('matchedPrefix') and
++            all(q[k]['ageS'] == [0, 0] for k in ('raw', 'candidate'))]
++excluded = [q['seed'] for q in report.get('transfer', []) if q not in eligible]
++
++def weighted(field, key):
++    n = sum(r[field]['n'] for r in opening)
++    return (sum((r[field][key] or 0) * r[field]['n'] for r in opening) / n) if n else None
++
++def transfer(key):
++    rows = [q[key] for q in eligible]
++    if not rows:
++        return None
++    def touched(q, case):
++        return (q[key][case]['first'] or {}).get('player') == q['id']
++    return {
++        'firstClean': sum(touched(q, 'clean') for q in eligible),
++        'firstAltered': sum(touched(q, 'altered') for q in eligible),
++        'noContact': [q['seed'] for q in eligible if q[key]['altered']['first'] is None],
++        'forecastM': statistics.mean(r['forecastM'][1] for r in rows),
++        'shiftOver1M': sum(r['targetM'] > 1 for r in rows),
++        'changedInitialAction': sum(r['actions'][0][0] != r['actions'][1][0] for r in rows),
++        'changedOverFive': sum(a != b for r in rows for a, b in zip(*r['actions'])),
++        'switchesCleanAltered': [sum(a != b for r in rows for a, b in zip(r['actions'][k], r['actions'][k][1:]))
++                                for k in (0, 1)],
++        'atPlantM': statistics.mean(r['atPlantM'] for r in rows if r['atPlantM'] is not None),
++        'missingPlant': sum(r['atPlantM'] is None for r in rows),
++        'body250M': statistics.mean(r['body250M'] for r in rows),
++        'body500M': statistics.mean(r['body500M'] for r in rows),
++    }
++
++def received(q, method):
++    return (q[method]['altered']['first'] or {}).get('player') == q['id']
++
++print(json.dumps({
++    'group': report['group'],
++    'rawAndCandidateM': {k: [report.get('original', {}).get(k, {}).get('meanM'), v['meanM']]
++                         for k, v in report['controlled'].items()},
++    'controls': {key: sum(r['counts'][key] for r in opening) for key in opening[0]['counts']},
++    'isolation': {k: sum(r[k] for r in opening) for k in ('frames', 'actionDifferences', 'afterExpiry',
++                  'turnCount', 'uniqueTouches', 'seen', 'delayed', 'unresolved')},
++    'mateForecasts': {k: [sum(r[k]['n'] for r in opening), weighted(k, 'forecastM')]
++                      for k in ('newlyHidden', 'shortReturn', 'longReturn')},
++    'cleanForecast': {**{key: sum(r['cleanForecast'][key] for r in opening) for key in ('n', 'better', 'worse')},
++                      **{key: weighted('cleanForecast', key) for key in ('rawM', 'filteredM')}},
++    'transfer': {'n': len(eligible), 'skippedOrUnmatched': excluded,
++                 'raw': transfer('raw'), 'candidate': transfer('candidate'),
++                 'gains': [q['seed'] for q in eligible if received(q, 'candidate') and not received(q, 'raw')],
++                 'losses': [q['seed'] for q in eligible if received(q, 'raw') and not received(q, 'candidate')]},
++    'pressure': report['pressure'],
++}, indent=2))
+diff --git a/research/phase1/perception/transfer.mjs b/research/phase1/perception/transfer.mjs
+new file mode 100644
+index 0000000..01e5506
+--- /dev/null
++++ b/research/phase1/perception/transfer.mjs
+@@ -0,0 +1,114 @@
++// Played 11v11 branches. Choose the intervention using only a clean
++// prefix, never whether the receiver eventually gets there.
++import assert from 'node:assert/strict'
++import { isDeepStrictEqual as equal } from 'node:util'
++import { TICK_HZ } from '../../../src/types.ts'
++import { roll } from '../../../src/small-match/perception/sight.ts'
++import { measuredMatch, reference, match } from './bridge.mjs'
++import { readBall } from './reading.ts'
++import { contact, pulse } from './played.mjs'
++import { distance } from './paths.mjs'
++
++function opportunity(seed, direction, delta) {
++  const fixture = reference(seed), fresh = new Map(), support = new Map(), prior = []
++  fixture.homeDirection = direction
++  let pass
++  const live = match(fixture, { seconds: 16, observe(view, request) {
++    const id = view.self.id
++    fresh.set(id, view.ball?.age === 0 ? (fresh.get(id) ?? 0) + 1 : 0)
++    if (request.action === 'support') support.set(id, view.tick)
++  } })
++  for (const { frame, events } of live) {
++    const { tick, players, intents } = frame
++    for (const e of events) {
++      if (e.kind === 'touch' || e.kind === 'strike' || e.kind === 'restart')
++        pass = e.kind === 'strike' && e.action === 'pass' ? e : undefined
++    }
++    prior.push(players)
++    if (!pass || frame.restart || tick - pass.decisionTick < 3) continue
++    for (const [i, p] of players.entries()) {
++      if (p.team !== pass.team || p.id === pass.player || intents[i].action !== 'receive' ||
++          fresh.get(p.id) < 3 || !support.has(p.id) || tick - support.get(p.id) > 24) continue
++      const gap = roster => Math.min(...roster.filter(q => q.team !== p.team).map(q => distance(roster[i], q)))
++      const now = gap(players), then = gap(prior[tick - 2])
++      if (now < 5 && now < then) return { seed, direction, tick, id: p.id, supportTick: support.get(p.id),
++        pass: contact(pass), defenderM: now, previousM: then, delta }
++    }
++  }
++}
++
++function play(caseInfo, method, altered) {
++  const { seed, direction, id, tick, delta, hide } = caseInfo
++  const fixture = reference(seed), trace = [], contacts = []
++  fixture.homeDirection = direction
++  let belief
++  const history = {}, coachChanges = []
++  const game = measuredMatch(fixture, {
++    seconds: (tick + 40) / TICK_HZ,
++    observe(v) { if (v.self.id === id) belief = v },
++  }, scene => {
++    if (!altered || scene.tick !== tick || scene.self.id !== id) return scene
++    return hide ? { ...scene, others: scene.others.filter(p => p.id !== hide) } : pulse(scene, tick, delta)
++  }, view => view.self.id === id ? readBall(view, history, method) : view)
++  for (const { frame, events, changes } of game) {
++    coachChanges.push(...changes.map(({ tick, team, key, after }) => ({ tick, team, key, after })))
++    const i = frame.players.findIndex(p => p.id === id)
++    if (frame.tick > tick) for (const e of events)
++      if (e.kind === 'touch' || e.kind === 'strike') contacts.push(contact(e))
++    trace.push({ body: frame.players[i], boot: frame.boots[i], intent: frame.intents[i],
++      frame, events, belief: frame.tick === tick ? belief : undefined })
++  }
++  return { trace, contacts, coachChanges }
++}
++
++function contrast(input, a, b) {
++  const { tick, hide, id } = input
++  const x = a.trace[tick], y = b.trace[tick]
++  const rest = ({ frame, events, belief }) => ({ events, players: frame.players, ball: frame.ball,
++    boots: frame.boots, intents: frame.intents.filter((_, i) => frame.players[i].id !== id),
++    belief: { ...belief, ball: hide ? belief.ball : undefined, others: belief.others.filter(q => q.id !== hide) } })
++  assert.deepEqual(a.trace.slice(0, tick), b.trace.slice(0, tick))
++  assert.deepEqual(rest(x), rest(y))
++  const age = row => (hide ? row.belief.others.find(p => p.id === hide) : row.belief.ball)?.age ?? null
++  const movement = t => distance(a.trace[t].body, b.trace[t].body)
++  const nextPlant = a.trace.findIndex((f, t) => t > tick && f.boot.plant && f.boot.plant !== x.boot.plant)
++  const actions = run => run.trace.slice(tick, tick + 5).map(f => f.intent.action)
++  const firstDifferent = prop => {
++    const i = a.trace.findIndex((f, t) => t >= tick && !equal(f.frame[prop], b.trace[t].frame[prop]))
++    return i < 0 ? null : i
++  }
++  const forecast = row => row.belief.ball ? distance(roll(row.belief.ball, .25), a.trace[tick + 5].frame.ball) : null
++  const outcome = game => ({ coachChanges: game.coachChanges, first: game.contacts[0] ?? null, nextOther: game.contacts.find(e => e.player !== id) ?? null })
++  return { ageS: [age(x), age(y)], targetM: distance(x.intent.target, y.intent.target),
++    aimM: [x.intent.aim, y.intent.aim], actions: [actions(a), actions(b)],
++    forecastM: [forecast(x), forecast(y)], firstPlayerTick: firstDifferent('players'),
++    firstBallTick: firstDifferent('ball'), nextPlant: nextPlant < 0 ? null : nextPlant,
++    atPlantM: nextPlant < 0 ? null : movement(nextPlant), body250M: movement(tick + 5), body500M: movement(tick + 10),
++    clean: outcome(a), altered: outcome(b) }
++}
++
++export function branch(input, method) {
++  function pair(policy) {
++    const clean = play(input, policy, false), altered = play(input, policy, true)
++    return { start: clean.trace.slice(0, input.tick).map(row => row.frame),
++      effect: contrast(input, clean, altered) }
++  }
++  const raw = pair('raw'), candidate = pair(method)
++  return { ...input, matchedPrefix: equal(raw.start, candidate.start), raw: raw.effect, candidate: candidate.effect }
++}
++
++export function transfer(seeds, method) {
++  return seeds.map((seed, i) => {
++    const direction = i % 4 < 2 ? 1 : -1
++    const input = opportunity(seed, direction, i % 8 < 4 ? .2 : -.2)
++    return input ? branch(input, method) : { seed, direction, skipped: 'No eligible reception in 16 s' }
++  })
++}
++
++export function anchors(method) {
++  return [
++    { seed: 2201, direction: 1, tick: 252, id: 'home-10', hide: 'home-5' },
++    { seed: 83167, direction: 1, tick: 200, id: 'home-4', delta: .2 },
++    { seed: 83167, direction: 1, tick: 200, id: 'away-8', delta: .2 },
++  ].map(input => branch(input, method))
++}

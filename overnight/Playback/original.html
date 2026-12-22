@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>First touch | Six filmed experiments</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1315;color:#edf4f0;font:16px/1.5 ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:root{--lime:#d9f786;--line:#304144;--faint:#b0c0be;--card:#142124;--deep:#0d171a}
+main{width:min(1380px,96%);margin:auto;padding:clamp(12px,2.5vw,32px) clamp(4px,1vw,18px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.eyebrow,.duration,.label{font:650 12px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.085em;text-transform:uppercase}
+.eyebrow{color:var(--lime);display:flex;align-items:center;gap:10px}
+.eyebrow svg{width:29px;display:block}
+.label,.light,.duration{color:var(--faint)}
+h1{font-size:clamp(24px,3.4vw,46px);line-height:1.12;margin:18px 0 7px;letter-spacing:-.035em}
+h2{font-size:clamp(18px,1.5vw,22px);line-height:1.25;letter-spacing:-.02em;margin:0 0 7px}
+h3,p{margin:0}
+a{color:var(--lime);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+button,a.action{font:inherit;cursor:pointer;min-height:43px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:9px;padding:8px 13px;gap:8px;background:var(--card);border:1px solid var(--line);color:#e4eeed}
+button:hover,a.action:hover{color:white;background:#243536}
+:focus-visible{outline:3px solid #71cffb;outline-offset:3px}
+a.action.primary{background:var(--lime);color:#172500;font-weight:710;border-color:var(--lime)}
+a.action.primary:hover{background:#e7ffa2}
+#films{display:flex;gap:8px;margin:21px 0 13px}
+#films button{justify-content:flex-start;padding:9px 15px;min-width:0}
+#films button[aria-pressed=true]{background:#26351f;color:var(--lime);border-color:#9ebe5a}
+#films .number{font:600 11px/1 ui-monospace,monospace;color:var(--faint)}
+#films .time{padding-left:4px;font-size:12px;color:var(--faint)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(288px,26vw,360px);gap:clamp(16px,2.2vw,32px);align-items:start}
+.stage{border-radius:14px;position:relative;overflow:hidden;background:#080f12;border:1px solid var(--line)}
+figure{min-width:0;margin:0}
+video,.cover{display:block;aspect-ratio:8/5;width:100%;object-fit:contain}
+.cover{position:absolute;inset:0}
+.cover[hidden],.warn[hidden],.empty[hidden],a[hidden]{display:none!important}
+.cover img{width:100%;height:100%;display:block;object-fit:contain}
+#start{position:absolute;inset:0;width:100%;height:100%;background:#02080935;border:0}
+#start span{display:flex;align-items:center;justify-content:center;gap:9px;background:var(--lime);color:#101d05;border-radius:40px;font-weight:730;font-size:17px;padding:13px 21px;box-shadow:0 5px 24px #0006}
+#start svg{width:18px;height:18px}
+#start:hover{background:#01060613}
+#start:focus-visible{outline-offset:-5px}
+#jump{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0 8px}
+#jump button{font-size:14px;flex:1 1 auto}
+#jump .stamp{font-variant-numeric:tabular-nums;color:#a4d4e1;font-size:12px}
+.legend{color:var(--faint);font-size:13px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.insight{display:grid;gap:16px;min-width:0}
+.hook{padding:15px 16px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.metric{display:block;color:var(--lime);font-size:clamp(24px,2.4vw,34px);font-variant-numeric:tabular-nums;line-height:1.15;font-weight:730;letter-spacing:-.03em;margin:0 0 6px}
+#story{color:#e2ebe9}
+aside p{color:#cad6d5}
+.actionset{display:flex;flex-direction:column;gap:8px}
+.warn{padding:14px;font-size:14px;background:#322c1c;color:#f5e2ad}
+.links{margin:24px 0 0;border-top:1px solid var(--line);padding:18px 0 25px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.links a{display:block;font-weight:660;line-height:1.2;margin-bottom:6px}
+.links p,footer{color:var(--faint);font-size:14px}
+footer{border-top:1px solid var(--line);padding:16px 0 2px}
+@media(max-width:990px){main{width:97%}.layout{grid-template-columns:1fr}.insight{grid-template-columns:1fr 1fr;gap:13px}.actionset{flex-direction:row;flex-wrap:wrap;grid-column:1/-1}.actionset a{flex-grow:1}.hook{grid-column:1/-1;display:flex;align-items:center;gap:20px}.metric{white-space:nowrap;margin:0;min-width:120px}}
+@media(max-width:660px){body{font-size:15px}main{width:100%;padding:15px 10px}h1{margin-top:12px}.top{gap:8px}.eyebrow,.label,.duration{font-size:11px}#films{gap:5px;margin-top:15px}#films button{justify-content:center;flex:1 1 33%;padding:7px 3px;font-size:14px;line-height:1.25}#films .number,#films .time{display:none}#jump{gap:6px}#jump button{font-size:13px;gap:4px;padding:7px 9px}#start span{font-size:14px;padding:10px 16px}.insight,.links{display:flex;flex-direction:column}.hook{display:block;padding:12px 14px}.metric{margin-bottom:6px}.actionset{order:-1}h2{margin-bottom:3px}.links{gap:16px}.links a{line-height:1.46}}
+#films{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+#films button{line-height:1.25;display:flex;flex-direction:column;justify-content:center;gap:3px;align-items:flex-start;padding:9px 12px}
+#films button .filmname{font-weight:650;font-size:15px;line-height:1.35}
+#films button .time{line-height:1.35;padding:0;font-size:12px;font-variant-numeric:tabular-nums}
+#films button[aria-pressed=true] .time{color:#c8dbb4}
+.stage[data-wide=true] video,.stage[data-wide=true] .cover{aspect-ratio:16/9}
+#jump button[aria-pressed=true]{border-color:#a4d4e1;background:#1b3039}
+#start{align-items:end;justify-content:start;padding:clamp(12px,4%,34px);background:linear-gradient(0deg,rgba(2,8,8,.61),transparent 43%)}
+#start span{margin:0}
+#start:hover{background:linear-gradient(0deg,rgba(2,8,8,.72),transparent 58%)}
+#films button{transition:background .1s}
+#films button[aria-pressed=true]{box-shadow:0 1px 0 var(--lime) inset}
+@media(max-width:985px){
+#films{grid-template-columns:repeat(3,minmax(0,1fr))}
+#films button{display:flex;flex-direction:row;justify-content:space-between;align-items:center;padding:11px 12px;gap:4px}
+}
+@media(max-width:650px){
+#films button{justify-content:center;min-height:42px;padding:6px 3px}
+#films button .filmname{font-size:14px}
+#films button .time{display:none}
+h1{font-size:clamp(25px,6vw,32px)}
+}
+@media(max-width:350px){#films button .filmname{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+<div class="eyebrow"><svg viewBox="0 0 32 22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="1" width="30" height="20" rx="3"/><circle cx="16" cy="11" r="5"/><path d="M16 1v20M1 6h5v10H1M31 6h-5v10h5"/></svg>Football lab / First touch</div>
+<span class="label" id="scope"></span>
+</header>
+<h1 id="title"></h1>
+<p class="light" id="intro"></p>
+<nav id="films" aria-label="Choose a film"></nav>
+<div class="layout">
+<figure>
+<div class="stage">
+<video id="movie" preload="none" playsinline controls inert aria-labelledby="title" aria-describedby="story"></video>
+<div id="cover" class="cover">
+<img id="still" alt="">
+<button id="start"><span><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 1L15 8 3 15Z"/></svg><b id="playlabel">Watch film</b></span></button>
+</div>
+<div id="warning" hidden class="warn" role="alert">This viewer could not play the local movie.
+Use the MP4 link below or open this page in your browser with the experiment folders alongside it.</div>
+</div>
+<div id="jump" aria-label="Pause at a moment"></div>
+<figcaption class="legend">
+<span>Choose a moment to pause the film. All clips are silent.</span>
+<a id="file" href="#">Open the MP4</a>
+</figcaption>
+</figure>
+<aside class="insight">
+<div class="hook" aria-live="polite"><strong class="metric" id="metric"></strong><p id="story"></p></div>
+<div><h2>What to watch</h2><p id="look"></p></div>
+<div><h2>What still breaks</h2><p id="caveat"></p></div>
+<div class="actionset">
+<a id="try" class="action primary" href="#"></a>
+<a id="extra" class="action" href="#" hidden></a>
+</div>
+</aside>
+</div>
+<section class="links" id="links" aria-label="Other experiments"></section>
+<footer id="foot"></footer>
+<noscript>Enable JavaScript to select a film here.
+Open a silent clip directly. <a href="candidate/Player Lab.mp4">Match player</a> <a href="duel/First touch.mp4">Interception</a> <a href="skinned/Two-foot lab.mp4">Run and kick</a> <a href="skinned/release/Stance.mp4">Footwork</a> <a href="watch/relay/First time.mp4">First time</a> <a href="watch/Player Lab - Baseline.mp4">Original</a></noscript>
+</main>
+<template id="posters"><img src="candidate/browser1-watch.jpg" alt=""><img src="duel/stills/Interception.jpg" alt=""><img src="skinned/stills/moving-strike.jpg" alt=""><img src="skinned/release/film/check-301.jpg" alt=""><img src="watch/relay/sample-128.jpg" alt=""><img src="watch/baseline-touch.jpg" alt=""></template>
+<script>
+const guide={"links":[["Watch a choice in 3D","choice/See the decision.html","Click First contact in A, then press B. See what Sol does on the same clock."],["Compare with tracking","paired/Watch a reception.html","Watch two passes alongside real tracking from Metrica Sports. Try full speed before slow motion."],["Check the shoe","gap/Where is the boot.html","Remove one replay cue to see how far the boot actually travelled in the unassisted stride."],["Map the chances","Shot map.html","Switch between shots and midfield entries across 100 games with 14 starting seeds."],["Change a team instruction","manager/One instruction.html","Compare three short passages in a tactical view with the opponent unchanged."],["Race for a pass","live/surface/Inspect the pass.html","Move the opponent and see which part of a boot reaches a pass first."],["Follow the keeper","keeper/Second touch.html","Hold his facing steady for one turn and see if the same ball crosses the line."],["Move one decision","One decision later.html","Compare two versions of a short passage, one decision at a time."],["Track number 7","The pass to 7.html","Follow the same pass from the sideline and the receiving player."],["Recover after contact","body/replay.html","Compare a saved push, a miss and a fall on the separate physics model."]],"foot":"Local experiments on fa0d8af. Match decisions, two-foot drills and balance tests are separate. Only the first film uses the three corrections together. Keep this folder together. The movies are silent. The 3D labs use hardware WebGL 2.","films":[{"id":"match","tab":"Match player","title":"Can Red 9 keep the ball?","scope":"11v11 / Corrected match / 2201","intro":"Follow the pass from Red 6 to Red 9. Watch Blue 10 close in as the receiver turns.","seconds":12.25,"movie":"candidate/Player Lab.mp4","img":"candidate/browser1-watch.jpg","alt":"Red 6 receives a pass with Blue 10 closing from behind.","metric":"0.45 s","story":"At the challenge, Red 9 is chasing a ball he last saw nearly half a second ago. Blue 10 is less than a metre away.","look":"Watch at full speed first. In the interactive replay, choose Red 9, Challenge, then Next event twice. Blue 10 strikes, touches again and gains control.","caveat":"Two contacts sit 8.3 ms apart in the same film frame. Each match player still has one contact point. The display estimates the foot.","cues":[[3,"Red 6 receives"],[5.45,"Red 9 receives"],[7.6,"Challenge"],[9.8,"Slow replay"]],"action":["Inspect either player","candidate/Player Lab.html"],"extra":["Open the original lab","candidate/Player Lab - Original.html"]},{"tab":"Interception","title":"Who gets the first touch?","scope":"Two-player experiment","intro":"Blue makes the same run in both views. On the left, red swings at the pass. On the right, he keeps running.","seconds":14,"movie":"duel/First touch.mp4","img":"duel/stills/Interception.jpg","alt":"Two views of the same play. Red swings on the left and stays in stride on the right.","metric":"86 ms earlier","story":"On the left, red intercepts the pass just before blue would reach it. Blue follows through and misses the redirected ball.","look":"Follow the ball on the right. Blue gets there first, then red deflects it in a normal stride. The slow replay starts two seconds in.","caveat":"At the interception, the simulated toe touches while the visible shoe is still 11 mm away. Both players run on fixed lines. A touch alone does not establish control.","cues":[[0,"Both runs"],[2,"Slow replay"],[7.65,"Red touches"],[8.55,"Blue in the other run"]],"action":["Change the starting conditions","live/Play the duel.html"],"extra":["Open the two-player replay","duel/First touch.html"],"id":"duel"},{"tab":"Run and kick","title":"Does the player really miss?","scope":"One-player experiment","intro":"The same leg motion meets one delivery and misses a ball sent a metre wider.","seconds":13.6,"movie":"skinned/Two-foot lab.mp4","img":"skinned/stills/moving-strike.jpg","alt":"The footballer approaches the ball in two independent runs.","metric":"82 cm wide","story":"The swinging boot misses the wider delivery. On the successful run, the player travels another 1.40 m in half a second.","look":"Compare the two balls, then watch the supporting foot in slow motion. The second half of the film switches the kicking leg.","caveat":"The supporting shoe moves roughly nine centimetres despite a fixed plant, mostly after the strike. The ball cannot yet knock this runner off balance.","cues":[[0.75,"Right foot"],[4.6,"Slow strike"],[7.55,"Left foot"],[12.1,"Other toe"]],"action":["Try both feet","skinned/Two-foot lab.html"],"extra":["Inspect foot paths","feet/follow-through/inspection.html"],"id":"kick"},{"id":"stance","tab":"Footwork","title":"Did the shoe touch the ball?","scope":"Single runner / Two presentations","intro":"Both players follow the same recorded run. Only the way the legs are drawn changes.","seconds":16.5,"movie":"skinned/release/Stance.mp4","img":"skinned/release/film/check-301.jpg","wide":true,"alt":"A close view of two versions of a boot and ball at the same instant.","metric":"10.5 mm gap","story":"At 15.05 seconds the ball reacts on both sides. The shoe on the left overlaps the ball by 11 mm. You can see daylight on the right.","look":"Compare the back of the standing shoe at 6.10 seconds. Then watch the other toe as the ball gets away.","caveat":"Changing the visible movement cannot change the recorded hit. A raised heel alone cannot tell us how much weight that foot supports.","cues":[[0.75,"Right kick"],[6.1,"Support heel"],[11.9,"Wide miss"],[15.05,"Visible gap"]],"action":["Inspect the two poses","skinned/release/Stance.html"],"extra":["Where was the boot?","gap/Where is the boot.html"]},{"id":"turn","tab":"First time","title":"Can you pass before settling the ball?","scope":"11v11 / Earlier experiment","intro":"Two receivers try to play their next pass early. Compare the ordinary play and the attempted change on the same clock.","seconds":22.6,"movie":"watch/relay/First time.mp4","img":"watch/relay/sample-128.jpg","alt":"Red 5 gets to the first-time pass in a trial from the original match version.","metric":"11 new losses","story":"The experiment redirected nine of 218 eligible passes. It also added 11 immediate losses and prevented only two. We kept the original rule.","look":"Red 3 turns the pass through 124 degrees. Blue 6 starts to kick, pulls out, misses and touches the ball later under pressure.","caveat":"The receiving decision changed on the original engine. This trial and the corrected match run separately.","cues":[[3.95,"Red trial"],[7.9,"Red replay"],[14.55,"Blue trial"],[18.6,"Blue replay"]],"action":["Compare each attempt","watch/relay/First time.html"]},{"tab":"Original","title":"Can the team keep the ball?","scope":"Original match / 2201","intro":"The opening of the full match as it ran on the reviewed branch. This is the starting point for the experiments.","seconds":12.25,"movie":"watch/Player Lab - Baseline.mp4","img":"watch/baseline-touch.jpg","alt":"The first receiving player under pressure in the original eleven-a-side match.","metric":"8.19 to 1.30 m","story":"Home 10 closes that gap while the pass travels. Away 6 receives it and passes to Away 9. Home 10 then wins the ball.","look":"Watch Home 10 before the first touch. Then follow Away 9 past the next touch and look for the moment the ball gets away.","caveat":"The match uses one contact point per player. The displayed feet are reconstructed for viewing, so this film cannot verify which real foot applied force.","cues":[[0,"Start"],[3,"First touch"],[5.45,"Next touch"],[8.25,"Close view"]],"action":["Follow the match player","watch/Player Lab.html"],"extra":["Trace another pass","The pass to 7.html"],"id":"stock"}]}
+const $=id=>document.getElementById(id)
+const movie=$('movie')
+let choice=0,serial=0
+function loadVideo(offset=null){
+  const film=guide.films[choice],step=++serial
+  $('warning').hidden=true
+  $('cover').hidden=true
+  movie.removeAttribute('inert')
+  movie.preload='auto'
+  if(!movie.hasAttribute('src')||movie.error){movie.src=film.movie;movie.load()}
+  function start(){
+    if(step!==serial)return
+    if(offset===null){
+      movie.play().catch(e=>{if(step===serial && e.name!=='AbortError')$('warning').hidden=false})
+    }else{
+      movie.pause()
+      movie.currentTime=Math.min(offset+.006,Math.max(0,movie.duration-.02))
+    }
+  }
+  if(offset===null||movie.readyState>=1)start()
+  else movie.addEventListener('loadedmetadata',start,{once:true})
+}
+movie.addEventListener('error',()=>{if(movie.hasAttribute('src'))$('warning').hidden=false})
+$('start').onclick=()=>loadVideo()
+function link(el,entry){
+  el.hidden=!entry
+  if(!entry){el.removeAttribute('href');el.textContent='';return}
+  el.href=entry[1];el.textContent=entry[0]
+}
+function show(n){
+  const film=guide.films[n]
+  movie.parentElement.dataset.wide=String(!!film.wide)
+  serial++
+  choice=n
+  movie.pause()
+  movie.preload='none'
+  movie.setAttribute('inert','')
+  movie.removeAttribute('src')
+  movie.load()
+  $('warning').hidden=true
+  $('cover').hidden=false
+  $('still').src=$('posters').content.children[n].getAttribute('src')
+  $('still').alt=film.alt
+  $('start').setAttribute('aria-label','Watch '+film.tab+', '+film.seconds+' seconds')
+  $('playlabel').textContent='Watch '+film.seconds+' s'
+  for(const id of ['title','intro','scope','metric','story','look','caveat'])$(id).textContent=film[id]
+  link($('file'),['Open the MP4',film.movie])
+  link($('try'),film.action)
+  link($('extra'),film.extra)
+  for(const [i,el] of Array.from($('films').children).entries())el.setAttribute('aria-pressed',i===n)
+  $('jump').replaceChildren()
+  for(const [sec,label] of film.cues){
+    const el=document.createElement('button'),s=document.createElement('span')
+    s.textContent=sec.toFixed(2)+'s';s.className='stamp'
+    el.append(s,label)
+    el.setAttribute('aria-label','Pause at '+label+' after '+sec+' seconds')
+    el.onclick=()=>loadVideo(sec)
+    $('jump').append(el)
+  }
+}
+for(const [i,f] of guide.films.entries()){
+  const el=document.createElement('button'),id=document.createElement('span'),time=document.createElement('span')
+  id.textContent=f.tab
+  id.className='filmname'
+  time.textContent=f.seconds+' s'
+  time.className='time'
+  el.append(id,time)
+  el.setAttribute('aria-label',f.tab+', '+f.seconds+' seconds')
+  el.onclick=()=>{
+    if (choice!==i)show(i)
+    try {history.replaceState(null,'','#'+f.id)} catch {}
+  }
+  $('films').append(el)
+}
+for(const [title,url,copy] of guide.links){
+  const a=document.createElement('a'),p=document.createElement('p'),section=document.createElement('div')
+  link(a,[title,url])
+  p.textContent=copy
+  section.append(a,p);$('links').append(section)
+}
+$('foot').textContent=guide.foot
+document.addEventListener('visibilitychange',()=>{if(document.hidden){serial++;movie.pause()}})
+function showFromLocation(){
+  const n=guide.films.findIndex(f=>f.id===location.hash.slice(1))
+  show(n===-1?0:n)
+}
+window.addEventListener('hashchange',showFromLocation)
+movie.addEventListener('timeupdate',()=>{
+ for(const [k,el] of Array.from($('jump').children).entries()){
+  const t=guide.films[choice].cues[k][0]
+  let selected=movie.hasAttribute('src') && movie.paused && Math.abs(movie.currentTime-t)<.025
+  el.setAttribute('aria-pressed',selected)
+ }
+})
+showFromLocation()
+</script>
+</body>
+</html>

@@ -1,0 +1,960 @@
+[
+  {
+    "timeUTC": "2026-12-22 05:19:28 UTC",
+    "round": 0,
+    "hypothesis": "A target can cancel a run before a job change, remote from contact.",
+    "singleChange": "Unmodified fa0d8af reference, reproduction and initial red test only.",
+    "source": "research/phase1/intent/protocol.md, evaluate.mjs and tests/eleven-support.test.ts",
+    "command": "node research/phase1/intent/evaluate.mjs dev stock stock-dev.json; node --test tests/eleven-support.test.ts",
+    "inputs": "83167 at ticks 180 through 220. Eight development openings of 36 s including 2201, 9853000 to 9853005. One worker and a 600 s cap per job.",
+    "outcome": {
+      "anchor": {
+        "metres": [
+          3.3846574,
+          4.2563464
+        ],
+        "angleDegrees": 171.45507,
+        "minMS": 0.247,
+        "minTick": 198,
+        "coverAt": 208,
+        "targets": [
+          [
+            184,
+            -8.145,
+            20.725
+          ],
+          [
+            192,
+            -14.87,
+            17.355
+          ]
+        ],
+        "offerBefore": [
+          -5.11,
+          21.26
+        ],
+        "offerAfter": [
+          -15.71,
+          16.11
+        ]
+      },
+      "development": {
+        "openings": 8,
+        "supportTicks": 50642,
+        "starts": 855,
+        "cancelled": 112,
+        "rate": 0.13099,
+        "arrived": 278,
+        "changedJob": 114,
+        "projectedM": 4.26738,
+        "beforeCancelM": 2.56284,
+        "losses": 22,
+        "recoveries": 105,
+        "defendS": 0.39238,
+        "censoredDefend": 11,
+        "dropS": 1.36095,
+        "censoredDrop": 47,
+        "receiveContacts": 60
+      },
+      "redTest": "A 4 m/s wide outlet was recalled at tick 32 in a level contest."
+    },
+    "feedback": "The desired pocket changed at tick 185 while support persisted. A nearby touch alone is not confirmed possession. The 9-11 s reversal is not a control change from home to away.",
+    "decision": "Reproduced. Evaluate private support commitment, preserving the existing transition into defence.",
+    "nextChange": "Hold a chosen world target briefly during an open support run, with the live onside limit and job changes taking priority."
+  },
+  {
+    "timeUTC": "2026-12-22 05:20:46 UTC",
+    "round": 1,
+    "source": "round-1.patch applied to fa0d8af in place of the previous round, plus research/phase1/intent",
+    "command": "node research/phase1/intent/evaluate.mjs dev candidate round-1.json && node research/phase1/intent/passage.mjs && node --test --test-concurrency=1 tests/eleven-support.test.ts tests/eleven-shape.test.ts",
+    "inputs": "Same eight 36 s development fixtures, one 11 s common prefix split at 9 s and both ends of a contested-ball probe. One limited worker.",
+    "hypothesis": "Keeping a support position briefly instead of immediately retargeting should reduce aborts.",
+    "singleChange": "Hold the chosen support point in 0.40 s blocks while running, subject to the current job, restart, onside check and arrival.",
+    "outcome": {
+      "development": {
+        "openings": 8,
+        "supportTicks": 51105,
+        "starts": 843,
+        "cancelled": 85,
+        "rate": 0.10083,
+        "arrived": 318,
+        "changedJob": 104,
+        "projectedM": 4.34407,
+        "beforeCancelM": 2.44729,
+        "losses": 32,
+        "recoveries": 160,
+        "defendS": 0.49813,
+        "censoredDefend": 25,
+        "dropS": 1.18094,
+        "censoredDrop": 54,
+        "receiveContacts": 67
+      },
+      "deltaVersusStock": {
+        "rate": -0.03016,
+        "projectedM": 0.07669,
+        "beforeCancelM": -0.11555,
+        "defendS": 0.10575,
+        "dropS": -0.18001
+      },
+      "anchor": {
+        "focus": {
+          "metres": [
+            4.207235169760254,
+            3.335358309078254
+          ],
+          "turn": 179.61052475332664,
+          "minSpeed": 0.17832250006787562,
+          "at": 202,
+          "cover": 208,
+          "vx208": -2.471213141974541,
+          "targets": [
+            [
+              -8.155893653639525,
+              20.71537123934313
+            ],
+            [
+              -14.080088496338067,
+              17.84506092456319
+            ]
+          ]
+        },
+        "candidate": {
+          "metres": [
+            2.9306019879188825,
+            2.89549577241079
+          ],
+          "turn": 159.71463269237032,
+          "minSpeed": 0.8693608405618035,
+          "at": 201,
+          "cover": 184,
+          "vx208": -1.9368266071493714,
+          "targets": [
+            [
+              -17.38414466967341,
+              14.050316695654377
+            ],
+            [
+              -12.58103756286568,
+              21.23787008315392
+            ]
+          ]
+        }
+      },
+      "tests": "24 shape checks passed. The new wide outlet test failed at tick 32."
+    },
+    "feedback": "The pooled cancellation rate fell 3.02 percentage points and projected movement rose 0.077 m. Requests to defend were 0.106 s later on different live losses. The matched anchor still turned 179.61 degrees. Renewing every 8 ticks can happen right when a brief signal contradicts the run and also freezes compatible updates.",
+    "decision": "Reject fixed blocks. Preserve an ongoing plan only at an actual interruption.",
+    "nextChange": "Start the short grace period at the first loss of forward room, not at the start of a run. Accept compatible target changes freely."
+  },
+  {
+    "timeUTC": "2026-12-22 05:22:12 UTC",
+    "round": 2,
+    "source": "round-2.patch applied to fa0d8af in place of the previous round, plus research/phase1/intent",
+    "command": "node research/phase1/intent/evaluate.mjs dev candidate round-2.json && node research/phase1/intent/passage.mjs && node --test --test-concurrency=1 tests/eleven-support.test.ts tests/eleven-shape.test.ts",
+    "inputs": "Same eight 36 s development fixtures, one 11 s common prefix split at 9 s and both ends of a contested-ball probe. One limited worker.",
+    "hypothesis": "A short commitment should start when the requested forward space collapses, while normal updates pass through.",
+    "singleChange": "Refresh a field point when the new target leaves 0.40 s of travel ahead. Retain it only through a short interruption and while it is still ahead.",
+    "outcome": {
+      "development": {
+        "openings": 8,
+        "supportTicks": 50600,
+        "starts": 948,
+        "cancelled": 81,
+        "rate": 0.08544,
+        "arrived": 311,
+        "changedJob": 135,
+        "projectedM": 4.39478,
+        "beforeCancelM": 2.89578,
+        "losses": 29,
+        "recoveries": 131,
+        "defendS": 0.25802,
+        "censoredDefend": 6,
+        "dropS": 1.20878,
+        "censoredDrop": 47,
+        "receiveContacts": 69
+      },
+      "deltaVersusStock": {
+        "rate": -0.04555,
+        "projectedM": 0.1274,
+        "beforeCancelM": 0.33294,
+        "defendS": -0.13436,
+        "dropS": -0.15217
+      },
+      "anchor": {
+        "focus": {
+          "metres": [
+            4.496994167480692,
+            2.985848801349536
+          ],
+          "turn": 176.38847855381516,
+          "minSpeed": 0.05619337672745388,
+          "at": 203,
+          "cover": 208,
+          "vx208": -2.0206831415541853,
+          "targets": [
+            [
+              -8.144800174990293,
+              20.724884652818798
+            ],
+            [
+              -14.868892946094416,
+              17.3521332816662
+            ]
+          ]
+        },
+        "candidate": {
+          "metres": [
+            4.662099379342629,
+            1.7799904131843862
+          ],
+          "turn": 28.714965565146453,
+          "minSpeed": 0,
+          "at": 208,
+          "vx208": 0,
+          "targets": [
+            [
+              -8.967357363748613,
+              16.68169590277035
+            ],
+            [
+              -10.303174535751829,
+              16.752518734614377
+            ]
+          ]
+        }
+      },
+      "tests": "25 tests passed including the transient contest. Two new adverse cases then failed. A smooth turnover approach and a newly visible marker without offside both left the old point active.",
+      "holds": {
+        "total": 4558,
+        "opponentWithin1_5mAndAheadBy1m": 82,
+        "staleOver0_45s": 194,
+        "markerInside2mOfRunnerOrGoal": 381,
+        "teammateWithin2_5mOfGoal": 23
+      }
+    },
+    "feedback": "Progress to 10 s improved on the common prefix but the next second still reverses. All four per-run aggregate criteria improved in the free matches. However the held point survived obvious private danger. An initial jump of a teammate and an extra defender changed pursuit or the estimated onside line, making the first negative probe pass vacuously. Controlled motion and disabled offside unmasked both failures.",
+    "decision": "Keep interruption timing for development. Reject this candidate without a release condition.",
+    "nextChange": "Veto retention when the existing instantaneous private race favours the opponent or the ball observation is too stale. Retest the separate newly marked lane."
+  },
+  {
+    "timeUTC": "2026-12-22 05:23:05 UTC",
+    "round": 3,
+    "source": "round-3.patch applied to fa0d8af in place of the previous round, plus research/phase1/intent",
+    "command": "node research/phase1/intent/evaluate.mjs dev candidate round-3.json && node research/phase1/intent/passage.mjs && node --test --test-concurrency=1 tests/eleven-support.test.ts tests/eleven-shape.test.ts",
+    "inputs": "Same eight 36 s development fixtures, one 11 s common prefix split at 9 s and both ends of a contested-ball probe. One limited worker.",
+    "hypothesis": "Use the fast private reading of who reaches the ball first to drop an outdated lane before the filtered shape switches.",
+    "singleChange": "Permit commitment only with a recent ball estimate (age <= 0.45 s) and existing unsmoothed evidence above -0.5. The smoothed weight and job assignment are unchanged.",
+    "outcome": {
+      "development": {
+        "openings": 8,
+        "supportTicks": 51302,
+        "starts": 864,
+        "cancelled": 75,
+        "rate": 0.08681,
+        "arrived": 304,
+        "changedJob": 129,
+        "projectedM": 4.39003,
+        "beforeCancelM": 2.47596,
+        "losses": 25,
+        "recoveries": 128,
+        "defendS": 0.26641,
+        "censoredDefend": 6,
+        "dropS": 1.43438,
+        "censoredDrop": 57,
+        "receiveContacts": 64
+      },
+      "deltaVersusStock": {
+        "rate": -0.04418,
+        "projectedM": 0.12265,
+        "beforeCancelM": -0.08688,
+        "defendS": -0.12597,
+        "dropS": 0.07343
+      },
+      "anchor": {
+        "focus": {
+          "metres": [
+            4.496994167480692,
+            2.985848801349536
+          ],
+          "turn": 176.38847855381516,
+          "minSpeed": 0.05619337672745388,
+          "at": 203,
+          "cover": 208,
+          "vx208": -2.0206831415541853,
+          "targets": [
+            [
+              -8.144800174990293,
+              20.724884652818798
+            ],
+            [
+              -14.868892946094416,
+              17.3521332816662
+            ]
+          ]
+        },
+        "candidate": {
+          "metres": [
+            4.333934742837871,
+            1.6783531467797212
+          ],
+          "turn": 28.51502709011095,
+          "minSpeed": 0,
+          "at": 208,
+          "vx208": 0,
+          "targets": [
+            [
+              -9.693537241895813,
+              16.74030834747262
+            ],
+            [
+              -10.451775798781814,
+              16.766207885912916
+            ]
+          ]
+        }
+      },
+      "tests": "26 passed. The visible marker case failed with offside disabled.",
+      "holds": {
+        "total": 3931,
+        "opponentWithin1_5mAndAheadBy1m": 23,
+        "staleOver0_45s": 0,
+        "markerInside2mOfRunnerOrGoal": 303,
+        "teammateWithin2_5mOfGoal": 30
+      }
+    },
+    "feedback": "Immediate turnover and transient controls now separate. The adverse race veto correctly handles a clear slow-ball loss, while a fast ball can still run past the nearest player. The 2 m recovery mean rose by 0.073 s vs stock and 0.226 s vs round 2 in different games. In 303 held samples a known rival was within two metres of the runner or destination. On 83167 at tick 603 a rival was 0.102 m from the planned destination.",
+    "decision": "Retain the private race check and reject unguarded lane retention.",
+    "nextChange": "Invalidate a temporarily retained destination if a privately observed body crowds the outlet or the runner. Preserve the incoming belief and existing current target as the fallback."
+  },
+  {
+    "timeUTC": "2026-12-22 05:23:42 UTC",
+    "round": 4,
+    "source": "round-4.patch applied to fa0d8af in place of the previous round, plus research/phase1/intent",
+    "command": "node research/phase1/intent/evaluate.mjs dev candidate round-4.json && node research/phase1/intent/passage.mjs && node --test --test-concurrency=1 tests/eleven-support.test.ts tests/eleven-shape.test.ts",
+    "inputs": "Same eight 36 s development fixtures, one 11 s common prefix split at 9 s and both ends of a contested-ball probe. One limited worker.",
+    "hypothesis": "A held run should yield to recently observed bodies even if the job and team in possession have not yet changed.",
+    "singleChange": "Reject a retained point if another private track crowds the runner or the planned point within 2 m, allowing 2 m/s of uncertainty with age.",
+    "outcome": {
+      "development": {
+        "openings": 8,
+        "supportTicks": 50971,
+        "starts": 885,
+        "cancelled": 94,
+        "rate": 0.10621,
+        "arrived": 288,
+        "changedJob": 138,
+        "projectedM": 4.33269,
+        "beforeCancelM": 2.61209,
+        "losses": 21,
+        "recoveries": 100,
+        "defendS": 0.226,
+        "censoredDefend": 8,
+        "dropS": 1.2095,
+        "censoredDrop": 27,
+        "receiveContacts": 66
+      },
+      "deltaVersusStock": {
+        "rate": -0.02478,
+        "projectedM": 0.06531,
+        "beforeCancelM": 0.04925,
+        "defendS": -0.16638,
+        "dropS": -0.15145
+      },
+      "anchor": {
+        "focus": {
+          "metres": [
+            4.496994167480692,
+            2.985848801349536
+          ],
+          "turn": 176.38847855381516,
+          "minSpeed": 0.05619337672745388,
+          "at": 203,
+          "cover": 208,
+          "vx208": -2.0206831415541853,
+          "targets": [
+            [
+              -8.144800174990293,
+              20.724884652818798
+            ],
+            [
+              -14.868892946094416,
+              17.3521332816662
+            ]
+          ]
+        },
+        "candidate": {
+          "metres": [
+            4.818706574082004,
+            1.1805524695802718
+          ],
+          "turn": 159.2601650625539,
+          "minSpeed": 1.1535236674628089,
+          "at": 209,
+          "cover": 205,
+          "vx208": -0.9837409585699163,
+          "targets": [
+            [
+              -8.92995121804442,
+              16.633730201574803
+            ],
+            [
+              -10.088781199699634,
+              18.295083312726973
+            ]
+          ]
+        }
+      },
+      "tests": "27 passed including the mirrored contest, rival advantage and marker with offside disabled.",
+      "stockAndFocusClosestTo184M": [
+        1.72,
+        0.55
+      ],
+      "focusReleaseTick": 192,
+      "focusGapAtReleaseM": 1.83
+    },
+    "feedback": "The marker guard fixed the new test and all four aggregate thresholds pass development. The onset of the matched home-2 run improved from 3.385 m to 4.497 m. It still requested a reversal before entering the 1 m arrival band, with 1.83 m left at the fixed deadline. At 208 it requested cover on time but started 1.9 m/s slower than the baseline. Different games make the apparent recovery gain inconclusive.",
+    "decision": "Keep as a guarded comparator. Challenge whether the timing helps complete a useful run or merely delays a reversal.",
+    "nextChange": "Measure same-turnover costs from identical prefixes, then bound the grace period by time to reach the destination instead of a fixed 0.4 s."
+  },
+  {
+    "timeUTC": "2026-12-22 05:26:02 UTC",
+    "round": 5,
+    "source": "round-5.patch applied to fa0d8af in place of the previous round, plus research/phase1/intent",
+    "command": "node research/phase1/intent/evaluate.mjs dev candidate round-5.json && node research/phase1/intent/passage.mjs && node --test --test-concurrency=1 tests/eleven-support.test.ts tests/eleven-shape.test.ts",
+    "inputs": "Same eight 36 s development fixtures, one 11 s common prefix split at 9 s and both ends of a contested-ball probe. One limited worker.",
+    "hypothesis": "For a short run, estimate when the body can actually arrive rather than releasing in mid-stride at a fixed deadline.",
+    "singleChange": "Use existing arrival(self,target,0) for commitment length with an upper bound of 0.8 s instead of a fixed 0.4 s.",
+    "outcome": {
+      "development": {
+        "openings": 8,
+        "supportTicks": 50812,
+        "starts": 910,
+        "cancelled": 77,
+        "rate": 0.08462,
+        "arrived": 319,
+        "changedJob": 115,
+        "projectedM": 4.38097,
+        "beforeCancelM": 2.7375,
+        "losses": 25,
+        "recoveries": 117,
+        "defendS": 0.32692,
+        "censoredDefend": 10,
+        "dropS": 1.29487,
+        "censoredDrop": 36,
+        "receiveContacts": 63
+      },
+      "deltaVersusStock": {
+        "rate": -0.04637,
+        "projectedM": 0.11359,
+        "beforeCancelM": 0.17466,
+        "defendS": -0.06546,
+        "dropS": -0.06608
+      },
+      "anchor": {
+        "focus": {
+          "metres": [
+            4.718070107612557,
+            2.3390191461868444
+          ],
+          "turn": 175.58935669577394,
+          "minSpeed": 0.17384104616447255,
+          "at": 205,
+          "cover": 208,
+          "vx208": -1.3551298145644668,
+          "targets": [
+            [
+              -8.144800174990293,
+              20.724884652818798
+            ],
+            [
+              -8.144800174990293,
+              20.724884652818798
+            ]
+          ]
+        },
+        "candidate": {
+          "metres": [
+            5.647624663373652,
+            3.610516765675774
+          ],
+          "turn": 6.786384989449225,
+          "minSpeed": 1.7120093967676244,
+          "at": 216,
+          "vx208": 4.003427809213302,
+          "targets": [
+            [
+              -11.67544379235915,
+              17.103594398584693
+            ],
+            [
+              -9.01050999833033,
+              17.276404466047296
+            ]
+          ]
+        }
+      },
+      "tests": "27 passed including both release cases. Paired checks use node research/phase1/intent/paired.mjs dev.",
+      "paired4": {
+        "starts": 156,
+        "changedStarts": 28,
+        "cancellation": {
+          "stock": 0.04487,
+          "candidate": 0.02564,
+          "delta": -0.01923,
+          "lower": 3,
+          "higher": 0
+        },
+        "projectedM": {
+          "stock": 4.91257,
+          "candidate": 4.94262,
+          "delta": 0.03005,
+          "lower": 12,
+          "higher": 16
+        },
+        "playersAtLoss": 105,
+        "sameControls": 104,
+        "movedAtLoss": 29,
+        "defendS": {
+          "stock": 0.39375,
+          "candidate": 0.39327,
+          "delta": -0.00048,
+          "lower": 1,
+          "higher": 0
+        },
+        "dropS": {
+          "stock": 1.36779,
+          "candidate": 1.36538,
+          "delta": -0.0024,
+          "lower": 3,
+          "higher": 3
+        },
+        "extraUpfieldM": -0.0149,
+        "worstExtraUpfieldM": 0.472537338021505
+      },
+      "paired5": {
+        "starts": 156,
+        "changedStarts": 28,
+        "cancellation": {
+          "stock": 0.04487,
+          "candidate": 0.01923,
+          "delta": -0.02564,
+          "lower": 4,
+          "higher": 0
+        },
+        "projectedM": {
+          "stock": 4.91257,
+          "candidate": 4.94328,
+          "delta": 0.03071,
+          "lower": 12,
+          "higher": 16
+        },
+        "playersAtLoss": 105,
+        "sameControls": 104,
+        "movedAtLoss": 29,
+        "defendS": {
+          "stock": 0.39375,
+          "candidate": 0.39279,
+          "delta": -0.00096,
+          "lower": 2,
+          "higher": 0
+        },
+        "dropS": {
+          "stock": 1.36779,
+          "candidate": 1.36538,
+          "delta": -0.0024,
+          "lower": 3,
+          "higher": 3
+        },
+        "extraUpfieldM": -0.01578,
+        "worstExtraUpfieldM": 0.6608673141239363
+      },
+      "anchorClosestM": {
+        "stock": 1.72218,
+        "focus": 0.1814
+      },
+      "entryTick": 196,
+      "releaseTick": 198,
+      "turnover2201": "After the same away-7 control at 23.9833 s, home-6 was 0.468 m farther upfield, requested press at tick 482 in both and took 0.65 s instead of 0.60 s to drop 2 m."
+    },
+    "feedback": "On the common prefix home-2 reached the pocket before requesting the return, though a 175.59 degree two-second turn remains. No controlled loss was detected in that anchor. On four of 156 matched runs a cancellation disappeared. Of those, two ended in arrival and two were still running. One control switched out of 105. On 9853005 reversed with a wide opponent, the home-8 control at 7.625 s no longer happened after the away-2 intervention. Averages cannot exclude individual costs.",
+    "decision": "Provisional candidate. Require stricter checks for actual loss costs, unseen threats, changes to plans, interruption and the later physical outcome.",
+    "nextChange": "Falsify continuity with causally matched control and restart cases, audit residual dangers and the hard braking turn statistic, then freeze before unseen tests."
+  },
+  {
+    "timeUTC": "2026-12-22 05:31:04 UTC",
+    "round": 6,
+    "hypothesis": "Reducing target aborts should also reduce unnecessary physical turns without hiding actual losses or reducing observation coverage.",
+    "singleChange": "Harden the probe while keeping round 5. Verify the unseen-marker negative control, offside comparison, restart, missed support observation, isolated 1 Hz turns and nearest-rival pressure at true contacts.",
+    "command": "node --test tests/eleven-support.test.ts && node research/phase1/intent/audit.mjs dev stock && node research/phase1/intent/audit.mjs dev candidate",
+    "source": "round-5.patch, tests/eleven-support.test.ts and research/phase1/intent/audit.mjs. Initial pressure scan includes support before the receive contact. For the final check also require support before the strike.",
+    "inputs": "Eight development fixtures at 36 s. Additional exploratory action breakdown on 72 s of the same eight seeds under both policies.",
+    "outcome": {
+      "tests": "All three tests passed for both orientations including paired visible versus hidden and offside on versus off.",
+      "observed": {
+        "held": 3963,
+        "heldPastStaleBall": 0,
+        "clearSlowLoss": 0,
+        "otherPlayerWithinTwoMetres": 0,
+        "ballInsideFiveMetres": 57
+      },
+      "short": {
+        "stock": {
+          "isolatedTurns": 33,
+          "eligible": 108,
+          "broadReverse": 125,
+          "broadEligible": 941,
+          "received": 53,
+          "closed": 23
+        },
+        "candidate": {
+          "isolatedTurns": 24,
+          "eligible": 80,
+          "broadReverse": 124,
+          "broadEligible": 879,
+          "received": 52,
+          "closed": 18
+        }
+      },
+      "longer": {
+        "stock": {
+          "isolatedTurns": 69,
+          "eligible": 212,
+          "supportOnlyTurns": 14,
+          "supportOnlyEligible": 43
+        },
+        "candidate": {
+          "isolatedTurns": 49,
+          "eligible": 164,
+          "supportOnlyTurns": 19,
+          "supportOnlyEligible": 49
+        }
+      }
+    },
+    "feedback": "The fall in raw turn count partly reflected fewer eligible windows. The comparison fails the separate 50% turn reduction criterion. At 83167 home-8 reaches a support point and immediately reverses from tick 253 during continued team play. Passing and control can survive a short change in the ball carrier's proximity.",
+    "decision": "Retain the useful baseline comparison. Do not treat cancellation savings as a reduction in sharp turns. Test a competing approach without tuning the holdout.",
+    "nextChange": "Try stabilizing the offer itself through a brief loose touch while team evidence and the lane remain plausible. Recheck cancellation, actual speed and destination stability, loss controls, exposure and phase-specific turns."
+  },
+  {
+    "timeUTC": "2026-12-22 05:32:37 UTC",
+    "round": 7,
+    "source": "round-7.patch applied to fa0d8af in place of the previous round, plus research/phase1/intent",
+    "command": "node research/phase1/intent/evaluate.mjs dev candidate round-7.json && node research/phase1/intent/passage.mjs && node --test --test-concurrency=1 tests/eleven-support.test.ts tests/eleven-shape.test.ts",
+    "inputs": "Same eight 36 s development fixtures, one 11 s common prefix split at 9 s and both ends of a contested-ball probe. One limited worker.",
+    "hypothesis": "An unexpired offer may still be useful when a teammate moves just out of control range for a loose touch.",
+    "singleChange": "Instead of dropping an existing offer on every interruption in the carrier estimate, allow its original expiry to stand unless stale, blocked, offside or subject to a clear adverse race.",
+    "outcome": {
+      "development": {
+        "openings": 8,
+        "supportTicks": 51119,
+        "starts": 916,
+        "cancelled": 77,
+        "rate": 0.08406,
+        "arrived": 348,
+        "changedJob": 94,
+        "projectedM": 4.33482,
+        "beforeCancelM": 2.53367,
+        "losses": 31,
+        "recoveries": 162,
+        "defendS": 0.54722,
+        "censoredDefend": 25,
+        "dropS": 1.31111,
+        "censoredDrop": 60,
+        "receiveContacts": 58
+      },
+      "deltaVersusStock": {
+        "rate": -0.04693,
+        "projectedM": 0.06744,
+        "beforeCancelM": -0.02917,
+        "defendS": 0.15484,
+        "dropS": -0.04984
+      },
+      "anchor": {
+        "focus": {
+          "metres": [
+            4.718070107612557,
+            2.3390191461868444
+          ],
+          "turn": 175.58935669577394,
+          "minSpeed": 0.17384104616447255,
+          "at": 205,
+          "cover": 208,
+          "vx208": -1.3551298145644668,
+          "targets": [
+            [
+              -8.144800174990293,
+              20.724884652818798
+            ],
+            [
+              -8.144800174990293,
+              20.724884652818798
+            ]
+          ]
+        },
+        "candidate": {
+          "metres": [
+            3.2600300373822177,
+            1.2461404472363897
+          ],
+          "turn": 16.00933354511987,
+          "minSpeed": 0,
+          "at": 220,
+          "vx208": 1.2096357885347473,
+          "targets": [
+            [
+              -12.345202827220188,
+              20.495663226314022
+            ],
+            [
+              -10.879983588661997,
+              21.0334882255564
+            ]
+          ]
+        }
+      },
+      "tests": "27 passed. Secondary audit command: node research/phase1/intent/audit.mjs dev candidate round-7-audit.json 72. Support in the reception count must now occur before the pass strike.",
+      "stock72": {
+        "held": 0,
+        "oldBall": 0,
+        "clearSlowLoss": 0,
+        "crowded": 0,
+        "obstructed": 0,
+        "nearbyBall": 0,
+        "supportTicks": 98457,
+        "supportSpeedSum": 274477.2656006356,
+        "eligible": 212,
+        "sharp": 69,
+        "broad": 2023,
+        "reverse": 279,
+        "supportOnly": 43,
+        "supportSharp": 14,
+        "receptions": 84,
+        "closed": 29,
+        "meanSupportSpeed": 2.7877882283701068
+      },
+      "round5_72": {
+        "held": 7896,
+        "oldBall": 0,
+        "clearSlowLoss": 0,
+        "crowded": 0,
+        "obstructed": 0,
+        "nearbyBall": 117,
+        "supportTicks": 98719,
+        "supportSpeedSum": 284213.6403787304,
+        "eligible": 164,
+        "sharp": 49,
+        "broad": 1767,
+        "reverse": 251,
+        "supportOnly": 49,
+        "supportSharp": 19,
+        "receptions": 88,
+        "closed": 25,
+        "meanSupportSpeed": 2.879016606516784
+      },
+      "round7_72": {
+        "held": 8155,
+        "oldBall": 0,
+        "clearSlowLoss": 0,
+        "crowded": 0,
+        "obstructed": 0,
+        "nearbyBall": 168,
+        "supportTicks": 99453,
+        "supportSpeedSum": 287751.65408299194,
+        "eligible": 166,
+        "sharp": 61,
+        "broad": 1799,
+        "reverse": 282,
+        "supportOnly": 59,
+        "supportSharp": 20,
+        "receptions": 99,
+        "closed": 41,
+        "meanSupportSpeed": 2.8933431277386497
+      }
+    },
+    "feedback": "Compared with round 5 the cancellation rate only improved 0.056 percentage points. Projection declined by 0.046 m, response after losses was 0.220 s slower, isolated turns rose from 49/164 to 61/166. Increased observed arrivals and pressure receptions do not outweigh those costs.",
+    "decision": "Reject the double retention. Use the simpler round 5 as the comparator.",
+    "nextChange": "Test one completion phase at the earlier chosen spot, giving a short interval to show for the ball on reaching it if reversing is still the only alternative. Reject apparent gains from shrinking the speed denominator."
+  },
+  {
+    "timeUTC": "2026-12-22 05:33:23 UTC",
+    "round": 8,
+    "source": "round-8.patch applied to fa0d8af in place of the previous round, plus research/phase1/intent",
+    "command": "node research/phase1/intent/evaluate.mjs dev candidate round-8.json && node research/phase1/intent/passage.mjs && node --test --test-concurrency=1 tests/eleven-support.test.ts tests/eleven-shape.test.ts",
+    "inputs": "Same eight 36 s development fixtures, one 11 s common prefix split at 9 s and both ends of a contested-ball probe. One limited worker.",
+    "hypothesis": "Settling at the old offer for up to one approach interval may allow the passer to use a lane before a new destination pulls the runner back.",
+    "singleChange": "Relative to round 5, allow a reached point within 1 m to remain the destination for up to one approachTime past arrival if the replacement is behind the runner.",
+    "outcome": {
+      "development": {
+        "openings": 8,
+        "supportTicks": 51007,
+        "starts": 848,
+        "cancelled": 71,
+        "rate": 0.08373,
+        "arrived": 312,
+        "changedJob": 105,
+        "projectedM": 4.36186,
+        "beforeCancelM": 2.65194,
+        "losses": 20,
+        "recoveries": 85,
+        "defendS": 0.68941,
+        "censoredDefend": 18,
+        "dropS": 1.43471,
+        "censoredDrop": 41,
+        "receiveContacts": 63
+      },
+      "deltaVersusStock": {
+        "rate": -0.04726,
+        "projectedM": 0.09448,
+        "beforeCancelM": 0.0891,
+        "defendS": 0.29703,
+        "dropS": 0.07376
+      },
+      "anchor": {
+        "focus": {
+          "metres": [
+            4.718067739121786,
+            2.250766604256225
+          ],
+          "turn": 175.75752837288644,
+          "minSpeed": 0.06000668792030517,
+          "at": 205,
+          "cover": 208,
+          "vx208": -1.2494556359575881,
+          "targets": [
+            [
+              -8.144800174990293,
+              20.724884652818798
+            ],
+            [
+              -8.144800174990293,
+              20.724884652818798
+            ]
+          ]
+        },
+        "candidate": {
+          "metres": [
+            4.79543193323656,
+            2.449689189317934
+          ],
+          "turn": 50.83695560553328,
+          "minSpeed": 0.009512336701132431,
+          "at": 204,
+          "vx208": 1.1155261429088554,
+          "targets": [
+            [
+              -8.34539166541129,
+              16.943664792345086
+            ],
+            [
+              -8.23431080909718,
+              16.85875814200245
+            ]
+          ]
+        }
+      },
+      "tests": "27 passed. Audit command: node research/phase1/intent/audit.mjs dev candidate round-8-audit.json 72.",
+      "round8_72": {
+        "held": 10002,
+        "oldBall": 0,
+        "clearSlowLoss": 0,
+        "crowded": 0,
+        "obstructed": 0,
+        "nearbyBall": 160,
+        "supportTicks": 97847,
+        "supportSpeedSum": 276681.46573435474,
+        "eligible": 191,
+        "sharp": 61,
+        "broad": 2058,
+        "reverse": 260,
+        "supportOnly": 66,
+        "supportSharp": 20,
+        "receptions": 91,
+        "closed": 19,
+        "meanSupportSpeed": 2.8276949291685463
+      }
+    },
+    "feedback": "Fewer cancellations, but response rose from 0.392 to 0.689 s on the natural panel, exceeding the 0.20 s ceiling. The broad reversal numerator fell to 260/2058, but 61/191 eligible sharp turns is close to stock at 69/212. Retaining an already achieved point also created slower stops without a reliable benefit.",
+    "decision": "Reject the added settling time. Return to the unmodified round 5 proposal.",
+    "nextChange": "Check actual visible turnover reactions separately from losses nobody could see and quantify paired turn changes with the same motion denominator. Test a competing decision mechanism only if this reveals a concrete failure."
+  },
+  {
+    "timeUTC": "2026-12-22 05:34:56 UTC",
+    "round": 9,
+    "hypothesis": "A delayed reaction to a real loss can hide in aggregate recovery times. Count which losing-side runners actually saw the ball and its new carrier.",
+    "singleChange": "Harden the observation check with the round 5 controller. Require fresh sightings of both ball and winner moving together and score the response within two further ticks.",
+    "source": "research/phase1/intent/response.mjs. Retrospective labels are used by the evaluator only.",
+    "command": "node research/phase1/intent/response.mjs dev stock && node research/phase1/intent/response.mjs dev candidate",
+    "inputs": "Same eight development openings at 36 s. Observe each qualifying support player for up to 1 s while the confirmed winner still controls.",
+    "outcome": {
+      "stock": {
+        "total": 105,
+        "visible": 63,
+        "stillSupporting": 34,
+        "defensiveByTwoTicks": 40,
+        "defendingOrTrackingByTwoTicks": 51,
+        "delayed": 12
+      },
+      "round5": {
+        "total": 117,
+        "visible": 93,
+        "stillSupporting": 29,
+        "defensiveByTwoTicks": 69,
+        "defendingOrTrackingByTwoTicks": 83,
+        "delayed": 10
+      }
+    },
+    "feedback": "Ten late or absent reactions remained after an observable loss. Four were under body overlap on reversed seed 9853000, where the losing teammate was actually closer than the credited winner. On 2201 home-8 saw away-2 at 0.68 m and home support 1.04 m from the ball on tick 486 but requested cover only 11 ticks later. A single nearby frame alone is ambiguous.",
+    "decision": "Challenge the round 5 proposal against sustained, privately identifiable opponent control.",
+    "nextChange": "Test early release from attacking support when the same observed opponent moves with the ball for successive decisions and has room relative to our challenger. Check that a level contest still preserves the run."
+  },
+  {
+    "timeUTC": "2026-12-22 05:39:05 UTC",
+    "round": 10,
+    "status": "incomplete",
+    "hypothesis": "Repeated private sightings of a rival moving with the ball can resolve ambiguous turnovers sooner.",
+    "singleChange": "Release attacking support after sustained evidence from the same closer rival.",
+    "source": "round-10.patch",
+    "command": "See round-10.json and round-10-audit.json. The user stopped computation before the remaining comparisons.",
+    "outcome": {
+      "dev": {
+        "openings": 8,
+        "supportTicks": 48697,
+        "starts": 879,
+        "cancelled": 85,
+        "rate": 0.0967,
+        "arrived": 308,
+        "changedJob": 109,
+        "projectedM": 4.35997,
+        "beforeCancelM": 2.60833,
+        "losses": 26,
+        "recoveries": 106,
+        "defendS": 0.21934,
+        "censoredDefend": 2,
+        "dropS": 1.23019,
+        "censoredDrop": 37,
+        "receiveContacts": 69
+      },
+      "audit72": {
+        "held": 7545,
+        "oldBall": 0,
+        "clearSlowLoss": 0,
+        "crowded": 0,
+        "obstructed": 0,
+        "nearbyBall": 109,
+        "supportTicks": 94410,
+        "supportSpeedSum": 273063.5590792037,
+        "eligible": 184,
+        "sharp": 73,
+        "broad": 1770,
+        "reverse": 229,
+        "supportOnly": 55,
+        "supportSharp": 17,
+        "receptions": 89,
+        "closed": 19,
+        "meanSupportSpeed": 2.892316058459948
+      }
+    },
+    "feedback": "The average request for defence came sooner but sharp turns reached 73/184 versus 69/212 in stock. No paired or visible-loss result saved.",
+    "decision": "Do not integrate. Round 5 remains the best documented experiment.",
+    "nextChange": "None. Computation stopped by request before validation."
+  }
+]

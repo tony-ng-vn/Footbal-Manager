@@ -1,0 +1,20 @@
+{
+  "round": 3,
+  "hypothesis": "One oblique camera near the toe can hold the whole wrong-foot sequence and show the gap.",
+  "change": "Test the narrower 52 cm width after the right plant passed. Keep independent full, foot and miss cameras.",
+  "command": "checks/angles.log and angles1.json with rounds/lens-narrow.mjs",
+  "inputs": "Right at 120 Hz plus 3 fractional events, both poses, full body and boot surfaces",
+  "outcome": {
+    "bodyCrops": 0,
+    "wideCrops": 0,
+    "pixelsMinBody": 41.99,
+    "pixelsMinWide": 10.828,
+    "visibleAtEvents": 21,
+    "wrongGapPx": 6.299,
+    "wrongStartMarginPx": -25.756,
+    "ballMinPx": -15.815
+  },
+  "feedback": "The visible 10.458 mm separation at the wrong-foot impulse survives, but the entering shoe clips at step 108. The ball also clips. A departing ball can leave the player-following views.",
+  "decision": "Reject the first tight lens. Preserve the foot, timeline and ball. Widen only this field of view.",
+  "next": "Measure the entire 108..115 window at width 62 cm and freeze angles before the mirror test."
+}

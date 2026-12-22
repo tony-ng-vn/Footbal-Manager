@@ -1,0 +1,190 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "A focused production build of the approved development entry might already travel on its own.",
+    "change": "Point the installed Vite at just player.html, disable public copying and inspect its in-memory output without a browser.",
+    "command": "bash \"$W/run.sh\" trial bash -ceu 'node \"$W/trial.mjs\" > \"$W/trial.json\"'",
+    "inputs": "Reviewed base fa0d8af952a83b95c6d4e3617247448be6d6aa90 plus verified original 11-file patch. Node 24.13.0. All seven original tests and scoped types passed.",
+    "measured": {
+      "outputs": 3,
+      "externalLinks": 2,
+      "motionPaths": 1,
+      "motionBytes": 138884,
+      "cpuSeconds": 0.2568,
+      "exit": 1
+    },
+    "feedback": "The development bundle includes the actual eleven match, skinned rig, timeline and stage. A standalone copy would still miss both emitted assets and the root-relative motion fetch.",
+    "decision": "Reject a raw HTML copy. Keep the match, parser and renderer unchanged.",
+    "next": "Inline the emitted module and stylesheet plus the exact referenced motion bytes. Compare replay digests and seek behavior with the unmodified source."
+  },
+  {
+    "round": 2,
+    "hypothesis": "The approved loader and match can run directly from the exact embedded module with the original motion bytes.",
+    "change": "Build a single ESM library with installed Vite, inline the exact referenced motion data, styles and script and use a shared DOM-free replay entry. Label the export and set the initial seed as configuration.",
+    "command": "node research/phase1/watch/pack.mjs 'trial 2.html' 'Baseline fa0d8af' 2201 then node research/phase1/watch/verify.mjs 'trial 2.html' seed=2201 seed=83167. See parity2.json and original-projection.json.",
+    "inputs": "Original opening digests from projection.mjs before edits, 400 frames and 22 players per seed, 20 fps at quarter rate and every recording contact forward and backward.",
+    "measured": {
+      "htmlBytes": 969976,
+      "matchingRecordedOpenings": 2,
+      "matchingPoses": 3330,
+      "contacts": 68,
+      "motionBytes": 138884,
+      "failures": [
+        "Vite library mode returns an array of outputs.",
+        "Rolldown omitted optional referencedFiles. Both assumptions were corrected before comparing."
+      ],
+      "preBrowserOnly": true
+    },
+    "feedback": "The original 2201 and 83167 raw replay and ordered event hashes match. Exact movement data is embedded, but the camera projection still separates the two players at loss control by only 8 px horizontally at 820 x 400. At 83167 tick 221 the request has no contact but tick 222 does.",
+    "decision": "Keep the portable mechanism. Do not infer actor separation from a matching timeline or call an entire sequence a miss.",
+    "next": "Measure and improve the view at both contacts, user frame controls and the sampled control using a presentation-only camera test."
+  },
+  {
+    "round": 3,
+    "hypothesis": "Choosing one angle across the closest point of a continuing duel can uncover the ball without changing the input, play or time.",
+    "change": "Use the closer line between players at the receiving decision, next contested contact or ensuing control for the existing smoothed camera. Keep the ball near side at reception.",
+    "command": "node --test --test-concurrency=1 --test-name-pattern='line of play turns|closing player' research/phase1/integration/lab.test.ts and node \"$W/projection.mjs\". Compare red3.log, green3.log, original-projection.json and projection3.json.",
+    "inputs": "Seed 2201. Away 6 sequence and Away 9 from 161 through 222 at 820 by 400 and 362 by 252. Second narrow reception test on 83167.",
+    "measured": {
+      "redTests": 1,
+      "passingAfter": 2,
+      "controlHorizontalPixels": [
+        8,
+        39
+      ],
+      "challengeHorizontalPixels": [
+        32,
+        58
+      ],
+      "lossTicksInViewDesktop": [
+        61,
+        62
+      ],
+      "lossTicksInViewPhone": [
+        61,
+        60
+      ],
+      "phoneControlPixels": [
+        5,
+        25
+      ],
+      "actorInView": 62,
+      "originalDigestsUnchanged": 2
+    },
+    "feedback": "The previous view overlapped at 10.9 s. The new angle separates the player and rival at the three landmarks. One additional early frame has the ball outside the narrow viewport, with the player on screen. Perspective checks do not measure occlusion by actual limbs.",
+    "decision": "Keep the fixed angle. Leave the ball camera available and check the final picture on hardware if admitted.",
+    "next": "Address the misleading next-contact readout inside a 50 ms interval, the miss and the visibility of labels before the hardware check."
+  },
+  {
+    "round": 4,
+    "hypothesis": "A contact-free interval should be inspectable without declaring the following wind-down a miss or skipping a contact later in the active decision.",
+    "change": "Select complete positive swing request runs with sampled motion but no impulse. Keep the next tick, upcoming event and latest recorded event distinct. Give the clock, label and ball state space, and add a close-up camera.",
+    "command": "node --test --test-concurrency=1 --test-name-pattern='contactless swing' research/phase1/integration/lab.test.ts then scoped tsc. See red4.log, green4.log and types4.log.",
+    "inputs": "83167 Away 8 carry and Away 6 strike followed by Home 10 in the same tick. Whole positive swing requests on 2201 and 83167.",
+    "measured": {
+      "firstFail": "Missing selector for the contact-free interval",
+      "passed": 1,
+      "missRequestMps": 2.7,
+      "missTicks": [
+        214,
+        221
+      ],
+      "firstLaterTouchTick": 222,
+      "sameDecisionStrikeTick": 155,
+      "typeExitCode": 0
+    },
+    "feedback": "The 8 requested ticks with no contact have a real touch one tick later. No_contact is accurate over the displayed interval only. A prior next-event shortcut skipped the next strike before its time. The exact source and both event orders are tested. Layout has not yet run on hardware.",
+    "decision": "Keep the interval-specific label and stable clock-based event lookup. Freeze for reverse ends and the 2202 recovery.",
+    "next": "Compare the final packaged module against original digests, reversal, recovery, and an intentionally changed saved row. Preflight hardware separately."
+  },
+  {
+    "round": 5,
+    "hypothesis": "The frozen package should reproduce the engine and timeline even when possession returns to the original receiver or the sides reverse.",
+    "change": "Challenge the exact inline ES module with another historical opening, reversed ends, every recorded contact and a one-centimetre negative control in an exported trace.",
+    "command": "node research/phase1/watch/verify.mjs 'Player Lab.html' and node \"$P/verify.mjs\". Compare events.json byte-for-byte to the approved verification.json.",
+    "inputs": "Node v24.13.0 with 2201, 83167, 2202 and reversed 2201. Historical development only. A separate independent reference covers the three original seeds.",
+    "measured": {
+      "bytes": 972565,
+      "recordingsEqual": 4,
+      "matchedPoses": 6612,
+      "contacts": 112,
+      "matchingFifteenSecondHashes": 3,
+      "independentSeeks": 174,
+      "maxHorizontalErrorM": 0,
+      "maxTimeErrorS": 3.552713678800501e-15,
+      "changedRow": [
+        122
+      ],
+      "controlAfterRivalTouch": true,
+      "reversedContacts": 25
+    },
+    "feedback": "The independent receipt is identical. Home 10 on 2202 retained a later control event despite Away 8 touching 0.145 s later. Reversal changed the events as expected, and source and bundle still matched. Node does not exercise the browser, WebGL or file URL.",
+    "decision": "Keep the frozen artifact unless a visual or browser check exposes a real defect.",
+    "next": "Use one guarded private hardware browser for the actual single file. Save exact stills before any optional VideoToolbox recording."
+  },
+  {
+    "round": 6,
+    "hypothesis": "The packaged file loads the existing skinned players with no server and can show the real sequence at two viewing rates without re-simulating in the capture driver.",
+    "change": "Exercise the same file with network disabled in one private hardware-only Chrome context. Select existing controls and drive the presentation clock through a single VideoToolbox pipe. Check the displayed clock, player and scene ball against the source on every movie frame.",
+    "command": "GAME_CHROMIUM=<installed Chrome> LAB_PREVIEW=\"$W/baseline\" LAB_VIDEO=\"$W/Player Lab - Baseline.mp4\" LAB_CPU_SECONDS=40 bash \"$W/run.sh\" browser6 node research/phase1/watch/smoke.mjs \"$W/Player Lab.html\". See browser6.json and browser6.log.",
+    "inputs": "Seed 2201 from opening the baseline file with no query. Scale 1, 1200 by 750, phone layout 390 by 844, 20 fps. Preflight from host.log, Apple M4 Pro, Metal verified at the process and actual WebGL 2 context before drawing.",
+    "measured": {
+      "wallSeconds": 17.579,
+      "cpuSeconds": 10.4199,
+      "peakSampledRssMiB": 1176,
+      "peakLoad": 2.7974,
+      "readyMs": 2248,
+      "players": 22,
+      "balls": 1,
+      "browserTraceTicksEqual": 400,
+      "phoneHorizontalOverflowPx": 0,
+      "pageErrors": 0,
+      "normalSecondsIn166ms": 0.1666,
+      "quarterSecondsIn166ms": 0.0417,
+      "realTimeFrames": 165,
+      "slowFrames": 80,
+      "encodedFrames": 245,
+      "durationS": 12.25,
+      "maxBallPositionErrorM": 6.938893903907228e-18,
+      "encoder": "h264_videotoolbox",
+      "allowSoftware": false
+    },
+    "feedback": "The actual support, touch, strike, later touch, opponent strike and control are visible. Away 11 has no contact on the selected swing in the browser. The control still now shows the ball and both players. Full inspector on narrow screens still requires scrolling. The wrapper, browser checks and recording exited 0. A zsh read-only variable assignment failed after completion when attempting to display the receipt. The saved receipt and file were read separately without rerunning.",
+    "decision": "Keep the single baseline clip and offline file. Do not spend a second browser run without a concrete defect.",
+    "next": "Check the encoded stream, original rotation, source export and reproducibility. Report the difference between this baseline inspection and a future candidate."
+  },
+  {
+    "round": 7,
+    "hypothesis": "A valid movie and source export should survive independent decoding, clean application and exact regeneration.",
+    "change": "Require the hardware video decoder, compare the saved Chrome scene with the prior route, exercise the full scoped tests, verify a temporary baseline index and rebuild from patch additions without another checkout.",
+    "command": "bash \"$W/audit-movie.sh\", node --test --test-concurrency=1 research/phase1/integration/lab.test.ts, scoped tsc, bash \"$W/export.sh\" check and python3 \"$W/audit.py\" through run.sh as described in HANDOFF.md.",
+    "inputs": "Finished 1200 x 750 MP4, pre-existing round8.json, old and new recorded event data, approved patch, 17 proposed source additions and the actual base.",
+    "measured": {
+      "decodedHardwareFrames": 245,
+      "checkedPresentationTimes": 245,
+      "dropped": 0,
+      "visualSamples": [
+        16,
+        61,
+        111,
+        197,
+        219
+      ],
+      "nonMediaMarkers": 4,
+      "oldAndNewTouchXYAndQuaternionEqual": true,
+      "testsPassed": 9,
+      "typeExit": 0,
+      "sourceFiles": 17,
+      "trackedChanges": 0,
+      "patchBytes": 100386,
+      "rebuiltHtmlByteDifferences": 0,
+      "sourceMismatches": 0,
+      "forwardCheck": true,
+      "reverseCheck": true,
+      "patchRegeneratedIdentical": true
+    },
+    "feedback": "The first compiler invocation needed the installed SDK explicitly. The first decoder probe incorrectly treated an AVAssetReader zero-sample marker as an H.264 packet. It now counts only empty markers separately and requires all 245 media samples and their correct timestamps. Five actual encoded frames showed the labelled run, receptions, strike aftermath and control. The earlier scene and new touch position and quaternion match. A brief early off-screen ball remains in player-follow framing.",
+    "decision": "Deliver this local development baseline and one film. No gameplay claim, additional browser attempt, acceptance run, commit or release.",
+    "next": "Use the same package and paired player trace checks on the reviewed combined candidate. Re-identify its events and keep changed and missing contacts visible."
+  }
+]

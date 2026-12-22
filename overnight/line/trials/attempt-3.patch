@@ -1,0 +1,56 @@
+diff --git a/src/eleven/decisions.ts b/src/eleven/decisions.ts
+index bc83d00..d1c7326 100644
+--- a/src/eleven/decisions.ts
++++ b/src/eleven/decisions.ts
+@@ -434,6 +434,7 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+   // Anchor the block around play, with less displacement for the last line.
+   const slide = back ? .54 : .7
+   let x = anchor(0) * half + (kickoff ? 0 : slide * forward + plan.line)
++  let adjustment = 0
+   let y = anchor(1) * side * (kickoff ? 1 : plan.width)
+   if (!kickoff) y += (1 - weight) * .36 * (ball.y * sign - y)
+   // A positional instruction defines an area. Aim at the near edge, not
+@@ -449,7 +450,8 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     phase.release += ((safe ? 1 : 0) - phase.release) / (.5 * TICK_HZ)
+     const backs = plan.roles.filter(r => r.duty === 'back')
+     const base = backs.length ? backs.reduce((sum, r) => sum + r.attack[0], 0) / backs.length : role.defend[0]
+-    x += (1 - phase.release) * weight * half * (base - role.attack[0])
++    adjustment = (1 - phase.release) * weight * half * (base - role.attack[0])
++    x += adjustment
+     y += (1 - phase.release) * weight * (lane - y)
+     if (attacking) reason = phase.release > .5
+       ? 'Step alongside the pivot with cover behind the lane.'
+@@ -464,7 +466,8 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     if (role.duty === 'wing' || role.duty === 'overlap') reason = 'Keep the outside lane available for a switch.'
+     if (role.duty === 'nine' || role.duty === 'inside') reason = 'Occupy the last line and threaten space beyond it.'
+     if (role.duty === 'pivot' || role.duty === 'eight' || role.duty === 'false-nine') {
+-      x -= plan.support
++      adjustment = -plan.support
++      x += adjustment
+       y += .22 * (ball.y * sign - y)
+       reason = role.duty === 'false-nine' ? 'Drop into the space between lines.' : 'Show between opponents for a short exit.'
+     }
+@@ -476,13 +479,21 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     // the formation into it. Clamping everyone separately puts a deeper
+     // outlet level with the last runner. Keep the coach's drop in metres.
+     const depth = anchor(0)
++    const limit = (line ?? half) - 1
++    let beyond: boolean | undefined
+     if (depth > 0) {
+-      const room = Math.max(0, (line ?? half) - 1 - slide * forward - plan.line)
++      const room = Math.max(0, limit - slide * forward - plan.line)
+       let front = depth
+       for (const slot of plan.roles) front = Math.max(front, anchor(0, slot))
+       x -= depth * Math.max(0, half - room / front)
++      // A compressed front slot has zero space left. Compare the duty's
++      // adjustment directly, without reconstructing that equality from x.
++      if (line !== undefined && room > 0 && room < front * half) {
++        beyond = adjustment > (front - depth) / front * room
++        x = Math.min(x, limit)
++      }
+     }
+-    if (line !== undefined && x > line - 1) {
++    if (line !== undefined && (beyond ?? x > limit)) {
+       x = line - 1
+       tolerance = .6
+       reason = 'Check my run against the defenders I can see before the pass.'

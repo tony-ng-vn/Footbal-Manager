@@ -1,0 +1,156 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "The old estimate gives a finite time even beyond the actual dry stop.",
+    "change": "Measure the unchanged baseline on the match path.",
+    "source": "research/phase1/reach/deliveries.ts audit and develop, tests/pass-reach.test.ts",
+    "inputs": "11 m/s at 1 to 40 m and 9863000-9863119 at paired headings, standard impact then dry match advance.",
+    "outcome": "37.68626314856792 m stop, 5.911344853493613 s prediction for 40 m. All 3010 unreachable marks called reachable. 3432/5630 reachable within 0.25 s. Four red tests.",
+    "feedback": "Shorter distances can be accurate. Error grows approaching rest.",
+    "decision": "Baseline mismatch reproduced.",
+    "next": "Test a sampled shared-physics response."
+  },
+  {
+    "round": 1,
+    "hypothesis": "Nearest 0.1 m/s measured dry track and binary search could estimate the crossing without simulating each query.",
+    "change": "Replace the research probe estimator only with a nearest-speed track sampled at DT.",
+    "source": "rounds/1.ts, trial 1, rounds/1.json",
+    "inputs": "9863000-9863119, same 8640 marks as baseline.",
+    "outcome": "4860/5630 reachable within 0.25 s (86.32%). 304 false positives, 430 false negatives, 340 other timing misses. 4406 rescues and 272 losses versus baseline. Largest false positive exceeded stop by 0.113 m. Worst timing error 0.642 s.",
+    "feedback": "Nearest-speed rounding fails off grid. All 304 false positives were off grid.",
+    "decision": "Reject. Research only. Stopped at user request due to Mac instability.",
+    "next": "Rounds 2-4, validation, final and match transfer not run. No retry while stopped."
+  },
+  {
+    "round": 2,
+    "hypothesis": "Interpolate neighbouring 0.1 m/s physical tracks at the same tick to avoid snapping to a stronger or weaker swing.",
+    "change": "Linear interpolation of distance before binary search. Keep the dry tracks and DT.",
+    "source": "trial 2, rounds/2.ts and rounds/2-develop.json",
+    "inputs": "9863000-9863119, matched 8640 marks including all 304 previous false positives.",
+    "outcome": "Fixed 230 of 304 and introduced 62 new false positives, leaving 136/3010. 5526/5630 (98.15%) within 0.25 s, 104 false negatives, 0 timing misses among classified reachable. 898 gains and 64 losses versus round 1. Furthest overreach 0.0005 m, max conditional error 0.04167 s.",
+    "feedback": "Launch interpolation has good timing but the interpolated endpoint itself can be too far. Slight convexity matters at rest.",
+    "decision": "Reject round 2. Keep physical lookup, fix endpoint calibration.",
+    "next": "Use curvature from an adjacent measured stop to correct the endpoint. Keep crossing lookup unchanged on the same trajectories."
+  },
+  {
+    "round": 3,
+    "hypothesis": "Correct the curvature of range versus speed using one more dry stop.",
+    "change": "Use a quadratic endpoint from three neighbouring measurements. Keep the same interpolated trajectory lookup.",
+    "source": "trial 3 and stock/research/phase1/reach/boundary.ts, rounds/3-develop.json and rounds/3-boundary.jsonl",
+    "inputs": "Same 8640 development marks plus a separate diagnostic at 1 and 10 micrometres each side of the measured endpoints on those same swings and angles, including prepared fractional starts.",
+    "outcome": "Fixed all 304 previous false positives, 0 new on the original grid, 5446/5630 within tolerance, 184 false negatives. Versus nearest, 902 gains and 12 losses. Versus round 2, 136 false positives removed and 80 more negatives missed. But 22/240 direct and 56/240 fractional starts overpromised at 1 micrometre past the stop. Largest positive endpoint error was 0.00003201 m.",
+    "feedback": "Curvature removes systematic rounding error but substep phase and interpolation still affect the last fraction of a millimetre.",
+    "decision": "Reject unguarded round 3. The main grid alone missed false promises.",
+    "next": "Make the end conservative by a fixed sub-millimetre uncertainty allowance, counting rejections against reach. Verify the 304 negatives and microscopic challenge again."
+  },
+  {
+    "round": 4,
+    "hypothesis": "A conservative numerical end margin can absorb uncertainty at the slide to roll transition and fractional impact.",
+    "change": "Reserve 0.2 mm at the interpolated stop, more than twice the largest absolute discrepancy in the 480 development launches.",
+    "source": "trial 4, rounds/4.ts, rounds/4-develop.json, rounds/4-boundary.jsonl",
+    "inputs": "Exactly the round 3 grid and microscopic side diagnostic.",
+    "outcome": "Fixed all 304 previous false positives, no new ones. 5130/5630 reachable hits (91.12%), 500 false negatives all within 0.115 mm, no timing misses on accepted marks. 752 gains and 178 losses vs nearest. All 960 extra probes at +1 and +10 micrometres correctly rejected, all 960 at -1 and -10 micrometres also rejected.",
+    "feedback": "This prevents false promises at the price of rejecting even tiny legitimate margins. Ringfence the uncertain band in reporting.",
+    "decision": "Provisional pass on the main development grid. Preserve the explicit false negatives.",
+    "next": "Challenge timing and meeting semantics with receiver and coach controls before freezing. Investigate a tighter conservative estimate if it can help without extra simulation per query."
+  },
+  {
+    "round": 5,
+    "hypothesis": "The fixed margin discards too many short, weak passes. Reserve proportional measurement uncertainty instead.",
+    "change": "Replace 0.2 mm fixed margin with 5 parts per million of range with a 1 m floor. This is an empirical numerical allowance, about four times the worst positive fractional bias on the 720 development launches across six phases (rounds/4-resolution.txt).",
+    "source": "trial 5, rounds/5.ts, rounds/5-develop.json, rounds/5-boundary.jsonl",
+    "inputs": "Same 8640 marks plus 480 endpoint challenges at +/-1 and +/-10 micrometres.",
+    "outcome": "Fixed all 304, no new false positives, 5264/5630 hits (93.50%), 366 false negatives within 0.05 mm and no timing misses among accepted marks. Weak swing hits 2040/2150 vs 1910 before. 794 gains, 86 losses vs nearest. None of 960 microscopic negatives were accepted. 884/960 microscopic positives were also rejected.",
+    "feedback": "Keeping a small uncertainty band counts as honest losses. The shorter passes recover 130 hits. This is not a proof of numerical bounds.",
+    "decision": "Select proportional allowance for implementation and development caller checks.",
+    "next": "Check early meetings, defender projection, live value arguments and coach feasibility. Freeze before held-out controls and cost."
+  },
+  {
+    "round": 6,
+    "hypothesis": "A missing direct time can exclude invalid scoring and coach threats while keeping a realistic earlier meeting.",
+    "change": "Apply the selected estimator with explicit absence and cap the searchable lane, including its end and actual interception distances. Skip rejected routes at the three caller sites.",
+    "source": "src/small-match/perception/reach.ts and focused caller guards. See frozen.sha256, focused-2.log, guards.log, transfer.log, types-2.log, develop.json and stress.json.",
+    "inputs": "Four originally red examples plus invalid and diagonal controls, existing focused tests, repeated development grid and 9863120-9863199 with actual fractional solver starts.",
+    "outcome": "All six reach tests passed, including a 40 m earlier meeting, 70 m late meeting, 90 m rejection, closing versus receding diagonal runners, opposite-direction coach and defender checks. 82 other unique focused tests passed. The actual implementation matched the trial grid. Stress had 0/4016 false positives and 7006/7504 hits with 498 false negatives. 6702 gains and 136 losses vs old. Maximum accepted time error 0.01739 s.",
+    "feedback": "All 320 exact stops declined on the stress set. Zero losses farther than 0.05 mm from the stop.",
+    "decision": "Frozen for independent validation with conservative near-stop treatment.",
+    "next": "Run both physical paths and extra perturbed distances before final."
+  },
+  {
+    "round": 7,
+    "hypothesis": "The frozen guard should survive unseen angles, speeds, random lengths and substep launch phases.",
+    "change": "Change only the physical cases to the independent validation set. Include the two extra predeclared panels.",
+    "source": "node research/phase1/reach/deliveries.ts validate, validate.json",
+    "inputs": "9863200-9863439, 240 groups, 960 paths, 34560 primary and 13440 diagnostic marks.",
+    "outcome": "0/12084 false positives, 20994/22476 (93.41%) within 0.25 s. Impact 10500/11238 and sweep 10494/11238. 1482 primary false negatives. 19858 gains and 428 losses versus old. Random distances 9568/9568 reachable hits, all 960 one-micrometre-inside cases declined. Inclusive 30562/33004 (92.60%), 0/14996 false positives.",
+    "feedback": "Conditional error max 0.01850 s, near-stop uncertainty remains. Correction to round 6 totals: 21+39+23 = 83 other unique focused tests, plus six reach tests.",
+    "decision": "Validation clears the original and inclusive gates. No changes.",
+    "next": "Run preassigned final cases at the same hash."
+  },
+  {
+    "round": 8,
+    "hypothesis": "Final independent controls should keep zero false promises with at least 90% of measured positives timed correctly.",
+    "change": "Use the untouched final allocation, holding all code fixed.",
+    "source": "node research/phase1/reach/deliveries.ts final, final.json",
+    "inputs": "9863500-9863739, 240 groups, 960 paths, 34560 primary marks and 13440 diagnostic marks.",
+    "outcome": "0/12092 false positives, 21010/22468 within 0.25 s (93.51%). Impact 10504/11234 and sweep 10506/11234. Old 13792/22468 and 12092 false positives. 19742 gains and 432 losses vs old across the primary marks. 1458 false negatives within 0.05 mm, 960 at rest. Random distances 9688/9688, 0/1832 false positives, all 960 one-micrometre-inside distances rejected. Inclusive 30698/33116 hits, zero false positives in 14884.",
+    "feedback": "No conditional timing misses. Worst accepted error 0.02001 s. The near-stop negative cost is real.",
+    "decision": "Physical acceptance passed. Keep unchanged pending transfer and cost.",
+    "next": "Repeat the final grid independently and verify live motor evidence and matched prefixes."
+  },
+  {
+    "round": 9,
+    "hypothesis": "A live short delivery can be explained by an underprepared foot even when the square-strike forecast is accurate.",
+    "change": "Vary only when the same runner starts requesting the same 11 m/s pass.",
+    "source": "node research/phase1/reach/contact.ts, contact.json",
+    "inputs": "Single-runner match stream on the regulation pitch. Seed 9863199. Eight cue times 0-0.60 s. Same approach, ball, boot axis and target.",
+    "outcome": "First contact always 0.522636653 s. Five isolated strikes. Cue 0.25 s attained 11 m/s and stopped at 37.686238 m. Cue 0.35 s attained 7.5 and stopped at 20.940421 m, missing 30 m. Cues 0.4 and 0.45 produced 4.5 and 1.5. Final three started with passive contact and had 2, 6, 6 touches. No isolated stop inferred for those.",
+    "feedback": "At 20 m the late strike took 4.62736 s. The request gave 2.1333 s, achieved power gave 4.6333 s. Achieved power is a measurement, never an input to a prior choice.",
+    "decision": "Keep strike mechanics separate. Controlled timing can explain a shortfall without changing ball dynamics.",
+    "next": "Check real short prefixes and report differences, without claiming possession improvements."
+  },
+  {
+    "round": 10,
+    "hypothesis": "The reach change should retain replay determinism at affordable query and match cost.",
+    "change": "Compare the actual patched match to stock on identical fixtures and repeat through the existing motor observer.",
+    "source": "cost.json, base-{develop,validate,final}.json and candidate-{develop,validate,final}.json. See cpu.tsv for commands.",
+    "inputs": "Two development anchors and eight held-out 15 s prefixes. One normal and one instrumented stream per version. Seven matched cost batches.",
+    "outcome": "All 10 initial hashes identical between versions. All 3010 frames per version matched their own observer replay. All 50 candidate held-out strikes and 53 stock strikes linked to actual motor strokes. Validation first teammate contacts fell 12 to 10 and final rose 13 to 14. 3/32 candidate held-out pass strikes below request. Warm query median 46.60 ns vs 10.10 ns, 12.71 ms to fill 120 positive tracks. Two first-run held-out match panels took about 9.3% more CPU in total with the estimator.",
+    "feedback": "First-run matches include process warmup and different subsequent football paths. Need comparable serial timing before assessing material overhead.",
+    "decision": "No claim of tactical improvement. Verify costs again separately.",
+    "next": "Compare repeated fixed 15 s games with alternated order and identical subsequent hashes. Keep the estimator and controls frozen."
+  },
+  {
+    "round": 11,
+    "hypothesis": "Extra CPU use persists under a warm comparison, with different paths contributing to noise.",
+    "change": "Alternate version order after warming both versions. Time only match generation over four repeats of each identical independent fixture.",
+    "source": "timing.mjs validate and final, warm-validate.json, warm-final.json, recording.log",
+    "inputs": "32 matched pairs of 15 s, plus four warmups per group. Recheck final frame, event and change hashes against each version's instrumented run.",
+    "outcome": "Validation 1476.020 to 1572.256 ms aggregate CPU (+6.52%). Final 2003.098 to 2081.399 (+3.91%). Combined 3479.118 to 3653.655 (+5.02%, 0.0182 ms per 20 Hz tick). Every repeated hash matched. Eight recording tests passed.",
+    "feedback": "Warm median pair ratios were 0.997 and 1.092. Different play and machine load affect timing. This is a small absolute cost on the tested Mac, not a throughput guarantee.",
+    "decision": "Accept the measured absolute overhead for review, explicitly flag for integration benchmarking.",
+    "next": "Falsify at the middle of every speed interval and independently check earlier meetings on diagonal lanes."
+  },
+  {
+    "round": 12,
+    "hypothesis": "Half-grid swings and long diagonal passes could expose optimism or missed early meetings.",
+    "change": "Apply the frozen estimate to every midpoint from 0.05 to 11.95 m/s over five launch phases, then test long lanes across headings and runner velocities.",
+    "source": "challenge.mjs and challenge.json. Extra diagnostics separate from the preregistered sets.",
+    "inputs": "600 launches and 180 lanes (2 directions, 3 angles, 10 lengths, 3 runner speeds).",
+    "outcome": "0/600 promises 1 micrometre after rest. All 600 half-millimetre-inside marks timed within 0.01875 s, all 600 exact stops and 600 one-micrometre-inside marks rejected. In this deliberately endpoint-heavy panel only 600/1800 positives were accepted. 126 earlier meetings physically timed and marker challenged, 54 declined, no contradictions with runner arrival plus 0.2 s at rest.",
+    "feedback": "The conservative interval is intentionally unresolved. Repeated checks are not independent games. Runner feasibility uses the existing arrival bound, not controlled receipt.",
+    "decision": "Keep frozen version for dry range review, with explicit uncertainty and no broader gameplay claim.",
+    "next": "Check clean patch, report conflicts with player.ts and retain initial evidence."
+  },
+  {
+    "round": 13,
+    "hypothesis": "The complete candidate can be applied to the original base and independently reproduced without prior working edits.",
+    "change": "Apply the full binary-safe source patch to a fresh local export of fa0d8af, verify each file and reproduce tests and the final grid.",
+    "source": "patch-check.sh, patch-check.log, from-patch.log, from-patch-final.json, verified.json and HANDOFF.md",
+    "inputs": "10 intended source, study, documentation and test files. Original final seeds as a reproducibility check only.",
+    "outcome": "The full patch applied cleanly and both individual parts reverse-check. All input hashes matched. Six tests passed from the clean applied source and final output was identical across three captures. 104 distinct focused stock plus new tests passed in the assigned checkout. No prior evidence changed.",
+    "feedback": "Both patch surfaces are required. Only the chooseKick guard touches player.ts. No full suite, integration or browser check in this low-load study.",
+    "decision": "Keep the dry stationary estimate for review. Unpublished. Near-stop declines, execution losses and extra CPU remain explicit.",
+    "next": "Recheck against combined turf, receiver and decision changes on fresh acceptance inputs if any mechanism changes."
+  }
+]

@@ -1,0 +1,154 @@
+diff --git a/src/small-match/rules/contact.ts b/src/small-match/rules/contact.ts
+index 4de5275..1723309 100644
+--- a/src/small-match/rules/contact.ts
++++ b/src/small-match/rules/contact.ts
+@@ -3,7 +3,7 @@ import { advance } from '../turf.ts'
+ import { magnitude } from '../../physics/shot.ts'
+ import { impact } from '../../physics/strike.ts'
+ import { DT, RADIUS, type Ball, type Environment } from '../../physics/types.ts'
+-import { contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
++import { bootRadius, contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
+ import { bootHeight, give, recoil, separated, type Ankles } from '../ankle.ts'
+ import { coupled, passive, type Constraint } from './compression.ts'
+ import { frameImpact, supportFaces, type FrameHit } from './frame.ts'
+@@ -56,10 +56,10 @@ export function goalThreat(incident: Ball, defending: Direction, pitch: Pitch, f
+   return false
+ }
+ 
+-// Relative disc sweep as in the possession drill. A boot already in range can
+-// start a swing from rest. The impulse still requires positive closing speed.
+-function approach(x: number, y: number, dx: number, dy: number) {
+-  const c = x*x + y*y - contactDistance*contactDistance
++// Relative disc sweep. It gives the exact first contact for a stationary
++// ball and a cheap rejection test for a path bent by flight or turf.
++function approach(x: number, y: number, dx: number, dy: number, radius: number) {
++  const c = x*x + y*y - radius*radius
+   if (c <= 0) return 0
+   const b = x*dx + y*dy
+   if (b >= 0) return Infinity
+@@ -67,6 +67,60 @@ function approach(x: number, y: number, dx: number, dy: number) {
+   return disc < 0 ? Infinity : c / (Math.sqrt(disc) - b)
+ }
+ 
++// Keep the inside end of the bracket, finer than the simultaneous contact
++// tolerance. Sample from the original state so the trial steps add no drag.
++function crossing(lo: number, inside: (u: number) => boolean) {
++  let hi = 1
++  for (let i = 0; i < 34; i++) {
++    const mid = (lo + hi) / 2
++    if (inside(mid)) hi = mid
++    else lo = mid
++  }
++  return hi
++}
++
++// The top can support the centre only over the boot itself. An overhanging
++// glancing ball still needs a closing side contact in the effective disc.
++function bootNormal(x: number, y: number, z: number, tolerance: number) {
++  const distance = Math.hypot(x, y)
++  if (z > bootHeight || distance > contactDistance + tolerance) return
++  if (distance <= bootRadius && z + RADIUS > bootHeight) return { x: 0, y: 0, z: 1 }
++  if (distance) return { x: x / distance, y: y / distance, z: 0 }
++}
++
++function meeting(ball: Ball, free: Ball, boot: Boot, dx: number, dy: number, elapsed: number, bend: number) {
++  const remaining = 1 - elapsed
++  const a = ball.position, b = free.position
++  const x = a.x - boot.x - elapsed * dx, y = a.y - boot.y - elapsed * dy
++  // Only cull distant feet with the padded chord. A real touch always
++  // needs the unpadded disc and the actual height at the same instant.
++  let u = approach(x, y, b.x - a.x - remaining * dx, b.y - a.y - remaining * dy, contactDistance + bend)
++  if (u > 1) return
++  const r2 = contactDistance * contactDistance
++  if (bend && x*x + y*y > r2) {
++    // If both ends are clear, bracket up to closest approach. A short
++    // overlap can occur entirely between two clear endpoints.
++    const passes = (b.x - boot.x - dx)**2 + (b.y - boot.y - dy)**2 > r2
++    u = crossing(0, mid => {
++      const { position: p, velocity: v } = travel(ball, mid * remaining * DT)
++      const t = elapsed + mid * remaining
++      const rx = p.x - boot.x - t * dx, ry = p.y - boot.y - t * dy
++      return rx*rx + ry*ry <= r2 || (passes && rx*(v.x - dx/DT) + ry*(v.y - dy/DT) >= 0)
++    })
++  }
++  let at = travel(ball, u * remaining * DT)
++  if (at.position.z > bootHeight) {
++    if (b.z > bootHeight) return
++    // A glancing ball can enter the disc before descending to boot height.
++    u = crossing(u, mid => travel(ball, mid * remaining * DT).position.z <= bootHeight)
++    at = travel(ball, u * remaining * DT)
++  }
++  const t = elapsed + u * remaining
++  const nx = at.position.x - boot.x - t * dx, ny = at.position.y - boot.y - t * dy
++  const normal = bootNormal(nx, ny, at.position.z, 1e-12)
++  if (normal) return { u, at, normal }
++}
++
+ function inward(spot: Point, velocity: Point, field: Pitch) {
+   return (Math.abs(spot.x) < field.length / 2 || spot.x * velocity.x < 0) &&
+     (Math.abs(spot.y) < field.width / 2 || spot.y * velocity.y < 0)
+@@ -83,10 +137,8 @@ function supports(constraints: Constraint[], { position: p }: Ball, t: number, s
+     if (constraints.some(c => c.index === i)) continue
+     const dx = end[i].x - start[i].x, dy = end[i].y - start[i].y
+     const x = p.x - start[i].x - t * dx, y = p.y - start[i].y - t * dy
+-    const d = Math.hypot(x, y)
+-    if (d > contactDistance + (contacts.some(c => c.index === i) ? give : 1e-9) || d < 1e-10) continue
+-    constraints.push({ index: i, strike: false,
+-      foot: { x: dx / DT, y: dy / DT, z: 0 }, normal: { x: x / d, y: y / d, z: 0 } })
++    const normal = bootNormal(x, y, p.z, contacts.some(c => c.index === i) ? give : 1e-9)
++    if (normal) constraints.push({ index: i, strike: false, foot: { x: dx / DT, y: dy / DT, z: 0 }, normal })
+   }
+ }
+ 
+@@ -141,6 +193,8 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+     const line = exit?.fraction ?? Infinity
+     const obstacle = restart ? undefined : frameImpact(ball, free, remaining * DT, line, travel, field)
+     const limit = obstacle?.frame.fraction ?? line
++    const bend = remaining * DT * (Math.abs(free.velocity.x - ball.velocity.x) +
++      Math.abs(free.velocity.y - ball.velocity.y))
+     let first = limit
+     let hit: Hit | undefined
+     for (let i = 0; i < players.length; i++) {
+@@ -150,25 +204,26 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+       // same impulse twice at a single instant.
+       if (contacts.some(c => c.index === i && c.fraction >= elapsed - 1e-10)) continue
+       const dx = boot.x - start[i].x, dy = boot.y - start[i].y
+-      const x = a.x - start[i].x - elapsed * dx, y = a.y - start[i].y - elapsed * dy
+-      const u = approach(x, y, b.x - a.x - remaining * dx, b.y - a.y - remaining * dy)
+-      if (u > 1 || u >= limit || u > first + 1e-9) continue
+-      const at = travel(ball, u * remaining * DT)
+-      if (at.position.z > bootHeight) continue
+-      const t = elapsed + u * remaining
+-      const nx = at.position.x - start[i].x - t * dx, ny = at.position.y - start[i].y - t * dy
+-      const distance = Math.hypot(nx, ny)
+-      if (!distance) continue
+-      const normal = { x: nx / distance, y: ny / distance, z: 0 }
++      const contact = meeting(ball, free, start[i], dx, dy, elapsed, bend)
++      if (!contact || contact.u >= limit || contact.u > first + 1e-9) continue
++      const { u, at, normal } = contact
++      // Check the shortened path too. Deceleration can put the ball over
++      // the line or into the post ahead of the full chord's prediction.
++      if (exit && firstExit(a, at.position, last, field, home)) continue
++      if (obstacle && frameImpact(ball, at, u * remaining * DT, Infinity, travel, field)) continue
+       const fx = cos(p.facing), fy = sin(p.facing)
+-      // Use the achieved swing, including its wind-down. A glancing or unplanted
+-      // boot can still deflect a live ball at its actual translation speed.
+-      const strike = prepared(boot, command, p, spent.has(i)) &&
+-        normal.x * fx + normal.y * fy >= cos(.6)
+-      if (restart && !strike) continue
++      // Compare the two available normal speeds. A slow wind-up cannot
++      // take away a live touch or spend the swing on it. A prepared kick
++      // wins a tie within numerical error. Only a kick may release a restart.
++      const travelSpeed = (dx * normal.x + dy * normal.y) / DT
+       const swing = Math.min(12, boot.swing)
++      const face = normal.x * fx + normal.y * fy
++      const strike = prepared(boot, command, p, spent.has(i)) && face >= cos(.6) &&
++        (restart !== undefined || swing * face >= travelSpeed - 1e-9)
++      if (restart && !strike) continue
+       const foot = strike ? { x: swing * fx, y: swing * fy, z: 0 } : { x: dx / DT, y: dy / DT, z: 0 }
+-      if ((foot.x - at.velocity.x) * normal.x + (foot.y - at.velocity.y) * normal.y < 1e-6) continue
++      const closing = (foot.x - at.velocity.x) * normal.x + (foot.y - at.velocity.y) * normal.y - at.velocity.z * normal.z
++      if (closing < 1e-6) continue
+       const touched = strike ? impact(at, foot, normal) : impact(at, foot, normal, passive.rebound, passive.friction)
+       if (!touched || (restart && !inward(restart.spot, at.velocity, field))) continue
+       const constraint = { index: i, strike, foot, normal }

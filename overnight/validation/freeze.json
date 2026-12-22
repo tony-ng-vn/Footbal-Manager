@@ -1,0 +1,26 @@
+{
+  "at": "2026-12-22T05:33:25Z",
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "files": "freeze.sha256",
+  "scorer": "6d3ad9e96fb0747baccbd3383d72a6adfac8c5ca59fc161bc428a723e3ad0152",
+  "rules": "gate-plan.json",
+  "state": "Locked after eight attempts. Compare frozen results without editing scoring or runtime. Verification only after this point.",
+  "validation": {
+    "starts": [
+      9858100,
+      9858101,
+      9858102,
+      9858103
+    ],
+    "seconds": 60,
+    "opponents": [
+      "compact",
+      "advanced"
+    ],
+    "ends": [
+      "normal",
+      "reversed"
+    ]
+  },
+  "holdout": "Reserve 9841000..9841099 untouched for subsequent frozen integration. No final outcomes for tuning, no historical seed treated as unseen. First 12 are the proposed future audit sample, rest reserved. No writes to registration or shared caches."
+}

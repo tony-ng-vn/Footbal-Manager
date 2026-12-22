@@ -1,0 +1,27 @@
+{
+  "round": 9,
+  "hypothesis": "The actual Player Lab stage could show the wrong skeleton, omit the guide, or diverge from headless geometry after a reload.",
+  "change": "Observe the visible mesh in both scissored renders on one private offline Apple M4 Pro Metal context. Verify opaque pitch depth, shadows, markers, triangle distances, individual paths, screen sizes and actual film frames.",
+  "command": "checks/hardware1.log, hardware-1.json, stills/, Stance.html and Stance.mp4",
+  "inputs": "Frozen build d88793847aae46845dcbb1ca14abd9a61204dafb5a514bd7f1ed074b42ff4d13. One authorized browser. Hardware H.264 only.",
+  "outcome": {
+    "attempts": 1,
+    "seconds": 19.81906,
+    "peakRssMiB": 1182,
+    "worldPoints": 50750,
+    "poses": 725,
+    "cameraError": 0,
+    "ballErrorM": 0,
+    "skinErrorMm": 1.0260181809315384e-12,
+    "triangleChecks": 71,
+    "triangleErrorMm": 8.35e-14,
+    "filmViews": 660,
+    "guideChecks": 280,
+    "consoleErrors": 0,
+    "externalRequests": 0,
+    "stills": 9
+  },
+  "feedback": "Browser render calls match the two frozen poses on both sides. The detector confirms the visible 10.46 mm gap on the actual unplanned impulse. Direct reload restored the earlier mirrored instant. No layout overflow was recorded.",
+  "decision": "Keep the unchanged HTML and first movie. One private browser closed, no further attempt required.",
+  "next": "Decode every frame on hardware and examine the intended strikes, ball departure, opposite-toe hold, miss, readable labels and tick contrast."
+}

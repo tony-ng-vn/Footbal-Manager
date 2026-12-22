@@ -1,0 +1,14 @@
+diff --git a/src/small-match/rules/contact.ts b/src/small-match/rules/contact.ts
+index 4de5275..4a18722 100644
+--- a/src/small-match/rules/contact.ts
++++ b/src/small-match/rules/contact.ts
+@@ -166,8 +166,7 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+       const strike = prepared(boot, command, p, spent.has(i)) &&
+         normal.x * fx + normal.y * fy >= cos(.6)
+       if (restart && !strike) continue
+-      const swing = Math.min(12, boot.swing)
+-      const foot = strike ? { x: swing * fx, y: swing * fy, z: 0 } : { x: dx / DT, y: dy / DT, z: 0 }
++      const foot = { x: dx / DT, y: dy / DT, z: 0 }
+       if ((foot.x - at.velocity.x) * normal.x + (foot.y - at.velocity.y) * normal.y < 1e-6) continue
+       const touched = strike ? impact(at, foot, normal) : impact(at, foot, normal, passive.rebound, passive.friction)
+       if (!touched || (restart && !inward(restart.spot, at.velocity, field))) continue

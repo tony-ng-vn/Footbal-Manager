@@ -1,0 +1,658 @@
+{
+  "node": "v26.15.0",
+  "arch": "arm64",
+  "platform": "darwin",
+  "processor": "Apple M4 Pro",
+  "bake": {
+    "cpuMs": 7.949,
+    "elapsedMs": 6.695499999999981,
+    "sizes": [
+      {
+        "side": "Left",
+        "vertices": 962,
+        "faces": 1856,
+        "bytes": 26528
+      },
+      {
+        "side": "Right",
+        "vertices": 962,
+        "faces": 1856,
+        "bytes": 26528
+      }
+    ],
+    "packedBytes": 41920
+  },
+  "offline": {
+    "data": [
+      "hit",
+      "hit",
+      "hit",
+      "hit",
+      "hit",
+      "clear",
+      "hit",
+      "hit",
+      "hit",
+      "hit"
+    ],
+    "elapsedMs": 102.98766699999987,
+    "cpuMs": 103.043,
+    "inputs": [
+      "original-Right-reference",
+      "original-Right-otherLane",
+      "original-Right-inside",
+      "original-Right-far",
+      "original-Right-near",
+      "original-Right-wide",
+      "9868102-Right-stride",
+      "9868102-Right-active",
+      "9868503-Right-active",
+      "9868503-Right-opposite"
+    ]
+  },
+  "tables": {
+    "moving": {
+      "cases": [
+        "original-Right-reference",
+        "original-Right-otherLane",
+        "original-Right-inside",
+        "original-Right-far",
+        "original-Right-near"
+      ],
+      "old": {
+        "checksum": 497.73981406514014,
+        "playerSteps": 500,
+        "posed": 0,
+        "narrow": 0,
+        "tested": 0,
+        "repeat": 32,
+        "msPerPlayerSecond": 0.017985,
+        "playerStepUs": 0.149875,
+        "msPerCase": 0.0149875,
+        "samples": [
+          {
+            "cpuMs": 8.155,
+            "elapsedMs": 8.139542000000006,
+            "playerStepUs": 0.5096875,
+            "msPerPlayerSecond": 0.061162499999999995,
+            "msPerCase": 0.05096874999999999
+          },
+          {
+            "cpuMs": 2.398,
+            "elapsedMs": 2.395791999999915,
+            "playerStepUs": 0.149875,
+            "msPerPlayerSecond": 0.017985,
+            "msPerCase": 0.0149875
+          },
+          {
+            "cpuMs": 2.516,
+            "elapsedMs": 2.515374999999949,
+            "playerStepUs": 0.15725,
+            "msPerPlayerSecond": 0.018869999999999998,
+            "msPerCase": 0.015725
+          },
+          {
+            "cpuMs": 2.013,
+            "elapsedMs": 1.9678749999999354,
+            "playerStepUs": 0.1258125,
+            "msPerPlayerSecond": 0.015097499999999998,
+            "msPerCase": 0.012581249999999999
+          },
+          {
+            "cpuMs": 1.967,
+            "elapsedMs": 1.9644170000000258,
+            "playerStepUs": 0.1229375,
+            "msPerPlayerSecond": 0.0147525,
+            "msPerCase": 0.01229375
+          }
+        ]
+      },
+      "eighth": {
+        "checksum": 497.39307127486245,
+        "playerSteps": 500,
+        "posed": 211,
+        "narrow": 190,
+        "tested": 649,
+        "repeat": 6,
+        "msPerPlayerSecond": 1.8577599999999999,
+        "playerStepUs": 15.481333333333334,
+        "msPerCase": 1.5481333333333334,
+        "samples": [
+          {
+            "cpuMs": 46.444,
+            "elapsedMs": 46.34779200000003,
+            "playerStepUs": 15.481333333333334,
+            "msPerPlayerSecond": 1.8577599999999999,
+            "msPerCase": 1.5481333333333334
+          },
+          {
+            "cpuMs": 43.674,
+            "elapsedMs": 43.71220799999992,
+            "playerStepUs": 14.558,
+            "msPerPlayerSecond": 1.7469599999999998,
+            "msPerCase": 1.4558
+          },
+          {
+            "cpuMs": 62.228,
+            "elapsedMs": 62.28520900000001,
+            "playerStepUs": 20.74266666666667,
+            "msPerPlayerSecond": 2.48912,
+            "msPerCase": 2.074266666666667
+          },
+          {
+            "cpuMs": 40.427,
+            "elapsedMs": 40.44745799999998,
+            "playerStepUs": 13.475666666666667,
+            "msPerPlayerSecond": 1.61708,
+            "msPerCase": 1.3475666666666666
+          },
+          {
+            "cpuMs": 61.515,
+            "elapsedMs": 61.54208399999993,
+            "playerStepUs": 20.505,
+            "msPerPlayerSecond": 2.4606,
+            "msPerCase": 2.0505
+          }
+        ]
+      },
+      "boxed": {
+        "checksum": 497.39307127486245,
+        "playerSteps": 500,
+        "posed": 92,
+        "narrow": 72,
+        "tested": 649,
+        "repeat": 6,
+        "msPerPlayerSecond": 0.57536,
+        "playerStepUs": 4.794666666666667,
+        "msPerCase": 0.47946666666666665,
+        "samples": [
+          {
+            "cpuMs": 36.035,
+            "elapsedMs": 36.01120800000001,
+            "playerStepUs": 12.011666666666667,
+            "msPerPlayerSecond": 1.4414,
+            "msPerCase": 1.2011666666666665
+          },
+          {
+            "cpuMs": 13.601,
+            "elapsedMs": 13.544749999999908,
+            "playerStepUs": 4.533666666666667,
+            "msPerPlayerSecond": 0.54404,
+            "msPerCase": 0.4533666666666667
+          },
+          {
+            "cpuMs": 14.62,
+            "elapsedMs": 14.65137500000003,
+            "playerStepUs": 4.873333333333333,
+            "msPerPlayerSecond": 0.5848,
+            "msPerCase": 0.4873333333333333
+          },
+          {
+            "cpuMs": 14.384,
+            "elapsedMs": 14.36379199999999,
+            "playerStepUs": 4.794666666666667,
+            "msPerPlayerSecond": 0.57536,
+            "msPerCase": 0.47946666666666665
+          },
+          {
+            "cpuMs": 13.438,
+            "elapsedMs": 13.405875000000037,
+            "playerStepUs": 4.479333333333333,
+            "msPerPlayerSecond": 0.5375199999999999,
+            "msPerCase": 0.44793333333333335
+          }
+        ]
+      }
+    },
+    "wide": {
+      "cases": [
+        "original-Right-wide"
+      ],
+      "old": {
+        "checksum": 0,
+        "playerSteps": 240,
+        "posed": 0,
+        "narrow": 0,
+        "tested": 0,
+        "repeat": 32,
+        "msPerPlayerSecond": 0.017671875,
+        "playerStepUs": 0.147265625,
+        "msPerCase": 0.03534375,
+        "samples": [
+          {
+            "cpuMs": 1.131,
+            "elapsedMs": 1.12925000000007,
+            "playerStepUs": 0.147265625,
+            "msPerPlayerSecond": 0.017671875,
+            "msPerCase": 0.03534375
+          },
+          {
+            "cpuMs": 1.432,
+            "elapsedMs": 1.4310420000000477,
+            "playerStepUs": 0.18645833333333334,
+            "msPerPlayerSecond": 0.022375,
+            "msPerCase": 0.04475
+          },
+          {
+            "cpuMs": 0.825,
+            "elapsedMs": 0.8237919999999122,
+            "playerStepUs": 0.107421875,
+            "msPerPlayerSecond": 0.012890625,
+            "msPerCase": 0.02578125
+          },
+          {
+            "cpuMs": 3.297,
+            "elapsedMs": 3.2962909999999965,
+            "playerStepUs": 0.429296875,
+            "msPerPlayerSecond": 0.051515625,
+            "msPerCase": 0.10303125
+          },
+          {
+            "cpuMs": 0.725,
+            "elapsedMs": 0.7250419999999167,
+            "playerStepUs": 0.09440104166666667,
+            "msPerPlayerSecond": 0.011328125,
+            "msPerCase": 0.02265625
+          }
+        ]
+      },
+      "eighth": {
+        "checksum": 0,
+        "playerSteps": 240,
+        "posed": 0,
+        "narrow": 0,
+        "tested": 0,
+        "repeat": 32,
+        "msPerPlayerSecond": 0.0095625,
+        "playerStepUs": 0.0796875,
+        "msPerCase": 0.019125,
+        "samples": [
+          {
+            "cpuMs": 0.612,
+            "elapsedMs": 0.6093329999999924,
+            "playerStepUs": 0.0796875,
+            "msPerPlayerSecond": 0.0095625,
+            "msPerCase": 0.019125
+          },
+          {
+            "cpuMs": 0.609,
+            "elapsedMs": 0.6090830000000551,
+            "playerStepUs": 0.079296875,
+            "msPerPlayerSecond": 0.009515625,
+            "msPerCase": 0.01903125
+          },
+          {
+            "cpuMs": 0.638,
+            "elapsedMs": 0.6379170000000158,
+            "playerStepUs": 0.08307291666666666,
+            "msPerPlayerSecond": 0.009968749999999998,
+            "msPerCase": 0.0199375
+          },
+          {
+            "cpuMs": 0.828,
+            "elapsedMs": 0.7486250000000609,
+            "playerStepUs": 0.1078125,
+            "msPerPlayerSecond": 0.0129375,
+            "msPerCase": 0.025875
+          },
+          {
+            "cpuMs": 0.608,
+            "elapsedMs": 0.6084169999999176,
+            "playerStepUs": 0.07916666666666666,
+            "msPerPlayerSecond": 0.0095,
+            "msPerCase": 0.019
+          }
+        ]
+      },
+      "boxed": {
+        "checksum": 0,
+        "playerSteps": 240,
+        "posed": 0,
+        "narrow": 0,
+        "tested": 0,
+        "repeat": 32,
+        "msPerPlayerSecond": 0.009515625,
+        "playerStepUs": 0.079296875,
+        "msPerCase": 0.01903125,
+        "samples": [
+          {
+            "cpuMs": 0.732,
+            "elapsedMs": 0.7044580000000451,
+            "playerStepUs": 0.0953125,
+            "msPerPlayerSecond": 0.0114375,
+            "msPerCase": 0.022875
+          },
+          {
+            "cpuMs": 0.699,
+            "elapsedMs": 0.6979999999999791,
+            "playerStepUs": 0.091015625,
+            "msPerPlayerSecond": 0.010921875,
+            "msPerCase": 0.02184375
+          },
+          {
+            "cpuMs": 0.601,
+            "elapsedMs": 0.6004580000000033,
+            "playerStepUs": 0.07825520833333334,
+            "msPerPlayerSecond": 0.009390625,
+            "msPerCase": 0.01878125
+          },
+          {
+            "cpuMs": 0.605,
+            "elapsedMs": 0.6049170000000004,
+            "playerStepUs": 0.07877604166666667,
+            "msPerPlayerSecond": 0.009453125,
+            "msPerCase": 0.01890625
+          },
+          {
+            "cpuMs": 0.609,
+            "elapsedMs": 0.6070419999999785,
+            "playerStepUs": 0.079296875,
+            "msPerPlayerSecond": 0.009515625,
+            "msPerCase": 0.01903125
+          }
+        ]
+      }
+    },
+    "two": {
+      "cases": [
+        "9868102-Right-stride",
+        "9868102-Right-active",
+        "9868503-Right-active",
+        "9868503-Right-opposite"
+      ],
+      "old": {
+        "checksum": 340.8455448029308,
+        "playerSteps": 684,
+        "posed": 0,
+        "narrow": 0,
+        "tested": 0,
+        "repeat": 32,
+        "msPerPlayerSecond": 0.012686403508771928,
+        "playerStepUs": 0.10572002923976608,
+        "msPerCase": 0.018078125,
+        "samples": [
+          {
+            "cpuMs": 2.314,
+            "elapsedMs": 2.247624999999971,
+            "playerStepUs": 0.10572002923976608,
+            "msPerPlayerSecond": 0.012686403508771928,
+            "msPerCase": 0.018078125
+          },
+          {
+            "cpuMs": 5.357,
+            "elapsedMs": 5.355207999999948,
+            "playerStepUs": 0.24474597953216373,
+            "msPerPlayerSecond": 0.029369517543859646,
+            "msPerCase": 0.0418515625
+          },
+          {
+            "cpuMs": 2.389,
+            "elapsedMs": 2.3923340000000053,
+            "playerStepUs": 0.10914656432748537,
+            "msPerPlayerSecond": 0.013097587719298245,
+            "msPerCase": 0.0186640625
+          },
+          {
+            "cpuMs": 2.053,
+            "elapsedMs": 2.0524169999999913,
+            "playerStepUs": 0.09379568713450293,
+            "msPerPlayerSecond": 0.01125548245614035,
+            "msPerCase": 0.0160390625
+          },
+          {
+            "cpuMs": 1.974,
+            "elapsedMs": 1.9738749999999072,
+            "playerStepUs": 0.09018640350877193,
+            "msPerPlayerSecond": 0.010822368421052631,
+            "msPerCase": 0.015421875
+          }
+        ]
+      },
+      "eighth": {
+        "checksum": 340.9618263790371,
+        "playerSteps": 686,
+        "posed": 92,
+        "narrow": 74,
+        "tested": 580,
+        "repeat": 3,
+        "msPerPlayerSecond": 0.32034985422740525,
+        "playerStepUs": 2.6695821185617103,
+        "msPerCase": 0.4578333333333333,
+        "samples": [
+          {
+            "cpuMs": 5.561,
+            "elapsedMs": 5.576917000000094,
+            "playerStepUs": 2.7021379980563656,
+            "msPerPlayerSecond": 0.3242565597667639,
+            "msPerCase": 0.46341666666666664
+          },
+          {
+            "cpuMs": 5.494,
+            "elapsedMs": 5.492541999999958,
+            "playerStepUs": 2.6695821185617103,
+            "msPerPlayerSecond": 0.32034985422740525,
+            "msPerCase": 0.4578333333333333
+          },
+          {
+            "cpuMs": 5.47,
+            "elapsedMs": 5.469041999999945,
+            "playerStepUs": 2.6579203109815355,
+            "msPerPlayerSecond": 0.3189504373177842,
+            "msPerCase": 0.4558333333333333
+          },
+          {
+            "cpuMs": 6.029,
+            "elapsedMs": 5.927500000000009,
+            "playerStepUs": 2.9295432458697763,
+            "msPerPlayerSecond": 0.35154518950437313,
+            "msPerCase": 0.5024166666666666
+          },
+          {
+            "cpuMs": 5.361,
+            "elapsedMs": 5.363624999999956,
+            "playerStepUs": 2.6049562682215743,
+            "msPerPlayerSecond": 0.3125947521865889,
+            "msPerCase": 0.44675
+          }
+        ]
+      },
+      "boxed": {
+        "checksum": 340.9618263790371,
+        "playerSteps": 686,
+        "posed": 39,
+        "narrow": 23,
+        "tested": 580,
+        "repeat": 3,
+        "msPerPlayerSecond": 0.14478134110787172,
+        "playerStepUs": 1.206511175898931,
+        "msPerCase": 0.20691666666666667,
+        "samples": [
+          {
+            "cpuMs": 5.217,
+            "elapsedMs": 5.20983299999989,
+            "playerStepUs": 2.5349854227405246,
+            "msPerPlayerSecond": 0.3041982507288629,
+            "msPerCase": 0.43474999999999997
+          },
+          {
+            "cpuMs": 2.475,
+            "elapsedMs": 2.477000000000089,
+            "playerStepUs": 1.2026239067055393,
+            "msPerPlayerSecond": 0.1443148688046647,
+            "msPerCase": 0.20625000000000002
+          },
+          {
+            "cpuMs": 2.42,
+            "elapsedMs": 2.4190000000000964,
+            "playerStepUs": 1.1758989310009718,
+            "msPerPlayerSecond": 0.1411078717201166,
+            "msPerCase": 0.20166666666666666
+          },
+          {
+            "cpuMs": 2.827,
+            "elapsedMs": 2.758999999999787,
+            "playerStepUs": 1.3736637512147716,
+            "msPerPlayerSecond": 0.1648396501457726,
+            "msPerCase": 0.23558333333333334
+          },
+          {
+            "cpuMs": 2.483,
+            "elapsedMs": 2.4858330000001843,
+            "playerStepUs": 1.206511175898931,
+            "msPerPlayerSecond": 0.14478134110787172,
+            "msPerCase": 0.20691666666666667
+          }
+        ]
+      }
+    },
+    "sparse22": {
+      "cases": [
+        "one near plus 21 far lanes"
+      ],
+      "old": {
+        "checksum": 91.5293844997349,
+        "playerSteps": 2024,
+        "posed": 0,
+        "narrow": 0,
+        "tested": 0,
+        "repeat": 32,
+        "msPerPlayerSecond": 0.012091156126482212,
+        "playerStepUs": 0.10075963438735178,
+        "msPerCase": 0.2039375,
+        "samples": [
+          {
+            "cpuMs": 6.5,
+            "elapsedMs": 6.499165999999832,
+            "playerStepUs": 0.10035820158102766,
+            "msPerPlayerSecond": 0.01204298418972332,
+            "msPerCase": 0.203125
+          },
+          {
+            "cpuMs": 6.526,
+            "elapsedMs": 6.525458999999955,
+            "playerStepUs": 0.10075963438735178,
+            "msPerPlayerSecond": 0.012091156126482212,
+            "msPerCase": 0.2039375
+          },
+          {
+            "cpuMs": 6.455,
+            "elapsedMs": 6.461666999999807,
+            "playerStepUs": 0.09966341403162056,
+            "msPerPlayerSecond": 0.011959609683794467,
+            "msPerCase": 0.20171875
+          },
+          {
+            "cpuMs": 6.678,
+            "elapsedMs": 6.697791000000052,
+            "playerStepUs": 0.10310647233201581,
+            "msPerPlayerSecond": 0.012372776679841897,
+            "msPerCase": 0.2086875
+          },
+          {
+            "cpuMs": 6.598,
+            "elapsedMs": 6.598250000000007,
+            "playerStepUs": 0.10187129446640317,
+            "msPerPlayerSecond": 0.01222455533596838,
+            "msPerCase": 0.2061875
+          }
+        ]
+      },
+      "eighth": {
+        "checksum": 91.50529567927008,
+        "playerSteps": 2024,
+        "posed": 9,
+        "narrow": 5,
+        "tested": 148,
+        "repeat": 6,
+        "msPerPlayerSecond": 0.01784584980237154,
+        "playerStepUs": 0.14871541501976285,
+        "msPerCase": 0.301,
+        "samples": [
+          {
+            "cpuMs": 2.092,
+            "elapsedMs": 2.064583000000084,
+            "playerStepUs": 0.172266139657444,
+            "msPerPlayerSecond": 0.02067193675889328,
+            "msPerCase": 0.3486666666666667
+          },
+          {
+            "cpuMs": 1.762,
+            "elapsedMs": 1.7615829999999733,
+            "playerStepUs": 0.14509222661396576,
+            "msPerPlayerSecond": 0.01741106719367589,
+            "msPerCase": 0.2936666666666667
+          },
+          {
+            "cpuMs": 1.806,
+            "elapsedMs": 1.8052079999999933,
+            "playerStepUs": 0.14871541501976285,
+            "msPerPlayerSecond": 0.01784584980237154,
+            "msPerCase": 0.301
+          },
+          {
+            "cpuMs": 2.071,
+            "elapsedMs": 2.0003330000001824,
+            "playerStepUs": 0.1705368906455863,
+            "msPerPlayerSecond": 0.020464426877470354,
+            "msPerCase": 0.3451666666666667
+          },
+          {
+            "cpuMs": 1.739,
+            "elapsedMs": 1.738790999999992,
+            "playerStepUs": 0.14319828722002634,
+            "msPerPlayerSecond": 0.01718379446640316,
+            "msPerCase": 0.28983333333333333
+          }
+        ]
+      },
+      "boxed": {
+        "checksum": 91.50529567927008,
+        "playerSteps": 2024,
+        "posed": 8,
+        "narrow": 4,
+        "tested": 148,
+        "repeat": 6,
+        "msPerPlayerSecond": 0.016887351778656128,
+        "playerStepUs": 0.14072793148880106,
+        "msPerCase": 0.2848333333333333,
+        "samples": [
+          {
+            "cpuMs": 1.909,
+            "elapsedMs": 1.872624999999971,
+            "playerStepUs": 0.1571969696969697,
+            "msPerPlayerSecond": 0.018863636363636364,
+            "msPerCase": 0.31816666666666665
+          },
+          {
+            "cpuMs": 1.701,
+            "elapsedMs": 1.7009999999997945,
+            "playerStepUs": 0.1400691699604743,
+            "msPerPlayerSecond": 0.016808300395256916,
+            "msPerCase": 0.28350000000000003
+          },
+          {
+            "cpuMs": 1.709,
+            "elapsedMs": 1.7080419999999776,
+            "playerStepUs": 0.14072793148880106,
+            "msPerPlayerSecond": 0.016887351778656128,
+            "msPerCase": 0.2848333333333333
+          },
+          {
+            "cpuMs": 2.223,
+            "elapsedMs": 2.1412499999999,
+            "playerStepUs": 0.18305335968379446,
+            "msPerPlayerSecond": 0.021966403162055333,
+            "msPerCase": 0.3705
+          },
+          {
+            "cpuMs": 1.668,
+            "elapsedMs": 1.6684170000000904,
+            "playerStepUs": 0.1373517786561265,
+            "msPerPlayerSecond": 0.01648221343873518,
+            "msPerCase": 0.27799999999999997
+          }
+        ]
+      }
+    }
+  }
+}

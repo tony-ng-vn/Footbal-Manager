@@ -1,0 +1,198 @@
+{
+  "development": {
+    "counts": {
+      "hit": 16,
+      "unresolved": 2,
+      "clear": 2,
+      "other": 1
+    },
+    "removed": 2579
+  },
+  "held": {
+    "counts": {
+      "hit": 10,
+      "clear": 2
+    },
+    "removed": 1816
+  },
+  "pair": {
+    "race": {
+      "kind": "hit",
+      "name": "away-8/Left",
+      "seconds": 0.6926733962453878,
+      "old": 0.6914761041946862,
+      "oldMm": 11.344709778003406,
+      "minMm": null,
+      "supportMm": 3.17179239758665,
+      "bluePose": "8d870f3da7fbd7cbaca89b2429346de12d5c12748313da45128a389d80546b70"
+    },
+    "half": {
+      "kind": "hit",
+      "name": "home-8/Right",
+      "seconds": 0.7770892880320377,
+      "old": 0.7777850844389204,
+      "oldMm": -6.002584034872832,
+      "minMm": null,
+      "supportMm": 4.663111069550281,
+      "bluePose": "8d870f3da7fbd7cbaca89b2429346de12d5c12748313da45128a389d80546b70"
+    },
+    "reversal": {
+      "kind": "hit",
+      "name": "away-8/Left",
+      "seconds": 0.7932932918355473,
+      "old": 0.7437993536006514,
+      "oldMm": 9.529431855227797,
+      "minMm": 5.940436045076228,
+      "supportMm": 25.739503577020216,
+      "bluePose": "b12450f21a1e0617ef7570e6496e77dd1e47873fb0a7510bcadca1f299f0ed78"
+    },
+    "residual": {
+      "kind": "hit",
+      "name": "away-8/Left",
+      "seconds": 0.7171073181152919,
+      "old": 0.7174152124654648,
+      "oldMm": -3.005731617269636,
+      "minMm": 16.88029982994034,
+      "supportMm": 6.781678220188601,
+      "bluePose": "a6a9a1d6caf6f460f86d2b9081ea3e22deacc01e4a2517b8e5fda87bff8328fb"
+    },
+    "pass": {
+      "kind": "clear",
+      "name": null,
+      "seconds": 2.0,
+      "old": null,
+      "oldMm": null,
+      "minMm": 6.44919678201257,
+      "supportMm": null,
+      "bluePose": "dcb50575a6962eac73ad047e91e26baec7baa5c9a3f3a6a07b8c937f951627f6"
+    },
+    "arbitrary": {
+      "kind": "hit",
+      "name": "away-8/Left",
+      "seconds": 0.8451950210823252,
+      "old": 0.7437993536006514,
+      "oldMm": 9.529431855227797,
+      "minMm": 5.940436045076228,
+      "supportMm": 7.601341195074387,
+      "bluePose": "b12450f21a1e0617ef7570e6496e77dd1e47873fb0a7510bcadca1f299f0ed78"
+    },
+    "body": {
+      "kind": "other",
+      "name": "home-8/body",
+      "seconds": 0.5445536937191098,
+      "old": 0.5870318509040335,
+      "oldMm": -12.030719463178865,
+      "minMm": null,
+      "supportMm": null,
+      "bluePose": "fb0fb053b75f22b0483fdb8f654687bc4e0c5bff64cab3148cd74cfcb08d8cf9"
+    },
+    "flying": {
+      "kind": "hit",
+      "name": "home-8/Right",
+      "seconds": 0.6253503419438435,
+      "old": 0.6245172577413224,
+      "oldMm": 8.896345986162082,
+      "minMm": null,
+      "supportMm": null,
+      "bluePose": "6dbdc2a8b54e0939dbc97df7a29f06c82080a85792eba536455d14c7488fa534"
+    },
+    "unknown": {
+      "kind": "unresolved",
+      "name": "home-8/Left",
+      "seconds": 0.8583084225654602,
+      "old": 0.8584001481989488,
+      "oldMm": -0.8569461883862622,
+      "minMm": null,
+      "supportMm": null,
+      "bluePose": "129dea5c201c18b110c830fd723851b91e63e85d458ed294a6d3a41918ff2601"
+    }
+  },
+  "fresh": {
+    "n": 19,
+    "bodies": 7
+  },
+  "transfer": {
+    "n": 21,
+    "bodies": 21
+  },
+  "falseLater": 15,
+  "browser": {
+    "file": "3487951dffd40d1535f1e4e8023465d97eeac1a35afa97f6397d722207321c40",
+    "settings": 15,
+    "cases": 20,
+    "identical": 15,
+    "diffs": [
+      {
+        "key": "reverseLeft",
+        "total": 4,
+        "largest": [
+          ".support.spanMm",
+          1.4210854715202004e-14,
+          25.095666474503076,
+          25.095666474503062
+        ]
+      },
+      {
+        "key": "residualLeft",
+        "total": 2,
+        "largest": [
+          ".support.track.2.1",
+          1.1102230246251565e-16,
+          -0.7878282500613345,
+          -0.7878282500613346
+        ]
+      },
+      {
+        "key": "flying",
+        "total": 1,
+        "largest": [
+          ".support.lowestMm",
+          6.657001339060997e-14,
+          -3.7259677331327734e-08,
+          -3.7259743901341125e-08
+        ]
+      },
+      {
+        "key": "recovered",
+        "total": 84,
+        "largest": [
+          ".check.delta.normalDeg",
+          8.537736462515939e-07,
+          0,
+          8.537736462515939e-07
+        ]
+      },
+      {
+        "key": "graze",
+        "total": 3,
+        "largest": [
+          ".check.others.home-8/Left",
+          3.410605131648481e-13,
+          357.35198108647097,
+          357.35198108647063
+        ]
+      }
+    ],
+    "maxOther": 1.1102230246251565e-10,
+    "poses": 18,
+    "points": 2110,
+    "maxWorldMm": 8.881784197001252e-13,
+    "maxBallMm": 4.440892098500626e-13,
+    "maxDisplayGapMm": 3.469446951953614e-13,
+    "readyMs": 382.5870000000001,
+    "snapshotMs": [
+      34.89999997615814,
+      77.0,
+      137.10000002384186
+    ],
+    "minMarginPx": 79.76386208357944,
+    "guard": {
+      "budget": 24,
+      "maxLoad": 11.040000000000001,
+      "peakLoad": 2.49462890625,
+      "cpu": 5.3,
+      "peakRssMiB": 1052,
+      "seconds": 4.479923584
+    }
+  }
+}

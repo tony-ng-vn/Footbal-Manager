@@ -1,0 +1,24 @@
+diff --git a/tests/full-player.test.ts b/tests/full-player.test.ts
+index 3251cb7faed532d0758996d45fea4ebda5b57876..b0743220a6e33b6aa77f4a3e25cf2b9645e5e7e0 100644
+--- a/tests/full-player.test.ts
++++ b/tests/full-player.test.ts
+@@ -11,6 +11,19 @@ const runner: Runner = { id: 'a', number: 8, team: 0, keeper: false, x: -33, y:
+ const sight: Sight = { tick: 0, self: runner, others: [], justTouched: false, ball: { x: -36, y: 0, vx: 0, vy: 0 } }
+ const unexpected = () => { throw new Error('Expected to be first to the ball') }
+ 
++test('a stopped forecast gives a distant runner the arrival time at the resting point', () => {
++  for (const vx of [.21, -.23]) {
++    const ball = { x: 0, y: 0, vx, vy: 0, age: 0 }
++    const stop = Math.abs(vx) / 1.5
++    const rest = roll(ball, stop)
++    assert.equal(roll(ball, stop / 2).vx, vx / 2)
++    assert.equal(Math.hypot(rest.vx, rest.vy), 0)
++    assert.deepEqual(roll(ball, stop + 1), rest)
++    const p = { ...runner, x: -5 * Math.sign(vx) }
++    assert.equal(intercept(p, ball, pitch).time, arrival(p, rest))
++  }
++})
++
+ test('a runner already at a later point waits for the ball before winning the race', () => {
+   for (const sign of [-1, 1]) {
+     const ball = { x: 0, y: 0, vx: 10 * sign, vy: 0, age: 0 }

@@ -1,0 +1,67 @@
+{
+ "stage": "official",
+ "patch": "9807311a9cdc2d7d9c83647897669b70e5308f266b6550cdf909970b3ba1bad7",
+ "result": {
+  "seed": 83167,
+  "seconds": 5400,
+  "tick": 108000,
+  "actors": 22,
+  "keepers": [
+   "home-1",
+   "away-1"
+  ],
+  "score": [
+   0,
+   3
+  ],
+  "events": 9932,
+  "counts": {
+   "kickoff": 5,
+   "pass": 1118,
+   "touch": 4023,
+   "control": 3164,
+   "carry": 1486,
+   "chase": 51,
+   "hold": 6,
+   "out": 23,
+   "kick-in": 17,
+   "goal-kick": 4,
+   "shoot": 20,
+   "corner": 2,
+   "offside": 3,
+   "indirect": 3,
+   "goal": 3,
+   "receive": 4
+  },
+  "frameHits": 1,
+  "changes": [
+   36,
+   4
+  ],
+  "longestRestart": [
+   12.15,
+   1674.2
+  ],
+  "longestStill": [
+   3.65,
+   3486.4
+  ],
+  "elapsedMs": 27966,
+  "speed": 193,
+  "peakMiB": 319,
+  "eventHash": "a852a0b9e043f34924118403f0c453e2eb84cd6b7176b2fb44c911968cfd5b15",
+  "finalHash": "83a8c7d16f28b27390a55db20cf68498c3453b2c2b93180453ac7bd698b7a67b",
+  "coachHash": "9f402239807e2e51503485b4b599eb7f5567687ffe9dd6ba3675dd6888bff237"
+ },
+ "output": "1a84529f5d417df670cce7de419e1bd1b7a8d367f83aec3ae690d7ffb4ef4dfb",
+ "verify": "d9d5842ea639c62843f711df52c23179e77a606131714055c0ea988fec6d8ddf",
+ "runner": "d8c988959e02964fa7a54656587d6d1c7ad1ceaa1ae87fd811ec8b000b9ee178",
+ "cmd": [
+  "node",
+  "tools/play-match.ts",
+  "--seed",
+  "83167"
+ ],
+ "normalized": "CLI counts both teams together. Sampler counts each team separately and labels restarts with restart-. Initial report comparator failed on structure. Rechecked completed output against raw events and two complete runs.",
+ "verified": true
+}

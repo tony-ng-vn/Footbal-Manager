@@ -1,0 +1,52 @@
+[
+ {
+  "path": "persistent/stop/full.patch",
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "sha256": "7ea1814f50ee7ad819deb864f2c8ef86e52942745523f9f6c4525866b062e697",
+  "applies": true,
+  "reverse": true,
+  "files": [
+   "src/physics/motion.ts",
+   "src/small-match/ankle.ts",
+   "src/small-match/rules/compression.ts",
+   "src/small-match/rules/contact.ts",
+   "src/small-match/rules/frame.ts",
+   "src/small-match/rules/pressure.ts",
+   "src/small-match/rules/stop.ts",
+   "src/small-match/rules/support.ts",
+   "src/small-match/turf.ts",
+   "tests/ankle-stop.test.ts",
+   "tests/compression.test.ts",
+   "tests/driver.test.ts",
+   "tests/persistent.test.ts",
+   "tests/pressure.test.ts",
+   "tests/support-reentry.test.ts"
+  ],
+  "after": {
+   "src/physics/motion.ts": "90cf5a28d95a5620ea423b1854b6096e81d2feb268362dff072beefbf9bbbe69",
+   "src/small-match/ankle.ts": "1244fae84e60c215acc6de597d78ee3fb0ad9ccf39466dc877f1f47ee00762e5",
+   "src/small-match/rules/compression.ts": "d58aaea103cbe4d34bf419c3878fdb0f2257e91a03f590e4e5713082c4c30f68",
+   "src/small-match/rules/contact.ts": "1f4b868f3c0e857c7280714f360080497a9bdd65370a389cd5c6996b9da59547",
+   "src/small-match/rules/frame.ts": "dee3cc68de0897d3cfa41871b09ea852836977a3756d11b201bb822fc97abdda",
+   "src/small-match/rules/pressure.ts": "fe28e381c6b6ceb00c3f3295a35da320513bc5f5548b97846e4890ca0d3ae14d",
+   "src/small-match/rules/stop.ts": "3a619a86fd9069baa7584674985c8c7aea6f8aac8374cf4d36b0dac9b2a624ca",
+   "src/small-match/rules/support.ts": "7ce07502a8baac029e09d56ab40378a525932f8841cc26b0be24342eebae6ca9",
+   "src/small-match/turf.ts": "f08c2787083966ce7ba6f3bac38ec3fbe80d3596041eda691a556fa46578e0e7",
+   "tests/ankle-stop.test.ts": "bf24658e6be9ab2f5e165d1be5d8e09dbf18c0b555b5a2d9ce30d355f7c38370",
+   "tests/compression.test.ts": "d03abf70550d5f3b196f8bf3b58926334ac3f1f73b54a95551492871a148c24a",
+   "tests/driver.test.ts": "55ff82dcb77171e2d64beaadd76dc31d5eefc112f0115e14b7fcbb00519c5fb3",
+   "tests/persistent.test.ts": "2fb778ddfafa355c296ccb100350a656bc1eabc21de27bddf00699fac6e56bbf",
+   "tests/pressure.test.ts": "252f10cc8f015d7882193137f8ffb130c36d941b05a8cd897a35925f904dd6fc",
+   "tests/support-reentry.test.ts": "e3f2608b7e23fbfd0e90e3d872f18d1772acbcccb49a3360632507254fac6ef7"
+  },
+  "original": {
+   "src/physics/motion.ts": "f91727c4c7b7fd56696004c7c20aaced168a19bb42004a29ef72cad9c0bdcc1f",
+   "src/small-match/ankle.ts": "b42d284b42a9622b38d4853d422c8d0affe0d4ea1a441d40a281681d7403f125",
+   "src/small-match/rules/compression.ts": "030edfcac588cb38933e4e8b8f52719982e021777b956c0fefeb861f786a9b73",
+   "src/small-match/rules/contact.ts": "d0062f59baba6ac1fe9143067cff66da7846cd2118a37851f25b503328cb5128",
+   "src/small-match/rules/frame.ts": "577c58fe86b7bd066103f4fb45cdccd56125a5086ce8fe2e686a521e9ad92447",
+   "src/small-match/turf.ts": "e11ce59edc65c251bdc6fbe1f880ec558bcc01003807ed89e8bf4831105bad06"
+  },
+  "absoluteLocalPaths": false
+ }
+]

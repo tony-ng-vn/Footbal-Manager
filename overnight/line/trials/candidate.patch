@@ -1,0 +1,117 @@
+diff --git a/src/eleven/decisions.ts b/src/eleven/decisions.ts
+index bc83d00..2dc07fe 100644
+--- a/src/eleven/decisions.ts
++++ b/src/eleven/decisions.ts
+@@ -398,6 +398,50 @@ function passingLane({ self, others, ball }: Belief) {
+   return screen
+ }
+ 
++type Inversion = { backs: number[], slot: number, release: number, weight: number }
++
++// A forward slot uses at most the available room. A drop can only
++// overshoot if the shifted origin already does. Compare before rounding x.
++function beyondShape(line: number, shift: number, slide: number, forward: number,
++  adjustment: number | Inversion, depth: number, front: number, half: number) {
++  const limit = line - 1, origin = shift + 1, move = slide * forward
++  // Apply the metre on a side where it is exact. Rounding the remaining
++  // difference and product can hide their order in a tie but cannot reverse it.
++  const room = limit + 1 === line ? limit - shift : origin - 1 === shift ? line - origin : undefined
++  if (room !== undefined) {
++    const drops = typeof adjustment === 'number' ? adjustment <= 0 : adjustment.backs.every(x => x <= adjustment.slot)
++    if (move < room && drops) return false
++    if (move > room && typeof adjustment === 'number' && adjustment >= 0) return true
++  }
++  // A tie or a competing adjustment needs the exact sign. Express each
++  // binary64 value in units of 2^-1074, then clear the positive divisor.
++  const bits = new DataView(new ArrayBuffer(8))
++  const units = (x: number) => {
++    bits.setFloat64(0, Math.abs(x))
++    const raw = bits.getBigUint64(0), power = raw >> 52n
++    const mantissa = raw & ((1n << 52n) - 1n)
++    const n = power ? ((1n << 52n) + mantissa) << (power - 1n) : mantissa
++    return x < 0 ? -n : n
++  }
++  const one = units(1)
++  let scale = 1n, offset: bigint
++  if (typeof adjustment === 'number') offset = units(adjustment) * one
++  else {
++    // Summing the back line before subtracting this slot can turn a
++    // shared depth into a tiny advance, even for three identical backs.
++    const { backs, slot, release, weight } = adjustment
++    const delta = backs.reduce((sum, x) => sum + units(x) - units(slot), 0n)
++    offset = (one - units(release)) * units(weight) * units(half) * delta
++    scale = one * one * BigInt(backs.length)
++  }
++  const space = ((units(line) - one - units(shift)) * one - units(slide) * units(forward)) * scale
++  if (space <= 0n || depth === 0) return offset > space
++  // The smaller of the uncompressed and scaled depths must exceed
++  // the margin after the adjustment. Check both without division.
++  const d = units(depth), f = units(front)
++  return offset + d * units(half) * scale > space && offset * f > (f - d) * space
++}
++
+ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: Ground, phase: Phase, offside: boolean): Intent {
+   const { self, others, restart } = view
+   const ball = view.ball!
+@@ -433,7 +477,9 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+   const back = ['back', 'invert', 'overlap', 'pivot'].includes(role.duty)
+   // Anchor the block around play, with less displacement for the last line.
+   const slide = back ? .54 : .7
+-  let x = anchor(0) * half + (kickoff ? 0 : slide * forward + plan.line)
++  const depth = anchor(0)
++  let x = depth * half + (kickoff ? 0 : slide * forward + plan.line)
++  let adjustment: number | Inversion = 0
+   let y = anchor(1) * side * (kickoff ? 1 : plan.width)
+   if (!kickoff) y += (1 - weight) * .36 * (ball.y * sign - y)
+   // A positional instruction defines an area. Aim at the near edge, not
+@@ -447,9 +493,11 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     // Do not sprint back when a covering teammate drops out of sight
+     // for one sample. Ease between the covering line and the pivot slot.
+     phase.release += ((safe ? 1 : 0) - phase.release) / (.5 * TICK_HZ)
+-    const backs = plan.roles.filter(r => r.duty === 'back')
+-    const base = backs.length ? backs.reduce((sum, r) => sum + r.attack[0], 0) / backs.length : role.defend[0]
++    const backs = plan.roles.filter(r => r.duty === 'back').map(r => r.attack[0])
++    if (!backs.length) backs.push(role.defend[0])
++    const base = backs.reduce((sum, x) => sum + x, 0) / backs.length
+     x += (1 - phase.release) * weight * half * (base - role.attack[0])
++    adjustment = { backs, slot: role.attack[0], release: phase.release, weight }
+     y += (1 - phase.release) * weight * (lane - y)
+     if (attacking) reason = phase.release > .5
+       ? 'Step alongside the pivot with cover behind the lane.'
+@@ -464,7 +512,8 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     if (role.duty === 'wing' || role.duty === 'overlap') reason = 'Keep the outside lane available for a switch.'
+     if (role.duty === 'nine' || role.duty === 'inside') reason = 'Occupy the last line and threaten space beyond it.'
+     if (role.duty === 'pivot' || role.duty === 'eight' || role.duty === 'false-nine') {
+-      x -= plan.support
++      adjustment = -plan.support
++      x += adjustment
+       y += .22 * (ball.y * sign - y)
+       reason = role.duty === 'false-nine' ? 'Drop into the space between lines.' : 'Show between opponents for a short exit.'
+     }
+@@ -475,17 +524,20 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     // If space ahead of the block is short, fit the forward part of
+     // the formation into it. Clamping everyone separately puts a deeper
+     // outlet level with the last runner. Keep the coach's drop in metres.
+-    const depth = anchor(0)
++    let front = depth
+     if (depth > 0) {
+       const room = Math.max(0, (line ?? half) - 1 - slide * forward - plan.line)
+-      let front = depth
+       for (const slot of plan.roles) front = Math.max(front, anchor(0, slot))
+       x -= depth * Math.max(0, half - room / front)
+     }
+-    if (line !== undefined && x > line - 1) {
+-      x = line - 1
+-      tolerance = .6
+-      reason = 'Check my run against the defenders I can see before the pass.'
++    if (line !== undefined) {
++      const beyond = depth < 0 ? x > line - 1 :
++        beyondShape(line, plan.line, slide, forward, adjustment, depth, front, half)
++      x = beyond ? line - 1 : Math.min(x, line - 1)
++      if (beyond) {
++        tolerance = .6
++        reason = 'Check my run against the defenders I can see before the pass.'
++      }
+     }
+     if (!travelling && !restart && ally < 3 && ball.age <= .45) {
+       const anchor = { x: sign * x, y: sign * y }

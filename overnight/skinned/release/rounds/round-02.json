@@ -1,0 +1,23 @@
+{
+  "round": 2,
+  "hypothesis": "A locked view on the support side can keep the rolling boot and a world-fixed ruler in frame, with no motion of the camera or the reference.",
+  "change": "Use the same camera relative to the saved anchor and a 40 cm guide with 10 cm major ticks on the camera side. Test the old and restored shoes without changing player coordinates.",
+  "command": "node --single-threaded research/phase1/release/plant-check.mjs <traces> plant1.json",
+  "inputs": "Right swing, two poses, steps 72 to 109 plus the exact strike, 512 by 464. Use a ray from the lens to each of the nine ticks against the whole skin and ball.",
+  "outcome": {
+    "poses": 78,
+    "cropped": 0,
+    "hiddenTickCentres": 0,
+    "minimumRulerMarginPx": 37.7163,
+    "minimumShoeMarginPx": 33.8002,
+    "minimumScale100mmPx": 99.223,
+    "bootWidthsPx": [
+      157.776,
+      270.295
+    ],
+    "cameraChanges": 0
+  },
+  "feedback": "The stationary reference is legible and the measured shoe stays clear of the frame. The closest projected vertical space between the ruler and the shoe boxes is only 7.76 pixels. Check quarter steps and perspective on smaller panels before accepting.",
+  "decision": "Retain the lock. Keep the age and clearance of the recorded action unchanged. Do not infer load from the guide.",
+  "next": "Test contextual views and a tighter lens for the known failed opposite toe. Require visible separation with the same centre and timing in both panels."
+}

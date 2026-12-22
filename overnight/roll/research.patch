@@ -1,0 +1,1560 @@
+diff --git a/research/phase1/roll/README.md b/research/phase1/roll/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..7d704277a7920e0d36ca4b32e594104b40137742
+--- /dev/null
++++ b/research/phase1/roll/README.md
+@@ -0,0 +1,122 @@
++# A private estimate of a stopping ball
++
++This local study checks one endpoint in the private motion forecast on fa0d8af952a83b95c6d4e3617247448be6d6aa90.
++The numerical correction and one regression live in the separate gameplay patch.
++The game does not import these probes.
++The correction leaves the physical ball unchanged.
++The forecast assumes 1.5 metres per second squared of deceleration.
++A late query clamps the integration time to the stopping time.
++Multiplying that time by the deceleration can still give a number just above or below the starting speed.
++A nonzero velocity keeps a timed pursuit searching even though every future position is identical.
++The correction preserves the original travel calculation and sets only the velocity scale to zero when the clamped time equals the stopping time.
++
++## Reproduce
++
++Use Node 24.13.0 from the checkout root.
++The examples show arguments for individual jobs.
++Run each through the owner's shared low-priority job limiter with a 22 second lease.
++Keep outputs in an empty external directory `OUT`.
++If the checkout lacks Git metadata, set `ROLL_STOCK` to the original sight.ts saved before applying the patch.
++The scripts check SHA-256 of the two sight sources, the controller and the unmodified original tactical source.
++Use the reviewed stock checkout plus the roll change alone.
++The development replay reads the external tactical patch into memory only when explicitly supplied.
++
++```sh
++lab=research/phase1/roll
++node --single-threaded --test --test-concurrency=1 tests/full-player.test.ts
++node --single-threaded "$lab/boundaries.mjs"
++node --single-threaded "$lab/races.mjs"
++```
++
++The historical development probes additionally need the supplied receipts folder `R` and the separate decision.patch path `LINE`.
++The witness script also accepts `stock` on the unmodified base with the research files present.
++
++```sh
++node --single-threaded "$lab/witness.mjs" "$R" fixed
++node --single-threaded "$lab/replay.mjs" "$R" "$LINE" zero
++node --single-threaded "$lab/replay.mjs" "$R" "$LINE" nudges
++node --single-threaded "$lab/survey.mjs" pilot 0 1 13.45 "$LINE"
++node --single-threaded "$lab/survey.mjs" pilot 0 4 12
++```
++
++The independent test takes no historical inputs.
++It chooses unmodified reference openings from the assigned 9896000-9896999 range.
++The start index k maps to 9896000 plus the remainder of 137k divided by 1000.
++The first eight starts reappear in each control.
++Do not add controls to the independent sample size.
++
++```sh
++node --single-threaded "$lab/survey.mjs" base 0 18 12 > "$OUT/base-0.jsonl"
++node --single-threaded "$lab/survey.mjs" base 18 18 12 > "$OUT/base-18.jsonl"
++node --single-threaded "$lab/survey.mjs" flip 0 8 12 > "$OUT/flip-0.jsonl"
++node --single-threaded "$lab/survey.mjs" swap 0 8 12 > "$OUT/swap-0.jsonl"
++node --single-threaded "$lab/survey.mjs" role 0 8 12 > "$OUT/role-0.jsonl"
++node --single-threaded "$lab/survey.mjs" base 36 18 12 > "$OUT/base-36.jsonl"
++node --single-threaded "$lab/survey.mjs" base 54 18 12 > "$OUT/base-54.jsonl"
++node --single-threaded "$lab/report.mjs" "$OUT"/*.jsonl
++node --single-threaded "$lab/clean.mjs" stock control "$OUT"/*.jsonl
++node --single-threaded "$lab/clean.mjs" fixed control "$OUT"/*.jsonl
++node --single-threaded "$lab/clean.mjs" stock changed "$OUT"/*.jsonl
++node --single-threaded "$lab/clean.mjs" fixed changed "$OUT"/*.jsonl
++node --single-threaded "$lab/survey.mjs" base 0 1 12 > "$OUT/repeat.txt"
++head -1 "$OUT/base-0.jsonl" | cmp - "$OUT/repeat.txt"
++```
++
++The paired diagnostic registers in-memory module hooks to select the old or new formula for one complete interval of each generator.
++The clean control imports the production code directly, substituting only the authenticated original sight source for the stock control.
++It computes SHA-256 of the concatenated hex SHA-256 sample digests in emission order.
++A separate read-only observer repeats the comparison.
++The comparison includes the body, boots, requests, events and the recorded ball.
++
++## Read the counters
++
++Each row keeps counts through the first changed request inclusive.
++A different description alone does not split the motor comparison.
++The first and second grouped counts are distinct periods between real contacts or restarts and distinct observer-period pairs.
++Only common candidates actually evaluated by both versions count as paired comparisons.
++A pass screened off before a player considers it is not an observed race.
++
++- `susceptible` counts private races for which the original formula leaves a residual within the pursuit horizon.
++  `lateViews` requires at least one paired returned point whose velocity changes to zero.
++  `pursuitTimeViews` additionally requires a different adjusted arrival time.
++  A remembered ball can still be moving before its own forecast.
++- `memory` counts the changed outputs of a sensor extrapolating a hidden ball.
++  Both arms must have the same original track and all private fields except this resulting velocity.
++  `memoryTimes` counts changed arrival estimates in that subset.
++  The sensor-only correction must be sufficient.
++  `bothStages` counts cases in which applying the fix in pursuit alone also changes that estimate.
++- `lateDuels` compares two arrivals at the unchanged rest point after the first stopped sample.
++  It retains the controller's age allowance and stable identifier order.
++  `oldIgnoredFaster` and `oldYieldedToSlower` score individual comparisons.
++  A later teammate can still cause the same final choice.
++  `authorityChanged` requires a switch between supporting a teammate and continuing the direct race.
++  Count actual player requests separately.
++- `wait_receive` means a decision to let an incoming pass come closer.
++  `wait_press` means staying goal-side to wait for a loose touch.
++  `wait_hold` is an explicit hold request.
++  The first movement request, the first changed body and the first changed ball can occur on different ticks.
++  `next` is the first real touch or strike governed by a request from the altered tick or later.
++  `playerOrder` includes player and kind.
++  `order` also includes action.
++  A single remaining contact at the cutoff is censored.
++  `later` counts aligned player-tick differences only after histories diverge.
++
++The earlier controlled studies of kick strength, pass arrival and motion filtering answer different questions.
++No estimate here grants possession or assumes a physically observable nanometre deflection.
++
++## Separate follow-up
++
++Read back every changed rank comparison.
++The original 12-second sample remains closed.
++The longer observation uses eight fresh reference openings and the same frozen diagnostic.
++Keep these files outside the primary directory and do not send them to report.mjs.
++The last script identifies the single changed opening in this sample and challenges it with at most one changed forecast output per replay.
++
++```sh
++node --single-threaded "$lab/explain.mjs" "$OUT"/*.jsonl
++node --single-threaded "$lab/survey.mjs" base 72 4 36 > "$OUT/long-72.txt"
++node --single-threaded "$lab/survey.mjs" base 76 4 36 > "$OUT/long-76.txt"
++node --single-threaded "$lab/clean.mjs" stock changed "$OUT"/long-*.txt
++node --single-threaded "$lab/clean.mjs" fixed changed "$OUT"/long-*.txt
++node --single-threaded "$lab/one.mjs" "$OUT"/long-*.txt
++```
+diff --git a/research/phase1/roll/boundaries.mjs b/research/phase1/roll/boundaries.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8a7a3b54825eff34ec2aaeb1df1ca4b822b00bcd
+--- /dev/null
++++ b/research/phase1/roll/boundaries.mjs
+@@ -0,0 +1,123 @@
++// Adjacent positive binary64 times. No distance or time tolerance in the correction.
++import assert from 'node:assert/strict'
++import { roll, makeSensor } from '../../../src/small-match/perception/sight.ts'
++import { stockSensor } from './sources.mjs'
++
++const old = await stockSensor()
++const word = new Float64Array(1)
++const bits = new BigUint64Array(word.buffer)
++function next(t, n) {
++  word[0] = t
++  bits[0] += BigInt(n)
++  return word[0]
++}
++const speeds = [1e-90, 1e-18, 1e-12, 1e-7, ...Array.from({ length: 1200 }, (_, k) => (k + 1) / 100)]
++const result = {
++  vectors: 0,
++  queries: 0,
++  moved: 0,
++  lateMoving: 0,
++  changedBefore: 0,
++  forward: 0,
++  reversed: 0,
++  earlyRestBoth: 0,
++  positionIfFractionZero: 0,
++  maxAlternativeGap: 0,
++  maxRestSpeed: 0,
++  splitAtStopMoving: 0,
++  maxSplitSpeed: 0,
++  maxSplitGap: 0,
++  maxSpeedError: 0
++}
++const speed = (b) => Math.hypot(b.vx, b.vy)
++const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
++const examples = {}
++for (const v of speeds)
++  for (const [dx, dy] of [
++    [1, 0],
++    [0, 1],
++    [0.6, 0.8],
++    [-0.8, 0.6],
++    [0.3, -0.95]
++  ]) {
++    const b = { x: 0, y: 0, vx: v * dx, vy: v * dy }
++    const m = { x: 0, y: 0, vx: -b.vx, vy: -b.vy }
++    const s = speed(b),
++      stop = s / 1.5
++    const resting = roll(b, stop)
++    const original = old.roll(b, stop)
++    const sign = b.vx * original.vx + b.vy * original.vy
++    if (sign > 0) result.forward++
++    if (sign < 0) result.reversed++
++    result.maxRestSpeed = Math.max(result.maxRestSpeed, speed(original))
++    const simple = { x: b.vx * (stop / 2), y: b.vy * (stop / 2) }
++    if (dist(original, simple)) {
++      result.positionIfFractionZero++
++      examples.distance ??= { b, original, simple }
++      result.maxAlternativeGap = Math.max(result.maxAlternativeGap, dist(original, simple))
++    }
++    for (const t of [0, stop / 4, stop / 2, next(stop, -1), stop, next(stop, 1), stop + 1]) {
++      const a = old.roll(b, t),
++        z = roll(b, t),
++        mirror = roll(m, t)
++      result.queries++
++      if (!Object.is(a.x, z.x) || !Object.is(a.y, z.y)) result.moved++
++      assert(z.x === -mirror.x && z.y === -mirror.y && z.vx === -mirror.vx && z.vy === -mirror.vy)
++      if (t < stop) {
++        if (!Object.is(a.vx, z.vx) || !Object.is(a.vy, z.vy)) result.changedBefore++
++        if (speed(z) === 0) {
++          result.earlyRestBoth++
++          examples.early ??= { b, stop, t, a, z }
++        }
++        assert(z.vx * b.vx + z.vy * b.vy >= 0)
++        result.maxSpeedError = Math.max(result.maxSpeedError, Math.abs(speed(z) - (s - 1.5 * t)))
++        if (t <= stop / 2) assert(speed(z) > 0)
++      } else {
++        if (speed(z)) result.lateMoving++
++        assert.deepEqual(z, resting)
++      }
++    }
++    const split = roll(roll(b, stop / 2), stop / 2)
++    if (speed(split)) {
++      result.splitAtStopMoving++
++      examples.split ??= { b, stop, split, resting }
++      result.maxSplitSpeed = Math.max(result.maxSplitSpeed, speed(split))
++    }
++    result.maxSplitGap = Math.max(result.maxSplitGap, dist(split, resting))
++    assert.deepEqual(roll(resting, 1), resting)
++    result.vectors++
++  }
++for (const t of [0, 0.1, 9]) assert.deepEqual(roll({ x: 4, y: 3, vx: 0, vy: 0 }, t), { x: 4, y: 3, vx: 0, vy: 0 })
++assert.equal(result.moved + result.lateMoving + result.changedBefore, 0)
++assert(result.reversed && result.forward && result.positionIfFractionZero)
++const self = { id: 'me', x: -2, y: 0, vx: 0, vy: 0, facing: 0, number: 2, team: 0, keeper: false }
++function memory(create, hiddenX, raw, step = 5) {
++  const look = create()
++  const see = (tick, x) =>
++    look({ tick, self, others: [], ball: { x, y: 0, vx: raw, vy: -raw }, justTouched: false }).ball
++  const first = see(0, 0),
++    moving = see(step, 0.21 / (20 / step))
++  const before = see(step + 2, hiddenX),
++    after = see(step + 3, hiddenX)
++  const last = see(step + 17, hiddenX),
++    expired = see(step + 18, hiddenX),
++    recovered = see(step + 19, 0.8)
++  assert.equal(first.vx, 0)
++  assert(before.vx > 0 && after.age === 0.15)
++  assert.equal(last.age, 0.85)
++  assert.equal(expired, undefined)
++  assert.equal(recovered.vx, 0)
++  return { moving, before, after, last, recovered }
++}
++const stock = memory(old.makeSensor, -9, 12),
++  fixed = memory(makeSensor, -9, 12)
++assert.deepEqual(fixed, memory(makeSensor, -19, -200))
++assert.deepEqual(stock.moving, fixed.moving)
++assert.deepEqual(stock.before, fixed.before)
++assert.equal(stock.after.x, fixed.after.x)
++assert.notEqual(stock.after.vx, 0)
++assert.equal(fixed.after.vx, 0)
++assert.equal(fixed.last.vx, 0)
++const negative = memory(old.makeSensor, -9, 12, 1)
++assert.deepEqual(negative, memory(makeSensor, -9, 12, 1))
++console.log(JSON.stringify({ result, examples, memory: { stock, fixed, negative } }, null, 2))
+diff --git a/research/phase1/roll/clean.mjs b/research/phase1/roll/clean.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce73f53252c8229918b855d4d4be6312837e9505
+--- /dev/null
++++ b/research/phase1/roll/clean.mjs
+@@ -0,0 +1,39 @@
++// No decision instrumentation and no external tactical patch. Replay without
++// observers, then with a read-only observer. Compare every emitted sample.
++import { readFileSync } from 'node:fs'
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { before, after, loadWith, sha, src } from './sources.mjs'
++import { setup } from './engine.mjs'
++
++const [version, select, ...files] = process.argv.slice(2)
++assert(['stock', 'fixed'].includes(version) && ['pilot', 'control', 'changed'].includes(select))
++const done = version === 'stock' ? loadWith(new Map([[src('small-match/perception/sight'), before]])) : null
++const { match, reference } = await import(src('eleven/match'))
++done?.()
++const rows = files.flatMap((file) =>
++  readFileSync(file, 'utf8')
++    .trim()
++    .split('\n')
++    .map((s) => JSON.parse(s))
++)
++const selected = rows.filter(
++  (r) => select === 'pilot' || (select === 'control' ? r.seed === 9896000 : r.seed !== 9896000 && r.split !== undefined)
++)
++const results = []
++for (const { seed, mode, seconds, streams } of selected) {
++  const replay = (observe) => {
++    const h = createHash('sha256')
++    for (const sample of match(setup(reference, seed, mode), { seconds, observe }))
++      h.update(sha(JSON.stringify(sample)))
++    return h.digest('hex')
++  }
++  let decisions = 0
++  const plain = replay()
++  const repeat = replay(() => decisions++)
++  assert.equal(decisions, 22 * (1 + 20 * seconds))
++  assert.equal(plain, repeat)
++  assert.equal(plain, streams[version === 'stock' ? 0 : 1])
++  results.push({ mode, seed, seconds, decisions, plain, repeat })
++}
++console.log(JSON.stringify({ version, select, source: sha(version === 'stock' ? before : after), results }, null, 2))
+diff --git a/research/phase1/roll/engine.mjs b/research/phase1/roll/engine.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..5df022d50e2883c08aa41f10e88a853d00e6d94c
+--- /dev/null
++++ b/research/phase1/roll/engine.mjs
+@@ -0,0 +1,64 @@
++// A diagnostic import only. Preserve the two actual roll bodies and the
++// production callers. No contact code, snapshots or decisions are replaced.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { src, before, after, loadWith, replaceOnce, withLine } from './sources.mjs'
++
++export async function experiment(linePatch) {
++  const sight = src('small-match/perception/sight'),
++    player = src('small-match/player')
++  const match = src('eleven/match')
++  const read = (url) => readFileSync(new URL(url), 'utf8')
++  const section = (text) =>
++    text.slice(text.indexOf('export function roll('), text.indexOf('\n}', text.indexOf('export function roll(')) + 2)
++  assert.equal(before.replace(section(before), ''), after.replace(section(after), ''))
++  const pair = [
++    section(before).replace('function roll(', 'function stock('),
++    section(after).replace('function roll(', 'function fixed('),
++    'export let roll = stock',
++    'export function use(fn) { roll = fn }'
++  ].join('\n')
++  const hooked = replaceOnce(
++    replaceOnce(after, section(after), pair),
++    'roll(ball.seen, age)',
++    'globalThis.rollAudit.sensor(roll, ball.seen, age, self.id, tick)'
++  )
++  let code = read(player)
++  for (const p of ['self', 'p']) {
++    const args = p + ', ball, field, !!options.timedRoutes'
++    code = replaceOnce(code, 'intercept(' + args + ')', 'globalThis.rollAudit.race(intercept, belief, ' + args + ')')
++  }
++  const sources = new Map([
++    [sight, hooked],
++    [player, code]
++  ])
++  if (linePatch) {
++    sources.set(src('eleven/decisions'), withLine(linePatch))
++    sources.set(
++      match,
++      replaceOnce(read(match), 'before(state) {', 'before(state) { globalThis.rollAudit.before(state)')
++    )
++  }
++  const done = loadWith(sources)
++  const game = await import(match)
++  const versions = await import(sight)
++  done()
++  return { ...game, ...versions }
++}
++
++export function setup(reference, seed, mode) {
++  const f = reference(seed)
++  if (mode === 'swap') [f.teams[0].plan, f.teams[1].plan] = [f.teams[1].plan, f.teams[0].plan]
++  else if (mode === 'flip') f.homeDirection = -1
++  else if (mode === 'role') {
++    // Same players, kickoff geometry and profiles. Exchange the jobs in live play.
++    const a = f.teams[0].plan.roles.find((p) => p.number === 7)
++    const b = f.teams[0].plan.roles.find((p) => p.number === 10)
++    for (const key of ['attack', 'defend', 'duty']) [a[key], b[key]] = [b[key], a[key]]
++  } else assert.equal(mode, 'base')
++  return f
++}
++export const contact = (e) => e.kind === 'touch' || e.kind === 'strike'
++export const identity = (e) => e && [e.kind, e.player, e.action].join('/')
++export const dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y)
++export const hashable = (x) => JSON.parse(JSON.stringify(x))
+diff --git a/research/phase1/roll/explain.mjs b/research/phase1/roll/explain.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..81036cd338b1c1bd86d61ed6b8ca906c088894ba
+--- /dev/null
++++ b/research/phase1/roll/explain.mjs
+@@ -0,0 +1,75 @@
++// Supplemental readback. A changed first comparison need not change the action.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { createHash } from 'node:crypto'
++import { experiment, setup, identity, contact } from './engine.mjs'
++import { sha } from './sources.mjs'
++
++const rows = process.argv.slice(2).flatMap(file =>
++  readFileSync(file, 'utf8').trim().split('\n').map(s => JSON.parse(s)))
++const { match, reference, use, stock, fixed } = await experiment()
++const ahead = (t, id, me, self) => t < me || (t === me && id < self)
++function replay(row, version, wanted) {
++  use(version)
++  const digest = createHash('sha256'), readings = new Map(), contacts = []
++  let current
++  globalThis.rollAudit = {
++    sensor: (fn, track, t) => fn(track, t),
++    race(fn, view, p, ball, pitch, timed) {
++      const result = fn(p, ball, pitch, timed)
++      if (p === view.self) {
++        const key = view.tick + '/' + p.id
++        const stop = Math.hypot(ball.vx,ball.vy)/1.5
++        const rest = stock(ball,stop)
++        const keep = wanted ? wanted.has(key) : ball.age || rest.vx || rest.vy
++        current = !keep ? null :
++          { key, view, self: p.id, tick: view.tick, me: result.time, calls: [], to: null }
++      } else if (current) {
++        const time = result.time + .5 * p.age
++        const earlier = ahead(time, p.id, current.me, current.self)
++        current.calls.push({ id: p.id, age: p.age, time, earlier })
++        if (earlier) current.to = p.id
++      }
++      return result
++    }
++  }
++  function observe(view, intent) {
++    if (current && (!wanted || wanted.has(current.key))) {
++      readings.set(current.key,{ ...current, intent })
++    }
++    current = null
++  }
++  for (const sample of match(setup(reference,row.seed,row.mode), { seconds:row.seconds, observe })) {
++    digest.update(sha(JSON.stringify(sample)))
++    contacts.push(...sample.events.filter(contact))
++  }
++  assert.equal(digest.digest('hex'),row.streams[version===stock ? 0:1])
++  return { readings, contacts }
++}
++const answers = []
++for (const row of rows.filter(r=>r.counts.rankFlips)) {
++  const a = replay(row,stock)
++  const b = replay(row,fixed,a.readings)
++  const changes = []
++  for (const [key,x] of a.readings) {
++    if (x.tick>(row.split??Infinity)) continue
++    const y = b.readings.get(key)
++    for (let j=0; j<Math.min(x.calls.length,y.calls.length); j++) {
++      const left = x.calls[j], right = y.calls[j]
++      assert.equal(left.id,right.id)
++      if (left.earlier===right.earlier) continue
++      assert.deepEqual(x.view,y.view)
++      const summarize = r => ({self:r.me, to:r.to, compared:r.calls, intent:r.intent})
++      const next = events => {
++        const e = events.find(e=>e.decisionTick>=x.tick)
++        return e && [identity(e),e.time,e.decisionTick]
++      }
++      changes.push({key, competitor:left.id, ball:x.view.ball, privateHash:sha(JSON.stringify(x.view)),
++        original:summarize(x), fixed:summarize(y), sameIntent:JSON.stringify(x.intent)===JSON.stringify(y.intent),
++        next:[next(a.contacts),next(b.contacts)]})
++    }
++  }
++  assert.equal(changes.length,row.counts.rankFlips)
++  answers.push({seed:row.seed,mode:row.mode,streams:row.streams,changes})
++}
++console.log(JSON.stringify(answers,null,2))
+diff --git a/research/phase1/roll/one.mjs b/research/phase1/roll/one.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..764fb2b9b4ba58caa7f4225d8aa129ff3f776855
+--- /dev/null
++++ b/research/phase1/roll/one.mjs
+@@ -0,0 +1,77 @@
++// Post-study falsification on the first fresh changed request.
++// Change at most one returned velocity in the original unmodified fixture.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync } from 'node:fs'
++import { experiment, setup, contact, identity, hashable } from './engine.mjs'
++import { sha } from './sources.mjs'
++
++const rows = process.argv.slice(2).flatMap(file =>
++  readFileSync(file, 'utf8').trim().split('\n').map(s => JSON.parse(s)))
++assert.deepEqual(rows.map(r => r.seed), Array.from({length:8}, (_,i) => 9896000+(72+i)*137%1000))
++const counts = {}, intervals = {}
++for (const r of rows) {
++  assert(r.mode==='base' && r.seconds===36)
++  assert.equal(r.counts.views,22*((r.split??720)+1))
++  for (const [k,v] of Object.entries(r.counts)) counts[k] = (counts[k]??0)+v
++  for (const [k,v] of Object.entries(r.grouped)) intervals[k] = (intervals[k]??0)+v[0]
++  if (r.split===undefined) assert.equal(r.streams[0],r.streams[1])
++}
++const changes = rows.filter(r => r.split!==undefined)
++assert.equal(changes.length,1)
++const [r] = changes
++assert.equal(r.evidence.length,1)
++const [event] = r.evidence
++const { reference, match, stock, fixed, use } = await experiment()
++const teammate = event.fixed.to
++const goal = b => b.tick===event.tick && b.self.id===event.id
++function run(mode) {
++  const digest = createHash('sha256')
++  let replaced, full, fellow, checked = 0
++  const contacts = []
++  function select(ball,time) {
++    const p = stock(ball,time)
++    checked++
++    if (mode==='noop' || replaced) return p
++    const q = fixed(ball,time)
++    assert.equal(p.x,q.x)
++    assert.equal(p.y,q.y)
++    if (p.vx===q.vx && p.vy===q.vy) return p
++    const stop = Math.hypot(ball.vx,ball.vy)/1.5
++    assert(time>=stop && !q.vx && !q.vy)
++    replaced = { time,stop,stock:p,fixed:q }
++    return q
++  }
++  use(stock)
++  globalThis.rollAudit = {
++    sensor: (fn,b,t) => fn(b,t),
++    race(fn,b,p,ball,field,timed) {
++      const target = mode==='self' ? event.id : teammate
++      if (goal(b) && p.id===target) use(select)
++      const result = fn(p,ball,field,timed)
++      use(stock)
++      return result
++    }
++  }
++  function observe(b,i) {
++    if (goal(b)) {
++      assert.equal(sha(JSON.stringify(b)),event.input)
++      full = { self:b.self, mate:b.others.find(p=>p.id===teammate),ball:b.ball,intent:i }
++    }
++    if (b.tick===event.tick && b.self.id===teammate) fellow = i
++  }
++  for (const sample of match(setup(reference,r.seed,r.mode),{ seconds:r.seconds,observe })) {
++    digest.update(sha(JSON.stringify(sample)))
++    for (const e of sample.events) if (contact(e)) contacts.push(e)
++  }
++  const stream = digest.digest('hex')
++  assert(checked>0 && (mode==='noop' ? !replaced : replaced))
++  const expected = mode==='mate' ? event.fixed : event.original
++  assert.deepEqual(hashable(full.intent),expected.intent)
++  const before = contacts.filter(e=>e.decisionTick<event.tick).at(-1)
++  const next = contacts.filter(e=>e.decisionTick>=event.tick).slice(0,5).map(e=>[identity(e),e.time,e.decisionTick])
++  return {mode,stream,matchesComplete:stream===r.streams[Number(mode==='mate')],checked,replaced,full,fellow,before,next}
++}
++const checks = ['noop','self','mate'].map(run)
++console.log(JSON.stringify({counts,intervals,seed:r.seed,tick:event.tick,checks},null,2))
++assert(checks.every(c=>c.matchesComplete))
+diff --git a/research/phase1/roll/races.mjs b/research/phase1/roll/races.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1ad0c820563dfbc301ca656f89ce63206cb49f71
+--- /dev/null
++++ b/research/phase1/roll/races.mjs
+@@ -0,0 +1,206 @@
++// Same runner, same estimate, two versions of the actual pursuit code.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { src, loadWith, replaceOnce, stockSensor } from './sources.mjs'
++import { intercept, makeBrain } from '../../../src/small-match/player.ts'
++import { roll } from '../../../src/small-match/perception/sight.ts'
++import { arrival } from '../../../src/small-match/perception/reach.ts'
++import { regulation as pitch } from '../../../src/eleven/formation.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { running, contactDistance } from '../../../src/small-match/model.ts'
++import { stepBall } from '../../../src/small-match/rules/contact.ts'
++
++const sensor = await stockSensor()
++const base = src('small-match/player')
++const key = base + '?stock'
++const done = loadWith(
++  new Map([
++    [key, replaceOnce(readFileSync(new URL(base), 'utf8'), "'./perception/sight.ts'", "'./perception/sight.ts?stock'")]
++  ])
++)
++const stock = await import(key)
++done()
++const magnitude = (p) => Math.hypot(p.vx, p.vy)
++const runner = { id: 'a', number: 2, team: 0, keeper: false, x: -5, y: 0, vx: 0, vy: 0, facing: 0 }
++const races = { timed: 0, untimed: 0, changed: 0, faster: 0, slower: 0, exits: 0, max: 0, movingHits: 0 }
++const composition = {
++  pairs: 0,
++  stockMotion: 0,
++  fixedMotion: 0,
++  horizonShort: 0,
++  maxResidual: 0,
++  maxGap: 0,
++  exactRest: 0
++}
++const examples = {}
++for (let i = 0; i <= 400; i++) {
++  for (const [dx, dy] of [
++    [1, 0],
++    [0, -1],
++    [0.6, 0.8]
++  ]) {
++    const ball = { x: 0, y: 0, vx: dx * (i / 100), vy: dy * (i / 100), age: 0 }
++    const stop = magnitude(ball) / 1.5
++    const end = roll(ball, stop)
++    for (const fraction of [0.1, 1 / 3, 0.5, 2 / 3, 0.9, 1]) {
++      const t = stop * fraction,
++        u = stop - t
++      const first = roll(ball, t)
++      const chained = roll(first, u)
++      const old = sensor.roll(sensor.roll(ball, t), u)
++      const rest = magnitude(first) / 1.5
++      composition.pairs++
++      if (magnitude(old)) composition.stockMotion++
++      if (u < rest) composition.horizonShort++
++      if (magnitude(chained)) {
++        composition.fixedMotion++
++        assert(u < rest)
++        examples.chain ??= { ball, stop, t, u, rest, chained, end }
++      }
++      composition.maxResidual = Math.max(composition.maxResidual, magnitude(chained))
++      composition.maxGap = Math.max(composition.maxGap, Math.hypot(chained.x - end.x, chained.y - end.y))
++      assert.equal(magnitude(roll(first, rest)), 0)
++      composition.exactRest++
++    }
++    for (const d of [0.1, 0.56, 0.67, 1, 3, 5, 7.5, 9, 15])
++      for (const timed of [true, false]) {
++        const p = { ...runner, x: end.x - d * dx, y: end.y - d * dy }
++        const a = stock.intercept(p, ball, pitch, timed)
++        const b = intercept(p, ball, pitch, timed)
++        races[timed ? 'timed' : 'untimed']++
++        assert.equal(a.exitsFirst, b.exitsFirst)
++        assert.equal(a.point.x, b.point.x)
++        assert.equal(a.point.y, b.point.y)
++        if (b.time < stop) races.movingHits++
++        if (a.time === b.time) continue
++        races.changed++
++        assert(timed && b.time > stop)
++        assert.equal(b.time, arrival(p, end))
++        races.max = Math.max(races.max, Math.abs(a.time - b.time))
++        if (a.time > b.time) races.faster++
++        else races.slower++
++      }
++    for (const sign of [-1, 1]) {
++      const shot = { ...ball, x: sign * 52.49, vx: (sign * i) / 100, vy: 0 }
++      const a = stock.intercept(runner, shot, pitch)
++      const b = intercept(runner, shot, pitch)
++      if (a.exitsFirst) {
++        assert.deepEqual(a, b)
++        races.exits++
++      }
++    }
++  }
++}
++assert(races.changed && !races.slower && races.exits && races.movingHits)
++const ball = { x: 0, y: 0, vx: 0.21, vy: 0, age: 0 }
++const stop = ball.vx / 1.5
++const rest = roll(ball, stop)
++const around = [stop - DT, stop, stop + DT, 0.15, 0.15 + DT, 1.08].map((t) => {
++  const d = t < running.speed / running.acceleration ? 0.55 + (running.acceleration * t * t) / 2 : 5
++  const p = { ...runner, x: rest.x - d }
++  return {
++    requested: t,
++    direct: arrival(p, rest),
++    old: stock.intercept(p, ball, pitch).time,
++    fixed: intercept(p, ball, pitch).time
++  }
++})
++assert.equal(around[2].old, around[2].fixed)
++assert.notEqual(around[2].fixed, around[2].direct) // already reachable at the first stopped sample
++assert.equal(around[4].fixed, around[4].direct)
++
++// Identical raw positions with two independent brains. Change the identifiers,
++// order of the true arrival times, direction, and the existence of a teammate.
++const trials = []
++for (const sign of [-1, 1])
++  for (const id of ['a', 'z'])
++    for (const lead of [null, -0.002, 0, 0.002, 'mirror']) {
++      const mirror = lead === 'mirror'
++      const self = { ...runner, id, x: -5 * sign, y: mirror ? -sign * 0.4 : 0, facing: sign === 1 ? 0 : Math.PI }
++      const mate = {
++        ...runner,
++        id: 'b',
++        number: 3,
++        x: mirror ? self.x : sign * (rest.x - Math.sqrt((rest.x + 5 - (lead ?? 0)) ** 2 - 0.4 ** 2)),
++        y: sign * 0.4
++      }
++      const others = lead === null ? [] : [mate]
++      const support = () => ({ action: 'cover', target: self, facing: 0, swing: 0, reason: 'Yield.' })
++      function go(make, raw) {
++        const decide = make(support, { pitch, timedRoutes: true })()
++        const view = { self, others, justTouched: false, ball: { x: -sign * 0.0525, y: 0, vx: raw, vy: -raw } }
++        decide({ ...view, tick: 0 })
++        return decide({ ...view, tick: 5, ball: { ...view.ball, x: 0 } })
++      }
++      const a = go(stock.makeBrain, 57)
++      const b = go(makeBrain, 57)
++      assert.deepEqual(b, go(makeBrain, -75))
++      if (lead === null || lead < 0) assert.equal(b.action, 'chase')
++      if (lead > 0) assert.equal(b.action, 'cover')
++      const end = { ...rest, x: sign * rest.x }
++      const gap = arrival(self, end) - arrival(mate, end)
++      if (mirror) {
++        assert.equal(gap, 0)
++        assert.equal(a.action, id === 'a' ? 'chase' : 'cover')
++        assert.equal(a.action, b.action)
++      }
++      trials.push({ sign, id, lead, gapSeconds: lead === null ? null : gap, old: a.action, fixed: b.action })
++    }
++assert(trials.some((q) => q.old === 'chase' && q.fixed === 'cover'))
++assert(trials.some((q) => q.old === 'cover' && q.fixed === 'chase'))
++
++// The physical ball here is stationary. The private clock is aligned with
++// the equal-gap squeeze. Vary both boots' gaps to move the actual hit.
++const contacts = []
++for (const delay of [-0.001, 0, 0.003])
++  for (const offset of [-0.002, 0, 0.002])
++    for (const orientation of [-1, 1]) {
++      function squeeze(order) {
++        const zero = { x: 0, y: 0, z: 0 }
++        const players = order.map((n) => ({
++          ...runner,
++          id: n < 0 ? 'left' : 'right',
++          x: n * 0.566 * orientation,
++          vx: -n * 6 * orientation,
++          facing: n * orientation < 0 ? 0 : Math.PI,
++          team: n < 0 ? 0 : 1
++        }))
++        const intents = players.map((p) => ({
++          action: 'press',
++          target: zero,
++          facing: p.facing,
++          swing: 0,
++          reason: 'Close.'
++        }))
++        const start = order.map((n) => ({
++          x: orientation * n * (contactDistance + 0.006 + n * offset + delay),
++          y: 0,
++          swing: 0,
++          phase: 0,
++          plant: 1
++        }))
++        const end = start.map((p, i) => ({ ...p, x: p.x + players[i].vx * DT }))
++        const q = stepBall(
++          { position: zero, velocity: zero, spin: zero },
++          players,
++          intents,
++          { start, end, spent: new Set() },
++          0
++        )
++        return { events: q.contacts.map((c) => [players[c.index].id, c.fraction, c.kind]), velocity: q.ball.velocity }
++      }
++      const a = squeeze([-1, 1])
++      assert.deepEqual(a, squeeze([1, -1]))
++      assert(a.events.length > 0)
++      assert.equal(a.events[0][0], offset < 0 ? 'right' : 'left')
++      const time = a.events[0][1] * DT
++      const h = stop - 0.001 + time
++      assert.equal(Math.sign(h - stop), Math.sign(delay - Math.abs(offset)))
++      const privateBall = { ...ball, vx: orientation * ball.vx }
++      const old = sensor.roll(privateBall, h),
++        fixed = roll(privateBall, h)
++      assert.equal(old.x, fixed.x)
++      assert.equal(magnitude(fixed) > 0, h < stop)
++      contacts.push({ delay, offset, orientation, ...a, horizon: h, stop, old: old.vx, fixed: fixed.vx })
++    }
++console.log(JSON.stringify({ races, composition, examples, around, trials, contacts }, null, 2))
+diff --git a/research/phase1/roll/replay.mjs b/research/phase1/roll/replay.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2b9d93d8c32cce91222d81363f231050d05bbf70
+--- /dev/null
++++ b/research/phase1/roll/replay.mjs
+@@ -0,0 +1,167 @@
++// Development control. Use the original line owner's decision.patch externally.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { createHash } from 'node:crypto'
++import { experiment, setup, dist, identity, contact, hashable } from './engine.mjs'
++import { sha } from './sources.mjs'
++
++const [dir, patch, group] = process.argv.slice(2)
++assert(['zero', 'nudges'].includes(group))
++const probe = JSON.parse(readFileSync(join(dir, 'line-interrupt.json')))
++const initial = JSON.parse(readFileSync(join(dir, 'sensitivity-line-swap-9877005.json')))
++const { goal, seed, cases } = probe
++const { match, reference, use, stock, fixed } = await experiment(patch)
++const atGoal = (id, tick) => id === goal.id && tick === goal.tick
++const tiny = cases[0].list[0].me.point
++function run(mode, epsilon) {
++  const ordinary = mode === 'all' ? fixed : stock
++  use(ordinary)
++  const fixture = setup(reference, seed, 'swap')
++  const frames = [],
++    contacts = [],
++    queries = [],
++    ranks = []
++  let current, offset
++  function controlled(ball, t) {
++    const base = stock(ball, t)
++    const late = t >= Math.hypot(ball.vx, ball.vy) / 1.5
++    const p =
++      mode === 'restore' && late
++        ? { ...base, vx: tiny.vx, vy: tiny.vy }
++        : mode === 'noop' || mode === 'restore'
++          ? base
++          : fixed(ball, t)
++    assert.equal(base.x, p.x)
++    assert.equal(base.y, p.y)
++    if (!late) assert.deepEqual(base, p)
++    queries.push([late, base.vx !== p.vx || base.vy !== p.vy])
++    return p
++  }
++  globalThis.rollAudit = {
++    before(s) {
++      if (s.tick !== initial.nudge.tick) return
++      assert.deepEqual(s.last, initial.nudge.last)
++      const { position: p, velocity: v } = s.ball
++      assert.deepEqual(p, initial.nudge.pos)
++      assert.deepEqual(v, initial.nudge.v)
++      const speed = Math.hypot(v.x, v.y)
++      if (epsilon) {
++        p.x += (-v.y / speed) * epsilon
++        p.y += (v.x / speed) * epsilon
++      }
++      offset = dist(p, initial.nudge.pos)
++    },
++    sensor(fn, b, t, id, tick) {
++      return mode === 'sensor' && atGoal(id, tick) ? controlled(b, t) : fn(b, t)
++    },
++    race(intercept, view, p, b, pitch, timed) {
++      if (!atGoal(view.self.id, view.tick)) return intercept(p, b, pitch, timed)
++      const override =
++        ['both', 'noop', 'restore'].includes(mode) ||
++        (mode === 'self' && p.id === goal.id) ||
++        (mode === 'mate' && p.id === 'home-7')
++      if (override) use(controlled)
++      const hit = intercept(p, b, pitch, timed)
++      use(ordinary)
++      ranks.push([p.id, hit.time + (p.age ?? 0) * 0.5])
++      return hit
++    }
++  }
++  const hash = createHash('sha256')
++  function observe(b, i) {
++    if (atGoal(b.self.id, b.tick)) current = structuredClone({ b, i })
++  }
++  for (const obj of match(fixture, { seconds: 24, observe })) {
++    const { frame, events } = obj
++    const digest = sha(JSON.stringify(obj))
++    hash.update(digest)
++    frames.push({ digest, frame })
++    contacts.push(...events.filter(contact))
++    if (frame.tick === initial.nudge.tick + 240) break
++  }
++  assert.equal(frames.length, 270)
++  const stream = hash.digest('hex')
++  const data = cases.find((c) => c.epsilon === epsilon)
++  if (mode === 'stock') {
++    assert.equal(stream, data.stream)
++    assert.deepEqual(hashable(current), data.current)
++    assert.deepEqual(ranks, [[goal.id, data.list[0].me.time], ...data.list.map((v) => [v.p.id, v.time])])
++  } else if (mode !== 'all') assert.deepEqual(hashable(current.b), data.current.b)
++  const times = ranks.filter(([id]) => id === goal.id || id === 'home-7')
++  return {
++    frames,
++    contacts,
++    info: {
++      mode,
++      epsilon,
++      offset,
++      stream,
++      privateHash: sha(JSON.stringify(current.b)),
++      times,
++      reason: current.i.reason,
++      target: current.i.target,
++      checked: queries.length,
++      changed: queries.filter((q) => q[1]).length
++    }
++  }
++}
++function compare(a, b) {
++  const t = b.frames.findIndex((v, i) => v.digest !== a.frames[i].digest)
++  let first
++  if (t !== -1) {
++    const f = a.frames[t].frame,
++      g = b.frames[t].frame
++    assert.deepEqual(f.players, g.players)
++    assert.deepEqual(f.ball, g.ball)
++    assert.deepEqual(f.boots, g.boots)
++    const changed = g.players.flatMap((p, i) =>
++      JSON.stringify(f.intents[i]) === JSON.stringify(g.intents[i]) ? [] : [p.id]
++    )
++    first = { tick: t, changed }
++  }
++  const upcoming = (v) => v.contacts.filter((e) => e.decisionTick >= goal.tick)
++  const left = upcoming(a),
++    right = upcoming(b)
++  const order = Array.from({ length: Math.max(left.length, right.length) }, (_, i) => [left[i], right[i]])
++  const event = order.findIndex(([l, r]) => identity(l) !== identity(r))
++  const show = (pair) => pair?.map((e) => e && [identity(e), e.time, e.decisionTick])
++  return {
++    ...b.info,
++    gap: dist(a.info.target, b.info.target),
++    first,
++    next: show(order[0]),
++    firstOrderChange: event < 0 ? null : { index: event + 1, pair: show(order[event]) }
++  }
++}
++const rows = []
++const original = run('stock', 0)
++rows.push(original.info)
++if (group === 'zero') {
++  for (const mode of ['noop', 'sensor', 'self', 'mate', 'both', 'all']) {
++    const result = run(mode, 0)
++    const row = compare(original, result)
++    if (['noop', 'sensor', 'self'].includes(mode)) assert.equal(row.stream, original.info.stream)
++    if (['both', 'mate'].includes(mode)) {
++      assert.deepEqual(row.first, { tick: 107, changed: ['home-10'] })
++      assert.equal(row.reason, cases[1].current.i.reason)
++    }
++    rows.push(row)
++  }
++  assert.equal(rows.find((x) => x.mode === 'both').stream, rows.find((x) => x.mode === 'mate').stream)
++  const repeat = run('both', 0)
++  assert.equal(repeat.info.stream, rows.find((x) => x.mode === 'both').stream)
++  rows.push({ ...repeat.info, mode: 'repeat' })
++} else {
++  for (const data of cases.slice(1)) {
++    const base = run('stock', data.epsilon)
++    rows.push(base.info)
++    const only = run('both', data.epsilon)
++    assert.equal(only.info.stream, base.info.stream)
++    rows.push(compare(base, only))
++    const restored = run('restore', data.epsilon)
++    assert.equal(restored.info.reason, original.info.reason)
++    rows.push(compare(base, restored))
++  }
++}
++console.log(JSON.stringify({ seed, goal, group, rows }, null, 2))
+diff --git a/research/phase1/roll/report.mjs b/research/phase1/roll/report.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..57ca57707f5d0874f8fe0548e91819635d83a780
+--- /dev/null
++++ b/research/phase1/roll/report.mjs
+@@ -0,0 +1,96 @@
++// Recount saved rows without playing any matches. Do not pool the four groups.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { createHash } from 'node:crypto'
++
++const rows = process.argv.slice(2).flatMap((file) =>
++  readFileSync(file, 'utf8')
++    .trim()
++    .split('\n')
++    .map((line) => JSON.parse(line))
++)
++const order = Array.from({ length: 72 }, (_, k) => 9896000 + ((k * 137) % 1000))
++const wanted = { base: 72, flip: 8, swap: 8, role: 8 }
++const table = {}
++for (const [mode, count] of Object.entries(wanted)) {
++  const runs = rows.filter((r) => r.mode === mode).sort((a, b) => order.indexOf(a.seed) - order.indexOf(b.seed))
++  assert.deepEqual(
++    runs.map((r) => r.seed),
++    order.slice(0, runs.length)
++  )
++  assert(runs.length <= count)
++  const totals = {},
++    groups = {},
++    cases = [],
++    later = {}
++  const digest = createHash('sha256')
++  const add = (obj, k, n = 1) => {
++    obj[k] = (obj[k] || 0) + n
++  }
++  let max = 0
++  for (const r of runs) {
++    assert.equal(r.seconds, 12)
++    assert.equal(r.counts.views, r.counts.ticks * 22)
++    assert.equal(r.counts.ticks, (r.split ?? 240) + 1)
++    assert.equal(r.counts.requests ?? 0, r.evidence.length)
++    assert.equal((r.counts.sensorOnly ?? 0) + (r.counts.bothStages ?? 0), r.counts.memoryTimes ?? 0)
++    assert.equal((r.counts.pursuitRemembered ?? 0) + (r.counts.pursuitVisible ?? 0), r.counts.pursuitTimeViews ?? 0)
++    digest.update(JSON.stringify(r))
++    for (const [k, n] of Object.entries(r.counts)) add(totals, k, n)
++    for (const [k, [flights, people]] of Object.entries(r.grouped)) {
++      const unit = (groups[k] ??= { openings: 0, intervals: 0, observerIntervals: 0 })
++      assert(flights <= people && people <= r.counts[k])
++      unit.openings++
++      unit.intervals += flights
++      unit.observerIntervals += people
++    }
++    max = Math.max(max, r.maxTime)
++    if (r.streams[0] === r.streams[1]) add(totals, 'identicalReplay')
++    if (r.split !== undefined) {
++      assert(r.evidence.length > 0)
++      for (const e of r.evidence) {
++        if (!e.hidden) assert.equal(e.input, e.other)
++        assert.equal(e.tick, r.split)
++      }
++      for (const [k, n] of Object.entries(r.later)) add(later, k, n)
++      if (r.next.includes(null)) add(totals, 'censoredNext')
++      else {
++        if (r.next[0][0] !== r.next[1][0]) add(totals, 'changedNext')
++        if (r.next[0][1] !== r.next[1][1]) add(totals, 'retimedNext')
++      }
++      if (r.playerOrder) add(totals, r.playerOrder.censored ? 'censoredPlayerOrder' : 'changedPlayerOrder')
++      if (r.order) add(totals, r.order.censored ? 'censoredOrder' : 'changedOrder')
++      cases.push({
++        seed: r.seed,
++        split: r.split,
++        body: r.firstBody,
++        ball: r.firstBall,
++        next: r.next,
++        order: r.order,
++        changes: r.evidence.map((e) => [
++          e.id,
++          e.original.intent.action,
++          e.fixed.intent.action,
++          e.gap,
++          e.before,
++          e.after
++        ])
++      })
++    }
++  }
++  table[mode] = {
++    runs: runs.length,
++    planned: count,
++    digest: digest.digest('hex'),
++    maxSeconds: max,
++    totals,
++    groups,
++    later,
++    cases
++  }
++}
++assert.equal(
++  rows.length,
++  Object.values(table).reduce((n, g) => n + g.runs, 0)
++)
++console.log(JSON.stringify(table, null, 2))
+diff --git a/research/phase1/roll/sources.mjs b/research/phase1/roll/sources.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..55ab3d14a3a04debc73741ca39c317f7b6b36afe
+--- /dev/null
++++ b/research/phase1/roll/sources.mjs
+@@ -0,0 +1,70 @@
++// Load exact sources in memory. The optional support change stays external.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync } from 'node:fs'
++import { execFileSync } from 'node:child_process'
++import { registerHooks } from 'node:module'
++
++export const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
++export const src = (file) => new URL('../../../src/' + file + '.ts', import.meta.url).href
++const sight = src('small-match/perception/sight')
++const read = (url) => readFileSync(new URL(url), 'utf8')
++export const before = process.env.ROLL_STOCK
++  ? readFileSync(process.env.ROLL_STOCK, 'utf8')
++  : execFileSync('git', ['show', 'fa0d8af952a83b95c6d4e3617247448be6d6aa90:src/small-match/perception/sight.ts'], {
++      encoding: 'utf8'
++    })
++export const after = read(sight)
++assert.equal(sha(before), '65b24a4ec076114db662ee40d2891fb9fb4be7375c56ea06f9e45025eaa84637')
++assert.equal(sha(after), '7bc52a4023d4ab9bf53d7b3f8b184f164e1b84a57d67e4bd067e1a38bba2a89e')
++assert.equal(sha(read(src('small-match/player'))), '78d51a381266e0b9422ffdd9124c3a7d02ddc6a302f6ad95867f8b07861fd2b7')
++assert.equal(sha(read(src('eleven/decisions'))), '57db2a62e062f0a8f7aac41c8b9c3ac4fe999745ce46b4d038b12f84bec5dc2b')
++
++export function replaceOnce(text, needle, change) {
++  assert.equal(text.split(needle).length, 2, needle)
++  return text.replace(needle, () => change)
++}
++
++export function loadWith(overrides) {
++  const seen = new Set()
++  const hooks = registerHooks({
++    load(url, context, next) {
++      const real = next(url, context)
++      if (!overrides.has(url)) return real
++      seen.add(url)
++      return { ...real, source: overrides.get(url) }
++    }
++  })
++  return () => {
++    hooks.deregister()
++    assert.deepEqual(seen, new Set(overrides.keys()))
++  }
++}
++
++export async function stockSensor() {
++  const key = sight + '?stock'
++  const done = loadWith(new Map([[key, before]]))
++  const module = await import(key)
++  done()
++  return module
++}
++
++// Only the historical reconstruction uses the other owner's patch.
++// Apply exact context in memory, verify the output, never write it.
++export function withLine(filename) {
++  const patch = readFileSync(filename, 'utf8')
++  assert.equal(sha(patch), 'ac517a55298f2e349cb491c49bf0329b46951c9bda506cb8288c413906913c87')
++  let code = read(src('eleven/decisions'))
++  const section = patch.split('\ndiff --git ')[0]
++  for (const chunk of section.split(/^@@ .*?@@.*\n/m).slice(1)) {
++    const lines = chunk.split('\n').filter(Boolean)
++    const side = (prefix) =>
++      lines
++        .filter((s) => !s.startsWith(prefix))
++        .map((s) => s.slice(1))
++        .join('\n')
++    code = replaceOnce(code, side('+'), side('-'))
++  }
++  assert.equal(sha(code), '21a0d8be39919d7a858f3195fb6b52a7e27b178a694a3ae919dccfc98b94d4c3')
++  return code
++}
+diff --git a/research/phase1/roll/survey.mjs b/research/phase1/roll/survey.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..daa290b641a97ce0b955ff0bea9686a25b2d6923
+--- /dev/null
++++ b/research/phase1/roll/survey.mjs
+@@ -0,0 +1,364 @@
++// Paired, unperturbed openings. Both generators run the same match, alternately
++// selecting the original or corrected roll for one complete decision interval.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { experiment, setup, dist, identity, contact } from './engine.mjs'
++import { sha, src } from './sources.mjs'
++
++const [group, first, count, duration, line] = process.argv.slice(2)
++const pilot = group === 'pilot'
++assert(pilot || (!line && ['base', 'swap', 'role', 'flip'].includes(group)))
++const { reference, match, stock, fixed, use } = await experiment(line)
++const { arrival } = await import(src('small-match/perception/reach'))
++const { pursuitSeconds, intercept } = await import(src('small-match/player'))
++const { TICK_HZ } = await import(src('types'))
++const seconds = Number(duration)
++assert(Number.isSafeInteger(seconds * TICK_HZ) && seconds > 0)
++const hash = (x) => sha(JSON.stringify(x))
++const moving = (p) => !!(p.vx || p.vy)
++const speed = (b) => Math.hypot(b.vx, b.vy)
++const earlier = (p, me) => p.t < me.t || (p.t === me.t && p.id < me.id)
++const wait = (i) =>
++  i.reason.startsWith('Let the ball come closer')
++    ? 'receive'
++    : i.reason.startsWith('Stay goal-side and wait')
++      ? 'press'
++      : i.action === 'hold'
++        ? 'hold'
++        : null
++const sameRequest = (a, b) =>
++  a.action === b.action &&
++  a.target.x === b.target.x &&
++  a.target.y === b.target.y &&
++  a.facing === b.facing &&
++  a.swing === b.swing &&
++  a.aim?.x === b.aim?.x &&
++  a.aim?.y === b.aim?.y &&
++  a.chosenAt === b.chosenAt
++
++// Capture actual eligible comparisons only. The controller can exit on its
++// first winning teammate. Unasked teammates are not extra observations.
++function stream(f, version) {
++  let hidden, race, views
++  const audit = {
++    before() {}, // Historical hook only. No opening in this study is nudged.
++    sensor(fn, b, t) {
++      const out = fn(b, t)
++      if (t && t >= speed(b) / 1.5 && moving(stock(b, t))) hidden = b
++      return out
++    },
++    race(intercept, view, p, ball, field, timed) {
++      const hit = intercept(p, ball, field, timed)
++      const self = p === view.self
++      const t = hit.time + (self ? 0 : 0.5 * p.age)
++      if (self) {
++        const stop = speed(ball) / 1.5
++        const within = stop > 0 && stop <= pursuitSeconds
++        const rest = within ? stock(ball, stop) : null
++        const risk = within && moving(rest)
++        race = { within, rest, t, calls: 0, yieldTo: null, ranks: hidden || risk ? [] : null }
++      } else if (t < race.t || (t === race.t && p.id < view.self.id)) race.yieldTo = p.id
++      race.calls++
++      race.ranks?.push({ p, id: p.id, t, hit })
++      return hit
++    }
++  }
++  const observe = (b, i) => {
++    views.push({ b, i, race, hidden })
++    race = undefined
++    hidden = undefined
++  }
++  const generator = match(f, { seconds, observe })
++  const digest = createHash('sha256'),
++    contacts = []
++  function step() {
++    views = []
++    use(version)
++    globalThis.rollAudit = audit
++    const sample = generator.next().value
++    const stamp = hash(sample)
++    digest.update(stamp)
++    for (const e of sample.events) if (contact(e)) contacts.push(e)
++    assert.equal(views.length, 22)
++    return { sample, views, stamp }
++  }
++  return { step, contacts, digest }
++}
++
++function compare(seed, mode) {
++  const f = setup(reference, seed, mode)
++  const a = stream(f, stock),
++    b = stream(structuredClone(f), fixed)
++  const counts = {},
++    intervals = new Map(),
++    observers = new Map(),
++    evidence = [],
++    later = {}
++  let split,
++    firstText,
++    firstBody,
++    firstBall,
++    maxTime = 0,
++    last = 0,
++    firstLate
++  const matched = createHash('sha256'),
++    played = new Set(),
++    contested = new Set()
++  function add(key, n = 1) {
++    counts[key] = (counts[key] || 0) + n
++  }
++  function mark(key, v) {
++    add(key)
++    if (!intervals.has(key)) {
++      intervals.set(key, new Set())
++      observers.set(key, new Set())
++    }
++    intervals.get(key).add(last)
++    observers.get(key).add([last, v.b.self.id].join('/'))
++  }
++  const directly = (rank, point) => ({ id: rank.id, t: arrival(rank.p, point) + 0.5 * (rank.p.age ?? 0) })
++  function measure(x, y) {
++    const r = x.race,
++      s = y.race
++    const id = x.b.self.id
++    assert.equal(id, y.b.self.id)
++    add('views')
++    if (x.b.ball?.age) add('remembered')
++    if (x.hidden || y.hidden) {
++      assert(x.hidden && y.hidden && moving(x.b.ball) && !moving(y.b.ball))
++      assert.deepEqual(x.hidden, y.hidden)
++      assert.deepEqual({ ...x.b, ball: { ...x.b.ball, vx: y.b.ball.vx, vy: y.b.ball.vy } }, y.b)
++      matched.update(hash(x.hidden))
++      mark('memory', x)
++    }
++    if (!r) {
++      assert(!s)
++      return
++    }
++    assert(s)
++    contested.add(last)
++    add('races')
++    add('calls', r.calls)
++    if (r.within) add('stopsInRange')
++    if (!r.ranks) {
++      assert(!s.ranks)
++      assert.equal(r.t, s.t)
++      assert.equal(r.yieldTo, s.yieldTo)
++      return
++    }
++    if (!x.hidden) {
++      assert.deepEqual(x.b, y.b)
++      mark('susceptible', x)
++    }
++    const key = hash(x.b)
++    matched.update(key)
++    const n = Math.min(r.ranks.length, s.ranks.length)
++    let changed = 0,
++      late = 0
++    for (let j = 0; j < n; j++) {
++      const l = r.ranks[j],
++        h = s.ranks[j]
++      assert.equal(l.id, h.id)
++      assert.equal(l.hit.exitsFirst, h.hit.exitsFirst)
++      assert.equal(l.hit.point.x, h.hit.point.x)
++      assert.equal(l.hit.point.y, h.hit.point.y)
++      if (!x.hidden && moving(l.hit.point) && !moving(h.hit.point)) late++
++      if (l.t !== h.t) {
++        changed++
++        add(x.hidden ? 'memoryTimes' : 'pursuitTimes')
++        if (x.hidden) {
++          // Isolate the remembered input from a second forecast in pursuit.
++          use(stock)
++          const sensorOnly = intercept(l.p, y.b.ball, f.pitch)
++          use(fixed)
++          const pursuitOnly = intercept(l.p, x.b.ball, f.pitch)
++          assert.equal(sensorOnly.time, h.hit.time)
++          add(pursuitOnly.time === l.hit.time ? 'sensorOnly' : 'bothStages')
++        } else {
++          assert(l.t > h.t)
++          assert.equal(h.t, directly(h, r.rest).t)
++          maxTime = Math.max(maxTime, l.t - h.t)
++          firstLate ??= {
++            tick: x.b.tick,
++            id,
++            runner: l.id,
++            age: l.p.age ?? 0,
++            ball: x.b.ball,
++            original: l.t,
++            fixed: h.t,
++            input: key
++          }
++        }
++      }
++      if (!j) continue
++      const old = earlier(l, r.ranks[0]),
++        next = earlier(h, s.ranks[0])
++      if (l.t === r.t && h.t !== s.t) add('tiesRemoved')
++      if (h.t === s.t && l.t !== r.t) add('tiesAdded')
++      if (old !== next) mark('rankFlips', x)
++      // Test only pairs still out of reach at the first stopped 150 ms sample.
++      // Use the exact caller's age penalty and stable tie order on both sides.
++      if (x.hidden) continue
++      const stop = speed(x.b.ball) / 1.5
++      let step = 0
++      while (step * 0.15 < stop) step++
++      const at = step * 0.15
++      if (
++        [l.hit, r.ranks[0].hit, h.hit, s.ranks[0].hit].some(
++          (hit) => hit.exitsFirst || hit.time <= at || hit.point.x !== r.rest.x || hit.point.y !== r.rest.y
++        ) ||
++        arrival(l.p, r.rest) <= at ||
++        arrival(x.b.self, r.rest) <= at
++      )
++        continue
++      const expected = earlier(directly(l, r.rest), directly(r.ranks[0], r.rest))
++      add('lateDuels')
++      if (old !== expected) add(old ? 'oldYieldedToSlower' : 'oldIgnoredFaster')
++      if (next !== expected) add(next ? 'newYieldedToSlower' : 'newIgnoredFaster')
++    }
++    if (late) {
++      add('latePoints', late)
++      mark('lateViews', x)
++    }
++    if (changed) {
++      mark(x.hidden ? 'memoryTimeViews' : 'pursuitTimeViews', x)
++      if (!x.hidden) add(x.b.ball.age ? 'pursuitRemembered' : 'pursuitVisible')
++    }
++    if (r.yieldTo !== s.yieldTo) mark('firstWinnerChanged', x)
++    if (!!r.yieldTo !== !!s.yieldTo) mark('authorityChanged', x)
++  }
++  for (let tick = 0; tick <= seconds * TICK_HZ; tick++) {
++    const u = a.step(),
++      v = b.step()
++    const left = u.sample.frame,
++      right = v.sample.frame
++    assert.equal(left.tick, tick)
++    assert.equal(right.tick, tick)
++    for (const e of u.sample.events) if (contact(e) || e.kind === 'restart') last++
++    if (split !== undefined) {
++      if (firstBody === undefined && left.players.some((p, i) => dist(p, right.players[i]))) firstBody = tick
++      if (firstBall === undefined && dist(left.ball, right.ball)) firstBall = tick
++      for (let i = 0; i < 22; i++) {
++        const w = wait(left.intents[i]),
++          z = wait(right.intents[i])
++        if (w === z) continue
++        if (w) later['lost_' + w] = (later['lost_' + w] ?? 0) + 1
++        if (z) later['gained_' + z] = (later['gained_' + z] ?? 0) + 1
++      }
++      continue
++    }
++    add('ticks')
++    played.add(last)
++    const affectedTeams = new Set()
++    if (u.stamp !== v.stamp) {
++      assert.deepEqual({ ...u.sample, frame: { ...left, intents: right.intents } }, v.sample)
++    }
++    for (let i = 0; i < 22; i++) {
++      const x = u.views[i],
++        y = v.views[i]
++      measure(x, y)
++      const w = wait(x.i),
++        z = wait(y.i)
++      if (w) add('wait_' + w)
++      if (w !== z) {
++        if (w) add('lost_' + w)
++        if (z) add('gained_' + z)
++      }
++      if (x.i.action === 'receive') add('receive')
++      if (y.i.action === 'receive' && x.i.action !== 'receive') add('gainedReceive')
++      if (y.i.action !== 'receive' && x.i.action === 'receive') add('lostReceive')
++      if (sameRequest(x.i, y.i)) {
++        if (x.i.reason !== y.i.reason) {
++          add('textOnly')
++          firstText ??= tick
++        }
++        continue
++      }
++      split = tick
++      const switched = !!x.race?.yieldTo !== !!y.race?.yieldTo
++      if (!switched && !x.hidden) add('unexplained')
++      mark('requests', x)
++      const team = x.b.self.team
++      const leaders = (vs) =>
++        vs.filter((o) => o.b.self.team === team && o.race && !o.race.yieldTo).map((o) => o.b.self.id)
++      const before = leaders(u.views),
++        after = leaders(v.views)
++      if (!affectedTeams.has(team)) {
++        if (before.length && !after.length) add('newNoLeader')
++        if (!before.length && after.length) add('restoredLeader')
++        if (before.length <= 1 && after.length > 1) add('newMultiple')
++        if (before.length > 1 && after.length <= 1) add('endedMultiple')
++        affectedTeams.add(team)
++      }
++      const explain = (o) => ({ to: o.race?.yieldTo, times: o.race?.ranks?.map((p) => [p.id, p.t]), intent: o.i })
++      evidence.push({
++        tick,
++        id: x.b.self.id,
++        interval: last,
++        original: explain(x),
++        fixed: explain(y),
++        before,
++        after,
++        gap: dist(x.i.target, y.i.target),
++        hidden: !!x.hidden,
++        input: hash(x.b),
++        other: hash(y.b),
++        ball: x.b.ball
++      })
++    }
++  }
++  const streams = [a, b].map((w) => w.digest.digest('hex'))
++  counts.intervals = played.size
++  counts.contestedIntervals = contested.size
++  const grouped = Object.fromEntries([...intervals].map(([k, set]) => [k, [set.size, observers.get(k).size]]))
++  const result = {
++    seed,
++    mode,
++    seconds,
++    counts,
++    grouped,
++    maxTime,
++    firstLate,
++    input: matched.digest('hex'),
++    streams,
++    contacts: [a.contacts.length, b.contacts.length],
++    firstText,
++    split,
++    firstBody,
++    firstBall,
++    evidence
++  }
++  if (split === undefined) {
++    assert.deepEqual(a.contacts, b.contacts)
++    if (firstText === undefined) assert.equal(streams[0], streams[1])
++  } else {
++    const [p, q] = [a, b].map((w) => w.contacts.filter((e) => e.decisionTick >= split))
++    const pair = (i) => [p[i], q[i]].map((e) => e && [identity(e), e.time, e.decisionTick])
++    function firstChange(key) {
++      for (let i = 0; i < Math.max(p.length, q.length); i++) {
++        if (!p[i] || !q[i]) return { index: i + 1, pair: pair(i), censored: true }
++        if (key(p[i]) !== key(q[i])) return { index: i + 1, pair: pair(i) }
++      }
++      return null
++    }
++    result.next = pair(0)
++    result.order = firstChange(identity)
++    result.playerOrder = firstChange((e) => e.kind + '/' + e.player)
++    result.later = later
++  }
++  return result
++}
++const rows = pilot
++  ? line
++    ? [[9877005, 'swap']]
++    : [
++        [83167, 'base'],
++        [2201, 'swap'],
++        [2201, 'flip'],
++        [83167, 'role']
++      ]
++  : Array.from({ length: Number(count) }, (_, k) => [9896000 + (((Number(first) + k) * 137) % 1000), group])
++for (const [seed, mode] of rows) {
++  assert(pilot || (seed >= 9896000 && seed <= 9896999 && Number(first) + Number(count) <= 1000))
++  console.log(JSON.stringify(compare(seed, mode)))
++}
+diff --git a/research/phase1/roll/witness.mjs b/research/phase1/roll/witness.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..bbfec0bd35baacfdd3051406eb48bff1c61ea12f
+--- /dev/null
++++ b/research/phase1/roll/witness.mjs
+@@ -0,0 +1,85 @@
++// Extract the race without replaying or importing the separate tactical change.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { regulation } from '../../../src/eleven/formation.ts'
++import { intercept } from '../../../src/small-match/player.ts'
++import { arrival } from '../../../src/small-match/perception/reach.ts'
++import { roll } from '../../../src/small-match/perception/sight.ts'
++
++const [dir, version] = process.argv.slice(2)
++assert(['stock', 'fixed'].includes(version))
++const input = (name) => readFileSync(join(dir, name))
++const sha = (data) => createHash('sha256').update(data).digest('hex')
++const probe = JSON.parse(input('line-interrupt.json'))
++const survey = JSON.parse(input('sensitivity-line-swap-9877005.json'))
++const story = JSON.parse(input('edge-line-swap-9877005.json'))
++const race = JSON.parse(input('race-why.json'))
++assert.equal(probe.hash, sha(input('line-interrupt.mjs')))
++assert.equal(race.source, sha(input('race-why.mjs')))
++assert.equal(race.receipt, sha(input('line-interrupt.json')))
++assert.equal(story.audit, sha(input('edge-line-swap-9877005.json.audit.gz')))
++assert.equal(survey.nudge.tick, 29)
++assert.equal(probe.seed, 9877005)
++assert.deepEqual(probe.goal, { tick: 107, id: 'home-10' })
++assert.deepEqual(
++  probe.cases.map((c) => c.epsilon),
++  [0, 41e-9, -41e-9, 0.00001, 0.001]
++)
++const rows = probe.cases.map(({ epsilon, current, list, stream }, i) => {
++  assert.equal(stream, i ? survey.rows[i - 1].digest : survey.digest)
++  const { self, others, ball, tick } = current.b
++  assert.equal(self.id, probe.goal.id)
++  assert.equal(tick, probe.goal.tick)
++  const mate = others.find((p) => p.id === 'home-7')
++  assert.equal(mate.age, 0)
++  assert.equal(ball.age, 0)
++  const stop = Math.hypot(ball.vx, ball.vy) / 1.5
++  const at = roll(ball, stop)
++  assert.deepEqual(roll(ball, 2.1), at)
++  const me = intercept(self, ball, regulation)
++  const other = intercept(mate, ball, regulation)
++  const recorded = list.find((item) => item.p.id === mate.id)
++  const original = race.rows.find((x) => x.epsilon === epsilon && x.control === 'ordinary')
++  const control = race.rows.find((x) => x.epsilon === epsilon && x.control === 'zero')
++  const expected = version === 'stock' ? original : control
++  assert.equal(recorded.me.time, original.a)
++  assert.equal(recorded.time, original.b)
++  assert.equal(me.time, expected.a)
++  assert.equal(other.time, expected.b)
++  for (const p of [at, me.point, other.point]) {
++    assert.equal(p.x, original.point.x)
++    assert.equal(p.y, original.point.y)
++    assert.deepEqual(JSON.parse(JSON.stringify(p)), expected.point)
++  }
++  const continuous = [arrival(self, at), arrival(mate, at)]
++  assert.deepEqual(continuous, [control.a, control.b])
++  const earlier = other.time < me.time || (other.time === me.time && mate.id < self.id)
++  assert.equal(earlier, expected.otherWins)
++  const d = probe.cases[0].current.i.target
++  const gap = Math.hypot(d.x - current.i.target.x, d.y - current.i.target.y)
++  if (i === 1) assert.equal(gap, story.bundle[0].gap)
++  return {
++    epsilon,
++    ball,
++    stop,
++    at,
++    times: [me.time, other.time],
++    continuous,
++    mateWins: earlier,
++    recordedReason: current.i.reason,
++    recordedTargetGap: gap
++  }
++})
++const synthetic = [0.21, -0.23].map((vx) => {
++  const ball = { x: 0, y: 0, vx, vy: 0, age: 0 }
++  const stop = Math.abs(vx) / 1.5
++  const p = { ...probe.cases[0].current.b.self, x: -5 * Math.sign(vx), y: 0, vx: 0, vy: 0 }
++  const rest = roll(ball, stop)
++  const time = intercept(p, ball, regulation).time
++  const direct = arrival(p, rest)
++  assert.equal(time === direct, version === 'fixed')
++  return { vx, half: roll(ball, stop / 2).vx, rest, time, direct }
++})
++console.log(JSON.stringify({ version, witness: race.receipt, rows, synthetic }, null, 2))

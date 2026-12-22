@@ -1,0 +1,25 @@
+{
+  "round": 5,
+  "hypothesis": "The locked angles can fail on the mirrored asymmetric rig, especially at the opposite-toe hit.",
+  "change": "Mirror the camera with the anatomical side only. Give it the frozen Left trace without pose fitting or timing offsets.",
+  "command": "bash mirror.sh, checks/mirror.log, plant-mirror.json and mirror.json",
+  "inputs": "Two poses, Left swing, three deliveries, whole body through 240, feet 70..121, guide 72..109 and unplanned hit 108..115. Lens SHA-256 be1cd4a2c42e064082ecb692208c9fb015af370ccc130785933e93d6392abd80.",
+  "outcome": {
+    "croppedTargets": 0,
+    "hiddenTickCentres": 0,
+    "fullMinPx": 42.131,
+    "widePlayerMinPx": 12.017,
+    "wideBallMinPx": 11.144,
+    "wrongFootMinPx": 24.414,
+    "wrongMm": [
+      -10.709,
+      10.343
+    ],
+    "gapProjectionPx": 5.103,
+    "blocked": false,
+    "visibleEventRays": "21/21 on each sampled sphere"
+  },
+  "feedback": "Mirroring changes the measured gap and heel heights. The known failure survives both sides and the unplanned event is slightly earlier on Left. A follow shot can lose the far ball. The early and late absolute coordinates of the ball are still available in Ball flight.",
+  "decision": "Retain the independent side-specific event times and use a full-trajectory option in addition to the detail shots.",
+  "next": "Make one time map shared by the page and movie. Challenge held timestamps, real seek order, between-frame margins and the fixed world planes."
+}

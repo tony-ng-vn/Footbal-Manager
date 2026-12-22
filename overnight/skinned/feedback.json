@@ -1,0 +1,186 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "Straight interpolation of the two surrounding ball positions might preserve the fractional impact at this sampling rate.",
+    "change": "Pose the full home 8 geometry at an absolute sample using the real gait clock and normal Animator. First try a linear ball segment.",
+    "command": "bash $O/run.sh trial node --single-threaded $O/trial.mjs",
+    "inputs": "Frozen Right reference and wide at step 91.5293844997349. See trial.log and trial-initial.mjs.",
+    "outcome": {
+      "fullVertices": 13451,
+      "bootVertices": 962,
+      "ballErrorMm": 35.28246027019106,
+      "sweptMarkerErrorMm": 0.024341631018342764,
+      "posedMarkerErrorMm": 2.9627290582663206,
+      "nearestVertexGapMm": -2.2156723317103557
+    },
+    "feedback": "The chord audit agrees with the original. The directly posed fractional marker differs. Crossing an impulse with one line moves the ball by over 35 mm.",
+    "decision": "Reject straight interpolation for the ball. Keep the uncorrected pose and measure the actual triangle surface.",
+    "next": "Split each delivery at its own incident and outgoing states. Check every original sample, the zero-fraction repeat and fractional positions."
+  },
+  {
+    "round": 2,
+    "hypothesis": "Splitting each ball at its own event preserves every impact, repeat and matched miss on the shared clock.",
+    "change": "Use the frozen incident and outgoing states plus the original dry-turf integrator within a step. Cache rotation from spin split at the event.",
+    "command": "bash $O/run.sh paths bash $O/test.sh",
+    "inputs": "Both runs, 12 paths, both exported CSVs and a missing-radius control.",
+    "outcome": {
+      "exactRegularCentres": 2892,
+      "eventsWithin1e-9M": 12,
+      "zeroFractionRepeats": 2,
+      "crossDeliveryAndNearbyProbes": 96,
+      "csvFields": 13236,
+      "maxCsvError": 4.999988079071316e-05,
+      "wrongHeightsDetected": 968,
+      "failures": 0
+    },
+    "feedback": "The 35.282 mm error is gone. The CSV confirms 0.1 mm drawing precision. Matching centres cannot certify the visible contact or a loaded plant.",
+    "decision": "Keep the independent paths. Do not infer contact from the triangle surface.",
+    "next": "Challenge the actual full skin at each fractional impact, check material support beyond the two endpoints and expose the differences from the fitted collision markers."
+  },
+  {
+    "round": 3,
+    "hypothesis": "A good endpoint chord and a steady two-sample stud might imply good correspondence throughout the plant.",
+    "change": "Measure actual posed boot triangles at each event and track common low vertices, toe and heel markers over the entire value-matched anchor.",
+    "command": "bash $O/run.sh skin node --single-threaded $O/surfaces.mjs",
+    "inputs": "All 12 impulses, both wide closest approaches, full home 8 skinned geometry and both archived audits.",
+    "outcome": {
+      "originalRigChecks": "All matched within 1e-7 including span and chord.",
+      "rightAndLeftPosedMarkerErrorMm": 2.962729,
+      "rightAndLeftSurfaceGapMm": -2.4863,
+      "heldMs": 258.333,
+      "rightLeftLeastDriftMm": [
+        [
+          0.531,
+          0.5806
+        ],
+        [
+          6.1797,
+          6.449
+        ],
+        [
+          96.3338,
+          96.8271
+        ]
+      ],
+      "wrongFootPosedErrorMm": [
+        39.7693,
+        39.2802
+      ],
+      "exitBraking": [
+        158.0534,
+        159.4205
+      ]
+    },
+    "feedback": "The short test passes. Longer windows fail. The closest common low vertex spans more than 96 mm over 32 samples. Both exits exceed 130 m/s^2. The wrong-foot case has a much larger marker error.",
+    "decision": "Keep the original animation. Disclose full-plant failures, fractional mismatch and actual wrong-foot result instead of correcting any of them.",
+    "next": "Test arbitrary direct seeks, clock wraps, mirrored runs and JSON reloads with full skinned world markers. Use a faulty phase interpolation as a negative control."
+  },
+  {
+    "round": 4,
+    "hypothesis": "Absolute poses driven by archived phase should survive alternating legs, clock wraps and reloaded anchors with no history-dependent skin drift.",
+    "change": "Compare ascending samples and half-steps to reverse and interleaved visits on a fresh mixer after a JSON round trip. Include the marker offset and a spread of material vertices from each boot.",
+    "command": "bash $O/run.sh seeks bash $O/test.sh $L/mesh.test.mjs",
+    "inputs": "All 482 body samples, 480 half-steps and ten distinct additional event poses. Five phase wraps challenge ordinary linear phase interpolation.",
+    "outcome": {
+      "uniquePoses": 972,
+      "worldPointComparisons": 58320,
+      "maxMarkerErrorMm": 0,
+      "heldFractionalAnchors": 318,
+      "badWrapsDetected": 5,
+      "testsPassed": 4,
+      "testsFailed": 0
+    },
+    "feedback": "No ordering effect was measured on the full geometry. This still says nothing about framing the visible ball and both toes in the same view.",
+    "decision": "Freeze the absolute pose and ball sampler. Keep all delivery labels independent from motion.",
+    "next": "Test one shared camera against the hit and wide miss on both sides, then challenge the portable page on the guarded hardware route."
+  },
+  {
+    "round": 5,
+    "hypothesis": "A fixed three-quarter lens may keep both trajectories clear during the complete two-second drill.",
+    "change": "After a fixed shot cropped the ball, fit one common camera offset and distance to the projected bounds of both deliveries and the player.",
+    "command": "bash $O/run.sh fit node --single-threaded $O/projection.mjs",
+    "inputs": "242 times per leg at 576x486, 598x658, 1152x486 and 354x285. The earlier fixed-camera.mjs failed in framing-red.log.",
+    "outcome": {
+      "initialOutsideCounts": 2894,
+      "revisedOutsideCounts": 0,
+      "rightAt576x486": {
+        "projectedPlayerPx": 295,
+        "toeSeparationPx": 96,
+        "distanceBetweenAlternativeBallProjectionsPx": 133,
+        "ballDiameterPx": 38
+      }
+    },
+    "feedback": "The coupled camera preserves projected bounds. It reduces apparent size when the trajectories separate and cannot establish visual clarity or actual hardware playback.",
+    "decision": "Use the common fit for the opening. Keep player and boots views for close work with possible cropping.",
+    "next": "Bundle and verify the real display, direct seeks and controls, then inspect one short Apple Metal capture."
+  },
+  {
+    "round": 6,
+    "hypothesis": "The guarded hardware page can show the actual skinned motion and the independent balls without changing recorded samples or clock rates.",
+    "change": "Exercise one private offline browser, instrument real post-render world vertices, verify reload and controls, and capture 272 frames through hardware H.264.",
+    "command": "START=$(date +%s) bash $O/run.sh browser1 bash $O/capture.sh $O. See browser1.json, movie-check.json, boots-red.log.",
+    "inputs": "Pre-fix HTML 651e07f5b55b88c42d3f13411de370efee8f8cc84428fec16e6f56632f83f47f. Chrome 159 Apple M4 Pro Metal, both legs, every delivery, 64 plant samples, all film poses.",
+    "outcome": {
+      "worldPoints": 17520,
+      "maxMarkerErrorMm": 2.666449994973534e-12,
+      "maxCentreErrorM": 3.580791979123119e-15,
+      "fileBytes": 8569754,
+      "seconds": 13.6,
+      "hardwareDecoded": 272,
+      "errors": [],
+      "bootsContactMarginPx": -34.41031364712058
+    },
+    "feedback": "The default shot, whole player, alternate angles, controls, reload and movie passed. In left-boots.jpg the optional tighter lens cut off part of the wide ball at contact. The projection probe confirmed cropping on both sides.",
+    "decision": "Keep the film and its two viewpoints. Reject the fixed tight boot framing.",
+    "next": "Apply the same shared bounds mechanism to the close view. Use one bounded still-only follow-up for the measured defect after projection tests pass."
+  },
+  {
+    "round": 7,
+    "hypothesis": "Applying the shared projected-bounds calculation to the boots lens can keep the miss visible without changing a marker, other camera, or trajectory.",
+    "change": "Fit the boot view to both balls and a narrower player envelope. Add a regression check against the measured crop and read camera margins in the post-render observer.",
+    "command": "bash $O/run.sh boots-fit node --single-threaded $O/boots.mjs. Run final-preflight.sh and one still-only recheck.sh in the same limiter. See boots-fit.log, final-ready.log and browser2.json.",
+    "inputs": "Five pairs per side and four sizes with 247 probes each. The second guarded check loaded the corrected HTML and repeated the seek and reload checks without recording another film.",
+    "outcome": {
+      "projectedChecks": 9880,
+      "clippedBefore": 8398,
+      "clippedAfter": 0,
+      "wideContactMarginPx": [
+        57.60091905116838,
+        57.60091905116867
+      ],
+      "rightBallDiameterBeforeAfterPx": [
+        57.07,
+        48.55
+      ],
+      "worldPoints": 4560,
+      "maxMarkerErrorMm": 4.652682298944614e-13,
+      "maxCentreErrorM": 0,
+      "hardwareWallSeconds": 4.42,
+      "hardwareErrors": []
+    },
+    "feedback": "Both corrected close-ups show the entire ball. The tighter shot sacrifices 8.52 pixels of strike-ball diameter for visibility. The original film used no boot camera, and the camera projection receipts agree. A first log comparison included the process headers and footers. Comparing the five actual data lines passed.",
+    "decision": "Accept the corrected offline lab viewer. Keep the original completed movie. End all hardware work.",
+    "next": "Check source reconstruction, complete and incremental patches on disposable indexes and give the owner the handoff with the negative support result."
+  },
+  {
+    "round": 8,
+    "hypothesis": "The portable evidence can be reproduced from the frozen prerequisite and the added viewer without a second checkout, generated assets in the patch or a repeat film.",
+    "change": "Re-export only the original twelve deliveries and rebuild. Compare the full and layered patches in isolated indexes, then compare every film camera and projection matrix before and after the Boots correction.",
+    "command": "bash $O/run.sh reproduce bash $O/reproduce.sh. Use patches.py, film-parity.mjs and the retained evidence logs.",
+    "inputs": "Base fa0d8af, original feet.patch, frozen archive and CSVs, published watch hardware guard, first film receipt and corrected camera.",
+    "outcome": {
+      "frozenDigestsMatched": 18,
+      "matchedExportFiles": 4,
+      "scopedTestsPassed": 9,
+      "identicalHtmlBytes": 1348004,
+      "identicalCameraAndProjectionMatrices": 272,
+      "completeFiles": 29,
+      "incrementFiles": 18,
+      "sameTree": true,
+      "realIndexUnchanged": true
+    },
+    "feedback": "The local reproduction passed. Strict apply and reverse checks preserved the prerequisite byte for byte and both routes produced identical file digests. The initial film remains valid.",
+    "decision": "Hand off for inspection only. Do not promote the movement to the match.",
+    "next": "Investigate why the rendered support boot drifts and the simulated toe brakes above the warning before any match experiment."
+  }
+]

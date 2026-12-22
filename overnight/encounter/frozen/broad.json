@@ -1,0 +1,4726 @@
+{
+  "group": "broad",
+  "runs": 1024,
+  "repeat": 128,
+  "order": 128,
+  "identities": 128,
+  "rowsHash": "049c4275056dc3b902d07c19fe39e7cc1c125676d707fd036f9052b8d64a87ef",
+  "gapHash": "d7e61f6b168cee0e67ca2bf5ae2457e7c027bf8a43c2622c9efc4db8652e33c2",
+  "draws": 32,
+  "arms": {
+    "solo": {
+      "n": 64,
+      "clean": 64,
+      "invalid": 0,
+      "stop": 0,
+      "rejected": 0,
+      "limbRisk": 0,
+      "rawInvalid": 0,
+      "overlapAndStop": 0,
+      "faults": {},
+      "stops": {},
+      "noConclusion": 24,
+      "noHit": 24,
+      "opening": {
+        "n": 64,
+        "min": 3925.871175780126,
+        "median": 4352.894045655003,
+        "max": 5420.293246983342
+      },
+      "root": {
+        "n": 0
+      },
+      "worst": {
+        "n": 64,
+        "min": -0.00944158480761792,
+        "median": -0.00216564024647925,
+        "max": 199.22473343915806
+      },
+      "allImpulses": 40,
+      "impulseOver2": 0,
+      "zero": 0,
+      "deep": 0,
+      "refinedFaults": 0,
+      "cleanImpulses": 40,
+      "repeatRaw": 0,
+      "repeatClean": 0,
+      "rapid": 0,
+      "exchange": 0,
+      "beforeCut": {
+        "A": 40,
+        "none": 24
+      },
+      "cleanSeq": {
+        "A": 40,
+        "none": 24
+      },
+      "Afirst": 40,
+      "Bfirst": 0,
+      "Aescape": 0,
+      "Bescape": 0,
+      "opportunity": 0,
+      "changedB": 0,
+      "clearance": 0,
+      "longer": 0,
+      "bothReach": 0,
+      "beforeVeto": 0,
+      "nearMissB": 0,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "launch": 40,
+          "decline": 24
+        },
+        "reasons": {
+          "aligned": 40,
+          "off line": 10,
+          "too late": 14
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 40,
+        "launches": 40,
+        "ticks": {
+          "2": 2,
+          "3": 10,
+          "4": 14,
+          "5": 10,
+          "6": 4
+        },
+        "miss": 0,
+        "noContact": 24,
+        "failedGo": 18,
+        "unsupported": 14,
+        "noScreen": 0,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 30,
+        "credit": 22,
+        "long": 14,
+        "impulses": 40,
+        "toe": 40,
+        "heel": 0,
+        "activeToe": 40,
+        "held": 26,
+        "sustained": 18,
+        "throughUnknown": 0,
+        "longUnknown": 0,
+        "anchored": 34,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.877163747770708,
+          "median": 11.570322337085676,
+          "max": 12.264988237682712
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.00944158480761792,
+          "median": -0.00216564024647925,
+          "max": 199.22473343915806
+        },
+        "post": {
+          "n": 40,
+          "min": -0.00944158480761792,
+          "median": -0.005683680452950313,
+          "max": -0.00032172445668665617
+        },
+        "warning": 54,
+        "incompleteExit": 0,
+        "creditedBraking": {
+          "n": 22,
+          "min": 144.63368913575394,
+          "median": 172.2951651226552,
+          "max": 194.3694917344807
+        },
+        "warnedCredit": 22,
+        "creditedPlant": {
+          "n": 22,
+          "min": 0.0019970204925449362,
+          "median": 0.1662657592331759,
+          "max": 1.8773361795483015
+        },
+        "creditedSpan": {
+          "n": 20,
+          "min": 0.21781736187322343,
+          "median": 2.1558042408471714,
+          "max": 15.923327944667369
+        },
+        "nearDrift": {
+          "n": 22,
+          "min": 0.030888694858088928,
+          "median": 1.2100000423819701,
+          "max": 5.486719325065917
+        },
+        "fullToe": {
+          "n": 22,
+          "min": 6.3440143007263154,
+          "median": 25.53799981200049,
+          "max": 28.490609670715976
+        },
+        "fullHeel": {
+          "n": 22,
+          "min": 28.223441874070865,
+          "median": 102.00806001082287,
+          "max": 118.4251927967518
+        },
+        "progress": {
+          "n": 22,
+          "min": 1.207679695889195,
+          "median": 1.3871650872146906,
+          "max": 1.6004047411948172
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 129.1613119009603,
+          "median": 161.5566329969837,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 64,
+          "min": 43.46259501273124,
+          "median": 152.77171029699764,
+          "max": 194.3694917344807
+        }
+      },
+      "B": {
+        "attempts": 0,
+        "exits": {},
+        "reasons": {},
+        "firstSight": {
+          "n": 0
+        },
+        "never": 0,
+        "go": 0,
+        "launches": 0,
+        "ticks": {},
+        "miss": 0,
+        "noContact": 0,
+        "failedGo": 0,
+        "unsupported": 0,
+        "noScreen": 0,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 0,
+        "credit": 0,
+        "long": 0,
+        "impulses": 0,
+        "toe": 0,
+        "heel": 0,
+        "activeToe": 0,
+        "held": 0,
+        "sustained": 0,
+        "throughUnknown": 0,
+        "longUnknown": 0,
+        "anchored": 0,
+        "fastestToe": {
+          "n": 0
+        },
+        "separation": {
+          "n": 0
+        },
+        "post": {
+          "n": 0
+        },
+        "warning": 0,
+        "incompleteExit": 0,
+        "creditedBraking": {
+          "n": 0
+        },
+        "warnedCredit": 0,
+        "creditedPlant": {
+          "n": 0
+        },
+        "creditedSpan": {
+          "n": 0
+        },
+        "nearDrift": {
+          "n": 0
+        },
+        "fullToe": {
+          "n": 0
+        },
+        "fullHeel": {
+          "n": 0
+        },
+        "progress": {
+          "n": 0
+        },
+        "maxBrake": {
+          "n": 0
+        },
+        "exitBrake": {
+          "n": 0
+        }
+      }
+    },
+    "aloneB": {
+      "n": 64,
+      "clean": 62,
+      "invalid": 2,
+      "stop": 0,
+      "rejected": 0,
+      "limbRisk": 0,
+      "rawInvalid": 2,
+      "overlapAndStop": 0,
+      "faults": {
+        "missed residual entry": 2
+      },
+      "stops": {},
+      "noConclusion": 44,
+      "noHit": 42,
+      "opening": {
+        "n": 64,
+        "min": 3009.411375019166,
+        "median": 5008.910879076328,
+        "max": 5917.201620431706
+      },
+      "root": {
+        "n": 0
+      },
+      "worst": {
+        "n": 64,
+        "min": -0.0086379703797268,
+        "median": 82.84872255821156,
+        "max": 214.37841476111117
+      },
+      "allImpulses": 22,
+      "impulseOver2": 0,
+      "zero": 0,
+      "deep": 0,
+      "refinedFaults": 2,
+      "cleanImpulses": 20,
+      "repeatRaw": 0,
+      "repeatClean": 0,
+      "rapid": 0,
+      "exchange": 0,
+      "beforeCut": {
+        "B": 20,
+        "none": 44
+      },
+      "cleanSeq": {
+        "B": 20,
+        "none": 42
+      },
+      "Afirst": 0,
+      "Bfirst": 20,
+      "Aescape": 0,
+      "Bescape": 0,
+      "opportunity": 0,
+      "changedB": 0,
+      "clearance": 0,
+      "longer": 0,
+      "bothReach": 0,
+      "beforeVeto": 0,
+      "nearMissB": 8,
+      "A": {
+        "attempts": 0,
+        "exits": {},
+        "reasons": {},
+        "firstSight": {
+          "n": 0
+        },
+        "never": 0,
+        "go": 0,
+        "launches": 0,
+        "ticks": {},
+        "miss": 0,
+        "noContact": 0,
+        "failedGo": 0,
+        "unsupported": 0,
+        "noScreen": 0,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 0,
+        "credit": 0,
+        "long": 0,
+        "impulses": 0,
+        "toe": 0,
+        "heel": 0,
+        "activeToe": 0,
+        "held": 0,
+        "sustained": 0,
+        "throughUnknown": 0,
+        "longUnknown": 0,
+        "anchored": 0,
+        "fastestToe": {
+          "n": 0
+        },
+        "separation": {
+          "n": 0
+        },
+        "post": {
+          "n": 0
+        },
+        "warning": 0,
+        "incompleteExit": 0,
+        "creditedBraking": {
+          "n": 0
+        },
+        "warnedCredit": 0,
+        "creditedPlant": {
+          "n": 0
+        },
+        "creditedSpan": {
+          "n": 0
+        },
+        "nearDrift": {
+          "n": 0
+        },
+        "fullToe": {
+          "n": 0
+        },
+        "fullHeel": {
+          "n": 0
+        },
+        "progress": {
+          "n": 0
+        },
+        "maxBrake": {
+          "n": 0
+        },
+        "exitBrake": {
+          "n": 0
+        }
+      },
+      "B": {
+        "attempts": 64,
+        "exits": {
+          "launch": 22,
+          "decline": 42
+        },
+        "reasons": {
+          "aligned": 22,
+          "too late": 22,
+          "window closed": 8,
+          "off line": 12
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 22,
+        "launches": 22,
+        "ticks": {
+          "3": 2,
+          "4": 10,
+          "5": 7,
+          "6": 3
+        },
+        "miss": 2,
+        "noContact": 42,
+        "failedGo": 10,
+        "unsupported": 6,
+        "noScreen": 2,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 16,
+        "credit": 12,
+        "long": 4,
+        "impulses": 22,
+        "toe": 22,
+        "heel": 0,
+        "activeToe": 20,
+        "held": 12,
+        "sustained": 4,
+        "throughUnknown": 2,
+        "longUnknown": 2,
+        "anchored": 20,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.711138227474061,
+          "median": 6.27434458932483,
+          "max": 12.357397609238971
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.0086379703797268,
+          "median": 82.84872255821156,
+          "max": 214.37841476111117
+        },
+        "post": {
+          "n": 22,
+          "min": -0.0086379703797268,
+          "median": -0.00519957393857462,
+          "max": -0.0018320469689914187
+        },
+        "warning": 45,
+        "incompleteExit": 2,
+        "creditedBraking": {
+          "n": 12,
+          "min": 140.591010456059,
+          "median": 164.94526905535665,
+          "max": 181.63867626894614
+        },
+        "warnedCredit": 12,
+        "creditedPlant": {
+          "n": 12,
+          "min": 0.008676717284622614,
+          "median": 2.486605330985742,
+          "max": 4.241149800228508
+        },
+        "creditedSpan": {
+          "n": 12,
+          "min": 0.23122077351287085,
+          "median": 18.35881647457637,
+          "max": 35.52974477501818
+        },
+        "nearDrift": {
+          "n": 12,
+          "min": 0.04766453899766074,
+          "median": 7.581966548941717,
+          "max": 18.32303240150215
+        },
+        "fullToe": {
+          "n": 12,
+          "min": 6.008121982727766,
+          "median": 10.766940660140818,
+          "max": 27.47662497949675
+        },
+        "fullHeel": {
+          "n": 12,
+          "min": 27.727719327445687,
+          "median": 48.998476790537914,
+          "max": 121.7159876181563
+        },
+        "progress": {
+          "n": 12,
+          "min": 1.4137907799790748,
+          "median": 1.4959665427475082,
+          "max": 1.6359779478502565
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 124.61831133302042,
+          "median": 152.99611742626382,
+          "max": 185.53888560471563
+        },
+        "exitBrake": {
+          "n": 64,
+          "min": 43.57885545302693,
+          "median": 143.1777575798236,
+          "max": 181.63867626894614
+        }
+      }
+    },
+    "stride": {
+      "n": 64,
+      "clean": 61,
+      "invalid": 3,
+      "stop": 0,
+      "rejected": 0,
+      "limbRisk": 1,
+      "rawInvalid": 2,
+      "overlapAndStop": 0,
+      "faults": {
+        "ball and limb bounds": 1,
+        "missed residual entry": 2
+      },
+      "stops": {},
+      "noConclusion": 19,
+      "noHit": 16,
+      "opening": {
+        "n": 64,
+        "min": 3009.411375019166,
+        "median": 4302.187692030915,
+        "max": 5419.689674072745
+      },
+      "root": {
+        "n": 64,
+        "min": 0.7573567299438003,
+        "median": 0.9621134835946314,
+        "max": 1.232471411658847
+      },
+      "worst": {
+        "n": 64,
+        "min": -0.1781557759116814,
+        "median": -0.004476394954877616,
+        "max": 88.61062304177884
+      },
+      "allImpulses": 54,
+      "impulseOver2": 0,
+      "zero": 0,
+      "deep": 0,
+      "refinedFaults": 2,
+      "cleanImpulses": 50,
+      "repeatRaw": 0,
+      "repeatClean": 0,
+      "rapid": 4,
+      "exchange": 5,
+      "beforeCut": {
+        "A": 40,
+        "B": 6,
+        "none": 18
+      },
+      "cleanSeq": {
+        "A": 36,
+        "B": 4,
+        "none": 16,
+        "AB": 3,
+        "BA": 2
+      },
+      "Afirst": 39,
+      "Bfirst": 6,
+      "Aescape": 36,
+      "Bescape": 4,
+      "opportunity": 0,
+      "changedB": 0,
+      "clearance": 0,
+      "longer": 0,
+      "bothReach": 0,
+      "beforeVeto": 0,
+      "nearMissB": 8,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "launch": 40,
+          "decline": 24
+        },
+        "reasons": {
+          "aligned": 40,
+          "off line": 10,
+          "too late": 14
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 40,
+        "launches": 40,
+        "ticks": {
+          "2": 2,
+          "3": 10,
+          "4": 14,
+          "5": 10,
+          "6": 4
+        },
+        "miss": 0,
+        "noContact": 22,
+        "failedGo": 22,
+        "unsupported": 14,
+        "noScreen": 0,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 26,
+        "credit": 18,
+        "long": 12,
+        "impulses": 42,
+        "toe": 40,
+        "heel": 2,
+        "activeToe": 40,
+        "held": 26,
+        "sustained": 18,
+        "throughUnknown": 0,
+        "longUnknown": 0,
+        "anchored": 34,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.877163747770708,
+          "median": 11.570322337085676,
+          "max": 12.264988237682712
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.03427871431532781,
+          "median": -0.0030470402741372693,
+          "max": 447.55823681239616
+        },
+        "post": {
+          "n": 48,
+          "min": -0.03427871431532781,
+          "median": -0.005407961639794512,
+          "max": 447.55823681239616
+        },
+        "warning": 53,
+        "incompleteExit": 3,
+        "creditedBraking": {
+          "n": 18,
+          "min": 144.63368913575394,
+          "median": 172.2951651226552,
+          "max": 194.3694917344807
+        },
+        "warnedCredit": 18,
+        "creditedPlant": {
+          "n": 18,
+          "min": 0.0019970204925449362,
+          "median": 0.1662657592331759,
+          "max": 1.8773361795483015
+        },
+        "creditedSpan": {
+          "n": 16,
+          "min": 0.21781736187322343,
+          "median": 2.0874921879888886,
+          "max": 15.923327944667369
+        },
+        "nearDrift": {
+          "n": 18,
+          "min": 0.030888694858088928,
+          "median": 1.0524770026082932,
+          "max": 5.486719325065917
+        },
+        "fullToe": {
+          "n": 18,
+          "min": 6.3440143007263154,
+          "median": 25.34468979360002,
+          "max": 26.21270009412248
+        },
+        "fullHeel": {
+          "n": 18,
+          "min": 28.223441874070865,
+          "median": 95.71509362281033,
+          "max": 117.12783246323097
+        },
+        "progress": {
+          "n": 18,
+          "min": 1.207679695889195,
+          "median": 1.4086281721561245,
+          "max": 1.6004047411948172
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 129.1613119009603,
+          "median": 161.5566329969837,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 64,
+          "min": 15.311509035394621,
+          "median": 152.27922276175505,
+          "max": 194.3694917344807
+        }
+      },
+      "B": {
+        "attempts": 64,
+        "exits": {
+          "decline": 64
+        },
+        "reasons": {
+          "no swing control": 64
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 0,
+        "launches": 0,
+        "ticks": {},
+        "miss": 0,
+        "noContact": 52,
+        "failedGo": 0,
+        "unsupported": 0,
+        "noScreen": 2,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 0,
+        "credit": 0,
+        "long": 0,
+        "impulses": 12,
+        "toe": 10,
+        "heel": 2,
+        "activeToe": 0,
+        "held": 4,
+        "sustained": 3,
+        "throughUnknown": 2,
+        "longUnknown": 3,
+        "anchored": 6,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.711138227474061,
+          "median": 6.033950555071982,
+          "max": 6.8426726362986905
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.1781557759116814,
+          "median": 143.08410204805062,
+          "max": 1466.5596748421738
+        },
+        "post": {
+          "n": 48,
+          "min": -0.1781557759116814,
+          "median": 862.753026389966,
+          "max": 1466.5596748421738
+        },
+        "warning": 33,
+        "incompleteExit": 3,
+        "creditedBraking": {
+          "n": 0
+        },
+        "warnedCredit": 0,
+        "creditedPlant": {
+          "n": 0
+        },
+        "creditedSpan": {
+          "n": 0
+        },
+        "nearDrift": {
+          "n": 0
+        },
+        "fullToe": {
+          "n": 0
+        },
+        "fullHeel": {
+          "n": 0
+        },
+        "progress": {
+          "n": 0
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 124.61831133302042,
+          "median": 151.49923827210054,
+          "max": 194.63051493171974
+        },
+        "exitBrake": {
+          "n": 64,
+          "min": 14.735812490482303,
+          "median": 131.17974540950178,
+          "max": 172.41946529754415
+        }
+      }
+    },
+    "active": {
+      "n": 64,
+      "clean": 61,
+      "invalid": 3,
+      "stop": 0,
+      "rejected": 0,
+      "limbRisk": 1,
+      "rawInvalid": 2,
+      "overlapAndStop": 0,
+      "faults": {
+        "missed residual entry": 2,
+        "ball and limb bounds": 1
+      },
+      "stops": {},
+      "noConclusion": 17,
+      "noHit": 14,
+      "opening": {
+        "n": 64,
+        "min": 3009.411375019166,
+        "median": 4302.187692030915,
+        "max": 5419.689674072745
+      },
+      "root": {
+        "n": 64,
+        "min": 0.7573567299438003,
+        "median": 0.9621134835946314,
+        "max": 1.232471411658847
+      },
+      "worst": {
+        "n": 64,
+        "min": -29.27980835146432,
+        "median": -0.005389152224241633,
+        "max": 86.19671789290415
+      },
+      "allImpulses": 57,
+      "impulseOver2": 2,
+      "zero": 2,
+      "deep": 2,
+      "refinedFaults": 2,
+      "cleanImpulses": 51,
+      "repeatRaw": 0,
+      "repeatClean": 0,
+      "rapid": 7,
+      "exchange": 4,
+      "beforeCut": {
+        "A": 38,
+        "B": 12,
+        "none": 14
+      },
+      "cleanSeq": {
+        "A": 34,
+        "B": 9,
+        "BA": 1,
+        "none": 14,
+        "AB": 3
+      },
+      "Afirst": 37,
+      "Bfirst": 10,
+      "Aescape": 34,
+      "Bescape": 9,
+      "opportunity": 20,
+      "changedB": 0,
+      "clearance": 4,
+      "longer": 2,
+      "bothReach": 10,
+      "beforeVeto": 4,
+      "nearMissB": 8,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "launch": 40,
+          "decline": 24
+        },
+        "reasons": {
+          "aligned": 40,
+          "off line": 10,
+          "too late": 14
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 40,
+        "launches": 40,
+        "ticks": {
+          "2": 2,
+          "3": 10,
+          "4": 14,
+          "5": 10,
+          "6": 4
+        },
+        "miss": 0,
+        "noContact": 23,
+        "failedGo": 22,
+        "unsupported": 14,
+        "noScreen": 2,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 26,
+        "credit": 18,
+        "long": 12,
+        "impulses": 41,
+        "toe": 41,
+        "heel": 0,
+        "activeToe": 40,
+        "held": 25,
+        "sustained": 17,
+        "throughUnknown": 2,
+        "longUnknown": 2,
+        "anchored": 35,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.877163747770708,
+          "median": 11.502779875817088,
+          "max": 12.264988237682712
+        },
+        "separation": {
+          "n": 64,
+          "min": -29.27980835146432,
+          "median": -0.003782846535460571,
+          "max": 1149.1690404739106
+        },
+        "post": {
+          "n": 50,
+          "min": -29.27980835146432,
+          "median": -0.005407961639794512,
+          "max": 1149.1690404739106
+        },
+        "warning": 51,
+        "incompleteExit": 3,
+        "creditedBraking": {
+          "n": 18,
+          "min": 144.63368913575394,
+          "median": 172.2951651226552,
+          "max": 194.3694917344807
+        },
+        "warnedCredit": 18,
+        "creditedPlant": {
+          "n": 18,
+          "min": 0.0019970204925449362,
+          "median": 0.1662657592331759,
+          "max": 1.8773361795483015
+        },
+        "creditedSpan": {
+          "n": 16,
+          "min": 0.21781736187322343,
+          "median": 2.0874921879888886,
+          "max": 15.923327944667369
+        },
+        "nearDrift": {
+          "n": 18,
+          "min": 0.030888694858088928,
+          "median": 1.0524770026082932,
+          "max": 5.486719325065917
+        },
+        "fullToe": {
+          "n": 18,
+          "min": 6.3440143007263154,
+          "median": 25.34468979360002,
+          "max": 26.21270009412248
+        },
+        "fullHeel": {
+          "n": 18,
+          "min": 28.223441874070865,
+          "median": 95.71509362281033,
+          "max": 117.12783246323097
+        },
+        "progress": {
+          "n": 18,
+          "min": 1.207679695889195,
+          "median": 1.4086281721561245,
+          "max": 1.6004047411948172
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 129.1613119009603,
+          "median": 160.56757817545346,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 62,
+          "min": 43.46259501273124,
+          "median": 152.07213251717988,
+          "max": 194.3694917344807
+        }
+      },
+      "B": {
+        "attempts": 64,
+        "exits": {
+          "launch": 22,
+          "decline": 42
+        },
+        "reasons": {
+          "aligned": 22,
+          "too late": 22,
+          "window closed": 8,
+          "off line": 12
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 22,
+        "launches": 22,
+        "ticks": {
+          "3": 2,
+          "4": 10,
+          "5": 7,
+          "6": 3
+        },
+        "miss": 12,
+        "noContact": 48,
+        "failedGo": 17,
+        "unsupported": 2,
+        "noScreen": 2,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 7,
+        "credit": 5,
+        "long": 3,
+        "impulses": 16,
+        "toe": 14,
+        "heel": 2,
+        "activeToe": 10,
+        "held": 10,
+        "sustained": 7,
+        "throughUnknown": 2,
+        "longUnknown": 3,
+        "anchored": 14,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.711138227474061,
+          "median": 6.27434458932483,
+          "max": 12.357397609238971
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.0086379703797268,
+          "median": 115.74721400667015,
+          "max": 1466.5596748421738
+        },
+        "post": {
+          "n": 50,
+          "min": -0.0086379703797268,
+          "median": 221.87965128035833,
+          "max": 1466.5596748421738
+        },
+        "warning": 45,
+        "incompleteExit": 3,
+        "creditedBraking": {
+          "n": 5,
+          "min": 140.591010456059,
+          "median": 164.88435887604993,
+          "max": 181.63867626894614
+        },
+        "warnedCredit": 5,
+        "creditedPlant": {
+          "n": 5,
+          "min": 0.008676717284622614,
+          "median": 0.12322331921169206,
+          "max": 4.241149800228508
+        },
+        "creditedSpan": {
+          "n": 5,
+          "min": 0.23122077351287085,
+          "median": 0.28512418099056913,
+          "max": 35.52974477501818
+        },
+        "nearDrift": {
+          "n": 5,
+          "min": 0.04766453899766074,
+          "median": 0.051410072624253345,
+          "max": 18.32303240150215
+        },
+        "fullToe": {
+          "n": 5,
+          "min": 6.26852272390332,
+          "median": 6.816352388553722,
+          "max": 27.47662497949675
+        },
+        "fullHeel": {
+          "n": 5,
+          "min": 28.734282538210902,
+          "median": 30.75475834131746,
+          "max": 121.7159876181563
+        },
+        "progress": {
+          "n": 5,
+          "min": 1.4197910636250466,
+          "median": 1.551375733589707,
+          "max": 1.577134589193198
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 124.61831133302042,
+          "median": 155.10260314766873,
+          "max": 194.63051493171974
+        },
+        "exitBrake": {
+          "n": 64,
+          "min": 14.735812490482303,
+          "median": 143.1777575798236,
+          "max": 181.63867626894614
+        }
+      }
+    },
+    "fixed": {
+      "n": 64,
+      "clean": 58,
+      "invalid": 6,
+      "stop": 0,
+      "rejected": 0,
+      "limbRisk": 2,
+      "rawInvalid": 6,
+      "overlapAndStop": 0,
+      "faults": {
+        "missed residual entry": 6
+      },
+      "stops": {},
+      "noConclusion": 28,
+      "noHit": 22,
+      "opening": {
+        "n": 64,
+        "min": 3009.411375019166,
+        "median": 4302.187692030915,
+        "max": 5419.689674072745
+      },
+      "root": {
+        "n": 64,
+        "min": 0.7573567299438003,
+        "median": 0.9621134835946314,
+        "max": 1.232471411658847
+      },
+      "worst": {
+        "n": 64,
+        "min": -29.27980835146432,
+        "median": -0.004488180505538009,
+        "max": 86.19671789290415
+      },
+      "allImpulses": 57,
+      "impulseOver2": 6,
+      "zero": 6,
+      "deep": 6,
+      "refinedFaults": 6,
+      "cleanImpulses": 43,
+      "repeatRaw": 6,
+      "repeatClean": 2,
+      "rapid": 11,
+      "exchange": 5,
+      "beforeCut": {
+        "A": 22,
+        "B": 16,
+        "none": 26
+      },
+      "cleanSeq": {
+        "A": 20,
+        "B": 11,
+        "BA": 1,
+        "BAA": 2,
+        "none": 22,
+        "AB": 2
+      },
+      "Afirst": 22,
+      "Bfirst": 14,
+      "Aescape": 20,
+      "Bescape": 11,
+      "opportunity": 20,
+      "changedB": 0,
+      "clearance": 2,
+      "longer": 2,
+      "bothReach": 6,
+      "beforeVeto": 2,
+      "nearMissB": 8,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "launch": 40,
+          "refused": 24
+        },
+        "reasons": {
+          "fixed schedule": 64
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 64,
+        "launches": 40,
+        "ticks": {
+          "4": 40
+        },
+        "miss": 14,
+        "noContact": 33,
+        "failedGo": 54,
+        "unsupported": 6,
+        "noScreen": 6,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 16,
+        "credit": 10,
+        "long": 6,
+        "impulses": 37,
+        "toe": 35,
+        "heel": 2,
+        "activeToe": 30,
+        "held": 19,
+        "sustained": 15,
+        "throughUnknown": 10,
+        "longUnknown": 10,
+        "anchored": 35,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.877163747770708,
+          "median": 11.491102722333935,
+          "max": 12.223694625261842
+        },
+        "separation": {
+          "n": 64,
+          "min": -29.27980835146432,
+          "median": 2.1817996596867757,
+          "max": 691.853417058979
+        },
+        "post": {
+          "n": 42,
+          "min": -29.27980835146432,
+          "median": -0.004840452059728939,
+          "max": 691.853417058979
+        },
+        "warning": 44,
+        "incompleteExit": 6,
+        "creditedBraking": {
+          "n": 10,
+          "min": 144.63368913575394,
+          "median": 173.18345176318672,
+          "max": 194.3694917344807
+        },
+        "warnedCredit": 10,
+        "creditedPlant": {
+          "n": 10,
+          "min": 0.061345715725851596,
+          "median": 0.14635676907721823,
+          "max": 1.8773361795483015
+        },
+        "creditedSpan": {
+          "n": 10,
+          "min": 0.21781736187322343,
+          "median": 1.616740678969172,
+          "max": 15.923327944667369
+        },
+        "nearDrift": {
+          "n": 10,
+          "min": 0.030888694858088928,
+          "median": 1.0524770026082932,
+          "max": 5.486719325065917
+        },
+        "fullToe": {
+          "n": 10,
+          "min": 6.699395515619955,
+          "median": 25.473701177999665,
+          "max": 28.490609670715976
+        },
+        "fullHeel": {
+          "n": 10,
+          "min": 28.223441874070865,
+          "median": 95.71509362281033,
+          "max": 118.4251927967518
+        },
+        "progress": {
+          "n": 10,
+          "min": 1.207679695889195,
+          "median": 1.3375065520835412,
+          "max": 1.5561818385268549
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 129.1613119009603,
+          "median": 161.03399412545576,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 58,
+          "min": 42.590082856005296,
+          "median": 152.9305652754971,
+          "max": 194.3694917344807
+        }
+      },
+      "B": {
+        "attempts": 64,
+        "exits": {
+          "launch": 22,
+          "decline": 42
+        },
+        "reasons": {
+          "aligned": 22,
+          "too late": 22,
+          "window closed": 8,
+          "off line": 12
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 22,
+        "launches": 22,
+        "ticks": {
+          "3": 2,
+          "4": 10,
+          "5": 7,
+          "6": 3
+        },
+        "miss": 8,
+        "noContact": 44,
+        "failedGo": 15,
+        "unsupported": 2,
+        "noScreen": 4,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 9,
+        "credit": 7,
+        "long": 3,
+        "impulses": 20,
+        "toe": 16,
+        "heel": 4,
+        "activeToe": 14,
+        "held": 12,
+        "sustained": 6,
+        "throughUnknown": 4,
+        "longUnknown": 4,
+        "anchored": 16,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.711138227474061,
+          "median": 6.262059602925428,
+          "max": 12.357397609238971
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.0086379703797268,
+          "median": 86.59678564363391,
+          "max": 1365.0005945949877
+        },
+        "post": {
+          "n": 42,
+          "min": -0.0086379703797268,
+          "median": 9.761219220275786,
+          "max": 1365.0005945949877
+        },
+        "warning": 41,
+        "incompleteExit": 6,
+        "creditedBraking": {
+          "n": 7,
+          "min": 140.591010456059,
+          "median": 166.2960077690613,
+          "max": 181.63867626894614
+        },
+        "warnedCredit": 7,
+        "creditedPlant": {
+          "n": 7,
+          "min": 0.008676717284622614,
+          "median": 4.006051294831806,
+          "max": 4.241149800228508
+        },
+        "creditedSpan": {
+          "n": 7,
+          "min": 0.23122077351287085,
+          "median": 30.978073714391776,
+          "max": 35.52974477501818
+        },
+        "nearDrift": {
+          "n": 7,
+          "min": 0.04766453899766074,
+          "median": 17.814598324711344,
+          "max": 18.32303240150215
+        },
+        "fullToe": {
+          "n": 7,
+          "min": 6.26852272390332,
+          "median": 6.816352388553722,
+          "max": 27.47662497949675
+        },
+        "fullHeel": {
+          "n": 7,
+          "min": 27.727719327445687,
+          "median": 30.047130395213852,
+          "max": 121.7159876181563
+        },
+        "progress": {
+          "n": 7,
+          "min": 1.4197910636250466,
+          "median": 1.551375733589707,
+          "max": 1.6359779478502565
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 124.61831133302042,
+          "median": 151.83674321546548,
+          "max": 194.63051493171974
+        },
+        "exitBrake": {
+          "n": 60,
+          "min": 43.57885545302693,
+          "median": 143.1777575798236,
+          "max": 181.63867626894614
+        }
+      }
+    },
+    "fixedSolo": {
+      "n": 64,
+      "clean": 60,
+      "invalid": 4,
+      "stop": 0,
+      "rejected": 0,
+      "limbRisk": 0,
+      "rawInvalid": 4,
+      "overlapAndStop": 0,
+      "faults": {
+        "missed residual entry": 4
+      },
+      "stops": {},
+      "noConclusion": 40,
+      "noHit": 36,
+      "opening": {
+        "n": 64,
+        "min": 3925.871175780126,
+        "median": 4352.894045655003,
+        "max": 5420.293246983342
+      },
+      "root": {
+        "n": 0
+      },
+      "worst": {
+        "n": 64,
+        "min": -6.236575264424726,
+        "median": 16.442658229134974,
+        "max": 199.22473343915806
+      },
+      "allImpulses": 32,
+      "impulseOver2": 4,
+      "zero": 4,
+      "deep": 4,
+      "refinedFaults": 4,
+      "cleanImpulses": 24,
+      "repeatRaw": 4,
+      "repeatClean": 0,
+      "rapid": 4,
+      "exchange": 0,
+      "beforeCut": {
+        "A": 24,
+        "none": 40
+      },
+      "cleanSeq": {
+        "A": 24,
+        "none": 36
+      },
+      "Afirst": 24,
+      "Bfirst": 0,
+      "Aescape": 0,
+      "Bescape": 0,
+      "opportunity": 0,
+      "changedB": 0,
+      "clearance": 0,
+      "longer": 0,
+      "bothReach": 0,
+      "beforeVeto": 0,
+      "nearMissB": 0,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "launch": 40,
+          "refused": 24
+        },
+        "reasons": {
+          "fixed schedule": 64
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 64,
+        "launches": 40,
+        "ticks": {
+          "4": 40
+        },
+        "miss": 14,
+        "noContact": 36,
+        "failedGo": 52,
+        "unsupported": 6,
+        "noScreen": 4,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 18,
+        "credit": 12,
+        "long": 8,
+        "impulses": 32,
+        "toe": 32,
+        "heel": 0,
+        "activeToe": 30,
+        "held": 18,
+        "sustained": 14,
+        "throughUnknown": 8,
+        "longUnknown": 8,
+        "anchored": 32,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.877163747770708,
+          "median": 11.497944649334777,
+          "max": 12.223694625261842
+        },
+        "separation": {
+          "n": 64,
+          "min": -6.236575264424726,
+          "median": 16.442658229134974,
+          "max": 199.22473343915806
+        },
+        "post": {
+          "n": 28,
+          "min": -6.236575264424726,
+          "median": -0.0054128450112378435,
+          "max": -0.00032172445668665617
+        },
+        "warning": 46,
+        "incompleteExit": 4,
+        "creditedBraking": {
+          "n": 12,
+          "min": 144.63368913575394,
+          "median": 173.53292457645074,
+          "max": 194.3694917344807
+        },
+        "warnedCredit": 12,
+        "creditedPlant": {
+          "n": 12,
+          "min": 0.01979382950257836,
+          "median": 0.13503560561635192,
+          "max": 1.8773361795483015
+        },
+        "creditedSpan": {
+          "n": 12,
+          "min": 0.21781736187322343,
+          "median": 1.6990264496837615,
+          "max": 15.923327944667369
+        },
+        "nearDrift": {
+          "n": 12,
+          "min": 0.030888694858088928,
+          "median": 1.190441743049885,
+          "max": 5.486719325065917
+        },
+        "fullToe": {
+          "n": 12,
+          "min": 6.699395515619955,
+          "median": 25.554789892930977,
+          "max": 28.490609670715976
+        },
+        "fullHeel": {
+          "n": 12,
+          "min": 28.223441874070865,
+          "median": 100.97736571673931,
+          "max": 118.4251927967518
+        },
+        "progress": {
+          "n": 12,
+          "min": 1.207679695889195,
+          "median": 1.3199238529844743,
+          "max": 1.5561818385268549
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 129.1613119009603,
+          "median": 161.6172436525286,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 60,
+          "min": 42.590082856005296,
+          "median": 153.86445036984782,
+          "max": 194.3694917344807
+        }
+      },
+      "B": {
+        "attempts": 0,
+        "exits": {},
+        "reasons": {},
+        "firstSight": {
+          "n": 0
+        },
+        "never": 0,
+        "go": 0,
+        "launches": 0,
+        "ticks": {},
+        "miss": 0,
+        "noContact": 0,
+        "failedGo": 0,
+        "unsupported": 0,
+        "noScreen": 0,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 0,
+        "credit": 0,
+        "long": 0,
+        "impulses": 0,
+        "toe": 0,
+        "heel": 0,
+        "activeToe": 0,
+        "held": 0,
+        "sustained": 0,
+        "throughUnknown": 0,
+        "longUnknown": 0,
+        "anchored": 0,
+        "fastestToe": {
+          "n": 0
+        },
+        "separation": {
+          "n": 0
+        },
+        "post": {
+          "n": 0
+        },
+        "warning": 0,
+        "incompleteExit": 0,
+        "creditedBraking": {
+          "n": 0
+        },
+        "warnedCredit": 0,
+        "creditedPlant": {
+          "n": 0
+        },
+        "creditedSpan": {
+          "n": 0
+        },
+        "nearDrift": {
+          "n": 0
+        },
+        "fullToe": {
+          "n": 0
+        },
+        "fullHeel": {
+          "n": 0
+        },
+        "progress": {
+          "n": 0
+        },
+        "maxBrake": {
+          "n": 0
+        },
+        "exitBrake": {
+          "n": 0
+        }
+      }
+    },
+    "fixedStride": {
+      "n": 64,
+      "clean": 58,
+      "invalid": 6,
+      "stop": 0,
+      "rejected": 0,
+      "limbRisk": 2,
+      "rawInvalid": 6,
+      "overlapAndStop": 0,
+      "faults": {
+        "missed residual entry": 6
+      },
+      "stops": {},
+      "noConclusion": 34,
+      "noHit": 28,
+      "opening": {
+        "n": 64,
+        "min": 3009.411375019166,
+        "median": 4302.187692030915,
+        "max": 5419.689674072745
+      },
+      "root": {
+        "n": 64,
+        "min": 0.7573567299438003,
+        "median": 0.9621134835946314,
+        "max": 1.232471411658847
+      },
+      "worst": {
+        "n": 64,
+        "min": -6.236575264424726,
+        "median": -0.0004341225459392195,
+        "max": 88.61062304177884
+      },
+      "allImpulses": 46,
+      "impulseOver2": 4,
+      "zero": 4,
+      "deep": 4,
+      "refinedFaults": 6,
+      "cleanImpulses": 34,
+      "repeatRaw": 4,
+      "repeatClean": 0,
+      "rapid": 6,
+      "exchange": 4,
+      "beforeCut": {
+        "A": 24,
+        "B": 6,
+        "none": 34
+      },
+      "cleanSeq": {
+        "A": 22,
+        "B": 4,
+        "none": 28,
+        "AB": 2,
+        "BA": 2
+      },
+      "Afirst": 24,
+      "Bfirst": 6,
+      "Aescape": 22,
+      "Bescape": 4,
+      "opportunity": 0,
+      "changedB": 0,
+      "clearance": 0,
+      "longer": 0,
+      "bothReach": 0,
+      "beforeVeto": 0,
+      "nearMissB": 6,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "launch": 40,
+          "refused": 24
+        },
+        "reasons": {
+          "fixed schedule": 64
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 64,
+        "launches": 40,
+        "ticks": {
+          "4": 40
+        },
+        "miss": 12,
+        "noContact": 34,
+        "failedGo": 54,
+        "unsupported": 8,
+        "noScreen": 4,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 16,
+        "credit": 10,
+        "long": 6,
+        "impulses": 34,
+        "toe": 32,
+        "heel": 2,
+        "activeToe": 30,
+        "held": 18,
+        "sustained": 14,
+        "throughUnknown": 8,
+        "longUnknown": 8,
+        "anchored": 32,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.877163747770708,
+          "median": 11.497944649334777,
+          "max": 12.223694625261842
+        },
+        "separation": {
+          "n": 64,
+          "min": -6.236575264424726,
+          "median": 5.924875939244956,
+          "max": 181.26893149232444
+        },
+        "post": {
+          "n": 36,
+          "min": -6.236575264424726,
+          "median": -0.004840452059728939,
+          "max": 181.26893149232444
+        },
+        "warning": 46,
+        "incompleteExit": 6,
+        "creditedBraking": {
+          "n": 10,
+          "min": 144.63368913575394,
+          "median": 173.18345176318672,
+          "max": 194.3694917344807
+        },
+        "warnedCredit": 10,
+        "creditedPlant": {
+          "n": 10,
+          "min": 0.061345715725851596,
+          "median": 0.14635676907721823,
+          "max": 1.8773361795483015
+        },
+        "creditedSpan": {
+          "n": 10,
+          "min": 0.21781736187322343,
+          "median": 1.616740678969172,
+          "max": 15.923327944667369
+        },
+        "nearDrift": {
+          "n": 10,
+          "min": 0.030888694858088928,
+          "median": 1.0524770026082932,
+          "max": 5.486719325065917
+        },
+        "fullToe": {
+          "n": 10,
+          "min": 6.699395515619955,
+          "median": 25.473701177999665,
+          "max": 28.490609670715976
+        },
+        "fullHeel": {
+          "n": 10,
+          "min": 28.223441874070865,
+          "median": 95.71509362281033,
+          "max": 118.4251927967518
+        },
+        "progress": {
+          "n": 10,
+          "min": 1.207679695889195,
+          "median": 1.3375065520835412,
+          "max": 1.5561818385268549
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 129.1613119009603,
+          "median": 161.6172436525286,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 60,
+          "min": 15.311509035394621,
+          "median": 153.86445036984782,
+          "max": 194.3694917344807
+        }
+      },
+      "B": {
+        "attempts": 64,
+        "exits": {
+          "decline": 64
+        },
+        "reasons": {
+          "no swing control": 64
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 0,
+        "launches": 0,
+        "ticks": {},
+        "miss": 0,
+        "noContact": 52,
+        "failedGo": 0,
+        "unsupported": 0,
+        "noScreen": 4,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 0,
+        "credit": 0,
+        "long": 0,
+        "impulses": 12,
+        "toe": 8,
+        "heel": 4,
+        "activeToe": 0,
+        "held": 2,
+        "sustained": 2,
+        "throughUnknown": 4,
+        "longUnknown": 4,
+        "anchored": 4,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.711138227474061,
+          "median": 6.024781784354507,
+          "max": 6.8426726362986905
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.1781557759116814,
+          "median": 110.91473565229582,
+          "max": 1365.0005945949877
+        },
+        "post": {
+          "n": 36,
+          "min": -0.1781557759116814,
+          "median": 346.9551310597072,
+          "max": 1365.0005945949877
+        },
+        "warning": 29,
+        "incompleteExit": 6,
+        "creditedBraking": {
+          "n": 0
+        },
+        "warnedCredit": 0,
+        "creditedPlant": {
+          "n": 0
+        },
+        "creditedSpan": {
+          "n": 0
+        },
+        "nearDrift": {
+          "n": 0
+        },
+        "fullToe": {
+          "n": 0
+        },
+        "fullHeel": {
+          "n": 0
+        },
+        "progress": {
+          "n": 0
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 124.61831133302042,
+          "median": 146.6097702768767,
+          "max": 194.63051493171974
+        },
+        "exitBrake": {
+          "n": 60,
+          "min": 27.998485771706427,
+          "median": 129.0245501613832,
+          "max": 172.41946529754415
+        }
+      }
+    },
+    "passiveA": {
+      "n": 64,
+      "clean": 56,
+      "invalid": 8,
+      "stop": 0,
+      "rejected": 0,
+      "limbRisk": 0,
+      "rawInvalid": 8,
+      "overlapAndStop": 0,
+      "faults": {
+        "missed residual entry": 8
+      },
+      "stops": {},
+      "noConclusion": 40,
+      "noHit": 32,
+      "opening": {
+        "n": 64,
+        "min": 3009.411375019166,
+        "median": 4302.187692030915,
+        "max": 5419.689674072745
+      },
+      "root": {
+        "n": 64,
+        "min": 0.7573567299438003,
+        "median": 0.9621134835946314,
+        "max": 1.232471411658847
+      },
+      "worst": {
+        "n": 64,
+        "min": -6.909661521326354,
+        "median": 3.5620121248662038,
+        "max": 90.24202585685346
+      },
+      "allImpulses": 52,
+      "impulseOver2": 7,
+      "zero": 9,
+      "deep": 5,
+      "refinedFaults": 8,
+      "cleanImpulses": 31,
+      "repeatRaw": 9,
+      "repeatClean": 2,
+      "rapid": 12,
+      "exchange": 5,
+      "beforeCut": {
+        "B": 20,
+        "none": 40,
+        "A": 4
+      },
+      "cleanSeq": {
+        "B": 15,
+        "BA": 3,
+        "BAA": 2,
+        "none": 32,
+        "A": 4
+      },
+      "Afirst": 4,
+      "Bfirst": 20,
+      "Aescape": 4,
+      "Bescape": 15,
+      "opportunity": 0,
+      "changedB": 0,
+      "clearance": 0,
+      "longer": 0,
+      "bothReach": 0,
+      "beforeVeto": 0,
+      "nearMissB": 8,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "decline": 64
+        },
+        "reasons": {
+          "no swing control": 64
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 0,
+        "launches": 0,
+        "ticks": {},
+        "miss": 0,
+        "noContact": 47,
+        "failedGo": 0,
+        "unsupported": 0,
+        "noScreen": 8,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 0,
+        "credit": 0,
+        "long": 0,
+        "impulses": 30,
+        "toe": 26,
+        "heel": 4,
+        "activeToe": 0,
+        "held": 9,
+        "sustained": 9,
+        "throughUnknown": 19,
+        "longUnknown": 19,
+        "anchored": 26,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.714121728610667,
+          "median": 6.071437199005372,
+          "max": 6.733495479322704
+        },
+        "separation": {
+          "n": 64,
+          "min": -6.909661521326354,
+          "median": 71.13579676199491,
+          "max": 1149.1690404739106
+        },
+        "post": {
+          "n": 32,
+          "min": -6.909661521326354,
+          "median": -0.00377412224626672,
+          "max": 1149.1690404739106
+        },
+        "warning": 35,
+        "incompleteExit": 8,
+        "creditedBraking": {
+          "n": 0
+        },
+        "warnedCredit": 0,
+        "creditedPlant": {
+          "n": 0
+        },
+        "creditedSpan": {
+          "n": 0
+        },
+        "nearDrift": {
+          "n": 0
+        },
+        "fullToe": {
+          "n": 0
+        },
+        "fullHeel": {
+          "n": 0
+        },
+        "progress": {
+          "n": 0
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 124.76503250770814,
+          "median": 148.56877234274623,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 60,
+          "min": 14.969593607325038,
+          "median": 137.84900470979517,
+          "max": 187.27574331621923
+        }
+      },
+      "B": {
+        "attempts": 64,
+        "exits": {
+          "launch": 22,
+          "decline": 42
+        },
+        "reasons": {
+          "aligned": 22,
+          "too late": 22,
+          "window closed": 8,
+          "off line": 12
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 22,
+        "launches": 22,
+        "ticks": {
+          "3": 2,
+          "4": 10,
+          "5": 7,
+          "6": 3
+        },
+        "miss": 2,
+        "noContact": 42,
+        "failedGo": 13,
+        "unsupported": 6,
+        "noScreen": 2,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 13,
+        "credit": 9,
+        "long": 3,
+        "impulses": 22,
+        "toe": 22,
+        "heel": 0,
+        "activeToe": 20,
+        "held": 12,
+        "sustained": 4,
+        "throughUnknown": 2,
+        "longUnknown": 2,
+        "anchored": 20,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.711138227474061,
+          "median": 6.27434458932483,
+          "max": 12.357397609238971
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.0086379703797268,
+          "median": 82.84872255821156,
+          "max": 625.1857807799257
+        },
+        "post": {
+          "n": 32,
+          "min": -0.0086379703797268,
+          "median": -0.004441809609123659,
+          "max": 711.0086430515987
+        },
+        "warning": 39,
+        "incompleteExit": 8,
+        "creditedBraking": {
+          "n": 9,
+          "min": 140.591010456059,
+          "median": 164.88435887604993,
+          "max": 181.63867626894614
+        },
+        "warnedCredit": 9,
+        "creditedPlant": {
+          "n": 9,
+          "min": 0.008676717284622614,
+          "median": 3.971289358654554,
+          "max": 4.241149800228508
+        },
+        "creditedSpan": {
+          "n": 9,
+          "min": 0.23122077351287085,
+          "median": 26.82891410947977,
+          "max": 35.52974477501818
+        },
+        "nearDrift": {
+          "n": 9,
+          "min": 0.04766453899766074,
+          "median": 11.669442754268996,
+          "max": 18.32303240150215
+        },
+        "fullToe": {
+          "n": 9,
+          "min": 6.26852272390332,
+          "median": 7.009633486368875,
+          "max": 27.47662497949675
+        },
+        "fullHeel": {
+          "n": 9,
+          "min": 27.727719327445687,
+          "median": 30.75475834131746,
+          "max": 121.7159876181563
+        },
+        "progress": {
+          "n": 9,
+          "min": 1.4137907799790748,
+          "median": 1.551375733589707,
+          "max": 1.6359779478502565
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 124.61831133302042,
+          "median": 148.52337380676212,
+          "max": 185.53888560471563
+        },
+        "exitBrake": {
+          "n": 60,
+          "min": 42.19406521670308,
+          "median": 141.46900852595826,
+          "max": 181.63867626894614
+        }
+      }
+    },
+    "opposite": {
+      "n": 64,
+      "clean": 51,
+      "invalid": 10,
+      "stop": 3,
+      "rejected": 0,
+      "limbRisk": 10,
+      "rawInvalid": 0,
+      "overlapAndStop": 0,
+      "faults": {
+        "ball and limb bounds": 10
+      },
+      "stops": {
+        "limb envelope": 3
+      },
+      "noConclusion": 23,
+      "noHit": 15,
+      "opening": {
+        "n": 64,
+        "min": 3027.7190322131332,
+        "median": 4302.187692030915,
+        "max": 5419.689674072745
+      },
+      "root": {
+        "n": 64,
+        "min": 0.7573567299438003,
+        "median": 0.9621134835946314,
+        "max": 1.232471411658847
+      },
+      "worst": {
+        "n": 64,
+        "min": -0.00944158480761792,
+        "median": -0.004476394954877616,
+        "max": 276.9731895144407
+      },
+      "allImpulses": 51,
+      "impulseOver2": 0,
+      "zero": 0,
+      "deep": 0,
+      "refinedFaults": 0,
+      "cleanImpulses": 43,
+      "repeatRaw": 0,
+      "repeatClean": 0,
+      "rapid": 2,
+      "exchange": 2,
+      "beforeCut": {
+        "A": 37,
+        "B": 12,
+        "none": 15
+      },
+      "cleanSeq": {
+        "A": 33,
+        "BA": 2,
+        "none": 10,
+        "B": 6
+      },
+      "Afirst": 33,
+      "Bfirst": 8,
+      "Aescape": 33,
+      "Bescape": 6,
+      "opportunity": 0,
+      "changedB": 0,
+      "clearance": 0,
+      "longer": 0,
+      "bothReach": 0,
+      "beforeVeto": 0,
+      "nearMissB": 2,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "launch": 40,
+          "decline": 24
+        },
+        "reasons": {
+          "aligned": 40,
+          "off line": 10,
+          "too late": 14
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 40,
+        "launches": 40,
+        "ticks": {
+          "2": 2,
+          "3": 10,
+          "4": 14,
+          "5": 10,
+          "6": 4
+        },
+        "miss": 0,
+        "noContact": 25,
+        "failedGo": 23,
+        "unsupported": 14,
+        "noScreen": 0,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 25,
+        "credit": 17,
+        "long": 11,
+        "impulses": 39,
+        "toe": 39,
+        "heel": 0,
+        "activeToe": 37,
+        "held": 23,
+        "sustained": 13,
+        "throughUnknown": 0,
+        "longUnknown": 4,
+        "anchored": 31,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.790459049357043,
+          "median": 11.501737429349534,
+          "max": 12.264988237682712
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.00944158480761792,
+          "median": -0.002020046480144533,
+          "max": 762.8974202399844
+        },
+        "post": {
+          "n": 49,
+          "min": -0.00944158480761792,
+          "median": -0.004796162388909231,
+          "max": 762.8974202399844
+        },
+        "warning": 47,
+        "incompleteExit": 11,
+        "creditedBraking": {
+          "n": 17,
+          "min": 144.63368913575394,
+          "median": 171.93204545850662,
+          "max": 183.7866070920576
+        },
+        "warnedCredit": 17,
+        "creditedPlant": {
+          "n": 17,
+          "min": 0.0019970204925449362,
+          "median": 0.1681647155347503,
+          "max": 1.8773361795483015
+        },
+        "creditedSpan": {
+          "n": 15,
+          "min": 0.2616844077616934,
+          "median": 2.5662840067523134,
+          "max": 15.923327944667369
+        },
+        "nearDrift": {
+          "n": 17,
+          "min": 0.030888694858088928,
+          "median": 1.0663876946835542,
+          "max": 5.486719325065917
+        },
+        "fullToe": {
+          "n": 17,
+          "min": 6.3440143007263154,
+          "median": 25.381781646585186,
+          "max": 26.21270009412248
+        },
+        "fullHeel": {
+          "n": 17,
+          "min": 28.223441874070865,
+          "median": 95.77360243781939,
+          "max": 117.12783246323097
+        },
+        "progress": {
+          "n": 17,
+          "min": 1.207679695889195,
+          "median": 1.4086281721561245,
+          "max": 1.6004047411948172
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 129.1613119009603,
+          "median": 156.04590010562234,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 61,
+          "min": 15.311509035394621,
+          "median": 146.4871907525314,
+          "max": 187.27574331621923
+        }
+      },
+      "B": {
+        "attempts": 64,
+        "exits": {
+          "decline": 54,
+          "launch": 10
+        },
+        "reasons": {
+          "too late": 42,
+          "aligned": 10,
+          "off line": 12
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 10,
+        "launches": 10,
+        "ticks": {
+          "9": 2,
+          "10": 2,
+          "12": 2,
+          "13": 4
+        },
+        "miss": 4,
+        "noContact": 52,
+        "failedGo": 8,
+        "unsupported": 0,
+        "noScreen": 0,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 2,
+        "credit": 2,
+        "long": 0,
+        "impulses": 12,
+        "toe": 12,
+        "heel": 0,
+        "activeToe": 6,
+        "held": 6,
+        "sustained": 2,
+        "throughUnknown": 0,
+        "longUnknown": 0,
+        "anchored": 6,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.7102861462579915,
+          "median": 6.065940705320586,
+          "max": 12.183240142117324
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.008366127571463045,
+          "median": 186.34571346295837,
+          "max": 1434.847001575961
+        },
+        "post": {
+          "n": 49,
+          "min": -0.008366127571463045,
+          "median": 755.0425128044552,
+          "max": 1434.847001575961
+        },
+        "warning": 10,
+        "incompleteExit": 13,
+        "creditedBraking": {
+          "n": 2,
+          "min": 184.87479301194583,
+          "median": 185.62788314116966,
+          "max": 186.38097327039347
+        },
+        "warnedCredit": 2,
+        "creditedPlant": {
+          "n": 2,
+          "min": 1.9340880562163518,
+          "median": 2.0051295685019723,
+          "max": 2.076171080787593
+        },
+        "creditedSpan": {
+          "n": 0
+        },
+        "nearDrift": {
+          "n": 2,
+          "min": 2.1102056860072875,
+          "median": 2.1784126607769996,
+          "max": 2.2466196355467116
+        },
+        "fullToe": {
+          "n": 2,
+          "min": 12.957499688597581,
+          "median": 13.145656394298843,
+          "max": 13.333813100000103
+        },
+        "fullHeel": {
+          "n": 2,
+          "min": 61.43127748188482,
+          "median": 62.01704940095901,
+          "max": 62.6028213200332
+        },
+        "progress": {
+          "n": 2,
+          "min": 1.4736350590412095,
+          "median": 1.4736350590412095,
+          "max": 1.4736350590412095
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 111.08815877338358,
+          "median": 155.3422046215838,
+          "max": 186.38097327039347
+        },
+        "exitBrake": {
+          "n": 61,
+          "min": 0,
+          "median": 50.70666727376789,
+          "max": 186.38097327039347
+        }
+      }
+    },
+    "late": {
+      "n": 64,
+      "clean": 59,
+      "invalid": 5,
+      "stop": 0,
+      "rejected": 0,
+      "limbRisk": 3,
+      "rawInvalid": 4,
+      "overlapAndStop": 0,
+      "faults": {
+        "ball and limb bounds": 3,
+        "missed residual entry": 2
+      },
+      "stops": {},
+      "noConclusion": 19,
+      "noHit": 14,
+      "opening": {
+        "n": 64,
+        "min": 3009.411375019166,
+        "median": 4302.187692030915,
+        "max": 5419.689674072745
+      },
+      "root": {
+        "n": 64,
+        "min": 0.7573567299438003,
+        "median": 0.9621134835946314,
+        "max": 1.232471411658847
+      },
+      "worst": {
+        "n": 64,
+        "min": -50.656392210059295,
+        "median": -0.005092271728804332,
+        "max": 86.19671789290415
+      },
+      "allImpulses": 77,
+      "impulseOver2": 10,
+      "zero": 10,
+      "deep": 2,
+      "refinedFaults": 4,
+      "cleanImpulses": 50,
+      "repeatRaw": 2,
+      "repeatClean": 0,
+      "rapid": 6,
+      "exchange": 5,
+      "beforeCut": {
+        "A": 40,
+        "B": 8,
+        "none": 16
+      },
+      "cleanSeq": {
+        "A": 36,
+        "B": 4,
+        "none": 14,
+        "AB": 3,
+        "BA": 2
+      },
+      "Afirst": 39,
+      "Bfirst": 6,
+      "Aescape": 36,
+      "Bescape": 4,
+      "opportunity": 0,
+      "changedB": 0,
+      "clearance": 0,
+      "longer": 0,
+      "bothReach": 0,
+      "beforeVeto": 0,
+      "nearMissB": 8,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "launch": 40,
+          "decline": 24
+        },
+        "reasons": {
+          "aligned": 40,
+          "off line": 10,
+          "too late": 14
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 40,
+        "launches": 40,
+        "ticks": {
+          "2": 2,
+          "3": 10,
+          "4": 14,
+          "5": 10,
+          "6": 4
+        },
+        "miss": 0,
+        "noContact": 20,
+        "failedGo": 22,
+        "unsupported": 14,
+        "noScreen": 0,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 26,
+        "credit": 18,
+        "long": 12,
+        "impulses": 46,
+        "toe": 40,
+        "heel": 6,
+        "activeToe": 40,
+        "held": 30,
+        "sustained": 20,
+        "throughUnknown": 0,
+        "longUnknown": 0,
+        "anchored": 38,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.877163747770708,
+          "median": 11.570322337085676,
+          "max": 12.264988237682712
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.07689626091697543,
+          "median": -0.003969737028153286,
+          "max": 447.55823681239616
+        },
+        "post": {
+          "n": 50,
+          "min": -0.07689626091697543,
+          "median": -0.005426206256889388,
+          "max": 447.55823681239616
+        },
+        "warning": 53,
+        "incompleteExit": 3,
+        "creditedBraking": {
+          "n": 18,
+          "min": 144.63368913575394,
+          "median": 172.2951651226552,
+          "max": 194.3694917344807
+        },
+        "warnedCredit": 18,
+        "creditedPlant": {
+          "n": 18,
+          "min": 0.0019970204925449362,
+          "median": 0.1662657592331759,
+          "max": 1.8773361795483015
+        },
+        "creditedSpan": {
+          "n": 16,
+          "min": 0.21781736187322343,
+          "median": 2.0874921879888886,
+          "max": 15.923327944667369
+        },
+        "nearDrift": {
+          "n": 18,
+          "min": 0.030888694858088928,
+          "median": 1.0524770026082932,
+          "max": 5.486719325065917
+        },
+        "fullToe": {
+          "n": 18,
+          "min": 6.3440143007263154,
+          "median": 25.34468979360002,
+          "max": 26.21270009412248
+        },
+        "fullHeel": {
+          "n": 18,
+          "min": 28.223441874070865,
+          "median": 95.71509362281033,
+          "max": 117.12783246323097
+        },
+        "progress": {
+          "n": 18,
+          "min": 1.207679695889195,
+          "median": 1.4086281721561245,
+          "max": 1.6004047411948172
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 129.1613119009603,
+          "median": 161.5566329969837,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 64,
+          "min": 15.311509035394621,
+          "median": 152.27922276175505,
+          "max": 194.3694917344807
+        }
+      },
+      "B": {
+        "attempts": 64,
+        "exits": {
+          "decline": 58,
+          "launch": 6
+        },
+        "reasons": {
+          "too late": 44,
+          "aligned": 6,
+          "window closed": 8,
+          "off line": 6
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0.3,
+          "median": 0.3,
+          "max": 0.3
+        },
+        "never": 0,
+        "go": 6,
+        "launches": 6,
+        "ticks": {
+          "7": 6
+        },
+        "miss": 4,
+        "noContact": 50,
+        "failedGo": 6,
+        "unsupported": 0,
+        "noScreen": 2,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 0,
+        "credit": 0,
+        "long": 0,
+        "impulses": 31,
+        "toe": 27,
+        "heel": 4,
+        "activeToe": 2,
+        "held": 6,
+        "sustained": 3,
+        "throughUnknown": 19,
+        "longUnknown": 20,
+        "anchored": 23,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.711138227474061,
+          "median": 6.042911971732526,
+          "max": 12.220147160582638
+        },
+        "separation": {
+          "n": 64,
+          "min": -50.656392210059295,
+          "median": 143.08410204805062,
+          "max": 1466.5596748421738
+        },
+        "post": {
+          "n": 50,
+          "min": -50.656392210059295,
+          "median": 807.7191969978703,
+          "max": 1466.5596748421738
+        },
+        "warning": 39,
+        "incompleteExit": 3,
+        "creditedBraking": {
+          "n": 0
+        },
+        "warnedCredit": 0,
+        "creditedPlant": {
+          "n": 0
+        },
+        "creditedSpan": {
+          "n": 0
+        },
+        "nearDrift": {
+          "n": 0
+        },
+        "fullToe": {
+          "n": 0
+        },
+        "fullHeel": {
+          "n": 0
+        },
+        "progress": {
+          "n": 0
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 124.61831133302042,
+          "median": 151.49923827210054,
+          "max": 194.63051493171974
+        },
+        "exitBrake": {
+          "n": 64,
+          "min": 14.735812490482303,
+          "median": 135.54685145720703,
+          "max": 172.41946529754415
+        }
+      }
+    },
+    "lateA": {
+      "n": 64,
+      "clean": 56,
+      "invalid": 8,
+      "stop": 0,
+      "rejected": 0,
+      "limbRisk": 0,
+      "rawInvalid": 8,
+      "overlapAndStop": 0,
+      "faults": {
+        "missed residual entry": 8
+      },
+      "stops": {},
+      "noConclusion": 40,
+      "noHit": 32,
+      "opening": {
+        "n": 64,
+        "min": 3009.411375019166,
+        "median": 4302.187692030915,
+        "max": 5419.689674072745
+      },
+      "root": {
+        "n": 64,
+        "min": 0.7573567299438003,
+        "median": 0.9621134835946314,
+        "max": 1.232471411658847
+      },
+      "worst": {
+        "n": 64,
+        "min": -6.909661521326354,
+        "median": 3.5620121248662038,
+        "max": 90.24202585685346
+      },
+      "allImpulses": 52,
+      "impulseOver2": 7,
+      "zero": 9,
+      "deep": 5,
+      "refinedFaults": 8,
+      "cleanImpulses": 31,
+      "repeatRaw": 9,
+      "repeatClean": 2,
+      "rapid": 12,
+      "exchange": 5,
+      "beforeCut": {
+        "B": 20,
+        "none": 40,
+        "A": 4
+      },
+      "cleanSeq": {
+        "B": 15,
+        "BA": 3,
+        "BAA": 2,
+        "none": 32,
+        "A": 4
+      },
+      "Afirst": 4,
+      "Bfirst": 20,
+      "Aescape": 4,
+      "Bescape": 15,
+      "opportunity": 0,
+      "changedB": 0,
+      "clearance": 0,
+      "longer": 0,
+      "bothReach": 0,
+      "beforeVeto": 0,
+      "nearMissB": 8,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "decline": 64
+        },
+        "reasons": {
+          "too late": 58,
+          "off line": 6
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0.3,
+          "median": 0.3,
+          "max": 0.3
+        },
+        "never": 0,
+        "go": 0,
+        "launches": 0,
+        "ticks": {},
+        "miss": 0,
+        "noContact": 47,
+        "failedGo": 0,
+        "unsupported": 0,
+        "noScreen": 8,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 0,
+        "credit": 0,
+        "long": 0,
+        "impulses": 30,
+        "toe": 26,
+        "heel": 4,
+        "activeToe": 0,
+        "held": 9,
+        "sustained": 9,
+        "throughUnknown": 19,
+        "longUnknown": 19,
+        "anchored": 26,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.714121728610667,
+          "median": 6.071437199005372,
+          "max": 6.733495479322704
+        },
+        "separation": {
+          "n": 64,
+          "min": -6.909661521326354,
+          "median": 71.13579676199491,
+          "max": 1149.1690404739106
+        },
+        "post": {
+          "n": 32,
+          "min": -6.909661521326354,
+          "median": -0.00377412224626672,
+          "max": 1149.1690404739106
+        },
+        "warning": 35,
+        "incompleteExit": 8,
+        "creditedBraking": {
+          "n": 0
+        },
+        "warnedCredit": 0,
+        "creditedPlant": {
+          "n": 0
+        },
+        "creditedSpan": {
+          "n": 0
+        },
+        "nearDrift": {
+          "n": 0
+        },
+        "fullToe": {
+          "n": 0
+        },
+        "fullHeel": {
+          "n": 0
+        },
+        "progress": {
+          "n": 0
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 124.76503250770814,
+          "median": 148.56877234274623,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 60,
+          "min": 14.969593607325038,
+          "median": 137.84900470979517,
+          "max": 187.27574331621923
+        }
+      },
+      "B": {
+        "attempts": 64,
+        "exits": {
+          "launch": 22,
+          "decline": 42
+        },
+        "reasons": {
+          "aligned": 22,
+          "too late": 22,
+          "window closed": 8,
+          "off line": 12
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 22,
+        "launches": 22,
+        "ticks": {
+          "3": 2,
+          "4": 10,
+          "5": 7,
+          "6": 3
+        },
+        "miss": 2,
+        "noContact": 42,
+        "failedGo": 13,
+        "unsupported": 6,
+        "noScreen": 2,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 13,
+        "credit": 9,
+        "long": 3,
+        "impulses": 22,
+        "toe": 22,
+        "heel": 0,
+        "activeToe": 20,
+        "held": 12,
+        "sustained": 4,
+        "throughUnknown": 2,
+        "longUnknown": 2,
+        "anchored": 20,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.711138227474061,
+          "median": 6.27434458932483,
+          "max": 12.357397609238971
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.0086379703797268,
+          "median": 82.84872255821156,
+          "max": 625.1857807799257
+        },
+        "post": {
+          "n": 32,
+          "min": -0.0086379703797268,
+          "median": -0.004441809609123659,
+          "max": 711.0086430515987
+        },
+        "warning": 39,
+        "incompleteExit": 8,
+        "creditedBraking": {
+          "n": 9,
+          "min": 140.591010456059,
+          "median": 164.88435887604993,
+          "max": 181.63867626894614
+        },
+        "warnedCredit": 9,
+        "creditedPlant": {
+          "n": 9,
+          "min": 0.008676717284622614,
+          "median": 3.971289358654554,
+          "max": 4.241149800228508
+        },
+        "creditedSpan": {
+          "n": 9,
+          "min": 0.23122077351287085,
+          "median": 26.82891410947977,
+          "max": 35.52974477501818
+        },
+        "nearDrift": {
+          "n": 9,
+          "min": 0.04766453899766074,
+          "median": 11.669442754268996,
+          "max": 18.32303240150215
+        },
+        "fullToe": {
+          "n": 9,
+          "min": 6.26852272390332,
+          "median": 7.009633486368875,
+          "max": 27.47662497949675
+        },
+        "fullHeel": {
+          "n": 9,
+          "min": 27.727719327445687,
+          "median": 30.75475834131746,
+          "max": 121.7159876181563
+        },
+        "progress": {
+          "n": 9,
+          "min": 1.4137907799790748,
+          "median": 1.551375733589707,
+          "max": 1.6359779478502565
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 124.61831133302042,
+          "median": 148.52337380676212,
+          "max": 185.53888560471563
+        },
+        "exitBrake": {
+          "n": 60,
+          "min": 42.19406521670308,
+          "median": 141.46900852595826,
+          "max": 181.63867626894614
+        }
+      }
+    },
+    "firstA": {
+      "n": 64,
+      "clean": 54,
+      "invalid": 10,
+      "stop": 0,
+      "rejected": 0,
+      "limbRisk": 2,
+      "rawInvalid": 8,
+      "overlapAndStop": 0,
+      "faults": {
+        "missed residual entry": 8,
+        "ball and limb bounds": 2
+      },
+      "stops": {},
+      "noConclusion": 34,
+      "noHit": 24,
+      "opening": {
+        "n": 64,
+        "min": 3009.411375019166,
+        "median": 4302.187692030915,
+        "max": 5419.689674072745
+      },
+      "root": {
+        "n": 64,
+        "min": 0.7573567299438003,
+        "median": 0.9621134835946314,
+        "max": 1.232471411658847
+      },
+      "worst": {
+        "n": 64,
+        "min": -6.909661521326354,
+        "median": -0.005407190484252311,
+        "max": 90.24202585685346
+      },
+      "allImpulses": 62,
+      "impulseOver2": 7,
+      "zero": 9,
+      "deep": 5,
+      "refinedFaults": 8,
+      "cleanImpulses": 37,
+      "repeatRaw": 9,
+      "repeatClean": 2,
+      "rapid": 14,
+      "exchange": 5,
+      "beforeCut": {
+        "B": 20,
+        "none": 32,
+        "A": 12
+      },
+      "cleanSeq": {
+        "B": 15,
+        "BA": 3,
+        "BAA": 2,
+        "none": 24,
+        "A": 10
+      },
+      "Afirst": 10,
+      "Bfirst": 20,
+      "Aescape": 10,
+      "Bescape": 15,
+      "opportunity": 0,
+      "changedB": 0,
+      "clearance": 0,
+      "longer": 0,
+      "bothReach": 0,
+      "beforeVeto": 0,
+      "nearMissB": 8,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "decline": 54,
+          "launch": 10
+        },
+        "reasons": {
+          "too late": 50,
+          "off line": 4,
+          "aligned": 10
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0.2,
+          "median": 0.3,
+          "max": 0.35
+        },
+        "never": 0,
+        "go": 10,
+        "launches": 10,
+        "ticks": {
+          "5": 6,
+          "6": 4
+        },
+        "miss": 2,
+        "noContact": 39,
+        "failedGo": 10,
+        "unsupported": 6,
+        "noScreen": 8,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 4,
+        "credit": 0,
+        "long": 0,
+        "impulses": 38,
+        "toe": 34,
+        "heel": 4,
+        "activeToe": 8,
+        "held": 11,
+        "sustained": 11,
+        "throughUnknown": 19,
+        "longUnknown": 19,
+        "anchored": 32,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.714121728610667,
+          "median": 6.3370211556269185,
+          "max": 11.76428538084885
+        },
+        "separation": {
+          "n": 64,
+          "min": -6.909661521326354,
+          "median": 30.225846546198753,
+          "max": 1149.1690404739106
+        },
+        "post": {
+          "n": 40,
+          "min": -6.909661521326354,
+          "median": -0.005576043979049761,
+          "max": 1149.1690404739106
+        },
+        "warning": 30,
+        "incompleteExit": 10,
+        "creditedBraking": {
+          "n": 0
+        },
+        "warnedCredit": 0,
+        "creditedPlant": {
+          "n": 0
+        },
+        "creditedSpan": {
+          "n": 0
+        },
+        "nearDrift": {
+          "n": 0
+        },
+        "fullToe": {
+          "n": 0
+        },
+        "fullHeel": {
+          "n": 0
+        },
+        "progress": {
+          "n": 0
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 128.0871536805101,
+          "median": 148.29747008684694,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 60,
+          "min": 14.969593607325038,
+          "median": 129.9783274279953,
+          "max": 187.27574331621923
+        }
+      },
+      "B": {
+        "attempts": 64,
+        "exits": {
+          "launch": 22,
+          "decline": 42
+        },
+        "reasons": {
+          "aligned": 22,
+          "too late": 22,
+          "window closed": 8,
+          "off line": 12
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 22,
+        "launches": 22,
+        "ticks": {
+          "3": 2,
+          "4": 10,
+          "5": 7,
+          "6": 3
+        },
+        "miss": 2,
+        "noContact": 40,
+        "failedGo": 13,
+        "unsupported": 6,
+        "noScreen": 4,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 13,
+        "credit": 9,
+        "long": 3,
+        "impulses": 24,
+        "toe": 24,
+        "heel": 0,
+        "activeToe": 20,
+        "held": 12,
+        "sustained": 4,
+        "throughUnknown": 4,
+        "longUnknown": 4,
+        "anchored": 20,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.711138227474061,
+          "median": 6.27434458932483,
+          "max": 12.357397609238971
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.0086379703797268,
+          "median": 58.78790138738117,
+          "max": 1261.947894352623
+        },
+        "post": {
+          "n": 40,
+          "min": -0.0086379703797268,
+          "median": -0.0022411169782465823,
+          "max": 1261.947894352623
+        },
+        "warning": 37,
+        "incompleteExit": 10,
+        "creditedBraking": {
+          "n": 9,
+          "min": 140.591010456059,
+          "median": 164.88435887604993,
+          "max": 181.63867626894614
+        },
+        "warnedCredit": 9,
+        "creditedPlant": {
+          "n": 9,
+          "min": 0.008676717284622614,
+          "median": 3.971289358654554,
+          "max": 4.241149800228508
+        },
+        "creditedSpan": {
+          "n": 9,
+          "min": 0.23122077351287085,
+          "median": 26.82891410947977,
+          "max": 35.52974477501818
+        },
+        "nearDrift": {
+          "n": 9,
+          "min": 0.04766453899766074,
+          "median": 11.669442754268996,
+          "max": 18.32303240150215
+        },
+        "fullToe": {
+          "n": 9,
+          "min": 6.26852272390332,
+          "median": 7.009633486368875,
+          "max": 27.47662497949675
+        },
+        "fullHeel": {
+          "n": 9,
+          "min": 27.727719327445687,
+          "median": 30.75475834131746,
+          "max": 121.7159876181563
+        },
+        "progress": {
+          "n": 9,
+          "min": 1.4137907799790748,
+          "median": 1.551375733589707,
+          "max": 1.6359779478502565
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 119.79762541719947,
+          "median": 148.52337380676212,
+          "max": 185.53888560471563
+        },
+        "exitBrake": {
+          "n": 60,
+          "min": 41.13099471855399,
+          "median": 141.46900852595826,
+          "max": 181.63867626894614
+        }
+      }
+    },
+    "firstB": {
+      "n": 64,
+      "clean": 61,
+      "invalid": 3,
+      "stop": 0,
+      "rejected": 0,
+      "limbRisk": 1,
+      "rawInvalid": 2,
+      "overlapAndStop": 0,
+      "faults": {
+        "ball and limb bounds": 1,
+        "missed residual entry": 2
+      },
+      "stops": {},
+      "noConclusion": 17,
+      "noHit": 14,
+      "opening": {
+        "n": 64,
+        "min": 3009.411375019166,
+        "median": 4302.187692030915,
+        "max": 5419.689674072745
+      },
+      "root": {
+        "n": 64,
+        "min": 0.7573567299438003,
+        "median": 0.9621134835946314,
+        "max": 1.232471411658847
+      },
+      "worst": {
+        "n": 64,
+        "min": -0.1781557759116814,
+        "median": -0.005092271728804332,
+        "max": 86.19671789290415
+      },
+      "allImpulses": 58,
+      "impulseOver2": 0,
+      "zero": 0,
+      "deep": 0,
+      "refinedFaults": 2,
+      "cleanImpulses": 54,
+      "repeatRaw": 0,
+      "repeatClean": 0,
+      "rapid": 6,
+      "exchange": 7,
+      "beforeCut": {
+        "A": 40,
+        "B": 8,
+        "none": 16
+      },
+      "cleanSeq": {
+        "A": 36,
+        "B": 4,
+        "BA": 4,
+        "none": 14,
+        "AB": 3
+      },
+      "Afirst": 39,
+      "Bfirst": 8,
+      "Aescape": 36,
+      "Bescape": 4,
+      "opportunity": 0,
+      "changedB": 0,
+      "clearance": 0,
+      "longer": 0,
+      "bothReach": 0,
+      "beforeVeto": 0,
+      "nearMissB": 8,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "launch": 40,
+          "decline": 24
+        },
+        "reasons": {
+          "aligned": 40,
+          "off line": 10,
+          "too late": 14
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 40,
+        "launches": 40,
+        "ticks": {
+          "2": 2,
+          "3": 10,
+          "4": 14,
+          "5": 10,
+          "6": 4
+        },
+        "miss": 0,
+        "noContact": 20,
+        "failedGo": 22,
+        "unsupported": 14,
+        "noScreen": 0,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 26,
+        "credit": 18,
+        "long": 12,
+        "impulses": 44,
+        "toe": 42,
+        "heel": 2,
+        "activeToe": 40,
+        "held": 28,
+        "sustained": 20,
+        "throughUnknown": 0,
+        "longUnknown": 0,
+        "anchored": 36,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.877163747770708,
+          "median": 11.570322337085676,
+          "max": 12.264988237682712
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.03427871431532781,
+          "median": -0.003969737028153286,
+          "max": 447.55823681239616
+        },
+        "post": {
+          "n": 50,
+          "min": -0.03427871431532781,
+          "median": -0.005426206256889388,
+          "max": 447.55823681239616
+        },
+        "warning": 53,
+        "incompleteExit": 3,
+        "creditedBraking": {
+          "n": 18,
+          "min": 144.63368913575394,
+          "median": 172.2951651226552,
+          "max": 194.3694917344807
+        },
+        "warnedCredit": 18,
+        "creditedPlant": {
+          "n": 18,
+          "min": 0.0019970204925449362,
+          "median": 0.1662657592331759,
+          "max": 1.8773361795483015
+        },
+        "creditedSpan": {
+          "n": 16,
+          "min": 0.21781736187322343,
+          "median": 2.0874921879888886,
+          "max": 15.923327944667369
+        },
+        "nearDrift": {
+          "n": 18,
+          "min": 0.030888694858088928,
+          "median": 1.0524770026082932,
+          "max": 5.486719325065917
+        },
+        "fullToe": {
+          "n": 18,
+          "min": 6.3440143007263154,
+          "median": 25.34468979360002,
+          "max": 26.21270009412248
+        },
+        "fullHeel": {
+          "n": 18,
+          "min": 28.223441874070865,
+          "median": 95.71509362281033,
+          "max": 117.12783246323097
+        },
+        "progress": {
+          "n": 18,
+          "min": 1.207679695889195,
+          "median": 1.4086281721561245,
+          "max": 1.6004047411948172
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 129.1613119009603,
+          "median": 161.5566329969837,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 64,
+          "min": 15.311509035394621,
+          "median": 152.27922276175505,
+          "max": 194.3694917344807
+        }
+      },
+      "B": {
+        "attempts": 64,
+        "exits": {
+          "decline": 60,
+          "launch": 4
+        },
+        "reasons": {
+          "too late": 44,
+          "aligned": 4,
+          "window closed": 8,
+          "off line": 8
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0.2,
+          "median": 0.3,
+          "max": 0.35
+        },
+        "never": 0,
+        "go": 4,
+        "launches": 4,
+        "ticks": {
+          "5": 2,
+          "6": 2
+        },
+        "miss": 2,
+        "noContact": 50,
+        "failedGo": 4,
+        "unsupported": 0,
+        "noScreen": 2,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 0,
+        "credit": 0,
+        "long": 0,
+        "impulses": 14,
+        "toe": 12,
+        "heel": 2,
+        "activeToe": 2,
+        "held": 6,
+        "sustained": 5,
+        "throughUnknown": 2,
+        "longUnknown": 3,
+        "anchored": 8,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.711138227474061,
+          "median": 6.042911971732526,
+          "max": 12.220147160582638
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.1781557759116814,
+          "median": 143.08410204805062,
+          "max": 1466.5596748421738
+        },
+        "post": {
+          "n": 50,
+          "min": -0.1781557759116814,
+          "median": 807.7191969978703,
+          "max": 1466.5596748421738
+        },
+        "warning": 37,
+        "incompleteExit": 3,
+        "creditedBraking": {
+          "n": 0
+        },
+        "warnedCredit": 0,
+        "creditedPlant": {
+          "n": 0
+        },
+        "creditedSpan": {
+          "n": 0
+        },
+        "nearDrift": {
+          "n": 0
+        },
+        "fullToe": {
+          "n": 0
+        },
+        "fullHeel": {
+          "n": 0
+        },
+        "progress": {
+          "n": 0
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 124.61831133302042,
+          "median": 152.94415318846788,
+          "max": 194.63051493171974
+        },
+        "exitBrake": {
+          "n": 64,
+          "min": 14.735812490482303,
+          "median": 135.54685145720703,
+          "max": 173.5726846287477
+        }
+      }
+    },
+    "away": {
+      "n": 64,
+      "clean": 63,
+      "invalid": 0,
+      "stop": 1,
+      "rejected": 0,
+      "limbRisk": 0,
+      "rawInvalid": 0,
+      "overlapAndStop": 0,
+      "faults": {},
+      "stops": {
+        "limb envelope": 1
+      },
+      "noConclusion": 24,
+      "noHit": 24,
+      "opening": {
+        "n": 64,
+        "min": 2770.8878291661963,
+        "median": 4268.826130825026,
+        "max": 5419.689674072745
+      },
+      "root": {
+        "n": 64,
+        "min": 0.6458755721733906,
+        "median": 0.9585896409099143,
+        "max": 1.2643557969871297
+      },
+      "worst": {
+        "n": 64,
+        "min": -0.00944158480761792,
+        "median": -0.00216564024647925,
+        "max": 3039.62021902611
+      },
+      "allImpulses": 40,
+      "impulseOver2": 0,
+      "zero": 0,
+      "deep": 0,
+      "refinedFaults": 0,
+      "cleanImpulses": 40,
+      "repeatRaw": 0,
+      "repeatClean": 0,
+      "rapid": 0,
+      "exchange": 0,
+      "beforeCut": {
+        "A": 40,
+        "none": 24
+      },
+      "cleanSeq": {
+        "A": 40,
+        "none": 23
+      },
+      "Afirst": 40,
+      "Bfirst": 0,
+      "Aescape": 40,
+      "Bescape": 0,
+      "opportunity": 0,
+      "changedB": 0,
+      "clearance": 0,
+      "longer": 0,
+      "bothReach": 0,
+      "beforeVeto": 0,
+      "nearMissB": 0,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "launch": 40,
+          "decline": 23,
+          "stopped": 1
+        },
+        "reasons": {
+          "aligned": 40,
+          "off line": 10,
+          "too late": 13,
+          "stopped": 1
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 40,
+        "launches": 40,
+        "ticks": {
+          "2": 2,
+          "3": 10,
+          "4": 14,
+          "5": 10,
+          "6": 4
+        },
+        "miss": 0,
+        "noContact": 24,
+        "failedGo": 18,
+        "unsupported": 14,
+        "noScreen": 0,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 30,
+        "credit": 22,
+        "long": 14,
+        "impulses": 40,
+        "toe": 40,
+        "heel": 0,
+        "activeToe": 40,
+        "held": 26,
+        "sustained": 18,
+        "throughUnknown": 0,
+        "longUnknown": 0,
+        "anchored": 34,
+        "fastestToe": {
+          "n": 64,
+          "min": 4.683195596479357,
+          "median": 11.570322337085676,
+          "max": 12.264988237682712
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.00944158480761792,
+          "median": -0.00216564024647925,
+          "max": 3394.3838515139564
+        },
+        "post": {
+          "n": 40,
+          "min": -0.00944158480761792,
+          "median": -0.005683680452950313,
+          "max": -0.00032172445668665617
+        },
+        "warning": 54,
+        "incompleteExit": 1,
+        "creditedBraking": {
+          "n": 22,
+          "min": 144.63368913575394,
+          "median": 172.2951651226552,
+          "max": 194.3694917344807
+        },
+        "warnedCredit": 22,
+        "creditedPlant": {
+          "n": 22,
+          "min": 0.0019970204925449362,
+          "median": 0.1662657592331759,
+          "max": 1.8773361795483015
+        },
+        "creditedSpan": {
+          "n": 20,
+          "min": 0.21781736187322343,
+          "median": 2.1558042408471714,
+          "max": 15.923327944667369
+        },
+        "nearDrift": {
+          "n": 22,
+          "min": 0.030888694858088928,
+          "median": 1.2100000423819701,
+          "max": 5.486719325065917
+        },
+        "fullToe": {
+          "n": 22,
+          "min": 6.3440143007263154,
+          "median": 25.53799981200049,
+          "max": 28.490609670715976
+        },
+        "fullHeel": {
+          "n": 22,
+          "min": 28.223441874070865,
+          "median": 102.00806001082287,
+          "max": 118.4251927967518
+        },
+        "progress": {
+          "n": 22,
+          "min": 1.207679695889195,
+          "median": 1.3871650872146906,
+          "max": 1.6004047411948172
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 129.1613119009603,
+          "median": 161.5566329969837,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 63,
+          "min": 43.46259501273124,
+          "median": 153.25533948731547,
+          "max": 194.3694917344807
+        }
+      },
+      "B": {
+        "attempts": 64,
+        "exits": {
+          "decline": 63,
+          "stopped": 1
+        },
+        "reasons": {
+          "window closed": 63,
+          "stopped": 1
+        },
+        "firstSight": {
+          "n": 0
+        },
+        "never": 64,
+        "go": 0,
+        "launches": 0,
+        "ticks": {},
+        "miss": 0,
+        "noContact": 64,
+        "failedGo": 0,
+        "unsupported": 0,
+        "noScreen": 0,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 0,
+        "credit": 0,
+        "long": 0,
+        "impulses": 0,
+        "toe": 0,
+        "heel": 0,
+        "activeToe": 0,
+        "held": 0,
+        "sustained": 0,
+        "throughUnknown": 0,
+        "longUnknown": 0,
+        "anchored": 0,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.711138227474061,
+          "median": 6.036680872004081,
+          "max": 6.8426726362986905
+        },
+        "separation": {
+          "n": 64,
+          "min": 2317.8760178529064,
+          "median": 4591.472947070073,
+          "max": 5492.462693630192
+        },
+        "post": {
+          "n": 40,
+          "min": 2682.995090104403,
+          "median": 4760.330757147562,
+          "max": 6472.292048716566
+        },
+        "warning": 35,
+        "incompleteExit": 1,
+        "creditedBraking": {
+          "n": 0
+        },
+        "warnedCredit": 0,
+        "creditedPlant": {
+          "n": 0
+        },
+        "creditedSpan": {
+          "n": 0
+        },
+        "nearDrift": {
+          "n": 0
+        },
+        "fullToe": {
+          "n": 0
+        },
+        "fullHeel": {
+          "n": 0
+        },
+        "progress": {
+          "n": 0
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 56.28298543471889,
+          "median": 151.49923827210054,
+          "max": 194.63051493171974
+        },
+        "exitBrake": {
+          "n": 63,
+          "min": 43.57885545302693,
+          "median": 134.57223826297167,
+          "max": 172.41946529754415
+        }
+      }
+    },
+    "outward": {
+      "n": 64,
+      "clean": 58,
+      "invalid": 6,
+      "stop": 0,
+      "rejected": 0,
+      "limbRisk": 2,
+      "rawInvalid": 4,
+      "overlapAndStop": 0,
+      "faults": {
+        "missed residual entry": 4,
+        "ball and limb bounds": 2
+      },
+      "stops": {},
+      "noConclusion": 22,
+      "noHit": 16,
+      "opening": {
+        "n": 64,
+        "min": 3007.5344867356716,
+        "median": 4302.187692030915,
+        "max": 5419.689674072745
+      },
+      "root": {
+        "n": 64,
+        "min": 0.8363081707404255,
+        "median": 0.9731448545582941,
+        "max": 1.232471411658847
+      },
+      "worst": {
+        "n": 64,
+        "min": -25.47571725807979,
+        "median": -0.004633134835854702,
+        "max": 104.72920262432147
+      },
+      "allImpulses": 56,
+      "impulseOver2": 3,
+      "zero": 4,
+      "deep": 3,
+      "refinedFaults": 4,
+      "cleanImpulses": 44,
+      "repeatRaw": 2,
+      "repeatClean": 0,
+      "rapid": 6,
+      "exchange": 2,
+      "beforeCut": {
+        "A": 40,
+        "B": 8,
+        "none": 16
+      },
+      "cleanSeq": {
+        "A": 34,
+        "B": 6,
+        "none": 16,
+        "AB": 2
+      },
+      "Afirst": 36,
+      "Bfirst": 6,
+      "Aescape": 34,
+      "Bescape": 6,
+      "opportunity": 0,
+      "changedB": 0,
+      "clearance": 0,
+      "longer": 0,
+      "bothReach": 0,
+      "beforeVeto": 0,
+      "nearMissB": 2,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "launch": 40,
+          "decline": 24
+        },
+        "reasons": {
+          "aligned": 40,
+          "off line": 10,
+          "too late": 14
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 40,
+        "launches": 40,
+        "ticks": {
+          "2": 2,
+          "3": 10,
+          "4": 14,
+          "5": 10,
+          "6": 4
+        },
+        "miss": 0,
+        "noContact": 22,
+        "failedGo": 22,
+        "unsupported": 14,
+        "noScreen": 4,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 26,
+        "credit": 18,
+        "long": 12,
+        "impulses": 44,
+        "toe": 44,
+        "heel": 0,
+        "activeToe": 40,
+        "held": 24,
+        "sustained": 16,
+        "throughUnknown": 6,
+        "longUnknown": 6,
+        "anchored": 38,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.877163747770708,
+          "median": 11.502779875817088,
+          "max": 12.264988237682712
+        },
+        "separation": {
+          "n": 64,
+          "min": -6.497958029237721,
+          "median": -0.0030470402741372693,
+          "max": 1148.3873819966827
+        },
+        "post": {
+          "n": 48,
+          "min": -6.497958029237721,
+          "median": -0.005407961639794512,
+          "max": 1148.387381996683
+        },
+        "warning": 48,
+        "incompleteExit": 6,
+        "creditedBraking": {
+          "n": 18,
+          "min": 144.63368913575394,
+          "median": 172.2951651226552,
+          "max": 194.3694917344807
+        },
+        "warnedCredit": 18,
+        "creditedPlant": {
+          "n": 18,
+          "min": 0.0019970204925449362,
+          "median": 0.1662657592331759,
+          "max": 1.8773361795483015
+        },
+        "creditedSpan": {
+          "n": 16,
+          "min": 0.21781736187322343,
+          "median": 2.0874921879888886,
+          "max": 15.923327944667369
+        },
+        "nearDrift": {
+          "n": 18,
+          "min": 0.030888694858088928,
+          "median": 1.0524770026082932,
+          "max": 5.486719325065917
+        },
+        "fullToe": {
+          "n": 18,
+          "min": 6.3440143007263154,
+          "median": 25.34468979360002,
+          "max": 26.21270009412248
+        },
+        "fullHeel": {
+          "n": 18,
+          "min": 28.223441874070865,
+          "median": 95.71509362281033,
+          "max": 117.12783246323097
+        },
+        "progress": {
+          "n": 18,
+          "min": 1.207679695889195,
+          "median": 1.4086281721561245,
+          "max": 1.6004047411948172
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 129.1613119009603,
+          "median": 160.51198054209752,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 62,
+          "min": 15.619051497803227,
+          "median": 146.82330339341902,
+          "max": 194.3694917344807
+        }
+      },
+      "B": {
+        "attempts": 64,
+        "exits": {
+          "launch": 12,
+          "decline": 52
+        },
+        "reasons": {
+          "aligned": 12,
+          "off line": 34,
+          "too late": 14,
+          "window closed": 4
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 12,
+        "launches": 12,
+        "ticks": {
+          "3": 2,
+          "4": 8,
+          "5": 2
+        },
+        "miss": 4,
+        "noContact": 52,
+        "failedGo": 8,
+        "unsupported": 2,
+        "noScreen": 2,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 6,
+        "credit": 4,
+        "long": 2,
+        "impulses": 12,
+        "toe": 10,
+        "heel": 2,
+        "activeToe": 8,
+        "held": 6,
+        "sustained": 4,
+        "throughUnknown": 2,
+        "longUnknown": 2,
+        "anchored": 10,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.711138227474061,
+          "median": 6.104124337640894,
+          "max": 12.357397609238971
+        },
+        "separation": {
+          "n": 64,
+          "min": -25.47571725807979,
+          "median": 152.49350182721554,
+          "max": 1472.1934664178266
+        },
+        "post": {
+          "n": 48,
+          "min": -25.47571725807979,
+          "median": 583.1279150186836,
+          "max": 1472.1934664178266
+        },
+        "warning": 35,
+        "incompleteExit": 6,
+        "creditedBraking": {
+          "n": 4,
+          "min": 140.591010456059,
+          "median": 153.33271900163794,
+          "max": 166.2960077690613
+        },
+        "warnedCredit": 4,
+        "creditedPlant": {
+          "n": 4,
+          "min": 0.008676717284622614,
+          "median": 2.0844725147777816,
+          "max": 4.241149800228508
+        },
+        "creditedSpan": {
+          "n": 4,
+          "min": 0.23677626363882612,
+          "median": 17.626269470581708,
+          "max": 35.52974477501818
+        },
+        "nearDrift": {
+          "n": 4,
+          "min": 0.051108750824971544,
+          "median": 9.032380607017911,
+          "max": 18.32303240150215
+        },
+        "fullToe": {
+          "n": 4,
+          "min": 6.56621171771422,
+          "median": 17.095913568973575,
+          "max": 27.47662497949675
+        },
+        "fullHeel": {
+          "n": 4,
+          "min": 30.047130395213852,
+          "median": 76.11458443014712,
+          "max": 121.7159876181563
+        },
+        "progress": {
+          "n": 4,
+          "min": 1.4197914245356265,
+          "median": 1.4855838623407895,
+          "max": 1.5513763001459528
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 124.61831133302042,
+          "median": 152.5299492634283,
+          "max": 194.63051493171974
+        },
+        "exitBrake": {
+          "n": 64,
+          "min": 14.735812490482303,
+          "median": 133.12507856920598,
+          "max": 170.44268428872158
+        }
+      }
+    },
+    "inward": {
+      "n": 64,
+      "clean": 56,
+      "invalid": 4,
+      "stop": 4,
+      "rejected": 0,
+      "limbRisk": 4,
+      "rawInvalid": 0,
+      "overlapAndStop": 0,
+      "faults": {
+        "ball and limb bounds": 4
+      },
+      "stops": {
+        "limb envelope": 4
+      },
+      "noConclusion": 22,
+      "noHit": 14,
+      "opening": {
+        "n": 64,
+        "min": 3010.096834905917,
+        "median": 4302.187692030915,
+        "max": 5419.689674072745
+      },
+      "root": {
+        "n": 64,
+        "min": 0.6819360727508665,
+        "median": 0.9401322567557291,
+        "max": 1.232471411658847
+      },
+      "worst": {
+        "n": 64,
+        "min": -0.00944158480761792,
+        "median": -0.005389923379783834,
+        "max": 74.00620750955464
+      },
+      "allImpulses": 57,
+      "impulseOver2": 0,
+      "zero": 0,
+      "deep": 0,
+      "refinedFaults": 0,
+      "cleanImpulses": 45,
+      "repeatRaw": 1,
+      "repeatClean": 0,
+      "rapid": 6,
+      "exchange": 3,
+      "beforeCut": {
+        "A": 38,
+        "B": 12,
+        "none": 14
+      },
+      "cleanSeq": {
+        "A": 30,
+        "B": 9,
+        "none": 14,
+        "AB": 3
+      },
+      "Afirst": 33,
+      "Bfirst": 9,
+      "Aescape": 30,
+      "Bescape": 9,
+      "opportunity": 0,
+      "changedB": 0,
+      "clearance": 0,
+      "longer": 0,
+      "bothReach": 0,
+      "beforeVeto": 0,
+      "nearMissB": 8,
+      "A": {
+        "attempts": 64,
+        "exits": {
+          "launch": 40,
+          "decline": 24
+        },
+        "reasons": {
+          "aligned": 40,
+          "off line": 10,
+          "too late": 14
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 40,
+        "launches": 40,
+        "ticks": {
+          "2": 2,
+          "3": 10,
+          "4": 14,
+          "5": 10,
+          "6": 4
+        },
+        "miss": 0,
+        "noContact": 26,
+        "failedGo": 26,
+        "unsupported": 14,
+        "noScreen": 0,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 22,
+        "credit": 14,
+        "long": 12,
+        "impulses": 39,
+        "toe": 38,
+        "heel": 1,
+        "activeToe": 38,
+        "held": 24,
+        "sustained": 16,
+        "throughUnknown": 1,
+        "longUnknown": 1,
+        "anchored": 32,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.877163747770708,
+          "median": 11.570322337085676,
+          "max": 12.264988237682712
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.00944158480761792,
+          "median": -0.00216564024647925,
+          "max": 1147.1860395510716
+        },
+        "post": {
+          "n": 50,
+          "min": -0.00944158480761792,
+          "median": -0.004796162388909231,
+          "max": 1147.1860395510716
+        },
+        "warning": 48,
+        "incompleteExit": 7,
+        "creditedBraking": {
+          "n": 14,
+          "min": 144.63368913575394,
+          "median": 168.8836203625698,
+          "max": 194.3694917344807
+        },
+        "warnedCredit": 14,
+        "creditedPlant": {
+          "n": 14,
+          "min": 0.0019970204925449362,
+          "median": 0.1343117977237132,
+          "max": 1.8773361795483015
+        },
+        "creditedSpan": {
+          "n": 14,
+          "min": 0.21781736187322343,
+          "median": 1.5563672237725314,
+          "max": 15.923327944667369
+        },
+        "nearDrift": {
+          "n": 14,
+          "min": 0.030888694858088928,
+          "median": 0.8081577420343107,
+          "max": 5.486719325065917
+        },
+        "fullToe": {
+          "n": 14,
+          "min": 6.3440143007263154,
+          "median": 25.34468979360002,
+          "max": 26.21270009412248
+        },
+        "fullHeel": {
+          "n": 14,
+          "min": 28.223441874070865,
+          "median": 95.71509362281033,
+          "max": 117.12783246323097
+        },
+        "progress": {
+          "n": 14,
+          "min": 1.207679695889195,
+          "median": 1.4086281721561245,
+          "max": 1.6004047411948172
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 129.1613119009603,
+          "median": 159.95224175041602,
+          "max": 213.24742953898053
+        },
+        "exitBrake": {
+          "n": 64,
+          "min": 19.607867146317304,
+          "median": 146.21858538247955,
+          "max": 194.3694917344807
+        }
+      },
+      "B": {
+        "attempts": 64,
+        "exits": {
+          "launch": 22,
+          "decline": 42
+        },
+        "reasons": {
+          "aligned": 22,
+          "too late": 24,
+          "window closed": 12,
+          "off line": 6
+        },
+        "firstSight": {
+          "n": 64,
+          "min": 0,
+          "median": 0.1,
+          "max": 0.15
+        },
+        "never": 0,
+        "go": 22,
+        "launches": 22,
+        "ticks": {
+          "3": 2,
+          "4": 10,
+          "5": 7,
+          "6": 3
+        },
+        "miss": 10,
+        "noContact": 46,
+        "failedGo": 17,
+        "unsupported": 2,
+        "noScreen": 2,
+        "freshGo": 0,
+        "later": 0,
+        "transfer": 7,
+        "credit": 5,
+        "long": 3,
+        "impulses": 18,
+        "toe": 16,
+        "heel": 2,
+        "activeToe": 10,
+        "held": 12,
+        "sustained": 8,
+        "throughUnknown": 2,
+        "longUnknown": 2,
+        "anchored": 16,
+        "fastestToe": {
+          "n": 64,
+          "min": 5.711138227474061,
+          "median": 6.27434458932483,
+          "max": 12.357397609238971
+        },
+        "separation": {
+          "n": 64,
+          "min": -0.009377911485641821,
+          "median": 97.61608645376602,
+          "max": 1452.178020820034
+        },
+        "post": {
+          "n": 50,
+          "min": -0.009377911485641821,
+          "median": 228.6280078417727,
+          "max": 1452.178020820034
+        },
+        "warning": 43,
+        "incompleteExit": 7,
+        "creditedBraking": {
+          "n": 5,
+          "min": 140.591010456059,
+          "median": 164.88435887604993,
+          "max": 181.63867626894614
+        },
+        "warnedCredit": 5,
+        "creditedPlant": {
+          "n": 5,
+          "min": 0.008676717284622614,
+          "median": 0.12322331921169206,
+          "max": 4.241149800228508
+        },
+        "creditedSpan": {
+          "n": 5,
+          "min": 0.23122077351287085,
+          "median": 0.28512418099056913,
+          "max": 35.52974477501818
+        },
+        "nearDrift": {
+          "n": 5,
+          "min": 0.04766453899766074,
+          "median": 0.051410072624253345,
+          "max": 18.32303240150215
+        },
+        "fullToe": {
+          "n": 5,
+          "min": 6.26852272390332,
+          "median": 6.816352388553722,
+          "max": 27.47662497949675
+        },
+        "fullHeel": {
+          "n": 5,
+          "min": 28.734282538210902,
+          "median": 30.75475834131746,
+          "max": 121.7159876181563
+        },
+        "progress": {
+          "n": 5,
+          "min": 1.4197966312899348,
+          "median": 1.5513771709561766,
+          "max": 1.5771246501236869
+        },
+        "maxBrake": {
+          "n": 64,
+          "min": 124.61831133302042,
+          "median": 155.10260314766873,
+          "max": 194.63051493171974
+        },
+        "exitBrake": {
+          "n": 64,
+          "min": 42.632870237000375,
+          "median": 142.00765808371258,
+          "max": 181.63867626894614
+        }
+      }
+    }
+  },
+  "paired": {
+    "main": {
+      "n": 32,
+      "current": 2,
+      "base": 1,
+      "gains": [
+        9868818
+      ],
+      "losses": [],
+      "net": 1
+    },
+    "longer": {
+      "n": 32,
+      "current": 1,
+      "base": 1,
+      "gains": [],
+      "losses": [],
+      "net": 0
+    },
+    "valid": {
+      "n": 28,
+      "current": 2,
+      "base": 1,
+      "gains": [
+        9868818
+      ],
+      "losses": [],
+      "net": 1
+    },
+    "sharedOpportunity": {
+      "n": 9,
+      "current": 2,
+      "base": 1,
+      "gains": [
+        9868818
+      ],
+      "losses": [],
+      "net": 1
+    },
+    "bothReach": {
+      "n": 2,
+      "current": 1,
+      "base": 1,
+      "gains": [],
+      "losses": [],
+      "net": 0
+    },
+    "beforeVeto": {
+      "n": 32,
+      "current": 2,
+      "base": 1,
+      "gains": [
+        9868818
+      ],
+      "losses": [],
+      "net": 1
+    },
+    "contact": {
+      "n": 32,
+      "current": 18,
+      "base": 11,
+      "gains": [
+        9868803,
+        9868815,
+        9868818,
+        9868822,
+        9868823,
+        9868824,
+        9868827,
+        9868830
+      ],
+      "losses": [
+        9868826
+      ],
+      "net": 7
+    },
+    "supported": {
+      "n": 32,
+      "current": 9,
+      "base": 5,
+      "gains": [
+        9868812,
+        9868814,
+        9868818,
+        9868822,
+        9868827
+      ],
+      "losses": [
+        9868826
+      ],
+      "net": 4
+    },
+    "unopposed": {
+      "n": 32,
+      "current": 11,
+      "base": 6,
+      "gains": [
+        9868812,
+        9868814,
+        9868818,
+        9868822,
+        9868827
+      ],
+      "losses": [],
+      "net": 5
+    },
+    "passive": {
+      "n": 32,
+      "current": 9,
+      "base": 5,
+      "gains": [
+        9868812,
+        9868814,
+        9868818,
+        9868822,
+        9868827
+      ],
+      "losses": [
+        9868826
+      ],
+      "net": 4
+    },
+    "BfirstVsStride": {
+      "n": 29,
+      "current": 4,
+      "base": 3,
+      "gains": [
+        9868802
+      ],
+      "losses": [],
+      "net": 1
+    },
+    "BfirstVsLate": {
+      "n": 28,
+      "current": 3,
+      "base": 3,
+      "gains": [],
+      "losses": [],
+      "net": 0
+    }
+  },
+  "choice": {
+    "bothValid": 57,
+    "shared": 18,
+    "gains": 2,
+    "losses": 0,
+    "heldA": 64,
+    "heldAll": 64,
+    "heldLaunch": 40,
+    "intervenedLaunch": 0,
+    "interventions": 6,
+    "Bgain": 2,
+    "Bloss": 0,
+    "gate": true
+  }
+}

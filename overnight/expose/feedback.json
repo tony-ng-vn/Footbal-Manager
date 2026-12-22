@@ -1,0 +1,167 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "The earliest unmasked erroneous check during a live pass request can affect the intended receiver's next touch and action.",
+    "change": "Switch only the private comparison on home-9 for one decision. Compare the old rounded sign with the corrected sign on an otherwise identical Joint game.",
+    "command": "node research/phase1/expose/run.mjs trial trial.json",
+    "inputs": "9898300-9898307. Eight constructed live openings, five seconds each, no supplied pass or receipt.",
+    "outcome": "Six first plays were carries. Two were physical passes aimed at home-9. Four of nine false checks on 15 pass-request ticks were masked on 9898302. Only 9898304 was paired. At tick 0 a 1.4 m target change moved the body 0.0802 mm at 50 ms. A common kick at 0.3431595625 s reached him at 1.3117646314 s old and 1.3115912043 s corrected. Both controlled at 1.5166667 s. Neither executed a fresh action within 1.5 s. Zero touch or action gains or losses.",
+    "feedback": "The marker was visible at tick zero but had no measured velocity then. It was out of the private view at release. Moving world bodies alone do not prove the player had observed their movement.",
+    "decision": "Keep the weak first exposure and its later collision difference separate. Do not claim a pressured reception benefit.",
+    "next": "Require two actual sightings with an approaching marker at the cut. Measure where the new opportunity is lost before and after the kick."
+  },
+  {
+    "round": 2,
+    "hypothesis": "An exposed comparison still exists when home-9 has actually seen the marker closing.",
+    "change": "Require a fresh ball, two fresh opponents and a moving visible away-4 closing over two consecutive views. Keep the live layouts.",
+    "command": "node research/phase1/expose/run.mjs sighted sighted.json",
+    "inputs": "9898300-9898331, including the first eight.",
+    "outcome": "10 passes and 22 carries. 78 pre-release request ticks had 35 false checks, 12 masked and 23 exposed. Six starts met the new gate. Two changed only the explanation. Four changed body motion and touch timing on the same kick. 4/4 receptions and controls, 2/4 fresh actions on both arms. No gains or losses. One additional collision in the five seconds on the corrected arm. Of 120 after-release observations 118 were receive, one unchanged and one false check without the two-sighting condition.",
+    "feedback": "The original whole-record equality check failed on 9898313 because the text changed without a physical command. After permitting only that text field, every later sample and physical step matched. The actual receiver usually had a safe route and home-8 often chose to carry.",
+    "decision": "Do not equate a changed sign, command, collision or timing with a changed outcome. Keep the post-release boundary visible.",
+    "next": "Change only the marker's incoming velocity on the same starts and test contested execution, including losses."
+  },
+  {
+    "round": 3,
+    "hypothesis": "A sprint onto the delivery lane challenges the same receiver under greater pressure.",
+    "change": "Only away-4 starts at 5.9 m/s towards a point 3.5 m short of home-9. All future instructions still come from the game.",
+    "command": "node research/phase1/expose/run.mjs sprint sprint.json",
+    "inputs": "9898300-9898331 repeated with the changed approach velocity and round-two sighting criterion.",
+    "outcome": "The ten directed first passes still reached the runner. There were 29 false signs on 78 pre-strike request ticks, including 15 hidden by an offer. Four first eligible decisions changed real commands on identical kicks. Four runner contacts, three engine controls and two fresh actions in each arm. No gains or losses. The next movement changed by 1.3125 cm at 9898313. The runner failed to control 9898309 on both arms.",
+    "feedback": "Faster pursuit reduced the number of exposed comparisons. The marker still arrived too late to win a first contact. The same 118 of 120 subsequent readings were receive instead of support.",
+    "decision": "Separate a marker moving behind the receiver from an opponent who can cross the pass itself. Retain 9898309 as an adverse case.",
+    "next": "Make the existing midfielder run across the approach to the ball. Check whether real interceptions or offer overrides hide the putative advantage."
+  },
+  {
+    "round": 4,
+    "hypothesis": "An existing second defender who can cross the lane might prevent even the first receipt.",
+    "change": "Put away-6 on a seeded crossing approach. The other 21 players and the initial ball are the same as for the sprint.",
+    "command": "node research/phase1/expose/run.mjs cross cross.json",
+    "inputs": "The same 32 starts. The new approach changes the first view of a midfielder. No contact or action is assigned.",
+    "outcome": "14 passes, 18 carries. Away-6 reached ten passes first and home-9 reached four. 26 of 45 false checks on requested passes were masked. Eight opportunities met the two-sighting gate. One changed only the reason. The seven changed commands all moved the next centre by over 1 cm. Five were intercepted in both arms. Both other passes reached home-9 and gave him engine control in both arms. In 9898313 he made a fresh action inside 1.5 s only on the corrected arm, for one gain and no losses in actions, zero touch or control gains or losses.",
+    "feedback": "Actual interceptions are now visible. One pre-release action difference could be a time-window effect. One of 114 observations after the strike and before contact still exposed a check with sight of the closing marker.",
+    "decision": "Keep the action difference exploratory and preserve all ten interceptions. Do not equate this with getting to another pass.",
+    "next": "Shift only the intervention time to the first sighted exposed comparison on a real moving delivery and audit the original gain at nearby clocks."
+  },
+  {
+    "round": 5,
+    "hypothesis": "One sign change after the pass leaves the boot can still change who gets there. A separate 1.5 s action difference may be clock sensitive.",
+    "change": "Require a real moving, uncontested pass and switch at the first observed, unmasked false comparison after release. Independently recount the prior action example at 1 and 2 s.",
+    "command": "node research/phase1/expose/run.mjs rolling rolling.json and node research/phase1/expose/witness.mjs cross.json action-9898313.json",
+    "inputs": "Same 32 crossing starts. The first launch failed before simulation on a duplicate local identifier. The alias correction did not change any rule.",
+    "outcome": "One eligible moving window among 14 actual passes. In 9898322, 14.45 ms after the kick, forward speed was 10.035 m/s in play but 2.915 m/s in the runner's current view. His next centre moved by 1.3125 cm, then he requested receive. Away-6 first touched at exactly 0.6105888931 s on both paths. No reception, control or action gain or loss. In the earlier 9898313, neither acted by 1 s, only the corrected runner by 1.5 s, and both by 2 s. The corrected carry was followed by an opponent strike and control. The old pass had no subsequent contact by 5 s.",
+    "feedback": "A late-in-tick release leaves a partial movement over the last sensor interval, so a realistic instant of overlap may be brief. One straddled clock does not demonstrate an improvement.",
+    "decision": "Retain that adverse exact replay. The old pass at 3.123757 s versus a new carry at 2.307069 s is an action change, not a controlled gain independent of time.",
+    "next": "Change only the passer's starting distance to challenge the observation phase on new openings. Keep early and late approaches and all misses."
+  },
+  {
+    "round": 6,
+    "hypothesis": "The receiver can briefly retain a support decision if the kick lands late in a 50 ms observation.",
+    "change": "Compare initial passer gaps of 0.95 and 1.005 m for each opening. No other geometric changes. Keep the after-kick switch timing.",
+    "command": "node research/phase1/expose/run.mjs phase phase.json",
+    "inputs": "9898332-9898351. Twenty paired crossing openings and two approach distances.",
+    "outcome": "12 actual passes and eight carries per distance. Earlier strikes left 33.282 ms of movement and all 12 first readings were receive. Later strikes left 3.875 ms and all 12 first readings were still support. Ten signs were unchanged and two false checks were hidden by offers. No eligible changed command on either path. Home-9 reached three earlier and two later deliveries first. Away-6 reached nine and ten. These are geometry differences, with zero identifiable line-comparison gains or losses.",
+    "feedback": "The timing challenge reproduced the assignment boundary with genuine kicks. Timing alone cannot ensure a change to an unmasked check. Many favorable approaches vanish before any line correction could act.",
+    "decision": "Do not select future opportunities by actual hits. Carry forward the original spread and a late-release challenge as different strata.",
+    "next": "Test masked comparisons, real excess and disabled lines, then check the unconstructed kickoff path and freeze."
+  },
+  {
+    "round": 7,
+    "hypothesis": "An offer that supersedes the tactical instruction, a genuine positive overshoot or disabled line should yield no intervention effect.",
+    "change": "Use the old sign once when both branches must check, or when a local offer supersedes a false check. With lines disabled compare unobserved and instrumented paths.",
+    "command": "node research/phase1/expose/check.mjs controls.json",
+    "inputs": "9898352-9898363, twelve starts alternating attack direction, three separate 1.5 s controls each.",
+    "outcome": "Nine opportunity-bearing masked starts and four genuine extra checks with fresh closing observations matched exactly across every frame, step and event. Four masked and two genuine replays reversed the ends. All twelve disabled-line replays lacked a usable check and matched pristine game output. No gains or losses.",
+    "feedback": "The same-input controls distinguish a raw comparison from a changed command. Genuine overshoots still issue the tight check. The live starts remain constructed.",
+    "decision": "Keep these controls and independently verify exact fractions. Do not extrapolate to ordinary match incidence.",
+    "next": "Assess observed availability on short conventional kickoffs, with autonomous choices on both teams."
+  },
+  {
+    "round": 8,
+    "hypothesis": "The line decision and a pass may overlap in ordinary play, including around a change of assignment.",
+    "change": "Remove the constructed start altogether. Inspect targeted powered decisions and actual strikes on both teams. Intervene on the first eligible comparison per opening only.",
+    "command": "node research/phase1/expose/kickoff.mjs kickoff.json",
+    "inputs": "Four 20 s openings at 9898364-9898367, first 15 s eligible, normal/reversed and reference/compact. Each observed run matched the unmodified match.",
+    "outcome": "21 open leading pass choices, 124 active ticks, three unmasked false checks in two requests in one opening. 13 actual open leading pass strikes, 131 post-strike observations, zero exposed. Of 13, nine targets were first and four acted by 1.5 s. The first eligible intervention (9898367 tick 213) moved away-9 by 1.1 micrometres next tick, but neither arm released the same choice at 207. No rate of gained or lost receptions can be inferred from that dropped choice.",
+    "feedback": "Away-10 chose again at 216, and that separate commitment actually produced a pass. Choosing only the first request per game protects against repeated counts but conceals this boundary.",
+    "decision": "Keep the original result and examine all eligible commitments as a separate diagnostic. Preserve the sample identity when the same delivery might otherwise be counted twice.",
+    "next": "Replay both development commitments independently. On the locked development confirmation select the first eligible comparison per commitment in the ordinary diagnostic, retaining every failed request."
+  },
+  {
+    "round": 9,
+    "hypothesis": "A retaken decision could hide a genuinely exposed pass on a continuous ordinary path.",
+    "change": "Follow every distinct qualifying passer and choice independently. Never count a later choice as completion of the earlier request.",
+    "command": "node --single-threaded research/phase1/expose/recommit.mjs kickoff.json recommit.json",
+    "inputs": "Only the two qualifying choices from the four ordinary development kickoffs, both 9898367. Separate restarts from the beginning.",
+    "outcome": "No strike for choice 207 under either sign. For choice 216 (first swing and cut 218), the same real kick at 11.088106676114004 s reached away-9 at 12.596981001520923 s old and 12.596980786701485 s corrected. Nearest defender 0.9002 m at the decision before receipt. Same control at 12.925 s and same follow-up pass type by 13.815 s. No gain or loss. Only 0.0000008733 m next-step separation.",
+    "feedback": "The intended receiver was reachable under pressure, without guarantees or an altered request. Link to the actual chosenAt value, not just the passer and receiver names. Contact timing alone overstates practical impact.",
+    "decision": "This observationally selected case demonstrates overlap, not its prevalence or benefit.",
+    "next": "Lock a fresh panel including original and crossing pressure, changed opponent, reversed ends, delayed release, genuine and masked controls, independent short kickoffs and exact reruns."
+  },
+  {
+    "round": 10,
+    "hypothesis": "The earlier action gain might repeat in new matched starts with both directions and opponents.",
+    "change": "Freeze the previously tested pre-kick protocol and change to untouched development IDs. Keep 24 starts with the crossing defender and 12 with the original closing marker, each in four contexts.",
+    "command": "panel.mjs freeze, then panel.mjs run on crossA, crossB and live, seal 0b6e0fec5ab08c2a53ac0d2eda6a35939c06258df017c62ca60b3d3a0eea071b",
+    "inputs": "9898400-9898435. Four related contexts per seed. No replacement after crossA had no exposures.",
+    "outcome": "60 passes and 84 carries in 144 starts. 18 cuts but 14 different physical requests on identical directed kicks. The crossing defender intercepted 8/8 pairs. With the original pressure all 6/6 pairs reached the runner. In total 6 to 6 clean firsts, 4 to 6 controls, 2 to 2 actions within 1.5 s. Zero touch or action gains or losses. Both extra controls were the two directions of 9898429 against the original opponent. Four extra five-second body collisions and no lost collisions.",
+    "feedback": "Control and next action disagree. The mirrored benefit on one seed is one observation and it does not establish an extra actual play. Distinct receptions and collision follow-up require the event clocks.",
+    "decision": "The prespecified benefit rule fails. Inspect the two windows and actual next actors independently without changing selection.",
+    "next": "Complete the sealed late, control and ordinary diagnostics. Audit every saved paired event and distinguish the interrupted commitment and late release."
+  },
+  {
+    "round": 11,
+    "hypothesis": "The first private view of a real rolling kick leaves another chance to change support after the strike.",
+    "change": "Move the eligible intervention to after the actual strike, holding the prespecified 1.005 m approach gap and crossing pressure.",
+    "command": "panel.mjs run late, frozen case list",
+    "inputs": "9898436-9898443, four contexts per seed.",
+    "outcome": "20 directed passes from 32 starts. Four firsts by home-9 and 16 by away-6. Of 146 observations, 124 were receive, 2 press, 14 masked and 6 unchanged. No eligible decision. The same starts had six qualified pre-kick contexts. Gains and losses after the kick cannot be estimated.",
+    "feedback": "Receiving and offer resolution closed the measured window. The prior rolling near miss is evidence of a possibility. It did not recur here.",
+    "decision": "Keep zero exposure in the report without adding openings.",
+    "next": "Check masked and genuine decisions and the baseline game with the line rule disabled."
+  },
+  {
+    "round": 12,
+    "hypothesis": "An already hidden or genuinely necessary check should be invariant when the old sign is used.",
+    "change": "Use the sealed control series, alternating direction by opening. Add the uninstrumented control with the line rule off.",
+    "command": "panel.mjs run controls",
+    "inputs": "9898444-9898455, three 1.5 s controls per seed.",
+    "outcome": "Of 12 starts per control, 9 offered qualifying masks (4 reversed) and 3 genuine excesses (1 reversed). All 12 matched their alternatives in every frame, step and event. All 12 line-disabled games lacked a live line and matched the ordinary decision path. No gains or losses. Three masked-control layouts and nine genuine-control layouts lacked the required opportunity.",
+    "feedback": "There is no evidence of leaking the sign past an active offer or disabling a real correction. This is limited to observed cases.",
+    "decision": "Audit the signed margins from exact input fractions. Do not treat ineligible controls as successful paired checks.",
+    "next": "Measure the same overlap at the four sealed ordinary kickoffs."
+  },
+  {
+    "round": 13,
+    "hypothesis": "The continuous 9898367 example may recur on fresh public openings.",
+    "change": "Remove the constructed opening and test both teams over the predeclared public kickoff window.",
+    "command": "panel.mjs run ordinary",
+    "inputs": "9898456-9898459, four 20 s public openings. First 15 s eligible. Both directions and opponents across the four, without pooling with constructions.",
+    "outcome": "All four match hashes equal public play. 16 open commitments, 81 active ticks, 49 local offers, 5 genuine checks, zero exposed false checks. 14 physical passes including 4 restarts. 10 open target kicks, 120 observations, 102 receive, 17 unchanged support and 1 press. Eight targets first, five acted. No eligible pair, so no gain or loss estimate.",
+    "feedback": "The ordinary path can produce a pressured contact but the one special private comparison rarely coincides with its window here.",
+    "decision": "Separate ordinary reachability from the manufactured exposure rate. Do not promote on current evidence.",
+    "next": "Recalculate signs, event clocks and controlled outcomes independently with attention to replacement requests, late actions and actor changes. Verify exact replays."
+  },
+  {
+    "round": 14,
+    "hypothesis": "The apparent opportunity may disappear once the actor, original request, observation timing and physical contact clock are reconstructed independently.",
+    "change": "Do not change the panel. Recompute margins with fractions, rescore individual physical ledgers, compare all six compressed replays, and read actual visibility around the earlier continuous receipt and challenged cases.",
+    "command": "audit.py, panel.mjs verify on all six blocks, detail.mjs",
+    "inputs": "All frozen records, 9898367 commitments 207 and 216, earlier 9898309 sprint, 9898313 crossing and 9898322 rolling examples. The last five examples are retrospective replays only.",
+    "outcome": "Every frozen block repeated byte for byte. 1176 physical clocks and 294 response windows across 98 directed arm records checked. All 18 primary changes were exact equalities. Four changed the explanation alone. All 14 moved on the original request and identical strike. Both arms had six first touches and two new actions at 1 and 1.5 s. At 2 s four to six actions, both gains in the same 9898429 reference opening. No first-touch or action losses. Nearest opponent at the six receipts was 3.25 to 4.90 m away on the last decision. In earlier 9898367 the rival 0.9002 m away at the last decision was absent from the runner view. Both arms had the same player collision step 1515, control 12.925 and next receiver away-6.",
+    "feedback": "The original assignment occurs under visible pressure but most arrivals here are either comfortably clear or intercepted early. The close-contact witness involved a different, unseen player. The developmental 9898309 failure means no control by 1.5 s. Both did log control at 3.05 s, about 1.597 s after receipt.",
+    "decision": "Reject a receipt benefit claim on this panel. Keep the control and longer-window signals as specific follow-up observations.",
+    "next": "Trace the first actor after every fresh receipt and delayed release to the five-second endpoint, then check the clean patch and evidence."
+  },
+  {
+    "round": 15,
+    "hypothesis": "A stable first-touch count can hide a change of actor after the receiver's next release or a later loss.",
+    "change": "Recount the six successful firsts through the full five seconds from the already saved ledgers. Keep the original 1.5 s endpoint and mark this extra analysis retrospective.",
+    "command": "follow.py, then package.py and review.py --check",
+    "inputs": "All 14 exposed identical-kick pairs. Check the nearest rival and control after each first. Count the first different actor separately from the runner touching his own carry.",
+    "outcome": "Six firsts on both arms, two prompt actions on both and eventually six new strikes on both. The next different player after those six receptions was a teammate twice before correction and six times after (four transitions to teammate, none away). These are just 9898427 compact and 9898429 reference, both mirrored. On 9898429 compact both eventually found a teammate, with a carry then pass before versus a direct pass after. Four extra later bumps and none lost on 9898429. No bump during the original flight. Of eight interceptions, the next control went to away-6 six times and back to home-8 twice on each arm.",
+    "feedback": "The game changed after successful receipt in two geometries. One side of 9898429 reference did not end with active control, despite a home-8 control event. Teammate contact is weaker evidence than continuous control. All six shared plan comparisons showed genuinely different opponent positions in the private view.",
+    "decision": "No receipt benefit demonstrated. Preserve a narrow hypothesis about what happens after a successful touch. Keep the observed collisions and adverse earlier cases.",
+    "next": "If another sample is authorized, predeclare the first different actor, opponent control, timing and body contact after the next release on newly allocated independent openings with close pressure. Do not reuse these starts as independent evidence."
+  }
+]

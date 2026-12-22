@@ -1,0 +1,45 @@
+diff --git a/src/small-match/perception/sight.ts b/src/small-match/perception/sight.ts
+index 14d3af82db646356d0fb506a4cdb78c558ece55a..26556e7b8a3b47917a1b346b9041fc3b792bc449 100644
+--- a/src/small-match/perception/sight.ts
++++ b/src/small-match/perception/sight.ts
+@@ -17,11 +17,14 @@ function measured(p: Point, tick: number, last?: Track<Motion>): Motion {
+ // No spin, future contacts or true ball velocity are available to the observer.
+ export function roll(ball: Motion, seconds: number): Motion {
+   const speed = Math.hypot(ball.vx, ball.vy)
+-  const t = Math.min(seconds, speed / 1.5)
++  const stop = speed / 1.5
++  const t = Math.min(seconds, stop)
+   const fraction = speed ? 1 - 1.5 * t / speed : 0
+   const travel = t * (1 + fraction) / 2
++  // Interception tests for rest. Multiplying the stop time back can leave a residual.
++  const remaining = t === stop ? 0 : fraction
+   return { x: ball.x + travel * ball.vx, y: ball.y + travel * ball.vy,
+-    vx: ball.vx * fraction, vy: ball.vy * fraction }
++    vx: ball.vx * remaining, vy: ball.vy * remaining }
+ }
+ 
+ // A lost runner is unlikely to keep going straight for very long.
+diff --git a/tests/full-player.test.ts b/tests/full-player.test.ts
+index 3251cb7faed532d0758996d45fea4ebda5b57876..11e5c43b71fa406d9361c725fb1a8f5fc6c3f392 100644
+--- a/tests/full-player.test.ts
++++ b/tests/full-player.test.ts
+@@ -11,6 +11,19 @@ const runner: Runner = { id: 'a', number: 8, team: 0, keeper: false, x: -33, y:
+ const sight: Sight = { tick: 0, self: runner, others: [], justTouched: false, ball: { x: -36, y: 0, vx: 0, vy: 0 } }
+ const unexpected = () => { throw new Error('Expected to be first to the ball') }
+ 
++test('a stopped forecast gives a distant runner the arrival time at the resting point', () => {
++  for (const vx of [.21, -.23, 1e-18]) {
++    const ball = { x: 0, y: 0, vx, vy: 0, age: 0 }
++    const stop = Math.abs(vx) / 1.5
++    const rest = roll(ball, stop)
++    assert(roll(ball, stop / 2).vx * vx > 0)
++    assert.equal(Math.hypot(rest.vx, rest.vy), 0)
++    assert.deepEqual(roll(ball, stop + 1), rest)
++    const p = { ...runner, x: -5 * Math.sign(vx) }
++    assert.equal(intercept(p, ball, pitch).time, arrival(p, rest))
++  }
++})
++
+ test('a runner already at a later point waits for the ball before winning the race', () => {
+   for (const sign of [-1, 1]) {
+     const ball = { x: 0, y: 0, vx: 10 * sign, vy: 0, age: 0 }

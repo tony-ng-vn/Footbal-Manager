@@ -1,0 +1,195 @@
+{
+ "experiment": "00-smoke",
+ "branch": "utkarsh/rl-foundation",
+ "sample": true,
+ "title": "Sample: tune the 3v3 support profile",
+ "question": "Does the whole loop run: train, checkpoint, ladder, paired validation, report?",
+ "headline": {
+  "metric": "gd",
+  "baseline": 0.2,
+  "learned": 0.1125,
+  "delta": -0.0875,
+  "ci95": [
+   -0.2282,
+   0.0532
+  ],
+  "n": 8,
+  "unit": "goals per game",
+  "verdict": "null",
+  "sign": {
+   "gained": 1,
+   "equal": 5,
+   "lost": 2,
+   "p": 1
+  }
+ },
+ "simulations": {
+  "games": 724,
+  "simulatedMinutes": 724.0,
+  "decisions": 5212800,
+  "cpuHours": 0.053
+ },
+ "panels": [
+  {
+   "opponent": "compact",
+   "games": 32,
+   "baseline": 8,
+   "learned": 2,
+   "delta": -0.375,
+   "ci95": [
+    -0.7336,
+    -0.0164
+   ],
+   "flags": {
+    "candidate": {
+     "contactBursts": 91,
+     "repeatStrikes": 0,
+     "concentrated": 2,
+     "outside": 0.8716080252079514
+    },
+    "baseline": {
+     "contactBursts": 91,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.9152679492828071
+    }
+   }
+  },
+  {
+   "opponent": "stretched",
+   "games": 32,
+   "baseline": 3,
+   "learned": 2,
+   "delta": -0.0625,
+   "ci95": [
+    -0.6608,
+    0.5358
+   ],
+   "flags": {
+    "candidate": {
+     "contactBursts": 119,
+     "repeatStrikes": 0,
+     "concentrated": 3,
+     "outside": 0.8855788682937042
+    },
+    "baseline": {
+     "contactBursts": 85,
+     "repeatStrikes": 0,
+     "concentrated": 2,
+     "outside": 0.8479599635603776
+    }
+   }
+  },
+  {
+   "opponent": "intermediate",
+   "games": 32,
+   "baseline": -6,
+   "learned": 3,
+   "delta": 0.5625,
+   "ci95": [
+    0.0245,
+    1.1005
+   ],
+   "flags": {
+    "candidate": {
+     "contactBursts": 140,
+     "repeatStrikes": 0,
+     "concentrated": 1,
+     "outside": 0.8757723728100899
+    },
+    "baseline": {
+     "contactBursts": 122,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.9206701358779359
+    }
+   }
+  },
+  {
+   "opponent": "unfamiliar",
+   "games": 32,
+   "baseline": 5,
+   "learned": -1,
+   "delta": -0.375,
+   "ci95": [
+    -0.7786,
+    0.0286
+   ],
+   "flags": {
+    "candidate": {
+     "contactBursts": 76,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.9503743749413953
+    },
+    "baseline": {
+     "contactBursts": 136,
+     "repeatStrikes": 0,
+     "concentrated": 1,
+     "outside": 1.249352134446669
+    }
+   }
+  },
+  {
+   "opponent": "track-ball",
+   "games": 32,
+   "baseline": 6,
+   "learned": 3,
+   "delta": -0.1875,
+   "ci95": [
+    -0.6388,
+    0.2638
+   ],
+   "flags": {
+    "candidate": {
+     "contactBursts": 78,
+     "repeatStrikes": 0,
+     "concentrated": 1,
+     "outside": 0.8645608679318073
+    },
+    "baseline": {
+     "contactBursts": 105,
+     "repeatStrikes": 0,
+     "concentrated": 1,
+     "outside": 0.8894967366510151
+    }
+   }
+  }
+ ],
+ "headToHead": {
+  "games": 16,
+  "wins": 2,
+  "draws": 9,
+  "losses": 5
+ },
+ "iterations": [
+  {
+   "n": 1,
+   "expected": "The loop runs end to end and the two policies agree on log-probabilities.",
+   "observed": "4 generations, 2 PPO updates, largest log-probability disagreement 0.0e+00.",
+   "change": "None. This is a plumbing sample with far too few games to mean anything."
+  }
+ ],
+ "ppo": [
+  {
+   "steps": 759,
+   "episodes": 48,
+   "reward": -0.375,
+   "logp_error": 0.0,
+   "loss": 0.168091,
+   "value_loss": 0.33665,
+   "kl": -0.000415,
+   "explained": 0.009374
+  },
+  {
+   "steps": 821,
+   "episodes": 47,
+   "reward": 0.085106,
+   "logp_error": 0.0,
+   "loss": 0.101904,
+   "value_loss": 0.204411,
+   "kl": -0.000603,
+   "explained": 0.011207
+  }
+ ]
+}

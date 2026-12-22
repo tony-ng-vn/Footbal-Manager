@@ -1,0 +1,423 @@
+diff --git a/src/physics/motion.ts b/src/physics/motion.ts
+index b12f355..2060160 100644
+--- a/src/physics/motion.ts
++++ b/src/physics/motion.ts
+@@ -3,8 +3,10 @@ import { DT, GRAVITY, MASS, RADIUS, type Ball, type Environment } from './types.
+ // SI units. Approximate an inflated ball as a thin spherical shell (I = k m R²).
+ // These are initial tuning values for a flat pitch, not measured turf data.
+ const K = 2 / 3
+-const AIR = 0.5 * 1.225 * Math.PI * RADIUS ** 2 / MASS
+-const DRAG = AIR * 0.24
++const SHARE = K / (1 + K)
++const HALF_DENSITY_AREA = 0.5 * 1.225 * Math.PI * RADIUS ** 2
++const AIR = HALF_DENSITY_AREA / MASS
++const DRAG = HALF_DENSITY_AREA * 0.24 / MASS
+ const TURF = {
+   dry:   { restitution: 0.60, friction: 0.55, rolling: 1.05 },
+   slick: { restitution: 0.63, friction: 0.32, rolling: 0.70 },
+@@ -26,13 +28,13 @@ export function spinDecay(rate: number, seconds: number) {
+   return first + (residual + x*x * rest)
+ }
+ 
+-// Coulomb impulse per kg at the bottom of the ball. Cap at zero slip so that
+-// friction cannot reverse the contact velocity. Return unused impulse capacity.
+-function grip({ velocity: v, spin: w }: Ball, limit: number): number {
++// The instantaneous landing impulse is capped at zero slip. Any time
++// after a settling impact belongs to the same ground step as a free pass.
++function grip({ velocity: v, spin: w }: Ball, limit: number) {
+   const sx = v.x - RADIUS * w.y
+   const sy = v.y + RADIUS * w.x
+   const slip = Math.hypot(sx, sy)
+-  if (!slip) return limit
++  if (!slip) return
+   const impulse = Math.min(limit, slip * K / (1 + K))
+   const dx = -impulse * sx / slip
+   const dy = -impulse * sy / slip
+@@ -40,31 +42,54 @@ function grip({ velocity: v, spin: w }: Ball, limit: number): number {
+   v.y += dy
+   w.x += dy / (K * RADIUS)
+   w.y -= dx / (K * RADIUS)
+-  return limit - impulse
+ }
+ 
+ function ground(ball: Ball, env: Environment, h: number) {
+   const { position: p, velocity: v, spin: w } = ball
+-  const turf = TURF[env.surface]
+-  const x = v.x, y = v.y
+-  // Neglect ground-level wind and lift. Apply still-air drag before grip.
+-  const drag = 1 + DRAG * Math.hypot(x, y) * h
+-  v.x /= drag
+-  v.y /= drag
+-  const friction = turf.friction * GRAVITY
+-  const rollingTime = grip(ball, friction * h) / friction
+-  if (rollingTime > 0) {
+-    const speed = Math.hypot(v.x, v.y)
+-    const factor = speed ? Math.max(0, 1 - turf.rolling * rollingTime / speed) : 0
+-    v.x *= factor
+-    v.y *= factor
++  const { friction, rolling } = TURF[env.surface]
++  const limit = friction * GRAVITY * h
++  const sx = v.x - RADIUS * w.y, sy = v.y + RADIUS * w.x
++  const slip = Math.sqrt(sx * sx + sy * sy)
++
++  // Estimate drag at mid-slide. Compare the impulse needed to remove slip
++  // after drag with the available grip. Both are impulses per unit mass.
++  const half = Math.min(SHARE, .5 * limit / (slip || 1))
++  const x = v.x - half * sx, y = v.y - half * sy
++  const d = DRAG * Math.sqrt(x * x + y * y) * h
++  const dx = x * d / (1 + d), dy = y * d / (1 + d)
++  const need = SHARE * Math.sqrt((sx - dx) ** 2 + (sy - dy) ** 2)
++  const sliding = need > limit
++  // Interpolate to the first zero of (required impulse minus grip).
++  // Static friction opposing drag on a rolling ball consumes no sliding time.
++  const f = sliding ? 1 : slip ? SHARE * slip / (SHARE * slip + (limit - need)) : 0
++  const scale = sliding ? SHARE * limit / need : SHARE
++  const ix = scale * (sx - f * dx), iy = scale * (sy - f * dy)
++  const vx = v.x - f * dx - ix, vy = v.y - f * dy - iy
++  p.x += (v.x + vx) * f * h / 2
++  p.y += (v.y + vy) * f * h / 2
++  if (sliding) {
++    v.x = vx
++    v.y = vy
++    w.x -= iy / (K * RADIUS)
++    w.y += ix / (K * RADIUS)
++  } else {
++    // Roll for the entire remaining time or until stopped. Split rolling
++    // resistance around quadratic drag with both mass and spin inertia.
++    const speed = Math.sqrt(vx * vx + vy * vy)
++    const t = Math.min(h * (1 - f), speed / rolling)
++    const loss = .5 * rolling * t
++    const mid = speed - loss
++    const end = t >= speed / rolling ? 0 : Math.max(0, mid / (1 + DRAG * mid * t / (1 + K)) - loss)
++    const ratio = speed ? end / speed : 0
++    v.x = vx * ratio
++    v.y = vy * ratio
+     w.x = v.y ? -v.y / RADIUS : 0
+     w.y = v.x / RADIUS
++    p.x += (vx + v.x) * t / 2
++    p.y += (vy + v.y) * t / 2
+   }
+   w.z *= spinDecay(2.4, h)
+   if (Math.abs(w.z) < 1e-3) w.z = 0
+-  p.x += (x + v.x) * h / 2
+-  p.y += (y + v.y) * h / 2
+ }
+ 
+ // Constant acceleration within each flight substep. Resolve the descending
+diff --git a/src/small-match/turf.ts b/src/small-match/turf.ts
+index 67ec923..82a4e51 100644
+--- a/src/small-match/turf.ts
++++ b/src/small-match/turf.ts
+@@ -1,64 +1 @@
+-import { advance as flight, spinDecay } from '../physics/motion.ts'
+-import { DT, GRAVITY, MASS, RADIUS, type Ball, type Environment } from '../physics/types.ts'
+-
+-// Same thin shell and provisional turf settings as the frozen 2v1 experiments.
+-const K = 2 / 3
+-const SHARE = K / (1 + K)
+-const DRAG = .5 * 1.225 * Math.PI * RADIUS ** 2 * .24 / MASS
+-const turf = {
+-  dry:   { friction: .55, rolling: 1.05 },
+-  slick: { friction: .32, rolling: .70 },
+-  slow:  { friction: .68, rolling: 1.55 },
+-}
+-
+-// A free interval within a match physics step. Flight still resolves its own landing.
+-export function advance(ball: Ball, env: Environment, h = DT): boolean {
+-  const { position: p, velocity: v, spin: w } = ball
+-  if (p.z > 0 || v.z !== 0) return flight(ball, env, h)
+-  if (h <= 0) return false
+-  const { friction, rolling } = turf[env.surface]
+-  const limit = friction * GRAVITY * h
+-  const sx = v.x - RADIUS * w.y, sy = v.y + RADIUS * w.x
+-  const slip = Math.sqrt(sx * sx + sy * sy)
+-
+-  // Estimate drag at mid-slide. Compare the impulse needed to remove slip
+-  // after drag with the available grip. Both are impulses per unit mass.
+-  const half = Math.min(SHARE, .5 * limit / (slip || 1))
+-  const x = v.x - half * sx, y = v.y - half * sy
+-  const d = DRAG * Math.sqrt(x * x + y * y) * h
+-  const dx = x * d / (1 + d), dy = y * d / (1 + d)
+-  const need = SHARE * Math.sqrt((sx - dx) ** 2 + (sy - dy) ** 2)
+-  const sliding = need > limit
+-  // Interpolate to the first zero of (required impulse minus grip).
+-  // Static friction opposing drag on a rolling ball consumes no sliding time.
+-  const f = sliding ? 1 : slip ? SHARE * slip / (SHARE * slip + (limit - need)) : 0
+-  const scale = sliding ? SHARE * limit / need : SHARE
+-  const ix = scale * (sx - f * dx), iy = scale * (sy - f * dy)
+-  const vx = v.x - f * dx - ix, vy = v.y - f * dy - iy
+-  p.x += (v.x + vx) * f * h / 2
+-  p.y += (v.y + vy) * f * h / 2
+-  if (sliding) {
+-    v.x = vx
+-    v.y = vy
+-    w.x -= iy / (K * RADIUS)
+-    w.y += ix / (K * RADIUS)
+-  } else {
+-    // Roll for the entire remaining time or until stopped. Split rolling
+-    // resistance around quadratic drag with both mass and spin inertia.
+-    const speed = Math.sqrt(vx * vx + vy * vy)
+-    const t = Math.min(h * (1 - f), speed / rolling)
+-    const loss = .5 * rolling * t
+-    const mid = speed - loss
+-    const end = t >= speed / rolling ? 0 : Math.max(0, mid / (1 + DRAG * mid * t / (1 + K)) - loss)
+-    const ratio = speed ? end / speed : 0
+-    v.x = vx * ratio
+-    v.y = vy * ratio
+-    w.x = v.y ? -v.y / RADIUS : 0
+-    w.y = v.x / RADIUS
+-    p.x += (vx + v.x) * t / 2
+-    p.y += (vy + v.y) * t / 2
+-  }
+-  w.z *= spinDecay(2.4, h)
+-  if (Math.abs(w.z) < 1e-3) w.z = 0
+-  return false
+-}
++export { advance } from '../physics/motion.ts'
+diff --git a/tests/turf.test.ts b/tests/turf.test.ts
+index 6c072f4..3c6884c 100644
+--- a/tests/turf.test.ts
++++ b/tests/turf.test.ts
+@@ -1,13 +1,43 @@
+ import assert from 'node:assert/strict'
+ import test from 'node:test'
+-import { DT, MASS, RADIUS, type Environment } from '../src/physics/types.ts'
++import { advance as lab } from '../src/physics/motion.ts'
++import { DT, GRAVITY, MASS, RADIUS, type Environment } from '../src/physics/types.ts'
+ import { advance } from '../src/small-match/turf.ts'
+ 
+ const pitch: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
+ 
+-function travel(speed: number, spin: number, steps: number[]) {
+-  const ball = { position: { x: 0, y: 0, z: 0 }, velocity: { x: speed, y: 0, z: 0 },
++function launch(speed: number, spin: number) {
++  return { position: { x: 0, y: 0, z: 0 }, velocity: { x: speed, y: 0, z: 0 },
+     spin: { x: 0, y: spin, z: 0 } }
++}
++
++test('lab and match agree on sliding and rolling through partial steps', () => {
++  for (const surface of ['dry', 'slick', 'slow'] as const) for (const spin of [0, 15 / RADIUS]) {
++    const env = { ...pitch, surface }
++    const a = launch(15, spin), b = structuredClone(a)
++    for (const h of [0, .37 * DT, .63 * DT, DT]) {
++      assert.equal(lab(a, env, h), advance(b, env, h))
++      assert.deepEqual(a, b)
++    }
++  }
++})
++
++test('a settling landing uses the same turf for the unused half step', () => {
++  const h = DT / 2
++  const ball = launch(15, 15 / RADIUS)
++  // Zero relative air speed makes the first half step a fall under gravity alone.
++  const env = { ...pitch, wind: { ...ball.velocity } }
++  ball.position.z = GRAVITY * h / 2 * h
++  const split = structuredClone(ball)
++  assert.equal(advance(ball, env), true)
++  assert.equal(advance(split, env, h), true)
++  assert.equal(split.velocity.z, 0)
++  assert.equal(advance(split, env, h), false)
++  assert.deepEqual(ball, split)
++})
++
++function travel(speed: number, spin: number, steps: number[]) {
++  const ball = launch(speed, spin)
+   for (let i = 0; i < 20 / DT && ball.velocity.x > 0; i++) {
+     for (const h of steps) advance(ball, pitch, h)
+   }
+diff --git a/src/eleven/decisions.ts b/src/eleven/decisions.ts
+index bc83d00e8b93542ecf0f1df3193d2a0505ecdd4a..2dc07fe59dcc34c93507f531ec251e58fce9e317 100644
+--- a/src/eleven/decisions.ts
++++ b/src/eleven/decisions.ts
+@@ -398,6 +398,50 @@ function passingLane({ self, others, ball }: Belief) {
+   return screen
+ }
+ 
++type Inversion = { backs: number[], slot: number, release: number, weight: number }
++
++// A forward slot uses at most the available room. A drop can only
++// overshoot if the shifted origin already does. Compare before rounding x.
++function beyondShape(line: number, shift: number, slide: number, forward: number,
++  adjustment: number | Inversion, depth: number, front: number, half: number) {
++  const limit = line - 1, origin = shift + 1, move = slide * forward
++  // Apply the metre on a side where it is exact. Rounding the remaining
++  // difference and product can hide their order in a tie but cannot reverse it.
++  const room = limit + 1 === line ? limit - shift : origin - 1 === shift ? line - origin : undefined
++  if (room !== undefined) {
++    const drops = typeof adjustment === 'number' ? adjustment <= 0 : adjustment.backs.every(x => x <= adjustment.slot)
++    if (move < room && drops) return false
++    if (move > room && typeof adjustment === 'number' && adjustment >= 0) return true
++  }
++  // A tie or a competing adjustment needs the exact sign. Express each
++  // binary64 value in units of 2^-1074, then clear the positive divisor.
++  const bits = new DataView(new ArrayBuffer(8))
++  const units = (x: number) => {
++    bits.setFloat64(0, Math.abs(x))
++    const raw = bits.getBigUint64(0), power = raw >> 52n
++    const mantissa = raw & ((1n << 52n) - 1n)
++    const n = power ? ((1n << 52n) + mantissa) << (power - 1n) : mantissa
++    return x < 0 ? -n : n
++  }
++  const one = units(1)
++  let scale = 1n, offset: bigint
++  if (typeof adjustment === 'number') offset = units(adjustment) * one
++  else {
++    // Summing the back line before subtracting this slot can turn a
++    // shared depth into a tiny advance, even for three identical backs.
++    const { backs, slot, release, weight } = adjustment
++    const delta = backs.reduce((sum, x) => sum + units(x) - units(slot), 0n)
++    offset = (one - units(release)) * units(weight) * units(half) * delta
++    scale = one * one * BigInt(backs.length)
++  }
++  const space = ((units(line) - one - units(shift)) * one - units(slide) * units(forward)) * scale
++  if (space <= 0n || depth === 0) return offset > space
++  // The smaller of the uncompressed and scaled depths must exceed
++  // the margin after the adjustment. Check both without division.
++  const d = units(depth), f = units(front)
++  return offset + d * units(half) * scale > space && offset * f > (f - d) * space
++}
++
+ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: Ground, phase: Phase, offside: boolean): Intent {
+   const { self, others, restart } = view
+   const ball = view.ball!
+@@ -433,7 +477,9 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+   const back = ['back', 'invert', 'overlap', 'pivot'].includes(role.duty)
+   // Anchor the block around play, with less displacement for the last line.
+   const slide = back ? .54 : .7
+-  let x = anchor(0) * half + (kickoff ? 0 : slide * forward + plan.line)
++  const depth = anchor(0)
++  let x = depth * half + (kickoff ? 0 : slide * forward + plan.line)
++  let adjustment: number | Inversion = 0
+   let y = anchor(1) * side * (kickoff ? 1 : plan.width)
+   if (!kickoff) y += (1 - weight) * .36 * (ball.y * sign - y)
+   // A positional instruction defines an area. Aim at the near edge, not
+@@ -447,9 +493,11 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     // Do not sprint back when a covering teammate drops out of sight
+     // for one sample. Ease between the covering line and the pivot slot.
+     phase.release += ((safe ? 1 : 0) - phase.release) / (.5 * TICK_HZ)
+-    const backs = plan.roles.filter(r => r.duty === 'back')
+-    const base = backs.length ? backs.reduce((sum, r) => sum + r.attack[0], 0) / backs.length : role.defend[0]
++    const backs = plan.roles.filter(r => r.duty === 'back').map(r => r.attack[0])
++    if (!backs.length) backs.push(role.defend[0])
++    const base = backs.reduce((sum, x) => sum + x, 0) / backs.length
+     x += (1 - phase.release) * weight * half * (base - role.attack[0])
++    adjustment = { backs, slot: role.attack[0], release: phase.release, weight }
+     y += (1 - phase.release) * weight * (lane - y)
+     if (attacking) reason = phase.release > .5
+       ? 'Step alongside the pivot with cover behind the lane.'
+@@ -464,7 +512,8 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     if (role.duty === 'wing' || role.duty === 'overlap') reason = 'Keep the outside lane available for a switch.'
+     if (role.duty === 'nine' || role.duty === 'inside') reason = 'Occupy the last line and threaten space beyond it.'
+     if (role.duty === 'pivot' || role.duty === 'eight' || role.duty === 'false-nine') {
+-      x -= plan.support
++      adjustment = -plan.support
++      x += adjustment
+       y += .22 * (ball.y * sign - y)
+       reason = role.duty === 'false-nine' ? 'Drop into the space between lines.' : 'Show between opponents for a short exit.'
+     }
+@@ -475,17 +524,20 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
+     // If space ahead of the block is short, fit the forward part of
+     // the formation into it. Clamping everyone separately puts a deeper
+     // outlet level with the last runner. Keep the coach's drop in metres.
+-    const depth = anchor(0)
++    let front = depth
+     if (depth > 0) {
+       const room = Math.max(0, (line ?? half) - 1 - slide * forward - plan.line)
+-      let front = depth
+       for (const slot of plan.roles) front = Math.max(front, anchor(0, slot))
+       x -= depth * Math.max(0, half - room / front)
+     }
+-    if (line !== undefined && x > line - 1) {
+-      x = line - 1
+-      tolerance = .6
+-      reason = 'Check my run against the defenders I can see before the pass.'
++    if (line !== undefined) {
++      const beyond = depth < 0 ? x > line - 1 :
++        beyondShape(line, plan.line, slide, forward, adjustment, depth, front, half)
++      x = beyond ? line - 1 : Math.min(x, line - 1)
++      if (beyond) {
++        tolerance = .6
++        reason = 'Check my run against the defenders I can see before the pass.'
++      }
+     }
+     if (!travelling && !restart && ally < 3 && ball.age <= .45) {
+       const anchor = { x: sign * x, y: sign * y }
+diff --git a/tests/eleven-shape.test.ts b/tests/eleven-shape.test.ts
+index 410b38d477ceeaa6f9b3f90d6d1572964a11954b..74ef6768ecb2f228b05aa24e3486e50edae67370 100644
+--- a/tests/eleven-shape.test.ts
++++ b/tests/eleven-shape.test.ts
+@@ -201,6 +201,29 @@ test('an attacker checks the last line while waiting for the pass, in either dir
+   }
+ })
+ 
++test('a compressed front runner only checks when the shifted block passes the margin', () => {
++  for (const sign of [-1, 1] as const) {
++    // Too far from the ball for a local offer. The nine and ball are on the centre axis.
++    const self = { ...runner(0, 9, -30 * sign, 0), facing: sign === 1 ? 0 : Math.PI }
++    function request(line: number, x: number, shift = possession.line) {
++      const decide = squadBrain(0, sign, regulation, { ...possession, line: shift }, new Map())()
++      const others = [runner(0, 8, 0, -sign), runner(1, 4, line * sign, 12 * sign),
++        runner(1, 5, (line + 3) * sign, -9 * sign)]
++      const intent = decide({ tick: 0, self, others, justTouched: false, ball: { x: x * sign, y: 0, vx: 0, vy: 0 } })
++      assert.equal(intent.action, 'support')
++      return sign * intent.target.x
++    }
++    for (const x of [0, 41e-9, -41e-9])
++      assert(Math.abs(request(7, x) - (7 - 1 - 2)) < 1e-12)
++    assert(Math.abs(request(8, -41e-9, .4) - (8 - 1 - 2)) < 1e-12)
++    // At line 2 the plan's one metre shift uses exactly the space available.
++    assert.equal(request(2, 0), 2 - 1 - 2)
++    assert.equal(request(2, 41e-9), 2 - 1 - .6)
++    const closer = 2 - Number.EPSILON
++    assert(Math.abs(request(closer, 0) - (closer - 1 - .6)) < 1e-12)
++  }
++})
++
+ test('a covering teammate frees the next defender to track a second runner', () => {
+   for (const team of [0, 1] as const) {
+     const sign = team ? -1 : 1
+diff --git a/src/small-match/perception/sight.ts b/src/small-match/perception/sight.ts
+index 14d3af82db646356d0fb506a4cdb78c558ece55a..26556e7b8a3b47917a1b346b9041fc3b792bc449 100644
+--- a/src/small-match/perception/sight.ts
++++ b/src/small-match/perception/sight.ts
+@@ -17,11 +17,14 @@ function measured(p: Point, tick: number, last?: Track<Motion>): Motion {
+ // No spin, future contacts or true ball velocity are available to the observer.
+ export function roll(ball: Motion, seconds: number): Motion {
+   const speed = Math.hypot(ball.vx, ball.vy)
+-  const t = Math.min(seconds, speed / 1.5)
++  const stop = speed / 1.5
++  const t = Math.min(seconds, stop)
+   const fraction = speed ? 1 - 1.5 * t / speed : 0
+   const travel = t * (1 + fraction) / 2
++  // Interception tests for rest. Multiplying the stop time back can leave a residual.
++  const remaining = t === stop ? 0 : fraction
+   return { x: ball.x + travel * ball.vx, y: ball.y + travel * ball.vy,
+-    vx: ball.vx * fraction, vy: ball.vy * fraction }
++    vx: ball.vx * remaining, vy: ball.vy * remaining }
+ }
+ 
+ // A lost runner is unlikely to keep going straight for very long.
+diff --git a/tests/full-player.test.ts b/tests/full-player.test.ts
+index 3251cb7faed532d0758996d45fea4ebda5b57876..11e5c43b71fa406d9361c725fb1a8f5fc6c3f392 100644
+--- a/tests/full-player.test.ts
++++ b/tests/full-player.test.ts
+@@ -11,6 +11,19 @@ const runner: Runner = { id: 'a', number: 8, team: 0, keeper: false, x: -33, y:
+ const sight: Sight = { tick: 0, self: runner, others: [], justTouched: false, ball: { x: -36, y: 0, vx: 0, vy: 0 } }
+ const unexpected = () => { throw new Error('Expected to be first to the ball') }
+ 
++test('a stopped forecast gives a distant runner the arrival time at the resting point', () => {
++  for (const vx of [.21, -.23, 1e-18]) {
++    const ball = { x: 0, y: 0, vx, vy: 0, age: 0 }
++    const stop = Math.abs(vx) / 1.5
++    const rest = roll(ball, stop)
++    assert(roll(ball, stop / 2).vx * vx > 0)
++    assert.equal(Math.hypot(rest.vx, rest.vy), 0)
++    assert.deepEqual(roll(ball, stop + 1), rest)
++    const p = { ...runner, x: -5 * Math.sign(vx) }
++    assert.equal(intercept(p, ball, pitch).time, arrival(p, rest))
++  }
++})
++
+ test('a runner already at a later point waits for the ball before winning the race', () => {
+   for (const sign of [-1, 1]) {
+     const ball = { x: 0, y: 0, vx: 10 * sign, vy: 0, age: 0 }

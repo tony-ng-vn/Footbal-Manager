@@ -1,0 +1,1354 @@
+TAP version 13
+# Subtest: pause, slow motion, seek and replay yield the same sampled ball across render rates
+ok 1 - pause, slow motion, seek and replay yield the same sampled ball across render rates
+  ---
+  duration_ms: 2.839625
+  type: 'test'
+  ...
+# Subtest: a miss has one stationary frame and cannot start playback
+ok 2 - a miss has one stationary frame and cannot start playback
+  ---
+  duration_ms: 0.064458
+  type: 'test'
+  ...
+# Subtest: the generated skin has no collapsed triangles in the bind pose
+ok 3 - the generated skin has no collapsed triangles in the bind pose
+  ---
+  duration_ms: 55.046958
+  type: 'test'
+  ...
+# Subtest: the same swing can miss or send the independent ball in either direction
+ok 4 - the same swing can miss or send the independent ball in either direction
+  ---
+  duration_ms: 4.200541
+  type: 'test'
+  ...
+# Subtest: replaying and branching a target run preserves the fixed clock and does not tow the ball
+ok 5 - replaying and branching a target run preserves the fixed clock and does not tow the ball
+  ---
+  duration_ms: 11.897084
+  type: 'test'
+  ...
+# Subtest: skin follows the strike and planted soles without changing simulation state
+ok 6 - skin follows the strike and planted soles without changing simulation state
+  ---
+  duration_ms: 43.66425
+  type: 'test'
+  ...
+# Subtest: all retained research poses keep the boots over the floor and bend continuously through seeks
+ok 7 - all retained research poses keep the boots over the floor and bend continuously through seeks
+  ---
+  duration_ms: 74.901417
+  type: 'test'
+  ...
+# Subtest: a replayed strike reaches the displayed ball with either support foot and survives a reverse seek
+ok 8 - a replayed strike reaches the displayed ball with either support foot and survives a reverse seek
+  ---
+  duration_ms: 21.5575
+  type: 'test'
+  ...
+# Subtest: a running touch arrives at the recorded swing speed and releases with the effort of the strike
+ok 9 - a running touch arrives at the recorded swing speed and releases with the effort of the strike
+  ---
+  duration_ms: 17.832334
+  type: 'test'
+  ...
+# Subtest: a long step releases the straight knee progressively as the sole lifts
+ok 10 - a long step releases the straight knee progressively as the sole lifts
+  ---
+  duration_ms: 15.840334
+  type: 'test'
+  ...
+# Subtest: a receive and pass share a planted sole and an impossible contact cannot pull the leg
+ok 11 - a receive and pass share a planted sole and an impossible contact cannot pull the leg
+  ---
+  duration_ms: 16.737208
+  type: 'test'
+  ...
+# Subtest: a run of rear touches meets the ball without dragging the other sole
+ok 12 - a run of rear touches meets the ball without dragging the other sole
+  ---
+  duration_ms: 28.245625
+  type: 'test'
+  ...
+# Subtest: an ordinary walking step keeps its footprint through out-of-order seeks
+ok 13 - an ordinary walking step keeps its footprint through out-of-order seeks
+  ---
+  duration_ms: 17.556167
+  type: 'test'
+  ...
+# Subtest: a crossover step settles without snapping the landing knee
+ok 14 - a crossover step settles without snapping the landing knee
+  ---
+  duration_ms: 18.99025
+  type: 'test'
+  ...
+# Subtest: a diagonal crossover clears the standing boot without lifting it
+ok 15 - a diagonal crossover clears the standing boot without lifting it
+  ---
+  duration_ms: 18.239666
+  type: 'test'
+  ...
+# Subtest: a rolling ball can pass the planned landing spot without a visual touch
+ok 16 - a rolling ball can pass the planned landing spot without a visual touch
+  ---
+  duration_ms: 21.268917
+  type: 'test'
+  ...
+# Subtest: a long series of touches allows another step without sliding the supporting sole
+ok 17 - a long series of touches allows another step without sliding the supporting sole
+  ---
+  duration_ms: 21.377166
+  type: 'test'
+  ...
+# Subtest: a keeper widens the base one foot at a time without sliding the other sole
+ok 18 - a keeper widens the base one foot at a time without sliding the other sole
+  ---
+  duration_ms: 16.227875
+  type: 'test'
+  ...
+# Subtest: a recorded zero bearing overrides cosmetic ball tracking
+ok 19 - a recorded zero bearing overrides cosmetic ball tracking
+  ---
+  duration_ms: 16.661084
+  type: 'test'
+  ...
+# Subtest: a shoulder check follows the recorded horizontal bearing through a leaning sidestep
+ok 20 - a shoulder check follows the recorded horizontal bearing through a leaning sidestep
+  ---
+  duration_ms: 16.398792
+  type: 'test'
+  ...
+# Subtest: the inbox preserves staged and unstaged work and never replaces concurrent replies
+ok 21 - the inbox preserves staged and unstaged work and never replaces concurrent replies
+  ---
+  duration_ms: 1592.583833
+  type: 'test'
+  ...
+# Subtest: deadlines, moved heads, dependencies and replacements are visible independently
+ok 22 - deadlines, moved heads, dependencies and replacements are visible independently
+  ---
+  duration_ms: 0.660417
+  type: 'test'
+  ...
+# Subtest: behind goal follows the last attacking third through midfield and after a reverse seek
+ok 23 - behind goal follows the last attacking third through midfield and after a reverse seek
+  ---
+  duration_ms: 0.569167
+  type: 'test'
+  ...
+# Subtest: tactical corners clear the score and timeline on landscape and portrait screens
+ok 24 - tactical corners clear the score and timeline on landscape and portrait screens
+  ---
+  duration_ms: 0.813709
+  type: 'test'
+  ...
+# Subtest: the camera keeps the finish in view until the recorded restart, even on a fractional tick
+ok 25 - the camera keeps the finish in view until the recorded restart, even on a fractional tick
+  ---
+  duration_ms: 1.695292
+  type: 'test'
+  ...
+# Subtest: a distant passing option leaving the composition does not jerk the broadcast camera
+ok 26 - a distant passing option leaving the composition does not jerk the broadcast camera
+  ---
+  duration_ms: 0.171458
+  type: 'test'
+  ...
+# Subtest: a wide delivery keeps the ball and both goalposts clear of the broadcast controls
+ok 27 - a wide delivery keeps the ball and both goalposts clear of the broadcast controls
+  ---
+  duration_ms: 1.470167
+  type: 'test'
+  ...
+# Subtest: the bar stays below a keeper closing the angle even from a shallow position
+ok 28 - the bar stays below a keeper closing the angle even from a shallow position
+  ---
+  duration_ms: 0.477125
+  type: 'test'
+  ...
+# Subtest: a coach distinguishes a live run behind the line from a stranded attacker
+ok 29 - a coach distinguishes a live run behind the line from a stranded attacker
+  ---
+  duration_ms: 1.322875
+  type: 'test'
+  ...
+# Subtest: both elevens can defend a kickoff and offer different ways to cover and stretch the pitch
+ok 30 - both elevens can defend a kickoff and offer different ways to cover and stretch the pitch
+  ---
+  duration_ms: 0.448583
+  type: 'test'
+  ...
+# Subtest: swapping the plan or changing player labels preserves the response to the same evidence
+ok 31 - swapping the plan or changing player labels preserves the response to the same evidence
+  ---
+  duration_ms: 0.660541
+  type: 'test'
+  ...
+# Subtest: both changes wait out one coach cooldown and reverse exactly, even across halftime
+ok 32 - both changes wait out one coach cooldown and reverse exactly, even across halftime
+  ---
+  duration_ms: 0.205708
+  type: 'test'
+  ...
+# Subtest: a change requires recent, repeated evidence in the right phase, never just elapsed time
+ok 33 - a change requires recent, repeated evidence in the right phase, never just elapsed time
+  ---
+  duration_ms: 0.185333
+  type: 'test'
+  ...
+# Subtest: split evidence holds the plan and both instructions share a cooldown
+ok 34 - split evidence holds the plan and both instructions share a cooldown
+  ---
+  duration_ms: 0.111584
+  type: 'test'
+  ...
+# Subtest: a rolling ball squeezed between two boots has the same last touch after reordering or changing ends
+ok 35 - a rolling ball squeezed between two boots has the same last touch after reordering or changing ends
+  ---
+  duration_ms: 11.28725
+  type: 'test'
+  ...
+# Subtest: three simultaneous impulses preserve the solved motion and each boot contribution on reorder
+ok 36 - three simultaneous impulses preserve the solved motion and each boot contribution on reorder
+  ---
+  duration_ms: 0.971666
+  type: 'test'
+  ...
+# Subtest: both participants feel a simultaneous contact and retain it through a physical checkpoint
+ok 37 - both participants feel a simultaneous contact and retain it through a physical checkpoint
+  ---
+  duration_ms: 1.156084
+  type: 'test'
+  ...
+# Subtest: an unseen change of the referee restriction cannot change the taker decision
+ok 38 - an unseen change of the referee restriction cannot change the taker decision
+  ---
+  duration_ms: 1.675625
+  type: 'test'
+  ...
+# Subtest: a taker who missed the other touch can feel a legal return after seeing the ball leave
+ok 39 - a taker who missed the other touch can feel a legal return after seeing the ball leave
+  ---
+  duration_ms: 0.913084
+  type: 'test'
+  ...
+# Subtest: retained observation and intent objects cannot steer the next physics step
+ok 40 - retained observation and intent objects cannot steer the next physics step
+  ---
+  duration_ms: 61.716334
+  type: 'test'
+  ...
+# Subtest: two challengers can complete a side-on approach instead of endlessly changing feet
+ok 41 - two challengers can complete a side-on approach instead of endlessly changing feet
+  ---
+  duration_ms: 0.778334
+  type: 'test'
+  ...
+# Subtest: a player near the touchline can plant between two different routes around a stationary ball
+ok 42 - a player near the touchline can plant between two different routes around a stationary ball
+  ---
+  duration_ms: 1.632625
+  type: 'test'
+  ...
+# Subtest: a runner can finish a change of direction with the forward and return lanes screened
+ok 43 - a runner can finish a change of direction with the forward and return lanes screened
+  ---
+  duration_ms: 1.2095
+  type: 'test'
+  ...
+# Subtest: a known restricted taker is not a threat to control the next touch
+ok 44 - a known restricted taker is not a threat to control the next touch
+  ---
+  duration_ms: 0.219333
+  type: 'test'
+  ...
+# Subtest: a player follows a short touch in open space while the striking foot recovers
+ok 45 - a player follows a short touch in open space while the striking foot recovers
+  ---
+  duration_ms: 1.792583
+  type: 'test'
+  ...
+# Subtest: the space to reach the next touch changes how firmly a runner pushes the ball
+ok 46 - the space to reach the next touch changes how firmly a runner pushes the ball
+  ---
+  duration_ms: 0.160083
+  type: 'test'
+  ...
+# Subtest: an angled approach tracks a lateral roll before the foot can start a swing
+ok 47 - an angled approach tracks a lateral roll before the foot can start a swing
+  ---
+  duration_ms: 0.262458
+  type: 'test'
+  ...
+# Subtest: an aligned player can step through a ball rolling away for a pass or a shot
+ok 48 - an aligned player can step through a ball rolling away for a pass or a shot
+  ---
+  duration_ms: 1.810084
+  type: 'test'
+  ...
+# Subtest: an angled outlet changes where the player presents the boot behind a visible ball
+ok 49 - an angled outlet changes where the player presents the boot behind a visible ball
+  ---
+  duration_ms: 0.706333
+  type: 'test'
+  ...
+# Subtest: a keeper can leave a clear miss but still guards a runner, a post or a slowing ball
+ok 50 - a keeper can leave a clear miss but still guards a runner, a post or a slowing ball
+  ---
+  duration_ms: 0.386875
+  type: 'test'
+  ...
+# Subtest: the keeper covers the observed shot path behind a nearer defender
+ok 51 - the keeper covers the observed shot path behind a nearer defender
+  ---
+  duration_ms: 0.156125
+  type: 'test'
+  ...
+# Subtest: a player screened by an upright cannot claim an uncontested ball through the post
+ok 52 - a player screened by an upright cannot claim an uncontested ball through the post
+  ---
+  duration_ms: 2.335625
+  type: 'test'
+  ...
+# Subtest: the keeper steps out and closes the angle on either side before contact
+ok 53 - the keeper steps out and closes the angle on either side before contact
+  ---
+  duration_ms: 6.238917
+  type: 'test'
+  ...
+# Subtest: only a physical block alters the path of a shot inside the posts
+ok 54 - only a physical block alters the path of a shot inside the posts
+  ---
+  duration_ms: 3.558125
+  type: 'test'
+  ...
+# Subtest: after a block the keeper can strike a pass towards the visible outlet on either flank
+ok 55 - after a block the keeper can strike a pass towards the visible outlet on either flank
+  ---
+  duration_ms: 10.541875
+  type: 'test'
+  ...
+# Subtest: screened paths give the same decision through stale and missing sightings until the ball reappears
+ok 56 - screened paths give the same decision through stale and missing sightings until the ball reappears
+  ---
+  duration_ms: 1.30625
+  type: 'test'
+  ...
+# Subtest: passing choices use the observed offside line and the restart exemption in both directions
+ok 57 - passing choices use the observed offside line and the restart exemption in both directions
+  ---
+  duration_ms: 2.202416
+  type: 'test'
+  ...
+# Subtest: the line uses the last sighting before allowing for a hidden opponent changing direction
+ok 58 - the line uses the last sighting before allowing for a hidden opponent changing direction
+  ---
+  duration_ms: 0.117375
+  type: 'test'
+  ...
+# Subtest: a marked central route can make a wide exit worthwhile when the passer is pressed
+ok 59 - a marked central route can make a wide exit worthwhile when the passer is pressed
+  ---
+  duration_ms: 1.459208
+  type: 'test'
+  ...
+# Subtest: a defender can arrive from five metres away when already closing the passing lane
+ok 60 - a defender can arrive from five metres away when already closing the passing lane
+  ---
+  duration_ms: 0.881666
+  type: 'test'
+  ...
+# Subtest: the passer allows for a defender stepping across while the boot is being prepared
+ok 61 - the passer allows for a defender stepping across while the boot is being prepared
+  ---
+  duration_ms: 0.500708
+  type: 'test'
+  ...
+# Subtest: a sprinting challenger can close a carry before reaching the ball
+ok 62 - a sprinting challenger can close a carry before reaching the ball
+  ---
+  duration_ms: 0.319917
+  type: 'test'
+  ...
+# Subtest: a closer striker can use more of the far corner against an off-centre keeper
+ok 63 - a closer striker can use more of the far corner against an off-centre keeper
+  ---
+  duration_ms: 0.304167
+  type: 'test'
+  ...
+# Subtest: a receiver can glance inside during a pass and still has to see through a clear lane
+ok 64 - a receiver can glance inside during a pass and still has to see through a clear lane
+  ---
+  duration_ms: 1.131084
+  type: 'test'
+  ...
+# Subtest: a carrier can look infield after a touch without losing the ball or seeing through a marker
+ok 65 - a carrier can look infield after a touch without losing the ball or seeing through a marker
+  ---
+  duration_ms: 0.449333
+  type: 'test'
+  ...
+# Subtest: a clear cutback can open a better angle than another touch along the goal line
+ok 66 - a clear cutback can open a better angle than another touch along the goal line
+  ---
+  duration_ms: 0.420083
+  type: 'test'
+  ...
+# Subtest: an incoming pass leaves more room to settle when the observed challenger is late
+ok 67 - an incoming pass leaves more room to settle when the observed challenger is late
+  ---
+  duration_ms: 0.142084
+  type: 'test'
+  ...
+# Subtest: uneven chunks preserve every event, final frame and private sightings through halftime
+ok 68 - uneven chunks preserve every event, final frame and private sightings through halftime
+  ---
+  duration_ms: 495.614167
+  type: 'test'
+  ...
+# Subtest: a keeper sees only their last recorded estimate with elapsed time, including after a seek
+ok 69 - a keeper sees only their last recorded estimate with elapsed time, including after a seek
+  ---
+  duration_ms: 13.480209
+  type: 'test'
+  ...
+# Subtest: the final interval survives the cut without a second decision or a sprint across the field
+ok 70 - the final interval survives the cut without a second decision or a sprint across the field
+  ---
+  duration_ms: 63.427416
+  type: 'test'
+  ...
+# Subtest: a final interval goal keeps its crossing at full time and only halftime starts the next period
+ok 71 - a final interval goal keeps its crossing at full time and only halftime starts the next period
+  ---
+  duration_ms: 10.405958
+  type: 'test'
+  ...
+# Subtest: ball panels follow recorded spin, including fast rolls, stops and reverse seeks
+ok 72 - ball panels follow recorded spin, including fast rolls, stops and reverse seeks
+  ---
+  duration_ms: 154.039
+  type: 'test'
+  ...
+# Subtest: a coach adjustment on the whistle is logged exactly once on the shared clock
+ok 73 - a coach adjustment on the whistle is logged exactly once on the shared clock
+  ---
+  duration_ms: 3062.251
+  type: 'test'
+  ...
+# Subtest: inspect keeps the private decision behind every contact and its earlier aim across transfers
+ok 74 - inspect keeps the private decision behind every contact and its earlier aim across transfers
+  ---
+  duration_ms: 215.874708
+  type: 'test'
+  ...
+# Subtest: a live strip expires before a later packet can change the shot on a repeat seek
+ok 75 - a live strip expires before a later packet can change the shot on a repeat seek
+  ---
+  duration_ms: 64.714709
+  type: 'test'
+  ...
+# Subtest: both ends require the marker to leave the penalty area before the goal kick
+ok 76 - both ends require the marker to leave the penalty area before the goal kick
+  ---
+  duration_ms: 10.984542
+  type: 'test'
+  ...
+# Subtest: opponents leave a corner, touchline restart or indirect kick and a real strike releases play
+ok 77 - opponents leave a corner, touchline restart or indirect kick and a real strike releases play
+  ---
+  duration_ms: 5.209208
+  type: 'test'
+  ...
+# Subtest: a defensive indirect beside either upright leaves enough room to plant and restart
+ok 78 - a defensive indirect beside either upright leaves enough room to plant and restart
+  ---
+  duration_ms: 56.5215
+  type: 'test'
+  ...
+# Subtest: tiny changes between two similar exits leave time to prepare a strike
+ok 79 - tiny changes between two similar exits leave time to prepare a strike
+  ---
+  duration_ms: 0.410917
+  type: 'test'
+  ...
+# Subtest: a marginal crossing in a contested lane does not reverse a full-back across the pitch
+ok 80 - a marginal crossing in a contested lane does not reverse a full-back across the pitch
+  ---
+  duration_ms: 2.737209
+  type: 'test'
+  ...
+# Subtest: sustained opposite evidence changes individual positioning and both players can recover
+ok 81 - sustained opposite evidence changes individual positioning and both players can recover
+  ---
+  duration_ms: 1.4715
+  type: 'test'
+  ...
+# Subtest: support reads the direction of a pass running clear of the closest marker
+ok 82 - support reads the direction of a pass running clear of the closest marker
+  ---
+  duration_ms: 0.981542
+  type: 'test'
+  ...
+# Subtest: a small change in the run does not throw the opposite shoulder through a half turn
+ok 83 - a small change in the run does not throw the opposite shoulder through a half turn
+  ---
+  duration_ms: 0.094834
+  type: 'test'
+  ...
+# Subtest: a sustained change of direction can still open the other shoulder for a sprint
+ok 84 - a sustained change of direction can still open the other shoulder for a sprint
+  ---
+  duration_ms: 0.967125
+  type: 'test'
+  ...
+# Subtest: the body opens towards a long recovery run while the player can still watch play
+ok 85 - the body opens towards a long recovery run while the player can still watch play
+  ---
+  duration_ms: 0.282709
+  type: 'test'
+  ...
+# Subtest: a free wide outlet can hold its lane when the ball shifts by a few centimetres
+ok 86 - a free wide outlet can hold its lane when the ball shifts by a few centimetres
+  ---
+  duration_ms: 0.649375
+  type: 'test'
+  ...
+# Subtest: a player can step out of an occluded sight line without following a hidden ball
+ok 87 - a player can step out of an occluded sight line without following a hidden ball
+  ---
+  duration_ms: 0.470167
+  type: 'test'
+  ...
+# Subtest: a deep defender can step when the vacated channel is covered, and hold if it opens
+ok 88 - a deep defender can step when the vacated channel is covered, and hold if it opens
+  ---
+  duration_ms: 2.787458
+  type: 'test'
+  ...
+# Subtest: an attacker checks the last line while waiting for the pass, in either direction
+ok 89 - an attacker checks the last line while waiting for the pass, in either direction
+  ---
+  duration_ms: 1.920708
+  type: 'test'
+  ...
+# Subtest: a compressed front runner only checks when the shifted block passes the margin
+ok 90 - a compressed front runner only checks when the shifted block passes the margin
+  ---
+  duration_ms: 0.283292
+  type: 'test'
+  ...
+# Subtest: a covering teammate frees the next defender to track a second runner
+ok 91 - a covering teammate frees the next defender to track a second runner
+  ---
+  duration_ms: 0.179792
+  type: 'test'
+  ...
+# Subtest: a teammate in a different lane is not reliable cover just because they could run there
+ok 92 - a teammate in a different lane is not reliable cover just because they could run there
+  ---
+  duration_ms: 0.087
+  type: 'test'
+  ...
+# Subtest: a high outlet can leave a deep runner with the nearer line of defence
+ok 93 - a high outlet can leave a deep runner with the nearer line of defence
+  ---
+  duration_ms: 0.369125
+  type: 'test'
+  ...
+# Subtest: a few centimetres of separation do not pull a marker across two lanes
+ok 94 - a few centimetres of separation do not pull a marker across two lanes
+  ---
+  duration_ms: 0.202625
+  type: 'test'
+  ...
+# Subtest: the first defender closes a controlled carrier more tightly with visible cover and pursues a loose touch
+ok 95 - the first defender closes a controlled carrier more tightly with visible cover and pursues a loose touch
+  ---
+  duration_ms: 0.178083
+  type: 'test'
+  ...
+# Subtest: a defender can see the ball exposed behind a turning opponent at either pressing distance
+ok 96 - a defender can see the ball exposed behind a turning opponent at either pressing distance
+  ---
+  duration_ms: 1.038375
+  type: 'test'
+  ...
+# Subtest: a second presser can screen an outlet from their own side without crowding the first defender
+ok 97 - a second presser can screen an outlet from their own side without crowding the first defender
+  ---
+  duration_ms: 0.11925
+  type: 'test'
+  ...
+# Subtest: a midfielder finds a passing angle around a screen and leaves room for a teammate
+ok 98 - a midfielder finds a passing angle around a screen and leaves room for a teammate
+  ---
+  duration_ms: 2.421875
+  type: 'test'
+  ...
+# Subtest: a defender alongside a running carrier covers the next stride before planning a kick
+ok 99 - a defender alongside a running carrier covers the next stride before planning a kick
+  ---
+  duration_ms: 0.295041
+  type: 'test'
+  ...
+# Subtest: a first defender can step in from the inside when the touchline cuts off the escape
+ok 100 - a first defender can step in from the inside when the touchline cuts off the escape
+  ---
+  duration_ms: 0.105542
+  type: 'test'
+  ...
+# Subtest: limited onside space preserves different support depths in a wide attack
+ok 101 - limited onside space preserves different support depths in a wide attack
+  ---
+  duration_ms: 2.237083
+  type: 'test'
+  ...
+# Subtest: a pressing defender can check for cover without reading through an opponent
+ok 102 - a pressing defender can check for cover without reading through an opponent
+  ---
+  duration_ms: 0.83175
+  type: 'test'
+  ...
+# Subtest: pressing space depends on relative pace and whether the inside runner can cover
+ok 103 - pressing space depends on relative pace and whether the inside runner can cover
+  ---
+  duration_ms: 0.212042
+  type: 'test'
+  ...
+# Subtest: a hidden defender cannot pull a supporting midfielder back faster than a visible retreat
+ok 104 - a hidden defender cannot pull a supporting midfielder back faster than a visible retreat
+  ---
+  duration_ms: 2.235917
+  type: 'test'
+  ...
+# Subtest: two independent elevens play through a change of ends with one continuous clock
+ok 105 - two independent elevens play through a change of ends with one continuous clock
+  ---
+  duration_ms: 118.491958
+  type: 'test'
+  ...
+# Subtest: fixture catalogue
+ok 106 - fixture catalogue
+  ---
+  duration_ms: 0.613667
+  type: 'test'
+  ...
+# Subtest: full supports repeatable random access and seamless looping
+ok 107 - full supports repeatable random access and seamless looping
+  ---
+  duration_ms: 0.396167
+  type: 'test'
+  ...
+# Subtest: full keeps both squads and the moving ball in view
+ok 108 - full keeps both squads and the moving ball in view
+  ---
+  duration_ms: 7.426875
+  type: 'test'
+  ...
+# Subtest: duel supports repeatable random access and seamless looping
+ok 109 - duel supports repeatable random access and seamless looping
+  ---
+  duration_ms: 0.205875
+  type: 'test'
+  ...
+# Subtest: duel keeps both squads and the moving ball in view
+ok 110 - duel keeps both squads and the moving ball in view
+  ---
+  duration_ms: 1.6965
+  type: 'test'
+  ...
+# Subtest: cover supports repeatable random access and seamless looping
+ok 111 - cover supports repeatable random access and seamless looping
+  ---
+  duration_ms: 0.0895
+  type: 'test'
+  ...
+# Subtest: cover keeps both squads and the moving ball in view
+ok 112 - cover keeps both squads and the moving ball in view
+  ---
+  duration_ms: 2.098916
+  type: 'test'
+  ...
+# Subtest: small supports repeatable random access and seamless looping
+ok 113 - small supports repeatable random access and seamless looping
+  ---
+  duration_ms: 0.075083
+  type: 'test'
+  ...
+# Subtest: small keeps both squads and the moving ball in view
+ok 114 - small keeps both squads and the moving ball in view
+  ---
+  duration_ms: 2.457667
+  type: 'test'
+  ...
+# Subtest: both haircuts retain a weighted skin and metre scale at every detail level
+ok 115 - both haircuts retain a weighted skin and metre scale at every detail level
+  ---
+  duration_ms: 135.938458
+  type: 'test'
+  ...
+# Subtest: a stopped forecast gives a distant runner the arrival time at the resting point
+ok 116 - a stopped forecast gives a distant runner the arrival time at the resting point
+  ---
+  duration_ms: 0.686209
+  type: 'test'
+  ...
+# Subtest: a runner already at a later point waits for the ball before winning the race
+ok 117 - a runner already at a later point waits for the ball before winning the race
+  ---
+  duration_ms: 1.327542
+  type: 'test'
+  ...
+# Subtest: a quick pass can cross a boot and leave the pitch between two forecasts
+ok 118 - a quick pass can cross a boot and leave the pitch between two forecasts
+  ---
+  duration_ms: 0.102459
+  type: 'test'
+  ...
+# Subtest: a player can intercept outside the drill and shoot toward either configured goal
+ok 119 - a player can intercept outside the drill and shoot toward either configured goal
+  ---
+  duration_ms: 0.330125
+  type: 'test'
+  ...
+# Subtest: the same opening can expose a marginal outlet to only one peripheral profile
+ok 120 - the same opening can expose a marginal outlet to only one peripheral profile
+  ---
+  duration_ms: 0.232292
+  type: 'test'
+  ...
+# Subtest: the live whistle follows the active touch, never the first position or a blocked pass
+ok 121 - the live whistle follows the active touch, never the first position or a blocked pass
+  ---
+  duration_ms: 5.546
+  type: 'test'
+  ...
+# Subtest: a whistle stops the next sweep without splitting an already simultaneous impact
+ok 122 - a whistle stops the next sweep without splitting an already simultaneous impact
+  ---
+  duration_ms: 2.49875
+  type: 'test'
+  ...
+# Subtest: a powered save preserves the flag on either side of a physics step boundary
+ok 123 - a powered save preserves the flag on either side of a physics step boundary
+  ---
+  duration_ms: 10.413667
+  type: 'test'
+  ...
+# Subtest: the unopposed rolling path distinguishes a long save from clearing a ball that stops short
+ok 124 - the unopposed rolling path distinguishes a long save from clearing a ball that stops short
+  ---
+  duration_ms: 9.939791
+  type: 'test'
+  ...
+# Subtest: a controlled attempt can glance off the boot without a powered strike
+ok 125 - a controlled attempt can glance off the boot without a powered strike
+  ---
+  duration_ms: 0.611916
+  type: 'test'
+  ...
+# Subtest: only the ball cuts to a restart spot as players keep running
+ok 126 - only the ball cuts to a restart spot as players keep running
+  ---
+  duration_ms: 1.410042
+  type: 'test'
+  ...
+# Subtest: the ball passes through recorded touches and the goal line before kickoff placement
+ok 127 - the ball passes through recorded touches and the goal line before kickoff placement
+  ---
+  duration_ms: 0.225375
+  type: 'test'
+  ...
+# Subtest: a post redirects the ball between two touches without becoming a player event
+ok 128 - a post redirects the ball between two touches without becoming a player event
+  ---
+  duration_ms: 0.202667
+  type: 'test'
+  ...
+# Subtest: the ball follows the crossbar and post before crossing the line and cutting to kickoff
+ok 129 - the ball follows the crossbar and post before crossing the line and cutting to kickoff
+  ---
+  duration_ms: 0.1075
+  type: 'test'
+  ...
+# Subtest: sub-tick and simultaneous events are individually reachable and full time stops
+ok 130 - sub-tick and simultaneous events are individually reachable and full time stops
+  ---
+  duration_ms: 0.075708
+  type: 'test'
+  ...
+# Subtest: broadcast keeps the ball in shot and reconstructs the camera on a backwards seek
+ok 131 - broadcast keeps the ball in shot and reconstructs the camera on a backwards seek
+  ---
+  duration_ms: 17.081125
+  type: 'test'
+  ...
+# Subtest: a shot and its goal form one highlight and returning restores a selected event
+ok 132 - a shot and its goal form one highlight and returning restores a selected event
+  ---
+  duration_ms: 0.23925
+  type: 'test'
+  ...
+# Subtest: a match without a shot offers recorded changes of control across live play
+ok 133 - a match without a shot offers recorded changes of control across live play
+  ---
+  duration_ms: 0.089666
+  type: 'test'
+  ...
+# Subtest: random-access broadcast samples use the same contact path without moving the clock
+ok 134 - random-access broadcast samples use the same contact path without moving the clock
+  ---
+  duration_ms: 0.099125
+  type: 'test'
+  ...
+# Subtest: a ground pass slips into rolling contact and stops sooner on slow turf
+ok 135 - a ground pass slips into rolling contact and stops sooner on slow turf
+  ---
+  duration_ms: 2.009625
+  type: 'test'
+  ...
+# Subtest: vertical drop rebounds in the remaining fraction of a tick, then settles
+ok 136 - vertical drop rebounds in the remaining fraction of a tick, then settles
+  ---
+  duration_ms: 0.446417
+  type: 'test'
+  ...
+# Subtest: side spin bends symmetrically, topspin dips and crosswind moves airborne balls only
+ok 137 - side spin bends symmetrically, topspin dips and crosswind moves airborne balls only
+  ---
+  duration_ms: 0.224792
+  type: 'test'
+  ...
+# Subtest: still air never adds energy and even heavily spinning shots come to rest
+ok 138 - still air never adds energy and even heavily spinning shots come to rest
+  ---
+  duration_ms: 0.889584
+  type: 'test'
+  ...
+# Subtest: backspin cannot hide a descending turf crossing within a tick
+ok 139 - backspin cannot hide a descending turf crossing within a tick
+  ---
+  duration_ms: 0.057042
+  type: 'test'
+  ...
+# Subtest: spin decay stays on the physical curve across fractional steps
+ok 140 - spin decay stays on the physical curve across fractional steps
+  ---
+  duration_ms: 0.237209
+  type: 'test'
+  ...
+# Subtest: a partial flight preserves spin across Node and browser replays
+ok 141 - a partial flight preserves spin across Node and browser replays
+  ---
+  duration_ms: 0.043125
+  type: 'test'
+  ...
+# Subtest: movement lab keeps absolute time, unknown joints and the same pose after seeking
+ok 142 - movement lab keeps absolute time, unknown joints and the same pose after seeking
+  ---
+  duration_ms: 0.680959
+  type: 'test'
+  ...
+# Subtest: reject ambiguous or unusable motion instead of displaying invented poses
+ok 143 - reject ambiguous or unusable motion instead of displaying invented poses
+  ---
+  duration_ms: 0.129042
+  type: 'test'
+  ...
+# Subtest: fit joins simulated positions by timestamp and keeps plant labels separate
+ok 144 - fit joins simulated positions by timestamp and keeps plant labels separate
+  ---
+  duration_ms: 0.097667
+  type: 'test'
+  ...
+# Subtest: capture retains local coordinates and visibility without inferring world support
+ok 145 - capture retains local coordinates and visibility without inferring world support
+  ---
+  duration_ms: 0.1065
+  type: 'test'
+  ...
+# Subtest: reject legacy strikes without support or velocity
+ok 146 - reject legacy strikes without support or velocity
+  ---
+  duration_ms: 0.116542
+  type: 'test'
+  ...
+# Subtest: both teams can attack either way and a runner can return to their own half before the offence
+ok 147 - both teams can attack either way and a runner can return to their own half before the offence
+  ---
+  duration_ms: 0.438458
+  type: 'test'
+  ...
+# Subtest: the runner must be strictly past halfway, the ball and the second-last opponent at the touch
+ok 148 - the runner must be strictly past halfway, the ball and the second-last opponent at the touch
+  ---
+  duration_ms: 0.135417
+  type: 'test'
+  ...
+# Subtest: an onside teammate touching the ball replaces the earlier positions even on a glancing touch
+ok 149 - an onside teammate touching the ball replaces the earlier positions even on a glancing touch
+  ---
+  duration_ms: 0.052625
+  type: 'test'
+  ...
+# Subtest: deliberate opponent play clears an earlier position, but deflections and saves preserve it
+ok 150 - deliberate opponent play clears an earlier position, but deflections and saves preserve it
+  ---
+  duration_ms: 0.059125
+  type: 'test'
+  ...
+# Subtest: a deflection can put the other side offside too and an offence clears both sides
+ok 151 - a deflection can put the other side offside too and an offence clears both sides
+  ---
+  duration_ms: 0.328334
+  type: 'test'
+  ...
+# Subtest: goal kicks, throws and corners are exempt until another teammate touches the ball
+ok 152 - goal kicks, throws and corners are exempt until another teammate touches the ball
+  ---
+  duration_ms: 0.067209
+  type: 'test'
+  ...
+# Subtest: a free kick starts fresh and can put a teammate offside
+ok 153 - a free kick starts fresh and can put a teammate offside
+  ---
+  duration_ms: 0.042834
+  type: 'test'
+  ...
+# Subtest: state belongs to one match, reset clears it and a player cannot put themselves offside
+ok 154 - state belongs to one match, reset clears it and a player cannot put themselves offside
+  ---
+  duration_ms: 0.0485
+  type: 'test'
+  ...
+# Subtest: the same contact sweep uses the supplied goal and keeps other matches independent
+ok 155 - the same contact sweep uses the supplied goal and keeps other matches independent
+  ---
+  duration_ms: 1.217
+  type: 'test'
+  ...
+# Subtest: ends, last touch, whole-ball crossings and the centre circle govern restarts
+ok 156 - ends, last touch, whole-ball crossings and the centre circle govern restarts
+  ---
+  duration_ms: 0.160417
+  type: 'test'
+  ...
+# Subtest: the same elapsed time produces the same tick at different display rates
+ok 157 - the same elapsed time produces the same tick at different display rates
+  ---
+  duration_ms: 1.974416
+  type: 'test'
+  ...
+# Subtest: pause preserves partial time, step lands on a tick and restart preserves controls
+ok 158 - pause preserves partial time, step lands on a tick and restart preserves controls
+  ---
+  duration_ms: 0.4625
+  type: 'test'
+  ...
+# Subtest: interpolation follows the short arc and never edits a sampled frame
+ok 159 - interpolation follows the short arc and never edits a sampled frame
+  ---
+  duration_ms: 0.129125
+  type: 'test'
+  ...
+# Subtest: invalid inputs leave playback unchanged
+ok 160 - invalid inputs leave playback unchanged
+  ---
+  duration_ms: 0.228417
+  type: 'test'
+  ...
+# Subtest: identical kick, different cover yields control by either team or a loose deflection
+ok 161 - identical kick, different cover yields control by either team or a loose deflection
+  ---
+  duration_ms: 4.795875
+  type: 'test'
+  ...
+# Subtest: decisions alone cannot move the ball and replay is independent of roster order
+ok 162 - decisions alone cannot move the ball and replay is independent of roster order
+  ---
+  duration_ms: 2.104958
+  type: 'test'
+  ...
+# Subtest: headless labels match replay when a later approach saves or costs a pass
+ok 163 - headless labels match replay when a later approach saves or costs a pass
+  ---
+  duration_ms: 2.243375
+  type: 'test'
+  ...
+# Subtest: reconsideration sees only live snapshots, commits once, and can miss the opportunity
+ok 164 - reconsideration sees only live snapshots, commits once, and can miss the opportunity
+  ---
+  duration_ms: 2.896916
+  type: 'test'
+  ...
+# Subtest: only eligible direct restarts can score and another player can make an indirect goal legal
+ok 165 - only eligible direct restarts can score and another player can make an indirect goal legal
+  ---
+  duration_ms: 25.839
+  type: 'test'
+  ...
+# Subtest: a kick with continuous contact remains one play until separation, including across a checkpoint
+ok 166 - a kick with continuous contact remains one play until separation, including across a checkpoint
+  ---
+  duration_ms: 18.453875
+  type: 'test'
+  ...
+# Subtest: the attacking indirect free kick is brought to the goal area line only for an offence inside it
+ok 167 - the attacking indirect free kick is brought to the goal area line only for an offence inside it
+  ---
+  duration_ms: 4.727709
+  type: 'test'
+  ...
+# Subtest: the post can separate the ball and boot within a single physics step
+ok 168 - the post can separate the ball and boot within a single physics step
+  ---
+  duration_ms: 12.983
+  type: 'test'
+  ...
+# Subtest: a direct kick-in stays exempt from offside through a loaded contact
+ok 169 - a direct kick-in stays exempt from offside through a loaded contact
+  ---
+  duration_ms: 6.317292
+  type: 'test'
+  ...
+# Subtest: the whole ball must cross between the posts and under the bar at the first exit
+ok 170 - the whole ball must cross between the posts and under the bar at the first exit
+  ---
+  duration_ms: 0.676083
+  type: 'test'
+  ...
+# Subtest: a diagonal exit at a corner uses the first line crossed and the last touching team
+ok 171 - a diagonal exit at a corner uses the first line crossed and the last touching team
+  ---
+  duration_ms: 0.082584
+  type: 'test'
+  ...
+# Subtest: a boot one centimetre before the goal line saves the shot, one centimetre after is too late
+ok 172 - a boot one centimetre before the goal line saves the shot, one centimetre after is too late
+  ---
+  duration_ms: 0.925666
+  type: 'test'
+  ...
+# Subtest: a squeeze yields both feet and only an off-centre ball escapes, independent of roster order
+ok 173 - a squeeze yields both feet and only an off-centre ball escapes, independent of roster order
+  ---
+  duration_ms: 1.355166
+  type: 'test'
+  ...
+# Subtest: each end scores for its attacker, then the conceding team actually takes the next kickoff
+ok 174 - each end scores for its attacker, then the conceding team actually takes the next kickoff
+  ---
+  duration_ms: 6.171125
+  type: 'test'
+  ...
+# Subtest: the referee waits for a player to return, even when the next taker tries to kick early
+ok 175 - the referee waits for a player to return, even when the next taker tries to kick early
+  ---
+  duration_ms: 1.89925
+  type: 'test'
+  ...
+# Subtest: the achieved swing decides speed and an independent ball can roll out of control
+ok 176 - the achieved swing decides speed and an independent ball can roll out of control
+  ---
+  duration_ms: 2.651
+  type: 'test'
+  ...
+# Subtest: continuing to walk behind a soft tap records every follow-up impulse
+ok 177 - continuing to walk behind a soft tap records every follow-up impulse
+  ---
+  duration_ms: 0.917125
+  type: 'test'
+  ...
+# Subtest: a ball pinched between two planted feet cannot spend the same swing twice
+ok 178 - a ball pinched between two planted feet cannot spend the same swing twice
+  ---
+  duration_ms: 1.633833
+  type: 'test'
+  ...
+# Subtest: a full minute with no plant cannot release a dead ball or leak state between sensors
+ok 179 - a full minute with no plant cannot release a dead ball or leak state between sensors
+  ---
+  duration_ms: 14.969792
+  type: 'test'
+  ...
+# Subtest: fast shots reflect off the front faces before the line, spin grips, tangents pass
+ok 180 - fast shots reflect off the front faces before the line, spin grips, tangents pass
+  ---
+  duration_ms: 1.221625
+  type: 'test'
+  ...
+# Subtest: post rebounds can enter play, score or go out without changing who touched last
+ok 181 - post rebounds can enter play, score or go out without changing who touched last
+  ---
+  duration_ms: 0.699333
+  type: 'test'
+  ...
+# Subtest: a boot wins only before the frame, and one rebound can reach another boot
+ok 182 - a boot wins only before the frame, and one rebound can reach another boot
+  ---
+  duration_ms: 0.4015
+  type: 'test'
+  ...
+# Subtest: two pressing feet can pin the ball to a post without an endless series of rebounds
+ok 183 - two pressing feet can pin the ball to a post without an endless series of rebounds
+  ---
+  duration_ms: 2.163209
+  type: 'test'
+  ...
+# Subtest: a request affects only later images and can find an outlet at the cost of the ball
+ok 184 - a request affects only later images and can find an outlet at the cost of the ball
+  ---
+  duration_ms: 1.674833
+  type: 'test'
+  ...
+# Subtest: gaze takes the short turn across the angle seam and cannot turn behind the torso
+ok 185 - gaze takes the short turn across the angle seam and cannot turn behind the torso
+  ---
+  duration_ms: 0.176209
+  type: 'test'
+  ...
+# Subtest: ordinary play and the inspector agree with gaze off and on
+ok 186 - ordinary play and the inspector agree with gaze off and on
+  ---
+  duration_ms: 58.990167
+  type: 'test'
+  ...
+# Subtest: a copied match replays an unfinished gaze turn with the same beliefs, decisions and events
+ok 187 - a copied match replays an unfinished gaze turn with the same beliefs, decisions and events
+  ---
+  duration_ms: 20.673667
+  type: 'test'
+  ...
+# Subtest: peripheral width and the achieved bearing both constrain the same image
+ok 188 - peripheral width and the achieved bearing both constrain the same image
+  ---
+  duration_ms: 0.240709
+  type: 'test'
+  ...
+# Subtest: the spectator can inspect six separate memories without changing any play
+ok 189 - the spectator can inspect six separate memories without changing any play
+  ---
+  duration_ms: 33.293416
+  type: 'test'
+  ...
+# Subtest: portable headings preserve unit geometry across turns and all quadrants
+ok 190 - portable headings preserve unit geometry across turns and all quadrants
+  ---
+  duration_ms: 1.3315
+  type: 'test'
+  ...
+# Subtest: walk, run, coast between plants and brake without reversing momentum on demand
+ok 191 - walk, run, coast between plants and brake without reversing momentum on demand
+  ---
+  duration_ms: 2.108666
+  type: 'test'
+  ...
+# Subtest: a planted kick needs preparation and a bounded turn, even just across the angle seam
+ok 192 - a planted kick needs preparation and a bounded turn, even just across the angle seam
+  ---
+  duration_ms: 0.249458
+  type: 'test'
+  ...
+# Subtest: opposite tackles cancel without dragging the runner sideways or slowing tangential motion
+ok 193 - opposite tackles cancel without dragging the runner sideways or slowing tangential motion
+  ---
+  duration_ms: 0.122875
+  type: 'test'
+  ...
+# Subtest: a corner taker can plant behind the line and approach the ball without a position reset
+ok 194 - a corner taker can plant behind the line and approach the ball without a position reset
+  ---
+  duration_ms: 0.628958
+  type: 'test'
+  ...
+# Subtest: a turning tackle and initial overlap keep body and swept boot speeds bounded
+ok 195 - a turning tackle and initial overlap keep body and swept boot speeds bounded
+  ---
+  duration_ms: 0.788458
+  type: 'test'
+  ...
+# Subtest: six packed runners stay separated when a side impact reaches the speed cap
+ok 196 - six packed runners stay separated when a side impact reaches the speed cap
+  ---
+  duration_ms: 0.439458
+  type: 'test'
+  ...
+# Subtest: a fixed post stops a pressure chain while the opening and sideways motion remain free
+ok 197 - a fixed post stops a pressure chain while the opening and sideways motion remain free
+  ---
+  duration_ms: 0.667833
+  type: 'test'
+  ...
+# Subtest: motion comes only from successive sightings and hidden truth cannot refresh a track
+ok 198 - motion comes only from successive sightings and hidden truth cannot refresh a track
+  ---
+  duration_ms: 0.985667
+  type: 'test'
+  ...
+# Subtest: players scan with their body, pursue a rolling ball and leave a closer teammate space
+ok 199 - players scan with their body, pursue a rolling ball and leave a closer teammate space
+  ---
+  duration_ms: 0.697458
+  type: 'test'
+  ...
+# Subtest: either side of a moving ball calls for an opposite turn, without a powered kick
+ok 200 - either side of a moving ball calls for an opposite turn, without a powered kick
+  ---
+  duration_ms: 0.467208
+  type: 'test'
+  ...
+# Subtest: a runner chases the last playable point of a diagonal ball heading out
+ok 201 - a runner chases the last playable point of a diagonal ball heading out
+  ---
+  duration_ms: 0.135333
+  type: 'test'
+  ...
+# Subtest: space, range and opposition change the intended kick without awarding contact
+ok 202 - space, range and opposition change the intended kick without awarding contact
+  ---
+  duration_ms: 0.274375
+  type: 'test'
+  ...
+# Subtest: a spent foot has to come back before another attempt at a slow ball
+ok 203 - a spent foot has to come back before another attempt at a slow ball
+  ---
+  duration_ms: 0.091875
+  type: 'test'
+  ...
+# Subtest: only the designated taker approaches a restart, lining up an inward kick
+ok 204 - only the designated taker approaches a restart, lining up an inward kick
+  ---
+  duration_ms: 0.162083
+  type: 'test'
+  ...
+# Subtest: a taker can look behind them and leaves the next touch for somebody else
+ok 205 - a taker can look behind them and leaves the next touch for somebody else
+  ---
+  duration_ms: 0.234166
+  type: 'test'
+  ...
+# Subtest: a taker too close for a backswing makes room, then follows through on the same aim
+ok 206 - a taker too close for a backswing makes room, then follows through on the same aim
+  ---
+  duration_ms: 0.2665
+  type: 'test'
+  ...
+# Subtest: observing an earlier stop shortens the next lead for that runner only
+ok 207 - observing an earlier stop shortens the next lead for that runner only
+  ---
+  duration_ms: 1.994083
+  type: 'test'
+  ...
+# Subtest: asking for another look leaves the ball live and lets a new sighting change the plan
+ok 208 - asking for another look leaves the ball live and lets a new sighting change the plan
+  ---
+  duration_ms: 0.287291
+  type: 'test'
+  ...
+# Subtest: a support run opens a pass and yields to a newly blocked lane
+ok 209 - a support run opens a pass and yields to a newly blocked lane
+  ---
+  duration_ms: 1.336541
+  type: 'test'
+  ...
+# Subtest: cover protects the goal and shifts to a free runner when the shot is screened
+ok 210 - cover protects the goal and shifts to a free runner when the shot is screened
+  ---
+  duration_ms: 0.188375
+  type: 'test'
+  ...
+# Subtest: teammates separate from a crowd using just their own sightings, in either direction
+ok 211 - teammates separate from a crowd using just their own sightings, in either direction
+  ---
+  duration_ms: 0.448
+  type: 'test'
+  ...
+# Subtest: reachable space breaks a tie for the same outlet or defensive screen
+ok 212 - reachable space breaks a tie for the same outlet or defensive screen
+  ---
+  duration_ms: 0.558417
+  type: 'test'
+  ...
+# Subtest: lost sight prompts a scan, but a known restart gives an infield target clear of the taker
+ok 213 - lost sight prompts a scan, but a known restart gives an infield target clear of the taker
+  ---
+  duration_ms: 0.25125
+  type: 'test'
+  ...
+# Subtest: the stands join all the way around the pitch and leave a view over the row in front
+ok 214 - the stands join all the way around the pitch and leave a view over the row in front
+  ---
+  duration_ms: 1.566375
+  type: 'test'
+  ...
+# Subtest: pausing between arbitrary samples keeps controller and physical state and event ordering
+ok 215 - pausing between arbitrary samples keeps controller and physical state and event ordering
+  ---
+  duration_ms: 34.436042
+  type: 'test'
+  ...
+# Subtest: centred impact follows the sweep in 3D and adds no rotation
+ok 216 - centred impact follows the sweep in 3D and adds no rotation
+  ---
+  duration_ms: 0.434834
+  type: 'test'
+  ...
+# Subtest: geometric misses and separating contact leave every field intact
+ok 217 - geometric misses and separating contact leave every field intact
+  ---
+  duration_ms: 0.35275
+  type: 'test'
+  ...
+# Subtest: low contact lifts with backspin, high contact drives down before turf response
+ok 218 - low contact lifts with backspin, high contact drives down before turf response
+  ---
+  duration_ms: 0.081208
+  type: 'test'
+  ...
+# Subtest: glancing contact limits friction and spins away from the lateral offset
+ok 219 - glancing contact limits friction and spins away from the lateral offset
+  ---
+  duration_ms: 0.073291
+  type: 'test'
+  ...
+# Subtest: surface speed includes prior rotation and translation
+ok 220 - surface speed includes prior rotation and translation
+  ---
+  duration_ms: 0.074666
+  type: 'test'
+  ...
+# Subtest: lab and match agree on sliding and rolling through partial steps
+ok 221 - lab and match agree on sliding and rolling through partial steps
+  ---
+  duration_ms: 0.811375
+  type: 'test'
+  ...
+# Subtest: a settling landing uses the same turf for the unused half step
+ok 222 - a settling landing uses the same turf for the unused half step
+  ---
+  duration_ms: 0.099875
+  type: 'test'
+  ...
+# Subtest: a rolling ball dissipates throughout the step, including partial steps to rest
+ok 223 - a rolling ball dissipates throughout the step, including partial steps to rest
+  ---
+  duration_ms: 0.916042
+  type: 'test'
+  ...
+# Subtest: splitting a free interval barely changes where an initially sliding pass stops
+ok 224 - splitting a free interval barely changes where an initially sliding pass stops
+  ---
+  duration_ms: 0.446417
+  type: 'test'
+  ...
+1..224
+# tests 224
+# suites 0
+# pass 224
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9437.037417

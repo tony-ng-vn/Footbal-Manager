@@ -1,0 +1,47 @@
+{
+  "owner": "Team 8 validation",
+  "time": "2026-12-22T05:15:45Z",
+  "branch": "t3/phase-1-independent-movement-benchmarks",
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "coordination": "38e33b92d94c68ce96c3c90715a6892daf056bcf",
+  "question": "Can an independent path check identify isolated course changes without rewarding a runner who ignores a loss? Does the two-second tracking disparity survive matched measurement?",
+  "baseline": "Recount corrected REPORT finding 1 on saved 1 Hz paths (six audit seeds and two Metrica games), then reproduce home-2 9 to 11 s through current match. Two 1 s legs each [3,5) m/s, turn >=60 degrees, ball on pitch and moving >1 m per leg, ball gap >5 m, other outfield gaps >=3 m at all three samples. Outfield only. No rejection based on turn count alone.",
+  "development": {
+    "starts": [
+      2201,
+      2202,
+      2203,
+      2204,
+      2205,
+      83167
+    ],
+    "seconds": 60,
+    "reference": "Six paired 60 s blocks per Metrica game, first tick at or after 300 + 900*k seconds, k=0..5. Use each development seed once per game in listed order. Both grids coincide at 5 Hz over the same elapsed seconds. Aggregate by match, show denominators, early and late and opposite flank. No choosing cases by result.",
+    "secondary": "Original two-second filter without isolation, 0.2 s legs at matched speeds, separate short-horizon screen, dropout and smoothing on the same elapsed grid. Distinguish unknown data and motion filters from official live play."
+  },
+  "budget": "One limited CPU per job, at most 600 s per command. Use existing archive, four local CSVs and short 60 s generated openings only. Target under 120 CPU seconds of generated matches total. No training or new dependencies.",
+  "checks": [
+    "Change the observation protocol, never the match. Measure additions and removals alongside rate changes on paired opportunities.",
+    "Track each loss from a confirmed change in settled control, stop at regain or whistle. Measure physical entry within 5 m in 3 s as well as misses and available opportunities. Reject a test that rewards freezing through danger, counts glances as a turnover, or passes without opportunities.",
+    "Record the next single change before running it. Reject measurements which mix origins, horizons or gaps. Use no private information to assign outcomes to actions."
+  ],
+  "decision": "Develop and falsify instruments only on the six development starts. Retain the smallest checks which pass the above controls. Freeze scorer and splits, then validate once on separate starts with changed opponents and ends. Require deterministic replay, no empty denominators or lost exposure masquerading as improvement. For a future paired candidate, per opponent audit-style median isolated-rate reduction >=50%, improvement on quiet reversals, median time to cover worsening <=0.20 s and no decline in timely cover. Report unmatched opportunities, no universal turn penalty. This screen alone cannot pass the audit's blinded-observer or full-match gates.",
+  "validation": {
+    "starts": [
+      9858100,
+      9858101,
+      9858102,
+      9858103
+    ],
+    "seconds": 60,
+    "opponents": [
+      "compact",
+      "advanced"
+    ],
+    "ends": [
+      "normal",
+      "reversed"
+    ]
+  },
+  "holdout": "Reserve 9841000..9841099 untouched for subsequent frozen integration. No final outcomes for tuning, no historical seed treated as unseen. First 12 are the proposed future audit sample, rest reserved. No writes to registration or shared caches."
+}

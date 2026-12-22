@@ -1,0 +1,2892 @@
+diff --git a/research/phase1/encounter/README.md b/research/phase1/encounter/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..58539afe9156d2e0974fe0c83035e941e6c58ff2
+--- /dev/null
++++ b/research/phase1/encounter/README.md
+@@ -0,0 +1,101 @@
++# A two-runner free-ball drill
++
++This headless experiment is additive to the frozen moving-feet and timing studies.
++There is one rolling football, private observations, two original running gaits and no outcome rule.
++The two-second recording starts after the original warm-up.
++A runner can keep moving, decline, have a request refused or execute one swing.
++The lab measures the result even when a passive foot intervenes.
++There is no possession state, learned policy, recovery controller or body response.
++
++## Reproduction
++
++Use Node 24 or newer with the project's dependencies and original motion assets available.
++Run each command separately from the repository root under the applicable process limiter.
++Use a different empty output directory for an exploratory rerun.
++
++```sh
++R=research/phase1/encounter
++node --single-threaded --test --test-concurrency=1 --test-isolation=none "$R/encounter.test.mjs" "$R/replay.test.mjs" research/phase1/timing/timing.test.mjs research/phase1/feet/feet.test.mjs research/phase1/feet/export.test.mjs tests/body.test.ts tests/small-movement.test.ts
++node --single-threaded "$R/study.mjs" pilot OUT
++node --single-threaded "$R/verify-data.mjs" pilot OUT
++node --single-threaded "$R/late.mjs" OUT/offsets.json.gz
++node --single-threaded "$R/export.mjs" CLIPS
++node --single-threaded "$R/deadline.mjs" OUT/deadline.json CLIPS/clips.jsonl.gz
++```
++
++The other paired blocks are validation, broad, return and open.
++Each invocation produces the group aggregate JSON, all rows as gzipped JSON Lines and per-player minimum signed clearance over each interval in a separate gaps file.
++The verification command checks the saved records and can repeat one full block in memory with --repeat.
++Generate a specific condition with the last three arguments of the following command.
++
++```sh
++node --single-threaded research/phase1/encounter/export.mjs NEW_OUTPUT 9868102 Right stride
++```
++
++The standalone deadline diagnostic changes only the external stop comparison for B in memory in its own process.
++It checks the normal deadline against saved clips.
++It is absent from all other imports.
++The original historical segment audit is available with audit.mjs followed by the directory containing the timing study's segments and edge-segments archives and an output JSON path.
++
++## What can move the ball
++
++The original solo generator yields one achieved pose at a time.
++On every sixth step the observer may request a start from its own pose and measured local ball positions with ages.
++The local coordinate transform rotates about the actual lane, including the other root for occlusion.
++The solver sees both new endpoints together.
++It uses the same firstBootCrossing routine, step velocity and stock impact as the unobstructed path.
++Competing entries within 1e-9 of the same step fraction end observation.
++A nonclosing crossing can still split the stock integrator without an impulse.
++The interval is audited on both sides of each event, including that case.
++There is no second iteration of the stock solver in the remainder of a step.
++An unhandled inward entry, occupied other surface or unacceptable geometry invalidates that continuation.
++
++The articulated screen uses the original actor, a root disk and swept limb and boot capsules.
++These are conservative censors.
++They can exclude close passes and do not certify every moving mesh triangle.
++The 16-piece near-contact refinement reads the integrator at fractions from its actual initial state on each segment.
++It never writes to the ball.
++Metrics test successful forward transfer, support through contact and longer support separately.
++The support measurement tracks the same rendered vertex against the turf.
++Body balance, frictional load and recoil remain unmeasured.
++
++## Read a clip
++
++Read one JSON object per line after gunzip.
++For a compact example see tiny.json in the default export.
++The dependency-free seek.mjs returns world poses, the one shared ball, its centre in Three coordinates, and the last available observation and request per player.
++It is safe to seek backwards without a previous frame.
++Select the original skinned actor for each player and retain independent skeletons.
++
++```js
++import { actor } from './actor.mjs'
++import { seek } from './seek.mjs'
++const models = clip.players.map(() => actor())
++const s = seek(clip,clip.hits[0].time)
++models.forEach((m,i) => m.pose(s.poses[i],clip.players[i].config.side))
++ballMesh.position.fromArray(s.centre)
++```
++
++The exported data uses metres, seconds, radians and pitch coordinates with z up.
++Each world frame holds the root, gait, clip weights, toe, heel, ankle, yaw, clearance and integer plant references for Left then Right.
++An anchor index belongs to that player only.
++Read config.side for the intended kick animation.
++The visible mesh root is at (x,0,y) with rotation about Three Y of pi/2 minus facing.
++The ball position stores the bottom clearance.
++Its Three centre is (x,z+0.11,y).
++The boot landmarks are already sphere centres, so do not add a radius to them.
++A contact splits the interval at (k+fraction)/120 and records both velocities and spins.
++Seek uses the outgoing state at the split.
++Fractional poses interpolate endpoints, with separate phase wrap, and use no contact target or ball-directed correction.
++Reference poses include the original chord, reposed bone marker and actual nearest boot triangle.
++A positive skinMm is a visible gap at that sample.
++The rendered boot is not the 55 mm collision sphere.
++
++Read the raw clip's duration, credibleUntil, stop and invalid before presentation.
++A stop keeps only one extra endpoint for interpolation.
++No pose beyond that stop is available.
++Raw invalid suffixes require an explicit third argument of true to seek and must be labeled diagnostic.
++Check the group rows for paired opportunity and clearance credit.
++A single exported trajectory cannot supply its own counterfactual.
++The historical development scripts that omit an articulated screen are numerical stress tests only.
++The registered evaluator is study.mjs.
+diff --git a/research/phase1/encounter/actor.mjs b/research/phase1/encounter/actor.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..67ec98a5a5a33cbca33653ce661ce71fceffd027
+--- /dev/null
++++ b/research/phase1/encounter/actor.mjs
+@@ -0,0 +1,26 @@
++// Actual skinned geometry, with no canvas, renderer, palette or contact IK.
++import { SkinnedMesh, Vector3 } from 'three'
++import { Animator, makeClips } from '../../../src/body/animation.ts'
++import { createSkeleton } from '../../../src/body/rig.ts'
++import { geometry } from '../../../src/body/footballer.ts'
++import { motion } from '../feet/feet.mjs'
++
++let shape, clips, left
++export function actor() {
++  shape ??= geometry('Sweep')
++  clips ??= makeClips(motion.Right)
++  left ??= makeClips(motion.Left,['Kick'])[0]
++  const { joints,skeleton } = createSkeleton()
++  const mesh = new SkinnedMesh(shape)
++  mesh.add(joints.Hips)
++  mesh.bind(skeleton)
++  const model = new Animator({ mesh,joints },clips,left)
++  function point(bone, x=0, y=0, z=0) {
++    const v = new Vector3(x,y,z).applyMatrix4(joints[bone].matrixWorld)
++    return { x:v.x, y:v.z, z:v.y }
++  }
++  function marker(side, part) {
++    return part === 'toe' ? point(side+'ToeBase',0,.019,.026) : point(side+'Foot',0,-.036,-.028)
++  }
++  return { mesh, joints, point, marker, pose:(pose,side)=>model.pose(pose,undefined,side==='Left') }
++}
+diff --git a/research/phase1/encounter/audit.mjs b/research/phase1/encounter/audit.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0b843f7d8e1e328d0aba35799461daf95ce0a5f1
+--- /dev/null
++++ b/research/phase1/encounter/audit.mjs
+@@ -0,0 +1,37 @@
++// For independent reproduction on saved trajectories. The original flight
++// is immutable and no controller reads this archive.
++import { readFileSync, writeFileSync } from 'node:fs'
++import { gunzipSync } from 'node:zlib'
++import { join } from 'node:path'
++import { clearance, markers, label } from './geometry.mjs'
++
++export function historical(dir) {
++  const data = ['segments','edge-segments'].flatMap(name =>
++    gunzipSync(readFileSync(join(dir,name+'.jsonl.gz'))).toString().trim().split('\n').map(s => JSON.parse(s)))
++  return data.map(v => {
++    const issues = [], samples = []
++    let worst = null
++    for (let k = 0; k+1 < v.frames.length; k++) {
++      const a = v.frames[k], b = v.frames[k+1]
++      const list = markers([{ id:v.player, a, b }])
++      const impact = v.impacts.find(h => h.k === k)
++      const part = clearance(k,list,a.ball.position,b.ball.position,impact)
++      issues.push(...part.issues)
++      for (const span of part.spans) {
++        for (const [i,[gap, fraction]] of span.gaps.entries()) {
++          if (!worst || gap < worst.gap) worst = { k, fraction, gap, marker:label(list[i]) }
++        }
++        samples.push(span.gaps.map(([gap]) => Math.round(1e6*gap)))
++      }
++    }
++    return { key:v.key, group:v.group, side:v.side, arm:v.arm, n:v.impacts.length, worst,
++      first:v.impacts[0]?.time, invalid:issues[0] ?? null, issues, samples }
++  })
++}
++if (import.meta.main) {
++  const rows = historical(process.argv[2])
++  console.log(rows.length,'recordings',rows.reduce((s,r)=>s+r.n,0),'impulses')
++  for (const { key,side,arm,n,first,invalid,worst } of rows) if (invalid)
++    console.log(key,side,arm,n,first,invalid.reason,invalid.k,invalid.fraction,invalid.time,worst.gap*1000)
++  writeFileSync(process.argv[3],JSON.stringify(rows)+'\n')
++}
+diff --git a/research/phase1/encounter/body-check.mjs b/research/phase1/encounter/body-check.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..072fa99c93d1fce2e94039492d380581bec56af9
+--- /dev/null
++++ b/research/phase1/encounter/body-check.mjs
+@@ -0,0 +1,32 @@
++import { writeFileSync } from 'node:fs'
++import { limbScreen } from './limbs.mjs'
++import { duel } from './duel.mjs'
++import { conditions, certify } from './study.mjs'
++import { starts } from './starts.mjs'
++import { response } from './response.mjs'
++import { openView } from './full-view.mjs'
++import { sides } from './design.mjs'
++
++const screen = limbScreen(), rows = []
++function record(key, side, spec, arm) {
++  const r = duel(spec.start,conditions(spec)[arm],screen)
++  const m = certify(r)
++  const risk = screen.ball(r)
++  rows.push({ key,side,arm,seq:m.seq,clean:m.clean,credit:m.A.credit,clears:m.clears,risk })
++  if (risk && m.clean) console.log(key,side,arm,m.seq,m.A.credit,m.clears,risk.marker,risk.time)
++}
++for (const { key,side,spec } of starts('pilot')) {
++  for (const arm of ['active','fixed','stride','solo','aloneB']) {
++    if (arm === 'aloneB') {
++      const r = duel(spec.start,[spec.b],screen)
++      const risk = screen.ball(r)
++      rows.push({ key,side,arm,seq:r.hits.length?'B':'',clean:!r.invalid,risk })
++    } else record(key,side,spec,arm)
++  }
++}
++for (const side of sides) {
++  record('return',side,response(side,12.5,1.1,.55),'active')
++  record('open',side,openView(side,3.4,1.9,.15,true),'active')
++}
++console.log(rows.length,'any risk',rows.filter(v=>v.risk).length,'clean risk',rows.filter(v=>v.clean&&v.risk).length)
++writeFileSync(process.argv[2],JSON.stringify(rows)+'\n')
+diff --git a/research/phase1/encounter/causal.mjs b/research/phase1/encounter/causal.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1235f2c791319a167893c23839f1fb6e4656689d
+--- /dev/null
++++ b/research/phase1/encounter/causal.mjs
+@@ -0,0 +1,74 @@
++import assert from 'node:assert/strict'
++import { writeFileSync } from 'node:fs'
++import { gzipSync } from 'node:zlib'
++import { A, B, sides } from './design.mjs'
++import { duel } from './duel.mjs'
++import { verify } from './checks.mjs'
++import { describe } from './metrics.mjs'
++import { response } from './response.mjs'
++
++// The complete set of coordinates with a go at phase .65 in the coarse map.
++// These are development stimuli, not labels or controller inputs.
++export function* controls() {
++  for (const [x,ys] of [[12.5,[1.1,1.3,1.5,1.7]],[13,[1.1,1.3,1.7]],
++    [13.5,[1.3,1.7,1.9]],[14,[1.3,1.7,1.9]]])
++    for (const y of ys) for (const phase of [.55,.65,.7]) for (const side of sides)
++      yield { key:[x,y,phase], side, spec:response(side,x,y,phase,y < 1.5) }
++}
++
++export function arms({ start, a, b }, screen) {
++  const options = {
++    active:[a,b], aloneB:[b], stride:[a,{ ...b,arm:'stride' }], fixedB:[a,{ ...b,arm:'fixed' }],
++    clear:[a,{ ...b,openAt:0 }], earlier:[a,{ ...b,openAt:11 }], later:[a,{ ...b,openAt:13 }],
++    lag:[a,{ ...b,delay:1 }], blind:[a,{ ...b,hideFrom:0 }], solo:[a],
++  }
++  return Object.fromEntries(Object.entries(options).map(([name,lanes]) => [name,duel(start,lanes,screen)]))
++}
++
++export function causal(spec, audit, screen) {
++  const trials = arms(spec,screen), summary = {}
++  const base = trials.active
++  for (const [arm,r] of Object.entries(trials)) {
++    verify(r)
++    if (r.people[A]) {
++      assert.deepEqual(r.people[A].poses,base.people[A].poses)
++      assert.deepEqual(r.people[A].decisions,base.people[A].decisions)
++      assert.deepEqual(r.hits[0],base.hits[0])
++    }
++    summary[arm] = audit ? audit(arm,r) : describe(r)
++  }
++  const { active:v, aloneB, stride, lag, blind } = summary
++  assert.ok(!blind.B.go && !lag.B.go)
++  const changed = v.B.go && !aloneB.B.go
++  const distinct = v.seq !== stride.seq || v.events[1]?.time !== stride.events[1]?.time
++  const responds = !!(changed && v.B.laterAction && distinct && stride.clean && aloneB.clean)
++  const both = responds && v.A.credit && v.B.credit
++  return { ...summary, changed, distinct, responds, both, long:both && v.A.long && v.B.long }
++}
++
++export function summarize(rows) {
++  const n = fn => rows.filter(fn).length
++  const result = {}
++  for (const k of ['active','aloneB','stride','fixedB','clear','earlier','later','lag','blind','solo']) {
++    const values = rows.map(r => r[k]), count = fn => values.filter(fn).length
++    result[k] = { n:rows.length, clean:count(v=>v.clean), invalid:count(v=>v.invalid), stop:count(v=>v.stop),
++      go:count(v=>v.B?.go), declined:count(v=>v.B?.status==='decline'), launch:count(v=>v.B?.launch),
++      hitsB:count(v => v.clean && v.seq.includes('B')), noContactB:count(v => v.clean && v.B?.noContact),
++      missedGo:count(v => v.B?.miss), responsiveHits:count(v=>v.B?.laterAction),
++      credit:count(v=>v.B?.credit), long:count(v=>v.B?.long),
++      unsupported:count(v=>v.clean && v.B?.unsupported), braking:count(v=>v.B?.credit && v.B?.exitBrake>130),
++      repeated:count(v=>v.repeated) }
++  }
++  const bothSides = key => n((r,i)=>i%2===0 && r[key] && rows[i+1][key])
++  return { ...result, changed:n(r=>r.changed), responds:n(r=>r.responds), both:n(r=>r.both), long:n(r=>r.long),
++    mirrored:{ draws:rows.length/2, responds:bothSides('responds'), both:bothSides('both'), long:bothSides('long') } }
++}
++
++if (import.meta.main) {
++  const rows = [...controls()].map(c => ({ ...c,...causal(c.spec) }))
++  const table = summarize(rows)
++  console.log(JSON.stringify(table,null,2))
++  const example = rows.find(r=>r.long) ?? rows.find(r=>r.both)
++  if (example) console.log('first example',example.key,example.side,JSON.stringify(example.active))
++  writeFileSync(process.argv[2],gzipSync(JSON.stringify(rows)+'\n'))
++}
+diff --git a/research/phase1/encounter/checks.mjs b/research/phase1/encounter/checks.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4be06b883c72bbd0f3df0e0f0d4e69fdd5188b4a
+--- /dev/null
++++ b/research/phase1/encounter/checks.mjs
+@@ -0,0 +1,77 @@
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { substeps, turf } from '../feet/feet.mjs'
++import { DT } from '../../../src/physics/types.ts'
++import { advance } from '../../../src/physics/motion.ts'
++import { impact } from '../../../src/physics/strike.ts'
++import { A, B } from './design.mjs'
++
++export const digest = v => createHash('sha256').update(JSON.stringify(v)).digest('hex')
++const point = (p, q, t) => Math.hypot(...['x','y','z'].map(c => p[c]-q[c] + (c==='z' ? t : 0)))
++
++// Check the actual interval in world coordinates. No transformed, inferred
++// or shortened foot chord is used for the impulse.
++export function verify(r) {
++  let n = 0, declined = 0
++  for (let k = 0; k+1 < r.balls.length; k++) {
++    const ball = structuredClone(r.balls[k])
++    const applied = r.hits[n]?.k === k
++    const h = applied ? r.hits[n] : r.rejected[declined]
++    if (h?.k === k) {
++      if (applied) n++
++      else declined++
++      assert.equal(h.time,(k+h.fraction)*DT)
++      assert.equal(h.tick*substeps+h.substep,k)
++      const f = r.people[h.player].poses
++      const boot = i => f[i].boots[h.side === 'Left' ? 0 : 1][h.part]
++      const a = boot(k), b = boot(k+1)
++      const p = {}
++      for (const c of ['x','y','z']) {
++        assert.equal(h.velocity[c],(b[c]-a[c])/DT)
++        p[c] = a[c]+h.fraction*(b[c]-a[c])
++      }
++      advance(ball,turf,h.fraction*DT)
++      assert.ok(Math.abs(point(ball.position,p,.11) - .165 - h.gap) < 1e-12)
++      assert.deepEqual(ball,h.incident)
++      assert.equal(impact(ball,h.velocity,h.normal),applied)
++      assert.deepEqual(ball,h.outgoing)
++      advance(ball,turf,(1-h.fraction)*DT)
++    } else advance(ball,turf)
++    assert.deepEqual(ball,r.balls[k+1])
++  }
++  assert.equal(n,r.hits.length)
++  assert.equal(declined,r.rejected.length)
++}
++
++// Project each identity back to a physical runner. Clearance columns are in
++// evaluation order. Relabel those columns as well as the event participants.
++export function fingerprint(r, swap = false) {
++  const order = Object.keys(r.people)
++  const ids = swap ? [B,A] : [A,B]
++  const canonical = ids.filter(id => r.people[id])
++  const key = id => [A,B][ids.indexOf(id)]
++  const poses = canonical.map(id => {
++    const p = r.people[id]
++    return [p.observations,p.decisions,p.exit,p.firstSeen,p.poses.map(f => ({ ...f,id:key(id) }))]
++  })
++  const hits = r.hits.map(h => ({ ...h, player:key(h.player) }))
++  const issues = r.issues.map(e => ({ ...e, marker:key(e.marker.split('/')[0])+e.marker.slice(e.marker.indexOf('/')) }))
++  const checks = r.checks.map(row => row.map(s => ({ ...s, gaps:canonical.flatMap(id => {
++    const i = 4*order.indexOf(id)
++    return s.gaps.slice(i,i+4)
++  }) })))
++  const stop = r.stop?.feet ? { ...r.stop, feet:r.stop.feet.map(f => {
++    const id = order.find(name => f.startsWith(name))
++    return key(id)+f.slice(id.length)
++  }).sort() } : r.stop
++  const rejected = r.rejected.map(h => ({ ...h, player:key(h.player) }))
++  return digest([poses,r.balls,hits,issues,checks,stop,...rejected])
++}
++
++export function sameRun(r, again, reversed, swapped) {
++  const original = fingerprint(r)
++  assert.equal(fingerprint(again),original,'repeat')
++  assert.equal(fingerprint(reversed),original,'roster order')
++  assert.equal(fingerprint(swapped,true),original,'player identities')
++  return original
++}
+diff --git a/research/phase1/encounter/deadline.mjs b/research/phase1/encounter/deadline.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..93ab37679d20e87192c48d11929180a39060257c
+--- /dev/null
++++ b/research/phase1/encounter/deadline.mjs
+@@ -0,0 +1,85 @@
++// Optional standalone falsification. Never imported by a registered run.
++// A one-process loader changes only B's outer stop comparison. It writes
++// no source, and passes no deadline, tick or scenario to the policy.
++import assert from 'node:assert/strict'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { registerHooks } from 'node:module'
++import { gunzipSync } from 'node:zlib'
++import { createHash } from 'node:crypto'
++
++const trial = new URL('../timing/trial.mjs',import.meta.url)
++const bytes = readFileSync(trial)
++const hash = s=>createHash('sha256').update(s).digest('hex')
++const memo = globalThis.encounterCounterfactual = new WeakMap()
++let changed = 0
++const hook = registerHooks({
++  load(url,context,next) {
++    const data = next(url,context)
++    if (url!==trial.href) return data
++    const token = 'tick < lastDecision'
++    const src = Buffer.from(data.source).toString()
++    assert.equal(src,bytes.toString())
++    assert.equal(src.split(token).length,2)
++    changed++
++    return { ...data,source:src.replace(token,
++      'tick < (globalThis.encounterCounterfactual.get(start) ?? lastDecision)') }
++  },
++})
++const { A,B } = await import('./design.mjs')
++const { response } = await import('./response.mjs')
++const { limbScreen } = await import('./limbs.mjs')
++const { duel } = await import('./duel.mjs')
++const { capture } = await import('./export.mjs')
++const { fingerprint } = await import('./checks.mjs')
++hook.deregister()
++assert.equal(changed,1)
++
++const [file,archive] = process.argv.slice(2)
++const frozen = gunzipSync(readFileSync(archive)).toString().trim().split('\n')
++  .filter(s=>s.includes('"name":"return-Right-')).map(s=>JSON.parse(s))
++const screen = limbScreen(), rows = []
++const spec = response('Right',12.5,1.1,.55)
++let ref
++for (const delay of [0,1]) {
++  const config = { ...spec.b,delay }
++  const name = 'return-Right-'+(delay?'lag':'active')
++  const path = frozen.find(c=>c.name===name)
++  assert.ok(path)
++  const base = duel(spec.start,[spec.a,config],screen)
++  for (const until of [12,13,14,15]) {
++    memo.set(config,until)
++    const r = duel(spec.start,[spec.a,config],screen)
++    const clip = JSON.parse(JSON.stringify(capture(name,r,screen)))
++    const m = clip.measure, p = r.people[B]
++    ref ??= r
++    assert.deepEqual(r.hits[0],ref.hits[0])
++    assert.deepEqual(r.people[A].poses,ref.people[A].poses)
++    assert.deepEqual(r.people[A].decisions,ref.people[A].decisions)
++    const n = Math.min(until,13)+1
++    assert.deepEqual(p.decisions.slice(0,n),base.people[B].decisions.slice(0,n))
++    assert.deepEqual(p.observations.slice(0,n),base.people[B].observations.slice(0,n))
++    if (until===13) {
++      assert.equal(fingerprint(r),fingerprint(base))
++      for (const key of ['frames','players','hits','checks','issues','stop','invalid','rejected'])
++        assert.deepEqual(clip[key],path[key])
++    }
++    const { tick,choice,reason } = p.exit
++    const samples = p.decisions.filter(v=>v.sighting).map(v=>({
++      delivered:v.time,captured:v.time-v.sighting.age,choice:v.choice,reason:v.reason,
++      ready:v.forecast?.ready,offset:v.forecast?.offset,
++    }))
++    const impact = m.events.find(e=>e.who==='B') ?? null
++    const row = { name,delay,until,registered:until===13,samples,tick,choice,reason,
++      first:m.events[0],seq:m.seq,impact,B:m.B,clean:m.clean,stop:m.stop,invalid:m.invalid,
++      fingerprint:fingerprint(r) }
++    rows.push(row)
++    console.log('delay',delay,'until',until,'last',tick,choice,reason,'launch',m.B.launch,m.seq,
++      impact?.time ?? '-',impact?.through ?? '-',impact?.sustained ?? '-',m.B.credit,m.B.minMm,
++      samples.at(-1)?.reason ?? 'unseen',m.clean)
++    memo.delete(config)
++  }
++}
++delete globalThis.encounterCounterfactual
++assert.equal(hash(readFileSync(trial)),hash(bytes))
++writeFileSync(file,JSON.stringify({ diagnosticOnly:true,trialSha256:hash(bytes),
++  source:spec,registeredLast:13,rows },null,2)+'\n')
+diff --git a/research/phase1/encounter/design.mjs b/research/phase1/encounter/design.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..bf50f50016c46ad9c6fc4721a56c15c239b2ea18
+--- /dev/null
++++ b/research/phase1/encounter/design.mjs
+@@ -0,0 +1,53 @@
++// Physical starts use local forward x and anatomical right y. Reflection
++// swaps the intended foot and shifts the original gait by a half cycle.
++import { reference, steps } from '../feet/feet.mjs'
++import { duel, lane } from './duel.mjs'
++
++export const A = 'home-8', B = 'away-8'
++export const other = side => side === 'Right' ? 'Left' : 'Right'
++export const sides = ['Right','Left']
++const { launch, ...base } = reference
++
++export function design(side, delivery = {}, opponent = {}) {
++  const sign = side === 'Right' ? 1 : -1
++  const start = { ...base, ...delivery, side }
++  const a = lane(A,start)
++  const { x = 0, y = .66, angle = 0, ...change } = opponent
++  const b = lane(B,{ ...base, side:other(side), ...change },{ x, y:y*sign, angle:angle*sign })
++  return { start, a, b }
++}
++
++export function compare({ start, a, b }, arms, screen) {
++  const variants = {
++    solo:[a], aloneB:[b], stride:[a,{ ...b, arm:'stride' }], active:[a,b],
++    fixed:[{ ...a, arm:'fixed' },b], fixedB:[a,{ ...b, arm:'fixed' }],
++    reversed:[b,a], swapped:[{ ...a,id:B },{ ...b,id:A }],
++    late:[a,{ ...b, delay:6 }], opposite:[a,{ ...b, phase:(b.phase+.5)%1 }],
++    blind:[a,{ ...b, hideFrom:0 }],
++  }
++  return Object.fromEntries(arms.map(name => [name,duel(start,variants[name],screen)]))
++}
++
++export function* parallel() {
++  for (let i = -3; i <= 3; i++) for (const side of sides)
++    yield { key:i/10, side, spec:design(side,{ lane:.33 },{ x:i/10 }) }
++}
++
++// Rotate about the warm runner's current position, never a future pose.
++export function turn(spec, angle) {
++  const { b } = spec
++  const x0 = initialX(b)
++  const change = spec.start.side === 'Right' ? angle : -angle
++  return { ...spec, b:{ ...b, angle:change, x:b.x+x0*(Math.cos(b.angle)-Math.cos(change)),
++    y:b.y+x0*(Math.sin(b.angle)-Math.sin(change)) } }
++}
++
++export function* headings() {
++  for (const x of [-.04,.04,.20]) for (const angle of [-.25,-.05,-.02,-.01,0,.005,.01,.015,.02,.05,.25,Math.PI])
++    for (const side of sides) yield { key:[x,angle], side,
++      spec:turn(design(side,{ lane:.33 },{ x, y:.68 }),angle) }
++}
++
++function initialX({ pace, phase, side }) {
++  return steps({ pace, phase, side },'stride').next().value.x
++}
+diff --git a/research/phase1/encounter/duel.mjs b/research/phase1/encounter/duel.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..55bf13e334c45a642d369aff405fd60a56b50ea3
+--- /dev/null
++++ b/research/phase1/encounter/duel.mjs
+@@ -0,0 +1,127 @@
++// Two copies of the same straight runner, with separate clocks and cameras.
++// Only the laboratory's shared 120 Hz ball and current poses cross lanes.
++import assert from 'node:assert/strict'
++import { firstBootCrossing } from '../../../src/body/controller.ts'
++import { advance } from '../../../src/physics/motion.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { contactStep, incoming, steps, substeps, turf } from '../feet/feet.mjs'
++import { observer } from '../timing/trial.mjs'
++import { clearance, conflict, epsilon, markers, stamp, tied } from './geometry.mjs'
++
++export function lane(id, { pace, phase, side, delay = 0, openAt = 0, hideFrom }, pose = {}, arm = 'chosen') {
++  return { id, pace, phase, side, delay, openAt, hideFrom, arm, x:0, y:0, angle:0, ...pose }
++}
++
++export function coordinates({ x, y, angle }) {
++  const c = Math.cos(angle), s = Math.sin(angle)
++  const world = p => ({ x:x+c*p.x-s*p.y, y:y+s*p.x+c*p.y, z:p.z })
++  const local = p => ({ x:c*(p.x-x)+s*(p.y-y), y:c*(p.y-y)-s*(p.x-x), z:p.z })
++  const anchors = new Map()
++  function plant(p) {
++    if (!p) return undefined
++    if (!anchors.has(p)) {
++      const v = world(p)
++      anchors.set(p, { x:v.x, y:v.y, heading:p.heading+angle })
++    }
++    return anchors.get(p)
++  }
++  function pose(f) {
++    const root = world({ x:f.x, y:0 })
++    return { id:f.id, x:root.x, y:root.y, facing:angle, vx:f.vx*c, vy:f.vx*s, speed:f.vx,
++      turnRate:0, acceleration:0, pending:false, phase:f.phase, cadence:f.cadence, idle:f.idle,
++      kick:f.kick, weights:f.weights, swing:f.swing, end:f.end,
++      boots:f.boots.map(b => ({ ankle:world(b.ankle), heel:world(b.heel), toe:world(b.toe),
++        clearance:b.clearance, yaw:b.yaw, plant:plant(b.plant) })) }
++  }
++  return { world, local, pose }
++}
++
++function runner(config) {
++  const { id, arm, pace, phase, side } = config
++  // Ignore a stray calibration launch or a disturbance field in a start.
++  const drive = steps({ pace, phase, side },arm === 'stride' ? 'stride' : 'quintic')
++  const space = coordinates(config)
++  const eye = observer(config,arm)
++  const frames = [], poses = []
++  function sample(go) {
++    const f = drive.next(go).value
++    const last = frames.at(-1)
++    if (last) Object.assign(poses.at(-1), { swing:last.swing, end:last.end })
++    if (!f) return
++    f.id = id
++    frames.push(f)
++    poses.push(space.pose(f))
++  }
++  sample(false)
++  return { config, id, eye, space, sample, frames, poses }
++}
++
++const copy = b => ({ position:{ ...b.position }, velocity:{ ...b.velocity }, spin:{ ...b.spin } })
++
++// Find the earliest candidate in a common frame. An unsupported tie is an
++// explicit end. No runner acts on a ball that has already been updated.
++export function interval(k, ball, paths, hits, screen) {
++  const free = copy(ball)
++  advance(free,turf)
++  const list = markers(paths)
++  let stop = conflict(paths)
++  const limit = paths.length === 2 && screen?.(paths)
++  if (limit && (!stop || limit.fraction < stop.fraction)) stop = limit
++  let first, path
++  for (const row of paths) {
++    const next = firstBootCrossing(ball.position,free.position,row.a.boots,row.b.boots)
++    if (next && (!first || next.fraction < first.fraction)) {
++      first = next
++      path = row
++    }
++  }
++  let end = free, hit, rejected
++  if (first && (!stop || first.fraction < stop.fraction - epsilon)) {
++    const tie = tied(ball.position,free.position,list,{ ...first, player:path.id })
++    if (tie) stop = { reason:'simultaneous contacts', fraction:first.fraction, feet:tie }
++    else {
++      const a = { id:path.id, ball, boots:path.a.boots }, b = { boots:path.b.boots }
++      const count = hits.length
++      hit = contactStep(k,a,b,first,hits)
++      end = b.ball
++      if (hits.length === count) rejected = hit
++    }
++  }
++  const scan = clearance(k,list,ball.position,end.position,hit,stop?.fraction)
++  return { ball:end, rejected, ...scan, stop:stop && { ...stop, ...stamp(k,stop.fraction) } }
++}
++
++export function duel(start, lanes, screen) {
++  assert.ok(lanes.length > 0 && lanes.length <= 2)
++  assert.equal(new Set(lanes.map(r => r.id)).size,lanes.length)
++  const actors = lanes.map(runner)
++  const hits = [], rejected = [], balls = [incoming(start)], checks = [], issues = []
++  let stop = null
++  for (let k = 0; k <= 2/DT; k++) {
++    if (k) {
++      const paths = actors.map(r => ({ id:r.id, side:r.config.side, a:r.poses[k-1], b:r.poses[k] }))
++      const result = interval(k-1,balls[k-1],paths,hits,screen)
++      balls.push(result.ball)
++      if (result.rejected) rejected.push(result.rejected)
++      checks.push(result.spans)
++      issues.push(...result.issues)
++      stop = result.stop
++    }
++    for (const r of actors) r.frames[k].ball = balls[k]
++    // A stop retains the bracketing endpoint only for interpolation. No
++    // instruction, support result or physical claim can depend on its tail.
++    if (stop || k === 2/DT) break
++    const actions = actors.map(r => {
++      if (k % substeps) return false
++      const position = r.space.local(balls[k].position)
++      const others = actors.filter(o => o !== r).map(o => ({
++        ...r.space.local(o.poses[k]), id:o.id, facing:o.config.angle-r.config.angle,
++      }))
++      return r.eye.observe(k/substeps,{ ...r.frames[k], ball:{ position } },others)
++    })
++    actors.forEach((r,i) => r.sample(actions[i]))
++  }
++  const people = Object.fromEntries(actors.map(({ id, config, frames, poses, eye }) =>
++    [id,{ config, frames, poses, ...eye.record() }]))
++  return { start, people, hits, rejected, balls, checks, issues, invalid:issues[0] ?? null, stop }
++}
+diff --git a/research/phase1/encounter/early.mjs b/research/phase1/encounter/early.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1ac523d024057388f3e6b727aacc8d0bf558aa23
+--- /dev/null
++++ b/research/phase1/encounter/early.mjs
+@@ -0,0 +1,32 @@
++// Development only. Survey starts for an early, naturally achieved change.
++// Do not feed this output into the opponent or the ball step.
++import { writeFileSync } from 'node:fs'
++import { gzipSync } from 'node:zlib'
++import { design, A } from './design.mjs'
++import { duel } from './duel.mjs'
++import { brief } from './probe.mjs'
++
++const data = []
++for (const distance of [.2,.45,.8,1.2,1.6,2,2.4,2.75,3,3.2,3.4]) {
++  for (let j = 0; j < 10; j++) for (let i = 2; i <= 10; i++) {
++    const spec = design('Right',{ distance, phase:.05+.1*j, lane:.03*i })
++    const r = duel(spec.start,[spec.a])
++    const h = r.hits[0]
++    const drive = !!(h && h.side === spec.a.side && r.people[A].frames[h.k].weights.Kick)
++    data.push({ start:spec.start, drive, ...brief(r) })
++  }
++}
++const pool = data.filter(r => !r.invalid && r.seq === 'A' && r.history[0].t < .60)
++const clean = pool.filter(r => r.history[0].out.x > 1 && Math.abs(r.history[0].out.y) < 3)
++console.log('starts',data.length,'invalid',data.filter(r=>r.invalid).length,'single early',pool.length,'low lateral',clean.length)
++for (const drive of [true,false]) {
++  const subset = clean.filter(r => drive === r.drive)
++  console.log('drive',drive,'eligible',subset.length)
++  subset.sort((a,b)=>Math.abs(a.history[0].out.z)-Math.abs(b.history[0].out.z))
++  for (const r of subset.slice(0,12)) {
++    const h = r.history[0]
++    console.log(r.start.distance,r.start.phase.toFixed(2),r.start.lane.toFixed(2),r.A.reason,r.A.at,
++      h.boot,h.t.toFixed(4),Object.values(h.out).map(v=>v.toFixed(3)).join(' '))
++  }
++}
++writeFileSync(process.argv[2],gzipSync(JSON.stringify(data)+'\n'))
+diff --git a/research/phase1/encounter/encounter.test.mjs b/research/phase1/encounter/encounter.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6c07bce6158022723013e075e20357cf4ecc5b15
+--- /dev/null
++++ b/research/phase1/encounter/encounter.test.mjs
+@@ -0,0 +1,234 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { run } from '../timing/trial.mjs'
++import { starts } from '../timing/starts.mjs'
++import { duel, lane } from './duel.mjs'
++import { chord, conflict } from './geometry.mjs'
++
++const find = (group, key) => [...starts(group)].find(r => r.key === key).start
++const origin = (x, y = 0, z = 0) => ({ x, y, z })
++
++test('one runner and a distant moving opponent preserve every frozen sample', () => {
++  for (const key of ['reference', 'wide', 9867866, 9867857]) for (const side of ['Right', 'Left']) {
++    const start = { ...find(typeof key === 'string' ? 'controls' : 'broad', key), side }
++    const expected = run(start, 'chosen')
++    const a = lane('home-8', start)
++    const far = lane('away-8', start, { x: 0, y: 30, angle: Math.PI })
++    for (const lanes of [[a], [a, far], [far, a]]) {
++      const r = duel(start, lanes)
++      assert.deepEqual(r.people['home-8'].frames, expected.trial.frames)
++      for (const field of ['observations', 'decisions', 'exit', 'firstSeen'])
++        assert.deepEqual(r.people['home-8'][field], expected[field])
++      assert.deepEqual(r.hits, expected.trial.hits)
++      if (key === 9867857) {
++        assert.ok(r.invalid && r.invalid.time < .75)
++        assert.ok(r.hits.some(h => h.gap < -.002 && h.time >= r.invalid.time))
++      } else assert.equal(r.invalid, null)
++    }
++  }
++})
++
++test('a continuous interval can penetrate and leave between clear endpoints', () => {
++  const s = chord(origin(-.2), origin(.2), origin(0), origin(0), .165)
++  assert.ok(Math.abs(s.min + .165) < 1e-12)
++  assert.ok(Math.abs(s.enter - .0875) < 1e-12)
++  assert.equal(s.at, .5)
++  assert.equal(chord(origin(.16), origin(.3), origin(0), origin(0), .165).enter, null)
++})
++
++test('crossing roots are censored even if endpoint order reverses', () => {
++  const path = (x, y) => ({ a: { x, y, boots: [] }, b: { x: -x, y, boots: [] } })
++  const rows = [path(-1, 0), path(1, 0)]
++  assert.ok(Math.abs(conflict(rows).fraction - .34) < 1e-12)
++  assert.equal(conflict([rows[0], path(1, .65)]), null)
++})
++
++import { clearance } from './geometry.mjs'
++import { interval } from './duel.mjs'
++import { A, B, compare, design, turn } from './design.mjs'
++
++test('an already occupied opposing foot invalidates the response even below 2 mm', () => {
++  const p = origin(0), a = origin(-.165,0,.11), b = origin(.1649,0,.11)
++  const list = [{ player:A, side:'Right', part:'toe', start:a, end:a },
++    { player:B, side:'Left', part:'toe', start:b, end:b }]
++  const hit = { ...list[0], fraction:0, gap:0, closing:1, incident:{ position:p }, outgoing:{ position:p } }
++  const audit = clearance(0,list,p,origin(.01),hit)
++  assert.ok(audit.issues.some(r => r.reason === 'occupied second surface' && r.time === 0 && r.marker.startsWith(B)))
++})
++
++test('ties between players and between landmarks stop before applying an impulse', () => {
++  const both = design('Right',{ lane:.33 })
++  for (const r of Object.values(compare(both,['active','reversed','swapped']))) {
++    assert.equal(r.stop?.reason,'simultaneous contacts')
++    assert.equal(r.hits.length,0)
++    assert.equal(r.stop.feet.length,2)
++  }
++  const f = { x:0, y:0, boots:[{ toe:origin(0,0,.11), heel:origin(5) },{ toe:origin(0,0,.11), heel:origin(-5) }] }
++  const ball = { position:origin(.17), velocity:origin(-2), spin:origin(0) }
++  const hits = []
++  const r = interval(0,ball,[{ id:A, a:f, b:f }],hits)
++  assert.equal(r.stop?.reason,'simultaneous contacts')
++  assert.equal(hits.length,0)
++})
++
++test('a late deflection changes the second contact with exactly the same first launch', () => {
++  const start = design('Right',{ lane:.33 },{ x:.04, y:.68 })
++  const { active, stride, solo } = compare(turn(start,.015),['active','stride','solo'])
++  for (const control of [solo,stride]) {
++    assert.deepEqual(active.hits[0],control.hits[0])
++    assert.deepEqual(active.people[A].poses,control.people[A].poses)
++    assert.equal(control.hits.length,1)
++    assert.notDeepEqual(active.balls.at(-1),control.balls.at(-1))
++  }
++  assert.deepEqual(active.hits.map(h => h.player),[A,B])
++  assert.equal(active.invalid,null)
++  const { active:missed } = compare(turn(start,.01),['active'])
++  assert.equal(missed.invalid.reason,'missed residual entry')
++  assert.ok(missed.invalid.time > missed.hits[0].time && missed.invalid.time < missed.hits[1].time)
++  assert.equal(missed.hits[1].fraction,0)
++  assert.ok(missed.hits[1].gap < -.01)
++})
++
++test('opposing feet can conflict before roots cross', () => {
++  const row = (id, x, y) => {
++    const pose = dx => ({ x, y:0, boots:[{ toe:origin(dx,y), heel:origin(dx,y+.2) }] })
++    return { id,a:pose(x/2), b:pose(-x/2) }
++  }
++  const result = conflict([row(A,-.5,0),row(B,.5,.1)])
++  assert.equal(result.reason,'opposing boot conflict')
++  assert.ok(Math.abs(result.fraction-.39)<1e-7)
++})
++
++import { starts as samples } from './starts.mjs'
++import { conditions } from './study.mjs'
++import { verify } from './checks.mjs'
++
++test('a separating sweep splits ball integration but cannot become a touch', () => {
++  const { spec } = [...samples('dev')].find(s => s.key === 9868002 && s.side === 'Right')
++  const r = duel(spec.start,conditions(spec).fixed)
++  verify(r)
++  assert.ok(!r.hits.some(h => h.k === 115))
++  assert.ok(r.rejected.some(h => h.k === 115 && h.closing <= 0))
++  assert.equal(r.invalid.k,98)
++})
++
++import { limbScreen } from './limbs.mjs'
++import { causal } from './causal.mjs'
++import { matchOpen, openView } from './full-view.mjs'
++import { response } from './response.mjs'
++import { certify } from './study.mjs'
++import { fingerprint } from './checks.mjs'
++
++test('the real arm screen stops a nominal rapid exchange before the mesh witness', () => {
++  const spec = turn(design('Right',{ lane:.33 },{ x:.04,y:.68 }),.015)
++  const r = duel(spec.start,[spec.a,spec.b],limbScreen())
++  assert.equal(r.stop.reason,'limb envelope')
++  assert.ok(r.stop.time < 73/120)
++  assert.equal(r.hits.length,0)
++  assert.ok(r.people[A].observations.at(-1).time < r.stop.time)
++})
++
++test('a stagger yields a real intervention while the identical stride redirects a later ball', () => {
++  const {spec} = [...samples('pilot')].find(s => s.key === 9868102 && s.side === 'Right')
++  const screen = limbScreen()
++  const { active, stride, solo, aloneB, opposite, away } =
++    comparePilot(spec,['active','stride','solo','aloneB','opposite','away'],screen)
++  for (const trial of [active,stride,solo,aloneB,opposite,away]) assert.ok(certify(trial,screen).clean)
++  assert.deepEqual(active.people[A].poses,stride.people[A].poses)
++  assert.deepEqual(active.people[A].decisions,stride.people[A].decisions)
++  assert.deepEqual(active.hits,aloneB.hits)
++  assert.equal(active.hits[0].player,B)
++  assert.deepEqual(stride.hits.map(h=>h.player),[A,B])
++  assert.deepEqual(stride.hits[0],solo.hits[0])
++  assert.deepEqual(away.hits,solo.hits)
++  const gap = certify(opposite,screen).B.minMm
++  assert.ok(gap > 20 && gap < 30)
++  assert.ok(certify(active,screen).A.miss)
++})
++
++function comparePilot(spec, arms, screen) {
++  const lanes = conditions(spec)
++  return Object.fromEntries(arms.map(name=>[name,duel(spec.start,lanes[name],screen)]))
++}
++
++test('a pass through a thigh envelope cannot be called a clearance', () => {
++  const {spec} = [...samples('pilot')].find(s => s.key === 9868101 && s.side === 'Right')
++  const screen = limbScreen()
++  const r = duel(spec.start,[spec.a,spec.b],screen)
++  assert.ok(certify(r).clears)
++  const m = certify(r,screen)
++  assert.equal(m.risk.marker,'away-8/Left thigh')
++  assert.ok(!m.clean && !m.clears && !m.A.credit)
++})
++
++test('two eligible post-deflection captures start a new swing. One delayed capture cannot', () => {
++  const screen = limbScreen()
++  for (const side of ['Right','Left']) {
++    const record = causal(response(side,12.5,1.1,.55),(_,r)=>certify(r,screen),screen)
++    assert.ok(record.long && record.responds)
++    assert.equal(record.active.B.postBeforeChoice,2)
++    assert.equal(record.active.B.tick,13)
++    assert.equal(record.aloneB.B.reason,'not approaching')
++    assert.equal(record.clear.B.reason,'not approaching')
++    assert.equal(record.lag.B.postBeforeChoice,1)
++    assert.equal(record.lag.B.reason,'window closed')
++    assert.equal(record.lag.seq,'A')
++    assert.equal(record.active.seq,'AB')
++  }
++})
++
++test('an earlier incidental deflection can change the unmasked second decision', () => {
++  const screen = limbScreen()
++  for (const side of ['Right','Left']) {
++    const row = matchOpen(openView(side,3.4,1.9,.15,true),(_,r)=>certify(r,screen),screen)
++    assert.ok(row.long && row.early && row.causal)
++    assert.equal(row.active.events[0].sustained,null)
++    assert.equal(typeof row.active.events[0].through,'boolean')
++    assert.equal(row.active.events[0].active,false)
++    assert.equal(row.active.B.firstDelivery,0)
++    assert.ok(row.active.B.postBeforeChoice>=2)
++    assert.ok(row.active.events[0].time<.05)
++  }
++})
++
++test('a half-turn swaps pitch ends. Hidden test fields cannot push the ball or start a swing', () => {
++  const screen = limbScreen()
++  const {start,a,b} = response('Right',12.5,1.1,.55)
++  const r = duel(start,[a,b],screen)
++  const fake = duel({ ...start, changeAt:3, launch:0, winner:B },[{ ...a,launch:8 },b],screen)
++  assert.equal(fingerprint(r),fingerprint(fake))
++  const reverse = v => ({ ...v,x:-v.x,y:-v.y,angle:v.angle+Math.PI })
++  const opposite = duel({ ...start,distance:-start.distance,lane:-start.lane,angle:start.angle+Math.PI },
++    [reverse(a),reverse(b)],screen)
++  assert.deepEqual(opposite.hits.map(h=>h.player),r.hits.map(h=>h.player))
++  for (const id of [A,B]) assert.equal(opposite.people[id].exit.tick,r.people[id].exit.tick)
++  for (const [k,v] of r.balls.entries()) {
++    const u = opposite.balls[k]
++    for (const p of ['position','velocity','spin'])
++      assert.ok(Math.hypot(v[p].x+u[p].x,v[p].y+u[p].y,v[p].z-u[p].z)<1e-8)
++  }
++})
++import { location, lateArms } from './late.mjs'
++
++test('the refined cutoff retains the actual same-step missed opponent even below 2 mm', () => {
++  const screen = limbScreen(), spec = location('Left',0,-5), lanes = lateArms(spec)
++  const r = duel(spec.start,lanes.stride,screen)
++  const original = structuredClone(r.invalid)
++  assert.equal(original.reason,'missed residual entry')
++  assert.equal(original.marker,B+'/Right/toe')
++  const m = certify(r,screen)
++  assert.deepEqual(r.invalid,original)
++  assert.deepEqual(m.chordFault,original)
++  assert.equal(m.invalid.cause,original.reason)
++  assert.ok(!m.clean && !m.clears && !m.A.credit && !m.B.credit)
++  assert.equal(m.invalid.k,r.hits[0].k)
++  assert.ok(m.invalid.time > r.hits[0].time && m.invalid.time < r.hits[1].time)
++  assert.equal(r.hits[1].fraction,0)
++  assert.ok(r.hits[1].gap<0 && r.hits[1].gap>-.002)
++  const solo = duel(spec.start,lanes.solo,screen)
++  const alone = duel(spec.start,lanes.aloneStride,screen)
++  assert.deepEqual(r.hits[0],solo.hits[0])
++  assert.deepEqual(r.people[B].poses,alone.people[B].poses)
++  assert.equal(alone.hits.length,0)
++  verify(r)
++})
+diff --git a/research/phase1/encounter/export.mjs b/research/phase1/encounter/export.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8730592652a88b86bdbc532b194197bbad80293d
+--- /dev/null
++++ b/research/phase1/encounter/export.mjs
+@@ -0,0 +1,124 @@
++// Export measured observations. Reading a clip never runs a controller.
++import assert from 'node:assert/strict'
++import { mkdirSync, writeFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { gzipSync } from 'node:zlib'
++import { RADIUS } from '../../../src/physics/types.ts'
++import { motion } from '../feet/feet.mjs'
++import { starts as historical } from '../timing/starts.mjs'
++import { A, B, compare, design, other, turn } from './design.mjs'
++import { duel, lane } from './duel.mjs'
++import { response } from './response.mjs'
++import { arms } from './causal.mjs'
++import { openView } from './full-view.mjs'
++import { blocks, starts } from './starts.mjs'
++import { certify, conditions } from './study.mjs'
++import { limbScreen } from './limbs.mjs'
++import { verify } from './checks.mjs'
++import { checkArchive, references } from './references.mjs'
++import { seek } from './seek.mjs'
++import { location, lateArms } from './late.mjs'
++
++export function scenario(key,side,arm,screen) {
++  assert.ok(['Right','Left'].includes(side))
++  if (String(key).startsWith('offset_')) {
++    const [,i,j] = String(key).split('_').map(Number)
++    const spec = location(side,i,j)
++    return duel(spec.start,lateArms(spec)[arm],screen)
++  }
++  if (key==='return') return arms(response(side,12.5,1.1,.55),screen)[arm]
++  if (key==='lateMiss') return arms(response(side,13.5,1.9,.65,false),screen)[arm]
++  if (key==='open') return compare(openView(side,3.4,1.9,.15,true),[arm],screen)[arm]
++  if (key==='sleeve') return compare(turn(design(side,{ lane:.33 },{ x:.04,y:.68 }),.015),[arm],screen)[arm]
++  if (+key===9867857) {
++    const start = { ...[...historical('broad')].find(v=>v.key===+key).start,side }
++    const a = lane(A,start), b = lane(B,{ ...start,side:other(side) },{ y:side==='Right'?30:-30 })
++    return duel(start,[a,b],screen)
++  }
++  const group = Object.keys(blocks).find(g=>+key>=blocks[g][0] && +key<blocks[g][0]+blocks[g][1])
++  const { spec } = [...starts(group)].find(r=>r.key===+key && r.side===side)
++  if (group==='open') return compare(spec,[arm],screen)[arm]
++  if (group==='return') return arms(spec,screen)[arm]
++  return duel(spec.start,conditions(spec)[arm],screen)
++}
++
++export function capture(name,r,screen) {
++  verify(r)
++  const measure = certify(r,screen)
++  const { invalid,stop } = measure, duration = stop?.time ?? 2
++  const credibleUntil = Math.min(invalid?.time ?? 2,duration)
++  const players = [], poses = []
++  for (const { config,poses:path,observations,decisions,firstSeen,exit } of Object.values(r.people)) {
++    const ids = new Map(), anchors = []
++    const convert = p => {
++      if (!p) return null
++      if (!ids.has(p)) ids.set(p,anchors.push(p)-1)
++      return ids.get(p)
++    }
++    players.push({ config,anchors,observations,decisions,firstSeen,exit })
++    poses.push(path.map(f=>({ ...f,boots:f.boots.map(b=>({ ...b,plant:convert(b.plant) })) })))
++  }
++  return {
++    schema:'encounter/1',name,hz:120,sightHz:20,radius:RADIUS,idle:motion.Right.tracks.Idle.duration,
++    start:r.start,players,duration,credibleUntil,stop,invalid,measure,
++    frames:r.balls.map((ball,k)=>({ k,ball,poses:poses.map(p=>p[k]) })),
++    hits:r.hits,rejected:r.rejected,issues:r.issues,checks:r.checks,
++  }
++}
++
++const samples = [
++  ['9868102','Right','solo aloneB stride active opposite late away inward outward'],
++  ['9868102','Left','active stride'],['9868101','Right','active'],
++  ['offset_0_0','Right','aloneStride'],['offset_-3_-5','Left','stride aloneStride'],
++  ['offset_0_-5','Left','stride aloneStride'],['offset_-1_-5','Right','stride'],
++  ['offset_-4_-6','Left','stride aloneStride'],
++  ['return','Right','active aloneB lag clear stride'],['return','Left','active'],
++  ['lateMiss','Right','active'],['open','Right','active aloneB stride'],
++  ['sleeve','Right','active'],['9867857','Right','active'],['9867857','Left','active'],
++]
++
++function save(out,specs) {
++  const screen = limbScreen(), table = [], refs = {}, records = []
++  mkdirSync(out,{ recursive:true })
++  const write = (file,text) => writeFileSync(join(out,file),text)
++  for (const [key,side,arms] of specs) for (const arm of arms.split(' ')) {
++    const name = [key,side,arm].join('-')
++    const r = scenario(key,side,arm,screen)
++    const bytes = JSON.stringify(capture(name,r,screen))
++    const clip = JSON.parse(bytes)
++    checkArchive(clip)
++    records.push(bytes)
++    const { hits,measure:m,duration,credibleUntil } = clip
++    const times = new Set([0,credibleUntil,duration,...hits.map(h=>h.time)])
++    for (const p of clip.players) if (p.exit) times.add(p.exit.time)
++    for (const e of m.events) if (e.replant!=null) times.add(e.replant)
++    for (const p of [m.A,m.B]) if (p && p.step!=null) times.add(Math.min(duration,(p.step+p.fraction)/120))
++    refs[name] = references(clip,[...times].sort((a,b)=>a-b))
++    const skin = hits.map(h=>{
++      const p = refs[name].find(v=>v.t===h.time).players.find(p=>p.id===h.player)
++      const b = p.boots.find(b=>b.side===h.side)
++      return { skinMm:b.skinMm,...b[h.part] }
++    })
++    table.push({ name,frames:clip.frames.length,duration,credibleUntil,invalid:m.invalid,stop:m.stop,
++      A:m.A,B:m.B,seq:m.seq,clean:m.clean,events:m.events,skin })
++    console.log(name,m.seq || '-',m.clean?'complete':(m.invalid??m.stop).reason,credibleUntil,
++      m.B?.status,m.B?.minMm?.toFixed(3),skin.map(s=>s.skinMm.toFixed(2)).join(','))
++    if (name==='9868102-Right-stride') {
++      const h = hits[1], k = h.k
++      const ref = refs[name].find(p=>p.t===h.time)
++      const { sight,requests } = seek(clip,h.time)
++      const sample = { schema:'encounter-sample/1',name,hz:120,radius:RADIUS,
++        players:clip.players.map(({ config,anchors })=>({ config,anchors })),
++        frames:clip.frames.slice(k,k+2),sight,requests,hit:h,check:clip.checks[k],ref }
++      write('tiny.json',JSON.stringify(sample)+'\n')
++    }
++  }
++  write('clips.jsonl.gz',gzipSync(records.join('\n')+'\n'))
++  write('reference.json',JSON.stringify(refs)+'\n')
++  write('clips.json',JSON.stringify(table,null,2)+'\n')
++}
++
++if (import.meta.main) {
++  const [out,key,side,arm] = process.argv.slice(2)
++  save(out,key ? [[key,side,arm]] : samples)
++}
+diff --git a/research/phase1/encounter/full-view.mjs b/research/phase1/encounter/full-view.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..25584d82e47b6119c08997e8d0b247610d5f4294
+--- /dev/null
++++ b/research/phase1/encounter/full-view.mjs
+@@ -0,0 +1,55 @@
++import assert from 'node:assert/strict'
++import { writeFileSync } from 'node:fs'
++import { gzipSync } from 'node:zlib'
++import { A, B, sides, other, design, compare } from './design.mjs'
++import { duel } from './duel.mjs'
++import { brief } from './probe.mjs'
++import { describe } from './metrics.mjs'
++import { verify } from './checks.mjs'
++
++export function openView(side, x, y, phase, inside, delivery = {}) {
++  return design(side,{ distance:-.1,phase:.05+.1*3,lane:.2, ...delivery },
++    { x,y,angle:Math.PI,phase,side:inside ? other(side) : side })
++}
++
++export function matchOpen(spec, audit, screen) {
++  const v = compare(spec,['active','aloneB','stride','blind','solo'],screen)
++  const row = { spec }
++  for (const [key,r] of Object.entries(v)) {
++    verify(r)
++    row[key] = audit ? audit(key,r) : describe(r)
++  }
++  const { active:r, solo, stride } = v
++  assert.deepEqual(r.hits[0],solo.hits[0])
++  assert.deepEqual(r.hits[0],stride.hits[0])
++  const b = r.people[B]
++  row.early = b.firstSeen?.time < r.hits[0]?.time
++  row.causal = !!(row.early && row.active.B.laterAction && !row.aloneB.B.go && !row.blind.B.go &&
++    row.stride.clean && row.aloneB.clean && row.active.events[1].time !== row.stride.events[1]?.time)
++  row.credit = row.causal && row.active.B.credit
++  row.long = row.causal && row.active.B.long
++  return row
++}
++if (import.meta.main) {
++  const screen = [], matched = []
++  for (let i = 0; i <= 10; i++) for (let j = 0; j <= 20; j++) for (const phase of [.1,.15,.2])
++    for (const inside of [true,false]) {
++      const make = side => openView(side,3.4+.2*i,1.4+.1*j,phase,inside)
++      const { start,a,b } = make('Right')
++      const r = duel(start,[a,b])
++      const info = brief(r)
++      screen.push({ i,j,phase,inside, ...info })
++      if (info.B.launch) for (const side of sides) matched.push(matchOpen(make(side)))
++    }
++  const count = f => matched.filter(f).length
++  const pairs = k => count((row,i)=>i%2===0 && row[k] && matched[i+1][k])
++  console.log('screen',screen.length,'go',screen.filter(r=>r.B.launch).length,
++    'invalid',screen.filter(r=>r.invalid).length,'stop',screen.filter(r=>r.stop).length)
++  console.log('matched',matched.length,'early',count(r=>r.early),'fresh go',count(r=>r.active.B.freshGo),
++    'miss',count(r=>r.active.B.miss),'fault',count(r=>!r.active.clean),
++    'causal',count(r=>r.causal),'credit',count(r=>r.credit),'long',count(r=>r.long),
++    'both',pairs('causal'),pairs('credit'),pairs('long'))
++  const good = matched.find(r=>r.long) ?? matched.find(r=>r.credit) ?? matched.find(r=>r.causal)
++  if (good) console.log('example',JSON.stringify([good.spec,good.active,good.aloneB.B.reason,good.stride.seq]))
++  writeFileSync(process.argv[2],gzipSync(JSON.stringify({ screen,matched })+'\n'))
++}
+diff --git a/research/phase1/encounter/geometry.mjs b/research/phase1/encounter/geometry.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e7524e538d471805d55a47bde11c5a5608562aee
+--- /dev/null
++++ b/research/phase1/encounter/geometry.mjs
+@@ -0,0 +1,149 @@
++// Read-only continuous screens. Distances are metres. Nothing here moves
++// the ball or a player. A path is a pair of simultaneous endpoint poses.
++import { bodyRadius } from '../../../src/small-match/model.ts'
++import { DT, RADIUS } from '../../../src/physics/types.ts'
++
++export const bootRadius = .055
++const reach = RADIUS + bootRadius
++export const epsilon = 1e-9
++const clamp = n => Math.max(0, Math.min(1, n))
++export const lerp = (p, q, t) => ({
++  x: p.x + t * (q.x - p.x), y: p.y + t * (q.y - p.y), z: p.z + t * (q.z - p.z),
++})
++const centre = p => ({ x: p.x, y: p.y, z: p.z + RADIUS })
++const sub = (p, q) => ({ x: p.x - q.x, y: p.y - q.y, z: p.z - q.z })
++const dot = (a, b) => a.x*b.x + a.y*b.y + a.z*b.z
++const norm = v => Math.sqrt(dot(v,v))
++
++// Minimum and first inward crossing of the relative chord, including when
++// neither endpoint overlaps. Existing penetration can be separating.
++export function chord(p, q, a, b, r) {
++  const x = p.x-a.x, y = p.y-a.y, z = (p.z ?? 0)-(a.z ?? 0)
++  const dx = q.x-b.x-x, dy = q.y-b.y-y, dz = (q.z ?? 0)-(b.z ?? 0)-z
++  const d2 = x*x+y*y+z*z, v2 = dx*dx+dy*dy+dz*dz, proj = x*dx+y*dy+z*dz
++  const at = v2 ? clamp(-proj/v2) : 0
++  const min = Math.sqrt(Math.max(0,d2 + at*(2*proj + at*v2))) - r
++  const start = Math.sqrt(d2) - r
++  let enter = null
++  if (proj < 0 && min <= 0) {
++    const c = d2 - r*r
++    enter = c <= 0 ? 0 : clamp(c / (-proj + Math.sqrt(Math.max(0,proj*proj-v2*c))))
++  }
++  return { min, at, start, enter }
++}
++
++// The game has a root disk. Also stop for intersecting boots. A straight
++// capsule between heel and toe is a conservative inter-player screen only.
++// The ball still meets exactly the original two landmark spheres per foot.
++function distance(p, q, r, s) {
++  const u = sub(q,p), v = sub(s,r), w = sub(p,r)
++  const a = dot(u,u), b = dot(u,v), c = dot(v,v), d = dot(u,w), e = dot(v,w)
++  const det = a*c-b*b
++  let x = det > 1e-18 ? clamp((b*e-c*d)/det) : 0
++  const y = c ? clamp((b*x+e)/c) : 0
++  x = a ? clamp((b*y-d)/a) : 0
++  return norm(sub(lerp(p,q,x), lerp(r,s,y)))
++}
++
++export function capsuleEntry(a, b, c, d, thickness) {
++  const gap = t => distance(lerp(a.heel,b.heel,t), lerp(a.toe,b.toe,t),
++    lerp(c.heel,d.heel,t), lerp(c.toe,d.toe,t)) - thickness
++  // Every pair of material points is affine in time. The largest relative
++  // displacement of the four endpoint pairs bounds every point pair.
++  let bound = 0
++  for (const i of ['toe','heel']) for (const j of ['toe','heel'])
++    bound = Math.max(bound, norm(sub(sub(b[i],a[i]),sub(d[j],c[j]))))
++  function search(lo, hi, depth) {
++    const m = (lo+hi)/2, v = gap(m)
++    if (v > bound*(hi-lo)/2) return null
++    if (depth === 0 || bound === 0) return lo
++    return search(lo,m,depth-1) ?? search(m,hi,depth-1)
++  }
++  return search(0,1,25)
++}
++
++export function conflict(paths) {
++  if (paths.length < 2) return null
++  const [a,b] = paths
++  const roots = chord(a.a,a.b,b.a,b.b,2*bodyRadius)
++  const entry = roots.start < 0 ? 0 : roots.enter
++  let stop = entry === null ? null : { reason:'root conflict', fraction:entry }
++  if (roots.min > 1.6) return stop
++  for (const [i,left] of a.a.boots.entries()) for (const [j,right] of b.a.boots.entries()) {
++    const t = capsuleEntry(left, a.b.boots[i], right, b.b.boots[j],2*bootRadius)
++    if (t !== null && (!stop || t < stop.fraction)) {
++      const feet = [a.id+':'+sides[i], b.id+':'+sides[j]].sort()
++      stop = { reason:'opposing boot conflict', fraction:t, feet }
++    }
++  }
++  return stop
++}
++
++const sides = ['Left','Right']
++export function markers(paths) {
++  const list = []
++  for (const { id, a, b } of paths) for (const [i,boot] of a.boots.entries()) {
++    for (const part of ['toe','heel']) list.push({
++      player:id, side:sides[i], part, start:boot[part], end:b.boots[i][part],
++    })
++  }
++  return list
++}
++const same = (a,b) => a && a.player === b.player && a.side === b.side && a.part === b.part
++export const label = m => [m.player,m.side,m.part].join('/')
++export const stamp = (k, fraction) => ({ k, fraction, time:(k+fraction)*DT })
++
++// The shared sweep returns just one marker even within a player. Test for
++// coincident entries independently and never let loop order choose the hit.
++export function tied(p, q, list, hit) {
++  const a = centre(p), b = centre(q)
++  const simultaneous = list.filter(m => {
++    if (same(hit,m)) return true
++    const s = chord(a,b,m.start,m.end,reach)
++    return s.enter !== null && Math.abs(s.enter - hit.fraction) <= epsilon
++  })
++  return simultaneous.length > 1 ? simultaneous.map(label).sort() : null
++}
++
++// Each piece has one independent ball chord. At an impact the two chords
++// meet at the incident centre, not at a chord between regular samples.
++// Keep the first unsupported event as well as all subsequent raw warnings.
++export function clearance(k, list, before, after, hit, until = 1) {
++  const issues = [], spans = []
++  const fault = (reason, fraction, m, gap) => {
++    issues.push({ ...stamp(k,fraction), reason, marker:label(m), gapMm:gap*1000 })
++  }
++  function scan(from, to, p, q, phase) {
++    const a = centre(p), b = centre(q), gaps = []
++    for (const m of list) {
++      const start = lerp(m.start,m.end,from), end = lerp(m.start,m.end,to)
++      const g = chord(a,b,start,end,reach)
++      const at = t => from+(to-from)*t
++      gaps.push([g.min, at(g.at)])
++      if (g.min < -.002) {
++        const bad = chord(a,b,start,end,reach-.002)
++        fault('overlap beyond 2 mm',at(bad.enter ?? 0),m,Math.min(-.002,g.start))
++      }
++      if (phase === 'post' && !same(hit,m) && g.start <= epsilon)
++        fault('occupied second surface',from,m,g.start)
++      // Do not flag the intended inward arrival on the incident chord.
++      // An inward arrival on the residual is unsupported even when shallow.
++      if (!(phase === 'pre' && same(hit,m)) && g.enter !== null && g.min < -epsilon)
++        fault(phase === 'post' ? 'missed residual entry' : 'unresolved entry',
++          at(g.enter),m,Math.min(0,g.start))
++      if (phase === 'pre' && !same(hit,m) && g.min < -epsilon && g.start < -epsilon)
++        fault('occupied incident surface',from,m,g.start)
++    }
++    spans.push({ from, to, gaps })
++  }
++  if (hit) {
++    scan(0,hit.fraction,before,hit.incident.position,'pre')
++    if (hit.closing <= 0) fault('nonclosing sweep',hit.fraction,hit,hit.gap)
++    else if (Math.abs(hit.gap) > .002) fault('bad impulse',hit.fraction,hit,hit.gap)
++    const remain = 1-hit.fraction
++    const end = until < 1 && remain ? lerp(hit.outgoing.position,after,(until-hit.fraction)/remain) : after
++    scan(hit.fraction,until,hit.outgoing.position,end,'post')
++  } else scan(0,until,before,until < 1 ? lerp(before,after,until) : after,'free')
++  issues.sort((a,b) => a.fraction-b.fraction || a.marker.localeCompare(b.marker) || a.reason.localeCompare(b.reason))
++  return { spans, issues }
++}
+diff --git a/research/phase1/encounter/lanes.mjs b/research/phase1/encounter/lanes.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e4272c5e4547695548c1b6a0d0a0338793fc41a7
+--- /dev/null
++++ b/research/phase1/encounter/lanes.mjs
+@@ -0,0 +1,27 @@
++import { writeFileSync } from 'node:fs'
++import { design, turn, sides, compare } from './design.mjs'
++import { limbScreen } from './limbs.mjs'
++import { brief } from './probe.mjs'
++import { starts } from './starts.mjs'
++import { response } from './response.mjs'
++import { openView } from './full-view.mjs'
++import { duel } from './duel.mjs'
++
++const screen = limbScreen()
++const record = ({ start, a, b }) => brief(duel(start,[a,b],screen))
++const dev = [...starts('dev')].map(({key,side,spec})=>({ key,side,...record(spec) }))
++const rows = []
++for (let i = -12; i <= 12; i++) for (const side of sides) {
++  const x = i/10, spec = design(side,{ lane:.33 },{ x,y:.68 })
++  const { solo,aloneB,active,stride } = compare(spec,['solo','aloneB','active','stride'],screen)
++  const both = [solo,aloneB].every(r=>!r.invalid && r.hits.length)
++  rows.push({ x,side,both,active:brief(active),stride:brief(stride),solo:brief(solo),aloneB:brief(aloneB) })
++  if (side === 'Right') console.log(x,both,brief(active).seq || '-',active.stop?.reason || 'complete',
++    active.stop?.time.toFixed(4) ?? '',active.invalid?.time ?? '',brief(stride).seq)
++}
++const confirm = sides.map(side => ({ side, near:record(turn(design(side,{ lane:.33 },{ x:.04,y:.68 }),.015)),
++  response:record(response(side,12.5,1.1,.55)), full:record(openView(side,3.4,1.9,.15,true)) }))
++console.log('dev censors',dev.filter(r=>r.stop).length,'clean',dev.filter(r=>!r.stop&&!r.invalid).length)
++console.log('leads clean and reachable',rows.filter(v=>v.both&&!v.active.stop&&!v.active.invalid).length)
++for (const row of confirm) console.log(row.side,row.near.stop,row.response.seq,row.response.stop,row.full.seq,row.full.stop)
++writeFileSync(process.argv[2],JSON.stringify({ dev,rows,confirm })+'\n')
+diff --git a/research/phase1/encounter/late.mjs b/research/phase1/encounter/late.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..1ecb6340afda93f99c8ecef88e51f2384f52c820
+--- /dev/null
++++ b/research/phase1/encounter/late.mjs
+@@ -0,0 +1,69 @@
++import assert from 'node:assert/strict'
++import { writeFileSync } from 'node:fs'
++import { gzipSync } from 'node:zlib'
++import { starts } from './starts.mjs'
++import { A, B, sides } from './design.mjs'
++import { duel } from './duel.mjs'
++import { verify } from './checks.mjs'
++import { certify } from './study.mjs'
++import { limbScreen } from './limbs.mjs'
++
++export function location(side,i,j) {
++  const { spec } = [...starts('pilot')].find(r=>r.key===9868102 && r.side===side)
++  const { b } = spec
++  return { ...spec,b:{ ...b,x:b.x+.03*i,y:b.y+(side==='Right'?1:-1)*.015*j } }
++}
++export function lateArms({ a,b }) {
++  const passive = { ...b,arm:'stride' }
++  return { solo:[a],aloneStride:[passive],stride:[a,passive],active:[a,b] }
++}
++export function challenge() {
++  const screen = limbScreen(), output = []
++  function perform(start,actors) {
++    const r = duel(start,actors,screen)
++    verify(r)
++    return { r, m:certify(r,screen) }
++  }
++  for (const side of sides) {
++    const origin = location(side,0,0)
++    const solo = perform(origin.start,[origin.a])
++    for (let i = -5; i <= 1; i++) for (let j = -6; j <= 2; j++) {
++      const spec = location(side,i,j), lanes = lateArms(spec)
++      const { r, m:stride } = perform(spec.start,lanes.stride)
++      const { r:alone, m:aloneStride } = perform(spec.start,lanes.aloneStride)
++      const { r:active, m } = perform(spec.start,lanes.active)
++      for (const v of [r,active]) {
++        const prefix = v.people[A].poses.length
++        assert.deepEqual(v.people[A].poses,solo.r.people[A].poses.slice(0,prefix))
++        assert.deepEqual(v.people[A].decisions,solo.r.people[A].decisions.slice(0,v.people[A].decisions.length))
++      }
++      assert.deepEqual(r.people[B].poses,alone.people[B].poses.slice(0,r.people[B].poses.length))
++      const [hit,next] = r.hits
++      const first = hit?.player===A
++      if (first) assert.deepEqual(hit,solo.r.hits[0])
++      const t = stride.invalid
++      const missed = !!(first && (t?.cause??t?.reason)==='missed residual entry' && t.marker.startsWith(B+'/') &&
++        t.k===hit.k && t.time>hit.time && (!r.stop || r.stop.time>t.time))
++      const changed = !!(solo.m.clean && aloneStride.clean && stride.clean && first && next?.player===B &&
++        next.time!==alone.hits[0]?.time)
++      output.push({ side,i,j,spec,solo:solo.m,stride,aloneStride,active:m,missed,changed })
++    }
++  }
++  return output
++}
++if (import.meta.main) {
++  const rows = challenge()
++  writeFileSync(process.argv[2],gzipSync(JSON.stringify(rows)+'\n'))
++  console.log('sensitivity rows',rows.length)
++  for (const arm of ['stride','aloneStride','active']) {
++    const v = rows.map(r=>r[arm])
++    const n = fn => v.filter(fn).length
++    console.log(arm,'clean',n(r=>r.clean),'invalid',n(r=>r.invalid),'stop',n(r=>r.stop),
++      'A first',n(r=>r.clean && r.first==='A'),'B first',n(r=>r.clean && r.first==='B'))
++  }
++  const changed = rows.filter(v=>v.changed).sort((a,b)=>a.stride.elapsed-b.stride.elapsed)
++  const missed = rows.filter(v=>v.missed)
++  console.log('changed',changed.length,'missed residual',missed.length)
++  for (const v of [rows.find(v=>v.i===0 && v.j===0),changed[0],...missed.slice(0,5)]) if (v)
++    console.log(v.side,v.i,v.j,v.stride.seq,v.stride.elapsed,v.stride.invalid,v.aloneStride.seq,v.aloneStride.B.minMm)
++}
+diff --git a/research/phase1/encounter/limbs.mjs b/research/phase1/encounter/limbs.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..fff1920e368ef1daa5f1523fd0c6fdf9e4da243d
+--- /dev/null
++++ b/research/phase1/encounter/limbs.mjs
+@@ -0,0 +1,114 @@
++// A conservative limit of observation, not a collision response. Use the
++// same rig, with no ball or contact target. Only two endpoint poses enter.
++// Radii in metres bound the arm, sleeve and leg profiles in src/body/kit.ts.
++// Overlapping bounds censor a sample. They do not prove skin contact.
++import { actor } from './actor.mjs'
++import { capsuleEntry, chord, bootRadius, lerp, stamp } from './geometry.mjs'
++import { RADIUS } from '../../../src/physics/types.ts'
++
++function bound(a, b) {
++  const r = a.r
++  return { a,b,r, name:a.name,
++    xmin:Math.min(a.heel.x,a.toe.x,b.heel.x,b.toe.x)-r,
++    xmax:Math.max(a.heel.x,a.toe.x,b.heel.x,b.toe.x)+r,
++    ymin:Math.min(a.heel.y,a.toe.y,b.heel.y,b.toe.y)-r,
++    ymax:Math.max(a.heel.y,a.toe.y,b.heel.y,b.toe.y)+r,
++    zmin:Math.min(a.heel.z,a.toe.z,b.heel.z,b.toe.z)-r,
++    zmax:Math.max(a.heel.z,a.toe.z,b.heel.z,b.toe.z)+r }
++}
++
++export function limbScreen() {
++  const model = actor()
++  const cache = new Map(), recent = new WeakMap(), intervals = new WeakMap()
++  function links(f, side) {
++    if (recent.has(f)) return recent.get(f)
++    // Cache only identical rig inputs. No clock, replay or hit determines
++    // geometry. Each new movement and each mirror is posed independently.
++    const key = JSON.stringify([side,f.x,f.y,f.facing,f.phase,f.cadence,f.speed,f.idle,f.kick,f.weights,
++      ...f.boots.flatMap(b=>[b.ankle,b.clearance,b.yaw,b.heel,b.toe])])
++    let all = cache.get(key)
++    if (!all) {
++      model.pose(f,side)
++      const p = model.point
++      all = []
++      const add = (name,heel,toe,r) => all.push({ name,heel,toe,r })
++      add('core',p('Hips'),p('Neck'),.22)
++      add('head',p('Neck'),p('Head',0,.105),.126)
++      for (const [i,s] of ['Left','Right'].entries()) {
++        const elbow = p(s+'ForeArm'), wrist = p(s+'Hand'), knee = p(s+'Leg')
++        add(s+' sleeve',p(s+'Arm'),elbow,.078)
++        add(s+' forearm',elbow,wrist,.055)
++        add(s+' hand',wrist,p(s+'Hand',i ? .017 : -.017,-.15,.037),.065)
++        add(s+' thigh',p(s+'UpLeg'),knee,.119)
++        add(s+' shin',knee,p(s+'Foot'),.068)
++        add(s+' boot',f.boots[i].heel,f.boots[i].toe,bootRadius)
++      }
++      if (cache.size >= 5000) cache.clear()
++      cache.set(key,all)
++    }
++    recent.set(f,all)
++    return all
++  }
++  function swept(row) {
++    const a = links(row.a,row.side), b = links(row.b,row.side)
++    const last = intervals.get(a)
++    if (last?.end === b) return last.bounds
++    const bounds = a.map((part,i)=>bound(part,b[i]))
++    intervals.set(a,{ end:b, bounds })
++    return bounds
++  }
++  function stop(paths) {
++    const [p,q] = paths
++    if (chord(p.a,p.b,q.a,q.b,0).min > 2.4) return null
++    const a = swept(p), b = swept(q)
++    let first = null
++    for (const x of a) for (const y of b) {
++      if (x.ymax < y.ymin || y.ymax < x.ymin || x.xmax < y.xmin || y.xmax < x.xmin ||
++          x.zmax < y.zmin || y.zmax < x.zmin ||
++          (x.name.endsWith('boot') && y.name.endsWith('boot'))) continue
++      const t = capsuleEntry(x.a,x.b,y.a,y.b,x.r+y.r)
++      if (t !== null && (!first || t < first.fraction)) {
++        const feet = [p.id+':'+x.name,q.id+':'+y.name].sort()
++        first = { reason:'limb envelope', fraction:t, feet }
++      }
++    }
++    return first
++  }
++  // Do not let a ball through a shin count as an escape. This is only a
++  // post-run uncertainty screen. The stock solver has no such impulse.
++  stop.ball = r => {
++    const splits = new Map([...r.hits,...r.rejected].map(h=>[h.k,h]))
++    const at = (link,t) => ({ heel:lerp(link.a.heel,link.b.heel,t), toe:lerp(link.a.toe,link.b.toe,t) })
++    const ball = p => {
++      const centre = { ...p,z:p.z+RADIUS }
++      return { heel:centre,toe:centre }
++    }
++    for (const [k,row] of r.checks.entries()) {
++      const event = splits.get(k)
++      for (const [j,span] of row.entries()) {
++        const p = j === 0 ? r.balls[k].position : event.outgoing.position
++        const q = j === 0 && event ? event.incident.position : r.balls[k+1].position
++        const from = span.from, to = span.to
++        const left = ball(p), right = ball(to === 1 || j === 0 && event ? q : lerp(p,q,(to-from)/(1-from)))
++        const v = bound({ ...left,r:RADIUS },right)
++        let first
++        for (const { poses,config } of Object.values(r.people)) {
++          const a = poses[k], b = poses[k+1]
++          if (Math.min(Math.hypot(p.x-a.x,p.y-a.y),Math.hypot(q.x-b.x,q.y-b.y)) > 1.65) continue
++          for (const x of swept({ a,b,side:config.side })) {
++            if (x.name.endsWith('boot') || x.ymax < v.ymin || v.ymax < x.ymin ||
++                x.xmax < v.xmin || v.xmax < x.xmin || x.zmax < v.zmin || v.zmax < x.zmin) continue
++            const t = capsuleEntry(left,right,at(x,from),at(x,to),x.r+RADIUS)
++            if (t === null) continue
++            const fraction = from+t*(to-from)
++            if (!first || fraction < first.fraction)
++              first = { ...stamp(k,fraction),reason:'ball and limb bounds',marker:config.id+'/'+x.name }
++          }
++        }
++        if (first) return first
++      }
++    }
++    return null
++  }
++  return stop
++}
+diff --git a/research/phase1/encounter/metrics.mjs b/research/phase1/encounter/metrics.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6f7e6d28c4921a4a816a960b28059e9f19064758
+--- /dev/null
++++ b/research/phase1/encounter/metrics.mjs
+@@ -0,0 +1,145 @@
++// Post-run measurement only. Transform impulse vectors for the original
++// forward transfer test. The replay and solver always keep world vectors.
++import { DT } from '../../../src/physics/types.ts'
++import { index, peak, substeps } from '../feet/feet.mjs'
++import { rigCheck } from '../feet/rig.mjs'
++import { motionMetrics, transfer } from '../feet/measure.mjs'
++import { fixedTick } from '../timing/starts.mjs'
++import { A, B } from './design.mjs'
++import { chord } from './geometry.mjs'
++
++const inspect = rigCheck({ allowShortWindow:true })
++const tag = id => id === A ? 'A' : 'B'
++const clock = r => Math.min(2,r.invalid?.time ?? Infinity,r.stop?.time ?? Infinity)
++const reached = (frame, end) => frame*DT <= end+1e-12
++const absent = n => Number.isFinite(n) ? n : null
++
++function forward(h, { frames, config }) {
++  const { angle } = config, c = Math.cos(angle), s = Math.sin(angle)
++  const direction = v => ({ x:c*v.x+s*v.y, y:c*v.y-s*v.x, z:v.z })
++  const point = k => frames[k].boots[index(h.side)][h.part]
++  return { ...h, velocity:direction(h.velocity), start:point(h.k), end:point(h.k+1),
++    outgoing:{ ...h.outgoing, velocity:direction(h.outgoing.velocity) } }
++}
++
++function contact(r, h, i, partial) {
++  const person = r.people[h.player], { config, frames, exit } = person
++  const go = exit?.choice === 'go'
++  const launch = go ? exit.tick : fixedTick
++  const at = launch * substeps
++  const active = go && at < h.k && frames[at].swing && h.side === config.side &&
++    (frames[h.k].weights.Kick > 0 || frames[h.k+1].weights.Kick > 0)
++  const input = { side:config.side, launch }
++  const hit = forward(h,person)
++  const trial = { input, frames, hits:[hit,...r.hits.slice(i+1)] }
++  const m = frames[at] && transfer(trial)
++  const rig = partial || (h.k >= 3 && h.k+4 < frames.length) ? inspect(trial) : null
++  const end = clock(r)
++  const within = reached(h.k+1,end) && !!rig
++  const longer = h.k >= 3 && reached(h.k+4,end) && !!rig
++  const through = within ? rig.through : null
++  const sustained = longer ? rig.sustained : null
++  const clean = !r.stop && !r.invalid
++  const supported = !!(active && m?.ok && through)
++  const next = frames.findIndex((f,k) => k > h.k && f.boots[index(h.side)].plant && !frames[k-1].boots[index(h.side)].plant)
++  return {
++    who:tag(h.player), side:h.side, part:h.part, k:h.k, fraction:h.fraction, time:h.time,
++    gapMm:1000*h.gap, closing:h.closing, beforeCut:h.time < end,
++    entry:h.incident.velocity, exit:h.outgoing.velocity, foot:h.velocity,
++    active, toeAction:active && h.part === 'toe', failures:m?.reasons ?? ['truncated'],
++    anchor:m?.supported ?? null, through, sustained, rig, nearMm:m?.nearMm, nearMs:m?.nearMs,
++    toeMm:m?.toeMm, heelMm:m?.heelMm, plantMs:m?.plantMs, progress:m?.travel,
++    replant:next >= 0 && reached(next,end) ? next*DT : null,
++    transfer:!!(active && m?.ok && clean), credit:clean && supported,
++  }
++}
++
++// Keep minima for every marker and every span, taking post-hit measurements
++// only on the outgoing piece or a later interval.
++export function distances(r) {
++  const ids = Object.keys(r.people)
++  const mins = ids.map(() => ({ min:Infinity, post:Infinity }))
++  const first = r.hits[0]
++  let root = Infinity
++  for (const [k,row] of r.checks.entries()) {
++    if (ids.length === 2) {
++      const [a,b] = ids.map(id => r.people[id].poses)
++      const d = chord(a[k],a[k+1],b[k],b[k+1],0)
++      if (!r.stop || k < r.stop.k) root = Math.min(root,d.min)
++      else {
++        const t = Math.min(r.stop.fraction,d.at)
++        const dx = s => a[s].x-b[s].x, dy = s => a[s].y-b[s].y
++        root = Math.min(root,Math.hypot((1-t)*dx(k)+t*dx(k+1),(1-t)*dy(k)+t*dy(k+1)))
++      }
++    }
++    for (const span of row) for (const [i,[gap,f]] of span.gaps.entries()) {
++      const m = mins[Math.floor(i/4)]
++      if (gap < m.min) {
++        m.min = gap
++        m.step = k
++        m.fraction = f
++        m.marker = ['Left toe','Left heel','Right toe','Right heel'][i%4]
++      }
++      if (first && (k > first.k || k === first.k && span.from >= first.fraction && span.to > span.from))
++        m.post = Math.min(m.post,gap)
++    }
++  }
++  const per = {}
++  for (const [i,id] of ids.entries()) {
++    const { min, post, ...rest } = mins[i]
++    per[id] = { minMm:min*1000, postMm:absent(post*1000), ...rest }
++  }
++  return { root:absent(root), per }
++}
++
++function athlete(r, id, events, gap) {
++  const { frames, config, firstSeen, exit, observations, decisions } = r.people[id]
++  const go = exit?.choice === 'go', at = (go ? exit.tick : fixedTick)*substeps
++  const end = clock(r)
++  const launch = go && frames[at].swing
++  const valid = frames.slice(0,Math.floor(end/DT + 1e-9)+1)
++  const m = motionMetrics(valid,at,config.side)
++  const first = events.find(e => e.who === tag(id))
++  const other = events.find(e => e.who !== tag(id))
++  const seen = observations.filter(o => o.sighting && other && o.time-o.sighting.age > other.time)
++  const before = seen.filter(o => o.tick <= exit?.tick)
++  const status = !exit ? 'stopped' : !go ? 'decline' : !launch ? 'refused' : 'launch'
++  const complete = !r.invalid && !r.stop
++  const material = first?.through
++  const after = first && other && first.time > other.time
++  const freshGo = launch && config.arm === 'chosen' && before.length >= 2 && exit.time <= end
++  return {
++    status, reason:exit?.reason, tick:exit?.tick, firstDelivery:firstSeen?.time ?? null,
++    firstCapture:firstSeen?.captured ?? null, firstAfter:seen[0]?.time ?? null, postBeforeChoice:before.length,
++    forecast:exit?.forecast, sightings:observations.filter(o=>o.sighting).length, decisions:decisions.length,
++    go, launch, miss:!!(complete && launch && !first), noContact:!first, failedGo:!!(go && !first?.credit),
++    freshGo, laterAction:!!(complete && after && first.toeAction && freshGo),
++    unsupported:!!(launch && first && material === false), unknownSupport:!!first && material == null,
++    credit:!!first?.credit, long:!!first?.credit && first.sustained === true,
++    exitBrake:valid.length > at+peak ? m.exitBrake : null, exitComplete:reached(at+108,end),
++    maxBrake:m.maxBrake, maxSpeed:m.maxSpeed, flightMs:m.longestWithoutPlantMs, ...gap,
++  }
++}
++
++export function describe(r, partial = false) {
++  const events = r.hits.map((h,i) => contact(r,h,i,partial))
++  const { root,per } = distances(r)
++  const people = {}
++  for (const id of Object.keys(r.people)) people[tag(id)] = athlete(r,id,events,per[id])
++  const first = events[0], later = events.find(e => e.who !== first.who)
++  const seq = events.map(e => e.who).join('')
++  const clean = !r.invalid && !r.stop
++  const end = r.balls.at(-1).position
++  const lastGap = id => Math.min(...r.people[id].poses.at(-1).boots.flatMap(b => [b.toe,b.heel]
++    .map(p => Math.hypot(p.x-end.x,p.y-end.y,p.z-end.z-.11)-.165)))
++  const next = first?.who === 'A' ? B : A
++  const clears = !!(clean && first && !later && people.B && people.A &&
++    per[next].postMm > 0 && lastGap(next) > 0)
++  return { ...people, events, seq, root, clean, clears, first:first?.who ?? null,
++    second:later?.who ?? null, elapsed:later ? later.time-first.time : null,
++    repeated:events.length > new Set(seq).size, rapid:events.some((e,i) => i && e.time-events[i-1].time <= .1),
++    stop:r.stop, invalid:r.invalid, warnings:r.issues.length,
++    firstDeep:r.issues.find(e => e.reason === 'overlap beyond 2 mm') ?? null,
++    minGapMm:Math.min(...Object.values(per).map(p=>p.minMm)),
++    clearance:false, longer:false }
++}
+diff --git a/research/phase1/encounter/opening.mjs b/research/phase1/encounter/opening.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e329dd3a3073b112a406104fc315d122660de005
+--- /dev/null
++++ b/research/phase1/encounter/opening.mjs
+@@ -0,0 +1,22 @@
++import { writeFileSync } from 'node:fs'
++import { gzipSync } from 'node:zlib'
++import { design } from './design.mjs'
++import { duel } from './duel.mjs'
++import { brief } from './probe.mjs'
++
++const rows = []
++for (let i = -10; i <= 2; i++) for (let j = 0; j < 10; j++) for (let k = 0; k < 7; k++) {
++  const { start, a } = design('Right',{ distance:i*.05,phase:j*.1+.05,lane:k*.04 })
++  const r = duel(start,[a]), p = r.balls[0].position
++  const gap = Math.min(...r.people[a.id].poses[0].boots.flatMap(b => [b.toe,b.heel]
++    .map(v=>Math.hypot(v.x-p.x,v.y-p.y,v.z-p.z-.11)-.165)))
++  rows.push({ start, gap, ...brief(r) })
++}
++const candidates = rows.filter(r => r.gap > .002 && r.seq === 'A' && !r.invalid && r.history[0].t>.001 &&
++  r.history[0].t<.04 && r.history[0].out.x>2)
++const low = candidates.filter(r=>Math.abs(r.history[0].out.z)<2 && Math.abs(r.history[0].out.y)>.8 &&
++  Math.abs(r.history[0].out.y)<3.5)
++console.log(rows.length,'open',rows.filter(r=>r.gap>.002).length,'early',candidates.length,'low oblique',low.length)
++for (const row of low.sort((a,b)=>a.history[0].t-b.history[0].t).slice(0,10))
++  console.log(row.start.distance,row.start.phase,row.start.lane,row.gap,row.history[0].t,Object.values(row.history[0].out))
++writeFileSync(process.argv[2],gzipSync(JSON.stringify(rows)+'\n'))
+diff --git a/research/phase1/encounter/probe.mjs b/research/phase1/encounter/probe.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ce6623c098086d49c4cdaea619a5c287d9468573
+--- /dev/null
++++ b/research/phase1/encounter/probe.mjs
+@@ -0,0 +1,39 @@
++// Short development probes. The independent final comparison is in study.mjs.
++import { writeFileSync } from 'node:fs'
++import { A, B, parallel, compare } from './design.mjs'
++
++const tag = id => id === A ? 'A' : 'B'
++export function brief(r) {
++  const time = Math.min(r.invalid?.time ?? 2, r.stop?.time ?? 2)
++  const actors = Object.values(r.people)
++  const history = r.hits.map(h => ({ who:tag(h.player), k:h.k, fraction:h.fraction, t:h.time,
++    boot:h.side+' '+h.part, gap:h.gap*1000, out:h.outgoing.velocity, valid:h.time < time }))
++  const body = Object.fromEntries(actors.map(({ config:c, exit:e, frames, firstSeen, decisions },i) => {
++    const gaps = r.checks.flat().map(s => Math.min(...s.gaps.slice(4*i,4*i+4).map(g => g[0])))
++    return [tag(c.id),{ first:firstSeen?.tick, at:e?.tick, request:e?.choice, reason:e?.reason,
++      launch:e?.choice === 'go' && frames[6*e.tick].swing, minMm:1000*Math.min(...gaps),
++      last:decisions.at(-1)?.forecast?.laneError }]
++  }))
++  return { ...body, history, seq:history.map(h => h.who).join(''), stop:r.stop, invalid:r.invalid }
++}
++export function report(generator, arms, file) {
++  const output = []
++  for (const { key, side, spec } of generator) {
++    const variants = compare(spec,arms)
++    const record = Object.fromEntries(Object.entries(variants).map(([a,r]) => [a,brief(r)]))
++    output.push({ key, side, spec, ...record })
++    const where = v => (v.seq || '-')+(v.invalid ? '!' : '')+(v.stop ? '?' : '')
++    console.log(key,side, ...arms.map(a => where(record[a])), ...['A','B'].map(id => {
++      const p = record.active[id]
++      return p.reason+'@'+p.at+' '+p.minMm.toFixed(2)
++    }),record.active.invalid?.reason ?? record.active.stop?.reason ?? '')
++  }
++  writeFileSync(file,JSON.stringify(output)+'\n')
++  for (const arm of arms) {
++    const values = output.map(row => row[arm])
++    console.log(arm,values.length,'invalid',values.filter(v=>v.invalid).length,'censor',values.filter(v=>v.stop).length,
++      'clean sequences',JSON.stringify(values.filter(v=>!v.stop && !v.invalid).map(v=>v.seq)))
++  }
++  return output
++}
++if (import.meta.main) report(parallel(),['solo','aloneB','stride','active'],process.argv[2])
+diff --git a/research/phase1/encounter/references.mjs b/research/phase1/encounter/references.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ff202d2d51047f4d5ce8800016fcb5fb7d2b6eeb
+--- /dev/null
++++ b/research/phase1/encounter/references.mjs
+@@ -0,0 +1,95 @@
++import assert from 'node:assert/strict'
++import { Triangle, Vector3 } from 'three'
++import { slots } from '../../../src/body/surface.ts'
++import { verify } from './checks.mjs'
++import { actor } from './actor.mjs'
++import { seek } from './seek.mjs'
++
++const sides = ['Left','Right']
++const from = p => new Vector3(p.x,p.z,p.y)
++const to = v => ({ x:v.x,y:v.z,z:v.y })
++const byGeometry = new WeakMap()
++
++// Locate the actual two boot surfaces by atlas swatch and bind-space side.
++// Both boots are part of the original, complete skinned footballer mesh.
++function bootFaces(geo) {
++  if (byGeometry.has(geo)) return byGeometry.get(geo)
++  const { position,uv } = geo.attributes, faces = [[],[]], index = geo.index.array
++  for (let k = 0; k < index.length; k+=3) {
++    const a = index[k]
++    if (uv.getY(a)!==.125 || uv.getX(a)!==(slots.indexOf('boots')+.5)/8) continue
++    faces[+(position.getX(a)<0)].push([a,index[k+1],index[k+2]])
++  }
++  assert.ok(faces[0].length>0 && faces[0].length===faces[1].length)
++  byGeometry.set(geo,faces)
++  return faces
++}
++function surface(mesh,centre,i) {
++  const points = new Map()
++  function vertex(n) {
++    if (!points.has(n)) points.set(n,mesh.getVertexPosition(n,new Vector3()).applyMatrix4(mesh.matrixWorld))
++    return points.get(n)
++  }
++  const tri = new Triangle(), nearest = new Vector3(), v = new Vector3()
++  let min = Infinity, low = Infinity
++  for (const [a,b,c] of bootFaces(mesh.geometry)[i]) {
++    tri.set(vertex(a),vertex(b),vertex(c))
++    low = Math.min(low,tri.a.y,tri.b.y,tri.c.y)
++    tri.closestPointToPoint(centre,v)
++    const d = centre.distanceTo(v)
++    if (d<min) {
++      min = d
++      nearest.copy(v)
++    }
++  }
++  return { closest:to(nearest), lowMm:low*1000, skinMm:(min-.11)*1000 }
++}
++
++export function references(clip,times) {
++  const models = clip.players.map(()=>actor())
++  return times.map(t => {
++    const frame = seek(clip,t,true), centre = new Vector3(...frame.centre)
++    const players = models.map((m,j)=>{
++      const p = frame.poses[j]
++      m.pose(p,clip.players[j].config.side)
++      const boots = p.boots.map((b,i)=>{
++        const data = { side:sides[i],...surface(m.mesh,centre,i) }
++        for (const part of ['toe','heel']) {
++          const chord = from(b[part]), actual = m.marker(sides[i],part)
++          data[part] = { chord:b[part], actual, differenceMm:chord.distanceTo(from(actual))*1000,
++            gapMm:(chord.distanceTo(centre)-.165)*1000 }
++        }
++        return data
++      })
++      return { id:p.id, root:[p.x,0,p.y],rotationY:Math.PI/2-p.facing,
++        hips:m.point('Hips'),head:m.point('Head'),boots }
++    })
++    return { t,k:frame.k,f:frame.f,diagnostic:frame.diagnostic,centre:frame.centre,players }
++  })
++}
++
++export function checkArchive(clip) {
++  const r = { hits:clip.hits,rejected:clip.rejected,balls:clip.frames.map(f=>f.ball),people:{} }
++  for (const [i,p] of clip.players.entries()) {
++    r.people[p.config.id] = { poses:clip.frames.map(f=>f.poses[i]) }
++  }
++  assert.equal(clip.checks.length+1,clip.frames.length)
++  assert.equal(clip.hz,120)
++  verify(r)
++  for (const [k,f] of clip.frames.entries()) {
++    assert.equal(k,f.k)
++    if (k/120>clip.duration) continue
++    const v = seek(clip,k/120,true)
++    const split = [...clip.hits,...clip.rejected].find(h=>h.k===k && h.fraction===0)
++    assert.deepEqual(v.ball,split?.outgoing ?? f.ball)
++    for (const [j,p] of v.poses.entries()) {
++      assert.equal(p.id,clip.players[j].config.id)
++      for (const [i,b] of p.boots.entries()) {
++        const saved = f.poses[j].boots[i]
++        assert.deepEqual(b.toe,saved.toe)
++        assert.deepEqual(b.heel,saved.heel)
++        assert.equal(b.plant,saved.plant==null ? undefined : clip.players[j].anchors[saved.plant])
++      }
++    }
++  }
++}
+diff --git a/research/phase1/encounter/refine.mjs b/research/phase1/encounter/refine.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e0694a97e297594466ee36aadba7e09850b3269a
+--- /dev/null
++++ b/research/phase1/encounter/refine.mjs
+@@ -0,0 +1,59 @@
++// Independent observation of the actual integrator between endpoints.
++// Subdivide only for measurement. Each query starts from the original
++// carried state or the actual outgoing state. Never integrate these queries
++// sequentially or use a partial-length displacement to apply an impulse.
++import { advance } from '../../../src/physics/motion.ts'
++import { DT, RADIUS } from '../../../src/physics/types.ts'
++import { turf } from '../feet/feet.mjs'
++import { chord, label, lerp, markers, stamp } from './geometry.mjs'
++
++function position(ball, time) {
++  const copy = { position:{ ...ball.position },velocity:{ ...ball.velocity },spin:{ ...ball.spin } }
++  advance(copy,turf,time*DT)
++  copy.position.z += RADIUS
++  return copy.position
++}
++
++export function refine(r, pieces = 16) {
++  const ids = Object.keys(r.people), hits = new Map([...r.hits,...r.rejected].map(h => [h.k,h]))
++  let min = Infinity, tested = 0, worst = null, fault = null
++  for (const [k,row] of r.checks.entries()) {
++    const hit = hits.get(k)
++    for (const [j,span] of row.entries()) {
++      if (span.gaps.every(([gap]) => gap > .05)) continue
++      const list = markers(ids.map(id => ({ id, a:r.people[id].poses[k], b:r.people[id].poses[k+1] })))
++      const origin = j === 1 ? hit.outgoing : r.balls[k]
++      const at = n => span.from+(span.to-span.from)*n/pieces
++      let p = position(origin,0)
++      for (let i = 0; i < pieces; i++) {
++        const u = at(i), v = at(i+1), q = position(origin,v-span.from)
++        for (const [m,[gap]] of span.gaps.entries()) {
++          if (gap > .05) continue
++          const mark = list[m]
++          const a = lerp(mark.start,mark.end,u), b = lerp(mark.start,mark.end,v)
++          const d = chord(p,q,a,b,RADIUS+.055)
++          tested++
++          if (d.min < min) {
++            min = d.min
++            worst = { ...stamp(k,u+d.at*(v-u)), marker:label(mark), gapMm:min*1000 }
++          }
++          // Only the selected incident entry can use the strike tolerance.
++          // Test even that marker for another inward sweep on the residual.
++          const intended = j===0 && hit && label(hit) === label(mark)
++          const missed = !intended && d.min < -1e-8 && d.enter !== null
++          if (d.min < -.002 || missed) {
++            const bad = missed ? d : chord(p,q,a,b,RADIUS+.055-.002)
++            const cause = !missed ? 'overlap beyond 2 mm' :
++              j===1 ? 'missed residual entry' : 'unresolved entry'
++            const event = { ...stamp(k,u+(bad.enter ?? 0)*(v-u)), reason:'subdivision overlap',
++              cause, marker:label(mark), gapMm:d.min*1000 }
++            if (!fault || event.time<fault.time ||
++              (event.time===fault.time && event.marker<fault.marker)) fault = event
++          }
++        }
++        p = q
++      }
++    }
++  }
++  return { pieces, tested, fault, worst }
++}
+diff --git a/research/phase1/encounter/replay.test.mjs b/research/phase1/encounter/replay.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a48111baedd316921a8d30c07883761d2fd4a7f6
+--- /dev/null
++++ b/research/phase1/encounter/replay.test.mjs
+@@ -0,0 +1,74 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { capture, scenario } from './export.mjs'
++import { seek } from './seek.mjs'
++import { checkArchive, references } from './references.mjs'
++import { limbScreen } from './limbs.mjs'
++import { A, B } from './design.mjs'
++
++const screen = limbScreen()
++const save = (name, side, arm) => {
++  const r = scenario(name,side,arm,screen)
++  const clip = JSON.parse(JSON.stringify(capture(name,r,screen)))
++  checkArchive(clip)
++  return clip
++}
++test('direct and backward seeks reproduce separate feet and a single shared ball', () => {
++  const clip = save('return','Right','active')
++  assert.equal(clip.hits.length,2)
++  assert.equal(clip.frames.length,241)
++  const [a,b] = clip.hits
++  assert.equal(a.player,A)
++  assert.equal(b.player,B)
++  assert.equal(clip.credibleUntil,2)
++  const times = [0,a.time,.65,b.time,1.7,2]
++  const first = references(clip,times)
++  const again = references(clip,times.toReversed()).reverse()
++  assert.deepEqual(first,again)
++  for (const h of [b,a]) {
++    assert.deepEqual(seek(clip,h.time).ball,h.outgoing)
++    const before = seek(clip,h.time-1e-9)
++    assert.ok(Math.abs(before.ball.velocity.x-h.incident.velocity.x)<1e-5)
++    assert.ok(Math.abs(seek(clip,h.time).centre[1]-h.incident.position.z-.11)<1e-12)
++    const u = seek(clip,h.time).poses.find(p=>p.id===h.player)
++    const m = u.boots[h.side==='Left'?0:1][h.part]
++    const p = h.incident.position
++    assert.ok(Math.abs(Math.hypot(p.x-m.x,p.y-m.y,p.z+.11-m.z)-.165-h.gap)<1e-12)
++  }
++  let seen = false
++  for (let k = 1; k < 240; k++) {
++    const a = seek(clip,(k-1)/120).poses[0].boots[0], b = seek(clip,k/120).poses[0].boots[0]
++    if (a.plant && b.plant) {
++      assert.equal(a.plant,b.plant)
++      seen = true
++    }
++  }
++  assert.ok(seen)
++})
++test('a failure ends ordinary playback at the true fractional cutoff', () => {
++  const bad = save('9867857','Left','active')
++  assert.equal(bad.credibleUntil,bad.invalid.time)
++  assert.throws(()=>seek(bad,1),RangeError)
++  assert.ok(seek(bad,1,true).diagnostic)
++  assert.ok(!seek(bad,bad.credibleUntil-1e-6).diagnostic)
++  const early = save('sleeve','Right','active')
++  assert.ok(early.stop.time < .21)
++  assert.equal(early.duration,early.stop.time)
++  assert.equal(early.frames.length,early.stop.k+2)
++  assert.throws(()=>seek(early,early.stop.time+.001,true),RangeError)
++})
++test('a recorded intervention and a late miss preserve the private evidence', () => {
++  const active = save('9868102','Right','active'), stride = save('9868102','Right','stride')
++  assert.deepEqual(active.frames.map(f=>f.poses[0]),stride.frames.map(f=>f.poses[0]))
++  assert.equal(active.hits[0].player,B)
++  assert.equal(stride.hits[0].player,A)
++  assert.equal(stride.hits[1].player,B)
++  const clear = save('return','Left','active'), lag = save('return','Left','lag')
++  assert.deepEqual(clear.hits[0],lag.hits[0])
++  assert.equal(lag.hits.length,1)
++  const state = seek(lag,.65)
++  assert.equal(state.sight[1].tick,13)
++  assert.equal(state.sight[1].sighting.age,.05)
++  assert.equal(state.requests[1].choice,'decline')
++  assert.equal(seek(clear,.65).requests[1].choice,'go')
++})
+diff --git a/research/phase1/encounter/resolution.mjs b/research/phase1/encounter/resolution.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..279d8fbfce15fc086d337a7c76e36ea039d41a9e
+--- /dev/null
++++ b/research/phase1/encounter/resolution.mjs
+@@ -0,0 +1,44 @@
++import assert from 'node:assert/strict'
++import { writeFileSync } from 'node:fs'
++import { A, B, compare, design, sides, turn } from './design.mjs'
++import { duel, lane } from './duel.mjs'
++import { brief } from './probe.mjs'
++import { sameRun, verify } from './checks.mjs'
++import { starts } from '../timing/starts.mjs'
++
++const rows = []
++for (let i = 0; i <= 20; i++) for (const side of sides) {
++  const spec = turn(design(side,{ lane:.33 },{ x:.04, y:.68 }),i/1000)
++  const { active:r, solo, stride, swapped, reversed } = compare(spec,['active','solo','stride','swapped','reversed'])
++  const again = duel(spec.start,[spec.a,spec.b])
++  const hash = sameRun(r,again,reversed,swapped)
++  for (const v of [r,solo,stride]) verify(v)
++  for (const control of [solo,stride]) {
++    assert.deepEqual(r.people[A].poses,control.people[A].poses)
++    assert.deepEqual(r.people[A].decisions,control.people[A].decisions)
++    const first = Math.min(r.hits[0].k,control.hits[0].k)
++    assert.deepEqual(r.balls.slice(0,first+1),control.balls.slice(0,first+1))
++  }
++  rows.push({ i, side, hash, active:brief(r), solo:brief(solo), stride:brief(stride) })
++  if (side === 'Right') console.log(i,rows.at(-1).active.seq,r.invalid?.time ?? 'ok',
++    r.hits.map(h=>[h.k,+h.fraction.toFixed(5),+(h.gap*1000).toFixed(4)]))
++}
++const history = []
++const original = [...starts('broad')].find(row => row.key === 9867857).start
++for (const side of sides) for (const y of [.66,30]) {
++  const start = { ...original, side }
++  const a = lane(A,start)
++  const b = lane(B,{ ...start, side:side === 'Right'?'Left':'Right' },{ y:side==='Right'?y:-y })
++  const r = duel(start,[a,b])
++  verify(r)
++  const v = brief(r)
++  console.log('historical',side,y,v.seq,v.invalid?.time,v.A.minMm)
++  history.push({ side, y, spec:{ start,a,b }, ...v })
++}
++const roll = {}
++for (const { active:v } of rows) {
++  const key = v.invalid ? 'invalid' : v.stop ? 'stop' : v.seq
++  roll[key] = (roll[key] ?? 0)+1
++}
++console.log(roll)
++writeFileSync(process.argv[2],JSON.stringify({ rows,history,roll })+'\n')
+diff --git a/research/phase1/encounter/response.mjs b/research/phase1/encounter/response.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ee69161f17046371905c3304f8c9f8cd5dc78bfa
+--- /dev/null
++++ b/research/phase1/encounter/response.mjs
+@@ -0,0 +1,50 @@
++// All screen openings and lane choices are set before stepping the world.
++// The only cause of the incoming reversal is A's achieved physical contact.
++import { gzipSync } from 'node:zlib'
++import { writeFileSync } from 'node:fs'
++import { design, other, A, B } from './design.mjs'
++import { duel } from './duel.mjs'
++import { brief } from './probe.mjs'
++
++export function response(side, x, y, phase, inside = true, delivery = {}) {
++  return design(side,{ distance:2.75, lane:.24, phase:.35, ...delivery },
++    { x, y, angle:Math.PI, side:inside ? other(side) : side, phase, openAt:12 })
++}
++
++export function* map() {
++  for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++)
++    for (const phase of [.4,.55,.65,.7,.8]) for (const inside of [true,false])
++      yield response('Right',10+i*.5,.70+.2*j,phase,inside)
++}
++
++export function survey(specs, file) {
++  const data = []
++  for (const spec of specs) {
++    const r = duel(spec.start,[spec.a,spec.b])
++    const act = r.people[B].exit
++    const after = r.people[B].observations.filter(o => o.tick <= act?.tick && o.sighting &&
++      o.time-o.sighting.age > r.hits[0]?.time)
++    const fresh = r.hits[0]?.player === A && after.length >= 2
++    const h = r.hits.find(v => v.player === B)
++    const drive = !!(h && h.side === spec.b.side && r.people[B].frames[h.k].weights.Kick)
++    const entry = { spec, fresh, drive, ...brief(r), forecast:act?.forecast }
++    data.push(entry)
++  }
++  const good = data.filter(v => !v.stop && !v.invalid)
++  const launch = good.filter(v => v.B.launch && v.fresh)
++  console.log('paths',data.length,'clean',good.length,'go',data.filter(v=>v.B.launch).length,
++    'valid fresh go',launch.length,'any B',good.filter(v=>v.seq.includes('B')).length,
++    'fresh go hits',launch.filter(v=>v.drive).length,'other foot',launch.filter(v=>v.seq.includes('B')&&!v.drive).length)
++  for (const subset of [launch.filter(v=>v.drive),launch.filter(v=>!v.drive)]) {
++    for (const r of subset.sort((a,b)=>a.B.minMm-b.B.minMm).slice(0,5)) {
++      const { x,y,phase,side } = r.spec.b
++      console.log(r.seq,x,y,phase,side,r.B.at,r.B.minMm,r.history[1]?.t)
++    }
++  }
++  const go = data.filter(v=>v.B.launch)
++  if (go.length) console.log('go x',Math.min(...go.map(v=>v.spec.b.x)),Math.max(...go.map(v=>v.spec.b.x)),
++    'y',Math.min(...go.map(v=>v.spec.b.y)),Math.max(...go.map(v=>v.spec.b.y)))
++  writeFileSync(file,gzipSync(JSON.stringify(data)+'\n'))
++  return data
++}
++if (import.meta.main) survey(map(),process.argv[2])
+diff --git a/research/phase1/encounter/seek.mjs b/research/phase1/encounter/seek.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3ef7afb320284faf0d93405efa0e5a6b212b8d88
+--- /dev/null
++++ b/research/phase1/encounter/seek.mjs
+@@ -0,0 +1,53 @@
++// Dependency-free replay only. There is no integration, detection, intent
++// synthesis or pose correction here. Supply an absolute time in seconds.
++const mix = (a,b,f) => a+f*(b-a)
++const blend = (a,b,f) => Object.fromEntries(Object.keys(a).map(k=>[k,mix(a[k],b[k],f)]))
++const wrap = (a,b,f,period) => mix(a,b<a?b+period:b,f)%period
++
++function pose(a,b,f,anchors,idle) {
++  const p = { ...a }
++  if (f) {
++    for (const k of ['x','y','vx','vy','speed','cadence']) p[k] = mix(a[k],b[k],f)
++    p.phase = wrap(a.phase,b.phase,f,1)
++    p.idle = wrap(a.idle,b.idle,f,idle)
++    p.weights = blend(a.weights,b.weights,f)
++    if (a.kick >= 0 && b.kick >= 0) p.kick = mix(a.kick,b.kick,f)
++    else if (a.kick < 0 && b.kick >= 0) p.kick = f*b.kick
++  }
++  p.boots = a.boots.map((u,i) => {
++    const v = b.boots[i]
++    const boot = { ...u,plant:u.plant == null || (f && u.plant !== v.plant) ? undefined : anchors[u.plant] }
++    if (f) {
++      for (const k of ['toe','heel','ankle']) boot[k] = blend(u[k],v[k],f)
++      for (const k of ['yaw','clearance']) boot[k] = mix(u[k],v[k],f)
++    }
++    return boot
++  })
++  return p
++}
++function interpolate(a,b,f) {
++  if (f === 0) return a
++  return { position:blend(a.position,b.position,f),velocity:blend(a.velocity,b.velocity,f),
++    spin:blend(a.spin,b.spin,f) }
++}
++
++export function seek(clip,t,raw = false) {
++  if (!Number.isFinite(t) || t<0 || t>clip.duration || (!raw && t>clip.credibleUntil))
++    throw new RangeError('outside recorded interval or beyond credibility cutoff')
++  const x = t*clip.hz, near = Math.round(x)
++  const at = Math.abs(x-near)<1e-12 ? near : x
++  const k = Math.floor(at), f = at-k
++  const a = clip.frames[k], b = clip.frames[k+1] ?? a
++  const poses = a.poses.map((u,i)=>pose(u,b.poses[i],f,clip.players[i].anchors,clip.idle))
++  const event = [...clip.hits,...clip.rejected].find(h=>h.k===k)
++  let ball
++  if (!event) ball = interpolate(a.ball,b.ball,f)
++  else if (t===event.time || f===event.fraction) ball = event.outgoing
++  else if (t<event.time) ball = interpolate(a.ball,event.incident,f/event.fraction)
++  else ball = interpolate(event.outgoing,b.ball,(f-event.fraction)/(1-event.fraction))
++  const centre = [ball.position.x,ball.position.z+clip.radius,ball.position.y]
++  const latest = row => row.findLast(o=>o.time<=t) ?? null
++  return { t,k,f,poses,ball,centre,diagnostic:!!clip.invalid && t>=clip.credibleUntil,
++    sight:clip.players.map(p=>latest(p.observations)),
++    requests:clip.players.map(p=>p.exit?.time<=t ? p.exit : latest(p.decisions)) }
++}
+diff --git a/research/phase1/encounter/starts.mjs b/research/phase1/encounter/starts.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..25d74d9806f9deaf35b64adbf943c1f813264814
+--- /dev/null
++++ b/research/phase1/encounter/starts.mjs
+@@ -0,0 +1,46 @@
++import { rng } from '../../../src/random.ts'
++import { design, sides, turn } from './design.mjs'
++import { response } from './response.mjs'
++import { openView } from './full-view.mjs'
++
++export const blocks = {
++  dev:[9868000,16], pilot:[9868100,16], stress:[9868200,16], validation:[9868500,32], return:[9868600,16],
++  open:[9868700,16], broad:[9868800,32],
++}
++
++function draw(group, seed) {
++  const r = rng(seed)
++  const wider = group === 'broad' || group === 'stress'
++  const vary = (mean, half, broad = half) => mean+(2*r()-1)*(wider ? broad : half)
++  if (group === 'return') {
++    const inside = r() < .5
++    const delivery = { distance:vary(2.75,.04), lane:vary(.24,.004), speed:vary(3.2,.08), phase:vary(.35,.015) }
++    const x = vary(12.5,.35), y = vary(inside ? 1.1 : 1.7,.08), phase = vary(.55,.055)
++    return side => response(side,x,y,phase,inside,delivery)
++  }
++  if (group === 'open') {
++    const inside = r() < .5
++    const delivery = { distance:vary(-.1,.003), lane:vary(.2,.002), speed:vary(3.2,.10), phase:vary(.35,.0005) }
++    const x = vary(3.5,.15), y = vary(inside ? 1.95 : 2.45,.10), phase = vary(.13,.05)
++    return side => openView(side,x,y,phase,inside,delivery)
++  }
++  const delay = () => Math.floor(r()*(wider ? 4 : 3))
++  const delivery = { pace:vary(2.8,.18,.42), phase:vary(.15,.095,.18),
++    distance:vary(4.24,.33,.70), lane:vary(.33,.016,.07),
++    speed:vary(3.2,.62,.95), angle:vary(0,.008,.038), delay:delay() }
++  const close = group === 'dev'
++  const opponent = { x:close ? vary(0,.26) : (r()<.5 ? -1 : 1)*vary(.78,.16,.26),
++    y:vary(.67,.015,.025), pace:close ? vary(2.8,.18) : vary(delivery.pace,.10,.22),
++    phase:vary(.15,.095,.18), delay:delay() }
++  const heading = vary(0,.004,.014)
++  return side => turn(design(side,delivery,opponent),heading)
++}
++
++export function* starts(group) {
++  if (!Object.hasOwn(blocks,group)) throw new Error('unknown group')
++  const [first,n] = blocks[group]
++  for (let key = first; key < first+n; key++) {
++    const make = draw(group,key)
++    for (const side of sides) yield { key, side, spec:make(side) }
++  }
++}
+diff --git a/research/phase1/encounter/study.mjs b/research/phase1/encounter/study.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..979eb46b840dc2229c6566b3a7e1d653f61fa08a
+--- /dev/null
++++ b/research/phase1/encounter/study.mjs
+@@ -0,0 +1,172 @@
++// Headless only. Draw one physical opening, then apply paired conditions.
++// Output observations cannot be read by a policy or a subsequent trial.
++import assert from 'node:assert/strict'
++import { mkdirSync, writeFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { gzipSync } from 'node:zlib'
++import { isDeepStrictEqual } from 'node:util'
++import { RADIUS } from '../../../src/physics/types.ts'
++import { substeps, index } from '../feet/feet.mjs'
++import { starts } from './starts.mjs'
++import { A, B, turn } from './design.mjs'
++import { duel } from './duel.mjs'
++import { verify, digest, sameRun } from './checks.mjs'
++import { describe } from './metrics.mjs'
++import { refine } from './refine.mjs'
++import { causal } from './causal.mjs'
++import { matchOpen } from './full-view.mjs'
++import { summary } from './tally.mjs'
++import { limbScreen } from './limbs.mjs'
++
++export function conditions(spec) {
++  const { a,b } = spec
++  const fixed = { ...a,arm:'fixed' }, passive = { ...b,arm:'stride' }
++  return {
++    solo:[a], aloneB:[b], stride:[a,passive], active:[a,b], fixed:[fixed,b],
++    fixedSolo:[fixed], fixedStride:[fixed,passive], passiveA:[{ ...a,arm:'stride' },b],
++    opposite:[a,{ ...b,phase:(b.phase+.5)%1 }], late:[a,{ ...b,delay:6 }],
++    lateA:[{ ...a,delay:6 },b], firstA:[{ ...a,openAt:4 },b], firstB:[a,{ ...b,openAt:4 }],
++    away:[a,turn(spec,Math.PI).b], outward:[a,turn(spec,.02).b], inward:[a,turn(spec,-.012).b],
++  }
++}
++
++function eligibility(p, solo, unopposed) {
++  // A B-only contact on the original delivery is a measured opportunity.
++  // Report whether the B motor actually began the same motion in the duel.
++  const same = p.B.launch === solo.B.launch && (!p.B.launch || p.B.tick === solo.B.tick)
++  p.sameB = same
++  p.opportunity = !!(solo.clean && solo.first === 'B' && same)
++  const sameA = p.A.launch === unopposed.A.launch && (!p.A.launch || p.A.tick === unopposed.A.tick)
++  p.bothReach = !!(p.opportunity && sameA && unopposed.clean && unopposed.first === 'A')
++  p.beforeVeto = !!(solo.nominal.clean && solo.first === 'B' && same &&
++    p.nominal.clears && p.first === 'A' && p.nominal.credit)
++  p.clearance = !!(p.opportunity && p.clears && p.first === 'A' && p.A.credit)
++  p.longer = p.clearance && p.A.long
++}
++
++// Compare raw observations through the last unchanged ball position.
++// The support leg and root of A must remain invariant even after contact.
++function pressure(spec, audit, screen) {
++  const trials = conditions(spec), outcome = {}
++  let active, stride
++  for (const [arm, actors] of Object.entries(trials)) {
++    const r = duel(spec.start,actors,screen)
++    if (arm === 'active') active = r
++    if (arm === 'stride') stride = r
++    verify(r)
++    outcome[arm] = audit(arm,r)
++    if (['away','outward','inward'].includes(arm)) {
++      const a = r.people[B].poses[0], b = active.people[B].poses[0]
++      assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<1e-12)
++      assert.deepEqual(r.balls[0],active.balls[0])
++    }
++    if (arm !== 'fixed' && arm !== 'active') continue
++    const support = 1-index(spec.a.side)
++    const prefix = Math.min(r.stop?.k ?? r.balls.length-1,stride.stop?.k ?? stride.balls.length-1,
++      stride.hits[0]?.k ?? Infinity,r.hits[0]?.k ?? Infinity)
++    assert.deepEqual(stride.balls.slice(0,prefix+1),r.balls.slice(0,prefix+1))
++    for (const id of [A,B]) {
++      const v = r.people[id], base = stride.people[id]
++      const ticks = Math.floor(prefix/substeps)+1
++      assert.deepEqual(v.observations.slice(0,ticks),base.observations.slice(0,ticks))
++      for (let k = 0; k < Math.min(v.frames.length,base.frames.length); k++) {
++        const m = v.frames[k], n = base.frames[k]
++        assert.ok(m.x === n.x && m.phase === n.phase && m.vx === n.vx && m.cadence === n.cadence)
++        if (id === A) assert.ok(isDeepStrictEqual(m.boots[support],n.boots[support]))
++      }
++    }
++    outcome[arm].sameALaunch = r.people[A].exit?.tick === stride.people[A].exit?.tick &&
++      outcome[arm].A.launch === outcome.stride.A.launch
++  }
++  eligibility(outcome.active,outcome.aloneB,outcome.solo)
++  eligibility(outcome.fixed,outcome.aloneB,outcome.fixedSolo)
++  const held = active.people[A], original = stride.people[A]
++  outcome.held = isDeepStrictEqual(held.decisions,original.decisions) &&
++    held.poses.length === original.poses.length && isDeepStrictEqual(held.poses,original.poses)
++  const contact = v => v.events.find(e => e.who === 'B')?.time
++  outcome.intervention = !!(outcome.active.clean && outcome.stride.clean && outcome.held &&
++    contact(outcome.active) != null && contact(outcome.active) !== contact(outcome.stride))
++  return outcome
++}
++
++export function initialGap(r) {
++  const p = r.balls[0].position
++  return Math.min(...Object.values(r.people).flatMap(v => v.poses[0].boots.flatMap(b => [b.toe,b.heel]
++    .map(a => Math.hypot(p.x-a.x,p.y-a.y,p.z+RADIUS-a.z)-RADIUS-.055))))
++}
++
++export function certify(r, screen) {
++  const sub = refine(r)
++  const gap = initialGap(r)
++  const chordFault = r.invalid
++  let original = chordFault
++  if (gap < 0) original = { k:0, fraction:0, time:0, reason:'occupied start', gapMm:gap*1000 }
++  if (sub.fault && (!original || sub.fault.time < original.time)) original = sub.fault
++  const risk = screen?.ball(r) ?? null
++  const cutoff = risk && (!original || risk.time < original.time) ? risk : original
++  const stats = describe({ ...r, invalid:cutoff },true)
++  // Report what the limb veto removed without restoring any invalid credit.
++  const plain = risk && !original && !r.stop ? describe({ ...r,invalid:null },true) : stats
++  const nominal = { clean:plain.clean, clears:plain.clears, credit:!!plain.A?.credit }
++  return { ...stats, risk, original, chordFault, nominal, rejected:r.rejected, sub, openingMm:gap*1000 }
++}
++
++// Archive one per-player minimum per physical step in micrometres for
++// every arm. Detailed clips additionally carry each split and landmark.
++function clearanceSeries(r) {
++  return Object.keys(r.people).map((id,i) => ({
++    id, um:r.checks.map(spans => Math.round(1e6*Math.min(...spans.flatMap(s =>
++      s.gaps.slice(4*i,4*i+4).map(pair => pair[0]))))),
++  }))
++}
++
++export function evaluate(group, retain) {
++  const rows = [], gaps = []
++  const screen = limbScreen()
++  let runs = 0, repeat = 0, order = 0, identities = 0
++  for (const input of starts(group)) {
++    const { key, side, spec } = input
++    const audit = (arm,r) => {
++      runs++
++      const meta = { group,key,side,arm }
++      const lanes = Object.values(r.people).map(p=>p.config)
++      const m = certify(r,screen)
++      if (arm === 'active' || arm === 'fixed') {
++        const swapped = lanes.map(p => ({ ...p,id:p.id===A ? B : A }))
++        const again = duel(r.start,lanes,screen), reversed = duel(r.start,lanes.toReversed(),screen)
++        const exchange = duel(r.start,swapped,screen)
++        // Identity-independent comparison uses the original diagnostic
++        // entries and exact trajectories, not the derived comparison score.
++        m.hash = sameRun(r,again,reversed,exchange)
++        repeat++
++        order++
++        identities++
++      }
++      gaps.push({ ...meta, paths:clearanceSeries(r) })
++      retain?.(meta,r,m)
++      return m
++    }
++    const record = group === 'return' ? causal(spec,audit,screen) :
++      group === 'open' ? matchOpen(spec,audit,screen) : pressure(spec,audit,screen)
++    rows.push({ ...input,...record })
++  }
++  const tally = { group, runs, repeat, order, identities, rowsHash:digest(rows), gapHash:digest(gaps),
++    ...summary(group,rows) }
++  return { rows,gaps,tally }
++}
++
++export function save(group, out) {
++  mkdirSync(out,{ recursive:true })
++  const { rows,gaps,tally } = evaluate(group)
++  for (const [name,data] of [[group,rows],[group+'-gaps',gaps]]) {
++    const lines = data.map(row=>JSON.stringify(row)).join('\n')+'\n'
++    writeFileSync(join(out,name+'.jsonl.gz'),gzipSync(lines))
++  }
++  writeFileSync(join(out,group+'.json'),JSON.stringify(tally,null,2)+'\n')
++  const { runs,repeat,order,identities,paired,choice } = tally
++  console.log(group,JSON.stringify({ runs,repeat,order,identities,paired,choice }))
++  for (const [name,v] of Object.entries(tally.arms))
++    console.log(name,v.n,'clean',v.clean,'A/B first',v.Afirst,v.Bfirst,'second',v.exchange,
++      'fault',v.invalid,'stop',v.stop,'opportunity',v.opportunity,'clear',v.clearance,'long',v.longer)
++}
++if (import.meta.main) save(process.argv[2],process.argv[3])
+diff --git a/research/phase1/encounter/tally.mjs b/research/phase1/encounter/tally.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..068f156a7f7e7b3c0b344b305d7ddbccfd06b92d
+--- /dev/null
++++ b/research/phase1/encounter/tally.mjs
+@@ -0,0 +1,131 @@
++import assert from 'node:assert/strict'
++import { summarize } from './causal.mjs'
++
++const count = (rows,pred) => rows.filter(pred).length
++function stats(values) {
++  const v = values.filter(Number.isFinite).sort((a,b)=>a-b)
++  if (!v.length) return { n:0 }
++  return { n:v.length, min:v[0], median:(v[Math.floor((v.length-1)/2)]+v[Math.floor(v.length/2)])/2, max:v.at(-1) }
++}
++function histogram(values) {
++  const table = {}
++  for (const v of values) table[v] = (table[v] ?? 0)+1
++  return table
++}
++function player(rows,id) {
++  const v = rows.map(r=>r[id]).filter(Boolean)
++  const n = fn => count(v,fn)
++  const hits = rows.flatMap(r=>r.events).filter(h=>h.who===id)
++  const credited = hits.filter(h=>h.credit)
++  const active = v.filter(p=>p.credit)
++  return {
++    attempts:v.length, exits:histogram(v.map(p=>p.status)), reasons:histogram(v.map(p=>p.reason ?? 'stopped')),
++    firstSight:stats(v.map(p=>p.firstDelivery)), never:n(p=>p.firstDelivery===null),
++    go:n(p=>p.go), launches:n(p=>p.launch), ticks:histogram(v.filter(p=>p.launch).map(p=>p.tick)),
++    miss:n(p=>p.miss), noContact:n(p=>p.noContact), failedGo:n(p=>p.failedGo), unsupported:n(p=>p.unsupported),
++    noScreen:n(p=>p.unknownSupport), freshGo:n(p=>p.freshGo), later:n(p=>p.laterAction),
++    transfer:count(hits,h=>h.transfer), credit:n(p=>p.credit), long:n(p=>p.long),
++    impulses:hits.length, toe:count(hits,h=>h.part==='toe'), heel:count(hits,h=>h.part==='heel'),
++    activeToe:count(hits,h=>h.toeAction), held:count(hits,h=>h.through), sustained:count(hits,h=>h.sustained),
++    throughUnknown:count(hits,h=>h.through==null), longUnknown:count(hits,h=>h.sustained==null),
++    anchored:count(hits,h=>h.anchor), fastestToe:stats(v.map(p=>p.maxSpeed)),
++    separation:stats(v.map(p=>p.minMm)), post:stats(v.map(p=>p.postMm)),
++    warning:n(p=>p.exitBrake>130), incompleteExit:n(p=>!p.exitComplete),
++    creditedBraking:stats(active.map(p=>p.exitBrake)), warnedCredit:count(active,p=>p.exitBrake>130),
++    creditedPlant:stats(credited.map(h=>h.rig?.contactMm)), creditedSpan:stats(credited.map(h=>h.rig?.spanMm)),
++    nearDrift:stats(credited.map(h=>h.nearMm)), fullToe:stats(credited.map(h=>h.toeMm)),
++    fullHeel:stats(credited.map(h=>h.heelMm)), progress:stats(credited.map(h=>h.progress)),
++    maxBrake:stats(v.map(p=>p.maxBrake)), exitBrake:stats(v.map(p=>p.exitBrake)),
++  }
++}
++
++export function aggregate(rows) {
++  const n = fn => count(rows,fn)
++  const clean = rows.filter(v=>v.clean)
++  const hits = rows.flatMap(r=>r.events)
++  return {
++    n:rows.length, clean:clean.length, invalid:n(v=>v.invalid), stop:n(v=>v.stop),
++    rejected:rows.reduce((n,v)=>n+v.rejected.length,0),
++    limbRisk:n(v=>v.risk), rawInvalid:n(v=>v.original), overlapAndStop:n(v=>v.invalid&&v.stop),
++    faults:histogram(rows.filter(v=>v.invalid).map(v=>v.invalid.reason)),
++    stops:histogram(rows.filter(v=>v.stop).map(v=>v.stop.reason)),
++    noConclusion:n(v=>!v.clean || !v.seq), noHit:n(v=>!v.seq), opening:stats(rows.map(v=>v.openingMm)),
++    root:stats(rows.map(v=>v.root)), worst:stats(rows.map(v=>v.minGapMm)),
++    allImpulses:hits.length, impulseOver2:count(hits,h=>Math.abs(h.gapMm)>2),
++    zero:count(hits,h=>h.fraction===0), deep:n(v=>v.firstDeep), refinedFaults:n(v=>v.sub?.fault),
++    cleanImpulses:clean.reduce((a,v)=>a+v.events.length,0), repeatRaw:n(v=>v.repeated),
++    repeatClean:n(v=>v.clean&&v.repeated), rapid:n(v=>v.rapid), exchange:n(v=>v.clean&&v.second),
++    beforeCut:histogram(rows.map(v=>v.events.find(h=>h.beforeCut)?.who ?? 'none')),
++    cleanSeq:histogram(clean.map(v=>v.seq || 'none')),
++    Afirst:n(v=>v.clean&&v.first==='A'), Bfirst:n(v=>v.clean&&v.first==='B'),
++    Aescape:n(v=>v.clears&&v.first==='A'), Bescape:n(v=>v.clears&&v.first==='B'),
++    opportunity:n(v=>v.opportunity), changedB:n(v=>v.sameB===false), clearance:n(v=>v.clearance), longer:n(v=>v.longer),
++    bothReach:n(v=>v.bothReach), beforeVeto:n(v=>v.beforeVeto),
++    nearMissB:n(v=>v.clean&&v.B?.noContact&&v.B.minMm>0&&v.B.minMm<=50),
++    A:player(rows,'A'), B:player(rows,'B'),
++  }
++}
++
++function paired(rows, current, base, test, screen = () => true) {
++  const gains = [], losses = []
++  let n = 0, a = 0, b = 0
++  for (let i = 0; i < rows.length; i+=2) {
++    const pair = rows.slice(i,i+2)
++    assert.equal(pair[0].key,pair[1].key)
++    assert.deepEqual(pair.map(r=>r.side),['Right','Left'])
++    if (!pair.every(screen)) continue
++    n++
++    const first = pair.every(r=>test(r[current]))
++    const second = pair.every(r=>test(r[base]))
++    if (first) a++
++    if (second) b++
++    if (first !== second) (first ? gains : losses).push(pair[0].key)
++  }
++  return { n, current:a, base:b, gains, losses, net:a-b }
++}
++
++export function summary(group, rows) {
++  const names = Object.keys(rows[0]).filter(k=>rows[0][k]?.events)
++  const arms = Object.fromEntries(names.map(name=>[name,aggregate(rows.map(row=>row[name]))]))
++  const choice = {}
++  if (group === 'return' || group === 'open') {
++    const flags = group === 'return' ? ['changed','responds','both','long'] : ['early','causal','credit','long']
++    for (const flag of flags) choice[flag] = { sides:count(rows,r=>r[flag]),
++      pairs:count(rows,(r,i)=>i%2===0 && r[flag] && rows[i+1][flag]) }
++    if (group === 'return') choice.camera = summarize(rows)
++    return { draws:rows.length/2,arms,choice }
++  }
++  const both = r=>r.active.clean && r.fixed.clean
++  const available = r=>both(r) && r.active.opportunity && r.fixed.opportunity
++  const clear = v=>v.clearance
++  const pairedResults = {
++    main:paired(rows,'active','fixed',clear),
++    longer:paired(rows,'active','fixed',v=>v.longer),
++    valid:paired(rows,'active','fixed',clear,both),
++    sharedOpportunity:paired(rows,'active','fixed',clear,available),
++    bothReach:paired(rows,'active','fixed',clear,r=>both(r)&&r.active.bothReach&&r.fixed.bothReach),
++    beforeVeto:paired(rows,'active','fixed',v=>v.beforeVeto),
++    contact:paired(rows,'active','fixed',v=>v.clean&&v.first==='A'),
++    supported:paired(rows,'active','fixed',v=>v.clean&&v.first==='A'&&v.A.credit),
++    unopposed:paired(rows,'solo','fixedSolo',v=>v.A.credit),
++    passive:paired(rows,'stride','fixedStride',v=>v.A.credit&&v.clears&&v.first==='A'),
++    BfirstVsStride:paired(rows,'active','stride',v=>v.clean&&v.first==='B',r=>r.active.clean&&r.stride.clean),
++    BfirstVsLate:paired(rows,'active','late',v=>v.clean&&v.first==='B',r=>r.active.clean&&r.late.clean),
++  }
++  const p = pairedResults
++  const n = fn => count(rows,fn)
++  choice.bothValid = n(both)
++  choice.shared = n(available)
++  choice.gains = n(r=>r.active.clearance&&!r.fixed.clearance)
++  choice.losses = n(r=>!r.active.clearance&&r.fixed.clearance)
++  choice.heldA = n(r=>r.active.sameALaunch)
++  choice.heldAll = n(r=>r.held)
++  choice.heldLaunch = n(r=>r.held&&r.active.A.launch)
++  choice.intervenedLaunch = n(r=>r.intervention&&r.active.A.launch)
++  choice.interventions = n(r=>r.intervention)
++  choice.Bgain = n(r=>r.active.clean&&r.stride.clean&&r.active.first==='B'&&r.stride.first!=='B')
++  choice.Bloss = n(r=>r.active.clean&&r.stride.clean&&r.active.first!=='B'&&r.stride.first==='B')
++  choice.gate = p.main.net*100 >= 3*p.main.n && p.longer.net >= 0 && p.valid.net > 0 &&
++    p.sharedOpportunity.net > 0
++  return { draws:rows.length/2, arms, paired:pairedResults, choice }
++}
+diff --git a/research/phase1/encounter/turn.mjs b/research/phase1/encounter/turn.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6322cdc9028b8d0fd480d669bf64597b1e86ec4a
+--- /dev/null
++++ b/research/phase1/encounter/turn.mjs
+@@ -0,0 +1,3 @@
++import { headings } from './design.mjs'
++import { report } from './probe.mjs'
++report(headings(),['solo','aloneB','stride','active','late','opposite'],process.argv[2])
+diff --git a/research/phase1/encounter/verify-data.mjs b/research/phase1/encounter/verify-data.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..7cc865cdc8d048c33aa0030fcfd778a14801d667
+--- /dev/null
++++ b/research/phase1/encounter/verify-data.mjs
+@@ -0,0 +1,82 @@
++// Retally saved arms, independent of a solver run. Optionally compare a
++// fresh in-memory run of the same block, including both clearance traces.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { gunzipSync } from 'node:zlib'
++import { digest } from './checks.mjs'
++import { starts } from './starts.mjs'
++import { summary } from './tally.mjs'
++import { evaluate } from './study.mjs'
++import { A, B } from './design.mjs'
++
++export function inspect(group,dir,again) {
++  const read = name=>readFileSync(join(dir,name))
++  const lines = name=>gunzipSync(read(name+'.jsonl.gz')).toString().trim().split('\n').map(s=>JSON.parse(s))
++  const tally = JSON.parse(read(group+'.json')), rows = lines(group), paths = lines(group+'-gaps')
++  assert.equal(digest(rows),tally.rowsHash)
++  assert.equal(digest(paths),tally.gapHash)
++  const expected = [...starts(group)]
++  assert.equal(rows.length,expected.length)
++  let offset = 0, applied = 0, samples = 0, invalid = 0, stopped = 0, held = 0
++  for (const [i,row] of rows.entries()) {
++    const { key,side,spec } = row
++    assert.equal(digest({ key,side,spec }),digest(expected[i]))
++    if (i%2) assert.equal(key,rows[i-1].key)
++    for (const [arm,m] of Object.entries(row)) {
++      if (!m?.events) continue
++      const gap = paths[offset++]
++      assert.deepEqual([gap.group,gap.key,gap.side,gap.arm],[group,key,side,arm])
++      assert.equal(m.seq,m.events.map(e=>e.who).join(''))
++      assert.equal(m.clean,!m.invalid&&!m.stop)
++      assert.equal(gap.paths.length,Number(!!m.A)+Number(!!m.B))
++      if (!m.clean) {
++        assert.ok(!m.clearance && !m.clears && !m.longer)
++        assert.ok(!m.events.some(h=>h.credit || h.transfer))
++      }
++      if (m.invalid) {
++        invalid++
++        const first = Math.min(...[m.risk,m.original,m.chordFault,m.sub.fault].filter(Boolean).map(v=>v.time))
++        assert.equal(first,m.invalid.time)
++      }
++      if (m.stop) stopped++
++      for (const v of [m.invalid,m.stop,m.chordFault,m.risk,m.sub.fault].filter(Boolean)) {
++        assert.ok(v.k>=0 && v.fraction>=0 && v.fraction<=1)
++        assert.ok(Math.abs((v.k+v.fraction)/120-v.time)<1e-12)
++      }
++      for (const { id,um } of gap.paths) {
++        assert.ok(id===A || id===B)
++        const p = id===A ? m.A : m.B
++        assert.equal(um.length,m.stop ? m.stop.k+1 : 240)
++        assert.ok(um.every(Number.isSafeInteger))
++        assert.ok(Math.abs(Math.min(...um)-1000*p.minMm)<=.500001)
++        if (m.clean) assert.ok(Math.min(...um)>=-2000)
++        samples+=um.length
++      }
++      for (const h of m.events) {
++        assert.ok(Math.abs((h.k+h.fraction)/120-h.time)<1e-12)
++        if (m.clean) assert.ok(Math.abs(h.gapMm)<=2 && h.closing>0)
++        if (h.credit) assert.ok(h.through && h.toeAction && !h.failures.length)
++        applied++
++      }
++      if (m.clearance) {
++        assert.equal(m.seq[0],'A')
++        assert.ok(!m.seq.includes('B') && m.clean && m.A.credit && m.B.postMm>0 && m.opportunity)
++        assert.ok(row.aloneB.clean && row.aloneB.first==='B' && m.sameB && m.beforeVeto)
++      }
++      if (arm==='active'||arm==='fixed') {
++        assert.match(m.hash,/^[0-9a-f]{64}$/)
++        held++
++      }
++    }
++  }
++  assert.equal(offset,paths.length)
++  assert.equal(offset,tally.runs)
++  for (const key of ['repeat','order','identities']) assert.equal(tally[key],held)
++  const table = JSON.parse(JSON.stringify(summary(group,rows)))
++  for (const [name,value] of Object.entries(table)) assert.deepEqual(value,tally[name])
++  if (again) assert.equal(digest(evaluate(group).tally),digest(tally))
++  console.log(group,JSON.stringify({ rows:rows.length,arms:offset,applied,samples,invalid,stopped,held,again }))
++  return tally
++}
++if (import.meta.main) inspect(process.argv[2],process.argv[3],process.argv.includes('--repeat'))
+diff --git a/research/phase1/feet/feet.mjs b/research/phase1/feet/feet.mjs
+index 6baa59f72019592fa185d84a431ad0b737ae8bd2..b395cb0380e4017616bae1a1f38e3f5619d770cc 100644
+--- a/research/phase1/feet/feet.mjs
++++ b/research/phase1/feet/feet.mjs
+@@ -89,7 +89,22 @@ export function canStart(side, self) {
+   return plan(motion[side], self, index(side), 'quintic') > 0
+ }
+ 
+-export function movement({ pace, phase, launch, side }, mode, onFrame) {
++export function movement(input, mode, onFrame) {
++  const live = steps(input, mode)
++  const frames = []
++  let next = live.next()
++  while (!next.done) {
++    const frame = next.value
++    const requestNow = onFrame?.(frames.length, frames.at(-1), frame)
++    frames.push(frame)
++    next = live.next(requestNow)
++  }
++  return frames
++}
++
++// Pause at the existing observation boundary. Multiple independent runners
++// can now share the preceding ball interval before any of them takes a step.
++export function* steps({ pace, phase, launch, side }, mode) {
+   if (!modes.includes(mode)) throw Error('Unknown motion ' + mode)
+   if (side !== 'Left' && side !== 'Right') throw Error('Specify an anatomical side')
+   const m = motion[side], move = motor()
+@@ -99,20 +114,18 @@ export function movement({ pace, phase, launch, side }, mode, onFrame) {
+   gait(m, p, false, 1)
+   p.phase = (10 + phase + (side === 'Left' ? .5 : 0) - (warm + lead + peak) * DT * p.cadence) % 1
+   p.boots = sampleBoots(m, p, false)
+-  const frames = []
+   let intent, end = 0, sample = p, priorPhase = p.phase
+   for (let k = -warm; k <= 2 / DT; k++) {
+     if (k >= 0) {
+       const frame = { id: p.id, x: p.x, vx: p.vx, phase: p.phase, boots: p.boots, swing: !!end, end,
+         weights: { ...sample.weights }, kick: sample.kick, idle: p.idle, cadence: p.cadence }
+-      const requestNow = onFrame?.(k, frames.at(-1), frame)
++      const requestNow = yield frame
+       if (requestNow && launch === undefined && k % substeps === 0) launch = k / substeps
+       if (k === launch * substeps) {
+         end = plan(m, p, index(side), mode, priorPhase)
+         frame.swing = !!end
+         frame.end = end
+       }
+-      frames.push(frame)
+     }
+     if (k === 2 / DT) break
+     if (k % substeps === 0) {
+@@ -126,7 +139,6 @@ export function movement({ pace, phase, launch, side }, mode, onFrame) {
+     sample = pose(m, p, (k + 1 - launch * substeps) * DT, end ? mode : 'stride', index(side), end)
+     p.boots = sample.boots
+   }
+-  return frames
+ }
+ 
+ export function referenceToe(side, age) {
+@@ -138,33 +150,35 @@ export function referenceToe(side, age) {
+   return sampleBoots(m, p, false)[index(side)].toe
+ }
+ 
+-// The Body Lab convention is one earliest toe/heel sweep per 120 Hz step.
+-// Keep the incident and outgoing states before integrating the unused time.
++// Apply exactly one previously swept crossing. The remainder still uses
++// the original Body Lab convention, even when a diagnostic finds a fault.
++export function contactStep(k, a, b, hit, hits) {
++  const { fraction, side, part, velocity, normal } = hit
++  const incident = copy(a.ball)
++  advance(incident, turf, fraction * DT)
++  const out = copy(incident)
++  const applied = impact(out, velocity, normal)
++  const foot = index(side)
++  const start = a.boots[foot][part], end = b.boots[foot][part]
++  const delta = key => incident.position[key] - (start[key] + fraction * (end[key] - start[key]))
++  const gap = Math.hypot(delta('x'), delta('y'), delta('z') + RADIUS) - RADIUS - .055
++  const closing = ['x','y','z'].reduce((v, key) => v + (velocity[key] - incident.velocity[key]) * normal[key], 0)
++  const candidate = { ...hit, player: a.id, k, tick: Math.floor(k / substeps), substep: k % substeps,
++    time: (k + fraction) * DT, start, end, gap, closing, incident, outgoing: copy(out) }
++  if (applied) hits.push(candidate)
++  advance(out, turf, (1 - fraction) * DT)
++  b.ball = out
++  return candidate
++}
++
+ export function play(input, mode, onTick) {
+   const hits = []
+   function segment(k, a, b) {
+     const free = copy(a.ball)
+     advance(free, turf)
+     const hit = firstBootCrossing(a.ball.position, free.position, a.boots, b.boots)
+-    if (!hit) {
+-      b.ball = free
+-      return
+-    }
+-    const { fraction, side, part, velocity, normal } = hit
+-    const incident = copy(a.ball)
+-    advance(incident, turf, fraction * DT)
+-    const out = copy(incident)
+-    if (impact(out, velocity, normal)) {
+-      const foot = index(side)
+-      const start = a.boots[foot][part], end = b.boots[foot][part]
+-      const delta = key => incident.position[key] - (start[key] + fraction * (end[key] - start[key]))
+-      const gap = Math.hypot(delta('x'), delta('y'), delta('z') + RADIUS) - RADIUS - .055
+-      const closing = ['x','y','z'].reduce((v, key) => v + (velocity[key] - incident.velocity[key]) * normal[key], 0)
+-      hits.push({ ...hit, player: a.id, k, tick: Math.floor(k / substeps), substep: k % substeps,
+-        time: (k + fraction) * DT, start, end, gap, closing, incident, outgoing: copy(out) })
+-    }
+-    advance(out, turf, (1 - fraction) * DT)
+-    b.ball = out
++    if (hit) contactStep(k, a, b, hit, hits)
++    else b.ball = free
+   }
+   // Finish the preceding physical segment before sensing. No later frames
+   // exist yet. The world callback handles sensing, never the private policy.
+diff --git a/research/phase1/feet/measure.mjs b/research/phase1/feet/measure.mjs
+index 79bb45736cb820c313bab410e77ca0608f4091cf..b9b6b6cdbb9e6c6ce96886514b60d47f2e432099 100644
+--- a/research/phase1/feet/measure.mjs
++++ b/research/phase1/feet/measure.mjs
+@@ -61,7 +61,7 @@ function support(frames, k, i) {
+     rootOffset: Math.hypot(frames[k].x - anchor.x, anchor.y) }
+ }
+ 
+-function motionMetrics(frames, launch, side, stride) {
++export function motionMetrics(frames, launch, side, stride) {
+   let sq = 0, maxSpeed = 0, maxDv = 0, dvStep = 0, maxBrake = 0, maxReachExcess = 0, flight = 0
+   let exitBrake = 0, exitDv = 0, brakeStep = 0, lastDifference = 0, rejoinDv = 0
+   const i = index(side)
+@@ -116,7 +116,9 @@ function motionMetrics(frames, launch, side, stride) {
+     landing, plantLagMs, plantShiftMm }
+ }
+ 
+-export function measure({ frames, input, hits }, stride) {
++// Transfer is measured in the runner's forward frame. Keep the separate
++// exact replay of the impulse in its original world coordinates.
++export function transfer({ frames, input, hits }, contacts = []) {
+   const h = hits[0], launch = input.launch * substeps, nominal = launch + peak
+   const k = h?.k ?? nominal, fraction = h?.fraction ?? 0
+   const at = n => frames[n].x + fraction * (frames[n+1].x - frames[n].x)
+@@ -141,5 +143,11 @@ export function measure({ frames, input, hits }, stride) {
+     hits: hits.length, side: h?.side, part: h?.part,
+     time: h?.time, phaseMs: h && (h.time - launch*DT)*1000, gapMm: 1000*(h ? h.gap : nearest(frames)),
+     rootSpeed: frames[k+1].vx, travel, minSpeed, boot: h?.velocity, out: h?.outgoing.velocity,
+-    contacts: hits.map(hit => velocities(frames, hit)), ...plant, ...motionMetrics(frames, launch, input.side, stride) }
++    contacts, ...plant }
++}
++
++export function measure(trial, stride) {
++  const { frames, input, hits } = trial
++  return { ...transfer(trial, hits.map(hit => velocities(frames, hit))),
++    ...motionMetrics(frames, input.launch * substeps, input.side, stride) }
+ }
+diff --git a/research/phase1/feet/rig.mjs b/research/phase1/feet/rig.mjs
+index 1083d78e0989a8195a04b39867b579c9c39dab85..a4b8bca263090b2203f2306b8bdbcaa05673fbad 100644
+--- a/research/phase1/feet/rig.mjs
++++ b/research/phase1/feet/rig.mjs
+@@ -8,7 +8,7 @@ import { Surface } from '../../../src/body/surface.ts'
+ import { DT } from '../../../src/physics/types.ts'
+ import { index, motion } from './feet.mjs'
+ 
+-export function rigCheck() {
++export function rigCheck({ allowShortWindow = false } = {}) {
+   const surface = new Surface()
+   boot(surface, 'Left', 1)
+   boot(surface, 'Right', -1)
+@@ -23,7 +23,9 @@ export function rigCheck() {
+   const vertex = i => mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld)
+   return ({ frames, input, hits }) => {
+     const h = hits[0]
+-    if (!h || h.k < 3 || h.k + 4 >= frames.length) return null
++    if (!h || h.k + 1 >= frames.length) return null
++    const full = h.k >= 3 && h.k + 4 < frames.length
++    if (!full && !allowShortWindow) return null
+     const support = 1 - index(h.side), side = sides[support], anchor = frames[h.k].boots[support].plant
+     const ground = [], tips = []
+     let locked = !!anchor, soleMm = 0, contactMm = null
+@@ -34,7 +36,7 @@ export function rigCheck() {
+     }
+     // Keep the same material vertex. Changing to the nearest stud on each
+     // sample would incorrectly report a sliding or rolling foot as fixed.
+-    for (const offset of [0, 1, -3, -2, -1, 2, 3, 4]) {
++    for (const offset of full ? [0, 1, -3, -2, -1, 2, 3, 4] : [0, 1]) {
+       const f = frames[h.k + offset]
+       actor.pose({ ...f, y: 0, facing: 0, turnRate: 0, acceleration: 0, speed: f.vx }, undefined, input.side === 'Left')
+       locked &&= anchor === f.boots[support].plant
+@@ -60,12 +62,12 @@ export function rigCheck() {
+         tips.push(marker.set(marker.x, marker.z, marker.y))
+       }
+     }
+-    const spanMm = drift(), actual = tips[0].clone().lerp(tips[1], h.fraction)
++    const spanMm = full ? drift() : null, actual = tips[0].clone().lerp(tips[1], h.fraction)
+     const expected = new Vector3().copy(h.start).lerp(h.end, h.fraction)
+     const velocity = tips[1].sub(tips[0]).divideScalar(DT)
+     return { contactMm, spanMm, soleMm, locked,
+       through: !!anchor && anchor === frames[h.k+1].boots[support].plant && contactMm !== null && contactMm <= 5,
+-      sustained: locked && spanMm !== null && spanMm <= 5,
++      sustained: full ? locked && spanMm !== null && spanMm <= 5 : null,
+       markerErrorMm: actual.distanceTo(expected)*1000, velocityError: velocity.distanceTo(h.velocity) }
+   }
+ }
+diff --git a/research/phase1/timing/trial.mjs b/research/phase1/timing/trial.mjs
+index 52d33f2ed1bb36001fdf3e00e4492725654dcc74..189e358743e749b07891d4ed46c569f3b5a53d15 100644
+--- a/research/phase1/timing/trial.mjs
++++ b/research/phase1/timing/trial.mjs
+@@ -15,12 +15,12 @@ assert.equal(DT, 1 / 120)
+ 
+ // No capture or delivery tick, raw velocity, ball height, seed, arm, scenario,
+ // availability flag or simulation frame crosses the private interface.
+-function camera({ delay = 0, hideFrom = Infinity }) {
++function camera({ delay = 0, hideFrom = Infinity, openAt = 0 }) {
+   const sense = makeSensor(), queue = []
+-  return (tick, f, self) => {
+-    if (tick < hideFrom) {
++  return (tick, f, self, others) => {
++    if (tick >= openAt && tick < hideFrom) {
+       const { x, y } = f.ball.position
+-      const seen = sense({ tick, self, others: [], ball: { x, y } }).ball
++      const seen = sense({ tick, self, others, ball: { x, y } }).ball
+       if (seen?.age === 0) queue.push({ tick, x: seen.x, y: seen.y })
+     }
+     if (!queue.length || queue[0].tick + delay > tick) return null
+@@ -36,22 +36,15 @@ function proprioception({ x, vx, phase, cadence, weights, idle, kick }) {
+ 
+ // The harness alone supplies the fixed request and the observation schedule.
+ // On the live branch the original solver receives a single boolean at this boundary.
+-export function run(start, arm, policy = timing) {
++export function observer(start, arm, policy = timing) {
+   assert.ok(arms.includes(arm))
+-  const { pace, phase, side, distance, lane, speed, angle, height } = start
+-  const input = { pace, phase, side, distance, lane, speed, angle, height }
++  const { side } = start
+   const decide = arm === 'chosen' ? policy(side) : null
+   const see = camera(start), observations = [], decisions = []
+-  let exit, firstSeen, intervention
+-  const trial = play(input, arm === 'stride' ? 'stride' : 'quintic', (tick, f) => {
+-    if (tick === start.changeAt) {
+-      const dv = side === 'Right' ? 3.6 : -3.6
+-      f.ball.velocity.y += dv
+-      f.ball.spin.x -= dv / RADIUS
+-      intervention = { tick, position: { ...f.ball.position }, dv }
+-    }
++  let exit, firstSeen
++  function observe(tick, f, others = []) {
+     const self = proprioception(f)
+-    const sighting = see(tick, f, self)
++    const sighting = see(tick, f, self, others)
+     const time = tick / TICK_HZ
+     const state = { tick, time, x: f.x, phase: f.phase, vx: f.vx, sighting }
+     observations.push(state)
+@@ -70,7 +63,25 @@ export function run(start, arm, policy = timing) {
+     if (event.choice === 'wait' && tick < lastDecision) return false
+     exit = event.choice === 'wait' ? { ...event, choice: 'decline', reason: 'window closed' } : event
+     return exit.choice === 'go'
++  }
++  return { observe, record: () => ({ observations, decisions, exit, firstSeen: firstSeen ?? null }) }
++}
++
++export function run(start, arm, policy = timing) {
++  const { pace, phase, side, distance, lane, speed, angle, height } = start
++  const input = { pace, phase, side, distance, lane, speed, angle, height }
++  const tracker = observer(start, arm, policy)
++  let intervention
++  const trial = play(input, arm === 'stride' ? 'stride' : 'quintic', (tick, f) => {
++    if (tick === start.changeAt) {
++      const dv = side === 'Right' ? 3.6 : -3.6
++      f.ball.velocity.y += dv
++      f.ball.spin.x -= dv / RADIUS
++      intervention = { tick, position: { ...f.ball.position }, dv }
++    }
++    return tracker.observe(tick, f)
+   })
++  const { observations, decisions, exit, firstSeen } = tracker.record()
+   // The pilot uses a nominal timestamp even for ordinary stride diagnostics.
+   // This assignment only happens after the final physics step and cannot cause a launch.
+   trial.input.launch = exit.choice === 'go' ? exit.tick : fixedTick

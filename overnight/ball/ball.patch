@@ -1,0 +1,667 @@
+diff --git a/src/small-match/ankle.ts b/src/small-match/ankle.ts
+index 03df723..cfb0ec3 100644
+--- a/src/small-match/ankle.ts
++++ b/src/small-match/ankle.ts
+@@ -77,7 +77,8 @@ export function clearPosts(ankles: Ankles, feet: Boot[], before: Boot[], players
+ // When the commanded path cannot fit, yield the foot. Never move the ball
+ // to manufacture separation. The contact solver already applied the impulse.
+ export function yieldToBall(ankles: Ankles, feet: Boot[], { position: p }: Ball, field?: Pitch) {
+-  if (p.z > bootHeight) return
++  // A ball resting on top has no lateral penetration to push the boot away.
++  if (p.z >= bootHeight) return
+   for (const [i, b] of feet.entries()) {
+     const x = b.x - p.x, y = b.y - p.y
+     if (x*x + y*y >= (contactDistance - give) ** 2) continue
+diff --git a/src/small-match/rules/contact.ts b/src/small-match/rules/contact.ts
+index 4de5275..0ed7ca7 100644
+--- a/src/small-match/rules/contact.ts
++++ b/src/small-match/rules/contact.ts
+@@ -3,7 +3,7 @@ import { advance } from '../turf.ts'
+ import { magnitude } from '../../physics/shot.ts'
+ import { impact } from '../../physics/strike.ts'
+ import { DT, RADIUS, type Ball, type Environment } from '../../physics/types.ts'
+-import { contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
++import { bootRadius, contactDistance, field as small, type Pitch, type Direction, type Boot, type Intent, type Point, type Restart, type Runner, type Team } from '../model.ts'
+ import { bootHeight, give, recoil, separated, type Ankles } from '../ankle.ts'
+ import { coupled, passive, type Constraint } from './compression.ts'
+ import { frameImpact, supportFaces, type FrameHit } from './frame.ts'
+@@ -56,10 +56,10 @@ export function goalThreat(incident: Ball, defending: Direction, pitch: Pitch, f
+   return false
+ }
+ 
+-// Relative disc sweep as in the possession drill. A boot already in range can
+-// start a swing from rest. The impulse still requires positive closing speed.
+-function approach(x: number, y: number, dx: number, dy: number) {
+-  const c = x*x + y*y - contactDistance*contactDistance
++// Relative disc sweep. It gives the exact first contact for a stationary
++// ball and a cheap rejection test for a path bent by flight or turf.
++function approach(x: number, y: number, dx: number, dy: number, radius: number) {
++  const c = x*x + y*y - radius*radius
+   if (c <= 0) return 0
+   const b = x*dx + y*dy
+   if (b >= 0) return Infinity
+@@ -67,6 +67,76 @@ function approach(x: number, y: number, dx: number, dy: number) {
+   return disc < 0 ? Infinity : c / (Math.sqrt(disc) - b)
+ }
+ 
++// Keep the inside end of the bracket, finer than the simultaneous contact
++// tolerance. Sample from the original state so the trial steps add no drag.
++function crossing(lo: number, inside: (u: number) => boolean) {
++  let hi = 1
++  for (let i = 0; i < 34; i++) {
++    const mid = (lo + hi) / 2
++    if (inside(mid)) hi = mid
++    else lo = mid
++  }
++  return hi
++}
++
++// The top can support the centre only over the boot itself. An overhanging
++// glancing ball still needs a closing side contact in the effective disc.
++function bootNormal(x: number, y: number, z: number, tolerance: number) {
++  const distance = Math.hypot(x, y)
++  if (z > bootHeight || distance > contactDistance + tolerance) return
++  if (distance <= bootRadius && z + RADIUS > bootHeight) return { x: 0, y: 0, z: 1 }
++  if (distance) return { x: x / distance, y: y / distance, z: 0 }
++}
++
++// If a small rebound returns to the supporting face in the same interval,
++// settle it without a second kick. A moving foot cannot carry the ball.
++function settleOnTop(ball: Ball, free: Ball, start: Boot[], end: Boot[], elapsed: number) {
++  const a = ball.position, b = free.position
++  if (Math.abs(a.z - bootHeight) > 1e-9 || ball.velocity.z < 0 || b.z >= bootHeight) return
++  for (let i = 0; i < start.length; i++) {
++    const x = start[i].x + elapsed * (end[i].x - start[i].x)
++    const y = start[i].y + elapsed * (end[i].y - start[i].y)
++    if (Math.hypot(a.x - x, a.y - y) > bootRadius ||
++      Math.hypot(b.x - end[i].x, b.y - end[i].y) > bootRadius) continue
++    b.z = bootHeight
++    free.velocity.z = 0
++    return
++  }
++}
++
++function meeting(ball: Ball, free: Ball, boot: Boot, dx: number, dy: number, elapsed: number, bend: number) {
++  const remaining = 1 - elapsed
++  const a = ball.position, b = free.position
++  const x = a.x - boot.x - elapsed * dx, y = a.y - boot.y - elapsed * dy
++  // Only cull distant feet with the padded chord. A real touch always
++  // needs the unpadded disc and the actual height at the same instant.
++  let u = approach(x, y, b.x - a.x - remaining * dx, b.y - a.y - remaining * dy, contactDistance + bend)
++  if (u > 1) return
++  const r2 = contactDistance * contactDistance
++  if (bend && x*x + y*y > r2) {
++    // If both ends are clear, bracket up to closest approach. A short
++    // overlap can occur entirely between two clear endpoints.
++    const passes = (b.x - boot.x - dx)**2 + (b.y - boot.y - dy)**2 > r2
++    u = crossing(0, mid => {
++      const { position: p, velocity: v } = travel(ball, mid * remaining * DT)
++      const t = elapsed + mid * remaining
++      const rx = p.x - boot.x - t * dx, ry = p.y - boot.y - t * dy
++      return rx*rx + ry*ry <= r2 || (passes && rx*(v.x - dx/DT) + ry*(v.y - dy/DT) >= 0)
++    })
++  }
++  let at = travel(ball, u * remaining * DT)
++  if (at.position.z > bootHeight) {
++    if (b.z > bootHeight) return
++    // A glancing ball can enter the disc before descending to boot height.
++    u = crossing(u, mid => travel(ball, mid * remaining * DT).position.z <= bootHeight)
++    at = travel(ball, u * remaining * DT)
++  }
++  const t = elapsed + u * remaining
++  const nx = at.position.x - boot.x - t * dx, ny = at.position.y - boot.y - t * dy
++  const normal = bootNormal(nx, ny, at.position.z, 1e-12)
++  if (normal) return { u, at, normal }
++}
++
+ function inward(spot: Point, velocity: Point, field: Pitch) {
+   return (Math.abs(spot.x) < field.length / 2 || spot.x * velocity.x < 0) &&
+     (Math.abs(spot.y) < field.width / 2 || spot.y * velocity.y < 0)
+@@ -83,10 +153,8 @@ function supports(constraints: Constraint[], { position: p }: Ball, t: number, s
+     if (constraints.some(c => c.index === i)) continue
+     const dx = end[i].x - start[i].x, dy = end[i].y - start[i].y
+     const x = p.x - start[i].x - t * dx, y = p.y - start[i].y - t * dy
+-    const d = Math.hypot(x, y)
+-    if (d > contactDistance + (contacts.some(c => c.index === i) ? give : 1e-9) || d < 1e-10) continue
+-    constraints.push({ index: i, strike: false,
+-      foot: { x: dx / DT, y: dy / DT, z: 0 }, normal: { x: x / d, y: y / d, z: 0 } })
++    const normal = bootNormal(x, y, p.z, contacts.some(c => c.index === i) ? give : 1e-9)
++    if (normal) constraints.push({ index: i, strike: false, foot: { x: dx / DT, y: dy / DT, z: 0 }, normal })
+   }
+ }
+ 
+@@ -136,11 +204,14 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+   while (elapsed < 1) {
+     const remaining = 1 - elapsed
+     const free = restart ? ball : travel(ball, remaining * DT)
++    if (!restart) settleOnTop(ball, free, start, end, elapsed)
+     const a = ball.position, b = free.position
+     const exit = firstExit(a, b, last, field, home)
+     const line = exit?.fraction ?? Infinity
+     const obstacle = restart ? undefined : frameImpact(ball, free, remaining * DT, line, travel, field)
+     const limit = obstacle?.frame.fraction ?? line
++    const bend = remaining * DT * (Math.abs(free.velocity.x - ball.velocity.x) +
++      Math.abs(free.velocity.y - ball.velocity.y))
+     let first = limit
+     let hit: Hit | undefined
+     for (let i = 0; i < players.length; i++) {
+@@ -150,25 +221,26 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+       // same impulse twice at a single instant.
+       if (contacts.some(c => c.index === i && c.fraction >= elapsed - 1e-10)) continue
+       const dx = boot.x - start[i].x, dy = boot.y - start[i].y
+-      const x = a.x - start[i].x - elapsed * dx, y = a.y - start[i].y - elapsed * dy
+-      const u = approach(x, y, b.x - a.x - remaining * dx, b.y - a.y - remaining * dy)
+-      if (u > 1 || u >= limit || u > first + 1e-9) continue
+-      const at = travel(ball, u * remaining * DT)
+-      if (at.position.z > bootHeight) continue
+-      const t = elapsed + u * remaining
+-      const nx = at.position.x - start[i].x - t * dx, ny = at.position.y - start[i].y - t * dy
+-      const distance = Math.hypot(nx, ny)
+-      if (!distance) continue
+-      const normal = { x: nx / distance, y: ny / distance, z: 0 }
++      const contact = meeting(ball, free, start[i], dx, dy, elapsed, bend)
++      if (!contact || contact.u >= limit || contact.u > first + 1e-9) continue
++      const { u, at, normal } = contact
++      // Check the shortened path too. Deceleration can put the ball over
++      // the line or into the post ahead of the full chord's prediction.
++      if (exit && firstExit(a, at.position, last, field, home)) continue
++      if (obstacle && frameImpact(ball, at, u * remaining * DT, Infinity, travel, field)) continue
+       const fx = cos(p.facing), fy = sin(p.facing)
+-      // Use the achieved swing, including its wind-down. A glancing or unplanted
+-      // boot can still deflect a live ball at its actual translation speed.
+-      const strike = prepared(boot, command, p, spent.has(i)) &&
+-        normal.x * fx + normal.y * fy >= cos(.6)
+-      if (restart && !strike) continue
++      // Compare the two available normal speeds. A slow wind-up cannot
++      // take away a live touch or spend the swing on it. A prepared kick
++      // wins a tie within numerical error. Only a kick may release a restart.
++      const travelSpeed = (dx * normal.x + dy * normal.y) / DT
+       const swing = Math.min(12, boot.swing)
++      const face = normal.x * fx + normal.y * fy
++      const strike = prepared(boot, command, p, spent.has(i)) && face >= cos(.6) &&
++        (restart !== undefined || swing * face >= travelSpeed - 1e-9)
++      if (restart && !strike) continue
+       const foot = strike ? { x: swing * fx, y: swing * fy, z: 0 } : { x: dx / DT, y: dy / DT, z: 0 }
+-      if ((foot.x - at.velocity.x) * normal.x + (foot.y - at.velocity.y) * normal.y < 1e-6) continue
++      const closing = (foot.x - at.velocity.x) * normal.x + (foot.y - at.velocity.y) * normal.y - at.velocity.z * normal.z
++      if (closing < 1e-6) continue
+       const touched = strike ? impact(at, foot, normal) : impact(at, foot, normal, passive.rebound, passive.friction)
+       if (!touched || (restart && !inward(restart.spot, at.velocity, field))) continue
+       const constraint = { index: i, strike, foot, normal }
+diff --git a/tests/boot-contact.test.ts b/tests/boot-contact.test.ts
+new file mode 100644
+index 0000000..50540a2
+--- /dev/null
++++ b/tests/boot-contact.test.ts
+@@ -0,0 +1,170 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { DT, type Ball } from '../src/physics/types.ts'
++import { bootHeight, yieldToBall } from '../src/small-match/ankle.ts'
++import { contactDistance, type Boot, type Intent, type Runner } from '../src/small-match/model.ts'
++import { motor } from '../src/small-match/movement.ts'
++import { stepBall } from '../src/small-match/rules/contact.ts'
++import { advance } from '../src/small-match/turf.ts'
++
++const v = (x = 0, y = 0, z = 0) => ({ x, y, z })
++const player: Runner = { id: 'p', number: 8, team: 0, keeper: false, x: 0, y: 0, vx: 0, vy: 0, facing: 0 }
++const hold: Intent = { action: 'hold', target: player, facing: 0, swing: 0, reason: 'Wait.' }
++const boot: Boot = { x: 0, y: 0, swing: 0, phase: 0, plant: -1 }
++
++test('a weak swing cannot cancel or slow a moving boot on a live ball', () => {
++  for (const sign of [-1, 1]) {
++    const facing = sign > 0 ? 0 : Math.PI
++    const run = (speed: number, swing: number) => {
++      const p = { ...player, facing, vx: 4 * sign }
++      const intent: Intent = { ...hold, action: 'pass', facing, target: v(8 * sign), swing }
++      const start = [{ ...boot, x: .4 * sign }]
++      const move = motor(new Map([[p.id, { ...boot, preparationSteps: 6 }]]))
++      const end = move([p], [intent])
++      assert.equal(end[0].swing, swing ? .5 : 0)
++      const ball = { position: v(.62 * sign), velocity: v(speed * sign), spin: v() }
++      const spent = new Set<number>()
++      const result = stepBall(ball, [p], [intent], { start, end, spent }, 0)
++      assert.deepEqual(result.contacts.map(c => c.kind), ['touch'])
++      const { fraction, position } = result.contacts[0]
++      const foot = start[0].x + fraction * (end[0].x - start[0].x)
++      assert(Math.abs(position.x - foot) <= contactDistance + 1e-10)
++      assert.equal(spent.size, 0)
++      assert(sign * (result.ball.position.x - end[0].x) >= contactDistance)
++      return result.ball
++    }
++    for (const speed of [1, 0, -1]) assert.deepEqual(run(speed, 11), run(speed, 0))
++  }
++})
++
++test('a whistle stops a close race at the first contact and preserves a genuine tie', () => {
++  for (const gap of [0, .00002]) {
++    function press(order: number[]) {
++      const ball = { position: v(), velocity: v(), spin: v() }
++      const players = order.map(sign => ({ ...player, id: String(sign), facing: sign < 0 ? 0 : Math.PI }))
++      const intents = players.map(p => ({ ...hold, facing: p.facing, swing: 8 }))
++      const start = order.map(sign => ({ ...boot, x: sign * (.22 + (sign > 0 ? gap : 0)) }))
++      const end = start.map((b, i) => ({ ...b, x: b.x - order[i] * 3 * DT, swing: order[i] > 0 ? 8 : .5 }))
++      const spent = new Set<number>()
++      const result = stepBall(ball, players, intents, { start, end, spent }, 0, undefined, undefined, 1, () => true)
++      assert.equal(result.stoppedAt, result.contacts[0].fraction)
++      assert.equal(result.contacts.length, gap ? 1 : 2)
++      assert.equal(spent.size, gap ? 0 : 1)
++      return { velocity: result.ball.velocity, time: result.stoppedAt,
++        events: result.contacts.map(c => [players[c.index].id, c.kind]) }
++    }
++    assert.deepEqual(press([1, -1]), press([-1, 1]))
++  }
++})
++
++test('a prepared foot can strike once from rest, only within the same disc', () => {
++  for (const extra of [0, .00001]) {
++    const ball = { position: v(contactDistance + extra), velocity: v(), spin: v() }
++    const end = [{ ...boot, swing: .5 }]
++    const spent = new Set<number>()
++    const play = () => stepBall(ball, [player], [{ ...hold, swing: 12 }],
++      { start: [boot], end, spent }, 0)
++    const first = play()
++    assert.deepEqual(first.contacts.map(c => c.kind), extra ? [] : ['strike'])
++    assert.equal(spent.size, extra ? 0 : 1)
++    if (!extra) assert(first.ball.velocity.x > 0)
++    assert.deepEqual(play().contacts, [])
++  }
++})
++
++test('a glancing pass must enter boot height while still closing inside the disc', () => {
++  for (const side of [-1, 1]) {
++    const graze = (z: number, delay = 0, y = .205, vz = -1) => {
++      const ball: Ball = { position: v(.06, side * y, z), velocity: v(-10, 0, vz), spin: v() }
++      advance(ball, { surface: 'dry', wind: v() }, delay)
++      return stepBall(ball, [player], [hold], { start: [boot], end: [boot], spent: new Set() }, 0)
++    }
++    const pass = graze(.124)
++    assert.deepEqual(pass.contacts.map(c => c.kind), ['touch'])
++    const { fraction, incident } = pass.contacts[0]
++    assert(fraction * DT > .0039 && fraction * DT < .004)
++    assert(incident.position.z <= bootHeight && incident.position.z > bootHeight - 1e-8)
++    assert(Math.hypot(incident.position.x, incident.position.y) <= contactDistance)
++    assert(pass.ball.velocity.y * side > 0)
++    assert.equal(graze(.124, .004).contacts[0].fraction, 0)
++    assert.equal(graze(.119).contacts.length, 1)
++    assert.equal(graze(.127).contacts.length, 0) // Low enough only after closest approach.
++    assert.equal(graze(.124, 0, .211).contacts.length, 0)
++    assert.equal(graze(.124, 0, .205, 1).contacts.length, 0)
++  }
++})
++
++test('a spinning flight can graze the boot between two clear endpoints', () => {
++  const graze = (y: number, delay = 0) => {
++    const ball = { position: v(.06, y, .118), velocity: v(-10, 0, -1), spin: v(0, 0, -35) }
++    advance(ball, { surface: 'dry', wind: v() }, delay)
++    const { contacts } = stepBall(ball, [player], [hold], { start: [boot], end: [boot], spent: new Set() }, 0)
++    return contacts.map(c => delay + c.fraction * DT)
++  }
++  const [hit] = graze(.20997)
++  assert(hit > .0058 && hit < .006)
++  assert(Math.abs(graze(.20997, .002)[0] - hit) < 1e-6)
++  assert.deepEqual(graze(.20998), [])
++})
++
++test('a boot beyond the goal or post cannot block a shot during an early part of the step', () => {
++  for (const [x, y] of [[16.11, 0], [15.84, 2.05]]) {
++    const ball = { position: v(x - .04, y), velocity: v(12), spin: v() }
++    const foot = { ...boot, x: x + contactDistance + .00001, y }
++    const out = stepBall(ball, [player], [hold], { start: [foot], end: [foot], spent: new Set() }, 0)
++    assert.equal(out.contacts.length, 0)
++    if (y) assert.equal(out.frameHits?.[0].part, 'post')
++    else assert.equal(out.exit?.kind, 'goal')
++  }
++})
++
++test('matching prepared and swept speeds preserve the same strike across the pitch', () => {
++  for (const x of [0, 1, 4, -5]) {
++    const a = { ...boot, x }
++    const b = { ...a, x: x + 3 * DT, swing: 3 }
++    const ball = { position: v(x + .22), velocity: v(), spin: v() }
++    const out = stepBall(ball, [player], [{ ...hold, swing: 3 }], { start: [a], end: [b], spent: new Set() }, 0)
++    assert.deepEqual(out.contacts.map(c => c.kind), ['strike'])
++  }
++})
++
++test('a downward crossing over the boot top gives one upward impulse and a clear miss gives none', () => {
++  for (const x of [0, -.08, .08, -.211, .211]) {
++    const ball = { position: v(x, 0, .124), velocity: v(0, 0, -1), spin: v() }
++    const out = stepBall(ball, [player], [hold], { start: [boot], end: [boot], spent: new Set() }, 0)
++    if (Math.abs(x) > contactDistance) {
++      assert.equal(out.contacts.length, 0)
++      continue
++    }
++    assert.deepEqual(out.contacts.map(c => c.kind), ['touch'])
++    assert(out.ball.velocity.z > 0 && out.ball.position.z > bootHeight)
++    assert.equal(out.ball.velocity.x, 0)
++  }
++  for (const [x, velocity] of [[0, v(0, 0, 1)], [contactDistance, v(1)] ] as const) {
++    const ball = { position: v(x, 0, bootHeight), velocity, spin: v() }
++    const out = stepBall(ball, [player], [hold], { start: [boot], end: [boot], spent: new Set() }, 0)
++    assert.equal(out.contacts.length, 0)
++  }
++})
++
++test('a small return settles on top without repeated kicks and drops when the foot leaves', () => {
++  for (const x of [0, .08]) {
++    let ball = { position: v(x, 0, .124), velocity: v(0, 0, -1), spin: v() }
++    let contacts = 0
++    const ankles = new Map(), spent = new Set<number>()
++    for (let i = 0; i < 24; i++) {
++      const end = [boot]
++      const out = stepBall(ball, [player], [hold], { start: [boot], end, spent, ankles }, 0)
++      contacts += out.contacts.length
++      ball = out.ball
++      yieldToBall(ankles, end, ball)
++      assert.equal(ankles.size, 0)
++    }
++    assert.equal(contacts, 2)
++    assert.equal(ball.position.z, bootHeight)
++    assert.equal(ball.velocity.z, 0)
++    const released = stepBall(ball, [player], [hold], { start: [boot], end: [{ ...boot, x: -.12 }], spent }, 0)
++    assert.equal(released.contacts.length, 0)
++    assert(released.ball.velocity.z < 0 && released.ball.position.z < bootHeight)
++  }
++})
+diff --git a/research/phase1/ball/controls.mjs b/research/phase1/ball/controls.mjs
+new file mode 100644
+index 0000000..29d10c4
+--- /dev/null
++++ b/research/phase1/ball/controls.mjs
+@@ -0,0 +1,117 @@
++// A separate contact oracle for one straight run or a glancing flight.
++// In these fixtures the planar distance has one minimum and height never
++// rises. Minimize separation, then bracket the *first* joint overlap.
++import assert from 'node:assert/strict'
++import { isDeepStrictEqual } from 'node:util'
++import { DT } from '../../../src/physics/types.ts'
++import { rng } from '../../../src/random.ts'
++import { bootHeight } from '../../../src/small-match/ankle.ts'
++import { contactDistance as radius } from '../../../src/small-match/model.ts'
++import { advance } from '../../../src/small-match/turf.ts'
++import { runner, request } from '../../contact/drills.ts'
++
++const v = (x = 0, y = 0, z = 0) => ({ x, y, z })
++const field = { surface: 'dry', wind: v() }
++function at({ ball }, seconds) {
++  const copy = { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
++  advance(copy, field, seconds)
++  return copy
++}
++function reference(row) {
++  function gap(t) {
++    const p = at(row, t).position
++    return Math.hypot(p.x - row.speed * t, p.y) - radius
++  }
++  let lo = 0, hi = DT
++  for (let i = 0; i < 64; i++) {
++    const third = (hi - lo) / 3
++    if (gap(lo + third) <= gap(hi - third)) hi -= third
++    else lo += third
++  }
++  const inRange = t => gap(t) <= 0 && at(row, t).position.z <= bootHeight
++  if (!inRange(hi)) return
++  lo = 0
++  for (let i = 0; i < 48; i++) {
++    const t = (lo + hi) / 2
++    if (inRange(t)) hi = t
++    else lo = t
++  }
++  return hi
++}
++
++function run(solve, row, sign = 1, delay = 0, swing = row.swing) {
++  const ball = at(row, delay)
++  // Half turn changes both horizontal signs. Vertical spin is unchanged.
++  for (const vec of Object.values(ball)) { vec.x *= sign; vec.y *= sign }
++  const start = { x: sign * row.speed * delay, y: 0, phase: 0, swing: 0, plant: -1 }
++  const end = { ...start, x: start.x + sign * row.speed * DT, swing }
++  const player = runner(end.x - sign * .4, 0, sign === 1 ? 0 : Math.PI, row.speed)
++  const intent = request(player, player.facing, row.swing ? 9 : 0)
++  const spent = new Set()
++  const out = solve(ball, [player], [intent], { start: [start], end: [end], spent }, 0)
++  const c = out.contacts[0]
++  if (!c) return
++  const t = delay + DT * c.fraction
++  return { t, vx: sign * out.ball.velocity.x, vy: sign * out.ball.velocity.y, kind: c.kind,
++    spent: spent.size, count: out.contacts.length, z: c.incident.position.z,
++    gap: Math.hypot(sign * c.position.x - row.speed * t, c.position.y) - radius }
++}
++
++function sample(kind, random) {
++  if (kind === 'weak' || kind === 'incoming') {
++    const speed = 2 + 4 * random()
++    const vx = kind === 'weak' ? speed * (.25 + .55 * random()) : -4 - 9 * random()
++    const x = radius + (speed - vx) * DT * (.05 + 1.1 * random())
++    return { speed, swing: .1 + .35 * random(), ball: { position: v(x), velocity: v(vx), spin: v() } }
++  }
++  const speed = 6 + 12 * random(), down = .5 + 2 * random()
++  const x = speed * (.003 + .005 * random())
++  const tight = kind === 'tangent'
++  const y = radius + (random() - .7) * (tight ? .0003 : .018)
++  const z = bootHeight + down * (tight ? -.002 : .010 * random())
++  return { speed: 0, swing: 0, ball: { position: v(x, y, z), velocity: v(-speed, 0, -down),
++    spin: v(0, 0, tight ? 160 * random() - 80 : 0) } }
++}
++
++export function controls(first, original, candidate) {
++  return ['weak', 'incoming', 'descent', 'tangent'].map(kind => {
++    const totals = { kind, cases: 0, expected: 0, baselineMiss: 0, baselineFalse: 0,
++      rescues: 0, losses: 0, misses: 0, false: 0, differentPassive: 0, baselineDifferentPassive: 0,
++      mirrorErrors: 0, wrongKindOrSpent: 0, repeats: 0, gapOver1um: 0, aboveBoot: 0, splitLoss: 0,
++      maxEarlyUs: 0, maxLateUs: 0, maxSplitUs: 0 }
++    for (let seed = first; seed < first + 4; seed++) {
++      const random = rng(seed)
++      for (let i = 0; i < 96; i++) {
++        const row = sample(kind, random), truth = reference(row)
++        const old = run(original, row), now = run(candidate, row)
++        const mirror = run(candidate, row, -1)
++        totals.cases++
++        if (truth !== undefined) totals.expected++
++        if (!old && truth !== undefined) totals.baselineMiss++
++        if (old && truth === undefined) totals.baselineFalse++
++        if (!old && now && truth !== undefined) totals.rescues++
++        if (old && !now && truth !== undefined) totals.losses++
++        if (!now && truth !== undefined) totals.misses++
++        if (now && truth === undefined) totals.false++
++        if (Boolean(now) !== (truth !== undefined)) totals.example ??= { seed, i, row, truth, now }
++        if (!isDeepStrictEqual(old, run(original, row, 1, 0, 0))) totals.baselineDifferentPassive++
++        if (!isDeepStrictEqual(now, run(candidate, row, 1, 0, 0))) totals.differentPassive++
++        if (Boolean(now) !== Boolean(mirror) || (now && (now.t !== mirror.t || now.vx !== mirror.vx ||
++          now.vy !== mirror.vy || now.kind !== mirror.kind))) totals.mirrorErrors++
++        if (!now) continue
++        if (now.kind !== 'touch' || now.spent) totals.wrongKindOrSpent++
++        if (now.count !== 1) totals.repeats++
++        if (now.gap > 1e-6) totals.gapOver1um++
++        if (now.z > bootHeight) totals.aboveBoot++
++        if (truth === undefined) continue
++        totals.maxEarlyUs = Math.max(totals.maxEarlyUs, (truth - now.t) * 1e6)
++        totals.maxLateUs = Math.max(totals.maxLateUs, (now.t - truth) * 1e6)
++        const shifted = run(candidate, row, 1, truth * .37)
++        if (!shifted) totals.splitLoss++
++        else totals.maxSplitUs = Math.max(totals.maxSplitUs, Math.abs(shifted.t - now.t) * 1e6)
++      }
++    }
++    assert.equal(totals.cases, 384)
++    return totals
++  })
++}
+diff --git a/research/phase1/ball/replay.mjs b/research/phase1/ball/replay.mjs
+new file mode 100644
+index 0000000..b9bde75
+--- /dev/null
++++ b/research/phase1/ball/replay.mjs
+@@ -0,0 +1,172 @@
++// Compare the same physical input even when a change alters earlier events.
++// Run in this checkout with only the solver and its tests changed.
++import assert from 'node:assert/strict'
++import { execFileSync } from 'node:child_process'
++import { hash } from 'node:crypto'
++import { readFileSync } from 'node:fs'
++import { registerHooks } from 'node:module'
++import { isDeepStrictEqual } from 'node:util'
++import { controls } from './controls.mjs'
++import { TICK_HZ } from '../../../src/types.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { cos, sin } from '../../../src/small-match/angles.ts'
++import { contactDistance } from '../../../src/small-match/model.ts'
++
++const substeps = Math.round(1 / (DT * TICK_HZ))
++const base = 'fa0d8af952a83b95c6d4e3617247448be6d6aa90'
++const pinned = path => execFileSync('git', ['show', base + ':src/small-match/' + path], { encoding: 'utf8' })
++const baseline = pinned('rules/contact.ts')
++const ankleURL = import.meta.resolve('../../../src/small-match/ankle.ts')
++const matchURL = import.meta.resolve('../../../src/eleven/match.ts')
++const engineURL = import.meta.resolve('../../../src/small-match/engine.ts')
++const solverURL = import.meta.resolve('../../../src/small-match/rules/contact.ts')
++const proposal = readFileSync(process.env.BALL_SOLVER || new URL(solverURL), 'utf8')
++const cases = [[83167, 221, 5, 'away-8'], [2201, 213, 2, 'home-10']]
++const digest = x => hash('sha256', JSON.stringify(x))
++
++// Private Node probes observe the unmodified motor outputs and the committed
++// response before recoil. No global simulation changes or saved engine edits.
++let cursor, captured, hits
++export function input(tick, substep, ...args) {
++  const { target } = cursor
++  Object.assign(cursor, { tick, substep })
++  if (target && target[1] === tick && target[2] === substep) captured = structuredClone(args)
++}
++export function impact(fraction, incident, impulses, start, end, players) {
++  if (!hits) return
++  for (const { index: i, strike, normal: n, foot } of impulses) {
++    const dx = end[i].x - start[i].x, dy = end[i].y - start[i].y
++    const x = incident.position.x - start[i].x - fraction * dx
++    const y = incident.position.y - start[i].y - fraction * dy
++    const travel = (dx * n.x + dy * n.y) / DT
++    const response = foot.x * n.x + foot.y * n.y
++    const prior = hits.findLast(h => h.tick === cursor.tick && h.substep === cursor.substep && h.player === players[i].id)
++    hits.push({ tick: cursor.tick, substep: cursor.substep, player: players[i].id, fraction, strike, prior: prior?.fraction,
++      gap: Math.hypot(x, y) - contactDistance, travel, response, mismatch: response - travel })
++  }
++}
++function replace(text, key, value) {
++  assert.equal(text.split(key).length, 2, 'Recheck instrumentation at ' + key)
++  return text.replace(key, value)
++}
++const hook = registerHooks({
++  load(url, context, next) {
++    const [path, version] = url.split('?')
++    if (!['original', 'candidate'].includes(version)) return next(url, context)
++    let source
++    const tap = 'import * as probe from ' + JSON.stringify(import.meta.url) + '\n'
++    if (path === ankleURL) {
++      source = pinned('ankle.ts')
++    } else if (path === matchURL) {
++      source = replace(readFileSync(new URL(path), 'utf8'), '/engine.ts\'', '/engine.ts?' + version + '\'')
++    } else if (path === engineURL) {
++      source = replace(readFileSync(new URL(path), 'utf8'), '/contact.ts\'', '/contact.ts?' + version + '\'')
++      source = tap + replace(source, 'const result = stepBall(',
++        'probe.input(tick,s,ball,players,intents,{start:before,end:boots,spent,ankles},last?.team ?? restart.team,restart,pitch,home); const result = stepBall(')
++    } else if (path === solverURL) {
++      const commit = '    ball = resolved.ball\n    roundImpact(ball)'
++      source = tap + replace(version === 'original' ? baseline : proposal, commit,
++        commit + '\n    probe.impact(elapsed,incident,resolved.impulses,start,end,players)')
++    } else return next(url, context)
++    if (version === 'original' && (path === solverURL || path === engineURL)) {
++      source = replace(source, "/ankle.ts'", "/ankle.ts?original'")
++    }
++    return { shortCircuit: true, format: 'module-typescript', source }
++  }
++})
++const variants = {}
++function solve(stepBall, args, i, zero) {
++  const copy = structuredClone(args)
++  if (zero) copy[3].end[i].swing = 0
++  const { contacts, ball } = stepBall(...copy)
++  return { events: contacts.map(c => [c.index, c.kind, c.fraction]), velocity: ball.velocity, spent: copy[3].spent.has(i) }
++}
++function frozen(target, args) {
++  const [seed, tick, substep, player] = target
++  const [ball, players, intents, feet] = args
++  const i = players.findIndex(p => p.id === player)
++  const original = solve(variants.original.stepBall, args, i, false)
++  const off = structuredClone(args)
++  off[3].end[i].swing = 0
++  const { incident, fraction } = variants.original.stepBall(...off).contacts[0]
++  const p = players[i], a = feet.start[i], b = feet.end[i]
++  const dx = b.x - a.x, dy = b.y - a.y
++  const x = incident.position.x - a.x - fraction * dx, y = incident.position.y - a.y - fraction * dy
++  const along = (u, v) => (u * x + v * y) / Math.hypot(x, y)
++  const candidate = solve(variants.candidate.stepBall, args, i, false)
++  const passive = solve(variants.candidate.stepBall, args, i, true)
++  return { seed, tick, substep, player, action: intents[i].action, request: intents[i].swing, achieved: b.swing,
++    normalAtOriginalPassive: { travel: along(dx / DT, dy / DT), ball: along(incident.velocity.x, incident.velocity.y),
++      powered: b.swing * along(cos(p.facing), sin(p.facing)), gap: Math.hypot(x,y) - contactDistance },
++    passiveFraction: fraction, initial: ball.velocity, original, candidate, passive,
++    agrees: isDeepStrictEqual(candidate, passive) }
++}
++function run(variant, fixture, seconds, target) {
++  cursor = { target }
++  captured = undefined
++  hits = []
++  const samples = [...variant.match(fixture, { seconds })]
++  const events = samples.flatMap(s => s.events)
++  assert.equal(hits.length, events.filter(e => ['strike', 'touch'].includes(e.kind)).length)
++  const strikes = hits.filter(h => h.strike)
++  const fresh = hits.filter(h => h.prior === undefined)
++  const bursts = hits.map((h, i) => {
++    const start = h.tick * substeps + h.substep + h.fraction
++    const group = hits.slice(i).filter(k => k.tick * substeps + k.substep + k.fraction < start + .1 / DT)
++    return { count: group.length, at: start * DT, players: [...new Set(group.map(g => g.player))] }
++  })
++  const stats = { events: events.length, contacts: hits.length, strikes: strikes.length,
++    mostIn100ms: bursts.sort((a,b) => b.count - a.count)[0],
++    gapOver1um: hits.filter(h => h.gap > 1e-6).length,
++    freshGapOver1um: fresh.filter(h => h.gap > 1e-6).length,
++    maxFreshGapM: Math.max(0, ...fresh.map(h => h.gap)),
++    duplicate: hits.filter(h => h.prior === h.fraction).length,
++    maxGapM: Math.max(0, ...hits.map(h => h.gap)),
++    slowerThanTravel: hits.filter(h => h.mismatch < -1e-6).length,
++    fasterThanTravel: hits.filter(h => h.mismatch > 1e-6).length,
++    maxNormalDifference: Math.max(0, ...hits.map(h => Math.abs(h.mismatch))),
++    eventHash: digest(events), sampleHash: digest(samples) }
++  hits = undefined
++  return { events, stats, captured }
++}
++function compare(seed, seconds, changed) {
++  const target = cases.find(row => row[0] === seed)
++  const fixture = variants.original.reference(seed)
++  if (changed) {
++    fixture.homeDirection = -1
++    if (seed % 2) fixture.teams.reverse()
++  }
++  const before = run(variants.original, structuredClone(fixture), seconds, target)
++  const after = run(variants.candidate, structuredClone(fixture), seconds, target)
++  let common = 0
++  while (common < before.events.length && isDeepStrictEqual(before.events[common], after.events[common])) common++
++  return { seed, seconds, changed, original: before.stats, candidate: after.stats, common,
++    firstChange: [before.events[common], after.events[common]],
++    firstActions: target && after.events.filter(e => ['strike', 'control'].includes(e.kind)).map(e =>
++      [e.time, e.player, e.kind, e.action]),
++    near: target && after.events.filter(e => e.player === target[3] && Math.abs(e.time - target[1] / TICK_HZ) < .15),
++    fixed: target && frozen(target, before.captured), sameInput: target && isDeepStrictEqual(before.captured, after.captured) }
++}
++// Let this module finish loading before the instrumented imports read its taps.
++async function main() {
++  try {
++    for (const version of ['original', 'candidate']) {
++      variants[version] = {
++        ...await import(matchURL + '?' + version),
++        ...await import(solverURL + '?' + version),
++      }
++    }
++  } finally {
++    hook.deregister()
++  }
++
++  const mode = process.argv[2] ?? 'anchors'
++  assert(['anchors', 'dev', 'holdout'].includes(mode))
++  const first = mode === 'holdout' ? 9855500 : 9855000
++  const seeds = mode === 'anchors' ? cases.map(c => c[0]) : Array.from({length:4}, (_,i) => first+i)
++  const rows = seeds.map(seed => compare(seed, mode === 'anchors' ? 12 : 16, mode !== 'anchors'))
++  const probes = mode === 'anchors' ? undefined : controls(first, variants.original.stepBall, variants.candidate.stepBall)
++  const ankle = hash('sha256', readFileSync(new URL(ankleURL)))
++  console.log(JSON.stringify({ base, mode, solver: hash('sha256', proposal), ankle, rows, probes }, null, 2))
++}
++main().catch(error => { console.error(error); process.exitCode = 1 })

@@ -1,0 +1,1448 @@
+diff --git a/research/phase1/feet/source-motion/README.md b/research/phase1/feet/source-motion/README.md
+new file mode 100644
+index 0000000..f4eb9b3
+--- /dev/null
++++ b/research/phase1/feet/source-motion/README.md
+@@ -0,0 +1,108 @@
++# What the moving boot's braking number measures
++
++This offline diagnostic depends on the [two-foot experiment](../README.md).
++Keep the original motion.
++The proposed alternative reduces the peak on the reference, but adds an impulse to a clean mirrored miss and alters other contacts.
++The 130 m/s^2 figure in [the stroke notes](../../../contact/stroke.md) describes one fitted forefoot.
++It is useful for comparisons at the original clock only.
++It is not a human limit, a force, a metric for stance quality or a reason to alter contact.
++
++## Run without motion capture files
++
++Run from the repository root with the existing Node and Three.js dependencies.
++Use the project's resource limiter when required.
++The following are the underlying serial commands.
++Use a fresh result directory because the commands write named reports.
++
++    d=research/phase1/feet/source-motion
++    results=$(mktemp -d)
++    node --single-threaded --test --test-concurrency=1 --test-isolation=none "$d"/*.test.mjs
++    node --single-threaded "$d/lab.mjs" baseline > "$results/reference.json"
++    node --single-threaded "$d/lab.mjs" clock > "$results/clock.json"
++    node --single-threaded "$d/blend.mjs" dev challenge validation fresh > "$results/blend.json"
++    node --single-threaded "$d/return.mjs" dev challenge validation fresh > "$results/bounds.json"
++    node --single-threaded "$d/return.mjs" verification > "$results/verification.json"
++
++The two signs are anatomical mirrors of the same authored action.
++Each new start uses the previous broad perturbations and both sides share the same draws.
++The 24 seeds 9872000 through 9872023 have now been examined.
++A successful launched strike must meet all the original [execution checks](../measure.mjs).
++An ordinary running deflection after a declined swing is a separate case.
++The existing [rig check](../rig.mjs) asks whether a single low support vertex stays within 5 mm over the hit or over 58.3 ms.
++It does not establish dynamic balance.
++
++## Compare with cached recordings
++
++Use the six original files from the [pinned CMU collection](https://github.com/adventuring/mocap/tree/f80c3e254b375ed1ce5aa47cdcf62c46fb52a7cf/CMU) only.
++Set ORIGINALS to the absolute directory of those BVHs and FIT_PYTHON to the existing research environment's interpreter.
++The original BVHs stay read-only.
++The importer checks the Git object and SHA-256 in [import.mjs](import.mjs) before calling the repository inspector.
++No network or installer is needed.
++The following assumes Bash and the same results directory as above.
++Keep generated marker and pose files private and out of patches.
++
++    cache="$results/private"
++    mkdir -m 700 "$cache"
++    ids=(10_01 10_02 10_03 10_05 10_06 11_01)
++    for id in "${ids[@]}"; do
++      ln -s "$ORIGINALS/$id.soccer-kick-ball.bvh" "$cache/"
++    done
++    export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
++    node --single-threaded "$d/import.mjs" "$cache" "${ids[@]}"
++    "$FIT_PYTHON" -B "$d/fit.py" "$cache" "${ids[@]}"
++    node --single-threaded "$d/captures.mjs" "$cache" 10_01 10_02 10_03 10_05 > "$results/scale-a.json"
++    node --single-threaded "$d/captures.mjs" "$cache" 10_06 > "$results/a6.json"
++    node --single-threaded "$d/captures.mjs" "$cache" 11_01 > "$results/b1.json"
++    node --single-threaded "$d/spikes.mjs" "$cache" "${ids[@]}" > "$results/root.json"
++    node --single-threaded "$d/authored.mjs" "$cache" > "$results/authored.json"
++    node --single-threaded "$d/published.mjs" "$cache" > "$results/published.json"
++    node --single-threaded "$d/sensitivity.mjs" "$cache" "${ids[@]}" > "$results/sensitivity.json"
++    "$FIT_PYTHON" -B "$d/tables.py" "$results"
++
++The tables contain scalar summaries only.
++The first four A trials were used in development.
++A6 was reserved until analysis freeze.
++B1 is a separate subject and the repository already includes that action.
++No recording is labelled with a measured ball collision.
++A drive candidate needs an ankle moving forward past the opposite ankle near the ground, limited opposite drift and a preceding and following excursion.
++The candidate with the largest 16-step horizontal displacement wins.
++Retain the weaker alternative, check the joint labels, compare both fitted detections, and report the uncertainty in the entire corridor.
++The [conversion notes](https://raw.githubusercontent.com/adventuring/mocap/f80c3e254b375ed1ce5aa47cdcf62c46fb52a7cf/CMU/LICENSE-CMU-Mocap.txt) describe retargeting and hip correction.
++There is no verified temporal filter specification for the converted keys.
++
++## Read the tables
++
++- In corridors.csv the times use the original zero-based frame numbers, including the 30 discarded startup keys.
++  The approach is horizontal pelvis displacement from 400 to 100 ms before the centre divided by 0.30 s.
++  The stance value is opposite ankle displacement over 50 ms.
++  The limit counts are joint and frame pairs.
++- In scales.csv the moving samples use the runner clock, the in-place and transported actions use the action clock, and A1-authored uses original source key numbers on the fixed crop.
++  The world ankle joint is the common marker.
++  Scale converted positions and the research fit to the game's 0.83125 m thigh plus shin.
++  Keep the actual reduced rig root and the separate matchedRoot control.
++  The BVH end site is a direction proxy.
++  The source tip uses that direction at equal lever length, the research tip is an attached offset, and the reduced tip uses the game's toe joint.
++  They are different measurements.
++- A chord spans n = 1, 3, 6 or 12 samples on a 120 Hz grid.
++  Speed is the 3D norm of displacement divided by chord duration.
++  The maximum uses chord ends from event - 12 through event + 42.
++  Forward braking is the positive part of (2*x[j] - x[j-n] - x[j+n]) * (120/n)^2.
++  Its total support is twice the chord duration.
++  Hold j from event - 1 through event + 41, so the original last step k = j + 1 runs from ages 0.55 to 0.90 s.
++  The postOnly column keeps both chords inside the post-event interval.
++  The later sensitivity check retains every nth centre separately at each possible sampling phase.
++- In returns.csv all decisions, contacts and support fields are original.
++  The before and after values describe marker paths.
++  A rejected row has no valid alternative score.
++  Contact comparisons use both anatomical toes and heels, the standard free flight, sweep, fractional impact and remainder on copies.
++  Stop on the first difference and discard the copy.
++  The offline path uses the two future endpoint chords and is unsuitable as a live request.
++  It moves only the free swinging boot in the forward axis.
++  All three markers translate together, leaving their vertical and lateral coordinates and every planted or releasing sample untouched.
++  The floor bounds the peak that remains even with unrestricted forward acceleration between fixed chords.
++  A smaller floor does not establish a feasible pose or an unchanged impulse.
++
++## Acknowledgment
++
++The data used in this project was obtained from mocap.cs.cmu.edu.
++The database was created with funding from NSF EIA-0196217.
+diff --git a/research/phase1/feet/source-motion/authored.mjs b/research/phase1/feet/source-motion/authored.mjs
+new file mode 100644
+index 0000000..0f41d2b
+--- /dev/null
++++ b/research/phase1/feet/source-motion/authored.mjs
+@@ -0,0 +1,63 @@
++import assert from 'node:assert/strict'
++import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
++import { join, resolve } from 'node:path'
++import { capture } from '../../../../assets/footballer/capture.ts'
++import { smooth } from '../../../../src/body/surface.ts'
++import { readCapture } from './captures.mjs'
++import { fixed, gameLeg } from './lab.mjs'
++import { direction, measures, minus, straight } from './metrics.mjs'
++import { filtered } from './spikes.mjs'
++
++// The asset sampler expects a relative artifacts/mocap folder. Use it read-only
++// under a private temporary working directory. Never invoke the asset writer.
++function sampler(folder) {
++  const here=process.cwd(), temp=mkdtempSync(join(resolve(folder),'.capture-'))
++  try {
++    mkdirSync(join(temp,'artifacts'))
++    symlinkSync(resolve(folder),join(temp,'artifacts/mocap'),'dir')
++    process.chdir(temp)
++    return capture('Kick',gameLeg)
++  } finally {
++    process.chdir(here)
++    rmSync(temp,{force:true,recursive:true})
++  }
++}
++
++export function authored(folder) {
++  const {bvh}=readCapture(folder,'10_01'), sample=sampler(folder)
++  const crop=534-30, count=145, centre=66
++  const path=bvh.ankles[1]
++  const d=direction(path[588-30],path[605-30])
++  const world=path.map(p=>straight(p,d))
++  const local=path.map((p,k)=>straight(minus(p,bvh.root[k]),d))
++  const expected=filtered(local).slice(crop,crop+count)
++  const kick=fixed('Right')
++  let filterMm=0, bakeMm=0, full=0, twistClamp=0, pitchClamp=0, liftFloor=0, padded=0
++  const captured=expected.map((p,k)=>{
++    const t=k/(count-1), m=sample(t), foot=m.rFoot, toe=m.rToe.clone().sub(foot)
++    const q={x:foot.z,y:-foot.x,z:foot.y}
++    filterMm=Math.max(filterMm,1000*Math.hypot(...['x','y','z'].map(axis=>p[axis]-q[axis])))
++    if (Math.abs(toe.x)>.11) twistClamp++
++    const pitch=Math.atan2(-toe.y,toe.z)-.34
++    if (pitch<-.23 || pitch>1.1) pitchClamp++
++    if (foot.y+m.root.y<=.105) liftFloor++
++    if (t-3/72<0 || t+3/72>1) padded++
++    // In the fully active middle of bake.ts, the plant shift is zero.
++    // Check its longitudinal expression against the shipped ankle sample.
++    if (smooth((t-.06)/.28)*smooth((1-t)/.39)===1) {
++      const extension=smooth((t-.43)/.115)*smooth((.72-t)/.15)
++      const z=.83*q.x+.055+.036*extension
++      bakeMm=Math.max(bakeMm,1000*Math.abs(z-kick[k].ankle.x))
++      full++
++    }
++    return q
++  })
++  assert.ok(filterMm<1e-6,'Authoring filter no longer agrees')
++  const shot=curve=>measures(curve.slice(crop,crop+count),centre)
++  return {clip:'10_01',sourceFirst:534,sourceLast:678,centre:600,filterMm,bakeMm,
++    samples:count,full,twistClamp,pitchClamp,liftFloor,padded,
++    world:shot(world),relative:shot(local),filteredWorld:shot(filtered(world)),
++    captured:measures(captured,centre),ankle:measures(kick.map(f=>f.ankle),centre),
++    toe:measures(kick.map(f=>f.toe),centre)}
++}
++if (import.meta.main) console.log(JSON.stringify(authored(process.argv[2]),null,2))
+diff --git a/research/phase1/feet/source-motion/blend.mjs b/research/phase1/feet/source-motion/blend.mjs
+new file mode 100644
+index 0000000..685874a
+--- /dev/null
++++ b/research/phase1/feet/source-motion/blend.mjs
+@@ -0,0 +1,91 @@
++// Attribute the measured negative second difference to the two legs' source
++// paths, root travel, changing weights and any residual from stance locking.
++import assert from 'node:assert/strict'
++import { sampleBoots } from '../../../../src/body/controller.ts'
++import { index, motion, reference } from '../feet.mjs'
++import { pairs, selected } from '../run.mjs'
++import { paths } from './lab.mjs'
++import { aperture, braking, hz, minus, norm, quantile, spans } from './metrics.mjs'
++
++const fields=['root','swing','gait','curvature','interaction','lock']
++
++// X = root + gait + w*(kick-gait) + residual. The discrete product rule
++// needs both adjacent cross terms. No derivative is estimated by fitting.
++export function split({x,root,kick,gait,w},j,n=1) {
++  const s=(hz/n)**2, k=j-n, m=j+n
++  const b=f=>(2*f(j)-f(k)-f(m))*s
++  const delta=i=>kick(i)-gait(i)
++  const lock=i=>x(i)-root(i)-gait(i)-w(i)*delta(i)
++  const mix=i=>(w(i)-w(j))*(delta(i)-delta(j))
++  const out={root:b(root),swing:w(j)*b(kick),gait:(1-w(j))*b(gait),
++    curvature:delta(j)*b(w),interaction:-(mix(k)+mix(m))*s,lock:b(lock)}
++  const observed=b(x), sum=fields.reduce((v,key)=>v+out[key],0)
++  assert.ok(Math.abs(sum-observed)<1e-7,'Non-closing braking decomposition')
++  return { ...out,total:observed,weight:w(j),differenceMm:delta(j)*1000,
++    blend:out.curvature+out.interaction,lockMm:lock(j)*1000 }
++}
++
++export function analyze(p,side) {
++  const {markers,event,start,run,stride,m}=p, f=index(side), curve=markers.toe.quintic
++  const raw=stride.frames.map(s=>sampleBoots(motion[side],
++    {...s,y:0,facing:0,turnRate:0,speed:s.vx},false)[f])
++  const model={x:i=>curve[i].x,root:i=>run.frames[i].x,w:i=>run.frames[i].weights.Kick,
++    kick:i=>markers.toe.still[i-start].x,gait:i=>raw[i].toe.x-stride.frames[i].x}
++  const from=start+72, to=start+96
++  const peak=spans.map(n=>{
++    const a=aperture(curve,event,n)
++    return {...a,...split(model,a.centre,n)}
++  })
++  const b=peak[0], k=b.centre
++  assert.equal(b.end,m.brakeStep)
++  assert.ok(Math.abs(b.total-m.exitBrake)<1e-7)
++  const region= !m.launched?'stride':Math.abs(k-from)<=1?'start':Math.abs(k-to)<=1?'end':
++    k<from?'before':k>to?'after':'interior'
++  const joins=[from,to].map(j=>({step:j,b:braking(curve,j),dv:Math.abs(braking(curve,j))/hz,
++    threeStep:[-1,0,1].map(delta=>braking(curve,j+delta))}))
++  let collapseMm=0,at=null
++  for (let j=from;j<=to;j++) {
++    const l=boot=>norm(minus(boot.toe,boot.ankle))
++    const actual=l(run.frames[j].boots[f])
++    const implied=l(raw[j])*(1-model.w(j))+norm(minus(markers.toe.still[j-start],markers.ankle.still[j-start]))*model.w(j)
++    if ((implied-actual)*1000>collapseMm) {collapseMm=(implied-actual)*1000;at=j}
++  }
++  const sameKnot={plant:braking(markers.toe.plant,k),stride:braking(markers.toe.stride,k),
++    kick:braking(markers.toe.still,k-start),carried:braking(markers.toe.carried,k-start)}
++  return {side,launched:m.launched,ok:m.ok,miss:!m.hits,peak,region,joins,sameKnot,
++    collapseMm,collapseStep:at,afterFirstMs:m.time===undefined?null:1000*(k/hz-m.time)}
++}
++
++function summarize(rows) {
++  const n=f=>rows.filter(f).length
++  if (!rows.length) return {count:0}
++  const levels=f=>[0,.5,1].map(p=>quantile(rows.map(f),p))
++  const p=r=>r.peak[0]
++  const stats=Object.fromEntries([...fields,'total','blend','differenceMm'].map(key=>[key,levels(r=>p(r)[key])]))
++  return {count:rows.length,
++    regions:Object.fromEntries(['stride','before','start','interior','end','after'].map(key=>[key,n(r=>r.region===key)])),
++    over130:spans.map((_,j)=>n(r=>r.peak[j].brake>130)),
++    blendOverHalf:n(r=>p(r).blend>p(r).total/2),lockOverHalf:n(r=>p(r).lock>p(r).total/2),
++    spanBrakes:spans.map((_,j)=>levels(r=>r.peak[j].brake)),stats,
++    maxJoin:levels(r=>Math.max(...r.joins.flatMap(c=>c.threeStep))),
++    collapseMm:levels(r=>r.collapseMm)}
++}
++
++export function byGroup(group) {
++  const {rows}=pairs(group,selected)
++  const observations=rows.map(({name,input,candidate})=>{
++    const p=paths(input)
++    assert.equal(JSON.stringify(p.m.contacts),JSON.stringify(candidate.contacts))
++    assert.equal(p.m.ok,candidate.ok)
++    return {name,...analyze(p,input.side)}
++  })
++  const active=observations.filter(r=>r.launched)
++  return {group,all:summarize(observations),active:summarize(active),
++    driven:summarize(active.filter(r=>r.ok)),missed:summarize(active.filter(r=>r.miss)),observations}
++}
++
++if (import.meta.main) {
++  const groups=process.argv.slice(2)
++  const ref=['Right','Left'].map(side=>analyze(paths({...reference,side}),side))
++  console.log(JSON.stringify({ref,groups:groups.map(byGroup)},null,2))
++}
+diff --git a/research/phase1/feet/source-motion/captures.mjs b/research/phase1/feet/source-motion/captures.mjs
+new file mode 100644
+index 0000000..47cecd0
+--- /dev/null
++++ b/research/phase1/feet/source-motion/captures.mjs
+@@ -0,0 +1,155 @@
++// One converted BVH trial, the research body's kinematic fit and the existing game reduction.
++// Emit diagnostics only. No scene, video, model training or ball inferred from the capture.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { AnimationMixer, LoopOnce, Vector3 } from 'three'
++import { createSkeleton, sides } from '../../../../src/body/rig.ts'
++import { parseRecordings } from '../../../../src/body/recordings.ts'
++import { gameLeg } from './lab.mjs'
++import { verify } from './import.mjs'
++import { candidate, direction, hz, length2, measures, middle, minus, norm, plus, quantile, scale, straight } from './metrics.mjs'
++
++const read = file => JSON.parse(readFileSync(file,'utf8'))
++const xyz = ([x,y,z]) => ({x,y:-y,z})
++const game = v => ({x:v.z,y:-v.x,z:v.y})
++const trim = 30
++const ratio = (a,b) => a.map((v,k)=>minus(v,b[k]))
++const by = (curve,n) => curve.map(v=>scale(v,n))
++const project = (curve,d) => curve.map(v=>straight(v,d))
++const radius = Math.hypot(.144,.038)
++const speed = (a,i,n) => norm(minus(a[i],a[i-n]))*hz/n
++const peakSpeed = (a,n) => Math.max(...a.slice(n).map((_,i)=>speed(a,i+n,n)))
++const rms = a => Math.sqrt(a.reduce((s,v)=>s+norm(v)**2,0)/a.length)
++const json = a => JSON.stringify(a,null,2)
++
++// Match _markers' proper rotation and initial hip origin. Use game axes X forward,
++// Y right, Z up. Keep the same original frame index after the 30-sample trim.
++function source(raw,leg) {
++  const point=(name,i)=>scale(game(new Vector3(...raw.joints[name][i])),leg/raw.legLength)
++  const axis=i=>minus(point('lThigh',i),point('rThigh',i))
++  const l=axis(trim), front=direction({x:0,y:0},{x:-l.y,y:l.x})
++  const origin=middle(point('lThigh',trim),point('rThigh',trim))
++  const heights=['lFoot','rFoot'].flatMap(name=>raw.times.slice(trim).map((_,i)=>point(name,i+trim).z))
++  origin.z=quantile(heights,.05)-.09
++  const track=name=>raw.times.map((_,i)=>straight(minus(point(name,i),origin),front))
++  const root=track('lThigh').map((p,i)=>middle(p,straight(minus(point('rThigh',i),origin),front)))
++  const feet=['l','r'].map(id=>track(id+'Foot'))
++  const ankles=feet.map(f=>f.slice(trim))
++  const sites=['l','r'].map(id=>track(id+'Toe').slice(trim))
++  const tips=sites.map((list,j)=>list.map((p,i)=>{
++    const ankle=ankles[j][i], offset=minus(p,ankle)
++    return plus(ankle,scale(offset,radius/norm(offset)))
++  }))
++  return {ankles,tips,sites,root:root.slice(trim),left:raw.times.slice(trim).map((_,i)=>straight(axis(i+trim),front)),
++    startup:feet.map(f=>peakSpeed(f.slice(0,trim+1),1)), nativeAnkle:ankles.map(f=>peakSpeed(f,6)/leg)}
++}
++
++function column(block,id) {
++  const n=block.readUInt32LE(0), head=JSON.parse(block.subarray(4,4+n))
++  const stride=2*(7+head.segments.reduce((s,b)=>s+b.axes.length,0))
++  let pos=n+4
++  for (const [name,count] of Object.entries(head.clips)) {
++    if (name===id) return block.subarray(pos,pos+count*stride)
++    pos+=count*stride
++  }
++}
++
++function reduced(dir,id) {
++  const bytes=readFileSync(join(dir,id+'.fit.bin'))
++  const stored=column(readFileSync('public/motion/recordings.bin'),id)
++  const [clip]=parseRecordings(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength))
++  const {joints}=createSkeleton(), root=joints.Hips, mixer=new AnimationMixer(root)
++  const action=mixer.clipAction(clip).setLoop(LoopOnce,1)
++  action.clampWhenFinished=true
++  action.play()
++  const data={root:[],ankles:[[],[]],tips:[[],[]],publishedMatch:stored?stored.equals(column(bytes,id)):null}
++  for (const time of clip.tracks[0].times) {
++    action.time=time
++    mixer.update(0)
++    root.updateMatrixWorld(true)
++    data.root.push(game(root.position))
++    for (const [i,side] of sides.entries()) {
++      data.ankles[i].push(game(new Vector3().setFromMatrixPosition(joints[side+'Foot'].matrixWorld)))
++      data.tips[i].push(game(new Vector3(0,.019,.026).applyMatrix4(joints[side+'ToeBase'].matrixWorld)))
++    }
++  }
++  return data
++}
++
++export function readCapture(folder,id) {
++  const name=id+'.soccer-kick-ball.bvh'
++  const provenance=verify(readFileSync(join(folder,name)),id)
++  const raw=read(join(folder,id+'.json')), fit=read(join(folder,id+'.fit.json'))
++  assert.equal(raw.id,id)
++  const bvh=source(raw,gameLeg), rig=reduced(folder,id)
++  const curve=j=>fit.frames.map(f=>xyz(f[j]))
++  const body={root:curve(0),ankles:[curve(1),curve(2)],tips:[curve(3),curve(4)]}
++  assert.equal(rig.root.length,bvh.root.length)
++  assert.equal(body.root.length,bvh.root.length)
++  return {id,provenance,bvh,rig,body,fit}
++}
++
++function details(root,ankle,tip,i,d) {
++  const p=project(ankle,d), r=project(root,d)
++  const relative=ratio(p,r)
++  return {ankle:measures(p,i),relativeAnkle:measures(relative,i),tip:measures(project(tip,d),i),
++    approachMps:i>=48?length2(minus(r[i-12],r[i-48]))/.30:null,
++    liftM:ankle[i].z-quantile(ankle.map(p=>p.z),.02),
++    priorToPeak:relative[i-8].x,afterPeak:relative[i+8].x,
++    leverMm:1000*norm(minus(ankle[i],tip[i]))}
++}
++
++export function compare(capture,event) {
++  const {bvh,body,rig,fit}=capture, {side,i,d}=event
++  if (i<24 || i+53>=bvh.root.length) return {clipped:true}
++  const r=gameLeg/fit.leg
++  // Match the leg-length units while keeping the additional virtual boot lever fixed.
++  const fitted=by(body.ankles[side],r), tip=ratio(body.tips[side],body.ankles[side]).map((p,j)=>plus(p,fitted[j]))
++  const src=details(bvh.root,bvh.ankles[side],bvh.tips[side],i,d)
++  src.endSite=measures(project(bvh.sites[side],d),i)
++  src.siteLengthMm=norm(minus(bvh.sites[side][i],bvh.ankles[side][i]))*1000
++  const research=details(by(body.root,r),fitted,tip,i,d)
++  const reduced=details(rig.root,rig.ankles[side],rig.tips[side],i,d)
++  // parseRecordings keeps the research root's horizontal travel on shorter
++  // legs and reconstructs vertical clearance. Also compare identical root travel.
++  const withRoot=(ankle,root)=>measures(project(ratio(ankle,root).map((p,k)=>plus(p,bvh.root[k])),d),i)
++  research.matchedRoot=withRoot(fitted,by(body.root,r))
++  reduced.matchedRoot=withRoot(rig.ankles[side],rig.root)
++  const centered=(p,root)=>ratio(p,root).slice(i-12,i+43)
++  const a=centered(bvh.ankles[side],bvh.root)
++  const b=centered(fitted,by(body.root,r)), c=centered(rig.ankles[side],rig.root)
++  const native=measures(project(body.ankles[side],d),i)
++  return {clipped:false,src,research,reduced,native,
++    sourceToFitRelativeMm:1000*rms(ratio(a,b)),fitToRigRelativeMm:1000*rms(ratio(b,c))}
++}
++
++export function report(folder,id) {
++  const data=readCapture(folder,id)
++  const {provenance,bvh,rig,body,fit}=data
++  const event=candidate(bvh.ankles,bvh.left)
++  const result={id,provenance,trim,frames:bvh.root.length,gameLeg,researchLeg:fit.leg,
++    packTranslation:fit.packTranslation,publishedMatch:rig.publishedMatch,
++    anklePeakLegLengths50:bvh.nativeAnkle,startupPeakMps:bvh.startup,
++    maxHingeRate:fit.maxRate,targetsRmsMm:fit.targetRmsMm,slewHits:fit.limitSteps.length,
++    atJointLimit:fit.stopSteps.length,event,
++    fitCandidate:candidate(body.ankles,bvh.left),reducedCandidate:candidate(rig.ankles,bvh.left),
++    scaledFitCandidate:candidate(body.ankles.map(f=>by(f,gameLeg/fit.leg)),bvh.left)}
++  if (!event) return result
++  const {i}=event
++  const near=([k])=>k>=i-12 && k<=i+42
++  result.slewNear=fit.limitSteps.filter(near)
++  result.stopsNear=Object.fromEntries([...new Set(fit.stopSteps.filter(near).map(a=>a[1]))]
++    .map(name=>[name,fit.stopSteps.filter(a=>near(a)&&a[1]===name).length]))
++  result.measurements=compare(data,event)
++  if (id==='10_01') {
++    const d=direction(bvh.ankles[1][588-trim],bvh.ankles[1][605-trim])
++    result.authored=compare(data,{side:1,i:600-trim,d})
++  }
++  return result
++}
++
++if (import.meta.main) {
++  const [folder,...ids]=process.argv.slice(2)
++  console.log(json(ids.map(id=>report(folder,id))))
++}
+diff --git a/research/phase1/feet/source-motion/fit.py b/research/phase1/feet/source-motion/fit.py
+new file mode 100644
+index 0000000..caee81d
+--- /dev/null
++++ b/research/phase1/feet/source-motion/fit.py
+@@ -0,0 +1,86 @@
++"""Re-use the project's full research fit and packed game reduction in private scratch space."""
++from pathlib import Path
++import json
++import os
++import sys
++import tempfile
++
++import mujoco as mj
++import numpy as np
++
++research = Path(__file__).resolve().parents[3]
++sys.path[:0] = [str(research / "body"), str(research / "mocap")]
++import body
++import inspector
++from retarget import retarget
++
++
++def summarize(model, fit):
++    t, poses = fit["times"], fit["qpos"]
++    assert np.isfinite(poses).all()
++    assert np.allclose(np.diff(t), 1/120, atol=1e-6)
++    names = [model.joint(i).name for i in range(1, model.njnt)]
++    leg = sum(np.linalg.norm(model.body(k).pos) for k in ("left_shin", "left_foot"))
++    lo, hi = model.jnt_range[1:].T
++    hinges = poses[:, 7:]
++    assert np.all((lo-1e-7 <= hinges) & (hinges <= hi+1e-7))
++    rates = np.abs(np.diff(hinges, axis=0) / np.diff(t)[:, None])
++    limited = np.argwhere(rates >= 20-1e-5)
++    stops = np.argwhere((hinges <= lo+1e-7) | (hinges >= hi-1e-7))
++    ids = [model.body(k).id for k in fit["names"]]
++    foot = [model.body(side+"_foot").id for side in ("left", "right")]
++    data = mj.MjData(model)
++    errors, frames = [], []
++    for pose, targets in zip(poses, fit["targets"]):
++        data.qpos[:] = pose
++        mj.mj_kinematics(model, data)
++        xyz = data.xpos[foot]
++        errors.append(data.xpos[ids] - targets)
++        # Local forward and vertical offsets of the game's neutral contact marker.
++        tip = xyz + data.xmat[foot].reshape(-1, 3, 3) @ np.array([.144, 0, -.038])
++        frames.append(np.vstack((pose[:3], xyz, tip)).tolist())
++    err = np.asarray(errors)
++    return dict(leg=float(leg), maxRate=float(rates.max()),
++                limitSteps=[[int(k+1), names[j]] for k,j in limited],
++                stopSteps=[[int(k), names[j]] for k,j in stops],
++                targetRmsMm=float(1000*np.sqrt(np.mean(np.sum(err**2,axis=2)))), frames=frames)
++
++
++def fit_one(folder, code):
++    if code not in ("10_01","10_02","10_03","10_05","10_06","11_01"):
++        raise ValueError(code)
++    raw = json.loads((folder / (code+".json")).read_text())
++    model = body.make_model()
++    fit = retarget(model, raw)
++    summary = summarize(model, fit)
++    assert len(summary["frames"]) == len(raw["times"]) - 30
++    # inspector.pack uses a relative target. It must never run under the game root.
++    with tempfile.TemporaryDirectory(dir=folder) as work:
++        scratch = Path(work)
++        offset = np.zeros(2)
++        q = fit["qpos"].copy()
++        for axis in range(2):
++            if np.max(np.abs(q[:,axis])) > 3.2767:
++                offset[axis] = np.round((np.max(q[:,axis])+np.min(q[:,axis]))/2,4)
++                q[:,axis] -= offset[axis]
++        summary["packTranslation"] = offset.tolist()
++        np.savez(scratch / (code+".npz"), times=fit["times"], qpos=q)
++        inspector.CLIPS = [code]
++        inspector.OUT = scratch
++        old = Path.cwd()
++        try:
++            os.chdir(scratch)
++            inspector.pack()
++        finally:
++            os.chdir(old)
++        (scratch / "public/motion/recordings.bin").replace(folder / (code+".fit.bin"))
++    (folder / (code+".fit.json")).write_text(json.dumps(summary, separators=(",",":")))
++    print(code, len(summary["frames"]), "target RMS mm", round(summary["targetRmsMm"],3),
++          "hinge slew hits",len(summary["limitSteps"]),"hinge stops",len(summary["stopSteps"]),
++          "pack shift",summary["packTranslation"])
++
++
++if __name__ == "__main__":
++    directory = Path(sys.argv[1]).resolve()
++    for item in sys.argv[2:]:
++        fit_one(directory, item)
+diff --git a/research/phase1/feet/source-motion/import.mjs b/research/phase1/feet/source-motion/import.mjs
+new file mode 100644
+index 0000000..ddab047
+--- /dev/null
++++ b/research/phase1/feet/source-motion/import.mjs
+@@ -0,0 +1,38 @@
++// Offline only. Require every cached BVH and its exact published object before calling inspect.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { inspect } from '../../../mocap/inspect.mjs'
++
++export const revision = 'f80c3e254b375ed1ce5aa47cdcf62c46fb52a7cf'
++export const sources = {
++  '10_01':['11140cd19ac1127193a29249239b59b051516f84','195d3ab20a3f2bf8315d832301f9989a73b2d06cc834e636c29a442cbdc786f0'],
++  '10_02':['bb472389f15d94837fa05f22a8d28fe2b7664a5d','efb964524db98ccd8f8e4920b99b51ba7e4545e24f5bd42622d8814e4ea3ed87'],
++  '10_03':['4d153152a59f776e20e37a2732d8eea04cb36ea8','295a5051780b7d9837d83e2dc270c2a42aa957e712b1c8633fd4cdd75805d43e'],
++  '10_05':['e1cfc03a1684d53a76ce1bf13421f03e3d7eb1b3','2cba90c0681309efc698fa15a45cdd3e5d4939e7525c65797b60905563dbe17c'],
++  '10_06':['e150f16fee33f2d6d182711a136459bff9795d89','e78e81df6fc323e26ca16f35fa1c07b95476115fa4cbea9fd01c7491f97c4e71'],
++  '11_01':['cc3f8f3a082ad59435fa7f662c4b2623b76fa352','27a35ec189870c7b6d2439b426d405df176780a45293bd7900aefd097f3cbfeb'],
++}
++
++export function verify(bytes, id) {
++  const [blob, sha] = sources[id]
++  assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),blob,id)
++  assert.equal(createHash('sha256').update(bytes).digest('hex'),sha,id)
++  const header = bytes.toString('ascii',0,20000)
++  const dt = Number(header.match(/Frame Time:\s*([\d.]+)/)?.[1])
++  assert.ok(Math.abs(dt*120-1) < .00001, 'Expected 120 Hz')
++  return { dt, bytes:bytes.length, sha, blob }
++}
++
++if (import.meta.main) {
++  const [folder,...ids] = process.argv.slice(2)
++  for (const id of ids) {
++    assert.ok(Object.hasOwn(sources,id))
++    const name = id+'.soccer-kick-ball.bvh'
++    const provenance = verify(readFileSync(join(folder,name)),id)
++    const path = id.slice(0,2)+'.kick-soccer-ball/'+name
++    const summary = inspect([path,provenance.sha],folder,true)
++    console.log(JSON.stringify({ ...provenance, ...summary }))
++  }
++}
+diff --git a/research/phase1/feet/source-motion/lab.mjs b/research/phase1/feet/source-motion/lab.mjs
+new file mode 100644
+index 0000000..90010fb
+--- /dev/null
++++ b/research/phase1/feet/source-motion/lab.mjs
+@@ -0,0 +1,72 @@
++// The lab comparison never retimes the simulation or calls the match engine.
++import assert from 'node:assert/strict'
++import { initialWorld, sampleBoots } from '../../../../src/body/controller.ts'
++import { fitted } from '../../../contact/reach.mjs'
++import { index, motion, peak, play, reference, substeps } from '../feet.mjs'
++import { measure } from '../measure.mjs'
++import { selected } from '../run.mjs'
++import { aperture, measures, hz, norm, minus } from './metrics.mjs'
++
++export const parts = ['ankle','toe','heel']
++export const gameLeg = fitted().leg
++export function fixed(side) {
++  const m=motion[side], p=initialWorld(m).player
++  p.facing=0
++  p.weights.Idle=0
++  p.weights.Kick=1
++  assert.equal(m.tracks.Kick.hz,hz)
++  return Array.from({length:m.tracks.Kick.count},(_,k)=>{
++    p.kick=k/hz
++    return sampleBoots(m,p,false)[index(side)]
++  })
++}
++
++export function paths(input) {
++  const start=input.launch*substeps, event=start+peak, leg=index(input.side)
++  const kick=fixed(input.side)
++  const stride=play(input,'stride'), plant=play(input,'plant'), run=play(input,selected)
++  const m=measure(run,stride.frames)
++  const markers={}
++  for (const part of parts) {
++    const at=trial=>trial.frames.map(f=>f.boots[leg][part])
++    const still=kick.map(b=>b[part])
++    const carried=still.map((p,i)=>({...p,x:p.x+run.frames[start+i].x}))
++    markers[part]={still,carried,stride:at(stride),plant:at(plant),quintic:at(run)}
++  }
++  return {markers,event,start,stride,plant,run,m}
++}
++
++export function baseline(side) {
++  const {markers,event,start,m,run}=paths({...reference,side})
++  const touch=run.hits[0]
++  const exit=aperture(markers.toe.quintic,event,1)
++  assert.ok(Math.abs(exit.brake-m.exitBrake)<1e-8 && exit.end===m.brakeStep)
++  assert.equal(exit.end,100)
++  assert.equal(m.ok,true)
++  assert.equal(touch.side,side)
++  const still=markers.toe.still
++  const low=still.slice(1).flatMap((p,i)=>p.z>.12?[]:[Math.hypot(p.x-still[i].x,p.y-still[i].y)*hz])
++  const stamps={side,start,event,k:touch.k,fraction:touch.fraction,time:touch.time,velocity:touch.velocity,
++    travel:m.travel, supportMs:m.plantMs,root:run.frames[touch.k+1].vx,
++    approachMps:(run.frames[event-12].x-run.frames[event-48].x)/.30,
++    referenceLowPeak:Math.max(...low),referenceFullSpeed:Math.max(...still.slice(1).map((p,i)=>norm(minus(p,still[i]))*hz)),
++    stationary:aperture(still,peak,1),exit}
++  return stamps
++}
++
++export function clock(side) {
++  const {markers,event}=paths({...reference,side})
++  const results={}
++  for (const part of parts) {
++    results[part]={}
++    for (const [key,data] of Object.entries(markers[part])) {
++      results[part][key]=measures(data,['still','carried'].includes(key)?peak:event)
++    }
++  }
++  return results
++}
++
++if (import.meta.main) {
++  const check=process.argv[2]==='clock'?clock:baseline
++  console.log(JSON.stringify({gameLeg,Right:check('Right'),Left:check('Left')},null,2))
++}
+diff --git a/research/phase1/feet/source-motion/metrics.mjs b/research/phase1/feet/source-motion/metrics.mjs
+new file mode 100644
+index 0000000..6588e78
+--- /dev/null
++++ b/research/phase1/feet/source-motion/metrics.mjs
+@@ -0,0 +1,80 @@
++import assert from 'node:assert/strict'
++
++export const hz = 120
++export const spans = [1,3,6,12]
++export const plus = (a,b) => ({ x:a.x+b.x, y:a.y+b.y, z:a.z+b.z })
++export const minus = (a,b) => ({ x:a.x-b.x, y:a.y-b.y, z:a.z-b.z })
++export const scale = (a,n) => ({ x:a.x*n, y:a.y*n, z:a.z*n })
++export const norm = p => Math.hypot(p.x,p.y,p.z)
++export const length2 = p => Math.hypot(p.x,p.y)
++export const middle = (p,q) => scale(plus(p,q),.5)
++export const dot = (a,b) => a.x*b.x+a.y*b.y
++export const straight = (v,d) => ({ x:dot(v,d), y:d.x*v.y-d.y*v.x, z:v.z })
++export function direction(start,end) {
++  const d = minus(end,start), len = length2(d)
++  assert.ok(len > 1e-8, 'Direction is undefined')
++  return { x:d.x/len, y:d.y/len, z:0 }
++}
++export function quantile(values,p) {
++  const sorted = [...values].sort((a,b)=>a-b)
++  const x = (sorted.length-1)*p, i = Math.floor(x)
++  return sorted[i]+(sorted[Math.ceil(x)]-sorted[i])*(x-i)
++}
++
++// At one step the legacy score uses samples k-2, k-1 and k for k=event..event+42.
++// Hold the middle knot fixed across chord lengths so a wider chord cannot shift the test.
++export function braking(path,j,n=1) {
++  return (2*path[j].x-path[j-n].x-path[j+n].x)*(hz/n)**2
++}
++
++export function aperture(path,event,n) {
++  assert.ok(Number.isInteger(n) && n>0 && n<=12 && Number.isInteger(event))
++  const lo = event-1, hi = event+41
++  assert.ok(event>=24 && hi+n<path.length,'Incomplete temporal window')
++  let speed=0, forward=0, exitSpeed=0, brake=0, postBrake=0, speedEnd=null, centre=null
++  for (let k=event-12;k<=event+42;k++) {
++    const v = scale(minus(path[k],path[k-n]),hz/n)
++    if (norm(v)>speed) { speed=norm(v); speedEnd=k }
++    forward = Math.max(forward,v.x)
++    if (k>=event) exitSpeed = Math.max(exitSpeed,norm(v))
++  }
++  for (let j=lo;j<=hi;j++) {
++    const b = braking(path,j,n)
++    if (b>brake) { brake=b; centre=j }
++    if (j-n>=event && j+n<=event+42) postBrake = Math.max(postBrake,b)
++  }
++  return {steps:n,ms:1000*n/hz,speed,speedEnd,forward,exitSpeed,brake,postBrake,
++    centre,end:centre===null?null:centre+n,offsetMs:centre===null?null:1000*(centre-event)/hz}
++}
++export const measures = (path,event) => spans.map(n=>aperture(path,event,n))
++
++// A geometry-based candidate, never a ball contact label. Compare both ankles on every
++// frame. No forefoot velocities, impact response, source ID or braking threshold here.
++export function candidate(ankles, left) {
++  const floor = quantile(ankles.flatMap(a=>a.map(p=>p.z)),.02)
++  const options = []
++  for (const side of [0,1]) {
++    const boot=ankles[side], stance=ankles[1-side]
++    for (let i=12;i+12<boot.length;i++) {
++      const a=boot[i-8], b=boot[i+8], drive=length2(minus(b,a))
++      if (drive < .25 || boot[i].z>floor+.25 || stance[i].z>floor+.15) continue
++      const d = direction(a,b), facing = dot(d,{x:-left[i].y,y:left[i].x})/length2(left[i])
++      const gap = k => dot(minus(boot[k],stance[i]),d)
++      const drift = norm(minus(stance[i+3],stance[i-3]))
++      if (facing<.15 || drift>.10 || gap(i-8)>-.10 || gap(i+8)<.10) continue
++      if (Math.abs(gap(i))>Math.abs(gap(i-1)) || Math.abs(gap(i))>=Math.abs(gap(i+1))) continue
++      const low = k => Math.abs(gap(k))<=.15 && boot[k].z<=floor+.25 && stance[k].z<=floor+.15
++      if (!low(i)) continue
++      let start=i, end=i
++      while (start>i-8 && low(start-1)) start--
++      while (end<i+8 && low(end+1)) end++
++      options.push({side,i,start,end,d,drive,drift,facing,pre:gap(i-8),post:gap(i+8),
++        above:boot[i].z-floor, stanceAbove:stance[i].z-floor})
++    }
++  }
++  options.sort((a,b)=>b.drive-a.drive)
++  const best = options[0]
++  if (!best) return null
++  const other = options.find(v=>v.side!==best.side || Math.abs(v.i-best.i)>24)
++  return { ...best, alternative:other ? {side:other.side,i:other.i,drive:other.drive} : null }
++}
+diff --git a/research/phase1/feet/source-motion/published.mjs b/research/phase1/feet/source-motion/published.mjs
+new file mode 100644
+index 0000000..df415f9
+--- /dev/null
++++ b/research/phase1/feet/source-motion/published.mjs
+@@ -0,0 +1,58 @@
++// Independent audit of the two game inspection clips. Use the same sealed
++// measurement code on the shipped bytes, including a full-clip comparison.
++import assert from 'node:assert/strict'
++import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
++import { join, resolve } from 'node:path'
++import { isDeepStrictEqual as same } from 'node:util'
++import { readCapture, report } from './captures.mjs'
++import { minus, norm } from './metrics.mjs'
++
++function clip(buffer,id) {
++  const n=buffer.readUInt32LE(), header=JSON.parse(buffer.subarray(4,4+n))
++  const {clips, ...spec}=header
++  const columns=['x','clearance','z','qx','qy','qz','qw']
++  for (const s of spec.segments) s.axes.forEach((_,i)=>columns.push(s.name+'['+i+']'))
++  let offset=4+n
++  for (const [name,count] of Object.entries(clips)) {
++    const end=offset+2*count*columns.length
++    if (name===id) return {spec,count,columns,bytes:buffer.subarray(offset,end)}
++    offset=end
++  }
++  throw Error('Absent inspection clip '+id)
++}
++
++export function audit(cache,id) {
++  assert.ok(id==='10_01'||id==='11_01')
++  const pub=clip(readFileSync('public/motion/recordings.bin'),id)
++  const local=clip(readFileSync(join(cache,id+'.fit.bin')),id)
++  assert.deepEqual(local.spec,pub.spec)
++  assert.equal(local.count,pub.count)
++  const diffs=[]
++  for (let i=0;i<pub.bytes.length;i+=2) {
++    const a=pub.bytes.readInt16LE(i), b=local.bytes.readInt16LE(i)
++    if (a===b) continue
++    const k=Math.floor(i/2/pub.columns.length), column=i/2%pub.columns.length
++    diffs.push({k,original:k+30,column,name:pub.columns[column],difference:(a-b)/pub.spec.scale})
++  }
++  const tmp=mkdtempSync(join(cache,'.published-'))
++  try {
++    for (const suffix of ['.json','.fit.json','.soccer-kick-ball.bvh']) {
++      symlinkSync(resolve(cache,id+suffix),join(tmp,id+suffix))
++    }
++    const head=Buffer.from(JSON.stringify({...pub.spec,clips:{[id]:pub.count}}))
++    const size=Buffer.alloc(4)
++    size.writeUInt32LE(head.length)
++    writeFileSync(join(tmp,id+'.fit.bin'),Buffer.concat([size,head,pub.bytes]))
++    const a=report(tmp,id), b=report(cache,id)
++    assert.equal(a.publishedMatch,true)
++    const before=readCapture(cache,id).rig, after=readCapture(tmp,id).rig
++    const distance=(p,q)=>1000*Math.max(...p.map((v,k)=>norm(minus(v,q[k]))))
++    const bySide=key=>before[key].map((path,i)=>distance(path,after[key][i]))
++    return {id,values:pub.bytes.length/2,diffs,ankleMm:bySide('ankles'),tipMm:bySide('tips'),
++      rootMm:distance(before.root,after.root),sameCandidate:same(a.reducedCandidate,b.reducedCandidate),
++      sameMeasures:same(a.measurements,b.measurements),shipped:a.measurements?.reduced}
++  } finally {
++    rmSync(tmp,{recursive:true,force:true})
++  }
++}
++if (import.meta.main) console.log(JSON.stringify(['10_01','11_01'].map(id=>audit(process.argv[2],id)),null,2))
+diff --git a/research/phase1/feet/source-motion/return.mjs b/research/phase1/feet/source-motion/return.mjs
+new file mode 100644
+index 0000000..785c6e9
+--- /dev/null
++++ b/research/phase1/feet/source-motion/return.mjs
+@@ -0,0 +1,206 @@
++// Offline falsification only. The ball, existing launch decision and anchors are immutable.
++import assert from 'node:assert/strict'
++import { isDeepStrictEqual as same } from 'node:util'
++import { firstBootCrossing } from '../../../../src/body/controller.ts'
++import { advance } from '../../../../src/physics/motion.ts'
++import { impact } from '../../../../src/physics/strike.ts'
++import { DT } from '../../../../src/physics/types.ts'
++import { rng } from '../../../../src/random.ts'
++import { index, reference, substeps, turf } from '../feet.mjs'
++import { measure } from '../measure.mjs'
++import { rigCheck } from '../rig.mjs'
++import { pairs, selected } from '../run.mjs'
++import { analyze } from './blend.mjs'
++import { parts, paths } from './lab.mjs'
++import { braking, hz, measures, quantile, spans } from './metrics.mjs'
++
++// Minimise sum of squared changes in relative forward velocity, subject to
++// the two fixed end chords and the given displacement. First differences
++// u[0]..u[n] are quadratic, with sum(u[1..n]) = x[b]-x[a].
++export function leastChange(x,a,b) {
++  const y=x.slice(), n=b-a
++  if (n<=2) return y
++  const first=x[a]-x[a-1], last=x[b]-x[b-1]
++  const linear=n*first+(last-first)*(n+1)/2
++  const c=(x[b]-x[a]-linear)*6/(n*(n-1)*(n+1))
++  for (let j=1;j<=n-2;j++) y[a+j]=y[a+j-1]+first+(last-first)*j/n+c*j*(n-j)
++  return y
++}
++
++// Lower bound independent of the trial path. With braking <= B per step,
++// u0-jB <= u[j] <= un+(n-j)B. Sum over j=1..n-1. Chords are in m/step.
++// Allow arbitrary acceleration and no lateral, contact or reach constraints.
++export function minimumPeak(path,event,a,b) {
++  const n=b-a
++  assert.ok(a>=event-1 && b<=event+42)
++  let fixed=0, fixedAt=null, interior=0
++  for (let j=event-1;j<=event+41;j++) {
++    if (n>2 && j>=a && j<b) continue
++    const v=braking(path,j)
++    if (v>fixed) { fixed=v; fixedAt=j }
++  }
++  if (n>2) {
++    const u0=path[a].x-path[a-1].x, un=path[b].x-path[b-1].x, d=path[b].x-path[a].x
++    const sum=n*(n-1)/2
++    interior=hz**2*Math.max(0,(u0-un)/n,((n-1)*u0+un-d)/sum,(d-n*un)/sum)
++  }
++  return {fixed,fixedAt,interior,floor:Math.max(fixed,interior)}
++}
++
++export function propose({input,frames}) {
++  const start=input.launch*substeps, leg=index(input.side), f=i=>frames[i].boots[leg]
++  const a=start+72
++  let b=start+96
++  const unchanged={frames,a,b:a,offsetMm:0}
++  if (!frames[start].swing) return unchanged
++  for (let i=a-1;i<=b;i++) if (f(i).plant || f(i).release) {
++    b=i-1
++    break
++  }
++  if (b-a<=2) return unchanged
++  const relative=frames.map((s,i)=>f(i).ankle.x-s.x)
++  const y=leastChange(relative,a,b)
++  const result=frames.slice()
++  let offsetMm=0
++  for (let i=a+1;i<b-1;i++) {
++    const dx=y[i]-relative[i]
++    const boots=frames[i].boots.slice(), boot={...f(i)}
++    for (const key of parts) boot[key]={...boot[key],x:boot[key].x+dx}
++    boots[leg]=boot
++    result[i]={...frames[i],boots}
++    offsetMm=Math.max(offsetMm,Math.abs(dx)*1000)
++  }
++  return {frames:result,a,b,offsetMm}
++}
++
++const copy=b=>({position:{...b.position},velocity:{...b.velocity},spin:{...b.spin}})
++
++// At the first disagreement the frozen next ball stops being a valid initial
++// condition. Reject immediately, never integrate an alternative outcome forward.
++export function compareSweep(run,frames) {
++  const hits=new Map(run.hits.map(h=>[h.k,h]))
++  for (let k=0;k+1<frames.length;k++) {
++    const ball=run.frames[k].ball, free=copy(ball)
++    advance(free,turf)
++    const crossing=path=>firstBootCrossing(ball.position,free.position,path[k].boots,path[k+1].boots)
++    const before=crossing(run.frames), after=crossing(frames), hit=hits.get(k)
++    if (!same(before,after)) {
++      const scratch=copy(ball)
++      if (after) advance(scratch,turf,after.fraction*DT)
++      const wouldApply=!!after && impact(scratch,after.velocity,after.normal)
++      return {k,kind:!before?'added':!after?'removed':'changed',before,after,
++        originalApplied:!!hit,wouldApply,originalOut:hit?.outgoing.velocity,
++        proposedOut:wouldApply?scratch.velocity:null}
++    }
++    let step=free
++    if (after) {
++      const {fraction,side,part,normal,velocity}=after
++      step=copy(ball)
++      advance(step,turf,fraction*DT)
++      const incident=copy(step)
++      if (impact(step,velocity,normal)) {
++        assert.ok(hit && hit.side===side && hit.part===part && hit.fraction===fraction)
++        assert.equal(hit.time,(k+fraction)*DT)
++        assert.deepEqual(normal,hit.normal)
++        assert.deepEqual(velocity,hit.velocity)
++        assert.deepEqual(incident,hit.incident)
++        assert.deepEqual(step,hit.outgoing)
++      } else assert.equal(hit,undefined)
++      advance(step,turf,(1-fraction)*DT)
++    } else assert.equal(hit,undefined)
++    assert.deepEqual(step,run.frames[k+1].ball)
++  }
++  return null
++}
++
++// Same distributions and draw order as the earlier broad group, disjoint seeds.
++function verification() {
++  const rows=[]
++  for (let seed=9872000;seed<9872024;seed++) {
++    const draw=rng(seed), vary=w=>(2*draw()-1)*w
++    const input={...reference,pace:reference.pace+vary(.45),phase:reference.phase+vary(.14),
++      launch:reference.launch+Math.floor(draw()*5)-2,distance:reference.distance+vary(.45),
++      lane:reference.lane+vary(.09),speed:reference.speed+vary(.8),angle:vary(.075)}
++    for (const side of ['Right','Left']) rows.push({name:String(seed),input:{...input,side}})
++  }
++  return rows
++}
++
++function diagnose({name,input,candidate},inspect) {
++  const p=paths(input), {run,m,event,stride}=p, leg=index(input.side)
++  const base=analyze(p,input.side), rig=inspect(run)
++  if (candidate) {
++    assert.deepEqual(candidate.contacts,m.contacts)
++    assert.equal(candidate.ok,m.ok)
++    assert.equal(candidate.rig?.sustained,rig?.sustained)
++  }
++  const {frames,a,b,offsetMm}=propose(run)
++  for (const [i,s] of frames.entries()) {
++    const orig=run.frames[i]
++    assert.equal(s.boots[1-leg],orig.boots[1-leg])
++    assert.equal(s.boots[leg].plant,orig.boots[leg].plant)
++    assert.equal(s.boots[leg].release,orig.boots[leg].release)
++    if (i<=a || i>=b-1 || orig.boots[leg].plant || orig.boots[leg].release) assert.equal(s,orig)
++  }
++  assert.equal(compareSweep(run,run.frames),null)
++  let reject=compareSweep(run,frames)
++  let adjacentChanged=0
++  const pick=x=>({maxSpeed:x.maxSpeed,maxDv:x.maxDv,exitDv:x.exitDv,maxBrake:x.maxBrake,
++    reachExcessMm:x.reachExcessMm,toeRmsMm:x.toeRmsMm,plantLagMs:x.plantLagMs})
++  let after=null
++  if (!reject) {
++    const shadow={...run,frames}, next=measure(shadow,stride.frames), check=inspect(shadow)
++    // before/after are neighbouring chords. left/right are the one-sided
++    // derivatives at the contact itself, including an exact knot contact.
++    const atContact=({before,after,...rest})=>rest
++    for (const [j,c] of next.contacts.entries()) {
++      const original=m.contacts[j]
++      if (!same(atContact(c),atContact(original))) {
++        reject={k:c.k,kind:'contact derivative'}
++        break
++      }
++      if (!same(c,original)) adjacentChanged++
++    }
++    for (const key of ['ok','reasons','travel','plantLagMs','plantShiftMm','plantMs','landing',
++      'longestWithoutPlantMs','supported','flightSamples','nearMm','toeMm','heelMm']) assert.deepEqual(next[key],m[key],key)
++    for (const key of ['locked','through','sustained','contactMm','spanMm']) assert.equal(check?.[key],rig?.[key],key)
++    if (!reject) after=pick(next)
++  }
++  const peaks=path=>measures(path,event).map(({brake,centre,speed,postBrake})=>({brake,centre,speed,postBrake}))
++  const marker=part=>{
++    const original=p.markers[part].quintic
++    const bound=minimumPeak(original,event,a,b)
++    const before=peaks(original), after=peaks(frames.map(s=>s.boots[leg][part]))
++    assert.ok(bound.floor<=Math.min(before[0].brake,after[0].brake)+1e-7)
++    return {before,after,bound}
++  }
++  return {name,input,launched:m.launched,ok:m.ok,reasons:m.reasons,hits:m.hits,through:rig?.through,
++    sustained:rig?.sustained,region:base.region,blend:base.peak[0].blend,a,b,offsetMm,reject,adjacentChanged,
++    ankle:marker('ankle'),toe:marker('toe'),before:pick(m),after}
++}
++
++function summarize(rows) {
++  if (!rows.length) return {count:0}
++  const n=f=>rows.filter(f).length
++  const levels=f=>[0,.5,1].map(q=>quantile(rows.map(f),q))
++  const values=part=>spans.map((steps,i)=>{
++    const change=r=>r[part].after[i].brake-r[part].before[i].brake
++    return {steps,before:levels(r=>r[part].before[i].brake),after:levels(r=>r[part].after[i].brake),
++      over130:n(r=>r[part].before[i].brake>130),stillOver130:n(r=>r[part].after[i].brake>130),
++      better:n(r=>change(r)<-1e-7),worse:n(r=>change(r)>1e-7)}
++  })
++  const worse=key=>n(r=>r.after && r.after[key]-r.before[key]>1e-7)
++  return {count:rows.length,changed:n(r=>r.offsetMm>1e-6),rejected:n(r=>r.reject),missed:n(r=>!r.hits),
++    adjacentChanged:n(r=>r.adjacentChanged),interior:n(r=>r.region==='interior'),offsetMm:levels(r=>r.offsetMm),sustained:n(r=>r.sustained),
++    through:n(r=>r.through),blend:levels(r=>r.blend),toe:values('toe'),ankle:values('ankle'),
++    worseDv:worse('exitDv'),worseSpeed:worse('maxSpeed'),worseReach:worse('reachExcessMm'),worseRms:worse('toeRmsMm')}
++}
++
++export function probe(group) {
++  const inspect=rigCheck(), source=group==='verification'?verification():pairs(group,selected).rows
++  const rows=source.map(r=>diagnose(r,inspect))
++  const active=rows.filter(r=>r.launched), driven=active.filter(r=>r.ok)
++  return {group,all:summarize(rows),active:summarize(active),driven:summarize(driven),
++    sustained:summarize(driven.filter(r=>r.sustained)),misses:summarize(rows.filter(r=>!r.hits)),rows}
++}
++if (import.meta.main) console.log(JSON.stringify(process.argv.slice(2).map(probe)))
+diff --git a/research/phase1/feet/source-motion/sensitivity.mjs b/research/phase1/feet/source-motion/sensitivity.mjs
+new file mode 100644
+index 0000000..d8bcec4
+--- /dev/null
++++ b/research/phase1/feet/source-motion/sensitivity.mjs
+@@ -0,0 +1,43 @@
++// Post-verification uncertainty check. No change to the sealed decision or measurements.
++import assert from 'node:assert/strict'
++import { reference } from '../feet.mjs'
++import { readCapture } from './captures.mjs'
++import { paths } from './lab.mjs'
++import { aperture, braking, candidate, spans, straight } from './metrics.mjs'
++
++const range=a=>[Math.min(...a),Math.max(...a)]
++export function sensitivity(path,event,first,last) {
++  return spans.map(n=>{
++    const nominal=aperture(path,event,n)
++    const shifted=Array.from({length:last-first+1},(_,i)=>aperture(path,first+i,n))
++    const phases=Array(n).fill(0)
++    for (let j=event-1;j<=event+41;j++) phases[j%n]=Math.max(phases[j%n],braking(path,j,n))
++    assert.equal(Math.max(...phases),nominal.brake)
++    return {steps:n,brake:nominal.brake,phaseRange:range(phases),
++      eventRange:range(shifted.map(m=>m.brake)),postRange:range(shifted.map(m=>m.postBrake))}
++  })
++}
++
++export function timing(dir,ids) {
++  const rows=[]
++  for (const side of ['Right','Left']) {
++    const {markers,run,event}=paths({...reference,side}), k=run.hits[0].k
++    for (const part of ['ankle','toe']) rows.push({side,part,event,first:k,last:k+1,
++      data:sensitivity(markers[part].quintic,event,k,k+1)})
++  }
++  for (const id of ids) {
++    const {bvh,rig}=readCapture(dir,id)
++    const e=candidate(bvh.ankles,bvh.left)
++    if (!e || e.start<24 || e.end+53>=bvh.root.length) {
++      rows.push({id,missing:true})
++      continue
++    }
++    for (const [stage,source] of Object.entries({bvh,rig})) {
++      const path=source.ankles[e.side].map(p=>straight(p,e.d))
++      rows.push({id,stage,event:e.i+30,first:e.start+30,last:e.end+30,
++        data:sensitivity(path,e.i,e.start,e.end)})
++    }
++  }
++  return rows
++}
++if (import.meta.main) console.log(JSON.stringify(timing(process.argv[2],process.argv.slice(3)),null,2))
+diff --git a/research/phase1/feet/source-motion/spikes.mjs b/research/phase1/feet/source-motion/spikes.mjs
+new file mode 100644
+index 0000000..705c1c0
+--- /dev/null
++++ b/research/phase1/feet/source-motion/spikes.mjs
+@@ -0,0 +1,114 @@
++// Independent check on the two leg chains. Double-precision channel rotations at
++// authored keys distinguish a BVH feature from a mixer / time interpolation error.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { Vector3 } from 'three'
++import { readCapture } from './captures.mjs'
++import { gameLeg } from './lab.mjs'
++import { braking,candidate,direction,hz,length2,measures,minus,norm,plus,scale,straight } from './metrics.mjs'
++
++const axes={X:new Vector3(1,0,0),Y:new Vector3(0,1,0),Z:new Vector3(0,0,1)}
++const toGame = (v,n) => ({x:n*v.z,y:-n*v.x,z:n*v.y})
++function channels(text) {
++  const [header,frames]=text.split(/\s+MOTION\s+/)
++  const bones={}
++  let current, width=0
++  for (const line of header.split('\n')) {
++    const [op,arg,...rest]=line.trim().split(/\s+/)
++    if (op==='ROOT'||op==='JOINT') current=bones[arg]={}
++    if (op==='End') current=null
++    if (op==='OFFSET'&&current) current.offset=new Vector3(...[arg,...rest].map(Number))
++    if (op==='CHANNELS') {
++      assert.equal(rest.length,+arg)
++      current.channels=rest.map(name=>({axis:axes[name[0]],translate:name.endsWith('position'),k:width++}))
++    }
++  }
++  const rows=frames.trim().split('\n').slice(2).map(s=>s.trim().split(/\s+/).map(Number))
++  assert.ok(rows.every(r=>r.length===width&&r.every(Number.isFinite)))
++  return (i,letter,segment,position=new Vector3(),rotationFrame=i)=>{
++    const row=rows[i], chain=['hip',...['Buttock','Thigh','Shin','Foot'].map(n=>letter+n)]
++    const start=segment==='hip'?0:chain.indexOf(letter+segment)
++    assert.ok(row && start>=0)
++    for (let j=start;j>=0;j--) {
++      const b=bones[chain[j]]
++      for (const {axis,translate,k} of b.channels.toReversed()) {
++        if (translate) position.addScaledVector(axis,row[k])
++        else position.applyAxisAngle(axis,(j?row:rows[rotationFrame])[k]*Math.PI/180)
++      }
++      position.add(b.offset)
++    }
++    return position
++  }
++}
++
++export const filtered = curve => curve.map((p,i)=>{
++  if (i<2||i+2>=curve.length) return p
++  return [1,4,6,4,1].reduce((s,w,j)=>plus(s,scale(curve[i+j-2],w/16)),{x:0,y:0,z:0})
++})
++
++export function afterWindow(curve,i,delta=8) {
++  return [1,3,6,12].map(n=>{
++    let peak=0
++    for (let j=i+delta+n;j+n<=i+42;j++) peak=Math.max(peak,braking(curve,j,n))
++    return peak
++  })
++}
++
++export function sourceAudit(folder,id) {
++  const {bvh}=readCapture(folder,id)
++  const event=candidate(bvh.ankles,bvh.left)
++  if (!event || event.i<24 || event.i+53>=bvh.root.length) return {id,event,incomplete:true}
++  const {i,d,side}=event
++  const letter=side?'r':'l'
++  const raw=JSON.parse(readFileSync(join(folder,id+'.json')))
++  const point=channels(readFileSync(join(folder,id+'.soccer-kick-ball.bvh'),'utf8'))
++  const fac=gameLeg/raw.legLength
++  const left=toGame(point(30,'l','Thigh').sub(point(30,'r','Thigh')),fac)
++  const front=direction({x:0,y:0},{x:-left.y,y:left.x})
++  const project = v => straight(straight(toGame(v,fac),front),d)
++  const path = (part,start)=>bvh.root.map((_,k)=>project(point(k+30,letter,part,start?.())))
++  const thigh=path('Thigh'), knee=path('Shin'), ankle=path('Foot')
++  const tip=path('Foot',()=>new Vector3(0,-.038/fac,.144/fac))
++  const root=bvh.root.map(p=>straight(p,d)), source=bvh.ankles[side].map(p=>straight(p,d))
++  const importedTip=bvh.tips[side].map(p=>straight(p,d))
++  const other=bvh.ankles[1-side].map(p=>straight(p,d))
++  const delta=minus(ankle[0],source[0])
++  const maxErrorMm=Math.max(...ankle.map((p,j)=>norm(minus(minus(p,source[j]),delta))))*1000
++  assert.ok(maxErrorMm<.01,'BVH channel and mixer ankle disagreement')
++  const native=measures(source,i), direct=measures(ankle,i)
++  const j=native[0].centre
++  const b=p=>braking(p,j)
++  const segment={root:b(root),hip:b(thigh)-b(root),thigh:b(knee)-b(thigh),shank:b(ankle)-b(knee)}
++  // Split three keys only. Neither counterfactual is a corrected trajectory.
++  // These terms sum to the measured joint acceleration even when the parent
++  // orientation and local pose both change during the same interval.
++  function attribution(id) {
++    const at=(k,r=k,part='Foot')=>project(point(k+30,id,part,new Vector3(),r+30))
++    const diff=fn=>braking([fn(j-1),fn(j),fn(j+1)],1)
++    const total=diff(k=>at(k))
++    const translation=diff(k=>at(k,k,'hip'))
++    const local=diff(k=>at(k,j))-translation
++    const rotation=diff(k=>at(j,k))
++    const interaction=total-translation-local-rotation
++    return {total,translation,local,rotation,interaction}
++  }
++  const swing=attribution(letter), support=attribution(side?'l':'r')
++  const bilateral=swing.total-support.total
++  const win=source.slice(i-12,i+43)
++  const speeds=win.slice(1).map((p,j)=>length2(minus(p,win[j]))*hz)
++  const relative=source.map((p,j)=>minus(p,root[j]))
++  return {id,event, maxErrorMm,sourcePeakOriginal:j+30,sourcePeakOffset:j-i,segment,swing,support,bilateral,
++    before:(ankle[j].x-ankle[j-1].x)*hz,after:(ankle[j+1].x-ankle[j].x)*hz,
++    next:braking(ankle,j+1),opposite:b(other),horizontalMax:Math.max(...speeds),
++    peakNeighbourResidualMm:1000*norm(minus(ankle[j],scale(plus(ankle[j-1],ankle[j+1]),.5))),
++    tipDifferenceMm:1000*norm(minus(minus(tip[i],importedTip[i]),delta)),
++    native,direct,relative:measures(relative,i),rigidLever:measures(tip,i),
++    binomial:measures(filtered(source),i),postCorridor:afterWindow(source,i),
++    axisTilt:[-.10,.10].map(a=>measures(source.map(p=>straight(p,{x:Math.cos(a),y:Math.sin(a)})),i)[0].brake)}
++}
++
++if (import.meta.main) {
++  const [dir,...ids]=process.argv.slice(2)
++  console.log(JSON.stringify(ids.map(id=>sourceAudit(dir,id)),null,2))
++}
+diff --git a/research/phase1/feet/source-motion/tables.py b/research/phase1/feet/source-motion/tables.py
+new file mode 100644
+index 0000000..2d764b9
+--- /dev/null
++++ b/research/phase1/feet/source-motion/tables.py
+@@ -0,0 +1,102 @@
++"""Create anonymised scalar tables from the saved JSON analyses. No individual trajectories."""
++import csv
++import json
++from pathlib import Path
++import sys
++
++
++def scalar(v):
++    return round(v, 6) if isinstance(v, float) else v
++
++
++def save(root, name, rows):
++    with (root / name).open("w", newline="") as stream:
++        writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
++        writer.writeheader()
++        for row in rows:
++            writer.writerow({k: scalar(v) for k, v in row.items()})
++    print(name, len(rows), "rows")
++
++
++def tables(root):
++    def read(name):
++        return json.loads((root / (name + ".json")).read_text())
++
++    scales, corridors, trials = [], [], []
++
++    def add(trial, stage, marker, values, origin, offset=0):
++        for m in values:
++            scales.append(dict(trial=trial, stage=stage, marker=marker, eventK=origin+offset,
++                               chordMs=m["ms"], peakMps=m["speed"], speedEndK=m["speedEnd"]+offset,
++                               peakForwardMps=m["forward"], exitMps=m["exitSpeed"],
++                               brakeMps2=m["brake"], postOnlyMps2=m["postBrake"],
++                               brakeCentreK=m["centre"]+offset if m["centre"] is not None else None,
++                               centreMsFromEvent=m["offsetMs"]))
++
++    clock = read("clock")
++    for side in ("Right", "Left"):
++        for part, modes in clock[side].items():
++            for mode, data in modes.items():
++                add(side, mode, part, data, 66 if mode in ("still", "carried") else 90)
++    for name, marker in (("world","ankle"), ("relative","relativeAnkle"), ("filteredWorld","ankle"),
++                         ("captured","relativeAnkle"), ("ankle","ankle"), ("toe","toe")):
++        add("A1-authored", name, marker, read("authored")[name], 66, 534)
++
++    for group, clips in (("dev", read("scale-a")), ("reserved", read("a6")), ("separate", read("b1"))):
++        for clip in clips:
++            code = clip["id"]
++            trial = ("A" if code.startswith("10") else "B") + str(int(code[-2:]))
++            e, q = clip.get("event"), clip.get("measurements")
++            if not e or q["clipped"]:
++                raise ValueError("Report missing or clipped event separately for " + trial)
++            trim = clip["trim"]
++            def knot(item):
++                return None if not item else item["i"]+trim
++            def side(item):
++                return None if not item else ("Left","Right")[item["side"]]
++            for level in ("src","research","reduced"):
++                t = q[level]
++                for field in ("ankle","relativeAnkle","tip","endSite","matchedRoot"):
++                    if field in t:
++                        add(trial, level, field, t[field], e["i"], trim)
++            add(trial, "researchNative", "ankle", q["native"], e["i"], trim)
++            other = e["alternative"]
++            corridors.append(dict(trial=trial, role=group, retained=clip["frames"], side=side(e),
++                first=e["start"]+trim, centre=knot(e), last=e["end"]+trim, centreSec=knot(e)/120,
++                approachMps=q["src"]["approachMps"], driveM=e["drive"], stanceMm=1000*e["drift"],
++                heightMm=1000*e["above"], facingCos=e["facing"], preM=e["pre"], postM=e["post"],
++                other=side(other), otherK=knot(other), otherDriveM=other and other["drive"],
++                fitSide=side(clip["scaledFitCandidate"]), fitK=knot(clip["scaledFitCandidate"]),
++                rigSide=side(clip["reducedCandidate"]), rigK=knot(clip["reducedCandidate"]),
++                endSiteMm=q["src"]["siteLengthMm"], tipMm=q["reduced"]["leverMm"],
++                fitTargetRmsMm=clip["targetsRmsMm"], ankleFitRmsMm=q["sourceToFitRelativeMm"],
++                ankleRigRmsMm=q["fitToRigRelativeMm"], slewCount=clip["slewHits"],
++                slewNear=len(clip["slewNear"]), stopCount=clip["atJointLimit"],
++                stopNear=sum(clip["stopsNear"].values()), packShiftXM=clip["packTranslation"][0],
++                packShiftYM=clip["packTranslation"][1], publishedBytes=clip["publishedMatch"]))
++
++    for g in read("bounds")+read("verification"):
++        for row in g["rows"]:
++            bad = row["reject"] or {}
++            t, a = row["toe"], row["ankle"]
++            r = dict(group=g["group"], case=row["name"], side=row["input"]["side"],
++                launched=row["launched"], qualified=row["ok"], hits=row["hits"],
++                reasons="|".join(row["reasons"]), through=row.get("through"), sustained=row.get("sustained"),
++                peakRegion=row["region"], peakK=t["before"][0]["centre"], blendMps2=row["blend"],
++                fixedK=t["bound"]["fixedAt"], fixedMps2=t["bound"]["fixed"], floorMps2=t["bound"]["floor"],
++                interiorFloorMps2=t["bound"]["interior"], maxOffsetMm=row["offsetMm"],
++                reject=bad.get("kind"), firstDiffK=bad.get("k"), oldApplied=bad.get("originalApplied"),
++                wouldApply=bad.get("wouldApply"), adjacentChanged=row["adjacentChanged"],
++                oldRmsMm=row["before"]["toeRmsMm"], newRmsMm=row["after"] and row["after"]["toeRmsMm"])
++            for label, data in (("toe", t), ("ankle", a)):
++                for status in ("before","after"):
++                    for name, entry in zip(("8_33","25","50","100"), data[status], strict=True):
++                        r[label+"_"+status+"_"+name+"ms"] = entry["brake"]
++            trials.append(r)
++    save(root, "scales.csv", scales)
++    save(root, "corridors.csv", corridors)
++    save(root, "returns.csv", trials)
++
++
++if __name__ == "__main__":
++    tables(Path(sys.argv[1]))
+diff --git a/research/phase1/feet/source-motion/audit.test.mjs b/research/phase1/feet/source-motion/audit.test.mjs
+new file mode 100644
+index 0000000..97cbc22
+--- /dev/null
++++ b/research/phase1/feet/source-motion/audit.test.mjs
+@@ -0,0 +1,18 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { verify } from './import.mjs'
++import { sensitivity } from './sensitivity.mjs'
++
++test('wrong input bytes are rejected before the inspector runs',()=>{
++  assert.throws(()=>verify(Buffer.from('not a capture'),'10_01'),/10_01/)
++})
++
++test('the sampled maximum can miss a one-key feature without changing any positions',()=>{
++  const path=Array.from({length:145},(_,k)=>({x:k===65?.001:0,y:0,z:0}))
++  const data=sensitivity(path,66,65,67)
++  assert.equal(data[0].eventRange[0],0)
++  assert.ok(Math.abs(data[0].eventRange[1]-28.8)<1e-9)
++  assert.ok(Math.abs(data[1].phaseRange[1]-3.2)<1e-9)
++  assert.equal(data[1].phaseRange[0],0)
++  for (const m of data) assert.equal(m.phaseRange[1],m.brake)
++})
+diff --git a/research/phase1/feet/source-motion/metrics.test.mjs b/research/phase1/feet/source-motion/metrics.test.mjs
+new file mode 100644
+index 0000000..191e9ee
+--- /dev/null
++++ b/research/phase1/feet/source-motion/metrics.test.mjs
+@@ -0,0 +1,41 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { aperture, measures, straight, candidate, direction } from './metrics.mjs'
++
++const close = (a,b) => assert.ok(Math.abs(a-b)<1e-7,a+' vs '+b)
++test('8.33, 25, 50 and 100 ms chords preserve constant velocity and uniform braking', () => {
++  const line = Array.from({length:145},(_,k)=>({x:2*k/120,y:3*k/120,z:6*k/120}))
++  const curve = line.map(({x,y,z},k)=>({x:x-5*(k/120)**2,y,z}))
++  for (const n of [1,3,6,12]) {
++    const a = aperture(line,66,n)
++    close(a.speed,7)
++    close(a.brake,0)
++    close(aperture(curve,66,n).brake,10)
++    close(aperture(curve,66,n).postBrake,10)
++  }
++  assert.deepEqual(measures(line,66).map(x=>x.steps),[1,3,6,12])
++  assert.throws(()=>aperture(line.slice(0,90),66,12),/window/)
++})
++
++test('an isolated position error grows as the inverse square of chord length', () => {
++  const data = Array.from({length:145},(_,k)=>({x:k===75?.001:0,y:0,z:0}))
++  for (const m of measures(data,66)) {
++    close(m.brake,.002/(m.steps/120)**2)
++    assert.equal(m.centre,75)
++    assert.equal(m.end,75+m.steps)
++  }
++})
++
++test('a candidate needs a forward crossing near the planted leg, not just a fast foot', () => {
++  const foot = Array.from({length:160},(_,k)=>({x:.5*Math.tanh((k-74)/8),y:.28,z:.11}))
++  const plant = foot.map(()=>({x:0,y:0,z:.09}))
++  const side = foot.map(()=>({x:0,y:-1,z:0}))
++  const hit = candidate([plant,foot],side)
++  assert.equal(hit.side,1)
++  assert.equal(hit.i,74)
++  assert.equal(candidate([foot,plant],side).side,0)
++  assert.equal(candidate([plant,plant],side),null)
++  assert.equal(candidate([plant,foot.map(p=>({...p,z:1}))],side),null)
++  const axis=direction({x:2,y:0,z:1},{x:2,y:2,z:0})
++  assert.deepEqual(straight({x:3,y:2,z:1},axis),{x:2,y:-3,z:1})
++})
+diff --git a/research/phase1/feet/source-motion/return.test.mjs b/research/phase1/feet/source-motion/return.test.mjs
+new file mode 100644
+index 0000000..e470de2
+--- /dev/null
++++ b/research/phase1/feet/source-motion/return.test.mjs
+@@ -0,0 +1,77 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { index, play, reference } from '../feet.mjs'
++import { selected } from '../run.mjs'
++import { split } from './blend.mjs'
++import { compareSweep, leastChange, minimumPeak, propose } from './return.mjs'
++
++test('the discrete decomposition includes both changing-weight cross terms',()=>{
++  const root=i=>.1*i, kick=i=>.03*i*i, gait=i=>.02*i, w=i=>.8-.002*i*i
++  const x=i=>root(i)+gait(i)+w(i)*(kick(i)-gait(i))+.0001*i*i
++  for (const n of [1,3,6,12]) {
++    const r=split({root,kick,gait,w,x},12,n)
++    assert.ok(Math.abs(r.lock+2.88)<1e-9)
++    assert.ok(Math.abs(r.interaction)>1)
++  }
++})
++
++test('a cubic path solves the fixed endpoint and velocity problem unchanged',()=>{
++  const x=Array.from({length:40},(_,i)=>.01*i**3-.3*i**2+.8*i+5)
++  const a=3,b=26
++  const y=leastChange(x,a,b)
++  for (let i=0;i<x.length;i++) assert.ok(Math.abs(x[i]-y[i])<1e-10)
++  const z=x.slice()
++  z[14]+=2
++  const smooth=leastChange(z,a,b)
++  for (let i=0;i<x.length;i++) assert.ok(Math.abs(x[i]-smooth[i])<1e-10)
++  for (const i of [a-1,a,b-1,b]) assert.equal(z[i],smooth[i])
++})
++
++test('the fixed-chord floor is tight for uniform braking and includes immutable samples',()=>{
++  const path=Array.from({length:145},(_,k)=>({x:-7*(k/120)**2}))
++  path[80].x+=.08
++  const a=minimumPeak(path,66,72,96)
++  assert.ok(Math.abs(a.interior-14)<1e-8)
++  assert.ok(Math.abs(a.floor-14)<1e-8)
++  path[98].x+=.01
++  const b=minimumPeak(path,66,72,96)
++  assert.ok(Math.abs(b.floor-302)<1e-8)
++  assert.equal(b.fixedAt,98)
++})
++
++test('only the free ankle and its attached markers move, on either side',()=>{
++  for (const side of ['Left','Right']) {
++    const run=play({...reference,side},selected), saved=JSON.stringify(run)
++    const {frames,a,b}=propose(run), f=index(side)
++    assert.ok(frames.some((s,i)=>s!==run.frames[i]))
++    for (const [i,s] of frames.entries()) {
++      const before=run.frames[i]
++      assert.equal(s.boots[1-f],before.boots[1-f])
++      const boot=s.boots[f]
++      if (i<=a||i>=b-1||boot.release||boot.plant) assert.equal(s,before)
++      const offset=boot.ankle.x-before.boots[f].ankle.x
++      for (const key of ['ankle','toe','heel']) {
++        assert.equal(boot[key].y,before.boots[f][key].y)
++        assert.equal(boot[key].z,before.boots[f][key].z)
++        assert.ok(Math.abs(boot[key].x-before.boots[f][key].x-offset)<1e-12)
++      }
++    }
++    assert.equal(compareSweep(run,run.frames),null)
++    assert.equal(compareSweep(run,frames),null)
++    assert.equal(JSON.stringify(run),saved)
++  }
++})
++
++test('the sweep audit rejects a removed strike and an added one without rewriting the feed',()=>{
++  const run=play(reference,selected), saved=JSON.stringify(run)
++  const far=play({...reference,lane:1.23},selected)
++  assert.equal(far.hits.length,0)
++  assert.equal(compareSweep(far,far.frames),null)
++  const shifted=run.frames.map(s=>({...s,boots:s.boots.map(b=>({...b,
++    toe:{...b.toe,y:b.toe.y+1},heel:{...b.heel,y:b.heel.y+1}}))}))
++  assert.equal(compareSweep(run,shifted).kind,'removed')
++  const extra=compareSweep(far,shifted)
++  assert.equal(extra.kind,'added')
++  assert.ok(extra.wouldApply)
++  assert.equal(JSON.stringify(run),saved)
++})

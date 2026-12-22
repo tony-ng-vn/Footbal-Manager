@@ -1,0 +1,2253 @@
+diff --git a/research/phase1/body/README.md b/research/phase1/body/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..12090107e90ec814fbc2cfdc865359754c6282d5
+--- /dev/null
++++ b/research/phase1/body/README.md
+@@ -0,0 +1,87 @@
++# Receiving under shoulder pressure
++
++Keep this prototype offline.
++A balance response cut falls in a small independent test, but it lost both ready outcomes on a separate validation panel.
++It has no active second kick, closing defender, run, perception model or match integration.
++
++The [receiving pilot](../../human-motion/receiving-pilot/pilot.py) supplies one freely moving player and a rolling 0.43 kg sphere.
++The [push pilot](../../human-motion/trailing-pilot/pilot.py) supplies the mirrored shoulder impulse.
++MuJoCo steps the combined world at 500 Hz.
++An unstepped kinematic buffer exposes only current player pose, velocity and clock to the controller.
++The single standing request does not supply the ball, intended receiving foot, pressure schedule, grip or seed.
++The original torque limits, contact solver and [Recovery](../../body/recovery.py) step remain unchanged.
++
++## Reproduce
++
++Run from the repository root in the existing [body environment](../../README.md).
++Use one CPU and the local resource wrapper when required.
++Only replay the numbered groups as historical data.
++New studies need new openings.
++
++```sh
++py=research/.venv/bin/python
++lab=research/phase1/body
++out=artifacts/phase1-body
++mkdir -p "$out"
++export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
++"$py" -B -m unittest discover -s "$lab"
++"$py" -B "$lab/panel.py" dev stand recovery choice edge horizon speed sole brace early_brace
++"$py" -B "$lab/panel.py" controls stand recovery choice early_brace
++"$py" -B "$lab/panel.py" validation stand recovery choice early_brace
++"$py" -B "$lab/panel.py" final stand recovery choice early_brace > "$out/final.json"
++"$py" -B "$lab/replay.py" "$out/final.json" 9851209 9851210 > "$out/replay.json"
++"$py" -B "$lab/bench.py"
++```
++
++The paired references are standing, Recovery and the earlier [Choice](../../human-motion/trailing-pilot/step-choice/choice.py).
++The development sequence tested an outer edge trigger, a longer projection, a separate speed warning, sole geometry, opposing ankle torques and then the longer projection with those torques.
++Require no new falls against Recovery first, then prefer more ready starts, more recoveries, lower median slip and earlier settling.
++Only the longer projection and its braced version avoided new falls on development.
++Both recovered 14/16 with zero ready outcomes.
++The braced version won the slip tie-break (22.424 versus 29.970 mm).
++It projects lateral motion through the existing 370 ms reach adjustment and, while holding stance, applies a bounded opposing ankle moment from current sway.
++No additional step or future rollout is requested.
++
++## Measurements and decision
++
++Use the larger of the two soles' force-weighted tangential travel over the first 500 ms, counting only loads of at least 20 N per sole.
++Low support means combined load below 20 N.
++Motor RMS and low support cover the same window.
++A fall means pelvis height below 0.65 m in five seconds after pressure.
++Recovery starts when pelvis height stays at least 0.85 m, pelvis speed at most 0.20 m/s and chest tilt at most 8 degrees through the end for at least 500 ms.
++Failed recoveries have no time value.
++
++A positive normal impulse identifies a physical contact.
++Allow first contact from pressure onset to 200 ms after nominal arrival.
++A clean release requires only the intended foot, one loaded episode lasting at most 60 ms, release before 100 ms and no further contact through 500 ms.
++Within that half second the freed ball must stay below 0.12 m, within 0.85 m of the pelvis and below 1.6 m/s relative horizontal speed for 200 ms.
++At a 20 Hz sample meeting those conditions, require a boot within 0.55 m, opposite sole load at least 35% of body weight, pelvis at least 0.85 m high and chest tilt at most 12 degrees.
++This readiness proxy cannot establish possession.
++The evaluator can observe a later fall independently.
++
++The clock records 2 ms sample starts and their containing 20 Hz tick, zero-based 120 Hz substep and fraction.
++These are timestamps for comparison with the match clock.
++The match solver did not run.
++Readiness times start at first contact, while fall and recovery times start at pressure onset.
++Case onset and lead are in samples, speed in m/s, angle in degrees, impulses in N s and coordinates in metres.
++Mirroring changes the target foot, pass direction, shoulder and lateral impulse together.
++
++| Final 32 signed starts | Falls | Clean | Ready | Median slip, mm | Recovered | Median recovery, ms |
++| --- | ---: | ---: | ---: | ---: | ---: | ---: |
++| Stand | 14 | 6 | 0 | 2.026 | 18 | 1202 |
++| Recovery | 8 | 6 | 2 | 61.722 | 24 | 494 |
++| Choice | 6 | 6 | 2 | 61.722 | 26 | 516 |
++| Early brace | 4 | 10 | 6 | 24.198 | 28 | 904 |
++
++The 16 openings and their mirrors gained six ready starts and lost two against Recovery.
++Slip increased on 20 starts, was unchanged on four and dropped on eight.
++The median paired change was +0.369 mm despite the lower group median.
++Median paired recovery time changed by -1 ms over 24 joint recoveries.
++On the separate eight validation starts, Early brace saved four falls and lost both ready outcomes against Recovery.
++Both of those early ready outcomes preceded a fall.
++This fails the required readiness gain on each panel, so the final comparison is diagnostic only.
++All seeds 9851000-9851007, 9851100-9851103 and 9851200-9851215 are spent.
++
++For a transfer test, ask the same player to play an actual second touch from the same private observation with and without pressure.
++Measure which boot contacts the independent ball before a closing opponent can intercept.
++Preserve the existing contact solve and reject a new fall, a single-fixture advantage or a duplicate effect on accuracy.
+diff --git a/research/phase1/body/bench.py b/research/phase1/body/bench.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9462a19a0b7cc2b7a8e44aabfc81de4bb21e7941
+--- /dev/null
++++ b/research/phase1/body/bench.py
+@@ -0,0 +1,59 @@
++"""One CPU. Measure controller cost apart from the 22-body serial simulation."""
++import json
++import math
++from statistics import median
++from time import perf_counter_ns, process_time_ns
++
++import mujoco as mj
++
++from receiving import ARMS, HZ, TICK, Player, cases, disturb, setup
++
++
++def timed(arm, count, instrument):
++    # Independent worlds. Each has one player and one free ball.
++    pool = list(cases("dev"))
++    batch = []
++    for i in range(count):
++        case = pool[i % len(pool)]
++        batch.append((case, *setup(case), Player(arm)))
++    control_ms, total_ms = [], []
++    cpu, wall = process_time_ns(), perf_counter_ns()
++    for start in range(0, HZ, TICK):
++        for case, m, d, player in batch:
++            if instrument:
++                begin = process_time_ns()
++                control = 0
++            for k in range(start, start + TICK):
++                disturb(case, m, d, k)
++                mj.mj_step1(m, d)
++                if instrument:
++                    before = process_time_ns()
++                d.ctrl[:] = player.request(d)
++                if instrument:
++                    control += process_time_ns() - before
++                mj.mj_step2(m, d)
++            if instrument:
++                total_ms.append((process_time_ns() - begin) / 1e6)
++                control_ms.append(control / 1e6)
++    elapsed = ((process_time_ns() - cpu) / 1e9, (perf_counter_ns() - wall) / 1e9)
++    if any(not math.isclose(d.time, 1.) or d.warning.number.any() for _, _, d, _ in batch):
++        raise RuntimeError("Invalid timing run")
++    return control_ms, total_ms, elapsed
++
++
++def detail(samples):
++    return dict(n=len(samples), median_ms=round(median(samples), 4),
++                p95_ms=round(sorted(samples)[math.ceil(.95 * len(samples)) - 1], 4))
++
++
++def bench(arm):
++    timed(arm, 2, False)
++    control, block, _ = timed(arm, 16, True)
++    repeats = [timed(arm, 22, False)[2] for _ in range(3)]
++    cpu, wall = (round(median(x), 5) for x in zip(*repeats))
++    return dict(control=detail(control), control_and_solver=detail(block),
++                serial_22_cpu_s=cpu, serial_22_wall_s=wall, repeats_s=repeats)
++
++
++if __name__ == "__main__":
++    print(json.dumps({arm: bench(arm) for arm in (*ARMS, "early_brace")}, indent=2))
+diff --git a/research/phase1/body/next_touch/README.md b/research/phase1/body/next_touch/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..18d70119fdcd5bbdffc2701157ca6820bc4cec63
+--- /dev/null
++++ b/research/phase1/body/next_touch/README.md
+@@ -0,0 +1,141 @@
++# MuJoCo lab for a return after shoulder pressure
++
++Keep this controller in research.
++On 32 distinct pressure starts it made one supported return to the primary lane and two to the contrary lane.
++No start passed both directions.
++The primary command introduced nine falls relative to [EarlyBrace](../README.md).
++None of the successful strikes followed 200 ms of settled ball control.
++
++## What moves
++
++[The lab](trial.py) uses the same free player and rolling sphere as [the previous receiving study](../receiving.py).
++The shoulder disturbance is the original physical impulse on the chest at the shoulder point.
++All 27 unit-gear motors retain their existing caps.
++Only the simulator moves the body and ball after initialization.
++The match, its effective boot and the separate skinned player are outside this study.
++
++[The policy](response.py) gets a fixed signed lane, current body kinematics, the neutral motor request and the previous solved sole loads and boot pressure bits.
++These bits identify a boot that has already felt the ball.
++The intended receiving foot, pass, raw ball coordinates, opponent schedule, grip, seed and future history stay with the harness.
++The policy does not search trajectories.
++It attempts one action at a 20 Hz boundary within 250 ms of the first sensed boot touch and after at least 40 ms of release.
++The body and tactile signals run at 500 Hz.
++The recorded 120 Hz index and fraction only label time.
++
++A knee lift and hip drive are followed by an airborne ankle brake and a short roll request for the boot.
++The drive uses [the standing and recovery motors](../../../body/recovery.py) and preserves clipping.
++The passive comparison is the frozen EarlyBrace with no swing.
++The older Recovery is a separate reference.
++The contrary command changes only the requested angle.
++Cancellation removes the extra motor request 50 ms into the same windup and leaves the body free to move.
++There is no extra ball impulse or placement.
++
++## Before counting a return
++
++The sphere has mass 0.43 kg and radius 0.11 m.
++A contact episode is an unbroken sequence of positive player loads.
++Episode stop is exclusive.
++The controller never receives any of these scores.
++
++- Require the assigned first boot between pressure onset and 200 ms after nominal arrival, at most 60 ms loaded.
++Count settled reception separately after 200 ms of uninterrupted free motion below 0.12 m, within 0.85 m of the pelvis and slower than 1.6 m/s relative to it, before the next touch and within 500 ms.
++- Require the second episode on that boot within 500 ms, with at least 40 ms free, at least 5 mm peak clearance from the first boot, at most 60 ms loaded and no new contact for 100 ms after release.
++The actuator must differ by more than 5 N m for at least 10 ms before impact.
++Positive actual and differential swing work must each exceed 0.05 J.
++The boot point must approach down the lane at 0.30 m/s or faster.
++Differential work uses the neutral request at the same moving pose and is not a net energy estimate.
++- Integrate forces in world axes.
++Compare player impulse from authorization through 100 ms after the new release against the identical passive interval.
++Both the new strike and excess impulse must add at least 0.20 N s down the lane.
++Require at least 0.20 N s excess ball momentum and at least 1 m/s down the lane at that endpoint.
++These checks identify power.
++For direction, require the strike impulse, extra player impulse and exit velocity all within 12 degrees of the signed 18 degree request.
++Check the turf impulse and gravity independently when reconciling momentum.
++- For support, require at least 35 percent body weight on the opposite sole immediately before impact, no fall, stable final recovery and below 50 mm of loaded travel on each sole.
++The estimator integrates tangential speed weighted by normal force for each sole with at least 20 N.
++Use both the previous first 500 ms window and the full five seconds from pressure.
++Reject a pelvis below 0.65 m at any time.
++Recovery requires a final continuous half second or longer with pelvis height at least 0.85 m, speed at most 0.20 m/s and chest tilt at most 8 degrees.
++The separate lane check at 500 ms can credit a passive ball that happens to be on target.
++
++## Results and limits
++
++One independent validation start out of eight reached both lanes, with headings of +13.31 and -8.36 degrees.
++Reversing only the impulse on that start still produced directed contacts, then both active trials fell.
++The passive comparison stayed up.
++Validation added two falls for each direction, so the remaining frozen panel was diagnostic only.
++
++| Final arm | Falls | First boot | Settled | Powered | Directed | Supported | Median slip in 500 ms and 5 s, mm |
++| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
++| Recovery | 9 | 24 | 2 | - | - | - | 16.94 and 44.16 |
++| EarlyBrace | 5 | 29 | 4 | - | - | - | 12.88 and 24.29 |
++| Primary | 14 | 29 | 2 | 10 | 1 | 1 | 13.05 and 94.80 |
++| Contrary | 15 | 29 | 1 | 13 | 4 | 2 | 14.09 and 90.35 |
++| Cancelled | 6 | 29 | 2 | 0 | 0 | 0 | 29.91 and 44.09 |
++
++Compared with EarlyBrace the paired median changes in full slip were +33.61 and +36.58 mm for the two directions.
++The primary action gained two settled windows and lost four.
++Both gains preceded falls.
++One contrary kick reached its lane while the supporting sole slid 57.88 mm.
++A quiet angled pass resulted in a real swing and a miss.
++The three successful final starts had small initial lateral impulses, all below 9 N s.
++Four separately scored reflections check symmetry only.
++This is one stationary, uncalibrated body with idealized touch sensing.
++A future study should test whether measured support before authorization can protect a usable reception.
++Do not tune on any inspected input here.
++
++## Reproduction
++
++Run from the project root with the existing Python 3.12 body environment, MuJoCo 3.3.7 and NumPy 2.3.5.
++Set run_lab to the approved serial low-priority runner for your environment.
++It must invoke the body interpreter with bytecode writes off and native numerical thread counts set to one.
++Use local resource restrictions when present.
++The commands below replay spent inputs.
++The mirrored starts and counterfactual reversals do not add independent cases.
++Development used 9851300-9851307, validation used 9851400-9851407 and final used 9851500-9851531.
++
++```bash
++lab=research/phase1/body/next_touch
++out=artifacts/phase1-next-touch
++mkdir -p "$out"
++run_lab -m unittest discover -s "$lab" -v
++run_lab -m unittest discover -s research/phase1/body -v
++run_lab -m unittest discover -s research/body/transfer -v
++run_lab "$lab/experiment.py" drive quiet --cancel > "$out/r1-quiet.json"
++run_lab "$lab/experiment.py" drive dev --recovery > "$out/r1-dev.json"
++run_lab "$lab/experiment.py" tracked quiet > "$out/r2-quiet.json"
++run_lab "$lab/experiment.py" tracked dev > "$out/r2-dev.json"
++run_lab "$lab/experiment.py" brake quiet > "$out/r3-quiet.json"
++run_lab "$lab/experiment.py" brake dev > "$out/r3-dev.json"
++run_lab "$lab/experiment.py" steer quiet --cancel > "$out/r4-quiet.json"
++run_lab "$lab/experiment.py" steer dev > "$out/r4-dev.json"
++run_lab "$lab/experiment.py" steer validation --recovery --cancel > "$out/validation.json"
++run_lab "$lab/experiment.py" steer final --start 0 --stop 8 --recovery --cancel > "$out/final-00.json"
++run_lab "$lab/experiment.py" steer final --start 8 --stop 16 --recovery --cancel > "$out/final-08.json"
++run_lab "$lab/experiment.py" steer final --start 16 --stop 24 --recovery --cancel > "$out/final-16.json"
++run_lab "$lab/experiment.py" steer final --start 24 --stop 32 --recovery --cancel > "$out/final-24.json"
++run_lab "$lab/pressure_checks.py" --combine "$out"/final-*.json > "$out/final.json"
++run_lab "$lab/experiment.py" steer mirrors --recovery --cancel > "$out/mirrors.json"
++run_lab "$lab/experiment.py" steer old --recovery --cancel > "$out/history.json"
++run_lab "$lab/pressure_checks.py" --opposite > "$out/opposite.json"
++run_lab "$lab/touch_cost.py" "$out/r4-dev.json" > "$out/timing.json"
++run_lab "$lab/portable.py" "$out/replay.json.gz" "$out/validation.json:2:primary,contrary,cancel" "$out/final.json:2:contrary" "$out/r4-quiet.json:3:primary" "$out/final.json:24:primary" "$out/history.json:0:recovery,primary"
++run_lab "$lab/portable.py" "$out/reversal.json.gz" "$out/opposite.json:0:primary,contrary,cancel"
++run_lab "$lab/audit_records.py" "$out" > "$out/audit.json"
++```
++
++With no panel arguments, [portable.py](portable.py) inspects a gzip JSON file with the Python standard library alone.
++The file stores generalized positions, velocities, sole transforms, contact intervals, actual torques, changes from the neutral command, world impulses and achieved outcomes.
++It preserves the observation clock and full contact intervals in the first half second.
++The samples are rounded and are not restart checkpoints.
++The exporter re-simulates each selected arm, checks its complete record against the panel and only then saves it.
++[The audit](audit_records.py) checks the pressure records, signed mirrors and momentum from consecutive exported frames without using a simulator.
++[Timing](touch_cost.py) checks trajectory hashes with scoring off and measures the controller, tactile extraction, simulation and a separate batch of 22 independent players.
++
++## References
++
++[The earlier weight shift](../../../human-motion/receiving-pilot/support/README.md) motivated recording actual load and slip instead of assuming support from a pose.
++[Ficht and Behnke](https://www.ais.uni-bonn.de/papers/Humanoids_Soccer_WS_2024_Ficht.pdf) motivated separating preparation, drive and return.
++[Mueller, Laue and Roefer](https://www.b-human.de/downloads/publications/2011/RC-Mueller-etal-11.pdf) motivated treating kick direction and balance as distinct control problems.
++The thresholds here are exploratory.
++The [MuJoCo force API](https://mujoco.readthedocs.io/en/3.3.7/APIreference/APIfunctions.html#mj-contactforce) and [simulation sequence](https://mujoco.readthedocs.io/en/3.3.7/programming/simulation.html) informed force conversion and the timing of control and measurements.
+diff --git a/research/phase1/body/next_touch/audit_records.py b/research/phase1/body/next_touch/audit_records.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4b7d8a361f3d461f1a0a87593ff2f7864875824e
+--- /dev/null
++++ b/research/phase1/body/next_touch/audit_records.py
+@@ -0,0 +1,136 @@
++"""Check the saved pressure panels and portable traces without running MuJoCo."""
++import gzip
++import json
++import math
++from pathlib import Path
++from statistics import median
++import sys
++
++REQUESTS = ('primary', 'contrary')
++ARMS = (*REQUESTS, 'cancel', 'passive', 'recovery')
++
++
++def ids(rows, test):
++    return [r['case']['seed'] for r in rows if test(r)]
++
++
++def check_panel(data, first, count):
++    rows = data['rows']
++    assert ids(rows, lambda r: True) == list(range(first, first + count))
++    inputs = {tuple(sorted((k, v) for k, v in r['case'].items() if k != 'seed')) for r in rows}
++    assert len(inputs) == count
++    result = {}
++    for arm in ARMS:
++        group = [r[arm] for r in rows]
++        assert all(r['momentum_error_Ns'] < 1e-6 for r in group)
++        for g in group:
++            assert abs(max(g['soles_mm']) - g['slip_mm']) < 1e-6
++            assert g['stable_plant'] == (g['fall_ms'] is None and g['recovery_ms'] is not None
++                                         and g['slip_mm'] < 50)
++        result[arm] = dict(falls=ids(rows, lambda r: r[arm]['fall_ms'] is not None),
++                           settled_and_stable=ids(rows, lambda r: r[arm]['stable_plant']
++                                                 and r[arm]['settled_ms'] is not None),
++                           late_slide=ids(rows, lambda r: r[arm]['slip_500_mm'] < 50 <= r[arm]['slip_mm']))
++        if arm not in (*REQUESTS, 'cancel'):
++            continue
++        paired = [r[arm]['slip_mm'] - r['passive']['slip_mm'] for r in rows]
++        saved = data['paired'][arm]['passive']
++        assert abs(median(paired) - saved['paired_full_mm']) < 1e-6
++        # Check cancellation mechanically too. A label alone cannot prove it worked.
++        mechanical = []
++        for r in rows:
++            a, b = r[arm], r['passive']
++            cmd, score = a['command'], a['score']
++            if not cmd:
++                assert a['digest'] == b['digest']
++                continue
++            assert a['episodes'][0] == b['episodes'][0]
++            assert cmd['start'] % 25 == 0
++            assert cmd['first_motor'] is not None and cmd['first_motor'] > a['episodes'][0]['stop']
++            if arm == 'cancel':
++                assert cmd['cancelled'] == cmd['start'] + 25
++                assert cmd['last_motor'] < cmd['cancelled']
++            if 'failed' not in score:
++                continue
++            if not set(score['failed']) - {'cancelled', 'outside lane', 'fall or unsettled',
++                                           'no plant load', 'dragged sole'}:
++                mechanical.append(r['case']['seed'])
++            if not score['supported']:
++                continue
++            assert a['stable_plant'] and score['plant_N'] >= .35 * 75 * 9.81
++            assert score['free_ms'] >= 40 and score['peak_gap_mm'] >= 5
++            assert score['positive_J'] > .05 and score['active_ms'] >= 10
++            assert score['boot_along_mps'] >= .3 and score['episode'] == 2
++            x, y = a['episodes'][:2]
++            assert x['parts'] == y['parts'] == [r['case']['target']]
++            assert y['start'] - x['start'] <= 250 and y['stop'] - y['start'] <= 30
++            assert not a['episodes'][2:] or a['episodes'][2]['start'] >= y['stop'] + 50
++            theta = math.radians(score['lane_deg'])
++            for key, minimum in [('active_Ns', .2), ('extra_Ns', .2), ('exit_mps', 1.)]:
++                vx, vy = score[key][:2]
++                assert vx*math.cos(theta) + vy*math.sin(theta) >= minimum
++                assert abs(math.degrees(math.atan2(vy, vx)) - score['lane_deg']) <= 12
++        result[arm].update(mechanically_powered=mechanical,
++                           settled_and_supported=ids(rows, lambda r: r[arm]['score']['supported']
++                                                     and r[arm]['settled_ms'] is not None),
++                           supported=ids(rows, lambda r: r[arm]['score']['supported']),
++                           added_falls=ids(rows, lambda r: r[arm]['fall_ms'] is not None
++                                          and r['passive']['fall_ms'] is None),
++                           saved_falls=ids(rows, lambda r: r[arm]['fall_ms'] is None
++                                          and r['passive']['fall_ms'] is not None))
++    return result
++
++
++def check_replay(path):
++    data = json.loads(gzip.decompress(path.read_bytes()))
++    checked = intervals = impacts = 0
++    worst = 0.
++    for case in data['trials']:
++        for arm in case['arms'].values():
++            checked += 1
++            frames = {f['sample']: f for f in arm['frames']}
++            for k, frame in frames.items():
++                if k+1 not in frames:
++                    continue
++                intervals += 1
++                call = frame['motor_Nm']
++                assert len(call) == 27 and all(lo <= u <= hi for u, (lo, hi) in zip(call, data['cap_Nm']))
++                delta = [.43 * (v-u-g/500) - a-b for u,v,g,a,b in zip(
++                    frame['ball_v'][:3], frames[k+1]['ball_v'][:3], (0.,0.,-9.81),
++                    frame['body_on_ball_Ns'], frame['turf_on_ball_Ns'])]
++                worst = max(worst, math.hypot(*delta))
++            events = arm['outcome']['episodes']
++            for e in events:
++                if e['start'] > events[0]['start']+250:
++                    continue
++                impulses = [frames[k]['body_on_ball_Ns'] for k in range(e['start'], e['stop'])]
++                assert math.dist([sum(axis) for axis in zip(*impulses)], e['impulse_Ns']) < 1e-6*len(impulses)
++                impacts += 1
++    assert worst < 3e-6  # Export rounds velocities and impulses to six decimals.
++    return dict(traces=checked, consecutive_intervals=intervals, episodes=impacts, max_error_Ns=worst)
++
++
++def audit(root):
++    def panel(name):
++        return json.loads((root/(name+'.json')).read_text())
++    final, validation, mirrors = map(panel, ('final', 'validation', 'mirrors'))
++    original = {r['case']['seed']: r for r in final['rows']}
++    compared = 0
++    for r in mirrors['rows']:
++        a = original[r['case']['seed']]
++        assert r['case']['sign'] == -a['case']['sign'] and r['case']['target'] != a['case']['target']
++        for name in ARMS:
++            x, y = a[name], r[name]
++            assert (x['fall_ms'], x['recovery_ms']) == (y['fall_ms'], y['recovery_ms'])
++            assert math.dist(x['soles_mm'], y['soles_mm'][::-1]) < .001
++            if name in REQUESTS:
++                assert x['score']['supported'] == y['score']['supported']
++                assert abs(x['score']['heading_deg'] + y['score']['heading_deg']) < .001
++            compared += 1
++    return dict(validation=check_panel(validation, 9851400, 8), final=check_panel(final, 9851500, 32),
++                mirror_arm_pairs=compared, replay=check_replay(root/'replay.json.gz'),
++                opposite=check_replay(root/'reversal.json.gz'))
++
++
++if __name__ == '__main__':
++    print(json.dumps(audit(Path(sys.argv[1])), indent=2))
+diff --git a/research/phase1/body/next_touch/experiment.py b/research/phase1/body/next_touch/experiment.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3aceaf044365626db4b6b14313787da125a0b697
+--- /dev/null
++++ b/research/phase1/body/next_touch/experiment.py
+@@ -0,0 +1,161 @@
++"""Run serial, paired MuJoCo trials. The panel slice changes batching only."""
++import argparse
++from collections import Counter
++from dataclasses import asdict, replace
++import json
++from random import Random
++from statistics import median
++import sys
++from time import perf_counter, process_time
++
++import mujoco
++import numpy
++
++from trial import RESPONSES, Case, compare, quiet, simulate
++from receiving import cases
++
++
++def fixtures(group):
++    if group == 'quiet':
++        q = quiet()
++        return [q, replace(q, sign=-1), replace(q, speed=3.), replace(q, speed=3.6, angle=12.),
++                replace(q, speed=4.4, angle=-18.), replace(q, offset=1.)]
++    if group == 'old':
++        old = next(c for c in cases('validation') if c.seed == 9851102)
++        return [old, replace(old, lateral=-old.lateral, back=-old.back)] + [
++            c for c in cases('final') if c.sign == 1 and c.seed in (9851206, 9851209, 9851210, 9851214)]
++    if group == 'mirrors':
++        return [replace(c, sign=-1) for c in fixtures('final')[::8]]
++    first, count = {'dev': (9851300, 8), 'validation': (9851400, 8), 'final': (9851500, 32)}[group]
++    rows = []
++    for i in range(count):
++        seed = first + i
++        rand = Random(seed)
++        onset, lead = rand.randint(155, 220), rand.randint(45, 145)
++        strength = (9, 16, 20, 25, 14, 23, 30, 35)[i % 8] + rand.uniform(-1.7, 1.7)
++        # Swap push relative to the receiving side and vary both earlier grip conditions.
++        foot = (i // 2 + i // 8) % 2
++        lateral = strength * (-1 if (i + i // 8) % 2 else 1)
++        back = rand.uniform(-7, 8) if i % 4 else 0.
++        grip = .55 if group == 'validation' else (.85, .40)[(i // 4 + i // 8) % 2]
++        speed = rand.uniform(2.7, 4.4)
++        angle = rand.uniform(-11., 11.) if i % 2 else rand.uniform(-2., 2.)
++        counter = 0.
++        if group == 'final' and i >= 24:
++            counter = rand.uniform(14., 23.) * (1 if lateral > 0 else -1)
++        rows.append(Case(seed, 1, onset, lead, round(lateral, 3), round(back, 3), grip,
++                         round(speed, 3), round(angle, 3), foot, round(counter, 3)))
++    return rows
++
++
++def run_pair(case, arm, *, controls=False, recovery=False):
++    passive = simulate(case, 'early_brace')
++    row = dict(case=asdict(case) | dict(target=case.target), passive=passive.row)
++    if recovery:
++        row['recovery'] = simulate(case, 'recovery').row
++    for name, lane in (('primary', 18*case.sign), ('contrary', -18*case.sign)):
++        active = simulate(case, arm, lane)
++        row[name] = active.row | dict(score=compare(active, passive, lane))
++        if name == 'primary' and controls:
++            cancel = simulate(case, arm, lane, cancel=True)
++            row['cancel'] = cancel.row | dict(score=compare(cancel, passive, lane))
++            cmd = cancel.row['command']
++            if cmd is not None:
++                cut = cmd['cancelled']
++                if cut != cmd['start'] + 25 or not numpy.array_equal(
++                        active.command[:cut], cancel.command[:cut]):
++                    raise RuntimeError('Invalid cancellation')
++                if not numpy.array_equal(cancel.neutral[cut:], cancel.command[cut:]):
++                    raise RuntimeError('Cancelled motor still active')
++    return row
++
++
++def changes(pairs):
++    return [pairs.count((False, True)), pairs.count((True, False))]
++
++
++def middle(seq):
++    seq = [x for x in seq if x is not None]
++    return round(median(seq), 6) if seq else None
++
++
++def summary(rows, arm):
++    group = [r[arm] for r in rows]
++    out = dict(n=len(group), falls=sum(g['fall_ms'] is not None for g in group),
++               recovered=sum(g['recovery_ms'] is not None for g in group),
++               median_recovery_ms=middle(g['recovery_ms'] for g in group),
++               median_500_mm=middle(g['slip_500_mm'] for g in group),
++               median_full_mm=middle(g['slip_mm'] for g in group),
++               max_full_mm=max(g['slip_mm'] for g in group),
++               dragged=sum(g['dragged'] for g in group),
++               stable_plant=sum(g['stable_plant'] for g in group),
++               intended=sum(g['intended'] for g in group),
++               settled=sum(g['settled_ms'] is not None for g in group),
++               clean_500=sum(g['clean_500'] for g in group),
++               max_momentum_error_Ns=max(g['momentum_error_Ns'] for g in group))
++    if 'score' in group[0]:
++        scores = [g['score'] for g in group]
++        out.update(commands=sum(g['command'] is not None for g in group),
++                   contacts=sum('hit' in s for s in scores),
++                   powered=sum(s['powered'] for s in scores),
++                   directed=sum(s['directed'] for s in scores),
++                   supported=sum(s['supported'] for s in scores),
++                   supported_seeds=[r['case']['seed'] for r in rows if r[arm]['score']['supported']],
++                   lane_500_gained_lost=changes([(s['passive_lane_500'], s['lane_500']) for s in scores]),
++                   status=dict(Counter(s['status'] for s in scores)))
++    return out
++
++
++def paired(rows, arm, ref):
++    pairs = [(r[ref], r[arm]) for r in rows]
++    def diff(key):
++        return changes([(bool(key(a)), bool(key(b))) for a, b in pairs])
++    full = [b['slip_mm']-a['slip_mm'] for a, b in pairs]
++    shared = [b['recovery_ms'] - a['recovery_ms'] for a, b in pairs
++              if b['recovery_ms'] is not None and a['recovery_ms'] is not None]
++    return dict(falls_added_saved=diff(lambda r: r['fall_ms'] is not None),
++                recovered_gained_lost=diff(lambda r: r['recovery_ms'] is not None),
++                stable_plant_gained_lost=diff(lambda r: r['stable_plant']),
++                settled_gained_lost=diff(lambda r: r['settled_ms'] is not None),
++                clean_500_gained_lost=diff(lambda r: r['clean_500']),
++                intended_gained_lost=diff(lambda r: r['intended']),
++                paired_500_mm=middle(b['slip_500_mm']-a['slip_500_mm'] for a, b in pairs),
++                paired_full_mm=middle(full), common_recovered=len(shared),
++                paired_recovery_ms=middle(shared),
++                full_higher_equal_lower=[sum(x > 0 for x in full), full.count(0), sum(x < 0 for x in full)])
++
++
++def report(group, arm, rows):
++    arms = [name for name in rows[0] if name != 'case']
++    both = [r['case']['seed'] for r in rows if all(
++        r[a]['score']['supported'] for a in ('primary', 'contrary'))]
++    return dict(lab='MuJoCo lab', player='receiver', mujoco=mujoco.__version__, numpy=numpy.__version__,
++                group=group, response=arm, both_supported=both,
++                summary={a: summary(rows, a) for a in arms},
++                paired={a: {b: paired(rows, a, b) for b in ('passive', 'recovery')
++                            if b in arms and b != a} for a in arms if a != 'recovery'}, rows=rows)
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('arm', choices=RESPONSES)
++    parser.add_argument('group', choices=['quiet', 'old', 'dev', 'validation', 'final', 'mirrors'])
++    parser.add_argument('--start', type=int, default=0)
++    parser.add_argument('--stop', type=int)
++    parser.add_argument('--cancel', action='store_true')
++    parser.add_argument('--recovery', action='store_true')
++    args = parser.parse_args()
++    cpu, wall = process_time(), perf_counter()
++    rows = [run_pair(c, args.arm, controls=args.cancel, recovery=args.recovery)
++            for c in fixtures(args.group)[args.start:args.stop]]
++    output = report(args.group, args.arm, rows)
++    print(json.dumps(output, separators=(',', ':'), allow_nan=False))
++    print(f'{args.group} {args.arm} cpu={process_time()-cpu:.4f}s wall={perf_counter()-wall:.4f}s',
++          file=sys.stderr)
++    for arm in ('primary', 'contrary'):
++        s = output['summary'][arm]
++        print(arm, s['status'], 'powered', s['powered'], 'slip', s['median_full_mm'], file=sys.stderr)
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/research/phase1/body/next_touch/portable.py b/research/phase1/body/next_touch/portable.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b86fbd36bb95c8a407bc8796bcb96592ae43b316
+--- /dev/null
++++ b/research/phase1/body/next_touch/portable.py
+@@ -0,0 +1,129 @@
++"""Export recorded lab samples or inspect them with the Python standard library."""
++import argparse
++import gzip
++import json
++from pathlib import Path
++
++
++def inspect(path):
++    """Works without a checkout, MuJoCo or a renderer."""
++    with gzip.open(path, 'rt') as src:
++        bundle = json.load(src)
++    print(bundle['lab'], bundle['axes'])
++    for trial in bundle['trials']:
++        print(trial['panel'], trial['index'], trial['case']['seed'], trial['case']['target'])
++        for name, arm in trial['arms'].items():
++            result = arm['outcome']
++            score = result.get('score', {})
++            frames = arm['frames']
++            assert frames[0]['sample'] == 0 and frames[-1]['sample'] == trial['case']['onset'] + 2500
++            assert all(x['sample'] < y['sample'] for x, y in zip(frames, frames[1:]))
++            for f in frames:
++                assert len(f['body_q']) == 34 and len(f['body_v']) == 33
++                assert len(f['ball_q']) == 7 and len(f['ball_v']) == 6
++                if f is not frames[-1]:
++                    assert len(f['motor_Nm']) == 27
++            print(' ', name, score.get('status', 'no return request'),
++                  'exit degrees', score.get('heading_deg'), 'fall ms', result['fall_ms'],
++                  'loaded mm', result['soles_mm'], 'frames', len(frames))
++
++
++def capture(track, outcome):
++    import numpy as np
++    from receiving import TICK, clock
++
++    last = len(track.q) - 1
++    samples = set(range(0, last, TICK)) | {last, track.case.onset}
++    if track.case.counter:
++        samples.add(track.case.onset + 100)
++    if outcome['fall_ms'] is not None:
++        samples.add(track.case.onset + outcome['fall_ms'] // 2)
++    if outcome.get('score', {}).get('after') is not None:
++        samples.add(outcome['score']['after'])
++    cmd = outcome['command']
++    if cmd:
++        samples.update(x for x in (cmd['start'], cmd['cancelled'], cmd['first_motor'],
++                                   cmd['last_motor']) if x is not None)
++        for f in cmd['flight']:
++            samples.update((f['lift'], f['land']))
++        samples.add(int(np.abs(track.neutral - track.motor).max(axis=1).argmax()))
++    # Preserve all solved player-contact intervals in the receiving window.
++    if track.episodes:
++        first = track.episodes[0]['start']
++        for e in track.episodes:
++            if e['start'] <= first + 250:
++                samples.update(range(max(0, e['start'] - 1), min(e['stop']+2, last+1)))
++        samples.update(range(first, min(last, first+251), 5))
++    frames = []
++    def rounded(x):
++        return np.round(x, 6).tolist()
++    for k in sorted(samples):
++        frame = dict(**clock(k), body_q=rounded(track.q[k, :-7]), body_v=rounded(track.v[k, :-6]),
++                     ball_q=rounded(track.q[k, -7:]), ball_v=rounded(track.v[k, -6:]),
++                     sole_m=rounded(track.sole[k]), sole_R=rounded(track.rotation[k]),
++                     slip_mm=rounded(1000*(track.travel[k] - track.travel[min(k, track.case.onset)])))
++        if k < last:
++            frame.update(motor_Nm=rounded(track.motor[k]), load_N=rounded(track.load[k]),
++                         body_on_ball_Ns=rounded(track.impulse[k]), turf_on_ball_Ns=rounded(track.turf[k]))
++            if np.any(track.motor[k] != track.neutral[k]):
++                frame['same_pose_delta_Nm'] = rounded(track.motor[k] - track.neutral[k])
++        frames.append(frame)
++    return dict(outcome=outcome, frames=frames)
++
++
++def export(path, specs):
++    from trial import Case, compare, simulate
++    from receiving import pilot
++
++    model = pilot.plain
++    out = dict(lab='MuJoCo lab, stationary receiver, no match or mesh',
++               axes='+x forward, +y left, +z up, SI units, left sole first.',
++               player='receiver', hz=500, ball_kg=.43, ball_radius_m=.11,
++               motor_order=[model.joint(i+1).name for i in range(model.nu)],
++               cap_Nm=model.actuator_ctrlrange.tolist(),
++               fields=[
++                   'q starts with xyz metres and quaternion wxyz. Body q then has 27 hinge radians.',
++                   'v starts with xyz m/s and local angular rad/s. Body v then has 27 hinge rates.',
++                   'Each pose precedes its 2 ms interval. An onset sample already includes the shoulder impulse.',
++                   'Motor values equal the 27 solved actuator torques and commands. Delta compares to neutral at this pose.',
++                   'Sole_R maps box coordinates into the world. Slip is cumulative after onset.',
++                   'Contact impulses and loads belong only to this interval. Episode stop is exclusive.',
++                   '20 Hz and 120 Hz clock labels are for inspection. Use sample differences for elapsed time.',
++                   'Samples are rounded to six decimals. Sparse frames are for inspection, not a restart state.'
++               ], trials=[])
++    for spec in specs:
++        source, index, names = spec.rsplit(':', 2)
++        report = json.loads(Path(source).read_text())
++        row = report['rows'][int(index)]
++        case = Case(**{k: v for k, v in row['case'].items() if k != 'target'})
++        base = simulate(case, 'early_brace')
++        if base.row != row['passive']:
++            raise ValueError('Passive replay differs')
++        arms = {'passive': capture(base, base.row)}
++        for name in names.split(','):
++            if name == 'recovery':
++                track = simulate(case, 'recovery')
++                result = track.row
++            else:
++                lane = row[name]['score']['lane_deg']
++                track = simulate(case, report['response'], lane, cancel=name == 'cancel')
++                result = track.row | dict(score=compare(track, base, lane))
++            if result != row[name]:
++                raise ValueError(f'Replay differs for {name}')
++            arms[name] = capture(track, result)
++        out['trials'].append(dict(panel=report['group'], index=int(index),
++                                  case=row['case'], response=report['response'], arms=arms))
++    raw = json.dumps(out, allow_nan=False, separators=(',', ':')).encode()
++    path.write_bytes(gzip.compress(raw, compresslevel=5, mtime=0))
++    inspect(path)
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('archive', type=Path)
++    parser.add_argument('pairs', nargs='*', help='panel.json:zero-based-index:primary,contrary,cancel')
++    args = parser.parse_args()
++    if args.pairs:
++        export(args.archive, args.pairs)
++    else:
++        inspect(args.archive)
+diff --git a/research/phase1/body/next_touch/pressure_checks.py b/research/phase1/body/next_touch/pressure_checks.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2f77d00eb5e63e1f156810e033d179341c3489dd
+--- /dev/null
++++ b/research/phase1/body/next_touch/pressure_checks.py
+@@ -0,0 +1,57 @@
++"""Assemble four serial batches or reverse the push after validation."""
++import argparse
++from dataclasses import asdict, replace
++import hashlib
++import json
++from pathlib import Path
++
++from experiment import fixtures, report, run_pair
++from touch_cost import Live
++
++
++def combine(paths):
++    parts = [json.loads(path.read_text()) for path in paths]
++    arm = parts[0]['response']
++    if not all(part['response'] == arm and part['group'] == 'final' for part in parts):
++        raise ValueError('Different controllers or panels')
++    rows = [r for part in parts for r in part['rows']]
++    if [r['case'] for r in rows] != [asdict(c) | dict(target=c.target) for c in fixtures('final')]:
++        raise ValueError('Missing, reordered or changed opening')
++    if any(set(r) != {'case', 'passive', 'recovery', 'primary', 'contrary', 'cancel'} for r in rows):
++        raise ValueError('A control is missing')
++    return report('final', arm, rows)
++
++
++def prefix(case, stop):
++    digest = hashlib.sha256()
++    world = Live(case, 'steer')
++    world.block(0, stop, digest=digest)
++    return digest.hexdigest()
++
++
++def first_difference(a, b, k):
++    earlier = prefix(a, k)
++    if earlier != prefix(b, k) or prefix(a, k+1) == prefix(b, k+1):
++        raise ValueError('Unexpected divergence time')
++    return dict(seed=a.seed, first_different_sample=k, matched_prior_state_and_motor_digest=earlier)
++
++
++def opposite():
++    # These are inspected cases, excluded from all acceptance counts.
++    original = fixtures('validation')[2]
++    reverse = replace(original, lateral=-original.lateral, back=-original.back)
++    counter = fixtures('final')[24]
++    checks = [first_difference(original, reverse, original.onset),
++              first_difference(counter, replace(counter, counter=0), counter.onset+100)]
++    row = run_pair(reverse, 'steer', controls=True, recovery=True)
++    return report('opposite', 'steer', [row]) | dict(prefix_checks=checks)
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    mode = parser.add_mutually_exclusive_group(required=True)
++    mode.add_argument('--combine', nargs=4, type=Path)
++    mode.add_argument('--opposite', action='store_true')
++    args = parser.parse_args()
++    print(json.dumps(combine(args.combine) if args.combine else opposite(),
++                     separators=(',', ':'), allow_nan=False))
+diff --git a/research/phase1/body/next_touch/response.py b/research/phase1/body/next_touch/response.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c893b878bc855eedd221eda2c46f414b4c473f2e
+--- /dev/null
++++ b/research/phase1/body/next_touch/response.py
+@@ -0,0 +1,145 @@
++"""One fixed lane. The only ball observation is a past boot pressure bit."""
++import math
++
++import mujoco as mj
++import numpy as np
++
++from recovery import _smooth
++
++
++class Drive:
++    """Overlay one bounded swing on the body-only balance command."""
++    def __init__(self, model, lane):
++        self.angle = math.radians(lane)
++        self.hips = [model.joint(side + '_hip_yaw').id - 1 for side in ('left', 'right')]
++        self.gains = model.actuator_user[:, 0]
++        self.limits = model.actuator_ctrlrange.T
++        self.first = self.last = self.side = self.start = self.cancelled = None
++        self.dt = float(model.opt.timestep)
++        self.tick = round(.05 / self.dt)
++
++    def feel(self, k, mask):
++        # Only called after the interval has been solved.
++        if mask:
++            if self.first is None:
++                self.first = k
++                self.side = {1: 0, 2: 1}.get(mask)
++            self.last = k
++
++    def prepare(self, own, load):
++        return True
++
++    def shape(self, t):
++        # A shortened leg swings back and then forward before returning.
++        lift = _smooth(t / .080)
++        drive = _smooth((t - .080) / .110)
++        reset = _smooth((t - .200) / .140)
++        bend = .68 * (lift - reset)
++        forward = -.11 * lift + .22 * drive - .11 * reset
++        return bend, forward, math.tan(self.angle) * forward, 0.
++
++    def add(self, own, target, motor, change):
++        own.ctrl[motor] += self.gains[motor] * change
++
++    def apply(self, own, load, enabled, target):
++        """own is the body-only kinematic buffer with the neutral command."""
++        k = round(own.time / self.dt)
++        if self.side is None or self.cancelled is not None:
++            return
++        if k % self.tick == 0:
++            if not enabled:
++                self.cancelled = k
++                return
++            if (self.start is None and k - self.last - 1 >= round(.040 / self.dt)
++                    and k - self.first <= 5 * self.tick and self.prepare(own, load)):
++                self.start = k
++        if self.start is None:
++            return
++        t = (k - self.start) * self.dt
++        if t > .40:
++            return
++        bend, forward, lateral, yaw = self.shape(t)
++        j = self.hips[self.side]
++        u = own.ctrl
++        for offset, change in enumerate((yaw, lateral, -bend / 2 - forward, bend,
++                                         -lateral, -bend / 2 + forward)):
++            if change:
++                self.add(own, target, j + offset, change)
++        np.clip(u, *self.limits, out=u)
++
++
++class Tracked(Drive):
++    def __init__(self, model, lane):
++        super().__init__(model, lane)
++        self.damping = model.actuator_user[:, 1]
++
++    def add(self, own, target, motor, change):
++        # Restore the tracking error hidden by a saturated neutral command.
++        # Keep the original sway correction wherever it is observable.
++        u = own.ctrl[motor]
++        lo, hi = self.limits[:, motor]
++        if u == lo or u == hi:
++            raw = (self.gains[motor] * (target[motor] - own.qpos[7+motor])
++                   - self.damping[motor] * own.qvel[6+motor])
++            u = max(hi, raw) if u == hi else min(lo, raw)
++        own.ctrl[motor] = u + self.gains[motor] * change
++
++
++class Brake(Tracked):
++    """Bring the ankle back toward its own takeoff location before landing."""
++    def __init__(self, model, lane):
++        super().__init__(model, lane)
++        self.model = model
++        self.feet = [model.body(side + '_foot').id for side in ('left', 'right')]
++        self.jac = np.empty((3, model.nv))
++        self.anchor = None
++
++    @staticmethod
++    def returning(t):
++        return _smooth((t - .185) / .035)
++
++    def shape(self, t):
++        bend, forward, lateral, yaw = super().shape(t)
++        keep = 1 - self.returning(t)
++        return bend, forward * keep, lateral * keep, yaw
++
++    def apply(self, own, load, enabled, target):
++        super().apply(own, load, enabled, target)
++        if self.start is None or self.cancelled is not None:
++            return
++        t = own.time - self.start * self.dt
++        foot = self.feet[self.side]
++        if self.anchor is None:
++            self.anchor = own.xpos[foot, :2].copy()
++        if not .185 < t < .340 or load[self.side] >= 20:
++            return
++        mj.mj_jacBody(self.model, own, self.jac, None, foot)
++        # For an effective moving mass near 3 kg, 170 N s/m is close to
++        # critical damping at 2400 N/m. Only the swing joints act.
++        xy = self.jac[:2]
++        force = 2400 * (self.anchor - own.xpos[foot, :2]) - 170 * (xy @ own.qvel)
++        j = self.hips[self.side]
++        own.ctrl[j:j+4] += self.returning(t) * (force @ xy[:, 6+j:10+j])
++        np.clip(own.ctrl, *self.limits, out=own.ctrl)
++
++
++class Steer(Brake):
++    def apply(self, own, load, enabled, target):
++        super().apply(own, load, enabled, target)
++        if self.start is None or self.cancelled is not None:
++            return
++        t = own.time - self.start * self.dt
++        if not .115 < t < .265 or load[self.side] >= 20:
++            return
++        # Both lateral foot velocity and the inclined toe face direct the ball.
++        # Request a modest world roll only while the swing foot is unloaded.
++        weight = _smooth((t - .115) / .050) - _smooth((t - .215) / .050)
++        foot = self.feet[self.side]
++        roll = math.atan2(own.xmat[foot, 7], own.xmat[foot, 8])
++        j = self.hips[self.side] + 4
++        wanted = self.gains[j] * (-.4 * self.angle - roll) - self.damping[j] * own.qvel[6+j]
++        lo, hi = self.limits[:, j]
++        own.ctrl[j] = min(hi, max(lo, own.ctrl[j] + weight * (wanted - own.ctrl[j])))
++
++
++RESPONSES = {'drive': Drive, 'tracked': Tracked, 'brake': Brake, 'steer': Steer}
+diff --git a/research/phase1/body/next_touch/test_touch.py b/research/phase1/body/next_touch/test_touch.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..85a1c3224613d1d418a12b31e1a4528750851ec4
+--- /dev/null
++++ b/research/phase1/body/next_touch/test_touch.py
+@@ -0,0 +1,153 @@
++"""Regression and counterfactual tests use development fixtures only."""
++from dataclasses import replace
++import unittest
++
++import numpy as np
++
++from trial import RESPONSES, aimed, compare, quiet, released, simulate
++from receiving import Player, cases, run, setup
++
++
++class ReceivingAgain(unittest.TestCase):
++    def test_ready_before_a_late_fall_is_a_failure(self):
++        case = next(c for c in cases('validation') if c.seed == 9851102)
++        before = run(case, 'recovery')
++        self.assertEqual((before['ready_ms'], before['fall_ms']), (488, 1612))
++        track = simulate(case, 'recovery')
++        self.assertEqual(track.row['digest'], before['digest'])
++        self.assertEqual(track.row['fall_ms'], 1612)
++        self.assertIsNone(track.row['recovery_ms'])
++        self.assertFalse(track.row['stable_plant'])
++
++    def test_a_second_bounce_is_not_a_kick(self):
++        track = simulate(quiet(), 'early_brace')
++        hits = track.row['episodes']
++        self.assertEqual(len(hits), 2)
++        self.assertEqual(2 * (hits[1]['start'] - hits[0]['start']), 346)
++        self.assertIsNone(track.row['command'])
++        self.assertFalse(compare(track, track, 18)['powered'])
++
++    def test_a_missed_pass_does_not_trigger_a_swing(self):
++        miss = replace(quiet(), offset=1.)
++        base = simulate(miss, 'early_brace')
++        active = simulate(miss, 'steer', 18)
++        self.assertEqual(active.row['episodes'], [])
++        self.assertEqual(active.row['digest'], base.row['digest'])
++        self.assertFalse(compare(active, base, 18)['supported'])
++
++class Direction(unittest.TestCase):
++    def test_distinguish_a_lateral_rebound_from_the_requested_lane(self):
++        self.assertTrue(aimed([2, .65, 1], 18, 1))
++        self.assertFalse(aimed([2, .65, 1], -18, 1))
++        self.assertFalse(aimed([0, 0, 1], 18, .2))
++        self.assertFalse(aimed([-1, -.32, 0], 18, .2))
++
++    def test_distinct_contact_requires_a_release_and_a_gap(self):
++        self.assertTrue(released(21, 41, .006))
++        self.assertFalse(released(21, 21, .020))
++        self.assertFalse(released(21, 40, .006))
++        self.assertFalse(released(21, 95, .001))
++
++
++class Saturation(unittest.TestCase):
++    def test_knee_can_brake_when_a_large_target_is_reached(self):
++        holder = Player('early_brace')
++        own = holder.own
++        j = holder.model.joint('left_knee').id - 1
++        own.qpos[7+j] = .70
++        own.ctrl[j] = -180.
++        controller = RESPONSES['tracked'](holder.model, 18)
++        controller.feel(0, 1)
++        own.time = .05
++        controller.apply(own, (360., 360.), True, holder.policy.target)
++        own.time = .13
++        controller.apply(own, (360., 360.), True, holder.policy.target)
++        self.assertAlmostEqual(own.ctrl[j], -36., places=5)
++
++
++class Steering(unittest.TestCase):
++    def test_sole_orientation_changes_sign_with_lane_at_same_pose(self):
++        results = []
++        for lane in (18., -18.):
++            p = Player('early_brace')
++            d = p.own
++            # Set up kinematics on an isolated body buffer.
++            p.request(d)
++            action = RESPONSES['steer'](p.model, lane)
++            action.feel(0, 1)
++            d.time = .05
++            action.apply(d, (368., 368.), True, p.policy.target)
++            d.time = .23
++            action.apply(d, (0., 736.), True, p.policy.target)
++            results.append(float(d.ctrl[action.hips[0]+4]))
++        self.assertLess(results[0], 0)
++        self.assertGreater(results[1], 0)
++
++    def test_signed_return_and_late_cancellation(self):
++        case = quiet()
++        passive = simulate(case, 'early_brace')
++        left = simulate(case, 'steer', 18)
++        right = simulate(case, 'steer', -18)
++        cancel = simulate(case, 'steer', 18, cancel=True)
++        for track, lane in ((left, 18), (right, -18)):
++            s = compare(track, passive, lane)
++            self.assertTrue(s['supported'])
++            self.assertGreater(s['free_ms'], 40)
++            self.assertGreater(s['positive_J'], .05)
++            self.assertLess(track.row['momentum_error_Ns'], 1e-6)
++            self.assertFalse(compare(track, passive, -lane)['directed'])
++            self.assertIsNone(track.row['settled_ms'])
++            self.assertTrue(any(f['step'] for f in track.row['command']['flight']))
++        cut = cancel.row['command']['cancelled']
++        self.assertEqual(cut, left.row['command']['start'] + 25)
++        np.testing.assert_array_equal(cancel.command[:cut], left.command[:cut])
++        np.testing.assert_array_equal(cancel.command[cut:], cancel.neutral[cut:])
++        self.assertEqual(cancel.episodes[0], left.episodes[0])
++        result = compare(cancel, passive, 18)
++        self.assertFalse(result['powered'])
++        self.assertLess(result['extra_along_Ns'], .20)
++        self.assertLess(result['exit_mps'][0], 1.)
++
++    def test_changed_delivery_and_unannounced_push_cannot_change_prior_action(self):
++        a = quiet()
++        b = replace(a, foot=1, angle=10., speed=2.7, lateral=-35., counter=-16.)
++        _, first = setup(a)
++        _, second = setup(b)
++        self.assertFalse(np.array_equal(first.qpos[-7:], second.qpos[-7:]))
++        for response in RESPONSES.values():
++            players = [Player('early_brace'), Player('early_brace')]
++            actions = [response(player.model, -18) for player in players]
++            # Replay an identical tactile history against two unrelated hidden states.
++            # Include active swing, steering, braking and a proprioceptive step.
++            for k in (0, 25, 50, 75, 105, 125, 150, 170, 220):
++                for p, action, world in zip(players, actions, (first, second)):
++                    world.time = k / 500
++                    world.qvel[1] = .55 if k >= 170 else 0.
++                    p.request(world)
++                    self.assertEqual((p.own.qpos.size, p.own.qvel.size), (34, 33))
++                    action.apply(p.own, (0., 735.), True, p.policy.target)
++                    action.feel(k, int(k == 25))
++                np.testing.assert_array_equal(players[0].own.ctrl, players[1].own.ctrl)
++                self.assertEqual(players[0].step_request(), players[1].step_request())
++            self.assertEqual(actions[0].side, 0)
++            self.assertEqual(actions[0].start, 50)
++            self.assertIsNotNone(players[0].step_request())
++
++    def test_future_pressure_and_unfelt_target_do_not_select_a_step(self):
++        from touch_cost import Live
++        a = quiet()
++        b = replace(a, lateral=-35., counter=-16., offset=1., foot=1)
++        pair = [Live(case, 'steer') for case in (a, b)]
++        for k in range(a.onset):
++            for w in pair:
++                w.block(k, k+1)
++            np.testing.assert_array_equal(pair[0].d.ctrl, pair[1].d.ctrl)
++        self.assertTrue(all(w.action.side is None for w in pair))
++        for w in pair:
++            w.block(a.onset, a.onset+5)
++        self.assertIsNone(pair[0].player.step_request())
++        self.assertIsNotNone(pair[1].player.step_request())
++
++
++if __name__ == '__main__':
++    unittest.main()
+diff --git a/research/phase1/body/next_touch/touch_cost.py b/research/phase1/body/next_touch/touch_cost.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8a99ea6817eaab23d8be24b5f828ed8c73f8559
+--- /dev/null
++++ b/research/phase1/body/next_touch/touch_cost.py
+@@ -0,0 +1,118 @@
++"""Serial cost with the same motion and minimal tactile readings, without scoring."""
++from argparse import ArgumentParser
++import hashlib
++import json
++import math
++from pathlib import Path
++from statistics import median
++from time import perf_counter_ns, process_time_ns
++
++import mujoco as mj
++
++from experiment import fixtures
++from trial import BOOTS, RESPONSES
++from receiving import END, HZ, TICK, Player, disturb, setup
++
++
++def detail(values):
++    return dict(n=len(values), median_ms=round(median(values), 4),
++                p95_ms=round(sorted(values)[math.ceil(.95 * len(values)) - 1], 4))
++
++
++class Live:
++    def __init__(self, case, arm):
++        self.case = case
++        self.m, self.d = setup(case)
++        self.player = Player('early_brace' if arm in RESPONSES else arm)
++        self.action = RESPONSES[arm](self.player.model, 18) if arm in RESPONSES else None
++        self.ground = self.m.geom('ground').id
++        self.ball = self.m.ngeom - 1
++        self.soles = {self.m.geom(n.replace('foot', 'sole')).id: i for i, n in enumerate(BOOTS)}
++        self.load = (0., 0.)
++
++    def touch(self, k):
++        load = [0., 0.]
++        mask = 0
++        for c in self.d.contact:
++            a, b, j = c.geom1, c.geom2, c.efc_address
++            if j < 0 or self.d.efc_force[j] <= 0:
++                continue
++            if a in self.soles:
++                a, b = b, a
++            if b not in self.soles:
++                continue
++            if a == self.ground:
++                load[self.soles[b]] += float(self.d.efc_force[j])
++            elif a == self.ball:
++                mask |= 1 << self.soles[b]
++        self.load = tuple(load)
++        self.action.feel(k, mask)
++
++    def block(self, start, stop, instrument=False, digest=None):
++        m, d, player = self.m, self.d, self.player
++        control_ns = tactile_ns = 0
++        for k in range(start, stop):
++            disturb(self.case, m, d, k)
++            mj.mj_step1(m, d)
++            if instrument:
++                t = process_time_ns()
++            player.request(d)
++            if self.action:
++                self.action.apply(player.own, self.load, True, player.policy.target)
++            d.ctrl[:] = player.own.ctrl
++            if instrument:
++                control_ns += process_time_ns() - t
++            if digest is not None:
++                digest.update(d.qpos)
++                digest.update(d.qvel)
++                digest.update(d.ctrl)
++            mj.mj_step2(m, d)
++            if self.action:
++                if instrument:
++                    t = process_time_ns()
++                self.touch(k)
++                if instrument:
++                    tactile_ns += process_time_ns() - t
++        if d.warning.number.any() or abs(d.time - stop/HZ) > 1e-8:
++            raise RuntimeError('Invalid benchmark')
++        return control_ns / 1e6, (control_ns + tactile_ns) / 1e6
++
++
++def bench(arm, dev):
++    # Warm up separately. Count active and inactive 50 ms blocks.
++    Live(dev[0], arm).block(0, HZ)
++    control, combined, total = [], [], []
++    for case in dev:
++        world = Live(case, arm)
++        for k in range(0, HZ, TICK):
++            start = process_time_ns()
++            a, b = world.block(k, k+TICK, True)
++            total.append((process_time_ns()-start) / 1e6)
++            control.append(a)
++            combined.append(b)
++    worlds = [Live(dev[i % len(dev)], arm) for i in range(22)]
++    cpu, wall = process_time_ns(), perf_counter_ns()
++    for k in range(0, HZ, TICK):
++        for world in worlds:
++            world.block(k, k + TICK)
++    return dict(serial_22_cpu_s=(process_time_ns()-cpu)/1e9,
++                serial_22_wall_s=(perf_counter_ns()-wall)/1e9,
++                controller=detail(control), with_tactile=detail(combined), total=detail(total))
++
++
++if __name__ == '__main__':
++    parser = ArgumentParser(description=__doc__)
++    parser.add_argument('development', type=Path)
++    ref = json.loads(parser.parse_args().development.read_text())
++    dev = fixtures('dev')
++    checks = []
++    for i in (0, 2):
++        live = Live(dev[i], ref['response'])
++        h = hashlib.sha256()
++        live.block(0, dev[i].onset + END, digest=h)
++        if h.hexdigest() != ref['rows'][i]['primary']['digest']:
++            raise RuntimeError('Removing instrumentation changed the result')
++        checks.append(h.hexdigest())
++    print(json.dumps(dict(checked=checks, simulated_s=1.,
++                          costs={a: bench(a, dev) for a in ('recovery', 'early_brace', ref['response'])}),
++                     indent=2))
+diff --git a/research/phase1/body/next_touch/trial.py b/research/phase1/body/next_touch/trial.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..6bceaed012618a18160829e0a253d3db64569e50
+--- /dev/null
++++ b/research/phase1/body/next_touch/trial.py
+@@ -0,0 +1,327 @@
++"""Headless MuJoCo lab. Only the evaluator sees the delivery and the ball."""
++from dataclasses import asdict
++import hashlib
++import math
++from pathlib import Path
++import sys
++
++import mujoco as mj
++import numpy as np
++
++sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
++from receiving import (Case, Contacts, END, FALL_HEIGHT, HZ, Player, SIDES, TICK, TILT,
++                       clock, disturb, setup)
++from response import RESPONSES
++
++BOOTS = tuple(side + '_foot' for side in SIDES)
++HALF = HZ // 2
++
++
++def quiet():
++    return Case(0, 1, 150, 50, 0., 0., .85, 4., 0., 0)
++
++
++def values(x):
++    return np.round(x, 8).tolist()
++
++
++def norm(v):
++    return np.linalg.norm(v, axis=-1)
++
++
++class Trace:
++    """Read-only instrumentation. Do not give this object to the policy."""
++    def __init__(self, case, model):
++        self.case = case
++        n = case.onset + END
++        self.q = np.empty((n + 1, model.nq))
++        self.v = np.empty((n + 1, model.nv))
++        self.tilt = np.empty(n + 1)
++        self.load = np.empty((n, 2))
++        self.travel = np.empty((n + 1, 2))
++        self.travel[0] = 0.
++        self.sole = np.empty((n + 1, 2, 3))
++        self.rotation = np.empty((n + 1, 2, 3, 3))
++        self.size = model.geom('left_sole').size.copy()
++        self.neutral = np.empty((n, model.nu))
++        self.command = np.empty_like(self.neutral)
++        self.motor = np.empty_like(self.neutral)
++        self.impulse = np.zeros((n, 3))
++        self.turf = np.zeros_like(self.impulse)
++        self.episodes = []
++        self.force = np.empty(6)
++        self.jac = np.empty((3, model.nv))
++        self.ball = model.body('ball').id
++        self.ball_geom = model.ngeom - 1
++        self.mass = float(model.body_mass[self.ball])
++        self.weight = float(-model.opt.gravity[2] * model.body_subtreemass[model.body('pelvis').id])
++        self.radius = float(model.geom_size[self.ball_geom, 0])
++        self.feet = [model.body(boot).id for boot in BOOTS]
++        if model.geom_bodyid[self.ball_geom] != self.ball or self.mass != .43 or model.nu != 27:
++            raise ValueError('Wrong lab model')
++
++    def solve(self, m, d, k):
++        """Resolve signs in the world frame. Return only felt pressure bits."""
++        mask = 0
++        for index, c in enumerate(d.contact):
++            a, b = c.geom1, c.geom2
++            if self.ball_geom not in (a, b) or c.efc_address < 0:
++                continue
++            mj.mj_contactForce(m, d, index, self.force)
++            if self.force[0] <= 0:
++                continue
++            sign = 1 if b == self.ball_geom else -1
++            other = int(m.geom_bodyid[a if sign == 1 else b])
++            impulse = (sign / HZ) * (self.force[:3] @ c.frame.reshape(3, 3))
++            if other == 0:
++                self.turf[k] += impulse
++                continue
++            self.impulse[k] += impulse
++            if other in self.feet:
++                mask |= 1 << self.feet.index(other)
++            name = m.body(other).name
++            if not self.episodes or self.episodes[-1]['stop'] < k:
++                # The Jacobian uses the contact configuration, before integration.
++                mj.mj_jac(m, d, self.jac, None, c.pos, other)
++                self.episodes.append(dict(start=k, stop=k+1, parts=[], point_m=values(c.pos),
++                                          point_mps=values(self.jac @ self.v[k]),
++                                          impulse_Ns=[0., 0., 0.]))
++            e = self.episodes[-1]
++            if name not in e['parts']:
++                e['parts'].append(name)
++            e['stop'] = k + 1
++        return mask
++
++    def gap(self, side):
++        # Signed distance of the sphere to the oriented rigid box, including corners.
++        diff = self.q[:, -7:-4] - self.sole[:, side]
++        delta = np.abs(np.einsum('ni,nij->nj', diff, self.rotation[:, side])) - self.size
++        return norm(np.maximum(delta, 0)) + np.minimum(delta.max(axis=1), 0) - self.radius
++
++    def flight(self, side, start):
++        height = self.sole[:, side, 2] - np.abs(self.rotation[:, side, 2]) @ self.size
++        up = height > 0
++        lifts = np.flatnonzero(up[1:] & ~up[:-1]) + 1
++        lands = np.flatnonzero(~up[1:] & up[:-1]) + 1
++        complete = []
++        for lift in lifts:
++            if lift < start or lift > start + HALF or not (lands > lift).any():
++                continue
++            land = int(lands[lands > lift][0])
++            lift = int(lift)
++            offset = self.sole[land, side, :2] - self.sole[lift - 1, side, :2]
++            peak = float(height[lift:land].max())
++            complete.append(dict(lift=lift, land=land, air_ms=2*(land-lift),
++                                 peak_mm=round(1000*peak, 5), travel_m=values(offset),
++                                 step=bool(land-lift >= 20 and peak >= .01 and norm(offset) >= .03)))
++        return complete
++
++    def settled(self, hit, stop):
++        """Continuous control in the original window before any further touch."""
++        sl = slice(hit['stop'] + 1, min(hit['start'] + HALF + 1, stop))
++        ok = ((self.q[sl, -5] < .12) & (norm(self.q[sl, :2] - self.q[sl, -7:-5]) < .85)
++              & (norm(self.v[sl, :2] - self.v[sl, -6:-4]) < 1.6))
++        count = HZ // 5 + 1
++        if len(ok) < count:
++            return None
++        windows = np.flatnonzero(np.convolve(ok, np.ones(count), 'valid') == count)
++        return 2 * (int(windows[0]) + hit['stop'] + count - hit['start']) if windows.size else None
++
++    def finish(self, m, digest, player, action):
++        case = self.case
++        a = case.onset
++        balance = (self.mass * (np.diff(self.v[:, -6:-3], axis=0) - m.opt.gravity / HZ)
++                   - self.impulse - self.turf)
++        residual = float(norm(balance).max())
++        if residual > 1e-6 or not np.isfinite(residual):
++            raise RuntimeError(f'Ball momentum residual {residual}')
++        if (np.any(self.command < m.actuator_ctrlrange[:, 0])
++                or np.any(self.command > m.actuator_ctrlrange[:, 1])
++                or not np.array_equal(self.command, self.motor)):
++            raise RuntimeError('Unexpected actuator response')
++        fallen = np.flatnonzero(self.q[a:, 2] < FALL_HEIGHT)
++        fall = int(fallen[0]) * 2 if fallen.size else None
++        bad = np.flatnonzero((self.q[a:, 2] < .85) | (self.tilt[a:] < TILT)
++                             | (norm(self.v[a:, :3]) > .20))
++        recovery = int(bad[-1]) + 1 if bad.size else 0
++        if fall is not None or END - recovery < HALF:
++            recovery = None
++        early = 1000 * (self.travel[a+HALF] - self.travel[a])
++        full = 1000 * (self.travel[-1] - self.travel[a])
++        for e in self.episodes:
++            e['impulse_Ns'] = values(self.impulse[e['start']:e['stop']].sum(axis=0))
++        first = self.episodes[0] if self.episodes else None
++        intended = bool(first and a <= first['start'] <= a + case.lead + 100
++                        and first['parts'] == [case.target])
++        clean_start = intended and first['stop'] - first['start'] <= 30
++        again = self.episodes[1]['start'] if len(self.episodes) >= 2 else len(self.v)
++        settled = self.settled(first, again) if clean_start else None
++        cmd = None
++        if action and action.start is not None:
++            j, t = action.hips[action.side], action.start
++            active = np.flatnonzero(np.abs(self.command - self.neutral).max(axis=1) > 1e-9)
++            cmd = dict(start=t, cancelled=action.cancelled, boot=BOOTS[action.side], hip=j,
++                       first_motor=int(active[0]) if len(active) else None,
++                       last_motor=int(active[-1]) if len(active) else None,
++                       peak_delta_Nm=round(float(np.abs(self.command-self.neutral).max()), 6),
++                       flight=self.flight(action.side, t))
++        self.row = dict(digest=digest, fall_ms=fall,
++                        recovery_ms=None if recovery is None else 2*recovery,
++                        step_request=player.step_request(), command=cmd,
++                        slip_500_mm=round(float(early.max()), 6), soles_mm=values(full),
++                        slip_mm=round(float(full.max()), 6), dragged=bool(full.max() >= 50),
++                        stable_plant=bool(recovery is not None and full.max() < 50),
++                        low_ms=int((self.load[a:].sum(axis=1) < 20).sum())*2,
++                        rms_Nm=round(float(np.sqrt(np.mean(self.motor[a:]**2))), 6),
++                        intended=intended, first_release=clean_start, settled_ms=settled,
++                        clean_500=bool(clean_start and again > first['start'] + HALF),
++                        momentum_error_Ns=residual, episodes=self.episodes)
++
++
++def simulate(case, arm, lane=0, cancel=False):
++    m, d = setup(case)
++    player = Player('early_brace' if arm in RESPONSES else arm)
++    action = RESPONSES[arm](player.model, lane) if arm in RESPONSES else None
++    soles = [d.geom(side + '_sole') for side in SIDES]
++    chest = d.body('chest')
++    contact = Contacts(m)
++    digest = hashlib.sha256()
++    trace = Trace(case, m)
++    for k in range(case.onset + END + 1):
++        disturb(case, m, d, k)
++        mj.mj_step1(m, d)
++        trace.q[k], trace.v[k] = d.qpos, d.qvel
++        trace.tilt[k] = chest.xmat[8]
++        for i, sole in enumerate(soles):
++            trace.sole[k, i] = sole.xpos
++            trace.rotation[k, i] = sole.xmat.reshape(3, 3)
++        if k == case.onset + END:
++            break
++        trace.neutral[k] = player.request(d)
++        if action is not None:
++            enabled = not (cancel and action.start is not None and k >= action.start + TICK)
++            action.apply(player.own, tuple(contact.load), enabled, player.policy.target)
++        d.ctrl[:] = player.own.ctrl
++        trace.command[k] = d.ctrl
++        digest.update(d.qpos)
++        digest.update(d.qvel)
++        digest.update(d.ctrl)
++        mj.mj_step2(m, d)
++        trace.motor[k] = d.actuator_force
++        # Accumulate the historical instantaneous slip estimator every interval.
++        # Actual windows are differences of the cumulative trace in finish().
++        contact.measure(m, d, k, 0, case.grip)
++        trace.load[k], trace.travel[k+1] = contact.load, contact.travel
++        pressure = trace.solve(m, d, k)
++        if action is not None:
++            action.feel(k, pressure)
++    if (d.warning.number.any() or abs(d.time - (case.onset + END) / HZ) > 1e-8
++            or not all(np.isfinite(x).all() for x in (trace.q, trace.v, trace.motor, d.qacc))):
++        raise RuntimeError('Invalid rollout')
++    trace.finish(m, digest.hexdigest(), player, action)
++    return trace
++
++
++def axis(lane):
++    theta = math.radians(lane)
++    return np.array([math.cos(theta), math.sin(theta)])
++
++
++def aimed(vector, lane, minimum):
++    unit = axis(lane)
++    along = np.dot(unit, vector[:2])
++    across = unit[0] * vector[1] - unit[1] * vector[0]
++    return bool(along >= minimum and abs(across) <= along * math.tan(math.radians(12)))
++
++
++def released(stop, start, gap):
++    return bool(start - stop >= 20 and gap >= .005)
++
++
++def lane_outcome(track, lane, when):
++    # Also credit a completely passive ball that happens to leave down this lane.
++    return (track.row['first_release'] and track.row['stable_plant']
++            and aimed(track.v[when, -6:-3], lane, 1.))
++
++
++def compare(active, passive, lane):
++    """Score a finished pair, never called during control."""
++    if active.case != passive.case or passive.row['command'] is not None:
++        raise ValueError('Need matched no-command reference')
++    row, ref = active.row, passive.row
++    cmd = row['command']
++    first = row['episodes'][0] if row['episodes'] else None
++    events = row['episodes']
++    cue = cmd['start'] if cmd else len(active.command)
++    if not (np.array_equal(active.command[:cue], passive.command[:cue])
++            and np.array_equal(active.q[:cue+1], passive.q[:cue+1])
++            and np.array_equal(active.v[:cue+1], passive.v[:cue+1])):
++        raise ValueError('Physics or requests changed before the command')
++    when = min(len(active.v)-1, (first['start'] if first else active.case.onset) + HALF)
++    r = dict(lane_deg=lane, powered=False, directed=False, supported=False, status='no command',
++             lane_500=lane_outcome(active, lane, when),
++             passive_lane_500=lane_outcome(passive, lane, when))
++    if cmd is None:
++        return r
++    side = BOOTS.index(cmd['boot'])
++    gap = active.gap(side)
++    # A command cannot turn a later bounce into an eligible second contact.
++    next_index = next((i for i, e in enumerate(events) if e['start'] > cue), None)
++    limit = min(len(active.v), first['start'] + HALF + 1)
++    start = events[next_index]['start'] if next_index is not None else limit
++    if cue < min(start, limit):
++        closest = cue + int(np.argmin(gap[cue:min(start, limit)]))
++        r.update(closest_mm=round(float(gap[closest])*1000, 5), closest=closest)
++    if next_index is None or start >= limit:
++        return r | dict(status='swing missed')
++    e = events[next_index]
++    end = e['stop']
++    after = end + HZ // 10
++    peak = float(gap[first['stop']:start].max())
++    if after >= len(active.v):
++        return r | dict(status='unreleased')
++    direct = axis(lane)
++    contact = active.impulse[start:end].sum(axis=0)
++    base = passive.impulse[cue:after].sum(axis=0)
++    extra = active.impulse[cue:after].sum(axis=0) - base
++    out = active.v[after, -6:-3]
++    other = passive.v[after, -6:-3]
++    momentum = active.mass * (out - other)
++    j = cmd['hip']
++    segment = slice(cue, start)
++    leg = slice(j, j+6)
++    actual = active.motor[segment, leg]
++    delta = actual - active.neutral[segment, leg]
++    vel = (active.v[cue:start, 6+j:12+j] + active.v[cue+1:start+1, 6+j:12+j]) / 2
++    on_ms = 2 * int((np.max(np.abs(delta), axis=1) > 5).sum())
++    positive = float(np.maximum(actual * vel, 0).sum() / HZ)
++    added_work = float(np.maximum(delta * vel, 0).sum() / HZ)
++    boot_speed = float(direct @ e['point_mps'][:2])
++    opposite_load = float(active.load[start-1, 1-side])
++    separated = released(first['stop'], start, peak)
++    single = (next_index == 1 and e['parts'] == [cmd['boot']] and end-start <= 30
++              and (len(events) == 2 or events[2]['start'] >= after))
++    motor = on_ms >= 10 and positive > .05 and added_work > .05 and boot_speed >= .30
++    force = (direct @ extra[:2] >= .20 and direct @ momentum[:2] >= .20
++             and direct @ contact[:2] >= .20 and direct @ out[:2] >= 1.)
++    flags = {'receipt failed': row['first_release'], 'no clear gap': separated,
++             'repeat or wrong part': single, 'cancelled': cmd['cancelled'] is None,
++             'motor or boot': motor, 'insufficient impulse or exit': bool(force)}
++    powered = all(flags.values())
++    flags['outside lane'] = (aimed(extra, lane, .20) and aimed(out, lane, 1.)
++                             and aimed(contact, lane, .20))
++    directed = all(flags.values())
++    flags['no plant load'] = opposite_load >= .35 * active.weight
++    flags['fall or unsettled'] = row['recovery_ms'] is not None
++    flags['dragged sole'] = not row['dragged']
++    failed = [label for label, ok in flags.items() if not ok]
++    return r | dict(powered=powered, directed=directed, supported=not failed,
++                    status=failed[0] if failed else 'supported', failed=failed, episode=next_index+1,
++                    free_ms=2*(start-first['stop']), peak_gap_mm=round(peak*1000, 6),
++                    active_ms=on_ms, positive_J=round(positive, 6), delta_positive_J=round(added_work, 6),
++                    boot_along_mps=round(boot_speed, 6), plant_N=round(opposite_load, 6),
++                    hit=clock(start), after=after, active_Ns=values(contact), passive_Ns=values(base),
++                    extra_Ns=values(extra), extra_momentum_Ns=values(momentum),
++                    extra_along_Ns=round(float(direct @ extra[:2]), 6),
++                    exit_mps=values(out), passive_mps=values(other),
++                    heading_deg=round(math.degrees(math.atan2(out[1], out[0])), 5))
+diff --git a/research/phase1/body/panel.py b/research/phase1/body/panel.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..2d06b2fb72ac0e6eb1104c3b1d4ee8a71d3b7f07
+--- /dev/null
++++ b/research/phase1/body/panel.py
+@@ -0,0 +1,74 @@
++"""Paired pressure comparisons. JSON to stdout, timing to stderr."""
++import argparse
++from dataclasses import asdict
++import json
++from statistics import mean, median
++import sys
++from time import perf_counter, process_time
++
++import mujoco
++import numpy
++
++from receiving import ARMS, cases, run
++
++
++def middle(values):
++    numbers = [v for v in values if v is not None]
++    return round(median(numbers), 3) if numbers else None
++
++
++def summary(rows, arm):
++    group = [row[arm] for row in rows]
++    return dict(n=len(group), hits=sum(r["first"] is not None for r in group),
++                intended=sum(row[arm]["first"] == row["case"]["target"] for row in rows),
++                clean=sum(r["clean"] for r in group), traps=sum(r["trap"] for r in group),
++                ready=sum(r["ready_ms"] is not None for r in group),
++                ready_then_fell=sum(r["ready_ms"] is not None and r["fall_ms"] is not None
++                                     for r in group),
++                falls=sum(r["fall_ms"] is not None for r in group),
++                recovered=sum(r["recovery_ms"] is not None for r in group),
++                recovery_ms=middle(r["recovery_ms"] for r in group),
++                slip_mm=middle(r["slip_mm"] for r in group),
++                mean_slip_mm=round(mean(r["slip_mm"] for r in group), 3),
++                mean_low_ms=round(mean(r["low_ms"] for r in group), 3),
++                mean_rms_Nm=round(mean(r["rms_Nm"] for r in group), 3))
++
++
++def paired(rows, reference, candidate):
++    pairs = [(r[reference], r[candidate]) for r in rows]
++    def changes(key):
++        return [sum(a[key] is None and b[key] is not None for a, b in pairs),
++                sum(b[key] is None and a[key] is not None for a, b in pairs)]
++    shared = [b["recovery_ms"] - a["recovery_ms"] for a, b in pairs
++              if a["recovery_ms"] is not None and b["recovery_ms"] is not None]
++    return dict(ready_gained_lost=changes("ready_ms"), falls_added_saved=changes("fall_ms"),
++                recovered_gained_lost=changes("recovery_ms"), both_recovered=len(shared),
++                paired_recovery_ms=middle(shared),
++                paired_slip_mm=middle(b["slip_mm"] - a["slip_mm"] for a, b in pairs),
++                changed=sum(a["digest"] != b["digest"] for a, b in pairs))
++
++
++def panel(group, arms):
++    rows = []
++    for case in cases(group):
++        row = {"case": asdict(case) | {"target": case.target}}
++        for arm in arms:
++            row[arm] = run(case, arm)
++        if len({row[a]["prefix"] for a in arms}) != 1:
++            raise RuntimeError("Unequal history before pressure")
++        rows.append(row)
++    return dict(group=group, player="receiver", mujoco=mujoco.__version__, numpy=numpy.__version__,
++                summary={a: summary(rows, a) for a in arms},
++                paired={a: {b: paired(rows, b, a) for b in ARMS if b in arms and b != a}
++                        for a in arms if a != "stand"}, rows=rows)
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("group", choices=["controls", "dev", "validation", "final"])
++    cli.add_argument("arms", nargs="*", default=ARMS)
++    args = cli.parse_args()
++    cpu, wall = process_time(), perf_counter()
++    report = panel(args.group, args.arms)
++    print(json.dumps(report, separators=(",", ":"), allow_nan=False))
++    print(f"cpu={process_time()-cpu:.3f}s wall={perf_counter()-wall:.3f}s", file=sys.stderr)
+diff --git a/research/phase1/body/receiving.py b/research/phase1/body/receiving.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..4d38a5c97f51990685ab943d5a5075bbb7e482fd
+--- /dev/null
++++ b/research/phase1/body/receiving.py
+@@ -0,0 +1,286 @@
++"""One physical receiver. Run from repository root with the body environment."""
++import hashlib
++import importlib.util
++import math
++import random
++import sys
++from copy import copy
++from dataclasses import dataclass
++from pathlib import Path
++
++import mujoco as mj
++import numpy as np
++
++MOTION = Path(__file__).resolve().parents[2] / "human-motion"
++sys.path.insert(0, str(MOTION / "trailing-pilot" / "step-choice"))
++from choice import Choice, Recovery, body, push  # Also imports trailing-pilot/pilot.py.
++from learn import FALL_HEIGHT
++from responses import RESPONSES
++
++# Load the other pilot by file name to avoid colliding with the push module.
++spec = importlib.util.spec_from_file_location("rolling_pass", MOTION / "receiving-pilot" / "pilot.py")
++pilot = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(pilot)
++
++HZ = 500
++TICK = HZ // 20
++END = 5 * HZ
++SIDES = ("left", "right")
++TILT = math.cos(math.radians(8))
++READY_TILT = math.cos(math.radians(12))
++ARMS = ("stand", "recovery", "choice")
++
++
++@dataclass(frozen=True)
++class Case:
++    seed: int
++    sign: int
++    onset: int  # All times in 2 ms samples. Nominal toe arrival is onset + lead.
++    lead: int
++    lateral: float  # N s. Positive moves the body left before reflection.
++    back: float
++    grip: float
++    speed: float
++    angle: float  # Degrees towards +y, before reflection.
++    foot: int
++    counter: float = 0.
++    offset: float = 0.
++
++    @property
++    def target(self):
++        return SIDES[self.foot if self.sign > 0 else 1 - self.foot] + "_foot"
++
++
++def cases(group):
++    """One seeded opening and its exact reflection, never two independent draws."""
++    if group == "controls":
++        for offset in (0., 1.):
++            for s in (1, -1):
++                yield Case(0, s, 150, 50, 0., 0., .85, 4., 0., 0, offset=offset)
++        return
++    first, count = {"dev": (9851000, 8), "validation": (9851100, 4),
++                    "final": (9851200, 16)}[group]
++    for i in range(count):
++        rng = random.Random(first + i)
++        onset, lead = rng.randrange(155, 221), rng.randrange(45, 146)
++        lateral = round((20, 25, 30, 35)[i % 4] + rng.uniform(-1.7, 1.7), 3)
++        back = 0. if i < 4 and group != "validation" else round(rng.uniform(3, 8), 3)
++        if i >= 8:
++            back *= -1
++        grip = .55 if group == "validation" else (.85, .40)[(i + i // 4) % 2]
++        speed = round(rng.uniform(2.7, 4.4), 3)
++        angle = round(rng.uniform(-11, 11), 3)
++        counter = round(rng.uniform(14, 23), 3) if i >= 12 else 0.
++        for s in (1, -1):
++            yield Case(first + i, s, onset, lead, lateral, back, grip, speed,
++                       angle, (i // 2 + i // 4) % 2, counter)
++
++
++def clock(sample):
++    """Map sample start onto the match clock for inspection, without resampling physics."""
++    step, remainder = divmod(sample * 120, HZ)
++    return dict(sample=sample, tick=step // 6, substep=step % 6, fraction=remainder / HZ)
++
++
++def setup(case):
++    m = copy(pilot.model)
++    ground = m.geom("ground")
++    ground.priority[0] = m.geom_priority.max() + 1
++    ground.friction[0] = case.grip
++    d = mj.MjData(m)
++    angle = math.radians(case.angle)
++    vx = -case.speed * math.cos(angle)
++    vy = case.sign * case.speed * math.sin(angle)
++    t = (case.onset + case.lead) / HZ
++    y = .115 if case.target == "left_foot" else -.115
++    d.qpos[-7:-4] = [.30 - t * vx, y - t * vy + case.sign * case.offset, .11]
++    d.qvel[-6:-4] = [vx, vy]
++    d.qvel[-3:-1] = [-vy / .11, vx / .11]
++    return m, d
++
++
++class Player:
++    """The original controllers expect just a player with no extra free joint.
++
++    The scratch data never steps. Only current proprioception reaches the policy.
++    The actual player and the rolling sphere share one contact solve.
++    """
++    def __init__(self, arm):
++        self.model = pilot.plain
++        self.own = mj.MjData(self.model)
++        controllers = {"recovery": Recovery, "choice": Choice, **RESPONSES}
++        self.policy = None if arm == "stand" else controllers[arm](self.model)
++        self.control = self.policy.control if self.policy else body.control
++
++    def step_request(self):
++        # A request may fail to lift the foot. Do not infer a landing from it.
++        policy = self.policy
++        if isinstance(policy, Choice):
++            policy = policy.r if policy.route == "R" else None
++        if policy is not None and policy.start is not None:
++            return clock(round(policy.start * HZ))
++        return None
++
++    def request(self, world):
++        m, d = self.model, self.own
++        d.time = world.time
++        d.qpos[:] = world.qpos[:m.nq]
++        d.qvel[:] = world.qvel[:m.nv]
++        mj.mj_kinematics(m, d)
++        mj.mj_comPos(m, d)
++        mj.mj_comVel(m, d)
++        self.control(m, d)
++        return d.ctrl
++
++
++def disturb(case, m, d, k):
++    if k == case.onset and case.lateral:
++        push(m, d, case.sign * case.lateral, case.back)
++    if case.counter and k == case.onset + 100:
++        push(m, d, -case.sign * case.counter, 0.)
++
++
++class Contacts:
++    """Use only active constraints and the force solved for their own interval."""
++    def __init__(self, m):
++        if m.opt.cone != mj.mjtCone.mjCONE_ELLIPTIC or m.opt.timestep != 1 / HZ:
++            raise ValueError("Expected the original elliptic 500 Hz model")
++        self.ground = m.geom("ground").id
++        self.soles = {m.geom(side + "_sole").id: i for i, side in enumerate(SIDES)}
++        self.ball = m.body("ball").id
++        self.travel = [0., 0.]
++        self.load = [0., 0.]
++        self.low = 0
++        self.first = self.hit = self.last = None
++        self.episodes = self.loaded = 0
++        self.parts = set()
++        self.impulse = 0.
++
++    def measure(self, m, d, k, age, grip):
++        self.load = [0., 0.]
++        slip = [0., 0.]
++        for c in d.contact:
++            j = c.efc_address
++            if j < 0 or d.efc_force[j] <= 0:
++                continue
++            normal = float(d.efc_force[j])
++            a, b = c.geom1, c.geom2
++            if b == self.ground:
++                a, b = b, a
++            if a == self.ground:
++                if b in self.soles:
++                    if c.dim < 3 or abs(c.friction[0] - grip) > 1e-9:
++                        raise RuntimeError("Unexpected sole constraint")
++                    idx = self.soles[b]
++                    self.load[idx] += normal
++                    slip[idx] += normal * math.hypot(d.efc_vel[j+1], d.efc_vel[j+2])
++                continue
++            x, y = m.geom_bodyid[a], m.geom_bodyid[b]
++            if self.ball not in (x, y):
++                continue
++            other = m.body(int(y if x == self.ball else x)).name
++            if self.hit is None:
++                self.hit, self.first = k, other
++            if k - self.hit <= HZ // 2:
++                self.parts.add(other)
++                self.impulse += normal / HZ
++                self.episodes += self.last is None or k > self.last + 1
++                self.loaded += self.last != k
++                self.last = k
++        if 0 <= age < HZ // 2:
++            self.low += sum(self.load) < 20
++            for i, force in enumerate(self.load):
++                if force >= 20:
++                    self.travel[i] += slip[i] / (force * HZ)
++
++    def clean(self, target):
++        return (self.parts == {target} and self.episodes == 1 and self.loaded <= 30
++                and self.last - self.hit < 50)
++
++
++def available(d, soles, load, required):
++    """A possible reaching boot with support on the other side. No swing is inferred."""
++    ball = d.qpos[-7:-4]
++    return any(load[1-i] >= required and math.dist(ball, sole.xpos) <= .55
++               for i, sole in enumerate(soles))
++
++
++def run(case, arm, frames=None):
++    m, d = setup(case)
++    p = Player(arm)
++    contacts = Contacts(m)
++    chest = d.body("chest")
++    soles = [d.geom(side + "_sole") for side in SIDES]
++    support = .35 * m.body_subtreemass[m.body("pelvis").id] * -m.opt.gravity[2]
++    fall = close = ready = distance = None
++    last_bad = -1
++    energy = 0.
++    last_contact_sample = case.onset + case.lead + 100 + HZ // 2
++    digest = hashlib.sha256()
++    for k in range(case.onset + END + 1):
++        age = k - case.onset
++        if age == 0:
++            prefix = digest.hexdigest()
++        disturb(case, m, d, k)
++        mj.mj_step1(m, d)
++        z = d.qpos[2]
++        tilt = chest.xmat[8]
++        if age >= 0:
++            if fall is None and z < FALL_HEIGHT:
++                fall = 2 * age
++            if z < .85 or tilt < TILT or math.hypot(*d.qvel[:3]) > .20:
++                last_bad = age
++        # Check the released ball with the preceding solved loads. A miss stays a miss.
++        if contacts.hit is not None and k <= contacts.hit + HZ // 2:
++            gap = math.dist(d.qpos[:2], d.qpos[-7:-5])
++            if k == contacts.hit + HZ // 2:
++                distance = round(gap, 8)
++            if (k > contacts.last + 1 and d.qpos[-5] < .12 and gap < .85
++                    and math.dist(d.qvel[:2], d.qvel[-6:-4]) < 1.6):
++                if close is None:
++                    close = k
++                if (ready is None and fall is None and k % TICK == 0 and k - close >= HZ // 5
++                        and z >= .85 and tilt >= READY_TILT
++                        and available(d, soles, contacts.load, support)):
++                    ready = 2 * (k - contacts.hit)
++            else:
++                close = None
++        if frames is not None and (k % TICK == 0 or age == 0 or (case.counter and age == 100)):
++            # Joint origins, head centre, sole centres and ball, in metres.
++            points = [d.body("head").xipos, d.qpos[:3]]
++            for side, sole in zip(SIDES, soles):
++                points.extend(d.body(side + "_" + part).xpos
++                              for part in ("upper_arm", "forearm", "hand", "thigh", "shin", "foot"))
++                points.append(sole.xpos)
++            points.append(d.qpos[-7:-4])
++            frames.append(dict(**clock(k), points_m=np.round(points, 5).tolist(),
++                               previous_load_N=(contacts.load.copy()
++                                                if 0 < k <= last_contact_sample + 1 else None)))
++        if age == END:
++            break
++        d.ctrl[:] = p.request(d)
++        digest.update(d.qpos)
++        digest.update(d.qvel)
++        digest.update(d.ctrl)
++        mj.mj_step2(m, d)
++        if 0 <= age < HZ // 2:
++            energy += d.actuator_force @ d.actuator_force
++        # Through the latest eligible arrival plus the complete contact observation.
++        if k <= last_contact_sample:
++            contacts.measure(m, d, k, age, case.grip)
++    if (d.warning.number.any() or abs(d.time - (case.onset + END) / HZ) > 1e-8
++            or not all(np.isfinite(v).all() for v in (d.qpos, d.qvel, d.qacc, energy))):
++        raise RuntimeError("Invalid rollout")
++    recovered = fall is None and END - last_bad - 1 >= HZ // 2
++    hit = contacts.hit
++    timely = hit is not None and case.onset <= hit <= case.onset + case.lead + 100
++    clean = timely and contacts.clean(case.target)
++    return dict(prefix=prefix, digest=digest.hexdigest(), first=contacts.first,
++                step_request=p.step_request(),
++                impact=clock(hit) if hit is not None else None,
++                normal_Ns=round(contacts.impulse, 6), episodes=contacts.episodes,
++                trap=contacts.loaded > 30, clean=clean, range_500_m=distance,
++                ready_ms=ready if clean else None, fall_ms=fall,
++                recovery_ms=2 * (last_bad + 1) if recovered else None,
++                slip_mm=round(max(contacts.travel) * 1000, 6), low_ms=2 * contacts.low,
++                rms_Nm=round(math.sqrt(energy / (HZ / 2 * m.nu)), 6))
+diff --git a/research/phase1/body/replay.py b/research/phase1/body/replay.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..c073c30d980fd9bd1279ff451f7b7c972d26272d
+--- /dev/null
++++ b/research/phase1/body/replay.py
+@@ -0,0 +1,41 @@
++"""Replay selected scored starts and verify the observed and unobserved runs agree."""
++import argparse
++from dataclasses import asdict
++import json
++from pathlib import Path
++
++from receiving import cases, run
++
++
++def replay(path, seeds, sign):
++    data = json.loads(path.read_text())
++    rows = {(r["case"]["seed"], r["case"]["sign"]): r for r in data["rows"]}
++    starts = {c.seed: c for c in cases(data["group"]) if c.sign == sign}
++    for seed in seeds:
++        case = starts[seed]
++        row = rows[seed, sign]
++        if row["case"] != asdict(case) | {"target": case.target}:
++            raise ValueError("Different opening")
++        panels = {}
++        for arm in ("recovery", "early_brace"):
++            frames = []
++            result = run(case, arm, frames)
++            if result != row[arm]:
++                raise ValueError(f"Replay diverged for {seed} and {arm}")
++            panels[arm] = dict(outcome=result, frames=frames)
++        yield dict(group=data["group"], player=data["player"], case=row["case"], panels=panels)
++
++
++if __name__ == "__main__":
++    cli = argparse.ArgumentParser(description=__doc__)
++    cli.add_argument("results", type=Path)
++    cli.add_argument("seeds", type=int, nargs="+")
++    cli.add_argument("--sign", type=int, choices=(-1, 1), default=1)
++    args = cli.parse_args()
++    print(json.dumps(dict(hz=500, frame_hz=20, axes=["forward", "left", "up"],
++                          points=["head", "pelvis"] + [
++                              f"{side}_{part}" for side in ("left", "right")
++                              for part in ("shoulder", "elbow", "wrist", "hip", "knee", "ankle", "sole")
++                          ] + ["ball"],
++                          replays=list(replay(args.results, args.seeds, args.sign))),
++                     separators=(",", ":"), allow_nan=False))
+diff --git a/research/phase1/body/responses.py b/research/phase1/body/responses.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3e96deae53cec76def23b014fd3cfce05c288240
+--- /dev/null
++++ b/research/phase1/body/responses.py
+@@ -0,0 +1,88 @@
++"""Experimental choices called with the same body-only state as Recovery."""
++import math
++
++import mujoco as mj
++
++import body
++from recovery import Recovery
++
++
++class Edge(Recovery):
++    """Wait for projected lateral motion to cross a nominal outer sole edge."""
++    horizon = 0.
++
++    def __init__(self, m):
++        super().__init__(m)
++        self.width = float(m.geom("left_sole").size[1])
++
++    def urgent(self, d, vy):
++        return False
++
++    def hold(self, m, d, offset):
++        body.control(m, d)
++
++    def control(self, m, d):
++        if self.start is None:
++            mj.mj_subtreeVel(m, d)
++            _, y, z = d.subtree_com[self.root]
++            vy = d.subtree_linvel[self.root, 1]
++            natural = math.sqrt(z / -m.opt.gravity[2])
++            capture = y + vy * max(self.horizon, natural)
++            left, right = d.xpos[self.feet[0], 1], d.xpos[self.feet[1], 1]
++            if (right - self.width < capture < left + self.width
++                    and not self.urgent(d, vy)):
++                self.hold(m, d, y + vy * natural - (left + right) / 2)
++                return
++        super().control(m, d)
++
++
++class Horizon(Edge):
++    # The existing reach adjustment lasts from 150 ms to 370 ms.
++    horizon = .15 + .22
++
++
++class Speed(Edge):
++    def span(self, d):
++        return (d.xpos[self.feet[0], 1] - d.xpos[self.feet[1], 1]) / 2 + self.width
++
++    def urgent(self, d, vy):
++        return abs(vy) * Horizon.horizon >= self.span(d)
++
++
++class Sole(Speed):
++    def __init__(self, m):
++        super().__init__(m)
++        self.boxes = [m.geom(side + "_sole") for side in ("left", "right")]
++
++    def span(self, d):
++        # Lateral extent of each box's lower face, including foot roll and yaw.
++        # This is a geometric bound. There need not be load on every corner.
++        width = 0.
++        for sign, foot, box in zip((1, -1), self.feet, self.boxes):
++            x, y, z = d.xmat[foot, 3:6]
++            sx, sy, sz = box.size
++            px, py, pz = box.pos
++            center = d.xpos[foot, 1] + x * px + y * py + z * (pz - sz)
++            width += sign * center + abs(x) * sx + abs(y) * sy
++        return width / 2
++
++
++class Brace(Edge):
++    def hold(self, m, d, offset):
++        body.control(m, d)
++        # Nominal half weight per boot, with at most half a sole width of leverage.
++        lever = min(self.width, max(0., abs(offset) - self.width))
++        weight = m.body_subtreemass[self.root] * -m.opt.gravity[2]
++        moment = math.copysign(lever * weight / 2, offset)
++        for hip in self.hips:
++            j = hip + 3
++            lo, hi = m.actuator_ctrlrange[j]
++            d.ctrl[j] = min(hi, max(lo, d.ctrl[j] - moment))
++
++
++class EarlyBrace(Brace):
++    horizon = Horizon.horizon
++
++
++RESPONSES = {"edge": Edge, "horizon": Horizon, "speed": Speed, "sole": Sole,
++             "brace": Brace, "early_brace": EarlyBrace}
+diff --git a/research/phase1/body/test_receiving.py b/research/phase1/body/test_receiving.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..91fc15873ba8a161cdee4b84bf4c30aa3fd13a38
+--- /dev/null
++++ b/research/phase1/body/test_receiving.py
+@@ -0,0 +1,155 @@
++"""Small checks on existing inputs only. Never score a reserved seed here."""
++import unittest
++from dataclasses import replace
++
++import mujoco as mj
++import numpy as np
++
++from receiving import Case, Contacts, Player, Recovery, body, clock, pilot, run, setup
++
++# 4 m/s for 400 ms reproduces the upstream pilot's 1.6 m straight pass.
++QUIET = Case(0, 1, 150, 50, 0., 0., .85, 4., 0., 0)
++
++
++class ReceivingTest(unittest.TestCase):
++    def test_own_state_adapter_preserves_existing_recovery(self):
++        m = body.make_model()
++        d = body.reset(m)
++        policy = Recovery(m)
++        player = Player("recovery")
++        for step in range(270):
++            if step == 150:
++                body.push(m, d, 30.)
++            mj.mj_step1(m, d)
++            policy.control(m, d)
++            np.testing.assert_allclose(player.request(d), d.ctrl, atol=1e-11, rtol=0)
++            mj.mj_step2(m, d)
++        self.assertIsNotNone(policy.start)
++
++    def test_outer_edge_preserves_plant_on_small_capture_overshoot(self):
++        m = body.make_model()
++        d = body.reset(m)
++        d.qvel[1] = .42  # Capture crosses the 115 mm ankle but stays within 170 mm.
++        edge = Player("edge")
++        expected = Player("stand").request(d)
++        self.assertFalse(np.allclose(Player("recovery").request(d), expected))
++        np.testing.assert_array_equal(edge.request(d), expected)
++        d.qvel[1] = .49
++        np.testing.assert_array_equal(edge.request(d), expected)
++        self.assertFalse(np.allclose(Player("horizon").request(d), expected))
++        d.qvel[1] = .65
++        self.assertFalse(np.allclose(edge.request(d), expected))
++
++    def test_speed_warning_does_not_count_lateral_displacement_twice(self):
++        m = body.make_model()
++        d = body.reset(m)
++        # Lean the torso into the push. At this speed most of the step is unnecessary.
++        d.qpos[m.joint("trunk_roll").qposadr[0]] = -.2
++        d.qvel[1] = .40
++        standing = Player("stand").request(d)
++        self.assertFalse(np.allclose(Player("horizon").request(d), standing))
++        np.testing.assert_array_equal(Player("speed").request(d), standing)
++        d.qvel[1] = .48
++        self.assertFalse(np.allclose(Player("speed").request(d), standing))
++
++    def test_support_width_comes_from_rotated_box_corners(self):
++        m = body.make_model()
++        d = body.reset(m)
++        d.qpos[m.joint("right_ankle_roll").qposadr[0]] = -.18
++        d.qpos[m.joint("left_hip_yaw").qposadr[0]] = .09
++        mj.mj_step1(m, d)
++        points = []
++        for leg in ("left", "right"):
++            geom = d.geom(leg + "_sole")
++            sx, sy, sz = m.geom_size[geom.id]
++            for x in (-sx, sx):
++                for y in (-sy, sy):
++                    points.append((geom.xpos + geom.xmat.reshape(3, 3) @ [x, y, -sz])[1])
++        stance = Player("sole").policy
++        self.assertAlmostEqual(stance.span(d), (max(points) - min(points)) / 2)
++        self.assertNotAlmostEqual(stance.span(d), .170, places=3)
++
++    def test_brace_only_adds_bounded_opposing_ankle_torques(self):
++        m = body.make_model()
++        d = body.reset(m)
++        brace = Player("brace")
++        base = Player("stand")
++        np.testing.assert_array_equal(brace.request(d), base.request(d))
++        for sign in (1, -1):
++            d.qvel[1] = sign * .4
++            early = Player("early_brace")
++            np.testing.assert_array_equal(early.request(d), brace.request(d))
++            delta = brace.request(d) - base.request(d)
++            self.assertEqual(np.count_nonzero(delta), 2)
++            for side in ("left", "right"):
++                j = m.joint(side + "_ankle_roll").id - 1
++                self.assertTrue(0 < -sign * delta[j] <= .055 * 75.01 * 9.81 / 2)
++
++            d.qvel[1] = sign * .49
++            np.testing.assert_array_equal(early.request(d), Player("horizon").request(d))
++
++    def test_unchanged_pass_matches_free_ball_pilot(self):
++        earlier = pilot.run(4, 0, "L", False)
++        result = run(QUIET, "stand")
++        self.assertEqual(result["impact"]["sample"], earlier["hit"])
++        self.assertEqual(result["first"], earlier["first"])
++        self.assertAlmostEqual(result["range_500_m"], earlier["pelvis"], places=6)
++        self.assertEqual(result["clean"], earlier["clean"])
++
++    def test_mirrors_change_boot_and_keep_outcomes(self):
++        case = replace(QUIET, lateral=30., back=3., angle=6.)
++        left, right = (run(replace(case, sign=s), "recovery") for s in (1, -1))
++        self.assertEqual(left["first"], "left_foot")
++        self.assertEqual(right["first"], "right_foot")
++        for key in ("fall_ms", "recovery_ms", "clean", "ready_ms"):
++            self.assertEqual(left[key], right[key])
++        self.assertAlmostEqual(left["slip_mm"], right["slip_mm"], places=3)
++
++    def test_a_miss_cannot_be_ready(self):
++        result = run(replace(QUIET, offset=1.), "stand")
++        self.assertIsNone(result["impact"])
++        self.assertIsNone(result["ready_ms"])
++        self.assertIsNone(result["fall_ms"])
++        self.assertFalse(result["clean"])
++
++    def test_hidden_ball_and_future_push_cannot_change_earlier_torques(self):
++        _, first = setup(QUIET)
++        _, second = setup(replace(QUIET, speed=2.7, lateral=35., angle=10., counter=15.))
++        self.assertFalse(np.array_equal(first.qpos[-7:], second.qpos[-7:]))
++        a, b = Player("early_brace"), Player("early_brace")
++        for v in (0., .32, .48):
++            first.qvel[1] = second.qvel[1] = v
++            np.testing.assert_array_equal(a.request(first), b.request(second))
++
++    def test_slip_uses_loaded_tangential_motion_only(self):
++        m, d = setup(QUIET)
++        contacts = Contacts(m)
++        d.qvel[:3] = [.3, .4, -.2]
++        mj.mj_step1(m, d)
++        mj.mj_step2(m, d)
++        contacts.measure(m, d, 0, 0, QUIET.grip)
++        self.assertTrue(min(contacts.load) > 20)
++        np.testing.assert_allclose(contacts.travel, [.001, .001], atol=1e-12)
++        d.qpos[2] += .1
++        mj.mj_step1(m, d)
++        mj.mj_step2(m, d)
++        contacts.measure(m, d, 1, 1, QUIET.grip)
++        self.assertEqual(contacts.low, 1)
++        np.testing.assert_allclose(contacts.travel, [.001, .001], atol=1e-12)
++
++    def test_replay_is_read_only_and_does_not_repeat_stale_loads(self):
++        case = replace(QUIET, lateral=34., back=3.)
++        frames = []
++        measured = run(case, "early_brace", frames)
++        self.assertEqual(measured, run(case, "early_brace"))
++        self.assertIsNotNone(measured["step_request"])
++        self.assertIsNone(frames[-1]["previous_load_N"])
++        self.assertEqual(len(frames[0]["points_m"]), 17)
++
++    def test_measurement_clock_keeps_2ms_resolution(self):
++        self.assertEqual(clock(24), dict(sample=24, tick=0, substep=5, fraction=.76))
++        self.assertEqual(clock(25), dict(sample=25, tick=1, substep=0, fraction=0.))
++
++
++if __name__ == "__main__":
++    unittest.main()

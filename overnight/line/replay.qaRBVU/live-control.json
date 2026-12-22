@@ -1,0 +1,771 @@
+{
+  "group": "control",
+  "ticks": 240,
+  "rows": [
+    {
+      "mode": "base",
+      "corrected": false,
+      "n": {
+        "liveTicks": 424,
+        "support": 3711,
+        "withLine": 3562,
+        "absent": 149,
+        "travelling": 95,
+        "wide": 118,
+        "front": 350,
+        "equalFront": 350,
+        "invert": 146,
+        "offers": 1030,
+        "previous": 1020,
+        "decaying": 1255,
+        "highPrecision": 0,
+        "checks": 137,
+        "genuine": 46,
+        "false": 91,
+        "misses": 0,
+        "masked": 36,
+        "requests": 55,
+        "targetZero": 0,
+        "targetCm": 55,
+        "positiveDirection": 26,
+        "negativeDirection": 29,
+        "changedChecks": 91,
+        "otherChanges": 0,
+        "wrongFix": 0,
+        "motionPairs": 55,
+        "zeroMotion": 10,
+        "motionMm": 14,
+        "motionCm": 10,
+        "velocityCm": 15,
+        "ballChange": 0,
+        "eventChange": 0,
+        "censored": 1
+      },
+      "requestsByTicks": {
+        "1": 28,
+        "2": 8,
+        "3": 1,
+        "4": 2
+      },
+      "falseByTicks": {
+        "1": 46,
+        "2": 10,
+        "3": 1,
+        "4": 2,
+        "5": 0,
+        "6": 1,
+        "7": 0,
+        "8": 1
+      },
+      "duties": {
+        "nine": 26,
+        "inside": 29
+      },
+      "fixtures": [
+        {
+          "seed": 9891002,
+          "digest": "6079e7ed97011df8c315a997ee3d9f2bdaf4e78dca55dc850020cb8e2a245ed0",
+          "support": 1892,
+          "requests": 23,
+          "first": {
+            "tick": 50,
+            "id": "home-9",
+            "old": true,
+            "fix": false,
+            "kind": "front",
+            "targetMetres": 1.399999999999997,
+            "prefix": "9e32d8be50d5496a0e20585b7131ba27bc1c35c16624a1cc3dba376eeb0b94dc",
+            "world": "6c9d9987c5a2571c29db4bf9563a80ed2eb5b9e243848906c245a28c01726fb2",
+            "requests": "751760980ca05414c234938abbda8eb3c37efd75aded24b0823dc53c03d47ffe"
+          },
+          "largestMetres": 0.024743305734762862,
+          "tick": 91,
+          "id": "home-9"
+        },
+        {
+          "seed": 9891003,
+          "digest": "827bfe38e3672cc61c8c2a08daa415c20186b391e5253470bf459d2b6adb84c1",
+          "support": 1819,
+          "requests": 32,
+          "first": {
+            "tick": 30,
+            "id": "away-11",
+            "old": true,
+            "fix": false,
+            "kind": "front",
+            "targetMetres": 1.4000000000000021,
+            "prefix": "7d94b88ce18ec99563ecfe04d24167f0fd228dd7de930d02d98f1704d276b136",
+            "world": "048c3fa66779c7c2a77057ab3c71a6aa21c260a3726d21cbf00765d52bc8aa63",
+            "requests": "d08332c402d741361c41042e8c62eea000a42e41ac99c8b399fe45d253059850"
+          },
+          "largestMetres": 0.02617251409058197,
+          "tick": 237,
+          "id": "away-11"
+        }
+      ],
+      "samples": {
+        "largest": {
+          "seed": 9891003,
+          "mode": "base",
+          "tick": 237,
+          "id": "away-11",
+          "duty": "inside",
+          "line": 21.833739102818324,
+          "sign": -1,
+          "targetMetres": 1.281426318363396,
+          "metres": 0.02617251409058197,
+          "velocity": 0.8973075712865772,
+          "from": {
+            "x": -21.369485021245975,
+            "y": 10.232415717102043
+          },
+          "to": {
+            "x": -22.513683220960907,
+            "y": 9.655472141729653
+          },
+          "start": {
+            "id": "away-11",
+            "team": 1,
+            "number": 11,
+            "keeper": false,
+            "x": -22.513683220960907,
+            "y": 9.655472141729653,
+            "vx": 1.0593955168928186,
+            "vy": 0.6719646096354603,
+            "facing": 5.359962385991259,
+            "speed": 1.254533896638564
+          },
+          "unmodifiedEnd": {
+            "id": "away-11",
+            "team": 1,
+            "number": 11,
+            "keeper": false,
+            "x": -22.44868445699007,
+            "y": 9.694320943532647,
+            "vx": 1.4720020173510449,
+            "vy": 0.8515613309583139,
+            "facing": 5.363092428282219,
+            "speed": 1.7005724446400514
+          },
+          "correctedEnd": {
+            "id": "away-11",
+            "team": 1,
+            "number": 11,
+            "keeper": false,
+            "x": -22.47179689706322,
+            "y": 9.682040242913926,
+            "vx": 0.6793914501401167,
+            "vy": 0.43093160514975115,
+            "facing": 5.346012309385352,
+            "speed": 0.8045338966385641
+          }
+        },
+        "zero": {
+          "seed": 9891002,
+          "mode": "base",
+          "tick": 50,
+          "id": "home-9",
+          "duty": "nine",
+          "line": 23.04716607918828,
+          "sign": 1,
+          "targetMetres": 1.399999999999997,
+          "metres": 0,
+          "velocity": 1.1102230246251565e-16,
+          "from": {
+            "x": 21.44998976582197,
+            "y": 1.5214310871595298
+          },
+          "to": {
+            "x": 20.05657836796726,
+            "y": 1.3857672514162995
+          },
+          "start": {
+            "id": "home-9",
+            "team": 0,
+            "number": 9,
+            "keeper": false,
+            "x": 4.6139767133954805,
+            "y": -0.1177388757328024,
+            "vx": 5.9727314857870395,
+            "vy": 0.5703106695343373,
+            "facing": 0.10344452787567643,
+            "speed": 5.999897970890553
+          },
+          "unmodifiedEnd": {
+            "id": "home-9",
+            "team": 0,
+            "number": 9,
+            "keeper": false,
+            "x": 4.912563131706438,
+            "y": -0.08866822303736593,
+            "vx": 5.971728366219139,
+            "vy": 0.5814130539087293,
+            "facing": 0.10188079700926465,
+            "speed": 5.999965068161796
+          },
+          "correctedEnd": {
+            "id": "home-9",
+            "team": 0,
+            "number": 9,
+            "keeper": false,
+            "x": 4.912563131706438,
+            "y": -0.08866822303736593,
+            "vx": 5.971728366219139,
+            "vy": 0.5814130539087292,
+            "facing": 0.10188079700926465,
+            "speed": 5.999965068161796
+          }
+        },
+        "masked": {
+          "seed": 9891002,
+          "mode": "base",
+          "tick": 79,
+          "id": "home-9",
+          "duty": "nine",
+          "line": 14.385103704943853,
+          "sign": 1,
+          "targetMetres": 0
+        },
+        "genuine": {
+          "seed": 9891003,
+          "mode": "base",
+          "tick": 137,
+          "id": "away-8",
+          "duty": "eight",
+          "line": 1.9249725736998655,
+          "sign": -1,
+          "targetMetres": 0,
+          "residual": 0.1408291072443142,
+          "reason": "Check my run against the defenders I can see before the pass."
+        }
+      }
+    },
+    {
+      "mode": "base",
+      "corrected": true,
+      "n": {
+        "liveTicks": 424,
+        "support": 3705,
+        "withLine": 3553,
+        "absent": 152,
+        "travelling": 98,
+        "wide": 85,
+        "front": 334,
+        "equalFront": 334,
+        "invert": 93,
+        "offers": 1105,
+        "previous": 1083,
+        "decaying": 1176,
+        "highPrecision": 0,
+        "checks": 52,
+        "genuine": 52,
+        "false": 0,
+        "misses": 0,
+        "masked": 0,
+        "requests": 0,
+        "targetZero": 0,
+        "targetCm": 0,
+        "positiveDirection": 0,
+        "negativeDirection": 0,
+        "changedChecks": 86,
+        "otherChanges": 0,
+        "wrongFix": 0,
+        "motionPairs": 0,
+        "zeroMotion": 0,
+        "motionMm": 0,
+        "motionCm": 0,
+        "velocityCm": 0,
+        "ballChange": 0,
+        "eventChange": 0,
+        "censored": 0
+      },
+      "requestsByTicks": {},
+      "falseByTicks": {},
+      "duties": {},
+      "fixtures": [
+        {
+          "seed": 9891002,
+          "digest": "e34906a06ab10def8ef250fe7712efd600c1550ada28b7d8960a81ea22b97a80",
+          "support": 1889,
+          "requests": 0,
+          "first": {
+            "tick": 50,
+            "id": "home-9",
+            "old": true,
+            "fix": false,
+            "kind": "front",
+            "targetMetres": 1.399999999999997,
+            "prefix": "9e32d8be50d5496a0e20585b7131ba27bc1c35c16624a1cc3dba376eeb0b94dc",
+            "world": "6c9d9987c5a2571c29db4bf9563a80ed2eb5b9e243848906c245a28c01726fb2",
+            "requests": "5b0fad1960e590ffe4a54baff21bda3acfae4427f230cd6737fc9231317b0d6d"
+          }
+        },
+        {
+          "seed": 9891003,
+          "digest": "55be0fde72b6533425830427e97d0d4040ad4f131024cd50e1b46c3cd6dbd909",
+          "support": 1816,
+          "requests": 0,
+          "first": {
+            "tick": 30,
+            "id": "away-11",
+            "old": true,
+            "fix": false,
+            "kind": "front",
+            "targetMetres": 1.4000000000000021,
+            "prefix": "7d94b88ce18ec99563ecfe04d24167f0fd228dd7de930d02d98f1704d276b136",
+            "world": "048c3fa66779c7c2a77057ab3c71a6aa21c260a3726d21cbf00765d52bc8aa63",
+            "requests": "9bc62189558bc5954a92b9ed1dc4c7fe2e468f2ce60c4f4e628e518d03eab1b6"
+          }
+        }
+      ],
+      "samples": {
+        "genuine": {
+          "seed": 9891003,
+          "mode": "base",
+          "tick": 137,
+          "id": "away-8",
+          "duty": "eight",
+          "line": 1.9249725736998655,
+          "sign": -1,
+          "targetMetres": 0,
+          "residual": 0.1408291072443142,
+          "reason": "Check my run against the defenders I can see before the pass."
+        }
+      }
+    },
+    {
+      "mode": "no-line",
+      "corrected": false,
+      "n": {
+        "liveTicks": 424,
+        "support": 3716,
+        "withLine": 0,
+        "absent": 3716,
+        "travelling": 7,
+        "wide": 0,
+        "front": 0,
+        "equalFront": 0,
+        "invert": 220,
+        "offers": 836,
+        "previous": 826,
+        "decaying": 1249,
+        "highPrecision": 0,
+        "checks": 0,
+        "genuine": 0,
+        "false": 0,
+        "misses": 0,
+        "masked": 0,
+        "requests": 0,
+        "targetZero": 0,
+        "targetCm": 0,
+        "positiveDirection": 0,
+        "negativeDirection": 0,
+        "changedChecks": 0,
+        "otherChanges": 0,
+        "wrongFix": 0,
+        "motionPairs": 0,
+        "zeroMotion": 0,
+        "motionMm": 0,
+        "motionCm": 0,
+        "velocityCm": 0,
+        "ballChange": 0,
+        "eventChange": 0,
+        "censored": 0
+      },
+      "requestsByTicks": {},
+      "falseByTicks": {},
+      "duties": {},
+      "fixtures": [
+        {
+          "seed": 9891002,
+          "digest": "eb95087a5eee9be915fb3ca9165ba54afd04eb23d7defe033e08aee79a01b779",
+          "support": 1865,
+          "requests": 0
+        },
+        {
+          "seed": 9891003,
+          "digest": "2c8dac94a77745b7367667348bb2760eeeaff9b6ff79c49d69a4c73071a8e0b5",
+          "support": 1851,
+          "requests": 0
+        }
+      ],
+      "samples": {}
+    },
+    {
+      "mode": "no-line",
+      "corrected": true,
+      "n": {
+        "liveTicks": 424,
+        "support": 3716,
+        "withLine": 0,
+        "absent": 3716,
+        "travelling": 7,
+        "wide": 0,
+        "front": 0,
+        "equalFront": 0,
+        "invert": 220,
+        "offers": 836,
+        "previous": 826,
+        "decaying": 1249,
+        "highPrecision": 0,
+        "checks": 0,
+        "genuine": 0,
+        "false": 0,
+        "misses": 0,
+        "masked": 0,
+        "requests": 0,
+        "targetZero": 0,
+        "targetCm": 0,
+        "positiveDirection": 0,
+        "negativeDirection": 0,
+        "changedChecks": 0,
+        "otherChanges": 0,
+        "wrongFix": 0,
+        "motionPairs": 0,
+        "zeroMotion": 0,
+        "motionMm": 0,
+        "motionCm": 0,
+        "velocityCm": 0,
+        "ballChange": 0,
+        "eventChange": 0,
+        "censored": 0
+      },
+      "requestsByTicks": {},
+      "falseByTicks": {},
+      "duties": {},
+      "fixtures": [
+        {
+          "seed": 9891002,
+          "digest": "eb95087a5eee9be915fb3ca9165ba54afd04eb23d7defe033e08aee79a01b779",
+          "support": 1865,
+          "requests": 0
+        },
+        {
+          "seed": 9891003,
+          "digest": "2c8dac94a77745b7367667348bb2760eeeaff9b6ff79c49d69a4c73071a8e0b5",
+          "support": 1851,
+          "requests": 0
+        }
+      ],
+      "samples": {}
+    },
+    {
+      "mode": "high",
+      "corrected": false,
+      "n": {
+        "liveTicks": 424,
+        "support": 3671,
+        "withLine": 3438,
+        "absent": 233,
+        "travelling": 199,
+        "wide": 0,
+        "front": 97,
+        "equalFront": 97,
+        "invert": 112,
+        "offers": 1305,
+        "previous": 1289,
+        "decaying": 1121,
+        "highPrecision": 163,
+        "checks": 1828,
+        "genuine": 1803,
+        "false": 25,
+        "misses": 0,
+        "masked": 0,
+        "requests": 25,
+        "targetZero": 0,
+        "targetCm": 25,
+        "positiveDirection": 10,
+        "negativeDirection": 15,
+        "changedChecks": 25,
+        "otherChanges": 0,
+        "wrongFix": 0,
+        "motionPairs": 25,
+        "zeroMotion": 10,
+        "motionMm": 0,
+        "motionCm": 0,
+        "velocityCm": 2,
+        "ballChange": 0,
+        "eventChange": 0,
+        "censored": 0
+      },
+      "requestsByTicks": {
+        "1": 17,
+        "2": 2,
+        "3": 0,
+        "4": 1
+      },
+      "falseByTicks": {
+        "1": 17,
+        "2": 2,
+        "3": 0,
+        "4": 1
+      },
+      "duties": {
+        "nine": 10,
+        "inside": 15
+      },
+      "fixtures": [
+        {
+          "seed": 9891002,
+          "digest": "2a0f8a6638d319c164fa4db7e9a137e954a5130a0dfab58a06f048f310e602a1",
+          "support": 1880,
+          "requests": 10,
+          "first": {
+            "tick": 30,
+            "id": "home-9",
+            "old": true,
+            "fix": false,
+            "kind": "front",
+            "targetMetres": 1.3999999999999968,
+            "prefix": "76f181fb093ff1b334f7c7935afa8451b83b482f60ad4b7e952d9027e5f8384a",
+            "world": "ca98e57854edbabcbe34c7daa712a2e5ccf1c2a9a20ae4b2736caaaceb674259",
+            "requests": "367eb8eef43503fabd9b22e4d9d3104d20716ca2967f917697d86c7f266c59b2"
+          },
+          "largestMetres": 0.0003887633001843657,
+          "tick": 65,
+          "id": "home-9"
+        },
+        {
+          "seed": 9891003,
+          "digest": "2b1a0da84c8a343ec02201a5bd5e49ab2f005d7fdd1aaf5ec9b478f3cf095c26",
+          "support": 1791,
+          "requests": 15,
+          "first": {
+            "tick": 30,
+            "id": "away-11",
+            "old": true,
+            "fix": false,
+            "kind": "front",
+            "targetMetres": 1.3999999999999988,
+            "prefix": "dc940c02df7b49223e4c8162822180b551529e7da2d7b8a87d1b41400e482701",
+            "world": "42425fb0728a5797fc5a36594eb2d056b3499651fc5e88f1d94987bd91d99bf4",
+            "requests": "b643101a18033751d90afd1e0e0239dbd5459ec185ca888eaa3ae235ca968cba"
+          },
+          "largestMetres": 0.000507708392265706,
+          "tick": 82,
+          "id": "away-11"
+        }
+      ],
+      "samples": {
+        "largest": {
+          "seed": 9891003,
+          "mode": "high",
+          "tick": 82,
+          "id": "away-11",
+          "duty": "inside",
+          "line": 14.669556148967356,
+          "sign": -1,
+          "targetMetres": 1.4000000000000004,
+          "metres": 0.000507708392265706,
+          "velocity": 0.012528810743427564,
+          "from": {
+            "x": -13.205656161481896,
+            "y": 11.428801700762868
+          },
+          "to": {
+            "x": -12.123222857349154,
+            "y": 12.316685782219606
+          },
+          "start": {
+            "id": "away-11",
+            "team": 1,
+            "number": 11,
+            "keeper": false,
+            "x": -8.435790686793325,
+            "y": 15.341363896970673,
+            "vx": -4.763524842571137,
+            "vy": -3.630368528970596,
+            "facing": -2.575184396445993,
+            "speed": 5.989219029383756
+          },
+          "unmodifiedEnd": {
+            "id": "away-11",
+            "team": 1,
+            "number": 11,
+            "keeper": false,
+            "x": -8.66818122290515,
+            "y": 15.15286111473752,
+            "vx": -4.625829163119546,
+            "vy": -3.7965747195415527,
+            "facing": -2.5565708570214865,
+            "speed": 5.98433580670648
+          },
+          "correctedEnd": {
+            "id": "away-11",
+            "team": 1,
+            "number": 11,
+            "keeper": false,
+            "x": -8.668564089975465,
+            "y": 15.152527677160087,
+            "vx": -4.635185909548412,
+            "vy": -3.8049067297978194,
+            "facing": -2.5000493917329827,
+            "speed": 5.9968544786860445
+          }
+        },
+        "zero": {
+          "seed": 9891002,
+          "mode": "high",
+          "tick": 42,
+          "id": "home-9",
+          "duty": "nine",
+          "line": 25.898976243202075,
+          "sign": 1,
+          "targetMetres": 1.3999999999999988,
+          "metres": 0,
+          "velocity": 8.95090418262362e-16,
+          "from": {
+            "x": 24.30068631517015,
+            "y": 1.3195873523664279
+          },
+          "to": {
+            "x": 22.904676483095663,
+            "y": 1.213962787272131
+          },
+          "start": {
+            "id": "home-9",
+            "team": 0,
+            "number": 9,
+            "keeper": false,
+            "x": 2.224301639609587,
+            "y": -0.35075083339361607,
+            "vx": 5.945931568246182,
+            "vy": 0.4255794983563736,
+            "facing": 0.15426414211355208,
+            "speed": 5.961142518317085
+          },
+          "unmodifiedEnd": {
+            "id": "home-9",
+            "team": 0,
+            "number": 9,
+            "keeper": false,
+            "x": 2.5231557539904825,
+            "y": -0.328139004212431,
+            "vx": 5.977082287617884,
+            "vy": 0.45223658362370167,
+            "facing": 0.13789047105316854,
+            "speed": 5.9941663807841605
+          },
+          "correctedEnd": {
+            "id": "home-9",
+            "team": 0,
+            "number": 9,
+            "keeper": false,
+            "x": 2.5231557539904825,
+            "y": -0.328139004212431,
+            "vx": 5.9770822876178835,
+            "vy": 0.45223658362370156,
+            "facing": 0.13789047105316854,
+            "speed": 5.99416638078416
+          }
+        },
+        "genuine": {
+          "seed": 9891002,
+          "mode": "high",
+          "tick": 67,
+          "id": "home-9",
+          "duty": "nine",
+          "line": 14.109996807073697,
+          "sign": 1,
+          "targetMetres": 0,
+          "residual": 0.2955413955298898,
+          "reason": "Check my run against the defenders I can see before the pass."
+        }
+      }
+    },
+    {
+      "mode": "high",
+      "corrected": true,
+      "n": {
+        "liveTicks": 424,
+        "support": 3730,
+        "withLine": 3497,
+        "absent": 233,
+        "travelling": 199,
+        "wide": 0,
+        "front": 97,
+        "equalFront": 97,
+        "invert": 124,
+        "offers": 1152,
+        "previous": 1140,
+        "decaying": 1387,
+        "highPrecision": 183,
+        "checks": 1766,
+        "genuine": 1766,
+        "false": 0,
+        "misses": 0,
+        "masked": 0,
+        "requests": 0,
+        "targetZero": 0,
+        "targetCm": 0,
+        "positiveDirection": 0,
+        "negativeDirection": 0,
+        "changedChecks": 25,
+        "otherChanges": 0,
+        "wrongFix": 0,
+        "motionPairs": 0,
+        "zeroMotion": 0,
+        "motionMm": 0,
+        "motionCm": 0,
+        "velocityCm": 0,
+        "ballChange": 0,
+        "eventChange": 0,
+        "censored": 0
+      },
+      "requestsByTicks": {},
+      "falseByTicks": {},
+      "duties": {},
+      "fixtures": [
+        {
+          "seed": 9891002,
+          "digest": "49254eab44202266f7925282154b8c53000643ebe6d7f57361054477d8708cc2",
+          "support": 1923,
+          "requests": 0,
+          "first": {
+            "tick": 30,
+            "id": "home-9",
+            "old": true,
+            "fix": false,
+            "kind": "front",
+            "targetMetres": 1.3999999999999968,
+            "prefix": "76f181fb093ff1b334f7c7935afa8451b83b482f60ad4b7e952d9027e5f8384a",
+            "world": "ca98e57854edbabcbe34c7daa712a2e5ccf1c2a9a20ae4b2736caaaceb674259",
+            "requests": "9707054d1d0797c0fa5cf3b46be04fd5b3fa34b51ebe5498078ba6c0a6a967e1"
+          }
+        },
+        {
+          "seed": 9891003,
+          "digest": "da4ae7b542f5dd22c077ece57865f9dbbdd459a6598b7ed858e432aba2ff2448",
+          "support": 1807,
+          "requests": 0,
+          "first": {
+            "tick": 30,
+            "id": "away-11",
+            "old": true,
+            "fix": false,
+            "kind": "front",
+            "targetMetres": 1.3999999999999988,
+            "prefix": "dc940c02df7b49223e4c8162822180b551529e7da2d7b8a87d1b41400e482701",
+            "world": "42425fb0728a5797fc5a36594eb2d056b3499651fc5e88f1d94987bd91d99bf4",
+            "requests": "d68cc252ac97ec4a5ab4137782acb2e0db32e9a0af019885376455aaa9f8ecf6"
+          }
+        }
+      ],
+      "samples": {
+        "genuine": {
+          "seed": 9891002,
+          "mode": "high",
+          "tick": 67,
+          "id": "home-9",
+          "duty": "nine",
+          "line": 14.109996807073697,
+          "sign": 1,
+          "targetMetres": 0,
+          "residual": 0.2955413955298898,
+          "reason": "Check my run against the defenders I can see before the pass."
+        }
+      }
+    }
+  ],
+  "digest": "4a9765f31eb1955f964634e48b4900dc46a4b8e3a166dd5a57e533d6fd303897"
+}

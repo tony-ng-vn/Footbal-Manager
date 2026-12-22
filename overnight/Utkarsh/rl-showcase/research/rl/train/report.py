@@ -1,0 +1,49 @@
+"""Shared helpers so every experiment reports in the same shape."""
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+from bridge import REPO
+
+CLI = ["node", "--no-warnings", "research/rl/core/cli.ts"]
+
+
+def cli(*args: str | int | float) -> None:
+    """Run a core command from the repository root, e.g. cli("paired", "--candidate", path, ...)."""
+    subprocess.run(CLI + [str(a) for a in args], cwd=REPO, check=True)
+
+
+def write_json(path: Path | str, data) -> None:
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=1) + "\n")
+
+
+def headline_from_paired(paired: dict, measure: str = "gd", unit: str = "goals per game") -> dict:
+    """The pooled paired difference across opponents as a results.json headline."""
+    pooled = paired["pooled"][measure] if paired.get("pooled") else paired["headToHead"][measure]
+    panels = paired["panels"]
+    games = sum(p["games"] for p in panels) / 2 or 1
+    summed = measure not in ("possession", "territory", "finalThird")
+    base = sum(p["baseline"][measure] for p in panels) / (games if summed else len(panels)) if panels else 0.
+    learned = sum(p["candidate"][measure] for p in panels) / (games if summed else len(panels)) if panels else pooled["mean"]
+    lo, hi = pooled["ci95"]
+    verdict = "win" if pooled["ci95"][0] > 0 and pooled["boot95"][0] > 0 else \
+        "loss" if pooled["ci95"][1] < 0 and pooled["boot95"][1] < 0 else "null"
+    return {"metric": measure, "baseline": round(base, 4), "learned": round(learned, 4), "delta": round(pooled["mean"], 4),
+            "ci95": [round(lo, 4), round(hi, 4)], "n": pooled["n"], "unit": unit, "verdict": verdict,
+            "sign": {"gained": pooled["gained"], "equal": pooled["equal"], "lost": pooled["lost"], "p": round(pooled["signP"], 4)}}
+
+
+def panels_from_paired(paired: dict, measure: str = "gd") -> list[dict]:
+    return [{"opponent": p["opponent"], "games": p["games"], "baseline": p["baseline"][measure], "learned": p["candidate"][measure],
+             "delta": round(p["diff"][measure]["mean"], 4), "ci95": [round(v, 4) for v in p["diff"][measure]["ci95"]],
+             "flags": p["flags"]} for p in paired["panels"]]
+
+
+def simulations(games: int, seconds: float, players: int, cpu_seconds: float) -> dict:
+    """Totals for results.json. One decision is one player observation at 20 Hz."""
+    return {"games": int(games), "simulatedMinutes": round(games * seconds / 60, 1),
+            "decisions": int(games * seconds * 20 * players), "cpuHours": round(cpu_seconds / 3600, 3)}

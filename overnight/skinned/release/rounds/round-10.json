@@ -1,0 +1,21 @@
+{
+  "round": 10,
+  "hypothesis": "Compression, occlusion or a shifted camera could still erase the visual reference in the delivered movie.",
+  "change": "Check each presentation timestamp, decoded dimensions and frame count on VideoToolbox. Compare centre luminance of each projected tick with neighbouring turf eight pixels either side. Inspect fourteen decoded stills.",
+  "command": "checks/decode.log, film/decoded.json, film/visibility.json, film/luma.csv and film/check-*.jpg",
+  "inputs": "First H.264 capture, 1024 by 576, 20 fps. Each of nine ticks in both panels over all 120 fixed support frames. No second browser.",
+  "outcome": {
+    "decoded": 330,
+    "periodMs": 50,
+    "durationSeconds": 16.5,
+    "bytes": 10178407,
+    "emptyMarkers": 4,
+    "decodedTickChecks": 2160,
+    "minimumLumaAdvantage": 100,
+    "below15": 0,
+    "reviewedImages": 14
+  },
+  "feedback": "Every measured tick remained bright against the neighbouring grass. The narrow visible gap survives the one-second hold and the ball then continues. The errors and the anchor release remain uncorrected.",
+  "decision": "Accept the offline comparison for inspection only. Reject adoption of the stride pose as proof of physical contact. Release of the browser slot was confirmed to the lead.",
+  "next": "Package the source and compare strict both-way patch application, frozen evidence, marker values and time maps. Future work should test the swept shoe surface at the unplanned toe."
+}

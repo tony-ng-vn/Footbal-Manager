@@ -1,0 +1,33 @@
+[
+ {
+  "path": "persistent/stop/solver.patch",
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "sha256": "826bfb0aff06beed2888e1e270f4eeddb2f89ac1316778e2be1ed2999fb8c8e1",
+  "applies": true,
+  "reverse": true,
+  "files": [
+   "src/small-match/ankle.ts",
+   "src/small-match/rules/compression.ts",
+   "src/small-match/rules/frame.ts",
+   "src/small-match/rules/pressure.ts",
+   "tests/compression.test.ts",
+   "tests/driver.test.ts",
+   "tests/pressure.test.ts"
+  ],
+  "after": {
+   "src/small-match/ankle.ts": "deea49ae52f93c09152c5ad9916881d5ffebcd8b6bf58d042119d0202c4a4a8c",
+   "src/small-match/rules/compression.ts": "d58aaea103cbe4d34bf419c3878fdb0f2257e91a03f590e4e5713082c4c30f68",
+   "src/small-match/rules/frame.ts": "748f701a50403273053c1f9bad1488607769376c26e4d35cd4a758a1c87dd693",
+   "src/small-match/rules/pressure.ts": "fe28e381c6b6ceb00c3f3295a35da320513bc5f5548b97846e4890ca0d3ae14d",
+   "tests/compression.test.ts": "d03abf70550d5f3b196f8bf3b58926334ac3f1f73b54a95551492871a148c24a",
+   "tests/driver.test.ts": "55ff82dcb77171e2d64beaadd76dc31d5eefc112f0115e14b7fcbb00519c5fb3",
+   "tests/pressure.test.ts": "252f10cc8f015d7882193137f8ffb130c36d941b05a8cd897a35925f904dd6fc"
+  },
+  "original": {
+   "src/small-match/ankle.ts": "b42d284b42a9622b38d4853d422c8d0affe0d4ea1a441d40a281681d7403f125",
+   "src/small-match/rules/compression.ts": "030edfcac588cb38933e4e8b8f52719982e021777b956c0fefeb861f786a9b73",
+   "src/small-match/rules/frame.ts": "577c58fe86b7bd066103f4fb45cdccd56125a5086ce8fe2e686a521e9ad92447"
+  },
+  "absoluteLocalPaths": false
+ }
+]

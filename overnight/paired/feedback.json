@@ -1,0 +1,90 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "The original opening offers at least two useful receptions when ranked on incoming tracks alone.",
+    "change": "Rank game 1 only against the unchanged reference opening.",
+    "command": "capture.mjs 2201 and choose.mjs 1 2201, using the handoff argument order",
+    "inputs": "The stored 300 s prefix, game 1's 600 open tagged passes and the frozen protocol.",
+    "outcome": "The event digest matched all 616 events. All 22 archived simulation passes passed the incoming screen. Game 1 retained 254 of 600. There were 335 travel exclusions and 11 ball jumps. For the first two releases 3 and 7 controls qualified. Lines 974 and 1156 ranked first.",
+    "feedback": "The first release has few options in one game. The second qualified for the slow group by the exact common clock, so the optional extra slow case is unnecessary.",
+    "decision": "Keep the cutoffs. Do not inspect either outcome.",
+    "next": "Check the second game on its own, including the header name variation, to see if candidate coverage changes."
+  },
+  {
+    "round": 2,
+    "hypothesis": "Game 2 alone may have fewer compatible examples or a better nearest control.",
+    "change": "Use only the second recording, with the same incoming features and cutoffs.",
+    "command": "choose.mjs 2 2201",
+    "inputs": "The same 22 original releases and 697 open game 2 passes.",
+    "outcome": "299 retained, 389 travel exclusions, 8 ball jumps and 1 receiver jump. The two releases had 8 and 3 candidates. Scores 1.1663 and 0.8196 both exceeded game 1's 0.7001 and 0.1962. Only one in each survived 20 percent tighter bounds.",
+    "feedback": "More candidates did not ensure closer matches. Both nearest controls may come from the same game.",
+    "decision": "Preserve nearest distance and show the one-game limitation.",
+    "next": "Combine pools, compare narrower coverage and freeze line numbers and input features before measuring any outcome."
+  },
+  {
+    "round": 3,
+    "hypothesis": "With both games available, tighter bounds might disqualify a winning control.",
+    "change": "Combine games, remove prior selections, and tighten every tolerance to 80 percent for a sensitivity count.",
+    "command": "choose.mjs freeze 2201",
+    "inputs": "553 eligible incoming records measured without touch coordinates or later action.",
+    "outcome": "First release had 11 candidates, dropping to 2. Second release had 10, dropping to 7. Both nearest records, game 1 rows 974 and 1156, still qualify. First pair differs by 2.17 m of release space, second by 0.38 m/s in approach speed. The second simulated player is only 0.017 m/s below the slow boundary.",
+    "feedback": "Even the winners differ in pressure and the slow classification could change with a shifted clock.",
+    "decision": "Freeze selection.json with those two rows. No reranking on playback or outcomes.",
+    "next": "Test the exact tracks and an 80 ms shift in the annotated origin. Check for jumps, near-identical ball and player coordinates, early releases and offscreen paths."
+  },
+  {
+    "round": 4,
+    "hypothesis": "An 80 ms shift, a break or near-coincident tracks could make the selected comparison misleading.",
+    "change": "Open both frozen outcomes for the first time. Compare the same native tracks on a shifted clock, retaining physical event positions.",
+    "command": "measure.mjs",
+    "inputs": "Real lines 974 and 1156, exact 2201 contacts 6.050787 and 14.174441 s.",
+    "outcome": "All four spans from -1.40 to +1.20 s were complete. Net displacement from +0.20 to +1.20 was 3.768 vs 1.564 m and 0.776 vs 0.357 m. Both players in the second pair stayed below 1 m displacement. The real PASS at +0.68 s is a different action from the sim strike at +1.172 s. In pair 1 the ball track stayed within 0.164 m of the receiver on sampled frames. A shift of -80 ms changed the second simulation approach speed from 0.983 to 1.173 m/s.",
+    "feedback": "Do not imply a clean touch or reliable classification from tiny gaps or near-threshold speed. At least 12.76 m of left-side space and 5.64 m on the short vertical side are needed for the camera.",
+    "decision": "Keep the original clock, emphasize receiver movement, name event labels, and disclose clock sensitivity. Show the ball even when centres overlap.",
+    "next": "Test for signal leakage and discontinuities, invert the projected coordinates and compare all native points. Exercise the actual playback code under Node."
+  },
+  {
+    "round": 5,
+    "hypothesis": "With both clips projected at 25 SVG units per metre, other players will remain readable near the highlighted receiver.",
+    "change": "Inspect receiver and opponent centres at 10 ms intervals against the original filled ring with its 18.5 unit outer radius.",
+    "command": "Visibility probe on the first generated HTML, repeated in test-player.mjs.",
+    "inputs": "Two chosen pairs at 261 common instants each.",
+    "outcome": "The first build referenced sim.pass instead of sim.p and stopped before output. After correcting the field name the original order obscured an opponent centre on 40 of 261 samples in the first simulation. Closest centre was 15.962 units at +0.47 s. No other clip lost an opponent centre. Real ball centres overlapped the receiver in many samples.",
+    "feedback": "A full opaque disk drawn last can obscure a close challenge. The real ball must also remain legible when the player centre and ball coincide.",
+    "decision": "Move the receiver halo behind every player. Draw only a smaller central dot over them, then the ball. Keep actual coordinates and mirrored handedness.",
+    "next": "Test the new layer order, the visible centres, clipped paths, sample identity and playback interaction in the self-contained HTML."
+  },
+  {
+    "round": 6,
+    "hypothesis": "A smaller core and a separate halo keep the defender's centre visible without moving either player.",
+    "change": "Place the halo before all player elements in the SVG and replay the actual generated document in a small Node DOM substitute.",
+    "command": "build.mjs and test-player.mjs",
+    "inputs": "Both pairs at 261 shared times each, 22 players and one ball per panel, plus synthetic button and clock events.",
+    "outcome": "24,012 SVG centre coordinates checked. The core covered zero opponent centres versus 40 with the original disk. The smallest ball or receiver centre margin was 39.184 SVG units. The largest placement rounding error was below 0.00071 SVG units. Play, pause, replay, speed changes, scrub, step, loop, keyboard, hidden tab and switching while playing passed.",
+    "feedback": "The substitute exercises the actual inline code but does not verify browser layout or sampling fidelity against independently decoded raw files.",
+    "decision": "Keep the revised halo and untouched positions.",
+    "next": "Decode the source tracks independently, cross-check receipt movement, poison outcomes, remove samples and verify the old selection cannot change."
+  },
+  {
+    "round": 7,
+    "hypothesis": "Matching may inadvertently read post-touch samples, or export may smooth over a missing row or alter an event position.",
+    "change": "Decode raw CSV rows by frame independently and generate a fresh 2201 prefix. Deny after-touch access during scoring, reverse the pool with poisoned outcomes and inject breaks on all four clips.",
+    "command": "test-source.mjs",
+    "inputs": "Every embedded native point, a fresh 300 s event prefix and both original after-study result files.",
+    "outcome": "All 5,434 player centres, 247 native ball positions and 8 extra simulated contact points agreed exactly. All 36 injected faults were stopped or rejected. The earliest open tagged simulation deliveries in the time range are the two selected releases. An alternative reflection and translation preserved the projected tracks. Max receiver displacement difference from the earlier study was below 0.000000001 m. Reversing the pool and poisoning outcomes preserved the entire ranking.",
+    "feedback": "The measurement and controls survive adversarial checks. The receiver classification remains sensitive to timing and the real ball measurement cannot establish touch anatomy.",
+    "decision": "Keep both cases and the original simulation. No causal or population claim.",
+    "next": "Review accessibility, source labels, final artifact reproducibility and patch integrity."
+  },
+  {
+    "round": 8,
+    "hypothesis": "A complete handoff must reproduce both the chosen pairs and the standalone page from the source patch.",
+    "change": "Read the saved output without modifying it, verify the rebuild and apply the patch to a temporary proof directory.",
+    "command": "VERIFY=1 choose.mjs freeze 2201, VERIFY=1 build.mjs, git apply --cached --check --whitespace=error-all with an isolated index at fa0d8af, git apply --reverse --check and byte comparisons.",
+    "inputs": "The frozen protocol, two pilot pools, 2201 capture, checked local CSVs, final page and 12 source files.",
+    "outcome": "The selection and 257563-byte page reproduced without changes. The four embedded clips agree with the recorded geometry. The patch matches all twelve source files and excludes tracking data. The CPU slot is clear.",
+    "feedback": "The preview remains a Node-only check. Browser layout and the human judgement still need a viewing pass.",
+    "decision": "Keep the tested page unchanged and deliver the patch and manifest.",
+    "next": "Watch both pairs before unfolding the measurements. Decide whether the difference remains convincing given pressure at arrival."
+  }
+]

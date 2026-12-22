@@ -1,0 +1,780 @@
+[
+  {
+    "config": {
+      "kind": "kickoff",
+      "seed": 9898364,
+      "seconds": 20,
+      "reversed": false,
+      "opponent": "reference"
+    },
+    "trials": []
+  },
+  {
+    "config": {
+      "kind": "kickoff",
+      "seed": 9898365,
+      "seconds": 20,
+      "reversed": true,
+      "opponent": "reference"
+    },
+    "trials": []
+  },
+  {
+    "config": {
+      "kind": "kickoff",
+      "seed": 9898366,
+      "seconds": 20,
+      "reversed": false,
+      "opponent": "compact"
+    },
+    "trials": []
+  },
+  {
+    "config": {
+      "kind": "kickoff",
+      "seed": 9898367,
+      "seconds": 20,
+      "reversed": true,
+      "opponent": "compact"
+    },
+    "trials": [
+      {
+        "cut": {
+          "tick": 213,
+          "id": "away-9",
+          "from": "away-10",
+          "choice": 207,
+          "when": "before",
+          "closing": [
+            "home-1",
+            "home-2",
+            "home-7",
+            "home-8"
+          ]
+        },
+        "prefix": {
+          "prefix": "7656dc68115fc6a5590109fb5fffa3683769a64d05d6441d2b8a49df20ca4f8b",
+          "private": "629d2ed2033b41f22db9e30953c61829c4431a10c9ff2bbe9b00c8d85237d7c9",
+          "before": {
+            "action": "support",
+            "target": {
+              "x": 18.739015803512398,
+              "y": -3.455337242323152
+            },
+            "facing": -0.729268861736831,
+            "swing": 0,
+            "reason": "Check my run against the defenders I can see before the pass."
+          },
+          "after": {
+            "action": "support",
+            "target": {
+              "x": 17.40222085543847,
+              "y": -3.8712450046984355
+            },
+            "facing": -0.729268861736831,
+            "swing": 0,
+            "reason": "Occupy the last line and threaten space beyond it."
+          },
+          "physical": true
+        },
+        "old": {
+          "hash": "60dc55809de1526a3a314ea925ae04e618f23dbe222ed26de6100ec5af00837b",
+          "passerOnset": 209,
+          "command": {
+            "action": "pass",
+            "aim": {
+              "x": 5.313565385386968,
+              "y": -7.923692532161722
+            },
+            "swing": 7.607598975241763,
+            "reason": "Lead away-9 by 0.72 s, last seen 0.00 s ago.",
+            "facing": 1.704936286155931,
+            "target": {
+              "x": 5.0643411100618785,
+              "y": -16.759691531489395
+            },
+            "chosenAt": 207
+          },
+          "reading": {
+            "old": true,
+            "fixed": false,
+            "inputs": {
+              "line": 22.93714416596097,
+              "shift": -3,
+              "slide": 0.7,
+              "forward": 5.165481029186691,
+              "adjustment": 0,
+              "depth": 0.5956843428430376,
+              "front": 0.5956843428430376,
+              "half": 52.5,
+              "x": 21.937144165960973
+            },
+            "travelling": false,
+            "line": 22.93714416596097,
+            "ally": 0.7762011722076455,
+            "priorOffset": {
+              "x": -3.1502594902145495,
+              "y": -3.8651409127396605
+            },
+            "confidence": 0.9812362732305986
+          },
+          "ball": {
+            "x": 5.165481029186691,
+            "y": -16.621993452695012,
+            "vx": -0.42103134306699985,
+            "vy": 1.5498718552956348,
+            "age": 0
+          },
+          "fresh": [
+            "home-1",
+            "home-2",
+            "home-4",
+            "home-6",
+            "home-7",
+            "home-8",
+            "home-9"
+          ],
+          "nearest": [
+            "home-6",
+            6.47202500972558
+          ],
+          "player": {
+            "id": "away-9",
+            "team": 1,
+            "number": 9,
+            "keeper": false,
+            "x": 6.662209708729986,
+            "y": -7.23781972789217,
+            "vx": 1.0670676952797788,
+            "vy": -0.14475960147756045,
+            "facing": -0.729268861736831,
+            "speed": 1.0768420536595147
+          },
+          "next": {
+            "time": 11.088106059247258,
+            "kind": "strike",
+            "team": 1,
+            "player": "away-10",
+            "action": "pass",
+            "position": {
+              "x": 5.010913000315298,
+              "y": -16.053008170195092
+            },
+            "speed": 9.357168197631836,
+            "decisionTick": 221,
+            "step": 1330,
+            "fraction": 0.5727271096710292,
+            "prepared": true,
+            "swing": 7.212527028941583,
+            "plant": 1,
+            "incoming": {
+              "x": -0.29178709234806627,
+              "y": 1.074106737219452,
+              "z": 0
+            },
+            "substep": 4,
+            "endVelocity": {
+              "x": 1.7809447754254615,
+              "y": 8.96333577352185,
+              "z": 0
+            },
+            "chosenAt": 216
+          },
+          "nearestAtFirstDecision": null,
+          "collision": {
+            "step": 1515,
+            "other": "home-10",
+            "excess": 0.8459711357985298
+          }
+        },
+        "fixed": {
+          "hash": "d2c479b04ce2dbaf6567b3e292a994475a0fcab3b6eb035bb0e0100f11f14e89",
+          "passerOnset": 209,
+          "command": {
+            "action": "pass",
+            "aim": {
+              "x": 5.313565385386968,
+              "y": -7.923692532161722
+            },
+            "swing": 7.607598975241763,
+            "reason": "Lead away-9 by 0.72 s, last seen 0.00 s ago.",
+            "facing": 1.704936286155931,
+            "target": {
+              "x": 5.0643411100618785,
+              "y": -16.759691531489395
+            },
+            "chosenAt": 207
+          },
+          "reading": {
+            "old": true,
+            "fixed": false,
+            "inputs": {
+              "line": 22.93714416596097,
+              "shift": -3,
+              "slide": 0.7,
+              "forward": 5.165481029186691,
+              "adjustment": 0,
+              "depth": 0.5956843428430376,
+              "front": 0.5956843428430376,
+              "half": 52.5,
+              "x": 21.937144165960973
+            },
+            "travelling": false,
+            "line": 22.93714416596097,
+            "ally": 0.7762011722076455,
+            "priorOffset": {
+              "x": -3.1502594902145495,
+              "y": -3.8651409127396605
+            },
+            "confidence": 0.9812362732305986
+          },
+          "ball": {
+            "x": 5.165481029186691,
+            "y": -16.621993452695012,
+            "vx": -0.42103134306699985,
+            "vy": 1.5498718552956348,
+            "age": 0
+          },
+          "fresh": [
+            "home-1",
+            "home-2",
+            "home-4",
+            "home-6",
+            "home-7",
+            "home-8",
+            "home-9"
+          ],
+          "nearest": [
+            "home-6",
+            6.47202500972558
+          ],
+          "player": {
+            "id": "away-9",
+            "team": 1,
+            "number": 9,
+            "keeper": false,
+            "x": 6.662209247358175,
+            "y": -7.237818728714967,
+            "vx": 1.0670440692155134,
+            "vy": -0.14470830912525878,
+            "facing": -0.729268861736831,
+            "speed": 1.0768117478825594
+          },
+          "next": {
+            "time": 11.088106676114004,
+            "kind": "strike",
+            "team": 1,
+            "player": "away-10",
+            "action": "pass",
+            "position": {
+              "x": 5.01091282032158,
+              "y": -16.0530075076145
+            },
+            "speed": 9.357175827026367,
+            "decisionTick": 221,
+            "step": 1330,
+            "fraction": 0.5728011336804529,
+            "prepared": true,
+            "swing": 7.212529150698675,
+            "plant": 1,
+            "incoming": {
+              "x": -0.29178692098578174,
+              "y": 1.0741061064123014,
+              "z": 0
+            },
+            "substep": 4,
+            "endVelocity": {
+              "x": 1.7809352084813272,
+              "y": 8.963348945920472,
+              "z": 0
+            },
+            "chosenAt": 216
+          },
+          "nearestAtFirstDecision": null,
+          "collision": {
+            "step": 1515,
+            "other": "home-10",
+            "excess": 0.8463852226050665
+          }
+        },
+        "sameKick": false,
+        "gap": 0.0000011005539648654322
+      },
+      {
+        "cut": {
+          "tick": 218,
+          "id": "away-9",
+          "from": "away-10",
+          "choice": 216,
+          "when": "before",
+          "closing": [
+            "home-2",
+            "home-6",
+            "home-7"
+          ]
+        },
+        "prefix": {
+          "prefix": "5f20ff38e455e1c4bee9223b9cd8ccc72bd1ad4d602448ddbad05df84b17c1b0",
+          "private": "5c43bc6c78043cbcb4f3fea1aef16179a7c93c87e93cefa6dd4f810f6a04c612",
+          "before": {
+            "action": "support",
+            "target": {
+              "x": 21.14142607750925,
+              "y": -1.545388343534913
+            },
+            "facing": -0.06985167937673799,
+            "swing": 0,
+            "reason": "Check my run against the defenders I can see before the pass."
+          },
+          "after": {
+            "action": "support",
+            "target": {
+              "x": 19.841498512108867,
+              "y": -2.065184769756015
+            },
+            "facing": -0.06985167937673799,
+            "swing": 0,
+            "reason": "Occupy the last line and threaten space beyond it."
+          },
+          "physical": true
+        },
+        "old": {
+          "hash": "432b3030e55c351c2f3c7e093d23e6dd581b7810d21240eb7d15b237a0d6061a",
+          "passerOnset": 218,
+          "command": {
+            "action": "pass",
+            "aim": {
+              "x": 7.9159401366639575,
+              "y": -7.121003471345528
+            },
+            "swing": 7.212529150698675,
+            "reason": "Lead away-9 by 0.65 s, last seen 0.00 s ago.",
+            "facing": 1.5693884646587906,
+            "target": {
+              "x": 4.852737469272359,
+              "y": -16.453647976127506
+            },
+            "chosenAt": 216
+          },
+          "reading": {
+            "old": true,
+            "fixed": false,
+            "inputs": {
+              "line": 23.7535534205433,
+              "shift": -3,
+              "slide": 0.7,
+              "forward": 5.070720247020408,
+              "adjustment": 0,
+              "depth": 0.5977864608814372,
+              "front": 0.5977864608814372,
+              "half": 52.5,
+              "x": 22.753553420543305
+            },
+            "travelling": false,
+            "line": 23.7535534205433,
+            "ally": 0.6597204291439214,
+            "priorOffset": {
+              "x": -1.266018635149237,
+              "y": -1.5533134455133022
+            },
+            "confidence": 0.9903759168758139
+          },
+          "ball": {
+            "x": 5.070720247020408,
+            "y": -16.27316652642518,
+            "vx": -0.351104511653606,
+            "vy": 1.2924619742445742,
+            "age": 0
+          },
+          "fresh": [
+            "home-2",
+            "home-4",
+            "home-6",
+            "home-7",
+            "home-8",
+            "home-9"
+          ],
+          "nearest": [
+            "home-6",
+            6.192854924356793
+          ],
+          "player": {
+            "id": "away-9",
+            "team": 1,
+            "number": 9,
+            "keeper": false,
+            "x": 7.188213049860934,
+            "y": -7.142716706362398,
+            "vx": 3.063727942319127,
+            "vy": 0.8916311852171999,
+            "facing": -0.06985167937673799,
+            "speed": 3.190836109078437
+          },
+          "next": {
+            "time": 11.088106676114004,
+            "kind": "strike",
+            "team": 1,
+            "player": "away-10",
+            "action": "pass",
+            "position": {
+              "x": 5.01091282032158,
+              "y": -16.0530075076145
+            },
+            "speed": 9.357175827026367,
+            "decisionTick": 221,
+            "step": 1330,
+            "fraction": 0.5728011336804529,
+            "prepared": true,
+            "swing": 7.212529150698675,
+            "plant": 1,
+            "incoming": {
+              "x": -0.29178692098578174,
+              "y": 1.0741061064123014,
+              "z": 0
+            },
+            "substep": 4,
+            "endVelocity": {
+              "x": 1.7809352084813272,
+              "y": 8.963348945920472,
+              "z": 0
+            },
+            "chosenAt": 216
+          },
+          "pass": {
+            "time": 11.088106676114004,
+            "kind": "strike",
+            "team": 1,
+            "player": "away-10",
+            "action": "pass",
+            "position": {
+              "x": 5.01091282032158,
+              "y": -16.0530075076145
+            },
+            "speed": 9.357175827026367,
+            "decisionTick": 221,
+            "step": 1330,
+            "fraction": 0.5728011336804529,
+            "prepared": true,
+            "swing": 7.212529150698675,
+            "plant": 1,
+            "incoming": {
+              "x": -0.29178692098578174,
+              "y": 1.0741061064123014,
+              "z": 0
+            },
+            "substep": 4,
+            "endVelocity": {
+              "x": 1.7809352084813272,
+              "y": 8.963348945920472,
+              "z": 0
+            },
+            "chosenAt": 216
+          },
+          "first": {
+            "time": 12.596981001520923,
+            "kind": "touch",
+            "team": 1,
+            "player": "away-9",
+            "action": "receive",
+            "position": {
+              "x": 6.5113476639020975,
+              "y": -7.2797654222898585
+            },
+            "speed": 0.9105796813964844,
+            "decisionTick": 251,
+            "step": 1511,
+            "fraction": 0.637720182510753,
+            "prepared": false,
+            "swing": 0,
+            "plant": 1,
+            "incoming": {
+              "x": 0.6925893332457395,
+              "y": 4.360809411595368,
+              "z": 0
+            },
+            "substep": 5,
+            "endVelocity": {
+              "x": -0.15127741330915834,
+              "y": -0.8177073994133939,
+              "z": 0.34128233881164455
+            }
+          },
+          "nearestAtFirstDecision": [
+            "home-10",
+            0.9002032050764753
+          ],
+          "response": {
+            "firstRunner": true,
+            "first": "away-9",
+            "control": {
+              "time": 12.925,
+              "kind": "control",
+              "player": "away-9",
+              "team": 1,
+              "position": {
+                "x": 6.529648444741396,
+                "y": -7.714204493548131
+              }
+            },
+            "action": {
+              "time": 13.814984237756324,
+              "kind": "strike",
+              "team": 1,
+              "player": "away-9",
+              "action": "pass",
+              "position": {
+                "x": 6.600828681983025,
+                "y": -7.7321563414970385
+              },
+              "speed": 10.848101615905762,
+              "decisionTick": 276,
+              "chosenAt": 253
+            },
+            "lostTo": null,
+            "stop": null,
+            "nextStrike": {
+              "time": 13.814984237756324,
+              "kind": "strike",
+              "team": 1,
+              "player": "away-9",
+              "action": "pass",
+              "position": {
+                "x": 6.600828681983025,
+                "y": -7.7321563414970385
+              },
+              "speed": 10.848101615905762,
+              "decisionTick": 276
+            },
+            "opponentControl": null,
+            "opponentStrike": null,
+            "censored": false
+          },
+          "collision": {
+            "step": 1515,
+            "other": "home-10",
+            "excess": 0.8464798096510173
+          }
+        },
+        "fixed": {
+          "hash": "d2c479b04ce2dbaf6567b3e292a994475a0fcab3b6eb035bb0e0100f11f14e89",
+          "passerOnset": 218,
+          "command": {
+            "action": "pass",
+            "aim": {
+              "x": 7.9159401366639575,
+              "y": -7.121003471345528
+            },
+            "swing": 7.212529150698675,
+            "reason": "Lead away-9 by 0.65 s, last seen 0.00 s ago.",
+            "facing": 1.5693884646587906,
+            "target": {
+              "x": 4.852737469272359,
+              "y": -16.453647976127506
+            },
+            "chosenAt": 216
+          },
+          "reading": {
+            "old": true,
+            "fixed": false,
+            "inputs": {
+              "line": 23.7535534205433,
+              "shift": -3,
+              "slide": 0.7,
+              "forward": 5.070720247020408,
+              "adjustment": 0,
+              "depth": 0.5977864608814372,
+              "front": 0.5977864608814372,
+              "half": 52.5,
+              "x": 22.753553420543305
+            },
+            "travelling": false,
+            "line": 23.7535534205433,
+            "ally": 0.6597204291439214,
+            "priorOffset": {
+              "x": -1.266018635149237,
+              "y": -1.5533134455133022
+            },
+            "confidence": 0.9903759168758139
+          },
+          "ball": {
+            "x": 5.070720247020408,
+            "y": -16.27316652642518,
+            "vx": -0.351104511653606,
+            "vy": 1.2924619742445742,
+            "age": 0
+          },
+          "fresh": [
+            "home-2",
+            "home-4",
+            "home-6",
+            "home-7",
+            "home-8",
+            "home-9"
+          ],
+          "nearest": [
+            "home-6",
+            6.192854924356793
+          ],
+          "player": {
+            "id": "away-9",
+            "team": 1,
+            "number": 9,
+            "keeper": false,
+            "x": 7.188212628284094,
+            "y": -7.142715941589623,
+            "vx": 3.063706200721986,
+            "vy": 0.8916706004455331,
+            "facing": -0.06985167937673799,
+            "speed": 3.1908262478613976
+          },
+          "next": {
+            "time": 11.088106676114004,
+            "kind": "strike",
+            "team": 1,
+            "player": "away-10",
+            "action": "pass",
+            "position": {
+              "x": 5.01091282032158,
+              "y": -16.0530075076145
+            },
+            "speed": 9.357175827026367,
+            "decisionTick": 221,
+            "step": 1330,
+            "fraction": 0.5728011336804529,
+            "prepared": true,
+            "swing": 7.212529150698675,
+            "plant": 1,
+            "incoming": {
+              "x": -0.29178692098578174,
+              "y": 1.0741061064123014,
+              "z": 0
+            },
+            "substep": 4,
+            "endVelocity": {
+              "x": 1.7809352084813272,
+              "y": 8.963348945920472,
+              "z": 0
+            },
+            "chosenAt": 216
+          },
+          "pass": {
+            "time": 11.088106676114004,
+            "kind": "strike",
+            "team": 1,
+            "player": "away-10",
+            "action": "pass",
+            "position": {
+              "x": 5.01091282032158,
+              "y": -16.0530075076145
+            },
+            "speed": 9.357175827026367,
+            "decisionTick": 221,
+            "step": 1330,
+            "fraction": 0.5728011336804529,
+            "prepared": true,
+            "swing": 7.212529150698675,
+            "plant": 1,
+            "incoming": {
+              "x": -0.29178692098578174,
+              "y": 1.0741061064123014,
+              "z": 0
+            },
+            "substep": 4,
+            "endVelocity": {
+              "x": 1.7809352084813272,
+              "y": 8.963348945920472,
+              "z": 0
+            },
+            "chosenAt": 216
+          },
+          "first": {
+            "time": 12.596980786701485,
+            "kind": "touch",
+            "team": 1,
+            "player": "away-9",
+            "action": "receive",
+            "position": {
+              "x": 6.511347515120421,
+              "y": -7.279766359076644
+            },
+            "speed": 0.9105918407440186,
+            "decisionTick": 251,
+            "step": 1511,
+            "fraction": 0.6376944041779969,
+            "prepared": false,
+            "swing": 0,
+            "plant": 1,
+            "incoming": {
+              "x": 0.6925893737483461,
+              "y": 4.360809666615391,
+              "z": 0
+            },
+            "substep": 5,
+            "endVelocity": {
+              "x": -0.15128469881361478,
+              "y": -0.8177188989306102,
+              "z": 0.34128178343453
+            }
+          },
+          "nearestAtFirstDecision": [
+            "home-10",
+            0.9002029170134315
+          ],
+          "response": {
+            "firstRunner": true,
+            "first": "away-9",
+            "control": {
+              "time": 12.925,
+              "kind": "control",
+              "player": "away-9",
+              "team": 1,
+              "position": {
+                "x": 6.529649026462494,
+                "y": -7.714205790236027
+              }
+            },
+            "action": {
+              "time": 13.814984435936115,
+              "kind": "strike",
+              "team": 1,
+              "player": "away-9",
+              "action": "pass",
+              "position": {
+                "x": 6.600830339090751,
+                "y": -7.732158101377706
+              },
+              "speed": 10.848101615905762,
+              "decisionTick": 276,
+              "chosenAt": 253
+            },
+            "lostTo": null,
+            "stop": null,
+            "nextStrike": {
+              "time": 13.814984435936115,
+              "kind": "strike",
+              "team": 1,
+              "player": "away-9",
+              "action": "pass",
+              "position": {
+                "x": 6.600830339090751,
+                "y": -7.732158101377706
+              },
+              "speed": 10.848101615905762,
+              "decisionTick": 276
+            },
+            "opponentControl": null,
+            "opponentStrike": null,
+            "censored": false
+          },
+          "collision": {
+            "step": 1515,
+            "other": "home-10",
+            "excess": 0.8463852226050665
+          }
+        },
+        "sameKick": true,
+        "gap": 8.732722538355008e-7
+      }
+    ]
+  }
+]

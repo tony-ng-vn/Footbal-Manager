@@ -1,0 +1,297 @@
+{
+  "key": "fixed",
+  "arm": "candidate",
+  "inputs": "cf4889585c2d934852a72ec5adb0ffe50d6c39dc336c0b85ac9d1c96f7dadba2",
+  "names": 42,
+  "variants": 1008,
+  "slots": [
+    {
+      "n": 1,
+      "success": 42,
+      "guard": 0,
+      "otherFailure": 0,
+      "maxGroups": 14,
+      "x": 0,
+      "v": 0,
+      "spin": 0,
+      "dt": 0,
+      "changed": 0,
+      "exit": 0
+    },
+    {
+      "n": 2,
+      "success": 42,
+      "guard": 0,
+      "otherFailure": 0,
+      "maxGroups": 15,
+      "x": 0.000006306179130630065,
+      "v": 0.00012524258734682853,
+      "spin": 0.016323824992623723,
+      "dt": 5.5992625172703037e-8,
+      "changed": 1,
+      "exit": 0,
+      "xAt": "staggered",
+      "vAt": "return900",
+      "spinAt": "return900",
+      "dtAt": "dragLater"
+    },
+    {
+      "n": 4,
+      "success": 42,
+      "guard": 0,
+      "otherFailure": 0,
+      "maxGroups": 15,
+      "x": 0.000006306196671030946,
+      "v": 0.0003527552615633957,
+      "spin": 0.045977093427517685,
+      "dt": 2.7059412713477393e-7,
+      "changed": 1,
+      "exit": 0,
+      "xAt": "staggered",
+      "vAt": "return900",
+      "spinAt": "return900",
+      "dtAt": "dragLater"
+    },
+    {
+      "n": 8,
+      "success": 42,
+      "guard": 0,
+      "otherFailure": 0,
+      "maxGroups": 17,
+      "x": 0.00000630612612704997,
+      "v": 0.00047327423171120153,
+      "spin": 0.06168492687232478,
+      "dt": 3.242477509008551e-7,
+      "changed": 2,
+      "exit": 0,
+      "xAt": "staggered",
+      "vAt": "return900",
+      "spinAt": "return900",
+      "dtAt": "dragLater"
+    },
+    {
+      "n": 16,
+      "success": 42,
+      "guard": 0,
+      "otherFailure": 0,
+      "maxGroups": 15,
+      "x": 0.000006306102111464063,
+      "v": 0.0005187011174552572,
+      "spin": 0.06760548086100161,
+      "dt": 3.376613594650163e-7,
+      "changed": 1,
+      "exit": 0,
+      "xAt": "staggered",
+      "vAt": "return900",
+      "spinAt": "return900",
+      "dtAt": "dragLater"
+    },
+    {
+      "n": 32,
+      "success": 42,
+      "guard": 0,
+      "otherFailure": 0,
+      "maxGroups": 15,
+      "x": 0.000006306101999729603,
+      "v": 0.000539721930017719,
+      "spin": 0.07034525918925871,
+      "dt": 3.410147745366854e-7,
+      "changed": 1,
+      "exit": 0,
+      "xAt": "staggered",
+      "vAt": "return900",
+      "spinAt": "return900",
+      "dtAt": "dragLater"
+    }
+  ],
+  "sym": [],
+  "bad": [],
+  "faults": [],
+  "temporal": [
+    [
+      "frame",
+      2,
+      15,
+      11,
+      5,
+      null
+    ],
+    [
+      "frame",
+      4,
+      15,
+      11,
+      5,
+      null
+    ],
+    [
+      "frame",
+      8,
+      17,
+      13,
+      5,
+      null
+    ],
+    [
+      "frame",
+      16,
+      15,
+      11,
+      5,
+      null
+    ],
+    [
+      "frame",
+      32,
+      15,
+      11,
+      5,
+      null
+    ],
+    [
+      "stock1160",
+      8,
+      9,
+      10,
+      0,
+      null
+    ]
+  ],
+  "max": {
+    "loadGap": [
+      0,
+      "solo",
+      [
+        0,
+        "A"
+      ]
+    ],
+    "worldGap": [
+      1.6653345369377348e-16,
+      "frame",
+      [
+        0.00415665594943366,
+        "A"
+      ]
+    ],
+    "negativeJ": [
+      -0.0001335356180216279,
+      "frame",
+      [
+        0.004205365232794536,
+        "A"
+      ]
+    ],
+    "friction": [
+      3.3306690738754696e-16,
+      "stock1161",
+      [
+        0,
+        "home-10"
+      ]
+    ],
+    "nonclosing": [
+      -0.000196549664483181,
+      "frame",
+      [
+        0.004205365232794536,
+        "A"
+      ]
+    ],
+    "momentum": [
+      0.11258594039336628,
+      "stock1158",
+      [
+        0.007218613220122923
+      ]
+    ],
+    "angular": [
+      0.012384453443270294,
+      "stock1158",
+      [
+        0.007218613220122923
+      ]
+    ],
+    "deliveredXY": [
+      1.7024675503832985e-13,
+      "frame",
+      [
+        0.004205365232794536,
+        "A"
+      ]
+    ],
+    "closingOut": [
+      9.580602977621311e-11,
+      "tangentPost",
+      [
+        4.736951571734001e-16,
+        "A"
+      ]
+    ],
+    "unsupported": [
+      -0.4235494880545887,
+      "late",
+      [
+        0,
+        "B"
+      ]
+    ],
+    "positivePassiveWork": [
+      -0.0000016920699539291206,
+      "dragReturn",
+      [
+        0.0009005771160044714
+      ]
+    ],
+    "pressureGap": [
+      0,
+      "dragReturn",
+      [
+        0.0009005771160044714,
+        "A"
+      ]
+    ],
+    "openingPressure": [
+      0.007253181475408488,
+      "frame",
+      [
+        0.004205365232794536,
+        "A"
+      ]
+    ],
+    "pressurePath": [
+      8.326672684688674e-17,
+      "frame",
+      [
+        0.004205365232794536,
+        "A",
+        4
+      ]
+    ],
+    "turfGap": [
+      0,
+      "dragReturn",
+      [
+        0.0009005771160044714,
+        "A"
+      ]
+    ]
+  },
+  "counts": {
+    "openingPressure": 1,
+    "pressurePath": 2,
+    "momentum": 40,
+    "angular": 40
+  },
+  "all": {
+    "toggles": 3,
+    "presses": 13,
+    "bind": 0,
+    "strike": 12,
+    "slips": 0,
+    "driverWork": 5.35094762642307e-13,
+    "passiveGain": 0,
+    "verified": 69,
+    "torque": 0
+  }
+}

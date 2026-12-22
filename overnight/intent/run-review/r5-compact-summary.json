@@ -1,0 +1,339 @@
+{
+  "name": "r5",
+  "group": "compact",
+  "version": "6d3ad9e96fb0747baccbd3383d72a6adfac8c5ca59fc161bc428a723e3ad0152",
+  "decisions": "7f467e45254edb7d752ba81b5270e9a67fc300656dd85ba6c50aa52182e6d2ee",
+  "summary": {
+    "seeds": 4,
+    "runs": 8,
+    "audit": {
+      "count": 52,
+      "windows": 146,
+      "rate": 0.3561643835616438
+    },
+    "medianAudit": 0.3419871794871795,
+    "quiet": {
+      "count": 27,
+      "windows": 78,
+      "rate": 0.34615384615384615
+    },
+    "returns": {
+      "count": 30,
+      "windows": 303,
+      "rate": 0.09900990099009901
+    },
+    "medianReturns": 0.07789745145631068,
+    "contactFlips": 104,
+    "losses": 49,
+    "chances": 24,
+    "already": 25,
+    "far": 0,
+    "censored": 8,
+    "misses": 10,
+    "entry": {
+      "count": 6,
+      "rate": 0.25,
+      "medianSeconds": 0.7750000000000021
+    },
+    "assisted": {
+      "count": 5,
+      "rate": 0.20833333333333334,
+      "medianSeconds": 0.5833333333333357
+    }
+  },
+  "support": {
+    "ticks": 81060,
+    "fast": 36987,
+    "sprint": 15792,
+    "speed": 2.755014795790851,
+    "starts": 1315,
+    "arrived": 485,
+    "cancelled": 145,
+    "changedJob": 183,
+    "projected": 4.263370584630212,
+    "receive": 85,
+    "prior": 60
+  },
+  "pairs": {
+    "matched": 2,
+    "kept": 0,
+    "lost": 0,
+    "gained": 0,
+    "unmatchedBefore": 31,
+    "unmatchedAfter": 47,
+    "unmatchedBeforeSuccesses": 7,
+    "unmatchedAfterSuccesses": 5,
+    "lostKeys": [],
+    "gainedKeys": [],
+    "medianDelay": null
+  },
+  "rawPairs": {
+    "matched": 2,
+    "kept": 0,
+    "lost": 0,
+    "gained": 0,
+    "unmatchedBefore": 31,
+    "unmatchedAfter": 47,
+    "unmatchedBeforeSuccesses": 7,
+    "unmatchedAfterSuccesses": 6,
+    "lostKeys": [],
+    "gainedKeys": [],
+    "medianDelay": null
+  },
+  "arrivals": {
+    "matched": 144,
+    "kept": 28,
+    "lost": 2,
+    "gained": 0,
+    "unmatchedBefore": 1022,
+    "unmatchedAfter": 1171,
+    "unmatchedBeforeSuccesses": 389,
+    "unmatchedAfterSuccesses": 457,
+    "lostKeys": [
+      "compact/9853501/1/away-8/76/f2cd9bf63b0c587bd73ba409c0dcdf8f7e195a5cd74ef48b3eb1ed4f30de7ee1",
+      "compact/9853501/-1/away-8/76/4e01a7e6c42bd74a8494f07f40dbe4f1c3a236131448f7ea993f06ae824b1c5e"
+    ],
+    "gainedKeys": [],
+    "medianDelay": null
+  },
+  "checks": {
+    "retention": true,
+    "quiet": false,
+    "commitment": false,
+    "entry": false,
+    "assisted": false,
+    "sharedResponse": null
+  },
+  "extra": {
+    "supportStarts": true,
+    "matchedArrivals": false,
+    "assistedPairs": true
+  },
+  "screen": false,
+  "byOpening": [
+    {
+      "key": "compact/9853500/1",
+      "digest": "7e7e2544a63bbbaf19ec064a70198bae2be82451b86d79bacd5c3c4386228aae",
+      "windows": 41,
+      "returns": 3,
+      "quiet": {
+        "windows": 7,
+        "turns": 2,
+        "reversals": 0
+      },
+      "support": {
+        "ticks": 9913,
+        "fast": 4855,
+        "sprint": 2230,
+        "speed": 2.9448884693908113,
+        "starts": 174,
+        "arrived": 67,
+        "cancelled": 20,
+        "changedJob": 23,
+        "projected": 4.397500766217323,
+        "receive": 11,
+        "prior": 7
+      },
+      "chances": 3,
+      "assisted": 0,
+      "stationary": 1,
+      "stationaryAssisted": 0
+    },
+    {
+      "key": "compact/9853500/-1",
+      "digest": "fb3eba061f9394fa80f19f0018a08d34ed5d441240e0d4540c6eb979a5f00e45",
+      "windows": 31,
+      "returns": 2,
+      "quiet": {
+        "windows": 4,
+        "turns": 1,
+        "reversals": 0
+      },
+      "support": {
+        "ticks": 10406,
+        "fast": 5199,
+        "sprint": 2506,
+        "speed": 3.0177947316592095,
+        "starts": 200,
+        "arrived": 64,
+        "cancelled": 28,
+        "changedJob": 35,
+        "projected": 4.359269587931376,
+        "receive": 13,
+        "prior": 7
+      },
+      "chances": 3,
+      "assisted": 1,
+      "stationary": 1,
+      "stationaryAssisted": 0
+    },
+    {
+      "key": "compact/9853501/1",
+      "digest": "04af183ff41eda9e7dc01ed0bf092ffdb103cb64ed697618802ca857e1501523",
+      "windows": 44,
+      "returns": 5,
+      "quiet": {
+        "windows": 10,
+        "turns": 5,
+        "reversals": 1
+      },
+      "support": {
+        "ticks": 9685,
+        "fast": 4899,
+        "sprint": 2209,
+        "speed": 2.9403611758556636,
+        "starts": 161,
+        "arrived": 53,
+        "cancelled": 13,
+        "changedJob": 25,
+        "projected": 4.59265821476293,
+        "receive": 9,
+        "prior": 7
+      },
+      "chances": 3,
+      "assisted": 1,
+      "stationary": 0,
+      "stationaryAssisted": 0
+    },
+    {
+      "key": "compact/9853501/-1",
+      "digest": "09324b063cdc09911dd8371f090ce7ba47db21a9eaf51d4420af65b9b3420444",
+      "windows": 59,
+      "returns": 3,
+      "quiet": {
+        "windows": 16,
+        "turns": 3,
+        "reversals": 1
+      },
+      "support": {
+        "ticks": 9782,
+        "fast": 4558,
+        "sprint": 1859,
+        "speed": 2.752178033038013,
+        "starts": 169,
+        "arrived": 66,
+        "cancelled": 16,
+        "changedJob": 26,
+        "projected": 4.195443251208563,
+        "receive": 9,
+        "prior": 7
+      },
+      "chances": 3,
+      "assisted": 0,
+      "stationary": 0,
+      "stationaryAssisted": 0
+    },
+    {
+      "key": "compact/9853502/1",
+      "digest": "461915d2ce5f6c19c0434d773d60adeef6fbca2d5744ed6c6cb6287286444387",
+      "windows": 31,
+      "returns": 7,
+      "quiet": {
+        "windows": 14,
+        "turns": 7,
+        "reversals": 4
+      },
+      "support": {
+        "ticks": 10221,
+        "fast": 4130,
+        "sprint": 1580,
+        "speed": 2.5125117151035585,
+        "starts": 140,
+        "arrived": 48,
+        "cancelled": 13,
+        "changedJob": 27,
+        "projected": 3.9679815740232325,
+        "receive": 8,
+        "prior": 4
+      },
+      "chances": 7,
+      "assisted": 2,
+      "stationary": 0,
+      "stationaryAssisted": 0
+    },
+    {
+      "key": "compact/9853502/-1",
+      "digest": "ad27980a9849d5c350b6bf6bc645102e5d11e8265970884e3d080bbfafc70090",
+      "windows": 33,
+      "returns": 5,
+      "quiet": {
+        "windows": 9,
+        "turns": 6,
+        "reversals": 3
+      },
+      "support": {
+        "ticks": 10131,
+        "fast": 3788,
+        "sprint": 1376,
+        "speed": 2.3896670060845393,
+        "starts": 129,
+        "arrived": 56,
+        "cancelled": 18,
+        "changedJob": 9,
+        "projected": 4.155251761178475,
+        "receive": 12,
+        "prior": 9
+      },
+      "chances": 3,
+      "assisted": 1,
+      "stationary": 1,
+      "stationaryAssisted": 0
+    },
+    {
+      "key": "compact/9853503/1",
+      "digest": "5aa921ef520a52a2fd3e5fcffbcdd3b312975de482bbe3fe3fedd31eaee89d76",
+      "windows": 24,
+      "returns": 1,
+      "quiet": {
+        "windows": 9,
+        "turns": 2,
+        "reversals": 0
+      },
+      "support": {
+        "ticks": 10428,
+        "fast": 4496,
+        "sprint": 1763,
+        "speed": 2.6005340197475446,
+        "starts": 161,
+        "arrived": 62,
+        "cancelled": 22,
+        "changedJob": 13,
+        "projected": 4.0937612764140034,
+        "receive": 11,
+        "prior": 10
+      },
+      "chances": 0,
+      "assisted": 0,
+      "stationary": 0,
+      "stationaryAssisted": 0
+    },
+    {
+      "key": "compact/9853503/-1",
+      "digest": "88fdc57af2a2178e7fd2eeec044498f98da79f7f0438952d232873f5d8a12d30",
+      "windows": 40,
+      "returns": 4,
+      "quiet": {
+        "windows": 9,
+        "turns": 1,
+        "reversals": 0
+      },
+      "support": {
+        "ticks": 10494,
+        "fast": 5062,
+        "sprint": 2269,
+        "speed": 2.889077284934842,
+        "starts": 181,
+        "arrived": 69,
+        "cancelled": 15,
+        "changedJob": 25,
+        "projected": 4.255386313765902,
+        "receive": 12,
+        "prior": 9
+      },
+      "chances": 2,
+      "assisted": 0,
+      "stationary": 0,
+      "stationaryAssisted": 0
+    }
+  ]
+}

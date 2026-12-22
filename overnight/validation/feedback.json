@@ -1,0 +1,602 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "Reproduce the corrected audit and test whether the cited reversal alone proves a bad decision.",
+    "singleChange": "Baseline. Independent measurement from source CSVs and saved paths, then replay the 12 s opening with the unmodified 11v11 engine.",
+    "command": "node research/phase1/validation/tracking.ts \"$r\" \"$a/raw.zip\" and node \"$o/anchor.mjs\". All runs use the slot wrapper in HANDOFF.md.",
+    "inputs": "See protocol.json. Metrica games 1 and 2, six archived runs, home-2 seed 83167, 9..11 s.",
+    "outcome": {
+      "real": [
+        19,
+        11516
+      ],
+      "sim": [
+        2959,
+        10454
+      ],
+      "unrestrictedReal": [
+        109,
+        18109
+      ],
+      "unrestrictedSim": [
+        9587,
+        34238
+      ],
+      "angleDegrees": 171.45507340168294,
+      "legsM": [
+        3.3846574248655763,
+        4.256346352944902
+      ],
+      "slowestAt198Mps": 0.24707863839708455,
+      "feedback": "Both sources match the corrected count exactly. No count gains or losses. Fresh ball sight and support at 184 and 192. The far ball was contested from 9.54566 s, with away control at 11.03333 s. The last prior settled team was also away. Home-2 is no proof of a needless turn."
+    },
+    "feedback": "Instantaneous labels, touches and motion alone cannot identify intent or confirmed loss. Audit windows skip unobserved time between samples.",
+    "decision": "Keep the corrected measure as a descriptive reference. Keep disputed possession apart from confirmed losses and from quiet windows.",
+    "nextChange": "Align both clocks to the same elapsed 5 Hz grid on prespecified short passages and compare 1 s and 0.2 s legs with the same speed and spacing criteria.",
+    "recorded": "2026-12-22 05:18:06 UTC"
+  },
+  {
+    "round": 1,
+    "hypothesis": "If 60-degree reversals are instantaneous, the audit discrepancy should remain for two 0.2 s legs with the same speed and clearance filters.",
+    "singleChange": "Shorten both displacement legs from 1 s to 0.2 s at the same 59 integer-second centres per passage. Both datasets sampled on the common 5 Hz clock.",
+    "command": "node research/phase1/validation/tracking.ts \"$r\" (one, fifth and shorter fields).",
+    "inputs": "protocol.json development. Six 60 s openings reused against both games, six fixed 60 s blocks per game. Count simulated openings once.",
+    "outcome": {
+      "oneSecond": {
+        "sim": [
+          36,
+          101
+        ],
+        "real": [
+          [
+            0,
+            272
+          ],
+          [
+            1,
+            247
+          ]
+        ]
+      },
+      "pointTwoSeconds": {
+        "sim": [
+          0,
+          311
+        ],
+        "real": [
+          [
+            0,
+            473
+          ],
+          [
+            0,
+            471
+          ]
+        ]
+      },
+      "sameCentreGainedLost": {
+        "sim": [
+          285,
+          75
+        ],
+        "real": [
+          [
+            211,
+            10
+          ],
+          [
+            235,
+            11
+          ]
+        ]
+      },
+      "turnsAddedRemoved": {
+        "sim": [
+          0,
+          36
+        ],
+        "real": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      },
+      "missingBallOutOf1806": [
+        645,
+        910
+      ],
+      "missingRoster": [
+        0,
+        0
+      ]
+    },
+    "feedback": "Shortening the legs erased all isolated 60-degree turns in both sources. The two-second effect survived on short passages, but the ball was unavailable at 35.7% and 50.4% of sampled reference times. Repeating a simulation against another mask does not add a seed.",
+    "decision": "Use the predeclared 1 s legs for path changes. Keep the shorter horizon as a falsification, not a substitute.",
+    "nextChange": "Require both sides of each pair to have complete elapsed 5 Hz support at every sample of both legs. Mark missing ball or incomplete roster, stoppage or period break invalid for both. Count paired windows removed by that mask.",
+    "recorded": "2026-12-22 05:19:05 UTC"
+  },
+  {
+    "round": 2,
+    "hypothesis": "The discrepancy may reflect missing tracking intervals. Removing those same elapsed intervals from both members of a pair might erase it.",
+    "singleChange": "Require joint uninterrupted 5 Hz coverage for the 11 points of each two-second window. Exclude a period change, off-pitch or unavailable ball, simulator restart, non-ten outfield counts per reference side, or changed availability of any tracked identity.",
+    "command": "node research/phase1/validation/tracking.ts \"$r\" (masked and maskChange).",
+    "inputs": "Identical openings and Metrica blocks as round 1, ordered M1 and M2. Mask entire windows, no interpolation.",
+    "outcome": {
+      "centresRetainedOf354": [
+        175,
+        154
+      ],
+      "sim": [
+        [
+          21,
+          58
+        ],
+        [
+          17,
+          43
+        ]
+      ],
+      "real": [
+        [
+          0,
+          257
+        ],
+        [
+          0,
+          245
+        ]
+      ],
+      "gained": [
+        0,
+        0
+      ],
+      "simLost": [
+        43,
+        58
+      ],
+      "simTurnsRemoved": [
+        15,
+        19
+      ],
+      "referenceLost": [
+        15,
+        2
+      ],
+      "referenceTurnsRemoved": [
+        0,
+        1
+      ],
+      "ballMissingOf1806": [
+        645,
+        910
+      ],
+      "incompleteLineup": [
+        0,
+        0
+      ]
+    },
+    "feedback": "Masking removed large amounts of simulated exposure and the single tracking turn. The disparity remains. An absence may be a stoppage, dropout or an irregular track, not evidence for a stationary ball.",
+    "decision": "Retain this mask for matched diagnostics only, separate from the unmasked match score. Each game reuses the same six simulated openings.",
+    "nextChange": "Apply the same symmetric 3-point box filter over +/-0.2 s to players and ball. Require complete padding on both sides and score raw on that identical support before comparing filtered counts.",
+    "recorded": "2026-12-22 05:19:55 UTC"
+  },
+  {
+    "round": 3,
+    "hypothesis": "Identical modest smoothing may explain the remaining course changes.",
+    "singleChange": "Apply a centred box average to the ball and all runner positions at -0.2, 0 and +0.2 s. Use identical valid 13-point support for filtered and unfiltered measurements.",
+    "command": "node research/phase1/validation/tracking.ts \"$r\" (rawPadded, filtered and smoothingChange).",
+    "inputs": "Twelve fixed pairs as in round 2. Each pair uses the original two 1 s displacements with identical selection criteria.",
+    "outcome": {
+      "simRaw": [
+        [
+          21,
+          57
+        ],
+        [
+          17,
+          41
+        ]
+      ],
+      "simFiltered": [
+        [
+          18,
+          56
+        ],
+        [
+          14,
+          38
+        ]
+      ],
+      "referenceRaw": [
+        [
+          0,
+          243
+        ],
+        [
+          0,
+          235
+        ]
+      ],
+      "referenceFiltered": [
+        [
+          0,
+          241
+        ],
+        [
+          0,
+          232
+        ]
+      ],
+      "simGainedLost": [
+        [
+          4,
+          5
+        ],
+        [
+          3,
+          6
+        ]
+      ],
+      "simTurnsAddedRemoved": [
+        [
+          1,
+          4
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "referenceGainedLost": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          4
+        ]
+      ],
+      "referenceTurnsAddedRemoved": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    },
+    "feedback": "Common smoothing changes eligibility and eliminates some but not all reversals. This does not identify the provider's filtering or control for opponent and phase. All-or-nothing restrictions on turns remain unjustified.",
+    "decision": "Freeze raw movement as primary and retain the paired sensitivity check. Use independent physical context to distinguish quiet from dangerous changes.",
+    "nextChange": "Partition the six openings' isolation windows by uninterrupted clearance and settled control, contested or unknown play, and confirmed losses. Compare raw contact flips with actual control-to-control losses. At each loss select the nearest off-ball outfield teammate of the previous controller on the last pre-event sample. Separate already near (<=5 m) and outside the 3 s speed budget (>23 m). Time physical entry within 5 m of the ball up to 3 s or regain, stoppage or recording end. Report eligible misses and a stationary-runner negative control.",
+    "recorded": "2026-12-22 05:21:01 UTC"
+  },
+  {
+    "round": 4,
+    "hypothesis": "Many apparent reversals and turnover cues arise during contests. Confirmed control and continuous local clearance may separate them, and 5 m entry may measure response.",
+    "singleChange": "Condition path measurements on physical context and confirmed control changes. Select the nearest off-ball teammate before each loss and compare with that same player left stationary along the recorded ball path.",
+    "command": "score(capture(reference(seed))) for development seeds, as in node research/phase1/validation/bench.ts development. See round4.json for exact first-pass outcomes.",
+    "inputs": "Six unmasked 60 s openings. Same velocity band, proximity limits and one-second centres, with 20 Hz context. The deadline is 3 s or earlier regain, stoppage or clip end.",
+    "outcome": {
+      "lastTouchFlips": 69,
+      "confirmedChanges": 29,
+      "quiet": {
+        "windows": 55,
+        "turns": 22,
+        "reversals135": 12
+      },
+      "near": {
+        "windows": 11,
+        "turns": 3,
+        "reversals135": 2
+      },
+      "loss": {
+        "windows": 10,
+        "turns": 2,
+        "reversals135": 1
+      },
+      "unsettled": {
+        "windows": 25,
+        "turns": 9,
+        "reversals135": 1
+      },
+      "already": 13,
+      "censored": 5,
+      "miss": 5,
+      "entered": 6,
+      "stationaryAlsoEntered": 5,
+      "earlierThanStatic": 4,
+      "laterThanStatic": 2,
+      "staticOnly": 0,
+      "actualOnly": 1,
+      "medianSuccessfulEntrySeconds": 0.9125
+    },
+    "feedback": "The 69 touch flips are different events from 29 control changes. Five of six actual entries would also happen without displacement, two sooner. The isolated turn by away-11 in 2204 at tick 280 coincides with a turnover; the cited home-2 example is unsettled.",
+    "decision": "Retain settled events and physical timing but reject proximity as the sole indicator of response. A delayed or frozen player can appear successful.",
+    "nextChange": "Require positive runner contribution at the first 5 m entry (gap from stationary spot minus actual live gap). Compare with the same runner left still, plus a 0.5 s delay replaying that runner alone with the ball untouched. Keep raw times and nonentries. Treat these as instrument controls, not counterfactual games.",
+    "recorded": "2026-12-22 05:22:38 UTC"
+  },
+  {
+    "round": 5,
+    "hypothesis": "Scoring only positively assisted entries should expose a frozen or delayed runner even when the ball moves towards the runner.",
+    "singleChange": "At first entry subtract live runner distance to the current ball from stationary-runner distance to that same ball. Require positive progress as a separate measure. Falsify with the original path shifted 10 ticks and a frozen path, no change to other players or ball.",
+    "command": "For each loss in timeline(events, 1200).losses call cover(frames, loss, lag) with lag 0, 10 and Infinity. See controls.mjs.",
+    "inputs": "Same 29 settled changes as round 4. This perturbs observed tracks only, not decisions, contacts or true play.",
+    "outcome": {
+      "actual": {
+        "entered": 6,
+        "rawMedianS": 0.9125,
+        "assisted": 4,
+        "assistedMedianS": 0.5416666666666679
+      },
+      "delayed": {
+        "entered": 6,
+        "rawMedianS": 0.9166666666666679,
+        "assisted": 5,
+        "assistedMedianS": 0.7666666666666657
+      },
+      "stationary": {
+        "entered": 5,
+        "rawMedianS": 1.9166666666666714,
+        "assisted": 0,
+        "assistedMedianS": null
+      },
+      "assistedGainedLost": {
+        "delayed": [
+          1,
+          0
+        ],
+        "stationary": [
+          0,
+          4
+        ]
+      },
+      "sharedDelayed": [
+        0.5,
+        0.25,
+        0.4,
+        0.35
+      ],
+      "medianSharedDelayS": 0.375
+    },
+    "feedback": "A delayed trajectory creates one new assisted entry in 2204 at 48.133 s, but all four common assisted entries are at least 0.25 s slower. Raw medians hide this. The four common successes are too few for a population estimate.",
+    "decision": "Report both clocks and assisted opportunity counts. Separate entrant counts from time and reject missing or slower physical responses. Preserve real contests and the approaching-ball control.",
+    "nextChange": "Stress-test the acceptance rule against unchanged, attrition, delayed and frozen reports on identical openings. Track speed-band exit by also counting isolated quiet runs with a qualifying first leg regardless of the second, and keep all loss windows out of the commitment gate. Freeze before independent validation.",
+    "recorded": "2026-12-22 05:24:22 UTC"
+  },
+  {
+    "round": 6,
+    "hypothesis": "If the second speed filter hides quiet returns, a runner can improve the narrow score by braking through the return. A separate physical contribution and exposure check must still reject delayed and static movement.",
+    "singleChange": "Keep 3 to under 5 m/s on entry but admit any >=1 m second leg at >=135 degrees in a continuously clear, settled window. Compare old and new coverage. Exercise the predeclared report checks in gate-plan.json.",
+    "command": "node research/phase1/validation/bench.ts development and node --test --test-concurrency=1 research/phase1/validation/*.test.ts",
+    "inputs": "Six development openings. Compare an identical report, an improved-quiet synthetic report with unchanged turnover turns, half exposure, absent opening, changed input, +0.5 s delayed runner and stationary runner. Compare turnovers with existing small-match evaluation.",
+    "outcome": {
+      "quietTwoLegBand": {
+        "reversals": 12,
+        "eligible": 55
+      },
+      "quietIncomingBand": {
+        "reversals": 36,
+        "eligible": 203,
+        "medianPerSeed": 0.17197062423500611
+      },
+      "eligibleGained": 148,
+      "eligibleLost": 0,
+      "returnsGained": 24,
+      "returnsLost": 0,
+      "matchedControlTotals": "6/6 seeds",
+      "checksPassed": 9,
+      "identicalImprovement": false,
+      "changedQuietOnlyPassed": true,
+      "rejected": [
+        "half exposure",
+        "different fixture",
+        "missing opening",
+        "delayed cover",
+        "frozen cover"
+      ]
+    },
+    "feedback": "Incoming-only selection uncovers another 24 returns. The gate can pass a changed quiet metric while preserving all control-change turns. Observed timing and missing exposure can veto an apparent gain. The match reference tracks alone still lack independent turnover event labels.",
+    "decision": "Keep the quiet return endpoint with the gated response, and the exact original audit rates as diagnostics. Verify at least one real off-ball passage independently of simulation.",
+    "nextChange": "Check for matching, small publicly available Metrica event files. If alignable, select an individual on the first qualifying real transition within fixed development blocks without looking at their outcome. Keep this descriptive, separate from control-change scoring. Then freeze.",
+    "recorded": "2026-12-22 05:27:40 UTC"
+  },
+  {
+    "round": 7,
+    "hypothesis": "An independently annotated real recovery can illustrate the same positional check without assuming a proximity change denotes intent.",
+    "singleChange": "Use the public Metrica paired loss and recovery annotations as the trigger for the shared 5 m check, on the original 25 Hz frame clock with absolute, nonzero frame IDs.",
+    "command": "node research/phase1/validation/recoveries.ts \"$r\" \"$d\" per reference-plan.json",
+    "inputs": "Two Metrica games, within the six fixed 60 s blocks each. Player and example chosen before looking at response. No simulator fitting.",
+    "outcome": {
+      "recoveries": [
+        20,
+        16
+      ],
+      "matchedLossRecovery": [
+        13,
+        8
+      ],
+      "aligned": [
+        11,
+        5
+      ],
+      "tracked": [
+        10,
+        3
+      ],
+      "outsideFive": [
+        7,
+        2
+      ],
+      "already": 4,
+      "entered": 4,
+      "enteredIfFrozen": 3,
+      "gained": 1,
+      "lost": 0,
+      "missed": 3,
+      "censored": 2,
+      "firstEligible": [
+        {
+          "game": 1,
+          "runner": "Away-Player18",
+          "tick": 8581,
+          "entry": 8616,
+          "seconds": 1.4,
+          "stationarySeconds": 1.56
+        },
+        {
+          "game": 2,
+          "runner": "Home-Player7",
+          "tick": 8344,
+          "entry": 8348,
+          "seconds": 0.16,
+          "stationarySeconds": 0.2
+        }
+      ]
+    },
+    "feedback": "Only nine eligible chances remained, three of four entries would also have happened at the original spot. Game 1 includes a header sequence the ground simulation cannot reproduce. Zero-time entry occurs in another example. These are geometry measurements, not estimates of human reaction or evidence to tune thresholds.",
+    "decision": "Use the real runner examples as illustrations with explicit provenance. Keep provider tags separate from engine control events.",
+    "nextChange": "Verify the representative current match path and an opposite-flank example. Mark turnover windows as transitions because the runner may be on the gaining side. Include private-ball age, request and achieved contact detail for the first actual pass reception under closing pressure. No change to selection of score windows.",
+    "recorded": "2026-12-22 05:30:37 UTC"
+  },
+  {
+    "round": 8,
+    "hypothesis": "An ordinary 11v11 passage can expose fresh ball information, a support request, a real reception under closing pressure and subsequent control without presuming success.",
+    "singleChange": "Inspect the first actual pressured receiving path and flank witnesses using read-only snapshots and event time in the same six openings. Rename the transition bin to avoid saying both sides lost the ball.",
+    "command": "node research/phase1/validation/witnesses.ts",
+    "inputs": "See witness-plan.json. No changed engine or selected outcomes. Capture the first opportunity in each input with and without a completed response.",
+    "outcome": {
+      "passStrikes": 77,
+      "firstTouchReceive": 57,
+      "closingWithinFive": 34,
+      "priorSupportAndSight": 32,
+      "missingPriorSupportOrSight": 2,
+      "oppositeFlankCases": 6,
+      "first": {
+        "seed": 2201,
+        "runner": "away-6",
+        "supportTick": 81,
+        "passer": "away-11",
+        "strikeTick": 94,
+        "strikeStep": 1,
+        "strikeFraction": 0.8410124596460946,
+        "touchTick": 121,
+        "touchStep": 0,
+        "touchFraction": 0.09447844058090027,
+        "closingOpponent": "home-10",
+        "opponentGapMetres": [
+          4.048485335080716,
+          1.3042414942903204
+        ],
+        "controlSeconds": 6.708333333333333
+      },
+      "firstFarFlank": {
+        "seed": 2201,
+        "player": "away-3",
+        "tick": 1160,
+        "angle": 166.53636309695395,
+        "ballDistanceMetres": 55.311082557334515
+      },
+      "scoreChanges": 0
+    },
+    "feedback": "The selected receiver sees the ball while supporting, chases immediately after the touch and then settles it. In a separate case the defender enters despite a support request. Event geometry and information have different clocks. A flagged reversal can still be a sensible off-ball choice.",
+    "decision": "Keep the compact read-only football traces and separate paired gates for context and response.",
+    "nextChange": "Finish the failing-input controls and freeze. Run the unchanged development benchmark twice, then the independent validation panel. No more tuning on these cases.",
+    "recorded": "2026-12-22 05:32:21 UTC"
+  },
+  {
+    "round": "frozen-validation",
+    "hypothesis": "The unchanged scorer yields nonempty, deterministic commitment and response evidence under two alternative opponent plans and both ends on four separate starts.",
+    "singleChange": "Use prespecified validation fixtures only after freeze. No scorer or gameplay change. Replicate both panels byte for byte and restore the patch into an ignored directory for an independent replay.",
+    "command": "See HANDOFF.md. bench.ts development and validation twice with cmp. bench.ts compare against identical output. Rerun tracking, witnesses, recoveries, anchor and delayed controls. Check restored patch via git apply and cmp.",
+    "inputs": "Frozen at 05:33:25 UTC. Four validation starts 9858100..9858103, each with two ends and two opponents, 60 s per run. 9841000..9841099 untouched.",
+    "outcome": {
+      "compact": {
+        "runs": 8,
+        "audit": [
+          47,
+          145
+        ],
+        "quiet": [
+          22,
+          88
+        ],
+        "returns": [
+          29,
+          323
+        ],
+        "medianReturnRate": 0.08027210884353742,
+        "losses": 33,
+        "chances": 20,
+        "already": 13,
+        "censored": 4,
+        "misses": 7,
+        "assisted": [
+          9,
+          20
+        ],
+        "medianEntrySeconds": 1.0166666666666657
+      },
+      "advanced": {
+        "runs": 8,
+        "audit": [
+          47,
+          151
+        ],
+        "quiet": [
+          19,
+          60
+        ],
+        "returns": [
+          34,
+          262
+        ],
+        "medianReturnRate": 0.10825207656193572,
+        "losses": 47,
+        "chances": 16,
+        "already": 31,
+        "censored": 1,
+        "misses": 6,
+        "assisted": [
+          9,
+          16
+        ],
+        "medianEntrySeconds": 0.22499999999999787
+      },
+      "differencesOnRepeat": {
+        "development": 0,
+        "validation": 0,
+        "restoredPatchDevelopment": 0
+      },
+      "gainsLossesOnIdenticalControl": [
+        0,
+        0
+      ],
+      "identicalCompareExit": 1,
+      "focusedTestsPassed": 10,
+      "typeCheck": "passed",
+      "elapsedSeconds": {
+        "development": [
+          2.274,
+          2.271
+        ],
+        "validation": [
+          5.731,
+          5.649
+        ],
+        "focusedTests": 4.762
+      }
+    },
+    "feedback": "Different exposure and response times support retaining separate opponents. Raw and assisted times agree here, but diverged on development. Repeated directions are not extra independent seeds. No candidate has been tested.",
+    "decision": "Hand off a frozen local acceptance screen, not a runtime recommendation. No validation tuning, no change to final reservation.",
+    "nextChange": "Use this same scorer against a frozen candidate. Keep unmatched opportunities visible. A release decision still needs larger unseen matches and blinded human review.",
+    "recorded": "2026-12-22 05:35:16 UTC"
+  }
+]

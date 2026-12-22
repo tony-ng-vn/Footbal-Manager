@@ -1,0 +1,2477 @@
+[
+  {
+    "round": "baseline",
+    "hypothesis": "Does a blanket request or one-tick delay preserve support versus passive EarlyBrace?",
+    "change": "Only the time of permission for the frozen Steer command varies.",
+    "command": "paired.py {quiet,dev} OUTPUT always delay strict and devscore.py",
+    "inputs": "9851600-607, each paired with its reversal. Quiet 9851610-614 and first reflection separately.",
+    "measured": {
+      "never": {
+        "both": [],
+        "refused": 15,
+        "unavailable": 1,
+        "deferred": 0,
+        "primary": {
+          "commands": 0,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 10,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 4,
+          "full_mm": 28.50398,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            4
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "contrary": {
+          "commands": 0,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 10,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 4,
+          "full_mm": 28.50398,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            3
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "quiet_both": []
+      },
+      "always": {
+        "both": [
+          [
+            9851600,
+            1,
+            -7.326
+          ],
+          [
+            9851600,
+            1,
+            7.326
+          ],
+          [
+            9851602,
+            1,
+            16.371
+          ]
+        ],
+        "refused": 0,
+        "unavailable": 1,
+        "deferred": 0,
+        "primary": {
+          "commands": 15,
+          "powered": 6,
+          "directed": 5,
+          "supported": 4,
+          "stable": 6,
+          "stable_settled": 0,
+          "falls": 6,
+          "late_drag": 8,
+          "full_mm": 72.44766,
+          "added_saved_vs_never": [
+            2,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            4
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "paired_mm": 20.639358
+        },
+        "contrary": {
+          "commands": 15,
+          "powered": 6,
+          "directed": 4,
+          "supported": 3,
+          "stable": 5,
+          "stable_settled": 0,
+          "falls": 5,
+          "late_drag": 9,
+          "full_mm": 85.54258,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            5
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "paired_mm": 28.249944
+        },
+        "quiet_both": [
+          [
+            9851610,
+            1,
+            0.0
+          ],
+          [
+            9851610,
+            -1,
+            0.0
+          ]
+        ]
+      },
+      "delay": {
+        "both": [],
+        "refused": 0,
+        "unavailable": 1,
+        "deferred": 15,
+        "primary": {
+          "commands": 15,
+          "powered": 7,
+          "directed": 3,
+          "supported": 1,
+          "stable": 6,
+          "stable_settled": 0,
+          "falls": 5,
+          "late_drag": 8,
+          "full_mm": 76.41286,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            4
+          ],
+          "supported_gained_lost_vs_always": [
+            1,
+            4
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "paired_mm": 16.168931
+        },
+        "contrary": {
+          "commands": 15,
+          "powered": 7,
+          "directed": 4,
+          "supported": 1,
+          "stable": 5,
+          "stable_settled": 0,
+          "falls": 5,
+          "late_drag": 9,
+          "full_mm": 84.8914,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            5
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            2
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "paired_mm": 16.942711
+        },
+        "quiet_both": [
+          [
+            9851610,
+            1,
+            0.0
+          ],
+          [
+            9851610,
+            -1,
+            0.0
+          ]
+        ]
+      }
+    },
+    "feedback": "Immediate play can support both directions but adds falls. A blanket delay loses all three two-way results. Both make a real swinging miss on the angled quiet delivery. A wide pass never triggers a command.",
+    "decision": "Use all three references. Neither unconditional strike is safe.",
+    "next": "Apply the frozen single-sole test on these same starts.",
+    "rule_sha": "c19d993eb2a5c4082f4b20a5847c94743cb8cf36ee8a5364e4ecc753fe6d3b4c",
+    "code_sha": "00e0d31657d449e655bf7561feb7f1502e96289b1e9486f5e60078f1fe52c327",
+    "direct_replays": {},
+    "utc": "2026-12-22T11:36:59.425736+00:00",
+    "cpu_through_previous_job_s": 35.01217
+  },
+  {
+    "round": "1",
+    "hypothesis": "Is a full stop on the opposite sole necessary to permit the second action?",
+    "change": "Require recent mean and last opposite load, recent chest tilt and extrapolated COM inside the single support sole.",
+    "command": "devscore.py",
+    "inputs": "9851600-607, each paired with its reversal. Quiet 9851610-614 and first reflection separately.",
+    "measured": {
+      "strict": {
+        "both": [],
+        "refused": 13,
+        "unavailable": 1,
+        "deferred": 0,
+        "primary": {
+          "commands": 2,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 10,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 4,
+          "full_mm": 29.09685,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            4
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "contrary": {
+          "commands": 2,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 10,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 4,
+          "full_mm": 28.56721,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            3
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "quiet_both": []
+      }
+    },
+    "feedback": "The test made only two requests among 16 pushed cases, neither powered. It lost all seven supported actions and both reflected quiet demonstrations. The initial quiet margin is about -60 mm, despite normal load on both feet.",
+    "decision": "Reject. The absence of additional falls is entirely explained by avoiding failed requests.",
+    "next": "Allow finite single support before the fixed motion returns the other foot. Keep the same load and tilt checks.",
+    "rule_sha": "c19d993eb2a5c4082f4b20a5847c94743cb8cf36ee8a5364e4ecc753fe6d3b4c",
+    "code_sha": "00e0d31657d449e655bf7561feb7f1502e96289b1e9486f5e60078f1fe52c327",
+    "direct_replays": {},
+    "utc": "2026-12-22T11:36:59.426953+00:00",
+    "cpu_through_previous_job_s": 35.01217
+  },
+  {
+    "round": "2",
+    "hypothesis": "Does the original return motion need single support forever?",
+    "change": "Use the 340 ms return of the fixed request as the end of nominal single support. Keep the same load and tilt guards. Test the shortened segment plus the support footprint.",
+    "command": "devscore.py finite",
+    "inputs": "9851600-607, each paired with its reversal. Quiet 9851610-614 and first reflection separately.",
+    "measured": {
+      "finite": {
+        "both": [
+          [
+            9851600,
+            1,
+            7.326
+          ],
+          [
+            9851602,
+            1,
+            16.371
+          ]
+        ],
+        "refused": 10,
+        "unavailable": 1,
+        "deferred": 0,
+        "primary": {
+          "commands": 5,
+          "powered": 2,
+          "directed": 2,
+          "supported": 2,
+          "stable": 9,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 5,
+          "full_mm": 32.7532,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            2
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "contrary": {
+          "commands": 5,
+          "powered": 2,
+          "directed": 2,
+          "supported": 2,
+          "stable": 9,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 5,
+          "full_mm": 32.8546,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            1
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "quiet_both": [
+          [
+            9851610,
+            1,
+            0.0
+          ],
+          [
+            9851610,
+            -1,
+            0.0
+          ]
+        ]
+      }
+    },
+    "feedback": "Quiet bilateral play returned. Four of seven supported actions remained and three added falls were avoided. The fifth authorized case list also includes an upright slide under both targets. All successes are exact copies of immediate requests.",
+    "decision": "Retain as a real comparison. It lost three chances and gained none relative to always.",
+    "next": "Permit exactly one more 20 Hz release decision after a refusal, keeping all support checks fixed.",
+    "rule_sha": "2bea07652f658b4e01b7d0442d22ee83af084e3713dafd758ad207912df70ae7",
+    "code_sha": "00e0d31657d449e655bf7561feb7f1502e96289b1e9486f5e60078f1fe52c327",
+    "direct_replays": {
+      "decline": 0,
+      "go": 1,
+      "no cue": 13
+    },
+    "utc": "2026-12-22T11:38:17.246840+00:00",
+    "cpu_through_previous_job_s": 37.16932
+  },
+  {
+    "round": "3",
+    "hypothesis": "Can a single deferment salvage a supported action?",
+    "change": "When the initial finite-support decision declines, retry once after 50 ms if still eligible. Keep all physical and support checks unchanged.",
+    "command": "devscore.py retry",
+    "inputs": "9851600-607, each paired with its reversal. Quiet 9851610-614 and first reflection separately.",
+    "measured": {
+      "retry": {
+        "both": [
+          [
+            9851600,
+            1,
+            7.326
+          ],
+          [
+            9851602,
+            1,
+            16.371
+          ]
+        ],
+        "refused": 10,
+        "unavailable": 1,
+        "deferred": 0,
+        "primary": {
+          "commands": 5,
+          "powered": 2,
+          "directed": 2,
+          "supported": 2,
+          "stable": 9,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 5,
+          "full_mm": 32.7532,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            2
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "contrary": {
+          "commands": 5,
+          "powered": 2,
+          "directed": 2,
+          "supported": 2,
+          "stable": 9,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 5,
+          "full_mm": 32.8546,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            1
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "quiet_both": [
+          [
+            9851610,
+            1,
+            0.0
+          ],
+          [
+            9851610,
+            -1,
+            0.0
+          ]
+        ]
+      }
+    },
+    "feedback": "All ten initially refused starts were still refused. The unconditional delay independently produced one primary support on the reversal of 9851602, but it still had only about 0.06 body weight on its opposite sole at decision time. A separate immediate success had about 0.22 body weight, despite sufficient load by impact.",
+    "decision": "No new action. The first rejection can persist through the window even under a possible contact.",
+    "next": "Isolate the difference between having firm ground contact at decision time and carrying full striking load at impact. Try the existing 20 N contact floor for authorization only.",
+    "rule_sha": "b0941e8feb3690c5881764f90e9df461f2d29cfe3d3cf785b74d69f85aa899ad",
+    "code_sha": "00e0d31657d449e655bf7561feb7f1502e96289b1e9486f5e60078f1fe52c327",
+    "direct_replays": {
+      "decline": 0,
+      "go": 1,
+      "no cue": 13
+    },
+    "utc": "2026-12-22T11:38:34.249437+00:00",
+    "cpu_through_previous_job_s": 39.00144
+  },
+  {
+    "round": "4",
+    "hypothesis": "Is preloading to 35 percent of body weight necessary before a 170 ms swing reaches the ball?",
+    "change": "At permission only, require the previous 20 N floor for current and recent mean opposite load. Preserve the 35 percent impact criterion, tilt and remaining checks.",
+    "command": "devscore.py contact",
+    "inputs": "9851600-607, each paired with its reversal. Quiet 9851610-614 and first reflection separately.",
+    "measured": {
+      "contact": {
+        "both": [
+          [
+            9851600,
+            1,
+            7.326
+          ],
+          [
+            9851602,
+            1,
+            16.371
+          ]
+        ],
+        "refused": 8,
+        "unavailable": 1,
+        "deferred": 0,
+        "primary": {
+          "commands": 7,
+          "powered": 4,
+          "directed": 3,
+          "supported": 3,
+          "stable": 9,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 5,
+          "full_mm": 46.9333,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            1
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "contrary": {
+          "commands": 7,
+          "powered": 3,
+          "directed": 2,
+          "supported": 2,
+          "stable": 8,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 6,
+          "full_mm": 48.50774,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            2
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            1
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "quiet_both": [
+          [
+            9851610,
+            1,
+            0.0
+          ],
+          [
+            9851610,
+            -1,
+            0.0
+          ]
+        ]
+      }
+    },
+    "feedback": "Seven pushed requests retained five supported strikes and both prior two-way starts. No added falls. One further contrary low-slip recovery was lost. The rule still declined both directions on a 7.326 N s push that could have succeeded. All retained hits were also immediate hits. The straight quiet kicking foot was actually airborne for 250 ms in each direction against the 340 ms motion schedule.",
+    "decision": "Keep as the current leading rule for comparison.",
+    "next": "Use the independently observed 250 ms quiet flight duration once, instead of the full actuator schedule, as the support horizon. Test added falls as well as recoveries.",
+    "rule_sha": "11d909bfa5ab4f794080186a0a8acc28e4349efdc02dcf9850ed815429cb14ec",
+    "code_sha": "00e0d31657d449e655bf7561feb7f1502e96289b1e9486f5e60078f1fe52c327",
+    "direct_replays": {
+      "decline": 0,
+      "go": 1,
+      "no cue": 13
+    },
+    "utc": "2026-12-22T11:40:10.263332+00:00",
+    "cpu_through_previous_job_s": 40.88323
+  },
+  {
+    "round": "5",
+    "hypothesis": "Can the actual quiet single-support time replace the full motion duration for all starts?",
+    "change": "Use the measured 250 ms airborne duration in the geometry test. Keep all ground and impact checks fixed.",
+    "command": "devscore.py flight",
+    "inputs": "9851600-607, each paired with its reversal. Quiet 9851610-614 and first reflection separately.",
+    "measured": {
+      "flight": {
+        "both": [
+          [
+            9851600,
+            1,
+            -7.326
+          ],
+          [
+            9851600,
+            1,
+            7.326
+          ],
+          [
+            9851602,
+            1,
+            16.371
+          ]
+        ],
+        "refused": 5,
+        "unavailable": 1,
+        "deferred": 0,
+        "primary": {
+          "commands": 10,
+          "powered": 6,
+          "directed": 5,
+          "supported": 4,
+          "stable": 7,
+          "stable_settled": 0,
+          "falls": 6,
+          "late_drag": 7,
+          "full_mm": 64.24561,
+          "added_saved_vs_never": [
+            2,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            3
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 6.803906
+        },
+        "contrary": {
+          "commands": 10,
+          "powered": 5,
+          "directed": 4,
+          "supported": 3,
+          "stable": 6,
+          "stable_settled": 0,
+          "falls": 5,
+          "late_drag": 8,
+          "full_mm": 74.34629,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            4
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 14.444427
+        },
+        "quiet_both": [
+          [
+            9851610,
+            1,
+            0.0
+          ],
+          [
+            9851610,
+            -1,
+            0.0
+          ]
+        ]
+      }
+    },
+    "feedback": "All seven immediate supported actions and all three two-way cases were retained. This put back two primary and one contrary added falls. It used no actual delayed action. The short quiet flight is too optimistic when the body is still unloading the opposite foot.",
+    "decision": "Reject the blanket 250 ms estimate.",
+    "next": "One last authorization test. Use the shorter horizon only on a second decision with rising opposite load. Keep 340 ms for the first decision and weak or falling load, then freeze by the registered ranking.",
+    "rule_sha": "221a7418a8ee4a383274f3598c9eb7ca1472a61843f7e928cdaa8502cf94d162",
+    "code_sha": "00e0d31657d449e655bf7561feb7f1502e96289b1e9486f5e60078f1fe52c327",
+    "direct_replays": {
+      "go": 0,
+      "decline": 9,
+      "no cue": 13
+    },
+    "utc": "2026-12-22T11:41:43.820469+00:00",
+    "cpu_through_previous_job_s": 42.75045
+  },
+  {
+    "round": "6",
+    "hypothesis": "Can a one-tick wait add an actual strike while avoiding the falls of the blanket short estimate?",
+    "change": "Permit the quiet duration only on the second tick if current opposite load exceeds the recent mean. Keep the same load floor and full schedule at first decision.",
+    "command": "devscore.py transfer",
+    "inputs": "9851600-607, each paired with its reversal. Quiet 9851610-614 and first reflection separately.",
+    "measured": {
+      "transfer": {
+        "both": [
+          [
+            9851600,
+            1,
+            7.326
+          ],
+          [
+            9851602,
+            1,
+            16.371
+          ]
+        ],
+        "refused": 7,
+        "unavailable": 1,
+        "deferred": 1,
+        "primary": {
+          "commands": 8,
+          "powered": 5,
+          "directed": 4,
+          "supported": 4,
+          "stable": 9,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 5,
+          "full_mm": 46.9333,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "supported_gained_lost_vs_always": [
+            1,
+            1
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "contrary": {
+          "commands": 8,
+          "powered": 4,
+          "directed": 2,
+          "supported": 2,
+          "stable": 8,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 6,
+          "full_mm": 48.50774,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            2
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            1
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.06323
+        },
+        "quiet_both": [
+          [
+            9851610,
+            1,
+            0.0
+          ],
+          [
+            9851610,
+            -1,
+            0.0
+          ]
+        ]
+      }
+    },
+    "feedback": "One real deferred primary action appeared on the opposite 16.371 N s shove. The two directions retained six supported actions, gaining one and losing two versus always. There were no extra falls. Relative to passive, one primary and two contrary stable low-slip recoveries were still lost. Four development falls remained per lane.",
+    "decision": "Freeze all six alternatives and the leading rule by the predeclared ranking. Development is insufficient to claim success.",
+    "next": "Run the untouched eight-start validation with withheld grip, then the separate diagnostic panel and reversal checks.",
+    "rule_sha": "b28be42b82f9f3970b88b4a0d1c2eaf05a6ff72dcf706677c6365aa8465ebb2f",
+    "code_sha": "00e0d31657d449e655bf7561feb7f1502e96289b1e9486f5e60078f1fe52c327",
+    "direct_replays": {
+      "decline": 0,
+      "go": 1,
+      "wait": 5,
+      "no cue": 13
+    },
+    "utc": "2026-12-22T11:42:36.637236+00:00",
+    "cpu_through_previous_job_s": 44.92332
+  },
+  {
+    "round": "validation",
+    "hypothesis": "Will the frozen transfer decision retain both targets without adding falls?",
+    "change": "Only the predeclared validation inputs change. No rule changes.",
+    "command": "paired.py validation OUTPUT always delay strict contact transfer, then combine.py validation",
+    "inputs": "validation in initial.json, both lanes on each case. Reversals and mirrors are paired diagnostics.",
+    "measured": {
+      "never": {
+        "both": [],
+        "refused": 7,
+        "unavailable": 1,
+        "deferred": 0,
+        "primary": {
+          "commands": 0,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 6,
+          "stable_settled": 0,
+          "falls": 0,
+          "late_drag": 0,
+          "full_mm": 15.84573,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "contrary": {
+          "commands": 0,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 6,
+          "stable_settled": 0,
+          "falls": 0,
+          "late_drag": 0,
+          "full_mm": 15.84573,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        }
+      },
+      "always": {
+        "both": [],
+        "refused": 0,
+        "unavailable": 1,
+        "deferred": 0,
+        "primary": {
+          "commands": 7,
+          "powered": 2,
+          "directed": 0,
+          "supported": 0,
+          "stable": 3,
+          "stable_settled": 0,
+          "falls": 2,
+          "late_drag": 3,
+          "full_mm": 84.61328,
+          "added_saved_vs_never": [
+            2,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            3
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 15.42344
+        },
+        "contrary": {
+          "commands": 7,
+          "powered": 1,
+          "directed": 0,
+          "supported": 0,
+          "stable": 4,
+          "stable_settled": 0,
+          "falls": 1,
+          "late_drag": 2,
+          "full_mm": 63.06579,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            2
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 13.279
+        }
+      },
+      "delay": {
+        "both": [],
+        "refused": 0,
+        "unavailable": 1,
+        "deferred": 7,
+        "primary": {
+          "commands": 7,
+          "powered": 2,
+          "directed": 1,
+          "supported": 1,
+          "stable": 2,
+          "stable_settled": 0,
+          "falls": 1,
+          "late_drag": 4,
+          "full_mm": 93.04832,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            4
+          ],
+          "supported_gained_lost_vs_always": [
+            1,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 34.307426
+        },
+        "contrary": {
+          "commands": 7,
+          "powered": 2,
+          "directed": 0,
+          "supported": 0,
+          "stable": 2,
+          "stable_settled": 0,
+          "falls": 1,
+          "late_drag": 4,
+          "full_mm": 99.20432,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            4
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 44.446753
+        }
+      },
+      "strict": {
+        "both": [],
+        "refused": 7,
+        "unavailable": 1,
+        "deferred": 0,
+        "primary": {
+          "commands": 0,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 6,
+          "stable_settled": 0,
+          "falls": 0,
+          "late_drag": 0,
+          "full_mm": 15.84573,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "contrary": {
+          "commands": 0,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 6,
+          "stable_settled": 0,
+          "falls": 0,
+          "late_drag": 0,
+          "full_mm": 15.84573,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        }
+      },
+      "contact": {
+        "both": [],
+        "refused": 2,
+        "unavailable": 1,
+        "deferred": 1,
+        "primary": {
+          "commands": 5,
+          "powered": 1,
+          "directed": 0,
+          "supported": 0,
+          "stable": 4,
+          "stable_settled": 0,
+          "falls": 1,
+          "late_drag": 2,
+          "full_mm": 60.94081,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            2
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 13.699885
+        },
+        "contrary": {
+          "commands": 5,
+          "powered": 1,
+          "directed": 0,
+          "supported": 0,
+          "stable": 4,
+          "stable_settled": 0,
+          "falls": 1,
+          "late_drag": 2,
+          "full_mm": 63.06579,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            2
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 11.820367
+        }
+      },
+      "transfer": {
+        "both": [],
+        "refused": 2,
+        "unavailable": 1,
+        "deferred": 1,
+        "primary": {
+          "commands": 5,
+          "powered": 1,
+          "directed": 0,
+          "supported": 0,
+          "stable": 4,
+          "stable_settled": 0,
+          "falls": 1,
+          "late_drag": 2,
+          "full_mm": 60.94081,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            2
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 13.699885
+        },
+        "contrary": {
+          "commands": 5,
+          "powered": 1,
+          "directed": 0,
+          "supported": 0,
+          "stable": 4,
+          "stable_settled": 0,
+          "falls": 1,
+          "late_drag": 2,
+          "full_mm": 63.06579,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            2
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 11.820367
+        }
+      }
+    },
+    "feedback": "No supported request from five authorized starts on new grip. The single supported delayed primary at 9851701 was missed. One added fall per direction and two lost stable plants in each direction. The abstaining initial rule had zero actions.",
+    "decision": "Reject. The new grip falsifies the development gain.",
+    "next": "Run the registered 32 starts for diagnosis with identical code, then four reversals and four mirrors.",
+    "utc": "2026-12-22T11:44:07.570641+00:00",
+    "cpu_through_previous_job_s": 60.59146
+  },
+  {
+    "round": "final",
+    "hypothesis": "Will the frozen transfer decision retain both targets without adding falls?",
+    "change": "Only the predeclared final inputs change. No rule changes.",
+    "command": "paired.py final OUTPUT always delay strict contact transfer, then combine.py final",
+    "inputs": "final in initial.json, both lanes on each case. Reversals and mirrors are paired diagnostics.",
+    "measured": {
+      "never": {
+        "both": [],
+        "refused": 27,
+        "unavailable": 5,
+        "deferred": 0,
+        "primary": {
+          "commands": 0,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 24,
+          "stable_settled": 0,
+          "falls": 3,
+          "late_drag": 3,
+          "full_mm": 20.11684,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            3
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "contrary": {
+          "commands": 0,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 24,
+          "stable_settled": 0,
+          "falls": 3,
+          "late_drag": 3,
+          "full_mm": 20.11684,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            4
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        }
+      },
+      "always": {
+        "both": [
+          [
+            9851802,
+            1,
+            15.274
+          ],
+          [
+            9851816,
+            1,
+            -7.131
+          ],
+          [
+            9851818,
+            1,
+            16.226
+          ]
+        ],
+        "refused": 0,
+        "unavailable": 5,
+        "deferred": 0,
+        "primary": {
+          "commands": 27,
+          "powered": 9,
+          "directed": 4,
+          "supported": 3,
+          "stable": 9,
+          "stable_settled": 0,
+          "falls": 12,
+          "late_drag": 18,
+          "full_mm": 74.89254,
+          "added_saved_vs_never": [
+            9,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            15
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 32.082784
+        },
+        "contrary": {
+          "commands": 27,
+          "powered": 11,
+          "directed": 9,
+          "supported": 4,
+          "stable": 10,
+          "stable_settled": 0,
+          "falls": 13,
+          "late_drag": 16,
+          "full_mm": 71.50402,
+          "added_saved_vs_never": [
+            10,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            14
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 30.972951
+        }
+      },
+      "delay": {
+        "both": [
+          [
+            9851802,
+            1,
+            15.274
+          ],
+          [
+            9851808,
+            1,
+            8.692
+          ]
+        ],
+        "refused": 0,
+        "unavailable": 5,
+        "deferred": 27,
+        "primary": {
+          "commands": 27,
+          "powered": 11,
+          "directed": 7,
+          "supported": 4,
+          "stable": 12,
+          "stable_settled": 0,
+          "falls": 11,
+          "late_drag": 15,
+          "full_mm": 63.05096,
+          "added_saved_vs_never": [
+            8,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            12
+          ],
+          "supported_gained_lost_vs_always": [
+            2,
+            1
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 28.536868
+        },
+        "contrary": {
+          "commands": 27,
+          "powered": 10,
+          "directed": 5,
+          "supported": 3,
+          "stable": 12,
+          "stable_settled": 0,
+          "falls": 12,
+          "late_drag": 15,
+          "full_mm": 62.34051,
+          "added_saved_vs_never": [
+            9,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            12
+          ],
+          "supported_gained_lost_vs_always": [
+            1,
+            2
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 29.020497
+        }
+      },
+      "strict": {
+        "both": [],
+        "refused": 21,
+        "unavailable": 5,
+        "deferred": 0,
+        "primary": {
+          "commands": 6,
+          "powered": 2,
+          "directed": 0,
+          "supported": 0,
+          "stable": 20,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 7,
+          "full_mm": 20.65674,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            4
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            3
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "contrary": {
+          "commands": 6,
+          "powered": 3,
+          "directed": 2,
+          "supported": 1,
+          "stable": 20,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 6,
+          "full_mm": 20.91971,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            4
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            3
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        }
+      },
+      "contact": {
+        "both": [
+          [
+            9851802,
+            1,
+            15.274
+          ],
+          [
+            9851816,
+            1,
+            -7.131
+          ],
+          [
+            9851818,
+            1,
+            16.226
+          ]
+        ],
+        "refused": 7,
+        "unavailable": 5,
+        "deferred": 2,
+        "primary": {
+          "commands": 20,
+          "powered": 9,
+          "directed": 3,
+          "supported": 3,
+          "stable": 13,
+          "stable_settled": 0,
+          "falls": 8,
+          "late_drag": 14,
+          "full_mm": 56.76658,
+          "added_saved_vs_never": [
+            5,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            11
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 7.785642
+        },
+        "contrary": {
+          "commands": 20,
+          "powered": 9,
+          "directed": 6,
+          "supported": 4,
+          "stable": 14,
+          "stable_settled": 0,
+          "falls": 8,
+          "late_drag": 12,
+          "full_mm": 59.77928,
+          "added_saved_vs_never": [
+            5,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            10
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 9.766952
+        }
+      },
+      "transfer": {
+        "both": [
+          [
+            9851802,
+            1,
+            15.274
+          ],
+          [
+            9851816,
+            1,
+            -7.131
+          ],
+          [
+            9851818,
+            1,
+            16.226
+          ]
+        ],
+        "refused": 7,
+        "unavailable": 5,
+        "deferred": 2,
+        "primary": {
+          "commands": 20,
+          "powered": 9,
+          "directed": 3,
+          "supported": 3,
+          "stable": 13,
+          "stable_settled": 0,
+          "falls": 8,
+          "late_drag": 14,
+          "full_mm": 56.76658,
+          "added_saved_vs_never": [
+            5,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            11
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 7.785642
+        },
+        "contrary": {
+          "commands": 20,
+          "powered": 9,
+          "directed": 6,
+          "supported": 4,
+          "stable": 14,
+          "stable_settled": 0,
+          "falls": 8,
+          "late_drag": 12,
+          "full_mm": 59.77928,
+          "added_saved_vs_never": [
+            5,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            10
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 9.766952
+        }
+      }
+    },
+    "feedback": "Both commands attempted 20 times. Three two-way starts and the one extra contrary success matched always exactly. Four primary and five contrary falls avoided by refusals only. Both still added five falls over never. Neither of the two later requests created a supported action.",
+    "decision": "Reject for use. Only fewer failures, no new supported returns on fresh starts.",
+    "next": "Run the four preassigned reversed shoves and four mirrored starts, measure individual landings, replay, angle sensitivity and timing.",
+    "utc": "2026-12-22T11:47:10.089351+00:00",
+    "cpu_through_previous_job_s": 107.8315
+  },
+  {
+    "round": "mirror",
+    "hypothesis": "What changes under this predeclared matched transformation?",
+    "change": "mirror only on four preassigned final openings.",
+    "command": "paired.py mirror OUTPUT always delay strict contact transfer and matched.py",
+    "inputs": "mirror group of initial.json",
+    "measured": {
+      "check": {
+        "group": "mirror",
+        "arm_lane_pairs": 48,
+        "mismatches": [],
+        "max_mirror_mm": 0.0
+      },
+      "transfer": {
+        "both": [],
+        "refused": 0,
+        "unavailable": 1,
+        "deferred": 0,
+        "primary": {
+          "commands": 3,
+          "powered": 1,
+          "directed": 0,
+          "supported": 0,
+          "stable": 2,
+          "stable_settled": 0,
+          "falls": 0,
+          "late_drag": 1,
+          "full_mm": 36.01337,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 2.644813
+        },
+        "contrary": {
+          "commands": 3,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 3,
+          "stable_settled": 0,
+          "falls": 0,
+          "late_drag": 0,
+          "full_mm": 34.65313,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 2.949195
+        }
+      }
+    },
+    "feedback": "Mirrored arm and lane assignments were compared with their registered original openings. See mirror-check.json for all mismatches.",
+    "decision": "Retain these controls outside the independent denominator.",
+    "next": "Examine the missing settled-control opportunity on a separately registered diagnostic panel.",
+    "utc": "2026-12-22T11:51:31.584920+00:00",
+    "cpu_through_previous_job_s": 119.53265
+  },
+  {
+    "round": "reverse",
+    "hypothesis": "What changes under this predeclared matched transformation?",
+    "change": "reverse only on four preassigned final openings.",
+    "command": "paired.py reverse OUTPUT always delay strict contact transfer and matched.py",
+    "inputs": "reverse group of initial.json",
+    "measured": {
+      "check": {
+        "group": "reverse",
+        "arm_lane_pairs": 48,
+        "mismatches": [],
+        "max_mirror_mm": null
+      },
+      "transfer": {
+        "both": [],
+        "refused": 1,
+        "unavailable": 1,
+        "deferred": 1,
+        "primary": {
+          "commands": 2,
+          "powered": 1,
+          "directed": 1,
+          "supported": 0,
+          "stable": 2,
+          "stable_settled": 0,
+          "falls": 1,
+          "late_drag": 1,
+          "full_mm": 82.25155,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 8.263201
+        },
+        "contrary": {
+          "commands": 2,
+          "powered": 1,
+          "directed": 1,
+          "supported": 0,
+          "stable": 2,
+          "stable_settled": 0,
+          "falls": 1,
+          "late_drag": 1,
+          "full_mm": 88.02219,
+          "added_saved_vs_never": [
+            1,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 8.393018
+        }
+      }
+    },
+    "feedback": "The immediate two-way ordinary example lost both under reversal. A separate 21.331 N s reversal switched the permission check to a delayed strike and added a fall in both lanes. The earlier contact rule declined that one.",
+    "decision": "Retain these controls outside the independent denominator.",
+    "next": "Examine the missing settled-control opportunity on a separately registered diagnostic panel.",
+    "utc": "2026-12-22T11:51:31.587141+00:00",
+    "cpu_through_previous_job_s": 119.53265
+  },
+  {
+    "round": "settling",
+    "hypothesis": "Can a later request let an outward pass settle before a useful second touch?",
+    "change": "Separate 202 ms pressure-free decision arm and its conditional version on the same physical model. Diagnose the sign of incoming angle within four fresh matched pairs.",
+    "command": "settling.py OUTPUT --start I --stop J, settling.py settle.json --join PARTS, settle-count.py",
+    "inputs": "9851900-9851903, two incoming angles per independent draw. See extra-freeze.json.",
+    "measured": {
+      "never": {
+        "both": [],
+        "refused": 8,
+        "unavailable": 0,
+        "deferred": 0,
+        "primary": {
+          "commands": 0,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 6,
+          "stable_settled": 2,
+          "falls": 2,
+          "late_drag": 2,
+          "full_mm": 29.71974,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "contrary": {
+          "commands": 0,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 6,
+          "stable_settled": 2,
+          "falls": 2,
+          "late_drag": 2,
+          "full_mm": 29.71974,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "after_verified_settle": [
+          0,
+          0
+        ]
+      },
+      "always": {
+        "both": [],
+        "refused": 0,
+        "unavailable": 0,
+        "deferred": 0,
+        "primary": {
+          "commands": 8,
+          "powered": 2,
+          "directed": 0,
+          "supported": 0,
+          "stable": 4,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 4,
+          "full_mm": 58.743,
+          "added_saved_vs_never": [
+            2,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            2
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            3
+          ],
+          "paired_mm": 12.174065
+        },
+        "contrary": {
+          "commands": 8,
+          "powered": 3,
+          "directed": 0,
+          "supported": 0,
+          "stable": 4,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 4,
+          "full_mm": 64.08215,
+          "added_saved_vs_never": [
+            2,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            2
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            3
+          ],
+          "paired_mm": 18.415467
+        },
+        "after_verified_settle": [
+          0,
+          0
+        ]
+      },
+      "delay": {
+        "both": [],
+        "refused": 0,
+        "unavailable": 0,
+        "deferred": 8,
+        "primary": {
+          "commands": 8,
+          "powered": 1,
+          "directed": 0,
+          "supported": 0,
+          "stable": 4,
+          "stable_settled": 1,
+          "falls": 4,
+          "late_drag": 4,
+          "full_mm": 59.371,
+          "added_saved_vs_never": [
+            2,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            2
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            2
+          ],
+          "paired_mm": 12.859542
+        },
+        "contrary": {
+          "commands": 8,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 4,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 4,
+          "full_mm": 55.2569,
+          "added_saved_vs_never": [
+            2,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            2
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            3
+          ],
+          "paired_mm": 8.771286
+        },
+        "after_verified_settle": [
+          0,
+          0
+        ]
+      },
+      "strict": {
+        "both": [],
+        "refused": 4,
+        "unavailable": 0,
+        "deferred": 0,
+        "primary": {
+          "commands": 4,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 6,
+          "stable_settled": 1,
+          "falls": 2,
+          "late_drag": 2,
+          "full_mm": 32.88842,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "paired_mm": 0.999264
+        },
+        "contrary": {
+          "commands": 4,
+          "powered": 1,
+          "directed": 0,
+          "supported": 0,
+          "stable": 6,
+          "stable_settled": 1,
+          "falls": 2,
+          "late_drag": 2,
+          "full_mm": 32.1903,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "paired_mm": 0.097865
+        },
+        "after_verified_settle": [
+          0,
+          0
+        ]
+      },
+      "contact": {
+        "both": [],
+        "refused": 4,
+        "unavailable": 0,
+        "deferred": 0,
+        "primary": {
+          "commands": 4,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 6,
+          "stable_settled": 1,
+          "falls": 2,
+          "late_drag": 2,
+          "full_mm": 32.88842,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "paired_mm": 0.999264
+        },
+        "contrary": {
+          "commands": 4,
+          "powered": 1,
+          "directed": 0,
+          "supported": 0,
+          "stable": 6,
+          "stable_settled": 1,
+          "falls": 2,
+          "late_drag": 2,
+          "full_mm": 32.1903,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "paired_mm": 0.097865
+        },
+        "after_verified_settle": [
+          0,
+          0
+        ]
+      },
+      "transfer": {
+        "both": [],
+        "refused": 4,
+        "unavailable": 0,
+        "deferred": 0,
+        "primary": {
+          "commands": 4,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 6,
+          "stable_settled": 1,
+          "falls": 2,
+          "late_drag": 2,
+          "full_mm": 32.88842,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "paired_mm": 0.999264
+        },
+        "contrary": {
+          "commands": 4,
+          "powered": 1,
+          "directed": 0,
+          "supported": 0,
+          "stable": 6,
+          "stable_settled": 1,
+          "falls": 2,
+          "late_drag": 2,
+          "full_mm": 32.1903,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "paired_mm": 0.097865
+        },
+        "after_verified_settle": [
+          0,
+          0
+        ]
+      },
+      "late": {
+        "both": [],
+        "refused": 0,
+        "unavailable": 2,
+        "deferred": 0,
+        "primary": {
+          "commands": 6,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 2,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 6,
+          "full_mm": 83.94584,
+          "added_saved_vs_never": [
+            2,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            4
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 41.905593
+        },
+        "contrary": {
+          "commands": 6,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 2,
+          "stable_settled": 0,
+          "falls": 4,
+          "late_drag": 6,
+          "full_mm": 79.48528,
+          "added_saved_vs_never": [
+            2,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            4
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            1
+          ],
+          "paired_mm": 46.379539
+        },
+        "after_verified_settle": [
+          0,
+          0
+        ]
+      },
+      "late_support": {
+        "both": [],
+        "refused": 4,
+        "unavailable": 2,
+        "deferred": 0,
+        "primary": {
+          "commands": 2,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 4,
+          "stable_settled": 1,
+          "falls": 2,
+          "late_drag": 4,
+          "full_mm": 39.82955,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            2
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "contrary": {
+          "commands": 2,
+          "powered": 0,
+          "directed": 0,
+          "supported": 0,
+          "stable": 4,
+          "stable_settled": 1,
+          "falls": 2,
+          "late_drag": 4,
+          "full_mm": 39.82955,
+          "added_saved_vs_never": [
+            0,
+            0
+          ],
+          "stable_gained_lost_vs_never": [
+            0,
+            2
+          ],
+          "supported_gained_lost_vs_always": [
+            0,
+            0
+          ],
+          "settled_gained_lost_vs_never": [
+            0,
+            0
+          ],
+          "paired_mm": 0.0
+        },
+        "after_verified_settle": [
+          0,
+          0
+        ]
+      }
+    },
+    "feedback": "Passive settled on three outward and zero inward passes, two with stable footing. Transfer preserved two windows, one stable, declining both safe and unsafe cases identically across the angle pair. The late unconditional arm saw six opportunities and added two falls per lane. Late support allowed only two, preserving three settled windows but losing two stable plants. No request in any arm followed a completed settle and no powered return passed all gates.",
+    "decision": "Reject both late arms. Silence from the boot is not evidence the rolling ball has slowed within reach.",
+    "next": "Audit exact timing, unusual landings, force and travel, measure cost separately, verify replay and full patch.",
+    "utc": "2026-12-22T11:54:02.897189+00:00",
+    "cpu_through_previous_job_s": 142.6446
+  },
+  {
+    "round": "verification",
+    "hypothesis": "Do the results survive a clean patch, light controller execution, mirrored inputs and strict travel and angle checks?",
+    "change": "No controller change. Compare independent motion traces, audit replays and rerun tests against an extracted baseline.",
+    "command": "cost.py, evidence.py, check_patch.py, unittest discover, diagnostic.py --join, audit.py and finish.py",
+    "inputs": "Frozen controls including 8 validation and 32 final starts, 4 mirror and 4 rematched shoulder tests, development controls and separate settling probes.",
+    "measured": {
+      "source_of_gains": {
+        "primary": {
+          "right_foot": 2,
+          "stable_from_refusal": 4,
+          "fall_avoided_by_refusal": 4,
+          "left_foot": 1
+        },
+        "contrary": {
+          "right_foot": 2,
+          "stable_from_refusal": 4,
+          "fall_avoided_by_refusal": 5,
+          "left_foot": 2
+        }
+      },
+      "mirrors": {
+        "group": "mirror",
+        "arm_lane_pairs": 48,
+        "mismatches": [],
+        "max_mirror_mm": 0.0
+      },
+      "archive": {
+        "plant": {
+          "traces": 13,
+          "consecutive_intervals": 505,
+          "episodes": 32,
+          "max_error_Ns": 1.2691729590621283e-06,
+          "sha": "c4c3d44134c86b059bfc2708b676e8e62ef1ec42dfe859c48c96aa13a9e4a0c4",
+          "bytes": 1231952
+        },
+        "receive": {
+          "traces": 6,
+          "consecutive_intervals": 103,
+          "episodes": 8,
+          "max_error_Ns": 1.2275992831387935e-06,
+          "sha": "cb0fa975b354f2489c88412ac537b05ff669a485acdcc4385c261c80896d7a14",
+          "bytes": 542576
+        },
+        "misses": {
+          "traces": 5,
+          "consecutive_intervals": 79,
+          "episodes": 7,
+          "max_error_Ns": 1.1342398335450323e-06,
+          "sha": "d0335bb209c25529b9a79d985f55c67808edf326db87ce1a62092dfa2b4e152b",
+          "bytes": 348862
+        }
+      },
+      "clean_tests": 39,
+      "clean_replay_arms": 5,
+      "exact_live_digests": 6,
+      "angle_widths": [
+        6,
+        9,
+        12,
+        15,
+        18
+      ],
+      "two_way": [
+        0,
+        2,
+        3,
+        3,
+        3
+      ],
+      "patch_sha": "235c407d600f6621cfb4d440ff1e4ce864bdb81e1c624fad594b668e796b11da"
+    },
+    "feedback": "The first full quiet/settle archive wrapper expired without a completion meter. Two smaller exports passed. A clean copy matched the full final records and five saved replay arms. The initial hold rule offers no genuine two-way opportunity. Accelerating on rising load was uniquely damaging in a reversal.",
+    "decision": "Reject authorization alone for gameplay. No new final hits versus immediate, five added falls per target versus never.",
+    "next": "Compare a private ball-motion estimate and remaining landing time on new starts. Separate any change to the action deadline.",
+    "utc": "2026-12-22T12:03:35.558302+00:00",
+    "cpu_through_previous_job_s": 171.99447
+  }
+]

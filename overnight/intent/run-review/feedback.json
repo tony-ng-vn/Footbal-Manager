@@ -1,0 +1,208 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "A quiet reversal can follow offer expiry, a changed physical opportunity or a different job. An expired offer alone does not establish an error.",
+    "singleChange": "Replayed stock against frozen scoring with passive taps on the private view and support calculations.",
+    "command": "node prepare.mjs stock <frozen-directory>, then from scratch/stock run node ../frozen/bench.ts development. Run node diagnose.mjs from the repository root as documented in README.md.",
+    "inputs": "Six historical first minutes, with all 36 quiet returns, four runner-assisted entries and the unsettled 83167 home-2 comparison.",
+    "outcome": {
+      "validation": "The stock development output matched the saved JSON and all six observed trajectories matched the uninstrumented digests.",
+      "quiet": "36/203, median by opening 17.1971%, two-leg quiet turns 22/55.",
+      "continuity": "15/36 were support throughout. Of those 12 lost an offer, 10 changed or dropped one at a scheduled refresh. Four were cover throughout.",
+      "cases": "2201 home-2 t334 lost the offer when ball age reached 0.50 s. Home-5 t911 lost it when teammate reach exceeded 3 m, before the t914 renewal. Home-4 t974 lost it on renewal with the ball advancing. 2204 away-8 t847 was still 2.88 m from a safe-looking offer, t858 lost the replacement on stale sight and turned 174.407 degrees. In 2202 home-5 t619 the old route risk rose to 0.73 and the new lane was safer. In 83167 home-2 the offer moved a tick BEFORE expiry.",
+      "cover": "6/16 raw, 4/16 assisted. In 2201 home-6, away-7 controlled at 23.983333 s, ball age was 0.30 s at tick 480. Press at fresh tick 482, within 5 m at 485 with 0.555 m assistance."
+    },
+    "feedback": "All 36 events cannot be explained by offer expiry. Home-5 at 2201 was also scanning by tick 934. The clearer open receiving place in 2204 is useful for a test, and protecting the old lane on 2202 could actively harm the player.",
+    "decision": "Use 2204 away-8 as an opportunity test and keep 2202 home-5 as the competing-lane example. Do not protect a timer.",
+    "nextChange": "At an existing renewal compare the reachable stopping point as the previous option in opening(), keeping its cost and all live eligibility checks. Recheck the open case, the blocked route and the loss.",
+    "savedUTC": "2026-12-22T06:24:03.511153+00:00"
+  },
+  {
+    "round": 1,
+    "hypothesis": "Offering the nearest feasible stopping point during renewal could let an already available runner brake.",
+    "singleChange": "Use the planted stopping point in place of the last offer in the existing opening cost comparison on renewal.",
+    "command": "node prepare.mjs r1, node focus.mjs r1 dev, node probe.mjs r1, node measure.mjs r1 dev",
+    "source": "r1.diff against fa0d8af, r1-dev-summary.json and the corresponding runner-only cases.",
+    "inputs": "Six historical 60 s openings, six same-prefix motion passages and one pre-loss branch. Opposite sides, same 20 Hz requests and 120 Hz motor.",
+    "outcome": {
+      "returns": "17/140 vs 36/203. Median 10.441% vs 17.197%, two-leg 2/21 vs 22/55.",
+      "speed": "25,880 vs 28,938 fast support samples, 902 vs 1037 starts, projection 4.125 vs 4.242 m.",
+      "support": "317 arrivals and 102 cancellations vs 366 and 122. 94 shared starts, 0 lost and 0 gained. 93 receive touches vs 74.",
+      "cover": "Raw 3/13 vs 6/16, assisted 3/13 vs 4/16. No identical losses globally. In the common-prefix home-6 replay the confirmed loss stayed at 23.983333 s but initial gap grew from 5.63 to 6.05 m. Entry 512 vs 485, +1.35 s.",
+      "open": "Away-8 still returned 1.38 m at 177.7 degrees and had zero settled samples. The adverse-lane probe passed. The quiet pass and renewal cases left the incoming speed band."
+    },
+    "feedback": "The whole-team turn count looks better partly because eligible approaches fell 31%. Replacing the offer too early changed the runner's position and subsequent sightings on the genuine loss. A timely response to a much later sighting hid a physical failure.",
+    "decision": "Reject. This is a counterexample to relying on action labels and apparent rate reductions.",
+    "nextChange": "Only compare a stopping place inside the existing offer's receiving area. Retain the old comparison elsewhere, including approaches that are still far from it.",
+    "savedUTC": "2026-12-22T06:30:20.151362+00:00"
+  },
+  {
+    "round": 2,
+    "hypothesis": "Only compete with a stop already near the current offer to protect fast approaches and real cover.",
+    "singleChange": "Restrict revision 1's alternative to the existing role tolerance around the last offer. Keep the old offer for other comparisons.",
+    "command": "node prepare.mjs r2, node focus.mjs r2 dev, node probe.mjs r2, node measure.mjs r2 dev",
+    "source": "r2.diff against fa0d8af, r2-dev-summary.json and the corresponding runner-only cases.",
+    "inputs": "Six historical 60 s openings, six same-prefix motion passages and one pre-loss branch. Opposite sides, same 20 Hz requests and 120 Hz motor.",
+    "outcome": {
+      "returns": "21/198 vs 36/203, median 9.130% vs 17.197%, narrowly misses 8.599%. Quiet turns 13/45 vs 22/55.",
+      "speed": "30,910 vs 28,938 fast samples, 1106 vs 1037 starts, projection 4.111 vs 4.242 m.",
+      "support": "383 arrivals, 161 cancellations and 98 receive touches vs 366, 122 and 74. 168 paired starts, zero gains or losses.",
+      "cover": "5/23 raw and assisted. Stock 6/16 and 4/16. Median assisted 1.575 vs 0.542 s. One exact paired loss, no lost successes. Same-actor home-6 press 482, entry 485 restored.",
+      "open": "The 2204 request at 863 returned toward a new destination on fresh sight after a lapse. Open-lane test failed at 174.4 degrees and 1.19 m. Home-5 at 2202 still left the dangerous lane."
+    },
+    "feedback": "The live player moved less than 1 mm differently in the open example. A reappearance has no previous offer to compare. The requested point remains controlled by an offset following the role centre. The real loss was rescued, but aggregate assisted entry worsened and 198 opportunities do not establish a causal gain.",
+    "decision": "Reject. Test a different spatial mechanism from stock.",
+    "nextChange": "Let the motor brake only if the predicted stop is already within the normal role tolerance of a currently open offer, with a safe receiving route at the actual stop. Test the danger and stale controls.",
+    "savedUTC": "2026-12-22T06:32:37.376826+00:00"
+  },
+  {
+    "round": 3,
+    "hypothesis": "At a viable live offer, braking toward a place inside the usual role tolerance may be more effective than changing the candidate ranking.",
+    "singleChange": "From stock, ask the existing motor to stop if the planted stopping point is within the current offer's area, onside, clear, and favoured in the ordinary ground-pass race.",
+    "command": "node prepare.mjs r3, node focus.mjs r3 dev, node probe.mjs r3, node measure.mjs r3 dev",
+    "source": "r3.diff against fa0d8af, r3-dev-summary.json and the corresponding runner-only cases.",
+    "inputs": "Six historical 60 s openings, six same-prefix motion passages and one pre-loss branch. Opposite sides, same 20 Hz requests and 120 Hz motor.",
+    "outcome": {
+      "returns": "15/190 vs 36/203, median 4.792% vs 17.197%, quiet turns 11/44 vs 22/55. The development quiet screen passed.",
+      "speed": "28,590 fast samples and 1003 starts vs 28,938 and 1037. Projection 4.122 vs 4.242 m.",
+      "support": "331 arrivals vs 366, 114 vs 122 cancellations, 79 vs 74 receive touches. On 129 paired starts zero gains or losses. Counts after the common prefix are different opportunities.",
+      "cover": "6/20 entered, 4/20 assisted vs 6/16 and 4/16. No identical free-play losses. Common-prefix home-6 retained both request at 482 and physical entry at 485.",
+      "open": "One settled sample, approach 3.11 m, then 1.06 m back through 175.3 degrees. The pass and renewal cases lost the incoming speed band. At 2202 t617 the stop released as the route became risky."
+    },
+    "feedback": "This improved the free-playing panel without demonstrating that the highlighted same-start reversal disappeared. The player could already receive a shorter pass along a similar line when a new offer was 3 m away. Extra opportunities with no more successful entries lowered both response rates.",
+    "decision": "Reject as a controller, retain as a spatial comparator.",
+    "nextChange": "Change the geometry alone from an endpoint disc to the reachable latter half of the passing lane, keeping the original stop and route checks. Check for a loss of useful forward travel.",
+    "savedUTC": "2026-12-22T06:33:57.668229+00:00"
+  },
+  {
+    "round": 4,
+    "hypothesis": "The offer can still work when the receiver shows short, using the same ground-pass race.",
+    "singleChange": "Extend only the stopping area from the endpoint to the latter half of the ball-to-offer segment with the same radius and route safeguards.",
+    "command": "node prepare.mjs r4, node focus.mjs r4 dev, node probe.mjs r4, node measure.mjs r4 dev",
+    "source": "r4.diff against fa0d8af, r4-dev-summary.json and the corresponding runner-only cases.",
+    "inputs": "Six historical 60 s openings, six same-prefix motion passages and one pre-loss branch. Opposite sides, same 20 Hz requests and 120 Hz motor.",
+    "outcome": {
+      "returns": "25/254 vs 36/203, median 9.353% vs 17.197%. Two-leg quiet 15/50 vs 22/55.",
+      "speed": "27,410 fast samples vs 28,938, 993 vs 1037 starts. Projection 4.145 vs 4.242 m.",
+      "support": "344 arrivals, 110 cancellations, 82 receive touches vs 366, 122, 74. 119 paired starts, no lost or gained arrivals.",
+      "cover": "1/6 assisted and raw, 1.908 s. Stock 4/16 assisted, 6/16 raw. No shared free-play events. The same pre-loss intervention retained press 482 and entry 485.",
+      "open": "Probe passed. Return reduced from 1.19 m to 0.51 m at 162.7 degrees after a 3.11 m approach. Only one low-speed sample met every location, age and risk condition. The 2202 risky example slipped from 3.79 to 2.73 m on approach."
+    },
+    "feedback": "The shorter passing lane was enough to hold the real 2204 runner. It also asked home-5 to brake at tick 605 while 3.89 m from the intended spot, well before the new threat. The benchmark lost 10 of 16 at-risk opportunities in different passages and missed the halving target.",
+    "decision": "Reject. A visually encouraging isolated case and same loss cannot make up for disappearing opportunities.",
+    "nextChange": "Keep advancing when there is useful space ahead of the planted stop plus the motor's approach distance. Retain the same private viability and eligibility checks.",
+    "savedUTC": "2026-12-22T06:36:02.531042+00:00"
+  },
+  {
+    "round": 5,
+    "hypothesis": "Requiring the player to make use of remaining forward room may restore running opportunities lost by revision 4.",
+    "singleChange": "Before settling inside the lane, keep going if the projected distance toward the offer exceeds the existing approach distance beyond the planted stop.",
+    "command": "node prepare.mjs r5, node focus.mjs r5 dev, node probe.mjs r5, node measure.mjs r5 dev",
+    "source": "r5.diff against fa0d8af, r5-dev-summary.json and the corresponding runner-only cases.",
+    "inputs": "Six historical 60 s openings, six same-prefix motion passages and one pre-loss branch. Opposite sides, same 20 Hz requests and 120 Hz motor.",
+    "outcome": {
+      "returns": "20/228 vs 36/203, median 10.263% vs 17.197%. Quiet two-leg 19/63 vs 22/55.",
+      "speed": "29,458 fast samples vs 28,938 and 1030 vs 1037 starts, projection 4.196 vs 4.242 m.",
+      "support": "368 arrivals vs 366, 124 vs 122 cancellations, 77 vs 74 receive touches. Of 165 aligned starts one arrival gained and none lost.",
+      "cover": "7/18 raw and 5/18 assisted vs 6/16 and 4/16. Medians 2.008 and 1.575 s vs 0.913 and 0.542 s. One shared entry, no paired successes lost. Same pre-loss branch pressed 482, entered 485.",
+      "open": "The 2202 approach stayed intact but the open 2204 behavior was exactly stock. The change moved only the renewal branch among the seven probes."
+    },
+    "feedback": "Rates obscure the long delay among different successful events. A binary test on forward room passed up the open example entirely. Repeating the threshold search would optimize to one passage.",
+    "decision": "Reject. Use a final rival approach using stock's continuous slowing instead of an abrupt halt.",
+    "nextChange": "From revision 4, retain the wider existing role tolerance for a viable lane and let the untouched motor ease toward its near edge. Finish development and evaluate all eligible alternatives on selection.",
+    "savedUTC": "2026-12-22T06:36:55.987525+00:00"
+  },
+  {
+    "round": 6,
+    "hypothesis": "The ordinary near-edge slowdown may preserve fast arrivals better than stopping immediately on entering the lane.",
+    "singleChange": "Replace only revision 4's full braking request with the ordinary role tolerance on a viable short lane. Leave the original offer and physical execution intact.",
+    "command": "node prepare.mjs r6, node focus.mjs r6 dev, node probe.mjs r6, node measure.mjs r6 dev",
+    "source": "r6.diff against fa0d8af, r6-dev-summary.json and the corresponding runner-only cases.",
+    "inputs": "Six historical 60 s openings, six same-prefix motion passages and one pre-loss branch. Opposite sides, same 20 Hz requests and 120 Hz motor.",
+    "outcome": {
+      "returns": "30/226 vs 36/203, median 16.442% vs 17.197%. Quiet two-leg 9/54 vs 22/55.",
+      "speed": "29,209 vs 28,938 fast samples, 1028 vs 1037 starts, projection 4.206 vs 4.242 m.",
+      "support": "355 arrivals vs 366, 115 vs 122 cancellations, 93 vs 74 receive touches. Of 119 identically aligned starts zero arrivals gained or lost.",
+      "cover": "5/12 raw, 4/12 assisted. Medians 2.475 and 1.438 s vs 0.913 and 0.542 s. No exact free-play pair. Home-6 still pressed at 482 and entered at 485.",
+      "open": "Approach 3.133 m, return 1.00217684 m at 173.43 degrees. One qualifying settled sample. No rounding down to a pass. The risky 2202 approach returned to 3.34 m."
+    },
+    "feedback": "The two-leg turn count dropped without halving quiet returns. A difference of millimetres at the threshold is not meaningful evidence of success. Response opportunities fell to 75%.",
+    "decision": "Reject. All six variants miss at least one development requirement.",
+    "nextChange": "Freeze the six variants. Rank the diagnostic challenger only using the predeclared pooled criterion on development plus selection, with at least 80% of stock quiet starts and support starts in each. Never promote a development failure.",
+    "savedUTC": "2026-12-22T06:38:15.585708+00:00"
+  },
+  {
+    "round": 7,
+    "hypothesis": "A lower quiet return rate with enough starts on different fixtures could justify an adversarial transfer check even though a development failure still rules out integration.",
+    "singleChange": "Switch the registered panel to the alternating-direction selection games. No decision, score or threshold changed.",
+    "command": "node select.mjs lock, then node measure.mjs NAME selection for stock and r1 through r6 in separate serial jobs, then node select.mjs choose",
+    "inputs": "9853400-9853405, 60 s each, home direction alternates +1 and -1. All variants locked before these measurements.",
+    "outcome": {
+      "stock": "28/204 quiet returns. Six assisted of 18. 1058 support starts, 353 arrivals, 140 cancellations.",
+      "returns": "r1 18/180, r2 22/212, r3 33/209, r4 15/181, r5 23/243, r6 26/208. No selection candidate passed all checks.",
+      "support": "Per variant r1 through r6, paired arrivals gained 1,1,0,0,1,1 with none lost on 99,126,118,118,136,118 aligned starts. Many free trajectories had already diverged. No same-key turnover opportunities survived across controller changes.",
+      "pooled": "Eligible r5 43/471 at 9.130%, r4 40/435 at 9.195%, stock 64/407 at 15.725%. r1 lost too many development windows.",
+      "r5": "Selection 2/13 assisted vs 6/18. 972 starts, 349 arrivals, 105 cancellations, 26833 fast samples vs 29872. Median return rate 9.464% vs 17.787%.",
+      "sha256": "7f467e45254edb7d752ba81b5270e9a67fc300656dd85ba6c50aa52182e6d2ee"
+    },
+    "feedback": "The spatial disc that looked strongest on development increased the pooled selection return rate. The qualifying leader barely beat the corridor rule and lost visible gains in rates of cover. Its exact paired evidence is sparse.",
+    "decision": "Lock r5 for diagnostic challenge only. Every original failure remains in force.",
+    "nextChange": "Run same-prefix selection interventions and challenge the fixed r5 on compact and advanced opponents at both ends. Compare lost support arrivals and real entry, then repeat the frozen result.",
+    "savedUTC": "2026-12-22T06:40:19.320710+00:00"
+  },
+  {
+    "round": 8,
+    "hypothesis": "Even a rejected timing-free spatial rule might explain a transferable reduction in unnecessary movement. The challenger must preserve opportunities and actual cover.",
+    "singleChange": "Change the fixture geometry and the away plan only. Replay the same fixed r5 digest from challenge-lock.json. No controller or scoring revisions.",
+    "command": "node focus.mjs NAME selection, then node measure.mjs NAME GROUP and node focus.mjs NAME GROUP for stock and r5 with GROUP compact and advanced. Run serially from the repository root as documented.",
+    "inputs": "Selection runner-only branches, then 9853500-9853503 with both ends and each opposing plan. Four independent held-out starts and 16 paired first minutes per controller.",
+    "outcome": {
+      "compact": "31/301 to 30/303 quiet returns. Median 11.232% to 7.790%. Quiet two-leg turns 17/93 to 27/78. Raw 7/16 to 6/24. Assisted 7/16 to 5/24. Successful assisted median 0.358 to 0.583 s. Of 144 aligned support starts 28 arrivals were kept, two lost and none rescued.",
+      "advanced": "33/284 to 30/281 quiet returns. Median 12.527% to 10.677%. Quiet two-leg turns 13/65 to 21/68. Raw 7/12 to 9/19. Assisted 6/12 to 7/19. Assisted median 0.558 to 0.592 s. 154 aligned starts, 24 arrivals kept, none lost or gained.",
+      "exposure": "Fast support ticks 33341 to 36987 compact, 40931 to 40810 advanced. Support starts 1166 to 1315 compact, 1447 to 1455 advanced. Raw support arrivals 419 to 485 and 460 to 498 though these are different plays.",
+      "controls": "The 13 first at-risk held-out runner interventions kept six assisted entries and no gains or losses. Only one changed the target. Free play had two exactly keyed losses on compact and none on advanced, with no shared assisted entries. The stationary track provided zero assistance.",
+      "selection": "All six preselected arrivals retained. One of six previous cancellations became continuing without an arrival. Two of six assisted entries remained. No lost or gained assisted entries in the six focused branches."
+    },
+    "feedback": "The development rate improvement did not transfer. Even though the pooled count of arrivals rose, two previously successful aligned runs disappeared. These were away-8 at tick 76 on the same compact seed 9853501 mirrored. Direct event-level cover comparisons are sparse and cannot establish the cause of the aggregate regression.",
+    "decision": "Reject the frozen challenger under both opponents. Provide a research patch only.",
+    "nextChange": "Make no decision changes. Inspect the lost successes, test a runner that disregards all updates, verify repeatability and patch application, and document the next experiment.",
+    "savedUTC": "2026-12-22T06:43:01.573128+00:00"
+  },
+  {
+    "round": 9,
+    "hypothesis": "A lost arrival might be caused by the runner alone. Entering the cover radius could also happen while blindly continuing a support request.",
+    "singleChange": "No new candidate. Isolate the recorded missed runner, then use a deliberately blind runner on the identical real turnover and compare two equally close pressure sightings on development.",
+    "command": "node audit.mjs and node observation.mjs, as independent serial commands",
+    "inputs": "Both compact 9853501 away-8 runs beginning at tick 76, the 2201 home-6 loss with identical sights and history through the fresh observation at 482, and the recorded 2204 away-8 sight stream ending at 845 for revision 4.",
+    "outcome": {
+      "lost": "Both mirrored stock runs entered within 1 m of the initial request at tick 88 and got to 0.7534 m. Full r5 and changing only away-8 asked to settle at ticks 81-90, got no closer than 1.2162 m in the first second, cancelled and did not reach 1 m within two seconds.",
+      "blind": "Normal press 482 and assisted entry 485 at 0.266667 s. Ignoring every request from 482 still gave assisted entry at 487 at 0.366667 s. Both gained over 0.55 m toward the moving ball, while the blind runner never requested defence.",
+      "vision": "An equally distant test marker behind the player left both belief and request identical. Placed visibly at the expected stop, it changed the request from zero displacement to 2.3315 m with identical ball sight and the same support action.",
+      "gains": "Zero additional matched arrivals. The recorded two lost arrivals represent one start in two directions."
+    },
+    "feedback": "The frozen entry metric is useful for physical movement but can reward ignoring evidence. Keeping the previous decision label hides the lag. The lost arrival was caused by the runner intervention alone. It does not prove a pass would have occurred there.",
+    "decision": "Preserve the rejection and the blind-control finding. The direct perception probe is a one-observation diagnostic, not a match result.",
+    "nextChange": "Verify the portable research patch against a clean index, rerun frozen scores from that patch, run focused tests and document the combined decision and motion check.",
+    "savedUTC": "2026-12-22T06:52:01.742663+00:00"
+  },
+  {
+    "round": 10,
+    "hypothesis": "The rejection and the false pass on the cover metric can be reproduced from the portable study alone with the fixed inputs.",
+    "singleChange": "Restore the study from the clean baseline index and run the frozen challenge and diagnostics again without changing any decision.",
+    "command": "Follow README.md with the restored study in a separate empty output directory. Use node --test --test-concurrency=1 --test-reporter=tap on study.test.mjs and the restored stock and r5 shape tests. See application.json and verification.json for the checks.",
+    "inputs": "Baseline fa0d8af, 24 study files, stock and r5 on 9853500 through 9853503 in both directions against two opponents, the original challenge lock and stock development cover witness, and r4 for the observation probe.",
+    "outcome": {
+      "identicalChallengeFiles": 12,
+      "identicalDiagnostics": 2,
+      "restoredChecks": "51/51",
+      "otherShapeChecks": "119/120",
+      "failure": "r1 failed the passing angle test for a screened midfielder.",
+      "strictTypeChecks": "Both batches passed across all seven policies.",
+      "oldWork": "The prior round 5 patch, round 10 diff and support test are unchanged."
+    },
+    "feedback": "The repeated files agree byte for byte. This checks reproducibility on the same data. The runner replaying support still entered only 0.10 s later, so entry time alone misses the wrong request.",
+    "decision": "Keep stock. Reject all six experimental revisions. Deliver the study only and preserve the adverse cases.",
+    "nextChange": "On new matched starts, require a timely defensive request after the first clear cue as well as useful closing, and test continued support under an open lane and a visible blocker.",
+    "savedUTC": "2026-12-22T07:18:40.112790+00:00"
+  }
+]

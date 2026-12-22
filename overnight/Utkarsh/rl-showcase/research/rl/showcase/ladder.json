@@ -1,0 +1,678 @@
+{
+  "experiment": "showcase",
+  "title": "Every learned 3v3 team on one ladder",
+  "env": "3v3",
+  "xLabel": "League generation",
+  "anchor": {
+    "id": "hand-written",
+    "elo": 1000
+  },
+  "mode": "roundrobin",
+  "seconds": 60,
+  "seeds": {
+    "first": 1070000000,
+    "last": 1070000031,
+    "count": 32
+  },
+  "games": 4224,
+  "simulatedMinutes": 4224,
+  "entries": [
+    {
+      "id": "hand-written",
+      "label": "Hand-written",
+      "kind": "baseline",
+      "step": 0,
+      "elo": 1000,
+      "lo": 1000,
+      "hi": 1000,
+      "games": 704,
+      "wins": 67,
+      "draws": 209,
+      "losses": 428,
+      "gf": 180,
+      "ga": 755,
+      "spec": "../experiments/08-selfplay-league/specs/baseline.json"
+    },
+    {
+      "id": "league-g004",
+      "label": "League generation 4",
+      "kind": "checkpoint",
+      "step": 4,
+      "elo": 1253.7,
+      "lo": 1214.8,
+      "hi": 1292,
+      "games": 704,
+      "wins": 269,
+      "draws": 205,
+      "losses": 230,
+      "gf": 822,
+      "ga": 793,
+      "spec": "../experiments/08-selfplay-league/specs/main-g004.json"
+    },
+    {
+      "id": "league-g012",
+      "label": "League generation 12",
+      "kind": "checkpoint",
+      "step": 12,
+      "elo": 1417.3,
+      "lo": 1394.9,
+      "hi": 1440.7,
+      "games": 704,
+      "wins": 406,
+      "draws": 182,
+      "losses": 116,
+      "gf": 1071,
+      "ga": 526,
+      "spec": "../experiments/08-selfplay-league/specs/main-g012.json"
+    },
+    {
+      "id": "league-g028",
+      "label": "League generation 28",
+      "kind": "checkpoint",
+      "step": 28,
+      "elo": 1450.5,
+      "lo": 1417.8,
+      "hi": 1484,
+      "games": 704,
+      "wins": 420,
+      "draws": 201,
+      "losses": 83,
+      "gf": 1099,
+      "ga": 510,
+      "spec": "../experiments/08-selfplay-league/specs/main-g028.json"
+    },
+    {
+      "id": "league-g040",
+      "label": "League generation 40",
+      "kind": "checkpoint",
+      "step": 40,
+      "elo": 1502.1,
+      "lo": 1470.3,
+      "hi": 1537.7,
+      "games": 704,
+      "wins": 475,
+      "draws": 160,
+      "losses": 69,
+      "gf": 995,
+      "ga": 336,
+      "spec": "../experiments/08-selfplay-league/specs/main-g040.json"
+    },
+    {
+      "id": "league-champion",
+      "label": "League champion",
+      "kind": "final",
+      "step": 56,
+      "elo": 1545.2,
+      "lo": 1508.3,
+      "hi": 1584.4,
+      "games": 704,
+      "wins": 504,
+      "draws": 155,
+      "losses": 45,
+      "gf": 951,
+      "ga": 258,
+      "spec": "../experiments/08-selfplay-league/specs/final.json"
+    },
+    {
+      "id": "shoot-from-anywhere",
+      "label": "Hand-written, shoots from anywhere",
+      "kind": "opponent",
+      "step": 0,
+      "elo": 1411.1,
+      "lo": 1378,
+      "hi": 1447.3,
+      "games": 704,
+      "wins": 395,
+      "draws": 195,
+      "losses": 114,
+      "gf": 1077,
+      "ga": 583,
+      "spec": "specs/shoot-from-anywhere.json"
+    },
+    {
+      "id": "release-timing",
+      "label": "Learned release timing",
+      "kind": "opponent",
+      "step": 0,
+      "elo": 963.8,
+      "lo": 940.8,
+      "hi": 986.8,
+      "games": 704,
+      "wins": 51,
+      "draws": 197,
+      "losses": 456,
+      "gf": 164,
+      "ga": 821,
+      "spec": "../experiments/03-release-timing-ppo/specs/final.json"
+    },
+    {
+      "id": "press-or-cover",
+      "label": "Learned press or cover",
+      "kind": "opponent",
+      "step": 0,
+      "elo": 993.2,
+      "lo": 967.8,
+      "hi": 1019.1,
+      "games": 704,
+      "wins": 73,
+      "draws": 193,
+      "losses": 438,
+      "gf": 182,
+      "ga": 778,
+      "spec": "../experiments/04-press-or-cover/specs/final.json"
+    },
+    {
+      "id": "off-ball",
+      "label": "Learned off-ball positions",
+      "kind": "opponent",
+      "step": 0,
+      "elo": 1076.8,
+      "lo": 1035.4,
+      "hi": 1114.8,
+      "games": 704,
+      "wins": 129,
+      "draws": 204,
+      "losses": 371,
+      "gf": 266,
+      "ga": 668,
+      "spec": "../experiments/05-offball-mappo/specs/final.json"
+    },
+    {
+      "id": "gaze",
+      "label": "Learned gaze",
+      "kind": "opponent",
+      "step": 0,
+      "elo": 1044.4,
+      "lo": 1014.2,
+      "hi": 1079.4,
+      "games": 704,
+      "wins": 98,
+      "draws": 217,
+      "losses": 389,
+      "gf": 205,
+      "ga": 711,
+      "spec": "../experiments/06-learned-gaze/specs/final.json"
+    },
+    {
+      "id": "pass-choice",
+      "label": "Learned pass choice",
+      "kind": "opponent",
+      "step": 0,
+      "elo": 1136.8,
+      "lo": 1096.9,
+      "hi": 1175.3,
+      "games": 704,
+      "wins": 175,
+      "draws": 206,
+      "losses": 323,
+      "gf": 394,
+      "ga": 667,
+      "spec": "../experiments/02-pass-choice-value/specs/final.json"
+    }
+  ],
+  "pairs": [
+    {
+      "a": "hand-written",
+      "b": "league-g004",
+      "wins": 1,
+      "draws": 16,
+      "losses": 47
+    },
+    {
+      "a": "hand-written",
+      "b": "league-g012",
+      "wins": 0,
+      "draws": 12,
+      "losses": 52
+    },
+    {
+      "a": "hand-written",
+      "b": "league-g028",
+      "wins": 1,
+      "draws": 9,
+      "losses": 54
+    },
+    {
+      "a": "hand-written",
+      "b": "league-g040",
+      "wins": 1,
+      "draws": 5,
+      "losses": 58
+    },
+    {
+      "a": "hand-written",
+      "b": "league-champion",
+      "wins": 0,
+      "draws": 8,
+      "losses": 56
+    },
+    {
+      "a": "hand-written",
+      "b": "shoot-from-anywhere",
+      "wins": 0,
+      "draws": 13,
+      "losses": 51
+    },
+    {
+      "a": "hand-written",
+      "b": "release-timing",
+      "wins": 19,
+      "draws": 34,
+      "losses": 11
+    },
+    {
+      "a": "hand-written",
+      "b": "press-or-cover",
+      "wins": 17,
+      "draws": 29,
+      "losses": 18
+    },
+    {
+      "a": "hand-written",
+      "b": "off-ball",
+      "wins": 8,
+      "draws": 29,
+      "losses": 27
+    },
+    {
+      "a": "hand-written",
+      "b": "gaze",
+      "wins": 12,
+      "draws": 33,
+      "losses": 19
+    },
+    {
+      "a": "hand-written",
+      "b": "pass-choice",
+      "wins": 8,
+      "draws": 21,
+      "losses": 35
+    },
+    {
+      "a": "league-g004",
+      "b": "league-g012",
+      "wins": 6,
+      "draws": 19,
+      "losses": 39
+    },
+    {
+      "a": "league-g004",
+      "b": "league-g028",
+      "wins": 4,
+      "draws": 20,
+      "losses": 40
+    },
+    {
+      "a": "league-g004",
+      "b": "league-g040",
+      "wins": 4,
+      "draws": 18,
+      "losses": 42
+    },
+    {
+      "a": "league-g004",
+      "b": "league-champion",
+      "wins": 2,
+      "draws": 17,
+      "losses": 45
+    },
+    {
+      "a": "league-g004",
+      "b": "shoot-from-anywhere",
+      "wins": 3,
+      "draws": 19,
+      "losses": 42
+    },
+    {
+      "a": "league-g004",
+      "b": "release-timing",
+      "wins": 46,
+      "draws": 18,
+      "losses": 0
+    },
+    {
+      "a": "league-g004",
+      "b": "press-or-cover",
+      "wins": 48,
+      "draws": 15,
+      "losses": 1
+    },
+    {
+      "a": "league-g004",
+      "b": "off-ball",
+      "wins": 42,
+      "draws": 16,
+      "losses": 6
+    },
+    {
+      "a": "league-g004",
+      "b": "gaze",
+      "wins": 34,
+      "draws": 23,
+      "losses": 7
+    },
+    {
+      "a": "league-g004",
+      "b": "pass-choice",
+      "wins": 33,
+      "draws": 24,
+      "losses": 7
+    },
+    {
+      "a": "league-g012",
+      "b": "league-g028",
+      "wins": 17,
+      "draws": 29,
+      "losses": 18
+    },
+    {
+      "a": "league-g012",
+      "b": "league-g040",
+      "wins": 8,
+      "draws": 28,
+      "losses": 28
+    },
+    {
+      "a": "league-g012",
+      "b": "league-champion",
+      "wins": 3,
+      "draws": 24,
+      "losses": 37
+    },
+    {
+      "a": "league-g012",
+      "b": "shoot-from-anywhere",
+      "wins": 21,
+      "draws": 21,
+      "losses": 22
+    },
+    {
+      "a": "league-g012",
+      "b": "release-timing",
+      "wins": 55,
+      "draws": 9,
+      "losses": 0
+    },
+    {
+      "a": "league-g012",
+      "b": "press-or-cover",
+      "wins": 56,
+      "draws": 8,
+      "losses": 0
+    },
+    {
+      "a": "league-g012",
+      "b": "off-ball",
+      "wins": 53,
+      "draws": 9,
+      "losses": 2
+    },
+    {
+      "a": "league-g012",
+      "b": "gaze",
+      "wins": 53,
+      "draws": 11,
+      "losses": 0
+    },
+    {
+      "a": "league-g012",
+      "b": "pass-choice",
+      "wins": 49,
+      "draws": 12,
+      "losses": 3
+    },
+    {
+      "a": "league-g028",
+      "b": "league-g040",
+      "wins": 15,
+      "draws": 29,
+      "losses": 20
+    },
+    {
+      "a": "league-g028",
+      "b": "league-champion",
+      "wins": 11,
+      "draws": 25,
+      "losses": 28
+    },
+    {
+      "a": "league-g028",
+      "b": "shoot-from-anywhere",
+      "wins": 13,
+      "draws": 41,
+      "losses": 10
+    },
+    {
+      "a": "league-g028",
+      "b": "release-timing",
+      "wins": 58,
+      "draws": 5,
+      "losses": 1
+    },
+    {
+      "a": "league-g028",
+      "b": "press-or-cover",
+      "wins": 54,
+      "draws": 9,
+      "losses": 1
+    },
+    {
+      "a": "league-g028",
+      "b": "off-ball",
+      "wins": 50,
+      "draws": 14,
+      "losses": 0
+    },
+    {
+      "a": "league-g028",
+      "b": "gaze",
+      "wins": 54,
+      "draws": 10,
+      "losses": 0
+    },
+    {
+      "a": "league-g028",
+      "b": "pass-choice",
+      "wins": 53,
+      "draws": 10,
+      "losses": 1
+    },
+    {
+      "a": "league-g040",
+      "b": "league-champion",
+      "wins": 24,
+      "draws": 12,
+      "losses": 28
+    },
+    {
+      "a": "league-g040",
+      "b": "shoot-from-anywhere",
+      "wins": 32,
+      "draws": 22,
+      "losses": 10
+    },
+    {
+      "a": "league-g040",
+      "b": "release-timing",
+      "wins": 58,
+      "draws": 5,
+      "losses": 1
+    },
+    {
+      "a": "league-g040",
+      "b": "press-or-cover",
+      "wins": 58,
+      "draws": 6,
+      "losses": 0
+    },
+    {
+      "a": "league-g040",
+      "b": "off-ball",
+      "wins": 55,
+      "draws": 7,
+      "losses": 2
+    },
+    {
+      "a": "league-g040",
+      "b": "gaze",
+      "wins": 57,
+      "draws": 7,
+      "losses": 0
+    },
+    {
+      "a": "league-g040",
+      "b": "pass-choice",
+      "wins": 43,
+      "draws": 21,
+      "losses": 0
+    },
+    {
+      "a": "league-champion",
+      "b": "shoot-from-anywhere",
+      "wins": 44,
+      "draws": 15,
+      "losses": 5
+    },
+    {
+      "a": "league-champion",
+      "b": "release-timing",
+      "wins": 56,
+      "draws": 8,
+      "losses": 0
+    },
+    {
+      "a": "league-champion",
+      "b": "press-or-cover",
+      "wins": 53,
+      "draws": 11,
+      "losses": 0
+    },
+    {
+      "a": "league-champion",
+      "b": "off-ball",
+      "wins": 53,
+      "draws": 11,
+      "losses": 0
+    },
+    {
+      "a": "league-champion",
+      "b": "gaze",
+      "wins": 53,
+      "draws": 11,
+      "losses": 0
+    },
+    {
+      "a": "league-champion",
+      "b": "pass-choice",
+      "wins": 51,
+      "draws": 13,
+      "losses": 0
+    },
+    {
+      "a": "shoot-from-anywhere",
+      "b": "release-timing",
+      "wins": 49,
+      "draws": 15,
+      "losses": 0
+    },
+    {
+      "a": "shoot-from-anywhere",
+      "b": "press-or-cover",
+      "wins": 52,
+      "draws": 12,
+      "losses": 0
+    },
+    {
+      "a": "shoot-from-anywhere",
+      "b": "off-ball",
+      "wins": 52,
+      "draws": 11,
+      "losses": 1
+    },
+    {
+      "a": "shoot-from-anywhere",
+      "b": "gaze",
+      "wins": 53,
+      "draws": 11,
+      "losses": 0
+    },
+    {
+      "a": "shoot-from-anywhere",
+      "b": "pass-choice",
+      "wins": 49,
+      "draws": 15,
+      "losses": 0
+    },
+    {
+      "a": "release-timing",
+      "b": "press-or-cover",
+      "wins": 14,
+      "draws": 29,
+      "losses": 21
+    },
+    {
+      "a": "release-timing",
+      "b": "off-ball",
+      "wins": 7,
+      "draws": 22,
+      "losses": 35
+    },
+    {
+      "a": "release-timing",
+      "b": "gaze",
+      "wins": 11,
+      "draws": 29,
+      "losses": 24
+    },
+    {
+      "a": "release-timing",
+      "b": "pass-choice",
+      "wins": 6,
+      "draws": 23,
+      "losses": 35
+    },
+    {
+      "a": "press-or-cover",
+      "b": "off-ball",
+      "wins": 11,
+      "draws": 26,
+      "losses": 27
+    },
+    {
+      "a": "press-or-cover",
+      "b": "gaze",
+      "wins": 13,
+      "draws": 30,
+      "losses": 21
+    },
+    {
+      "a": "press-or-cover",
+      "b": "pass-choice",
+      "wins": 8,
+      "draws": 18,
+      "losses": 38
+    },
+    {
+      "a": "off-ball",
+      "b": "gaze",
+      "wins": 17,
+      "draws": 31,
+      "losses": 16
+    },
+    {
+      "a": "off-ball",
+      "b": "pass-choice",
+      "wins": 12,
+      "draws": 28,
+      "losses": 24
+    },
+    {
+      "a": "gaze",
+      "b": "pass-choice",
+      "wins": 11,
+      "draws": 21,
+      "losses": 32
+    }
+  ],
+  "learnerLabel": "League champion"
+}

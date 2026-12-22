@@ -1,0 +1,40 @@
+diff --git a/research/phase1/receive/study.ts b/research/phase1/receive/study.ts
+index bb19dbd7d9d78c5a563bfc48832234688dd65521..3c1fb8e55a38e9dcdb6714628cab16ff3eb17ef1 100644
+--- a/research/phase1/receive/study.ts
++++ b/research/phase1/receive/study.ts
+@@ -54,7 +54,7 @@ export function outcome(replay: Replay, team: Team, samples?: ReturnType<typeof
+     runnerSpeed: detail?.runnerSpeed, incoming: before, gap: detail?.gap, later: detail?.later,
+     nearest: detail?.nearest, closing, holds, control: detail?.control?.time, passive: compact(detail?.touch),
+     rival: compact(rival), contested, other: compact(other), whistle: end?.kind,
+-    travel: focus && path(replay, focus, 0, 1.2)
++    travel: focus === undefined || focus === '' ? undefined : path(replay, focus, 0, 1.2)
+   }
+ }
+ 
+diff --git a/research/phase1/receive/receive.test.ts b/research/phase1/receive/receive.test.ts
+index 82267a6f05c56938172556112689cb428be76f45..db27d3dd6cd03728a147637ba95779c889a69823 100644
+--- a/research/phase1/receive/receive.test.ts
++++ b/research/phase1/receive/receive.test.ts
+@@ -1,7 +1,8 @@
+ import test from 'node:test'
+ import assert from 'node:assert/strict'
+ import { trial, type Start } from './opening.ts'
+-import { launch, receipt } from './score.ts'
++import { launch, path, receipt } from './score.ts'
++import { outcome } from './study.ts'
+ 
+ const start: Start = { seed: 9862003, angle: -1, team: 0, pressure: 'close' }
+ 
+@@ -13,6 +14,12 @@ test('a closing defender reaches a stationary recovery before another strike', (
+   assert(detail?.receive && detail.runnerSpeed > 2.8)
+   assert(detail.control && rival && detail.control.time < rival.time && rival.time < direct.time + 1)
+   assert(!detail.second)
++
++  // An empty focus has the same meaning as omitting the runner.
++  const unfocused = outcome(replay, start.team, samples)
++  assert.equal(unfocused.travel, undefined)
++  assert.equal(outcome(replay, start.team, samples, runner).travel, path(replay, runner, 0, 1.2))
++  assert.deepEqual(outcome(replay, start.team, samples, ''), unfocused)
+   assert(replay.frames.slice(23, 30).every(f => f.intents[1].action === 'hold'))
+   assert.equal(replay.frames[30].players[1].speed, 0)
+ })

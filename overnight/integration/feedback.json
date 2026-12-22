@@ -1,0 +1,293 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "The stock 11v11 recording and Touchline view may already be sufficient for a player-specific replay.",
+    "change": "None. Measure the existing archive and projection against the actual match stream.",
+    "command": "node $TEAM/baseline.mjs > $TEAM/baseline.json",
+    "inputs": "83167 and 2201, first 400 frames each, standard fixture. Touchline at aspect 1.6 for home-2, 83167 ticks 180 through 220.",
+    "measured": {
+      "matches": 2,
+      "frames": 800,
+      "decisions": 17600,
+      "events": 91,
+      "eventDifferences": 0,
+      "physicalContacts": 68,
+      "lastTraceOlder": 10582,
+      "staleActionIfAssumedCurrent": 342,
+      "maxLagMs": 150,
+      "actionTransitions": 399,
+      "changesMissedAtTheirTick": 174,
+      "supportVisible": 0,
+      "supportTicks": 41,
+      "closingReceptions": 4,
+      "gains": "Existing generator and recording agreed on all events. Both seeds have two eligible pressured passages.",
+      "losses": "Only 7018 of 17600 exact decision slots. Ball-centered camera misses the off-ball run."
+    },
+    "feedback": "On 83167 home-2 slowed to 0.2471 m/s at tick 198 and away-8 had no impulse on tick 221, despite a swing. On 2201 home-10 did record a contact on tick 213. Do not label a whole tick from a rejected substep. The 2201 pass to home-5 arrived at 14.1744 s without close pressure.",
+    "decision": "Keep the full match generator, timeline and skinned player. Do not label a stale request as current.",
+    "next": "Add a focused passage with linked support and reception landmarks, inspect the stored request with its clock and measure coverage, next action and projection.",
+    "at": "2026-12-22T05:17:09+00:00"
+  },
+  {
+    "round": 1,
+    "hypothesis": "A short player-specific passage linked to the actual pass and touch can be inspected using the existing recorded view.",
+    "change": "Add passage selection and recorded inspection on top of the existing Touchline presentation.",
+    "command": "node --test research/phase1/integration/lab.test.ts && node $TEAM/attempt.mjs > $TEAM/round1.json",
+    "inputs": "Identical 400-frame openings, all four closing receptions on 83167 and 2201. Full body projected from foot to 1.9 m at 800 x 500 for the run to the touch request.",
+    "measured": {
+      "passages": 9,
+      "pressured": 4,
+      "linksToSupportPassContactAndNext": 4,
+      "nextCorrect": 4,
+      "eventsMatched": 91,
+      "ticks": 230,
+      "visible": 150,
+      "exactRequest": 105,
+      "otherwiseWrongAction": 2,
+      "worstRunVisible": 12,
+      "worstRunTicks": 58,
+      "resultDelayMs": [
+        48.5,
+        42,
+        49.2,
+        29.9
+      ],
+      "gains": "Four inspectable sequences and four correct next actions. The first focused test changed from module missing to one pass.",
+      "losses": "80 offscreen ticks, 125 decisions only available as earlier traces, and the Touch jump paused up to 49.2 ms late."
+    },
+    "feedback": "The current camera follows the ball away from the runner. On the home-8 clip the player was framed for only 12 of 58 samples before contact.",
+    "decision": "Retain the event-based selection, fail the player visibility criterion.",
+    "next": "Center the existing Touchline track on the selected player's recorded positions, retain a ball view and measure full-body visibility plus the ball at all four contacts.",
+    "at": "2026-12-22T05:19:51+00:00"
+  },
+  {
+    "round": 2,
+    "hypothesis": "The same smoothed Touchline camera can hold the off-ball runner by tracking only their positions, without moving the actual ball.",
+    "change": "Change the camera subject to the selected player, with a switch back to Follow ball. Reuse the existing strip, stage, skinned cast, spin and timeline.",
+    "command": "node $TEAM/framing.mjs > $TEAM/round2.json",
+    "inputs": "Paired camera subjects on the same 230 ticks plus 41 off-ball ticks at 800 x 500. Count feet and 1.9 m in the clip volume. Check the exact event time separately.",
+    "measured": {
+      "supportAndReception": {
+        "fullBodyBefore": 150,
+        "fullBodyAfter": 230,
+        "ticks": 230,
+        "ballBefore": 230,
+        "ballAfter": 90,
+        "contactBallBefore": 4,
+        "contactBallAfter": 4
+      },
+      "offBall": {
+        "fullBodyBefore": 0,
+        "fullBodyAfter": 41,
+        "ticks": 41,
+        "ballBefore": 41,
+        "ballAfter": 0
+      },
+      "gains": "121 additional framed player ticks. No framed player or reception ball was lost.",
+      "losses": "The ball left the player camera for 140 of 230 approach ticks and all 41 isolated ticks. This is geometric visibility only. Initial type check found two optional speed reads, replaced by the velocity magnitude."
+    },
+    "feedback": "The player stays in shot but distant context disappears. Keep Follow ball. Jumping to the result tick still shows a later request and the sparse recording is insufficient for exact 50 ms stepping.",
+    "decision": "Keep the camera change, with an explicit separate ball view. Verify actual rendering as well.",
+    "next": "Use one bounded match recording at every observation with exact fractional contact selection. Compare all decisions, event times, next actions and a no-touch case to the same match.",
+    "at": "2026-12-22T05:20:51+00:00"
+  },
+  {
+    "round": 3,
+    "hypothesis": "One short prefix from match() can retain every request and support a physical contact jump without holding a second simulation.",
+    "change": "Replace sparse request lookup and whole-tick contact seeking with a single dense, event-timed prefix from the same generator. Use the shared timeline for fractional poses.",
+    "command": "node --test research/phase1/integration/lab.test.ts && node $TEAM/dense.mjs > $TEAM/round3.json",
+    "inputs": "Same two 400-frame matches, all 22 players, every physical event, tick 221 away-8, tick 213 home-10 and a constructed boundary check.",
+    "measured": {
+      "testsPassed": 3,
+      "decisions": 17600,
+      "staleBefore": 10582,
+      "staleAfter": 0,
+      "wrongActionAfter": 0,
+      "transitions": 399,
+      "nextErrors": 0,
+      "eventDifferences": 0,
+      "events": 91,
+      "physicalContacts": 68,
+      "internalBoundaries": 14,
+      "maxContactPositionErrorM": 0,
+      "maxReconstructedTimeErrorS": 1.78e-15,
+      "prefixMs": [
+        177.78,
+        140.45
+      ],
+      "serializedBytes": [
+        5266365,
+        5277235
+      ],
+      "gains": "The step test failed on tick 1 before this change. Every observed request, movement endpoint and next transition now agrees. The time jump no longer rounds to a following decision.",
+      "losses": "Around 5.3 MB serialized as V8 objects per 20 s prefix. The prior packet tracked about 0.7 MB of typed buffers only. These are different size measures. A time exactly between two substeps does not prove which step emitted the event."
+    },
+    "feedback": "Away-8 requested a 2.7 m/s swing with zero impulses at 221. Home-10 at tick 213 had a strike on the boundary of steps 4 and 5. Reporting no event for that entire tick would be false. Peer comparisons should preserve the player and clock even if the event disappears.",
+    "decision": "Keep dense data only for the bounded lab. Report internal step boundaries explicitly and avoid projecting them onto another request.",
+    "next": "Export a compact selected-player reference, compare it at the same seed, ends, player and clock, and test equality, a true changed input, and invalid file rejection.",
+    "at": "2026-12-22T05:24:41+00:00"
+  },
+  {
+    "round": 4,
+    "hypothesis": "A single selected-player trace paired on absolute ticks can expose a disappeared touch without comparing two different receivers or searching for a new success.",
+    "change": "Add validated local capture and comparison of the selected player's measured rows and physical contacts.",
+    "command": "node --test research/phase1/integration/lab.test.ts && node $TEAM/comparison.mjs > $TEAM/round4.json",
+    "inputs": "Two baseline openings, two identical reruns and two real fresh runs changing only the delivering player's lead from 1.14 to 0.75 for a plumbing test. Eight incompatible or malformed variants per pair.",
+    "measured": {
+      "testsPassed": 4,
+      "rows": 800,
+      "identityDifferences": 0,
+      "changedInputDifferences": 630,
+      "unchanged": 170,
+      "firstDifference": [
+        85,
+        85
+      ],
+      "differentContactTicks": [
+        4,
+        5
+      ],
+      "differentMovementTicks": [
+        314,
+        314
+      ],
+      "differentActionTicks": [
+        142,
+        257
+      ],
+      "negativeControlsRejected": 16,
+      "anchorTouchesBefore": 2,
+      "anchorTouchesAfter": 0,
+      "gains": "Both paired traces correctly exposed the missing touch at 121 and preserved earlier unchanged positions. No events or saved rows mutated.",
+      "losses": "A trace adds about 113 kB per player and omits bone transforms and render-only effects. Changed input is a comparison sensitivity test only."
+    },
+    "feedback": "The same clock distinguishes a lost touch from a new event on another tick. Browser import, real camera occlusion and small-screen use still need direct testing.",
+    "decision": "Keep the compare reader. No gameplay conclusion or improved outcome.",
+    "next": "Wire the file controls into the real replay. Falsify with untouched and changed traces in Chrome, inspect the contact, verify seek and playback speeds, then refine any framing or layout failures.",
+    "at": "2026-12-22T05:26:25+00:00"
+  },
+  {
+    "round": 5,
+    "hypothesis": "The file reader and replay can be paired in an actual browser with no drift in time, actor or selected contact.",
+    "change": "Connect the validated comparison to save, load, first difference, saved tick and clear controls. Exercise the end-to-end path using Playwright.",
+    "command": "LAB_PREVIEW=artifacts/player-lab/round5 node research/phase1/integration/browser.mjs",
+    "inputs": "Chrome software WebGL in the project, 83167, away-6, desktop 1280 x 800 and mobile 390 x 844. Baseline as current and a changed lead as the imported file. Reverse seek and one incorrect seed.",
+    "measured": {
+      "readyMs": 3848,
+      "skinnedMeshes": 22,
+      "worldBalls": 1,
+      "normalSecondsPer250ms": 0.25,
+      "slowSecondsPer250ms": 0.0625,
+      "equalRows": 400,
+      "variantRowsChanged": 315,
+      "firstDifference": 85,
+      "jumpPositionErrorM": 0,
+      "browserErrors": 0,
+      "overflowPx": [
+        0,
+        0
+      ],
+      "horizontalGapPx": [
+        8,
+        4
+      ],
+      "nextBottomPx": 814,
+      "gains": "The real browser round trip exposed the same missing contact at tick 121, rejected a wrong seed, and kept the ball quaternion after a reverse seek.",
+      "losses": "The receiver and nearest opponent project only 8 px apart horizontally on desktop and 4 px on mobile. The player tag can look attached to the opponent. The current next button ends 14 px below the desktop fold. Mobile truncates the passage text."
+    },
+    "feedback": "Projection inside the frustum was insufficient. The players overlap and the first screen loses the next decision.",
+    "decision": "Retain the comparison. Separate the two players on screen, then improve the controls and fit.",
+    "next": "Frame the duel from across the closing line using the recorded receiver and opponent, holding one camera side for the whole passage. Recheck all four development receptions and the support run.",
+    "at": "2026-12-22T05:29:36+00:00"
+  },
+  {
+    "round": 6,
+    "hypothesis": "A stable presentation angle across the closing line can keep the defender distinct from the receiver throughout inspection.",
+    "change": "Rotate the existing smoothed camera inputs into the line of the duel and the resulting camera back into pitch coordinates. There are no world or player transforms.",
+    "command": "node --test --test-name-pattern='closing player' research/phase1/integration/lab.test.ts && node $TEAM/duel.mjs > $TEAM/round6.json && LAB_PREVIEW=artifacts/player-lab/round6 node research/phase1/integration/browser.mjs",
+    "inputs": "Four pressured receptions at two aspect ratios, matched follow and rotated views. Repeat 83167 in software Chrome, desktop and phone.",
+    "measured": {
+      "cameraPairs": 8,
+      "minimumSeparationPxBefore": 3,
+      "minimumSeparationPxAfter": 49,
+      "pairsImproved": 6,
+      "pairsReduced": 2,
+      "fullBodiesDuringRunBefore": 470,
+      "fullBodiesDuringRunAfter": 470,
+      "bothPlayersAndBallAtTouch": 8,
+      "ballDuringRunBefore": 167,
+      "ballDuringRunAfter": 130,
+      "browserGapDesktopPx": [
+        8,
+        150
+      ],
+      "browserGapPhonePx": [
+        4,
+        81
+      ],
+      "gains": "The failing narrow-view assertion passed. Every tested reception kept both bodies and the ball in frame, and all actual ball positions and rotations were unchanged.",
+      "losses": "Two already separated cases became slightly closer. Approach ball visibility fell by 37 samples. The development sample grew from 230 to 235 ticks per size when the exact early support requests became available."
+    },
+    "feedback": "The new actual image clearly separates the two players, but the close angle loses the ball in much of the buildup. Next action is still below the desktop fold.",
+    "decision": "Keep the stable duel framing and the ball camera. Keep distant play available without redrawing the scene or changing gameplay.",
+    "next": "Make the complete passage and its clock easy to follow. Fit the inspector and mobile selectors, add a pitch overview of recorded positions and verify that play starts with support and the next physical action remains separate from a request.",
+    "at": "2026-12-22T05:31:14+00:00"
+  },
+  {
+    "round": 7,
+    "hypothesis": "A single responsive inspection layout can preserve distant play, clear action order and all key desktop controls without sacrificing the close view.",
+    "change": "Group replay context into an optional spectator overview, active landmarks, compact inspector and separate next contact and request. Play a newly chosen passage from the start.",
+    "command": "LAB_PREVIEW=artifacts/player-lab/round7 node research/phase1/integration/browser.mjs",
+    "inputs": "83167 in software Chrome, both viewports, map shown and hidden, first Play and manual seek, identical and changed files. Check the project default separately in Node.",
+    "measured": {
+      "firstPlayTick": 61,
+      "startTick": 61,
+      "bodiesOnMap": 22,
+      "desktopNextButtonBottomPx": [
+        814,
+        648
+      ],
+      "desktopShiftPx": 166,
+      "desktopGapPx": 150,
+      "phoneGapPx": 81,
+      "horizontalOverflowPx": [
+        0,
+        0
+      ],
+      "mapVisibilityToggles": 2,
+      "browserErrors": 0,
+      "defaultPressuredReceptions": 1,
+      "gains": "The mobile passage text fits. All primary controls and next request fit in 800 px desktop height. The physical strike at 7.7619 s is distinct from the next hold request at 122.",
+      "losses": "The small screen still requires vertical scrolling to read the inspector. The map uses true replay positions and is explicitly separated from the listed private sightings."
+    },
+    "feedback": "The project default includes a real closing reception for away-9 with a follow-up pass. The first two seconds following a touch may not include the actual loss, as in 2201.",
+    "decision": "Retain the responsive layout. Keep the default supplied by reference().",
+    "next": "Extend a failed clip to verified opposite control and expose jumps from the participant's touch to the opponent's actual contact and control. Test with the successful baseline as a negative control.",
+    "at": "2026-12-22T05:34:39+00:00"
+  },
+  {
+    "round": 8,
+    "hypothesis": "A reception can end in a loss even when the receiver physically touched the pass. Do not credit control without a recorded control event.",
+    "change": "Follow a new contest through the opponent's next actual touch and subsequent control, stopping the search at any interruption or evidence of prior control. Expose these two landmarks and the rival's request.",
+    "command": "node --test research/phase1/integration/lab.test.ts && LAB_SEED=2201 LAB_PREVIEW=artifacts/player-lab/round8 node research/phase1/integration/browser.mjs",
+    "inputs": "Scout historical seeds and 9859000, 9859001. No direct interception with a qualifying receiving request. Test 2201 away-9 first touch and subsequent opponent control, with the earlier successful reception as negative control.",
+    "measured": {
+      "tests": 6,
+      "firstTouchS": 8.520131916088214,
+      "firstDecision": 170,
+      "opponentStrikeS": 10.691666666666666,
+      "opponentDecision": 213,
+      "controlS": 10.9,
+      "controlTick": 218,
+      "oldEndTick": 210,
+      "newEndTick": 228,
+      "browserErrors": 0,
+      "gains": "Failing test became green. Chrome found the actual next strike by home-10 and a separate control. Away-9 requested chase and made no contact in that interval. Stepping back exposed the request at 213.",
+      "losses": "An immediate block at 7.7699 s in 83167 is not labelled as a runner miss. At eventual control the fixed initial camera hides the ball behind the two players."
+    },
+    "feedback": "The two players rotate around each other before control. A fixed initial view separates them on first touch but overlaps their bodies at the recovery.",
+    "decision": "Keep the measured failure and extend the camera check through control.",
+    "next": "Choose one angle for the contested interval that accounts for the tighter end spacing. Test rendered separation, ball position and the original first touch again.",
+    "at": "2026-12-22T05:38:33+00:00"
+  }
+]

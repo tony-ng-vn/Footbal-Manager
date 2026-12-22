@@ -1,0 +1,1443 @@
+diff --git a/research/phase1/gap/README.md b/research/phase1/gap/README.md
+new file mode 100644
+index 0000000..0392551
+--- /dev/null
++++ b/research/phase1/gap/README.md
+@@ -0,0 +1,53 @@
++# Where is the boot?
++
++This offline figure explains one Away 6 receipt from the reviewed 2201 opening at 6.050787320338174 s.
++The source lives outside gameplay.
++No step adjusts a motion target, ball state or event in the game.
++The page needs no server, script or package at viewing time.
++
++## Reproduce
++
++Start at the root of fa0d8af952a83b95c6d4e3617247448be6d6aa90 with the original motion bytes and the existing Three installation.
++Use Node 24.13.0 and the supplied single-slot guard.
++The generator reads the sibling transfer evidence directory, including its original patch and archived hashes.
++The optional location of an existing installation is the path to its project package.json in TRANSFER_PACKAGE.
++It is only used for resolving Three and its add-ons.
++Do not install anything or apply the transfer patch to the checkout.
++
++In the overnight evidence folder, G is the absolute path to gap.
++The wrapper sets S to the generator source, TRANSFER_DIR to the sibling transfer folder and the Node path to the existing installation.
++The following check works with the archived source from disk and writes no new page.
++
++```sh
++S="$G/source/research/phase1/gap"
++bash "$G/run.sh" compare node --single-threaded "$S/build.mjs" "$G" --compare
++DIAGNOSTIC="$G" bash "$G/run.sh" tests node --single-threaded --test --test-isolation=none --test-concurrency=1 --test-reporter=tap "$S/offline.test.mjs"
++bash "$G/run.sh" cue node --single-threaded "$S/isolate.mjs"
++```
++
++For a new copy, supply a new directory outside the checkout instead of the last two arguments to build.mjs.
++The writer refuses to overwrite existing products.
++If the optional source patch has been applied, use S=research/phase1/gap in the commands above.
++When repeating frozen evidence use the separate repeat.sh wrapper from the handoff so the original ledger stays sealed.
++
++## Evidence path
++
++1. inputs.mjs checks the eight original digests, the raw release and incident, the disc sweep, the height gate and all four marker surfaces.
++2. replay.mjs reads the verified transfer modules in memory.
++   It adds read-only observations for the original ball turns and the applied full-detail player.
++   It requires the prior eleven-event presentation report byte for byte.
++3. geometry.mjs measures both indexed boots and all other material after skinning.
++   It compares an independent plane and edge calculation to the original surface reader.
++   challenge.mjs checks a changed byte, a degenerate face, an end-on view and a separate receipt where the feet differ.
++4. projection.mjs checks a common orthographic transform, height sign, bounds, inverse, ball scale and the true-length unassisted dimension.
++   draw.mjs projects the original player triangles and match ball texture with simple diagnostic lighting.
++   page.mjs and page.html add the guide layers and native CSS controls.
++5. build.mjs checks PNG integrity, image positions and offline markup, then emits the page, evidence and frames.
++   offline.test.mjs checks the saved files and negative controls.
++6. isolate.mjs uses the normal 400-frame opening and the unmodified match player independently.
++   It removes only the chosen event from presentation, reintroduces it alone and restores the full list.
++   The source timeline and ball remain unchanged.
++
++The shown gait is a fitted diagnostic at the imposed pass.
++It cannot establish which surface would have changed the real motion.
++The separate later flight is excluded.
+diff --git a/research/phase1/gap/build.mjs b/research/phase1/gap/build.mjs
+new file mode 100644
+index 0000000..bd7ec74
+--- /dev/null
++++ b/research/phase1/gap/build.mjs
+@@ -0,0 +1,136 @@
++// Build one offline file and a small, machine-readable geometry receipt.
++// Invoke at the root of the reviewed checkout with the low-load guard.
++import assert from 'node:assert/strict'
++import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
++import { resolve } from 'node:path'
++import { crc32,inflateSync } from 'node:zlib'
++import { base,files,sha,check } from './inputs.mjs'
++import { collect } from './geometry.mjs'
++import { certify,W,H } from './projection.mjs'
++import { draw } from './draw.mjs'
++import { html } from './page.mjs'
++
++export const filename='Where is the boot.html'
++export const modes=['stock','gait','noEvents']
++
++// Verify the actual embedded image, independent of the triangle projector.
++// PNGs from draw() are RGBA8, filter 0, exactly two pixels per diagram unit.
++export function checkPng(img,view,diameter) {
++  assert.equal(img.subarray(0,8).toString('hex'),'89504e470d0a1a0a')
++  const chunks=[]
++  for (let start=8;start<img.length;) {
++    const size=img.readUInt32BE(start)
++    const name=img.subarray(start+4,start+8).toString('ascii')
++    const data=img.subarray(start+8,start+8+size)
++    assert.equal(crc32(img.subarray(start+4,start+8+size)),img.readUInt32BE(start+8+size))
++    chunks.push({name,data})
++    start+=12+size
++  }
++  assert.deepEqual(chunks.map(c=>c.name),['IHDR','IDAT','IEND'])
++  const hdr=chunks[0].data
++  const w=hdr.readUInt32BE(0), h=hdr.readUInt32BE(4)
++  assert.deepEqual([w,h,...hdr.subarray(8)],[2*W,2*H,8,6,0,0,0])
++  const rows=inflateSync(chunks[1].data), stride=w*4+1
++  assert.equal(rows.length,h*stride)
++  const alpha=(x,y)=>rows[y*stride+4*x+4]
++  const count={opaque:0,light:0,dark:0,red:0}
++  for (let y=0;y<h;y++) {
++    assert.equal(rows[stride*y],0)
++    for (let x=0;x<w;x++) {
++      if (alpha(x,y)<245) continue
++      const j=y*stride+4*x+1
++      count.opaque++
++      const r=rows[j],g=rows[j+1],b=rows[j+2]
++      if (r>125 && r>g*2 && r>b*1.5) count.red++
++      if (r>173 && g>173 && b>173) count.light++
++      if (r<75 && g<75 && b<92) count.dark++
++    }
++  }
++  assert(count.red>500 && count.light>500 && count.dark>500 && count.opaque<w*h*.85)
++  const [cx,cy]=view.displayBall.map(v=>v*2)
++  assert.equal(alpha(Math.floor(cx),Math.floor(cy)),255)
++  let right=-1
++  for (let x=w-1;x>=0;x--) if (alpha(x,Math.floor(cy))>=128) {right=x+1;break}
++  // A faceted match ball and 2x sampling differ slightly from the analytic sphere.
++  const edgeError=right-(cx+diameter)
++  assert(Math.abs(edgeError)<1.7,'Ball silhouette shifted by '+edgeError+' pixels')
++  for (const [side,[xs,ys]] of Object.entries(view.bounds)) {
++    let material=0
++    for (let x=Math.ceil(xs[0]*2);x<xs[1]*2;x++) for (let y=Math.ceil(ys[0]*2);y<ys[1]*2;y++)
++      if (alpha(x,y)>244) material++
++    assert(material>800,'Empty shoe area '+side)
++  }
++  return {width:w,height:h,bytes:img.length,sha256:sha(img),rightEdgeErrorPx:edgeError,...count}
++}
++export function checkPage(page,images,projection) {
++  assert.equal(Buffer.byteLength(page),page.length,'The diagnostic must be ASCII')
++  // Event attributes start at a word boundary. The meta attribute "content" is safe.
++  const forbidden=page.match(/<(?:script|iframe|frame|link|object|embed|video|audio|canvas|base)\b|\s(?:srcset|href|action|poster|on\w+)\s*=|@import\b|url\s*\(|https?:\/\/|file:\/\/|\/Users\//i)
++  assert(!forbidden,'Unexpected markup '+forbidden?.[0])
++  assert(page.includes("default-src 'none'; img-src data:; style-src 'unsafe-inline'"))
++  assert.equal([...page.matchAll(/\bsrc\s*=/g)].length,3)
++  const urls=[...page.matchAll(/src="data:image\/png;base64,([A-Za-z0-9+/=]+)"/g)]
++  assert.equal(urls.length,modes.length)
++  for (const id of ['stride','empty','guides']) {
++    assert.equal(page.split('id="'+id+'"').length,2)
++    assert.equal(page.split('for="'+id+'"').length,2)
++  }
++  for (const key of ['6.050787320338174','396.422 mm','404.209 mm','0.054 mm',
++    '370.042 mm','387.929 mm','0.001 mm','39.6 cm gap','120 Hz','55 mm','100 mm',
++    '18.2 cm','41.6 cm']) assert(page.includes(key),key)
++  const result={}
++  for (const [i,mode] of modes.entries()) {
++    const bytes=Buffer.from(urls[i][1],'base64')
++    assert(bytes.equals(images[mode]),'Unexpected embedded image '+mode)
++    result[mode]=checkPng(bytes,projection.states[mode],projection.diameter)
++  }
++  assert.equal(new Set(Object.values(result).map(v=>v.sha256)).size,3)
++  const matrices=[...page.matchAll(/transform="matrix\(([^)]+)\)"/g)]
++  assert.equal(matrices.length,6)
++  for (const [,s] of matrices) {
++    const [a,b,c,d,x,y]=s.split(' ').map(Number)
++    check(x,projection.proxy[0],.001)
++    check(y,projection.proxy[1],.001)
++    const scale=projection.pxPer100mm
++    const [right,up]=projection.basis
++    for (const [k,n] of [a,b,c,d].entries())
++      check(n,scale*[right[0],-up[0],right[1],-up[1]][k],.001)
++  }
++  return result
++}
++export async function build() {
++  const d=await collect(true)
++  const projection=certify(d)
++  const {control}=d.measurement.cases
++  assert.equal(control.stock.physical.side,'Right')
++  assert.equal(control.gait.physical.side,'Left')
++  const images=Object.fromEntries(modes.map(mode=>[mode,draw(d,mode)]))
++  const page=html(d,images)
++  const frames=checkPage(page,images,projection)
++  const evidence={
++    base,inputs:files,units:'Pitch X,Y and vertical Z in metres. GapMm is positive for clear space. Face numbers are zero-based in the original posed mesh.',
++    scope:'One original incident, no continuation. The Away 9 control is a separate receipt and is not shown.',
++    ...d.measurement,projection,frames,html:{name:filename,bytes:page.length,sha256:sha(page)}
++  }
++  return {images,page,evidence}
++}
++if (import.meta.main) {
++  const [out,mode]=process.argv.slice(2)
++  assert(out && (!mode || mode==='--compare'),'Expected output directory and optional --compare')
++  const {images,page,evidence}=await build()
++  const result={
++    [filename]:Buffer.from(page),
++    'evidence.json':Buffer.from(JSON.stringify(evidence,null,2)+'\n'),
++    ...Object.fromEntries(modes.map(k=>['checks/'+k+'.png',images[k]]))
++  }
++  if (mode==='--compare') {
++    for (const [key,bytes] of Object.entries(result))
++      assert(bytes.equals(readFileSync(resolve(out,key))),'Repeat differs in '+key)
++  } else {
++    for (const key in result) assert(!existsSync(resolve(out,key)),'Please select an empty output location')
++    mkdirSync(resolve(out,'checks'),{recursive:true})
++    for (const [key,bytes] of Object.entries(result)) writeFileSync(resolve(out,key),bytes,{flag:'wx'})
++  }
++  console.log(mode?'Reproduced all five outputs.':'Wrote the page, evidence and three small source frames.')
++  console.log(JSON.stringify({html:evidence.html,intervals:evidence.reference.intervals,frames:evidence.frames},null,2))
++}
+diff --git a/research/phase1/gap/challenge.mjs b/research/phase1/gap/challenge.mjs
+new file mode 100644
+index 0000000..7c8b69a
+--- /dev/null
++++ b/research/phase1/gap/challenge.mjs
+@@ -0,0 +1,35 @@
++import assert from 'node:assert/strict'
++import { inputs, verify, check, length, subtract } from './inputs.mjs'
++import { collect, closest, unit, dot, readRaw } from './geometry.mjs'
++import { certify, camera } from './projection.mjs'
++
++const data=inputs(), modified=Buffer.from(data.bytes['later/replays/focal.json'])
++modified[modified.length-1]^=1
++assert.throws(()=>verify('later/replays/focal.json',modified),/Changed evidence/)
++const triangle=[[0,0,0],[1,0,0],[0,1,0]]
++for (const [p,q] of [[[.2,.3,1],[.2,.3,0]],[[1,1,0],[.5,.5,0]],[[-1,-1,0],[0,0,0]]]) {
++  check(length(subtract(closest(p,...triangle).point,q)),0)
++}
++check(length(subtract(closest([.5,.5,0],[0,0,0],[0,0,0],[1,0,0]).point,[.5,0,0])),0)
++const d=await collect(true), {cases}=d.measurement
++if (process.argv[2]) {
++  const prior=readRaw(process.argv[2])
++  assert.deepEqual(prior.measurement.cases.original,cases.original)
++  assert.deepEqual(prior.states,d.states)
++  assert.deepEqual(prior.ball,d.ball)
++}
++const a=cases.control
++assert.equal(a.gait.player,'away-9')
++assert.equal(a.gait.physical.side,'Left')
++assert.equal(a.stock.physical.side,'Right')
++assert(a.gait.physical.shoeGapMm>0 && a.stock.physical.shoeGapMm<0)
++console.log('A one-byte change was rejected. Four nearest-point controls passed.')
++for (const [mode,pose] of Object.entries(a)) console.log('Other receipt',pose.player,pose.time,
++  mode,pose.physical.side,pose.physical.shoeGapMm,pose.physical.nonShoeGapMm,pose.appliedPoseSha256)
++const result=certify(d,camera(d.measurement))
++const n=cases.original.gait.physical.nearest.Right
++const gap=subtract(n.point,n.ballPoint), wrong=unit(gap)
++const along=1000*Math.sqrt(Math.max(0,dot(gap,gap)-dot(wrong,gap)**2))
++assert(along<.0001)
++console.log('Viewing along the separation would collapse it to',along,'mm.')
++console.log(JSON.stringify(result,null,2))
+diff --git a/research/phase1/gap/draw.mjs b/research/phase1/gap/draw.mjs
+new file mode 100644
+index 0000000..157efa5
+--- /dev/null
++++ b/research/phase1/gap/draw.mjs
+@@ -0,0 +1,167 @@
++// Static orthographic figures. No DOM, browser, WebGL context or GPU.
++// Project original triangles with a depth buffer and retain their atlas tints.
++import assert from 'node:assert/strict'
++import { deflateSync, crc32 } from 'node:zlib'
++import { W,H,camera } from './projection.mjs'
++import { plus,times,dot,unit } from './geometry.mjs'
++
++function png(w,h,rows) {
++  function integer(n) {
++    const buf=Buffer.alloc(4)
++    buf.writeUInt32BE(n)
++    return buf
++  }
++  function chunk(type,body) {
++    const data=Buffer.concat([Buffer.from(type),body])
++    return Buffer.concat([integer(body.length),data,integer(crc32(data))])
++  }
++  return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),
++    chunk('IHDR',Buffer.concat([integer(w),integer(h),Buffer.from([8,6,0,0,0])])),
++    chunk('IDAT',deflateSync(rows,{level:7})),chunk('IEND',Buffer.alloc(0))])
++}
++
++// A translucent contact shadow is projected from the actual sole, leg and ball.
++function smoothShadow(a,w,h,r) {
++  const b=new Float32Array(a.length)
++  const size=1/(1+2*r)
++  for (let pass=0;pass<3;pass++) {
++    for (let y=0;y<h;y++) {
++      const base=y*w
++      let sum=0
++      for (let x=-r;x<w;x++) {
++        if (x+r<w) sum+=a[base+x+r]
++        if (x>r) sum-=a[base+x-r-1]
++        if (x>=0) b[base+x]=sum*size
++      }
++    }
++    for (let x=0;x<w;x++) {
++      let sum=0
++      for (let y=-r;y<h;y++) {
++        if (y+r<h) sum+=b[(y+r)*w+x]
++        if (y>r) sum-=b[(y-r-1)*w+x]
++        if (y>=0) a[y*w+x]=sum*size
++      }
++    }
++  }
++}
++
++// Barycentric XY scan conversion, with linear depth in the common view basis.
++function fill(a,b,c,width,height,visit) {
++  const minX=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])))
++  const maxX=Math.min(width-1,Math.floor(Math.max(a[0],b[0],c[0])))
++  const minY=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1])))
++  const maxY=Math.min(height-1,Math.floor(Math.max(a[1],b[1],c[1])))
++  if (minX>maxX || minY>maxY) return
++  const ux=b[0]-a[0], uy=b[1]-a[1], vx=c[0]-a[0], vy=c[1]-a[1]
++  const det=ux*vy-uy*vx
++  if (Math.abs(det)<1e-10) return
++  const inv=1/det
++  for (let y=minY;y<=maxY;y++) {
++    const dy=y+.5-a[1]
++    for (let x=minX;x<=maxX;x++) {
++      const dx=x+.5-a[0], s=(dx*vy-dy*vx)*inv, t=(dy*ux-dx*uy)*inv
++      if (s<0 || t<0 || s+t>1) continue
++      visit(y*width+x,1-s-t,s,t)
++    }
++  }
++}
++const rgb={
++  socks:[212,19,45],boots:[183,197,219],skin:[100,58,43],shorts:[195,24,49]
++}
++const linear=Object.fromEntries(Object.entries(rgb).map(([k,v])=>[k,v.map(q=>(q/255)**2.2)]))
++const lightTable=Uint8Array.from({length:4097},(_,i)=>Math.round(255*(i/4096)**(1/2.2)))
++const encode=n=>lightTable[Math.max(0,Math.min(4096,Math.round(4096*n)))]
++const textureTable=Float32Array.from({length:256},(_,i)=>(i/255)**2.2)
++
++export function draw(d,mode,zoom=2) {
++  const current=d.states[mode], cam=camera(d.measurement)
++  const supersample=2, factor=zoom*supersample, w=W*factor, h=H*factor
++  const tex=d.ball, data=Buffer.from(tex.rgba,'base64')
++  const z=new Float32Array(w*h).fill(-Infinity)
++  const pixels=new Uint8ClampedArray(w*h*4)
++  const outW=w/supersample, outH=h/supersample
++  const shadow=new Float32Array(outW*outH)
++  const sun=unit(plus(plus(times(cam.x,-.63),times(cam.depth,.42)),[0,0,.92]))
++  const half=unit(plus(sun,cam.depth))
++  const projected=(p,f)=>{
++    const [x,y,z]=cam.project(p)
++    return [x*f,y*f,z]
++  }
++  const counts={Left:0,Right:0,ball:0,socks:0}
++  for (const obj of [current,tex]) {
++    const isBall=obj===tex
++    const points=obj.points.map(pt=>{
++      const p=isBall?plus(pt.p,current.report.shown):pt.p
++      const floor=projected([p[0]-.37*p[2]*sun[0]/sun[2],p[1]-.37*p[2]*sun[1]/sun[2],0],zoom)
++      return {...pt,p,screen:projected(p,factor),floor}
++    })
++    for (const {i,material,side} of obj.triangles) {
++      const a=points[i[0]], b=points[i[1]], c=points[i[2]]
++      const mat=linear[material]
++      if (isBall || material==='boots' || material==='socks') {
++        fill(a.floor,b.floor,c.floor,outW,outH,(offset,u,v,t)=>{
++          const height=u*a.p[2]+v*b.p[2]+t*c.p[2]
++          const power=Math.max(0,1-height*3.5)
++          shadow[offset]=Math.max(shadow[offset],.30*power**3+.09*power)
++        })
++      }
++      const statsKey=isBall?'ball':material==='boots'?side:material
++      fill(a.screen,b.screen,c.screen,w,h,(offset,u,v,t)=>{
++        const depth=u*a.screen[2]+v*b.screen[2]+t*c.screen[2]
++        if (depth<=z[offset]) return
++        z[offset]=depth
++        if (statsKey in counts) counts[statsKey]++
++        let nx=u*a.n[0]+v*b.n[0]+t*c.n[0]
++        let ny=u*a.n[1]+v*b.n[1]+t*c.n[1]
++        let nz=u*a.n[2]+v*b.n[2]+t*c.n[2]
++        const norm=1/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1)
++        nx*=norm
++        ny*=norm
++        nz*=norm
++        const diffuse=Math.max(0,nx*sun[0]+ny*sun[1]+nz*sun[2])
++        const specular=Math.max(0,nx*half[0]+ny*half[1]+nz*half[2])
++        const view=Math.abs(nx*cam.depth[0]+ny*cam.depth[1]+nz*cam.depth[2])
++        const edge=(1-Math.min(view,1))**3
++        const light=.29+.69*diffuse+.11*nz
++        const contrast=material==='boots'?.062:isBall?.026:.031
++        const white=contrast*specular**(isBall?34:17)+.023*edge
++        let j=offset*4
++        if (isBall) {
++          const s=u*a.uv[0]+v*b.uv[0]+t*c.uv[0]
++          const f=u*a.uv[1]+v*b.uv[1]+t*c.uv[1]
++          const addr=(Math.min(tex.height-1,Math.floor(f*tex.height))*tex.width+
++            Math.min(tex.width-1,Math.max(0,Math.floor(s*tex.width))))*4
++          for (let k=0;k<3;k++) pixels[j++]=encode(textureTable[data[addr+k]]*light+white)
++        } else {
++          for (let k=0;k<3;k++) {
++            const tone=u*a.c[k]+v*b.c[k]+t*c.c[k]
++            pixels[j++]=encode(mat[k]*tone*light+white)
++          }
++        }
++        pixels[j]=255
++      })
++    }
++  }
++  for (const k in counts) assert(counts[k]>0,'Missing visible '+k)
++  smoothShadow(shadow,outW,outH,Math.round(6*zoom))
++  const rows=Buffer.alloc((1+outW*4)*outH)
++  for (let y=0;y<outH;y++) {
++    let cursor=y*(outW*4+1)+1
++    for (let x=0;x<outW;x++) {
++      const o=(2*y*w+2*x)*4
++      const coverage=(pixels[o+3]+pixels[o+7]+pixels[o+w*4+3]+pixels[o+w*4+7])/1020
++      const penumbra=Math.max(0,shadow[y*outW+x])*(1-coverage)
++      const alpha=coverage+penumbra
++      if (alpha>=.5/255) {
++        for (let k=0;k<3;k++) {
++          const j=o+k
++          const value=(pixels[j]+pixels[j+4]+pixels[j+w*4]+pixels[j+w*4+4])*.25
++          rows[cursor+k]=Math.round((value+penumbra*(k===0?15:39))/alpha)
++        }
++        rows[cursor+3]=Math.round(alpha*255)
++      }
++      cursor+=4
++    }
++  }
++  return png(outW,outH,rows)
++}
+diff --git a/research/phase1/gap/geometry.mjs b/research/phase1/gap/geometry.mjs
+new file mode 100644
+index 0000000..3be69bc
+--- /dev/null
++++ b/research/phase1/gap/geometry.mjs
+@@ -0,0 +1,191 @@
++import assert from 'node:assert/strict'
++import { gzipSync, gunzipSync } from 'node:zlib'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { sha, inputs, measure, check, subtract, length, mm } from './inputs.mjs'
++import { replay } from './replay.mjs'
++
++export const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
++export const times = (v,k) => v.map(x=>x*k)
++export const plus = (u,v) => u.map((x,i)=>x+v[i])
++export const cross = ([x,y,z],[a,b,c]) => [y*c-z*b,z*a-x*c,x*b-y*a]
++export const unit = v => times(v,1/(length(v)||1))
++const pitch = v => [v.x,v.z,v.y]
++const wrap = a => Math.max(0,Math.min(1,a))
++
++// Plane projection inside a triangle, otherwise the minimum over its segments.
++// This is independent of Three.Triangle.closestPointToPoint used in trial 9.
++export function closest(p,a,b,c) {
++  const ab=subtract(b,a), ac=subtract(c,a), ap=subtract(p,a)
++  const u=dot(ab,ab), v=dot(ab,ac), w=dot(ac,ac), det=u*w-v*v
++  if (det>0) {
++    const x=dot(ab,ap), y=dot(ac,ap)
++    const s=(w*x-v*y)/det, t=(u*y-v*x)/det
++    if (s>=0 && t>=0 && s+t<=1)
++      return {point:plus(a,plus(times(ab,s),times(ac,t))),weights:[1-s-t,s,t]}
++  }
++  let best, value=Infinity
++  const vertices=[a,b,c]
++  for (let i=0;i<3;i++) {
++    const j=(i+1)%3, line=subtract(vertices[j],vertices[i])
++    const f=wrap(dot(subtract(p,vertices[i]),line)/(dot(line,line)||1))
++    const point=plus(vertices[i],times(line,f))
++    const d=subtract(p,point), d2=dot(d,d)
++    if (d2>=value) continue
++    const weights=[0,0,0]
++    weights[i]=1-f
++    weights[j]=f
++    value=d2
++    best={point,weights}
++  }
++  return best
++}
++
++const minByGap = (a,b) => a.gap<b.gap?a:b
++function scan(faces, vertices, ball, radius) {
++  const nearest={}, counts={}
++  for (const {indices,id,material,side} of faces) {
++    const key=material==='boots'?side:'body'
++    counts[key]=(counts[key]??0)+1
++    const [a,b,c]=indices.map(i=>vertices[i])
++    // Skip only when one coordinate by itself exceeds our current distance.
++    const best=nearest[key]
++    if (best) {
++      const r=best.gap+radius
++      if (ball.some((x,i)=>x+r<Math.min(a[i],b[i],c[i]) || x-r>Math.max(a[i],b[i],c[i]))) continue
++    }
++    const {point,weights}=closest(ball,a,b,c)
++    const gap=length(subtract(ball,point))-radius
++    if (best && gap>=best.gap) continue
++    nearest[key]={side,material,face:id,indices,weights,point,gap,triangle:[a,b,c]}
++  }
++  for (const key of ['Left','Right','body']) {
++    assert(counts[key]>0 && Number.isFinite(nearest[key].gap))
++    const n=nearest[key]
++    const reconstructed=n.triangle.reduce((p,a,i)=>plus(p,times(a,n.weights[i])),[0,0,0])
++    check(length(subtract(reconstructed,n.point)),0)
++    n.gapMm=mm(n.gap)
++    n.ballPoint=plus(ball,times(unit(subtract(n.point,ball)),radius))
++    check(length(subtract(n.point,n.ballPoint)),Math.abs(n.gap))
++  }
++  const first=minByGap(nearest.Left,nearest.Right)
++  return {counts,nearest,side:first.side,shoeGapMm:first.gapMm,nonShoeGapMm:nearest.body.gapMm}
++}
++
++function snapshot({mode,h,mesh,viewBall,THREE,slots},radius) {
++  const g=mesh.geometry, {position,uv,color}=g.attributes, a=new THREE.Vector3()
++  const vertices=[], types=[], labels=[], normals=[], faces=[], tones=[]
++  for (let i=0;i<position.count;i++) {
++    const vertex=pitch(mesh.getVertexPosition(i,a).applyMatrix4(mesh.matrixWorld))
++    assert(vertex.every(Number.isFinite))
++    vertices.push(vertex)
++    normals.push([0,0,0])
++    const slot=uv.getY(i)===.125?slots[Math.floor(uv.getX(i)*8)]:'shirt'
++    types.push(slot)
++    labels.push(position.getX(i)<0?'Right':'Left')
++    tones.push([color.getX(i),color.getY(i),color.getZ(i)])
++  }
++  const ix=g.index.array
++  for (let j=0;j<ix.length;j+=3) {
++    const i=ix[j], b=ix[j+1], c=ix[j+2]
++    const indices=[i,b,c], material=types[i]===types[b] && types[i]===types[c]?types[i]:'mixed'
++    const side=labels[i]===labels[b] && labels[i]===labels[c]?labels[i]:'both'
++    if (indices.some(k=>types[k]==='boots')) assert(material==='boots' && side!=='both')
++    faces.push({indices,id:j/3,material,side})
++    // Interchanging height and pitch Y reverses triangle winding.
++    const n=cross(subtract(vertices[c],vertices[i]),subtract(vertices[b],vertices[i]))
++    for (const k of indices) for (let t=0;t<3;t++) normals[k][t]+=n[t]
++  }
++  const sphere=p=>[p.x,p.y,p.z+radius]
++  const ball=sphere(h.incident.position), shown=sphere(viewBall??h.incident.position)
++  const physical=scan(faces,vertices,ball,radius)
++  const visible=viewBall?scan(faces,vertices,shown,radius):physical
++  const ids=new Map(), points=[], triangles=[]
++  // Keep all boot and sock triangles plus the adjoining bare leg and shorts.
++  // Classification uses original material tags and rest position, never proximity to the ball.
++  for (const face of faces) {
++    const {indices,material,side}=face
++    if (!['socks','boots','shorts'].includes(material) &&
++        !(material==='skin' && indices.every(i=>position.getY(i)<.65))) continue
++    const local=indices.map(i=>{
++      if (!ids.has(i)) {
++        ids.set(i,points.length)
++        points.push({p:vertices[i],n:unit(normals[i]),c:tones[i],index:i})
++      }
++      return ids.get(i)
++    })
++    triangles.push({i:local,material,side,id:face.id})
++  }
++  const joints=mesh.skeleton.bones.filter(b=>/(Leg|Foot|ToeBase)$/.test(b.name))
++    .map(b=>[b.name,b.matrixWorld.toArray()])
++  const digest=sha(JSON.stringify({joints,vertices,indices:Array.from(ix)}))
++  const shoe=physical.nearest[physical.side]
++  assert(triangles.some(t=>t.id===shoe.face && t.material==='boots'))
++  const report={mode,player:h.event.player,time:h.event.time,position:pitch(mesh.position),
++    physical,shown,visibleShoeMm:visible.shoeGapMm,visibleBodyMm:visible.nonShoeGapMm,
++    appliedPoseSha256:digest,vertices:vertices.length,triangles:faces.length,
++    retained:triangles.length,lowerLegMatrices:Object.fromEntries(joints)}
++  return {report,points,triangles}
++}
++
++function captureBall(ball,THREE) {
++  const {position,uv}=ball.geometry.attributes, indices=ball.geometry.index.array
++  const v=new THREE.Vector3(), points=[], triangles=[]
++  const {data,width,height}=ball.material.map.image
++  for (let i=0;i<position.count;i++) {
++    const p=pitch(v.fromBufferAttribute(position,i).applyQuaternion(ball.quaternion))
++    points.push({p,n:unit(p),uv:[uv.getX(i),uv.getY(i)]})
++  }
++  for (let j=0;j<indices.length;j+=3)
++    triangles.push({i:Array.from(indices.slice(j,j+3)),material:'ball'})
++  return {points,triangles,width,height,rgba:Buffer.from(data).toString('base64')}
++}
++
++export async function collect(includeSecond=false) {
++  const data=inputs(), incident=await measure(data)
++  const states={}, second={}
++  const control=8.520131916088214
++  const {rows,reference,ball,THREE}=await replay(data,ctx=>{
++    if (ctx.mode==='noAdapter') return
++    const at=ctx.h.event.time
++    if (at!==incident.time && (!includeSecond || at!==control)) return
++    const output=at===incident.time?states:second
++    assert(!output[ctx.mode])
++    output[ctx.mode]=snapshot(ctx,incident.ballRadius)
++  })
++  function verifyStates(output,time) {
++    const r=rows.find(v=>v.time===time)
++    for (const mode of ['stock','gait','noEvents']) {
++      const expected=mode==='gait'?r.unassisted.skin:r[mode]
++      const {physical,visibleShoeMm,player}=output[mode].report
++      assert.equal(player,r.player)
++      assert.equal(physical.side,expected.nearest.side)
++      for (const shoe of expected.shoes) check(physical.nearest[shoe.side].gap,shoe.physical)
++      check(visibleShoeMm,mm(expected.nearest.visible),.000001)
++    }
++    assert.deepEqual(output.stock.report.position,output.noEvents.report.position)
++    assert.deepEqual(output.stock.report.shown,output.noEvents.report.shown)
++  }
++  verifyStates(states,incident.time)
++  if (includeSecond) verifyStates(second,control)
++  const reports=table=>Object.fromEntries(Object.entries(table).map(([k,v])=>[k,v.report]))
++  const cases={original:reports(states)}
++  if (includeSecond) cases.control=reports(second)
++  return {measurement:{incident,reference,cases},states,ball:captureBall(ball,THREE)}
++}
++
++export function saveRaw(path,data) {
++  writeFileSync(path,gzipSync(JSON.stringify(data),{level:2}),{flag:'wx'})
++}
++export const readRaw=path=>JSON.parse(gunzipSync(readFileSync(path)))
++if (import.meta.main) {
++  const d=await collect(process.argv.includes('--second'))
++  if (process.argv[2] && !process.argv[2].startsWith('--')) saveRaw(process.argv[2],d)
++  for (const [name,poses] of Object.entries(d.measurement.cases)) for (const [mode,r] of Object.entries(poses)) {
++    const {physical:p}=r
++    const shoe=p.nearest[p.side]
++    console.log(JSON.stringify({name,mode,player:r.player,vertices:r.vertices,faces:r.triangles,
++      kept:r.retained,counts:p.counts,nearest:p.side,shoe:p.shoeGapMm,body:p.nonShoeGapMm,
++      bodyMaterial:p.nearest.body.material,point:shoe.point,face:shoe.face,indices:shoe.indices,
++      shown:r.visibleShoeMm,pose:r.appliedPoseSha256}))
++  }
++}
+diff --git a/research/phase1/gap/inputs.mjs b/research/phase1/gap/inputs.mjs
+new file mode 100644
+index 0000000..dee346d
+--- /dev/null
++++ b/research/phase1/gap/inputs.mjs
+@@ -0,0 +1,122 @@
++// Read the frozen experiment as evidence. Only the original incident enters the figure.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync } from 'node:fs'
++import { gunzipSync } from 'node:zlib'
++import { execFileSync } from 'node:child_process'
++import { resolve } from 'node:path'
++import { pathToFileURL } from 'node:url'
++
++export const base = 'fa0d8af952a83b95c6d4e3617247448be6d6aa90'
++export const sha = data => createHash('sha256').update(data).digest('hex')
++export const local = path => import(pathToFileURL(resolve(path)))
++export const xyz = p => [p.x,p.y,p.z]
++export const mm = x => Number((x*1000).toFixed(6))
++export const subtract = (a,b) => a.map((v,i) => v-b[i])
++export const length = v => Math.hypot(...v)
++export const check = (actual, expected, tol=1e-10) =>
++  assert(Math.abs(actual-expected)<=tol, 'Measured '+actual+', expected '+expected+' within '+tol)
++export const files = {
++  'original.json.gz':'948fa7dbb2b80e9fc8f02af07b54ea47eb29365369d99974d790939152d99bd8',
++  'receipt-2201.json.gz':'887220172aec2b4afa150e47cc6a4f44f926466cb49262ddccd655b3041ab0eb',
++  'transfer.patch':'3558b872a556a585ef0950982725fa45eb77d648d4d45b7a10b0aa51f20487a8',
++  'freeze.json':'3864ccafc32aac3396438175e3749ff2d4b71b83c6d6ad52ae92a98c9db52d0f',
++  'witness.json':'26cfa6c27d5e7317c5d7e17727a97d811bde4ee59e8f8697186f2cf714cdae42',
++  'trial9.json':'345010d1ecf56e341184af6cea655d5ef24a6430a15265fc41e0e3b82e551f82',
++  'later/replays/focal.json':'25119df5505114bcacbc1b8635cbe8410c424727b2735da8b1406195ff3edac5',
++  'later/witness.json':'0473d0669c675b5cbfde13bcc0c787f0958458d389c7d493f20ce9d616a5957e'
++}
++export function verify(name, data) {
++  assert.equal(sha(data),files[name],'Changed evidence in '+name)
++  return data
++}
++const flat = b => [b.position,b.velocity,b.spin].flatMap(xyz)
++export function inputs() {
++  const git = (...args) => execFileSync('git',args,{encoding:'utf8'}).trim()
++  assert.equal(git('rev-parse','HEAD'),base)
++  assert.equal(git('diff','--name-only',base,'--','src','public/motion','research/contact'),'')
++  const bytes = {}
++  for (const name in files)
++    bytes[name] = verify(name,readFileSync(resolve(process.env.TRANSFER_DIR,name)))
++  const parse = name => JSON.parse(bytes[name])
++  const freeze = parse('freeze.json')
++  assert.equal(freeze.base,base)
++  assert.equal(sha(readFileSync('public/motion/actions.bin')),freeze.inputs['actions.bin'])
++  const witness = parse('witness.json')
++  const trial = parse('trial9.json')
++  const focal = parse('later/replays/focal.json')
++  const later = parse('later/witness.json')
++  assert.equal(focal.specification.base,base)
++  assert.equal(focal.source.receipt,files['receipt-2201.json.gz'])
++  assert.equal(later.specification.base,base)
++  const row = focal.rows.find(p=>p.seed===2201 && p.actor==='away-6')
++  const segment = later.passages.find(p=>p.seed===row.seed && p.old===row.old)
++  assert.equal(row.old,6.050787320338174)
++  assert.equal(segment.passer,'away-11')
++  assert.equal(segment.actor,row.actor)
++  assert.equal(segment.strict.time,row.release)
++  assert.equal(segment.strict.outcome,'limb')
++  const fixed = segment.fixedActor
++  assert.equal(fixed.material.outcome,'body')
++  assert.deepEqual(fixed.material.first.swatches,['socks'])
++  assert.equal(fixed.end.time,fixed.material.first.time)
++  const w = witness.impacts.find(p=>p.time===row.old)
++  assert.deepEqual([w.player,w.kind,w.command.action,w.command.swing],['away-6','touch','receive',0])
++  assert.deepEqual([w.k,w.fraction],row.stockStep)
++  assert.equal(row.old,(w.k+w.fraction)/120)
++  assert.deepEqual([fixed.cut.time,fixed.cut.k,fixed.cut.f],[row.old,...row.stockStep])
++  assert.deepEqual(flat(w.incident),row.incident)
++  assert.deepEqual(fixed.cut.ball,row.incident)
++  assert.deepEqual(fixed.cut.owner.slice(0,3),[w.player,w.root.x,w.root.y])
++  const {input,sha256}=JSON.parse(gunzipSync(bytes['receipt-2201.json.gz']))
++  assert.equal(sha(JSON.stringify(input)),sha256)
++  assert.equal(input.base,base)
++  assert.equal(input.seed,row.seed)
++  const h = input.impacts.find(v=>v.k===w.k && v.fraction===w.fraction)
++  assert.equal(input.roster[h.index].id,w.player)
++  assert.deepEqual(flat(h.incident),row.incident)
++  assert.equal(h.group,1)
++  return {bytes,freeze,witness,trial,w,h,fixed,row,input}
++}
++
++export async function measure(data) {
++  const {input,w,h,fixed,row}=data
++  const {RADIUS,DT}=await local('src/physics/types.ts')
++  const {contactDistance,bootRadius}=await local('src/small-match/model.ts')
++  const {bootHeight}=await local('src/small-match/ankle.ts')
++  const {advance}=await local('src/small-match/turf.ts')
++  assert.equal(input.radius,RADIUS)
++  assert.equal(input.dt,DT)
++  const ball=xyz(w.ball), markerRadius=.055
++  check(ball[2],w.incident.position.z+RADIUS)
++  const {k,fraction:f}=h
++  const proxy=['x','y'].map(key=>h.a[key]+f*(h.b[key]-h.a[key]))
++  assert.deepEqual(proxy,[w.proxy.x,w.proxy.y])
++  const d=length(subtract(ball.slice(0,2),proxy))
++  check(d-contactDistance,w.proxy.gap)
++  const closing=['x','y'].reduce((n,key)=>n+h.normal[key]*(h.foot[key]-w.incident.velocity[key]),0)
++  assert(w.incident.position.z<=bootHeight && closing>1e-6)
++  const start=input.ball[k]
++  const vec=i=>({x:start[i],y:start[i+1],z:start[i+2]})
++  const free={position:vec(0),velocity:vec(3),spin:vec(6)}
++  advance(free,{surface:'dry',wind:{x:0,y:0,z:0}},DT)
++  const chord=xyz(free.position).slice(0,2).map((x,i)=>start[i]+f*(x-start[i]))
++  check(length(subtract(chord,proxy)),contactDistance)
++  const markers=w.markers.map(m=>{
++    const foot=fixed.cut.owner[m.side==='Left'?9:10]
++    const i=m.part==='heel'?0:3
++    const point=foot.slice(i,i+3)
++    assert.deepEqual(point,xyz(m.marker))
++    const gap=length(subtract(ball,point))-markerRadius-RADIUS
++    check(gap,m.gap)
++    return {side:m.side,part:m.part,point,gapMm:mm(gap)}
++  }).sort((a,b)=>a.gapMm-b.gapMm)
++  const hit=data.trial.find(p=>p.time===w.time)
++  assert.equal(markers[0].gapMm,mm(hit.unassisted.marker.gap))
++  return {seed:row.seed,player:w.player,release:row.release,time:row.old,step:k,fraction:f,tick:w.tick,
++    receiveSwing:w.command.swing,ball,ballRadius:RADIUS,proxyXY:proxy,proxyRadius:bootRadius,
++    sweptDistanceMm:mm(length(subtract(chord,proxy))),incidentDistanceMm:mm(d),
++    incidentProxyGapMm:mm(d-contactDistance),closing,ballBottom:w.incident.position.z,
++    heightLimit:bootHeight,markerRadius,markers,roundingToStepStartMovesBallMm:mm(length(subtract(ball.slice(0,2),start)))}
++}
++if (import.meta.main) console.log(JSON.stringify(await measure(inputs()),null,2))
+diff --git a/research/phase1/gap/isolate.mjs b/research/phase1/gap/isolate.mjs
+new file mode 100644
+index 0000000..195ed20
+--- /dev/null
++++ b/research/phase1/gap/isolate.mjs
+@@ -0,0 +1,94 @@
++// Independent presentation control. Keep the timeline, including the ball, intact.
++// Only change which recorded events the original character adapter can see.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { registerHooks } from 'node:module'
++import { pathToFileURL } from 'node:url'
++import { inputs, local, check, mm, sha } from './inputs.mjs'
++
++const data=inputs(), {w}=data
++const {reference,match}=await local('src/eleven/match.ts')
++const {timeline}=await local('src/match-view/timeline.ts')
++const {RADIUS}=await local('src/physics/types.ts')
++const hook=registerHooks({resolve(name,ctx,next) {
++  return next(name,name==='three' || name.startsWith('three/')
++    ?{...ctx,parentURL:pathToFileURL(process.env.TRANSFER_PACKAGE).href}:ctx)
++}})
++const {matchPlayers,skyAndRed}=await local('src/body/match.ts')
++const {gaps}=await local('research/contact/surface.ts')
++const {PerspectiveCamera,Vector3}=await import('three')
++hook.deregister()
++
++// As in the 400-frame Player Lab opening, keep private sightings alongside
++// the public frame, with requests separate from the footage.
++const frames=[],events=[],frameHits=[]
++let beliefs=[]
++for (const sample of match(reference(data.row.seed),{
++  seconds:399/20, observe({self,gaze,ball}){beliefs.push({self,gaze,ball})}
++})) {
++  const {intents,...frame}=sample.frame
++  assert.deepEqual(beliefs.map(b=>b.self.id),frame.players.map(p=>p.id))
++  frames.push({...frame,beliefs})
++  events.push(...sample.events)
++  if (sample.frameHits) frameHits.push(...sample.frameHits)
++  beliefs=[]
++}
++assert.equal(frames.length,400)
++const cue=events.filter(e=>e.time===w.time && e.player===w.player && e.kind==='touch')
++assert.equal(cue.length,1)
++const others=events.filter(e=>e!==cue[0])
++const source={frames,events,frameHits,seed:data.row.seed}
++const reel=timeline(source)
++const before=sha(JSON.stringify(source))
++const view=reel.pose(w.time*20)
++const actor=view.players.findIndex(p=>p.id===w.player)
++assert.equal(actor,data.h.index)
++check(view.ball.x,w.ball.x)
++check(view.ball.y,w.ball.y)
++const old=globalThis.fetch
++assert.equal(globalThis.document,undefined)
++globalThis.fetch=async path=>{
++  assert.equal(path,'/motion/actions.bin')
++  return new Response(readFileSync('public/motion/actions.bin'))
++}
++globalThis.document={createElement(name) {
++  assert.equal(name,'canvas')
++  return {getContext(type) {
++    assert.equal(type,'2d')
++    return {fillRect(){},fillText(){}}
++  }}
++}}
++try {
++  const cast=await matchPlayers(skyAndRed), cam=new PerspectiveCamera(45,1,.1,200)
++  function sample(list) {
++    cast.prepare(frames,false,{events:list,radius:RADIUS})
++    cast.update(view,cam,800,true)
++    const mesh=cast.group.children[actor]
++    const points=[], v=new Vector3()
++    for(let i=0;i<mesh.geometry.attributes.position.count;i++)
++      points.push(mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld).toArray())
++    const pair=gaps(mesh,view.ball,w.incident.position.z)
++    const near=pair.reduce((a,b)=>a.physical<b.physical?a:b)
++    return {events:list.length,vertices:points.length,allWorldVertices:sha(JSON.stringify(points)),
++      side:near.side,nearestMm:mm(near.physical),rightMm:mm(pair[1].physical),
++      visibleMm:mm(near.visible),root:mesh.position.toArray()}
++  }
++  const all=sample(events), without=sample(others), empty=sample([]), only=sample(cue), restored=sample(events)
++  assert.deepEqual(restored,all)
++  assert.equal(all.allWorldVertices,only.allWorldVertices)
++  assert.equal(without.allWorldVertices,empty.allWorldVertices)
++  assert.notEqual(all.allWorldVertices,without.allWorldVertices)
++  assert.deepEqual(all.root,without.root)
++  assert.equal(before,sha(JSON.stringify(source)))
++  const baseline=data.trial.find(p=>p.time===w.time)
++  for (const [measured,prior] of [[all,baseline.stock],[without,baseline.noEvents]]) {
++    check(measured.nearestMm,mm(prior.nearest.physical),.000001)
++    check(measured.visibleMm,mm(prior.nearest.visible),.000001)
++    assert.equal(measured.side,prior.nearest.side)
++  }
++  console.log(JSON.stringify({time:w.time,player:w.player,source:before,frames:frames.length,
++    all,without,empty,only,restored,unchanged:true},null,2))
++} finally {
++  globalThis.fetch=old
++  delete globalThis.document
++}
+diff --git a/research/phase1/gap/offline.test.mjs b/research/phase1/gap/offline.test.mjs
+new file mode 100644
+index 0000000..04fbbc1
+--- /dev/null
++++ b/research/phase1/gap/offline.test.mjs
+@@ -0,0 +1,82 @@
++// Small negative probes on saved bytes. No presentation or game changes.
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { resolve } from 'node:path'
++import { checkPage, filename, modes } from './build.mjs'
++import { sha, files, verify, length, subtract } from './inputs.mjs'
++import { closest } from './geometry.mjs'
++const read=name=>readFileSync(resolve(process.env.DIAGNOSTIC,name))
++const report=JSON.parse(read('evidence.json'))
++const page=read(filename).toString()
++const images=Object.fromEntries(modes.map(k=>[k,read('checks/'+k+'.png')]))
++const inspect=source=>checkPage(source,images,report.projection)
++
++test('one incident with a passive request and complete incoming interval',()=>{
++  const {incident:i,reference:r}=report
++  assert.equal(i.time,(i.step+i.fraction)/120)
++  assert.equal(i.time,6.050787320338174)
++  assert.equal(i.receiveSwing,0)
++  assert.equal(i.tick,121)
++  assert.equal(i.player,'away-6')
++  assert.equal(i.markers[0].gapMm,404.208848)
++  assert(i.markers.every(m=>m.gapMm>0))
++  assert.equal(r.intervals,162)
++  assert.equal(r.travelError,0)
++  assert.equal(r.originalTrialSha256,files['trial9.json'])
++  assert.deepEqual(report.inputs,files)
++  assert.throws(()=>verify('witness.json',Buffer.from('changed')),/Changed evidence/)
++})
++test('the solver disc, marker, rendered shoe and non-shoe can be distinguished',()=>{
++  const {original:a,control:b}=report.cases
++  assert.equal(a.gait.physical.shoeGapMm,396.421845)
++  assert.equal(a.stock.physical.shoeGapMm,-.054336)
++  assert.equal(a.stock.visibleShoeMm,-.00135)
++  assert.equal(a.noEvents.physical.side,'Left')
++  assert.equal(a.noEvents.physical.shoeGapMm,370.042495)
++  assert.deepEqual(a.stock.shown,a.noEvents.shown)
++  assert.deepEqual(a.stock.position,a.noEvents.position)
++  for (const r of Object.values(a)) {
++    const s=r.physical
++    assert.equal(s.nearest.body.material,'socks')
++    assert(s.nonShoeGapMm>s.shoeGapMm)
++    assert.equal(s.nearest[s.side].material,'boots')
++    assert.equal(s.counts.Left+s.counts.Right+s.counts.body,r.triangles)
++    for (const face of Object.values(s.nearest)) {
++      const q=closest(report.incident.ball,...face.triangle)
++      assert(length(subtract(q.point,face.point))<1e-10)
++    }
++  }
++  assert.equal(b.gait.player,'away-9')
++  assert.equal(b.stock.time,8.520131916088214)
++  assert.equal(b.gait.physical.side,'Left')
++  assert.equal(b.stock.physical.side,'Right')
++  assert.equal(b.gait.physical.shoeGapMm,269.009148)
++  assert.equal(b.stock.physical.shoeGapMm,-.292988)
++})
++test('the page carries exactly the three checked frames and their verified dimensions',()=>{
++  assert.equal(sha(page),report.html.sha256)
++  assert.deepEqual(inspect(page),report.frames)
++  const p=report.projection
++  assert(p.basis[1][2]>0)
++  assert(Math.abs(p.states.gait.projectedMm-p.states.gait.actualGapMm)<1e-6)
++  assert.equal(p.pxPer100mm,40)
++  assert(Math.abs(p.diameter-88)<1e-8)
++  assert(p.worstInverseErrorPx<.1)
++  assert(/id="stride" checked/.test(page) && !/id="empty" checked/.test(page))
++  assert(page.includes('#stride:checked~* .empty,#empty:checked~* .stride {display:none}'))
++  assert(page.includes('#guides:not(:checked)~.pair .scene>svg'))
++})
++test('added remote resource, swapped frame and an offset proxy each fail closed',()=>{
++  assert.throws(()=>inspect(page.replace('</head>','<link rel="stylesheet" href="//example.invalid/x"></head>')))
++  assert.throws(()=>inspect(page.replace('</main>','<img src="local.png"></main>')))
++  assert.throws(()=>inspect(page.replace('</main>','<span onclick="null"></span></main>')))
++  assert.throws(()=>inspect(page.replace(images.stock.toString('base64'),images.gait.toString('base64'))))
++  const bad=page.replace(/matrix\(([^)]+)\)/,(_,s)=>{
++    const values=s.split(' ').map(Number)
++    values[4]+=1
++    return 'matrix('+values.join(' ')+')'
++  })
++  assert.notEqual(bad,page)
++  assert.throws(()=>inspect(bad))
++})
+diff --git a/research/phase1/gap/page.html b/research/phase1/gap/page.html
+new file mode 100644
+index 0000000..496b463
+--- /dev/null
++++ b/research/phase1/gap/page.html
+@@ -0,0 +1,140 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width,initial-scale=1">
++<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
++<title>Where is the boot? | Away 6</title>
++<style>
++:root {
++  color-scheme:light;
++  --ink:var(--foreground,#132e32);
++  --dim:var(--muted-foreground,#4d6262);
++  --line:var(--border,#cfdbd8);
++  --field:#e6efeb;
++  --proxy:#9b5000;
++  --marker:#005fc4;
++}
++* {box-sizing:border-box}
++body {margin:0;color:var(--ink);font:16px/1.45 var(--font-sans,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif);font-variant-numeric:tabular-nums}
++main {max-width:1020px;margin:clamp(10px,2vw,25px) auto 12px}
++header {margin-bottom:18px}
++h1,h2,p,figure {margin:0}
++.meta {display:flex;flex-wrap:wrap;align-items:baseline;gap:.2em 1.1em;color:var(--dim);font-size:12px;font-weight:690;letter-spacing:.07em;text-transform:uppercase}
++.time {margin-left:auto;letter-spacing:.025em;font:650 13px var(--font-mono,ui-monospace,monospace);text-transform:none}
++h1 {font-size:clamp(25px,4.2vw,39px);line-height:1.13;letter-spacing:-.041em;margin:11px 0 8px;font-weight:740;text-wrap:balance}
++.intro {max-width:49em;font-size:clamp(15px,2.2vw,18px);line-height:1.43;text-wrap:pretty}
++.pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
++.scene {position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 24% 32%,#f2f6f1,var(--field) 70%,#d9e7e4);border-radius:13px}
++.scene>img,.scene>svg {width:100%;height:auto;display:block}
++.scene>svg {position:absolute;inset:0}
++.scene>img {position:relative;z-index:1}
++.scene>svg:last-child {z-index:2}
++.legend {display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:13px;color:var(--dim);margin:13px 0}
++.legend span,.legend label {display:inline-flex;align-items:center;gap:7px}
++.legend label {margin-left:auto;cursor:pointer;color:var(--ink);min-height:26px;font-weight:600}
++.legend label::before {content:"";display:block;width:28px;height:17px;border-radius:12px;background:radial-gradient(circle at 8.5px 50%,white 5.6px,transparent 6.5px),#778887}
++#guides:checked~.legend label::before {background:radial-gradient(circle at 19.5px 50%,white 5.6px,transparent 6.5px),#10564f}
++#guides:not(:checked)~.pair .scene>svg,#guides:not(:checked)~.legend .key {visibility:hidden}
++#guides:focus-visible~.legend label {outline:3px solid #1591c4;outline-offset:3px}
++.disc,.target {display:inline-block;width:17px;height:12px;border:2px dashed var(--proxy);border-radius:50%}
++.target {height:15px;width:15px;border:2px solid var(--marker);background:radial-gradient(circle,var(--marker) 0 2px,transparent 3px)}
++figcaption {padding:11px 0 0}
++h2 {font-size:clamp(17px,2.4vw,22px);line-height:1.25;letter-spacing:-.025em;font-weight:710}
++figcaption p {font-size:15px;margin:4px 0 0;line-height:1.4;color:var(--dim);text-wrap:pretty}
++.switch {display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--dim);font-size:14px;margin-top:13px}
++.switch>span {font-weight:590;margin-right:6px}
++.switch label {display:inline-block;cursor:pointer;line-height:1.2;border:1px solid var(--line);padding:9px 12px;color:var(--ink);border-radius:8px;font-size:14px;font-weight:610}
++input {position:absolute;opacity:0;width:1px;height:1px}
++strong {color:var(--ink);font-weight:670}
++#stride:checked~.switch label[for=stride],#empty:checked~.switch label[for=empty] {background:#10564f;color:white;border-color:#10564f}
++#stride:focus-visible~.switch label[for=stride],#empty:focus-visible~.switch label[for=empty],summary:focus-visible {outline:3px solid #1591c4;outline-offset:3px}
++#stride:checked~* .empty,#empty:checked~* .stride {display:none}
++summary {cursor:pointer;font-weight:640;font-size:14px;padding:12px 0}
++details {border-top:1px solid var(--line);margin-top:15px}
++.notes {font-size:14px;max-width:54em;color:var(--dim)}
++.notes p {margin:0 0 9px}
++.notes strong {color:var(--ink)}
++@media(min-width:1050px) {main {margin-top:32px}}
++@media(max-width:620px) {
++  main {max-width:460px}
++  header {margin-bottom:12px}
++  .pair {grid-template-columns:1fr;gap:16px}
++  figcaption {padding:7px 0 0}
++  figcaption p {font-size:14px}
++  .time {margin-left:0}
++  .switch>span {flex-basis:100%}
++  .switch label {font-size:13px}
++  .legend {font-size:12px;gap:6px 12px}
++  .legend .same {display:none}
++  .legend label {margin-left:0}
++}
++@media print {
++  main {margin:0}
++  .scene {print-color-adjust:exact}
++  .pair {grid-template-columns:repeat(2,minmax(0,1fr))}
++  .switch,.legend label {display:none}
++  details,figure {break-inside:avoid}
++}
++</style>
++</head>
++<body>
++<main>
++<header>
++  <div class="meta"><span>11v11 / Seed 2201</span><span>Away 11 to Away 6</span><span class="time">6.050787 s</span></div>
++  <h1>The replay put the boot on the ball.</h1>
++  <p class="intro">Away 6 was moving sideways.
++  The game recorded a touch when a flat disc 40 cm ahead of him reached the ball.
++  The replay used that signal to position his right boot.</p>
++</header>
++<section aria-label="Same pass, time and scale">
++  <input type="radio" name="reference" id="stride" checked aria-controls="strideView">
++  <input type="radio" name="reference" id="empty" aria-controls="emptyView">
++  <input type="checkbox" id="guides" checked>
++  <div class="pair" aria-live="polite">
++    <figure>
++      {{stock}}
++      <figcaption>
++        <h2>Replay with the touch cue</h2>
++        <p>The right shoe appears to touch.
++        It overlaps the recorded ball by just <strong>{{overlap}} mm</strong>.</p>
++      </figcaption>
++    </figure>
++    <figure class="stride" id="strideView">
++      {{gait}}
++      <figcaption>
++        <h2>Unassisted stride</h2>
++        <p>The right shoe is <strong>{{shoe}} mm</strong> clear.
++        The separate toe marker is <strong>{{marker}} mm</strong> clear.</p>
++      </figcaption>
++    </figure>
++    <figure class="empty" id="emptyView">
++      {{noEvents}}
++      <figcaption>
++        <h2>Same replay, touch cue off</h2>
++        <p>The right shoe is <strong>{{right}} mm</strong> clear.
++        The left shoe is now closest at <strong>{{control}} mm</strong>.</p>
++      </figcaption>
++    </figure>
++  </div>
++  <div class="legend">
++    <span class="key"><i class="disc" aria-hidden="true"></i>Game disc</span>
++    <span class="key stride"><i class="target" aria-hidden="true"></i>Toe marker</span>
++    <span class="same">Same instant and scale</span>
++    <label for="guides">Show guides</label>
++  </div>
++  <div class="switch" role="group" aria-label="Comparison view">
++    <span>Compare with</span>
++    <label for="stride">Unassisted gait</label>
++    <label for="empty">Replay without this cue</label>
++  </div>
++</section>
++<details>
++  <summary>How the distances were measured</summary>
++  <div class="notes">
++    {{notes}}
++  </div>
++</details>
++</main>
++</body>
++</html>
+diff --git a/research/phase1/gap/page.mjs b/research/phase1/gap/page.mjs
+new file mode 100644
+index 0000000..56616ef
+--- /dev/null
++++ b/research/phase1/gap/page.mjs
+@@ -0,0 +1,134 @@
++import assert from 'node:assert/strict'
++import {readFileSync} from 'node:fs'
++import {camera,certify,W,H} from './projection.mjs'
++import {check} from './inputs.mjs'
++
++const source=readFileSync(new URL('page.html',import.meta.url),'utf8')
++const fmt=n=>n.toFixed(3)
++const pos=point=>point.slice(0,2).map(fmt).join(' ')
++const svg=body=>`<svg aria-hidden="true" viewBox="0 0 ${W} ${H}" fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`
++
++// Orthographic projection of an XY disc. It is not a sphere or a shoe.
++function proxy(m,c) {
++  const center=[...m.proxyXY,0], [x,y]=c.project(center)
++  const matrix=[c.x[0],-c.y[0],c.x[1],-c.y[1]].map(k=>fmt(k*c.scale*m.proxyRadius))
++  const transform=`matrix(${matrix.join(' ')} ${fmt(x)} ${fmt(y)})`
++  const circle=`<circle transform="${transform}" r="1" vector-effect="non-scaling-stroke"`
++  return `<g stroke="#9a4b00">
++    ${circle} stroke="white" stroke-width="3.8" opacity=".88" fill="#f7ae36" fill-opacity=".15"/>
++    ${circle} stroke-width="2.2" stroke-dasharray="4.5 4.5"/>
++    <circle cx="${fmt(x)}" cy="${fmt(y)}" r="4.4" fill="#b35400" stroke="white" stroke-width="2"/>
++  </g>`
++}
++function circle([x,y],radius,color) {
++  return `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="${fmt(radius)}" fill="${color}" stroke="#fff" stroke-width="2"/>`
++}
++function label(x,y,text,color,anchor='middle',size=17) {
++  return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${color}" stroke="#edf4ef" stroke-width="4" paint-order="stroke" font-size="${size}" font-weight="680">${text}</text>`
++}
++function guide(d,color,width=1.8) {
++  return `<path d="${d}" stroke="white" stroke-width="${width+2}" opacity=".85"/><path d="${d}" stroke="${color}" stroke-width="${width}"/>`
++}
++function dimension(r) {
++  const s=r.states.gait, [x,y]=s.shoe, [end,z]=s.ballEdge
++  const mid=(x+end)/2, top=y-52, color='#00645f'
++  check(y,z)
++  check((end-x)/r.scale*1000,s.actualGapMm,1e-6)
++  return guide(`M${fmt(x)} ${fmt(y)}V${top-6} M${fmt(end)} ${fmt(z)}V${top-6}`,color,1.4)
++    +guide(`M${fmt(x)} ${top}H${fmt(end)}`,color,2.5)
++    +circle(s.shoe,4.6,color)+circle(s.ballEdge,4.6,color)
++    +label(fmt(mid),top-11,`${(s.actualGapMm/10).toFixed(1)} cm gap`,color,'middle',20)
++}
++function toe(m,r) {
++  const [x,y]=r.marker, rad=m.markerRadius*r.scale
++  return `<circle cx="${fmt(x)}" cy="${fmt(y)}" r="${fmt(rad)}" stroke="white" stroke-width="4.5"/>
++    <circle cx="${fmt(x)}" cy="${fmt(y)}" r="${fmt(rad)}" stroke="#005fc4" stroke-width="2.5" fill="#0478db" fill-opacity=".13"/>`+circle(r.marker,4.1,'#005fc4')
++}
++function art(mode,m,c,r,bytes) {
++  const a=r.states[mode], b=a.displayBall
++  const descriptions={
++    stock:'The replay places the right boot against the ball at the event. The amber outline marks the original contact disc on the pitch.',
++    gait:'With unassisted gait the right shoe is 396.422 mm from the ball. A blue circle shows the independent toe marker. The amber disc stays by the ball.',
++    noEvents:'The same replay without contact cues leaves both boots clear. The left shoe is closest, 370.042 mm away in three dimensions.'
++  }
++  let annotations=''
++  const scale=`M25 322v6m0 -3h${r.pxPer100mm}m0 -3v6`
++  annotations+=guide(scale,'#354e50',2.2)+label(76,330,'10 cm','#354e50','start',15)
++  if (mode==='stock') {
++    const [x,y]=r.proxy
++    annotations+=guide(`M25 216H148L${fmt(x-39)} ${fmt(y)}`,'#9a4b00')
++      +label(25,204,'Game disc','#8a4300','start',19)
++      +guide(`M${fmt(b[0])} ${fmt(b[1]+r.diameter/2)}v12`,'#253b42',1.5)
++      +label(fmt(b[0]),335,'Ball','#253b42')
++  } else if (mode==='gait') {
++    annotations+=toe(m,r)+dimension(r)
++  } else {
++    const focus=a.shoe
++    annotations+=guide(`M${pos(focus)}L${fmt(focus[0]-55)} ${fmt(focus[1]+39)}H210`,'#00645f')
++      +circle(focus,4.8,'#00645f')+label(208,221,'Closest shoe','#00645f','start')
++  }
++  return `<div class="scene">
++        ${svg(proxy(m,c))}
++        <img width="${W*2}" height="${H*2}" src="data:image/png;base64,${bytes.toString('base64')}" alt="${descriptions[mode]}">
++        ${svg(annotations)}
++      </div>`
++}
++
++export function html(d,images) {
++  const c=camera(d.measurement), r=certify(d,c)
++  const {incident:m,reference:v,cases:{original:p}}=d.measurement
++  const [marker]=m.markers
++  const control=p.noEvents.physical
++  assert.equal(marker.side,'Right')
++  assert.equal(marker.part,'toe')
++  assert.equal(p.gait.physical.nearest.body.material,'socks')
++  assert.equal(p.stock.physical.side,'Right')
++  assert.equal(control.side,'Left')
++  assert.equal(p.gait.physical.side,'Right')
++  assert.equal(fmt(p.gait.physical.shoeGapMm),'396.422')
++  assert.equal(fmt(control.shoeGapMm),'370.042')
++  assert.equal(fmt(marker.gapMm),'404.209')
++  const ahead=m.proxyXY.map((v,i)=>v-p.gait.position[i])
++  const distance=Math.hypot(...ahead)
++  const [x,y]=ahead.map(v=>v/distance)
++  const [tx,ty]=marker.point.map((v,i)=>v-p.gait.position[i])
++  const forward=100*(x*tx+y*ty), right=100*(x*ty-y*tx)
++  check(forward,18.1832,.001)
++  check(right,41.5518,.001)
++  const notes=`<p><strong>One instant.</strong>
++      Both views use the original pass from Away 11.
++      The comparison stops at ${m.time} s, step ${m.step} plus ${m.fraction}, on a receive request with zero swing.</p>
++    <p><strong>What counted.</strong>
++      The game used one disc with a ${Math.round(m.proxyRadius*1000)} mm radius and checked the height separately.
++      Its centre came within ${m.sweptDistanceMm} mm of the ball centre on the pitch, the sum of the two radii.
++      The game uses this one proxy for either foot.</p>
++    <p><strong>Where the foot went.</strong>
++      The disc was straight ahead.
++      The unassisted right toe marker was ${forward.toFixed(1)} cm ahead of the player and ${right.toFixed(1)} cm to his right.</p>
++    <p><strong>Two ball heights.</strong>
++      All captions use the recorded ball centre, 110 mm above the pitch.
++      The replay draws the ball ${fmt(v.heightOffsetMm)} mm higher.
++      At that height the modelled right shoe overlaps the ball by ${fmt(-p.stock.visibleShoeMm)} mm, too little to distinguish on screen.</p>
++    <p><strong>Two ways to remove assistance.</strong>
++      Removing this one cue gave the same pose as clearing all replay cues.
++      The replay still adjusts foot placement, leaving the nearer left shoe ${fmt(control.shoeGapMm)} mm clear.
++      The unassisted stride uses the recorded run at 120 Hz without those replay adjustments.</p>
++    <p><strong>What was measured.</strong>
++      The shoe gap is the shortest 3D distance from either boot surface to the ball surface.
++      In the unassisted pose the nearest other material was the sock, ${fmt(p.gait.physical.nonShoeGapMm)} mm clear.
++      The blue toe marker is a separate sphere with a 55 mm radius.</p>
++    <p>Both views project the original full-detail model on fa0d8af with the same camera and scale.
++      They explain one replay and cannot establish real physical contact or what happens next.</p>`
++  check(d.measurement.incident.time,6.050787320338174,0)
++  check(m.sweptDistanceMm,210,1e-6)
++  check(1000*distance,400,.01)
++  const body=source.replace('{{notes}}',notes)
++    .replace('{{overlap}}',fmt(-p.stock.physical.shoeGapMm))
++    .replace('{{shoe}}',fmt(p.gait.physical.shoeGapMm))
++    .replace('{{marker}}',fmt(marker.gapMm))
++    .replace('{{control}}',fmt(control.shoeGapMm))
++    .replace('{{right}}',fmt(control.nearest.Right.gapMm))
++    .replace(/\{\{(stock|gait|noEvents)\}\}/g,(_,mode)=>art(mode,m,c,r,images[mode]))
++  assert(!body.includes('{{'))
++  return body
++}
+diff --git a/research/phase1/gap/projection.mjs b/research/phase1/gap/projection.mjs
+new file mode 100644
+index 0000000..c73bb84
+--- /dev/null
++++ b/research/phase1/gap/projection.mjs
+@@ -0,0 +1,82 @@
++// Orthographic. The unassisted shoe normal lies in the image plane.
++import assert from 'node:assert/strict'
++import { check, subtract, length, mm } from './inputs.mjs'
++import { unit, times, plus, dot, cross, readRaw } from './geometry.mjs'
++
++export const W=440, H=350
++export function camera(measurement, elevation=39) {
++  const {incident:m,cases:{original:r}}=measurement
++  const g=r.gait.physical, shoe=g.nearest[g.side]
++  const toBall=subtract(m.ball,shoe.point)
++  const x=unit(toBall)
++  const normal=unit([-x[1],x[0],0])
++  const above=cross(x,normal)
++  const angle=elevation*Math.PI/180
++  const depth=plus(times(normal,Math.cos(angle)),times(above,Math.sin(angle)))
++  const y=cross(x,depth)
++  const scale=400, origin=[360,257]
++  const project=p=>{
++    const v=subtract(p,m.ball)
++    return [origin[0]+dot(v,x)*scale, origin[1]-dot(v,y)*scale, dot(v,depth)]
++  }
++  const unproject=([u,v,w])=>plus(m.ball,plus(times(depth,w),
++    plus(times(x,(u-origin[0])/scale),times(y,(origin[1]-v)/scale))))
++  return {x,y,depth,scale,origin,project,unproject}
++}
++export function audit(d,cam) {
++  const {measurement:{incident:m},states}=d
++  const {x,y,depth,scale,project,unproject}=cam
++  for (const v of [x,y,depth]) {
++    check(length(v),1)
++    for (const w of [x,y,depth]) if (v!==w) check(dot(v,w),0)
++  }
++  const xy=p=>project(p).slice(0,2)
++  const lengthPx=(a,b)=>length(subtract(xy(a),xy(b)))
++  const bound=p=>[0,1].map(i=>[Math.min(...p.map(q=>q[i])),Math.max(...p.map(q=>q[i]))])
++  const result={basis:[x,y,depth],scale,canvas:[W,H],pxPer100mm:scale*.1,
++    ball:xy(m.ball),diameter:lengthPx(plus(m.ball,times(x,m.ballRadius)),plus(m.ball,times(x,-m.ballRadius))),
++    proxy:xy([...m.proxyXY,0]),marker:xy(m.markers[0].point),states:{}}
++  check(result.diameter,2*m.ballRadius*scale)
++  let maxError=0
++  for (const [mode,{report:r,points,triangles}] of Object.entries(states)) {
++    const s=r.physical.nearest[r.physical.side]
++    const bounds={}
++    for (const side of ['Left','Right']) {
++      const bootIds=new Set(triangles.filter(q=>q.material==='boots' && q.side===side).flatMap(q=>q.i))
++      bounds[side]=bound([...bootIds].map(i=>xy(points[i].p)))
++    }
++    for (const p of [r.shown,m.ball,[...m.proxyXY,0],...points.map(v=>v.p)])
++      maxError=Math.max(maxError,length(subtract(unproject(project(p)),p)))
++    const projectedMm=lengthPx(s.point,s.ballPoint)/scale*1000
++    const heightPixels=lengthPx(m.ball,r.shown)
++    const predictedPixels=Math.abs(m.ball[2]-r.shown[2])*scale*Math.hypot(x[2],y[2])
++    check(heightPixels,predictedPixels)
++    if (mode==='gait') check(projectedMm,1000*s.gap,1e-6)
++    result.states[mode]={bounds,nearestSide:s.side,shoe:xy(s.point),ballEdge:xy(s.ballPoint),
++      actualGapMm:mm(s.gap),projectedMm,visualOffsetPx:heightPixels,displayBall:xy(r.shown)}
++  }
++  result.worstInverseErrorPx=maxError*scale
++  assert(result.worstInverseErrorPx<.1)
++  return result
++}
++if (import.meta.main) {
++  const data=readRaw(process.argv[2])
++  console.log(JSON.stringify(certify(data),null,2))
++}
++
++export function certify(d,cam=camera(d.measurement)) {
++  const result=audit(d,cam)
++  const {incident:m}=d.measurement
++  const up=cam.project(plus(m.ball,[0,0,.1]))
++  assert(up[1]<result.ball[1],'Positive physical height must move up on screen')
++  for (const pose of Object.values(result.states)) {
++    for (const [xs,ys] of Object.values(pose.bounds)) {
++      assert(xs[0]>=10 && xs[1]<=W-10 && ys[0]>=10 && ys[1]<=H-10,'A shoe is clipped')
++    }
++    assert(pose.visualOffsetPx<.1)
++  }
++  check(result.states.gait.projectedMm,result.states.gait.actualGapMm,1e-6)
++  check(result.states.gait.shoe[1],result.states.gait.ballEdge[1])
++  check(result.diameter/result.pxPer100mm,2.2)
++  return result
++}
+diff --git a/research/phase1/gap/replay.mjs b/research/phase1/gap/replay.mjs
+new file mode 100644
+index 0000000..9dd73b0
+--- /dev/null
++++ b/research/phase1/gap/replay.mjs
+@@ -0,0 +1,135 @@
++// Use only the pinned transfer archive. Its files stay in memory.
++// The observer reads completed poses before the animator reuses the same mesh.
++import assert from 'node:assert/strict'
++import { registerHooks } from 'node:module'
++import { pathToFileURL } from 'node:url'
++import { resolve } from 'node:path'
++import { gunzipSync } from 'node:zlib'
++import { check, sha, xyz, mm, local } from './inputs.mjs'
++
++function sources(data) {
++  const modules = new Map()
++  const patch = data.bytes['transfer.patch'].toString()
++  for (const part of patch.split(/^diff --git /m).slice(1)) {
++    const rows = part.split('\n')
++    const name = rows[0].match(/^a\/research\/phase1\/transfer\/([\w.-]+) /)[1]
++    const i=rows.findIndex(line=>line.startsWith('@@ '))
++    const count=Number(rows[i].match(/^@@ -0,0 \+1,(\d+) @@/)[1])
++    const body=rows.slice(i+1,i+1+count)
++    assert.equal(body.length,count)
++    assert(body.every(line=>line.startsWith('+')))
++    const text=body.map(line=>line.slice(1)).join('\n')+'\n'
++    assert.equal(sha(text),data.freeze.sources['research/phase1/transfer/'+name],name)
++    modules.set(name,text)
++  }
++  assert.equal(modules.size,Object.keys(data.freeze.sources).length)
++  return modules
++}
++function replaceOne(text,before,after) {
++  assert.equal(text.split(before).length,2,before)
++  return text.replace(before,()=>after)
++}
++
++async function openArchive(data) {
++  const modules=sources(data)
++  const root=pathToFileURL(resolve('research/phase1/transfer')+'/')
++  const url=name=>new URL(name,root).href
++  let observed=modules.get('observe.mjs')
++  observed=replaceOne(observed,"readFileSync(new URL('references.json',import.meta.url))",
++    JSON.stringify(modules.get('references.json')))
++  // Retain the same Float32 rotation channel as the reference Player Lab.
++  observed=replaceOne(observed,'      turns+=stockTurns.length',
++    '      for(const [step,x,y,z] of stockTurns) if (step<2400) orientation.set([x,y,z],step*3)\n      turns+=stockTurns.length')
++  modules.set('observe.mjs',observed+'\nexport const orientation=new Float32Array(400*6*3)\n')
++  let picture=modules.get('picture.mjs')
++  picture=replaceOne(picture,'export async function pictures(t,targets) {',
++    'export async function pictures(t,targets,tap=()=>{}) {')
++  picture=replaceOne(picture,'function unassisted(t,targets) {','function unassisted(t,targets,tap) {')
++  picture=replaceOne(picture,'plain=unassisted(t,targets)','plain=unassisted(t,targets,tap)')
++  picture=replaceOne(picture,'    animator.pose(p)',"    animator.pose(p)\n    tap('gait',h,mesh,p)")
++  picture=replaceOne(picture,'        rows[i][mode]=inspect(mesh,at.ball,h.incident.position.z)',
++    '        rows[i][mode]=inspect(mesh,at.ball,h.incident.position.z)\n        tap(mode,h,mesh,p,at.ball)')
++  modules.set('picture.mjs',picture)
++  const virtual=new Map([...modules].map(([name,source])=>[url(name),source]))
++  const hook=registerHooks({
++    resolve(name,ctx,next) {
++      if (name.startsWith('.') || name.startsWith('file:')) {
++        const path=new URL(name,ctx.parentURL).href
++        if (virtual.has(path)) return {url:path,format:'module',shortCircuit:true}
++      }
++      if (name==='three' || name.startsWith('three/'))
++        return next(name,{...ctx,parentURL:pathToFileURL(process.env.TRANSFER_PACKAGE).href})
++      return next(name,ctx)
++    },
++    load(path,ctx,next) {
++      if (virtual.has(path)) return {format:'module',source:virtual.get(path),shortCircuit:true}
++      return next(path,ctx)
++    }
++  })
++  try {
++    const game=await import(url('observe.mjs'))
++    const {pictures}=await import(url('picture.mjs'))
++    const {flight}=await import(url('sweep.mjs'))
++    const {unpack}=await import(url('receipt.mjs'))
++    const THREE=await import('three')
++    const {slots}=await local('src/body/surface.ts')
++    const {football}=await local('src/body/equipment.ts')
++    const {ballOrientation}=await local('src/eleven-view/ball.ts')
++    const {Archive}=await local('src/eleven/recording.ts')
++    const t=await game.record(data.row.seed,'base',20,20,
++      JSON.parse(gunzipSync(data.bytes['original.json.gz'])))
++    const r=unpack(data.bytes['receipt-2201.json.gz'])
++    const targets=t.hits.filter(h=>h.event.time<=r.seconds)
++    assert.equal(game.hash(targets),game.hash(r.hits))
++    assert.equal(game.hash(t.roots.slice(0,r.roots.length)),game.hash(r.roots))
++    const i=targets.findIndex(h=>h.event.time===data.row.old)
++    assert.equal(targets[i-1].event.time,data.row.release)
++    const route=flight(t,targets[i-1],targets[i])
++    assert.equal(route.chords.length,162)
++    assert.equal(route.chords.at(-1).hi,data.h.fraction)
++    assert.equal(route.error,0)
++    const archive=new Archive()
++    archive.append({first:0,count:400,turns:game.orientation,poses:new Float32Array(),
++      decisions:new Float32Array(),ages:new Uint8Array(),rows:new Int32Array(),
++      reasons:[],events:[],hits:[],changes:[]})
++    const ball=football()
++    ballOrientation(archive)(data.w.time*20,ball.quaternion)
++    // As in the match, swap pitch Y and physical Z to enter Three space.
++    ball.position.set(data.w.ball.x,data.w.ball.z,data.w.ball.y)
++    ball.updateMatrixWorld(true)
++    return {THREE,slots,ball,pictures,targets,t,route,modules:modules.size}
++  } finally { hook.deregister() }
++}
++
++export async function replay(data, tap) {
++  const {targets,t,route,pictures,modules,THREE,slots,ball}=await openArchive(data)
++  const rows=await pictures(t,targets,(mode,h,mesh,p,viewBall)=>{
++    if (viewBall) {
++      check(viewBall.x,h.incident.position.x)
++      check(viewBall.y,h.incident.position.y)
++    }
++    tap?.({mode,h,mesh,p,viewBall,THREE,slots})
++  })
++  // Byte equality to the original trial detects accidental pose edits.
++  const bytes=Buffer.from(JSON.stringify(rows,null,2)+'\n')
++  assert.equal(sha(bytes),sha(data.bytes['trial9.json']),'Frozen presentation changed')
++  const focal=rows.find(r=>r.time===data.w.time)
++  const reference={
++    fullDetail:true,transferFiles:modules,originalTrialSha256:sha(bytes),physicalEvents:rows.length,
++    samplesHash:t.audit.samplesHash,turnsHash:t.audit.turnsHash,intervals:route.chords.length,
++    travelError:route.error,release:route.chords[0].lo,cut:route.chords.at(-1).hi,
++    ballQuaternion:ball.quaternion.toArray(),centre:xyz(data.w.ball),
++    visualRootOffsetMm:mm(focal.rootDifference),heightOffsetMm:mm(focal.ballHeightDifference),
++    shoeMm:Object.fromEntries(['stock','noEvents','noAdapter','gait'].map(mode=>{
++      const r=mode==='gait'?focal.unassisted.skin:focal[mode]
++      return [mode,{side:r.nearest.side,gap:mm(r.nearest.physical),visible:mm(r.nearest.visible)}]
++    }))
++  }
++  return {reference,rows,ball,THREE}
++}
++
++if (import.meta.main) {
++  const {inputs}=await import('./inputs.mjs')
++  const {reference}=await replay(inputs())
++  console.log(JSON.stringify(reference,null,2))
++}

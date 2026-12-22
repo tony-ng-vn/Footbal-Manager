@@ -1,0 +1,39 @@
+diff --git a/src/small-match/player.ts b/src/small-match/player.ts
+index dac602e..2ae7fb6 100644
+--- a/src/small-match/player.ts
++++ b/src/small-match/player.ts
+@@ -23,6 +23,7 @@ type Memory = {
+   scan?: { facing: number, turned: number }
+   commitment?: { kick: Kick, chosenAt?: number, end: number, from: Point, restart: boolean, swinging: boolean }
+   requesting?: boolean
++  receiving?: boolean
+   restartTaker?: { id: string, away: boolean }
+ }
+ 
+@@ -40,6 +41,7 @@ export type Choices = {
+   search?: (belief: Belief) => Intent
+   restartSetup?: number // seconds to commit to the final approach at a dead ball
+   timedRoutes?: boolean // compare visible challengers with a ground pass or a running touch
++  movingReception?: boolean // experimental follow-through after a receiving step
+   offside?: boolean // consider the sighted line when choosing an outlet
+   estimateTouches?: boolean // infer who can play again from personal evidence
+   lead?: number // multiplier for projected run time
+@@ -378,7 +380,8 @@ export function makeBrain(support: Support, options: Options = {}) {
+         }
+         const speed = Math.hypot(ball.vx, ball.vy)
+         const d = distance(self, ball)
+-        if (belief.justTouched && speed > 1.5 && d < 1.1) {
++        const playable = memory.receiving && !belief.recovering && !ball.age && speed <= 3
++        if (belief.justTouched && speed > 1.5 && d < 1.1 && !playable) {
+           if (options.timedRoutes && !ball.age && commitment?.kick.action === 'carry' &&
+               speed < running.speed && ball.vx * cos(bearing) + ball.vy * sin(bearing) > .5 * speed)
+             return { action: 'chase', facing: bearing, target: follow(ball, bearing, commitment.kick.swing), swing: 0,
+@@ -491,6 +494,8 @@ export function makeBrain(support: Support, options: Options = {}) {
+       memory.scan = scan
+       memory.commitment = commitment
+       memory.requesting = requesting
++      if (options.movingReception) memory.receiving = intent.action === 'receive' ||
++        (memory.receiving && belief.justTouched && !belief.restart && !belief.recovering)
+       if (attention && gaze) {
+         const target = attention(belief, intent.action)
+         if (target !== undefined && !Number.isFinite(target)) throw new RangeError('Invalid gaze bearing')

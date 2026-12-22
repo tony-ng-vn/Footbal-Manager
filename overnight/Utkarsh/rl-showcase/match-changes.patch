@@ -1,0 +1,353 @@
+diff --git a/README.md b/README.md
+index f084d62..df0804d 100644
+--- a/README.md
++++ b/README.md
+@@ -124,6 +124,12 @@ Move with WASD or click the pitch. Press K to kick, B to place the ball and Spac
+ **Mocap review** lets you inspect all four fitted recordings on the same skinned player.
+ See the [controls, editable assets, reproduction commands and motion rights](docs/body-lab.md).
+ 
++## Reinforcement learning
++
++[research/rl](research/rl/README.md) trains and tests learned decisions on the same 3v3 and 11v11 engine, offline.
++It covers team descriptions, rollouts, evolution strategies, PPO, paired held-out evaluation, Elo ladders and replay recording.
++Read its [protocol](research/rl/PROTOCOL.md) before starting an experiment.
++
+ ## Body and learning research
+ 
+ See the [headless balance experiment](research/README.md) for setup, training data and compute costs. It runs separately from the viewer and Ball Lab.
+diff --git a/src/eleven/decisions.ts b/src/eleven/decisions.ts
+index bc83d00..05bdde7 100644
+--- a/src/eleven/decisions.ts
++++ b/src/eleven/decisions.ts
+@@ -9,7 +9,7 @@ import { trackBall } from '../small-match/perception/gaze.ts'
+ import { intercept, makeBrain, pursuitSeconds } from '../small-match/player.ts'
+ import { attacks, retreat } from '../small-match/rules/boundary.ts'
+ import { approachTime, bodyRadius, bootRadius, running } from '../small-match/model.ts'
+-import type { Belief, Brain, Direction, Intent, Point, Runner, Team } from '../small-match/model.ts'
++import type { Belief, Brain, Direction, Intent, Point, Runner, Support, Team } from '../small-match/model.ts'
+ import type { Ground } from './formation.ts'
+ import { opening } from './offers.ts'
+ import type { Plan, Role } from './coaching.ts'
+@@ -19,6 +19,12 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+ const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
+ export type Ability = { peripheral: number, lead: number }
+ export type Observe = (belief: Belief, intent: Intent) => void
++export type BrainOptions = NonNullable<Parameters<typeof makeBrain>[1]>
++// Optional research wrapper. It receives one player's hand-written support
++// and options before the brain is built and may replace or wrap either.
++// The same sensor, motor and contact solver still decide what happens.
++export type Tune = (support: Support, options: BrainOptions,
++  player: { role: Role, team: Team, sign: Direction, plan: Plan }) => { support: Support, options: BrainOptions }
+ 
+ // Upfield ground matters in the build-up. Once both points are within two
+ // box depths, blend towards the angle between the posts at the expected next
+@@ -573,7 +579,7 @@ function makeSearch(pitch: Ground) {
+ // A role sets priorities. The common brain still chooses, turns, approaches,
+ // winds up and receives. The same effective boot and ball solver decide contact.
+ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Plan,
+-  abilities: ReadonlyMap<number, Ability>, observe?: Observe, offside = true): Brain {
++  abilities: ReadonlyMap<number, Ability>, observe?: Observe, offside = true, tune?: Tune): Brain {
+   const sign = attacks(team, home)
+   const roles = new Map(plan.roles.map(r => [r.number, r]))
+   function contest(view: Belief, p: Runner) {
+@@ -592,7 +598,7 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
+         const role = roles.get(sight.self.number)!
+         const profile = abilities.get(role.number)
+         const phase: Phase = { tick: sight.tick, confidence: 0, attacking: false, release: 0 }
+-        decide = makeBrain(view => {
++        const shape: Support = view => {
+           const intent = support(view, role, plan, sign, pitch, phase, offside)
+           const r = view.restart
+           if (r && r.team !== team) {
+@@ -603,7 +609,8 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
+               reason: 'Leave the required distance and cover the restart.' }
+           }
+           return intent
+-        }, {
++        }
++        const options: BrainOptions = {
+           pitch, homeDirection: home, ...profile, contest, offside, estimateTouches: true,
+           closeDown: view => closeDown(view, sign, pitch, plan),
+           timedRoutes: true, search: makeSearch(pitch), record: observe,
+@@ -634,7 +641,9 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
+             return 1.4 + (1.75 - 1.2 * plan.direct) * room + gain - .48 * seconds
+               - .5 * Math.max(0, metres - 30) + (view.restart ? 1 : 0) - 2 * receiver.age
+           }
+-        })()
++        }
++        const built = tune ? tune(shape, options, { role, team, sign, plan }) : { support: shape, options }
++        decide = makeBrain(built.support, built.options)()
+       }
+       return decide(sight)
+     }
+diff --git a/src/eleven/match.ts b/src/eleven/match.ts
+index 99d9a2a..b9e019f 100644
+--- a/src/eleven/match.ts
++++ b/src/eleven/match.ts
+@@ -7,7 +7,7 @@ import { motor } from '../small-match/movement.ts'
+ import { approachTime, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
+ import { lineDrop, makeCoach, possession, intensity, type Adjustment, type CoachView, type Plan } from './coaching.ts'
+ import { formation, regulation, type Ground } from './formation.ts'
+-import { squadBrain, type Ability, type Observe } from './decisions.ts'
++import { squadBrain, type Ability, type Observe, type Tune } from './decisions.ts'
+ 
+ export type Side = {
+   name: string, short: string, starter: number, plan: Plan
+@@ -91,7 +91,9 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
+   return { tick: state.tick, possession, pressure, behind, progress: sign * ball.x / (pitch.length / 2) }
+ }
+ 
+-export function* match(fixture: Fixture, options: { observe?: Observe, seconds?: number, turn?: ReadTurn } = {}): Generator<MatchSample> {
++// `tune` is an optional research wrapper per team. Without it the match is unchanged.
++export function* match(fixture: Fixture, options: { observe?: Observe, seconds?: number, turn?: ReadTurn,
++  tune?: [Tune | undefined, Tune | undefined] } = {}): Generator<MatchSample> {
+   const { seed, pitch, teams, halfSeconds } = fixture
+   const duration = options.seconds ?? 2 * halfSeconds
+   if (!Number.isSafeInteger(halfSeconds * TICK_HZ) || halfSeconds <= 0 ||
+@@ -117,7 +119,8 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
+     const report = options.observe
+     const observe: Observe | undefined = !second && report
+       ? (view, intent) => { if (view.tick < cut) report(view, intent) } : report
+-    const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside)
++    const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside,
++      options.tune?.[team])
+     for (const sample of stream({ seed, period, seconds: duration, motor, brains: [brain(0), brain(1)] }, {
+       turn: options.turn,
+       before(state) {
+diff --git a/src/small-match/perception/gaze.ts b/src/small-match/perception/gaze.ts
+index 4e0ffa7..2f6268d 100644
+--- a/src/small-match/perception/gaze.ts
++++ b/src/small-match/perception/gaze.ts
+@@ -1,6 +1,7 @@
+ import { TICK_HZ } from '../../types.ts'
+ import { atan2, cos, sin } from '../angles.ts'
+ import type { Action, Belief } from '../model.ts'
++import { viewCutoff } from './sight.ts'
+ 
+ // A world bearing for the next observation. Undefined returns toward the
+ // torso. Keep each policy pure so copied player memories can resume a turn.
+@@ -29,3 +30,21 @@ export function turn(gaze: GazeMemory, facing: number, tick: number) {
+ // estimate and must still turn through the intervening angles.
+ export const trackBall: Attention = ({ ball, self }) =>
+   ball && atan2(ball.y - self.y, ball.x - self.x)
++
++// A look only has to keep the ball inside the view cone, not at its centre.
++// Turn a look at the ball, or no look, towards the teammate seen longest
++// ago. Stop one gaze step inside the edge of the cone, so that a single
++// observation is enough to look back. A glance away from the ball was asked
++// for its own reason and is kept. The choice reads only this belief.
++export function lookAround(view: Belief, look: number | undefined, peripheral = 0) {
++  const { self, ball, others } = view
++  if (!ball) return look
++  const toBall = atan2(ball.y - self.y, ball.x - self.x)
++  if (look !== undefined && Math.abs(wrap(look - toBall)) > 1e-9) return look
++  let stalest: Belief['others'][number] | undefined
++  for (const p of others) if (p.team === self.team && p.age > (stalest?.age ?? 0)) stalest = p
++  if (!stalest) return look
++  const cutoff = limit(viewCutoff(peripheral, Math.hypot(self.vx, self.vy)), 1)
++  const room = Math.max(0, atan2(Math.sqrt(1 - cutoff * cutoff), cutoff) - step)
++  return toBall + limit(wrap(atan2(stalest.y - self.y, stalest.x - self.x) - toBall), room)
++}
+diff --git a/src/small-match/perception/reach.ts b/src/small-match/perception/reach.ts
+index 6076a28..ef8ae9f 100644
+--- a/src/small-match/perception/reach.ts
++++ b/src/small-match/perception/reach.ts
+@@ -1,4 +1,5 @@
+ import { OFFSET } from '../../possession.ts'
++import { atan2, cos, sin } from '../angles.ts'
+ import { contactDistance, running, type Belief, type Runner, type Point } from '../model.ts'
+ 
+ type Seen = Belief['others'][number]
+@@ -43,6 +44,17 @@ export function passTime(metres: number, swing: number) {
+   return metres / swing * (.7 + 2.8 * metres / (swing * swing))
+ }
+ 
++// A player's estimate of an oblique strike on dry turf, not a ball update.
++// Returns the angle (radians) from the line of contact, boot centre to ball
++// centre, to the departing ball. Square on, the ball leaves along that line
++// at about 1.4 times the swing (m/s). A swing across the line drags the ball
++// with about .37 of its sideways speed. A rolling ball keeps about .63 of
++// its own speed across the line and gives up about .4 of it along.
++export function deflection(ball: { vx: number, vy: number }, line: number, direction: number, swing: number) {
++  const across = ball.vy * cos(line) - ball.vx * sin(line), along = ball.vx * cos(line) + ball.vy * sin(line)
++  return atan2(.37 * swing * sin(direction - line) + .63 * across, 1.4 * swing * cos(direction - line) - .4 * along)
++}
++
+ // A receiver can come towards a ground pass. Find the first part of
+ // the lane they can meet after a step to recognise the delivery or
+ // recover from their own touch. Search the latter half in eighths.
+diff --git a/src/small-match/perception/sight.ts b/src/small-match/perception/sight.ts
+index 14d3af8..d9f49fb 100644
+--- a/src/small-match/perception/sight.ts
++++ b/src/small-match/perception/sight.ts
+@@ -42,6 +42,10 @@ export type SensorMemory = {
+   restarting?: boolean
+ }
+ 
++// The useful peripheral field narrows as the observer accelerates.
++// A larger cosine threshold narrows the peripheral cone.
++export const viewCutoff = (peripheral: number, speed: number) => -.35 + peripheral + .07 * speed
++
+ export function makeSensor(memory: SensorMemory = { runners: new Map() }, peripheral = 0,
+     gaze?: { direction?: number }): (sight: Sight) => Belief {
+   if (!Number.isFinite(peripheral)) throw new RangeError('Invalid peripheral offset')
+@@ -52,9 +56,7 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
+     memory.restarting = !!restart
+     const direction = gaze?.direction ?? self.facing
+     const fx = cos(direction), fy = sin(direction)
+-    // The useful peripheral field narrows as the observer accelerates.
+-    // A larger cosine threshold narrows the peripheral cone.
+-    const cutoff = -.35 + peripheral + .07 * Math.hypot(self.vx, self.vy)
++    const cutoff = viewCutoff(peripheral, Math.hypot(self.vx, self.vy))
+     function visible(p: Point) {
+       const x = p.x - self.x, y = p.y - self.y
+       const d = Math.hypot(x, y)
+diff --git a/src/small-match/player.ts b/src/small-match/player.ts
+index dac602e..74518a3 100644
+--- a/src/small-match/player.ts
++++ b/src/small-match/player.ts
+@@ -4,11 +4,11 @@ import { TICK_HZ } from '../types.ts'
+ import { DT, RADIUS } from '../physics/types.ts'
+ import { approachTime, copyIntent, contactDistance, running, windup, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+ import { attacks } from './rules/boundary.ts'
+-import { arrival, danger, meetingPoint, passSwing, passTime, receptionTime } from './perception/reach.ts'
++import { arrival, danger, deflection, meetingPoint, passSwing, passTime, receptionTime } from './perception/reach.ts'
+ import { readLine } from './perception/line.ts'
+ import { makeRunReader, runMemory } from './perception/runs.ts'
+ import { makeSensor, projectRun, roll, type SensorMemory } from './perception/sight.ts'
+-import { turn, type Attention, type GazeMemory } from './perception/gaze.ts'
++import { lookAround, turn, type Attention, type GazeMemory } from './perception/gaze.ts'
+ 
+ type Ball = NonNullable<Belief['ball']>
+ type Seen = Belief['others'][number]
+@@ -43,10 +43,13 @@ export type Choices = {
+   offside?: boolean // consider the sighted line when choosing an outlet
+   estimateTouches?: boolean // infer who can play again from personal evidence
+   lead?: number // multiplier for projected run time
++  placeContact?: boolean // with timed routes: meet the ball where it will leave along the aim
+ }
+ type Options = Choices & {
+   observe?: (belief: Belief) => void, adapt?: boolean, release?: Release
+   pitch?: Pitch, homeDirection?: Direction, peripheral?: number, attention?: Attention
++  // Spend the spare width of the view cone on the teammate seen longest ago. Off by default.
++  lookAround?: boolean
+   // These objects can outlive this decision. Keep only detached values in memory.
+   record?: (belief: Belief, intent: Intent) => void
+ }
+@@ -262,8 +265,11 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
+     // Allow for the radius and about .10 radians of directional error
+     // (95th percentile over stationary and rolling ground-shot trials).
+     // The same angle needs a wider margin at range and from the side.
++    // Most of that error is the deflection of an oblique strike. A placed
++    // contact leaves about .05 radians on the same measure.
++    const error = options.placeContact ? .05 : .10
+     const corner = options.timedRoutes
+-      ? Math.max(0, field.goalWidth / 2 - RADIUS - .10 * range / opening)
++      ? Math.max(0, field.goalWidth / 2 - RADIUS - error * range / opening)
+       : .28 * field.goalWidth
+     const targets = !corner ? [0] : options.timedRoutes
+       ? [0, -corner / 2, corner / 2, -corner, corner] : [0, -corner, corner]
+@@ -286,7 +292,7 @@ function follow(ball: Ball, facing: number, swing: number) {
+   return shift(roll(ball, 1 / TICK_HZ + windup(swing)), facing, -finishDistance)
+ }
+ 
+-function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movingTouch = false): Intent {
++function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movingTouch = false, placeContact = false): Intent {
+   const bearing = angle(self, ball)
+   const facing = angle(ball, kick.aim)
+   const turn = wrap(facing - bearing)
+@@ -323,11 +329,20 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
+     // line. Allow for relative motion halfway through this decision interval.
+     // Only the requested facing changes. The motor still has to turn and plant.
+     const dt = .5 / TICK_HZ
+-    const centre = shift(ball, facing, -contactDistance)
+-    const bootHeading = atan2(centre.y - self.y + (ball.vy - self.vy) * dt,
+-      centre.x - self.x + (ball.vx - self.vx) * dt)
+-    const correction = clamp(wrap(bootHeading - facing), running.turn / TICK_HZ)
+-    return { ...kick, facing: facing + correction, target }
++    const swing = (line: number) => {
++      const centre = shift(ball, line, -contactDistance)
++      const bootHeading = atan2(centre.y - self.y + (ball.vy - self.vy) * dt,
++        centre.x - self.x + (ball.vx - self.vx) * dt)
++      const correction = clamp(wrap(bootHeading - facing), running.turn / TICK_HZ)
++      return facing + correction
++    }
++    // The ball leaves along the line of contact only off a square swing at
++    // a ball that is not rolling across it. Turn the contact away by the
++    // expected deflection. Moving it changes the swing, so settle in passes.
++    let line = facing
++    if (placeContact) for (let pass = 0; pass < 3; pass++)
++      line = facing - deflection(ball, line, swing(line), kick.swing)
++    return { ...kick, facing: swing(line), target }
+   }
+   // Start preparation before reaching the ball. The motor and contact sweep
+   // decide whether the player actually gets a foot through it.
+@@ -337,7 +352,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
+ export function makeBrain(support: Support, options: Options = {}) {
+   const { observe, adapt = true, release, pitch: field = small, contest, attention } = options
+   return (memory = playerMemory()): ReturnType<Brain> => {
+-    const gaze = attention ? (memory.gaze ??= {}) : undefined
++    const gaze = attention || options.lookAround ? (memory.gaze ??= {}) : undefined
+     const look = makeSensor(memory.sensor, options.peripheral, gaze)
+     const readRuns = adapt ? makeRunReader(memory.runs) : undefined
+     let { scan, commitment, requesting } = memory
+@@ -437,7 +452,7 @@ export function makeBrain(support: Support, options: Options = {}) {
+             : 'Wait for the opponents to give the restart enough space.' }
+       }
+       const intent = approach(self, ball, commitment.kick, !!restart && !commitment.swinging,
+-        options.timedRoutes && !restart)
++        options.timedRoutes && !restart, options.placeContact)
+       if (!commitment.swinging && intent.swing > 0 && (restart || options.timedRoutes)) {
+         commitment.swinging = true
+         // Reaching the plant can use the entire approach estimate. Allow
+@@ -491,8 +506,9 @@ export function makeBrain(support: Support, options: Options = {}) {
+       memory.scan = scan
+       memory.commitment = commitment
+       memory.requesting = requesting
+-      if (attention && gaze) {
+-        const target = attention(belief, intent.action)
++      if (gaze) {
++        const asked = attention?.(belief, intent.action)
++        const target = options.lookAround ? lookAround(belief, asked, options.peripheral) : asked
+         if (target !== undefined && !Number.isFinite(target)) throw new RangeError('Invalid gaze bearing')
+         gaze.target = target
+       }
+diff --git a/tests/small-gaze.test.ts b/tests/small-gaze.test.ts
+index 1e3cb41..67d2002 100644
+--- a/tests/small-gaze.test.ts
++++ b/tests/small-gaze.test.ts
+@@ -1,7 +1,7 @@
+ import assert from 'node:assert/strict'
+ import test from 'node:test'
+ import { simulate, type MatchState } from '../src/small-match/engine.ts'
+-import { play, watch } from '../src/small-match/index.ts'
++import { play, trackBall, watch } from '../src/small-match/index.ts'
+ import type { Belief, Runner, Sight } from '../src/small-match/model.ts'
+ import { motor, type Legs } from '../src/small-match/movement.ts'
+ import { makeBrain, playerMemory } from '../src/small-match/player.ts'
+@@ -114,3 +114,25 @@ test('peripheral width and the achieved bearing both constrain the same image',
+   assert.deepEqual(wide[1].others.map(p => p.id), ['outlet'])
+   assert.equal(narrow[1].others.length, 0)
+ })
++
++test('looking around keeps a teammate behind the shoulder in mind without losing the ball', () => {
++  // A teammate walks from the edge of the view to behind the left shoulder. The ball rests ahead.
++  const sight = (tick: number): Sight => {
++    const bearing = (100 + Math.min(50, 5 * tick)) * Math.PI / 180
++    return { tick, self: runner('me', 0, 0), justTouched: false, ball: { x: 5, y: 0, vx: 0, vy: 0 },
++      others: [runner('outlet', 3 * Math.cos(bearing), 3 * Math.sin(bearing))] }
++  }
++  const run = (lookAround: boolean, attention = trackBall) => {
++    const views: Belief[] = []
++    const decide = makeBrain(support, { attention, lookAround, observe: v => views.push(v) })()
++    for (let t = 0; t <= 2 * TICK_HZ; t++) decide(sight(t))
++    return views
++  }
++  const plain = run(false), around = run(true)
++  assert.deepEqual(plain.at(-1)!.others, [])
++  assert.ok(around.at(-1)!.others[0].age <= .1)
++  assert.ok(around.every(v => v.ball?.age === 0))
++  // A glance asked for its own reason is left alone.
++  const glance = () => -1
++  assert.deepEqual(run(true, glance), run(false, glance))
++})

@@ -1,0 +1,287 @@
+{
+  "key": "dev",
+  "arm": "candidate",
+  "inputs": "8d36e6e133c5db66a653ebb80e944d7ba474af1a07b8c45d906c2e40e33e927a",
+  "names": 120,
+  "variants": 2880,
+  "slots": [
+    {
+      "n": 1,
+      "success": 120,
+      "guard": 0,
+      "otherFailure": 0,
+      "maxGroups": 12,
+      "x": 0,
+      "v": 0,
+      "spin": 0,
+      "dt": 0,
+      "changed": 0,
+      "exit": 0
+    },
+    {
+      "n": 2,
+      "success": 120,
+      "guard": 0,
+      "otherFailure": 0,
+      "maxGroups": 13,
+      "x": 1.5063394182803366e-8,
+      "v": 0.000006251036413577753,
+      "spin": 0.0000355067495850078,
+      "dt": 1.105436089887668e-10,
+      "changed": 1,
+      "exit": 0,
+      "xAt": "pressure-two-4-1.5-60",
+      "vAt": "pressure-two-2-2.5-45",
+      "spinAt": "pressure-third-4-2-30",
+      "dtAt": "pressure-third-8-2-60"
+    },
+    {
+      "n": 4,
+      "success": 120,
+      "guard": 0,
+      "otherFailure": 0,
+      "maxGroups": 13,
+      "x": 2.8562879438863993e-8,
+      "v": 0.000009376178418582554,
+      "spin": 0.00004990814509669983,
+      "dt": 4.918801182335342e-10,
+      "changed": 3,
+      "exit": 0,
+      "xAt": "pressure-two-4-1.5-60",
+      "vAt": "pressure-two-2-2.5-45",
+      "spinAt": "pressure-two-4-1.5-60",
+      "dtAt": "pressure-third-6-2-45"
+    },
+    {
+      "n": 8,
+      "success": 120,
+      "guard": 0,
+      "otherFailure": 0,
+      "maxGroups": 12,
+      "x": 3.7785662309845224e-8,
+      "v": 0.000010938661316374017,
+      "spin": 0.00006087303974555702,
+      "dt": 1.1832624949303927e-9,
+      "changed": 0,
+      "exit": 0,
+      "xAt": "pressure-two-4-2.5-60",
+      "vAt": "pressure-two-2-2.5-45",
+      "spinAt": "pressure-two-4-1.5-60",
+      "dtAt": "pressure-third-8-2-60"
+    },
+    {
+      "n": 16,
+      "success": 120,
+      "guard": 0,
+      "otherFailure": 0,
+      "maxGroups": 13,
+      "x": 4.2920011701619734e-8,
+      "v": 0.00001171988148125252,
+      "spin": 0.00006635548714417627,
+      "dt": 1.4269331549687791e-9,
+      "changed": 2,
+      "exit": 0,
+      "xAt": "pressure-two-4-2.5-60",
+      "vAt": "pressure-two-2-2.5-45",
+      "spinAt": "pressure-two-4-1.5-60",
+      "dtAt": "pressure-third-8-2-60"
+    },
+    {
+      "n": 32,
+      "success": 120,
+      "guard": 0,
+      "otherFailure": 0,
+      "maxGroups": 12,
+      "x": 4.558260886271303e-8,
+      "v": 0.000012110486335413787,
+      "spin": 0.00006912650676593746,
+      "dt": 1.548393375322421e-9,
+      "changed": 0,
+      "exit": 0,
+      "xAt": "pressure-two-4-2.5-60",
+      "vAt": "pressure-two-2-2.5-45",
+      "spinAt": "pressure-two-4-1.5-60",
+      "dtAt": "pressure-third-8-2-60"
+    }
+  ],
+  "sym": [],
+  "bad": [],
+  "faults": [],
+  "temporal": [
+    [
+      "pressure-third-6-1.5-45",
+      4,
+      11,
+      13,
+      0,
+      null
+    ],
+    [
+      "pressure-third-4-2-30",
+      2,
+      13,
+      14,
+      0,
+      null
+    ],
+    [
+      "pressure-third-2-2.5-12",
+      4,
+      12,
+      13,
+      0,
+      null
+    ],
+    [
+      "pressure-third-4-2.5-22",
+      4,
+      13,
+      14,
+      0,
+      null
+    ],
+    [
+      "pressure-third-4-2.5-22",
+      16,
+      13,
+      14,
+      0,
+      null
+    ],
+    [
+      "pressure-third-8-2.5-45",
+      16,
+      13,
+      14,
+      0,
+      null
+    ]
+  ],
+  "max": {
+    "loadGap": [
+      0,
+      "pressure-two-2-1.5-12",
+      [
+        0,
+        "A"
+      ]
+    ],
+    "worldGap": [
+      5.551115123125783e-17,
+      "pressure-two-8-2-60",
+      [
+        0.008185417283617161,
+        "A"
+      ]
+    ],
+    "negativeJ": [
+      -0.06765350212983634,
+      "pressure-third-2-2.5-12",
+      [
+        0.007350166401146472,
+        "A"
+      ]
+    ],
+    "friction": [
+      2.636779683484747e-16,
+      "pressure-third-2-2-12",
+      [
+        0.006672208472415705,
+        "B"
+      ]
+    ],
+    "nonclosing": [
+      -0.15767412145880988,
+      "pressure-third-2-2.5-12",
+      [
+        0.007350166404027593,
+        "B"
+      ]
+    ],
+    "deliveredXY": [
+      3.9968028886505635e-15,
+      "pressure-two-6-2.5-60",
+      [
+        0.004146291587999448,
+        "B"
+      ]
+    ],
+    "closingOut": [
+      1.3058221171036166e-11,
+      "pressure-third-8-1.5-30",
+      [
+        0.006693112753141939,
+        "B"
+      ]
+    ],
+    "positivePassiveWork": [
+      -0.036114349420954296,
+      "pressure-third-2-2.5-12",
+      [
+        0.007350166401146472
+      ]
+    ],
+    "momentum": [
+      0.013700567828656526,
+      "pressure-two-4-2.5-45",
+      [
+        0.007805293201023285
+      ]
+    ],
+    "angular": [
+      0.0015070624611522182,
+      "pressure-two-4-2.5-45",
+      [
+        0.007805293201023285
+      ]
+    ],
+    "unsupported": [
+      -0.3106045565320541,
+      "pressure-third-8-2.5-12",
+      [
+        0.0066788279445029654,
+        "B"
+      ]
+    ],
+    "pressureGap": [
+      0,
+      "pressure-two-6-1.5-30",
+      [
+        0.0044656863535357805,
+        "B"
+      ]
+    ],
+    "openingPressure": [
+      2.886579864025407e-15,
+      "pressure-two-8-1.5-12",
+      [
+        0.0013363826566415776,
+        "B"
+      ]
+    ],
+    "pressurePath": [
+      0,
+      "pressure-two-6-1.5-30",
+      [
+        0.0044656863535357805,
+        "B",
+        1
+      ]
+    ]
+  },
+  "counts": {
+    "momentum": 607,
+    "angular": 607
+  },
+  "all": {
+    "toggles": 0,
+    "presses": 131,
+    "bind": 0,
+    "strike": 0,
+    "slips": 0,
+    "driverWork": -2.7100727481284737e-13,
+    "passiveGain": 0,
+    "verified": 827,
+    "torque": 0
+  }
+}

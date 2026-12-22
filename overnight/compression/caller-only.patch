@@ -1,0 +1,85 @@
+diff --git a/src/small-match/rules/contact.ts b/src/small-match/rules/contact.ts
+index 4de5275..4d8df12 100644
+--- a/src/small-match/rules/contact.ts
++++ b/src/small-match/rules/contact.ts
+@@ -74,17 +74,15 @@ function inward(spot: Point, velocity: Point, field: Pitch) {
+ 
+ type Hit = { ball: Ball, constraints: Constraint[] }
+ 
+-// A foot resting against the ball need not be closing until another impulse
+-// drives the ball into it. Keep the small compliance band only for a foot
+-// already loaded in this interval, never for a new kick.
+-function supports(constraints: Constraint[], { position: p }: Ball, t: number, start: Boot[], end: Boot[],
+-  contacts: Contact[]) {
++// A touching boot can load when another impulse drives the ball into it.
++// A gap, even after recoil, belongs to the next sweep of the remaining time.
++function supports(constraints: Constraint[], { position: p }: Ball, t: number, start: Boot[], end: Boot[]) {
+   for (let i = 0; i < start.length; i++) {
+     if (constraints.some(c => c.index === i)) continue
+     const dx = end[i].x - start[i].x, dy = end[i].y - start[i].y
+     const x = p.x - start[i].x - t * dx, y = p.y - start[i].y - t * dy
+     const d = Math.hypot(x, y)
+-    if (d > contactDistance + (contacts.some(c => c.index === i) ? give : 1e-9) || d < 1e-10) continue
++    if (d > contactDistance + 1e-9 || d < 1e-10) continue
+     constraints.push({ index: i, strike: false,
+       foot: { x: dx / DT, y: dy / DT, z: 0 }, normal: { x: x / d, y: y / d, z: 0 } })
+   }
+@@ -211,7 +209,7 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
+     if (++impacts > 24) throw new Error('Boot contact did not converge within the physics step')
+     const incident = travel(ball, first * remaining * DT)
+     elapsed += remaining * first
+-    if (!restart) supports(hit.constraints, incident, elapsed, start, end, contacts)
++    if (!restart) supports(hit.constraints, incident, elapsed, start, end)
+     const resolved = resolve(hit, incident, players, field, result.frameHits)
+     ball = resolved.ball
+     roundImpact(ball)
+diff --git a/tests/support-reentry.test.ts b/tests/support-reentry.test.ts
+new file mode 100644
+index 0000000..6521916
+--- /dev/null
++++ b/tests/support-reentry.test.ts
+@@ -0,0 +1,44 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { DT } from '../src/physics/types.ts'
++import { contactDistance, type Boot, type Runner } from '../src/small-match/model.ts'
++import { stepBall } from '../src/small-match/rules/contact.ts'
++
++// A slow planted boot starts a 3 m/s swing. The other boot is 1 mm clear.
++// Shift the launch within the step without changing the two impact speeds.
++function rebound(remaining: number, sign: number, reverse: boolean) {
++  const order = reverse ? [-1, 1] : [1, -1]
++  const feet = (t: number) => order.map((side): Boot => ({
++    x: sign * (side === 1 ? -contactDistance + .1 * (t - DT + remaining) : contactDistance + .001),
++    y: 0, swing: side === 1 ? 3 : 0, plant: 1, phase: 0,
++  }))
++  const players = order.map((side, i): Runner => ({
++    id: side === 1 ? 'kicker' : 'blocker', team: side === 1 ? 0 : 1, number: 8, keeper: false,
++    x: feet(0)[i].x, y: 0, vx: 0, vy: 0, facing: sign * side > 0 ? 0 : Math.PI,
++  }))
++  const intents = players.map((p, i) => ({ action: 'pass' as const, target: p, facing: p.facing,
++    swing: feet(0)[i].swing, reason: 'Play through the gap.' }))
++  const zero = { x: 0, y: 0, z: 0 }
++  const result = stepBall({ position: zero, velocity: zero, spin: zero }, players, intents,
++    { start: feet(0), end: feet(DT), spent: new Set() }, 0)
++  return result.contacts.map(c => ({ id: players[c.index].id, kind: c.kind, t: c.fraction * DT }))
++}
++
++test('a previous contact cannot pull across a gap before the step ends', () => {
++  for (const sign of [1, -1]) for (const reverse of [false, true]) {
++    const hits = rebound(.0009, sign, reverse)
++    assert.deepEqual(hits.map(h => h.id), ['kicker', 'blocker'])
++    assert.ok(hits[1].t > hits[0].t)
++  }
++})
++
++test('with enough time, the returning ball meets the first boot later in the same step', () => {
++  for (const sign of [1, -1]) for (const reverse of [false, true]) {
++    const hits = rebound(.006, sign, reverse)
++    assert.deepEqual(hits.map(h => [h.id, h.kind]),
++      [['kicker', 'strike'], ['blocker', 'touch'], ['kicker', 'touch']])
++    // About 1 mm to close at less than 1 m/s after the block.
++    assert.ok(hits[2].t - hits[1].t > .001)
++    assert.ok(hits[2].t < DT)
++  }
++})

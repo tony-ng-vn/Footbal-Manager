@@ -1,0 +1,1008 @@
+diff --git a/research/phase1/validation/README.md b/research/phase1/validation/README.md
+new file mode 100644
+index 0000000..5a54172
+--- /dev/null
++++ b/research/phase1/validation/README.md
+@@ -0,0 +1,105 @@
++# Off-ball commitment and response
++
++This offline benchmark observes the standard 11v11 match for 60 seconds per start.
++Only the runner in the match chooses what to do.
++No result here establishes whether a footballer intended to cancel a run or should have pressed.
++
++## Run from the checkout you want to measure
++
++Use Node 24 or newer.
++Keep one unchanged copy of this directory and set `P` to its absolute path if comparing another checkout.
++The engine comes from the current directory.
++The commands below show the payloads for a single worker.
++Use the project process wrapper and shared resource limiter where applicable.
++
++```sh
++P="$PWD/research/phase1/validation"
++D="$PWD/artifacts/phase1-validation"
++mkdir -p "$D"
++node --test --test-concurrency=1 "$P"/*.test.ts
++node "$P/bench.ts" development > "$D/before.json"
++node "$P/witnesses.ts" > "$D/witnesses.json"
++```
++
++The baseline tests include historical examples and negative controls for the original engine.
++Only run them on the reference checkout.
++After changing the engine or moving to another checkout, keep the same absolute `P` and `D`.
++
++```sh
++node "$P/bench.ts" development > "$D/after.json"
++node "$P/bench.ts" development > "$D/repeat.json"
++cmp "$D/after.json" "$D/repeat.json"
++node "$P/bench.ts" compare "$D/before.json" "$D/after.json"
++```
++
++A comparison exits 1 for an unmet screen, including an unchanged baseline.
++Check the JSON for the failed criteria.
++An exception indicates incompatible inputs or a broken run.
++Reports include hashes of the scorer, fixture, recorded players, ball, restarts, score and ordered events.
++A digest covers the observed trajectory and cannot establish equality of every hidden state.
++
++The six historical starts are development data.
++Use `validation` in place of `development` for a separate fixed check after freezing a candidate.
++It uses four starts, both ends and two away plans, with defensive line and press set to -3 m and 0.40 or +5 m and 0.95.
++Both directions belong to one seed and can be mirrors.
++Previously inspected cases are regression cases for future work.
++There is no command for the reserved final panel.
++
++## What changes the verdict
++
++- The descriptive audit uses consecutive one-second displacements of 3 to under 5 m each, centred on integer seconds.
++  The ball must be on the 105 by 68 m pitch and move over 1 m in each second.
++  At all three samples, an outfielder must be over 5 m from the ball and at least 3 m from other outfielders.
++  A turn is a change in course of at least 60 degrees.
++  The report shows the original halving target separately.
++- A quiet window also requires continuous clearance on all 41 samples, settled play before or at the start and no opposing contact, stoppage or confirmed change of team.
++  A disputed ball breaks the quiet interval until another settled event.
++  An isolated course change on a turnover, on either side, is exempt.
++  The primary return measure keeps the incoming speed band and counts an outgoing chord of at least 1 m turned through at least 135 degrees.
++  This catches slowing through a reversal.
++- A confirmed loss is a change of team between successive control events in live play.
++  Each control requires actual contact and sustained proximity in the engine.
++  On the last sample before the event, choose the losing side's nearest outfield teammate other than its previous controller.
++  Report runners already within 5 m or farther than 23 m separately.
++  Time the others to first entry within 5 m of the moving ball, up to 3 s.
++  Stop before a regain or stoppage.
++  Censored chances remain in the rate denominator and are separate from observed misses.
++  Entry is assisted when that runner is closer than their starting spot would be to the same ball at entry.
++  Lagged and stationary tracks are measurement controls only.
++- For every opponent, halve the median per-seed quiet return rate, reduce the pooled return rate and avoid increasing the quiet two-leg turn rate.
++  Preserve at least 80% of quiet incoming windows and response chances.
++  For both entry measures preserve the success rate and limit the increase in median successful time to 0.20 s.
++  Where both assisted entries share the same starting fixture, actors, loss time and starting gap, also cap median paired delay at 0.20 s.
++  A null shared result means there was no such pair.
++  Changed opportunities remain in the opening-level comparison.
++  Missing denominator or timing evidence cannot establish improvement.
++  These are provisional screening rules, not human performance standards.
++
++## Tracking controls
++
++Use the two anonymized [Metrica Sports sample games](https://github.com/metrica-sports/sample-data).
++Supply an existing directory with `met_1_Home.csv`, `met_1_Away.csv` and their game 2 equivalents as `R`.
++Supply the original event CSVs named `Sample_Game_1_RawEventsData.csv` and `Sample_Game_2_RawEventsData.csv` under `E`.
++These optional tools never fetch data.
++
++```sh
++node "$P/tracking.ts" "$R" "$AUDIT/raw.zip"
++node "$P/tracking.ts" "$R"
++node "$P/recoveries.ts" "$R" "$E"
++```
++
++The first command reads archived paths with `unzip -p` and mirrors the corrected audit's 1 Hz sampling phase.
++The second uses six fixed one-minute passages per game starting at 300 s and then every 900 s.
++On a common 5 Hz clock it tests 1 s versus 0.2 s legs at the same centres, joint missing-data masks, and a centred three-point mean using identical padding.
++Both players and ball use a centred pitch in metres.
++The first column pair per team is assumed to be the keeper.
++Unavailable samples are never interpolated.
++The two masks reuse the same simulated starts.
++Windows overlap and matches are not tactically matched.
++
++The last command joins provider recoveries to preceding opposite-team losses, ignoring intervening challenges.
++It requires agreement within 0.4 s of the recorded loss end and within 2 m of the tracked ball at recovery.
++It uses the same physical proximity check at native 25 Hz, with 2 s of preceding tracking and up to 3 s of uninterrupted follow-up.
++The illustration is the first qualifying opportunity in each game, regardless of result.
++Provider recoveries are separate from simulated control events.
++Ball proximity can change through the runner's prior motion or the ball's motion alone.
+diff --git a/research/phase1/validation/baseline.test.ts b/research/phase1/validation/baseline.test.ts
+new file mode 100644
+index 0000000..45e323d
+--- /dev/null
++++ b/research/phase1/validation/baseline.test.ts
+@@ -0,0 +1,57 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { collect, compare, panel } from './bench.ts'
++import { cover, score, timeline } from './danger.ts'
++import { capture, reference } from './passage.ts'
++import { possessions, sides } from '../../small-match/evaluation/events.ts'
++
++test('the instrument rejects slower or absent cover and cannot pass a missing opening', () => {
++  const original = collect('development')
++  const check = (candidate: typeof original) => compare(original, candidate)[0]
++  assert.equal(check(original).passed, false)
++  const missing = structuredClone(original)
++  missing.rows.pop()
++  assert.throws(() => check(missing), /missing openings/)
++  const changed = structuredClone(original)
++  changed.rows[0].input = 'different fixture'
++  assert.throws(() => check(changed), /missing openings/)
++
++  // Synthetic report controls only. Improve quiet returns without suppressing
++  // a single turnover-related turn or changing any arrival opportunity.
++  const improved = structuredClone(original)
++  for (const row of improved.rows) row.starts.returns = 0
++  assert.equal(check(improved).passed, true)
++  const thin = structuredClone(improved)
++  for (const row of thin.rows) row.starts.windows = Math.floor(row.starts.windows / 2)
++  assert.equal(check(thin).checks.retention, false)
++  const late = structuredClone(improved), frozen = structuredClone(improved)
++  for (const [i, row] of original.rows.entries()) {
++    const { events, frames } = capture(reference(row.seed))
++    const counts = sides(), feed = possessions(counts)
++    for (const e of events) feed(e, false)
++    const { losses } = timeline(events, frames.length - 1)
++    assert.equal(losses.length, counts[0].turnovers + counts[1].turnovers)
++    late.rows[i].responses = losses.map(loss => cover(frames, loss, 10))
++    frozen.rows[i].responses = losses.map(loss => cover(frames, loss, Infinity))
++  }
++  assert.equal(check(frozen).checks.assisted, false)
++  assert.equal(check(late).checks.sharedResponse, false)
++  assert.equal(check(late).passed, false)
++})
++
++test('the two panels use disjoint seeds and neither opens the reserved set', () => {
++  const dev = panel('development'), independent = panel('validation')
++  assert.equal(independent.length, 16)
++  assert.ok(independent.every(a => dev.every(b => b.seed !== a.seed)))
++  assert.ok([...dev, ...independent].every(a => a.seed < 9841000 || a.seed > 9841099))
++  assert.throws(() => panel('final'))
++})
++
++test('a disputed switch and a settled loss stay outside the quiet reversal gate', () => {
++  const first = score(capture(reference(83167), 12))
++  const anchor = first.examples.find(x => x.tick === 200 && x.player === 'home-2')
++  assert.equal(anchor?.label, 'unsettled')
++  assert.ok(Math.abs(anchor.angle - 171.455) < .001)
++  const second = score(capture(reference(2204), 16))
++  assert.equal(second.examples.find(x => x.tick === 280 && x.player === 'away-11')?.label, 'transition')
++})
+diff --git a/research/phase1/validation/bench.ts b/research/phase1/validation/bench.ts
+new file mode 100644
+index 0000000..65f16bb
+--- /dev/null
++++ b/research/phase1/validation/bench.ts
+@@ -0,0 +1,149 @@
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync } from 'node:fs'
++import { capture, reference } from './passage.ts'
++import { development, seconds } from './motion.ts'
++import { score } from './danger.ts'
++
++const scorer = createHash('sha256')
++for (const name of ['bench', 'danger', 'motion', 'passage']) {
++  scorer.update(readFileSync(new URL('./' + name + '.ts', import.meta.url)))
++}
++const version = scorer.digest('hex')
++
++// Only two public panels. No flag generates reserved final acceptance cases.
++export function panel(split: string) {
++  assert.ok(split === 'development' || split === 'validation', 'Use development or validation')
++  const dev = split === 'development'
++  const seeds = dev ? development : [9858100, 9858101, 9858102, 9858103]
++  return (dev ? ['reference'] : ['compact', 'advanced']).flatMap(opponent =>
++    seeds.flatMap(seed => (dev ? [1] : [1, -1]).map(direction => {
++      const f = reference(seed)
++      f.homeDirection = direction === 1 ? 1 : -1
++      if (!dev) Object.assign(f.teams[1].plan, opponent === 'compact'
++        ? { line: -3, press: .4 } : { line: 5, press: .95 })
++      const key = [opponent, seed, direction].join('/')
++      const input = createHash('sha256').update(JSON.stringify(f)).digest('hex')
++      return { key, opponent, seed, direction, input, f }
++    })))
++}
++
++export function collect(split: string) {
++  const rows = panel(split).map(({ f, ...id }) => {
++    const passage = capture(f)
++    return { ...id, digest: passage.digest, ...score(passage) }
++  })
++  return { version, split, seconds, rows }
++}
++export type Report = ReturnType<typeof collect>
++type Row = Report['rows'][number]
++type Identity = Pick<Row, 'key' | 'input' | 'seed' | 'direction' | 'opponent'>
++type Response = Row['responses'][number]
++
++const assisted = (r: Response) => r.entered !== null && (r.gainMetres ?? 0) > 0
++const rate = (n: number, total: number) => total ? n / total : null
++function median(values: number[]) {
++  if (!values.length) return null
++  values.sort((a, b) => a - b)
++  return (values[(values.length - 1) >> 1] + values[values.length >> 1]) / 2
++}
++
++export function summary(rows: Row[]) {
++  const sum = (fn: (r: Row) => number) => rows.reduce((s, r) => s + fn(r), 0)
++  const total = (fn: (r: Row) => number, denominator: (r: Row) => number) =>
++    ({ count: sum(fn), windows: sum(denominator), rate: rate(sum(fn), sum(denominator)) })
++  // The two directions are paired repeats of one opening, not independent seeds.
++  const seeds = [...new Set(rows.map(r => r.seed))]
++  const bySeed = (n: (r: Row) => number, d: (r: Row) => number) => {
++    const values = seeds.map(seed => {
++      const group = rows.filter(r => r.seed === seed)
++      return rate(group.reduce((s, r) => s + n(r), 0), group.reduce((s, r) => s + d(r), 0))
++    })
++    return values.includes(null) ? null : median(values as number[])
++  }
++  const responses = rows.flatMap(r => r.responses)
++  const statuses = (status: string) => responses.filter(r => r.status === status).length
++  const chances = responses.length - statuses('already') - statuses('far')
++  const time = (selected: Response[]) => ({ count: selected.length, rate: rate(selected.length, chances),
++    medianSeconds: median(selected.map(r => r.seconds!)) })
++  return {
++    seeds: seeds.length, runs: rows.length,
++    audit: total(r => r.audit.turns, r => r.audit.isolated),
++    medianAudit: bySeed(r => r.audit.turns, r => r.audit.isolated),
++    quiet: total(r => r.context.quiet.turns, r => r.context.quiet.windows),
++    returns: total(r => r.starts.returns, r => r.starts.windows),
++    medianReturns: bySeed(r => r.starts.returns, r => r.starts.windows),
++    contactFlips: sum(r => r.contactFlips), losses: responses.length, chances,
++    already: statuses('already'), far: statuses('far'), censored: statuses('censored'), misses: statuses('miss'),
++    entry: time(responses.filter(r => r.entered !== null)), assisted: time(responses.filter(assisted))
++  }
++}
++
++const groups = (report: Report) => [...new Set(report.rows.map(r => r.opponent))]
++const select = (report: Report, opponent: string) => report.rows.filter(r => r.opponent === opponent)
++
++// Only align the same event key. After trajectories diverge we can compare
++// openings, but matching turnovers merely by their ordinal would be misleading.
++function shared(before: Row[], after: Row[]) {
++  const key = (r: Response) => [r.previous, r.winner, r.runner, r.loss, r.initial].join('/')
++  const times: number[] = []
++  let gained = 0, lost = 0, unmatchedBefore = 0, unmatchedAfter = 0
++  before.forEach((row, i) => {
++    const next = new Map(after[i].responses.map(r => [key(r), r]))
++    for (const p of row.responses) {
++      const q = next.get(key(p))
++      if (!q) { unmatchedBefore++; continue }
++      next.delete(key(p))
++      if (assisted(p) && assisted(q)) times.push(q.seconds! - p.seconds!)
++      else if (assisted(p)) lost++
++      else if (assisted(q)) gained++
++    }
++    unmatchedAfter += next.size
++  })
++  return { bothAssisted: times.length, medianDelay: median(times), gained, lost, unmatchedBefore, unmatchedAfter }
++}
++
++export function compare(before: Report, after: Report) {
++  for (const data of [before, after]) {
++    assert.equal(data.version, version, 'Scorer changed')
++    assert.equal(data.seconds, seconds)
++    assert.equal(data.split, before.split)
++    const identity = ({ key, input, seed, direction, opponent }: Identity) =>
++      [key, input, seed, direction, opponent]
++    assert.deepEqual(data.rows.map(identity), panel(data.split).map(identity), 'Different or missing openings')
++  }
++  return groups(before).map(opponent => {
++    const x = select(before, opponent), y = select(after, opponent)
++    const a = summary(x), b = summary(y), pairs = shared(x, y)
++    const halved = (old: number | null, now: number | null) =>
++      old !== null && old > 0 && now !== null && now <= old / 2
++    const timely = (old: typeof a.entry, now: typeof b.entry) =>
++      old.rate !== null && now.rate !== null && now.rate >= old.rate &&
++      old.medianSeconds !== null && now.medianSeconds !== null && now.medianSeconds <= old.medianSeconds + .2 + 1e-9
++    const checks = {
++      retention: b.returns.windows >= .8 * a.returns.windows && b.chances >= .8 * a.chances,
++      quiet: a.quiet.rate !== null && b.quiet.rate !== null && b.quiet.rate <= a.quiet.rate,
++      commitment: halved(a.medianReturns, b.medianReturns) && b.returns.rate! < a.returns.rate!,
++      entry: timely(a.entry, b.entry), assisted: timely(a.assisted, b.assisted),
++      sharedResponse: pairs.medianDelay === null ? null : pairs.medianDelay <= .2 + 1e-9
++    }
++    return { opponent, before: a, after: b, pairs, auditHalved: halved(a.medianAudit, b.medianAudit),
++      checks, passed: !Object.values(checks).includes(false) }
++  })
++}
++
++if (import.meta.main) {
++  const [mode, ...files] = process.argv.slice(2)
++  if (mode === 'compare') {
++    assert.equal(files.length, 2, 'Supply original and candidate JSON')
++    const [a, b] = files.map(file => JSON.parse(readFileSync(file, 'utf8')))
++    const result = compare(a, b)
++    console.log(JSON.stringify(result, null, 2))
++    if (result.some(group => !group.passed)) process.exitCode = 1
++  } else {
++    assert.equal(files.length, 0)
++    const result = collect(mode)
++    const summaries = Object.fromEntries(groups(result).map(group => [group, summary(select(result, group))]))
++    console.log(JSON.stringify({ ...result, summaries }, null, 2))
++  }
++}
+diff --git a/research/phase1/validation/danger.test.ts b/research/phase1/validation/danger.test.ts
+new file mode 100644
+index 0000000..d383fc2
+--- /dev/null
++++ b/research/phase1/validation/danger.test.ts
+@@ -0,0 +1,59 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import type { MatchEvent } from '../../../src/small-match/model.ts'
++import { cover, timeline } from './danger.ts'
++
++function event(time: number, kind: MatchEvent['kind'], team: 0 | 1): MatchEvent {
++  return { time, kind, team, player: team ? 'away' : 'passer', position: { x: 0, y: 0 } }
++}
++
++test('interleaved glances, an unsettled pass or a whistle cannot award a turnover', () => {
++  const result = timeline([
++    event(.05, 'touch', 0), event(.3, 'control', 0), event(.5, 'touch', 1), event(.51, 'touch', 0),
++    event(.7, 'control', 0), event(.8, 'strike', 1), event(1, 'control', 1),
++    event(1.3, 'control', 1), event(1.6, 'out', 1), event(2, 'restart', 0),
++    event(2.3, 'control', 0)
++  ], 60)
++  assert.deepEqual(result.losses.map(x => [x.previous.player, x.gain.time, x.stop]), [['passer', 1, 1.6]])
++  assert.equal(result.contactFlips, 3)
++  assert.equal(result.quietFrom[11], Infinity)
++  assert.equal(result.quietFrom[14], .7)
++  assert.equal(result.quietFrom[32], Infinity)
++})
++
++test('coverage uses native frame IDs and elapsed seconds for nonzero 25 Hz starts', () => {
++  const rows = Array.from({ length: 80 }, (_, i) => ({
++    tick: i + 2499, ball: { x: 0, y: 1 },
++    players: [{ id: 'actor', keeper: false, team: 0 as const, x: 7 - .08 * i, y: 1 }]
++  }))
++  const r = cover(rows, { previous: event(99, 'control', 0), gain: event(100, 'control', 1), stop: 104 }, 0, 25)
++  assert.equal(r.entered, 2524)
++  assert.ok(Math.abs(r.seconds! - .96) < 1e-8)
++})
++
++test('the pre-loss teammate stays fixed even when another reaches first, and a regain stops the clock', () => {
++  const { losses } = timeline([event(.2, 'control', 0), event(1.025, 'control', 1)], 100)
++  const player = (id: string, x: number) => ({ id, x, y: 0, team: 0 as const, keeper: false })
++  const frames = Array.from({ length: 101 }, (_, i) => ({
++    tick: i, ball: { x: 0, y: 0 }, players: [
++      player('passer', 1), player('nearest', 7 - Math.max(0, i - 20) * .1),
++      player('other', 8 - Math.max(0, i - 20) * .2)
++    ]
++  }))
++  const result = cover(frames, losses[0])
++  assert.equal(result.runner, 'nearest')
++  assert.equal(result.entered, 40)
++  assert.ok(Math.abs(result.seconds! - .975) < 1e-9)
++  assert.equal(result.stationary, null)
++  assert.equal(result.gainMetres, 2)
++  assert.equal(cover(frames, losses[0], 10).entered, 50)
++  assert.equal(cover(frames, losses[0], Infinity).status, 'miss')
++  assert.equal(cover(frames, { ...losses[0], stop: 1.9 }).status, 'censored')
++  // An incoming ball creates proximity even when the runner never moves.
++  frames[21].ball.x = 2.5
++  const passive = cover(frames, losses[0], Infinity)
++  assert.equal(passive.entered, 21)
++  assert.equal(passive.gainMetres, 0)
++  frames[20].players[1].x = 4
++  assert.equal(cover(frames, losses[0]).status, 'already')
++})
+diff --git a/research/phase1/validation/danger.ts b/research/phase1/validation/danger.ts
+new file mode 100644
+index 0000000..1b1ef17
+--- /dev/null
++++ b/research/phase1/validation/danger.ts
+@@ -0,0 +1,101 @@
++import type { MatchEvent, Point, Runner } from '../../../src/small-match/model.ts'
++import { clear, count, gap, inBand, measure, onPitch } from './motion.ts'
++import type { Passage } from './passage.ts'
++
++type Claim = Pick<MatchEvent, 'team' | 'player' | 'time'>
++export type Loss = { previous: Claim, gain: Claim, stop: number }
++export type CoverFrame = { tick: number, ball: Point, players: Pick<Runner, 'id' | 'x' | 'y' | 'team' | 'keeper'>[] }
++
++// As in research/small-match/evaluation/events.ts, only settled events transfer
++// control. A deflection interrupts a quiet passage without proving a turnover.
++export function timeline(events: MatchEvent[], finalTick: number) {
++  const losses: Loss[] = [], quietFrom: number[] = []
++  let held: MatchEvent | undefined, last: MatchEvent | undefined, active: Loss | undefined
++  let since = Infinity, contactFlips = 0, next = 0
++  for (let tick = 0; tick <= finalTick; tick++) {
++    while (next < events.length && events[next].time <= tick / 20) {
++      const e = events[next++]
++      if (e.kind === 'touch' || e.kind === 'strike') {
++        if (last && last.team !== e.team) contactFlips++
++        last = e
++        if (held?.team !== e.team) since = Infinity
++      } else if (e.kind === 'control') {
++        if (held && held.team !== e.team) {
++          if (active) active.stop = e.time
++          active = { previous: held, gain: e, stop: Infinity }
++          losses.push(active)
++          since = e.time
++        }
++        if (!held || since === Infinity) since = e.time
++        held = e
++      } else {
++        if (active) active.stop = e.time
++        active = held = last = undefined
++        since = Infinity
++      }
++    }
++    quietFrom.push(since)
++  }
++  return { losses, quietFrom, contactFlips }
++}
++
++// Fix one off-ball runner before the first sample at or after confirmed loss.
++// Native frame IDs can start anywhere. Freeze or lag just the track for controls.
++// Score physical proximity to the current ball, without reading intent labels.
++export function cover(frames: CoverFrame[], { previous, gain, stop }: Loss, delayTicks = 0, hz = 20) {
++  const tick = Math.ceil(gain.time * hz - 1e-8), start = tick - frames[0].tick
++  const before = frames[start - 1]
++  const runner = before.players.filter(p => !p.keeper && p.team === previous.team && p.id !== previous.player)
++    .sort((a, b) => gap(a, before.ball) - gap(b, before.ball) || a.id.localeCompare(b.id))[0]
++  const initial = gap(runner, before.ball)
++  const end = gain.time + 3
++  let entered: number | null = null, stationary: number | null = null
++  let gainMetres: number | null = null
++  if (initial > 5 && initial <= 23) {
++    for (let i = start; i < frames.length; i++) {
++      const f = frames[i], actor = frames[Math.max(start - 1, i - delayTicks)]
++      if (f.tick / hz >= stop || f.tick / hz > end) break
++      const p = actor.players.find(q => q.id === runner.id)!
++      const actual = gap(p, f.ball), fixed = gap(runner, f.ball)
++      if (entered === null && actual <= 5) {
++        entered = f.tick
++        gainMetres = fixed - actual
++      }
++      if (fixed <= 5) stationary ??= f.tick
++    }
++  }
++  const status = initial <= 5 ? 'already' : initial > 23 ? 'far' : entered !== null ? 'covered'
++    : stop <= end || frames.at(-1)!.tick / hz < end ? 'censored' : 'miss'
++  return { previous: previous.player, winner: gain.player, loss: gain.time, tick, runner: runner.id, initial,
++    status, entered, gainMetres, seconds: entered === null ? null : entered / hz - gain.time, stationary }
++}
++
++export function score({ tracks, outfield, events, frames }: Passage, delayTicks = 0) {
++  const { losses, quietFrom, contactFlips } = timeline(events, frames.length - 1)
++  const bin = () => ({ windows: 0, turns: 0, reversals: 0 })
++  const context = { quiet: bin(), local: bin(), transition: bin(), unsettled: bin() }
++  const starts = { windows: 0, returns: 0 }, examples = []
++  for (let i = 20; i + 20 < tracks.length; i += 20) {
++    const span = tracks.slice(i - 20, i + 21)
++    const change = losses.some(e => e.gain.time >= span[0].time && e.gain.time <= span[40].time)
++    for (const [j, p] of outfield.entries()) {
++      const m = measure(span[0], span[20], span[40], j, 1, 'incoming')
++      if (!m?.isolated) continue
++      const label = change ? 'transition' : !span.every(f => f.live && f.ball && onPitch(f.ball) && clear(f, j)) ? 'local'
++        : quietFrom[i + 20] <= span[0].time ? 'quiet' : 'unsettled'
++      const returns = label === 'quiet' && m.second >= 1 && m.angle >= 135
++      if (label === 'quiet') starts.windows++
++      if (returns) starts.returns++
++      if (returns || (inBand(m.second) && m.angle >= 60)) {
++        examples.push({ player: p.id, tick: i, label, angle: m.angle, second: m.second, returns })
++      }
++      if (!inBand(m.second)) continue
++      const b = context[label]
++      b.windows++
++      if (m.angle >= 60) b.turns++
++      if (m.angle >= 135) b.reversals++
++    }
++  }
++  return { audit: count(tracks, 20, 20), context, starts, contactFlips,
++    responses: losses.map(loss => cover(frames, loss, delayTicks)), examples }
++}
+diff --git a/research/phase1/validation/motion.ts b/research/phase1/validation/motion.ts
+new file mode 100644
+index 0000000..7e91335
+--- /dev/null
++++ b/research/phase1/validation/motion.ts
+@@ -0,0 +1,90 @@
++import type { Point } from '../../../src/small-match/model.ts'
++
++// Aligned by track identity for the entire passage. Missing positions stay missing.
++export type Sample = {
++  time: number, period: number, live: boolean, ball: Point | null, players: (Point | null)[]
++}
++
++export const development = [2201, 2202, 2203, 2204, 2205, 83167]
++export const seconds = 60
++export const gap = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y)
++export const onPitch = (p: Point) => Math.abs(p.x) <= 52.5 && Math.abs(p.y) <= 34
++
++export function centred(x: number | string, y: number | string): Point | null {
++  if (x === '' || y === '' || !Number.isFinite(+x) || !Number.isFinite(+y)) return null
++  return { x: +x * 105 - 52.5, y: +y * 68 - 34 }
++}
++
++export function clear(f: Sample, j: number) {
++  const p = f.players[j]
++  return !!p && !!f.ball && gap(p, f.ball) > 5 &&
++    !f.players.some((q, k) => q && k !== j && gap(p, q) < 3)
++}
++
++// Two adjacent chords of h seconds, not body yaw or instantaneous turning speed.
++export const inBand = (speed: number) => speed >= 3 - 1e-10 && speed < 5 - 1e-10
++
++export function measure(a: Sample, b: Sample, c: Sample, j: number, h: number, band: 'both' | 'incoming' = 'both') {
++  if (a.period !== b.period || b.period !== c.period ||
++      Math.abs(b.time - a.time - h) > 1e-7 || Math.abs(c.time - b.time - h) > 1e-7 ||
++      !a.live || !b.live || !c.live || !a.ball || !b.ball || !c.ball ||
++      !onPitch(a.ball) || !onPitch(b.ball) || !onPitch(c.ball) ||
++      gap(a.ball, b.ball) <= h || gap(b.ball, c.ball) <= h) return null
++  const p = a.players[j], q = b.players[j], r = c.players[j]
++  if (!p || !q || !r) return null
++  const first = gap(p, q) / h, second = gap(q, r) / h
++  if (!inBand(first) || (band === 'both' && !inBand(second))) return null
++  return { angle: course(p, q, r), first, second, isolated: clear(a, j) && clear(b, j) && clear(c, j) }
++}
++
++export function course(p: Point, q: Point, r: Point) {
++  const ux = q.x - p.x, uy = q.y - p.y, vx = r.x - q.x, vy = r.y - q.y
++  return Math.atan2(Math.abs(ux * vy - uy * vx), ux * vx + uy * vy) * 180 / Math.PI
++}
++
++// Mask the entire passage on the 5 Hz common clock, including points between chords.
++// A new identity taking over the same role cannot bridge a gap.
++export function supported(a: Sample[], b: Sample[], i: number, radius = 5) {
++  return [a, b].every(rows => {
++    const mid = rows[i]
++    for (let k = i - radius; k <= i + radius; k++) {
++      const f = rows[k]
++      if (!f?.live || !f.ball || !onPitch(f.ball) || f.period !== mid.period ||
++          Math.abs(f.time - mid.time - (k - i) / 5) > 1e-7 ||
++          f.players.length !== mid.players.length ||
++          f.players.some((p, j) => !!p !== !!mid.players[j])) return false
++    }
++    return true
++  })
++}
++
++// Offline sensitivity analysis only. A centred mean uses a future sample.
++export function smooth(rows: Sample[]): Sample[] {
++  const mean = (a: Point | null, b: Point | null, c: Point | null) => a && b && c &&
++    ({ x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 })
++  return rows.map((b, i) => {
++    const a = rows[i - 1], c = rows[i + 1]
++    if (!a || !c || !supported(rows, rows, i, 1)) return { ...b, live: false, ball: null }
++    return { ...b, ball: mean(a.ball, b.ball, c.ball),
++      players: b.players.map((p, j) => mean(a.players[j], p, c.players[j])) }
++  })
++}
++
++export function count(frames: Sample[], stride = 1, hz = 1,
++    record?: (key: number, turn: boolean) => void, allow?: (i: number) => boolean) {
++  let all = 0, allTurns = 0, isolated = 0, turns = 0
++  for (let i = hz; i < frames.length - hz; i += hz) {
++    if (allow && !allow(i)) continue
++    for (let j = 0; j < frames[i].players.length; j++) {
++      const x = measure(frames[i - stride], frames[i], frames[i + stride], j, stride / hz)
++      if (!x) continue
++      all++
++      if (x.angle >= 60) allTurns++
++      if (!x.isolated) continue
++      record?.(i * frames[i].players.length + j, x.angle >= 60)
++      isolated++
++      if (x.angle >= 60) turns++
++    }
++  }
++  return { all, allTurns, isolated, turns }
++}
+diff --git a/research/phase1/validation/passage.ts b/research/phase1/validation/passage.ts
+new file mode 100644
+index 0000000..94e0099
+--- /dev/null
++++ b/research/phase1/validation/passage.ts
+@@ -0,0 +1,55 @@
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { resolve } from 'node:path'
++import { pathToFileURL } from 'node:url'
++import type { Fixture } from '../../../src/eleven/match.ts'
++import type { Belief, MatchFrame, MatchEvent } from '../../../src/small-match/model.ts'
++import { seconds, type Sample } from './motion.ts'
++
++// Run the exact same external benchmark from the root of either checkout.
++const source = (file: string) => pathToFileURL(resolve('src', file)).href
++const { match, reference }: typeof import('../../../src/eleven/match.ts') = await import(source('eleven/match.ts'))
++const { TICK_HZ } = await import(source('types.ts'))
++
++// A passive observer of the ordinary 11v11 match. No state or requests are overridden.
++export function capture(fixture: Fixture, duration = seconds) {
++  assert.equal(TICK_HZ, 20)
++  assert.equal(fixture.pitch.length, 105)
++  assert.equal(fixture.pitch.width, 68)
++  const frames: MatchFrame[] = [], events: MatchEvent[] = [], tracks: Sample[] = []
++  const ages: Map<string, number>[] = []
++  const ids: string[] = []
++  const digest = createHash('sha256')
++  const observe = ({ self, tick, ball }: Belief) => {
++    if (ball) (ages[tick] ??= new Map()).set(self.id, ball.age)
++  }
++  for (const { frame: f, period, events: batch } of match(fixture, { seconds: duration, observe })) {
++    assert.equal(f.tick, frames.length)
++    assert.equal(period, 1)
++    const players = f.players.filter(p => !p.keeper)
++    assert.equal(players.length, 20)
++    if (!f.tick) {
++      ids.push(...f.players.map(p => p.id))
++      assert.equal(new Set(ids).size, 22)
++    }
++    assert.equal(f.players.length, ids.length)
++    assert.ok(f.players.every((p, i) => Number.isFinite(p.x + p.y) && p.id === ids[i] &&
++      (!f.tick || (p.team === frames[0].players[i].team && p.keeper === frames[0].players[i].keeper))))
++    assert.ok(Number.isFinite(f.ball.x + f.ball.y + f.ball.z))
++    for (const e of batch) {
++      assert.ok(e.time >= (events.at(-1)?.time ?? 0) && e.time <= f.tick / TICK_HZ + 1e-9)
++      if (e.kind === 'control' || e.kind === 'strike' || e.kind === 'touch') {
++        assert.ok(f.players.some(p => p.id === e.player && p.team === e.team))
++      }
++      events.push(e)
++    }
++    frames.push(f)
++    tracks.push({ time: f.tick / TICK_HZ, period, live: !f.restart, ball: f.ball, players })
++    digest.update(JSON.stringify([f.tick, f.ball, f.players, f.restart, f.score, batch]))
++  }
++  assert.equal(frames.length, duration * TICK_HZ + 1)
++  const outfield = frames[0].players.filter(p => !p.keeper)
++  return { frames, events, tracks, ages, outfield, digest: digest.digest('hex') }
++}
++export type Passage = ReturnType<typeof capture>
++export { reference }
+diff --git a/research/phase1/validation/recoveries.ts b/research/phase1/validation/recoveries.ts
+new file mode 100644
+index 0000000..7cc3b8f
+--- /dev/null
++++ b/research/phase1/validation/recoveries.ts
+@@ -0,0 +1,62 @@
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { cover, type CoverFrame } from './danger.ts'
++import { centred, course, gap, onPitch, seconds } from './motion.ts'
++import { inBlock, starts, tracking } from './tracking.ts'
++
++// Provider annotations stay separate from the simulation's control diagnostic.
++// Use frame numbers to join the local Metrica tracks and corresponding event CSV.
++function recoveries(dir: string, eventDir: string, game: number) {
++  const { frames, names, complete } = tracking(dir, game, id => inBlock(id / 25))
++  const csv = readFileSync(join(eventDir, 'Sample_Game_' + game + '_RawEventsData.csv'), 'utf8')
++  const events = csv.trimEnd().split(/\r?\n/).slice(1).map((line, i) => {
++    const row = line.split(',')
++    assert.equal(row.length, 14)
++    return { line: i + 2, team: row[0] === 'Home' ? 0 as const : 1 as const,
++      kind: row[1], period: +row[3], tick: +row[4], time: +row[5], end: +row[7],
++      player: row[0] + '-' + row[8].replaceAll(' ', ''), spot: centred(row[10], row[11]) }
++  }).filter(e => e.kind !== 'CHALLENGE')
++  let recoveries = 0, paired = 0, aligned = 0
++  const cases = []
++  for (const [k, gain] of events.entries()) {
++    if (gain.kind !== 'RECOVERY' || !starts.some(t => gain.time >= t + 2 && gain.time <= t + seconds - 3)) continue
++    recoveries++
++    const previous = events[k - 1]
++    if (previous?.kind !== 'BALL LOST' || previous.team === gain.team ||
++        previous.period !== gain.period || Math.abs(previous.end - gain.time) > .4 + 1e-8) continue
++    paired++
++    const i = frames.findIndex(f => f.time === gain.time)
++    assert.ok(i >= 50 && gain.time === gain.tick / 25 && frames[i].period === gain.period)
++    const ball = frames[i].ball
++    if (!ball || !gain.spot || gap(ball, gain.spot) > 2) continue
++    aligned++
++    const stop = events.slice(k + 1).find(e => e.kind === 'SET PIECE' || e.kind === 'BALL OUT' ||
++      e.kind === 'FAULT RECEIVED' || (e.kind === 'RECOVERY' && e.team !== gain.team))?.time ?? Infinity
++    const series: CoverFrame[] = []
++    for (let j = i - 50; j <= i + 75; j++) {
++      const f = frames[j]
++      if (!complete[j] || f.period !== gain.period || !f.ball || !onPitch(f.ball) ||
++          f.players.some((p, n) => !!p !== !!frames[i].players[n])) break
++      const tick = Math.round(f.time * 25)
++      assert.equal(tick, gain.tick + j - i)
++      const players = f.players.flatMap((p, n) => p ? [{ ...p, id: names[n], keeper: false,
++        team: names[n].startsWith('Home-') ? 0 as const : 1 as const }] : [])
++      series.push({ tick, ball: f.ball, players })
++    }
++    if (series.length <= 50) continue
++    const result = cover(series, { previous, gain, stop }, 0, 25)
++    const [p, q, r] = [0, 25, 50].map(n => series[n].players.find(p => p.id === result.runner)!)
++    cases.push({ line: gain.line, period: gain.period, offsetMetres: gap(ball, gain.spot),
++      first: gap(p, q), second: gap(q, r), degrees: course(p, q, r), ...result })
++  }
++  const chances = cases.filter(x => x.status !== 'already' && x.status !== 'far')
++  return { game, recoveries, paired, aligned, tracked: cases.length, chances: chances.length,
++    illustratedLine: chances[0]?.line ?? null, cases }
++}
++
++if (import.meta.main) {
++  const [dir, eventDir] = process.argv.slice(2)
++  assert.ok(dir && eventDir, 'Provide the tracking and raw event CSV directories')
++  console.log(JSON.stringify([1, 2].map(game => recoveries(dir, eventDir, game)), null, 2))
++}
+diff --git a/research/phase1/validation/tracking.ts b/research/phase1/validation/tracking.ts
+new file mode 100644
+index 0000000..b9b7b6d
+--- /dev/null
++++ b/research/phase1/validation/tracking.ts
+@@ -0,0 +1,122 @@
++import assert from 'node:assert/strict'
++import { execFileSync } from 'node:child_process'
++import { readFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { centred, count, development, measure, seconds, smooth, supported, type Sample } from './motion.ts'
++
++import { capture, reference } from './passage.ts'
++
++// The local Metrica sample is an unquoted numeric CSV with three header lines.
++// Keep each substitute in its own column even when another track disappears.
++export function tracking(dir: string, game: number, select: (frame: number) => boolean) {
++  const frames: Sample[] = [], names: string[] = []
++  for (const side of ['Home', 'Away']) {
++    const lines = readFileSync(join(dir, 'met_' + game + '_' + side + '.csv'), 'utf8').trimEnd().split(/\r?\n/)
++    const header = lines[2].split(',')
++    assert.equal(header.at(-2), 'Ball')
++    for (let k = 5; k < header.length - 2; k += 2) names.push(side + '-' + header[k].replaceAll(' ', ''))
++    let n = 0
++    for (let i = 3; i < lines.length; i++) {
++      if (!select(i - 2)) continue
++      const row = lines[i].split(',')
++      assert.equal(row.length, header.length)
++      const [period, id, time] = row.slice(0, 3).map(Number)
++      assert.equal(id, i - 2)
++      assert.ok(Math.abs(id / 25 - time) < 1e-7)
++      const ball = centred(row[row.length - 2], row[row.length - 1])
++      if (side === 'Home') frames.push({ time, period, live: true, ball, players: [] })
++      const f = frames[n++]
++      assert.equal(f.time, time)
++      assert.equal(f.period, period)
++      assert.deepEqual(f.ball, ball)
++      // Column pair 3-4 is assumed to be the keeper, as in the corrected audit.
++      for (let k = 5; k < row.length - 2; k += 2) f.players.push(centred(row[k], row[k + 1]))
++    }
++    assert.equal(n, frames.length)
++  }
++  const home = names.filter(s => s.startsWith('Home')).length
++  const complete = frames.map(f => f.players.slice(0, home).filter(Boolean).length === 10 &&
++    f.players.slice(home).filter(Boolean).length === 10)
++  return { frames, names, complete }
++}
++
++function archived(zip: string, seed: number): Sample[] {
++  const rows: number[][] = JSON.parse(execFileSync('unzip',
++    ['-p', zip, 'runs/' + seed + '-base-paths.json'], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }))
++  return rows.map(([time, x, y, ...xy]) => {
++    assert.equal(xy.length, 44)
++    const players = []
++    for (let j = 0; j < 22; j++) if (j % 11) players.push({ x: xy[2 * j], y: xy[2 * j + 1] })
++    return { time, period: time < 2700 ? 1 : 2, live: true, ball: { x, y }, players }
++  })
++}
++
++function audit(dir: string, zip: string) {
++  const real = [1, 2].map(game => {
++    const { frames } = tracking(dir, game, id => (id - 1) % 25 === 0)
++    return { game, ...count(frames) }
++  })
++  const sim = development.map(seed => {
++    const frames = archived(zip, seed)
++    const i = frames.findIndex(f => f.time === 10)
++    const anchor = seed === 83167 ? measure(frames[i - 1], frames[i], frames[i + 1], 0, 1) : undefined
++    return { seed, ...count(frames), anchor }
++  })
++  return { real, sim }
++}
++
++function paired(old: Map<number, boolean>, now: Map<number, boolean>) {
++  let gained = 0, lost = 0, addedTurns = 0, removedTurns = 0
++  for (const [key, turn] of now) {
++    if (!old.has(key)) gained++
++    if (turn && !old.get(key)) addedTurns++
++  }
++  for (const [key, turn] of old) {
++    if (!now.has(key)) lost++
++    if (turn && !now.get(key)) removedTurns++
++  }
++  return { gained, lost, addedTurns, removedTurns }
++}
++
++function compare(raw: Sample[], allow: (i: number) => boolean, padded: (i: number) => boolean) {
++  const full = new Map<number, boolean>(), short = new Map<number, boolean>()
++  const one = count(raw, 5, 5, (k, v) => full.set(k, v))
++  const fifth = count(raw, 1, 5, (k, v) => short.set(k, v))
++  const matched = new Map<number, boolean>()
++  const masked = count(raw, 5, 5, (k, v) => matched.set(k, v), allow)
++  const before = new Map<number, boolean>(), after = new Map<number, boolean>()
++  const rawPadded = count(raw, 5, 5, (k, v) => before.set(k, v), padded)
++  const filtered = count(smooth(raw), 5, 5, (k, v) => after.set(k, v), padded)
++  return { one, fifth, shorter: paired(full, short), masked, maskChange: paired(full, matched),
++    rawPadded, filtered, smoothingChange: paired(before, after) }
++}
++
++export const starts = development.map((_, i) => 300 + 900 * i)
++export const inBlock = (time: number) => starts.some(t => time >= t && time <= t + seconds)
++
++function passages(dir: string) {
++  const sims = development.map(seed => capture(reference(seed)).tracks.filter((_, i) => i % 4 === 0))
++  return [1, 2].flatMap(game => {
++    const { frames, complete } = tracking(dir, game, id =>
++      id % 5 === 0 && inBlock(id / 25))
++    return development.map((seed, k) => {
++      const start = starts[k], i = frames.findIndex(f => f.time === start)
++      assert.ok(i >= 0)
++      const block = frames.slice(i, i + seconds * 5 + 1)
++      assert.equal(block.at(-1)?.time, start + seconds)
++      const maskedBlock = block.map((f, j) => ({ ...f, live: complete[i + j] }))
++      const allow = (j: number) => supported(maskedBlock, sims[k], j)
++      const padded = (j: number) => supported(maskedBlock, sims[k], j, 6)
++      const centres = Array.from({ length: seconds - 1 }, (_, j) => 5 * (j + 1)).filter(allow).length
++      return { game, seed, start, centres, missingBall: block.filter(f => !f.ball).length,
++        missingRoster: maskedBlock.filter(f => !f.live).length,
++        real: compare(block, allow, padded), sim: compare(sims[k], allow, padded) }
++    })
++  })
++}
++
++if (import.meta.main) {
++  const [dir, zip] = process.argv.slice(2)
++  assert.ok(dir, 'Provide Metrica CSV directory and optionally audit raw.zip')
++  console.log(JSON.stringify(zip ? audit(dir, zip) : passages(dir), null, 2))
++}
+diff --git a/research/phase1/validation/validation.test.ts b/research/phase1/validation/validation.test.ts
+new file mode 100644
+index 0000000..4ca59c0
+--- /dev/null
++++ b/research/phase1/validation/validation.test.ts
+@@ -0,0 +1,66 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { centred, measure, smooth, supported, type Sample } from './motion.ts'
++
++test('a hole between valid endpoints masks both sources, including player substitutions', () => {
++  const a = Array.from({ length: 11 }, (_, k) => frame(k / 5, k / 2))
++  const b = structuredClone(a)
++  assert.equal(supported(a, b, 5), true)
++  b[3].ball = null
++  assert.equal(supported(a, b, 5), false)
++  assert.equal(supported(b, a, 5), false)
++  b[3].ball = a[3].ball
++  b[7].players = [null, { x: 5, y: 0 }]
++  assert.equal(supported(a, b, 5), false)
++  b[7].players = a[7].players
++  b[8].time += .05
++  assert.equal(supported(a, b, 5), false)
++})
++
++test('the same centred filter acts on the ball and runner without filling holes', () => {
++  const raw = [frame(0, 0), frame(.2, 6), frame(.4, 0)]
++  raw[1].ball!.x = 4
++  const filtered = smooth(raw)
++  assert.equal(filtered[1].players[0]?.x, 2)
++  assert.ok(Math.abs(filtered[1].ball!.x - 1.6) < 1e-9)
++  assert.equal(filtered[1].time, .2)
++  assert.equal(filtered[0].live, false)
++  raw[1].ball = null
++  assert.equal(smooth(raw)[1].ball, null)
++})
++
++function frame(t: number, x: number): Sample {
++  return { time: t, period: 1, live: true, ball: { x: t * 2, y: 8 }, players: [{ x, y: 0 }] }
++}
++
++test('the same pitch origin and thresholds apply to the ball and both teams', () => {
++  assert.deepEqual(centred(.5, .5), { x: 0, y: 0 })
++  assert.deepEqual(centred(1, 0), { x: 52.5, y: -34 })
++  assert.equal(centred('', 0), null)
++  assert.equal(centred('NaN', 1), null)
++  const a = frame(0, 0), b = frame(1, 4), c = frame(2, 0)
++  a.players.push({ x: -3, y: 0 })
++  assert.equal(measure(a, b, c, 0, 1)?.angle, 180)
++  assert.equal(measure(a, b, c, 0, 1)?.isolated, true)
++  a.ball = centred(.5, .5)
++  assert.equal(measure(a, b, c, 0, 1)?.isolated, false)
++  a.ball = { x: 0, y: 5 }
++  assert.equal(measure(a, b, c, 0, 1)?.isolated, false)
++  a.ball = { x: 0, y: 8 }
++  a.players[1] = { x: -2.99, y: 0 }
++  assert.equal(measure(a, b, c, 0, 1)?.isolated, false)
++})
++
++test('elapsed time sets both speed and ball movement cutoffs, without bridging dropped samples', () => {
++  const a = frame(0, 0), b = frame(.2, .6), c = frame(.4, 0)
++  assert.equal(measure(a, b, c, 0, 1), null)
++  assert.equal(measure(a, b, c, 0, .2)?.angle, 180)
++  assert.equal(measure(a, frame(.2, 1), c, 0, .2), null)
++  const slow = frame(.4, .2)
++  assert.equal(measure(a, b, slow, 0, .2), null)
++  assert.equal(measure(a, b, slow, 0, .2, 'incoming')?.angle, 180)
++  assert.equal(measure(a, b, { ...c, period: 2 }, 0, .2), null)
++  assert.equal(measure(a, { ...b, live: false }, c, 0, .2), null)
++  assert.equal(measure(a, { ...b, ball: null }, c, 0, .2), null)
++  assert.equal(measure(a, { ...b, players: [null] }, c, 0, .2), null)
++})
+diff --git a/research/phase1/validation/witnesses.ts b/research/phase1/validation/witnesses.ts
+new file mode 100644
+index 0000000..b251700
+--- /dev/null
++++ b/research/phase1/validation/witnesses.ts
+@@ -0,0 +1,76 @@
++import { capture, reference, type Passage } from './passage.ts'
++import { development, gap, inBand, measure } from './motion.ts'
++import { score } from './danger.ts'
++import type { MatchEvent } from '../../../src/small-match/model.ts'
++
++function contact(e: MatchEvent) {
++  const tick = e.decisionTick!
++  const offset = (e.time * 20 - tick) * 6
++  const step = Math.max(0, Math.min(5, Math.floor(offset + 1e-8)))
++  return { player: e.player, time: e.time, tick, step, fraction: Math.min(1, Math.max(0, offset - step)),
++    kind: e.kind, request: e.action, ball: e.position, speed: e.speed }
++}
++
++function describe(play: Passage, player: string, tick: number) {
++  const f = play.frames[tick], j = f.players.findIndex(p => p.id === player), p = f.players[j]
++  return { tick, player, ballAge: play.ages[tick]?.get(player) ?? null, request: f.intents[j].action,
++    target: f.intents[j].target, x: p.x, y: p.y, speed: p.speed, ballDistance: gap(p, f.ball) }
++}
++
++// The selection ends at first contact. Losing the ball afterwards is allowed.
++function receptions(play: Passage) {
++  const { events, frames, ages } = play
++  let last: MatchEvent | undefined, passed = 0, received = 0, closing = 0
++  const traces = []
++  for (const [index, e] of events.entries()) {
++    if (e.kind === 'control') continue
++    const pass = last
++    last = e
++    if (e.kind === 'strike' && e.action === 'pass') passed++
++    if (pass?.kind !== 'strike' || pass.action !== 'pass' || e.team !== pass.team || e.player === pass.player ||
++        e.kind !== 'touch' || e.action !== 'receive' || e.time - pass.time > 3) continue
++    received++
++    const tick = e.decisionTick!, actor = e.player!, f = frames[tick]
++    const j = f.players.findIndex(p => p.id === actor)
++    const before = frames[tick - 10]
++    if (!before) continue
++    const rivals = f.players.flatMap((p, i) => p.keeper || p.team === e.team ? [] :
++      [{ id: p.id, now: gap(p, f.players[j]), earlier: gap(before.players[i], before.players[j]) }])
++    const opponent = rivals.filter(p => p.now <= 5 && p.now < p.earlier).sort((a, b) => a.now - b.now)[0]
++    if (!opponent) continue
++    closing++
++    const support = frames.slice(Math.max(0, tick - 40), tick).find(s =>
++      !s.restart && s.intents[j].action === 'support' && ages[s.tick]?.get(actor) === 0)
++    if (!support) continue
++    const settled = events.slice(index + 1).find(x => x.time <= e.time + 3 && x.kind !== 'touch' && x.kind !== 'strike')
++    traces.push({ support: describe(play, actor, support.tick), pass: contact(pass), opponent,
++      receive: describe(play, actor, tick), touch: contact(e), nextTick: describe(play, actor, tick + 1),
++      nextControlOrStop: settled ? { kind: settled.kind, player: settled.player, time: settled.time } : null })
++  }
++  return { passed, received, closing, qualifying: traces.length, first: traces[0] ?? null }
++}
++
++function flank(play: Passage) {
++  const { tracks, outfield } = play
++  for (let i = 20; i + 20 < tracks.length; i += 20) {
++    for (const [j, p] of outfield.entries()) {
++      const y = tracks[i].players[j]!.y, by = tracks[i].ball!.y
++      if (y * by >= 0 || Math.min(Math.abs(y), Math.abs(by)) < 5) continue
++      const m = measure(tracks[i - 20], tracks[i], tracks[i + 20], j, 1)
++      if (m?.isolated) return { ...describe(play, p.id, i), ballY: by, ...m }
++    }
++  }
++  return null
++}
++
++if (import.meta.main) {
++  const runs = development.map(seed => {
++    const play = capture(reference(seed)), result = score(play)
++    const q = result.examples.find(x => x.returns && inBand(x.second))
++    const quiet = q ? { ...q, trace: [-20, 0, 20].map(dt => describe(play, q.player, q.tick + dt)) } : null
++    const response = result.responses.find(x => x.status !== 'already' && x.status !== 'far')
++    return { seed, receptions: receptions(play), quiet, oppositeFlank: flank(play),
++      firstResponse: response ? { ...response, observed: describe(play, response.runner, response.tick) } : null }
++  })
++  console.log(JSON.stringify(runs, null, 2))
++}

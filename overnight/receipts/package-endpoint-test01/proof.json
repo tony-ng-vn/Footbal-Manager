@@ -1,0 +1,113 @@
+{
+ "label": "endpoint",
+ "mode": "test",
+ "job": "endpoint-test01",
+ "inputs": {
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "changes": [
+   {
+    "path": "roll/roll.patch",
+    "sha256": "9111c6728f7b9914eb265322edfbe5959cfab133f6cbd3353b18df71fca4a2f7"
+   }
+  ]
+ },
+ "spec": "7d6cc46ff88e731c173c24b374661fed985f97b75be0b63bf42c85fd4ca6cd28",
+ "node": "v24.13.0",
+ "npm": "11.6.2",
+ "sources": "ef6e05ca7b550c7885c1aeb0689b5516596cc6fbee4e37f6655802f021118f73",
+ "sourceFiles": 1341,
+ "packages": {
+  "three": {
+   "version": "0.187.0",
+   "locked": "0.187.0"
+  },
+  "@mujoco/mujoco": {
+   "version": "4.2.0",
+   "locked": "4.2.0"
+  },
+  "@types/node": {
+   "version": "24.19.5",
+   "locked": "24.19.5"
+  },
+  "@types/three": {
+   "version": "0.187.0",
+   "locked": "0.187.0"
+  },
+  "mp4box": {
+   "version": "2.6.0",
+   "locked": "2.6.0"
+  },
+  "playwright-core": {
+   "version": "1.66.1",
+   "locked": "1.66.1"
+  },
+  "sharp": {
+   "version": "0.35.6",
+   "locked": "0.35.6"
+  },
+  "typescript": {
+   "version": "5.9.3",
+   "locked": "5.9.3"
+  },
+  "vite": {
+   "version": "8.4.4",
+   "locked": "8.4.4"
+  }
+ },
+ "command": [
+  "node",
+  "--test",
+  "--test-concurrency=1",
+  "--test-reporter=tap",
+  "tests/ball-replay.test.ts",
+  "tests/body.test.ts",
+  "tests/coordinate.test.ts",
+  "tests/eleven-camera.test.ts",
+  "tests/eleven-coaching.test.ts",
+  "tests/eleven-feedback.test.ts",
+  "tests/eleven-keeper.test.ts",
+  "tests/eleven-outlets.test.ts",
+  "tests/eleven-recording.test.ts",
+  "tests/eleven-restart.test.ts",
+  "tests/eleven-shape.test.ts",
+  "tests/eleven.test.ts",
+  "tests/fixtures.test.ts",
+  "tests/footballer.test.ts",
+  "tests/full-player.test.ts",
+  "tests/live-rules.test.ts",
+  "tests/match-view.test.ts",
+  "tests/motion.test.ts",
+  "tests/movement-lab.test.ts",
+  "tests/offside.test.ts",
+  "tests/pitch.test.ts",
+  "tests/playback.test.ts",
+  "tests/possession.test.ts",
+  "tests/restart-play.test.ts",
+  "tests/small-engine.test.ts",
+  "tests/small-frame.test.ts",
+  "tests/small-gaze.test.ts",
+  "tests/small-match.test.ts",
+  "tests/small-movement.test.ts",
+  "tests/small-player.test.ts",
+  "tests/small-team.test.ts",
+  "tests/stadium.test.ts",
+  "tests/stream.test.ts",
+  "tests/strike.test.ts",
+  "tests/turf.test.ts"
+ ],
+ "code": 0,
+ "seconds": 7.46295004201238,
+ "logHash": "720ccb1e79a3b5bf5f95f1f69ffe8b390391aee964d277076eece3f43f62d5d5",
+ "tests": {
+  "tests": 221,
+  "pass": 221,
+  "fail": 0,
+  "cancelled": 0,
+  "skipped": 0,
+  "todo": 0
+ },
+ "ok": true,
+ "sourceIntact": true,
+ "removedRegularBytes": 23122671,
+ "temporaryRemoved": true
+}

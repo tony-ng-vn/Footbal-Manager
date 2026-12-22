@@ -1,0 +1,110 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "The solver could record the passive receipt while both fitted feet were clear.",
+    "change": "Reconstruct the single XY sweep and all four 3D marker clearances at the incident fraction instead of rounding the timestamp.",
+    "command": "bash \"$G/run.sh\" clock node --single-threaded \"$S/inputs.mjs\"",
+    "inputs": "The 2201 portable receipt, original witness, later focal and cut witness, transfer freeze and trial 9 on fa0d8af.",
+    "measured": "The sweep reached 210.000000 mm with a 6.868776 m/s closing speed. Integrating to the recorded fraction gives 209.995889 mm between XY centres. Zero of four markers hit. The right toe missed by 404.208848 mm. Rounding to the step start moves the ball 5.158504 mm. See checks/clock.txt. The 25 s queue guard expired once before admission in checks/trial1.txt.",
+    "feedback": "The proxy explains the recorded impulse. The marker is a sphere and cannot explain which part of a drawn shoe was visible.",
+    "decision": "Keep the fractional time and XY proxy. No change to motion. Allow passive queue time outside the 19 s admitted limit.",
+    "next": "Replay the full-detail rig with and without its recorded cues and compare the independent gait at the same clock.",
+    "utc": "2026-12-22 12:21:06 UTC"
+  },
+  {
+    "round": 2,
+    "hypothesis": "Removing only the presentation cue will restore the gait measurement.",
+    "change": "Keep the same 400 public frames, pose, ball and camera path. Clear only the event list given to the replay adapter and retain a separate unassisted reference.",
+    "command": "bash \"$G/run.sh\" replay node --single-threaded \"$S/replay.mjs\"",
+    "inputs": "The frozen transfer source, raw opening, original receipt and actions.bin. The full 11-event trial output must be byte identical.",
+    "measured": "All 11 events matched trial9.json byte for byte. All 162 incoming intervals matched exactly. Against the physical ball the stock right shoe overlapped 0.054336 mm. Empty events gave a 370.042495 mm left shoe gap. Removing the adapter gave 394.715078 mm on the right. Independent gait gave 396.421845 mm on the right. See checks/replay.txt.",
+    "feedback": "The hypothesis failed. Empty events still retain footprint protection and even change the nearest side. The two viewer roots match, while gait differs by 0.147605 mm. Viewer ball height is 0.257152 mm higher, leaving 0.001350 mm overlap in the actual picture.",
+    "decision": "Show the original and unassisted states plus a distinct event-off control. Keep both viewer and incident clearances and render the true ball height for each state at a single scale.",
+    "next": "Extract the rig after pose application and independently measure original triangles on both shoes and all non-shoe material. Check registration before styling.",
+    "utc": "2026-12-22 12:21:38 UTC"
+  },
+  {
+    "round": 3,
+    "hypothesis": "A 404 mm toe marker might be an adequate stand-in for the drawn boot, or the nearest point might be another material.",
+    "change": "Independently calculate point-to-triangle distances from original indexed, weighted vertices after applying the actual pose. Scan all body material separately.",
+    "command": "bash \"$G/run.sh\" surface node --single-threaded \"$S/geometry.mjs\" \"$G/work.gz\"",
+    "inputs": "The same original event on both feet in all three poses. All 25836 faces per state.",
+    "measured": "Each foot had 1856 shoe faces, with 22124 other faces per state. The independent gait right boot was 396.421845 mm clear on face 24862. The nearest non-shoe was a sock at 425.690679 mm. The marker overstates shoe clearance by 7.787003 mm. The replay right shoe overlapped 0.054336 mm, while its nearest sock was 158.522681 mm clear. All six per-boot checks matched the prior method. See checks/surface.txt.",
+    "feedback": "The toe sphere, shoe, sock and match proxy cannot be exchanged. The event-off minimum is on the left even though the unassisted minimum is on the right.",
+    "decision": "Use the actual closest points for dimensions. Do not infer a leg from the stock event or draw bones from markers.",
+    "next": "Freeze the extractor and try the other recorded receipt where the replay and gait select different feet. Check a damaged file and a coordinate projection that could make an open gap look closed.",
+    "utc": "2026-12-22 12:22:59 UTC"
+  },
+  {
+    "round": 4,
+    "hypothesis": "The extractor must preserve different left and right choices and an honest picture of the space between the shoe and ball.",
+    "change": "Use the frozen extractor on the independent Away 9 receipt. Challenge the projected dimension with a view along the separation vector and a common oblique camera.",
+    "command": "bash \"$G/run.sh\" crosscheck node --single-threaded \"$S/challenge.mjs\" \"$G/work.gz\"",
+    "inputs": "2201 at 8.520131916088214 s and the original Away 6 pose. See extractor.sha256, checks/crosscheck.txt.",
+    "measured": "On Away 9 the replay right shoe overlapped 0.292988 mm and gait left shoe missed by 269.009148 mm. Four nearest-point controls passed. A one-byte change was rejected. An end-on view collapsed 396.422 mm to under 0.00001 mm. The first orthogonal projection preserved the distance but flipped the height axis and clipped all three left shoes, with a maximum y of 460.63 on a 350-unit frame.",
+    "feedback": "The inverse mapping and distance tests alone cannot catch an upside-down image. The event-off left gap also projects shorter than its measured 3D value.",
+    "decision": "Reject the inverted view. Keep the foot identity control. Add a positive-height check and require every boot to be within the common frame.",
+    "next": "Correct only the projection basis. Check scale, containment, orientation, ball lift, actual 3D endpoints and the effect of perspective before drawing.",
+    "utc": "2026-12-22 12:24:32 UTC"
+  },
+  {
+    "round": 5,
+    "hypothesis": "Correcting only the projection can show the whole gap without changing any motion, framing or scale between poses.",
+    "change": "Set the screen vertical using the correct cross product after the pitch to display coordinate swap. Give both boots a fixed margin. Keep the same basis for every pose.",
+    "command": "bash \"$G/run.sh\" scale node --single-threaded \"$S/projection.mjs\" \"$G/work.gz\"",
+    "inputs": "The frozen Away 6 vertex cache from round 3. See checks/inversion-red.txt and checks/scale.txt.",
+    "measured": "The wrong orientation failed the explicit positive height check. The corrected 440 by 350 view contains all six boots. There are 40 image units per 100 mm, 88 across the ball and 158.568738 across the unassisted shoe gap. The largest round-trip position error was below 0.000000001 image units. The viewer height change projects to 0.0800 units.",
+    "feedback": "The independent gait dimension is parallel to the image plane. A line following the other foot in the event-off comparison would project to only 215.893 mm for a true 370.042 mm gap.",
+    "decision": "Label distances in 3D. Use a full-length dimension only on the aligned gait pose. Show the proxy as the solver's pitch disc with no invented height.",
+    "next": "Inspect the offline diagram under the requested T3 HTML tools. Look for overlap, false contact or unreadable annotations at normal and narrow widths.",
+    "utc": "2026-12-22 12:25:35 UTC"
+  },
+  {
+    "round": 6,
+    "hypothesis": "The verified projections alone will make the cause visible with minimal labels.",
+    "change": "Put the measured disc and toe sphere over the projected models, with one dimension on the unassisted picture.",
+    "command": "Run frames.mjs and style.mjs in the shared guard, then use T3 html_preview at widths 850 and 728.",
+    "inputs": "The three admitted full-detail frames and the certified common camera. Source frames are in checks.",
+    "measured": "The first paired HTML used 630206 bytes and occupied 676 CSS px vertically at 728 px. Both annotated shoes and the 39.6 cm gap were visible. The front-layer disc occluded part of the cued contact. T3 reported no console messages.",
+    "feedback": "The measurements are easier to follow when the actual surface remains visible. A repeated caption missed the distinction between display and incident heights.",
+    "decision": "Place the pitch disc behind the foot, retain a clear-view switch and give the on-screen overlap its own label.",
+    "next": "Check small screens and the event-off state without another simulation or a browser launch.",
+    "utc": "2026-12-22 12:32:31 UTC"
+  },
+  {
+    "round": 7,
+    "hypothesis": "Putting the original pitch disc behind the model will keep the visible shoe clear while explaining the solver.",
+    "change": "Split the overlay into a ground disc and foreground measurements, then add a single Show guides control.",
+    "command": "Use node --single-threaded style.mjs and T3 html_preview under the shared slot on the normal, empty-event and guides-off variants.",
+    "inputs": "The identical three PNG frames. Test the default checked attributes, change only the checked radio, and then change only the checkbox for the narrow layout.",
+    "measured": "Both normal and empty-event snapshots were 728 by 683. The 390 by 1135 narrow proof stacked the two full-size frames. No console messages appeared. The overlaid toes remain unobscured. The empty-event nearest indicator points to the left shoe. The no-guides snapshot removed all measurement art.",
+    "feedback": "A subpixel numerical overlap is a comparison to an ideal ball surface, not a measurement of the rendered pixels. Use the incident ball for the main comparison and give the higher viewer centre in the notes.",
+    "decision": "Keep this anatomy, projection, heading and guide switch. State the reference used in the caption and distinguish the independent gait from a replay with its event list cleared.",
+    "next": "Run the generator with no cache, audit its decoded frames and output paths, check a negative input, repeat from a clean patch and inspect the exact final file.",
+    "utc": "2026-12-22 12:33:41 UTC"
+  },
+  {
+    "round": 8,
+    "hypothesis": "The apparent touch may depend on other replay events or the way the transfer reader reconstructed the frames.",
+    "change": "Read the standard 400-frame Player Lab opening directly and vary only the adapter's event list. Compare all, all except this one, empty, only this one, and restored all, without changing the timeline.",
+    "command": "bash \"$G/run.sh\" isolate node --single-threaded \"$S/isolate.mjs\"",
+    "inputs": "Original 2201 and one receive cue at 6.050787320338174 s. Full 32-event list and unchanged ball and player frames.",
+    "measured": "The 31-event and zero-event poses matched at every one of 13451 vertices. The right shoe was 387.928961 mm clear and the nearer left shoe was 370.042495 mm clear. The single event alone restored every vertex of the original 32-event pose, with 0.054336 mm right shoe overlap. Restoring the complete list repeated that pose. Original source and root were unchanged. See checks/isolate.txt.",
+    "feedback": "The same cue was necessary and sufficient for this pictured pose under these fixed inputs. This is not an experiment on the physical response. The first offline checker also rejected the word content as an event handler in checks/build.txt. Requiring an attribute boundary fixed that false alarm. All four checks passed in checks/build2.txt, including genuine negative controls.",
+    "decision": "Use the one-cue comparison to explain the cause in the page. Keep the independent gait separate as the source of the 396.422 mm gap.",
+    "next": "Finalize the display text and verify the exact bytes, repeat from the isolated source patch, preview both sizes and seal the evidence.",
+    "utc": "2026-12-22 12:38:35 UTC"
+  },
+  {
+    "round": 9,
+    "hypothesis": "A clean reconstruction from the compact research patch must reproduce all labels, images and the matched single-cue control without access to an intermediate pose cache.",
+    "change": "Remove the scratch cache and duplicate pages and repeat from only the archived additions in a temporary Git index. Check both layouts with T3.",
+    "command": "bash \"$G/repeat.sh\" from the fa0d8af checkout, then T3 html_preview and html_render for the local file.",
+    "inputs": "The eight digest-pinned transfer inputs, original actions.bin and match player, the three source digests frozen before the second receipt, 12 patch files and the final offline page.",
+    "measured": "The patch applied forward and backward with no checkout change. All five build outputs and the independent cue audit repeated byte for byte. Four tests passed. The sealed candidate is 631906 bytes. T3 displayed it at 728 by 683 and fitted widths from 320 to 1144 px. The two stored previews have different comparison states. See checks/repeat.txt, checks/comparison.png and checks/control.png.",
+    "feedback": "This result survives removal of all intermediate meshes. Static T3 states check readability and control layout, without testing a live pointer interaction or measuring contact from pixels.",
+    "decision": "Keep the single offline file and a separate source archive, with no change to gameplay. Seal the evidence and validate the manifest during the final local repeat.",
+    "next": "If a physical reception is required, test an intentional step with the same imposed pass and no cue under the existing movement limits. Check which surface reaches the ball first.",
+    "utc": "2026-12-22 12:46:10 UTC"
+  }
+]

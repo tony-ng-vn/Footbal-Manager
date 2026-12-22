@@ -1,0 +1,11 @@
+--- a/source/replay.py
++++ b/source/replay.py
+@@ -45,7 +45,7 @@
+     raw+="""
+ assert.equal(initial,JSON.stringify(c))
+ assert.equal(starts.length,2)
+-monitor.close({data,extra,starts,events,changes,paths})
++monitor.close({data,extra,starts:JSON.parse(JSON.stringify(starts)),events,changes,paths})
+ """
+     (w/'record.mjs').write_text(raw)
+     shutil.copyfile(HERE/'probe.mjs',w/'probe.mjs')

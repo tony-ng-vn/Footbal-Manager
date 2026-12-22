@@ -1,0 +1,2657 @@
+diff --git a/research/phase1/release/README.md b/research/phase1/release/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..512ad69068d7a1a55110ec53205e74eb51828867
+--- /dev/null
++++ b/research/phase1/release/README.md
+@@ -0,0 +1,103 @@
++# Stance
++
++A presentation-only comparison of the two saved support poses from the Two-foot lab.
++Use the original Player Lab appearance, in metres, with the same Home 8 skeleton, match ball, stadium, turf and contact shadows.
++Both sides of the page share one time, pitch origin, ball and lens.
++The two 22-bone skeletons use separate mixers.
++Original uses the kick overlay.
++Stride uses the existing opposite-foot gait rotation and toe hinge from the support study.
++The source clock, root, recorded ankle, yaw, ball and collision decisions are never adjusted for the image.
++
++The intended toe still overlaps the sphere by 2.486 mm at the recorded impulse.
++The wide miss has 824.513 mm of visible clearance at the closest fitted approach.
++On the unscheduled opposite toe, Stride leaves 10.458 mm or 10.343 mm of open space at the impulse.
++This is a diagnostic for one straight runner.
++There is no force trace or match result here.
++
++## Run the comparison
++
++Open the built Stance.html directly with hardware WebGL 2.
++The first image compares rear shoe heights on the last sample with a common anchor.
++Replay loops the selected interval.
++The arrow buttons step to the adjacent recorded sample.
++Change the intended foot, delivery, view or pose.
++Inspect reports the event geometry and the whole anchor interval.
++The long ruler ticks are 10 cm apart and fixed to the turf.
++Rear height is the lowest vertex behind the ankle in the rest shape.
++It does not measure load.
++
++Choose Watch film for the synchronized edit.
++Click to pause, use arrow keys to advance by film frames, then press Escape to inspect the exact displayed time.
++Use the Ball flight lens for the entire trajectory.
++The tighter cameras allow unrelated details to leave the frame.
++In particular, Support boot studies the other foot through step 109.
++Ball gap is only available for Wrong foot.
++It shows the opposite toe through steps 108 to 115.
++At a fractional event the incident ball uses the stored state and its centre includes the radius once.
++The path integrates the two pieces around an impulse separately.
++The 20 fps clock samples those same absolute poses, including one labelled hold of 20 frames.
++
++## Reproduce the offline file
++
++Use the reviewed base and the full patch, or the exact saved stance prerequisite and its release increment.
++Use a fresh destination outside the checkout and the frozen traces archive.
++The reader rejects another recording.
++With a clean base and no archive, the included feet/export.mjs can reproduce the fixed cases as documented in the stance study.
++Do not select new seeds.
++Use existing project dependencies and the approved single-slot job wrapper when running each command.
++Leave generated pages and media outside the repository.
++
++~~~sh
++B=research/phase1/release
++A=research/phase1/stance
++L=research/phase1/skinned
++trace="$FEET/traces.json.gz"
++node --single-threaded "$B/pack.mjs" "$trace" "$out/Stance.html"
++node --single-threaded "$B/timeline.mjs" "$trace" "$out/timeline.json" "$out/repeat.json"
++node --single-threaded "$B/controls.mjs" "$out/Stance.html" "$out/timeline.json" "$out/controls.json"
++node --single-threaded "$B/frustum.mjs" "$trace" "$out/frustum.json"
++node --single-threaded --test --test-isolation=none --test-concurrency=1 tests/body.test.ts research/phase1/feet/export.test.mjs "$L"/*.test.mjs "$A"/*.test.mjs "$B"/*.test.mjs
++~~~
++
++The packer verifies the unmodified trace, movement binary and saved measurement digest.
++The time map includes every source step, source time, film time, ball centre and orientation.
++The repeated, reverse and permuted sweeps hash all 22 bone matrices per pose, all boot vertices, the common camera and both ball transforms at that time.
++The control probe replaces the screen with the same headless pair while exercising the source event handlers and the saved page's embedded bytes.
++The view checks include all complete film frames, halfway times inside moving shots, extra absolute samples, camera depth, the projected sphere, surface clearance and a ray through the actual gap.
++The projection check tests screen margins for the complete required subject.
++For the fixed guide it checks every corner and the sight lines to all nine ticks.
++The early experiments in prior.mjs, plant-check.mjs, angles.mjs and context-check.mjs take the trace and a new output JSON path.
++The two middle scripts optionally take Left as a third argument.
++The saved comparison includes failures of earlier framing.
++
++## Optional verification on an authorized Mac
++
++The hardware slot for the delivered film has been released.
++Future capture requires its own explicit allocation, the shared low-priority limiter, a short registered job and a process check before launch.
++The normal headless checks above require no browser or GPU.
++Use only a fresh private profile in the existing hardware guard.
++Leave the interactive browser untouched.
++The guard requires verified Metal before drawing.
++The movie uses only hardware VideoToolbox H.264.
++Stop if hardware or adequate reserve is unavailable.
++The first four verification inputs are the frozen archive, HTML, time map and a new stills directory.
++The fifth is a new receipt path.
++Omitting the final movie path runs only the browser check.
++Use a fresh destination for decoded evidence.
++Set GAME_CHROMIUM to the existing local Chrome executable and LAB_CPU_SECONDS to the authorized sub-budget.
++
++~~~sh
++node --single-threaded "$B/ticks.mjs" "$trace" "$out/film/ticks.txt"
++bash "$B/video-check.sh"
++node --single-threaded "$B/capture.mjs" "$trace" "$out/Stance.html" "$out/timeline.json" "$out/stills" "$out/hardware-1.json" "$out/Stance.mp4"
++bash "$B/video-check.sh" "$out/Stance.mp4" "$out/film/ticks.txt" "$out/film"
++node --single-threaded "$B/ticks.mjs" "$trace" "$out/film/visibility.json" "$out/film/luma.csv"
++node --single-threaded "$B/guide.mjs" "$out"
++~~~
++
++The observer reads actual Three render calls and checks signed witness faces against the independent headless mesh.
++The decoder requires hardware, checks every presentation time and exports fourteen review frames.
++Its tick sample check expects an 8-bit bi-planar luma plane at 1024 by 576 and the frozen eight-shot timeline.
++The final guide matches packets to that time map.
++The decoder excludes empty track markers because they contain no video sample.
++No generated assets are part of the source change.
+diff --git a/research/phase1/release/angles.mjs b/research/phase1/release/angles.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..56e7c4f1f2d2da05494d0fc5fc140f47c1a752eb
+--- /dev/null
++++ b/research/phase1/release/angles.mjs
+@@ -0,0 +1,79 @@
++// Frustum and occlusion probe on the unmodified poses at 120 Hz and events.
++import { writeFileSync } from 'node:fs'
++import { Vector3 } from 'three'
++import { RADIUS } from '../../../src/physics/types.ts'
++import { turf } from '../feet/feet.mjs'
++import { recording } from '../skinned/recording.mjs'
++import { ballPath,eventStep,closest } from '../skinned/replay.mjs'
++import { actor } from '../stance/measure.mjs'
++import { all,box,min,occluded,sight,sphere } from './bounds.mjs'
++import { lens,support } from './lens.mjs'
++
++const [source,out,side='Right',preset='all'] = process.argv.slice(2)
++const {data,digest}=recording(source), run=data.sides[side], foot=support(side)
++const i=side==='Right'?0:1, w=512,h=464
++const anchor=run.frames[91].boots[i].plant
++const paths={}, moments={}
++for (const [name,d] of Object.entries(run.cases)) {
++  paths[name]=ballPath(d,turf)
++  moments[name]=d.hits.length ? eventStep(d.hits[0]) : closest(run.frames,d,data.bootRadius).step
++}
++const result={digest,side,w,h,anchor,poses:{},moments}
++const ranges={body:[0,240],boots:[70,121],wide:[44,144],gap:[108,115]}
++const hits={body:['reference','otherLane','wide'],boots:['reference','otherLane'],wide:['wide'],gap:['otherLane']}
++const start=preset==='all'?0:Math.min(...preset.split(',').map(v=>ranges[v][0]))
++const end=preset==='all'?240:Math.max(...preset.split(',').map(v=>ranges[v][1]))
++const times=[...Array.from({length:end-start+1},(_,j)=>j+start),...['reference','otherLane','wide'].map(k=>moments[k])]
++function visible(model,c,points,ball) {
++  const front=c.position.clone().sub(ball).normalize(), right=new Vector3(front.z,0,-front.x).normalize()
++  const up=front.clone().cross(right), blocks=occluded(model,c,points)
++  let clear=0,total=0
++  for(let a=-2;a<=2;a++) for(let b=-2;b<=2;b++) {
++    const u=a*.4,v=b*.4,t=1-u*u-v*v
++    if (t<=0) continue
++    const target=ball.clone().addScaledVector(right,u*RADIUS).addScaledVector(up,v*RADIUS)
++      .addScaledVector(front,Math.sqrt(t)*RADIUS)
++    if (blocks(target)===null) clear++
++    total++
++  }
++  return {clear,total}
++}
++for(const mode of ['original','stride']) {
++  const r=actor(run.frames,side,mode)
++  const views=result.poses[mode]={}
++  for (const k of times) {
++    const f=r.pose(k)
++    const shoes=r.shapes[foot].skin(), both=[...shoes,...r.shapes[side].skin()]
++    const body=all(r)
++    for (const [view,[a,b]] of Object.entries(ranges)) {
++      if (k<a || k>b || preset!=='all' && !preset.split(',').includes(view)) continue
++      const q=views[view]??={rows:[],events:{}}
++      const cam=lens(view,side,w/h,f,paths[hits[view][0]](k).position,anchor,run)
++      const subject=view==='body'||view==='wide'?body:view==='boots'?both:shoes
++      const crop=box(subject,cam,w,h)
++      const row={k,crop,balls:{}}
++      for (const d of hits[view]) {
++        const ball=paths[d](k).position
++        row.balls[d]=sphere(ball,cam,w,h)
++        if (moments[d]===k) {
++          const e=q.events[d]={visibility:visible(r,cam,body,ball),margin:row.balls[d]}
++          if (view==='gap') e.sight=sight(r,foot,cam,w,h,ball)
++        }
++      }
++      q.rows.push(row)
++    }
++  }
++  for(const [view,q] of Object.entries(views)) {
++    const rows=q.rows
++    const worst=rows.reduce((a,b)=>a.crop.margin<b.crop.margin?a:b)
++    const low=x=>min(rows.map(x))
++    const crop=rows.filter(r=>r.crop.margin<0).map(r=>r.k)
++    const ball=Object.fromEntries(hits[view].map(d=>[d,low(r=>r.balls[d])]))
++    q.summary={samples:rows.length,cropped:crop.length,worst:worst.k,minMargin:worst.crop.margin,
++      minimumHeightPx:low(r=>r.crop.height),depth:low(r=>r.crop.near),ball}
++    const rounded=(k,v)=>typeof v==='number'?Number(v.toFixed(3)):v
++    console.log(mode,view,JSON.stringify(q.summary,rounded))
++    console.log('events',JSON.stringify(q.events,rounded))
++  }
++}
++writeFileSync(out,JSON.stringify(result)+'\n',{flag:'wx'})
+diff --git a/research/phase1/release/app.mjs b/research/phase1/release/app.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..104fc24ff9f540e8bf2860258ce286fdc6147941
+--- /dev/null
++++ b/research/phase1/release/app.mjs
+@@ -0,0 +1,260 @@
++import { DT } from '../../../src/physics/types.ts'
++import { screen } from './screen.mjs'
++import { subjects,sequence,clamp,range,inside,route,fps } from './plan.mjs'
++import { labels,inspect } from './labels.mjs'
++
++const el=id=>document.getElementById(id)
++const put=(id,s)=>{ if (el(id).textContent!==s) el(id).textContent=s }
++const bytes=id=>Uint8Array.from(atob(el(id).textContent),c=>c.charCodeAt(0))
++const on=(id,type,fn)=>el(id).addEventListener(type,fn)
++const percent=(x,a,b)=>100*(x-a)/(b-a)+'%'
++const two=n=>String(n).padStart(2,'0')
++
++async function openLab() {
++  const stream=new Blob([bytes('trace')]).stream().pipeThrough(new DecompressionStream('gzip'))
++  const data=await new Response(stream).json(), {audit,turf}=JSON.parse(el('readings').textContent)
++  const scenes=subjects(data,turf), timeline=sequence(scenes)
++  const draw=await screen(el('pitch'),bytes('motion').buffer,scenes)
++  const lab=el('lab'), picks=['side','view','delivery','layout','speed']
++  let state=route(location.hash,scenes,timeline)
++  let clean=false, playing=false, animation, start, base, menuTimer
++  const selected=()=>scenes[state.side][state.delivery]
++  const span=()=>range(state.view,selected().run)
++  const film=()=>state.film>=0
++  const current=()=>film()?timeline.frames[state.film]:state
++  const store=()=>{
++    const params=new URLSearchParams(state)
++    if (!film()) params.delete('film')
++    try { history.replaceState(null,'','#'+params) } catch { /* Some file origins restrict history. */ }
++  }
++  const menu=(autoHide=true)=>{
++    clearTimeout(menuTimer)
++    el('cinema').hidden=!(film()||clean)
++    if (autoHide) menuTimer=setTimeout(()=>{ el('cinema').hidden=true },2000)
++  }
++  function setup() {
++    const {side,delivery,view,layout}=state
++    const scene=selected(), [a,b]=span(), control=el('seek')
++    const {plant}=audit[side].reference[0]
++    el('gap-option').disabled=delivery!=='otherLane'
++    for (const id of picks) el(id).value=String(state[id])
++    control.min=a
++    control.max=b
++    const band=el('band'),pin=el('pin')
++    const left=clamp(plant.start,[a,b]),right=clamp(plant.end,[a,b])
++    band.hidden=right<=left
++    band.style.left=percent(left,a,b)
++    band.style.width=percent(right-left,0,b-a)
++    pin.hidden=!inside(scene.moment,[a,b])
++    pin.style.left=percent(scene.moment,a,b)
++    put('moment',delivery==='wide'?'Closest':delivery==='otherLane'?'Toe impulse':'Strike')
++    put('note',view==='plant'?'The ruler stays on the turf. The band marks the saved anchor.':
++      view==='gap'?'The close-up shows the boot at the recorded ball impulse.':
++      'The band marks the fixed anchor. The tick marks the event.')
++    el('divider').hidden=!film() && layout!=='compare'
++    el('original').hidden=!film() && layout==='stride'
++    el('stride').hidden=!film() && layout==='original'
++    el('tags').hidden=clean
++    el('cinema').hidden=true
++    document.body.dataset.mode=film()?'film':clean?'clean':'lab'
++  }
++  function paint() {
++    const item=current(), {side,delivery,view,step}=item
++    const scene=scenes[side][delivery], layout=film()?'compare':state.layout
++    const stacked=layout==='compare' && matchMedia('(max-width:720px) and (orientation:portrait)').matches
++    lab.dataset.stack=String(stacked)
++    const tagHeight=stacked&&!clean?el('original').offsetHeight:0
++    const {heights}=draw({scene,step,view,layout,stacked,tagHeight})
++    const event=audit[side][delivery][0]
++    const {title,hint,a,b}=labels(scene,view,step,event,heights,audit[side].reference[0].plant)
++    put('a-label',a)
++    put('b-label',b)
++    const time=(step*DT).toFixed(3)+' s'
++    if (film()) {
++      put('shot',two(item.shot)+' / '+two(timeline.shots.length))
++      put('scene',title)
++      put('context',hint)
++      put('rate',item.hold?'HOLD':item.rate+'x')
++      put('source','Source '+time)
++      el('film-seek').value=item.frame
++      el('film-seek').style.setProperty('--done',percent(item.frame+1,0,timeline.frameCount))
++    } else {
++      el('seek').value=step
++      put('caption',title)
++      put('hint',hint)
++      put('clock',time+' / '+step.toFixed(2))
++    }
++    Object.assign(lab.dataset,{step:String(step),side,delivery,view,layout,frame:String(state.film),
++      state:playing?'playing':'paused'})
++  }
++  function pause() {
++    playing=false
++    cancelAnimationFrame(animation)
++    lab.dataset.state='paused'
++    put('play','Play')
++    put('toggle','Play')
++  }
++  function update(save=true) {
++    pause()
++    setup()
++    paint()
++    if (save) store()
++  }
++  function advance(now) {
++    if (!playing) return
++    start??=now
++    const elapsed=(now-start)/1000
++    if (film()) {
++      const i=base+Math.floor(elapsed*fps)
++      const end=i>=timeline.frameCount
++      if (state.film!==i) {
++        state.film=Math.min(i,timeline.frameCount-1)
++        paint()
++      }
++      if (end) {
++        pause()
++        menu(false)
++        store()
++        return
++      }
++    } else {
++      const [a,b]=span()
++      const k=base+elapsed*state.speed/DT
++      state.step=k<=b?k:a+(k-a)%(b-a)
++      paint()
++    }
++    animation=requestAnimationFrame(advance)
++  }
++  function play(fromStart=false) {
++    pause()
++    if (film()) {
++      if (fromStart||state.film===timeline.frameCount-1) state.film=0
++      base=state.film
++    } else {
++      const [a,b]=span()
++      if (fromStart||state.step>=b) state.step=a
++      base=state.step
++    }
++    playing=true
++    start=undefined
++    put('play','Pause')
++    put('toggle','Pause')
++    el('cinema').hidden=true
++    paint()
++    animation=requestAnimationFrame(advance)
++  }
++  function toggle() {
++    if (playing) {
++      pause()
++      menu(false)
++      store()
++    } else play()
++  }
++  function go(k,save=true) {
++    pause()
++    state.step=clamp(k,span())
++    paint()
++    if (save) store()
++  }
++  function frame(i,save=true) {
++    pause()
++    state.film=clamp(i,[0,timeline.frameCount-1])
++    paint()
++    if (save) store()
++  }
++  function nudge(n) {
++    if (film()) frame(state.film+n)
++    else go(n<0?Math.ceil(state.step)-1:Math.floor(state.step)+1)
++  }
++  function jump(which) {
++    const {side,delivery}=state, scene=selected(), {plant}=audit[side].reference[0]
++    if (which==='moment') {
++      state.view=delivery==='wide'?'wide':delivery==='otherLane'?'gap':'boots'
++      state.step=scene.moment
++    } else if (which==='brake') {
++      state.view='body'
++      state.step=scene.run.cases[delivery].metrics.brakeStep
++    } else {
++      state.view='plant'
++      state.step=which==='end'?plant.end:plant.start
++    }
++    state.speed=defaultRate(state.view)
++    update()
++  }
++  const defaultRate=v=>({flight:1,plant:.1,gap:.05,wide:.5})[v]??.25
++  function exit() {
++    if (film()) {
++      const {side,delivery,step,view}=current()
++      Object.assign(state,{side,delivery,step,view,layout:'compare',film:-1,speed:defaultRate(view)})
++    }
++    clean=false
++    update()
++  }
++  for (const id of picks) on(id,'change',()=>{
++    const old=selected()
++    const resume=playing && (id==='speed'||id==='layout')
++    state[id]=id==='speed'?Number(el(id).value):el(id).value
++    if (id==='delivery') {
++      jump('moment')
++      return
++    }
++    if (id==='side' && old.moment===state.step) state.step=selected().moment
++    if (id==='view') state.speed=defaultRate(state.view)
++    if (!inside(state.step,span())) state.step=clamp(selected().moment,span())
++    update()
++    if (resume) play()
++  })
++  for(const id of ['begin','moment','end','brake']) on(id,'click',()=>jump(id))
++  for(const id of ['play','toggle','pitch']) on(id,'click',toggle)
++  on('prev','click',()=>nudge(-1))
++  on('next','click',()=>nudge(1))
++  on('replay','click',()=>play(true))
++  on('seek','input',()=>go(+el('seek').value,false))
++  on('seek','change',store)
++  on('film-seek','input',()=>frame(+el('film-seek').value,false))
++  on('film-seek','change',()=>{ menu(false); store() })
++  on('clean','click',()=>{ clean=true; update(false) })
++  on('exit','click',exit)
++  on('watch','click',()=>{ state.film=0; setup(); play(true) })
++  on('inspect','click',()=>{
++    pause()
++    store()
++    el('details').innerHTML=inspect(selected(),audit)
++    put('exact',state.delivery==='wide'?'View closest approach':'View exact impulse')
++    el('report').showModal()
++  })
++  on('close','click',()=>el('report').close())
++  on('exact','click',()=>{ el('report').close(); jump('moment') })
++  document.addEventListener('pointermove',()=>{ if (film()||clean) menu() })
++  document.addEventListener('keydown',e=>{
++    if (el('report').open || e.metaKey||e.altKey||e.ctrlKey) return
++    if (e.key==='Escape' && (clean||film())) { exit(); return }
++    if (e.target.tagName==='SELECT') return
++    if (e.code==='Space' && e.target.tagName!=='BUTTON') { e.preventDefault(); toggle() }
++    if (e.key==='ArrowRight'||e.key==='ArrowLeft') { e.preventDefault(); nudge(e.key==='ArrowLeft'?-1:1) }
++  })
++  document.addEventListener('visibilitychange',()=>{ if (document.hidden) { pause(); store() } })
++  window.addEventListener('hashchange',()=>{
++    state=route(location.hash,scenes,timeline)
++    clean=false
++    update(false)
++  })
++  on('pitch','webglcontextlost',()=>{
++    pause()
++    failed(Error('Graphics context lost. Reopen the file with hardware acceleration enabled.'))
++  })
++  el('film-seek').max=timeline.frameCount-1
++  el('watch').title='Play the '+timeline.durationSeconds+' s comparison. Escape returns to this moment.'
++  lab.hidden=false
++  el('status').hidden=true
++  update(false)
++  new ResizeObserver(()=>{ if (!lab.hidden) paint() }).observe(el('field'))
++}
++
++function failed(error) {
++  el('lab').hidden=true
++  el('status').hidden=false
++  el('status').setAttribute('role','alert')
++  put('status',error.message)
++}
++openLab().catch(failed)
+diff --git a/research/phase1/release/bounds.mjs b/research/phase1/release/bounds.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..da430c31fd6c52ed6d46fd4bc61a65f2b3491cc0
+--- /dev/null
++++ b/research/phase1/release/bounds.mjs
+@@ -0,0 +1,62 @@
++// Analytic viewport checks. The sphere need not touch a sampled vertex.
++import { Vector3, Ray, Sphere } from 'three'
++import { RADIUS } from '../../../src/physics/types.ts'
++import { vertex } from '../skinned/mesh.mjs'
++import { surfaceGap } from '../skinned/audit.mjs'
++import { projectionGap } from '../stance/projected-gap.mjs'
++
++export const min = a=>Math.min(...a)
++export const max = a=>Math.max(...a)
++export const pixels = (v,c,w,h)=>{
++  const p = v.clone().project(c)
++  return [(1+p.x)*w*.5,(1-p.y)*h*.5]
++}
++export const edges = bars=>bars.flatMap(b=>[-1,1].flatMap(i=>[-1,1].map(j=>
++  new Vector3(b.x+i*b.w*.5,.0005,b.z+j*b.d*.5))))
++export function box(points,c,w,h) {
++  let l=w*100, r=-l, t=l, b=r, near=Infinity, far=-Infinity
++  const v = new Vector3(), f=c.projectionMatrix.elements
++  for (const p of points) {
++    v.copy(p).applyMatrix4(c.matrixWorldInverse)
++    const d = -v.z, x=(1+v.x*f[0]/d)*w*.5, y=(1-v.y*f[5]/d)*h*.5
++    l=Math.min(l,x); r=Math.max(r,x); t=Math.min(t,y); b=Math.max(b,y)
++    near=Math.min(near,d); far=Math.max(far,d)
++  }
++  return { l,r,t,b,width:r-l,height:b-t,margin:Math.min(l,w-r,t,h-b),near,far }
++}
++export function sphere(v,c,w,h) {
++  const p=v.clone().applyMatrix4(c.matrixWorldInverse), d=-p.z, r=RADIUS
++  const f=c.projectionMatrix.elements[5]*h/2
++  const span=x=>f*(Math.abs(x)*d+r*Math.sqrt(d*d+x*x-r*r))/(d*d-r*r)
++  if (d<=r) return -Infinity
++  return Math.min(w/2-span(p.x),h/2-span(p.y))
++}
++export function all(model) {
++  return Array.from({length:model.mesh.geometry.attributes.position.count},(_,i)=>vertex(model.mesh,i))
++}
++export function occluded(model,c,points,aboveBand=false) {
++  const ids=model.mesh.geometry.index.array
++  const ray = new Ray(), hit = new Vector3()
++  return (target,ball)=>{
++    ray.origin.copy(c.position)
++    ray.direction.subVectors(target,c.position).normalize()
++    const limit=target.distanceTo(c.position)-1e-6
++    if (ball && ray.intersectSphere(new Sphere(ball,RADIUS),hit) && hit.distanceTo(c.position)<limit) return 'ball'
++    if (aboveBand) return null
++    for (let i=0;i<ids.length;i+=3) {
++      if (ray.intersectTriangle(points[ids[i]],points[ids[i+1]],points[ids[i+2]],false,hit) &&
++        hit.distanceTo(c.position)<limit) return i/3
++    }
++    return null
++  }
++}
++export function sight(model,foot,c,w,h,ball) {
++  const shape=model.shapes[foot], points=all(model)
++  const blocked=occluded(model,c,points)
++  const q=surfaceGap(model.mesh,shape.indices,ball)
++  const closest=new Vector3(...q.point)
++  const onBall=closest.clone().sub(ball).setLength(RADIUS).add(ball)
++  const middle=closest.clone().lerp(onBall,.5)
++  return {gapMm:q.gapMm,separationPx:projectionGap(c,h,ball,shape.skin()),gapCentre:pixels(middle,c,w,h),
++    blocked:q.gapMm>0?blocked(middle,ball):null,ballMargin:sphere(ball,c,w,h),boot:box(shape.skin(),c,w,h)}
++}
+diff --git a/research/phase1/release/capture.mjs b/research/phase1/release/capture.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8debe8839a08e036d31067955477310ca5f9d88
+--- /dev/null
++++ b/research/phase1/release/capture.mjs
+@@ -0,0 +1,182 @@
++// Only with the assigned single hardware slot and a registered low-priority
++// job. The existing guard checks system pressure and private Chrome on Metal.
++import assert from 'node:assert/strict'
++import { readFileSync,existsSync,writeFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { pathToFileURL } from 'node:url'
++import { createHash } from 'node:crypto'
++import { DT,RADIUS } from '../../../src/physics/types.ts'
++import { turf } from '../feet/feet.mjs'
++import { hardware } from '../skinned/hardware.mjs'
++import { recording } from '../skinned/recording.mjs'
++import { subjects,sequence } from './plan.mjs'
++import { inspection,observe } from './observer.mjs'
++import { film,preflight } from './film.mjs'
++
++const [source,entry,map,photos,receipt,video]=process.argv.slice(2)
++const {data,digest,gzip}=recording(source)
++const scenes=subjects(data,turf),plan=sequence(scenes),html=readFileSync(entry,'utf8')
++const expected=JSON.parse(readFileSync(map))
++assert.equal(expected.digest,digest)
++assert.deepEqual(expected.shots,plan.shots)
++for (const [i,r] of expected.frames.entries()) for (const [k,v] of Object.entries(plan.frames[i])) assert.equal(r[k],v)
++assert.ok(html.includes(gzip.toString('base64')) && !existsSync(receipt) && (!video||!existsSync(video)))
++assert.ok(process.env.GAME_CHROMIUM && process.env.LAB_CPU_SECONDS,'Use the guarded capture wrapper')
++const report={digest,offline:true,html:createHash('sha256').update(html).digest('hex'),stills:[],playback:[]}
++const {indices,verify}=inspection(scenes,report)
++preflight()
++
++async function run(page,guard) {
++  const check=()=>{
++    guard()
++    assert.ok(report.guard.seconds<31,'Reserved time for clean browser shutdown')
++  }
++  const ready=async()=>{
++    await page.waitForSelector('#lab[data-state=paused],#status[role=alert]',{timeout:7500})
++    const message=await page.locator('#status').textContent()
++    assert.ok(await page.locator('#status').isHidden(),message)
++    const info=await page.evaluate(observe,indices)
++    assert.match(info.backend,/Metal/)
++    assert.ok(info.distinct && info.shared && info.grass && info.shadows>0)
++    assert.equal(info.radius,RADIUS)
++    assert.equal(info.players.length,2)
++    assert.ok(info.players.every(q=>q.bones===22 && q.vertices>13000 && q.depth))
++    return info
++  }
++  const button=id=>page.evaluate(id=>document.getElementById(id).click(),id)
++  const set=(id,value)=>page.evaluate(({id,value})=>{
++    const e=document.getElementById(id)
++    e.value=String(value)
++    e.dispatchEvent(new Event(id==='seek'?'input':'change',{bubbles:true}))
++    if (id==='seek') e.dispatchEvent(new Event('change',{bubbles:true}))
++  },{id,value})
++  const read=()=>page.evaluate(()=>({reads:window.reads,...document.getElementById('lab').dataset,
++    mode:document.body.dataset.mode,labels:['a-label','b-label','caption','hint'].map(k=>document.getElementById(k).textContent)}))
++  const test=async(side,delivery,view,step,label)=>{
++    const state=await read()
++    verify(state,{side,delivery,view,step},label)
++    return state
++  }
++  const shot=async name=>{
++    assert.ok(!existsSync(join(photos,name+'.jpg')))
++    await page.screenshot({path:join(photos,name+'.jpg'),type:'jpeg',quality:96,timeout:2800})
++    report.stills.push(name)
++  }
++  const layout=()=>page.evaluate(()=>({
++    width:innerWidth,height:innerHeight,extraX:document.documentElement.scrollWidth-innerWidth,
++    extraY:document.documentElement.scrollHeight-innerHeight,
++    clipped:['original','stride','jumps','controls','dashboard','picks','clock','caption']
++      .filter(id=>{const e=document.getElementById(id);return e.scrollWidth>e.clientWidth+1}),
++    stacked:document.getElementById('lab').dataset.stack,
++  }))
++  await page.goto(pathToFileURL(entry).href,{timeout:8500})
++  report.scene=await ready()
++  check()
++  await button('end')
++  await test('Right','reference','plant',106,'initial')
++  report.desktop=await layout()
++  await shot('rear-height')
++  await button('begin')
++  await test('Right','reference','plant',75,'start')
++  await shot('anchor-start')
++  await button('moment')
++  const hit=scenes.Right.reference.moment
++  await test('Right','reference','boots',hit,'strike')
++  await shot('two-boots')
++  await button('prev')
++  await test('Right','reference','boots',Math.floor(hit),'previous')
++  await button('next')
++  await test('Right','reference','boots',Math.ceil(hit),'next')
++  await button('moment')
++  await set('view','body')
++  await set('layout','stride')
++  await button('clean')
++  await test('Right','reference','body',hit,'clean')
++  await shot('whole-player')
++  await page.keyboard.press('Escape')
++  await set('layout','compare')
++  for (const rate of [1,.25]) {
++    await set('speed',rate)
++    const sample=await page.evaluate(async()=>{
++      const el=id=>document.getElementById(id)
++      el('replay').click()
++      const raf=()=>new Promise(requestAnimationFrame)
++      const first=await raf(), k=Number(el('lab').dataset.step)
++      let elapsed=0
++      while (elapsed<150) elapsed=(await raf())-first
++      el('play').click()
++      return {elapsed,advanced:Number(el('lab').dataset.step)-k}
++    })
++    report.playback.push({rate,...sample})
++    assert.ok(Math.abs(sample.advanced*DT-sample.elapsed*.001*rate)<.003)
++  }
++  check()
++  for (const side of ['Right','Left']) {
++    await set('side',side)
++    await set('delivery','reference')
++    await test(side,'reference','boots',scenes[side].reference.moment,'intended-'+side)
++    await button('end')
++    for(const k of [106,75,91,96,101,78,105,106]) {
++      await set('seek',k)
++      await test(side,'reference','plant',k,k===106?'end-'+side:null)
++    }
++    if (side==='Left') await shot('mirrored')
++    await set('delivery','wide')
++    await test(side,'wide','wide',scenes[side].wide.moment,'miss-'+side)
++    if (side==='Right') await shot('wide-miss')
++    await set('delivery','otherLane')
++    const k=scenes[side].otherLane.moment
++    await test(side,'otherLane','gap',k,'failure-'+side)
++    if (side==='Right') {
++      await shot('wrong-foot')
++      await button('inspect')
++      report.inspector=await page.locator('#details').innerText()
++      assert.match(report.inspector,/10\.46 mm clear/)
++      await shot('measurement')
++      await button('exact')
++      await test(side,'otherLane','gap',k,'from-inspector')
++    }
++  }
++  report.beforeReload=await page.evaluate(()=>location.hash)
++  await page.reload({timeout:8000})
++  report.reloaded=await ready()
++  await set('layout','compare')
++  await test('Left','otherLane','gap',scenes.Left.otherLane.moment,'reopen')
++  await page.setViewportSize({width:390,height:844})
++  await button('end')
++  await test('Left','otherLane','plant',106,'mobile')
++  report.mobile=await layout()
++  await shot('phone')
++  check()
++  await page.setViewportSize({width:1024,height:576})
++  await set('side','Right')
++  await set('delivery','reference')
++  await button('end')
++  report.small=await layout()
++  await test('Right','reference','plant',106,'small')
++  assert.deepEqual(report.errors,[])
++  report.smoke='passed'
++  if (video) {
++    await film(page,plan,report,video,check,verify)
++    assert.equal(report.sourceAudit.filmViews,2*plan.frameCount)
++    await set('film-seek',301)
++    await page.evaluate(()=>document.getElementById('film-seek').dispatchEvent(new Event('input')))
++    await page.keyboard.press('Escape')
++    await test('Right','otherLane','gap',scenes.Right.otherLane.moment,'exit-film')
++  }
++  assert.equal(report.mobile.extraX,0)
++  assert.equal(report.desktop.extraX,0)
++  assert.deepEqual(report.desktop.clipped,[])
++  check()
++}
++
++try {
++  await hardware(report,run)
++} catch (e) {
++  report.failure=String(e.stack??e).slice(0,1500)
++  process.exitCode=1
++} finally {
++  writeFileSync(receipt,JSON.stringify(report,null,2)+'\n',{flag:'wx'})
++  console.log(JSON.stringify({guard:report.guard,gpu:report.gpu,smoke:report.smoke,
++    stats:report.sourceAudit,movie:report.movie,errors:report.errors,failure:report.failure},null,2))
++}
+diff --git a/research/phase1/release/context-check.mjs b/research/phase1/release/context-check.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..90d39e366842388c82d006b72b4f28a9073d6b3c
+--- /dev/null
++++ b/research/phase1/release/context-check.mjs
+@@ -0,0 +1,51 @@
++// Evaluate the shipping Player Lab tracking lens from each side of the lane.
++// Check near-sphere visibility against all triangles at fractional impact.
++import { writeFileSync } from 'node:fs'
++import { Vector3 } from 'three'
++import { RADIUS } from '../../../src/physics/types.ts'
++import { turf } from '../feet/feet.mjs'
++import { recording } from '../skinned/recording.mjs'
++import { actor } from '../stance/measure.mjs'
++import { cameraFor } from '../skinned/camera.mjs'
++import { subjects,sequence } from './plan.mjs'
++import { all,occluded,box,sphere,min } from './bounds.mjs'
++const [file,out]=process.argv.slice(2)
++const {data,digest}=recording(file)
++const scenes=subjects(data,turf),timeline=sequence(scenes),stats=[]
++for (const side of ['Right','Left']) {
++  const scene=scenes[side].reference
++  const shot=timeline.shots.find(s=>s.side===side&&s.rate===1)
++  for (const mode of ['original','stride']) {
++    const model=actor(scene.run.frames,side,mode)
++    for(const eye of [side,scene.foot]) {
++      const rows=[]
++      for(let j=0;j<=2*(shot.count-1);j++) {
++        const step=shot.firstStep+j*3, frame=model.pose(step), b=scene.path(step).position
++        const cam=cameraFor('quarter',eye,512/464,frame,[b]),cloud=all(model)
++        const crop=box(cloud,cam,512,464)
++        const row={step,body:crop.margin,height:crop.height,ball:sphere(b,cam,512,464)}
++        if (Math.abs(step-scene.moment)<=6) {
++          const direction=cam.position.clone().sub(b).normalize()
++          const right=new Vector3(direction.z,0,-direction.x).normalize()
++          const up=direction.clone().cross(right),blocked=occluded(model,cam,cloud)
++          let clear=0,total=0
++          for(let x=-2;x<=2;x++) for(let y=-2;y<=2;y++) {
++            const u=x*.4,v=y*.4,w=1-u*u-v*v
++            if (w<=0) continue
++            const p=b.clone().addScaledVector(right,u*RADIUS).addScaledVector(up,v*RADIUS)
++              .addScaledVector(direction,Math.sqrt(w)*RADIUS)
++            if (blocked(p)===null) clear++
++            total++
++          }
++          Object.assign(row,{clear,total})
++        }
++        rows.push(row)
++      }
++      const visible=rows.filter(q=>q.total).map(q=>q.clear)
++      console.log(side,mode,eye,'ball rays',visible.join('/'),'event height',rows[30].height.toFixed(1),
++        'minimum margins',min(rows.map(q=>q.body)).toFixed(2),min(rows.map(q=>q.ball)).toFixed(2))
++      stats.push({side,mode,eye,rows})
++    }
++  }
++}
++writeFileSync(out,JSON.stringify({digest,stats})+'\n',{flag:'wx'})
+diff --git a/research/phase1/release/controls.mjs b/research/phase1/release/controls.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ab0db05dcf36ae2019ceaaf1275a5175c5c7ec21
+--- /dev/null
++++ b/research/phase1/release/controls.mjs
+@@ -0,0 +1,174 @@
++// Drive the source event handlers with the bytes extracted from the packed
++// file. Only the screen is replaced. No browser, DOM engine or WebGL context.
++import assert from 'node:assert/strict'
++import { readFileSync,writeFileSync } from 'node:fs'
++import { registerHooks } from 'node:module'
++import { createHash } from 'node:crypto'
++import { pathToFileURL } from 'node:url'
++import { parseMovements } from '../../../src/body/movement.ts'
++import { modelForAudit,bootIndices } from '../skinned/mesh.mjs'
++import { surfaceGap } from '../skinned/audit.mjs'
++import { pair } from './pair.mjs'
++import { range } from './plan.mjs'
++
++const [entry,map,out]=process.argv.slice(2)
++const html=readFileSync(entry,'utf8'), timeline=JSON.parse(readFileSync(map))
++const form=html.split('<script id="trace"')[0]
++const sha=b=>createHash('sha256').update(b).digest('hex')
++const app=new URL('./app.mjs',import.meta.url)
++const stats={headless:true,html:sha(html),loads:0,draws:0,cases:[],stored:0,reopens:0,
++  fullSequence:0,manualSeek:0,clocked:0,frameDiff:0}
++let widgets,ready,observed,callback
++const get=id=>{ assert.ok(widgets.has(id),'Missing '+id);return widgets.get(id) }
++const fire=(id,event='click')=>get(id).events[event]()
++const set=(id,v,kind='change')=>{get(id).value=String(v); fire(id,kind)}
++const expected=(step)=>{
++  assert.equal(observed.step,step)
++  assert.equal(Number(get('lab').dataset.step),step)
++}
++function widget(id,tag) {
++  return {id,events:{},dataset:{},style:{setProperty(){}},offsetHeight:34,
++    tagName:tag.toUpperCase(),addEventListener(type,fn){this.events[type]=fn},
++    setAttribute(k,v){if(k==='role'&&v==='alert') ready.reject(Error('UI failed'))},
++    showModal(){this.open=true},close(){this.open=false}}
++}
++registerHooks({resolve(path,context,next){
++  if (context.parentURL?.startsWith(app.href+'?') && path==='./screen.mjs')
++    return {url:'data:text/javascript,export const screen=globalThis.noGraphics',shortCircuit:true}
++  const q=next(path,context)
++  assert.notEqual(q.url,new URL('./screen.mjs',app).href)
++  return q
++}})
++globalThis.noGraphics=async(_,bytes)=>{
++  const {sample,players}=pair(modelForAudit,parseMovements(bytes))
++  return opts=>{
++    const {scene,step,view}=opts
++    const q=sample(scene,step,view,512/464)
++    observed={...q,...opts,players}
++    stats.draws++
++    return q
++  }
++}
++async function load(href) {
++  stats.loads++
++  widgets=new Map()
++  for(const [,tag,id] of form.matchAll(/<([a-z0-9]+)[^>]*\sid="([^"]+)"/g)) {
++    assert.ok(!widgets.has(id))
++    widgets.set(id,widget(id,tag))
++  }
++  for(const name of ['trace','motion','readings']) {
++    const tag=html.split('<script id="'+name+'"')[1].split('</script>')[0]
++    widgets.set(name,{textContent:tag.slice(tag.indexOf('>')+1)})
++  }
++  assert.equal(sha(Buffer.from(get('trace').textContent,'base64')),timeline.digest)
++  assert.equal(sha(get('readings').textContent),'cc6a8cd84aef6c743dc7a0cc3e69e0ecada4bd33aac630b04c77dae9a7a13e26')
++  const uri=new URL(href)
++  globalThis.location=uri
++  globalThis.history={replaceState(a,b,hash){ stats.stored++;uri.hash=hash }}
++  globalThis.window=widget('window','window')
++  globalThis.document={...widget('document','document'),body:{dataset:{}},getElementById:get}
++  globalThis.matchMedia=()=>({matches:false})
++  globalThis.ResizeObserver=class {observe(){ready.resolve()}}
++  globalThis.requestAnimationFrame=fn=>{callback=fn;return 1}
++  globalThis.cancelAnimationFrame=()=>{callback=undefined}
++  globalThis.setTimeout=()=>1
++  ready=Promise.withResolvers()
++  await import(app.href+'?visit='+stats.loads)
++  await ready.promise
++  assert.equal(get('lab').dataset.state,'paused')
++}
++const file=pathToFileURL(entry).href
++await load(file)
++expected(106)
++assert.deepEqual([get('a-label').textContent,get('b-label').textContent],['Rear height 53 mm','Rear height 138 mm'])
++for (const side of ['Right','Left']) for (const delivery of ['reference','wide','otherLane']) {
++  set('side',side)
++  set('delivery',delivery)
++  const scene=observed.scene, {moment,kind,toe}=scene
++  expected(moment)
++  const check=()=>{
++    expected(moment)
++    const gaps=observed.players.map(({mesh})=>surfaceGap(mesh,bootIndices(mesh,toe),observed.ball.position).gapMm)
++    if (delivery==='reference') assert.ok(gaps.every(g=>g<0&&g>-3))
++    if (delivery==='wide') assert.ok(gaps.every(g=>g>800))
++    if (delivery==='otherLane') assert.ok(gaps[0]<-10 && gaps[1]>10)
++    return gaps
++  }
++  const gaps=check(), link=location.hash
++  fire('inspect')
++  const info=get('details').innerHTML
++  assert.match(info,/130 m\/s\^2 warning/)
++  assert.doesNotMatch(info,/NaN|undefined|Infinity/)
++  for (const gap of gaps) assert.ok(info.includes(Math.abs(gap).toFixed(2)+' mm'))
++  fire('exact')
++  fire('prev'); expected(Math.floor(moment))
++  fire('next'); expected(Math.ceil(moment))
++  fire('begin'); expected(75)
++  fire('end'); expected(106)
++  fire('brake'); expected(scene.run.cases[delivery].metrics.brakeStep)
++  fire('moment')
++  for (const layout of ['stride','original','compare']) {
++    set('layout',layout)
++    check()
++    assert.equal(observed.layout,layout)
++  }
++  const direct=location.href
++  for (const view of ['flight','body','boots','plant','wide',...(delivery==='otherLane'?['gap']:[])]) {
++    set('view',view)
++    const [a,b]=range(view,scene.run)
++    set('seek',a,'input')
++    fire('seek','change')
++    expected(a)
++    fire('replay')
++    callback(0)
++    callback(20)
++    assert.ok(observed.step>a && observed.step<=b)
++    fire('play')
++    assert.ok(!callback)
++    stats.clocked++
++  }
++  await load(direct)
++  check()
++  stats.reopens++
++  stats.cases.push({side,delivery,kind,toe,moment,link,gaps})
++}
++function match(r) {
++  expected(r.step)
++  assert.equal(observed.scene.side,r.side)
++  assert.equal(observed.scene.delivery,r.delivery)
++  assert.equal(observed.view,r.view)
++  assert.equal(observed.layout,'compare')
++  assert.deepEqual(observed.ball.position.toArray(),r.ballCentreXYZ)
++  assert.deepEqual(observed.ball.quaternion.toArray(),r.ballRotationXYZW)
++  if (r.rearShoeMm) assert.deepEqual(observed.heights,r.rearShoeMm)
++  if (r.hold) assert.equal(get('rate').textContent,'HOLD')
++}
++fire('watch')
++assert.equal(document.body.dataset.mode,'film')
++for (const r of timeline.frames) {
++  callback(r.frame*50)
++  match(r)
++  stats.fullSequence++
++}
++callback(timeline.frameCount*50)
++assert.equal(get('lab').dataset.state,'paused')
++for (const r of timeline.frames.slice().reverse()) {
++  set('film-seek',r.frame,'input')
++  match(r)
++  stats.manualSeek++
++}
++set('film-seek',301,'input')
++fire('film-seek','change')
++await load(location.href)
++match(timeline.frames[301])
++fire('exit')
++expected(timeline.frames[301].step)
++assert.equal(observed.view,'gap')
++assert.equal(document.body.dataset.mode,'lab')
++assert.equal(get('b-label').textContent,'10.46 mm clear')
++fire('clean')
++assert.equal(document.body.dataset.mode,'clean')
++fire('exit')
++expected(timeline.frames[301].step)
++writeFileSync(out,JSON.stringify(stats,null,2)+'\n',{flag:'wx'})
++console.log({...stats,cases:stats.cases.map(r=>[r.side,r.delivery,...r.gaps])})
+diff --git a/research/phase1/release/decode.m b/research/phase1/release/decode.m
+new file mode 100644
+index 0000000000000000000000000000000000000000..1f682d24ed23fe56495b54a795592e8947ee159a
+--- /dev/null
++++ b/research/phase1/release/decode.m
+@@ -0,0 +1,131 @@
++// Local evidence audit only. Read packets from the MP4 and require hardware
++// H.264 decoding. No browser, rendering, re-encoding or frame directory.
++#import <AVFoundation/AVFoundation.h>
++#import <VideoToolbox/VideoToolbox.h>
++#import <ImageIO/ImageIO.h>
++#import <sys/sysctl.h>
++#import <unistd.h>
++#define check(expr) do { if (!(expr)) { fprintf(stderr, "Check failed at %d: %s\n", __LINE__, #expr); exit(1); } } while (0)
++static void pressure(void) {
++    int level = 0;
++    size_t size = sizeof level;
++    double load = 0;
++    check(sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &size, 0, 0)==0 && level==1);
++    check(getloadavg(&load,1)==1 && load <= .92 * sysconf(_SC_NPROCESSORS_ONLN));
++}
++static void preflight(void) {
++    check(VTIsHardwareDecodeSupported(kCMVideoCodecType_H264));
++    NSDictionary *only=@{(__bridge NSString *)kVTVideoEncoderSpecification_RequireHardwareAcceleratedVideoEncoder:@YES};
++    VTCompressionSessionRef encoder=NULL;
++    check(VTCompressionSessionCreate(NULL,1024,576,kCMVideoCodecType_H264,
++          (__bridge CFDictionaryRef)only,NULL,NULL,NULL,NULL,&encoder)==0);
++    check(VTCompressionSessionPrepareToEncodeFrames(encoder)==0);
++    CFTypeRef hw=NULL;
++    check(VTSessionCopyProperty(encoder,kVTCompressionPropertyKey_UsingHardwareAcceleratedVideoEncoder,NULL,&hw)==0);
++    check(hw && CFEqual(hw,kCFBooleanTrue));
++    CFRelease(hw);
++    VTCompressionSessionInvalidate(encoder);
++    CFRelease(encoder);
++    puts("VideoToolbox hardware encoder and decoder available. No frames encoded.");
++}
++
++// Read the luma plane from the hardware decoder at the projected tick
++// centres. The control on either side is eight pixels along the baseline.
++static void ticks(CVImageBufferRef image,int index,FILE *guide,FILE *out) {
++    OSType kind=CVPixelBufferGetPixelFormatType(image);
++    if (kind!=kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange &&
++        kind!=kCVPixelFormatType_420YpCbCr8BiPlanarFullRange) return;
++    check(CVPixelBufferLockBaseAddress(image,kCVPixelBufferLock_ReadOnly)==0);
++    size_t pitch=CVPixelBufferGetBytesPerRowOfPlane(image,0);
++    const uint8_t *base=CVPixelBufferGetBaseAddressOfPlane(image,0);
++    for (int i=0;i<18;i++) {
++        int n,x,y;
++        check(fscanf(guide,"%d %d %d",&n,&x,&y)==3 && n==index);
++        check(x>10 && x<1014 && y>52 && y<516);
++        const uint8_t *p=base+pitch*y+x;
++        fprintf(out,"%d,%d,%d,%d,%d,%d,%d,%d\n",n,i/9,i%9,x,y,p[0],p[-8],p[8]);
++    }
++    CVPixelBufferUnlockBaseAddress(image,kCVPixelBufferLock_ReadOnly);
++}
++
++int main(int argc, char **argv) {
++  @autoreleasepool {
++    pressure();
++    if (argc==1) { preflight(); return 0; }
++    check(argc==5);
++    FILE *guide=fopen(argv[3],"r"), *out=fopen(argv[4],"wx");
++    check(guide && out);
++    fprintf(out,"frame,panel,tick,x,y,luma,left,right\n");
++    NSURL *file=[NSURL fileURLWithPath:@(argv[1])];
++    AVURLAsset *asset=[AVURLAsset URLAssetWithURL:file options:nil];
++    AVAssetTrack *track=[[asset tracksWithMediaType:AVMediaTypeVideo] firstObject];
++    check(track!=nil && VTIsHardwareDecodeSupported(kCMVideoCodecType_H264));
++    NSError *error=nil;
++    AVAssetReader *reader=[[AVAssetReader alloc] initWithAsset:asset error:&error];
++    check(reader!=nil);
++    AVAssetReaderTrackOutput *stream=[AVAssetReaderTrackOutput assetReaderTrackOutputWithTrack:track outputSettings:nil];
++    stream.alwaysCopiesSampleData=NO;
++    [reader addOutput:stream];
++    check([reader startReading]);
++    VTDecompressionSessionRef session=NULL;
++    int frames=0, samples=0, markers=0;
++    __block int delivered=0;
++    for(;;) @autoreleasepool {
++      CMSampleBufferRef sample=[stream copyNextSampleBuffer];
++      if (!sample) break;
++      if (CMSampleBufferGetNumSamples(sample)==0) {
++        check(CMSampleBufferGetTotalSampleSize(sample)==0);
++        markers++;
++        CFRelease(sample);
++        continue;
++      }
++      if (frames%25==0) pressure();
++      CMTime time=CMSampleBufferGetPresentationTimeStamp(sample);
++      check(CMTimeCompare(time,CMTimeMake(frames,20))==0);
++      if (!session) {
++        NSDictionary *only=@{(__bridge NSString *)kVTVideoDecoderSpecification_RequireHardwareAcceleratedVideoDecoder:@YES};
++        CMFormatDescriptionRef format=CMSampleBufferGetFormatDescription(sample);
++        fprintf(stderr, "Track subtype 0x%x / AVC 0x%x. Sample size %zu.\n",
++                CMFormatDescriptionGetMediaSubType(format),kCMVideoCodecType_H264,CMSampleBufferGetTotalSampleSize(sample));
++        check(CMFormatDescriptionGetMediaSubType(format)==kCMVideoCodecType_H264);
++        check(VTDecompressionSessionCreate(NULL,format,(__bridge CFDictionaryRef)only,NULL,NULL,&session)==0);
++        CFTypeRef hw=NULL;
++        check(VTSessionCopyProperty(session,kVTDecompressionPropertyKey_UsingHardwareAcceleratedVideoDecoder,NULL,&hw)==0);
++        check(hw && CFEqual(hw,kCFBooleanTrue));
++        CFRelease(hw);
++      }
++      int index=frames;
++      BOOL save=index==0 || index==15 || index==23 || index==48 || index==76 || index==100 || index==122 || index==143 || index==216 || index==238 || index==272 || index==301 || index==320 || index==329;
++      if(save) samples++;
++      VTDecompressionOutputHandler handler=^(OSStatus status,VTDecodeInfoFlags info,CVImageBufferRef pixel,CMTime pts,CMTime duration) {
++        check(status==0 && pixel && !(info & kVTDecodeInfo_FrameDropped));
++        check(CMTimeCompare(pts,CMTimeMake(index,20))==0);
++        check(CVPixelBufferGetWidth(pixel)==1024 && CVPixelBufferGetHeight(pixel)==576);
++        if ((index>=68 && index<128) || (index>=162 && index<222)) ticks(pixel,index,guide,out);
++        delivered++;
++        if (save) {
++          CGImageRef image=NULL;
++          check(VTCreateCGImageFromCVPixelBuffer(pixel,NULL,&image)==0);
++          NSString *name=[NSString stringWithFormat:@"%s/check-%d.jpg",argv[2],index];
++          NSURL *target=[NSURL fileURLWithPath:name];
++          CGImageDestinationRef out=CGImageDestinationCreateWithURL((__bridge CFURLRef)target,CFSTR("public.jpeg"),1,NULL);
++          check(out!=NULL);
++          CGImageDestinationAddImage(out,image,NULL);
++          check(CGImageDestinationFinalize(out));
++          CFRelease(out);
++          CGImageRelease(image);
++        }
++      };
++      check(VTDecompressionSessionDecodeFrameWithOutputHandler(session,sample,0,NULL,handler)==0);
++      CFRelease(sample);
++      frames++;
++    }
++    check(session && VTDecompressionSessionWaitForAsynchronousFrames(session)==0);
++    check(reader.status==AVAssetReaderStatusCompleted && frames==330 && delivered==frames);
++    VTDecompressionSessionInvalidate(session);
++    CFRelease(session);
++    fclose(guide);
++    fclose(out);
++    printf("{\"hardwareDecode\":true,\"presentationTimesChecked\":%d,\"decoded\":%d,\"framePeriodMs\":50,\"reviewSamples\":%d,\"emptyMarkers\":%d}\n",frames,delivered,samples,markers);
++  }
++}
+diff --git a/research/phase1/release/film.mjs b/research/phase1/release/film.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b70330c7326b90251154b70d664f0494c3b871bd
+--- /dev/null
++++ b/research/phase1/release/film.mjs
+@@ -0,0 +1,94 @@
++// Capture the offline page's own integer film scrubber. No pose injection.
++// Never run this encoder without the guarded Metal browser in capture.mjs.
++import assert from 'node:assert/strict'
++import { spawn,execFileSync } from 'node:child_process'
++import { once } from 'node:events'
++import { existsSync } from 'node:fs'
++import { rename,rm,stat } from 'node:fs/promises'
++import { pipeline } from 'node:stream/promises'
++import { setTimeout as delay } from 'node:timers/promises'
++
++export function preflight() {
++  const text=execFileSync('ffmpeg',['-hide_banner','-h','encoder=h264_videotoolbox'],{encoding:'utf8',timeout:1500})
++  assert.match(text,/-allow_sw\s/)
++  assert.match(text,/-require_sw\s/)
++}
++
++export async function film(page,plan,report,destination,check,verify) {
++  const temp=destination+'.part.mp4'
++  assert.ok(!existsSync(destination)&&!existsSync(temp))
++  assert.deepEqual(page.viewportSize(),{width:1024,height:576})
++  const cdp=await page.context().newCDPSession(page)
++  const {fps,frames}=plan
++  const movie=report.movie={fps,frames:0,encoder:'h264_videotoolbox',allowSoftware:false}
++  check()
++  await page.evaluate(()=>{
++    document.getElementById('watch').click()
++    const bar=document.getElementById('film-seek')
++    bar.value='0'
++    bar.dispatchEvent(new Event('input',{bubbles:true}))
++  })
++  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
++  async function* sequence() {
++    for(const item of frames) {
++      const start=performance.now()
++      if (!item.frame || item.shot!==frames[item.frame-1].shot) check()
++      const state=await page.evaluate(i=>{
++        const el=id=>document.getElementById(id)
++        const bar=el('film-seek')
++        bar.value=String(i)
++        bar.dispatchEvent(new Event('input',{bubbles:true}))
++        const labels=['a-label','b-label','scene','context','source','rate'].map(id=>el(id).textContent)
++        return {reads:window.reads,...el('lab').dataset,labels,mode:document.body.dataset.mode,
++          menu:!el('cinema').hidden,overflow:['original','stride','film-bar'].filter(id=>el(id).scrollWidth>el(id).clientWidth)}
++      },item.frame)
++      assert.equal(state.mode,'film')
++      assert.ok(!state.menu,'Menu in film')
++      assert.deepEqual(state.overflow,[])
++      assert.equal(Number(state.frame),item.frame)
++      assert.equal(state.state,'paused')
++      assert.equal(state.labels[5],item.hold?'HOLD':item.rate+'x')
++      verify(state,item,plan.shots[item.shot-1].keyFrame===item.frame?'shot-'+item.shot:null)
++      const {data}=await cdp.send('Page.captureScreenshot',{format:'jpeg',quality:94,fromSurface:true})
++      movie.frames++
++      yield Buffer.from(data,'base64')
++      const wait=1000/fps-(performance.now()-start)
++      if (wait>0) await delay(wait)
++    }
++  }
++  const encoder=spawn('ffmpeg',[
++    '-nostdin','-hide_banner','-loglevel','error','-n','-filter_threads','1',
++    '-f','image2pipe','-framerate',String(fps),'-threads','1','-c:v','mjpeg','-i','pipe:0',
++    '-an','-c:v','h264_videotoolbox','-allow_sw','0','-require_sw','0','-realtime','1',
++    '-threads','1','-b:v','5M','-g','40','-bf','0','-pix_fmt','yuv420p','-movflags','+faststart',
++    '-metadata','title=Stance / Player Lab / Recorded support comparison',temp,
++  ],{stdio:['pipe','ignore','inherit']})
++  const done=once(encoder,'close')
++  try {
++    await pipeline(sequence(),encoder.stdin)
++    const [code]=await done
++    assert.equal(code,0,'VideoToolbox encoding failed')
++    const [probe]=JSON.parse(execFileSync('ffprobe',[
++      '-v','error','-count_packets','-show_entries',
++      'stream=width,height,codec_name,pix_fmt,avg_frame_rate,nb_read_packets,duration:stream_tags=encoder',
++      '-of','json',temp,
++    ],{encoding:'utf8',timeout:1800})).streams
++    movie.probe=probe
++    movie.bytes=(await stat(temp)).size
++    assert.match(probe.tags.encoder,/h264_videotoolbox/)
++    assert.equal(probe.codec_name,'h264')
++    assert.deepEqual([probe.width,probe.height],[1024,576])
++    assert.equal(probe.avg_frame_rate,fps+'/1')
++    assert.equal(movie.frames,plan.frameCount)
++    assert.equal(Number(probe.nb_read_packets),movie.frames)
++    assert.equal(Number(probe.duration),plan.durationSeconds)
++    assert.ok(movie.bytes<12000000)
++    assert.deepEqual(report.errors,[])
++    check()
++    await rename(temp,destination)
++  } finally {
++    if (encoder.exitCode===null && !encoder.signalCode) encoder.kill('SIGTERM')
++    await done.catch(()=>{})
++    await rm(temp,{force:true})
++  }
++}
+diff --git a/research/phase1/release/frustum.mjs b/research/phase1/release/frustum.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d77528564f4e424347a46c2fe623f1aa805fff27
+--- /dev/null
++++ b/research/phase1/release/frustum.mjs
+@@ -0,0 +1,140 @@
++// The film and every halfway point in an uninterrupted shot. Also check a
++// finer-than-120 Hz grid for both stationary details and a responsive layout.
++import assert from 'node:assert/strict'
++import { writeFileSync } from 'node:fs'
++import { Vector3 } from 'three'
++import { motion,turf } from '../feet/feet.mjs'
++import { recording } from '../skinned/recording.mjs'
++import { modelForAudit } from '../skinned/mesh.mjs'
++import { topology } from '../stance/geometry.mjs'
++import { lens,guide } from './lens.mjs'
++import { scaleMesh } from './screen.mjs'
++import { all,min,max,box,edges,occluded,pixels,sight,sphere } from './bounds.mjs'
++import { pair } from './pair.mjs'
++import { subjects,sequence,range } from './plan.mjs'
++
++const [file,output]=process.argv.slice(2)
++const {data,digest}=recording(file),scenes=subjects(data,turf)
++const {frames}=sequence(scenes),{players,sample}=pair(modelForAudit,motion.Right)
++const result={digest,panels:[[512,464],[372,526],[386,280],[920,500]],samples:0,
++  film:0,between:0,other:0,exact:[],checks:{},motion:{},failures:[]}
++for (const p of players) p.model.shapes={Left:topology(p.mesh,'Left'),Right:topology(p.mesh,'Right')}
++const fixed=new Map()
++function fail(reason,id,step,mode) {
++  result.failures.push({reason,id,step,mode})
++}
++function check(item,category) {
++  const {side,delivery,step,view}=item
++  const scene=scenes[side][delivery], {run,anchor,foot}=scene
++  const {frame,ball}=sample(scene,step,view,512/464)
++  const b=ball.position
++  const full=['body','wide','flight'].includes(view)
++  const targetBall=['gap','flight','wide'].includes(view)||step===scene.moment&&view!=='plant'
++  const geometry=players.map(p=>{
++    const cloud=all(p.model)
++    const shoe=s=>p.model.shapes[s].indices.map(i=>cloud[i])
++    const focus=full?cloud:view==='boots'?[...shoe(side),...shoe(foot)]:shoe(foot)
++    return {cloud,focus,p}
++  })
++  result[category]++
++  if (category==='other' && view==='flight') result.otherFlights=(result.otherFlights||0)+1
++  const bars=guide(anchor,side),ticks=bars.slice(1).map(v=>new Vector3(v.x,.0005,v.z))
++  for (const [width,height] of result.panels) {
++    const id=[view,width].join('-')
++    const cam=lens(view,side,width/height,frame,b,anchor,run)
++    const d=result.checks[id]??={frames:0,subject:1e6,depth:1e6,smallestHeight:1e6,
++      ballRequired:0,ballVisible:0,ballMargin:1e6,minCameraY:1e6}
++    d.frames++
++    d.minCameraY=Math.min(d.minCameraY,cam.position.y)
++    if (view==='plant'||view==='gap'||view==='wide') {
++      const name=side+'-'+id
++      const key=[...cam.matrixWorld.toArray(),...cam.projectionMatrix.toArray()]
++      if (!fixed.has(name)) fixed.set(name,key)
++      assert.deepEqual(key,fixed.get(name))
++    }
++    const ballMargin=sphere(b,cam,width,height)
++    if (ballMargin>0) d.ballVisible++
++    if (targetBall) {
++      d.ballRequired++
++      d.ballMargin=Math.min(d.ballMargin,ballMargin)
++      if (ballMargin<0) fail('Ball',id,step)
++    }
++    if (width===512 && category==='film') {
++      const cut=result.motion[item.shot]??={view,source:[],inFrame:[]}
++      cut.source.push(step)
++      if (ballMargin>=0) cut.inFrame.push(step)
++    }
++    let ruler
++    if (view==='plant') {
++      ruler=box(edges(bars),cam,width,height)
++      const q=ticks.map(p=>pixels(p,cam,width,height))
++      const majors=q.slice(2).map((v,i)=>Math.hypot(v[0]-q[i][0],v[1]-q[i][1]))
++      d.minMajor=Math.min(d.minMajor??1e6,min(majors))
++      d.ruler=Math.min(d.ruler??1e6,ruler.margin)
++      if (ruler.margin<0||ruler.near<cam.near||ruler.far>cam.far) fail('Ruler',id,step)
++    }
++    for(const {cloud,focus,p} of geometry) {
++      result.samples++
++      const bounds=box(focus,cam,width,height)
++      d.subject=Math.min(d.subject,bounds.margin)
++      d.smallestHeight=Math.min(d.smallestHeight,bounds.height)
++      d.depth=Math.min(d.depth,bounds.near)
++      if (bounds.margin<0 || bounds.near<cam.near || bounds.far>cam.far) fail('Subject',id,step,p.mode)
++      if (ruler) {
++        d.shoeToGuide=Math.min(d.shoeToGuide??1e6,ruler.t-bounds.b)
++        // If the full silhouette is above the guide no mesh ray can hit.
++        // In either case check each tick against the sphere.
++        const silhouette=box(cloud,cam,width,height)
++        const blocks=occluded(p.model,cam,cloud,silhouette.near>cam.near && silhouette.b<ruler.t)
++        for (const t of ticks) {
++          d.tickChecks=(d.tickChecks||0)+1
++          const hidden=blocks(t,b)
++          if (hidden!==null) fail('Occlusion '+hidden,id,step,p.mode)
++        }
++        d.bodyToGuide=Math.min(d.bodyToGuide??1e6,ruler.t-silhouette.b)
++      }
++      if (view==='gap' && step===scene.moment && category==='other') {
++        const q=sight(p.model,foot,cam,width,height,b)
++        result.exact.push({side,width,mode:p.mode,...q})
++        if (p.mode==='stride' && (q.gapMm<=10||q.separationPx<=0||q.blocked!==null))
++          fail('Hidden separation',id,step,p.mode)
++        if (p.mode==='original' && q.gapMm>=-10) fail('Lost overlap',id,step,p.mode)
++      }
++    }
++  }
++}
++for (const [i,item] of frames.entries()) {
++  check(item,'film')
++  const next=frames[i+1]
++  if (next?.shot===item.shot && next.step!==item.step) check({...item,step:(item.step+next.step)/2},'between')
++}
++for (const side of ['Right','Left']) {
++  const scene=scenes[side].reference
++  const ruler=scaleMesh(scene.anchor,side)
++  ruler.updateMatrixWorld()
++  const bars=guide(scene.anchor,side)
++  for (const [i,child] of ruler.children.entries()) {
++    const bar=bars[i]
++    assert.ok(child.material.depthTest && !child.material.transparent)
++    assert.deepEqual(child.position.toArray(),[bar.x,.0005,bar.z])
++    assert.deepEqual(child.scale.toArray(),[bar.w,1,bar.d])
++  }
++  for (const [view,delivery,sub] of [['plant','reference',4],['gap','otherLane',4],
++    ['boots','reference',2],['wide','wide',2],['flight','reference',.25],
++    ['flight','wide',.25],['flight','otherLane',.25],['body','reference',.5]]) {
++    const [a,b]=range(view,scene.run)
++    for(let j=a*sub;j<=b*sub;j++) check({side,delivery,step:j/sub,view},'other')
++    check({side,delivery,step:scenes[side][delivery].moment,view},'other')
++  }
++}
++for (const q of Object.values(result.checks)) if (!q.ballRequired) delete q.ballMargin
++result.distinctFixedCameras=fixed.size
++for (const [id,q] of Object.entries(result.motion)) {
++  console.log(id,q.view,'frames with sphere',q.inFrame.length,'/',q.source.length,
++    Math.round(min(q.inFrame)),Math.round(max(q.inFrame)))
++}
++for (const [id,q] of Object.entries(result.checks)) console.log(id,'margin',q.subject.toFixed(2),'required ball',
++  q.ballMargin?.toFixed(2),'guide',q.ruler?.toFixed(2),'tickChecks',q.tickChecks??0)
++console.log('samples',result.samples,'midpoints',result.between,'failures',result.failures.length,result.failures.slice(0,2))
++writeFileSync(output,JSON.stringify(result,null,2)+'\n',{flag:'wx'})
++assert.equal(result.failures.length,0)
+diff --git a/research/phase1/release/guide.mjs b/research/phase1/release/guide.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e70f71cf2a3d28b8a4eab8dfacd3005a7947ade0
+--- /dev/null
++++ b/research/phase1/release/guide.mjs
+@@ -0,0 +1,102 @@
++// Join the delivery receipts without rewriting the time map used by capture.
++// ffprobe reads packet timestamps here. Decoding is hardware-only in decode.m.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync,writeFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { gunzipSync } from 'node:zlib'
++import { execFileSync } from 'node:child_process'
++import { DT } from '../../../src/physics/types.ts'
++import { sequence,subjects,modes } from './plan.mjs'
++
++const [dir,receipt='hardware-1.json']=process.argv.slice(2)
++const get=file=>readFileSync(join(dir,file))
++const json=file=>JSON.parse(get(file))
++const put=(name,x)=>writeFileSync(join(dir,name),x,{flag:'wx'})
++const sha=x=>createHash('sha256').update(x).digest('hex')
++const timeline=json('timeline.json'),report=json(receipt),decoded=json('film/decoded.json')
++const visibility=json('film/visibility.json')
++const movie='Stance.mp4',page='Stance.html'
++const html=get(page).toString()
++const block=id=>html.split('<script id="'+id+'"')[1].split('</script>')[0].split('>').slice(1).join('>')
++const {audit,turf,substeps}=JSON.parse(block('readings'))
++const trace=Buffer.from(block('trace'),'base64')
++const data=JSON.parse(gunzipSync(trace)), scenes=subjects(data,turf)
++assert.equal(sha(trace),report.digest)
++assert.equal(sha(html),report.html)
++assert.equal(timeline.digest,report.digest)
++assert.deepEqual(timeline.shots,sequence(scenes).shots)
++assert.ok(report.offline&&report.smoke==='passed'&&!report.failure)
++assert.deepEqual(report.errors,[])
++assert.match(report.gpu.renderer,/Apple.*Metal/)
++assert.equal(report.movie.allowSoftware,false)
++assert.equal(report.movie.encoder,'h264_videotoolbox')
++assert.equal(report.movie.frames,timeline.frameCount)
++assert.equal(report.sourceAudit.filmViews,2*timeline.frameCount)
++assert.equal(decoded.hardwareDecode,true)
++assert.equal(decoded.decoded,timeline.frameCount)
++assert.equal(decoded.presentationTimesChecked,decoded.decoded)
++assert.equal(decoded.framePeriodMs,1000/timeline.fps)
++assert.equal(visibility.below15,0)
++assert.equal(visibility.samples,18*timeline.frames.filter(f=>f.view==='plant').length)
++const packets=JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0',
++  '-show_entries','packet=pts_time,duration_time','-of','json',join(dir,movie)],{encoding:'utf8'})).packets
++assert.equal(packets.length,decoded.decoded)
++const table=['frame,filmSeconds,periodSeconds,shot,swing,delivery,view,sourceStep,sourceSeconds,rate,hold,event,fixedAnchor,ballX,ballY,ballZ,originalRearMm,strideRearMm']
++for (let i=0;i<packets.length;i++) {
++  const p=packets[i],f=timeline.frames[i],rear=f.rearShoeMm
++  assert.equal(i,f.frame)
++  assert.equal(Number(p.pts_time),f.filmSeconds)
++  assert.equal(Number(p.duration_time),timeline.periodSeconds)
++  assert.equal(f.sourceSeconds,f.step*DT)
++  table.push([i,p.pts_time,p.duration_time,f.shot,f.side,f.delivery,f.view,f.step,f.sourceSeconds,
++    f.rate,f.hold,f.event,f.fixedAnchor,...f.ballCentreXYZ,rear?.original,rear?.stride].join(','))
++}
++put('timeline.csv',table.join('\n')+'\n')
++const profiles={}
++for(const [side,list] of Object.entries(scenes)) {
++  const {run,foot}=list.reference,points={}
++  const metrics=run.cases.reference.metrics,launch=run.cases.reference.input.launch*substeps
++  for(const [name,scene] of Object.entries(list)) {
++    const event=audit[side][name][0], {step,part,physicsGapMm}=event
++    assert.equal(step,scene.moment)
++    const observed=report.landmarks.find(v=>v.side===side&&v.step===step&&v.delivery===name&&v.checks.length===2)
++    assert.ok(observed)
++    const measurements={}
++    for (const [i,mode] of modes.entries()) {
++      const face=observed.checks[i].measured
++      assert.ok(Math.abs(face.gapMm-event[mode].surface)<1e-6)
++      const {surface,marker,chord,toe,heel}=event[mode]
++      measurements[mode]={surfaceGapMm:surface,markerErrorMm:marker,chordErrorMm:chord,
++        oppositeToeErrorMm:toe,oppositeHeelErrorMm:heel,browserFace:face}
++    }
++    const view=name==='wide'?'wide':name==='reference'?'boots':'gap'
++    const suffix='#'+new URLSearchParams({side,delivery:name,view,step,layout:'compare'})
++    points[name]={suffix,step,seconds:step*DT,kind:scene.kind,eventSide:event.side,part,
++      tick:event.tick,substep:event.substep,fraction:event.fraction,physicsGapMm,...measurements}
++  }
++  const plant=audit[side].reference[0].plant
++  const last=timeline.frames.find(r=>r.side===side&&r.view==='plant'&&r.step===plant.end)
++  assert.equal(plant.start,75)
++  assert.equal(plant.end,106)
++  assert.equal(launch,24)
++  profiles[side]={foot,launch,launchSeconds:launch*DT,plant,rearHeightMmAt106:last.rearShoeMm,
++    exitBraking:metrics.exitBrake,brakeStep:metrics.brakeStep,warning:130,events:points}
++  console.log(side,metrics.exitBrake,metrics.brakeStep,last.rearShoeMm)
++  for(const [id,row] of Object.entries(points)) console.log(id,row.step,row.seconds,row.physicsGapMm,
++    row.original.surfaceGapMm,row.stride.surfaceGapMm)
++}
++const bytes=get(movie)
++assert.equal(bytes.length,report.movie.bytes)
++const holds=timeline.frames.filter(r=>r.hold)
++const result={movie,page,bytes:bytes.length,videoSha256:sha(bytes),pageSha256:sha(html),
++  archiveSha256:sha(trace),filmSeconds:timeline.durationSeconds,fps:timeline.fps,
++  dimensions:timeline.dimensions,packetCount:packets.length,packetTimeAndPeriodMatch:true,...decoded,
++  frameMap:'timeline.json',frameTable:'timeline.csv',visibility:'film/visibility.json',
++  convention:'Zero-based frames. End times exclude the next shot. Three world XYZ metres with Y up. Source rate 120 Hz. Negative gaps mean overlap. Load unknown.',
++  hold:{first:holds[0].frame,last:holds.at(-1).frame,start:holds[0].filmSeconds,
++    endExclusive:(holds.at(-1).frame+1)/timeline.fps,step:holds[0].step},
++  shots:timeline.shots.map(s=>({...s,keySeconds:s.keyFrame/timeline.fps,suffix:'#film='+s.keyFrame})),
++  profiles}
++put('guide.json',JSON.stringify(result,null,2)+'\n')
++console.log('Map verified',result.packetCount,'packets,',result.decoded,'decoded,',result.framePeriodMs,'ms',result.videoSha256)
+diff --git a/research/phase1/release/labels.mjs b/research/phase1/release/labels.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..71362c9a04fa4eb2681415bc1e0c26c0f05f6993
+--- /dev/null
++++ b/research/phase1/release/labels.mjs
+@@ -0,0 +1,70 @@
++import { DT } from '../../../src/physics/types.ts'
++import { names } from './plan.mjs'
++
++const mm=x=>x.toFixed(2)+' mm'
++const sec=step=>(step*DT).toFixed(6)+' s'
++const sentenceGap=g=>mm(Math.abs(g))+(g>0?' clear':g<0?' overlap':' tangent')
++const pairRow=(label,a,b)=>'<tr><td>'+label+'</td><td>'+a+'</td><td>'+b+'</td></tr>'
++const table=rows=>'<table><thead><tr><th>Geometry</th><th>Original</th><th>Stride</th></tr></thead><tbody>'+
++  rows.join('')+'</tbody></table>'
++
++export function labels(scene,view,step,event,heights,plant) {
++  const {side,foot,delivery,moment}=scene
++  let title=side+' strike', hint='Watch the '+foot.toLowerCase()+' boot'
++  let a='Kick rotation', b='Gait rotation'
++  if (delivery==='wide') {
++    title='Wide miss'
++    hint='Same run, no impulse'
++  } else if (delivery==='otherLane') {
++    title='Wrong foot'
++    hint=foot+' toe impulse during a '+side.toLowerCase()+' kick'
++  }
++  if (view==='plant') {
++    title=foot+' support boot'
++    hint='Long ticks 10 cm apart'
++    if (delivery==='reference') {
++      const phase=step<moment?'Before strike':step===moment?'At strike':step<=plant.end?'After strike':'Anchor released'
++      hint=phase+' / '+hint
++    } else hint=names[delivery]+' / '+hint
++    a='Rear height '+Math.round(heights.original)+' mm'
++    b='Rear height '+Math.round(heights.stride)+' mm'
++  } else if (view==='gap') {
++    title=foot+' toe'
++    hint=step===moment?'Ball impulse with the stride boot clear':step<moment?'Approaching the wrong foot':'After the unplanned impulse'
++    if (step===moment) {
++      a=sentenceGap(event.original.surface)
++      b=sentenceGap(event.stride.surface)
++    }
++  } else if (view==='boots' && delivery==='reference') {
++    title=side+' strike'
++    hint=step===moment?'Recorded impulse':'Both boots / Same ball'
++  }
++  return {title,hint,a,b}
++}
++
++export function inspect(scene,audit) {
++  const {side,delivery,run,foot,moment,kind}=scene
++  const event=audit[side][delivery][0], {plant}=audit[side].reference[0]
++  const {original:a,stride:b}=event
++  const c=run.cases[delivery], warning=c.metrics.exitBrake
++  const eventName=kind==='closest'?'Closest approach':'Recorded impulse'
++  const wrong=kind==='impulse' && event.side!==side
++  const why=wrong?'The ball changes direction while the stride shoe is clear.':
++    kind==='closest'?'The wide ball passes without an impulse.':'The intended shoe and ball agree across the two poses.'
++  const interval=p=>p.lower.toFixed(2)+' to '+mm(p.upper)
++  return '<h3>'+names[delivery]+' / '+side.toLowerCase()+' kick</h3>'+
++    '<p>'+eventName+' at '+sec(moment)+' on the '+event.side.toLowerCase()+' '+event.part+
++    ' (step '+moment.toFixed(6)+').</p>'+
++    '<p'+(wrong?' class="warn"':'')+'>'+why+'</p>'+
++    table([pairRow('Shoe to ball',sentenceGap(a.surface),sentenceGap(b.surface)),
++      pairRow('Marker error',mm(a.marker),mm(b.marker))])+
++    '<p>Physics gap '+event.physicsGapMm.toFixed(4)+' mm. A negative gap means overlap.</p>'+
++    '<h3>'+foot+' boot / Fixed anchor</h3>'+
++    '<p>Steps '+plant.start+' to '+plant.end+' ('+sec(plant.start)+' to '+sec(plant.end)+').</p>'+
++    table([pairRow('Low motion',interval(plant.original),interval(plant.stride)),
++      pairRow('Max toe error',mm(plant.original.toe),mm(plant.stride.toe)),
++      pairRow('Max heel error',mm(plant.original.heel),mm(plant.stride.heel))])+
++    '<p>Low motion bounds the horizontal travel of shoe material within 3 mm of the turf at 120 Hz. Load is unknown.</p>'+
++    '<p>Rear height uses the lowest shoe vertex behind the ankle in the rest shape.</p>'+
++    '<p class="warn">Exit braking '+warning.toFixed(2)+' m/s^2 exceeds the 130 m/s^2 warning.</p>'
++}
+diff --git a/research/phase1/release/lens.mjs b/research/phase1/release/lens.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..73035591a6b587bd7c1f0afbb506823194d47c0f
+--- /dev/null
++++ b/research/phase1/release/lens.mjs
+@@ -0,0 +1,40 @@
++// The centre and ticks use the existing virtual footprint only as a fixed
++// point in the world. Neither is a force estimate or an input to a pose.
++import { PerspectiveCamera, Vector3 } from 'three'
++import { cameraFor } from '../stance/lens.mjs'
++export const support = side=>side==='Right'?'Left':'Right'
++const mirror = side=>side==='Right'?1:-1
++
++export function guide(anchor,side) {
++  const x = anchor.x+.10, z = anchor.y-.150*mirror(side)
++  // z runs away from the viewer. The five longer ticks are ten cm apart.
++  const bars=[{x,z,w:.405,d:.0045,type:'line'}]
++  for (let i=-4;i<=4;i++) {
++    const d = i%2===0 ? .046 : .022
++    bars.push({x:x+i*.05,z:z+mirror(side)*d/2,w:.0045,d,type:i?'tick':'middle'})
++  }
++  return bars
++}
++
++export function fixed(aspect,centre,normal,width,height,fov=24) {
++  const camera = new PerspectiveCamera(fov,aspect,.04,300)
++  const radius = Math.max(height,width/aspect)/2/Math.tan(fov*Math.PI/360)
++  const target = new Vector3(...centre)
++  camera.position.copy(target).addScaledVector(new Vector3(...normal).normalize(),radius)
++  camera.lookAt(target)
++  camera.updateMatrixWorld()
++  return camera
++}
++
++export function lens(view,side,aspect,frame,ball,anchor,run) {
++  const s = mirror(side), a = anchor.x, b = anchor.y
++  if (view==='plant') return fixed(aspect,[a+.10,.137,b-.015*s],[-.08,.23,-s],.54,.48)
++  if (view==='gap') return fixed(aspect,[a+.32,.166,b-.089*s],[-.8,.364,-.60*s],.62,.54)
++  if (view==='flight') return cameraFor('quarter',support(side),aspect,frame,[ball])
++  const before = run.frames[70].x, after = run.frames[110].x
++  const x = a+Math.min(0,frame.x-before)+Math.max(0,frame.x-after)
++  if (view==='boots') return fixed(aspect,[x+.20,.376,.018*s],[.32,.32,-s],2.36,1.77,28)
++  if (view==='wide') return fixed(aspect,[a+.42,.56,.31*s],[-.42,1.19,.88*s],3.5,3.1,28)
++  if (view==='body') return fixed(aspect,[x+.253,.842,.005*s],[.48,.24,-s],2.48,2.32,28)
++  throw Error('Unknown camera')
++}
+diff --git a/research/phase1/release/observer.mjs b/research/phase1/release/observer.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d252ff5a5fcbf7ea46f9b0d239c622e164cd710b
+--- /dev/null
++++ b/research/phase1/release/observer.mjs
+@@ -0,0 +1,150 @@
++// Read back independently from the Three scene at the end of each render.
++// The UI supplies neither the inspected points nor the camera expectations.
++import assert from 'node:assert/strict'
++import { Vector3,Triangle } from 'three'
++import { RADIUS } from '../../../src/physics/types.ts'
++import { marker,vertex } from '../skinned/mesh.mjs'
++import { surfaceGap } from '../skinned/audit.mjs'
++import { actor } from '../stance/measure.mjs'
++import { modes } from './plan.mjs'
++import { lens,guide } from './lens.mjs'
++
++export function observe(indices) {
++  const {scene,pitchRenderer}=window
++  const players=[],scales=[]
++  let field
++  scene.traverse(o=>{
++    if (o.isSkinnedMesh) players.push(o)
++    if (o.name==='Turf ruler') scales.push(o)
++    if (o.geometry?.parameters?.width===120 && o.geometry?.parameters?.height===80) field=o
++  })
++  const ball=scene.getObjectByName('Match ball'), shadow=scene.getObjectByName('Ground contact')
++  const info={backend:pitchRenderer,width:innerWidth,height:innerHeight,scale:devicePixelRatio,
++    players:players.map(p=>({mode:p.name,vertices:p.geometry.attributes.position.count,
++      bones:p.skeleton.bones.length,depth:p.material.depthTest && p.material.depthWrite})),
++    grass:!!field && field.visible && !field.material.transparent && field.material.depthTest &&
++      field.material.depthWrite && field.position.y===0,shadows:shadow?.count,radius:ball.geometry.parameters.radius,
++    distinct:players[0].skeleton!==players[1].skeleton,shared:players[0].geometry===players[1].geometry}
++  let drawn=[],grass=false,count=0
++  for (const p of players) {
++    const before=p.onAfterRender
++    p.onAfterRender=function(...args){ before.apply(this,args);drawn.push(this.name) }
++  }
++  const previous=field.onAfterRender
++  field.onAfterRender=function(...args){ previous.apply(this,args);grass=true }
++  window.reads=[]
++  scene.onAfterRender=(renderer,world,camera)=>{
++    const active=players.filter(p=>p.visible), [mesh]=active
++    const points=[]
++    for (const side of ['Left','Right']) {
++      for (const [name,y,z] of [['ToeBase',.019,.026],['Foot',-.036,-.028]]) {
++        const bone=mesh.skeleton.getBoneByName('mixamorig'+side+name)
++        points.push(mesh.position.clone().set(0,y,z).applyMatrix4(bone.matrixWorld).toArray())
++      }
++    }
++    const v=mesh.position.clone()
++    for (const id of indices) points.push(mesh.getVertexPosition(id,v).applyMatrix4(mesh.matrixWorld).toArray())
++    const ruler=scales.filter(g=>g.visible).flatMap(g=>g.children.map(c=>[
++      ...c.matrixWorld.elements.slice(12,15),c.scale.x,c.scale.z,c.material.depthTest]))
++    window.reads.push({count:++count,mode:mesh.name,active:active.length,drawn,grass,
++      points,ruler,root:mesh.position.toArray(),ball:ball.position.toArray(),spin:ball.quaternion.toArray(),
++      camera:camera.matrixWorld.toArray(),projection:camera.projectionMatrix.toArray(),
++      viewport:renderer.getViewport({copy:v=>v.toArray()}),shadows:shadow.count})
++    grass=false
++    drawn=[]
++    if (window.reads.length>2) window.reads.shift()
++  }
++  return info
++}
++
++export function inspection(scenes,report) {
++  const actors={},faces={}
++  const ids=new Set()
++  for (const [side,list] of Object.entries(scenes)) {
++    const run=list.reference.run
++    actors[side]={}
++    for (const mode of modes) {
++      const r=actors[side][mode]=actor(run.frames,side,mode)
++      for (const shape of Object.values(r.shapes)) {
++        const position=r.mesh.geometry.attributes.position
++        shape.indices.forEach((id,i)=>{
++          if (i%97===0 || (position.getY(id)<.001 && i%7===0)) ids.add(id)
++        })
++      }
++      for (const [name,scene] of Object.entries(list)) {
++        r.pose(scene.moment)
++        const e=surfaceGap(r.mesh,r.shapes[scene.toe].indices,scene.path(scene.moment).position)
++        faces[side+name+mode]=e
++        for (const i of e.face) ids.add(i)
++      }
++      for (const k of [75,91,96,101,106]) {
++        r.pose(k)
++        const shape=r.shapes[list.reference.foot]
++        const low=shape.skin().map((v,i)=>({y:v.y,id:shape.indices[i]})).sort((a,b)=>a.y-b.y)
++        ids.add(low[0].id)
++      }
++    }
++  }
++  const indices=[...ids]
++  report.meshIndices=indices
++  report.sourceAudit={worldPoints:0,poses:0,ballErrorM:0,rootErrorM:0,skinErrorMm:0,spinError:0,cameraError:0,
++    guideChecks:0,triangleChecks:0,triangleErrorMm:0,filmViews:0}
++  report.landmarks=[]
++  const q=report.sourceAudit
++  const difference=(a,b)=>Math.max(...a.map((x,i)=>Math.abs(x-b[i])))
++  function verify(state,item,label) {
++    const {step,side,delivery,view}=item, scene=scenes[side][delivery]
++    assert.deepEqual([Number(state.step),state.side,state.delivery,state.view],[step,side,delivery,view])
++    const reads=state.layout==='compare'?state.reads:state.reads.slice(-1)
++    const want=state.layout==='compare'?modes:[state.layout]
++    assert.deepEqual(reads.map(r=>r.mode),want)
++    const b=scene.path(step), checks=[]
++    for(const [i,row] of reads.entries()) {
++      const {mode,viewport:v}=row, r=actors[side][mode]
++      const f=r.pose(step)
++      const cam=lens(view,side,v[2]/v[3],f,b.position,scene.anchor,scene.run)
++      q.cameraError=Math.max(q.cameraError,difference(cam.matrixWorld.elements,row.camera),
++        difference(cam.projectionMatrix.elements,row.projection))
++      assert.ok(row.active===1 && row.drawn.includes(mode) && row.grass,'Missing footballer or grass')
++      assert.ok(row.shadows>=1)
++      if (state.mode==='film') {
++        q.filmViews++
++        assert.deepEqual(v,[i*512,0,512,464])
++      }
++      const points=['Left','Right'].flatMap(s=>[marker(r,s,'toe'),marker(r,s,'heel')])
++      for (const id of indices) points.push(vertex(r.mesh,id))
++      for (const [j,p] of points.entries()) {
++        q.skinErrorMm=Math.max(q.skinErrorMm,p.distanceTo(new Vector3(...row.points[j]))*1000)
++        q.worldPoints++
++      }
++      q.poses++
++      q.rootErrorM=Math.max(q.rootErrorM,difference([f.x,0,0],row.root))
++      q.ballErrorM=Math.max(q.ballErrorM,b.position.distanceTo(new Vector3(...row.ball)))
++      q.spinError=Math.max(q.spinError,difference(b.quaternion.toArray(),row.spin))
++      if (view==='plant') {
++        const bars=guide(scene.anchor,side).map(t=>[t.x,.0005,t.z,t.w,t.d,true])
++        assert.deepEqual(row.ruler,bars)
++        q.guideChecks++
++      } else assert.equal(row.ruler.length,0)
++      let measured
++      if (step===scene.moment) {
++        // Evaluate the fixed witness face using actual browser vertices.
++        const {face,gapMm}=faces[side+delivery+mode]
++        const tri=new Triangle(...face.map(id=>new Vector3(...row.points[4+indices.indexOf(id)])))
++        const point=new Vector3(), actualBall=new Vector3(...row.ball)
++        tri.closestPointToPoint(actualBall,point)
++        const gap=1000*(point.distanceTo(actualBall)-RADIUS)
++        measured={gapMm:gap,face,point:point.toArray()}
++        q.triangleErrorMm=Math.max(q.triangleErrorMm,Math.abs(gap-gapMm))
++        q.triangleChecks++
++        if (delivery==='otherLane') assert.ok(mode==='stride'?gap>10:gap< -10)
++      }
++      if (label) checks.push({mode,markers:row.points.slice(0,4),ball:row.ball,spin:row.spin,
++        measured,shadows:row.shadows,viewport:v,camera:row.camera,ticks:row.ruler.length})
++    }
++    if (label) report.landmarks.push({label,side,delivery,view,step,checks,labels:state.labels})
++    assert.ok(q.ballErrorM<1e-7 && q.rootErrorM<1e-7 && q.spinError<1e-7 &&
++      q.cameraError<1e-7 && q.skinErrorMm<.001 && q.triangleErrorMm<.001,JSON.stringify(q))
++  }
++  return {indices,verify}
++}
+diff --git a/research/phase1/release/pack.mjs b/research/phase1/release/pack.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..cc13da21c40fd5e70c3c101bb9dd4841b2a8d828
+--- /dev/null
++++ b/research/phase1/release/pack.mjs
+@@ -0,0 +1,56 @@
++// One standalone artefact. Recompute the frozen inspection readings and
++// require byte identity with the saved study before including them.
++import assert from 'node:assert/strict'
++import { readFile,writeFile } from 'node:fs/promises'
++import { createHash } from 'node:crypto'
++import { spawnSync } from 'node:child_process'
++import { fileURLToPath } from 'node:url'
++import { build } from 'vite'
++import { substeps,turf } from '../feet/feet.mjs'
++import { recording } from '../skinned/recording.mjs'
++import { readings } from '../stance/readings.mjs'
++
++const [source,destination]=process.argv.slice(2)
++assert.ok(source&&destination?.endsWith('.html'),'Specify the original archive and a new HTML path')
++const {data,gzip,digest}=recording(source)
++const sha=b=>createHash('sha256').update(b).digest('hex')
++const motion=await readFile('public/motion/actions.bin')
++assert.equal(sha(motion),'487f0f8edeac780e084d9cbee33186f9f301765539ddfce1937a8079e57e6a08')
++const numbers=JSON.stringify({audit:readings(data),turf,substeps}).replaceAll('<','\\u003c')
++assert.equal(sha(numbers),'cc6a8cd84aef6c743dc7a0cc3e69e0ecada4bd33aac630b04c77dae9a7a13e26')
++const local=name=>fileURLToPath(new URL(name,import.meta.url))
++const [{output}]=await build({
++  configFile:false,publicDir:false,logLevel:'error',
++  build:{write:false,reportCompressedSize:false,target:'es2023',
++    lib:{entry:local('app.mjs'),formats:['es'],fileName:'stance'},
++    rolldownOptions:{output:{minify:true}}},
++})
++assert.equal(output.length,1)
++const [chunk]=output
++assert.equal(chunk.type,'chunk')
++assert.deepEqual([...chunk.imports,...chunk.dynamicImports,...(chunk.referencedFiles??[])],[])
++for (const name of ['pair.mjs','screen.mjs','plan.mjs','app.mjs','labels.mjs','lens.mjs',
++  '../stance/display.mjs','../stance/stride.mjs','../skinned/replay.mjs',
++  '../../../src/match-view/stage.ts','../../../src/body/footballer.ts']) {
++  assert.ok(Object.hasOwn(chunk.modules,local(name)),'Missing '+name)
++}
++assert.doesNotMatch(chunk.code,/<\/script|\/motion\/[^\s"']+\.bin/i)
++assert.match(chunk.code,/Hardware WebGL 2 is required/)
++assert.match(chunk.code,/ordinary gait sample/)
++const syntax=spawnSync(process.execPath,['--single-threaded','--input-type=module','--check'],{input:chunk.code})
++assert.equal(syntax.status,0,syntax.stderr.toString().slice(0,300))
++let html=await readFile(local('view.html'),'utf8')
++const css=await readFile(local('view.css'),'utf8')
++assert.doesNotMatch(html,/(?:src|href)="(?!data:)/i)
++assert.doesNotMatch(css,/@import|url\s*\(|<\/style/i)
++for (const [key,value] of Object.entries({STYLE:css,TRACE:gzip.toString('base64'),
++  MOTION:motion.toString('base64'),READINGS:numbers,MODULE:chunk.code})) {
++  const placeholder='__'+key+'__'
++  assert.equal(html.split(placeholder).length,2)
++  html=html.replace(placeholder,()=>value)
++}
++assert.equal(html.split('</script>').length,5)
++assert.doesNotMatch(html,/(?:src|href)="(?!data:)/i)
++await writeFile(destination,html,{flag:'wx'})
++console.log(JSON.stringify({bytes:Buffer.byteLength(html),sha256:sha(html),digest,
++  motion:sha(motion),readings:sha(numbers),module:sha(chunk.code),assets:output.length,network:false},null,2))
+diff --git a/research/phase1/release/pair.mjs b/research/phase1/release/pair.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a823a172bce9c910f196a1924f8b18005e3c071b
+--- /dev/null
++++ b/research/phase1/release/pair.mjs
+@@ -0,0 +1,40 @@
++// Independent mixers and one presentation time. Nothing in the comparison
++// writes a target, a ball trajectory or an input to either playback function.
++import { Vector3 } from 'three'
++import { rest, sides } from '../../../src/body/rig.ts'
++import { bootIndices } from '../skinned/mesh.mjs'
++import { bindPose } from '../stance/display.mjs'
++import { lens } from './lens.mjs'
++import { modes } from './plan.mjs'
++
++export function pair(make,motion) {
++  const players=modes.map(mode=>{
++    const model=make(), {mesh}=model
++    const heels={}
++    for (const side of sides) {
++      const ankle=rest[side+'Foot'][2]
++      heels[side]=bootIndices(mesh,side).filter(i=>mesh.geometry.attributes.position.getZ(i)<ankle)
++      if (!heels[side].length) throw Error('Missing rear shoe geometry')
++    }
++    mesh.name=mode
++    return {mode,model,mesh,heels,pose:bindPose(model,motion,mode)}
++  })
++  const v=new Vector3()
++  function sample(scene,step,view,aspect) {
++    const {run,path,foot,side,anchor}=scene
++    const [frame]=players.map(p=>p.pose(run,step))
++    const ball=path(step)
++    const camera=lens(view,side,aspect,frame,ball.position,anchor,run)
++    const heights={}
++    if (view==='plant') for (const p of players) {
++      let low=Infinity
++      for (const id of p.heels[foot]) {
++        p.mesh.getVertexPosition(id,v).applyMatrix4(p.mesh.matrixWorld)
++        low=Math.min(low,v.y)
++      }
++      heights[p.mode]=1000*low
++    }
++    return {camera,frame,ball,heights}
++  }
++  return {players,sample}
++}
+diff --git a/research/phase1/release/plan.mjs b/research/phase1/release/plan.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3300d4cdfab71086d382407678cefed1e6a51d16
+--- /dev/null
++++ b/research/phase1/release/plan.mjs
+@@ -0,0 +1,82 @@
++// One clock for both panels. Only the film edit has holds.
++// Source positions are absolute. A fractional event is never a rounded frame.
++import { DT } from '../../../src/physics/types.ts'
++import { eventStep, closest, ballPath } from '../skinned/replay.mjs'
++import { support } from './lens.mjs'
++
++export const fps=20
++export const names={reference:'Moving strike',wide:'Wide miss',otherLane:'Wrong foot'}
++export const views={body:'Whole player',boots:'Both boots',plant:'Support boot',
++  wide:'High and wide',gap:'Ball gap',flight:'Ball flight'}
++export const range=(view,run)=>({
++  boots:[70,121],plant:[72,109],wide:[44,144],gap:[108,115]
++})[view] ?? [0,run.frames.length-1]
++export const clamp=(k,[a,b])=>Math.max(a,Math.min(b,k))
++export const anchorFor=(run,side)=>run.frames[91].boots[side==='Right'?0:1].plant
++export const inside=(step,span)=>step===clamp(step,span)
++export const modes=['original','stride']
++
++export function subjects(data,turf) {
++  const scenes={}
++  for (const [side,run] of Object.entries(data.sides)) {
++    scenes[side]={}
++    for (const delivery of Object.keys(names)) {
++      const c=run.cases[delivery], hit=c.hits[0]
++      const e=hit ?? closest(run.frames,c,data.bootRadius)
++      scenes[side][delivery]={side,delivery,run,foot:support(side),
++        anchor:anchorFor(run,side),path:ballPath(c,turf),toe:e.side,
++        moment:hit?eventStep(hit):e.step,kind:hit?'impulse':'closest'}
++    }
++  }
++  return scenes
++}
++
++export function sequence(scenes) {
++  const shots=[],frames=[]
++  function shot(side,delivery,view,rate,count,pivot,hold=0) {
++    const {moment,kind,foot,run}=scenes[side][delivery]
++    const centre=view==='plant'?106:moment
++    const startFrame=frames.length
++    const shot=shots.length+1
++    for (let i=0;i<count;i++) {
++      const offset=i<pivot?i-pivot:Math.max(0,i-pivot-hold)
++      const step=centre+offset*rate/(fps*DT)
++      if (!inside(step,range(view,run))) throw Error('Cut outside its measured interval')
++      const frame=startFrame+i, freeze=i>=pivot && i<=pivot+hold && hold>0
++      frames.push({frame,filmSeconds:frame/fps,shot,side,delivery,view,step,
++        sourceSeconds:step*DT,rate:freeze?0:rate,hold:freeze,event:step===moment?kind:null})
++    }
++    shots.push({shot,side,opposite:foot,delivery,view,rate,startFrame,count,
++      startSeconds:startFrame/fps,endExclusiveSeconds:frames.length/fps,
++      firstStep:frames[startFrame].step,lastStep:frames.at(-1).step,
++      keyFrame:startFrame+pivot,keyStep:centre,holdFrames:hold?hold+1:0,
++      eventStep:moment,eventSeconds:moment*DT,event:kind})
++  }
++  shot('Right','reference','flight',1,34,15)
++  shot('Right','reference','boots',.25,34,14)
++  shot('Right','reference','plant',.1,60,54)
++  shot('Left','reference','flight',1,34,15)
++  shot('Left','reference','plant',.1,60,54)
++  shot('Right','wide','wide',.5,34,16)
++  shot('Right','otherLane','body',.25,34,16)
++  // One second on the exact unsolicited impulse, then resume its real path.
++  shot('Right','otherLane','gap',.05,40,11,19)
++  return {fps,periodSeconds:1/fps,frameCount:frames.length,durationSeconds:frames.length/fps,
++    sourceHz:1/DT,frameIndex:'zero based',shots,frames}
++}
++
++export function route(hash,scenes,timeline) {
++  const p=new URLSearchParams(hash.replace(/^#/,''))
++  const valid=(key,values,fallback)=>values.includes(p.get(key))?p.get(key):fallback
++  const side=valid('side',Object.keys(scenes),'Right')
++  const delivery=valid('delivery',Object.keys(names),'reference')
++  const scene=scenes[side][delivery]
++  const options=Object.keys(views).filter(v=>v!=='gap'||delivery==='otherLane')
++  const view=valid('view',options,delivery==='reference'?'plant':delivery==='wide'?'wide':'gap')
++  const layout=valid('layout',['compare',...modes],'compare')
++  const speed=Number(valid('speed',['1','0.5','0.25','0.1','0.05'],view==='plant'?'0.1':view==='gap'?'0.05':'0.25'))
++  const number=(key,fallback)=>p.has(key)&&Number.isFinite(+p.get(key))?+p.get(key):fallback
++  const step=clamp(number('step',view==='plant'?106:scene.moment),range(view,scene.run))
++  const film=clamp(Math.floor(number('film',-1)),[-1,timeline.frameCount-1])
++  return {side,delivery,view,step,layout,speed,film}
++}
+diff --git a/research/phase1/release/plant-check.mjs b/research/phase1/release/plant-check.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8360cba930d018420e5274804979870dfc4dd19d
+--- /dev/null
++++ b/research/phase1/release/plant-check.mjs
+@@ -0,0 +1,48 @@
++// Evaluate the fixed shot using the actual posed geometry, never a foot icon.
++import assert from 'node:assert/strict'
++import { writeFileSync } from 'node:fs'
++import { Vector3 } from 'three'
++import { turf } from '../feet/feet.mjs'
++import { recording } from '../skinned/recording.mjs'
++import { ballPath, eventStep } from '../skinned/replay.mjs'
++import { actor } from '../stance/measure.mjs'
++import { all,box,edges,min,max,occluded,pixels } from './bounds.mjs'
++import { lens,guide,support } from './lens.mjs'
++
++const [source,out,side='Right'] = process.argv.slice(2)
++const {data,digest}=recording(source), run=data.sides[side], foot=support(side)
++const which=side==='Right'?0:1, h=464,w=512
++const anchor=run.frames[91].boots[which].plant
++const bars=guide(anchor,side)
++const shot=ballPath(run.cases.reference,turf), impact=eventStep(run.cases.reference.hits[0])
++const result={digest,side,w,h,anchor,bars,poses:{}}
++for(const mode of ['original','stride']) {
++  const r=actor(run.frames,side,mode), rows=[]
++  let matrix
++  for(const k of [...Array.from({length:38},(_,j)=>j+72),impact]) {
++    const f=r.pose(k), ball=shot(k).position
++    const c=lens('plant',side,w/h,f,ball,anchor,run)
++    matrix ??= c.matrixWorld.toArray()
++    assert.deepEqual(c.matrixWorld.toArray(),matrix)
++    const points=all(r), blocks=occluded(r,c,points)
++    const ruler=box(edges(bars),c,w,h)
++    const supportPoints=r.shapes[foot].skin()
++    const boot=box(supportPoints,c,w,h)
++    const close=bars.filter(b=>b.type!=='line').map(b=>new Vector3(b.x,.0005,b.z))
++    const hidden=close.filter(v=>blocks(v,ball)!==null).length
++    const coords=close.map(p=>pixels(p,c,w,h))
++    const tick=min(coords.slice(2).map((v,i)=>Math.hypot(v[0]-coords[i][0],v[1]-coords[i][1])))
++    const inside=boot.margin>0 && ruler.margin>0
++    rows.push({k,inside,boot,ruler,hidden,tick})
++  }
++  const bad=rows.filter(z=>!z.inside || z.hidden)
++  const summary={samples:rows.length,cropped:rows.filter(v=>!v.inside).length,
++    occluded:rows.filter(v=>v.hidden).length,minRuler:min(rows.map(v=>v.ruler.margin)),
++    minTick:min(rows.map(v=>v.tick)),minBoot:min(rows.map(v=>v.boot.margin)),
++    minimumWidth:min(rows.map(v=>v.boot.width)),peakWidth:max(rows.map(v=>v.boot.width)),
++    closestDepth:min(rows.map(v=>v.boot.near)),bottomMargin:min(rows.map(v=>h-v.boot.b)),
++    airAboveScale:min(rows.map(v=>v.ruler.t-v.boot.b))}
++  result.poses[mode]={matrix,summary,rows}
++  console.log(mode,JSON.stringify(summary),bad.map(q=>q.k))
++}
++writeFileSync(out,JSON.stringify(result)+'\n',{flag:'wx'})
+diff --git a/research/phase1/release/prior.mjs b/research/phase1/release/prior.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..55fde40d5fa17061644a609ce8ebd428d1da4b24
+--- /dev/null
++++ b/research/phase1/release/prior.mjs
+@@ -0,0 +1,53 @@
++// Measure the frozen lenses before changing the camera. No graphics context.
++import { Vector3, Box3 } from 'three'
++import { writeFileSync } from 'node:fs'
++import { recording } from '../skinned/recording.mjs'
++import { ballPath, eventStep } from '../skinned/replay.mjs'
++import { actor } from '../stance/measure.mjs'
++import { cameraFor } from '../stance/lens.mjs'
++import { projectionGap } from '../stance/projected-gap.mjs'
++import { turf } from '../feet/feet.mjs'
++const [source,out] = process.argv.slice(2)
++const {data,digest} = recording(source)
++const side = 'Right', support = 'Left', {frames,cases} = data.sides[side]
++const r = actor(frames,side,'stride')
++const strike = ballPath(cases.reference,turf)
++const other = ballPath(cases.otherLane,turf)
++const wrong = eventStep(cases.otherLane.hits[0])
++const anchor = frames[91].boots[0].plant
++const w = 512,h = 464
++const P = new Vector3(anchor.x,0,anchor.y-.16), Q=P.clone().add(new Vector3(.10,0,0))
++const px = (pt,cam)=>{
++  const v = pt.clone().project(cam)
++  return [(v.x+1)*w/2,(1-v.y)*h/2]
++}
++const distance = (a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
++const results = {digest,w,h,anchor,poses:[],views:[]}
++const short = arr=>arr.map(k=>Number(k.toFixed(3)))
++for (const k of [0,24,45,72,75,91.5293844997349,96,103,106,109,wrong,114,120,160,200,240]) {
++  const f=r.pose(k), sole=new Box3().setFromPoints(r.shapes[support].skin())
++  const swing=new Box3().setFromPoints(r.shapes[side].skin())
++  const row={k,root:f.x,sole:[...sole.min.toArray(),...sole.max.toArray()],
++    swing:[...swing.min.toArray(),...swing.max.toArray()],strike:strike(k).position.toArray(),
++    wrong:other(k).position.toArray(),wide:ballPath(cases.wide,turf)(k).position.toArray()}
++  results.poses.push(row)
++  console.log(k.toFixed(1),JSON.stringify(short([row.root,...row.sole,...row.swing,...row.strike,...row.wrong,...row.wide])))
++}
++for (const angle of ['quarter','side','boots','rear','front','high','player']) {
++  let base,shift=0,scale=Infinity,size=Infinity
++  for (let k=75;k<=106;k++) {
++    const cam=cameraFor(angle,side,w/h,r.pose(k),[strike(k).position])
++    const pos=px(P,cam)
++    base ??= pos
++    shift=Math.max(shift,distance(pos,base))
++    scale=Math.min(scale,distance(pos,px(Q,cam)))
++    const shoe=r.shapes[support].skin().map(p=>px(p,cam)[0])
++    size=Math.min(size,Math.max(...shoe)-Math.min(...shoe))
++  }
++  const ball=other(wrong).position
++  const camera=cameraFor(angle,side,w/h,r.pose(wrong),[ball])
++  const gap=projectionGap(camera,h,ball,r.shapes[support].skin())
++  results.views.push({angle,shift,scale,size,gap})
++  console.log(angle,...short([shift,scale,size,gap]))
++}
++writeFileSync(out,JSON.stringify(results,null,2)+'\n',{flag:'wx'})
+diff --git a/research/phase1/release/release.test.mjs b/research/phase1/release/release.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..46ab087c41fbd2cacd37be7950e569905c22ef90
+--- /dev/null
++++ b/research/phase1/release/release.test.mjs
+@@ -0,0 +1,78 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { motion,turf } from '../feet/feet.mjs'
++import { recording } from '../skinned/recording.mjs'
++import { marker,modelForAudit,vertex } from '../skinned/mesh.mjs'
++import { pair } from './pair.mjs'
++import { route,sequence,subjects } from './plan.mjs'
++import { inspection } from './observer.mjs'
++import { guide } from './lens.mjs'
++
++const {data}=recording(process.env.FEET+'/traces.json.gz')
++const scenes=subjects(data,turf),timeline=sequence(scenes)
++test('film time indexes a single exact event with an explicit hold and an unmodified exit',()=>{
++  const {shots,frames}=timeline
++  assert.equal(frames.length,330)
++  for (const shot of shots) {
++    assert.equal(frames[shot.keyFrame].step,shot.keyStep)
++    const cut=frames.slice(shot.startFrame,shot.startFrame+shot.count)
++    const scene=scenes[shot.side][shot.delivery]
++    for (const [i,item] of cut.entries()) {
++      assert.equal(item.frame/timeline.fps,item.filmSeconds)
++      assert.equal(item.sourceSeconds,item.step*data.dt)
++      if (i) assert.ok(Math.abs(item.step-cut[i-1].step-
++        (item.hold&&cut[i-1].hold?0:shot.rate*6))<1e-10)
++    }
++    if (shot.view==='plant') {
++      assert.ok(cut[0].step<=75&&cut.at(-1).step>106)
++      assert.equal(shot.keyStep,106)
++    } else assert.equal(shot.keyStep,scene.moment)
++  }
++  const still=frames.filter(f=>f.hold)
++  assert.equal(still.length,20)
++  assert.ok(still.every(r=>r.step===scenes.Right.otherLane.moment))
++})
++test('side-specific direct links retain fractional steps and refuse unsupported view combinations',()=>{
++  const parse=hash=>route(hash,scenes,timeline)
++  for(const side of ['Right','Left']){
++    const k=scenes[side].otherLane.moment
++    const p=parse('#side='+side+'&delivery=otherLane&view=gap&step='+k)
++    assert.equal(p.step,k)
++    assert.equal(p.view,'gap')
++  }
++  assert.notEqual(scenes.Right.otherLane.moment,scenes.Left.otherLane.moment)
++  assert.notEqual(parse('#delivery=wide&view=gap').view,'gap')
++  assert.equal(parse('#film=9999').film,329)
++  assert.equal(parse('#step=Infinity&view=plant').step,106)
++})
++test('the readback comparison rejects a changed world point or shifted turf marking',()=>{
++  const {players,sample}=pair(modelForAudit,motion.Right)
++  const report={}, {indices,verify}=inspection(scenes,report)
++  function render(item) {
++    const scene=scenes[item.side][item.delivery]
++    const {camera,ball}=sample(scene,item.step,item.view,512/464)
++    const reads=players.map(({mode,model,mesh},i)=>{
++      const points=['Left','Right'].flatMap(s=>[marker(model,s,'toe'),marker(model,s,'heel')])
++      for(const id of indices) points.push(vertex(mesh,id))
++      const ruler=item.view==='plant'?guide(scene.anchor,item.side).map(b=>[b.x,.0005,b.z,b.w,b.d,true]):[]
++      return {mode,root:mesh.position.toArray(),viewport:[i*512,0,512,464],active:1,grass:true,
++        shadows:1,drawn:[mode],ball:ball.position.toArray(),spin:ball.quaternion.toArray(),
++        camera:camera.matrixWorld.toArray(),projection:camera.projectionMatrix.toArray(),
++        points:points.map(v=>v.toArray()),ruler}
++    })
++    return {...item,layout:'compare',mode:'film',reads}
++  }
++  for(const s of timeline.shots) {
++    const f=timeline.frames[s.keyFrame]
++    verify(render(f),f,'key')
++  }
++  assert.equal(report.sourceAudit.skinErrorMm,0)
++  assert.ok(report.sourceAudit.triangleErrorMm<1e-6)
++  const anchor=timeline.frames[122], row=render(anchor)
++  row.reads[1].ruler[0][0]+=.01
++  assert.throws(()=>verify(row,anchor))
++  const wrong=timeline.frames[301], failure=render(wrong)
++  failure.reads[1].points[4][0]+=.001
++  assert.throws(()=>verify(failure,wrong))
++  assert.ok(report.sourceAudit.skinErrorMm>.99)
++})
+diff --git a/research/phase1/release/screen.mjs b/research/phase1/release/screen.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..95556d79422320e39d54b8a5588498fc9f154426
+--- /dev/null
++++ b/research/phase1/release/screen.mjs
+@@ -0,0 +1,73 @@
++import { Group, Mesh, MeshBasicMaterial, PlaneGeometry } from 'three'
++import { Wardrobe } from '../../../src/body/footballer.ts'
++import { ready } from '../../../src/body/detail.ts'
++import { parseMovements } from '../../../src/body/movement.ts'
++import { fullPitch } from '../../../src/match-view/ground.ts'
++import { stage } from '../../../src/match-view/stage.ts'
++import { look } from '../skinned/mesh.mjs'
++import { guide } from './lens.mjs'
++import { pair } from './pair.mjs'
++
++export function scaleMesh(anchor,side) {
++  const ruler=new Group()
++  ruler.name='Turf ruler'
++  const geo=new PlaneGeometry(1,1).rotateX(-Math.PI/2)
++  const paint=color=>new MeshBasicMaterial({color,toneMapped:false,depthTest:true,depthWrite:false,
++    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
++  const ivory=paint(0xfffdec), gold=paint(0xffc348)
++  for (const {x,z,w,d,type} of guide(anchor,side)) {
++    const bar=new Mesh(geo,type==='middle'?gold:ivory)
++    bar.name=type
++    bar.position.set(x,.0005,z)
++    bar.scale.set(w,1,d)
++    ruler.add(bar)
++  }
++  return ruler
++}
++
++export async function screen(canvas,bytes,scenes) {
++  const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,failIfMajorPerformanceCaveat:true})
++  const info=gl?.getExtension('WEBGL_debug_renderer_info')
++  const gpu=info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL)
++  if (!gpu || /software|swiftshader|llvmpipe|softpipe|lavapipe|basic render/i.test(gpu))
++    throw Error('Hardware WebGL 2 is required. Use the accompanying film if it is unavailable.')
++  await ready
++  const kit=new Wardrobe()
++  const {players,sample}=pair(()=>kit.player(look,'close'),parseMovements(bytes))
++  const group=new Group().add(...players.map(p=>p.mesh))
++  const {world,renderer,ball}=stage(canvas,fullPitch,group)
++  ball.name='Match ball'
++  const rulers=Object.entries(scenes).map(([side,{reference}])=>{
++    const ruler=scaleMesh(reference.anchor,side)
++    world.add(ruler)
++    return {side,ruler}
++  })
++  renderer.setScissorTest(true)
++  let width,height
++  return ({scene,step,view,layout,stacked,tagHeight=0})=>{
++    const w=canvas.clientWidth, h=canvas.clientHeight
++    if (!(w>0 && h>0)) throw Error('No room for the player')
++    if (width!==w || height!==h) {
++      width=w
++      height=h
++      renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(1_500_000/(w*h))))
++      renderer.setSize(w,h,false)
++    }
++    const list=players.filter(p=>layout==='compare'||p.mode===layout)
++    const rows=stacked?list.length:1,cols=stacked?1:list.length
++    const paneHeight=h/rows-tagHeight
++    const state=sample(scene,step,view,(w/cols)/paneHeight)
++    for (const {side,ruler} of rulers) ruler.visible=view==='plant' && scene.side===side
++    ball.position.copy(state.ball.position)
++    ball.quaternion.copy(state.ball.quaternion)
++    for (const [i,p] of list.entries()) {
++      // The existing renderer computes shadows from the one visible skeleton.
++      for (const actor of players) actor.mesh.visible=p===actor
++      const rect=[i%cols*w/cols,(rows-1-Math.floor(i/cols))*h/rows,w/cols,paneHeight]
++      renderer.setScissor(...rect)
++      renderer.setViewport(...rect)
++      renderer.render(world,state.camera)
++    }
++    return state
++  }
++}
+diff --git a/research/phase1/release/ticks.mjs b/research/phase1/release/ticks.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..278205a8000022efcc08b2b76de31a53857e6dc5
+--- /dev/null
++++ b/research/phase1/release/ticks.mjs
+@@ -0,0 +1,42 @@
++// Predict the screen coordinates before capture. The decoder independently
++// samples those pixels after H.264 compression, across every support frame.
++import assert from 'node:assert/strict'
++import { readFileSync,writeFileSync } from 'node:fs'
++import { Vector3 } from 'three'
++import { turf } from '../feet/feet.mjs'
++import { recording } from '../skinned/recording.mjs'
++import { lens,guide } from './lens.mjs'
++import { pixels } from './bounds.mjs'
++import { subjects,sequence } from './plan.mjs'
++
++const [file,target,csv]=process.argv.slice(2)
++const scenes=subjects(recording(file).data,turf)
++const {frames}=sequence(scenes)
++const expected=[]
++for(const {frame,side,view,delivery} of frames) if (view==='plant') {
++  const {anchor,run}=scenes[side][delivery]
++  const cam=lens(view,side,512/464,null,null,anchor,run)
++  for(const offset of [0,512]) for(const p of guide(anchor,side).slice(1)) {
++    const [x,y]=pixels(new Vector3(p.x,.0005,p.z),cam,512,464)
++    expected.push([frame,Math.floor(x)+offset,Math.floor(y)+52])
++  }
++}
++assert.equal(expected.length,2160)
++if (!csv) {
++  writeFileSync(target,expected.map(q=>q.join(' ')).join('\n')+'\n',{flag:'wx'})
++  console.log(expected.length,'tick locations, first frame',JSON.stringify(expected.slice(0,9)))
++} else {
++  const values=readFileSync(csv,'utf8').trim().split('\n').slice(1)
++  assert.equal(values.length,expected.length,'Need a decoded 8-bit luma plane')
++  const rows=values.map((s,i)=>{
++    const [frame,panel,tick,x,y,luma,left,right]=s.split(',').map(Number)
++    assert.deepEqual([frame,x,y],expected[i])
++    return {frame,panel,tick,x,y,luma,left,right,delta:luma-Math.max(left,right)}
++  })
++  const bad=rows.filter(r=>r.delta<15)
++  const result={samples:values.length,frames:new Set(rows.map(r=>r.frame)).size,
++    least:rows.reduce((a,b)=>a.delta<b.delta?a:b),below15:bad.length,failures:bad.slice(0,10)}
++  writeFileSync(target,JSON.stringify(result,null,2)+'\n',{flag:'wx'})
++  console.log(result)
++  assert.equal(bad.length,0,'Inspect the weak ticks')
++}
+diff --git a/research/phase1/release/timeline.mjs b/research/phase1/release/timeline.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6bb3d714205154688ce1789fa24b0085d7ab2b72
+--- /dev/null
++++ b/research/phase1/release/timeline.mjs
+@@ -0,0 +1,117 @@
++// Run without a browser. Compare the actual two pose bindings with an
++// independent instance of each stance sampler before committing a film edit.
++import assert from 'node:assert/strict'
++import { writeFileSync } from 'node:fs'
++import { createHash } from 'node:crypto'
++import { motion,turf } from '../feet/feet.mjs'
++import { recording } from '../skinned/recording.mjs'
++import { modelForAudit,vertex } from '../skinned/mesh.mjs'
++import { ballPath,centre,samePlant } from '../skinned/replay.mjs'
++import { actor } from '../stance/measure.mjs'
++import { subjects,sequence,route } from './plan.mjs'
++import { pair } from './pair.mjs'
++
++const [file,map,receipt]=process.argv.slice(2)
++const {data,digest}=recording(file),scenes=subjects(data,turf)
++const timeline=sequence(scenes)
++assert.ok(timeline.durationSeconds>=10 && timeline.durationSeconds<=18)
++assert.equal(timeline.shots.length,8)
++const {frames,shots}=timeline
++assert.equal(frames.filter(r=>r.hold).length,timeline.fps)
++const stats={digest,frames:frames.length,matrices:0,vertices:0,maxMatrixError:0,maxSkinErrorMm:0,
++  forward:0,repeat:0,reverse:0,disordered:0,rehydrated:0,exactEvents:0,exactExit:0}
++const references={},paths={}
++for (const [side,list] of Object.entries(scenes)) {
++  const {run}=list.reference
++  references[side]=['original','stride'].map(mode=>actor(run.frames,side,mode))
++  paths[side]=Object.fromEntries(Object.keys(list).map(id=>[id,ballPath(run.cases[id],turf)]))
++  assert.equal(run.cases.wide.hits.length,0)
++  assert.equal(run.cases.otherLane.hits[0].side,list.otherLane.foot)
++  assert.equal(run.cases.reference.hits[0].side,side)
++}
++const cold=()=>pair(modelForAudit,motion.Right)
++const warm=cold(), hashes=[]
++function signature(track,item,compare=false) {
++  const {side,delivery,view,step}=item, scene=scenes[side][delivery]
++  const {camera,frame,ball,heights}=track.sample(scene,step,view,512/464)
++  const values=[...camera.matrixWorld.elements,...camera.projectionMatrix.elements,
++    ...ball.position.toArray(),...ball.quaternion.toArray(),frame.phase,frame.idle,frame.kick]
++  const expected=paths[side][delivery](step)
++  assert.deepEqual(ball,expected)
++  if (step===scene.moment && scene.kind==='impulse')
++    assert.deepEqual(ball.position,centre(scene.run.cases[delivery].hits[0].incident.position))
++  const fixed=samePlant(frame.boots[side==='Right'?0:1].plant,scene.anchor)
++  assert.equal(fixed,step>=75&&step<=106)
++  for (const [i,p] of track.players.entries()) {
++    const oracle=references[side][i]
++    if (compare) oracle.pose(step)
++    for (const [joint,bone] of Object.entries(p.model.joints)) {
++      const a=bone.matrixWorld.elements
++      values.push(...a)
++      if (!compare) continue
++      const b=oracle.joints[joint].matrixWorld.elements
++      for (let n=0;n<16;n++) stats.maxMatrixError=Math.max(stats.maxMatrixError,Math.abs(a[n]-b[n]))
++      stats.matrices++
++    }
++    for (const shape of Object.values(oracle.shapes)) {
++      // All boot vertices on the reference pass. The signature also includes
++      // both heel heights and every bone for alternate seek order checks.
++      for (const id of shape.indices) {
++        const point=vertex(p.mesh,id)
++        values.push(point.x,point.y,point.z)
++        if (compare) {
++          stats.maxSkinErrorMm=Math.max(stats.maxSkinErrorMm,1000*point.distanceTo(vertex(oracle.mesh,id)))
++          stats.vertices++
++        }
++      }
++    }
++  }
++  values.push(...Object.values(heights))
++  assert.ok(values.every(Number.isFinite))
++  if (compare) {
++    item.ballCentreXYZ=ball.position.toArray()
++    item.ballRotationXYZW=ball.quaternion.toArray()
++    item.fixedAnchor=fixed
++    if (view==='plant') item.rearShoeMm=heights
++    if (step===106 && view==='plant') {
++      assert.ok(heights.original>52 && heights.original<54 && heights.stride>137 && heights.stride<139)
++      stats.exactExit++
++    }
++    if (item.event) stats.exactEvents++
++  }
++  return createHash('sha256').update(new Float64Array(values)).digest('hex')
++}
++for(const item of frames) {
++  hashes.push(signature(warm,item,true))
++  stats.forward++
++}
++assert.ok(stats.maxMatrixError<1e-9 && stats.maxSkinErrorMm<1e-6,JSON.stringify(stats))
++for (const [pass,indices] of [
++  ['repeat',frames.map(r=>r.frame)],
++  ['reverse',frames.map(r=>r.frame).reverse()],
++  ['disordered',frames.map(r=>(r.frame*137+13)%frames.length)]
++]) {
++  assert.equal(new Set(indices).size,frames.length)
++  for(const i of indices) {
++    const item=frames[i], p=route('#film='+i,scenes,timeline)
++    assert.equal(p.film,i)
++    assert.equal(signature(warm,item),hashes[i],pass+' '+i)
++    stats[pass]++
++  }
++}
++for (const shot of shots) {
++  for (const i of [shot.startFrame,shot.keyFrame,shot.startFrame+shot.count-1]) {
++    const item=frames[i], {side,delivery,view,step}=item
++    const state=route('#'+new URLSearchParams({side,delivery,view,step}),scenes,timeline)
++    assert.equal(state.step,step)
++    assert.equal(signature(cold(),state),hashes[i])
++    stats.rehydrated++
++  }
++}
++assert.equal(stats.exactExit,2)
++assert.equal(new Set(frames.filter(r=>r.hold).map(r=>hashes[r.frame])).size,1)
++const encode=o=>JSON.stringify(o,null,2)+'\n'
++writeFileSync(map,encode({digest,dimensions:[1024,576],units:'Source steps at 120 Hz. Three world metres with Y up. Ball coordinates give the centre.',...timeline}),{flag:'wx'})
++writeFileSync(receipt,encode({...stats,signatures:hashes}),{flag:'wx'})
++console.log(stats)
++for(const s of shots) console.log(s.startFrame,s.shot,s.side,s.view,s.firstStep,s.keyStep,s.lastStep,s.holdFrames)
+diff --git a/research/phase1/release/video-check.sh b/research/phase1/release/video-check.sh
+new file mode 100644
+index 0000000000000000000000000000000000000000..1c2d59a1f0a08a19b843a97ce7c0de0b3898c709
+--- /dev/null
++++ b/research/phase1/release/video-check.sh
+@@ -0,0 +1,20 @@
++#!/bin/bash
++# No-argument preflight uses no browser and encodes no frames.
++set -euo pipefail
++src=$(cd "$(dirname "$0")" && pwd)
++tmp=$(mktemp -d "${TMPDIR:-/tmp}/stance-decoder.XXXXXXXX")
++trap 'rm -f "$tmp/check"; rmdir "$tmp"' EXIT
++toolchain=/Library/Developer/CommandLineTools
++"$toolchain/usr/bin/clang" -isysroot "$toolchain/SDKs/MacOSX.sdk" -isystem "$toolchain/usr/include" \
++  -fobjc-arc -fblocks -fno-modules -Wno-deprecated-declarations "$src/decode.m" -framework AVFoundation \
++  -framework Foundation -framework CoreMedia -framework VideoToolbox -framework CoreVideo \
++  -framework CoreGraphics -framework ImageIO -o "$tmp/check"
++if [ "$#" -eq 0 ]; then
++  "$tmp/check"
++  exit
++fi
++[ "$#" -eq 3 ] || exit 2
++test -f "$1" && test -f "$2" && test -d "$3"
++test ! -e "$3/decoded.json" && test ! -e "$3/luma.csv"
++"$tmp/check" "$1" "$3" "$2" "$3/luma.csv" > "$3/decoded.json"
++cat "$3/decoded.json"
+diff --git a/research/phase1/release/view.css b/research/phase1/release/view.css
+new file mode 100644
+index 0000000000000000000000000000000000000000..65a41e6b4ffbf1aa6d1674096d4a66efffe7e49e
+--- /dev/null
++++ b/research/phase1/release/view.css
+@@ -0,0 +1,145 @@
++:root {
++  color-scheme:dark; font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
++  --bg:#0b1315; --panel:#132124; --border:#324147; --ink:#f4f8f7; --muted:#b5c6c7;
++  --lime:#d3fa78; --gold:#ffbe78; --mint:#65e6ce;
++  color:var(--ink); background:var(--bg); font-variant-numeric:tabular-nums
++}
++* { box-sizing:border-box }
++[hidden] { display:none !important }
++body,h1,h2,h3,p { margin:0 }
++button,input,select { font:inherit; color:inherit; cursor:pointer; touch-action:manipulation }
++button,select {
++  min-height:36px; padding:7px 12px; font-weight:550; white-space:nowrap;
++  border:1px solid var(--border); background:#1a292d; border-radius:8px
++}
++select { padding-right:6px; min-width:0 }
++button:hover,select:hover { background:#293e42 }
++button:focus-visible,select:focus-visible,input:focus-visible { outline:3px solid var(--mint); outline-offset:2px }
++button.primary { display:inline-flex; align-items:center; justify-content:center; gap:6px; border-color:transparent; background:var(--lime); color:#1b2b19; font-weight:700 }
++button.primary:hover { background:#e2ffad }
++#status { margin:35vh auto; max-width:min(540px,90vw); font-size:18px; text-align:center }
++#lab { display:flex; flex-direction:column; height:100vh; height:100dvh; max-width:1920px; min-height:555px; margin:auto; padding:0 clamp(14px,2.1vw,35px) 13px }
++header,.tools,#picks,.tag,#tags,footer,.transport,#controls,#jumps,.heading,.caption,#film-bar,#cinema,#legend { display:flex; align-items:center }
++header { flex-shrink:0; min-height:78px; gap:10px; padding:14px 0 }
++.title { margin-right:auto; line-height:1 }
++.title span { font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:1.6px }
++h1 { font-size:24px; letter-spacing:-.7px; margin-top:3px }
++.brand { color:var(--lime) }
++.tools,#picks,#jumps,.transport { gap:6px }
++.tools { margin-left:auto }
++#stage { position:relative; display:flex; flex-direction:column; flex:1 1 auto; min-height:260px; overflow:hidden; background:var(--panel); border-radius:13px }
++#tags { flex-shrink:0; gap:1px; background:var(--border) }
++.tag { height:44px; gap:10px; padding:0 18px; flex:1; background:var(--panel); white-space:nowrap }
++.tag i { height:18px; width:5px; background:var(--gold); border-radius:4px }
++#stride i { background:var(--mint) }
++.tag strong { font-size:17px; letter-spacing:-.25px }
++.tag span { color:var(--muted); margin-left:auto; font-weight:550 }
++#field { position:relative; flex:1; min-height:0 }
++#pitch { display:block; position:absolute; width:100%; height:100%; inset:0; cursor:pointer }
++#divider { position:absolute; background:var(--bg); top:0; bottom:0; width:2px; left:calc(50% - 1px); pointer-events:none }
++#dashboard { flex-shrink:0; padding-top:14px }
++.caption { gap:16px; white-space:nowrap }
++.caption strong { font-size:16px; letter-spacing:-.1px }
++.caption span,footer,dialog p { color:var(--muted) }
++#clock { margin-left:auto; font:600 13px ui-monospace,monospace; color:var(--lime) }
++#rail { height:26px; position:relative; margin:4px 8px 5px }
++#rail:before,.bar,#pin { position:absolute; display:block; pointer-events:none }
++#rail:before { content:""; inset:11px 0; background:#435258; border-radius:2px }
++.bar { background:#41988a; height:6px; top:10px; border-radius:4px }
++#pin { top:5px; height:16px; width:2px; background:#fff6d0 }
++input[type=range] { padding:0; margin:0; appearance:none; background:transparent; height:100%; position:absolute }
++#seek { width:calc(100% + 16px); left:-8px }
++input[type=range]::-webkit-slider-thumb { appearance:none; width:16px; height:16px; background:var(--lime); border:2px solid #172022; border-radius:50% }
++input[type=range]::-moz-range-thumb { width:13px; height:13px; background:var(--lime); border:2px solid #172022; border-radius:50% }
++#controls,footer,.heading { justify-content:space-between; gap:10px }
++#play { min-width:70px }
++#jumps button,#clean { background:transparent; color:var(--muted) }
++#jumps button:hover,#clean:hover { color:white; background:var(--panel) }
++#jumps #moment { color:var(--lime) }
++footer { margin-top:12px; font-size:12px }
++dialog { color:var(--ink); background:var(--panel); border:1px solid #4a5f62; border-radius:18px; width:min(560px,94vw); padding:22px; max-height:90dvh }
++dialog::backdrop { background:#03090bba }
++h2 { font-size:21px; letter-spacing:-.4px }
++h3 { font-size:16px; margin:19px 0 5px }
++dialog p { margin:8px 0; line-height:1.5 }
++dialog .warn { color:var(--gold) }
++table { width:100%; text-align:right; border-collapse:collapse; font-size:13px }
++th:first-child,td:first-child { text-align:left }
++th,td { padding:7px 0; border-bottom:1px solid var(--border) }
++th:nth-child(2) { color:var(--gold) }
++th:nth-child(3) { color:var(--mint) }
++#exact { margin-top:10px }
++#film-bar { display:none; position:relative; height:60px; flex-shrink:0; background:#0c171a; gap:18px; padding:0 23px 4px }
++#shot { color:var(--lime); font-weight:650; font-size:16px; letter-spacing:.4px }
++#legend { gap:16px; margin-right:auto }
++#legend strong { font-size:20px; letter-spacing:-.4px }
++#context { font-size:16px; color:#c7d5d5 }
++#rate { border-radius:6px; padding:3px 10px; font-size:16px; font-weight:750; color:var(--lime); background:#263626 }
++#source { font:550 14px ui-monospace,monospace; color:#c7d5d5; white-space:nowrap }
++#film-seek { height:12px; bottom:0; width:100%; left:0;
++  background:linear-gradient(90deg,var(--lime) var(--done),#344648 var(--done)) bottom/100% 4px no-repeat }
++#film-seek::-webkit-slider-thumb { width:1px; height:1px; opacity:0 }
++#film-seek::-moz-range-thumb { opacity:0 }
++#cinema { position:fixed; bottom:78px; left:50%; transform:translateX(-50%); border-radius:11px; padding:7px; background:#071214eb; gap:6px; z-index:5 }
++body:not([data-mode=lab]) #lab { max-width:none; min-height:0; padding:0 }
++body:not([data-mode=lab]) .controls,body[data-mode=clean] #tags { display:none }
++body:not([data-mode=lab]) #stage { border-radius:0; min-height:0 }
++body[data-mode=film] #film-bar { display:flex }
++body[data-mode=film] .tag { padding:0 23px; height:52px; gap:12px; background:#101f22 }
++body[data-mode=film] .tag strong { font-size:21px }
++body[data-mode=film] .tag i { height:21px; width:6px }
++body[data-mode=film] .tag span { font-size:16px; color:#dde5e4 }
++@media(max-width:1070px) {
++  header { gap:8px }
++  button,select { padding-left:9px; padding-right:8px; font-size:13px }
++  #picks { gap:4px }
++  #controls { flex-wrap:wrap }
++  footer { flex-wrap:wrap; gap:4px }
++}
++@media(max-width:920px) {
++  header { flex-wrap:wrap; padding:10px 0 }
++  #picks { order:5; width:100% }
++  #picks select { flex:1 }
++  #clean { display:none }
++  #jumps { flex-wrap:wrap }
++  .caption { flex-wrap:wrap; gap:5px 10px }
++  #hint { font-size:13px }
++  .tag,body[data-mode=film] .tag { padding:0 10px; gap:7px; height:38px }
++  .tag strong,body[data-mode=film] .tag strong { font-size:16px }
++  .tag span,body[data-mode=film] .tag span { font-size:13px }
++  #legend { flex-direction:column; align-items:flex-start; gap:0 }
++  #legend strong { font-size:16px }
++  #context,#rate,#source { font-size:13px }
++  #film-bar { gap:10px; padding:0 12px 4px }
++}
++@media(max-width:720px) {
++  #lab { padding:0 10px 10px; min-height:784px }
++  h1 { font-size:20px }
++  .brand { width:32px; height:32px }
++  #picks { display:grid; grid-template-columns:1fr 1fr }
++  .tools,#controls,#jumps,.transport { gap:4px }
++  #jumps,.transport { width:100%; justify-content:space-between }
++  button,select { font-size:12px; padding:6px 7px; min-height:33px }
++  #play { min-width:58px }
++  #stage { min-height:402px }
++  #dashboard { padding-top:9px }
++  #hint { order:3; width:100%; white-space:normal; font-size:12px }
++  #clock { font-size:11px }
++  #rail { margin-top:1px; margin-bottom:1px }
++  .caption strong { font-size:14px }
++  footer { font-size:11px; margin-top:8px }
++  #film-bar { height:66px; padding:0 10px 4px }
++  #shot,#source { display:none }
++  #legend strong { font-size:15px }
++  #context { font-size:12px }
++}
++#lab[data-stack=true] #tags { display:block; position:absolute; inset:0; z-index:1; pointer-events:none; background:none }
++#lab[data-stack=true] .tag { height:34px; position:absolute; top:0; left:0; right:0 }
++#lab[data-stack=true] #stride { top:50% }
++#lab[data-stack=true] #divider { display:none }
++@media(max-width:380px) {
++  .brand { display:none }
++  #jumps button { padding:6px 4px; font-size:11px }
++  #picks select { min-width:0 }
++  .tag span,body[data-mode=film] .tag span { font-size:12px }
++}
+diff --git a/research/phase1/release/view.html b/research/phase1/release/view.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..5e5b72861908894d09a8932353be6c639e0bddea
+--- /dev/null
++++ b/research/phase1/release/view.html
+@@ -0,0 +1,109 @@
++<!doctype html>
++<html lang="en">
++<head>
++  <meta charset="utf-8">
++  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
++  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:">
++  <title>Stance | Player Lab</title>
++  <link rel="icon" href="data:,">
++  <style>__STYLE__</style>
++</head>
++<body data-mode="lab">
++  <p id="status" role="status">Opening the two recorded runs...</p>
++  <main id="lab" hidden>
++    <header class="controls">
++      <svg class="brand" width="38" height="38" viewBox="0 0 36 36" fill="none" aria-hidden="true">
++        <rect x="1" y="1" width="34" height="34" rx="9" fill="currentColor"/>
++        <g stroke="#13241e" stroke-width="2"><path d="M7 9h22v18H7zM18 9v18"/><circle cx="18" cy="18" r="4"/><path d="M7 14h3v8H7M29 14h-3v8h3"/></g>
++      </svg>
++      <div class="title"><span>Player Lab</span><h1>Stance</h1></div>
++      <div id="picks">
++        <select id="side" aria-label="Intended striking foot">
++          <option value="Right">Right foot</option>
++          <option value="Left">Left foot</option>
++        </select>
++        <select id="delivery" aria-label="Recorded delivery">
++          <option value="reference">Moving strike</option>
++          <option value="wide">Wide miss</option>
++          <option value="otherLane">Wrong foot</option>
++        </select>
++        <select id="view" aria-label="Camera">
++          <option value="flight">Ball flight</option>
++          <option value="body">Whole player</option>
++          <option value="boots">Both boots</option>
++          <option value="plant">Support boot</option>
++          <option value="wide">High and wide</option>
++          <option value="gap" id="gap-option">Ball gap</option>
++        </select>
++        <select id="layout" aria-label="Pose comparison">
++          <option value="compare">Compare</option>
++          <option value="original">Original only</option>
++          <option value="stride">Stride only</option>
++        </select>
++      </div>
++      <div class="tools">
++        <button id="inspect" aria-haspopup="dialog">Inspect</button>
++        <button id="watch" class="primary"><svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M3 1 L14 7 3 13Z" fill="currentColor"/></svg>Watch film</button>
++      </div>
++    </header>
++    <section id="stage" aria-label="Paired views of the recorded player">
++      <div id="tags">
++        <div class="tag" id="original"><i></i><strong>Original</strong><span id="a-label"></span></div>
++        <div class="tag" id="stride"><i></i><strong>Stride</strong><span id="b-label"></span></div>
++      </div>
++      <div id="field">
++        <canvas id="pitch" aria-label="Home 8 with the recorded ball. Click to play or pause."></canvas>
++        <div id="divider" aria-hidden="true"></div>
++      </div>
++    </section>
++    <section id="dashboard" class="controls">
++      <div class="caption"><strong id="caption"></strong><span id="hint"></span><output id="clock"></output></div>
++      <div id="rail">
++        <div class="bar" id="band"></div><i id="pin"></i>
++        <input id="seek" type="range" min="0" max="240" step="any" aria-label="Source time">
++      </div>
++      <div id="controls">
++        <div class="transport">
++          <button id="play" class="primary" title="Space">Play</button>
++          <button id="replay" title="Replay this camera window">Replay</button>
++          <button id="prev" aria-label="Previous sample" title="Left arrow">-1</button>
++          <button id="next" aria-label="Next sample" title="Right arrow">+1</button>
++          <select id="speed" aria-label="Playback speed">
++            <option value="1">1x</option>
++            <option value="0.5">0.5x</option>
++            <option value="0.25">0.25x</option>
++            <option value="0.1">0.1x</option>
++            <option value="0.05">0.05x</option>
++          </select>
++        </div>
++        <div id="jumps" role="group" aria-label="Jump to recorded moments">
++          <button id="begin">Anchor set</button>
++          <button id="moment"></button>
++          <button id="end">Last anchor</button>
++          <button id="brake">Braking</button>
++        </div>
++        <button id="clean" title="Press Escape to return">Clean view</button>
++      </div>
++      <footer><span id="note"></span><span>One runner / Recorded lab / Load unknown</span></footer>
++    </section>
++    <section id="film-bar" aria-label="Film clock">
++      <div id="shot"></div><div id="legend"><strong id="scene"></strong><span id="context"></span></div>
++      <span id="rate"></span><span id="source"></span>
++      <input id="film-seek" type="range" min="0" step="1" aria-label="Film frame">
++    </section>
++    <nav id="cinema" hidden>
++      <button id="toggle">Pause</button>
++      <button id="exit">Back to lab</button>
++    </nav>
++  </main>
++  <dialog id="report" aria-labelledby="report-heading">
++    <div class="heading"><h2 id="report-heading">Measurements</h2><button id="close">Close</button></div>
++    <div id="details"></div>
++    <button id="exact" class="primary">View event</button>
++  </dialog>
++  <script id="trace" type="application/octet-stream">__TRACE__</script>
++  <script id="motion" type="application/octet-stream">__MOTION__</script>
++  <script id="readings" type="application/json">__READINGS__</script>
++  <script type="module">__MODULE__</script>
++</body>
++</html>

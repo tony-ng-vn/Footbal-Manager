@@ -1,0 +1,98 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "The pause or getting behind a moving ball may be the main obstacle after a passive contact.",
+    "change": "Recount the fixed archive. Reconstruct both geometry branches, hold speed and opponent timing. No bypass was rerun.",
+    "inputs": "Six original 300 s streams via post, after, space and the 18 matching boundary pairs.",
+    "command": "python3 -B research/phase1/gather/archive.py $R $G/history.json",
+    "outcome": "128 passive receptions, 94 first holds, 127 complete and 98 without a nearby event. Of 1221 get-behind carry commands in those 98, 766 circle (96 braking) and 455 line up (314 braking). Only 425 and 64 respectively still have touch feedback. All carry targets recovered within 6.33e-15 m. The 11 prior hold changes gained zero joint runs and lost zero. The original Away 6 strike was blocked 8.01483 ms later.",
+    "feedback": "The circular step accelerates but only 285 of 766 commands point with actual ball motion. The straight step already leads the rolling ball. Initial hold medians 3.702 m/s private versus 0.698 m/s actual over the next frame describe different windows.",
+    "decision": "Preserve hold. Isolate an omitted moving reference on the circular step first. Keep the line step as a competing cause.",
+    "next": "Check the unchanged historical pass and the ordinary 11v11 match against exact continuations. Run the simplest moving reference on live post-touch circular steps.",
+    "recorded": "2026-12-22T10:46:18.148970+00:00"
+  },
+  {
+    "round": 1,
+    "hypothesis": "On a circular approach the fixed centre works against a moving ball. Follow the lead already computed on the straight step.",
+    "change": "Use the displacement of the existing quarter-second private roll to translate only the circling target while touch is felt. No other branch or aim changes.",
+    "inputs": "9892000-9892005, original plans, 45 s plus 7 s. Three 83167 matched controls, with the full original 300 s event digest.",
+    "command": "node study.ts $G r1 orbit 9892000 6 45 base, node anchors.ts $R $G original orbit, python3 review.py $G/r1.json.gz. Run through go from lab path in checkout.",
+    "outcome": "58 launches, 20 matched short receptions on both sides, all passive. 44 changes on 10. Retained 6 to 8 (+2 -0), valid 4 to 5 (+1 -0), stationary turns 3 to 4. 0 to 0 useful runs or escapes. Immediate losses 2 to 2, danger 8 to 8, longer danger 10 to 10 (+1 -1). No effect on Away 2 at 251.148 s or Away 6 at 59.629 s. Away 6 at 6.051 s passed earlier and remained in danger.",
+    "feedback": "9892003 event 67 gained a valid stationary continuation. In 9892004 event 50 an earlier pass successfully reached Away 3 but then Home 2 acted at +4.656 s. The pressure-free gain cannot explain a moving next touch. A modest change to an existing acceleration is insufficient.",
+    "decision": "Reject orbit as a safety change. Revisit the already led step which showed most braking, while protecting the correct stop.",
+    "next": "Keep the original circle. Test the physical reach offset on the straight unpowered step against stock in 12 starts including the original six and the witnesses.",
+    "recorded": "2026-12-22T10:53:10.881437+00:00"
+  },
+  {
+    "round": 2,
+    "hypothesis": "The straight approach may brake because it puts the body 0.84 m behind the projected ball instead of at the nominal 0.61 m reach.",
+    "change": "Leave the circular approach and swing untouched. Use the existing physical reach on a led straight approach that still stages farther back.",
+    "inputs": "Original three controls and 9892000-9892011, 45 seconds plus 7 seconds, all releases.",
+    "command": "node study.ts $G r2 line 9892000 12 45 base; node anchors.ts $R $G original-line line; python3 review.py $G/r2.json.gz",
+    "outcome": "121 launches, 42 eligible passive on both sides. 51 changes on 12. Retained 10 to 9 (+1 -2), valid 4 to 4 (+1 -1), danger 18 to 19 (+3 -2), longer danger 23 to 23 (+3 -3), immediate loss 4 to 4, stationary retained 5 to 4, near at 1.5 m 25 to 24. In 83167, Away 6 at 59.629 s moved 0.484 to 1.432 m but still had no valid follow-on. The genuine moving example and the blocked pass remained exact.",
+    "feedback": "A shorter approach earned a pass to Home 4 from Home 6 on 9892008 event 18 but lost a useful stationary pass on 9892002 event 31 and introduced a fast block on 9892001 event 77. These cannot be called an improvement in continuation. The new adverse step sometimes starts from several metres of apparent room.",
+    "decision": "Reject line. Diagnose whether a closing defender or a passive contact before the intended swing invalidates this approach.",
+    "next": "Reproduce the changed events from identical private states, record the first two actual touches and loading, and check signed motion and pressure separately before trying a selective rule.",
+    "recorded": "2026-12-22T10:54:23.361416+00:00"
+  },
+  {
+    "round": 3,
+    "hypothesis": "Most approaches already travel against the intended carry. The straight distance estimate may underestimate the time to circle and make a different existing option more practical.",
+    "change": "Replace the setup time on the first post-contact menu by one continuous route via the current circular waypoint. Keep original targets and menu. Feed the longer estimate through original projections and cost.",
+    "inputs": "9892000-9892011 and all three 83167 cases. Historical diagnostic on 127. Reruns of three disagreements. No new data for the archived clock estimate.",
+    "command": "closure.py, setup.ts, study.ts $G r3 via 9892000 12 45 base, anchors.ts $R $G original-via via, cases.ts $G r3 via 9892001-base-91 9892007-base-100 9892008-base-3, prices.py and menu.py.",
+    "outcome": "85 of 94 first carry choices circled. Only nine achieved the same commanded carry in the archive, median paired lower-bound excess 0.512 s. On 42 new pairs, 38 menus repriced, 5 changed choices. Retained 10 to 12 (+2 -0), valid 4 to 6 (+2 -0), danger 18 to 17 (+1 -2), danger7 23 to 22 (+1 -2), immediate 4 to 4. Joint movement 0 to 1 but useful movement 0 to 0. Three old cases unchanged. All three disagreements reproduced incl. changing true velocities outside perceived positions. The first checkpoint test caught a locally shadowed function in the isolated loader before data. A module alias fixed it; 11 tests then passed.",
+    "feedback": "The only new joint run had a rival touch at +0.075 s and an uncommanded strike during wind-down. A longer preparation made the close rival look less dangerous in the route forecast. One saved carry also used a risk drop. The gained pass to Home 4 did not.",
+    "decision": "No adoption. Preserve the joint false positive and separate the effect of charging setup time from moving a defensive projection.",
+    "next": "Keep all forecasts at their original earliest release, change only the setup charge and audit every candidate on the same development inputs.",
+    "recorded": "2026-12-22T11:02:20.336520+00:00"
+  },
+  {
+    "round": 4,
+    "hypothesis": "Charging the trip around the ball without delaying the pressure forecast can retain an early pass and avoid the false escape.",
+    "change": "Keep each original defensive and receiving forecast. Change the cost term only on the first new private choice in the same felt episode. Check every menu, risk and utility delta.",
+    "command": "node --test --test-isolation=none --test-concurrency=1 --test-reporter=tap research/phase1/gather/*.test.ts, node study.ts $G r4 cost 9892000 12 45 base, python3 -B prices.py $G/r4.json.gz",
+    "inputs": "Same 12 starts as rounds 2 and 3. 121 releases, 42 passive matches, 38 repriced menus, 278 changed times of 580 compared.",
+    "outcome": "The pressure comparison failed on the prior variant and passed on this variant. 12 tests passed. Three changes, two to passes. Retained 10 to 11 (+1 -0), valid 4 to 5 (+1 -0), danger 18 to 17 (+0 -1), danger7 23 to 22 (+0 -1), immediate losses 4 to 4, near 25 to 23 (+0 -2), no useful runs or escapes. Unresolved 14 to 14 (+1 -1).",
+    "feedback": "The alternate carry no longer invites the immediate rival touch on the false run. The early pass persisted in 9892008 event 3 but the stock side also reached a teammate and had the last kick in flight at the cutoff. All three changes had an opponent within five metres and no fresh rival sighting that close.",
+    "decision": "Continue as diagnosis only. A possible timing gain without usable movement does not pass.",
+    "next": "Challenge hidden and fresh pressure, loss of sight and no-touch decisions with full memory. Then compare the independent timing arms on new launches with the original safety gates.",
+    "recorded": "2026-12-22T11:06:02.274915+00:00"
+  },
+  {
+    "round": 5,
+    "hypothesis": "The cost-only changes could depend on knowledge of an unseen player, true ball velocity or an expired contact.",
+    "change": "Re-evaluate the private decisions under one change at a time, using existing sensor memory. Keep these interventions out of all scored games.",
+    "inputs": "All three cost-only differences plus the two earlier cases affected by large pressure changes. Original three historical controls. An actual opponent-first negative on 9892008 event 27.",
+    "command": "node anchors.ts $R $G original-cost cost, node sights.ts $G r4 9892008-base-3 9892000-base-20 9892010-base-35 9892001-base-91 9892007-base-100",
+    "outcome": "All three controls identical through the follow-up. Five invariant raw velocity tests. Four of five had a rival in the rear cone, and all four nearer hidden positions left the full decision unchanged. Five of five lost images, no-touch flags and spent-foot flags had zero cost changes against their matching controls. Removing the first touch cue prevented rearming in five of five despite the cue returning. One missed pass had no branch. No scored gains or losses from artificial sights.",
+    "feedback": "Removing just one fresh rival image changed zero of four isolated decisions, with a 0.05 s memory remaining. The fifth decision changed but four other runners became visible. This is not evidence of how a single rival affected it. No player in that observation qualified for the hidden rear-position probe.",
+    "decision": "No demonstrated hidden input. Do not infer safety from the absence of fresh rivals.",
+    "next": "Add a read-only audit of the original aim through contact and compare the two rate calculations on the predeclared selection launches before freezing.",
+    "recorded": "2026-12-22T11:09:19.031794+00:00"
+  },
+  {
+    "round": 6,
+    "hypothesis": "A cheaper line of play may avoid repeated circling without inviting new challenges beyond the original twelve starts.",
+    "change": "Compare both timing arms with stock on ten fresh openings. Follow each original forecast to the actual choice that struck. Apply the predeclared rule even when no variant passes.",
+    "inputs": "9892200-9892209, 45 s plus seven, ordinary configuration. 112 releases, 42 passive eligible per arm. Replayed three choices and challenged their private images.",
+    "command": "node study.ts $G selection via,cost 9892200 10 45 base, audit.py $G select-via via selection, audit.py $G select-cost cost selection, cases.ts $G selection via and sights.ts $G selection via on 9892200-base-3, 9892202-base-25, 9892206-base-42.",
+    "outcome": "Both changed event 25 in 9892202 into a new earlier danger and event 3 in 9892200 into a new seven-second danger. Cost changed 4, retained 14 to 14, valid 8 to 8, danger 16 to 17, danger7 22 to 23. Via changed 5, retained 14 to 15, valid 8 to 9, danger 16 to 16 (+1 -1), danger7 22 to 22 (+1 -1). No useful moving gains or escapes. First loss 6 each. Of 25 stock winners repriced, two reached that same commanded strike. Two eligible hidden rear locations, three ball velocity changes and three runner velocity changes left the reading unchanged. Lost images, missed touch cue and spent legs gave no pricing changes. All cases replayed.",
+    "feedback": "The via gain is a stationary carry confirmed after a later uncommanded strike. One of the losses comes from replacing a real pass with a quicker carry toward a closing opponent. A second loss starts with over 10 m of space and peaks after 4 s. Equal totals do not cancel them. The isolated stock timing errors on two survivors are insufficient evidence.",
+    "decision": "Reject both. The danger union ties at two, valid losses tie at zero, and via adds one valid versus none. Lock via for diagnosis only.",
+    "next": "Use separate locked samples on ordinary, exchanged plan and reversed-end fixtures. Inspect the first clear disagreement in either direction from the full private state. Never promote from this panel.",
+    "recorded": "2026-12-22T11:14:30.557837+00:00"
+  },
+  {
+    "round": 7,
+    "hypothesis": "The fixed route forecast might shorten preparation on genuinely different angles without spoiling a stationary turn or a useful follow-on.",
+    "change": "Run the locked via option only, with unmodified stock against the same passes, then reverse the ends or exchange tactical plans separately. Do not tune.",
+    "inputs": "9892500 through 9892519 for each setting. 45 s release cutoff plus 7 s. Lock c2b7f915ede3e91f98d801c39d770000a4fb8dcc410c0b4c22e20622a7272020. 186, 201, 196 released. 69, 74, 63 eligible on each side. All passive. No unmatched or missing windows.",
+    "command": "freeze.py lock then six named validation blocks through freeze.py followed by audit.py for each setting and interpret.py. Replay both original-plan losses and the gain, a separate gained carry, a later loss after two carries, the abandoned run and two stock controls through cases.ts. Compare four fresh openings with match() via parity().",
+    "outcome": "Reference changed seven, retained 23 to 24 (+3 -2), valid 13 to 12 (+1 -2), new dangers two, useful 0 to 0, escape 0 to 0. Reversed changed six, retained 24 to 23 (+1 -2), valid 17 to 16 (+0 -1), new dangers three, useful 2 to 2, escape 1 to 1. Swapped plans changed six, retained 20 to 18 (+1 -3), valid 12 to 9 (+1 -4), new dangers two, useful 1 to 1, escape 0 to 0. No change to immediate-loss cases in any setting. Retained turns lost one, one and two. The one new two-metre run in swapped plans lost the pass. The worker's clocks, original commands, gains, losses and first strikes replayed exactly. 56 targeted tests and strict type checking passed.",
+    "feedback": "The timing error shrank on seven of 44, nine of 47 and seven of 45 repriced original winners that reached the same commanded strike. Almost all other decisions did not reach that strike. Both new valid actions followed a later decision. The case with a faster pass to a teammate illustrates the danger of scoring only first contact. Exit-angle recount matched 79 circling and 82 opposed targets out of 85 original first preparations. Only interpreted after the decision.",
+    "decision": "Leave stock unchanged. All adoption gates concerning useful gains and avoiding new dangers failed. The earlier alignment and outgoing strike geometry are stronger candidates for an independent investigation.",
+    "next": "Keep the true aligned carry, stationary pass, lost run, residuals and nearby rivals as regression examples. Check the playable direction when the next leg actually becomes available before changing a choice or any incoming policy.",
+    "recorded": "2026-12-22T11:21:09.695814+00:00"
+  }
+]

@@ -1,0 +1,41 @@
+* { box-sizing: border-box }
+body { margin: auto; max-width: 1800px; padding: 2vw; background: #101918; color: #f5f4eb; font: 14px system-ui }
+header, nav, aside { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+header { justify-content: space-between }
+small, a { color: #a0e6bf; letter-spacing: .09em }
+h1 { font-size: 30px; margin: 4px 0 16px }
+main { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+section, nav { background:#1a2826; border:1px solid #35443f; border-radius:12px; overflow:hidden }
+section header, footer, nav { padding:9px 13px }
+strong { margin-right:auto }
+.view { height:clamp(170px,30vh,510px); position:relative; background:#0b1111 }
+.view p { position:absolute; inset:38% 0 auto; margin:0; text-align:center; line-height:1.6; pointer-events:none; color:#a2bcb5 }
+canvas, video { display:block; width:100%; height:100%; object-fit:contain }
+button, select, .file { background:#2e423e; color:inherit; font:inherit; padding:6px 10px; border:none; border-radius:6px; position:relative; cursor:pointer }
+.file input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer }
+.file:focus-within { outline:2px solid white }
+button:hover, .file:hover { background:#48645e }
+#play { background:#a0e6bf; color:#0b231e; min-width:73px }
+nav { margin:12px 0 }
+#seek { flex:1; min-width:110px }
+input { accent-color:#8cddb1 }
+footer, output { font-variant-numeric:tabular-nums; font-size:13px }
+footer { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#c0d3d0 }
+aside { gap:18px }
+#step { margin-left:auto }
+#status, #step { color:#acbcb8 }
+@media(max-width:780px) {
+  main { grid-template-columns:1fr }
+  nav { position:sticky; bottom:0 }
+  .view { height:28vh }
+  #seek { order:1; min-width:95% }
+}
+.align:not([hidden]) { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:8px 12px 0; font-size:13px }
+.align label { display:flex; align-items:center; gap:5px }
+.align input[type=number] { width:85px; font:inherit; background:#101918; border:1px solid #48645e; border-radius:4px; color:inherit; padding:4px }
+.align input[type=range] { width:92px }
+.align output { min-width:3ch }
+.align:not([hidden]) + footer { white-space:normal; overflow-wrap:anywhere; line-height:1.45 }
+main { align-items:start }
+main select { max-width:45% }
+nav { position:sticky; bottom:0; z-index:1 }
