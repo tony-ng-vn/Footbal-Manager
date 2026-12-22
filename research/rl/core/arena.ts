@@ -2,14 +2,15 @@
 // here changes physics, rules or what a player can see. Metrics are
 // collected as the match streams, so frames are kept only on request.
 import { TICK_HZ } from '../../../src/types.ts'
-import { stream } from '../../../src/small-match/engine.ts'
+import { stream, type MatchState } from '../../../src/small-match/engine.ts'
 import { motor } from '../../../src/small-match/movement.ts'
 import { makeBrain } from '../../../src/small-match/player.ts'
 import { makeSupport } from '../../../src/small-match/team.ts'
 import { trackBall } from '../../../src/small-match/perception/gaze.ts'
 import { field, type Brain, type FrameImpact, type MatchEvent, type MatchFrame, type Pitch, type Team } from '../../../src/small-match/model.ts'
-import { match, type Fixture, type Side } from '../../../src/eleven/match.ts'
-import { regulation } from '../../../src/eleven/formation.ts'
+import { match, sideline, type Fixture, type Side } from '../../../src/eleven/match.ts'
+import type { CoachView } from '../../../src/eleven/coaching.ts'
+import { regulation, type Ground } from '../../../src/eleven/formation.ts'
 import type { Tune } from '../../../src/eleven/decisions.ts'
 import { audit } from '../../small-match/evaluation/index.ts'
 import { collector, type TeamFlags, type TeamMetrics } from './metrics.ts'
@@ -59,14 +60,14 @@ function window(options: PlayOptions, seconds: number): [number, number] | undef
   return [Math.round(from * TICK_HZ), Math.round(to * TICK_HZ)]
 }
 
-function brain3(p: Prepared, team: Team, seed: number): Brain {
+function brain3(p: Prepared, team: Team, seed: number, touchline: () => CoachView | undefined): Brain {
   const loaded = p.teams[team], { profile, attention } = loaded.spec
   let index = 0
   return () => {
     const base = { support: makeSupport(profile), options: attention === 'trackBall' ? { attention: trackBall } : {} }
     if (!loaded.factories.length) return makeBrain(base.support, base.options)()
     const { support, options } = build(loaded, base,
-      { env: '3v3', team, sign: team === 0 ? 1 : -1, pitch: field, explore: p.explore(team) },
+      { env: '3v3', team, sign: team === 0 ? 1 : -1, pitch: field, explore: p.explore(team), touchline },
       makeRng(p.noise, seed, team, index++), p.sink(team))
     return makeBrain(support, options)()
   }
@@ -79,7 +80,17 @@ export function run3(teams: [Loaded, Loaded], seed: number, options: PlayOptions
   const p = prepare(teams, options), keep = window(options, seconds), metrics = collector(field)
   const frames: MatchFrame[] = [], events: MatchEvent[] = []
   let frameHits: FrameImpact[] | undefined, score: [number, number] = [0, 0]
-  for (const s of stream({ seed, seconds, brains: [brain3(p, 0, seed), brain3(p, 1, seed)], motor })) {
+  // A team with modules may read a sideline sample, taken as the 11v11 match
+  // takes it for its coach: once a second in open play, before the players
+  // decide. It observes only. Plain teams skip it, and it reads the pitch length alone.
+  const views: [CoachView | undefined, CoachView | undefined] = [undefined, undefined]
+  const watch = teams.some(t => t.factories.length) ? {
+    before(state: MatchState) {
+      if (state.tick % TICK_HZ !== 0 || state.pending || state.restart) return
+      for (const team of [0, 1] as const) views[team] = sideline(state, team, team === 0 ? 1 : -1, field as Ground, false)
+    },
+  } : undefined
+  for (const s of stream({ seed, seconds, brains: [brain3(p, 0, seed, () => views[0]), brain3(p, 1, seed, () => views[1])], motor }, watch)) {
     metrics.frame(s.frame)
     metrics.events(s.events)
     score = s.frame.score

@@ -8,7 +8,7 @@ import { dirname, isAbsolute, resolve } from 'node:path'
 import type { Belief, Direction, Pitch, Support, Team } from '../../../src/small-match/model.ts'
 import type { SupportProfile } from '../../../src/small-match/team.ts'
 import type { BrainOptions } from '../../../src/eleven/decisions.ts'
-import type { Plan, Role } from '../../../src/eleven/coaching.ts'
+import type { CoachView, Plan, Role } from '../../../src/eleven/coaching.ts'
 import type { Rng } from './rng.ts'
 
 export const root = fileURLToPath(new URL('../../../', import.meta.url))
@@ -56,6 +56,11 @@ export type ModuleContext = {
   base: { support: Support, options: BrainOptions }
   role?: Role // 11v11 only
   plan?: Plan // 11v11 only, the live plan a coach may adjust
+  // 3v3 only: this team's latest sideline sample, taken once a second in open
+  // play. The same counts and territory the 11v11 coach reads, never a
+  // player's memory. Undefined before the first sample. One function per team
+  // per match, so it also identifies the team for a shared coach.
+  touchline?: () => CoachView | undefined
 }
 export type ModuleFactory = (params: any, ctx: ModuleContext) => Hooks
 export type Loaded = { spec: TeamSpec, factories: { spec: ModuleSpec, create: ModuleFactory, hooks: HookName[] }[] }

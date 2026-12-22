@@ -1,0 +1,364 @@
+{
+ "experiment": "08-selfplay-league",
+ "styles": [
+  {
+   "id": "main-g048",
+   "dna": {
+    "range": 4.019,
+    "depth": 0.642,
+    "push": -5.1895,
+    "width": 0.071,
+    "line": -3.1973,
+    "shoot": 19.9543,
+    "pass": -2.7543,
+    "direct": -0.2072,
+    "wait": 0.2523,
+    "space": 1.3108,
+    "press": 23.1667,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g056",
+   "dna": {
+    "range": 4.0,
+    "depth": 0.677,
+    "push": -5.8773,
+    "width": -0.0554,
+    "line": -2.8242,
+    "shoot": 20.0,
+    "pass": -2.786,
+    "direct": -0.2824,
+    "wait": 0.082,
+    "space": 1.0612,
+    "press": 24.0,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g052",
+   "dna": {
+    "range": 4.0906,
+    "depth": 0.6662,
+    "push": -5.5169,
+    "width": 0.0602,
+    "line": -3.1569,
+    "shoot": 20.0,
+    "pass": -2.9143,
+    "direct": -0.2595,
+    "wait": 0.1724,
+    "space": 1.1639,
+    "press": 24.0,
+    "gaze": 0.0
+   }
+  }
+ ],
+ "names": [
+  "main-g048",
+  "main-g056",
+  "main-g052"
+ ],
+ "features": [
+  "bias",
+  "us",
+  "them",
+  "progress",
+  "pressure",
+  "behind"
+ ],
+ "weights": [
+  [
+   -0.2715,
+   0.3142,
+   -0.7032,
+   -0.4733,
+   -0.13,
+   -0.0251
+  ],
+  [
+   0.9575,
+   0.6063,
+   0.7767,
+   0.1811,
+   0.5536,
+   0.316
+  ],
+  [
+   -0.3442,
+   -0.2395,
+   0.2918,
+   0.4692,
+   0.5531,
+   -0.1551
+  ]
+ ],
+ "bestFixed": "main-g048",
+ "fixedOnTraining": {
+  "main-g048": 1.375,
+  "main-g056": 1.2917,
+  "main-g052": 1.25
+ },
+ "generations": 20,
+ "history": [
+  {
+   "generation": 1,
+   "centre": 1.0,
+   "mean": 1.1836,
+   "max": 1.5,
+   "pairs": [
+    "exploiter-g008>main-g012",
+    "main-g024>exploiter-g056",
+    "exploiter-g048>seed-low-block",
+    "main-g016>main-g032"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 2,
+   "centre": 0.875,
+   "mean": 0.9297,
+   "max": 1.0625,
+   "pairs": [
+    "main-g036>exploiter-g040",
+    "main-g028>exploiter-g032",
+    "seed-low-block>exploiter-g016",
+    "exploiter-g064>main-g036"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 3,
+   "centre": 1.625,
+   "mean": 1.332,
+   "max": 1.625,
+   "pairs": [
+    "main-g024>main-g044",
+    "baseline>main-g020",
+    "exploiter-g016>main-g060",
+    "main-g032>seed-carrier"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 4,
+   "centre": 1.8125,
+   "mean": 1.4102,
+   "max": 1.75,
+   "pairs": [
+    "main-g016>main-g020",
+    "main-g060>main-g016",
+    "exploiter-g024>seed-carrier",
+    "seed-carrier>exploiter-g048"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 5,
+   "centre": 1.375,
+   "mean": 1.3008,
+   "max": 1.625,
+   "pairs": [
+    "main-g012>seed-shooter",
+    "exploiter-g008>seed-high-line",
+    "exploiter-g048>main-g036",
+    "main-g032>main-g028"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 6,
+   "centre": 0.9375,
+   "mean": 0.9219,
+   "max": 1.375,
+   "pairs": [
+    "main-g032>main-g060",
+    "main-g024>baseline",
+    "main-g044>main-g020",
+    "main-g060>exploiter-g024"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 7,
+   "centre": 1.375,
+   "mean": 1.2773,
+   "max": 1.4375,
+   "pairs": [
+    "main-g032>main-g020",
+    "main-g008>exploiter-g064",
+    "main-g060>baseline",
+    "main-g016>main-g036"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 8,
+   "centre": 1.25,
+   "mean": 1.2227,
+   "max": 1.4375,
+   "pairs": [
+    "main-g032>main-g004",
+    "main-g016>main-g060",
+    "exploiter-g016>main-g044",
+    "seed-carrier>main-g036"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 9,
+   "centre": 1.3125,
+   "mean": 1.3281,
+   "max": 1.5,
+   "pairs": [
+    "main-g060>main-g036",
+    "main-g024>seed-high-line",
+    "exploiter-g064>seed-shooter",
+    "exploiter-g008>main-g016"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 10,
+   "centre": 1.3125,
+   "mean": 1.2969,
+   "max": 1.5625,
+   "pairs": [
+    "exploiter-g008>main-g012",
+    "exploiter-g016>main-g032",
+    "main-g012>exploiter-g024",
+    "exploiter-g032>main-g004"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 11,
+   "centre": 0.5625,
+   "mean": 0.582,
+   "max": 0.8125,
+   "pairs": [
+    "exploiter-g056>seed-low-block",
+    "main-g020>main-g040",
+    "exploiter-g056>exploiter-g024",
+    "seed-low-block>exploiter-g048"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 12,
+   "centre": 1.1875,
+   "mean": 1.1641,
+   "max": 1.3125,
+   "pairs": [
+    "main-g032>main-g012",
+    "main-g028>main-g032",
+    "exploiter-g040>exploiter-g032",
+    "exploiter-g032>main-g020"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 13,
+   "centre": 1.625,
+   "mean": 1.6289,
+   "max": 1.8125,
+   "pairs": [
+    "seed-carrier>seed-high-line",
+    "seed-low-block>exploiter-g064",
+    "main-g064>seed-high-line",
+    "main-g024>main-g004"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 14,
+   "centre": 0.75,
+   "mean": 0.7461,
+   "max": 1.0,
+   "pairs": [
+    "exploiter-g064>exploiter-g008",
+    "exploiter-g048>exploiter-g056",
+    "main-g044>main-g036",
+    "exploiter-g032>exploiter-g016"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 15,
+   "centre": 1.0,
+   "mean": 0.9297,
+   "max": 1.125,
+   "pairs": [
+    "main-g036>main-g060",
+    "main-g036>main-g016",
+    "seed-low-block>main-g040",
+    "main-g064>exploiter-g040"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 16,
+   "centre": 0.75,
+   "mean": 0.7773,
+   "max": 1.3125,
+   "pairs": [
+    "exploiter-g048>baseline",
+    "main-g028>exploiter-g016",
+    "main-g044>main-g028",
+    "exploiter-g040>seed-carrier"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 17,
+   "centre": 1.0625,
+   "mean": 1.1172,
+   "max": 1.5,
+   "pairs": [
+    "main-g004>main-g028",
+    "exploiter-g064>main-g012",
+    "seed-carrier>main-g064",
+    "main-g032>exploiter-g064"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 18,
+   "centre": 0.6875,
+   "mean": 0.8398,
+   "max": 1.5,
+   "pairs": [
+    "main-g024>main-g044",
+    "main-g024>main-g020",
+    "main-g028>exploiter-g040",
+    "exploiter-g056>seed-carrier"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 19,
+   "centre": 0.8125,
+   "mean": 0.8672,
+   "max": 1.25,
+   "pairs": [
+    "main-g060>exploiter-g040",
+    "main-g040>main-g008",
+    "baseline>seed-shooter",
+    "main-g008>main-g064"
+   ],
+   "games": 272
+  },
+  {
+   "generation": 20,
+   "centre": 0.5,
+   "mean": 0.4258,
+   "max": 0.5,
+   "pairs": [
+    "exploiter-g040>main-g028",
+    "main-g060>exploiter-g040",
+    "exploiter-g056>exploiter-g040",
+    "main-g064>exploiter-g040"
+   ],
+   "games": 272
+  }
+ ]
+}

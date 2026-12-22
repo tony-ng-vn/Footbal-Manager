@@ -1,0 +1,17 @@
+{
+ "note": "Team DNA for 3v3. Every gene at its default is the hand-written team, replayed exactly. `scale` is the search step per gene. dna.ts and league.py both read this table.",
+ "genes": [
+  { "name": "range", "default": 7, "lo": 4, "hi": 12, "scale": 1.2, "unit": "m", "what": "Off the ball in attack: preferred passing distance from the ball." },
+  { "name": "depth", "default": 0.42, "lo": 0.08, "hi": 0.92, "scale": 0.1, "unit": "fraction", "what": "Off the ball in defence: how far back from the ball toward our goal the screen stands." },
+  { "name": "push", "default": 0, "lo": -8, "hi": 8, "scale": 1.5, "unit": "m", "what": "In attack, support positions shifted toward the opponent goal." },
+  { "name": "width", "default": 0, "lo": -0.5, "hi": 1, "scale": 0.25, "unit": "fraction", "what": "In attack, support positions stretched away from the centre line." },
+  { "name": "line", "default": 0, "lo": -6, "hi": 8, "scale": 1.5, "unit": "m", "what": "In defence, cover positions shifted upfield (positive) or deeper (negative)." },
+  { "name": "shoot", "default": 0, "lo": -8, "hi": 20, "scale": 2, "unit": "m", "what": "On the ball: shoot from this much further out (negative: only from closer)." },
+  { "name": "pass", "default": 0, "lo": -3, "hi": 3, "scale": 0.6, "unit": "value", "what": "On the ball: preference for a pass over a carry." },
+  { "name": "direct", "default": 0, "lo": -0.6, "hi": 1.2, "scale": 0.2, "unit": "value per m", "what": "On the ball: extra value per metre a pass or carry moves the ball toward goal." },
+  { "name": "wait", "default": 0, "lo": 0, "hi": 1.5, "scale": 0.3, "unit": "s", "what": "Patience: hold a pass up to this long while no opponent is close." },
+  { "name": "space", "default": 1.2, "lo": 0.4, "hi": 4, "scale": 0.5, "unit": "m", "what": "Patience: an opponent this close ends the wait. Only matters when wait is above zero." },
+  { "name": "press", "default": 24, "lo": 2, "hi": 24, "scale": 4, "unit": "m", "what": "Press or cover: challenge an opponent on the ball only from within this distance. 24 always presses." },
+  { "name": "gaze", "default": 0, "lo": 0, "hi": 1, "scale": 0.35, "unit": "switch", "search": false, "dropped": "Dead lever: no goal or style measure moved beyond 1.1 standard errors over 200 games (levers.json).", "what": "Eyes follow the ball independently of the body when at least 0.5." }
+ ]
+}

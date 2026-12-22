@@ -1,0 +1,1450 @@
+{
+ "experiment": "08-selfplay-league",
+ "branch": "utkarsh/selfplay-league",
+ "title": "A self-play league, then adapting when the opponent changes",
+ "question": "Does a league of past selves and exploiters climb a ladder and stay ahead of styles it never met, and can a team adapt mid-game?",
+ "headline": {
+  "metric": "gd",
+  "unit": "goals per game",
+  "baseline": 0.0,
+  "learned": 1.4727,
+  "delta": 1.4727,
+  "ci95": [
+   1.3822,
+   1.5632
+  ],
+  "boot95": [
+   1.3828,
+   1.5586
+  ],
+  "n": 128,
+  "verdict": "win",
+  "sign": {
+   "gained": 128,
+   "equal": 0,
+   "lost": 0,
+   "p": 5.877471754111455e-39
+  },
+  "note": "Final main team against the hand-written team head to head on final openings, sides swapped. The hand-written team against itself is zero by symmetry."
+ },
+ "final": {
+  "id": "main-g056",
+  "spec": "specs/final.json",
+  "dna": {
+   "range": 4.0,
+   "depth": 0.677,
+   "push": -5.8773,
+   "width": -0.0554,
+   "line": -2.8242,
+   "shoot": 20.0,
+   "pass": -2.786,
+   "direct": -0.2824,
+   "wait": 0.082,
+   "space": 1.0612,
+   "press": 24.0,
+   "gaze": 0.0
+  },
+  "elo": 1511.9,
+  "eloInterval": [
+   1489.7,
+   1534.2
+  ]
+ },
+ "headToHead": {
+  "games": 256,
+  "wins": 223,
+  "draws": 32,
+  "losses": 1,
+  "goalsFor": 1.512,
+  "goalsAgainst": 0.039,
+  "flags": {
+   "candidate": {
+    "contactBursts": 2666,
+    "repeatStrikes": 0,
+    "concentrated": 126,
+    "outside": 1.0639487318992842
+   },
+   "baseline": {
+    "contactBursts": 2075,
+    "repeatStrikes": 2,
+    "concentrated": 18,
+    "outside": 1.0090226468269776
+   }
+  }
+ },
+ "simulations": {
+  "games": 93068,
+  "simulatedMinutes": 100980.0,
+  "decisions": 740880000,
+  "cpuHours": 4.25,
+  "cpuNote": "Estimated as simulated 3v3 minutes times 0.133 s, the lower-quartile cost of a one-minute game over the league generations, plus 2.7 s per simulated 11v11 minute. The per-game timer also counted time the laptop was asleep, so its raw sum is not CPU time and the median generation is not undisturbed.",
+  "timerHoursIncludingSuspend": 22.49,
+  "byPhase": {
+   "adapt": {
+    "games": 7264,
+    "simulatedMinutes": 14528.0
+   },
+   "audit": {
+    "games": 1632,
+    "simulatedMinutes": 1632.0
+   },
+   "exploitability": {
+    "games": 9120,
+    "simulatedMinutes": 9120.0
+   },
+   "knockout": {
+    "games": 2816,
+    "simulatedMinutes": 2816.0
+   },
+   "ladder": {
+    "games": 25984,
+    "simulatedMinutes": 25984.0
+   },
+   "league": {
+    "games": 22272,
+    "simulatedMinutes": 22272.0
+   },
+   "league-exploiter": {
+    "games": 10516,
+    "simulatedMinutes": 10516.0
+   },
+   "levers": {
+    "games": 9200,
+    "simulatedMinutes": 9200.0
+   },
+   "media-scan": {
+    "games": 576,
+    "simulatedMinutes": 576.0
+   },
+   "paired": {
+    "games": 3616,
+    "simulatedMinutes": 3616.0
+   },
+   "transfer-11v11": {
+    "games": 72,
+    "simulatedMinutes": 720.0
+   }
+  },
+  "note": "adapt and exploitability include their scoring games. Minutes spent searching (levers, league, exploiters, coach): 65636."
+ },
+ "panels": [
+  {
+   "opponent": "compact",
+   "games": 128,
+   "baseline": 0.1562,
+   "learned": 1.4375,
+   "delta": 1.2812,
+   "ci95": [
+    1.0751,
+    1.4874
+   ],
+   "boot95": [
+    1.0781,
+    1.4844
+   ],
+   "gained": 31,
+   "equal": 1,
+   "lost": 0,
+   "flags": {
+    "candidate": {
+     "contactBursts": 624,
+     "repeatStrikes": 0,
+     "concentrated": 24,
+     "outside": 0.8903664842345957
+    },
+    "baseline": {
+     "contactBursts": 397,
+     "repeatStrikes": 0,
+     "concentrated": 5,
+     "outside": 0.9336290369555584
+    }
+   }
+  },
+  {
+   "opponent": "stretched",
+   "games": 128,
+   "baseline": -0.1562,
+   "learned": 1.125,
+   "delta": 1.2812,
+   "ci95": [
+    0.9863,
+    1.5762
+   ],
+   "boot95": [
+    0.9844,
+    1.5781
+   ],
+   "gained": 28,
+   "equal": 3,
+   "lost": 1,
+   "flags": {
+    "candidate": {
+     "contactBursts": 549,
+     "repeatStrikes": 0,
+     "concentrated": 28,
+     "outside": 0.9817964826907417
+    },
+    "baseline": {
+     "contactBursts": 396,
+     "repeatStrikes": 0,
+     "concentrated": 3,
+     "outside": 1.2387860159825461
+    }
+   }
+  },
+  {
+   "opponent": "intermediate",
+   "games": 128,
+   "baseline": -0.2188,
+   "learned": 1.3594,
+   "delta": 1.5781,
+   "ci95": [
+    1.2635,
+    1.8927
+   ],
+   "boot95": [
+    1.2812,
+    1.8906
+   ],
+   "gained": 30,
+   "equal": 2,
+   "lost": 0,
+   "flags": {
+    "candidate": {
+     "contactBursts": 645,
+     "repeatStrikes": 0,
+     "concentrated": 28,
+     "outside": 0.91413474138918
+    },
+    "baseline": {
+     "contactBursts": 439,
+     "repeatStrikes": 1,
+     "concentrated": 4,
+     "outside": 1.4920844679740544
+    }
+   }
+  },
+  {
+   "opponent": "unfamiliar",
+   "games": 128,
+   "baseline": 0.1875,
+   "learned": 1.6094,
+   "delta": 1.4219,
+   "ci95": [
+    1.1296,
+    1.7141
+   ],
+   "boot95": [
+    1.1406,
+    1.7031
+   ],
+   "gained": 29,
+   "equal": 2,
+   "lost": 1,
+   "flags": {
+    "candidate": {
+     "contactBursts": 613,
+     "repeatStrikes": 0,
+     "concentrated": 32,
+     "outside": 1.2746298900479296
+    },
+    "baseline": {
+     "contactBursts": 469,
+     "repeatStrikes": 0,
+     "concentrated": 5,
+     "outside": 0.913081507048231
+    }
+   }
+  },
+  {
+   "opponent": "track-ball",
+   "games": 128,
+   "baseline": -0.2188,
+   "learned": 1.5625,
+   "delta": 1.7812,
+   "ci95": [
+    1.5212,
+    2.0413
+   ],
+   "boot95": [
+    1.5156,
+    2.0469
+   ],
+   "gained": 31,
+   "equal": 1,
+   "lost": 0,
+   "flags": {
+    "candidate": {
+     "contactBursts": 509,
+     "repeatStrikes": 0,
+     "concentrated": 26,
+     "outside": 0.9946753250110554
+    },
+    "baseline": {
+     "contactBursts": 365,
+     "repeatStrikes": 0,
+     "concentrated": 9,
+     "outside": 1.4042580083319702
+    }
+   }
+  },
+  {
+   "opponent": "Held out: deep, long shots",
+   "games": 128,
+   "baseline": -0.5781,
+   "learned": 0.8438,
+   "delta": 1.4219,
+   "ci95": [
+    1.1263,
+    1.7174
+   ],
+   "boot95": [
+    1.1406,
+    1.7188
+   ],
+   "gained": 28,
+   "equal": 3,
+   "lost": 1,
+   "flags": {
+    "candidate": {
+     "contactBursts": 795,
+     "repeatStrikes": 0,
+     "concentrated": 23,
+     "outside": 0.8990006327048672
+    },
+    "baseline": {
+     "contactBursts": 400,
+     "repeatStrikes": 0,
+     "concentrated": 4,
+     "outside": 1.3567464269569367
+    }
+   }
+  },
+  {
+   "opponent": "Held out: press and carry",
+   "games": 128,
+   "baseline": -0.4219,
+   "learned": 1.6406,
+   "delta": 2.0625,
+   "ci95": [
+    1.7616,
+    2.3634
+   ],
+   "boot95": [
+    1.7812,
+    2.3594
+   ],
+   "gained": 32,
+   "equal": 0,
+   "lost": 0,
+   "flags": {
+    "candidate": {
+     "contactBursts": 595,
+     "repeatStrikes": 0,
+     "concentrated": 26,
+     "outside": 0.8698103662531711
+    },
+    "baseline": {
+     "contactBursts": 372,
+     "repeatStrikes": 0,
+     "concentrated": 6,
+     "outside": 0.9733114095447863
+    }
+   }
+  },
+  {
+   "opponent": "Held out: wide passing",
+   "games": 128,
+   "baseline": 0.375,
+   "learned": 1.6406,
+   "delta": 1.2656,
+   "ci95": [
+    0.9608,
+    1.5704
+   ],
+   "boot95": [
+    0.9844,
+    1.5781
+   ],
+   "gained": 26,
+   "equal": 6,
+   "lost": 0,
+   "flags": {
+    "candidate": {
+     "contactBursts": 669,
+     "repeatStrikes": 0,
+     "concentrated": 38,
+     "outside": 1.196644676540144
+    },
+    "baseline": {
+     "contactBursts": 390,
+     "repeatStrikes": 0,
+     "concentrated": 7,
+     "outside": 0.9394499810895525
+    }
+   }
+  },
+  {
+   "opponent": "Held out: narrow and direct",
+   "games": 128,
+   "baseline": -0.5,
+   "learned": 0.9531,
+   "delta": 1.4531,
+   "ci95": [
+    1.2067,
+    1.6995
+   ],
+   "boot95": [
+    1.2188,
+    1.6875
+   ],
+   "gained": 30,
+   "equal": 2,
+   "lost": 0,
+   "flags": {
+    "candidate": {
+     "contactBursts": 616,
+     "repeatStrikes": 1,
+     "concentrated": 33,
+     "outside": 0.8659455083580632
+    },
+    "baseline": {
+     "contactBursts": 402,
+     "repeatStrikes": 0,
+     "concentrated": 7,
+     "outside": 0.9422216099327905
+    }
+   }
+  }
+ ],
+ "pooled": {
+  "heldOutProfiles": {
+   "delta": 1.4687,
+   "ci95": [
+    1.3349,
+    1.6026
+   ],
+   "boot95": [
+    1.3344,
+    1.6
+   ],
+   "n": 32,
+   "gained": 32,
+   "equal": 0,
+   "lost": 0,
+   "verdict": "win"
+  },
+  "heldOutStyles": {
+   "delta": 1.5508,
+   "ci95": [
+    1.4184,
+    1.6832
+   ],
+   "boot95": [
+    1.418,
+    1.6836
+   ],
+   "n": 32,
+   "gained": 32,
+   "equal": 0,
+   "lost": 0,
+   "verdict": "win"
+  }
+ },
+ "ladder": {
+  "file": "ladder.json",
+  "anchor": "hand-written at 1000",
+  "seeds": {
+   "first": 850000000,
+   "last": 850000031,
+   "count": 32
+  },
+  "games": 25984,
+  "mainByGeneration": [
+   {
+    "generation": 0,
+    "id": "baseline",
+    "elo": 1000,
+    "lo": 1000,
+    "hi": 1000
+   },
+   {
+    "generation": 4,
+    "id": "main-g004",
+    "elo": 1196.5,
+    "lo": 1170.6,
+    "hi": 1221.2
+   },
+   {
+    "generation": 8,
+    "id": "main-g008",
+    "elo": 1313.3,
+    "lo": 1291.2,
+    "hi": 1335.4
+   },
+   {
+    "generation": 12,
+    "id": "main-g012",
+    "elo": 1386.6,
+    "lo": 1361.3,
+    "hi": 1412.6
+   },
+   {
+    "generation": 16,
+    "id": "main-g016",
+    "elo": 1298.3,
+    "lo": 1271,
+    "hi": 1325.5
+   },
+   {
+    "generation": 20,
+    "id": "main-g020",
+    "elo": 1338.8,
+    "lo": 1311.8,
+    "hi": 1364.4
+   },
+   {
+    "generation": 24,
+    "id": "main-g024",
+    "elo": 1346.6,
+    "lo": 1327.6,
+    "hi": 1367.2
+   },
+   {
+    "generation": 28,
+    "id": "main-g028",
+    "elo": 1397.4,
+    "lo": 1368.8,
+    "hi": 1425
+   },
+   {
+    "generation": 32,
+    "id": "main-g032",
+    "elo": 1368.5,
+    "lo": 1345.4,
+    "hi": 1393.6
+   },
+   {
+    "generation": 36,
+    "id": "main-g036",
+    "elo": 1474.6,
+    "lo": 1452,
+    "hi": 1498.3
+   },
+   {
+    "generation": 40,
+    "id": "main-g040",
+    "elo": 1489.5,
+    "lo": 1466.8,
+    "hi": 1513.5
+   },
+   {
+    "generation": 44,
+    "id": "main-g044",
+    "elo": 1505.9,
+    "lo": 1481.2,
+    "hi": 1531.1
+   },
+   {
+    "generation": 48,
+    "id": "main-g048",
+    "elo": 1510.9,
+    "lo": 1491.2,
+    "hi": 1532.8
+   },
+   {
+    "generation": 52,
+    "id": "main-g052",
+    "elo": 1510.7,
+    "lo": 1486.7,
+    "hi": 1532.6
+   },
+   {
+    "generation": 56,
+    "id": "main-g056",
+    "elo": 1511.9,
+    "lo": 1489.7,
+    "hi": 1534.2
+   },
+   {
+    "generation": 60,
+    "id": "main-g060",
+    "elo": 1503.3,
+    "lo": 1480.3,
+    "hi": 1523.9
+   },
+   {
+    "generation": 64,
+    "id": "main-g064",
+    "elo": 1501,
+    "lo": 1472.2,
+    "hi": 1527.8
+   }
+  ],
+  "others": [
+   {
+    "id": "seed-shooter",
+    "generation": 0,
+    "elo": 1191.6,
+    "lo": 1167.6,
+    "hi": 1215.2
+   },
+   {
+    "id": "seed-carrier",
+    "generation": 0,
+    "elo": 1072.1,
+    "lo": 1049.3,
+    "hi": 1093
+   },
+   {
+    "id": "seed-high-line",
+    "generation": 0,
+    "elo": 1063.5,
+    "lo": 1036.1,
+    "hi": 1087.5
+   },
+   {
+    "id": "seed-low-block",
+    "generation": 0,
+    "elo": 983.6,
+    "lo": 949.9,
+    "hi": 1012.9
+   },
+   {
+    "id": "exploiter-g008",
+    "generation": 8,
+    "elo": 1302.3,
+    "lo": 1275.9,
+    "hi": 1328.6
+   },
+   {
+    "id": "exploiter-g016",
+    "generation": 16,
+    "elo": 1274.9,
+    "lo": 1246.3,
+    "hi": 1295.8
+   },
+   {
+    "id": "exploiter-g024",
+    "generation": 24,
+    "elo": 1420.1,
+    "lo": 1393.8,
+    "hi": 1444.9
+   },
+   {
+    "id": "exploiter-g032",
+    "generation": 32,
+    "elo": 1446.1,
+    "lo": 1421.1,
+    "hi": 1471
+   },
+   {
+    "id": "exploiter-g040",
+    "generation": 40,
+    "elo": 1474.6,
+    "lo": 1451.9,
+    "hi": 1494.6
+   },
+   {
+    "id": "exploiter-g048",
+    "generation": 48,
+    "elo": 1473.4,
+    "lo": 1450.5,
+    "hi": 1498.5
+   },
+   {
+    "id": "exploiter-g056",
+    "generation": 56,
+    "elo": 1502.9,
+    "lo": 1478.7,
+    "hi": 1530.4
+   },
+   {
+    "id": "exploiter-g064",
+    "generation": 64,
+    "elo": 1496.5,
+    "lo": 1472.5,
+    "hi": 1519.7
+   }
+  ]
+ },
+ "transfer": {
+  "env": "11v11",
+  "seconds": 600,
+  "genes": {
+   "shoot": 20.0,
+   "pass": -2.786,
+   "direct": -0.2824
+  },
+  "seeds": {
+   "split": "final",
+   "offset": 3000,
+   "count": 12
+  },
+  "headToHead": {
+   "games": 24,
+   "gd": {
+    "n": 12,
+    "mean": -0.2916666666666667,
+    "ci95": [
+     -0.48080279422424027,
+     -0.1025305391090931
+    ],
+    "boot95": [
+     -0.4583333333333333,
+     -0.125
+    ],
+    "gained": 0,
+    "equal": 6,
+    "lost": 6
+   },
+   "wdl": [
+    0,
+    18,
+    6
+   ],
+   "verdict": "loss",
+   "perGame": {
+    "goals": 0.0,
+    "goalsAgainst": 0.292,
+    "shots": 0.042,
+    "shotsAgainst": 0.917,
+    "passes": 16.292
+   }
+  },
+  "heldOut": [
+   {
+    "opponent": "low-block",
+    "games": 48,
+    "gd": {
+     "n": 12,
+     "mean": -0.4583333333333333,
+     "ci95": [
+      -0.7648925206912323,
+      -0.15177414597543437
+     ],
+     "boot95": [
+      -0.75,
+      -0.16666666666666666
+     ],
+     "gained": 1,
+     "equal": 3,
+     "lost": 8
+    }
+   }
+  ],
+  "heldOutVerdict": "loss"
+ },
+ "knockout": {
+  "file": "evidence/knockout-final.json",
+  "gamesPerRow": 128,
+  "seeds": {
+   "split": "validation",
+   "first": 860001000,
+   "count": 32
+  },
+  "rows": [
+   {
+    "gene": "intact",
+    "value": null,
+    "vsHandWritten": 1.5312,
+    "vsIntact": null,
+    "vsIntactCi95": null,
+    "bursts": 10.0,
+    "burstsHandWritten": 6.031,
+    "shots": 9.828,
+    "passes": 0.438
+   },
+   {
+    "gene": "range",
+    "value": 4.0,
+    "vsHandWritten": 1.2812,
+    "vsIntact": 0.0156,
+    "vsIntactCi95": [
+     -0.146,
+     0.1772
+    ],
+    "bursts": 8.641,
+    "burstsHandWritten": 7.172,
+    "shots": 10.234,
+    "passes": 0.484
+   },
+   {
+    "gene": "depth",
+    "value": 0.677,
+    "vsHandWritten": 1.3125,
+    "vsIntact": -0.125,
+    "vsIntactCi95": [
+     -0.3064,
+     0.0564
+    ],
+    "bursts": 10.266,
+    "burstsHandWritten": 8.281,
+    "shots": 10.453,
+    "passes": 0.359
+   },
+   {
+    "gene": "push",
+    "value": -5.8773,
+    "vsHandWritten": 1.4375,
+    "vsIntact": -0.1406,
+    "vsIntactCi95": [
+     -0.3124,
+     0.0311
+    ],
+    "bursts": 8.094,
+    "burstsHandWritten": 6.828,
+    "shots": 9.781,
+    "passes": 0.547
+   },
+   {
+    "gene": "width",
+    "value": -0.0554,
+    "vsHandWritten": 1.5156,
+    "vsIntact": -0.0469,
+    "vsIntactCi95": [
+     -0.1741,
+     0.0803
+    ],
+    "bursts": 7.406,
+    "burstsHandWritten": 7.188,
+    "shots": 10.094,
+    "passes": 0.438
+   },
+   {
+    "gene": "line",
+    "value": -2.8242,
+    "vsHandWritten": 1.6562,
+    "vsIntact": 0.0938,
+    "vsIntactCi95": [
+     -0.0484,
+     0.2359
+    ],
+    "bursts": 7.281,
+    "burstsHandWritten": 7.938,
+    "shots": 10.062,
+    "passes": 0.422
+   },
+   {
+    "gene": "shoot",
+    "value": 20.0,
+    "vsHandWritten": -0.1094,
+    "vsIntact": -1.6094,
+    "vsIntactCi95": [
+     -1.8049,
+     -1.4139
+    ],
+    "bursts": 4.422,
+    "burstsHandWritten": 7.297,
+    "shots": 2.391,
+    "passes": 1.719
+   },
+   {
+    "gene": "pass",
+    "value": -2.786,
+    "vsHandWritten": 1.5156,
+    "vsIntact": -0.1406,
+    "vsIntactCi95": [
+     -0.3285,
+     0.0473
+    ],
+    "bursts": 10.094,
+    "burstsHandWritten": 6.047,
+    "shots": 9.688,
+    "passes": 0.469
+   },
+   {
+    "gene": "direct",
+    "value": -0.2824,
+    "vsHandWritten": 1.5469,
+    "vsIntact": 0.0156,
+    "vsIntactCi95": [
+     -0.1125,
+     0.1438
+    ],
+    "bursts": 11.0,
+    "burstsHandWritten": 6.984,
+    "shots": 9.672,
+    "passes": 0.453
+   },
+   {
+    "gene": "wait",
+    "value": 0.082,
+    "vsHandWritten": 1.5312,
+    "vsIntact": 0.0,
+    "vsIntactCi95": [
+     0.0,
+     0.0
+    ],
+    "bursts": 10.0,
+    "burstsHandWritten": 6.031,
+    "shots": 9.828,
+    "passes": 0.438
+   },
+   {
+    "gene": "space",
+    "value": 1.0612,
+    "vsHandWritten": 1.5312,
+    "vsIntact": 0.0,
+    "vsIntactCi95": [
+     0.0,
+     0.0
+    ],
+    "bursts": 10.0,
+    "burstsHandWritten": 6.031,
+    "shots": 9.828,
+    "passes": 0.438
+   }
+  ]
+ },
+ "exploitability": {
+  "budget": {
+   "games": 4432,
+   "starts": [
+    "hand-written",
+    "seed-shooter",
+    "seed-carrier",
+    "seed-high-line",
+    "seed-low-block"
+   ],
+   "screenOpenings": 8,
+   "generations": 16,
+   "candidates": 17,
+   "openings": 8,
+   "genes": [
+    "range",
+    "depth",
+    "push",
+    "width",
+    "line",
+    "shoot",
+    "pass",
+    "direct",
+    "wait",
+    "space",
+    "press"
+   ]
+  },
+  "scoring": {
+   "split": "final",
+   "offset": 1000,
+   "openings": 64
+  },
+  "targets": [
+   {
+    "target": "final",
+    "gd": {
+     "n": 64,
+     "mean": -0.5156,
+     "se": 0.0695,
+     "ci95": [
+      -0.6519,
+      -0.3794
+     ],
+     "boot95": [
+      -0.6484,
+      -0.375
+     ],
+     "gained": 5,
+     "equal": 16,
+     "lost": 43
+    },
+    "verdict": "loss",
+    "wdl": [
+     18,
+     47,
+     63
+    ],
+    "goals": [
+     0.914,
+     1.43
+    ],
+    "start": "seed-shooter",
+    "dna": {
+     "range": 8.1459,
+     "depth": 0.2886,
+     "push": 1.2058,
+     "width": -0.3929,
+     "line": 2.1508,
+     "shoot": 6.7016,
+     "pass": -0.7524,
+     "direct": 0.2851,
+     "wait": 0.0,
+     "space": 1.7125,
+     "press": 17.1117,
+     "gaze": 0.0
+    }
+   },
+   {
+    "target": "hand-written",
+    "gd": {
+     "n": 64,
+     "mean": 1.4688,
+     "se": 0.0729,
+     "ci95": [
+      1.3258,
+      1.6117
+     ],
+     "boot95": [
+      1.3281,
+      1.6172
+     ],
+     "gained": 64,
+     "equal": 0,
+     "lost": 0
+    },
+    "verdict": "win",
+    "wdl": [
+     109,
+     19,
+     0
+    ],
+    "goals": [
+     1.805,
+     0.336
+    ],
+    "start": "seed-shooter",
+    "dna": {
+     "range": 7.7128,
+     "depth": 0.4262,
+     "push": -0.2251,
+     "width": 0.1853,
+     "line": 0.36,
+     "shoot": 12.5352,
+     "pass": -0.3866,
+     "direct": 0.1059,
+     "wait": 0.0245,
+     "space": 0.9886,
+     "press": 23.8376,
+     "gaze": 0.0
+    }
+   }
+  ]
+ },
+ "adaptation": {
+  "seeds": {
+   "split": "final",
+   "first": 870002000,
+   "count": 32
+  },
+  "pairs": [
+   "compact then stretched",
+   "stretched then held-press-carry",
+   "track-ball then held-deep-shooters",
+   "held-deep-shooters then unfamiliar",
+   "held-press-carry then held-wide-passing",
+   "held-narrow-direct then compact"
+  ],
+  "games": 1536,
+  "styles": [
+   "main-g048",
+   "main-g056",
+   "main-g052"
+  ],
+  "bestFixedOnTraining": "fixed main-g048",
+  "bestFixedInHindsight": "fixed main-g048",
+  "coachMinusBestFixed": {
+   "n": 32,
+   "mean": -0.0391,
+   "se": 0.0805,
+   "ci95": [
+    -0.1969,
+    0.1187
+   ],
+   "boot95": [
+    -0.1927,
+    0.112
+   ],
+   "gained": 14,
+   "equal": 4,
+   "lost": 14
+  },
+  "verdict": "null",
+  "coachMinusHindsight": {
+   "n": 32,
+   "mean": -0.0391,
+   "se": 0.0805,
+   "ci95": [
+    -0.1969,
+    0.1187
+   ],
+   "boot95": [
+    -0.1927,
+    0.112
+   ],
+   "gained": 14,
+   "equal": 4,
+   "lost": 14
+  },
+  "arms": {
+   "coach": {
+    "n": 32,
+    "mean": 2.4323,
+    "se": 0.0625,
+    "ci95": [
+     2.3097,
+     2.5549
+    ],
+    "boot95": [
+     2.3099,
+     2.5495
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "fixed main-g048": {
+    "n": 32,
+    "mean": 2.4714,
+    "se": 0.0552,
+    "ci95": [
+     2.3632,
+     2.5795
+    ],
+    "boot95": [
+     2.3646,
+     2.5703
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "fixed main-g056": {
+    "n": 32,
+    "mean": 2.3828,
+    "se": 0.063,
+    "ci95": [
+     2.2593,
+     2.5064
+    ],
+    "boot95": [
+     2.263,
+     2.5078
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "fixed main-g052": {
+    "n": 32,
+    "mean": 2.4427,
+    "se": 0.0661,
+    "ci95": [
+     2.3131,
+     2.5723
+    ],
+    "boot95": [
+     2.3125,
+     2.5677
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   }
+  },
+  "roomOnLeagueOpponents": 0.0246
+ },
+ "audit": {
+  "rule": "suspect when contact bursts exceed 1.5 times and 3 per game above the hand-written team in the same games and 1.5 times the mirror match, or repeat strikes exceed the hand-written team's by 0.25 per game, or concentrated contacts by 0.5 per game, or a runner goes more than 1.5 m outside, or the shared replay audit reports more than one error per game above the mirror match",
+  "seeds": {
+   "split": "selection",
+   "first": 850000500,
+   "count": 24
+  },
+  "mirror": {
+   "flags": {
+    "contactBursts": 8.479,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.976
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "goals": {
+    "goals": 20,
+    "cleanShot": 17,
+    "afterDeflection": 3,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 0.85,
+    "burstBeforeShare": 0.05,
+    "medianShotDistance": 8.8,
+    "perGame": 0.417,
+    "examples": [
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 10.75,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.5,
+      "shotAt": 10.23
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 27.23,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 4.3,
+      "shotAt": 26.94
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 31.69,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 30.31
+     },
+     {
+      "seed": 850000504,
+      "side": 0,
+      "time": 9.54,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.3,
+      "shotAt": 8.86
+     },
+     {
+      "seed": 850000505,
+      "side": 0,
+      "time": 53.52,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 4.9,
+      "shotAt": 53.14
+     },
+     {
+      "seed": 850000508,
+      "side": 0,
+      "time": 45.04,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.3,
+      "shotAt": 44.51
+     },
+     {
+      "seed": 850000508,
+      "side": 1,
+      "time": 4.83,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 13.4,
+      "shotAt": 3.78
+     },
+     {
+      "seed": 850000508,
+      "side": 1,
+      "time": 26.53,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 11.1,
+      "shotAt": 25.69
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.271,
+    "shotBlocked": 0.25,
+    "onePlayer": 5.5,
+    "teammates": 0.167,
+    "contest": 2.542
+   }
+  },
+  "suspect": [
+   "main-g020"
+  ],
+  "members": 28,
+  "removed": [],
+  "final": {
+   "flags": {
+    "contactBursts": 8.688,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.396,
+    "outside": 0.863
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 7.667,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.042,
+    "outside": 0.966
+   },
+   "auditErrorsPerGame": 0.0,
+   "goals": {
+    "goals": 62,
+    "cleanShot": 58,
+    "afterDeflection": 3,
+    "noShot": 1,
+    "burstBefore": 3,
+    "cleanShotShare": 0.935,
+    "burstBeforeShare": 0.048,
+    "medianShotDistance": 14.8,
+    "perGame": 1.292,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 27.31,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 14.8,
+      "shotAt": 25.98
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 38.29,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 7.6,
+      "shotAt": 37.82
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 33.34,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 5.0,
+      "shotAt": 32.99
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 15.24,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.3,
+      "shotAt": 13.9
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 41.65,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 10.3,
+      "shotAt": 40.94
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.875,
+    "shotBlocked": 0.833,
+    "onePlayer": 5.521,
+    "teammates": 0.083,
+    "contest": 2.208
+   },
+   "burstsHandWritten": {
+    "shot": 0.833,
+    "shotBlocked": 0.833,
+    "onePlayer": 4.562,
+    "teammates": 0.062,
+    "contest": 2.208
+   }
+  }
+ },
+ "nonTransitivity": {
+  "file": "crosstable.json",
+  "gamesPerPair": 64,
+  "cycles": 0,
+  "strongestCycle": null,
+  "upsets": [
+   {
+    "higher": "main-g052",
+    "lower": "exploiter-g048",
+    "eloGap": 37.3,
+    "expectedShare": 0.553,
+    "share": 0.484,
+    "record": [
+     28,
+     6,
+     30
+    ]
+   },
+   {
+    "higher": "main-g044",
+    "lower": "exploiter-g048",
+    "eloGap": 32.5,
+    "expectedShare": 0.547,
+    "share": 0.492,
+    "record": [
+     29,
+     5,
+     30
+    ]
+   },
+   {
+    "higher": "exploiter-g008",
+    "lower": "exploiter-g016",
+    "eloGap": 27.4,
+    "expectedShare": 0.539,
+    "share": 0.492,
+    "record": [
+     15,
+     33,
+     16
+    ]
+   }
+  ]
+ },
+ "iterations": [
+  {
+   "n": 0,
+   "name": "One lever at a time",
+   "expected": "Most genes change play. A few change goals.",
+   "observed": "Eleven of twelve genes are live over 9,200 development games. Goals move most with shoot (+3 m: +0.70, +6 m: +1.09, +10 m: +1.37 goals per game against the hand-written team, still rising), direct (1.0: +0.66), pass (-2: +0.57) and line (+5 m: +0.27). wait costs goals at every setting. press is marginal: one style measure at 3.3 standard errors, never goals. gaze is dead: nothing beyond 1.1 standard errors.",
+   "change": "Dropped gaze from the search. Kept press under the pre-stated three-standard-error rule and say it is marginal."
+  },
+  {
+   "n": 1,
+   "name": "League round 1, generations 1 to 16",
+   "expected": "The main team finds long shots within ten generations and takes most points from the hand-written team.",
+   "observed": "shoot rose from 0 to 10.7 m and pass fell to -2.1 (carry first). The main team took 0.89 of the points from the hand-written team. But generation 16 rated below generation 12 on the ladder (1342 against 1448), and with 12 games per candidate the weak genes moved by noise: wait drifted to 0.33 although every lever setting of it costs goals. Both exploiters lost to the main team (-0.16 and -0.25 goals per game): four generations was too small a budget to be real pressure.",
+   "change": "Round 2: 312 games per generation instead of 108, exploiters with 8 generations and 6 openings, shoot allowed up to 20 m instead of 12 m to learn whether it has an interior optimum. The final team will be the main checkpoint with the highest ladder rating on selection openings, not the last generation."
+  },
+  {
+   "n": 2,
+   "name": "League round 2, generations 17 to 40",
+   "expected": "Larger batches let the late generations beat the recent ones. Exploiters with a real budget beat the main team. shoot shows whether it has an interior optimum.",
+   "observed": "The newest generations top the ladder: generation 40 at 1501 [1460, 1556], against 1397 for round 1's best. The climb is not smooth: generations 16 to 32 rate no better than generation 12 while shoot rose from 8.5 m to 17.3 m. The gain came when the main team began to defend deeper, a change it took from the exploiters, a lineage of their own with a deep cover line and a long passing range. The exploiter of generation 24 beat the main team by +0.44 goals per game, the next two by +0.13 and +0.06. shoot levelled off near 18.5 m inside its 20 m limit. push sat on its -4 m limit. Against the hand-written team the margin has saturated (+1.41 at generation 40, +1.56 at generation 16 on the same validation openings) while the ladder still separates them by 190 points.",
+   "change": "Round 3 at full size: 544 games per generation instead of 312, push allowed down to -8 m instead of -4 m, exploiters with 17 candidates. Ladder on 32 openings over every member; the final team is the main checkpoint with the highest rating on it."
+  },
+  {
+   "n": 3,
+   "name": "League round 3, generations 41 to 64",
+   "expected": "Cleaner batches keep the rating rising through the defensive genes. push shows an interior optimum inside its wider range.",
+   "observed": "The ladder levelled off: generations 44 to 64 rate between 1501 and 1512, inside each other's intervals, and generation 40 sits at 1490. Round 3 added about 20 points, which the ladder cannot tell from none. What it bought is cover against the exploiter budget: the three exploiters scored -0.03, 0.00 and -0.16 goals per game against the main team, where round 2's scored +0.44, +0.13 and +0.06. push settled near -5.5 m inside its limit. shoot ran to its 20 m limit. No three-way cycle at 64 games per pairing.",
+   "change": "No further training. Generation 56, the highest-rated main checkpoint on the 32-opening ladder, is frozen by the registered rule and scored once. It is one of a plateau, not a single best."
+  }
+ ]
+}

@@ -1,0 +1,91 @@
+{
+ "env": "3v3",
+ "seconds": 60,
+ "candidate": "Generation 40",
+ "baseline": "baseline",
+ "seeds": {
+  "first": 860000000,
+  "last": 860000015,
+  "count": 16
+ },
+ "games": 32,
+ "simulatedMinutes": 32,
+ "cpuSeconds": 867.4244469989997,
+ "measures": [
+  "gd",
+  "points",
+  "goals",
+  "conceded",
+  "shots",
+  "shotsAgainst",
+  "passes",
+  "direct",
+  "completed",
+  "turnovers",
+  "recoveries",
+  "possession",
+  "territory",
+  "finalThird"
+ ],
+ "flagKeys": [
+  "contactBursts",
+  "repeatStrikes",
+  "concentrated",
+  "outside"
+ ],
+ "panels": [],
+ "headToHead": {
+  "games": 32,
+  "wins": 29,
+  "draws": 3,
+  "losses": 0,
+  "candidate": {
+   "gd": 45,
+   "points": 90,
+   "goals": 48,
+   "conceded": 3,
+   "shots": 307,
+   "shotsAgainst": 20,
+   "passes": 21,
+   "direct": 10,
+   "completed": 10,
+   "turnovers": 78,
+   "recoveries": 102,
+   "possession": 0.4200582493037727,
+   "territory": 0.2689093130210925,
+   "finalThird": 0.45634613943374286
+  },
+  "gd": {
+   "n": 16,
+   "mean": 1.40625,
+   "se": 0.10427078130201832,
+   "ci95": [
+    1.2018792686480442,
+    1.6106207313519558
+   ],
+   "boot95": [
+    1.1875,
+    1.59375
+   ],
+   "gained": 16,
+   "equal": 0,
+   "lost": 0,
+   "signP": 0.000030517578125000014
+  },
+  "flags": {
+   "candidate": {
+    "contactBursts": 321,
+    "repeatStrikes": 0,
+    "concentrated": 7,
+    "outside": 0.8718855803734336
+   },
+   "baseline": {
+    "contactBursts": 206,
+    "repeatStrikes": 0,
+    "concentrated": 0,
+    "outside": 0.8922713781178011
+   }
+  }
+ },
+ "verdict": "win"
+}

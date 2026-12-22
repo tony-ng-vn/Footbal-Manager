@@ -1,0 +1,15 @@
+{
+ "note": "Hand-made styles. `league` seeds the league and may be trained against. `heldOut` never enters the league or any training run: it is used once, at the final, with the default held-out support profiles.",
+ "league": [
+  { "id": "seed-shooter", "label": "Seed: long shots", "genes": { "shoot": 5 } },
+  { "id": "seed-carrier", "label": "Seed: carry first", "genes": { "pass": -1.5 } },
+  { "id": "seed-high-line", "label": "Seed: high line", "genes": { "line": 4, "depth": 0.25 } },
+  { "id": "seed-low-block", "label": "Seed: low block", "genes": { "press": 6, "line": -3, "depth": 0.65 } }
+ ],
+ "heldOut": [
+  { "id": "held-deep-shooters", "label": "Held out: deep, long shots", "genes": { "shoot": 4, "line": -2.5, "depth": 0.6 } },
+  { "id": "held-press-carry", "label": "Held out: press and carry", "genes": { "line": 3, "pass": -1, "push": 2 } },
+  { "id": "held-wide-passing", "label": "Held out: wide passing", "genes": { "pass": 1, "width": 0.4, "range": 9 } },
+  { "id": "held-narrow-direct", "label": "Held out: narrow and direct", "genes": { "width": -0.3, "direct": 0.4, "depth": 0.3 } }
+ ]
+}
