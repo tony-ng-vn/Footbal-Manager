@@ -22,6 +22,7 @@ const { values: v } = parseArgs({ args: rest, allowPositionals: false, options: 
   seconds: { type: 'string' }, half: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
   out: { type: 'string' }, config: { type: 'string' }, media: { type: 'string' }, workers: { type: 'string' },
   'head-to-head': { type: 'boolean' }, 'no-cache': { type: 'boolean' }, sample: { type: 'boolean' }, audit: { type: 'boolean' },
+  gaze: { type: 'boolean' },
 } })
 
 const env = v.env as Env
@@ -105,7 +106,7 @@ if (command === 'play') {
         if (!part) continue
         const replay = await record({ env: clip.env, home: readSpec(part.home, dir), away: readSpec(part.away, dir),
           seed: clip.seed, from: clip.from, to: clip.to, experiment: manifest.experiment, sample: manifest.sample,
-          halfSeconds: clip.halfSeconds, label: part.label, caption: clip.caption, focus: clip.focus })
+          halfSeconds: clip.halfSeconds, label: part.label, caption: clip.caption, focus: clip.focus, gaze: clip.gaze })
         const file = join(out, `${clip.id}.${half}.json.gz`)
         save(file, replay)
         console.error(`wrote ${file} (${replay.frames.length} frames, ${part.label})`)
@@ -114,7 +115,8 @@ if (command === 'play') {
   } else {
     const replay = await record({ env, home: v.home ? specArg(v.home) : defaultSpec,
       away: v.away ? specArg(v.away) : (env === '3v3' ? defaultSpec : panel11.intensity), seed: number(need(v.seed, 'seed'), 'seed')!,
-      from: number(v.from, 'from') ?? 0, to: number(need(v.to, 'to'), 'to')!, experiment: v.experiment, sample: v.sample, halfSeconds })
+      from: number(v.from, 'from') ?? 0, to: number(need(v.to, 'to'), 'to')!, experiment: v.experiment, sample: v.sample, halfSeconds,
+      gaze: v.gaze })
     save(need(v.out, 'out'), replay)
     console.error(`wrote ${v.out} (${replay.frames.length} frames)`)
   }

@@ -1,0 +1,1033 @@
+{
+ "experiment": "08-selfplay-league",
+ "ladder": "ladder.json",
+ "clips": [
+  {
+   "id": "climb-ends",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 880000023,
+   "from": 0,
+   "to": 14,
+   "left": {
+    "label": "Generation 0",
+    "home": "specs/media/hand-written.json",
+    "away": "specs/media/hand-written.json",
+    "role": "reference"
+   },
+   "right": {
+    "label": "League champion",
+    "home": "specs/media/champion.json",
+    "away": "specs/media/hand-written.json",
+    "role": "learned"
+   },
+   "caption": "Same opening, same opponent. Generation 0 looks for a pass. The league champion shoots on sight.",
+   "focus": [
+    "home-7"
+   ]
+  },
+  {
+   "id": "climb-early",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 880000023,
+   "from": 0,
+   "to": 14,
+   "left": {
+    "label": "Generation 0",
+    "home": "specs/media/hand-written.json",
+    "away": "specs/media/hand-written.json",
+    "role": "reference"
+   },
+   "right": {
+    "label": "Generation 28",
+    "home": "specs/media/middle.json",
+    "away": "specs/media/hand-written.json",
+    "role": "learned"
+   },
+   "caption": "Same opening. Generation 0 against a middle generation of the league.",
+   "focus": [
+    "home-7"
+   ]
+  },
+  {
+   "id": "climb-late",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 880000023,
+   "from": 0,
+   "to": 14,
+   "left": {
+    "label": "Generation 28",
+    "home": "specs/media/middle.json",
+    "away": "specs/media/hand-written.json",
+    "role": "reference"
+   },
+   "right": {
+    "label": "League champion",
+    "home": "specs/media/champion.json",
+    "away": "specs/media/hand-written.json",
+    "role": "learned"
+   },
+   "caption": "Same opening. A middle generation against the league champion.",
+   "focus": [
+    "home-7"
+   ]
+  },
+  {
+   "id": "adaptive-switch",
+   "kind": "single",
+   "env": "3v3",
+   "seed": 880000000,
+   "from": 54,
+   "to": 72,
+   "left": {
+    "label": "Adaptive coach",
+    "home": "specs/adaptive.json",
+    "away": "specs/switch-held-press-carry-held-wide-passing.json",
+    "role": "learned"
+   },
+   "caption": "The opponent changes from press and carry to wide passing at 60 s. The coach, reading possession, territory and pressure counts, settled on one style in the first second and keeps it: this league holds no style worth changing to."
+  },
+  {
+   "id": "final-loses",
+   "kind": "single",
+   "env": "3v3",
+   "seed": 880000003,
+   "from": 40,
+   "to": 55,
+   "left": {
+    "label": "League champion, beaten",
+    "home": "specs/media/champion.json",
+    "away": "specs/media/rival.json",
+    "role": "learned"
+   },
+   "caption": "The league champion is not unbeatable. Generation 48 wins this opening 2-0."
+  }
+ ],
+ "notes": {
+  "climb": {
+   "seed": 880000023,
+   "finalGoalAt": 10.24,
+   "scores": {
+    "generation0": [
+     0,
+     1
+    ],
+    "middle": [
+     1,
+     0
+    ],
+    "final": [
+     2,
+     0
+    ]
+   },
+   "shotsBy": {
+    "generation0": 0,
+    "middle": 2,
+    "final": 2
+   }
+  },
+  "coach": {
+   "scanned": 48,
+   "changedStyleAtAll": 48,
+   "changedAfterTheSwitch": 0,
+   "lastChangeAt": 5.0,
+   "timelines": [
+    {
+     "pair": "compact then stretched",
+     "seed": 880000000,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      2,
+      0
+     ]
+    },
+    {
+     "pair": "compact then stretched",
+     "seed": 880000001,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       2.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      2,
+      0
+     ]
+    },
+    {
+     "pair": "compact then stretched",
+     "seed": 880000002,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      2,
+      0
+     ]
+    },
+    {
+     "pair": "compact then stretched",
+     "seed": 880000003,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       2.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      4,
+      1
+     ]
+    },
+    {
+     "pair": "compact then stretched",
+     "seed": 880000004,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      0
+     ]
+    },
+    {
+     "pair": "compact then stretched",
+     "seed": 880000005,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       5.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      0,
+      0
+     ]
+    },
+    {
+     "pair": "compact then stretched",
+     "seed": 880000006,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      2,
+      1
+     ]
+    },
+    {
+     "pair": "compact then stretched",
+     "seed": 880000007,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       2.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      2,
+      0
+     ]
+    },
+    {
+     "pair": "stretched then held-press-carry",
+     "seed": 880000000,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      1,
+      0
+     ]
+    },
+    {
+     "pair": "stretched then held-press-carry",
+     "seed": 880000001,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       2.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      2,
+      0
+     ]
+    },
+    {
+     "pair": "stretched then held-press-carry",
+     "seed": 880000002,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      4,
+      0
+     ]
+    },
+    {
+     "pair": "stretched then held-press-carry",
+     "seed": 880000003,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       3.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      2,
+      0
+     ]
+    },
+    {
+     "pair": "stretched then held-press-carry",
+     "seed": 880000004,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      0
+     ]
+    },
+    {
+     "pair": "stretched then held-press-carry",
+     "seed": 880000005,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       3.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      2,
+      1
+     ]
+    },
+    {
+     "pair": "stretched then held-press-carry",
+     "seed": 880000006,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      2,
+      1
+     ]
+    },
+    {
+     "pair": "stretched then held-press-carry",
+     "seed": 880000007,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       2.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      5,
+      0
+     ]
+    },
+    {
+     "pair": "track-ball then held-deep-shooters",
+     "seed": 880000000,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      0
+     ]
+    },
+    {
+     "pair": "track-ball then held-deep-shooters",
+     "seed": 880000001,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       3.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      1,
+      0
+     ]
+    },
+    {
+     "pair": "track-ball then held-deep-shooters",
+     "seed": 880000002,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      5,
+      1
+     ]
+    },
+    {
+     "pair": "track-ball then held-deep-shooters",
+     "seed": 880000003,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       3.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      2,
+      0
+     ]
+    },
+    {
+     "pair": "track-ball then held-deep-shooters",
+     "seed": 880000004,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      4,
+      0
+     ]
+    },
+    {
+     "pair": "track-ball then held-deep-shooters",
+     "seed": 880000005,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       2.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      1,
+      0
+     ]
+    },
+    {
+     "pair": "track-ball then held-deep-shooters",
+     "seed": 880000006,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      4,
+      0
+     ]
+    },
+    {
+     "pair": "track-ball then held-deep-shooters",
+     "seed": 880000007,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       2.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      0
+     ]
+    },
+    {
+     "pair": "held-deep-shooters then unfamiliar",
+     "seed": 880000000,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      2,
+      0
+     ]
+    },
+    {
+     "pair": "held-deep-shooters then unfamiliar",
+     "seed": 880000001,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       2.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      0,
+      0
+     ]
+    },
+    {
+     "pair": "held-deep-shooters then unfamiliar",
+     "seed": 880000002,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      2,
+      0
+     ]
+    },
+    {
+     "pair": "held-deep-shooters then unfamiliar",
+     "seed": 880000003,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      1
+     ]
+    },
+    {
+     "pair": "held-deep-shooters then unfamiliar",
+     "seed": 880000004,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      0
+     ]
+    },
+    {
+     "pair": "held-deep-shooters then unfamiliar",
+     "seed": 880000005,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       2.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      1,
+      0
+     ]
+    },
+    {
+     "pair": "held-deep-shooters then unfamiliar",
+     "seed": 880000006,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      2,
+      0
+     ]
+    },
+    {
+     "pair": "held-deep-shooters then unfamiliar",
+     "seed": 880000007,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      1
+     ]
+    },
+    {
+     "pair": "held-press-carry then held-wide-passing",
+     "seed": 880000000,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      0
+     ]
+    },
+    {
+     "pair": "held-press-carry then held-wide-passing",
+     "seed": 880000001,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       2.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      0
+     ]
+    },
+    {
+     "pair": "held-press-carry then held-wide-passing",
+     "seed": 880000002,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      4,
+      0
+     ]
+    },
+    {
+     "pair": "held-press-carry then held-wide-passing",
+     "seed": 880000003,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       2.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      0
+     ]
+    },
+    {
+     "pair": "held-press-carry then held-wide-passing",
+     "seed": 880000004,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      0
+     ]
+    },
+    {
+     "pair": "held-press-carry then held-wide-passing",
+     "seed": 880000005,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       2.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      1,
+      0
+     ]
+    },
+    {
+     "pair": "held-press-carry then held-wide-passing",
+     "seed": 880000006,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      5,
+      0
+     ]
+    },
+    {
+     "pair": "held-press-carry then held-wide-passing",
+     "seed": 880000007,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       3.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      4,
+      0
+     ]
+    },
+    {
+     "pair": "held-narrow-direct then compact",
+     "seed": 880000000,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      0
+     ]
+    },
+    {
+     "pair": "held-narrow-direct then compact",
+     "seed": 880000001,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      0,
+      1
+     ]
+    },
+    {
+     "pair": "held-narrow-direct then compact",
+     "seed": 880000002,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      0
+     ]
+    },
+    {
+     "pair": "held-narrow-direct then compact",
+     "seed": 880000003,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      2,
+      1
+     ]
+    },
+    {
+     "pair": "held-narrow-direct then compact",
+     "seed": 880000004,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      0
+     ]
+    },
+    {
+     "pair": "held-narrow-direct then compact",
+     "seed": 880000005,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      4,
+      2
+     ]
+    },
+    {
+     "pair": "held-narrow-direct then compact",
+     "seed": 880000006,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      3,
+      0
+     ]
+    },
+    {
+     "pair": "held-narrow-direct then compact",
+     "seed": 880000007,
+     "styles": [
+      [
+       0.0,
+       "main-g048"
+      ],
+      [
+       1.0,
+       "main-g056"
+      ]
+     ],
+     "score": [
+      1,
+      1
+     ]
+    }
+   ],
+   "clip": {
+    "seed": 880000000,
+    "pair": [
+     "held-press-carry",
+     "held-wide-passing"
+    ],
+    "changeAt": null,
+    "settledAt": [
+     1.0,
+     "main-g056"
+    ],
+    "score": [
+     3,
+     0
+    ]
+   }
+  },
+  "loss": {
+   "seed": 880000003,
+   "against": "main-g048",
+   "score": [
+    0,
+    2
+   ],
+   "goalsAgainstAt": [
+    2.15,
+    51.54
+   ]
+  }
+ }
+}

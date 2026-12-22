@@ -1,0 +1,126 @@
+{
+ "headline": {
+  "metric": "gd",
+  "unit": "goals per game",
+  "baseline": 0.0,
+  "learned": 1.4727,
+  "delta": 1.4727,
+  "ci95": [
+   1.3822,
+   1.5632
+  ],
+  "boot95": [
+   1.3828,
+   1.5586
+  ],
+  "n": 128,
+  "verdict": "win",
+  "sign": {
+   "gained": 128,
+   "equal": 0,
+   "lost": 0,
+   "p": 5.877471754111455e-39
+  },
+  "note": "Final main team against the hand-written team head to head on final openings, sides swapped. The hand-written team against itself is zero by symmetry."
+ },
+ "final": {
+  "id": "main-g056",
+  "spec": "specs/final.json",
+  "dna": {
+   "range": 4.0,
+   "depth": 0.677,
+   "push": -5.8773,
+   "width": -0.0554,
+   "line": -2.8242,
+   "shoot": 20.0,
+   "pass": -2.786,
+   "direct": -0.2824,
+   "wait": 0.082,
+   "space": 1.0612,
+   "press": 24.0,
+   "gaze": 0.0
+  },
+  "elo": 1511.9,
+  "eloInterval": [
+   1489.7,
+   1534.2
+  ]
+ },
+ "headToHead": {
+  "games": 256,
+  "wins": 223,
+  "draws": 32,
+  "losses": 1,
+  "goalsFor": 1.512,
+  "goalsAgainst": 0.039,
+  "flags": {
+   "candidate": {
+    "contactBursts": 2666,
+    "repeatStrikes": 0,
+    "concentrated": 126,
+    "outside": 1.0639487318992842
+   },
+   "baseline": {
+    "contactBursts": 2075,
+    "repeatStrikes": 2,
+    "concentrated": 18,
+    "outside": 1.0090226468269776
+   }
+  }
+ },
+ "simulations": {
+  "games": 93068,
+  "simulatedMinutes": 100980.0,
+  "decisions": 740880000,
+  "cpuHours": 4.25,
+  "cpuNote": "Estimated as simulated 3v3 minutes times 0.133 s, the lower-quartile cost of a one-minute game over the league generations, plus 2.7 s per simulated 11v11 minute. The per-game timer also counted time the laptop was asleep, so its raw sum is not CPU time and the median generation is not undisturbed.",
+  "timerHoursIncludingSuspend": 22.49,
+  "byPhase": {
+   "adapt": {
+    "games": 7264,
+    "simulatedMinutes": 14528.0
+   },
+   "audit": {
+    "games": 1632,
+    "simulatedMinutes": 1632.0
+   },
+   "exploitability": {
+    "games": 9120,
+    "simulatedMinutes": 9120.0
+   },
+   "knockout": {
+    "games": 2816,
+    "simulatedMinutes": 2816.0
+   },
+   "ladder": {
+    "games": 25984,
+    "simulatedMinutes": 25984.0
+   },
+   "league": {
+    "games": 22272,
+    "simulatedMinutes": 22272.0
+   },
+   "league-exploiter": {
+    "games": 10516,
+    "simulatedMinutes": 10516.0
+   },
+   "levers": {
+    "games": 9200,
+    "simulatedMinutes": 9200.0
+   },
+   "media-scan": {
+    "games": 576,
+    "simulatedMinutes": 576.0
+   },
+   "paired": {
+    "games": 3616,
+    "simulatedMinutes": 3616.0
+   },
+   "transfer-11v11": {
+    "games": 72,
+    "simulatedMinutes": 720.0
+   }
+  },
+  "note": "adapt and exploitability include their scoring games. Minutes spent searching (levers, league, exploiters, coach): 65636."
+ }
+}

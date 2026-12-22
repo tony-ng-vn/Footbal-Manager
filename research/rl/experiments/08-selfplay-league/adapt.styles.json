@@ -1,0 +1,593 @@
+{
+ "experiment": "08-selfplay-league",
+ "from": "crosstable.json (selection openings)",
+ "gamesPerPair": 64,
+ "styles": [
+  {
+   "id": "main-g056",
+   "dna": {
+    "range": 4.0,
+    "depth": 0.677,
+    "push": -5.8773,
+    "width": -0.0554,
+    "line": -2.8242,
+    "shoot": 20.0,
+    "pass": -2.786,
+    "direct": -0.2824,
+    "wait": 0.082,
+    "space": 1.0612,
+    "press": 24.0,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g052",
+   "dna": {
+    "range": 4.0906,
+    "depth": 0.6662,
+    "push": -5.5169,
+    "width": 0.0602,
+    "line": -3.1569,
+    "shoot": 20.0,
+    "pass": -2.9143,
+    "direct": -0.2595,
+    "wait": 0.1724,
+    "space": 1.1639,
+    "press": 24.0,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g048",
+   "dna": {
+    "range": 4.019,
+    "depth": 0.642,
+    "push": -5.1895,
+    "width": 0.071,
+    "line": -3.1973,
+    "shoot": 19.9543,
+    "pass": -2.7543,
+    "direct": -0.2072,
+    "wait": 0.2523,
+    "space": 1.3108,
+    "press": 23.1667,
+    "gaze": 0.0
+   }
+  }
+ ],
+ "opponents": [
+  {
+   "id": "main-g044",
+   "dna": {
+    "range": 4.087,
+    "depth": 0.6432,
+    "push": -4.6896,
+    "width": 0.0558,
+    "line": -2.5737,
+    "shoot": 20.0,
+    "pass": -2.5488,
+    "direct": -0.1693,
+    "wait": 0.2485,
+    "space": 1.5876,
+    "press": 22.1417,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g060",
+   "dna": {
+    "range": 4.2437,
+    "depth": 0.6809,
+    "push": -5.8103,
+    "width": -0.2603,
+    "line": -3.4699,
+    "shoot": 20.0,
+    "pass": -2.9016,
+    "direct": -0.3116,
+    "wait": 0.2605,
+    "space": 0.9259,
+    "press": 21.6405,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "exploiter-g056",
+   "dna": {
+    "range": 12.0,
+    "depth": 0.6156,
+    "push": -2.0201,
+    "width": 0.1223,
+    "line": -4.1296,
+    "shoot": 20.0,
+    "pass": -1.8271,
+    "direct": -0.6,
+    "wait": 0.7658,
+    "space": 2.5726,
+    "press": 18.7714,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g064",
+   "dna": {
+    "range": 4.8779,
+    "depth": 0.6876,
+    "push": -5.1617,
+    "width": -0.2551,
+    "line": -3.3306,
+    "shoot": 19.5518,
+    "pass": -3.0,
+    "direct": -0.3734,
+    "wait": 0.2105,
+    "space": 1.1465,
+    "press": 21.1359,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "exploiter-g064",
+   "dna": {
+    "range": 11.5511,
+    "depth": 0.6293,
+    "push": -2.1506,
+    "width": 0.1373,
+    "line": -4.4391,
+    "shoot": 19.6143,
+    "pass": -2.0092,
+    "direct": -0.6,
+    "wait": 0.9581,
+    "space": 2.7851,
+    "press": 20.4707,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g040",
+   "dna": {
+    "range": 4.1919,
+    "depth": 0.6321,
+    "push": -4.0,
+    "width": 0.1374,
+    "line": -1.9014,
+    "shoot": 18.2216,
+    "pass": -2.3789,
+    "direct": -0.04,
+    "wait": 0.184,
+    "space": 1.2394,
+    "press": 22.553,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g036",
+   "dna": {
+    "range": 4.6,
+    "depth": 0.5657,
+    "push": -4.0,
+    "width": 0.1022,
+    "line": -1.5001,
+    "shoot": 18.6715,
+    "pass": -2.2957,
+    "direct": -0.0587,
+    "wait": 0.0429,
+    "space": 1.2626,
+    "press": 23.5364,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "exploiter-g040",
+   "dna": {
+    "range": 10.5617,
+    "depth": 0.5639,
+    "push": -0.2435,
+    "width": 0.5059,
+    "line": -4.5979,
+    "shoot": 18.8137,
+    "pass": -1.1807,
+    "direct": -0.3268,
+    "wait": 0.7619,
+    "space": 2.3426,
+    "press": 18.6787,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "exploiter-g048",
+   "dna": {
+    "range": 11.0233,
+    "depth": 0.541,
+    "push": -0.6555,
+    "width": 0.1775,
+    "line": -4.9715,
+    "shoot": 20.0,
+    "pass": -1.3948,
+    "direct": -0.5868,
+    "wait": 0.7375,
+    "space": 2.53,
+    "press": 17.0072,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "exploiter-g032",
+   "dna": {
+    "range": 9.7753,
+    "depth": 0.4683,
+    "push": 0.8286,
+    "width": 0.3003,
+    "line": -5.8874,
+    "shoot": 16.4614,
+    "pass": -0.9359,
+    "direct": -0.3296,
+    "wait": 0.5359,
+    "space": 2.1099,
+    "press": 18.7689,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "exploiter-g024",
+   "dna": {
+    "range": 8.8172,
+    "depth": 0.4416,
+    "push": 0.72,
+    "width": 0.1867,
+    "line": -3.9479,
+    "shoot": 13.3298,
+    "pass": -0.8352,
+    "direct": -0.0443,
+    "wait": 0.3755,
+    "space": 2.4547,
+    "press": 18.9804,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g028",
+   "dna": {
+    "range": 5.4479,
+    "depth": 0.3684,
+    "push": -4.0,
+    "width": 0.1987,
+    "line": 0.4095,
+    "shoot": 16.0334,
+    "pass": -2.8236,
+    "direct": 0.0827,
+    "wait": 0.0797,
+    "space": 1.1461,
+    "press": 21.8133,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g012",
+   "dna": {
+    "range": 7.4387,
+    "depth": 0.2798,
+    "push": -2.1046,
+    "width": 0.3455,
+    "line": 1.4839,
+    "shoot": 8.5018,
+    "pass": -1.9632,
+    "direct": 0.2111,
+    "wait": 0.0476,
+    "space": 0.9982,
+    "press": 24.0,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g032",
+   "dna": {
+    "range": 4.1438,
+    "depth": 0.4208,
+    "push": -3.8632,
+    "width": 0.1481,
+    "line": -0.7548,
+    "shoot": 17.259,
+    "pass": -2.9783,
+    "direct": 0.0162,
+    "wait": 0.063,
+    "space": 1.4012,
+    "press": 22.3403,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g024",
+   "dna": {
+    "range": 5.3703,
+    "depth": 0.3473,
+    "push": -3.2195,
+    "width": 0.1072,
+    "line": 0.3224,
+    "shoot": 13.733,
+    "pass": -2.5433,
+    "direct": 0.2103,
+    "wait": 0.105,
+    "space": 0.9201,
+    "press": 21.7719,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g020",
+   "dna": {
+    "range": 5.991,
+    "depth": 0.3136,
+    "push": -3.3341,
+    "width": 0.1226,
+    "line": 0.5988,
+    "shoot": 12.5935,
+    "pass": -2.2007,
+    "direct": 0.0569,
+    "wait": 0.026,
+    "space": 0.6823,
+    "press": 22.3722,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g008",
+   "dna": {
+    "range": 7.8618,
+    "depth": 0.3042,
+    "push": -1.6974,
+    "width": 0.2073,
+    "line": 1.3345,
+    "shoot": 6.3171,
+    "pass": -1.1778,
+    "direct": 0.2717,
+    "wait": 0.0,
+    "space": 0.9014,
+    "press": 23.6026,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "exploiter-g008",
+   "dna": {
+    "range": 8.8785,
+    "depth": 0.3767,
+    "push": -0.011,
+    "width": -0.0622,
+    "line": -1.4704,
+    "shoot": 7.4653,
+    "pass": -0.6885,
+    "direct": 0.1126,
+    "wait": 0.0,
+    "space": 1.3209,
+    "press": 23.4387,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g016",
+   "dna": {
+    "range": 6.6554,
+    "depth": 0.3321,
+    "push": -2.6798,
+    "width": 0.104,
+    "line": 1.0237,
+    "shoot": 10.6993,
+    "pass": -2.0807,
+    "direct": 0.0807,
+    "wait": 0.3305,
+    "space": 0.8101,
+    "press": 24.0,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "exploiter-g016",
+   "dna": {
+    "range": 8.2907,
+    "depth": 0.3776,
+    "push": 0.8776,
+    "width": 0.1638,
+    "line": -2.3548,
+    "shoot": 7.8703,
+    "pass": -0.9821,
+    "direct": 0.1457,
+    "wait": 0.0917,
+    "space": 2.1565,
+    "press": 22.4767,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "main-g004",
+   "dna": {
+    "range": 8.0603,
+    "depth": 0.4028,
+    "push": -0.7415,
+    "width": 0.1449,
+    "line": 2.6222,
+    "shoot": 3.0397,
+    "pass": -0.6022,
+    "direct": 0.1934,
+    "wait": 0.0,
+    "space": 1.0435,
+    "press": 22.8705,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "seed-shooter",
+   "dna": {
+    "range": 7.0,
+    "depth": 0.42,
+    "push": 0.0,
+    "width": 0.0,
+    "line": 0.0,
+    "shoot": 5.0,
+    "pass": 0.0,
+    "direct": 0.0,
+    "wait": 0.0,
+    "space": 1.2,
+    "press": 24.0,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "seed-carrier",
+   "dna": {
+    "range": 7.0,
+    "depth": 0.42,
+    "push": 0.0,
+    "width": 0.0,
+    "line": 0.0,
+    "shoot": 0.0,
+    "pass": -1.5,
+    "direct": 0.0,
+    "wait": 0.0,
+    "space": 1.2,
+    "press": 24.0,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "seed-high-line",
+   "dna": {
+    "range": 7.0,
+    "depth": 0.25,
+    "push": 0.0,
+    "width": 0.0,
+    "line": 4.0,
+    "shoot": 0.0,
+    "pass": 0.0,
+    "direct": 0.0,
+    "wait": 0.0,
+    "space": 1.2,
+    "press": 24.0,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "baseline",
+   "dna": {
+    "range": 7.0,
+    "depth": 0.42,
+    "push": 0.0,
+    "width": 0.0,
+    "line": 0.0,
+    "shoot": 0.0,
+    "pass": 0.0,
+    "direct": 0.0,
+    "wait": 0.0,
+    "space": 1.2,
+    "press": 24.0,
+    "gaze": 0.0
+   }
+  },
+  {
+   "id": "seed-low-block",
+   "dna": {
+    "range": 7.0,
+    "depth": 0.65,
+    "push": 0.0,
+    "width": 0.0,
+    "line": -3.0,
+    "shoot": 0.0,
+    "pass": 0.0,
+    "direct": 0.0,
+    "wait": 0.0,
+    "space": 1.2,
+    "press": 6.0,
+    "gaze": 0.0
+   }
+  }
+ ],
+ "share": {
+  "main-g056": {
+   "main-g044": 0.516,
+   "main-g060": 0.523,
+   "exploiter-g056": 0.508,
+   "main-g064": 0.516,
+   "exploiter-g064": 0.484,
+   "main-g040": 0.5,
+   "main-g036": 0.562,
+   "exploiter-g040": 0.586,
+   "exploiter-g048": 0.555,
+   "exploiter-g032": 0.586,
+   "exploiter-g024": 0.664,
+   "main-g028": 0.695,
+   "main-g012": 0.656,
+   "main-g032": 0.727,
+   "main-g024": 0.727,
+   "main-g020": 0.766,
+   "main-g008": 0.781,
+   "exploiter-g008": 0.812,
+   "main-g016": 0.727,
+   "exploiter-g016": 0.836,
+   "main-g004": 0.789,
+   "seed-shooter": 0.828,
+   "seed-carrier": 0.875,
+   "seed-high-line": 0.922,
+   "baseline": 0.93,
+   "seed-low-block": 0.977
+  },
+  "main-g052": {
+   "main-g044": 0.523,
+   "main-g060": 0.531,
+   "exploiter-g056": 0.461,
+   "main-g064": 0.508,
+   "exploiter-g064": 0.539,
+   "main-g040": 0.57,
+   "main-g036": 0.594,
+   "exploiter-g040": 0.555,
+   "exploiter-g048": 0.484,
+   "exploiter-g032": 0.562,
+   "exploiter-g024": 0.609,
+   "main-g028": 0.57,
+   "main-g012": 0.742,
+   "main-g032": 0.695,
+   "main-g024": 0.773,
+   "main-g020": 0.758,
+   "main-g008": 0.758,
+   "exploiter-g008": 0.797,
+   "main-g016": 0.742,
+   "exploiter-g016": 0.836,
+   "main-g004": 0.836,
+   "seed-shooter": 0.875,
+   "seed-carrier": 0.93,
+   "seed-high-line": 0.898,
+   "baseline": 0.945,
+   "seed-low-block": 0.938
+  },
+  "main-g048": {
+   "main-g044": 0.508,
+   "main-g060": 0.5,
+   "exploiter-g056": 0.523,
+   "main-g064": 0.477,
+   "exploiter-g064": 0.484,
+   "main-g040": 0.555,
+   "main-g036": 0.562,
+   "exploiter-g040": 0.531,
+   "exploiter-g048": 0.555,
+   "exploiter-g032": 0.602,
+   "exploiter-g024": 0.625,
+   "main-g028": 0.648,
+   "main-g012": 0.664,
+   "main-g032": 0.719,
+   "main-g024": 0.758,
+   "main-g020": 0.711,
+   "main-g008": 0.805,
+   "exploiter-g008": 0.789,
+   "main-g016": 0.805,
+   "exploiter-g016": 0.82,
+   "main-g004": 0.867,
+   "seed-shooter": 0.812,
+   "seed-carrier": 0.914,
+   "seed-high-line": 0.93,
+   "baseline": 0.945,
+   "seed-low-block": 0.93
+  }
+ },
+ "bestSingle": "main-g056",
+ "bestSingleShare": 0.6942,
+ "oracleShare": 0.7188,
+ "room": 0.0246,
+ "note": "room is the share of points a perfect picker would add over the best single style against league opponents. Near zero means one style dominates and a coach has nothing to gain."
+}

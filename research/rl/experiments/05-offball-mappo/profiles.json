@@ -1,0 +1,1334 @@
+{
+ "experiment": "05-offball-mappo",
+ "opponent": "baseline",
+ "seconds": 60,
+ "grid": {
+  "seeds": [
+   540000000,
+   540000031
+  ],
+  "ranges": [
+   5.0,
+   6.0,
+   7.0,
+   8.0,
+   9.0,
+   10.5
+  ],
+  "depths": [
+   0.25,
+   0.42,
+   0.55,
+   0.65,
+   0.75,
+   0.85
+  ],
+  "rows": [
+   {
+    "label": "profile-5-0.25",
+    "profile": {
+     "range": 5.0,
+     "depth": 0.25
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0156,
+    "se": 0.1177,
+    "goals": 0.531,
+    "shots": 2.828,
+    "passes": 8.031,
+    "direct": 2.516,
+    "turnovers": 3.812,
+    "conceded": 0.547,
+    "bursts": 9.625
+   },
+   {
+    "label": "profile-5-0.42",
+    "profile": {
+     "range": 5.0,
+     "depth": 0.42
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0156,
+    "se": 0.1177,
+    "goals": 0.531,
+    "shots": 2.469,
+    "passes": 7.984,
+    "direct": 2.422,
+    "turnovers": 3.781,
+    "conceded": 0.547,
+    "bursts": 10.141
+   },
+   {
+    "label": "profile-5-0.55",
+    "profile": {
+     "range": 5.0,
+     "depth": 0.55
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.1094,
+    "se": 0.0918,
+    "goals": 0.453,
+    "shots": 2.031,
+    "passes": 7.547,
+    "direct": 2.172,
+    "turnovers": 3.453,
+    "conceded": 0.562,
+    "bursts": 8.062
+   },
+   {
+    "label": "profile-5-0.65",
+    "profile": {
+     "range": 5.0,
+     "depth": 0.65
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.2188,
+    "se": 0.1052,
+    "goals": 0.453,
+    "shots": 2.391,
+    "passes": 7.047,
+    "direct": 2.375,
+    "turnovers": 3.547,
+    "conceded": 0.672,
+    "bursts": 8.266
+   },
+   {
+    "label": "profile-5-0.75",
+    "profile": {
+     "range": 5.0,
+     "depth": 0.75
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.1094,
+    "se": 0.0997,
+    "goals": 0.484,
+    "shots": 2.141,
+    "passes": 7.219,
+    "direct": 2.125,
+    "turnovers": 3.781,
+    "conceded": 0.594,
+    "bursts": 7.406
+   },
+   {
+    "label": "profile-5-0.85",
+    "profile": {
+     "range": 5.0,
+     "depth": 0.85
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.2656,
+    "se": 0.1076,
+    "goals": 0.344,
+    "shots": 1.891,
+    "passes": 7.609,
+    "direct": 2.344,
+    "turnovers": 3.531,
+    "conceded": 0.609,
+    "bursts": 8.703
+   },
+   {
+    "label": "profile-6-0.25",
+    "profile": {
+     "range": 6.0,
+     "depth": 0.25
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": 0.125,
+    "se": 0.11,
+    "goals": 0.562,
+    "shots": 2.516,
+    "passes": 7.953,
+    "direct": 2.078,
+    "turnovers": 3.859,
+    "conceded": 0.438,
+    "bursts": 8.25
+   },
+   {
+    "label": "profile-6-0.42",
+    "profile": {
+     "range": 6.0,
+     "depth": 0.42
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": 0.1875,
+    "se": 0.1047,
+    "goals": 0.531,
+    "shots": 2.516,
+    "passes": 8.156,
+    "direct": 2.266,
+    "turnovers": 3.984,
+    "conceded": 0.344,
+    "bursts": 7.125
+   },
+   {
+    "label": "profile-6-0.55",
+    "profile": {
+     "range": 6.0,
+     "depth": 0.55
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0781,
+    "se": 0.0873,
+    "goals": 0.484,
+    "shots": 2.5,
+    "passes": 7.812,
+    "direct": 2.031,
+    "turnovers": 3.781,
+    "conceded": 0.562,
+    "bursts": 7.281
+   },
+   {
+    "label": "profile-6-0.65",
+    "profile": {
+     "range": 6.0,
+     "depth": 0.65
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0469,
+    "se": 0.0935,
+    "goals": 0.5,
+    "shots": 2.516,
+    "passes": 7.844,
+    "direct": 2.266,
+    "turnovers": 3.5,
+    "conceded": 0.547,
+    "bursts": 7.578
+   },
+   {
+    "label": "profile-6-0.75",
+    "profile": {
+     "range": 6.0,
+     "depth": 0.75
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.1719,
+    "se": 0.1019,
+    "goals": 0.406,
+    "shots": 1.953,
+    "passes": 7.438,
+    "direct": 2.109,
+    "turnovers": 4.016,
+    "conceded": 0.578,
+    "bursts": 7.484
+   },
+   {
+    "label": "profile-6-0.85",
+    "profile": {
+     "range": 6.0,
+     "depth": 0.85
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0625,
+    "se": 0.1265,
+    "goals": 0.531,
+    "shots": 1.953,
+    "passes": 7.688,
+    "direct": 2.312,
+    "turnovers": 3.766,
+    "conceded": 0.594,
+    "bursts": 6.859
+   },
+   {
+    "label": "profile-7-0.25",
+    "profile": {
+     "range": 7.0,
+     "depth": 0.25
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": 0.125,
+    "se": 0.1123,
+    "goals": 0.516,
+    "shots": 2.891,
+    "passes": 8.609,
+    "direct": 2.25,
+    "turnovers": 3.766,
+    "conceded": 0.391,
+    "bursts": 6.203
+   },
+   {
+    "label": "profile-7-0.42",
+    "profile": {
+     "range": 7.0,
+     "depth": 0.42
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": 0.0,
+    "se": 0.0,
+    "goals": 0.422,
+    "shots": 2.234,
+    "passes": 7.672,
+    "direct": 1.953,
+    "turnovers": 3.688,
+    "conceded": 0.422,
+    "bursts": 4.984
+   },
+   {
+    "label": "profile-7-0.55",
+    "profile": {
+     "range": 7.0,
+     "depth": 0.55
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": 0.0469,
+    "se": 0.1216,
+    "goals": 0.469,
+    "shots": 2.844,
+    "passes": 6.969,
+    "direct": 1.984,
+    "turnovers": 3.75,
+    "conceded": 0.422,
+    "bursts": 6.906
+   },
+   {
+    "label": "profile-7-0.65",
+    "profile": {
+     "range": 7.0,
+     "depth": 0.65
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0312,
+    "se": 0.1098,
+    "goals": 0.5,
+    "shots": 2.297,
+    "passes": 7.359,
+    "direct": 2.172,
+    "turnovers": 3.859,
+    "conceded": 0.531,
+    "bursts": 6.812
+   },
+   {
+    "label": "profile-7-0.75",
+    "profile": {
+     "range": 7.0,
+     "depth": 0.75
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0469,
+    "se": 0.0935,
+    "goals": 0.469,
+    "shots": 2.234,
+    "passes": 6.906,
+    "direct": 1.781,
+    "turnovers": 3.703,
+    "conceded": 0.516,
+    "bursts": 6.219
+   },
+   {
+    "label": "profile-7-0.85",
+    "profile": {
+     "range": 7.0,
+     "depth": 0.85
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.4062,
+    "se": 0.0964,
+    "goals": 0.297,
+    "shots": 1.766,
+    "passes": 7.344,
+    "direct": 2.156,
+    "turnovers": 3.531,
+    "conceded": 0.703,
+    "bursts": 6.141
+   },
+   {
+    "label": "profile-8-0.25",
+    "profile": {
+     "range": 8.0,
+     "depth": 0.25
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0938,
+    "se": 0.099,
+    "goals": 0.469,
+    "shots": 2.5,
+    "passes": 8.219,
+    "direct": 2.469,
+    "turnovers": 4.344,
+    "conceded": 0.562,
+    "bursts": 7.375
+   },
+   {
+    "label": "profile-8-0.42",
+    "profile": {
+     "range": 8.0,
+     "depth": 0.42
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.1562,
+    "se": 0.1015,
+    "goals": 0.375,
+    "shots": 2.219,
+    "passes": 7.547,
+    "direct": 2.188,
+    "turnovers": 3.953,
+    "conceded": 0.531,
+    "bursts": 6.25
+   },
+   {
+    "label": "profile-8-0.55",
+    "profile": {
+     "range": 8.0,
+     "depth": 0.55
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": 0.0625,
+    "se": 0.1225,
+    "goals": 0.516,
+    "shots": 2.531,
+    "passes": 7.141,
+    "direct": 2.016,
+    "turnovers": 3.906,
+    "conceded": 0.453,
+    "bursts": 6.297
+   },
+   {
+    "label": "profile-8-0.65",
+    "profile": {
+     "range": 8.0,
+     "depth": 0.65
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.2031,
+    "se": 0.1247,
+    "goals": 0.484,
+    "shots": 2.266,
+    "passes": 7.594,
+    "direct": 2.875,
+    "turnovers": 3.906,
+    "conceded": 0.688,
+    "bursts": 7.0
+   },
+   {
+    "label": "profile-8-0.75",
+    "profile": {
+     "range": 8.0,
+     "depth": 0.75
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0625,
+    "se": 0.1139,
+    "goals": 0.406,
+    "shots": 2.422,
+    "passes": 7.344,
+    "direct": 2.484,
+    "turnovers": 3.734,
+    "conceded": 0.469,
+    "bursts": 5.844
+   },
+   {
+    "label": "profile-8-0.85",
+    "profile": {
+     "range": 8.0,
+     "depth": 0.85
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.4844,
+    "se": 0.1088,
+    "goals": 0.25,
+    "shots": 1.719,
+    "passes": 7.203,
+    "direct": 2.375,
+    "turnovers": 3.719,
+    "conceded": 0.734,
+    "bursts": 6.906
+   },
+   {
+    "label": "profile-9-0.25",
+    "profile": {
+     "range": 9.0,
+     "depth": 0.25
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": 0.125,
+    "se": 0.142,
+    "goals": 0.609,
+    "shots": 3.312,
+    "passes": 7.453,
+    "direct": 2.172,
+    "turnovers": 3.906,
+    "conceded": 0.484,
+    "bursts": 6.141
+   },
+   {
+    "label": "profile-9-0.42",
+    "profile": {
+     "range": 9.0,
+     "depth": 0.42
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0469,
+    "se": 0.0908,
+    "goals": 0.281,
+    "shots": 1.906,
+    "passes": 7.938,
+    "direct": 2.125,
+    "turnovers": 3.688,
+    "conceded": 0.328,
+    "bursts": 6.859
+   },
+   {
+    "label": "profile-9-0.55",
+    "profile": {
+     "range": 9.0,
+     "depth": 0.55
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.1094,
+    "se": 0.1265,
+    "goals": 0.375,
+    "shots": 2.141,
+    "passes": 7.781,
+    "direct": 2.25,
+    "turnovers": 3.828,
+    "conceded": 0.484,
+    "bursts": 5.672
+   },
+   {
+    "label": "profile-9-0.65",
+    "profile": {
+     "range": 9.0,
+     "depth": 0.65
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0156,
+    "se": 0.1111,
+    "goals": 0.422,
+    "shots": 1.875,
+    "passes": 7.719,
+    "direct": 2.406,
+    "turnovers": 4.172,
+    "conceded": 0.438,
+    "bursts": 7.203
+   },
+   {
+    "label": "profile-9-0.75",
+    "profile": {
+     "range": 9.0,
+     "depth": 0.75
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.1719,
+    "se": 0.1114,
+    "goals": 0.438,
+    "shots": 1.875,
+    "passes": 6.828,
+    "direct": 2.109,
+    "turnovers": 3.766,
+    "conceded": 0.609,
+    "bursts": 6.141
+   },
+   {
+    "label": "profile-9-0.85",
+    "profile": {
+     "range": 9.0,
+     "depth": 0.85
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.1562,
+    "se": 0.1176,
+    "goals": 0.391,
+    "shots": 1.812,
+    "passes": 7.281,
+    "direct": 2.344,
+    "turnovers": 3.969,
+    "conceded": 0.547,
+    "bursts": 5.703
+   },
+   {
+    "label": "profile-10.5-0.25",
+    "profile": {
+     "range": 10.5,
+     "depth": 0.25
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": 0.2188,
+    "se": 0.0951,
+    "goals": 0.5,
+    "shots": 2.828,
+    "passes": 7.344,
+    "direct": 1.859,
+    "turnovers": 4.0,
+    "conceded": 0.281,
+    "bursts": 6.266
+   },
+   {
+    "label": "profile-10.5-0.42",
+    "profile": {
+     "range": 10.5,
+     "depth": 0.42
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0312,
+    "se": 0.1027,
+    "goals": 0.438,
+    "shots": 2.594,
+    "passes": 7.141,
+    "direct": 1.828,
+    "turnovers": 3.656,
+    "conceded": 0.469,
+    "bursts": 6.406
+   },
+   {
+    "label": "profile-10.5-0.55",
+    "profile": {
+     "range": 10.5,
+     "depth": 0.55
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": 0.1719,
+    "se": 0.0915,
+    "goals": 0.547,
+    "shots": 2.688,
+    "passes": 7.172,
+    "direct": 1.734,
+    "turnovers": 3.641,
+    "conceded": 0.375,
+    "bursts": 5.891
+   },
+   {
+    "label": "profile-10.5-0.65",
+    "profile": {
+     "range": 10.5,
+     "depth": 0.65
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0469,
+    "se": 0.1174,
+    "goals": 0.391,
+    "shots": 2.578,
+    "passes": 6.641,
+    "direct": 1.625,
+    "turnovers": 4.031,
+    "conceded": 0.438,
+    "bursts": 7.297
+   },
+   {
+    "label": "profile-10.5-0.75",
+    "profile": {
+     "range": 10.5,
+     "depth": 0.75
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0781,
+    "se": 0.1272,
+    "goals": 0.359,
+    "shots": 2.547,
+    "passes": 6.906,
+    "direct": 1.812,
+    "turnovers": 3.672,
+    "conceded": 0.438,
+    "bursts": 6.312
+   },
+   {
+    "label": "profile-10.5-0.85",
+    "profile": {
+     "range": 10.5,
+     "depth": 0.85
+    },
+    "openings": 32,
+    "games": 64,
+    "gd": -0.0938,
+    "se": 0.1154,
+    "goals": 0.391,
+    "shots": 2.5,
+    "passes": 6.641,
+    "direct": 1.906,
+    "turnovers": 3.609,
+    "conceded": 0.484,
+    "bursts": 5.953
+   }
+  ]
+ },
+ "pick": {
+  "seeds": [
+   550000000,
+   550000159
+  ],
+  "rows": [
+   {
+    "label": "baseline",
+    "profile": {
+     "range": 7,
+     "depth": 0.42
+    },
+    "openings": 160,
+    "games": 320,
+    "gd": 0.0,
+    "se": 0.0,
+    "goals": 0.45,
+    "shots": 2.378,
+    "passes": 7.366,
+    "direct": 2.031,
+    "turnovers": 3.919,
+    "conceded": 0.45,
+    "bursts": 6.9
+   },
+   {
+    "label": "profile-10.5-0.25",
+    "profile": {
+     "range": 10.5,
+     "depth": 0.25
+    },
+    "openings": 160,
+    "games": 320,
+    "gd": 0.1594,
+    "se": 0.0521,
+    "goals": 0.559,
+    "shots": 2.656,
+    "passes": 7.366,
+    "direct": 1.906,
+    "turnovers": 3.894,
+    "conceded": 0.4,
+    "bursts": 6.744
+   },
+   {
+    "label": "profile-6-0.42",
+    "profile": {
+     "range": 6.0,
+     "depth": 0.42
+    },
+    "openings": 160,
+    "games": 320,
+    "gd": 0.0031,
+    "se": 0.0431,
+    "goals": 0.472,
+    "shots": 2.375,
+    "passes": 7.825,
+    "direct": 2.066,
+    "turnovers": 3.934,
+    "conceded": 0.469,
+    "bursts": 7.522
+   },
+   {
+    "label": "profile-10.5-0.55",
+    "profile": {
+     "range": 10.5,
+     "depth": 0.55
+    },
+    "openings": 160,
+    "games": 320,
+    "gd": -0.0625,
+    "se": 0.0511,
+    "goals": 0.403,
+    "shots": 2.288,
+    "passes": 6.734,
+    "direct": 1.8,
+    "turnovers": 3.828,
+    "conceded": 0.466,
+    "bursts": 6.153
+   },
+   {
+    "label": "profile-6-0.25",
+    "profile": {
+     "range": 6.0,
+     "depth": 0.25
+    },
+    "openings": 160,
+    "games": 320,
+    "gd": 0.1062,
+    "se": 0.0464,
+    "goals": 0.556,
+    "shots": 2.678,
+    "passes": 8.206,
+    "direct": 2.228,
+    "turnovers": 3.891,
+    "conceded": 0.45,
+    "bursts": 7.162
+   },
+   {
+    "label": "profile-7-0.25",
+    "profile": {
+     "range": 7.0,
+     "depth": 0.25
+    },
+    "openings": 160,
+    "games": 320,
+    "gd": 0.2281,
+    "se": 0.0469,
+    "goals": 0.556,
+    "shots": 2.962,
+    "passes": 7.525,
+    "direct": 2.05,
+    "turnovers": 4.0,
+    "conceded": 0.328,
+    "bursts": 6.938
+   },
+   {
+    "label": "profile-9-0.25",
+    "profile": {
+     "range": 9.0,
+     "depth": 0.25
+    },
+    "openings": 160,
+    "games": 320,
+    "gd": 0.0813,
+    "se": 0.0532,
+    "goals": 0.534,
+    "shots": 2.584,
+    "passes": 7.838,
+    "direct": 2.375,
+    "turnovers": 4.034,
+    "conceded": 0.453,
+    "bursts": 6.434
+   }
+  ]
+ },
+ "best": {
+  "label": "profile-6.5-0.18",
+  "profile": {
+   "range": 6.5,
+   "depth": 0.18
+  },
+  "openings": 160,
+  "games": 320,
+  "gd": 0.1781,
+  "se": 0.0502,
+  "goals": 0.644,
+  "shots": 3.044,
+  "passes": 7.994,
+  "direct": 2.25,
+  "turnovers": 3.916,
+  "conceded": 0.466,
+  "bursts": 6.844
+ },
+ "games": 4544,
+ "cpuSeconds": 464.1,
+ "wallSeconds": 234.5,
+ "refine": {
+  "grid": {
+   "seeds": [
+    541000000,
+    541000063
+   ],
+   "ranges": [
+    6.5,
+    7.0,
+    7.5,
+    8.5
+   ],
+   "depths": [
+    0.05,
+    0.12,
+    0.18,
+    0.25,
+    0.32
+   ],
+   "rows": [
+    {
+     "label": "profile-6.5-0.05",
+     "profile": {
+      "range": 6.5,
+      "depth": 0.05
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.2109,
+     "se": 0.0555,
+     "goals": 0.656,
+     "shots": 2.727,
+     "passes": 8.914,
+     "direct": 2.555,
+     "turnovers": 3.781,
+     "conceded": 0.445,
+     "bursts": 7.141
+    },
+    {
+     "label": "profile-6.5-0.12",
+     "profile": {
+      "range": 6.5,
+      "depth": 0.12
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.0078,
+     "se": 0.0901,
+     "goals": 0.602,
+     "shots": 2.836,
+     "passes": 8.367,
+     "direct": 2.453,
+     "turnovers": 4.07,
+     "conceded": 0.594,
+     "bursts": 6.805
+    },
+    {
+     "label": "profile-6.5-0.18",
+     "profile": {
+      "range": 6.5,
+      "depth": 0.18
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.1953,
+     "se": 0.083,
+     "goals": 0.586,
+     "shots": 3.219,
+     "passes": 8.164,
+     "direct": 2.281,
+     "turnovers": 4.047,
+     "conceded": 0.391,
+     "bursts": 7.508
+    },
+    {
+     "label": "profile-6.5-0.25",
+     "profile": {
+      "range": 6.5,
+      "depth": 0.25
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.0469,
+     "se": 0.0793,
+     "goals": 0.477,
+     "shots": 2.836,
+     "passes": 7.539,
+     "direct": 2.219,
+     "turnovers": 3.859,
+     "conceded": 0.43,
+     "bursts": 7.508
+    },
+    {
+     "label": "profile-6.5-0.32",
+     "profile": {
+      "range": 6.5,
+      "depth": 0.32
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.0781,
+     "se": 0.0805,
+     "goals": 0.547,
+     "shots": 2.43,
+     "passes": 7.727,
+     "direct": 2.047,
+     "turnovers": 3.906,
+     "conceded": 0.469,
+     "bursts": 6.008
+    },
+    {
+     "label": "profile-7-0.05",
+     "profile": {
+      "range": 7.0,
+      "depth": 0.05
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": -0.0078,
+     "se": 0.0887,
+     "goals": 0.562,
+     "shots": 2.195,
+     "passes": 9.547,
+     "direct": 2.484,
+     "turnovers": 3.844,
+     "conceded": 0.57,
+     "bursts": 7.523
+    },
+    {
+     "label": "profile-7-0.12",
+     "profile": {
+      "range": 7.0,
+      "depth": 0.12
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.2266,
+     "se": 0.0977,
+     "goals": 0.711,
+     "shots": 3.242,
+     "passes": 7.82,
+     "direct": 2.203,
+     "turnovers": 3.633,
+     "conceded": 0.484,
+     "bursts": 6.781
+    },
+    {
+     "label": "profile-7-0.18",
+     "profile": {
+      "range": 7.0,
+      "depth": 0.18
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.1719,
+     "se": 0.0906,
+     "goals": 0.648,
+     "shots": 2.734,
+     "passes": 7.758,
+     "direct": 2.148,
+     "turnovers": 3.773,
+     "conceded": 0.477,
+     "bursts": 7.289
+    },
+    {
+     "label": "profile-7-0.25",
+     "profile": {
+      "range": 7.0,
+      "depth": 0.25
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.0234,
+     "se": 0.069,
+     "goals": 0.453,
+     "shots": 2.57,
+     "passes": 8.039,
+     "direct": 2.039,
+     "turnovers": 3.953,
+     "conceded": 0.43,
+     "bursts": 7.344
+    },
+    {
+     "label": "profile-7-0.32",
+     "profile": {
+      "range": 7.0,
+      "depth": 0.32
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.2344,
+     "se": 0.0818,
+     "goals": 0.625,
+     "shots": 2.781,
+     "passes": 7.625,
+     "direct": 2.078,
+     "turnovers": 3.859,
+     "conceded": 0.391,
+     "bursts": 6.812
+    },
+    {
+     "label": "profile-7.5-0.05",
+     "profile": {
+      "range": 7.5,
+      "depth": 0.05
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.0312,
+     "se": 0.0762,
+     "goals": 0.609,
+     "shots": 2.375,
+     "passes": 8.766,
+     "direct": 2.672,
+     "turnovers": 4.203,
+     "conceded": 0.578,
+     "bursts": 7.016
+    },
+    {
+     "label": "profile-7.5-0.12",
+     "profile": {
+      "range": 7.5,
+      "depth": 0.12
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.1562,
+     "se": 0.0779,
+     "goals": 0.594,
+     "shots": 2.992,
+     "passes": 7.93,
+     "direct": 2.164,
+     "turnovers": 3.93,
+     "conceded": 0.438,
+     "bursts": 7.336
+    },
+    {
+     "label": "profile-7.5-0.18",
+     "profile": {
+      "range": 7.5,
+      "depth": 0.18
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": -0.0234,
+     "se": 0.0928,
+     "goals": 0.555,
+     "shots": 2.688,
+     "passes": 7.781,
+     "direct": 2.312,
+     "turnovers": 4.094,
+     "conceded": 0.578,
+     "bursts": 7.25
+    },
+    {
+     "label": "profile-7.5-0.25",
+     "profile": {
+      "range": 7.5,
+      "depth": 0.25
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.0469,
+     "se": 0.0793,
+     "goals": 0.453,
+     "shots": 2.516,
+     "passes": 7.656,
+     "direct": 2.297,
+     "turnovers": 4.219,
+     "conceded": 0.406,
+     "bursts": 7.289
+    },
+    {
+     "label": "profile-7.5-0.32",
+     "profile": {
+      "range": 7.5,
+      "depth": 0.32
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.0156,
+     "se": 0.0795,
+     "goals": 0.516,
+     "shots": 2.492,
+     "passes": 7.43,
+     "direct": 2.336,
+     "turnovers": 3.938,
+     "conceded": 0.5,
+     "bursts": 6.383
+    },
+    {
+     "label": "profile-8.5-0.05",
+     "profile": {
+      "range": 8.5,
+      "depth": 0.05
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.0547,
+     "se": 0.0899,
+     "goals": 0.547,
+     "shots": 2.328,
+     "passes": 9.375,
+     "direct": 2.562,
+     "turnovers": 4.195,
+     "conceded": 0.492,
+     "bursts": 7.227
+    },
+    {
+     "label": "profile-8.5-0.12",
+     "profile": {
+      "range": 8.5,
+      "depth": 0.12
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.0625,
+     "se": 0.0717,
+     "goals": 0.547,
+     "shots": 2.711,
+     "passes": 8.203,
+     "direct": 2.227,
+     "turnovers": 4.07,
+     "conceded": 0.484,
+     "bursts": 7.461
+    },
+    {
+     "label": "profile-8.5-0.18",
+     "profile": {
+      "range": 8.5,
+      "depth": 0.18
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.0,
+     "se": 0.0686,
+     "goals": 0.453,
+     "shots": 2.688,
+     "passes": 7.742,
+     "direct": 2.219,
+     "turnovers": 4.047,
+     "conceded": 0.453,
+     "bursts": 7.445
+    },
+    {
+     "label": "profile-8.5-0.25",
+     "profile": {
+      "range": 8.5,
+      "depth": 0.25
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.0859,
+     "se": 0.0752,
+     "goals": 0.547,
+     "shots": 2.516,
+     "passes": 7.812,
+     "direct": 2.375,
+     "turnovers": 4.039,
+     "conceded": 0.461,
+     "bursts": 6.344
+    },
+    {
+     "label": "profile-8.5-0.32",
+     "profile": {
+      "range": 8.5,
+      "depth": 0.32
+     },
+     "openings": 64,
+     "games": 128,
+     "gd": 0.1016,
+     "se": 0.074,
+     "goals": 0.5,
+     "shots": 2.68,
+     "passes": 7.164,
+     "direct": 2.305,
+     "turnovers": 3.984,
+     "conceded": 0.398,
+     "bursts": 6.328
+    }
+   ]
+  },
+  "pick": {
+   "seeds": [
+    550000160,
+    550000319
+   ],
+   "rows": [
+    {
+     "label": "profile-7-0.25",
+     "profile": {
+      "range": 7.0,
+      "depth": 0.25
+     },
+     "openings": 160,
+     "games": 320,
+     "gd": 0.0781,
+     "se": 0.047,
+     "goals": 0.541,
+     "shots": 2.741,
+     "passes": 7.616,
+     "direct": 2.153,
+     "turnovers": 3.85,
+     "conceded": 0.463,
+     "bursts": 6.756
+    },
+    {
+     "label": "profile-7-0.32",
+     "profile": {
+      "range": 7.0,
+      "depth": 0.32
+     },
+     "openings": 160,
+     "games": 320,
+     "gd": 0.0344,
+     "se": 0.0478,
+     "goals": 0.459,
+     "shots": 2.547,
+     "passes": 7.575,
+     "direct": 2.103,
+     "turnovers": 4.044,
+     "conceded": 0.425,
+     "bursts": 6.406
+    },
+    {
+     "label": "profile-7-0.12",
+     "profile": {
+      "range": 7.0,
+      "depth": 0.12
+     },
+     "openings": 160,
+     "games": 320,
+     "gd": 0.0875,
+     "se": 0.0514,
+     "goals": 0.609,
+     "shots": 2.844,
+     "passes": 8.319,
+     "direct": 2.312,
+     "turnovers": 3.872,
+     "conceded": 0.522,
+     "bursts": 6.963
+    },
+    {
+     "label": "profile-6.5-0.05",
+     "profile": {
+      "range": 6.5,
+      "depth": 0.05
+     },
+     "openings": 160,
+     "games": 320,
+     "gd": 0.0469,
+     "se": 0.0489,
+     "goals": 0.537,
+     "shots": 2.487,
+     "passes": 9.269,
+     "direct": 2.459,
+     "turnovers": 4.034,
+     "conceded": 0.491,
+     "bursts": 7.466
+    },
+    {
+     "label": "profile-6.5-0.18",
+     "profile": {
+      "range": 6.5,
+      "depth": 0.18
+     },
+     "openings": 160,
+     "games": 320,
+     "gd": 0.1781,
+     "se": 0.0502,
+     "goals": 0.644,
+     "shots": 3.044,
+     "passes": 7.994,
+     "direct": 2.25,
+     "turnovers": 3.916,
+     "conceded": 0.466,
+     "bursts": 6.844
+    }
+   ]
+  },
+  "games": 4160,
+  "cpuSeconds": 11673.4,
+  "wallSeconds": 528.4
+ },
+ "firstBest": {
+  "label": "profile-7-0.25",
+  "profile": {
+   "range": 7.0,
+   "depth": 0.25
+  },
+  "openings": 160,
+  "games": 320,
+  "gd": 0.2281,
+  "se": 0.0469,
+  "goals": 0.556,
+  "shots": 2.962,
+  "passes": 7.525,
+  "direct": 2.05,
+  "turnovers": 4.0,
+  "conceded": 0.328,
+  "bursts": 6.938
+ }
+}

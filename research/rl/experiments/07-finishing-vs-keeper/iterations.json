@@ -1,0 +1,20 @@
+[
+ {
+  "n": 1,
+  "expected": "At least +3 points of direct goals under the leg limit, mostly from arriving at the ball still running.",
+  "observed": "Selection 30 to 62 direct goals of 500. Validation, familiar: 78 against the ordinary player's 45 of 600 (+5.5 points, 2.5 to 8.5). Pooled held-out: 178 against 92 of 1,800 (+4.8 points, 3.1 to 6.4). Null with the defender starting close. Run at the shot 1.18 to 1.91 m/s, ball 11.7 to 12.3 m/s, shots wide 24 to 55.",
+  "change": "PPO from a zero correction: 120 updates of 256 chances, 40 with no defender then 80 familiar. For round 2: continue, double the batch, 1.5 times the noise on the step towards goal."
+ },
+ {
+  "n": 2,
+  "expected": "No number was written down before the run. The intent of the settings was more run-up, a faster shot and more goals than round 1.",
+  "observed": "Selection 62 to 66 of 500 after a dip to 47 at the restart. Validation, familiar: 98 against round 1's 78 of 600 (+3.3 points, 0.1 to 6.5). Pooled held-out: 182 against 178 of 1,800, a null. Run at the shot 1.91 to 2.23 m/s. Contact bursts 161 to 355.",
+  "change": "100 more updates of 512 on new chances. A probe then showed no constant lean helps and that arriving faster does not make the boot faster, so round 3 gives the forward its own boot and stride as inputs."
+ },
+ {
+  "n": 3,
+  "expected": "With its own boot and stride as inputs, boot speed at the shot above 9.6 m/s (from 9.3) and selection past 72 of 500 (from 66). If the boot speed does not rise, the idea is wrong.",
+  "observed": "Selection 66 to 85 of 500 with no dip at the restart. Validation, familiar: 106 against round 2's 98 of 600, a null. Pooled held-out: 216 against 182 of 1,800 (+1.9 points, 0.4 to 3.4). The boot was no faster: 9.27 m/s in both rounds. The keeper touched fewer chances and fewer shots went wide. The registered mechanism did not hold, and the cause of the gain is not isolated: inputs, restart and practice changed together. Contact bursts 355 to 856.",
+  "change": "Three own-body inputs added with zero weights, 10 value-only updates at the restart, noise continued from round 2's end, 110 updates of 512. Last round: freeze by the selection rule."
+ }
+]

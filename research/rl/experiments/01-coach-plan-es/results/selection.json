@@ -1,0 +1,211 @@
+{
+ "seeds": {
+  "first": 150000000,
+  "last": 150000007,
+  "count": 8
+ },
+ "seconds": 900,
+ "opponent": "pressing",
+ "measure": "shotDiff + 2 x goalDiff per fifteen-minute opening, both ends",
+ "selected": "r2-gen-03",
+ "table": [
+  {
+   "id": "reference",
+   "step": 0,
+   "spec": "specs/baseline.json",
+   "games": 16,
+   "fitness": -1,
+   "shots": 0,
+   "shotsAgainst": 1,
+   "goals": 0,
+   "conceded": 0,
+   "territory": -0.18218541275123037,
+   "versusReference": {
+    "mean": 0,
+    "ci95": [
+     0,
+     0
+    ],
+    "gained": 0,
+    "equal": 8,
+    "lost": 0
+   }
+  },
+  {
+   "id": "r1-gen-02",
+   "step": 2,
+   "spec": "specs/r1-gen-02.json",
+   "games": 16,
+   "fitness": -1.6875,
+   "shots": 0.125,
+   "shotsAgainst": 1.4375,
+   "goals": 0,
+   "conceded": 3,
+   "territory": -0.1714812803926803,
+   "versusReference": {
+    "mean": -0.6875,
+    "ci95": [
+     -1.4934505257768618,
+     0.11845052577686177
+    ],
+    "gained": 2,
+    "equal": 1,
+    "lost": 5
+   }
+  },
+  {
+   "id": "r1-gen-04",
+   "step": 4,
+   "spec": "specs/r1-gen-04.json",
+   "games": 16,
+   "fitness": -1.875,
+   "shots": 0.25,
+   "shotsAgainst": 1.875,
+   "goals": 1,
+   "conceded": 3,
+   "territory": -0.1661769410154106,
+   "versusReference": {
+    "mean": -0.875,
+    "ci95": [
+     -2.6586269228737267,
+     0.9086269228737269
+    ],
+    "gained": 3,
+    "equal": 1,
+    "lost": 4
+   }
+  },
+  {
+   "id": "r1-gen-06",
+   "step": 6,
+   "spec": "specs/r1-gen-06.json",
+   "games": 16,
+   "fitness": -1.3125,
+   "shots": 0.1875,
+   "shotsAgainst": 1.25,
+   "goals": 1,
+   "conceded": 3,
+   "territory": -0.15743513580550667,
+   "versusReference": {
+    "mean": -0.3125,
+    "ci95": [
+     -1.2186215426199731,
+     0.5936215426199731
+    ],
+    "gained": 3,
+    "equal": 2,
+    "lost": 3
+   }
+  },
+  {
+   "id": "r2-gen-00",
+   "step": 6,
+   "spec": "specs/r2-gen-00.json",
+   "games": 16,
+   "fitness": 0.125,
+   "shots": 0.375,
+   "shotsAgainst": 0.375,
+   "goals": 1,
+   "conceded": 0,
+   "territory": -0.00250699992184723,
+   "versusReference": {
+    "mean": 1.125,
+    "ci95": [
+     0.2612726124522855,
+     1.9887273875477145
+    ],
+    "gained": 5,
+    "equal": 3,
+    "lost": 0
+   }
+  },
+  {
+   "id": "r2-gen-01",
+   "step": 7,
+   "spec": "specs/r2-gen-01.json",
+   "games": 16,
+   "fitness": 0,
+   "shots": 0.625,
+   "shotsAgainst": 0.625,
+   "goals": 1,
+   "conceded": 1,
+   "territory": -0.006503349424652839,
+   "versusReference": {
+    "mean": 1,
+    "ci95": [
+     -0.3734991809244008,
+     2.3734991809244006
+    ],
+    "gained": 5,
+    "equal": 1,
+    "lost": 2
+   }
+  },
+  {
+   "id": "r2-gen-02",
+   "step": 8,
+   "spec": "specs/r2-gen-02.json",
+   "games": 16,
+   "fitness": 0.875,
+   "shots": 0.9375,
+   "shotsAgainst": 0.1875,
+   "goals": 1,
+   "conceded": 0,
+   "territory": 0.052070482470930456,
+   "versusReference": {
+    "mean": 1.875,
+    "ci95": [
+     1.3594178048070318,
+     2.390582195192968
+    ],
+    "gained": 8,
+    "equal": 0,
+    "lost": 0
+   }
+  },
+  {
+   "id": "r2-gen-03",
+   "step": 9,
+   "spec": "specs/r2-gen-03.json",
+   "games": 16,
+   "fitness": 1.5,
+   "shots": 1.4375,
+   "shotsAgainst": 0.0625,
+   "goals": 1,
+   "conceded": 0,
+   "territory": 0.06139979659781629,
+   "versusReference": {
+    "mean": 2.5,
+    "ci95": [
+     0.8854412367460887,
+     4.114558763253911
+    ],
+    "gained": 7,
+    "equal": 0,
+    "lost": 1
+   }
+  },
+  {
+   "id": "r2-gen-04",
+   "step": 10,
+   "spec": "specs/r2-gen-04.json",
+   "games": 16,
+   "fitness": 0.1875,
+   "shots": 0.4375,
+   "shotsAgainst": 0.25,
+   "goals": 0,
+   "conceded": 0,
+   "territory": 0.07793646090996088,
+   "versusReference": {
+    "mean": 1.1875,
+    "ci95": [
+     0.6036710438835703,
+     1.7713289561164296
+    ],
+    "gained": 6,
+    "equal": 2,
+    "lost": 0
+   }
+  }
+ ]
+}

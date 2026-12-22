@@ -1,0 +1,28 @@
+{
+ "rule": "Most direct goals on the selection chances, then most goals, then the latest checkpoint.",
+ "selection": {
+  "seeds": [
+   750000000,
+   750000999
+  ],
+  "count": 1000
+ },
+ "legal": {
+  "frozenAs": "weights/final-legal.json",
+  "from": "weights/legal-r3/u0110.json",
+  "runs": "legal-r1,legal-r2,legal-r3",
+  "step": 330,
+  "directGoals": 167,
+  "goals": 190,
+  "chances": 1000
+ },
+ "unlimited": {
+  "frozenAs": "weights/final-unlimited.json",
+  "from": "weights/unlimited-r3/u0110.json",
+  "runs": "unlimited,unlimited-r2,unlimited-r3",
+  "step": 330,
+  "directGoals": 260,
+  "goals": 274,
+  "chances": 1000
+ }
+}

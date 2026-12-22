@@ -1,0 +1,5301 @@
+{
+ "caveat": "A meaningless 50 ms change of mind flips as many outcomes as the choice does.",
+ "experiment": "04-press-or-cover",
+ "branch": "utkarsh/press-or-cover",
+ "title": "Press or cover after losing the ball?",
+ "question": "Can a choice learned from the pursuer's private belief win the ball back more often without conceding more danger?",
+ "headline": {
+  "metric": "recovery",
+  "unit": "points of turnovers won back",
+  "note": "Usual opponent (the hand-written team). Baseline and learned are the percentage of turnover windows with a settled recovery within five seconds, with the policy on for those five seconds. Delta is in percentage points.",
+  "higherIsBetter": true,
+  "baseline": 54.451,
+  "learned": 54.468,
+  "delta": 0.017,
+  "ci95": [
+   -0.248,
+   0.282
+  ],
+  "boot95": [
+   -0.241,
+   0.298
+  ],
+  "n": 800,
+  "windows": 5785,
+  "gained": 34,
+  "lost": 33,
+  "verdict": "null"
+ },
+ "simulations": {
+  "games": 6060,
+  "simulatedMinutes": 10401.8,
+  "decisions": 76429200,
+  "cpuHours": 0.704,
+  "sourceMinutes": 4764,
+  "fiveSecondBranches": 51334,
+  "demoMinutes": 114,
+  "detail": {
+   "oracle-usual.jsonl": {
+    "sourceMinutes": 1500,
+    "branches": 9651
+   },
+   "selection.jsonl": {
+    "sourceMinutes": 400,
+    "branches": 4469
+   },
+   "validation-usual.jsonl": {
+    "sourceMinutes": 300,
+    "branches": 3547
+   },
+   "validation-heldout.jsonl": {
+    "sourceMinutes": 300,
+    "branches": 1786
+   },
+   "final-usual.jsonl": {
+    "sourceMinutes": 800,
+    "branches": 9113
+   },
+   "final-heldout.jsonl": {
+    "sourceMinutes": 800,
+    "branches": 4504
+   },
+   "states-r0.jsonl": {
+    "sourceMinutes": 300,
+    "branches": 15224
+   },
+   "states-r1.jsonl": {
+    "sourceMinutes": 250,
+    "branches": 3040
+   }
+  },
+  "cpuNote": "Collectors report their own CPU seconds. The first oracle run is charged at its elapsed 640 s. Pool runs are charged at measured throughput because their elapsed timers include laptop sleep."
+ },
+ "panels": [
+  {
+   "opponent": "compact",
+   "games": 160,
+   "windows": 564,
+   "baseline": 305,
+   "learned": 306,
+   "delta": 0.177,
+   "ci95": [
+    -0.747,
+    1.102
+   ]
+  },
+  {
+   "opponent": "intermediate",
+   "games": 160,
+   "windows": 557,
+   "baseline": 283,
+   "learned": 283,
+   "delta": 0.0,
+   "ci95": [
+    -0.708,
+    0.708
+   ]
+  },
+  {
+   "opponent": "stretched",
+   "games": 160,
+   "windows": 535,
+   "baseline": 281,
+   "learned": 281,
+   "delta": 0.0,
+   "ci95": [
+    -0.737,
+    0.737
+   ]
+  },
+  {
+   "opponent": "track-ball",
+   "games": 160,
+   "windows": 540,
+   "baseline": 309,
+   "learned": 304,
+   "delta": -0.926,
+   "ci95": [
+    -1.867,
+    0.015
+   ]
+  },
+  {
+   "opponent": "unfamiliar",
+   "games": 160,
+   "windows": 557,
+   "baseline": 296,
+   "learned": 300,
+   "delta": 0.718,
+   "ci95": [
+    -0.264,
+    1.7
+   ]
+  }
+ ],
+ "final": {
+  "usual": [
+   {
+    "arm": "final@5",
+    "seeds": 800,
+    "windows": 5785,
+    "outcomeChanged": 80,
+    "reward": {
+     "delta": -0.034572169403630074,
+     "ci95": [
+      -0.4240361451138615,
+      0.3548918063066014
+     ],
+     "boot95": [
+      -0.41266717702905154,
+      0.34971655964257653
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 3150,
+     "learnedWindows": 3151,
+     "baselineRate": 54.451,
+     "learnedRate": 54.468,
+     "gained": 34,
+     "lost": 33,
+     "delta": 0.017,
+     "ci95": [
+      -0.248,
+      0.282
+     ],
+     "boot95": [
+      -0.241,
+      0.298
+     ]
+    },
+    "shot": {
+     "baselineWindows": 795,
+     "learnedWindows": 796,
+     "baselineRate": 13.742,
+     "learnedRate": 13.76,
+     "gained": 12,
+     "lost": 11,
+     "delta": 0.017,
+     "ci95": [
+      -0.152,
+      0.187
+     ],
+     "boot95": [
+      -0.154,
+      0.19
+     ]
+    },
+    "forward": {
+     "baselineWindows": 397,
+     "learnedWindows": 397,
+     "baselineRate": 6.863,
+     "learnedRate": 6.863,
+     "gained": 3,
+     "lost": 3,
+     "delta": 0.0,
+     "ci95": [
+      -0.083,
+      0.083
+     ],
+     "boot95": [
+      -0.085,
+      0.085
+     ]
+    },
+    "progress": {
+     "baselineWindows": 278,
+     "learnedWindows": 280,
+     "baselineRate": 4.806,
+     "learnedRate": 4.84,
+     "gained": 7,
+     "lost": 5,
+     "delta": 0.035,
+     "ci95": [
+      -0.083,
+      0.152
+     ],
+     "boot95": [
+      -0.086,
+      0.154
+     ]
+    },
+    "goal": {
+     "baselineWindows": 106,
+     "learnedWindows": 106,
+     "baselineRate": 1.832,
+     "learnedRate": 1.832,
+     "gained": 2,
+     "lost": 2,
+     "delta": 0.0,
+     "ci95": [
+      -0.068,
+      0.068
+     ],
+     "boot95": [
+      -0.069,
+      0.069
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 1231,
+     "learnedWindows": 1234,
+     "baselineRate": 21.279,
+     "learnedRate": 21.331,
+     "gained": 16,
+     "lost": 13,
+     "delta": 0.052,
+     "ci95": [
+      -0.131,
+      0.234
+     ],
+     "boot95": [
+      -0.135,
+      0.225
+     ]
+    }
+   },
+   {
+    "arm": "final@1",
+    "seeds": 800,
+    "windows": 5785,
+    "outcomeChanged": 48,
+    "reward": {
+     "delta": 0.10371650821089023,
+     "ci95": [
+      -0.21784977330566777,
+      0.4252827897274482
+     ],
+     "boot95": [
+      -0.20766189146637437,
+      0.43332800679253086
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 3150,
+     "learnedWindows": 3156,
+     "baselineRate": 54.451,
+     "learnedRate": 54.555,
+     "gained": 24,
+     "lost": 18,
+     "delta": 0.104,
+     "ci95": [
+      -0.105,
+      0.313
+     ],
+     "boot95": [
+      -0.104,
+      0.323
+     ]
+    },
+    "shot": {
+     "baselineWindows": 795,
+     "learnedWindows": 790,
+     "baselineRate": 13.742,
+     "learnedRate": 13.656,
+     "gained": 3,
+     "lost": 8,
+     "delta": -0.086,
+     "ci95": [
+      -0.199,
+      0.026
+     ],
+     "boot95": [
+      -0.205,
+      0.017
+     ]
+    },
+    "forward": {
+     "baselineWindows": 397,
+     "learnedWindows": 399,
+     "baselineRate": 6.863,
+     "learnedRate": 6.897,
+     "gained": 3,
+     "lost": 1,
+     "delta": 0.035,
+     "ci95": [
+      -0.033,
+      0.102
+     ],
+     "boot95": [
+      -0.034,
+      0.104
+     ]
+    },
+    "progress": {
+     "baselineWindows": 278,
+     "learnedWindows": 281,
+     "baselineRate": 4.806,
+     "learnedRate": 4.857,
+     "gained": 5,
+     "lost": 2,
+     "delta": 0.052,
+     "ci95": [
+      -0.038,
+      0.141
+     ],
+     "boot95": [
+      -0.035,
+      0.14
+     ]
+    },
+    "goal": {
+     "baselineWindows": 106,
+     "learnedWindows": 106,
+     "baselineRate": 1.832,
+     "learnedRate": 1.832,
+     "gained": 2,
+     "lost": 2,
+     "delta": 0.0,
+     "ci95": [
+      -0.068,
+      0.068
+     ],
+     "boot95": [
+      -0.069,
+      0.069
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 1231,
+     "learnedWindows": 1231,
+     "baselineRate": 21.279,
+     "learnedRate": 21.279,
+     "gained": 8,
+     "lost": 8,
+     "delta": 0.0,
+     "ci95": [
+      -0.136,
+      0.136
+     ],
+     "boot95": [
+      -0.138,
+      0.137
+     ]
+    }
+   },
+   {
+    "arm": "r1@5",
+    "seeds": 800,
+    "windows": 5785,
+    "outcomeChanged": 82,
+    "reward": {
+     "delta": -0.24200518582541053,
+     "ci95": [
+      -0.5867904458287079,
+      0.10278007417788686
+     ],
+     "boot95": [
+      -0.5840093303988517,
+      0.07042532926353749
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 3150,
+     "learnedWindows": 3144,
+     "baselineRate": 54.451,
+     "learnedRate": 54.347,
+     "gained": 29,
+     "lost": 35,
+     "delta": -0.104,
+     "ci95": [
+      -0.37,
+      0.163
+     ],
+     "boot95": [
+      -0.365,
+      0.155
+     ]
+    },
+    "shot": {
+     "baselineWindows": 795,
+     "learnedWindows": 806,
+     "baselineRate": 13.742,
+     "learnedRate": 13.933,
+     "gained": 13,
+     "lost": 2,
+     "delta": 0.19,
+     "ci95": [
+      0.06,
+      0.321
+     ],
+     "boot95": [
+      0.069,
+      0.328
+     ]
+    },
+    "forward": {
+     "baselineWindows": 397,
+     "learnedWindows": 396,
+     "baselineRate": 6.863,
+     "learnedRate": 6.845,
+     "gained": 3,
+     "lost": 4,
+     "delta": -0.017,
+     "ci95": [
+      -0.107,
+      0.072
+     ],
+     "boot95": [
+      -0.119,
+      0.07
+     ]
+    },
+    "progress": {
+     "baselineWindows": 278,
+     "learnedWindows": 278,
+     "baselineRate": 4.806,
+     "learnedRate": 4.806,
+     "gained": 5,
+     "lost": 5,
+     "delta": 0.0,
+     "ci95": [
+      -0.107,
+      0.107
+     ],
+     "boot95": [
+      -0.105,
+      0.106
+     ]
+    },
+    "goal": {
+     "baselineWindows": 106,
+     "learnedWindows": 109,
+     "baselineRate": 1.832,
+     "learnedRate": 1.884,
+     "gained": 3,
+     "lost": 0,
+     "delta": 0.052,
+     "ci95": [
+      -0.007,
+      0.11
+     ],
+     "boot95": [
+      0.0,
+      0.119
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 1231,
+     "learnedWindows": 1236,
+     "baselineRate": 21.279,
+     "learnedRate": 21.366,
+     "gained": 12,
+     "lost": 7,
+     "delta": 0.086,
+     "ci95": [
+      -0.053,
+      0.226
+     ],
+     "boot95": [
+      -0.052,
+      0.226
+     ]
+    }
+   },
+   {
+    "arm": "r2@5",
+    "seeds": 800,
+    "windows": 5785,
+    "outcomeChanged": 0,
+    "reward": {
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 3150,
+     "learnedWindows": 3150,
+     "baselineRate": 54.451,
+     "learnedRate": 54.451,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "shot": {
+     "baselineWindows": 795,
+     "learnedWindows": 795,
+     "baselineRate": 13.742,
+     "learnedRate": 13.742,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "forward": {
+     "baselineWindows": 397,
+     "learnedWindows": 397,
+     "baselineRate": 6.863,
+     "learnedRate": 6.863,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "progress": {
+     "baselineWindows": 278,
+     "learnedWindows": 278,
+     "baselineRate": 4.806,
+     "learnedRate": 4.806,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "goal": {
+     "baselineWindows": 106,
+     "learnedWindows": 106,
+     "baselineRate": 1.832,
+     "learnedRate": 1.832,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 1231,
+     "learnedWindows": 1231,
+     "baselineRate": 21.279,
+     "learnedRate": 21.279,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   {
+    "arm": "r3@5",
+    "seeds": 800,
+    "windows": 5785,
+    "outcomeChanged": 80,
+    "reward": {
+     "delta": -0.034572169403630074,
+     "ci95": [
+      -0.4240361451138615,
+      0.3548918063066014
+     ],
+     "boot95": [
+      -0.41266717702905154,
+      0.34971655964257653
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 3150,
+     "learnedWindows": 3151,
+     "baselineRate": 54.451,
+     "learnedRate": 54.468,
+     "gained": 34,
+     "lost": 33,
+     "delta": 0.017,
+     "ci95": [
+      -0.248,
+      0.282
+     ],
+     "boot95": [
+      -0.241,
+      0.298
+     ]
+    },
+    "shot": {
+     "baselineWindows": 795,
+     "learnedWindows": 796,
+     "baselineRate": 13.742,
+     "learnedRate": 13.76,
+     "gained": 12,
+     "lost": 11,
+     "delta": 0.017,
+     "ci95": [
+      -0.152,
+      0.187
+     ],
+     "boot95": [
+      -0.154,
+      0.19
+     ]
+    },
+    "forward": {
+     "baselineWindows": 397,
+     "learnedWindows": 397,
+     "baselineRate": 6.863,
+     "learnedRate": 6.863,
+     "gained": 3,
+     "lost": 3,
+     "delta": 0.0,
+     "ci95": [
+      -0.083,
+      0.083
+     ],
+     "boot95": [
+      -0.085,
+      0.085
+     ]
+    },
+    "progress": {
+     "baselineWindows": 278,
+     "learnedWindows": 280,
+     "baselineRate": 4.806,
+     "learnedRate": 4.84,
+     "gained": 7,
+     "lost": 5,
+     "delta": 0.035,
+     "ci95": [
+      -0.083,
+      0.152
+     ],
+     "boot95": [
+      -0.086,
+      0.154
+     ]
+    },
+    "goal": {
+     "baselineWindows": 106,
+     "learnedWindows": 106,
+     "baselineRate": 1.832,
+     "learnedRate": 1.832,
+     "gained": 2,
+     "lost": 2,
+     "delta": 0.0,
+     "ci95": [
+      -0.068,
+      0.068
+     ],
+     "boot95": [
+      -0.069,
+      0.069
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 1231,
+     "learnedWindows": 1234,
+     "baselineRate": 21.279,
+     "learnedRate": 21.331,
+     "gained": 16,
+     "lost": 13,
+     "delta": 0.052,
+     "ci95": [
+      -0.131,
+      0.234
+     ],
+     "boot95": [
+      -0.135,
+      0.225
+     ]
+    }
+   },
+   {
+    "arm": "r4@5",
+    "seeds": 800,
+    "windows": 5785,
+    "outcomeChanged": 147,
+    "reward": {
+     "delta": 0.12100259291270526,
+     "ci95": [
+      -0.3899342735758457,
+      0.6319394594012562
+     ],
+     "boot95": [
+      -0.4056851823048252,
+      0.6200855127108453
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 3150,
+     "learnedWindows": 3157,
+     "baselineRate": 54.451,
+     "learnedRate": 54.572,
+     "gained": 62,
+     "lost": 55,
+     "delta": 0.121,
+     "ci95": [
+      -0.236,
+      0.478
+     ],
+     "boot95": [
+      -0.257,
+      0.478
+     ]
+    },
+    "shot": {
+     "baselineWindows": 795,
+     "learnedWindows": 791,
+     "baselineRate": 13.742,
+     "learnedRate": 13.673,
+     "gained": 17,
+     "lost": 21,
+     "delta": -0.069,
+     "ci95": [
+      -0.278,
+      0.14
+     ],
+     "boot95": [
+      -0.274,
+      0.142
+     ]
+    },
+    "forward": {
+     "baselineWindows": 397,
+     "learnedWindows": 398,
+     "baselineRate": 6.863,
+     "learnedRate": 6.88,
+     "gained": 10,
+     "lost": 9,
+     "delta": 0.017,
+     "ci95": [
+      -0.122,
+      0.157
+     ],
+     "boot95": [
+      -0.121,
+      0.158
+     ]
+    },
+    "progress": {
+     "baselineWindows": 278,
+     "learnedWindows": 275,
+     "baselineRate": 4.806,
+     "learnedRate": 4.754,
+     "gained": 10,
+     "lost": 13,
+     "delta": -0.052,
+     "ci95": [
+      -0.207,
+      0.104
+     ],
+     "boot95": [
+      -0.21,
+      0.105
+     ]
+    },
+    "goal": {
+     "baselineWindows": 106,
+     "learnedWindows": 108,
+     "baselineRate": 1.832,
+     "learnedRate": 1.867,
+     "gained": 5,
+     "lost": 3,
+     "delta": 0.035,
+     "ci95": [
+      -0.073,
+      0.142
+     ],
+     "boot95": [
+      -0.069,
+      0.154
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 1231,
+     "learnedWindows": 1229,
+     "baselineRate": 21.279,
+     "learnedRate": 21.245,
+     "gained": 26,
+     "lost": 28,
+     "delta": -0.035,
+     "ci95": [
+      -0.269,
+      0.2
+     ],
+     "boot95": [
+      -0.262,
+      0.194
+     ]
+    }
+   },
+   {
+    "arm": "cover@1",
+    "seeds": 800,
+    "windows": 5785,
+    "outcomeChanged": 689,
+    "reward": {
+     "delta": -0.2938634399308557,
+     "ci95": [
+      -1.3668199127877323,
+      0.779093032926021
+     ],
+     "boot95": [
+      -1.3424374974566144,
+      0.7735460328650803
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 3150,
+     "learnedWindows": 3152,
+     "baselineRate": 54.451,
+     "learnedRate": 54.486,
+     "gained": 269,
+     "lost": 267,
+     "delta": 0.035,
+     "ci95": [
+      -0.724,
+      0.793
+     ],
+     "boot95": [
+      -0.719,
+      0.831
+     ]
+    },
+    "shot": {
+     "baselineWindows": 795,
+     "learnedWindows": 806,
+     "baselineRate": 13.742,
+     "learnedRate": 13.933,
+     "gained": 69,
+     "lost": 58,
+     "delta": 0.19,
+     "ci95": [
+      -0.191,
+      0.572
+     ],
+     "boot95": [
+      -0.189,
+      0.577
+     ]
+    },
+    "forward": {
+     "baselineWindows": 397,
+     "learnedWindows": 403,
+     "baselineRate": 6.863,
+     "learnedRate": 6.966,
+     "gained": 53,
+     "lost": 47,
+     "delta": 0.104,
+     "ci95": [
+      -0.235,
+      0.443
+     ],
+     "boot95": [
+      -0.226,
+      0.42
+     ]
+    },
+    "progress": {
+     "baselineWindows": 278,
+     "learnedWindows": 277,
+     "baselineRate": 4.806,
+     "learnedRate": 4.788,
+     "gained": 42,
+     "lost": 43,
+     "delta": -0.017,
+     "ci95": [
+      -0.322,
+      0.288
+     ],
+     "boot95": [
+      -0.315,
+      0.295
+     ]
+    },
+    "goal": {
+     "baselineWindows": 106,
+     "learnedWindows": 113,
+     "baselineRate": 1.832,
+     "learnedRate": 1.953,
+     "gained": 18,
+     "lost": 11,
+     "delta": 0.121,
+     "ci95": [
+      -0.061,
+      0.303
+     ],
+     "boot95": [
+      -0.052,
+      0.296
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 1231,
+     "learnedWindows": 1243,
+     "baselineRate": 21.279,
+     "learnedRate": 21.487,
+     "gained": 120,
+     "lost": 108,
+     "delta": 0.207,
+     "ci95": [
+      -0.292,
+      0.707
+     ],
+     "boot95": [
+      -0.268,
+      0.727
+     ]
+    }
+   },
+   {
+    "arm": "cover@5",
+    "seeds": 800,
+    "windows": 5785,
+    "outcomeChanged": 1075,
+    "reward": {
+     "delta": -3.163353500432152,
+     "ci95": [
+      -4.486154975177906,
+      -1.8405520256863976
+     ],
+     "boot95": [
+      -4.500548246411582,
+      -1.8333085151249158
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 3150,
+     "learnedWindows": 3054,
+     "baselineRate": 54.451,
+     "learnedRate": 52.792,
+     "gained": 348,
+     "lost": 444,
+     "delta": -1.659,
+     "ci95": [
+      -2.6,
+      -0.719
+     ],
+     "boot95": [
+      -2.609,
+      -0.686
+     ]
+    },
+    "shot": {
+     "baselineWindows": 795,
+     "learnedWindows": 820,
+     "baselineRate": 13.742,
+     "learnedRate": 14.175,
+     "gained": 104,
+     "lost": 79,
+     "delta": 0.432,
+     "ci95": [
+      -0.037,
+      0.901
+     ],
+     "boot95": [
+      -0.017,
+      0.894
+     ]
+    },
+    "forward": {
+     "baselineWindows": 397,
+     "learnedWindows": 455,
+     "baselineRate": 6.863,
+     "learnedRate": 7.865,
+     "gained": 129,
+     "lost": 71,
+     "delta": 1.003,
+     "ci95": [
+      0.534,
+      1.471
+     ],
+     "boot95": [
+      0.552,
+      1.429
+     ]
+    },
+    "progress": {
+     "baselineWindows": 278,
+     "learnedWindows": 284,
+     "baselineRate": 4.806,
+     "learnedRate": 4.909,
+     "gained": 85,
+     "lost": 79,
+     "delta": 0.104,
+     "ci95": [
+      -0.333,
+      0.54
+     ],
+     "boot95": [
+      -0.328,
+      0.533
+     ]
+    },
+    "goal": {
+     "baselineWindows": 106,
+     "learnedWindows": 117,
+     "baselineRate": 1.832,
+     "learnedRate": 2.022,
+     "gained": 24,
+     "lost": 13,
+     "delta": 0.19,
+     "ci95": [
+      -0.021,
+      0.402
+     ],
+     "boot95": [
+      -0.017,
+      0.401
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 1231,
+     "learnedWindows": 1307,
+     "baselineRate": 21.279,
+     "learnedRate": 22.593,
+     "gained": 231,
+     "lost": 155,
+     "delta": 1.314,
+     "ci95": [
+      0.66,
+      1.967
+     ],
+     "boot95": [
+      0.665,
+      1.956
+     ]
+    }
+   },
+   {
+    "arm": "blip",
+    "seeds": 800,
+    "windows": 5785,
+    "outcomeChanged": 801,
+    "reward": {
+     "delta": -0.5877268798617113,
+     "ci95": [
+      -1.7549993089313793,
+      0.5795455492079568
+     ],
+     "boot95": [
+      -1.7776412796052603,
+      0.6291537361858776
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 3150,
+     "learnedWindows": 3140,
+     "baselineRate": 54.451,
+     "learnedRate": 54.278,
+     "gained": 314,
+     "lost": 324,
+     "delta": -0.173,
+     "ci95": [
+      -1.06,
+      0.714
+     ],
+     "boot95": [
+      -1.061,
+      0.735
+     ]
+    },
+    "shot": {
+     "baselineWindows": 795,
+     "learnedWindows": 817,
+     "baselineRate": 13.742,
+     "learnedRate": 14.123,
+     "gained": 79,
+     "lost": 57,
+     "delta": 0.38,
+     "ci95": [
+      -0.019,
+      0.78
+     ],
+     "boot95": [
+      -0.018,
+      0.775
+     ]
+    },
+    "forward": {
+     "baselineWindows": 397,
+     "learnedWindows": 405,
+     "baselineRate": 6.863,
+     "learnedRate": 7.001,
+     "gained": 50,
+     "lost": 42,
+     "delta": 0.138,
+     "ci95": [
+      -0.19,
+      0.467
+     ],
+     "boot95": [
+      -0.187,
+      0.447
+     ]
+    },
+    "progress": {
+     "baselineWindows": 278,
+     "learnedWindows": 275,
+     "baselineRate": 4.806,
+     "learnedRate": 4.754,
+     "gained": 53,
+     "lost": 56,
+     "delta": -0.052,
+     "ci95": [
+      -0.406,
+      0.302
+     ],
+     "boot95": [
+      -0.413,
+      0.314
+     ]
+    },
+    "goal": {
+     "baselineWindows": 106,
+     "learnedWindows": 113,
+     "baselineRate": 1.832,
+     "learnedRate": 1.953,
+     "gained": 18,
+     "lost": 11,
+     "delta": 0.121,
+     "ci95": [
+      -0.055,
+      0.297
+     ],
+     "boot95": [
+      -0.052,
+      0.293
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 1231,
+     "learnedWindows": 1248,
+     "baselineRate": 21.279,
+     "learnedRate": 21.573,
+     "gained": 120,
+     "lost": 103,
+     "delta": 0.294,
+     "ci95": [
+      -0.214,
+      0.802
+     ],
+     "boot95": [
+      -0.228,
+      0.803
+     ]
+    }
+   }
+  ],
+  "unfamiliar": [
+   {
+    "arm": "final@5",
+    "seeds": 400,
+    "windows": 2753,
+    "outcomeChanged": 41,
+    "reward": {
+     "delta": 0.0,
+     "ci95": [
+      -0.5521652013388243,
+      0.5521652013388243
+     ],
+     "boot95": [
+      -0.5281969693957677,
+      0.5769976307300505
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1474,
+     "learnedWindows": 1474,
+     "baselineRate": 53.542,
+     "learnedRate": 53.542,
+     "gained": 15,
+     "lost": 15,
+     "delta": 0.0,
+     "ci95": [
+      -0.39,
+      0.39
+     ],
+     "boot95": [
+      -0.388,
+      0.409
+     ]
+    },
+    "shot": {
+     "baselineWindows": 371,
+     "learnedWindows": 373,
+     "baselineRate": 13.476,
+     "learnedRate": 13.549,
+     "gained": 8,
+     "lost": 6,
+     "delta": 0.073,
+     "ci95": [
+      -0.194,
+      0.339
+     ],
+     "boot95": [
+      -0.186,
+      0.33
+     ]
+    },
+    "forward": {
+     "baselineWindows": 165,
+     "learnedWindows": 164,
+     "baselineRate": 5.993,
+     "learnedRate": 5.957,
+     "gained": 0,
+     "lost": 1,
+     "delta": -0.036,
+     "ci95": [
+      -0.108,
+      0.035
+     ],
+     "boot95": [
+      -0.11,
+      0.0
+     ]
+    },
+    "progress": {
+     "baselineWindows": 128,
+     "learnedWindows": 128,
+     "baselineRate": 4.649,
+     "learnedRate": 4.649,
+     "gained": 1,
+     "lost": 1,
+     "delta": 0.0,
+     "ci95": [
+      -0.101,
+      0.101
+     ],
+     "boot95": [
+      -0.108,
+      0.109
+     ]
+    },
+    "goal": {
+     "baselineWindows": 67,
+     "learnedWindows": 65,
+     "baselineRate": 2.434,
+     "learnedRate": 2.361,
+     "gained": 0,
+     "lost": 2,
+     "delta": -0.073,
+     "ci95": [
+      -0.173,
+      0.028
+     ],
+     "boot95": [
+      -0.183,
+      0.0
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 556,
+     "learnedWindows": 558,
+     "baselineRate": 20.196,
+     "learnedRate": 20.269,
+     "gained": 8,
+     "lost": 6,
+     "delta": 0.073,
+     "ci95": [
+      -0.194,
+      0.339
+     ],
+     "boot95": [
+      -0.185,
+      0.33
+     ]
+    }
+   },
+   {
+    "arm": "final@1",
+    "seeds": 400,
+    "windows": 2753,
+    "outcomeChanged": 25,
+    "reward": {
+     "delta": 0.0,
+     "ci95": [
+      -0.4619745520033339,
+      0.4619745520033339
+     ],
+     "boot95": [
+      -0.43266290430848015,
+      0.4722508522375271
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1474,
+     "learnedWindows": 1472,
+     "baselineRate": 53.542,
+     "learnedRate": 53.469,
+     "gained": 8,
+     "lost": 10,
+     "delta": -0.073,
+     "ci95": [
+      -0.375,
+      0.229
+     ],
+     "boot95": [
+      -0.366,
+      0.252
+     ]
+    },
+    "shot": {
+     "baselineWindows": 371,
+     "learnedWindows": 371,
+     "baselineRate": 13.476,
+     "learnedRate": 13.476,
+     "gained": 5,
+     "lost": 5,
+     "delta": 0.0,
+     "ci95": [
+      -0.225,
+      0.225
+     ],
+     "boot95": [
+      -0.223,
+      0.22
+     ]
+    },
+    "forward": {
+     "baselineWindows": 165,
+     "learnedWindows": 164,
+     "baselineRate": 5.993,
+     "learnedRate": 5.957,
+     "gained": 0,
+     "lost": 1,
+     "delta": -0.036,
+     "ci95": [
+      -0.108,
+      0.035
+     ],
+     "boot95": [
+      -0.11,
+      0.0
+     ]
+    },
+    "progress": {
+     "baselineWindows": 128,
+     "learnedWindows": 128,
+     "baselineRate": 4.649,
+     "learnedRate": 4.649,
+     "gained": 1,
+     "lost": 1,
+     "delta": 0.0,
+     "ci95": [
+      -0.101,
+      0.101
+     ],
+     "boot95": [
+      -0.108,
+      0.109
+     ]
+    },
+    "goal": {
+     "baselineWindows": 67,
+     "learnedWindows": 65,
+     "baselineRate": 2.434,
+     "learnedRate": 2.361,
+     "gained": 0,
+     "lost": 2,
+     "delta": -0.073,
+     "ci95": [
+      -0.173,
+      0.028
+     ],
+     "boot95": [
+      -0.183,
+      0.0
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 556,
+     "learnedWindows": 556,
+     "baselineRate": 20.196,
+     "learnedRate": 20.196,
+     "gained": 5,
+     "lost": 5,
+     "delta": 0.0,
+     "ci95": [
+      -0.225,
+      0.225
+     ],
+     "boot95": [
+      -0.22,
+      0.222
+     ]
+    }
+   },
+   {
+    "arm": "r1@5",
+    "seeds": 400,
+    "windows": 2753,
+    "outcomeChanged": 32,
+    "reward": {
+     "delta": -0.2179440610243371,
+     "ci95": [
+      -0.7112501723576071,
+      0.27536205030893296
+     ],
+     "boot95": [
+      -0.7355713114672023,
+      0.25419193685644775
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1474,
+     "learnedWindows": 1471,
+     "baselineRate": 53.542,
+     "learnedRate": 53.433,
+     "gained": 11,
+     "lost": 14,
+     "delta": -0.109,
+     "ci95": [
+      -0.465,
+      0.247
+     ],
+     "boot95": [
+      -0.471,
+      0.251
+     ]
+    },
+    "shot": {
+     "baselineWindows": 371,
+     "learnedWindows": 373,
+     "baselineRate": 13.476,
+     "learnedRate": 13.549,
+     "gained": 3,
+     "lost": 1,
+     "delta": 0.073,
+     "ci95": [
+      -0.07,
+      0.215
+     ],
+     "boot95": [
+      -0.072,
+      0.221
+     ]
+    },
+    "forward": {
+     "baselineWindows": 165,
+     "learnedWindows": 164,
+     "baselineRate": 5.993,
+     "learnedRate": 5.957,
+     "gained": 2,
+     "lost": 3,
+     "delta": -0.036,
+     "ci95": [
+      -0.196,
+      0.123
+     ],
+     "boot95": [
+      -0.187,
+      0.11
+     ]
+    },
+    "progress": {
+     "baselineWindows": 128,
+     "learnedWindows": 131,
+     "baselineRate": 4.649,
+     "learnedRate": 4.758,
+     "gained": 4,
+     "lost": 1,
+     "delta": 0.109,
+     "ci95": [
+      -0.05,
+      0.268
+     ],
+     "boot95": [
+      -0.036,
+      0.291
+     ]
+    },
+    "goal": {
+     "baselineWindows": 67,
+     "learnedWindows": 68,
+     "baselineRate": 2.434,
+     "learnedRate": 2.47,
+     "gained": 1,
+     "lost": 0,
+     "delta": 0.036,
+     "ci95": [
+      -0.035,
+      0.108
+     ],
+     "boot95": [
+      0.0,
+      0.111
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 556,
+     "learnedWindows": 558,
+     "baselineRate": 20.196,
+     "learnedRate": 20.269,
+     "gained": 6,
+     "lost": 4,
+     "delta": 0.073,
+     "ci95": [
+      -0.153,
+      0.298
+     ],
+     "boot95": [
+      -0.146,
+      0.302
+     ]
+    }
+   },
+   {
+    "arm": "r2@5",
+    "seeds": 400,
+    "windows": 2753,
+    "outcomeChanged": 0,
+    "reward": {
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1474,
+     "learnedWindows": 1474,
+     "baselineRate": 53.542,
+     "learnedRate": 53.542,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "shot": {
+     "baselineWindows": 371,
+     "learnedWindows": 371,
+     "baselineRate": 13.476,
+     "learnedRate": 13.476,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "forward": {
+     "baselineWindows": 165,
+     "learnedWindows": 165,
+     "baselineRate": 5.993,
+     "learnedRate": 5.993,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "progress": {
+     "baselineWindows": 128,
+     "learnedWindows": 128,
+     "baselineRate": 4.649,
+     "learnedRate": 4.649,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "goal": {
+     "baselineWindows": 67,
+     "learnedWindows": 67,
+     "baselineRate": 2.434,
+     "learnedRate": 2.434,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 556,
+     "learnedWindows": 556,
+     "baselineRate": 20.196,
+     "learnedRate": 20.196,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   {
+    "arm": "r3@5",
+    "seeds": 400,
+    "windows": 2753,
+    "outcomeChanged": 41,
+    "reward": {
+     "delta": 0.0,
+     "ci95": [
+      -0.5521652013388243,
+      0.5521652013388243
+     ],
+     "boot95": [
+      -0.5281969693957677,
+      0.5769976307300505
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1474,
+     "learnedWindows": 1474,
+     "baselineRate": 53.542,
+     "learnedRate": 53.542,
+     "gained": 15,
+     "lost": 15,
+     "delta": 0.0,
+     "ci95": [
+      -0.39,
+      0.39
+     ],
+     "boot95": [
+      -0.388,
+      0.409
+     ]
+    },
+    "shot": {
+     "baselineWindows": 371,
+     "learnedWindows": 373,
+     "baselineRate": 13.476,
+     "learnedRate": 13.549,
+     "gained": 8,
+     "lost": 6,
+     "delta": 0.073,
+     "ci95": [
+      -0.194,
+      0.339
+     ],
+     "boot95": [
+      -0.186,
+      0.33
+     ]
+    },
+    "forward": {
+     "baselineWindows": 165,
+     "learnedWindows": 164,
+     "baselineRate": 5.993,
+     "learnedRate": 5.957,
+     "gained": 0,
+     "lost": 1,
+     "delta": -0.036,
+     "ci95": [
+      -0.108,
+      0.035
+     ],
+     "boot95": [
+      -0.11,
+      0.0
+     ]
+    },
+    "progress": {
+     "baselineWindows": 128,
+     "learnedWindows": 128,
+     "baselineRate": 4.649,
+     "learnedRate": 4.649,
+     "gained": 1,
+     "lost": 1,
+     "delta": 0.0,
+     "ci95": [
+      -0.101,
+      0.101
+     ],
+     "boot95": [
+      -0.108,
+      0.109
+     ]
+    },
+    "goal": {
+     "baselineWindows": 67,
+     "learnedWindows": 65,
+     "baselineRate": 2.434,
+     "learnedRate": 2.361,
+     "gained": 0,
+     "lost": 2,
+     "delta": -0.073,
+     "ci95": [
+      -0.173,
+      0.028
+     ],
+     "boot95": [
+      -0.183,
+      0.0
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 556,
+     "learnedWindows": 558,
+     "baselineRate": 20.196,
+     "learnedRate": 20.269,
+     "gained": 8,
+     "lost": 6,
+     "delta": 0.073,
+     "ci95": [
+      -0.194,
+      0.339
+     ],
+     "boot95": [
+      -0.185,
+      0.33
+     ]
+    }
+   },
+   {
+    "arm": "r4@5",
+    "seeds": 400,
+    "windows": 2753,
+    "outcomeChanged": 67,
+    "reward": {
+     "delta": 0.32691609153650564,
+     "ci95": [
+      -0.3597308970176124,
+      1.0135630800906237
+     ],
+     "boot95": [
+      -0.33324087820812065,
+      1.0295736219015899
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1474,
+     "learnedWindows": 1479,
+     "baselineRate": 53.542,
+     "learnedRate": 53.723,
+     "gained": 29,
+     "lost": 24,
+     "delta": 0.182,
+     "ci95": [
+      -0.307,
+      0.67
+     ],
+     "boot95": [
+      -0.291,
+      0.697
+     ]
+    },
+    "shot": {
+     "baselineWindows": 371,
+     "learnedWindows": 376,
+     "baselineRate": 13.476,
+     "learnedRate": 13.658,
+     "gained": 10,
+     "lost": 5,
+     "delta": 0.182,
+     "ci95": [
+      -0.075,
+      0.438
+     ],
+     "boot95": [
+      -0.074,
+      0.434
+     ]
+    },
+    "forward": {
+     "baselineWindows": 165,
+     "learnedWindows": 161,
+     "baselineRate": 5.993,
+     "learnedRate": 5.848,
+     "gained": 1,
+     "lost": 5,
+     "delta": -0.145,
+     "ci95": [
+      -0.319,
+      0.029
+     ],
+     "boot95": [
+      -0.327,
+      0.0
+     ]
+    },
+    "progress": {
+     "baselineWindows": 128,
+     "learnedWindows": 123,
+     "baselineRate": 4.649,
+     "learnedRate": 4.468,
+     "gained": 1,
+     "lost": 6,
+     "delta": -0.182,
+     "ci95": [
+      -0.369,
+      0.006
+     ],
+     "boot95": [
+      -0.397,
+      0.0
+     ]
+    },
+    "goal": {
+     "baselineWindows": 67,
+     "learnedWindows": 65,
+     "baselineRate": 2.434,
+     "learnedRate": 2.361,
+     "gained": 1,
+     "lost": 3,
+     "delta": -0.073,
+     "ci95": [
+      -0.215,
+      0.07
+     ],
+     "boot95": [
+      -0.219,
+      0.072
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 556,
+     "learnedWindows": 554,
+     "baselineRate": 20.196,
+     "learnedRate": 20.124,
+     "gained": 10,
+     "lost": 12,
+     "delta": -0.073,
+     "ci95": [
+      -0.391,
+      0.246
+     ],
+     "boot95": [
+      -0.395,
+      0.221
+     ]
+    }
+   },
+   {
+    "arm": "cover@1",
+    "seeds": 400,
+    "windows": 2753,
+    "outcomeChanged": 347,
+    "reward": {
+     "delta": -1.7072284780239737,
+     "ci95": [
+      -3.3403895807829405,
+      -0.07406737526500715
+     ],
+     "boot95": [
+      -3.2521561883478536,
+      -0.037336444553441366
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1474,
+     "learnedWindows": 1444,
+     "baselineRate": 53.542,
+     "learnedRate": 52.452,
+     "gained": 124,
+     "lost": 154,
+     "delta": -1.09,
+     "ci95": [
+      -2.275,
+      0.096
+     ],
+     "boot95": [
+      -2.266,
+      0.108
+     ]
+    },
+    "shot": {
+     "baselineWindows": 371,
+     "learnedWindows": 382,
+     "baselineRate": 13.476,
+     "learnedRate": 13.876,
+     "gained": 34,
+     "lost": 23,
+     "delta": 0.4,
+     "ci95": [
+      -0.165,
+      0.964
+     ],
+     "boot95": [
+      -0.146,
+      0.935
+     ]
+    },
+    "forward": {
+     "baselineWindows": 165,
+     "learnedWindows": 175,
+     "baselineRate": 5.993,
+     "learnedRate": 6.357,
+     "gained": 29,
+     "lost": 19,
+     "delta": 0.363,
+     "ci95": [
+      -0.097,
+      0.823
+     ],
+     "boot95": [
+      -0.11,
+      0.831
+     ]
+    },
+    "progress": {
+     "baselineWindows": 128,
+     "learnedWindows": 128,
+     "baselineRate": 4.649,
+     "learnedRate": 4.649,
+     "gained": 19,
+     "lost": 19,
+     "delta": 0.0,
+     "ci95": [
+      -0.451,
+      0.451
+     ],
+     "boot95": [
+      -0.439,
+      0.469
+     ]
+    },
+    "goal": {
+     "baselineWindows": 67,
+     "learnedWindows": 66,
+     "baselineRate": 2.434,
+     "learnedRate": 2.397,
+     "gained": 7,
+     "lost": 8,
+     "delta": -0.036,
+     "ci95": [
+      -0.312,
+      0.24
+     ],
+     "boot95": [
+      -0.319,
+      0.251
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 556,
+     "learnedWindows": 574,
+     "baselineRate": 20.196,
+     "learnedRate": 20.85,
+     "gained": 64,
+     "lost": 46,
+     "delta": 0.654,
+     "ci95": [
+      -0.069,
+      1.377
+     ],
+     "boot95": [
+      -0.072,
+      1.373
+     ]
+    }
+   },
+   {
+    "arm": "cover@5",
+    "seeds": 400,
+    "windows": 2753,
+    "outcomeChanged": 535,
+    "reward": {
+     "delta": -4.104613149291682,
+     "ci95": [
+      -6.0289898238136255,
+      -2.1802364747697376
+     ],
+     "boot95": [
+      -6.012640768848496,
+      -2.067003778825441
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1474,
+     "learnedWindows": 1400,
+     "baselineRate": 53.542,
+     "learnedRate": 50.854,
+     "gained": 171,
+     "lost": 245,
+     "delta": -2.688,
+     "ci95": [
+      -4.127,
+      -1.249
+     ],
+     "boot95": [
+      -4.084,
+      -1.28
+     ]
+    },
+    "shot": {
+     "baselineWindows": 371,
+     "learnedWindows": 376,
+     "baselineRate": 13.476,
+     "learnedRate": 13.658,
+     "gained": 45,
+     "lost": 40,
+     "delta": 0.182,
+     "ci95": [
+      -0.475,
+      0.838
+     ],
+     "boot95": [
+      -0.463,
+      0.859
+     ]
+    },
+    "forward": {
+     "baselineWindows": 165,
+     "learnedWindows": 203,
+     "baselineRate": 5.993,
+     "learnedRate": 7.374,
+     "gained": 63,
+     "lost": 25,
+     "delta": 1.38,
+     "ci95": [
+      0.704,
+      2.056
+     ],
+     "boot95": [
+      0.695,
+      2.056
+     ]
+    },
+    "progress": {
+     "baselineWindows": 128,
+     "learnedWindows": 139,
+     "baselineRate": 4.649,
+     "learnedRate": 5.049,
+     "gained": 45,
+     "lost": 34,
+     "delta": 0.4,
+     "ci95": [
+      -0.248,
+      1.048
+     ],
+     "boot95": [
+      -0.261,
+      1.04
+     ]
+    },
+    "goal": {
+     "baselineWindows": 67,
+     "learnedWindows": 62,
+     "baselineRate": 2.434,
+     "learnedRate": 2.252,
+     "gained": 8,
+     "lost": 13,
+     "delta": -0.182,
+     "ci95": [
+      -0.508,
+      0.145
+     ],
+     "boot95": [
+      -0.525,
+      0.145
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 556,
+     "learnedWindows": 600,
+     "baselineRate": 20.196,
+     "learnedRate": 21.794,
+     "gained": 109,
+     "lost": 65,
+     "delta": 1.598,
+     "ci95": [
+      0.673,
+      2.524
+     ],
+     "boot95": [
+      0.647,
+      2.498
+     ]
+    }
+   },
+   {
+    "arm": "blip",
+    "seeds": 400,
+    "windows": 2753,
+    "outcomeChanged": 389,
+    "reward": {
+     "delta": -1.7798764983654194,
+     "ci95": [
+      -3.4805851919537596,
+      -0.07916780477707948
+     ],
+     "boot95": [
+      -3.3936678390258654,
+      -0.036290127642783165
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1474,
+     "learnedWindows": 1446,
+     "baselineRate": 53.542,
+     "learnedRate": 52.525,
+     "gained": 143,
+     "lost": 171,
+     "delta": -1.017,
+     "ci95": [
+      -2.28,
+      0.246
+     ],
+     "boot95": [
+      -2.204,
+      0.316
+     ]
+    },
+    "shot": {
+     "baselineWindows": 371,
+     "learnedWindows": 392,
+     "baselineRate": 13.476,
+     "learnedRate": 14.239,
+     "gained": 45,
+     "lost": 24,
+     "delta": 0.763,
+     "ci95": [
+      0.118,
+      1.408
+     ],
+     "boot95": [
+      0.148,
+      1.394
+     ]
+    },
+    "forward": {
+     "baselineWindows": 165,
+     "learnedWindows": 167,
+     "baselineRate": 5.993,
+     "learnedRate": 6.066,
+     "gained": 22,
+     "lost": 20,
+     "delta": 0.073,
+     "ci95": [
+      -0.389,
+      0.534
+     ],
+     "boot95": [
+      -0.396,
+      0.542
+     ]
+    },
+    "progress": {
+     "baselineWindows": 128,
+     "learnedWindows": 132,
+     "baselineRate": 4.649,
+     "learnedRate": 4.795,
+     "gained": 26,
+     "lost": 22,
+     "delta": 0.145,
+     "ci95": [
+      -0.397,
+      0.688
+     ],
+     "boot95": [
+      -0.406,
+      0.671
+     ]
+    },
+    "goal": {
+     "baselineWindows": 67,
+     "learnedWindows": 65,
+     "baselineRate": 2.434,
+     "learnedRate": 2.361,
+     "gained": 7,
+     "lost": 9,
+     "delta": -0.073,
+     "ci95": [
+      -0.339,
+      0.194
+     ],
+     "boot95": [
+      -0.362,
+      0.186
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 556,
+     "learnedWindows": 579,
+     "baselineRate": 20.196,
+     "learnedRate": 21.032,
+     "gained": 67,
+     "lost": 44,
+     "delta": 0.835,
+     "ci95": [
+      0.058,
+      1.613
+     ],
+     "boot95": [
+      0.071,
+      1.615
+     ]
+    }
+   }
+  ]
+ },
+ "validation": {
+  "usual": [
+   {
+    "arm": "final@5",
+    "seeds": 300,
+    "windows": 2177,
+    "outcomeChanged": 36,
+    "reward": {
+     "delta": -0.22967386311437757,
+     "ci95": [
+      -0.8973053457808231,
+      0.4379576195520678
+     ],
+     "boot95": [
+      -0.8808872907710741,
+      0.4059769323189784
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1167,
+     "learnedWindows": 1166,
+     "baselineRate": 53.606,
+     "learnedRate": 53.56,
+     "gained": 14,
+     "lost": 15,
+     "delta": -0.046,
+     "ci95": [
+      -0.531,
+      0.44
+     ],
+     "boot95": [
+      -0.512,
+      0.411
+     ]
+    },
+    "shot": {
+     "baselineWindows": 326,
+     "learnedWindows": 327,
+     "baselineRate": 14.975,
+     "learnedRate": 15.021,
+     "gained": 6,
+     "lost": 5,
+     "delta": 0.046,
+     "ci95": [
+      -0.253,
+      0.345
+     ],
+     "boot95": [
+      -0.234,
+      0.362
+     ]
+    },
+    "forward": {
+     "baselineWindows": 168,
+     "learnedWindows": 169,
+     "baselineRate": 7.717,
+     "learnedRate": 7.763,
+     "gained": 1,
+     "lost": 0,
+     "delta": 0.046,
+     "ci95": [
+      -0.044,
+      0.136
+     ],
+     "boot95": [
+      0.0,
+      0.141
+     ]
+    },
+    "progress": {
+     "baselineWindows": 116,
+     "learnedWindows": 116,
+     "baselineRate": 5.328,
+     "learnedRate": 5.328,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "goal": {
+     "baselineWindows": 55,
+     "learnedWindows": 57,
+     "baselineRate": 2.526,
+     "learnedRate": 2.618,
+     "gained": 2,
+     "lost": 0,
+     "delta": 0.092,
+     "ci95": [
+      -0.036,
+      0.219
+     ],
+     "boot95": [
+      0.0,
+      0.236
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 507,
+     "learnedWindows": 509,
+     "baselineRate": 23.289,
+     "learnedRate": 23.381,
+     "gained": 7,
+     "lost": 5,
+     "delta": 0.092,
+     "ci95": [
+      -0.22,
+      0.404
+     ],
+     "boot95": [
+      -0.196,
+      0.419
+     ]
+    }
+   },
+   {
+    "arm": "final@1",
+    "seeds": 300,
+    "windows": 2177,
+    "outcomeChanged": 13,
+    "reward": {
+     "delta": 0.0,
+     "ci95": [
+      -0.4418026295125439,
+      0.4418026295125439
+     ],
+     "boot95": [
+      -0.43189245703826057,
+      0.45399904237898075
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1167,
+     "learnedWindows": 1168,
+     "baselineRate": 53.606,
+     "learnedRate": 53.652,
+     "gained": 6,
+     "lost": 5,
+     "delta": 0.046,
+     "ci95": [
+      -0.279,
+      0.371
+     ],
+     "boot95": [
+      -0.315,
+      0.367
+     ]
+    },
+    "shot": {
+     "baselineWindows": 326,
+     "learnedWindows": 325,
+     "baselineRate": 14.975,
+     "learnedRate": 14.929,
+     "gained": 1,
+     "lost": 2,
+     "delta": -0.046,
+     "ci95": [
+      -0.202,
+      0.11
+     ],
+     "boot95": [
+      -0.225,
+      0.094
+     ]
+    },
+    "forward": {
+     "baselineWindows": 168,
+     "learnedWindows": 169,
+     "baselineRate": 7.717,
+     "learnedRate": 7.763,
+     "gained": 1,
+     "lost": 0,
+     "delta": 0.046,
+     "ci95": [
+      -0.044,
+      0.136
+     ],
+     "boot95": [
+      0.0,
+      0.141
+     ]
+    },
+    "progress": {
+     "baselineWindows": 116,
+     "learnedWindows": 116,
+     "baselineRate": 5.328,
+     "learnedRate": 5.328,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "goal": {
+     "baselineWindows": 55,
+     "learnedWindows": 56,
+     "baselineRate": 2.526,
+     "learnedRate": 2.572,
+     "gained": 1,
+     "lost": 0,
+     "delta": 0.046,
+     "ci95": [
+      -0.044,
+      0.136
+     ],
+     "boot95": [
+      0.0,
+      0.141
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 507,
+     "learnedWindows": 507,
+     "baselineRate": 23.289,
+     "learnedRate": 23.289,
+     "gained": 2,
+     "lost": 2,
+     "delta": 0.0,
+     "ci95": [
+      -0.18,
+      0.18
+     ],
+     "boot95": [
+      -0.185,
+      0.183
+     ]
+    }
+   },
+   {
+    "arm": "r1@5",
+    "seeds": 300,
+    "windows": 2177,
+    "outcomeChanged": 30,
+    "reward": {
+     "delta": -0.09186954524575103,
+     "ci95": [
+      -0.617269362563335,
+      0.43353027207183287
+     ],
+     "boot95": [
+      -0.6337996795217257,
+      0.46253469010175763
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1167,
+     "learnedWindows": 1165,
+     "baselineRate": 53.606,
+     "learnedRate": 53.514,
+     "gained": 13,
+     "lost": 15,
+     "delta": -0.092,
+     "ci95": [
+      -0.569,
+      0.385
+     ],
+     "boot95": [
+      -0.589,
+      0.41
+     ]
+    },
+    "shot": {
+     "baselineWindows": 326,
+     "learnedWindows": 326,
+     "baselineRate": 14.975,
+     "learnedRate": 14.975,
+     "gained": 2,
+     "lost": 2,
+     "delta": 0.0,
+     "ci95": [
+      -0.18,
+      0.18
+     ],
+     "boot95": [
+      -0.187,
+      0.185
+     ]
+    },
+    "forward": {
+     "baselineWindows": 168,
+     "learnedWindows": 169,
+     "baselineRate": 7.717,
+     "learnedRate": 7.763,
+     "gained": 2,
+     "lost": 1,
+     "delta": 0.046,
+     "ci95": [
+      -0.11,
+      0.202
+     ],
+     "boot95": [
+      -0.094,
+      0.192
+     ]
+    },
+    "progress": {
+     "baselineWindows": 116,
+     "learnedWindows": 114,
+     "baselineRate": 5.328,
+     "learnedRate": 5.237,
+     "gained": 0,
+     "lost": 2,
+     "delta": -0.092,
+     "ci95": [
+      -0.219,
+      0.035
+     ],
+     "boot95": [
+      -0.23,
+      0.0
+     ]
+    },
+    "goal": {
+     "baselineWindows": 55,
+     "learnedWindows": 55,
+     "baselineRate": 2.526,
+     "learnedRate": 2.526,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 507,
+     "learnedWindows": 507,
+     "baselineRate": 23.289,
+     "learnedRate": 23.289,
+     "gained": 2,
+     "lost": 2,
+     "delta": 0.0,
+     "ci95": [
+      -0.18,
+      0.18
+     ],
+     "boot95": [
+      -0.185,
+      0.187
+     ]
+    }
+   },
+   {
+    "arm": "r2@5",
+    "seeds": 300,
+    "windows": 2177,
+    "outcomeChanged": 0,
+    "reward": {
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1167,
+     "learnedWindows": 1167,
+     "baselineRate": 53.606,
+     "learnedRate": 53.606,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "shot": {
+     "baselineWindows": 326,
+     "learnedWindows": 326,
+     "baselineRate": 14.975,
+     "learnedRate": 14.975,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "forward": {
+     "baselineWindows": 168,
+     "learnedWindows": 168,
+     "baselineRate": 7.717,
+     "learnedRate": 7.717,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "progress": {
+     "baselineWindows": 116,
+     "learnedWindows": 116,
+     "baselineRate": 5.328,
+     "learnedRate": 5.328,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "goal": {
+     "baselineWindows": 55,
+     "learnedWindows": 55,
+     "baselineRate": 2.526,
+     "learnedRate": 2.526,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 507,
+     "learnedWindows": 507,
+     "baselineRate": 23.289,
+     "learnedRate": 23.289,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   {
+    "arm": "r3@5",
+    "seeds": 300,
+    "windows": 2177,
+    "outcomeChanged": 36,
+    "reward": {
+     "delta": -0.22967386311437757,
+     "ci95": [
+      -0.8973053457808231,
+      0.4379576195520678
+     ],
+     "boot95": [
+      -0.8808872907710741,
+      0.4059769323189784
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1167,
+     "learnedWindows": 1166,
+     "baselineRate": 53.606,
+     "learnedRate": 53.56,
+     "gained": 14,
+     "lost": 15,
+     "delta": -0.046,
+     "ci95": [
+      -0.531,
+      0.44
+     ],
+     "boot95": [
+      -0.512,
+      0.411
+     ]
+    },
+    "shot": {
+     "baselineWindows": 326,
+     "learnedWindows": 327,
+     "baselineRate": 14.975,
+     "learnedRate": 15.021,
+     "gained": 6,
+     "lost": 5,
+     "delta": 0.046,
+     "ci95": [
+      -0.253,
+      0.345
+     ],
+     "boot95": [
+      -0.234,
+      0.362
+     ]
+    },
+    "forward": {
+     "baselineWindows": 168,
+     "learnedWindows": 169,
+     "baselineRate": 7.717,
+     "learnedRate": 7.763,
+     "gained": 1,
+     "lost": 0,
+     "delta": 0.046,
+     "ci95": [
+      -0.044,
+      0.136
+     ],
+     "boot95": [
+      0.0,
+      0.141
+     ]
+    },
+    "progress": {
+     "baselineWindows": 116,
+     "learnedWindows": 116,
+     "baselineRate": 5.328,
+     "learnedRate": 5.328,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "goal": {
+     "baselineWindows": 55,
+     "learnedWindows": 57,
+     "baselineRate": 2.526,
+     "learnedRate": 2.618,
+     "gained": 2,
+     "lost": 0,
+     "delta": 0.092,
+     "ci95": [
+      -0.036,
+      0.219
+     ],
+     "boot95": [
+      0.0,
+      0.236
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 507,
+     "learnedWindows": 509,
+     "baselineRate": 23.289,
+     "learnedRate": 23.381,
+     "gained": 7,
+     "lost": 5,
+     "delta": 0.092,
+     "ci95": [
+      -0.22,
+      0.404
+     ],
+     "boot95": [
+      -0.196,
+      0.419
+     ]
+    }
+   },
+   {
+    "arm": "r4@5",
+    "seeds": 300,
+    "windows": 2177,
+    "outcomeChanged": 57,
+    "reward": {
+     "delta": -0.13780431786862654,
+     "ci95": [
+      -0.9181833861751312,
+      0.642574750437878
+     ],
+     "boot95": [
+      -0.9054075646790748,
+      0.6049466146124007
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1167,
+     "learnedWindows": 1170,
+     "baselineRate": 53.606,
+     "learnedRate": 53.744,
+     "gained": 24,
+     "lost": 21,
+     "delta": 0.138,
+     "ci95": [
+      -0.454,
+      0.729
+     ],
+     "boot95": [
+      -0.441,
+      0.705
+     ]
+    },
+    "shot": {
+     "baselineWindows": 326,
+     "learnedWindows": 330,
+     "baselineRate": 14.975,
+     "learnedRate": 15.158,
+     "gained": 11,
+     "lost": 7,
+     "delta": 0.184,
+     "ci95": [
+      -0.198,
+      0.565
+     ],
+     "boot95": [
+      -0.187,
+      0.589
+     ]
+    },
+    "forward": {
+     "baselineWindows": 168,
+     "learnedWindows": 168,
+     "baselineRate": 7.717,
+     "learnedRate": 7.717,
+     "gained": 1,
+     "lost": 1,
+     "delta": 0.0,
+     "ci95": [
+      -0.128,
+      0.128
+     ],
+     "boot95": [
+      -0.139,
+      0.137
+     ]
+    },
+    "progress": {
+     "baselineWindows": 116,
+     "learnedWindows": 115,
+     "baselineRate": 5.328,
+     "learnedRate": 5.282,
+     "gained": 0,
+     "lost": 1,
+     "delta": -0.046,
+     "ci95": [
+      -0.136,
+      0.044
+     ],
+     "boot95": [
+      -0.144,
+      0.0
+     ]
+    },
+    "goal": {
+     "baselineWindows": 55,
+     "learnedWindows": 57,
+     "baselineRate": 2.526,
+     "learnedRate": 2.618,
+     "gained": 2,
+     "lost": 0,
+     "delta": 0.092,
+     "ci95": [
+      -0.036,
+      0.219
+     ],
+     "boot95": [
+      0.0,
+      0.236
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 507,
+     "learnedWindows": 511,
+     "baselineRate": 23.289,
+     "learnedRate": 23.473,
+     "gained": 11,
+     "lost": 7,
+     "delta": 0.184,
+     "ci95": [
+      -0.218,
+      0.586
+     ],
+     "boot95": [
+      -0.191,
+      0.627
+     ]
+    }
+   },
+   {
+    "arm": "cover@1",
+    "seeds": 300,
+    "windows": 2177,
+    "outcomeChanged": 257,
+    "reward": {
+     "delta": -0.7349563619660082,
+     "ci95": [
+      -2.236632626993596,
+      0.7667199030615793
+     ],
+     "boot95": [
+      -2.2504405730943757,
+      0.7411527410907253
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1167,
+     "learnedWindows": 1158,
+     "baselineRate": 53.606,
+     "learnedRate": 53.192,
+     "gained": 97,
+     "lost": 106,
+     "delta": -0.413,
+     "ci95": [
+      -1.596,
+      0.769
+     ],
+     "boot95": [
+      -1.62,
+      0.747
+     ]
+    },
+    "shot": {
+     "baselineWindows": 326,
+     "learnedWindows": 323,
+     "baselineRate": 14.975,
+     "learnedRate": 14.837,
+     "gained": 17,
+     "lost": 20,
+     "delta": -0.138,
+     "ci95": [
+      -0.64,
+      0.365
+     ],
+     "boot95": [
+      -0.645,
+      0.362
+     ]
+    },
+    "forward": {
+     "baselineWindows": 168,
+     "learnedWindows": 171,
+     "baselineRate": 7.717,
+     "learnedRate": 7.855,
+     "gained": 19,
+     "lost": 16,
+     "delta": 0.138,
+     "ci95": [
+      -0.38,
+      0.655
+     ],
+     "boot95": [
+      -0.372,
+      0.645
+     ]
+    },
+    "progress": {
+     "baselineWindows": 116,
+     "learnedWindows": 120,
+     "baselineRate": 5.328,
+     "learnedRate": 5.512,
+     "gained": 16,
+     "lost": 12,
+     "delta": 0.184,
+     "ci95": [
+      -0.293,
+      0.661
+     ],
+     "boot95": [
+      -0.32,
+      0.685
+     ]
+    },
+    "goal": {
+     "baselineWindows": 55,
+     "learnedWindows": 57,
+     "baselineRate": 2.526,
+     "learnedRate": 2.618,
+     "gained": 4,
+     "lost": 2,
+     "delta": 0.092,
+     "ci95": [
+      -0.129,
+      0.312
+     ],
+     "boot95": [
+      -0.136,
+      0.322
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 507,
+     "learnedWindows": 512,
+     "baselineRate": 23.289,
+     "learnedRate": 23.519,
+     "gained": 38,
+     "lost": 33,
+     "delta": 0.23,
+     "ci95": [
+      -0.497,
+      0.956
+     ],
+     "boot95": [
+      -0.55,
+      0.962
+     ]
+    }
+   },
+   {
+    "arm": "cover@5",
+    "seeds": 300,
+    "windows": 2177,
+    "outcomeChanged": 388,
+    "reward": {
+     "delta": -3.7666513550757923,
+     "ci95": [
+      -5.793908547397648,
+      -1.7393941627539364
+     ],
+     "boot95": [
+      -5.850237582085946,
+      -1.6658210670257738
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1167,
+     "learnedWindows": 1114,
+     "baselineRate": 53.606,
+     "learnedRate": 51.171,
+     "gained": 118,
+     "lost": 171,
+     "delta": -2.435,
+     "ci95": [
+      -3.871,
+      -0.998
+     ],
+     "boot95": [
+      -3.884,
+      -0.914
+     ]
+    },
+    "shot": {
+     "baselineWindows": 326,
+     "learnedWindows": 319,
+     "baselineRate": 14.975,
+     "learnedRate": 14.653,
+     "gained": 25,
+     "lost": 32,
+     "delta": -0.322,
+     "ci95": [
+      -0.965,
+      0.322
+     ],
+     "boot95": [
+      -0.976,
+      0.292
+     ]
+    },
+    "forward": {
+     "baselineWindows": 168,
+     "learnedWindows": 196,
+     "baselineRate": 7.717,
+     "learnedRate": 9.003,
+     "gained": 52,
+     "lost": 24,
+     "delta": 1.286,
+     "ci95": [
+      0.475,
+      2.097
+     ],
+     "boot95": [
+      0.425,
+      2.122
+     ]
+    },
+    "progress": {
+     "baselineWindows": 116,
+     "learnedWindows": 136,
+     "baselineRate": 5.328,
+     "learnedRate": 6.247,
+     "gained": 37,
+     "lost": 17,
+     "delta": 0.919,
+     "ci95": [
+      0.243,
+      1.595
+     ],
+     "boot95": [
+      0.228,
+      1.607
+     ]
+    },
+    "goal": {
+     "baselineWindows": 55,
+     "learnedWindows": 56,
+     "baselineRate": 2.526,
+     "learnedRate": 2.572,
+     "gained": 5,
+     "lost": 4,
+     "delta": 0.046,
+     "ci95": [
+      -0.224,
+      0.316
+     ],
+     "boot95": [
+      -0.229,
+      0.317
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 507,
+     "learnedWindows": 535,
+     "baselineRate": 23.289,
+     "learnedRate": 24.575,
+     "gained": 81,
+     "lost": 53,
+     "delta": 1.286,
+     "ci95": [
+      0.234,
+      2.338
+     ],
+     "boot95": [
+      0.237,
+      2.324
+     ]
+    }
+   },
+   {
+    "arm": "blip",
+    "seeds": 300,
+    "windows": 2177,
+    "outcomeChanged": 289,
+    "reward": {
+     "delta": -0.6890215893431328,
+     "ci95": [
+      -2.3132058031231932,
+      0.935162624436928
+     ],
+     "boot95": [
+      -2.370380149236305,
+      0.9893186338745351
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 1167,
+     "learnedWindows": 1151,
+     "baselineRate": 53.606,
+     "learnedRate": 52.871,
+     "gained": 112,
+     "lost": 128,
+     "delta": -0.735,
+     "ci95": [
+      -2.101,
+      0.631
+     ],
+     "boot95": [
+      -2.117,
+      0.62
+     ]
+    },
+    "shot": {
+     "baselineWindows": 326,
+     "learnedWindows": 322,
+     "baselineRate": 14.975,
+     "learnedRate": 14.791,
+     "gained": 20,
+     "lost": 24,
+     "delta": -0.184,
+     "ci95": [
+      -0.769,
+      0.401
+     ],
+     "boot95": [
+      -0.775,
+      0.403
+     ]
+    },
+    "forward": {
+     "baselineWindows": 168,
+     "learnedWindows": 167,
+     "baselineRate": 7.717,
+     "learnedRate": 7.671,
+     "gained": 12,
+     "lost": 13,
+     "delta": -0.046,
+     "ci95": [
+      -0.479,
+      0.387
+     ],
+     "boot95": [
+      -0.461,
+      0.381
+     ]
+    },
+    "progress": {
+     "baselineWindows": 116,
+     "learnedWindows": 115,
+     "baselineRate": 5.328,
+     "learnedRate": 5.282,
+     "gained": 13,
+     "lost": 14,
+     "delta": -0.046,
+     "ci95": [
+      -0.515,
+      0.423
+     ],
+     "boot95": [
+      -0.533,
+      0.44
+     ]
+    },
+    "goal": {
+     "baselineWindows": 55,
+     "learnedWindows": 56,
+     "baselineRate": 2.526,
+     "learnedRate": 2.572,
+     "gained": 6,
+     "lost": 5,
+     "delta": 0.046,
+     "ci95": [
+      -0.253,
+      0.345
+     ],
+     "boot95": [
+      -0.273,
+      0.332
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 507,
+     "learnedWindows": 505,
+     "baselineRate": 23.289,
+     "learnedRate": 23.197,
+     "gained": 31,
+     "lost": 33,
+     "delta": -0.092,
+     "ci95": [
+      -0.779,
+      0.595
+     ],
+     "boot95": [
+      -0.771,
+      0.6
+     ]
+    }
+   }
+  ],
+  "unfamiliar": [
+   {
+    "arm": "final@5",
+    "seeds": 150,
+    "windows": 1075,
+    "outcomeChanged": 17,
+    "reward": {
+     "delta": 0.37209302325581395,
+     "ci95": [
+      -0.7228881229058728,
+      1.467074169417501
+     ],
+     "boot95": [
+      -0.7203684686858438,
+      1.4912159334066024
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 581,
+     "learnedWindows": 584,
+     "baselineRate": 54.047,
+     "learnedRate": 54.326,
+     "gained": 8,
+     "lost": 5,
+     "delta": 0.279,
+     "ci95": [
+      -0.427,
+      0.986
+     ],
+     "boot95": [
+      -0.449,
+      1.015
+     ]
+    },
+    "shot": {
+     "baselineWindows": 159,
+     "learnedWindows": 156,
+     "baselineRate": 14.791,
+     "learnedRate": 14.512,
+     "gained": 2,
+     "lost": 5,
+     "delta": -0.279,
+     "ci95": [
+      -0.759,
+      0.201
+     ],
+     "boot95": [
+      -0.747,
+      0.182
+     ]
+    },
+    "forward": {
+     "baselineWindows": 51,
+     "learnedWindows": 53,
+     "baselineRate": 4.744,
+     "learnedRate": 4.93,
+     "gained": 2,
+     "lost": 0,
+     "delta": 0.186,
+     "ci95": [
+      -0.07,
+      0.443
+     ],
+     "boot95": [
+      0.0,
+      0.467
+     ]
+    },
+    "progress": {
+     "baselineWindows": 40,
+     "learnedWindows": 41,
+     "baselineRate": 3.721,
+     "learnedRate": 3.814,
+     "gained": 2,
+     "lost": 1,
+     "delta": 0.093,
+     "ci95": [
+      -0.223,
+      0.409
+     ],
+     "boot95": [
+      -0.192,
+      0.39
+     ]
+    },
+    "goal": {
+     "baselineWindows": 29,
+     "learnedWindows": 29,
+     "baselineRate": 2.698,
+     "learnedRate": 2.698,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 218,
+     "learnedWindows": 217,
+     "baselineRate": 20.279,
+     "learnedRate": 20.186,
+     "gained": 4,
+     "lost": 5,
+     "delta": -0.093,
+     "ci95": [
+      -0.641,
+      0.455
+     ],
+     "boot95": [
+      -0.643,
+      0.453
+     ]
+    }
+   },
+   {
+    "arm": "final@1",
+    "seeds": 150,
+    "windows": 1075,
+    "outcomeChanged": 10,
+    "reward": {
+     "delta": 0.09302325581395349,
+     "ci95": [
+      -0.703790029192673,
+      0.88983654082058
+     ],
+     "boot95": [
+      -0.662283041963529,
+      0.9174944928808348
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 581,
+     "learnedWindows": 581,
+     "baselineRate": 54.047,
+     "learnedRate": 54.047,
+     "gained": 3,
+     "lost": 3,
+     "delta": 0.0,
+     "ci95": [
+      -0.448,
+      0.448
+     ],
+     "boot95": [
+      -0.46,
+      0.461
+     ]
+    },
+    "shot": {
+     "baselineWindows": 159,
+     "learnedWindows": 155,
+     "baselineRate": 14.791,
+     "learnedRate": 14.419,
+     "gained": 1,
+     "lost": 5,
+     "delta": -0.372,
+     "ci95": [
+      -0.814,
+      0.07
+     ],
+     "boot95": [
+      -0.829,
+      0.0
+     ]
+    },
+    "forward": {
+     "baselineWindows": 51,
+     "learnedWindows": 53,
+     "baselineRate": 4.744,
+     "learnedRate": 4.93,
+     "gained": 2,
+     "lost": 0,
+     "delta": 0.186,
+     "ci95": [
+      -0.07,
+      0.443
+     ],
+     "boot95": [
+      0.0,
+      0.467
+     ]
+    },
+    "progress": {
+     "baselineWindows": 40,
+     "learnedWindows": 42,
+     "baselineRate": 3.721,
+     "learnedRate": 3.907,
+     "gained": 2,
+     "lost": 0,
+     "delta": 0.186,
+     "ci95": [
+      -0.07,
+      0.443
+     ],
+     "boot95": [
+      0.0,
+      0.467
+     ]
+    },
+    "goal": {
+     "baselineWindows": 29,
+     "learnedWindows": 29,
+     "baselineRate": 2.698,
+     "learnedRate": 2.698,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 218,
+     "learnedWindows": 217,
+     "baselineRate": 20.279,
+     "learnedRate": 20.186,
+     "gained": 3,
+     "lost": 4,
+     "delta": -0.093,
+     "ci95": [
+      -0.576,
+      0.39
+     ],
+     "boot95": [
+      -0.57,
+      0.377
+     ]
+    }
+   },
+   {
+    "arm": "r1@5",
+    "seeds": 150,
+    "windows": 1075,
+    "outcomeChanged": 11,
+    "reward": {
+     "delta": -0.27906976744186046,
+     "ci95": [
+      -1.0324483507627875,
+      0.4743088158790666
+     ],
+     "boot95": [
+      -1.0753412746717679,
+      0.4469079615736368
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 581,
+     "learnedWindows": 581,
+     "baselineRate": 54.047,
+     "learnedRate": 54.047,
+     "gained": 5,
+     "lost": 5,
+     "delta": 0.0,
+     "ci95": [
+      -0.578,
+      0.578
+     ],
+     "boot95": [
+      -0.566,
+      0.556
+     ]
+    },
+    "shot": {
+     "baselineWindows": 159,
+     "learnedWindows": 160,
+     "baselineRate": 14.791,
+     "learnedRate": 14.884,
+     "gained": 2,
+     "lost": 1,
+     "delta": 0.093,
+     "ci95": [
+      -0.223,
+      0.409
+     ],
+     "boot95": [
+      -0.191,
+      0.451
+     ]
+    },
+    "forward": {
+     "baselineWindows": 51,
+     "learnedWindows": 52,
+     "baselineRate": 4.744,
+     "learnedRate": 4.837,
+     "gained": 1,
+     "lost": 0,
+     "delta": 0.093,
+     "ci95": [
+      -0.089,
+      0.275
+     ],
+     "boot95": [
+      0.0,
+      0.287
+     ]
+    },
+    "progress": {
+     "baselineWindows": 40,
+     "learnedWindows": 42,
+     "baselineRate": 3.721,
+     "learnedRate": 3.907,
+     "gained": 2,
+     "lost": 0,
+     "delta": 0.186,
+     "ci95": [
+      -0.071,
+      0.443
+     ],
+     "boot95": [
+      0.0,
+      0.467
+     ]
+    },
+    "goal": {
+     "baselineWindows": 29,
+     "learnedWindows": 29,
+     "baselineRate": 2.698,
+     "learnedRate": 2.698,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 218,
+     "learnedWindows": 221,
+     "baselineRate": 20.279,
+     "learnedRate": 20.558,
+     "gained": 3,
+     "lost": 0,
+     "delta": 0.279,
+     "ci95": [
+      -0.034,
+      0.593
+     ],
+     "boot95": [
+      0.0,
+      0.639
+     ]
+    }
+   },
+   {
+    "arm": "r2@5",
+    "seeds": 150,
+    "windows": 1075,
+    "outcomeChanged": 0,
+    "reward": {
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 581,
+     "learnedWindows": 581,
+     "baselineRate": 54.047,
+     "learnedRate": 54.047,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "shot": {
+     "baselineWindows": 159,
+     "learnedWindows": 159,
+     "baselineRate": 14.791,
+     "learnedRate": 14.791,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "forward": {
+     "baselineWindows": 51,
+     "learnedWindows": 51,
+     "baselineRate": 4.744,
+     "learnedRate": 4.744,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "progress": {
+     "baselineWindows": 40,
+     "learnedWindows": 40,
+     "baselineRate": 3.721,
+     "learnedRate": 3.721,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "goal": {
+     "baselineWindows": 29,
+     "learnedWindows": 29,
+     "baselineRate": 2.698,
+     "learnedRate": 2.698,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 218,
+     "learnedWindows": 218,
+     "baselineRate": 20.279,
+     "learnedRate": 20.279,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   {
+    "arm": "r3@5",
+    "seeds": 150,
+    "windows": 1075,
+    "outcomeChanged": 17,
+    "reward": {
+     "delta": 0.37209302325581395,
+     "ci95": [
+      -0.7228881229058728,
+      1.467074169417501
+     ],
+     "boot95": [
+      -0.7203684686858438,
+      1.4912159334066024
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 581,
+     "learnedWindows": 584,
+     "baselineRate": 54.047,
+     "learnedRate": 54.326,
+     "gained": 8,
+     "lost": 5,
+     "delta": 0.279,
+     "ci95": [
+      -0.427,
+      0.986
+     ],
+     "boot95": [
+      -0.449,
+      1.015
+     ]
+    },
+    "shot": {
+     "baselineWindows": 159,
+     "learnedWindows": 156,
+     "baselineRate": 14.791,
+     "learnedRate": 14.512,
+     "gained": 2,
+     "lost": 5,
+     "delta": -0.279,
+     "ci95": [
+      -0.759,
+      0.201
+     ],
+     "boot95": [
+      -0.747,
+      0.182
+     ]
+    },
+    "forward": {
+     "baselineWindows": 51,
+     "learnedWindows": 53,
+     "baselineRate": 4.744,
+     "learnedRate": 4.93,
+     "gained": 2,
+     "lost": 0,
+     "delta": 0.186,
+     "ci95": [
+      -0.07,
+      0.443
+     ],
+     "boot95": [
+      0.0,
+      0.467
+     ]
+    },
+    "progress": {
+     "baselineWindows": 40,
+     "learnedWindows": 41,
+     "baselineRate": 3.721,
+     "learnedRate": 3.814,
+     "gained": 2,
+     "lost": 1,
+     "delta": 0.093,
+     "ci95": [
+      -0.223,
+      0.409
+     ],
+     "boot95": [
+      -0.192,
+      0.39
+     ]
+    },
+    "goal": {
+     "baselineWindows": 29,
+     "learnedWindows": 29,
+     "baselineRate": 2.698,
+     "learnedRate": 2.698,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 218,
+     "learnedWindows": 217,
+     "baselineRate": 20.279,
+     "learnedRate": 20.186,
+     "gained": 4,
+     "lost": 5,
+     "delta": -0.093,
+     "ci95": [
+      -0.641,
+      0.455
+     ],
+     "boot95": [
+      -0.643,
+      0.453
+     ]
+    }
+   },
+   {
+    "arm": "r4@5",
+    "seeds": 150,
+    "windows": 1075,
+    "outcomeChanged": 35,
+    "reward": {
+     "delta": 0.09302325581395349,
+     "ci95": [
+      -1.35888094796249,
+      1.5449274595903968
+     ],
+     "boot95": [
+      -1.3699638377673518,
+      1.6314888030028032
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 581,
+     "learnedWindows": 578,
+     "baselineRate": 54.047,
+     "learnedRate": 53.767,
+     "gained": 13,
+     "lost": 16,
+     "delta": -0.279,
+     "ci95": [
+      -1.297,
+      0.739
+     ],
+     "boot95": [
+      -1.314,
+      0.769
+     ]
+    },
+    "shot": {
+     "baselineWindows": 159,
+     "learnedWindows": 155,
+     "baselineRate": 14.791,
+     "learnedRate": 14.419,
+     "gained": 5,
+     "lost": 9,
+     "delta": -0.372,
+     "ci95": [
+      -1.053,
+      0.309
+     ],
+     "boot95": [
+      -1.057,
+      0.272
+     ]
+    },
+    "forward": {
+     "baselineWindows": 51,
+     "learnedWindows": 52,
+     "baselineRate": 4.744,
+     "learnedRate": 4.837,
+     "gained": 1,
+     "lost": 0,
+     "delta": 0.093,
+     "ci95": [
+      -0.089,
+      0.275
+     ],
+     "boot95": [
+      0.0,
+      0.288
+     ]
+    },
+    "progress": {
+     "baselineWindows": 40,
+     "learnedWindows": 39,
+     "baselineRate": 3.721,
+     "learnedRate": 3.628,
+     "gained": 1,
+     "lost": 2,
+     "delta": -0.093,
+     "ci95": [
+      -0.41,
+      0.224
+     ],
+     "boot95": [
+      -0.454,
+      0.19
+     ]
+    },
+    "goal": {
+     "baselineWindows": 29,
+     "learnedWindows": 29,
+     "baselineRate": 2.698,
+     "learnedRate": 2.698,
+     "gained": 0,
+     "lost": 0,
+     "delta": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "boot95": [
+      0.0,
+      0.0
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 218,
+     "learnedWindows": 214,
+     "baselineRate": 20.279,
+     "learnedRate": 19.907,
+     "gained": 5,
+     "lost": 9,
+     "delta": -0.372,
+     "ci95": [
+      -1.054,
+      0.31
+     ],
+     "boot95": [
+      -1.091,
+      0.28
+     ]
+    }
+   },
+   {
+    "arm": "cover@1",
+    "seeds": 150,
+    "windows": 1075,
+    "outcomeChanged": 150,
+    "reward": {
+     "delta": -1.302325581395349,
+     "ci95": [
+      -4.026580743439938,
+      1.42192958064924
+     ],
+     "boot95": [
+      -4.080809829336575,
+      1.4733304478447946
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 581,
+     "learnedWindows": 573,
+     "baselineRate": 54.047,
+     "learnedRate": 53.302,
+     "gained": 52,
+     "lost": 60,
+     "delta": -0.744,
+     "ci95": [
+      -2.619,
+      1.131
+     ],
+     "boot95": [
+      -2.683,
+      1.185
+     ]
+    },
+    "shot": {
+     "baselineWindows": 159,
+     "learnedWindows": 156,
+     "baselineRate": 14.791,
+     "learnedRate": 14.512,
+     "gained": 14,
+     "lost": 17,
+     "delta": -0.279,
+     "ci95": [
+      -1.263,
+      0.705
+     ],
+     "boot95": [
+      -1.25,
+      0.734
+     ]
+    },
+    "forward": {
+     "baselineWindows": 51,
+     "learnedWindows": 56,
+     "baselineRate": 4.744,
+     "learnedRate": 5.209,
+     "gained": 12,
+     "lost": 7,
+     "delta": 0.465,
+     "ci95": [
+      -0.369,
+      1.299
+     ],
+     "boot95": [
+      -0.376,
+      1.307
+     ]
+    },
+    "progress": {
+     "baselineWindows": 40,
+     "learnedWindows": 48,
+     "baselineRate": 3.721,
+     "learnedRate": 4.465,
+     "gained": 13,
+     "lost": 5,
+     "delta": 0.744,
+     "ci95": [
+      -0.025,
+      1.513
+     ],
+     "boot95": [
+      0.0,
+      1.514
+     ]
+    },
+    "goal": {
+     "baselineWindows": 29,
+     "learnedWindows": 32,
+     "baselineRate": 2.698,
+     "learnedRate": 2.977,
+     "gained": 3,
+     "lost": 0,
+     "delta": 0.279,
+     "ci95": [
+      -0.034,
+      0.592
+     ],
+     "boot95": [
+      0.0,
+      0.639
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 218,
+     "learnedWindows": 221,
+     "baselineRate": 20.279,
+     "learnedRate": 20.558,
+     "gained": 29,
+     "lost": 26,
+     "delta": 0.279,
+     "ci95": [
+      -1.125,
+      1.684
+     ],
+     "boot95": [
+      -1.102,
+      1.651
+     ]
+    }
+   },
+   {
+    "arm": "cover@5",
+    "seeds": 150,
+    "windows": 1075,
+    "outcomeChanged": 223,
+    "reward": {
+     "delta": -3.813953488372093,
+     "ci95": [
+      -7.287572452051771,
+      -0.34033452469241565
+     ],
+     "boot95": [
+      -7.1231991126186305,
+      -0.1895245547424489
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 581,
+     "learnedWindows": 551,
+     "baselineRate": 54.047,
+     "learnedRate": 51.256,
+     "gained": 74,
+     "lost": 104,
+     "delta": -2.791,
+     "ci95": [
+      -5.249,
+      -0.332
+     ],
+     "boot95": [
+      -5.219,
+      -0.376
+     ]
+    },
+    "shot": {
+     "baselineWindows": 159,
+     "learnedWindows": 152,
+     "baselineRate": 14.791,
+     "learnedRate": 14.14,
+     "gained": 16,
+     "lost": 23,
+     "delta": -0.651,
+     "ci95": [
+      -1.76,
+      0.458
+     ],
+     "boot95": [
+      -1.8,
+      0.453
+     ]
+    },
+    "forward": {
+     "baselineWindows": 51,
+     "learnedWindows": 64,
+     "baselineRate": 4.744,
+     "learnedRate": 5.953,
+     "gained": 22,
+     "lost": 9,
+     "delta": 1.209,
+     "ci95": [
+      0.204,
+      2.214
+     ],
+     "boot95": [
+      0.271,
+      2.286
+     ]
+    },
+    "progress": {
+     "baselineWindows": 40,
+     "learnedWindows": 47,
+     "baselineRate": 3.721,
+     "learnedRate": 4.372,
+     "gained": 17,
+     "lost": 10,
+     "delta": 0.651,
+     "ci95": [
+      -0.26,
+      1.562
+     ],
+     "boot95": [
+      -0.276,
+      1.561
+     ]
+    },
+    "goal": {
+     "baselineWindows": 29,
+     "learnedWindows": 33,
+     "baselineRate": 2.698,
+     "learnedRate": 3.07,
+     "gained": 5,
+     "lost": 1,
+     "delta": 0.372,
+     "ci95": [
+      -0.071,
+      0.815
+     ],
+     "boot95": [
+      0.0,
+      0.824
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 218,
+     "learnedWindows": 225,
+     "baselineRate": 20.279,
+     "learnedRate": 20.93,
+     "gained": 42,
+     "lost": 35,
+     "delta": 0.651,
+     "ci95": [
+      -0.994,
+      2.296
+     ],
+     "boot95": [
+      -0.978,
+      2.371
+     ]
+    }
+   },
+   {
+    "arm": "blip",
+    "seeds": 150,
+    "windows": 1075,
+    "outcomeChanged": 153,
+    "reward": {
+     "delta": -1.2093023255813953,
+     "ci95": [
+      -3.989401393722118,
+      1.5707967425593279
+     ],
+     "boot95": [
+      -4.004524278114333,
+      1.5167319772187167
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 581,
+     "learnedWindows": 574,
+     "baselineRate": 54.047,
+     "learnedRate": 53.395,
+     "gained": 61,
+     "lost": 68,
+     "delta": -0.651,
+     "ci95": [
+      -2.722,
+      1.42
+     ],
+     "boot95": [
+      -2.689,
+      1.497
+     ]
+    },
+    "shot": {
+     "baselineWindows": 159,
+     "learnedWindows": 156,
+     "baselineRate": 14.791,
+     "learnedRate": 14.512,
+     "gained": 13,
+     "lost": 16,
+     "delta": -0.279,
+     "ci95": [
+      -1.263,
+      0.705
+     ],
+     "boot95": [
+      -1.292,
+      0.708
+     ]
+    },
+    "forward": {
+     "baselineWindows": 51,
+     "learnedWindows": 60,
+     "baselineRate": 4.744,
+     "learnedRate": 5.581,
+     "gained": 16,
+     "lost": 7,
+     "delta": 0.837,
+     "ci95": [
+      -0.069,
+      1.743
+     ],
+     "boot95": [
+      -0.093,
+      1.769
+     ]
+    },
+    "progress": {
+     "baselineWindows": 40,
+     "learnedWindows": 41,
+     "baselineRate": 3.721,
+     "learnedRate": 3.814,
+     "gained": 8,
+     "lost": 7,
+     "delta": 0.093,
+     "ci95": [
+      -0.661,
+      0.847
+     ],
+     "boot95": [
+      -0.652,
+      0.83
+     ]
+    },
+    "goal": {
+     "baselineWindows": 29,
+     "learnedWindows": 31,
+     "baselineRate": 2.698,
+     "learnedRate": 2.884,
+     "gained": 2,
+     "lost": 0,
+     "delta": 0.186,
+     "ci95": [
+      -0.07,
+      0.442
+     ],
+     "boot95": [
+      0.0,
+      0.466
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 218,
+     "learnedWindows": 222,
+     "baselineRate": 20.279,
+     "learnedRate": 20.651,
+     "gained": 27,
+     "lost": 23,
+     "delta": 0.372,
+     "ci95": [
+      -0.972,
+      1.716
+     ],
+     "boot95": [
+      -0.931,
+      1.726
+     ]
+    }
+   }
+  ]
+ },
+ "selection": {
+  "span": "5",
+  "table": [
+   {
+    "checkpoint": "r1",
+    "seeds": 400,
+    "windows": 2853,
+    "outcomeChanged": 36,
+    "reward": -0.24535576586049773,
+    "rewardCi95": [
+     -0.7632613021615289,
+     0.2725497704405334
+    ],
+    "recovery": -0.24535576586049773,
+    "recoveryCi95": [
+     -0.6268437558383868,
+     0.1361322241173914
+    ],
+    "recoveryGained": 11,
+    "recoveryLost": 18,
+    "anyDanger": 0.0,
+    "anyDangerCi95": [
+     -0.2382804823368069,
+     0.2382804823368069
+    ]
+   },
+   {
+    "checkpoint": "r2",
+    "seeds": 400,
+    "windows": 2853,
+    "outcomeChanged": 0,
+    "reward": 0.0,
+    "rewardCi95": [
+     0.0,
+     0.0
+    ],
+    "recovery": 0.0,
+    "recoveryCi95": [
+     0.0,
+     0.0
+    ],
+    "recoveryGained": 0,
+    "recoveryLost": 0,
+    "anyDanger": 0.0,
+    "anyDangerCi95": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "checkpoint": "r3",
+    "seeds": 400,
+    "windows": 2853,
+    "outcomeChanged": 45,
+    "reward": -0.14020329477742727,
+    "rewardCi95": [
+     -0.6723600638942028,
+     0.3919534743393483
+    ],
+    "recovery": -0.1752541184717841,
+    "recoveryCi95": [
+     -0.5692958254300597,
+     0.21878758848649163
+    ],
+    "recoveryGained": 14,
+    "recoveryLost": 19,
+    "anyDanger": -0.10515247108307045,
+    "anyDangerCi95": [
+     -0.3531494654552935,
+     0.14284452328915265
+    ]
+   },
+   {
+    "checkpoint": "r4",
+    "seeds": 400,
+    "windows": 2853,
+    "outcomeChanged": 90,
+    "reward": -0.28040658955485454,
+    "rewardCi95": [
+     -1.0692133484741468,
+     0.5084001693644377
+    ],
+    "recovery": -0.14020329477742727,
+    "recoveryCi95": [
+     -0.6810432133638883,
+     0.40063662380903364
+    ],
+    "recoveryGained": 31,
+    "recoveryLost": 35,
+    "anyDanger": 0.03505082369435682,
+    "anyDangerCi95": [
+     -0.3600385678126611,
+     0.43014021520137474
+    ]
+   }
+  ],
+  "chosen": "r3",
+  "frozenFrom": "round-3.json"
+ },
+ "development": {
+  "oracle": {
+   "cover@1": {
+    "better": 485,
+    "worse": 500
+   },
+   "cover@5": {
+    "better": 685,
+    "worse": 847
+   }
+  },
+  "forced": [
+   {
+    "arm": "cover@1",
+    "seeds": 1500,
+    "windows": 10443,
+    "outcomeChanged": 1258,
+    "reward": {
+     "delta": -0.11490950876185005,
+     "ci95": [
+      -0.8908210487117566,
+      0.6610020311880566
+     ],
+     "boot95": [
+      -0.9275795401788652,
+      0.6469474101684003
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 5540,
+     "learnedWindows": 5525,
+     "baselineRate": 53.05,
+     "learnedRate": 52.906,
+     "gained": 486,
+     "lost": 501,
+     "delta": -0.144,
+     "ci95": [
+      -0.739,
+      0.452
+     ],
+     "boot95": [
+      -0.738,
+      0.427
+     ]
+    },
+    "shot": {
+     "baselineWindows": 1620,
+     "learnedWindows": 1595,
+     "baselineRate": 15.513,
+     "learnedRate": 15.273,
+     "gained": 86,
+     "lost": 111,
+     "delta": -0.239,
+     "ci95": [
+      -0.504,
+      0.026
+     ],
+     "boot95": [
+      -0.509,
+      0.01
+     ]
+    },
+    "forward": {
+     "baselineWindows": 761,
+     "learnedWindows": 782,
+     "baselineRate": 7.287,
+     "learnedRate": 7.488,
+     "gained": 103,
+     "lost": 82,
+     "delta": 0.201,
+     "ci95": [
+      -0.053,
+      0.455
+     ],
+     "boot95": [
+      -0.058,
+      0.453
+     ]
+    },
+    "progress": {
+     "baselineWindows": 545,
+     "learnedWindows": 546,
+     "baselineRate": 5.219,
+     "learnedRate": 5.228,
+     "gained": 77,
+     "lost": 76,
+     "delta": 0.01,
+     "ci95": [
+      -0.226,
+      0.245
+     ],
+     "boot95": [
+      -0.217,
+      0.254
+     ]
+    },
+    "goal": {
+     "baselineWindows": 252,
+     "learnedWindows": 254,
+     "baselineRate": 2.413,
+     "learnedRate": 2.432,
+     "gained": 18,
+     "lost": 16,
+     "delta": 0.019,
+     "ci95": [
+      -0.09,
+      0.129
+     ],
+     "boot95": [
+      -0.086,
+      0.134
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 2431,
+     "learnedWindows": 2426,
+     "baselineRate": 23.279,
+     "learnedRate": 23.231,
+     "gained": 188,
+     "lost": 193,
+     "delta": -0.048,
+     "ci95": [
+      -0.408,
+      0.312
+     ],
+     "boot95": [
+      -0.417,
+      0.308
+     ]
+    }
+   },
+   {
+    "arm": "cover@5",
+    "seeds": 1500,
+    "windows": 10443,
+    "outcomeChanged": 2023,
+    "reward": {
+     "delta": -2.3939480992052093,
+     "ci95": [
+      -3.348120406412722,
+      -1.4397757919976963
+     ],
+     "boot95": [
+      -3.378970149846509,
+      -1.4322819149836397
+     ]
+    },
+    "recovery": {
+     "baselineWindows": 5540,
+     "learnedWindows": 5376,
+     "baselineRate": 53.05,
+     "learnedRate": 51.479,
+     "gained": 685,
+     "lost": 849,
+     "delta": -1.57,
+     "ci95": [
+      -2.292,
+      -0.849
+     ],
+     "boot95": [
+      -2.306,
+      -0.854
+     ]
+    },
+    "shot": {
+     "baselineWindows": 1620,
+     "learnedWindows": 1583,
+     "baselineRate": 15.513,
+     "learnedRate": 15.158,
+     "gained": 145,
+     "lost": 182,
+     "delta": -0.354,
+     "ci95": [
+      -0.689,
+      -0.02
+     ],
+     "boot95": [
+      -0.692,
+      -0.019
+     ]
+    },
+    "forward": {
+     "baselineWindows": 761,
+     "learnedWindows": 887,
+     "baselineRate": 7.287,
+     "learnedRate": 8.494,
+     "gained": 246,
+     "lost": 120,
+     "delta": 1.207,
+     "ci95": [
+      0.845,
+      1.568
+     ],
+     "boot95": [
+      0.844,
+      1.555
+     ]
+    },
+    "progress": {
+     "baselineWindows": 545,
+     "learnedWindows": 559,
+     "baselineRate": 5.219,
+     "learnedRate": 5.353,
+     "gained": 146,
+     "lost": 132,
+     "delta": 0.134,
+     "ci95": [
+      -0.174,
+      0.442
+     ],
+     "boot95": [
+      -0.182,
+      0.447
+     ]
+    },
+    "goal": {
+     "baselineWindows": 252,
+     "learnedWindows": 255,
+     "baselineRate": 2.413,
+     "learnedRate": 2.442,
+     "gained": 30,
+     "lost": 27,
+     "delta": 0.029,
+     "ci95": [
+      -0.113,
+      0.17
+     ],
+     "boot95": [
+      -0.113,
+      0.175
+     ]
+    },
+    "exposed": {
+     "baselineWindows": 2431,
+     "learnedWindows": 2514,
+     "baselineRate": 23.279,
+     "learnedRate": 24.074,
+     "gained": 381,
+     "lost": 298,
+     "delta": 0.795,
+     "ci95": [
+      0.322,
+      1.268
+     ],
+     "boot95": [
+      0.341,
+      1.257
+     ]
+    }
+   }
+  ]
+ },
+ "training": [
+  {
+   "out": "research/rl/experiments/04-press-or-cover/specs/round-1.json",
+   "span": "1",
+   "hold": 20,
+   "decisions": 3506,
+   "openings": 1374,
+   "meanGain": -0.0034227038267999887,
+   "oracle": 0.18881916999816895,
+   "correlation": -0.009493742534992631,
+   "chosen": {
+    "threshold": 0.06,
+    "share": 0.07615516257843696,
+    "gain": 0.0005704506560182544,
+    "boot95": [
+     -0.005995710539835247,
+     0.007118919308394914
+    ]
+   }
+  },
+  {
+   "out": "research/rl/experiments/04-press-or-cover/specs/round-2.json",
+   "span": "5",
+   "hold": 20,
+   "decisions": 6145,
+   "openings": 1487,
+   "meanGain": -0.040683481842279434,
+   "oracle": 0.15524816513061523,
+   "correlation": 0.013999269400986475,
+   "chosen": {
+    "threshold": 0.15,
+    "share": 0.00032546786004882016,
+    "gain": 0.0,
+    "boot95": [
+     0.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "out": "research/rl/experiments/04-press-or-cover/specs/round-3.json",
+   "span": null,
+   "hold": 20,
+   "decisions": 7612,
+   "openings": 300,
+   "meanGain": -0.02009984292089939,
+   "oracle": 0.20848660171031952,
+   "correlation": -0.0034150868824862775,
+   "chosen": {
+    "threshold": 0.04,
+    "share": 0.07461902259590121,
+    "gain": 0.0018392012611665792,
+    "boot95": [
+     -0.003682503085320601,
+     0.007203360086077948
+    ]
+   }
+  },
+  {
+   "out": "research/rl/experiments/04-press-or-cover/specs/round-4.json",
+   "span": null,
+   "hold": 20,
+   "decisions": 10459,
+   "openings": 550,
+   "meanGain": -0.02199063077569008,
+   "oracle": 0.2033655196428299,
+   "correlation": 0.0190927237578676,
+   "chosen": {
+    "threshold": 0.04,
+    "share": 0.12362558562004015,
+    "gain": 0.002103451572808108,
+    "boot95": [
+     -0.0033327307466794677,
+     0.007597214688885877
+    ]
+   }
+  },
+  {
+   "out": "artifacts/rl/04/round-5-hold3.json",
+   "span": null,
+   "hold": 60,
+   "decisions": 7612,
+   "openings": 300,
+   "meanGain": -0.054387807846069336,
+   "oracle": 0.19784550368785858,
+   "correlation": 0.041325411409649355,
+   "chosen": {
+    "threshold": 0.02,
+    "share": 0.12296374146085129,
+    "gain": 0.001445086705202312,
+    "boot95": [
+     -0.005290393033432196,
+     0.008145969000198422
+    ]
+   }
+  }
+ ],
+ "wholeMinute": {
+  "games": 704,
+  "pooled": {
+   "gd": {
+    "n": 32,
+    "mean": -0.006250000000000002,
+    "se": 0.03808349803498419,
+    "ci95": [
+     -0.08089365614856901,
+     0.068393656148569
+    ],
+    "boot95": [
+     -0.084375,
+     0.065625
+    ],
+    "gained": 13,
+    "equal": 7,
+    "lost": 12,
+    "signP": 1
+   },
+   "shots": {
+    "n": 32,
+    "mean": -0.05625000000000001,
+    "se": 0.08043950592155091,
+    "ci95": [
+     -0.21391143160623982,
+     0.10141143160623979
+    ],
+    "boot95": [
+     -0.21562500000000007,
+     0.1
+    ],
+    "gained": 14,
+    "equal": 1,
+    "lost": 17,
+    "signP": 0.7201001318171616
+   },
+   "shotsAgainst": {
+    "n": 32,
+    "mean": 0.006250000000000014,
+    "se": 0.08945821470060396,
+    "ci95": [
+     -0.16908810081318376,
+     0.18158810081318377
+    ],
+    "boot95": [
+     -0.15937500000000002,
+     0.19062500000000002
+    ],
+    "gained": 13,
+    "equal": 2,
+    "lost": 17,
+    "signP": 0.5846647117286925
+   },
+   "recoveries": {
+    "n": 32,
+    "mean": -0.03125000000000003,
+    "se": 0.08025130639073333,
+    "ci95": [
+     -0.18854256052583734,
+     0.1260425605258373
+    ],
+    "boot95": [
+     -0.19999999999999998,
+     0.12500000000000006
+    ],
+    "gained": 15,
+    "equal": 1,
+    "lost": 16,
+    "signP": 0.9999999999999989
+   },
+   "goals": {
+    "n": 32,
+    "mean": -0.003125000000000001,
+    "se": 0.027854885698169084,
+    "ci95": [
+     -0.05772057596841141,
+     0.051470575968411404
+    ],
+    "boot95": [
+     -0.05624999999999999,
+     0.046875000000000014
+    ],
+    "gained": 14,
+    "equal": 5,
+    "lost": 13,
+    "signP": 0.9999999999999986
+   },
+   "conceded": {
+    "n": 32,
+    "mean": 0.0031249999999999984,
+    "se": 0.029609138941734996,
+    "ci95": [
+     -0.05490891232580059,
+     0.061158912325800584
+    ],
+    "boot95": [
+     -0.05625,
+     0.06250000000000001
+    ],
+    "gained": 12,
+    "equal": 8,
+    "lost": 12,
+    "signP": 1
+   }
+  },
+  "headToHead": {
+   "games": 64,
+   "wins": 17,
+   "draws": 26,
+   "losses": 21,
+   "gd": {
+    "n": 32,
+    "mean": -0.03125,
+    "se": 0.07077302144543589,
+    "ci95": [
+     -0.16996512203305433,
+     0.10746512203305433
+    ],
+    "boot95": [
+     -0.171875,
+     0.109375
+    ],
+    "gained": 8,
+    "equal": 15,
+    "lost": 9,
+    "signP": 0.9999999999999998
+   }
+  },
+  "byOpponent": [
+   {
+    "opponent": "compact",
+    "games": 128,
+    "baseline": 5,
+    "learned": 14,
+    "delta": 0.141,
+    "ci95": [
+     0.007,
+     0.274
+    ]
+   },
+   {
+    "opponent": "stretched",
+    "games": 128,
+    "baseline": -7,
+    "learned": -8,
+    "delta": -0.016,
+    "ci95": [
+     -0.183,
+     0.152
+    ]
+   },
+   {
+    "opponent": "intermediate",
+    "games": 128,
+    "baseline": -2,
+    "learned": -3,
+    "delta": -0.016,
+    "ci95": [
+     -0.194,
+     0.163
+    ]
+   },
+   {
+    "opponent": "unfamiliar",
+    "games": 128,
+    "baseline": -9,
+    "learned": -6,
+    "delta": 0.047,
+    "ci95": [
+     -0.12,
+     0.214
+    ]
+   },
+   {
+    "opponent": "track-ball",
+    "games": 128,
+    "baseline": 9,
+    "learned": -3,
+    "delta": -0.188,
+    "ci95": [
+     -0.345,
+     -0.03
+    ]
+   }
+  ],
+  "flags": [
+   {
+    "opponent": "compact",
+    "candidate": {
+     "contactBursts": 374,
+     "repeatStrikes": 0,
+     "concentrated": 7,
+     "outside": 0.928617733103291
+    },
+    "baseline": {
+     "contactBursts": 398,
+     "repeatStrikes": 0,
+     "concentrated": 8,
+     "outside": 0.928617733103291
+    }
+   },
+   {
+    "opponent": "stretched",
+    "candidate": {
+     "contactBursts": 405,
+     "repeatStrikes": 0,
+     "concentrated": 8,
+     "outside": 1.1715821425929427
+    },
+    "baseline": {
+     "contactBursts": 367,
+     "repeatStrikes": 0,
+     "concentrated": 7,
+     "outside": 1.1715821425929427
+    }
+   },
+   {
+    "opponent": "intermediate",
+    "candidate": {
+     "contactBursts": 441,
+     "repeatStrikes": 0,
+     "concentrated": 5,
+     "outside": 0.9083737872278981
+    },
+    "baseline": {
+     "contactBursts": 430,
+     "repeatStrikes": 0,
+     "concentrated": 6,
+     "outside": 0.9083737872278981
+    }
+   },
+   {
+    "opponent": "unfamiliar",
+    "candidate": {
+     "contactBursts": 439,
+     "repeatStrikes": 0,
+     "concentrated": 5,
+     "outside": 0.9044108821035923
+    },
+    "baseline": {
+     "contactBursts": 462,
+     "repeatStrikes": 0,
+     "concentrated": 7,
+     "outside": 0.8878127475663113
+    }
+   },
+   {
+    "opponent": "track-ball",
+    "candidate": {
+     "contactBursts": 452,
+     "repeatStrikes": 0,
+     "concentrated": 8,
+     "outside": 0.9869426782097666
+    },
+    "baseline": {
+     "contactBursts": 427,
+     "repeatStrikes": 0,
+     "concentrated": 10,
+     "outside": 0.9869426782097666
+    }
+   }
+  ]
+ },
+ "transfer11v11": {
+  "games": 16,
+  "seconds": 300,
+  "pooled": {
+   "gd": {
+    "n": 4,
+    "mean": 0,
+    "se": 0.2041241452319315,
+    "ci95": [
+     -0.40008332465458574,
+     0.40008332465458574
+    ],
+    "boot95": [
+     -0.375,
+     0.375
+    ],
+    "gained": 1,
+    "equal": 2,
+    "lost": 1,
+    "signP": 1
+   },
+   "shots": {
+    "n": 4,
+    "mean": 1.25,
+    "se": 0.75,
+    "ci95": [
+     -0.21999999999999997,
+     2.7199999999999998
+    ],
+    "boot95": [
+     0,
+     2.5
+    ],
+    "gained": 3,
+    "equal": 0,
+    "lost": 1,
+    "signP": 0.625
+   },
+   "shotsAgainst": {
+    "n": 4,
+    "mean": 0.25,
+    "se": 0.25,
+    "ci95": [
+     -0.24,
+     0.74
+    ],
+    "boot95": [
+     0,
+     0.75
+    ],
+    "gained": 1,
+    "equal": 3,
+    "lost": 0,
+    "signP": 1
+   },
+   "recoveries": {
+    "n": 4,
+    "mean": 2.125,
+    "se": 1.2808688457449497,
+    "ci95": [
+     -0.38550293766010135,
+     4.635502937660101
+    ],
+    "boot95": [
+     -0.375,
+     4
+    ],
+    "gained": 3,
+    "equal": 0,
+    "lost": 1,
+    "signP": 0.625
+   },
+   "goals": {
+    "n": 4,
+    "mean": 0,
+    "se": 0.2041241452319315,
+    "ci95": [
+     -0.40008332465458574,
+     0.40008332465458574
+    ],
+    "boot95": [
+     -0.375,
+     0.375
+    ],
+    "gained": 1,
+    "equal": 2,
+    "lost": 1,
+    "signP": 1
+   },
+   "conceded": {
+    "n": 4,
+    "mean": 0,
+    "se": 0,
+    "ci95": [
+     0,
+     0
+    ],
+    "boot95": [
+     0,
+     0
+    ],
+    "gained": 0,
+    "equal": 4,
+    "lost": 0,
+    "signP": 1
+   }
+  },
+  "flags": [
+   {
+    "opponent": "low-block",
+    "candidate": {
+     "contactBursts": 44,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.9325127042121295
+    },
+    "baseline": {
+     "contactBursts": 20,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.8815918695644243
+    }
+   }
+  ]
+ },
+ "iterations": [
+  {
+   "n": 0,
+   "expected": "The brief says the decision matters and the old rule chose badly, so an oracle gain of several points, some of it readable from the pursuer's view.",
+   "observed": "Oracle ceiling +4.66 points for one-second cover and +6.58 for five seconds on 10,406 windows. Forced cover changes recoveries by -0.14 and -1.56 points. Ridge and boosted trees read nothing from the first decision: correlations -0.03 to +0.01.",
+   "change": "Registered a null expectation. Trained anyway on the unit the earlier study used: the first eligible decision of a turnover window."
+  },
+  {
+   "n": 1,
+   "expected": "A small net on 3,506 one-second window labels finds a subset where covering gains at least +0.02 reward per decision.",
+   "observed": "Out-of-fold correlation -0.009. The best threshold covers 7.6% of first decisions for +0.0006 per decision (-0.006 to +0.007).",
+   "change": "Extended the decision, as the brief suggests: label cover held for the whole five seconds, where the ceiling is larger."
+  },
+  {
+   "n": 2,
+   "expected": "The larger five-second ceiling leaves more to find in 6,145 windows.",
+   "observed": "Correlation +0.014. Every threshold that covers anything loses, from -0.0002 to -0.024 per decision. The best policy never covers, which is the hand-written team.",
+   "change": "Changed the unit: both choices played from every eligible decision, inside and outside turnover windows, 7,612 decisions from 300 openings."
+  },
+  {
+   "n": 3,
+   "expected": "The per-decision gain is readable where a window's first decision was not. Hoped for a correlation of at least +0.05.",
+   "observed": "Correlation -0.003. The best threshold covers 7.5% of decisions for +0.0018 per decision (-0.0037 to +0.0072).",
+   "change": "Closed the loop: played the round-3 policy on the learner's side, sampled its own 2,847 decisions from 250 openings, added them and refitted."
+  },
+  {
+   "n": 4,
+   "expected": "Decisions that follow an earlier cover are a different distribution. Adding them removes compounding error and may sharpen the fit.",
+   "observed": "Correlation +0.019 on 10,459 decisions. On 400 selection openings every checkpoint is inside its noise: -0.25, 0.00, -0.14 and -0.28 reward per 100 windows. The rule froze round 3.",
+   "change": "Stopped fitting and measured the noise floor: covering for one 50 ms decision flips 407 of 2,853 windows (160 recoveries gained, 163 lost), as many as a full second of covering (346 windows, 127 gained, 137 lost). The oracle ceiling is the size of a disturbance that is not a football choice."
+  }
+ ],
+ "missing": []
+}

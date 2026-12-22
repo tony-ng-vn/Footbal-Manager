@@ -1,0 +1,76 @@
+{
+ "env": "3v3",
+ "seconds": 60,
+ "limit": true,
+ "weights": "research/rl/experiments/07-finishing-vs-keeper/weights/final-legal.json",
+ "seeds": [
+  770100000,
+  770100999
+ ],
+ "openings": 1000,
+ "games": 3000,
+ "note": "Per opening: the learned side from both ends, minus two ordinary sides on the same opening. Audit errors and warnings are per game.",
+ "goalDifference": {
+  "n": 1000,
+  "mean": 0.0815,
+  "se": 0.01841050506359613,
+  "ci95": [
+   0.04541541007535159,
+   0.11758458992464842
+  ],
+  "boot95": [
+   0.045,
+   0.117
+  ],
+  "gained": 380,
+  "equal": 342,
+  "lost": 278,
+  "signP": 0.00007990522614201779,
+  "verdict": "win"
+ },
+ "goalsFor": {
+  "n": 1000,
+  "mean": 0.09,
+  "se": 0.01655820564476044,
+  "ci95": [
+   0.05754591693626954,
+   0.12245408306373046
+  ],
+  "boot95": [
+   0.058,
+   0.123
+  ],
+  "gained": 367,
+  "equal": 376,
+  "lost": 257,
+  "signP": 0.000012192197661790042,
+  "verdict": "win"
+ },
+ "totals": {
+  "learned": {
+   "goals": 871,
+   "conceded": 708,
+   "shots": 9619,
+   "strikes": 26034,
+   "inside": 26034,
+   "bursts": 13303,
+   "repeats": 2,
+   "outside": 1.3234833420838132,
+   "errors": 0,
+   "warnings": 22230
+  },
+  "ordinary": {
+   "goals": 691,
+   "conceded": 691,
+   "shots": 9600,
+   "strikes": 25463,
+   "inside": 25463,
+   "bursts": 14903,
+   "repeats": 1,
+   "outside": 1.4557781326211057,
+   "errors": 2,
+   "warnings": 24952
+  }
+ },
+ "cpuSeconds": 301.8
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "n": 0,
+    "name": "Ceiling test and one-decision room",
+    "expected": "An oracle that branches every release and keeps the better next ten seconds gains a lot if timing at the release matters at all.",
+    "observed": "+0.74 goals per game with foresight (95% interval +0.60 to +0.88, 38 openings gained, 10 equal, 0 lost). On the hand-written team's own path a single deferral is better as often as worse, and a cross-validated fit on the 39 private inputs predicts none of it (held-out correlation -0.02 and -0.04).",
+    "change": "Registered a null as the expectation and kept the planned rounds to test it properly."
+  },
+  {
+    "n": 1,
+    "name": "PPO over whole games, with rule evolution as a control",
+    "expected": "PPO finds a cue if living with its own earlier waits is what the one-decision study lacked. Otherwise it drifts back to always going.",
+    "observed": "60 iterations, 2,880 games, 86,892 recorded decisions. The exploring policy's share of held swings fell from 21% to 12%, its goal difference stayed at zero and the greedy policy never defers at any checkpoint. Evolution on a three-threshold rule (3,240 games) ended on a rule that never triggers.",
+    "change": "Moved from whole-game returns to branch outcomes on the policy's own path, where each choice is compared from the same moment and the change-since-last-look inputs are populated."
+  },
+  {
+    "n": 2,
+    "name": "Fit to branch outcomes on the policy's own path, with a threshold rule as a control",
+    "expected": "With waits and second looks in the data, a fit predicts which waits help.",
+    "observed": "2,938 branched decisions: held-out correlation +0.03 and +0.04, cross-validated gain +0.005 +/- 0.007 per decision against 0.100 with foresight. In closed loop on 32 selection openings the looser fit lost 0.22 goals per game (-0.39 to -0.06), the stricter fit was level (0.00, -0.09 to +0.09) and the best of 120 threshold rules lost 0.07 (-0.22 to +0.07).",
+    "change": "Froze the stricter fit by the selection rule set in advance, expecting regression because it is the best of five on 32 openings."
+  },
+  {
+    "n": 3,
+    "name": "Validation, final and transfer",
+    "expected": "A null: about +0.02 goals per game with an interval that includes zero.",
+    "observed": "Validation -0.069 (-0.157 to +0.019) on 32 openings. Final -0.045 (-0.093 to +0.004) on 96 openings, 35 gained, 14 equal, 47 lost, with 0.11 more turnovers and 0.04 more goals conceded per team-minute. 11v11 transfer 0.000 (-0.253 to +0.253) on 6 openings.",
+    "change": "No gameplay change. The game keeps always going."
+  },
+  {
+    "n": 4,
+    "name": "Three-second foresight oracle, run after the final was scored",
+    "expected": "If the ceiling is mostly far-future luck, an oracle that judges only the next three seconds gains much less.",
+    "observed": "+0.25 goals per game (+0.07 to +0.43; 24 openings gained, 14 equal, 10 lost) against +0.74 for ten seconds, on the same 48 development openings. The three-second outcome is no more predictable from the 39 inputs than the ten-second one.",
+    "change": "No gameplay change. Points the next study at the defender's intent in the next second or two, not at more training on these inputs."
+  }
+]

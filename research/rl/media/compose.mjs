@@ -48,10 +48,13 @@ if (command === 'reel') {
     const read = file => existsSync(resolve(root, name, 'inputs', file)) ? readJson(resolve(root, name, 'inputs', file)) : undefined
     return { name, dir: resolve(root, name), ladder: read('ladder.json'), results: read('results.json'), media: read('media.json') }
   }).filter(e => e.ladder || e.results)
+  // Unless named, sample experiments (smoke tests) stay out of a reel that has real ones.
+  const isSample = e => e.ladder?.sample || e.results?.sample || e.media?.sample
+  if (!v.experiments && found.some(e => !isSample(e))) found.splice(0, found.length, ...found.filter(e => !isSample(e)))
   if (!found.length) throw new Error(`No rendered experiments under ${root}. Run render-all for each experiment first.`)
   const size = format(v.format), out = resolve(v.out ?? resolve(root, '_grand', `grand-${v.format}.mp4`))
   const work = resolve(out, '..')
-  const sample = found.some(e => e.ladder?.sample || e.results?.sample || e.media?.sample)
+  const sample = found.some(isSample)
   const opts = { force: v.force }
   try {
     const parts = []

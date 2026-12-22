@@ -110,3 +110,21 @@ A list of clips for the media renderer. Paths are relative to the experiment fol
 `meta.labels` are the home and away team labels. `meta.score` is the score at `to`.
 An 11v11 pitch also carries the marked areas. `sample` appears only on sample output.
 The same specs and seed always produce the same file.
+
+## Optional fields the renderer reads
+
+All are optional and none changes a score. [The media README](../media/README.md#inputs) says how each is drawn.
+
+| File | Field | Use |
+| --- | --- | --- |
+| `results.json` | `caveat` | One short sentence a reader must know before repeating the headline. Drawn beside the verdict on the card. |
+| `results.json` | `headline.nLabel` | What `n` counts when it is not openings, for example `"chances"`. |
+| `results.json` | `headline.note` | A sentence on how to read the headline. Kept with the data, not drawn. |
+| `results.json` | `headline.candidateLabel` | Names the candidate on the card instead of "Learned", for a change that was not trained. |
+| `results.json` | `headline.verdictText` | Replaces the verdict chip's words, such as "Win in the drill". |
+| `results.json` | `simulations.gamesLabel` | What `games` counts when it is not matches, for example `"chances played"`. |
+| `ladder.json` | `metric`, `learnerLabel`, `gamesLabel` | A ladder in a measure other than Elo: `elo`, `lo` and `hi` then hold that measure. |
+| `media.json` | `left.role`, `right.role` | `"learned"`, `"reference"` or `"neutral"`, when the right side is not the learned one. |
+| `media.json` | `left.recording`, `right.recording` | A recording the experiment made itself, such as a drill. It is looked up and never recorded again. |
+| `media.json` | `gaze` | `true` records each player's line of sight so the clip can draw it. |
+| `media.json` | `zoom` | Sets a clip's scale outright. |

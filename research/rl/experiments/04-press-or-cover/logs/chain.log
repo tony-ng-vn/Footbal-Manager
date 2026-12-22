@@ -1,0 +1,325 @@
+[04:40:40] stage 1 start
+[04:40:40] begin: check select.py
+cover  changed 2023 of 10443  reward -2.39 [-3.35, -1.44]  recovery -1.57 pp  any danger +0.79 pp
+chosen cover (acting)
+[04:40:45] exit 0
+[04:40:45] begin: check clips.ts
+seed 480000500: 0 candidates
+seed 480000501: 0 candidates
+[04:40:50] exit 0
+[04:40:50] begin: decision data, hand-written source
+50/241 seeds, 1264 states, 102 s
+100/241 seeds, 2536 states, 227 s
+150/241 seeds, 3785 states, 494 s
+200/241 seeds, 5085 states, 597 s
+done 241 seeds, 6134 states in 1012.8 s, cpu 228.2 s
+[04:57:44] exit 0
+[04:57:44] begin: train round 3
+usage: train.py [-h] [--arms ARMS] [--span SPAN] [--dry] rows
+train.py: error: unrecognized arguments: --data --hold 20 --hidden 16 --epochs 20 --out research/rl/experiments/04-press-or-cover/specs/round-3.json --label learned press-or-cover, round 3
+[04:57:44] exit 2
+[05:03:00] stage 1 start
+[05:03:00] begin: check freeze.py
+cover  changed 2023 of 10443  reward -2.39 [-3.35, -1.44]  recovery -1.57 pp  any danger +0.79 pp
+chosen cover (acting)
+[05:03:01] exit 0
+[05:03:01] begin: check clips.ts
+seed 480000500: 0 candidates
+seed 480000501: 0 candidates
+[05:09:47] exit 0
+[05:09:47] begin: decision data, hand-written source
+done 0 seeds, 0 states in 0.0 s, cpu 0.2 s
+[05:09:47] exit 0
+[05:09:47] begin: train round 3
+7612 decisions from 300 openings. Cover minus chase: mean -0.0201, nonzero 0.364, positive 0.174, negative 0.190
+oracle (cover exactly when it gains): +0.2085 per decision
+  threshold -0.05: covers 0.703 of decisions, gain -0.0175 [-0.0330, -0.0014]
+  threshold +0.00: covers 0.329 of decisions, gain -0.0053 [-0.0159, +0.0058]
+  threshold +0.02: covers 0.175 of decisions, gain -0.0020 [-0.0112, +0.0066]
+  threshold +0.04: covers 0.075 of decisions, gain +0.0018 [-0.0037, +0.0072]
+  threshold +0.06: covers 0.032 of decisions, gain -0.0008 [-0.0042, +0.0026]
+  threshold +0.08: covers 0.012 of decisions, gain -0.0018 [-0.0041, +0.0003]
+  threshold +0.10: covers 0.004 of decisions, gain -0.0004 [-0.0017, +0.0008]
+  threshold +0.15: covers 0.000 of decisions, gain +0.0000 [+0.0000, +0.0000]
+  threshold +0.20: covers 0.000 of decisions, gain +0.0000 [+0.0000, +0.0000]
+out-of-fold correlation -0.003. Chosen threshold +0.04
+  per decision when covering there: {'recovery': 0.0032, 'shot': -0.0005, 'forward': 0.0012, 'progress': 0.0009, 'goal': 0.0001, 'exposed': 0.0012, 'pressed': -0.0045}
+wrote research/rl/experiments/04-press-or-cover/specs/round-3.json
+[05:10:05] exit 0
+[05:10:05] begin: decision data, round-3 source
+50/250 seeds, 528 states, 566 s
+100/250 seeds, 1106 states, 836 s
+150/250 seeds, 1669 states, 1782 s
+200/250 seeds, 2253 states, 1967 s
+250/250 seeds, 2847 states, 2894 s
+done 250 seeds, 2847 states in 2893.5 s, cpu 136.2 s
+[05:58:20] exit 0
+[05:58:20] begin: train round 4
+10459 decisions from 550 openings. Cover minus chase: mean -0.0220, nonzero 0.357, positive 0.169, negative 0.188
+oracle (cover exactly when it gains): +0.2034 per decision
+  threshold -0.05: covers 0.745 of decisions, gain -0.0141 [-0.0285, +0.0003]
+  threshold +0.00: covers 0.361 of decisions, gain +0.0014 [-0.0079, +0.0120]
+  threshold +0.02: covers 0.225 of decisions, gain +0.0009 [-0.0063, +0.0086]
+  threshold +0.04: covers 0.124 of decisions, gain +0.0021 [-0.0033, +0.0076]
+  threshold +0.06: covers 0.058 of decisions, gain +0.0014 [-0.0025, +0.0054]
+  threshold +0.08: covers 0.024 of decisions, gain +0.0015 [-0.0005, +0.0035]
+  threshold +0.10: covers 0.009 of decisions, gain +0.0005 [-0.0007, +0.0017]
+  threshold +0.15: covers 0.000 of decisions, gain -0.0001 [-0.0003, +0.0000]
+  threshold +0.20: covers 0.000 of decisions, gain +0.0000 [+0.0000, +0.0000]
+out-of-fold correlation +0.019. Chosen threshold +0.04
+  per decision when covering there: {'recovery': 0.001, 'shot': -0.0008, 'forward': 0.0004, 'progress': -0.0013, 'goal': -0.0005, 'exposed': -0.0007, 'pressed': -0.0068}
+wrote research/rl/experiments/04-press-or-cover/specs/round-4.json
+[05:58:44] exit 0
+[05:58:44] begin: selection windows
+50/400 seeds, 30 s
+100/400 seeds, 46 s
+150/400 seeds, 430 s
+200/400 seeds, 810 s
+250/400 seeds, 828 s
+300/400 seeds, 1745 s
+350/400 seeds, 2681 s
+400/400 seeds, 2720 s
+done 400 seeds in 2719.5 s, cpu 129.3 s
+[06:44:04] exit 0
+[06:44:04] begin: freeze
+r1     changed   36 of 2853  reward -0.25 [-0.76, +0.27]  recovery -0.25 pp  any danger +0.00 pp
+r2     changed    0 of 2853  reward +0.00 [+0.00, +0.00]  recovery +0.00 pp  any danger +0.00 pp
+r3     changed   45 of 2853  reward -0.14 [-0.67, +0.39]  recovery -0.18 pp  any danger -0.11 pp
+r4     changed   90 of 2853  reward -0.28 [-1.07, +0.51]  recovery -0.14 pp  any danger +0.04 pp
+chosen r3 (acting)
+froze round-3.json as specs/final.json
+[06:44:05] exit 0
+[06:44:05] begin: validation, usual
+50/300 seeds, 62 s
+100/300 seeds, 111 s
+150/300 seeds, 126 s
+200/300 seeds, 1075 s
+250/300 seeds, 1095 s
+300/300 seeds, 1286 s
+done 300 seeds in 1285.7 s, cpu 96.1 s
+[07:05:30] exit 0
+[07:05:30] begin: validation, unfamiliar
+50/150 seeds, 60 s
+100/150 seeds, 1031 s
+150/150 seeds, 1993 s
+done 150 seeds in 1992.7 s, cpu 76.3 s
+[07:38:43] exit 0
+[07:38:43] STAGE 1 DONE
+[07:42:28] stage 2 start
+[07:42:28] begin: final, usual
+50/800 seeds, 92 s
+100/800 seeds, 475 s
+150/800 seeds, 524 s
+200/800 seeds, 584 s
+250/800 seeds, 800 s
+300/800 seeds, 862 s
+350/800 seeds, 1813 s
+400/800 seeds, 2304 s
+450/800 seeds, 3164 s
+500/800 seeds, 3786 s
+550/800 seeds, 4248 s
+600/800 seeds, 4326 s
+650/800 seeds, 4407 s
+700/800 seeds, 4509 s
+750/800 seeds, 4526 s
+800/800 seeds, 5426 s
+done 800 seeds in 5425.8 s, cpu 294.0 s
+[09:12:54] exit 0
+[09:12:54] begin: final, unfamiliar
+50/400 seeds, 912 s
+100/400 seeds, 1989 s
+150/400 seeds, 2092 s
+200/400 seeds, 2127 s
+250/400 seeds, 2301 s
+300/400 seeds, 2358 s
+350/400 seeds, 2997 s
+400/400 seeds, 4074 s
+done 400 seeds in 4074.1 s, cpu 203.3 s
+[10:20:48] exit 0
+[10:20:48] begin: whole minutes
+paired 1/704
+paired 10/704
+paired 32/704
+paired 45/704
+paired 49/704
+paired 55/704
+paired 60/704
+paired 66/704
+paired 72/704
+paired 78/704
+paired 91/704
+paired 121/704
+paired 136/704
+paired 142/704
+paired 147/704
+paired 153/704
+paired 158/704
+paired 164/704
+paired 170/704
+paired 189/704
+paired 225/704
+paired 243/704
+paired 249/704
+paired 257/704
+paired 263/704
+paired 270/704
+paired 277/704
+paired 282/704
+paired 296/704
+paired 332/704
+paired 348/704
+paired 372/704
+paired 374/704
+paired 407/704
+paired 425/704
+paired 430/704
+paired 435/704
+paired 441/704
+paired 447/704
+paired 453/704
+paired 459/704
+paired 471/704
+paired 503/704
+paired 522/704
+paired 528/704
+paired 534/704
+paired 539/704
+paired 545/704
+paired 551/704
+paired 558/704
+paired 585/704
+paired 594/704
+paired 627/704
+paired 643/704
+paired 648/704
+paired 654/704
+paired 660/704
+paired 666/704
+paired 672/704
+paired 677/704
+paired 702/704
+paired 704/704
+wrote artifacts/rl/04/whole-minute.json
+[11:50:26] exit 0
+[11:50:26] begin: ladder
+ladder 1/320
+ladder 38/320
+ladder 91/320
+ladder 145/320
+ladder 202/320
+ladder 241/320
+ladder 290/320
+ladder 315/320
+ladder 320/320
+wrote research/rl/experiments/04-press-or-cover/ladder.json
+[12:06:04] exit 0
+[12:06:04] begin: 11v11 openings
+paired 1/16
+paired 2/16
+paired 3/16
+paired 5/16
+paired 7/16
+paired 8/16
+paired 10/16
+paired 11/16
+paired 12/16
+paired 13/16
+paired 14/16
+paired 15/16
+paired 16/16
+wrote artifacts/rl/04/transfer-11v11.json
+[12:41:08] exit 0
+[12:41:08] begin: clips
+seed 480000000: 1 candidates
+seed 480000001: 1 candidates
+seed 480000002: 2 candidates
+seed 480000003: 3 candidates
+seed 480000004: 4 candidates
+seed 480000005: 5 candidates
+seed 480000006: 6 candidates
+seed 480000007: 8 candidates
+seed 480000008: 8 candidates
+seed 480000009: 9 candidates
+seed 480000010: 9 candidates
+seed 480000011: 9 candidates
+seed 480000012: 10 candidates
+seed 480000013: 10 candidates
+seed 480000014: 10 candidates
+seed 480000015: 11 candidates
+seed 480000016: 11 candidates
+seed 480000017: 11 candidates
+seed 480000018: 12 candidates
+seed 480000019: 14 candidates
+seed 480000020: 14 candidates
+seed 480000021: 14 candidates
+seed 480000022: 14 candidates
+seed 480000023: 15 candidates
+seed 480000024: 15 candidates
+seed 480000025: 16 candidates
+seed 480000026: 16 candidates
+seed 480000027: 17 candidates
+seed 480000028: 17 candidates
+seed 480000029: 17 candidates
+seed 480000030: 18 candidates
+seed 480000031: 18 candidates
+seed 480000032: 18 candidates
+seed 480000033: 20 candidates
+seed 480000034: 20 candidates
+seed 480000035: 22 candidates
+seed 480000036: 23 candidates
+seed 480000037: 25 candidates
+seed 480000038: 26 candidates
+seed 480000039: 26 candidates
+seed 480000040: 29 candidates
+seed 480000041: 30 candidates
+seed 480000042: 30 candidates
+seed 480000043: 30 candidates
+seed 480000044: 31 candidates
+seed 480000045: 32 candidates
+seed 480000046: 33 candidates
+seed 480000047: 34 candidates
+seed 480000048: 35 candidates
+seed 480000049: 35 candidates
+seed 480000050: 37 candidates
+seed 480000051: 37 candidates
+seed 480000052: 38 candidates
+seed 480000053: 40 candidates
+seed 480000054: 41 candidates
+seed 480000055: 43 candidates
+seed 480000056: 43 candidates
+seed 480000057: 43 candidates
+seed 480000058: 43 candidates
+seed 480000059: 43 candidates
+seed 480000060: 44 candidates
+seed 480000061: 44 candidates
+seed 480000062: 44 candidates
+seed 480000063: 44 candidates
+seed 480000064: 45 candidates
+seed 480000065: 47 candidates
+seed 480000066: 47 candidates
+seed 480000067: 47 candidates
+seed 480000068: 48 candidates
+seed 480000069: 49 candidates
+seed 480000070: 49 candidates
+seed 480000071: 49 candidates
+seed 480000072: 49 candidates
+seed 480000073: 50 candidates
+seed 480000074: 51 candidates
+seed 480000075: 52 candidates
+seed 480000076: 52 candidates
+seed 480000077: 54 candidates
+seed 480000078: 55 candidates
+seed 480000079: 55 candidates
+wrote research/rl/experiments/04-press-or-cover/media.json with 2 clips
+[12:49:01] exit 0
+[12:49:01] begin: record
+wrote /Users/utkarsh/Desktop/github/Footbal-Manager/artifacts/rl-showcase/04-press-or-cover/replays/cover-wins-it-back.left.json.gz (261 frames, Chase)
+wrote /Users/utkarsh/Desktop/github/Footbal-Manager/artifacts/rl-showcase/04-press-or-cover/replays/cover-wins-it-back.right.json.gz (261 frames, Cover)
+wrote /Users/utkarsh/Desktop/github/Footbal-Manager/artifacts/rl-showcase/04-press-or-cover/replays/learned-cover-wins-it-back.left.json.gz (221 frames, Chase)
+wrote /Users/utkarsh/Desktop/github/Footbal-Manager/artifacts/rl-showcase/04-press-or-cover/replays/learned-cover-wins-it-back.right.json.gz (221 frames, Learned)
+[12:49:02] exit 0
+[12:49:02] begin: results
+verdict null | headline {'metric': 'recovery', 'unit': 'percentage points of turnover windows, usual opponent, policy on for five seconds', 'higherIsBetter': True, 'baseline': 54.451, 'learned': 54.468, 'delta': np.float64(0.017), 'ci95': [np.float64(-0.248), np.float64(0.282)], 'boot95': [np.float64(-0.241), np.float64(0.298)], 'n': 800, 'windows': 5785, 'gained': 34, 'lost': 33, 'verdict': 'null'}
+missing []
+[12:49:07] exit 0
+[12:49:07] STAGE 2 DONE

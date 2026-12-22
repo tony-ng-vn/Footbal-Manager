@@ -1,0 +1,243 @@
+{
+ "experiment": "09-shot-placement",
+ "ladder": "ladder.json",
+ "note": "Drill clips. Each recording is the game's Replay shape with a meta header, written by `lab.py media` through experiment 07's drill (not by cli.ts record, which plays whole matches and cannot play a drill chance). env is 11v11 because the chance is played on the full-size pitch. The recordings are `<clip id>.<side>.json.gz` in `replays`, a git-ignored folder under the main checkout. In a comparison the hand-written player is on the left, both sides start at 0 and run to the same second, a second and a half after the later of the two chances is decided. A chance lasts at most 8 s. No video is rendered here.",
+ "replays": "artifacts/rl-showcase/09-shot-placement/replays",
+ "demoSeeds": [
+  785000000,
+  785000599
+ ],
+ "clips": [
+  {
+   "id": "same-chance-hand-written-vs-placed",
+   "kind": "compare",
+   "env": "11v11",
+   "seed": 785000508,
+   "from": 0,
+   "to": 4.42,
+   "left": {
+    "label": "Hand-written",
+    "role": "reference",
+    "arm": "hand-written",
+    "legLimit": true,
+    "brain": {
+     "placeContact": false
+    },
+    "weights": null,
+    "recording": "same-chance-hand-written-vs-placed.left.json.gz",
+    "goal": 0,
+    "direct": 0,
+    "end": "keeper",
+    "decidedAt": 2.92,
+    "shotSpeed": 12.05,
+    "bootSpeed": 8.65,
+    "runAtShot": 1.09,
+    "shotRange": 11.17
+   },
+   "right": {
+    "label": "Hits its aim",
+    "role": "candidate",
+    "arm": "placed",
+    "legLimit": true,
+    "brain": {
+     "placeContact": true
+    },
+    "weights": null,
+    "recording": "same-chance-hand-written-vs-placed.right.json.gz",
+    "goal": 1,
+    "direct": 1,
+    "end": "goal",
+    "decidedAt": 2.65,
+    "shotSpeed": 11.52,
+    "bootSpeed": 8.32,
+    "runAtShot": 0.76,
+    "shotRange": 11.16
+   },
+   "caption": "Same chance. Left: aimed at the corner, the ball drifts back to the keeper. Right: the ball goes where it was aimed.",
+   "focus": [
+    "home-9"
+   ]
+  },
+  {
+   "id": "same-chance-hand-written-vs-learned",
+   "kind": "compare",
+   "env": "11v11",
+   "seed": 785000508,
+   "from": 0,
+   "to": 4.42,
+   "left": {
+    "label": "Hand-written",
+    "role": "reference",
+    "arm": "hand-written",
+    "legLimit": true,
+    "brain": {
+     "placeContact": false
+    },
+    "weights": null,
+    "recording": "same-chance-hand-written-vs-learned.left.json.gz",
+    "goal": 0,
+    "direct": 0,
+    "end": "keeper",
+    "decidedAt": 2.92,
+    "shotSpeed": 12.05,
+    "bootSpeed": 8.65,
+    "runAtShot": 1.09,
+    "shotRange": 11.17
+   },
+   "right": {
+    "label": "Learned finisher",
+    "role": "learned",
+    "arm": "learned",
+    "legLimit": true,
+    "brain": {
+     "placeContact": false
+    },
+    "weights": "research/rl/experiments/07-finishing-vs-keeper/weights/final-legal.json",
+    "recording": "same-chance-hand-written-vs-learned.right.json.gz",
+    "goal": 1,
+    "direct": 1,
+    "end": "goal",
+    "decidedAt": 2.37,
+    "shotSpeed": 13.4,
+    "bootSpeed": 9.6,
+    "runAtShot": 2.04,
+    "shotRange": 11.15
+   },
+   "caption": "Same chance. The learned forward found the same answer by trial and error.",
+   "focus": [
+    "home-9"
+   ]
+  },
+  {
+   "id": "inside-the-post",
+   "kind": "single",
+   "env": "11v11",
+   "seed": 785000290,
+   "from": 0,
+   "to": 4.11,
+   "left": {
+    "label": "Hits its aim",
+    "role": "candidate",
+    "arm": "placed",
+    "legLimit": true,
+    "brain": {
+     "placeContact": true
+    },
+    "weights": null,
+    "recording": "inside-the-post.left.json.gz",
+    "goal": 1,
+    "direct": 1,
+    "end": "goal",
+    "decidedAt": 2.61,
+    "shotSpeed": 11.61,
+    "bootSpeed": 8.72,
+    "runAtShot": 1.16,
+    "shotRange": 11.41
+   },
+   "caption": "The hand-written player, placing its contact, finishes inside the post.",
+   "focus": [
+    "home-9"
+   ]
+  },
+  {
+   "id": "placed-worse",
+   "kind": "compare",
+   "env": "11v11",
+   "seed": 785000454,
+   "from": 0,
+   "to": 7.52,
+   "left": {
+    "label": "Hand-written",
+    "role": "reference",
+    "arm": "hand-written",
+    "legLimit": true,
+    "brain": {
+     "placeContact": false
+    },
+    "weights": null,
+    "recording": "placed-worse.left.json.gz",
+    "goal": 1,
+    "direct": 1,
+    "end": "goal",
+    "decidedAt": 6.02,
+    "shotSpeed": 12.58,
+    "bootSpeed": 9.51,
+    "runAtShot": 1.95,
+    "shotRange": 10.55
+   },
+   "right": {
+    "label": "Hits its aim",
+    "role": "candidate",
+    "arm": "placed",
+    "legLimit": true,
+    "brain": {
+     "placeContact": true
+    },
+    "weights": null,
+    "recording": "placed-worse.right.json.gz",
+    "goal": 0,
+    "direct": 0,
+    "end": "keeper",
+    "decidedAt": 4.86,
+    "shotSpeed": 12.88,
+    "bootSpeed": 9.78,
+    "runAtShot": 2.22,
+    "shotRange": 13.31
+   },
+   "caption": "It is not always better. Here the old strike scores and the placed one does not.",
+   "focus": [
+    "home-9"
+   ]
+  },
+  {
+   "id": "game-leg",
+   "kind": "compare",
+   "env": "11v11",
+   "seed": 785000367,
+   "from": 0,
+   "to": 4.33,
+   "left": {
+    "label": "Hand-written",
+    "role": "reference",
+    "arm": "hand-written",
+    "legLimit": false,
+    "brain": {
+     "placeContact": false
+    },
+    "weights": null,
+    "recording": "game-leg.left.json.gz",
+    "goal": 0,
+    "direct": 0,
+    "end": "keeper",
+    "decidedAt": 2.83,
+    "shotSpeed": 17.01,
+    "bootSpeed": 12,
+    "runAtShot": 0.36,
+    "shotRange": 13.61
+   },
+   "right": {
+    "label": "Hits its aim",
+    "role": "candidate",
+    "arm": "placed",
+    "legLimit": false,
+    "brain": {
+     "placeContact": true
+    },
+    "weights": null,
+    "recording": "game-leg.right.json.gz",
+    "goal": 1,
+    "direct": 1,
+    "end": "goal",
+    "decidedAt": 1.94,
+    "shotSpeed": 17.02,
+    "bootSpeed": 12,
+    "runAtShot": 0.35,
+    "shotRange": 13.61
+   },
+   "caption": "The game's own leg, no research limit. Left is saved. Right finds the corner.",
+   "focus": [
+    "home-9"
+   ]
+  }
+ ]
+}

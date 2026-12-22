@@ -1,4 +1,5 @@
 import { OFFSET } from '../../possession.ts'
+import { atan2, cos, sin } from '../angles.ts'
 import { contactDistance, running, type Belief, type Runner, type Point } from '../model.ts'
 
 type Seen = Belief['others'][number]
@@ -41,6 +42,17 @@ export function passSwing(metres: number) {
 // A firm 11 m/s swing takes about 1.8 s for 18 m, almost 4 s for 30 m.
 export function passTime(metres: number, swing: number) {
   return metres / swing * (.7 + 2.8 * metres / (swing * swing))
+}
+
+// A player's estimate of an oblique strike on dry turf, not a ball update.
+// Returns the angle (radians) from the line of contact, boot centre to ball
+// centre, to the departing ball. Square on, the ball leaves along that line
+// at about 1.4 times the swing (m/s). A swing across the line drags the ball
+// with about .37 of its sideways speed. A rolling ball keeps about .63 of
+// its own speed across the line and gives up about .4 of it along.
+export function deflection(ball: { vx: number, vy: number }, line: number, direction: number, swing: number) {
+  const across = ball.vy * cos(line) - ball.vx * sin(line), along = ball.vx * cos(line) + ball.vy * sin(line)
+  return atan2(.37 * swing * sin(direction - line) + .63 * across, 1.4 * swing * cos(direction - line) - .4 * along)
 }
 
 // A receiver can come towards a ground pass. Find the first part of

@@ -66,9 +66,9 @@ export function cardScene(ctx, spec) {
     ctx.fillText('no change', X(0), cy + 50)
     ctx.textAlign = 'left'
     ctx.fillStyle = T.faint
-    ctx.fillText(up ? 'hand-written better' : 'learned better', x, cy + 86)
+    ctx.fillText(up ? 'hand-written better' : (h.candidateLabel ? 'change better' : 'learned better'), x, cy + 86)
     ctx.textAlign = 'right'
-    ctx.fillText(up ? 'learned better' : 'hand-written better', x + w, cy + 86)
+    ctx.fillText(up ? (h.candidateLabel ? 'change better' : 'learned better') : 'hand-written better', x + w, cy + 86)
     ctx.restore()
     return 132
   }
@@ -79,7 +79,7 @@ export function cardScene(ctx, spec) {
     ctx.globalAlpha = a
     const half = (w - 24) / 2
     const shown = h.shown.pair
-    const cells = [['Hand-written', shown[0], false], ['Learned', shown[1], true]]
+    const cells = [['Hand-written', shown[0], false], [h.candidateLabel ?? 'Learned', shown[1], true]]
     cells.forEach(([name, text, learned], i) => {
       const cx = x + i * (half + 24)
       rr(ctx, cx, y, half, 128, 18)
@@ -245,7 +245,15 @@ export function cardScene(ctx, spec) {
     y += q.height + 34
     ctx.save()
     ctx.globalAlpha = a(.25, .6)
-    verdictChip(ctx, verdict, x, y, { h: chipH, maxWidth: colW })
+    const words = h.verdictText ? { [verdict]: h.verdictText } : undefined
+  const chipW = verdictChip(ctx, verdict, x, y, { h: chipH, maxWidth: colW, ...(words ? { words } : {}) })
+    // What a reader must know before repeating the headline, beside the verdict.
+    const room = colW - chipW - 28
+    if (r.caveat && room >= 220) {
+      const say = { kind: 'label', weight: 600, color: T.dim, maxLines: 3, min: 20 }
+      const size = block(ctx, r.caveat, 0, 0, room, 26, { ...say, measure: true })
+      block(ctx, r.caveat, x + chipW + 28, y + Math.max(0, (chipH - size.height) / 2), room, 26, say)
+    }
     ctx.restore()
     y += chipH + 44
     if (tries) {

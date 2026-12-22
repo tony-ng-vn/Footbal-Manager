@@ -12,11 +12,13 @@ export type RecordRequest = {
   env: Env, home: TeamSpec, away: TeamSpec, seed: number, from?: number, to: number
   experiment?: string, sample?: boolean, halfSeconds?: number
   label?: string, caption?: string, focus?: string[] // shown by the renderer
+  gaze?: boolean // add each player's line of sight to every frame, for view cones
 }
 
 export async function record(request: RecordRequest) {
   const { env, home, away, seed, from = 0, to } = request
-  const played = await play(env, home, away, seed, { seconds: to, halfSeconds: request.halfSeconds, frames: [from, to] })
+  const played = await play(env, home, away, seed, { seconds: to, halfSeconds: request.halfSeconds, frames: [from, to],
+    ...(request.gaze ? { gaze: true } : {}) })
   return {
     meta: { env, pitch: played.pitch, labels: played.labels, hz: TICK_HZ, experiment: request.experiment,
       ...(request.sample ? { sample: true } : {}), from, to, score: played.score,

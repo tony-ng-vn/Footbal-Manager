@@ -1,0 +1,85 @@
+{
+ "experiment": "01-coach-plan-es",
+ "title": "Possession plan by evolution: generations on one Elo scale",
+ "env": "11v11",
+ "xLabel": "Generation",
+ "mode": "anchored",
+ "seconds": 900,
+ "seeds": {
+  "experiment": "01-coach-plan-es",
+  "split": "selection",
+  "count": 8
+ },
+ "entries": [
+  {
+   "id": "reference",
+   "label": "Reference possession plan",
+   "kind": "baseline",
+   "step": 0,
+   "spec": "specs/baseline.json"
+  },
+  {
+   "id": "pressing",
+   "label": "Frozen pressing side",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/intensity.json"
+  },
+  {
+   "id": "r1-gen-02",
+   "label": "Round 1, generation 2",
+   "kind": "checkpoint",
+   "step": 2,
+   "spec": "specs/r1-gen-02.json"
+  },
+  {
+   "id": "r1-gen-04",
+   "label": "Round 1, generation 4",
+   "kind": "checkpoint",
+   "step": 4,
+   "spec": "specs/r1-gen-04.json"
+  },
+  {
+   "id": "r1-gen-06",
+   "label": "Round 1, generation 6",
+   "kind": "checkpoint",
+   "step": 6,
+   "spec": "specs/r1-gen-06.json"
+  },
+  {
+   "id": "r2-gen-00",
+   "label": "Round 2 start: pressing numbers on the reference roles",
+   "kind": "checkpoint",
+   "step": 6,
+   "spec": "specs/r2-gen-00.json"
+  },
+  {
+   "id": "r2-gen-01",
+   "label": "Round 2, generation 1",
+   "kind": "checkpoint",
+   "step": 7,
+   "spec": "specs/r2-gen-01.json"
+  },
+  {
+   "id": "r2-gen-02",
+   "label": "Round 2, generation 2",
+   "kind": "checkpoint",
+   "step": 8,
+   "spec": "specs/r2-gen-02.json"
+  },
+  {
+   "id": "r2-gen-03",
+   "label": "Evolved plan (frozen): round 2, generation 3",
+   "kind": "final",
+   "step": 9,
+   "spec": "specs/r2-gen-03.json"
+  },
+  {
+   "id": "r2-gen-04",
+   "label": "Round 2, generation 4",
+   "kind": "checkpoint",
+   "step": 10,
+   "spec": "specs/r2-gen-04.json"
+  }
+ ]
+}

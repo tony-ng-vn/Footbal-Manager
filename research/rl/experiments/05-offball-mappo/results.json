@@ -1,0 +1,794 @@
+{
+ "caveat": "In 3v3 there is no goalkeeper and no fatigue, so nothing punishes the higher line.",
+ "experiment": "05-offball-mappo",
+ "branch": "utkarsh/offball-mappo",
+ "title": "Can three players learn where to stand?",
+ "question": "Can multi-agent learning with shared weights improve off-ball positions so the 3v3 team wins more than the hand-written support policy?",
+ "headline": {
+  "metric": "gd",
+  "unit": "goals per game",
+  "baseline": 0.04,
+  "learned": 0.2572,
+  "delta": 0.2172,
+  "ci95": [
+   0.1743,
+   0.2601
+  ],
+  "boot95": [
+   0.1772,
+   0.2597
+  ],
+  "n": 320,
+  "verdict": "win",
+  "sign": {
+   "gained": 214,
+   "equal": 17,
+   "lost": 89,
+   "p": 0.0
+  },
+  "higherIsBetter": true
+ },
+ "simulations": {
+  "games": 93952,
+  "simulatedMinutes": 94112,
+  "decisions": 681446400,
+  "cpuHours": 5.0,
+  "cpuHoursNote": "Estimated from awake throughput (0.19 s per training game with recording, 0.15 s per plain 3v3 game, 73 s per 11v11 opening). The workers' own timers kept counting while the laptop slept, so the logged totals are inflated and are not used.",
+  "games3v3": 93912,
+  "games11v11": 40,
+  "byPurpose": {
+   "profileSearch": 8704,
+   "mappoRound1": 12672,
+   "mappoRound2": 8448,
+   "mappoRound3": 8448,
+   "esControl": 8160,
+   "trainerChecks": 122,
+   "selectionLadder": 13440,
+   "validation": 3264,
+   "final": 10880,
+   "publishedLadder": 12480,
+   "heatMapAuditClips": 7294
+  },
+  "learnedDecisionsRecordedInTraining": 6700000
+ },
+ "panels": [
+  {
+   "opponent": "compact",
+   "games": 1280,
+   "baseline": 0.1359,
+   "learned": 0.3703,
+   "delta": 0.2344,
+   "ci95": [
+    0.1362,
+    0.3325
+   ],
+   "sign": {
+    "gained": 163,
+    "equal": 62,
+    "lost": 95
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 4422,
+     "repeatStrikes": 0,
+     "concentrated": 59,
+     "outside": 1.4483606603223098
+    },
+    "baseline": {
+     "contactBursts": 4226,
+     "repeatStrikes": 0,
+     "concentrated": 76,
+     "outside": 1.3240058832516368
+    }
+   }
+  },
+  {
+   "opponent": "stretched",
+   "games": 1280,
+   "baseline": -0.1562,
+   "learned": 0.0484,
+   "delta": 0.2047,
+   "ci95": [
+    0.1077,
+    0.3017
+   ],
+   "sign": {
+    "gained": 151,
+    "equal": 72,
+    "lost": 97
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 4288,
+     "repeatStrikes": 1,
+     "concentrated": 46,
+     "outside": 1.432547432171427
+    },
+    "baseline": {
+     "contactBursts": 4046,
+     "repeatStrikes": 0,
+     "concentrated": 54,
+     "outside": 1.4205020141533033
+    }
+   }
+  },
+  {
+   "opponent": "intermediate",
+   "games": 1280,
+   "baseline": 0.0875,
+   "learned": 0.2687,
+   "delta": 0.1812,
+   "ci95": [
+    0.0902,
+    0.2723
+   ],
+   "sign": {
+    "gained": 152,
+    "equal": 65,
+    "lost": 103
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 4524,
+     "repeatStrikes": 0,
+     "concentrated": 62,
+     "outside": 1.5079793750637673
+    },
+    "baseline": {
+     "contactBursts": 4576,
+     "repeatStrikes": 0,
+     "concentrated": 57,
+     "outside": 1.3606507919969335
+    }
+   }
+  },
+  {
+   "opponent": "unfamiliar",
+   "games": 1280,
+   "baseline": 0.1641,
+   "learned": 0.3922,
+   "delta": 0.2281,
+   "ci95": [
+    0.1403,
+    0.3159
+   ],
+   "sign": {
+    "gained": 163,
+    "equal": 68,
+    "lost": 89
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 4763,
+     "repeatStrikes": 0,
+     "concentrated": 63,
+     "outside": 1.4188129083954664
+    },
+    "baseline": {
+     "contactBursts": 4278,
+     "repeatStrikes": 1,
+     "concentrated": 54,
+     "outside": 1.2238260400878023
+    }
+   }
+  },
+  {
+   "opponent": "track-ball",
+   "games": 1280,
+   "baseline": -0.0312,
+   "learned": 0.2062,
+   "delta": 0.2375,
+   "ci95": [
+    0.1472,
+    0.3278
+   ],
+   "sign": {
+    "gained": 161,
+    "equal": 73,
+    "lost": 86
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 4285,
+     "repeatStrikes": 1,
+     "concentrated": 43,
+     "outside": 1.2159357134596434
+    },
+    "baseline": {
+     "contactBursts": 4185,
+     "repeatStrikes": 1,
+     "concentrated": 65,
+     "outside": 1.0808365487101526
+    }
+   }
+  }
+ ],
+ "headToHead": {
+  "games": 640,
+  "wins": 225,
+  "draws": 321,
+  "losses": 94,
+  "goals": 362,
+  "conceded": 206,
+  "gd": {
+   "mean": 0.2437,
+   "ci95": [
+    0.1865,
+    0.301
+   ],
+   "boot95": [
+    0.1844,
+    0.3
+   ],
+   "n": 320,
+   "gained": 157,
+   "equal": 111,
+   "lost": 52
+  },
+  "flags": {
+   "candidate": {
+    "contactBursts": 4344,
+    "repeatStrikes": 0,
+    "concentrated": 50,
+    "outside": 1.4465198216798818
+   },
+   "baseline": {
+    "contactBursts": 3875,
+    "repeatStrikes": 0,
+    "concentrated": 38,
+    "outside": 1.260609092711789
+   }
+  }
+ },
+ "secondary": {
+  "goals": {
+   "delta": 0.08,
+   "ci95": [
+    0.0476,
+    0.1124
+   ]
+  },
+  "conceded": {
+   "delta": -0.1372,
+   "ci95": [
+    -0.1654,
+    -0.109
+   ]
+  },
+  "shots": {
+   "delta": 0.2913,
+   "ci95": [
+    0.1677,
+    0.4148
+   ]
+  },
+  "shotsAgainst": {
+   "delta": -0.5484,
+   "ci95": [
+    -0.6614,
+    -0.4355
+   ]
+  },
+  "direct": {
+   "delta": -0.1378,
+   "ci95": [
+    -0.202,
+    -0.0737
+   ]
+  },
+  "passes": {
+   "delta": 0.5828,
+   "ci95": [
+    0.4668,
+    0.6989
+   ]
+  },
+  "turnovers": {
+   "delta": 0.1666,
+   "ci95": [
+    0.0914,
+    0.2418
+   ]
+  },
+  "recoveries": {
+   "delta": 0.1747,
+   "ci95": [
+    0.0982,
+    0.2512
+   ]
+  },
+  "possession": {
+   "delta": 0.0148,
+   "ci95": [
+    0.0071,
+    0.0226
+   ]
+  },
+  "territory": {
+   "delta": 0.0702,
+   "ci95": [
+    0.0571,
+    0.0834
+   ]
+  }
+ },
+ "againstBestProfile": {
+  "baselineArm": "best-profile",
+  "headline": {
+   "metric": "gd",
+   "unit": "goals per game",
+   "baseline": 0.1047,
+   "learned": 0.2572,
+   "delta": 0.1525,
+   "ci95": [
+    0.1078,
+    0.1972
+   ],
+   "boot95": [
+    0.1081,
+    0.1975
+   ],
+   "n": 320,
+   "verdict": "win",
+   "sign": {
+    "gained": 199,
+    "equal": 23,
+    "lost": 98,
+    "p": 0.0
+   }
+  },
+  "panels": [
+   {
+    "opponent": "compact",
+    "games": 1280,
+    "baseline": 0.1891,
+    "learned": 0.3703,
+    "delta": 0.1812,
+    "ci95": [
+     0.0841,
+     0.2784
+    ],
+    "sign": {
+     "gained": 160,
+     "equal": 69,
+     "lost": 91
+    },
+    "flags": {
+     "candidate": {
+      "contactBursts": 4422,
+      "repeatStrikes": 0,
+      "concentrated": 59,
+      "outside": 1.4483606603223098
+     },
+     "baseline": {
+      "contactBursts": 4819,
+      "repeatStrikes": 0,
+      "concentrated": 64,
+      "outside": 1.3839173893425887
+     }
+    }
+   },
+   {
+    "opponent": "stretched",
+    "games": 1280,
+    "baseline": 0.0,
+    "learned": 0.0484,
+    "delta": 0.0484,
+    "ci95": [
+     -0.0494,
+     0.1463
+    ],
+    "sign": {
+     "gained": 126,
+     "equal": 86,
+     "lost": 108
+    },
+    "flags": {
+     "candidate": {
+      "contactBursts": 4288,
+      "repeatStrikes": 1,
+      "concentrated": 46,
+      "outside": 1.432547432171427
+     },
+     "baseline": {
+      "contactBursts": 4437,
+      "repeatStrikes": 0,
+      "concentrated": 43,
+      "outside": 1.2770790589782912
+     }
+    }
+   },
+   {
+    "opponent": "intermediate",
+    "games": 1280,
+    "baseline": 0.1359,
+    "learned": 0.2687,
+    "delta": 0.1328,
+    "ci95": [
+     0.0354,
+     0.2302
+    ],
+    "sign": {
+     "gained": 148,
+     "equal": 70,
+     "lost": 102
+    },
+    "flags": {
+     "candidate": {
+      "contactBursts": 4524,
+      "repeatStrikes": 0,
+      "concentrated": 62,
+      "outside": 1.5079793750637673
+     },
+     "baseline": {
+      "contactBursts": 4654,
+      "repeatStrikes": 0,
+      "concentrated": 52,
+      "outside": 1.4273270861662386
+     }
+    }
+   },
+   {
+    "opponent": "unfamiliar",
+    "games": 1280,
+    "baseline": 0.1453,
+    "learned": 0.3922,
+    "delta": 0.2469,
+    "ci95": [
+     0.1473,
+     0.3465
+    ],
+    "sign": {
+     "gained": 169,
+     "equal": 61,
+     "lost": 90
+    },
+    "flags": {
+     "candidate": {
+      "contactBursts": 4763,
+      "repeatStrikes": 0,
+      "concentrated": 63,
+      "outside": 1.4188129083954664
+     },
+     "baseline": {
+      "contactBursts": 4717,
+      "repeatStrikes": 1,
+      "concentrated": 49,
+      "outside": 1.4348218744147552
+     }
+    }
+   },
+   {
+    "opponent": "track-ball",
+    "games": 1280,
+    "baseline": 0.0531,
+    "learned": 0.2062,
+    "delta": 0.1531,
+    "ci95": [
+     0.0635,
+     0.2428
+    ],
+    "sign": {
+     "gained": 146,
+     "equal": 79,
+     "lost": 95
+    },
+    "flags": {
+     "candidate": {
+      "contactBursts": 4285,
+      "repeatStrikes": 1,
+      "concentrated": 43,
+      "outside": 1.2159357134596434
+     },
+     "baseline": {
+      "contactBursts": 4696,
+      "repeatStrikes": 1,
+      "concentrated": 48,
+      "outside": 1.330634242622942
+     }
+    }
+   }
+  ],
+  "headToHead": {
+   "games": 640,
+   "wins": 198,
+   "draws": 311,
+   "losses": 131,
+   "goals": 353,
+   "conceded": 271,
+   "gd": {
+    "mean": 0.1281,
+    "ci95": [
+     0.0607,
+     0.1955
+    ],
+    "boot95": [
+     0.0625,
+     0.1953
+    ],
+    "n": 320,
+    "gained": 131,
+    "equal": 107,
+    "lost": 82
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 4320,
+     "repeatStrikes": 0,
+     "concentrated": 46,
+     "outside": 1.4970442335791123
+    },
+    "baseline": {
+     "contactBursts": 4521,
+     "repeatStrikes": 1,
+     "concentrated": 28,
+     "outside": 1.4164918689171149
+    }
+   }
+  },
+  "secondary": {
+   "goals": {
+    "delta": 0.0088,
+    "ci95": [
+     -0.025,
+     0.0425
+    ]
+   },
+   "conceded": {
+    "delta": -0.1437,
+    "ci95": [
+     -0.1711,
+     -0.1164
+    ]
+   },
+   "shots": {
+    "delta": -0.035,
+    "ci95": [
+     -0.1625,
+     0.0925
+    ]
+   },
+   "shotsAgainst": {
+    "delta": -0.2028,
+    "ci95": [
+     -0.3128,
+     -0.0928
+    ]
+   },
+   "direct": {
+    "delta": -0.2072,
+    "ci95": [
+     -0.2736,
+     -0.1408
+    ]
+   },
+   "passes": {
+    "delta": 0.0778,
+    "ci95": [
+     -0.0526,
+     0.2082
+    ]
+   },
+   "turnovers": {
+    "delta": 0.1213,
+    "ci95": [
+     0.0462,
+     0.1963
+    ]
+   },
+   "recoveries": {
+    "delta": 0.1888,
+    "ci95": [
+     0.1092,
+     0.2683
+    ]
+   },
+   "possession": {
+    "delta": -0.0133,
+    "ci95": [
+     -0.0211,
+     -0.0056
+    ]
+   },
+   "territory": {
+    "delta": 0.0042,
+    "ci95": [
+     -0.01,
+     0.0185
+    ]
+   }
+  }
+ },
+ "seeds": {
+  "final": {
+   "first": 570000000,
+   "last": 570000319,
+   "count": 320
+  }
+ },
+ "frozenPolicy": {
+  "spec": "specs/final.json",
+  "weights": "weights/final.json",
+  "source": "MAPPO round 1, update 60 (11,520 training games against the hand-written team, goals only)",
+  "actor": "36 inputs from the private belief, two hidden layers of 32, 2 outputs, mirror-symmetric, 2,306 weights",
+  "critic": "centralized, true state, training only"
+ },
+ "bestTwoNumberProfile": {
+  "spec": "specs/best-profile.json",
+  "profile": {
+   "range": 6.5,
+   "depth": 0.18
+  },
+  "againstBaselineOnFreshSelectionOpenings": {
+   "gd": 0.1781,
+   "se": 0.0502,
+   "openings": 160
+  }
+ },
+ "ladder": {
+  "file": "ladder.json",
+  "seeds": "550,002,000 to 550,002,095 (fresh selection openings, not used to choose the checkpoint)",
+  "handWritten": 1000,
+  "bestTwoNumberProfile": 1035.1,
+  "round1ByTenUpdates": [
+   1003.3,
+   1017.8,
+   1041.1,
+   1054.4,
+   1066.7,
+   1055.5,
+   1077.2
+  ],
+  "frozenPolicy": {
+   "elo": 1077.2,
+   "lo": 1058.0,
+   "hi": 1096.8
+  },
+  "round2ByTenUpdates": [
+   1076.1,
+   1071.9,
+   1060.0,
+   1073.4
+  ],
+  "selectionLadder": "evidence/selection-ladder.json (64 openings, also holds round 3 and the ES control: ES 1007, 1014, 1027, 1039; round 3 1057, 1066, 1082, 1059)"
+ },
+ "validation": {
+  "againstBaseline": {
+   "delta": 0.25,
+   "ci95": [
+    0.1732,
+    0.3268
+   ],
+   "n": 96,
+   "sign": {
+    "gained": 72,
+    "equal": 7,
+    "lost": 17
+   }
+  },
+  "againstBestProfile": {
+   "delta": 0.1615,
+   "ci95": [
+    0.0836,
+    0.2394
+   ],
+   "n": 96,
+   "sign": {
+    "gained": 57,
+    "equal": 9,
+    "lost": 30
+   }
+  }
+ },
+ "transfer": {
+  "file": "evidence/transfer-11v11.json",
+  "env": "11v11",
+  "openings": 10,
+  "seconds": 300,
+  "opponent": "low-block (held out)",
+  "gdDelta": 0.0,
+  "ci95": [
+   -0.253,
+   0.253
+  ],
+  "sign": {
+   "gained": 2,
+   "equal": 7,
+   "lost": 1
+  },
+  "note": "Goals 2 against 2 over 20 games each. Shots 54 against 44, territory 0.26 against 0.19. Too small to call anything but no harm."
+ },
+ "whatChanged": {
+  "file": "evidence/offsets.json",
+  "meanForwardOffsetMetres": {
+   "supporting": 0.82,
+   "covering": 1.17
+  },
+  "meanOffsetTowardBallSideMetres": {
+   "supporting": 0.38,
+   "covering": 0.27
+  },
+  "metresRunPerPlayerPerGame": {
+   "handWritten": 105.7,
+   "learned": 116.7
+  },
+  "heatMap": "heatmap.json"
+ },
+ "exploitAudit": {
+  "file": "evidence/audit.json",
+  "auditErrors": {
+   "handWritten": 0,
+   "bestProfile": 0,
+   "learned": 0
+  },
+  "contactBurstsOnFinalSeeds": {
+   "handWritten": 21311,
+   "bestProfile": 23323,
+   "learned": 22282
+  },
+  "outsideFile": "evidence/outside.json",
+  "furthestOutsideMetres": {
+   "handWritten": 1.421,
+   "bestProfile": 1.435,
+   "learned": 1.508
+  },
+  "finalGamesOver1mOutside": {
+   "handWritten": 28,
+   "learned": 40
+  },
+  "finalGamesFailingRunnerBounds": {
+   "handWritten": 0,
+   "learned": 1
+  },
+  "burstsPer100BallContacts": {
+   "handWritten": 8.76,
+   "bestProfile": 8.87,
+   "learned": 9.39
+  },
+  "note": "One learned game in 3,200 (seed 570000121, 0-0) fails the shared replay audit on runner bounds at 1.508 m. Contact bursts are 4.6% above the hand-written team's and 4.5% below the best profile's."
+ },
+ "iterations": [
+  {
+   "n": 0,
+   "expected": "The two support numbers are near a local optimum.",
+   "observed": "A higher screen helps. After refinement on fresh seeds the best profile is 6.5 m, 0.18 at +0.178 \u00b1 0.050 goals per game.",
+   "change": "Use that profile as the bar the learned policy must beat."
+  },
+  {
+   "n": 1,
+   "expected": "MAPPO from goals alone gains about +0.1 after 40 to 60 updates.",
+   "observed": "Selection Elo 1023, 1036, 1050, 1071, 1059, 1083 over 60 updates, above the best profile (1033).",
+   "change": "Round 2: continue against a mix of opponents with less exploration noise."
+  },
+  {
+   "n": 2,
+   "expected": "The mix makes the policy more robust against the profiles.",
+   "observed": "No gain: 1080, 1062, 1071, 1067, level with where it started.",
+   "change": "Do not carry round 2 forward."
+  },
+  {
+   "n": 3,
+   "expected": "A learned offset on top of the best profile adds at most +0.05.",
+   "observed": "It adds about 30 Elo to the profile (1057, 1066, 1082, 1059) and ends level with round 1.",
+   "change": "Freeze round 1, update 60."
+  },
+  {
+   "n": 4,
+   "expected": "ES on the same network does not climb.",
+   "observed": "It climbs slowly: 1007, 1014, 1027, 1039 in 8,160 games, where MAPPO was at 1071 after 7,680.",
+   "change": "Keep ES as the control."
+  },
+  {
+   "n": 5,
+   "expected": "Validation about +0.2 against the baseline arm, small margin over the profile.",
+   "observed": "+0.250 [0.173, 0.327] and +0.162 [0.084, 0.239] on 96 validation openings.",
+   "change": "Score once on the final seeds."
+  },
+  {
+   "n": 6,
+   "expected": "Final +0.15 to +0.30 against the baseline arm and 0 to +0.10 over the best profile.",
+   "observed": "+0.217 [0.174, 0.260] and +0.153 [0.108, 0.197] on 320 final openings. The margin over the profile is larger than expected.",
+   "change": "None. Reported as scored."
+  }
+ ]
+}

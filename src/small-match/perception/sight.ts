@@ -42,6 +42,10 @@ export type SensorMemory = {
   restarting?: boolean
 }
 
+// The useful peripheral field narrows as the observer accelerates.
+// A larger cosine threshold narrows the peripheral cone.
+export const viewCutoff = (peripheral: number, speed: number) => -.35 + peripheral + .07 * speed
+
 export function makeSensor(memory: SensorMemory = { runners: new Map() }, peripheral = 0,
     gaze?: { direction?: number }): (sight: Sight) => Belief {
   if (!Number.isFinite(peripheral)) throw new RangeError('Invalid peripheral offset')
@@ -52,9 +56,7 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
     memory.restarting = !!restart
     const direction = gaze?.direction ?? self.facing
     const fx = cos(direction), fy = sin(direction)
-    // The useful peripheral field narrows as the observer accelerates.
-    // A larger cosine threshold narrows the peripheral cone.
-    const cutoff = -.35 + peripheral + .07 * Math.hypot(self.vx, self.vy)
+    const cutoff = viewCutoff(peripheral, Math.hypot(self.vx, self.vy))
     function visible(p: Point) {
       const x = p.x - self.x, y = p.y - self.y
       const d = Math.hypot(x, y)
