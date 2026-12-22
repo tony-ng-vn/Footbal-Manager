@@ -27,6 +27,7 @@ export type TeamSpec = {
   // 3v3 hand-written settings. Omitted values are the game's defaults.
   profile?: SupportProfile
   attention?: 'torso' | 'trackBall'
+  peripheral?: number // cosine offset of the view cone, default 0. 11v11 sets it per role through `abilities`
   // 11v11 hand-written settings.
   plan?: string // a name from plans.ts, default 'possession'
   planValues?: Partial<Pick<Plan, 'width' | 'line' | 'press' | 'direct' | 'support'>>
