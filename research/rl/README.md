@@ -80,6 +80,7 @@ Each experiment owns one folder, one branch and one block of seeds.
 
 An empty spec `{ "label": "baseline" }` is the game's own team and replays the game exactly.
 3v3 fields are `profile` (preferred passing range in metres, cover depth as a fraction) and `attention` (`"trackBall"` turns on independent gaze).
+`lookAround: true` turns on the brain's option of that name in both formats: watching the ball keeps it inside the view cone, and the spare width goes to the teammate seen longest ago. Omitted, the game's default applies.
 11v11 fields are `plan` (`possession`, `intensity` or the held-out `lowBlock`), `planValues` (`width`, `line`, `press`, `direct`, `support`), `roles` (anchors by shirt number) and `abilities`.
 `modules` apply in order to both formats.
 

@@ -1,0 +1,55 @@
+{
+ "experiment": "10-scan-rule",
+ "title": "Direct receptions per team per fifteen minutes",
+ "env": "11v11",
+ "metric": "direct receptions per 15 minutes",
+ "learnerLabel": "Look around",
+ "xLabel": "Arm",
+ "anchor": {
+  "id": "looks",
+  "elo": 42.891
+ },
+ "note": "Each arm against the game's looks on the same final openings, from both sides, pooled over the intensity and low-block opponents. elo is the baseline mean plus the paired difference; lo and hi are its normal 95% interval, clustered by opening. The baseline is the anchor.",
+ "mode": "anchored",
+ "seconds": 900,
+ "seeds": {
+  "first": 670010000,
+  "last": 670010015,
+  "count": 16
+ },
+ "entries": [
+  {
+   "id": "looks",
+   "label": "Game's looks",
+   "kind": "baseline",
+   "step": 0,
+   "elo": 42.891,
+   "lo": 42.891,
+   "hi": 42.891,
+   "games": 64,
+   "spec": "specs/looks.json"
+  },
+  {
+   "id": "around",
+   "label": "Look around",
+   "kind": "final",
+   "step": 1,
+   "elo": 50.55,
+   "lo": 47.63,
+   "hi": 53.46,
+   "games": 64,
+   "spec": "specs/around.json"
+  },
+  {
+   "id": "rule",
+   "label": "Research scan rule",
+   "kind": "opponent",
+   "step": 2,
+   "elo": 49.16,
+   "lo": 46.91,
+   "hi": 51.41,
+   "games": 64,
+   "spec": "../06-learned-gaze/specs/rule-both11.json"
+  }
+ ]
+}

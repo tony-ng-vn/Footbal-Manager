@@ -8,7 +8,7 @@ import { arrival, danger, meetingPoint, passSwing, passTime, receptionTime } fro
 import { readLine } from './perception/line.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, projectRun, roll, type SensorMemory } from './perception/sight.ts'
-import { turn, type Attention, type GazeMemory } from './perception/gaze.ts'
+import { lookAround, turn, type Attention, type GazeMemory } from './perception/gaze.ts'
 
 type Ball = NonNullable<Belief['ball']>
 type Seen = Belief['others'][number]
@@ -47,6 +47,8 @@ export type Choices = {
 type Options = Choices & {
   observe?: (belief: Belief) => void, adapt?: boolean, release?: Release
   pitch?: Pitch, homeDirection?: Direction, peripheral?: number, attention?: Attention
+  // Spend the spare width of the view cone on the teammate seen longest ago. Off by default.
+  lookAround?: boolean
   // These objects can outlive this decision. Keep only detached values in memory.
   record?: (belief: Belief, intent: Intent) => void
 }
@@ -337,7 +339,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
 export function makeBrain(support: Support, options: Options = {}) {
   const { observe, adapt = true, release, pitch: field = small, contest, attention } = options
   return (memory = playerMemory()): ReturnType<Brain> => {
-    const gaze = attention ? (memory.gaze ??= {}) : undefined
+    const gaze = attention || options.lookAround ? (memory.gaze ??= {}) : undefined
     const look = makeSensor(memory.sensor, options.peripheral, gaze)
     const readRuns = adapt ? makeRunReader(memory.runs) : undefined
     let { scan, commitment, requesting } = memory
@@ -491,8 +493,9 @@ export function makeBrain(support: Support, options: Options = {}) {
       memory.scan = scan
       memory.commitment = commitment
       memory.requesting = requesting
-      if (attention && gaze) {
-        const target = attention(belief, intent.action)
+      if (gaze) {
+        const asked = attention?.(belief, intent.action)
+        const target = options.lookAround ? lookAround(belief, asked, options.peripheral) : asked
         if (target !== undefined && !Number.isFinite(target)) throw new RangeError('Invalid gaze bearing')
         gaze.target = target
       }

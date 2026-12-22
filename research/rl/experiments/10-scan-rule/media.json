@@ -1,0 +1,33 @@
+{
+ "experiment": "10-scan-rule",
+ "ladder": "ladder.json",
+ "note": "Demo seeds from the demo split at offset 5,000,000. Windows were chosen from event logs with clips.py and the captions checked against each replay's events, not by watching. Never quote statistics from them.",
+ "clips": [
+  {
+   "id": "same-kickoff-ball-at-the-edge",
+   "kind": "compare",
+   "env": "11v11",
+   "seed": 685000000,
+   "from": 0,
+   "to": 18,
+   "gaze": true,
+   "left": { "label": "Game's looks", "role": "reference", "home": "specs/looks.json", "away": "specs/low-block.json" },
+   "right": { "label": "Look around", "role": "neutral", "home": "specs/around.json", "away": "specs/low-block.json" },
+   "caption": "Same kickoff against the low block. The wedge is where each player looks. With the game's looks the ball sits in the middle of it. Looking around, #8 and #10 often turn the ball to the side of their view, towards the teammate they saw longest ago, without losing it. #10 receives at 7.5 s: with the game's looks he plays to #9, looking around he finds #8, who finds #7.",
+   "focus": ["home-10", "home-8", "home-7"]
+  },
+  {
+   "id": "chain-instead-of-interceptions",
+   "kind": "compare",
+   "env": "11v11",
+   "seed": 685000005,
+   "from": 28,
+   "to": 42,
+   "gaze": true,
+   "left": { "label": "Game's looks", "role": "reference", "home": "specs/looks.json", "away": "specs/low-block.json" },
+   "right": { "label": "Look around", "role": "neutral", "home": "specs/around.json", "away": "specs/low-block.json" },
+   "caption": "Same opening, half a minute in, after the two games have drifted apart. Looking around, #7 finds #2, #2 finds #8 and #8 finds #10. With the game's looks, two passes by #7 in the same window end with the low block.",
+   "focus": ["home-7", "home-2", "home-8"]
+  }
+ ]
+}

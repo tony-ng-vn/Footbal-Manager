@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { simulate, type MatchState } from '../src/small-match/engine.ts'
-import { play, watch } from '../src/small-match/index.ts'
+import { play, trackBall, watch } from '../src/small-match/index.ts'
 import type { Belief, Runner, Sight } from '../src/small-match/model.ts'
 import { motor, type Legs } from '../src/small-match/movement.ts'
 import { makeBrain, playerMemory } from '../src/small-match/player.ts'
@@ -113,4 +113,26 @@ test('peripheral width and the achieved bearing both constrain the same image', 
   assert.equal(wide[1].gaze, narrow[1].gaze)
   assert.deepEqual(wide[1].others.map(p => p.id), ['outlet'])
   assert.equal(narrow[1].others.length, 0)
+})
+
+test('looking around keeps a teammate behind the shoulder in mind without losing the ball', () => {
+  // A teammate walks from the edge of the view to behind the left shoulder. The ball rests ahead.
+  const sight = (tick: number): Sight => {
+    const bearing = (100 + Math.min(50, 5 * tick)) * Math.PI / 180
+    return { tick, self: runner('me', 0, 0), justTouched: false, ball: { x: 5, y: 0, vx: 0, vy: 0 },
+      others: [runner('outlet', 3 * Math.cos(bearing), 3 * Math.sin(bearing))] }
+  }
+  const run = (lookAround: boolean, attention = trackBall) => {
+    const views: Belief[] = []
+    const decide = makeBrain(support, { attention, lookAround, observe: v => views.push(v) })()
+    for (let t = 0; t <= 2 * TICK_HZ; t++) decide(sight(t))
+    return views
+  }
+  const plain = run(false), around = run(true)
+  assert.deepEqual(plain.at(-1)!.others, [])
+  assert.ok(around.at(-1)!.others[0].age <= .1)
+  assert.ok(around.every(v => v.ball?.age === 0))
+  // A glance asked for its own reason is left alone.
+  const glance = () => -1
+  assert.deepEqual(run(true, glance), run(false, glance))
 })
