@@ -514,7 +514,11 @@ export function makeBrain(support: Support, options: Options = {}) {
           if (p.team !== self.team || p.id === belief.restrictedPlayer) continue
           if (contest && !contest(belief, p)) continue
           const time = intercept(p, ball, field, !!options.timedRoutes).time + .5 * p.age
-          if (time < me.time - claim || (time === me.time && p.id < self.id)) {
+          // A teammate running with the ball keeps it, even when I could
+          // nip in a moment sooner. A claim is for a ball nobody has yet.
+          const held = continuous.on && distance(p, ball) < 2.2 && distance(p, ball) < distance(self, ball)
+          const margin = held ? -.3 : claim
+          if (time < me.time - margin || (time === me.time && p.id < self.id)) {
             if (continuous.on) commitment = undefined
             return support(belief)
           }
