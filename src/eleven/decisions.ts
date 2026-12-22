@@ -9,7 +9,7 @@ import { trackBall } from '../small-match/perception/gaze.ts'
 import { intercept, makeBrain, pursuitSeconds } from '../small-match/player.ts'
 import { attacks, retreat } from '../small-match/rules/boundary.ts'
 import { approachTime, bodyRadius, bootRadius, running } from '../small-match/model.ts'
-import type { Belief, Brain, Direction, Intent, Point, Runner, Team } from '../small-match/model.ts'
+import type { Belief, Brain, Direction, Intent, Point, Runner, Support, Team } from '../small-match/model.ts'
 import type { Ground } from './formation.ts'
 import { opening } from './offers.ts'
 import type { Plan, Role } from './coaching.ts'
@@ -19,6 +19,12 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 const angle = (a: Point, b: Point) => atan2(b.y - a.y, b.x - a.x)
 export type Ability = { peripheral: number, lead: number }
 export type Observe = (belief: Belief, intent: Intent) => void
+export type BrainOptions = NonNullable<Parameters<typeof makeBrain>[1]>
+// Optional research wrapper. It receives one player's hand-written support
+// and options before the brain is built and may replace or wrap either.
+// The same sensor, motor and contact solver still decide what happens.
+export type Tune = (support: Support, options: BrainOptions,
+  player: { role: Role, team: Team, sign: Direction, plan: Plan }) => { support: Support, options: BrainOptions }
 
 // Upfield ground matters in the build-up. Once both points are within two
 // box depths, blend towards the angle between the posts at the expected next
@@ -573,7 +579,7 @@ function makeSearch(pitch: Ground) {
 // A role sets priorities. The common brain still chooses, turns, approaches,
 // winds up and receives. The same effective boot and ball solver decide contact.
 export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Plan,
-  abilities: ReadonlyMap<number, Ability>, observe?: Observe, offside = true): Brain {
+  abilities: ReadonlyMap<number, Ability>, observe?: Observe, offside = true, tune?: Tune): Brain {
   const sign = attacks(team, home)
   const roles = new Map(plan.roles.map(r => [r.number, r]))
   function contest(view: Belief, p: Runner) {
@@ -592,7 +598,7 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
         const role = roles.get(sight.self.number)!
         const profile = abilities.get(role.number)
         const phase: Phase = { tick: sight.tick, confidence: 0, attacking: false, release: 0 }
-        decide = makeBrain(view => {
+        const shape: Support = view => {
           const intent = support(view, role, plan, sign, pitch, phase, offside)
           const r = view.restart
           if (r && r.team !== team) {
@@ -603,7 +609,8 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
               reason: 'Leave the required distance and cover the restart.' }
           }
           return intent
-        }, {
+        }
+        const options: BrainOptions = {
           pitch, homeDirection: home, ...profile, contest, offside, estimateTouches: true,
           closeDown: view => closeDown(view, sign, pitch, plan),
           timedRoutes: true, search: makeSearch(pitch), record: observe,
@@ -634,7 +641,9 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
             return 1.4 + (1.75 - 1.2 * plan.direct) * room + gain - .48 * seconds
               - .5 * Math.max(0, metres - 30) + (view.restart ? 1 : 0) - 2 * receiver.age
           }
-        })()
+        }
+        const built = tune ? tune(shape, options, { role, team, sign, plan }) : { support: shape, options }
+        decide = makeBrain(built.support, built.options)()
       }
       return decide(sight)
     }
