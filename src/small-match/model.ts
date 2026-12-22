@@ -16,7 +16,7 @@ export const bootRadius = contactDistance - RADIUS
 export const bodyRadius = .32 // horizontal player collision radius, metres
 // Translation (m/s), planted acceleration (m/s^2) and turn (rad/s).
 // Both the motor and players' estimates of reach use these upper bounds.
-export const running = Object.freeze({ speed: 6, acceleration: 9, turn: 6 })
+export const running = { speed: 6, acceleration: 9, turn: 6 }
 // Inside braking range the desired velocity closes the remaining gap
 // over a quarter second. The same horizon leads a moving target.
 export const approachTime = .25
@@ -42,6 +42,12 @@ export type Intent = {
   aim?: Point // desired ball destination for inspection
   chosenAt?: number // decision tick when the current aim was selected
   reason: string
+  // Continuous movement only.
+  exit?: Point // velocity to carry through the target (m/s)
+  pace?: number // upper running speed for this step
+  foot?: Point // where to place the playing foot
+  line?: number // direction of a strike when it differs from facing
+  surface?: { nx: number, ny: number, vx: number, vy: number } // how the foot meets a controlled touch
 }
 
 // Replay and diagnostics can retain an intent while the motor is still using it.

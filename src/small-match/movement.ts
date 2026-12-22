@@ -3,6 +3,7 @@ import { sin, cos, atan2 } from './angles.ts'
 import { DT } from '../physics/types.ts'
 import { OFFSET } from '../possession.ts'
 import { approachTime, bodyRadius, running, swingLimit, type Boot, type Intent, type Motor, type Pitch, type Runner } from './model.ts'
+import { continuous, placeFoot, run, still, strikeReach, type Momentum } from './continuous.ts'
 
 // Match the possession drill's ground limits. Contact uses a single effective
 // boot, with a separate prepared striking speed along the achieved heading.
@@ -15,7 +16,7 @@ const MAX_PASSES = 80
 const limit = (value: number, max: number) => Math.max(-max, Math.min(max, value))
 const wrap = (angle: number) => atan2(sin(angle), cos(angle))
 const byId = (a: Runner, b: Runner) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0
-type Gait = Pick<Boot, 'phase' | 'plant' | 'swing'> & { preparationSteps: number }
+type Gait = Pick<Boot, 'phase' | 'plant' | 'swing'> & { preparationSteps: number, momentum?: Momentum }
 
 export type Legs = Map<string, Gait>
 
@@ -120,12 +121,14 @@ function advance(p: Runner, intent: Intent, gait: Gait): Boot {
 
   // Only a planted, aligned command can wind up. The prepared speed
   // decays at the same finite rate if support or the command disappears.
-  const aligned = Math.abs(wrap(intent.facing - p.facing)) <= .2
+  const aligned = intent.line === undefined ? Math.abs(wrap(intent.facing - p.facing)) <= .2
+    : Math.abs(wrap(intent.line - p.facing)) <= strikeReach
   gait.preparationSteps = intent.swing > 0 && aligned && gait.plant ? gait.preparationSteps + 1 : 0
   const target = gait.preparationSteps > PREPARE ? Math.min(12, intent.swing) : 0
   gait.swing += limit(target - gait.swing, SLEW * DT)
-  return { x: p.x + OFFSET * cos(p.facing), y: p.y + OFFSET * sin(p.facing),
-    phase: gait.phase, plant: gait.plant, swing: gait.swing }
+  const foot = gait.momentum ? placeFoot(p, intent, gait.momentum)
+    : { x: p.x + OFFSET * cos(p.facing), y: p.y + OFFSET * sin(p.facing) }
+  return { ...foot, phase: gait.phase, plant: gait.plant, swing: gait.swing }
 }
 
 export function motor(legs: Legs = new Map()): ReturnType<Motor> {
@@ -136,7 +139,14 @@ export function motor(legs: Legs = new Map()): ReturnType<Motor> {
         gait = { phase: 0, plant: -1, preparationSteps: 0, swing: 0 }
         legs.set(p.id, gait)
       }
-      steer(p, intents[i], gait.plant)
+      if (continuous.on) {
+        gait.momentum ??= still()
+        run(p, intents[i], gait.momentum)
+        capSpeed(p)
+      } else {
+        gait.momentum = undefined
+        steer(p, intents[i], gait.plant)
+      }
     }
     collide(players, pitch)
     return players.map((p, i) => advance(p, intents[i], legs.get(p.id)!))

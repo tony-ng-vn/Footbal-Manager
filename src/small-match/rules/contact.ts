@@ -8,6 +8,7 @@ import { bootHeight, give, recoil, separated, type Ankles } from '../ankle.ts'
 import { coupled, passive, type Constraint } from './compression.ts'
 import { frameImpact, supportFaces, type FrameHit } from './frame.ts'
 import { firstExit, type Exit } from './boundary.ts'
+import { present, strikeReach } from '../continuous.ts'
 
 const turf: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
 type Contact = {
@@ -117,7 +118,8 @@ function roundImpact(ball: Ball) {
 
 function prepared(boot: Boot, command: Intent, player: Runner, spent: boolean) {
   return boot.plant !== 0 && boot.swing > 0 && !spent &&
-    cos(command.facing - player.facing) >= cos(.2)
+    (command.line === undefined ? cos(command.facing - player.facing) >= cos(.2)
+      : cos(command.line - player.facing) >= cos(strikeReach))
 }
 
 // A sweep ends at the first real impulse or line crossing. After an impulse,
@@ -160,16 +162,24 @@ export function stepBall(ball: Ball, players: Runner[], intents: Intent[], { sta
       const distance = Math.hypot(nx, ny)
       if (!distance) continue
       const normal = { x: nx / distance, y: ny / distance, z: 0 }
-      const fx = cos(p.facing), fy = sin(p.facing)
+      const swingLine = command.line ?? p.facing
+      const fx = cos(swingLine), fy = sin(swingLine)
       // Use the achieved swing, including its wind-down. A glancing or unplanted
       // boot can still deflect a live ball at its actual translation speed.
       const strike = prepared(boot, command, p, spent.has(i)) &&
         normal.x * fx + normal.y * fy >= cos(.6)
       if (restart && !strike) continue
       const swing = Math.min(12, boot.swing)
-      const foot = strike ? { x: swing * fx, y: swing * fy, z: 0 } : { x: dx / DT, y: dy / DT, z: 0 }
+      let foot = strike ? { x: swing * fx, y: swing * fy, z: 0 } : { x: dx / DT, y: dy / DT, z: 0 }
+      const guided = !strike && command.surface
+      if (guided) {
+        // A prepared surface sets both the angle and the give of the foot.
+        const shown = present(p, guided, normal)
+        foot = shown.foot
+        Object.assign(normal, shown.normal)
+      }
       if ((foot.x - at.velocity.x) * normal.x + (foot.y - at.velocity.y) * normal.y < 1e-6) continue
-      const touched = strike ? impact(at, foot, normal) : impact(at, foot, normal, passive.rebound, passive.friction)
+      const touched = strike ? impact(at, foot, normal) : impact(at, foot, normal, passive.rebound, guided ? .45 : passive.friction)
       if (!touched || (restart && !inward(restart.spot, at.velocity, field))) continue
       const constraint = { index: i, strike, foot, normal }
       if (!hit || u < first - 1e-9) hit = { ball: at, constraints: [constraint] }

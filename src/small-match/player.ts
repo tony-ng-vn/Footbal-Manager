@@ -8,6 +8,7 @@ import { arrival, danger, meetingPoint, passSwing, passTime, receptionTime } fro
 import { readLine } from './perception/line.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, projectRun, roll, type SensorMemory } from './perception/sight.ts'
+import { behindBall, continuous, cushion, reachable, strikeLine, strikeReach } from './continuous.ts'
 import { turn, type Attention, type GazeMemory } from './perception/gaze.ts'
 
 type Ball = NonNullable<Belief['ball']>
@@ -21,7 +22,7 @@ type Memory = {
   gaze?: GazeMemory
   runs: ReturnType<typeof runMemory>
   scan?: { facing: number, turned: number }
-  commitment?: { kick: Kick, chosenAt?: number, end: number, from: Point, restart: boolean, swinging: boolean }
+  commitment?: { kick: Kick, chosenAt?: number, end: number, from: Point, restart: boolean, swinging: boolean, swungAt?: number }
   requesting?: boolean
   restartTaker?: { id: string, away: boolean }
 }
@@ -173,6 +174,13 @@ function settle({ self, others }: Belief, ball: Ball, field: Pitch, speed: numbe
 // to wind up. The two can overlap. The motor still decides both.
 function releaseTime(self: Runner, ball: Point, kick: Kick) {
   const facing = angle(ball, kick.aim)
+  if (continuous.on) {
+    // Beyond the range of the hips the ball needs a setting touch first.
+    const turn = Math.abs(wrap(facing - angle(self, ball)))
+    const set = turn > strikeReach ? .2 + .45 * (turn - strikeReach) : 0
+    const travel = Math.max(0, distance(self, ball) - .5) / 3
+    return kick.action === 'carry' ? travel + .15 * turn : travel + set + windup(kick.swing)
+  }
   const plant = shift(ball, facing, -OFFSET - contactDistance)
   const turn = Math.abs(wrap(self.facing - facing)) / running.turn
   return Math.max(arrival(self, plant, 0), turn + windup(kick.swing))
@@ -334,6 +342,101 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
   return { ...kick, facing, target }
 }
 
+// Where will the ball come within reach if we both keep moving?
+function nextContact(self: Runner, ball: Ball) {
+  let last = Infinity
+  for (let t = 0; t <= .4; t += .025) {
+    const at = roll(ball, t)
+    const d = Math.hypot(at.x - self.x - self.vx * t, at.y - self.y - self.vy * t)
+    if (d <= .5 && (d < last || t === 0)) return { at, t }
+    last = d
+  }
+}
+
+// Meeting the ball at the first possible instant can mean running away
+// from the way out. Compare later points on its path, and charge for the
+// change of velocity needed to leave. A rival who could arrive rules one out.
+function meetOnTheWay(belief: Belief, ball: Ball, first: { point: Point, time: number }, aim: Point, leave: number, field: Pitch) {
+  const { self, others } = belief
+  let best = first, value = Infinity
+  for (let wait = 0; wait <= 1.2; wait += .1) {
+    const time = first.time + wait
+    const point = wait ? roll(ball, time) : first.point
+    if (wait && (!inPlay(point, field) || others.some(p => p.team !== self.team && arrival(p, point) - .5 * p.age < time + .45))) break
+    const out = angle(point, aim)
+    const x = point.x - .34 * cos(out) - self.x, y = point.y - .34 * sin(out) - self.y
+    const t = Math.max(.2, time)
+    // Velocity on arrival of a run that changes speed evenly.
+    const vx = 2 * x / t - self.vx, vy = 2 * y / t - self.vy
+    const change = Math.hypot(leave * cos(out) - vx, leave * sin(out) - vy)
+    const forced = Math.hypot(vx - self.vx, vy - self.vy) / t
+    const cost = time + .8 * change / running.acceleration + .1 * Math.max(0, forced - running.acceleration)
+      + distance(point, aim) / 6
+    if (cost < value - 1e-9) { best = { point, time }; value = cost }
+  }
+  return best
+}
+
+const settingTouch = 1.7 // m/s
+// Choose the way out before the ball arrives, meet it on the move and
+// play it into that space. The same steps handle a first touch, a dribble
+// and the setting touch before a pass.
+function flow(belief: Belief, ball: Ball, kick: Kick, meet: { point: Point, time: number }, field: Pitch): Intent {
+  const { self } = belief
+  const speed = Math.hypot(ball.vx, ball.vy), pace = Math.hypot(self.vx, self.vy)
+  const contact = ball.age ? undefined : nextContact(self, ball)
+  const near = distance(self, ball) < 1.3 || !!contact
+  if (!near) meet = meetOnTheWay(belief, ball, meet, kick.aim, kick.action === 'carry' ? 3.4 : 1.8, field)
+  const point = near ? contact?.at ?? roll(ball, .3) : meet.point
+  const bearing = angle(self, ball)
+  const wanted = angle(point, kick.aim)
+  const open = kick.action === 'carry' && kick.swing > shortTouch
+  // A foot can guide the ball about a right angle around the body. A
+  // longer turn takes another touch as the body comes round.
+  const from = near ? bearing : angle(self, point)
+  const out = from + clamp(wrap(wanted - from), 1.6)
+  const ux = cos(out), uy = sin(out)
+  const leave = kick.action === 'carry' ? (open ? 4.8 : 3.4) : 1.8
+  const push = kick.action === 'carry' ? Math.max(open ? 3 : 2.2, Math.min(leave, pace + (open ? .6 : .2)) + (open ? 1.5 : .8)) : settingTouch
+  const incoming = !near && speed > 1.5 && -(cos(bearing) * ball.vx + sin(bearing) * ball.vy) > .3 * speed
+  const toBall = incoming ? atan2(-ball.vy, -ball.vx) : bearing
+  // Open the hips between the ball and the way out, more so close to contact.
+  const share = near ? .75 : meet.time < .6 ? .6 : .35
+  const facing = toBall + clamp(wrap(out - toBall) * share, 1.5)
+  // Pass the ball on the side we are leaving from, a short step behind it.
+  const target = inside({ x: point.x - .34 * ux, y: point.y - .34 * uy }, field, 0)
+  const exit = { x: ux * leave, y: uy * leave }
+  const intent: Intent = { action: incoming ? 'receive' : near ? kick.action === 'shoot' ? 'pass' : kick.action : 'chase',
+    aim: kick.aim, facing, target, exit, swing: 0, reason: near ? `Play the ball on the move to ${kick.action}.`
+      : `Meet the ball and leave to ${kick.action}, about ${meet.time.toFixed(1)} s away.` }
+  if (contact && !belief.recovering) {
+    const { at } = contact
+    // Hold the foot in the path of the ball, not behind it.
+    const rx = ball.vx - self.vx, ry = ball.vy - self.vy, r = Math.hypot(rx, ry)
+    const ahead = r > .5 ? .12 / r : 0
+    intent.foot = { x: at.x + rx * ahead, y: at.y + ry * ahead }
+    intent.surface = cushion(at, { x: ux * push, y: uy * push })
+  }
+  return intent
+}
+
+// Strike from wherever the hips and the planted leg can reach the ball.
+function strikeThrough(belief: Belief, ball: Ball, kick: Kick, elapsed: number | undefined): Intent | undefined {
+  const { self } = belief
+  const wait = windup(kick.swing)
+  const left = elapsed === undefined ? wait : Math.max(0, wait - elapsed)
+  const at = roll(ball, Math.max(.02, left))
+  const line = strikeLine(at, angle(at, kick.aim), kick.swing)
+  const body = { ...self, x: self.x + self.vx * left, y: self.y + self.vy * left }
+  const turn = wrap(line - self.facing)
+  const turned = Math.max(0, Math.abs(turn) - running.turn * .6 * left)
+  const plant = behindBall(at, line)
+  if (turned > strikeReach - .1 || !reachable(body, plant) || Math.hypot(ball.vx - self.vx, ball.vy - self.vy) > 4.5) return
+  const swung = left <= 1 / TICK_HZ
+  return { ...kick, line, facing: line - clamp(turn, .35), foot: behindBall(at, line, swung ? -.05 : .28),
+    target: { x: at.x - .4 * cos(line), y: at.y - .4 * sin(line) }, exit: { x: 1.6 * cos(line), y: 1.6 * sin(line) } }
+}
+
 export function makeBrain(support: Support, options: Options = {}) {
   const { observe, adapt = true, release, pitch: field = small, contest, attention } = options
   return (memory = playerMemory()): ReturnType<Brain> => {
@@ -341,6 +444,36 @@ export function makeBrain(support: Support, options: Options = {}) {
     const look = makeSensor(memory.sensor, options.peripheral, gaze)
     const readRuns = adapt ? makeRunReader(memory.runs) : undefined
     let { scan, commitment, requesting } = memory
+    function play(belief: Belief, ball: Ball, me: ReturnType<typeof intercept>, runs?: ReadonlyMap<string, number>): Intent {
+      const { self, tick, justTouched } = belief
+      const pressure = justTouched ? undefined : options.closeDown?.(belief)
+      if (pressure) {
+        commitment = undefined
+        return pressure
+      }
+      const d = distance(self, ball), speed = Math.hypot(ball.vx, ball.vy)
+      const swinging = commitment?.swungAt !== undefined
+      if (!commitment || commitment.restart || tick >= commitment.end) {
+        // Judge the options from where we expect to play the ball.
+        const there = d > 1.3 ? { ...ball, ...me.point, vx: 0, vy: 0 } : ball
+        const seat = d > 1.3 ? { ...self, x: there.x + .4 * cos(self.facing + Math.PI), y: there.y + .4 * sin(self.facing + Math.PI) } : self
+        const kick = chooseKick({ ...belief, self: seat }, there, options, runs)
+        commitment = { kick, from: { x: ball.x, y: ball.y }, chosenAt: tick, restart: false, swinging: false,
+          end: tick + Math.ceil((d > 1.3 && speed > 1.5 ? .25 : .45) * TICK_HZ) }
+      }
+      const { kick } = commitment
+      if (kick.action !== 'carry' && d < 1.6 && !belief.recovering) {
+        const strike = strikeThrough(belief, ball, kick, swinging ? (tick - commitment.swungAt!) / TICK_HZ : undefined)
+        if (strike) {
+          commitment.swungAt ??= tick
+          commitment.end = Math.max(commitment.end, commitment.swungAt + Math.ceil((windup(kick.swing) + .2) * TICK_HZ))
+          return strike
+        }
+        commitment.swungAt = undefined
+      }
+      if (swinging && belief.recovering) commitment.end = tick
+      return flow(belief, ball, kick, me, field)
+    }
     function decide(belief: Belief): Intent {
       const { self, others, ball, restart, tick } = belief
       const runs = readRuns?.(belief)
@@ -370,14 +503,25 @@ export function makeBrain(support: Support, options: Options = {}) {
         if (self.id === belief.restrictedPlayer) return support(belief)
         if (contest && !contest(belief, self)) return support(belief)
         const me = intercept(self, ball, field, !!options.timedRoutes)
+        // The ball is already on my foot. Do not leave it to a teammate.
+        const mine = continuous.on && !ball.age && (!!nextContact(self, ball) ||
+          (belief.justTouched && distance(self, ball) < 2.2) || commitment?.swungAt !== undefined)
+        if (mine) return play(belief, ball, me, runs)
+        // A runner already committed to the ball only hands over to a
+        // clearly better placed teammate, about one step (.35 s).
+        const claim = continuous.on && commitment && !commitment.restart ? .35 : 0
         for (const p of others) {
           if (p.team !== self.team || p.id === belief.restrictedPlayer) continue
           if (contest && !contest(belief, p)) continue
           const time = intercept(p, ball, field, !!options.timedRoutes).time + .5 * p.age
-          if (time < me.time || (time === me.time && p.id < self.id)) return support(belief)
+          if (time < me.time - claim || (time === me.time && p.id < self.id)) {
+            if (continuous.on) commitment = undefined
+            return support(belief)
+          }
         }
         const speed = Math.hypot(ball.vx, ball.vy)
         const d = distance(self, ball)
+        if (continuous.on && !ball.age) return play(belief, ball, me, runs)
         if (belief.justTouched && speed > 1.5 && d < 1.1) {
           if (options.timedRoutes && !ball.age && commitment?.kick.action === 'carry' &&
               speed < running.speed && ball.vx * cos(bearing) + ball.vy * sin(bearing) > .5 * speed)
