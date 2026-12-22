@@ -60,10 +60,10 @@ function window(options: PlayOptions, seconds: number): [number, number] | undef
 }
 
 function brain3(p: Prepared, team: Team, seed: number): Brain {
-  const loaded = p.teams[team], { profile, attention } = loaded.spec
+  const loaded = p.teams[team], { profile, attention, brain } = loaded.spec
   let index = 0
   return () => {
-    const base = { support: makeSupport(profile), options: attention === 'trackBall' ? { attention: trackBall } : {} }
+    const base = { support: makeSupport(profile), options: { ...(attention === 'trackBall' ? { attention: trackBall } : {}), ...brain } }
     if (!loaded.factories.length) return makeBrain(base.support, base.options)()
     const { support, options } = build(loaded, base,
       { env: '3v3', team, sign: team === 0 ? 1 : -1, pitch: field, explore: p.explore(team) },
@@ -141,9 +141,9 @@ export function run11(teams: [Loaded, Loaded], seed: number, options: PlayOption
   if (options.audit) throw new RangeError('The shared replay audit covers 3v3 only. Read `flags` for 11v11')
   const p = prepare(teams, options), keep = window(options, seconds), metrics = collector(regulation)
   const tune = ([0, 1] as const).map((team): Tune | undefined => {
-    const loaded = teams[team]
-    if (!loaded.factories.length) return
-    return (support, brainOptions, { role, sign, plan }) => build(loaded, { support, options: brainOptions },
+    const loaded = teams[team], { brain } = loaded.spec
+    if (!loaded.factories.length && !brain) return
+    return (support, brainOptions, { role, sign, plan }) => build(loaded, { support, options: { ...brainOptions, ...brain } },
       { env: '11v11', team, sign, pitch: regulation, explore: p.explore(team), role, plan },
       makeRng(p.noise, seed, team, role.number, sign), p.sink(team))
   }) as [Tune | undefined, Tune | undefined]

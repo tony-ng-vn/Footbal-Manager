@@ -32,6 +32,8 @@ export type TeamSpec = {
   planValues?: Partial<Pick<Plan, 'width' | 'line' | 'press' | 'direct' | 'support'>>
   roles?: Record<string, Partial<Pick<Role, 'home' | 'attack' | 'defend' | 'duty'>>> // by shirt number
   abilities?: [number, number][] // [peripheral, lead] in role order
+  // Hand-written brain settings the game leaves off by default, in both formats. Plain values only.
+  brain?: Pick<BrainOptions, 'placeContact'>
   modules?: ModuleSpec[]
 }
 

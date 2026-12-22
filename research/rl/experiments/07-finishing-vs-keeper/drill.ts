@@ -13,7 +13,7 @@ import { stream, substeps, type MatchState } from '../../../../src/small-match/e
 import { motor } from '../../../../src/small-match/movement.ts'
 import type { Belief, Boot, Brain, FrameImpact, Intent, MatchEvent, MatchFrame, Motor, Period, Runner } from '../../../../src/small-match/model.ts'
 import { possession } from '../../../../src/eleven/coaching.ts'
-import { squadBrain, type Ability } from '../../../../src/eleven/decisions.ts'
+import { squadBrain, type Ability, type BrainOptions, type Tune } from '../../../../src/eleven/decisions.ts'
 import { regulation } from '../../../../src/eleven/formation.ts'
 import { finishAt, type Actor } from '../../../intelligence/finishing-004/policy.ts'
 import { collector } from '../../core/metrics.ts'
@@ -132,6 +132,9 @@ export type Options = {
   limit: boolean, condition?: string | Condition, seconds?: number
   explore?: boolean, noise?: number, collect?: boolean, frames?: boolean
   until?: number // with frames: record on to this second, so two recordings of one chance cover the same window
+  // Settings of the forward's own hand-written brain, for a later study of the hand-written player.
+  // `brain` is plain JSON merged into its options. `tune` is the game's research wrapper, in-process only.
+  brain?: Partial<BrainOptions>, tune?: Tune
 }
 export type Result = {
   seed: number, goal: number, direct: number, first: number, end: 'goal' | 'out' | 'keeper' | 'cleared' | 'time', seconds: number
@@ -164,9 +167,12 @@ function archived(actor: Actor): ReturnType<Brain> {
   }
 }
 
-function ordinary(team: 0 | 1, see?: (belief: Belief) => void) {
-  return squadBrain(team, 1, pitch, possession, neutral, undefined, false,
-    see ? (support, options) => ({ support, options: { ...options, record: belief => see(belief) } }) : undefined)()
+function ordinary(team: 0 | 1, see?: (belief: Belief) => void, setup?: Pick<Options, 'brain' | 'tune'>) {
+  const { brain, tune } = setup ?? {}
+  return squadBrain(team, 1, pitch, possession, neutral, undefined, false, see || brain || tune ? (support, options, player) => {
+    const built = tune ? tune(support, { ...options, ...brain }, player) : { support, options: { ...options, ...brain } }
+    return see ? { support: built.support, options: { ...built.options, record: belief => see(belief) } } : built
+  } : undefined)()
 }
 
 export function episode(seed: number, arm: Arm, options: Options): Result {
@@ -188,9 +194,9 @@ export function episode(seed: number, arm: Arm, options: Options): Result {
   const steps: Step[] = []
   const own = new Map<string, Swing>()
   const home: Brain = () => {
-    if (arm.kind === 'ordinary') return ordinary(0)
+    if (arm.kind === 'ordinary') return ordinary(0, undefined, options)
     if (arm.kind === 'archived') return archived(arm.actor)
-    return learned(see => ordinary(0, see), {
+    return learned(see => ordinary(0, see, options), {
       policy: arm.policy, pitch, sign: 1, explore: options.explore ?? !!options.collect,
       rng: makeRng(options.noise ?? 0, seed, 'explore'), record: options.collect ? s => steps.push(s) : undefined,
       stride: id => own.get(id)?.phase,
@@ -282,13 +288,13 @@ export function episode(seed: number, arm: Arm, options: Options): Result {
   return out
 }
 
-export type RecordRequest = { seed: number, arm: Arm, options: Options, label: string, caption?: string, out: string }
+export type RecordRequest = { seed: number, arm: Arm, options: Options, label: string, caption?: string, out: string, experiment?: string }
 export function record(q: RecordRequest) {
   const r = episode(q.seed, q.arm, { ...q.options, frames: true, collect: false, explore: false })
   const { frames, events, frameHits } = r.replay!
   const to = frames.at(-1)!.tick / TICK_HZ
   save(q.out, {
-    meta: { env: '11v11', pitch, labels: [q.label, 'Goalkeeper'], hz: TICK_HZ, experiment: '07-finishing-vs-keeper', from: 0, to,
+    meta: { env: '11v11', pitch, labels: [q.label, 'Goalkeeper'], hz: TICK_HZ, experiment: q.experiment ?? '07-finishing-vs-keeper', from: 0, to,
       score: frames.at(-1)!.score, label: q.label, ...(q.caption ? { caption: q.caption } : {}), focus: [FORWARD] },
     seed: q.seed, frames, events, ...(frameHits ? { frameHits } : {}),
   } as Parameters<typeof save>[1])

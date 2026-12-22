@@ -1,0 +1,17 @@
+4c8ed8e chore(rl): name the option in every arm, show only goals clear of the keeper, add team specs
+legal familiar {"hand-written": [198, 60, 0, 294, 2208], "placed": [331, 49, 0, 402, 2406], "learned": [579, 45, 1, 661, 2030]} {"placed minus hand-written": [0.03325, [0.02525, 0.04125], "win", "clear", 0.036, [0.02846, 0.04354], "win"], "learned minus hand-written": [0.09525, [0.08365, 0.10685], "win", "clear", 0.099, [0.08779, 0.11021], "win"], "learned minus placed": [0.062, [0.04999, 0.07401], "win", "clear", 0.063, [0.0514, 0.0746], "win"]} {"share": 0.3491, "boot95": [0.2681, 0.4416]} {"share": 0.3636, "boot95": [0.2905, 0.4429]}
+legal keeper-on-line {"hand-written": [223, 67, 0, 303, 2278], "placed": [386, 41, 0, 447, 2458], "learned": [639, 36, 0, 742, 2149]} {"placed minus hand-written": [0.04075, [0.0324, 0.0491], "win", "clear", 0.04725, [0.03917, 0.05533], "win"], "learned minus hand-written": [0.104, [0.09223, 0.11577], "win", "clear", 0.11175, [0.10029, 0.12321], "win"], "learned minus placed": [0.06325, [0.05104, 0.07546], "win", "clear", 0.0645, [0.0525, 0.0765], "win"]} {"share": 0.3918, "boot95": [0.3162, 0.4744]} {"share": 0.4228, "boot95": [0.3555, 0.5]}
+Traceback (most recent call last):
+  File "/Users/utkarsh/Desktop/github/Footbal-Manager/.claude/worktrees/agent-acd652032ccb68131/research/rl/experiments/09-shot-placement/lab.py", line 498, in <module>
+    main()
+  File "/Users/utkarsh/Desktop/github/Footbal-Manager/.claude/worktrees/agent-acd652032ccb68131/research/rl/experiments/09-shot-placement/lab.py", line 494, in main
+    {"evaluate": evaluate, "media": media, "results": results}[args.cmd](args)
+  File "/Users/utkarsh/Desktop/github/Footbal-Manager/.claude/worktrees/agent-acd652032ccb68131/research/rl/experiments/09-shot-placement/lab.py", line 217, in evaluate
+    panel = {"arms": {name: describe(rows) for name, rows in runs.items()}, "paired": {}}
+                            ^^^^^^^^^^^^^^
+  File "/Users/utkarsh/Desktop/github/Footbal-Manager/.claude/worktrees/agent-acd652032ccb68131/research/rl/experiments/09-shot-placement/lab.py", line 175, in describe
+    gaps = sorted(r["keeperGap"] for r in rows if r["direct"])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: '<' not supported between instances of 'NoneType' and 'float'
+
+[exited with code 0]

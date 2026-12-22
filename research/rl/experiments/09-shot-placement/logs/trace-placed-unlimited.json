@@ -1,0 +1,109 @@
+{
+ "label": "trace placed, no leg limit",
+ "note": "Development chances. Nothing here is a score.",
+ "seeds": [
+  740010000,
+  740012999
+ ],
+ "condition": "familiar",
+ "legLimit": false,
+ "weights": null,
+ "brain": {
+  "placeContact": true
+ },
+ "chances": 3000,
+ "directGoals": 466,
+ "goals": 536,
+ "shots": 1713,
+ "shotsWithGoalAim": 1703,
+ "replicaPicksTheSameKick": 1,
+ "a_keeperSeen": {
+  "inBelief": 0.998,
+  "olderThan200ms": 0.092,
+  "positionError": 0,
+  "riskOfPickedAim": 0.366,
+  "riskSpreadAcrossAims": 0.152
+ },
+ "b_choice": {
+  "pickedIsLowestRisk": 0.773,
+  "riskGivenUpWhenNot": 0.012,
+  "keeperFromPickedLine": 1.257,
+  "keeperFromWidestCandidate": 1.413
+ },
+ "c_execution": {
+  "shotsWithPath": 1348,
+  "aimErrorRad": {
+   "median": 0.01,
+   "p90": 0.086
+  },
+  "aimErrorAtGoalLine": 0.139,
+  "aimFromCentre": 2.21,
+  "crossFromCentre": 2.039,
+  "onTarget": 0.983,
+  "aimOffCentreRad": 0.164,
+  "facingOffAimAtStrike": 0.256,
+  "aimErrorPerRadOfFacing": 0.129,
+  "correlationWithFacing": 0.427,
+  "errorTowardsPost": {
+   "median": -0.006,
+   "p95": 0.017,
+   "p975": 0.058,
+   "shareInsideAim": 0.674
+  }
+ },
+ "d_commitment": {
+  "waitSeconds": 0.25,
+  "keeperMoved": 0.553,
+  "keeperFromChosenLineAtChoice": 1.257,
+  "atStrike": 1.028
+ },
+ "e_timing": {
+  "shotTime": 2.483,
+  "range": 11.552,
+  "ballSpeed": 15.596,
+  "run": 1.096
+ },
+ "keeperFromPath": {
+  "aimedLineAtStrike": 1.121,
+  "actualPath": 0.964
+ },
+ "onTargetByKeeperFromPath": [
+  {
+   "from": 0,
+   "to": 0.5,
+   "shots": 311,
+   "directGoals": 78
+  },
+  {
+   "from": 0.5,
+   "to": 1,
+   "shots": 377,
+   "directGoals": 173
+  },
+  {
+   "from": 1,
+   "to": 1.5,
+   "shots": 289,
+   "directGoals": 121
+  },
+  {
+   "from": 1.5,
+   "to": 2.5,
+   "shots": 318,
+   "directGoals": 93
+  },
+  {
+   "from": 2.5,
+   "to": null,
+   "shots": 30,
+   "directGoals": 1
+  }
+ ],
+ "usage": {
+  "label": "trace placed, no leg limit",
+  "chances": 3000,
+  "simulatedSeconds": 12894.112,
+  "decisions": 687836,
+  "workerCpuSeconds": 8.01
+ }
+}
