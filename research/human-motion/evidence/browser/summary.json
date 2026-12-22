@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-21 CST",
+  "base": "f56db29e41e7d2e93ba1e8ee148b4a4e4e6d5989",
+  "local_uncommitted": true,
+  "node": "v26.15.0",
+  "chrome": "159.0.8154.113",
+  "renderer": "Headless Chrome SwiftShader",
+  "mujoco": "4.2.0",
+  "build": "npm run build passed with module externalization and chunk size warnings",
+  "unit": {
+    "command": "MOVEMENT_CLOUD=1 node --test --test-concurrency=1 tests/*.test.ts",
+    "pass": 221,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "browser_scripts": {
+    "tests/mujoco-browser.mjs": "passed",
+    "tests/walking-browser.mjs": "passed",
+    "tests/walking-stop-browser.mjs": "passed",
+    "tests/step-choice-browser.mjs": "passed",
+    "tests/movement-browser.mjs": "passed"
+  },
+  "movement": {
+    "MOVEMENT_CLOUD": 1,
+    "pinned_exports_matched": 4,
+    "video": "Original local H.264 MOV, 3566 x 1996, file excluded",
+    "indexed_timestamps_matched_within_1us": 2066,
+    "nonuniform_intervals": 247,
+    "play_pause_step_and_manual_alignment": "passed"
+  },
+  "recovery": {
+    "fresh_pairs": 24,
+    "rescues": 11,
+    "losses": 0
+  },
+  "walking": {
+    "leads": 2,
+    "stops_matched": 20,
+    "clipped_stop_trials": 2
+  },
+  "step_choice": {
+    "matched": 8
+  },
+  "production": {
+    "eleven_players": 22,
+    "eleven_requests": 15,
+    "eleven_lab_or_media_requests": 0,
+    "other_entry_points_without_lab_references": 8,
+    "mujoco_wasm": "loaded",
+    "movement_mov": "decoded and stepped",
+    "errors": 0
+  },
+  "scope": "Local QA only. Saved cases, software WebGL, no hardware performance or match transfer study.",
+  "evidence_sha256": {
+    "movement/cloud.png": "e0325a938e0f63d4dee6a3838681c7f7782f97893298ca8ab87129a90be70b60",
+    "movement/gap.png": "ac9f8ecf6380f8e6c5ddea95d6916274a55aa1d6e6198b00384dbfce646c6497",
+    "movement/lab.png": "652fe77f45fb3fb8c4af7150bc3c7deab9a6780da04fbfa2f51635a6451ab793",
+    "movement/mujoco-fall.png": "8d08bd35b2f6069f44f05a9a291d323b5e234c4e480102991ba084272ee72e44",
+    "movement/mujoco.png": "deaf76a1e5845d6f29987ae8ed192d558419e7431f5caafc01815b4a754823d5",
+    "recovery/browser.json": "917ddfe8875dc1387d6761bf6767dd2ee4f0bbc63b4273f93ab1db2a4bd003e8",
+    "recovery/choice/browser.json": "ac4b3df3a3ae975c320059f4de5282a0e96107d29d24fb33c9f40378b3f3c5e2",
+    "recovery/choice/decision.png": "7b7be9ea8b295acd2905e128e9392d3d178175812c373f1f73bdc69b31254f16",
+    "recovery/choice/step.png": "a5f17dc5c431d20124e6d87726df1738e5d5aa5aa5379c24a48a4532ee473dfc",
+    "recovery/lift.png": "a7e8dd3282f364c43ffea17ee91a532b0b3e2b25292cbb49f0b71b82b0546ad6",
+    "recovery/standing.png": "04645edddef47744ec4278d1fdd58c969c361a6b8ab9c9b6b89d4ad050a57ae5",
+    "walking/browser.json": "346e65ae2d872de6416b932e14a1a8fbf485774fd11f679b2572ca1ee3d620b0",
+    "walking/stop-comparison.png": "076163552ce4387a6657145e88307ecebd27d3e41e985342b4ca3bbc0e272b00",
+    "walking/stopped.png": "032c954f1c52d62ab984964c6b3d559bdd4048660ab3b06aa21da47bd0262e6f",
+    "walking/stopping.json": "b0f8a8884cf70758408bc55679338d0725b567eef8a1232eecbc526f061542ee",
+    "walking/walking.png": "d7ffb9fe37514763a645b356aebd0a1c9739d569e278e4d547050d9c12955bac"
+  }
+}
