@@ -1,0 +1,68 @@
+Freeze before simulation on 2026-12-21, base f56db29e41e7d2e93ba1e8ee148b4a4e4e6d5989.
+Does C preserve every stable R outcome while recovering more single pushes?
+One policy change from R is a permanent switch to S at the first request if the existing velocity gate fires.
+Use the supplied Choice unchanged and independently check request time and features from R.
+No calibration, fitting, new thresholds, outcome feedback, selection or additional vectors.
+
+Pair S, R and C on each row below, at grips .85, .55 and .30 on both O and X.
+Use the selector pilot's ground priority on both bodies and the proportions pilot's changed joint and capsule endpoints on X.
+Use each lateral sign and its corresponding shoulder, once for quiet.
+All impulse components are in N s, in world axes (negative back, signed lateral, 0).
+Delay is measured from the first push, follow is lateral relative to the first sign.
+Include all double starts even if the first request was kept, absent or too late, or an arm fell early.
+Report veto before the second push separately.
+The first four lateral starts bracket standing and stepping.
+B starts probe near 75*.36 lateral or 75*.03 backward, not assumed to give those velocities at request.
+F and D are forward and backward diagonals.
+The stress pairs reuse a weak single push to isolate subsequent contacts.
+
+id lateral back onset_ms delay_ms follow
+Q 0 0 458 0 0
+L1 19.13 0 392 0 0
+L2 26.93 0 438 0 0
+L3 32.13 0 516 0 0
+L4 39.13 0 636 0 0
+B1 26.91 2.12 384 0 0
+B2 26.91 2.38 384 0 0
+B3 27.09 2.12 384 0 0
+B4 27.09 2.38 384 0 0
+B5 26.91 5.13 534 0 0
+B6 27.09 5.13 534 0 0
+B7 25.83 2.52 408 0 0
+B8 24.13 2.81 478 0 0
+D1 19.83 8.13 468 0 0
+D2 22.83 3.13 542 0 0
+D3 23.13 9.13 436 0 0
+D4 25.13 6.13 608 0 0
+D5 26.43 8.13 494 0 0
+D6 31.13 12.13 358 0 0
+F1 24.83 -3.13 398 0 0
+F2 29.13 -10.13 564 0 0
+T1 22.83 3.13 542 1800 28.13
+T2 22.83 3.13 542 1800 -28.13
+T3 24.13 2.81 478 1800 24.13
+T4 24.13 2.81 478 1800 -24.13
+
+Budget 240 single, 6 quiet, 48 double triples plus 6 repeat triples.
+Repeat Q O .85, B2+ X .55, B6- O .30, D4+ X .85, T1- O .55, T4+ X .30.
+900 arm runs, two CPU workers maximum with one math thread each, 1800 wall seconds for the batch.
+No GPU, training, match seeds or gameplay edits.
+
+Apply a push before step1 and choose control between step1 and step2 at 500 Hz.
+At the first R request include the last 30 COM velocity samples through that tick, including standing.
+Veto iff max absolute lateral <= .36 and min forward <= -.03 m/s.
+S is body.control, R includes draw-back, and C runs closed-loop separately.
+Require identical histories through step1 at first request and C equal throughout to its selected reference.
+Check actual unit-gear torque caps, contact grip, clock, warnings, finite states, forces, velocities and scores before classification.
+Reject invalid triples and withhold conclusions on any invalidity or replay failure.
+Through 5 and 8 s from onset, F if pelvis ever below .65 m.
+Otherwise S if throughout the last .5 s chest tilt <= 8 degrees, pelvis >= .85 m and root speed <= .20 m/s, M otherwise.
+Primary pass requires more 8 s stable singles than R on each body, no loss of any R success or new fall at either horizon, all quiet stable without requests.
+Report grip strata, S-only misses, both failures, losses, rescues and mirrored agreement.
+Signs, grips and proportions are repeated conditions, not independent new vectors.
+Stress is separate, any loss or new fall versus R flags a hazard, with attribution only for vetoes before a delivered second push.
+Compare mean per-trial slip mm, time below 20 N combined sole load in ms, mean combined load N and RMS motor Nm.
+Use normal-force weighted tangential contact speed, zero without load.
+Full is from onset to own first fall or 8 s, matched is through earlier R/C fall or 8 s on identical intervals.
+Include intervals starting before the crossing, never simulate beyond a fall.
+Costs describe tradeoffs and do not select a policy.

@@ -1,0 +1,46 @@
+2026-12-21 follow-up after the independent audit, frozen before simulation.
+Does allowing one new decision after a veto and measured stable support reduce falls on reverse pushes?
+Compare unmodified Recovery R, permanent veto C and one additional decision A.
+No new decision after a step, a second veto or no initial request.
+Only A reopens the gate, after a first veto and 250 consecutive complete 2 ms intervals with both soles carrying >=20 N each, pelvis >=.85 m, chest tilt <=8 deg and root speed <=.20 m/s at interval start.
+Use the solved forces from that interval only after step2, so reopening is effective at the next tick.
+Continue to sample world COM velocity, copying the preceding history into the rearmed Choice.
+Keep the original 30-sample inclusive gate thresholds at both requests.
+Only current and past sensor data enter A, never event times, impulse labels, outcomes or externally cued resets.
+A false retrigger is any second request in quiet or a single, or before a scheduled second push.
+Verify identical C and A pre-request histories through the second request, or throughout if absent, including the first route and its timing.
+Test numerical validity and score as in the original plan.
+No tuning, rerolls or outcome-based trial choice.
+
+Use O .55, X .55, O .85 and X .30 as four deliberately different body and grip settings.
+Use each sign and the same shoulder convention, except one quiet per setting.
+Order is id, lateral, back, onset ms, delay ms, follow lateral relative to first sign.
+Fresh singles include a lateral kept-request control and two new backward diagonals.
+Use the same two starts with either an early or late second push and both relative directions.
+Previously inspected T2 and T4 on O .55 only are regression checks P and Q2 outside fresh totals.
+
+id lateral back onset delay follow
+Z 0 0 496 0 0
+L 32.43 0 522 0 0
+D 23.03 3.03 518 0 0
+E 24.03 2.73 466 0 0
+D1 23.03 3.03 518 280 28.43
+D2 23.03 3.03 518 280 -28.43
+D3 23.03 3.03 518 2400 28.43
+D4 23.03 3.03 518 2400 -28.43
+E1 24.03 2.73 466 280 24.43
+E2 24.03 2.73 466 280 -24.43
+E3 24.03 2.73 466 2400 24.43
+E4 24.03 2.73 466 2400 -24.43
+P 22.83 3.13 542 1800 -28.13
+Q2 24.13 2.81 478 1800 -24.13
+
+Budget 4 quiet, 24 single, 64 double and 4 regression triples, plus repeats O55Z+, X55D2-, O85E4+ and X30D4-.
+300 arm runs, one Cloud batch, 2 CPU workers, one math thread per worker, at most 900 wall seconds.
+No local simulation, paid hardware, training, match seeds or gameplay changes.
+Require exact repeats and no numerical or parity failures.
+Primary decision requires A more stable than C on fresh delivered reverse doubles at 8 s, no lost C successes or new falls at 5 or 8 s anywhere, no changed single or quiet trajectory and no false retriggers.
+Report early falls, all-arm delivery, R comparisons, actual reopening and request timing, same-direction changes, gains and losses separately.
+A full fix additionally requires no missed stable R saves on delivered reverse pushes and both regression pairs restored.
+Count signed starts separately from distinct sequences.
+Compare full and matched C/A slip, time below 20 N combined, mean load and RMS motor torque.

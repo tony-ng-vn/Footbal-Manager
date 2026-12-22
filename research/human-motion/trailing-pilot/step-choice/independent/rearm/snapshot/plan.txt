@@ -1,0 +1,30 @@
+Frozen 2026-12-21 after the negative rearm test.
+From the exact state reached after vetoing the first request, can standing or a fresh Recovery still handle the second push?
+Diagnostic only, using hindsight of second push time, never a policy, calibration or adoption test.
+Use only the previously observed O .55 cases below, both signs.
+P and Q2 replicate the 1800 ms reverse failures, U and W their same-direction successes (original T1 and T3).
+D3 and E3 are 2400 ms same-direction failures, D4 and E4 their reverse successes.
+Impulse convention, physical limits, stance, 500 Hz scoring and slip as in the first audit.
+Names refer to the rearm plan except U and W.
+
+id lateral back onset delay follow
+P 22.83 3.13 542 1800 -28.13
+U 22.83 3.13 542 1800 28.13
+Q2 24.13 2.81 478 1800 -24.13
+W 24.13 2.81 478 1800 24.13
+D3 23.03 3.03 518 2400 28.43
+D4 23.03 3.03 518 2400 -28.43
+E3 24.03 2.73 466 2400 24.43
+E4 24.03 2.73 466 2400 -24.43
+
+Simulate uninterrupted R and C independently, then restore the C integration snapshot from just before push two into two clean data objects.
+Branch to S or fresh original Recovery F from the first command after that impulse.
+Require C veto before push two, R already requested, actual delivery in all arms, identical restored states before and after impulse, identical C/S continuation and unchanged R/C results versus archived evidence.
+Check model, clock, finite values, grip, actual torque caps, warning callbacks/counters, numerical validity and exact repeats before interpretation.
+Reject invalid cases and withhold conclusions if checks fail.
+Report 8 s stability from first push with own-fall slip since second push plus matched S/F slip through the earlier fall.
+Count cases where only one branch is stable, both are or neither is, versus R and the prior rearm result.
+A stable fresh Recovery where standing failed shows a timed reset can work in that state.
+If neither succeeds and R does, timing the fresh start precisely at the impulse was insufficient.
+This cannot isolate a single posture variable, exclude other possible commands or establish a usable trigger.
+Budget 16 signed cases plus exact repeats P+ and E3-, four executions per case, 72 total including partial continuations, one worker and one math thread, 450 wall seconds maximum in the same CPU Cloud session.
