@@ -1,0 +1,244 @@
+{
+ "experiment": "07-finishing-vs-keeper",
+ "ladder": "ladder.json",
+ "note": "Drill clips. Each recording is the game's Replay shape with a meta header, written by `lab.py media` (not by cli.ts record, which plays whole matches and cannot play a drill chance). env is 11v11 because the chance is played on the full-size pitch. The recordings are `<clip id>.<side>.json.gz` in `replays`, a git-ignored folder under the main checkout, which is where the renderer looks first. Both sides of a comparison run to the same second, a second and a half after the later of the two chances is decided, so the frames after a goal show the restart. A chance lasts at most 8 s, so no clip is longer than 9.5 s.",
+ "replays": "artifacts/rl-showcase/07-finishing-vs-keeper/replays",
+ "demoSeeds": [
+  780000000,
+  780000599
+ ],
+ "clips": [
+  {
+   "id": "same-chance-ordinary-vs-legal",
+   "kind": "compare",
+   "env": "11v11",
+   "seed": 780000311,
+   "from": 0,
+   "to": 7.97,
+   "left": {
+    "label": "Hand-written",
+    "role": "reference",
+    "arm": "ordinary",
+    "legLimit": true,
+    "weights": null,
+    "recording": "same-chance-ordinary-vs-legal.left.json.gz",
+    "goal": 0,
+    "direct": 0,
+    "end": "keeper",
+    "decidedAt": 6.47,
+    "shotSpeed": 12.28,
+    "bootSpeed": 9.21,
+    "runAtShot": 1.65,
+    "strikesOutsideBudget": 0
+   },
+   "right": {
+    "label": "Legal finisher",
+    "role": "learned",
+    "arm": "legal",
+    "legLimit": true,
+    "weights": "weights/final-legal.json",
+    "recording": "same-chance-ordinary-vs-legal.right.json.gz",
+    "goal": 1,
+    "direct": 1,
+    "end": "goal",
+    "decidedAt": 4.5,
+    "shotSpeed": 14.93,
+    "bootSpeed": 11.3,
+    "runAtShot": 3.74,
+    "strikesOutsideBudget": 0
+   },
+   "caption": "Same chance, same legal leg. The hand-written shot is saved. The learned forward scores.",
+   "focus": [
+    "home-9"
+   ]
+  },
+  {
+   "id": "same-chance-unlimited-vs-legal",
+   "kind": "compare",
+   "env": "11v11",
+   "seed": 780000311,
+   "from": 0,
+   "to": 6.33,
+   "left": {
+    "label": "Unlimited leg",
+    "role": "reference",
+    "arm": "unlimited",
+    "legLimit": false,
+    "weights": "weights/final-unlimited.json",
+    "recording": "same-chance-unlimited-vs-legal.left.json.gz",
+    "goal": 1,
+    "direct": 1,
+    "end": "goal",
+    "decidedAt": 4.83,
+    "shotSpeed": 16.29,
+    "bootSpeed": 12,
+    "runAtShot": 2.28,
+    "strikesOutsideBudget": 1
+   },
+   "right": {
+    "label": "Legal finisher",
+    "role": "learned",
+    "arm": "legal",
+    "legLimit": true,
+    "weights": "weights/final-legal.json",
+    "recording": "same-chance-unlimited-vs-legal.right.json.gz",
+    "goal": 1,
+    "direct": 1,
+    "end": "goal",
+    "decidedAt": 4.5,
+    "shotSpeed": 14.93,
+    "bootSpeed": 11.3,
+    "runAtShot": 3.74,
+    "strikesOutsideBudget": 0
+   },
+   "caption": "Same chance. Left scores with a swing no leg can supply. Right scores inside the limit.",
+   "focus": [
+    "home-9"
+   ]
+  },
+  {
+   "id": "keeper-save",
+   "kind": "single",
+   "env": "11v11",
+   "seed": 780000155,
+   "from": 0,
+   "to": 5.16,
+   "left": {
+    "label": "Hand-written",
+    "role": "reference",
+    "arm": "ordinary",
+    "legLimit": true,
+    "weights": null,
+    "recording": "keeper-save.left.json.gz",
+    "goal": 0,
+    "direct": 0,
+    "end": "keeper",
+    "decidedAt": 3.66,
+    "shotSpeed": 12.18,
+    "bootSpeed": 9.17,
+    "runAtShot": 1.62,
+    "strikesOutsideBudget": 0
+   },
+   "caption": "The keeper saves the hand-written player's shot.",
+   "focus": [
+    "home-9"
+   ]
+  },
+  {
+   "id": "corner-finish",
+   "kind": "single",
+   "env": "11v11",
+   "seed": 780000518,
+   "from": 0,
+   "to": 5.51,
+   "left": {
+    "label": "Legal finisher",
+    "role": "learned",
+    "arm": "legal",
+    "legLimit": true,
+    "weights": "weights/final-legal.json",
+    "recording": "corner-finish.left.json.gz",
+    "goal": 1,
+    "direct": 1,
+    "end": "goal",
+    "decidedAt": 4.01,
+    "shotSpeed": 12.73,
+    "bootSpeed": 8.82,
+    "runAtShot": 1.26,
+    "strikesOutsideBudget": 0
+   },
+   "caption": "The legal learned forward finishes inside the post.",
+   "focus": [
+    "home-9"
+   ]
+  },
+  {
+   "id": "under-pressure",
+   "kind": "compare",
+   "env": "11v11",
+   "seed": 780000094,
+   "from": 0,
+   "to": 4.19,
+   "left": {
+    "label": "Hand-written",
+    "role": "reference",
+    "arm": "ordinary",
+    "legLimit": true,
+    "weights": null,
+    "recording": "under-pressure.left.json.gz",
+    "goal": 0,
+    "direct": 0,
+    "end": "cleared",
+    "decidedAt": 2.69,
+    "shotSpeed": 0,
+    "bootSpeed": 0,
+    "runAtShot": 0,
+    "strikesOutsideBudget": 0
+   },
+   "right": {
+    "label": "Legal finisher",
+    "role": "learned",
+    "arm": "legal",
+    "legLimit": true,
+    "weights": "weights/final-legal.json",
+    "recording": "under-pressure.right.json.gz",
+    "goal": 1,
+    "direct": 1,
+    "end": "goal",
+    "decidedAt": 2.21,
+    "shotSpeed": 15.31,
+    "bootSpeed": 11.31,
+    "runAtShot": 3.75,
+    "strikesOutsideBudget": 0
+   },
+   "caption": "A defender is chasing. The hand-written player loses the ball. The learned forward gets a shot away.",
+   "focus": [
+    "home-9"
+   ]
+  },
+  {
+   "id": "learned-worse",
+   "kind": "compare",
+   "env": "11v11",
+   "seed": 780000065,
+   "from": 0,
+   "to": 7.43,
+   "left": {
+    "label": "Hand-written",
+    "role": "reference",
+    "arm": "ordinary",
+    "legLimit": true,
+    "weights": null,
+    "recording": "learned-worse.left.json.gz",
+    "goal": 1,
+    "direct": 1,
+    "end": "goal",
+    "decidedAt": 5.21,
+    "shotSpeed": 12.63,
+    "bootSpeed": 9.62,
+    "runAtShot": 2.06,
+    "strikesOutsideBudget": 0
+   },
+   "right": {
+    "label": "Legal finisher",
+    "role": "learned",
+    "arm": "legal",
+    "legLimit": true,
+    "weights": "weights/final-legal.json",
+    "recording": "learned-worse.right.json.gz",
+    "goal": 0,
+    "direct": 0,
+    "end": "keeper",
+    "decidedAt": 5.93,
+    "shotSpeed": 5.35,
+    "bootSpeed": 3.88,
+    "runAtShot": 1.33,
+    "strikesOutsideBudget": 0
+   },
+   "caption": "It is not always better. Here the hand-written player scores and the learned forward does not.",
+   "focus": [
+    "home-9"
+   ]
+  }
+ ]
+}

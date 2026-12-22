@@ -1,0 +1,1396 @@
+{
+ "experiment": "07-finishing-vs-keeper",
+ "branch": "utkarsh/finishing-vs-keeper",
+ "title": "Finishing against a keeper with a leg that obeys its limits",
+ "question": "With a goalkeeper in goal and every leg limited to 7.557 m/s relative to the runner, can a learned forward score more than the ordinary player?",
+ "headline": {
+  "metric": "Direct goals",
+  "unit": "per 100 chances",
+  "higherIsBetter": true,
+  "baseline": 5.25,
+  "learned": 15.45,
+  "delta": 10.2,
+  "ci95": [
+   8.99,
+   11.41
+  ],
+  "boot95": [
+   9.03,
+   11.47
+  ],
+  "n": 4000,
+  "gained": 531,
+  "lost": 123,
+  "verdict": "win",
+  "measure": "direct goals per 100 chances: the ball crosses the goal line after only the forward touched it, keeper present, every leg limited to 7.557 m/s relative to the runner",
+  "rule": "win needs the normal and bootstrap 95% intervals above zero on the familiar final starts and on the pooled held-out conditions"
+ },
+ "simulations": {
+  "games": 537704,
+  "simulatedMinutes": 41711,
+  "decisions": 137425883,
+  "cpuHours": 0.6,
+  "unit": "a game here is one chance of at most 8 s in the drill, or one 3v3 minute in the transfer check; a decision is one player's request on one 20 Hz tick",
+  "training": {
+   "games": 313704,
+   "simulatedMinutes": 23168,
+   "decisions": 68491250
+  },
+  "evaluation": {
+   "games": 224000,
+   "simulatedMinutes": 18544,
+   "decisions": 68934633
+  },
+  "cpu": {
+   "simulationWorkerSeconds": 1697,
+   "transferSeconds": 301.8,
+   "trainerSecondsEstimated": 164,
+   "note": "Worker time is processor time. The first nine usage lines were logged as wall time inside the worker, which a sleeping machine inflates, so they are re-estimated here at the per-chance rate measured on every later line. The trainer was not timed during the rounds: its figure is every training step times the per-step cost of one timed update. byLabel keeps the lines as logged."
+  },
+  "notLogged": "About 30,000 chances of plumbing tests and timing runs before the usage log existed (an estimate), and 1,800 demo chances of a first burst check.",
+  "byLabel": [
+   {
+    "label": "audit",
+    "chances": 8000,
+    "simulatedSeconds": 33627.2,
+    "decisions": 1679680,
+    "workerCpuSeconds": 29.2,
+    "wallSeconds": 29.7
+   },
+   {
+    "label": "train legal-r1",
+    "chances": 37220,
+    "simulatedSeconds": 165357.4,
+    "decisions": 7805108,
+    "workerCpuSeconds": 2077.2,
+    "wallSeconds": 3048.3
+   },
+   {
+    "label": "evaluate validation r1",
+    "chances": 4800,
+    "simulatedSeconds": 19079.5,
+    "decisions": 995284,
+    "workerCpuSeconds": 20.9,
+    "wallSeconds": 21.6
+   },
+   {
+    "label": "train unlimited",
+    "chances": 37220,
+    "simulatedSeconds": 166923.7,
+    "decisions": 7873112,
+    "workerCpuSeconds": 494.8,
+    "wallSeconds": 1880.9
+   },
+   {
+    "label": "train legal-r2",
+    "chances": 56700,
+    "simulatedSeconds": 251732.3,
+    "decisions": 12579596,
+    "workerCpuSeconds": 898.1,
+    "wallSeconds": 1093.6
+   },
+   {
+    "label": "evaluate validation r2",
+    "chances": 7200,
+    "simulatedSeconds": 28922.5,
+    "decisions": 1507900,
+    "workerCpuSeconds": 137.8,
+    "wallSeconds": 138.6
+   },
+   {
+    "label": "train unlimited-r2",
+    "chances": 56700,
+    "simulatedSeconds": 251389.0,
+    "decisions": 12528437,
+    "workerCpuSeconds": 2538.2,
+    "wallSeconds": 3381.2
+   },
+   {
+    "label": "probe r2",
+    "chances": 6000,
+    "simulatedSeconds": 26909.5,
+    "decisions": 1337475,
+    "workerCpuSeconds": 949.1,
+    "wallSeconds": 949.9
+   },
+   {
+    "label": "probe ordinary",
+    "chances": 6000,
+    "simulatedSeconds": 25523.2,
+    "decisions": 1268875,
+    "workerCpuSeconds": 26.7,
+    "wallSeconds": 28.0
+   },
+   {
+    "label": "probe r2 again",
+    "chances": 9000,
+    "simulatedSeconds": 40352.8,
+    "decisions": 2009389,
+    "workerCpuSeconds": 28.9,
+    "wallSeconds": 943.0
+   },
+   {
+    "label": "probe ordinary again",
+    "chances": 9000,
+    "simulatedSeconds": 38462.9,
+    "decisions": 1917101,
+    "workerCpuSeconds": 29.6,
+    "wallSeconds": 974.6
+   },
+   {
+    "label": "select",
+    "chances": 48000,
+    "simulatedSeconds": 208997.3,
+    "decisions": 10419809,
+    "workerCpuSeconds": 132.3,
+    "wallSeconds": 2194.4
+   },
+   {
+    "label": "train legal-r3",
+    "chances": 62320,
+    "simulatedSeconds": 277455.9,
+    "decisions": 13853132,
+    "workerCpuSeconds": 231.9,
+    "wallSeconds": 7246.7
+   },
+   {
+    "label": "evaluate validation r3",
+    "chances": 7200,
+    "simulatedSeconds": 29456.4,
+    "decisions": 1534233,
+    "workerCpuSeconds": 25.3,
+    "wallSeconds": 220.4
+   },
+   {
+    "label": "train unlimited-r3",
+    "chances": 62320,
+    "simulatedSeconds": 271780.2,
+    "decisions": 13581189,
+    "workerCpuSeconds": 224.2,
+    "wallSeconds": 9355.2
+   },
+   {
+    "label": "select",
+    "chances": 22000,
+    "simulatedSeconds": 98379.9,
+    "decisions": 4914112,
+    "workerCpuSeconds": 66.4,
+    "wallSeconds": 2511.7
+   },
+   {
+    "label": "evaluate validation frozen",
+    "chances": 24000,
+    "simulatedSeconds": 96710.3,
+    "decisions": 5015871,
+    "workerCpuSeconds": 80.9,
+    "wallSeconds": 1293.4
+   },
+   {
+    "label": "media",
+    "chances": 1800,
+    "simulatedSeconds": 7591.6,
+    "decisions": 380825,
+    "workerCpuSeconds": 5.7,
+    "wallSeconds": 6.3
+   },
+   {
+    "label": "evaluate final familiar",
+    "chances": 20000,
+    "simulatedSeconds": 86254.9,
+    "decisions": 4294631,
+    "workerCpuSeconds": 47.0,
+    "wallSeconds": 73.8
+   },
+   {
+    "label": "evaluate final held-out",
+    "chances": 36000,
+    "simulatedSeconds": 140536.6,
+    "decisions": 7437511,
+    "workerCpuSeconds": 84.6,
+    "wallSeconds": 132.7
+   },
+   {
+    "label": "train timing",
+    "chances": 1224,
+    "simulatedSeconds": 5412.6,
+    "decisions": 270676,
+    "workerCpuSeconds": 5.2,
+    "wallSeconds": 6.4
+   },
+   {
+    "label": "media",
+    "chances": 1800,
+    "simulatedSeconds": 7591.6,
+    "decisions": 380825,
+    "workerCpuSeconds": 6.5,
+    "wallSeconds": 6.3
+   },
+   {
+    "label": "media",
+    "chances": 1800,
+    "simulatedSeconds": 7591.6,
+    "decisions": 380825,
+    "workerCpuSeconds": 6.2,
+    "wallSeconds": 5.9
+   },
+   {
+    "label": "evaluate validation legs check",
+    "chances": 6000,
+    "simulatedSeconds": 26490.5,
+    "decisions": 1313229,
+    "workerCpuSeconds": 15.9,
+    "wallSeconds": 19.9
+   },
+   {
+    "label": "look",
+    "chances": 2400,
+    "simulatedSeconds": 10143.811,
+    "decisions": 547058,
+    "workerCpuSeconds": 8.486
+   }
+  ]
+ },
+ "panels": [
+  {
+   "opponent": "Familiar keeper and defender, final starts",
+   "compares": "legal minus ordinary",
+   "unit": "direct goals per 100 chances",
+   "games": 4000,
+   "baseline": 210,
+   "learned": 618,
+   "delta": 10.2,
+   "ci95": [
+    8.99,
+    11.41
+   ],
+   "boot95": [
+    9.03,
+    11.47
+   ],
+   "gained": 531,
+   "equal": 3346,
+   "lost": 123,
+   "verdict": "win",
+   "withoutBursts": {
+    "delta": 8.0,
+    "ci95": [
+     6.86,
+     9.14
+    ],
+    "boot95": [
+     6.88,
+     9.22
+    ]
+   }
+  },
+  {
+   "opponent": "Held out: keeper starts on his line",
+   "compares": "legal minus ordinary",
+   "unit": "direct goals per 100 chances",
+   "games": 4000,
+   "baseline": 222,
+   "learned": 688,
+   "delta": 11.65,
+   "ci95": [
+    10.39,
+    12.91
+   ],
+   "boot95": [
+    10.45,
+    12.93
+   ],
+   "gained": 590,
+   "equal": 3286,
+   "lost": 124,
+   "verdict": "win",
+   "withoutBursts": {
+    "delta": 9.57,
+    "ci95": [
+     8.39,
+     10.76
+    ],
+    "boot95": [
+     8.4,
+     10.8
+    ]
+   }
+  },
+  {
+   "opponent": "Held out: keeper starts far out",
+   "compares": "legal minus ordinary",
+   "unit": "direct goals per 100 chances",
+   "games": 4000,
+   "baseline": 191,
+   "learned": 572,
+   "delta": 9.53,
+   "ci95": [
+    8.35,
+    10.7
+   ],
+   "boot95": [
+    8.43,
+    10.75
+   ],
+   "gained": 497,
+   "equal": 3387,
+   "lost": 116,
+   "verdict": "win",
+   "withoutBursts": {
+    "delta": 8.0,
+    "ci95": [
+     6.88,
+     9.12
+    ],
+    "boot95": [
+     6.9,
+     9.25
+    ]
+   }
+  },
+  {
+   "opponent": "Held out: defender starts close",
+   "compares": "legal minus ordinary",
+   "unit": "direct goals per 100 chances",
+   "games": 4000,
+   "baseline": 20,
+   "learned": 48,
+   "delta": 0.7,
+   "ci95": [
+    0.33,
+    1.07
+   ],
+   "boot95": [
+    0.35,
+    1.07
+   ],
+   "gained": 43,
+   "equal": 3942,
+   "lost": 15,
+   "verdict": "win",
+   "withoutBursts": {
+    "delta": 0.5,
+    "ci95": [
+     0.15,
+     0.85
+    ],
+    "boot95": [
+     0.15,
+     0.85
+    ]
+   }
+  },
+  {
+   "opponent": "Pooled held-out",
+   "compares": "legal minus ordinary",
+   "unit": "direct goals per 100 chances",
+   "games": 12000,
+   "baseline": 433,
+   "learned": 1308,
+   "delta": 7.29,
+   "ci95": [
+    6.62,
+    7.96
+   ],
+   "boot95": [
+    6.68,
+    7.99
+   ],
+   "gained": 839,
+   "equal": 2982,
+   "lost": 179,
+   "verdict": "win",
+   "independentChances": 4000,
+   "withoutBursts": {
+    "delta": 6.02,
+    "ci95": [
+     5.4,
+     6.65
+    ],
+    "boot95": [
+     5.42,
+     6.68
+    ]
+   }
+  },
+  {
+   "opponent": "Transfer: whole 3v3 minutes against the ordinary side",
+   "compares": "learned side minus ordinary side, same openings",
+   "unit": "goal difference per game",
+   "games": 3000,
+   "baseline": 691,
+   "learned": 871,
+   "delta": 0.0815,
+   "ci95": [
+    0.0454,
+    0.1176
+   ],
+   "boot95": [
+    0.045,
+    0.117
+   ],
+   "gained": 380,
+   "equal": 342,
+   "lost": 278,
+   "verdict": "win",
+   "independentChances": 1000
+  }
+ ],
+ "ablation": [
+  {
+   "opponent": "Ablation: unlimited learned forward against the legal one",
+   "compares": "unlimited minus legal",
+   "unit": "direct goals per 100 chances",
+   "games": 4000,
+   "baseline": 618,
+   "learned": 1110,
+   "delta": 12.3,
+   "ci95": [
+    10.88,
+    13.72
+   ],
+   "boot95": [
+    10.93,
+    13.7
+   ],
+   "gained": 697,
+   "equal": 3098,
+   "lost": 205,
+   "verdict": "win",
+   "withoutBursts": {
+    "delta": 12.95,
+    "ci95": [
+     11.56,
+     14.34
+    ],
+    "boot95": [
+     11.58,
+     14.27
+    ]
+   }
+  },
+  {
+   "opponent": "Ablation: unlimited learned forward against the ordinary player, both unlimited",
+   "compares": "unlimited minus ordinary-unlimited",
+   "unit": "direct goals per 100 chances",
+   "games": 4000,
+   "baseline": 493,
+   "learned": 1110,
+   "delta": 15.43,
+   "ci95": [
+    13.95,
+    16.9
+   ],
+   "boot95": [
+    13.95,
+    16.95
+   ],
+   "gained": 808,
+   "equal": 3001,
+   "lost": 191,
+   "verdict": "win",
+   "withoutBursts": {
+    "delta": 14.03,
+    "ci95": [
+     12.58,
+     15.47
+    ],
+    "boot95": [
+     12.57,
+     15.47
+    ]
+   }
+  },
+  {
+   "opponent": "Ablation: the unlimited forward made to play on the legal leg, against the ordinary player",
+   "compares": "unlimited-on-legal-leg minus ordinary",
+   "unit": "direct goals per 100 chances",
+   "games": 4000,
+   "baseline": 210,
+   "learned": 618,
+   "delta": 10.2,
+   "ci95": [
+    8.99,
+    11.41
+   ],
+   "boot95": [
+    8.97,
+    11.43
+   ],
+   "gained": 531,
+   "equal": 3346,
+   "lost": 123,
+   "verdict": "win",
+   "withoutBursts": {
+    "delta": 9.5,
+    "ci95": [
+     8.31,
+     10.69
+    ],
+    "boot95": [
+     8.3,
+     10.75
+    ]
+   }
+  },
+  {
+   "opponent": "Ablation: legal forward against the unlimited forward on the legal leg",
+   "compares": "legal minus unlimited-on-legal-leg",
+   "unit": "direct goals per 100 chances",
+   "games": 4000,
+   "baseline": 618,
+   "learned": 618,
+   "delta": 0,
+   "ci95": [
+    -1.22,
+    1.22
+   ],
+   "boot95": [
+    -1.2,
+    1.23
+   ],
+   "gained": 311,
+   "equal": 3378,
+   "lost": 311,
+   "verdict": "null",
+   "withoutBursts": {
+    "delta": -1.5,
+    "ci95": [
+     -2.69,
+     -0.31
+    ],
+    "boot95": [
+     -2.62,
+     -0.33
+    ]
+   }
+  },
+  {
+   "opponent": "Ablation: what the limit costs the ordinary player",
+   "compares": "ordinary minus ordinary-unlimited",
+   "unit": "direct goals per 100 chances",
+   "games": 4000,
+   "baseline": 493,
+   "learned": 210,
+   "delta": -7.07,
+   "ci95": [
+    -7.88,
+    -6.27
+   ],
+   "boot95": [
+    -7.88,
+    -6.33
+   ],
+   "gained": 3,
+   "equal": 3711,
+   "lost": 286,
+   "verdict": "loss",
+   "withoutBursts": {
+    "delta": -6.93,
+    "ci95": [
+     -7.72,
+     -6.13
+    ],
+    "boot95": [
+     -7.7,
+     -6.17
+    ]
+   }
+  },
+  {
+   "opponent": "Ablation: legal learned forward against the ordinary player with an unlimited leg",
+   "compares": "legal minus ordinary-unlimited",
+   "unit": "direct goals per 100 chances",
+   "games": 4000,
+   "baseline": 493,
+   "learned": 618,
+   "delta": 3.12,
+   "ci95": [
+    1.79,
+    4.46
+   ],
+   "boot95": [
+    1.73,
+    4.52
+   ],
+   "gained": 436,
+   "equal": 3253,
+   "lost": 311,
+   "verdict": "win",
+   "withoutBursts": {
+    "delta": 1.07,
+    "ci95": [
+     -0.2,
+     2.35
+    ],
+    "boot95": [
+     -0.25,
+     2.4
+    ]
+   }
+  }
+ ],
+ "arms": {
+  "familiar": {
+   "ordinary": {
+    "chances": 4000,
+    "directGoals": 210,
+    "goals": 309,
+    "firstContacts": 3138,
+    "poweredStrikes": 7570,
+    "strikesInBudget": 7570,
+    "shareInBudget": 1.0,
+    "shots": 2234,
+    "shotsInBudget": 2234,
+    "shotSpeed": 11.788,
+    "bootSpeed": 8.661,
+    "runAtShot": 1.231,
+    "runAtShotSpread": [
+     0.39,
+     1.06,
+     2.26
+    ],
+    "shotsRunningOver2": 448,
+    "shotRange": 11.644,
+    "keeperTouched": 2184,
+    "ends": {
+     "keeper": 1761,
+     "cleared": 1139,
+     "goal": 322,
+     "time": 582,
+     "out": 196
+    },
+    "directGoalBallSpeed": {
+     "withBurst": 12.178,
+     "withoutBurst": 11.912
+    },
+    "flags": {
+     "contactBursts": 733,
+     "chancesWithBurst": 629,
+     "directGoalsWithBurst": 8,
+     "repeatStrikes": 0,
+     "outside": 0.606
+    }
+   },
+   "legal": {
+    "chances": 4000,
+    "directGoals": 618,
+    "goals": 692,
+    "firstContacts": 3183,
+    "poweredStrikes": 5364,
+    "strikesInBudget": 5364,
+    "shareInBudget": 1.0,
+    "shots": 2027,
+    "shotsInBudget": 2027,
+    "shotSpeed": 12.757,
+    "bootSpeed": 9.296,
+    "runAtShot": 2.407,
+    "runAtShotSpread": [
+     1.22,
+     2.4,
+     3.62
+    ],
+    "shotsRunningOver2": 1323,
+    "shotRange": 11.682,
+    "keeperTouched": 1550,
+    "ends": {
+     "goal": 707,
+     "cleared": 962,
+     "keeper": 1180,
+     "time": 755,
+     "out": 396
+    },
+    "directGoalBallSpeed": {
+     "withBurst": 13.507,
+     "withoutBurst": 13.403
+    },
+    "flags": {
+     "contactBursts": 5187,
+     "chancesWithBurst": 1229,
+     "directGoalsWithBurst": 96,
+     "repeatStrikes": 0,
+     "outside": 0.743
+    }
+   },
+   "unlimited": {
+    "chances": 4000,
+    "directGoals": 1110,
+    "goals": 1166,
+    "firstContacts": 2975,
+    "poweredStrikes": 4861,
+    "strikesInBudget": 2675,
+    "shareInBudget": 0.5503,
+    "shots": 2186,
+    "shotsInBudget": 184,
+    "shotSpeed": 15.891,
+    "bootSpeed": 11.515,
+    "runAtShot": 1.512,
+    "runAtShotSpread": [
+     0.53,
+     1.47,
+     2.57
+    ],
+    "shotsRunningOver2": 625,
+    "shotRange": 11.824,
+    "keeperTouched": 1267,
+    "ends": {
+     "goal": 1200,
+     "cleared": 883,
+     "keeper": 904,
+     "time": 713,
+     "out": 300
+    },
+    "directGoalBallSpeed": {
+     "withBurst": 16.076,
+     "withoutBurst": 16.183
+    },
+    "flags": {
+     "contactBursts": 1210,
+     "chancesWithBurst": 573,
+     "directGoalsWithBurst": 70,
+     "repeatStrikes": 0,
+     "outside": 0.451
+    }
+   },
+   "ordinary-unlimited": {
+    "chances": 4000,
+    "directGoals": 493,
+    "goals": 598,
+    "firstContacts": 3138,
+    "poweredStrikes": 7540,
+    "strikesInBudget": 5221,
+    "shareInBudget": 0.6924,
+    "shots": 2252,
+    "shotsInBudget": 189,
+    "shotSpeed": 15.495,
+    "bootSpeed": 11.347,
+    "runAtShot": 1.24,
+    "runAtShotSpread": [
+     0.4,
+     1.1,
+     2.25
+    ],
+    "shotsRunningOver2": 458,
+    "shotRange": 11.67,
+    "keeperTouched": 1929,
+    "ends": {
+     "keeper": 1390,
+     "out": 287,
+     "cleared": 1048,
+     "goal": 616,
+     "time": 659
+    },
+    "directGoalBallSpeed": {
+     "withBurst": 15.838,
+     "withoutBurst": 16.125
+    },
+    "flags": {
+     "contactBursts": 641,
+     "chancesWithBurst": 550,
+     "directGoalsWithBurst": 14,
+     "repeatStrikes": 0,
+     "outside": 0.606
+    }
+   },
+   "unlimited-on-legal-leg": {
+    "chances": 4000,
+    "directGoals": 618,
+    "goals": 688,
+    "firstContacts": 2971,
+    "poweredStrikes": 4893,
+    "strikesInBudget": 4893,
+    "shareInBudget": 1.0,
+    "shots": 2178,
+    "shotsInBudget": 2178,
+    "shotSpeed": 12.182,
+    "bootSpeed": 8.859,
+    "runAtShot": 1.419,
+    "runAtShotSpread": [
+     0.44,
+     1.36,
+     2.54
+    ],
+    "shotsRunningOver2": 559,
+    "shotRange": 11.789,
+    "keeperTouched": 1640,
+    "ends": {
+     "out": 259,
+     "goal": 718,
+     "cleared": 1077,
+     "keeper": 1306,
+     "time": 640
+    },
+    "directGoalBallSpeed": {
+     "withBurst": 13.012,
+     "withoutBurst": 12.704
+    },
+    "flags": {
+     "contactBursts": 1209,
+     "chancesWithBurst": 601,
+     "directGoalsWithBurst": 36,
+     "repeatStrikes": 0,
+     "outside": 0.451
+    }
+   }
+  },
+  "keeper-on-line": {
+   "ordinary": {
+    "chances": 4000,
+    "directGoals": 222,
+    "goals": 333,
+    "firstContacts": 3211,
+    "poweredStrikes": 7693,
+    "strikesInBudget": 7693,
+    "shareInBudget": 1.0,
+    "shots": 2332,
+    "shotsInBudget": 2332,
+    "shotSpeed": 11.779,
+    "bootSpeed": 8.642,
+    "runAtShot": 1.209,
+    "runAtShotSpread": [
+     0.4,
+     1.02,
+     2.25
+    ],
+    "shotsRunningOver2": 439,
+    "shotRange": 11.563,
+    "keeperTouched": 2167,
+    "ends": {
+     "keeper": 1713,
+     "cleared": 1150,
+     "goal": 348,
+     "time": 588,
+     "out": 201
+    },
+    "directGoalBallSpeed": {
+     "withBurst": 12.093,
+     "withoutBurst": 11.884
+    },
+    "flags": {
+     "contactBursts": 733,
+     "chancesWithBurst": 646,
+     "directGoalsWithBurst": 11,
+     "repeatStrikes": 0,
+     "outside": 0.713
+    }
+   },
+   "legal": {
+    "chances": 4000,
+    "directGoals": 688,
+    "goals": 770,
+    "firstContacts": 3194,
+    "poweredStrikes": 5364,
+    "strikesInBudget": 5364,
+    "shareInBudget": 1.0,
+    "shots": 2128,
+    "shotsInBudget": 2128,
+    "shotSpeed": 12.791,
+    "bootSpeed": 9.31,
+    "runAtShot": 2.353,
+    "runAtShotSpread": [
+     1.17,
+     2.31,
+     3.56
+    ],
+    "shotsRunningOver2": 1361,
+    "shotRange": 11.627,
+    "keeperTouched": 1460,
+    "ends": {
+     "goal": 789,
+     "cleared": 936,
+     "keeper": 1092,
+     "time": 749,
+     "out": 434
+    },
+    "directGoalBallSpeed": {
+     "withBurst": 13.764,
+     "withoutBurst": 13.42
+    },
+    "flags": {
+     "contactBursts": 5038,
+     "chancesWithBurst": 1183,
+     "directGoalsWithBurst": 94,
+     "repeatStrikes": 0,
+     "outside": 0.71
+    }
+   },
+   "unlimited": {
+    "chances": 4000,
+    "directGoals": 1156,
+    "goals": 1216,
+    "firstContacts": 2980,
+    "poweredStrikes": 4828,
+    "strikesInBudget": 2574,
+    "shareInBudget": 0.5331,
+    "shots": 2295,
+    "shotsInBudget": 186,
+    "shotSpeed": 15.948,
+    "bootSpeed": 11.546,
+    "runAtShot": 1.474,
+    "runAtShotSpread": [
+     0.52,
+     1.39,
+     2.54
+    ],
+    "shotsRunningOver2": 611,
+    "shotRange": 11.893,
+    "keeperTouched": 1177,
+    "ends": {
+     "goal": 1240,
+     "cleared": 873,
+     "out": 331,
+     "time": 720,
+     "keeper": 836
+    },
+    "directGoalBallSpeed": {
+     "withBurst": 16.002,
+     "withoutBurst": 16.287
+    },
+    "flags": {
+     "contactBursts": 1113,
+     "chancesWithBurst": 560,
+     "directGoalsWithBurst": 80,
+     "repeatStrikes": 0,
+     "outside": 0.318
+    }
+   }
+  },
+  "keeper-far-out": {
+   "ordinary": {
+    "chances": 4000,
+    "directGoals": 191,
+    "goals": 298,
+    "firstContacts": 3014,
+    "poweredStrikes": 7317,
+    "strikesInBudget": 7317,
+    "shareInBudget": 1.0,
+    "shots": 2144,
+    "shotsInBudget": 2144,
+    "shotSpeed": 11.769,
+    "bootSpeed": 8.642,
+    "runAtShot": 1.2,
+    "runAtShotSpread": [
+     0.4,
+     0.99,
+     2.25
+    ],
+    "shotsRunningOver2": 421,
+    "shotRange": 11.742,
+    "keeperTouched": 2253,
+    "ends": {
+     "keeper": 1781,
+     "cleared": 1105,
+     "goal": 329,
+     "time": 576,
+     "out": 209
+    },
+    "directGoalBallSpeed": {
+     "withBurst": 12.234,
+     "withoutBurst": 11.876
+    },
+    "flags": {
+     "contactBursts": 647,
+     "chancesWithBurst": 579,
+     "directGoalsWithBurst": 10,
+     "repeatStrikes": 0,
+     "outside": 0.778
+    }
+   },
+   "legal": {
+    "chances": 4000,
+    "directGoals": 572,
+    "goals": 660,
+    "firstContacts": 3115,
+    "poweredStrikes": 5253,
+    "strikesInBudget": 5253,
+    "shareInBudget": 1.0,
+    "shots": 1941,
+    "shotsInBudget": 1941,
+    "shotSpeed": 12.667,
+    "bootSpeed": 9.243,
+    "runAtShot": 2.461,
+    "runAtShotSpread": [
+     1.21,
+     2.5,
+     3.62
+    ],
+    "shotsRunningOver2": 1317,
+    "shotRange": 11.782,
+    "keeperTouched": 1705,
+    "ends": {
+     "goal": 685,
+     "keeper": 1302,
+     "cleared": 934,
+     "out": 360,
+     "time": 719
+    },
+    "directGoalBallSpeed": {
+     "withBurst": 13.445,
+     "withoutBurst": 13.416
+    },
+    "flags": {
+     "contactBursts": 5212,
+     "chancesWithBurst": 1226,
+     "directGoalsWithBurst": 71,
+     "repeatStrikes": 0,
+     "outside": 0.65
+    }
+   },
+   "unlimited": {
+    "chances": 4000,
+    "directGoals": 986,
+    "goals": 1036,
+    "firstContacts": 2939,
+    "poweredStrikes": 4849,
+    "strikesInBudget": 2808,
+    "shareInBudget": 0.5791,
+    "shots": 2098,
+    "shotsInBudget": 207,
+    "shotSpeed": 15.787,
+    "bootSpeed": 11.453,
+    "runAtShot": 1.575,
+    "runAtShotSpread": [
+     0.6,
+     1.56,
+     2.63
+    ],
+    "shotsRunningOver2": 652,
+    "shotRange": 11.924,
+    "keeperTouched": 1442,
+    "ends": {
+     "keeper": 1102,
+     "cleared": 844,
+     "goal": 1053,
+     "time": 689,
+     "out": 312
+    },
+    "directGoalBallSpeed": {
+     "withBurst": 15.974,
+     "withoutBurst": 16.025
+    },
+    "flags": {
+     "contactBursts": 1070,
+     "chancesWithBurst": 576,
+     "directGoalsWithBurst": 58,
+     "repeatStrikes": 0,
+     "outside": 0.671
+    }
+   }
+  },
+  "defender-close": {
+   "ordinary": {
+    "chances": 4000,
+    "directGoals": 20,
+    "goals": 38,
+    "firstContacts": 1698,
+    "poweredStrikes": 4638,
+    "strikesInBudget": 4638,
+    "shareInBudget": 1.0,
+    "shots": 976,
+    "shotsInBudget": 976,
+    "shotSpeed": 11.392,
+    "bootSpeed": 8.261,
+    "runAtShot": 0.802,
+    "runAtShotSpread": [
+     0.27,
+     0.65,
+     1.56
+    ],
+    "shotsRunningOver2": 42,
+    "shotRange": 12.291,
+    "keeperTouched": 364,
+    "ends": {
+     "cleared": 3037,
+     "time": 498,
+     "out": 103,
+     "keeper": 319,
+     "goal": 43
+    },
+    "directGoalBallSpeed": {
+     "withBurst": null,
+     "withoutBurst": 12.311
+    },
+    "flags": {
+     "contactBursts": 248,
+     "chancesWithBurst": 210,
+     "directGoalsWithBurst": 0,
+     "repeatStrikes": 0,
+     "outside": 0.757
+    }
+   },
+   "legal": {
+    "chances": 4000,
+    "directGoals": 48,
+    "goals": 85,
+    "firstContacts": 1647,
+    "poweredStrikes": 2333,
+    "strikesInBudget": 2333,
+    "shareInBudget": 1.0,
+    "shots": 814,
+    "shotsInBudget": 814,
+    "shotSpeed": 12.315,
+    "bootSpeed": 8.878,
+    "runAtShot": 1.981,
+    "runAtShotSpread": [
+     0.81,
+     1.91,
+     3.34
+    ],
+    "shotsRunningOver2": 366,
+    "shotRange": 12.229,
+    "keeperTouched": 406,
+    "ends": {
+     "cleared": 2801,
+     "time": 563,
+     "goal": 99,
+     "out": 229,
+     "keeper": 308
+    },
+    "directGoalBallSpeed": {
+     "withBurst": 13.14,
+     "withoutBurst": 13.933
+    },
+    "flags": {
+     "contactBursts": 5617,
+     "chancesWithBurst": 821,
+     "directGoalsWithBurst": 8,
+     "repeatStrikes": 0,
+     "outside": 0.85
+    }
+   },
+   "unlimited": {
+    "chances": 4000,
+    "directGoals": 234,
+    "goals": 276,
+    "firstContacts": 1418,
+    "poweredStrikes": 1908,
+    "strikesInBudget": 1073,
+    "shareInBudget": 0.5624,
+    "shots": 830,
+    "shotsInBudget": 34,
+    "shotSpeed": 16.263,
+    "bootSpeed": 11.615,
+    "runAtShot": 0.885,
+    "runAtShotSpread": [
+     0.19,
+     0.85,
+     1.61
+    ],
+    "shotsRunningOver2": 36,
+    "shotRange": 12.589,
+    "keeperTouched": 221,
+    "ends": {
+     "cleared": 2777,
+     "goal": 297,
+     "time": 572,
+     "out": 183,
+     "keeper": 171
+    },
+    "directGoalBallSpeed": {
+     "withBurst": 16.611,
+     "withoutBurst": 16.718
+    },
+    "flags": {
+     "contactBursts": 851,
+     "chancesWithBurst": 368,
+     "directGoalsWithBurst": 18,
+     "repeatStrikes": 0,
+     "outside": 0.416
+    }
+   }
+  }
+ },
+ "examples": {
+  "gained": [
+   [
+    770000000,
+    7.51
+   ],
+   [
+    770000001,
+    2.31
+   ],
+   [
+    770000003,
+    1.41
+   ],
+   [
+    770000006,
+    2.96
+   ],
+   [
+    770000044,
+    2.03
+   ],
+   [
+    770000048,
+    6.84
+   ],
+   [
+    770000054,
+    7.44
+   ],
+   [
+    770000060,
+    2.09
+   ]
+  ],
+  "lost": [
+   [
+    770000086,
+    3.25
+   ],
+   [
+    770000097,
+    6.9
+   ],
+   [
+    770000131,
+    6.1
+   ],
+   [
+    770000139,
+    4.52
+   ],
+   [
+    770000146,
+    2.84
+   ],
+   [
+    770000159,
+    2.68
+   ],
+   [
+    770000219,
+    2.81
+   ],
+   [
+    770000325,
+    5.8
+   ]
+  ]
+ },
+ "frozen": {
+  "rule": "Most direct goals on the selection chances, then most goals, then the latest checkpoint.",
+  "selection": {
+   "seeds": [
+    750000000,
+    750000999
+   ],
+   "count": 1000
+  },
+  "legal": {
+   "frozenAs": "weights/final-legal.json",
+   "from": "weights/legal-r3/u0110.json",
+   "runs": "legal-r1,legal-r2,legal-r3",
+   "step": 330,
+   "directGoals": 167,
+   "goals": 190,
+   "chances": 1000
+  },
+  "unlimited": {
+   "frozenAs": "weights/final-unlimited.json",
+   "from": "weights/unlimited-r3/u0110.json",
+   "runs": "unlimited,unlimited-r2,unlimited-r3",
+   "step": 330,
+   "directGoals": 260,
+   "goals": 274,
+   "chances": 1000
+  }
+ },
+ "transfer": {
+  "env": "3v3",
+  "seconds": 60,
+  "limit": true,
+  "weights": "research/rl/experiments/07-finishing-vs-keeper/weights/final-legal.json",
+  "seeds": [
+   770100000,
+   770100999
+  ],
+  "openings": 1000,
+  "games": 3000,
+  "note": "Per opening: the learned side from both ends, minus two ordinary sides on the same opening. Audit errors and warnings are per game.",
+  "goalDifference": {
+   "n": 1000,
+   "mean": 0.0815,
+   "se": 0.01841050506359613,
+   "ci95": [
+    0.04541541007535159,
+    0.11758458992464842
+   ],
+   "boot95": [
+    0.045,
+    0.117
+   ],
+   "gained": 380,
+   "equal": 342,
+   "lost": 278,
+   "signP": 7.990522614201779e-05,
+   "verdict": "win"
+  },
+  "goalsFor": {
+   "n": 1000,
+   "mean": 0.09,
+   "se": 0.01655820564476044,
+   "ci95": [
+    0.05754591693626954,
+    0.12245408306373046
+   ],
+   "boot95": [
+    0.058,
+    0.123
+   ],
+   "gained": 367,
+   "equal": 376,
+   "lost": 257,
+   "signP": 1.2192197661790042e-05,
+   "verdict": "win"
+  },
+  "totals": {
+   "learned": {
+    "goals": 871,
+    "conceded": 708,
+    "shots": 9619,
+    "strikes": 26034,
+    "inside": 26034,
+    "bursts": 13303,
+    "repeats": 2,
+    "outside": 1.3234833420838132,
+    "errors": 0,
+    "warnings": 22230
+   },
+   "ordinary": {
+    "goals": 691,
+    "conceded": 691,
+    "shots": 9600,
+    "strikes": 25463,
+    "inside": 25463,
+    "bursts": 14903,
+    "repeats": 1,
+    "outside": 1.4557781326211057,
+    "errors": 2,
+    "warnings": 24952
+   }
+  },
+  "cpuSeconds": 301.8
+ },
+ "iterations": [
+  {
+   "n": 1,
+   "expected": "At least +3 points of direct goals under the leg limit, mostly from arriving at the ball still running.",
+   "observed": "Selection 30 to 62 direct goals of 500. Validation, familiar: 78 against the ordinary player's 45 of 600 (+5.5 points, 2.5 to 8.5). Pooled held-out: 178 against 92 of 1,800 (+4.8 points, 3.1 to 6.4). Null with the defender starting close. Run at the shot 1.18 to 1.91 m/s, ball 11.7 to 12.3 m/s, shots wide 24 to 55.",
+   "change": "PPO from a zero correction: 120 updates of 256 chances, 40 with no defender then 80 familiar. For round 2: continue, double the batch, 1.5 times the noise on the step towards goal."
+  },
+  {
+   "n": 2,
+   "expected": "No number was written down before the run. The intent of the settings was more run-up, a faster shot and more goals than round 1.",
+   "observed": "Selection 62 to 66 of 500 after a dip to 47 at the restart. Validation, familiar: 98 against round 1's 78 of 600 (+3.3 points, 0.1 to 6.5). Pooled held-out: 182 against 178 of 1,800, a null. Run at the shot 1.91 to 2.23 m/s. Contact bursts 161 to 355.",
+   "change": "100 more updates of 512 on new chances. A probe then showed no constant lean helps and that arriving faster does not make the boot faster, so round 3 gives the forward its own boot and stride as inputs."
+  },
+  {
+   "n": 3,
+   "expected": "With its own boot and stride as inputs, boot speed at the shot above 9.6 m/s (from 9.3) and selection past 72 of 500 (from 66). If the boot speed does not rise, the idea is wrong.",
+   "observed": "Selection 66 to 85 of 500 with no dip at the restart. Validation, familiar: 106 against round 2's 98 of 600, a null. Pooled held-out: 216 against 182 of 1,800 (+1.9 points, 0.4 to 3.4). The boot was no faster: 9.27 m/s in both rounds. The keeper touched fewer chances and fewer shots went wide. The registered mechanism did not hold, and the cause of the gain is not isolated: inputs, restart and practice changed together. Contact bursts 355 to 856.",
+   "change": "Three own-body inputs added with zero weights, 10 value-only updates at the restart, noise continued from round 2's end, 110 updates of 512. Last round: freeze by the selection rule."
+  }
+ ]
+}

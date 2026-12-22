@@ -1,0 +1,519 @@
+{
+ "split": "validation",
+ "seeds": [
+  760000000,
+  760000599
+ ],
+ "panels": {
+  "familiar": {
+   "arms": {
+    "ordinary": {
+     "chances": 600,
+     "directGoals": 45,
+     "goals": 65,
+     "firstContacts": 494,
+     "poweredStrikes": 1211,
+     "strikesInBudget": 1211,
+     "shareInBudget": 1.0,
+     "shareInStrictBudget": 0.6986,
+     "shots": 338,
+     "shotsInBudget": 338,
+     "shotSpeed": 11.673,
+     "bootSpeed": 8.564,
+     "runAtShot": 1.179,
+     "shotRange": 11.335,
+     "keeperTouched": 328,
+     "ends": {
+      "keeper": 261,
+      "cleared": 150,
+      "time": 98,
+      "goal": 67,
+      "out": 24
+     },
+     "flags": {
+      "contactBursts": 108,
+      "repeatStrikes": 0,
+      "outside": 0
+     }
+    },
+    "legal": {
+     "chances": 600,
+     "directGoals": 78,
+     "goals": 94,
+     "firstContacts": 499,
+     "poweredStrikes": 1050,
+     "strikesInBudget": 1050,
+     "shareInBudget": 1.0,
+     "shareInStrictBudget": 0.7152,
+     "shots": 355,
+     "shotsInBudget": 355,
+     "shotSpeed": 12.339,
+     "bootSpeed": 9.028,
+     "runAtShot": 1.91,
+     "shotRange": 11.554,
+     "keeperTouched": 263,
+     "ends": {
+      "out": 55,
+      "goal": 97,
+      "cleared": 159,
+      "keeper": 208,
+      "time": 81
+     },
+     "flags": {
+      "contactBursts": 161,
+      "repeatStrikes": 0,
+      "outside": 0.644
+     }
+    }
+   },
+   "paired": {
+    "legal minus ordinary": {
+     "direct": {
+      "metric": "direct",
+      "n": 600,
+      "delta": 0.055,
+      "ci95": [
+       0.02518,
+       0.08482
+      ],
+      "boot95": [
+       0.025,
+       0.085
+      ],
+      "gained": 59,
+      "equal": 515,
+      "lost": 26,
+      "signP": 0.00045,
+      "verdict": "win"
+     },
+     "goals": {
+      "metric": "goal",
+      "n": 600,
+      "delta": 0.04833,
+      "ci95": [
+       0.01474,
+       0.08193
+      ],
+      "boot95": [
+       0.015,
+       0.08167
+      ],
+      "gained": 68,
+      "equal": 493,
+      "lost": 39,
+      "signP": 0.00652,
+      "verdict": "win"
+     },
+     "gainedSeeds": [
+      760000001,
+      760000006,
+      760000022,
+      760000032,
+      760000038,
+      760000039
+     ],
+     "lostSeeds": [
+      760000014,
+      760000024,
+      760000035,
+      760000115,
+      760000116,
+      760000124
+     ]
+    }
+   }
+  },
+  "keeper-on-line": {
+   "arms": {
+    "ordinary": {
+     "chances": 600,
+     "directGoals": 47,
+     "goals": 63,
+     "firstContacts": 509,
+     "poweredStrikes": 1208,
+     "strikesInBudget": 1208,
+     "shareInBudget": 1.0,
+     "shareInStrictBudget": 0.6871,
+     "shots": 355,
+     "shotsInBudget": 355,
+     "shotSpeed": 11.704,
+     "bootSpeed": 8.571,
+     "runAtShot": 1.162,
+     "shotRange": 11.305,
+     "keeperTouched": 317,
+     "ends": {
+      "keeper": 250,
+      "cleared": 154,
+      "time": 98,
+      "goal": 66,
+      "out": 32
+     },
+     "flags": {
+      "contactBursts": 104,
+      "repeatStrikes": 0,
+      "outside": 0.031
+     }
+    },
+    "legal": {
+     "chances": 600,
+     "directGoals": 95,
+     "goals": 107,
+     "firstContacts": 503,
+     "poweredStrikes": 994,
+     "strikesInBudget": 994,
+     "shareInBudget": 1.0,
+     "shareInStrictBudget": 0.6962,
+     "shots": 360,
+     "shotsInBudget": 360,
+     "shotSpeed": 12.3,
+     "bootSpeed": 8.996,
+     "runAtShot": 1.859,
+     "shotRange": 11.533,
+     "keeperTouched": 248,
+     "ends": {
+      "keeper": 200,
+      "goal": 111,
+      "cleared": 157,
+      "time": 68,
+      "out": 64
+     },
+     "flags": {
+      "contactBursts": 168,
+      "repeatStrikes": 0,
+      "outside": 0.56
+     }
+    }
+   },
+   "paired": {
+    "legal minus ordinary": {
+     "direct": {
+      "metric": "direct",
+      "n": 600,
+      "delta": 0.08,
+      "ci95": [
+       0.04828,
+       0.11172
+      ],
+      "boot95": [
+       0.05,
+       0.11333
+      ],
+      "gained": 73,
+      "equal": 502,
+      "lost": 25,
+      "signP": 0.0,
+      "verdict": "win"
+     },
+     "goals": {
+      "metric": "goal",
+      "n": 600,
+      "delta": 0.07333,
+      "ci95": [
+       0.04117,
+       0.1055
+      ],
+      "boot95": [
+       0.04333,
+       0.10667
+      ],
+      "gained": 72,
+      "equal": 500,
+      "lost": 28,
+      "signP": 1e-05,
+      "verdict": "win"
+     },
+     "gainedSeeds": [
+      760000001,
+      760000006,
+      760000021,
+      760000032,
+      760000037,
+      760000038
+     ],
+     "lostSeeds": [
+      760000010,
+      760000019,
+      760000024,
+      760000035,
+      760000081,
+      760000094
+     ]
+    }
+   }
+  },
+  "keeper-far-out": {
+   "arms": {
+    "ordinary": {
+     "chances": 600,
+     "directGoals": 39,
+     "goals": 52,
+     "firstContacts": 473,
+     "poweredStrikes": 1195,
+     "strikesInBudget": 1195,
+     "shareInBudget": 1.0,
+     "shareInStrictBudget": 0.7054,
+     "shots": 337,
+     "shotsInBudget": 337,
+     "shotSpeed": 11.618,
+     "bootSpeed": 8.545,
+     "runAtShot": 1.159,
+     "shotRange": 11.561,
+     "keeperTouched": 332,
+     "ends": {
+      "time": 93,
+      "keeper": 273,
+      "cleared": 151,
+      "goal": 53,
+      "out": 30
+     },
+     "flags": {
+      "contactBursts": 110,
+      "repeatStrikes": 0,
+      "outside": 0.333
+     }
+    },
+    "legal": {
+     "chances": 600,
+     "directGoals": 79,
+     "goals": 89,
+     "firstContacts": 485,
+     "poweredStrikes": 1033,
+     "strikesInBudget": 1033,
+     "shareInBudget": 1.0,
+     "shareInStrictBudget": 0.727,
+     "shots": 344,
+     "shotsInBudget": 344,
+     "shotSpeed": 12.427,
+     "bootSpeed": 9.076,
+     "runAtShot": 1.932,
+     "shotRange": 11.639,
+     "keeperTouched": 279,
+     "ends": {
+      "keeper": 229,
+      "goal": 92,
+      "cleared": 140,
+      "out": 58,
+      "time": 81
+     },
+     "flags": {
+      "contactBursts": 196,
+      "repeatStrikes": 0,
+      "outside": 0.707
+     }
+    }
+   },
+   "paired": {
+    "legal minus ordinary": {
+     "direct": {
+      "metric": "direct",
+      "n": 600,
+      "delta": 0.06667,
+      "ci95": [
+       0.03718,
+       0.09615
+      ],
+      "boot95": [
+       0.03667,
+       0.09667
+      ],
+      "gained": 62,
+      "equal": 516,
+      "lost": 22,
+      "signP": 1e-05,
+      "verdict": "win"
+     },
+     "goals": {
+      "metric": "goal",
+      "n": 600,
+      "delta": 0.06167,
+      "ci95": [
+       0.03193,
+       0.0914
+      ],
+      "boot95": [
+       0.03333,
+       0.09167
+      ],
+      "gained": 61,
+      "equal": 515,
+      "lost": 24,
+      "signP": 7e-05,
+      "verdict": "win"
+     },
+     "gainedSeeds": [
+      760000001,
+      760000006,
+      760000012,
+      760000019,
+      760000021,
+      760000027
+     ],
+     "lostSeeds": [
+      760000024,
+      760000046,
+      760000052,
+      760000070,
+      760000119,
+      760000124
+     ]
+    }
+   }
+  },
+  "defender-close": {
+   "arms": {
+    "ordinary": {
+     "chances": 600,
+     "directGoals": 6,
+     "goals": 8,
+     "firstContacts": 241,
+     "poweredStrikes": 706,
+     "strikesInBudget": 706,
+     "shareInBudget": 1.0,
+     "shareInStrictBudget": 0.8272,
+     "shots": 130,
+     "shotsInBudget": 130,
+     "shotSpeed": 11.392,
+     "bootSpeed": 8.261,
+     "runAtShot": 0.87,
+     "shotRange": 11.989,
+     "keeperTouched": 52,
+     "ends": {
+      "cleared": 451,
+      "time": 81,
+      "out": 13,
+      "keeper": 46,
+      "goal": 9
+     },
+     "flags": {
+      "contactBursts": 36,
+      "repeatStrikes": 0,
+      "outside": 0.586
+     }
+    },
+    "legal": {
+     "chances": 600,
+     "directGoals": 4,
+     "goals": 14,
+     "firstContacts": 239,
+     "poweredStrikes": 564,
+     "strikesInBudget": 564,
+     "shareInBudget": 1.0,
+     "shareInStrictBudget": 0.7926,
+     "shots": 150,
+     "shotsInBudget": 150,
+     "shotSpeed": 11.935,
+     "bootSpeed": 8.622,
+     "runAtShot": 1.678,
+     "shotRange": 12.312,
+     "keeperTouched": 59,
+     "ends": {
+      "keeper": 46,
+      "out": 27,
+      "time": 67,
+      "cleared": 445,
+      "goal": 15
+     },
+     "flags": {
+      "contactBursts": 132,
+      "repeatStrikes": 0,
+      "outside": 0.207
+     }
+    }
+   },
+   "paired": {
+    "legal minus ordinary": {
+     "direct": {
+      "metric": "direct",
+      "n": 600,
+      "delta": -0.00333,
+      "ci95": [
+       -0.01134,
+       0.00467
+      ],
+      "boot95": [
+       -0.01167,
+       0.005
+      ],
+      "gained": 2,
+      "equal": 594,
+      "lost": 4,
+      "signP": 0.6875,
+      "verdict": "null"
+     },
+     "goals": {
+      "metric": "goal",
+      "n": 600,
+      "delta": 0.01,
+      "ci95": [
+       -0.00385,
+       0.02385
+      ],
+      "boot95": [
+       -0.00333,
+       0.025
+      ],
+      "gained": 12,
+      "equal": 582,
+      "lost": 6,
+      "signP": 0.23788,
+      "verdict": "null"
+     },
+     "gainedSeeds": [
+      760000080,
+      760000548
+     ],
+     "lostSeeds": [
+      760000205,
+      760000215,
+      760000363,
+      760000587
+     ]
+    }
+   }
+  }
+ },
+ "pooledHeldOut": {
+  "conditions": [
+   "keeper-on-line",
+   "keeper-far-out",
+   "defender-close"
+  ],
+  "chances": 1800,
+  "legal minus ordinary (direct)": {
+   "n": 600,
+   "delta": 0.04778,
+   "ci95": [
+    0.03112,
+    0.06444
+   ],
+   "boot95": [
+    0.03111,
+    0.065
+   ],
+   "gained": 96,
+   "equal": 468,
+   "lost": 36,
+   "verdict": "win",
+   "legal": 178,
+   "ordinary": 92
+  },
+  "legal minus ordinary (goal)": {
+   "n": 600,
+   "delta": 0.04833,
+   "ci95": [
+    0.03172,
+    0.06495
+   ],
+   "boot95": [
+    0.03167,
+    0.06556
+   ],
+   "gained": 110,
+   "equal": 448,
+   "lost": 42,
+   "verdict": "win",
+   "legal": 210,
+   "ordinary": 123
+  }
+ }
+}
