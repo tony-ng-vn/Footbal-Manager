@@ -616,6 +616,9 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
           timedRoutes: true, search: makeSearch(pitch), record: observe,
           // Roughly 3 m around the ball at a sidestep plus time to settle.
           restartSetup: 1.5,
+          // Watching the ball keeps it inside the view cone, not at its
+          // centre. The spare width goes to the teammate seen longest ago.
+          lookAround: true,
           attention(view, action) {
             if (action === 'press') return checkCover(view, sign, pitch, phase)
             if (action === 'receive') return checkShoulder(view, sign, pitch)

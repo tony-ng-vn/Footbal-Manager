@@ -1,7 +1,7 @@
 # Why do full-pitch players miss teammates they could see, and what is the smallest rule that fixes it?
 
 **Keeping the ball at the edge of the view instead of its centre gives the game's own possession team +7.7 direct receptions per fifteen minutes [+4.7, +10.6] and +1.5 shots [+0.5, +2.4] over 16 fresh openings against intensity and the low block. Goal difference, +0.11 [-0.14, +0.36], did not move detectably.**
-The option, `lookAround`, is one function in the game's gaze code, off by default.
+The option, `lookAround`, is one function in the game's gaze code. It went in off by default; the last commit on this branch turns it on for the 11v11 brain as a separate, labelled proposal.
 
 ## Expectation
 
@@ -238,6 +238,25 @@ The goal-difference interval only just clears zero, the sign test does not, and 
 
 [ladder.json](ladder.json) ranks the three arms in direct receptions per team per fifteen minutes on the final openings: the game's looks 42.9 (the anchor), the research scan rule 49.2 [46.9, 51.4] and the option 50.5 [47.6, 53.5]. Each interval is the baseline plus the arm's paired difference.
 
+### Turning it on by default
+
+The last commit on this branch is the proposal, kept separate so it can be dropped: `lookAround: true` in the 11v11 brain's options in [decisions.ts](../../../../src/eleven/decisions.ts). The 3v3 small match keeps its default: its one check gave a goal-difference gain I did not predict, which needs replicating first. Owner: perception and attention, in the [handoff table](../../../../docs/HANDOFF.md#who-changes-what).
+
+- **Hashes.** Every 11v11 replay changes. `tools/play-match.ts --seconds 180`:
+
+  | Seed | Passes in 180 s, before and after | eventHash after | finalHash after | coachHash after |
+  | --- | --- | --- | --- | --- |
+  | 83167 | 26, 42 | `a23bd807853d1f11…` | `2ce3c977fb40684e…` | `96b9579fd80e4891…` (an adjustment where there was none) |
+  | 20261220 | 29, 43 | `a4d0fd5a8776dc17…` | `0a34820e56909250…` | `4f53cda18c2baa0c…` (no adjustment where there was one) |
+  | 4242 | 40, 40 | `c5f295b59f1cea96…` | `00fe2c7bd317a977…` | `c461b1c3b143f84e…` (an adjustment where there was none) |
+
+- **Tests.** With the flip alone, 213 of 216 pass. Three fail, each for a reason the flip intends:
+  - `eleven-outlets`: *a receiver can glance inside during a pass…* asserts the eyes end where they started, on the ball. With the option they end on the ball's side of the view, turned towards the teammate the glance found.
+  - `eleven-shape`: *a pressing defender can check for cover…* asserts the same after the presser's glance ("finish the glance and face the ball again").
+  - `eleven-recording`: *a coach adjustment on the whistle is logged exactly once* needs a coaching adjustment in the first five minutes of the default opening. With the option the match takes a different course and the first adjustment on that opening comes at 881 s.
+- **The commit adapts them without loosening what they test.** The two glance tests build their brain with the option off through the existing `tune` argument, so they still check the glance itself, and both still assert that the ball never leaves the view. The coaching probe uses opening 42, where the first adjustment comes at 50 s. With these, `npm test` passes 216 of 216, `tsc --noEmit` is clean and the research core's 8 checks pass.
+- After the flip the research specs that mean "the game's looks" need `"lookAround": false` (see Reproduce).
+
 ## Improvements
 
 One entry per validation iteration, written before the next run. Validation openings 665,000,000 to 665,000,005, fifteen minutes, both opponents, both sides.
@@ -276,7 +295,7 @@ Wall-clock time was dominated by other jobs on the same laptop: a fifteen-minute
 
 ## Reproduce
 
-Run from the repository root of this worktree. The final was scored at `f91ddf6`, with the option off by default.
+Run from the repository root of this worktree. The final was scored at `f91ddf6`, with the option off by default. After the default-flip commit, add `"lookAround": false` to `specs/looks.json`, `specs/intensity.json`, `specs/low-block.json` and a copy of `../06-learned-gaze/specs/rule-both11.json` to replay the same games.
 
 ```bash
 py=research/intelligence/.venv/bin/python
@@ -327,6 +346,7 @@ Every file changed outside this folder, all in `c0732db` unless stated.
 - `research/rl/core/spec.ts`: `TeamSpec.lookAround?: boolean`, opt-in, both formats.
 - `research/rl/core/arena.ts`: passes `lookAround` to the 3v3 brain and, through the existing `tune` wrapper, to the 11v11 brain when a spec sets it. A spec without it builds exactly as before.
 - `research/rl/README.md`: one line documenting the spec field.
+- Last commit only, the proposal: `src/eleven/decisions.ts` sets `lookAround: true` for the 11v11 brain; `tests/eleven-outlets.test.ts` and `tests/eleven-shape.test.ts` build their glance brains with the option off; `tests/eleven-recording.test.ts` probes opening 42. See *Turning it on by default* above for the hashes and tests.
 
 Identity with the option off, against `utkarsh/learned-gaze` at `dc5db1c`:
 

@@ -178,7 +178,7 @@ test('ball panels follow recorded spin, including fast rolls, stops and reverse 
 test('a coach adjustment on the whistle is logged exactly once on the shared clock', () => {
   // Find the first adjustment in the opening five minutes, then put
   // halftime on that tick. Coaching has no scheduled adjustment time.
-  const config = reference()
+  const config = reference(42)
   for (const sample of match(config, { seconds: 300 })) {
     if (!sample.changes.length) continue
     const tick = sample.frame.tick

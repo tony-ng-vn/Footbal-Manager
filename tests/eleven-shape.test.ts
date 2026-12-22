@@ -413,11 +413,12 @@ test('a pressing defender can check for cover without reading through an opponen
       if (blocked) others.push(p(1, 8, -7, 19))
       const seen: boolean[] = []
       let heading = 0
+      // The glance itself, without lookAround turning the eyes away from the ball afterwards.
       const decide = squadBrain(0, sign, regulation, possession, new Map(), v => {
         assert.equal(v.ball?.age, 0, 'keep the ball in peripheral vision')
         heading = v.gaze!
         seen.push(v.others.some(q => q.id === backup.id && !q.age))
-      })()
+      }, true, (support, options) => ({ support, options: { ...options, lookAround: false } }))()
       const standOff = (tick: number) => {
         const { target } = decide({ tick, self, others, justTouched: false,
           ball: { x: 0, y: 21 * wing, vx: 0, vy: 0 } })

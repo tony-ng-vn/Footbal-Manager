@@ -134,10 +134,11 @@ test('a receiver can glance inside during a pass and still has to see through a 
       const forward = runner(0, 8, 8, 4, sign)
       const others = blocked ? [forward, runner(1, 3, 4, 7, sign)] : [forward]
       const views: { gaze: number, seen?: number }[] = []
+      // The glance itself, without lookAround turning the eyes away from the ball afterwards.
       const decide = squadBrain(0, sign, regulation, possession, new Map(), view => {
         assert.equal(view.ball?.age, 0, 'the pass stays in sight')
         views.push({ gaze: view.gaze!, seen: view.others.find(p => p.id === forward.id)?.age })
-      })()
+      }, true, (support, options) => ({ support, options: { ...options, lookAround: false } }))()
       // The sensor infers velocity from positions. Vary time to prepare
       // while keeping the last few metres of the delivery identical.
       for (let tick = 0; tick <= ticks; tick++) {
