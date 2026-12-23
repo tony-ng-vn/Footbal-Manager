@@ -1,0 +1,1214 @@
+{
+ "experiment": "evals-small",
+ "title": "Every 3v3 team in the Match Lab on one ladder, fresh openings",
+ "env": "3v3",
+ "xLabel": "Team",
+ "anchor": {
+  "id": "hand-written",
+  "elo": 1000
+ },
+ "mode": "roundrobin",
+ "seconds": 60,
+ "seeds": {
+  "first": 1124000000,
+  "last": 1124000047,
+  "count": 48
+ },
+ "games": 4320,
+ "simulatedMinutes": 4320,
+ "note": "best is the league champion unchanged (selection.json), so one entry stands for both",
+ "entries": [
+  {
+   "id": "hand-written",
+   "label": "Hand-written",
+   "kind": "baseline",
+   "step": 0,
+   "elo": 1000,
+   "lo": 1000,
+   "hi": 1000,
+   "games": 864,
+   "wins": 151,
+   "draws": 320,
+   "losses": 393,
+   "gf": 330,
+   "ga": 710,
+   "spec": "research/rl/evals/small/specs/hand-written.json",
+   "showcase": {
+    "elo": 1000,
+    "lo": 1000,
+    "hi": 1000
+   }
+  },
+  {
+   "id": "shoot-from-anywhere",
+   "label": "Shoot from anywhere (control)",
+   "kind": "opponent",
+   "step": 1,
+   "elo": 1428.4,
+   "lo": 1396,
+   "hi": 1464.4,
+   "games": 864,
+   "wins": 664,
+   "draws": 136,
+   "losses": 64,
+   "gf": 1364,
+   "ga": 324,
+   "spec": "research/rl/showcase/specs/shoot-from-anywhere.json",
+   "showcase": {
+    "elo": 1411.1,
+    "lo": 1378,
+    "hi": 1447.3
+   }
+  },
+  {
+   "id": "pass-value",
+   "label": "Pass value",
+   "kind": "checkpoint",
+   "step": 2,
+   "elo": 1144.7,
+   "lo": 1109.4,
+   "hi": 1178.5,
+   "games": 864,
+   "wins": 348,
+   "draws": 263,
+   "losses": 253,
+   "gf": 589,
+   "ga": 500,
+   "spec": "research/rl/experiments/02-pass-choice-value/specs/final.json",
+   "showcase": {
+    "elo": 1136.8,
+    "lo": 1096.9,
+    "hi": 1175.3
+   }
+  },
+  {
+   "id": "release-timing",
+   "label": "Release timing",
+   "kind": "checkpoint",
+   "step": 3,
+   "elo": 991.5,
+   "lo": 976.3,
+   "hi": 1009.3,
+   "games": 864,
+   "wins": 152,
+   "draws": 301,
+   "losses": 411,
+   "gf": 336,
+   "ga": 739,
+   "spec": "research/rl/experiments/03-release-timing-ppo/specs/final.json",
+   "showcase": {
+    "elo": 963.8,
+    "lo": 940.8,
+    "hi": 986.8
+   }
+  },
+  {
+   "id": "press-or-cover",
+   "label": "Press or cover",
+   "kind": "checkpoint",
+   "step": 4,
+   "elo": 1007.6,
+   "lo": 992,
+   "hi": 1022.4,
+   "games": 864,
+   "wins": 157,
+   "draws": 328,
+   "losses": 379,
+   "gf": 337,
+   "ga": 697,
+   "spec": "research/rl/experiments/04-press-or-cover/specs/final.json",
+   "showcase": {
+    "elo": 993.2,
+    "lo": 967.8,
+    "hi": 1019.1
+   }
+  },
+  {
+   "id": "offball",
+   "label": "Off-ball positions",
+   "kind": "checkpoint",
+   "step": 5,
+   "elo": 1053.6,
+   "lo": 1026.1,
+   "hi": 1089.3,
+   "games": 864,
+   "wins": 187,
+   "draws": 375,
+   "losses": 302,
+   "gf": 359,
+   "ga": 561,
+   "spec": "research/rl/experiments/05-offball-mappo/specs/final.json",
+   "showcase": {
+    "elo": 1076.8,
+    "lo": 1035.4,
+    "hi": 1114.8
+   }
+  },
+  {
+   "id": "gaze",
+   "label": "Gaze",
+   "kind": "checkpoint",
+   "step": 6,
+   "elo": 1055.7,
+   "lo": 1028.7,
+   "hi": 1083.8,
+   "games": 864,
+   "wins": 187,
+   "draws": 380,
+   "losses": 297,
+   "gf": 331,
+   "ga": 558,
+   "spec": "research/rl/experiments/06-learned-gaze/specs/final.json",
+   "showcase": {
+    "elo": 1044.4,
+    "lo": 1014.2,
+    "hi": 1079.4
+   }
+  },
+  {
+   "id": "finisher",
+   "label": "Finisher",
+   "kind": "checkpoint",
+   "step": 7,
+   "elo": 1007.6,
+   "lo": 975.1,
+   "hi": 1043,
+   "games": 864,
+   "wins": 174,
+   "draws": 294,
+   "losses": 396,
+   "gf": 336,
+   "ga": 680,
+   "spec": "research/rl/evals/small/specs/finisher.json"
+  },
+  {
+   "id": "league-champion",
+   "label": "League champion",
+   "kind": "checkpoint",
+   "step": 8,
+   "elo": 1505.2,
+   "lo": 1470.8,
+   "hi": 1543.8,
+   "games": 864,
+   "wins": 709,
+   "draws": 137,
+   "losses": 18,
+   "gf": 1286,
+   "ga": 134,
+   "spec": "research/rl/experiments/08-selfplay-league/specs/final.json",
+   "showcase": {
+    "elo": 1545.2,
+    "lo": 1508.3,
+    "hi": 1584.4
+   }
+  },
+  {
+   "id": "look-around",
+   "label": "Look around",
+   "kind": "checkpoint",
+   "step": 9,
+   "elo": 1010.2,
+   "lo": 984.1,
+   "hi": 1040.8,
+   "games": 864,
+   "wins": 158,
+   "draws": 332,
+   "losses": 374,
+   "gf": 258,
+   "ga": 623,
+   "spec": "research/rl/experiments/10-scan-rule/specs/around3.json"
+  }
+ ],
+ "pairs": [
+  {
+   "a": "hand-written",
+   "b": "shoot-from-anywhere",
+   "wins": 0,
+   "draws": 16,
+   "losses": 80,
+   "gd": {
+    "mean": -1.4479,
+    "ci95": [
+     -1.6161,
+     -1.2797
+    ],
+    "boot95": [
+     -1.6146,
+     -1.2917
+    ],
+    "verdict": "loss",
+    "gained": 0,
+    "equal": 0,
+    "lost": 48
+   }
+  },
+  {
+   "a": "hand-written",
+   "b": "pass-value",
+   "wins": 17,
+   "draws": 21,
+   "losses": 58,
+   "gd": {
+    "mean": -0.5417,
+    "ci95": [
+     -0.7538,
+     -0.3296
+    ],
+    "boot95": [
+     -0.7604,
+     -0.3333
+    ],
+    "verdict": "loss",
+    "gained": 5,
+    "equal": 11,
+    "lost": 32
+   }
+  },
+  {
+   "a": "hand-written",
+   "b": "release-timing",
+   "wins": 25,
+   "draws": 44,
+   "losses": 27,
+   "gd": {
+    "mean": -0.0104,
+    "ci95": [
+     -0.1215,
+     0.1007
+    ],
+    "boot95": [
+     -0.1146,
+     0.0938
+    ],
+    "verdict": "null",
+    "gained": 10,
+    "equal": 25,
+    "lost": 13
+   }
+  },
+  {
+   "a": "hand-written",
+   "b": "press-or-cover",
+   "wins": 26,
+   "draws": 40,
+   "losses": 30,
+   "gd": {
+    "mean": -0.0417,
+    "ci95": [
+     -0.1683,
+     0.085
+    ],
+    "boot95": [
+     -0.1667,
+     0.0729
+    ],
+    "verdict": "null",
+    "gained": 10,
+    "equal": 28,
+    "lost": 10
+   }
+  },
+  {
+   "a": "hand-written",
+   "b": "offball",
+   "wins": 13,
+   "draws": 52,
+   "losses": 31,
+   "gd": {
+    "mean": -0.2604,
+    "ci95": [
+     -0.4305,
+     -0.0903
+    ],
+    "boot95": [
+     -0.4271,
+     -0.1042
+    ],
+    "verdict": "loss",
+    "gained": 10,
+    "equal": 14,
+    "lost": 24
+   }
+  },
+  {
+   "a": "hand-written",
+   "b": "gaze",
+   "wins": 13,
+   "draws": 55,
+   "losses": 28,
+   "gd": {
+    "mean": -0.1771,
+    "ci95": [
+     -0.3301,
+     -0.0241
+    ],
+    "boot95": [
+     -0.3229,
+     -0.0312
+    ],
+    "verdict": "loss",
+    "gained": 7,
+    "equal": 20,
+    "lost": 21
+   }
+  },
+  {
+   "a": "hand-written",
+   "b": "finisher",
+   "wins": 30,
+   "draws": 37,
+   "losses": 29,
+   "gd": {
+    "mean": 0,
+    "ci95": [
+     -0.1799,
+     0.1799
+    ],
+    "boot95": [
+     -0.1875,
+     0.1771
+    ],
+    "verdict": "null",
+    "gained": 16,
+    "equal": 13,
+    "lost": 19
+   }
+  },
+  {
+   "a": "hand-written",
+   "b": "league-champion",
+   "wins": 0,
+   "draws": 12,
+   "losses": 84,
+   "gd": {
+    "mean": -1.5104,
+    "ci95": [
+     -1.6392,
+     -1.3816
+    ],
+    "boot95": [
+     -1.6354,
+     -1.375
+    ],
+    "verdict": "loss",
+    "gained": 0,
+    "equal": 1,
+    "lost": 47
+   }
+  },
+  {
+   "a": "hand-written",
+   "b": "look-around",
+   "wins": 27,
+   "draws": 43,
+   "losses": 26,
+   "gd": {
+    "mean": 0.0313,
+    "ci95": [
+     -0.1243,
+     0.1868
+    ],
+    "boot95": [
+     -0.125,
+     0.1771
+    ],
+    "verdict": "null",
+    "gained": 16,
+    "equal": 19,
+    "lost": 13
+   }
+  },
+  {
+   "a": "shoot-from-anywhere",
+   "b": "pass-value",
+   "wins": 72,
+   "draws": 20,
+   "losses": 4,
+   "gd": {
+    "mean": 1.0833,
+    "ci95": [
+     0.9174,
+     1.2493
+    ],
+    "boot95": [
+     0.9167,
+     1.25
+    ],
+    "verdict": "win",
+    "gained": 44,
+    "equal": 4,
+    "lost": 0
+   }
+  },
+  {
+   "a": "shoot-from-anywhere",
+   "b": "release-timing",
+   "wins": 88,
+   "draws": 8,
+   "losses": 0,
+   "gd": {
+    "mean": 1.6042,
+    "ci95": [
+     1.4418,
+     1.7665
+    ],
+    "boot95": [
+     1.4479,
+     1.7604
+    ],
+    "verdict": "win",
+    "gained": 48,
+    "equal": 0,
+    "lost": 0
+   }
+  },
+  {
+   "a": "shoot-from-anywhere",
+   "b": "press-or-cover",
+   "wins": 81,
+   "draws": 15,
+   "losses": 0,
+   "gd": {
+    "mean": 1.5,
+    "ci95": [
+     1.3324,
+     1.6676
+    ],
+    "boot95": [
+     1.3333,
+     1.6667
+    ],
+    "verdict": "win",
+    "gained": 48,
+    "equal": 0,
+    "lost": 0
+   }
+  },
+  {
+   "a": "shoot-from-anywhere",
+   "b": "offball",
+   "wins": 81,
+   "draws": 15,
+   "losses": 0,
+   "gd": {
+    "mean": 1.4271,
+    "ci95": [
+     1.27,
+     1.5842
+    ],
+    "boot95": [
+     1.2813,
+     1.5833
+    ],
+    "verdict": "win",
+    "gained": 48,
+    "equal": 0,
+    "lost": 0
+   }
+  },
+  {
+   "a": "shoot-from-anywhere",
+   "b": "gaze",
+   "wins": 84,
+   "draws": 11,
+   "losses": 1,
+   "gd": {
+    "mean": 1.5104,
+    "ci95": [
+     1.3136,
+     1.7072
+    ],
+    "boot95": [
+     1.3125,
+     1.6875
+    ],
+    "verdict": "win",
+    "gained": 48,
+    "equal": 0,
+    "lost": 0
+   }
+  },
+  {
+   "a": "shoot-from-anywhere",
+   "b": "finisher",
+   "wins": 81,
+   "draws": 13,
+   "losses": 2,
+   "gd": {
+    "mean": 1.3646,
+    "ci95": [
+     1.1877,
+     1.5414
+    ],
+    "boot95": [
+     1.1979,
+     1.5417
+    ],
+    "verdict": "win",
+    "gained": 47,
+    "equal": 0,
+    "lost": 1
+   }
+  },
+  {
+   "a": "shoot-from-anywhere",
+   "b": "league-champion",
+   "wins": 12,
+   "draws": 29,
+   "losses": 55,
+   "gd": {
+    "mean": -0.625,
+    "ci95": [
+     -0.7539,
+     -0.4961
+    ],
+    "boot95": [
+     -0.7604,
+     -0.5
+    ],
+    "verdict": "loss",
+    "gained": 1,
+    "equal": 8,
+    "lost": 39
+   }
+  },
+  {
+   "a": "shoot-from-anywhere",
+   "b": "look-around",
+   "wins": 85,
+   "draws": 9,
+   "losses": 2,
+   "gd": {
+    "mean": 1.5208,
+    "ci95": [
+     1.3508,
+     1.6909
+    ],
+    "boot95": [
+     1.3438,
+     1.6875
+    ],
+    "verdict": "win",
+    "gained": 47,
+    "equal": 1,
+    "lost": 0
+   }
+  },
+  {
+   "a": "pass-value",
+   "b": "release-timing",
+   "wins": 49,
+   "draws": 30,
+   "losses": 17,
+   "gd": {
+    "mean": 0.4583,
+    "ci95": [
+     0.2462,
+     0.6704
+    ],
+    "boot95": [
+     0.25,
+     0.6771
+    ],
+    "verdict": "win",
+    "gained": 28,
+    "equal": 13,
+    "lost": 7
+   }
+  },
+  {
+   "a": "pass-value",
+   "b": "press-or-cover",
+   "wins": 56,
+   "draws": 24,
+   "losses": 16,
+   "gd": {
+    "mean": 0.4896,
+    "ci95": [
+     0.2906,
+     0.6885
+    ],
+    "boot95": [
+     0.2917,
+     0.6875
+    ],
+    "verdict": "win",
+    "gained": 34,
+    "equal": 8,
+    "lost": 6
+   }
+  },
+  {
+   "a": "pass-value",
+   "b": "offball",
+   "wins": 43,
+   "draws": 42,
+   "losses": 11,
+   "gd": {
+    "mean": 0.4063,
+    "ci95": [
+     0.2585,
+     0.554
+    ],
+    "boot95": [
+     0.2708,
+     0.5417
+    ],
+    "verdict": "win",
+    "gained": 29,
+    "equal": 14,
+    "lost": 5
+   }
+  },
+  {
+   "a": "pass-value",
+   "b": "gaze",
+   "wins": 42,
+   "draws": 34,
+   "losses": 20,
+   "gd": {
+    "mean": 0.3438,
+    "ci95": [
+     0.1137,
+     0.5738
+    ],
+    "boot95": [
+     0.1146,
+     0.5729
+    ],
+    "verdict": "win",
+    "gained": 24,
+    "equal": 14,
+    "lost": 10
+   }
+  },
+  {
+   "a": "pass-value",
+   "b": "finisher",
+   "wins": 53,
+   "draws": 30,
+   "losses": 13,
+   "gd": {
+    "mean": 0.5521,
+    "ci95": [
+     0.3558,
+     0.7483
+    ],
+    "boot95": [
+     0.3646,
+     0.7604
+    ],
+    "verdict": "win",
+    "gained": 32,
+    "equal": 12,
+    "lost": 4
+   }
+  },
+  {
+   "a": "pass-value",
+   "b": "league-champion",
+   "wins": 3,
+   "draws": 21,
+   "losses": 72,
+   "gd": {
+    "mean": -1.1458,
+    "ci95": [
+     -1.3256,
+     -0.9661
+    ],
+    "boot95": [
+     -1.3229,
+     -0.9687
+    ],
+    "verdict": "loss",
+    "gained": 0,
+    "equal": 3,
+    "lost": 45
+   }
+  },
+  {
+   "a": "pass-value",
+   "b": "look-around",
+   "wins": 40,
+   "draws": 41,
+   "losses": 15,
+   "gd": {
+    "mean": 0.3646,
+    "ci95": [
+     0.1391,
+     0.5901
+    ],
+    "boot95": [
+     0.1354,
+     0.5938
+    ],
+    "verdict": "win",
+    "gained": 26,
+    "equal": 11,
+    "lost": 11
+   }
+  },
+  {
+   "a": "release-timing",
+   "b": "press-or-cover",
+   "wins": 25,
+   "draws": 41,
+   "losses": 30,
+   "gd": {
+    "mean": -0.0312,
+    "ci95": [
+     -0.1812,
+     0.1187
+    ],
+    "boot95": [
+     -0.1771,
+     0.1146
+    ],
+    "verdict": "null",
+    "gained": 16,
+    "equal": 16,
+    "lost": 16
+   }
+  },
+  {
+   "a": "release-timing",
+   "b": "offball",
+   "wins": 16,
+   "draws": 43,
+   "losses": 37,
+   "gd": {
+    "mean": -0.2917,
+    "ci95": [
+     -0.4711,
+     -0.1122
+    ],
+    "boot95": [
+     -0.4687,
+     -0.125
+    ],
+    "verdict": "loss",
+    "gained": 10,
+    "equal": 12,
+    "lost": 26
+   }
+  },
+  {
+   "a": "release-timing",
+   "b": "gaze",
+   "wins": 16,
+   "draws": 53,
+   "losses": 27,
+   "gd": {
+    "mean": -0.1042,
+    "ci95": [
+     -0.2691,
+     0.0608
+    ],
+    "boot95": [
+     -0.2708,
+     0.0625
+    ],
+    "verdict": "null",
+    "gained": 9,
+    "equal": 21,
+    "lost": 18
+   }
+  },
+  {
+   "a": "release-timing",
+   "b": "finisher",
+   "wins": 27,
+   "draws": 35,
+   "losses": 34,
+   "gd": {
+    "mean": -0.0937,
+    "ci95": [
+     -0.2527,
+     0.0652
+    ],
+    "boot95": [
+     -0.25,
+     0.0521
+    ],
+    "verdict": "null",
+    "gained": 12,
+    "equal": 17,
+    "lost": 19
+   }
+  },
+  {
+   "a": "release-timing",
+   "b": "league-champion",
+   "wins": 1,
+   "draws": 5,
+   "losses": 90,
+   "gd": {
+    "mean": -1.6042,
+    "ci95": [
+     -1.7585,
+     -1.4499
+    ],
+    "boot95": [
+     -1.75,
+     -1.4479
+    ],
+    "verdict": "loss",
+    "gained": 0,
+    "equal": 0,
+    "lost": 48
+   }
+  },
+  {
+   "a": "release-timing",
+   "b": "look-around",
+   "wins": 23,
+   "draws": 42,
+   "losses": 31,
+   "gd": {
+    "mean": -0.0208,
+    "ci95": [
+     -0.1695,
+     0.1278
+    ],
+    "boot95": [
+     -0.1667,
+     0.125
+    ],
+    "verdict": "null",
+    "gained": 11,
+    "equal": 22,
+    "lost": 15
+   }
+  },
+  {
+   "a": "press-or-cover",
+   "b": "offball",
+   "wins": 12,
+   "draws": 53,
+   "losses": 31,
+   "gd": {
+    "mean": -0.25,
+    "ci95": [
+     -0.3869,
+     -0.1131
+    ],
+    "boot95": [
+     -0.3854,
+     -0.1146
+    ],
+    "verdict": "loss",
+    "gained": 9,
+    "equal": 13,
+    "lost": 26
+   }
+  },
+  {
+   "a": "press-or-cover",
+   "b": "gaze",
+   "wins": 12,
+   "draws": 60,
+   "losses": 24,
+   "gd": {
+    "mean": -0.1354,
+    "ci95": [
+     -0.2998,
+     0.029
+    ],
+    "boot95": [
+     -0.2917,
+     0.0313
+    ],
+    "verdict": "null",
+    "gained": 8,
+    "equal": 21,
+    "lost": 19
+   }
+  },
+  {
+   "a": "press-or-cover",
+   "b": "finisher",
+   "wins": 26,
+   "draws": 41,
+   "losses": 29,
+   "gd": {
+    "mean": -0.0521,
+    "ci95": [
+     -0.2325,
+     0.1284
+    ],
+    "boot95": [
+     -0.2396,
+     0.125
+    ],
+    "verdict": "null",
+    "gained": 14,
+    "equal": 12,
+    "lost": 22
+   }
+  },
+  {
+   "a": "press-or-cover",
+   "b": "league-champion",
+   "wins": 0,
+   "draws": 10,
+   "losses": 86,
+   "gd": {
+    "mean": -1.5312,
+    "ci95": [
+     -1.6694,
+     -1.3931
+    ],
+    "boot95": [
+     -1.6667,
+     -1.3854
+    ],
+    "verdict": "loss",
+    "gained": 0,
+    "equal": 0,
+    "lost": 48
+   }
+  },
+  {
+   "a": "press-or-cover",
+   "b": "look-around",
+   "wins": 31,
+   "draws": 44,
+   "losses": 21,
+   "gd": {
+    "mean": 0.1354,
+    "ci95": [
+     -0.0438,
+     0.3147
+    ],
+    "boot95": [
+     -0.0417,
+     0.3125
+    ],
+    "verdict": "null",
+    "gained": 19,
+    "equal": 19,
+    "lost": 10
+   }
+  },
+  {
+   "a": "offball",
+   "b": "gaze",
+   "wins": 18,
+   "draws": 53,
+   "losses": 25,
+   "gd": {
+    "mean": -0.0417,
+    "ci95": [
+     -0.1871,
+     0.1037
+    ],
+    "boot95": [
+     -0.1875,
+     0.1042
+    ],
+    "verdict": "null",
+    "gained": 14,
+    "equal": 16,
+    "lost": 18
+   }
+  },
+  {
+   "a": "offball",
+   "b": "finisher",
+   "wins": 29,
+   "draws": 50,
+   "losses": 17,
+   "gd": {
+    "mean": 0.1563,
+    "ci95": [
+     0.0158,
+     0.2967
+    ],
+    "boot95": [
+     0.0104,
+     0.3021
+    ],
+    "verdict": "win",
+    "gained": 23,
+    "equal": 15,
+    "lost": 10
+   }
+  },
+  {
+   "a": "offball",
+   "b": "league-champion",
+   "wins": 1,
+   "draws": 15,
+   "losses": 80,
+   "gd": {
+    "mean": -1.3646,
+    "ci95": [
+     -1.5315,
+     -1.1976
+    ],
+    "boot95": [
+     -1.5312,
+     -1.2083
+    ],
+    "verdict": "loss",
+    "gained": 0,
+    "equal": 1,
+    "lost": 47
+   }
+  },
+  {
+   "a": "offball",
+   "b": "look-around",
+   "wins": 29,
+   "draws": 52,
+   "losses": 15,
+   "gd": {
+    "mean": 0.1771,
+    "ci95": [
+     0.016,
+     0.3382
+    ],
+    "boot95": [
+     0.0104,
+     0.3333
+    ],
+    "verdict": "win",
+    "gained": 24,
+    "equal": 13,
+    "lost": 11
+   }
+  },
+  {
+   "a": "gaze",
+   "b": "finisher",
+   "wins": 31,
+   "draws": 45,
+   "losses": 20,
+   "gd": {
+    "mean": 0.1458,
+    "ci95": [
+     -0.0057,
+     0.2973
+    ],
+    "boot95": [
+     -0.0104,
+     0.2917
+    ],
+    "verdict": "null",
+    "gained": 17,
+    "equal": 23,
+    "lost": 8
+   }
+  },
+  {
+   "a": "gaze",
+   "b": "league-champion",
+   "wins": 1,
+   "draws": 20,
+   "losses": 75,
+   "gd": {
+    "mean": -1.3229,
+    "ci95": [
+     -1.4759,
+     -1.1699
+    ],
+    "boot95": [
+     -1.4687,
+     -1.1667
+    ],
+    "verdict": "loss",
+    "gained": 0,
+    "equal": 0,
+    "lost": 48
+   }
+  },
+  {
+   "a": "gaze",
+   "b": "look-around",
+   "wins": 30,
+   "draws": 49,
+   "losses": 17,
+   "gd": {
+    "mean": 0.2083,
+    "ci95": [
+     0.0437,
+     0.373
+    ],
+    "boot95": [
+     0.0417,
+     0.3646
+    ],
+    "verdict": "win",
+    "gained": 20,
+    "equal": 16,
+    "lost": 12
+   }
+  },
+  {
+   "a": "finisher",
+   "b": "league-champion",
+   "wins": 0,
+   "draws": 8,
+   "losses": 88,
+   "gd": {
+    "mean": -1.5521,
+    "ci95": [
+     -1.7152,
+     -1.389
+    ],
+    "boot95": [
+     -1.7083,
+     -1.3958
+    ],
+    "verdict": "loss",
+    "gained": 0,
+    "equal": 0,
+    "lost": 48
+   }
+  },
+  {
+   "a": "finisher",
+   "b": "look-around",
+   "wins": 30,
+   "draws": 35,
+   "losses": 31,
+   "gd": {
+    "mean": 0.0417,
+    "ci95": [
+     -0.158,
+     0.2414
+    ],
+    "boot95": [
+     -0.1458,
+     0.2396
+    ],
+    "verdict": "null",
+    "gained": 16,
+    "equal": 15,
+    "lost": 17
+   }
+  },
+  {
+   "a": "league-champion",
+   "b": "look-around",
+   "wins": 79,
+   "draws": 17,
+   "losses": 0,
+   "gd": {
+    "mean": 1.3438,
+    "ci95": [
+     1.1757,
+     1.5118
+    ],
+    "boot95": [
+     1.1771,
+     1.5104
+    ],
+    "verdict": "win",
+    "gained": 48,
+    "equal": 0,
+    "lost": 0
+   }
+  }
+ ]
+}

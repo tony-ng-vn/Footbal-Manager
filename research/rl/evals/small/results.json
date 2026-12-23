@@ -4,8 +4,8 @@
   1120000000,
   1129999999
  ],
- "games": 9017,
- "cpuHours": 0.7,
+ "games": 238,
+ "cpuHours": 0.1,
  "kpiOrder": "[baseline, candidate]",
  "verdictRule": "win needs the normal and the bootstrap 95% interval above zero (core/stats.ts), clustered by opening",
  "selection": {
@@ -2071,6 +2071,267 @@
     "goals conceded per game": [
      0.348,
      0.059
+    ]
+   }
+  },
+  {
+   "policy": "shoot-from-anywhere",
+   "preset": "shoot-from-anywhere",
+   "format": "3v3",
+   "evaluation": 3,
+   "condition": "round robin of 10 teams, 48 openings, both sides, one-minute games",
+   "metric": "Elo",
+   "unit": "openings",
+   "n": 48,
+   "baseline": 1000,
+   "candidate": 1428.4,
+   "diff": 428.4,
+   "ci95": [
+    396,
+    464.4000000000001
+   ],
+   "verdict": "win",
+   "registered": "showcase 1411.1",
+   "kpis": {
+    "wins-draws-losses": [
+     0,
+     "664-136-64"
+    ],
+    "goals for-against": [
+     0,
+     "1364-324"
+    ]
+   }
+  },
+  {
+   "policy": "pass-value",
+   "preset": "pass-value",
+   "format": "3v3",
+   "evaluation": 3,
+   "condition": "round robin of 10 teams, 48 openings, both sides, one-minute games",
+   "metric": "Elo",
+   "unit": "openings",
+   "n": 48,
+   "baseline": 1000,
+   "candidate": 1144.7,
+   "diff": 144.7,
+   "ci95": [
+    109.40000000000009,
+    178.5
+   ],
+   "verdict": "win",
+   "registered": "showcase 1136.8",
+   "kpis": {
+    "wins-draws-losses": [
+     0,
+     "348-263-253"
+    ],
+    "goals for-against": [
+     0,
+     "589-500"
+    ]
+   }
+  },
+  {
+   "policy": "release-timing",
+   "preset": "release-timing",
+   "format": "3v3",
+   "evaluation": 3,
+   "condition": "round robin of 10 teams, 48 openings, both sides, one-minute games",
+   "metric": "Elo",
+   "unit": "openings",
+   "n": 48,
+   "baseline": 1000,
+   "candidate": 991.5,
+   "diff": -8.5,
+   "ci95": [
+    -23.700000000000045,
+    9.299999999999955
+   ],
+   "verdict": "no clear difference",
+   "registered": "showcase 963.8",
+   "kpis": {
+    "wins-draws-losses": [
+     0,
+     "152-301-411"
+    ],
+    "goals for-against": [
+     0,
+     "336-739"
+    ]
+   }
+  },
+  {
+   "policy": "press-or-cover",
+   "preset": "press-or-cover",
+   "format": "3v3",
+   "evaluation": 3,
+   "condition": "round robin of 10 teams, 48 openings, both sides, one-minute games",
+   "metric": "Elo",
+   "unit": "openings",
+   "n": 48,
+   "baseline": 1000,
+   "candidate": 1007.6,
+   "diff": 7.6,
+   "ci95": [
+    -8,
+    22.399999999999977
+   ],
+   "verdict": "no clear difference",
+   "registered": "showcase 993.2",
+   "kpis": {
+    "wins-draws-losses": [
+     0,
+     "157-328-379"
+    ],
+    "goals for-against": [
+     0,
+     "337-697"
+    ]
+   }
+  },
+  {
+   "policy": "offball",
+   "preset": "offball",
+   "format": "3v3",
+   "evaluation": 3,
+   "condition": "round robin of 10 teams, 48 openings, both sides, one-minute games",
+   "metric": "Elo",
+   "unit": "openings",
+   "n": 48,
+   "baseline": 1000,
+   "candidate": 1053.6,
+   "diff": 53.6,
+   "ci95": [
+    26.09999999999991,
+    89.29999999999995
+   ],
+   "verdict": "win",
+   "registered": "showcase 1076.8",
+   "kpis": {
+    "wins-draws-losses": [
+     0,
+     "187-375-302"
+    ],
+    "goals for-against": [
+     0,
+     "359-561"
+    ]
+   }
+  },
+  {
+   "policy": "gaze",
+   "preset": "gaze",
+   "format": "3v3",
+   "evaluation": 3,
+   "condition": "round robin of 10 teams, 48 openings, both sides, one-minute games",
+   "metric": "Elo",
+   "unit": "openings",
+   "n": 48,
+   "baseline": 1000,
+   "candidate": 1055.7,
+   "diff": 55.7,
+   "ci95": [
+    28.700000000000045,
+    83.79999999999995
+   ],
+   "verdict": "win",
+   "registered": "showcase 1044.4",
+   "kpis": {
+    "wins-draws-losses": [
+     0,
+     "187-380-297"
+    ],
+    "goals for-against": [
+     0,
+     "331-558"
+    ]
+   }
+  },
+  {
+   "policy": "finisher",
+   "preset": "finisher",
+   "format": "3v3",
+   "evaluation": 3,
+   "condition": "round robin of 10 teams, 48 openings, both sides, one-minute games",
+   "metric": "Elo",
+   "unit": "openings",
+   "n": 48,
+   "baseline": 1000,
+   "candidate": 1007.6,
+   "diff": 7.6,
+   "ci95": [
+    -24.899999999999977,
+    43
+   ],
+   "verdict": "no clear difference",
+   "registered": "between 1000 and 1100",
+   "kpis": {
+    "wins-draws-losses": [
+     0,
+     "174-294-396"
+    ],
+    "goals for-against": [
+     0,
+     "336-680"
+    ]
+   }
+  },
+  {
+   "policy": "league-champion",
+   "preset": "league-champion",
+   "format": "3v3",
+   "evaluation": 3,
+   "condition": "round robin of 10 teams, 48 openings, both sides, one-minute games",
+   "metric": "Elo",
+   "unit": "openings",
+   "n": 48,
+   "baseline": 1000,
+   "candidate": 1505.2,
+   "diff": 505.2,
+   "ci95": [
+    470.79999999999995,
+    543.8
+   ],
+   "verdict": "win",
+   "registered": "showcase 1545.2",
+   "kpis": {
+    "wins-draws-losses": [
+     0,
+     "709-137-18"
+    ],
+    "goals for-against": [
+     0,
+     "1286-134"
+    ]
+   }
+  },
+  {
+   "policy": "look-around",
+   "preset": "look-around",
+   "format": "3v3",
+   "evaluation": 3,
+   "condition": "round robin of 10 teams, 48 openings, both sides, one-minute games",
+   "metric": "Elo",
+   "unit": "openings",
+   "n": 48,
+   "baseline": 1000,
+   "candidate": 1010.2,
+   "diff": 10.2,
+   "ci95": [
+    -15.899999999999977,
+    40.799999999999955
+   ],
+   "verdict": "no clear difference",
+   "registered": "between 1000 and 1100",
+   "kpis": {
+    "wins-draws-losses": [
+     0,
+     "158-332-374"
+    ],
+    "goals for-against": [
+     0,
+     "258-623"
     ]
    }
   }
