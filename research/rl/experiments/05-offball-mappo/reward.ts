@@ -32,16 +32,20 @@ export function reward({ steps, events, frames, seconds, hz, params, result }: R
     }
     return at < 0 ? undefined : list[at]
   }
+  // A player with no decision since the previous goal gets no credit: that
+  // decision already ended its episode at the previous goal.
+  let previousGoal = -Infinity
   for (const e of events) {
     const goal = e.kind === 'goal', shot = shots && e.kind === 'strike' && e.action === 'shoot'
     if (!goal && !shot) continue
     const tick = Math.floor(e.time * hz + 1e-9)
     for (const list of byAgent.values()) {
       const i = lastBefore(list, tick)
-      if (i === undefined) continue
+      if (i === undefined || steps[i].tick <= previousGoal) continue
       const mine = steps[i].team === e.team ? 1 : -1
       if (goal) { rew[i] += mine; done[i] = 1 } else rew[i] += shots * mine
     }
+    if (goal) previousGoal = tick
   }
   for (const list of byAgent.values()) done[list.at(-1)!] = 1
 
