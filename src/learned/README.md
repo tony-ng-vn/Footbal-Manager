@@ -22,13 +22,13 @@ A name that does not exist stops the page with the list of available presets.
 | `evolved-plan` | yes | no plan in 3v3 | 01, plan numbers |
 | `pass-value` | yes | yes | 02, value hook, linear 16→1 |
 | `release-timing` | yes | yes | 03, release hook, 39→24→3 |
-| `press-or-cover` | yes | yes | 04, closeDown hook, 2 × 39→16→1 |
+| `press-or-cover` | yes | yes | 04, closeDown hook, mean of 5 × 39→16→1 over 0.04 |
 | `offball` | yes | yes | 05, support hook, 36→32→32→2 |
 | `gaze` | yes | yes | 06, attention hook, 29→32→7 |
 | `finisher` | yes | yes | 07, request correction, 37→64→64→4, legal-leg weights |
 | `finisher-unlimited` | yes | yes | 07, the same with the no-limit weights |
-| `league-dna` / `league-champion` | | | 08, team genes |
-| `shoot-from-anywhere` | | | showcase control, 08 shot gene only |
+| `league-dna` / `league-champion` | yes | yes | 08, team genes (fixed or scripted styles; the adaptive picker is research-only) |
+| `shoot-from-anywhere` | – | yes | showcase control, 08 shot gene only |
 | `place-contact` | yes | not reached in 3v3 | 09, brain option |
 | `look-around` | yes | yes | 10, brain option |
 | `best` | | | a stack defined by the evals |

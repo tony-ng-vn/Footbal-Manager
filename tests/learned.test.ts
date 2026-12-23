@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { reference } from '../src/eleven/match.ts'
 import { learnedOptions, withLearned } from '../src/learned/eleven.ts'
 import { acos, atan2, cos, sin, tanh } from '../src/learned/math.ts'
+import { genes } from '../src/learned/modules/team-dna.ts'
 import { check } from '../src/learned/types.ts'
 import { gamePath, hashes, researchPath } from '../research/rl/evals/parity/paths.ts'
 import { finisherPath } from '../research/rl/evals/parity/finisher.ts'
@@ -30,6 +31,8 @@ test('every committed preset is its frozen research source', () => {
     if (!presetNames(fmt).includes(s.name)) continue
     assert.equal(readFileSync(presetPath(fmt, s.name), 'utf8'), format(make(fmt, s)), `${fmt} ${s.name}`)
   }
+  const research = JSON.parse(readFileSync('research/rl/experiments/08-selfplay-league/genes.json', 'utf8')).genes
+  assert.deepEqual(genes, research.map(({ name, default: value, lo, hi }: typeof genes[number]) => ({ name, default: value, lo, hi })))
 })
 
 // Chrome rounds these differently from Node. The portable ones give Node's bits everywhere.
