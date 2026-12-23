@@ -120,7 +120,7 @@ Direct goals per 100 chances, and the paired difference from the hand-written fo
 - **Every registered drill row is a win, inside its registered range.** On the legal leg the learned forward gains +10.9, against 07's +10.2 and its re-run's +11.6, and `placeContact` gains +3.9 against 09's +3.3. With no leg limit, the leg the game has, the forward trained for that leg gains +14.6, `placeContact` +7.3 and the legal-leg forward +8.0 (registered: +15, +6 and +6).
 - **The cause is the one 07 and 09 found.** The hand-written ball starts on a line 0.68 m from the keeper (median, no leg limit). `placeContact` moves it to 1.67 m, the learned forwards to 1.40 to 1.44 m. The hand-written ball leaves 0.048 rad inside its aim (median signed error), the placed ball 0.003 rad, the learned balls 0.039 to 0.047 rad outside. Keeper saves fall from 3,037 to 2,646 (placed) and 1,818 (learned, unlimited weights).
 - **The learned forwards buy it with misses.** On target: hand-written 95%, `placeContact` 97%, unlimited weights 90%, legal weights 74%. Shots wide: 129, 113, 221 and 683.
-- **Not from a faster or earlier shot.** Ball speed at the shot is within 0.6 m/s of the hand-written forward's for every arm on the game leg (16.2 m/s). The median shot comes 0.1 to 0.2 s earlier for every changed arm.
+- **Not from a faster or earlier shot.** Ball speed at the shot is within 0.6 m/s of the hand-written forward's for every arm on the game leg (16.2 m/s). The median shot comes 0.1 to 0.3 s earlier for every changed arm.
 - **Not from contact bursts.** Counting any chance with a burst as no goal for both arms (07's strict count), the unlimited-weights gain is +13.5 (+12.7 to +14.4) and `placeContact`'s +7.1 (+6.4 to +7.8). The unlimited-weights forward has as many chances with a burst as the hand-written one (1,554 against 1,553). The legal-weights forward has twice as many (3,014), as 07 reported.
 
 **Breakdown, no leg limit, unlimited weights minus hand-written** (per 100 chances in each band, normal 95% interval):
@@ -156,7 +156,7 @@ Direct goals per 100 chances, and the paired difference from the hand-written fo
 
 Reported beside them: on the game leg, `placeContact` + legal weights is −6.39 (−7.19 to −5.59) under the legal weights alone. On the legal leg, `placeContact` + unlimited weights is −1.15 (−1.82 to −0.48) under the unlimited weights alone.
 
-- **The registered expectation was wrong for the forward that matters in the game.** I expected no stack. With no leg limit the unlimited-weights forward gains a further 1.1 points from `placeContact`, all of it from 11 m out (+4.2 at 14 to 17 m and +4.1 at 17 to 20 m over the forward alone), and it loses 3.8 points close in (8 to 11 m).
+- **The registered expectation was wrong for the forward that matters in the game.** I expected no stack. With no leg limit the unlimited-weights forward gains a further 1.1 points from `placeContact`, all of it from 14 m out (+4.2 at 14 to 17 m and +4.1 at 17 to 20 m over the forward alone), and it loses 3.8 points close in (8 to 11 m).
 - **The mechanism I registered is real.** Every combination over-corrects. The ball starts on a line 2.2 to 2.4 m from the keeper instead of 1.4 m, on target falls from 90% to 61% (unlimited weights) and from 74% to 38% (legal weights), and shots wide go from 221 to 586 and from 683 to 1,423. The unlimited-weights forward is accurate enough that the extra distance from the keeper pays for the extra misses at long range. The legal-weights forward is not.
 - So 07 and 09 are two answers to one cause. In the game they do not add up: the stack adds 1.1 points to a 14.6-point gain, and only for one of the two learned forwards.
 
@@ -166,7 +166,7 @@ Reported beside them: on the game leg, `placeContact` + legal weights is −6.39
 
 | Panel | Changed | Hand-written | Unlimited weights minus hand-written | `placeContact` minus hand-written | Legal weights minus hand-written |
 | --- | ---: | ---: | --- | --- | --- |
-| Familiar (same 4,000 chances) | | 11.28 | +13.8 | +7.6 | +7.2 |
+| Familiar (same 4,000 chances) | | 11.28 | +13.9 | +7.6 | +7.2 |
 | Keeper on his line | 4,637 | 12.20 | +15.2 (+13.7 to +16.6) | +8.2 (+7.0 to +9.4) | +7.1 |
 | Keeper far out | 5,013 | 10.25 | +12.4 (+11.0 to +13.8) | +5.6 (+4.5 to +6.6) | +5.1 |
 | Defender close | 7,546 | 2.30 | +3.1 (+2.3 to +3.8) | +1.1 (+0.5 to +1.6) | +0.1, null |
@@ -179,5 +179,5 @@ Reported beside them: on the game leg, `placeContact` + legal weights is −6.39
 | Low-block defence | 957 | 11.22 | +13.7 (+12.2 to +15.1) | +7.6 (+6.5 to +8.8) | +7.3 |
 
 - **Every gain holds in every keeper panel, by the registered rule.** On the legal leg too: the learned forwards gain +8.5 to +11 everywhere except with the defender close, where only the legal weights stay a win (+0.7) and `placeContact` (+0.17) and the unlimited weights (+0.2) are nulls.
-- **The stack is not robust.** `placeContact` + unlimited weights minus unlimited weights is a null in every keeper panel on the game leg (+0.4 to +1.1) and a loss with the keeper far out on the legal leg (−1.1).
+- **The stack is not robust.** `placeContact` + unlimited weights minus unlimited weights is a null in every keeper panel on the game leg (−0.1 to +1.1) and a loss with the keeper far out on the legal leg (−1.1).
 - **What the panels say about the engine.** The keeper's own settings hardly matter. A view cone 0.2 wider or narrower changes 3% of chances, and lookAround on his side 6%. He keeps the ball in view, and nothing else in his behaviour has a parameter: his positioning (`guard`) is fixed, he has no reaction delay, no hands and no dive. Only where he starts and whether a defender is close change the outcome. So "robust to the keeper" here means robust to the keeper this engine can produce, which is one keeper.
