@@ -48,7 +48,13 @@ async function played(env: Env, home: TeamSpec, away: TeamSpec, seed: number, se
       direct: m.direct, completed: m.completed, turnovers: m.turnovers, contactBursts: f.contactBursts, repeatStrikes: f.repeatStrikes,
       outside: f.outside, concentrated: f.concentrated.length, passError: [] as number[], shotError: [] as number[] }
   }) as [TeamRow, TeamRow]
+  // A restart kick is the taker's first strike after the restart event. Strike events do not
+  // carry `restart` themselves, so it is tracked here.
+  let taker: string | undefined
   for (const e of events) {
+    if (e.kind === 'restart') { taker = e.player; continue }
+    const restartKick = e.kind === 'strike' && e.player === taker
+    if (e.kind === 'strike' || e.kind === 'touch') taker = undefined
     if (e.kind !== 'strike' || (e.action !== 'shoot' && e.action !== 'pass')) continue
     const d = departure(frames, events, e)
     if (e.action === 'shoot') {
@@ -59,7 +65,7 @@ async function played(env: Env, home: TeamSpec, away: TeamSpec, seed: number, se
         if (Math.abs(y) < pitch.goalWidth / 2 - RADIUS) { teams[e.team].onTarget++; teams[1 - e.team].onTargetAgainst++ }
       }
       if (d?.aim) teams[e.team].shotError.push(round(wrap(d.direction - angle(e.position, d.aim))))
-    } else if (d?.aim && !e.restart) teams[e.team].passError.push(round(wrap(d.direction - angle(e.position, d.aim))))
+    } else if (d?.aim && !restartKick) teams[e.team].passError.push(round(wrap(d.direction - angle(e.position, d.aim))))
   }
   const used = process.cpuUsage(started)
   return { key, seed, labels: r.labels, score: r.score, seconds: r.seconds, decisions: frames.length * frames[0].players.length,
