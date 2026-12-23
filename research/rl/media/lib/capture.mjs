@@ -84,11 +84,21 @@ function record(env, seed, home, away, from, to, out, halfSeconds) {
 // padded so a goal just after it, and the lead-in before it, can be drawn.
 export async function clipReplays(clip, { source, group, replays, kind = 'clip', pad = 3 }) {
   const env = clip.format ?? clip.env
-  if (env !== '3v3' && env !== '11v11') throw new Error(`Clip ${clip.id} has no format (3v3 or 11v11).`)
+  const drill = env === 'drill' || (clip.left?.recording && clip.right?.recording)
+  if (!drill && env !== '3v3' && env !== '11v11') throw new Error(`Clip ${clip.id} has no format (3v3, 11v11 or drill).`)
   const from = clip.fromSeconds ?? clip.from ?? 0, to = clip.toSeconds ?? clip.to
   if (!(to > from)) throw new Error(`Clip ${clip.id} needs fromSeconds < toSeconds.`)
   const dir = resolve(replays ?? join(evalsRoot(), 'game-capture', 'replays', group))
   const base = dirname(source)
+  // A drill chance is recorded by the group's own recorder (the match
+  // recorder cannot play one). Run it once for the whole list when a
+  // recording is missing.
+  const recorder = resolve(base, 'record.ts')
+  if (drill && ['left', 'right'].some(h => !existsSync(join(dir, clip[h].recording))) && existsSync(recorder)) {
+    mkdirSync(dir, { recursive: true })
+    console.error(`recording drill clips with ${recorder}`)
+    execFileSync(process.execPath, ['--no-warnings', recorder, '--clips', source, '--out', dir], { cwd: repoRoot, stdio: ['ignore', 'ignore', 'inherit'] })
+  }
   const files = []
   const loaded = []
   for (const half of ['left', 'right']) {
@@ -116,14 +126,14 @@ export async function clipReplays(clip, { source, group, replays, kind = 'clip',
   }
   const [left, right] = loaded
   // Which team the comparison changes: the one whose spec differs.
-  const args = ['left', 'right'].map(half => clip[half].recording ? undefined
+  const args = drill ? [] : ['left', 'right'].map(half => clip[half].recording ? undefined
     : ['home', 'away'].map(which => teamArg(clip[half], which, env, { kind, base, group })))
-  const team = args[0] && args[1] ? (args[0][0] !== args[1][0] ? 0 : args[0][1] !== args[1][1] ? 1 : undefined) : undefined
+  const team = drill ? 0 : args[0] && args[1] ? (args[0][0] !== args[1][0] ? 0 : args[0][1] !== args[1][1] ? 1 : undefined) : undefined
   if (left.seed !== right.seed) throw new Error(`Clip ${clip.id}: the two recordings have different seeds.`)
   // Where the two matches split, if that is before the window: a short
   // prefix of both from kickoff settles it.
   const s = span(left)
-  if (s.start > 0 && kind !== 'drill') {
+  if (s.start > 0 && !drill) {
     const prefix = Math.min(s.start, 90)
     const pre = []
     for (const half of ['left', 'right']) {

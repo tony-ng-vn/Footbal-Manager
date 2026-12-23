@@ -18,20 +18,21 @@ let spec, panels, frames, layout
 
 // Where each panel sits. A single shot fills the frame under a scrim; a
 // comparison keeps its titles in a band so no type covers the play.
-function arrange(W, H, n) {
+function arrange(W, H, n, footer) {
   if (n === 1) return { header: 0, rects: [{ x: 0, y: 0, w: W, h: H }] }
   const tall = H / W > 1.2, gap = 6
   if (tall) {
     // 9:16: platform chrome covers the top 196 px and the bottom 356 px.
     // Titles sit in the band below the top chrome; the two pictures share
-    // the rest down to where imagery may still run.
-    const header = 430, bottom = H - 250
+    // the rest down to where imagery may still run, or stop short of the
+    // bottom chrome when a footer line must stay readable.
+    const header = 430, bottom = footer ? H - 410 : H - 250
     const h = Math.floor((bottom - header - gap) / 2)
-    return { header, tall, rects: [{ x: 0, y: header, w: W, h }, { x: 0, y: header + h + gap, w: W, h }] }
+    return { header, tall, footerY: header + 2 * h + gap, rects: [{ x: 0, y: header, w: W, h }, { x: 0, y: header + h + gap, w: W, h }] }
   }
-  const header = Math.round(H * .17)
+  const header = Math.round(H * .17), foot = footer ? 74 : 0
   const w = Math.floor((W - gap) / 2)
-  return { header, tall, rects: [{ x: 0, y: header, w, h: H - header }, { x: w + gap, y: header, w, h: H - header }] }
+  return { header, tall, footerY: H - foot, rects: [{ x: 0, y: header, w, h: H - header - foot }, { x: w + gap, y: header, w, h: H - header - foot }] }
 }
 
 async function panel(p, rect, s) {
@@ -51,8 +52,10 @@ async function panel(p, rect, s) {
   cast.prepare(replay.frames, false, { events: replay.events, radius: displayRadius, firstTick: s.firstTick ?? 0 })
   const aspect = rect.w / rect.h
   const view = p.camera ?? s.camera ?? 'Broadcast'
+  // Behind goal looks at the end the play is heading for.
+  const end = view === 'Behind goal' ? Math.sign(replay.frames.reduce((a, f) => a + f.ball.x, 0)) || 1 : 1
   const track = eleven
-    ? cameraTrack(replay.frames, pitch, aspect, view, 1, reel.cuts, rect.h)
+    ? cameraTrack(replay.frames, pitch, aspect, view, end, reel.cuts, rect.h)
     : view === 'Broadcast' ? broadcast(replay.frames, aspect, aspect < .94) : fixed(view, aspect, aspect < .94)
   // The 11v11 broadcast camera backs away on a narrow screen to keep the
   // pitch's width. A phone frame zooms back in on the same track by default.
@@ -121,7 +124,7 @@ async function init(s) {
   await Promise.all(['700 40px "DIN Condensed"', '700 40px "DIN Alternate"', '600 40px "Avenir Next"', '500 40px "Avenir Next"',
     '600 40px "Avenir Next Condensed"', '700 40px "Avenir Next Condensed"'].map(f => document.fonts.load(f).catch(() => [])))
   const list = s.panels
-  layout = arrange(W, H, list.length)
+  layout = arrange(W, H, list.length, !!s.footer)
   panels = []
   for (const [k, p] of list.entries()) panels.push(await panel(p, layout.rects[k], s))
 
@@ -218,15 +221,19 @@ function goalBanner(ctx, rect, p, now, i) {
   if (!hold || !hold.panels.includes(p.index)) return
   const k = ease.out(ramp(now.into, 0, .25)) * (1 - ramp(now.into, hold.seconds - .25, hold.seconds))
   if (k <= 0) return
-  const px = Math.round(Math.min(rect.w, rect.h * 1.6) * .085)
+  const compare = panels.length > 1
+  const px = compare ? (layout.tall ? 58 : 54) : Math.round(Math.min(rect.w, rect.h * 1.6) * .085)
   ctx.save()
   ctx.globalAlpha = k
   font(ctx, px, 'display')
   const word = 'GOAL'
   const w = ctx.measureText(word).width
-  // Never over the ball in the net: take the half of the picture it is not in.
+  // Never over the ball in the net or the scorer. In a comparison it sits in
+  // the panel's top row between the label and the score; alone, in the half
+  // of the picture the ball is not in.
   const low = (p.ballAt?.y ?? 0) < rect.h * .58
-  const cx = rect.x + rect.w / 2, cy = rect.y + rect.h * (low ? .8 : .36)
+  const cx = rect.x + rect.w / 2
+  const cy = compare ? rect.y + 22 + px * .62 : rect.y + rect.h * (low ? .8 : .27)
   ctx.fillStyle = p.role === 'learned' ? T.learned : 'rgba(8,18,24,.86)'
   rr(ctx, cx - w / 2 - px * .35, cy - px * .62, w + px * .7, px * 1.18, px * .2); ctx.fill()
   ctx.fillStyle = p.role === 'learned' ? T.learnedInk : T.chalk
@@ -380,13 +387,26 @@ function overlaySingle(ctx, now, i) {
   goalBanner(ctx, p.rect, p, now, i)
 }
 
+// The skill number for this moment, in its own band so it never covers play.
 function footer(ctx) {
   if (!spec.footer) return
   const { width: W, height: H } = spec
-  const S = safe(W, H), tall = H / W > 1.2
-  const h = tall ? 46 : 40
-  const y = tall ? layout.rects[1].y + layout.rects[1].h + 18 : H - S.x * .6 - h
-  chip(ctx, spec.footer, W / 2, y, { h, px: h * .48, bg: 'rgba(8,18,24,.84)', fg: T.chalk, weight: 600, align: 'center', maxWidth: W - 2 * S.x })
+  const S = safe(W, H)
+  if (panels.length === 1) {
+    const h = H / W > 1.2 ? 46 : 40
+    chip(ctx, spec.footer, W / 2, H - S.x * .6 - h, { h, px: h * .48, bg: 'rgba(8,18,24,.84)', fg: T.chalk, weight: 600, align: 'center', maxWidth: W - 2 * S.x })
+    return
+  }
+  const tall = layout.tall
+  ctx.fillStyle = T.night
+  ctx.fillRect(0, layout.footerY, W, H - layout.footerY)
+  const px = tall ? 30 : 24
+  const y0 = layout.footerY + (tall ? 22 : 12)
+  ctx.save()
+  const m = block(ctx, spec.footer, S.x, y0, S.w, px, { weight: 600, maxLines: 2, color: T.chalk, leading: 1.2, measure: true })
+  block(ctx, spec.footer, S.x, tall ? y0 : layout.footerY + (H - layout.footerY - m.height) / 2, S.w, px,
+    { weight: 600, maxLines: 2, color: T.chalk, leading: 1.2, align: tall ? 'left' : 'center' })
+  ctx.restore()
 }
 
 async function grab(i, type = 'image/png') {
