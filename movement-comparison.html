@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Movement study | Football Lab</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #101b20;
+      color: #edf5ef;
+      font: 14px system-ui;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+    }
+    header,
+    footer,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header,
+    footer {
+      padding: 16px 2vw;
+    }
+    strong {
+      letter-spacing: 2px;
+      font-size: 12px;
+      color: #aff5c4;
+      margin-right: auto;
+    }
+    button,
+    select {
+      background: #20333c;
+      color: inherit;
+      border: 1px solid #435761;
+      border-radius: 7px;
+      padding: 8px 12px;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:hover,
+    select:hover {
+      background: #37505b;
+    }
+    main {
+      position: relative;
+      flex: 1;
+      min-height: 260px;
+      touch-action: none;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+    }
+    section {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 33.333%;
+      border-right: 2px solid #142329;
+      pointer-events: none;
+      padding: 12px;
+    }
+    section button {
+      pointer-events: auto;
+      background: #102129de;
+      border: 0;
+    }
+    pre {
+      position: absolute;
+      bottom: 0;
+      background: #102129df;
+      padding: 8px;
+      line-height: 1.45;
+    }
+    footer {
+      gap: 14px;
+    }
+    nav {
+      width: 100%;
+    }
+    input {
+      accent-color: #8eeeb5;
+    }
+    #time {
+      flex: 1;
+      min-width: 90px;
+    }
+    #play {
+      background: #abf4c2;
+      color: #152a22;
+      width: 74px;
+    }
+    small {
+      color: #a6bcc3;
+    }
+    label {
+      white-space: nowrap;
+    }
+    output {
+      font-variant-numeric: tabular-nums;
+    }
+    #note {
+      margin-left: auto;
+    }
+    main:fullscreen {
+      height: 100vh;
+    }
+  </style>
+  <header>
+    <strong>FOOTBALL / MOTION LAB</strong
+    ><select id="scenario" aria-label="Movement"></select
+    ><select id="mode">
+      <option>Matched trajectory</option>
+      <option>Natural movement</option></select
+    ><select id="camera">
+      <option>Diagonal</option>
+      <option>Side</option>
+      <option>Front</option>
+      <option>Behind</option>
+      <option>Overhead</option>
+    </select>
+  </header>
+  <main><canvas></canvas></main>
+  <footer>
+    <nav>
+      <button id="play">Pause</button><button id="reset">Restart</button><button id="prev">-1f</button
+      ><button id="next">+1f</button
+      ><input type="range" id="time" min="0" step="1" value="0" aria-label="Frame" /><output></output
+      ><select id="rate">
+        <option>1x</option>
+        <option>0.5x</option>
+        <option>0.25x</option>
+        <option>0.1x</option>
+      </select>
+    </nav>
+    <label><input id="bones" type="checkbox" />Skeleton</label
+    ><label><input id="feet" type="checkbox" />Contacts</label
+    ><label><input id="intent" type="checkbox" />Intent (gold)</label
+    ><label><input id="trail" type="checkbox" />Path (blue)</label
+    ><label><input id="stats" type="checkbox" />Metrics</label
+    ><small id="note">Loading captures...</small>
+  </footer>
+  <script type="module" src="/research/trial/main.ts"></script>
+</html>
