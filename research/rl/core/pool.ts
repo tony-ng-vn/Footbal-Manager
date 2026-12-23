@@ -4,7 +4,7 @@
 // artifacts/rl/cache and an interrupted batch resumes where it stopped.
 import { spawn, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,27 +26,46 @@ function walk(dir: string, out: string[] = []) {
   return out
 }
 
+const sources = ['src', 'research/rl/core', 'research/small-match/evaluation']
 let shared: string | undefined
 // Every source file a match depends on. A change to the simulator or to
 // this core invalidates all cached results.
 export function fingerprint() {
   if (shared) return shared
   const hash = createHash('sha256')
-  for (const dir of ['src', 'research/rl/core', 'research/small-match/evaluation'])
+  for (const dir of sources)
     for (const file of walk(resolve(root, dir))) hash.update(file.slice(root.length)).update(readFileSync(file))
   hash.update(process.version)
   return shared = hash.digest('hex')
 }
 
+const fingerprinted = sources.map(dir => resolve(root, dir) + '/')
+// Files a module reaches through relative imports, side-effect imports and
+// `new URL('./file', import.meta.url)`, followed through helpers in other
+// folders. Data files count too. Shared sources are already in the fingerprint.
+export function dependencies(file: string, seen = new Set<string>()): string[] {
+  const path = resolve(root, file)
+  if (seen.has(path) || fingerprinted.some(dir => path.startsWith(dir)) || !existsSync(path) || statSync(path).isDirectory()) return [...seen].sort()
+  seen.add(path)
+  if (/\.m?[jt]s$/.test(path))
+    for (const m of readFileSync(path, 'utf8').matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\bnew URL\s*\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g))
+      dependencies(resolve(dirname(path), m[1]), seen)
+  return [...seen].sort()
+}
+
 const folders = new Map<string, string>()
-// A module may import helpers beside it, so hash every .ts file in its folder.
+// A module may import helpers beside it, so hash every .ts file in its
+// folder, and every file it reaches from there, wherever it lives.
 function folder(file: string) {
-  const dir = dirname(resolve(root, file))
-  let digest = folders.get(dir)
+  let digest = folders.get(file)
   if (!digest) {
-    const hash = createHash('sha256')
-    for (const path of walk(dir)) hash.update(path.slice(root.length)).update(readFileSync(path))
-    folders.set(dir, digest = hash.digest('hex'))
+    const hash = createHash('sha256'), done = new Set<string>()
+    for (const path of [...walk(dirname(resolve(root, file))), ...dependencies(file)]) {
+      if (done.has(path)) continue
+      done.add(path)
+      hash.update(path.slice(root.length)).update(readFileSync(path))
+    }
+    folders.set(file, digest = hash.digest('hex'))
   }
   return digest
 }
