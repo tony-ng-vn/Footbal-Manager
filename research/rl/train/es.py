@@ -55,6 +55,11 @@ def evolve(fitness: Callable[[list[np.ndarray], int], Sequence[float]], x0, *, o
         generation, evaluations, best = state["generation"], state["evaluations"], state["best"]
         rng.bit_generator.state = state["rng"]
         log(f"resuming {out} at generation {generation}")
+    if log_file.exists():
+        # A run stopped between writing a generation's row and saving its state
+        # repeats that generation on resume. Keep only rows the state covers.
+        rows = [line for line in log_file.read_text().splitlines() if line and json.loads(line)["generation"] < generation]
+        log_file.write_text("".join(line + "\n" for line in rows))
 
     def clip(v):
         return v if bounds is None else np.clip(v, bounds[0], bounds[1])

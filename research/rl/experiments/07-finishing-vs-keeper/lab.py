@@ -236,6 +236,10 @@ def train(args):
         plan = [name for name, count in stages for _ in range(int(count))]
         shape = [float(w) for w in args.shape.split(",")]
         start = args.start
+        if start:
+            # A checkpoint holds only the actor: the critic, the optimiser state and the
+            # sampling stream are not saved, so a resumed run would not be the same run.
+            raise SystemExit("--start cannot restore the critic or the optimiser; train again from update 0")
         if start == 0 and log.exists():
             log.unlink()
 
