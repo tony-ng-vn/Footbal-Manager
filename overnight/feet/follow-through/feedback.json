@@ -1,0 +1,101 @@
+[
+  {
+    "round": 6,
+    "hypothesis": "A release with zero slope and curvature at both ends will ease the post-swing change of velocity without touching onset or impact physics.",
+    "change": "Replace only the 0.60-0.80 s cubic release in plant with a quintic smootherstep. Add raw interval and skinned support checks to all arms.",
+    "command": "node --single-threaded research/phase1/feet/run.mjs quintic dev",
+    "inputs": "Original 15 paired starts on each leg. Ordinary stride and round 5 plant controls. See round6.json.",
+    "outcome": "8/30 qualify, 0 gains and 0 losses versus plant, 8 gains and no losses versus stride. Worst exit braking 206.715 to 176.368 m/s^2, final return velocity error 0.2489 to 0.0334 m/s. Six misses, six unsupported first touches, two wrong sides, two requested heels, two repeats remain. All eight successes passed support in the contact interval, only four passed over the wider window. Reference support vertex span 6.18/6.45 mm versus 0.53/0.58 mm during the strike interval. Reference boot upward velocity 0.222, 2.424, 2.508 m/s on successive intervals.",
+    "feedback": "Softer endpoints helped. The fitted swing is already decelerating when the short return starts, adding a second peak at 0.633 s. A single fixed anchor is not proof of continuous material support.",
+    "decision": "Retain quintic as the current comparison. Do not discard the heel or wrong-side impacts.",
+    "next": "Start the quintic fade at the nominal drive peak rather than 50 ms later, leaving the 0.80 s return deadline unchanged."
+  },
+  {
+    "round": 7,
+    "hypothesis": "Giving the return fifty more milliseconds can reduce the extra braking when natural extension is ending.",
+    "change": "Start the quintic fade at 0.55 s in place of 0.60 s. Keep the 0.80 s end, same self-cadence launch test and real contacts.",
+    "command": "node --single-threaded research/phase1/feet/run.mjs longer dev",
+    "inputs": "Original development pairs on each side. See round7.json.",
+    "outcome": "8/30 with 0 gains and 0 losses versus plant. Worst exit braking 173.362 versus 176.368 for quintic and 206.715 for plant. Rejoin delta 0.0173 m/s versus 0.0334 and 0.2489. Right reference foot velocity fell to 9.334 m/s forward and rig-to-trajectory marker error rose from 0.024 to 0.375 mm. Wider reference support excursions fell to 5.72 and 5.97 mm, still over 5 mm. No differences in six misses, two wrong sides, two heels or two repeats.",
+    "feedback": "The earlier fade made a modest gain and began to alter impact. The early launch still has the largest braking. The 50 ms late launch retains a plant offset through 1.133 s after launch, longer than the nominal release.",
+    "decision": "Use longer as the next control. Keep early and late responses visible and do not tune a lane to turn a heel into a toe hit.",
+    "next": "Estimate the next ordinary landing from self cadence and the loaded-leg tracks at launch, using that time as the end of the smooth return."
+  },
+  {
+    "round": 8,
+    "hypothesis": "The next loaded phase of the kicking leg supplies a better return time than a fixed 0.80 s deadline.",
+    "change": "For admitted swings, extrapolate self cadence at launch until the existing boot sampler predicts the kicking foot will plant. End the same quintic fade then.",
+    "command": "node --single-threaded research/phase1/feet/run.mjs landing dev",
+    "inputs": "All original mirrored starts. See round8.json.",
+    "outcome": "8/30 and 0 losses or gains versus plant. Whole-trial maximum braking fell to 155.381 m/s^2, equal to stride. Exit maximum fell to 146.596, near stride 146.424. Reference exit reached 135.7/136.4. Rejoin delta 0.00314 m/s. Instantaneous cadence predicted the right landing at 858.3 ms after launch, while the unmodified stride planted at 825.0 ms and candidate planted at 833.3 ms. A residual difference persisted until 1.183 s. No change in sustained successes (4/8), wrong-side or heel counts (2 each) or repeats (2).",
+    "feedback": "A small residual velocity error at eventual return can conceal a different plant and a later exact recovery. Instantaneous cadence reflects one 120 Hz sample of a 20 Hz controller.",
+    "decision": "Check the forecast over a complete observed command interval before choosing. Keep the original stance admission rule to isolate return timing.",
+    "next": "Replace the release predictor's instantaneous cadence with the mean of the six preceding achieved steps. Measure initial plant error, not just final rejoin, and compare all eligible variants on the independent development challenge."
+  },
+  {
+    "round": 9,
+    "hypothesis": "Using one full observed command interval to estimate cadence should avoid a late landing caused by a single low speed sample.",
+    "change": "Use the preceding six achieved gait increments for the return deadline only. Keep the launch, swing, sweep and support test unchanged.",
+    "command": "node --single-threaded research/phase1/feet/run.mjs cadence dev",
+    "inputs": "All 30 original development trials. See round9.json.",
+    "outcome": "8/30 versus 8/30 plant, 0 gains or losses. The next kicking-foot anchor has identical timing and location to ordinary gait in all 30. Reference returns exactly at 0.825 s after launch, versus 1.183 s for landing. Exit braking 158.343 m/s^2 beats plant 206.715, but trails landing 146.596. Rejoin velocity difference 0.0242 m/s trails landing 0.0031. All eight successes pass the instantaneous plant check, four pass sustained. Six unsupported first touches, two wrong-side contacts, two heel contacts and two repeats remain.",
+    "feedback": "The six-step estimate improves the match to the actual next plant, at a braking cost. The few launches at one pace cannot choose between these variants.",
+    "decision": "Stop adding movement variants. Test all four against the common newer development starts before selection.",
+    "next": "Use the reserved 12 development starts, both sides, checking acceptance, exit braking, rejoin, support and legitimate misses. Freeze one choice before validation and fresh tests."
+  },
+  {
+    "round": "selection",
+    "hypothesis": "The reduction in braking should hold when pacing, gait phase, launch, ball lane and trajectory vary together.",
+    "change": "Challenge all four unmodified variants with the same 12 additional mirrored development starts, drawn as in PLAN.md.",
+    "command": "node --single-threaded compare.mjs from the checkout root using the file saved in this folder. Equivalent per-arm commands are node --single-threaded research/phase1/feet/run.mjs MODE challenge.",
+    "inputs": "9861000-9861011 and both sides. See dev-comparison.json and challenge-comparison.json.",
+    "outcome": "All variants and plant qualified 0/24 on the challenge. Every new variant kept the eight original successes. Relative to plant, quintic cut the worst challenge brake from 198.332 to 169.936 m/s^2, cut rejoin delta from 0.2405 to 0.0323 m/s and kept max exit delta-v at 2.2873 m/s. Longer, landing and cadence increased the challenge exit delta-v to 2.3556, 2.3477 and 2.3889. Landing shifted 22 of 30 original replant times compared with two for quintic and zero for cadence. Quintic traded two challenge repeat contacts for two heel first contacts. Wrong-side first hits remained 2/24.",
+    "feedback": "Changing only the return can reduce a peak, but did not rescue a single challenge start. A larger contact count is not an objective. Several apparently smoother variants made local jumps worse outside the original set.",
+    "decision": "Select quintic by the prior exit jump rule. Treat it as a follow-through improvement only, with unresolved support and placement. No new movement attempts.",
+    "next": "Verify regression tests, freeze the sources and evaluate the selected treatment, the original plant and the ordinary stride on both unseen groups including exact repeats."
+  },
+  {
+    "round": "validation",
+    "hypothesis": "The frozen method should retain the mirrored movement gate on modestly perturbed independent starts.",
+    "change": "Open only the reserved validation group using the selected source fingerprints and no controller changes.",
+    "command": "node --single-threaded research/phase1/feet/run.mjs quintic validation --repeat",
+    "inputs": "9861400-9861423, 24 paired starts and 48 side-specific runs per arm. See validation.json.",
+    "outcome": "38/48 qualify versus 6/48 stride, 32 gains and 0 losses, 19 mirrored pairs. 36 qualifying touches followed a launched swing and 2 were passive. Plant also qualified 38, with no paired changes. First touches included 0 wrong sides, 0 heels, 2 misses, 6 off-time and 2 repeat failures. There were 66 total impacts versus 64 for plant. The support material check passed on 34/38 qualifying impact intervals and 16/38 wider windows. Exit braking fell from 209.458 to 180.825 m/s^2. All 144 repeated serialized motion and ball traces and all 144 metrics matched.",
+    "feedback": "Modest disturbances allow many contacts. The plant flag overstates common material support and occasional contacts after an initial touch need investigation. Avoid interpreting passive outcomes as delivered kicks.",
+    "decision": "Keep the frozen choice as required and open the broader group without tuning.",
+    "next": "Check the broader fresh starts then inspect repeat contacts and failed support."
+  },
+  {
+    "round": "fresh",
+    "hypothesis": "A broader joint perturbation of phase, launch, approach and ball may expose support or recovery failures outside validation.",
+    "change": "Open the broader frozen group. No tuning or variant selection.",
+    "command": "node --single-threaded research/phase1/feet/run.mjs quintic fresh --repeat",
+    "inputs": "9861800-9861847, 48 starts each with mirrored sides. See fresh.json.",
+    "outcome": "28/96 qualify versus 6/96 stride, 22 gains and 0 losses. Fourteen mirrored pairs. 26 qualifying strikes launched and 2 were passive. No changes to qualifying outcomes versus plant. There were 34 misses, 16 unsupported first hits, 22 off time, 6 wrong sides and 6 early repeats, overlapping categories. Of 28 qualifying contacts only 24 passed the same-point interval check and 12 the 58 ms check. Peak exit braking 212.422 to 200.947 m/s^2, rejoin delta 0.2639 to 0.0354 m/s. Maximum toe speed 12.296 m/s. 288/288 repeated serialized paths and 288/288 measured outputs matched.",
+    "feedback": "The frozen motion meets the narrow lab gate versus stride but does not improve contact success versus plant. Root support flags alone are insufficient. Wider trials expose many unplanned contacts and some speeds beyond the warning scale.",
+    "decision": "Retain as a lab exercise only. Preserve the full denominators, limitations and movement evidence.",
+    "next": "Summarize driven and sustained contacts, replay a hit and matched miss from the samples, and make the failed trajectories inspectable."
+  },
+  {
+    "round": "diagnosis",
+    "hypothesis": "A launch flag, a fixed support anchor and a fade ending at 0.8 s might overstate the number of driven, supported, fully recovered contacts.",
+    "change": "Read only the frozen runs. Separate launches, check the requested foot against the other boot and compare all three landmarks and the full stance leg to ordinary stride at each sample. Keep negative and zero-fraction contacts.",
+    "command": "node --single-threaded audit.mjs, then node --single-threaded diagnose.mjs, both via absolute evidence file paths from the checkout root.",
+    "inputs": "All 198 side-specific attempts from dev.json, challenge.json, validation.json and fresh.json. See audit.json, diagnostics.json and exceptions.csv.",
+    "outcome": "No changed qualifying outcomes. The paired root, gait phase and entire non-striking boot exactly match ordinary stride for all 198 runs. Of 36 validation and 26 fresh driven successes, 32 and 22 pass the same-point contact check, only 16 and 12 pass for 58.3 ms. All six fresh wrong-foot first contacts also occur on stride. Only two followed a launch and every one lacked opposite support. Fourteen of the 26 driven fresh successes have not rejoined the stride markers at 0.80 s. The worst residual is 3.34 mm for those successes. The latest exact rejoin among them is 1.15 s. All fresh driven successes exceed the prior 130 m/s^2 exit braking warning. A failed left trial on 9861834 records 17 touches and up to 77.21 mm of overlap after the first contact.",
+    "feedback": "The return cannot fix an opposite foot already on the delivery path. Small eventual velocity mismatch hides a displaced replant. First contacts were within 0.01 mm, while later overlaps expose the limits of a single sweep per step.",
+    "decision": "Keep the fixed choice and negative evidence. Do not infer a balanced kick, continuous contact solver or match improvement.",
+    "next": "Show identical runs with different balls and retain exact contact times, one-sided velocities and the original rig inputs for inspection."
+  },
+  {
+    "round": "inspection",
+    "hypothesis": "A compact offline replay should preserve fractional strikes, freely moving missed balls and support anchors when reconstructed from the archived data.",
+    "change": "Export separate ball paths over the same asserted body path, retain the original frames for the rig and test the rendered coordinates and controls without a browser.",
+    "command": "node --single-threaded research/phase1/feet/export.mjs OUT, node --single-threaded OUT/verify.mjs, then the targeted test command and python3 OUT/package.py in HANDOFF.md.",
+    "inputs": "Both anatomical sides, each with reference, wide, otherLane, inside, far and near. Recheck all saved rows on the same selected sources.",
+    "outcome": "Two export regressions were reproduced and fixed. At fractional impact the motor advances at 2.838 m/s but linear interpolation of stored speeds showed 2.803. Parsing the trace lost anchor reference identity. The corrected inspection now regenerates byte for byte from traces.json.gz. The 28 tests pass. All 594 repeated paths and 594 metric records agree, with no new qualifying gains or losses versus the saved groups. The combined patch reconstructs all 11 tested files on fa0d8af.",
+    "feedback": "Only 10 of 96 broader trials combined a qualifying launched swing, sustained sampled support, unaltered replant and recovery by the nominal endpoint. Even those exceeded the prior braking warning. This is a descriptive intersection after freeze.",
+    "decision": "Keep a local lab result. Leave the match unchanged and retain the documented failures. Browser layout and live match transfer remain untested.",
+    "next": "Test one observation-driven preparation step against a fixed launch and a no-launch control on newly reserved inputs, retaining the free ball and both boots under the same constraints."
+  }
+]

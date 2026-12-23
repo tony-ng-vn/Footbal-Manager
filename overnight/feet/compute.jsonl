@@ -1,0 +1,12 @@
+{"start_utc": "2026-12-22T05:31:38Z", "cmd": ["node", "--single-threaded", "research/phase1/feet/baseline.mjs"], "wall_s": 0.130456, "user_s": 0.13515, "sys_s": 0.016318, "exit": 0}
+{"start_utc": "2026-12-22T05:31:38Z", "cmd": ["node", "--single-threaded", "--test", "--test-concurrency=1", "research/phase1/feet/feet.test.mjs"], "wall_s": 0.204089, "user_s": 0.203789, "sys_s": 0.026761999999999998, "exit": 1}
+{"start_utc": "2026-12-22T05:31:48Z", "cmd": ["node", "--single-threaded", "$PHASE1/feet/parity.mjs"], "wall_s": 0.20859, "user_s": 0.204862, "sys_s": 0.016153, "exit": 0}
+{"start_utc": "2026-12-22T05:32:15Z", "cmd": ["node", "--single-threaded", "--test", "--test-concurrency=1", "research/phase1/feet/feet.test.mjs", "tests/body.test.ts"], "wall_s": 0.989394, "user_s": 0.9730219999999999, "sys_s": 0.06974799999999999, "exit": 0}
+{"start_utc": "2026-12-22T05:32:17Z", "cmd": ["node", "--single-threaded", "$PHASE1/feet/parity.mjs"], "wall_s": 0.19711, "user_s": 0.192999, "sys_s": 0.015677, "exit": 0}
+{"start_utc": "2026-12-22T05:34:51Z", "cmd": ["node", "--single-threaded", "research/phase1/feet/run.mjs", "whole"], "wall_s": 0.248161, "user_s": 0.250552, "sys_s": 0.019242, "exit": 0}
+{"start_utc": "2026-12-22T05:35:11Z", "cmd": ["node", "--single-threaded", "research/phase1/feet/run.mjs", "leg"], "wall_s": 0.232631, "user_s": 0.243869, "sys_s": 0.015255, "exit": 0}
+{"start_utc": "2026-12-22T05:35:28Z", "cmd": ["node", "--single-threaded", "$PHASE1/feet/inspect.mjs", "stride", "leg"], "wall_s": 0.136842, "user_s": 0.148262, "sys_s": 0.014317999999999999, "exit": 0}
+{"start_utc": "2026-12-22T05:36:44Z", "cmd": ["node", "--single-threaded", "research/phase1/feet/run.mjs", "window"], "wall_s": 0.347276, "user_s": 0.255272, "sys_s": 0.047535, "exit": 0}
+{"start_utc": "2026-12-22T05:37:18Z", "cmd": ["node", "--single-threaded", "research/phase1/feet/run.mjs", "clearance"], "wall_s": 0.323176, "user_s": 0.27941, "sys_s": 0.029633999999999997, "exit": 0}
+{"start_utc": "2026-12-22T05:38:18Z", "cmd": ["node", "--single-threaded", "research/phase1/feet/run.mjs", "plant"], "wall_s": 0.264139, "user_s": 0.255073, "sys_s": 0.023288, "exit": 0}
+{"start_utc": "2026-12-22T05:38:40Z", "cmd": ["node", "--single-threaded", "$PHASE1/feet/kinematics.mjs", "stride", "leg", "window", "clearance", "plant"], "wall_s": 0.186715, "user_s": 0.181758, "sys_s": 0.020826, "exit": 0}

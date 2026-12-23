@@ -1,0 +1,963 @@
+diff --git a/research/phase1/mesh/README.md b/research/phase1/mesh/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..6175fd363af7e86b60cf556fbe470d36262fc7b2
+--- /dev/null
++++ b/research/phase1/mesh/README.md
+@@ -0,0 +1,111 @@
++# How long are all 22 players geometrically separate?
++
++This offline observer depends on the transfer and later studies at fa0d8af.
++It leaves the match and animation code unchanged.
++The question ends at the first unexcluded player pair, or at the independent ball stop if all earlier pairs clear.
++It never awards a reception.
++
++## Reproduce a passage
++
++Use Node 24.13, the existing Three installation and Python 3.10 or later with assertions enabled.
++Run from the repository root under the applicable local CPU guard, one job at a time.
++Set TRANSFER_PACKAGE to the absolute path of the existing project's package.json if Three is shared.
++Each case requires a new output file.
++Leave MESH_RECEIPT unset to regenerate the original 2201 match or point it at the reviewed compressed receipt for the same match.
++
++```sh
++T=research/phase1/mesh
++node --single-threaded --test --test-isolation=none --test-concurrency=1 "$T/cover.test.mjs"
++python3 -B "$T/test_proof.py"
++node --single-threaded "$T/run.mjs" "$out/focus.json" focus
++python3 -B "$T/proof.py" "$out/focus.json"
++```
++
++The first argument is a new file in an existing output directory.
++The second chooses focus, negative or pressure for the three independent 2201 cuts in receipt order.
++For plans and base the observer rerecords 9894601 with exchanged or ordinary plans and takes the first open, middle or closing teammate pass in chronological order.
++These historical selections are study labels.
++The existing selector can use later events to label the case.
++The redacted branch keeps the comparison clock, actor and incident state, discards the struck continuation and checks private observations and requests against history.
++No label, future action, predicted touch or ball coordinate goes into player skinning.
++
++Optional third and fourth arguments give the number of interpolated poses per clipped physics interval, from 1 to 16, and extra uncertainty per body in millimetres, default 0.
++A value of 1 uses the two endpoint poses.
++The arguments that follow can include native to evaluate each vertex through Three, verify to compare the batched implementation with Three vertex by vertex, and fine-ball to repeat the existing ball scan with all actors, four subdivisions, doubled margin and depth 23.
++For example, use the following to challenge interpolation and ball culling together.
++
++```sh
++node --single-threaded "$T/run.mjs" "$out/refined.json" focus 4 0 fine-ball
++python3 -B "$T/proof.py" "$out/refined.json"
++```
++
++To challenge a saved candidate pair on an actual pose, supply the same case, the saved audit and a fraction of the original 120 Hz step containing the risk.
++This independent reader stops at that step and uses the native Three vertex API.
++The example fraction is the upper witness from a separate 32-piece refinement of the focal step.
++A negative result for two particular faces at an instant cannot certify any interval.
++
++```sh
++node --single-threaded "$T/run.mjs" "$out/direct.json" focus pose "$out/focus.json" 0.5206289291381836
++python3 -B "$T/proof.py" "$out/direct.json"
++```
++
++## What a clearance means
++
++Use all indexed triangles of the close-detail Sweep rig, including both boots, clothing, head and hands.
++At each sampling time, build the usual pose from the two achieved motor states.
++Between these poses, vertices move on straight paths and faces retain their vertex indices.
++A clipped endpoint gets its own pose.
++Both poses at a command boundary are tested, with an additional zero-duration linear bridge to cover any jump.
++Keep the match root disk check on the same clock.
++For each interval enumerate every unordered pair once, including off-ball players.
++The independent conditional branch still enumerates every box and root after the first strict stop.
++Its later box overlaps have no strict interpretation.
++
++1. The six endpoint vertices of a triangle span a convex hull containing its entire linear sweep.
++   Test whole-body boxes, then horizontal bands and transverse cells.
++   Include all six extrema in every band or cell the triangle might visit, even if every vertex lies outside that band.
++2. If a point belongs to both bounded solids, a ray through it must meet a far surface of the first body at or beyond a near surface of the second.
++   This applies to enclosed regions whose boundary is in the indexed surface, including one body inside another.
++   Surface contact alone has the same necessary condition.
++   A strict depth ordering on every common ray excludes all such points.
++3. When a cell fails, test the remaining candidate triangle pairs on one common depth axis.
++   Require strict separation of all six endpoints on both sides by a direction with nonnegative depth coefficient.
++   Different face pairs may use different directions.
++   On a shared ray the transverse terms cancel, so every accepted direction excludes the reversed order.
++   A transverse direction with zero depth coefficient can exclude the ray entirely.
++4. If neither axis succeeds, bisect the same affine path in time, left half first.
++   Keep the first uncovered interval at depth 15 or the work limit.
++   Inconclusive bounds, touching projections and failed positive witnesses cannot certify a gap.
++
++Grid spacing is 2^-22 m.
++Coordinates must be finite with magnitude below 128 m.
++A nearest-grid endpoint is within half a grid unit on each axis.
++Dyadic subdivision through depth 15 is exact on those rounded integers.
++The plane check can round once more, so every exclusion includes one full grid unit per coordinate per body, plus the requested uncertainty rounded up.
++The candidate directions can be approximate.
++Only support comparisons using integer normals with components at most 2^20 decide plane separation.
++Their differences fit below 6 * 2^29 * 2^20, within the exact integer range of binary64.
++A failed exclusion alone gives no penetration depth.
++The [Tight Inclusion study](https://continuous-collision-detection.github.io/tight_inclusion/) motivated preserving unresolved cases and testing interior events that endpoint sampling can miss.
++This observer uses its own sufficient separation tests.
++
++## Read the result
++
++The raw strict result ends at the first failed proof, even if the separate positive check succeeds.
++The latter reuses the exported exact endpoint coordinates of the candidate faces and performs rational interpolation and orientation tests on their binary64 values.
++A proper crossing needs opposite signs at the segment ends and strictly positive triangle weights at their intersection.
++A crossing brackets a time by which overlap is certain on that chord.
++The upper witness may lie later than the failed leaf.
++No exact first-contact instant, first face within a pair, or post-contact response follows.
++The order remains uncertain for competing pair candidates in the same segment or a ball stop within two microseconds of the witness.
++A pair-clear result is limited to the recorded passage and the inherited ball result.
++It cannot resolve an uncertain ball stop.
++
++Coverage rows give the 120 Hz step, start fraction, end fraction, boundary flag, pair count, overlapping box count and unresolved mesh count.
++World coordinates use pitch x, pitch y and height in metres.
++Indices, faces, edges and segments start at zero.
++The risk support entries use left and right feet and the two original motor endpoints.
++A held anchor requires the same plant object at both ends.
++A material event can include a separate nearest-landmark support observation.
++No support forces, contact impulses, friction, continuous rig curvature or physical compliance are inferred.
++Full clearance on one piecewise linear path gives no guarantee for arbitrary nonlinear animation between its knots.
+diff --git a/research/phase1/mesh/audit.mjs b/research/phase1/mesh/audit.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..fb02e8dc4356f7eb5a28b336ae2b2769975108cf
+--- /dev/null
++++ b/research/phase1/mesh/audit.mjs
+@@ -0,0 +1,137 @@
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { bodyRadius } from '../../../src/small-match/model.ts'
++import { chord } from '../later/limits.mjs'
++import { tie, support } from '../later/markers.mjs'
++import { bodies } from '../later/bodies.mjs'
++import { reactive } from '../later/branch.mjs'
++import { hash } from '../transfer/observe.mjs'
++import { travel } from '../transfer/sweep.mjs'
++import { sampler } from './skin.mjs'
++import { scale, pairBox, gap, firstRisk } from './cover.mjs'
++
++// This observer consumes only the two achieved endpoints and the portion
++// of the interval ending at or before the first ball-material obstruction.
++export async function inspect(x,{parts=1,pad=0,native=false,verify=false,refineBall=false}={}) {
++  assert(Number.isInteger(parts) && parts>=1 && parts<=16 && pad>=0 && pad<1)
++  const ids=x.ids
++  assert(ids.length===22 && new Set(ids).size===22)
++  const skin=sampler({native,verify})
++  const timeline=[],pairs=[],exceptions=[]
++  const digest=createHash('sha256')
++  let k0=x.launchK+x.launchF,previous,risk,leastRoot,firstBand,bridges=0,strictRoot
++  const counts={box:0,separated:0,unresolved:0,conditionalBoxOverlap:0}
++  const narrow={}
++  for(let i=0;i<ids.length;i++) for(let j=0;j<i;j++)
++    pairs.push({i,j,ids:[ids[i],ids[j]],segments:0,boxes:0})
++  assert.equal(pairs.length,231)
++  function sweep(l,r,k,lo,hi,join=false) {
++    const boxes=l.map((a,i)=>pairBox(a,r[i]))
++    const risks=[]
++    const row={k,lo,hi,join,pairs:0,wide:0,uncertain:0}
++    for(const pair of pairs) {
++      const {i,j,ids}=pair
++      row.pairs++
++      pair.segments++
++      const a=l[i],b=r[i],c=l[j],d=r[j]
++      const root=chord(a,b,c,d,2*bodyRadius-1e-7)
++      if(!leastRoot || root.min<leastRoot.excess)
++        leastRoot={k,lo,hi,ids,join,at:lo+root.at*(hi-lo),excess:root.min}
++      if(!risk) strictRoot=leastRoot
++      const save=(u,v,why,detail)=>risks.push({ids,k,lo,hi,join,why,
++        lower:lo+u*(hi-lo),upper:lo+v*(hi-lo),from:(k+lo+u*(hi-lo))/120,
++        to:(k+lo+v*(hi-lo))/120,detail,local:[u,v]})
++      if(root.min<0) {
++        const f=root.start<=0?0:root.enter
++        save(f??0,f??1,'root',root)
++      }
++      const g=gap(boxes[i],boxes[j])
++      if(g>2*(1+Math.ceil(pad*scale))) {
++        pair.boxes++
++        counts.box++
++        continue
++      }
++      row.wide++
++      // The conditional track still counts all 231 broad tests on every
++      // remaining segment. No further strict decision or pose fix is made.
++      if(risk) {
++        counts.conditionalBoxOverlap++
++        continue
++      }
++      const stats={}
++      const unresolved=firstRisk(skin.index,a,b,c,d,pad,stats)
++      for(const [name,n] of Object.entries(stats)) narrow[name]=(narrow[name]??0)+n
++      if(unresolved) {
++        row.uncertain++
++        counts.unresolved++
++        save(unresolved.lo,unresolved.hi,unresolved.reason,unresolved.witness)
++      } else counts.separated++
++      firstBand??={k,lo,hi,ids,g,stats,unresolved}
++    }
++    assert.equal(row.pairs,231)
++    if(!risk && risks.length) {
++      risks.sort((p,q)=>p.from-q.from)
++      risk=risks[0]
++      risk.segment=timeline.length
++      exceptions.push(...risks.slice(1))
++      if(risk.detail?.faces) {
++        const indices=risk.ids.map(id=>ids.indexOf(id))
++        const read=row=>indices.map((i,j)=>skin.triangle(row[i],risk.detail.faces[j]))
++        const left=read(l),right=read(r)
++        risk.witness={left,right}
++      }
++    }
++    timeline.push([k,lo,hi,Number(join),row.pairs,row.wide,row.uncertain])
++  }
++  function watch(s,a,b,after,f) {
++    assert(s.k+s.lo===k0 && f>=s.lo && f<=s.hi && a.length===22 && b.length===22)
++    k0=s.k+f
++    // Later observations can change gaze at a decision boundary.
++    // Test both one-sided poses and an extra zero-clock linear bridge.
++    function sample(t) {
++      const state=a.map((p,i)=>skin.pose(p,b[i],t))
++      for(const {v} of state) digest.update(v)
++      return state
++    }
++    let lo=s.lo,l=sample(lo)
++    if(previous) {
++      sweep(previous,l,s.k,lo,lo,true)
++      bridges++
++    }
++    for(let j=1;j<=parts;j++) {
++      const hi=j===parts?f:s.lo+(f-s.lo)*j/parts
++      const r=sample(hi)
++      sweep(l,r,s.k,lo,hi)
++      if(risk && !risk.support) {
++        risk.ballAtLower=risk.lower===s.lo?s.start:travel(s.start,(risk.lower-s.lo)/120)
++        risk.support=risk.ids.map(id=>{
++          const i=ids.indexOf(id)
++          const {striking:left,other:right}=support(a[i],b[i],0)
++          const root=['x','y'].map(key=>a[i][key]+risk.lower*(b[i][key]-a[i][key]))
++          return {id,left,right,root}
++        })
++      }
++      l=r;lo=hi
++    }
++    previous=l
++  }
++  const options=refineBall?{pad:2,depth:23,divisions:4,radius:Infinity}:{}
++  const {measurement:r,audit}=await reactive(x,bodies(x,{...options,fixedActors:true},watch))
++  assert.equal(k0/120,r.end.at)
++  assert.equal(bridges,r.intervals-1)
++  assert.equal(timeline.length,parts*r.intervals+bridges)
++  assert(pairs.every(v=>v.segments===timeline.length))
++  const total=timeline.length*231
++  assert.equal(Object.values(counts).reduce((a,b)=>a+b,0),total)
++  const h=r.first
++  if(risk) risk.nearBallStop=r.end.at-risk.to<=tie
++  return {seed:x.seed,variant:x.variant,passer:x.passer,named:x.named,stock:x.actor,
++    release:x.release,old:x.old,hash:hash(x),input:{parts,pad,native,verify,refineBall},
++    broad:r.pair??null,conditional:{outcome:r.outcome,deltaMs:r.deltaMs,end:r.end,first:h,
++      support:h?.at?.first?.support,intervals:r.intervals,work:r.work},audit,
++    strict:risk?{outcome:'unresolved',time:risk.from,risk,otherRisksInSegment:exceptions}:
++      {outcome:r.outcome,time:r.end.at,first:h?.player,side:h?.side,swatches:h?.swatches},
++    coverage:{ids,vertices:skin.count,faces:skin.index.length/3,scale,segments:timeline.length,
++      bridges,total,counts,narrow,leastRoot,strictRoot,firstBand,poses:skin.stats,vertexHash:digest.digest('hex'),
++      coverageHash:hash(pairs),near:pairs.filter(p=>p.boxes<p.segments),timeline}}
++}
+diff --git a/research/phase1/mesh/columns.mjs b/research/phase1/mesh/columns.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0ae332d88ad890e0012a21c8454f614e5b0ee704
+--- /dev/null
++++ b/research/phase1/mesh/columns.mjs
+@@ -0,0 +1,58 @@
++// A transverse cell stores the furthest possible depth of A, including
++// the endpoints of every triangle whose swept projection meets the cell.
++// It must be strictly below every possible near depth of B in that cell.
++// This also excludes an occupied start, even for nested closed components.
++export function columns(index,a,b,c,d,left,right,pad,step) {
++  // Try the horizontal axis with the least global overlap first.
++  const order=[0,1].sort((i,j)=>Math.max(left[j]-right[j+3],right[j]-left[j+3])-
++    Math.max(left[i]-right[i+3],right[i]-left[i+3]))
++  let failed
++  for(const axis of order) {
++    const other=1-axis
++    const flip=left[axis]+left[axis+3]>right[axis]+right[axis+3]
++    const [p,q,x,y,l,r]=flip?[c,d,a,b,right,left]:[a,b,c,d,left,right]
++    const low=j=>Math.floor((Math.max(l[j],r[j])-pad)/step)
++    const high=j=>Math.floor((Math.min(l[j+3],r[j+3])+pad)/step)
++    const u=low(other),h=low(2),end=high(other),top=high(2)
++    const width=end-u+1,size=width*(top-h+1)
++    if(size<=0 || size>200000) return {clear:false,by:'cell-budget'}
++    const depths=new Float64Array(size).fill(-Infinity)
++    const faces=new Int32Array(size)
++    let slack=Infinity,cell
++    function project(start,finish,far) {
++      const s=start.v,t=finish.v
++      for(let n=0;n<index.length;n+=3) {
++        const i=index[n]*3,j=index[n+1]*3,k=index[n+2]*3
++        const value=far?
++          Math.max(s[i+axis],s[j+axis],s[k+axis],t[i+axis],t[j+axis],t[k+axis])+pad:
++          Math.min(s[i+axis],s[j+axis],s[k+axis],t[i+axis],t[j+axis],t[k+axis])-pad
++        // No boundary extremum on this side can reach the other body.
++        if(far?value<r[axis]-pad:value>l[axis+3]+pad) continue
++        const first=Math.max(u,Math.floor((Math.min(s[i+other],s[j+other],s[k+other],
++          t[i+other],t[j+other],t[k+other])-pad)/step))
++        const last=Math.min(end,Math.floor((Math.max(s[i+other],s[j+other],s[k+other],
++          t[i+other],t[j+other],t[k+other])+pad)/step))
++        if(first>last) continue
++        const bottom=Math.max(h,Math.floor((Math.min(s[i+2],s[j+2],s[k+2],t[i+2],t[j+2],t[k+2])-pad)/step))
++        const highZ=Math.min(top,Math.floor((Math.max(s[i+2],s[j+2],s[k+2],t[i+2],t[j+2],t[k+2])+pad)/step))
++        for(let iz=bottom;iz<=highZ;iz++) for(let ix=first;ix<=last;ix++) {
++          const pos=(iz-h)*width+ix-u
++          if(far) {
++            if(value>depths[pos]) {
++              depths[pos]=value
++              faces[pos]=n/3
++            }
++          } else if(value-depths[pos]<slack) {
++            slack=value-depths[pos]
++            cell={ix,iz,axis,flip,step,units:slack,faces:flip?[n/3,faces[pos]]:[faces[pos],n/3]}
++          }
++        }
++      }
++    }
++    project(p,q,true)
++    project(x,y,false)
++    if(slack>0) return {clear:true,by:'columns',witness:cell}
++    failed??=cell
++  }
++  return {clear:false,by:'columns',witness:failed}
++}
+diff --git a/research/phase1/mesh/cover.mjs b/research/phase1/mesh/cover.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2daeab5f993af740171747523f46e8272501f2f6
+--- /dev/null
++++ b/research/phase1/mesh/cover.mjs
+@@ -0,0 +1,132 @@
++// All lengths are in metres. These certificates are for straight paths of
++// the posed vertices, with the same indexed triangles at both instants.
++import assert from 'node:assert/strict'
++import { columns } from './columns.mjs'
++import { planes } from './planes.mjs'
++
++export const scale=2**22
++const band=scale/32
++const depth=15
++
++// Round to a power-of-two grid. Expand each coordinate by a full unit
++// before exclusion. At depth 15 the midpoints still fit exactly in doubles.
++export function quantize(points) {
++  const v=new Int32Array(3*points.length)
++  for(let i=0;i<points.length;i++) for(let j=0;j<3;j++) {
++    const x=points[i][j]*scale
++    assert(Math.abs(x)<2**29,'Invalid or out-of-domain mesh')
++    v[3*i+j]=Math.round(x)
++  }
++  return bounds(v)
++}
++
++export function bounds(v) {
++  assert(v.length && v.length%3===0)
++  let xl=Infinity,xh=-Infinity,yl=Infinity,yh=-Infinity,zl=Infinity,zh=-Infinity
++  for(let i=0;i<v.length;i+=3) {
++    xl=Math.min(xl,v[i]); xh=Math.max(xh,v[i])
++    yl=Math.min(yl,v[i+1]); yh=Math.max(yh,v[i+1])
++    zl=Math.min(zl,v[i+2]); zh=Math.max(zh,v[i+2])
++  }
++  const box=[xl,yl,zl,xh,yh,zh]
++  assert(box.every(x=>Math.abs(x)<=2**29))
++  return {v,box}
++}
++
++export function pairBox(a,b) {
++  const p=a.box,q=b.box
++  return [Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.min(p[2],q[2]),
++    Math.max(p[3],q[3]),Math.max(p[4],q[4]),Math.max(p[5],q[5])]
++}
++
++export function gap(x,y) {
++  return Math.max(x[0]-y[3],y[0]-x[3],x[1]-y[4],y[1]-x[4],x[2]-y[5],y[2]-x[5])
++}
++
++// A swept triangle is inside the convex hull of its six endpoints.
++// Admit all six to every height band it might visit, even if no vertex
++// actually falls in that band. Taking extremes across *all* triangles
++// bounds the horizontal section of any volume they enclose as well.
++function strips(index,a,b,extra) {
++  const start=Math.floor((Math.min(a.box[2],b.box[2])-extra)/band)
++  const end=Math.floor((Math.max(a.box[5],b.box[5])+extra)/band)
++  const rows=Array.from({length:end-start+1},()=>[Infinity,Infinity,-Infinity,-Infinity])
++  const u=a.v,v=b.v
++  for(let n=0;n<index.length;n+=3) {
++    const i=index[n]*3,j=index[n+1]*3,k=index[n+2]*3
++    const zl=Math.min(u[i+2],u[j+2],u[k+2],v[i+2],v[j+2],v[k+2])
++    const zh=Math.max(u[i+2],u[j+2],u[k+2],v[i+2],v[j+2],v[k+2])
++    const xl=Math.min(u[i],u[j],u[k],v[i],v[j],v[k])
++    const xh=Math.max(u[i],u[j],u[k],v[i],v[j],v[k])
++    const yl=Math.min(u[i+1],u[j+1],u[k+1],v[i+1],v[j+1],v[k+1])
++    const yh=Math.max(u[i+1],u[j+1],u[k+1],v[i+1],v[j+1],v[k+1])
++    const last=Math.floor((zh+extra)/band)
++    for(let h=Math.floor((zl-extra)/band);h<=last;h++) {
++      const r=rows[h-start]
++      r[0]=Math.min(r[0],xl); r[1]=Math.min(r[1],yl)
++      r[2]=Math.max(r[2],xh); r[3]=Math.max(r[3],yh)
++    }
++  }
++  return {start,end,rows}
++}
++
++function check(index,a,b,c,d) {
++  const n=a.v.length
++  assert(n===b.v.length && n===c.v.length && n===d.v.length)
++  assert(index.length>0 && index.length%3===0)
++  for(let i=0;i<index.length;i++)
++    assert(Number.isInteger(index[i]) && index[i]>=0 && 3*index[i]<n)
++}
++
++export function cover(index,a,b,c,d,pad=0) {
++  check(index,a,b,c,d)
++  return exclude(index,a,b,c,d,pad)
++}
++
++// pad is an additional per-body uncertainty in each world coordinate.
++// The narrowest horizontal gap inside a slab is *not* a 3D distance.
++// A positive test with pad certifies a distance larger than 2*pad.
++function exclude(index,a,b,c,d,pad) {
++  assert(pad>=0 && pad<1)
++  const extra=1+Math.ceil(pad*scale)
++  const left=pairBox(a,b),right=pairBox(c,d),g=gap(left,right)
++  if(g>2*extra) return {clear:true,by:'box',gapUnits:g-2}
++  const p=strips(index,a,b,extra),q=strips(index,c,d,extra)
++  let least=Infinity,witness
++  for(let h=Math.max(p.start,q.start);h<=Math.min(p.end,q.end);h++) {
++    const x=p.rows[h-p.start],y=q.rows[h-q.start]
++    const value=Math.max(x[0]-y[2],y[0]-x[2],x[1]-y[3],y[1]-x[3])-2*extra
++    if(value<least) {
++      least=value
++      witness={band:h,units:value,left:x,right:y}
++    }
++  }
++  if(least>0) return {clear:true,by:'bands',witness}
++  const cells=columns(index,a,b,c,d,left,right,extra,scale/64)
++  return cells.clear?cells:planes(index,a,b,c,d,left,right,extra,cells.witness?.axis)
++}
++
++function middle(a,b) {
++  const v=new Float64Array(a.v.length)
++  for(let i=0;i<v.length;i++) v[i]=(a.v[i]+b.v[i])*.5
++  return bounds(v)
++}
++
++// Split the same affine path. No rig resampling or future controller input.
++// A failure to separate is never reported as penetration.
++export function firstRisk(index,a,b,c,d,pad=0,stats={}) {
++  check(index,a,b,c,d)
++  let visits=0
++  function visit(a,b,c,d,lo,hi,level) {
++    if(++visits>512) return {lo,hi,reason:'budget'}
++    const proof=exclude(index,a,b,c,d,pad)
++    if(proof.clear) {
++      stats[proof.by]=(stats[proof.by]??0)+1
++      return null
++    }
++    if(level===depth) return {lo,hi,reason:'unresolved',witness:proof.witness}
++    const p=middle(a,b),q=middle(c,d),m=(lo+hi)*.5
++    return visit(a,p,c,q,lo,m,level+1) ?? visit(p,b,q,d,m,hi,level+1)
++  }
++  return visit(a,b,c,d,0,1,0)
++}
+diff --git a/research/phase1/mesh/cover.test.mjs b/research/phase1/mesh/cover.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4baef1935e1f986c384fe6e8c73dee642caf38cc
+--- /dev/null
++++ b/research/phase1/mesh/cover.test.mjs
+@@ -0,0 +1,76 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { quantize, cover, firstRisk, scale } from './cover.mjs'
++
++// A closed box, including faces joining different heights. The two bodies
++// are free to have different centres, sizes and direction of travel.
++function box(x,y,z,r=.25) {
++  const points=[]
++  for(const c of [-r,r]) for(const b of [-r,r]) for(const a of [-r,r])
++    points.push([x+a,y+b,z+c])
++  return quantize(points)
++}
++const index=[0,1,2,1,3,2,4,6,5,5,6,7,0,4,1,1,4,5,2,3,6,3,7,6,0,2,4,2,6,4,1,5,3,3,5,7]
++const fixed=box(0,0,0)
++const run=(a,b,c=fixed,d=fixed)=>firstRisk(index,a,b,c,d)
++
++test('a closed box inside another box cannot receive a separation certificate',()=>{
++  const inside=box(0,0,0,.01)
++  assert.equal(run(inside,inside).lo,0)
++})
++test('two clear keys hide a genuine through crossing',()=>{
++  const a=box(-1,0,0), b=box(1,0,0)
++  assert(cover(index,a,a,fixed,fixed).clear)
++  assert(cover(index,b,b,fixed,fixed).clear)
++  const r=run(a,b)
++  assert(r.lo<=.25 && r.hi>=.25 && r.hi-r.lo<=2**-15)
++})
++test('tangency blocks, a 10 micrometre miss clears, and an uncertainty allowance can censor it',()=>{
++  const a=box(-1,.5,0),b=box(1,.5,0)
++  assert(run(a,b))
++  const p=box(-1,.50001,0),q=box(1,.50001,0)
++  assert.equal(run(p,q),null)
++  assert(!cover(index,p,q,fixed,fixed,.000006).clear)
++})
++test('changing the origin, swapping the pair and halving a path preserve the first risk',()=>{
++  const a=box(31,-13,7),b=box(33,-13,7),c=box(32,-13,7)
++  const r=run(a,b,c,c)
++  assert.deepEqual([r.lo,r.hi],[run(c,c,a,b).lo,run(c,c,a,b).hi])
++  const half=run(a,c,c,c)
++  assert(Math.abs(r.lo-half.lo/2)<=2**-15)
++  assert(Math.abs(r.lo-.25)<=2**-15)
++})
++test('equal fast translation can need time subdivision with neither body touching',()=>{
++  const a=box(-1,0,0),b=box(1,0,0), c=box(-.49,0,0),d=box(1.51,0,0)
++  assert(!cover(index,a,b,c,d).clear)
++  assert.equal(run(a,b,c,d),null)
++})
++test('out of domain or incomplete data cannot become a clearance',()=>{
++  assert.throws(()=>quantize([[NaN,1,1]]))
++  assert.throws(()=>quantize([[2**32/scale,1,1]]))
++  assert.throws(()=>cover(index,fixed,fixed,fixed,quantize([[0,1,0]])))
++})
++
++test('a slanted projection can separate triangles with overlapping coordinate ranges',()=>{
++  const front=quantize([[0,0,0],[.4,.4,0],[.2,.2,.4]])
++  const back=quantize([[0,.002,0],[.4,.402,0],[.2,.202,.4]])
++  const face=[0,1,2],r=cover(face,front,front,back,back)
++  assert.equal(r.by,'planes')
++  assert(r.clear)
++  assert(!cover(face,front,front,back,back,.001).clear)
++  assert(run(fixed,fixed))
++  const fold=quantize([[0,.002,0],[.4,.398,0],[.2,.202,.4]])
++  assert(!cover(face,front,front,fold,fold).clear)
++})
++
++test('instantaneous coplanar overlap between keys survives rounding and axis changes',()=>{
++  const face=[0,1,2]
++  for(const offset of [0,1/(2*scale),-1/(3*scale)]) for(const axis of [0,1,2]) {
++    const shape=z=>quantize([[0,0,z],[.25,0,z],[0,.125,z]].map(p=>
++      [63,-31,2].map((x,i)=>x+offset+p[(i+axis)%3])))
++    const a=shape(-.25),b=shape(.5),c=shape(0)
++    assert(cover(face,a,a,c,c).clear && cover(face,b,b,c,c).clear)
++    const r=firstRisk(face,a,b,c,c)
++    assert(r && r.lo<=1/3 && 1/3-r.lo<2**-15)
++  }
++})
+diff --git a/research/phase1/mesh/instant.mjs b/research/phase1/mesh/instant.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..8435aff38539909224526652ace5d5f9760896db
+--- /dev/null
++++ b/research/phase1/mesh/instant.mjs
+@@ -0,0 +1,37 @@
++// Challenge a saved face pair at one instant on the actual evaluated rig.
++// Neither the saved result nor its clock goes into a player's controller.
++import assert from 'node:assert/strict'
++import { hash } from '../transfer/observe.mjs'
++import { travel } from '../transfer/sweep.mjs'
++import { reactive } from '../later/branch.mjs'
++import { sampler } from './skin.mjs'
++
++export async function instant(x,prior,fraction) {
++  assert.equal(prior.hash,hash(x))
++  const risk=prior.strict.risk
++  assert(risk?.witness && !risk.join)
++  const {ids,k,detail:{faces}}=risk
++  const time=(k+fraction)/120
++  assert(time>=x.release && time<=prior.conditional.end.at)
++  const native=sampler({native:true})
++  let direct
++  const {audit}=await reactive(x,{
++    read(s,a,b) {
++      if(s.k<k || (s.k===k && s.hi<=risk.lo)) return false
++      assert.equal(s.k,k)
++      assert(s.lo<=risk.lo && risk.hi<=s.hi && s.lo<=fraction && fraction<=s.hi)
++      const pair=ids.map((id,j)=>{
++        const i=x.ids.indexOf(id)
++        const face=native.triangle(native.pose(a[i],b[i],fraction),faces[j])
++        assert.deepEqual(face.indices,risk.witness.left[j].indices)
++        return face
++      })
++      const ball=fraction===s.lo?s.start:fraction===s.hi?s.end:travel(s.start,(fraction-s.lo)/120)
++      direct={k,fraction,time,ids,faces,pair,ball}
++      return true
++    },
++    result() {},
++  })
++  assert(direct && audit.lastStep===k)
++  return {hash:prior.hash,direct,audit}
++}
+diff --git a/research/phase1/mesh/planes.mjs b/research/phase1/mesh/planes.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8ca8b55d3034cd135898d316330da3175d97bab
+--- /dev/null
++++ b/research/phase1/mesh/planes.mjs
+@@ -0,0 +1,91 @@
++// A projection must order every possible boundary extremum along a ray.
++// If the bodies share a point, a far surface of A and a near surface of B
++// on that ray have the opposite order, even for initial containment.
++// Failing to find a plane is inconclusive, including for degenerate faces.
++const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
++const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
++const project=(n,x)=>n[0]*x[0]+n[1]*x[1]+n[2]*x[2]
++
++function candidates(index,a,b,other,axis,far,pad) {
++  const result=[],u=a.v,v=b.v,side=1-axis
++  for(let n=0;n<index.length;n+=3) {
++    const i=3*index[n],j=3*index[n+1],k=3*index[n+2]
++    const lo=d=>Math.min(u[i+d],u[j+d],u[k+d],v[i+d],v[j+d],v[k+d])-pad
++    const hi=d=>Math.max(u[i+d],u[j+d],u[k+d],v[i+d],v[j+d],v[k+d])+pad
++    const limit=far?hi(axis):lo(axis)
++    if(far?limit<other[axis]-pad:limit>other[axis+3]+pad) continue
++    const l=lo(side),h=hi(side),bottom=lo(2),top=hi(2)
++    if(l>other[side+3]+pad || h<other[side]-pad || bottom>other[5]+pad || top<other[2]-pad) continue
++    result.push({face:n/3,i,j,k,l,h,bottom,top,limit})
++  }
++  return result
++}
++
++function prepare(face,a,b) {
++  if(face.points) return
++  const at=(p,i)=>[Math.round(p.v[i]),Math.round(p.v[i+1]),Math.round(p.v[i+2])]
++  const indices=[face.i,face.j,face.k]
++  const l=indices.map(i=>at(a,i)),r=indices.map(i=>at(b,i))
++  face.points=[...l,...r]
++  const mid=l.map((p,i)=>p.map((v,j)=>v+r[i][j]))
++  face.edges=mid.map((p,i)=>sub(mid[(i+1)%3],p))
++  face.normal=cross(face.edges[0],face.edges[1])
++}
++
++// Midpoint geometry merely proposes directions. The decision uses *only*
++// integer support of the six outward-padded endpoints on each side.
++// Rounding an interpolated grid endpoint costs another half cell, hence
++// a total of one cell including the initial half-cell rounding error.
++// 6 * 2^29 * 2^20 is below 2^53, as are the padded comparisons.
++function separated(a,b,axis,pad) {
++  function test(v) {
++    const size=Math.max(Math.abs(v[0]),Math.abs(v[1]),Math.abs(v[2]))
++    if(!size) return false
++    const n=v.map(x=>Math.round(x/size*2**20))
++    if(n[axis]<0) for(let j=0;j<3;j++) n[j]=-n[j]
++    const threshold=2*pad*(Math.abs(n[0])+Math.abs(n[1])+Math.abs(n[2]))
++    let al=Infinity,ah=-Infinity,bl=Infinity,bh=-Infinity
++    for(const x of a.points) {
++      const z=project(n,x)
++      al=Math.min(al,z); ah=Math.max(ah,z)
++    }
++    for(const x of b.points) {
++      const z=project(n,x)
++      bl=Math.min(bl,z); bh=Math.max(bh,z)
++    }
++    return bl-ah>threshold || (n[axis]===0 && al-bh>threshold)
++  }
++  if(test(a.normal)||test(b.normal)) return true
++  const depth=axis?[0,1,0]:[1,0,0]
++  for(const e of a.edges) if(test(cross(e,depth))) return true
++  for(const e of b.edges) if(test(cross(e,depth))) return true
++  for(const e of a.edges) for(const f of b.edges) if(test(cross(e,f))) return true
++  return false
++}
++
++export function planes(index,a,b,c,d,left,right,pad,preferred=0) {
++  let witness
++  for(const axis of [preferred,1-preferred]) {
++    const flip=left[axis]+left[axis+3]>right[axis]+right[axis+3]
++    const [p,q,x,y,l,r]=flip?[c,d,a,b,right,left]:[a,b,c,d,left,right]
++    const far=candidates(index,p,q,r,axis,true,pad)
++    const near=candidates(index,x,y,l,axis,false,pad)
++    if(far.length*near.length>1500000) {
++      witness??={axis,reason:'pair budget'}
++      continue
++    }
++    let blocked=false
++    outer: for(const f of far) for(const g of near) {
++      if(f.limit<g.limit || f.l>g.h || g.l>f.h || f.top<g.bottom || g.top<f.bottom) continue
++      prepare(f,p,q)
++      prepare(g,x,y)
++      if(!separated(f,g,axis,pad)) {
++        witness??={axis,flip,faces:flip?[g.face,f.face]:[f.face,g.face]}
++        blocked=true
++        break outer
++      }
++    }
++    if(!blocked) return {clear:true,by:'planes',axis,flip}
++  }
++  return {clear:false,by:'planes',witness}
++}
+diff --git a/research/phase1/mesh/proof.py b/research/phase1/mesh/proof.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..3228f7dc57ca8151d0a9834678e98817706a7327
+--- /dev/null
++++ b/research/phase1/mesh/proof.py
+@@ -0,0 +1,98 @@
++"""An optional, exact positive witness. A missed edge cannot certify a gap."""
++import json
++import sys
++from fractions import Fraction as F
++from pathlib import Path
++
++
++def sub(a, b):
++    return tuple(u - v for u, v in zip(a, b, strict=True))
++
++
++def dot(a, b):
++    return sum(u * v for u, v in zip(a, b, strict=True))
++
++
++def cross(a, b):
++    return tuple(a[i-2] * b[i-1] - a[i-1] * b[i-2] for i in range(3))
++
++
++def interpolate(a, b, t):
++    return tuple(F(u) + t * (F(v) - F(u)) for u, v in zip(a, b, strict=True))
++
++
++def intersection(witness, t):
++    # Decimal input is first read as the original IEEE double. From here
++    # on, all interpolation and predicates are exact rationals.
++    pair = []
++    for start, end in zip(witness['left'], witness['right'], strict=True):
++        assert start['face'] == end['face'] and start['indices'] == end['indices']
++        pair.append([interpolate(p, q, t) for p, q in zip(start['points'], end['points'], strict=True)])
++    for i in range(2):
++        a, b, c = pair[1-i]
++        normal = cross(sub(b, a), sub(c, a))
++        for j in range(3):
++            p, q = pair[i][j], pair[i][(j+1) % 3]
++            first, last = (dot(normal, sub(v, a)) for v in (p, q))
++            if first * last >= 0:
++                continue
++            fraction = first / (first - last)
++            point = interpolate(p, q, fraction)
++            area = dot(normal, normal)
++            bary = [dot(normal, cross(sub(u, point), sub(v, point))) / area
++                    for u, v in ((b, c), (c, a), (a, b))]
++            if min(bary) <= 0:
++                continue
++            assert sum(bary) == 1 and 0 < fraction < 1
++            assert all(sum(bary[m] * pair[1-i][m][k] for m in range(3)) == point[k] for k in range(3))
++            return dict(edgeSide=i, edge=j, fraction=float(fraction), bary=list(map(float, bary)),
++                        orientedVolumes=[float(first), float(last)], point=list(map(float, point)))
++    return None
++
++
++def classify(run):
++    if 'direct' in run:
++        d = run['direct']
++        assert [v['face'] for v in d['pair']] == d['faces']
++        hit = intersection(dict(left=d['pair'], right=d['pair']), F(0))
++        return dict(result='posed crossing' if hit else 'no positive witness', step=d['k'],
++                    fraction=d['fraction'], time=d['time'], ids=d['ids'], faces=d['faces'], witness=hit)
++    # The JS result supplies a conservative prefix. A failed subdivision
++    # supplies no upper bound on collision time. Seek an actual intersection
++    # on that same unmodified affine chord, stopping at the first witness.
++    strict = run['strict']
++    risk = strict.get('risk')
++    if not risk:
++        return dict(result='pair-clear', stop=strict['time'], ballResult=strict['outcome'])
++    blocked = dict(result='unresolved', firstLeaf=[risk['from'], risk['to']], ids=risk['ids'])
++    if risk['join'] or 'witness' not in risk or risk['why'] != 'unresolved':
++        return blocked
++    start, end = F(risk['lo']), F(risk['hi'])
++    left, right = map(F, risk['local'])
++    lower = (F(risk['k']) + start + left * (end - start)) / 120
++    for extra in [0] + [2**i for i in range(11)]:
++        t = right + extra * (right - left)
++        if t > 1:
++            break
++        hit = intersection(risk['witness'], t)
++        if hit is None:
++            continue
++        upper = (F(risk['k']) + start + t * (end - start)) / 120
++        ids = risk['ids']
++        other = [v['ids'] for v in strict['otherRisksInSegment'] if v['from'] <= float(upper)+2e-6]
++        result = dict(result='crossing', ids=ids, step=risk['k'], localFraction=float(t),
++                      lower=float(lower), upper=float(upper), widthUs=float((upper-lower)*1000000),
++                      beforeBallStopMs=1000 * (run['conditional']['end']['at'] - float(upper)),
++                      faces=risk['detail']['faces'], edgePlayer=ids[hit['edgeSide']], witness=hit,
++                      otherPossiblePairs=other)
++        if other or result['beforeBallStopMs'] <= .002:
++            result['result'] = 'crossing with uncertain order'
++        return result
++    return blocked
++
++
++if __name__ == '__main__':
++    assert len(sys.argv) >= 2
++    for name in sys.argv[1:]:
++        run = json.loads(Path(name).read_bytes())
++        print(json.dumps(classify(run), sort_keys=True))
+diff --git a/research/phase1/mesh/run.mjs b/research/phase1/mesh/run.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..03e8bff80e8664ceb759cd61e79d02b524249509
+--- /dev/null
++++ b/research/phase1/mesh/run.mjs
+@@ -0,0 +1,36 @@
++import assert from 'node:assert/strict'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { record } from '../transfer/observe.mjs'
++import { examples } from '../transfer/challenges.mjs'
++import { unpack } from '../transfer/receipt.mjs'
++import { select } from '../transfer/selection.mjs'
++import { redact } from '../later/cuts.mjs'
++import { inspect } from './audit.mjs'
++import { instant } from './instant.mjs'
++
++const [output,arm='focus',n='1',mm='0',...flags]=process.argv.slice(2)
++assert(output && (n==='pose'?flags.length===1:flags.every(x=>['native','verify','fine-ball'].includes(x))))
++async function input() {
++  const cuts=['focus','negative','pressure']
++  if(cuts.includes(arm)) {
++    const t=process.env.MESH_RECEIPT?unpack(readFileSync(process.env.MESH_RECEIPT)):await record(2201,'base',11)
++    assert(t.seed===2201 && t.variant==='base')
++    return redact(t,examples(t)[cuts.indexOf(arm)])
++  }
++  assert(arm==='plans'||arm==='base')
++  const t=await record(9894601,arm,34)
++  const entry=select(t).find(e=>['open','middle','closing'].includes(e.r.label))
++  assert(entry?.q && !entry.q.reason)
++  return redact(t,entry.q)
++}
++const x=await input()
++const r=n==='pose'?await instant(x,JSON.parse(readFileSync(mm)),Number(flags[0])):
++  await inspect(x,{parts:Number(n),pad:Number(mm)/1000,native:flags.includes('native'),
++    verify:flags.includes('verify'),refineBall:flags.includes('fine-ball')})
++writeFileSync(output,JSON.stringify(r)+'\n',{flag:'wx'})
++if(r.direct) console.log(JSON.stringify({arm,step:r.direct.k,time:r.direct.time,faces:r.direct.faces,audit:r.audit}))
++else {
++  const {counts,total,bridges,leastRoot,poses,near}=r.coverage
++  console.log(JSON.stringify({arm,release:x.release,broad:r.broad?.time,conditional:[r.conditional.outcome,r.conditional.end.at],
++    strict:[r.strict.outcome,r.strict.time,r.strict.risk?.ids,r.strict.risk?.to],total,bridges,counts,leastRoot,poses,near}))
++}
+diff --git a/research/phase1/mesh/skin.mjs b/research/phase1/mesh/skin.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..828b7f9452a1cad3c94c5ce183d73f12b6a779ac
+--- /dev/null
++++ b/research/phase1/mesh/skin.mjs
+@@ -0,0 +1,83 @@
++// The same close-detail poses as the later ball reader. The ball, a
++// contact cue and future decisions are never arguments to a player's rig.
++import assert from 'node:assert/strict'
++import { dependencies } from '../transfer/dependencies.mjs'
++import { bounds, scale } from './cover.mjs'
++const { actor, interpolate, Vector3, Matrix4 }=await dependencies(async()=>({
++  ...await import('../later/actor.mjs'),...await import('three'),
++}))
++
++export function sampler({native=false,verify=false}={}) {
++  const model=actor(),{mesh}=model
++  const {geometry,skeleton,bindMatrix,bindMatrixInverse,matrixWorld}=mesh
++  const {position,skinWeight,skinIndex}=geometry.attributes
++  const count=position.count,index=geometry.index.array
++  const v=new Vector3(),ref=new Vector3()
++  const x=position.array,w=skinWeight.array,bone=skinIndex.array
++  const matrices=skeleton.bones.map(()=>new Matrix4())
++  assert(bindMatrix.equals(new Matrix4()) && !geometry.morphAttributes.position)
++  assert(position.itemSize===3 && skinWeight.itemSize===4 && skinIndex.itemSize===4)
++  assert(!position.normalized && !skinWeight.normalized && !skinIndex.normalized)
++  for(let j=0;j<w.length;j+=4) {
++    assert(w[j]>=0 && w[j+1]>=0 && w[j+2]===0 && w[j+3]===0)
++    assert(Math.abs(w[j]+w[j+1]-1)<1e-6)
++  }
++  const stats={poses:0,checked:0,maxDifference:0}
++  function pose(a,b,f) {
++    const p=interpolate(a,b,f)
++    model.pose(p)
++    stats.poses++
++    const out=new Int32Array(3*count)
++    // Same operations as SkinnedMesh.getVertexPosition, reusing each
++    // bone matrix across its vertices. Test against the native API.
++    if(!native) for(let i=0;i<matrices.length;i++)
++      matrices[i].multiplyMatrices(skeleton.bones[i].matrixWorld,skeleton.boneInverses[i])
++    for(let i=0,k=0,j=0;i<count;i++,k+=3,j+=4) {
++      if(native) mesh.getVertexPosition(i,v).applyMatrix4(matrixWorld)
++      else {
++        const a=x[k],b=x[k+1],c=x[k+2]
++        const m=matrices[bone[j]].elements,t=w[j]
++        v.set((m[0]*a+m[4]*b+m[8]*c+m[12])*t,
++          (m[1]*a+m[5]*b+m[9]*c+m[13])*t,
++          (m[2]*a+m[6]*b+m[10]*c+m[14])*t)
++        const s=w[j+1]
++        if(s) {
++          const n=matrices[bone[j+1]].elements
++          v.x+=(n[0]*a+n[4]*b+n[8]*c+n[12])*s
++          v.y+=(n[1]*a+n[5]*b+n[9]*c+n[13])*s
++          v.z+=(n[2]*a+n[6]*b+n[10]*c+n[14])*s
++        }
++        v.applyMatrix4(bindMatrixInverse).applyMatrix4(matrixWorld)
++      }
++      if(verify) {
++        mesh.getVertexPosition(i,ref).applyMatrix4(matrixWorld)
++        stats.checked++
++        stats.maxDifference=Math.max(stats.maxDifference,v.distanceTo(ref))
++        assert(v.equals(ref),'Review the skinned vertex transform')
++      }
++      if(!(Math.abs(v.x)<128 && Math.abs(v.y)<128 && Math.abs(v.z)<128))
++        throw Error('Invalid or out-of-domain world vertex')
++      out[k]=Math.round(v.x*scale)
++      out[k+1]=Math.round(v.z*scale)
++      out[k+2]=Math.round(v.y*scale)
++    }
++    return {...bounds(out),x:p.x,y:p.y,source:p}
++  }
++  // Re-read the exact binary64 endpoints for a small independent witness.
++  // Confirm membership in the same grid cells used for the lower bound.
++  function triangle(state,face) {
++    const indices=Array.from(index.slice(3*face,3*face+3))
++    assert(indices.length===3)
++    model.pose(state.source)
++    const points=indices.map(k=>{
++      mesh.getVertexPosition(k,v).applyMatrix4(mesh.matrixWorld)
++      const pt=[v.x,v.z,v.y]
++      assert(pt.every((x,j)=>Math.round(x*scale)===state.v[3*k+j]))
++      return pt
++    })
++    const joints=indices.map(i=>[0,1].filter(j=>w[4*i+j]>0)
++      .map(j=>[skeleton.bones[bone[4*i+j]].name,w[4*i+j]]))
++    return {face,indices,points,joints}
++  }
++  return {pose,triangle,index,count,stats}
++}
+diff --git a/research/phase1/mesh/test_proof.py b/research/phase1/mesh/test_proof.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..94de24f0c1a2a672a410f4625d3ddddb163a7498
+--- /dev/null
++++ b/research/phase1/mesh/test_proof.py
+@@ -0,0 +1,38 @@
++"""Run with python3 -B research/phase1/mesh/test_proof.py."""
++from fractions import Fraction as F
++import unittest
++from proof import intersection, classify
++
++
++def sample(height):
++    return [dict(face=0, indices=[0, 1, 2], points=[
++        [.2, .2, height], [.3, .2, height+.125], [.2, .4, height+.125]]),
++        dict(face=1, indices=[3, 4, 5], points=[[0, 0, 0], [1, 0, 0], [0, 1, 0]])]
++
++
++class ProofTests(unittest.TestCase):
++    def test_only_interior_crossings_are_positive(self):
++        data = dict(left=sample(-.5), right=sample(.5))
++        for t in (0, 1, F(3, 8), F(1, 2)):
++            self.assertIsNone(intersection(data, t))
++        hit = intersection(data, F(7, 16))
++        self.assertEqual(hit['fraction'], .5)
++        self.assertGreater(min(hit['bary']), .1)
++
++    def test_failed_leaf_is_not_an_upper_bound(self):
++        risk = dict(ids=['a', 'b'], k=0, lo=0, hi=1, join=False, why='unresolved',
++                    local=[.25, .3125], detail=dict(faces=[0, 1]),
++                    witness=dict(left=sample(-.5), right=sample(.5)))
++        risk.update({'from': .25/120, 'to': .3125/120})
++        run = dict(strict=dict(risk=risk, otherRisksInSegment=[]), conditional=dict(end=dict(at=.1)))
++        result = classify(run)
++        self.assertEqual(result['result'], 'crossing')
++        self.assertGreater(result['upper'], risk['to'])
++        run['conditional']['end']['at'] = result['upper'] + 1e-6
++        self.assertEqual(classify(run)['result'], 'crossing with uncertain order')
++        risk['witness']['left'] = sample(1/2**23)
++        self.assertEqual(classify(run)['result'], 'unresolved')
++
++
++if __name__ == '__main__':
++    unittest.main()

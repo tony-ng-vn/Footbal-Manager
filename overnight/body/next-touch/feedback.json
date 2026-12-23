@@ -1,0 +1,1286 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "Does readiness survive the full horizon and an opposite impulse on the same stationary body?",
+    "change": "Replay previous controllers and reverse only the shoulder impulse, holding delivery fixed.",
+    "command": "bash $D/run.sh $D/baseline.py",
+    "inputs": "Previous 9851102 with its separate mirror. All prior validation and final rows recounted against body-check.json.",
+    "measured": {
+      "record": "baseline.json",
+      "exact_rows": 4,
+      "receipt_rows": 6,
+      "ready_after_first_ms": 488,
+      "recovery_fall_ms": 1612,
+      "recovery_slip_mm": [
+        56.952619,
+        91.646405
+      ],
+      "early_brace_slip_mm": [
+        23.75951,
+        90.016347
+      ],
+      "reversed_falls_saved_per_original": 1,
+      "reversed_receipts_lost_recovery": 1,
+      "reversed_receipts_lost_early_brace": 0
+    },
+    "feedback": "The same nominally ready original fell. The reversed impulse saved that fall but Recovery missed the pass and both reversed controllers exceeded the slip limit. EarlyBrace touched the same ball without falling either way.",
+    "decision": "Reject readiness or survival alone as an endpoint. Keep the passive EarlyBrace reference and require measured extra work and a separate impulse.",
+    "next": "Measure passive release and whether a post-contact motor pulse can reach a real second contact, first without pressure.",
+    "utc": "2026-12-22T07:40:13.202503+00:00",
+    "cpu_through_previous_job_s": 1.93866
+  },
+  {
+    "round": "passive-probe",
+    "hypothesis": "Can the uncommanded boot touch again after a genuinely free interval?",
+    "change": "Read out the ball relative to the receiving sole during the original solve. No new response.",
+    "command": "bash $D/run.sh $D/passive.py > $D/passive.json",
+    "inputs": "Quiet 4 and 3 m/s straight rolls and two previous oblique pilot deliveries. Historical regressions in the protocol, positive side.",
+    "measured": {
+      "examples": 9,
+      "quiet_straight_ms_until_repeat": [
+        346,
+        270
+      ],
+      "quiet_oblique_repeats": 0,
+      "old_failed_receiving_foot_load_N_at_200ms": 0,
+      "original_miss_preserved": 1
+    },
+    "feedback": "The straight ball rebounds nearly vertically. At 200 ms the 4 m/s ball is still 97 mm clear. A second episode alone is a false positive. Under pressure the intended boot can be heavily loaded or unloaded when the ball descends.",
+    "decision": "Use the measured gap, motor work, sole velocity and matched passive impulse to reject false repeats.",
+    "next": "Begin the return with a short lifted drive when the boot feels the ball clear. Observe whether the upward rebound defeats contact.",
+    "utc": "2026-12-22T07:41:03.310093+00:00",
+    "cpu_through_previous_job_s": 2.5453
+  },
+  {
+    "round": 1,
+    "hypothesis": "Can a short knee lift and directional hip drive kick the ball after release?",
+    "change": "Add a bounded post-contact target offset using the prior trailing-step pilot method, after neutral motor clipping.",
+    "command": "bash $D/run.sh $lab/experiment.py drive quiet --cancel then drive dev --recovery",
+    "inputs": "Same six quiet fixtures including mirror, two obliques and off-line miss, then 9851300-9851307, both lane requests versus passive.",
+    "files": [
+      "r1-quiet.json",
+      "r1-dev.json"
+    ],
+    "measured": {
+      "quiet": {
+        "summary": {
+          "passive": {
+            "n": 6,
+            "falls": 0,
+            "median_500_mm": 0.073786,
+            "median_full_mm": 0.104831,
+            "dragged": 0,
+            "settled": 0
+          },
+          "primary": {
+            "n": 6,
+            "falls": 5,
+            "median_500_mm": 57.315311,
+            "median_full_mm": 147.160558,
+            "dragged": 5,
+            "settled": 1,
+            "commands": 5,
+            "contacts": 0,
+            "powered": 0,
+            "directed": 0,
+            "supported": 0,
+            "lane_500_gained_lost": [
+              0,
+              0
+            ]
+          },
+          "cancel": {
+            "n": 6,
+            "falls": 5,
+            "median_500_mm": 29.436929,
+            "median_full_mm": 123.123431,
+            "dragged": 5,
+            "settled": 1,
+            "commands": 5,
+            "contacts": 0,
+            "powered": 0,
+            "directed": 0,
+            "supported": 0,
+            "lane_500_gained_lost": [
+              0,
+              0
+            ]
+          },
+          "contrary": {
+            "n": 6,
+            "falls": 5,
+            "median_500_mm": 53.49189,
+            "median_full_mm": 136.873465,
+            "dragged": 5,
+            "settled": 1,
+            "commands": 5,
+            "contacts": 0,
+            "powered": 0,
+            "directed": 0,
+            "supported": 0,
+            "lane_500_gained_lost": [
+              0,
+              0
+            ]
+          }
+        },
+        "paired": {
+          "primary": {
+            "falls_added_saved": [
+              5,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              5
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              5
+            ],
+            "settled_gained_lost": [
+              1,
+              0
+            ],
+            "clean_500_gained_lost": [
+              3,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": 57.233396,
+            "paired_full_mm": 147.058188,
+            "common_recovered": 1,
+            "paired_recovery_ms": 0,
+            "full_higher_equal_lower": [
+              5,
+              1,
+              0
+            ]
+          },
+          "contrary": {
+            "falls_added_saved": [
+              5,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              5
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              5
+            ],
+            "settled_gained_lost": [
+              1,
+              0
+            ],
+            "clean_500_gained_lost": [
+              3,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": 53.418296,
+            "paired_full_mm": 136.771095,
+            "common_recovered": 1,
+            "paired_recovery_ms": 0,
+            "full_higher_equal_lower": [
+              5,
+              1,
+              0
+            ]
+          }
+        },
+        "both": []
+      },
+      "dev": {
+        "summary": {
+          "passive": {
+            "n": 8,
+            "falls": 2,
+            "median_500_mm": 12.679583,
+            "median_full_mm": 19.630997,
+            "dragged": 3,
+            "settled": 1
+          },
+          "recovery": {
+            "n": 8,
+            "falls": 2,
+            "median_500_mm": 63.435725,
+            "median_full_mm": 66.69387,
+            "dragged": 4,
+            "settled": 0
+          },
+          "primary": {
+            "n": 8,
+            "falls": 8,
+            "median_500_mm": 59.75509,
+            "median_full_mm": 203.356923,
+            "dragged": 8,
+            "settled": 2,
+            "commands": 7,
+            "contacts": 1,
+            "powered": 0,
+            "directed": 0,
+            "supported": 0,
+            "lane_500_gained_lost": [
+              0,
+              0
+            ]
+          },
+          "contrary": {
+            "n": 8,
+            "falls": 8,
+            "median_500_mm": 58.868253,
+            "median_full_mm": 214.558868,
+            "dragged": 8,
+            "settled": 2,
+            "commands": 7,
+            "contacts": 1,
+            "powered": 0,
+            "directed": 0,
+            "supported": 0,
+            "lane_500_gained_lost": [
+              0,
+              0
+            ]
+          }
+        },
+        "paired": {
+          "primary": {
+            "falls_added_saved": [
+              6,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              6
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              5
+            ],
+            "settled_gained_lost": [
+              2,
+              1
+            ],
+            "clean_500_gained_lost": [
+              4,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": 38.696085,
+            "paired_full_mm": 153.571522,
+            "common_recovered": 0,
+            "paired_recovery_ms": null,
+            "full_higher_equal_lower": [
+              7,
+              1,
+              0
+            ]
+          },
+          "contrary": {
+            "falls_added_saved": [
+              6,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              6
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              5
+            ],
+            "settled_gained_lost": [
+              2,
+              1
+            ],
+            "clean_500_gained_lost": [
+              4,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": 38.506806,
+            "paired_full_mm": 171.898016,
+            "common_recovered": 0,
+            "paired_recovery_ms": null,
+            "full_higher_equal_lower": [
+              7,
+              1,
+              0
+            ]
+          }
+        },
+        "both": []
+      }
+    },
+    "feedback": "No powered return. The quiet toe climbed to 921 mm at 320 ms while the ball was at 187 mm. Clipping the neutral torque before adding up to 1224 N m of knee demand prevents braking. The quiet primary added five falls and the pushed primary added six. Two settled gains and one loss under pressure did not survive.",
+    "decision": "Reject this composition. Keep the trial as a regression on motor saturation.",
+    "next": "Apply the same offset to the unsaturated joint tracking command and clip only after the addition.",
+    "source_sha256": {
+      "trial.py": "544837bc353852ccf6b0de1beb069054d28d67ba8079f0e979645353016bf1ee",
+      "test_touch.py": "192f2b1d235ec393cf0a5e4267396df6752a49152d92d7bee5320eed55365688",
+      "response.py": "9f9f43136c0d05d0b341e72b196a184ea399ac12e40a554d82318fdb564d3ecc",
+      "experiment.py": "103e14a2036398f7c2f6b77df249cdf1a1a0784bc2ab47034adb81747798ccce"
+    },
+    "utc": "2026-12-22T07:46:07.762030+00:00",
+    "cpu_through_previous_job_s": 23.99945
+  },
+  {
+    "round": 2,
+    "hypothesis": "Will a single final motor limit make the intended short swing trackable?",
+    "change": "Keep the same motion and restore the clipped part of the base joint tracking error before adding the offset. Enforce the same motor limits on the result.",
+    "command": "bash $D/run.sh $lab/experiment.py tracked quiet then tracked dev",
+    "inputs": "Same six quiet fixtures including mirror, two obliques and off-line miss, then 9851300-9851307, both lane requests versus passive.",
+    "files": [
+      "r2-quiet.json",
+      "r2-dev.json"
+    ],
+    "measured": {
+      "quiet": {
+        "summary": {
+          "passive": {
+            "n": 6,
+            "falls": 0,
+            "median_500_mm": 0.073786,
+            "median_full_mm": 0.104831,
+            "dragged": 0,
+            "settled": 0
+          },
+          "primary": {
+            "n": 6,
+            "falls": 5,
+            "median_500_mm": 1.505719,
+            "median_full_mm": 88.0638,
+            "dragged": 5,
+            "settled": 0,
+            "commands": 5,
+            "contacts": 3,
+            "powered": 3,
+            "directed": 2,
+            "supported": 0,
+            "lane_500_gained_lost": [
+              0,
+              0
+            ]
+          },
+          "contrary": {
+            "n": 6,
+            "falls": 1,
+            "median_500_mm": 1.608738,
+            "median_full_mm": 77.857093,
+            "dragged": 5,
+            "settled": 0,
+            "commands": 5,
+            "contacts": 3,
+            "powered": 3,
+            "directed": 0,
+            "supported": 0,
+            "lane_500_gained_lost": [
+              0,
+              0
+            ]
+          }
+        },
+        "paired": {
+          "primary": {
+            "falls_added_saved": [
+              5,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              5
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              5
+            ],
+            "settled_gained_lost": [
+              0,
+              0
+            ],
+            "clean_500_gained_lost": [
+              0,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": 1.423537,
+            "paired_full_mm": 87.958968,
+            "common_recovered": 1,
+            "paired_recovery_ms": 0,
+            "full_higher_equal_lower": [
+              5,
+              1,
+              0
+            ]
+          },
+          "contrary": {
+            "falls_added_saved": [
+              1,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              1
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              5
+            ],
+            "settled_gained_lost": [
+              0,
+              0
+            ],
+            "clean_500_gained_lost": [
+              0,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": 1.526661,
+            "paired_full_mm": 77.742875,
+            "common_recovered": 5,
+            "paired_recovery_ms": 1086,
+            "full_higher_equal_lower": [
+              5,
+              1,
+              0
+            ]
+          }
+        },
+        "both": []
+      },
+      "dev": {
+        "summary": {
+          "passive": {
+            "n": 8,
+            "falls": 2,
+            "median_500_mm": 12.679583,
+            "median_full_mm": 19.630997,
+            "dragged": 3,
+            "settled": 1
+          },
+          "primary": {
+            "n": 8,
+            "falls": 6,
+            "median_500_mm": 12.03957,
+            "median_full_mm": 107.279046,
+            "dragged": 8,
+            "settled": 1,
+            "commands": 7,
+            "contacts": 5,
+            "powered": 3,
+            "directed": 2,
+            "supported": 0,
+            "lane_500_gained_lost": [
+              0,
+              0
+            ]
+          },
+          "contrary": {
+            "n": 8,
+            "falls": 6,
+            "median_500_mm": 11.556497,
+            "median_full_mm": 117.847401,
+            "dragged": 8,
+            "settled": 1,
+            "commands": 7,
+            "contacts": 5,
+            "powered": 2,
+            "directed": 0,
+            "supported": 0,
+            "lane_500_gained_lost": [
+              0,
+              0
+            ]
+          }
+        },
+        "paired": {
+          "primary": {
+            "falls_added_saved": [
+              4,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              4
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              5
+            ],
+            "settled_gained_lost": [
+              0,
+              0
+            ],
+            "clean_500_gained_lost": [
+              0,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": -0.004788,
+            "paired_full_mm": 56.339408,
+            "common_recovered": 2,
+            "paired_recovery_ms": 333.0,
+            "full_higher_equal_lower": [
+              6,
+              1,
+              1
+            ]
+          },
+          "contrary": {
+            "falls_added_saved": [
+              4,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              4
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              5
+            ],
+            "settled_gained_lost": [
+              0,
+              0
+            ],
+            "clean_500_gained_lost": [
+              0,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": -0.017444,
+            "paired_full_mm": 60.787073,
+            "common_recovered": 2,
+            "paired_recovery_ms": 358.0,
+            "full_higher_equal_lower": [
+              6,
+              1,
+              1
+            ]
+          }
+        },
+        "both": []
+      }
+    },
+    "feedback": "This produced three powered primary contacts on eight pushed starts. Two reached the requested lane but both fell, and the opposite requests did not reach their lanes. Four new falls in each arm. The primary median paired slide over 500 ms changed by -0.005 mm while full travel rose by 56.339 mm. In the quiet 4 m/s pass the ankle landed roughly 159 mm ahead after continuing to move forward as the goal withdrew.",
+    "decision": "Keep the power measurement and reject the landing. Do not infer success from early slip.",
+    "next": "Add feedback to brake and return the airborne ankle before it plants. Preserve the early drive and all scoring.",
+    "source_sha256": {
+      "trial.py": "dc77a23adc9d9e34471aa305c798169da987c90324d3e893736b2aa5d4909a5a",
+      "test_touch.py": "c09de640ba56bac8b4cdbc0fed12b6bfac011dd46b1c2583fbcfb7bd5a227930",
+      "response.py": "7b7853822cf0a0f26cecf2e75839fab7039c9e97dab4176860810479441c1bfa",
+      "experiment.py": "103e14a2036398f7c2f6b77df249cdf1a1a0784bc2ab47034adb81747798ccce"
+    },
+    "utc": "2026-12-22T07:48:11.636807+00:00",
+    "cpu_through_previous_job_s": 38.35238
+  },
+  {
+    "round": 3,
+    "hypothesis": "Can the ankle decelerate after the drive without losing the kick?",
+    "change": "Use a short horizontal spring and damper on the airborne swing joints from 185 ms after authorization, while withdrawing the drive.",
+    "command": "bash $D/run.sh $lab/experiment.py brake quiet then brake dev",
+    "inputs": "Same six quiet fixtures including mirror, two obliques and off-line miss, then 9851300-9851307, both lane requests versus passive.",
+    "files": [
+      "r3-quiet.json",
+      "r3-dev.json"
+    ],
+    "measured": {
+      "quiet": {
+        "summary": {
+          "passive": {
+            "n": 6,
+            "falls": 0,
+            "median_500_mm": 0.073786,
+            "median_full_mm": 0.104831,
+            "dragged": 0,
+            "settled": 0
+          },
+          "primary": {
+            "n": 6,
+            "falls": 0,
+            "median_500_mm": 2.217349,
+            "median_full_mm": 22.517339,
+            "dragged": 0,
+            "settled": 0,
+            "commands": 5,
+            "contacts": 3,
+            "powered": 3,
+            "directed": 2,
+            "supported": 2,
+            "lane_500_gained_lost": [
+              2,
+              0
+            ]
+          },
+          "contrary": {
+            "n": 6,
+            "falls": 0,
+            "median_500_mm": 2.414861,
+            "median_full_mm": 18.946739,
+            "dragged": 0,
+            "settled": 0,
+            "commands": 5,
+            "contacts": 3,
+            "powered": 3,
+            "directed": 0,
+            "supported": 0,
+            "lane_500_gained_lost": [
+              0,
+              0
+            ]
+          }
+        },
+        "paired": {
+          "primary": {
+            "falls_added_saved": [
+              0,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              0
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              0
+            ],
+            "settled_gained_lost": [
+              0,
+              0
+            ],
+            "clean_500_gained_lost": [
+              0,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": 2.135272,
+            "paired_full_mm": 22.403758,
+            "common_recovered": 6,
+            "paired_recovery_ms": 1318.0,
+            "full_higher_equal_lower": [
+              5,
+              1,
+              0
+            ]
+          },
+          "contrary": {
+            "falls_added_saved": [
+              0,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              0
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              0
+            ],
+            "settled_gained_lost": [
+              0,
+              0
+            ],
+            "clean_500_gained_lost": [
+              0,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": 2.332784,
+            "paired_full_mm": 18.841908,
+            "common_recovered": 6,
+            "paired_recovery_ms": 1355.0,
+            "full_higher_equal_lower": [
+              5,
+              1,
+              0
+            ]
+          }
+        },
+        "both": []
+      },
+      "dev": {
+        "summary": {
+          "passive": {
+            "n": 8,
+            "falls": 2,
+            "median_500_mm": 12.679583,
+            "median_full_mm": 19.630997,
+            "dragged": 3,
+            "settled": 1
+          },
+          "primary": {
+            "n": 8,
+            "falls": 3,
+            "median_500_mm": 12.437995,
+            "median_full_mm": 62.184399,
+            "dragged": 5,
+            "settled": 1,
+            "commands": 7,
+            "contacts": 5,
+            "powered": 3,
+            "directed": 2,
+            "supported": 2,
+            "lane_500_gained_lost": [
+              2,
+              0
+            ]
+          },
+          "contrary": {
+            "n": 8,
+            "falls": 4,
+            "median_500_mm": 12.179077,
+            "median_full_mm": 74.501957,
+            "dragged": 4,
+            "settled": 1,
+            "commands": 7,
+            "contacts": 4,
+            "powered": 3,
+            "directed": 0,
+            "supported": 0,
+            "lane_500_gained_lost": [
+              0,
+              0
+            ]
+          }
+        },
+        "paired": {
+          "primary": {
+            "falls_added_saved": [
+              1,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              1
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              2
+            ],
+            "settled_gained_lost": [
+              0,
+              0
+            ],
+            "clean_500_gained_lost": [
+              0,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": -0.004788,
+            "paired_full_mm": 21.1988,
+            "common_recovered": 5,
+            "paired_recovery_ms": 746,
+            "full_higher_equal_lower": [
+              6,
+              1,
+              1
+            ]
+          },
+          "contrary": {
+            "falls_added_saved": [
+              2,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              2
+            ],
+            "stable_plant_gained_lost": [
+              1,
+              2
+            ],
+            "settled_gained_lost": [
+              0,
+              0
+            ],
+            "clean_500_gained_lost": [
+              1,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": -0.017444,
+            "paired_full_mm": 23.826596,
+            "common_recovered": 4,
+            "paired_recovery_ms": 641.0,
+            "full_higher_equal_lower": [
+              6,
+              1,
+              1
+            ]
+          }
+        },
+        "both": []
+      }
+    },
+    "feedback": "Quiet falls fell to zero and the mirrored 4 m/s pair both reached the requested outward lane. In pressure the primary gained two supported returns but still added one fall, while the reverse direction added two falls. The same 9851300 and 9851304 went only -0.8 and +0.1 degrees on the contrary command. In quiet both toe normals point toward positive y even when the boot is moving right.",
+    "decision": "The ankle brake is useful. Reject steering by hip movement alone.",
+    "next": "During the airborne strike orient the sole using measured world roll and the signed lane. Preserve the existing landing feedback, onset and motor limits. Freeze after this fourth attempt.",
+    "source_sha256": {
+      "trial.py": "dc77a23adc9d9e34471aa305c798169da987c90324d3e893736b2aa5d4909a5a",
+      "test_touch.py": "c09de640ba56bac8b4cdbc0fed12b6bfac011dd46b1c2583fbcfb7bd5a227930",
+      "response.py": "484f94b919d31be8e3e8dea6b991b08139f482fd4bb87c38d3e095251684b3dc",
+      "experiment.py": "103e14a2036398f7c2f6b77df249cdf1a1a0784bc2ab47034adb81747798ccce"
+    },
+    "utc": "2026-12-22T07:50:25.442134+00:00",
+    "cpu_through_previous_job_s": 52.51463
+  },
+  {
+    "round": 4,
+    "hypothesis": "Can observed ankle roll reverse ball direction without changing the start or request timing?",
+    "change": "Only while unloaded during the strike, blend in a world roll goal proportional to the signed fixed lane. Do not alter the prescribed torque range.",
+    "command": "bash $D/run.sh $lab/experiment.py steer quiet --cancel then steer dev",
+    "inputs": "Same six quiet fixtures including mirror, two obliques and off-line miss, then 9851300-9851307, both lane requests versus passive.",
+    "files": [
+      "r4-quiet.json",
+      "r4-dev.json"
+    ],
+    "measured": {
+      "quiet": {
+        "summary": {
+          "passive": {
+            "n": 6,
+            "falls": 0,
+            "median_500_mm": 0.073786,
+            "median_full_mm": 0.104831,
+            "dragged": 0,
+            "settled": 0
+          },
+          "primary": {
+            "n": 6,
+            "falls": 0,
+            "median_500_mm": 2.232254,
+            "median_full_mm": 22.884928,
+            "dragged": 0,
+            "settled": 0,
+            "commands": 5,
+            "contacts": 3,
+            "powered": 3,
+            "directed": 2,
+            "supported": 2,
+            "lane_500_gained_lost": [
+              2,
+              0
+            ]
+          },
+          "cancel": {
+            "n": 6,
+            "falls": 0,
+            "median_500_mm": 15.076107,
+            "median_full_mm": 17.56211,
+            "dragged": 0,
+            "settled": 0,
+            "commands": 5,
+            "contacts": 3,
+            "powered": 0,
+            "directed": 0,
+            "supported": 0,
+            "lane_500_gained_lost": [
+              0,
+              0
+            ]
+          },
+          "contrary": {
+            "n": 6,
+            "falls": 0,
+            "median_500_mm": 2.351978,
+            "median_full_mm": 19.806631,
+            "dragged": 0,
+            "settled": 0,
+            "commands": 5,
+            "contacts": 3,
+            "powered": 3,
+            "directed": 2,
+            "supported": 2,
+            "lane_500_gained_lost": [
+              3,
+              0
+            ]
+          }
+        },
+        "paired": {
+          "primary": {
+            "falls_added_saved": [
+              0,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              0
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              0
+            ],
+            "settled_gained_lost": [
+              0,
+              0
+            ],
+            "clean_500_gained_lost": [
+              0,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": 2.150177,
+            "paired_full_mm": 22.771347,
+            "common_recovered": 6,
+            "paired_recovery_ms": 1318.0,
+            "full_higher_equal_lower": [
+              5,
+              1,
+              0
+            ]
+          },
+          "contrary": {
+            "falls_added_saved": [
+              0,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              0
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              0
+            ],
+            "settled_gained_lost": [
+              0,
+              0
+            ],
+            "clean_500_gained_lost": [
+              0,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": 2.269901,
+            "paired_full_mm": 19.704261,
+            "common_recovered": 6,
+            "paired_recovery_ms": 1346.0,
+            "full_higher_equal_lower": [
+              5,
+              1,
+              0
+            ]
+          }
+        },
+        "both": [
+          0,
+          0
+        ]
+      },
+      "dev": {
+        "summary": {
+          "passive": {
+            "n": 8,
+            "falls": 2,
+            "median_500_mm": 12.679583,
+            "median_full_mm": 19.630997,
+            "dragged": 3,
+            "settled": 1
+          },
+          "primary": {
+            "n": 8,
+            "falls": 3,
+            "median_500_mm": 12.433253,
+            "median_full_mm": 64.052662,
+            "dragged": 5,
+            "settled": 1,
+            "commands": 7,
+            "contacts": 5,
+            "powered": 3,
+            "directed": 2,
+            "supported": 2,
+            "lane_500_gained_lost": [
+              2,
+              0
+            ]
+          },
+          "contrary": {
+            "n": 8,
+            "falls": 4,
+            "median_500_mm": 12.170337,
+            "median_full_mm": 71.809101,
+            "dragged": 5,
+            "settled": 1,
+            "commands": 7,
+            "contacts": 4,
+            "powered": 3,
+            "directed": 2,
+            "supported": 2,
+            "lane_500_gained_lost": [
+              2,
+              0
+            ]
+          }
+        },
+        "paired": {
+          "primary": {
+            "falls_added_saved": [
+              1,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              1
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              2
+            ],
+            "settled_gained_lost": [
+              0,
+              0
+            ],
+            "clean_500_gained_lost": [
+              0,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": -0.004788,
+            "paired_full_mm": 20.956412,
+            "common_recovered": 5,
+            "paired_recovery_ms": 746,
+            "full_higher_equal_lower": [
+              6,
+              1,
+              1
+            ]
+          },
+          "contrary": {
+            "falls_added_saved": [
+              2,
+              0
+            ],
+            "recovered_gained_lost": [
+              0,
+              2
+            ],
+            "stable_plant_gained_lost": [
+              0,
+              2
+            ],
+            "settled_gained_lost": [
+              0,
+              0
+            ],
+            "clean_500_gained_lost": [
+              1,
+              0
+            ],
+            "intended_gained_lost": [
+              0,
+              0
+            ],
+            "paired_500_mm": -0.017444,
+            "paired_full_mm": 23.310614,
+            "common_recovered": 4,
+            "paired_recovery_ms": 652.0,
+            "full_higher_equal_lower": [
+              6,
+              1,
+              1
+            ]
+          }
+        },
+        "both": [
+          9851300,
+          9851304
+        ]
+      }
+    },
+    "feedback": "Two supported two-way returns on eight development starts and one quiet straight pass plus its mirror. On the same quiet 4 m/s delivery the exits were +15.1 and -16.7 degrees. Both angled deliveries still defeated the swing. Primary still added one fall and contrary two, and paired full-window slip rose by 20.96 and 23.31 mm.",
+    "decision": "Freeze Steer by the registered ranking and keep the experiment offline. New falls and hidden later slide prohibit a transfer claim.",
+    "next": "Score independent validation and then all 32 fresh pressure openings without tuning. Test cancellation, mirrors, old losses, direction reversals, future information isolation and replay.",
+    "source_sha256": {
+      "trial.py": "dc77a23adc9d9e34471aa305c798169da987c90324d3e893736b2aa5d4909a5a",
+      "test_touch.py": "dd86fb3081ae99bec157b507eeea7e731683448eab86852d83e72970c52de61d",
+      "response.py": "09faa50d4ef22a6f1f8d5c601b67dc4a006d65dc882578ca4d7beeacdac623ea",
+      "experiment.py": "103e14a2036398f7c2f6b77df249cdf1a1a0784bc2ab47034adb81747798ccce"
+    },
+    "utc": "2026-12-22T07:51:37.535700+00:00",
+    "cpu_through_previous_job_s": 68.11302
+  },
+  {
+    "round": "validation",
+    "hypothesis": "Can the frozen response reproduce supported lane control without introducing falls or late sliding on unfamiliar grip?",
+    "change": "No retuning. Move the frozen Steer to independent grip 0.55, retaining opposite lane, no command, cancellation and original Recovery.",
+    "command": "bash $D/run.sh $lab/experiment.py steer validation --recovery --cancel > $D/validation.json",
+    "inputs": "9851400-9851407. Eight distinct pressure starts.",
+    "measured": {
+      "source": "validation.json",
+      "both_lanes": [
+        9851402
+      ],
+      "lane_500_gained_lost_per_request": [
+        1,
+        0
+      ],
+      "new_falls_per_request": [
+        9851403,
+        9851406
+      ],
+      "passive_primary_contrary_slip_mm": [
+        22.63619,
+        98.512821,
+        91.288179
+      ],
+      "paired_slip_mm": [
+        47.637559,
+        39.304297
+      ],
+      "stable_plant_gained_lost_each": [
+        0,
+        3
+      ],
+      "settled_all_arms": 0
+    },
+    "feedback": "The touched right boot could return the ball either way on one opening. Both requests lost two previously surviving starts and three sound plants. No settled possession.",
+    "decision": "Reject advancement on validation. Leave all parameters frozen.",
+    "next": "Run the full 32 reserved openings and separate mirrors as falsification only.",
+    "utc": "2026-12-22T07:52:21.080907+00:00",
+    "cpu_through_previous_job_s": 81.12644
+  },
+  {
+    "round": "final",
+    "hypothesis": "Do any of the 32 distinct, frozen pressure openings allow both cleanly supported directions?",
+    "change": "Execute the locked final openings after the failed validation, including late counterpressure. No policy change.",
+    "command": "bash $D/run.sh $lab/experiment.py steer final --start I --stop J --recovery --cancel (0:8, 8:16, 16:24, 24:32) then bash $D/run.sh $D/report.py final",
+    "inputs": "9851500-9851531, distinct unmirrored openings, five arms.",
+    "measured": {
+      "source": "final.json",
+      "both_lanes": [],
+      "primary_supported": [
+        9851524
+      ],
+      "contrary_supported": [
+        9851500,
+        9851508
+      ],
+      "powered": [
+        10,
+        13
+      ],
+      "directed": [
+        1,
+        4
+      ],
+      "new_falls": [
+        9,
+        10
+      ],
+      "saved_falls": [
+        0,
+        0
+      ],
+      "primary_settled_gained_lost": [
+        2,
+        4
+      ],
+      "contrary_settled_gained_lost": [
+        1,
+        4
+      ],
+      "full_median_mm_passive_primary_contrary": [
+        24.29084,
+        94.796064,
+        90.352164
+      ],
+      "full_paired_mm": [
+        33.609632,
+        36.575254
+      ]
+    },
+    "feedback": "The first 500 ms paired slip medians were slightly lower for both commands, obscuring later losses. Only one primary and two contrary starts passed and none did both. Direction and support do not generalize.",
+    "decision": "Do not transfer. Preserve the mixed examples without further development.",
+    "next": "Check separate mirrors, actual cancelled impulses and old timing failures, export replays and time the frozen controls.",
+    "utc": "2026-12-22T07:54:02.532860+00:00",
+    "cpu_through_previous_job_s": 133.97571
+  },
+  {
+    "round": "verification",
+    "hypothesis": "Does the finding survive sign reversal, removal of the scoring code, cancellation, and replay from a clean patch?",
+    "change": "No controller changes. Reverse the impulse on the successful inspected validation pass, check separate mirrors and future counterpush prefixes, then audit the saved evidence and patched sources.",
+    "command": "See HANDOFF.md and the patched next_touch/README.md for the exact serial commands.",
+    "inputs": "Four separate reflections, six historical regressions, reversed 9851402, prior controller rows, spent quiet and pressure episodes only.",
+    "measured": {
+      "mirrored_arm_pairs": 20,
+      "original_9851402_headings_deg": [
+        13.31187,
+        -8.3633
+      ],
+      "reversed_headings_deg": [
+        14.4602,
+        -6.83955
+      ],
+      "reversed_9851402_falls_ms": [
+        1552,
+        1600
+      ],
+      "reversed_passive_fall_ms": null,
+      "cancelled_mechanical_returns_final": 0,
+      "full_swing_controls_p95_ms": 0.717,
+      "including_tactile_p95_ms": 1.536,
+      "serial_22_cpu_s": 0.821658,
+      "recorded_traces": 17,
+      "audited_intervals": 719,
+      "audited_episodes": 51,
+      "local_tests_passed": 25,
+      "clean_tests_passed": 22,
+      "patch_files": 16,
+      "replay_byte_identical": true,
+      "opposite_byte_identical": true
+    },
+    "feedback": "The original and reversed push both produced two directed strikes, yet the reversed trials fell and the passive comparison did not. Both directions added slide on most final starts. Cancellation did not yield a mechanically qualified return even ignoring the rejection label. Timing passed for motor computation alone and failed including touch extraction.",
+    "decision": "Reject for gameplay. Keep evidence of an active redirection distinct from settled control and a sustained upright result.",
+    "next": "Test pre-swing weight transfer and a support-aware refusal on new pressure openings, preserving missed chances and cancellations.",
+    "utc": "2026-12-22T08:03:51.237490+00:00",
+    "cpu_through_previous_job_s": 180.96993
+  }
+]

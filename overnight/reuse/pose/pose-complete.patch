@@ -1,0 +1,1799 @@
+diff --git a/research/phase1/pose/compare.mjs b/research/phase1/pose/compare.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f3095a78804340d983ec3009728693dfe37724c1
+--- /dev/null
++++ b/research/phase1/pose/compare.mjs
+@@ -0,0 +1,103 @@
++// Run from the checkout root. All saved statistics are aggregates.
++import assert from 'node:assert/strict'
++import { writeFileSync } from 'node:fs'
++import { reference } from './reference.mjs'
++import { game } from './game.mjs'
++import { travel } from './geometry.mjs'
++import { histogram, runs, stats, countTracks, pairs, pairAudit } from './match.mjs'
++import { pairedAngles,closeSpeeds } from './orientation.mjs'
++import { limbs } from './limbs.mjs'
++import { turnComparison } from './turns.mjs'
++import { directions,byBall,rootCheck,sector,relativeBall } from './directions.mjs'
++import { controls,exposure } from './controls.mjs'
++import { glance } from './glance.mjs'
++
++function baseline(grid) {
++  const tracks = grid.map(g => travel(g))
++  const points = tracks.flat().filter(Boolean)
++  const { windows, counts } = runs(tracks)
++  const samples = grid.flat()
++  const available = samples.filter(Boolean).length
++  return { tracks, points, windows, audit:{ tracks:grid.length, slots:samples.length, available,
++    missing:samples.length - available, chordCensored:available - points.length,
++    speed:stats(points.map(p => p.speed)), quiet:counts, quietTracks:countTracks(windows),
++    quietSpeeds:stats(windows.map(w => w.speed)) } }
++}
++
++function approach(match, tracks, refRuns, options) {
++  if (!match.focus) return { eligible:false }
++  const { tick, track, time, ordinal } = match.focus
++  // No post-touch sample in the 400 ms travel chord. Score a three-second
++  // approach on the receiver selected from this game's actual events.
++  const start = Math.max(0, tick - 60)
++  const prefix = tracks[track].slice(start, tick - 4 + 1)
++  const { windows, counts } = runs([prefix],options)
++  const selected = pairs(refRuns,windows)
++  return { eligible:true, ordinal, decisionTick:tick, eventSeconds:time, startTick:start,
++    lastCentre:tick-4, support:counts, speed:stats(prefix.filter(Boolean).map(x => x.speed)),
++    comparison:pairAudit(refRuns,windows,selected), angles:pairedAngles(selected), limbs:limbs(selected) }
++}
++
++function diagnostics(matched) {
++  return { root:rootCheck(matched), noRadii:pairedAngles(matched,{ignoreRadii:true}), angles:pairedAngles(matched),
++    strict:pairedAngles(matched,{strict:true}), closeSpeed:pairedAngles(matched.filter(closeSpeeds)) }
++}
++
++export async function compare({ index, version }) {
++  assert.ok([0,2,3].includes(index))
++  assert.ok(['original','joint'].includes(version))
++  if (version === 'joint') assert.ok(process.env.POSE_JOINT,'Set POSE_JOINT to the frozen patch')
++  const input = reference(process.env.POSE_SAMPLE)
++  const match = await game(process.env.POSE_EPISODES, index, version === 'joint' ? process.env.POSE_JOINT : undefined)
++  assert.equal(match.audit.version,version)
++  const a = baseline(input.grid()), b = baseline(match.grid)
++  const matched = pairs(a.windows,b.windows)
++  const brief = { seconds:.60 }
++  const x = runs(a.tracks,brief), y = runs(b.tracks,brief)
++  const briefMatched = pairs(x.windows,y.windows)
++  const withBall = list => list.filter(w => relativeBall(w) !== null)
++  const control = match.control
++  const ablation = control && { ...control.audit, quiet:glance(matched,control.grid),
++    brief:glance(briefMatched,control.grid),
++    direction:glance(pairs(x.windows,y.windows,{stratum:sector}),control.grid),
++    ball:glance(pairs(withBall(x.windows),withBall(y.windows),{stratum:relativeBall}),control.grid) }
++  return { reference:input.audit, game:match.audit, support:{ reference:a.audit,game:b.audit,
++    speeds:histogram(a.points,b.points), quiet:histogram(a.windows,b.windows) },
++    speedMatched:pairAudit(a.windows,b.windows,matched),
++    quiet:{ ...diagnostics(matched), directions:directions(a.windows,b.windows),
++      ball:byBall(a.windows,b.windows),exposure:exposure(a.tracks,b.tracks,1.2),
++      limbs:limbs(matched), bodyLocal:limbs(matched,{local:true}),
++      tight:limbs(matched,{ratio:.60}), smallBand:limbs(matched,{threshold:.04}),
++      largeBand:limbs(matched,{threshold:.12}) },
++    approach:approach(match,b.tracks,a.windows),
++    checks:controls(input,match.grid,matched),
++    ablation,
++    turns:turnComparison(a.tracks,b.tracks),
++    brief:{ reference:x.counts,game:y.counts,speeds:histogram(x.windows,y.windows),
++      speedMatched:pairAudit(x.windows,y.windows,briefMatched),...diagnostics(briefMatched),
++      directions:directions(x.windows,y.windows),ball:byBall(x.windows,y.windows),
++      exposure:exposure(a.tracks,b.tracks,.6),
++      limbs:limbs(briefMatched),bodyLocal:limbs(briefMatched,{local:true}),
++      approach:approach(match,b.tracks,x.windows,brief) } }
++}
++
++export function serialize(result) {
++  // Defense in depth against inadvertently returning a source or tracking row.
++  const privateFields = new Set(['name','id','player_id','track','player_data','joints','xy','xyz',
++    'position','timestamp','roster','beliefs','players','receiver','frame','skeleton'])
++  return JSON.stringify(result, (key,value) => {
++    assert.ok(!privateFields.has(key),'Raw field in aggregate output')
++    if (typeof value !== 'number') return value
++    assert.ok(Number.isFinite(value), 'Non-finite statistic: ' + key)
++    return Number(value.toFixed(6))
++  },2)+'\n'
++}
++
++if (import.meta.main) {
++  const [file, version = 'original', which = '0'] = process.argv.slice(2)
++  assert.ok(file,'Supply a new output file followed by version and episode index')
++  const result = await compare({index:Number(which),version})
++  writeFileSync(file, serialize(result), { flag:'wx' })
++  console.log(result.game.version, result.game.seed, result.game.samples, 'skinned poses',
++    result.support.reference.quiet.accepted, result.support.game.quiet.accepted, 'quiet windows')
++}
+diff --git a/research/phase1/pose/controls.mjs b/research/phase1/pose/controls.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..35993eec860236c843995ec71df771379c037079
+--- /dev/null
++++ b/research/phase1/pose/controls.mjs
+@@ -0,0 +1,130 @@
++import assert from 'node:assert/strict'
++import { difference, travel } from './geometry.mjs'
++import { contrast,relativeBall,sector } from './directions.mjs'
++import { pairs,runs,stats } from './match.mjs'
++import { turnComparison } from './turns.mjs'
++import { pairedAngles,commonMask,orientation } from './orientation.mjs'
++
++function leverage(selected,side) {
++  const tracks = new Set(selected.map(pair => pair[side].track))
++  const results = []
++  for (const t of tracks) {
++    const rest = selected.filter(pair => pair[side].track !== t)
++    const scores = pairedAngles(rest).shoulder.gameMinusReference
++    if (scores.n) results.push(scores)
++  }
++  if (!results.length) return null
++  return { groups:tracks.size, retained:results.length, minSupport:Math.min(...results.map(x => x.n)),
++    min:Math.min(...results.map(x => x.median)),max:Math.max(...results.map(x => x.median)) }
++}
++
++export function exposure(a,b,seconds) {
++  const x = runs(a,{seconds}).windows, y = runs(b,{seconds}).windows
++  const selected = pairs(x,y)
++  const observed = selected.filter(([p,q]) =>
++    commonMask(orientation(p.rows,'Shoulder'),orientation(q.rows,'Shoulder')).supported)
++  const clear = list => list.filter(w => w.rows.every(({xy,ball}) =>
++    ball && Math.hypot(xy[0]-ball[0],xy[1]-ball[1]) >= 5))
++  const context = list => list.filter(w => relativeBall(w) !== null)
++  const guarded = tracks => runs(tracks,{seconds,guard:8}).windows
++  function matched(left,right,stratum) {
++    return { raw:[left.length,right.length],...contrast(pairs(left,right,{stratum})) }
++  }
++  return {
++    leaveOneOut:{ reference:leverage(observed,0),game:leverage(observed,1) },
++    offBall:matched(clear(x),clear(y)),disjointMargins:matched(guarded(a),guarded(b)),
++    speedDirectionBall:matched(context(x),context(y),w => sector(w)+'/'+relativeBall(w)),
++  }
++}
++
++// Operate only on paired rows in memory. A physical mirror exchanges labels.
++// Flipping one pitch coordinate while keeping labels gives the wrong hand.
++function transform(window,mode) {
++  const quarter = mode === 'quarter'
++  const point = p => !p ? p : quarter ? [-p[1],p[0],...p.slice(2)] : [p[0],-p[1],...p.slice(2)]
++  const swap = name => mode !== 'mirror' ? name : name.replace(/^[lr]/, x => x === 'l' ? 'r' : 'l')
++  const angle = a => quarter ? difference(a+90,0) : -a
++  return { ...window, direction:angle(window.direction), rows:window.rows.map(p => ({
++    ...p,xy:point(p.xy),ball:point(p.ball),direction:angle(p.direction),
++    joints:Object.fromEntries(Object.entries(p.joints).map(([k,v]) => [swap(k),point(v)])),
++  })) }
++}
++
++export function geometricControls(selected) {
++  const original = contrast(selected)
++  const result = {}
++  for (const mode of ['quarter','mirror','wrong']) {
++    const altered = selected.map(([a,b]) => [mode === 'wrong' ? a : transform(a,mode), transform(b,mode)])
++    const check = contrast(altered)
++    if (mode !== 'wrong') {
++      for (const name of ['shoulder','pelvis','twist','knee','arm']) {
++        const x = check[name], y = original[name]
++        assert.equal(x.n,y.n)
++        if (y.n) assert.ok(Math.abs(x.delta-y.delta) < 1e-7)
++      }
++    } else if (original.shoulder.n) {
++      assert.equal(original.shoulder.n,check.shoulder.n)
++      assert.ok(Math.abs(original.shoulder.medians[1]+check.shoulder.medians[1]-180) < 1e-7)
++    }
++    result[mode] = check
++  }
++  return result
++}
++
++export function registration(grid) {
++  const gaps = [], speeds = [], offsets = []
++  for (const line of grid) {
++    const xy = travel(line), body = travel(line,{fromHip:true})
++    for (const [i, p] of xy.entries()) {
++      const q = body[i]
++      if (!p || !q || p.speed < 2.5 || q.direction == null) continue
++      gaps.push(Math.abs(difference(p.direction,q.direction)))
++      speeds.push(Math.abs(p.speed-q.speed))
++      offsets.push(Math.hypot(p.xy[0]-p.joints.midHip[0],p.xy[1]-p.joints.midHip[1]))
++    }
++  }
++  return { headingDeg:stats(gaps), speedMps:stats(speeds), offsetM:stats(offsets),
++    headingOver15:gaps.filter(x => x > 15).length }
++}
++
++function alternate(reference, game, options) {
++  const a = reference.map(t => travel(t,options)), b = game.map(t => travel(t,options))
++  const active = tracks => tracks.flat().filter(Boolean).length
++  function compare(seconds) {
++    const x = runs(a,{seconds}).windows, y = runs(b,{seconds}).windows
++    const classified = list => list.filter(w => relativeBall(w) != null)
++    return { raw:[x.length,y.length],speed:contrast(pairs(x,y)),
++      direction:contrast(pairs(x,y,{stratum:sector})),
++      ball:contrast(pairs(classified(x),classified(y),{stratum:relativeBall})) }
++  }
++  const cut = turnComparison(a,b)
++  return { valid:[active(a),active(b)],quiet:compare(1.2),brief:compare(.6),
++    turns:{ matched:cut.matched.matched,shoulder:cut.shoulder.nominal.reference.n,
++      secureShoulder:cut.shoulder.directional.reference.n,securePelvis:cut.pelvis.directional.reference.n } }
++}
++
++export function controls(input,game,selected) {
++  const raw = input.grid(), anchors = input.grid({anchorsOnly:true}), dropped = input.grid({drop:true})
++  let equal = 0, total = 0
++  const changed = []
++  for (const [t,track] of raw.entries()) for (const [i,p] of track.entries()) {
++    if (!p) continue
++    const q = anchors[t][i]
++    if (p.anchor) {
++      total++
++      if (q && p.xy[0] === q.xy[0] && p.xy[1] === q.xy[1]) equal++
++    } else if (q) changed.push(Math.hypot(p.xy[0]-q.xy[0],p.xy[1]-q.xy[1]))
++  }
++  assert.ok(total > 0 && equal === total)
++  const count = tracks => tracks.flat().filter(Boolean).length
++  assert.ok(count(dropped) < count(raw))
++  return {
++    registration:{ reference:registration(raw), game:registration(game) },
++    geometry:geometricControls(selected),
++    clock:{ commonExactAnchors:equal, displacementElsewhereM:stats(changed),removedNative:input.injected,
++      lostGridSlots:[count(raw)-count(anchors),count(raw)-count(dropped)] },
++    anchors:alternate(anchors,game), drop:alternate(dropped,game),
++    hip:alternate(raw,game,{fromHip:true}), short:alternate(raw,game,{half:3}),
++    long:alternate(raw,game,{half:5}),
++  }
++}
+diff --git a/research/phase1/pose/directions.mjs b/research/phase1/pose/directions.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0f619d607ffcc7148cc4788322af37c2850f803c
+--- /dev/null
++++ b/research/phase1/pose/directions.mjs
+@@ -0,0 +1,110 @@
++import { heading, difference } from './geometry.mjs'
++import { pairs, quantile, histogram, stats } from './match.mjs'
++import { pairedAngles,orientation,commonMask } from './orientation.mjs'
++import { limbs } from './limbs.mjs'
++
++export function sector({direction}) {
++  const i = Math.floor((direction + 405) / 90) % 4
++  return ['+X','+Y','-X','-Y'][i]
++}
++
++function ballAngle(w) {
++  const angles = []
++  for (const { xy,ball,direction } of w.rows) {
++    if (!ball) continue
++    const x = ball[0]-xy[0], y = ball[1]-xy[1]
++    if (Math.hypot(x,y) >= 2) angles.push(difference(heading(x,y),direction))
++  }
++  if (angles.length < .8*w.rows.length) return null
++  return quantile(angles.map(Math.abs)) * (quantile(angles.map(Math.sign)) < 0 ? -1 : 1)
++}
++
++export function relativeBall(w) {
++  const angle = ballAngle(w)
++  if (angle === null) return null
++  const a = Math.abs(angle)
++  return a < 60 ? 'ahead' : a < 120 ? 'across' : 'behind'
++}
++
++function anglesBrief(v) {
++  return { n:v.reference.n, tracks:v.tracks, medianSpeedError:v.medianSpeedError,
++    medians:[v.reference.median,v.game.median],
++    delta:v.gameMinusReference.median, envelope:v.conditionalDelta, acute:v.acuteDelta.median,
++    rearward:v.rearward, larger:v.larger, smaller:v.smaller }
++}
++
++export function contrast(selected) {
++  const { shoulder, pelvis, twist } = pairedAngles(selected)
++  const { knee,arm } = limbs(selected)
++  const speed = selected.map(([a,b]) => Math.abs(a.speed-b.speed))
++  const speeds = side => selected.flatMap(p => p[side].rows)
++  const limb = v => ({ n:v.excursion.reference.n,delta:v.excursion.gameMinusReference.median,
++    fullPairs:v.periodSeconds.reference.n, periodDelta:v.periodSeconds.gameMinusReference.median })
++  return { pairs:selected.length, medianSpeedError:quantile(speed),
++    instantaneousOverlap:histogram(speeds(0),speeds(1)).overlap,
++    shoulder:anglesBrief(shoulder),pelvis:anglesBrief(pelvis),twist:anglesBrief(twist),
++    knee:limb(knee),arm:limb(arm) }
++}
++
++function grouped(reference,game,keys,group) {
++  const parts = {}, all = []
++  for (const key of keys) {
++    const subset = windows => windows.filter(w => group(w) === key)
++    const a = subset(reference), b = subset(game), selected = pairs(a,b)
++    parts[key] = { raw:[a.length,b.length], ...contrast(selected) }
++    all.push(...selected)
++  }
++  const unclassified = windows => windows.filter(w => group(w) == null).length
++  return { unclassified:[unclassified(reference),unclassified(game)],parts,total:contrast(all) }
++}
++
++export function directions(reference,game) {
++  return {
++    bySpeed:grouped(reference,game,['slow','middle','fast'], w =>
++      w.speed < 3.5 ? 'slow' : w.speed < 4.5 ? 'middle' : 'fast'),
++    byAxis:grouped(reference,game,['X','Y'],w => sector(w)[1]),
++    byDirection:grouped(reference,game,['+X','-X','+Y','-Y'],sector),
++  }
++}
++
++export function byBall(a,b) {
++  const labels = ['ahead','across','behind']
++  const result = grouped(a,b,labels,relativeBall)
++  const all = []
++  for (const name of labels) {
++    const side = list => list.filter(w => relativeBall(w) === name)
++    const tight = pairs(side(a),side(b)).filter(([x,y]) => {
++      const l = ballAngle(x), r = ballAngle(y)
++      return l*r >= 0 && Math.abs(l-r) <= 15
++    })
++    result.parts[name].tight = contrast(tight)
++    all.push(...tight)
++  }
++  return { ...result,tight:contrast(all) }
++}
++
++export function rootCheck(selected) {
++  function check(part) {
++    const offsets = [], roots = [], bones = [], neutral = []
++    let rearwardBoth = 0, rearwardBoneOnly = 0, rearwardRootOnly = 0
++    for (const [a,b] of selected) {
++      const ref = orientation(a.rows,part), rig = orientation(b.rows,part)
++      const {mask,supported} = commonMask(ref,rig)
++      if (!supported) continue
++      const median = get => quantile(b.rows.map(get).filter((_,i) => mask[i]))
++      const bone = median((p,i) => rig[i].absolute)
++      const root = median(p => Math.abs(difference(p.root,p.direction)))
++      const measured = median((p,i) => ref[i].absolute)
++      offsets.push(median((p,i) => Math.abs(difference(rig[i].angle,p.root))))
++      bones.push(bone)
++      roots.push(root)
++      neutral.push(root-measured)
++      if (root > 90 && bone > 90) rearwardBoth++
++      else if (bone > 90) rearwardBoneOnly++
++      else if (root > 90) rearwardRootOnly++
++    }
++    return { offsetFromRoot:stats(offsets),rootToTravel:stats(roots),boneToTravel:stats(bones),
++      neutralMinusReference:stats(neutral),rearwardBoth,rearwardBoneOnly,rearwardRootOnly }
++  }
++  return { shoulder:check('Shoulder'),pelvis:check('Hip') }
++}
+diff --git a/research/phase1/pose/game.mjs b/research/phase1/pose/game.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3cc9616c65ffce81386645ceb13d8e4c27700b72
+--- /dev/null
++++ b/research/phase1/pose/game.mjs
+@@ -0,0 +1,230 @@
++// Node-only adapter for the genuine Player Lab match and skinned cast.
++// The replay proof must agree with the requested version before sampling.
++import assert from 'node:assert/strict'
++import { execFileSync } from 'node:child_process'
++import { createHash } from 'node:crypto'
++import { readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
++import { registerHooks } from 'node:module'
++import { tmpdir } from 'node:os'
++import { join, dirname, resolve } from 'node:path'
++import { pathToFileURL } from 'node:url'
++import { meshForward, segment, worldPoint, hz } from './geometry.mjs'
++import { sha } from './reference.mjs'
++import { neutralLook,checkInvariant } from './glance.mjs'
++
++const base = 'fa0d8af952a83b95c6d4e3617247448be6d6aa90'
++const git = (...args) => execFileSync('git', args, { encoding:'utf8' }).trim()
++const hash = obj => sha(JSON.stringify(obj))
++const root = process.env.PHASE1_DEPS ?? process.cwd()
++const pkg = path => JSON.parse(readFileSync(path,'utf8'))
++
++// Explicit opt-in only. Apply the exact reviewed patch in a disposable folder
++// outside the source tree. Only four runtime modules change in this process.
++function overlay(file) {
++  const patch = readFileSync(file), digest = sha(patch)
++  assert.equal(digest, '9807311a9cdc2d7d9c83647897669b70e5308f266b6550cdf909970b3ba1bad7')
++  const changed = ['src/physics/motion.ts','src/small-match/turf.ts','src/eleven/decisions.ts',
++    'src/small-match/perception/sight.ts']
++  const files = [...changed,'tests/turf.test.ts','tests/eleven-shape.test.ts','tests/full-player.test.ts']
++  const temp = mkdtempSync(join(tmpdir(), 'pose-modules-'))
++  const replacements = new Map()
++  try {
++    for (const path of files) {
++      mkdirSync(dirname(join(temp,path)), { recursive:true })
++      writeFileSync(join(temp,path), readFileSync(path))
++    }
++    execFileSync('git', ['apply','--whitespace=error-all','-'], { input:patch, cwd:temp })
++    for (const path of changed) replacements.set(pathToFileURL(path).href, readFileSync(join(temp,path),'utf8'))
++  } finally {
++    rmSync(temp, { recursive:true, force:true })
++  }
++  const used = new Set()
++  registerHooks({
++    load(url, context, next) {
++      if (!replacements.has(url)) return next(url, context)
++      used.add(url)
++      return { shortCircuit:true, format:'module-typescript', source:replacements.get(url) }
++    },
++  })
++  return { digest, verify:() => assert.equal(used.size, changed.length) }
++}
++
++export function dependencies() {
++  const version = pkg(resolve(root,'node_modules/three/package.json')).version
++  assert.equal(version, pkg('package.json').dependencies.three)
++  const parentURL = pathToFileURL(resolve(root,'package.json')).href
++  registerHooks({
++    resolve(name, context, next) {
++      return next(name, name === 'three' || name.startsWith('three/') ? { ...context,parentURL } : context)
++    },
++  })
++  return version
++}
++
++// Preserve the key order of the Player Lab recording so even private readings,
++// turn packets and withheld requests can be checked against its replay digest.
++function record(match, fixture, input, expected) {
++  const { seconds, lastTick:end, substeps } = input
++  const turns = new Float32Array((end+1) * substeps * 3)
++  const frames = [], requests = [], events = [], frameHits = []
++  let eyes = []
++  const frameDigest = createHash('sha256'), stream = createHash('sha256')
++  for (const sample of match(fixture, {
++    seconds,
++    observe({ tick, self, gaze, ball, others, restart }) {
++      assert.equal(tick,frames.length)
++      const teammates = [], visibleRivals = []
++      for (const p of others) if (p.age === 0)
++        (p.team === self.team ? teammates : visibleRivals).push(p.number)
++      eyes.push({ self:{ ...self }, gaze, ball:ball && { ...ball }, teammates, visibleRivals, announced:!!restart })
++    },
++    turn(step,x,y,z) { turns.set([x,y,z],step*3) },
++  })) {
++    frameDigest.update(JSON.stringify([sample.period,sample.halfEnd,sample.frame,sample.frameHits])+'\n')
++    stream.update(JSON.stringify(sample)+'\n')
++    const { intents, ...picture } = sample.frame
++    assert.equal(picture.tick,frames.length)
++    assert.equal(eyes.length,22)
++    assert.ok(picture.players.every((p,i) => p.id === eyes[i].self.id))
++    frames.push({ ...picture, beliefs:eyes })
++    requests.push(intents)
++    events.push(...sample.events)
++    if (sample.frameHits) frameHits.push(...sample.frameHits)
++    eyes = []
++  }
++  const replay = { seed:fixture.seed, direction:fixture.homeDirection, kickoff:fixture.opening,
++    frames,requests,roster:frames[0].players,events,frameHits,turns,end }
++  const proof = { frameHash:frameDigest.digest('hex'), streamHash:stream.digest('hex'),
++    eventHash:hash(events), replayHash:hash(replay) }
++  assert.equal(frames.length, end+1)
++  for (const [key,value] of Object.entries(proof)) assert.equal(value,expected[key],key+' mismatch')
++  assert.equal(proof.streamHash, expected.unobservedStreamHash)
++  return { replay,proof }
++}
++
++async function unpainted(fn) {
++  assert.equal(typeof document, 'undefined')
++  const previous = globalThis.fetch
++  const motion = readFileSync('public/motion/actions.bin')
++  assert.equal(sha(motion), '487f0f8edeac780e084d9cbee33186f9f301765539ddfce1937a8079e57e6a08')
++  try {
++    globalThis.fetch = async name => {
++      assert.equal(name, '/motion/actions.bin')
++      return new Response(motion)
++    }
++    globalThis.document = { createElement(kind) {
++      assert.equal(kind,'canvas')
++      return { getContext:() => ({ fillRect(){}, fillText(){} }) }
++    } }
++    const { matchPlayers, skyAndRed } = await import('../../../src/body/match.ts')
++    return await fn(await matchPlayers(skyAndRed))
++  } finally {
++    globalThis.fetch = previous
++    delete globalThis.document
++  }
++}
++
++const bones = { Shoulder:'Arm', Hip:'UpLeg', Elbow:'ForeArm', Knee:'Leg' }
++export function landmarks(mesh, prefix, wrong = false) {
++  const point = name => worldPoint(mesh.skeleton.getBoneByName(prefix + name), wrong)
++  const joints = { midHip:point('Hips') }
++  for (const [label,bone] of Object.entries(bones)) {
++    joints['l'+label] = point('Left'+bone)
++    joints['r'+label] = point('Right'+bone)
++  }
++  return joints
++}
++
++async function sample(replay, frames = replay.frames) {
++  const { PerspectiveCamera } = await import('three')
++  const { timeline } = await import('../../../src/match-view/timeline.ts')
++  const { RADIUS } = await import('../../../src/physics/types.ts')
++  const { prefix } = await import('../../../src/body/rig.ts')
++  const reel = timeline(replay), camera = new PerspectiveCamera(45, 16/9, .1, 300)
++  camera.position.set(0, 28, 42)
++  camera.lookAt(0,0,0)
++  camera.updateMatrixWorld()
++  return unpainted(cast => {
++    cast.prepare(frames, false, { events:replay.events, radius:RADIUS })
++    const tracks = replay.roster.map(() => [])
++    const poses = createHash('sha256')
++    const rowsAt = (at, close = false) => {
++      const frame = reel.pose(at)
++      cast.update(frame,camera,480,close)
++      cast.group.updateMatrixWorld(true)
++      assert.equal(cast.group.children.length,22)
++      return cast.group.children.map((mesh,index) => {
++        const p = frame.players[index]
++        assert.equal(p.id,replay.roster[index].id)
++        assert.ok(mesh.isSkinnedMesh && mesh.skeleton.bones.length === 22)
++        assert.ok(p.x === mesh.position.x && p.y === mesh.position.z)
++        const joints = landmarks(mesh,prefix)
++        assert.ok(Object.values(joints).every(pt => pt.every(Number.isFinite)))
++        return { xy:[p.x,-p.y], joints }
++      })
++    }
++    const checks = new Map()
++    let restartFrames = 0
++    for (let at=0; at<=replay.end; at++) {
++      const rows = rowsAt(at)
++      const digest = hash(rows)
++      poses.update(digest)
++      if (at%40 === 0) checks.set(at,digest)
++      const cut = !!replay.frames[at].restart || reel.cuts.has(at)
++      if (cut) restartFrames++
++      const { x,y } = replay.frames[at].ball
++      rows.forEach((row,index) => tracks[index].push(cut ? null :
++        { ...row,ball:[x,-y],root:meshForward(cast.group.children[index]) }))
++    }
++    for (const [at,digest] of [...checks].reverse()) assert.equal(hash(rowsAt(at,true)),digest)
++    return { grid:tracks.map(segment), restartFrames, samples:tracks.length*(replay.end+1),
++      reverseCloseChecks:checks.size*tracks.length, poseHash:poses.digest('hex') }
++  })
++}
++
++export async function game(episodes, index, jointFile) {
++  assert.ok(episodes,'Set POSE_EPISODES to the reviewed episode file')
++  assert.equal(git('rev-parse','HEAD'),base)
++  assert.equal(git('diff','--name-only',base,'--','src','tests','package.json','public/motion/actions.bin'),'')
++  const bytes = readFileSync(episodes)
++  assert.equal(sha(bytes),'2d17de2b5ed3da59a79eedde71561e3707b2ab5ade85de50dfc18efbbe8d0688')
++  const evidence = JSON.parse(bytes)
++  assert.equal(evidence.base,base)
++  assert.equal(evidence.node,process.version)
++  const three = dependencies()
++  const overlayCheck = jointFile ? overlay(jointFile) : null
++  const { match, reference } = await import('../../../src/eleven/match.ts')
++  overlayCheck?.verify()
++  const version = jointFile ? 'joint' : 'original'
++  const row = evidence.cases[index], { input } = row, expected = row[version]
++  assert.equal(input.hz,hz)
++  assert.equal(input.substeps,6)
++  assert.equal(input.seconds,20)
++  const fixture = reference(input.seed)
++  if (input.variation === 'reverse') fixture.homeDirection = -1
++  if (input.variation === 'swap plans') {
++    const [a,b] = fixture.teams
++    ;[a.plan,b.plan] = [b.plan,a.plan]
++  }
++  assert.equal(hash(fixture),hash(input.fixture))
++  const { replay, proof } = record(match,fixture,input,expected)
++  const { grid,...rig } = await sample(replay)
++  let control
++  if (version === 'original') {
++    const neutral = await sample(replay,neutralLook(replay.frames))
++    control = { grid:neutral.grid, audit:{ ...checkInvariant(grid,neutral.grid),poseHash:neutral.poseHash } }
++  }
++  assert.equal(hash(replay),proof.replayHash)
++  // Select the same kind of passage independently inside this version.
++  const events = replay.events
++  const passage = expected.receptions.find(r => r.closingWithin3m && events[r.strike]?.action === 'pass'
++    && events[r.nextPlayerContact]?.team === events[r.contact].team
++    && events[r.nextPlayerContact].time > events[r.strike].time)
++  const event = passage && events[passage.contact]
++  const focus = event && { track:replay.roster.findIndex(p => p.id === event.player),
++    tick:event.decisionTick, time:event.time, ordinal:passage.contact }
++  if (focus) assert.ok(focus.track >= 0 && event.player === passage.receiver)
++  return { grid,focus,control,audit:{ base,version,patch:overlayCheck?.digest ?? null,node:process.version,three,
++    seed:input.seed,variation:input.variation,seconds:input.seconds,frames:replay.frames.length,
++    events:events.length,...proof,...rig } }
++}
+diff --git a/research/phase1/pose/geometry.mjs b/research/phase1/pose/geometry.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..fbff565f74d6da723037649c23709199633ae708
+--- /dev/null
++++ b/research/phase1/pose/geometry.mjs
+@@ -0,0 +1,81 @@
++// All calculations use metres and a right-handed, Z-up plane. Points carry
++// an optional fourth entry, the provider's estimated error radius in metres.
++const degrees = 180 / Math.PI
++export const hz = 20
++export const heading = (x, y) => Math.atan2(y, x) * degrees
++export function difference(a, b) {
++  const d = (a - b) / degrees
++  return heading(Math.cos(d), Math.sin(d))
++}
++export function worldPoint(bone, wrong = false) {
++  const m = bone.matrixWorld.elements
++  // Three's +Z is pitch +y. At yaw zero the match player's left is -y.
++  return [m[12], wrong ? m[14] : -m[14], m[13], 0]
++}
++
++// For attribution only. The actual body measures always come from the bones.
++export function meshForward(mesh) {
++  const m = mesh.matrixWorld.elements
++  if (Math.hypot(m[8],m[10]) < 1e-8) throw new Error('Undefined projected mesh axis')
++  return heading(m[8],-m[10])
++}
++
++export function axis(left, right) {
++  if (!left || !right) return null
++  const x = left[0] - right[0], y = left[1] - right[1]
++  const width = Math.hypot(x, y), radius = (left[3] ?? 0) + (right[3] ?? 0)
++  // Conditional on BOTH endpoints being inside their supplied radii.
++  // This is a sensitivity envelope, never a joint 90% confidence interval.
++  if (!(width > radius)) return null
++  return { angle: heading(y, -x), width, bound: degrees * Math.asin(radius / width) }
++}
++
++function mix(a, b, t) {
++  return a.map((x, i) => x + t * (b[i] - x))
++}
++
++// Preserve breaks on the source clock, including frames skipped by downsampling.
++export function segment(track) {
++  let group = 0
++  return Array.from(track, row => {
++    if (row) return { ...row, group }
++    group++
++    return null
++  })
++}
++
++export function grid25(input, first, { anchorsOnly = false } = {}) {
++  const raw = segment(input)
++  const grid = []
++  // Integer quarter-frames avoid rounding an exact endpoint to the next frame.
++  for (let t = Math.ceil(first * 4 / 5); t * 5 <= (first + raw.length - 1) * 4; t++) {
++    const frame = t * 5 / 4, index = frame - first
++    const i = Math.floor(index), a = raw[i], b = raw[Math.ceil(index)]
++    const j = anchorsOnly ? Math.floor(frame / 5) * 5 - first : i
++    const k = anchorsOnly ? Math.ceil(frame / 5) * 5 - first : Math.ceil(index)
++    if (!a || !b || !raw[j] || !raw[k] || raw[j].group !== raw[k].group) {
++      grid.push(null)
++      continue
++    }
++    const joints = {}
++    for (const [name, point] of Object.entries(a.joints)) {
++      if (point && b.joints[name]) joints[name] = mix(point, b.joints[name], index - i)
++    }
++    const xy = mix(raw[j].xy, raw[k].xy, (index - j) / (k - j || 1))
++    const ball = a.ball && b.ball ? mix(a.ball,b.ball,index-i) : null
++    grid.push({ joints, xy, ball, group: a.group, anchor: frame % 5 === 0 })
++  }
++  return grid
++}
++
++export function travel(track, { half = 4, fromHip = false } = {}) {
++  return track.map((row, i) => {
++    const a = track[i - half], b = track[i + half]
++    if (!row || !a || !b || a.group !== b.group) return null
++    const start = fromHip ? a.joints.midHip : a.xy, end = fromHip ? b.joints.midHip : b.xy
++    if (!start || !end) return null
++    const x = end[0] - start[0], y = end[1] - start[1]
++    const speed = Math.hypot(x, y) * hz / (2 * half)
++    return { ...row, i, speed, direction: speed > 1e-8 ? heading(x, y) : null }
++  })
++}
+diff --git a/research/phase1/pose/glance.mjs b/research/phase1/pose/glance.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0da60ef46c1ef961c59aa9cc837cf847a0cbfbf7
+--- /dev/null
++++ b/research/phase1/pose/glance.mjs
+@@ -0,0 +1,69 @@
++// A display-only negative control. Alter the look input for a second sampling
++// of the same recorded poses, never the match, footage or human reference.
++import assert from 'node:assert/strict'
++import { difference } from './geometry.mjs'
++import { commonMask, orientation } from './orientation.mjs'
++import { countTracks, quantile, stats } from './match.mjs'
++
++export function neutralLook(frames) {
++  return frames.map(frame => ({ ...frame, beliefs:frame.beliefs.map((b,i) =>
++    ({ ...b,gaze:frame.players[i].facing })) }))
++}
++
++export function checkInvariant(actual,control) {
++  let same = 0, moved = 0
++  for (const [track,rows] of actual.entries()) {
++    for (const [i,p] of rows.entries()) {
++      const q = control[track][i]
++      if (!p) { assert.equal(q,null); continue }
++      assert.equal(q.root,p.root)
++      assert.deepEqual(q.xy,p.xy)
++      for (const bone of ['midHip','lHip','rHip','lKnee','rKnee'])
++        assert.deepEqual(q.joints[bone],p.joints[bone])
++      same++
++      if (p.joints.lShoulder.some((x,j) => Math.abs(x-q.joints.lShoulder[j]) > 1e-8)) moved++
++    }
++  }
++  assert.ok(moved > 0, 'The control did not move any shoulders')
++  return { sameRootAndLower:same,changedShoulderPositions:moved }
++}
++
++// Positive means the control is closer. This function is monotone in the
++// reference angle, so testing its two conditional bounds gives the extrema.
++export function improvement(stock,control,reference,below,above = below) {
++  const change = ref => Math.abs(stock-ref)-Math.abs(control-ref)
++  const a = change(Math.max(0,reference-below)), b = change(Math.min(180,reference+above))
++  return { delta:change(reference),low:Math.min(a,b),high:Math.max(a,b) }
++}
++
++export function glance(selected,control) {
++  const comparisons = [], movement = []
++  let lost = 0
++  for (const [a,b] of selected) {
++    const ref = orientation(a.rows,'Shoulder'), actual = orientation(b.rows,'Shoulder')
++    const neutral = orientation(b.rows.map(p => ({...p,joints:control[b.track][p.i].joints})),'Shoulder')
++    const { mask,supported } = commonMask(ref,actual)
++    if (!supported) continue
++    if (neutral.some((p,i) => mask[i] && !p.ok)) { lost++; continue }
++    const median = (data,read) => quantile(data.filter((_,i) => mask[i]).map(read))
++    const x = median(ref,p => p.absolute), y = median(actual,p => p.absolute)
++    const z = median(neutral,p => p.absolute)
++    const low = median(ref,p => Math.max(0,p.absolute-p.bound))
++    const high = median(ref,p => Math.min(180,p.absolute+p.bound))
++    const change = improvement(y,z,x,x-low,high-x)
++    comparisons.push({ ...change,a,b,actual:Math.abs(y-x),neutral:Math.abs(z-x) })
++    for (const [i,p] of neutral.entries())
++      if (mask[i]) movement.push(Math.abs(difference(p.angle,actual[i].angle)))
++  }
++  const n = count => comparisons.filter(count).length
++  return {
++    matched:selected.length, common:comparisons.length, lost,
++    tracks:[countTracks(comparisons.map(d => d.a)),countTracks(comparisons.map(d => d.b))],
++    shoulderChangeDeg:stats(movement),originalError:stats(comparisons.map(d => d.actual)),
++    neutralError:stats(comparisons.map(d => d.neutral)),gainDeg:stats(comparisons.map(d => d.delta)),
++    closer:n(d => d.delta > 1e-6), farther:n(d => d.delta < -1e-6),
++    tied:n(d => Math.abs(d.delta) <= 1e-6), closerThroughout:n(d => d.low > 1e-6),
++    fartherThroughout:n(d => d.high < -1e-6),
++    range:[quantile(comparisons.map(d => d.low)),quantile(comparisons.map(d => d.high))],
++  }
++}
+diff --git a/research/phase1/pose/limbs.mjs b/research/phase1/pose/limbs.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d334f03264aaf79e5a806b4394d9ece462a54eb9
+--- /dev/null
++++ b/research/phase1/pose/limbs.mjs
+@@ -0,0 +1,78 @@
++import { hz } from './geometry.mjs'
++import { stats, quantile } from './match.mjs'
++import { orientation, pairedValues } from './orientation.mjs'
++
++// Half the difference in signed, length-normalized forward projections.
++// Neither ground height nor a root-facing variable participates.
++export function signal(rows, end, { local = false, ratio = .75 } = {}) {
++  const isArm = end === 'Elbow', origin = isArm ? 'Shoulder' : 'Hip'
++  const basis = local && orientation(rows,origin)
++  return rows.map((row, i) => {
++    const j = row.joints, hip = j.midHip
++    if (!hip || Math.hypot(hip[0]-row.xy[0],hip[1]-row.xy[1]) > .25) return null
++    if (local && !basis[i].ok) return null
++    const theta = (local ? basis[i].angle : row.direction) * Math.PI / 180
++    function project(side) {
++      const a = j[side+origin], b = j[side+end]
++      if (!a || !b) return null
++      const x = b[0]-a[0], y = b[1]-a[1], length = Math.hypot(x,y,b[2]-a[2])
++      if (isArm ? length < .15 || length > .5 : length < .22 || length > .65) return null
++      if ((a[3]+b[3]) > ratio*length) return null
++      return (x*Math.cos(theta) + y*Math.sin(theta)) / length
++    }
++    const l = project('l'), r = project('r')
++    return l === null || r === null ? null : (l-r)/2
++  })
++}
++
++// A switch must persist for two samples on the far side of the deadband.
++// Count complete returns only. The partial cycles at both edges stay censored.
++export function cycles(values, threshold = .08) {
++  if (values.some(x => !Number.isFinite(x))) return { missing:true,period:null }
++  let last = 0, prior = 0
++  const edges = []
++  const periods = []
++  for (const [i,x] of values.entries()) {
++    const side = x > threshold ? 1 : x < -threshold ? -1 : 0
++    if (side && side === prior && side !== last) {
++      if (last) edges.push(i-1)
++      last = side
++    }
++    prior = side
++  }
++  for (let i=2; i<edges.length; i++) periods.push((edges[i]-edges[i-2])/hz)
++  return { missing:false,period:quantile(periods),returns:periods.length, switches:edges.length,
++    excursion:quantile(values,.9)-quantile(values,.1),
++    leftSeconds:edges.length ? edges[0]/hz : null,
++    rightSeconds:edges.length ? (values.length-1-edges.at(-1))/hz : null }
++}
++
++function coverage(readings) {
++  const complete = readings.filter(r => !r.missing)
++  const withEdge = complete.filter(r => r.switches > 0)
++  return { windows:readings.length, signalLost:readings.length-complete.length,
++    noSwitch:complete.length-withEdge.length,
++    incomplete:withEdge.filter(r => !r.returns).length,
++    full:complete.filter(r => r.returns > 0).length,
++    returns:complete.reduce((sum,r) => sum+r.returns,0),
++    censoredHeadSeconds:stats(withEdge.map(r => r.leftSeconds)),
++    censoredTailSeconds:stats(withEdge.map(r => r.rightSeconds)) }
++}
++
++function limb(matched,end,options) {
++  const scored = matched.map(([left,right]) => {
++    const read = w => cycles(signal(w.rows,end,options),options.threshold)
++    return { left,right,a:read(left),b:read(right) }
++  })
++  const values = key => pairedValues(scored
++    .filter(({a,b}) => Number.isFinite(a[key]) && Number.isFinite(b[key]))
++    .map(({left,right,a,b}) => ({left,right,a:a[key],b:b[key]})))
++  return { excursion:values('excursion'), periodSeconds:values('period'),
++    reference:coverage(scored.map(x => x.a)),game:coverage(scored.map(x => x.b)),
++    referenceOnly:scored.filter(({a,b}) => a.period && !b.period).length,
++    gameOnly:scored.filter(({a,b}) => !a.period && b.period).length }
++}
++
++export function limbs(matched, options = {}) {
++  return { knee:limb(matched,'Knee',options),arm:limb(matched,'Elbow',options) }
++}
+diff --git a/research/phase1/pose/match.mjs b/research/phase1/pose/match.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e86ca928d83bf7272a86b17a8c19136b409895cc
+--- /dev/null
++++ b/research/phase1/pose/match.mjs
+@@ -0,0 +1,116 @@
++// The two samples have no event or player correspondence. Match independent
++// non-overlapping windows by movement alone before comparing the visible pose.
++import { difference, hz } from './geometry.mjs'
++
++export const mean = a => a.reduce((x, y) => x + y, 0) / a.length
++export function quantile(values, q = .5) {
++  if (!values.length) return null
++  const ordered = [...values].sort((a, b) => a - b)
++  const x = q * (ordered.length - 1), i = Math.floor(x)
++  return ordered[i] + (x - i) * (ordered[Math.ceil(x)] - ordered[i])
++}
++export const stats = a => ({ n:a.length, p10:quantile(a,.1), median:quantile(a), p90:quantile(a,.9) })
++export const bin = speed => Math.floor(speed * 2) / 2
++export const countTracks = rows => new Set(rows.map(x => x.track)).size
++export function histogram(a, b) {
++  const count = list => {
++    const result = new Map()
++    for (const row of list) {
++      const lo = bin(row.speed)
++      result.set(lo, (result.get(lo) ?? 0) + 1)
++    }
++    return result
++  }
++  const x = count(a), y = count(b)
++  const rows = [...new Set([...x.keys(), ...y.keys()])].sort((i,j) => i-j)
++    .map(lo => [lo, x.get(lo) ?? 0, y.get(lo) ?? 0])
++  const overlap = !a.length || !b.length ? null
++    : rows.reduce((s, [, i, j]) => s + Math.min(i / a.length, j / b.length), 0)
++  return { columns:['lowerMps','reference','game'], rows, overlap }
++}
++
++export function runs(tracks, { seconds = 1.2, min = 2.5, span = 15, range = 1.25, guard = 0 } = {}) {
++  const size = 1 + Math.round(hz * seconds)
++  const counts = { starts:0, edge:0, missing:0, slow:0, accelerating:0, turning:0, overlaps:0, accepted:0 }
++  const windows = []
++  for (const [track, rows] of tracks.entries()) {
++    let next = 0
++    for (let i = 0; i < rows.length; i++) {
++      counts.starts++
++      if (i + size > rows.length) { counts.edge++; continue }
++      const w = rows.slice(i, i + size)
++      if (w.some(p => !p || p.group !== w[0].group)) { counts.missing++; continue }
++      const speeds = w.map(p => p.speed)
++      if (Math.min(...speeds) < min) { counts.slow++; continue }
++      if (Math.max(...speeds) - Math.min(...speeds) > range) { counts.accelerating++; continue }
++      const offsets = w.map(p => difference(p.direction, w[0].direction))
++      if (Math.max(...offsets) - Math.min(...offsets) > span) { counts.turning++; continue }
++      if (i < next) { counts.overlaps++; continue }
++      counts.accepted++
++      windows.push({ track, start:i, rows:w, speed:mean(speeds), direction:w[(size-1)>>1].direction })
++      next = i + size + guard
++    }
++  }
++  return { counts, windows }
++}
++
++// Sorted absolute-distance matching in one dimension admits a noncrossing
++// optimum. Store the decision for each suffix, not lists of repeated pairs.
++function align(a, b, limit) {
++  const n = b.length + 1
++  const take = new Uint8Array((a.length + 1) * n)
++  let below = new Float64Array(n)
++  const reward = 1 + Math.min(a.length,b.length) * limit
++  for (let i = a.length - 1; i >= 0; i--) {
++    const current = new Float64Array(n)
++    for (let j = b.length - 1; j >= 0; j--) {
++      const distance = Math.abs(a[i].speed - b[j].speed)
++      const score = distance <= limit + 1e-10 ? reward - distance + below[j+1] : -1
++      const best = current[j] = Math.max(below[j], current[j+1], score)
++      take[i*n+j] = best === score ? 2 : best === below[j] ? 0 : 1
++    }
++    below = current
++  }
++  const out = []
++  for (let i = 0, j = 0; i < a.length && j < b.length;) {
++    const pick = take[i*n+j]
++    if (pick === 2) out.push([a[i++], b[j++]])
++    else if (pick === 0) i++
++    else j++
++  }
++  return out
++}
++
++export function pairs(reference, game, { limit = .2, stratum = () => '' } = {}) {
++  const groups = new Map()
++  for (const [side, list] of [reference, game].entries()) {
++    for (const item of list) {
++      const key = bin(item.speed) + '/' + stratum(item)
++      if (!groups.has(key)) groups.set(key, [[], []])
++      groups.get(key)[side].push(item)
++    }
++  }
++  const order = (a, b) => a.speed - b.speed
++  const result = []
++  for (const [a,b] of groups.values()) {
++    if (a.length && b.length) result.push(...align(a.sort(order), b.sort(order), limit))
++  }
++  return result
++}
++
++export function pairAudit(reference, game, matched) {
++  const selected = matched.map(([a]) => a), controls = matched.map(([,b]) => b)
++  const residuals = matched.map(([a,b]) => Math.abs(a.speed - b.speed))
++  const byTime = matched.flatMap(([a,b]) =>
++    a.rows.map((x,i) => Math.abs(x.speed-b.rows[i].speed)))
++  return {
++    reference:reference.length, game:game.length,
++    matched:matched.length, unmatched:[reference.length - matched.length, game.length - matched.length],
++    tracks:[countTracks(selected),countTracks(controls)],
++    referenceSpeed:stats(selected.map(p => p.speed)), gameSpeed:stats(controls.map(p => p.speed)),
++    absoluteSpeedDifference:stats(residuals), maxDifference:residuals.length ? Math.max(...residuals) : null,
++    centreByCentreMps:stats(byTime),
++    fullWindowOverlap:histogram(selected.flatMap(w => w.rows),controls.flatMap(w => w.rows)).overlap,
++    overlap:histogram(selected,controls),
++  }
++}
+diff --git a/research/phase1/pose/orientation.mjs b/research/phase1/pose/orientation.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..36fa79437b87570f1a70cfb80a326069463650db
+--- /dev/null
++++ b/research/phase1/pose/orientation.mjs
+@@ -0,0 +1,112 @@
++import { axis, difference } from './geometry.mjs'
++import { countTracks, stats, quantile } from './match.mjs'
++
++export function orientation(rows, part, { strict = false, ignoreRadii = false } = {}) {
++  const shoulder = part === 'Shoulder'
++  const limit = shoulder ? (strict ? 20 : 30) : (strict ? 45 : 60)
++  const measured = rows.map(row => {
++    const left = row.joints['l'+part], right = row.joints['r'+part], hip = row.joints.midHip
++    if (!left || !right || !hip) return { reason:'missing' }
++    const width = Math.hypot(left[0]-right[0],left[1]-right[1])
++    if (shoulder ? width < .18 || width > .65 : width < .1 || width > .5) return { reason:'width' }
++    const value = ignoreRadii ? axis(left.slice(0,3),right.slice(0,3)) : axis(left,right)
++    if (!value || value.bound > limit) return { reason:'uncertainty' }
++    const offset = Math.hypot(hip[0]-row.xy[0],hip[1]-row.xy[1])
++    if (offset > (strict ? .15 : .25)) return { reason:'registration' }
++    return { ...value, offset, ok:true }
++  })
++  // Reject both ends of a discontinuity. Do not orient a runner by velocity.
++  return measured.map((p,i) => {
++    if (!p.ok) return { ...p,ok:false }
++    if ([measured[i-1],measured[i+1]].some(q => q?.ok && Math.abs(difference(q.angle,p.angle)) > 60))
++      return { reason:'jump',ok:false }
++    const angle = difference(p.angle,rows[i].direction)
++    return { ...p, relative:angle, absolute:Math.abs(angle) }
++  })
++}
++
++export function continuous(mask) {
++  let best = 0, run = 0
++  for (const valid of mask) {
++    run = valid ? run + 1 : 0
++    best = Math.max(best,run)
++  }
++  return best
++}
++
++export function commonMask(a,b) {
++  const mask = a.map((x,i) => x.ok && b[i].ok)
++  const n = mask.filter(Boolean).length
++  return { mask,n,supported:n >= .8*a.length && continuous(mask) >= 9 }
++}
++
++export function pairedValues(values) {
++  const changes = values.map(v => v.b-v.a)
++  return {
++    reference:stats(values.map(v => v.a)), game:stats(values.map(v => v.b)),
++    gameMinusReference:stats(changes),
++    medianSpeedError:quantile(values.map(v => Math.abs(v.left.speed-v.right.speed))),
++    tracks:[countTracks(values.map(v => v.left)),countTracks(values.map(v => v.right))],
++    smaller:changes.filter(d => d < -1e-9).length, larger:changes.filter(d => d > 1e-9).length,
++    equal:changes.filter(d => Math.abs(d) <= 1e-9).length,
++  }
++}
++
++function twist(shoulder,hip) {
++  return shoulder.map((s,i) => {
++    const h = hip[i]
++    if (!s.ok || !h.ok) return { ok:false,reason:'eitherAxis' }
++    const relative = difference(s.angle,h.angle)
++    return { ok:true, absolute:Math.abs(relative),relative,bound:s.bound+h.bound }
++  })
++}
++
++function report(items) {
++  const usable = [], losses = [{},{}], bounds = []
++  let centres = 0, commonCentres = 0, retainedCentres = 0
++  for (const { left,right,a,b } of items) {
++    for (const [side,values] of [a,b].entries()) {
++      for (const p of values) if (!p.ok) losses[side][p.reason] = (losses[side][p.reason] ?? 0)+1
++    }
++    const { mask,n,supported } = commonMask(a,b)
++    centres += a.length
++    commonCentres += n
++    if (!supported) continue
++    retainedCentres += n
++    const one = series => {
++      const good = series.filter((v,i) => mask[i])
++      return {
++        angle:quantile(good.map(p => p.absolute)),
++        acute:quantile(good.map(p => Math.min(p.absolute,180-p.absolute))),
++        lower:quantile(good.map(p => Math.max(0,p.absolute-p.bound))),
++        upper:quantile(good.map(p => Math.min(180,p.absolute+p.bound))),
++      }
++    }
++    const x = one(a), y = one(b)
++    bounds.push(...a.filter((p,i) => mask[i]).map(p => p.bound))
++    usable.push({ left,right,a:x.angle,b:y.angle,acute:y.acute-x.acute,
++      low:y.angle-x.upper,high:y.angle-x.lower })
++  }
++  return { ...pairedValues(usable), droppedPairs:items.length-usable.length, centres,commonCentres,retainedCentres,
++    rearward:[usable.filter(v => v.a > 90).length,usable.filter(v => v.b > 90).length],
++    losses, acuteDelta:stats(usable.map(x => x.acute)), referenceBound:stats(bounds),
++    conditionalDelta:[quantile(usable.map(v => v.low)),quantile(usable.map(v => v.high))] }
++}
++
++// Measure both sides at the same offsets within each pair. A pelvis failure
++// must never remove an otherwise usable shoulder or arm sample.
++export function pairedAngles(matched, options = {}) {
++  const data = { shoulder:[],pelvis:[],twist:[] }
++  for (const [left,right] of matched) {
++    const s = orientation(left.rows,'Shoulder',options), h = orientation(left.rows,'Hip',options)
++    const u = orientation(right.rows,'Shoulder',options), v = orientation(right.rows,'Hip',options)
++    data.shoulder.push({ left,right,a:s,b:u })
++    data.pelvis.push({ left,right,a:h,b:v })
++    data.twist.push({ left,right,a:twist(s,h),b:twist(u,v) })
++  }
++  return Object.fromEntries(Object.entries(data).map(([name,items]) => [name,report(items)]))
++}
++
++export function closeSpeeds([a,b]) {
++  return quantile(a.rows.map((p,i) => Math.abs(p.speed-b.rows[i].speed)),.9) <= .35
++}
+diff --git a/research/phase1/pose/pose.test.mjs b/research/phase1/pose/pose.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..dd8be294c32c29008bccf04a1de9461a96a5ec39
+--- /dev/null
++++ b/research/phase1/pose/pose.test.mjs
+@@ -0,0 +1,261 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { axis, difference, grid25, worldPoint, travel } from './geometry.mjs'
++import { pairs } from './match.mjs'
++import { dependencies,landmarks } from './game.mjs'
++
++dependencies()
++
++const near = (value, expected) => assert.ok(Math.abs(value - expected) < 1e-7,
++  'expected ' + expected + ', got ' + value)
++const native = i => ({ xy: [i / 25 * 5, 1], joints: { midHip: [i / 5, 1, 0, .1] } })
++
++test('the absolute 25 Hz clock uses adjacent brackets and exact 10 Hz anchors', () => {
++  const raw = Array.from({ length: 309 }, (_, i) => native(i))
++  const grid = grid25(raw, 124487)
++  assert.equal(grid.length, 247)
++  near(grid[0].xy[0], .1)
++  near(grid[2].xy[0], .6)
++  near(grid.at(-1).xy[0], 61.6)
++  assert.equal(grid.filter(s => s.anchor).length, 62)
++  const measured = travel(grid)
++  near(measured[4].speed, 5)
++  assert.equal(measured.filter(Boolean).length, 239)
++  raw[3].xy[0] = 7
++  const aligned = grid25(raw, 124487, { anchorsOnly: true })
++  assert.equal(aligned[0], null)
++  near(aligned[2].xy[0], 7)
++  near(aligned[3].xy[0], 7 * .75 + 1.6 * .25)
++})
++
++test('a single missing pose censors both sides of a chord without filling it', () => {
++  const raw = Array.from({ length: 41 }, (_, i) => native(i))
++  const full = travel(grid25(raw, 0))
++  raw[20] = null
++  const broken = travel(grid25(raw, 0))
++  assert.equal(full.filter(Boolean).length - broken.filter(Boolean).length, 9)
++  for (let i = 12; i <= 20; i++) assert.equal(broken[i], null)
++  near(broken[11].speed, 5)
++  near(broken[21].speed, 5)
++})
++
++test('right-to-left axis, mirrored labels, common translation and angle wrap', () => {
++  const left = [11, 2.2, .1, .04], right = [11, 1.8, .1, .04]
++  near(axis(left, right).angle, 0)
++  near(axis(left, right).bound, Math.asin(.2) * 180 / Math.PI)
++  near(axis([-.2, 1], [.2, 1]).angle, 90)
++  near(Math.abs(axis(right, left).angle), 180)
++  near(difference(-179, 179), 2)
++  near(difference(179, -179), -2)
++  const reflect = p => [p[0], -p[1]]
++  const a = [.3, .4], b = [-.3, -.4]
++  near(axis(reflect(b), reflect(a)).angle, -axis(a, b).angle)
++  assert.equal(axis([0, 0], [0, 0]), null)
++  assert.equal(axis([0, 0, 0, .1], [.15, 0, 0, .1]), null)
++})
++
++test('Three world X,Z become X,-Z, and a wrong sign reverses forward', () => {
++  const point = (x, y, z) => ({ matrixWorld: { elements: { 12:x, 13:y, 14:z } } })
++  const l = point(2, 1.4, 3.8), r = point(2, 1.4, 4.2)
++  near(axis(worldPoint(l), worldPoint(r)).angle, 0)
++  near(Math.abs(axis(worldPoint(l, true), worldPoint(r, true)).angle), 180)
++  near(worldPoint(l)[2], 1.4)
++})
++
++test('caliper matching maximizes count before minimizing distance, never reuses', () => {
++  const sample = speed => ({speed})
++  const a = [3.19, 3.36].map(sample), b = [3.02, 3.20].map(sample)
++  const selected = pairs(a, b)
++  assert.deepEqual(selected, [[a[0],b[0]], [a[1],b[1]]])
++  assert.deepEqual(pairs([a[0]], b), [[a[0],b[1]]])
++  assert.equal(pairs([sample(3.49)], [sample(3.51)]).length, 0)
++  assert.equal(pairs([sample(3.01)], [sample(3.39)]).length, 0)
++  assert.equal(pairs(a, [b[1]]).length, 1)
++})
++
++test('the actual bind skeleton has the expected left, yaw and anatomical landmarks', async () => {
++  const { createSkeleton, prefix } = await import('../../../src/body/rig.ts')
++  const { Group } = await import('three')
++  const { skeleton, joints } = createSkeleton()
++  const node = new Group()
++  node.add(joints.Hips)
++  for (const yaw of [0, 37, 90, 179, -140, -90]) {
++    node.position.set(2, 4, 6)
++    node.rotation.y = Math.PI / 2 + yaw * Math.PI / 180
++    node.updateMatrixWorld(true)
++    const rig = landmarks({ skeleton },prefix)
++    const chest = axis(rig.lShoulder,rig.rShoulder)
++    const hip = axis(rig.lHip,rig.rHip)
++    near(chest.width,.386)
++    near(hip.width,.2)
++    near(difference(chest.angle,yaw),0)
++    near(difference(hip.angle,yaw),0)
++    near(rig.lKnee[2],4.503)
++    const wrong = landmarks({ skeleton },prefix,true)
++    near(Math.abs(difference(axis(wrong.lHip,wrong.rHip).angle,-yaw)),180)
++  }
++})
++
++test('matching must not use a close speed from another requested direction', () => {
++  const a = {speed:4.1,dir:1}, b = {speed:4.1,dir:-1}, c = {speed:4.17,dir:1}
++  assert.deepEqual(pairs([a],[b,c],{stratum:p => p.dir}),[[a,c]])
++})
++
++test('a gap next to, not on, the 20 Hz grid cannot be interpolated through', () => {
++  const track = Array.from({ length:61 }, (_, i) => native(i))
++  track[22] = null
++  const samples = grid25(track,0)
++  assert.equal(samples[17],null)
++  assert.equal(samples[18],null)
++  assert.equal(samples[16].group+1,samples[19].group)
++  assert.equal(travel(samples)[19],null)
++})
++
++test('shoulder support is independent of missing hips and one bad frame cannot hide a hole', async () => {
++  const { orientation, pairedAngles } = await import('./orientation.mjs')
++  const joints = { lShoulder:[0,.19,0,.05], rShoulder:[0,-.19,0,.05], midHip:[0,0] }
++  const reference = Array.from({ length:13 }, () => ({ joints, xy:[0,0], direction:-20 }))
++  const game = reference.map(r => ({ ...r, direction:10 }))
++  const window = rows => ({ rows, track:0, speed:3 })
++  const score = () => pairedAngles([[window(reference),window(game)]])
++  near(score().shoulder.gameMinusReference.median,-10)
++  assert.equal(score().pelvis.gameMinusReference.n,0)
++  assert.equal(orientation(reference,'Hip').filter(p => p.ok).length,0)
++  reference[6] = { ...reference[6],xy:[.3,0] }
++  assert.equal(score().shoulder.gameMinusReference.n,0)
++  assert.equal(score().shoulder.commonCentres,12)
++})
++
++test('a label flip and a high radius are masked even when the player faces travel', async () => {
++  const { orientation } = await import('./orientation.mjs')
++  const left = [0,.19,0,.05], right = [0,-.19,0,.05]
++  const observations = Array.from({length:8}, () =>
++    ({ joints:{ lShoulder:left,rShoulder:right,midHip:[0,0] }, xy:[0,0],direction:0 }))
++  observations[2].joints.lShoulder = right
++  observations[2].joints.rShoulder = left
++  observations[6].joints.lShoulder = [0,.19,0,.17]
++  const scores = orientation(observations,'Shoulder')
++  assert.deepEqual(scores.map(r => r.ok),[true,false,false,false,true,true,false,true])
++  assert.equal(scores[6].reason,'uncertainty')
++})
++
++test('a complete knee cycle requires confirmed alternating excursions, with no gap-spanning', async () => {
++  const { cycles } = await import('./limbs.mjs')
++  const wave = (period, phase = 0) => Array.from({length:61}, (_,i) => .4*Math.sin((i+phase)*2*Math.PI/period))
++  near(cycles(wave(12)).period,.6)
++  near(cycles(wave(16,3)).period,.8)
++  near(cycles(wave(16,3).reverse()).period,.8)
++  assert.equal(cycles(wave(16).slice(0,15)).period,null)
++  assert.equal(cycles(wave(16).map(x => x*.1)).period,null)
++  assert.equal(cycles([.2,.2,-.4,.2,.2,-.5,.2,.2]).period,null)
++  const gap = wave(16)
++  gap[25] = null
++  assert.equal(cycles(gap).period,null)
++  assert.equal(cycles(gap).missing,true)
++})
++
++test('uniform scaling, translation and left/right reflection preserve limb excursion', async () => {
++  const { signal } = await import('./limbs.mjs')
++  const row = { direction:0, xy:[0,0],joints:{ midHip:[0,0],lHip:[0,.1,.9,0],rHip:[0,-.1,.9,0],
++    lKnee:[.24,.1,.58,0],rKnee:[-.24,-.1,.58,0] } }
++  near(signal([row],'Knee')[0],.6)
++  const moved = { xy:[4,5],direction:0,joints:{} }
++  for (const [key,[x,y,z]] of Object.entries(row.joints)) {
++    const other = key.replace(/^[lr]/,m => m === 'l' ? 'r' : 'l')
++    moved.joints[other] = [4+1.2*x,5-1.2*y,2+1.2*(z ?? 0),0]
++  }
++  near(signal([moved],'Knee')[0],-.6)
++  moved.joints.lKnee[3] = .5
++  assert.equal(signal([moved],'Knee')[0],null)
++})
++
++test('turn timing recovers known offsets across wrap, and rejects opposite or censored turns', async () => {
++  const { turnClock } = await import('./turns.mjs')
++  const yaw = (delay, sign = 1, bound = 0) => Array.from({length:25}, (_,i) => ({
++    ok:true, bound, angle:difference(161+sign*90*Math.max(0, Math.min(1, (i-8-delay)/8)),0),
++  }))
++  const reference = turnClock(yaw(0),1)
++  assert.equal(reference.tick,12)
++  near((turnClock(yaw(-3),1).tick-reference.tick)/20,-.15)
++  near((turnClock(yaw(3),1).tick-reference.tick)/20,.15)
++  assert.equal(turnClock(yaw(3,-1),-1).tick,15)
++  assert.equal(turnClock(yaw(-2,-1),1).reason,'opposite')
++  const gap = yaw(0)
++  gap[9] = { ok:false }
++  assert.equal(turnClock(gap,1).reason,'missing')
++  assert.equal(turnClock(yaw(0,1,48),1).secure,false)
++  const constant = yaw(0).map(x => ({ ...x,angle:54 }))
++  assert.equal(turnClock(constant,1).reason,'small')
++  const twice = yaw(0)
++  for (let i=15;i<=17;i++) twice[i].angle = 164
++  assert.equal(turnClock(twice,1).reason,'ambiguous')
++})
++
++test('direction strata follow travel and detected ball only, without conditioning on the posed body', async () => {
++  const { sector, relativeBall } = await import('./directions.mjs')
++  assert.deepEqual([0,90,180,-90].map(direction => sector({direction})), ['+X','+Y','-X','-Y'])
++  const make = (direction,ball) => ({ rows:Array.from({length:13},() => ({direction,xy:[0,0],ball})) })
++  assert.equal(relativeBall(make(0,[10,0])),'ahead')
++  assert.equal(relativeBall(make(0,[-10,0])),'behind')
++  assert.equal(relativeBall(make(0,[0,-10])),'across')
++  assert.equal(relativeBall(make(180,[-10,0])),'ahead')
++  assert.equal(relativeBall(make(0,[1,0])),null)
++  const gap = make(0,[10,0])
++  for (let i=0; i<3; i++) gap.rows[i].ball = undefined
++  assert.equal(relativeBall(gap),null)
++})
++
++test('a rotated mesh and independent shoulder line recover the local residual', async () => {
++  const { meshForward } = await import('./geometry.mjs')
++  const { rootCheck } = await import('./directions.mjs')
++  const { Matrix4 } = await import('three')
++  const root = meshForward({ matrixWorld:new Matrix4().makeRotationY(165*Math.PI/180) })
++  near(root,75)
++  const xy = [0,0], joints = { lShoulder:[-.2,0,1,0],rShoulder:[.2,0,1,0],
++    lHip:[-.1,0,0,0],rHip:[.1,0,0,0],midHip:[0,0,0,0] }
++  const window = { rows:Array.from({length:13},() => ({ direction:-30,root,xy,joints })) }
++  const result = rootCheck([[window,window]]).shoulder
++  near(result.offsetFromRoot.median,15)
++  near(result.rootToTravel.median,105)
++  assert.equal(result.rearwardBoth,1)
++})
++
++test('the paired control distinguishes closer, farther and uncertain outcomes', async () => {
++  const { improvement } = await import('./glance.mjs')
++  assert.deepEqual(improvement(70,40,20,15), { delta:30,low:30,high:30 })
++  assert.deepEqual(improvement(40,70,20,15), { delta:-30,low:-30,high:-30 })
++  assert.deepEqual(improvement(50,30,40,15), { delta:0,low:-20,high:20 })
++})
++
++test('time margins preserve disjoint travel chords before pose selection', async () => {
++  const { runs } = await import('./match.mjs')
++  const track = Array.from({length:60},(_,i) => ({i,speed:3,group:0,direction:0}))
++  const standard = runs([track])
++  const protectedMargins = runs([track],{guard:8})
++  assert.deepEqual(standard.windows.map(w => w.start),[0,25])
++  assert.deepEqual(protectedMargins.windows.map(w => w.start),[0,33])
++  assert.equal(protectedMargins.windows[0].rows.at(-1).i+4+1,protectedMargins.windows[1].start-4)
++  track[12].speed = 2.4
++  assert.equal(runs([track]).windows[0].start,13)
++})
++
++test('an off-ball comparison excludes even one close or undetected point', async () => {
++  const { exposure } = await import('./controls.mjs')
++  const joints = { lShoulder:[0,.19,1,0], rShoulder:[0,-.19,1,0], midHip:[0,0,0,0] }
++  const series = () => Array.from({length:13},(_,i) =>
++    ({i,speed:3,group:0,direction:0,joints,xy:[0,0],ball:[5,0]}))
++  const a = series(), b = series()
++  const check = () => exposure([a],[b],.6).offBall.pairs
++  assert.equal(check(),1)
++  a[8].ball = [4.99,0]
++  assert.equal(check(),0)
++  a[8].ball = null
++  assert.equal(check(),0)
++})
++
++test('aggregate output refuses a leaked track, coordinate, identity or non-finite measure', async () => {
++  const { serialize } = await import('./compare.mjs')
++  assert.equal(JSON.parse(serialize({ tracks:10,median:0.1234567 })).median,.123457)
++  for (const value of [{track:0},{joints:{}},{xy:[1,2]},{player_id:0},{name:'test'},{n:NaN}])
++    assert.throws(() => serialize({data:[value]}))
++})
+diff --git a/research/phase1/pose/reference.mjs b/research/phase1/pose/reference.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f91bb686c8cb004309ef9efe580f2df759a23e64
+--- /dev/null
++++ b/research/phase1/pose/reference.mjs
+@@ -0,0 +1,92 @@
++// SkillCorner open data. Read the pinned phase locally and discard the map
++// keys. No per-person or per-frame outputs, animation or network requests.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync } from 'node:fs'
++import { gunzipSync } from 'node:zlib'
++import { axis, difference, grid25, heading } from './geometry.mjs'
++import { stats } from './match.mjs'
++
++export const sha = input => createHash('sha256').update(input).digest('hex')
++const wanted = ['midHip','lShoulder','rShoulder','lHip','rHip','lElbow','rElbow','lKnee','rKnee']
++
++// An independent handedness check. No assumptions about running forwards.
++// Compare the ear baseline to a vector known anatomically to point forwards.
++function chirality(joints) {
++  const a = joints.lEar.xyz, b = joints.rEar.xyz, nose = joints.nose.xyz
++  const ears = axis(a,b)
++  const dx = nose[0] - (a[0]+b[0])/2, dy = nose[1] - (a[1]+b[1])/2
++  if (!ears || ears.width < .06 || Math.hypot(dx,dy) < .05) return null
++  return Math.abs(difference(heading(dx,dy), ears.angle))
++}
++const seconds = str => str.split(':').reduce((a, x) => 60*a + Number(x), 0)
++
++export function reference(file) {
++  assert.ok(file,'Set POSE_SAMPLE to the local SkillCorner sample')
++  const bytes = readFileSync(file)
++  const digest = sha(bytes)
++  assert.equal(digest, 'eb10f537c5c3b3c80018d5670f16cb788b14a3529d0be0b36a077bd1b41aeb4a')
++  const lines = gunzipSync(bytes).toString('utf8').trim().split('\n')
++  const series = new Map(), discrepancies = [], offsets = [], errors = {}
++  let poses = 0, absent = 0, detectedEmpty = 0, points = 0, ballFrames = 0
++  let first, begin
++  for (const [i, line] of lines.entries()) {
++    const frame = JSON.parse(line)
++    first ??= frame.frame
++    begin ??= seconds(frame.timestamp)
++    assert.equal(frame.period, 2)
++    assert.equal(frame.frame, first + i)
++    assert.ok(Math.abs(seconds(frame.timestamp) - begin - i/25) < 1e-6)
++    const observed = frame.ball_data
++    const ball = observed?.is_detected && [observed.x,observed.y].every(Number.isFinite)
++      ? [observed.x,observed.y] : null
++    if (ball) ballFrames++
++    for (const { player_id:key, is_detected, x, y, joints } of frame.player_data) {
++      if (!joints) { if (is_detected) detectedEmpty++; else absent++; continue }
++      assert.ok(is_detected && Number.isFinite(x) && Number.isFinite(y))
++      assert.equal(Object.keys(joints).length,29)
++      assert.ok(wanted.every(name => joints[name]))
++      if (!series.has(key)) series.set(key, Array(lines.length).fill(null))
++      const track = series.get(key)
++      assert.equal(track[i], null)
++      poses++
++      const angle = chirality(joints)
++      if (angle !== null) discrepancies.push(angle)
++      offsets.push(Math.hypot(joints.midHip.xyz[0]-x, joints.midHip.xyz[1]-y))
++      const selected = {}
++      for (const [name, { xyz, p90_mae_cm:cm }] of Object.entries(joints)) {
++        points++
++        assert.ok(xyz.length === 3 && xyz.every(Number.isFinite) && Number.isFinite(cm) && cm >= 0)
++        if (!wanted.includes(name)) continue
++        selected[name] = [...xyz, cm/100]
++        ;(errors[name] ??= []).push(cm)
++      }
++      track[i] = { xy:[x,y], joints:selected, ball }
++    }
++  }
++  assert.deepEqual([lines.length, poses, points, series.size, absent, detectedEmpty],
++    [309, 4953, 143637, 21, 4915, 20])
++  const source = [...series.values()]
++  series.clear()
++  let injected = 0
++  const gaps = source.map((track,t) => track.map((p,i) => {
++    if (!p || (i+37*t)%100 !== 19) return p
++    injected++
++    return null
++  }))
++  const aligned = discrepancies.filter(x => x < 90).length
++  assert.ok(aligned > .9 * discrepancies.length, 'Verify provider handedness before scoring')
++  return {
++    audit: { credit:'SkillCorner', digest, frames:lines.length, seconds:(lines.length-1)/25,
++      tracks:source.length, poses, points, absent, detectedEmpty, ballFrames,
++      check:{ noseForward:aligned, wrongHandForward:discrepancies.filter(x => x > 90).length,
++        angleDeg:stats(discrepancies) },
++      midHipToXYMetres:stats(offsets),
++      p90RadiusCm:Object.fromEntries(wanted.map(name => [name, stats(errors[name])])) },
++    injected,
++    grid(options = {}) {
++      const data = options.drop ? gaps : source
++      return data.map(track => grid25(track, first, options))
++    },
++  }
++}
+diff --git a/research/phase1/pose/turns.mjs b/research/phase1/pose/turns.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..dcacb1df3be8ef23b6ffd4f52b7cd4797dd4b8ba
+--- /dev/null
++++ b/research/phase1/pose/turns.mjs
+@@ -0,0 +1,123 @@
++import { difference, hz } from './geometry.mjs'
++import { mean, pairs, stats, pairAudit } from './match.mjs'
++import { orientation, pairedValues } from './orientation.mjs'
++
++function unwrap(points) {
++  const values = [points[0].angle]
++  for (let i=1; i<points.length; i++)
++    values.push(values[i-1]+difference(points[i].angle,points[i-1].angle))
++  return values
++}
++
++const change = values => mean(values.slice(-3)) - mean(values.slice(0,3))
++const increment = (counts,key) => { counts[key] = (counts[key] ?? 0)+1 }
++
++// A half-amplitude crossing is a reproducible kinematic landmark. It is
++// neither a decision time nor the first instant of physical rotation.
++export function turnClock(points, sign) {
++  if (points.some(p => !p.ok)) return { reason:'missing' }
++  const values = unwrap(points), delta = change(values)
++  if (Math.abs(delta) < 15) return { reason:'small' }
++  if (sign * delta <= 0) return { reason:'opposite' }
++  if (Math.abs(delta) >= 180) return { reason:'ambiguous' }
++  const half = mean(values.slice(0,3)) + delta/2
++  const progress = values.map(x => sign*(x-half))
++  const bounds = points.map(p => p.bound)
++  const endpoints = mean(bounds.slice(0,3)) + mean(bounds.slice(-3))
++  const hits = [], possible = []
++  const eps = 1e-8
++  // Apply the same crossing definition to the most permissive component
++  // bounds, including uncertainty in BOTH endpoints of the halfway level.
++  const error = bounds.map(b => b + endpoints/2)
++  for (let i=1; i<values.length-1; i++) {
++    if (progress[i-1] < -eps && progress[i] >= -eps && progress[i+1] >= -eps) hits.push(i)
++    if (progress[i-1]-error[i-1] < -eps && progress[i]+error[i] >= -eps &&
++        progress[i+1]+error[i+1] >= -eps) possible.push(i)
++  }
++  if (hits.length !== 1) return { reason:hits.length ? 'ambiguous' : 'edge' }
++  const tick = hits[0]
++  if (tick < 2 || tick > values.length-3) return { reason:'edge' }
++  const secure = Math.abs(delta) > endpoints && values.slice(1).every((v,i) =>
++    Math.abs(v-values[i]) + bounds[i]+bounds[i+1] < 180)
++  return { tick, delta, secure, earliest:possible[0], latest:possible.at(-1) }
++}
++
++function candidate(rows) {
++  if (rows.some(p => !p || p.group !== rows[0].group)) return { reason:'missing' }
++  if (rows.some(p => p.speed < 1.5)) return { reason:'slow' }
++  const points = rows.map(p => ({ ok:true,angle:p.direction,bound:0 }))
++  const values = unwrap(points), turn = change(values)
++  const magnitude = Math.abs(turn)
++  if (magnitude < 25 || magnitude > 120) return { reason:'outsideAngle' }
++  if ([values.slice(0,3),values.slice(-3)].some(v => Math.max(...v)-Math.min(...v) > 15))
++    return { reason:'unstableEnds' }
++  const sign = Math.sign(turn), arc = turnClock(points,sign)
++  if (arc.reason) return { reason:arc.reason }
++  if (arc.tick < 6 || arc.tick > rows.length-7) return { reason:'edge' }
++  const band = magnitude < 45 ? 0 : magnitude < 75 ? 1 : 2
++  return { rows,sign,band,magnitude,at:arc.tick,speed:mean(rows.slice(0,3).map(p => p.speed)) }
++}
++
++export function turns(tracks) {
++  const windows = [], counts = { starts:0,edge:0,overlap:0,accepted:0 }
++  for (const [track,samples] of tracks.entries()) {
++    const possible = [], chosen = []
++    for (let start=0; start<samples.length; start++) {
++      counts.starts++
++      if (start+25 > samples.length) { counts.edge++; continue }
++      const result = candidate(samples.slice(start,start+25))
++      if (result.reason) increment(counts,result.reason)
++      else possible.push({ ...result,track,start })
++    }
++    possible.sort((a,b) => b.magnitude-a.magnitude || Math.abs(a.at-12)-Math.abs(b.at-12) || a.start-b.start)
++    for (const w of possible) {
++      if (chosen.some(x => Math.abs(x.start-w.start) < 25)) { counts.overlap++; continue }
++      chosen.push(w)
++      counts.accepted++
++    }
++    windows.push(...chosen)
++  }
++  return { windows, counts }
++}
++
++function reading(w, part) {
++  const clock = turnClock(orientation(w.rows,part),w.sign)
++  if (clock.reason) return clock
++  const lag = (clock.tick-w.at)/hz
++  const start = (clock.earliest-w.at)/hz, end = (clock.latest-w.at)/hz
++  const reason = !clock.secure ? 'uncertainSign' : end < -.05 ? 'leads' :
++    start > .05 ? 'lags' : 'withinResolutionOrUncertain'
++  return { lag,reason,start,end }
++}
++
++function summary(readings) {
++  const reasons = {}
++  for (const m of readings) increment(reasons,m.reason)
++  const valid = readings.filter(r => r.lag !== undefined)
++  return { n:readings.length,reasons,nominalSeconds:stats(valid.map(v => v.lag)),
++    secureDirectional:valid.filter(r => r.reason === 'leads' || r.reason === 'lags').length }
++}
++
++function population({ windows,counts }) {
++  return { counts, positive:windows.filter(w => w.sign > 0).length,
++    entryMps:stats(windows.map(w => w.speed)), changeDeg:stats(windows.map(w => w.magnitude)),
++    shoulder:summary(windows.map(w => reading(w,'Shoulder'))),
++    pelvis:summary(windows.map(w => reading(w,'Hip'))) }
++}
++
++export function turnComparison(reference, game) {
++  const a = turns(reference), b = turns(game)
++  const selected = pairs(a.windows,b.windows,{stratum:w => w.sign+'/'+w.band})
++  function compare(part) {
++    const both = selected.map(([left,right]) => ({ left,right,a:reading(left,part),b:reading(right,part) }))
++    const common = both.filter(v => v.a.lag !== undefined && v.b.lag !== undefined)
++    const secure = common.filter(v => [v.a,v.b].every(m => ['leads','lags'].includes(m.reason)))
++    const values = rows => pairedValues(rows.map(v => ({ ...v,a:v.a.lag,b:v.b.lag })))
++    return { reference:summary(both.map(v => v.a)), game:summary(both.map(v => v.b)),
++      nominal:values(common), directional:values(secure) }
++  }
++  return { reference:population(a),game:population(b),matched:pairAudit(a.windows,b.windows,selected),
++    positivePairs:selected.filter(([w]) => w.sign > 0).length,
++    magnitudeDifferenceDeg:stats(selected.map(([x,y]) => Math.abs(x.magnitude-y.magnitude))),
++    shoulder:compare('Shoulder'),pelvis:compare('Hip') }
++}
+diff --git a/research/phase1/pose-requests/requests.mjs b/research/phase1/pose-requests/requests.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..d49c8f241e5a426dfcfd41645b24046cc853e1df
+--- /dev/null
++++ b/research/phase1/pose-requests/requests.mjs
+@@ -0,0 +1,169 @@
++// Exploratory stock-only check of the already frozen comparisons. The
++// official match generator supplies the requests. No motion is synthesized.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { match } from '../../../src/eleven/match.ts'
++import { runFacing } from '../../../src/eleven/decisions.ts'
++import { game } from '../pose/game.mjs'
++import { reference,sha } from '../pose/reference.mjs'
++import { serialize } from '../pose/compare.mjs'
++import { travel, difference, heading } from '../pose/geometry.mjs'
++import { pairs, quantile, runs, stats } from '../pose/match.mjs'
++import { orientation, commonMask } from '../pose/orientation.mjs'
++import { contrast, relativeBall, sector } from '../pose/directions.mjs'
++
++const pitch = radians => -radians * 180 / Math.PI
++const separation = (x,y) => Math.abs(difference(x,y))
++const read = path => JSON.parse(readFileSync(path,'utf8'))
++
++function collect({fixture,seconds},cast) {
++  const hash = createHash('sha256'), requests = []
++  let row = []
++  // Compare the existing helper with the private input and the issued target.
++  // Equal values are compatible with this helper, not proof of its call site.
++  function observe({ tick,self,ball },{ action,facing,target }) {
++    assert.equal(tick,requests.length)
++    const dx = target.x-self.x, dy = target.y-self.y, gap = Math.hypot(dx,dy)
++    const bearing = pitch(facing)
++    row.push({ key:self.id,bearing,action,gap,target:gap > 1e-6 ? heading(dx,-dy) : null,
++      xy:{ox:self.x,oy:self.y,tx:target.x,ty:target.y,action},
++      fresh:ball?.age === 0, seen:!!ball,
++      reproduced:!!ball && separation(bearing,pitch(runFacing(self,ball,target))) < 1e-7 })
++  }
++  for (const sample of match(fixture,{ seconds,observe })) {
++    hash.update(JSON.stringify(sample)+'\n')
++    const { tick,players,intents } = sample.frame
++    assert.equal(tick,requests.length)
++    assert.equal(row.length,players.length)
++    for (const [i,p] of players.entries()) {
++      const q = row[i], current = cast.grid[i][tick]
++      assert.ok(q.key === p.id && q.action === intents[i].action && q.bearing === pitch(intents[i].facing))
++      if (current) {
++        assert.ok(separation(pitch(p.facing),current.root) < 1e-7)
++        q.group = current.group
++      }
++      delete q.key
++    }
++    requests.push(row)
++    row = []
++  }
++  assert.equal(requests.length,cast.audit.frames)
++  assert.equal(hash.digest('hex'),cast.audit.streamHash)
++  return requests
++}
++
++// A frame shows the result of the preceding six physical steps.
++export function preceding(requests,index,p) {
++  const q = requests[p.i-1]?.[index]
++  assert.ok(q && Number.isInteger(q.group) && q.group === p.group,'Missing request or replay cut')
++  return { ...q,requestError:separation(q.bearing,p.root),requestTravel:separation(q.bearing,p.direction),
++    rootTravel:separation(p.root,p.direction) }
++}
++
++// This is a retrospective check. The end position is unavailable to the brain.
++export function progress(points,size) {
++  if (points.length !== size) return null
++  const a = points[0], b = points.at(-1)
++  const x = b.ox-a.ox, y = b.oy-a.oy, travel = Math.hypot(x,y)
++  if (travel < 1e-6) return null
++  const along = ((b.tx-a.tx)*x+(b.ty-a.ty)*y)/travel
++  return { travel,along,fraction:along/travel,sameAction:points.every(p => p.action === a.action) }
++}
++
++function destination(windows,size) {
++  const valid = windows.map(w => progress(w.map(p => p.xy),size)).filter(Boolean)
++  const moving = valid.filter(v => v.fraction >= .5)
++  return { eligible:valid.length, lost:windows.length-valid.length,atLeastHalf:moving.length,
++    sameAction:valid.filter(v => v.sameAction).length,movingSameAction:moving.filter(v => v.sameAction).length,
++    netMetres:stats(valid.map(v => v.travel)),targetAlongM:stats(valid.map(v => v.along)),
++    fraction:stats(valid.map(v => v.fraction)) }
++}
++
++// Additional game-only support cannot create extra external comparisons.
++function supply(windows,requests) {
++  const rearward = [], remaining = []
++  let lost = 0
++  for (const w of windows) {
++    const visible = orientation(w.rows,'Shoulder')
++    if (!visible.every(p => p.ok)) { lost++; continue }
++    const rows = w.rows.map(p => preceding(requests,w.track,p))
++    const rear = quantile(visible.map(p => p.absolute)) > 90
++    ;(rear ? rearward : remaining).push(rows)
++  }
++  return { windows:windows.length,lost,rearward:destination(rearward,25),remaining:destination(remaining,25) }
++}
++
++function trace(selected,requests,expected) {
++  const score = contrast(selected)
++  if (expected) assert.deepEqual(JSON.parse(serialize(score.shoulder)),expected)
++  const windows = []
++  for (const [a,b] of selected) {
++    const ref = orientation(a.rows,'Shoulder'), sim = orientation(b.rows,'Shoulder')
++    const { supported,mask } = commonMask(ref,sim)
++    if (!supported) continue
++    const points = []
++    for (const [i,p] of b.rows.entries()) if (mask[i]) {
++      const q = preceding(requests,b.track,p)
++      points.push({ ...q,shoulder:sim[i].absolute,local:separation(sim[i].angle,p.root) })
++    }
++    windows.push(points)
++  }
++  assert.equal(windows.length,score.shoulder.n)
++  function summary(rows) {
++    const all = rows.flat(), count = f => all.filter(f).length
++    const medians = key => rows.map(w => quantile(w.map(p => p[key])))
++    const rearward = key => medians(key).filter(x => x > 90).length
++    const countAction = name => count(p => p.action === name)
++    const support = countAction('support'), cover = countAction('cover'), press = countAction('press')
++    return { windows:rows.length, centres:all.length,destination:destination(rows,selected[0]?.[1].rows.length),
++      requestRearward:rearward('requestTravel'),meshRearward:rearward('rootTravel'),shoulderRearward:rearward('shoulder'),
++      requestFromTravelDeg:stats(medians('requestTravel')),meshFromTravelDeg:stats(medians('rootTravel')),
++      shoulderFromTravelDeg:stats(medians('shoulder')),shoulderFromMeshDeg:stats(medians('local')),
++      requestToMeshDeg:stats(medians('requestError')),worstRequestToMeshDeg:all.length ? Math.max(...all.map(p => p.requestError)) : null,
++      targetDistanceM:stats(medians('gap')),shortTarget:count(p => p.gap <= 1),longTarget:count(p => p.gap >= 6),
++      noTargetDirection:count(p => p.target === null),
++      targetBehindBody:count(p => p.target !== null && separation(p.target,p.bearing) > 90),
++      support,cover,press,other:all.length-support-cover-press,
++      runFacingAgrees:count(p => p.reproduced),freshBall:count(p => p.fresh),noBall:count(p => !p.seen) }
++  }
++  const rear = w => quantile(w.map(x => x.shoulder)) > 90
++  const all = summary(windows)
++  assert.equal(all.shoulderRearward,score.shoulder.rearward[1])
++  return { score:score.shoulder,all,rearward:summary(windows.filter(rear)),remaining:summary(windows.filter(w => !rear(w))) }
++}
++
++async function audit(input,index) {
++  assert.ok([0,2,3].includes(index))
++  const core = read(input), source = reference(process.env.POSE_SAMPLE)
++  const cast = await game(process.env.POSE_EPISODES,index)
++  assert.deepEqual(JSON.parse(serialize(cast.audit)),core.game)
++  assert.equal(core.reference.digest,source.audit.digest)
++  const requests = collect(read(process.env.POSE_EPISODES).cases[index].input,cast)
++  const grids = [source.grid(),cast.grid].map(grid => grid.map(line => travel(line)))
++  const [a,b] = grids.map(g => runs(g).windows)
++  const quiet = trace(pairs(a,b),requests)
++  assert.equal(quiet.score.n,core.quiet.angles.shoulder.reference.n)
++  assert.equal(Number(quiet.score.delta.toFixed(6)),core.quiet.angles.shoulder.gameMinusReference.median)
++  const [x,y] = grids.map(g => runs(g,{seconds:.6}).windows.filter(w => relativeBall(w) !== null))
++  const byBall = pairs(x,y,{stratum:relativeBall})
++  const jointContext = pairs(x,y,{stratum:w => sector(w)+'/'+relativeBall(w)})
++  const combined = core.brief.exposure.speedDirectionBall.shoulder
++  assert.deepEqual(JSON.parse(serialize(contrast(jointContext).shoulder)),combined)
++  const sectors = {}
++  for (const k of ['ahead','across','behind']) {
++    const inGroup = list => list.filter(([w]) => relativeBall(w) === k)
++    sectors[k] = { speed:trace(inGroup(byBall),requests,core.brief.ball.parts[k].shoulder),
++      speedAndDirection:trace(inGroup(jointContext),requests) }
++  }
++  return { credit:source.audit.credit,source:source.audit.digest,core:sha(readFileSync(input)),
++    seed:cast.audit.seed,streamHash:cast.audit.streamHash,poseHash:cast.audit.poseHash,quiet,sectors,
++    gameOnly:supply(b,requests) }
++}
++
++if (import.meta.main) {
++  const [output,input,index] = process.argv.slice(2)
++  const result = await audit(input,Number(index))
++  writeFileSync(output,serialize(result),{flag:'wx'})
++  console.log(result.seed,'verified stock stream and shoulder support',result.quiet.all.windows,'quiet pairs')
++}
+diff --git a/research/phase1/pose-requests/requests.test.mjs b/research/phase1/pose-requests/requests.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..451bc9af7d321857a2681fd562d6a6843023370e
+--- /dev/null
++++ b/research/phase1/pose-requests/requests.test.mjs
+@@ -0,0 +1,41 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { preceding, progress } from './requests.mjs'
++
++test('the pose follows the preceding request, not the next choice on the picture', () => {
++  const requests = [[{ bearing:0,group:0 }],[{ bearing:180,group:0 }],[{ bearing:0,group:0 }]]
++  const p = { i:1,root:0,direction:0,group:0 }
++  const first = preceding(requests,0,p)
++  assert.equal(first.requestError,0)
++  assert.equal(first.requestTravel,0)
++  const next = preceding(requests,0,{ ...p,i:2,root:-180 })
++  assert.equal(Math.abs(next.requestTravel),180)
++  assert.ok(next.requestError < 1e-8)
++  assert.throws(() => preceding(requests,0,{...p,i:0}))
++  assert.throws(() => preceding(requests,0,{...p,group:1}))
++  assert.throws(() => preceding([[{bearing:0}]],0,p))
++})
++
++test('a mirrored world and angle wrap preserve absolute residuals', () => {
++  for (const sign of [-1,1]) {
++    const p = { i:1,root:179*sign,direction:-142*sign,group:0 }
++    const x = preceding([[{ bearing:-179*sign,group:0 }]],0,p)
++    assert.ok(Math.abs(x.requestError-2) < 1e-8)
++    assert.ok(Math.abs(x.requestTravel-37) < 1e-8)
++  }
++})
++
++test('only the component of target progress along actual movement counts', () => {
++  for (const sign of [1,-1]) {
++    const start = { ox:0,oy:0,tx:3,ty:2,action:'cover' }
++    const end = { ...start,ox:3*sign,oy:4 }
++    assert.equal(progress([start,end],2).fraction,0)
++    const advance = { ...end,tx:3+3*sign,ty:6 }
++    assert.equal(progress([start,advance],2).fraction,1)
++    assert.equal(progress([start,{...end,tx:3-3*sign,ty:-2}],2).fraction,-1)
++    assert.equal(progress([start,{...end,tx:3+4*sign,ty:-1}],2).fraction,0)
++    assert.equal(progress([start,{...advance,action:'press'}],2).sameAction,false)
++    assert.equal(progress([start,start],2),null)
++    assert.equal(progress([start,advance],3),null)
++  }
++})

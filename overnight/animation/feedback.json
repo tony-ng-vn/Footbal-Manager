@@ -1,0 +1,374 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "Audit E and F still hold on the common checkout. Inspecting the last trace may recover all pose cues without new storage.",
+    "change": "Unmodified baseline. Intercept Animator.pose on the live recording path, then replace just tick 64 intents or use all source intents for an isolated comparison.",
+    "command": "node --input-type=module < \"$EX/audit.mjs\" on fa0d8af",
+    "inputs": "83167 through 8.0 s, 21 x 22 real animated samples. Review the first pass and receipt on 83167 and 2201.",
+    "outcome": {
+      "poses": 462,
+      "absoluteForwardSpeedDeltaOver1": 251,
+      "accelerationsNonzero": 0,
+      "home7Tick64Brace": [
+        0.016793502,
+        0.080638747
+      ],
+      "away9Tick27Brace": [
+        0.248561965,
+        0.707771037
+      ],
+      "requestMps": 11,
+      "missingPerTick": 35,
+      "falsePerTick": 34,
+      "untracedPlayerTicks": 2222,
+      "totalPlayerTicks": 3542,
+      "closeShoeGapMmAt4Impacts": "0.0 rounded to 0.1 mm",
+      "wideShoeGapMm": [
+        1.7,
+        3.7,
+        3.5,
+        1.5
+      ]
+    },
+    "feedback": "Neither a constant zero nor a stale sample is an honest cue. The first pass reaches away-11 at 3.13345 s, near home-7 pressing.",
+    "decision": "Reject reuse of sparse inspections for current intent. Keep existing braking and contact handling as controls.",
+    "next": "Send the backward difference of recorded speed to the existing spine input. Inspect acceleration spikes, pre-contact lean and planted soles.",
+    "atUtc": "2026-12-22T05:18:01.673026+00:00"
+  },
+  {
+    "round": 1,
+    "hypothesis": "The previous 50 ms of recorded ground speed can drive the existing spine channel without affecting boots.",
+    "change": "Use the achieved speed difference at the current tick as acceleration. Interpolate the physical keys only for fractional drawing times.",
+    "command": "node research/phase1/animation/compare.mjs > \"$EX/r1.json\". Focused test on the pinned baseline failed for away-9 at tick 4, then passed.",
+    "inputs": "83167 and 2201, original teams and ends, 0-12 s. Press and first completed pass reception sampled at 60 Hz plus contact.",
+    "outcome": {
+      "correctSignsWhenAbsDeltaOver1": [
+        216,
+        212
+      ],
+      "wrongSigns": [
+        0,
+        0
+      ],
+      "activeOf462": [
+        434,
+        433
+      ],
+      "pressApproachPitchDeg": [
+        9.426,
+        8.261
+      ],
+      "receptionApproachPitchDeg": [
+        3.331,
+        1.615
+      ],
+      "hipChangeMm": 0,
+      "braceChange": 0,
+      "plantDriftIncreaseMm": 0,
+      "unfilteredMaxAbsAcceleration": [
+        50.9494,
+        31.1861
+      ],
+      "unchangedEvents": [
+        34,
+        18
+      ]
+    },
+    "feedback": "Acceleration affects the rendered spine. Speed jumps in a collision would produce up to 37.95 degrees of added lean in 50 ms. Preparing to receive still does not lower the hips. The audit counted forward speed differences and this check uses the interval ending at the presented tick.",
+    "decision": "Keep the measured input path. Reject unbounded acceleration, especially at home-7 tick 216.",
+    "next": "Bound the display acceleration by the existing motor running limit and explicitly sample the two extreme ticks.",
+    "atUtc": "2026-12-22T05:20:14.058888+00:00"
+  },
+  {
+    "round": 2,
+    "hypothesis": "Bounding the spine input at the shared running limit should remove collision spikes while preserving ordinary acceleration and all plant targets.",
+    "change": "Clamp the achieved difference to +/- running.acceleration (9 m/s^2) and require a recorded speed. Use the same named bound as the unchanged braking calculation.",
+    "command": "node --test tests/eleven-preparation.test.ts and node research/phase1/animation/compare.mjs > \"$EX/r2.json\"",
+    "inputs": "Same two 12 s prefixes, direct seeks to home-7 tick 216 and away-11 tick 206.",
+    "outcome": {
+      "cappedPeakSigned": [
+        -9,
+        9
+      ],
+      "absoluteRawPeak": [
+        50.94939649,
+        31.18612012
+      ],
+      "maxAddedLeanDeg": 6.704,
+      "wrongDirectionOver1": [
+        0,
+        0
+      ],
+      "preContactHipChangeMm": 0,
+      "plantWorseMm": 0,
+      "staleCueDisagreements": [
+        114,
+        51
+      ],
+      "eventsMatched": [
+        34,
+        18
+      ]
+    },
+    "feedback": "The extreme test failed before the clamp and passes after it. Existing preparation still vanishes in recording. Reusing last traces disagrees with the source on 165 player ticks in the two 12 second samples.",
+    "decision": "Keep the bounded spine input for now. Add an exact per-tick cue, with no inspector changes.",
+    "next": "Pass a compact recorded action or swing request through the pose adapter. Compare against source intents and perturb a future request at a fractional seek.",
+    "atUtc": "2026-12-22T05:21:06.976679+00:00"
+  },
+  {
+    "round": 3,
+    "hypothesis": "One exact per-player request code at 20 Hz can restore the existing ready stance without recording full decisions or touching contact detection.",
+    "change": "Include the action, or a separate positive-swing sentinel, with each pose and read it in the existing brace predicate. Keep the original brace timing for this test.",
+    "command": "node --test tests/eleven-preparation.test.ts and node research/phase1/animation/compare.mjs > \"$EX/r3.json\"",
+    "inputs": "Same development passages, plus counterfactual hold replacing only home-7 press at tick 64 on 83167 or 63 on 2201.",
+    "outcome": {
+      "exactCues": 10604,
+      "total": 10604,
+      "addedBytesPerPrefix": 5302,
+      "pressBraceAt64": [
+        0.016794,
+        0.139039
+      ],
+      "receptionBraceAtImpact": [
+        0.319358,
+        0.684518
+      ],
+      "meanPreContactHipDropMm": [
+        16.483,
+        11.514
+      ],
+      "maxAdditionalDriftMm": 2.71e-07,
+      "futurePerturbationAt63p5": [
+        0.130629,
+        0.108776
+      ],
+      "unchangedEvents": 52
+    },
+    "feedback": "The new channel restored all recorded cues and lowered both receivers. At 63.5, the original interpolation already revealed about half the effect of the tick 64 change, 25 ms too early.",
+    "decision": "Reject the timing in this version. Keep the exact cue.",
+    "next": "Start each brace transition on its own decision tick. Verify no effect before the change, a response after it, and repeat with reversed ends and fresh development seeds.",
+    "atUtc": "2026-12-22T05:22:15.811205+00:00"
+  },
+  {
+    "round": 4,
+    "hypothesis": "Shifting the complete brace transition to begin at its own decision will remove the early pose.",
+    "change": "Store start-of-interval brace weights in the new 11v11 recording path. Leave old packets and direct intents at their original timing.",
+    "command": "node research/phase1/animation/compare.mjs and the same command with --more. The regression failed first, then passed.",
+    "inputs": "83167, 2201, 9856000 and reversed 9856001 over 12 s each. Perturb one press to hold. Check four early press windows and four first receptions.",
+    "outcome": {
+      "earlyBraceAt63p5": [
+        0.111080848,
+        0.111080848
+      ],
+      "laterAt64p5": [
+        0.130629205,
+        0.10877554
+      ],
+      "exactCues": 21208,
+      "events": 81,
+      "pressHipDropMmAt64": 4.955,
+      "firstReceptionHipDropAtImpactMm": 21.463,
+      "maxExtraDriftMm": 2.24e-07,
+      "loss9856000": {
+        "braceAtReception": [
+          0.350351356,
+          0.25093757
+        ],
+        "hipHigherMm": 4.672,
+        "approachBrace": [
+          0.049170515,
+          0.032555019
+        ]
+      }
+    },
+    "feedback": "The changed request no longer leaks into the preceding interval, but shifting braking as well delays an existing physical cue. In the home-11 reception on 9856000 the new stance is less loaded than baseline.",
+    "decision": "Retain causal timing for intent only. Do not shift previously valid braking.",
+    "next": "Combine the previous actual request with the current physical brake at each key, then check the lost case and a cue-free control against baseline.",
+    "atUtc": "2026-12-22T05:23:03.010022+00:00"
+  },
+  {
+    "round": 5,
+    "hypothesis": "Use the prior known request for the interval ending at the new key. Keep the existing physical braking calculation at each key.",
+    "change": "Move only the cue into the next key. Combine it with the original brake using max, then apply the same speed gate and response.",
+    "command": "node --test tests/eleven-preparation.test.ts. Run compare.mjs with default and --more groups. See r5.json and r5b.json.",
+    "inputs": "Same four development prefixes. Replace every request with hold and compare with absent cues. Change the single future press independently.",
+    "outcome": {
+      "brakeOnlyBeforeFix": [
+        0.351329401,
+        0.127751184
+      ],
+      "brakeOnlyAfterFix": [
+        0.351329401,
+        0.351329401
+      ],
+      "earlyAt63p5": [
+        0.130629205,
+        0.130629205
+      ],
+      "laterAt64p5": [
+        0.141442324,
+        0.123744445
+      ],
+      "pressBrace64": [
+        0.016793502,
+        0.139038702
+      ],
+      "pressHipsDropMm": 5.746,
+      "receiptPreContactPitchDeg": [
+        3.331,
+        5.753
+      ],
+      "receiptMeanHipDropMm": 16.698,
+      "receiptAtTouchMm": [
+        894.616,
+        871.84
+      ],
+      "fastReceiverBraceAtContact": [
+        0.350351356,
+        0.351215238
+      ],
+      "maxDriftIncreaseMm": 4.14e-07,
+      "exactCues": 21208,
+      "eventsMatched": 81
+    },
+    "feedback": "Physical braking is preserved. The extra effect is tiny at the fast receiver because braking already dominates and the speed gate suppresses a running crouch. The early cue test and all four anchors pass.",
+    "decision": "Candidate for targeted falsification. Keep the maximum of the two cues and no new contact rule.",
+    "next": "Check camera and time independence at all detail levels, abrupt changes in acceleration, cue-free and constant-speed controls, strip boundaries, reversed ends and visible paired frames before freezing.",
+    "atUtc": "2026-12-22T05:24:09.338927+00:00"
+  },
+  {
+    "round": 6,
+    "hypothesis": "The turn response already used by this rig could suppress the rapid forward and backward lean flips that survive the amplitude clamp.",
+    "change": "Apply the same 0.42 per-tick low-pass response to the bounded acceleration.",
+    "command": "node research/phase1/animation/compare.mjs --motion, then --motion --more. Check r5motion and r6. The reversal regression failed before and passed afterwards.",
+    "inputs": "All 21208 player-ticks in four development prefixes. Measure per-tick changes over 9, and signs when recorded acceleration exceeds 1 m/s^2.",
+    "outcome": {
+      "changesOver9": [
+        593,
+        0
+      ],
+      "stepPeak": [
+        18,
+        7.5413
+      ],
+      "addedPitchStepMaxDeg": [
+        13.407,
+        5.617
+      ],
+      "leanOppositeActual": [
+        0,
+        789
+      ],
+      "sustainedWrongSign": [
+        0,
+        77
+      ],
+      "sustainedTrials": 10874,
+      "largeTrials": 13011,
+      "meanAbsoluteInputError": 1.32286
+    },
+    "feedback": "The smoother reduces jitter but keeps leaning against sustained changes on 77 observations, and opposes the current change on 789 observations. 953 substantial changes include backpedalling. A speed-based lean is a display approximation.",
+    "decision": "Reject unrestricted temporal smoothing. Keep the onset response if an explicit neutral bound also works.",
+    "next": "Test a filtered acceleration bounded between neutral and the current measured input. Check how often it goes neutral and whether sign errors and large jumps disappear.",
+    "atUtc": "2026-12-22T05:26:39.540252+00:00"
+  },
+  {
+    "round": 7,
+    "hypothesis": "Clamping the filtered value between neutral and the current achieved change can remove residual reverse lean without restoring abrupt flips.",
+    "change": "Bound the interpolated acceleration by zero and the measured, capped input at each recorded tick.",
+    "command": "node research/phase1/animation/compare.mjs --motion and --motion --more. See r7.json and r7b.json.",
+    "inputs": "Four development prefixes including a reversed side, 21208 total player-ticks and 13011 substantial changes.",
+    "outcome": {
+      "abruptChanges": 0,
+      "oppositeDirection": 0,
+      "neutral": 478,
+      "substantialChanges": 13011,
+      "sustainedOpposite": 0,
+      "maxStep": 8.973233,
+      "meanAbsoluteInputError": 0.912418,
+      "pressPitchAt64": [
+        9.489711,
+        9.97982
+      ],
+      "receptionPreTouchPitch": [
+        3.331336,
+        5.869064
+      ],
+      "receptionTouchPitch": [
+        4.206035,
+        6.954218
+      ],
+      "preparationCuesMatched": 21208
+    },
+    "feedback": "A neutral transition replaces 478 abrupt direction changes. No held lean faces opposite the signed speed change. The small audit sample counts neutral as a sign mismatch, distinct from an opposite sign in the all-tick probe. Press and receive plants were unchanged to within 0.001 mm.",
+    "decision": "Retain this response. Check whether application to non-recorded speeds and backward travel is appropriate before the final freeze.",
+    "next": "Verify original half, strip and packet boundaries, changed camera and cloned mirrored observations. Capture synchronised poses.",
+    "atUtc": "2026-12-22T05:27:23.966768+00:00"
+  },
+  {
+    "round": "7-controls",
+    "hypothesis": "The same pose should survive reverse seeks and a half-turn, and spine pitch should distinguish a forward run, backpedal and lateral step.",
+    "change": "Add full joint comparisons and pure travel-direction controls to the probe. Copy the complete input graph before rotating, since strip event positions can alias the archive.",
+    "command": "node research/phase1/animation/controls.mjs on r7.diff. See controls-r7b.json.",
+    "inputs": "83167, two 7.25 s halves, chunks of 37 and 200, 27 times including a fractional contact, halftime and strip boundaries. Same speed ramp in three directions.",
+    "outcome": {
+      "matrixCountPerPass": 13068,
+      "reverseMismatches": 0,
+      "detailMismatches": 0,
+      "reorderedMismatches": 0,
+      "uncopiedFixtureFalseErrorMetres": 0.40705717,
+      "rotatedPositionErrorMetres": 7.44e-09,
+      "forwardBackwardSideAtTick3": [
+        7.243992,
+        7.243992,
+        7.243992
+      ],
+      "constantAndMissingAcceleration": 0,
+      "requestOnlyKickWeight": 0
+    },
+    "feedback": "The apparent mirrored error disappeared by fixing test aliasing. The speed-only input still pitches forward during a pure sidestep and a backpedal. The actual away-11 at tick 4 brakes while moving in the opposite direction to facing.",
+    "decision": "Reject treating all speed changes as forward motion. Leave turn lean and gaze alone.",
+    "next": "Project the bounded change onto the facing axis using the completed displacement. Retain separate metrics for ground speed and signed forward lean.",
+    "atUtc": "2026-12-22T05:32:20.826537+00:00"
+  },
+  {
+    "round": 8,
+    "hypothesis": "The measured speed change should tilt the spine only along its facing axis, with equal and opposite response in a backpedal.",
+    "change": "Project the bounded speed change using the completed displacement and current heading, with zero input for missing adjacent speeds or zero displacement. Do not add a lateral tilt.",
+    "command": "Run controls.mjs, then compare.mjs --motion with and without --more. The r7axis comparison uses the prior candidate against this same probe.",
+    "inputs": "Same 21208 player-ticks, including 11106 where the axial component exceeded 1 m/s^2. Forward, backward, lateral and constant-speed controls. Two packet sizes, reverse, close, wide, swapped order and a 180 degree world rotation.",
+    "outcome": {
+      "forwardBackwardSide": [
+        7.243992,
+        -7.243992,
+        0
+      ],
+      "axisOppositeBeforeAfter": [
+        1755,
+        0
+      ],
+      "axisNeutralBeforeAfter": [
+        364,
+        348
+      ],
+      "axisMeanAbsError": [
+        1.65619,
+        0.652608
+      ],
+      "scalarOppositeBeforeAfter": [
+        0,
+        2359
+      ],
+      "scalarNeutral": 571,
+      "over9Steps": 0,
+      "rotatedPositionErrorM": 7.44e-09,
+      "unchangedJointMatricesPerSeekPass": 13068,
+      "eventsMatched": 81,
+      "unchangedCues": 21208
+    },
+    "feedback": "Signed scalar disagreements increase when travel opposes facing, as expected for local spine pitch. The new result eliminates opposed pitch relative to the completed axial change and preserves the contact measurements. A half-turn rounds trigonometry, so only this transformed copy uses tolerances. Exact seeks still compare every number.",
+    "decision": "Select the direction-aware response for final checks. No further tuning on new matches.",
+    "next": "Inspect actual skinned sole vertices, compact aligned WebGL captures and integration checks. Freeze the selected source and evaluation before fresh starts.",
+    "atUtc": "2026-12-22T05:34:01.303029+00:00"
+  }
+]

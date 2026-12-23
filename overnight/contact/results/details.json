@@ -1,0 +1,238 @@
+{
+ "timing": {
+  "count": {
+   "common": 1168,
+   "common first n": 809,
+   "common first down": 320,
+   "other": 164,
+   "other switch": 20,
+   "switch stop": 20,
+   "other sequence": 123,
+   "other unsupported": 20,
+   "other first n": 132,
+   "other first direction": 43,
+   "other first forwardLoss": 6,
+   "other first down": 109,
+   "common first direction": 47,
+   "other later n": 118,
+   "common later n": 10,
+   "common later direction": 2,
+   "other later timing": 99,
+   "other later direction": 74,
+   "common first forwardLoss": 14,
+   "other first forwardGain": 3
+  },
+  "diagnostic": [
+   [
+    [
+     "timing-controls.json",
+     "concealedFast",
+     "Right",
+     "fixed"
+    ],
+    "stop",
+    {
+     "k": 80,
+     "fraction": 0.46195387769085033,
+     "time": 0.6705162823140903,
+     "reason": "driver work budget"
+    }
+   ],
+   [
+    [
+     "timing-controls.json",
+     "concealedFast",
+     "Left",
+     "fixed"
+    ],
+    "stop",
+    {
+     "k": 80,
+     "fraction": 0.4622933237198674,
+     "time": 0.6705191110309988,
+     "reason": "driver work budget"
+    }
+   ]
+  ]
+ },
+ "encounter": {
+  "count": {
+   "common": 2272,
+   "common first n": 1733,
+   "common first down": 553,
+   "common later n": 231,
+   "other": 256,
+   "other sequence": 104,
+   "other first n": 250,
+   "other later n": 136,
+   "common later timing": 12,
+   "other first direction": 58,
+   "other first down": 176,
+   "other later direction": 69,
+   "common first direction": 40,
+   "other later timing": 15,
+   "common later direction": 27,
+   "other unsupported": 26,
+   "other first forwardLoss": 18,
+   "other later forwardGain": 2
+  },
+  "diagnostic": [
+   [
+    [
+     "encounter-broad.json",
+     9868803,
+     "Right",
+     "fixed"
+    ],
+    "late",
+    2,
+    -384.3144986257485
+   ],
+   [
+    [
+     "encounter-broad.json",
+     9868803,
+     "Right",
+     "passiveA"
+    ],
+    "late",
+    2,
+    -384.3144986257485
+   ],
+   [
+    [
+     "encounter-broad.json",
+     9868803,
+     "Right",
+     "lateA"
+    ],
+    "late",
+    2,
+    -384.3144986257485
+   ],
+   [
+    [
+     "encounter-broad.json",
+     9868803,
+     "Right",
+     "firstA"
+    ],
+    "late",
+    2,
+    -384.3144986257485
+   ],
+   [
+    [
+     "encounter-broad.json",
+     9868803,
+     "Left",
+     "fixed"
+    ],
+    "late",
+    2,
+    -342.27571453016026
+   ],
+   [
+    [
+     "encounter-broad.json",
+     9868803,
+     "Left",
+     "passiveA"
+    ],
+    "late",
+    2,
+    -342.27571453016026
+   ],
+   [
+    [
+     "encounter-broad.json",
+     9868803,
+     "Left",
+     "lateA"
+    ],
+    "late",
+    2,
+    -342.27571453016026
+   ],
+   [
+    [
+     "encounter-broad.json",
+     9868803,
+     "Left",
+     "firstA"
+    ],
+    "late",
+    2,
+    -342.27571453016026
+   ],
+   [
+    [
+     "encounter-validation.json",
+     9868512,
+     "Right",
+     "opposite"
+    ],
+    "B miss",
+    false,
+    true,
+    false
+   ],
+   [
+    [
+     "encounter-validation.json",
+     9868512,
+     "Left",
+     "opposite"
+    ],
+    "B miss",
+    false,
+    true,
+    false
+   ],
+   [
+    [
+     "encounter-validation.json",
+     9868520,
+     "Right",
+     "stride"
+    ],
+    "late",
+    2,
+    -125.4062600827277
+   ],
+   [
+    [
+     "encounter-validation.json",
+     9868520,
+     "Right",
+     "fixedStride"
+    ],
+    "late",
+    2,
+    -125.4062600827277
+   ],
+   [
+    [
+     "encounter-validation.json",
+     9868520,
+     "Right",
+     "late"
+    ],
+    "late",
+    2,
+    -125.4062600827277
+   ],
+   [
+    [
+     "encounter-validation.json",
+     9868520,
+     "Right",
+     "firstB"
+    ],
+    "late",
+    2,
+    -125.4062600827277
+   ]
+  ]
+ }
+}

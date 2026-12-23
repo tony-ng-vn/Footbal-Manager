@@ -1,0 +1,20 @@
+diff --git a/src/small-match/player.ts b/src/small-match/player.ts
+index dac602e..e8f615e 100644
+--- a/src/small-match/player.ts
++++ b/src/small-match/player.ts
+@@ -198,10 +198,13 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
+     const receiverAtKick = receiver && delay ? projectRun(receiver, delay, receiver.age) : receiver
+     const runner = options.timedRoutes && (receiverAtKick ?? (kick.action === 'carry' ? self : undefined))
+     const end = runner ? meetingPoint(start, kick.aim, kick.swing, runner) : kick.aim
+-    const risk = danger(defenders, start, end, pace, runner ? kick.swing : undefined)
++    if (!end) return
+     const metres = distance(ball, kick.aim)
++    const seconds = runner ? passTime(distance(start, end), kick.swing) : metres / pace
++    if (seconds === undefined) return
++    const risk = danger(defenders, start, end, pace, runner ? kick.swing : undefined)
+     const benefit = options.value?.(belief, kick, {
+-      base, metres, arrival: end, seconds: runner ? passTime(distance(start, end), kick.swing) : metres / pace, receiver
++      base, metres, arrival: end, seconds, receiver
+     }) ?? base
+     // Price preparation once instead of adding a second penalty for turning.
+     // A half second lost to the approach costs roughly one open short pass.

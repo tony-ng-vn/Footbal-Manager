@@ -1,0 +1,251 @@
+diff --git a/research/phase1/reach/deliveries.ts b/research/phase1/reach/deliveries.ts
+new file mode 100644
+index 0000000..a70f13b
+--- /dev/null
++++ b/research/phase1/reach/deliveries.ts
+@@ -0,0 +1,155 @@
++// No rendering, learning or fixtures. Measure every query on its own actual
++// ball path, including marks just short of, at and beyond the measured stop.
++import assert from 'node:assert/strict'
++import { impact } from '../../../src/physics/strike.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { rng } from '../../../src/random.ts'
++import { contactDistance, type Boot } from '../../../src/small-match/model.ts'
++import { stepBall } from '../../../src/small-match/rules/contact.ts'
++import { advance } from '../../../src/small-match/turf.ts'
++import { passSwing, passTime } from '../../../src/small-match/perception/reach.ts'
++import { request, rolling, runner } from '../../contact/drills.ts'
++
++const dry = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } } as const
++// Make room to measure rest without a boundary, irrespective of heading.
++const field = { length: 120, width: 120, goalWidth: 7.32, goalHeight: 2.44 }
++const marks = [1, 2, 5, 10, 15, 18, 20, 25, 30, 35, 37, 40]
++const offsets = [.00005, .0005, .005, .05, .25, 1]
++const fractions = [.05, .2, .4, .6, .75, .85, .9, .95, .975, .99, .999]
++type Path = 'impact' | 'sweep'
++type Estimate = (metres: number, swing: number) => number | undefined
++
++function measure(swing: number, heading: number, path: Path, phase: number) {
++  let ball = rolling(0, 0), fraction = 0, speed: number
++  const x = Math.cos(heading), y = Math.sin(heading)
++  const along = [0]
++  if (path === 'impact') {
++    assert(impact(ball, { x: x * swing, y: y * swing, z: 0 }, { x, y, z: 0 }))
++    speed = Math.hypot(ball.velocity.x, ball.velocity.y)
++  } else {
++    // Prepared normal contact inside the step, then an empty pitch. Keep
++    // the solver's impact rounding and the remainder of that same step.
++    const boot = (d: number): Boot => ({ x: -x * d, y: -y * d, phase: 0, plant: 1, swing })
++    const start = [boot(contactDistance + phase * .01)]
++    const end = [boot(contactDistance - (1 - phase) * .01)]
++    const p = runner(-x * .61, -y * .61, heading)
++    const result = stepBall(ball, [p], [request(p, heading, swing)], { start, end, spent: new Set() }, 0, undefined, field)
++    assert.equal(result.contacts.length, 1)
++    const hit = result.contacts[0]
++    assert.equal(hit.kind, 'strike')
++    assert(Math.abs(hit.fraction - phase) < 1e-10)
++    fraction = hit.fraction
++    speed = hit.speed
++    ball = result.ball
++    along.push(x * ball.position.x + y * ball.position.y)
++  }
++  const empty = { start: [], end: [], spent: new Set<number>() }
++  while (ball.velocity.x || ball.velocity.y) {
++    assert(along.length <= 20 / DT, 'ball failed to stop')
++    if (path === 'impact') advance(ball, dry)
++    else {
++      const result = stepBall(ball, [], [], empty, 0, undefined, field)
++      assert(!result.exit && !result.frameHits)
++      ball = result.ball
++    }
++    along.push(x * ball.position.x + y * ball.position.y)
++  }
++  const stop = along.at(-1)!
++  function arrival(metres: number) {
++    const i = along.findIndex(d => d >= metres)
++    return i < 0 ? undefined : Math.max(0, (i - fraction) * DT)
++  }
++  return { speed, stop, arrival }
++}
++
++// Frozen pre-change estimate at fa0d8af, for a paired negative control.
++export const original: Estimate = (d, s) => d / s * (.7 + 2.8 * d / (s * s))
++
++function audit() {
++  const swing = passSwing(40)
++  const { speed, stop, arrival } = measure(swing, 0, 'impact', 0)
++  return { swing, speed, stop, secondsToStop: arrival(stop),
++    marks: marks.map(metres => ({ metres, measured: arrival(metres) ?? null,
++      before: original(metres, swing), estimate: passTime(metres, swing) ?? null })) }
++}
++
++type Observation = {
++  seed: number, path: Path, heading: number, swing: number, metres: number, stop: number,
++  measured?: number, forecast?: number
++}
++function score(rows: Observation[]) {
++  const reachable = rows.filter(r => r.measured !== undefined)
++  const predicted = reachable.filter(r => r.forecast !== undefined)
++  const rejects = reachable.filter(r => r.forecast === undefined)
++  const beyond = rows.filter(r => r.measured === undefined && r.forecast !== undefined)
++  const error = (r: Observation) => Math.abs(r.forecast! - r.measured!)
++  const errors = predicted.map(error).sort((a, b) => a - b)
++  const hits = errors.filter(e => e <= .25).length
++  const quantile = (q: number) => errors[Math.ceil(q * errors.length) - 1] ?? null
++  return { n: rows.length, reachable: reachable.length, beyond: rows.length - reachable.length,
++    falsePositive: beyond.length, falseNegative: rejects.length, hits, missesTimed: errors.length - hits,
++    rateAllReachable: reachable.length ? hits / reachable.length : null,
++    rateConditional: errors.length ? hits / errors.length : null,
++    medianSeconds: quantile(.5), p95Seconds: quantile(.95), worstSeconds: quantile(1),
++    furthestOverMetres: beyond.reduce((d, r) => Math.max(d, r.metres - r.stop), 0),
++    furthestUnderMetres: rejects.reduce((d, r) => Math.max(d, r.stop - r.metres), 0),
++    worstTime: predicted.find(r => error(r) === quantile(1)), firstFalsePositive: beyond[0], firstFalseNegative: rejects[0] }
++}
++
++function compare(first: number, count: number, sweep: boolean) {
++  const rows: Observation[] = []
++  let maxStopDelta = 0
++  for (let i = 0; i < count; i++) {
++    const seed = first + i, random = rng(seed)
++    const heading = (random() * 2 - 1) * Math.PI
++    const swing = [.5, 2.7, 4, 11, 12][i % 12] ?? .5 + random() * 11.5
++    const phase = .01 + .98 * random()
++    const varied = marks.map(d => d + (random() - .5) * .8)
++    const control = measure(swing, 0, 'impact', 0).stop
++    for (const angle of [heading, heading + Math.PI / 2]) {
++      for (const path of (sweep ? ['impact', 'sweep'] : ['impact']) as Path[]) {
++        const { stop, arrival } = measure(swing, angle, path, phase)
++        maxStopDelta = Math.max(maxStopDelta, Math.abs(stop - control))
++        const distances = [...varied, ...fractions.map(f => f * stop), stop,
++          ...offsets.flatMap(d => [stop - Math.min(stop / 2, d), stop + d])]
++        for (const metres of distances) {
++          const forecast = passTime(metres, swing)
++          assert(forecast === undefined || (Number.isFinite(forecast) && forecast >= 0))
++          rows.push({ seed, path, heading: angle, swing, metres, stop, measured: arrival(metres), forecast })
++        }
++      }
++    }
++  }
++  const before = rows.map(r => ({ ...r, forecast: original(r.metres, r.swing) }))
++  const split = (data: Observation[]) => ({
++    all: score(data), impact: score(data.filter(r => r.path === 'impact')),
++    sweep: sweep ? score(data.filter(r => r.path === 'sweep')) : undefined,
++    exactStop: score(data.filter(r => r.metres === r.stop)),
++    withinOneCm: score(data.filter(r => Math.abs(r.metres - r.stop) <= .01)),
++    awayFromStop: score(data.filter(r => Math.abs(r.metres - r.stop) > .01)),
++    weak: score(data.filter(r => r.swing <= 4)), firm: score(data.filter(r => r.swing === 11)),
++    offGrid: score(data.filter(r => !Number.isInteger(r.swing * 10))) })
++  const good = (r: Observation) => r.measured !== undefined
++    ? r.forecast !== undefined && Math.abs(r.measured - r.forecast) <= .25 : r.forecast === undefined
++  return { first, count, maxStopDelta, original: split(before), candidate: split(rows),
++    rescued: rows.filter((r, i) => good(r) && !good(before[i])).length,
++    lost: rows.filter((r, i) => !good(r) && good(before[i])).length }
++}
++
++if (import.meta.main) {
++  const group = process.argv[2]
++  if (group === 'audit') console.log(JSON.stringify(audit(), null, 2))
++  else {
++    const plan = { develop: [9863000, 120], stress: [9863120, 80],
++      validate: [9863200, 240], final: [9863500, 240] }[group]
++    assert(plan, 'Choose audit, develop, stress, validate or final')
++    const result = compare(plan[0], plan[1], group !== 'develop')
++    console.log(JSON.stringify(result, null, 2))
++    if (group === 'validate' || group === 'final') {
++      for (const s of [result.candidate.impact, result.candidate.sweep!]) {
++        assert.equal(s.falsePositive, 0)
++        assert(s.rateAllReachable! >= .9)
++      }
++    }
++  }
++}
+diff --git a/tests/pass-reach.test.ts b/tests/pass-reach.test.ts
+new file mode 100644
+index 0000000..3c6263e
+--- /dev/null
++++ b/tests/pass-reach.test.ts
+@@ -0,0 +1,84 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { regulation } from '../src/eleven/formation.ts'
++import { sideline } from '../src/eleven/match.ts'
++import { impact } from '../src/physics/strike.ts'
++import { DT } from '../src/physics/types.ts'
++import { runner, rolling } from '../research/contact/drills.ts'
++import { arrival, danger, meetingPoint, passSwing, passTime } from '../src/small-match/perception/reach.ts'
++import { makeBrain } from '../src/small-match/player.ts'
++import { advance } from '../src/small-match/turf.ts'
++
++test('a dry square strike can reach shorter marks but stops before a long target', () => {
++  for (const swing of [2.7, passSwing(7), 8.735, passSwing(40)]) {
++    const ball = rolling(0, 0)
++    assert(impact(ball, { x: swing, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }))
++    const path = [0]
++    while (ball.velocity.x > 0 && path.length <= 20 / DT) {
++      advance(ball, { surface: 'dry', wind: { x: 0, y: 0, z: 0 } })
++      path.push(ball.position.x)
++    }
++    assert.equal(ball.velocity.x, 0)
++    const stop = path.at(-1)!
++    for (const metres of [0, stop / 2, stop - .01, stop + .001, 30, 40]) {
++      const tick = path.findIndex(x => x >= metres)
++      const estimate = passTime(metres, swing)
++      if (tick < 0) assert.equal(estimate, undefined)
++      else assert(estimate !== undefined && Math.abs(estimate - tick * DT) <= .25)
++    }
++  }
++})
++
++test('a teammate can come short of an unreachable aim, but cannot meet beyond the stop', () => {
++  const from = { x: 0, y: 0 }
++  for (const sign of [1, -1]) {
++    for (const metres of [40, 70]) {
++      const mate = runner(sign * metres, 0)
++      const point = meetingPoint(from, mate, 11, mate)
++      assert(point && point.x * sign > 0 && point.x * sign < 38)
++      const time = passTime(Math.abs(point.x), 11)
++      assert(time !== undefined && arrival(mate, point) + .2 <= time)
++    }
++    const far = runner(sign * 90, 0)
++    assert.equal(meetingPoint(from, far, 11, far), undefined)
++    const risk = (x: number, y: number) =>
++      danger([{ ...runner(sign * x, y), age: 0 }], from, far, 7, 11)
++    assert.equal(risk(12, 0), 1)
++    assert.equal(risk(90, 0), 0)
++  }
++})
++
++test('a timed pass is priced only at an attainable meeting, with finite seconds', () => {
++  const ball = { x: -45, y: 0, vx: 0, vy: 0 }
++  const self = runner(-46, 0)
++  function score(metres: number) {
++    const meetings: number[] = []
++    const decide = makeBrain(() => { throw new Error('Expected the taker to choose') }, {
++      pitch: regulation, timedRoutes: true,
++      value(_, option, facts) {
++        assert(Number.isFinite(facts.seconds))
++        if (option.action === 'pass') meetings.push(facts.arrival.x - ball.x)
++        return facts.base
++      }
++    })()
++    decide({ tick: 0, self, ball, others: [runner(ball.x + metres, 0, 0, 0, 0, 9)],
++      justTouched: false, restart: { team: 0, taker: self.id, kind: 'indirect', spot: ball } })
++    return meetings
++  }
++  const short = score(40)
++  assert(short.length === 1 && short[0] < 38)
++  assert.deepEqual(score(90), [])
++})
++
++test('a run into the space behind the line requires the pass to reach that space', () => {
++  for (const sign of [1, -1] as const) {
++    const point = (x: number) => -sign * x
++    const threat = (x: number) => sideline({
++      tick: 0, ball: rolling(point(x), 18),
++      players: [runner(point(48), -32, 0, 0, 0, 1), runner(point(23), -32, 0, 0, 0, 2),
++        runner(point(x), 18, 0, 0, 1, 8), runner(point(22), 18, sign === 1 ? Math.PI : 0, 4, 1, 9)]
++    }, 0, sign, regulation, true).behind
++    assert.equal(threat(8), 1)
++    assert.equal(threat(-13), 0)
++  }
++})

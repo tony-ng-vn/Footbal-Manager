@@ -1,0 +1,24 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "The old estimate gives a finite time even beyond the actual dry stop.",
+    "change": "Measure the unchanged baseline on the match path.",
+    "source": "research/phase1/reach/deliveries.ts audit and develop, tests/pass-reach.test.ts",
+    "inputs": "11 m/s at 1 to 40 m and 9863000-9863119 at paired headings, standard impact then dry match advance.",
+    "outcome": "37.68626314856792 m stop, 5.911344853493613 s prediction for 40 m. All 3010 unreachable marks called reachable. 3432/5630 reachable within 0.25 s. Four red tests.",
+    "feedback": "Shorter distances can be accurate. Error grows approaching rest.",
+    "decision": "Baseline mismatch reproduced.",
+    "next": "Test a sampled shared-physics response."
+  },
+  {
+    "round": 1,
+    "hypothesis": "Nearest 0.1 m/s measured dry track and binary search could estimate the crossing without simulating each query.",
+    "change": "Replace the research probe estimator only with a nearest-speed track sampled at DT.",
+    "source": "rounds/1.ts, trial 1, rounds/1.json",
+    "inputs": "9863000-9863119, same 8640 marks as baseline.",
+    "outcome": "4860/5630 reachable within 0.25 s (86.32%). 304 false positives, 430 false negatives, 340 other timing misses. 4406 rescues and 272 losses versus baseline. Largest false positive exceeded stop by 0.113 m. Worst timing error 0.642 s.",
+    "feedback": "Nearest-speed rounding fails off grid. All 304 false positives were off grid.",
+    "decision": "Reject. Research only. Stopped at user request due to Mac instability.",
+    "next": "Rounds 2-4, validation, final and match transfer not run. No retry while stopped."
+  }
+]

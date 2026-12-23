@@ -1,0 +1,315 @@
+import { advance } from './physics/motion.ts'
+import { impact } from './physics/strike.ts'
+import { magnitude, presets } from './physics/shot.ts'
+import { DT, RADIUS, type Ball, type Environment } from './physics/types.ts'
+import { rng } from './random.ts'
+import { TICK_HZ, type Frame, type Player, type Scenario } from './types.ts'
+
+export const possession: Scenario = {
+  id: 'possession', name: '2v1', viewWidth: 30,
+  description: 'Move the defender and replay the same start. A touch alone doesn’t guarantee control.'
+}
+
+type Point = { x: number, y: number }
+type Runner = Player & { vx: number, vy: number }
+export type World = { players: Runner[], ball: Ball }
+export type Observation = { self: Runner, others: Runner[], position: Point, velocity: Point, justTouched: boolean }
+// One second to reconsider the approach at 100 ms intervals. A callback may
+// record its sightings, but sees no future state, runner commitment or clock.
+export const decisionTicks = Object.freeze(Array.from({ length: 11 }, (_, i) => i * 2))
+type Approach = {
+  passerId: string, waitTicks: number, runnerId?: string, runTicks?: number
+  shouldStart?: (seen: Observation) => boolean
+}
+type Intent = { target: Point, facing: number } & (
+  { action: 'offer' | 'pass' | 'collect' | 'meet' | 'screen' | 'settle' | 'hold' }
+  | { action: 'run', vx: number, vy: number }
+)
+type Decision = { seen: Observation, intent: Intent }
+type Touch = { time: number, player: string, action: 'pass' | 'cushion', position: Point,
+  foot: Point, before: number, after: number }
+export type Sample = {
+  frame: Frame, ball: Ball, decisions: Decision[], touches: Touch[], control?: string
+}
+
+const pitch: Environment = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } }
+const DIAMETER = .64
+export const OFFSET = .4 // single effective boot in front of the pelvis
+const CONTACT = .10 + RADIUS
+const REACH = OFFSET + CONTACT
+const MAX_SPEED = 6
+const ACCEL = 9
+const TURN = 6
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+const angle = (a: Point, b: Point) => Math.atan2(b.y - a.y, b.x - a.x)
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+const shift = (p: Point, facing: number, d: number) =>
+  ({ x: p.x + Math.cos(facing) * d, y: p.y + Math.sin(facing) * d })
+
+export function startingWorld(seed: number, defenderY = 8): World {
+  const random = rng(seed)
+  const player = (team: 0 | 1, number: number, x: number, y: number, facing: number): Runner =>
+    ({ id: (team ? 'away-' : 'home-') + number, number, team, keeper: false, x, y, facing, vx: 0, vy: 0 })
+  const ball = { position: { x: -7, y: 0, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 } }
+  const mate = player(0, 7, 7 + 2 * random(), 3 * random() - 1.5, Math.PI)
+  const facing = angle(ball.position, mate)
+  const start = shift(ball.position, facing, -3.5)
+  return { ball, players: [
+    player(0, 8, start.x, start.y, facing), mate,
+    player(1, 3, 2 * random() - 1, defenderY, Math.PI),
+  ] }
+}
+
+// Everyone observes the same instant, before anyone moves. For now sightings
+// are exact and held for one decision tick. Only one's own recent touch is sensed.
+export function observe(world: World, p: Runner, justTouched: boolean): Observation {
+  const { position, velocity } = world.ball
+  return { self: { ...p }, justTouched, others: world.players.filter(q => q !== p).map(q => ({ ...q })),
+    position: { x: position.x, y: position.y }, velocity: { x: velocity.x, y: velocity.y } }
+}
+
+function decide({ self, others, position: ball, velocity, justTouched }: Observation): Intent {
+  const mate = others.find(p => p.team === self.team)
+  const speed = Math.hypot(velocity.x, velocity.y)
+  const bearing = angle(self, ball)
+  const wait: Intent = { action: 'offer', target: { x: self.x, y: self.y }, facing: bearing }
+  if (justTouched && distance(self, ball) < .95) return { ...wait, action: 'settle', facing: self.facing }
+  if (speed > 1) {
+    // Project the runner onto the current line of travel, leaving room to
+    // receive facing the incoming ball. A moving opponent solves the same task.
+    const along = ((self.x - ball.x) * velocity.x + (self.y - ball.y) * velocity.y) / speed
+    if (along < 0) return { ...wait, action: 'hold' }
+    const course = Math.atan2(velocity.y, velocity.x)
+    // Look up to one second ahead, allowing for rough turf deceleration.
+    const ahead = Math.min(along, speed, speed * speed / (2 * 1.5))
+    return { action: 'meet', target: shift(ball, course, Math.max(REACH, ahead)), facing: course + Math.PI }
+  }
+  if (mate && distance(mate, ball) < distance(self, ball)) return wait
+  const rivals = others.filter(p => p.team !== self.team).sort((a, b) => distance(a, ball) - distance(b, ball))
+  if (rivals[1] && distance(rivals[0], ball) < distance(self, ball)) {
+    const line = angle(ball, rivals[1])
+    const along = (self.x - ball.x) * Math.cos(line) + (self.y - ball.y) * Math.sin(line)
+    return { action: 'screen', target: shift(ball, line, Math.max(0, Math.min(along, distance(ball, rivals[1])))),
+      facing: line + Math.PI }
+  }
+  const aim = mate ? angle(ball, mate) : bearing
+  const pass = mate && Math.abs(wrap(aim - bearing)) < .35
+  return { action: pass ? 'pass' : 'collect', target: shift(ball, bearing, -.5), facing: pass ? aim : bearing }
+}
+
+function move(p: Runner, intent: Intent) {
+  // Continue a prior run at its requested velocity. Otherwise brake to
+  // arrive at a destination. Speed, acceleration and turn limits are shared.
+  const dx = intent.action === 'run' ? intent.vx : intent.target.x - p.x
+  const dy = intent.action === 'run' ? intent.vy : intent.target.y - p.y
+  const d = Math.hypot(dx, dy)
+  const rate = d ? Math.min(MAX_SPEED / d, intent.action === 'run' ? 1 : Math.min(4, Math.sqrt(2 * ACCEL / d))) : 0
+  const ax = dx * rate - p.vx, ay = dy * rate - p.vy
+  const change = Math.min(1, ACCEL * DT / (Math.hypot(ax, ay) || 1))
+  p.vx += ax * change
+  p.vy += ay * change
+  p.x += p.vx * DT
+  p.y += p.vy * DT
+  p.facing += Math.max(-TURN * DT, Math.min(TURN * DT, wrap(intent.facing - p.facing)))
+}
+
+// Equal-mass body discs share the closing velocity. Keep the tangential
+// motion so runners can slide past each other while chasing a deflection.
+function separate(a: Runner, b: Runner) {
+  if (Math.abs(a.x - b.x) >= DIAMETER || Math.abs(a.y - b.y) >= DIAMETER) return
+  const d = distance(a, b)
+  if (d >= DIAMETER) return
+  const nx = d ? (b.x - a.x) / d : 1, ny = d ? (b.y - a.y) / d : 0
+  const overlap = (DIAMETER - d) / 2
+  const closing = Math.max(0, (a.vx - b.vx) * nx + (a.vy - b.vy) * ny) / 2
+  a.x -= nx * overlap
+  a.y -= ny * overlap
+  b.x += nx * overlap
+  b.y += ny * overlap
+  a.vx -= nx * closing
+  a.vy -= ny * closing
+  b.vx += nx * closing
+  b.vy += ny * closing
+}
+
+// First crossing of the boot and ball discs in relative space. Interpolate
+// their short paths within a physics step, including a grazing contact.
+function crossing(x: number, y: number, dx: number, dy: number) {
+  const c = x*x + y*y - CONTACT*CONTACT
+  const b = x*dx + y*dy
+  if (b >= 0) return Infinity
+  if (c <= 0) return 0
+  const disc = b*b - (dx*dx + dy*dy)*c
+  return disc < 0 ? Infinity : c / (-b + Math.sqrt(disc))
+}
+
+function copyBall(ball: Ball): Ball {
+  return { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
+}
+
+function step(world: World, decisions: Decision[], boots: Point[], time: number): Touch | undefined {
+  const { ball, players } = world
+  const next = copyBall(ball)
+  advance(next, pitch)
+  for (let i = 0; i < players.length; i++) move(players[i], decisions[i].intent)
+  for (let i = 0; i < players.length; i++) {
+    for (let j = 0; j < i; j++) separate(players[i], players[j])
+  }
+  let first = Infinity
+  let hit
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i]
+    const intent = decisions[i].intent
+    const foot = boots[i]
+    const end = shift(p, p.facing, OFFSET)
+    boots[i] = end // Next substep begins at this same endpoint.
+    const dx = end.x - foot.x, dy = end.y - foot.y
+    const u = crossing(ball.position.x - foot.x, ball.position.y - foot.y,
+      next.position.x - ball.position.x - dx, next.position.y - ball.position.y - dy)
+    if (u > 1 || u >= first || ball.position.z > .12) continue
+    first = u
+    hit = { p, intent, dx, dy, foot: { x: foot.x + u*dx, y: foot.y + u*dy } }
+  }
+  if (!hit) { world.ball = next; return }
+  const { p, intent, foot, dx, dy } = hit
+  advance(ball, pitch, first * DT)
+  const position = { x: ball.position.x, y: ball.position.y }
+  const direction = angle(foot, position)
+  const normal = { x: Math.cos(direction), y: Math.sin(direction), z: 0 }
+  const pass = intent.action === 'pass' && Math.abs(wrap(p.facing - intent.facing)) < .2
+    && Math.abs(wrap(direction - p.facing)) < .6
+  const velocity = pass
+    ? { ...shift({ x: 0, y: 0 }, p.facing, presets['Ground pass'].speed), z: 0 }
+    : { x: dx / DT, y: dy / DT, z: 0 }
+  const before = magnitude(ball.velocity)
+  // A compliant boot absorbs more normal speed and grips less than a strike.
+  const touched = pass ? impact(ball, velocity, normal) : impact(ball, velocity, normal, .31, .08)
+  const after = magnitude(ball.velocity)
+  advance(ball, pitch, (1 - first) * DT)
+  if (touched) return { time: time + first * DT, player: p.id, action: pass ? 'pass' : 'cushion',
+    position, foot, before, after }
+}
+
+// Record a short trial for the same random-access player used by Match Lab.
+// Control is an observation after sustained proximity, never a constraint.
+export function recordPossession(start: World, approach?: Approach): Sample[] {
+  const samples: Sample[] = []
+  finishPossession(start, approach, samples)
+  return samples
+}
+
+// Headless comparisons need only the final sample. Recording a replay just
+// adds snapshots to this same simulation.
+export function finishPossession(start: World, approach?: Approach, samples?: Sample[]): Sample {
+  return simulate(start, approach, { samples })
+}
+
+type Branches = { ticks: readonly number[], views: Observation[], snapshots: Snapshot[] }
+type Snapshot = {
+  tick: number, world: World, touches: Touch[], lastContact?: Touch, settledSince?: number
+}
+
+// Offline counterfactuals only. The last start supplies the common prefix.
+// Earlier starts branch before anyone moves. A terminal tick has no new choice.
+export function compareApproaches(start: World, options: Omit<Approach, 'waitTicks' | 'shouldStart'>,
+    ticks: readonly number[] = decisionTicks) {
+  if (!ticks.length || ticks.some((t, i) => !Number.isInteger(t) || t < 0 || (i > 0 && t <= ticks[i-1]))) {
+    throw new RangeError('Expected increasing, nonnegative approach ticks')
+  }
+  const { passerId, runnerId, runTicks } = options
+  const branches: Branches = { ticks, views: [], snapshots: [] }
+  const fixed = (waitTicks: number) => ({ passerId, runnerId, runTicks, waitTicks })
+  const last = simulate(start, fixed(ticks.at(-1)!), { branches })
+  // Keep the original runner commitment, even if a collision changed velocity.
+  const ends = branches.snapshots.map(from => simulate(start, fixed(from.tick), { from }))
+  if (branches.views.length === ticks.length) ends.push(last)
+  return { views: branches.views, ends }
+}
+
+type Recording = { samples?: Sample[], branches?: Branches, from?: Snapshot }
+
+function simulate(start: World, approach: Approach | undefined, { samples, branches, from }: Recording): Sample {
+  if (approach && (!Number.isInteger(approach.waitTicks) || approach.waitTicks < 0 ||
+    !start.players.some(p => p.id === approach.passerId))) {
+    throw new RangeError('Expected a known passer and a nonnegative whole number of wait ticks')
+  }
+  const shouldStart = approach?.shouldStart
+  if (shouldStart && approach.waitTicks !== 0) {
+    throw new RangeError('Use zero fixed delay when reconsidering the approach')
+  }
+  let holding = !!shouldStart
+  const runTicks = approach?.runTicks ?? 0
+  const runner = approach?.runnerId === undefined ? undefined : start.players.find(p => p.id === approach.runnerId)
+  if (!Number.isInteger(runTicks) || runTicks < 0 ||
+    (runTicks > 0 && (!runner || runner.id === approach?.passerId))) {
+    throw new RangeError('Expected a separate runner and a nonnegative whole number of run ticks')
+  }
+  const world = from?.world ?? structuredClone(start)
+  if (!from) world.players.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  // At a tick boundary every boot is exactly at its runner's last endpoint.
+  const boots = world.players.map(p => shift(p, p.facing, OFFSET))
+  const touches: Touch[] = from?.touches ?? []
+  let lastContact = from?.lastContact
+  const substeps = Math.round(1 / (TICK_HZ * DT))
+  let settledSince = from?.settledSince
+  for (let tick = from?.tick ?? 0; ; tick++) {
+    const control = settledSince !== undefined && tick / TICK_HZ - settledSince >= .2 ? lastContact?.player : undefined
+    const done = control !== undefined || tick === 6 * TICK_HZ
+    const decisions = world.players.map(p => {
+      const last = lastContact
+      const seen = observe(world, p, last?.player === p.id && tick / TICK_HZ - last.time < .35)
+      // Initial commitments affect intent only. Both clocks start together,
+      // and normal acceleration, turning and contacts still apply.
+      let intent: Intent
+      const { x, y, facing } = seen.self
+      // Starting ends deliberation for good. If no slot is accepted, stay
+      // on hold until the trial ends. Keep the recorded sighting independent.
+      if (holding && shouldStart && p.id === approach?.passerId && !done && decisionTicks.includes(tick)) {
+        holding = !shouldStart(structuredClone(seen))
+      }
+      if (approach && p.id === approach.passerId && (holding || tick < approach.waitTicks)) {
+        intent = { action: 'hold', target: { x, y }, facing: angle(seen.self, seen.position) }
+      } else if (runner && p.id === runner.id && tick < runTicks) {
+        const { vx, vy } = runner
+        intent = { action: 'run', target: { x: x + vx / TICK_HZ, y: y + vy / TICK_HZ }, facing, vx, vy }
+      } else {
+        intent = decide(seen)
+      }
+      return { seen, intent }
+    })
+    if (branches && approach && !done && tick === branches.ticks[branches.views.length]) {
+      branches.views.push(decisions.find(d => d.seen.self.id === approach.passerId)!.seen)
+      if (branches.views.length < branches.ticks.length) {
+        // Observations already detach each runner. Keep the same ownership
+        // here, including independent touch logs for branches after contact.
+        const players = world.players.map(p => ({ ...p }))
+        const history = touches.length ? structuredClone(touches) : []
+        branches.snapshots.push({ tick, world: { players, ball: copyBall(world.ball) },
+          touches: history, lastContact, settledSince })
+      }
+    }
+    if (samples || done) {
+      const frame = { tick, ball: { ...world.ball.position },
+        players: world.players.map(({ vx, vy, ...p }) => ({ ...p, speed: Math.hypot(vx, vy) })) }
+      const sample = { frame, decisions, ball: copyBall(world.ball), touches: [...touches], control }
+      samples?.push(sample)
+      if (done) return sample
+    }
+    for (let s = 0; s < substeps; s++) {
+      const contact = step(world, decisions, boots, tick / TICK_HZ + s * DT)
+      if (contact) {
+        if (contact.player !== lastContact?.player) settledSince = undefined
+        // Group sustained contact in the log only. Every impulse still acts.
+        if (!lastContact || lastContact.player !== contact.player || lastContact.action !== contact.action ||
+          contact.time - lastContact.time > .1) touches.push(contact)
+        lastContact = contact
+      }
+      const last = world.players.find(p => p.id === lastContact?.player)
+      const { position, velocity } = world.ball
+      const close = last && distance(last, position) < .85 && position.z < .12 &&
+        Math.hypot(velocity.x - last.vx, velocity.y - last.vy) < 1.6
+      if (close) settledSince ??= tick / TICK_HZ + (s + 1) * DT
+      else settledSince = undefined
+    }
+  }
+}

@@ -1,0 +1,46 @@
+[
+  {
+    "round": 1,
+    "hypothesis": "The inherited change shows preparation in real movement and keeps the visible boots honest under close inspection.",
+    "change": "Compare the round 8 byte and axial response against pinned stock at 120 Hz plus exact event times on the real 11v11 cast. Replace four idealized points with all 56 bottom stud vertices on each boot and the skinned triangles.",
+    "command": "bash \"$G/run.sh\" r1 node --single-threaded \"$R/passages.mjs\" > \"$G/r1.json\"",
+    "inputs": "400 decisions per development seed 83167 and 2201. Eleven windows including two withheld aimed chases, two complete unfulfilled powered requests, a remote runner, three receptions, the press, turn and strike. See protocol.md.",
+    "outcome": "Both original 15 s event digests and paired packet digests match. On 83167 Away 11 pre-receipt hips 898.672 to 874.804 mm and pitch 2.980 to 6.674 deg. Home 2 tick 187 braking pitch 14.226 to 10.394 deg. No new overlap, lost frame, crossing, skid or jump over 100 mm. Miss gaps 5.378 and 272.569 mm, no kick. At the 10.691667 s strike in 2201, offset is 5/6 of tick 213, an internal boundary, regardless of the later control label.",
+    "feedback": "Fast receptions change much less. One crossed frame and existing skids persist. The later Away 8 passive touch already influences the reach at the end of the no-impulse request. An ungrounded marker moves by up to 2.269 mm, and the 10 mm band gains three frames. A few clean windows cannot exclude a new contact in a different support transition.",
+    "decision": "Keep as a development candidate only. No strike from an intent, control or contact blend.",
+    "next": "Widen the paired guard to every player near the ball, include exact contacts and between-sample checks near the miss, and test whether reach limits move the visible boots."
+  },
+  {
+    "round": 2,
+    "hypothesis": "Changing preparation leaves all low boots as stable as stock, even in a different phase of support.",
+    "change": "Widen only sampling, from selected windows to every actor within 1.4 m plus all exact impacts and 480 Hz samples across the final decisions of both misses.",
+    "command": "bash \"$G/run.sh\" r2 node --single-threaded --max-old-space-size=180 --max-semi-space-size=4 \"$R/screen.mjs\" > \"$G/r2.json\"",
+    "inputs": "Same stock and inherited patches, 83167 and 2201 over 400 frames each. 4363 paired near-player samples and 68 exact impulses.",
+    "outcome": "Failed the drift guard. Zero losses at 3 and 10 mm, but 8 new low frames at 10 mm include a new >10 mm step on 83167. A stud on Away 10 at tick 276 moved 4.580 mm horizontally between variants, with shoe height 34.533 to 27.233 mm at 0.640 support. The worst existing off-impulse overlap deepened by 0.093 mm. No new overlaps, crossed frames or jumps. The final 480 Hz sample of the first miss was 1.335 mm clear, with zero kick, then a passive touch. Other miss ended over 331 mm clear.",
+    "feedback": "Lowering the hips before the leg reach limit changes the achieved boot even when nominal targets do not move. Same counts in the tighter band are insufficient. Both builds already show 59 off-impulse overlapping boot samples, 251 crossed ankle samples and ten joint steps above 100 mm. They are not claims about the solver.",
+    "decision": "Reject round 8 as is. Retain its negative test and unchanged footage inputs.",
+    "next": "Keep the existing achievable foot endpoint before any extra stance drop. Bend the knees around it, with unchanged leg lengths, no new target or event. Compare the same guard. Check cue cost and Player Lab separately."
+  },
+  {
+    "round": 3,
+    "hypothesis": "Limiting reach at the original hip height and then bending around the same endpoint can preserve the entire boot while preparation lowers the body.",
+    "change": "One physical presentation change. Compute gait-only brace and combined brace with the same response, then re-express the limited leg vector from the lower hip in the same solve. Test lossless replacement of the cue predicate and the lab connection independently.",
+    "command": "Under run.sh with node --single-threaded --max-old-space-size=180 --max-semi-space-size=4 run passages.mjs with r3-byte.patch, then with the bit version. Run screen.mjs on the bit version. See encoding.mjs, equivalence.py, watch-source.sh, lab.mjs, types.sh and HANDOFF.md.",
+    "inputs": "Same two original seeds, windows, 4363 close samples and 68 exact contacts. Compare byte and bit channels for 17600 decisions and the separate 17-file Player Lab on stock, candidate, and candidate with the optional screen-only adapter. Change one receive request at fixed motion as a sensitivity control.",
+    "outcome": "The releasing-foot test failed first and then passed. No gained or lost frames in 2876 low samples at 3 mm or 3277 at 10 mm. No extra skids or overlapping or near boot samples. Worst horizontal marker difference 0.000003962 mm. Both byte and bit measurement reports agree except storage across all 893 selected grid samples plus exact events. 8800 to 1100 bytes per opening. Stock and unadapted lab brace 0.319358 at Away 11 reception, adapted 0.803958. The single-request perturbation changed the adapted brace by -0.089265 at tick 62.5 and zero at 61.5 and 62. No sensitivity in the unadapted lab. Opening hashes unchanged. Scoped types passed.",
+    "feedback": "The opening has every request but the screen drops them. The separate patch only maps those requests to a new array for preparation. Fast receipt on 2201 has only 2.62 mm lower hips and changing its one request did nothing at the sampled half tick. Existing overlap, skids and crossings remain. A malformed shell comparison failed before comparing files and was replaced by equivalence.py.",
+    "decision": "Select one bit and the same solved endpoint, keep the lab adapter separate. Retain the original byte results and negative test. No claims of load or browser visibility.",
+    "next": "Freeze the source for a fourth challenge on the reserved starts and compare clocks, reversals, direct seeks, old packets, direction and whole skeletons. Do not tune against those observations."
+  },
+  {
+    "round": 4,
+    "hypothesis": "The same frozen feet, stance and ball path survive seeks, reversals, speed changes, packet boundaries, reversed ends and changed teams.",
+    "change": "Freeze the source and protocol before testing. Change only the playback schedule and then the held-out fixtures. Repeat the original passages without retuning.",
+    "command": "Use run.sh as in HANDOFF.md with freeze.sh, playback.mjs, passages.mjs 9856050 9856051 9856052 9856053, passages.mjs on the development inputs, summary.py and instants.mjs.",
+    "inputs": "Eight development playback windows at 1x and 0.25x plus direct and reverse seeks, 25- and 200-frame packets. Four independent 241-frame starts, alternating ends and swapping the second pair of teams. Use the first teammate receipt and first sustained press. Eleven original development windows repeated.",
+    "outcome": "All 1290 comparisons against the 574 direct samples matched, including 574 reverse reads. All 604 selected full-cast checks matched. Of 9232 axial changes over 1 m/s^2, zero had opposite lean input and 317 had zero input. At 83167 Away 11's receipt hips were 22.776 mm lower, knee flexion 10.75 degrees greater and projected side difference 15.56%. At the next tick braking alone reduced pitch from 4.009 to 1.705 degrees. Combined pitch was 6.403 degrees. No packet or event differences beyond the new bit field. All 38808 actor flags matched. Over 632 validation poses, all 279 low samples at 3 mm and 356 at 10 mm stayed low. No new overlaps, near frames, skids, crossings or large jumps. Development reports repeated exactly at reported precision.",
+    "feedback": "Fresh reception drops were 0.166, 19.913, 18.084 and 0.075 mm. The effect can be tiny. Thirteen existing wide-band skids remain in the held-out windows. In the broader development check both versions have 59 off-impulse overlapping boot samples. Pose geometry cannot establish forces, intentional declines or human visibility.",
+    "decision": "Keep the endpoint-preserving one-bit patch for a coordinated hardware review. Reject the unmodified inherited patch. Keep the separate watch screen adapter optional and the 17-file dependency outside the patch.",
+    "next": "Coordinator can inspect the matched receiving, braking, miss, later touch and strike passages on hardware and look for visible slips, early apparent contact or overdone torso motion. No further tuning on these validation starts."
+  }
+]

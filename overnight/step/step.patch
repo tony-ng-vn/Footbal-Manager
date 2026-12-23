@@ -1,0 +1,1332 @@
+diff --git a/research/phase1/step/README.md b/research/phase1/step/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..89c09069fb6e4ee1b3bbf9ecb98b386a62261b4b
+--- /dev/null
++++ b/research/phase1/step/README.md
+@@ -0,0 +1,44 @@
++# One private step on an imposed pass
++
++This offline observer uses the existing Feet response from Transfer and the Later material sweep.
++Keep the archived inputs and outputs together in the step evidence directory.
++The patch adds only this directory on fa0d8af.
++It never patches the working game or launches a browser.
++
++## Running a check
++
++Use the original checkout root, its motion data, Node 24.13.0 and an existing compatible Three installation.
++Set S to the step evidence directory outside the checkout.
++Set TRANSFER_PACKAGE to the package.json adjacent to an installed Three if the wrapper default is unsuitable.
++The shared limiter and the supplied meter run one short command at a time.
++
++```sh
++L=research/phase1/step
++bash "$S/run.sh" local-tests node --single-threaded --test --test-concurrency=1 --test-isolation=none --test-reporter=tap "$L/step.test.mjs"
++bash "$S/run.sh" local-check node --single-threaded "$L/panel.mjs" focal --check
++```
++
++A repeat consumes the remaining resource budget.
++Use the supplied repeat script to verify specific saved reports.
++The unmodified checkout supplies the stock game and imported body, contact and motion code.
++The pinned predecessor patch in the input bundle supplies the archived observer through an in-memory loader.
++The loader checks all 41 source hashes and exposes the original launch gate.
++It restores the mirrored fitted leg clip and moves its clock between physical endpoints without any event target.
++The separate timing envelope tests every single admissible decision, relaxing only the ETA criterion.
++It cannot select an action.
++
++## Evidence boundaries
++
++The incident selector in archive.mjs chooses only five previously studied cuts.
++The evaluation time, identities and incoming ball belong to the observer.
++The controller sees the current body and ordinary boots, the physical step clock, the receive flag and private ball estimate.
++The same motor and flight feed the controls and interventions.
++Ignore the stock impulse at the cut, then stop at the first material fault or the end of the previously issued command.
++The first marker is an independent counterfactual diagnostic.
++A marker crossing does not move the ball.
++Never extend a later contact into a supported reception or a player collision into an assumed physical continuation.
++
++The local handoff includes the negative trials, exact archived inputs, freeze, paired results and corrections.
++Use corrections.mjs to verify the original motion counters.
++The test names describe the focal development passage only.
++No new holdout or match result is claimed.
+diff --git a/research/phase1/step/archive.mjs b/research/phase1/step/archive.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ab12b6f6e0c2c71f426cab4c06c793d2488275bc
+--- /dev/null
++++ b/research/phase1/step/archive.mjs
+@@ -0,0 +1,166 @@
++// Pinned offline reader. No archive file is applied to the game.
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { readFileSync } from 'node:fs'
++import { registerHooks } from 'node:module'
++import { resolve } from 'node:path'
++import { pathToFileURL } from 'node:url'
++import { gunzipSync } from 'node:zlib'
++
++const sha = bytes => createHash('sha256').update(bytes).digest('hex')
++const file = name => resolve(process.env.S, 'inputs', name)
++function verified(name, digest) {
++  const data = readFileSync(file(name))
++  assert.equal(sha(data), digest, 'Damaged archived input ' + name)
++  return data
++}
++const freeze = JSON.parse(verified('later/freeze.json',
++  'f6ba1772700bb20c84dafc2d0448366b82611238a5ff996df83b51ae20fa45da'))
++assert.equal(freeze.base, 'fa0d8af952a83b95c6d4e3617247448be6d6aa90')
++assert.equal(sha(readFileSync('public/motion/actions.bin')), freeze.fixedInputs.motion)
++
++function readSources() {
++  const patch = verified('later/later-full.patch',
++    '7924597e8b21d95ab5e05b1b9873240e2eb781302f4067226dabde1913862d43')
++  const sources = new Map()
++  for (const part of patch.toString().split(/^diff --git /m).slice(1)) {
++    const rows = part.split('\n')
++    const name = rows[0].match(/^a\/research\/phase1\/((?:transfer|later)\/[\w.-]+) /)[1]
++    const i = rows.findIndex(line=>line.startsWith('@@ '))
++    const count = Number(rows[i].match(/^@@ -0,0 \+1,(\d+) @@/)[1])
++    const body = rows.slice(i+1,i+1+count)
++    assert.equal(body.length,count)
++    assert(body.every(line=>line.startsWith('+')))
++    const text = body.map(line=>line.slice(1)).join('\n')+'\n'
++    assert.equal(sha(text), freeze.files['research/phase1/'+name], name)
++    sources.set(name,text)
++  }
++  assert.equal(sources.size,41)
++  assert.equal(sources.size,Object.keys(freeze.files).length)
++  return sources
++}
++function replace(text, anchor, change) {
++  assert.equal(text.split(anchor).length,2,anchor)
++  return text.replace(anchor,()=>change)
++}
++
++// Restore the mirror clip from Encounter's actor and advance the clip's own
++// clock across a chord. Transfer/later's unassisted actor had no kick clock.
++// No event or ball argument is supplied to the animator.
++function activeActor(source) {
++  let s = replace(source,'let shape, clips', [
++    "import { leftFooted } from '../../../src/body/contacts.ts'",
++    'let shape, clips, left',
++  ].join('\n'))
++  s = replace(s,'clips ??= makeClips(motion)',
++    "clips ??= makeClips(motion)\n  left ??= makeClips(leftFooted(motion),['Kick'])[0]")
++  s = replace(s,'new Animator({ mesh,joints },clips)','new Animator({ mesh,joints },clips,left)')
++  s = replace(s,'pose:p=>model.pose(p)', 'pose:p=>model.pose(p,undefined,p.activeLeg===0)')
++  return replace(s,'  return p\n}', [
++    '  if (a.weights.Kick || b.weights.Kick) {',
++    '    p.activeLeg=a.activeLeg??b.activeLeg',
++    '    p.kick=a.kick>=0?a.kick+f/120:b.kick-(1-f)/120',
++    '  }',
++    '  return p',
++    '}',
++  ].join('\n'))
++}
++async function load() {
++  const src = readSources()
++  const url = name => pathToFileURL(resolve('research/phase1',name)).href
++  src.set('transfer/observe.mjs',replace(src.get('transfer/observe.mjs'),
++    "readFileSync(new URL('references.json',import.meta.url))",JSON.stringify(src.get('transfer/references.json'))))
++  src.set('later/actor.mjs',activeActor(src.get('later/actor.mjs')))
++  // For a separately labelled envelope only, consider every qualifying
++  // private sample even before ETA crosses the launch threshold. The same
++  // fitted action, measured speed, check times and support gate still apply.
++  let response = src.get('transfer/response.mjs')
++  response = replace(response,'function response() {','function response(envelope=false) {')
++  response = replace(response,'if (eta<=peak*DT) {','if (envelope?speed>1.5:eta<=peak*DT) {')
++  src.set('transfer/response.mjs',response+'\nexport { response, available, clips, peak }\n')
++  const virtual = new Map([...src].map(([name,text])=>[url(name),text]))
++  const hook = registerHooks({
++    resolve(name,ctx,next) {
++      if (name.startsWith('.') || name.startsWith('file:')) {
++        const path = new URL(name,ctx.parentURL).href
++        if (virtual.has(path)) return {url:path,format:'module',shortCircuit:true}
++      }
++      if (process.env.TRANSFER_PACKAGE && (name==='three'||name.startsWith('three/')))
++        return next(name,{...ctx,parentURL:pathToFileURL(process.env.TRANSFER_PACKAGE).href})
++      return next(name,ctx)
++    },
++    load(path,ctx,next) {
++      if (virtual.has(path)) return {format:'module',source:virtual.get(path),shortCircuit:true}
++      return next(path,ctx)
++    },
++  })
++  try {
++    const lab = {}
++    for (const name of ['transfer/observe','transfer/receipt','transfer/probe','transfer/gait',
++      'transfer/sweep','transfer/response','later/window','later/cuts','later/markers',
++      'later/actor','later/material','later/bodies','later/links']) {
++      lab[name.split('/')[1]] = await import(url(name+'.mjs'))
++    }
++    lab.controller = await import(url('../../src/body/controller.ts'))
++    lab.reach = await import(url('../contact/reach.mjs'))
++    lab.three = await import('three')
++    lab.slots = (await import(url('../../src/body/surface.ts'))).slots
++    return lab
++  } finally { hook.deregister() }
++}
++export const lab = await load()
++export const {hash} = lab.observe
++
++// These are selectors outside the controller. No evaluation clock, actor
++// name, target, true ball or event is passed to the action module.
++const incidents = {
++  focal: [2201,4.715341770497051,6.050787320338174],
++  short: [2201,8.059231582295967,8.520131916088214],
++  approach: [2203,4.7036082013081915,6.101887347761442],
++  home: [2204,1.3900631768220104,3.1851842864409234],
++  away: [2205,1.3896887600028995,3.133268940821508],
++}
++export const cases = Object.keys(incidents)
++export async function incident(key) {
++  assert(Object.hasOwn(incidents,key),'Unregistered incident')
++  const [seed,start,old] = incidents[key]
++  const csv = verified('later/data/original.csv',freeze.fixedInputs['data/original.csv'])
++  const ref = csv.toString().split('\n').map(row=>row.split(','))
++    .find(row=>Number(row[0])===seed && row[1]==='base' && Number(row[2])===start)
++  assert.equal(Number(ref[9]),old)
++  let tape
++  if (seed===2201) {
++    const bytes = verified('receipt-2201.json.gz',freeze.fixedInputs['../receipt-2201.json.gz'])
++    tape = lab.receipt.unpack(bytes)
++  } else {
++    // Existing summary files omit the substeps. Only regenerate this prefix.
++    const archive = JSON.parse(gunzipSync(verified('original.json.gz',freeze.fixedInputs['../original.json.gz'])))
++    const seconds = Math.ceil(old)
++    tape = await lab.observe.record(seed,'base',seconds)
++    const ref = archive.refs.find(r=>r.seed===seed)
++    assert.equal(hash(tape.events), hash(ref.events.filter(e=>e.time<=seconds+1e-9)))
++  }
++  const n = tape.hits.findIndex(h=>h.event.time===start)
++  assert(n>=0)
++  const [a,b] = tape.hits.slice(n,n+2)
++  assert.deepEqual([a.event.player,a.event.kind,a.event.action,b.event.player,b.event.time],
++    [ref[3],'strike','pass',ref[5],old])
++  const query = lab.probe.query(tape,a,b)
++  assert.equal(query.error,0)
++  const x = lab.cuts.redact(tape,query)
++  assert(!x.reason)
++  assert.equal(x.decisions.length,x.tick+1)
++  assert.equal(x.roots.length,x.k+1)
++  assert.deepEqual(x.pre.at(-1).end,x.incident)
++  // Throw away the release request, the planned target and all descriptive
++  // metadata in every intent. The motor still needs its steering destination.
++  delete x.named
++  delete x.cmd
++  for (const d of x.decisions) d.intents = d.intents.map(({target,facing,swing,action,...rest})=>{
++    const cmd = {target,facing,swing,action}
++    for (const k of ['speed','pace','runFacing','strafe']) if (k in rest) cmd[k]=rest[k]
++    return cmd
++  })
++  return {key,x,error:query.error,source:tape.audit?.samplesHash??freeze.fixedInputs['../receipt-2201.json.gz'],
++    refMarkerMm:Number(ref[11])*1000}
++}
+diff --git a/research/phase1/step/audit.mjs b/research/phase1/step/audit.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c3650b17233e1176fdb6b8e8798df11de4618d1d
+--- /dev/null
++++ b/research/phase1/step/audit.mjs
+@@ -0,0 +1,94 @@
++import assert from 'node:assert/strict'
++import { incident, lab, hash } from './archive.mjs'
++import { simulate } from './study.mjs'
++import { save, brief } from './checks.mjs'
++import { motionAudit, supportAt } from './support.mjs'
++
++// The first global warning already vetoes a fully physical interpretation.
++// Search each additional pair separately, including a local receiver warning
++// that an earlier obstruction far from the ball could otherwise obscure.
++function pairObserver(x) {
++  const probe=lab.links.limbScreen(lab.actor.actor())
++  const pairs=new Map()
++  return {
++    step(s,a,b) {
++      for (let i=1;i<a.length;i++) for (let j=0;j<i;j++) {
++        const key=i*a.length+j
++        if (pairs.has(key)) continue
++        const v=probe({ids:[x.ids[j],x.ids[i]]},s,[a[j],a[i]],[b[j],b[i]])
++        if (!v) continue
++        const time=(s.k+v.fraction)/120
++        pairs.set(key,{...v,k:s.k,time,receiver:i===x.ids.indexOf(x.actor)||j===x.ids.indexOf(x.actor)})
++      }
++    },
++    rows(t) { return [...pairs.values()].filter(v=>v.time<=t).sort((a,b)=>a.time-b.time) },
++  }
++}
++
++function clockReadings(trigger,rows) {
++  if (!trigger) return null
++  return trigger.check.map((forecast,j)=>{
++    const k=trigger.k+60+6*j
++    const r=rows.find(v=>v.s.k===k && v.s.lo===0)
++    if (!r) return {k,forecast,actual:null}
++    const p=r.a
++    const phase=(trigger.phase+trigger.cadence*forecast.ms/1000)%1
++    const delta=((phase-p.phase+1.5)%1)-.5
++    return {k,forecast,projectedPhase:phase,phaseErrorCycles:delta,actual:{phase:p.phase,
++      bodyCadence:p.cadence,plant:p.boots.map(q=>!!q.plant),clearanceMm:p.boots.map(q=>1000*q.clearance)}}
++  })
++}
++
++export function audit({x},mode) {
++  const observer=pairObserver(x)
++  let rows
++  const r=simulate(x,mode,{inspectStep:observer.step,trace:q=>{rows=q}})
++  const warnings=observer.rows(r.end.time)
++  if (r.warning) assert.equal(warnings[0].time,r.warning.time)
++  else assert.equal(warnings.length,0)
++  const cut=rows.findIndex(v=>v.s.k===x.k && v.s.hi===x.f && v.until===x.f)
++  const own=r.launches.find(v=>v.player===x.actor)
++  const actor=motionAudit(rows)
++  const plantAtCut=cut<0?null:supportAt(rows,cut)
++  const plantAtEnd=supportAt(rows,rows.length-1)
++  if (plantAtCut) for (const s of plantAtCut) {
++    const v=[r.cut.shoe,r.cut.other].find(v=>v.side===s.side)
++    assert(Math.abs(s.lowMm-v.lowMm)<1e-6)
++  }
++  const h=r.firstSurface
++  const opposed=h && h.player===x.actor && h.side!=='body'?
++    plantAtEnd.find(v=>v.side!==h.side):null
++  const reasons=[]
++  if (r.warning) reasons.push('earlier player bound')
++  if (!h) reasons.push('clear through command')
++  else {
++    if (h.reason!=='entry') reasons.push(h.reason)
++    if (h.player!==x.actor) reasons.push('other actor')
++    if (h.time>x.old) reasons.push('later than event')
++    if (!own || h.side!==lab.sweep.sides[own.foot]) reasons.push('no matching launch')
++    if (h.region!=='forefoot') reasons.push('not forefoot')
++    if (!opposed?.interval.through) reasons.push('no anchored low material point')
++    if (h.incident?.position.z===0 && h.normal?.[2]<0) reasons.push('downward into ground')
++  }
++  if (actor.whole.lowHipExcessMm.value>0) reasons.push('low hip reach screen')
++  if (actor.whole.posedHipRequestExcessMm.value>0) reasons.push('posed hip reach screen')
++  if (actor.whole.speed.value>12) reasons.push('marker speed warning')
++  if (actor.whole.toeBraking.value>130) reasons.push('braking warning')
++  if (!reasons.length) reasons.push('needs independent dynamic review')
++  return {summary:brief(r),warnings,localWarnings:warnings.filter(v=>v.receiver),
++    own:own??null,comparison:clockReadings(own,rows),actor,plantAtCut,plantAtEnd,reasons,
++    chronology:hash(rows.map(v=>[v.s,v.a.phase,v.b.phase,v.until]))}
++}
++
++if (import.meta.main) {
++  const key=process.argv[2]
++  const input=await incident(key)
++  const result=['zero','retry','confirm'].map(mode=>audit(input,mode))
++  for (const v of result) {
++    console.log(v.summary.mode,v.warnings.length,'local',v.localWarnings.length,v.reasons)
++    console.log('cut',v.plantAtCut?.map(p=>[p.lowMm,p.interval.through]),
++      'end',v.plantAtEnd.map(p=>[p.lowMm,p.interval.through]))
++    console.log('clock',v.comparison?.map(p=>[p.k,p.phaseErrorCycles,p.actual?.plant]))
++  }
++  save('audit-'+key,result)
++}
+diff --git a/research/phase1/step/checks.mjs b/research/phase1/step/checks.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e862965e8d778bdc66c3eddc05cd70045756b663
+--- /dev/null
++++ b/research/phase1/step/checks.mjs
+@@ -0,0 +1,43 @@
++import assert from 'node:assert/strict'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { hash } from './archive.mjs'
++
++export function save(label,value) {
++  assert(/^[a-z0-9-]+$/.test(label))
++  const path=join(process.env.S,'results',label+'.json')
++  const data=JSON.stringify(value,null,2)+'\n'
++  if (process.argv.includes('--check')) assert.ok(readFileSync(path,'utf8')===data,'Changed '+label)
++  else writeFileSync(path,data,{flag:'wx'})
++  console.log(label,hash(value))
++}
++
++export function measured(x,launch) {
++  const j=x.ids.indexOf(launch.player)
++  const read=t=>x.decisions[t].views[j].ball
++  const tick=launch.tick, b=read(tick)
++  assert.equal(b.age,0)
++  assert.equal(x.decisions[tick].intents[j].action,'receive')
++  let prior=tick-1
++  while (prior>=0 && read(prior)?.age!==0) prior--
++  assert(prior>=0 && tick-prior<=5,'A launch must have a verifiable prior observation')
++  const last=read(prior)
++  const dt=(tick-prior)/20
++  const derived=[(b.x-last.x)/dt,(b.y-last.y)/dt]
++  const residual=Math.hypot(derived[0]-b.vx,derived[1]-b.vy)
++  assert(residual<1e-10)
++  return {actor:launch.player,prior,tick,previous:[last.x,last.y],current:[b.x,b.y],
++    derived,reported:[b.vx,b.vy],residual}
++}
++
++export function brief(r) {
++  const s=r.firstSurface,m=r.firstMarker
++  return {mode:r.mode,actor:r.cut?.player??r.end.player,intervals:r.checked,
++    requests:r.attempts.length,launches:r.launches.map(l=>[l.player,l.tick,l.foot]),
++    shoeCut:r.cut?.shoe.mm??null,markerCut:r.cut?.marker.mm??null,
++    end:r.end?.time,shoeEnd:r.end?.shoe.mm,markerEnd:r.end?.marker.mm,
++    surface:s && {player:s.player,side:s.side,region:s.region,time:s.time,reason:s.reason,
++      oppositeHeld:s.support?.other.held,closing:s.closing,normal:s.normal},
++    marker:m && {player:m.player,side:m.side,part:m.part,time:m.time,reason:m.reason},
++    warning:r.warning,roots:r.rootBallHash,private:r.privateHash,motion:r.motionHash}
++}
+diff --git a/research/phase1/step/control.mjs b/research/phase1/step/control.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3e89861446ad3ec4bf496a1ba060edace59bf776
+--- /dev/null
++++ b/research/phase1/step/control.mjs
+@@ -0,0 +1,54 @@
++// This module accepts one actor's current belief and body only.
++// The caller issues one decision each six physics steps.
++import assert from 'node:assert/strict'
++import { lab } from './archive.mjs'
++
++export function gate(self) {
++  const {motion} = lab.gait
++  const {peak,available} = lab.response
++  const check = [-6,0,6].map(delta=>{
++    const phase=(self.phase+self.cadence*(peak+delta)*(1/120))%1
++    const boots=lab.controller.sampleBoots(motion,{...self,phase,boots:[{},{}]})
++    return {ms:1000*(peak+delta)/120,plant:boots.map(b=>!!b.plant),
++      clearanceMm:boots.map(b=>b.clearance*1000)}
++  })
++  const eligible=[0,1].filter(i=>available(self,i))
++  assert.deepEqual(eligible,[0,1].filter(i=>check.every(c=>!c.plant[i] && c.plant[1-i])))
++  return {eligible,check}
++}
++
++export function controller(mode) {
++  assert(['zero','once','retry','confirm','envelope'].includes(mode))
++  let action = lab.response.response(mode==='envelope')
++  let previous
++  return (self,ordinary,k,percept) => {
++    // Timing's phase difference uses the last complete decision interval.
++    // Transfer advances phase on the match clock but its default forecast
++    // uses Body Lab cadence. The second forecast can veto, never grant.
++    const measured = previous===undefined?null:((self.phase-previous+1)%1)*20
++    if (!(k%6)) previous=self.phase
++    const receive=mode!=='zero' && percept?.receive
++    const sample = action(self,ordinary,k,percept?.ball,receive?'receive':undefined)
++    if (mode==='zero') assert.equal(sample.boots,ordinary)
++    if (sample.attempt) {
++      const approval=gate(self)
++      assert.equal(sample.attempt.foot,approval.eligible[0]??null)
++      Object.assign(sample.attempt,{tick:k/6,track:percept.ball,phase:self.phase,cadence:self.cadence,
++        self:[self.x,self.y,self.vx,self.vy,self.facing],...approval})
++      // A refused, unlaunched command has no movement state to discard.
++      // Reopen only its request latch. A launched action is never reset.
++      if (mode==='confirm' && sample.attempt.foot!==null) {
++        const projected=measured===null?null:gate({...self,cadence:measured})
++        const proposed=sample.attempt.foot
++        Object.assign(sample.attempt,{measured,projected,proposed})
++        if (!projected?.eligible.includes(proposed)) {
++          assert.equal(sample.boots,ordinary)
++          sample.attempt.foot=null
++        }
++      }
++      if ((mode==='retry' || mode==='confirm') && sample.attempt.foot===null)
++        action=lab.response.response()
++    }
++    return sample
++  }
++}
+diff --git a/research/phase1/step/corrections.mjs b/research/phase1/step/corrections.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..af29fb394b6bb097100a3d4e6a437754f885cf97
+--- /dev/null
++++ b/research/phase1/step/corrections.mjs
+@@ -0,0 +1,39 @@
++// Retain the original reports. Recompute all of them, checking every field.
++// The old cut split the ball only. Count each motor chord once.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { resolve } from 'node:path'
++import { incident, hash } from './archive.mjs'
++import { compare } from './study.mjs'
++import { envelope } from './envelope.mjs'
++import { save } from './checks.mjs'
++
++const input=await incident('focal')
++const all=compare(input,['gait','zero','once','retry','confirm'])
++const old=name=>JSON.parse(readFileSync(resolve(process.env.S,'results',name+'.json')))
++const changes=[]
++function check(name,value) {
++  const before=old(name),after=JSON.parse(JSON.stringify(value))
++  function walk(a,b,key) {
++    if (a===b) return
++    if (a && b && typeof a==='object' && typeof b==='object') {
++      assert.deepEqual(Object.keys(a),Object.keys(b))
++      for (const k of Object.keys(a)) walk(a[k],b[k],key+'.'+k)
++      return
++    }
++    console.log(name,key,a,b)
++    assert(key.endsWith('.kinematics.longestNoPlantMs'))
++    assert(Math.abs(a-b-1000/120)<1e-8)
++    changes.push({name,key,before:a,after:b})
++  }
++  walk(before,after,'')
++  return {name,original:hash(before),corrected:hash(after)}
++}
++const reports=[]
++for (const name of ['baseline','first','retry','clock']) {
++  const arms=old(name).arms.map(({mode})=>all.arms.find(v=>v.mode===mode))
++  reports.push(check(name,{input:all.input,arms}))
++}
++reports.push(check('envelope-focal',envelope(input)))
++assert(changes.length)
++save('corrections',{reports,changes})
+diff --git a/research/phase1/step/envelope.mjs b/research/phase1/step/envelope.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..52097910bbf7555e2cc8c1c68863743416068215
+--- /dev/null
++++ b/research/phase1/step/envelope.mjs
+@@ -0,0 +1,62 @@
++// Diagnostic only. Enumerate receipt requests before looking at any outcomes.
++// Each independent arm transmits just ONE ordinary private signal to the
++// original support gate. The envelope has no role in the controller.
++import assert from 'node:assert/strict'
++import { incident, lab } from './archive.mjs'
++import { gate } from './control.mjs'
++import { simulate } from './study.mjs'
++import { brief, measured, save } from './checks.mjs'
++
++export function envelope({x}) {
++  const i=x.ids.indexOf(x.actor)
++  const decisions=[]
++  const zero=simulate(x,'zero',{inspectStep(s,a) {
++    if (s.k%6!==0 || s.lo!==0 || s.k<=x.launchK) return
++    const tick=s.k/6,d=x.decisions[tick],b=d.views[i].ball
++    const receive=d.intents[i].action==='receive', speed=b?Math.hypot(b.vx,b.vy):null
++    const fresh=b?.age===0
++    const {eligible,check}=gate(a[i])
++    assert(eligible.length<=1)
++    decisions.push({tick,receive,fresh,speed,eligible,forecast:check.map(v=>v.plant),
++      measurable:receive && fresh && speed>1.5})
++  }})
++  assert.equal(decisions.length,x.tick-Math.floor(x.launchK/6))
++  assert.equal(new Set(decisions.map(v=>v.tick)).size,decisions.length)
++  const candidates=decisions.filter(d=>d.measurable && d.eligible.length)
++  const attempts=candidates.map(d=>{
++    let firstBlend,peakWeight=0,actual=[]
++    const r=simulate(x,'envelope',{hide:(j,k)=>i!==j || k!==6*d.tick,inspectStep(s,a,b) {
++      const p=b[i]
++      if (p.weights.Kick>0) {
++        firstBlend??=(s.k+1)/120
++        peakWeight=Math.max(peakWeight,p.weights.Kick)
++      }
++      const phase=s.k-6*d.tick
++      if ([60,66,72].includes(phase) && s.lo===0)
++        actual.push({ms:phase*1000/120,plant:a[i].boots.map(v=>!!v.plant),
++          clearanceMm:a[i].boots.map(v=>1000*v.clearance)})
++    }})
++    assert.equal(r.launches.length,1)
++    assert.equal(r.launches[0].foot,d.eligible[0])
++    const v=brief(r)
++    return {tick:d.tick,leg:lab.sweep.sides[d.eligible[0]],firstBlend:firstBlend??null,peakWeight,
++      trigger:measured(x,r.launches[0]),eta:r.launches[0].eta,actual,
++      input:!firstBlend?'no motion yet':r.launches[0].eta<=.55?'inside ETA':'early physical bound',
++      cutSide:r.cut?.shoe.side,cutNearest:r.cut?.shoe.part,kinematics:r.kinematics,...v}
++  })
++  const byCut=attempts.filter(v=>v.surface && v.surface.time<=x.old)
++  const delayed=attempts.filter(v=>v.surface && v.surface.time>x.old)
++  return {actor:x.actor,start:x.release,old:x.old,end:(x.tick+1)/20,zero:brief(zero),decisions,attempts,
++    counts:{decisions:decisions.length,freshReceive:decisions.filter(v=>v.measurable).length,
++      permitted:candidates.length,active:attempts.filter(v=>v.firstBlend).length,
++      byCut:byCut.length,delayed:delayed.length,heldAtSurface:attempts.filter(v=>v.surface?.oppositeHeld).length}}
++}
++
++if (import.meta.main) {
++  const key=process.argv[2]
++  const r=envelope(await incident(key))
++  console.log(r.counts)
++  for (const v of r.attempts) console.log(v.tick,v.leg,v.input,v.shoeCut,v.markerCut,
++    v.surface?.time,v.surface?.region,v.surface?.oppositeHeld,v.actual.map(v=>v.plant))
++  save('envelope-'+key,r)
++}
+diff --git a/research/phase1/step/mesh.mjs b/research/phase1/step/mesh.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f0501c541e7560dccfbf0464898a38f8a43f1979
+--- /dev/null
++++ b/research/phase1/step/mesh.mjs
+@@ -0,0 +1,95 @@
++// Check the independent arm warning on this experiment's achieved poses.
++// The external witness is used only by the observer and never by a policy.
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { resolve } from 'node:path'
++import { incident, lab, hash } from './archive.mjs'
++import { simulate } from './study.mjs'
++import { save } from './checks.mjs'
++const load=name=>JSON.parse(readFileSync(resolve(process.env.S,'inputs/mesh',name+'.json')))
++const {direct}=load('direct')
++const proof=load('direct-proof')
++const bracket=load('refined-proof')
++const model=lab.actor.actor(), mesh=model.mesh
++const {Vector3,Box3,Triangle}=lab.three
++const v=new Vector3()
++const world=i=>mesh.getVertexPosition(i,v).applyMatrix4(mesh.matrixWorld)
++const pose=(a,b,f)=>model.pose(lab.actor.interpolate(a,b,f))
++
++// All vertices on the two clipped endpoints bound their affine interpolants.
++function boxes(ids,s,a,b) {
++  const boxes=a.map((p,i)=>{
++    const box=new Box3()
++    for (const f of [s.lo,s.hi]) {
++      pose(p,b[i],f)
++      for (let j=0;j<mesh.geometry.attributes.position.count;j++) box.expandByPoint(world(j))
++    }
++    return box
++  })
++  let checks=0,closest,thighPair
++  const overlapping=[]
++  for (let i=1;i<boxes.length;i++) for (let j=0;j<i;j++) {
++    checks++
++    const dx=['x','y','z'].map(t=>Math.max(0,boxes[i].min[t]-boxes[j].max[t],boxes[j].min[t]-boxes[i].max[t]))
++    const mm=1000*Math.hypot(...dx)
++    const pair=[ids[i],ids[j]]
++    if (pair.includes('away-7') && pair.includes('home-11')) thighPair=mm
++    if (!closest || mm<closest.mm) closest={mm,pair}
++    if (mm===0) overlapping.push(pair)
++  }
++  assert.equal(checks,231)
++  return {checks,closest,thighPair,overlapping,vertices:mesh.geometry.attributes.position.count}
++}
++function crossing(ids,s,a,b) {
++  const {fraction:f}=direct
++  const triangles=direct.ids.map((id,j)=>{
++    const i=ids.indexOf(id)
++    assert.equal(a[i].weights.Kick,0)
++    assert.equal(b[i].weights.Kick,0)
++    pose(a[i],b[i],f)
++    const face=direct.pair[j]
++    return face.indices.map((index,m)=>{
++      assert.equal(mesh.geometry.index.getX(3*face.face+m),index)
++      const v=world(index)
++      const p=new Vector3(v.x,v.z,v.y)
++      assert(p.distanceTo(new Vector3(...face.points[m]))<1e-10)
++      return p
++    })
++  })
++  const [u,w]=triangles[0].slice(1), [A,B,C]=triangles[1]
++  const tri=new Triangle(A,B,C),normal=tri.getNormal(new Vector3())
++  const signed=p=>p.clone().sub(A).dot(normal)
++  const start=signed(u),end=signed(w)
++  assert(start*end<0)
++  const point=u.clone().lerp(w,start/(start-end))
++  const bary=tri.getBarycoord(point,new Vector3()).toArray()
++  assert(Math.min(...bary)>0)
++  assert(point.distanceTo(new Vector3(...proof.witness.point))<1e-10)
++  const ball=lab.sweep.travel(s.start,(f-s.lo)/120)
++  const time=(s.k+f)/120
++  assert.equal(time,proof.time)
++  assert(time>=bracket.lower && time<=bracket.upper)
++  assert(lab.sweep.norm(ball.position,direct.ball.position)<1e-10)
++  return {time,ids:direct.ids,k:s.k,f,faces:direct.faces,point:point.toArray(),bary,start,end,
++    distance:Math.hypot(point.x-ball.position.x,point.y-ball.position.y),vertices:hash(triangles)}
++}
++const {x}=await incident('focal')
++let release,releaseHash
++const rows=['zero','once','retry','confirm'].map(mode=>{
++  let witness
++  const r=simulate(x,mode,{inspectStep(s,a,b) {
++    if (s.k===x.launchK) {
++      if (!release) {
++        release=boxes(x.ids,s,a,b)
++        releaseHash=hash([a,b])
++      }
++      assert.equal(hash([a,b]),releaseHash)
++    }
++    if (s.k===direct.k) witness=crossing(x.ids,s,a,b)
++  }})
++  assert(witness && witness.time<r.end.time)
++  return {mode,witness,cut:r.cut.time,conditionalEnd:r.end.time}
++})
++assert.equal(new Set(rows.map(v=>v.witness.vertices)).size,1)
++console.log(release,rows[0].witness)
++save('arm-crossing',{release,rows,externalFourPieceBracket:[bracket.lower,bracket.upper]})
+diff --git a/research/phase1/step/panel.mjs b/research/phase1/step/panel.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c30bc0cde2613c5a90fae9dd065abf6992b13228
+--- /dev/null
++++ b/research/phase1/step/panel.mjs
+@@ -0,0 +1,116 @@
++// One previously selected actual pass. Compare in order, including all
++// players. A primary miss remains a miss if the issued command runs longer.
++import assert from 'node:assert/strict'
++import { incident, lab, hash, cases } from './archive.mjs'
++import { compare } from './study.mjs'
++import { audit } from './audit.mjs'
++import { save, brief, measured } from './checks.mjs'
++
++export const modes=['gait','zero','once','retry','confirm']
++const {norm,sides}=lab.sweep
++const vec=(a,b)=>({x:(b.x-a.x)*120,y:(b.y-a.y)*120,z:(b.z-a.z)*120})
++function actionCheck(x,r,rows) {
++  const h=r.firstSurface, launch=r.launches.find(t=>t.player===x.actor)
++  const first=rows.find(v=>v.b.weights.Kick>0)
++  const timing=first?{firstPositiveEndpoint:(first.s.k+1)/120,firstChord:first.s.k}:null
++  if (first) {
++    assert(launch)
++    assert(first.s.k-launch.k>=36)
++    assert.equal(first.b.activeLeg,launch.foot)
++  }
++  if (!h) return {timing,event:null}
++  const {a,b,s}=rows.at(-1)
++  assert.equal(s.k,h.k)
++  if (h.player!==x.actor || !h.incident || h.side==='body' || !sides.includes(h.side))
++    return {timing,event:{reason:h.reason,player:h.player,side:h.side,region:h.region,time:h.time}}
++  const i=sides.indexOf(h.side),p=lab.actor.interpolate(a,b,h.fraction)
++  const toe=vec(a.boots[i].toe,b.boots[i].toe)
++  const forward=lab.gait.local(p,toe.x,toe.y).forward
++  const materialForward=lab.gait.local(p,h.velocity[0],h.velocity[1]).forward
++  const age=launch?h.time-launch.tick/20:null
++  const errors={
++    incidental:!launch || i!==launch.foot,
++    outsideWindow:age===null || Math.abs(age-.55)>8/120,
++    wrongRegion:h.region!=='forefoot',
++    noOppositeAnchor:!h.support?.other.held,
++    slowRoot:p.speed<1, slowBall:h.speed<.5, slowToe:forward<3,
++    nonclosing:!(h.closing>0), gap:!(Math.abs(h.gapMm)<2),
++    downward:h.incident.position.z===0 && h.normal[2]<0,
++  }
++  return {timing,event:{reason:h.reason,player:h.player,side:h.side,region:h.region,time:h.time,
++    tick:Math.floor(s.k/6),substep:s.k%6,k:h.k,f:h.fraction,age,face:h.face,
++    gapMm:h.gapMm,rootSpeed:p.speed,incident:h.incident,velocity:h.velocity,normal:h.normal,
++    toe,forward,materialForward,closing:h.closing,clearance:h.clearance,errors,
++    withheld:['ground response','repeat touches','recovery','exit direction','load']}}
++}
++
++export function panel(input) {
++  const {x}=input
++  const ref=[],traces=new Map()
++  let n=0
++  const {arms,input:info}=compare(input,modes,{
++    inspectStep(s,a,b) {
++      const record=hash([s,...[a,b].map(list=>list.map(p=>[p.x,p.y,p.vx,p.vy,p.phase,p.facing,p.gaze]))])
++      if (traces.size===0) ref.push(record)
++      else assert.equal(record,ref[n],'Different command or flight prefix at '+s.k)
++      n++
++    },
++    trace(rows,r) {
++      assert.equal(n,rows.length)
++      traces.set(r.mode,rows)
++      n=0
++    },
++  })
++  const methods=[],details={}
++  const base=traces.get('zero')
++  const reference=arms[1]
++  for (const r of arms) {
++    const rows=traces.get(r.mode)
++    const same=rows.every(({a,b},j)=>hash([a.boots,b.boots])===hash([base[j].a.boots,base[j].b.boots]))
++    const evidence=actionCheck(x,r,rows)
++    const launches=r.launches.map(t=>{
++      assert(t.tick/20<r.end.time && t.tick/20>x.release)
++      return {leg:sides[t.foot],eta:t.eta,...measured(x,t)}
++    })
++    const own=r.launches.filter(t=>t.player===x.actor)
++    let oppositeChangeMm=0
++    for (const [j,row] of rows.entries()) {
++      if (!row.b.weights.Kick) continue
++      const i=1-row.b.activeLeg
++      for (const part of ['ankle','toe','heel'])
++        oppositeChangeMm=Math.max(oppositeChangeMm,1000*norm(row.b.boots[i][part],base[j].b.boots[i][part]))
++    }
++    if (!own.length) assert(same)
++    const code=r.motionHash
++    if (!details[code]) {
++      const record=audit(input,r.mode)
++      assert.deepEqual(record.summary,brief(r))
++      const {summary,own,comparison,actor,warnings,localWarnings,plantAtCut,plantAtEnd,reasons,chronology}=record
++      details[code]={representative:summary.mode,comparison,actor,own,warnings,localWarnings,
++        plantAtCut,plantAtEnd,reasons,chronology,longestNoPlantMs:r.kinematics.longestNoPlantMs}
++    }
++    const surface=r.firstSurface
++    const atCut=r.cut && {shoe:r.cut.shoe,body:r.cut.body,marker:r.cut.marker,
++      reductionMm:reference.cut.shoe.mm-r.cut.shoe.mm}
++    const onTime=!!surface && surface.time<=x.old && surface.reason==='entry' && surface.player===x.actor
++    const m=brief(r)
++    methods.push({...m,equalOwnBoots:same,oppositeChangeMm,launches,atCut,onTime,...evidence,
++      actorAttempts:r.attempts.filter(t=>t.player===x.actor).map(t=>[t.tick,t.eta,t.foot])})
++  }
++  const release=x.ball
++  return {input:info,release,commonPrefix:hash(ref),methods,details}
++}
++
++if (import.meta.main) {
++  const key=process.argv[2]
++  assert(cases.includes(key))
++  const result=panel(await incident(key))
++  console.log(key,result.input.seed,result.input.actor,result.input.release,result.input.old,result.input.stop)
++  for (const m of result.methods) {
++    const d=result.details[m.motion]
++    console.log(m.mode,m.launches.map(t=>[t.actor,t.tick,t.leg]),m.shoeCut,m.markerCut,
++      m.end,m.shoeEnd,m.markerEnd,m.surface?.time,m.marker?.time,m.warning?.time,
++      m.timing,d.localWarnings.length,d.plantAtEnd.map(v=>[v.lowMm,v.interval.through]))
++  }
++  save('panel-'+key,result)
++}
+diff --git a/research/phase1/step/refine.mjs b/research/phase1/step/refine.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..a31b1015e5f90cde1dfb3f66e1f626ccbff53169
+--- /dev/null
++++ b/research/phase1/step/refine.mjs
+@@ -0,0 +1,64 @@
++// Falsification on the calibration passage only. Rescan every player,
++// re-solve each root locally with the integrated ball, then remove the
++// artificial split in the flight. No new decision, pose or observation.
++import assert from 'node:assert/strict'
++import { incident, lab } from './archive.mjs'
++import { brief, save } from './checks.mjs'
++import { simulate } from './study.mjs'
++const {x}=await incident('focal')
++const {sides,centre,point,radius,norm,travel}=lab.sweep
++const coarse=simulate(x,'retry')
++let rows
++const fine=simulate(x,'retry',{trace:r=>{rows=r},scan:{radius:Infinity,divisions:4,depth:23,pad:2}})
++assert.equal(coarse.motionHash,fine.motionHash)
++assert.equal(coarse.rootBallHash,fine.rootBallHash)
++assert.deepEqual(coarse.cut,fine.cut)
++const h=fine.firstSurface,m=fine.firstMarker
++assert.equal(h.reason,'entry')
++assert.equal(h.player,x.actor)
++assert.equal(h.face,coarse.firstSurface.face)
++assert.equal(h.k,m.k)
++assert.equal(h.player,m.player)
++assert.equal(h.side,m.side)
++assert.equal(h.region,m.part)
++assert(Math.abs(h.time-coarse.firstSurface.time)<1e-7)
++const rig=lab.material.geometryReader()
++const {s,a,b}=rows.at(-1)
++assert.equal(s.k,h.k)
++assert.equal(s.lo,0)
++const i=sides.indexOf(m.side)
++function bracket(fn,f) {
++  let lo=f-.01,hi=f+.01
++  const beforeMm=fn(lo),afterMm=fn(hi)
++  assert(beforeMm>0 && afterMm<0)
++  for(let j=0;j<32;j++) {
++    const t=(lo+hi)/2
++    if (fn(t)>0) lo=t
++    else hi=t
++  }
++  const fraction=(lo+hi)/2
++  return {fraction,time:(s.k+fraction)/120,residualMm:fn(fraction),beforeMm,afterMm}
++}
++function solve(segment) {
++  rig.bind(segment,a,b)
++  const shoe=bracket(f=>rig.surface(f,h.side).gapMm,h.fraction)
++  const marker=bracket(f=>1000*(norm(centre(rig.ball(f)),point(a.boots[i][m.part],b.boots[i][m.part],f))-radius),m.fraction)
++  return {shoe,marker,markerLeadUs:1e6*(shoe.time-marker.time),
++    lowMm:rig.surface(shoe.fraction,h.side).lowMm,bodyMm:rig.surface(shoe.fraction,'body').gapMm}
++}
++const split=solve(s)
++assert(Math.abs(split.shoe.time-h.time)<1e-7)
++const prev=x.pre.at(-1)
++assert.equal(prev.k+1,h.k)
++assert.equal(prev.lo,0)
++const start=travel(prev.start,1/120)
++const continuous=solve({...s,start,end:travel(start,1/120)})
++const report={primary:brief(coarse),refined:brief(fine),work:fine.scans,
++  distanceCutoff:false,playerIntervals:x.ids.length*fine.checked,
++  coarseToFineUs:1e6*(coarse.firstSurface.time-h.time),face:h.face,
++  nearestOther:h.clearance,split,continuous,
++  changedStartMm:1000*norm(start.position,s.start.position),
++  unsplitMinusSplitUs:1e6*(continuous.shoe.time-split.shoe.time),
++  chordMarkerLeadUs:1e6*(h.time-m.time)}
++console.log(report.playerIntervals,report.face,report.coarseToFineUs,split,continuous,report.unsplitMinusSplitUs)
++save('refinement',report)
+diff --git a/research/phase1/step/run.mjs b/research/phase1/step/run.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..966a9130fa04635413f213ac62882da3c86922b5
+--- /dev/null
++++ b/research/phase1/step/run.mjs
+@@ -0,0 +1,22 @@
++import assert from 'node:assert/strict'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { join } from 'node:path'
++import { incident, hash } from './archive.mjs'
++import { compare } from './study.mjs'
++
++const [key,arms,save,command='write'] = process.argv.slice(2)
++assert(/^[a-z0-9-]+$/.test(save))
++const input=await incident(key)
++const report=compare(input,arms.split(','))
++console.log(report.input)
++for (const r of report.arms) console.log(r.mode,r.checked,'launches',r.launches,'attempts',r.attempts.length,
++  'cut',r.cut?.shoe.mm,r.cut?.marker.mm,'end',r.end?.time,r.end?.shoe.mm,r.end?.marker.mm,
++  'warning',r.warning?.time,'surface',r.firstSurface?.time,'marker',r.firstMarker?.time)
++const bytes=JSON.stringify(report,null,2)+'\n'
++const file=join(process.env.S,'results',save+'.json')
++if (command==='check') assert.ok(readFileSync(file,'utf8')===bytes,'Changed '+save)
++else {
++  assert.equal(command,'write')
++  writeFileSync(file,bytes,{flag:'wx'})
++}
++console.log(command,save,hash(report))
+diff --git a/research/phase1/step/sight.mjs b/research/phase1/step/sight.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..92c611e89c2ffe8b18abac1c0885defdeb2fdbd6
+--- /dev/null
++++ b/research/phase1/step/sight.mjs
+@@ -0,0 +1,48 @@
++// Remove delivered tracks only at the independent actuator input. The original
++// brain, sensor, stance commands, players and the imposed flight are identical.
++import assert from 'node:assert/strict'
++import { incident, hash } from './archive.mjs'
++import { simulate } from './study.mjs'
++import { brief, measured, save } from './checks.mjs'
++
++export function isolate({x},mode='retry') {
++  const j=x.ids.indexOf(x.actor)
++  const reference=[]
++  function read(label,arm,hide) {
++    let n=0
++    const player=[]
++    const r=simulate(x,arm,{hide,inspectStep(s,a,b) {
++      const physical=[s,...[a,b].map(rows=>rows.map(p=>[p.x,p.y,p.vx,p.vy,p.facing,p.phase]))]
++      if (!reference[n]) reference[n]=hash(physical)
++      assert.equal(hash(physical),reference[n++])
++      player.push([s.k,b[j].boots,b[j].weights])
++    }})
++    return {label,...brief(r),actorMotion:hash(player),eyes:r.launches.map(l=>measured(x,l))}
++  }
++  const gait=read('zero','zero')
++  const live=read('delivered',mode)
++  const own=live.launches.find(l=>l[0]===x.actor)
++  if (!own) return {gait,live,observation:'No activation by this actor'}
++  const k=own[1]*6
++  const hidden=read('no track for actor',mode,i=>i===j)
++  const others=read('no tracks for others',mode,i=>i!==j)
++  const later=read('no actor tracks after launch',mode,(i,t)=>i===j && t>k)
++  const missing=read('no actor track at launch',mode,(i,t)=>i===j && t===k)
++  assert.equal(others.actorMotion,live.actorMotion)
++  assert.deepEqual(others.surface,live.surface)
++  assert.equal(later.motion,live.motion)
++  assert.deepEqual(later.marker,live.marker)
++  assert.deepEqual(later.surface,live.surface)
++  assert(!hidden.launches.some(l=>l[0]===x.actor))
++  if (hidden.intervals===gait.intervals) assert.equal(hidden.actorMotion,gait.actorMotion)
++  assert(!missing.launches.some(l=>l[0]===x.actor && l[1]===own[1]))
++  assert.notEqual(hidden.private,live.private)
++  return {gait,live,hidden,others,later,missing}
++}
++
++if (import.meta.main) {
++  const key=process.argv[2]
++  const result=isolate(await incident(key))
++  for (const v of Object.values(result)) console.log(v.label,v.launches,v.shoeCut,v.markerCut,v.surface?.time,v.marker?.time)
++  save('sight-'+key,result)
++}
+diff --git a/research/phase1/step/step.test.mjs b/research/phase1/step/step.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3bb85683cdb5899dfc5e326b9894578d2d38a9c8
+--- /dev/null
++++ b/research/phase1/step/step.test.mjs
+@@ -0,0 +1,117 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { incident } from './archive.mjs'
++import { compare } from './study.mjs'
++
++test('the zero command is unassisted at the fractional split on identical inputs', async () => {
++  const x = await incident('focal')
++  const r = compare(x, ['gait','zero'])
++  const [gait,zero] = r.arms
++  assert.equal(gait.motionHash,zero.motionHash)
++  assert.deepEqual(gait.cut,zero.cut)
++  assert.deepEqual(gait.end,zero.end)
++  assert.equal(gait.cut.time,6.050787320338174)
++  assert.ok(Math.abs(gait.cut.shoe.mm-396.421845)<.001)
++  assert.ok(Math.abs(gait.cut.marker.mm-404.208848)<.001)
++  assert.equal(gait.cut.shoe.side,'Right')
++  assert.equal(gait.cut.marker.part,'toe')
++  assert.equal(gait.end.time,6.1)
++  assert.ok(Math.abs(gait.end.marker.mm-232.057)<.001)
++  assert.equal(gait.warning.time,4.715341770497051)
++  assert.equal(gait.firstSurface,null)
++  assert.equal(gait.firstMarker,null)
++  assert.equal(r.input.error,0)
++  assert.equal(r.input.intervals,162)
++  assert.equal(r.input.lastTick,121)
++  assert.equal(r.input.actors,22)
++  assert.equal(zero.launches.length,0)
++})
++
++import { simulate } from './study.mjs'
++import { measured } from './checks.mjs'
++import { supportAt } from './support.mjs'
++import { cases } from './archive.mjs'
++const input=await incident('focal')
++const {x}=input
++const subject=x.ids.indexOf(x.actor)
++const mine=v=>v.player===x.actor
++const withLaunch=()=>simulate(x,'retry',{hide:i=>i!==subject})
++
++test('only the registered incidents and causal motor prefix are available', async ()=>{
++  assert.deepEqual(cases,['focal','short','approach','home','away'])
++  await assert.rejects(incident('unregistered'),/Unregistered/)
++  assert.equal(x.roots.length,x.k+1)
++  assert.equal(x.decisions.length,x.tick+1)
++  assert.equal(x.pre.at(-1).hi,x.f)
++  assert(!('named' in x || 'cmd' in x || 'outgoing' in x))
++  assert(!x.decisions.some(d=>d.intents.some(v=>'player' in v || 'receiver' in v)))
++})
++
++test('the existing attempt fails one support check and cannot launch',()=>{
++  const r=simulate(x,'once')
++  const t=r.attempts.find(mine)
++  assert.equal(t.tick,108)
++  assert.equal(t.foot,null)
++  assert.equal(t.check[0].plant[1],false)
++  assert(t.check[0].clearanceMm[1]>2)
++  assert.deepEqual(t.check.slice(1).map(v=>v.plant),[[false,true],[false,true]])
++  assert.equal(r.launches.length,0)
++  assert.equal(r.firstSurface,null)
++})
++
++test('a new fresh observation, never the true velocity, admits a left swing',()=>{
++  const r=withLaunch()
++  assert.equal(r.launches.length,1)
++  const t=r.launches[0],e=measured(x,t)
++  assert.equal(t.tick,109)
++  assert.equal(e.prior,108)
++  assert.equal(t.foot,0)
++  assert.equal(t.age,0)
++  assert.deepEqual(t.check.map(v=>v.plant),[[false,true],[false,true],[false,true]])
++  assert(e.residual<1e-10)
++  assert(t.eta<=.55)
++  assert.ok(Math.abs(r.cut.shoe.mm-88.368089)<1e-5)
++  assert.ok(Math.abs(r.cut.marker.mm-82.338985)<1e-5)
++  assert.equal(r.cut.shoe.part,'heel')
++  assert.equal(r.cut.marker.part,'heel')
++})
++
++test('suppressing the delivered actor track removes the gain',()=>{
++  const r=simulate(x,'retry',{hide:i=>i===subject})
++  assert(!r.launches.some(mine))
++  assert.equal(r.firstMarker,null)
++  assert.equal(r.firstSurface,null)
++  assert.ok(Math.abs(r.cut.shoe.mm-396.421845)<.001)
++})
++
++test('gait clocks disagree and veto rather than create a permission',()=>{
++  const r=simulate(x,'confirm')
++  const t=r.attempts.find(v=>mine(v) && v.tick===109)
++  assert.equal(t.proposed,0)
++  assert.equal(t.foot,null)
++  assert(!t.projected.eligible.includes(t.proposed))
++  assert(!r.launches.some(mine))
++  assert.equal(r.firstSurface,null)
++})
++
++test('the heel entry is later, unsupported and downward, and cannot be credited',()=>{
++  let rows
++  const r=simulate(x,'retry',{trace:q=>{rows=q}})
++  const h=r.firstSurface
++  assert.equal(h.reason,'entry')
++  assert.equal(h.region,'heel')
++  assert.equal(h.side,'Left')
++  assert.equal(h.player,x.actor)
++  assert.equal(h.face,20684)
++  assert(h.time>x.old && h.time<(x.tick+1)/20)
++  assert(h.time>r.firstMarker.time)
++  assert.equal(h.k,727)
++  assert.equal(h.support.other.held,false)
++  assert(h.normal[2]<0 && h.incident.position.z===0)
++  assert(h.closing>0 && h.clearance.closest.gapMm>29)
++  const pair=supportAt(rows,rows.length-1)
++  assert(pair.every(p=>!p.interval.through && p.lowMm>50 && p.longer===null))
++  assert.equal(r.kinematics.longestNoPlantMs,500)
++  assert.equal(rows.filter(v=>v.s.k===x.k).length,2)
++  assert.equal(rows.at(-1).until,h.fraction)
++})
+diff --git a/research/phase1/step/study.mjs b/research/phase1/step/study.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..feb3599f1ed6c34022ac0c1582c4476eec0df0e1
+--- /dev/null
++++ b/research/phase1/step/study.mjs
+@@ -0,0 +1,157 @@
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { lab, hash } from './archive.mjs'
++import { controller } from './control.mjs'
++
++const {sides,norm,point,centre,radius,parts} = lab.sweep
++const rig = lab.material.geometryReader()
++const {leg,lowHip} = lab.reach.fitted()
++
++function atCut(s,a,b,f,player) {
++  rig.bind(s,a,b)
++  const ball = rig.ball(f)
++  const shapes = [...sides,'body'].map(side=>{
++    const v = rig.surface(f,side)
++    return {side,mm:v.gapMm,face:v.face,part:v.region,lowMm:v.lowMm,normal:v.normal}
++  })
++  const markers = parts.map(([i,part])=>({
++    side:sides[i],part,mm:1000*(norm(centre(ball),point(a.boots[i][part],b.boots[i][part],f))-radius),
++  })).sort((u,v)=>u.mm-v.mm)
++  const [shoe,other] = shapes.slice(0,2).sort((u,v)=>u.mm-v.mm)
++  return {time:(s.k+f)/120,k:s.k,f,player,shoe,other,body:shapes[2],
++    marker:markers[0],markers,plants:sides.map((side,i)=>({
++      side,held:!!a.boots[i].plant && a.boots[i].plant===b.boots[i].plant,
++      clearanceMm:1000*lab.sweep.lerp(a.boots[i].clearance,b.boots[i].clearance,f),
++    })),ballBottomMm:1000*ball.position.z,ballSpeed:lab.markers.magnitude(ball.velocity)}
++}
++
++// An independent screen of measured 120 Hz endpoints from launch of the pass.
++// Use the Feet hip test in the moving actor's local coordinates.
++function diagnostics() {
++  const rows = sides.map(side=>({side,maxSpeed:0,maxDv:0,braking:0,reachExcessMm:0,
++    minClearanceMm:Infinity,plantIntervals:0}))
++  const prev = []
++  let unplanted=0, longest=0
++  return {
++    step(a,b) {
++      if (b.boots.some(q=>q.plant)) unplanted=0
++      else longest=Math.max(longest,++unplanted)
++      for (const [i,r] of rows.entries()) {
++        const l=a.boots[i], h=b.boots[i]
++        const v = Object.fromEntries(['x','y','z'].map(axis=>[axis,120*(h.toe[axis]-l.toe[axis])]))
++        r.maxSpeed=Math.max(r.maxSpeed,lab.markers.magnitude(v))
++        if (prev[i]) {
++          r.maxDv=Math.max(r.maxDv,norm(prev[i],v))
++          r.braking=Math.max(r.braking,120*lab.gait.local(a,prev[i].x-v.x,prev[i].y-v.y).forward)
++        }
++        prev[i]=v
++        const off = lab.gait.local(b,h.ankle.x-b.x,h.ankle.y-b.y)
++        const extent = Math.hypot(off.forward,off.left-(i?-.10:.10),h.ankle.z-lowHip)
++        r.reachExcessMm=Math.max(r.reachExcessMm,1000*(extent-leg))
++        r.minClearanceMm=Math.min(r.minClearanceMm,1000*h.clearance)
++        if (h.plant && h.plant===l.plant) r.plantIntervals++
++      }
++    },
++    result:()=>({feet:rows,longestNoPlantMs:longest*1000/120,leg,lowHip}),
++  }
++}
++
++export function simulate(x,mode,opt={}) {
++  const actor=x.ids.indexOf(x.actor)
++  const snapshots=[], launches=[], attempts=[]
++  const roots=createHash('sha256'), motion=createHash('sha256'), seen=createHash('sha256')
++  const material=lab.bodies.bodies(x,{fixedActors:true,...opt.scan})
++  const spheres=lab.markers.markers(x)
++  const stats=diagnostics(), controls=[]
++  let index=0, cut, end, checked=0, markerStop=false, priorMotorStep=-1
++  function options() {
++    const i=index++
++    const decide=mode==='gait'?null:controller(mode)
++    controls.push({leg:null})
++    if (!decide) return {}
++    return {response:()=> (p,ordinary,k)=>{
++      // Time k is a physical endpoint. A request here can only affect
++      // motion AFTER k. The next decision outside the window is absent.
++      let percept
++      if (k%6===0 && k>x.launchK && k/6<x.decisions.length) {
++        const d=x.decisions[k/6]
++        const b=d.views[i].ball
++        percept={receive:d.intents[i].action==='receive',ball:b && {x:b.x,y:b.y,vx:b.vx,vy:b.vy,age:b.age}}
++        if (opt.hide?.(i,k)) percept.ball=undefined
++        seen.update(JSON.stringify([i,k,percept]))
++      }
++      const result=decide(p,ordinary,k,percept)
++      if (result.attempt) {
++        const trial={player:x.ids[i],...result.attempt}
++        attempts.push(trial)
++        if (trial.foot!==null) {
++          launches.push(trial)
++          controls[i].leg=trial.foot
++        }
++      }
++      return result
++    }}
++  }
++  const reader={
++    read(s,a,b,after) {
++      checked++
++      for (const [i,p] of b.entries()) {
++        for (const q of [a[i],p]) {
++          if (q.weights.Kick>0) {
++            assert(controls[i].leg!==null)
++            q.activeLeg=controls[i].leg
++          }
++          assert(!q.contact,'A cue would invalidate this test')
++        }
++      }
++      roots.update(JSON.stringify([s,a.map(q=>[q.x,q.y,q.facing,q.phase]),b.map(q=>[q.x,q.y,q.facing,q.phase])]))
++      motion.update(JSON.stringify([s.k,b.map(q=>q.boots)]))
++      // Only the ball has an extra split at the old event. Do not count
++      // the identical full motor chord twice in the movement diagnostics.
++      if (s.k!==priorMotorStep) stats.step(a[actor],b[actor])
++      priorMotorStep=s.k
++      opt.inspectStep?.(s,a,b)
++      if (!markerStop) markerStop=spheres.read(s,a,b,after)
++      const stop=material.read(s,a,b,after)
++      const until=stop?material.result().end.fraction:s.hi
++      if (s.k===x.k && !after && until===x.f) cut=atCut(s,a[actor],b[actor],x.f,x.actor)
++      if (stop || (after && s.k+1===(x.tick+1)*6)) end=atCut(s,a[actor],b[actor],until,x.actor)
++      if (opt.trace) snapshots.push({s,a:a[actor],b:b[actor],until})
++      return stop
++    },
++    result() {
++      const m=material.result(), r=spheres.result()
++      const h=m.first
++      const warning=m.pair && {reason:m.pair.reason,time:m.pair.time,parts:m.pair.parts,distance:m.pair.distance}
++      const answer={mode,checked,motionHash:motion.digest('hex'),rootBallHash:roots.digest('hex'),
++        privateHash:seen.digest('hex'),attempts,launches,warning:warning??null,
++        firstSurface:h,firstMarker:r.first,markerMinimum:r.minimum,nearestAny:r.nearest,
++        cut:cut??null,end,kinematics:stats.result(),scans:m.work}
++      if (opt.trace) opt.trace(snapshots,answer)
++      return answer
++    },
++  }
++  return lab.window.command(x,reader,options)
++}
++
++export function compare(input,modes,opt={}) {
++  const {x,key,error,refMarkerMm,source}=input
++  const pin=hash(x)
++  const arms=modes.map(mode=>simulate(x,mode,opt))
++  assert.equal(pin,hash(x))
++  const gait=arms.find(v=>v.mode==='gait'), zero=arms.find(v=>v.mode==='zero')
++  if (gait) {
++    assert.ok(Math.abs(gait.cut.marker.mm-refMarkerMm)<.001)
++    if (zero) {
++      assert.equal(gait.motionHash,zero.motionHash)
++      assert.deepEqual(gait.cut,zero.cut)
++      assert.deepEqual(gait.end,zero.end)
++    }
++    for (const arm of arms) {
++      if (gait.checked===arm.checked) assert.equal(gait.rootBallHash,arm.rootBallHash)
++      if (zero && arm.mode!=='gait' && arm.checked===zero.checked) assert.equal(arm.privateHash,zero.privateHash)
++    }
++  }
++  return {input:{key,seed:x.seed,source,sha256:pin,passer:x.passer,actor:x.actor,actors:x.ids.length,
++    release:x.release,old:x.old,intervals:x.pre.length,error,lastTick:x.tick,stop:(x.tick+1)/20},arms}
++}
+diff --git a/research/phase1/step/support.mjs b/research/phase1/step/support.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..df99037a3237eceb4d47abde8d2dde171d7e0de3
+--- /dev/null
++++ b/research/phase1/step/support.mjs
+@@ -0,0 +1,121 @@
++// Match Feet's low common-vertex test on the existing full-detail boots.
++// Inspect the requested ankle independently of any visual reach clamp.
++import assert from 'node:assert/strict'
++import { lab } from './archive.mjs'
++
++const {sides,norm} = lab.sweep
++const {leg,lowHip}=lab.reach.fitted()
++const {mesh,pose,point,marker}=lab.actor.actor()
++const {position,uv}=mesh.geometry.attributes
++const indices=[[],[]]
++for (let i=0;i<position.count;i++) {
++  if (uv.getY(i)===.125 && uv.getX(i)===(lab.slots.indexOf('boots')+.5)/8)
++    indices[+(position.getX(i)<0)].push(i)
++}
++assert(indices.every(q=>q.length>0))
++const vertices=new lab.three.Vector3()
++function vertex(i) { return mesh.getVertexPosition(i,vertices).applyMatrix4(mesh.matrixWorld) }
++
++function sample(p,i) {
++  pose(p)
++  const side=sides[i],b=p.boots[i],hip=point(side+'UpLeg'),ankle=point(side+'Foot')
++  let low=Infinity
++  const near=new Map()
++  for (const j of indices[i]) {
++    const v=vertex(j)
++    low=Math.min(low,v.y)
++    if (Math.abs(v.y)<=.003) near.set(j,[v.x,v.z])
++  }
++  const requested=norm(hip,b.ankle), posed=norm(hip,ankle)
++  assert(posed<=leg+1e-6)
++  return {side,anchor:b.plant??null,near,lowMm:1000*low,clearanceMm:1000*b.clearance,
++    requestedExcessMm:1000*(requested-leg),posedExcessMm:1000*(posed-leg),
++    ankleResidualMm:1000*norm(ankle,b.ankle),toeResidualMm:1000*norm(marker(side,'toe'),b.toe),
++    heelResidualMm:1000*norm(marker(side,'heel'),b.heel)}
++}
++function held(rows) {
++  const first=rows[0]
++  const locked=!!first.anchor && rows.every(p=>p.anchor===first.anchor)
++  let best=null
++  for (const [j] of first.near) {
++    const path=rows.map(p=>p.near.get(j))
++    if (path.some(v=>!v)) continue
++    const span=i=>Math.max(...path.map(v=>v[i]))-Math.min(...path.map(v=>v[i]))
++    const driftMm=1000*Math.hypot(span(0),span(1))
++    if (!best || driftMm<best.driftMm) best={vertex:j,driftMm}
++  }
++  return {locked,best,through:locked && !!best && best.driftMm<=5,
++    worstLowMm:Math.max(...rows.map(v=>Math.abs(v.lowMm)))}
++}
++
++export function supportAt(rows,n) {
++  const {a,b,s,until}=rows[n]
++  const p=lab.actor.interpolate(a,b,until)
++  const poses=new Map(rows.map(v=>[v.s.k,v.a]))
++  // Full right endpoint was issued before checking this interval. Do not
++  // manufacture k+2 ... k+4 if the trajectory has already stopped.
++  poses.set(s.k+1,b)
++  return sides.map((_,i)=>{
++    const l=sample(a,i),r=sample(b,i),v=sample(p,i)
++    const {near,anchor,...instant}=v
++    const span=Array.from({length:8},(_,d)=>poses.get(s.k-3+d))
++    return {...instant,nearVertices:near.size,interval:held([l,r]),
++      longer:span.every(Boolean)?held(span.map(p=>sample(p,i))):null}
++  })
++}
++
++function positionAudit(p,i) {
++  const q=p.boots[i], hip=point(sides[i]+'UpLeg'), ankle=point(sides[i]+'Foot')
++  const {forward,left}=lab.gait.local(p,q.ankle.x-p.x,q.ankle.y-p.y)
++  const simple=Math.hypot(forward,left-(i?-.10:.10),q.ankle.z-lowHip)
++  return {lowHipExcess:1000*(simple-leg),posedHipRequestExcess:1000*(norm(hip,q.ankle)-leg),
++    actualLegExcess:1000*(norm(hip,ankle)-leg),ankleResidual:1000*norm(q.ankle,ankle),
++    toeResidual:1000*norm(q.toe,marker(sides[i],'toe')),heelResidual:1000*norm(q.heel,marker(sides[i],'heel'))}
++}
++const velocity=(v,w)=>({x:120*(w.x-v.x),y:120*(w.y-v.y),z:120*(w.z-v.z)})
++const magnitude=lab.markers.magnitude
++function max(bag,key,v,k,side,part) {
++  if (!bag[key] || bag[key].value<v) bag[key]={value:v,k,side,part}
++}
++
++// Kinematics are chords of the applied motion, including the complete
++// precomputed right endpoint at the hit. Avoid a duplicate at the split.
++export function motionAudit(rows) {
++  const whole={},during={},prior=[{},{}]
++  const intervals=[],predict=[]
++  let last=-1,open
++  for (const {s,a,b} of rows) {
++    const k=s.k
++    if (k===last) continue
++    last=k
++    const active=!!(a.weights.Kick || b.weights.Kick)
++    const bags=active?[whole,during]:[whole]
++    const grounded=b.boots.map(v=>!!v.plant)
++    if (!grounded.some(Boolean)) {
++      if (!open) {open={start:k+1,end:k+1};intervals.push(open)}
++      open.end=k+1
++    } else open=undefined
++    pose(b)
++    for (const [i,side] of sides.entries()) {
++      for (const [key,v] of Object.entries(positionAudit(b,i)))
++        for (const bag of bags) max(bag,key+'Mm',v,k+1,side)
++      for (const part of ['toe','heel','ankle']) {
++        const v=velocity(a.boots[i][part],b.boots[i][part]),prev=prior[i][part]
++        for (const bag of bags) {
++          max(bag,'speed',magnitude(v),k,side,part)
++          if (prev) {
++            max(bag,'deltaV',norm(v,prev),k,side,part)
++            if (part==='toe') {
++              const brake=120*lab.gait.local(a,prev.x-v.x,prev.y-v.y).forward
++              max(bag,'toeBraking',brake,k,side,part)
++            }
++          }
++        }
++        prior[i][part]=v
++      }
++    }
++    if (active && k%6===0) predict.push({k,phase:a.phase,cadence:a.cadence,weight:a.weights.Kick,
++      left:a.boots[0].clearance*1000,right:a.boots[1].clearance*1000,plant:a.boots.map(q=>!!q.plant)})
++  }
++  return {whole,during,intervals,predict}
++}

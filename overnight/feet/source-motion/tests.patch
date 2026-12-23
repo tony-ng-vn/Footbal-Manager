@@ -1,0 +1,154 @@
+diff --git a/research/phase1/feet/source-motion/audit.test.mjs b/research/phase1/feet/source-motion/audit.test.mjs
+new file mode 100644
+index 0000000..97cbc22
+--- /dev/null
++++ b/research/phase1/feet/source-motion/audit.test.mjs
+@@ -0,0 +1,18 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { verify } from './import.mjs'
++import { sensitivity } from './sensitivity.mjs'
++
++test('wrong input bytes are rejected before the inspector runs',()=>{
++  assert.throws(()=>verify(Buffer.from('not a capture'),'10_01'),/10_01/)
++})
++
++test('the sampled maximum can miss a one-key feature without changing any positions',()=>{
++  const path=Array.from({length:145},(_,k)=>({x:k===65?.001:0,y:0,z:0}))
++  const data=sensitivity(path,66,65,67)
++  assert.equal(data[0].eventRange[0],0)
++  assert.ok(Math.abs(data[0].eventRange[1]-28.8)<1e-9)
++  assert.ok(Math.abs(data[1].phaseRange[1]-3.2)<1e-9)
++  assert.equal(data[1].phaseRange[0],0)
++  for (const m of data) assert.equal(m.phaseRange[1],m.brake)
++})
+diff --git a/research/phase1/feet/source-motion/metrics.test.mjs b/research/phase1/feet/source-motion/metrics.test.mjs
+new file mode 100644
+index 0000000..191e9ee
+--- /dev/null
++++ b/research/phase1/feet/source-motion/metrics.test.mjs
+@@ -0,0 +1,41 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { aperture, measures, straight, candidate, direction } from './metrics.mjs'
++
++const close = (a,b) => assert.ok(Math.abs(a-b)<1e-7,a+' vs '+b)
++test('8.33, 25, 50 and 100 ms chords preserve constant velocity and uniform braking', () => {
++  const line = Array.from({length:145},(_,k)=>({x:2*k/120,y:3*k/120,z:6*k/120}))
++  const curve = line.map(({x,y,z},k)=>({x:x-5*(k/120)**2,y,z}))
++  for (const n of [1,3,6,12]) {
++    const a = aperture(line,66,n)
++    close(a.speed,7)
++    close(a.brake,0)
++    close(aperture(curve,66,n).brake,10)
++    close(aperture(curve,66,n).postBrake,10)
++  }
++  assert.deepEqual(measures(line,66).map(x=>x.steps),[1,3,6,12])
++  assert.throws(()=>aperture(line.slice(0,90),66,12),/window/)
++})
++
++test('an isolated position error grows as the inverse square of chord length', () => {
++  const data = Array.from({length:145},(_,k)=>({x:k===75?.001:0,y:0,z:0}))
++  for (const m of measures(data,66)) {
++    close(m.brake,.002/(m.steps/120)**2)
++    assert.equal(m.centre,75)
++    assert.equal(m.end,75+m.steps)
++  }
++})
++
++test('a candidate needs a forward crossing near the planted leg, not just a fast foot', () => {
++  const foot = Array.from({length:160},(_,k)=>({x:.5*Math.tanh((k-74)/8),y:.28,z:.11}))
++  const plant = foot.map(()=>({x:0,y:0,z:.09}))
++  const side = foot.map(()=>({x:0,y:-1,z:0}))
++  const hit = candidate([plant,foot],side)
++  assert.equal(hit.side,1)
++  assert.equal(hit.i,74)
++  assert.equal(candidate([foot,plant],side).side,0)
++  assert.equal(candidate([plant,plant],side),null)
++  assert.equal(candidate([plant,foot.map(p=>({...p,z:1}))],side),null)
++  const axis=direction({x:2,y:0,z:1},{x:2,y:2,z:0})
++  assert.deepEqual(straight({x:3,y:2,z:1},axis),{x:2,y:-3,z:1})
++})
+diff --git a/research/phase1/feet/source-motion/return.test.mjs b/research/phase1/feet/source-motion/return.test.mjs
+new file mode 100644
+index 0000000..e470de2
+--- /dev/null
++++ b/research/phase1/feet/source-motion/return.test.mjs
+@@ -0,0 +1,77 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { index, play, reference } from '../feet.mjs'
++import { selected } from '../run.mjs'
++import { split } from './blend.mjs'
++import { compareSweep, leastChange, minimumPeak, propose } from './return.mjs'
++
++test('the discrete decomposition includes both changing-weight cross terms',()=>{
++  const root=i=>.1*i, kick=i=>.03*i*i, gait=i=>.02*i, w=i=>.8-.002*i*i
++  const x=i=>root(i)+gait(i)+w(i)*(kick(i)-gait(i))+.0001*i*i
++  for (const n of [1,3,6,12]) {
++    const r=split({root,kick,gait,w,x},12,n)
++    assert.ok(Math.abs(r.lock+2.88)<1e-9)
++    assert.ok(Math.abs(r.interaction)>1)
++  }
++})
++
++test('a cubic path solves the fixed endpoint and velocity problem unchanged',()=>{
++  const x=Array.from({length:40},(_,i)=>.01*i**3-.3*i**2+.8*i+5)
++  const a=3,b=26
++  const y=leastChange(x,a,b)
++  for (let i=0;i<x.length;i++) assert.ok(Math.abs(x[i]-y[i])<1e-10)
++  const z=x.slice()
++  z[14]+=2
++  const smooth=leastChange(z,a,b)
++  for (let i=0;i<x.length;i++) assert.ok(Math.abs(x[i]-smooth[i])<1e-10)
++  for (const i of [a-1,a,b-1,b]) assert.equal(z[i],smooth[i])
++})
++
++test('the fixed-chord floor is tight for uniform braking and includes immutable samples',()=>{
++  const path=Array.from({length:145},(_,k)=>({x:-7*(k/120)**2}))
++  path[80].x+=.08
++  const a=minimumPeak(path,66,72,96)
++  assert.ok(Math.abs(a.interior-14)<1e-8)
++  assert.ok(Math.abs(a.floor-14)<1e-8)
++  path[98].x+=.01
++  const b=minimumPeak(path,66,72,96)
++  assert.ok(Math.abs(b.floor-302)<1e-8)
++  assert.equal(b.fixedAt,98)
++})
++
++test('only the free ankle and its attached markers move, on either side',()=>{
++  for (const side of ['Left','Right']) {
++    const run=play({...reference,side},selected), saved=JSON.stringify(run)
++    const {frames,a,b}=propose(run), f=index(side)
++    assert.ok(frames.some((s,i)=>s!==run.frames[i]))
++    for (const [i,s] of frames.entries()) {
++      const before=run.frames[i]
++      assert.equal(s.boots[1-f],before.boots[1-f])
++      const boot=s.boots[f]
++      if (i<=a||i>=b-1||boot.release||boot.plant) assert.equal(s,before)
++      const offset=boot.ankle.x-before.boots[f].ankle.x
++      for (const key of ['ankle','toe','heel']) {
++        assert.equal(boot[key].y,before.boots[f][key].y)
++        assert.equal(boot[key].z,before.boots[f][key].z)
++        assert.ok(Math.abs(boot[key].x-before.boots[f][key].x-offset)<1e-12)
++      }
++    }
++    assert.equal(compareSweep(run,run.frames),null)
++    assert.equal(compareSweep(run,frames),null)
++    assert.equal(JSON.stringify(run),saved)
++  }
++})
++
++test('the sweep audit rejects a removed strike and an added one without rewriting the feed',()=>{
++  const run=play(reference,selected), saved=JSON.stringify(run)
++  const far=play({...reference,lane:1.23},selected)
++  assert.equal(far.hits.length,0)
++  assert.equal(compareSweep(far,far.frames),null)
++  const shifted=run.frames.map(s=>({...s,boots:s.boots.map(b=>({...b,
++    toe:{...b.toe,y:b.toe.y+1},heel:{...b.heel,y:b.heel.y+1}}))}))
++  assert.equal(compareSweep(run,shifted).kind,'removed')
++  const extra=compareSweep(far,shifted)
++  assert.equal(extra.kind,'added')
++  assert.ok(extra.wouldApply)
++  assert.equal(JSON.stringify(run),saved)
++})

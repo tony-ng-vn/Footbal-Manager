@@ -1,0 +1,220 @@
+[
+  {
+    "round": 0,
+    "role": "Baseline, excluded from the four attempts",
+    "hypothesis": "We can reconstruct the achieved 120 Hz motion between match frames without changing the engine.",
+    "singleChange": "Read only. Reapply the existing motor to each recorded 20 Hz request for six substeps and check each endpoint.",
+    "command": "node research/phase1/reuse/match.mjs",
+    "inputs": "15 s each for 83167 and 2201. See protocol.md for controls, budget, rule and reserved holdout.",
+    "measuredOutcome": "13,200 player-tick endpoints matched position, velocity, heading, speed, plant, phase and swing exactly. Each frame carried 22 players and 22 effective boots. The 83167 away-8 reception tick 190 substep 5 fraction 0.479629 had a 2.389742 m/s receiver and home-10 closing at 4.033291 m/s from 1.822878 m. No touch appeared at 221/5 or 2201 213/2. The next observed events were 222/0 and 213/5 respectively. The 83167 home-2 support and cover run had zero ball events.",
+    "feedback": "The motor can be replayed without hidden input for the two-foot probe. Corrected boot XY after ball recoil cannot be recovered from the motor alone.",
+    "decision": "Use the matching roots as the fixed control, keep recoil and events in the original match.",
+    "nextChange": "Compare identical channels with and without the Body Lab lock, checking actual posed soles and coverage.",
+    "atUTC": "2026-12-22 05:20:43 UTC"
+  },
+  {
+    "round": 1,
+    "hypothesis": "Body Lab plant locking will cut support drift in half on real match roots while retaining the original ground coverage.",
+    "singleChange": "Change only sampleBoots(..., false) to sampleBoots(..., true). Measure the achieved 22-joint Animator pose for both.",
+    "command": "node --import ./research/phase1/reuse/deps.mjs research/phase1/reuse/probe.mjs",
+    "source": [
+      "https://github.com/orangeduck/Motion-Matching/blob/57b7250e0d34a4e456a34d47e24c2f05fdcc711e/controller.cpp#L796-L875",
+      "https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/examples/jsm/animation/CCDIKSolver.js#L106-L252"
+    ],
+    "inputs": "Protocol development windows. Bundled actions.bin, local Three 0.187.0. Motor roots and requests paired exactly. No hit label reaches the two tracks.",
+    "measuredOutcome": "r1.json. Common 611 of 1098 moving same-plant pairs. Median planar unrolled base speed 1.352975 to 0.128896 m/s, p95 3.287602 to 2.945713. Grounded 893 to 611, gained 0, lost 282 (-25.683060 pp). Lateral ankle order reversed on 5 instead of 0 samples. Horizontal ankle error p95 0.000001 mm. At 83167/190/5 fraction 0.479629 the nearer posed toe/heel sphere missed the ball by at least 365.341 mm with lock, versus 392.215 mm without it.",
+    "feedback": "The existing analytic solver follows the requested tracks closely. Most support loss is upstream of IK. The standalone lock makes recovery steps and its clips have no receiving target.",
+    "decision": "Reject a direct transfer. Rule out a generic IK replacement with the actual packaged solver, on reachable goals for both a run and a turn.",
+    "nextChange": "Compare CCD correction against the existing analytic pose correction, with exactly the same target and no new plant rule. Default one iteration, then only increase iterations if it misses.",
+    "atUTC": "2026-12-22 05:21:48 UTC"
+  },
+  {
+    "round": 2,
+    "hypothesis": "If IK limits the two-foot lock, the existing Three.js CCDIKSolver should match reachable goals in its default pass.",
+    "singleChange": "Use one CCD iteration on unlocked poses, with the analytic path's pelvis translation, goals and leg lengths. Correct the output foot orientation separately.",
+    "command": "node --import ./research/phase1/reuse/deps.mjs research/phase1/reuse/ik.mjs 1",
+    "source": [
+      "https://threejs.org/docs/pages/CCDIKSolver.html",
+      "https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/examples/jsm/animation/CCDIKSolver.js#L106-L252"
+    ],
+    "inputs": "925 reachable ankle changes of at least 5 mm from 2,466 ankle samples. Three 0.187.0 stock addon blob fb3bd8c12e9f7efaabd286bced40471a22cd3e94 matches the r187 upstream source. Real 22 deforming joints, two external markers.",
+    "measuredOutcome": "r2.json. 0 newly within 10 mm and 498 lost, including 101 of 168 on the off-ball turn. Analytic vs CCD p95 3D error 0.000001 vs 48.024788 mm. Uncorrected p95 rotation error 18.219237 degrees, sole error p95 46.188120 mm even with orientation restored.",
+    "feedback": "One CCD pass turns the leg but misses reachable ankle goals. The present two-link solver already reaches them.",
+    "decision": "One pass fails. Test the predeclared higher iteration budget as a falsification before judging the method.",
+    "nextChange": "Only raise iteration count to eight.",
+    "atUTC": "2026-12-22 05:22:40 UTC"
+  },
+  {
+    "round": 3,
+    "hypothesis": "Additional CCD passes may close the residual enough to rival the analytical solution.",
+    "singleChange": "Use eight iterations per chain instead of one. All starts and target eligibility are unchanged.",
+    "command": "node --import ./research/phase1/reuse/deps.mjs research/phase1/reuse/ik.mjs 8",
+    "source": [
+      "https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/examples/jsm/animation/CCDIKSolver.js#L137-L250",
+      "https://theorangeduck.com/page/inverse-kinematics-foot-locking"
+    ],
+    "inputs": "Identical 925 eligible targets on both feet. The additional work repeats per-link matrix updates only within the stock solver.",
+    "measuredOutcome": "r3.json. Median 2.254100 mm and p95 13.075948 mm, down from 11.240507 and 48.024788. Misses above 10 mm reduced from 498 to 76. Still zero gains and 76 losses against analytical, including 24/168 on the turn. Uncorrected rotation p95 16.980521 degrees. Even with heading restored sole error p95 12.040046 mm.",
+    "feedback": "More iterations help, but do not address the actual mismatch. Plant selection and release determine target quality before solving the knee.",
+    "decision": "Retain the project's analytical two-link solver. Test contact edge behavior using the baked supports instead of a solver replacement.",
+    "nextChange": "Adopt an edge-triggered release, as in Holden's lock, and leave the raw gait responsible for lift. Measure the same soles and check for compensating slide.",
+    "atUTC": "2026-12-22 05:23:32 UTC"
+  },
+  {
+    "round": 4,
+    "hypothesis": "An anchor that engages only when the foot first enters contact and uses the clip's lift may avoid unnecessary recovery steps.",
+    "singleChange": "Replace the continuous relock and recovery-step strategy with an edge-triggered horizontal latch. Keep original low threshold, yaw and distance release limits, normal release duration, clip and analytical solver.",
+    "command": "node --import ./research/phase1/reuse/deps.mjs research/phase1/reuse/edge.mjs",
+    "source": [
+      "https://github.com/orangeduck/Motion-Matching/blob/57b7250e0d34a4e456a34d47e24c2f05fdcc711e/controller.cpp#L831-L872",
+      "https://github.com/mit-biomimetics/Cheetah-Software/blob/c71c5a138d3e418cc833e94e25357ceea8955daa/common/include/Math/Interpolation.h#L25-L51"
+    ],
+    "inputs": "Three development windows, paired with the unlocked channels. Same 1098 supported intervals. Only the edge and release concepts are adapted. Neither external C++ app was run.",
+    "measuredOutcome": "r4.json. Both grounded on 893 pairs, 0 gains and 0 losses vs unlocked (282 more than the round 1 lock). Median 1.566859 to 1.451747 m/s but p95 3.497641 to 4.138984. No ankle-order inversions. First receive XY gap 379.231756 mm, versus 392.215393 unlocked.",
+    "feedback": "The lift loss was optional, but the clip-relative tolerance can abandon an anchor during a loaded interval. The slide tail grew. Different common subsets mean R1 and R4 paired medians cannot be compared directly.",
+    "decision": "Reject the edge rule alone. One competing release test using current velocity and a projected leg envelope is warranted before freezing.",
+    "nextChange": "Replace only the clip-relative length test with predicted distance to the moving hip over the existing release duration. Keep the yaw limit and report crossing, peak speed and tail as side effects.",
+    "atUTC": "2026-12-22 05:24:43 UTC"
+  },
+  {
+    "round": 5,
+    "hypothesis": "Projecting the hip through the release interval may preserve the ground lock through a curved run without exceeding the current replay envelope.",
+    "singleChange": "Release when a hip projected 100 ms at current velocity is more than 0.40 m from the anchor, in place of the distance to the source clip. Same contact edges and yaw limit.",
+    "command": "node --import ./research/phase1/reuse/deps.mjs research/phase1/reuse/edge.mjs --project",
+    "source": [
+      "https://github.com/mit-biomimetics/Cheetah-Software/blob/c71c5a138d3e418cc833e94e25357ceea8955daa/user/MIT_Controller/Controllers/convexMPC/ConvexMPCLocomotion.cpp#L253-L289",
+      "https://github.com/machines-in-motion/reactive_planners/blob/d6d72a71ab6d71836eb5700b81f7071fac668ec5/src/dcm_vrp_planner.cpp#L155-L187"
+    ],
+    "inputs": "Development run, turn and pass, 1098 eligible. Projection is a cheap independent kinematic screen, not full MPC or a DCM controller.",
+    "measuredOutcome": "r5.json. 893/1098 grounded and no coverage losses. Median 1.393701 vs 1.566859 m/s, short of half. P95 grew to 4.397895 from 3.497641, 14 lateral ankle-order reversals vs zero. The turn alone slightly regressed from 1.711600 to 1.718010. The first reception still has a 371.913588 mm XY lower bound.",
+    "feedback": "Projecting travel alone cannot choose a good landing point or place the other foot for a first touch. A recorded-contact pose might already solve a different part of this problem.",
+    "decision": "Reject as an online transfer. Stop tuning this release. Verify the actual archived playback at the same timestamps before attributing geometric gaps to live presentation.",
+    "nextChange": "Change only source of poses to the stock archived match with contact correction. Verify the same points in both seek orders and inspect loaded feedback in a separate dynamic reference.",
+    "atUTC": "2026-12-22 05:25:19 UTC"
+  },
+  {
+    "round": 6,
+    "hypothesis": "A missing online target may explain huge boot gaps even if the existing archived replay already puts a visible boot on the ball.",
+    "singleChange": "Keep the stock archived scene and compare recorded impulses versus emptying only the visual adapter's event list. Do not remove ordinary gait corrections.",
+    "command": "node --import ./research/phase1/reuse/deps.mjs research/phase1/reuse/archive.mjs",
+    "source": [
+      "src/eleven-view/presentation.ts",
+      "src/body/contacts.ts",
+      "research/contact/surface.ts"
+    ],
+    "inputs": "The 13 actual touch or strike impulses in the development windows, including several from one encounter. 1280x720 Broadcast camera geometry under Node, both seek orders. A first setup attempt failed because the canvas stub ended before wardrobe preparation. The test harness now scopes the stub around the full measurement.",
+    "measuredOutcome": "r6.json. Absolute mesh-to-display-sphere gap at most 20 mm on 0/13 without the event list and 13/13 with it, gains 13 losses 0. Median absolute gap 249.439893 to 0.348238 mm. The 83167 receiver changed from +228.753688 mm to +0.887107 mm. All 26 reverse checks matched at reported precision.",
+    "feedback": "Recorded future event information closes a presentation gap. It cannot be sent to the online controller or used as proof of a physical left or right touch. A display pose gives no support force or balance evidence.",
+    "decision": "Keep the actual playback adapter and two-link solver as the presentation baseline. Verify dynamic reuse separately.",
+    "nextChange": "Run the project's momentum-aware recovery with the existing single-thread MuJoCo WASM package using identical initial states. Start with a quiet control and lateral push, then change direction.",
+    "atUTC": "2026-12-22 05:26:25 UTC"
+  },
+  {
+    "round": 7,
+    "hypothesis": "A measured-velocity step should recover the existing standing model after a lateral disturbance where kinematic tests cannot establish stability.",
+    "singleChange": "Enable the unmodified recovery controller in place of fixed stance. Apply the same push and require equal immediate positions and velocities.",
+    "command": "node --import ./research/phase1/reuse/deps.mjs research/phase1/reuse/recovery.mjs",
+    "source": [
+      "https://github.com/google-deepmind/mujoco/tree/de0e1b204e988a2a014e24dcf17883f272fc119c/wasm",
+      "https://github.com/machines-in-motion/reactive_planners/blob/d6d72a71ab6d71836eb5700b81f7071fac668ec5/src/dcm_vrp_planner.cpp#L155-L187",
+      "src/body/browser-recovery.ts"
+    ],
+    "inputs": "Actually loaded MuJoCo WASM version 4.2.0 under Node. Project model, 27 torque motors, 500 Hz, grip .85, fixed vs one step, 516 ms quiet then +/-29.5 N s lateral at the shoulder, 5 s observer.",
+    "measuredOutcome": "r7.json. Two mirrored rescues, 0 losses, quiet stable on both arms, repeated initial state and observer result equal. Stepping had 10.014264 degree peak tilt and 64.541580 mm combined slip vs 6.990343 mm before the fixed-stance fall. Both soles below 20 N for 2 ms on the step.",
+    "feedback": "This reproduces lateral recovery as an offline reference. The slip measures stop at a fall, so comparing those sums alone is biased. A change of direction is needed.",
+    "decision": "Retain the exact policy. Falsify it at constant impulse magnitude and grip.",
+    "nextChange": "Rotate the 29.5 N s impulse by 20 degrees forward and backward at both lateral signs. No controller changes.",
+    "atUTC": "2026-12-22 05:27:06 UTC"
+  },
+  {
+    "round": 8,
+    "hypothesis": "The lateral step might transfer when the same shoulder impulse has a fore-aft component.",
+    "singleChange": "Rotate only the disturbance 20 degrees forward or backward at the same magnitude, superimposed on the existing two lateral signs.",
+    "command": "node --import ./research/phase1/reuse/deps.mjs research/phase1/reuse/recovery.mjs --rotate",
+    "source": [
+      "https://arxiv.org/abs/1704.01271",
+      "src/body/browser-recovery.ts",
+      "research/body/player.xml"
+    ],
+    "inputs": "+/-27.720932 N s lateral, +/-10.089594 N s forward at right upper arm on chest. Same .85 grip, 516 ms onset, 500 Hz and 5 s observer.",
+    "measuredOutcome": "r8.json. 1 gain and 0 losses in four pairs. Both arms fell on 3/4. Only the right step after a forward diagonal rescued the fall. It had 109.981013 mm of combined loaded slip and 4 ms with both soles under 20 N. Quiet control stable and exact reset matched.",
+    "feedback": "The policy cannot reliably recover from a rotated push. The fixed application point is always the right shoulder, so reversing sign with fore-aft force does not mirror the torque.",
+    "decision": "Use the WASM setup only for offline dynamics checks. No standing-to-running or match-transfer claim.",
+    "nextChange": "Benchmark existing motor and two-foot shadow updates at equal roster size, and measure a physical reference separately. Freeze and test the chosen diagnostic on fresh receivers and reversed ends.",
+    "atUTC": "2026-12-22 05:27:28 UTC"
+  },
+  {
+    "round": 9,
+    "hypothesis": "Evaluating two local foot tracks at 120 Hz should be much cheaper than running 22 independent full bodies. Measure the cost relative to the present motor.",
+    "singleChange": "Add one candidate sampler to the same stock motor on the same precomputed command tape. Measure 500 Hz independent WASM recovery steps in a separate timing group.",
+    "command": "node --import ./research/phase1/reuse/deps.mjs research/phase1/reuse/cost.mjs",
+    "source": [
+      "research/contact/cost.mjs",
+      "research/body/bench.py"
+    ],
+    "inputs": "Apple M4 Pro, arm64, Node 26.15.0, one process. 22 players, 83167 12 s tape, 3 warmups and 9 runs in rotating order. Separately one warmup and 3 repeats of 22 consecutive independent one-second physical runs with state reset. CPU is main thread, wall also saved.",
+    "measuredOutcome": "cost.json. Median CPU ms/s 0.584583 motor, 3.375917 including unlocked, 3.540917 including Body Lab lock, 3.759667 edge and 3.777583 projected. Lab costs +2.956334 ms/s over motor. Separate 22 x 500-Hz physical runs 235.173 CPU ms/s. No mismatched endpoints or signatures. No quality gain inferred from speed.",
+    "feedback": "Small kinematic samples are practical for a shadow probe. Full dynamics and even the two-foot query have meaningful costs relative to the very cheap movement path. No whole-game or rendering throughput claim.",
+    "decision": "Keep analytical IK, replay correction and dynamic reference. No online lock passed on development.",
+    "nextChange": "Freeze criteria and sources. Evaluate diagnostic behavior on the predeclared fresh fixtures and reversed ends, repeating from a fresh process.",
+    "atUTC": "2026-12-22 05:29:01 UTC"
+  },
+  {
+    "round": 10,
+    "hypothesis": "The present receptionTime and roll might already supply enough timing for an early step request when they include the player's momentum.",
+    "singleChange": "Use measured self velocity instead of setting it to zero for the same private ball at the same observation tick. No event enters prediction.",
+    "command": "node --import ./research/phase1/reuse/deps.mjs research/phase1/reuse/timing.mjs",
+    "source": [
+      "https://github.com/bhuman/BHumanCodeRelease/blob/d89d603f0388208cecd1c3144b6e8eb92aef4a93/Src/Modules/MotionControl/WalkingEngine/WalkGenerators/InterceptBallProvider.cpp#L96-L158",
+      "src/small-match/perception/reach.ts",
+      "src/small-match/perception/sight.ts"
+    ],
+    "inputs": "Two decisions before 83167 away-8 and the first teammate pass contacts on 9857000 and 9857001. Exact 20 Hz private ball and self. Dropping the private ball forces abstention.",
+    "measuredOutcome": "r10.json. Within 50 ms and 165 mm on 1/3 fixed and 3/3 moving, two gains and no losses. Median absolute time error 43.795948 to 10.639666 ms and median XY 116.735975 to 50.894070 mm. At 83167/188 the 145.663578 ms lead was estimated within 28.615267 ms and 50.894070 mm.",
+    "feedback": "The existing estimator is promising for scheduling. Using the event to choose the evaluation tick cannot reveal false triggers, even though the prediction itself uses private data only.",
+    "decision": "Do not infer contact success. Challenge this estimate by scheduling from the whole stream of receive decisions without label-selected starts.",
+    "nextChange": "Change the timing probe to choose the first qualifying forecast in each receive episode, with no future label. Compare paired correct, early or false calls and missed episodes before freeze.",
+    "atUTC": "2026-12-22 05:31:24 UTC"
+  },
+  {
+    "round": 11,
+    "hypothesis": "The private moving forecast should improve the first call over a whole receive sequence when its timing is not chosen using actual event labels.",
+    "singleChange": "Schedule a call at the first eligible predicted lead of 50-200 ms in each continuous receive episode, then score separately against observed first contacts.",
+    "command": "node --import ./research/phase1/reuse/deps.mjs research/phase1/reuse/calls.mjs",
+    "source": [
+      "src/small-match/player.ts",
+      "src/small-match/perception/reach.ts",
+      "https://github.com/bhuman/BHumanCodeRelease/blob/d89d603f0388208cecd1c3144b6e8eb92aef4a93/Src/Modules/MotionControl/WalkingEngine/WalkGenerators/InterceptBallProvider.cpp#L96-L158"
+    ],
+    "inputs": "All 22 players for the first 15 s of 83167, 2201, 9857000 and 9857001. 59 complete receive episodes, 0 censored, 19 containing a touch. No calls without a private ball.",
+    "measuredOutcome": "r11.json. Fixed vs measured self velocity gave 14 vs 15 correct, 10 vs 9 false calls, 5 vs 4 missed touched episodes and 35 abstentions each. Three paired gains and two losses. Development gate passed by one call.",
+    "feedback": "The apparent hit-selected gain shrank to a one-call difference, with nine false calls on the moving forecast. The schedule is a research hint, never a guaranteed touch.",
+    "decision": "Freeze the existing estimate and test it independently. Keep the kinematic transfer rejected regardless of validation and use the existing replay as the matched positive control.",
+    "nextChange": "Use 9857100-9857103 both ways, preserve all conditions, no retuning and repeat exact output.",
+    "atUTC": "2026-12-22 05:32:18 UTC"
+  },
+  {
+    "round": 12,
+    "hypothesis": "Rotating the same development opening through 180 degrees should not disguise dependence on the rest of the play.",
+    "singleChange": "Retain the same estimators and compare the optional development fixtures on both pitch directions. Exercise the entire holdout runner on development data only.",
+    "command": "node --import ./research/phase1/reuse/deps.mjs research/phase1/reuse/validate.mjs --dev",
+    "inputs": "9857000 and 9857001, both directions. Four 15 s clips, 26,400 verified motor endpoints. These overlap prior development and are not fresh validation.",
+    "measuredOutcome": "dry.json. Original ends gave 3 timing gains and 0 losses with 4 vs 6 false calls. Reversed ends gave 3 gains and 1 loss but 6 vs 5 false calls, failing the strict false-call guard on that subset. On four first encounters, both edge variants met the median and coverage thresholds but had higher p95 than unlocked. The R1 lock lost 100 grounded pairs. Playback gained all four 20 mm checks, none lost.",
+    "feedback": "Timing is sensitive to later play, and easy kick-off receivers can flatter a release tested on difficult turns. Report both ends, misses, false calls and absolute residuals. Never promote an arm that already failed development.",
+    "decision": "Freeze code, inputs and rules; allow only diagnostic reuse and validate the scheduling hint under the same criteria.",
+    "nextChange": "Change to 9857100-9857103 only, both directions, run twice without editing.",
+    "atUTC": "2026-12-22 05:33:33 UTC"
+  },
+  {
+    "round": "validation",
+    "hypothesis": "Frozen private momentum timing improves the stream-level schedule in both directions on unseen fixtures. Playback should still close visible gaps.",
+    "singleChange": "Replace all development openings with 9857100, 9857101, 9857102 and 9857103 in each direction. No algorithm changes after the 05:33:34 UTC freeze.",
+    "command": "node --import ./research/phase1/reuse/deps.mjs research/phase1/reuse/validate.mjs",
+    "inputs": "Eight 15 s prefixes, 52,800 matched player-ticks, four related seed pairs. First qualifying receivers in all eight at ticks 62-63. Full-stream comparison includes 97 complete receive episodes (29 touched), 4 censored.",
+    "measuredOutcome": "validation.json. Hit-selected 4 to 8/8 within target at two decisions out. Whole streams both 23 correct, 10 false, 64 abstentions and 6 missed touched episodes. Four gains and four losses (original 2/3, reversed 2/1). Current archived correction 0 to 8/8 within 20 mm, 16 reverse checks. Eight-pass CCD lost 284/2330 targets, gained zero. The stock lock lost 228/1858 grounded intervals. Edge and projected met median and coverage on these simple kick-offs, but increased p95 from 2.365555 to 2.871134 and 3.533223 m/s. Each left a 240.500476 mm median lower-bound gap.",
+    "feedback": "The retrospective sample and the online trial answer different questions. No net forecast gain and direction-specific reversals. Easy receptions do not erase failures on harder turns.",
+    "decision": "Reject a production timing override or direct release replacement. Keep existing replay and analytical IK. Test two-foot approach planning and actual sweep consistency next.",
+    "nextChange": "Repeat the locked validation in a fresh process and compare bytes. No tuning.",
+    "atUTC": "2026-12-22 05:33:56 UTC"
+  }
+]

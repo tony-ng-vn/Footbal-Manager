@@ -1,0 +1,2784 @@
+{
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "selected": "dampedTurn",
+  "default": "stock",
+  "units": {
+    "timing": "seconds",
+    "positionAndMiss": "m",
+    "speedAndBootVelocityChange": "m/s",
+    "yawAndCourseRateChange": "rad/s",
+    "facingError": "rad",
+    "step": "1/120 s",
+    "cue": "20 Hz tick",
+    "improvement": "mean fractional reduction across passages"
+  },
+  "verification": {
+    "stockReplaySha256BySeed": {
+      "83167": {
+        "samples": 301,
+        "sha256": "2d856b5fcbee5239ef4c7d62d138223bc637fd64c03def439200d394a2088665"
+      },
+      "2201": {
+        "samples": 301,
+        "sha256": "4e4513727f6772f63e6192a27d1043a807a752dd9846db16ffaf3edfcd718c2e"
+      },
+      "9857000": {
+        "samples": 301,
+        "sha256": "1281edcab4861dc24a545f18f766a34e796bc831270fdf3fc40bd37fe47a8589"
+      },
+      "9857001": {
+        "samples": 301,
+        "sha256": "9c94db01ced39d455d1a89d6d236d01ad999783d0de4d8925724aaca24acc5ef"
+      },
+      "9857002": {
+        "samples": 301,
+        "sha256": "4220474c3482658b452b840b31bda1493d7c7573fdd8af2b53c867ae1e657dc5"
+      },
+      "9857003": {
+        "samples": 301,
+        "sha256": "af58bc01fd9f4429b43488e491669b4772dc9bb63780cf864cd473507364fc47"
+      },
+      "9857100": {
+        "samples": 301,
+        "sha256": "c80b96f88d6344dcd951efaebd72c3bc2c6339ce9be83c7b0359ec6c8c9f0436"
+      },
+      "9857101": {
+        "samples": 301,
+        "sha256": "fd0b1897185fb8806c7b6d0098f152f3c16d581d0b8378b3498b9acb357f4e1a"
+      },
+      "9857102": {
+        "samples": 301,
+        "sha256": "45bcedf8902ae84153ebede552db7ad0975c7350dd5a90eda6137c6d725855fd"
+      },
+      "9857103": {
+        "samples": 301,
+        "sha256": "524415b066eed4ebb8d77cb5d18bc37e354b7743b83d472b3edefd1ab37d7de6"
+      },
+      "9857200": {
+        "samples": 301,
+        "sha256": "6413c00ce76abc7faf86127c6f0f10d61247f0db6656fe5c3975acefdb12e42e"
+      },
+      "9857201": {
+        "samples": 301,
+        "sha256": "607659c98adf4641853fe251b9eda596e1c30a87c3de10a5f882d99b8b987e39"
+      },
+      "9857202": {
+        "samples": 301,
+        "sha256": "744b4cb3fc78f42491322d96b01d8a8dbbdcb1960ab3a4593e78458aa5175063"
+      },
+      "9857203": {
+        "samples": 301,
+        "sha256": "844517b1d0476c5971543572b5e6635af3c11362b2d3c9a7e6f117ac5607b2f2"
+      }
+    },
+    "stockReplayDigestInput": "JSON.stringify([...match(fixture, { seconds: 15 })]) at matching ends and plans on Node 24.13.0, original and patched stock identical",
+    "node26Tests": 224,
+    "node24CleanPatchTests": 40,
+    "crossVersionIdentical": [
+      "development",
+      "validation",
+      "confirmation",
+      "demo.html",
+      "passage.json"
+    ],
+    "patchSha256": "8abce11d7788a650d5e5ec663d493c8319d74c9296ac6810ed9b54eb258b2e6d"
+  },
+  "stages": {
+    "development": {
+      "phase": "development",
+      "name": "damped",
+      "summary": {
+        "passages": 6,
+        "samples": 237468,
+        "yawRms": 0.2630474002503919,
+        "stockRms": 1.884952925660796,
+        "improvement": 0.8605243057425792,
+        "peakYawJump": 1.0000000000001563,
+        "jumps": 0,
+        "stockJumps": 29463,
+        "bootRms": 0.12477925676292097,
+        "stockBootRms": 0.7572712699349302,
+        "facingError": 0.01739810972298987,
+        "stockFacingError": 0.004470324949288228,
+        "accelJumps": 16115,
+        "stockAccelJumps": 17539,
+        "freeCourseRms": 0.5595109410305324,
+        "stockFreeCourseRms": 0.5549702072989826,
+        "freeJumps": 15447,
+        "stockFreeJumps": 16820,
+        "maxDelay": 0.008333333333333304,
+        "maxMissIncrease": 0.0008990770571941642,
+        "maxOvershoot": 0,
+        "touches": 24,
+        "received": 13,
+        "stockReceived": 14,
+        "gained": 0,
+        "lost": 1,
+        "lostClean": 0
+      },
+      "pass": true,
+      "routes": [
+        {
+          "spec": {
+            "name": "short",
+            "runTicks": 0,
+            "angle": 0,
+            "look": 0,
+            "metres": 8,
+            "startSpeed": 0
+          },
+          "heading": 0,
+          "side": 1,
+          "stock": {
+            "name": "short",
+            "entry": 0,
+            "high": 6,
+            "low": 0,
+            "gate": 1.1833333333333333,
+            "miss": 0,
+            "forecast": 1.575,
+            "entered": 1.7,
+            "settled": 2.025,
+            "delay": 0.125,
+            "brake": 1.2666666666666666,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.4687494785293556,
+            "facing": 0.008333333333333333,
+            "overshoot": 0,
+            "peakYawJump": 0,
+            "maxStep": 0.07500000000000018
+          },
+          "trial": {
+            "name": "short",
+            "entry": 0,
+            "high": 6,
+            "low": 0,
+            "gate": 1.1833333333333333,
+            "miss": 0,
+            "forecast": 1.575,
+            "entered": 1.7,
+            "settled": 2.025,
+            "delay": 0.125,
+            "brake": 1.2666666666666666,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.4687494785293556,
+            "facing": 0.008333333333333333,
+            "overshoot": 0,
+            "peakYawJump": 0,
+            "maxStep": 0.07500000000000018
+          }
+        },
+        {
+          "spec": {
+            "name": "cut45",
+            "runTicks": 57,
+            "angle": 45,
+            "look": 45,
+            "metres": 12,
+            "startSpeed": 0
+          },
+          "heading": 0,
+          "side": 1,
+          "stock": {
+            "name": "cut45",
+            "entry": 6,
+            "high": 6,
+            "low": 5.4315129870250685,
+            "gate": 0.95,
+            "miss": 1.0943450547927909,
+            "forecast": 1.9369288125423014,
+            "entered": 2.15,
+            "settled": 2.433333333333333,
+            "delay": 0.21307118745769849,
+            "brake": 0,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.245196960436569,
+            "facing": 0.125,
+            "overshoot": 0,
+            "peakYawJump": 6,
+            "maxStep": 0.07500000000000107
+          },
+          "trial": {
+            "name": "cut45",
+            "entry": 6,
+            "high": 6,
+            "low": 5.421644496992599,
+            "gate": 0.95,
+            "miss": 1.093143721096763,
+            "forecast": 1.9369288125423014,
+            "entered": 2.15,
+            "settled": 2.4416666666666664,
+            "delay": 0.21307118745769849,
+            "brake": 0,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.2404527420452762,
+            "facing": 0.16666666666666666,
+            "overshoot": 0,
+            "peakYawJump": 1.0000000000000009,
+            "maxStep": 0.07500000000000107
+          }
+        },
+        {
+          "spec": {
+            "name": "cut90",
+            "runTicks": 57,
+            "angle": 90,
+            "look": 90,
+            "metres": 12,
+            "startSpeed": 0
+          },
+          "heading": 0,
+          "side": 1,
+          "stock": {
+            "name": "cut90",
+            "entry": 6,
+            "high": 6,
+            "low": 3.7966186902683012,
+            "gate": 1.4916666666666667,
+            "miss": 2.3011797139726755,
+            "forecast": 2.2416666666666667,
+            "entered": 2.75,
+            "settled": 3.0416666666666665,
+            "delay": 0.5083333333333333,
+            "brake": 0,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.858699435684891,
+            "facing": 0.2583333333333333,
+            "overshoot": 0,
+            "peakYawJump": 6,
+            "maxStep": 0.07500000000000107
+          },
+          "trial": {
+            "name": "cut90",
+            "entry": 6,
+            "high": 6,
+            "low": 3.774270781555545,
+            "gate": 1.5,
+            "miss": 2.288165963578105,
+            "forecast": 2.2416666666666667,
+            "entered": 2.7583333333333333,
+            "settled": 3.0416666666666665,
+            "delay": 0.5166666666666666,
+            "brake": 0,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.8448577337909327,
+            "facing": 0.2916666666666667,
+            "overshoot": 0,
+            "peakYawJump": 1.0000000000000009,
+            "maxStep": 0.07500000000000107
+          }
+        },
+        {
+          "spec": {
+            "name": "cut180",
+            "runTicks": 57,
+            "angle": 180,
+            "look": 180,
+            "metres": 12,
+            "startSpeed": 0
+          },
+          "heading": 0,
+          "side": 1,
+          "stock": {
+            "name": "cut180",
+            "entry": 6,
+            "high": 6,
+            "low": 8.581027363207607e-15,
+            "gate": 2.308333333333333,
+            "miss": 2.31878221492977e-16,
+            "forecast": 3.2416666666666663,
+            "entered": 3.4833333333333334,
+            "settled": 3.775,
+            "delay": 0.24166666666666714,
+            "brake": 0,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.340624999999996,
+            "facing": 0.5166666666666666,
+            "overshoot": 0,
+            "peakYawJump": 6,
+            "maxStep": 0.07500000000000018
+          },
+          "trial": {
+            "name": "cut180",
+            "entry": 6,
+            "high": 6,
+            "low": 8.580951918239023e-15,
+            "gate": 2.308333333333333,
+            "miss": 2.308834838080649e-16,
+            "forecast": 3.2416666666666663,
+            "entered": 3.4833333333333334,
+            "settled": 3.775,
+            "delay": 0.24166666666666714,
+            "brake": 0,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.340624999999996,
+            "facing": 0.5583333333333333,
+            "overshoot": 0,
+            "peakYawJump": 1.0000000000000009,
+            "maxStep": 0.07500000000000018
+          }
+        },
+        {
+          "spec": {
+            "name": "receive",
+            "runTicks": 0,
+            "angle": 25,
+            "look": 80,
+            "metres": 3.8,
+            "startSpeed": 3
+          },
+          "heading": 0,
+          "side": 1,
+          "stock": {
+            "name": "receive",
+            "entry": 3,
+            "high": 4.913787197387749,
+            "low": 2.6142032467472225,
+            "gate": 0.8,
+            "miss": 0.04329128202715293,
+            "forecast": 0.6413468880580556,
+            "entered": 0.8,
+            "settled": 1.1333333333333333,
+            "delay": 0.15865311194194442,
+            "brake": 0.5083333333333333,
+            "startBrakeSpeed": 4.913787197387747,
+            "brakePath": 1.6427269796077943,
+            "facing": 0.225,
+            "overshoot": 0,
+            "peakYawJump": 6,
+            "maxStep": 0.07500000000000062
+          },
+          "trial": {
+            "name": "receive",
+            "entry": 3,
+            "high": 4.9213172058608965,
+            "low": 2.6017557116809114,
+            "gate": 0.8,
+            "miss": 0.0441903590843471,
+            "forecast": 0.6413468880580556,
+            "entered": 0.8,
+            "settled": 1.1416666666666666,
+            "delay": 0.15865311194194442,
+            "brake": 0.35,
+            "startBrakeSpeed": 4.9213172058608965,
+            "brakePath": 2.4173056094714545,
+            "facing": 0.26666666666666666,
+            "overshoot": 0,
+            "peakYawJump": 1.0000000000000009,
+            "maxStep": 0.07500000000000062
+          }
+        },
+        {
+          "spec": {
+            "name": "recovery",
+            "runTicks": 44,
+            "angle": 145,
+            "look": 160,
+            "metres": 9,
+            "startSpeed": 0
+          },
+          "heading": 0,
+          "side": 1,
+          "stock": {
+            "name": "recovery",
+            "entry": 6,
+            "high": 6,
+            "low": 1.3763690731938465,
+            "gate": 2.1333333333333333,
+            "miss": 0.8162629788979245,
+            "forecast": 2.5114380534136056,
+            "entered": 2.825,
+            "settled": 3.1083333333333334,
+            "delay": 0.3135619465863946,
+            "brake": 0,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.377355246719726,
+            "facing": 0.4583333333333333,
+            "overshoot": 0,
+            "peakYawJump": 6,
+            "maxStep": 0.07500000000000107
+          },
+          "trial": {
+            "name": "recovery",
+            "entry": 6,
+            "high": 6,
+            "low": 1.3646855508245996,
+            "gate": 2.1333333333333333,
+            "miss": 0.7989810321324331,
+            "forecast": 2.5114380534136056,
+            "entered": 2.825,
+            "settled": 3.1,
+            "delay": 0.3135619465863946,
+            "brake": 0,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.373190461204897,
+            "facing": 0.5,
+            "overshoot": 0,
+            "peakYawJump": 1.0000000000000009,
+            "maxStep": 0.07500000000000107
+          }
+        }
+      ],
+      "touches": [
+        {
+          "pressed": false,
+          "cue": 7,
+          "offset": -0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 7,
+          "offset": 0,
+          "clean": true,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2756773110444353,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2756773110444353
+        },
+        {
+          "pressed": false,
+          "cue": 7,
+          "offset": 0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 18,
+          "offset": -0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 18,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2756773110444353,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2756771403876361
+        },
+        {
+          "pressed": false,
+          "cue": 18,
+          "offset": 0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 22,
+          "offset": -0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 22,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2756773110444353,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2776282827495504
+        },
+        {
+          "pressed": false,
+          "cue": 22,
+          "offset": 0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 24,
+          "offset": -0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.290705383590055,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.295584873328986
+        },
+        {
+          "pressed": false,
+          "cue": 24,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.3048233056218506,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.3157930348640399
+        },
+        {
+          "pressed": false,
+          "cue": 24,
+          "offset": 0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": true,
+          "cue": 7,
+          "offset": -0.22,
+          "clean": false,
+          "received": false,
+          "first": "away-4",
+          "time": 1.316708790509219,
+          "trial": false,
+          "trialFirst": "away-4",
+          "trialTime": 1.316708790509219
+        },
+        {
+          "pressed": true,
+          "cue": 7,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2746549456484657,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2746549456484657
+        },
+        {
+          "pressed": true,
+          "cue": 7,
+          "offset": 0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2971450194216994,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2971450194216994
+        },
+        {
+          "pressed": true,
+          "cue": 18,
+          "offset": -0.22,
+          "clean": false,
+          "received": false,
+          "first": "away-4",
+          "time": 1.316708790509219,
+          "trial": false,
+          "trialFirst": "away-4",
+          "trialTime": 1.316708790509219
+        },
+        {
+          "pressed": true,
+          "cue": 18,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2746549456484657,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2746542604892859
+        },
+        {
+          "pressed": true,
+          "cue": 18,
+          "offset": 0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2971450194216994,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2971465709438648
+        },
+        {
+          "pressed": true,
+          "cue": 22,
+          "offset": -0.22,
+          "clean": false,
+          "received": false,
+          "first": "away-4",
+          "time": 1.316708790509219,
+          "trial": false,
+          "trialFirst": "away-4",
+          "trialTime": 1.316708790509219
+        },
+        {
+          "pressed": true,
+          "cue": 22,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2746182406791058,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.274958812009806
+        },
+        {
+          "pressed": true,
+          "cue": 22,
+          "offset": 0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2971450194216994,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.3040301080330534
+        },
+        {
+          "pressed": true,
+          "cue": 24,
+          "offset": -0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.291037399362865,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2944269973976001
+        },
+        {
+          "pressed": true,
+          "cue": 24,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2972498772345926,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.306023504752429
+        },
+        {
+          "pressed": true,
+          "cue": 24,
+          "offset": 0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.3498965391855444,
+          "trial": false
+        }
+      ],
+      "tapes": [
+        {
+          "seed": 83167,
+          "flip": false,
+          "swap": false,
+          "stock": {
+            "samples": 39578,
+            "yawRms": 1.9321517855980481,
+            "yawJumps": 5136,
+            "peakYawJump": 12.00000000000001,
+            "meanFacingError": 0.0066911992082466015,
+            "bootRms": 0.7766206103700528,
+            "peakBootJump": 4.873481842076163,
+            "courseSamples": 24500,
+            "courseRms": 1.83531446005645,
+            "accelJumps": 2894,
+            "maxSpeedStep": 2.184075443401233,
+            "impulseSteps": 124,
+            "peakYawAt": {
+              "id": "away-8",
+              "tick": 158,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "away-2",
+              "tick": 218,
+              "substep": 4
+            },
+            "freePairs": 37022,
+            "freeJumps": 2745,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 22603,
+            "freeCourseRms": 0.5390646508118238
+          },
+          "trial": {
+            "samples": 39578,
+            "yawRms": 0.2792919279102644,
+            "yawJumps": 0,
+            "peakYawJump": 1.0000000000001563,
+            "meanFacingError": 0.021403442938084,
+            "bootRms": 0.13282365999799817,
+            "peakBootJump": 3.0802110020868074,
+            "courseSamples": 24524,
+            "courseRms": 1.5148264450437754,
+            "accelJumps": 2791,
+            "maxSpeedStep": 2.5015980934162303,
+            "impulseSteps": 92,
+            "peakYawAt": {
+              "id": "away-10",
+              "tick": 220,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-7",
+              "tick": 215,
+              "substep": 2
+            },
+            "freePairs": 37308,
+            "freeJumps": 2665,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 22907,
+            "freeCourseRms": 0.5450417287337948
+          },
+          "anchor": [
+            {
+              "id": "home-2",
+              "start": 180,
+              "degrees": 171.4550734016829,
+              "minimum": 0.24707863839708455,
+              "tick": 198,
+              "distance1": 3.3846574248655763,
+              "distance2": 4.256346352944902
+            },
+            {
+              "id": "home-2",
+              "start": 180,
+              "degrees": 171.5558998785372,
+              "minimum": 0.2508232914261733,
+              "tick": 199,
+              "distance1": 3.402872997819828,
+              "distance2": 4.226163002373986
+            }
+          ]
+        },
+        {
+          "seed": 2201,
+          "flip": false,
+          "swap": false,
+          "stock": {
+            "samples": 39578,
+            "yawRms": 1.9391655649551593,
+            "yawJumps": 5230,
+            "peakYawJump": 12.00000000000001,
+            "meanFacingError": 0.0026510876883065596,
+            "bootRms": 0.7789463519197264,
+            "peakBootJump": 4.866609397866372,
+            "courseSamples": 25092,
+            "courseRms": 1.2801938669493131,
+            "accelJumps": 2859,
+            "maxSpeedStep": 2.0448220521596783,
+            "impulseSteps": 93,
+            "peakYawAt": {
+              "id": "home-8",
+              "tick": 96,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-9",
+              "tick": 243,
+              "substep": 5
+            },
+            "freePairs": 37592,
+            "freeJumps": 2708,
+            "maxFreeStep": 0.07500000000000062,
+            "freeSamples": 23530,
+            "freeCourseRms": 0.5429980041804532
+          },
+          "trial": {
+            "samples": 39578,
+            "yawRms": 0.2660285800260869,
+            "yawJumps": 0,
+            "peakYawJump": 1.0000000000000497,
+            "meanFacingError": 0.015734028233504505,
+            "bootRms": 0.1269397188584359,
+            "peakBootJump": 2.169788131807529,
+            "courseSamples": 25125,
+            "courseRms": 1.304311992681312,
+            "accelJumps": 2606,
+            "maxSpeedStep": 2.0310006511784655,
+            "impulseSteps": 76,
+            "peakYawAt": {
+              "id": "away-10",
+              "tick": 30,
+              "substep": 1
+            },
+            "peakSpeedAt": {
+              "id": "home-9",
+              "tick": 243,
+              "substep": 5
+            },
+            "freePairs": 37764,
+            "freeJumps": 2472,
+            "maxFreeStep": 0.07500000000000062,
+            "freeSamples": 23746,
+            "freeCourseRms": 0.5483977433542995
+          }
+        },
+        {
+          "seed": 9857000,
+          "flip": false,
+          "swap": false,
+          "stock": {
+            "samples": 39578,
+            "yawRms": 1.8705290045821377,
+            "yawJumps": 4853,
+            "peakYawJump": 12.00000000000001,
+            "meanFacingError": 0.0030630970755619125,
+            "bootRms": 0.751817456312766,
+            "peakBootJump": 4.866179674998628,
+            "courseSamples": 26139,
+            "courseRms": 1.7134270397150455,
+            "accelJumps": 3006,
+            "maxSpeedStep": 2.584021497564075,
+            "impulseSteps": 102,
+            "peakYawAt": {
+              "id": "home-8",
+              "tick": 29,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-8",
+              "tick": 77,
+              "substep": 5
+            },
+            "freePairs": 37825,
+            "freeJumps": 2888,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 24626,
+            "freeCourseRms": 0.5269282283432063
+          },
+          "trial": {
+            "samples": 39578,
+            "yawRms": 0.2512676815423785,
+            "yawJumps": 0,
+            "peakYawJump": 1.0000000000000497,
+            "meanFacingError": 0.015296486121886221,
+            "bootRms": 0.12173135454838126,
+            "peakBootJump": 2.5428566537066617,
+            "courseSamples": 26163,
+            "courseRms": 2.1250410567661975,
+            "accelJumps": 2679,
+            "maxSpeedStep": 2.2613299536002023,
+            "impulseSteps": 95,
+            "peakYawAt": {
+              "id": "away-8",
+              "tick": 80,
+              "substep": 4
+            },
+            "peakSpeedAt": {
+              "id": "home-8",
+              "tick": 77,
+              "substep": 5
+            },
+            "freePairs": 37878,
+            "freeJumps": 2567,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 24683,
+            "freeCourseRms": 0.5377352563202307
+          }
+        },
+        {
+          "seed": 9857001,
+          "flip": false,
+          "swap": false,
+          "stock": {
+            "samples": 39578,
+            "yawRms": 1.9291388502042173,
+            "yawJumps": 5086,
+            "peakYawJump": 12.00000000000001,
+            "meanFacingError": 0.006251760864859853,
+            "bootRms": 0.7745624467893846,
+            "peakBootJump": 4.866617430538049,
+            "courseSamples": 24677,
+            "courseRms": 1.2338292163947118,
+            "accelJumps": 2851,
+            "maxSpeedStep": 1.3950469468201208,
+            "impulseSteps": 32,
+            "peakYawAt": {
+              "id": "home-10",
+              "tick": 146,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-4",
+              "tick": 255,
+              "substep": 2
+            },
+            "freePairs": 38528,
+            "freeJumps": 2787,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 23697,
+            "freeCourseRms": 0.5441880928938206
+          },
+          "trial": {
+            "samples": 39578,
+            "yawRms": 0.2817385768613932,
+            "yawJumps": 0,
+            "peakYawJump": 1.0000000000001563,
+            "meanFacingError": 0.02078379240844829,
+            "bootRms": 0.1297352728813699,
+            "peakBootJump": 1.6949518497686953,
+            "courseSamples": 24700,
+            "courseRms": 1.3291926974984707,
+            "accelJumps": 2658,
+            "maxSpeedStep": 1.3793030061727884,
+            "impulseSteps": 37,
+            "peakYawAt": {
+              "id": "away-10",
+              "tick": 190,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-4",
+              "tick": 255,
+              "substep": 3
+            },
+            "freePairs": 38532,
+            "freeJumps": 2595,
+            "maxFreeStep": 0.07500000000000062,
+            "freeSamples": 23728,
+            "freeCourseRms": 0.545867911251587
+          }
+        },
+        {
+          "seed": 9857002,
+          "flip": false,
+          "swap": false,
+          "stock": {
+            "samples": 39578,
+            "yawRms": 1.9204336257750647,
+            "yawJumps": 5095,
+            "peakYawJump": 12.00000000000001,
+            "meanFacingError": 0.004437199009860648,
+            "bootRms": 0.7712684477436004,
+            "peakBootJump": 4.874344583174807,
+            "courseSamples": 25218,
+            "courseRms": 0.862214433206367,
+            "accelJumps": 2548,
+            "maxSpeedStep": 2.202453695791982,
+            "impulseSteps": 154,
+            "peakYawAt": {
+              "id": "home-10",
+              "tick": 29,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "away-9",
+              "tick": 53,
+              "substep": 1
+            },
+            "freePairs": 37801,
+            "freeJumps": 2410,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 23720,
+            "freeCourseRms": 0.5896752681763697
+          },
+          "trial": {
+            "samples": 39578,
+            "yawRms": 0.26474366129511534,
+            "yawJumps": 0,
+            "peakYawJump": 1.0000000000000497,
+            "meanFacingError": 0.017211879582316972,
+            "bootRms": 0.12434299428492195,
+            "peakBootJump": 2.444478250316675,
+            "courseSamples": 25243,
+            "courseRms": 0.9727912942429676,
+            "accelJumps": 2295,
+            "maxSpeedStep": 2.2288929831563973,
+            "impulseSteps": 157,
+            "peakYawAt": {
+              "id": "away-7",
+              "tick": 64,
+              "substep": 5
+            },
+            "peakSpeedAt": {
+              "id": "away-9",
+              "tick": 53,
+              "substep": 1
+            },
+            "freePairs": 37760,
+            "freeJumps": 2146,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 23698,
+            "freeCourseRms": 0.5928757481606379
+          }
+        },
+        {
+          "seed": 9857003,
+          "flip": false,
+          "swap": false,
+          "stock": {
+            "samples": 39578,
+            "yawRms": 1.718298722850148,
+            "yawJumps": 4063,
+            "peakYawJump": 12,
+            "meanFacingError": 0.003727605848893794,
+            "bootRms": 0.6904123064740512,
+            "peakBootJump": 4.870426338495668,
+            "courseSamples": 24003,
+            "courseRms": 0.9250115620245565,
+            "accelJumps": 3381,
+            "maxSpeedStep": 1.7238397861743193,
+            "impulseSteps": 54,
+            "peakYawAt": {
+              "id": "home-3",
+              "tick": 230,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "away-7",
+              "tick": 188,
+              "substep": 2
+            },
+            "freePairs": 37928,
+            "freeJumps": 3282,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 22401,
+            "freeCourseRms": 0.5869669993882218
+          },
+          "trial": {
+            "samples": 39578,
+            "yawRms": 0.23521397386711299,
+            "yawJumps": 0,
+            "peakYawJump": 1.0000000000000497,
+            "meanFacingError": 0.013959029053699236,
+            "bootRms": 0.11310254000641878,
+            "peakBootJump": 2.0652541756190277,
+            "courseSamples": 24002,
+            "courseRms": 0.8906609671304713,
+            "accelJumps": 3086,
+            "maxSpeedStep": 1.6961248594492746,
+            "impulseSteps": 48,
+            "peakYawAt": {
+              "id": "away-8",
+              "tick": 29,
+              "substep": 1
+            },
+            "peakSpeedAt": {
+              "id": "away-7",
+              "tick": 188,
+              "substep": 2
+            },
+            "freePairs": 37932,
+            "freeJumps": 3002,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 22403,
+            "freeCourseRms": 0.5871472583626454
+          }
+        }
+      ]
+    },
+    "validation": {
+      "phase": "validation",
+      "name": "damped",
+      "summary": {
+        "passages": 4,
+        "samples": 158312,
+        "yawRms": 0.26016787510084094,
+        "stockRms": 1.8388530484840837,
+        "improvement": 0.8585056537630171,
+        "peakYawJump": 1.0000000000001563,
+        "jumps": 0,
+        "stockJumps": 18586,
+        "bootRms": 0.12579799978546746,
+        "stockBootRms": 0.7392929769790748,
+        "facingError": 0.01662182536936532,
+        "stockFacingError": 0.003948246489162893,
+        "accelJumps": 10978,
+        "stockAccelJumps": 11991,
+        "freeCourseRms": 0.5505595037391672,
+        "stockFreeCourseRms": 0.5464034855068862,
+        "freeJumps": 10419,
+        "stockFreeJumps": 11398,
+        "maxDelay": 0.008333333333333304,
+        "maxMissIncrease": 0.0008990770571948303,
+        "maxOvershoot": 0,
+        "touches": 24,
+        "received": 13,
+        "stockReceived": 14,
+        "gained": 0,
+        "lost": 1,
+        "lostClean": 0
+      },
+      "pass": true,
+      "routes": [
+        {
+          "spec": {
+            "name": "short",
+            "runTicks": 0,
+            "angle": 0,
+            "look": 0,
+            "metres": 8,
+            "startSpeed": 0
+          },
+          "heading": -3,
+          "side": -1,
+          "stock": {
+            "name": "short",
+            "entry": 0,
+            "high": 5.999999999999999,
+            "low": 0,
+            "gate": 1.1833333333333333,
+            "miss": 1.1102230246251565e-16,
+            "forecast": 1.5749999999999997,
+            "entered": 1.7,
+            "settled": 2.025,
+            "delay": 0.12500000000000022,
+            "brake": 1.2666666666666666,
+            "startBrakeSpeed": 5.999999999999999,
+            "brakePath": 2.4687494785293302,
+            "facing": 0.008333333333333333,
+            "overshoot": 0,
+            "peakYawJump": 0,
+            "maxStep": 0.07500000000000107
+          },
+          "trial": {
+            "name": "short",
+            "entry": 0,
+            "high": 5.999999999999999,
+            "low": 0,
+            "gate": 1.1833333333333333,
+            "miss": 1.1102230246251565e-16,
+            "forecast": 1.5749999999999997,
+            "entered": 1.7,
+            "settled": 2.025,
+            "delay": 0.12500000000000022,
+            "brake": 1.2666666666666666,
+            "startBrakeSpeed": 5.999999999999999,
+            "brakePath": 2.4687494785293302,
+            "facing": 0.008333333333333333,
+            "overshoot": 0,
+            "peakYawJump": 0,
+            "maxStep": 0.07500000000000107
+          }
+        },
+        {
+          "spec": {
+            "name": "cut45",
+            "runTicks": 57,
+            "angle": 45,
+            "look": 45,
+            "metres": 12,
+            "startSpeed": 0
+          },
+          "heading": -3,
+          "side": -1,
+          "stock": {
+            "name": "cut45",
+            "entry": 5.999999999999999,
+            "high": 5.999999999999999,
+            "low": 5.431512987025066,
+            "gate": 0.95,
+            "miss": 1.0943450547927653,
+            "forecast": 1.9369288125423014,
+            "entered": 2.15,
+            "settled": 2.433333333333333,
+            "delay": 0.21307118745769849,
+            "brake": 0,
+            "startBrakeSpeed": 5.999999999999999,
+            "brakePath": 2.2451969604365685,
+            "facing": 0.125,
+            "overshoot": 0,
+            "peakYawJump": 5.999999999999979,
+            "maxStep": 0.07500000000000107
+          },
+          "trial": {
+            "name": "cut45",
+            "entry": 5.999999999999999,
+            "high": 5.999999999999999,
+            "low": 5.421644496992601,
+            "gate": 0.95,
+            "miss": 1.0931437210967145,
+            "forecast": 1.9369288125423014,
+            "entered": 2.15,
+            "settled": 2.4416666666666664,
+            "delay": 0.21307118745769849,
+            "brake": 0,
+            "startBrakeSpeed": 5.999999999999999,
+            "brakePath": 2.2404527420452762,
+            "facing": 0.16666666666666666,
+            "overshoot": 0,
+            "peakYawJump": 0.9999999999999964,
+            "maxStep": 0.07500000000000107
+          }
+        },
+        {
+          "spec": {
+            "name": "cut90",
+            "runTicks": 57,
+            "angle": 90,
+            "look": 90,
+            "metres": 12,
+            "startSpeed": 0
+          },
+          "heading": -3,
+          "side": -1,
+          "stock": {
+            "name": "cut90",
+            "entry": 5.999999999999999,
+            "high": 5.999999999999999,
+            "low": 3.796618690268301,
+            "gate": 1.4916666666666667,
+            "miss": 2.301179713972698,
+            "forecast": 2.2416666666666654,
+            "entered": 2.75,
+            "settled": 3.0416666666666665,
+            "delay": 0.5083333333333346,
+            "brake": 0,
+            "startBrakeSpeed": 5.999999999999999,
+            "brakePath": 2.85869943568489,
+            "facing": 0.2583333333333333,
+            "overshoot": 0,
+            "peakYawJump": 5.999999999999979,
+            "maxStep": 0.07500000000000062
+          },
+          "trial": {
+            "name": "cut90",
+            "entry": 5.999999999999999,
+            "high": 5.999999999999999,
+            "low": 3.77427078155555,
+            "gate": 1.5,
+            "miss": 2.288165963578147,
+            "forecast": 2.2416666666666654,
+            "entered": 2.7583333333333333,
+            "settled": 3.0416666666666665,
+            "delay": 0.5166666666666679,
+            "brake": 0,
+            "startBrakeSpeed": 5.999999999999999,
+            "brakePath": 2.8448577337909375,
+            "facing": 0.2916666666666667,
+            "overshoot": 0,
+            "peakYawJump": 0.9999999999999964,
+            "maxStep": 0.07500000000000107
+          }
+        },
+        {
+          "spec": {
+            "name": "cut180",
+            "runTicks": 57,
+            "angle": 180,
+            "look": 180,
+            "metres": 12,
+            "startSpeed": 0
+          },
+          "heading": -3,
+          "side": -1,
+          "stock": {
+            "name": "cut180",
+            "entry": 5.999999999999999,
+            "high": 6,
+            "low": 4.370988563380472e-15,
+            "gate": 2.308333333333333,
+            "miss": 1.2212453270876722e-14,
+            "forecast": 3.2416666666666663,
+            "entered": 3.4833333333333334,
+            "settled": 3.775,
+            "delay": 0.24166666666666714,
+            "brake": 0,
+            "startBrakeSpeed": 5.999999999999999,
+            "brakePath": 2.3406250000000033,
+            "facing": 0.5166666666666666,
+            "overshoot": 0,
+            "peakYawJump": 5.999999999999979,
+            "maxStep": 0.07500000000000062
+          },
+          "trial": {
+            "name": "cut180",
+            "entry": 5.999999999999999,
+            "high": 6,
+            "low": 4.308047360154738e-15,
+            "gate": 2.308333333333333,
+            "miss": 1.2212453270876722e-14,
+            "forecast": 3.2416666666666663,
+            "entered": 3.4833333333333334,
+            "settled": 3.775,
+            "delay": 0.24166666666666714,
+            "brake": 0,
+            "startBrakeSpeed": 5.999999999999999,
+            "brakePath": 2.3406250000000033,
+            "facing": 0.5583333333333333,
+            "overshoot": 0,
+            "peakYawJump": 0.9999999999999964,
+            "maxStep": 0.0750000000000004
+          }
+        },
+        {
+          "spec": {
+            "name": "receive",
+            "runTicks": 0,
+            "angle": 25,
+            "look": 80,
+            "metres": 3.8,
+            "startSpeed": 3
+          },
+          "heading": -3,
+          "side": -1,
+          "stock": {
+            "name": "receive",
+            "entry": 2.9999999999999996,
+            "high": 4.913787197387747,
+            "low": 2.6142032467472207,
+            "gate": 0.8,
+            "miss": 0.04329128202715238,
+            "forecast": 0.6413468880580558,
+            "entered": 0.8,
+            "settled": 1.1333333333333333,
+            "delay": 0.1586531119419442,
+            "brake": 0.5083333333333333,
+            "startBrakeSpeed": 4.913787197387746,
+            "brakePath": 1.6427269796077915,
+            "facing": 0.225,
+            "overshoot": 0,
+            "peakYawJump": 5.999999999999979,
+            "maxStep": 0.07500000000000062
+          },
+          "trial": {
+            "name": "receive",
+            "entry": 2.9999999999999996,
+            "high": 4.921317205860896,
+            "low": 2.6017557116809114,
+            "gate": 0.8,
+            "miss": 0.04419035908434721,
+            "forecast": 0.6413468880580558,
+            "entered": 0.8,
+            "settled": 1.1416666666666666,
+            "delay": 0.1586531119419442,
+            "brake": 0.35,
+            "startBrakeSpeed": 4.921317205860896,
+            "brakePath": 2.4173056094714545,
+            "facing": 0.26666666666666666,
+            "overshoot": 0,
+            "peakYawJump": 0.9999999999999964,
+            "maxStep": 0.07500000000000062
+          }
+        },
+        {
+          "spec": {
+            "name": "recovery",
+            "runTicks": 44,
+            "angle": 145,
+            "look": 160,
+            "metres": 9,
+            "startSpeed": 0
+          },
+          "heading": -3,
+          "side": -1,
+          "stock": {
+            "name": "recovery",
+            "entry": 5.999999999999999,
+            "high": 5.999999999999999,
+            "low": 1.3763690731938476,
+            "gate": 2.1333333333333333,
+            "miss": 0.8162629788979077,
+            "forecast": 2.511438053413605,
+            "entered": 2.825,
+            "settled": 3.1083333333333334,
+            "delay": 0.313561946586395,
+            "brake": 0,
+            "startBrakeSpeed": 5.999999999999999,
+            "brakePath": 2.377355246719727,
+            "facing": 0.4583333333333333,
+            "overshoot": 0,
+            "peakYawJump": 5.999999999999979,
+            "maxStep": 0.07500000000000107
+          },
+          "trial": {
+            "name": "recovery",
+            "entry": 5.999999999999999,
+            "high": 5.999999999999999,
+            "low": 1.3646855508245987,
+            "gate": 2.1333333333333333,
+            "miss": 0.7989810321324327,
+            "forecast": 2.511438053413605,
+            "entered": 2.825,
+            "settled": 3.1,
+            "delay": 0.313561946586395,
+            "brake": 0,
+            "startBrakeSpeed": 5.999999999999999,
+            "brakePath": 2.373190461204896,
+            "facing": 0.5,
+            "overshoot": 0,
+            "peakYawJump": 0.9999999999999964,
+            "maxStep": 0.07500000000000107
+          }
+        }
+      ],
+      "touches": [
+        {
+          "pressed": false,
+          "cue": 7,
+          "offset": -0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 7,
+          "offset": 0,
+          "clean": true,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2756773110444353,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2756773110444353
+        },
+        {
+          "pressed": false,
+          "cue": 7,
+          "offset": 0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 18,
+          "offset": -0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 18,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2756773110444353,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2756771403876361
+        },
+        {
+          "pressed": false,
+          "cue": 18,
+          "offset": 0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 22,
+          "offset": -0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 22,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2756773110444353,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2776282827495504
+        },
+        {
+          "pressed": false,
+          "cue": 22,
+          "offset": 0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 24,
+          "offset": -0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 24,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.3048233056218506,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.3157930348640399
+        },
+        {
+          "pressed": false,
+          "cue": 24,
+          "offset": 0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.290705383590055,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.295584873328986
+        },
+        {
+          "pressed": true,
+          "cue": 7,
+          "offset": -0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2971450194216994,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2971450194216994
+        },
+        {
+          "pressed": true,
+          "cue": 7,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2746549456484657,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2746549456484657
+        },
+        {
+          "pressed": true,
+          "cue": 7,
+          "offset": 0.22,
+          "clean": false,
+          "received": false,
+          "first": "away-4",
+          "time": 1.316708790509219,
+          "trial": false,
+          "trialFirst": "away-4",
+          "trialTime": 1.316708790509219
+        },
+        {
+          "pressed": true,
+          "cue": 18,
+          "offset": -0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2971450194216994,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2971465709438648
+        },
+        {
+          "pressed": true,
+          "cue": 18,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2746549456484657,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2746542604892859
+        },
+        {
+          "pressed": true,
+          "cue": 18,
+          "offset": 0.22,
+          "clean": false,
+          "received": false,
+          "first": "away-4",
+          "time": 1.316708790509219,
+          "trial": false,
+          "trialFirst": "away-4",
+          "trialTime": 1.316708790509219
+        },
+        {
+          "pressed": true,
+          "cue": 22,
+          "offset": -0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2971450194216994,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.3040301080330534
+        },
+        {
+          "pressed": true,
+          "cue": 22,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2746182406791058,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.274958812009806
+        },
+        {
+          "pressed": true,
+          "cue": 22,
+          "offset": 0.22,
+          "clean": false,
+          "received": false,
+          "first": "away-4",
+          "time": 1.316708790509219,
+          "trial": false,
+          "trialFirst": "away-4",
+          "trialTime": 1.316708790509219
+        },
+        {
+          "pressed": true,
+          "cue": 24,
+          "offset": -0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.3498965391855444,
+          "trial": false
+        },
+        {
+          "pressed": true,
+          "cue": 24,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2972498772345926,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.306023504752429
+        },
+        {
+          "pressed": true,
+          "cue": 24,
+          "offset": 0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.291037399362865,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2944269973976001
+        }
+      ],
+      "tapes": [
+        {
+          "seed": 9857100,
+          "flip": true,
+          "swap": false,
+          "stock": {
+            "samples": 39578,
+            "yawRms": 1.8469257161448172,
+            "yawJumps": 4679,
+            "peakYawJump": 12.00000000000001,
+            "meanFacingError": 0.004339082386064008,
+            "bootRms": 0.743100523765895,
+            "peakBootJump": 4.8744012757042645,
+            "courseSamples": 24375,
+            "courseRms": 1.9618364864758084,
+            "accelJumps": 2693,
+            "maxSpeedStep": 2.920017187586822,
+            "impulseSteps": 114,
+            "peakYawAt": {
+              "id": "away-7",
+              "tick": 65,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-8",
+              "tick": 295,
+              "substep": 3
+            },
+            "freePairs": 37477,
+            "freeJumps": 2492,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 22631,
+            "freeCourseRms": 0.5466039427748115
+          },
+          "trial": {
+            "samples": 39578,
+            "yawRms": 0.2683920575328513,
+            "yawJumps": 0,
+            "peakYawJump": 1.0000000000001563,
+            "meanFacingError": 0.017770554779981528,
+            "bootRms": 0.1330603931507275,
+            "peakBootJump": 3.2602787658322683,
+            "courseSamples": 24390,
+            "courseRms": 1.749712448319513,
+            "accelJumps": 2498,
+            "maxSpeedStep": 3.1726748259417183,
+            "impulseSteps": 122,
+            "peakYawAt": {
+              "id": "home-10",
+              "tick": 258,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-8",
+              "tick": 295,
+              "substep": 2
+            },
+            "freePairs": 37521,
+            "freeJumps": 2305,
+            "maxFreeStep": 0.07500000000000062,
+            "freeSamples": 22676,
+            "freeCourseRms": 0.5475960352835442
+          }
+        },
+        {
+          "seed": 9857101,
+          "flip": true,
+          "swap": false,
+          "stock": {
+            "samples": 39578,
+            "yawRms": 1.8480582727683563,
+            "yawJumps": 4740,
+            "peakYawJump": 12.00000000000001,
+            "meanFacingError": 0.003844160668782605,
+            "bootRms": 0.7426223206321633,
+            "peakBootJump": 4.866601277598335,
+            "courseSamples": 24404,
+            "courseRms": 1.023453375011165,
+            "accelJumps": 3204,
+            "maxSpeedStep": 3.366693157161439,
+            "impulseSteps": 89,
+            "peakYawAt": {
+              "id": "away-8",
+              "tick": 29,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-11",
+              "tick": 165,
+              "substep": 4
+            },
+            "freePairs": 37605,
+            "freeJumps": 3051,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 22599,
+            "freeCourseRms": 0.5506216874805752
+          },
+          "trial": {
+            "samples": 39578,
+            "yawRms": 0.25800384267910287,
+            "yawJumps": 0,
+            "peakYawJump": 1.0000000000000497,
+            "meanFacingError": 0.01677398862049419,
+            "bootRms": 0.12438474800614424,
+            "peakBootJump": 2.815962016894347,
+            "courseSamples": 24429,
+            "courseRms": 2.540221329356038,
+            "accelJumps": 2920,
+            "maxSpeedStep": 2.6288024515383768,
+            "impulseSteps": 90,
+            "peakYawAt": {
+              "id": "home-11",
+              "tick": 85,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-11",
+              "tick": 166,
+              "substep": 2
+            },
+            "freePairs": 37742,
+            "freeJumps": 2797,
+            "maxFreeStep": 0.07500000000000062,
+            "freeSamples": 22704,
+            "freeCourseRms": 0.5529036996407287
+          }
+        },
+        {
+          "seed": 9857102,
+          "flip": true,
+          "swap": true,
+          "stock": {
+            "samples": 39578,
+            "yawRms": 1.798079943141241,
+            "yawJumps": 4409,
+            "peakYawJump": 12.00000000000001,
+            "meanFacingError": 0.0033338813735561096,
+            "bootRms": 0.7226453586320312,
+            "peakBootJump": 4.866600233814851,
+            "courseSamples": 24920,
+            "courseRms": 1.1752951996427672,
+            "accelJumps": 3152,
+            "maxSpeedStep": 2.1669299313783217,
+            "impulseSteps": 74,
+            "peakYawAt": {
+              "id": "home-2",
+              "tick": 270,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-9",
+              "tick": 229,
+              "substep": 1
+            },
+            "freePairs": 38178,
+            "freeJumps": 3017,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 23631,
+            "freeCourseRms": 0.5536257652241163
+          },
+          "trial": {
+            "samples": 39578,
+            "yawRms": 0.25569727240439344,
+            "yawJumps": 0,
+            "peakYawJump": 1.0000000000000497,
+            "meanFacingError": 0.015632888795182844,
+            "bootRms": 0.12148467355114702,
+            "peakBootJump": 1.625762896907887,
+            "courseSamples": 24915,
+            "courseRms": 1.2530166021431066,
+            "accelJumps": 2936,
+            "maxSpeedStep": 1.540704864393943,
+            "impulseSteps": 69,
+            "peakYawAt": {
+              "id": "home-9",
+              "tick": 7,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-9",
+              "tick": 229,
+              "substep": 3
+            },
+            "freePairs": 38226,
+            "freeJumps": 2794,
+            "maxFreeStep": 0.07500000000000062,
+            "freeSamples": 23668,
+            "freeCourseRms": 0.5588949146472942
+          }
+        },
+        {
+          "seed": 9857103,
+          "flip": true,
+          "swap": true,
+          "stock": {
+            "samples": 39578,
+            "yawRms": 1.8623482618819205,
+            "yawJumps": 4758,
+            "peakYawJump": 12.00000000000001,
+            "meanFacingError": 0.0042758615282488515,
+            "bootRms": 0.7488037048862101,
+            "peakBootJump": 4.873447777784902,
+            "courseSamples": 24160,
+            "courseRms": 1.100333005390842,
+            "accelJumps": 2942,
+            "maxSpeedStep": 2.5696965130566705,
+            "impulseSteps": 96,
+            "peakYawAt": {
+              "id": "away-10",
+              "tick": 29,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "away-9",
+              "tick": 52,
+              "substep": 5
+            },
+            "freePairs": 38174,
+            "freeJumps": 2838,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 22995,
+            "freeCourseRms": 0.5347625465480421
+          },
+          "trial": {
+            "samples": 39578,
+            "yawRms": 0.2585783277870161,
+            "yawJumps": 0,
+            "peakYawJump": 1.0000000000001563,
+            "meanFacingError": 0.016309869281802707,
+            "bootRms": 0.12426218443385104,
+            "peakBootJump": 2.6737689944606027,
+            "courseSamples": 24142,
+            "courseRms": 1.0717640437702414,
+            "accelJumps": 2624,
+            "maxSpeedStep": 2.5486862245030557,
+            "impulseSteps": 96,
+            "peakYawAt": {
+              "id": "home-11",
+              "tick": 255,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "away-9",
+              "tick": 52,
+              "substep": 5
+            },
+            "freePairs": 38000,
+            "freeJumps": 2523,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 22827,
+            "freeCourseRms": 0.5428433653851017
+          }
+        }
+      ]
+    },
+    "confirmation": {
+      "phase": "confirmation",
+      "name": "damped",
+      "summary": {
+        "passages": 4,
+        "samples": 158312,
+        "yawRms": 0.2500196058438022,
+        "stockRms": 1.805881290008973,
+        "improvement": 0.8616281494366074,
+        "peakYawJump": 1.0000000000001563,
+        "jumps": 0,
+        "stockJumps": 17992,
+        "bootRms": 0.11962470494249161,
+        "stockBootRms": 0.7257096971807403,
+        "facingError": 0.01560033980142361,
+        "stockFacingError": 0.003869162879595564,
+        "accelJumps": 11784,
+        "stockAccelJumps": 12739,
+        "freeCourseRms": 0.568748310493713,
+        "stockFreeCourseRms": 0.5616352388785201,
+        "freeJumps": 11416,
+        "stockFreeJumps": 12357,
+        "maxDelay": 0.008333333333333304,
+        "maxMissIncrease": 0.0007163237265535027,
+        "maxOvershoot": 0,
+        "touches": 24,
+        "received": 14,
+        "stockReceived": 15,
+        "gained": 0,
+        "lost": 1,
+        "lostClean": 0
+      },
+      "pass": true,
+      "routes": [
+        {
+          "spec": {
+            "name": "short",
+            "runTicks": 0,
+            "angle": 0,
+            "look": 0,
+            "metres": 7.505160805769265,
+            "startSpeed": 0
+          },
+          "heading": 0.38463777443394065,
+          "side": -1,
+          "stock": {
+            "name": "short",
+            "entry": 0,
+            "high": 6.000000000000001,
+            "low": 0,
+            "gate": 1.1833333333333333,
+            "miss": 1.9984014443252818e-15,
+            "forecast": 1.4925268009615442,
+            "entered": 1.6083333333333334,
+            "settled": 1.9,
+            "delay": 0.11580653237178917,
+            "brake": 1.225,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.2239105907379932,
+            "facing": 0.008333333333333333,
+            "overshoot": 0,
+            "peakYawJump": 0,
+            "maxStep": 0.07500000000000107
+          },
+          "trial": {
+            "name": "short",
+            "entry": 0,
+            "high": 6.000000000000001,
+            "low": 0,
+            "gate": 1.1833333333333333,
+            "miss": 1.9984014443252818e-15,
+            "forecast": 1.4925268009615442,
+            "entered": 1.6083333333333334,
+            "settled": 1.9,
+            "delay": 0.11580653237178917,
+            "brake": 1.225,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.2239105907379932,
+            "facing": 0.008333333333333333,
+            "overshoot": 0,
+            "peakYawJump": 0,
+            "maxStep": 0.07500000000000107
+          }
+        },
+        {
+          "spec": {
+            "name": "cut45",
+            "runTicks": 62,
+            "angle": 45,
+            "look": 45,
+            "metres": 11.984557634685189,
+            "startSpeed": 0
+          },
+          "heading": 0.37681821128353477,
+          "side": -1,
+          "stock": {
+            "name": "cut45",
+            "entry": 6,
+            "high": 6,
+            "low": 5.427237761654646,
+            "gate": 0.95,
+            "miss": 1.056271449505197,
+            "forecast": 1.934355084989833,
+            "entered": 2.1416666666666666,
+            "settled": 2.425,
+            "delay": 0.2073115816768336,
+            "brake": 0,
+            "startBrakeSpeed": 6,
+            "brakePath": 1.9196925322919256,
+            "facing": 0.125,
+            "overshoot": 0,
+            "peakYawJump": 5.999999999999999,
+            "maxStep": 0.07500000000000062
+          },
+          "trial": {
+            "name": "cut45",
+            "entry": 6,
+            "high": 6,
+            "low": 5.413227419553075,
+            "gate": 0.95,
+            "miss": 1.0547839905971643,
+            "forecast": 1.934355084989833,
+            "entered": 2.1416666666666666,
+            "settled": 2.425,
+            "delay": 0.2073115816768336,
+            "brake": 0,
+            "startBrakeSpeed": 6,
+            "brakePath": 1.8686277216420828,
+            "facing": 0.16666666666666666,
+            "overshoot": 0,
+            "peakYawJump": 1.0000000000000036,
+            "maxStep": 0.07500000000000107
+          }
+        },
+        {
+          "spec": {
+            "name": "cut90",
+            "runTicks": 59,
+            "angle": 90,
+            "look": 90,
+            "metres": 12.271313844481483,
+            "startSpeed": 0
+          },
+          "heading": 0.5601226799190044,
+          "side": -1,
+          "stock": {
+            "name": "cut90",
+            "entry": 6,
+            "high": 6,
+            "low": 3.8041533724093988,
+            "gate": 1.4583333333333333,
+            "miss": 2.1583903213913374,
+            "forecast": 2.286885640746915,
+            "entered": 2.7583333333333333,
+            "settled": 3.033333333333333,
+            "delay": 0.4714476925864184,
+            "brake": 0,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.698520184576244,
+            "facing": 0.2583333333333333,
+            "overshoot": 0,
+            "peakYawJump": 6.000000000000005,
+            "maxStep": 0.07500000000000107
+          },
+          "trial": {
+            "name": "cut90",
+            "entry": 6,
+            "high": 6,
+            "low": 3.7715861788279357,
+            "gate": 1.4583333333333333,
+            "miss": 2.146961206532508,
+            "forecast": 2.286885640746915,
+            "entered": 2.7583333333333333,
+            "settled": 3.0416666666666665,
+            "delay": 0.4714476925864184,
+            "brake": 0,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.6788625487835556,
+            "facing": 0.2916666666666667,
+            "overshoot": 0,
+            "peakYawJump": 1.0000000000000098,
+            "maxStep": 0.07500000000000107
+          }
+        },
+        {
+          "spec": {
+            "name": "cut180",
+            "runTicks": 61,
+            "angle": 180,
+            "look": 180,
+            "metres": 12.149592841975391,
+            "startSpeed": 0
+          },
+          "heading": -0.5039628837257624,
+          "side": -1,
+          "stock": {
+            "name": "cut180",
+            "entry": 6,
+            "high": 6.000000000000001,
+            "low": 5.221465793624312e-15,
+            "gate": 2.25,
+            "miss": 1.2434497875801753e-14,
+            "forecast": 3.266598806995898,
+            "entered": 3.4499999999999997,
+            "settled": 3.7333333333333334,
+            "delay": 0.18340119300410151,
+            "brake": 0,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.178125000000002,
+            "facing": 0.5166666666666666,
+            "overshoot": 0,
+            "peakYawJump": 6.000000000000005,
+            "maxStep": 0.07500000000000107
+          },
+          "trial": {
+            "name": "cut180",
+            "entry": 6,
+            "high": 6.000000000000001,
+            "low": 5.2016533136784346e-15,
+            "gate": 2.25,
+            "miss": 1.2434497875801753e-14,
+            "forecast": 3.266598806995898,
+            "entered": 3.4499999999999997,
+            "settled": 3.7333333333333334,
+            "delay": 0.18340119300410151,
+            "brake": 0,
+            "startBrakeSpeed": 6,
+            "brakePath": 2.178125000000002,
+            "facing": 0.5583333333333333,
+            "overshoot": 0,
+            "peakYawJump": 1.0000000000000098,
+            "maxStep": 0.07500000000000107
+          }
+        },
+        {
+          "spec": {
+            "name": "receive",
+            "runTicks": 0,
+            "angle": 25,
+            "look": 80,
+            "metres": 4.185532543063164,
+            "startSpeed": 3
+          },
+          "heading": 0.1469751293770969,
+          "side": -1,
+          "stock": {
+            "name": "receive",
+            "entry": 3,
+            "high": 4.889828145406229,
+            "low": 2.800358462083867,
+            "gate": 0.875,
+            "miss": 0.03764246787350667,
+            "forecast": 0.7056023119019165,
+            "entered": 0.875,
+            "settled": 1.1916666666666667,
+            "delay": 0.16939768809808353,
+            "brake": 0.5916666666666667,
+            "startBrakeSpeed": 4.889828145406228,
+            "brakePath": 1.6227401327691562,
+            "facing": 0.225,
+            "overshoot": 0,
+            "peakYawJump": 6,
+            "maxStep": 0.07500000000000062
+          },
+          "trial": {
+            "name": "receive",
+            "entry": 3,
+            "high": 4.896836061616065,
+            "low": 2.7938022344888007,
+            "gate": 0.875,
+            "miss": 0.03835879160006017,
+            "forecast": 0.7056023119019165,
+            "entered": 0.875,
+            "settled": 1.1916666666666667,
+            "delay": 0.16939768809808353,
+            "brake": 0.35,
+            "startBrakeSpeed": 4.896836061616065,
+            "brakePath": 2.801019437158329,
+            "facing": 0.26666666666666666,
+            "overshoot": 0,
+            "peakYawJump": 1.0000000000000009,
+            "maxStep": 0.07500000000000018
+          }
+        },
+        {
+          "spec": {
+            "name": "recovery",
+            "runTicks": 40,
+            "angle": 145,
+            "look": 160,
+            "metres": 8.673749482957646,
+            "startSpeed": 0
+          },
+          "heading": -0.910527522675693,
+          "side": -1,
+          "stock": {
+            "name": "recovery",
+            "entry": 5.999999999999999,
+            "high": 5.999999999999999,
+            "low": 1.3540423501360686,
+            "gate": 2.175,
+            "miss": 0.7845843562338742,
+            "forecast": 2.457062967239879,
+            "entered": 2.8166666666666664,
+            "settled": 3.1,
+            "delay": 0.3596036994267875,
+            "brake": 0,
+            "startBrakeSpeed": 5.999999999999999,
+            "brakePath": 2.5210242666579687,
+            "facing": 0.4583333333333333,
+            "overshoot": 0,
+            "peakYawJump": 6.000000000000005,
+            "maxStep": 0.07500000000000107
+          },
+          "trial": {
+            "name": "recovery",
+            "entry": 5.999999999999999,
+            "high": 5.999999999999999,
+            "low": 1.3434953153330906,
+            "gate": 2.175,
+            "miss": 0.7810800869303908,
+            "forecast": 2.457062967239879,
+            "entered": 2.8166666666666664,
+            "settled": 3.1,
+            "delay": 0.3596036994267875,
+            "brake": 0,
+            "startBrakeSpeed": 5.999999999999999,
+            "brakePath": 2.517079767930975,
+            "facing": 0.5,
+            "overshoot": 0,
+            "peakYawJump": 1.0000000000000098,
+            "maxStep": 0.07500000000000062
+          }
+        }
+      ],
+      "touches": [
+        {
+          "pressed": false,
+          "cue": 7,
+          "offset": -0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2280801200878748,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2280801200878773
+        },
+        {
+          "pressed": false,
+          "cue": 7,
+          "offset": 0,
+          "clean": true,
+          "received": true,
+          "first": "home-8",
+          "time": 1.1804937432466533,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.1804937432466531
+        },
+        {
+          "pressed": false,
+          "cue": 7,
+          "offset": 0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 18,
+          "offset": -0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2280801200878748,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2283455482963832
+        },
+        {
+          "pressed": false,
+          "cue": 18,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.1804937432466533,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.1804795211886665
+        },
+        {
+          "pressed": false,
+          "cue": 18,
+          "offset": 0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 22,
+          "offset": -0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 22,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2051640708484805,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.215348852208168
+        },
+        {
+          "pressed": false,
+          "cue": 22,
+          "offset": 0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.1936220614534714,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.1976583053808398
+        },
+        {
+          "pressed": false,
+          "cue": 24,
+          "offset": -0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 24,
+          "offset": 0,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": false,
+          "cue": 24,
+          "offset": 0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2240492410819708,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2317336721688315
+        },
+        {
+          "pressed": true,
+          "cue": 7,
+          "offset": -0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2280801200878748,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2280801200878773
+        },
+        {
+          "pressed": true,
+          "cue": 7,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.1804937432466533,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.1804937432466531
+        },
+        {
+          "pressed": true,
+          "cue": 7,
+          "offset": 0.22,
+          "clean": false,
+          "received": false,
+          "first": "away-4",
+          "time": 1.255261718499616,
+          "trial": false,
+          "trialFirst": "away-4",
+          "trialTime": 1.255261718499616
+        },
+        {
+          "pressed": true,
+          "cue": 18,
+          "offset": -0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2280801200878748,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2283455482963832
+        },
+        {
+          "pressed": true,
+          "cue": 18,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.1804937432466533,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.1804795211886665
+        },
+        {
+          "pressed": true,
+          "cue": 18,
+          "offset": 0.22,
+          "clean": false,
+          "received": false,
+          "first": "away-4",
+          "time": 1.255261718499616,
+          "trial": false,
+          "trialFirst": "away-4",
+          "trialTime": 1.255261718499616
+        },
+        {
+          "pressed": true,
+          "cue": 22,
+          "offset": -0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": true,
+          "cue": 22,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2051640708484805,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.215348852208168
+        },
+        {
+          "pressed": true,
+          "cue": 22,
+          "offset": 0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.1936220614534714,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.1976583053808398
+        },
+        {
+          "pressed": true,
+          "cue": 24,
+          "offset": -0.22,
+          "clean": false,
+          "received": false,
+          "trial": false
+        },
+        {
+          "pressed": true,
+          "cue": 24,
+          "offset": 0,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2715682497132905,
+          "trial": false
+        },
+        {
+          "pressed": true,
+          "cue": 24,
+          "offset": 0.22,
+          "clean": false,
+          "received": true,
+          "first": "home-8",
+          "time": 1.2240492410819708,
+          "trial": true,
+          "trialFirst": "home-8",
+          "trialTime": 1.2317336721688315
+        }
+      ],
+      "tapes": [
+        {
+          "seed": 9857200,
+          "flip": false,
+          "swap": false,
+          "stock": {
+            "samples": 39578,
+            "yawRms": 1.8906127967357194,
+            "yawJumps": 4999,
+            "peakYawJump": 12.00000000000001,
+            "meanFacingError": 0.002934321691061588,
+            "bootRms": 0.759506063587816,
+            "peakBootJump": 4.865890721336905,
+            "courseSamples": 24873,
+            "courseRms": 0.9418569987426395,
+            "accelJumps": 3099,
+            "maxSpeedStep": 1.744320066784332,
+            "impulseSteps": 109,
+            "peakYawAt": {
+              "id": "home-8",
+              "tick": 29,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-9",
+              "tick": 53,
+              "substep": 1
+            },
+            "freePairs": 38312,
+            "freeJumps": 3005,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 23873,
+            "freeCourseRms": 0.5822381779782903
+          },
+          "trial": {
+            "samples": 39578,
+            "yawRms": 0.2627731980077059,
+            "yawJumps": 0,
+            "peakYawJump": 1.0000000000000497,
+            "meanFacingError": 0.015327205526997569,
+            "bootRms": 0.12414608811629978,
+            "peakBootJump": 2.163304269908247,
+            "courseSamples": 24882,
+            "courseRms": 1.0766924151953283,
+            "accelJumps": 2816,
+            "maxSpeedStep": 2.0912529289661155,
+            "impulseSteps": 105,
+            "peakYawAt": {
+              "id": "away-9",
+              "tick": 52,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-10",
+              "tick": 83,
+              "substep": 1
+            },
+            "freePairs": 38347,
+            "freeJumps": 2726,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 23900,
+            "freeCourseRms": 0.5901492638220648
+          }
+        },
+        {
+          "seed": 9857201,
+          "flip": true,
+          "swap": false,
+          "stock": {
+            "samples": 39578,
+            "yawRms": 1.7083279285310538,
+            "yawJumps": 4022,
+            "peakYawJump": 12.00000000000001,
+            "meanFacingError": 0.0042331461891842535,
+            "bootRms": 0.6868186580427736,
+            "peakBootJump": 4.86657994745119,
+            "courseSamples": 22981,
+            "courseRms": 1.2691099892154238,
+            "accelJumps": 3190,
+            "maxSpeedStep": 1.2676911143741911,
+            "impulseSteps": 87,
+            "peakYawAt": {
+              "id": "away-8",
+              "tick": 29,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-11",
+              "tick": 178,
+              "substep": 1
+            },
+            "freePairs": 38502,
+            "freeJumps": 3114,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 22118,
+            "freeCourseRms": 0.5587003041352165
+          },
+          "trial": {
+            "samples": 39578,
+            "yawRms": 0.2301723290190472,
+            "yawJumps": 0,
+            "peakYawJump": 1.0000000000000497,
+            "meanFacingError": 0.014717468705320823,
+            "bootRms": 0.11173375024422481,
+            "peakBootJump": 2.041405877649816,
+            "courseSamples": 22987,
+            "courseRms": 1.1114331226892085,
+            "accelJumps": 3042,
+            "maxSpeedStep": 1.1017573592311307,
+            "impulseSteps": 75,
+            "peakYawAt": {
+              "id": "away-4",
+              "tick": 116,
+              "substep": 1
+            },
+            "peakSpeedAt": {
+              "id": "home-11",
+              "tick": 178,
+              "substep": 2
+            },
+            "freePairs": 38528,
+            "freeJumps": 2966,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 22143,
+            "freeCourseRms": 0.5619304446425599
+          }
+        },
+        {
+          "seed": 9857202,
+          "flip": false,
+          "swap": true,
+          "stock": {
+            "samples": 39578,
+            "yawRms": 1.8433063680107349,
+            "yawJumps": 4656,
+            "peakYawJump": 12.00000000000001,
+            "meanFacingError": 0.004359148648319644,
+            "bootRms": 0.7407841892111057,
+            "peakBootJump": 4.8666594477405685,
+            "courseSamples": 25592,
+            "courseRms": 0.8346617936541678,
+            "accelJumps": 3320,
+            "maxSpeedStep": 1.6489176342269798,
+            "impulseSteps": 100,
+            "peakYawAt": {
+              "id": "home-8",
+              "tick": 30,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-2",
+              "tick": 290,
+              "substep": 1
+            },
+            "freePairs": 38056,
+            "freeJumps": 3216,
+            "maxFreeStep": 0.07500000000000062,
+            "freeSamples": 24334,
+            "freeCourseRms": 0.5637952192980918
+          },
+          "trial": {
+            "samples": 39578,
+            "yawRms": 0.2613972958508259,
+            "yawJumps": 0,
+            "peakYawJump": 1.0000000000001563,
+            "meanFacingError": 0.017133909899529474,
+            "bootRms": 0.12347110073844944,
+            "peakBootJump": 1.892620640018617,
+            "courseSamples": 25559,
+            "courseRms": 0.8454397780609841,
+            "accelJumps": 3056,
+            "maxSpeedStep": 1.8084215943721964,
+            "impulseSteps": 91,
+            "peakYawAt": {
+              "id": "away-10",
+              "tick": 270,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "home-8",
+              "tick": 202,
+              "substep": 4
+            },
+            "freePairs": 38082,
+            "freeJumps": 2953,
+            "maxFreeStep": 0.07500000000000062,
+            "freeSamples": 24327,
+            "freeCourseRms": 0.5721828527931335
+          }
+        },
+        {
+          "seed": 9857203,
+          "flip": true,
+          "swap": true,
+          "stock": {
+            "samples": 39578,
+            "yawRms": 1.7812780667583834,
+            "yawJumps": 4315,
+            "peakYawJump": 12.00000000000001,
+            "meanFacingError": 0.00395003498981677,
+            "bootRms": 0.7157298778812661,
+            "peakBootJump": 4.865283085233208,
+            "courseSamples": 23690,
+            "courseRms": 1.233334038729454,
+            "accelJumps": 3130,
+            "maxSpeedStep": 2.681882996754871,
+            "impulseSteps": 69,
+            "peakYawAt": {
+              "id": "away-8",
+              "tick": 29,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "away-9",
+              "tick": 52,
+              "substep": 4
+            },
+            "freePairs": 38231,
+            "freeJumps": 3022,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 22431,
+            "freeCourseRms": 0.5418072541024815
+          },
+          "trial": {
+            "samples": 39578,
+            "yawRms": 0.24573560049762957,
+            "yawJumps": 0,
+            "peakYawJump": 1.0000000000001563,
+            "meanFacingError": 0.015222775073846565,
+            "bootRms": 0.11914788067099243,
+            "peakBootJump": 2.9875661091528873,
+            "courseSamples": 23696,
+            "courseRms": 1.3720621207768278,
+            "accelJumps": 2870,
+            "maxSpeedStep": 2.68192825232834,
+            "impulseSteps": 73,
+            "peakYawAt": {
+              "id": "away-8",
+              "tick": 260,
+              "substep": 0
+            },
+            "peakSpeedAt": {
+              "id": "away-9",
+              "tick": 52,
+              "substep": 4
+            },
+            "freePairs": 38195,
+            "freeJumps": 2771,
+            "maxFreeStep": 0.07500000000000107,
+            "freeSamples": 22392,
+            "freeCourseRms": 0.5507306807170935
+          }
+        }
+      ]
+    }
+  }
+}

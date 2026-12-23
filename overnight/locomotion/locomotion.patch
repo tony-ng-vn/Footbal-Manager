@@ -1,0 +1,1057 @@
+diff --git a/src/small-match/movement.ts b/src/small-match/movement.ts
+index 5a96218..8f85921 100644
+--- a/src/small-match/movement.ts
++++ b/src/small-match/movement.ts
+@@ -1,6 +1,7 @@
+ import { nearbyPost } from './rules/frame.ts'
+ import { sin, cos, atan2 } from './angles.ts'
+ import { DT } from '../physics/types.ts'
++import { TICK_HZ } from '../types.ts'
+ import { OFFSET } from '../possession.ts'
+ import { approachTime, bodyRadius, running, swingLimit, type Boot, type Intent, type Motor, type Pitch, type Runner } from './model.ts'
+ 
+@@ -15,9 +16,21 @@ const MAX_PASSES = 80
+ const limit = (value: number, max: number) => Math.max(-max, Math.min(max, value))
+ const wrap = (angle: number) => atan2(sin(angle), cos(angle))
+ const byId = (a: Runner, b: Runner) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+-type Gait = Pick<Boot, 'phase' | 'plant' | 'swing'> & { preparationSteps: number }
++type Gait = Pick<Boot, 'phase' | 'plant' | 'swing'> & { preparationSteps: number, yawRate?: number }
+ 
+ export type Legs = Map<string, Gait>
++// Signed angle in radians and previous achieved rate in rad/s.
++export type TurnControl = (remaining: number, rate: number) => number
++
++// Experimental. Ramp to the turn ceiling over one decision. Near the
++// target the two equal time constants damp the response without a snap.
++// These time scales are engineering choices, not measured human torques.
++const yawStep = TURN * TICK_HZ * DT
++const gain = 2 * TICK_HZ * DT
++export const dampedTurn: TurnControl = (angle, rate) => {
++  const desired = gain * gain * angle / DT + (1 - gain) ** 2 * rate
++  return rate + limit(desired - rate, yawStep)
++}
+ 
+ function capSpeed(p: Runner) {
+   const squared = p.vx * p.vx + p.vy * p.vy
+@@ -28,9 +41,15 @@ function capSpeed(p: Runner) {
+   return scale < 1 - 1e-10
+ }
+ 
+-function steer(p: Runner, intent: Intent, plant: Gait['plant']) {
+-  p.facing += limit(wrap(intent.facing - p.facing), TURN * DT)
+-  if (plant) {
++function steer(p: Runner, intent: Intent, gait: Gait, turn?: TurnControl) {
++  const angle = wrap(intent.facing - p.facing)
++  if (turn) {
++    // Resume the achieved rate with the gait. Alignment for a swing
++    // still uses the unmodified request and the actual new facing.
++    gait.yawRate = limit(turn(angle, gait.yawRate ?? 0), TURN)
++    p.facing += gait.yawRate * DT
++  } else p.facing += limit(angle, TURN * DT)
++  if (gait.plant) {
+     const dx = intent.target.x - p.x, dy = intent.target.y - p.y
+     const d = Math.hypot(dx, dy)
+     const forward = (dx * cos(p.facing) + dy * sin(p.facing)) / (d || 1)
+@@ -128,7 +147,7 @@ function advance(p: Runner, intent: Intent, gait: Gait): Boot {
+     phase: gait.phase, plant: gait.plant, swing: gait.swing }
+ }
+ 
+-export function motor(legs: Legs = new Map()): ReturnType<Motor> {
++export function motor(legs: Legs = new Map(), turn?: TurnControl): ReturnType<Motor> {
+   return (players, intents, pitch) => {
+     for (const [i, p] of players.entries()) {
+       let gait = legs.get(p.id)
+@@ -136,7 +155,7 @@ export function motor(legs: Legs = new Map()): ReturnType<Motor> {
+         gait = { phase: 0, plant: -1, preparationSteps: 0, swing: 0 }
+         legs.set(p.id, gait)
+       }
+-      steer(p, intents[i], gait.plant)
++      steer(p, intents[i], gait, turn)
+     }
+     collide(players, pitch)
+     return players.map((p, i) => advance(p, intents[i], legs.get(p.id)!))
+diff --git a/research/phase1/locomotion/README.md b/research/phase1/locomotion/README.md
+new file mode 100644
+index 0000000..96b4de0
+--- /dev/null
++++ b/research/phase1/locomotion/README.md
+@@ -0,0 +1,117 @@
++# Turn control under recorded intentions
++
++Run from the repository root with Node 24 or newer.
++No training, server or external packages are required.
++
++```sh
++lab=research/phase1/locomotion
++mkdir -p artifacts/phase1
++node --test --test-concurrency=1 "$lab/turn.test.ts" tests/small-movement.test.ts
++node "$lab/demo.ts" artifacts/phase1/turns.html
++node "$lab/study.ts" damped development
++node "$lab/study.ts" damped validation
++node "$lab/study.ts" damped confirmation
++```
++
++Open the generated file offline.
++The first clip follows a supporting runner as a defender closes.
++The second shows a support target changing across the field.
++The remaining six isolate the same runner on a straight approach, three late cuts, a receiving approach and a recovery.
++The slider steps through the actual 120 Hz endpoints.
++The clock reports the end of the displayed zero-based substep.
++A grid square is one metre.
++The discs and arrows are schematic.
++Target, ball and opponent can be outside the local view.
++The ranges in this study have been used and should not be reused for selection of another controller.
++
++## What changes
++
++Use `motor(new Map(), dampedTurn)` from [movement.ts](../../../src/small-match/movement.ts) to try the prototype.
++Calling `motor()` keeps the original behavior.
++At a checkpoint, save the legs map with the physical state and resume with the same law.
++The optional angular velocity is in radians per second.
++
++A small 20 Hz facing request can be spent at the start of the first 120 Hz step.
++This moves the effective boot quickly and then stops it until the next request.
++The trial bounds the rate change to one sixth of the shared turn limit per physical step.
++For small errors it uses a critically damped discrete response.
++With gain g = 2 * TICK_HZ * DT, the desired rate equals g squared times the remaining signed angle divided by DT, plus (1 - g) squared times the prior rate.
++The unconstrained error dynamics have a repeated pole at 1 - g.
++Saturation limits the change and caps the resulting rate.
++If the demand reverses abruptly, some rotation can continue in the old direction.
++The time scale is a test assumption.
++It is independent of player name, action, seed, ball and target identity.
++
++The original motor still uses that achieved heading for pace, acceleration, boot position and checking kick alignment.
++There is no extra penalty for cutting.
++The [shared limits](../../../src/small-match/model.ts) and [earliest arrival estimate](../../../src/small-match/perception/reach.ts) are unchanged.
++A projection at maximal acceleration can still be optimistic about a planted step through a bend.
++Neither controller changes the requested destination.
++
++## Paired measurement
++
++[The study](study.ts) records 15 seconds of actual 11v11 play per seed.
++It then substitutes only each player's own recorded commands as inputs to the same engine.
++The stock replay must reproduce every frame and event exactly.
++The trial can change the ball through contact.
++Later commands on this tape remain fixed even if they no longer make sense.
++This isolates execution and cannot establish tactical quality.
++[The demo](demo.ts) also switches at a decision after the actual pass, seeding the trial with the previous substep's achieved yaw rate.
++It checks a separate run with fresh squad decisions and no sideline updates, verifies stock equivalence for the clip and repeats the live trial.
++Only the paired, fixed-command comparison appears in the viewer.
++Observation ages refer to the original player's private tracks.
++
++- Compare consecutive 120 Hz body yaw rates within each player.
++  Report their root mean square (RMS) change in rad/s and count absolute changes over 3 rad/s.
++  Each seed receives equal weight in the mean relative reduction.
++  Measure absolute facing error at the end of each decision.
++- Report RMS change in raw motor boot velocity in m/s before ankle displacement by the solver.
++  The velocity of a foot in contact with a ball may differ.
++- Count changes in scalar acceleration above 4.5 m/s^2 per step and separately count velocity increments above the planted budget.
++  Include maximum speed change in m/s.
++  Also report free steps, excluding even possible contact with another body or a post.
++  A flight interval is expected to change acceleration.
++- Derive travel direction from velocity, retaining only consecutive samples at or above 1.5 m/s.
++  Its rate can jump during a body collision.
++  Free-course RMS also excludes pairs of steps exposed to possible collisions.
++  A reversal through rest is visible in displacement and speed.
++- The controlled runs use a late cue and no preview.
++  The exit gate is 5 m along the new direction, or 0.55 m before a shorter destination.
++  Gate time alone does not imply passing close to its centre.
++  Report lateral miss, minimum speed before the gate, the path length of the first braking episode until speed rises again, and first entry within 0.55 m of the point.
++  Settling needs both distance at most 0.1 m and speed at most 0.4 m/s.
++- The rolling-ball test crosses four cue times, three offsets and two pressure conditions.
++  A success means the receiver made the first actual contact within 1.5 s.
++  Only the earliest centred, unopposed cue serves as the clear control.
++  Losing other contacts is reported even if the control survives.
++
++## Selection and limits
++
++Development used 83167, 2201 and 9857000-9857003.
++Replace `damped` with `proportional`, `limited` or `stopping` for the three earlier development attempts.
++Among the four passing candidates, the damped response gave the lowest mean RMS.
++The engineering screen requires at least 40 percent improvement, no clear-control loss, at most 0.05 rad extra mean facing error, 0.01 rad overshoot on a fixed turn, 0.10 s additional route delay and 0.25 m additional gate miss.
++The straight negative control must be identical.
++These thresholds do not establish human realism.
++
++Validation used 9857100-9857103 with opposite ends, exchanging plans in the last two.
++The first rotated isolated stock control hit a small-game post.
++Explicitly supplying the regulation pitch fixed the apparatus with identical development output.
++The frozen law was unchanged.
++Fresh confirmation used 9857200-9857203 with different headings, distances, gait timing and pass speed.
++It reduced the mean relative yaw-rate jump RMS by 86.16 percent across four 15-second passages.
++Unobstructed course-rate change RMS rose from 0.562 to 0.569 rad/s.
++The pressured late cue lost one first touch, with none gained, across the 24 paired rolls.
++Keep this opt-in pending further tests of late receiving and strike alignment.
++
++### Football references
++
++A [study of 23 soccer players](https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2020.594567/full#T1) found more braking steps and longer plant contacts with sharper planned changes of direction.
++For a 20 m approach, the reported mean plant contacts were 0.15, 0.18 and 0.33 seconds for 45, 90 and 180 degrees.
++Use the ordering as a check on braking cost.
++Our cues arrive late, so the study times cannot calibrate these trajectories or the body's yaw acceleration.
++
++[In-match acceleration profiles of 14 elite players](https://www.mdpi.com/2076-3417/12/24/12987) were fitted from positive accelerations over a range of speeds.
++Their 0.1 s measurement intervals and theoretical intercepts are different quantities from this motor's per-plant limits.
++A shared speed-dependent forward force curve would need a corresponding reachable-distance calculation and held-out interception checks.
++This experiment leaves that work separate.
+diff --git a/research/phase1/locomotion/demo.ts b/research/phase1/locomotion/demo.ts
+new file mode 100644
+index 0000000..806a4c3
+--- /dev/null
++++ b/research/phase1/locomotion/demo.ts
+@@ -0,0 +1,117 @@
++// A short branch on the real engine. The ball is already moving before
++// switching motors, so a different kick cannot explain a different arrival.
++import assert from 'node:assert/strict'
++import { readFileSync, writeFileSync } from 'node:fs'
++import { reference, match } from '../../../src/eleven/match.ts'
++import { squadBrain } from '../../../src/eleven/decisions.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { simulate, substeps } from '../../../src/small-match/engine.ts'
++import type { Belief, Brain, MatchEvent, Motor, Team } from '../../../src/small-match/model.ts'
++import { dampedTurn, motor, type Legs } from '../../../src/small-match/movement.ts'
++import { courses, run } from './drills.ts'
++import { distance, speed } from './passage.ts'
++
++const rounded = (n: number) => Number(n.toFixed(5))
++function when(e: MatchEvent) {
++  const tick = e.decisionTick!
++  const within = e.time / DT - tick*substeps
++  const s = Math.min(substeps-1, Math.floor(within))
++  const edge = Math.abs(within - Math.round(within)) < 1e-8 && within > 0 && within < substeps
++  return { id: e.player, kind: e.kind, seconds: e.time, tick,
++    ...(edge ? { boundary: Math.round(within) } : { substep: s, fraction: within-s }) }
++}
++
++function clip(seed: number, id: string, marker: string, begin: number, cut: number, end: number) {
++  const game = reference(seed), { pitch, homeDirection, opening, offside } = game
++  const seconds = end / TICK_HZ
++  const views = new Map<number, Belief>()
++  const source = [...match(game, { seconds, observe(view) {
++    if (view.self.id === id) views.set(view.tick, view)
++  } })]
++  assert(source.every(s => s.changes.length === 0), 'Choose a passage before any coaching adjustment.')
++  const frames = source.map(s => s.frame), players = frames[0].players
++  const slots = new Map(players.map((p, i) => [p.id, i]))
++  const who = slots.get(id)!, opponent = slots.get(marker)!
++  const period = { players, pitch, homeDirection, opening, circle: pitch.circle, startTick: 0, score: frames[0].score, offside }
++  const commands = frames.slice(begin, end).map(f => {
++    const belief = views.get(f.tick)!, intent = f.intents[who]
++    const rival = belief.others.find(q => q.id === marker)
++    return { tick: f.tick, action: intent.action, target: [intent.target.x,intent.target.y],
++      facing: intent.facing, ballAge: belief.ball?.age, markerAge: rival?.age }
++  })
++  function play(mode: 'stock' | 'tape' | 'live') {
++    const legs: Legs = new Map()
++    const normal = motor(legs), trial = motor(legs, dampedTurn)
++    const tape: Brain = () => ({tick, self}) => frames[tick].intents[slots.get(self.id)!]
++    const brain = (side: Team) => {
++      const { plan, roster } = game.teams[side]
++      return mode === 'tape' ? tape : squadBrain(side, homeDirection, pitch, plan,
++        new Map(roster.map(p => [p.number, p])), undefined, offside)
++    }
++    let step = 0, yaw = 0
++    const switchAtCue: Motor = () => (runners, intents, field) => {
++      const before = runners[who].facing
++      const previous = step === cut*substeps-1 ? runners.map(p => p.facing) : undefined
++      const move = mode === 'stock' || step < cut*substeps ? normal : trial
++      const boots = move(runners, intents, field)
++      // Carry over actual angular motion at the switch, including windup.
++      if (previous) runners.forEach((p, i) => {
++        legs.get(p.id)!.yawRate = (p.facing - previous[i]) / DT
++      })
++      yaw = (runners[who].facing - before) / DT
++      step++
++      return boots
++    }
++    const trace: number[][] = []
++    const result = simulate({ seed, period, seconds, motor: switchAtCue, brains: [brain(0), brain(1)] }, {
++      inspect(after, ball, boots, bodies) {
++        if (after <= begin*substeps) return
++        assert.equal(after, begin*substeps + trace.length + 1)
++        const p = bodies[who], b = boots[who], q = bodies[opponent]
++        trace.push([p.x, p.y, speed(p), p.facing, yaw, b.x, b.y, ball.position.x, ball.position.y, q.x, q.y])
++      },
++    })
++    assert.equal(trace.length, (end - begin)*substeps)
++    assert.deepEqual(result.frames.slice(0, cut+1), frames.slice(0, cut+1))
++    if (mode === 'stock') {
++      assert.deepEqual(result.frames, frames)
++      assert.deepEqual(result.events, source.flatMap(s => s.events))
++    }
++    if (mode === 'tape') assert.deepEqual(result.frames.map(f => f.intents), frames.map(f => f.intents))
++    const first = result.events.find(e => e.time >= cut/TICK_HZ && (e.kind === 'touch' || e.kind === 'strike'))
++    const turn = trace.slice((cut-begin)*substeps).map(row => row[4])
++    const rms = Math.sqrt(turn.slice(1).reduce((s, v, i) => s+(v-turn[i])**2, 0) / (turn.length-1))
++    const changed = result.frames.find(f => JSON.stringify(f.intents[who]) !== JSON.stringify(frames[f.tick].intents[who]))
++    return { trace, metrics: { rms, first: first && when(first), changedAt: changed?.tick } }
++  }
++  const stock = play('stock'), trial = play('tape'), live = play('live')
++  assert.deepEqual(play('live'), live)
++  const at = (tick: number) => frames[tick].players
++  const touch = stock.metrics.first?.tick
++  const gap = (tick: number) => distance(at(tick)[who], at(tick)[opponent])
++  const pressure = touch && stock.metrics.first?.id === id ? {
++    atTick: touch, gapMetres: gap(touch), halfSecondEarlier: gap(touch - TICK_HZ/2),
++    markerAge: views.get(touch)?.others.find(p => p.id === marker)?.age,
++  } : undefined
++  return { seed, id, marker, begin, cut, end, commands, pressure, stock, trial, live }
++}
++
++const clips = [clip(83167, 'away-6', 'home-10', 84, 95, 132),
++  clip(83167, 'home-2', 'away-11', 180, 180, 220)]
++const routes = courses.map(c => {
++  const a = run(c), b = run(c, dampedTurn)
++  const length = Math.ceil((Math.max(a.metrics.settled, b.metrics.settled) + .1) / DT)
++  const rows = (path: typeof a) => path.trace.slice(0,length).map(r => [r.x,r.y,r.speed,r.facing,r.yaw])
++  return { name: c.name, begin: c.runTicks, target: [a.target.x, a.target.y], stock: rows(a), trial: rows(b) }
++})
++const report = clips.map(({seed,id,marker,begin,cut,end,stock,trial,live,pressure}) => ({
++  seed, id, marker, begin, cut, end, pressure, stock: stock.metrics, tape: trial.metrics, live: live.metrics,
++}))
++console.log(JSON.stringify(report, null, 2))
++if (process.argv[2]) {
++  const template = readFileSync(new URL('./viewer.html', import.meta.url), 'utf8')
++  const data = { clips: clips.map(({live, ...c}) => c), routes, hz: 1 / DT, substeps }
++  const json = JSON.stringify(data, (_, v) => typeof v === 'number' ? rounded(v) : v).replaceAll('<', '\\u003c')
++  writeFileSync(process.argv[2], template.replace('/*REPLAY*/null', () => json))
++}
+diff --git a/research/phase1/locomotion/drills.ts b/research/phase1/locomotion/drills.ts
+new file mode 100644
+index 0000000..e09a761
+--- /dev/null
++++ b/research/phase1/locomotion/drills.ts
+@@ -0,0 +1,97 @@
++import assert from 'node:assert/strict'
++import { regulation } from '../../../src/eleven/formation.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++import { simulate, substeps } from '../../../src/small-match/engine.ts'
++import { running } from '../../../src/small-match/model.ts'
++import { motor, type TurnControl } from '../../../src/small-match/movement.ts'
++import { arrival } from '../../../src/small-match/perception/reach.ts'
++import { drill, request, rolling, runner } from '../../contact/drills.ts'
++import { distance, speed, wrap } from './passage.ts'
++
++export type Course = { name: string, runTicks: number, angle: number, look: number, metres: number, startSpeed: number }
++export const courses: Course[] = [
++  { name: 'short', runTicks: 0, angle: 0, look: 0, metres: 8, startSpeed: 0 },
++  ...[45, 90, 180].map(angle => ({ name: 'cut' + angle, runTicks: 57, angle, look: angle, metres: 12, startSpeed: 0 })),
++  { name: 'receive', runTicks: 0, angle: 25, look: 80, metres: 3.8, startSpeed: 3 },
++  { name: 'recovery', runTicks: 44, angle: 145, look: 160, metres: 9, startSpeed: 0 },
++]
++
++// Each cut is a late cue at a fixed instant, with no preview of the new lane.
++// The straight lead-in is identical across laws, down to the support phase.
++export function run(spec: Course, turn?: TurnControl, heading = 0, side = 1) {
++  const p = runner(0, 0, heading, spec.startSpeed), move = motor(new Map(), turn)
++  const forward = request({ x: 30*Math.cos(heading), y: 30*Math.sin(heading) }, heading)
++  // Use the match pitch. A rotated lead-in can hit the small game's posts.
++  for (let j = 0; j < spec.runTicks * substeps; j++) move([p], [forward], regulation)
++  const cue = { ...p }
++  const angle = heading + side * spec.angle * Math.PI / 180
++  const look = heading + side * spec.look * Math.PI / 180
++  const ux = Math.cos(angle), uy = Math.sin(angle)
++  const target = { x: p.x + ux*spec.metres, y: p.y + uy*spec.metres }
++  const command = request(target, look === heading ? heading : wrap(look))
++  const forecast = arrival(p, target)
++  let gate: number | undefined, miss: number | undefined, entered: number | undefined, settled: number | undefined
++  let facing: number | undefined, brake: number | undefined, startBrakeSpeed = 0, brakePath = 0, braking = false
++  let overshoot = 0, low = speed(p), high = speed(p), maxStep = 0, yaw = 0, peakYawJump = 0
++  const trace = []
++  for (let j = 0; j < 5 / DT; j++) {
++    const before = { ...p }
++    const [foot] = move([p], [command], regulation)
++    const now = (j+1)*DT, v = speed(p), delta = v - speed(before)
++    const next = (p.facing - before.facing) / DT
++    peakYawJump = Math.max(peakYawJump, Math.abs(next - yaw))
++    yaw = next
++    maxStep = Math.max(maxStep, Math.abs(delta))
++    assert(Math.hypot(p.vx-before.vx, p.vy-before.vy) <= running.acceleration*DT + 1e-8)
++    assert(v <= running.speed + 1e-8 && Math.abs(yaw) <= running.turn + 1e-8)
++    const along = (p.x-cue.x)*ux + (p.y-cue.y)*uy
++    if (gate === undefined) low = Math.min(low, v)
++    if (delta < -1e-6 && brake === undefined) {
++      brake = j*DT
++      braking = true
++      startBrakeSpeed = speed(before)
++    }
++    if (braking && delta > 1e-6) braking = false
++    if (braking) brakePath += v*DT
++    high = Math.max(high, v)
++    overshoot = Math.max(overshoot, Math.abs(p.facing - cue.facing) - Math.abs(look - heading))
++    if (along >= Math.min(5, spec.metres - .55) && gate === undefined) {
++      gate = now
++      miss = Math.abs((p.x-cue.x)*uy - (p.y-cue.y)*ux)
++    }
++    if (distance(p, target) <= .55) entered ??= now
++    if (distance(p, target) <= .1 && v <= .4) settled ??= now
++    if (Math.abs(wrap(look-p.facing)) <= .05) facing ??= now
++    trace.push({ tick: spec.runTicks + Math.floor(j/substeps), substep: j%substeps, time: now,
++      x: p.x, y: p.y, speed: v, facing: p.facing, yaw, plant: foot.plant, accel: delta / DT })
++  }
++  assert(gate !== undefined && entered !== undefined && settled !== undefined && facing !== undefined)
++  return {
++    metrics: { name: spec.name, entry: speed(cue), high, low, gate, miss: miss!, forecast, entered, settled,
++      delay: entered-forecast, brake, startBrakeSpeed, brakePath, facing, overshoot, peakYawJump, maxStep },
++    cue, target, trace,
++  }
++}
++
++// A constant request can still miss. Only the real swept contact and match
++// rules count a touch. Central early cues are controls, late wide ones probes.
++export function receive(turn?: TurnControl, side = 1, pace = 5) {
++  const angle = side * Math.PI / 3, c = Math.cos(angle), s = Math.sin(angle)
++  const arrivals = []
++  for (const pressed of [false, true]) for (const cue of [7, 18, 22, 24]) for (const offset of [-.22, 0, .22]) {
++    const players = [runner(-2.8, 0, 0, 2.5)]
++    if (pressed) players.push(runner(.45, -side*5.5, side*Math.PI/2, .5, 1, 4))
++    const { from, options } = drill({
++      players, seconds: 1.5, ball: rolling(6*c - s*offset, 6*s + c*offset, -pace*c, -pace*s),
++      command: (p, t) => p.team === 0
++        ? request({ x: 0, y: 0 }, t < cue/TICK_HZ ? 0 : angle, 0, 'receive')
++        : request({ x: .45, y: 0 }, side*Math.PI/2, 0, 'press'),
++    })
++    const result = simulate({ ...options, motor: () => motor(new Map(), turn) }, { from })
++    const e = result.events.find(x => x.kind === 'touch' || x.kind === 'strike')
++    arrivals.push({ pressed, cue, offset, clean: !pressed && cue === 7 && offset === 0,
++      received: e?.player === players[0].id, first: e?.player, time: e?.time })
++  }
++  return arrivals
++}
+diff --git a/research/phase1/locomotion/passage.ts b/research/phase1/locomotion/passage.ts
+new file mode 100644
+index 0000000..e74d7ca
+--- /dev/null
++++ b/research/phase1/locomotion/passage.ts
+@@ -0,0 +1,144 @@
++import assert from 'node:assert/strict'
++import { match, reference, type Fixture } from '../../../src/eleven/match.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++import { cos, sin } from '../../../src/small-match/angles.ts'
++import { substeps, simulate } from '../../../src/small-match/engine.ts'
++import { bodyRadius, running, type Brain, type MatchFrame, type Motor, type Point, type Runner } from '../../../src/small-match/model.ts'
++import { motor, type TurnControl } from '../../../src/small-match/movement.ts'
++import { nearbyPost } from '../../../src/small-match/rules/frame.ts'
++import { OFFSET } from '../../../src/possession.ts'
++
++export const distance = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y)
++export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
++export const speed = (p: Runner) => Math.hypot(p.vx, p.vy)
++
++export function fixture(seed: number, flip: boolean, swap: boolean) {
++  const f = reference(seed)
++  if (flip) f.homeDirection = -1
++  const [a, b] = f.teams
++  if (swap) [a.plan, b.plan] = [b.plan, a.plan]
++  return f
++}
++
++// Observe the motor's output before the ball can displace the effective foot.
++// Differences are between consecutive 120 Hz samples of the same player.
++export function meter(turn?: TurnControl) {
++  let samples = 0, endTicks = 0, facingError = 0, impulseSteps = 0
++  let yawSq = 0, peakYawJump = 0, yawJumps = 0, accelJumps = 0, maxSpeedStep = 0
++  let courseSamples = 0, courseSq = 0, bootSq = 0, peakBootJump = 0
++  let freeSamples = 0, freeSq = 0, freeJumps = 0, freePairs = 0, maxFreeStep = 0
++  type Moment = { id: string, tick: number, substep: number }
++  let peakYawAt: Moment | undefined, peakSpeedAt: Moment | undefined
++  const reach = bodyRadius + running.speed * DT
++  const measured: Motor = () => {
++    const move = motor(new Map(), turn)
++    let step = 0
++    type Previous = { yaw: number, accel: number, course?: number, footX: number, footY: number, free: boolean, plant: number }
++    const history = new Map<string, Previous>()
++    return (players, commands, pitch) => {
++      const before = players.map(p => ({ ...p }))
++      const feet = move(players, commands, pitch)
++      step++
++      for (const [i, p] of players.entries()) {
++        const q = before[i], last = history.get(p.id)
++        const yaw = (p.facing - q.facing) / DT, accel = (speed(p) - speed(q)) / DT
++        const dv = Math.hypot(p.vx - q.vx, p.vy - q.vy)
++        const at = () => ({ id: p.id, tick: Math.floor((step-1)/substeps), substep: (step-1)%substeps })
++        // Conservative exclusion. Even possible disc or post contacts
++        // are left out of the free-motion diagnostics.
++        const free = !nearbyPost(q, reach, pitch) && before.every(r =>
++          r === q || Math.abs(r.x-q.x) > 2*reach || distance(q, r) > 2*reach)
++        if (free) {
++          assert(dv <= (last?.plant === 0 ? 0 : running.acceleration * DT) + 1e-8)
++          maxFreeStep = Math.max(maxFreeStep, Math.abs(accel)*DT)
++        }
++        // Post and body impulses may exceed the planted force budget.
++        if (dv > running.acceleration * DT + 1e-8) impulseSteps++
++        assert(speed(p) <= running.speed + 1e-8 && Math.abs(yaw) <= running.turn + 1e-8)
++        assert(Math.hypot(p.x - q.x - p.vx*DT, p.y - q.y - p.vy*DT) < 1e-8)
++        if (step % substeps === 0) {
++          endTicks++
++          facingError += Math.abs(wrap(commands[i].facing - p.facing))
++        }
++        // At a stop a velocity angle is undefined. A slow reversal is
++        // counted by the displacement probe, never as a yaw impulse.
++        const course = Math.min(speed(q), speed(p)) >= 1.5
++          ? Math.atan2(q.vx*p.vy - q.vy*p.vx, q.vx*p.vx + q.vy*p.vy) / DT : undefined
++        const footX = (feet[i].x - (q.x + OFFSET * cos(q.facing))) / DT
++        const footY = (feet[i].y - (q.y + OFFSET * sin(q.facing))) / DT
++        assert(Math.hypot(footX, footY) <= running.speed + OFFSET * running.turn + 1e-8)
++        if (last) {
++          samples++
++          const jump = Math.abs(yaw - last.yaw)
++          if (jump > peakYawJump) peakYawAt = at()
++          peakYawJump = Math.max(peakYawJump, jump)
++          yawSq += jump * jump
++          if (jump > running.turn / 2 + 1e-8) yawJumps++
++          const pulse = Math.abs(accel - last.accel) > running.acceleration / 2 + 1e-8
++          if (pulse) accelJumps++
++          if (last.free && free) {
++            freePairs++
++            if (pulse) freeJumps++
++          }
++          if (last.course !== undefined && course !== undefined) {
++            courseSamples++
++            courseSq += (course - last.course) ** 2
++            if (last.free && free) {
++              freeSamples++
++              freeSq += (course - last.course) ** 2
++            }
++          }
++          const footJump = Math.hypot(footX - last.footX, footY - last.footY)
++          bootSq += footJump ** 2
++          peakBootJump = Math.max(peakBootJump, footJump)
++        }
++        if (Math.abs(accel) * DT > maxSpeedStep) peakSpeedAt = at()
++        maxSpeedStep = Math.max(maxSpeedStep, Math.abs(accel) * DT)
++        history.set(p.id, { yaw, accel, course, footX, footY, free, plant: feet[i].plant })
++      }
++      return feet
++    }
++  }
++  return {
++    measured,
++    read: () => ({
++      samples, yawRms: Math.sqrt(yawSq / samples), yawJumps, peakYawJump, meanFacingError: facingError / endTicks,
++      bootRms: Math.sqrt(bootSq / samples), peakBootJump, courseSamples, courseRms: Math.sqrt(courseSq / courseSamples),
++      accelJumps, maxSpeedStep, impulseSteps, peakYawAt, peakSpeedAt,
++      freePairs, freeJumps, maxFreeStep, freeSamples, freeCourseRms: Math.sqrt(freeSq / freeSamples),
++    }),
++  }
++}
++
++export function record(game: Fixture, seconds = 15) {
++  // Only the original match does the seeing, thinking and choosing here.
++  const samples = [...match(game, { seconds })]
++  const frames = samples.map(s => s.frame), events = samples.flatMap(s => s.events)
++  const slot = new Map(frames[0].players.map((p, i) => [p.id, i]))
++  const replay: Brain = () => ({ tick, self }) => frames[tick].intents[slot.get(self.id)!]
++  const { seed, pitch, homeDirection, opening, offside } = game
++  const period = { players: frames[0].players, pitch, homeDirection, opening, circle: pitch.circle,
++    startTick: 0, score: frames[0].score, offside }
++  return (control?: TurnControl) => {
++    const probe = meter(control)
++    const result = simulate({ seed, seconds, period, brains: [replay, replay], motor: probe.measured })
++    if (!control) {
++      assert.deepEqual(result.frames, frames)
++      assert.deepEqual(result.events, events)
++    }
++    return { result, metrics: probe.read() }
++  }
++}
++
++export function reversal(frames: MatchFrame[], id: string, start: number) {
++  const positions = frames.slice(start, start + 2*TICK_HZ + 1).map(f => {
++    const players: Runner[] = f.players
++    return players.find(p => p.id === id)!
++  })
++  const [a, b, c] = [positions[0], positions[TICK_HZ], positions[2*TICK_HZ]]
++  const angle = wrap(Math.atan2(c.y-b.y, c.x-b.x) - Math.atan2(b.y-a.y, b.x-a.x))
++  const minimum = Math.min(...positions.map(speed))
++  return { id, start, degrees: Math.abs(angle)*180/Math.PI, minimum, tick: start + positions.findIndex(p => speed(p) === minimum),
++    distance1: distance(a, b), distance2: distance(b, c) }
++}
+diff --git a/research/phase1/locomotion/study.ts b/research/phase1/locomotion/study.ts
+new file mode 100644
+index 0000000..84cb5fa
+--- /dev/null
++++ b/research/phase1/locomotion/study.ts
+@@ -0,0 +1,78 @@
++import assert from 'node:assert/strict'
++import { rng } from '../../../src/random.ts'
++import type { TurnControl } from '../../../src/small-match/movement.ts'
++import { courses, run, receive } from './drills.ts'
++import { fixture, record, reversal } from './passage.ts'
++import * as versions from './turns.ts'
++
++const mean = (a: number[]) => a.reduce((s, x) => s+x, 0) / a.length
++const count = (a: boolean[]) => a.filter(Boolean).length
++const phases = { development: 9857000, validation: 9857100, confirmation: 9857200 }
++
++function compare(name: keyof typeof versions, phase: keyof typeof phases) {
++  const turn: TurnControl = versions[name]
++  const development = phase === 'development', fresh = phase === 'confirmation'
++  const first = phases[phase], random = rng(first)
++  const seeds = Array.from({ length: 4 }, (_, i) => first + i)
++  if (development) seeds.unshift(83167, 2201)
++  const tapes = seeds.map((seed, i) => {
++    const flip = phase === 'validation' || (fresh && i%2 === 1)
++    const swap = !development && i >= 2
++    const source = record(fixture(seed, flip, swap))
++    const stock = source(), trial = source(turn)
++    if (i === 0) assert.deepEqual(trial, source(turn))
++    const tape = { seed, flip, swap, stock: stock.metrics, trial: trial.metrics }
++    if (seed !== 83167) return tape
++    return { ...tape, anchor: [stock, trial].map(x => reversal(x.result.frames, 'home-2', 180)) }
++  })
++  const routes = courses.map(c => {
++    const spec = fresh ? { ...c, metres: c.metres + random() - .5,
++      runTicks: c.runTicks ? c.runTicks - 8 + Math.floor(random()*16) : 0 } : c
++    const heading = development ? 0 : (fresh ? random()*2 - 1 : -3)
++    const side = development ? 1 : -1
++    const stock = run(spec, undefined, heading, side), trial = run(spec, turn, heading, side)
++    if (c.name === 'short') assert.deepEqual(stock, trial)
++    return { spec, heading, side, stock: stock.metrics, trial: trial.metrics }
++  })
++  const side = development ? 1 : -1, pace = fresh ? 5.3 : 5
++  const before = receive(undefined, side, pace), after = receive(turn, side, pace)
++  const touches = before.map((a, i) => ({ ...a, trial: after[i].received, trialFirst: after[i].first, trialTime: after[i].time }))
++  assert(touches.some(x => x.clean && x.received))
++  const summary = {
++    passages: tapes.length,
++    samples: tapes.reduce((s,x) => s+x.stock.samples, 0),
++    yawRms: mean(tapes.map(x => x.trial.yawRms)),
++    stockRms: mean(tapes.map(x => x.stock.yawRms)),
++    improvement: mean(tapes.map(x => 1-x.trial.yawRms/x.stock.yawRms)),
++    peakYawJump: Math.max(...tapes.map(x => x.trial.peakYawJump)),
++    jumps: tapes.reduce((s,x) => s+x.trial.yawJumps, 0),
++    stockJumps: tapes.reduce((s,x) => s+x.stock.yawJumps, 0),
++    bootRms: mean(tapes.map(x => x.trial.bootRms)),
++    stockBootRms: mean(tapes.map(x => x.stock.bootRms)),
++    facingError: mean(tapes.map(x => x.trial.meanFacingError)),
++    stockFacingError: mean(tapes.map(x => x.stock.meanFacingError)),
++    accelJumps: tapes.reduce((s,x) => s+x.trial.accelJumps, 0),
++    stockAccelJumps: tapes.reduce((s,x) => s+x.stock.accelJumps, 0),
++    freeCourseRms: mean(tapes.map(x => x.trial.freeCourseRms)),
++    stockFreeCourseRms: mean(tapes.map(x => x.stock.freeCourseRms)),
++    freeJumps: tapes.reduce((s,x) => s+x.trial.freeJumps, 0),
++    stockFreeJumps: tapes.reduce((s,x) => s+x.stock.freeJumps, 0),
++    maxDelay: Math.max(...routes.flatMap(({stock: a,trial: b}) => [b.gate-a.gate,b.entered-a.entered,b.settled-a.settled])),
++    maxMissIncrease: Math.max(...routes.map(x => x.trial.miss - x.stock.miss)),
++    maxOvershoot: Math.max(...routes.map(x => x.trial.overshoot)),
++    touches: touches.length, received: count(touches.map(x => x.trial)), stockReceived: count(touches.map(x => x.received)),
++    gained: count(touches.map(x => !x.received && x.trial)), lost: count(touches.map(x => x.received && !x.trial)),
++    lostClean: count(touches.map(x => x.clean && x.received && !x.trial)),
++  }
++  const pass = summary.improvement >= .4 && summary.maxDelay <= .1 + 1e-8 && summary.maxMissIncrease <= .25 &&
++    summary.maxOvershoot <= .01 && summary.facingError - summary.stockFacingError <= .05 && !summary.lostClean
++  return { phase, name, summary, pass, routes, touches, tapes }
++}
++
++const [name, phase = 'development'] = process.argv.slice(2)
++if (!Object.hasOwn(versions, name) || !Object.hasOwn(phases, phase)) {
++  throw Error('Use one of ' + Object.keys(versions).join(', ') + ' and development, validation or confirmation')
++}
++if (name !== 'damped' && phase !== 'development') throw Error('Only the frozen turn control uses holdouts.')
++const output = compare(name as keyof typeof versions, phase as keyof typeof phases)
++console.log(JSON.stringify(output, null, 2))
+diff --git a/research/phase1/locomotion/turn.test.ts b/research/phase1/locomotion/turn.test.ts
+new file mode 100644
+index 0000000..762f793
+--- /dev/null
++++ b/research/phase1/locomotion/turn.test.ts
+@@ -0,0 +1,81 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import { DT } from '../../../src/physics/types.ts'
++import { TICK_HZ } from '../../../src/types.ts'
++import { substeps } from '../../../src/small-match/engine.ts'
++import { running, swingLimit } from '../../../src/small-match/model.ts'
++import { dampedTurn, motor, type Legs } from '../../../src/small-match/movement.ts'
++import { request, runner } from '../../contact/drills.ts'
++import { courses, run } from './drills.ts'
++
++test('a small continuing turn does not spend a whole decision in the first physics step', () => {
++  const p = runner(0, 0), step = motor(new Map(), dampedTurn)
++  let last = 0, jump = 0
++  for (let tick = 1; tick <= 10; tick++) {
++    const cue = request(p, tick / TICK_HZ)
++    for (let s = 0; s < substeps; s++) {
++      const before = p.facing
++      step([p], [cue])
++      const rate = (p.facing - before) / DT
++      jump = Math.max(jump, Math.abs(rate - last))
++      last = rate
++    }
++    assert(Math.abs(p.facing - cue.facing) < .05)
++  }
++  assert(jump <= running.turn / substeps + 1e-8, 'peak change in yaw rate was ' + jump + ' rad/s')
++})
++
++test('a reversal preserves angular momentum, original boot alignment and resumable state', () => {
++  const legs: Legs = new Map(), move = motor(legs, dampedTurn)
++  const p = runner(0, 0), cue = request(p, 1)
++  for (let i = 0; i < substeps; i++) move([p], [cue])
++  const copy = { ...p }, replay = motor(structuredClone(legs), dampedTurn)
++  const reverse = request(p, -1, 9)
++  let last = legs.get(p.id)!.yawRate!, aligned = 0, swing = 0
++  assert(Math.abs(last - running.turn) < 1e-8)
++  for (let i = 0; i < 120; i++) {
++    const before = p.facing
++    const [boot] = move([p], [reverse])
++    assert.deepEqual(replay([copy], [reverse])[0], boot)
++    assert.deepEqual(copy, p)
++    const rate = (p.facing - before) / DT
++    if (!i) assert(rate > 0)
++    assert(Math.abs(rate-last) <= running.turn / substeps + 1e-8)
++    last = rate
++    aligned = Math.abs(p.facing - reverse.facing) <= .2 ? aligned+1 : 0
++    if (aligned * DT <= swingLimit.prepare) assert.equal(boot.swing, 0)
++    swing = boot.swing
++  }
++  assert.equal(swing, 9)
++  assert(Math.abs(p.facing + 1) < 1e-8 && Math.abs(last) < 1e-8)
++})
++
++test('both directions cross the seam by the short arc without drifting at rest', () => {
++  for (const sign of [1, -1]) {
++    const p = runner(0, 0, sign * (Math.PI - .08))
++    const move = motor(new Map(), dampedTurn), cue = request(p, -p.facing)
++    let previous = p.facing
++    for (let j = 0; j < 180; j++) {
++      move([p], [cue])
++      assert(sign * (p.facing - previous) >= -1e-10)
++      assert(sign * p.facing <= Math.PI + .08 + 1e-10)
++      previous = p.facing
++    }
++    assert(Math.abs(sign * p.facing - Math.PI - .08) < 1e-10)
++    assert.deepEqual([p.x,p.y,p.vx,p.vy], [0,0,0,0])
++  }
++})
++
++test('a straight run is identical and late cuts retain a braking and arrival cost', () => {
++  const [straight, ...others] = courses
++  assert.deepEqual(run(straight), run(straight, dampedTurn))
++  const cuts = []
++  for (const course of others) {
++    const a = run(course).metrics, b = run(course, dampedTurn).metrics
++    assert(b.entered <= a.entered + .1 && b.gate <= a.gate + .1)
++    assert(b.miss <= a.miss + .25 && b.overshoot < .01)
++    if (course.name.startsWith('cut')) cuts.push(b)
++  }
++  assert(cuts[0].low > cuts[1].low && cuts[1].low > cuts[2].low)
++  assert(cuts[0].gate < cuts[1].gate && cuts[1].gate < cuts[2].gate)
++})
+diff --git a/research/phase1/locomotion/turns.ts b/research/phase1/locomotion/turns.ts
+new file mode 100644
+index 0000000..1386c24
+--- /dev/null
++++ b/research/phase1/locomotion/turns.ts
+@@ -0,0 +1,22 @@
++import { TICK_HZ } from '../../../src/types.ts'
++import { DT } from '../../../src/physics/types.ts'
++import { running } from '../../../src/small-match/model.ts'
++import type { TurnControl } from '../../../src/small-match/movement.ts'
++export { dampedTurn as damped } from '../../../src/small-match/movement.ts'
++
++// The motor applies the same angular speed ceiling to every variant.
++export const proportional: TurnControl = angle => angle * TICK_HZ
++
++// One decision to spin up to the shared turn limit. This is a trial
++// time scale, not a measured torque for an individual athlete.
++const step = running.turn * TICK_HZ * DT
++const slew = (rate: number, desired: number) => rate + Math.max(-step, Math.min(step, desired - rate))
++export const limited: TurnControl = (angle, rate) => slew(rate, proportional(angle, rate))
++
++// At rate v, n braking steps turn through DT * (n*v - step*n*(n-1)/2).
++// Invert the triangular sum to stop on this discrete grid.
++export const stopping: TurnControl = (angle, rate) => {
++  const d = Math.abs(angle) / DT
++  const n = Math.max(1, Math.ceil((Math.sqrt(1 + 8*d/step) - 1) / 2))
++  return slew(rate, Math.sign(angle) * (d/n + step*(n-1)/2))
++}
+diff --git a/research/phase1/locomotion/viewer.html b/research/phase1/locomotion/viewer.html
+new file mode 100644
+index 0000000..aa57301
+--- /dev/null
++++ b/research/phase1/locomotion/viewer.html
+@@ -0,0 +1,281 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<title>Body turns at 120 Hz</title>
++<style>
++* { box-sizing: border-box }
++body { margin:0 auto; max-width:920px; color:var(--foreground,#192b34); font:14px/1.45 var(--font-sans,system-ui) }
++main { display:grid; gap:12px }
++header, .controls, .key { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
++header { justify-content:space-between }
++h1, p { margin:0 }
++h1 { font-size:17px; font-weight:650 }
++button, select {
++  color:inherit; font:inherit; font-size:13px; padding:6px 11px; border-radius:var(--radius,7px);
++  border:1px solid var(--border,#b4c7cc); background:var(--card,#fff); cursor:pointer
++}
++button:hover, select:hover { border-color:var(--ring,#118773) }
++button:disabled { cursor:default; opacity:.5 }
++#play { background:var(--primary,#154b47); color:var(--primary-foreground,#fff); min-width:70px }
++#frames { width:100%; margin:0; accent-color:var(--ring,#118773) }
++#time { font:12px var(--font-mono,monospace); margin-left:auto }
++.fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
++canvas { width:100%; display:block }
++.fields canvas { height:180px; border-radius:var(--radius,10px); background:#103e36 }
++figcaption { font-size:12px; display:flex; gap:6px; align-items:center; flex-wrap:wrap }
++figure { margin:0; display:grid; gap:6px }
++figcaption strong { display:inline-flex; align-items:center; gap:5px }
++figcaption strong:before { content:''; width:14px; border-top:3px solid var(--series) }
++figure:first-child strong:before { border-top-style:dashed }
++figcaption output { font-variant-numeric:tabular-nums; margin-left:auto; font:12px var(--font-mono,monospace) }
++#plot { height:181px; touch-action:pan-y; cursor:crosshair }
++#facts, #note, .key { color:var(--muted-foreground,#46606b); font-size:12px }
++#note { border-top:1px solid var(--border,#cfdeda); padding-top:9px }
++#facts { min-height:18px; font-variant-numeric:tabular-nums }
++#scene { max-width:100%; font-weight:550 }
++@media(max-width:540px) {
++  .fields { gap:6px }
++  .fields canvas { height:145px }
++  figcaption { display:grid; gap:3px }
++  figcaption output { margin:0; font-size:11px }
++  #facts { min-height:36px }
++  #time { margin:0; width:100% }
++  button,select { padding:6px 9px }
++}
++</style>
++</head>
++<body>
++<main>
++<header>
++<h1>Body turns at 120 Hz</h1>
++<select id="scene" aria-label="Recorded passage">
++<option>Receive under pressure</option>
++<option>Support reversal</option>
++<option>Short run and stop</option>
++<option>45 degree cut</option>
++<option>90 degree cut</option>
++<option>180 degree cut</option>
++<option>Approach to receive</option>
++<option>Emergency recovery</option>
++</select>
++</header>
++<p id="intro"></p>
++<div class="fields">
++<figure>
++<figcaption><strong>Stock</strong><output id="stock"></output></figcaption>
++<canvas id="a" aria-label="Stock runner and path"></canvas>
++</figure>
++<figure>
++<figcaption><strong>Damped</strong><output id="trial"></output></figcaption>
++<canvas id="b" aria-label="Damped runner and path"></canvas>
++</figure>
++</div>
++<div id="facts"></div>
++<canvas id="plot" aria-label="Speed and turn rate by physical step for both versions"></canvas>
++<input type="range" id="frames" value="0" min="0" aria-label="Physical step">
++<div class="controls">
++<button id="play">Play</button>
++<button id="prev" aria-label="Previous physical step">Previous</button>
++<button id="next" aria-label="Next physical step">Next</button>
++<button id="cue">Cue</button>
++<select id="rate" aria-label="Playback speed">
++<option value=".1">0.1x</option>
++<option value=".25" selected>0.25x</option>
++<option value="1">1x</option>
++</select>
++<output id="time"></output>
++</div>
++<p id="note"></p>
++</main>
++<script>
++'use strict'
++const data = /*REPLAY*/null
++const byId = id => document.getElementById(id)
++const scene = byId('scene'), seek = byId('frames'), play = byId('play')
++const {hz, substeps} = data
++const palette = getComputedStyle(document.documentElement)
++const color = (key, fallback) => palette.getPropertyValue(key).trim() || fallback
++const series = [color('--warning','#d27b2d'),color('--chart-2','#108979')], fills = ['#ffc17b','#79e4cf']
++document.querySelectorAll('figcaption strong').forEach((s,i) => s.style.setProperty('--series',series[i]))
++let mode, item, paths, index, cue, clock, last, playing = false
++function choose() {
++  stop()
++  mode = scene.selectedIndex
++  item = mode < 2 ? data.clips[mode] : data.routes[mode-2]
++  paths = mode < 2 ? [item.stock.trace,item.trial.trace] : [item.stock,item.trial]
++  seek.max = paths[0].length-1
++  cue = mode < 2 ? (item.cut-item.begin)*substeps : 0
++  byId('intro').textContent = mode === 0
++    ? 'Away 6 moves to receive as Home 10 closes. The two runs use the same requests and the same pass already in flight.'
++    : mode === 1 ? 'Home 2 receives a new target while still supporting. Both runs brake and go back across the lane.'
++    : 'The runner gets one destination and facing at the cue. Both motors use the same planted acceleration, speed and turn limits.'
++  byId('note').textContent = mode === 0
++    ? 'Grey marks the defender. The ring marks the requested body target. The first touch comes at ' +
++      item.stock.metrics.first.seconds.toFixed(5)+' s in stock and '+item.trial.metrics.first.seconds.toFixed(5)+
++      ' s with damping. A touch does not establish possession.'
++    : mode === 1 ? 'The ring follows the recorded target. Damping changes how the body turns. It cannot choose a better destination.'
++    : 'The ring marks the destination. The arrow is achieved facing. Time is measured from the cue. These are late requests without advance knowledge of the turn.'
++  show(mode === 0 ? (item.stock.metrics.first.tick-item.begin)*substeps : mode === 1 ? 70 : 6)
++}
++function canvas(name) {
++  const el = byId(name), dpr = window.devicePixelRatio || 1
++  const w = el.clientWidth, h = el.clientHeight
++  el.width = Math.round(w*dpr)
++  el.height = Math.round(h*dpr)
++  const ctx = el.getContext('2d')
++  ctx.scale(dpr,dpr)
++  ctx.lineJoin='round'
++  return {ctx,w,h}
++}
++function stroke(g,points,color,width=1,dash=[]) {
++  g.beginPath()
++  points.forEach(([x,y],i) => i ? g.lineTo(x,y) : g.moveTo(x,y))
++  g.strokeStyle = color
++  g.lineWidth = width
++  g.setLineDash(dash)
++  g.stroke()
++  g.setLineDash([])
++}
++function field(k,command) {
++  const {ctx:g,w,h} = canvas(k ? 'b' : 'a')
++  const path = paths[k], row = path[index]
++  const [px,py,v,angle,yaw,bx,by,ballX,ballY,qx,qy] = row
++  const target = command ? command.target : item.target
++  const points = paths.flat()
++  if (mode === 0) points.push(...paths[0].map(r => r.slice(9,11)))
++  if (mode === 1) points.push(...item.commands.map(c=>c.target))
++  if (mode > 1) points.push(target)
++  const xs = points.map(p => p[0]), ys = points.map(p => p[1])
++  const l = Math.min(...xs), r = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys)+(mode===0 ? 1.5 : 0)
++  const scale = Math.min(w/(r-l+2.2), h/(bottom-top+2.2), 46)
++  const xy = (x,y) => [w/2+(x-(l+r)/2)*scale,h/2+(y-(top+bottom)/2)*scale]
++  const circle = (x,y,r,fill,outline) => {
++    const pos = xy(x,y)
++    g.beginPath()
++    g.arc(...pos,r,0,Math.PI*2)
++    if (fill) { g.fillStyle=fill; g.fill() }
++    if (outline) { g.lineWidth=1.5; g.strokeStyle=outline; g.stroke() }
++  }
++  for(let x=Math.floor(l-w/scale); x<=r+w/scale; x++) {
++    const [a] = xy(x,0)
++    stroke(g,[[a,0],[a,h]],'#bed7c522')
++  }
++  for(let y=Math.floor(top-h/scale); y<=bottom+h/scale; y++) {
++    const [,a] = xy(0,y)
++    stroke(g,[[0,a],[w,a]],'#bed7c522')
++  }
++  stroke(g,path.map(p=>xy(...p)),'#ffffff45',1.5,[3,4])
++  stroke(g,path.slice(0,index+1).map(p=>xy(...p)),fills[k],2.5)
++  stroke(g,[xy(px,py),xy(...target)],'#fdedbf90',1,[3,4])
++  circle(...target,Math.max(4,.24*scale),null,'#fff6c8')
++  const actor = Math.max(6, .32*scale)
++  if(mode === 0) {
++    stroke(g,path.slice(Math.max(0,index-55),index+1).map(p=>xy(p[9],p[10])),'#c9d6dd82',2)
++    circle(qx,qy,actor,'#788c99','#d6dfe7')
++    stroke(g,path.slice(Math.max(0,index-18),index+1).map(p=>xy(p[7],p[8])),'#ffffff85',1)
++  }
++  const [x,y] = xy(px,py), length = actor+8
++  circle(px,py,actor,fills[k],'#062b27')
++  stroke(g,[[x,y],[x+Math.cos(angle)*length,y+Math.sin(angle)*length]],fills[k],3)
++  stroke(g,[[x,y],[x+Math.cos(angle)*actor,y+Math.sin(angle)*actor]],'#03201c',2)
++  if(mode===0) {
++    circle(bx,by,Math.max(2,.10*scale),fills[k],'#082f2e')
++    circle(ballX,ballY,Math.max(3,.11*scale),'#fff','#061f1c')
++  }
++  byId(k ? 'trial' : 'stock').textContent = v.toFixed(2)+' m/s   '+yaw.toFixed(2)+' rad/s'
++}
++function charts() {
++  const {ctx:g,w,h} = canvas('plot')
++  const left=49, right=w-6, span=right-left
++  const label=getComputedStyle(document.body).color
++  const x=i=>left+span*i/(paths[0].length-1)
++  g.fillStyle=label
++  g.font='11px system-ui'
++  const rule = (p,q,dash=[]) => {
++    g.globalAlpha=.18
++    stroke(g,[p,q],label,1,dash)
++    g.globalAlpha=1
++  }
++  for(const [key,top,unit,min,max] of [[2,8,'m/s',0,6],[4,91,'rad/s',-6,6]]) {
++    const y=n=>top+56*(max-n)/(max-min)
++    rule([left,y(max)],[right,y(max)])
++    rule([left,y(min)],[right,y(min)])
++    if(min<0) rule([left,y(0)],[right,y(0)],[2,4])
++    const centre=y((max+min)/2)
++    g.fillText(key===2 ? 'Speed' : 'Turn',1,centre-4)
++    g.fillText(unit,1,centre+10)
++    g.fillText(String(max),34,y(max)+4)
++    g.fillText(String(min),min<0 ? 29:34,y(min)+4)
++    for(let i=0;i<2;i++){
++      stroke(g,paths[i].map((v,j)=>[x(j),y(v[key])]),series[i],i?1.7:2.5,i ? [] : [5,2])
++    }
++  }
++  if(cue) {
++    rule([x(cue),2],[x(cue),152],[3,3])
++    g.fillText('Cue',x(cue)+4,80)
++  }
++  stroke(g,[[x(index),1],[x(index),152]],label,1.4)
++  const origin = mode < 2 ? item.begin * substeps : 0
++  for (const fraction of [0,.5,1]) {
++    const j=Math.round(fraction*(paths[0].length-1))
++    g.textAlign=fraction === 0 ? 'left' : fraction === 1 ? 'right' : 'center'
++    g.fillText(((j+1+origin)/hz).toFixed(2)+' s',x(j),h-7)
++  }
++}
++function show(i) {
++  index=Math.min(+seek.max,Math.max(0,Math.floor(i)))
++  seek.value=index
++  byId('prev').disabled=index===0
++  byId('next').disabled=index===+seek.max
++  const offset=Math.floor(index/substeps), tick=item.begin+offset
++  const command=mode<2 ? item.commands[offset] : null
++  field(0,command)
++  field(1,command)
++  charts()
++  const seconds=(index+1+(command ? item.begin*substeps : 0))/hz
++  byId('time').textContent=seconds.toFixed(3)+' s  |  Tick '+tick+'  |  Step '+(index%substeps)
++  let facts='Each grid square spans one metre. The solid trail shows movement so far.'
++  if(command) {
++    const age=n=>n==null ? 'unseen' : n===0 ? 'seen' : (n*1000).toFixed(0)+' ms old'
++    facts=item.id+' / '+command.action+' / target ('+command.target.map(x=>x.toFixed(2)).join(', ')+') m'
++    if(mode===0) facts+=' / ball '+age(command.ballAge)+' / '+item.marker+' '+age(command.markerAge)
++  }
++  byId('facts').textContent=facts
++}
++function stop() {
++  playing=false
++  play.textContent='Play'
++  cancelAnimationFrame(clock)
++}
++function frame(now) {
++  if(!playing) return
++  const n=Math.floor((now-last)*hz*Number(byId('rate').value)/1000)
++  if(n>0) {
++    show(index+n)
++    last+=n*1000/(hz*Number(byId('rate').value))
++  }
++  if(index>=+seek.max) stop()
++  else clock=requestAnimationFrame(frame)
++}
++play.onclick=()=>{
++  if(playing) return stop()
++  if(index===+seek.max) show(0)
++  last=performance.now()
++  playing=true
++  play.textContent='Pause'
++  clock=requestAnimationFrame(frame)
++}
++function seekTo(i) { stop(); show(i) }
++byId('prev').onclick=()=>seekTo(index-1)
++byId('next').onclick=()=>seekTo(index+1)
++byId('cue').onclick=()=>seekTo(cue)
++byId('plot').onclick=e=>seekTo(Math.round(+seek.max*(e.offsetX-49)/(e.target.clientWidth-55)))
++seek.oninput=()=>seekTo(+seek.value)
++scene.onchange=choose
++window.addEventListener('resize',()=>show(index))
++choose()
++</script>
++</body>
++</html>

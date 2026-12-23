@@ -1,0 +1,686 @@
+[
+  {
+    "utc": "2026-12-22T08:12:32.563655+00:00",
+    "round": 0,
+    "hypothesis": "The stock motor lags a moving request even on an unobstructed straight. Confirm the earlier signed examples before reusing them.",
+    "singleChange": "None. Turn damping only for the historical positive control.",
+    "commandOrSource": "node --test --test-concurrency=1 research/phase1/locomotion/pace/pace.test.ts at the stock stub. Then node baseline.mjs. See red.log and baseline.json.",
+    "inputs": "2 m/s point for 4 s at 20 Hz, both old 5.3 m/s reception arms with side -1, 83167 and 2201 private stock openings.",
+    "outcome": {
+      "failedTrackingTestMetres": 0.5581110921364836,
+      "fastStock": 15,
+      "fastDamped": 14,
+      "trialsPerArm": 24,
+      "lateCentralStock": 1.2715682497132905,
+      "dampedMiss": true,
+      "away6Contact": 6.051450895618469,
+      "home2Degrees": 171.4550734016829,
+      "signedHome6PrefixAndView": true,
+      "loss": 23.983333333333334
+    },
+    "feedback": "The lag is close to point velocity times the existing closing horizon plus the 20 Hz sample delay. A target can already include a kicking forecast. A moving request therefore need not be an object velocity.",
+    "decision": "Run the velocity correction alone, with no yaw control in either arm.",
+    "nextChange": "Use the radial change between successive requested points, holding the estimate for all six substeps. Check drift, noise, overshoot, both chases and late receptions."
+  },
+  {
+    "utc": "2026-12-22T08:14:30.667239+00:00",
+    "round": 1,
+    "hypothesis": "The stock closing envelope assumes the desired point is stationary. A relative speed request can compensate when it moves.",
+    "singleChange": "Add the signed radial velocity from the last two 20 Hz requests to the distance and approach-time envelope, retaining the heading cap and 120 Hz force ceiling.",
+    "commandOrSource": "node research/phase1/locomotion/pace/check.ts radial r1.json",
+    "inputs": "Ten matched courses, 48 unchanged and 96 moving requests on 5.3 m/s deliveries, both signs.",
+    "outcome": {
+      "meanTrackingError": [
+        1.0283770171982998,
+        0.7764847870946154
+      ],
+      "lateRetreatError": [
+        0.558,
+        0.06
+      ],
+      "brakeOvershoot": [
+        0.815,
+        0
+      ],
+      "crossOvershoot": [
+        0.049,
+        0.604
+      ],
+      "tinyPath": [
+        0.456,
+        0.463
+      ],
+      "steadyHits": [
+        30,
+        30
+      ],
+      "recedingHits": [
+        32,
+        20
+      ],
+      "recedingLost": 16,
+      "recedingGained": 4,
+      "approachingHits": [
+        22,
+        30
+      ],
+      "sprintGate": [
+        1.18333,
+        1.18333
+      ],
+      "chases": [
+        1.025,
+        1.025
+      ]
+    },
+    "feedback": "The simple correction follows a moving point but adds speed as the receiving point recedes. Many successful touches disappear and the cross-track overshoot grows. The old central fast case survives.",
+    "decision": "Reject unrestricted feed-forward.",
+    "nextChange": "Remove only the positive velocity correction. Isolate braking toward a closing target."
+  },
+  {
+    "utc": "2026-12-22T08:15:08.779673+00:00",
+    "round": 2,
+    "hypothesis": "Positive feed-forward accounts for the lost touches. Braking alone should preserve the stock receding approach.",
+    "singleChange": "Clamp the radial correction at zero from above.",
+    "commandOrSource": "node research/phase1/locomotion/pace/check.ts brake r2.json",
+    "inputs": "Identical ten courses and 144 fast receptions.",
+    "outcome": {
+      "meanTrackingError": [
+        1.0283770171982998,
+        1.0123494107671729
+      ],
+      "brakeOvershoot": [
+        0.815,
+        0
+      ],
+      "brakeUseful": [
+        1.592,
+        1
+      ],
+      "headOnTurn": [
+        1.4583,
+        1.5083
+      ],
+      "lateRetreatError": [
+        0.558,
+        0.558
+      ],
+      "steadyHits": [
+        30,
+        30
+      ],
+      "recedingHits": [
+        32,
+        32
+      ],
+      "approachingHits": [
+        22,
+        28
+      ],
+      "newLost": 0,
+      "newGained": 6,
+      "sprintGate": [
+        1.18333,
+        1.18333
+      ],
+      "chases": [
+        1.025,
+        1.025
+      ]
+    },
+    "feedback": "The moving reception losses disappear and closing arrivals still improve. There is no improvement in following a retreating point. The 2 m/s regression test would still fail.",
+    "decision": "Keep as a conservative comparison. It still treats a change of destination as velocity.",
+    "nextChange": "Restore the positive correction only if a receding point would clear one body radius during the existing approach time. Challenge that spatial gate on small direction changes and faster escapes."
+  },
+  {
+    "utc": "2026-12-22T08:15:21.052092+00:00",
+    "round": 3,
+    "hypothesis": "Do not hurry the last fraction of a metre for a slowly receding point if its drift over the approach horizon stays within the body.",
+    "singleChange": "Add positive radial motion only when its projected displacement over 0.25 s exceeds body radius. Leave the negative response unchanged.",
+    "commandOrSource": "node research/phase1/locomotion/pace/check.ts clearance r3.json",
+    "inputs": "Same ten courses and 144 fast receptions.",
+    "outcome": {
+      "meanTrackingError": [
+        1.0283770171982998,
+        0.7721814882454431
+      ],
+      "brakeOvershoot": [
+        0.815,
+        0
+      ],
+      "crossOvershoot": [
+        0.049,
+        0.348
+      ],
+      "tinyPath": [
+        0.456,
+        0.463
+      ],
+      "lateRetreatError": [
+        0.558,
+        0.06
+      ],
+      "received": [
+        84,
+        90
+      ],
+      "lost": 0,
+      "gained": 6,
+      "turn": [
+        1.4583,
+        1.5083
+      ],
+      "chases": [
+        1.025,
+        1.025
+      ]
+    },
+    "feedback": "The simple distance test still responds to alternating 6 cm shifts and increases overshoot on a crossing route. A step to a new tactical point has an unphysical implied velocity. Check how often it actually affects the player.",
+    "decision": "Retain the threshold as a comparator and test its main assumption on real requests before choosing a candidate.",
+    "nextChange": "Measure on two stock team tapes and check the same signed pass and loss in branches. Split accepted speed changes by whether the implied target motion exceeds the physical speed ceiling or reverses in one decision."
+  },
+  {
+    "utc": "2026-12-22T08:20:07.303081+00:00",
+    "round": "3-transfer",
+    "hypothesis": "An offer velocity inferred from any two successive points should be enough to help in actual play.",
+    "singleChange": "Keep the law unchanged and substitute production requests, including new targets, and live post-cue decisions for the controlled paths.",
+    "commandOrSource": "node research/phase1/locomotion/pace/probe.ts clearance transfer3.json. First reporting attempt interrupted by an omitted hash import. No outcomes or laws were changed during that repair.",
+    "inputs": "83167 for 15 s, 2201 for 28 s. Post-release all-runner tapes plus signed receiver-only, reversal and loss branches.",
+    "outcome": {
+      "stockTeamFirst": 10,
+      "pairedReleases": 10,
+      "lostInWindow": 3,
+      "supportChanged": 10559,
+      "supportChangesOver6": 4322,
+      "receiverOnlyFirst": [
+        "away-6",
+        "home-10",
+        "away-6"
+      ],
+      "receiverLiveDelay": 0.101176512391419,
+      "lossEntry": [
+        0.2666666666666657,
+        0.325
+      ],
+      "lossMotionOverHeldRequest": [
+        0.03333333333333333,
+        null
+      ],
+      "liveReversal": 170.92801710425968,
+      "staleStillEntered": 0.33333333333333215
+    },
+    "feedback": "At the clear cue in 2201 the target moved as if at 177.35 m/s. The controller requested zero speed. An entry test alone misses that failure. One late lost reception is right-censored at clip end. The third-round standalone win fails this test.",
+    "decision": "Reject treating any point change as a velocity.",
+    "nextChange": "Require two successive plausible velocity samples consistent with the shared running speed and acceleration limits before using the estimate. Fall straight back to the stock request for any discontinuity."
+  },
+  {
+    "utc": "2026-12-22T08:20:45.305775+00:00",
+    "round": 4,
+    "hypothesis": "Use a velocity only after a pair of physically plausible point updates.",
+    "singleChange": "Require the last two velocities to fall within the shared 6 m/s and their difference to fit 9 m/s^2 over 50 ms. React to discontinuities with stock pace. No temporal smoothing.",
+    "commandOrSource": "node research/phase1/locomotion/pace/check.ts coherent r4.json and node research/phase1/locomotion/pace/probe.ts coherent transfer4.json",
+    "inputs": "Ten courses, 144 deliveries and the same 43 s of two historical 11v11 tapes with three live branches.",
+    "outcome": {
+      "meanError": [
+        1.0283770171982998,
+        0.7721814882454431
+      ],
+      "tinyPath": [
+        0.456,
+        0.456
+      ],
+      "fastLost": 0,
+      "fastGained": 6,
+      "matchLostInWindow": 1,
+      "matchPasses": 10,
+      "supportChangesOver6": 0,
+      "supportChanges": 2206,
+      "lossEntry": [
+        0.2666666666666657,
+        0.2666666666666657
+      ],
+      "lossCommandEffect": [
+        0.03333333333333333,
+        0.03333333333333333
+      ],
+      "passSeconds": [
+        6.051450895618469,
+        6.06389109653407,
+        6.093722266175445
+      ],
+      "reversalDegrees": [
+        171.4550734,
+        171.4550734
+      ]
+    },
+    "feedback": "The stale control enters at 0.333 s but fails the cue check. The corrected motor preserves the home-6 response. At 2201 the opening pass to away-11 is lost. Around 83167 the receiver asks for a succession of drifting points between large jumps. Contact timing still changes even when the last two samples happen to look consistent.",
+    "decision": "Reject the two-update horizon for adoption. Test whether the drift lasts for as long as it is projected.",
+    "nextChange": "Require consistent motion throughout one approach horizon instead of two samples. Keep the underlying speed rule, action blindness and instantaneous fallback."
+  },
+  {
+    "utc": "2026-12-22T08:21:01.966758+00:00",
+    "round": 5,
+    "hypothesis": "A quarter second of consistent velocity changes can distinguish persistent point motion from successive tactical corrections.",
+    "singleChange": "Require five consecutive plausible velocity differences, spanning approachTime, with no averaging. A jump resets the count and uses the original motor immediately.",
+    "commandOrSource": "node research/phase1/locomotion/pace/check.ts sustained r5.json and node research/phase1/locomotion/pace/probe.ts sustained transfer5.json",
+    "inputs": "Same ten courses, 144 fast deliveries, 43 s of paired 20 Hz tapes, ten post-release branches, and three private live branches.",
+    "outcome": {
+      "meanError": [
+        1.0283770171982998,
+        0.7575903503582223
+      ],
+      "usefulLost": 0,
+      "fastLost": 0,
+      "fastGained": 6,
+      "matchLost": 0,
+      "matchPasses": 10,
+      "supportChanged": 456,
+      "supportPlanted": 43021,
+      "lossEntry": [
+        0.2666666666666657,
+        0.2666666666666657
+      ],
+      "passSeconds": [
+        6.051450895618469,
+        6.051450895618469,
+        6.051450895618469
+      ],
+      "liveReversal": 171.45507340168294,
+      "chases": [
+        1.025,
+        1.025
+      ]
+    },
+    "feedback": "All ten first team contacts survive in this small sample. Only about one percent of support steps change and the earlier reversal is identical. A filter can look safe by hardly acting.",
+    "decision": "Check whether the small effect helps with broad support, speed, reversals and actual recoveries before retaining any controller.",
+    "nextChange": "Challenge on all six one-minute development tapes. Keep the point response unchanged and use all stock settled losses and pass releases. Separate fixed-ball exposure, physical branches and freely diverging games."
+  },
+  {
+    "utc": "2026-12-22T08:25:23.507536+00:00",
+    "round": "5-transfer",
+    "hypothesis": "The five-update filter might preserve the contacts while reducing broad quiet returns.",
+    "singleChange": "Widen the challenge without changing the law. Use the first minute of all six known fixtures, short resets after each released pass and settled loss, and active brains.",
+    "commandOrSource": "node research/phase1/locomotion/pace/run.ts sustained development dev5 live 0 6; report.py dev5 dev5-summary.json; audit.py on dumped 1 Hz samples; focus.mjs sustained focus5. See correction/README.md for the restart mask repair.",
+    "inputs": "Six historical starts, 75 replayable releases of 77, 29 losses and 16 exposed runners. Original urgency, active support and stable-pass branches.",
+    "outcome": {
+      "quiet1": [
+        "40/203",
+        "41/208"
+      ],
+      "quiet2": [
+        "6/40",
+        "6/38"
+      ],
+      "retained": [
+        196,
+        35
+      ],
+      "returnsOnOriginal": [
+        40,
+        6
+      ],
+      "supportArrivedPaired": [
+        366,
+        362
+      ],
+      "supportUsefulPaired": [
+        97,
+        93
+      ],
+      "realAssisted": [
+        4,
+        4
+      ],
+      "exposures": [
+        16,
+        16
+      ],
+      "delaysOverPointTwo": 0,
+      "passLost": 1,
+      "matchedReleases": 75,
+      "2202LiveFirst": [
+        "home-10",
+        "away-8"
+      ],
+      "pressureRecountPanels": 24
+    },
+    "feedback": "The shorter live quiet count loses 52 entrants. The fixed-tape gains are absent. In 2202, a settled pass is lost on tape and in the live branch. At tick 443 home-10 is moving at 4.119 m/s with only 0.481 m/s along the requested ray. A 2 m/s negative correction starts despite the large transverse velocity. The 120 Hz signed entry control remains exact.",
+    "decision": "Reject the five-update law as a general solution and do not use live totals as matched effects.",
+    "nextChange": "Only apply the radial response if a player could remove the existing transverse component within the approach horizon. Keep all force limits unchanged and inspect the same pass on the moving runner."
+  },
+  {
+    "utc": "2026-12-22T08:26:19.503026+00:00",
+    "round": 6,
+    "hypothesis": "A lateral change of heading can use the whole approach acceleration budget. A second radial brake there was unwarranted.",
+    "singleChange": "Use the sustained correction only when the runner can remove the velocity across the requested ray within the existing approachTime using the common acceleration limit.",
+    "commandOrSource": "node research/phase1/locomotion/pace/check.ts aligned r6.json; focus.mjs aligned focus6 miss; run.ts aligned development dev6 fixed; report.py dev6 dev6-summary.json",
+    "inputs": "Ten controlled approaches, 144 rolling deliveries, the home-10 live and taped loss in 2202 and full fixed development panel.",
+    "outcome": {
+      "meanError": [
+        1.0283770171982998,
+        0.7587476221681576
+      ],
+      "2202FirstBoth": 23.153940489836568,
+      "passStockAndTrial": [
+        58,
+        58
+      ],
+      "lostMatchFirst": 0,
+      "controlledGains": 6,
+      "controlledLosses": 0,
+      "quiet1": [
+        "40/203",
+        "41/206"
+      ],
+      "quiet2": [
+        "6/40",
+        "6/39"
+      ],
+      "fixedOriginalReturns": [
+        40,
+        6
+      ],
+      "originalUseful": [
+        97,
+        91
+      ],
+      "assisted": [
+        4,
+        4
+      ],
+      "maxEntryDelay": 0,
+      "crossOvershoot": [
+        0.049,
+        0.376
+      ]
+    },
+    "feedback": "A genuine reception is recovered, but three other first touch identities or timeouts still differ. Useful support at the same starts falls by six and 2 s eligibility falls. No quiet reduction. The correction can still stop an approach for a point whose drift lies within the body.",
+    "decision": "Keep the mechanical finding separate from the failed support claim. Test whether the asymmetry for small closing movements is justified.",
+    "nextChange": "Apply the existing one-radius clearance condition symmetrically. Include a faster moving pressure series and inspect what the 20 Hz requests do before quiet returns."
+  },
+  {
+    "utc": "2026-12-22T08:27:33.869003+00:00",
+    "round": 7,
+    "hypothesis": "Small positive and negative drift may both be unhelpful, especially near the feet.",
+    "singleChange": "Apply the one-body-radius condition to the negative correction as well. Falsify the same candidates with faster movement of the receiving point at 1.6 m/s in both directions.",
+    "commandOrSource": "node research/phase1/locomotion/pace/check.ts symmetric r7.json; stress.ts stress7.json development brake sustained aligned symmetric; run.ts symmetric development dev7 fixed; report.py dev7 dev7-summary.json",
+    "inputs": "Development panel, ten drills, all 144 original deliveries plus 96 harder moving-point deliveries.",
+    "outcome": {
+      "standardGained": 0,
+      "standardLost": 0,
+      "hardReceived": [
+        20,
+        56
+      ],
+      "hardLost": 12,
+      "hardGained": 48,
+      "hardUnderPressureLosses": 6,
+      "hardBrakingOnly": [
+        20,
+        48
+      ],
+      "quiet1": [
+        "40/203",
+        "39/204"
+      ],
+      "quiet2": [
+        "6/40",
+        "7/36"
+      ],
+      "originalKeys": [
+        40,
+        6
+      ],
+      "pairedUseful": [
+        97,
+        92
+      ],
+      "oldPassFirst": [
+        58,
+        58
+      ]
+    },
+    "feedback": "The apparent one-second improvement disappears on the original keys. The second length gets worse. The positive correction loses 12 contacts including six under pressure even though the overall count rises. Simple brake preserved every old success. The radius cutoff also threw away all six slow-drift gains.",
+    "decision": "Drop the spatial gate and extra chase speed. Maintain prompt pursuit of the same target.",
+    "nextChange": "Retain the lateral capacity and sustained-motion tests from round 6 but never increase the existing requested speed. Check the raw lag, real contacts and support opportunity cost."
+  },
+  {
+    "utc": "2026-12-22T08:28:52.898932+00:00",
+    "round": 8,
+    "hypothesis": "A closing-point brake should be separable from paying to lead an already forecast point.",
+    "singleChange": "Remove positive correction from round 6, preserving the transverse-motion guard, the evidence horizon and all engine budgets. The earlier radius test is now redundant.",
+    "commandOrSource": "node research/phase1/locomotion/pace/check.ts approach r8.json; stress.ts stress8.json development approach; run.ts approach development dev8 fixed; report.py dev8 dev8-summary.json",
+    "inputs": "Six development tapes, all releases, all opposing settled controls, ten runs and 240 moving or fixed receiving attempts.",
+    "outcome": {
+      "meanError": [
+        1.0283770171982998,
+        0.9977582728799522
+      ],
+      "lateRetreatGap": [
+        0.558,
+        0.558
+      ],
+      "stoppingOvershoot": [
+        0.815,
+        0
+      ],
+      "brakeUsefulSeconds": [
+        1.592,
+        1
+      ],
+      "headOnTurn": [
+        1.458,
+        1.508
+      ],
+      "standardGained": 6,
+      "standardLost": 0,
+      "hardGained": 28,
+      "hardLost": 0,
+      "sameFirstOf75": 75,
+      "assistedOf16": [
+        4,
+        4
+      ],
+      "quiet1": [
+        "40/203",
+        "40/211"
+      ],
+      "quiet2": [
+        "6/40",
+        "5/39"
+      ],
+      "retained": [
+        201,
+        39
+      ],
+      "sameReturns": [
+        40,
+        6
+      ],
+      "usefulSupport": [
+        97,
+        96
+      ],
+      "arrived": [
+        366,
+        369
+      ]
+    },
+    "feedback": "The overshoot win is real in a controlled drill and the reception losses vanish. Receding lag is unchanged. All six original 2 s returns persist. One simply leaves the band. A one-metre arrival and sustained nearby availability disagree.",
+    "decision": "Withhold general adoption. Use this as the leading offline braking candidate, subject to a stricter matched test.",
+    "nextChange": "Rebranch at each original quiet midpoint, preserving velocity, stride, command history and approach. Count whether the point itself already moved back before travel reversed and test a diagnostic fixed point. Verify new defensive response over holding the old command."
+  },
+  {
+    "utc": "2026-12-22T08:32:25.820995+00:00",
+    "round": "8-midpoint",
+    "hypothesis": "If the apparent improvement comes from the motor after the initial approach, it should persist from a precisely matched midpoint.",
+    "singleChange": "Rebranch at every stock quiet entrance and replay its entire second leg, then hold only the last point on returns as a diagnostic. Add a held-request velocity contrast at new defensive cues.",
+    "commandOrSource": "node research/phase1/locomotion/pace/run.ts approach development development live 0 6; branch-summary.py development; audit.py on the one-second samples.",
+    "inputs": "203 one-second and 40 two-second quiet entrances in six short starts, with 33960 verified 120 Hz stock positions, six active stable releases, five first eligible live losses and four new defensive cue contrasts.",
+    "outcome": {
+      "quiet1": [
+        40,
+        40
+      ],
+      "quiet2": [
+        6,
+        6
+      ],
+      "changedRequestKeys": [
+        13,
+        5
+      ],
+      "changedReturnKeys": [
+        2,
+        0
+      ],
+      "movedBackBeforeRunner": [
+        37,
+        4
+      ],
+      "oldPointStillBack": [
+        20,
+        0
+      ],
+      "alreadyReturning": [
+        0,
+        0
+      ],
+      "activeReleaseActorsKept": 6,
+      "activeLossEntryPairs": 3,
+      "activeLossMisses": 2,
+      "newCueMaxDelay": 0
+    },
+    "feedback": "The original return does not require a player already travelling backward. In 25 of the 40 one-second cases the destination had retreated before the midpoint. The controller seldom engages and cannot undo a larger chosen change. Replay inertia is insufficient to certify a defensive response.",
+    "decision": "Do not tune the return detector or choose a speed ceiling to suppress it. Check if an even smaller brake can preserve the drill win and avoid unnecessary corrections.",
+    "nextChange": "Only apply the credible closing-point correction when the runner is actually moving toward it and could exhaust the corrected speed allowance by the next decision. Compare against the standing and chasing controls."
+  },
+  {
+    "utc": "2026-12-22T08:33:10.363863+00:00",
+    "round": 9,
+    "hypothesis": "More selective braking might preserve useful arrivals if it only intervenes when required before the next request.",
+    "singleChange": "Require positive travel along the requested ray and an imminent excess over the corrected pace allowance at the next 20 Hz decision.",
+    "commandOrSource": "node research/phase1/locomotion/pace/check.ts imminent r9.json; stress.ts stress9.json development imminent; run.ts imminent development dev9 fixed; report.py dev9 dev9-summary.json",
+    "inputs": "Identical six known tapes, matched releases and losses, ten courses, 240 deliveries.",
+    "outcome": {
+      "meanError": [
+        1.0283770171982998,
+        0.9978245351593703
+      ],
+      "standardGains": 6,
+      "hardGains": 28,
+      "newRollingLosses": 0,
+      "matchFirstUnchanged": 75,
+      "quiet1": [
+        "40/203",
+        "40/210"
+      ],
+      "quiet2": [
+        "6/40",
+        "5/39"
+      ],
+      "returnsOnOriginal": [
+        40,
+        6
+      ],
+      "sustainedUseful": [
+        97,
+        96
+      ],
+      "arrivedLost": 2,
+      "arrivedGained": 5
+    },
+    "feedback": "This reduced arrival churn by one loss and one gain. It did not improve either the net matched arrival count or the net useful arrival count. The original keys still return, and the two-second panel again loses an entry. Greater complexity buys no primary gain.",
+    "decision": "Select the simpler round 8 approach for independent falsification only. The two-sided response failed the new pressure challenge. Preserve stock for gameplay and for stationary points.",
+    "nextChange": "Simplify the implementation of round 8 algebraically, test output identity, and freeze. Use predeclared new starts to check whether contact and reaction safety hold beyond development. No tuning on new starts."
+  },
+  {
+    "utc": "2026-12-22T08:41:39.871796+00:00",
+    "round": "10-validation",
+    "hypothesis": "The frozen approach brake should stop a real return while preserving entry and eligibility on the compact defence.",
+    "singleChange": "Switch from development to the preregistered compact defence starts, both directions. No selection.",
+    "commandOrSource": "run.ts approach validation DIR live 0 4 RAW SIGN and report.py, validation-summary.json",
+    "inputs": "9852600 to 9852603 inclusive, both signs, first minute only.",
+    "outcome": "Quiet 48/335 to 48/330 and 28/99 to 28/98. At original midpoints 48 and 28 still returned. No first-actor changes in 99 matched passes. All 11 entries among 26 eligible losses retained with no extra time. Only three trajectories changed before those entries.",
+    "feedback": "One fewer return on original keys for one second coincides with five lost eligible runs net. At 2 seconds even the original count is unchanged. At matched support starts 6 arrivals lost versus 3 gained, sustained arrivals flat.",
+    "decision": "Reject a movement gain. Keep the original law and scores fixed for the planned second group.",
+    "nextChange": "Challenge the same measurements against the advanced line and the signed fresh controls."
+  },
+  {
+    "utc": "2026-12-22T08:43:05.759736+00:00",
+    "round": "11-confirmation",
+    "hypothesis": "Changing the opposition could reveal a consistent effect on the same quiet returns and urgent responses.",
+    "singleChange": "Use the preselected advanced defensive line and press. Keep the brake frozen.",
+    "commandOrSource": "run.ts approach confirmation DIR live 0 4 RAW SIGN and report.py, confirmation-summary.json",
+    "inputs": "9852700 through 9852703, both signs, first 60 seconds.",
+    "outcome": "32/247 to 31/247 for one second, 12/42 to 14/43 for two. No change to any of the 44 returns at their stock midpoint. 110/112 identical first outcomes, two new same-side contacts on mirror copies of one pass. All 8 of 14 at-risk 5 m entries retained. One of 111 sustained support arrivals lost, zero gained on those starts.",
+    "feedback": "The one-second rate alone is misleading. Long returns rose, retained keys do not improve, and the independent support check also fails.",
+    "decision": "Keep stock. Do not combine mirrored gains as independent examples.",
+    "nextChange": "Read the independent drill challenge with identical entry and pressure accounting."
+  },
+  {
+    "utc": "2026-12-22T08:43:06.000229+00:00",
+    "round": "12-fresh-drills",
+    "hypothesis": "The simpler brake might preserve the development pressure result at a different roll speed.",
+    "singleChange": "Use frozen fresh controls, including 5.15 m/s incoming speed with the same slow drift.",
+    "commandOrSource": "check.ts approach fresh.json confirmation and stress.ts fresh-stress.json confirmation approach",
+    "inputs": "Ten routes and 240 roll variants, including both press sides, cue times and misses.",
+    "outcome": "Brake overshoot 1.460 to 0.531 m, useful arrival 1.825 to 1.358 s, 5 m sprint from rest unchanged at 1.183 s. The slow approaching point improved 28/48 to 34/48 touches but four prior pressured successes went to the defender. The high drift stress gained 30 and lost zero of 20 original contacts.",
+    "feedback": "A net of six more successes hides four real losses. Both signs of an offset approach lost on cues 7 and 18. Repeated geometries make this a counterexample, not an estimate of risk.",
+    "decision": "Reject the candidate as a general motor change and as a playable preset.",
+    "nextChange": "Reproduce the exact failed contact and quantify boot position before first touch without changing the law or score. Audit the held-out counts and package the offline experiment."
+  },
+  {
+    "utc": "2026-12-22T08:49:21.004875+00:00",
+    "round": "13-reproduction",
+    "hypothesis": "The held-out pressure loss comes from the changed approach before contact. A full-tape support loss might also reproduce when changing just the focal runner immediately before the offer.",
+    "singleChange": "Instrument the already observed cases only. Replay the recorded pressure rows with the original motor or frozen brake and move the support switch to one second before its original key. Do not select or rerank candidates.",
+    "commandOrSource": "failed-contact.mjs, support-check.mjs, recount.py, combined.py, package.py and evidence.py. See verification.json, targeted.log and pinned-tests.log.",
+    "inputs": "Four related previously successful pressure rows, one held-out support loss, all 88 raw arm by leg comparisons, a clean pinned source export and seed 9852600 in the positive direction.",
+    "outcome": {
+      "contact": {
+        "sameCommandDigest": true,
+        "sameBallUntilStep": 142,
+        "bootXDeltaMetres": -0.20887810869534731,
+        "stockFirst": "home-8",
+        "trialFirst": "away-4",
+        "stockTime": 1.1887484319087915,
+        "trialTime": 1.2899275394810334
+      },
+      "supportConsecutiveSamples": {
+        "baseline": 8,
+        "fromKickoff": 1,
+        "sameRunnerOneSecondBefore": 8,
+        "liveOneSecondBefore": 8
+      },
+      "heldOut": {
+        "stockReturns": [
+          80,
+          40
+        ],
+        "afterMatchedSwitch": [
+          80,
+          40
+        ],
+        "keys": [
+          582,
+          141
+        ],
+        "changedRequestOnReturns": [
+          5,
+          3
+        ],
+        "pairedEntries": 19,
+        "assisted": 17,
+        "delayedOverPointTwo": 0,
+        "actualInterventionsBeforeEntry": 4
+      },
+      "rawCountsMatched": 88,
+      "testsPassedInEachTree": 30,
+      "restoredOpeningByteEqual": true
+    },
+    "feedback": "The pressured failure has a physical mechanism. The support loss occurs in a diverged tape only. The sole earlier entry would have occurred even earlier with a stationary runner. The matched midpoint leaves every quiet return in place and only changes the pace request on eight returns.",
+    "decision": "Keep stock. Preserve the isolated diagnostic as research only. The initial still-point pass and short scripted braking gain do not cover moving reception risk.",
+    "nextChange": "Before another controller test, distinguish a measured moving point from a precomputed meeting point and carry the intended arrival window if one exists. Separately test the timing of offer withdrawal. Keep these observed starts as development and use new cases for future validation."
+  }
+]

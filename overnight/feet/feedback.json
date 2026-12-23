@@ -1,0 +1,68 @@
+[
+  {
+    "round": 0,
+    "hypothesis": "The existing controller waits for rest even if the runner is moving when a kick is requested.",
+    "change": "Request the same stock right kick after jogging instead of from rest. Give the moving player an approaching ball.",
+    "command": "node --single-threaded research/phase1/feet/baseline.mjs",
+    "inputs": "Fitted actions.bin. Default stationary placement and 2.8 m/s jog after 180 steps, then a 3.2 m/s rolling ball 3.6 m forward, 0.23 m to the right.",
+    "outcome": "Stationary contact at 0.548185 s, ball exit 11.157 m/s. Jogging request waited 0.433333 s, touched at 0.992780 s at zero root speed with 10.863 m/s exit. Zero root travel during both clips. Pre-refactor stock digest covered 12,960 steps and 60 contacts. The new sweep test failed because firstBootCrossing was private inside ballStep.",
+    "feedback": "The moving request can hit, but the footballer stops. These two cases isolate the wait, not a paired test of success.",
+    "decision": "Keep the stock path unchanged and score candidate versus its own regular stride on identical starts.",
+    "next": "Factor only the 3D crossing. Try the fitted Kick and both foot locks over a continuously moving root."
+  },
+  {
+    "round": 1,
+    "hypothesis": "A normal timed Body Lab Kick overlay might work unchanged if only the root keeps moving.",
+    "change": "Use both fitted kick feet over the same moving gait phase and match motor. All arms use the extracted firstBootCrossing, advance and impact.",
+    "command": "node --single-threaded research/phase1/feet/run.mjs whole",
+    "inputs": "15 development starts, Right and Left on each, two seconds per arm. See round1.json.",
+    "outcome": "2/30 qualify versus 0/30 ordinary strides, 2 gains, 0 losses. Both reference toes hit 562.745 ms after launch with 9.498 m/s forward boot speed, 2.424 m/s up, 2.838 m/s root and 1.404 m continued travel. Neither had support. 20 unsupported first hits, 8 misses, 4 repeats within 100 ms, 4 off-time and 4 wrong landmarks. Worst toe speed change 5.986 m/s in a step. Motion-only baseline maximum 2.774 m/s. Pre/post stock world hashes match over 12960 steps.",
+    "feedback": "The stationary clip pins its support at a root-relative location. Carried forward, the lock releases repeatedly. On the reference 11/17 near-impact samples have no anchor. Only the one-decision late launch qualifies.",
+    "decision": "Reject the two-foot overlay as the moving solution. Retain as ablation.",
+    "next": "Overlay only the swinging leg. Leave the opposite gait foot to plant and roll under the original lock."
+  },
+  {
+    "round": 2,
+    "hypothesis": "Leaving the running support alone should keep it anchored while preserving the measured striking trajectory.",
+    "change": "Use the original gait and lock on the opposite foot, overlay Kick only on the commanded leg.",
+    "command": "node --single-threaded research/phase1/feet/run.mjs leg",
+    "inputs": "The same 15 mirrored development starts as round 1. See round2.json.",
+    "outcome": "10/30 versus 0/30 stride, 10 gains, 0 losses. Unsupported first hits fell from 20 to 4. Both reference toes now hit on a 258.3 ms opposite anchor, with marker travel 2.012/2.112 mm over the central 50 ms. The same 8 misses, 4 repeats, 4 off-time and 4 wrong landmarks remained. Worst toe delta-v still 5.986 m/s in 8.33 ms. The right reference peaked at 3.441 m/s at step 158 during the return, compared with 2.774 m/s for stride.",
+    "feedback": "The contact window works, but dragging a full stationary swing through several running steps is suspect. Large changes occur far from the intended strike. At late3 the support heel or toe moves nearly 79 mm over 50 ms despite the anchor.",
+    "decision": "Keep the gait support for the next test. Do not equate any successful strike with a balanced recovery.",
+    "next": "Inspect the full gait, shorten the overlay to the airborne excursion and measure continuity beyond contact on the same input."
+  },
+  {
+    "round": 3,
+    "hypothesis": "A smooth window around one airborne swing should remove the late backwards jerk when the stationary right foot tries to replant mid-run.",
+    "change": "Replace the full 1.2 s clip envelope with a smooth local blend during 0.30 to 0.80 s. Monitor the longest interval with neither boot anchored and the next striking-foot landing.",
+    "command": "node --single-threaded research/phase1/feet/run.mjs window",
+    "inputs": "The same 30 development trials. See round3.json and inspect.txt.",
+    "outcome": "10/30 qualify, 10 gained and none lost vs stride. The right reference longest gap without an anchor fell from 366.7 ms for leg to 133.3 ms, equal to stride. Toe RMS error became 3.38 mm. Both reference contacts unchanged. Peak delta-v across all starts fell from 5.986 to 2.774 m/s, equal to stride. Four earlier misses turned into unsupported off-time touches and remain failures. Repeats dropped from 4 to 2. The off-phase test still lost both anchors for 366.7 ms.",
+    "feedback": "The clip's clock alone does not know if this was a free swing leg. Launching 150 ms late can still score despite an unplanted 250 ms flight elsewhere in the trial.",
+    "decision": "Keep the shorter blend as the next control, but withhold the claim of steady support on mismatched strides.",
+    "next": "Use unmodified gait clearance to taper the overlay while the leg is loaded, then check abrupt motion, support and changed contacts."
+  },
+  {
+    "round": 4,
+    "hypothesis": "Limiting the kick weight with the ordinary foot's instantaneous clearance should preserve normal support.",
+    "change": "Scale the swing window by a smooth rise over the first 100 mm of ordinary gait clearance before locking.",
+    "command": "node --single-threaded research/phase1/feet/run.mjs clearance",
+    "inputs": "The same 30 development trials. See round4.json.",
+    "outcome": "10/30 qualify with 10 gains and no losses versus stride. Both references retain their first hit. Longest gap without plant falls to 133.3 ms, matching stride. Two unsupported off-phase contacts become misses. However the 150 ms early launch pushes the toe to 16.739 m/s. Peak delta-v rises to 4.223 m/s per step and braking reaches 452.64 m/s^2.",
+    "feedback": "An instantaneous clearance multiplier changes rapidly when the gait and the swing are far apart. It creates velocity even though the individual clips are bounded.",
+    "decision": "Reject clearance for the main demonstration and preserve the counterexample.",
+    "next": "Use one movement-only estimate of the available swing at launch, keeping the blend smooth for its entire duration. Compare the same mistimed arrivals."
+  },
+  {
+    "round": 5,
+    "hypothesis": "A stance check once at launch should avoid rapid clearance-driven overspeed when the request hits the wrong step.",
+    "change": "At launch extrapolate self cadence to the nominal swing centre and one 20 Hz decision either side. Blend only when the opposite foot alone is predicted planted at all three times. Otherwise preserve the ordinary stride and collisions.",
+    "command": "node --single-threaded research/phase1/feet/run.mjs plant",
+    "inputs": "Unchanged 15 mirrored development cases. See round5.json.",
+    "outcome": "24/30 launch, 8 qualifying vs 0 stride, 8 gains and 0 losses. The late3 pair was lost vs clearance, while off-phase and both 150 ms offsets now preserve ordinary stride. Both references remain unchanged. Speed peaks at 11.883 m/s, delta-v at 2.774 m/s in 8.33 ms, braking at 206.72 m/s^2. Longest unplanted interval grows from 133.3 to 158.3 ms. Two near-ball repeat contacts and other passive failures remain.",
+    "feedback": "Rejecting a poorly supported request lowered peak velocity but did not remove excessive braking. A late landing also needs checking against an untouched jog. An actually driven or declined swing must remain visible in counts.",
+    "decision": "Use this condition as the movement control for a final recovery check.",
+    "next": "Locate the peak braking and quantify whether the blended foot can change shape or cross the other boot. Check a smoother time blend without changing the ball or starting conditions."
+  }
+]

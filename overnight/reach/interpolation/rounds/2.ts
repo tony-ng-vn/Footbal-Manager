@@ -1,0 +1,35 @@
+import { impact } from '../../../src/physics/strike.ts'
+import { DT } from '../../../src/physics/types.ts'
+import { advance } from '../../../src/small-match/turf.ts'
+
+const tracks: number[][] = []
+const dry = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } } as const
+function track(i: number) {
+  if (tracks[i]) return tracks[i]
+  const zero = { x: 0, y: 0, z: 0 }
+  const ball = { position: { ...zero }, velocity: { ...zero }, spin: { ...zero } }
+  impact(ball, { ...zero, x: i / 10 }, { ...zero, x: 1 })
+  const path = [0]
+  while (ball.velocity.x > 0) {
+    advance(ball, dry)
+    path.push(ball.position.x)
+  }
+  return tracks[i] = path
+}
+
+export function passTime(metres: number, swing: number) {
+  const speed = swing * 10, i = Math.floor(speed), mix = speed - i
+  const a = track(i), b = mix ? track(i + 1) : a
+  function at(step: number) {
+    const x = a[Math.min(step, a.length - 1)]
+    return x + mix * (b[step] - x)
+  }
+  let lo = 0, hi = b.length - 1
+  if (metres > at(hi)) return
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (at(mid) < metres) lo = mid + 1
+    else hi = mid
+  }
+  return lo * DT
+}

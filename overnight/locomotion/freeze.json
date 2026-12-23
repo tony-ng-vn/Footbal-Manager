@@ -1,0 +1,33 @@
+{
+  "recordedUtc": "2026-12-22T05:25:30.322686+00:00",
+  "base": "fa0d8af952a83b95c6d4e3617247448be6d6aa90",
+  "selection": "dampedTurn",
+  "decision": "Lowest development mean per-passage RMS among candidates satisfying the protocol. No changes after selection. More precise boot subtraction changes reported RMS by less than 1e-12. Added separate unobstructed course diagnostics.",
+  "validationSeeds": [
+    9857100,
+    9857101,
+    9857102,
+    9857103
+  ],
+  "confirmationSeeds": [
+    9857200,
+    9857201,
+    9857202,
+    9857203
+  ],
+  "sha256": {
+    "src/small-match/movement.ts": "381f5e4fdf5133d47abf80b7e100ef879bff7e8f7d3c328a590cda81a6795572",
+    "research/phase1/locomotion/drills.ts": "5d5c0c120ba3f5a482a84a5641bceed34b271bc8cab32d0f1f89011c18d401ca",
+    "research/phase1/locomotion/passage.ts": "f038f5bee1e32c7614a991a2cc6afe9bb1455fba741d48f1617f0e285f3403ac",
+    "research/phase1/locomotion/study.ts": "7b41c51993bcd348188d5eba17b674c06d9db27ec908ec7480a09b5d6674c3e2",
+    "research/phase1/locomotion/turn.test.ts": "b5f07263a9306296ffd67430599fb9249892d8512761df2c0175b77b132b1ec1",
+    "research/phase1/locomotion/turns.ts": "ea3448f2721cc3c51f7784ce53d9545acb033ee923f59e6fb776d77cd5db085e"
+  },
+  "apparatusCorrection": {
+    "at": "2026-12-22T05:26:11.485578+00:00",
+    "reason": "Stock free-motion validation hit a small-game post at 2.975 s. Use regulation pitch explicitly for all isolated lead-ins and cuts. Development output verified identical. Controller and all other source checksums unchanged.",
+    "replaceSha256": {
+      "research/phase1/locomotion/drills.ts": "bf30fc635177a55f5b11431c0515d288eb6e65ac075fe208a168be00ca83cb97"
+    }
+  }
+}

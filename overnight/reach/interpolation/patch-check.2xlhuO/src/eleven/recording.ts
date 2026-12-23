@@ -1,0 +1,238 @@
+import { TICK_HZ, type Player } from '../types.ts'
+import { substeps } from '../small-match/engine.ts'
+import type { Action, Belief, Boot, FrameImpact, MatchEvent, MatchFrame, Runner } from '../small-match/model.ts'
+import { match, type Command, type Fixture, type HalfEnd } from './match.ts'
+
+// The stream is authoritative. Float32 poses are only a display copy. Keep
+// exact events and the final frame for cross-runtime comparisons. Decisions
+// include the age of each track at 5 Hz and at key actions between samples.
+export const traceStep = 4
+// Keep the achieved line of sight at the same 20 Hz rate as the body.
+// The rig alone interpolates it. Zero is a valid world bearing in radians.
+const bearing = 10, body = bearing + 1, header = 6, mind = 14
+const poseStride = (n: number) => header + n * body
+const readBearing = (value: number) => Number.isNaN(value) ? undefined : value
+const absent = 255
+const actions: Action[] = ['scan','chase','receive','carry','pass','shoot','support','cover','press','hold']
+type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
+export type Packet = {
+  first: number, count: number, roster?: Identity[]
+  turns: Float32Array // x, y, z in radians for each 120 Hz interval following the pose
+  poses: Float32Array, rows: Int32Array, decisions: Float32Array, ages: Uint8Array, reasons: string[]
+  events: MatchEvent[], hits: FrameImpact[], changes: Command[], halfEnd?: HalfEnd, final?: MatchFrame
+}
+
+export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet> {
+  if (!Number.isSafeInteger(size) || size < 1) throw new RangeError('Invalid recording size.')
+  const last = config.halfSeconds * 2 * TICK_HZ
+  const roster = config.teams.flatMap(t => t.plan.roles)
+  const n = roster.length, stride = poseStride(n)
+  const identities = new Map<string, number>()
+  let views: Belief[] = []
+  // One generator, one set of live minds, coaches, motor and referee for the
+  // entire recording. A transfer boundary cannot advance or reset them.
+  const turn = new Float32Array(3 * substeps)
+  const game = match(config, {
+    observe(view) { views.push(view) },
+    turn(step, x, y, z) {
+      const i = 3 * (step % substeps)
+      turn[i] = x
+      turn[i + 1] = y
+      turn[i + 2] = z
+    },
+  })
+  // Read the next interval before transferring this packet. A late touch
+  // identifies the decision that drove it, including the last row in a chunk.
+  // The lookahead only selects what to retain. It never feeds a controller.
+  function advance() {
+    views = []
+    const sample = game.next()
+    if (sample.done) throw new Error('The simulation ended before full time.')
+    return { sample: sample.value, views }
+  }
+  let current = advance()
+  let previous: MatchFrame['intents'] = []
+  for (let first = 0; first <= last; first += size) {
+    const count = Math.min(size, last - first + 1)
+    const poses = new Float32Array(stride * count)
+    const rows = new Int32Array(count).fill(-1)
+    const decisions = new Float32Array(count * n * mind)
+    const ages = new Uint8Array(count * n * n).fill(absent)
+    const turns = new Float32Array(count * turn.length)
+    const packet: Packet = { first, count, turns, poses, rows, decisions, ages, reasons: [], events: [], hits: [], changes: [] }
+    let traces = 0
+    const reasons = new Map<string, number>()
+    for (let k = 0; k < count; k++) {
+      const { sample, views: eyes } = current
+      const { frame, period, events, frameHits, changes } = sample
+      const { tick, players, boots, ball, score } = frame
+      if (tick !== first + k || players.length !== n) throw new Error('Unexpected tick or roster.')
+      if (!tick) packet.roster = players.map(({ id, number, team, keeper }, i) => {
+        identities.set(id, i)
+        return { id, number, team, keeper }
+      })
+      packet.events.push(...events)
+      if (sample.halfEnd) packet.halfEnd = sample.halfEnd
+      if (tick < last) {
+        turn.fill(0) // no rotation during a restart wait
+        current = advance()
+        turns.set(turn, k * turn.length)
+      }
+      if (tick % traceStep === 0 || tick === last || events.length ||
+        current.sample.events.some(e => e.decisionTick === tick || e.kind === 'goal') ||
+        frame.intents.some((p, i) => p.chosenAt === tick || (p.swing > 0 && !previous[i]?.swing)))
+        rows[k] = traces++
+      previous = frame.intents
+      if (frameHits) packet.hits.push(...frameHits)
+      packet.changes.push(...changes)
+      let b = stride * k
+      poses[b++] = ball.x
+      poses[b++] = ball.y
+      poses[b++] = ball.z
+      poses[b++] = score[0]
+      poses[b++] = score[1]
+      poses[b++] = period
+      for (let i = 0; i < n; i++) {
+        const p = players[i], boot = boots[i]
+        poses[b++] = p.x
+        poses[b++] = p.y
+        poses[b++] = p.facing
+        poses[b++] = p.vx
+        poses[b++] = p.vy
+        poses[b++] = boot.x
+        poses[b++] = boot.y
+        poses[b++] = boot.phase
+        poses[b++] = boot.plant
+        poses[b++] = boot.swing
+        const view = eyes[i]
+        if (!view || view.tick !== tick || view.self.id !== p.id || identities.get(p.id) !== i) throw new Error('Decision order changed.')
+        poses[b++] = view.gaze ?? NaN
+        if (rows[k] < 0) continue
+        const plan = frame.intents[i]
+        const row = rows[k] * n + i
+        let code = reasons.get(plan.reason)
+        if (code === undefined) {
+          code = packet.reasons.push(plan.reason) - 1
+          reasons.set(plan.reason, code)
+        }
+        decisions.set([actions.indexOf(plan.action), code, plan.target.x, plan.target.y, plan.facing,
+          plan.swing, plan.aim?.x ?? NaN, plan.aim?.y ?? NaN, view.ball?.age ?? -1,
+          view.ball?.x ?? NaN, view.ball?.y ?? NaN, view.ball?.vx ?? NaN, view.ball?.vy ?? NaN,
+          plan.chosenAt ?? -1], row * mind)
+        for (const q of view.others)
+          ages[row * n + identities.get(q.id)!] = Math.round(q.age * TICK_HZ)
+      }
+      if (tick === last) packet.final = frame
+    }
+    packet.decisions = decisions.slice(0, traces * n * mind)
+    packet.ages = ages.slice(0, traces * n * n)
+    yield packet
+  }
+}
+
+export type Picture = {
+  beliefs: Pick<Belief, 'self' | 'gaze' | 'ball'>[]
+  tick: number, players: Runner[], boots: Boot[], ball: MatchFrame['ball'], score: [number, number], period: number
+}
+
+export class Archive {
+  readonly events: MatchEvent[] = []
+  readonly hits: FrameImpact[] = []
+  readonly changes: Command[] = []
+  readonly packets: Packet[] = []
+  roster: Identity[] = []
+  end = -1
+  bytes = 0
+  final?: MatchFrame
+  halfEnd?: HalfEnd
+
+  append(data: Packet) {
+    if (data.first !== this.end + 1 || this.final || data.count < 1)
+      throw new Error('Missing or out-of-order match recording.')
+    if (data.roster) this.roster = data.roster
+    if (data.halfEnd) this.halfEnd = data.halfEnd
+    this.packets.push(data)
+    this.events.push(...data.events)
+    this.hits.push(...data.hits)
+    this.changes.push(...data.changes)
+    this.end += data.count
+    this.bytes += data.turns.byteLength + data.poses.byteLength + data.rows.byteLength + data.decisions.byteLength + data.ages.byteLength
+    this.final = data.final
+  }
+
+  packet(tick: number) {
+    if (!Number.isInteger(tick) || tick < 0 || tick > this.end) throw new RangeError('Tick outside recording.')
+    return this.packets[Math.floor(tick / this.packets[0].count)]
+  }
+
+  // Camera history only needs the ball, without decoding the whole team.
+  ballX(tick: number) {
+    const { poses, first } = this.packet(tick)
+    return poses[(tick - first) * poseStride(this.roster.length)]
+  }
+
+  frame(tick: number): Picture {
+    const { poses: a, first } = this.packet(tick)
+    let i = (tick - first) * poseStride(this.roster.length)
+    const ball = { x: a[i++], y: a[i++], z: a[i++] }
+    const score: [number, number] = [a[i++], a[i++]]
+    const period = a[i++]
+    const boots: Boot[] = []
+    const beliefs: Picture['beliefs'] = []
+    const players = this.roster.map((id, index) => {
+      const x = a[i++], y = a[i++], facing = a[i++], vx = a[i++], vy = a[i++]
+      boots.push({ x: a[i++], y: a[i++], phase: a[i++], plant: a[i++] as Boot['plant'], swing: a[i++] })
+      const self = { ...id, x, y, facing, vx, vy, speed: Math.hypot(vx, vy) }
+      const eyes: Picture['beliefs'][number] = { self, gaze: readBearing(a[i++]) }
+      if (id.keeper) {
+        // Gate the ready stance on this keeper's recorded sighting only.
+        // No interpolation through occlusion, a chunk boundary or half-time.
+        const trace = this.trace(tick, index)
+        if (trace.ball && trace.period === period) {
+          eyes.ball = { ...trace.ball, age: trace.ball.age + (tick - trace.tick) / TICK_HZ }
+        }
+      }
+      beliefs.push(eyes)
+      return self
+    })
+    return { tick, players, ball, boots, score, period, beliefs }
+  }
+
+  traceTick(at: number) {
+    let tick = Math.floor(at)
+    while (tick > 0) {
+      const packet = this.packet(tick)
+      if (packet.rows[tick - packet.first] >= 0) break
+      tick--
+    }
+    return tick
+  }
+
+  private trace(at: number, index: number) {
+    const tick = this.traceTick(at)
+    const packet = this.packet(tick)
+    const { first, decisions: a, poses } = packet
+    const n = this.roster.length
+    if (!this.roster[index]) throw new RangeError('Unknown player.')
+    const row = packet.rows[tick - first] * n + index
+    const i = row * mind
+    const pose = (tick - first) * poseStride(n)
+    const ball = a[i+8] < 0 ? undefined : { age: a[i+8], x: a[i+9], y: a[i+10], vx: a[i+11], vy: a[i+12] }
+    return { tick, row, i, packet, pose, period: poses[pose + header - 1], ball }
+  }
+
+  inspect(at: number, index: number) {
+    const { tick, row, i, packet, pose, ball } = this.trace(at, index)
+    const { decisions: a, reasons, ages, poses } = packet
+    const n = this.roster.length
+    const tracks = this.roster.flatMap((p, j) => {
+      const age = ages[row * n + j]
+      return age === absent ? [] : [{ ...p, age: age / TICK_HZ }]
+    })
+    const gaze = readBearing(poses[pose + header + index * body + bearing])
+    return { tick, tracks, gaze, action: actions[a[i]], reason: reasons[a[i+1]],
+      target: { x: a[i+2], y: a[i+3] }, facing: a[i+4], swing: a[i+5],
+      aim: Number.isNaN(a[i+6]) ? undefined : { x: a[i+6], y: a[i+7] },
+      chosenAt: a[i+13] < 0 ? undefined : a[i+13], ball }
+  }
+}

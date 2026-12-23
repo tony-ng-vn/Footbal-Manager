@@ -1,0 +1,145 @@
+diff --git a/src/body/match.ts b/src/body/match.ts
+index 4ff795f..8f58571 100644
+--- a/src/body/match.ts
++++ b/src/body/match.ts
+@@ -3,7 +3,7 @@
+ // so jumping to a tick produces the same pose as playing through it.
+ import { Group, MathUtils, Vector3, type Camera } from 'three'
+ import { TICK_HZ, type Frame, type Player } from '../types.ts'
+-import type { Belief, Boot, Intent } from '../small-match/model.ts'
++import { running, type Belief, type Boot, type Intent } from '../small-match/model.ts'
+ import { contacts, leftFooted, type Impacts, type MatchPose } from './contacts.ts'
+ import { Animator, makeClips } from './animation.ts'
+ import { gait, initialWorld, sampleBoots, wrap } from './controller.ts'
+@@ -11,7 +11,9 @@ import { ready } from './detail.ts'
+ import { Wardrobe, kits, type Colours, type Look } from './footballer.ts'
+ import { actions, loadMovements, type Movements } from './movement.ts'
+ 
+-type Observation = Frame & { intents?: Intent[], beliefs?: Pick<Belief,'self'|'gaze'|'ball'>[] }
++type Observation = Frame & {
++  intents?: Intent[], cues?: (Intent['action'] | 'swing')[], beliefs?: Pick<Belief,'self'|'gaze'|'ball'>[]
++}
+ 
+ // A keeper can set when facing nearby play. Ease out on the run, when
+ // turning away, or with the ball already at the feet.
+@@ -39,11 +41,16 @@ function strip(m: Movements, frames: Observation[], player: Player, loop: boolea
+     state.vy = (next.y-p.y)/dt
+     const turn = wrap(next.facing-p.facing)/dt
+     state.turnRate += .42*(turn-state.turnRate)
+-    state.speed = p.speed ?? Math.hypot(state.vx,state.vy)
++    const speed = p.speed ?? Math.hypot(state.vx,state.vy)
++    // A collision can change speed faster than a runner can lean into a step.
++    const acceleration = i && p.speed !== undefined
++      ? MathUtils.clamp((speed-state.speed)/dt,-running.acceleration,running.acceleration) : 0
++    state.speed = speed
+     // A player slowing into a challenge or preparing a pass opens their
+     // stance. The intent alone is never a reason to play a contact.
+-    const braking = Math.max(0,Math.min(1,(state.speed-(next.speed ?? state.speed))/(9*dt)))
+-    const ready = intent && (intent.swing>0 || ['cover','press','receive'].includes(intent.action))
++    const braking = Math.max(0,Math.min(1,(state.speed-(next.speed ?? state.speed))/(running.acceleration*dt)))
++    const cue = frame.cues?.[n] ?? (intent && (intent.swing>0 ? 'swing' : intent.action))
++    const ready = cue && ['cover','press','receive','swing'].includes(cue)
+     const set = Math.max(braking,ready ? .88 : 0)*Math.max(0,1-state.speed/4)
+     brace += (set-brace)*(set>brace ? .42 : .22)
+     if (p.keeper) {
+@@ -57,7 +64,7 @@ function strip(m: Movements, frames: Observation[], player: Player, loop: boolea
+     gait(m,state,true,dt)
+     const forward = state.vx*Math.cos(p.facing)+state.vy*Math.sin(p.facing)
+     const cycles = state.cadence*dt*(forward<-.7*state.speed?-1:1)
+-    const key = {phase,cycles,speed:state.speed,turnRate:state.turnRate,weights:{...state.weights},
++    const key = {phase,cycles,speed,acceleration,turnRate:state.turnRate,weights:{...state.weights},
+       brace,stance,spread,gaze:belief?.gaze,seen}
+     phase += cycles
+     return key
+@@ -133,6 +140,7 @@ export async function matchPlayers(colours?: MatchKits) {
+       const phase = boot ? boot.phase/(2*Math.PI)+middle
+         : k.phase+Math.floor(time/keys.length)*total+k.cycles*t
+       Object.assign(state,{x:p.x,y:p.y,facing:p.facing,speed:p.speed??k.speed,
++        acceleration:k.acceleration+t*(next.acceleration-k.acceleration),
+         guard:k.stance+t*(next.stance-k.stance),
+         spread:k.spread+t*(next.spread-k.spread),
+         brace:k.brace+t*(next.brace-k.brace),turnRate:k.turnRate+t*(next.turnRate-k.turnRate),
+diff --git a/src/eleven/recording.ts b/src/eleven/recording.ts
+index 424a781..f8aeec6 100644
+--- a/src/eleven/recording.ts
++++ b/src/eleven/recording.ts
+@@ -14,10 +14,14 @@ const poseStride = (n: number) => header + n * body
+ const readBearing = (value: number) => Number.isNaN(value) ? undefined : value
+ const absent = 255
+ const actions: Action[] = ['scan','chase','receive','carry','pass','shoot','support','cover','press','hold']
++// Stance can change between inspector traces. Keep one byte per player and
++// tick for the requested action or wind-up, separate from achieved boot speed.
++const cues = [...actions, 'swing'] as const
+ type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
+ export type Packet = {
+   first: number, count: number, roster?: Identity[]
+   turns: Float32Array // x, y, z in radians for each 120 Hz interval following the pose
++  cues?: Uint8Array
+   poses: Float32Array, rows: Int32Array, decisions: Float32Array, ages: Uint8Array, reasons: string[]
+   events: MatchEvent[], hits: FrameImpact[], changes: Command[], halfEnd?: HalfEnd, final?: MatchFrame
+ }
+@@ -59,7 +63,8 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
+     const decisions = new Float32Array(count * n * mind)
+     const ages = new Uint8Array(count * n * n).fill(absent)
+     const turns = new Float32Array(count * turn.length)
+-    const packet: Packet = { first, count, turns, poses, rows, decisions, ages, reasons: [], events: [], hits: [], changes: [] }
++    const requests = new Uint8Array(count * n)
++    const packet: Packet = { first, count, turns, poses, rows, decisions, ages, cues: requests, reasons: [], events: [], hits: [], changes: [] }
+     let traces = 0
+     const reasons = new Map<string, number>()
+     for (let k = 0; k < count; k++) {
+@@ -107,8 +112,9 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
+         const view = eyes[i]
+         if (!view || view.tick !== tick || view.self.id !== p.id || identities.get(p.id) !== i) throw new Error('Decision order changed.')
+         poses[b++] = view.gaze ?? NaN
+-        if (rows[k] < 0) continue
+         const plan = frame.intents[i]
++        requests[k * n + i] = cues.indexOf(plan.swing > 0 ? 'swing' : plan.action)
++        if (rows[k] < 0) continue
+         const row = rows[k] * n + i
+         let code = reasons.get(plan.reason)
+         if (code === undefined) {
+@@ -132,6 +138,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
+ 
+ export type Picture = {
+   beliefs: Pick<Belief, 'self' | 'gaze' | 'ball'>[]
++  cues?: (typeof cues[number])[]
+   tick: number, players: Runner[], boots: Boot[], ball: MatchFrame['ball'], score: [number, number], period: number
+ }
+ 
+@@ -157,6 +164,7 @@ export class Archive {
+     this.changes.push(...data.changes)
+     this.end += data.count
+     this.bytes += data.turns.byteLength + data.poses.byteLength + data.rows.byteLength + data.decisions.byteLength + data.ages.byteLength
++    this.bytes += data.cues?.byteLength ?? 0
+     this.final = data.final
+   }
+ 
+@@ -172,13 +180,14 @@ export class Archive {
+   }
+ 
+   frame(tick: number): Picture {
+-    const { poses: a, first } = this.packet(tick)
++    const { poses: a, first, cues: requests } = this.packet(tick)
+     let i = (tick - first) * poseStride(this.roster.length)
+     const ball = { x: a[i++], y: a[i++], z: a[i++] }
+     const score: [number, number] = [a[i++], a[i++]]
+     const period = a[i++]
+     const boots: Boot[] = []
+     const beliefs: Picture['beliefs'] = []
++    const preparation: Picture['cues'] = requests && []
+     const players = this.roster.map((id, index) => {
+       const x = a[i++], y = a[i++], facing = a[i++], vx = a[i++], vy = a[i++]
+       boots.push({ x: a[i++], y: a[i++], phase: a[i++], plant: a[i++] as Boot['plant'], swing: a[i++] })
+@@ -193,9 +202,10 @@ export class Archive {
+         }
+       }
+       beliefs.push(eyes)
++      if (requests) preparation!.push(cues[requests[(tick - first) * this.roster.length + index]])
+       return self
+     })
+-    return { tick, players, ball, boots, score, period, beliefs }
++    return { tick, players, ball, boots, score, period, beliefs, cues: preparation }
+   }
+ 
+   traceTick(at: number) {

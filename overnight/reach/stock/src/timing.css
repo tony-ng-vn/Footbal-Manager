@@ -1,0 +1,116 @@
+:root {
+  color-scheme:dark;
+  background:#091411;
+  color:#f6fff9;
+  font:550 14px/1.4 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+  --lime:#caff83;
+  --muted:#a4bcb2;
+  --line:#31453e;
+  --tile:#14241f;
+}
+* { box-sizing:border-box }
+body,h1,h2 { margin:0 }
+main { width:min(94%,1260px,calc(195dvh - 240px)); margin:auto; padding-block:clamp(12px,2.4vh,28px) }
+header,.between,.row,h2,.transport,.scoreboard,form { display:flex; align-items:center; gap:10px }
+header,.between { justify-content:space-between }
+header { margin-bottom:clamp(12px,2vh,24px) }
+h1 { font-size:21px; letter-spacing:-.8px }
+h2 { font-size:15px; font-weight:660 }
+button,input,select { color:inherit; font:inherit; cursor:pointer }
+button,select { padding:7px 11px; background:#20362e; border:1px solid #344d42; border-radius:8px }
+button:enabled:hover,select:hover { background:#304a40 }
+button:disabled { opacity:.4; cursor:default }
+button:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid var(--lime); outline-offset:2px }
+.subtitle { border-left:1px solid var(--line); padding-left:16px; margin-left:6px }
+.subtitle,#progress,#sighting,#seenAt,p,.chart,#duration,#count { color:var(--muted); font-size:13px }
+#state { color:var(--lime) }
+#state::before { content:'●'; margin-right:7px; font-size:11px }
+#state[data-state="Live"]::before { color:#fa765f }
+#notice { padding-block:15vh; text-align:center }
+.layout { display:grid; grid-template-columns:minmax(0,1fr) clamp(274px,26%,330px); gap:16px }
+.pitch { position:relative; border-radius:14px; overflow:hidden }
+#field { display:block; width:100% }
+.scoreboard,form { position:absolute; background:#091b17ec; border-radius:7px; font-size:13px; gap:0 }
+.scoreboard { left:14px; top:14px; overflow:hidden; font-weight:650 }
+.scoreboard time { background:var(--lime); padding:7px 11px; min-width:68px; text-align:center; color:#12241b }
+#outcome { padding-inline:12px }
+form { bottom:14px; right:14px; padding-left:10px; gap:6px; color:#d5e6dc }
+#seed { appearance:textfield; border:none; background:none; width:7ch; cursor:text; padding:0 }
+#seed::-webkit-inner-spin-button { appearance:none }
+form button { background:none; padding:3px 8px; border-color:transparent; font-size:16px }
+.transport { gap:16px; padding-top:14px }
+#play { width:40px; height:40px; border-radius:50%; padding:0; display:grid; place-items:center; color:#0a1c13; border:none; background:var(--lime) }
+#play:hover { background:#ddffb0 }
+.seek { flex:1; position:relative; display:flex; align-items:center; height:40px }
+input[type=range] { flex:1; min-width:0; margin:0; accent-color:var(--lime) }
+#seek { appearance:none; background:transparent; height:100%; width:100% }
+#seek::-webkit-slider-runnable-track { height:4px; border-radius:3px; background:linear-gradient(90deg,var(--lime) var(--playhead),var(--line) var(--playhead)) }
+#seek::-webkit-slider-thumb { margin-top:-6px }
+#markers { position:absolute; inset:0 8px; pointer-events:none }
+#markers i { position:absolute; top:1px; background:#91b0a3; border-radius:4px; height:7px; width:3px; transform:translateX(-50%) }
+#markers i[aria-current] { background:var(--lime); width:5px }
+aside,#validation { background:var(--tile); border:1px solid #253932; border-radius:14px; padding:clamp(14px,1.7vw,24px) }
+aside { display:flex; flex-direction:column; justify-content:space-between; gap:14px }
+.player { width:24px; line-height:24px; border-radius:50%; display:inline-block; text-align:center; background:#ffd24e; color:#10201e; font-size:14px; font-weight:780 }
+#action,#rate { font-size:clamp(24px,2.35vw,36px); letter-spacing:-1px; line-height:1.2 }
+p { margin:5px 0 0 }
+.score { margin-top:14px; color:var(--muted) }
+.bar { height:6px; border-radius:8px; background:#30473e; margin-top:6px; overflow:hidden }
+.bar div { height:100%; background:#799989 }
+.score.chosen { color:var(--lime) }
+.chosen .bar div { background:var(--lime) }
+.observation { border-top:1px solid var(--line); padding-top:14px }
+.observation .player { background:#83baff }
+.observation .between + .between { margin-top:7px; color:var(--muted); font-size:13px }
+.observation strong { color:white }
+aside button,.epochs .row + .row button { flex:1 }
+#validation { display:grid; grid-template-columns:auto 1fr clamp(250px,26%,315px); align-items:center; gap:clamp(20px,4vw,60px); margin-top:15px }
+#epoch { font-size:13px; font-weight:550; color:var(--muted) }
+#rate { display:block; margin:6px 0 3px }
+#curve { width:100%; height:68px; display:block; margin-bottom:5px }
+#delta,#latest[aria-pressed=true] { color:var(--lime) }
+.epochs .row + .row { margin-top:11px }
+.epochs .row:first-child button { font-size:20px; line-height:1; padding-block:4px }
+@media (max-width:1020px), (max-height:670px) {
+  main { width:96% }
+  .layout,#validation { gap:12px }
+  aside,#validation { padding:13px; font-size:13px; gap:10px }
+  .score { margin-top:8px }
+  .observation { padding-top:9px }
+}
+@media (max-width:900px) {
+  .layout { grid-template-columns:1fr }
+  aside { display:grid; grid-template-columns:1fr 1fr; gap:10px 24px }
+  .observation { grid-area:1 / 2 / 3; border:none; padding:0 }
+  aside nav { grid-area:2 / 2; align-self:end }
+  #validation { grid-template-columns:1fr 1.4fr }
+  .epochs { grid-column:1/-1; display:flex; gap:15px }
+  .epochs .row { flex:1 }
+  .epochs .row + .row { margin-top:0 }
+}
+@media (max-width:600px) {
+  main { width:94% }
+  header { gap:4px }
+  h1 { font-size:17px }
+  .subtitle { display:none }
+  #progress,#state { font-size:12px }
+  .row { gap:6px }
+  .scoreboard { top:6px; left:6px; font-size:11px }
+  .scoreboard time { min-width:52px; padding:4px 6px }
+  form { bottom:6px; right:6px; font-size:11px }
+  form button { padding:0 5px }
+  .transport { gap:10px; padding-top:9px }
+  aside { display:flex }
+  aside nav { align-self:stretch }
+  aside,#validation { padding:12px }
+  #action { font-size:22px }
+  #validation { grid-template-columns:1fr }
+  .epochs { display:block }
+  .epochs .row + .row { margin-top:8px }
+  #rate { font-size:24px }
+  #curve { height:48px }
+}
+@media (max-width:380px) {
+  header .row:last-child { flex-direction:column; align-items:end; gap:0 }
+}

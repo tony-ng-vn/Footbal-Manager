@@ -1,0 +1,15 @@
+{
+  "start_utc": "2026-12-22T11:25:36+00:00",
+  "end_check_utc": "2026-12-22T12:03:35.559987+00:00",
+  "elapsed_s": 2279.559987,
+  "completed_meter_records": 73,
+  "cpu_s": 172.30262,
+  "max_metered_job_cpu_s": 13.40768,
+  "max_after_admission_wall_s": 13.3779,
+  "shared_job_ttl_s": 40,
+  "unmetered_timeout": "One receive plus miss export wrapper expired before a completion record. Its split replacements used 2.87 and 2.18 CPU s.",
+  "unmetered_timeout_allowance_s": 10,
+  "with_timeout_allowance_s": 182.30262,
+  "cpu_limit_s": 195,
+  "method": "CPU meter includes the simulation process, checks and child CPU. External queue and process launcher overhead are unmetered. The 10 s allowance for the interrupted wrapper is a reserve, not a measurement."
+}

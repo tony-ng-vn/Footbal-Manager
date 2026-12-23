@@ -1,0 +1,1137 @@
+{
+  "dev": {
+    "group": "dev",
+    "mode": "quintic",
+    "n": 30,
+    "checked": 90,
+    "repeats": 90,
+    "sameMetrics": 90,
+    "mismatches": [],
+    "stride": {
+      "ok": 0,
+      "launched": 0,
+      "driven": 0,
+      "misses": 8,
+      "hits": 25,
+      "unsupported": 6,
+      "offTime": 14,
+      "repeated": 3,
+      "wrongSide": 2,
+      "heel": 0,
+      "weakOrWide": 20,
+      "geometry": 0,
+      "through": 16,
+      "sustained": 16,
+      "supportedSuccesses": 0,
+      "sustainedSuccesses": 0,
+      "noReturn": 0,
+      "maxSpeed": 6.033799855319265,
+      "maxDv": 2.7743645576338003,
+      "maxBrake": 155.38065673848394,
+      "exitBrake": 146.42353828927597,
+      "exitDv": 2.5713024880175324,
+      "rejoinDv": 0,
+      "shiftedPlants": 0,
+      "missingPlant": 0,
+      "plantShiftMm": 0,
+      "reachExcessMm": 0,
+      "longestWithoutPlantMs": 133.33333333333334
+    },
+    "plant": {
+      "ok": 8,
+      "launched": 24,
+      "driven": 8,
+      "misses": 6,
+      "hits": 26,
+      "unsupported": 6,
+      "offTime": 8,
+      "repeated": 2,
+      "wrongSide": 2,
+      "heel": 2,
+      "weakOrWide": 12,
+      "geometry": 0,
+      "through": 18,
+      "sustained": 10,
+      "supportedSuccesses": 8,
+      "sustainedSuccesses": 4,
+      "noReturn": 0,
+      "maxSpeed": 11.882530159308937,
+      "maxDv": 2.7743645576338003,
+      "maxBrake": 206.71540164961968,
+      "exitBrake": 206.71540164961968,
+      "exitDv": 2.5713024880175324,
+      "rejoinDv": 0.24892680484337854,
+      "shiftedPlants": 2,
+      "missingPlant": 0,
+      "plantShiftMm": 2.2728793258418407,
+      "reachExcessMm": 0,
+      "longestWithoutPlantMs": 158.33333333333331
+    },
+    "candidate": {
+      "ok": 8,
+      "launched": 24,
+      "driven": 8,
+      "misses": 6,
+      "hits": 26,
+      "unsupported": 6,
+      "offTime": 8,
+      "repeated": 2,
+      "wrongSide": 2,
+      "heel": 2,
+      "weakOrWide": 12,
+      "geometry": 0,
+      "through": 18,
+      "sustained": 10,
+      "supportedSuccesses": 8,
+      "sustainedSuccesses": 4,
+      "noReturn": 0,
+      "maxSpeed": 11.882530159308937,
+      "maxDv": 2.7743645576338003,
+      "maxBrake": 176.3676866511247,
+      "exitBrake": 176.3676866511247,
+      "exitDv": 2.5713024880175324,
+      "rejoinDv": 0.03337545404224746,
+      "shiftedPlants": 2,
+      "missingPlant": 0,
+      "plantShiftMm": 1.946814772637694,
+      "reachExcessMm": 0,
+      "longestWithoutPlantMs": 158.33333333333331
+    },
+    "vsStride": {
+      "gains": 8,
+      "losses": 0
+    },
+    "vsPlant": {
+      "gains": 0,
+      "losses": 0
+    },
+    "mirrored": 4,
+    "detail": {
+      "count": 30,
+      "launched": 24,
+      "success": 8,
+      "driven": 8,
+      "drivenMirrored": 4,
+      "drivenThrough": 8,
+      "drivenSustained": 4,
+      "supportFail": [],
+      "wrong": [
+        [
+          "otherLane",
+          "Right",
+          "Left",
+          "toe",
+          true
+        ],
+        [
+          "otherLane",
+          "Left",
+          "Right",
+          "toe",
+          true
+        ]
+      ],
+      "heelFirst": 2,
+      "drivenWithLaterTouch": [],
+      "multi": 2,
+      "maxHits": 2,
+      "laterTouches": 2,
+      "maxGapMm": 26.662302090916906,
+      "maxFirstGapMm": 0.009072792443214073,
+      "minClosing": 1.4934806632371451,
+      "zeroFraction": 2,
+      "upstreamDv": 2.2873330748971092,
+      "downstreamDv": 1.2448972049875595,
+      "minTravel": 1.4036372076790837,
+      "maxTravel": 1.4042594517985885,
+      "minRootSpeed": 2.687854393813261,
+      "minimumExitForward": 11.461246924854219,
+      "maxMarkerErrorMm": 0.03223004304737202,
+      "maxVelocityError": 0.007457503763769475,
+      "maxToeRmsMm": 1.0363341590471122,
+      "maxPlantLagMs": 8.333333333333334,
+      "sameTime": 28,
+      "samePlacement": 28,
+      "maxRejoinTime": 1.1333333333333333,
+      "over12": 0,
+      "over130": 28,
+      "lowerExitBrake": 24,
+      "higherExitBrake": 0,
+      "minActiveExitBrake": 141.35045811181044,
+      "maxActiveExitBrake": 176.3676866511247,
+      "failedButTraveled": 22,
+      "largestBursts": [],
+      "largestError": [
+        [
+          "late1",
+          "Right",
+          {
+            "contactMm": 2.9989634346695313,
+            "spanMm": 27.306168254740637,
+            "soleMm": 0.1579972823663107,
+            "locked": true,
+            "through": true,
+            "sustained": false,
+            "markerErrorMm": 0.03223004304737202,
+            "velocityError": 0.0020355811395859026
+          }
+        ]
+      ]
+    }
+  },
+  "challenge": {
+    "group": "challenge",
+    "mode": "quintic",
+    "n": 24,
+    "checked": 72,
+    "repeats": 72,
+    "sameMetrics": 72,
+    "mismatches": [],
+    "stride": {
+      "ok": 0,
+      "launched": 0,
+      "driven": 0,
+      "misses": 14,
+      "hits": 12,
+      "unsupported": 4,
+      "offTime": 8,
+      "repeated": 2,
+      "wrongSide": 2,
+      "heel": 0,
+      "weakOrWide": 2,
+      "geometry": 0,
+      "through": 6,
+      "sustained": 4,
+      "supportedSuccesses": 0,
+      "sustainedSuccesses": 0,
+      "noReturn": 0,
+      "maxSpeed": 6.462091379373085,
+      "maxDv": 2.8842280701820093,
+      "maxBrake": 183.64469880393318,
+      "exitBrake": 165.44271825895223,
+      "exitDv": 1.4610183062668334,
+      "rejoinDv": 0,
+      "shiftedPlants": 0,
+      "missingPlant": 0,
+      "plantShiftMm": 0,
+      "reachExcessMm": 0,
+      "longestWithoutPlantMs": 175
+    },
+    "plant": {
+      "ok": 0,
+      "launched": 12,
+      "driven": 0,
+      "misses": 12,
+      "hits": 34,
+      "unsupported": 2,
+      "offTime": 8,
+      "repeated": 4,
+      "wrongSide": 2,
+      "heel": 0,
+      "weakOrWide": 6,
+      "geometry": 0,
+      "through": 6,
+      "sustained": 4,
+      "supportedSuccesses": 0,
+      "sustainedSuccesses": 0,
+      "noReturn": 0,
+      "maxSpeed": 12.109107361529984,
+      "maxDv": 2.8842280701820093,
+      "maxBrake": 198.33165169081965,
+      "exitBrake": 198.33165169081965,
+      "exitDv": 2.2873330748971297,
+      "rejoinDv": 0.24054274586381458,
+      "shiftedPlants": 6,
+      "missingPlant": 0,
+      "plantShiftMm": 4.774532828349696,
+      "reachExcessMm": 0,
+      "longestWithoutPlantMs": 208.33333333333334
+    },
+    "candidate": {
+      "ok": 0,
+      "launched": 12,
+      "driven": 0,
+      "misses": 12,
+      "hits": 14,
+      "unsupported": 2,
+      "offTime": 8,
+      "repeated": 2,
+      "wrongSide": 2,
+      "heel": 2,
+      "weakOrWide": 6,
+      "geometry": 0,
+      "through": 6,
+      "sustained": 4,
+      "supportedSuccesses": 0,
+      "sustainedSuccesses": 0,
+      "noReturn": 0,
+      "maxSpeed": 12.109107361529984,
+      "maxDv": 2.8842280701820093,
+      "maxBrake": 183.64469880393318,
+      "exitBrake": 169.9359241939895,
+      "exitDv": 2.2873330748971297,
+      "rejoinDv": 0.032251341372485545,
+      "shiftedPlants": 6,
+      "missingPlant": 0,
+      "plantShiftMm": 3.8412905632750967,
+      "reachExcessMm": 0,
+      "longestWithoutPlantMs": 200
+    },
+    "vsStride": {
+      "gains": 0,
+      "losses": 0
+    },
+    "vsPlant": {
+      "gains": 0,
+      "losses": 0
+    },
+    "mirrored": 0,
+    "detail": {
+      "count": 24,
+      "launched": 12,
+      "success": 0,
+      "driven": 0,
+      "drivenMirrored": 0,
+      "drivenThrough": 0,
+      "drivenSustained": 0,
+      "supportFail": [],
+      "wrong": [
+        [
+          "9861003",
+          "Right",
+          "Left",
+          "toe",
+          true
+        ],
+        [
+          "9861003",
+          "Left",
+          "Right",
+          "toe",
+          true
+        ]
+      ],
+      "heelFirst": 2,
+      "drivenWithLaterTouch": [],
+      "multi": 2,
+      "maxHits": 2,
+      "laterTouches": 2,
+      "maxGapMm": 0.009007871764991904,
+      "maxFirstGapMm": 0.009007871764991904,
+      "minClosing": 1.6907689190285298,
+      "zeroFraction": 0,
+      "upstreamDv": null,
+      "downstreamDv": null,
+      "minTravel": null,
+      "maxTravel": null,
+      "minRootSpeed": null,
+      "minimumExitForward": null,
+      "maxMarkerErrorMm": null,
+      "maxVelocityError": null,
+      "maxToeRmsMm": null,
+      "maxPlantLagMs": 58.333333333333336,
+      "sameTime": 18,
+      "samePlacement": 18,
+      "maxRejoinTime": 1.1083333333333334,
+      "over12": 4,
+      "over130": 16,
+      "lowerExitBrake": 12,
+      "higherExitBrake": 0,
+      "minActiveExitBrake": 129.46007664272656,
+      "maxActiveExitBrake": 169.9359241939895,
+      "failedButTraveled": 24,
+      "largestBursts": [],
+      "largestError": []
+    }
+  },
+  "validation": {
+    "group": "validation",
+    "mode": "quintic",
+    "n": 48,
+    "checked": 144,
+    "repeats": 144,
+    "sameMetrics": 144,
+    "mismatches": [],
+    "stride": {
+      "ok": 6,
+      "launched": 0,
+      "driven": 0,
+      "misses": 12,
+      "hits": 37,
+      "unsupported": 4,
+      "offTime": 28,
+      "repeated": 1,
+      "wrongSide": 0,
+      "heel": 0,
+      "weakOrWide": 6,
+      "geometry": 0,
+      "through": 32,
+      "sustained": 23,
+      "supportedSuccesses": 6,
+      "sustainedSuccesses": 4,
+      "noReturn": 0,
+      "maxSpeed": 6.408162398277548,
+      "maxDv": 2.9153936741331106,
+      "maxBrake": 184.7670533412952,
+      "exitBrake": 183.7529151257975,
+      "exitDv": 1.5737756647029482,
+      "rejoinDv": 0,
+      "shiftedPlants": 0,
+      "missingPlant": 0,
+      "plantShiftMm": 0,
+      "reachExcessMm": 0,
+      "longestWithoutPlantMs": 175
+    },
+    "plant": {
+      "ok": 38,
+      "launched": 42,
+      "driven": 36,
+      "misses": 2,
+      "hits": 64,
+      "unsupported": 0,
+      "offTime": 6,
+      "repeated": 2,
+      "wrongSide": 0,
+      "heel": 0,
+      "weakOrWide": 4,
+      "geometry": 0,
+      "through": 40,
+      "sustained": 22,
+      "supportedSuccesses": 34,
+      "sustainedSuccesses": 16,
+      "noReturn": 0,
+      "maxSpeed": 12.117095943592144,
+      "maxDv": 2.9153936741331106,
+      "maxBrake": 209.45811597115878,
+      "exitBrake": 209.45811597115878,
+      "exitDv": 2.287333074897123,
+      "rejoinDv": 0.2572033587411376,
+      "shiftedPlants": 10,
+      "missingPlant": 0,
+      "plantShiftMm": 4.17190577873526,
+      "reachExcessMm": 0,
+      "longestWithoutPlantMs": 191.66666666666666
+    },
+    "candidate": {
+      "ok": 38,
+      "launched": 42,
+      "driven": 36,
+      "misses": 2,
+      "hits": 66,
+      "unsupported": 0,
+      "offTime": 6,
+      "repeated": 2,
+      "wrongSide": 0,
+      "heel": 0,
+      "weakOrWide": 4,
+      "geometry": 0,
+      "through": 41,
+      "sustained": 22,
+      "supportedSuccesses": 34,
+      "sustainedSuccesses": 16,
+      "noReturn": 0,
+      "maxSpeed": 12.117095943592144,
+      "maxDv": 2.9153936741331106,
+      "maxBrake": 184.7670533412952,
+      "exitBrake": 180.82455670974227,
+      "exitDv": 2.287333074897123,
+      "rejoinDv": 0.03448515271217756,
+      "shiftedPlants": 8,
+      "missingPlant": 0,
+      "plantShiftMm": 3.3950072078492,
+      "reachExcessMm": 0,
+      "longestWithoutPlantMs": 183.33333333333331
+    },
+    "vsStride": {
+      "gains": 32,
+      "losses": 0
+    },
+    "vsPlant": {
+      "gains": 0,
+      "losses": 0
+    },
+    "mirrored": 19,
+    "detail": {
+      "count": 48,
+      "launched": 42,
+      "success": 38,
+      "driven": 36,
+      "drivenMirrored": 18,
+      "drivenThrough": 32,
+      "drivenSustained": 16,
+      "supportFail": [
+        [
+          "9861402",
+          "Right",
+          12.596992135157691,
+          10.304921180415182
+        ],
+        [
+          "9861402",
+          "Left",
+          12.338654264852503,
+          10.31466241237168
+        ],
+        [
+          "9861410",
+          "Right",
+          null,
+          14.68394444004414
+        ],
+        [
+          "9861410",
+          "Left",
+          null,
+          14.713904122219303
+        ]
+      ],
+      "wrong": [],
+      "heelFirst": 0,
+      "drivenWithLaterTouch": [],
+      "multi": 2,
+      "maxHits": 11,
+      "laterTouches": 20,
+      "maxGapMm": 35.899939213856086,
+      "maxFirstGapMm": 0.00871239707888466,
+      "minClosing": 0.02713501938902174,
+      "zeroFraction": 18,
+      "upstreamDv": 2.2873330748971163,
+      "downstreamDv": 2.2873330748971163,
+      "minTravel": 1.2632747757128004,
+      "maxTravel": 1.523086489092467,
+      "minRootSpeed": 2.4075732041747173,
+      "minimumExitForward": 5.751032664890924,
+      "maxMarkerErrorMm": 0.14782959192858292,
+      "maxVelocityError": 0.042432817485951534,
+      "maxToeRmsMm": 1.0594709140381147,
+      "maxPlantLagMs": 58.333333333333336,
+      "sameTime": 40,
+      "samePlacement": 38,
+      "maxRejoinTime": 1.1583333333333332,
+      "over12": 6,
+      "over130": 43,
+      "lowerExitBrake": 41,
+      "higherExitBrake": 1,
+      "minActiveExitBrake": 129.22312679826433,
+      "maxActiveExitBrake": 180.82455670974227,
+      "failedButTraveled": 10,
+      "largestBursts": [
+        [
+          "9861414",
+          "Right",
+          11,
+          [
+            [
+              0.799759712633527,
+              -0.0000760862356383174,
+              "toe",
+              0.6775173891441861
+            ],
+            [
+              0.8,
+              -0.07052038331985949,
+              "toe",
+              0.43840034195899136
+            ],
+            [
+              0.8083333333333333,
+              -1.629556203916631,
+              "toe",
+              0.45239926248325457
+            ],
+            [
+              0.8166666666666667,
+              -4.665660589057867,
+              "toe",
+              0.6341041654781574
+            ],
+            [
+              0.825,
+              -13.020261770751516,
+              "toe",
+              1.1132744010587512
+            ],
+            [
+              0.8333333333333334,
+              -16.567182413541957,
+              "toe",
+              1.2556478495633194
+            ],
+            [
+              0.8416666666666667,
+              -22.72536033731936,
+              "toe",
+              1.326341086336525
+            ],
+            [
+              0.85,
+              -27.396090889967578,
+              "toe",
+              1.3549493180997223
+            ],
+            [
+              0.8583333333333333,
+              -32.41951070146281,
+              "toe",
+              1.2254147141577811
+            ],
+            [
+              0.8666666666666667,
+              -34.82362725868234,
+              "toe",
+              0.8922782543919268
+            ],
+            [
+              0.9210597909353254,
+              0.046322710031472536,
+              "heel",
+              0.7195483718795068
+            ]
+          ]
+        ],
+        [
+          "9861414",
+          "Left",
+          11,
+          [
+            [
+              0.8001575298352763,
+              -0.00005110506583888563,
+              "toe",
+              0.8083154098298873
+            ],
+            [
+              0.8083333333333333,
+              -2.4040691471069393,
+              "toe",
+              0.5484594627112989
+            ],
+            [
+              0.8166666666666667,
+              -5.553865172527532,
+              "toe",
+              0.6495573475435876
+            ],
+            [
+              0.825,
+              -13.901937674126001,
+              "toe",
+              1.1172223373002592
+            ],
+            [
+              0.8333333333333334,
+              -17.457371221488653,
+              "toe",
+              1.263217447317596
+            ],
+            [
+              0.8416666666666667,
+              -23.64974859148796,
+              "toe",
+              1.333291881000317
+            ],
+            [
+              0.85,
+              -28.317588083340638,
+              "toe",
+              1.3640975504078818
+            ],
+            [
+              0.8583333333333333,
+              -33.35421648794539,
+              "toe",
+              1.2366617586675885
+            ],
+            [
+              0.8666666666666667,
+              -35.899939213856086,
+              "toe",
+              0.9344947975155058
+            ],
+            [
+              0.875,
+              -34.64979704338891,
+              "toe",
+              0.02713501938902174
+            ],
+            [
+              0.9200236876457776,
+              0.044423193198674105,
+              "heel",
+              1.03339502048812
+            ]
+          ]
+        ]
+      ],
+      "largestError": [
+        [
+          "9861410",
+          "Left",
+          {
+            "contactMm": null,
+            "spanMm": null,
+            "soleMm": 14.713904122219303,
+            "locked": false,
+            "through": false,
+            "sustained": false,
+            "markerErrorMm": 0.14782959192858292,
+            "velocityError": 0.042432817485951534
+          }
+        ]
+      ]
+    }
+  },
+  "fresh": {
+    "group": "fresh",
+    "mode": "quintic",
+    "n": 96,
+    "checked": 288,
+    "repeats": 288,
+    "sameMetrics": 288,
+    "mismatches": [],
+    "stride": {
+      "ok": 6,
+      "launched": 0,
+      "driven": 0,
+      "misses": 46,
+      "hits": 81,
+      "unsupported": 24,
+      "offTime": 36,
+      "repeated": 6,
+      "wrongSide": 6,
+      "heel": 0,
+      "weakOrWide": 16,
+      "geometry": 0,
+      "through": 26,
+      "sustained": 22,
+      "supportedSuccesses": 6,
+      "sustainedSuccesses": 4,
+      "noReturn": 0,
+      "maxSpeed": 6.7513123498825935,
+      "maxDv": 2.8436703945860136,
+      "maxBrake": 209.1925366084668,
+      "exitBrake": 200.94732389067218,
+      "exitDv": 1.7532085767987053,
+      "rejoinDv": 0,
+      "shiftedPlants": 0,
+      "missingPlant": 0,
+      "plantShiftMm": 0,
+      "reachExcessMm": 0,
+      "longestWithoutPlantMs": 183.33333333333331
+    },
+    "plant": {
+      "ok": 28,
+      "launched": 52,
+      "driven": 26,
+      "misses": 34,
+      "hits": 97,
+      "unsupported": 16,
+      "offTime": 22,
+      "repeated": 6,
+      "wrongSide": 6,
+      "heel": 0,
+      "weakOrWide": 18,
+      "geometry": 0,
+      "through": 40,
+      "sustained": 26,
+      "supportedSuccesses": 24,
+      "sustainedSuccesses": 12,
+      "noReturn": 0,
+      "maxSpeed": 12.296272817665619,
+      "maxDv": 2.8436703945860136,
+      "maxBrake": 212.42235083563088,
+      "exitBrake": 212.42235083563088,
+      "exitDv": 2.2873330748971297,
+      "rejoinDv": 0.2639349499939445,
+      "shiftedPlants": 22,
+      "missingPlant": 0,
+      "plantShiftMm": 4.644659767326,
+      "reachExcessMm": 0,
+      "longestWithoutPlantMs": 208.33333333333334
+    },
+    "candidate": {
+      "ok": 28,
+      "launched": 52,
+      "driven": 26,
+      "misses": 34,
+      "hits": 97,
+      "unsupported": 16,
+      "offTime": 22,
+      "repeated": 6,
+      "wrongSide": 6,
+      "heel": 0,
+      "weakOrWide": 16,
+      "geometry": 0,
+      "through": 40,
+      "sustained": 26,
+      "supportedSuccesses": 24,
+      "sustainedSuccesses": 12,
+      "noReturn": 0,
+      "maxSpeed": 12.296272817665619,
+      "maxDv": 2.8436703945860136,
+      "maxBrake": 209.1925366084668,
+      "exitBrake": 200.94732389067218,
+      "exitDv": 2.2873330748971297,
+      "rejoinDv": 0.03538770683698379,
+      "shiftedPlants": 18,
+      "missingPlant": 0,
+      "plantShiftMm": 4.17851542693989,
+      "reachExcessMm": 0,
+      "longestWithoutPlantMs": 200
+    },
+    "vsStride": {
+      "gains": 22,
+      "losses": 0
+    },
+    "vsPlant": {
+      "gains": 0,
+      "losses": 0
+    },
+    "mirrored": 14,
+    "detail": {
+      "count": 96,
+      "launched": 52,
+      "success": 28,
+      "driven": 26,
+      "drivenMirrored": 13,
+      "drivenThrough": 22,
+      "drivenSustained": 12,
+      "supportFail": [
+        [
+          "9861812",
+          "Right",
+          14.46083711204423,
+          13.203090079784296
+        ],
+        [
+          "9861812",
+          "Left",
+          14.335563609939001,
+          13.158110971868169
+        ],
+        [
+          "9861828",
+          "Right",
+          16.38109080822746,
+          10.239360251224497
+        ],
+        [
+          "9861828",
+          "Left",
+          16.41258265974425,
+          9.98898827172394
+        ]
+      ],
+      "wrong": [
+        [
+          "9861802",
+          "Right",
+          "Left",
+          "toe",
+          true
+        ],
+        [
+          "9861802",
+          "Left",
+          "Right",
+          "toe",
+          true
+        ],
+        [
+          "9861827",
+          "Right",
+          "Left",
+          "toe",
+          false
+        ],
+        [
+          "9861827",
+          "Left",
+          "Right",
+          "toe",
+          false
+        ],
+        [
+          "9861834",
+          "Right",
+          "Left",
+          "toe",
+          false
+        ],
+        [
+          "9861834",
+          "Left",
+          "Right",
+          "toe",
+          false
+        ]
+      ],
+      "heelFirst": 0,
+      "drivenWithLaterTouch": [],
+      "multi": 8,
+      "maxHits": 17,
+      "laterTouches": 35,
+      "maxGapMm": 77.20594336015643,
+      "maxFirstGapMm": 0.009072928666302438,
+      "minClosing": 0.022867329453599483,
+      "zeroFraction": 28,
+      "upstreamDv": 1.2448972049875155,
+      "downstreamDv": 2.2873330748971163,
+      "minTravel": 1.210127856223003,
+      "maxTravel": 1.5280224806902347,
+      "minRootSpeed": 2.302115042720721,
+      "minimumExitForward": 6.422477928713165,
+      "maxMarkerErrorMm": 0.04554217133872345,
+      "maxVelocityError": 0.01539157362760863,
+      "maxToeRmsMm": 1.0842561329725657,
+      "maxPlantLagMs": 58.333333333333336,
+      "sameTime": 78,
+      "samePlacement": 74,
+      "maxRejoinTime": 1.1666666666666667,
+      "over12": 12,
+      "over130": 64,
+      "lowerExitBrake": 51,
+      "higherExitBrake": 0,
+      "minActiveExitBrake": 128.59950088462853,
+      "maxActiveExitBrake": 200.94732389067218,
+      "failedButTraveled": 68,
+      "largestBursts": [
+        [
+          "9861834",
+          "Left",
+          17,
+          [
+            [
+              0.6610777163618955,
+              -0.0007388511291325783,
+              "toe",
+              0.5925498691687927
+            ],
+            [
+              0.7578473332244409,
+              -0.001636654470858756,
+              "toe",
+              5.808367427390477
+            ],
+            [
+              0.7583333333333333,
+              -0.8222987559233716,
+              "toe",
+              1.9577696920310257
+            ],
+            [
+              0.7666666666666666,
+              -6.244927437527102,
+              "toe",
+              1.126819318969331
+            ],
+            [
+              0.775,
+              -10.101112788389203,
+              "toe",
+              1.4106341940395364
+            ],
+            [
+              0.7833333333333333,
+              -19.67922403616245,
+              "toe",
+              1.613508880607994
+            ],
+            [
+              0.7916666666666666,
+              -25.83714041850004,
+              "toe",
+              1.634167852486707
+            ],
+            [
+              0.8,
+              -32.40305945383467,
+              "toe",
+              1.8185403615585871
+            ],
+            [
+              0.8083333333333333,
+              -41.896696669975576,
+              "toe",
+              2.187527032568516
+            ],
+            [
+              0.8166666666666667,
+              -52.04866894602063,
+              "toe",
+              2.547035093879953
+            ],
+            [
+              0.825,
+              -61.59970266567389,
+              "toe",
+              2.3834919982072433
+            ],
+            [
+              0.8333333333333334,
+              -69.36296855974497,
+              "toe",
+              2.1896831050913477
+            ],
+            [
+              0.8416666666666667,
+              -75.66701266142567,
+              "toe",
+              1.765869535013194
+            ],
+            [
+              0.85,
+              -77.20594336015643,
+              "toe",
+              0.9534471989793718
+            ],
+            [
+              0.9013430347155785,
+              -0.00006526149717162033,
+              "heel",
+              1.2198499443541302
+            ],
+            [
+              0.9083333333333333,
+              -13.075950519793066,
+              "heel",
+              1.6228335279738233
+            ],
+            [
+              0.9166666666666666,
+              -11.730189717215726,
+              "heel",
+              0.7922149977278097
+            ]
+          ]
+        ],
+        [
+          "9861840",
+          "Right",
+          8,
+          [
+            [
+              0.7693589478359583,
+              -0.004187758215916382,
+              "toe",
+              6.8771910796124205
+            ],
+            [
+              0.775,
+              -34.164671042279316,
+              "toe",
+              6.3474952380913
+            ],
+            [
+              0.7833333333333333,
+              -39.34610010292069,
+              "toe",
+              4.582975040802384
+            ],
+            [
+              0.7916666666666666,
+              -49.66594268342348,
+              "toe",
+              2.2676987866397194
+            ],
+            [
+              0.8038148336340023,
+              -0.450920671541892,
+              "toe",
+              4.482951031054954
+            ],
+            [
+              0.8083333333333333,
+              -26.793412272115646,
+              "toe",
+              0.022867329453599483
+            ],
+            [
+              0.8166666666666667,
+              -51.197077788373534,
+              "heel",
+              7.40684376263319
+            ],
+            [
+              0.825,
+              -68.86420807586538,
+              "heel",
+              2.018076443144011
+            ]
+          ]
+        ],
+        [
+          "9861840",
+          "Left",
+          8,
+          [
+            [
+              0.7693649572480873,
+              -0.004193731450961857,
+              "toe",
+              6.883512118659114
+            ],
+            [
+              0.775,
+              -34.14602938914135,
+              "toe",
+              6.346421558282977
+            ],
+            [
+              0.7833333333333333,
+              -39.33391553199733,
+              "toe",
+              4.581395194153508
+            ],
+            [
+              0.7916666666666666,
+              -49.6373372333573,
+              "toe",
+              2.2663265998395454
+            ],
+            [
+              0.8038078019382748,
+              -0.4481458039186023,
+              "toe",
+              4.482982792087878
+            ],
+            [
+              0.8083333333333333,
+              -26.81866890756986,
+              "toe",
+              0.02316110843197078
+            ],
+            [
+              0.8166666666666667,
+              -51.22227775672037,
+              "heel",
+              7.408585150646355
+            ],
+            [
+              0.825,
+              -68.85775736675403,
+              "heel",
+              2.021794184248864
+            ]
+          ]
+        ]
+      ],
+      "largestError": [
+        [
+          "9861811",
+          "Left",
+          {
+            "contactMm": 3.4771102036331003,
+            "spanMm": 27.512037665950405,
+            "soleMm": 3.4117451702328494e-10,
+            "locked": true,
+            "through": true,
+            "sustained": false,
+            "markerErrorMm": 0.04554217133872345,
+            "velocityError": 0.01539157362760863
+          }
+        ]
+      ]
+    }
+  }
+}

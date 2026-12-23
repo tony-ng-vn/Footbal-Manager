@@ -1,0 +1,32 @@
+diff --git a/src/body/match.ts b/src/body/match.ts
+index 4ff795f..3b94afe 100644
+--- a/src/body/match.ts
++++ b/src/body/match.ts
+@@ -39,7 +39,9 @@ function strip(m: Movements, frames: Observation[], player: Player, loop: boolea
+     state.vy = (next.y-p.y)/dt
+     const turn = wrap(next.facing-p.facing)/dt
+     state.turnRate += .42*(turn-state.turnRate)
+-    state.speed = p.speed ?? Math.hypot(state.vx,state.vy)
++    const speed = p.speed ?? Math.hypot(state.vx,state.vy)
++    const acceleration = i ? (speed-state.speed)/dt : 0
++    state.speed = speed
+     // A player slowing into a challenge or preparing a pass opens their
+     // stance. The intent alone is never a reason to play a contact.
+     const braking = Math.max(0,Math.min(1,(state.speed-(next.speed ?? state.speed))/(9*dt)))
+@@ -57,7 +59,7 @@ function strip(m: Movements, frames: Observation[], player: Player, loop: boolea
+     gait(m,state,true,dt)
+     const forward = state.vx*Math.cos(p.facing)+state.vy*Math.sin(p.facing)
+     const cycles = state.cadence*dt*(forward<-.7*state.speed?-1:1)
+-    const key = {phase,cycles,speed:state.speed,turnRate:state.turnRate,weights:{...state.weights},
++    const key = {phase,cycles,speed,acceleration,turnRate:state.turnRate,weights:{...state.weights},
+       brace,stance,spread,gaze:belief?.gaze,seen}
+     phase += cycles
+     return key
+@@ -133,6 +135,7 @@ export async function matchPlayers(colours?: MatchKits) {
+       const phase = boot ? boot.phase/(2*Math.PI)+middle
+         : k.phase+Math.floor(time/keys.length)*total+k.cycles*t
+       Object.assign(state,{x:p.x,y:p.y,facing:p.facing,speed:p.speed??k.speed,
++        acceleration:k.acceleration+t*(next.acceleration-k.acceleration),
+         guard:k.stance+t*(next.stance-k.stance),
+         spread:k.spread+t*(next.spread-k.spread),
+         brace:k.brace+t*(next.brace-k.brace),turnRate:k.turnRate+t*(next.turnRate-k.turnRate),

@@ -1,0 +1,1016 @@
+diff --git a/research/phase1/contact/README.md b/research/phase1/contact/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..786ea7d07082f15f9dca7ec33f19553646e89e76
+--- /dev/null
++++ b/research/phase1/contact/README.md
+@@ -0,0 +1,73 @@
++# Contact on an occupied pitch
++
++This headless experiment adds an optional physical step to the two-boot encounter lab.
++The default encounter, match controller, policy, motions and transfer criteria are unchanged.
++It uses the same installed Three.js dependency and motion data as the encounter lab.
++It does not run a browser or renderer.
++
++Run the checks with the repository dependencies available in Node 24 or newer.
++
++```sh
++node --test --test-concurrency=1 --test-isolation=none research/phase1/contact/contact.test.mjs
++```
++
++For a measured encounter, import these modules from the repository root.
++
++```js
++import { duel } from './research/phase1/encounter/duel.mjs'
++import { limbScreen } from './research/phase1/encounter/limbs.mjs'
++import { describe } from './research/phase1/encounter/metrics.mjs'
++import { solver } from './research/phase1/contact/step.mjs'
++
++function measure(start, lanes) {
++  const physics = solver()
++  const result = duel(start, lanes, limbScreen(), physics.interval)
++  return { result, events:physics.events, measurements:describe(result,true) }
++}
++```
++
++Create a new solver for every run.
++Use the same start and lanes without the fourth argument to reproduce the original integration.
++The old postprocessor assumes at most one impact per step.
++Use the new event list directly when multiple surfaces enter during one step.
++The step stops at the first unsupported state and preserves its bracket for inspection.
++Do not continue a stopped run or use its endpoint as a full-time sample.
++
++## Reading an event
++
++World coordinates use metres, seconds and kilograms, with z up and ball position measured at its bottom.
++The normal points into the ball.
++Positive relative normal velocity opens a gap.
++Each step sweeps every moving toe and heel against the same ball and cuts free motion at the first landing or actual inward crossing.
++An occupied pitch is available for response without another time step.
++A new onset needs evidence of release.
++Each entry in hits is a geometric contact, including ordinary gait.
++A contact does not imply a separate swing, a successful transfer or a touch by the visible skin.
++
++At one instant, compression of the approaching set changes the finite 2.5 kg shoe velocity.
++An initially resting surface can receive the induced load.
++Both are checked together for residual compression before restoring the commanded shoe motion.
++Restoration and any further bearing load have explicit reactions and work.
++Each return is limited by the negative normal work stored in its own compression.
++An induced support correction cannot initiate a new kick.
++Surface grip opposes the slip measured at the start of the phase.
++Its limit uses the current Coulomb bound, isolated stopping impulse and available load without shear.
++This approximation avoids friction amplifying itself at grazing incidence.
++It is a particular rigid model of a deformable problem.
++
++The impulse field is the free reaction on the ball.
++The totalImpulse field also includes driven pressure and its recovery.
++The opposite reaction acts on the support.
++The motorWork field pays to restore the measured velocity and to maintain the path.
++The boundaryWork field is an alternative accounting at the prescribed velocity.
++Do not add the two.
++The residual is ball kinetic energy gain minus motor work and signed contact work.
++The normal load in each phase is an impulse in N s.
++No compression depth, contact duration, human force or power capacity is inferred.
++
++The trial rejects work beyond one incoming shoe kinetic energy or extra pressure impulse beyond one incoming shoe momentum per onset.
++These are explicit engineering screens rather than calibrated limits.
++A vertical jam, missing release, unresolved tie, iteration limit, energy violation or body conflict has no valid continuation.
++Stationary support between events carries the ball weight for the elapsed ground interval.
++The original rolling, flight and landing integration has step-size drift.
++Skin, plant support, prescribed motion and the impulse calculation require separate validation.
+diff --git a/research/phase1/contact/contact.test.mjs b/research/phase1/contact/contact.test.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ca85a0e265412a020f48b279b0d2172da5e53aa1
+--- /dev/null
++++ b/research/phase1/contact/contact.test.mjs
+@@ -0,0 +1,223 @@
++// Headless, deterministic controls with the same surfaces as the two-foot lab.
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { advance } from '../../../src/physics/motion.ts'
++import { impact, FOOT_MASS, INERTIA } from '../../../src/physics/strike.ts'
++import { MASS, RADIUS, DT } from '../../../src/physics/types.ts'
++import { turf } from '../feet/feet.mjs'
++import { duel, lane } from '../encounter/duel.mjs'
++import { starts as timingStarts } from '../timing/starts.mjs'
++import { conditions } from '../encounter/study.mjs'
++import { starts } from '../encounter/starts.mjs'
++import { add, norm, dot, zero, scale, shoe, pitch, resolve, recoil } from './impulse.mjs'
++import { solver } from './step.mjs'
++
++const v = (x=0,y=0,z=0) => ({ x,y,z })
++const ball = (velocity=v(), spin=v(), z=0) => ({ position:v(0,0,z), velocity, spin })
++const near = (a,b,tol=1e-9) => assert.ok(Math.abs(a-b)<=tol, a+' vs '+b)
++const same = (a,b) => near(norm(add(a,b,-1)),0)
++const cross = (a,b) => v(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x)
++const surface = n => shoe('test',n,v(6,.2,-1))
++
++function runner(start,velocity,side=1,id='one') {
++  const far = v(5,5,1)
++  const pose = dt => ({ x:0,y:id==='one'?0:3,
++    boots:[0,1].map(i=>({ heel:far, toe:i===side?add(start,velocity,dt):far })) })
++  return { id, a:pose(0), b:pose(DT) }
++}
++function run(b,paths,parts=1) {
++  const {interval,events} = solver(turf,parts), hits = []
++  const result = interval(0,b,paths,hits)
++  return { ...result, hits, events }
++}
++
++test('isolated spin and slip recover the existing finite-mass strike on both sides',()=>{
++  for (const sign of [-1,1]) for (const s of [0,12,71]) {
++    const b = ball(v(-2,sign),v(1,s,-3),.4), expected = structuredClone(b)
++    const c = surface(v(.8,sign*.6))
++    assert.ok(impact(expected,c.velocity,c.normal))
++    const r = resolve(b,[c])
++    assert.equal(r.fault,null)
++    same(r.outgoing.velocity,expected.velocity)
++    same(r.outgoing.spin,expected.spin)
++    near(r.contacts[0].release.load,.65*r.contacts[0].compression.load)
++    near(r.ballGain-r.motorWork,r.work)
++  }
++})
++
++test('frictionless compression matches a free shoe and a unilateral pitch',()=>{
++  for (const z of [-1,-.999,-.86,-.5,0,.45,1]) for (const e of [0,.31,.65,1]) {
++    const n = v(Math.sqrt(1-z*z),0,z), b = ball(v(-3,2))
++    const c = { ...shoe('test',n,add(b.velocity,n,9)), friction:0, restitution:e }
++    const r = recoil(b,[c,{ ...pitch('dry',0), friction:0 }])
++    assert.ok(!r.fault,r.fault)
++    const j = 9*(1+e)/(1/FOOT_MASS+(1-Math.min(0,z)**2)/MASS)
++    const [foot,ground] = r.contacts
++    near(foot.compression.load+(foot.release?.load??0),j)
++    near(ground.compression.load+(ground.release?.load??0),-Math.min(0,z)*j)
++    near(dot(n,add(r.outgoing.velocity,foot.free,-1)),9*e)
++    assert.ok(r.outgoing.velocity.z>=-1e-10)
++  }
++})
++
++test('the incoming spin, reaction, work and ordered pitch support have one ledger',()=>{
++  const n = v(.8,0,-.6), b = ball(v(-2.4),v(0,-2.4/RADIUS))
++  const c = shoe('toe',n,v(7,0,-2)), f = pitch('dry',0)
++  const q = resolve(b,[c,f]), s = resolve(b,[f,c])
++  assert.equal(q.fault,null)
++  assert.equal(s.fault,null)
++  same(q.outgoing.velocity,s.outgoing.velocity)
++  same(q.outgoing.spin,s.outgoing.spin)
++  const [a,t] = q.contacts
++  assert.ok(a.prescribed>0 && t.compression.load>0 && t.release.load>0)
++  near(q.outgoing.velocity.z,0)
++  const total = c => [c.bearing,c.bearingInduced,c.recovery,c.reaction,c.reactionInduced].filter(Boolean)
++    .reduce((j,p)=>add(j,p.impulse),c.impulse)
++  same(total(a),a.totalImpulse)
++  same(total(t),t.totalImpulse)
++  const additional = add(total(a),a.impulse,-1)
++  same(add(total(a),total(t)),scale(add(q.outgoing.velocity,b.velocity,-1),MASS))
++  same(add(cross(a.arm,total(a)),cross(t.arm,total(t))),scale(add(q.outgoing.spin,b.spin,-1),INERTIA))
++  near(q.motorWork,.5*FOOT_MASS*(dot(c.velocity,c.velocity)-dot(a.free,a.free))+dot(c.velocity,additional))
++  near(q.boundaryWork,dot(total(a),c.velocity))
++  near(q.ballGain-q.motorWork,q.work)
++  assert.ok(q.work<=0)
++})
++
++test('recovery can compress a previously opening pitch without another powered return',()=>{
++  const n = v(Math.sqrt(.91),0,-.3), q = scale(n,7)
++  const r = resolve(ball(),[shoe('toe',n,q),pitch('slow',0)])
++  assert.equal(r.fault,null)
++  const [a,t] = r.contacts
++  assert.ok(a.prescribed>0 && r.outgoing.velocity.z>=0)
++  assert.ok(t.reaction.before<0 && t.reaction.normalWork<=0 && t.reaction.budget===0)
++  near(r.ballGain-r.motorWork,r.work)
++})
++
++test('vanishing normal approach cannot unlock finite grip from an existing slide',()=>{
++  const n = v(.75,.12,-Math.sqrt(1-.75**2-.12**2))
++  const b = ball(v(5.1,.37),v(-1.36,25,3.5))
++  const q = v(5.24,-.1,-.17)
++  const tangent = add(q,n,dot(n,add(b.velocity,q,-1)))
++  for (const speed of [1e-3,1e-5,1e-7]) {
++    const r = resolve(b,[shoe('toe',n,add(tangent,n,speed)),pitch('dry',0)])
++    assert.equal(r.fault,null)
++    assert.ok(norm(add(r.outgoing.velocity,b.velocity,-1)) < 5*speed)
++    assert.ok(r.contacts[0].pressure < 5*speed)
++  }
++})
++
++test('a real return and a distinct later toe require an opening, including on the opposite foot',()=>{
++  for (const side of ['Left','Right']) for (const key of ['near',9867857,9867859,'wide']) {
++    const arm = typeof key==='string' ? 'fixed' : 'chosen'
++    const group = arm==='fixed' ? 'controls' : 'broad'
++    const start = { ...[...timingStarts(group)].find(x=>x.key===key).start,side }
++    const model = solver()
++    const r = duel(start,[lane('home-8',start,{},arm)],undefined,model.interval)
++    assert.equal(r.stop,null)
++    if (key==='wide') { assert.equal(r.hits.length,0); continue }
++    const [a,b] = r.hits
++    assert.ok(a && r.hits.every(h=>Math.abs(h.gap)<1e-10 && h.closing>0))
++    for (const e of model.events) {
++      assert.ok(e.work<=1e-9 && Math.abs(e.residual)<1e-9)
++      assert.ok(e.contacts.every(c=>c.prescribed>=-1e-10 && c.freeRate>=-1e-10))
++    }
++    if (key===9867859) {
++      assert.equal(r.hits.length,2)
++      assert.notEqual(a.side,b.side)
++      assert.ok(b.time-a.time>.029 && b.time-a.time<.030)
++    } else {
++      const c = model.events[0].contacts[0]
++      assert.ok(c.prescribed>0 && c.required<=c.allowance)
++      assert.ok(c.bearing && c.recovery && c.recovery.normalWork>0)
++      if (key==='near') assert.equal(r.hits.length,1)
++      else assert.ok(b && a.side===b.side && b.time>a.time)
++    }
++  }
++})
++
++test('a downward drive into a vertical pinch cannot be normalized into another strike',()=>{
++  const r = run(ball(),[runner(v(0,0,.275),v(0,0,-2))])
++  assert.match(r.stop.reason,/driver|sustained/)
++  assert.equal(r.hits.length,0)
++  assert.deepEqual(r.ball,ball())
++  assert.equal(r.events[0].outgoing,null)
++})
++
++test('a moving shoe strikes a stationary rolling contact, or clears it with no sweep',()=>{
++  for (const side of [0,1]) {
++    const h = run(ball(),[runner(v(-.16,0,.21),v(6,0,-2),side)])
++    assert.equal(h.stop,null)
++    assert.equal(h.hits.length,1)
++    assert.equal(h.hits[0].side,side?'Right':'Left')
++    assert.ok(h.hits[0].fraction>0 && h.events[0].contacts[0].prescribed>0)
++    const miss = run(ball(),[runner(v(-.16,.4,.21),v(6,0,-2),side)])
++    assert.ok(!miss.stop && !miss.hits.length)
++  }
++  const clear = run(ball(),[runner(v(-.166,0,.11),zero)])
++  assert.ok(!clear.hits.length && !clear.stop)
++  near(clear.spans[0].support,MASS*9.81*DT)
++})
++
++test('airborne landing, then another surface, are ordered within a step',()=>{
++  const b = ball(v(),v(),.001)
++  b.velocity.z = -1
++  const row = runner(v(-.19,0,.107),v(6))
++  const r = run(b,[row])
++  assert.equal(r.stop,null)
++  assert.equal(r.events[0].contacts[0].name,'pitch')
++  assert.equal(r.events[1].contacts[0].name,'one/Right/toe')
++  assert.ok(r.events[1].time>r.events[0].time)
++  const copy = structuredClone(b)
++  advance(copy,turf,r.events[1].time)
++  same(copy.position,r.hits[0].incident.position)
++  same(copy.velocity,r.hits[0].incident.velocity)
++})
++
++test('only a true entry can load, including an interior crossing with both endpoints clear',()=>{
++  const r = run(ball(),[runner(v(-.18,0,.11),v(48))])
++  assert.equal(r.hits.length,1)
++  near(r.hits[0].time,.015/48)
++  near(r.hits[0].gap,0)
++  const overlap = run(ball(),[runner(v(-.1649,0,.11),v(-2))])
++  assert.equal(overlap.stop.reason,'occupied marker')
++  assert.equal(overlap.events.length,0)
++  const open = run(ball(),[runner(v(-.165,0,.11),v(-2))])
++  assert.ok(!open.hits.length && !open.stop)
++})
++
++test('two tied markers stop without an arbitrary winner',()=>{
++  const x = runner(v(-.17,0,.11),v(4))
++  x.a.boots[0].toe = x.a.boots[1].toe
++  x.b.boots[0].toe = x.b.boots[1].toe
++  const r = run(ball(),[x])
++  assert.equal(r.stop.reason,'coincident markers')
++  assert.equal(r.events.length,0)
++})
++
++test('a sampled velocity change with no elapsed separation cannot earn a duplicate contact',()=>{
++  const {interval} = solver(), hits = []
++  const first = runner(v(-.19,0,.11),v(3))
++  first.b.boots[1].toe = v(-.165,0,.11)
++  const one = interval(0,ball(),[first],hits)
++  const two = interval(1,one.ball,[runner(first.b.boots[1].toe,v(8))],hits)
++  assert.equal(hits.length,1)
++  assert.equal(two.stop.reason,'load without resolved release')
++  near(two.stop.fraction,0,1e-14)
++})
++
++test('an intervening opponent takes the residual, with the same velocity on every partition',()=>{
++  const {spec} = [...starts('broad')].find(x=>x.key===9868816 && x.side==='Right')
++  const {active,outward} = conditions(spec)
++  for (const actors of [active,active.slice().reverse(),outward]) {
++    const expected = actors===outward ? ['home-8','away-8'] : ['away-8','home-8']
++    for (const n of [1,2,8]) {
++      const r = duel(spec.start,actors,undefined,solver(turf,n).interval)
++      assert.equal(r.stop,null)
++      assert.deepEqual(r.hits.map(x=>x.player),expected)
++      assert.ok(r.hits.every(x=>x.k===86 && Math.abs(x.gap)<1e-10))
++      const dt = r.hits[1].time-r.hits[0].time
++      assert.ok(actors===outward ? dt>.003 && dt<.0032 : dt>4e-5 && dt<6e-5)
++    }
++  }
++})
+diff --git a/research/phase1/contact/impulse.mjs b/research/phase1/contact/impulse.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..986b1099bd3370c3bf964fb965f15da85c27f7df
+--- /dev/null
++++ b/research/phase1/contact/impulse.mjs
+@@ -0,0 +1,251 @@
++// Compression, restitution and any induced reactions share one timestamp.
++// A marker is a translating effective mass. The immobile plane has inverse
++// mass zero. All velocities and impulses below are in the same world frame.
++import { INERTIA, FOOT_MASS, FRICTION, RESTITUTION } from '../../../src/physics/strike.ts'
++import { MASS, RADIUS } from '../../../src/physics/types.ts'
++import { TURF, SETTLE_SPEED } from '../../../src/physics/motion.ts'
++
++export const zero = { x:0, y:0, z:0 }
++export const add = (a,b,s=1) => ({ x:a.x+s*b.x, y:a.y+s*b.y, z:a.z+s*b.z })
++export const scale = (v,s) => ({ x:v.x*s, y:v.y*s, z:v.z*s })
++export const dot = (a,b) => a.x*b.x+a.y*b.y+a.z*b.z
++export const norm = v => Math.hypot(v.x,v.y,v.z)
++const cross = (a,b) => ({ x:a.y*b.z-a.z*b.y, y:a.z*b.x-a.x*b.z, z:a.x*b.y-a.y*b.x })
++export const energy = b => (MASS*dot(b.velocity,b.velocity)+INERTIA*dot(b.spin,b.spin))/2
++const tol = 1e-9
++
++export function pitch(surface, vz) {
++  const { restitution:e, friction } = TURF[surface]
++  return { name:'pitch', velocity:zero, normal:{ x:0,y:0,z:1 }, inverse:0,
++    friction, bounce:e, restitution:-vz*e < SETTLE_SPEED ? 0 : e }
++}
++
++export function shoe(name, normal, velocity) {
++  return { name, velocity, normal, inverse:1/FOOT_MASS, friction:FRICTION, restitution:RESTITUTION }
++}
++
++// Compression cancels closure. Restitution uses the positive root of
++// J (u_before + u_without_J + inv*J) = 2 * recoverable normal work.
++function load(r, other, inv = r.inv) {
++  if (!r.budget) return Math.max(0,-other/inv)
++  const x = other+dot(r.before,r.c.normal)
++  const root = Math.sqrt(x*x+8*inv*r.budget)
++  return x > 0 ? 4*r.budget/(root+x) : (root-x)/(2*inv)
++}
++
++// With one passive support, eliminate its normal row analytically.
++// A vertically downward strike leaves just the inverse shoe mass. With two
++// prescribed surfaces it can instead leave no feasible velocity.
++function normals(rows,relative) {
++  const [a,b] = rows
++  const base = r => dot(relative(r.c),r.c.normal)-r.load*r.inv
++  if (!b) return [load(a,base(a))]
++  const k = dot(a.c.normal,b.c.normal)/MASS
++  const x = base(a)-k*b.load, y = base(b)-k*a.load
++  let u = load(a,x)
++  if (b.budget) {
++    u = load(a,x+k*b.load)
++    return [u,load(b,y+k*u)]
++  }
++  if (y+k*u >= 0) return [u,0]
++  const inv = a.inv-k*k/b.inv
++  if (inv <= 1e-12) return null
++  u = load(a,x-k*y/b.inv,inv)
++  return [u,Math.max(0,-(y+k*u)/b.inv)]
++}
++
++// Each compressive phase has its own incoming speed and work. A weak
++// reloading of the pitch cannot inherit a previous bounce coefficient.
++function available(c,phase) {
++  const terms = phase === 'release' ? [c.compression] :
++    phase === 'recovery' ? [c.bearing,c.bearingInduced] : []
++  let result = 0
++  for (const p of terms) {
++    if (!p || p.before>=0) continue
++    const e = c.bounce ?? c.restitution
++    if (c.bounce !== undefined && -p.before*e < SETTLE_SPEED) continue
++    result += Math.max(0,-p.normalWork)*e**2
++  }
++  return result
++}
++
++// Bound the accumulated load, so an earlier iterate can give back impulse.
++// Grip opposes slip at the start of each phase, up to its isolated stopping
++// impulse. New slip caused by compression can load the return phase.
++// This shear approximation is deliberately tested separately from dry grip.
++function solvePhase(b, contacts, phase) {
++  const relative = c => add(add(b.velocity,cross(b.spin,c.arm)),c.free,-1)
++  const rows = contacts.map(c => {
++    const before = relative(c), speed = dot(before,c.normal)
++    const slip = add(before,c.normal,-speed), length = norm(slip)
++    const axis = length ? scale(slip,-1/length) : zero
++    const inv = 1/MASS+c.inverse, tangent = inv+RADIUS**2/INERTIA
++    const budget = available(c,phase)
++    return { c, axis, before, inv, tangent, limit:length/tangent, budget, load:0, grip:0 }
++  })
++  if (!rows.length) return 0
++  if (rows.length>2) return 'unsupported contact set'
++  if (rows[1]?.budget && !rows[0].budget) rows.reverse()
++  // In a wedge, grip can induce more normal load, which would in turn
++  // authorize more grip even at a vanishing approach. Only let the normal
++  // problem without shear fund grip. For two releasing rows use their
++  // separate energy budgets so the cap is independent of input order.
++  const funded = rows.length===2 && rows[1].budget
++    ? rows.map(r=>load(r,dot(r.before,r.c.normal)))
++    : normals(rows,relative)
++  if (!funded) return 'incompatible normals'
++  for (const [i,r] of rows.entries()) r.limit = Math.min(r.limit,funded[i]*r.c.friction)
++  for (let i=1; i<=256; i++) {
++    let change = 0
++    const next = normals(rows,relative)
++    if (!next) return 'incompatible normals'
++    function apply(c,d) {
++      change = Math.max(change,norm(d))
++      b.velocity = add(b.velocity,d,1/MASS)
++      b.spin = add(b.spin,cross(c.arm,d),1/INERTIA)
++      c.free = add(c.free,d,-c.inverse)
++    }
++    for (const [j,r] of rows.entries()) {
++      apply(r.c,scale(r.c.normal,next[j]-r.load))
++      r.load = next[j]
++    }
++    for (const r of rows) {
++      const trial = r.grip-dot(relative(r.c),r.axis)/r.tangent
++      const grip = Math.max(0,Math.min(r.c.friction*r.load,r.limit,trial))
++      apply(r.c,scale(r.axis,grip-r.grip))
++      r.grip = grip
++    }
++    if (change > 1e-13) continue
++    for (const { c, axis, before, budget, load, grip, limit } of rows) {
++      const after = relative(c), mean = scale(add(before,after),.5)
++      const speed = dot(after,c.normal)
++      const normalWork = load*dot(mean,c.normal), frictionWork = grip*dot(mean,axis)
++      const impulse = add(scale(c.normal,load),axis,grip)
++      c[phase] = { load, grip, limit, impulse, budget, normalWork,
++        frictionWork, before:dot(before,c.normal), after:speed, slipAfter:dot(axis,after) }
++      if (speed < -tol || (!budget && load > tol && Math.abs(speed)>tol)) return 'unresolved normal'
++      if (frictionWork > tol || (grip > tol && dot(axis,after) > tol)) return 'active grip'
++      if (normalWork > budget+tol || (budget && Math.abs(normalWork-budget)>tol)) return 'normal work'
++    }
++    return i
++  }
++  return 'impulse iteration limit'
++}
++
++const speed = (b,c) => dot(add(b.velocity,c.free,-1),c.normal)
++function state(b,s) {
++  return { ...s, arm:scale(s.normal,-RADIUS), free:s.velocity,
++    approach:dot(add(s.velocity,b.velocity,-1),s.normal) }
++}
++
++function apply(b,set,phase,iterations) {
++  const result = solvePhase(b,set,phase)
++  if (typeof result === 'string') return result
++  iterations.push(result)
++  return null
++}
++
++// A separating neighbour cannot supply pressure. If the first projection
++// closes it, solve the newly active set together, with no new strike.
++function project(b,contacts,iterations,phases) {
++  const closing = () => contacts.some(c=>speed(b,c)<-1e-11)
++  for (const phase of phases) {
++    if (!closing()) return null
++    const error = apply(b,contacts.filter(c=>speed(b,c)<=tol),phase,iterations)
++    if (error) return error
++  }
++  return closing() ? 'unsupported sustained compression' : null
++}
++
++// One simultaneously loaded set. This free response also supplies the
++// frictionless joint-compression control. Never advance a recoiled pose.
++export function recoil(incident, surfaces) {
++  const b = { ...incident }, iterations = []
++  const contacts = surfaces.map(s=>state(b,s))
++  const fault = apply(b,contacts,'compression',iterations) ||
++    apply(b,contacts.filter(c=>speed(b,c)<=tol),'release',iterations) ||
++    project(b,contacts,iterations,['support','supportInduced'])
++  return { fault, contacts, iterations, outgoing:fault ? null : b }
++}
++
++// At zero elapsed time, only approaching surfaces initiate compression.
++// A resting neighbour can be loaded by their impulse. It earns a return
++// only from that induced compression. Recheck both constraints afterwards.
++function transmit(incident,surfaces) {
++  if (surfaces.length>2) return { fault:'unsupported contact set',contacts:[],outgoing:null }
++  const closing = c=>dot(add(incident.velocity,c.velocity,-1),c.normal)<0
++  const incoming = surfaces.filter(closing)
++  if (surfaces.length<2 || incoming.length!==1) return recoil(incident,surfaces)
++  const first = recoil(incident,incoming)
++  if (first.fault) return first
++  const other = surfaces.find(c=>!closing(c))
++  const second = state(first.outgoing,other)
++  if (second.bounce!==undefined)
++    second.restitution = second.approach*second.bounce<SETTLE_SPEED ? 0 : second.bounce
++  second.induced = second.approach>0
++  const { outgoing:b,iterations } = first
++  const contacts = surfaces.map(c=>c===other ? second : first.contacts[0])
++  const fault = second.induced && (apply(b,[second],'compression',iterations) ||
++    apply(b,[second],'release',iterations) ||
++    project(b,contacts,iterations,['support','supportInduced']))
++  return { fault:fault || null, contacts,iterations,outgoing:fault ? null : b }
++}
++
++// Reinstating the measured path requires an explicit external impulse +J
++// after the finite mass has received -J. A closing driver can exert an
++// additional load. A single recovery can spend only the stored normal
++// work of that load. Charge all pressure and its return to the driver.
++export function resolve(incident, surfaces) {
++  const solution = transmit(incident,surfaces)
++  if (solution.fault) return solution
++  const { contacts, iterations, outgoing:b } = solution
++  const free = b.velocity
++  const driven = contacts.map(c=>({ ...c, free:c.velocity, inverse:0 }))
++  const error = project(b,driven,iterations,['bearing','bearingInduced']) ||
++    (driven.some(c=>c.bearing || c.bearingInduced) &&
++      apply(b,driven.filter(c=>speed(b,c)<=tol),'recovery',iterations)) ||
++    project(b,driven,iterations,['reaction','reactionInduced'])
++  if (error) return { fault:'driver '+error, contacts, driven, iterations, outgoing:null }
++  let motorWork = 0, boundaryWork = 0, work = 0, fault = null
++  let roundoff = 0
++  for (const [i,c] of contacts.entries()) {
++    const { inverse } = c
++    const phases = [c.compression,c.release,c.support,c.supportInduced].filter(Boolean)
++    const j = phases.reduce((v,p)=>add(v,p.impulse),zero)
++    const driver = dot(j,c.velocity)
++    const reset = driver-inverse*dot(j,j)/2
++    const resetRate = dot(add(free,c.velocity,-1),c.normal)
++    const freeRate = dot(add(free,c.free,-1),c.normal)
++    const prescribed = dot(add(b.velocity,c.velocity,-1),c.normal)
++    const { bearing,bearingInduced,recovery,reaction,reactionInduced } = driven[i]
++    const loads = [bearing,bearingInduced,recovery,reaction,reactionInduced].filter(Boolean)
++    const totalImpulse = loads.reduce((v,p)=>add(v,p.impulse),j)
++    const extra = loads.reduce((a,p)=>a+dot(c.velocity,p.impulse),0)
++    // An explicit lab acceptance bound, not a measured actuator capacity.
++    // Do not finance new pressure from energy dissipated earlier.
++    const allowance = inverse ? dot(c.velocity,c.velocity)/(2*inverse) : 0
++    const required = Math.max(0,reset)+loads.reduce((a,p)=>a+Math.max(0,dot(c.velocity,p.impulse)),0)
++    const pressure = loads.reduce((a,p)=>a+norm(p.impulse),0)
++    const momentum = inverse ? norm(c.velocity)/inverse : 0
++    Object.assign(c,{ impulse:j, totalImpulse, driver, reset, prescribed, freeRate, resetRate, bearing,
++      bearingInduced, recovery, reaction, reactionInduced, extra, allowance, required, pressure, momentum })
++    phases.push(...loads)
++    for (const p of phases) work += p.normalWork+p.frictionWork
++    motorWork += reset+extra
++    boundaryWork += driver+extra
++    if (prescribed < -tol) fault = 'prescribed surface closes'
++    if (inverse && pressure > momentum+tol) fault = 'driver impulse budget'
++    if (required > allowance+tol) fault = 'driver work budget'
++    if (!inverse && Math.abs(b.velocity.z) < 1e-12 && phases.some(p=>p.load>0)) {
++      roundoff = b.velocity.z
++      b.velocity = { ...b.velocity, z:0 }
++    }
++  }
++  const ballGain = energy(b)-energy(incident)
++  const residual = ballGain-motorWork-work
++  if (![work,ballGain,motorWork,residual].every(Number.isFinite) ||
++      Math.abs(residual)>tol || work>tol) fault = 'work balance'
++  if (b.position.z === 0 && b.velocity.z < 0) fault = 'inward pitch'
++  return { fault, contacts, iterations, work, motorWork, boundaryWork, ballGain,
++    residual, roundoff, outgoing:fault ? null : b }
++}
+diff --git a/research/phase1/contact/step.mjs b/research/phase1/contact/step.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3d08c3b421de4cb74708d88ababa6920e717c41a
+--- /dev/null
++++ b/research/phase1/contact/step.mjs
+@@ -0,0 +1,111 @@
++import { DT, GRAVITY, MASS, RADIUS } from '../../../src/physics/types.ts'
++import { substeps, turf } from '../feet/feet.mjs'
++import { bootRadius, chord, conflict, label, markers, stamp } from '../encounter/geometry.mjs'
++import { add, dot, norm, pitch, resolve, scale, shoe } from './impulse.mjs'
++import { centre, entry, gap, locate, piece, velocity } from './sweep.mjs'
++
++// Diagnostic chord minima for the existing encounter metrics. Only the
++// curved sweep can admit a contact. Keep every outgoing piece separately.
++function span(list, from, to, start, end, ground) {
++  const p = centre(start), q = centre(end)
++  const gaps = list.map(m => {
++    const s = chord(p,q,locate(m,from),locate(m,to),RADIUS+bootRadius)
++    return [s.min,(from+(to-from)*s.at)/DT]
++  })
++  return { from:from/DT, to:to/DT, start, end, gaps, support:ground ? MASS*GRAVITY*(to-from) : 0 }
++}
++
++// One instance per run. Subdivisions change only numerical integration,
++// never the prescribed marker velocity or its 120 Hz endpoints.
++export function solver(env=turf, parts=1) {
++  if (!Number.isSafeInteger(parts) || parts<1) throw RangeError('invalid partitions')
++  const events = []
++  let touching = null
++  function interval(k, before, paths, hits, screen) {
++    const list = markers(paths), spans = [], issues = []
++    let ball = before, t = 0, count = 0
++    const finish = stop => ({ ball, spans, issues, stop })
++    const fail = (reason,details={}) => finish({ ...stamp(k,t/DT), reason, ...details })
++    const finite = v => Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z)
++    if (![ball.position,ball.velocity,ball.spin,env.wind].every(finite) ||
++        list.some(m=>!finite(m.start) || !finite(m.end))) return fail('non-finite state')
++    let limit = conflict(paths)
++    const body = paths.length === 2 && screen?.(paths)
++    if (body && (!limit || body.fraction < limit.fraction)) limit = body
++    const until = (limit?.fraction ?? 1)*DT
++    if (ball.position.z < 0) return fail('below pitch')
++    for (let cut=1; cut<=parts && t<until; cut++) {
++      const end = Math.min(until,DT*(cut/parts))
++      while (t < end) {
++        const arc = piece(ball,env,end-t)
++        let dt = arc.h, first = null, issue = null
++        for (const m of list) {
++          const next = entry(arc,m,t)
++          if (!next) continue
++          if (first && Math.abs(next.time-dt) < 1e-13) {
++            dt = Math.min(next.time,dt)
++            issue = 'coincident markers'
++            continue
++          }
++          if (next.time > dt) continue
++          issue = next.fault
++          first = m
++          dt = next.time
++        }
++        const from = t
++        const incident = arc.at(dt)
++        t = dt === end-from ? end : from+dt
++        // A velocity change at a pose knot is not evidence that contact
++        // ended. Require a measured open gap before another onset.
++        if (touching) {
++          const m = list.find(x=>label(x)===touching)
++          if (!m || [0,dt/2,dt].some(u=>gap(arc.at(u),locate(m,from+u))>1e-11)) touching = null
++        }
++        const risk = screen?.piece?.(paths,from/DT,t/DT,ball.position,incident.position)
++        if (risk) {
++          t = Math.min(t,Math.max(from,risk.fraction*DT))
++          const cutoff = arc.at(t-from)
++          spans.push(span(list,from,t,ball.position,cutoff.position,arc.ground))
++          ball = cutoff
++          return fail(risk.reason,{ marker:risk.marker })
++        }
++        spans.push(span(list,from,t,ball.position,incident.position,arc.ground))
++        ball = incident
++        if (limit && t >= until-1e-14) break
++        if (issue) return fail(issue,issue==='coincident markers' ? {} : { marker:label(first) })
++        if (!first && !arc.landing) break
++        if (touching) return fail('load without resolved release',{ marker:touching })
++        if (++count > 24) return fail('event limit')
++        const surfaces = [], gaps = list.map(m=>gap(ball,locate(m,t)))
++        const clock = stamp(k,t/DT)
++        if (first && gaps.some((g,i)=>list[i]!==first && g<=0))
++          return fail('occupied second marker')
++        if (first) {
++          const p = add(centre(ball.position),locate(first,t),-1)
++          if (Math.abs(norm(p)-RADIUS-bootRadius)>1e-10) return fail('unresolved radial distance')
++          if (dot(add(ball.velocity,velocity(first),-1),p) >= 0) return fail('nonclosing marker')
++          surfaces.push(shoe(label(first),scale(p,1/norm(p)),velocity(first)))
++        }
++        if (incident.position.z === 0) surfaces.push(pitch(env.surface,incident.velocity.z))
++        const result = resolve(incident,surfaces)
++        if (!result.fault && first && result.contacts[0].prescribed < -1e-11) {
++          result.fault = 'unsupported bearing shoe'
++          result.outgoing = null
++        }
++        const event = { ...clock, incident, gaps, labels:list.map(label), ...result }
++        events.push(event)
++        if (result.fault) return fail(result.fault)
++        ball = result.outgoing
++        if (!first) continue
++        const c = result.contacts[0]
++        touching = c.name
++        const { player, side, part, start, end:target } = first
++        hits.push({ ...clock, player, side, part, tick:Math.floor(k/substeps), substep:k%substeps,
++          start, end:target, normal:c.normal, velocity:c.velocity, gap:gaps[list.indexOf(first)],
++          closing:c.approach, incident, outgoing:ball })
++      }
++    }
++    return finish(limit ? { ...limit,...stamp(k,limit.fraction) } : null)
++  }
++  return { interval, events }
++}
+diff --git a/research/phase1/contact/sweep.mjs b/research/phase1/contact/sweep.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..adc5f77bd16d638aedeba8112a580df98041f030
+--- /dev/null
++++ b/research/phase1/contact/sweep.mjs
+@@ -0,0 +1,103 @@
++// Keep the original ball integrator. A free piece ends at the first landing.
++// The actual sphere crossing, not the relative chord's closest point, sets
++// the contact time. Every query starts from the same incident ball.
++import { DT, GRAVITY, RADIUS } from '../../../src/physics/types.ts'
++import { advanceToPitch, DRAG, TURF } from '../../../src/physics/motion.ts'
++import { bootRadius, lerp } from '../encounter/geometry.mjs'
++import { add, dot, norm, scale, zero } from './impulse.mjs'
++
++const reach = RADIUS+bootRadius
++export const copy = b => ({ position:{ ...b.position }, velocity:{ ...b.velocity }, spin:{ ...b.spin } })
++export const centre = p => ({ ...p, z:p.z+RADIUS })
++export const locate = (m,t) => lerp(m.start,m.end,t/DT)
++export const velocity = ({ start:a, end:b }) => ({ x:(b.x-a.x)/DT, y:(b.y-a.y)/DT, z:(b.z-a.z)/DT })
++export const gap = (b,p) => norm(add(centre(b.position),p,-1))-reach
++
++export function piece(before,env,duration) {
++  const end = copy(before)
++  const hit = advanceToPitch(end,env,duration)
++  const h = hit ?? duration
++  const at = t => {
++    if (t === h) return end
++    if (!t) return before
++    const b = copy(before)
++    advanceToPitch(b,env,t)
++    return b
++  }
++  // x(t) = x(0) + t (v0 + v(t))/2 on this entire piece. Bound |dv/dt|.
++  // Flight has constant acceleration. On turf, projecting the .4 slip
++  // correction onto a disk of radius mu*g*t adds at most .4*drag + mu*g.
++  // Shrinking by the remaining rolling distance is non-expansive in v.
++  const ground = before.position.z === 0 && before.velocity.z === 0
++  const drag = DRAG*dot(before.velocity,before.velocity)
++  const turf = TURF[env.surface], f = turf.friction*GRAVITY
++  const bound = ground ? 1.4*drag+f+turf.rolling*(1+.4*drag/f)
++    : h ? norm(add(end.velocity,before.velocity,-1))/h : 0
++  // Tighten the derivative bound at late, shallow returns. Flight is
++  // parabolic. On a provably sliding piece the slip direction can rotate
++  // by at most drag*t/(initialSlip-drag*h). Both this turn and its rate
++  // contribute at most .4*drag each to the velocity derivative.
++  let acceleration = zero, remainder = bound
++  if (!ground && h) {
++    acceleration = scale(add(end.velocity,before.velocity,-1),1/h)
++    remainder = 0
++  } else if (ground) {
++    const { velocity:v, spin:w } = before
++    const slip = { x:v.x-RADIUS*w.y, y:v.y+RADIUS*w.x, z:0 }
++    if (norm(slip) > (drag+f/.4)*h) {
++      acceleration = scale(slip,-f/norm(slip))
++      remainder = 1.8*drag
++    }
++  }
++  return { before,end,h,at,ground,bound,acceleration,remainder,landing:hit !== null }
++}
++
++// For a relative path d(t), |d'(t)-v| <= A*t. On [lo,hi], the distance
++// to the line between endpoints is at most A*hi*(hi-lo)/2. Use that bound
++// to reject open spans and bracket inward roots even between clear samples.
++export function entry(flight, marker, elapsed) {
++  const { before, h, at, bound:A } = flight
++  const v = add(before.velocity,velocity(marker),-1)
++  const relative = t => add(centre(at(t).position),locate(marker,elapsed+t),-1)
++  const d = relative(0), r = norm(d), speed = norm(v)
++  if (r < reach-1e-11) return { time:0, fault:'occupied marker' }
++  // At neutral normal speed, motion along the sphere can still release
++  // contact. In |d + v*t + (v_ball(t)-v_ball(0))*t/2|^2 the quadratic
++  // coefficient is bounded below by |v|^2 - A*(r + |v|*h).
++  if (Math.abs(r-reach)<1e-11 && Math.abs(dot(d,v))<r*1e-11) {
++    if (speed*speed > A*(r+speed*h)) return null
++    if (!speed && !norm(before.velocity) && !norm(before.spin) && flight.ground) return null
++    return { time:0, fault:'unresolved tangent or sustained load' }
++  }
++  if (r <= reach && dot(d,v) < 0) return { time:0 }
++  if (!h || r-reach > h*(speed+A*h/2)) return null
++  let budget = 128
++  function find(lo,hi,p,q) {
++    const dx = add(q,p,-1), d2 = dot(dx,dx)
++    const closest = d2 ? Math.min(1,Math.max(0,-dot(p,dx)/d2)) : 0
++    const error = A*hi*(hi-lo)/2
++    if (norm(add(p,dx,closest)) > reach+error+1e-14) return null
++    // A root just processed may differ from zero by a few ulps.
++    // The tangent plane proves release without skipping any time.
++    if (lo === 0 && dot(d,v) > r*A*hi/2) return null
++    const tangent = add(v,flight.acceleration,(lo+hi)/2)
++    const deviation = norm(flight.acceleration)*(hi-lo)/2+flight.remainder*hi
++    const variation = (Math.max(norm(p),norm(q))+error)*deviation+norm(tangent)*error
++    const a = dot(p,tangent), b = dot(q,tangent)
++    if (Math.min(a,b) > variation) return null
++    if (Math.max(a,b) < -variation) {
++      if (norm(q) > reach) return null
++      for (let i=0; i<54; i++) {
++        const mid = (lo+hi)/2
++        if (mid === lo || mid === hi) break
++        if (norm(relative(mid)) <= reach) hi = mid
++        else lo = mid
++      }
++      return { time:hi }
++    }
++    if (--budget < 0 || hi-lo < 1e-14) return { time:lo, fault:'unresolved tangent or sustained load' }
++    const mid = (lo+hi)/2, c = relative(mid)
++    return find(lo,mid,p,c) ?? find(mid,hi,c,q)
++  }
++  return find(0,h,d,relative(h))
++}
+diff --git a/research/phase1/encounter/duel.mjs b/research/phase1/encounter/duel.mjs
+index 55bf13e334c45a642d369aff405fd60a56b50ea3..8086cbd3a901bf9fc2e3a0c6dbe4ab1c748f2030 100644
+--- a/research/phase1/encounter/duel.mjs
++++ b/research/phase1/encounter/duel.mjs
+@@ -91,7 +91,7 @@ export function interval(k, ball, paths, hits, screen) {
+   return { ball:end, rejected, ...scan, stop:stop && { ...stop, ...stamp(k,stop.fraction) } }
+ }
+ 
+-export function duel(start, lanes, screen) {
++export function duel(start, lanes, screen, step = interval) {
+   assert.ok(lanes.length > 0 && lanes.length <= 2)
+   assert.equal(new Set(lanes.map(r => r.id)).size,lanes.length)
+   const actors = lanes.map(runner)
+@@ -100,7 +100,7 @@ export function duel(start, lanes, screen) {
+   for (let k = 0; k <= 2/DT; k++) {
+     if (k) {
+       const paths = actors.map(r => ({ id:r.id, side:r.config.side, a:r.poses[k-1], b:r.poses[k] }))
+-      const result = interval(k-1,balls[k-1],paths,hits,screen)
++      const result = step(k-1,balls[k-1],paths,hits,screen)
+       balls.push(result.ball)
+       if (result.rejected) rejected.push(result.rejected)
+       checks.push(result.spans)
+diff --git a/research/phase1/encounter/limbs.mjs b/research/phase1/encounter/limbs.mjs
+index fff1920e368ef1daa5f1523fd0c6fdf9e4da243d..9530c313753bdd9d18a1d9d31da2e8277e87d868 100644
+--- a/research/phase1/encounter/limbs.mjs
++++ b/research/phase1/encounter/limbs.mjs
+@@ -74,38 +74,45 @@ export function limbScreen() {
+     }
+     return first
+   }
+-  // Do not let a ball through a shin count as an escape. This is only a
+-  // post-run uncertainty screen. The stock solver has no such impulse.
+-  stop.ball = r => {
+-    const splits = new Map([...r.hits,...r.rejected].map(h=>[h.k,h]))
++  // A conservative limit only. Check a single continuous ball piece so
++  // multiple physical events need no synthetic chord through the impacts.
++  stop.piece = (paths,from,to,p,q) => {
+     const at = (link,t) => ({ heel:lerp(link.a.heel,link.b.heel,t), toe:lerp(link.a.toe,link.b.toe,t) })
+     const ball = p => {
+       const centre = { ...p,z:p.z+RADIUS }
+       return { heel:centre,toe:centre }
+     }
++    const left = ball(p), right = ball(q)
++    const v = bound({ ...left,r:RADIUS },right)
++    let first
++    for (const path of paths) {
++      const { a,b,id } = path
++      if (Math.min(Math.hypot(p.x-a.x,p.y-a.y),Math.hypot(q.x-b.x,q.y-b.y)) > 1.65) continue
++      for (const x of swept(path)) {
++        if (x.name.endsWith('boot') || x.ymax < v.ymin || v.ymax < x.ymin ||
++            x.xmax < v.xmin || v.xmax < x.xmin || x.zmax < v.zmin || v.zmax < x.zmin) continue
++        const t = capsuleEntry(left,right,at(x,from),at(x,to),x.r+RADIUS)
++        if (t === null) continue
++        const fraction = from+t*(to-from)
++        if (!first || fraction < first.fraction)
++          first = { fraction,reason:'ball and limb bounds',marker:id+'/'+x.name }
++      }
++    }
++    return first
++  }
++  stop.ball = r => {
++    const splits = new Map([...r.hits,...r.rejected].map(h=>[h.k,h]))
+     for (const [k,row] of r.checks.entries()) {
+       const event = splits.get(k)
++      const paths = Object.values(r.people).map(({ poses,config }) =>
++        ({ id:config.id, a:poses[k], b:poses[k+1], side:config.side }))
+       for (const [j,span] of row.entries()) {
+-        const p = j === 0 ? r.balls[k].position : event.outgoing.position
++        const p = span.start ?? (j === 0 ? r.balls[k].position : event.outgoing.position)
+         const q = j === 0 && event ? event.incident.position : r.balls[k+1].position
+         const from = span.from, to = span.to
+-        const left = ball(p), right = ball(to === 1 || j === 0 && event ? q : lerp(p,q,(to-from)/(1-from)))
+-        const v = bound({ ...left,r:RADIUS },right)
+-        let first
+-        for (const { poses,config } of Object.values(r.people)) {
+-          const a = poses[k], b = poses[k+1]
+-          if (Math.min(Math.hypot(p.x-a.x,p.y-a.y),Math.hypot(q.x-b.x,q.y-b.y)) > 1.65) continue
+-          for (const x of swept({ a,b,side:config.side })) {
+-            if (x.name.endsWith('boot') || x.ymax < v.ymin || v.ymax < x.ymin ||
+-                x.xmax < v.xmin || v.xmax < x.xmin || x.zmax < v.zmin || v.zmax < x.zmin) continue
+-            const t = capsuleEntry(left,right,at(x,from),at(x,to),x.r+RADIUS)
+-            if (t === null) continue
+-            const fraction = from+t*(to-from)
+-            if (!first || fraction < first.fraction)
+-              first = { ...stamp(k,fraction),reason:'ball and limb bounds',marker:config.id+'/'+x.name }
+-          }
+-        }
+-        if (first) return first
++        const right = span.end ?? (to === 1 || j === 0 && event ? q : lerp(p,q,(to-from)/(1-from)))
++        const risk = stop.piece(paths,from,to,p,right)
++        if (risk) return { ...stamp(k,risk.fraction),reason:risk.reason,marker:risk.marker }
+       }
+     }
+     return null
+diff --git a/src/physics/motion.ts b/src/physics/motion.ts
+index b12f355b5e6ef061042b171dff0495a655a9fe70..ae7e235098fa95b6915d7a0881c2dc8d1dc831cf 100644
+--- a/src/physics/motion.ts
++++ b/src/physics/motion.ts
+@@ -67,57 +67,69 @@ function ground(ball: Ball, env: Environment, h: number) {
+   p.y += (y + v.y) * h / 2
+ }
+ 
++export { TURF, DRAG }
++
++// Treat roughly one centimetre of rebound or less as a settling impact.
++export const SETTLE_SPEED = 0.45
++
++// One continuous piece of the same motion. Return the time to the first
++// landing, before the pitch impulse, or null after consuming the whole step.
++export function advanceToPitch(ball: Ball, env: Environment, duration: number): number | null {
++  const { position: p, velocity: v, spin: w } = ball
++  const { wind } = env
++  if (p.z <= 0 && v.z === 0) {
++    ground(ball, env, duration)
++    return null
++  }
++  const x = v.x - wind.x, y = v.y - wind.y, z = v.z - wind.z
++  const speed = Math.hypot(x, y, z)
++  const mx = w.y * z - w.z * y
++  const my = w.z * x - w.x * z
++  const mz = w.x * y - w.y * x
++  // Lift coefficient = 0.8 * transverse spin ratio, capped at 0.28.
++  const lift = AIR * Math.min(0.8 * RADIUS, 0.28 * speed ** 2 / (Math.hypot(mx, my, mz) || 1))
++  const ax = lift * mx - DRAG * speed * x
++  const ay = lift * my - DRAG * speed * y
++  const az = lift * mz - DRAG * speed * z - GRAVITY
++  let h = duration
++  // Strong lift can turn a descent into a climb before the step ends.
++  const probe = az > 0 && v.z < 0 ? Math.min(h, -v.z / az) : h
++  const hit = p.z + (v.z + az * probe / 2) * probe <= 0
++  if (hit) {
++    const down = Math.sqrt(Math.max(0, v.z ** 2 - 2 * az * p.z))
++    h = Math.min(h, v.z < 0 ? 2 * p.z / (down - v.z) : (down + v.z) / -az)
++  }
++  p.x += (v.x + ax * h / 2) * h
++  p.y += (v.y + ay * h / 2) * h
++  p.z += (v.z + az * h / 2) * h
++  v.x += ax * h
++  v.y += ay * h
++  v.z += az * h
++  const fade = spinDecay(.12, h)
++  w.x *= fade
++  w.y *= fade
++  w.z *= fade
++  if (!hit) return null
++  p.z = 0
++  return h
++}
++
+ // Constant acceleration within each flight substep. Resolve the descending
+ // plane crossing analytically, then integrate the unused fraction of this tick.
+ export function advance(ball: Ball, env: Environment, duration = DT): boolean {
+-  const { position: p, velocity: v, spin: w } = ball
+-  const { wind } = env
++  const { velocity: v } = ball
+   let bounced = false
+   let remaining = duration
+   while (remaining > 0) {
+-    if (p.z <= 0 && v.z === 0) {
+-      ground(ball, env, remaining)
+-      break
+-    }
+-    const x = v.x - wind.x, y = v.y - wind.y, z = v.z - wind.z
+-    const speed = Math.hypot(x, y, z)
+-    const mx = w.y * z - w.z * y
+-    const my = w.z * x - w.x * z
+-    const mz = w.x * y - w.y * x
+-    // Lift coefficient = 0.8 × transverse spin ratio, capped at 0.28.
+-    const lift = AIR * Math.min(0.8 * RADIUS, 0.28 * speed ** 2 / (Math.hypot(mx, my, mz) || 1))
+-    const ax = lift * mx - DRAG * speed * x
+-    const ay = lift * my - DRAG * speed * y
+-    const az = lift * mz - DRAG * speed * z - GRAVITY
+-    let h = remaining
+-    // Strong lift can turn a descent into a climb before the step ends.
+-    const probe = az > 0 && v.z < 0 ? Math.min(h, -v.z / az) : h
+-    const hit = p.z + (v.z + az * probe / 2) * probe <= 0
+-    if (hit) {
+-      const down = Math.sqrt(Math.max(0, v.z ** 2 - 2 * az * p.z))
+-      h = Math.min(h, v.z < 0 ? 2 * p.z / (down - v.z) : (down + v.z) / -az)
+-    }
+-    p.x += (v.x + ax * h / 2) * h
+-    p.y += (v.y + ay * h / 2) * h
+-    p.z += (v.z + az * h / 2) * h
+-    v.x += ax * h
+-    v.y += ay * h
+-    v.z += az * h
+-    const fade = spinDecay(.12, h)
+-    w.x *= fade
+-    w.y *= fade
+-    w.z *= fade
++    const h = advanceToPitch(ball, env, remaining)
++    if (h === null) break
+     remaining -= h
+-    if (hit) {
+-      bounced = true
+-      p.z = 0
+-      const turf = TURF[env.surface]
+-      const rebound = -v.z * turf.restitution
+-      // Treat roughly one centimetre of rebound or less as a settling impact.
+-      const next = rebound < 0.45 ? 0 : rebound
+-      grip(ball, turf.friction * (next - v.z))
+-      v.z = next
+-    }
++    bounced = true
++    const turf = TURF[env.surface]
++    const rebound = -v.z * turf.restitution
++    const next = rebound < SETTLE_SPEED ? 0 : rebound
++    grip(ball, turf.friction * (next - v.z))
++    v.z = next
+   }
+   return bounced
+ }
+diff --git a/src/physics/strike.ts b/src/physics/strike.ts
+index b119bd1a3a4f917de0d048ebd91df60c95387ffd..a0cd91ad2b6eb9be7a20f1df8c723dae444472c7 100644
+--- a/src/physics/strike.ts
++++ b/src/physics/strike.ts
+@@ -8,6 +8,8 @@ const FRICTION = 0.45
+ const INERTIA = 2 / 3 * MASS * RADIUS ** 2
+ const INV_MASS = 1 / FOOT_MASS + 1 / MASS
+ 
++export { FOOT_MASS, RESTITUTION, FRICTION, INERTIA }
++
+ function scaled(v: Vec, s: number): Vec {
+   return { x: s * v.x, y: s * v.y, z: s * v.z }
+ }
