@@ -80,7 +80,7 @@ try {
         leftLabel: clip.left.label, rightLabel: clip.right?.label, leftRole: clip.left.role, rightRole: clip.right?.role, ghost: clip.ghost, gaze: clip.gaze, zoom: clip.zoom,
         sample: sample || clip.sample,
       })
-      const done = await segment(out, `clips/${clip.id}-${name}.mp4`, spec, hash('clip', clip, left.key, right?.key, sample), opts)
+      const done = await segment(out, `clips/${clip.id}-${name}.mp4`, spec, hash('clip', clip, clip.title ? undefined : title, left.key, right?.key, sample), opts)
       rendered.push({ ...done, clip })
       note('clip', done.out, { id: clip.id, kind: clip.kind, seconds: done.seconds, divergence: spec.divergence })
     }

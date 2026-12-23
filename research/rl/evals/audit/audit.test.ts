@@ -29,3 +29,32 @@ test('05: a goal is credited only to decisions made since the previous goal', as
   assert.deepEqual(out.rew, [0, 1])
   assert.deepEqual(out.done, [0, 1])
 })
+
+test('media: a recording is not reused once the clip names other specs or weights', async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs')
+  const { tmpdir } = await import('node:os')
+  const { join } = await import('node:path')
+  const { replaysFor } = await import('../../media/lib/pipeline.mjs')
+  const dir = mkdtempSync(join(tmpdir(), 'rl-audit-media-')), out = join(dir, 'out')
+  try {
+    const team = (label: string) => JSON.stringify({ label, profile: { range: 8, depth: .5 } })
+    writeFileSync(join(dir, 'team.json'), team('v1'))
+    const media = { experiment: 'audit', clips: [{ id: 'c', kind: 'single', env: '3v3', seed: 1_140_500_000, from: 0, to: 1,
+      left: { home: 'team.json', away: 'team.json', label: 'team' } }] }
+    writeFileSync(join(dir, 'media.json'), JSON.stringify(media))
+    const quiet = { out, log: () => {} }
+    assert.equal(replaysFor(dir, media, quiet).warnings.length, 0) // recorded here, with its inputs beside it
+    writeFileSync(join(dir, 'team.json'), team('v2')) // a retrained or edited team, same clip id, seed and window
+    assert.throws(() => replaysFor(dir, media, { ...quiet, record: false }), /recorded from other specs/)
+    writeFileSync(join(dir, 'team.json'), team('v1'))
+    assert.equal(replaysFor(dir, media, { ...quiet, record: false }).warnings.length, 0)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('media: the verdict check uses both intervals, as the protocol does', async () => {
+  const { verdictCheck } = await import('../../media/lib/specs.mjs')
+  const headline = (verdict: string, boot95: number[]) => ({ headline: { verdict, ci95: [.01, .1], boot95 } })
+  assert.equal(verdictCheck(headline('null', [-.01, .1])), undefined)
+  assert.match(verdictCheck(headline('win', [-.01, .1])) ?? '', /includes zero/)
+  assert.equal(verdictCheck(headline('win', [.005, .1])), undefined)
+})

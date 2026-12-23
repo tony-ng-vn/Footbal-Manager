@@ -1,11 +1,12 @@
 // What render-all and the grand reel share: cached segment rendering, and the
 // one adapter that turns a media.json clip side into a replay file.
 import { execFileSync, execSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { fileHash, hash, loadReplay, manifest, mediaDir, rendererVersion, span } from './io.mjs'
 import { probe } from './encode.mjs'
 import { renderStill, renderVideo } from './stage.mjs'
+import { dependencies, fingerprint } from '../../core/pool.ts'
 
 // Any change to the drawing code invalidates cached pictures.
 let drawing
@@ -52,6 +53,17 @@ function findReplay(experimentDir, clip, side, dirs) {
 // Made by the experiment itself: the renderer reads it and never replaces it.
 const theirs = s => !!(s.clip[s.side].replay || s.clip[s.side].recording)
 
+// What a recording was made from: the simulator, both specs and every file
+// their modules reach (weights inline in a spec, module code, data files).
+// The recorder leaves this beside each recording it makes, as <file>.inputs.
+function inputsOf(experimentDir, entry) {
+  const spec = v => typeof v === 'string' && existsSync(resolve(experimentDir, v)) ? JSON.parse(readFileSync(resolve(experimentDir, v), 'utf8')) : v
+  const teams = [spec(entry.home), spec(entry.away)]
+  const files = [...new Set(teams.flatMap(t => (t?.modules ?? []).flatMap(m => dependencies(m.module))))].sort()
+  return hash(fingerprint(), ...teams, ...files.map(f => [relative(mediaDir, f), fileHash(f)]))
+}
+const inputsFile = file => file + '.inputs'
+
 // A recording must be the clip's seed and environment and hold its window.
 function problemWith(replay, clip) {
   const held = span(replay)
@@ -77,6 +89,7 @@ function runRecorder(experimentDir, sides, dest, template, log) {
       log(`  recording ${sideFile(clip, side)}`)
       execSync(command, { stdio: ['ignore', 'ignore', 'inherit'], cwd: repo })
       if (!existsSync(file)) throw new Error(`The recorder ran but wrote nothing to ${file}.`)
+      writeFileSync(inputsFile(file), inputsOf(experimentDir, entry))
     }
     return
   }
@@ -92,6 +105,7 @@ function runRecorder(experimentDir, sides, dest, template, log) {
       const made = resolve(scratch, sideFile(clip, side))
       if (!existsSync(made)) throw new Error(`The recorder ran but wrote no ${sideFile(clip, side)}.`)
       renameSync(made, resolve(dest, sideFile(clip, side)))
+      writeFileSync(inputsFile(resolve(dest, sideFile(clip, side))), inputsOf(experimentDir, clip[side]))
     }
   } finally {
     rmSync(scratch, { recursive: true, force: true })
@@ -122,6 +136,12 @@ export function replaysFor(experimentDir, media, { out, replays, shared, recorde
     const problem = problemWith(replay, s.clip)
     if (problem) throw new Error(`${s.file} does not fit clip "${s.clip.id}": ${problem}. ${theirs(s) ? 'Make it again with the experiment\'s own tool.' : 'Pass --rerecord to record it again.'}`)
     if (theirs(s)) return { ...s, replay, key: fileHash(s.file) }
+    // A recording made from other specs, weights, module code or simulator
+    // would show another game under this clip's labels.
+    const stamp = existsSync(inputsFile(s.file)) ? readFileSync(inputsFile(s.file), 'utf8').trim() : undefined
+    if (stamp && stamp !== inputsOf(experimentDir, s.clip[s.side]))
+      throw new Error(`${s.file} was recorded from other specs, weights, module code or simulator than clip "${s.clip.id}" now names. Pass --rerecord to record it again.`)
+    if (!stamp) warnings.push(`${s.file} does not say what it was recorded from, so it cannot be checked against the clip's specs and weights. Pass --rerecord to be sure.`)
     // A recording older than what it was made from may no longer match it.
     const made = statSync(s.file).mtimeMs
     const sources = [...new Set([resolve(experimentDir, 'media.json'), ...[s.clip[s.side].home, s.clip[s.side].away]
@@ -138,7 +158,7 @@ export function replaysFor(experimentDir, media, { out, replays, shared, recorde
 // Render a spec to a video once. `key` covers everything that shaped it.
 export async function segment(outDir, name, spec, key, { force = false, log = console.error, crf = 17 } = {}) {
   const book = manifest(outDir)
-  const full = hash(drawingHash(), key, spec.width, spec.height, spec.fps)
+  const full = hash(drawingHash(), key, spec.width, spec.height, spec.fps, crf, process.env.RL_MEDIA_LOSSLESS ?? '')
   const out = resolve(outDir, name)
   if (!force && book.fresh(name, full)) {
     const info = book.all()[name]

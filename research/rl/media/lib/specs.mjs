@@ -70,8 +70,10 @@ export function simulationText(sims) {
 export function verdictCheck(results) {
   const h = results?.headline
   if (!h?.ci95) return undefined
-  const decisive = h.ci95[0] > 0 || h.ci95[1] < 0
-  if ((h.verdict === 'win' || h.verdict === 'loss') && !decisive)
-    return `verdict "${h.verdict}" but the 95% interval ${h.ci95[0]}..${h.ci95[1]} includes zero`
-  if (h.verdict === 'null' && decisive) return `verdict "null" but the 95% interval ${h.ci95[0]}..${h.ci95[1]} excludes zero`
+  // The protocol's rule: a win or a loss needs the normal and the bootstrap interval on the same side of zero.
+  const both = side => side(h.ci95) && (!h.boot95 || side(h.boot95))
+  const decisive = both(i => i[0] > 0) || both(i => i[1] < 0)
+  const shown = `the 95% interval ${h.ci95[0]}..${h.ci95[1]}${h.boot95 ? ` (bootstrap ${h.boot95[0]}..${h.boot95[1]})` : ''}`
+  if ((h.verdict === 'win' || h.verdict === 'loss') && !decisive) return `verdict "${h.verdict}" but ${shown} includes zero`
+  if (h.verdict === 'null' && decisive) return `verdict "null" but ${shown} excludes zero`
 }
