@@ -1,0 +1,210 @@
+{
+ "seeds": [
+  740000000,
+  740001999
+ ],
+ "condition": "familiar",
+ "budget": {
+  "relativeSpeed": 7.556666666665478,
+  "atBootPosition": 7.00769230769156,
+  "leg": {
+   "back": 0.11,
+   "end": 0.59,
+   "drive": 110,
+   "brake": 130,
+   "speed": 8.9
+  }
+ },
+ "arms": {
+  "ordinary, no limit": {
+   "chances": 2000,
+   "directGoals": 223,
+   "goals": 284,
+   "firstContacts": 1563,
+   "poweredStrikes": 3758,
+   "strikesInBudget": 2599,
+   "shareInBudget": 0.6916,
+   "shareInStrictBudget": 0.6847,
+   "shots": 1100,
+   "shotsInBudget": 99,
+   "shotSpeed": 15.428,
+   "bootSpeed": 11.304,
+   "runAtShot": 1.23,
+   "shotRange": 11.578,
+   "keeperTouched": 981,
+   "ends": {
+    "keeper": 731,
+    "out": 120,
+    "goal": 298,
+    "cleared": 533,
+    "time": 318
+   },
+   "flags": {
+    "contactBursts": 321,
+    "repeatStrikes": 0,
+    "outside": 0.35
+   }
+  },
+  "archived 004 forward, no limit": {
+   "chances": 2000,
+   "directGoals": 224,
+   "goals": 267,
+   "firstContacts": 1496,
+   "poweredStrikes": 3432,
+   "strikesInBudget": 2512,
+   "shareInBudget": 0.7319,
+   "shareInStrictBudget": 0.7261,
+   "shots": 939,
+   "shotsInBudget": 87,
+   "shotSpeed": 15.318,
+   "bootSpeed": 11.411,
+   "runAtShot": 1.386,
+   "shotRange": 11.327,
+   "keeperTouched": 938,
+   "ends": {
+    "out": 190,
+    "goal": 283,
+    "time": 320,
+    "keeper": 721,
+    "cleared": 486
+   },
+   "flags": {
+    "contactBursts": 398,
+    "repeatStrikes": 0,
+    "outside": 0.285
+   }
+  },
+  "ordinary, leg limit": {
+   "chances": 2000,
+   "directGoals": 97,
+   "goals": 148,
+   "firstContacts": 1563,
+   "poweredStrikes": 3782,
+   "strikesInBudget": 3782,
+   "shareInBudget": 1.0,
+   "shareInStrictBudget": 0.6856,
+   "shots": 1093,
+   "shotsInBudget": 1093,
+   "shotSpeed": 11.772,
+   "bootSpeed": 8.65,
+   "runAtShot": 1.223,
+   "shotRange": 11.502,
+   "keeperTouched": 1086,
+   "ends": {
+    "keeper": 860,
+    "goal": 159,
+    "cleared": 581,
+    "time": 284,
+    "out": 116
+   },
+   "flags": {
+    "contactBursts": 369,
+    "repeatStrikes": 0,
+    "outside": 0.272
+   }
+  },
+  "archived 004 forward, leg limit": {
+   "chances": 2000,
+   "directGoals": 108,
+   "goals": 158,
+   "firstContacts": 1496,
+   "poweredStrikes": 3445,
+   "strikesInBudget": 3445,
+   "shareInBudget": 1.0,
+   "shareInStrictBudget": 0.7213,
+   "shots": 942,
+   "shotsInBudget": 942,
+   "shotSpeed": 11.766,
+   "bootSpeed": 8.798,
+   "runAtShot": 1.383,
+   "shotRange": 11.29,
+   "keeperTouched": 1052,
+   "ends": {
+    "out": 153,
+    "goal": 172,
+    "keeper": 833,
+    "time": 298,
+    "cleared": 544
+   },
+   "flags": {
+    "contactBursts": 422,
+    "repeatStrikes": 0,
+    "outside": 0.477
+   }
+  }
+ },
+ "paired": {
+  "archived 004 forward, no limit minus ordinary, no limit": {
+   "metric": "direct",
+   "n": 2000,
+   "delta": 0.0005,
+   "ci95": [
+    -0.01662,
+    0.01762
+   ],
+   "boot95": [
+    -0.0155,
+    0.0175
+   ],
+   "gained": 153,
+   "equal": 1695,
+   "lost": 152,
+   "signP": 1,
+   "verdict": "null"
+  },
+  "ordinary, leg limit minus ordinary, no limit": {
+   "metric": "direct",
+   "n": 2000,
+   "delta": -0.063,
+   "ci95": [
+    -0.07365,
+    -0.05235
+   ],
+   "boot95": [
+    -0.0735,
+    -0.0525
+   ],
+   "gained": 0,
+   "equal": 1874,
+   "lost": 126,
+   "signP": 0.0,
+   "verdict": "loss"
+  },
+  "archived 004 forward, leg limit minus ordinary, leg limit": {
+   "metric": "direct",
+   "n": 2000,
+   "delta": 0.0055,
+   "ci95": [
+    -0.00701,
+    0.01801
+   ],
+   "boot95": [
+    -0.0065,
+    0.0185
+   ],
+   "gained": 87,
+   "equal": 1837,
+   "lost": 76,
+   "signP": 0.43357,
+   "verdict": "null"
+  },
+  "archived 004 forward, leg limit minus archived 004 forward, no limit": {
+   "metric": "direct",
+   "n": 2000,
+   "delta": -0.058,
+   "ci95": [
+    -0.06843,
+    -0.04757
+   ],
+   "boot95": [
+    -0.0685,
+    -0.0475
+   ],
+   "gained": 2,
+   "equal": 1880,
+   "lost": 118,
+   "signP": 0.0,
+   "verdict": "loss"
+  }
+ }
+}

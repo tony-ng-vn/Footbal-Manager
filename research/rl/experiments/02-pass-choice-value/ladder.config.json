@@ -1,0 +1,100 @@
+{
+ "experiment": "02-pass-choice-value",
+ "title": "Pass choice: checkpoints of the learned option scores, open play only",
+ "env": "3v3",
+ "xLabel": "Generation",
+ "mode": "roundrobin",
+ "seconds": 60,
+ "seeds": {
+  "experiment": "02-pass-choice-value",
+  "split": "selection",
+  "count": 12,
+  "offset": 1000
+ },
+ "entries": [
+  {
+   "id": "baseline",
+   "label": "Hand-written",
+   "kind": "baseline",
+   "step": 0,
+   "spec": "specs/baseline.json"
+  },
+  {
+   "id": "gen-001",
+   "label": "Generation 1",
+   "kind": "checkpoint",
+   "step": 1,
+   "spec": "specs/open-001.json"
+  },
+  {
+   "id": "gen-002",
+   "label": "Generation 2",
+   "kind": "checkpoint",
+   "step": 2,
+   "spec": "specs/open-002.json"
+  },
+  {
+   "id": "gen-003",
+   "label": "Generation 3",
+   "kind": "checkpoint",
+   "step": 3,
+   "spec": "specs/open-003.json"
+  },
+  {
+   "id": "gen-005",
+   "label": "Generation 5",
+   "kind": "checkpoint",
+   "step": 5,
+   "spec": "specs/open-005.json"
+  },
+  {
+   "id": "final",
+   "label": "Learned choice (generation 8)",
+   "kind": "final",
+   "step": 8,
+   "spec": "specs/final.json"
+  },
+  {
+   "id": "gen-010",
+   "label": "Generation 10",
+   "kind": "checkpoint",
+   "step": 10,
+   "spec": "specs/open-010.json"
+  },
+  {
+   "id": "gen-015",
+   "label": "Generation 15",
+   "kind": "checkpoint",
+   "step": 15,
+   "spec": "specs/open-015.json"
+  },
+  {
+   "id": "gen-020",
+   "label": "Generation 20",
+   "kind": "checkpoint",
+   "step": 20,
+   "spec": "specs/open-020.json"
+  },
+  {
+   "id": "gen-030",
+   "label": "Generation 30",
+   "kind": "checkpoint",
+   "step": 30,
+   "spec": "specs/open-030.json"
+  },
+  {
+   "id": "gen-036",
+   "label": "Generation 36",
+   "kind": "checkpoint",
+   "step": 36,
+   "spec": "specs/open-036.json"
+  },
+  {
+   "id": "kickoff",
+   "label": "Kick-off shooter (generation 5, restarts included)",
+   "kind": "opponent",
+   "step": 5,
+   "spec": "specs/kickoff.json"
+  }
+ ]
+}

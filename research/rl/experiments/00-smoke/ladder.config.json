@@ -1,0 +1,57 @@
+{
+ "experiment": "00-smoke",
+ "title": "Sample ladder: support profile by evolution",
+ "env": "3v3",
+ "sample": true,
+ "xLabel": "Generation",
+ "seconds": 60,
+ "entries": [
+  {
+   "id": "baseline",
+   "label": "Hand-written",
+   "kind": "baseline",
+   "step": 0,
+   "spec": "specs/baseline.json"
+  },
+  {
+   "id": "compact",
+   "label": "Compact opponent",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/compact.json"
+  },
+  {
+   "id": "gen-1",
+   "label": "Generation 1",
+   "kind": "checkpoint",
+   "step": 1,
+   "spec": "specs/gen-1.json"
+  },
+  {
+   "id": "gen-2",
+   "label": "Generation 2",
+   "kind": "checkpoint",
+   "step": 2,
+   "spec": "specs/gen-2.json"
+  },
+  {
+   "id": "gen-3",
+   "label": "Generation 3",
+   "kind": "checkpoint",
+   "step": 3,
+   "spec": "specs/gen-3.json"
+  },
+  {
+   "id": "final",
+   "label": "Final",
+   "kind": "final",
+   "step": 4,
+   "spec": "specs/final.json"
+  }
+ ],
+ "seeds": {
+  "experiment": "00-smoke",
+  "split": "selection",
+  "count": 6
+ }
+}

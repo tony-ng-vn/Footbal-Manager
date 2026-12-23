@@ -7,7 +7,7 @@ import { motor } from '../small-match/movement.ts'
 import { approachTime, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
 import { lineDrop, makeCoach, possession, intensity, type Adjustment, type CoachView, type Plan } from './coaching.ts'
 import { formation, regulation, type Ground } from './formation.ts'
-import { squadBrain, type Ability, type Observe } from './decisions.ts'
+import { squadBrain, type Ability, type Observe, type Tune } from './decisions.ts'
 
 export type Side = {
   name: string, short: string, starter: number, plan: Plan
@@ -91,7 +91,9 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
   return { tick: state.tick, possession, pressure, behind, progress: sign * ball.x / (pitch.length / 2) }
 }
 
-export function* match(fixture: Fixture, options: { observe?: Observe, seconds?: number, turn?: ReadTurn } = {}): Generator<MatchSample> {
+// `tune` is an optional research wrapper per team. Without it the match is unchanged.
+export function* match(fixture: Fixture, options: { observe?: Observe, seconds?: number, turn?: ReadTurn,
+  tune?: [Tune | undefined, Tune | undefined] } = {}): Generator<MatchSample> {
   const { seed, pitch, teams, halfSeconds } = fixture
   const duration = options.seconds ?? 2 * halfSeconds
   if (!Number.isSafeInteger(halfSeconds * TICK_HZ) || halfSeconds <= 0 ||
@@ -117,7 +119,8 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
     const report = options.observe
     const observe: Observe | undefined = !second && report
       ? (view, intent) => { if (view.tick < cut) report(view, intent) } : report
-    const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside)
+    const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside,
+      options.tune?.[team])
     for (const sample of stream({ seed, period, seconds: duration, motor, brains: [brain(0), brain(1)] }, {
       turn: options.turn,
       before(state) {

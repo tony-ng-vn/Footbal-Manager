@@ -1,0 +1,126 @@
+{
+ "experiment": "05-offball-mappo",
+ "note": "Furthest a runner of the named arm went beyond the pitch in its 3,200 final games, with the shared replay audit of the three worst games.",
+ "arms": {
+  "learned": {
+   "games": 3200,
+   "over1m": 40,
+   "over1_5m": 1,
+   "mean": 0.503,
+   "worst": [
+    {
+     "opponent": "intermediate",
+     "seed": 570000121,
+     "side": "away",
+     "outside": 1.508,
+     "opponentOutside": 0.767,
+     "score": [
+      0,
+      0
+     ],
+     "audit": {
+      "errors": {
+       "runner-bounds": 2
+      },
+      "warnings": {
+       "contact-burst": 7
+      }
+     }
+    },
+    {
+     "opponent": "compact",
+     "seed": 570000226,
+     "side": "home",
+     "outside": 1.448,
+     "opponentOutside": 0.761,
+     "score": [
+      0,
+      0
+     ],
+     "audit": {
+      "errors": {},
+      "warnings": {
+       "contact-burst": 18
+      }
+     }
+    },
+    {
+     "opponent": "stretched",
+     "seed": 570000308,
+     "side": "away",
+     "outside": 1.433,
+     "opponentOutside": 0.802,
+     "score": [
+      0,
+      2
+     ],
+     "audit": {
+      "errors": {},
+      "warnings": {
+       "contact-burst": 7
+      }
+     }
+    }
+   ]
+  },
+  "baseline": {
+   "games": 3200,
+   "over1m": 28,
+   "over1_5m": 0,
+   "mean": 0.468,
+   "worst": [
+    {
+     "opponent": "stretched",
+     "seed": 570000244,
+     "side": "away",
+     "outside": 1.421,
+     "opponentOutside": 0.745,
+     "score": [
+      0,
+      0
+     ],
+     "audit": {
+      "errors": {},
+      "warnings": {
+       "contact-burst": 27
+      }
+     }
+    },
+    {
+     "opponent": "stretched",
+     "seed": 570000130,
+     "side": "home",
+     "outside": 1.385,
+     "opponentOutside": 0.803,
+     "score": [
+      0,
+      0
+     ],
+     "audit": {
+      "errors": {},
+      "warnings": {
+       "contact-burst": 8
+      }
+     }
+    },
+    {
+     "opponent": "stretched",
+     "seed": 570000107,
+     "side": "away",
+     "outside": 1.362,
+     "opponentOutside": 0.919,
+     "score": [
+      0,
+      0
+     ],
+     "audit": {
+      "errors": {},
+      "warnings": {
+       "contact-burst": 14
+      }
+     }
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,160 @@
+{
+ "env": "11v11",
+ "seconds": 300,
+ "candidate": "possession+learned",
+ "baseline": "possession",
+ "seeds": {
+  "first": 560009000,
+  "last": 560009009,
+  "count": 10
+ },
+ "games": 40,
+ "cpuSeconds": 2902.3,
+ "verdict": "null",
+ "panels": [
+  {
+   "opponent": "low-block",
+   "games": 40,
+   "candidate": {
+    "gd": 2,
+    "goals": 2,
+    "conceded": 0,
+    "shots": 54,
+    "shotsAgainst": 0,
+    "passes": 763,
+    "direct": 328,
+    "turnovers": 221,
+    "possession": 0.4,
+    "territory": 0.258
+   },
+   "baseline": {
+    "gd": 2,
+    "goals": 2,
+    "conceded": 0,
+    "shots": 44,
+    "shotsAgainst": 5,
+    "passes": 714,
+    "direct": 306,
+    "turnovers": 209,
+    "possession": 0.365,
+    "territory": 0.187
+   },
+   "diff": {
+    "gd": {
+     "mean": 0,
+     "ci95": [
+      -0.253,
+      0.253
+     ],
+     "gained": 2,
+     "equal": 7,
+     "lost": 1
+    },
+    "goals": {
+     "mean": 0,
+     "ci95": [
+      -0.253,
+      0.253
+     ],
+     "gained": 2,
+     "equal": 7,
+     "lost": 1
+    },
+    "conceded": {
+     "mean": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "gained": 0,
+     "equal": 10,
+     "lost": 0
+    },
+    "shots": {
+     "mean": 0.5,
+     "ci95": [
+      -0.3392,
+      1.3392
+     ],
+     "gained": 5,
+     "equal": 1,
+     "lost": 4
+    },
+    "shotsAgainst": {
+     "mean": -0.25,
+     "ci95": [
+      -0.4691,
+      -0.0309
+     ],
+     "gained": 0,
+     "equal": 6,
+     "lost": 4
+    },
+    "passes": {
+     "mean": 2.45,
+     "ci95": [
+      -2.6599,
+      7.5599
+     ],
+     "gained": 5,
+     "equal": 0,
+     "lost": 5
+    },
+    "direct": {
+     "mean": 1.1,
+     "ci95": [
+      -2.1365,
+      4.3365
+     ],
+     "gained": 5,
+     "equal": 1,
+     "lost": 4
+    },
+    "turnovers": {
+     "mean": 0.6,
+     "ci95": [
+      -1.2811,
+      2.4811
+     ],
+     "gained": 5,
+     "equal": 0,
+     "lost": 5
+    },
+    "possession": {
+     "mean": 0.0346,
+     "ci95": [
+      -0.0423,
+      0.1115
+     ],
+     "gained": 7,
+     "equal": 0,
+     "lost": 3
+    },
+    "territory": {
+     "mean": 0.0711,
+     "ci95": [
+      -0.0247,
+      0.1669
+     ],
+     "gained": 8,
+     "equal": 0,
+     "lost": 2
+    }
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 81,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.9121956209410556
+    },
+    "baseline": {
+     "contactBursts": 97,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.9136595339944193
+    }
+   }
+  }
+ ]
+}

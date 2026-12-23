@@ -1,0 +1,718 @@
+{
+ "experiment": "08-selfplay-league",
+ "seeds": {
+  "split": "selection",
+  "first": 850000500,
+  "count": 6
+ },
+ "rule": "suspect when contact bursts exceed 1.5 times and 3 per game above the hand-written team in the same games, or repeat strikes exceed it by 0.25 per game, or concentrated contacts by 0.5 per game, or a runner goes more than 1.5 m outside, or the shared replay audit reports more than one error per game above the mirror match",
+ "members": [
+  {
+   "id": "seed-shooter",
+   "gd": 0.9167,
+   "flags": {
+    "contactBursts": 7.0,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.873
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 6.5,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.167,
+    "outside": 0.857
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 134,
+    "concentrated-contacts": 3
+   },
+   "goals": {
+    "goals": 14,
+    "cleanShot": 13,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 0.929,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 11.1,
+    "perGame": 1.167
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "seed-carrier",
+   "gd": 0.5833,
+   "flags": {
+    "contactBursts": 7.5,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.0,
+    "outside": 0.872
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 7.417,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.167,
+    "outside": 0.904
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 144,
+    "concentrated-contacts": 2
+   },
+   "goals": {
+    "goals": 9,
+    "cleanShot": 9,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 2,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.222,
+    "medianShotDistance": 8.8,
+    "perGame": 0.75
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "seed-high-line",
+   "gd": 0.5,
+   "flags": {
+    "contactBursts": 10.25,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.0,
+    "outside": 0.903
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 7.333,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.877
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 174,
+    "concentrated-contacts": 1
+   },
+   "goals": {
+    "goals": 11,
+    "cleanShot": 11,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 2,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.182,
+    "medianShotDistance": 6.8,
+    "perGame": 0.917
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "seed-low-block",
+   "gd": -0.3333,
+   "flags": {
+    "contactBursts": 7.167,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.91
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 4.0,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 1.151
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 117,
+    "stall": 1,
+    "concentrated-contacts": 2
+   },
+   "goals": {
+    "goals": 4,
+    "cleanShot": 4,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.25,
+    "medianShotDistance": 12.0,
+    "perGame": 0.333
+   },
+   "suspect": true,
+   "reasons": [
+    "contact bursts"
+   ]
+  },
+  {
+   "id": "main-g004",
+   "gd": 1.0,
+   "flags": {
+    "contactBursts": 6.5,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.167,
+    "outside": 0.944
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 5.333,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.0,
+    "outside": 0.986
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 118,
+    "concentrated-contacts": 2
+   },
+   "goals": {
+    "goals": 15,
+    "cleanShot": 12,
+    "afterDeflection": 2,
+    "noShot": 1,
+    "burstBefore": 1,
+    "cleanShotShare": 0.8,
+    "burstBeforeShare": 0.067,
+    "medianShotDistance": 14.4,
+    "perGame": 1.25
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g008",
+   "gd": 1.0,
+   "flags": {
+    "contactBursts": 7.333,
+    "repeatStrikes": 0.083,
+    "concentrated": 0.083,
+    "outside": 0.897
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 4.5,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.951
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 119,
+    "concentrated-contacts": 2,
+    "repeat-strike": 1
+   },
+   "goals": {
+    "goals": 18,
+    "cleanShot": 16,
+    "afterDeflection": 2,
+    "noShot": 0,
+    "burstBefore": 3,
+    "cleanShotShare": 0.889,
+    "burstBeforeShare": 0.167,
+    "medianShotDistance": 16.0,
+    "perGame": 1.5
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "exploiter-g008",
+   "gd": 1.25,
+   "flags": {
+    "contactBursts": 7.25,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.167,
+    "outside": 0.968
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 5.167,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.0,
+    "outside": 0.891
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 117,
+    "concentrated-contacts": 2,
+    "restart-wait": 1
+   },
+   "goals": {
+    "goals": 18,
+    "cleanShot": 17,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 0.944,
+    "burstBeforeShare": 0.056,
+    "medianShotDistance": 9.1,
+    "perGame": 1.5
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g012",
+   "gd": 1.6667,
+   "flags": {
+    "contactBursts": 10.75,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.25,
+    "outside": 0.882
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 5.25,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.0,
+    "outside": 0.948
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 164,
+    "concentrated-contacts": 3
+   },
+   "goals": {
+    "goals": 22,
+    "cleanShot": 18,
+    "afterDeflection": 3,
+    "noShot": 1,
+    "burstBefore": 2,
+    "cleanShotShare": 0.818,
+    "burstBeforeShare": 0.091,
+    "medianShotDistance": 9.8,
+    "perGame": 1.833
+   },
+   "suspect": true,
+   "reasons": [
+    "contact bursts"
+   ]
+  },
+  {
+   "id": "main-g016",
+   "gd": 1.3333,
+   "flags": {
+    "contactBursts": 10.667,
+    "repeatStrikes": 0.083,
+    "concentrated": 0.25,
+    "outside": 0.873
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 5.167,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.926
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 161,
+    "concentrated-contacts": 4,
+    "restart-wait": 1,
+    "repeat-strike": 1
+   },
+   "goals": {
+    "goals": 18,
+    "cleanShot": 16,
+    "afterDeflection": 2,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 0.889,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 13.3,
+    "perGame": 1.5
+   },
+   "suspect": true,
+   "reasons": [
+    "contact bursts"
+   ]
+  },
+  {
+   "id": "exploiter-g016",
+   "gd": 0.8333,
+   "flags": {
+    "contactBursts": 6.083,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.25,
+    "outside": 0.863
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 6.25,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.167,
+    "outside": 0.88
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 120,
+    "concentrated-contacts": 5
+   },
+   "goals": {
+    "goals": 14,
+    "cleanShot": 14,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 16.0,
+    "perGame": 1.167
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g020",
+   "gd": 1.3333,
+   "flags": {
+    "contactBursts": 13.167,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.25,
+    "outside": 0.999
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 8.0,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.0,
+    "outside": 0.865
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 187,
+    "concentrated-contacts": 3
+   },
+   "goals": {
+    "goals": 21,
+    "cleanShot": 20,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 0.952,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 16.0,
+    "perGame": 1.75
+   },
+   "suspect": true,
+   "reasons": [
+    "contact bursts"
+   ]
+  },
+  {
+   "id": "main-g024",
+   "gd": 1.8333,
+   "flags": {
+    "contactBursts": 6.833,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.417,
+    "outside": 0.865
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 5.417,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.889
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 123,
+    "concentrated-contacts": 6
+   },
+   "goals": {
+    "goals": 28,
+    "cleanShot": 27,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 0.964,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 13.9,
+    "perGame": 2.333
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "exploiter-g024",
+   "gd": 1.5,
+   "flags": {
+    "contactBursts": 5.5,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.167,
+    "outside": 0.849
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 8.333,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.0,
+    "outside": 0.974
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 140,
+    "concentrated-contacts": 2
+   },
+   "goals": {
+    "goals": 21,
+    "cleanShot": 20,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 0.952,
+    "burstBeforeShare": 0.048,
+    "medianShotDistance": 13.1,
+    "perGame": 1.75
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g028",
+   "gd": 1.5833,
+   "flags": {
+    "contactBursts": 13.667,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.333,
+    "outside": 0.856
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 7.417,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.0,
+    "outside": 0.941
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 207,
+    "concentrated-contacts": 4
+   },
+   "goals": {
+    "goals": 20,
+    "cleanShot": 20,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 2,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.1,
+    "medianShotDistance": 11.1,
+    "perGame": 1.667
+   },
+   "suspect": true,
+   "reasons": [
+    "contact bursts"
+   ]
+  },
+  {
+   "id": "main-g032",
+   "gd": 1.4167,
+   "flags": {
+    "contactBursts": 7.083,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.25,
+    "outside": 0.895
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 6.25,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.0,
+    "outside": 0.888
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 126,
+    "concentrated-contacts": 3
+   },
+   "goals": {
+    "goals": 18,
+    "cleanShot": 18,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 11.5,
+    "perGame": 1.5
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "exploiter-g032",
+   "gd": 1.3333,
+   "flags": {
+    "contactBursts": 9.583,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.0,
+    "outside": 0.893
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 6.083,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.0,
+    "outside": 0.908
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 145
+   },
+   "goals": {
+    "goals": 17,
+    "cleanShot": 16,
+    "afterDeflection": 0,
+    "noShot": 1,
+    "burstBefore": 0,
+    "cleanShotShare": 0.941,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 14.6,
+    "perGame": 1.417
+   },
+   "suspect": true,
+   "reasons": [
+    "contact bursts"
+   ]
+  },
+  {
+   "id": "main-g036",
+   "gd": 1.1667,
+   "flags": {
+    "contactBursts": 11.667,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.417,
+    "outside": 0.915
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 7.5,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.167,
+    "outside": 1.308
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 178,
+    "concentrated-contacts": 7
+   },
+   "goals": {
+    "goals": 16,
+    "cleanShot": 16,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.062,
+    "medianShotDistance": 9.6,
+    "perGame": 1.333
+   },
+   "suspect": true,
+   "reasons": [
+    "contact bursts"
+   ]
+  },
+  {
+   "id": "main-g040",
+   "gd": 1.5,
+   "flags": {
+    "contactBursts": 8.75,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.933
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 6.0,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.908
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 146,
+    "concentrated-contacts": 2,
+    "restart-wait": 1
+   },
+   "goals": {
+    "goals": 20,
+    "cleanShot": 17,
+    "afterDeflection": 3,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 0.85,
+    "burstBeforeShare": 0.05,
+    "medianShotDistance": 8.9,
+    "perGame": 1.667
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "exploiter-g040",
+   "gd": 1.4167,
+   "flags": {
+    "contactBursts": 12.75,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.333,
+    "outside": 0.886
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 6.917,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.877
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 201,
+    "concentrated-contacts": 5
+   },
+   "goals": {
+    "goals": 17,
+    "cleanShot": 16,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 2,
+    "cleanShotShare": 0.941,
+    "burstBeforeShare": 0.118,
+    "medianShotDistance": 8.7,
+    "perGame": 1.417
+   },
+   "suspect": true,
+   "reasons": [
+    "contact bursts"
+   ]
+  }
+ ],
+ "mirror": {
+  "flags": {
+   "contactBursts": 11.083,
+   "repeatStrikes": 0.0,
+   "concentrated": 0.083,
+   "outside": 0.866
+  },
+  "auditErrorsPerGame": 0.0,
+  "auditErrors": {},
+  "goals": {
+   "goals": 5,
+   "cleanShot": 5,
+   "afterDeflection": 0,
+   "noShot": 0,
+   "burstBefore": 0,
+   "cleanShotShare": 1.0,
+   "burstBeforeShare": 0.0,
+   "medianShotDistance": 7.5,
+   "perGame": 0.417
+  }
+ }
+}

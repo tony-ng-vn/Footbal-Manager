@@ -1,0 +1,124 @@
+{
+ "label": "trace placed, iteration 2",
+ "note": "Development chances. Nothing here is a score.",
+ "seeds": [
+  740010000,
+  740012999
+ ],
+ "condition": "familiar",
+ "legLimit": true,
+ "weights": null,
+ "brain": {
+  "placeContact": true
+ },
+ "chances": 3000,
+ "directGoals": 261,
+ "goals": 332,
+ "shots": 1848,
+ "shotsWithGoalAim": 1825,
+ "replicaPicksTheSameKick": 1,
+ "a_keeperSeen": {
+  "inBelief": 0.999,
+  "olderThan200ms": 0.084,
+  "positionError": 0,
+  "riskOfPickedAim": 0.234,
+  "riskSpreadAcrossAims": 0.299
+ },
+ "b_choice": {
+  "pickedIsLowestRisk": 0.778,
+  "riskGivenUpWhenNot": 0.019,
+  "keeperFromPickedLine": 1.912,
+  "keeperFromWidestCandidate": 2.109
+ },
+ "c_execution": {
+  "shotsWithPath": 1605,
+  "aimErrorRad": {
+   "median": 0.016,
+   "p90": 0.099
+  },
+  "aimErrorAtGoalLine": 0.226,
+  "aimFromCentre": 2.846,
+  "crossFromCentre": 2.708,
+  "onTarget": 0.958,
+  "aimOffCentreRad": 0.204,
+  "facingOffAimAtStrike": 0.242,
+  "aimErrorPerRadOfFacing": 0.168,
+  "correlationWithFacing": 0.59,
+  "errorTowardsPost": {
+   "median": -0.007,
+   "p95": 0.035,
+   "p975": 0.1,
+   "shareInsideAim": 0.635
+  }
+ },
+ "d_commitment": {
+  "waitSeconds": 0.3,
+  "keeperMoved": 0.251,
+  "keeperFromChosenLineAtChoice": 1.913,
+  "atStrike": 1.772
+ },
+ "e_timing": {
+  "shotTime": 2.284,
+  "range": 12.367,
+  "ballSpeed": 11.363,
+  "run": 0.998,
+  "keeperAway": 7.703,
+  "keeperOffHisLine": 3.2,
+  "keeperSpeed": 1.819
+ },
+ "pastTheKeeper": {
+  "disc": 0.43,
+  "directGoalsFromAShot": 261,
+  "insideHisBodyDisc": 31,
+  "aboveBootHeight": 0,
+  "clear": 230,
+  "closest": {
+   "p10": 0.415,
+   "median": 0.619,
+   "p90": 0.82
+  }
+ },
+ "keeperFromPath": {
+  "aimedLineAtStrike": 1.907,
+  "actualPath": 1.505
+ },
+ "onTargetByKeeperFromPath": [
+  {
+   "from": 0,
+   "to": 0.5,
+   "shots": 233,
+   "directGoals": 50
+  },
+  {
+   "from": 0.5,
+   "to": 1,
+   "shots": 325,
+   "directGoals": 104
+  },
+  {
+   "from": 1,
+   "to": 1.5,
+   "shots": 215,
+   "directGoals": 63
+  },
+  {
+   "from": 1.5,
+   "to": 2.5,
+   "shots": 667,
+   "directGoals": 36
+  },
+  {
+   "from": 2.5,
+   "to": null,
+   "shots": 98,
+   "directGoals": 8
+  }
+ ],
+ "usage": {
+  "label": "trace placed, iteration 2",
+  "chances": 3000,
+  "simulatedSeconds": 12422.264,
+  "decisions": 672709,
+  "workerCpuSeconds": 27.292
+ }
+}

@@ -1,0 +1,128 @@
+{
+ "experiment": "05-offball-mappo",
+ "title": "Off-ball positions: checkpoints against the hand-written team and two-number profiles",
+ "env": "3v3",
+ "xLabel": "Training games",
+ "mode": "anchored",
+ "seconds": 60,
+ "entries": [
+  {
+   "id": "baseline",
+   "label": "Hand-written",
+   "kind": "baseline",
+   "step": 0,
+   "spec": "specs/baseline.json"
+  },
+  {
+   "id": "best-profile",
+   "label": "Best two-number profile (6.5 m, 0.18)",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/best-profile.json"
+  },
+  {
+   "id": "high-screen",
+   "label": "Two-number: high screen (7 m, 0.25)",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/high-screen.json"
+  },
+  {
+   "id": "deep-screen",
+   "label": "Two-number: deep screen (7 m, 0.65)",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/deep-screen.json"
+  },
+  {
+   "id": "long-range",
+   "label": "Two-number: long passes (10.5 m, 0.42)",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/long-range.json"
+  },
+  {
+   "id": "r1-it000",
+   "label": "r1 update 0",
+   "kind": "checkpoint",
+   "step": 0,
+   "spec": "specs/r1-it000.json"
+  },
+  {
+   "id": "r1-it010",
+   "label": "r1 update 10",
+   "kind": "checkpoint",
+   "step": 1920,
+   "spec": "specs/r1-it010.json"
+  },
+  {
+   "id": "r1-it020",
+   "label": "r1 update 20",
+   "kind": "checkpoint",
+   "step": 3840,
+   "spec": "specs/r1-it020.json"
+  },
+  {
+   "id": "r1-it030",
+   "label": "r1 update 30",
+   "kind": "checkpoint",
+   "step": 5760,
+   "spec": "specs/r1-it030.json"
+  },
+  {
+   "id": "r1-it040",
+   "label": "r1 update 40",
+   "kind": "checkpoint",
+   "step": 7680,
+   "spec": "specs/r1-it040.json"
+  },
+  {
+   "id": "r1-it050",
+   "label": "r1 update 50",
+   "kind": "checkpoint",
+   "step": 9600,
+   "spec": "specs/r1-it050.json"
+  },
+  {
+   "id": "final",
+   "label": "Frozen policy",
+   "kind": "final",
+   "step": 11520,
+   "spec": "specs/final.json"
+  },
+  {
+   "id": "r2-it010",
+   "label": "r2 update 10",
+   "kind": "checkpoint",
+   "step": 13440,
+   "spec": "specs/r2-it010.json"
+  },
+  {
+   "id": "r2-it020",
+   "label": "r2 update 20",
+   "kind": "checkpoint",
+   "step": 15360,
+   "spec": "specs/r2-it020.json"
+  },
+  {
+   "id": "r2-it030",
+   "label": "r2 update 30",
+   "kind": "checkpoint",
+   "step": 17280,
+   "spec": "specs/r2-it030.json"
+  },
+  {
+   "id": "r2-it040",
+   "label": "r2 update 40",
+   "kind": "checkpoint",
+   "step": 19200,
+   "spec": "specs/r2-it040.json"
+  }
+ ],
+ "seeds": {
+  "experiment": "05-offball-mappo",
+  "split": "selection",
+  "count": 96,
+  "offset": 2000
+ }
+}

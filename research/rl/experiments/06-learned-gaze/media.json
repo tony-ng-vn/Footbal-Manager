@@ -1,0 +1,70 @@
+{
+ "experiment": "06-learned-gaze",
+ "ladder": "ladder.json",
+ "clips": [
+  {
+   "id": "look-away-and-shoot",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 680000021,
+   "from": 0,
+   "to": 12,
+   "gaze": true,
+   "left": { "label": "Torso vision", "home": "specs/media/torso.json", "away": "specs/media/torso.json" },
+   "right": { "label": "Learned gaze", "home": "specs/media/learned.json", "away": "specs/media/torso.json" },
+   "caption": "Same opening. With torso vision #9 wins the ball and passes it away. The learned #9 looks over his right shoulder, sees no pass, keeps the ball and scores.",
+   "focus": ["home-9", "home-8"]
+  },
+  {
+   "id": "full-pitch-scan-rule",
+   "kind": "compare",
+   "env": "11v11",
+   "seed": 680000000,
+   "from": 0,
+   "to": 14,
+   "gaze": true,
+   "left": { "label": "Hand-written looks", "role": "reference", "home": "specs/media/hand11.json", "away": "specs/media/low-block11.json" },
+   "right": { "label": "Scan rule", "role": "neutral", "home": "specs/media/scan-rule11.json", "away": "specs/media/low-block11.json" },
+   "caption": "Full pitch, same kickoff. With the game's own looks #11 carries into a tackle. With the hand-set scan rule he passes to #10 and the move reaches #8.",
+   "focus": ["home-11", "home-10", "home-8"]
+  },
+  {
+   "id": "shoots-instead-of-passing",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 680000007,
+   "from": 0,
+   "to": 10,
+   "gaze": true,
+   "left": { "label": "Torso vision", "home": "specs/media/torso.json", "away": "specs/media/torso.json" },
+   "right": { "label": "Learned gaze", "home": "specs/media/learned.json", "away": "specs/media/torso.json" },
+   "caption": "Where it costs. With torso vision #7 finds #9, who scores. The learned #7, eyes over his right shoulder, shoots from distance and loses the ball.",
+   "focus": ["home-7"]
+  },
+  {
+   "id": "round-two-scans",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 680000005,
+   "from": 0,
+   "to": 10,
+   "gaze": true,
+   "left": { "label": "Torso vision", "home": "specs/media/torso.json", "away": "specs/media/torso.json" },
+   "right": { "label": "Learned scan", "home": "specs/media/scanner.json", "away": "specs/media/torso.json" },
+   "caption": "Round 2 learned to scan: more than one glance a second. This opening ends in a goal. Over 192 fresh openings its edge in goals stayed within noise.",
+   "focus": ["home-8", "home-7"]
+  },
+  {
+   "id": "scan-rule-five-passes",
+   "kind": "single",
+   "env": "11v11",
+   "seed": 680000000,
+   "from": 34,
+   "to": 50,
+   "gaze": true,
+   "left": { "label": "Scan rule", "role": "neutral", "home": "specs/media/scan-rule11.json", "away": "specs/media/low-block11.json" },
+   "caption": "The scan rule on the full pitch: #7, #8 and #4 string five passes together, each glancing around before the ball arrives.",
+   "focus": ["home-7", "home-8", "home-4"]
+  }
+ ]
+}

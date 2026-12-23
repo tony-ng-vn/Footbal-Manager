@@ -1,0 +1,196 @@
+{
+ "experiment": "08-selfplay-league",
+ "seconds": 120,
+ "switchAt": 60,
+ "seeds": {
+  "split": "final",
+  "first": 870002000,
+  "count": 32
+ },
+ "pairs": [
+  "compact then stretched",
+  "stretched then held-press-carry",
+  "track-ball then held-deep-shooters",
+  "held-deep-shooters then unfamiliar",
+  "held-press-carry then held-wide-passing",
+  "held-narrow-direct then compact"
+ ],
+ "games": 1536,
+ "styles": [
+  "main-g048",
+  "main-g056",
+  "main-g052"
+ ],
+ "trainedGenerations": 20,
+ "arms": {
+  "coach": {
+   "gd": {
+    "n": 32,
+    "mean": 2.4323,
+    "se": 0.0625,
+    "ci95": [
+     2.3097,
+     2.5549
+    ],
+    "boot95": [
+     2.3099,
+     2.5495
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "flags": {
+    "contactBursts": 20.013,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.206,
+    "outside": 1.402
+   }
+  },
+  "fixed main-g048": {
+   "gd": {
+    "n": 32,
+    "mean": 2.4714,
+    "se": 0.0552,
+    "ci95": [
+     2.3632,
+     2.5795
+    ],
+    "boot95": [
+     2.3646,
+     2.5703
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "flags": {
+    "contactBursts": 21.023,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.195,
+    "outside": 1.431
+   }
+  },
+  "fixed main-g056": {
+   "gd": {
+    "n": 32,
+    "mean": 2.3828,
+    "se": 0.063,
+    "ci95": [
+     2.2593,
+     2.5064
+    ],
+    "boot95": [
+     2.263,
+     2.5078
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "flags": {
+    "contactBursts": 21.328,
+    "repeatStrikes": 0.003,
+    "concentrated": 0.229,
+    "outside": 1.319
+   }
+  },
+  "fixed main-g052": {
+   "gd": {
+    "n": 32,
+    "mean": 2.4427,
+    "se": 0.0661,
+    "ci95": [
+     2.3131,
+     2.5723
+    ],
+    "boot95": [
+     2.3125,
+     2.5677
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "flags": {
+    "contactBursts": 20.94,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.221,
+    "outside": 1.416
+   }
+  }
+ },
+ "bestFixedOnTraining": "fixed main-g048",
+ "bestFixedInHindsight": "fixed main-g048",
+ "coachMinusBestFixed": {
+  "n": 32,
+  "mean": -0.0391,
+  "se": 0.0805,
+  "ci95": [
+   -0.1969,
+   0.1187
+  ],
+  "boot95": [
+   -0.1927,
+   0.112
+  ],
+  "gained": 14,
+  "equal": 4,
+  "lost": 14
+ },
+ "verdict": "null",
+ "coachMinusHindsight": {
+  "n": 32,
+  "mean": -0.0391,
+  "se": 0.0805,
+  "ci95": [
+   -0.1969,
+   0.1187
+  ],
+  "boot95": [
+   -0.1927,
+   0.112
+  ],
+  "gained": 14,
+  "equal": 4,
+  "lost": 14
+ },
+ "byPair": {
+  "compact then stretched": {
+   "coach": 2.8281,
+   "fixed main-g048": 2.7656,
+   "fixed main-g056": 3.1562,
+   "fixed main-g052": 2.8438
+  },
+  "stretched then held-press-carry": {
+   "coach": 2.3438,
+   "fixed main-g048": 2.5,
+   "fixed main-g056": 2.2656,
+   "fixed main-g052": 2.6875
+  },
+  "track-ball then held-deep-shooters": {
+   "coach": 2.2656,
+   "fixed main-g048": 2.3125,
+   "fixed main-g056": 2.3281,
+   "fixed main-g052": 2.1719
+  },
+  "held-deep-shooters then unfamiliar": {
+   "coach": 2.0781,
+   "fixed main-g048": 2.0625,
+   "fixed main-g056": 1.7969,
+   "fixed main-g052": 2.0625
+  },
+  "held-press-carry then held-wide-passing": {
+   "coach": 2.6562,
+   "fixed main-g048": 2.9062,
+   "fixed main-g056": 2.6094,
+   "fixed main-g052": 2.6094
+  },
+  "held-narrow-direct then compact": {
+   "coach": 2.4219,
+   "fixed main-g048": 2.2812,
+   "fixed main-g056": 2.1406,
+   "fixed main-g052": 2.2812
+  }
+ }
+}

@@ -1,0 +1,677 @@
+{
+ "experiment": "02-pass-choice-value",
+ "title": "Pass choice: checkpoints of the learned option scores, open play only",
+ "env": "3v3",
+ "xLabel": "Generation",
+ "anchor": {
+  "id": "baseline",
+  "elo": 1000
+ },
+ "mode": "roundrobin",
+ "seconds": 60,
+ "seeds": {
+  "first": 250001000,
+  "last": 250001011,
+  "count": 12
+ },
+ "games": 1584,
+ "simulatedMinutes": 1584,
+ "entries": [
+  {
+   "id": "baseline",
+   "label": "Hand-written",
+   "kind": "baseline",
+   "step": 0,
+   "elo": 1000,
+   "lo": 1000,
+   "hi": 1000,
+   "games": 264,
+   "wins": 31,
+   "draws": 86,
+   "losses": 147,
+   "gf": 89,
+   "ga": 252,
+   "spec": "specs/baseline.json"
+  },
+  {
+   "id": "gen-001",
+   "label": "Generation 1",
+   "kind": "checkpoint",
+   "step": 1,
+   "elo": 983.3,
+   "lo": 932.6,
+   "hi": 1029.8,
+   "games": 264,
+   "wins": 31,
+   "draws": 80,
+   "losses": 153,
+   "gf": 77,
+   "ga": 239,
+   "spec": "specs/open-001.json"
+  },
+  {
+   "id": "gen-002",
+   "label": "Generation 2",
+   "kind": "checkpoint",
+   "step": 2,
+   "elo": 1003.6,
+   "lo": 967.3,
+   "hi": 1037.5,
+   "games": 264,
+   "wins": 33,
+   "draws": 89,
+   "losses": 142,
+   "gf": 88,
+   "ga": 227,
+   "spec": "specs/open-002.json"
+  },
+  {
+   "id": "gen-003",
+   "label": "Generation 3",
+   "kind": "checkpoint",
+   "step": 3,
+   "elo": 1063.6,
+   "lo": 1011.9,
+   "hi": 1120.1,
+   "games": 264,
+   "wins": 52,
+   "draws": 92,
+   "losses": 120,
+   "gf": 117,
+   "ga": 193,
+   "spec": "specs/open-003.json"
+  },
+  {
+   "id": "gen-005",
+   "label": "Generation 5",
+   "kind": "checkpoint",
+   "step": 5,
+   "elo": 1114.4,
+   "lo": 1045.2,
+   "hi": 1184.6,
+   "games": 264,
+   "wins": 67,
+   "draws": 99,
+   "losses": 98,
+   "gf": 170,
+   "ga": 229,
+   "spec": "specs/open-005.json"
+  },
+  {
+   "id": "final",
+   "label": "Learned choice (generation 8)",
+   "kind": "final",
+   "step": 8,
+   "elo": 1165.1,
+   "lo": 1069.5,
+   "hi": 1256.3,
+   "games": 264,
+   "wins": 86,
+   "draws": 99,
+   "losses": 79,
+   "gf": 168,
+   "ga": 154,
+   "spec": "specs/final.json"
+  },
+  {
+   "id": "gen-010",
+   "label": "Generation 10",
+   "kind": "checkpoint",
+   "step": 10,
+   "elo": 1222.7,
+   "lo": 1162,
+   "hi": 1291.6,
+   "games": 264,
+   "wins": 113,
+   "draws": 88,
+   "losses": 63,
+   "gf": 229,
+   "ga": 179,
+   "spec": "specs/open-010.json"
+  },
+  {
+   "id": "gen-015",
+   "label": "Generation 15",
+   "kind": "checkpoint",
+   "step": 15,
+   "elo": 1211.9,
+   "lo": 1129.4,
+   "hi": 1291.6,
+   "games": 264,
+   "wins": 107,
+   "draws": 92,
+   "losses": 65,
+   "gf": 226,
+   "ga": 161,
+   "spec": "specs/open-015.json"
+  },
+  {
+   "id": "gen-020",
+   "label": "Generation 20",
+   "kind": "checkpoint",
+   "step": 20,
+   "elo": 1243.3,
+   "lo": 1171,
+   "hi": 1309,
+   "games": 264,
+   "wins": 117,
+   "draws": 95,
+   "losses": 52,
+   "gf": 220,
+   "ga": 126,
+   "spec": "specs/open-020.json"
+  },
+  {
+   "id": "gen-030",
+   "label": "Generation 30",
+   "kind": "checkpoint",
+   "step": 30,
+   "elo": 1270,
+   "lo": 1229.5,
+   "hi": 1319.1,
+   "games": 264,
+   "wins": 130,
+   "draws": 88,
+   "losses": 46,
+   "gf": 231,
+   "ga": 120,
+   "spec": "specs/open-030.json"
+  },
+  {
+   "id": "gen-036",
+   "label": "Generation 36",
+   "kind": "checkpoint",
+   "step": 36,
+   "elo": 1280.1,
+   "lo": 1225.3,
+   "hi": 1336.7,
+   "games": 264,
+   "wins": 133,
+   "draws": 89,
+   "losses": 42,
+   "gf": 231,
+   "ga": 108,
+   "spec": "specs/open-036.json"
+  },
+  {
+   "id": "kickoff",
+   "label": "Kick-off shooter (generation 5, restarts included)",
+   "kind": "opponent",
+   "step": 5,
+   "elo": 1303.8,
+   "lo": 1227.9,
+   "hi": 1390.5,
+   "games": 264,
+   "wins": 147,
+   "draws": 77,
+   "losses": 40,
+   "gf": 324,
+   "ga": 182,
+   "spec": "specs/kickoff.json"
+  }
+ ],
+ "pairs": [
+  {
+   "a": "baseline",
+   "b": "gen-001",
+   "wins": 7,
+   "draws": 14,
+   "losses": 3
+  },
+  {
+   "a": "baseline",
+   "b": "gen-002",
+   "wins": 10,
+   "draws": 11,
+   "losses": 3
+  },
+  {
+   "a": "baseline",
+   "b": "gen-003",
+   "wins": 3,
+   "draws": 9,
+   "losses": 12
+  },
+  {
+   "a": "baseline",
+   "b": "gen-005",
+   "wins": 2,
+   "draws": 8,
+   "losses": 14
+  },
+  {
+   "a": "baseline",
+   "b": "final",
+   "wins": 1,
+   "draws": 11,
+   "losses": 12
+  },
+  {
+   "a": "baseline",
+   "b": "gen-010",
+   "wins": 2,
+   "draws": 6,
+   "losses": 16
+  },
+  {
+   "a": "baseline",
+   "b": "gen-015",
+   "wins": 1,
+   "draws": 5,
+   "losses": 18
+  },
+  {
+   "a": "baseline",
+   "b": "gen-020",
+   "wins": 0,
+   "draws": 9,
+   "losses": 15
+  },
+  {
+   "a": "baseline",
+   "b": "gen-030",
+   "wins": 1,
+   "draws": 6,
+   "losses": 17
+  },
+  {
+   "a": "baseline",
+   "b": "gen-036",
+   "wins": 2,
+   "draws": 3,
+   "losses": 19
+  },
+  {
+   "a": "baseline",
+   "b": "kickoff",
+   "wins": 2,
+   "draws": 4,
+   "losses": 18
+  },
+  {
+   "a": "gen-001",
+   "b": "gen-002",
+   "wins": 6,
+   "draws": 11,
+   "losses": 7
+  },
+  {
+   "a": "gen-001",
+   "b": "gen-003",
+   "wins": 8,
+   "draws": 8,
+   "losses": 8
+  },
+  {
+   "a": "gen-001",
+   "b": "gen-005",
+   "wins": 2,
+   "draws": 9,
+   "losses": 13
+  },
+  {
+   "a": "gen-001",
+   "b": "final",
+   "wins": 2,
+   "draws": 11,
+   "losses": 11
+  },
+  {
+   "a": "gen-001",
+   "b": "gen-010",
+   "wins": 3,
+   "draws": 4,
+   "losses": 17
+  },
+  {
+   "a": "gen-001",
+   "b": "gen-015",
+   "wins": 2,
+   "draws": 4,
+   "losses": 18
+  },
+  {
+   "a": "gen-001",
+   "b": "gen-020",
+   "wins": 2,
+   "draws": 5,
+   "losses": 17
+  },
+  {
+   "a": "gen-001",
+   "b": "gen-030",
+   "wins": 1,
+   "draws": 6,
+   "losses": 17
+  },
+  {
+   "a": "gen-001",
+   "b": "gen-036",
+   "wins": 1,
+   "draws": 5,
+   "losses": 18
+  },
+  {
+   "a": "gen-001",
+   "b": "kickoff",
+   "wins": 1,
+   "draws": 3,
+   "losses": 20
+  },
+  {
+   "a": "gen-002",
+   "b": "gen-003",
+   "wins": 8,
+   "draws": 6,
+   "losses": 10
+  },
+  {
+   "a": "gen-002",
+   "b": "gen-005",
+   "wins": 3,
+   "draws": 12,
+   "losses": 9
+  },
+  {
+   "a": "gen-002",
+   "b": "final",
+   "wins": 4,
+   "draws": 8,
+   "losses": 12
+  },
+  {
+   "a": "gen-002",
+   "b": "gen-010",
+   "wins": 1,
+   "draws": 3,
+   "losses": 20
+  },
+  {
+   "a": "gen-002",
+   "b": "gen-015",
+   "wins": 1,
+   "draws": 11,
+   "losses": 12
+  },
+  {
+   "a": "gen-002",
+   "b": "gen-020",
+   "wins": 4,
+   "draws": 6,
+   "losses": 14
+  },
+  {
+   "a": "gen-002",
+   "b": "gen-030",
+   "wins": 1,
+   "draws": 6,
+   "losses": 17
+  },
+  {
+   "a": "gen-002",
+   "b": "gen-036",
+   "wins": 1,
+   "draws": 7,
+   "losses": 16
+  },
+  {
+   "a": "gen-002",
+   "b": "kickoff",
+   "wins": 0,
+   "draws": 8,
+   "losses": 16
+  },
+  {
+   "a": "gen-003",
+   "b": "gen-005",
+   "wins": 4,
+   "draws": 7,
+   "losses": 13
+  },
+  {
+   "a": "gen-003",
+   "b": "final",
+   "wins": 3,
+   "draws": 8,
+   "losses": 13
+  },
+  {
+   "a": "gen-003",
+   "b": "gen-010",
+   "wins": 1,
+   "draws": 10,
+   "losses": 13
+  },
+  {
+   "a": "gen-003",
+   "b": "gen-015",
+   "wins": 5,
+   "draws": 10,
+   "losses": 9
+  },
+  {
+   "a": "gen-003",
+   "b": "gen-020",
+   "wins": 5,
+   "draws": 8,
+   "losses": 11
+  },
+  {
+   "a": "gen-003",
+   "b": "gen-030",
+   "wins": 2,
+   "draws": 9,
+   "losses": 13
+  },
+  {
+   "a": "gen-003",
+   "b": "gen-036",
+   "wins": 1,
+   "draws": 12,
+   "losses": 11
+  },
+  {
+   "a": "gen-003",
+   "b": "kickoff",
+   "wins": 1,
+   "draws": 5,
+   "losses": 18
+  },
+  {
+   "a": "gen-005",
+   "b": "final",
+   "wins": 6,
+   "draws": 11,
+   "losses": 7
+  },
+  {
+   "a": "gen-005",
+   "b": "gen-010",
+   "wins": 1,
+   "draws": 11,
+   "losses": 12
+  },
+  {
+   "a": "gen-005",
+   "b": "gen-015",
+   "wins": 1,
+   "draws": 10,
+   "losses": 13
+  },
+  {
+   "a": "gen-005",
+   "b": "gen-020",
+   "wins": 2,
+   "draws": 10,
+   "losses": 12
+  },
+  {
+   "a": "gen-005",
+   "b": "gen-030",
+   "wins": 3,
+   "draws": 7,
+   "losses": 14
+  },
+  {
+   "a": "gen-005",
+   "b": "gen-036",
+   "wins": 3,
+   "draws": 7,
+   "losses": 14
+  },
+  {
+   "a": "gen-005",
+   "b": "kickoff",
+   "wins": 2,
+   "draws": 7,
+   "losses": 15
+  },
+  {
+   "a": "final",
+   "b": "gen-010",
+   "wins": 6,
+   "draws": 8,
+   "losses": 10
+  },
+  {
+   "a": "final",
+   "b": "gen-015",
+   "wins": 10,
+   "draws": 9,
+   "losses": 5
+  },
+  {
+   "a": "final",
+   "b": "gen-020",
+   "wins": 6,
+   "draws": 12,
+   "losses": 6
+  },
+  {
+   "a": "final",
+   "b": "gen-030",
+   "wins": 2,
+   "draws": 8,
+   "losses": 14
+  },
+  {
+   "a": "final",
+   "b": "gen-036",
+   "wins": 3,
+   "draws": 7,
+   "losses": 14
+  },
+  {
+   "a": "final",
+   "b": "kickoff",
+   "wins": 4,
+   "draws": 6,
+   "losses": 14
+  },
+  {
+   "a": "gen-010",
+   "b": "gen-015",
+   "wins": 8,
+   "draws": 5,
+   "losses": 11
+  },
+  {
+   "a": "gen-010",
+   "b": "gen-020",
+   "wins": 4,
+   "draws": 10,
+   "losses": 10
+  },
+  {
+   "a": "gen-010",
+   "b": "gen-030",
+   "wins": 3,
+   "draws": 12,
+   "losses": 9
+  },
+  {
+   "a": "gen-010",
+   "b": "gen-036",
+   "wins": 4,
+   "draws": 10,
+   "losses": 10
+  },
+  {
+   "a": "gen-010",
+   "b": "kickoff",
+   "wins": 6,
+   "draws": 9,
+   "losses": 9
+  },
+  {
+   "a": "gen-015",
+   "b": "gen-020",
+   "wins": 5,
+   "draws": 12,
+   "losses": 7
+  },
+  {
+   "a": "gen-015",
+   "b": "gen-030",
+   "wins": 9,
+   "draws": 6,
+   "losses": 9
+  },
+  {
+   "a": "gen-015",
+   "b": "gen-036",
+   "wins": 4,
+   "draws": 9,
+   "losses": 11
+  },
+  {
+   "a": "gen-015",
+   "b": "kickoff",
+   "wins": 3,
+   "draws": 11,
+   "losses": 10
+  },
+  {
+   "a": "gen-020",
+   "b": "gen-030",
+   "wins": 7,
+   "draws": 9,
+   "losses": 8
+  },
+  {
+   "a": "gen-020",
+   "b": "gen-036",
+   "wins": 8,
+   "draws": 7,
+   "losses": 9
+  },
+  {
+   "a": "gen-020",
+   "b": "kickoff",
+   "wins": 10,
+   "draws": 7,
+   "losses": 7
+  },
+  {
+   "a": "gen-030",
+   "b": "gen-036",
+   "wins": 7,
+   "draws": 12,
+   "losses": 5
+  },
+  {
+   "a": "gen-030",
+   "b": "kickoff",
+   "wins": 5,
+   "draws": 7,
+   "losses": 12
+  },
+  {
+   "a": "gen-036",
+   "b": "kickoff",
+   "wins": 6,
+   "draws": 10,
+   "losses": 8
+  }
+ ]
+}

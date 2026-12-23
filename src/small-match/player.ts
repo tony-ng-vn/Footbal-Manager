@@ -4,11 +4,11 @@ import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS } from '../physics/types.ts'
 import { approachTime, copyIntent, contactDistance, running, windup, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
-import { arrival, danger, meetingPoint, passSwing, passTime, receptionTime } from './perception/reach.ts'
+import { arrival, danger, deflection, meetingPoint, passSwing, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, projectRun, roll, type SensorMemory } from './perception/sight.ts'
-import { turn, type Attention, type GazeMemory } from './perception/gaze.ts'
+import { lookAround, turn, type Attention, type GazeMemory } from './perception/gaze.ts'
 
 type Ball = NonNullable<Belief['ball']>
 type Seen = Belief['others'][number]
@@ -43,10 +43,13 @@ export type Choices = {
   offside?: boolean // consider the sighted line when choosing an outlet
   estimateTouches?: boolean // infer who can play again from personal evidence
   lead?: number // multiplier for projected run time
+  placeContact?: boolean // with timed routes: meet the ball where it will leave along the aim
 }
 type Options = Choices & {
   observe?: (belief: Belief) => void, adapt?: boolean, release?: Release
   pitch?: Pitch, homeDirection?: Direction, peripheral?: number, attention?: Attention
+  // Spend the spare width of the view cone on the teammate seen longest ago. Off by default.
+  lookAround?: boolean
   // These objects can outlive this decision. Keep only detached values in memory.
   record?: (belief: Belief, intent: Intent) => void
 }
@@ -262,8 +265,11 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
     // Allow for the radius and about .10 radians of directional error
     // (95th percentile over stationary and rolling ground-shot trials).
     // The same angle needs a wider margin at range and from the side.
+    // Most of that error is the deflection of an oblique strike. A placed
+    // contact leaves about .05 radians on the same measure.
+    const error = options.placeContact ? .05 : .10
     const corner = options.timedRoutes
-      ? Math.max(0, field.goalWidth / 2 - RADIUS - .10 * range / opening)
+      ? Math.max(0, field.goalWidth / 2 - RADIUS - error * range / opening)
       : .28 * field.goalWidth
     const targets = !corner ? [0] : options.timedRoutes
       ? [0, -corner / 2, corner / 2, -corner, corner] : [0, -corner, corner]
@@ -286,7 +292,7 @@ function follow(ball: Ball, facing: number, swing: number) {
   return shift(roll(ball, 1 / TICK_HZ + windup(swing)), facing, -finishDistance)
 }
 
-function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movingTouch = false): Intent {
+function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movingTouch = false, placeContact = false): Intent {
   const bearing = angle(self, ball)
   const facing = angle(ball, kick.aim)
   const turn = wrap(facing - bearing)
@@ -323,11 +329,20 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
     // line. Allow for relative motion halfway through this decision interval.
     // Only the requested facing changes. The motor still has to turn and plant.
     const dt = .5 / TICK_HZ
-    const centre = shift(ball, facing, -contactDistance)
-    const bootHeading = atan2(centre.y - self.y + (ball.vy - self.vy) * dt,
-      centre.x - self.x + (ball.vx - self.vx) * dt)
-    const correction = clamp(wrap(bootHeading - facing), running.turn / TICK_HZ)
-    return { ...kick, facing: facing + correction, target }
+    const swing = (line: number) => {
+      const centre = shift(ball, line, -contactDistance)
+      const bootHeading = atan2(centre.y - self.y + (ball.vy - self.vy) * dt,
+        centre.x - self.x + (ball.vx - self.vx) * dt)
+      const correction = clamp(wrap(bootHeading - facing), running.turn / TICK_HZ)
+      return facing + correction
+    }
+    // The ball leaves along the line of contact only off a square swing at
+    // a ball that is not rolling across it. Turn the contact away by the
+    // expected deflection. Moving it changes the swing, so settle in passes.
+    let line = facing
+    if (placeContact) for (let pass = 0; pass < 3; pass++)
+      line = facing - deflection(ball, line, swing(line), kick.swing)
+    return { ...kick, facing: swing(line), target }
   }
   // Start preparation before reaching the ball. The motor and contact sweep
   // decide whether the player actually gets a foot through it.
@@ -337,7 +352,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
 export function makeBrain(support: Support, options: Options = {}) {
   const { observe, adapt = true, release, pitch: field = small, contest, attention } = options
   return (memory = playerMemory()): ReturnType<Brain> => {
-    const gaze = attention ? (memory.gaze ??= {}) : undefined
+    const gaze = attention || options.lookAround ? (memory.gaze ??= {}) : undefined
     const look = makeSensor(memory.sensor, options.peripheral, gaze)
     const readRuns = adapt ? makeRunReader(memory.runs) : undefined
     let { scan, commitment, requesting } = memory
@@ -437,7 +452,7 @@ export function makeBrain(support: Support, options: Options = {}) {
             : 'Wait for the opponents to give the restart enough space.' }
       }
       const intent = approach(self, ball, commitment.kick, !!restart && !commitment.swinging,
-        options.timedRoutes && !restart)
+        options.timedRoutes && !restart, options.placeContact)
       if (!commitment.swinging && intent.swing > 0 && (restart || options.timedRoutes)) {
         commitment.swinging = true
         // Reaching the plant can use the entire approach estimate. Allow
@@ -491,8 +506,9 @@ export function makeBrain(support: Support, options: Options = {}) {
       memory.scan = scan
       memory.commitment = commitment
       memory.requesting = requesting
-      if (attention && gaze) {
-        const target = attention(belief, intent.action)
+      if (gaze) {
+        const asked = attention?.(belief, intent.action)
+        const target = options.lookAround ? lookAround(belief, asked, options.peripheral) : asked
         if (target !== undefined && !Number.isFinite(target)) throw new RangeError('Invalid gaze bearing')
         gaze.target = target
       }

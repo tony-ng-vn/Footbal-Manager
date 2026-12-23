@@ -1,0 +1,141 @@
+{
+ "experiment": "08-selfplay-league",
+ "env": "11v11",
+ "seconds": 600,
+ "genes": {
+  "shoot": 20.0,
+  "pass": -2.786,
+  "direct": -0.2824
+ },
+ "seeds": {
+  "split": "final",
+  "offset": 3000,
+  "count": 12
+ },
+ "headToHead": {
+  "games": 24,
+  "gd": {
+   "n": 12,
+   "mean": -0.2916666666666667,
+   "ci95": [
+    -0.48080279422424027,
+    -0.1025305391090931
+   ],
+   "boot95": [
+    -0.4583333333333333,
+    -0.125
+   ],
+   "gained": 0,
+   "equal": 6,
+   "lost": 6
+  },
+  "wdl": [
+   0,
+   18,
+   6
+  ],
+  "verdict": "loss",
+  "flags": {
+   "candidate": {
+    "contactBursts": 147,
+    "repeatStrikes": 0,
+    "concentrated": 11,
+    "outside": 1.030471590119248
+   },
+   "baseline": {
+    "contactBursts": 142,
+    "repeatStrikes": 0,
+    "concentrated": 0,
+    "outside": 0.9498543781556705
+   }
+  },
+  "perGame": {
+   "goals": 0.0,
+   "goalsAgainst": 0.292,
+   "shots": 0.042,
+   "shotsAgainst": 0.917,
+   "passes": 16.292
+  }
+ },
+ "heldOut": [
+  {
+   "opponent": "low-block",
+   "games": 48,
+   "gd": {
+    "n": 12,
+    "mean": -0.4583333333333333,
+    "ci95": [
+     -0.7648925206912323,
+     -0.15177414597543437
+    ],
+    "boot95": [
+     -0.75,
+     -0.16666666666666666
+    ],
+    "gained": 1,
+    "equal": 3,
+    "lost": 8
+   },
+   "shots": {
+    "n": 12,
+    "mean": -3.625,
+    "ci95": [
+     -5.08319756943809,
+     -2.1668024305619102
+    ],
+    "boot95": [
+     -5,
+     -2.0833333333333335
+    ],
+    "gained": 1,
+    "equal": 0,
+    "lost": 11
+   },
+   "possession": {
+    "n": 12,
+    "mean": 0.5407211012183354,
+    "ci95": [
+     0.4959611808072157,
+     0.585481021629455
+    ],
+    "boot95": [
+     0.49699475166775836,
+     0.5847524312574851
+    ],
+    "gained": 12,
+    "equal": 0,
+    "lost": 0
+   },
+   "territory": {
+    "n": 12,
+    "mean": -0.5939703032097252,
+    "ci95": [
+     -0.6629501140321946,
+     -0.5249904923872558
+    ],
+    "boot95": [
+     -0.6593458389155747,
+     -0.5294063814066676
+    ],
+    "gained": 0,
+    "equal": 0,
+    "lost": 12
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 101,
+     "repeatStrikes": 0,
+     "concentrated": 11,
+     "outside": 0.9596823895889202
+    },
+    "baseline": {
+     "contactBursts": 222,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.8810175969274923
+    }
+   }
+  }
+ ],
+ "heldOutVerdict": "loss"
+}

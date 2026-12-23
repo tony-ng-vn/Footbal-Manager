@@ -1,0 +1,956 @@
+{
+ "opponent": "baseline",
+ "split": "validation",
+ "seeds": [
+  260000128,
+  260000159
+ ],
+ "arms": {
+  "baseline": {
+   "games": 64,
+   "goalsPerGame": 0.391,
+   "concededPerGame": 0.391,
+   "contactsPerGame": 76.48,
+   "touchesPerGame": 63.28,
+   "strikesPerGame": 13.2,
+   "shotsPerGame": 2.5,
+   "contactBurstsPerGame": 5.97,
+   "burstsPer100Contacts": 7.8,
+   "repeatStrikes": 0,
+   "gamesWithConcentratedContacts": 6,
+   "meanTopPlayerShare": 0.578,
+   "opponentBurstsPerGame": 5.97,
+   "bursts": {
+    "total": 382,
+    "allOwnContacts": 246,
+    "mixedWithOpponent": 68,
+    "withinOneSecondAfterOwnShot": 15,
+    "ownGoalWithinTwoSeconds": 1,
+    "concededWithinTwoSeconds": 5,
+    "inAttackingThird": 79,
+    "allByOnePlayer": 238,
+    "fourthContactRequest": {
+     "touch:pass": 117,
+     "touch:chase": 66,
+     "touch:carry": 21,
+     "touch:hold": 35,
+     "touch:shoot": 52,
+     "strike:hold": 1,
+     "touch:receive": 9,
+     "touch:support": 8,
+     "strike:pass": 3,
+     "strike:shoot": 2
+    }
+   },
+   "contactsByRequest": {
+    "strike:pass": 514,
+    "touch:receive": 661,
+    "touch:chase": 1016,
+    "touch:pass": 1042,
+    "strike:hold": 3,
+    "touch:hold": 607,
+    "strike:carry": 155,
+    "touch:carry": 229,
+    "touch:shoot": 397,
+    "strike:shoot": 160,
+    "strike:chase": 12,
+    "touch:support": 94,
+    "touch:cover": 4,
+    "strike:receive": 1
+   },
+   "ownRestarts": {
+    "kickoff": {
+     "taken": 57,
+     "shot": 3,
+     "goal": 2
+    },
+    "goal-kick": {
+     "taken": 23,
+     "shot": 0,
+     "goal": 0
+    },
+    "kick-in": {
+     "taken": 40,
+     "shot": 0,
+     "goal": 0
+    },
+    "corner": {
+     "taken": 7,
+     "shot": 0,
+     "goal": 0
+    }
+   },
+   "audit": {
+    "errors": {},
+    "warnings": {
+     "contact-burst": 628,
+     "concentrated-contacts": 12,
+     "restart-wait": 2
+    }
+   },
+   "goals": {
+    "total": 25,
+    "cleanShot": 23,
+    "shotThenAnotherContact": 2,
+    "noShotBehindIt": 0,
+    "cleanShare": 0.92,
+    "scoredOutOfThreeOrMoreContactsInHalfASecond": 3,
+    "meanCleanShotRangeMetres": 9.66,
+    "meanCleanShotFlightSeconds": 0.79
+   },
+   "goalList": [
+    {
+     "seed": 260000129,
+     "side": 1,
+     "time": 48.742921270454,
+     "kind": "clean",
+     "range": 4.248615211794846,
+     "flight": 0.3318422980000264,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000131,
+     "side": 0,
+     "time": 8.1784113970006,
+     "kind": "clean",
+     "range": 13.562177108868438,
+     "flight": 1.088990789475086,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000131,
+     "side": 1,
+     "time": 47.30573562927762,
+     "kind": "deflected",
+     "range": 5.683461777083328,
+     "flight": 0.5573878707015396,
+     "contactsBefore": 1
+    },
+    {
+     "seed": 260000135,
+     "side": 1,
+     "time": 11.829019779916031,
+     "kind": "clean",
+     "range": 9.67189160160848,
+     "flight": 0.6856309326585315,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000136,
+     "side": 0,
+     "time": 38.83820090793137,
+     "kind": "clean",
+     "range": 16,
+     "flight": 1.3788221319851246,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000136,
+     "side": 1,
+     "time": 33.72032130038954,
+     "kind": "clean",
+     "range": 7.801651803194702,
+     "flight": 0.5362692285830235,
+     "contactsBefore": 1
+    },
+    {
+     "seed": 260000137,
+     "side": 0,
+     "time": 11.010885801526026,
+     "kind": "clean",
+     "range": 8.130642877642355,
+     "flight": 0.9181817681172646,
+     "contactsBefore": 6
+    },
+    {
+     "seed": 260000138,
+     "side": 0,
+     "time": 31.95738735502249,
+     "kind": "clean",
+     "range": 6.882701027611648,
+     "flight": 0.47565174187822734,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000139,
+     "side": 1,
+     "time": 48.94474735741789,
+     "kind": "deflected",
+     "range": 7.966946736811862,
+     "flight": 2.780377602285803,
+     "contactsBefore": 1
+    },
+    {
+     "seed": 260000141,
+     "side": 0,
+     "time": 46.21657672246701,
+     "kind": "clean",
+     "range": 6.72006917567687,
+     "flight": 1.0586290642932141,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000141,
+     "side": 1,
+     "time": 15.380924832004649,
+     "kind": "clean",
+     "range": 10.875639185632608,
+     "flight": 0.8260896984474311,
+     "contactsBefore": 6
+    },
+    {
+     "seed": 260000142,
+     "side": 0,
+     "time": 18.729435252797806,
+     "kind": "clean",
+     "range": 6.1544649920610714,
+     "flight": 0.42457333578008516,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000143,
+     "side": 0,
+     "time": 39.385627570564374,
+     "kind": "clean",
+     "range": 7.503463639681195,
+     "flight": 0.5506985325190854,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000143,
+     "side": 1,
+     "time": 43.89306967735623,
+     "kind": "clean",
+     "range": 16,
+     "flight": 1.3791814220717242,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000144,
+     "side": 1,
+     "time": 14.694038604139006,
+     "kind": "clean",
+     "range": 10.350300213959907,
+     "flight": 0.7549549768540889,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000145,
+     "side": 0,
+     "time": 36.60833500281837,
+     "kind": "clean",
+     "range": 9.065997186754577,
+     "flight": 0.8404538237235286,
+     "contactsBefore": 1
+    },
+    {
+     "seed": 260000147,
+     "side": 0,
+     "time": 29.965352460404734,
+     "kind": "clean",
+     "range": 9.726045745996114,
+     "flight": 0.6906280573280625,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000149,
+     "side": 0,
+     "time": 26.67364178621936,
+     "kind": "clean",
+     "range": 4.233611345585801,
+     "flight": 0.3193477956934849,
+     "contactsBefore": 1
+    },
+    {
+     "seed": 260000149,
+     "side": 1,
+     "time": 53.446487178868146,
+     "kind": "clean",
+     "range": 7.925112881010201,
+     "flight": 0.6219042695064871,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000154,
+     "side": 0,
+     "time": 12.08077113108896,
+     "kind": "clean",
+     "range": 13.213654999711908,
+     "flight": 1.0096072361726343,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000154,
+     "side": 1,
+     "time": 56.56947254139603,
+     "kind": "clean",
+     "range": 12.537633499567015,
+     "flight": 0.9777044775879986,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000155,
+     "side": 1,
+     "time": 52.7918076834964,
+     "kind": "clean",
+     "range": 3.7874296836551458,
+     "flight": 0.24248544897149316,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000157,
+     "side": 1,
+     "time": 10.666055416814135,
+     "kind": "clean",
+     "range": 14.85883048315351,
+     "flight": 1.3105323069170804,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000157,
+     "side": 1,
+     "time": 24.084978000259703,
+     "kind": "clean",
+     "range": 11.799324639526365,
+     "flight": 0.9797879124551017,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000158,
+     "side": 0,
+     "time": 31.1802449949035,
+     "kind": "clean",
+     "range": 11.073200776175142,
+     "flight": 0.8299409026354247,
+     "contactsBefore": 5
+    }
+   ]
+  },
+  "final": {
+   "games": 64,
+   "goalsPerGame": 0.922,
+   "concededPerGame": 0.297,
+   "contactsPerGame": 69.13,
+   "touchesPerGame": 56.73,
+   "strikesPerGame": 12.39,
+   "shotsPerGame": 6.13,
+   "contactBurstsPerGame": 6.55,
+   "burstsPer100Contacts": 9.47,
+   "repeatStrikes": 0,
+   "gamesWithConcentratedContacts": 9,
+   "meanTopPlayerShare": 0.585,
+   "opponentBurstsPerGame": 6.17,
+   "bursts": {
+    "total": 419,
+    "allOwnContacts": 273,
+    "mixedWithOpponent": 83,
+    "withinOneSecondAfterOwnShot": 23,
+    "ownGoalWithinTwoSeconds": 19,
+    "concededWithinTwoSeconds": 1,
+    "inAttackingThird": 178,
+    "allByOnePlayer": 265,
+    "fourthContactRequest": {
+     "touch:pass": 41,
+     "touch:shoot": 185,
+     "touch:chase": 59,
+     "touch:hold": 18,
+     "touch:carry": 14,
+     "strike:shoot": 6,
+     "touch:receive": 5,
+     "strike:pass": 2,
+     "touch:support": 4,
+     "strike:hold": 1,
+     "strike:carry": 1
+    }
+   },
+   "contactsByRequest": {
+    "strike:pass": 293,
+    "touch:receive": 439,
+    "touch:chase": 843,
+    "strike:shoot": 392,
+    "touch:support": 65,
+    "strike:carry": 100,
+    "touch:hold": 350,
+    "touch:pass": 280,
+    "touch:shoot": 1505,
+    "touch:carry": 140,
+    "strike:hold": 3,
+    "touch:cover": 9,
+    "strike:support": 1,
+    "strike:chase": 2,
+    "strike:receive": 2
+   },
+   "ownRestarts": {
+    "kickoff": {
+     "taken": 51,
+     "shot": 4,
+     "goal": 3
+    },
+    "goal-kick": {
+     "taken": 17,
+     "shot": 0,
+     "goal": 0
+    },
+    "kick-in": {
+     "taken": 52,
+     "shot": 0,
+     "goal": 0
+    },
+    "corner": {
+     "taken": 21,
+     "shot": 0,
+     "goal": 0
+    }
+   },
+   "audit": {
+    "errors": {},
+    "warnings": {
+     "contact-burst": 668,
+     "concentrated-contacts": 13,
+     "restart-wait": 2
+    }
+   },
+   "goals": {
+    "total": 59,
+    "cleanShot": 56,
+    "shotThenAnotherContact": 2,
+    "noShotBehindIt": 1,
+    "cleanShare": 0.949,
+    "scoredOutOfThreeOrMoreContactsInHalfASecond": 5,
+    "meanCleanShotRangeMetres": 9.37,
+    "meanCleanShotFlightSeconds": 0.76
+   },
+   "goalList": [
+    {
+     "seed": 260000128,
+     "side": 0,
+     "time": 13.127002830474234,
+     "kind": "clean",
+     "range": 8.340591469958907,
+     "flight": 0.5657041283412738,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000128,
+     "side": 0,
+     "time": 49.69210407112898,
+     "kind": "clean",
+     "range": 9.798891328713646,
+     "flight": 0.8320985096541804,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000129,
+     "side": 0,
+     "time": 34.43266005304705,
+     "kind": "deflected",
+     "range": 7.204793796252394,
+     "flight": 2.806484323516287,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000129,
+     "side": 1,
+     "time": 53.74248649654522,
+     "kind": "clean",
+     "range": 9.29220614842656,
+     "flight": 0.687862617696517,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000130,
+     "side": 0,
+     "time": 18.242725693211735,
+     "kind": "clean",
+     "range": 6.053933324274349,
+     "flight": 0.43827325556338437,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000130,
+     "side": 1,
+     "time": 56.29767893192528,
+     "kind": "clean",
+     "range": 13.429190994076068,
+     "flight": 1.0350216967397188,
+     "contactsBefore": 1
+    },
+    {
+     "seed": 260000131,
+     "side": 0,
+     "time": 8.1784113970006,
+     "kind": "clean",
+     "range": 13.562177108868438,
+     "flight": 1.088990789475086,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000132,
+     "side": 0,
+     "time": 8.76016711313562,
+     "kind": "clean",
+     "range": 14.774384811408416,
+     "flight": 1.2255354628632578,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000133,
+     "side": 0,
+     "time": 7.049952774091551,
+     "kind": "clean",
+     "range": 17.212338171862307,
+     "flight": 1.5078103128502365,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000133,
+     "side": 0,
+     "time": 38.46696799165002,
+     "kind": "clean",
+     "range": 4.364659107909013,
+     "flight": 0.33430994676339765,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000134,
+     "side": 1,
+     "time": 18.484260810894536,
+     "kind": "clean",
+     "range": 8.926844629220566,
+     "flight": 1.0992721075055343,
+     "contactsBefore": 2
+    },
+    {
+     "seed": 260000134,
+     "side": 1,
+     "time": 51.16122871665071,
+     "kind": "clean",
+     "range": 4.0048907138048015,
+     "flight": 0.3309015217885545,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000136,
+     "side": 1,
+     "time": 6.301419265394961,
+     "kind": "clean",
+     "range": 14.991942534709855,
+     "flight": 1.271227564247651,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000138,
+     "side": 0,
+     "time": 8.2044777892631,
+     "kind": "clean",
+     "range": 13.345563973937274,
+     "flight": 1.0665017857720196,
+     "contactsBefore": 4
+    },
+    {
+     "seed": 260000138,
+     "side": 0,
+     "time": 30.73951184414945,
+     "kind": "clean",
+     "range": 16,
+     "flight": 1.379765197180408,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000138,
+     "side": 0,
+     "time": 55.79904889351416,
+     "kind": "clean",
+     "range": 8.373652747889087,
+     "flight": 0.5382863697700273,
+     "contactsBefore": 1
+    },
+    {
+     "seed": 260000138,
+     "side": 1,
+     "time": 14.792039361320604,
+     "kind": "clean",
+     "range": 8.583528476947196,
+     "flight": 0.6013395018791972,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000139,
+     "side": 0,
+     "time": 19.32886402562348,
+     "kind": "clean",
+     "range": 12.261706581118077,
+     "flight": 1.5288640256234807,
+     "contactsBefore": 48
+    },
+    {
+     "seed": 260000139,
+     "side": 1,
+     "time": 48.39857587335184,
+     "kind": "clean",
+     "range": 12.337894433310078,
+     "flight": 0.9594945196581008,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000140,
+     "side": 0,
+     "time": 30.977961736921955,
+     "kind": "clean",
+     "range": 8.389014112145736,
+     "flight": 0.4891376941751773,
+     "contactsBefore": 3
+    },
+    {
+     "seed": 260000140,
+     "side": 0,
+     "time": 44.691429679599096,
+     "kind": "clean",
+     "range": 8.747586459909044,
+     "flight": 0.5910633894829189,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000141,
+     "side": 0,
+     "time": 38.3425191791941,
+     "kind": "clean",
+     "range": 2.3700044336159047,
+     "flight": 0.23511132758408593,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000141,
+     "side": 0,
+     "time": 47.194019991857154,
+     "kind": "clean",
+     "range": 16,
+     "flight": 1.3802908493833428,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000141,
+     "side": 1,
+     "time": 26.34519799880043,
+     "kind": "clean",
+     "range": 7.0758202622407484,
+     "flight": 0.42727803337582415,
+     "contactsBefore": 1
+    },
+    {
+     "seed": 260000142,
+     "side": 0,
+     "time": 30.07862962992001,
+     "kind": "clean",
+     "range": 8.796285678406914,
+     "flight": 0.7551139999885947,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000142,
+     "side": 1,
+     "time": 14.315246693579224,
+     "kind": "clean",
+     "range": 7.412003641461768,
+     "flight": 0.5142839976649451,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000142,
+     "side": 1,
+     "time": 30.55385454961642,
+     "kind": "clean",
+     "range": 8.10121719827629,
+     "flight": 0.5676524205680415,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000143,
+     "side": 0,
+     "time": 16.073337687202883,
+     "kind": "clean",
+     "range": 8.817518022897497,
+     "flight": 0.8125318728136985,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000143,
+     "side": 0,
+     "time": 33.256732786675094,
+     "kind": "clean",
+     "range": 14.192952761377807,
+     "flight": 1.1678934323033587,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000144,
+     "side": 0,
+     "time": 50.98008954639418,
+     "kind": "clean",
+     "range": 8.500471676858002,
+     "flight": 0.6013145313608774,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000144,
+     "side": 1,
+     "time": 14.03985287987279,
+     "kind": "clean",
+     "range": 16,
+     "flight": 1.3795314768639937,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000145,
+     "side": 0,
+     "time": 10.355388503986632,
+     "kind": "clean",
+     "range": 12.775017847707664,
+     "flight": 1.0551610322105116,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000145,
+     "side": 0,
+     "time": 32.213528837278496,
+     "kind": "clean",
+     "range": 8.090723335682029,
+     "flight": 0.5360448218655556,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000146,
+     "side": 0,
+     "time": 10.294013716154323,
+     "kind": "clean",
+     "range": 5.064691347337453,
+     "flight": 0.3409875663277937,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000147,
+     "side": 0,
+     "time": 14.951480509301293,
+     "kind": "clean",
+     "range": 0.7450862500368162,
+     "flight": 0.06459712277222707,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000147,
+     "side": 1,
+     "time": 23.939972392077983,
+     "kind": "clean",
+     "range": 4.14837226062566,
+     "flight": 0.2824513578857264,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000148,
+     "side": 0,
+     "time": 29.135114231541884,
+     "kind": "clean",
+     "range": 6.981303887677889,
+     "flight": 0.45356283874365033,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000148,
+     "side": 1,
+     "time": 21.450966349407384,
+     "kind": "clean",
+     "range": 4.076194092195143,
+     "flight": 0.48411687194710495,
+     "contactsBefore": 1
+    },
+    {
+     "seed": 260000149,
+     "side": 0,
+     "time": 25.688864633599174,
+     "kind": "clean",
+     "range": 8.103781285305198,
+     "flight": 0.5763298732380306,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000149,
+     "side": 1,
+     "time": 18.51061924605228,
+     "kind": "clean",
+     "range": 4.334688356555946,
+     "flight": 0.31920408044439696,
+     "contactsBefore": 1
+    },
+    {
+     "seed": 260000149,
+     "side": 1,
+     "time": 33.81833895132785,
+     "kind": "clean",
+     "range": 12.08237554270599,
+     "flight": 1.4766722846611842,
+     "contactsBefore": 23
+    },
+    {
+     "seed": 260000150,
+     "side": 0,
+     "time": 38.16789267451029,
+     "kind": "clean",
+     "range": 9.970975528527875,
+     "flight": 0.6516233879982067,
+     "contactsBefore": 1
+    },
+    {
+     "seed": 260000150,
+     "side": 1,
+     "time": 17.101447106915963,
+     "kind": "clean",
+     "range": 2.4994901854900626,
+     "flight": 0.4026847217926992,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000150,
+     "side": 1,
+     "time": 57.214165656351085,
+     "kind": "no-shot",
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000151,
+     "side": 0,
+     "time": 18.318212792038256,
+     "kind": "clean",
+     "range": 8.952464924706005,
+     "flight": 0.9733292441755701,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000151,
+     "side": 1,
+     "time": 22.33624178570958,
+     "kind": "clean",
+     "range": 7.73975194748355,
+     "flight": 0.4922754751530647,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000151,
+     "side": 1,
+     "time": 49.9115202525861,
+     "kind": "clean",
+     "range": 8.037269745198936,
+     "flight": 0.6133918339877198,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000152,
+     "side": 0,
+     "time": 56.038221363651516,
+     "kind": "clean",
+     "range": 17.008269173317483,
+     "flight": 1.5257392253082998,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000153,
+     "side": 1,
+     "time": 37.11284936643868,
+     "kind": "clean",
+     "range": 8.593972370044227,
+     "flight": 0.5692825420489527,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000154,
+     "side": 0,
+     "time": 31.244856613572967,
+     "kind": "clean",
+     "range": 13.731532673828124,
+     "flight": 1.0053901957247149,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000154,
+     "side": 0,
+     "time": 44.870730981337374,
+     "kind": "clean",
+     "range": 9.286555615342817,
+     "flight": 0.6522108973503009,
+     "contactsBefore": 2
+    },
+    {
+     "seed": 260000154,
+     "side": 1,
+     "time": 12.526196249235152,
+     "kind": "clean",
+     "range": 9.628566293258121,
+     "flight": 0.768314882483967,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000154,
+     "side": 1,
+     "time": 52.60114065196878,
+     "kind": "deflected",
+     "range": 5.269901689495269,
+     "flight": 1.2839147354153653,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000155,
+     "side": 0,
+     "time": 33.792298755645795,
+     "kind": "clean",
+     "range": 9.103235613248392,
+     "flight": 0.6983034189799113,
+     "contactsBefore": 5
+    },
+    {
+     "seed": 260000156,
+     "side": 1,
+     "time": 57.49013883289865,
+     "kind": "clean",
+     "range": 11.375438579269451,
+     "flight": 0.8665948436437034,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000157,
+     "side": 1,
+     "time": 36.24060076088484,
+     "kind": "clean",
+     "range": 9.624381015765534,
+     "flight": 0.7632024160204551,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000158,
+     "side": 1,
+     "time": 42.590175641273866,
+     "kind": "clean",
+     "range": 7.537318721889787,
+     "flight": 0.6213644213981055,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000159,
+     "side": 0,
+     "time": 57.42477220401219,
+     "kind": "clean",
+     "range": 6.879993260526637,
+     "flight": 0.47866382756165393,
+     "contactsBefore": 0
+    },
+    {
+     "seed": 260000159,
+     "side": 1,
+     "time": 40.53597270207914,
+     "kind": "clean",
+     "range": 8.146154527253627,
+     "flight": 0.5825553372389649,
+     "contactsBefore": 0
+    }
+   ]
+  }
+ }
+}

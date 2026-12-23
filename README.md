@@ -124,6 +124,12 @@ Move with WASD or click the pitch. Press K to kick, B to place the ball and Spac
 **Mocap review** lets you inspect all four fitted recordings on the same skinned player.
 See the [controls, editable assets, reproduction commands and motion rights](docs/body-lab.md).
 
+## Reinforcement learning
+
+[research/rl](research/rl/README.md) trains and tests learned decisions on the same 3v3 and 11v11 engine, offline.
+It covers team descriptions, rollouts, evolution strategies, PPO, paired held-out evaluation, Elo ladders and replay recording.
+Read its [protocol](research/rl/PROTOCOL.md) before starting an experiment.
+
 ## Body and learning research
 
 See the [headless balance experiment](research/README.md) for setup, training data and compute costs. It runs separately from the viewer and Ball Lab.

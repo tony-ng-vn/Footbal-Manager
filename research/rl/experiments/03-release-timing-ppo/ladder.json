@@ -1,0 +1,513 @@
+{
+ "experiment": "03-release-timing-ppo",
+ "title": "Release timing: policy updates against always going",
+ "env": "3v3",
+ "xLabel": "Policy update (PPO iterations, then round-2 fits)",
+ "anchor": {
+  "id": "baseline",
+  "elo": 1000
+ },
+ "mode": "anchored",
+ "seconds": 60,
+ "seeds": {
+  "first": 350000000,
+  "last": 350000031,
+  "count": 32
+ },
+ "games": 2304,
+ "simulatedMinutes": 2304,
+ "entries": [
+  {
+   "id": "baseline",
+   "label": "Hand-written: always go",
+   "kind": "baseline",
+   "step": 0,
+   "elo": 1000,
+   "lo": 1000,
+   "hi": 1000,
+   "games": 832,
+   "wins": 182,
+   "draws": 472,
+   "losses": 178,
+   "gf": 311,
+   "ga": 304,
+   "spec": "specs/baseline.json"
+  },
+  {
+   "id": "tight",
+   "label": "Tight opponent",
+   "kind": "opponent",
+   "step": 0,
+   "elo": 1030.4,
+   "lo": 976.4,
+   "hi": 1077,
+   "games": 832,
+   "wins": 275,
+   "draws": 364,
+   "losses": 193,
+   "gf": 450,
+   "ga": 357,
+   "spec": "specs/tight.json"
+  },
+  {
+   "id": "wide",
+   "label": "Wide opponent",
+   "kind": "opponent",
+   "step": 0,
+   "elo": 1002.7,
+   "lo": 954.4,
+   "hi": 1051.6,
+   "games": 832,
+   "wins": 212,
+   "draws": 419,
+   "losses": 201,
+   "gf": 452,
+   "ga": 418,
+   "spec": "specs/wide.json"
+  },
+  {
+   "id": "ppo-010",
+   "label": "PPO iteration 10",
+   "kind": "checkpoint",
+   "step": 10,
+   "elo": 1002,
+   "lo": 991.1,
+   "hi": 1014.2,
+   "games": 192,
+   "wins": 44,
+   "draws": 99,
+   "losses": 49,
+   "gf": 82,
+   "ga": 89,
+   "spec": "specs/ppo-iter-010.json"
+  },
+  {
+   "id": "ppo-020",
+   "label": "PPO iteration 20",
+   "kind": "checkpoint",
+   "step": 20,
+   "elo": 1002,
+   "lo": 991.1,
+   "hi": 1014.2,
+   "games": 192,
+   "wins": 44,
+   "draws": 99,
+   "losses": 49,
+   "gf": 82,
+   "ga": 89,
+   "spec": "specs/ppo-iter-020.json"
+  },
+  {
+   "id": "ppo-030",
+   "label": "PPO iteration 30",
+   "kind": "checkpoint",
+   "step": 30,
+   "elo": 1002,
+   "lo": 991.1,
+   "hi": 1014.2,
+   "games": 192,
+   "wins": 44,
+   "draws": 99,
+   "losses": 49,
+   "gf": 82,
+   "ga": 89,
+   "spec": "specs/ppo-iter-030.json"
+  },
+  {
+   "id": "ppo-040",
+   "label": "PPO iteration 40",
+   "kind": "checkpoint",
+   "step": 40,
+   "elo": 1002,
+   "lo": 991.1,
+   "hi": 1014.2,
+   "games": 192,
+   "wins": 44,
+   "draws": 99,
+   "losses": 49,
+   "gf": 82,
+   "ga": 89,
+   "spec": "specs/ppo-iter-040.json"
+  },
+  {
+   "id": "ppo-050",
+   "label": "PPO iteration 50",
+   "kind": "checkpoint",
+   "step": 50,
+   "elo": 1002,
+   "lo": 991.1,
+   "hi": 1014.2,
+   "games": 192,
+   "wins": 44,
+   "draws": 99,
+   "losses": 49,
+   "gf": 82,
+   "ga": 89,
+   "spec": "specs/ppo-iter-050.json"
+  },
+  {
+   "id": "ppo-060",
+   "label": "PPO iteration 60",
+   "kind": "checkpoint",
+   "step": 60,
+   "elo": 1002,
+   "lo": 991.1,
+   "hi": 1014.2,
+   "games": 192,
+   "wins": 44,
+   "draws": 99,
+   "losses": 49,
+   "gf": 82,
+   "ga": 89,
+   "spec": "specs/ppo-iter-060.json"
+  },
+  {
+   "id": "fitted-m02",
+   "label": "Round 2 fit, margin 0.02",
+   "kind": "checkpoint",
+   "step": 64,
+   "elo": 935.9,
+   "lo": 895.9,
+   "hi": 983.7,
+   "games": 192,
+   "wins": 37,
+   "draws": 77,
+   "losses": 78,
+   "gf": 70,
+   "ga": 120,
+   "spec": "specs/fitted-m02.json"
+  },
+  {
+   "id": "fitted-m05",
+   "label": "Round 2 fit, margin 0.05",
+   "kind": "checkpoint",
+   "step": 68,
+   "elo": 1007.4,
+   "lo": 982.7,
+   "hi": 1029.3,
+   "games": 192,
+   "wins": 45,
+   "draws": 100,
+   "losses": 47,
+   "gf": 82,
+   "ga": 89,
+   "spec": "specs/fitted-m05.json"
+  },
+  {
+   "id": "rule-fit",
+   "label": "Threshold rule from branch outcomes",
+   "kind": "checkpoint",
+   "step": 72,
+   "elo": 980.3,
+   "lo": 942.6,
+   "hi": 1014.9,
+   "games": 192,
+   "wins": 37,
+   "draws": 101,
+   "losses": 54,
+   "gf": 79,
+   "ga": 100,
+   "spec": "specs/rule-fit.json"
+  },
+  {
+   "id": "rule-es",
+   "label": "Threshold rule from evolution",
+   "kind": "checkpoint",
+   "step": 76,
+   "elo": 1002,
+   "lo": 991.1,
+   "hi": 1014.2,
+   "games": 192,
+   "wins": 44,
+   "draws": 99,
+   "losses": 49,
+   "gf": 82,
+   "ga": 89,
+   "spec": "specs/rule-es.json"
+  },
+  {
+   "id": "final",
+   "label": "Frozen final",
+   "kind": "final",
+   "step": 80,
+   "elo": 1007.4,
+   "lo": 982.7,
+   "hi": 1029.3,
+   "games": 192,
+   "wins": 45,
+   "draws": 100,
+   "losses": 47,
+   "gf": 82,
+   "ga": 89,
+   "spec": "specs/final.json"
+  }
+ ],
+ "pairs": [
+  {
+   "a": "baseline",
+   "b": "tight",
+   "wins": 15,
+   "draws": 27,
+   "losses": 22
+  },
+  {
+   "a": "baseline",
+   "b": "wide",
+   "wins": 16,
+   "draws": 34,
+   "losses": 14
+  },
+  {
+   "a": "baseline",
+   "b": "ppo-010",
+   "wins": 13,
+   "draws": 38,
+   "losses": 13
+  },
+  {
+   "a": "baseline",
+   "b": "ppo-020",
+   "wins": 13,
+   "draws": 38,
+   "losses": 13
+  },
+  {
+   "a": "baseline",
+   "b": "ppo-030",
+   "wins": 13,
+   "draws": 38,
+   "losses": 13
+  },
+  {
+   "a": "baseline",
+   "b": "ppo-040",
+   "wins": 13,
+   "draws": 38,
+   "losses": 13
+  },
+  {
+   "a": "baseline",
+   "b": "ppo-050",
+   "wins": 13,
+   "draws": 38,
+   "losses": 13
+  },
+  {
+   "a": "baseline",
+   "b": "ppo-060",
+   "wins": 13,
+   "draws": 38,
+   "losses": 13
+  },
+  {
+   "a": "baseline",
+   "b": "fitted-m02",
+   "wins": 23,
+   "draws": 31,
+   "losses": 10
+  },
+  {
+   "a": "baseline",
+   "b": "fitted-m05",
+   "wins": 11,
+   "draws": 37,
+   "losses": 16
+  },
+  {
+   "a": "baseline",
+   "b": "rule-fit",
+   "wins": 15,
+   "draws": 40,
+   "losses": 9
+  },
+  {
+   "a": "baseline",
+   "b": "rule-es",
+   "wins": 13,
+   "draws": 38,
+   "losses": 13
+  },
+  {
+   "a": "baseline",
+   "b": "final",
+   "wins": 11,
+   "draws": 37,
+   "losses": 16
+  },
+  {
+   "a": "tight",
+   "b": "wide",
+   "wins": 14,
+   "draws": 31,
+   "losses": 19
+  },
+  {
+   "a": "tight",
+   "b": "ppo-010",
+   "wins": 22,
+   "draws": 27,
+   "losses": 15
+  },
+  {
+   "a": "tight",
+   "b": "ppo-020",
+   "wins": 22,
+   "draws": 27,
+   "losses": 15
+  },
+  {
+   "a": "tight",
+   "b": "ppo-030",
+   "wins": 22,
+   "draws": 27,
+   "losses": 15
+  },
+  {
+   "a": "tight",
+   "b": "ppo-040",
+   "wins": 22,
+   "draws": 27,
+   "losses": 15
+  },
+  {
+   "a": "tight",
+   "b": "ppo-050",
+   "wins": 22,
+   "draws": 27,
+   "losses": 15
+  },
+  {
+   "a": "tight",
+   "b": "ppo-060",
+   "wins": 22,
+   "draws": 27,
+   "losses": 15
+  },
+  {
+   "a": "tight",
+   "b": "fitted-m02",
+   "wins": 24,
+   "draws": 26,
+   "losses": 14
+  },
+  {
+   "a": "tight",
+   "b": "fitted-m05",
+   "wins": 20,
+   "draws": 31,
+   "losses": 13
+  },
+  {
+   "a": "tight",
+   "b": "rule-fit",
+   "wins": 21,
+   "draws": 29,
+   "losses": 14
+  },
+  {
+   "a": "tight",
+   "b": "rule-es",
+   "wins": 22,
+   "draws": 27,
+   "losses": 15
+  },
+  {
+   "a": "tight",
+   "b": "final",
+   "wins": 20,
+   "draws": 31,
+   "losses": 13
+  },
+  {
+   "a": "wide",
+   "b": "ppo-010",
+   "wins": 14,
+   "draws": 34,
+   "losses": 16
+  },
+  {
+   "a": "wide",
+   "b": "ppo-020",
+   "wins": 14,
+   "draws": 34,
+   "losses": 16
+  },
+  {
+   "a": "wide",
+   "b": "ppo-030",
+   "wins": 14,
+   "draws": 34,
+   "losses": 16
+  },
+  {
+   "a": "wide",
+   "b": "ppo-040",
+   "wins": 14,
+   "draws": 34,
+   "losses": 16
+  },
+  {
+   "a": "wide",
+   "b": "ppo-050",
+   "wins": 14,
+   "draws": 34,
+   "losses": 16
+  },
+  {
+   "a": "wide",
+   "b": "ppo-060",
+   "wins": 14,
+   "draws": 34,
+   "losses": 16
+  },
+  {
+   "a": "wide",
+   "b": "fitted-m02",
+   "wins": 31,
+   "draws": 20,
+   "losses": 13
+  },
+  {
+   "a": "wide",
+   "b": "fitted-m05",
+   "wins": 16,
+   "draws": 32,
+   "losses": 16
+  },
+  {
+   "a": "wide",
+   "b": "rule-fit",
+   "wins": 18,
+   "draws": 32,
+   "losses": 14
+  },
+  {
+   "a": "wide",
+   "b": "rule-es",
+   "wins": 14,
+   "draws": 34,
+   "losses": 16
+  },
+  {
+   "a": "wide",
+   "b": "final",
+   "wins": 16,
+   "draws": 32,
+   "losses": 16
+  }
+ ],
+ "reference": [
+  {
+   "id": "foresight-oracle",
+   "label": "Foresight oracle: branches every release and keeps the better next ten seconds",
+   "note": "Not a player. It reads the future. Measured against always going on development openings 340,000,000 to 340,000,063.",
+   "elo": 1203.7,
+   "lo": 1164.9,
+   "hi": 1247.6,
+   "games": 128,
+   "wins": 77,
+   "draws": 42,
+   "losses": 9
+  }
+ ]
+}

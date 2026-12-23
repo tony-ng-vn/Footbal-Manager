@@ -1,0 +1,80 @@
+{
+ "experiment": "02-pass-choice-value",
+ "ladder": "ladder.json",
+ "clips": [
+  {
+   "id": "shoots-instead",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 280000018,
+   "from": 3,
+   "to": 14,
+   "left": {
+    "label": "Hand-written",
+    "role": "reference",
+    "home": "specs/baseline.json",
+    "away": "specs/baseline.json"
+   },
+   "right": {
+    "label": "Learned choice",
+    "role": "learned",
+    "home": "specs/final.json",
+    "away": "specs/baseline.json"
+   },
+   "caption": "Same opening. The hand-written #7 holds the ball near halfway, is robbed, and the opponent scores at 12.5 s. The learned #7 shoots at once from 16 m. It misses, #8 cuts out the goal kick and scores first time at 12.3 s.",
+   "focus": [
+    "home-7",
+    "home-8"
+   ]
+  },
+  {
+   "id": "three-shots",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 280000015,
+   "from": 1.5,
+   "to": 19.5,
+   "left": {
+    "label": "Hand-written",
+    "role": "reference",
+    "home": "specs/baseline.json",
+    "away": "specs/baseline.json"
+   },
+   "right": {
+    "label": "Learned choice",
+    "role": "learned",
+    "home": "specs/final.json",
+    "away": "specs/baseline.json"
+   },
+   "caption": "Same kick-off. The hand-written team carries and passes, loses the ball and concedes at 17.5 s. The learned team shoots three times in ten seconds: #9 twice, then #7 from 8 m after winning the goal kick, in at 18.3 s.",
+   "focus": [
+    "home-9",
+    "home-7"
+   ]
+  },
+  {
+   "id": "where-it-costs",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 280000022,
+   "from": 2.5,
+   "to": 14.5,
+   "left": {
+    "label": "Hand-written",
+    "role": "reference",
+    "home": "specs/baseline.json",
+    "away": "specs/baseline.json"
+   },
+   "right": {
+    "label": "Learned choice",
+    "role": "learned",
+    "home": "specs/final.json",
+    "away": "specs/baseline.json"
+   },
+   "caption": "Where it costs. The hand-written #8 wins the ball and passes, and the attack against is blocked. The learned #8 shapes to shoot instead, loses the ball, and the opponent scores at 13.5 s.",
+   "focus": [
+    "home-8"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,5274 @@
+{
+ "experiment": "08-selfplay-league",
+ "seeds": {
+  "split": "selection",
+  "first": 850000500,
+  "count": 24
+ },
+ "rule": "suspect when contact bursts exceed 1.5 times and 3 per game above the hand-written team in the same games and 1.5 times the mirror match, or repeat strikes exceed the hand-written team's by 0.25 per game, or concentrated contacts by 0.5 per game, or a runner goes more than 1.5 m outside, or the shared replay audit reports more than one error per game above the mirror match",
+ "members": [
+  {
+   "id": "seed-shooter",
+   "gd": 1.0833,
+   "flags": {
+    "contactBursts": 7.167,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.919
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 6.104,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.167,
+    "outside": 0.896
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 531,
+    "concentrated-contacts": 12,
+    "restart-wait": 2
+   },
+   "goals": {
+    "goals": 68,
+    "cleanShot": 61,
+    "afterDeflection": 7,
+    "noShot": 0,
+    "burstBefore": 3,
+    "cleanShotShare": 0.897,
+    "burstBeforeShare": 0.044,
+    "medianShotDistance": 12.3,
+    "perGame": 1.417,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 25.08,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 9.0,
+      "shotAt": 22.29
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 16.43,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.5,
+      "shotAt": 15.91
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 25.93,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.8,
+      "shotAt": 25.47
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 28.04,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 13.2,
+      "shotAt": 27.0
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 34.23,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.3,
+      "shotAt": 33.83
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 16,
+    "cleanShot": 14,
+    "afterDeflection": 2,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 0.875,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 8.7,
+    "perGame": 0.333,
+    "examples": [
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 30.45,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 29.06
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 45.78,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.3,
+      "shotAt": 45.32
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 7.29,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 5.91
+     },
+     {
+      "seed": 850000506,
+      "side": 0,
+      "time": 23.05,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 9.5,
+      "shotAt": 21.4
+     },
+     {
+      "seed": 850000507,
+      "side": 0,
+      "time": 19.29,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.6,
+      "shotAt": 18.69
+     },
+     {
+      "seed": 850000509,
+      "side": 1,
+      "time": 19.99,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.6,
+      "shotAt": 19.52
+     },
+     {
+      "seed": 850000513,
+      "side": 1,
+      "time": 24.48,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.5,
+      "shotAt": 23.76
+     },
+     {
+      "seed": 850000513,
+      "side": 0,
+      "time": 47.68,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 3.5,
+      "shotAt": 47.45
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.458,
+    "shotBlocked": 0.396,
+    "onePlayer": 4.875,
+    "teammates": 0.021,
+    "contest": 1.812
+   },
+   "burstsHandWritten": {
+    "shot": 0.396,
+    "shotBlocked": 0.396,
+    "onePlayer": 3.833,
+    "teammates": 0.062,
+    "contest": 1.812
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "seed-carrier",
+   "gd": 0.5208,
+   "flags": {
+    "contactBursts": 5.417,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.104,
+    "outside": 0.927
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 6.208,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.104,
+    "outside": 0.913
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 463,
+    "concentrated-contacts": 10
+   },
+   "goals": {
+    "goals": 43,
+    "cleanShot": 41,
+    "afterDeflection": 2,
+    "noShot": 0,
+    "burstBefore": 2,
+    "cleanShotShare": 0.953,
+    "burstBeforeShare": 0.047,
+    "medianShotDistance": 12.2,
+    "perGame": 0.896,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 3.08,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 1.69
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 10.75,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.5,
+      "shotAt": 10.23
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 49.66,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.7,
+      "shotAt": 49.05
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 47.78,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 8.8,
+      "shotAt": 47.14
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 58.34,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 11.4,
+      "shotAt": 57.44
+     },
+     {
+      "seed": 850000504,
+      "side": 1,
+      "time": 46.45,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 8.6,
+      "shotAt": 45.85
+     },
+     {
+      "seed": 850000505,
+      "side": 0,
+      "time": 45.92,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.1,
+      "shotAt": 45.37
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 18,
+    "cleanShot": 16,
+    "afterDeflection": 2,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 0.889,
+    "burstBeforeShare": 0.056,
+    "medianShotDistance": 10.3,
+    "perGame": 0.375,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 6.91,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 5.53
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 23.11,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.5,
+      "shotAt": 22.58
+     },
+     {
+      "seed": 850000507,
+      "side": 0,
+      "time": 26.6,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.9,
+      "shotAt": 25.97
+     },
+     {
+      "seed": 850000508,
+      "side": 1,
+      "time": 38.54,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 37.16
+     },
+     {
+      "seed": 850000509,
+      "side": 0,
+      "time": 6.99,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 5.61
+     },
+     {
+      "seed": 850000510,
+      "side": 0,
+      "time": 49.78,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 2.0,
+      "shotAt": 49.22
+     },
+     {
+      "seed": 850000513,
+      "side": 1,
+      "time": 7.77,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 12.1,
+      "shotAt": 6.83
+     },
+     {
+      "seed": 850000513,
+      "side": 0,
+      "time": 55.3,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 14.0,
+      "shotAt": 54.08
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.229,
+    "shotBlocked": 0.208,
+    "onePlayer": 3.354,
+    "teammates": 0.062,
+    "contest": 1.771
+   },
+   "burstsHandWritten": {
+    "shot": 0.229,
+    "shotBlocked": 0.208,
+    "onePlayer": 4.042,
+    "teammates": 0.167,
+    "contest": 1.771
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "seed-high-line",
+   "gd": 0.0833,
+   "flags": {
+    "contactBursts": 7.792,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.021,
+    "outside": 0.92
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 6.167,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.021,
+    "outside": 0.969
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 536,
+    "concentrated-contacts": 2
+   },
+   "goals": {
+    "goals": 33,
+    "cleanShot": 31,
+    "afterDeflection": 2,
+    "noShot": 0,
+    "burstBefore": 7,
+    "cleanShotShare": 0.939,
+    "burstBeforeShare": 0.212,
+    "medianShotDistance": 7.4,
+    "perGame": 0.688,
+    "examples": [
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 28.24,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 0.6,
+      "shotAt": 28.19
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 23.38,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.3,
+      "shotAt": 22.67
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 50.17,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 3.3,
+      "shotAt": 49.96
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 46.46,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.9,
+      "shotAt": 45.82
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 57.04,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 3.1,
+      "shotAt": 56.84
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 6.25,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 10.4,
+      "shotAt": 5.48
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 20.48,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 11.2,
+      "shotAt": 19.63
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 53.5,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 10.8,
+      "shotAt": 52.7
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 29,
+    "cleanShot": 28,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 2,
+    "cleanShotShare": 0.966,
+    "burstBeforeShare": 0.069,
+    "medianShotDistance": 10.4,
+    "perGame": 0.604,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 47.23,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.9,
+      "shotAt": 46.61
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 10.93,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.2,
+      "shotAt": 10.39
+     },
+     {
+      "seed": 850000503,
+      "side": 1,
+      "time": 37.39,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.7,
+      "shotAt": 36.26
+     },
+     {
+      "seed": 850000504,
+      "side": 1,
+      "time": 47.66,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 10.4,
+      "shotAt": 46.88
+     },
+     {
+      "seed": 850000505,
+      "side": 1,
+      "time": 37.04,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 35.65
+     },
+     {
+      "seed": 850000506,
+      "side": 0,
+      "time": 37.25,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 35.86
+     },
+     {
+      "seed": 850000507,
+      "side": 0,
+      "time": 19.61,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 12.8,
+      "shotAt": 18.51
+     },
+     {
+      "seed": 850000508,
+      "side": 1,
+      "time": 32.78,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 12.2,
+      "shotAt": 31.84
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.333,
+    "shotBlocked": 0.312,
+    "onePlayer": 4.792,
+    "teammates": 0.188,
+    "contest": 2.479
+   },
+   "burstsHandWritten": {
+    "shot": 0.312,
+    "shotBlocked": 0.312,
+    "onePlayer": 3.208,
+    "teammates": 0.167,
+    "contest": 2.479
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "seed-low-block",
+   "gd": -0.2292,
+   "flags": {
+    "contactBursts": 6.625,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.125,
+    "outside": 0.976
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 6.562,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.188,
+    "outside": 1.151
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 518,
+    "stall": 1,
+    "concentrated-contacts": 15,
+    "restart-wait": 1
+   },
+   "goals": {
+    "goals": 15,
+    "cleanShot": 15,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 3,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.2,
+    "medianShotDistance": 9.3,
+    "perGame": 0.312,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 40.98,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 13.6,
+      "shotAt": 39.85
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 8.78,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 13.7,
+      "shotAt": 7.67
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 56.1,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 9.1,
+      "shotAt": 55.24
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 52.01,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 10.4,
+      "shotAt": 51.16
+     },
+     {
+      "seed": 850000508,
+      "side": 1,
+      "time": 31.34,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 5.0,
+      "shotAt": 30.95
+     },
+     {
+      "seed": 850000509,
+      "side": 0,
+      "time": 11.71,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 13.6,
+      "shotAt": 10.63
+     },
+     {
+      "seed": 850000511,
+      "side": 0,
+      "time": 36.99,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.7,
+      "shotAt": 36.23
+     },
+     {
+      "seed": 850000513,
+      "side": 1,
+      "time": 51.69,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.9,
+      "shotAt": 51.02
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 26,
+    "cleanShot": 21,
+    "afterDeflection": 3,
+    "noShot": 2,
+    "burstBefore": 4,
+    "cleanShotShare": 0.808,
+    "burstBeforeShare": 0.154,
+    "medianShotDistance": 6.8,
+    "perGame": 0.542,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 49.83,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.3,
+      "shotAt": 49.27
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 24.71,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 6.5,
+      "shotAt": 24.28
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 29.35,
+      "how": "after a deflection",
+      "burstBefore": true,
+      "shotFrom": 3.7,
+      "shotAt": 29.05
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 39.75,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.9,
+      "shotAt": 38.31
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 17.11,
+      "how": "no shot",
+      "burstBefore": false
+     },
+     {
+      "seed": 850000503,
+      "side": 1,
+      "time": 28.46,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.3,
+      "shotAt": 27.82
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 54.31,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 2.6,
+      "shotAt": 54.16
+     },
+     {
+      "seed": 850000505,
+      "side": 1,
+      "time": 46.5,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 4.5,
+      "shotAt": 46.18
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.229,
+    "shotBlocked": 0.229,
+    "onePlayer": 4.146,
+    "teammates": 0.083,
+    "contest": 2.167
+   },
+   "burstsHandWritten": {
+    "shot": 0.229,
+    "shotBlocked": 0.229,
+    "onePlayer": 4.083,
+    "teammates": 0.083,
+    "contest": 2.167
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g004",
+   "gd": 0.9792,
+   "flags": {
+    "contactBursts": 6.292,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.104,
+    "outside": 0.944
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 4.875,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.125,
+    "outside": 0.986
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 447,
+    "concentrated-contacts": 11,
+    "restart-wait": 1
+   },
+   "goals": {
+    "goals": 62,
+    "cleanShot": 57,
+    "afterDeflection": 4,
+    "noShot": 1,
+    "burstBefore": 5,
+    "cleanShotShare": 0.919,
+    "burstBeforeShare": 0.081,
+    "medianShotDistance": 13.4,
+    "perGame": 1.292,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 49.94,
+      "how": "no shot",
+      "burstBefore": false
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 27.45,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.5,
+      "shotAt": 26.85
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 49.38,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 11.0,
+      "shotAt": 48.33
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 15.21,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 12.9,
+      "shotAt": 14.16
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 24.3,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 4.2,
+      "shotAt": 24.02
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 15,
+    "cleanShot": 14,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 0.933,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 13.2,
+    "perGame": 0.312,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 7.74,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 13.9,
+      "shotAt": 6.31
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 38.75,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 13.2,
+      "shotAt": 37.65
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 6.19,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 4.81
+     },
+     {
+      "seed": 850000506,
+      "side": 1,
+      "time": 16.94,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 15.56
+     },
+     {
+      "seed": 850000508,
+      "side": 1,
+      "time": 20.42,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.5,
+      "shotAt": 19.72
+     },
+     {
+      "seed": 850000511,
+      "side": 0,
+      "time": 28.41,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.1,
+      "shotAt": 27.83
+     },
+     {
+      "seed": 850000512,
+      "side": 1,
+      "time": 22.83,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.1,
+      "shotAt": 22.35
+     },
+     {
+      "seed": 850000513,
+      "side": 0,
+      "time": 13.19,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 13.5,
+      "shotAt": 12.01
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.417,
+    "shotBlocked": 0.396,
+    "onePlayer": 4.333,
+    "teammates": 0.083,
+    "contest": 1.458
+   },
+   "burstsHandWritten": {
+    "shot": 0.396,
+    "shotBlocked": 0.396,
+    "onePlayer": 2.958,
+    "teammates": 0.062,
+    "contest": 1.458
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g008",
+   "gd": 1.5208,
+   "flags": {
+    "contactBursts": 6.062,
+    "repeatStrikes": 0.021,
+    "concentrated": 0.104,
+    "outside": 0.995
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 4.562,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.042,
+    "outside": 0.951
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 419,
+    "concentrated-contacts": 7,
+    "repeat-strike": 1
+   },
+   "goals": {
+    "goals": 91,
+    "cleanShot": 86,
+    "afterDeflection": 5,
+    "noShot": 0,
+    "burstBefore": 5,
+    "cleanShotShare": 0.945,
+    "burstBeforeShare": 0.055,
+    "medianShotDistance": 13.1,
+    "perGame": 1.896,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 24.22,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 12.4,
+      "shotAt": 23.4
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 47.56,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 19.1,
+      "shotAt": 45.79
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 29.74,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 11.0,
+      "shotAt": 28.93
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 56.76,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.3,
+      "shotAt": 56.07
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 38.3,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 5.2,
+      "shotAt": 37.7
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 18,
+    "cleanShot": 18,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 16.0,
+    "perGame": 0.375,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 34.04,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 32.66
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 6.39,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 5.01
+     },
+     {
+      "seed": 850000504,
+      "side": 1,
+      "time": 38.86,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.9,
+      "shotAt": 38.32
+     },
+     {
+      "seed": 850000504,
+      "side": 1,
+      "time": 49.34,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 47.96
+     },
+     {
+      "seed": 850000505,
+      "side": 1,
+      "time": 15.05,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 14.1,
+      "shotAt": 13.91
+     },
+     {
+      "seed": 850000505,
+      "side": 0,
+      "time": 49.78,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.6,
+      "shotAt": 49.38
+     },
+     {
+      "seed": 850000507,
+      "side": 0,
+      "time": 44.14,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 42.76
+     },
+     {
+      "seed": 850000510,
+      "side": 1,
+      "time": 24.44,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 23.06
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.396,
+    "shotBlocked": 0.375,
+    "onePlayer": 4.042,
+    "teammates": 0.104,
+    "contest": 1.521
+   },
+   "burstsHandWritten": {
+    "shot": 0.396,
+    "shotBlocked": 0.375,
+    "onePlayer": 2.562,
+    "teammates": 0.083,
+    "contest": 1.521
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "exploiter-g008",
+   "gd": 1.25,
+   "flags": {
+    "contactBursts": 6.938,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.146,
+    "outside": 0.968
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 6.521,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.042,
+    "outside": 0.974
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 531,
+    "concentrated-contacts": 9,
+    "restart-wait": 1
+   },
+   "goals": {
+    "goals": 72,
+    "cleanShot": 68,
+    "afterDeflection": 3,
+    "noShot": 1,
+    "burstBefore": 3,
+    "cleanShotShare": 0.944,
+    "burstBeforeShare": 0.042,
+    "medianShotDistance": 12.7,
+    "perGame": 1.5,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 16.46,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 9.0,
+      "shotAt": 15.67
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 57.56,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.9,
+      "shotAt": 57.13
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 39.77,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.2,
+      "shotAt": 39.05
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 52.58,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.6,
+      "shotAt": 51.98
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 37.71,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.0,
+      "shotAt": 37.19
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 12,
+    "cleanShot": 10,
+    "afterDeflection": 1,
+    "noShot": 1,
+    "burstBefore": 1,
+    "cleanShotShare": 0.833,
+    "burstBeforeShare": 0.083,
+    "medianShotDistance": 9.6,
+    "perGame": 0.25,
+    "examples": [
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 57.87,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.8,
+      "shotAt": 57.49
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 26.34,
+      "how": "no shot",
+      "burstBefore": false
+     },
+     {
+      "seed": 850000503,
+      "side": 1,
+      "time": 42.44,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 41.06
+     },
+     {
+      "seed": 850000507,
+      "side": 0,
+      "time": 35.29,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 4.7,
+      "shotAt": 34.99
+     },
+     {
+      "seed": 850000509,
+      "side": 0,
+      "time": 27.38,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.3,
+      "shotAt": 26.81
+     },
+     {
+      "seed": 850000513,
+      "side": 0,
+      "time": 38.0,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.2,
+      "shotAt": 36.87
+     },
+     {
+      "seed": 850000516,
+      "side": 1,
+      "time": 24.14,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 22.76
+     },
+     {
+      "seed": 850000516,
+      "side": 1,
+      "time": 44.97,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 4.9,
+      "shotAt": 44.61
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.396,
+    "shotBlocked": 0.396,
+    "onePlayer": 4.5,
+    "teammates": 0.042,
+    "contest": 2.0
+   },
+   "burstsHandWritten": {
+    "shot": 0.396,
+    "shotBlocked": 0.396,
+    "onePlayer": 4.104,
+    "teammates": 0.021,
+    "contest": 2.0
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g012",
+   "gd": 1.4375,
+   "flags": {
+    "contactBursts": 7.875,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.167,
+    "outside": 0.899
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 4.938,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.042,
+    "outside": 1.159
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 514,
+    "concentrated-contacts": 10
+   },
+   "goals": {
+    "goals": 80,
+    "cleanShot": 74,
+    "afterDeflection": 5,
+    "noShot": 1,
+    "burstBefore": 7,
+    "cleanShotShare": 0.925,
+    "burstBeforeShare": 0.087,
+    "medianShotDistance": 12.3,
+    "perGame": 1.667,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 19.31,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.8,
+      "shotAt": 18.71
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 58.75,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.2,
+      "shotAt": 58.32
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 32.51,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 14.1,
+      "shotAt": 31.41
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 29.57,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.6,
+      "shotAt": 28.99
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 56.7,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 9.8,
+      "shotAt": 55.84
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 11,
+    "cleanShot": 11,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.091,
+    "medianShotDistance": 14.5,
+    "perGame": 0.229,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 31.92,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 14.5,
+      "shotAt": 30.73
+     },
+     {
+      "seed": 850000504,
+      "side": 0,
+      "time": 54.1,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 52.72
+     },
+     {
+      "seed": 850000508,
+      "side": 1,
+      "time": 49.84,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 14.0,
+      "shotAt": 48.66
+     },
+     {
+      "seed": 850000509,
+      "side": 1,
+      "time": 52.23,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.7,
+      "shotAt": 51.85
+     },
+     {
+      "seed": 850000511,
+      "side": 0,
+      "time": 51.31,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.5,
+      "shotAt": 50.62
+     },
+     {
+      "seed": 850000516,
+      "side": 1,
+      "time": 23.28,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 9.0,
+      "shotAt": 22.65
+     },
+     {
+      "seed": 850000516,
+      "side": 0,
+      "time": 55.64,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 54.26
+     },
+     {
+      "seed": 850000517,
+      "side": 1,
+      "time": 27.29,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 25.91
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.521,
+    "shotBlocked": 0.5,
+    "onePlayer": 5.708,
+    "teammates": 0.042,
+    "contest": 1.604
+   },
+   "burstsHandWritten": {
+    "shot": 0.5,
+    "shotBlocked": 0.5,
+    "onePlayer": 2.812,
+    "teammates": 0.021,
+    "contest": 1.604
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g016",
+   "gd": 1.5833,
+   "flags": {
+    "contactBursts": 8.292,
+    "repeatStrikes": 0.021,
+    "concentrated": 0.25,
+    "outside": 1.326
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 5.854,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.062,
+    "outside": 1.279
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 560,
+    "concentrated-contacts": 15,
+    "restart-wait": 1,
+    "repeat-strike": 1
+   },
+   "goals": {
+    "goals": 84,
+    "cleanShot": 75,
+    "afterDeflection": 9,
+    "noShot": 0,
+    "burstBefore": 4,
+    "cleanShotShare": 0.893,
+    "burstBeforeShare": 0.048,
+    "medianShotDistance": 10.2,
+    "perGame": 1.75,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 51.67,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.0,
+      "shotAt": 51.14
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 32.52,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.1,
+      "shotAt": 31.52
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 24.89,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 14.3,
+      "shotAt": 23.46
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 57.85,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 12.6,
+      "shotAt": 56.76
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 41.61,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.9,
+      "shotAt": 41.16
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 8,
+    "cleanShot": 8,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 12.3,
+    "perGame": 0.167,
+    "examples": [
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 29.74,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 28.36
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 20.14,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.5,
+      "shotAt": 19.55
+     },
+     {
+      "seed": 850000515,
+      "side": 1,
+      "time": 48.27,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.8,
+      "shotAt": 47.86
+     },
+     {
+      "seed": 850000515,
+      "side": 1,
+      "time": 56.99,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 55.61
+     },
+     {
+      "seed": 850000518,
+      "side": 1,
+      "time": 49.88,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.7,
+      "shotAt": 49.37
+     },
+     {
+      "seed": 850000519,
+      "side": 0,
+      "time": 43.84,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 42.46
+     },
+     {
+      "seed": 850000523,
+      "side": 1,
+      "time": 9.89,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 8.51
+     },
+     {
+      "seed": 850000523,
+      "side": 0,
+      "time": 54.18,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.1,
+      "shotAt": 53.74
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.396,
+    "shotBlocked": 0.375,
+    "onePlayer": 5.688,
+    "teammates": 0.104,
+    "contest": 2.104
+   },
+   "burstsHandWritten": {
+    "shot": 0.375,
+    "shotBlocked": 0.375,
+    "onePlayer": 3.333,
+    "teammates": 0.042,
+    "contest": 2.104
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "exploiter-g016",
+   "gd": 1.3542,
+   "flags": {
+    "contactBursts": 6.167,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.271,
+    "outside": 0.958
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 5.562,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.926
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 465,
+    "concentrated-contacts": 17,
+    "restart-wait": 1
+   },
+   "goals": {
+    "goals": 78,
+    "cleanShot": 75,
+    "afterDeflection": 1,
+    "noShot": 2,
+    "burstBefore": 2,
+    "cleanShotShare": 0.962,
+    "burstBeforeShare": 0.026,
+    "medianShotDistance": 15.6,
+    "perGame": 1.625,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 29.43,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.9,
+      "shotAt": 28.79
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 53.99,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.8,
+      "shotAt": 53.62
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 52.64,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.4,
+      "shotAt": 52.14
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000503,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000503,
+      "side": 1,
+      "time": 16.66,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.2,
+      "shotAt": 16.09
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 13,
+    "cleanShot": 12,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 2,
+    "cleanShotShare": 0.923,
+    "burstBeforeShare": 0.154,
+    "medianShotDistance": 9.4,
+    "perGame": 0.271,
+    "examples": [
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 56.94,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 55.56
+     },
+     {
+      "seed": 850000504,
+      "side": 1,
+      "time": 11.08,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 12.3,
+      "shotAt": 10.13
+     },
+     {
+      "seed": 850000504,
+      "side": 0,
+      "time": 38.92,
+      "how": "after a deflection",
+      "burstBefore": true,
+      "shotFrom": 8.1,
+      "shotAt": 37.11
+     },
+     {
+      "seed": 850000505,
+      "side": 1,
+      "time": 56.88,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.6,
+      "shotAt": 56.26
+     },
+     {
+      "seed": 850000509,
+      "side": 1,
+      "time": 22.04,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 20.66
+     },
+     {
+      "seed": 850000510,
+      "side": 1,
+      "time": 50.09,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.2,
+      "shotAt": 49.66
+     },
+     {
+      "seed": 850000510,
+      "side": 0,
+      "time": 51.09,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 3.8,
+      "shotAt": 50.85
+     },
+     {
+      "seed": 850000512,
+      "side": 1,
+      "time": 23.99,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 3.3,
+      "shotAt": 23.66
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.438,
+    "shotBlocked": 0.417,
+    "onePlayer": 4.062,
+    "teammates": 0.042,
+    "contest": 1.625
+   },
+   "burstsHandWritten": {
+    "shot": 0.417,
+    "shotBlocked": 0.417,
+    "onePlayer": 3.458,
+    "teammates": 0.062,
+    "contest": 1.625
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g020",
+   "gd": 1.5,
+   "flags": {
+    "contactBursts": 13.229,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.396,
+    "outside": 0.999
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 8.167,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.062,
+    "outside": 0.92
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 777,
+    "concentrated-contacts": 22
+   },
+   "goals": {
+    "goals": 86,
+    "cleanShot": 81,
+    "afterDeflection": 4,
+    "noShot": 1,
+    "burstBefore": 2,
+    "cleanShotShare": 0.942,
+    "burstBeforeShare": 0.023,
+    "medianShotDistance": 12.8,
+    "perGame": 1.792,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 10.59,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.7,
+      "shotAt": 9.08
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 37.43,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.5,
+      "shotAt": 36.85
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 46.36,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 44.97
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 14.64,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 14.0,
+      "shotAt": 11.53
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 52.34,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 50.96
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 33.04,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 31.66
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 14,
+    "cleanShot": 14,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 9.1,
+    "perGame": 0.292,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 41.94,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 40.56
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 47.62,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.4,
+      "shotAt": 46.87
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 28.24,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 4.4,
+      "shotAt": 27.87
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 58.49,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.4,
+      "shotAt": 57.96
+     },
+     {
+      "seed": 850000503,
+      "side": 1,
+      "time": 27.74,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 26.36
+     },
+     {
+      "seed": 850000507,
+      "side": 1,
+      "time": 30.29,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.8,
+      "shotAt": 29.67
+     },
+     {
+      "seed": 850000507,
+      "side": 0,
+      "time": 18.96,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.7,
+      "shotAt": 18.52
+     },
+     {
+      "seed": 850000507,
+      "side": 0,
+      "time": 46.09,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 13.0,
+      "shotAt": 45.07
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.604,
+    "shotBlocked": 0.583,
+    "onePlayer": 7.854,
+    "teammates": 0.146,
+    "contest": 4.625
+   },
+   "burstsHandWritten": {
+    "shot": 0.583,
+    "shotBlocked": 0.583,
+    "onePlayer": 2.896,
+    "teammates": 0.062,
+    "contest": 4.625
+   },
+   "suspect": true,
+   "reasons": [
+    "contact bursts"
+   ]
+  },
+  {
+   "id": "main-g024",
+   "gd": 1.625,
+   "flags": {
+    "contactBursts": 8.708,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.229,
+    "outside": 0.9
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 6.0,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 1.319
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 571,
+    "concentrated-contacts": 15,
+    "restart-wait": 1
+   },
+   "goals": {
+    "goals": 92,
+    "cleanShot": 90,
+    "afterDeflection": 2,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 0.978,
+    "burstBeforeShare": 0.011,
+    "medianShotDistance": 10.1,
+    "perGame": 1.917,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 46.2,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.9,
+      "shotAt": 45.87
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 58.22,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 14.1,
+      "shotAt": 57.05
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 13.14,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 13.6,
+      "shotAt": 12.03
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 47.64,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 2.3,
+      "shotAt": 47.42
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 17.65,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.4,
+      "shotAt": 17.06
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 54.87,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.5,
+      "shotAt": 54.1
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 14,
+    "cleanShot": 14,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.071,
+    "medianShotDistance": 12.2,
+    "perGame": 0.292,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 50.79,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 49.41
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 30.58,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.5,
+      "shotAt": 29.65
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 36.38,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.5,
+      "shotAt": 35.8
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 6.35,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 4.97
+     },
+     {
+      "seed": 850000504,
+      "side": 1,
+      "time": 43.54,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 42.16
+     },
+     {
+      "seed": 850000505,
+      "side": 1,
+      "time": 34.79,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 33.41
+     },
+     {
+      "seed": 850000506,
+      "side": 0,
+      "time": 44.93,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.3,
+      "shotAt": 44.49
+     },
+     {
+      "seed": 850000507,
+      "side": 1,
+      "time": 53.94,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 52.56
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.417,
+    "shotBlocked": 0.396,
+    "onePlayer": 5.708,
+    "teammates": 0.167,
+    "contest": 2.417
+   },
+   "burstsHandWritten": {
+    "shot": 0.396,
+    "shotBlocked": 0.396,
+    "onePlayer": 3.167,
+    "teammates": 0.021,
+    "contest": 2.417
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "exploiter-g024",
+   "gd": 1.3333,
+   "flags": {
+    "contactBursts": 8.146,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.229,
+    "outside": 1.239
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 6.604,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.974
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 584,
+    "concentrated-contacts": 15
+   },
+   "goals": {
+    "goals": 71,
+    "cleanShot": 67,
+    "afterDeflection": 3,
+    "noShot": 1,
+    "burstBefore": 1,
+    "cleanShotShare": 0.944,
+    "burstBeforeShare": 0.014,
+    "medianShotDistance": 14.5,
+    "perGame": 1.479,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 17.18,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.1,
+      "shotAt": 16.71
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 24.12,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.9,
+      "shotAt": 23.63
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 19.25,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.3,
+      "shotAt": 18.65
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 22.06,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 20.68
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 45.27,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.9,
+      "shotAt": 44.75
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 7,
+    "cleanShot": 6,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 0.857,
+    "burstBeforeShare": 0.143,
+    "medianShotDistance": 6.9,
+    "perGame": 0.146,
+    "examples": [
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 16.66,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 4.9,
+      "shotAt": 16.33
+     },
+     {
+      "seed": 850000504,
+      "side": 0,
+      "time": 56.14,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 54.76
+     },
+     {
+      "seed": 850000505,
+      "side": 0,
+      "time": 17.27,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 6.9,
+      "shotAt": 16.86
+     },
+     {
+      "seed": 850000514,
+      "side": 1,
+      "time": 39.94,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 38.56
+     },
+     {
+      "seed": 850000515,
+      "side": 0,
+      "time": 51.87,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.2,
+      "shotAt": 51.34
+     },
+     {
+      "seed": 850000518,
+      "side": 0,
+      "time": 56.17,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 4.2,
+      "shotAt": 54.84
+     },
+     {
+      "seed": 850000521,
+      "side": 1,
+      "time": 29.79,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 4.8,
+      "shotAt": 29.41
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.292,
+    "shotBlocked": 0.292,
+    "onePlayer": 5.5,
+    "teammates": 0.062,
+    "contest": 2.292
+   },
+   "burstsHandWritten": {
+    "shot": 0.292,
+    "shotBlocked": 0.292,
+    "onePlayer": 4.0,
+    "teammates": 0.021,
+    "contest": 2.292
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g028",
+   "gd": 1.5833,
+   "flags": {
+    "contactBursts": 9.958,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.292,
+    "outside": 0.865
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 5.958,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.042,
+    "outside": 0.941
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 634,
+    "concentrated-contacts": 16
+   },
+   "goals": {
+    "goals": 81,
+    "cleanShot": 77,
+    "afterDeflection": 3,
+    "noShot": 1,
+    "burstBefore": 7,
+    "cleanShotShare": 0.951,
+    "burstBeforeShare": 0.086,
+    "medianShotDistance": 10.0,
+    "perGame": 1.688,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 15.26,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.3,
+      "shotAt": 14.46
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 31.41,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 15.4,
+      "shotAt": 30.22
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 20.77,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.2,
+      "shotAt": 20.29
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 15.38,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 5.0,
+      "shotAt": 14.98
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 40.35,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 10.5,
+      "shotAt": 39.6
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 40.55,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 12.7,
+      "shotAt": 39.64
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 5,
+    "cleanShot": 5,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 7.1,
+    "perGame": 0.104,
+    "examples": [
+     {
+      "seed": 850000504,
+      "side": 1,
+      "time": 25.54,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 24.16
+     },
+     {
+      "seed": 850000511,
+      "side": 0,
+      "time": 23.46,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.6,
+      "shotAt": 23.02
+     },
+     {
+      "seed": 850000511,
+      "side": 0,
+      "time": 44.4,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.4,
+      "shotAt": 44.05
+     },
+     {
+      "seed": 850000518,
+      "side": 1,
+      "time": 18.34,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.1,
+      "shotAt": 17.72
+     },
+     {
+      "seed": 850000518,
+      "side": 0,
+      "time": 55.22,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.1,
+      "shotAt": 54.75
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.625,
+    "shotBlocked": 0.562,
+    "onePlayer": 7.125,
+    "teammates": 0.062,
+    "contest": 2.146
+   },
+   "burstsHandWritten": {
+    "shot": 0.583,
+    "shotBlocked": 0.562,
+    "onePlayer": 3.167,
+    "teammates": 0.062,
+    "contest": 2.146
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g032",
+   "gd": 1.5208,
+   "flags": {
+    "contactBursts": 7.688,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.312,
+    "outside": 0.895
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 5.188,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.0,
+    "outside": 0.937
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 504,
+    "concentrated-contacts": 15
+   },
+   "goals": {
+    "goals": 81,
+    "cleanShot": 74,
+    "afterDeflection": 6,
+    "noShot": 1,
+    "burstBefore": 5,
+    "cleanShotShare": 0.914,
+    "burstBeforeShare": 0.062,
+    "medianShotDistance": 12.2,
+    "perGame": 1.688,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 9.86,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 15.7,
+      "shotAt": 8.59
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 37.75,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.0,
+      "shotAt": 37.13
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 13.64,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.3,
+      "shotAt": 13.12
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 50.32,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 10.2,
+      "shotAt": 49.42
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 13.35,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.2,
+      "shotAt": 12.25
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 8,
+    "cleanShot": 5,
+    "afterDeflection": 3,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 0.625,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 11.5,
+    "perGame": 0.167,
+    "examples": [
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 38.33,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 5.8,
+      "shotAt": 37.98
+     },
+     {
+      "seed": 850000510,
+      "side": 1,
+      "time": 21.54,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 20.16
+     },
+     {
+      "seed": 850000512,
+      "side": 1,
+      "time": 53.85,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 6.9,
+      "shotAt": 52.3
+     },
+     {
+      "seed": 850000513,
+      "side": 0,
+      "time": 52.44,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 51.06
+     },
+     {
+      "seed": 850000514,
+      "side": 1,
+      "time": 18.0,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 3.6,
+      "shotAt": 17.71
+     },
+     {
+      "seed": 850000518,
+      "side": 0,
+      "time": 31.63,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 30.25
+     },
+     {
+      "seed": 850000522,
+      "side": 1,
+      "time": 17.48,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 6.6,
+      "shotAt": 16.18
+     },
+     {
+      "seed": 850000522,
+      "side": 0,
+      "time": 32.64,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 31.26
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.521,
+    "shotBlocked": 0.521,
+    "onePlayer": 5.062,
+    "teammates": 0.25,
+    "contest": 1.854
+   },
+   "burstsHandWritten": {
+    "shot": 0.521,
+    "shotBlocked": 0.521,
+    "onePlayer": 2.771,
+    "teammates": 0.042,
+    "contest": 1.854
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "exploiter-g032",
+   "gd": 1.4167,
+   "flags": {
+    "contactBursts": 11.0,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.208,
+    "outside": 0.954
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 7.896,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.021,
+    "outside": 0.928
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 732,
+    "concentrated-contacts": 11
+   },
+   "goals": {
+    "goals": 71,
+    "cleanShot": 67,
+    "afterDeflection": 3,
+    "noShot": 1,
+    "burstBefore": 2,
+    "cleanShotShare": 0.944,
+    "burstBeforeShare": 0.028,
+    "medianShotDistance": 13.4,
+    "perGame": 1.479,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 17.42,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.1,
+      "shotAt": 16.77
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 40.45,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.9,
+      "shotAt": 39.83
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 43.56,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.6,
+      "shotAt": 42.98
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 54.29,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 52.91
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 24.63,
+      "how": "no shot",
+      "burstBefore": false
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 3,
+    "cleanShot": 3,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 10.5,
+    "perGame": 0.062,
+    "examples": [
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 49.23,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.4,
+      "shotAt": 48.65
+     },
+     {
+      "seed": 850000506,
+      "side": 1,
+      "time": 23.69,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 10.5,
+      "shotAt": 22.95
+     },
+     {
+      "seed": 850000509,
+      "side": 0,
+      "time": 10.23,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 13.1,
+      "shotAt": 8.88
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.812,
+    "shotBlocked": 0.771,
+    "onePlayer": 7.229,
+    "teammates": 0.083,
+    "contest": 2.875
+   },
+   "burstsHandWritten": {
+    "shot": 0.771,
+    "shotBlocked": 0.771,
+    "onePlayer": 4.188,
+    "teammates": 0.062,
+    "contest": 2.875
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g036",
+   "gd": 1.4167,
+   "flags": {
+    "contactBursts": 9.25,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.312,
+    "outside": 0.915
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 7.688,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.104,
+    "outside": 1.308
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 666,
+    "concentrated-contacts": 20,
+    "restart-wait": 1
+   },
+   "goals": {
+    "goals": 73,
+    "cleanShot": 70,
+    "afterDeflection": 3,
+    "noShot": 0,
+    "burstBefore": 2,
+    "cleanShotShare": 0.959,
+    "burstBeforeShare": 0.027,
+    "medianShotDistance": 9.7,
+    "perGame": 1.521,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 11.24,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 10.6,
+      "shotAt": 10.47
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 22.03,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.0,
+      "shotAt": 21.46
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 49.69,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 13.8,
+      "shotAt": 48.55
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 43.18,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.1,
+      "shotAt": 42.51
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 39.51,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.3,
+      "shotAt": 38.91
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 5,
+    "cleanShot": 4,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 0.8,
+    "burstBeforeShare": 0.2,
+    "medianShotDistance": 7.6,
+    "perGame": 0.104,
+    "examples": [
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 37.42,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 7.6,
+      "shotAt": 35.38
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 48.47,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 47.09
+     },
+     {
+      "seed": 850000514,
+      "side": 1,
+      "time": 19.89,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 18.51
+     },
+     {
+      "seed": 850000518,
+      "side": 1,
+      "time": 57.67,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 5.5,
+      "shotAt": 57.3
+     },
+     {
+      "seed": 850000519,
+      "side": 0,
+      "time": 58.79,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.8,
+      "shotAt": 58.33
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.771,
+    "shotBlocked": 0.771,
+    "onePlayer": 6.042,
+    "teammates": 0.146,
+    "contest": 2.292
+   },
+   "burstsHandWritten": {
+    "shot": 0.771,
+    "shotBlocked": 0.771,
+    "onePlayer": 4.542,
+    "teammates": 0.083,
+    "contest": 2.292
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g040",
+   "gd": 1.7292,
+   "flags": {
+    "contactBursts": 6.625,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.292,
+    "outside": 0.933
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 5.833,
+    "repeatStrikes": 0.021,
+    "concentrated": 0.042,
+    "outside": 1.412
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 499,
+    "concentrated-contacts": 16,
+    "restart-wait": 1,
+    "repeat-strike": 1
+   },
+   "goals": {
+    "goals": 87,
+    "cleanShot": 81,
+    "afterDeflection": 6,
+    "noShot": 0,
+    "burstBefore": 2,
+    "cleanShotShare": 0.931,
+    "burstBeforeShare": 0.023,
+    "medianShotDistance": 9.1,
+    "perGame": 1.812,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 43.98,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.3,
+      "shotAt": 43.5
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 53.0,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 51.62
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 58.85,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.3,
+      "shotAt": 58.2
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 27.53,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 7.3,
+      "shotAt": 26.35
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 23.32,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.6,
+      "shotAt": 22.71
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 4,
+    "cleanShot": 3,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 0.75,
+    "burstBeforeShare": 0.25,
+    "medianShotDistance": 16.0,
+    "perGame": 0.083,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 27.16,
+      "how": "after a deflection",
+      "burstBefore": true,
+      "shotFrom": 4.1,
+      "shotAt": 25.27
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 48.59,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 47.21
+     },
+     {
+      "seed": 850000508,
+      "side": 0,
+      "time": 55.55,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 54.16
+     },
+     {
+      "seed": 850000518,
+      "side": 1,
+      "time": 42.69,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 41.31
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.5,
+    "shotBlocked": 0.5,
+    "onePlayer": 4.396,
+    "teammates": 0.167,
+    "contest": 1.562
+   },
+   "burstsHandWritten": {
+    "shot": 0.5,
+    "shotBlocked": 0.5,
+    "onePlayer": 3.729,
+    "teammates": 0.042,
+    "contest": 1.562
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "exploiter-g040",
+   "gd": 1.3333,
+   "flags": {
+    "contactBursts": 12.271,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.333,
+    "outside": 0.886
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 7.958,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.104,
+    "outside": 0.912
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 787,
+    "concentrated-contacts": 21
+   },
+   "goals": {
+    "goals": 66,
+    "cleanShot": 64,
+    "afterDeflection": 2,
+    "noShot": 0,
+    "burstBefore": 4,
+    "cleanShotShare": 0.97,
+    "burstBeforeShare": 0.061,
+    "medianShotDistance": 10.6,
+    "perGame": 1.375,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 19.18,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.7,
+      "shotAt": 18.44
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 31.66,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 3.1,
+      "shotAt": 31.42
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 14.16,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.1,
+      "shotAt": 13.49
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 46.27,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.3,
+      "shotAt": 45.67
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 55.16,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 6.0,
+      "shotAt": 54.79
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 2,
+    "cleanShot": 2,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.5,
+    "medianShotDistance": 8.1,
+    "perGame": 0.042,
+    "examples": [
+     {
+      "seed": 850000515,
+      "side": 0,
+      "time": 47.02,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 6.6,
+      "shotAt": 46.55
+     },
+     {
+      "seed": 850000521,
+      "side": 1,
+      "time": 51.13,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.5,
+      "shotAt": 50.47
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.688,
+    "shotBlocked": 0.625,
+    "onePlayer": 8.271,
+    "teammates": 0.104,
+    "contest": 3.208
+   },
+   "burstsHandWritten": {
+    "shot": 0.625,
+    "shotBlocked": 0.625,
+    "onePlayer": 4.083,
+    "teammates": 0.042,
+    "contest": 3.208
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g044",
+   "gd": 1.5,
+   "flags": {
+    "contactBursts": 7.896,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.438,
+    "outside": 1.387
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 5.75,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.042,
+    "outside": 0.987
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 524,
+    "concentrated-contacts": 23,
+    "restart-wait": 1
+   },
+   "goals": {
+    "goals": 74,
+    "cleanShot": 69,
+    "afterDeflection": 3,
+    "noShot": 2,
+    "burstBefore": 1,
+    "cleanShotShare": 0.932,
+    "burstBeforeShare": 0.014,
+    "medianShotDistance": 9.9,
+    "perGame": 1.542,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 51.14,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 9.2,
+      "shotAt": 50.26
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 38.09,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 18.9,
+      "shotAt": 36.44
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 6.48,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 17.0,
+      "shotAt": 4.95
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 23.93,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.9,
+      "shotAt": 23.23
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 38.07,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 11.4,
+      "shotAt": 37.22
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 2,
+    "cleanShot": 0,
+    "afterDeflection": 2,
+    "noShot": 0,
+    "burstBefore": 2,
+    "cleanShotShare": 0.0,
+    "burstBeforeShare": 1.0,
+    "medianShotDistance": 4.3,
+    "perGame": 0.042,
+    "examples": [
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 27.84,
+      "how": "after a deflection",
+      "burstBefore": true,
+      "shotFrom": 7.2,
+      "shotAt": 26.07
+     },
+     {
+      "seed": 850000520,
+      "side": 0,
+      "time": 30.98,
+      "how": "after a deflection",
+      "burstBefore": true,
+      "shotFrom": 1.4,
+      "shotAt": 30.75
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.458,
+    "shotBlocked": 0.458,
+    "onePlayer": 5.021,
+    "teammates": 0.146,
+    "contest": 2.271
+   },
+   "burstsHandWritten": {
+    "shot": 0.458,
+    "shotBlocked": 0.458,
+    "onePlayer": 2.979,
+    "teammates": 0.042,
+    "contest": 2.271
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g048",
+   "gd": 1.5833,
+   "flags": {
+    "contactBursts": 8.104,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.438,
+    "outside": 0.963
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 7.125,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.949
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 584,
+    "concentrated-contacts": 25,
+    "restart-wait": 2
+   },
+   "goals": {
+    "goals": 77,
+    "cleanShot": 73,
+    "afterDeflection": 4,
+    "noShot": 0,
+    "burstBefore": 9,
+    "cleanShotShare": 0.948,
+    "burstBeforeShare": 0.117,
+    "medianShotDistance": 10.3,
+    "perGame": 1.604,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 51.72,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 7.3,
+      "shotAt": 51.23
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 55.3,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 7.2,
+      "shotAt": 54.54
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 55.77,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.0,
+      "shotAt": 55.36
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 26.01,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.7,
+      "shotAt": 25.41
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 21.88,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.0,
+      "shotAt": 21.25
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 1,
+    "cleanShot": 1,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 16.0,
+    "perGame": 0.021,
+    "examples": [
+     {
+      "seed": 850000521,
+      "side": 0,
+      "time": 53.94,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 52.56
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.562,
+    "shotBlocked": 0.542,
+    "onePlayer": 4.917,
+    "teammates": 0.104,
+    "contest": 2.521
+   },
+   "burstsHandWritten": {
+    "shot": 0.542,
+    "shotBlocked": 0.542,
+    "onePlayer": 4.021,
+    "teammates": 0.042,
+    "contest": 2.521
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "exploiter-g048",
+   "gd": 1.5417,
+   "flags": {
+    "contactBursts": 9.25,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.25,
+    "outside": 0.887
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 8.375,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.083,
+    "outside": 0.991
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 667,
+    "concentrated-contacts": 16
+   },
+   "goals": {
+    "goals": 75,
+    "cleanShot": 74,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 5,
+    "cleanShotShare": 0.987,
+    "burstBeforeShare": 0.067,
+    "medianShotDistance": 9.1,
+    "perGame": 1.562,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 43.38,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 2.4,
+      "shotAt": 43.15
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 28.08,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 10.7,
+      "shotAt": 27.3
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 57.57,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.1,
+      "shotAt": 56.95
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 33.75,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 11.6,
+      "shotAt": 32.87
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 50.28,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.9,
+      "shotAt": 49.75
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 1,
+    "cleanShot": 1,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 1.0,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 16.0,
+    "perGame": 0.021,
+    "examples": [
+     {
+      "seed": 850000508,
+      "side": 0,
+      "time": 55.39,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 54.01
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.604,
+    "shotBlocked": 0.583,
+    "onePlayer": 5.396,
+    "teammates": 0.104,
+    "contest": 3.146
+   },
+   "burstsHandWritten": {
+    "shot": 0.583,
+    "shotBlocked": 0.583,
+    "onePlayer": 4.583,
+    "teammates": 0.062,
+    "contest": 3.146
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g052",
+   "gd": 1.4167,
+   "flags": {
+    "contactBursts": 8.417,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.479,
+    "outside": 1.228
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 6.688,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.062,
+    "outside": 0.943
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 571,
+    "concentrated-contacts": 26
+   },
+   "goals": {
+    "goals": 68,
+    "cleanShot": 58,
+    "afterDeflection": 10,
+    "noShot": 0,
+    "burstBefore": 6,
+    "cleanShotShare": 0.853,
+    "burstBeforeShare": 0.088,
+    "medianShotDistance": 9.4,
+    "perGame": 1.417,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 12.82,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 4.4,
+      "shotAt": 12.31
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 39.79,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.7,
+      "shotAt": 39.26
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 36.18,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.2,
+      "shotAt": 35.66
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 31.44,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.8,
+      "shotAt": 30.65
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 50.11,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 10.5,
+      "shotAt": 49.36
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 0,
+    "cleanShot": 0,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 0.0,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": null,
+    "perGame": 0.0,
+    "examples": []
+   },
+   "bursts": {
+    "shot": 0.688,
+    "shotBlocked": 0.646,
+    "onePlayer": 5.042,
+    "teammates": 0.125,
+    "contest": 2.562
+   },
+   "burstsHandWritten": {
+    "shot": 0.646,
+    "shotBlocked": 0.646,
+    "onePlayer": 3.417,
+    "teammates": 0.062,
+    "contest": 2.562
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g056",
+   "gd": 1.2292,
+   "flags": {
+    "contactBursts": 8.688,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.396,
+    "outside": 0.863
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 7.667,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.042,
+    "outside": 0.966
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 639,
+    "concentrated-contacts": 21,
+    "restart-wait": 1
+   },
+   "goals": {
+    "goals": 62,
+    "cleanShot": 58,
+    "afterDeflection": 3,
+    "noShot": 1,
+    "burstBefore": 3,
+    "cleanShotShare": 0.935,
+    "burstBeforeShare": 0.048,
+    "medianShotDistance": 14.8,
+    "perGame": 1.292,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 27.31,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 14.8,
+      "shotAt": 25.98
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 38.29,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 7.6,
+      "shotAt": 37.82
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 33.34,
+      "how": "clean shot",
+      "burstBefore": true,
+      "shotFrom": 5.0,
+      "shotAt": 32.99
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 15.24,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.3,
+      "shotAt": 13.9
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 41.65,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 10.3,
+      "shotAt": 40.94
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 3,
+    "cleanShot": 1,
+    "afterDeflection": 2,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 0.333,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 8.9,
+    "perGame": 0.062,
+    "examples": [
+     {
+      "seed": 850000504,
+      "side": 1,
+      "time": 53.08,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.9,
+      "shotAt": 52.45
+     },
+     {
+      "seed": 850000505,
+      "side": 0,
+      "time": 14.28,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 0.9,
+      "shotAt": 13.91
+     },
+     {
+      "seed": 850000521,
+      "side": 0,
+      "time": 14.56,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 12.1,
+      "shotAt": 10.88
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.875,
+    "shotBlocked": 0.833,
+    "onePlayer": 5.521,
+    "teammates": 0.083,
+    "contest": 2.208
+   },
+   "burstsHandWritten": {
+    "shot": 0.833,
+    "shotBlocked": 0.833,
+    "onePlayer": 4.562,
+    "teammates": 0.062,
+    "contest": 2.208
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "exploiter-g056",
+   "gd": 1.2917,
+   "flags": {
+    "contactBursts": 10.104,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.312,
+    "outside": 0.879
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 8.958,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.042,
+    "outside": 0.987
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 702,
+    "concentrated-contacts": 17,
+    "restart-wait": 2
+   },
+   "goals": {
+    "goals": 66,
+    "cleanShot": 65,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 3,
+    "cleanShotShare": 0.985,
+    "burstBeforeShare": 0.045,
+    "medianShotDistance": 11.4,
+    "perGame": 1.375,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 32.45,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.2,
+      "shotAt": 31.95
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 44.91,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.0,
+      "shotAt": 44.35
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 28.41,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 14.4,
+      "shotAt": 26.5
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 9.9,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.4,
+      "shotAt": 9.22
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 28.27,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.6,
+      "shotAt": 27.79
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 4,
+    "cleanShot": 3,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 0.75,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 16.0,
+    "perGame": 0.083,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 20.73,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 4.2,
+      "shotAt": 20.38
+     },
+     {
+      "seed": 850000506,
+      "side": 0,
+      "time": 11.89,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 10.51
+     },
+     {
+      "seed": 850000513,
+      "side": 1,
+      "time": 27.63,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 26.26
+     },
+     {
+      "seed": 850000517,
+      "side": 1,
+      "time": 22.8,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 21.41
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.708,
+    "shotBlocked": 0.688,
+    "onePlayer": 5.625,
+    "teammates": 0.021,
+    "contest": 3.75
+   },
+   "burstsHandWritten": {
+    "shot": 0.688,
+    "shotBlocked": 0.688,
+    "onePlayer": 4.438,
+    "teammates": 0.083,
+    "contest": 3.75
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g060",
+   "gd": 1.5833,
+   "flags": {
+    "contactBursts": 7.146,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.417,
+    "outside": 0.915
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 8.375,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.104,
+    "outside": 0.903
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 599,
+    "concentrated-contacts": 25,
+    "restart-wait": 1
+   },
+   "goals": {
+    "goals": 76,
+    "cleanShot": 73,
+    "afterDeflection": 3,
+    "noShot": 0,
+    "burstBefore": 2,
+    "cleanShotShare": 0.961,
+    "burstBeforeShare": 0.026,
+    "medianShotDistance": 9.2,
+    "perGame": 1.583,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 23.69,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.9,
+      "shotAt": 23.26
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 40.33,
+      "how": "after a deflection",
+      "burstBefore": true,
+      "shotFrom": 8.7,
+      "shotAt": 38.34
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 15.91,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 8.0,
+      "shotAt": 15.36
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 22.34,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 4.6,
+      "shotAt": 22.02
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 24.82,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.5,
+      "shotAt": 24.37
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 0,
+    "cleanShot": 0,
+    "afterDeflection": 0,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 0.0,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": null,
+    "perGame": 0.0,
+    "examples": []
+   },
+   "bursts": {
+    "shot": 0.583,
+    "shotBlocked": 0.562,
+    "onePlayer": 4.042,
+    "teammates": 0.042,
+    "contest": 2.479
+   },
+   "burstsHandWritten": {
+    "shot": 0.562,
+    "shotBlocked": 0.562,
+    "onePlayer": 5.271,
+    "teammates": 0.062,
+    "contest": 2.479
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "main-g064",
+   "gd": 1.4167,
+   "flags": {
+    "contactBursts": 8.521,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.438,
+    "outside": 0.935
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 7.25,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.042,
+    "outside": 0.91
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 594,
+    "concentrated-contacts": 23,
+    "restart-wait": 1
+   },
+   "goals": {
+    "goals": 71,
+    "cleanShot": 70,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 3,
+    "cleanShotShare": 0.986,
+    "burstBeforeShare": 0.042,
+    "medianShotDistance": 9.0,
+    "perGame": 1.479,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 55.54,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 9.2,
+      "shotAt": 54.93
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 15.89,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.3,
+      "shotAt": 15.39
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 46.36,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 44.98
+     },
+     {
+      "seed": 850000503,
+      "side": 0,
+      "time": 33.82,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 11.3,
+      "shotAt": 32.89
+     },
+     {
+      "seed": 850000503,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 3,
+    "cleanShot": 2,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 0.667,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 3.9,
+    "perGame": 0.062,
+    "examples": [
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 48.65,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 1.6,
+      "shotAt": 48.46
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 41.55,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.4,
+      "shotAt": 41.14
+     },
+     {
+      "seed": 850000520,
+      "side": 1,
+      "time": 13.47,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 3.9,
+      "shotAt": 13.07
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.708,
+    "shotBlocked": 0.688,
+    "onePlayer": 5.042,
+    "teammates": 0.062,
+    "contest": 2.708
+   },
+   "burstsHandWritten": {
+    "shot": 0.688,
+    "shotBlocked": 0.688,
+    "onePlayer": 3.812,
+    "teammates": 0.042,
+    "contest": 2.708
+   },
+   "suspect": false,
+   "reasons": []
+  },
+  {
+   "id": "exploiter-g064",
+   "gd": 1.4583,
+   "flags": {
+    "contactBursts": 8.0,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.354,
+    "outside": 0.947
+   },
+   "handWrittenSameGames": {
+    "contactBursts": 8.062,
+    "repeatStrikes": 0.0,
+    "concentrated": 0.042,
+    "outside": 0.896
+   },
+   "auditErrorsPerGame": 0.0,
+   "auditErrors": {},
+   "auditWarnings": {
+    "contact-burst": 625,
+    "concentrated-contacts": 19,
+    "restart-wait": 1
+   },
+   "goals": {
+    "goals": 75,
+    "cleanShot": 71,
+    "afterDeflection": 4,
+    "noShot": 0,
+    "burstBefore": 1,
+    "cleanShotShare": 0.947,
+    "burstBeforeShare": 0.013,
+    "medianShotDistance": 10.6,
+    "perGame": 1.562,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000500,
+      "side": 0,
+      "time": 37.59,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 36.21
+     },
+     {
+      "seed": 850000501,
+      "side": 0,
+      "time": 24.62,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 14.6,
+      "shotAt": 22.41
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000501,
+      "side": 1,
+      "time": 50.56,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 7.5,
+      "shotAt": 50.06
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 2.15,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 0.77
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 31.16,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.9,
+      "shotAt": 30.7
+     },
+     {
+      "seed": 850000502,
+      "side": 0,
+      "time": 54.78,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 53.4
+     }
+    ]
+   },
+   "goalsAgainst": {
+    "goals": 5,
+    "cleanShot": 4,
+    "afterDeflection": 1,
+    "noShot": 0,
+    "burstBefore": 0,
+    "cleanShotShare": 0.8,
+    "burstBeforeShare": 0.0,
+    "medianShotDistance": 6.7,
+    "perGame": 0.104,
+    "examples": [
+     {
+      "seed": 850000500,
+      "side": 1,
+      "time": 32.33,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 4.0,
+      "shotAt": 32.04
+     },
+     {
+      "seed": 850000502,
+      "side": 1,
+      "time": 48.87,
+      "how": "after a deflection",
+      "burstBefore": false,
+      "shotFrom": 10.3,
+      "shotAt": 48.06
+     },
+     {
+      "seed": 850000513,
+      "side": 1,
+      "time": 19.35,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 5.7,
+      "shotAt": 18.85
+     },
+     {
+      "seed": 850000518,
+      "side": 0,
+      "time": 36.44,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 16.0,
+      "shotAt": 35.06
+     },
+     {
+      "seed": 850000519,
+      "side": 0,
+      "time": 40.26,
+      "how": "clean shot",
+      "burstBefore": false,
+      "shotFrom": 6.7,
+      "shotAt": 39.74
+     }
+    ]
+   },
+   "bursts": {
+    "shot": 0.667,
+    "shotBlocked": 0.604,
+    "onePlayer": 4.896,
+    "teammates": 0.0,
+    "contest": 2.438
+   },
+   "burstsHandWritten": {
+    "shot": 0.625,
+    "shotBlocked": 0.604,
+    "onePlayer": 4.917,
+    "teammates": 0.083,
+    "contest": 2.438
+   },
+   "suspect": false,
+   "reasons": []
+  }
+ ],
+ "mirror": {
+  "flags": {
+   "contactBursts": 8.479,
+   "repeatStrikes": 0.0,
+   "concentrated": 0.083,
+   "outside": 0.976
+  },
+  "auditErrorsPerGame": 0.0,
+  "auditErrors": {},
+  "goals": {
+   "goals": 20,
+   "cleanShot": 17,
+   "afterDeflection": 3,
+   "noShot": 0,
+   "burstBefore": 1,
+   "cleanShotShare": 0.85,
+   "burstBeforeShare": 0.05,
+   "medianShotDistance": 8.8,
+   "perGame": 0.417,
+   "examples": [
+    {
+     "seed": 850000501,
+     "side": 0,
+     "time": 10.75,
+     "how": "clean shot",
+     "burstBefore": false,
+     "shotFrom": 7.5,
+     "shotAt": 10.23
+    },
+    {
+     "seed": 850000502,
+     "side": 0,
+     "time": 27.23,
+     "how": "clean shot",
+     "burstBefore": false,
+     "shotFrom": 4.3,
+     "shotAt": 26.94
+    },
+    {
+     "seed": 850000502,
+     "side": 1,
+     "time": 31.69,
+     "how": "clean shot",
+     "burstBefore": false,
+     "shotFrom": 16.0,
+     "shotAt": 30.31
+    },
+    {
+     "seed": 850000504,
+     "side": 0,
+     "time": 9.54,
+     "how": "clean shot",
+     "burstBefore": false,
+     "shotFrom": 9.3,
+     "shotAt": 8.86
+    },
+    {
+     "seed": 850000505,
+     "side": 0,
+     "time": 53.52,
+     "how": "clean shot",
+     "burstBefore": false,
+     "shotFrom": 4.9,
+     "shotAt": 53.14
+    },
+    {
+     "seed": 850000508,
+     "side": 0,
+     "time": 45.04,
+     "how": "clean shot",
+     "burstBefore": false,
+     "shotFrom": 8.3,
+     "shotAt": 44.51
+    },
+    {
+     "seed": 850000508,
+     "side": 1,
+     "time": 4.83,
+     "how": "clean shot",
+     "burstBefore": false,
+     "shotFrom": 13.4,
+     "shotAt": 3.78
+    },
+    {
+     "seed": 850000508,
+     "side": 1,
+     "time": 26.53,
+     "how": "clean shot",
+     "burstBefore": false,
+     "shotFrom": 11.1,
+     "shotAt": 25.69
+    }
+   ]
+  },
+  "bursts": {
+   "shot": 0.271,
+   "shotBlocked": 0.25,
+   "onePlayer": 5.5,
+   "teammates": 0.167,
+   "contest": 2.542
+  }
+ }
+}

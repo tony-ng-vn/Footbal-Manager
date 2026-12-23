@@ -1,0 +1,104 @@
+{
+ "experiment": "05-offball-mappo",
+ "ladder": "ladder.json",
+ "clips": [
+  {
+   "id": "higher-line-finish",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 580000067,
+   "from": 0,
+   "to": 13,
+   "left": {
+    "label": "Hand-written",
+    "home": "specs/baseline.json",
+    "away": "specs/baseline.json",
+    "role": "reference"
+   },
+   "right": {
+    "label": "Learned movement",
+    "home": "specs/final.json",
+    "away": "specs/baseline.json",
+    "role": "learned"
+   },
+   "caption": "Same opening. Learned #8 steps in at 6.7 s, #7 is waiting five metres higher, and #9 finishes at 10.7 s. The hand-written team is facing a shot instead.",
+   "focus": [
+    "home-7",
+    "home-9"
+   ]
+  },
+  {
+   "id": "stepping-in-stops-the-goal",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 580000018,
+   "from": 0,
+   "to": 11,
+   "left": {
+    "label": "Hand-written",
+    "home": "specs/baseline.json",
+    "away": "specs/baseline.json",
+    "role": "reference"
+   },
+   "right": {
+    "label": "Learned movement",
+    "home": "specs/final.json",
+    "away": "specs/baseline.json",
+    "role": "learned"
+   },
+   "caption": "Same opening. The hand-written team concedes at 8.8 s. Learned #7 steps in at 5.3 s and the shot never comes.",
+   "focus": [
+    "home-7",
+    "home-8"
+   ]
+  },
+  {
+   "id": "eight-metres-higher",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 580000002,
+   "from": 0,
+   "to": 14,
+   "left": {
+    "label": "Hand-written",
+    "home": "specs/baseline.json",
+    "away": "specs/baseline.json",
+    "role": "reference"
+   },
+   "right": {
+    "label": "Learned movement",
+    "home": "specs/final.json",
+    "away": "specs/baseline.json",
+    "role": "learned"
+   },
+   "caption": "Same opening. Learned #7 stands eight metres further up, shoots at 6 s and scores at 12.8 s. The hand-written #7 never gets a shot.",
+   "focus": [
+    "home-7"
+   ]
+  },
+  {
+   "id": "caught-high",
+   "kind": "compare",
+   "env": "3v3",
+   "seed": 580000039,
+   "from": 0,
+   "to": 12,
+   "left": {
+    "label": "Hand-written",
+    "home": "specs/baseline.json",
+    "away": "specs/baseline.json",
+    "role": "reference"
+   },
+   "right": {
+    "label": "Learned movement",
+    "home": "specs/final.json",
+    "away": "specs/baseline.json",
+    "role": "learned"
+   },
+   "caption": "Same opening, and here the higher line costs a goal: the learned team concedes at 10.9 s while the hand-written team is shooting at the other end.",
+   "focus": [
+    "home-7"
+   ]
+  }
+ ]
+}

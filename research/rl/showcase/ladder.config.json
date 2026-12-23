@@ -1,0 +1,100 @@
+{
+ "experiment": "showcase",
+ "title": "Every learned 3v3 team on one ladder",
+ "env": "3v3",
+ "xLabel": "League generation",
+ "mode": "roundrobin",
+ "seconds": 60,
+ "seeds": {
+  "experiment": "showcase",
+  "split": "final",
+  "count": 32
+ },
+ "entries": [
+  {
+   "id": "hand-written",
+   "label": "Hand-written",
+   "kind": "baseline",
+   "step": 0,
+   "spec": "../experiments/08-selfplay-league/specs/baseline.json"
+  },
+  {
+   "id": "league-g004",
+   "label": "League generation 4",
+   "kind": "checkpoint",
+   "step": 4,
+   "spec": "../experiments/08-selfplay-league/specs/main-g004.json"
+  },
+  {
+   "id": "league-g012",
+   "label": "League generation 12",
+   "kind": "checkpoint",
+   "step": 12,
+   "spec": "../experiments/08-selfplay-league/specs/main-g012.json"
+  },
+  {
+   "id": "league-g028",
+   "label": "League generation 28",
+   "kind": "checkpoint",
+   "step": 28,
+   "spec": "../experiments/08-selfplay-league/specs/main-g028.json"
+  },
+  {
+   "id": "league-g040",
+   "label": "League generation 40",
+   "kind": "checkpoint",
+   "step": 40,
+   "spec": "../experiments/08-selfplay-league/specs/main-g040.json"
+  },
+  {
+   "id": "league-champion",
+   "label": "League champion",
+   "kind": "final",
+   "step": 56,
+   "spec": "../experiments/08-selfplay-league/specs/final.json"
+  },
+  {
+   "id": "shoot-from-anywhere",
+   "label": "Hand-written, shoots from anywhere",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "specs/shoot-from-anywhere.json"
+  },
+  {
+   "id": "release-timing",
+   "label": "Learned release timing",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "../experiments/03-release-timing-ppo/specs/final.json"
+  },
+  {
+   "id": "press-or-cover",
+   "label": "Learned press or cover",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "../experiments/04-press-or-cover/specs/final.json"
+  },
+  {
+   "id": "off-ball",
+   "label": "Learned off-ball positions",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "../experiments/05-offball-mappo/specs/final.json"
+  },
+  {
+   "id": "gaze",
+   "label": "Learned gaze",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "../experiments/06-learned-gaze/specs/final.json"
+  },
+  {
+   "id": "pass-choice",
+   "label": "Learned pass choice",
+   "kind": "opponent",
+   "step": 0,
+   "spec": "../experiments/02-pass-choice-value/specs/final.json"
+  }
+ ],
+ "learnerLabel": "League champion"
+}

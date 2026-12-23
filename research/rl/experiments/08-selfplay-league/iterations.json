@@ -1,0 +1,30 @@
+[
+ {
+  "n": 0,
+  "name": "One lever at a time",
+  "expected": "Most genes change play. A few change goals.",
+  "observed": "Eleven of twelve genes are live over 9,200 development games. Goals move most with shoot (+3 m: +0.70, +6 m: +1.09, +10 m: +1.37 goals per game against the hand-written team, still rising), direct (1.0: +0.66), pass (-2: +0.57) and line (+5 m: +0.27). wait costs goals at every setting. press is marginal: one style measure at 3.3 standard errors, never goals. gaze is dead: nothing beyond 1.1 standard errors.",
+  "change": "Dropped gaze from the search. Kept press under the pre-stated three-standard-error rule and say it is marginal."
+ },
+ {
+  "n": 1,
+  "name": "League round 1, generations 1 to 16",
+  "expected": "The main team finds long shots within ten generations and takes most points from the hand-written team.",
+  "observed": "shoot rose from 0 to 10.7 m and pass fell to -2.1 (carry first). The main team took 0.89 of the points from the hand-written team. But generation 16 rated below generation 12 on the ladder (1342 against 1448), and with 12 games per candidate the weak genes moved by noise: wait drifted to 0.33 although every lever setting of it costs goals. Both exploiters lost to the main team (-0.16 and -0.25 goals per game): four generations was too small a budget to be real pressure.",
+  "change": "Round 2: 312 games per generation instead of 108, exploiters with 8 generations and 6 openings, shoot allowed up to 20 m instead of 12 m to learn whether it has an interior optimum. The final team will be the main checkpoint with the highest ladder rating on selection openings, not the last generation."
+ },
+ {
+  "n": 2,
+  "name": "League round 2, generations 17 to 40",
+  "expected": "Larger batches let the late generations beat the recent ones. Exploiters with a real budget beat the main team. shoot shows whether it has an interior optimum.",
+  "observed": "The newest generations top the ladder: generation 40 at 1501 [1460, 1556], against 1397 for round 1's best. The climb is not smooth: generations 16 to 32 rate no better than generation 12 while shoot rose from 8.5 m to 17.3 m. The gain came when the main team began to defend deeper, a change it took from the exploiters, a lineage of their own with a deep cover line and a long passing range. The exploiter of generation 24 beat the main team by +0.44 goals per game, the next two by +0.13 and +0.06. shoot levelled off near 18.5 m inside its 20 m limit. push sat on its -4 m limit. Against the hand-written team the margin has saturated (+1.41 at generation 40, +1.56 at generation 16 on the same validation openings) while the ladder still separates them by 190 points.",
+  "change": "Round 3 at full size: 544 games per generation instead of 312, push allowed down to -8 m instead of -4 m, exploiters with 17 candidates. Ladder on 32 openings over every member; the final team is the main checkpoint with the highest rating on it."
+ },
+ {
+  "n": 3,
+  "name": "League round 3, generations 41 to 64",
+  "expected": "Cleaner batches keep the rating rising through the defensive genes. push shows an interior optimum inside its wider range.",
+  "observed": "The ladder levelled off: generations 44 to 64 rate between 1501 and 1512, inside each other's intervals, and generation 40 sits at 1490. Round 3 added about 20 points, which the ladder cannot tell from none. What it bought is cover against the exploiter budget: the three exploiters scored -0.03, 0.00 and -0.16 goals per game against the main team, where round 2's scored +0.44, +0.13 and +0.06. push settled near -5.5 m inside its limit. shoot ran to its 20 m limit. No three-way cycle at 64 games per pairing.",
+  "change": "No further training. Generation 56, the highest-rated main checkpoint on the 32-opening ladder, is frozen by the registered rule and scored once. It is one of a plateau, not a single best."
+ }
+]

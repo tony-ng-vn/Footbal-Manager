@@ -1,0 +1,21 @@
+{
+ "label": "rule-es",
+ "modules": [
+  {
+   "hook": "release",
+   "module": "research/rl/experiments/03-release-timing-ppo/release.ts",
+   "params": {
+    "rule": {
+     "lane": 0.0,
+     "arrival": 0.8096,
+     "wait": 0.3905,
+     "defer": "reconsider"
+    },
+    "kicks": [
+     "pass"
+    ],
+    "maxWait": 1
+   }
+  }
+ ]
+}

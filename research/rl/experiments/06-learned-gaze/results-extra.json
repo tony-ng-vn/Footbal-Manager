@@ -1,0 +1,332 @@
+{
+ "training": {
+  "ppoRound1": {
+   "env": "3v3",
+   "games": 2304,
+   "seconds": 60,
+   "workerSeconds": 7648.8,
+   "awakeSeconds": 2379.9,
+   "updates": 24,
+   "gamesPerUpdate": 96,
+   "note": "Reward: goals plus half a point per direct reception, for minus against. 24 updates of 96 games against the baseline team."
+  },
+  "ppoRound2": {
+   "env": "3v3",
+   "games": 2304,
+   "seconds": 60,
+   "workerSeconds": 4416.3,
+   "awakeSeconds": 2138.5,
+   "updates": 24,
+   "gamesPerUpdate": 96,
+   "note": "Continued from update 24 with goals as the only reward, no entropy bonus and half the step size."
+  },
+  "evolutionControl": {
+   "env": "3v3",
+   "games": 1296,
+   "seconds": 60,
+   "workerSeconds": 141.5,
+   "awakeSeconds": 141.5,
+   "note": "12 generations of 108 games on the 49-number rule. 972 games logged 106.1 worker seconds; the first 324 ran before an interruption and are counted at the same rate."
+  },
+  "diagnostics3v3": {
+   "part": "evaluation",
+   "env": "3v3",
+   "games": 5702,
+   "seconds": 60,
+   "workerSeconds": 516.0,
+   "awakeSeconds": 516.0,
+   "note": "Not cached: gaze traces (384), clip scans on demo seeds (126) and the exploit-audit re-plays of final openings (1,352 with events kept on the first 32 openings, then all 3,840 panel games again for per-game flags). Time from the measured runs, about 0.09 s a game."
+  },
+  "diagnostics11v11": {
+   "part": "evaluation",
+   "env": "11v11",
+   "games": 30,
+   "seconds": 86,
+   "workerSeconds": 43.0,
+   "awakeSeconds": 43.0,
+   "note": "Not cached: clip scans on demo seeds, 43 simulated minutes."
+  }
+ },
+ "iterations": [
+  {
+   "n": 0,
+   "expected": "Perfect vision helps a 3v3 team score.",
+   "observed": "Ceiling test: goals flat (-0.06 [-0.15, +0.03]), direct receptions +12%. On the full pitch receptions +30%.",
+   "change": "Added a full-pitch transfer and a hand-set scan rule as a control."
+  },
+  {
+   "n": 1,
+   "expected": "PPO on goals plus receptions recovers +0.10 receptions with goals flat.",
+   "observed": "Goals +0.26 on selection seeds, receptions -0.30. The scored policy holds one look, over the right shoulder, 99% of the time.",
+   "change": "Primary metric amended to goal difference before validation. Round 2 trains on goals only."
+  },
+  {
+   "n": 2,
+   "expected": "Goals-only PPO keeps the gain and makes the scored policy scan.",
+   "observed": "A real scanning policy appears (78 turns a minute, more teammates seen) but selection goal difference drops to +0.14.",
+   "change": "Froze round 1 update 16 as primary. Declared round 2 update 24 as a secondary on the same seeds."
+  },
+  {
+   "n": 3,
+   "expected": "Validation: primary about +0.15 goals, secondary about +0.08.",
+   "observed": "Primary +0.21 [+0.13, +0.28], secondary +0.10 [+0.02, +0.18] on 96 fresh openings against five held-out opponents.",
+   "change": "None. The final was scored once."
+  },
+  {
+   "n": 4,
+   "expected": "Final: primary about +0.15 goals. On the full pitch it trails the hand-written looks on receptions.",
+   "observed": "Primary +0.15 [+0.09, +0.21]. Secondary +0.03 [-0.02, +0.09]. Full pitch: primary +0.50 goals with 67% more contact bursts; the scan rule +0.69 goals and +27% receptions.",
+   "change": "Primary stays in research. The scan rule is the promotion candidate for the full pitch."
+  },
+  {
+   "n": 5,
+   "expected": "An evolved 49-number rule finds the shoulder look or a scan.",
+   "observed": "Null: +0.04, +0.02 and -0.10 goals at generations 4, 8 and 12. Six openings a generation are too noisy for a +0.2 effect.",
+   "change": "None. Logged as a control."
+  }
+ ],
+ "ladder": {
+  "file": "ladder.json",
+  "seeds": {
+   "first": 650001000,
+   "last": 650001031,
+   "count": 32
+  },
+  "games": 2496,
+  "entries": [
+   {
+    "id": "torso",
+    "step": 0,
+    "kind": "baseline",
+    "elo": 1000,
+    "lo": 1000,
+    "hi": 1000
+   },
+   {
+    "id": "track-ball",
+    "step": 0,
+    "kind": "opponent",
+    "elo": 1036.8,
+    "lo": 1017.2,
+    "hi": 1055.9
+   },
+   {
+    "id": "perfect-vision",
+    "step": 0,
+    "kind": "opponent",
+    "elo": 1007.9,
+    "lo": 983.1,
+    "hi": 1032.9
+   },
+   {
+    "id": "r1-004",
+    "step": 4,
+    "kind": "checkpoint",
+    "elo": 991.3,
+    "lo": 961.6,
+    "hi": 1021.5
+   },
+   {
+    "id": "r1-008",
+    "step": 8,
+    "kind": "checkpoint",
+    "elo": 1049.2,
+    "lo": 1013,
+    "hi": 1090.1
+   },
+   {
+    "id": "r1-012",
+    "step": 12,
+    "kind": "checkpoint",
+    "elo": 1112.9,
+    "lo": 1065.2,
+    "hi": 1158.6
+   },
+   {
+    "id": "r1-016",
+    "step": 16,
+    "kind": "final",
+    "elo": 1084.3,
+    "lo": 1046.2,
+    "hi": 1122.2
+   },
+   {
+    "id": "r1-020",
+    "step": 20,
+    "kind": "checkpoint",
+    "elo": 1088,
+    "lo": 1051.1,
+    "hi": 1127.2
+   },
+   {
+    "id": "r1-024",
+    "step": 24,
+    "kind": "checkpoint",
+    "elo": 1086.1,
+    "lo": 1049.7,
+    "hi": 1123
+   },
+   {
+    "id": "r2-004",
+    "step": 28,
+    "kind": "checkpoint",
+    "elo": 1014.8,
+    "lo": 982.8,
+    "hi": 1043.7
+   },
+   {
+    "id": "r2-008",
+    "step": 32,
+    "kind": "checkpoint",
+    "elo": 1034.7,
+    "lo": 997.7,
+    "hi": 1068.4
+   },
+   {
+    "id": "r2-012",
+    "step": 36,
+    "kind": "checkpoint",
+    "elo": 1009.4,
+    "lo": 977,
+    "hi": 1044.1
+   },
+   {
+    "id": "r2-016",
+    "step": 40,
+    "kind": "checkpoint",
+    "elo": 1032.9,
+    "lo": 997,
+    "hi": 1070
+   },
+   {
+    "id": "r2-020",
+    "step": 44,
+    "kind": "checkpoint",
+    "elo": 1013,
+    "lo": 971.8,
+    "hi": 1055.2
+   },
+   {
+    "id": "r2-024",
+    "step": 48,
+    "kind": "checkpoint",
+    "elo": 1031.1,
+    "lo": 993.4,
+    "hi": 1072.5
+   }
+  ]
+ },
+ "traces": {
+  "file": "results/trace-3v3-candidates.json",
+  "note": "Share of observations in which each look was held, turns per player-minute and how fresh teammates were, on 16 development openings from both sides.",
+  "torso": {
+   "turnsPerPlayerMinute": 0.0,
+   "matesFresh": 0.794,
+   "ballStaleOrMissing": 0.11
+  },
+  "primary": {
+   "held": "right shoulder 99.2%",
+   "turnsPerPlayerMinute": 3.22,
+   "matesFresh": 0.671,
+   "ballStaleOrMissing": 0.153
+  },
+  "secondary": {
+   "held": "stalest teammate 36%, left shoulder 37%, nearest opponent 26%",
+   "turnsPerPlayerMinute": 77.5,
+   "matesFresh": 0.874,
+   "ballStaleOrMissing": 0.109
+  }
+ },
+ "frozen": {
+  "primary": {
+   "spec": "specs/final.json",
+   "spec11v11": "specs/final11.json",
+   "weights": "weights.json",
+   "from": "PPO round 1, update 16"
+  },
+  "secondary": {
+   "spec": "specs/second.json",
+   "spec11v11": "specs/second11.json",
+   "weights": "weights-second.json",
+   "from": "PPO round 2, update 24 (48 in all)"
+  },
+  "ruleControl": {
+   "spec": "specs/rule-both.json",
+   "spec11v11": "specs/rule-both11.json",
+   "from": "hand-set, no training"
+  }
+ },
+ "promotion": {
+  "candidate": "The scan rule (look at the stalest remembered teammate, else glance over each shoulder once a second, never letting the ball leave the view cone) for 11v11 attention.",
+  "owner": "Perception and attention",
+  "status": "Not committed to src/. Needs a larger full-pitch sample, more opponents and npm test.",
+  "notPromotable": "The frozen learned policy. It wins by seeing fewer teammates, and on the full pitch its gain comes with 67% more contact bursts."
+ },
+ "caveat": "The 3v3 win is real on fresh seeds but it is not better looking: the policy stares over one shoulder, sees fewer teammates, passes less and shoots more. Perfect vision does not raise 3v3 goals at all.",
+ "audit": {
+  "outside": {
+   "note": "Per-game furthest distance any runner of the arm went beyond the pitch, final 3v3 panel, 1,920 games per arm.",
+   "learned": {
+    "max": 1.63,
+    "gamesOver1_5m": 1,
+    "gamesOver1m": 26,
+    "mean": 0.505,
+    "worst": {
+     "seed": 670000160,
+     "opponent": "intermediate",
+     "side": "home"
+    }
+   },
+   "baseline": {
+    "max": 1.44,
+    "gamesOver1_5m": 0,
+    "gamesOver1m": 16,
+    "mean": 0.449
+   }
+  },
+  "replayAudit": {
+   "openings": 12,
+   "learned": {
+    "errors": 0,
+    "contactBurstWarnings": 134,
+    "concentratedContactWarnings": 2
+   },
+   "baseline": {
+    "errors": 0,
+    "contactBurstWarnings": 146,
+    "concentratedContactWarnings": 4
+   }
+  },
+  "inspected": {
+   "gained": [
+    [
+     670000012,
+     "intermediate"
+    ],
+    [
+     670000003,
+     "stretched"
+    ],
+    [
+     670000019,
+     "track-ball"
+    ]
+   ],
+   "lost": [
+    [
+     670000009,
+     "stretched"
+    ],
+    [
+     670000004,
+     "stretched"
+    ],
+    [
+     670000024,
+     "compact"
+    ]
+   ]
+  },
+  "replayOfFinal": "Re-playing all 3,840 panel games reproduced the final totals exactly (goal difference 380 and 94, contact bursts 12,570 and 12,515)."
+ }
+}

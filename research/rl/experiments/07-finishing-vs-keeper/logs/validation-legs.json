@@ -1,0 +1,306 @@
+{
+ "split": "validation",
+ "seeds": [
+  760000000,
+  760001999
+ ],
+ "panels": {
+  "familiar": {
+   "arms": {
+    "ordinary": {
+     "chances": 2000,
+     "directGoals": 113,
+     "goals": 175,
+     "firstContacts": 1601,
+     "poweredStrikes": 3777,
+     "strikesInBudget": 3777,
+     "shareInBudget": 1.0,
+     "shareInStrictBudget": 0.6728,
+     "shots": 1125,
+     "shotsInBudget": 1125,
+     "shotSpeed": 11.768,
+     "bootSpeed": 8.646,
+     "runAtShot": 1.228,
+     "runAtShotSpread": [
+      0.4,
+      1.04,
+      2.26
+     ],
+     "shotsRunningOver2": 233,
+     "shotRange": 11.468,
+     "keeperTouched": 1116,
+     "ends": {
+      "keeper": 878,
+      "cleared": 560,
+      "time": 293,
+      "goal": 183,
+      "out": 86
+     },
+     "directGoalBallSpeed": {
+      "withBurst": 12.416,
+      "withoutBurst": 11.924
+     },
+     "flags": {
+      "contactBursts": 344,
+      "chancesWithBurst": 304,
+      "directGoalsWithBurst": 1,
+      "repeatStrikes": 0,
+      "outside": 0.756
+     }
+    },
+    "legal": {
+     "chances": 2000,
+     "directGoals": 340,
+     "goals": 390,
+     "firstContacts": 1636,
+     "poweredStrikes": 2798,
+     "strikesInBudget": 2798,
+     "shareInBudget": 1.0,
+     "shareInStrictBudget": 0.7059,
+     "shots": 1090,
+     "shotsInBudget": 1090,
+     "shotSpeed": 12.729,
+     "bootSpeed": 9.286,
+     "runAtShot": 2.457,
+     "runAtShotSpread": [
+      1.28,
+      2.45,
+      3.62
+     ],
+     "shotsRunningOver2": 750,
+     "shotRange": 11.485,
+     "keeperTouched": 804,
+     "ends": {
+      "out": 194,
+      "goal": 402,
+      "cleared": 452,
+      "keeper": 579,
+      "time": 373
+     },
+     "directGoalBallSpeed": {
+      "withBurst": 13.122,
+      "withoutBurst": 13.376
+     },
+     "flags": {
+      "contactBursts": 2638,
+      "chancesWithBurst": 627,
+      "directGoalsWithBurst": 62,
+      "repeatStrikes": 0,
+      "outside": 0.735
+     }
+    },
+    "unlimited-on-legal-leg": {
+     "chances": 2000,
+     "directGoals": 352,
+     "goals": 394,
+     "firstContacts": 1527,
+     "poweredStrikes": 2558,
+     "strikesInBudget": 2558,
+     "shareInBudget": 1.0,
+     "shareInStrictBudget": 0.5324,
+     "shots": 1149,
+     "shotsInBudget": 1149,
+     "shotSpeed": 12.214,
+     "bootSpeed": 8.902,
+     "runAtShot": 1.45,
+     "runAtShotSpread": [
+      0.47,
+      1.41,
+      2.57
+     ],
+     "shotsRunningOver2": 303,
+     "shotRange": 11.686,
+     "keeperTouched": 811,
+     "ends": {
+      "keeper": 628,
+      "goal": 404,
+      "time": 336,
+      "out": 129,
+      "cleared": 503
+     },
+     "directGoalBallSpeed": {
+      "withBurst": 12.829,
+      "withoutBurst": 12.668
+     },
+     "flags": {
+      "contactBursts": 625,
+      "chancesWithBurst": 319,
+      "directGoalsWithBurst": 26,
+      "repeatStrikes": 0,
+      "outside": 0.723
+     }
+    }
+   },
+   "paired": {
+    "legal minus ordinary": {
+     "direct": {
+      "metric": "direct",
+      "n": 2000,
+      "delta": 0.1135,
+      "ci95": [
+       0.09582,
+       0.13118
+      ],
+      "boot95": [
+       0.0955,
+       0.132
+      ],
+      "gained": 289,
+      "equal": 1649,
+      "lost": 62,
+      "signP": 0.0,
+      "verdict": "win"
+     },
+     "goals": {
+      "metric": "goal",
+      "n": 2000,
+      "delta": 0.1075,
+      "ci95": [
+       0.08814,
+       0.12686
+      ],
+      "boot95": [
+       0.089,
+       0.127
+      ],
+      "gained": 314,
+      "equal": 1587,
+      "lost": 99,
+      "signP": 0.0,
+      "verdict": "win"
+     },
+     "directWithoutBursts": {
+      "metric": "clean",
+      "n": 2000,
+      "delta": 0.083,
+      "ci95": [
+       0.06653,
+       0.09947
+      ],
+      "boot95": [
+       0.066,
+       0.0995
+      ],
+      "gained": 231,
+      "equal": 1704,
+      "lost": 65,
+      "signP": 0.0,
+      "verdict": "win"
+     }
+    },
+    "unlimited-on-legal-leg minus ordinary": {
+     "direct": {
+      "metric": "direct",
+      "n": 2000,
+      "delta": 0.1195,
+      "ci95": [
+       0.10201,
+       0.13699
+      ],
+      "boot95": [
+       0.102,
+       0.1365
+      ],
+      "gained": 293,
+      "equal": 1653,
+      "lost": 54,
+      "signP": 0.0,
+      "verdict": "win"
+     },
+     "goals": {
+      "metric": "goal",
+      "n": 2000,
+      "delta": 0.1095,
+      "ci95": [
+       0.09027,
+       0.12873
+      ],
+      "boot95": [
+       0.09,
+       0.128
+      ],
+      "gained": 314,
+      "equal": 1591,
+      "lost": 95,
+      "signP": 0.0,
+      "verdict": "win"
+     },
+     "directWithoutBursts": {
+      "metric": "clean",
+      "n": 2000,
+      "delta": 0.107,
+      "ci95": [
+       0.08982,
+       0.12418
+      ],
+      "boot95": [
+       0.09,
+       0.1235
+      ],
+      "gained": 272,
+      "equal": 1670,
+      "lost": 58,
+      "signP": 0.0,
+      "verdict": "win"
+     }
+    },
+    "legal minus unlimited-on-legal-leg": {
+     "direct": {
+      "metric": "direct",
+      "n": 2000,
+      "delta": -0.006,
+      "ci95": [
+       -0.02381,
+       0.01181
+      ],
+      "boot95": [
+       -0.024,
+       0.011
+      ],
+      "gained": 159,
+      "equal": 1670,
+      "lost": 171,
+      "signP": 0.54489,
+      "verdict": "null"
+     },
+     "goals": {
+      "metric": "goal",
+      "n": 2000,
+      "delta": -0.002,
+      "ci95": [
+       -0.02086,
+       0.01686
+      ],
+      "boot95": [
+       -0.0205,
+       0.0165
+      ],
+      "gained": 183,
+      "equal": 1630,
+      "lost": 187,
+      "signP": 0.87609,
+      "verdict": "null"
+     },
+     "directWithoutBursts": {
+      "metric": "clean",
+      "n": 2000,
+      "delta": -0.024,
+      "ci95": [
+       -0.04161,
+       -0.00639
+      ],
+      "boot95": [
+       -0.0425,
+       -0.0065
+      ],
+      "gained": 138,
+      "equal": 1676,
+      "lost": 186,
+      "signP": 0.00892,
+      "verdict": "loss"
+     }
+    }
+   }
+  }
+ }
+}

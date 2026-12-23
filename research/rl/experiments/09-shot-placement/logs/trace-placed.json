@@ -1,0 +1,109 @@
+{
+ "label": "trace placed",
+ "note": "Development chances. Nothing here is a score.",
+ "seeds": [
+  740010000,
+  740012999
+ ],
+ "condition": "familiar",
+ "legLimit": true,
+ "weights": null,
+ "brain": {
+  "placeContact": true
+ },
+ "chances": 3000,
+ "directGoals": 236,
+ "goals": 305,
+ "shots": 1724,
+ "shotsWithGoalAim": 1713,
+ "replicaPicksTheSameKick": 1,
+ "a_keeperSeen": {
+  "inBelief": 0.999,
+  "olderThan200ms": 0.094,
+  "positionError": 0,
+  "riskOfPickedAim": 0.383,
+  "riskSpreadAcrossAims": 0.15
+ },
+ "b_choice": {
+  "pickedIsLowestRisk": 0.782,
+  "riskGivenUpWhenNot": 0.012,
+  "keeperFromPickedLine": 1.224,
+  "keeperFromWidestCandidate": 1.403
+ },
+ "c_execution": {
+  "shotsWithPath": 1435,
+  "aimErrorRad": {
+   "median": 0.018,
+   "p90": 0.105
+  },
+  "aimErrorAtGoalLine": 0.251,
+  "aimFromCentre": 2.214,
+  "crossFromCentre": 1.928,
+  "onTarget": 0.98,
+  "aimOffCentreRad": 0.165,
+  "facingOffAimAtStrike": 0.255,
+  "aimErrorPerRadOfFacing": 0.165,
+  "correlationWithFacing": 0.53,
+  "errorTowardsPost": {
+   "median": -0.011,
+   "p95": 0.033,
+   "p975": 0.08,
+   "shareInsideAim": 0.678
+  }
+ },
+ "d_commitment": {
+  "waitSeconds": 0.25,
+  "keeperMoved": 0.516,
+  "keeperFromChosenLineAtChoice": 1.224,
+  "atStrike": 1.009
+ },
+ "e_timing": {
+  "shotTime": 2.495,
+  "range": 11.443,
+  "ballSpeed": 11.386,
+  "run": 1.061
+ },
+ "keeperFromPath": {
+  "aimedLineAtStrike": 1.147,
+  "actualPath": 0.911
+ },
+ "onTargetByKeeperFromPath": [
+  {
+   "from": 0,
+   "to": 0.5,
+   "shots": 360,
+   "directGoals": 64
+  },
+  {
+   "from": 0.5,
+   "to": 1,
+   "shots": 403,
+   "directGoals": 115
+  },
+  {
+   "from": 1,
+   "to": 1.5,
+   "shots": 283,
+   "directGoals": 47
+  },
+  {
+   "from": 1.5,
+   "to": 2.5,
+   "shots": 328,
+   "directGoals": 10
+  },
+  {
+   "from": 2.5,
+   "to": null,
+   "shots": 33,
+   "directGoals": 0
+  }
+ ],
+ "usage": {
+  "label": "trace placed",
+  "chances": 3000,
+  "simulatedSeconds": 12789.471,
+  "decisions": 688792,
+  "workerCpuSeconds": 7.76
+ }
+}

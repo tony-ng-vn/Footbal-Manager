@@ -1,0 +1,76 @@
+{
+  "verification": {
+    "games": 208024,
+    "detail": "03: 4,224 games. 04: 240 source minutes with their branches. 05: 9,344 games. 06: 6,336 games in 3v3 and 96 on the full pitch. 07: 40,000 chances scored and 2,000 followed past the keeper (not counted). 08: 1,408 games. 09: 96,000 chances re-scored and 48,000 fresh chances. 02: 2,560 games. 01: 64 full-pitch games. 10: 64 full-pitch games."
+  },
+  "experiments": {
+    "03-release-timing-ppo": {
+      "short": "Pass now or wait a moment?",
+      "expected": "A null near +0.02 goals per game: the ceiling test showed the room is foresight",
+      "replication": "Identical on all 2,112 games. 96 fresh openings: −0.054 (−0.100 to −0.009), so it leans to a small loss"
+    },
+    "04-press-or-cover": {
+      "short": "After losing the ball, chase or drop off?",
+      "expected": "A null: the oracle gain looked like sensitivity to any disturbance",
+      "replication": "40 openings identical. 200 fresh openings: 780 won back against 780, 0.00 (−0.57 to +0.58)"
+    },
+    "05-offball-mappo": {
+      "short": "Where should players without the ball stand?",
+      "expected": "+0.15 to +0.30 goals per game, and a null against the best hand-tuned setting",
+      "replication": "All 7,040 games reproduce. 96 fresh openings: +0.205 (+0.128 to +0.283)"
+    },
+    "06-learned-gaze": {
+      "short": "Can players learn where to look?",
+      "expected": "First: +0.10 direct receptions, goals flat. Amended before validation: +0.15 goals per game",
+      "verdictNote": "on the amended measure. A loss on the first one: −0.29 direct receptions a game",
+      "replication": "Identical on all 4,224 games. 96 fresh openings: +0.195 (+0.111 to +0.279). Scan rule on the full pitch, 12 fresh openings: +7.0 direct receptions (+4.0 to +10.0), goals +0.13 (−0.17 to +0.42)"
+    },
+    "07-finishing-vs-keeper": {
+      "short": "Finishing against a keeper with a legal leg",
+      "unitOfN": "chances",
+      "unit": "direct goals per 100 chances",
+      "expected": "A legal forward beats the hand-written one by a better run-up, well short of the unlimited one",
+      "replication": "210 against 618 reproduced exactly. 4,000 fresh chances: 193 against 655, +11.6 points (+10.3 to +12.8)"
+    },
+    "08-selfplay-league": {
+      "short": "A self-play league on twelve team numbers",
+      "expected": "A climb to +0.7 to +1.0 goals per game, and a null for the coach that changes style mid-game",
+      "verdictNote": "by finding the open goal: 3v3 has no goalkeeper",
+      "replication": "Identical on all 256 games. 128 fresh openings: +1.48 (+1.38 to +1.58). The hand-written team with only the shot number changed: +1.38"
+    },
+    "09-shot-placement": {
+      "kind": "game",
+      "short": "Make the hand-written forward hit its aim (follow-up to 07, nothing trained)",
+      "unitOfN": "chances",
+      "unit": "direct goals per 100 chances",
+      "expected": "About +3 direct goals per 100 chances with the leg limit, from putting the ball on the aimed line",
+      "verdictNote": "in the drill. In 11v11 matches: no measurable effect",
+      "replication": "Identical on every final number. 2,000 fresh chances: 90 against 163, +3.65 (+2.56 to +4.74). Without the leg limit, level with the learned forward"
+    },
+    "02-pass-choice-value": {
+      "short": "Choose passes by learned value",
+      "unitOfN": "openings",
+      "unit": "goals per game",
+      "expected": "A small gain from better pass choice; a hand-set shoot-more team as the reference",
+      "verdictNote": "by the registered flags rule. The gain is real but a hand-set shoot-more, pass-less team matches it",
+      "replication": "64 fresh openings: +0.54 (+0.43 to +0.65). Against the hand-set team: +0.02 (−0.07 to +0.11)"
+    },
+    "01-coach-plan-es": {
+      "short": "Evolve the coach's game plan",
+      "unitOfN": "openings",
+      "unit": "shot difference per 15 minutes",
+      "expected": "A better shot difference for the possession plan, mostly against the pressing side",
+      "verdictNote": "mostly against the low block. The evolved plan is a pressing plan",
+      "replication": "8 fresh openings: shots +4.7 (+2.9 to +6.5), shots against −1.2, goals +0.47 (+0.25 to +0.69)"
+    },
+    "10-scan-rule": {
+      "kind": "game",
+      "short": "Let players look around while watching the ball (follow-up to 06, nothing trained)",
+      "unitOfN": "openings",
+      "unit": "direct receptions per 15 minutes",
+      "expected": "About +6 direct receptions and +0.8 shots per team per fifteen minutes",
+      "verdictNote": "on receptions. Shots +1.5, goals no clear difference",
+      "replication": "8 fresh openings: +4.9 receptions (+0.8 to +9.0). Shots +0.9 (−0.7 to +2.6), not shown on 8"
+    }
+  }
+}

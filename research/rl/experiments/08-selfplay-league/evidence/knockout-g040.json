@@ -1,0 +1,377 @@
+{
+ "experiment": "08-selfplay-league",
+ "team": "specs/main-g040.json",
+ "dna": {
+  "range": 4.1919,
+  "depth": 0.6321,
+  "push": -4.0,
+  "width": 0.1374,
+  "line": -1.9014,
+  "shoot": 18.2216,
+  "pass": -2.3789,
+  "direct": -0.04,
+  "wait": 0.184,
+  "space": 1.2394,
+  "press": 22.553,
+  "gaze": 0.0
+ },
+ "seeds": {
+  "split": "validation",
+  "first": 860001000,
+  "count": 32
+ },
+ "gamesPerRow": 128,
+ "note": "Each row puts one gene back to its default. `vsHandWritten` and `vsIntact` are goal difference per game from the row's side. `bursts` are contact bursts per game for the row's team and for the hand-written team in the same games.",
+ "rows": [
+  {
+   "knockedOut": "intact",
+   "value": null,
+   "default": null,
+   "vsHandWritten": {
+    "mean": 1.4844,
+    "ci95": [
+     1.2952,
+     1.6736
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "bursts": 9.297,
+   "burstsHandWritten": 6.969,
+   "shots": 10.422,
+   "passes": 0.5,
+   "possession": 0.402
+  },
+  {
+   "knockedOut": "range",
+   "value": 4.1919,
+   "default": 7.0,
+   "vsHandWritten": {
+    "mean": 1.4375,
+    "ci95": [
+     1.2521,
+     1.6229
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "bursts": 10.828,
+   "burstsHandWritten": 7.812,
+   "shots": 9.938,
+   "passes": 0.594,
+   "possession": 0.387,
+   "vsIntact": {
+    "mean": -0.0156,
+    "ci95": [
+     -0.2334,
+     0.2021
+    ],
+    "gained": 7,
+    "equal": 16,
+    "lost": 9
+   }
+  },
+  {
+   "knockedOut": "depth",
+   "value": 0.6321,
+   "default": 0.42,
+   "vsHandWritten": {
+    "mean": 1.2812,
+    "ci95": [
+     1.1112,
+     1.4513
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "bursts": 10.328,
+   "burstsHandWritten": 6.797,
+   "shots": 9.578,
+   "passes": 0.594,
+   "possession": 0.431,
+   "vsIntact": {
+    "mean": -0.1875,
+    "ci95": [
+     -0.3446,
+     -0.0304
+    ],
+    "gained": 6,
+    "equal": 11,
+    "lost": 15
+   }
+  },
+  {
+   "knockedOut": "push",
+   "value": -4.0,
+   "default": 0.0,
+   "vsHandWritten": {
+    "mean": 1.3281,
+    "ci95": [
+     1.1435,
+     1.5128
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "bursts": 14.141,
+   "burstsHandWritten": 10.094,
+   "shots": 9.953,
+   "passes": 0.578,
+   "possession": 0.45,
+   "vsIntact": {
+    "mean": -0.2031,
+    "ci95": [
+     -0.3547,
+     -0.0516
+    ],
+    "gained": 4,
+    "equal": 15,
+    "lost": 13
+   }
+  },
+  {
+   "knockedOut": "width",
+   "value": 0.1374,
+   "default": 0.0,
+   "vsHandWritten": {
+    "mean": 1.375,
+    "ci95": [
+     1.1594,
+     1.5906
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "bursts": 11.188,
+   "burstsHandWritten": 8.828,
+   "shots": 9.719,
+   "passes": 0.516,
+   "possession": 0.42,
+   "vsIntact": {
+    "mean": 0.0312,
+    "ci95": [
+     -0.1749,
+     0.2374
+    ],
+    "gained": 14,
+    "equal": 9,
+    "lost": 9
+   }
+  },
+  {
+   "knockedOut": "line",
+   "value": -1.9014,
+   "default": 0.0,
+   "vsHandWritten": {
+    "mean": 1.5156,
+    "ci95": [
+     1.3425,
+     1.6888
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "bursts": 8.531,
+   "burstsHandWritten": 6.438,
+   "shots": 9.672,
+   "passes": 0.484,
+   "possession": 0.444,
+   "vsIntact": {
+    "mean": -0.0469,
+    "ci95": [
+     -0.2249,
+     0.1311
+    ],
+    "gained": 9,
+    "equal": 14,
+    "lost": 9
+   }
+  },
+  {
+   "knockedOut": "shoot",
+   "value": 18.2216,
+   "default": 0.0,
+   "vsHandWritten": {
+    "mean": 0.5625,
+    "ci95": [
+     0.3935,
+     0.7315
+    ],
+    "gained": 23,
+    "equal": 8,
+    "lost": 1
+   },
+   "bursts": 5.812,
+   "burstsHandWritten": 7.594,
+   "shots": 3.078,
+   "passes": 1.203,
+   "possession": 0.476,
+   "vsIntact": {
+    "mean": -1.0625,
+    "ci95": [
+     -1.2769,
+     -0.8481
+    ],
+    "gained": 0,
+    "equal": 3,
+    "lost": 29
+   }
+  },
+  {
+   "knockedOut": "pass",
+   "value": -2.3789,
+   "default": 0.0,
+   "vsHandWritten": {
+    "mean": 1.4531,
+    "ci95": [
+     1.2646,
+     1.6417
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "bursts": 7.969,
+   "burstsHandWritten": 6.031,
+   "shots": 10.25,
+   "passes": 0.609,
+   "possession": 0.401,
+   "vsIntact": {
+    "mean": -0.0469,
+    "ci95": [
+     -0.2193,
+     0.1256
+    ],
+    "gained": 7,
+    "equal": 15,
+    "lost": 10
+   }
+  },
+  {
+   "knockedOut": "direct",
+   "value": -0.04,
+   "default": 0.0,
+   "vsHandWritten": {
+    "mean": 1.4531,
+    "ci95": [
+     1.2751,
+     1.6311
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "bursts": 9.234,
+   "burstsHandWritten": 7.016,
+   "shots": 10.438,
+   "passes": 0.516,
+   "possession": 0.401,
+   "vsIntact": {
+    "mean": 0.0,
+    "ci95": [
+     -0.1078,
+     0.1078
+    ],
+    "gained": 6,
+    "equal": 20,
+    "lost": 6
+   }
+  },
+  {
+   "knockedOut": "wait",
+   "value": 0.184,
+   "default": 0.0,
+   "vsHandWritten": {
+    "mean": 1.4844,
+    "ci95": [
+     1.2952,
+     1.6736
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "bursts": 9.297,
+   "burstsHandWritten": 6.969,
+   "shots": 10.422,
+   "passes": 0.5,
+   "possession": 0.402,
+   "vsIntact": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "gained": 0,
+    "equal": 32,
+    "lost": 0
+   }
+  },
+  {
+   "knockedOut": "space",
+   "value": 1.2394,
+   "default": 1.2,
+   "vsHandWritten": {
+    "mean": 1.4844,
+    "ci95": [
+     1.2952,
+     1.6736
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "bursts": 9.297,
+   "burstsHandWritten": 6.969,
+   "shots": 10.422,
+   "passes": 0.5,
+   "possession": 0.402,
+   "vsIntact": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "gained": 0,
+    "equal": 32,
+    "lost": 0
+   }
+  },
+  {
+   "knockedOut": "press",
+   "value": 22.553,
+   "default": 24.0,
+   "vsHandWritten": {
+    "mean": 1.4844,
+    "ci95": [
+     1.2952,
+     1.6736
+    ],
+    "gained": 32,
+    "equal": 0,
+    "lost": 0
+   },
+   "bursts": 9.297,
+   "burstsHandWritten": 6.969,
+   "shots": 10.422,
+   "passes": 0.5,
+   "possession": 0.402,
+   "vsIntact": {
+    "mean": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "gained": 0,
+    "equal": 32,
+    "lost": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,111 @@
+{
+ "rule": "Among candidates that ever defer, freeze the highest pooled goal difference against baseline, tight and wide.",
+ "openings": 32,
+ "seeds": [
+  350000000,
+  350000031
+ ],
+ "chosen": "fitted-m05",
+ "candidates": {
+  "ppo-iter-060": {
+   "gd": 0,
+   "ci95": [
+    0,
+    0
+   ],
+   "gained": 0,
+   "equal": 32,
+   "lost": 0,
+   "direct": 0,
+   "turnovers": 0,
+   "shots": 0,
+   "everDefers": false,
+   "games": 384,
+   "panels": {
+    "baseline": 0,
+    "tight": 0,
+    "wide": 0
+   }
+  },
+  "fitted-m02": {
+   "gd": -0.224,
+   "ci95": [
+    -0.3877,
+    -0.0602
+   ],
+   "gained": 9,
+   "equal": 3,
+   "lost": 20,
+   "direct": 0.0781,
+   "turnovers": 0.4688,
+   "shots": -0.6927,
+   "everDefers": true,
+   "games": 384,
+   "panels": {
+    "baseline": -0.2344,
+    "tight": -0.0312,
+    "wide": -0.4062
+   }
+  },
+  "fitted-m05": {
+   "gd": 0.0,
+   "ci95": [
+    -0.0928,
+    0.0928
+   ],
+   "gained": 10,
+   "equal": 9,
+   "lost": 13,
+   "direct": -0.1354,
+   "turnovers": 0.1198,
+   "shots": 0.0885,
+   "everDefers": true,
+   "games": 384,
+   "panels": {
+    "baseline": 0.0625,
+    "tight": -0.0312,
+    "wide": -0.0312
+   }
+  },
+  "rule-fit": {
+   "gd": -0.0729,
+   "ci95": [
+    -0.2166,
+    0.0708
+   ],
+   "gained": 12,
+   "equal": 2,
+   "lost": 18,
+   "direct": 0.026,
+   "turnovers": 0.2448,
+   "shots": -0.6823,
+   "everDefers": true,
+   "games": 384,
+   "panels": {
+    "baseline": -0.1094,
+    "tight": 0.0312,
+    "wide": -0.1406
+   }
+  },
+  "rule-es": {
+   "gd": 0,
+   "ci95": [
+    0,
+    0
+   ],
+   "gained": 0,
+   "equal": 32,
+   "lost": 0,
+   "direct": 0,
+   "turnovers": 0,
+   "shots": 0,
+   "everDefers": false,
+   "games": 384,
+   "panels": {
+    "baseline": 0,
+    "tight": 0,
+    "wide": 0
+   }
+  }
+ }
+}
