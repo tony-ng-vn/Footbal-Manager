@@ -68,8 +68,11 @@ node research/rl/media/ladder.mjs --ladder ladder.json --out ladder.mp4 [--forma
 # Result card (both sizes unless --format is given).
 node research/rl/media/card.mjs --results results.json --out card.png
 
-# The game's 3D stage, for 3v3 or 11v11.
-node research/rl/media/hero.mjs --replay match.json.gz --out hero.mp4 --from 14 --to 22 --slowmo goals [--format 16x9|9x16] [--camera Broadcast]
+# The game's 3D stage, for 3v3 or 11v11. Goals hold on the crossing (--hold 1.6).
+node research/rl/media/hero.mjs --replay match.json.gz --out hero.mp4 --from 14 --to 22 --slowmo goals [--format 16x9|9x16] [--camera Broadcast|Touchline] [--focus home-9]
+
+# Two recordings of one seed in the 3D stage: side by side in 16:9, stacked in 9:16, one clock.
+node research/rl/media/hero-compare.mjs --left hand.json.gz --right learned.json.gz --out compare.mp4 --slowmo 316-319@0.33 --focus home-9
 
 # Join, loop, poster.
 node research/rl/media/compose.mjs reel --out reel.mp4 a.mp4 b.mp4 c.mp4
@@ -80,6 +83,31 @@ node research/rl/media/compose.mjs poster --in clip.mp4 --at 5 --out poster.png
 Each takes `--help`. Errors print as one line; set `RL_MEDIA_DEBUG=1` for the stack trace. `--still 3,7.5` on `clip`, `ladder` and `hero` writes PNGs at those output seconds instead of a video, which is the quick way to check a layout.
 `--slowmo` takes `goals` or ranges in match seconds such as `16-17.2@0.3`.
 Without `--from` and `--to` a clip shows the build-up to the first goal.
+
+## In-game evidence for the evals
+
+Three tools film the game itself rather than the tactical board. Output goes to `artifacts/rl-evals/` in the main checkout (`RL_EVALS_DIR` overrides).
+
+```sh
+# One entry of an eval group's clips.json: record both sides, render 16:9 and 9:16.
+node research/rl/media/hero-compare.mjs clip --clips research/rl/evals/eleven/clips.json --id ID
+# The same for a compare clip in an experiment's media.json, labelled "from the experiment".
+node research/rl/media/hero-compare.mjs media --media research/rl/experiments/05-offball-mappo/media.json --id higher-line-finish
+# Title cards and rendered clips joined into one reel.
+node research/rl/media/hero-compare.mjs reel --plan reel.json --format 16x9 --out reel.mp4
+# artifacts/rl-evals/videos/INDEX.md: every rendered clip with its caption, selection and metric.
+node research/rl/media/video-index.mjs
+
+# The shipped pages, filmed frame by frame with a learned preset in the URL.
+node research/rl/media/live.mjs compare --page eleven --seed 83167 --left home=hand-written --right home=look-around \
+  --from 0 --seconds 12 --slow 2.6-5.6@0.25 --format 16x9 --out live.mp4
+node research/rl/media/live.mjs capture --page lab --seed 42 --home look-around --from 0 --seconds 10 --out lab.mp4
+```
+
+- **Clips.** A side names presets (`"home": "look-around"`) or TeamSpec paths (`"homeSpec"`). Presets resolve through `research/rl/evals/<group>/presets.json` when the group ships one, else through the frozen experiment specs listed in `lib/capture.mjs`. Each side is recorded with `cli.ts record` over the window plus 3 s either side; when the window starts after kickoff, a short prefix of both from kickoff finds where the two matches split, and the header says so. A finished render is kept until its clip entry, recordings or drawing page change (`--force` redraws).
+- **Comparison picture.** Header: title, caption, shared clock, speed, selection (best case green, typical grey, failure red) and a strip marking the split and each goal. Each panel: its label with the kit dot of the team the comparison changes, and the score. A focus ring sits on the grass under named players. A goal freezes both panels at the crossing for `--hold` seconds.
+- **Live pages.** Playwright's fake clock owns the page's timers and animation frames, so each output frame advances the page by exactly 32 ms (0.96 of real time at 30 fps) and the page's own speed control gives 0.5 and 0.25. Two pages of one seed are filmed at their panel size and laid out under a header that shows each page's address. Nothing in `src/` changes for this.
+- **Speed.** One render at a time: two headless Chrome renders share the GPU and slow each other far more than twice. Alone, 11v11 at 1080p draws about 13 frames a second, a comparison about half that.
 
 ## Inputs
 
@@ -107,7 +135,8 @@ Writes development inputs to `artifacts/rl-showcase/_samples/inputs/`. The repla
 
 ## Limits
 
-- The 3D shot uses the viewer's own stage, players and cameras. The ball does not spin there, because spin is only kept in the live 11v11 stream, not in a `Replay`. It has no comparison mode and no event callouts.
+- The 3D shot uses the viewer's own stage, players and cameras. The ball does not spin there, because spin is only kept in the live 11v11 stream, not in a `Replay`. Its only callouts are goals and the split.
+- After a goal the recording places the ball on the centre spot at once, so a window that runs past a goal cuts there once its hold ends. `--end-at-goal` stops the window on its last goal.
 - Motion between 20 Hz observations is interpolated linearly, with recorded contacts bending the ball path. A restart placement is a cut.
 - A 3D shot is large (about 18 MB for 10 seconds at 1080p) because turf and crowd detail survive CRF 17. Pass `--crf 23` for roughly a third of that.
 - On sample data in 16:9 the corner tape can cover the top of the opponents' rail on a long ladder. Real data has no tape.
