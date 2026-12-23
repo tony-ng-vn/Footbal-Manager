@@ -58,7 +58,11 @@ for (let tick=0;tick<Math.round(5/DT);tick++) {
   const low = Math.min(...sides.map(side => foot(game,side).low))
   // A separate manual contact fit assumes one supporting boot throughout the cut.
   const grounded = { ...raw, hip:[raw.hip[0],raw.hip[1]-low,raw.hip[2]] }
-  const row = { time,index,raw,grounded }
+  apply(game,grounded)
+  const lifted = game.joints.RightFoot.getWorldPosition(new Vector3())
+  lifted.y += .35
+  reach(game.joints,'Right',lifted,0,0,0)
+  const row = { time,index,raw,grounded,raised:capture(game) }
   rows.push(row)
   if (tick%2) continue
   // Diagnostic intervention only. Rotate about the start of the cut.
