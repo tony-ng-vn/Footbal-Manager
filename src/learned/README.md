@@ -21,7 +21,7 @@ A name that does not exist stops the page with the list of available presets.
 | `hand-written` | default | default | the game |
 | `evolved-plan` | yes | no plan in 3v3 | 01, plan numbers |
 | `pass-value` | yes | yes | 02, value hook, linear 16→1 |
-| `release-timing` | | | 03, release hook, 39→24→3 |
+| `release-timing` | yes | yes | 03, release hook, 39→24→3 |
 | `press-or-cover` | | | 04, closeDown hook, 2 × 39→16→1 |
 | `offball` | | | 05, support hook, 36→32→32→2 |
 | `gaze` | | | 06, attention hook, 29→32→7 |

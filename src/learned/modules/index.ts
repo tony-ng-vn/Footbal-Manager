@@ -2,7 +2,9 @@
 // already has. None moves a player, places the ball or adds an effect.
 import type { Factory, ModuleName } from '../types.ts'
 import { create as passValue } from './pass-value.ts'
+import { create as releaseTiming } from './release-timing.ts'
 
 export const factories: Partial<Record<ModuleName, Factory>> = {
   'pass-value': passValue,
+  'release-timing': releaseTiming,
 }

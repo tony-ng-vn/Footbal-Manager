@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { reference } from '../src/eleven/match.ts'
 import { learnedOptions, withLearned } from '../src/learned/eleven.ts'
-import { tanh } from '../src/learned/math.ts'
+import { acos, atan2, cos, sin, tanh } from '../src/learned/math.ts'
 import { check } from '../src/learned/types.ts'
 import { gamePath, hashes, researchPath } from '../research/rl/evals/parity/paths.ts'
 import { finisherPath } from '../research/rl/evals/parity/finisher.ts'
@@ -32,10 +32,13 @@ test('every committed preset is its frozen research source', () => {
   }
 })
 
-test('the portable tanh returns the bits of Node\'s own', () => {
+// Chrome rounds these differently from Node. The portable ones give Node's bits everywhere.
+test('the portable math returns the bits of Node\'s own', () => {
   for (let i = -4000; i <= 4000; i++) {
-    const x = i * 0.00731 + 1e-9 * i * i
-    assert.ok(Object.is(tanh(x), Math.tanh(x)), String(x))
+    const x = i * 0.00731 + 1e-9 * i * i, y = 7.3 - i * 0.0041
+    for (const [name, mine, native] of [['tanh', tanh(x), Math.tanh(x)], ['sin', sin(x), Math.sin(x)],
+      ['cos', cos(x), Math.cos(x)], ['atan2', atan2(y, x), Math.atan2(y, x)], ['acos', acos(i / 4000), Math.acos(i / 4000)]] as const)
+      assert.ok(Object.is(mine, native), `${name} ${x}`)
   }
 })
 
