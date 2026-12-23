@@ -1,7 +1,7 @@
 import { TICK_HZ, type Player } from '../types.ts'
 import { substeps } from '../small-match/engine.ts'
 import type { Action, Belief, Boot, FrameImpact, MatchEvent, MatchFrame, Runner } from '../small-match/model.ts'
-import { match, type Command, type Fixture, type HalfEnd } from './match.ts'
+import { match, type Command, type Fixture, type HalfEnd, type MatchOptions } from './match.ts'
 
 // The stream is authoritative. Float32 poses are only a display copy. Keep
 // exact events and the final frame for cross-runtime comparisons. Decisions
@@ -22,7 +22,8 @@ export type Packet = {
   events: MatchEvent[], hits: FrameImpact[], changes: Command[], halfEnd?: HalfEnd, final?: MatchFrame
 }
 
-export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet> {
+// `options.tune` passes optional per-team research wrappers through to the match.
+export function* record(config: Fixture, size = 10 * TICK_HZ, options: Pick<MatchOptions, 'tune'> = {}): Generator<Packet> {
   if (!Number.isSafeInteger(size) || size < 1) throw new RangeError('Invalid recording size.')
   const last = config.halfSeconds * 2 * TICK_HZ
   const roster = config.teams.flatMap(t => t.plan.roles)
@@ -33,6 +34,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
   // entire recording. A transfer boundary cannot advance or reset them.
   const turn = new Float32Array(3 * substeps)
   const game = match(config, {
+    ...options,
     observe(view) { views.push(view) },
     turn(step, x, y, z) {
       const i = 3 * (step % substeps)

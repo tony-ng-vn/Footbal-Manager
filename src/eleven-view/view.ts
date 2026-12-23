@@ -20,7 +20,13 @@ const options = $<HTMLDialogElement>('options'), number = $<HTMLInputElement>('n
 const args = new URLSearchParams(location.search)
 const initial = args.has('seed') ? Number(args.get('seed')) : undefined
 const archive = new Archive()
-const config = reference(initial)
+// Learned teams are opt-in by URL: ?home=<preset>&away=<preset>. See src/learned/README.md.
+const learned = args.has('home') || args.has('away')
+  ? await import('../learned/browser.ts').then(m => m.choose('11v11', args)).catch((e: unknown) => e instanceof Error ? e : Error(String(e)))
+  : undefined
+const config = learned && !(learned instanceof Error)
+  ? (await import('../learned/eleven.ts')).withLearned(reference(initial), learned.teams) : reference(initial)
+const keep = ['home', 'away'].map(k => args.has(k) ? '&' + k + '=' + encodeURIComponent(args.get(k)!) : '').join('')
 const half = config.halfSeconds * TICK_HZ, finish = 2 * half
 const clamp = (n: number, end = finish) => Math.min(end, Math.max(0, n))
 const delay = (t: number) => Math.floor(t).toString().padStart(2, '0')
@@ -410,10 +416,10 @@ function controls() {
   $('seed').onclick = () => { resume = !paused; pause(true); options.showModal() }
   options.onclose = () => { if (resume) pause(false) }
   $('cancel').onclick = () => options.close()
-  $('new').onclick = () => { location.search = '?seed=' + crypto.getRandomValues(new Uint32Array(1))[0] }
+  $('new').onclick = () => { location.search = '?seed=' + crypto.getRandomValues(new Uint32Array(1))[0] + keep }
   $('settings').onsubmit = e => {
     e.preventDefault()
-    if (number.valueAsNumber !== config.seed) location.search = '?seed=' + number.value
+    if (number.valueAsNumber !== config.seed) location.search = '?seed=' + number.value + keep
     else {
       resume = false
       options.close()
@@ -468,6 +474,7 @@ function controls() {
 }
 
 async function boot() {
+  if (learned instanceof Error) throw learned
   if (!Number.isSafeInteger(config.seed) || config.seed < 0 || config.seed > 0xffffffff)
     throw new RangeError('Use a whole-number seed from 0 to 4294967295.')
   for (const [param, select] of [['camera', camera], ['speed', speed]] as const) {
@@ -477,6 +484,11 @@ async function boot() {
   const [home, away] = config.teams
   set('home', home.short)
   set('away', away.short)
+  // Name the brain each side plays with when a learned team is on the pitch.
+  if (learned) (['home', 'away'] as const).forEach((id, i) => {
+    $(id).textContent = config.teams[i].short + ' · ' + learned.labels[i]
+    $(id).dataset.brain = learned.names[i]
+  })
   controls()
   worker = new Worker(new URL('../eleven/worker.ts', import.meta.url), { type: 'module' })
   worker.onerror = event => fail(event.message || 'The simulation worker could not load.')

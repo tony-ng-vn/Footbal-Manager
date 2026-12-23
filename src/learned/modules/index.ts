@@ -1,0 +1,5 @@
+// Learned modules by name. Each factory returns hooks the hand-written brain
+// already has. None moves a player, places the ball or adds an effect.
+import type { Factory, ModuleName } from '../types.ts'
+
+export const factories: Partial<Record<ModuleName, Factory>> = {}

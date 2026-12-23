@@ -92,14 +92,20 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
 }
 
 // `tune` is an optional research wrapper per team. Without it the match is unchanged.
-export function* match(fixture: Fixture, options: { observe?: Observe, seconds?: number, turn?: ReadTurn,
-  tune?: [Tune | undefined, Tune | undefined] } = {}): Generator<MatchSample> {
+export type MatchOptions = { observe?: Observe, seconds?: number, turn?: ReadTurn, tune?: [Tune | undefined, Tune | undefined] }
+export function* match(fixture: Fixture, options: MatchOptions = {}): Generator<MatchSample> {
   const { seed, pitch, teams, halfSeconds } = fixture
   const duration = options.seconds ?? 2 * halfSeconds
   if (!Number.isSafeInteger(halfSeconds * TICK_HZ) || halfSeconds <= 0 ||
     !Number.isFinite(duration) || duration < 0 || duration > 2 * halfSeconds)
     throw new RangeError('Invalid period or match duration.')
   const coaches = teams.map(t => makeCoach(t.plan))
+  // A tune may read its own player's boot, as the players are about to decide.
+  let state: MatchState | undefined
+  const body = options.tune ? (id: string) => {
+    const i = state?.players.findIndex(p => p.id === id) ?? -1
+    return i < 0 ? undefined : state!.boots[i]
+  } : undefined
   const abilities = teams.map(t => new Map(t.roster.map(p => [p.number, p])))
   let score: [number, number] = [0, 0]
   const cut = halfSeconds * TICK_HZ, stop = Math.round(duration * TICK_HZ)
@@ -120,13 +126,14 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
     const observe: Observe | undefined = !second && report
       ? (view, intent) => { if (view.tick < cut) report(view, intent) } : report
     const brain = (team: Team) => squadBrain(team, home, pitch, coaches[team].plan, abilities[team], observe, fixture.offside,
-      options.tune?.[team])
+      options.tune?.[team], body)
     for (const sample of stream({ seed, period, seconds: duration, motor, brains: [brain(0), brain(1)] }, {
       turn: options.turn,
-      before(state) {
-        if (state.tick % TICK_HZ !== 0 || state.pending || state.restart) return
+      before(now) {
+        state = now
+        if (now.tick % TICK_HZ !== 0 || now.pending || now.restart) return
         for (const team of [0, 1] as const) {
-          const change = coaches[team].observe(sideline(state, team, attacks(team, home), pitch, fixture.offside))
+          const change = coaches[team].observe(sideline(now, team, attacks(team, home), pitch, fixture.offside))
           if (change) changes.push({ team, ...change })
         }
       }

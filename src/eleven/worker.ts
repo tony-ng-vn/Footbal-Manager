@@ -1,10 +1,11 @@
 import { record } from './recording.ts'
-import type { Fixture } from './match.ts'
+import { learnedOptions, type LearnedFixture } from '../learned/eleven.ts'
 
 // The worker owns a live generator. A seek only reads the display archive.
-self.onmessage = ({ data }: MessageEvent<Fixture>) => {
+// A fixture may name learned teams. Their modules are built here, from JSON.
+self.onmessage = ({ data }: MessageEvent<LearnedFixture>) => {
   try {
-    for (const packet of record(data)) {
+    for (const packet of record(data, undefined, learnedOptions(data.learned))) {
       self.postMessage(packet, { transfer: [
         packet.poses.buffer, packet.turns.buffer, packet.rows.buffer, packet.decisions.buffer, packet.ages.buffer,
       ] })

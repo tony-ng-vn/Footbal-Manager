@@ -112,6 +112,24 @@ export async function mount() {
     error.hidden = false
     return
   }
+  // Learned teams are opt-in by URL: ?home=<preset>&away=<preset>. See src/learned/README.md.
+  let play = (value: number) => watch(value)
+  const chosen = new URLSearchParams(location.search)
+  if (chosen.has('home') || chosen.has('away')) try {
+    const [{ choose }, { watchLearned }] = await Promise.all([import('../learned/browser.ts'), import('../learned/small.ts')])
+    const learned = await choose('3v3', chosen)
+    if (learned) {
+      play = value => watchLearned(value, 60, learned.teams)
+      document.querySelectorAll<HTMLElement>('.board .home, .board .away').forEach((side, i) => {
+        side.textContent += ' · ' + learned.labels[i]
+        side.dataset.brain = learned.names[i]
+      })
+    }
+  } catch (cause) {
+    error.textContent = cause instanceof Error ? cause.message : 'Unable to load the learned teams.'
+    error.hidden = false
+    return
+  }
 
   function enable(ready: boolean) {
     for (const id of ['play', 'inspect', 'previous', 'next', 'forward', 'back', 'highlights', 'copy-frame']) button(id).disabled = !ready
@@ -204,7 +222,7 @@ export async function mount() {
   function load(value: number) {
     try {
       dismiss(false)
-      const next = timeline(watch(value))
+      const next = timeline(play(value))
       const { players } = next.replay.frames[0]
       const previous = subject.value
       run = next
