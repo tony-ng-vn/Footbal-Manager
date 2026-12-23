@@ -359,7 +359,7 @@ if (import.meta.main) {
     const rows = new Map<string, Row>()
     for (const file of v.rows!.split(',')) for (const line of readFileSync(file, 'utf8').split('\n')) if (line) { const r: Row = JSON.parse(line); rows.set(r.key, r) }
     const all = [...rows.values()]
-    const out: Record<string, unknown> = { rows: all.length, seeds: [Math.min(...all.map(r => r.seed)), Math.max(...all.map(r => r.seed))],
+    const out: Record<string, unknown> = { rows: all.length, seeds: [all.reduce((m, r) => Math.min(m, r.seed), Infinity), all.reduce((m, r) => Math.max(m, r.seed), 0)],
       simulatedSeconds: round(all.reduce((n, r) => n + r.seconds, 0), 0), decisions: all.reduce((n, r) => n + r.decisions, 0), panels: {} }
     for (const panel of [...new Set(all.map(r => r.panel))]) {
       const pick = (name: ArmName, limit: boolean) => all.filter(r => r.panel === panel && r.arm === name && r.limit === limit).sort((a, b) => a.seed - b.seed)
