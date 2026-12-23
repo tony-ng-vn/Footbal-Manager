@@ -9,6 +9,23 @@ It also defines and tests a `best` 3v3 team.
 Registered and pushed before any final game was played.
 Only development seeds (1,120,000,000 onward) had been played: an identity check, a speed check and four peeks per policy at the probes below.
 
+### Amendment 1: compute, before any final game
+
+Written after the selection run had started and before any game on a final seed.
+The laptop is shared by six agents, a renderer and a game, and the kernel is throttling it: the two workers run at 0.6 to 0.8 one-minute games a second, not the 27 planned.
+The registered design would take about 20 hours. Every rule, metric, expectation and seed range above stays. Only the number of games changes:
+
+| Evaluation | Registered | Amended |
+| --- | --- | --- |
+| 1 and 5 | 256 openings, each against all five held-out teams, both sides: 2,560 games per arm | The same 256 openings, opening *i* against held-out team *i* mod 5, both sides: 512 games per arm, 5,632 in all. Each held-out team meets 51 or 52 openings |
+| 2 | 100 openings | Openings 1,123,000,000 to 1,123,000,039 (40), 80 five-minute games per arm |
+| 3 | 128 openings | Openings 1,124,000,000 to 1,124,000,047 (48), 5,280 games |
+| 07 check | 300 openings | Openings 1,125,000,000 to 1,125,000,199 (200), 600 games |
+| Selection of `best` | 64 openings against all five | Unchanged |
+| Clips | League openings 1,124,000,000 to 1,124,000,127 | The 48 league openings |
+
+Intervals in evaluation 1 will be about twice as wide as registered: an effect near +0.1 goals per game, such as 10's lead or the finisher's, may well end as no clear difference for lack of games, and the report will say so.
+
 ### What is compared
 
 | Preset | Policy | Frozen spec | Hook it changes | Skill measure |

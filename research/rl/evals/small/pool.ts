@@ -5,7 +5,7 @@
 // Research only.
 import { spawn, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -13,25 +13,34 @@ import type { GameJob, GameResult } from './game.ts'
 
 export const root = resolve(import.meta.dirname, '../../../..')
 
-function walk(dir: string, out: string[] = []) {
-  for (const name of readdirSync(dir).sort()) {
-    const path = join(dir, name)
-    if (statSync(path).isDirectory()) walk(path, out)
-    else if (name.endsWith('.ts') && !name.endsWith('.test.ts')) out.push(path)
+// Every source file a game can execute: the static import graph from the
+// runner and from each policy module, plus the data files they read. A change
+// elsewhere in src/ (the viewer, src/learned/) leaves the store valid.
+const modules = ['research/rl/evals/small/game.ts', 'research/rl/experiments/02-pass-choice-value/value.ts',
+  'research/rl/experiments/03-release-timing-ppo/release.ts', 'research/rl/experiments/04-press-or-cover/choice.ts',
+  'research/rl/experiments/05-offball-mappo/offball.ts', 'research/rl/experiments/06-learned-gaze/gaze.ts',
+  'research/rl/experiments/08-selfplay-league/dna.ts']
+const data = ['research/rl/experiments/08-selfplay-league/genes.json', 'research/rl/experiments/07-finishing-vs-keeper/weights/final-legal.json']
+export function graph() {
+  const seen = new Set<string>(), queue = modules.map(m => resolve(root, m))
+  while (queue.length) {
+    const file = queue.pop()!
+    if (seen.has(file)) continue
+    seen.add(file)
+    const text = readFileSync(file, 'utf8')
+    for (const m of text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)['"](\.{1,2}\/[^'"]+)['"]/g)) {
+      const target = resolve(dirname(file), m[1])
+      if (target.endsWith('.ts') && existsSync(target)) queue.push(target)
+    }
   }
-  return out
+  return [...seen].sort()
 }
 
 let shared: string | undefined
 export function fingerprint() {
   if (shared) return shared
   const hash = createHash('sha256')
-  for (const dir of ['src', 'research/rl/core', 'research/small-match/evaluation', 'research/rl/experiments/07-finishing-vs-keeper',
-    'research/rl/experiments/02-pass-choice-value', 'research/rl/experiments/03-release-timing-ppo',
-    'research/rl/experiments/04-press-or-cover', 'research/rl/experiments/05-offball-mappo',
-    'research/rl/experiments/06-learned-gaze', 'research/rl/experiments/08-selfplay-league'])
-    for (const file of walk(resolve(root, dir))) hash.update(file.slice(root.length)).update(readFileSync(file))
-  hash.update(readFileSync(resolve(import.meta.dirname, 'game.ts')))
+  for (const file of [...graph(), ...data.map(d => resolve(root, d))]) hash.update(file.slice(root.length)).update(readFileSync(file))
   hash.update(process.version)
   return shared = hash.digest('hex').slice(0, 16)
 }
@@ -78,7 +87,9 @@ export async function runGames(jobs: readonly GameJob[], label = 'games', n = wo
         child.stdin!.write(JSON.stringify({ k, job: byKey.get(k) }) + '\n')
       }
       for (let i = 0; i < alive; i++) {
-        const child = spawn('nice', ['-n', '10', process.execPath, '--no-warnings', serve], { cwd: root, stdio: ['pipe', 'pipe', 'inherit'] })
+        // EVALS_NICE (default 0) adds to the caller's niceness. At 10 on a machine loaded by renders the workers starve.
+        const child = spawn('nice', ['-n', String(Number(process.env.EVALS_NICE ?? 0)), process.execPath, '--no-warnings', serve],
+          { cwd: root, stdio: ['pipe', 'pipe', 'inherit'] })
         children.push(child)
         createInterface({ input: child.stdout! }).on('line', line => {
           const reply = JSON.parse(line)
