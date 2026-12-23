@@ -70,7 +70,9 @@ export type Brain = () => (sight: Sight) => Intent // one independent memory per
 
 // Motor runs once per DT for all bodies, resolves contact between players and
 // returns the actual effective boot point and available swing for each runner.
-export type Boot = Point & { swing: number, plant: -1 | 0 | 1, phase: number }
+// Immutable per-substep snapshot. Position is the loaded ankle in pitch coordinates.
+export type GroundLoad = Point & { yaw:number, ax:number, ay:number, side:number, heading:number }
+export type Boot = Point & { load?: GroundLoad, swing: number, plant: -1 | 0 | 1, phase: number }
 export type Motor = () => (players: Runner[], intents: Intent[], pitch?: Pitch) => Boot[]
 // A period starts from a legal formation. Pausing a live game never starts a period.
 export type Period = {

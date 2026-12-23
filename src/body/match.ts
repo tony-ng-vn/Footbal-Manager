@@ -25,6 +25,7 @@ function readiness(p: Player, speed: number, seen: Belief['ball']) {
 
 function strip(m: Movements, frames: Observation[], player: Player, loop: boolean) {
   const state = initialWorld(m).player
+  let fx=0, fy=0, yaw=0
   let backward = 0, phase = player.number*.382, brace = 0, stance = 0, spread = 0
   const dt = 1/TICK_HZ
   const keys = frames.map((frame,i)=>{
@@ -64,7 +65,12 @@ function strip(m: Movements, frames: Observation[], player: Player, loop: boolea
     backward += .42*(retreat-backward)
     if (backward<.001) backward = 0
     const cycles = state.cadence*dt*(forward<-.7*state.speed?-1:1)
-    const key = {phase,backward,cycles,speed:state.speed,turnRate:state.turnRate,weights:{...state.weights},
+    // Average impulses over the torso response time, including flight.
+    const load = (frame as Frame & {boots?:Boot[]}).boots?.[n]?.load
+    fx += .36*((load?.ax ?? 0)-fx)
+    fy += .36*((load?.ay ?? 0)-fy)
+    yaw += .36*((load?.yaw ?? 0)-yaw)
+    const key = {phase,backward,fx,fy,yaw,cycles,speed:state.speed,turnRate:state.turnRate,weights:{...state.weights},
       brace,stance,spread,gaze:belief?.gaze,seen}
     phase += cycles
     return key
@@ -164,7 +170,9 @@ export async function matchPlayers(colours?: MatchKits) {
       actor.mesh.geometry = wardrobe.shape(hair,detail)
       // Only the scripted preview has no perception layer. A match uses
       // the player's own recorded bearing or their last fresh observation.
-      actor.pose(state,reach ? k.seen : frame.ball,left)
+      const load=boot?.load
+      actor.pose(load ? {...state,load:{...load,ax:k.fx+t*(next.fx-k.fx),
+        ay:k.fy+t*(next.fy-k.fy),yaw:k.yaw+t*(next.yaw-k.yaw)}} : state,reach ? k.seen : frame.ball,left)
     }
   }
   return {group,prepare,update}

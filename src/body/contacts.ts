@@ -15,6 +15,7 @@ export type Impacts = {
   firstTick?: number
 }
 export type MatchPose = Athlete & {
+  load?: Boot['load']
   contact?: { foot: number, weight: number, ball: BallTarget }
   support?: { weight: number, heading: number }[]
   swingTurn?: number
@@ -79,7 +80,7 @@ function footprints(id: string, frames: Snapshot[], radius: number) {
   const path = frames.map(frame => {
     const i = frame.players.findIndex(p=>p.id===id)
     const player = frame.players[i]
-    return { player, moving:(player?.speed ?? 0)>=.25, plant:frame.boots?.[i]?.plant }
+    return { player, load:frame.boots?.[i]?.load, moving:(player?.speed ?? 0)>=.25, plant:frame.boots?.[i]?.plant }
   })
   const at: Step[] = []
   for (let start=0; start<path.length; start++) {
@@ -102,6 +103,12 @@ function footprints(id: string, frames: Snapshot[], radius: number) {
       const step = { foot:plant<0 ? 0 : 1, first:middle-span, last:middle+span, heading, reach,
         x:(a.x+b.x)/2-plant*halfStance*Math.sin(heading),
         y:(a.y+b.y)/2+plant*halfStance*Math.cos(heading) }
+      const anchor=path[Math.floor(middle)].load
+      if(anchor && anchor.side===plant){
+        step.x=anchor.x
+        step.y=anchor.y
+        step.heading=anchor.heading
+      }
       // A support inferred from cadence can land on a passing ball even
       // when no touch occurred. Shorten that step and leave two centimetres
       // of room while the foot rolls down into the delayed landing.

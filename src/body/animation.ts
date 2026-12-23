@@ -212,10 +212,26 @@ export class Animator {
       LeftArm.rotateZ(.26*brace+.11*drive)
       RightArm.rotateZ(-.26*brace-.11*drive)
     }
-    const lean = Math.atan(p.turnRate*p.speed/9.81)*.23
+    // Share the force direction across the pelvis and shoulder girdle.
+    // Rotating the trunk moves both captured arms with it.
+    const load=p.load
+    if(load){
+      const c=Math.cos(p.facing),s=Math.sin(p.facing)
+      const pitch=Math.atan((load.ax*c+load.ay*s)/9.81)
+      const bank=Math.atan((load.ay*c-load.ax*s)/9.81)
+      const twist=MathUtils.clamp(load.yaw*.04,-.22,.22)
+      Hips.rotateX(.19*pitch)
+      Hips.rotateZ(.22*bank)
+      Hips.rotateY(twist)
+      Spine1.rotateX(.28*pitch)
+      Spine1.rotateZ(.25*bank)
+      Spine2.rotateY(-1.3*twist)
+      Neck.rotateX(-.24*pitch)
+    }
+    const lean = load ? 0 : Math.atan(p.turnRate*p.speed/9.81)*.23
     Spine1.rotateZ(lean*.56)
     Spine2.rotateZ(lean*.44)
-    Spine1.rotateX(.013*p.acceleration)
+    if(!load) Spine1.rotateX(.013*p.acceleration)
     const chestShare = .18
     let scan: number | undefined
     if (p.gaze !== undefined) {

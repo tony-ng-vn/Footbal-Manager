@@ -16,6 +16,7 @@ const absent = 255
 const actions: Action[] = ['scan','chase','receive','carry','pass','shoot','support','cover','press','hold']
 type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
 export type Packet = {
+  loads?: Float32Array
   first: number, count: number, roster?: Identity[]
   turns: Float32Array // x, y, z in radians for each 120 Hz interval following the pose
   poses: Float32Array, rows: Int32Array, decisions: Float32Array, ages: Uint8Array, reasons: string[]
@@ -104,6 +105,11 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
         poses[b++] = boot.phase
         poses[b++] = boot.plant
         poses[b++] = boot.swing
+        if(boot.load){
+          const {x,y,ax,ay,yaw,side,heading}=boot.load
+          packet.loads ??= new Float32Array(count*n*7)
+          packet.loads.set([x,y,ax,ay,yaw,side,heading],(k*n+i)*7)
+        }
         const view = eyes[i]
         if (!view || view.tick !== tick || view.self.id !== p.id || identities.get(p.id) !== i) throw new Error('Decision order changed.')
         poses[b++] = view.gaze ?? NaN
@@ -156,7 +162,7 @@ export class Archive {
     this.hits.push(...data.hits)
     this.changes.push(...data.changes)
     this.end += data.count
-    this.bytes += data.turns.byteLength + data.poses.byteLength + data.rows.byteLength + data.decisions.byteLength + data.ages.byteLength
+    this.bytes += (data.loads?.byteLength ?? 0) + data.turns.byteLength + data.poses.byteLength + data.rows.byteLength + data.decisions.byteLength + data.ages.byteLength
     this.final = data.final
   }
 
@@ -172,7 +178,7 @@ export class Archive {
   }
 
   frame(tick: number): Picture {
-    const { poses: a, first } = this.packet(tick)
+    const { poses: a, first, loads } = this.packet(tick)
     let i = (tick - first) * poseStride(this.roster.length)
     const ball = { x: a[i++], y: a[i++], z: a[i++] }
     const score: [number, number] = [a[i++], a[i++]]
@@ -182,6 +188,11 @@ export class Archive {
     const players = this.roster.map((id, index) => {
       const x = a[i++], y = a[i++], facing = a[i++], vx = a[i++], vy = a[i++]
       boots.push({ x: a[i++], y: a[i++], phase: a[i++], plant: a[i++] as Boot['plant'], swing: a[i++] })
+      if(loads && tick){
+        const j=((tick-first)*this.roster.length+index)*7
+        const [x,y,ax,ay,yaw,side,heading]=loads.subarray(j,j+7)
+        boots[index].load={x,y,ax,ay,yaw,side,heading}
+      }
       const self = { ...id, x, y, facing, vx, vy, speed: Math.hypot(vx, vy) }
       const eyes: Picture['beliefs'][number] = { self, gaze: readBearing(a[i++]) }
       if (id.keeper) {
