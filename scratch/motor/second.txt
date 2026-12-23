@@ -1,0 +1,120 @@
+namespace stride
+
+fn length(x:f64, z:f64) -> f64 { std.f64.sqrt(x*x+z*z) }
+fn bound(x:f64, b:f64) -> f64 { std.f64.min(b,std.f64.max(-b,x)) }
+
+// Pitch in metres, forward +X. State holds centre, velocity, yaw, phase,
+// supporting side, filtered drive, ball, contacts and step destinations.
+// Inputs 32..35 are destination X,Z, desired yaw and swing request.
+@export("advance")
+pub fn advance(mut a:[f64]) -> u32 {
+ if a.len < 64 {return 0}
+ let dt=1.0/120.0
+ let pi=3.141592653589793
+ let speed=length(a[2],a[3])
+ let dx=a[32]-a[0]
+ let dz=a[33]-a[1]
+ let dist=length(dx,dz)
+ let side=a[7]
+ let step=std.f64.min(0.42,0.19+0.29/(1.0+speed))
+ let loaded=a[6]*step*speed < 0.86
+ let error=a[34]-a[4]
+ let gap=std.f64.atan2(std.f64.sin(error),std.f64.cos(error))
+ if loaded {
+  let rate=bound(gap*12.0,5.8)
+  a[5]+=bound(rate-a[5],52.0*dt)
+ }
+ a[4]+=a[5]*dt
+ let c=std.f64.cos(a[4])
+ let s=std.f64.sin(a[4])
+ let pace=std.f64.min(6.0,std.f64.sqrt(9.0*dist))
+ if a[36]>0.0 {pace=std.f64.min(pace,1.7*std.f64.max(0.0,dist-0.32*length(a[12],a[13])-0.16))}
+ let scale=std.f64.min(5.0,pace/(dist+0.00001))
+ let ex=dx*scale-a[2]
+ let ez=dz*scale-a[3]
+ let drive=std.f64.min(11.0,9.0/(length(ex,ez)+0.0001))
+ let foot:u64=16
+ let free:u64=19
+ if side>0.0 {foot=19; free=16}
+ if loaded {
+  let arm=((a[0]-a[foot])*ex+(a[1]-a[foot+2])*ez)/(length(ex,ez)+0.001)
+  let strength=std.f64.min(1.0,std.f64.max(0.5,0.9+arm))
+  a[8]+=0.19*(ex*drive*strength-a[8])
+  a[9]+=0.19*(ez*drive*strength-a[9])
+  a[2]+=a[8]*dt
+  a[3]+=a[9]*dt
+ }
+ a[0]+=a[2]*dt
+ a[1]+=a[3]*dt
+ let moving=speed>0.11 || dist>0.05
+ if moving || a[6]>0.0 {
+  a[6]+=dt/step
+  let u=std.f64.min(1.0,a[6])
+  let lead=(1.0-u)*step+std.f64.min(0.42*step,0.39/(speed+0.01))
+  let fx=a[0]+a[2]*lead+side*s*0.105
+  let fz=a[1]+a[3]*lead-side*c*0.105
+  let gain=std.f64.min(1.0,(1.0-u)*0.45)
+  if u<0.05 {a[24]=fx; a[25]=fz}
+  a[24]+=gain*(fx-a[24])
+  a[25]+=gain*(fz-a[25])
+  let w=u*u*(3.0-2.0*u)
+  a[free]=a[22]+(a[24]-a[22])*w
+  a[free+1]=0.09+(0.06+speed*0.032)*std.f64.sin(pi*u)
+  a[free+2]=a[23]+(a[25]-a[23])*w
+  if u>=1.0 {
+   a[22]=a[foot]
+   a[23]=a[foot+2]
+   a[7]=-side
+   a[6]=0.0
+  }
+ }
+ // Start the captured swing when the predicted ball crosses the toe corridor.
+ let closing=(a[2]-a[12])*c+(a[3]-a[13])*s
+ let along=(a[10]-a[0])*c+(a[11]-a[1])*s
+ if a[35]>5.0 && a[28]<0.0 && along<0.52+0.24*closing {
+  a[28]=0.0
+ }
+ if a[28]>=0.0 {a[28]+=dt}
+ a[26]=std.f64.min(1.0,speed/1.3)
+ a[27]=step
+ a[29]=0.0
+ if loaded {a[29]=side}
+ let v=length(a[12],a[13])
+ let drag=std.f64.max(0.0,1.0-(1.05+0.0078*v*v)*dt/(v+0.000001))
+ a[10]+=a[12]*dt*(1.0+drag)*0.5
+ a[11]+=a[13]*dt*(1.0+drag)*0.5
+ a[12]*=drag
+ a[13]*=drag
+ 1
+}
+
+// 40..45 and 46..51 contain current and prior boot centres from the posed rig.
+// Only a closing, overlapping boot may impart a normal impulse.
+@export("contact")
+pub fn contact(mut a:[f64]) -> u32 {
+ if a.len<64 {return 0}
+ for j:u64 in 0..2 {
+  let i=40+3*j
+  let x=a[10]-a[i]
+  let z=a[11]-a[i+2]
+  let h=a[i+1]-0.11
+  let d=length(x,z)
+  if d*d+h*h<0.0361 && d>0.00001 {
+   let nx=x/d
+   let nz=z/d
+   let vx=120.0*(a[i]-a[i+6])
+   let vz=120.0*(a[i+2]-a[i+8])
+   let rel=(vx-a[12])*nx+(vz-a[13])*nz
+   if rel>0.0 {
+    let impulse=1.18*rel
+    a[12]+=impulse*nx
+    a[13]+=impulse*nz
+    a[14]+=1.0
+   }
+  }
+  a[i+6]=a[i]
+  a[i+7]=a[i+1]
+  a[i+8]=a[i+2]
+ }
+ 1
+}
