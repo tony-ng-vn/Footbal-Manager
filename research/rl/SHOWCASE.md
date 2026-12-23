@@ -22,8 +22,10 @@ This page puts them side by side: what was expected, what happened, and what was
 <!-- table:end -->
 
 <!-- totals:begin -->
-8 experiments and 2 follow-up studies, 1,255,069 games, 7,305 hours of simulated football, 3.7 billion player decisions and about 30.0 CPU hours. The independent re-runs added 208,024 games.
+8 experiments and 2 follow-up studies, 312,167 games and 942,902 drill chances, 7,305 hours of simulated football, 3.7 billion player decisions and about 30.0 CPU hours. The independent re-runs added 208,024 games and drill chances.
 <!-- totals:end -->
+
+*Correction, 24 December 2026 (RL code audit, [AUDIT.md](evals/audit/AUDIT.md)): this total used to read "1,255,069 games". 942,902 of those are drill chances of at most 8 seconds from 07 and 09, so they are now counted separately. No experiment result changes.*
 
 ## How to read the results
 

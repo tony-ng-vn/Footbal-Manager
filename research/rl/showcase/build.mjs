@@ -21,7 +21,9 @@ const count = n => Math.round(n).toLocaleString('en-US')
 const verdicts = { win: 'Win', null: 'No clear difference', loss: 'Loss' }
 
 const rows = [], studies = []
-const total = { games: 0, simulatedMinutes: 0, decisions: 0, cpuHours: 0 }
+const total = { games: 0, chances: 0, simulatedMinutes: 0, decisions: 0, cpuHours: 0 }
+// A drill counts chances of a few seconds each (07, 09), not matches.
+const drill = sims => /chance/i.test(sims?.gamesLabel ?? '')
 for (const id of readdirSync(join(root, 'experiments')).sort()) {
   const file = join(root, 'experiments', id, 'results.json')
   if (!existsSync(file) || id.startsWith('00-')) continue
@@ -39,7 +41,8 @@ for (const id of readdirSync(join(root, 'experiments')).sort()) {
     note.replication ?? 'Not yet re-run',
     count(r.simulations.games),
   ])
-  for (const key of Object.keys(total)) total[key] += r.simulations[key] ?? 0
+  for (const key of ['simulatedMinutes', 'decisions', 'cpuHours']) total[key] += r.simulations[key] ?? 0
+  total[drill(r.simulations) ? 'chances' : 'games'] += r.simulations.games ?? 0
 }
 
 const header = ['#', 'Question', 'Registered expectation', 'Final result (95% interval)', 'Verdict', 'Independent re-run', 'Games']
@@ -47,9 +50,10 @@ const grid = (first, list) => [[first, ...header.slice(1)], header.map((_, i) =>
 const table = grid('#', rows)
 const extra = notes.verification ?? { games: 0 }
 const studied = studies.length ? ` and ${studies.length} follow-up ${studies.length === 1 ? 'study' : 'studies'}` : ''
-const totals = `${rows.length} experiments${studied}, ${count(total.games)} games, ${count(total.simulatedMinutes / 60)} hours of simulated football, ` +
+const totals = `${rows.length} experiments${studied}, ${count(total.games)} games and ${count(total.chances)} drill chances, ` +
+  `${count(total.simulatedMinutes / 60)} hours of simulated football, ` +
   `${(total.decisions / 1e9).toFixed(1)} billion player decisions and about ${total.cpuHours.toFixed(1)} CPU hours. ` +
-  `The independent re-runs added ${count(extra.games)} games.`
+  `The independent re-runs added ${count(extra.games)} games and drill chances.`
 
 const file = join(root, 'SHOWCASE.md')
 let text = readFileSync(file, 'utf8')

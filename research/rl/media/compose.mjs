@@ -61,7 +61,7 @@ if (command === 'reel') {
     const title = v.title ?? `${found.length} experiments: can a learned footballer beat the hand-written one?`
     const subtitle = v.subtitle ?? 'One deterministic simulator. Same seeds and physical limits for both players.'
     parts.push(await segment(work, `segments/title-${v.format}.mp4`, titleSpec({ title, subtitle, kicker: 'Reinforcement learning in a football simulator', ...size, fps, seconds: 2.6, sample }), hash('grand-title', title, subtitle, sample), opts))
-    const tally = { win: 0, null: 0, loss: 0 }, totals = { games: 0, simulatedMinutes: 0, decisions: 0, cpuHours: 0 }
+    const tally = { win: 0, null: 0, loss: 0 }, totals = { games: 0, chances: 0, simulatedMinutes: 0, decisions: 0, cpuHours: 0 }
     for (const e of found) {
       const doubt = verdictCheck(e.results)
       if (doubt) console.error(`Check ${e.name}: ${doubt}`)
@@ -76,14 +76,17 @@ if (command === 'reel') {
         parts.push(await segment(work, `segments/${e.name}-card-${v.format}.mp4`, cardSpec(e.results, { ...size, fps, seconds: 3 }), hash('grand-card', e.results), opts))
         const verdict = e.results.headline?.verdict
         if (verdict in tally) tally[verdict]++
-        for (const key of Object.keys(totals)) totals[key] += e.results.simulations?.[key] ?? 0
+        const sims = e.results.simulations
+        for (const key of ['simulatedMinutes', 'decisions', 'cpuHours']) totals[key] += sims?.[key] ?? 0
+        // A drill (07, 09) counts chances of a few seconds each, not matches.
+        totals[/chance/i.test(sims?.gamesLabel ?? '') ? 'chances' : 'games'] += sims?.games ?? 0
       }
     }
     // The closing card counts every outcome, including the ones that did not work.
     const judged = tally.win + tally.null + tally.loss
     const lines = []
     if (judged) lines.push(`${tally.win} of ${judged} beat the hand-written player. ${tally.null} showed no clear difference. ${tally.loss} did worse.`)
-    if (totals.games) lines.push(`${compact(totals.games)} matches, ${footballTime(totals.simulatedMinutes)}, ${compact(totals.cpuHours)} CPU hours.`)
+    if (totals.games) lines.push(`${compact(totals.games)} matches${totals.chances ? ` and ${compact(totals.chances)} drill chances` : ''}, ${footballTime(totals.simulatedMinutes)}, ${compact(totals.cpuHours)} CPU hours.`)
     parts.push(await segment(work, `segments/end-${v.format}.mp4`, endSpec({ title: `${found.length} experiments, one simulator`, lines, ...size, fps, seconds: 3.4, sample }), hash('grand-end', lines, found.length, sample), opts))
     const done = concat(parts.map(p => p.out), out, { fps, silentAudio: v['silent-audio'] })
     const report = { out, seconds: done.duration, width: done.width, height: done.height, bytes: done.bytes, experiments: found.map(e => e.name), tally, totals, sample,
