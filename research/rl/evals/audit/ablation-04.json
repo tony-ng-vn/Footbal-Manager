@@ -1,0 +1,718 @@
+{
+ "note": "04 press-or-cover, 11v11 transfer openings (final split offset 3000, count 4, 300 s, against the held-out low block, both sides). 'query-only' is research/rl/evals/audit/query-only.ts: it asks the 11v11 support shape on exactly the ticks 04's module does and always chases. The first comparison is the logged transfer re-run with --no-cache.",
+ "command": "node research/rl/core/cli.ts paired --env 11v11 --opponents heldout --experiment 04-press-or-cover --split final --offset 3000 --count 4 --seconds 300 --workers 1 --candidate C --baseline B",
+ "reproducesLog": true,
+ "comparisons": {
+  "learned minus hand-written (logged run, re-played)": {
+   "candidate": "Learned press",
+   "baseline": "Hand-written",
+   "games": 16,
+   "totals": {
+    "candidate": {
+     "gd": 2,
+     "points": 12,
+     "goals": 2,
+     "conceded": 0,
+     "shots": 18,
+     "shotsAgainst": 2,
+     "passes": 292,
+     "direct": 125,
+     "completed": 205,
+     "turnovers": 82,
+     "recoveries": 87,
+     "possession": 0.38039510319672143,
+     "territory": 0.20385495141987595,
+     "finalThird": 0.4135281901404744
+    },
+    "baseline": {
+     "gd": 2,
+     "points": 10,
+     "goals": 2,
+     "conceded": 0,
+     "shots": 8,
+     "shotsAgainst": 0,
+     "passes": 280,
+     "direct": 111,
+     "completed": 201,
+     "turnovers": 68,
+     "recoveries": 70,
+     "possession": 0.2799390805861762,
+     "territory": 0.031114960150220205,
+     "finalThird": 0.2471516761563785
+    }
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 44,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.9325127042121295
+    },
+    "baseline": {
+     "contactBursts": 20,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.8815918695644243
+    }
+   },
+   "pooled": {
+    "gd": {
+     "mean": 0,
+     "ci95": [
+      -0.4001,
+      0.4001
+     ],
+     "boot95": [
+      -0.375,
+      0.375
+     ],
+     "gained": 1,
+     "lost": 1
+    },
+    "points": {
+     "mean": 0.25,
+     "ci95": [
+      -0.24,
+      0.74
+     ],
+     "boot95": [
+      0,
+      0.75
+     ],
+     "gained": 1,
+     "lost": 0
+    },
+    "goals": {
+     "mean": 0,
+     "ci95": [
+      -0.4001,
+      0.4001
+     ],
+     "boot95": [
+      -0.375,
+      0.375
+     ],
+     "gained": 1,
+     "lost": 1
+    },
+    "conceded": {
+     "mean": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "boot95": [
+      0,
+      0
+     ],
+     "gained": 0,
+     "lost": 0
+    },
+    "shots": {
+     "mean": 1.25,
+     "ci95": [
+      -0.22,
+      2.72
+     ],
+     "boot95": [
+      0,
+      2.5
+     ],
+     "gained": 3,
+     "lost": 1
+    },
+    "shotsAgainst": {
+     "mean": 0.25,
+     "ci95": [
+      -0.24,
+      0.74
+     ],
+     "boot95": [
+      0,
+      0.75
+     ],
+     "gained": 1,
+     "lost": 0
+    },
+    "passes": {
+     "mean": 1.5,
+     "ci95": [
+      -5.8446,
+      8.8446
+     ],
+     "boot95": [
+      -3.25,
+      8.625
+     ],
+     "gained": 1,
+     "lost": 2
+    },
+    "direct": {
+     "mean": 1.75,
+     "ci95": [
+      -1.2036,
+      4.7036
+     ],
+     "boot95": [
+      -1.125,
+      3.875
+     ],
+     "gained": 3,
+     "lost": 1
+    },
+    "completed": {
+     "mean": 0.5,
+     "ci95": [
+      -3.5604,
+      4.5604
+     ],
+     "boot95": [
+      -2.875,
+      4.375
+     ],
+     "gained": 2,
+     "lost": 2
+    },
+    "turnovers": {
+     "mean": 1.75,
+     "ci95": [
+      -0.4595,
+      3.9595
+     ],
+     "boot95": [
+      -0.375,
+      3.25
+     ],
+     "gained": 3,
+     "lost": 1
+    },
+    "recoveries": {
+     "mean": 2.125,
+     "ci95": [
+      -0.3855,
+      4.6355
+     ],
+     "boot95": [
+      -0.375,
+      4
+     ],
+     "gained": 3,
+     "lost": 1
+    },
+    "possession": {
+     "mean": 0.1005,
+     "ci95": [
+      -0.0097,
+      0.2106
+     ],
+     "boot95": [
+      -0.0023,
+      0.178
+     ],
+     "gained": 3,
+     "lost": 1
+    },
+    "territory": {
+     "mean": 0.1727,
+     "ci95": [
+      0.0679,
+      0.2776
+     ],
+     "boot95": [
+      0.0687,
+      0.2449
+     ],
+     "gained": 4,
+     "lost": 0
+    },
+    "finalThird": {
+     "mean": 0.1664,
+     "ci95": [
+      0.1275,
+      0.2052
+     ],
+     "boot95": [
+      0.1349,
+      0.1979
+     ],
+     "gained": 4,
+     "lost": 0
+    }
+   }
+  },
+  "query-only minus hand-written": {
+   "candidate": "Asks the shape, always chases",
+   "baseline": "Hand-written",
+   "games": 16,
+   "totals": {
+    "candidate": {
+     "gd": 3,
+     "points": 14,
+     "goals": 3,
+     "conceded": 0,
+     "shots": 13,
+     "shotsAgainst": 0,
+     "passes": 286,
+     "direct": 103,
+     "completed": 191,
+     "turnovers": 77,
+     "recoveries": 75,
+     "possession": 0.34542581054718546,
+     "territory": 0.15050975821963938,
+     "finalThird": 0.37771029743217704
+    },
+    "baseline": {
+     "gd": 2,
+     "points": 10,
+     "goals": 2,
+     "conceded": 0,
+     "shots": 8,
+     "shotsAgainst": 0,
+     "passes": 280,
+     "direct": 111,
+     "completed": 201,
+     "turnovers": 68,
+     "recoveries": 70,
+     "possession": 0.2799390805861762,
+     "territory": 0.031114960150220205,
+     "finalThird": 0.2471516761563785
+    }
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 28,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.8176448462737937
+    },
+    "baseline": {
+     "contactBursts": 20,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.8815918695644243
+    }
+   },
+   "pooled": {
+    "gd": {
+     "mean": 0.125,
+     "ci95": [
+      -0.12,
+      0.37
+     ],
+     "boot95": [
+      0,
+      0.375
+     ],
+     "gained": 1,
+     "lost": 0
+    },
+    "points": {
+     "mean": 0.5,
+     "ci95": [
+      -0.0658,
+      1.0658
+     ],
+     "boot95": [
+      0,
+      1
+     ],
+     "gained": 2,
+     "lost": 0
+    },
+    "goals": {
+     "mean": 0.125,
+     "ci95": [
+      -0.12,
+      0.37
+     ],
+     "boot95": [
+      0,
+      0.375
+     ],
+     "gained": 1,
+     "lost": 0
+    },
+    "conceded": {
+     "mean": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "boot95": [
+      0,
+      0
+     ],
+     "gained": 0,
+     "lost": 0
+    },
+    "shots": {
+     "mean": 0.625,
+     "ci95": [
+      -0.3026,
+      1.5526
+     ],
+     "boot95": [
+      0,
+      1.5
+     ],
+     "gained": 2,
+     "lost": 0
+    },
+    "shotsAgainst": {
+     "mean": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "boot95": [
+      0,
+      0
+     ],
+     "gained": 0,
+     "lost": 0
+    },
+    "passes": {
+     "mean": 0.75,
+     "ci95": [
+      -2.7033,
+      4.2033
+     ],
+     "boot95": [
+      -2.25,
+      3.75
+     ],
+     "gained": 2,
+     "lost": 2
+    },
+    "direct": {
+     "mean": -1,
+     "ci95": [
+      -2.5495,
+      0.5495
+     ],
+     "boot95": [
+      -2.25,
+      0.25
+     ],
+     "gained": 1,
+     "lost": 2
+    },
+    "completed": {
+     "mean": -1.25,
+     "ci95": [
+      -4.5613,
+      2.0613
+     ],
+     "boot95": [
+      -3.875,
+      1.625
+     ],
+     "gained": 1,
+     "lost": 3
+    },
+    "turnovers": {
+     "mean": 1.125,
+     "ci95": [
+      -0.9297,
+      3.1797
+     ],
+     "boot95": [
+      -0.5,
+      3.125
+     ],
+     "gained": 3,
+     "lost": 1
+    },
+    "recoveries": {
+     "mean": 0.625,
+     "ci95": [
+      -1.616,
+      2.866
+     ],
+     "boot95": [
+      -1.625,
+      2.5
+     ],
+     "gained": 3,
+     "lost": 1
+    },
+    "possession": {
+     "mean": 0.0655,
+     "ci95": [
+      0.0512,
+      0.0797
+     ],
+     "boot95": [
+      0.0537,
+      0.0773
+     ],
+     "gained": 4,
+     "lost": 0
+    },
+    "territory": {
+     "mean": 0.1194,
+     "ci95": [
+      0.015,
+      0.2238
+     ],
+     "boot95": [
+      0.0305,
+      0.2083
+     ],
+     "gained": 4,
+     "lost": 0
+    },
+    "finalThird": {
+     "mean": 0.1306,
+     "ci95": [
+      0.0084,
+      0.2527
+     ],
+     "boot95": [
+      0.0331,
+      0.2292
+     ],
+     "gained": 4,
+     "lost": 0
+    }
+   }
+  },
+  "learned minus query-only": {
+   "candidate": "Learned press",
+   "baseline": "Asks the shape, always chases",
+   "games": 16,
+   "totals": {
+    "candidate": {
+     "gd": 2,
+     "points": 12,
+     "goals": 2,
+     "conceded": 0,
+     "shots": 18,
+     "shotsAgainst": 2,
+     "passes": 292,
+     "direct": 125,
+     "completed": 205,
+     "turnovers": 82,
+     "recoveries": 87,
+     "possession": 0.38039510319672143,
+     "territory": 0.20385495141987595,
+     "finalThird": 0.4135281901404744
+    },
+    "baseline": {
+     "gd": 3,
+     "points": 14,
+     "goals": 3,
+     "conceded": 0,
+     "shots": 13,
+     "shotsAgainst": 0,
+     "passes": 286,
+     "direct": 103,
+     "completed": 191,
+     "turnovers": 77,
+     "recoveries": 75,
+     "possession": 0.34542581054718546,
+     "territory": 0.15050975821963938,
+     "finalThird": 0.37771029743217704
+    }
+   },
+   "flags": {
+    "candidate": {
+     "contactBursts": 44,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.9325127042121295
+    },
+    "baseline": {
+     "contactBursts": 28,
+     "repeatStrikes": 0,
+     "concentrated": 0,
+     "outside": 0.8176448462737937
+    }
+   },
+   "pooled": {
+    "gd": {
+     "mean": -0.125,
+     "ci95": [
+      -0.37,
+      0.12
+     ],
+     "boot95": [
+      -0.375,
+      0
+     ],
+     "gained": 0,
+     "lost": 1
+    },
+    "points": {
+     "mean": -0.25,
+     "ci95": [
+      -0.74,
+      0.24
+     ],
+     "boot95": [
+      -0.75,
+      0
+     ],
+     "gained": 0,
+     "lost": 1
+    },
+    "goals": {
+     "mean": -0.125,
+     "ci95": [
+      -0.37,
+      0.12
+     ],
+     "boot95": [
+      -0.375,
+      0
+     ],
+     "gained": 0,
+     "lost": 1
+    },
+    "conceded": {
+     "mean": 0,
+     "ci95": [
+      0,
+      0
+     ],
+     "boot95": [
+      0,
+      0
+     ],
+     "gained": 0,
+     "lost": 0
+    },
+    "shots": {
+     "mean": 0.625,
+     "ci95": [
+      -1.58,
+      2.83
+     ],
+     "boot95": [
+      -1.375,
+      2.25
+     ],
+     "gained": 3,
+     "lost": 1
+    },
+    "shotsAgainst": {
+     "mean": 0.25,
+     "ci95": [
+      -0.24,
+      0.74
+     ],
+     "boot95": [
+      0,
+      0.75
+     ],
+     "gained": 1,
+     "lost": 0
+    },
+    "passes": {
+     "mean": 0.75,
+     "ci95": [
+      -5.311,
+      6.811
+     ],
+     "boot95": [
+      -4.5,
+      6.25
+     ],
+     "gained": 2,
+     "lost": 2
+    },
+    "direct": {
+     "mean": 2.75,
+     "ci95": [
+      -0.8396,
+      6.3396
+     ],
+     "boot95": [
+      -0.875,
+      5.375
+     ],
+     "gained": 3,
+     "lost": 1
+    },
+    "completed": {
+     "mean": 1.75,
+     "ci95": [
+      -4.7073,
+      8.2073
+     ],
+     "boot95": [
+      -4.125,
+      6.625
+     ],
+     "gained": 3,
+     "lost": 1
+    },
+    "turnovers": {
+     "mean": 0.625,
+     "ci95": [
+      -2.379,
+      3.629
+     ],
+     "boot95": [
+      -1.75,
+      3.125
+     ],
+     "gained": 2,
+     "lost": 2
+    },
+    "recoveries": {
+     "mean": 1.5,
+     "ci95": [
+      -2.5208,
+      5.5208
+     ],
+     "boot95": [
+      -1.5,
+      5.125
+     ],
+     "gained": 2,
+     "lost": 2
+    },
+    "possession": {
+     "mean": 0.035,
+     "ci95": [
+      -0.0627,
+      0.1326
+     ],
+     "boot95": [
+      -0.0594,
+      0.1007
+     ],
+     "gained": 3,
+     "lost": 1
+    },
+    "territory": {
+     "mean": 0.0533,
+     "ci95": [
+      -0.1254,
+      0.2321
+     ],
+     "boot95": [
+      -0.1178,
+      0.1742
+     ],
+     "gained": 3,
+     "lost": 1
+    },
+    "finalThird": {
+     "mean": 0.0358,
+     "ci95": [
+      -0.1251,
+      0.1968
+     ],
+     "boot95": [
+      -0.0932,
+      0.1648
+     ],
+     "gained": 2,
+     "lost": 2
+    }
+   }
+  }
+ }
+}

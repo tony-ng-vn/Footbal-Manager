@@ -108,6 +108,8 @@ So leaving the chase costs a little even for one decision, costs clearly when it
 In 11v11 the learned side had 18 shots to 8 and 87 recoveries to 70 over the eight openings per arm, with intervals that span zero and twice the contact bursts.
 Four openings cannot carry that. It is not evidence of transfer.
 
+*Correction, 24 December 2026 (RL code audit, [AUDIT.md](../../evals/audit/AUDIT.md)): part of this 11v11 difference is not the choice to cover. In 11v11 the module asks the squad's support shape whenever its nets choose cover, and that question writes the shape's private memory ([`src/eleven/decisions.ts`](../../../../src/eleven/decisions.ts), `support`) even when the answer is not cover and the player chases anyway. The hand-written side never asks on those ticks. An audit control that asks on exactly the same ticks and always chases took 13 shots to the hand-written side's 8, with 75 recoveries to 70 and 28 contact bursts to 20, on the same openings. So about half of the extra shots and a third of the extra bursts come from asking the shape. The cover choices add the rest. Every comparison is a null on four openings. 3v3 is unaffected: its support policy keeps no memory, and every 3v3 number in this report stands. See [Correction](#correction-24-december-2026).*
+
 ### Exploit audit
 
 Whole minutes against the five unfamiliar teams, 320 games per arm.
@@ -259,3 +261,17 @@ The raw window and decision rows are not in git. A copy is in the ignored `artif
 ## Shared changes
 
 None. Nothing outside this folder was edited. With no weights the module returns no hook and the match is the game's own, frame for frame.
+
+## Correction, 24 December 2026
+
+The RL code audit ([AUDIT.md](../../evals/audit/AUDIT.md)) found a side effect in the 11v11 branch of [`choice.ts`](choice.ts). When the nets choose cover, the module calls the squad's `support` to get the cover position, then chases if the shape does not offer cover. The 11v11 `support` writes the player's private phase memory (offer, offset, marking and the control estimate) on every call. So on those ticks the learned side's memory changes where the hand-written side's never would, whether or not it covers. The comment in the code says the shape is asked only once the choice is to cover. That is true, but asking already changes later play.
+
+The audit re-played the logged 11v11 transfer and it reproduced exactly: 16 games, the same totals and intervals as [`logs/transfer-11v11.json`](logs/transfer-11v11.json). It then added a control, [`research/rl/evals/audit/query-only.ts`](../../evals/audit/query-only.ts). The control asks the shape on exactly the ticks the module does and always chases. Same four final openings against the low block, both sides, 300 s ([`ablation-04.json`](../../evals/audit/ablation-04.json)):
+
+| Arm | Shots | Recoveries | Turnovers | Direct receptions | Contact bursts | Goals |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Hand-written | 8 | 70 | 68 | 111 | 20 | 2 |
+| Asks the shape, always chases | 13 | 75 | 77 | 103 | 28 | 3 |
+| Learned press (published) | 18 | 87 | 82 | 125 | 44 | 2 |
+
+Every paired difference is a null with four openings. Asking alone accounts for 5 of the 10 extra shots and 8 of the 24 extra contact bursts. So the 11v11 lines above mix two things, and "not evidence of transfer" holds even more strongly. The frozen module is left as it was, because changing it would change the 3v3 player the final scored. A fix for a future run is to give the cover proxy to the module and call the shape only on ticks where the result is used. The game's port, [`src/learned/modules/press-or-cover.ts`](../../../../src/learned/modules/press-or-cover.ts), copies this branch for parity, so its 11v11 preset has the same side effect.
