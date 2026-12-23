@@ -16,16 +16,27 @@ import { byId, handWritten, learnedPolicies, shootAnywhere, type Policy } from '
 import { runGames } from './pool.ts'
 
 const here = import.meta.dirname
-const { positionals, values: v } = parseArgs({ allowPositionals: true, options: { count: { type: 'string' } } })
+const { positionals, values: v } = parseArgs({ allowPositionals: true, options: { count: { type: 'string' }, dev: { type: 'boolean' } } })
 const command = positionals[0]
+// --dev: plumbing test on development seeds, written to ignored artifacts/ only.
+const devDir = resolve(here, '../../../../artifacts/rl-evals/evals-small/dev')
+const first = (seed: number) => v.dev ? 1_120_500_000 + (seed - 1_120_000_000) / 100 : seed
+const target = (name: string) => v.dev ? resolve(devDir, name) : resolve(here, name)
 const out = (name: string, data: unknown) => {
-  mkdirSync(resolve(here, 'results'), { recursive: true })
-  writeFileSync(resolve(here, 'results', name), JSON.stringify(data, null, 1) + '\n')
-  console.error('wrote results/' + name)
+  const path = target('results/' + name)
+  mkdirSync(resolve(path, '..'), { recursive: true })
+  writeFileSync(path, JSON.stringify(data, null, 1) + '\n')
+  console.error('wrote ' + path)
 }
 const best: Policy = { id: 'best', experiment: 'evals-small', label: 'Best 3v3 stack', path: 'research/rl/evals/small/specs/best.json',
   spec: JSON.parse(readFileSync(resolve(here, 'specs/best.json'), 'utf8')), skill: 'goal difference' }
+// The selection rule kept no step, so `best` is the champion's spec under another label. It plays the
+// champion's games: the label is not part of play, and replaying them would only cost time.
+const champion = byId('league-champion')
+const sameAsChampion = JSON.stringify({ ...best.spec, label: '' }) === JSON.stringify({ ...champion.spec, label: '' })
+if (sameAsChampion) best.spec = champion.spec
 const arms: Policy[] = [handWritten, shootAnywhere, ...learnedPolicies, best]
+const leagueEntries: Policy[] = sameAsChampion ? arms.filter(p => p.id !== 'best') : arms
 
 // Skill measures computed for every arm, so a policy's own measure can be read beside the control's.
 type Probe = { kind: 'paired', f: (s: Side) => number, finite?: boolean } | { kind: 'ratio', num: (s: Side) => number, den: (s: Side) => number }
@@ -81,7 +92,7 @@ const perOpponent = (a: Arm, b: Arm) => heldOut.map((o, k) => {
 })
 
 if (command === 'panel') {
-  const seeds = range(1_122_000_000, Number(v.count ?? 256))
+  const seeds = range(first(1_122_000_000), Number(v.count ?? 256))
   const played = new Map<string, Arm>()
   // Amendment 1: opening i meets held-out team i mod 5, from both sides.
   for (const p of arms) played.set(p.id, await playArm(p.spec, seeds, heldOut, { rotate: true, label: 'panel ' + p.id }))
@@ -101,7 +112,7 @@ if (command === 'panel') {
     opponents: heldOut.map(o => o.label), gamesPerArm: seeds.length * 2, arms: arms.map(p => p.id),
     games: arms.length * seeds.length * 2, design: 'opening i against held-out team i mod 5, both sides (Amendment 1)', handWrittenFlags: flagTotals(hw), rows, best: bestRows, shotDistances })
 } else if (command === 'long') {
-  const seeds = range(1_123_000_000, Number(v.count ?? 40))
+  const seeds = range(first(1_123_000_000), Number(v.count ?? 40))
   const played = new Map<string, Arm>()
   for (const p of arms) played.set(p.id, await playArm(p.spec, seeds, heldOut, { seconds: 300, rotate: true, label: 'long ' + p.id }))
   const hw = played.get('hand-written')!
@@ -128,8 +139,8 @@ if (command === 'panel') {
   out('long.json', { evaluation: 2, seconds: 300, seeds: { first: seeds[0], last: seeds.at(-1), count: seeds.length },
     opponents: 'held-out team (opening index mod 5), both sides', gamesPerArm: seeds.length * 2, games: arms.length * seeds.length * 2, rows })
 } else if (command === 'league') {
-  const seeds = range(1_124_000_000, Number(v.count ?? 48))
-  const entries = arms
+  const seeds = range(first(1_124_000_000), Number(v.count ?? 48))
+  const entries = leagueEntries
   const pairs: [number, number][] = []
   for (let a = 0; a < entries.length; a++) for (let b = a + 1; b < entries.length; b++) pairs.push([a, b])
   const jobs = pairs.flatMap(([a, b], pair) => seeds.flatMap((seed, s) => ([0, 1] as const).map(side => ({ pair, s, side,
@@ -172,6 +183,7 @@ if (command === 'panel') {
     experiment: 'evals-small', title: 'Every 3v3 team in the Match Lab on one ladder, fresh openings', env: '3v3',
     xLabel: 'Team', anchor: { id: entries[anchor].id, elo: 1000 }, mode: 'roundrobin', seconds: 60,
     seeds: { first: seeds[0], last: seeds.at(-1), count: seeds.length }, games: jobs.length, simulatedMinutes: jobs.length,
+    ...(sameAsChampion ? { note: 'best is the league champion unchanged (selection.json), so one entry stands for both' } : {}),
     entries: entries.map((e, i) => {
       const sc = showcase.entries.find((x: { id: string }) => x.id === showcaseId[e.id])
       return { id: e.id, label: e.label, kind: e.id === 'hand-written' ? 'baseline' : e.id === 'best' ? 'final' : e.id === 'shoot-from-anywhere' ? 'opponent' : 'checkpoint',
@@ -184,7 +196,8 @@ if (command === 'panel') {
         gd: { mean: r4(s.mean), ci95: s.ci95.map(r4), boot95: s.boot95.map(r4), verdict: verdict(s), gained: s.gained, equal: s.equal, lost: s.lost } }
     }),
   }
-  writeFileSync(resolve(here, 'ladder.json'), JSON.stringify(ladder, null, 1) + '\n')
+  mkdirSync(resolve(target('ladder.json'), '..'), { recursive: true })
+  writeFileSync(target('ladder.json'), JSON.stringify(ladder, null, 1) + '\n')
   console.error('wrote ladder.json')
   // Per-opening clip data: every entry against hand-written from each side, beside hand-written against itself.
   const mirrorResults = results.slice(jobs.length)
@@ -203,11 +216,11 @@ if (command === 'panel') {
     return { policy: e.id, rows }
   })
   mkdirSync(resolve(here, '../../../../artifacts/rl-evals/evals-small'), { recursive: true })
-  writeFileSync(resolve(here, '../../../../artifacts/rl-evals/evals-small/league-clip-data.json'), JSON.stringify(clipData))
+  writeFileSync(resolve(here, '../../../../artifacts/rl-evals/evals-small', v.dev ? 'dev/league-clip-data.json' : 'league-clip-data.json'), JSON.stringify(clipData))
   out('league.json', { evaluation: 3, ladder: 'ladder.json', games: jobs.length + mirror.length })
 } else if (command === 'leg') {
   // Experiment 07's transfer design on fresh openings, every player on the research leg limit.
-  const seeds = range(1_125_000_000, Number(v.count ?? 200))
+  const seeds = range(first(1_125_000_000), Number(v.count ?? 200))
   const fin = byId('finisher').spec, hw = handWritten.spec
   const jobs = seeds.flatMap(seed => [{ home: fin, away: hw, seed, seconds: 60, legLimit: true }, { home: hw, away: fin, seed, seconds: 60, legLimit: true },
     { home: hw, away: hw, seed, seconds: 60, legLimit: true }])

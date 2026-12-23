@@ -1,0 +1,141 @@
+{
+ "rule": "EVAL.md, Evaluation 4",
+ "seeds": {
+  "first": 1121000000,
+  "last": 1121000063,
+  "count": 64
+ },
+ "opponents": [
+  "compact",
+  "stretched",
+  "intermediate",
+  "unfamiliar",
+  "track-ball"
+ ],
+ "metric": "goal difference per one-minute game, paired against the current stack, pooled over the held-out panel, both sides",
+ "components": [
+  "08 league champion (all genes)"
+ ],
+ "steps": [
+  {
+   "step": "positions",
+   "current": [
+    "08 league champion (all genes)"
+   ],
+   "tried": [
+    {
+     "part": "05 off-ball positions",
+     "gainOverCurrent": {
+      "n": 64,
+      "mean": -0.025,
+      "se": 0.0442,
+      "ci95": [
+       -0.1115,
+       0.0615
+      ],
+      "boot95": [
+       -0.1062,
+       0.0672
+      ],
+      "gained": 27,
+      "equal": 7,
+      "lost": 30,
+      "signP": 0.7914,
+      "verdict": "null",
+      "candidate": 1.3828,
+      "baseline": 1.4078
+     }
+    }
+   ],
+   "kept": null
+  },
+  {
+   "step": "finisher",
+   "current": [
+    "08 league champion (all genes)"
+   ],
+   "tried": [
+    {
+     "part": "07 finisher",
+     "gainOverCurrent": {
+      "n": 64,
+      "mean": -0.1453,
+      "se": 0.0441,
+      "ci95": [
+       -0.2317,
+       -0.0589
+      ],
+      "boot95": [
+       -0.2344,
+       -0.0547
+      ],
+      "gained": 20,
+      "equal": 7,
+      "lost": 37,
+      "signP": 0.0331,
+      "verdict": "loss",
+      "candidate": 1.2625,
+      "baseline": 1.4078
+     }
+    }
+   ],
+   "kept": null
+  },
+  {
+   "step": "gaze",
+   "current": [
+    "08 league champion (all genes)"
+   ],
+   "tried": [
+    {
+     "part": "10 lookAround",
+     "gainOverCurrent": {
+      "n": 64,
+      "mean": 0.0078,
+      "se": 0.0466,
+      "ci95": [
+       -0.0836,
+       0.0992
+      ],
+      "boot95": [
+       -0.0828,
+       0.1
+      ],
+      "gained": 27,
+      "equal": 11,
+      "lost": 26,
+      "signP": 1,
+      "verdict": "null",
+      "candidate": 1.4156,
+      "baseline": 1.4078
+     }
+    },
+    {
+     "part": "06 gaze",
+     "gainOverCurrent": {
+      "n": 64,
+      "mean": -0.0641,
+      "se": 0.0419,
+      "ci95": [
+       -0.1462,
+       0.0181
+      ],
+      "boot95": [
+       -0.1484,
+       0.0187
+      ],
+      "gained": 22,
+      "equal": 8,
+      "lost": 34,
+      "signP": 0.1409,
+      "verdict": "null",
+      "candidate": 1.3438,
+      "baseline": 1.4078
+     }
+    }
+   ],
+   "kept": null
+  }
+ ],
+ "games": 3200
+}

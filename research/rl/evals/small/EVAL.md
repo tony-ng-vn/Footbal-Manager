@@ -125,6 +125,18 @@ A goal gain is labelled **with more contact** when the policy's contact bursts p
 - **Expected.** Against the champion, +0.00 to +0.15 goals per game on the panel and level to +0.2 head to head. It beats every component other than the champion by a margin close to the champion's.
 - **Win.** `best` minus champion has both intervals above zero on the panel, and head to head against the champion has both intervals above zero. Otherwise the champion is reported as the best 3v3 team and the stack as what it is.
 
+- **Selection result, written before any final game** ([selection.json](selection.json), 3,200 games on selection seeds 1,121,000,000 to 1,121,000,063). No step passed the rule, so **`best` is the league champion unchanged** ([specs/best.json](specs/best.json)).
+
+  | Step | Tried on top of the current stack | Paired gain per game | Standard error | 95% interval | Kept |
+  | --- | --- | ---: | ---: | --- | --- |
+  | Positions | 05's positions with 08's on-ball genes, in place of 08's off-ball genes | −0.025 | 0.044 | −0.112 to +0.062 | no |
+  | Finisher | 07's finisher | −0.145 | 0.044 | −0.232 to −0.059 | no |
+  | Gaze | 10's `lookAround` | +0.008 | 0.047 | −0.084 to +0.099 | no |
+  | Gaze | 06's gaze | −0.064 | 0.042 | −0.146 to +0.018 | no |
+
+  Because `best` plays exactly the champion's games, the tests reduce: `best` minus the champion is zero by construction, the finals play it once under the champion's spec, and the league keeps one entry for both.
+  The four comparisons of evaluation 4 are then the champion against each component alone, on the final games.
+
 ### Evaluation 5: the shoot-more control
 
 - **Design.** The shoot-from-anywhere arm of evaluation 1 replaces the hand-written arm: every policy minus the control on the same 2,560 games. Head to head against the control from the league.
