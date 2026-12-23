@@ -53,7 +53,7 @@ for (const { mode, data, name } of JSON.parse(source('review/measurements/qualit
       history[stage] = q
       if (stage === 'solve') {
         poses.push({ root: mesh.position.toArray(), yaw: mesh.rotation.y,
-          hip: joints.Hips.position.toArray(), q: q.flatMap(v => v.toArray()) })
+          hip: joints.Hips.position.toArray(), limit: history.limit.flatMap(v => v.toArray()), q: q.flatMap(v => v.toArray()) })
       }
     })
     for (const [tick, point] of points.entries()) {

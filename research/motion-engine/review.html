@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Croqueta | Motion lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101b20;color:#f7f9f6;font:15px system-ui,sans-serif}
+main{max-width:1280px;margin:auto;padding:3vh 3vw}
+header,nav,footer,.captions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:2vh}
+small{color:#a4ddbc;font-size:11px;letter-spacing:.18em;font-weight:700}
+h1{font-size:clamp(24px,3vw,38px);letter-spacing:-.04em;margin:.2em 0}
+button,select{font:inherit;background:#203139;color:#eff6f3;border:1px solid #40535a;padding:9px 12px;border-radius:7px;cursor:pointer;max-width:100%}
+button:hover,select:hover{border-color:#b7eea8}
+button[aria-pressed=true],#play{background:#c4f2a2;color:#152829;border-color:transparent}
+nav{margin-bottom:15px}
+.captions{display:grid;grid-template-columns:1fr 1fr;background:#203139;padding:11px 17px;font-size:14px;font-weight:600}
+canvas{width:100%;height:clamp(260px,47vh,640px);display:block}
+figure{margin:0;overflow:hidden;border-radius:12px;position:relative}
+figure:after{content:'';position:absolute;top:0;bottom:0;left:50%;width:1px;background:#101b20}
+footer{margin-top:16px}
+#scrub{flex:1;accent-color:#c4f2a2;min-width:110px}
+output{font:14px monospace}
+p{line-height:1.5;color:#b9cdd0;margin-bottom:0}
+[hidden]{display:none}
+@media(max-width:620px){button,select{font-size:12px;padding:7px}nav,header,footer{gap:6px}canvas{height:290px}.captions{font-size:12px}}
+</style>
+<main>
+<header>
+<div><small>FOOTBALL MANAGER / MOTION LAB</small><h1>One Croqueta, one live touch</h1></div>
+<div id="tabs"><button>Live ball</button> <button>Pose fidelity</button> <button>Knee replay</button></div>
+</header>
+<nav>
+<select id="choice" aria-label="Experiment"></select>
+<select id="view" aria-label="Shared camera"><option>Front angle</option><option>Side angle</option><option>Boot detail</option><option>Wide</option></select>
+<button id="event">Jump to impact</button>
+</nav>
+<figure><div class="captions"><span id="first">Loading the rig</span><span id="second"></span></div>
+<canvas></canvas></figure>
+<footer><button id="play">Pause</button><input id="scrub" type="range" min="0" step="1" aria-label="Time"><output></output>
+<select aria-label="Playback speed" id="speed"><option value="1">1x</option><option value=".5">0.5x</option><option value=".125">0.125x</option></select></footer>
+<p id="note"></p>
+</main>
+<!-- bundle -->
+</html>
