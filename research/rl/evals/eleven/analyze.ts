@@ -291,6 +291,10 @@ const describe: Record<string, [string, string]> = {
   '09-place-contact': ['shots on target', 'The striker places his contact for the swing\'s deflection, so the ball leaves along the aimed line.'],
   '06-gaze': ['direct receptions', 'The learned gaze decides where each player looks.'],
   '04-press-or-cover': ['press regains', 'After losing the ball, the first pursuer chooses between pressing and covering.'],
+  '02-pass-value': ['goals', 'A learned correction to the value of each pass and shot option.'],
+  '03-release-timing': ['goals', 'A learned choice between kicking now and waiting a moment.'],
+  '05-offball': ['goals', 'A learned offset to where players without the ball stand.'],
+  '08-league-dna': ['goals', 'The 3v3 league champion\'s on-ball numbers: shoot early, pass less.'],
   best: ['goals', 'The registered stack of every component that carried its skill into the game.'],
 }
 export function clips(rows: Map<string, Row>) {
@@ -320,7 +324,12 @@ export function clips(rows: Map<string, Row>) {
         slowmo: `${fmt(Math.max(from, key - 1))}-${fmt(Math.min(to, key + 2))}@0.5`, camera: 'Broadcast', left, right,
         title: `${label} (${side} side): ${kind === 'failure' ? 'a goal conceded' : noun}`,
         caption: kind === 'failure' ? `Where ${label.toLowerCase()} does worse: the goal conceded on its worst seed.` : caption,
-        selection: kind, rule, metric, policy: id, side, seconds })
+        selection: kind, rule, metric, policy: id, side, seconds,
+        viewer: { left: `eleven.html?seed=${seed}&tick=${Math.round(from * 20)}`,
+          right: `eleven.html?seed=${seed}&home=${right.home}&away=${right.away}&tick=${Math.round(from * 20)}` } })
+      const g = (x: number) => skill[id] === 'aimError' ? `${(x * 1000).toFixed(0)} mrad` : skill[id] === 'matesSeen' ? x.toFixed(2) : fmt(x)
+      const word = (k: number) => k === 1 ? noun.replace(/^shots/, 'shot').replace(/receptions$/, 'reception')
+        .replace(/regains$/, 'regain').replace(/^goals$/, 'goal') : noun
       const count = (row: Row | undefined, from: number, to: number) => row ? events(row, t, id).filter(e => e.t >= from && e.t <= to).length : NaN
       // best-case
       for (const x of ranked) {
@@ -330,7 +339,7 @@ export function clips(rows: Map<string, Row>) {
         const key = (inside.find(e => e.goal) ?? inside[inside.length - 1]).t
         out.push(entry('best-case', x.seed, w.from, w.from + 10, key,
           `largest paired gain in ${skill[id]} on the eval seeds (${ranked.indexOf(x) ? 'first seed in that ranking with a ' + noun.replace(/s$/, '') : 'rank 1'}); densest 10 s of the policy side's ${noun} in that match`,
-          `seed gain ${fmt(gain(x) * sign)} ${skill[id]} (goal difference ${x.cand.gd - x.base.gd >= 0 ? '+' : ''}${x.cand.gd - x.base.gd}); ${w.count} ${noun} in this window against ${count(refFull(x.seed), w.from, w.from + 10)} for the hand-written side in the same window`))
+          `seed gain ${g(gain(x) * sign)} ${skill[id]} (goal difference ${x.cand.gd - x.base.gd >= 0 ? '+' : ''}${x.cand.gd - x.base.gd}); ${w.count} ${word(w.count)} in this window against ${count(refFull(x.seed), w.from, w.from + 10)} for the hand-written side in the same window`))
         break
       }
       // typical: lower median seed, median-in-time event
@@ -341,7 +350,7 @@ export function clips(rows: Map<string, Row>) {
         const mid = ev[Math.floor((ev.length - 1) / 2)].t
         out.push(entry('typical', x.seed, mid - 5, mid + 5, mid,
           `median paired gain in ${skill[id]} (lower median of ${ascending.length}${k > Math.floor((ascending.length - 1) / 2) ? ', next seed up with an event' : ''}); 10 s centred on the policy side's median-in-time ${noun.replace(/s$/, '')}`,
-          `seed gain ${fmt(gain(x) * sign)} ${skill[id]} (goal difference ${x.cand.gd - x.base.gd >= 0 ? '+' : ''}${x.cand.gd - x.base.gd}); ${count(x.row, mid - 5, mid + 5)} ${noun} in this window against ${count(refFull(x.seed), mid - 5, mid + 5)} for the hand-written side`))
+          `seed gain ${g(gain(x) * sign)} ${skill[id]} (goal difference ${x.cand.gd - x.base.gd >= 0 ? '+' : ''}${x.cand.gd - x.base.gd}); ${count(x.row, mid - 5, mid + 5)} ${word(count(x.row, mid - 5, mid + 5))} in this window against ${count(refFull(x.seed), mid - 5, mid + 5)} for the hand-written side`))
         break
       }
       // failure: lowest paired goal difference, first goal conceded
@@ -356,13 +365,34 @@ export function clips(rows: Map<string, Row>) {
   return out
 }
 
+// The stack against one of its components on the same seeds and side: stack minus component.
+export function versus(rows: Map<string, Row>, a: string, b: string, side: Side) {
+  const A = new Map(pairs(rows, a, side, full).map(x => [x.seed, x.cand]))
+  const list = pairs(rows, b, side, full).filter(x => A.has(x.seed))
+  const out: Record<string, unknown> = { n: list.length }
+  for (const name of ['gd', 'goals', 'conceded', 'shots', 'shotsAgainst', 'direct', 'aimError', 'regains5', 'territory', 'possession'] as const) {
+    const s = paired(list.map(x => (A.get(x.seed)![name] as number) - (x.cand[name] as number)))
+    if (s) out[name] = { [a]: round(mean(list.map(x => A.get(x.seed)![name] as number))), [b]: round(mean(list.map(x => x.cand[name] as number))),
+      ...brief(s), better: better(name, verdict(s)) === 'win' ? `${a} better` : better(name, verdict(s)) === 'loss' ? `${b} better` : 'no clear difference' }
+  }
+  return out
+}
+
 const [command] = process.argv.slice(2)
 if (command === 'results') {
   const { file, summary, perSeed } = results(loadRows())
   writeFileSync(join(here, 'results.json'), JSON.stringify(file, null, 1) + '\n')
+  const rows = loadRows()
+  if (existsSync(join(here, 'best-decision.json'))) {
+    const { keep } = JSON.parse(readFileSync(join(here, 'best-decision.json'), 'utf8'))
+    const vs: Record<string, unknown> = {}
+    for (const id of keep) for (const side of conditions.find(c => c.id === id)!.styles)
+      vs[`${id}:${side}`] = versus(rows, 'best', id, side)
+    summary['best-vs-components'] = vs
+  }
   writeFileSync(join(here, 'summary.json'), JSON.stringify(summary, null, 1) + '\n')
   writeFileSync(join(here, 'per-seed.json'), JSON.stringify(perSeed) + '\n')
-  for (const r of file.rows) console.log(`${r.policy.padEnd(18)} ${r.condition.slice(0, 18).padEnd(18)} ${r.condition.includes('pooled') ? 'pooled    ' : r.condition.includes('possession side') ? 'possession' : 'pressing  '} n=${r.n} gd ${r.baseline}→${r.candidate} diff ${r.diff} [${r.ci95}] ${r.verdict}` +
+  for (const r of file.rows) console.log(`${r.policy.padEnd(18)} ${r.condition.startsWith('full') ? 'full' : '15m '} ${r.condition.includes('pooled') ? 'pooled    ' : r.condition.includes('policy on the possession side') ? 'possession' : 'pressing  '} n=${r.n} gd ${r.baseline}→${r.candidate} diff ${r.diff} [${r.ci95}] ${r.verdict}` +
     (r.ownSkill ? ` | ${r.ownSkill.measure} ${r.ownSkill.baseline}→${r.ownSkill.candidate} diff ${r.ownSkill.diff} [${r.ownSkill.ci95}] ${r.ownSkill.verdict}` : ''))
 } else if (command === 'best') {
   const best = decideBest(loadRows())
