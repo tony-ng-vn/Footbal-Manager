@@ -98,6 +98,15 @@ Priors are each report's own numbers, moved to this fixture. The reference posse
 
 Skill events per condition: 01 shots; 10 direct receptions (the pass's strike time); 09 shots on target; 06 direct receptions; 04 press regains; 02, 03, 05, 08 and `best` goals scored, shots when a seed has none. The left half of each clip is the unchanged fixture on the same seed and window, the right half the policy.
 
+### Amendment 1, before any transfer match was played
+
+Pushed while the headline matches were running and before any transfer condition (06, 02, 03, 04, 05, 08) had played a single match. No headline result had been analysed.
+
+- **Why.** The registration assumed about 220 s of CPU per full match. Once the machine's load fell, a full match took 55 to 60 s per worker, so the brief's preferred design fits the time box.
+- **Change.** The six transfer conditions are played as **full 90-minute matches** on the same 24 seeds and both sides. Each full match keeps a snapshot at 15 minutes, which is exactly the registered 15-minute opening (a snapshot equals the shorter match, checked in `play.ts identity`), so the registered openings are still reported, unchanged, beside the full matches.
+- **Consequences.** The primary metric for the transfer conditions becomes goal difference per 90, like the headline. The `best` rule judges every component on its full matches. The expected directions in the table above stand; for goal difference per 90 the transfer priors are the 15-minute numbers times about six, with every interval including zero except 08's expected loss.
+- The headline also reports its own 15-minute snapshots, for comparison with the experiments' fifteen-minute openings.
+
 ### Reproduction checks
 
 Labelled as checks, run after the headline. A sample of each experiment's own final games, compared game by game where the experiment kept per-game data and panel by panel where it kept totals: 01's full-match transfer games (170,001,000 and 170,001,001, possession side at home), 06's and 10's 11v11 final panels, and 09's 11v11 paired final.

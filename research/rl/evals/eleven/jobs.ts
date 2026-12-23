@@ -28,7 +28,8 @@ export function plan(phase: string): Job[] {
     for (const side of ['possession', 'pressing'] as const)
       for (const id of headline) if (styles(id).includes(side)) jobs.push(policy(id, side, seed, full))
   } else if (phase === 'transfer') {
-    for (const seed of seeds) for (const id of transfer) for (const side of styles(id)) jobs.push(policy(id, side, seed, opening))
+    // Amended before any transfer match: full matches, with the registered 15-minute openings as snapshots.
+    for (const seed of seeds) for (const id of transfer) for (const side of styles(id)) jobs.push(policy(id, side, seed, full))
   } else if (phase === 'best') {
     for (const seed of seeds) for (const side of ['possession', 'pressing'] as const)
       jobs.push(policy('best', side, seed, full, `research/rl/evals/eleven/specs/${side === 'possession' ? 'best' : 'best-pressing'}.json`))

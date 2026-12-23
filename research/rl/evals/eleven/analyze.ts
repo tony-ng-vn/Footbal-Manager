@@ -69,11 +69,18 @@ const team = (side: Side) => (side === 'possession' ? 0 : 1) as 0 | 1
 // Baseline and candidate measures on each seed that has both.
 export function pairs(rows: Map<string, Row>, condition: string, side: Side, seconds: number) {
   const out: { seed: number, base: Measures, cand: Measures, row: Row, ref: Row }[] = []
+  // An opening is a match of that length or the snapshot of a full match at that time (identical by the identity check).
+  const at = (key: string, id: string) => {
+    if (seconds === full) return rows.get(`${key}:${full}`)
+    const whole = rows.get(`${key}:${full}`), snap = whole?.snapshots?.[seconds]
+    return rows.get(`${key}:${seconds}`) ?? (snap && { ...snap, seconds, side: whole.side, condition: id,
+      moments: whole.moments.map((m: any) => ({ shots: m.shots.filter((x: number[]) => x[0] <= seconds),
+        direct: m.direct.filter((x: number[]) => x[0] <= seconds), recoveries: m.recoveries.filter((x: number[]) => x[0] <= seconds),
+        goals: m.goals.filter((g: number) => g <= seconds) })) })
+  }
   for (const seed of seeds) {
-    const cand = rows.get(`${condition}:${side}:${seed}:${seconds}`)
-    const refFull = rows.get(`reference:reference:${seed}:${full}`)
-    const ref = seconds === full ? refFull : rows.get(`reference:reference:${seed}:${seconds}`) ??
-      (refFull?.snapshots?.[seconds] && { ...refFull.snapshots[seconds], seconds })
+    const cand = at(`${condition}:${side}:${seed}`, condition)
+    const ref = at(`reference:reference:${seed}`, 'reference')
     if (!cand || !ref) continue
     out.push({ seed, base: measures(ref, team(side)), cand: measures(cand, team(side)), row: cand, ref })
   }
@@ -140,7 +147,8 @@ function totals(list: ReturnType<typeof pairs>) {
 
 function allConditions(rows: Map<string, Row>) {
   const out: { id: string, sides: Side[], seconds: number }[] = []
-  const have = (id: string, side: Side, seconds: number) => seeds.some(seed => rows.has(`${id}:${side}:${seed}:${seconds}`))
+  const have = (id: string, side: Side, seconds: number) => seeds.some(seed => rows.has(`${id}:${side}:${seed}:${seconds}`) ||
+    rows.get(`${id}:${side}:${seed}:${full}`)?.snapshots?.[seconds])
   for (const id of [...conditions.map(c => c.id), 'best']) for (const seconds of [full, opening]) {
     const sides = (['possession', 'pressing'] as Side[]).filter(side => have(id, side, seconds))
     if (sides.length) out.push({ id, sides, seconds })
@@ -216,8 +224,9 @@ const groups = [['06-gaze', '10-look-around', '08-league-dna'], ['02-pass-value'
   ['05-offball', '08-league-dna']]
 export function decideBest(rows: Map<string, Row>) {
   const decision: any[] = []
+  // Amended before any transfer match: every component is judged on its full matches.
   for (const { id, sides, seconds } of allConditions(rows)) {
-    if (id === 'best') continue
+    if (id === 'best' || seconds !== full) continue
     const { result } = analyse(rows, id, sides, seconds)
     const pooledBlock = (result as any)[sides.length === 2 ? 'pooled' : sides[0]]
     const own = pooledBlock.measures[skill[id]]
@@ -249,6 +258,104 @@ export function decideBest(rows: Map<string, Row>) {
   return { decision, keep, dropped, specs: { possession: stack('possession'), pressing: stack('pressing') } }
 }
 
+// Clips by the registered rule (EVAL.md). Skill events are match times of the policy side.
+type Event = { t: number, goal: boolean }
+function events(row: Row, t: 0 | 1, id: string): Event[] {
+  const m = row.moments[t]
+  const goals = new Set<number>(m.goals)
+  const shots = m.shots.map(([time, , on, goal]: number[]) => ({ t: time, on, goal: !!goal }))
+  const pick = (): Event[] => {
+    if (id === '01-evolved-plan') return shots.map((x: any) => ({ t: x.t, goal: x.goal }))
+    if (id === '10-look-around' || id === '06-gaze') return m.direct.map(([time]: number[]) => ({ t: time, goal: false }))
+    if (id === '09-place-contact') return shots.filter((x: any) => x.on).map((x: any) => ({ t: x.t, goal: x.goal }))
+    if (id === '04-press-or-cover') return m.recoveries.filter((x: number[]) => x[2]).map(([time]: number[]) => ({ t: time, goal: false }))
+    const g = [...goals].map(time => ({ t: time, goal: true }))
+    return g.length ? g : shots.map((x: any) => ({ t: x.t, goal: x.goal }))
+  }
+  return pick().sort((a, b) => a.t - b.t)
+}
+const goalNear = (row: Row, t: 0 | 1, from: number, to: number) => row.moments[t].goals.some((g: number) => g >= from && g <= to)
+function densest(list: Event[], row: Row, t: 0 | 1) {
+  let best: { from: number, count: number, goal: boolean } | undefined
+  for (let i = 0; i < list.length; i++) {
+    const from = Math.max(0, list[i].t - 1), to = from + 10
+    const count = list.filter(e => e.t >= from && e.t <= to).length, goal = goalNear(row, t, from, to)
+    if (!best || count > best.count || (count === best.count && goal && !best.goal)) best = { from, count, goal }
+  }
+  return best
+}
+const fmt = (x: number) => +x.toFixed(1)
+const describe: Record<string, [string, string]> = {
+  '01-evolved-plan': ['shots', 'The evolved plan defends higher and plays forward, so its attacks reach shooting range.'],
+  '10-look-around': ['direct receptions', 'Players keep the ball at the edge of their view and refresh the teammate seen longest ago, so passes find a free man.'],
+  '09-place-contact': ['shots on target', 'The striker places his contact for the swing\'s deflection, so the ball leaves along the aimed line.'],
+  '06-gaze': ['direct receptions', 'The learned gaze decides where each player looks.'],
+  '04-press-or-cover': ['press regains', 'After losing the ball, the first pursuer chooses between pressing and covering.'],
+  best: ['goals', 'The registered stack of every component that carried its skill into the game.'],
+}
+export function clips(rows: Map<string, Row>) {
+  const out: any[] = []
+  for (const { id, sides, seconds } of allConditions(rows)) {
+    if (seconds !== full) continue
+    const { result } = analyse(rows, id, sides, seconds)
+    for (const side of sides) {
+      const block = (result as any)[side].measures, own = block[skill[id]], gd = block.gd
+      if (!(gd?.better === 'better' || own?.better === 'better')) continue
+      const t = team(side), list = pairs(rows, id, side, seconds)
+      const sign = lowerBetter.has(skill[id]) ? -1 : 1
+      const gain = (x: typeof list[number]) => sign * ((x.cand[skill[id]] as number) - (x.base[skill[id]] as number))
+      const ranked = list.filter(x => Number.isFinite(gain(x))).sort((a, b) => gain(b) - gain(a) ||
+        (b.cand.gd - b.base.gd) - (a.cand.gd - a.base.gd) || a.seed - b.seed)
+      const c = conditions.find(x => x.id === id), preset = c?.preset ?? 'best', label = c?.label ?? 'Best'
+      const spec = id === 'best' ? `${here}/specs/${side === 'possession' ? 'best' : 'best-pressing'}.json` : specPath(id, side as Side)
+      const ref = { possession: `${here}/specs/reference-possession.json`, pressing: `${here}/specs/reference-pressing.json` }
+      const left = { label: 'Hand-written', home: 'hand-written', away: 'hand-written', homeSpec: ref.possession, awaySpec: ref.pressing }
+      const right = side === 'possession'
+        ? { label, home: preset, away: 'hand-written', homeSpec: spec, awaySpec: ref.pressing }
+        : { label, home: 'hand-written', away: preset, homeSpec: ref.possession, awaySpec: spec }
+      const [noun, caption] = describe[id] ?? ['goals', `${label} on the ${side} side.`]
+      const refFull = (seed: number) => rows.get(`reference:reference:${seed}:${full}`)
+      const entry = (kind: string, seed: number, from: number, to: number, key: number, rule: string, metric: string) => ({
+        id: `eleven-${preset}-${side}-${kind}`, format: '11v11', seed, fromSeconds: fmt(from), toSeconds: fmt(to),
+        slowmo: `${fmt(Math.max(from, key - 1))}-${fmt(Math.min(to, key + 2))}@0.5`, camera: 'Broadcast', left, right,
+        title: `${label} (${side} side): ${kind === 'failure' ? 'a goal conceded' : noun}`,
+        caption: kind === 'failure' ? `Where ${label.toLowerCase()} does worse: the goal conceded on its worst seed.` : caption,
+        selection: kind, rule, metric, policy: id, side, seconds })
+      const count = (row: Row | undefined, from: number, to: number) => row ? events(row, t, id).filter(e => e.t >= from && e.t <= to).length : NaN
+      // best-case
+      for (const x of ranked) {
+        const ev = events(x.row, t, id).filter(e => e.t <= seconds - 10)
+        if (!ev.length) continue
+        const w = densest(ev, x.row, t)!, inside = ev.filter(e => e.t >= w.from && e.t <= w.from + 10)
+        const key = (inside.find(e => e.goal) ?? inside[inside.length - 1]).t
+        out.push(entry('best-case', x.seed, w.from, w.from + 10, key,
+          `largest paired gain in ${skill[id]} on the eval seeds (${ranked.indexOf(x) ? 'first seed in that ranking with a ' + noun.replace(/s$/, '') : 'rank 1'}); densest 10 s of the policy side's ${noun} in that match`,
+          `seed gain ${fmt(gain(x) * sign)} ${skill[id]} (goal difference ${x.cand.gd - x.base.gd >= 0 ? '+' : ''}${x.cand.gd - x.base.gd}); ${w.count} ${noun} in this window against ${count(refFull(x.seed), w.from, w.from + 10)} for the hand-written side in the same window`))
+        break
+      }
+      // typical: lower median seed, median-in-time event
+      const ascending = [...ranked].reverse()
+      for (let k = Math.floor((ascending.length - 1) / 2); k < ascending.length; k++) {
+        const x = ascending[k], ev = events(x.row, t, id).filter(e => e.t >= 5 && e.t <= seconds - 5)
+        if (!ev.length) continue
+        const mid = ev[Math.floor((ev.length - 1) / 2)].t
+        out.push(entry('typical', x.seed, mid - 5, mid + 5, mid,
+          `median paired gain in ${skill[id]} (lower median of ${ascending.length}${k > Math.floor((ascending.length - 1) / 2) ? ', next seed up with an event' : ''}); 10 s centred on the policy side's median-in-time ${noun.replace(/s$/, '')}`,
+          `seed gain ${fmt(gain(x) * sign)} ${skill[id]} (goal difference ${x.cand.gd - x.base.gd >= 0 ? '+' : ''}${x.cand.gd - x.base.gd}); ${count(x.row, mid - 5, mid + 5)} ${noun} in this window against ${count(refFull(x.seed), mid - 5, mid + 5)} for the hand-written side`))
+        break
+      }
+      // failure: lowest paired goal difference, first goal conceded
+      const worst = [...list].sort((a, b) => (a.cand.gd - a.base.gd) - (b.cand.gd - b.base.gd) || a.seed - b.seed)[0]
+      const conceded = worst && worst.row.moments[1 - t].goals.find((g: number) => g >= 8)
+      if (worst && worst.cand.gd - worst.base.gd < 0 && conceded !== undefined)
+        out.push(entry('failure', worst.seed, conceded - 8, conceded + 2, conceded,
+          'lowest paired goal difference on the eval seeds; 8 s before to 2 s after the first goal the policy side concedes',
+          `goal difference ${worst.cand.gd - worst.base.gd} against the hand-written side on this seed (${worst.cand.goals}-${worst.cand.conceded} against ${worst.base.goals}-${worst.base.conceded})`))
+    }
+  }
+  return out
+}
+
 const [command] = process.argv.slice(2)
 if (command === 'results') {
   const { file, summary, perSeed } = results(loadRows())
@@ -265,6 +372,10 @@ if (command === 'results') {
     writeFileSync(join(here, 'specs/best-pressing.json'), JSON.stringify(best.specs.pressing) + '\n')
   }
   console.log(JSON.stringify({ decision: best.decision, keep: best.keep, dropped: best.dropped }, null, 1))
+} else if (command === 'clips') {
+  const list = clips(loadRows())
+  writeFileSync(join(here, 'clips.json'), JSON.stringify(list, null, 1) + '\n')
+  for (const c of list) console.log(c.id, c.seed, c.fromSeconds, c.toSeconds, c.metric)
 } else if (command) {
   console.error('Usage: analyze.ts results | best [--write] | clips')
   process.exit(2)
