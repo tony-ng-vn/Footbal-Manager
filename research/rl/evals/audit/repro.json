@@ -1,0 +1,90 @@
+{
+ "node": "v22.21.1",
+ "note": "Replays of each experiment's own final seeds, as a check.",
+ "rows": [
+  {
+   "id": "01",
+   "what": "sampled final games (score, shots, coach changes)",
+   "file": "research/rl/experiments/01-coach-plan-es/results/final.json",
+   "seeds": [
+    170000000,
+    170000017
+   ],
+   "games": 6,
+   "reproduced": 6,
+   "identical": true,
+   "unit": "games",
+   "mismatches": []
+  },
+  {
+   "id": "02",
+   "what": "final panel against compact",
+   "file": "research/rl/experiments/02-pass-choice-value/logs/final.json",
+   "seeds": [
+    270000000,
+    270000255
+   ],
+   "games": 1024,
+   "reproduced": 1024,
+   "identical": true,
+   "unit": "panel totals",
+   "mismatches": []
+  },
+  {
+   "id": "03",
+   "what": "final panel against compact",
+   "file": "research/rl/experiments/03-release-timing-ppo/evidence/final.json",
+   "seeds": [
+    370000000,
+    370000095
+   ],
+   "games": 384,
+   "reproduced": 384,
+   "identical": true,
+   "unit": "panel totals",
+   "mismatches": []
+  },
+  {
+   "id": "05",
+   "what": "final panel against compact",
+   "file": "research/rl/experiments/05-offball-mappo/evidence/final-vs-baseline.json",
+   "seeds": [
+    570000000,
+    570000319
+   ],
+   "games": 1280,
+   "reproduced": 1280,
+   "identical": true,
+   "unit": "panel totals",
+   "mismatches": []
+  },
+  {
+   "id": "06",
+   "what": "final panel against compact",
+   "file": "research/rl/experiments/06-learned-gaze/results/final-3v3.json",
+   "seeds": [
+    670000000,
+    670000191
+   ],
+   "games": 768,
+   "reproduced": 768,
+   "identical": true,
+   "unit": "panel totals",
+   "mismatches": []
+  },
+  {
+   "id": "08",
+   "what": "final head-to-head against the hand-written team",
+   "file": "research/rl/experiments/08-selfplay-league/evidence/final.head.json",
+   "seeds": [
+    870000000,
+    870000127
+   ],
+   "games": 256,
+   "reproduced": 256,
+   "identical": true,
+   "unit": "panel totals",
+   "mismatches": []
+  }
+ ]
+}
