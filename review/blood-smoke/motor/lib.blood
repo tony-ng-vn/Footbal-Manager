@@ -1,0 +1,6 @@
+namespace stride
+@export("advance")
+pub fn advance(mut a: [f64]) -> u32 {
+ a[0] = std.f64.sqrt(a[1])+std.f64.cos(a[2])+std.f64.sin(a[3])
+ 1
+}
