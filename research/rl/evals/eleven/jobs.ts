@@ -1,0 +1,39 @@
+// Job lists for each phase of the eval, interleaved by seed so a stopped run
+// still leaves every condition with the same seeds. From the repository root:
+//   node --no-warnings research/rl/evals/eleven/jobs.ts <headline|transfer|best|checks> > plan.json
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import type { Job } from './play.ts'
+import { conditions, reference, specPath } from './specs.ts'
+
+export const seeds = Array.from({ length: 24 }, (_, i) => 1_110_000_000 + i)
+export const full = 5400, opening = 900, snapshots = [900, 2700]
+const headline = ['10-look-around', '01-evolved-plan', '09-place-contact']
+const transfer = ['06-gaze', '02-pass-value', '03-release-timing', '04-press-or-cover', '05-offball', '08-league-dna']
+const key = (condition: string, side: string, seed: number, seconds: number) => `${condition}:${side}:${seed}:${seconds}`
+
+function policy(id: string, side: 'possession' | 'pressing', seed: number, seconds: number, path = specPath(id, side)): Job {
+  return { key: key(id, side, seed, seconds), condition: id, side, seed, seconds, snapshots: seconds === full ? snapshots : undefined,
+    home: side === 'possession' ? path : reference('possession'), away: side === 'pressing' ? path : reference('pressing') }
+}
+export const referenceJob = (seed: number, seconds = full): Job => ({ key: key('reference', 'reference', seed, seconds),
+  condition: 'reference', side: 'reference', seed, seconds, snapshots: seconds === full ? snapshots : undefined,
+  home: reference('possession'), away: reference('pressing') })
+
+export function plan(phase: string): Job[] {
+  const jobs: Job[] = []
+  const styles = (id: string) => conditions.find(c => c.id === id)!.styles
+  if (phase === 'headline') for (const seed of seeds) {
+    jobs.push(referenceJob(seed))
+    for (const side of ['possession', 'pressing'] as const)
+      for (const id of headline) if (styles(id).includes(side)) jobs.push(policy(id, side, seed, full))
+  } else if (phase === 'transfer') {
+    for (const seed of seeds) for (const id of transfer) for (const side of styles(id)) jobs.push(policy(id, side, seed, opening))
+  } else if (phase === 'best') {
+    for (const seed of seeds) for (const side of ['possession', 'pressing'] as const)
+      jobs.push(policy('best', side, seed, full, `research/rl/evals/eleven/specs/${side === 'possession' ? 'best' : 'best-pressing'}.json`))
+  } else throw new RangeError('Unknown phase ' + phase)
+  return jobs
+}
+
+if (import.meta.url === pathToFileURL(resolve(process.argv[1] ?? '')).href) console.log(JSON.stringify(plan(process.argv[2]), null, 1))

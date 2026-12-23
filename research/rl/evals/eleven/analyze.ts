@@ -1,0 +1,272 @@
+// Paired analysis of the rows play.ts wrote, by the rules registered in EVAL.md.
+// From the repository root:
+//   node --no-warnings research/rl/evals/eleven/analyze.ts results   # results.json, summary.json, per-seed.json
+//   node --no-warnings research/rl/evals/eleven/analyze.ts best      # apply the registered best rule, write specs
+//   node --no-warnings research/rl/evals/eleven/analyze.ts clips     # clips.json by the registered rule
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { summarize, verdict, type Summary } from '../../core/stats.ts'
+import type { TeamSpec } from '../../core/spec.ts'
+import { conditions, make, specPath } from './specs.ts'
+import { full, opening, seeds } from './jobs.ts'
+
+const here = 'research/rl/evals/eleven'
+const rowsDir = 'artifacts/rl-evals/evals-eleven/rows'
+type Side = 'possession' | 'pressing'
+type Row = any
+
+export function loadRows(dir = rowsDir) {
+  const rows = new Map<string, Row>()
+  if (!existsSync(dir)) return rows
+  for (const name of readdirSync(dir).sort()) if (name.endsWith('.jsonl'))
+    for (const line of readFileSync(join(dir, name), 'utf8').split('\n')) if (line.trim()) {
+      try { const r = JSON.parse(line); rows.set(r.key, r) } catch {}
+    }
+  return rows
+}
+
+const mean = (x: number[]) => x.length ? x.reduce((a, b) => a + b, 0) / x.length : NaN
+const sum = (x: number[]) => x.reduce((a, b) => a + b, 0)
+
+// Every measure for one team of one match (a full row or a snapshot).
+export function measures(r: Row, t: 0 | 1) {
+  const m = r.metrics[t], o = r.metrics[1 - t], f = r.flags[t], k = r.skills[t], ko = r.skills[1 - t]
+  const minutes = r.seconds / 60
+  const aim = [...k.passAimError, ...k.shotAimError]
+  return {
+    gd: r.score[t] - r.score[1 - t], goals: r.score[t], conceded: r.score[1 - t],
+    shots: m.shots, shotsAgainst: o.shots, onTarget: k.onTarget, onTargetAgainst: ko.onTarget,
+    onTargetRate: k.shots ? k.onTarget / k.shots : NaN, shotDistance: mean(k.shotDistance),
+    passes: m.passes, direct: m.direct, completed: m.completed, completedLength: mean(k.completedLength),
+    directLength: mean(k.directLength), turnovers: m.turnovers, recoveries: m.recoveries,
+    recoveryDistance: mean(k.recoveryX), highRecoveries: k.recoveryX.filter((x: number) => x > 70).length,
+    regains5: k.regains5, regainRate: m.turnovers ? k.regains5 / m.turnovers : NaN,
+    possession: m.possession, territory: m.territory, finalThird: m.finalThird,
+    keeperSaves: k.saves, shotsSaved: k.saved,
+    aimError: mean(aim), passAimError: mean(k.passAimError), shotAimError: mean(k.shotAimError),
+    matesSeen: k.kickChoices ? k.matesSeen / k.kickChoices : NaN, passOptions: k.kickChoices ? k.passOptions / k.kickChoices : NaN,
+    contactBursts: f.contactBursts, burstsPerPossessionMinute: f.contactBursts / Math.max(1e-9, m.possession * minutes),
+    repeatStrikes: f.repeatStrikes, concentrated: f.concentrated.length, outside: f.outside,
+    coach: r.coach?.[t] ?? 0,
+  }
+}
+export type Measures = ReturnType<typeof measures>
+export const names = Object.keys(measures({ metrics: [{}, {}], flags: [{ concentrated: [] }, { concentrated: [] }],
+  skills: [0, 1].map(() => ({ passAimError: [], shotAimError: [], shotDistance: [], completedLength: [], directLength: [], recoveryX: [] })),
+  score: [0, 0], seconds: 60 } as Row, 0)) as (keyof Measures)[]
+// Lower is better for these; every verdict is stated in the better direction.
+export const lowerBetter = new Set(['shotsAgainst', 'onTargetAgainst', 'conceded', 'turnovers', 'aimError', 'passAimError',
+  'shotAimError', 'contactBursts', 'burstsPerPossessionMinute', 'repeatStrikes', 'concentrated', 'outside'])
+
+// The registered own skill measure of each condition.
+export const skill: Record<string, keyof Measures> = {
+  '01-evolved-plan': 'shots', '10-look-around': 'direct', '09-place-contact': 'aimError', '06-gaze': 'matesSeen',
+  '02-pass-value': 'gd', '03-release-timing': 'gd', '04-press-or-cover': 'regains5', '05-offball': 'gd', '08-league-dna': 'gd',
+  best: 'gd',
+}
+const team = (side: Side) => (side === 'possession' ? 0 : 1) as 0 | 1
+
+// Baseline and candidate measures on each seed that has both.
+export function pairs(rows: Map<string, Row>, condition: string, side: Side, seconds: number) {
+  const out: { seed: number, base: Measures, cand: Measures, row: Row, ref: Row }[] = []
+  for (const seed of seeds) {
+    const cand = rows.get(`${condition}:${side}:${seed}:${seconds}`)
+    const refFull = rows.get(`reference:reference:${seed}:${full}`)
+    const ref = seconds === full ? refFull : rows.get(`reference:reference:${seed}:${seconds}`) ??
+      (refFull?.snapshots?.[seconds] && { ...refFull.snapshots[seconds], seconds })
+    if (!cand || !ref) continue
+    out.push({ seed, base: measures(ref, team(side)), cand: measures(cand, team(side)), row: cand, ref })
+  }
+  return out
+}
+
+const round = (x: number, d = 3) => Number.isFinite(x) ? +x.toFixed(d) : null
+const brief = (s: Summary) => ({ n: s.n, mean: round(s.mean), ci95: s.ci95.map(x => round(x)), boot95: s.boot95.map(x => round(x)),
+  gained: s.gained, equal: s.equal, lost: s.lost, verdict: verdict(s) })
+// Paired summary of one measure: per seed candidate minus baseline (NaN seeds dropped).
+function paired(diffs: number[]) {
+  const d = diffs.filter(Number.isFinite)
+  return d.length >= 2 ? summarize(d) : undefined
+}
+const better = (name: string, v: string) => !lowerBetter.has(name) ? v : v === 'win' ? 'loss' : v === 'loss' ? 'win' : v
+
+export function analyse(rows: Map<string, Row>, condition: string, sides: Side[], seconds: number) {
+  const bySide = Object.fromEntries(sides.map(side => [side, pairs(rows, condition, side, seconds)])) as Record<Side, ReturnType<typeof pairs>>
+  const block = (list: { seed: number, d: Record<string, number>, base: Record<string, number>, cand: Record<string, number> }[]) => {
+    const out: Record<string, unknown> = {}
+    for (const name of names) {
+      const s = paired(list.map(x => x.d[name]))
+      if (!s) continue
+      const v = verdict(s)
+      out[name] = { baseline: round(mean(list.map(x => x.base[name]).filter(Number.isFinite))),
+        candidate: round(mean(list.map(x => x.cand[name]).filter(Number.isFinite))), ...brief(s), verdict: v === 'null' ? 'no clear difference' : v,
+        better: better(name, v) === 'win' ? 'better' : better(name, v) === 'loss' ? 'worse' : 'no clear difference' }
+    }
+    return out
+  }
+  const result: Record<string, unknown> = {}
+  const perSide: Record<string, { seed: number, d: Record<string, number>, base: Record<string, number>, cand: Record<string, number> }[]> = {}
+  for (const side of sides) {
+    perSide[side] = bySide[side].map(({ seed, base, cand }) => ({ seed, base, cand,
+      d: Object.fromEntries(names.map(n => [n, (cand[n] as number) - (base[n] as number)])) }))
+    result[side] = { n: perSide[side].length, measures: block(perSide[side]), totals: totals(bySide[side]) }
+  }
+  if (sides.length === 2) {
+    const both = seeds.filter(seed => sides.every(side => perSide[side].some(x => x.seed === seed)))
+    const pooled = both.map(seed => {
+      const parts = sides.map(side => perSide[side].find(x => x.seed === seed)!)
+      const avg = (key: 'd' | 'base' | 'cand') => Object.fromEntries(names.map(n => [n, mean(parts.map(p => p[key][n]))]))
+      return { seed, d: avg('d'), base: avg('base'), cand: avg('cand') }
+    })
+    result.pooled = { n: pooled.length, measures: block(pooled) }
+    perSide.pooled = pooled
+  }
+  return { result, perSide }
+}
+
+// Pooled totals for ratios that are noisy per seed.
+function totals(list: ReturnType<typeof pairs>) {
+  const t = (key: 'base' | 'cand', row: 'ref' | 'row', side: 0 | 1 | undefined = undefined) => {
+    const pick = (x: typeof list[number]) => { const r = x[row]; const k = side ?? (x.row.side === 'possession' ? 0 : 1); return r.skills[k] }
+    const shots = sum(list.map(x => pick(x).shots)), on = sum(list.map(x => pick(x).onTarget))
+    const aims = list.flatMap(x => [...pick(x).passAimError, ...pick(x).shotAimError]).sort((a: number, b: number) => a - b)
+    const shotAims = list.flatMap(x => pick(x).shotAimError).sort((a: number, b: number) => a - b)
+    return { shots, onTarget: on, onTargetRate: round(shots ? on / shots : NaN), saved: sum(list.map(x => pick(x).saved)),
+      goals: sum(list.map(x => x[key].goals)), conceded: sum(list.map(x => x[key].conceded)),
+      medianAimError: round(aims[Math.floor(aims.length / 2)] ?? NaN, 4), medianShotAimError: round(shotAims[Math.floor(shotAims.length / 2)] ?? NaN, 4) }
+  }
+  return { baseline: t('base', 'ref'), candidate: t('cand', 'row') }
+}
+
+function allConditions(rows: Map<string, Row>) {
+  const out: { id: string, sides: Side[], seconds: number }[] = []
+  const have = (id: string, side: Side, seconds: number) => seeds.some(seed => rows.has(`${id}:${side}:${seed}:${seconds}`))
+  for (const id of [...conditions.map(c => c.id), 'best']) for (const seconds of [full, opening]) {
+    const sides = (['possession', 'pressing'] as Side[]).filter(side => have(id, side, seconds))
+    if (sides.length) out.push({ id, sides, seconds })
+  }
+  return out
+}
+
+const registered: Record<string, string> = {
+  '01-evolved-plan:possession': 'goal difference +1.0 per 90 (likely win); shots +3.5 per 90 (win)',
+  '10-look-around:possession': 'goal difference +0.4 per 90 (interval including zero); direct receptions +40 per 90 (win)',
+  '10-look-around:pressing': 'goal difference 0; direct receptions +12 per 90 (probably a win)',
+  '09-place-contact:possession': 'goal difference 0, leaning negative; aim error down about 0.03 rad (win)',
+  '09-place-contact:pressing': 'goal difference 0; aim error down about 0.03 rad (win)',
+  '06-gaze:possession': 'goal difference +0.1 per 15 minutes (interval including zero); teammates seen down about 1 (loss)',
+  '06-gaze:pressing': 'goal difference 0; teammates seen down (loss)',
+  '02-pass-value': 'goal difference 0 per 15 minutes (no clear difference); shots up, passes collapse',
+  '03-release-timing': 'goal difference 0 (no clear difference); direct receptions slightly up',
+  '04-press-or-cover': 'goal difference 0; press regains 0 ± 1 per 15 minutes (no clear difference)',
+  '05-offball': 'goal difference 0 (no clear difference)',
+  '08-league-dna': 'goal difference a loss, about -0.3 per 15 minutes',
+  'best:possession': 'goal difference +1.2 per 90, at least 01\'s gain', 'best:pressing': 'goal difference 0 to +0.3 per 90',
+}
+
+const kpiNames: [keyof Measures, string][] = [['shots', 'shots'], ['onTarget', 'shots on target'], ['shotDistance', 'shot distance (m)'],
+  ['shotsAgainst', 'shots against'], ['direct', 'direct receptions'], ['completed', 'completed passes'],
+  ['completedLength', 'completed pass length (m)'], ['turnovers', 'turnovers'], ['recoveries', 'ball recoveries'],
+  ['recoveryDistance', 'recovery distance from own goal (m)'], ['highRecoveries', 'recoveries in the final third'],
+  ['regains5', 'press regains within 5 s'], ['territory', 'territory'], ['finalThird', 'time in the final third'],
+  ['possession', 'possession'], ['keeperSaves', 'saves by own keeper'], ['shotsSaved', 'own shots saved by their keeper'],
+  ['aimError', 'aim error (rad)'], ['matesSeen', 'teammates seen at a kick choice'], ['contactBursts', 'contact bursts'],
+  ['burstsPerPossessionMinute', 'contact bursts per minute of possession']]
+
+export function results(rows: Map<string, Row>) {
+  const out: any[] = [], summary: Record<string, unknown> = {}, perSeed: Record<string, unknown> = {}
+  let games = 0, cpu = 0
+  for (const r of rows.values()) { games++; cpu += r.ms / 3.6e6 }
+  for (const { id, sides, seconds } of allConditions(rows)) {
+    const { result, perSide } = analyse(rows, id, sides, seconds)
+    const unit = seconds === full ? '90' : '15 minutes'
+    summary[`${id}:${seconds}`] = result
+    perSeed[`${id}:${seconds}`] = Object.fromEntries(Object.entries(perSide).map(([side, list]) =>
+      [side, list.map(x => ({ seed: x.seed, gd: round(x.d.gd), [skill[id]]: round(x.d[skill[id]], 4) }))]))
+    for (const side of [...sides, ...(sides.length === 2 ? ['pooled'] : [])]) {
+      const block = (result as any)[side]
+      const gd = block.measures.gd
+      if (!gd) continue
+      const own = block.measures[skill[id]]
+      const kpis: Record<string, unknown> = {}
+      for (const [name, label] of kpiNames) if (block.measures[name]) {
+        const m = block.measures[name]
+        kpis[`${label} per ${unit}`.replace(/ per (90|15 minutes)$/, ['possession', 'territory', 'finalThird', 'shotDistance',
+          'completedLength', 'recoveryDistance', 'aimError', 'matesSeen', 'burstsPerPossessionMinute'].includes(name) ? '' : ` per ${unit}`)] =
+          { baseline: m.baseline, candidate: m.candidate, diff: m.mean, ci95: m.ci95, boot95: m.boot95, verdict: m.better }
+      }
+      const c = conditions.find(x => x.id === id)
+      out.push({ policy: id, preset: c?.preset ?? 'best', format: '11v11',
+        condition: `${seconds === full ? 'full 90-minute matches' : '15-minute openings'} of the reference fixture, ` +
+          (side === 'pooled' ? 'both sides pooled per seed' : side === 'possession'
+            ? 'policy on the possession side (home) against the reference pressing side'
+            : 'policy on the pressing side (away) against the reference possession side'),
+        metric: `goal difference per ${unit}`, unit: 'matches', n: gd.n, baseline: gd.baseline, candidate: gd.candidate, diff: gd.mean,
+        ci95: gd.ci95, boot95: gd.boot95, verdict: gd.verdict, gained: gd.gained, lost: gd.lost,
+        ownSkill: own && { measure: skill[id], baseline: own.baseline, candidate: own.candidate, diff: own.mean, ci95: own.ci95,
+          boot95: own.boot95, verdict: own.better },
+        registered: registered[`${id}:${side}`] ?? registered[id] ?? '', kpis })
+    }
+  }
+  return { file: { group: 'eleven', seedBlock: [1110000000, 1110999999], games, cpuHours: round(cpu, 2), rows: out }, summary, perSeed }
+}
+
+// The registered rule for `best` (EVAL.md). Returns the decision and writes the specs.
+const groups = [['06-gaze', '10-look-around', '08-league-dna'], ['02-pass-value', '08-league-dna'], ['03-release-timing', '08-league-dna'],
+  ['05-offball', '08-league-dna']]
+export function decideBest(rows: Map<string, Row>) {
+  const decision: any[] = []
+  for (const { id, sides, seconds } of allConditions(rows)) {
+    if (id === 'best') continue
+    const { result } = analyse(rows, id, sides, seconds)
+    const pooledBlock = (result as any)[sides.length === 2 ? 'pooled' : sides[0]]
+    const own = pooledBlock.measures[skill[id]]
+    const gdLoss = sides.some(side => (result as any)[side].measures.gd?.verdict === 'loss')
+    decision.push({ id, sides, seconds, skill: skill[id], ownVerdict: own?.better, ownDiff: own?.mean,
+      gdPooled: pooledBlock.measures.gd?.mean, gdLossOnASide: gdLoss, qualifies: own?.better === 'better' && !gdLoss })
+  }
+  let keep = decision.filter(d => d.qualifies).map(d => d.id)
+  const dropped: string[] = []
+  for (const group of groups) {
+    const inGroup = keep.filter(id => group.includes(id))
+    if (inGroup.length < 2) continue
+    inGroup.sort((a, b) => decision.find(d => d.id === b).gdPooled - decision.find(d => d.id === a).gdPooled)
+    for (const id of inGroup.slice(1)) { keep = keep.filter(k => k !== id); dropped.push(id) }
+  }
+  keep.sort()
+  const stack = (side: Side): TeamSpec => {
+    const spec: TeamSpec = { label: `Best (${side})`, plan: side === 'possession' ? 'possession' : 'intensity' }
+    for (const id of keep) {
+      const c = conditions.find(x => x.id === id)!
+      if (!c.styles.includes(side)) continue
+      const { label: _l, plan: _p, modules, brain, ...rest } = make(c, side)
+      Object.assign(spec, rest)
+      if (brain) spec.brain = { ...spec.brain, ...brain }
+      if (modules) spec.modules = [...spec.modules ?? [], ...modules]
+    }
+    return spec
+  }
+  return { decision, keep, dropped, specs: { possession: stack('possession'), pressing: stack('pressing') } }
+}
+
+const [command] = process.argv.slice(2)
+if (command === 'results') {
+  const { file, summary, perSeed } = results(loadRows())
+  writeFileSync(join(here, 'results.json'), JSON.stringify(file, null, 1) + '\n')
+  writeFileSync(join(here, 'summary.json'), JSON.stringify(summary, null, 1) + '\n')
+  writeFileSync(join(here, 'per-seed.json'), JSON.stringify(perSeed) + '\n')
+  for (const r of file.rows) console.log(`${r.policy.padEnd(18)} ${r.condition.slice(0, 18).padEnd(18)} ${r.condition.includes('pooled') ? 'pooled    ' : r.condition.includes('possession side') ? 'possession' : 'pressing  '} n=${r.n} gd ${r.baseline}→${r.candidate} diff ${r.diff} [${r.ci95}] ${r.verdict}` +
+    (r.ownSkill ? ` | ${r.ownSkill.measure} ${r.ownSkill.baseline}→${r.ownSkill.candidate} diff ${r.ownSkill.diff} [${r.ownSkill.ci95}] ${r.ownSkill.verdict}` : ''))
+} else if (command === 'best') {
+  const best = decideBest(loadRows())
+  writeFileSync(join(here, 'best-decision.json'), JSON.stringify({ decision: best.decision, keep: best.keep, dropped: best.dropped }, null, 1) + '\n')
+  if (process.argv.includes('--write')) {
+    writeFileSync(join(here, 'specs/best.json'), JSON.stringify(best.specs.possession) + '\n')
+    writeFileSync(join(here, 'specs/best-pressing.json'), JSON.stringify(best.specs.pressing) + '\n')
+  }
+  console.log(JSON.stringify({ decision: best.decision, keep: best.keep, dropped: best.dropped }, null, 1))
+} else if (command) {
+  console.error('Usage: analyze.ts results | best [--write] | clips')
+  process.exit(2)
+}
+export { specPath }
