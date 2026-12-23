@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Match movement review</title>
+<style>
+body{margin:0;background:#11252a;color:white;font:16px system-ui}
+header,footer{display:flex;align-items:center;justify-content:space-between;padding:0 3vw;height:9vh}
+header{letter-spacing:.04em;font-weight:600}
+canvas{display:block;width:100vw;height:82vh}
+button{background:#d4f4db;color:#11252a;padding:8px 18px;border:none;border-radius:6px}
+aside{position:absolute;left:50%;top:9vh;height:82vh;border-left:2px solid #162d32}
+</style>
+<header><span>01 &nbsp; Original match</span><span id="who">Loading</span><span>02 &nbsp; Direction-aware stride</span></header>
+<canvas></canvas><aside></aside>
+<footer><span id="name"></span><span id="time"></span><div><button id="normal">1x</button> <button id="slow">0.25x</button> <button id="pause">Pause</button></div></footer>
+<script type="module" src="./review.ts"></script>
