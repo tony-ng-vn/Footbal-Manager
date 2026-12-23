@@ -2,8 +2,8 @@
 
 Every match here is the game's own 11v11 engine through research/rl/core.
 Finished matches are cached under the ignored artifacts folder, keyed by the
-whole job, so a rerun of any script continues where it stopped. The cache
-assumes `src/` and `research/rl/core` do not change during the experiment.
+whole job and the simulator's sources, so a rerun of any script continues
+where it stopped and a change to `src/` or `research/rl/core` starts afresh.
 """
 from __future__ import annotations
 
@@ -59,8 +59,22 @@ def spec(label: str, plan: str = "possession", values: dict | None = None, role_
     return out
 
 
+def source_digest() -> str:
+    """The simulator and the shared RL core, so a cached match is reused only with the code that played it."""
+    h = hashlib.sha256()
+    for folder in ("src", "research/rl/core", "research/small-match/evaluation"):
+        for path in sorted((REPO / folder).rglob("*.ts")):
+            if not path.name.endswith(".test.ts"):
+                h.update(str(path.relative_to(REPO)).encode())
+                h.update(path.read_bytes())
+    return h.hexdigest()
+
+
+SOURCE = source_digest()
+
+
 def key(j: dict) -> str:
-    return hashlib.sha256(json.dumps(j, sort_keys=True).encode()).hexdigest()
+    return hashlib.sha256((SOURCE + json.dumps(j, sort_keys=True)).encode()).hexdigest()
 
 
 class Lab:
