@@ -24,7 +24,7 @@ A name that does not exist stops the page with the list of available presets.
 | `release-timing` | yes | yes | 03, release hook, 39→24→3 |
 | `press-or-cover` | yes | yes | 04, closeDown hook, 2 × 39→16→1 |
 | `offball` | yes | yes | 05, support hook, 36→32→32→2 |
-| `gaze` | | | 06, attention hook, 29→32→7 |
+| `gaze` | yes | yes | 06, attention hook, 29→32→7 |
 | `finisher` | yes | yes | 07, request correction, 37→64→64→4, legal-leg weights |
 | `finisher-unlimited` | yes | yes | 07, the same with the no-limit weights |
 | `league-dna` / `league-champion` | | | 08, team genes |
