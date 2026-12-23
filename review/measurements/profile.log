@@ -1,0 +1,56 @@
+{
+  result: { ms: 1542.537042, touches: 561, frames: 6001 },
+  start: {
+    rss: 76977936,
+    heapTotal: 30408704,
+    heapUsed: 11759184,
+    external: 5209981,
+    arrayBuffers: 137911
+  },
+  end: {
+    rss: 162923944,
+    heapTotal: 106430464,
+    heapUsed: 42406496,
+    external: 5210021,
+    arrayBuffers: 137911
+  },
+  collections: 272,
+  gcMs: 34.499746203422546,
+  maxMs: 0.376459002494812
+}
+1551 {
+  other: 154,
+  'decision and observation': 1158,
+  'ball integration and contacts': 30,
+  motor: 127,
+  gc: 35,
+  ankle: 19,
+  'body collisions': 28
+} [
+  [ 'sight.ts:', 305 ],
+  [ 'sight.ts:visible', 195 ],
+  [ 'sight.ts:roll', 98 ],
+  [ 'engine.ts:', 86 ],
+  [ 'reach.ts:distance', 67 ],
+  [ 'player.ts:', 57 ],
+  [ 'runs.ts:', 48 ],
+  [ 'player.ts:intercept', 42 ],
+  [ 'reach.ts:arrival', 40 ],
+  [ 'movement.ts:', 39 ],
+  [ 'angles.ts:axis', 39 ],
+  [ ':(garbage collector)', 35 ]
+]
+Sampled allocation estimates [
+  [ 'sight.ts:', 715029256 ],
+  [ 'player.ts:intercept', 454477192 ],
+  [ 'engine.ts:', 253890992 ],
+  [ ':hypot', 140657776 ],
+  [ 'decisions.ts:support', 75969472 ],
+  [ 'player.ts:meeting', 50956264 ],
+  [ 'movement.ts:advance', 46629344 ],
+  [ 'decisions.ts:exposedRunner', 45046456 ],
+  [ ':sort', 40399704 ],
+  [ 'contact.ts:stepBall', 30355864 ],
+  [ 'offers.ts:cost', 21828136 ],
+  [ 'movement.ts:steer', 19794288 ]
+]
