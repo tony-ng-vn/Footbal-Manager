@@ -1,0 +1,2078 @@
+{
+ "group": "small",
+ "seedBlock": [
+  1120000000,
+  1129999999
+ ],
+ "games": 9017,
+ "cpuHours": 0.7,
+ "kpiOrder": "[baseline, candidate]",
+ "verdictRule": "win needs the normal and the bootstrap 95% interval above zero (core/stats.ts), clustered by opening",
+ "selection": {
+  "components": [
+   "08 league champion (all genes)"
+  ],
+  "seeds": {
+   "first": 1121000000,
+   "last": 1121000063,
+   "count": 64
+  }
+ },
+ "rows": [
+  {
+   "policy": "shoot-from-anywhere",
+   "preset": "shoot-from-anywhere",
+   "format": "3v3",
+   "evaluation": 1,
+   "condition": "one-minute games, 256 openings, opening i against held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": -0.021,
+   "candidate": 1.342,
+   "diff": 1.363,
+   "ci95": [
+    1.2592,
+    1.4674
+   ],
+   "boot95": [
+    1.2637,
+    1.4688
+   ],
+   "verdict": "win",
+   "registered": "Win, about +1.3",
+   "kpis": {
+    "shots per game": [
+     2.473,
+     9.908
+    ],
+    "goals per game": [
+     0.457,
+     1.561
+    ],
+    "goals conceded per game": [
+     0.479,
+     0.219
+    ],
+    "passes per game": [
+     7.559,
+     0.773
+    ],
+    "direct receptions per game": [
+     2.035,
+     0.283
+    ],
+    "contact bursts per game": [
+     6.57,
+     10.811
+    ],
+    "concentrated-contact games": [
+     0.082,
+     0.264
+    ]
+   },
+   "skill": {
+    "shots per game": {
+     "n": 256,
+     "mean": 7.4355,
+     "se": 0.1349,
+     "ci95": [
+      7.1712,
+      7.6999
+     ],
+     "boot95": [
+      7.1719,
+      7.6934
+     ],
+     "gained": 256,
+     "equal": 0,
+     "lost": 0,
+     "signP": 0,
+     "verdict": "win",
+     "candidate": 9.9082,
+     "baseline": 2.4727
+    }
+   }
+  },
+  {
+   "policy": "pass-value",
+   "preset": "pass-value",
+   "format": "3v3",
+   "evaluation": 1,
+   "condition": "one-minute games, 256 openings, opening i against held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": -0.021,
+   "candidate": 0.506,
+   "diff": 0.527,
+   "ci95": [
+    0.4235,
+    0.6312
+   ],
+   "boot95": [
+    0.4258,
+    0.6309
+   ],
+   "verdict": "win",
+   "registered": "Win, +0.54 (+0.45 to +0.60), with more contact",
+   "kpis": {
+    "shots per game": [
+     2.473,
+     5.898
+    ],
+    "passes per game": [
+     7.559,
+     4.838
+    ],
+    "shot share of shots and passes": [
+     0.247,
+     0.549
+    ],
+    "goals per game": [
+     0.457,
+     0.854
+    ],
+    "goals conceded per game": [
+     0.479,
+     0.348
+    ],
+    "direct receptions per game": [
+     2.035,
+     1.422
+    ],
+    "contact bursts per game": [
+     6.57,
+     6.391
+    ],
+    "concentrated-contact games": [
+     0.082,
+     0.141
+    ]
+   },
+   "skill": {
+    "shots per game": {
+     "n": 256,
+     "mean": 3.4258,
+     "se": 0.1518,
+     "ci95": [
+      3.1282,
+      3.7234
+     ],
+     "boot95": [
+      3.1367,
+      3.7129
+     ],
+     "gained": 229,
+     "equal": 6,
+     "lost": 21,
+     "signP": 0,
+     "verdict": "win",
+     "candidate": 5.8984,
+     "baseline": 2.4727
+    },
+    "passes per game": {
+     "n": 256,
+     "mean": -2.7207,
+     "se": 0.1383,
+     "ci95": [
+      -2.9917,
+      -2.4497
+     ],
+     "boot95": [
+      -2.9941,
+      -2.4687
+     ],
+     "gained": 21,
+     "equal": 8,
+     "lost": 227,
+     "signP": 0,
+     "verdict": "loss",
+     "candidate": 4.8379,
+     "baseline": 7.5586
+    },
+    "shot share of shots and passes": {
+     "mean": 0.3029,
+     "se": 0.0125,
+     "ci95": [
+      0.2783,
+      0.3275
+     ],
+     "boot95": [
+      0.2775,
+      0.3271
+     ],
+     "verdict": "win",
+     "candidate": 0.5494,
+     "baseline": 0.2465,
+     "n": 256
+    }
+   }
+  },
+  {
+   "policy": "pass-value",
+   "preset": "pass-value",
+   "format": "3v3",
+   "evaluation": 5,
+   "condition": "the same games as evaluation 1, against the shoot-from-anywhere arm instead of the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 1.342,
+   "candidate": 0.506,
+   "diff": -0.836,
+   "ci95": [
+    -0.9351,
+    -0.7368
+   ],
+   "boot95": [
+    -0.9316,
+    -0.7344
+   ],
+   "verdict": "loss",
+   "registered": "Below shooting more",
+   "kpis": {
+    "shots per game": [
+     9.908,
+     5.898
+    ],
+    "passes per game": [
+     0.773,
+     4.838
+    ],
+    "shot share of shots and passes": [
+     0.928,
+     0.549
+    ],
+    "goals per game": [
+     1.561,
+     0.854
+    ],
+    "goals conceded per game": [
+     0.219,
+     0.348
+    ],
+    "direct receptions per game": [
+     0.283,
+     1.422
+    ],
+    "contact bursts per game": [
+     10.811,
+     6.391
+    ],
+    "concentrated-contact games": [
+     0.264,
+     0.141
+    ]
+   },
+   "skill": {
+    "shots per game": {
+     "n": 256,
+     "mean": -4.0098,
+     "se": 0.1497,
+     "ci95": [
+      -4.3032,
+      -3.7164
+     ],
+     "boot95": [
+      -4.3008,
+      -3.7187
+     ],
+     "gained": 8,
+     "equal": 8,
+     "lost": 240,
+     "signP": 0,
+     "verdict": "loss",
+     "candidate": 5.8984,
+     "baseline": 9.9082
+    },
+    "passes per game": {
+     "n": 256,
+     "mean": 4.0645,
+     "se": 0.0976,
+     "ci95": [
+      3.8731,
+      4.2558
+     ],
+     "boot95": [
+      3.8672,
+      4.25
+     ],
+     "gained": 255,
+     "equal": 1,
+     "lost": 0,
+     "signP": 0,
+     "verdict": "win",
+     "candidate": 4.8379,
+     "baseline": 0.7734
+    },
+    "shot share of shots and passes": {
+     "mean": -0.3782,
+     "se": 0.0092,
+     "ci95": [
+      -0.3963,
+      -0.3601
+     ],
+     "boot95": [
+      -0.3965,
+      -0.3608
+     ],
+     "verdict": "loss",
+     "candidate": 0.5494,
+     "baseline": 0.9276,
+     "n": 256
+    }
+   }
+  },
+  {
+   "policy": "release-timing",
+   "preset": "release-timing",
+   "format": "3v3",
+   "evaluation": 1,
+   "condition": "one-minute games, 256 openings, opening i against held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": -0.021,
+   "candidate": -0.029,
+   "diff": -0.008,
+   "ci95": [
+    -0.0687,
+    0.0531
+   ],
+   "boot95": [
+    -0.0664,
+    0.0508
+   ],
+   "verdict": "no clear difference",
+   "registered": "No clear difference, about -0.05",
+   "kpis": {
+    "release decisions held": [
+     0,
+     0.304
+    ],
+    "passes and carries lost after the release": [
+     0.276,
+     0.281
+    ],
+    "goals per game": [
+     0.457,
+     0.441
+    ],
+    "goals conceded per game": [
+     0.479,
+     0.471
+    ],
+    "shots per game": [
+     2.473,
+     2.541
+    ],
+    "passes per game": [
+     7.559,
+     7.381
+    ],
+    "direct receptions per game": [
+     2.035,
+     1.949
+    ],
+    "contact bursts per game": [
+     6.57,
+     7.164
+    ],
+    "concentrated-contact games": [
+     0.082,
+     0.111
+    ]
+   },
+   "skill": {
+    "release decisions held": {
+     "mean": 0.3041,
+     "se": 0.0106,
+     "ci95": [
+      0.2834,
+      0.3248
+     ],
+     "boot95": [
+      0.2823,
+      0.3243
+     ],
+     "verdict": "win",
+     "candidate": 0.3041,
+     "baseline": 0,
+     "n": 256
+    },
+    "passes and carries lost after the release": {
+     "mean": 0.0046,
+     "se": 0.0055,
+     "ci95": [
+      -0.0062,
+      0.0153
+     ],
+     "boot95": [
+      -0.006,
+      0.0153
+     ],
+     "verdict": "no clear difference",
+     "candidate": 0.2809,
+     "baseline": 0.2764,
+     "n": 256
+    }
+   }
+  },
+  {
+   "policy": "release-timing",
+   "preset": "release-timing",
+   "format": "3v3",
+   "evaluation": 5,
+   "condition": "the same games as evaluation 1, against the shoot-from-anywhere arm instead of the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 1.342,
+   "candidate": -0.029,
+   "diff": -1.371,
+   "ci95": [
+    -1.4715,
+    -1.2707
+   ],
+   "boot95": [
+    -1.4746,
+    -1.2715
+   ],
+   "verdict": "loss",
+   "registered": "Below shooting more",
+   "kpis": {
+    "release decisions held": [
+     0,
+     0.304
+    ],
+    "passes and carries lost after the release": [
+     0.34,
+     0.281
+    ],
+    "goals per game": [
+     1.561,
+     0.441
+    ],
+    "goals conceded per game": [
+     0.219,
+     0.471
+    ],
+    "shots per game": [
+     9.908,
+     2.541
+    ],
+    "passes per game": [
+     0.773,
+     7.381
+    ],
+    "direct receptions per game": [
+     0.283,
+     1.949
+    ],
+    "contact bursts per game": [
+     10.811,
+     7.164
+    ],
+    "concentrated-contact games": [
+     0.264,
+     0.111
+    ]
+   },
+   "skill": {
+    "release decisions held": {
+     "mean": 0.3041,
+     "se": 0.0106,
+     "ci95": [
+      0.2834,
+      0.3248
+     ],
+     "boot95": [
+      0.2823,
+      0.3243
+     ],
+     "verdict": "win",
+     "candidate": 0.3041,
+     "baseline": 0,
+     "n": 256
+    },
+    "passes and carries lost after the release": {
+     "mean": -0.0589,
+     "se": 0.0234,
+     "ci95": [
+      -0.1048,
+      -0.013
+     ],
+     "boot95": [
+      -0.1039,
+      -0.0121
+     ],
+     "verdict": "loss",
+     "candidate": 0.2809,
+     "baseline": 0.3398,
+     "n": 256
+    }
+   }
+  },
+  {
+   "policy": "press-or-cover",
+   "preset": "press-or-cover",
+   "format": "3v3",
+   "evaluation": 1,
+   "condition": "one-minute games, 256 openings, opening i against held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": -0.021,
+   "candidate": -0.043,
+   "diff": -0.021,
+   "ci95": [
+    -0.0817,
+    0.0387
+   ],
+   "boot95": [
+    -0.082,
+    0.0391
+   ],
+   "verdict": "no clear difference",
+   "registered": "No clear difference, about 0.00",
+   "kpis": {
+    "turnovers won back within 5 s": [
+     0.497,
+     0.499
+    ],
+    "goals per game": [
+     0.457,
+     0.461
+    ],
+    "goals conceded per game": [
+     0.479,
+     0.504
+    ],
+    "shots per game": [
+     2.473,
+     2.488
+    ],
+    "passes per game": [
+     7.559,
+     7.598
+    ],
+    "direct receptions per game": [
+     2.035,
+     2.066
+    ],
+    "contact bursts per game": [
+     6.57,
+     6.598
+    ],
+    "concentrated-contact games": [
+     0.082,
+     0.082
+    ]
+   },
+   "skill": {
+    "turnovers won back within 5 s": {
+     "mean": 0.002,
+     "se": 0.01,
+     "ci95": [
+      -0.0177,
+      0.0217
+     ],
+     "boot95": [
+      -0.0174,
+      0.0217
+     ],
+     "verdict": "no clear difference",
+     "candidate": 0.499,
+     "baseline": 0.4969,
+     "n": 256
+    }
+   }
+  },
+  {
+   "policy": "press-or-cover",
+   "preset": "press-or-cover",
+   "format": "3v3",
+   "evaluation": 5,
+   "condition": "the same games as evaluation 1, against the shoot-from-anywhere arm instead of the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 1.342,
+   "candidate": -0.043,
+   "diff": -1.385,
+   "ci95": [
+    -1.4905,
+    -1.2791
+   ],
+   "boot95": [
+    -1.4883,
+    -1.2812
+   ],
+   "verdict": "loss",
+   "registered": "Below shooting more",
+   "kpis": {
+    "turnovers won back within 5 s": [
+     0.455,
+     0.499
+    ],
+    "goals per game": [
+     1.561,
+     0.461
+    ],
+    "goals conceded per game": [
+     0.219,
+     0.504
+    ],
+    "shots per game": [
+     9.908,
+     2.488
+    ],
+    "passes per game": [
+     0.773,
+     7.598
+    ],
+    "direct receptions per game": [
+     0.283,
+     2.066
+    ],
+    "contact bursts per game": [
+     10.811,
+     6.598
+    ],
+    "concentrated-contact games": [
+     0.264,
+     0.082
+    ]
+   },
+   "skill": {
+    "turnovers won back within 5 s": {
+     "mean": 0.0442,
+     "se": 0.0194,
+     "ci95": [
+      0.0063,
+      0.0822
+     ],
+     "boot95": [
+      0.005,
+      0.0828
+     ],
+     "verdict": "win",
+     "candidate": 0.499,
+     "baseline": 0.4547,
+     "n": 256
+    }
+   }
+  },
+  {
+   "policy": "offball",
+   "preset": "offball",
+   "format": "3v3",
+   "evaluation": 1,
+   "condition": "one-minute games, 256 openings, opening i against held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": -0.021,
+   "candidate": 0.244,
+   "diff": 0.266,
+   "ci95": [
+    0.1701,
+    0.3611
+   ],
+   "boot95": [
+    0.1621,
+    0.3613
+   ],
+   "verdict": "win",
+   "registered": "Win, +0.21 (+0.13 to +0.28)",
+   "kpis": {
+    "goals conceded per game": [
+     0.479,
+     0.309
+    ],
+    "shots conceded per game": [
+     2.531,
+     1.957
+    ],
+    "team centroid along attack (m)": [
+     -2.128,
+     -0.44
+    ],
+    "rearmost player along attack (m)": [
+     -6.01,
+     -4.449
+    ],
+    "goals per game": [
+     0.457,
+     0.553
+    ],
+    "shots per game": [
+     2.473,
+     2.746
+    ],
+    "passes per game": [
+     7.559,
+     7.994
+    ],
+    "direct receptions per game": [
+     2.035,
+     1.904
+    ],
+    "contact bursts per game": [
+     6.57,
+     7.182
+    ],
+    "concentrated-contact games": [
+     0.082,
+     0.098
+    ]
+   },
+   "skill": {
+    "goals conceded per game": {
+     "n": 256,
+     "mean": -0.1699,
+     "se": 0.0333,
+     "ci95": [
+      -0.2352,
+      -0.1047
+     ],
+     "boot95": [
+      -0.2305,
+      -0.1035
+     ],
+     "gained": 53,
+     "equal": 94,
+     "lost": 109,
+     "signP": 0,
+     "verdict": "loss",
+     "candidate": 0.3086,
+     "baseline": 0.4785
+    },
+    "shots conceded per game": {
+     "n": 256,
+     "mean": -0.5742,
+     "se": 0.1305,
+     "ci95": [
+      -0.8299,
+      -0.3185
+     ],
+     "boot95": [
+      -0.8203,
+      -0.3223
+     ],
+     "gained": 87,
+     "equal": 17,
+     "lost": 152,
+     "signP": 0,
+     "verdict": "loss",
+     "candidate": 1.957,
+     "baseline": 2.5313
+    },
+    "team centroid along attack (m)": {
+     "n": 256,
+     "mean": 1.6874,
+     "se": 0.179,
+     "ci95": [
+      1.3366,
+      2.0382
+     ],
+     "boot95": [
+      1.3516,
+      2.0399
+     ],
+     "gained": 185,
+     "equal": 0,
+     "lost": 71,
+     "signP": 0,
+     "verdict": "win",
+     "candidate": -0.4404,
+     "baseline": -2.1278
+    },
+    "rearmost player along attack (m)": {
+     "n": 256,
+     "mean": 1.5612,
+     "se": 0.1704,
+     "ci95": [
+      1.2272,
+      1.8952
+     ],
+     "boot95": [
+      1.2357,
+      1.9029
+     ],
+     "gained": 183,
+     "equal": 0,
+     "lost": 73,
+     "signP": 0,
+     "verdict": "win",
+     "candidate": -4.449,
+     "baseline": -6.0102
+    }
+   }
+  },
+  {
+   "policy": "offball",
+   "preset": "offball",
+   "format": "3v3",
+   "evaluation": 5,
+   "condition": "the same games as evaluation 1, against the shoot-from-anywhere arm instead of the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 1.342,
+   "candidate": 0.244,
+   "diff": -1.098,
+   "ci95": [
+    -1.187,
+    -1.0083
+   ],
+   "boot95": [
+    -1.1914,
+    -1.0059
+   ],
+   "verdict": "loss",
+   "registered": "Below shooting more",
+   "kpis": {
+    "goals conceded per game": [
+     0.219,
+     0.309
+    ],
+    "shots conceded per game": [
+     0.713,
+     1.957
+    ],
+    "team centroid along attack (m)": [
+     1.385,
+     -0.44
+    ],
+    "rearmost player along attack (m)": [
+     -2.696,
+     -4.449
+    ],
+    "goals per game": [
+     1.561,
+     0.553
+    ],
+    "shots per game": [
+     9.908,
+     2.746
+    ],
+    "passes per game": [
+     0.773,
+     7.994
+    ],
+    "direct receptions per game": [
+     0.283,
+     1.904
+    ],
+    "contact bursts per game": [
+     10.811,
+     7.182
+    ],
+    "concentrated-contact games": [
+     0.264,
+     0.098
+    ]
+   },
+   "skill": {
+    "goals conceded per game": {
+     "n": 256,
+     "mean": 0.0898,
+     "se": 0.0293,
+     "ci95": [
+      0.0325,
+      0.1472
+     ],
+     "boot95": [
+      0.0332,
+      0.1484
+     ],
+     "gained": 91,
+     "equal": 115,
+     "lost": 50,
+     "signP": 0.0007,
+     "verdict": "win",
+     "candidate": 0.3086,
+     "baseline": 0.2188
+    },
+    "shots conceded per game": {
+     "n": 256,
+     "mean": 1.2441,
+     "se": 0.1026,
+     "ci95": [
+      1.043,
+      1.4453
+     ],
+     "boot95": [
+      1.041,
+      1.4395
+     ],
+     "gained": 179,
+     "equal": 36,
+     "lost": 41,
+     "signP": 0,
+     "verdict": "win",
+     "candidate": 1.957,
+     "baseline": 0.7129
+    },
+    "team centroid along attack (m)": {
+     "n": 256,
+     "mean": -1.8258,
+     "se": 0.1715,
+     "ci95": [
+      -2.1619,
+      -1.4897
+     ],
+     "boot95": [
+      -2.1567,
+      -1.4844
+     ],
+     "gained": 63,
+     "equal": 0,
+     "lost": 193,
+     "signP": 0,
+     "verdict": "loss",
+     "candidate": -0.4404,
+     "baseline": 1.3854
+    },
+    "rearmost player along attack (m)": {
+     "n": 256,
+     "mean": -1.7529,
+     "se": 0.1668,
+     "ci95": [
+      -2.0798,
+      -1.426
+     ],
+     "boot95": [
+      -2.0783,
+      -1.4202
+     ],
+     "gained": 66,
+     "equal": 0,
+     "lost": 190,
+     "signP": 0,
+     "verdict": "loss",
+     "candidate": -4.449,
+     "baseline": -2.6961
+    }
+   }
+  },
+  {
+   "policy": "gaze",
+   "preset": "gaze",
+   "format": "3v3",
+   "evaluation": 1,
+   "condition": "one-minute games, 256 openings, opening i against held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": -0.021,
+   "candidate": 0.111,
+   "diff": 0.133,
+   "ci95": [
+    0.0289,
+    0.2367
+   ],
+   "boot95": [
+    0.0313,
+    0.2344
+   ],
+   "verdict": "win",
+   "registered": "Win, +0.15 to +0.20",
+   "kpis": {
+    "fresh teammates when striking (of 2)": [
+     1.335,
+     1.31
+    ],
+    "teammate sightings fresh": [
+     0.848,
+     0.725
+    ],
+    "direct receptions per game": [
+     2.035,
+     1.836
+    ],
+    "goals per game": [
+     0.457,
+     0.502
+    ],
+    "goals conceded per game": [
+     0.479,
+     0.391
+    ],
+    "shots per game": [
+     2.473,
+     2.924
+    ],
+    "passes per game": [
+     7.559,
+     5.49
+    ],
+    "contact bursts per game": [
+     6.57,
+     6.6
+    ],
+    "concentrated-contact games": [
+     0.082,
+     0.082
+    ]
+   },
+   "skill": {
+    "fresh teammates when striking (of 2)": {
+     "mean": -0.0254,
+     "se": 0.0156,
+     "ci95": [
+      -0.0558,
+      0.0051
+     ],
+     "boot95": [
+      -0.0562,
+      0.005
+     ],
+     "verdict": "no clear difference",
+     "candidate": 1.3095,
+     "baseline": 1.3348,
+     "n": 256
+    },
+    "teammate sightings fresh": {
+     "mean": -0.1233,
+     "se": 0.0019,
+     "ci95": [
+      -0.127,
+      -0.1196
+     ],
+     "boot95": [
+      -0.1271,
+      -0.1197
+     ],
+     "verdict": "loss",
+     "candidate": 0.7245,
+     "baseline": 0.8478,
+     "n": 256
+    },
+    "direct receptions per game": {
+     "n": 256,
+     "mean": -0.1992,
+     "se": 0.0824,
+     "ci95": [
+      -0.3607,
+      -0.0377
+     ],
+     "boot95": [
+      -0.3633,
+      -0.043
+     ],
+     "gained": 92,
+     "equal": 29,
+     "lost": 135,
+     "signP": 0.0052,
+     "verdict": "loss",
+     "candidate": 1.8359,
+     "baseline": 2.0352
+    }
+   }
+  },
+  {
+   "policy": "gaze",
+   "preset": "gaze",
+   "format": "3v3",
+   "evaluation": 5,
+   "condition": "the same games as evaluation 1, against the shoot-from-anywhere arm instead of the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 1.342,
+   "candidate": 0.111,
+   "diff": -1.23,
+   "ci95": [
+    -1.3356,
+    -1.1253
+   ],
+   "boot95": [
+    -1.3379,
+    -1.127
+   ],
+   "verdict": "loss",
+   "registered": "Below shooting more",
+   "kpis": {
+    "fresh teammates when striking (of 2)": [
+     1.006,
+     1.31
+    ],
+    "teammate sightings fresh": [
+     0.803,
+     0.725
+    ],
+    "direct receptions per game": [
+     0.283,
+     1.836
+    ],
+    "goals per game": [
+     1.561,
+     0.502
+    ],
+    "goals conceded per game": [
+     0.219,
+     0.391
+    ],
+    "shots per game": [
+     9.908,
+     2.924
+    ],
+    "passes per game": [
+     0.773,
+     5.49
+    ],
+    "contact bursts per game": [
+     10.811,
+     6.6
+    ],
+    "concentrated-contact games": [
+     0.264,
+     0.082
+    ]
+   },
+   "skill": {
+    "fresh teammates when striking (of 2)": {
+     "mean": 0.3035,
+     "se": 0.0152,
+     "ci95": [
+      0.2737,
+      0.3332
+     ],
+     "boot95": [
+      0.2725,
+      0.3322
+     ],
+     "verdict": "win",
+     "candidate": 1.3095,
+     "baseline": 1.006,
+     "n": 256
+    },
+    "teammate sightings fresh": {
+     "mean": -0.0782,
+     "se": 0.0017,
+     "ci95": [
+      -0.0817,
+      -0.0748
+     ],
+     "boot95": [
+      -0.0817,
+      -0.0749
+     ],
+     "verdict": "loss",
+     "candidate": 0.7245,
+     "baseline": 0.8027,
+     "n": 256
+    },
+    "direct receptions per game": {
+     "n": 256,
+     "mean": 1.5527,
+     "se": 0.0596,
+     "ci95": [
+      1.4359,
+      1.6696
+     ],
+     "boot95": [
+      1.4395,
+      1.666
+     ],
+     "gained": 243,
+     "equal": 7,
+     "lost": 6,
+     "signP": 0,
+     "verdict": "win",
+     "candidate": 1.8359,
+     "baseline": 0.2832
+    }
+   }
+  },
+  {
+   "policy": "finisher",
+   "preset": "finisher",
+   "format": "3v3",
+   "evaluation": 1,
+   "condition": "one-minute games, 256 openings, opening i against held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": -0.021,
+   "candidate": 0.061,
+   "diff": 0.082,
+   "ci95": [
+    -0.0098,
+    0.1739
+   ],
+   "boot95": [
+    -0.0078,
+    0.1738
+   ],
+   "verdict": "no clear difference",
+   "registered": "No clear difference, 0 to +0.08",
+   "kpis": {
+    "goals per shot": [
+     0.185,
+     0.175
+    ],
+    "goals per game": [
+     0.457,
+     0.481
+    ],
+    "goals conceded per game": [
+     0.479,
+     0.42
+    ],
+    "shots per game": [
+     2.473,
+     2.744
+    ],
+    "passes per game": [
+     7.559,
+     7.182
+    ],
+    "direct receptions per game": [
+     2.035,
+     1.799
+    ],
+    "contact bursts per game": [
+     6.57,
+     5.734
+    ],
+    "concentrated-contact games": [
+     0.082,
+     0.08
+    ]
+   },
+   "skill": {
+    "goals per shot": {
+     "mean": -0.0097,
+     "se": 0.0137,
+     "ci95": [
+      -0.0366,
+      0.0171
+     ],
+     "boot95": [
+      -0.0367,
+      0.0168
+     ],
+     "verdict": "no clear difference",
+     "candidate": 0.1751,
+     "baseline": 0.1848,
+     "n": 256
+    }
+   }
+  },
+  {
+   "policy": "finisher",
+   "preset": "finisher",
+   "format": "3v3",
+   "evaluation": 5,
+   "condition": "the same games as evaluation 1, against the shoot-from-anywhere arm instead of the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 1.342,
+   "candidate": 0.061,
+   "diff": -1.281,
+   "ci95": [
+    -1.3921,
+    -1.1704
+   ],
+   "boot95": [
+    -1.3926,
+    -1.1699
+   ],
+   "verdict": "loss",
+   "registered": "Below shooting more",
+   "kpis": {
+    "goals per shot": [
+     0.158,
+     0.175
+    ],
+    "goals per game": [
+     1.561,
+     0.481
+    ],
+    "goals conceded per game": [
+     0.219,
+     0.42
+    ],
+    "shots per game": [
+     9.908,
+     2.744
+    ],
+    "passes per game": [
+     0.773,
+     7.182
+    ],
+    "direct receptions per game": [
+     0.283,
+     1.799
+    ],
+    "contact bursts per game": [
+     10.811,
+     5.734
+    ],
+    "concentrated-contact games": [
+     0.264,
+     0.08
+    ]
+   },
+   "skill": {
+    "goals per shot": {
+     "mean": 0.0176,
+     "se": 0.0105,
+     "ci95": [
+      -0.0029,
+      0.0381
+     ],
+     "boot95": [
+      -0.0031,
+      0.0376
+     ],
+     "verdict": "no clear difference",
+     "candidate": 0.1751,
+     "baseline": 0.1575,
+     "n": 256
+    }
+   }
+  },
+  {
+   "policy": "league-champion",
+   "preset": "league-champion",
+   "format": "3v3",
+   "evaluation": 1,
+   "condition": "one-minute games, 256 openings, opening i against held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": -0.021,
+   "candidate": 1.369,
+   "diff": 1.391,
+   "ci95": [
+    1.2866,
+    1.4947
+   ],
+   "boot95": [
+    1.2852,
+    1.4883
+   ],
+   "verdict": "win",
+   "registered": "Win, +1.47 (+1.38 to +1.56)",
+   "kpis": {
+    "mean shot distance (m)": [
+     10.419,
+     13.732
+    ],
+    "goals per game": [
+     0.457,
+     1.428
+    ],
+    "goals conceded per game": [
+     0.479,
+     0.059
+    ],
+    "shots per game": [
+     2.473,
+     9.623
+    ],
+    "passes per game": [
+     7.559,
+     0.523
+    ],
+    "direct receptions per game": [
+     2.035,
+     0.223
+    ],
+    "contact bursts per game": [
+     6.57,
+     9.549
+    ],
+    "concentrated-contact games": [
+     0.082,
+     0.416
+    ]
+   },
+   "skill": {
+    "mean shot distance (m)": {
+     "n": 133,
+     "mean": 3.3128,
+     "se": 0.1909,
+     "ci95": [
+      2.9386,
+      3.6869
+     ],
+     "boot95": [
+      2.9237,
+      3.6848
+     ],
+     "gained": 129,
+     "equal": 0,
+     "lost": 4,
+     "signP": 0,
+     "verdict": "win",
+     "candidate": 13.7318,
+     "baseline": 10.419
+    }
+   }
+  },
+  {
+   "policy": "league-champion",
+   "preset": "league-champion",
+   "format": "3v3",
+   "evaluation": 5,
+   "condition": "the same games as evaluation 1, against the shoot-from-anywhere arm instead of the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 1.342,
+   "candidate": 1.369,
+   "diff": 0.027,
+   "ci95": [
+    -0.0755,
+    0.1302
+   ],
+   "boot95": [
+    -0.0742,
+    0.127
+   ],
+   "verdict": "no clear difference",
+   "registered": "Beats shooting more",
+   "kpis": {
+    "mean shot distance (m)": [
+     12.92,
+     13.698
+    ],
+    "goals per game": [
+     1.561,
+     1.428
+    ],
+    "goals conceded per game": [
+     0.219,
+     0.059
+    ],
+    "shots per game": [
+     9.908,
+     9.623
+    ],
+    "passes per game": [
+     0.773,
+     0.523
+    ],
+    "direct receptions per game": [
+     0.283,
+     0.223
+    ],
+    "contact bursts per game": [
+     10.811,
+     9.549
+    ],
+    "concentrated-contact games": [
+     0.264,
+     0.416
+    ]
+   },
+   "skill": {
+    "mean shot distance (m)": {
+     "n": 256,
+     "mean": 0.7789,
+     "se": 0.1448,
+     "ci95": [
+      0.495,
+      1.0628
+     ],
+     "boot95": [
+      0.4932,
+      1.0625
+     ],
+     "gained": 165,
+     "equal": 0,
+     "lost": 91,
+     "signP": 0,
+     "verdict": "win",
+     "candidate": 13.6984,
+     "baseline": 12.9195
+    }
+   }
+  },
+  {
+   "policy": "look-around",
+   "preset": "look-around",
+   "format": "3v3",
+   "evaluation": 1,
+   "condition": "one-minute games, 256 openings, opening i against held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": -0.021,
+   "candidate": 0.086,
+   "diff": 0.107,
+   "ci95": [
+    0.0033,
+    0.2116
+   ],
+   "boot95": [
+    0.0039,
+    0.2051
+   ],
+   "verdict": "win",
+   "registered": "0 to +0.11, likely no clear difference",
+   "kpis": {
+    "direct receptions per game": [
+     2.035,
+     1.93
+    ],
+    "fresh teammates when striking (of 2)": [
+     1.335,
+     1.911
+    ],
+    "goals per game": [
+     0.457,
+     0.506
+    ],
+    "goals conceded per game": [
+     0.479,
+     0.42
+    ],
+    "shots per game": [
+     2.473,
+     2.637
+    ],
+    "passes per game": [
+     7.559,
+     7.563
+    ],
+    "contact bursts per game": [
+     6.57,
+     6.672
+    ],
+    "concentrated-contact games": [
+     0.082,
+     0.111
+    ]
+   },
+   "skill": {
+    "direct receptions per game": {
+     "n": 256,
+     "mean": -0.1055,
+     "se": 0.0803,
+     "ci95": [
+      -0.2628,
+      0.0519
+     ],
+     "boot95": [
+      -0.2695,
+      0.0488
+     ],
+     "gained": 94,
+     "equal": 45,
+     "lost": 117,
+     "signP": 0.1297,
+     "verdict": "no clear difference",
+     "candidate": 1.9297,
+     "baseline": 2.0352
+    },
+    "fresh teammates when striking (of 2)": {
+     "mean": 0.5756,
+     "se": 0.0129,
+     "ci95": [
+      0.5504,
+      0.6009
+     ],
+     "boot95": [
+      0.5505,
+      0.601
+     ],
+     "verdict": "win",
+     "candidate": 1.9105,
+     "baseline": 1.3348,
+     "n": 256
+    }
+   }
+  },
+  {
+   "policy": "look-around",
+   "preset": "look-around",
+   "format": "3v3",
+   "evaluation": 5,
+   "condition": "the same games as evaluation 1, against the shoot-from-anywhere arm instead of the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 1.342,
+   "candidate": 0.086,
+   "diff": -1.256,
+   "ci95": [
+    -1.3653,
+    -1.1464
+   ],
+   "boot95": [
+    -1.3633,
+    -1.1543
+   ],
+   "verdict": "loss",
+   "registered": "Below shooting more",
+   "kpis": {
+    "direct receptions per game": [
+     0.283,
+     1.93
+    ],
+    "fresh teammates when striking (of 2)": [
+     1.006,
+     1.911
+    ],
+    "goals per game": [
+     1.561,
+     0.506
+    ],
+    "goals conceded per game": [
+     0.219,
+     0.42
+    ],
+    "shots per game": [
+     9.908,
+     2.637
+    ],
+    "passes per game": [
+     0.773,
+     7.563
+    ],
+    "contact bursts per game": [
+     10.811,
+     6.672
+    ],
+    "concentrated-contact games": [
+     0.264,
+     0.111
+    ]
+   },
+   "skill": {
+    "direct receptions per game": {
+     "n": 256,
+     "mean": 1.6465,
+     "se": 0.0638,
+     "ci95": [
+      1.5214,
+      1.7715
+     ],
+     "boot95": [
+      1.5195,
+      1.7695
+     ],
+     "gained": 237,
+     "equal": 12,
+     "lost": 7,
+     "signP": 0,
+     "verdict": "win",
+     "candidate": 1.9297,
+     "baseline": 0.2832
+    },
+    "fresh teammates when striking (of 2)": {
+     "mean": 0.9044,
+     "se": 0.0119,
+     "ci95": [
+      0.8812,
+      0.9277
+     ],
+     "boot95": [
+      0.8813,
+      0.9265
+     ],
+     "verdict": "win",
+     "candidate": 1.9105,
+     "baseline": 1.006,
+     "n": 256
+    }
+   }
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "3v3",
+   "evaluation": 1,
+   "condition": "one-minute games, 256 openings, opening i against held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": -0.021,
+   "candidate": 1.369,
+   "diff": 1.391,
+   "ci95": [
+    1.2866,
+    1.4947
+   ],
+   "boot95": [
+    1.2852,
+    1.4883
+   ],
+   "verdict": "win",
+   "registered": "At least the champion: +0.00 to +0.15 over it",
+   "kpis": {
+    "goals per game": [
+     0.457,
+     1.428
+    ],
+    "goals conceded per game": [
+     0.479,
+     0.059
+    ],
+    "shots per game": [
+     2.473,
+     9.623
+    ],
+    "passes per game": [
+     7.559,
+     0.523
+    ],
+    "direct receptions per game": [
+     2.035,
+     0.223
+    ],
+    "contact bursts per game": [
+     6.57,
+     9.549
+    ],
+    "concentrated-contact games": [
+     0.082,
+     0.416
+    ]
+   },
+   "skill": {
+    "goals per game": {
+     "n": 256,
+     "mean": 0.9707,
+     "se": 0.0438,
+     "ci95": [
+      0.8849,
+      1.0565
+     ],
+     "boot95": [
+      0.8848,
+      1.0527
+     ],
+     "gained": 223,
+     "equal": 21,
+     "lost": 12,
+     "signP": 0,
+     "verdict": "win",
+     "candidate": 1.4277,
+     "baseline": 0.457
+    },
+    "goals conceded per game": {
+     "n": 256,
+     "mean": -0.4199,
+     "se": 0.0285,
+     "ci95": [
+      -0.4758,
+      -0.364
+     ],
+     "boot95": [
+      -0.4746,
+      -0.3633
+     ],
+     "gained": 9,
+     "equal": 89,
+     "lost": 158,
+     "signP": 0,
+     "verdict": "loss",
+     "candidate": 0.0586,
+     "baseline": 0.4785
+    }
+   }
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "3v3",
+   "evaluation": 5,
+   "condition": "the same games as evaluation 1, against the shoot-from-anywhere arm instead of the hand-written arm",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 1.342,
+   "candidate": 1.369,
+   "diff": 0.027,
+   "ci95": [
+    -0.0755,
+    0.1302
+   ],
+   "boot95": [
+    -0.0742,
+    0.127
+   ],
+   "verdict": "no clear difference",
+   "registered": "Beats shooting more",
+   "kpis": {
+    "goals per game": [
+     1.561,
+     1.428
+    ],
+    "goals conceded per game": [
+     0.219,
+     0.059
+    ],
+    "shots per game": [
+     9.908,
+     9.623
+    ],
+    "passes per game": [
+     0.773,
+     0.523
+    ],
+    "direct receptions per game": [
+     0.283,
+     0.223
+    ],
+    "contact bursts per game": [
+     10.811,
+     9.549
+    ],
+    "concentrated-contact games": [
+     0.264,
+     0.416
+    ]
+   },
+   "skill": {
+    "goals per game": {
+     "n": 256,
+     "mean": -0.1328,
+     "se": 0.0542,
+     "ci95": [
+      -0.2391,
+      -0.0265
+     ],
+     "boot95": [
+      -0.2383,
+      -0.0293
+     ],
+     "gained": 84,
+     "equal": 58,
+     "lost": 114,
+     "signP": 0.039,
+     "verdict": "loss",
+     "candidate": 1.4277,
+     "baseline": 1.5605
+    },
+    "goals conceded per game": {
+     "n": 256,
+     "mean": -0.1602,
+     "se": 0.0246,
+     "ci95": [
+      -0.2083,
+      -0.112
+     ],
+     "boot95": [
+      -0.209,
+      -0.1133
+     ],
+     "gained": 20,
+     "equal": 155,
+     "lost": 81,
+     "signP": 0,
+     "verdict": "loss",
+     "candidate": 0.0586,
+     "baseline": 0.2188
+    }
+   }
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "3v3",
+   "evaluation": 4,
+   "condition": "best minus offball alone, the games of evaluation 1",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 0.244,
+   "candidate": 1.369,
+   "diff": 1.125,
+   "ci95": [
+    1.0336,
+    1.2164
+   ],
+   "boot95": [
+    1.0352,
+    1.2148
+   ],
+   "verdict": "win",
+   "registered": "A margin close to the champion's",
+   "kpis": {
+    "goals per game": [
+     0.553,
+     1.428
+    ],
+    "goals conceded per game": [
+     0.309,
+     0.059
+    ]
+   }
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "3v3",
+   "evaluation": 4,
+   "condition": "best minus finisher alone, the games of evaluation 1",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 0.061,
+   "candidate": 1.369,
+   "diff": 1.309,
+   "ci95": [
+    1.1967,
+    1.4205
+   ],
+   "boot95": [
+    1.1914,
+    1.4199
+   ],
+   "verdict": "win",
+   "registered": "A margin close to the champion's",
+   "kpis": {
+    "goals per game": [
+     0.481,
+     1.428
+    ],
+    "goals conceded per game": [
+     0.42,
+     0.059
+    ]
+   }
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "3v3",
+   "evaluation": 4,
+   "condition": "best minus gaze alone, the games of evaluation 1",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 0.111,
+   "candidate": 1.369,
+   "diff": 1.258,
+   "ci95": [
+    1.1524,
+    1.3633
+   ],
+   "boot95": [
+    1.1523,
+    1.3652
+   ],
+   "verdict": "win",
+   "registered": "A margin close to the champion's",
+   "kpis": {
+    "goals per game": [
+     0.502,
+     1.428
+    ],
+    "goals conceded per game": [
+     0.391,
+     0.059
+    ]
+   }
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "3v3",
+   "evaluation": 4,
+   "condition": "best minus look-around alone, the games of evaluation 1",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 0.086,
+   "candidate": 1.369,
+   "diff": 1.283,
+   "ci95": [
+    1.1752,
+    1.3912
+   ],
+   "boot95": [
+    1.1875,
+    1.3984
+   ],
+   "verdict": "win",
+   "registered": "A margin close to the champion's",
+   "kpis": {
+    "goals per game": [
+     0.506,
+     1.428
+    ],
+    "goals conceded per game": [
+     0.42,
+     0.059
+    ]
+   }
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "3v3",
+   "evaluation": 4,
+   "condition": "best minus league-champion alone, the games of evaluation 1",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 1.369,
+   "candidate": 1.369,
+   "diff": 0,
+   "ci95": [
+    0,
+    0
+   ],
+   "boot95": [
+    0,
+    0
+   ],
+   "verdict": "no clear difference",
+   "registered": "+0.00 to +0.15",
+   "kpis": {
+    "goals per game": [
+     1.428,
+     1.428
+    ],
+    "goals conceded per game": [
+     0.059,
+     0.059
+    ]
+   }
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "3v3",
+   "evaluation": 4,
+   "condition": "best minus pass-value alone, the games of evaluation 1",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 256,
+   "baseline": 0.506,
+   "candidate": 1.369,
+   "diff": 0.863,
+   "ci95": [
+    0.7594,
+    0.9671
+   ],
+   "boot95": [
+    0.7578,
+    0.9668
+   ],
+   "verdict": "win",
+   "registered": "A margin close to the champion's",
+   "kpis": {
+    "goals per game": [
+     0.854,
+     1.428
+    ],
+    "goals conceded per game": [
+     0.348,
+     0.059
+    ]
+   }
+  }
+ ]
+}
