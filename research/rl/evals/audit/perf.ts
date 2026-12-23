@@ -10,6 +10,7 @@ import { parseArgs } from 'node:util'
 import { TICK_HZ } from '../../../../src/types.ts'
 import { play } from '../../core/arena.ts'
 import { forward, type Mlp } from '../../core/mlp.ts'
+import { forward as gameForward } from '../../../../src/learned/mlp.ts'
 import { readSpec, type Env, type TeamSpec } from '../../core/spec.ts'
 import { clocks, reset } from './timed.ts'
 
@@ -46,14 +47,29 @@ function nets(x: unknown, out: Mlp[] = []): Mlp[] {
   return out
 }
 const count = (n: Mlp) => n.layers.reduce((a, l) => a + l.b.length + l.w.reduce((s, r) => s + r.length, 0), 0)
-// One network evaluation on a fixed input, many times. Microseconds each.
-function bench(n: Mlp) {
+// One network evaluation on a fixed input, many times: microseconds each, the
+// fastest of five batches because the machine is shared. `run` is the research
+// forward or the game's own (src/learned, portable tanh for browser parity).
+function bench(n: Mlp, run: (n: Mlp, x: number[]) => number[] = forward) {
   const input = Array.from({ length: n.layers[0].w[0].length }, (_, i) => Math.sin(i + 1))
-  let sink = 0
-  for (let i = 0; i < 20000; i++) sink += forward(n, input)[0]
-  const reps = 200000, started = performance.now()
-  for (let i = 0; i < reps; i++) sink += forward(n, input)[0]
-  return { us: (performance.now() - started) * 1000 / reps, sink }
+  let sink = 0, best = Infinity
+  for (let i = 0; i < 20000; i++) sink += run(n, input)[0]
+  for (let batch = 0; batch < 5; batch++) {
+    const reps = 40000, started = performance.now()
+    for (let i = 0; i < reps; i++) sink += run(n, input)[0]
+    best = Math.min(best, (performance.now() - started) * 1000 / reps)
+  }
+  return { us: best, sink }
+}
+// Do the research and game forwards give the same bits on varied inputs?
+function agree(n: Mlp) {
+  const width = n.layers[0].w[0].length
+  for (let k = 0; k < 2000; k++) {
+    const x = Array.from({ length: width }, (_, i) => 2.5 * Math.sin(k * 7.13 + i * 1.37))
+    const a = forward(n, x), b = gameForward(n, x)
+    if (a.some((y, i) => !Object.is(y, b[i]))) return false
+  }
+  return true
 }
 const same = (a: Awaited<ReturnType<typeof play>>, b: Awaited<ReturnType<typeof play>>) =>
   JSON.stringify([a.score, a.metrics, a.flags]) === JSON.stringify([b.score, b.metrics, b.flags])
@@ -65,6 +81,8 @@ async function measure(p: typeof policies[number], n: number, seconds: number) {
   const weights = { parameters: list.reduce((a, x) => a + count(x), 0), bytes: Buffer.byteLength(JSON.stringify(spec.modules?.map(m => m.params) ?? [])),
     networks: list.length, shapes: list.map(x => [x.layers[0].w[0].length, ...x.layers.map(l => l.b.length)].join('-')) }
   const forwardUs = list.map(x => +bench(x).us.toFixed(3))
+  const gameForwardUs = list.map(x => +bench(x, gameForward).us.toFixed(3))
+  const gameForwardSameBits = list.every(agree)
   // The machine is shared, so wall-clock timings are inflated whenever the
   // process is descheduled. Each game is deterministic, so repeat it and keep
   // the fastest repetition: hook time by wall clock, whole games by CPU time.
@@ -105,7 +123,7 @@ async function measure(p: typeof policies[number], n: number, seconds: number) {
   const usPerPlayerTick = selfMs * 1000 / playerTicks
   return {
     id: p.id, env: p.env, spec: p.spec, games: n, secondsEach: seconds, timedRunsIdentical: identical,
-    weights, forwardUs, hooks,
+    weights, forwardUs, gameForwardUs, gameForwardSameBits, hooks,
     learnedSelfUsPerPlayerTick: +usPerPlayerTick.toFixed(3),
     learnedSelfUsPerHookCall: +(selfMs * 1000 / Object.values(hooks).reduce((a, h) => a + h.calls, 0)).toFixed(3),
     handWrittenInsideHooksUsPerPlayerTick: +(baseMs * 1000 / playerTicks).toFixed(3),
@@ -116,13 +134,20 @@ async function measure(p: typeof policies[number], n: number, seconds: number) {
   }
 }
 
+// 07's finisher is a request-level wrapper, not a TeamSpec hook: it evaluates its network twice
+// (with the mirror image) every 4 ticks for the shooting player only. Its network alone:
+const finisher = JSON.parse(readFileSync(X + '07-finishing-vs-keeper/weights/final-legal.json', 'utf8')).net as Mlp
+const finisherRow = { id: '07 finisher (network only)', shape: [finisher.layers[0].w[0].length, ...finisher.layers.map(l => l.b.length)].join('-'),
+  parameters: count(finisher), forwardUs: +bench(finisher).us.toFixed(3), gameForwardUs: +bench(finisher, gameForward).us.toFixed(3),
+  gameForwardSameBits: agree(finisher), perDecision: 'two forwards every 4 ticks while the shot plan is active' }
+console.error(JSON.stringify(finisherRow))
 const rows = []
 for (const p of policies) {
   const row = await measure(p, p.env === '3v3' ? Number(v.n3) : Number(v.n11), p.env === '3v3' ? 60 : Number(v.seconds11))
   console.error(`${row.env} ${row.id}: ${row.learnedSelfUsPerPlayerTick} us per player-tick, ${row.timedRunsIdentical}/${row.games} identical`)
   rows.push(row)
 }
-const out = { node: process.version, seeds: { '3v3': SEED3, '11v11': SEED11 }, rows }
+const out = { node: process.version, seeds: { '3v3': SEED3, '11v11': SEED11 }, finisher: finisherRow, rows }
 const text = JSON.stringify(out, null, 1)
 if (v.out) { mkdirSync(dirname(v.out), { recursive: true }); writeFileSync(v.out, text + '\n'); console.error('wrote ' + v.out) }
 else console.log(text)
