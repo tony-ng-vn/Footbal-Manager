@@ -21,6 +21,7 @@ export type Boot = {
 }
 export type Athlete = Point & {
   vx: number, vy: number, facing: number, speed: number, turnRate: number, acceleration: number
+  retreat?: { weight: number, phase: number }
   phase: number, cadence: number, idle: number, kick: number, pending: boolean
   weights: Weights, boots: [Boot, Boot]
 }
@@ -85,6 +86,12 @@ export function gait(m: Movements, p: Athlete, strafe: boolean, dt = DT) {
   p.idle = (p.idle+dt)%tracks.Idle.duration
 }
 
+// Only the longitudinal cycles run in reverse. The lateral captures
+// already encode their direction and the kick keeps its own clock.
+export function reverseWeight(p: Athlete, key: keyof Weights) {
+  return key==='Walk'||key==='Jog'||key==='Sprint' ? p.retreat?.weight ?? 0 : 0
+}
+
 // Positions come from the same fitted poses as the clips, sampled headlessly.
 // The renderer never feeds back bone transforms, camera timing or IK results.
 export function sampleBoots(m: Movements, p: Athlete, lock = true): [Boot,Boot] {
@@ -93,11 +100,16 @@ export function sampleBoots(m: Movements, p: Athlete, lock = true): [Boot,Boot] 
     const weight = p.weights[key]
     if (weight < 1e-7) continue
     const {samples, hz, count} = m.tracks[key]
+    const reverse = reverseWeight(p,key)
     const frame = key==='Idle' ? p.idle*hz : key==='Kick' ? Math.max(0,p.kick)*hz : p.phase*(count-1)
-    const k = Math.min(count-2,Math.floor(frame)), t = frame-k
-    const cursor = (k+1)*m.width - values.length
-    for (let j=0; j<values.length; j++) {
-      values[j] += weight*((1-t)*samples[cursor+j] + t*samples[cursor+j+m.width])
+    for (let pass=0;pass<(reverse ? 2 : 1);pass++) {
+      const sample = pass ? p.retreat!.phase*(count-1) : frame
+      const part = weight*(pass ? reverse : 1-reverse)
+      const k = Math.min(count-2,Math.floor(sample)), t = sample-k
+      const cursor = (k+1)*m.width - values.length
+      for (let j=0; j<values.length; j++) {
+        values[j] += part*((1-t)*samples[cursor+j] + t*samples[cursor+j+m.width])
+      }
     }
   }
   function foot(index: number): Boot {

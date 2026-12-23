@@ -1,7 +1,7 @@
 import { AnimationAction, AnimationClip, AnimationMixer, Bone, LoopOnce, MathUtils, type Object3D, Quaternion,
   QuaternionKeyframeTrack, SkinnedMesh, Vector3, VectorKeyframeTrack } from 'three'
 import { soleHeight, toeAdjustment } from './boots.ts'
-import type { Point } from './controller.ts'
+import { reverseWeight, type Point } from './controller.ts'
 import type { MatchPose } from './contacts.ts'
 import { actions, type Action, type Movements } from './movement.ts'
 import { bend, prefix, sides, type Side } from './rig.ts'
@@ -96,6 +96,7 @@ export class Animator {
   readonly mesh: SkinnedMesh
   readonly joints: Record<string,Bone>
   private live: Record<Action,AnimationAction>
+  private backward: Partial<Record<Action,AnimationAction>> = {}
   private leftKick?: AnimationAction
   private review?: AnimationAction
   private prior: { bone: Bone, q: Quaternion }[]
@@ -108,7 +109,16 @@ export class Animator {
     this.prior = Object.values(this.joints).map(bone => ({ bone, q:new Quaternion() }))
     this.mixer = new AnimationMixer(this.mesh)
     this.live = Object.fromEntries(clips.map(clip => [clip.name,this.mixer.clipAction(clip).play()])) as Record<Action,AnimationAction>
-    if (leftKick) this.leftKick = this.mixer.clipAction(leftKick).play()
+    if (leftKick) {
+      this.leftKick = this.mixer.clipAction(leftKick).play()
+      // Allocate the secondary clocks in a fixed order. Quaternion blending
+      // must produce the same result on a direct seek as on first playback.
+      for (const key of ['Walk','Jog','Sprint'] as const) {
+        const clip = this.live[key].getClip()
+        const reverse = new AnimationClip(key+'Back',clip.duration,clip.tracks)
+        this.backward[key] = this.mixer.clipAction(reverse).play()
+      }
+    }
   }
 
   private restore() {
@@ -144,6 +154,7 @@ export class Animator {
       this.review = undefined
       for (const key of actions) this.live[key].play()
       this.leftKick?.play()
+      for (const action of Object.values(this.backward)) action.play()
     }
     this.mesh.position.set(p.x,0,p.y)
     this.mesh.rotation.y = Math.PI/2 - p.facing
@@ -152,9 +163,18 @@ export class Animator {
     for (const key of actions) {
       const action = left && key === 'Kick' && this.leftKick ? this.leftKick : this.live[key]
       const weight = p.weights[key]
-      action.enabled = weight>1e-7
+      const reverse = weight*reverseWeight(p,key)
+      const other = this.backward[key]
+      if (other) {
+        other.enabled = reverse>1e-7
+        if (other.enabled) {
+          other.weight = reverse
+          other.time = p.retreat!.phase*other.getClip().duration
+        }
+      }
+      action.enabled = weight-reverse>1e-7
       if (!action.enabled) continue
-      action.weight = weight
+      action.weight = weight-reverse
       const duration = action.getClip().duration
       // Integrate cadence on the fixed clock rather than accumulating render
       // time. All moving tracks arrive at the same support phase on each tick.

@@ -25,7 +25,7 @@ function readiness(p: Player, speed: number, seen: Belief['ball']) {
 
 function strip(m: Movements, frames: Observation[], player: Player, loop: boolean) {
   const state = initialWorld(m).player
-  let phase = player.number*.382, brace = 0, stance = 0, spread = 0
+  let backward = 0, phase = player.number*.382, brace = 0, stance = 0, spread = 0
   const dt = 1/TICK_HZ
   const keys = frames.map((frame,i)=>{
     const n = frame.players.findIndex(p=>p.id===player.id)
@@ -56,8 +56,15 @@ function strip(m: Movements, frames: Observation[], player: Player, loop: boolea
     }
     gait(m,state,true,dt)
     const forward = state.vx*Math.cos(p.facing)+state.vy*Math.sin(p.facing)
+    // Keep the motor clock and support side. Blend direction on the
+    // observation grid so neither a pivot nor a seek can flip a pose.
+    // Retain some opposite swing to shorten the excursion of the
+    // forward capture when used as a backpedal approximation.
+    const retreat = .8*MathUtils.smoothstep(-forward / Math.max(.5, state.speed), .1, .85)
+    backward += .42*(retreat-backward)
+    if (backward<.001) backward = 0
     const cycles = state.cadence*dt*(forward<-.7*state.speed?-1:1)
-    const key = {phase,cycles,speed:state.speed,turnRate:state.turnRate,weights:{...state.weights},
+    const key = {phase,backward,cycles,speed:state.speed,turnRate:state.turnRate,weights:{...state.weights},
       brace,stance,spread,gaze:belief?.gaze,seen}
     phase += cycles
     return key
@@ -130,6 +137,13 @@ export async function matchPlayers(colours?: MatchKits) {
       // starts at heel strike, so advance by half the weighted stance time.
       const w = state.weights
       const middle = .295*(w.Walk+w.Idle)+.16*w.Jog+.105*w.Sprint+.18*(w.SideLeft+w.SideRight)
+      state.retreat = undefined
+      if (boot && (k.backward || next.backward)) {
+        // Stretch time around both support centres without moving the
+        // zeroes or changing step count. The phase stays monotonic.
+        const reverse = middle-(boot.phase-.12*Math.sin(2*boot.phase))/(2*Math.PI)
+        state.retreat = {weight:k.backward+t*(next.backward-k.backward),phase:reverse-Math.floor(reverse)}
+      }
       const phase = boot ? boot.phase/(2*Math.PI)+middle
         : k.phase+Math.floor(time/keys.length)*total+k.cycles*t
       Object.assign(state,{x:p.x,y:p.y,facing:p.facing,speed:p.speed??k.speed,
