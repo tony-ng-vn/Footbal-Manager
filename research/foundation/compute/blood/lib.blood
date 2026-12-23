@@ -1,0 +1,40 @@
+namespace eyes
+
+@export("visibility")
+pub fn visibility(a: [f64], mut out: [u32]) -> u32 {
+    if a.len != 66 * out.len { return 0 }
+    for r: u64 in 0..out.len {
+        let b = 66 * r
+        let mask: u32 = 0
+        let bit: u32 = 1
+        for j: u64 in 0..21 {
+            let x = a[b+3+j]
+            let y = a[b+24+j]
+            let d = a[b+45+j]
+            let seen = x*a[b]+y*a[b+1] >= a[b+2]*d
+            if seen {
+                for k: u64 in 0..21 {
+                    if k == j { continue }
+                    let dx = a[b+3+k]
+                    let dy = a[b+24+k]
+                    let p = dx*x+dy*y
+                    let cross = dx*y-dy*x
+                    if p > 0.0 && p < d*d && cross < 0.24*d && cross > -0.24*d {
+                        seen = false
+                        break
+                    }
+                }
+            }
+            if seen { mask += bit }
+            bit *= 2
+        }
+        out[r] = mask
+    }
+    1
+}
+
+test "reject inconsistent row count" {
+    let inputs: [f64; 1] = [0.0]
+    let output: [u32; 1] = [0]
+    assert visibility(inputs, mut output) == 0
+}

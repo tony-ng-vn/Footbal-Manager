@@ -1,0 +1,8 @@
+<!doctype html><title>Visibility parity</title>
+<pre>Testing</pre>
+<script type="module">
+import {bench} from './bench.ts'
+try {
+document.querySelector('pre').textContent=JSON.stringify(await bench(async name=>(await fetch('/artifacts/foundation/probe/'+name)).arrayBuffer()))
+} catch(e){document.querySelector('pre').textContent=String(e)}
+</script>
