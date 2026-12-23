@@ -97,6 +97,8 @@ export const points = (s: Side) => s.gd > 0 ? 3 : s.gd === 0 ? 1 : 0
 export function pairedFinite(a: Arm, b: Arm, f: Metric) {
   const x = perSeed(a, f), y = perSeed(b, f)
   const keys = [...x.keys()].filter(k => Number.isFinite(x.get(k)) && Number.isFinite(y.get(k)))
+  if (keys.length < 2) return { n: keys.length, mean: NaN, se: NaN, ci95: [NaN, NaN], boot95: [NaN, NaN], gained: 0, equal: 0, lost: 0,
+    signP: 1, verdict: 'null' as const, candidate: NaN, baseline: NaN }
   const s = summarize(keys.map(k => x.get(k)! - y.get(k)!))
   return { ...round(s), verdict: verdict(s), candidate: r4(mean(keys.map(k => x.get(k)!))), baseline: r4(mean(keys.map(k => y.get(k)!))) }
 }

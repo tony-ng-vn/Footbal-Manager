@@ -5,8 +5,12 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fingerprint } from './pool.ts'
 
-const here = import.meta.dirname, root = resolve(here, '../../../..')
-const read = (name: string) => existsSync(resolve(here, name)) ? JSON.parse(readFileSync(resolve(here, name), 'utf8')) : undefined
+const root = resolve(import.meta.dirname, '../../../..')
+// --dev reads and writes the plumbing test's files under ignored artifacts/.
+const dev = process.argv.includes('--dev')
+const here = dev ? resolve(root, 'artifacts/rl-evals/evals-small/dev') : import.meta.dirname
+const read = (name: string) => existsSync(resolve(here, name)) ? JSON.parse(readFileSync(resolve(here, name), 'utf8'))
+  : name === 'selection.json' ? JSON.parse(readFileSync(resolve(import.meta.dirname, name), 'utf8')) : undefined
 const panel = read('results/panel.json'), long = read('results/long.json'), ladder = read('ladder.json')
 const leg = read('results/leg.json'), selection = read('selection.json')
 const words = (v: string) => v === 'win' ? 'win' : v === 'loss' ? 'loss' : 'no clear difference'
@@ -90,7 +94,7 @@ writeFileSync(resolve(here, 'results.json'), JSON.stringify({ group: 'small', se
 console.error(`results.json: ${rows.length} rows, ${games} games, ${Math.round(ms / 36e4) / 10} CPU hours`)
 
 // Clips, by the registered rule.
-const clipFile = resolve(root, 'artifacts/rl-evals/evals-small/league-clip-data.json')
+const clipFile = resolve(root, 'artifacts/rl-evals/evals-small', dev ? 'dev/league-clip-data.json' : 'league-clip-data.json')
 if (panel && ladder && existsSync(clipFile)) {
   const data: { policy: string, rows: { seed: number, side: 0 | 1, right: Lean, left: Lean }[] }[] = JSON.parse(readFileSync(clipFile, 'utf8'))
   type Team = { goalTimes: number[], shotTimes: number[], directTimes: number[], wonBackTimes: number[], direct: number, wonBack5: number }
@@ -98,7 +102,9 @@ if (panel && ladder && existsSync(clipFile)) {
   const label = (id: string) => panel.rows.find((r: { policy: string }) => r.policy === id)?.label ?? id
   const unmatched = (a: number[], b: number[]) => a.find(t => !b.some(u => Math.abs(u - t) <= 1.5))
   const clips: Row[] = []
+  const bestIsChampion = selection?.components?.length === 1
   for (const p of panel.rows) {
+    if (p.policy === 'best' && bestIsChampion) continue // the same games as the champion's clips
     const goalWin = p.vsHand.gd.verdict === 'win'
     const skillWin = (p.own ?? []).find(([n, dir]: [string, number]) => dir !== 0 && (dir > 0 ? p.vsHand.probes[n].verdict === 'win' : p.vsHand.probes[n].verdict === 'loss'))
     if (!goalWin && !skillWin) continue
@@ -132,7 +138,7 @@ if (panel && ladder && existsSync(clipFile)) {
         t = any; what = any === undefined ? 'no goal or shot in this game: the middle of the minute' : 'the first goal or shot of the game (both halves score alike)'
       }
       const at = t ?? 30
-      const from = Math.max(0, Math.floor((at - 8) * 10) / 10), to = Math.min(60, Math.ceil((at + 2) * 10) / 10)
+      const from = Math.max(0, Math.floor((at - 8) * 10) / 10), to = Math.min(60, Math.max(Math.ceil((at + 2) * 10) / 10, from + 10))
       const preset = presets[p.policy], home = x.side === 0 ? preset : 'hand-written', away = x.side === 0 ? 'hand-written' : preset
       const policyPath = p.spec, handPath = 'research/rl/evals/small/specs/hand-written.json'
       const g = gain(x)

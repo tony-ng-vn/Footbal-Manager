@@ -110,7 +110,7 @@ if (command === 'panel') {
   const shotDistances = Object.fromEntries(arms.map(p => [p.id, quantiles([...played.get(p.id)!.values()].flat().flatMap(s => s.mine.shotRange))]))
   out('panel.json', { evaluation: '1, 4 (panel) and 5', seconds: 60, seeds: { first: seeds[0], last: seeds.at(-1), count: seeds.length },
     opponents: heldOut.map(o => o.label), gamesPerArm: seeds.length * 2, arms: arms.map(p => p.id),
-    games: arms.length * seeds.length * 2, design: 'opening i against held-out team i mod 5, both sides (Amendment 1)', handWrittenFlags: flagTotals(hw), rows, best: bestRows, shotDistances })
+    games: (arms.length - (sameAsChampion ? 1 : 0)) * seeds.length * 2, design: 'opening i against held-out team i mod 5, both sides (Amendment 1)', handWrittenFlags: flagTotals(hw), rows, best: bestRows, shotDistances })
 } else if (command === 'long') {
   const seeds = range(first(1_123_000_000), Number(v.count ?? 40))
   const played = new Map<string, Arm>()
@@ -137,7 +137,7 @@ if (command === 'panel') {
       concentratedShare: { candidate: r4(mean([...a.values()].flat().map(m.concentrated))), baseline: r4(mean([...hw.values()].flat().map(m.concentrated))) } }
   })
   out('long.json', { evaluation: 2, seconds: 300, seeds: { first: seeds[0], last: seeds.at(-1), count: seeds.length },
-    opponents: 'held-out team (opening index mod 5), both sides', gamesPerArm: seeds.length * 2, games: arms.length * seeds.length * 2, rows })
+    opponents: 'held-out team (opening index mod 5), both sides', gamesPerArm: seeds.length * 2, games: (arms.length - (sameAsChampion ? 1 : 0)) * seeds.length * 2, rows })
 } else if (command === 'league') {
   const seeds = range(first(1_124_000_000), Number(v.count ?? 48))
   const entries = leagueEntries
