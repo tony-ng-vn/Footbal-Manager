@@ -1,0 +1,206 @@
+{
+  "count": 4000,
+  "07 familiar": {
+    "totals": {
+      "ordinary": {
+        "direct": 210,
+        "logged": 210
+      },
+      "legal": {
+        "direct": 618,
+        "logged": 618
+      },
+      "unlimited-on-legal-leg": {
+        "direct": 618,
+        "logged": 618
+      }
+    },
+    "pairs": {
+      "legal minus ordinary": {
+        "direct": {
+          "n": 4000,
+          "delta": 0.102,
+          "ci95": [
+            0.08987,
+            0.11413
+          ],
+          "boot95": [
+            0.09025,
+            0.11475
+          ],
+          "gained": 531,
+          "lost": 123,
+          "verdict": "win"
+        },
+        "loggedDirect": 0.102,
+        "gainedSeeds": true,
+        "lostSeeds": true,
+        "strictPerArm": {
+          "n": 4000,
+          "delta": 0.08,
+          "ci95": [
+            0.06861,
+            0.09139
+          ],
+          "boot95": [
+            0.06875,
+            0.09225
+          ],
+          "gained": 443,
+          "lost": 123,
+          "verdict": "win"
+        },
+        "loggedStrict": 0.08,
+        "strictBothArms": {
+          "n": 4000,
+          "delta": 0.0695,
+          "ci95": [
+            0.0595,
+            0.0795
+          ],
+          "boot95": [
+            0.05975,
+            0.07975
+          ],
+          "gained": 357,
+          "lost": 79,
+          "verdict": "win"
+        },
+        "oneArmBurstOnAGoal": 201
+      },
+      "legal minus unlimited-on-legal-leg": {
+        "direct": {
+          "n": 4000,
+          "delta": 0,
+          "ci95": [
+            -0.01222,
+            0.01222
+          ],
+          "boot95": [
+            -0.012,
+            0.01225
+          ],
+          "gained": 311,
+          "lost": 311,
+          "verdict": "null"
+        },
+        "loggedDirect": 0,
+        "gainedSeeds": true,
+        "lostSeeds": true,
+        "strictPerArm": {
+          "n": 4000,
+          "delta": -0.015,
+          "ci95": [
+            -0.02687,
+            -0.00313
+          ],
+          "boot95": [
+            -0.02625,
+            -0.00325
+          ],
+          "gained": 264,
+          "lost": 324,
+          "verdict": "loss"
+        },
+        "loggedStrict": -0.015,
+        "strictBothArms": {
+          "n": 4000,
+          "delta": 0.00525,
+          "ci95": [
+            -0.00461,
+            0.01511
+          ],
+          "boot95": [
+            -0.0045,
+            0.01525
+          ],
+          "gained": 213,
+          "lost": 192,
+          "verdict": "null"
+        },
+        "oneArmBurstOnAGoal": 227
+      }
+    }
+  },
+  "07 held-out pooled, legal minus ordinary": {
+    "direct": {
+      "n": 4000,
+      "delta": 0.07292,
+      "ci95": [
+        0.06623,
+        0.0796
+      ],
+      "boot95": [
+        0.06675,
+        0.07992
+      ],
+      "gained": 839,
+      "lost": 179,
+      "verdict": "win"
+    },
+    "loggedDirect": 0.07292,
+    "strictPerArm": {
+      "n": 4000,
+      "delta": 0.06025,
+      "ci95": [
+        0.05399,
+        0.06651
+      ],
+      "boot95": [
+        0.05425,
+        0.06683
+      ],
+      "gained": 747,
+      "lost": 178,
+      "verdict": "win"
+    },
+    "loggedStrict": 0.06025,
+    "strictBothArms": {
+      "n": 4000,
+      "delta": 0.04992,
+      "ci95": [
+        0.04444,
+        0.05539
+      ],
+      "boot95": [
+        0.04458,
+        0.05583
+      ],
+      "gained": 622,
+      "lost": 140,
+      "verdict": "win"
+    }
+  },
+  "09 legal familiar": {
+    "totals": {
+      "placed": {
+        "direct": 331,
+        "logged": 331
+      },
+      "hand-written": {
+        "direct": 198,
+        "logged": 198
+      }
+    },
+    "direct": {
+      "n": 4000,
+      "delta": 0.03325,
+      "ci95": [
+        0.02525,
+        0.04125
+      ],
+      "boot95": [
+        0.0255,
+        0.04125
+      ],
+      "gained": 202,
+      "lost": 69,
+      "verdict": "win"
+    },
+    "loggedDirect": 0.03325,
+    "gainedSeeds": true,
+    "lostSeeds": true
+  },
+  "chances": 44000,
+  "cpuSeconds": 95.51313
+}

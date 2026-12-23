@@ -10,6 +10,8 @@ The first trained striker beat physics, not the keeper. Four results stand behin
 - **The legal forward's gain survives.** Pooled over three held-out conditions it is +7.3 points (+6.6 to +8.0, 839 chances gained and 179 lost). With every chance that contains a contact burst thrown out for both players it is still +8.0 points (+6.9 to +9.1). In whole 3v3 minutes, where it never trained, a side with the learned finish beats the ordinary side by 0.08 goals a game (+0.05 to +0.12).
 - **What it learned is where to put the ball.** The ordinary player's shot starts on a line that passes 0.6 m from the keeper. The learned forward's passes 1.5 m from him.
 
+*Correction, 24 December 2026 (RL code audit, [AUDIT.md](../../evals/audit/AUDIT.md)): the strict count is computed per arm. A chance with a burst scores nothing for the arm whose own episode had the burst, and the other arm keeps its goal. It does not throw the chance out for both players, as this report says in three places. The numbers below are the per-arm count and reproduce exactly. Throwing a chance out for both arms when either has a burst gives +7.0 points on the familiar final starts (+6.0 to +8.0) and +5.0 pooled over the held-out conditions (+4.4 to +5.5). Both are still clear gains, and the verdict does not use this count. One sentence does change: with the same chances dropped for both, the legal forward and the unlimited forward on the legal leg are level (legal minus unlimited +0.5 points, -0.5 to +1.5), so the unlimited forward is ahead by 1.5 points only on the per-arm count. See [Correction](#correction-24-december-2026).*
+
 ## Expectation
 
 Written and committed before any final score.
@@ -272,3 +274,15 @@ bash $exp/finish.sh final
 ## Shared changes
 
 None. Nothing outside this folder was changed.
+
+## Correction, 24 December 2026
+
+The RL code audit ([AUDIT.md](../../evals/audit/AUDIT.md)) found that the strict count of the exploit audit and its description disagree. [`lab.py`](lab.py) sets `clean = 0 if bursts else direct` for each arm's own episode. So an arm loses only goals from its own chances with a burst, and the other arm keeps its goal on the same chance. The summary, the exploit audit and the deviation note call it "thrown out for both players", "no goal for either player" and "scores nothing for either arm". The published figures are the per-arm count. [`research/rl/evals/audit/drills.ts`](../../evals/audit/drills.ts) re-scores the final chances at the audited checkout and reproduces them exactly. It also gives the count as the report words it, with a chance voided for both arms when either arm's episode has a burst. Same final chances, limit on:
+
+| Comparison | Per arm (published) | Voided for both arms |
+| --- | --- | --- |
+| Legal minus ordinary, familiar | +8.0 (+6.9 to +9.1), 443 gained, 123 lost | +7.0 (+6.0 to +8.0), 357 gained, 79 lost |
+| Legal minus ordinary, held-out pooled | +6.0 (+5.4 to +6.7) | +5.0 (+4.4 to +5.5) |
+| Legal minus unlimited on the legal leg, familiar | -1.5 (-2.7 to -0.3), a loss | +0.5 (-0.5 to +1.5), a null |
+
+On 201 chances with a goal for either arm, only one of the two episodes had a burst. The verdict and the headline do not use this count. The gain survives either way. The sentence that the unlimited forward on the legal leg is ahead of the legal forward on the strict count holds only per arm. When both drop the same chances they are level, so the per-arm gap comes from the legal forward's own extra bursts, as the burst counts already show. The original text above is left as it was.

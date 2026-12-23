@@ -300,7 +300,7 @@ def evaluate(args):
                 name: drill.run(seed_list, learned(HERE / a["weights"]) if a.get("weights") else ORDINARY, a["limit"], condition)
                 for name, a in arms.items()}
             for rows in runs.values():
-                for r in rows:  # the strict count for the exploit audit: a chance with any contact burst scores nothing
+                for r in rows:  # the strict count for the exploit audit, per arm: an arm's own chance with a contact burst scores nothing for that arm
                     r["clean"] = 0 if r["bursts"] else r["direct"]
             panel = {"arms": {name: describe(rows) for name, rows in runs.items()}, "paired": {}}
             for pair in args.pairs.split(","):
