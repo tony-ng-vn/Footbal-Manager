@@ -1,0 +1,28 @@
+{
+ "name": "best",
+ "label": "Best 3v3 stack",
+ "experiment": "evals-small",
+ "source": "research/rl/evals/small/specs/best.json",
+ "note": "The evals-small stack rule kept nothing on top of the league champion, so this plays exactly as league-champion.",
+ "modules": [
+  {
+   "use": "team-dna",
+   "params": {
+    "dna": {
+     "range": 4,
+     "depth": 0.677,
+     "push": -5.8773,
+     "width": -0.0554,
+     "line": -2.8242,
+     "shoot": 20,
+     "pass": -2.786,
+     "direct": -0.2824,
+     "wait": 0.082,
+     "space": 1.0612,
+     "press": 24,
+     "gaze": 0
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+{
+ "check": "07 legal-leg transfer on fresh openings",
+ "seeds": {
+  "first": 1125000000,
+  "last": 1125000199,
+  "count": 200
+ },
+ "games": 600,
+ "goalDifference": {
+  "mean": 0.06,
+  "ci95": [
+   -0.0212,
+   0.1412
+  ],
+  "boot95": [
+   -0.0225,
+   0.1425
+  ],
+  "gained": 73,
+  "equal": 68,
+  "lost": 59,
+  "verdict": "null"
+ },
+ "goalsFor": {
+  "mean": 0.0475,
+  "ci95": [
+   -0.0242,
+   0.1192
+  ],
+  "boot95": [
+   -0.025,
+   0.115
+  ],
+  "gained": 67,
+  "equal": 73,
+  "lost": 60,
+  "verdict": "null"
+ },
+ "totals": {
+  "learned": {
+   "goals": 180,
+   "conceded": 156,
+   "shots": 1097,
+   "bursts": 2518,
+   "concentrated": 29
+  },
+  "ordinary": {
+   "goals": 161,
+   "conceded": 161,
+   "shots": 1091,
+   "bursts": 2968,
+   "concentrated": 41
+  }
+ },
+ "conversion": {
+  "learned": 0.1641,
+  "ordinary": 0.1476
+ }
+}

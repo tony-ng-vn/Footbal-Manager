@@ -61,6 +61,8 @@ export const sources: Record<Format, Source[]> = {
     { name: 'shoot-from-anywhere', label: 'Shoots from anywhere', experiment: 'showcase', source: 'research/rl/showcase/specs/shoot-from-anywhere.json',
       note: 'Showcase control: the hand-written team with only the 08 shot gene changed.' },
     { name: 'look-around', label: 'Look around', experiment: '10-scan-rule', source: X + '10-scan-rule/specs/around3.json' },
+    { name: 'best', label: 'Best 3v3 stack', experiment: 'evals-small', source: 'research/rl/evals/small/specs/best.json',
+      note: 'The evals-small stack rule kept nothing on top of the league champion, so this plays exactly as league-champion.' },
   ],
 }
 
