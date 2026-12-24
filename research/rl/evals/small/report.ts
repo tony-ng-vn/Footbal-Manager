@@ -113,20 +113,25 @@ if (panel && ladder && existsSync(clipFile)) {
     if (!goalWin && !skillWin) continue
     const rowsP = data.find(d => d.policy === p.policy)?.rows
     if (!rowsP) continue
-    const useDirect = !goalWin && skillWin?.[0] === 'direct receptions per game'
+    // The clip metric: goal difference for a goal win, the skill measure for a skill-only win.
+    // A failure is always where goal difference falls most.
+    const skill = goalWin ? 'goal difference' : skillWin[0] as string
+    const useDirect = skill === 'direct receptions per game'
+    const gd = (x: typeof rowsP[number]) => (x.right.score[0] - x.right.score[1]) - (x.left.score[0] - x.left.score[1])
+    const share = (t: { waits: number, releaseCalls: number }) => t.releaseCalls ? t.waits / t.releaseCalls : 0
     const gain = (x: typeof rowsP[number]) => useDirect ? x.right.mine.direct - x.left.mine.direct
-      : (x.right.score[0] - x.right.score[1]) - (x.left.score[0] - x.left.score[1])
+      : skill === 'release decisions held' ? Math.round(1000 * (share(x.right.mine) - share(x.left.mine))) / 1000 : gd(x)
     const order = [...rowsP].sort((a, b) => a.seed - b.seed || a.side - b.side)
-    const gains = order.map(gain)
-    const sorted = [...gains].sort((a, b) => a - b), median = sorted[Math.floor(sorted.length / 2)]
-    const pickBy = (score: (g: number) => number) => {
+    const pickBy = (values: number[], score: (g: number) => number) => {
       let best = 0
-      gains.forEach((g, i) => { if (score(g) > score(gains[best])) best = i })
+      values.forEach((g, i) => { if (score(g) > score(values[best])) best = i })
       return order[best]
     }
+    const gains = order.map(gain), gds = order.map(gd)
+    const sorted = [...gains].sort((a, b) => a - b), median = sorted[Math.floor(sorted.length / 2)]
     const shootMore = p.vsControl && p.vsControl.gd.verdict !== 'win'
-    const choices: [string, typeof rowsP[number]][] = [['best-case', pickBy(g => g)], ['typical', pickBy(g => -Math.abs(g - median))]]
-    if (shootMore || p.vsHand.gd.verdict === 'loss') choices.push(['failure', pickBy(g => -g)])
+    const choices: [string, typeof rowsP[number]][] = [['best-case', pickBy(gains, g => g)], ['typical', pickBy(gains, g => -Math.abs(g - median))]]
+    if (shootMore || p.vsHand.gd.verdict === 'loss') choices.push(['failure', pickBy(gds, g => -g)])
     for (const [selection, x] of choices) {
       const failure = selection === 'failure'
       let t: number | undefined, what = ''
@@ -144,15 +149,15 @@ if (panel && ladder && existsSync(clipFile)) {
       const from = Math.max(0, Math.floor((at - 8) * 10) / 10), to = Math.min(60, Math.max(Math.ceil((at + 2) * 10) / 10, from + 10))
       const preset = presets[p.policy], home = x.side === 0 ? preset : 'hand-written', away = x.side === 0 ? 'hand-written' : preset
       const policyPath = p.spec, handPath = 'research/rl/evals/small/specs/hand-written.json'
-      const g = gain(x)
+      const failureClip = selection === 'failure', g = failureClip ? gd(x) : gain(x), named = failureClip ? 'goal difference' : skill
       clips.push({ id: `small-${p.policy}-${selection}`, format: '3v3', seed: x.seed, fromSeconds: from, toSeconds: to,
         slowmo: `${Math.max(from, Math.round((at - 2) * 10) / 10)}-${Math.round(at * 10) / 10}@0.33`, camera: 'Broadcast',
         left: { label: 'Hand-written', home: 'hand-written', away: 'hand-written', homeSpec: handPath, awaySpec: handPath },
         right: { label: label(p.policy), home, away, homeSpec: x.side === 0 ? policyPath : handPath, awaySpec: x.side === 0 ? handPath : policyPath },
         title: `${label(p.policy)}: ${selection === 'best-case' ? 'the biggest gain' : selection === 'typical' ? 'a typical opening' : 'where it does worse'}`,
         caption: `Same opening, the ${x.side === 0 ? 'home' : 'away'} side swapped: watch ${what} at ${at.toFixed(1)} s.`,
-        selection, rule: `League openings ${ladder.seeds.first}-${ladder.seeds.last}, per opening and side the ${useDirect ? 'direct receptions' : 'goal difference'} of the right game minus the left; ${selection === 'best-case' ? 'largest' : selection === 'typical' ? `closest to the median (${median})` : 'smallest'} gain, ties to the lowest seed then home. Moment: ${what}; window 8 s before to 2 s after.`,
-        metric: `${useDirect ? 'direct receptions' : 'goal difference'} ${g >= 0 ? '+' : ''}${g} against the left game (right ${x.right.score.join('-')}, left ${x.left.score.join('-')} from the ${x.side === 0 ? 'home' : 'away'} side's view)`,
+        selection, rule: `League openings ${ladder.seeds.first}-${ladder.seeds.last}, per opening and side the ${named} of the right game minus the left; ${selection === 'best-case' ? 'largest' : selection === 'typical' ? `closest to the median (${median})` : 'smallest'} gain, ties to the lowest seed then home. Moment: ${what}; window 8 s before to 2 s after, at least 10 s.`,
+        metric: `${named} ${g >= 0 ? '+' : ''}${g} against the left game (right ${x.right.score.join('-')}, left ${x.left.score.join('-')} from the ${x.side === 0 ? 'home' : 'away'} side's view)`,
         side: x.side === 0 ? 'home' : 'away' })
     }
   }

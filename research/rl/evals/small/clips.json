@@ -24,7 +24,7 @@
   "title": "Shoot from anywhere (control): the biggest gain",
   "caption": "Same opening, the away side swapped: watch a goal the hand-written side does not score at 2.1 s.",
   "selection": "best-case",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; largest gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; largest gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference +4 against the left game (right 4-0, left 0-0 from the away side's view)",
   "side": "away"
  },
@@ -53,7 +53,7 @@
   "title": "Shoot from anywhere (control): a typical opening",
   "caption": "Same opening, the away side swapped: watch a goal the hand-written side does not score at 2.1 s.",
   "selection": "typical",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; closest to the median (1) gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; closest to the median (1) gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference +1 against the left game (right 2-0, left 1-0 from the away side's view)",
   "side": "away"
  },
@@ -82,7 +82,7 @@
   "title": "Pass value: the biggest gain",
   "caption": "Same opening, the away side swapped: watch a goal the hand-written side does not score at 10.2 s.",
   "selection": "best-case",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; largest gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; largest gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference +3 against the left game (right 3-0, left 0-0 from the away side's view)",
   "side": "away"
  },
@@ -111,7 +111,7 @@
   "title": "Pass value: a typical opening",
   "caption": "Same opening, the home side swapped: watch a goal the hand-written side does not score at 6.2 s.",
   "selection": "typical",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; closest to the median (1) gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; closest to the median (1) gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference +1 against the left game (right 2-1, left 0-0 from the home side's view)",
   "side": "home"
  },
@@ -140,7 +140,7 @@
   "title": "Pass value: where it does worse",
   "caption": "Same opening, the home side swapped: watch a goal conceded that the hand-written side does not concede at 13.1 s.",
   "selection": "failure",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; smallest gain, ties to the lowest seed then home. Moment: a goal conceded that the hand-written side does not concede; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; smallest gain, ties to the lowest seed then home. Moment: a goal conceded that the hand-written side does not concede; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference -3 against the left game (right 0-2, left 2-1 from the home side's view)",
   "side": "home"
  },
@@ -148,38 +148,9 @@
   "id": "small-release-timing-best-case",
   "format": "3v3",
   "seed": 1124000003,
-  "fromSeconds": 39.8,
-  "toSeconds": 49.9,
-  "slowmo": "45.8-47.8@0.33",
-  "camera": "Broadcast",
-  "left": {
-   "label": "Hand-written",
-   "home": "hand-written",
-   "away": "hand-written",
-   "homeSpec": "research/rl/evals/small/specs/hand-written.json",
-   "awaySpec": "research/rl/evals/small/specs/hand-written.json"
-  },
-  "right": {
-   "label": "Release timing",
-   "home": "hand-written",
-   "away": "release-timing",
-   "homeSpec": "research/rl/evals/small/specs/hand-written.json",
-   "awaySpec": "research/rl/experiments/03-release-timing-ppo/specs/final.json"
-  },
-  "title": "Release timing: the biggest gain",
-  "caption": "Same opening, the away side swapped: watch a goal the hand-written side does not score at 47.8 s.",
-  "selection": "best-case",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; largest gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after.",
-  "metric": "goal difference +2 against the left game (right 1-0, left 1-2 from the away side's view)",
-  "side": "away"
- },
- {
-  "id": "small-release-timing-typical",
-  "format": "3v3",
-  "seed": 1124000000,
-  "fromSeconds": 22,
-  "toSeconds": 32,
-  "slowmo": "28-30@0.33",
+  "fromSeconds": 0,
+  "toSeconds": 10,
+  "slowmo": "5.7-7.7@0.33",
   "camera": "Broadcast",
   "left": {
    "label": "Hand-written",
@@ -195,12 +166,41 @@
    "homeSpec": "research/rl/experiments/03-release-timing-ppo/specs/final.json",
    "awaySpec": "research/rl/evals/small/specs/hand-written.json"
   },
-  "title": "Release timing: a typical opening",
-  "caption": "Same opening, the home side swapped: watch no goal or shot in this game: the middle of the minute at 30.0 s.",
-  "selection": "typical",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; closest to the median (0) gain, ties to the lowest seed then home. Moment: no goal or shot in this game: the middle of the minute; window 8 s before to 2 s after.",
-  "metric": "goal difference +0 against the left game (right 0-0, left 0-0 from the home side's view)",
+  "title": "Release timing: the biggest gain",
+  "caption": "Same opening, the home side swapped: watch the first goal or shot of the game (both halves score alike) at 7.7 s.",
+  "selection": "best-case",
+  "rule": "League openings 1124000000-1124000047, per opening and side the release decisions held of the right game minus the left; largest gain, ties to the lowest seed then home. Moment: the first goal or shot of the game (both halves score alike); window 8 s before to 2 s after, at least 10 s.",
+  "metric": "release decisions held +0.736 against the left game (right 0-0, left 2-1 from the home side's view)",
   "side": "home"
+ },
+ {
+  "id": "small-release-timing-typical",
+  "format": "3v3",
+  "seed": 1124000030,
+  "fromSeconds": 1.4,
+  "toSeconds": 11.5,
+  "slowmo": "7.4-9.4@0.33",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/small/specs/hand-written.json",
+   "awaySpec": "research/rl/evals/small/specs/hand-written.json"
+  },
+  "right": {
+   "label": "Release timing",
+   "home": "hand-written",
+   "away": "release-timing",
+   "homeSpec": "research/rl/evals/small/specs/hand-written.json",
+   "awaySpec": "research/rl/experiments/03-release-timing-ppo/specs/final.json"
+  },
+  "title": "Release timing: a typical opening",
+  "caption": "Same opening, the away side swapped: watch the first goal or shot of the game (both halves score alike) at 9.4 s.",
+  "selection": "typical",
+  "rule": "League openings 1124000000-1124000047, per opening and side the release decisions held of the right game minus the left; closest to the median (0.125) gain, ties to the lowest seed then home. Moment: the first goal or shot of the game (both halves score alike); window 8 s before to 2 s after, at least 10 s.",
+  "metric": "release decisions held +0.125 against the left game (right 0-0, left 2-0 from the away side's view)",
+  "side": "away"
  },
  {
   "id": "small-release-timing-failure",
@@ -227,7 +227,7 @@
   "title": "Release timing: where it does worse",
   "caption": "Same opening, the away side swapped: watch the first goal or shot of the game (both halves score alike) at 15.3 s.",
   "selection": "failure",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; smallest gain, ties to the lowest seed then home. Moment: the first goal or shot of the game (both halves score alike); window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; smallest gain, ties to the lowest seed then home. Moment: the first goal or shot of the game (both halves score alike); window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference -2 against the left game (right 0-1, left 2-1 from the away side's view)",
   "side": "away"
  },
@@ -256,7 +256,7 @@
   "title": "Off-ball positions: the biggest gain",
   "caption": "Same opening, the home side swapped: watch a goal the hand-written side concedes and the learned side does not at 55.9 s.",
   "selection": "best-case",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; largest gain, ties to the lowest seed then home. Moment: a goal the hand-written side concedes and the learned side does not; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; largest gain, ties to the lowest seed then home. Moment: a goal the hand-written side concedes and the learned side does not; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference +4 against the left game (right 3-0, left 0-1 from the home side's view)",
   "side": "home"
  },
@@ -285,7 +285,7 @@
   "title": "Off-ball positions: a typical opening",
   "caption": "Same opening, the home side swapped: watch a goal the hand-written side concedes and the learned side does not at 10.6 s.",
   "selection": "typical",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; closest to the median (0) gain, ties to the lowest seed then home. Moment: a goal the hand-written side concedes and the learned side does not; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; closest to the median (0) gain, ties to the lowest seed then home. Moment: a goal the hand-written side concedes and the learned side does not; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference +0 against the left game (right 0-0, left 1-1 from the home side's view)",
   "side": "home"
  },
@@ -314,7 +314,7 @@
   "title": "Off-ball positions: where it does worse",
   "caption": "Same opening, the home side swapped: watch a goal conceded that the hand-written side does not concede at 46.9 s.",
   "selection": "failure",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; smallest gain, ties to the lowest seed then home. Moment: a goal conceded that the hand-written side does not concede; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; smallest gain, ties to the lowest seed then home. Moment: a goal conceded that the hand-written side does not concede; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference -2 against the left game (right 0-1, left 1-0 from the home side's view)",
   "side": "home"
  },
@@ -343,7 +343,7 @@
   "title": "Gaze: the biggest gain",
   "caption": "Same opening, the away side swapped: watch a goal the hand-written side does not score at 4.3 s.",
   "selection": "best-case",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; largest gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; largest gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference +4 against the left game (right 2-0, left 0-2 from the away side's view)",
   "side": "away"
  },
@@ -372,7 +372,7 @@
   "title": "Gaze: a typical opening",
   "caption": "Same opening, the away side swapped: watch no goal or shot in this game: the middle of the minute at 30.0 s.",
   "selection": "typical",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; closest to the median (0) gain, ties to the lowest seed then home. Moment: no goal or shot in this game: the middle of the minute; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; closest to the median (0) gain, ties to the lowest seed then home. Moment: no goal or shot in this game: the middle of the minute; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference +0 against the left game (right 0-0, left 0-0 from the away side's view)",
   "side": "away"
  },
@@ -401,7 +401,7 @@
   "title": "Gaze: where it does worse",
   "caption": "Same opening, the away side swapped: watch a goal conceded that the hand-written side does not concede at 46.6 s.",
   "selection": "failure",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; smallest gain, ties to the lowest seed then home. Moment: a goal conceded that the hand-written side does not concede; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; smallest gain, ties to the lowest seed then home. Moment: a goal conceded that the hand-written side does not concede; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference -3 against the left game (right 0-2, left 2-1 from the away side's view)",
   "side": "away"
  },
@@ -430,7 +430,7 @@
   "title": "League champion: the biggest gain",
   "caption": "Same opening, the away side swapped: watch a goal the hand-written side does not score at 2.1 s.",
   "selection": "best-case",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; largest gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; largest gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference +5 against the left game (right 4-0, left 1-2 from the away side's view)",
   "side": "away"
  },
@@ -459,7 +459,7 @@
   "title": "League champion: a typical opening",
   "caption": "Same opening, the home side swapped: watch a goal the hand-written side does not score at 2.1 s.",
   "selection": "typical",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; closest to the median (2) gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; closest to the median (2) gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference +2 against the left game (right 2-0, left 0-0 from the home side's view)",
   "side": "home"
  },
@@ -488,7 +488,7 @@
   "title": "League champion: where it does worse",
   "caption": "Same opening, the home side swapped: watch the first goal or shot of the game (both halves score alike) at 3.8 s.",
   "selection": "failure",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; smallest gain, ties to the lowest seed then home. Moment: the first goal or shot of the game (both halves score alike); window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; smallest gain, ties to the lowest seed then home. Moment: the first goal or shot of the game (both halves score alike); window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference -1 against the left game (right 0-0, left 2-1 from the home side's view)",
   "side": "home"
  },
@@ -517,7 +517,7 @@
   "title": "Look around: the biggest gain",
   "caption": "Same opening, the home side swapped: watch a goal the hand-written side does not score at 45.5 s.",
   "selection": "best-case",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; largest gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; largest gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference +3 against the left game (right 1-0, left 0-2 from the home side's view)",
   "side": "home"
  },
@@ -546,7 +546,7 @@
   "title": "Look around: a typical opening",
   "caption": "Same opening, the home side swapped: watch a goal the hand-written side does not score at 56.6 s.",
   "selection": "typical",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; closest to the median (0) gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; closest to the median (0) gain, ties to the lowest seed then home. Moment: a goal the hand-written side does not score; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference +0 against the left game (right 1-1, left 0-0 from the home side's view)",
   "side": "home"
  },
@@ -575,7 +575,7 @@
   "title": "Look around: where it does worse",
   "caption": "Same opening, the home side swapped: watch a goal conceded that the hand-written side does not concede at 37.0 s.",
   "selection": "failure",
-  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; smallest gain, ties to the lowest seed then home. Moment: a goal conceded that the hand-written side does not concede; window 8 s before to 2 s after.",
+  "rule": "League openings 1124000000-1124000047, per opening and side the goal difference of the right game minus the left; smallest gain, ties to the lowest seed then home. Moment: a goal conceded that the hand-written side does not concede; window 8 s before to 2 s after, at least 10 s.",
   "metric": "goal difference -2 against the left game (right 0-1, left 2-1 from the home side's view)",
   "side": "home"
  }
