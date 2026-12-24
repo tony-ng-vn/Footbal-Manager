@@ -84,11 +84,20 @@ if (eleven) {
       condition: `full 90-minute matches, the change on the game's intensity side against the game's possession side, both sides of each opening, ${a.openings} fresh openings`,
       metric: 'goals per 90', unit: 'matches', n: a.openings, baseline: a.baseline.goalsPer90, candidate: a.candidate.goalsPer90, diff: a.goalsPer90.mean,
       ci95: a.goalsPer90.ci95, boot95: a.goalsPer90.boot95, verdict: words(a.goalsPer90.verdict), registered: exp[arm],
-      kpis: { 'goals per shot': [a.goalsPerShot.hand, a.goalsPerShot.arm], 'goals per shot difference, bootstrap 95%': a.goalsPerShot.boot95,
+      kpis: { 'sign test p': a.goalsPer90.signP, 'goals per shot': [a.goalsPerShot.hand, a.goalsPerShot.arm], 'goals per shot difference, bootstrap 95%': a.goalsPerShot.boot95,
         'goal difference per 90 (paired diff and 95% interval)': [a.goalDifferencePer90.mean, ...a.goalDifferencePer90.ci95],
         'shots per 90 (paired diff and 95% interval)': [a.shotsPer90.mean, ...a.shotsPer90.ci95],
         'shots on target share': kp('onTargetShare'), 'shots against': kp('shotsAgainst'), 'contact bursts': kp('contactBursts'), 'repeat strikes': kp('repeatStrikes') } })
   }
+}
+if (eleven?.stack) for (const [key, x] of Object.entries(eleven.stack) as [string, any][]) {
+  const a = eleven.arms['place+finisher'], f = eleven.arms.finisher
+  rows.push({ policy: names['place+unlimited'].policy, preset: names['place+unlimited'].preset, format: '11v11',
+    condition: `full 90-minute matches, the game's intensity side against its possession side, both sides of each opening, ${x.openings} fresh openings, against: the finisher alone (unlimited weights). Do 07 and 09 stack?`,
+    metric: 'goals per 90', unit: 'matches', n: x.openings, baseline: f.candidate.goalsPer90, candidate: a.candidate.goalsPer90, diff: x.goalsPer90.mean,
+    ci95: x.goalsPer90.ci95, boot95: x.goalsPer90.boot95, verdict: words(x.goalsPer90.verdict), registered: 'no better than the finisher alone',
+    kpis: { comparison: key, 'sign test p': x.goalsPer90.signP, 'goal difference per 90 (paired diff and 95% interval)': [x.goalDifferencePer90.mean, ...x.goalDifferencePer90.ci95],
+      'shots on target per 90 (paired diff and 95% interval)': [x.onTargetPer90.mean, ...x.onTargetPer90.ci95], 'shots on target share': [f.candidate.onTargetShare, a.candidate.onTargetShare] } })
 }
 // Drill CPU: 425 s for the familiar run and the keeper panels' logged shard times.
 cpuSeconds += 425 + 1096

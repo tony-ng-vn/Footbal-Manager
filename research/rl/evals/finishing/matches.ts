@@ -174,6 +174,16 @@ if (import.meta.main) {
         candidate: pooled(arm), baseline: pooled('hand'),
       }
     }
+    // Do 07 and 09 stack in matches? placeContact + finisher against the finisher alone, on the same openings.
+    const versus = (a: ArmName, b: ArmName) => {
+      const seeds = [...new Set(all.map(r => r.seed))].filter(s => [0, 1].every(side => rows.has(`${s}:${a}:${side}`) && rows.has(`${s}:${b}:${side}`))).sort((x, y) => x - y)
+      if (!seeds.length) return
+      const get = (s: number, arm: ArmName, side: number) => rows.get(`${s}:${arm}:${side}`)!.candidate
+      const diff = (f: (t: Team) => number) => pack(seeds.map(s => [0, 1].reduce((n, side) => n + (f(get(s, a, side)) - f(get(s, b, side))) / 2, 0) * per90))
+      return { openings: seeds.length, goalsPer90: diff(t => t.goals), goalDifferencePer90: diff(t => t.goals - t.conceded), shotsPer90: diff(t => t.shots), onTargetPer90: diff(t => t.onTarget) }
+    }
+    const stack = versus('place+finisher', 'finisher')
+    if (stack) out.stack = { 'place+finisher - finisher': stack }
     const text = JSON.stringify(out, null, 1) + '\n'
     if (v.out) writeFileSync(v.out, text)
     console.log(text)

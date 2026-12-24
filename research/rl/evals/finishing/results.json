@@ -4,8 +4,8 @@
   1130000000,
   1130999999
  ],
- "games": 620000,
- "cpuHours": 0.94,
+ "games": 620336,
+ "cpuHours": 6.39,
  "note": "Drill rows count chances as games. Differences are candidate minus baseline: per 100 chances (drill), per game (3v3) or per 90 minutes (11v11). Intervals are normal 95%; boot95 is the percentile bootstrap.",
  "rows": [
   {
@@ -6821,6 +6821,282 @@
     "contact bursts per side-game": [
      7.54,
      6.53
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "11v11",
+   "condition": "full 90-minute matches, the change on the game's intensity side against the game's possession side, both sides of each opening, 48 fresh openings",
+   "metric": "goals per 90",
+   "unit": "matches",
+   "n": 48,
+   "baseline": 1.135,
+   "candidate": 1.865,
+   "diff": 0.7292,
+   "ci95": [
+    0.4524,
+    1.0059
+   ],
+   "boot95": [
+    0.4583,
+    0.9896
+   ],
+   "verdict": "win",
+   "registered": "about +0.2 to +0.5 goals per 90; most likely no clear difference with a positive point estimate",
+   "kpis": {
+    "sign test p": 0.0000253,
+    "goals per shot": [
+     0.1279,
+     0.2469
+    ],
+    "goals per shot difference, bootstrap 95%": [
+     0.0869,
+     0.1542
+    ],
+    "goal difference per 90 (paired diff and 95% interval)": [
+     0.7604,
+     0.4701,
+     1.0507
+    ],
+    "shots per 90 (paired diff and 95% interval)": [
+     -1.3229,
+     -2.1051,
+     -0.5408
+    ],
+    "shots on target share": [
+     0.9143,
+     0.8832
+    ],
+    "shots against": [
+     110,
+     88
+    ],
+    "contact bursts": [
+     10629,
+     10632
+    ],
+    "repeat strikes": [
+     4,
+     2
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "11v11",
+   "condition": "full 90-minute matches, the change on the game's intensity side against the game's possession side, both sides of each opening, 24 fresh openings",
+   "metric": "goals per 90",
+   "unit": "matches",
+   "n": 24,
+   "baseline": 1.125,
+   "candidate": 0.979,
+   "diff": -0.1458,
+   "ci95": [
+    -0.5969,
+    0.3053
+   ],
+   "boot95": [
+    -0.5833,
+    0.2708
+   ],
+   "verdict": "no clear difference",
+   "registered": "not registered separately",
+   "kpis": {
+    "sign test p": 1,
+    "goals per shot": [
+     0.1268,
+     0.108
+    ],
+    "goals per shot difference, bootstrap 95%": [
+     -0.0637,
+     0.0276
+    ],
+    "goal difference per 90 (paired diff and 95% interval)": [
+     -0.0417,
+     -0.5206,
+     0.4373
+    ],
+    "shots per 90 (paired diff and 95% interval)": [
+     0.1875,
+     -0.9454,
+     1.3204
+    ],
+    "shots on target share": [
+     0.9293,
+     0.6174
+    ],
+    "shots against": [
+     57,
+     30
+    ],
+    "contact bursts": [
+     5383,
+     5464
+    ],
+    "repeat strikes": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "11v11",
+   "condition": "full 90-minute matches, the change on the game's intensity side against the game's possession side, both sides of each opening, 24 fresh openings",
+   "metric": "goals per 90",
+   "unit": "matches",
+   "n": 24,
+   "baseline": 1.125,
+   "candidate": 1.313,
+   "diff": 0.1875,
+   "ci95": [
+    -0.3193,
+    0.6943
+   ],
+   "boot95": [
+    -0.3125,
+    0.6667
+   ],
+   "verdict": "no clear difference",
+   "registered": "0 to +0.2, a null",
+   "kpis": {
+    "sign test p": 0.405,
+    "goals per shot": [
+     0.1268,
+     0.1493
+    ],
+    "goals per shot difference, bootstrap 95%": [
+     -0.0306,
+     0.0722
+    ],
+    "goal difference per 90 (paired diff and 95% interval)": [
+     0.2292,
+     -0.3049,
+     0.7633
+    ],
+    "shots per 90 (paired diff and 95% interval)": [
+     -0.0833,
+     -1.4164,
+     1.2497
+    ],
+    "shots on target share": [
+     0.9293,
+     0.9318
+    ],
+    "shots against": [
+     57,
+     46
+    ],
+    "contact bursts": [
+     5383,
+     5312
+    ],
+    "repeat strikes": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "11v11",
+   "condition": "full 90-minute matches, the change on the game's intensity side against the game's possession side, both sides of each opening, 24 fresh openings",
+   "metric": "goals per 90",
+   "unit": "matches",
+   "n": 24,
+   "baseline": 1.125,
+   "candidate": 1.875,
+   "diff": 0.75,
+   "ci95": [
+    0.1631,
+    1.3369
+   ],
+   "boot95": [
+    0.2083,
+    1.3125
+   ],
+   "verdict": "win",
+   "registered": "no better than the finisher alone",
+   "kpis": {
+    "sign test p": 0.0169,
+    "goals per shot": [
+     0.1268,
+     0.2375
+    ],
+    "goals per shot difference, bootstrap 95%": [
+     0.0555,
+     0.165
+    ],
+    "goal difference per 90 (paired diff and 95% interval)": [
+     0.7917,
+     0.1817,
+     1.4016
+    ],
+    "shots per 90 (paired diff and 95% interval)": [
+     -0.9792,
+     -2.6832,
+     0.7249
+    ],
+    "shots on target share": [
+     0.9293,
+     0.5443
+    ],
+    "shots against": [
+     57,
+     41
+    ],
+    "contact bursts": [
+     5383,
+     5337
+    ],
+    "repeat strikes": [
+     1,
+     1
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "11v11",
+   "condition": "full 90-minute matches, the game's intensity side against its possession side, both sides of each opening, 24 fresh openings, against: the finisher alone (unlimited weights). Do 07 and 09 stack?",
+   "metric": "goals per 90",
+   "unit": "matches",
+   "n": 24,
+   "baseline": 1.865,
+   "candidate": 1.875,
+   "diff": 0.0208,
+   "ci95": [
+    -0.4709,
+    0.5125
+   ],
+   "boot95": [
+    -0.4792,
+    0.5208
+   ],
+   "verdict": "no clear difference",
+   "registered": "no better than the finisher alone",
+   "kpis": {
+    "comparison": "place+finisher - finisher",
+    "sign test p": 1,
+    "goal difference per 90 (paired diff and 95% interval)": [
+     -0.0625,
+     -0.5641,
+     0.4391
+    ],
+    "shots on target per 90 (paired diff and 95% interval)": [
+     -1.9167,
+     -2.6359,
+     -1.1974
+    ],
+    "shots on target share": [
+     0.8832,
+     0.5443
     ]
    }
   }
