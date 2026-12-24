@@ -21,7 +21,7 @@
    "home": "hand-written",
    "away": "finisher-unlimited"
   },
-  "title": "Finisher in a full 11v11 match: the same chance, finished",
+  "title": "Finisher in 11v11: the same chance, finished",
   "caption": "Same seed, same move, same striker. The finisher shoots 0.2 s sooner and scores; the hand-written shot is blocked.",
   "selection": "best-case",
   "rule": "The viewer's fixture (eleven.html?seed=S&away=finisher-unlimited against the same seed without it) on evals-finishing's 24 openings 1130200000-1130200023. Per seed, the first tick where the two games differ (the split) and the goals in the 12 s after it. The finisher scores and the hand-written side does not in 3 of 24 (1130200007, 1130200011, 1130200017), the reverse in 2 (1130200004, 1130200016), both in 1 (1130200009). Picked: of the seeds where the split is itself a shot that goes in within 2 s (1130200011, 1130200017), the one with the larger full-match gain (0-3 against 0-1, where 1130200011 ends 0-1 both ways). Window 7 s before the shot, ending on the goal.",
@@ -51,12 +51,111 @@
    "home": "hand-written",
    "away": "finisher-unlimited"
   },
-  "title": "Finisher in a full 11v11 match: where it does worse",
+  "title": "Finisher in 11v11: where it does worse",
   "caption": "Same seed and move. The finisher's shot is blocked and the move ends; the hand-written strike is blocked too, but the rebound comes back and goes in.",
   "selection": "failure",
   "rule": "Same scan as the best case. Of the 2 seeds where only the hand-written side scores within 12 s of the split (1130200004, 1130200016), the one where its goal comes sooner (3.7 s against 9 s after the split). Over the full match this seed still ends 0-4 to the finisher against 0-3. Window 6 s before the split, ending on the goal.",
   "metric": "finisher-unlimited on the intensity side: goals per 90 +0.73 (+0.31 to +1.15), goals per shot 0.127 to 0.240, 96 full matches",
   "side": "away",
   "endAtGoal": true
+ },
+ {
+  "id": "in-game-eleven-best-possession-goal",
+  "format": "11v11",
+  "seed": 1110000000,
+  "fromSeconds": 890.5,
+  "toSeconds": 898.65,
+  "endAtGoal": true,
+  "slowmo": "894.8-898.2@0.5",
+  "camera": "Broadcast",
+  "focus": [
+   "home-8"
+  ],
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Best",
+   "home": "best",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/best.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Best stack (possession side): goal build-up",
+  "caption": "The registered stack of every component that carried its skill into the game.",
+  "selection": "best-case",
+  "rule": "evals-eleven's best-case pick eleven-best-possession-best-case (same seed, same goal at 898.15 s). Its listed window opens 0.9 s before the goal, so this cut runs from 7.6 s before it and ends on it.",
+  "metric": "best stack over 48 full matches: goal difference +4.58 per 90 (+4.03 to +5.14), all 48 won; this seed +8",
+  "side": "possession"
+ },
+ {
+  "id": "in-game-eleven-gaze-possession-goal",
+  "format": "11v11",
+  "seed": 1110000000,
+  "fromSeconds": 299.0,
+  "toSeconds": 307.08,
+  "endAtGoal": true,
+  "slowmo": "304.6-306.6@0.5",
+  "camera": "Broadcast",
+  "focus": [
+   "home-9"
+  ],
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Learned gaze",
+   "home": "gaze",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/06-gaze-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Learned gaze (possession side): goal build-up",
+  "caption": "The learned gaze decides where each player looks.",
+  "selection": "best-case",
+  "rule": "evals-eleven's best-case pick eleven-gaze-possession-best-case (same seed, same goal at 306.58 s). Its listed window opens 1.0 s before the goal, so this cut runs from 7.6 s before it and ends on it.",
+  "metric": "gaze in 11v11 15-minute openings: goal difference +0.50 per 15 min (+0.30 to +0.70), won by shooting more; this seed +1",
+  "side": "possession"
+ },
+ {
+  "id": "in-game-eleven-pass-value-possession-goal",
+  "format": "11v11",
+  "seed": 1110000000,
+  "fromSeconds": 412.5,
+  "toSeconds": 421.75,
+  "endAtGoal": true,
+  "slowmo": "417.2-421.3@0.5",
+  "camera": "Broadcast",
+  "focus": [
+   "home-10"
+  ],
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Pass value",
+   "home": "pass-value",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/02-pass-value-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Pass value (possession side): goal build-up",
+  "caption": "A learned correction to the value of each pass and shot option.",
+  "selection": "best-case",
+  "rule": "evals-eleven's best-case pick eleven-pass-value-possession-best-case (same seed, same goal at 421.25 s). Its listed window opens 0.9 s before the goal, so this cut runs from 8.8 s before it and ends on it.",
+  "metric": "pass value in 11v11 15-minute openings: goal difference +0.52 per 15 min (+0.33 to +0.71), won by shooting more; this seed +1",
+  "side": "possession"
  }
 ]

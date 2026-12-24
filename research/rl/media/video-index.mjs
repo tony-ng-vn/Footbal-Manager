@@ -12,6 +12,7 @@ import { evalsRoot } from './lib/capture.mjs'
 const { values: v } = parseArgs({ options: { root: { type: 'string' } } })
 const root = resolve(v.root ?? join(evalsRoot(), 'videos'))
 const rows = new Map()
+const live = []
 const walk = dir => {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name)
@@ -19,6 +20,7 @@ const walk = dir => {
     if (statSync(path).isDirectory()) walk(path)
     else if (name.endsWith('.json') && existsSync(path.replace(/\.json$/, '.mp4'))) {
       const info = JSON.parse(readFileSync(path, 'utf8'))
+      if (info.kind === 'live') { live.push({ ...info, file: relative(root, path.replace(/\.json$/, '.mp4')) }); continue }
       if (!info.clip) continue
       const key = info.group + '/' + info.id
       const row = rows.get(key) ?? { ...info, files: {} }
@@ -45,6 +47,12 @@ for (const r of list) {
   const files = Object.entries(r.files).sort().map(([f, p]) => `[${f}](${p})`).join(' ')
   lines.push(`| ${esc(r.group)} | ${esc(c.title ?? r.id)}<br>\`${esc(r.id)}\` | ${esc(sel)} | ${esc(c.format ?? c.env)} | ${c.seed} | ${c.fromSeconds ?? c.from}–${c.toSeconds ?? c.to} | ${esc(c.caption)} | ${esc(c.metric ?? '')} | ${files} |`)
 }
+if (live.length) {
+  lines.push('', '## The shipped pages', '', 'Two tabs of the real page on one seed, filmed frame by frame by `research/rl/media/live.mjs`; only the URL\'s team changes.', '',
+    '| Page | Title | Format | Seed | From (s) | Caption | Addresses | File |', '| --- | --- | --- | ---: | ---: | --- | --- | --- |')
+  for (const r of live.sort((a, b) => a.file.localeCompare(b.file)))
+    lines.push(`| ${esc(r.page)} | ${esc(r.title)} | ${esc(r.format)} | ${r.seed} | ${r.from} | ${esc(r.caption)} | ${r.urls.map(u => '`' + esc(u) + '`').join('<br>')} | [${esc(r.format)}](${r.file}) |`)
+}
 lines.push('')
 writeFileSync(join(root, 'INDEX.md'), lines.join('\n'))
-console.log(`wrote ${join(root, 'INDEX.md')} (${list.length} clips)`)
+console.log(`wrote ${join(root, 'INDEX.md')} (${list.length} clips, ${live.length} live)`)

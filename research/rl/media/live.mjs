@@ -16,7 +16,7 @@ import { mkdirSync, rmSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createServer } from 'vite'
-import { format, mediaDir, plainErrors } from './lib/io.mjs'
+import { format, mediaDir, plainErrors, writeJson } from './lib/io.mjs'
 import { browser, closeBrowser } from './lib/stage.mjs'
 import { browserArgs } from './lib/hero.mjs'
 import { encoder, ffmpeg, probe } from './lib/encode.mjs'
@@ -215,7 +215,12 @@ try {
       '-profile:v', 'high', '-r', String(fps), '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
       '-movflags', '+faststart', '-an', resolve(v.out)])
     if (!v.keep) rmSync(work, { recursive: true, force: true })
-    console.log(JSON.stringify({ out: resolve(v.out), ...probe(resolve(v.out)), sides: caps.map(c => ({ url: c.url, label: c.label, frames: c.frames })) }))
+    const done = { out: resolve(v.out), ...probe(resolve(v.out)), sides: caps.map(c => ({ url: c.url, label: c.label, frames: c.frames })) }
+    // Beside the video, for video-index.mjs: what was filmed and from which addresses.
+    writeJson(resolve(v.out).replace(/\.mp4$/, '.json'), { kind: 'live', format: v.format, page: v.page, seed: Number(v.seed),
+      from: Number(v.from), seconds: Number(v.seconds), slow: v.slow, title: v.title, caption: v.caption,
+      labels: [v['left-label'] ?? 'Hand-written', v['right-label'] ?? 'Learned'], urls: caps.map(c => c.url), duration: done.duration }, true)
+    console.log(JSON.stringify(done))
   }
 } finally {
   await closeBrowser()
