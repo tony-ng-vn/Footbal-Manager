@@ -2,7 +2,7 @@
 
 Group `audit`, seed sub-block 1,140,000,000 to 1,140,999,999. Expectations were registered first in [EVAL.md](EVAL.md) (2ff15a29).
 The audit covers `research/rl/core`, `train`, `media` and `showcase`, and every experiment's module, evaluation and selection code (00 to 10).
-It also covers the game's port in `src/learned` as far as it had landed: 02, 03, 04 and the 07 finisher.
+It also covers the game's port in `src/learned` as far as it had landed: 02, 03, 04, 05, 06, 08 and the 07 finisher.
 Three reviewers read the code in parallel: 01 to 04, then 00, 05, 06 and 08, then 07, 09, 10, `train` and `media`.
 Every finding below was confirmed by a run or a test before it was listed.
 
@@ -71,7 +71,7 @@ Checked and clean:
   - The Gaussian log-probability matches `mlp.ts`.
   - ES antithetic pairs and the CEM elite mean are right.
   - The RNG state is saved every generation.
-- **The game port.** `src/learned` 02, 03 and 04 match their research modules line for line, apart from comments and import paths. The forward gives the same bits.
+- **The game port.** `src/learned` 02 to 06 and 08 match their research modules line for line, apart from comments, import paths and evaluation-only heads. The forward gives the same bits.
 
 ## Fixes
 
@@ -208,8 +208,10 @@ Run five ways ([determinism.ts](determinism.ts), [determinism.json](determinism.
 
 ## Game port
 
-`src/learned` landed during the audit with 02, 03 and 04 in both formats and the 07 finisher.
+`src/learned` landed during the audit: 02, 03, 04, 05, 06 and 08 modules, the 07 finisher, and stacked presets from evals-eleven.
 - 02 `pass-value`, 03 `release-timing` and 04 `press-or-cover` are the research modules line for line, apart from comments, import paths and the portable trig. 04's port keeps the 11v11 side effect in F2, which is right for parity but means the game's 11v11 preset changes play when it only asks.
+- 05 `offball` and 06 `gaze` differ from research only where research samples or records. The game plays the Gaussian mean (`mean + std * 0`) and the masked argmax, which is what research does with exploration off.
+- 08 `team-dna` ports the fixed-style path. Its gene table is copied from `genes.json`, and `tests/learned.test.ts` fails if the two drift. The in-match style picker (coach) is not ported.
 - `mlp.ts` gives the same bits as `research/rl/core/mlp.ts` on 2,000 varied inputs for every frozen network (`gameForwardSameBits` in perf.json).
 - The parity group (`research/rl/evals/parity`) checks game against research event hashes per preset, so the audit did not repeat that.
 - `npm test`, `npm run build` and both browser tests pass with the port in place.
@@ -234,7 +236,7 @@ At 32ca2853, on the audited branch:
 
 - **Per-game finals** of 03, 05, 06, 08 and 10 cannot be checked one by one, because only aggregates are logged. Logging per-seed paired differences would fix that for future experiments.
 - **04's 3v3 final panel** was not re-run by the audit. Review A re-played 35 windows of it under all 13 arms and recomputed both deltas from the committed rows.
-- **The game port** was reviewed for the modules that had landed: 02, 03, 04 and the 07 finisher. 05, 06, 08 and the stacks had not landed.
+- **The game port** was reviewed module by module, and the forward's bits were checked. Game-against-research event hashes per preset are the parity group's check. The stacked presets were not reviewed.
 - **Browser timing** comes from Node's V8 and the game's own forward. Nobody timed the code in a Chrome worker.
 
 ## Run cost
