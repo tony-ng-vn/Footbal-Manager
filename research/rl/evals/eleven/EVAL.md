@@ -110,3 +110,31 @@ Pushed while the headline matches were running and before any transfer condition
 ### Reproduction checks
 
 Labelled as checks, run after the headline. A sample of each experiment's own final games, compared game by game where the experiment kept per-game data and panel by panel where it kept totals: 01's full-match transfer games (170,001,000 and 170,001,001, possession side at home), 06's and 10's 11v11 final panels, and 09's 11v11 paired final.
+
+## Results
+
+Every number below comes from [results.json](results.json) (shared format) and [summary.json](summary.json) (every skill measure and flag, both sides, full matches and 15-minute snapshots), both written by `analyze.ts results` from the per-seed rows. [per-seed.json](per-seed.json) keeps each seed's goal difference and own skill measure. Goal difference and counts are per 90 minutes of the side carrying the policy; intervals are normal 95% over 24 seeds, with the bootstrap beside them.
+
+Before the transfer phase started, the reference match of seed 1,110,000,000 was played again on the rebased branch (origin's `fix(rl-core)` and `fix(rl-01)` had landed). Score, metrics, flags, coach adjustments, skills, moments and snapshots were identical to the headline row, so the headline and the transfer matches come from the same game.
+
+### Headline: 01, 10 and 09 in 144 full matches
+
+| # | Side | Goal difference: hand-written → policy | Paired difference (95%) | Bootstrap | Seeds gained / lost | Verdict | Own skill measure | Paired difference (95%) | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 01 evolved plan | possession | −1.00 → +0.33 | **+1.33** (+0.78 to +1.88) | +0.83 to +1.88 | 17 / 2 | **win** | shots 0.75 → 5.08 | **+4.33** (+3.08 to +5.59) | better |
+| 10 `lookAround` | possession | −1.00 → −0.54 | +0.46 (−0.08 to +1.00) | −0.04 to +1.00 | 11 / 4 | no clear difference | direct receptions 260.9 → 292.3 | **+31.4** (+18.3 to +44.5) | better |
+| 10 `lookAround` | pressing | +1.00 → +1.25 | +0.25 (−0.44 to +0.94) | −0.42 to +0.96 | 9 / 8 | no clear difference | direct receptions 224.7 → 245.2 | **+20.5** (+12.6 to +28.4) | better |
+| 10 `lookAround` | pooled | 0.00 → +0.35 | **+0.35** (+0.02 to +0.69) | +0.04 to +0.69 | 12 / 4 | **win**, narrowly | direct receptions | **+25.9** (+18.8 to +33.1) | better |
+| 09 `placeContact` | possession | −1.00 → −1.63 | −0.63 (−1.30 to +0.05) | −1.25 to +0.04 | 7 / 15 | no clear difference, leaning negative | aim error 0.069 → 0.035 rad | **−0.034** (−0.037 to −0.032) | better |
+| 09 `placeContact` | pressing | +1.00 → +1.50 | +0.50 (−0.09 to +1.09) | −0.08 to +1.04 | 13 / 6 | no clear difference | aim error 0.069 → 0.031 rad | **−0.037** (−0.039 to −0.035) | better |
+| 09 `placeContact` | pooled | 0.00 → −0.06 | −0.06 (−0.42 to +0.30) | −0.42 to +0.29 | 9 / 11 | no clear difference | aim error | **−0.036** (−0.037 to −0.034) | better |
+
+The same matches at their 15-minute snapshot (the registered openings): no condition wins on goal difference in 15 minutes. 01's shots win already (+0.92 per 15 minutes, +0.45 to +1.39); 10's direct receptions win on the possession side (+8.0, +2.8 to +13.3) but not yet on the pressing side (+0.6, −2.7 to +3.9); 09's aim error wins on both sides. A 15-minute opening is too short to see the goal effects that full matches show.
+
+**What carries over, condition by condition.**
+
+- **01 evolved plan: the skill carries over and wins matches.** Over 24 full matches the possession side goes from 3 scored and 27 conceded to 12 scored and 4 conceded. Shots for rise from 18 to 122 in all, 75 of them on target; shots against fall by 6.5 per 90. The side plays higher and more directly: territory +0.20, time in the final third 0.08 → 0.21, possession +12 points, recoveries more than 70 m from its own goal 12 → 34 per 90, press regains within 5 s +16 per 90. It completes fewer passes (−79 per 90) and makes fewer direct receptions (−63), and turns the ball over more (+12). Contact bursts rise by 8 per 90 but fall per minute of possession (2.71 → 2.31), so they follow the extra possession rather than a new pile-up. The in-game coach adjusts the side less (35.7 → 26.1 per match). This matches the registered expectation (+1.0 per 90, shots +3.5).
+- **10 `lookAround`: the skill carries over on both sides; goals follow only when pooled.** Direct receptions rise by 31 per 90 on the possession side and 21 on the pressing side, completed passes by 46 and 21, teammates seen at a kick choice by 1.6. The pressing side also shoots more (+7.3 per 90) and more accurately (on-target rate 0.58 → 0.69, +0.01 to +0.21), and the possession side concedes fewer shots (−4.0). Neither side's goal difference wins alone; pooled over the two sides it wins with a lower bound of +0.02, which is a narrow result. No exploit flag moves: contact bursts per possession minute, repeat strikes, concentrated contacts and leaving the pitch are unchanged or lower.
+- **09 `placeContact`: the skill carries over exactly; goals do not.** Aim error halves on both sides (median 0.044 → 0.006 rad). On the pressing side, which shoots often, shots on target rise by 1.8 per 90 (+0.2 to +3.4) and the on-target rate from 0.58 to 0.75 (+0.07 to +0.28), and shot aim error falls from 0.086 to 0.030 rad; goal difference +0.50 does not reach a win. On the possession side, which shoots less than once per match, there are too few shots to see the aim; it makes 13 fewer direct receptions per 90, has less of the ball (−4 points) and concedes more (1.13 → 1.79 per match, +0.04 to +1.30). That is the registered "leaning negative"; the cause is not established here.
+
+Transfer conditions (06, 02, 03, 04, 05, 08) are being played as full matches; their rows in results.json are marked partial until all 24 seeds are in.
