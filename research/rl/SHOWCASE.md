@@ -1,6 +1,6 @@
 # Eight reinforcement-learning experiments on the match engine
 
-Every experiment here is finished, was re-run by a second party on fresh openings and is merged on `utkarsh/rl-showcase`.
+Every experiment here is finished, was re-run by a second party on fresh openings and is merged on `main` and `utkarsh/rl-foundation`. A later [eval suite](evals/README.md) plays every policy inside the game itself.
 
 Each experiment asks one football question, lets a policy learn the answer inside the deterministic match engine, and scores it against the hand-written player on openings neither has seen.
 Every experiment has its own branch (`utkarsh/<name>`), its own folder under [`experiments/`](experiments/) and its own report.
@@ -71,6 +71,16 @@ Each change is an option that is off by default, so every existing replay and te
 - **Independent re-run.** 8 fresh openings: +4.9 direct receptions (+0.8 to +9.0). Shots +0.9 (−0.7 to +2.6) and goals +0.06 are not shown on that few.
 - **For the game.** Merged with the default off; default replays and all 216 tests are unchanged. The branch's last commit turns it on for 11v11, changes every 11v11 replay and rewrites three tests that assert the old looks. Those test changes need the owners' review.
 - **Report.** [`experiments/10-scan-rule/REPORT.md`](experiments/10-scan-rule/REPORT.md)
+
+## In the game: the eval suite
+
+[evals/README.md](evals/README.md) takes every policy out of the research harness and into the shipped game. The scorecard is [evals/SCORECARD.md](evals/SCORECARD.md).
+
+- **Every policy runs in the game.** It plays in the 11v11 viewer and the 3v3 Match Lab, chosen by URL (`eleven.html?seed=83167&away=finisher-unlimited`). It plays bit for bit as it did in research, in Node and in Chrome, and the default game is unchanged.
+- **The learned finisher wins real matches.** In 192 full 90-minute 11v11 matches with keepers it adds +0.73 goals per 90 (+0.45 to +1.01), and goals per shot rise from 0.128 to 0.247.
+- **Skills stack without shooting more.** Evolved plan, look around, shot placement and off-ball positions on one side win by +1.79 goals per 90 on 23 of 24 seeds, without any shoot-more component.
+- **This engine also pays for shooting volume.** A hand-written shoot-more control wins every 11v11 seed (+2.50 per 90), and no learned 3v3 team beats its 3v3 equivalent. 02, `best` and the 3v3 champion are mostly that.
+- **The audit found no critical issue.** 4,134 final games and 44,000 drill chances reproduce exactly. No learned player exceeds a physical limit.
 
 ## What the experiments say together
 

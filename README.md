@@ -130,6 +130,7 @@ See the [controls, editable assets, reproduction commands and motion rights](doc
 It covers team descriptions, rollouts, evolution strategies, PPO, paired held-out evaluation, Elo ladders and replay recording.
 Read its [protocol](research/rl/PROTOCOL.md) before starting an experiment.
 Watch a trained team in either viewer with `?home=<preset>&away=<preset>`; [src/learned](src/learned/README.md) lists the presets.
+[The showcase](research/rl/SHOWCASE.md) summarises the ten studies, and [the eval suite](research/rl/evals/README.md) measures them inside the game.
 
 ## Body and learning research
 
