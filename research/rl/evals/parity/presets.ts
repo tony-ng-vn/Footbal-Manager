@@ -46,6 +46,10 @@ export const sources: Record<Format, Source[]> = {
       note: 'In 11v11 only the on-ball genes (shoot, pass, direct) apply.' },
     { name: 'place-contact', label: 'Place contact', experiment: '09-shot-placement', source: X + '09-shot-placement/specs/placed-11v11.json' },
     { name: 'look-around', label: 'Look around', experiment: '10-scan-rule', source: X + '10-scan-rule/specs/around.json' },
+    { name: 'best', label: 'Best stack', experiment: 'evals-eleven', source: 'research/rl/evals/eleven/specs/best.json',
+      note: 'The evals-eleven stack for the possession side: 01 plan numbers, lookAround, placeContact, 02 pass value, 05 off-ball. Its plan replaces the side\'s own; on the pressing side use best-pressing.' },
+    { name: 'best-pressing', label: 'Best stack (pressing)', experiment: 'evals-eleven', source: 'research/rl/evals/eleven/specs/best-pressing.json',
+      note: 'The evals-eleven stack for the pressing side: lookAround, placeContact, 02 pass value, 05 off-ball, on the side\'s own plan (01 has no pressing plan).' },
   ],
   '3v3': [
     { name: 'pass-value', label: 'Pass value', experiment: '02-pass-choice-value', source: X + '02-pass-choice-value/specs/final.json' },
