@@ -71,9 +71,10 @@ if (small) {
         'contact bursts per side-game': [+(a.ordinarySides.bursts / (2 * a.openings)).toFixed(2), +(a.learnedSide.bursts / (2 * a.openings)).toFixed(2)] } })
   }
 }
+const eleven48 = read('logs/eleven-48.json') // the registered matches plus 144 beyond the registration
 if (eleven) {
-  games += eleven.games
-  cpuSeconds += eleven.cpuSeconds
+  games += (eleven48 ?? eleven).games
+  cpuSeconds += (eleven48 ?? eleven).cpuSeconds
   const label: Record<string, keyof typeof names> = { finisher: 'unlimited', 'finisher-legal': 'legal', place: 'place', 'place+finisher': 'place+unlimited' }
   const exp: Record<string, string> = { finisher: 'about +0.2 to +0.5 goals per 90; most likely no clear difference with a positive point estimate',
     'finisher-legal': 'not registered separately', place: '0 to +0.2, a null', 'place+finisher': 'no better than the finisher alone' }
