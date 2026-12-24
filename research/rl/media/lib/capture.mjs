@@ -2,8 +2,9 @@
 // from an eval group's clips.json (presets or TeamSpec paths) or from an
 // experiment's media.json (spec paths relative to that experiment).
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync } from 'node:fs'
-import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { loadReplay, mediaDir, span } from './io.mjs'
 
 export const repoRoot = resolve(mediaDir, '../../..')
@@ -63,7 +64,13 @@ function presetSpec(name, env, group) {
 }
 
 // One side's home and away as recorder arguments: a spec path or inline JSON.
-function teamArg(side, which, env, { kind, base, group }) {
+// With `"recorder": "game"` a side names the game's presets and is recorded
+// by record-game.ts, the shipped pages' own path (the finisher has no
+// research TeamSpec). The argument is then the preset file, or hand-written.
+const gamePreset = (name, env) => !name || name === 'hand-written' ? 'hand-written' : resolve(repoRoot, 'src/learned/presets', env, name + '.json')
+
+function teamArg(side, which, env, { kind, base, group, game }) {
+  if (game) return gamePreset(side[which], env)
   const spec = side[which + 'Spec']
   if (spec) return isAbsolute(spec) ? spec : resolve(repoRoot, spec)
   const named = side[which]
@@ -72,8 +79,25 @@ function teamArg(side, which, env, { kind, base, group }) {
   return presetSpec(named, env, group)
 }
 
-function record(env, seed, home, away, from, to, out, halfSeconds) {
+// A recording's file name carries a hash of what it records (format, seed,
+// both teams' spec contents, window), so an edited clip entry that keeps its
+// id gets a fresh recording instead of the stale one.
+export function recordingFile(dir, stem, env, seed, home, away, from, to, halfSeconds) {
+  const content = arg => existsSync(arg) ? readFileSync(arg, 'utf8') : arg
+  const tag = createHash('sha1').update(JSON.stringify([env, seed, content(home), content(away), from, to, halfSeconds ?? null])).digest('hex').slice(0, 8)
+  return join(dir, `${stem}.${tag}.json.gz`)
+}
+
+function record(env, seed, home, away, from, to, out, halfSeconds, game) {
   mkdirSync(dirname(out), { recursive: true })
+  if (game) {
+    if (halfSeconds) throw new Error('The game recorder plays the shipped fixture; it has no --half.')
+    const name = arg => arg === 'hand-written' ? arg : basename(arg, '.json')
+    execFileSync(process.execPath, ['--no-warnings', 'research/rl/media/record-game.ts', '--format', env, '--seed', String(seed),
+      '--home', name(home), '--away', name(away), '--from', String(from), '--to', String(to), '--out', out],
+    { cwd: repoRoot, stdio: ['ignore', 'ignore', 'inherit'] })
+    return
+  }
   const args = ['research/rl/core/cli.ts', 'record', '--env', env, '--seed', String(seed), '--home', home, '--away', away,
     '--from', String(from), '--to', String(to), '--out', out]
   if (halfSeconds) args.push('--half', String(halfSeconds))
@@ -89,6 +113,7 @@ export async function clipReplays(clip, { source, group, replays, kind = 'clip',
   const from = clip.fromSeconds ?? clip.from ?? 0, to = clip.toSeconds ?? clip.to
   if (!(to > from)) throw new Error(`Clip ${clip.id} needs fromSeconds < toSeconds.`)
   const dir = resolve(replays ?? join(evalsRoot(), 'game-capture', 'replays', group))
+  const game = clip.recorder === 'game'
   const base = dirname(source)
   // A drill chance is recorded by the group's own recorder (the match
   // recorder cannot play one). Run it once for the whole list when a
@@ -104,7 +129,6 @@ export async function clipReplays(clip, { source, group, replays, kind = 'clip',
   for (const half of ['left', 'right']) {
     const side = clip[half]
     if (!side) throw new Error(`Clip ${clip.id} needs a ${half} side.`)
-    const file = join(dir, `${clip.id}.${half}.json.gz`)
     // An experiment drill leaves its own recording; look where render-all does.
     if (side.recording) {
       const known = [join(dir, side.recording), resolve(base, 'replays', side.recording),
@@ -115,11 +139,12 @@ export async function clipReplays(clip, { source, group, replays, kind = 'clip',
       loaded.push(loadReplay(hit, { label: side.label }))
       continue
     }
+    const home = teamArg(side, 'home', env, { kind, base, group, game }), away = teamArg(side, 'away', env, { kind, base, group, game })
+    const start = Math.max(0, Math.floor(from - pad)), end = Math.ceil(to + pad)
+    const file = recordingFile(dir, `${clip.id}.${half}`, env, clip.seed, home, away, start, end, clip.halfSeconds)
     if (!existsSync(file)) {
-      const home = teamArg(side, 'home', env, { kind, base, group }), away = teamArg(side, 'away', env, { kind, base, group })
-      const start = Math.max(0, Math.floor(from - pad)), end = Math.ceil(to + pad)
       console.error(`recording ${clip.id} ${half}: ${env} seed ${clip.seed} ${start}-${end} s`)
-      record(env, clip.seed, home, away, start, end, file, clip.halfSeconds)
+      record(env, clip.seed, home, away, start, end, file, clip.halfSeconds, game)
     }
     files.push(file)
     loaded.push(loadReplay(file))
@@ -127,7 +152,7 @@ export async function clipReplays(clip, { source, group, replays, kind = 'clip',
   const [left, right] = loaded
   // Which team the comparison changes: the one whose spec differs.
   const args = drill ? [] : ['left', 'right'].map(half => clip[half].recording ? undefined
-    : ['home', 'away'].map(which => teamArg(clip[half], which, env, { kind, base, group })))
+    : ['home', 'away'].map(which => teamArg(clip[half], which, env, { kind, base, group, game })))
   const team = drill ? 0 : args[0] && args[1] ? (args[0][0] !== args[1][0] ? 0 : args[0][1] !== args[1][1] ? 1 : undefined) : undefined
   if (left.seed !== right.seed) throw new Error(`Clip ${clip.id}: the two recordings have different seeds.`)
   // Where the two matches split, if that is before the window: a short
@@ -139,9 +164,9 @@ export async function clipReplays(clip, { source, group, replays, kind = 'clip',
     for (const half of ['left', 'right']) {
       const side = clip[half]
       if (side.recording) break
-      const file = join(dir, `${clip.id}.${half}.prefix.json.gz`)
-      if (!existsSync(file)) record(env, clip.seed, teamArg(side, 'home', env, { kind, base, group }), teamArg(side, 'away', env, { kind, base, group }),
-        0, prefix, file, clip.halfSeconds)
+      const home = teamArg(side, 'home', env, { kind, base, group, game }), away = teamArg(side, 'away', env, { kind, base, group, game })
+      const file = recordingFile(dir, `${clip.id}.${half}.prefix`, env, clip.seed, home, away, 0, prefix, clip.halfSeconds)
+      if (!existsSync(file)) record(env, clip.seed, home, away, 0, prefix, file, clip.halfSeconds, game)
       pre.push(loadReplay(file))
     }
     if (pre.length === 2) {

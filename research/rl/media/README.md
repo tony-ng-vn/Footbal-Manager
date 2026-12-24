@@ -98,13 +98,17 @@ node research/rl/media/hero-compare.mjs reel --plan reel.json --format 16x9 --ou
 # artifacts/rl-evals/videos/INDEX.md: every rendered clip with its caption, selection and metric.
 node research/rl/media/video-index.mjs
 
+# What a shipped page plays for a seed and two presets, as a recording for the 3D stage.
+node research/rl/media/record-game.ts --format 11v11 --seed 1130200017 --away finisher-unlimited --from 636 --to 650 --out f.json.gz
+
 # The shipped pages, filmed frame by frame with a learned preset in the URL.
 node research/rl/media/live.mjs compare --page eleven --seed 83167 --left home=hand-written --right home=look-around \
   --from 0 --seconds 12 --slow 2.6-5.6@0.25 --format 16x9 --out live.mp4
 node research/rl/media/live.mjs capture --page lab --seed 42 --home look-around --from 0 --seconds 10 --out lab.mp4
 ```
 
-- **Clips.** A side names presets (`"home": "look-around"`) or TeamSpec paths (`"homeSpec"`). Presets resolve through `research/rl/evals/<group>/presets.json` when the group ships one, else through the frozen experiment specs listed in `lib/capture.mjs`. Each side is recorded with `cli.ts record` over the window plus 3 s either side; when the window starts after kickoff, a short prefix of both from kickoff finds where the two matches split, and the header says so. A finished render is kept until its clip entry, recordings or drawing page change (`--force` redraws).
+- **Clips.** A side names presets (`"home": "look-around"`) or TeamSpec paths (`"homeSpec"`). Presets resolve through `research/rl/evals/<group>/presets.json` when the group ships one, else through the frozen experiment specs listed in `lib/capture.mjs`. Each side is recorded with `cli.ts record` over the window plus 3 s either side; when the window starts after kickoff, a short prefix of both from kickoff finds where the two matches split, and the header says so. A recording's file name carries a hash of its seed, window and both teams' spec contents, so an edited entry gets a fresh recording. A finished render is kept until a drawn field of its entry (anything but `rule`), its recordings or the drawing page change (`--force` redraws).
+- **Game recorder.** With `"recorder": "game"` a clip's sides name only the game's presets and are recorded by `record-game.ts`, which runs the shipped pages' own path: the 11v11 viewer's fixture (`reference` with `withLearned`) and its worker's `learnedOptions`, or the Match Lab's `watch` and `watchLearned`. That covers presets research has no TeamSpec for, such as the finisher. For plain and module presets its frames and events are identical to `cli.ts record` (checked on 11v11 seed 83167 and 3v3 `offball`). `clips/in-game.json` holds this folder's own picks, rendered with `--group in-game`.
 - **Comparison picture.** Header: title, caption, shared clock, speed, selection (best case green, typical grey, failure red) and a strip marking the split and each goal. Each panel: its label with the kit dot of the team the comparison changes, and the score. A focus ring sits on the grass under named players. A goal freezes both panels at the crossing for `--hold` seconds.
 - **Live pages.** Playwright's fake clock owns the page's timers and animation frames, so each output frame advances the page by exactly 32 ms (0.96 of real time at 30 fps) and the page's own speed control gives 0.5 and 0.25. Two pages of one seed are filmed at their panel size and laid out under a header that shows each page's address. Nothing in `src/` changes for this.
 - **Speed.** One render at a time: two headless Chrome renders share the GPU and slow each other far more than twice. Alone, 11v11 at 1080p draws about 13 frames a second, a comparison about half that.

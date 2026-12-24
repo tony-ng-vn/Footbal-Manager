@@ -120,8 +120,11 @@ try {
     const opts = optionsOf(clip, sides)
     for (const name of list(v.formats)) {
       const out = outputs(group, clip.id, name, v['out-dir'])
-      const key = hash(clip, files.map(f => statSync(f).mtimeMs), name, readFileSync(resolve(dirname(new URL(import.meta.url).pathname), 'hero/hero.js')))
-      if (!v.force && !v.still && existsSync(out.video) && existsSync(out.key) && readFileSync(out.key, 'utf8') === key) {
+      // The selection rule is not drawn, so rewording it keeps the video.
+      const { rule, ...drawn } = clip
+      const key = hash(drawn, files.map(f => statSync(f).mtimeMs), name, readFileSync(resolve(dirname(new URL(import.meta.url).pathname), 'hero/hero.js')))
+      if (!v.force && !v.still && existsSync(out.video) && existsSync(out.key) && JSON.parse(readFileSync(out.key, 'utf8')) === key) {
+        if (existsSync(out.info)) writeJson(out.info, { ...JSON.parse(readFileSync(out.info, 'utf8')), clip }, true)
         console.error(`kept ${out.video}`)
         continue
       }
