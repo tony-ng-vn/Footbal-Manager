@@ -69,6 +69,17 @@ function presetSpec(name, env, group) {
 // research TeamSpec). The argument is then the preset file, or hand-written.
 const gamePreset = (name, env) => !name || name === 'hand-written' ? 'hand-written' : resolve(repoRoot, 'src/learned/presets', env, name + '.json')
 
+// A clip whose sides give no spec files and name a preset that only the game
+// has (the finisher) can only be played by the game's path, so it is
+// recorded there without a "recorder" field.
+function gameOnly(clip, env, group) {
+  const sides = [clip.left, clip.right]
+  if (sides.some(s => s.homeSpec || s.awaySpec)) return false
+  const named = sides.flatMap(s => [s.home, s.away]).filter(n => n && n !== 'hand-written')
+  const research = n => { try { presetSpec(n, env, group); return true } catch { return false } }
+  return named.some(n => !research(n)) && named.every(n => existsSync(gamePreset(n, env)))
+}
+
 function teamArg(side, which, env, { kind, base, group, game }) {
   if (game) return gamePreset(side[which], env)
   const spec = side[which + 'Spec']
@@ -113,7 +124,7 @@ export async function clipReplays(clip, { source, group, replays, kind = 'clip',
   const from = clip.fromSeconds ?? clip.from ?? 0, to = clip.toSeconds ?? clip.to
   if (!(to > from)) throw new Error(`Clip ${clip.id} needs fromSeconds < toSeconds.`)
   const dir = resolve(replays ?? join(evalsRoot(), 'game-capture', 'replays', group))
-  const game = clip.recorder === 'game'
+  const game = clip.recorder === 'game' || (!drill && kind !== 'media' && !clip.recorder && gameOnly(clip, env, group))
   const base = dirname(source)
   // A drill chance is recorded by the group's own recorder (the match
   // recorder cannot play one). Run it once for the whole list when a
