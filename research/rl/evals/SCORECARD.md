@@ -5,12 +5,12 @@ The headline reading is in [README.md](README.md). Each group's registered expec
 
 | Group | Rows | Win | No clear difference | Loss | Other | Games, chances or replays | CPU hours |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [eleven](eleven/EVAL.md) | 56 | 21 | 28 | 7 | 0 | 480 | 6.22 |
+| [eleven](eleven/EVAL.md) | 68 | 31 | 30 | 7 | 0 | 629 | 8.86 |
 | [small](small/EVAL.md) | 45 | 23 | 15 | 7 | 0 | 14,519 | 1.30 |
-| [finishing](finishing/EVAL.md) | 108 | 79 | 24 | 5 | 0 | 620,000 | 0.940 |
+| [finishing](finishing/EVAL.md) | 113 | 81 | 27 | 5 | 0 | 620,480 | 9.01 |
 | [audit](audit/EVAL.md) | 11 | 0 | 0 | 0 | 11 | 49,700 | 1.60 |
 
-Total: 684,699 games or drill chances, about 10.1 CPU hours.
+Total: 685,328 games or drill chances, about 20.8 CPU hours.
 Game-against-research parity is in [parity/PARITY.md](parity/PARITY.md).
 
 ## 11v11: the viewer's full match
@@ -33,15 +33,15 @@ Rows marked judged decide the verdict; the others are descriptive.
 | 09-place-contact | 11v11 | 15-minute openings of the reference fixture, policy on the possession side (home) against the reference pressing side | goal difference per 15 minutes | 24 | −0.083 | −0.083 | 0.000 (−0.204 to +0.204) | no clear difference (descriptive) |
 | 09-place-contact | 11v11 | 15-minute openings of the reference fixture, policy on the pressing side (away) against the reference possession side | goal difference per 15 minutes | 24 | 0.083 | 0.292 | +0.208 (−0.055 to +0.472) | no clear difference (descriptive) |
 | 09-place-contact | 11v11 | 15-minute openings of the reference fixture, both sides pooled per seed | goal difference per 15 minutes | 24 | 0.000 | 0.104 | +0.104 (−0.014 to +0.222) | no clear difference (descriptive) |
-| 06-gaze | 11v11 | full 90-minute matches of the reference fixture, policy on the possession side (home) against the reference pressing side | goal difference per 90 | 11 | −1.18 | 1.09 | +2.27 (+1.32 to +3.23) | win (descriptive) |
-| 06-gaze | 11v11 | full 90-minute matches of the reference fixture, policy on the pressing side (away) against the reference possession side | goal difference per 90 | 11 | 1.18 | 5.27 | +4.09 (+3.20 to +4.99) | win (descriptive) |
-| 06-gaze | 11v11 | full 90-minute matches of the reference fixture, both sides pooled per seed | goal difference per 90 | 11 | 0.000 | 3.18 | +3.18 (+2.36 to +4.00) | win (descriptive) |
+| 06-gaze | 11v11 | full 90-minute matches of the reference fixture, policy on the possession side (home) against the reference pressing side | goal difference per 90 | 24 | −1.00 | 1.17 | +2.17 (+1.53 to +2.80) | win (descriptive) |
+| 06-gaze | 11v11 | full 90-minute matches of the reference fixture, policy on the pressing side (away) against the reference possession side | goal difference per 90 | 24 | 1.00 | 5.13 | +4.13 (+3.44 to +4.81) | win (descriptive) |
+| 06-gaze | 11v11 | full 90-minute matches of the reference fixture, both sides pooled per seed | goal difference per 90 | 24 | 0.000 | 3.15 | +3.15 (+2.59 to +3.70) | win (descriptive) |
 | 06-gaze | 11v11 | 15-minute openings of the reference fixture, policy on the possession side (home) against the reference pressing side | goal difference per 15 minutes | 24 | −0.083 | 0.125 | +0.208 (+0.042 to +0.374) | win |
 | 06-gaze | 11v11 | 15-minute openings of the reference fixture, policy on the pressing side (away) against the reference possession side | goal difference per 15 minutes | 24 | 0.083 | 0.875 | +0.792 (+0.438 to +1.15) | win |
 | 06-gaze | 11v11 | 15-minute openings of the reference fixture, both sides pooled per seed | goal difference per 15 minutes | 24 | 0.000 | 0.500 | +0.500 (+0.304 to +0.696) | win |
-| 02-pass-value | 11v11 | full 90-minute matches of the reference fixture, policy on the possession side (home) against the reference pressing side | goal difference per 90 | 10 | −1.10 | 0.800 | +1.90 (+1.28 to +2.52) | win (descriptive) |
-| 02-pass-value | 11v11 | full 90-minute matches of the reference fixture, policy on the pressing side (away) against the reference possession side | goal difference per 90 | 11 | 1.18 | 5.18 | +4.00 (+2.55 to +5.45) | win (descriptive) |
-| 02-pass-value | 11v11 | full 90-minute matches of the reference fixture, both sides pooled per seed | goal difference per 90 | 10 | 0.000 | 3.00 | +3.00 (+2.23 to +3.77) | win (descriptive) |
+| 02-pass-value | 11v11 | full 90-minute matches of the reference fixture, policy on the possession side (home) against the reference pressing side | goal difference per 90 | 24 | −1.00 | 0.583 | +1.58 (+1.13 to +2.04) | win (descriptive) |
+| 02-pass-value | 11v11 | full 90-minute matches of the reference fixture, policy on the pressing side (away) against the reference possession side | goal difference per 90 | 24 | 1.00 | 4.33 | +3.33 (+2.38 to +4.29) | win (descriptive) |
+| 02-pass-value | 11v11 | full 90-minute matches of the reference fixture, both sides pooled per seed | goal difference per 90 | 24 | 0.000 | 2.46 | +2.46 (+2.01 to +2.91) | win (descriptive) |
 | 02-pass-value | 11v11 | 15-minute openings of the reference fixture, policy on the possession side (home) against the reference pressing side | goal difference per 15 minutes | 24 | −0.083 | 0.167 | +0.250 (+0.037 to +0.463) | win |
 | 02-pass-value | 11v11 | 15-minute openings of the reference fixture, policy on the pressing side (away) against the reference possession side | goal difference per 15 minutes | 24 | 0.083 | 0.875 | +0.792 (+0.401 to +1.18) | win |
 | 02-pass-value | 11v11 | 15-minute openings of the reference fixture, both sides pooled per seed | goal difference per 15 minutes | 24 | 0.000 | 0.521 | +0.521 (+0.330 to +0.712) | win |
@@ -69,12 +69,24 @@ Rows marked judged decide the verdict; the others are descriptive.
 | 08-league-dna | 11v11 | 15-minute openings of the reference fixture, policy on the possession side (home) against the reference pressing side | goal difference per 15 minutes | 24 | −0.083 | −0.958 | −0.875 (−1.32 to −0.429) | loss |
 | 08-league-dna | 11v11 | 15-minute openings of the reference fixture, policy on the pressing side (away) against the reference possession side | goal difference per 15 minutes | 24 | 0.083 | −0.375 | −0.458 (−0.812 to −0.105) | loss |
 | 08-league-dna | 11v11 | 15-minute openings of the reference fixture, both sides pooled per seed | goal difference per 15 minutes | 24 | 0.000 | −0.667 | −0.667 (−0.941 to −0.392) | loss |
+| shoot-more | 11v11 | full 90-minute matches of the reference fixture, policy on the possession side (home) against the reference pressing side | goal difference per 90 | 24 | −1.00 | 0.542 | +1.54 (+1.04 to +2.04) | win |
+| shoot-more | 11v11 | full 90-minute matches of the reference fixture, policy on the pressing side (away) against the reference possession side | goal difference per 90 | 24 | 1.00 | 4.46 | +3.46 (+2.70 to +4.21) | win |
+| shoot-more | 11v11 | full 90-minute matches of the reference fixture, both sides pooled per seed | goal difference per 90 | 24 | 0.000 | 2.50 | +2.50 (+2.08 to +2.92) | win |
+| shoot-more | 11v11 | 15-minute openings of the reference fixture, policy on the possession side (home) against the reference pressing side | goal difference per 15 minutes | 24 | −0.083 | 0.083 | +0.167 (−0.059 to +0.393) | no clear difference (descriptive) |
+| shoot-more | 11v11 | 15-minute openings of the reference fixture, policy on the pressing side (away) against the reference possession side | goal difference per 15 minutes | 24 | 0.083 | 0.833 | +0.750 (+0.411 to +1.09) | win (descriptive) |
+| shoot-more | 11v11 | 15-minute openings of the reference fixture, both sides pooled per seed | goal difference per 15 minutes | 24 | 0.000 | 0.458 | +0.458 (+0.292 to +0.624) | win (descriptive) |
 | best | 11v11 | full 90-minute matches of the reference fixture, policy on the possession side (home) against the reference pressing side | goal difference per 90 | 24 | −1.00 | 2.67 | +3.67 (+2.90 to +4.44) | win |
 | best | 11v11 | full 90-minute matches of the reference fixture, policy on the pressing side (away) against the reference possession side | goal difference per 90 | 24 | 1.00 | 6.50 | +5.50 (+4.54 to +6.46) | win |
 | best | 11v11 | full 90-minute matches of the reference fixture, both sides pooled per seed | goal difference per 90 | 24 | 0.000 | 4.58 | +4.58 (+4.03 to +5.14) | win |
 | best | 11v11 | 15-minute openings of the reference fixture, policy on the possession side (home) against the reference pressing side | goal difference per 15 minutes | 24 | −0.083 | 0.583 | +0.667 (+0.340 to +0.993) | win (descriptive) |
 | best | 11v11 | 15-minute openings of the reference fixture, policy on the pressing side (away) against the reference possession side | goal difference per 15 minutes | 24 | 0.083 | 1.21 | +1.13 (+0.785 to +1.47) | win (descriptive) |
 | best | 11v11 | 15-minute openings of the reference fixture, both sides pooled per seed | goal difference per 15 minutes | 24 | 0.000 | 0.896 | +0.896 (+0.719 to +1.07) | win (descriptive) |
+| best-skills | 11v11 | full 90-minute matches of the reference fixture, policy on the possession side (home) against the reference pressing side | goal difference per 90 | 24 | −1.00 | 0.958 | +1.96 (+1.41 to +2.50) | win |
+| best-skills | 11v11 | full 90-minute matches of the reference fixture, policy on the pressing side (away) against the reference possession side | goal difference per 90 | 24 | 1.00 | 2.63 | +1.63 (+0.949 to +2.30) | win |
+| best-skills | 11v11 | full 90-minute matches of the reference fixture, both sides pooled per seed | goal difference per 90 | 24 | 0.000 | 1.79 | +1.79 (+1.42 to +2.16) | win |
+| best-skills | 11v11 | 15-minute openings of the reference fixture, policy on the possession side (home) against the reference pressing side | goal difference per 15 minutes | 24 | −0.083 | 0.125 | +0.208 (−0.027 to +0.444) | no clear difference (descriptive) |
+| best-skills | 11v11 | 15-minute openings of the reference fixture, policy on the pressing side (away) against the reference possession side | goal difference per 15 minutes | 24 | 0.083 | 0.542 | +0.458 (+0.105 to +0.812) | win (descriptive) |
+| best-skills | 11v11 | 15-minute openings of the reference fixture, both sides pooled per seed | goal difference per 15 minutes | 24 | 0.000 | 0.333 | +0.333 (+0.193 to +0.474) | win (descriptive) |
 
 ## 3v3: the Match Lab
 
@@ -242,6 +254,11 @@ Drill rows count chances.
 | 07-finisher-legal | 3v3 | whole 3v3 minutes, the finisher on every player of one side against a hand-written side, both ends, no leg limit (how the game plays), 2000 fresh openings | goal difference per game | 2000 | 0.000 | 0.033 | +0.033 (+0.007 to +0.060) | win |
 | 07-finisher-unlimited | 3v3 | whole 3v3 minutes, the finisher on every player of one side against a hand-written side, both ends, no leg limit (how the game plays), 2000 fresh openings | goal difference per game | 2000 | 0.000 | 0.057 | +0.057 (+0.031 to +0.084) | win |
 | 07-finisher-unlimited | 3v3 | whole 3v3 minutes, the finisher on every player of one side against a hand-written side, both ends, 07's legal leg for every player, 2000 fresh openings | goal difference per game | 2000 | 0.000 | 0.032 | +0.032 (+0.007 to +0.057) | win |
+| 07-finisher-unlimited | 11v11 | full 90-minute matches, the change on the game's intensity side against the game's possession side, both sides of each opening, 48 fresh openings | goals per 90 | 48 | 1.14 | 1.86 | +0.729 (+0.452 to +1.01) | win |
+| 07-finisher-legal | 11v11 | full 90-minute matches, the change on the game's intensity side against the game's possession side, both sides of each opening, 24 fresh openings | goals per 90 | 24 | 1.13 | 0.979 | −0.146 (−0.597 to +0.305) | no clear difference |
+| 09-place-contact | 11v11 | full 90-minute matches, the change on the game's intensity side against the game's possession side, both sides of each opening, 24 fresh openings | goals per 90 | 24 | 1.13 | 1.31 | +0.188 (−0.319 to +0.694) | no clear difference |
+| 07-finisher-unlimited+09-place-contact | 11v11 | full 90-minute matches, the change on the game's intensity side against the game's possession side, both sides of each opening, 24 fresh openings | goals per 90 | 24 | 1.13 | 1.88 | +0.750 (+0.163 to +1.34) | win |
+| 07-finisher-unlimited+09-place-contact | 11v11 | full 90-minute matches, the game's intensity side against its possession side, both sides of each opening, 24 fresh openings, against: the finisher alone (unlimited weights). Do 07 and 09 stack? | goals per 90 | 24 | 1.86 | 1.88 | +0.021 (−0.471 to +0.512) | no clear difference |
 
 ## Audit: committed finals replayed
 
