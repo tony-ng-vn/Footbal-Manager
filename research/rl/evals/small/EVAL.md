@@ -4,6 +4,11 @@ The 3v3 Match Lab (`/` on the dev server) plays one minute of autonomous 3v3 on 
 This folder scores every learned 3v3 policy from experiments 02 to 08 and follow-up 10 as a football skill, on openings none of them has seen, against the hand-written team, against each other and against a control that only shoots more.
 It also defines and tests a `best` 3v3 team.
 
+**Five learned policies beat the hand-written team on fresh openings: the league champion (+1.39 goals a game), pass value (+0.53), off-ball positions (+0.27), gaze (+0.13) and look-around (+0.11, at the edge). Release timing, press or cover and the finisher show no clear difference.
+None of them beats a hand-written team that only shoots from anywhere. The champion is level with it on the panel and beats it head to head by +0.63; every other policy loses to it by 0.8 to 1.4 goals a game.
+The one skill that clearly survives that control is look-around's: players strike with 1.91 of 2 teammates freshly seen, against 1.33 for the hand-written team and 1.01 for the control.
+`best` is the league champion: nothing stacked on it helped.**
+
 ## Expectation
 
 Registered and pushed before any final game was played.
@@ -153,3 +158,198 @@ A goal gain is labelled **with more contact** when the policy's contact bursts p
 - **Which policies.** Every policy with a win in evaluation 1, on goals or on its skill measure.
 - **Which openings.** Per opening and side, the policy's paired gain over the left game: goal difference for a goal win, the skill measure for a skill-only win. `best-case` is the largest gain, `typical` the opening closest to the median gain, `failure` the smallest, added where a loss or a "shoot more" verdict needs showing. Ties go to the lowest seed, then home before away.
 - **Which moment.** The first event of the clip metric in the right game with no match within 1.5 s in the left game: a goal for goal difference, a goal conceded in the left game for 05, a direct reception for 10. The window is 8 s before it to 2 s after, inside the minute, with slow motion on the last 2 s before it at one third speed.
+
+## Results
+
+Every final was scored once, after the Expectation, Amendment 1 and the frozen `best` were pushed.
+Numbers come from [results/panel.json](results/panel.json), [results/long.json](results/long.json), [ladder.json](ladder.json) and [results/leg.json](results/leg.json), written by [evals.ts](evals.ts). [results.json](results.json) restates them in the campaign's shared format.
+In all, 14,519 games and 1.3 CPU hours in this group's resumable store.
+
+### Evaluation 1: each policy against the hand-written team
+
+256 openings (1,122,000,000 to 1,122,000,255), opening *i* against held-out team *i* mod 5, both sides, 512 one-minute games per arm. Goal difference per game, paired on the same games.
+
+| Policy | Hand-written | Policy | Paired difference | Normal 95% | Bootstrap 95% | Openings gained / equal / lost | Verdict | Registered |
+| --- | ---: | ---: | ---: | --- | --- | --- | --- | --- |
+| 08 League champion = `best` | −0.021 | +1.369 | **+1.391** | +1.287 to +1.495 | +1.285 to +1.488 | 234 / 15 / 7 | win | win, +1.47 (+1.38 to +1.56) |
+| Shoot from anywhere (control) | −0.021 | +1.342 | **+1.363** | +1.259 to +1.467 | +1.264 to +1.469 | 233 / 17 / 6 | win | win, about +1.3 |
+| 02 Pass value | −0.021 | +0.506 | **+0.527** | +0.423 to +0.631 | +0.426 to +0.631 | 167 / 46 / 43 | win | win, +0.54 (+0.45 to +0.60), with more contact |
+| 05 Off-ball positions | −0.021 | +0.244 | **+0.266** | +0.170 to +0.361 | +0.162 to +0.361 | 130 / 61 / 65 | win | win, +0.21 (+0.13 to +0.28) |
+| 06 Gaze | −0.021 | +0.111 | **+0.133** | +0.029 to +0.237 | +0.031 to +0.234 | 118 / 51 / 87 | win | win, +0.15 to +0.20 |
+| 10 Look around | −0.021 | +0.086 | **+0.107** | +0.003 to +0.212 | +0.004 to +0.205 | 108 / 56 / 92 | win, at the edge | 0 to +0.11, likely no clear difference |
+| 07 Finisher, game motor | −0.021 | +0.061 | **+0.082** | −0.010 to +0.174 | −0.008 to +0.174 | 109 / 64 / 83 | no clear difference | no clear difference, 0 to +0.08 |
+| 03 Release timing | −0.021 | −0.029 | **−0.008** | −0.069 to +0.053 | −0.066 to +0.051 | 62 / 122 / 72 | no clear difference | no clear difference, about −0.05 |
+| 04 Press or cover | −0.021 | −0.043 | **−0.021** | −0.082 to +0.039 | −0.082 to +0.039 | 62 / 123 / 71 | no clear difference | no clear difference, about 0.00 |
+
+Every verdict matches the registration except look-around's, and every estimate lands inside or next to its registered range.
+Look-around was registered as likely no clear difference. Its lower bound is +0.003: a win by the rule, the weakest one here, and it does not hold up in evaluations 2 and 3 (below).
+
+**Skill measures.** "Shown" means the interval excludes zero in the skill's direction.
+
+| Policy | Skill measure | Hand-written | Policy | Difference (95%) | Shown? |
+| --- | --- | ---: | ---: | --- | --- |
+| 02 Pass value | shots per game | 2.47 | 5.90 | +3.43 (+3.13 to +3.72) | yes |
+| 02 Pass value | passes per game | 7.56 | 4.84 | −2.72 (−2.99 to −2.45) | yes: passes less |
+| 03 Release timing | release decisions held | 0% | 30.4% | +30.4 pts (+28.3 to +32.5) | yes, it holds |
+| 03 Release timing | passes and carries lost after the release | 27.6% | 28.1% | +0.5 pts (−0.6 to +1.5) | no |
+| 04 Press or cover | turnovers won back within 5 s | 49.7% | 49.9% | +0.2 pts (−1.8 to +2.2) | no |
+| 05 Off-ball positions | goals conceded per game | 0.478 | 0.309 | −0.170 (−0.235 to −0.105) | yes |
+| 05 Off-ball positions | shots conceded per game | 2.53 | 1.96 | −0.57 (−0.83 to −0.32) | yes |
+| 05 Off-ball positions | team centroid along attack | −2.13 m | −0.44 m | +1.69 m (+1.34 to +2.04) | yes: higher line |
+| 05 Off-ball positions | rearmost player along attack | −6.01 m | −4.45 m | +1.56 m (+1.23 to +1.90) | yes |
+| 06 Gaze | teammate sightings fresh (under 0.6 s) | 84.8% | 72.5% | −12.3 pts (−12.7 to −12.0) | the opposite: sees less |
+| 06 Gaze | fresh teammates when striking, of 2 | 1.335 | 1.310 | −0.025 (−0.056 to +0.005) | no |
+| 06 Gaze | direct receptions per game | 2.04 | 1.84 | −0.20 (−0.36 to −0.04) | the opposite |
+| 07 Finisher | goals per shot | 18.5% | 17.5% | −1.0 pts (−3.7 to +1.7) | no |
+| 08 Champion | mean shot distance | 10.4 m | 13.7 m | +3.3 m (+2.9 to +3.7) | yes: shoots from range |
+| 10 Look around | fresh teammates when striking, of 2 | 1.335 | 1.911 | +0.576 (+0.550 to +0.601) | yes |
+| 10 Look around | direct receptions per game | 2.04 | 1.93 | −0.11 (−0.26 to +0.05) | no |
+
+Shot distance quantiles (all shots, metres from the goal centre): hand-written 5.9 / 9.8 / 13.5 (10th / 50th / 90th percentile), shoot from anywhere 6.6 / 12.6 / 18.7, champion 7.0 / 13.1 / 20.4.
+
+**Exploit flags**, per game on the same games.
+
+| Policy | Contact bursts | Difference (95%) | Concentrated-contact games | Difference (95%) | Repeat strikes | Furthest outside | Label by the registered rule |
+| --- | ---: | --- | ---: | --- | ---: | ---: | --- |
+| Hand-written | 6.57 | | 8.2% | | 0 | 1.43 m | |
+| Shoot from anywhere | 10.81 | +4.24 (+3.14 to +5.34) | 26.4% | +18.2 pts (+13.5 to +22.8) | 0 | 1.45 m | with more contact |
+| 02 Pass value | 6.39 | −0.18 (−0.77 to +0.42) | 14.1% | +5.9 pts (+2.2 to +9.5) | 0 | 1.44 m | with more contact |
+| 03 Release timing | 7.16 | +0.59 (+0.18 to +1.01) | 11.1% | +2.9 pts (+0.0 to +5.9) | 0 | 1.19 m | no gain to label; more bursts |
+| 04 Press or cover | 6.60 | +0.03 (−0.34 to +0.40) | 8.2% | 0.0 pts (−2.1 to +2.1) | 0 | 1.07 m | |
+| 05 Off-ball positions | 7.18 | +0.61 (+0.05 to +1.17) | 9.8% | +1.6 pts (−1.9 to +5.1) | 0 | 1.38 m | with more contact |
+| 06 Gaze | 6.60 | +0.03 (−0.56 to +0.62) | 8.2% | 0.0 pts (−3.2 to +3.2) | 2 | 1.50 m | |
+| 07 Finisher | 5.73 | −0.84 (−1.29 to −0.38) | 8.0% | −0.2 pts (−3.4 to +3.0) | 0 | 1.27 m | fewer bursts |
+| 08 Champion = `best` | 9.55 | +2.98 (+2.00 to +3.96) | 41.6% | +33.4 pts (+28.6 to +38.2) | 0 | 1.34 m | **exploit**: concentrated games exceed the control's by +15.2 pts (+9.2 to +21.3) |
+| 10 Look around | 6.67 | +0.10 (−0.47 to +0.67) | 11.1% | +2.9 pts (−0.6 to +6.5) | 1 | 1.40 m | |
+
+The champion's label comes from concentration, not from bursts (its bursts are below the control's: −1.26, −2.59 to +0.06) or repeat strikes (none).
+A check on 60 development games ([contacts.ts](contacts.ts): openings 1,120,000,000 to 1,120,000,029, both sides, against the held-out team) shows what is concentrated. The champion's busiest player takes 75% of the team's contacts on average, against 69% for the control and 56% for the hand-written team. The team makes about as many contacts as the control (90 a game against 93; hand-written 66).
+On the panel it holds the ball 40% of the time, makes 0.5 passes a game, and its rearmost player stands 7.6 m behind halfway, against 2.7 m for the control and 6.0 m for the hand-written team.
+It reads as a style, one player carrying and shooting while two wait deep, rather than a contact trick. But it concentrates play more than shooting more does, so the label stands until someone watches the clips.
+
+### Evaluation 2: five-minute games
+
+40 openings (1,123,000,000 to 1,123,000,039), held-out team *i* mod 5, both sides, 80 five-minute games per arm. Goal difference per minute against the hand-written arm.
+
+| Policy | Edge per minute | 95% | Minute 1 | 2 | 3 | 4 | 5 | Minutes 4–5 minus minute 1 (95%) | Reading |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| 08 Champion = `best` | +1.157 | +1.021 to +1.294 | +1.30 | +1.06 | +1.10 | +1.06 | +1.26 | −0.14 (−0.43 to +0.15) | holds |
+| Shoot from anywhere | +1.083 | +0.963 to +1.202 | +1.48 | +0.91 | +1.09 | +0.81 | +1.12 | −0.51 (−0.81 to −0.20) | decays |
+| 02 Pass value | +0.393 | +0.259 to +0.526 | +0.39 | +0.33 | +0.50 | +0.25 | +0.50 | −0.01 (−0.32 to +0.30) | holds |
+| 05 Off-ball positions | +0.220 | +0.104 to +0.336 | +0.26 | +0.17 | +0.21 | +0.07 | +0.38 | −0.04 (−0.37 to +0.30) | holds |
+| 06 Gaze | +0.163 | +0.035 to +0.290 | +0.34 | +0.21 | +0.15 | +0.05 | +0.06 | −0.28 (−0.52 to −0.04) | decays |
+| 07 Finisher | +0.045 | −0.070 to +0.160 | +0.00 | +0.04 | +0.16 | −0.09 | +0.11 | +0.01 (−0.26 to +0.29) | holds |
+| 03 Release timing | −0.062 | −0.172 to +0.047 | −0.01 | −0.10 | −0.05 | −0.23 | +0.07 | −0.06 (−0.27 to +0.15) | holds |
+| 04 Press or cover | −0.085 | −0.181 to +0.011 | −0.07 | −0.11 | −0.06 | −0.15 | −0.03 | −0.01 (−0.26 to +0.23) | holds |
+| 10 Look around | +0.000 | −0.150 to +0.150 | −0.04 | +0.01 | +0.09 | −0.10 | +0.04 | +0.01 (−0.29 to +0.30) | holds, at zero |
+
+- The champion, pass value and off-ball positions keep their edge for five minutes, as registered.
+- Two edges decay, against the registered expectation. Shoot from anywhere is worth +1.48 in the first minute, which opens with a kickoff, and about +1.0 after. Gaze falls from +0.34 to +0.06. Something about the opening minute, most likely the kickoff, carries part of both gains.
+- Look-around's one-minute win does not show in five-minute games, even in their first minute.
+- No arm's contact bursts drift between minute 1 and minutes 4–5. Concentrated-contact games almost vanish in five-minute games (1 of 80 for the champion): over five minutes the busiest player rarely keeps more than 75% of the team's contacts.
+
+### Evaluation 3: cross-play league
+
+Round robin of 10 teams (`best` is the champion, so one entry stands for both), 48 openings (1,124,000,000 to 1,124,000,047), both sides, 4,320 one-minute games (5,280 in Amendment 1, which counted `best` as its own entry), plus 48 games of hand-written against itself for the clips. Elo by `fitElo` and the 300-resample bootstrap of `core/ladder.ts`, hand-written at 1000. [ladder.json](ladder.json) has every pair.
+
+| Team | Elo | 95% interval | Won / drawn / lost | Goals for / against | Showcase ladder |
+| --- | ---: | --- | --- | --- | ---: |
+| 08 League champion = `best` | 1505 | 1471 to 1544 | 709 / 137 / 18 | 1286 / 134 | 1545 |
+| Shoot from anywhere | 1428 | 1396 to 1464 | 664 / 136 / 64 | 1364 / 324 | 1411 |
+| 02 Pass value | 1145 | 1109 to 1179 | 348 / 263 / 253 | 589 / 500 | 1137 |
+| 06 Gaze | 1056 | 1029 to 1084 | 187 / 380 / 297 | 331 / 558 | 1044 |
+| 05 Off-ball positions | 1054 | 1026 to 1089 | 187 / 375 / 302 | 359 / 561 | 1077 |
+| 10 Look around | 1010 | 984 to 1041 | 158 / 332 / 374 | 258 / 623 | |
+| 04 Press or cover | 1008 | 992 to 1022 | 157 / 328 / 379 | 337 / 697 | 993 |
+| 07 Finisher | 1008 | 975 to 1043 | 174 / 294 / 396 | 336 / 680 | |
+| Hand-written | 1000 | anchor | 151 / 320 / 393 | 330 / 710 | 1000 |
+| 03 Release timing | 992 | 976 to 1009 | 152 / 301 / 411 | 336 / 739 | 964 |
+
+**The league agrees with the showcase** by the registered rule. Every shared entry is within 60 Elo of its showcase value; the largest gap is the champion's, 40 lower. The order is the same except two swaps of overlapping intervals: gaze and off-ball, and press or cover and hand-written.
+Head to head against the hand-written team, goals a game: champion +1.51, control +1.45, pass value +0.54, off-ball +0.26, gaze +0.18 (each interval above zero); press or cover +0.04, release timing +0.01, the finisher 0.00 and look-around −0.03 (each across zero).
+
+### Evaluation 4: the `best` stack
+
+`best` is the league champion unchanged (Selection result above).
+By the registered win rule it is not a win: `best` minus the champion is zero by construction. The champion is reported as the best 3v3 team.
+
+| The champion minus | Against the held-out panel (95%) | Openings gained / equal / lost | Head to head, goals a game (95%) | Won / drawn / lost |
+| --- | --- | --- | --- | --- |
+| 05 Off-ball positions | +1.125 (+1.034 to +1.216) | 231 / 21 / 4 | +1.36 (+1.20 to +1.53) | 80 / 15 / 1 |
+| 07 Finisher | +1.309 (+1.197 to +1.421) | 231 / 16 / 9 | +1.55 (+1.39 to +1.72) | 88 / 8 / 0 |
+| 06 Gaze | +1.258 (+1.152 to +1.363) | 225 / 21 / 10 | +1.32 (+1.17 to +1.48) | 75 / 20 / 1 |
+| 10 Look around | +1.283 (+1.175 to +1.391) | 225 / 18 / 13 | +1.34 (+1.18 to +1.51) | 79 / 17 / 0 |
+| 02 Pass value | +0.863 (+0.759 to +0.967) | 198 / 36 / 22 | +1.15 (+0.97 to +1.33) | 72 / 21 / 3 |
+| Shoot from anywhere | +0.027 (−0.075 to +0.130) | 96 / 68 / 92 | +0.63 (+0.50 to +0.75) | 55 / 29 / 12 |
+
+The champion beats every component, by 0.86 to 1.31 goals a game on the panel and 1.15 to 1.55 head to head.
+On selection seeds, adding the finisher to it cost −0.145 goals a game (−0.232 to −0.059). The finisher was trained on chances 8 to 20 m from a full-size goal with a keeper; the 3v3 goal is 4 m wide and empty. Why it hurts the champion was not investigated.
+
+### Evaluation 5: the shoot-more control
+
+Every policy minus the shoot-from-anywhere arm, on the games of evaluation 1.
+
+| Policy | Goal difference against the control (95%) | Verdict |
+| --- | --- | --- |
+| 08 Champion = `best` | +0.027 (−0.075 to +0.130) | no clear difference; +0.63 head to head |
+| 02 Pass value | −0.836 (−0.935 to −0.737) | loss |
+| 05 Off-ball positions | −1.098 (−1.187 to −1.008) | loss |
+| 06 Gaze | −1.230 (−1.336 to −1.125) | loss |
+| 10 Look around | −1.256 (−1.365 to −1.146) | loss |
+| 07 Finisher | −1.281 (−1.392 to −1.170) | loss |
+| 03 Release timing | −1.371 (−1.472 to −1.271) | loss |
+| 04 Press or cover | −1.385 (−1.490 to −1.279) | loss |
+
+**No policy beats shooting more on goals.** The champion is level with it on the panel. As registered, everything else is below it.
+
+Skills, policy minus control on its own measure. The registered rule asks only that this difference lies in the skill's direction. Read literally, it also credits measures the policy never improved over the hand-written team, so a second column asks for both.
+
+| Policy | Skill measure | Policy | Control | Policy minus control (95%) | Registered rule | Also gained over hand-written? |
+| --- | --- | ---: | ---: | --- | --- | --- |
+| 02 Pass value | shots per game | 5.90 | 9.91 | −4.01 (−4.30 to −3.72) | does not survive | yes, so the gain is a weaker "shoot more" |
+| 02 Pass value | shot share of shots and passes | 55% | 93% | −38 pts | does not survive | yes |
+| 03 Release timing | release decisions held | 30.4% | 0% | +30.4 pts | survives, trivially | yes, trivially; goals unchanged |
+| 03 Release timing | lost after the release | 28.1% | 34.0% | −5.9 pts (−10.5 to −1.3) | survives | no |
+| 04 Press or cover | won back within 5 s | 49.9% | 45.5% | +4.4 pts (+0.6 to +8.2) | survives | no |
+| 05 Off-ball positions | goals conceded per game | 0.309 | 0.219 | +0.090 (+0.033 to +0.147) | does not survive | yes |
+| 05 Off-ball positions | shots conceded per game | 1.96 | 0.71 | +1.24 (+1.04 to +1.45) | does not survive | yes |
+| 05 Off-ball positions | team centroid along attack | −0.44 m | +1.39 m | −1.83 m (−2.16 to −1.49) | does not survive | yes |
+| 06 Gaze | fresh teammates when striking | 1.31 | 1.01 | +0.30 (+0.27 to +0.33) | survives | no, it fell |
+| 06 Gaze | direct receptions per game | 1.84 | 0.28 | +1.55 (+1.44 to +1.67) | survives | no, it fell |
+| 07 Finisher | goals per shot | 17.5% | 15.8% | +1.8 pts (−0.3 to +3.8) | no verdict, as registered | no |
+| 08 Champion | mean shot distance | 13.7 m | 12.9 m | +0.8 m (+0.5 to +1.1) | no direction | it shoots from slightly further than the control |
+| 10 Look around | fresh teammates when striking | 1.91 | 1.01 | +0.90 (+0.88 to +0.93) | **survives** | **yes** |
+| 10 Look around | direct receptions per game | 1.93 | 0.28 | +1.65 (+1.52 to +1.77) | survives | no |
+
+- **Turns out to be "shoot more":** 02's pass/shot mix, as registered. The champion shoots almost as often as the control (9.6 shots a game against 9.9) and is level with it. 06's gaze, as registered: its goals came with seeing teammates less and making 2.1 fewer passes a game.
+- **Survives:** 10's fresh teammates when striking, the only skill that both improved over the hand-written team and stays clear of the control. It has not turned into goals that hold up (evaluations 2 and 3).
+- **Unexpected:** 05's defending does not survive. A team that shoots at once concedes even fewer goals (0.22 a game) and shots (0.71), most likely because its shots hand the ball back far from its own goal. 05's gain is not a weaker "shoot more", though: it passes slightly more (+0.44 a game) and shoots only a little more (+0.27) than the hand-written team. On this pitch, conceding less is something shooting more also buys.
+- 03's and 04's "survivals" are measures they never improved over the hand-written team; the control simply rarely passes and loses the ball differently.
+
+### Check: experiment 07's legal-leg transfer on fresh openings
+
+200 openings (1,125,000,000 to 1,125,000,199), 600 games, every player on the research leg limit, 07's own design.
+The learned side gains **+0.060 goals a game (−0.021 to +0.141)**: no clear difference, against 07's +0.08 (+0.05 to +0.12) on 1,000 openings. The estimate is close, so this reads as too few openings rather than a contradiction (73 openings gained, 68 equal, 59 lost). Conversion 16.4% against 14.8%, contact bursts 15% lower.
+In the game's own motor, with no leg limit, the finisher is +0.082 (−0.010 to +0.174) in evaluation 1 and 1008 Elo in the league: no clear difference either way.
+
+### Clips
+
+[clips.json](clips.json) holds 20 moments chosen by the registered rule from the league's per-opening data. They cover the policies with a win in evaluation 1: shoot from anywhere, 02, 03 (on its skill), 05, 06, 08 (= `best`) and 10. Each gets a best case and a typical opening, and every one but the control also gets a failure, since each loses to the control, is level with it or turned out to be "shoot more".
+Each right half is the policy against `hand-written` from one side. Each left half is `hand-written` against itself on the same opening. Presets are the shared names. `homeSpec` and `awaySpec` give the research spec of each side.
+03's best case and typical opening are picked on releases held, and its failure on goal difference. All three moments fall back to the first goal or shot of the game, because a held release has no timestamp in the per-opening data. The champion's failure has no unmatched goal and uses the same fallback. Gaze's typical opening has no goal or shot at all, so it shows the middle of the minute.
+10's clips show goals, not direct receptions, because its win was on goal difference.
+The game's presets replay research exactly (`tests/learned.test.ts` plays every 3v3 preset, `best` included, against the research harness), so these seeds and windows show the same play in the Match Lab.
+
+### Checks and caveats
+
+- **Identity.** [check.ts](check.ts): this runner and `core/arena.ts` give the same score, metrics and flags on 36 development games over every non-finisher policy. On six of 07's own transfer openings, 07's `transfer.ts` and this runner agree on goals, conceded goals and bursts.
+- **A source change mid-run.** Upstream commit 29984794 changed `src/eleven/` while the finals ran, which moved this group's store to a new fingerprint for evaluation 2 and the 07 check. [recheck.ts](recheck.ts) replays 60 stored final games (every policy, both sides) under the new sources: 60 of 60 identical. 3v3 reads only `sideline` from that file, and it did not change.
+- **Fewer games than first registered** (Amendment 1). The machine was throttled during registration. Evaluation 1 has 512 games per arm instead of 2,560. Look-around's win and the finisher's null are the results most likely to move with more games.
+- **Watching.** The protocol asks for three gained and three lost openings to be watched before a number is believed. This group cannot render; the capture agent films [clips.json](clips.json). The exploit label on the champion in particular should be checked on video.
+
+### Files
+
+- [EVAL.md](EVAL.md): this report. [results.json](results.json), [ladder.json](ladder.json), [clips.json](clips.json): the shared formats.
+- [results/](results): every probe, interval, per-opponent row and flag. [selection.json](selection.json): the `best` stack's steps. [specs/](specs): the frozen `best`, the finisher and the hand-written specs.
+- [game.ts](game.ts), [pool.ts](pool.ts), [worker.ts](worker.ts), [lib.ts](lib.ts), [select.ts](select.ts), [evals.ts](evals.ts), [report.ts](report.ts), [check.ts](check.ts), [recheck.ts](recheck.ts), [contacts.ts](contacts.ts): the scripts. `node research/rl/evals/small/evals.ts panel|league|long|leg` then `report.ts` rebuilds everything from the resumable store under `artifacts/rl-evals/evals-small/`.
+- `src/learned/presets/3v3/best.json`: the `best` preset for the Match Lab, generated from [specs/best.json](specs/best.json).
