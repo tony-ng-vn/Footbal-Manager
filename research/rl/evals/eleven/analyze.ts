@@ -353,7 +353,12 @@ export function clips(rows: Map<string, Row>) {
       const g = (x: number) => measure === 'aimError' ? `${(x * 1000).toFixed(0)} mrad` : measure === 'matesSeen' ? x.toFixed(2) : fmt(x)
       const word = (k: number) => k === 1 ? noun.replace(/^shots/, 'shot').replace(/receptions$/, 'reception')
         .replace(/regains$/, 'regain').replace(/^goals$/, 'goal') : noun
-      const count = (row: Row | undefined, from: number, to: number) => row ? events(row, t, id, goalsOnly).filter(e => e.t >= from && e.t <= to).length : NaN
+      // A goals clip on a seed where the policy side scored none shows its shots; both halves then count shots.
+      const asShots = (row: Row) => goalsOnly && !row.moments[t].goals.length
+      const count = (row: Row | undefined, from: number, to: number, shots = false) => !row ? NaN : shots
+        ? row.moments[t].shots.filter((x: number[]) => x[0] >= from && x[0] <= to).length
+        : events(row, t, id, goalsOnly).filter(e => e.t >= from && e.t <= to).length
+      const unit = (k: number, shots: boolean) => shots ? (k === 1 ? 'shot' : 'shots') : word(k)
       // best-case
       for (const x of ranked) {
         const ev = events(x.row, t, id, goalsOnly).filter(e => e.t <= seconds - 10)
@@ -362,7 +367,7 @@ export function clips(rows: Map<string, Row>) {
         const key = (inside.find(e => e.goal) ?? inside[inside.length - 1]).t
         out.push(entry('best-case', x.seed, w.from, w.from + 10, key,
           `largest paired gain in ${measure} on the eval seeds (${ranked.indexOf(x) ? 'first seed in that ranking with a ' + noun.replace(/s$/, '') : 'rank 1'}); densest 10 s of the policy side's ${noun} in that match`,
-          `seed gain ${g(gain(x) * sign)} ${measure} (goal difference ${x.cand.gd - x.base.gd >= 0 ? '+' : ''}${x.cand.gd - x.base.gd}); ${w.count} ${word(w.count)} in this window against ${count(refFull(x.seed), w.from, w.from + 10)} for the hand-written side in the same window`))
+          `seed gain ${g(gain(x) * sign)} ${measure} (goal difference ${x.cand.gd - x.base.gd >= 0 ? '+' : ''}${x.cand.gd - x.base.gd}); ${w.count} ${unit(w.count, asShots(x.row))} in this window against ${count(refFull(x.seed), w.from, w.from + 10, asShots(x.row))} for the hand-written side in the same window`))
         break
       }
       // typical: lower median seed, median-in-time event
@@ -373,7 +378,7 @@ export function clips(rows: Map<string, Row>) {
         const mid = ev[Math.floor((ev.length - 1) / 2)].t
         out.push(entry('typical', x.seed, mid - 5, mid + 5, mid,
           `median paired gain in ${measure} (lower median of ${ascending.length}${k > Math.floor((ascending.length - 1) / 2) ? ', next seed up with an event' : ''}); 10 s centred on the policy side's median-in-time ${noun.replace(/s$/, '')}`,
-          `seed gain ${g(gain(x) * sign)} ${measure} (goal difference ${x.cand.gd - x.base.gd >= 0 ? '+' : ''}${x.cand.gd - x.base.gd}); ${count(x.row, mid - 5, mid + 5)} ${word(count(x.row, mid - 5, mid + 5))} in this window against ${count(refFull(x.seed), mid - 5, mid + 5)} for the hand-written side`))
+          `seed gain ${g(gain(x) * sign)} ${measure} (goal difference ${x.cand.gd - x.base.gd >= 0 ? '+' : ''}${x.cand.gd - x.base.gd}); ${count(x.row, mid - 5, mid + 5, asShots(x.row))} ${unit(count(x.row, mid - 5, mid + 5, asShots(x.row)), asShots(x.row))} in this window against ${count(refFull(x.seed), mid - 5, mid + 5, asShots(x.row))} for the hand-written side`))
         break
       }
       // failure: lowest paired goal difference, first goal conceded

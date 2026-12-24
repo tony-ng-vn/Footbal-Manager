@@ -4,8 +4,8 @@
   1110000000,
   1110999999
  ],
- "games": 432,
- "cpuHours": 5.33,
+ "games": 480,
+ "cpuHours": 6.22,
  "rows": [
   {
    "policy": "01-evolved-plan",
@@ -16656,6 +16656,2014 @@
      "boot95": [
       -1.971,
       -1.477
+     ],
+     "verdict": "better"
+    }
+   }
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "11v11",
+   "status": "complete",
+   "judged": true,
+   "condition": "full 90-minute matches of the reference fixture, policy on the possession side (home) against the reference pressing side",
+   "metric": "goal difference per 90",
+   "unit": "matches",
+   "n": 24,
+   "baseline": -1,
+   "candidate": 2.667,
+   "diff": 3.667,
+   "ci95": [
+    2.896,
+    4.437
+   ],
+   "boot95": [
+    3,
+    4.458
+   ],
+   "verdict": "win",
+   "gained": 24,
+   "lost": 0,
+   "ownSkill": {
+    "measure": "gd",
+    "baseline": -1,
+    "candidate": 2.667,
+    "diff": 3.667,
+    "ci95": [
+     2.896,
+     4.437
+    ],
+    "boot95": [
+     3,
+     4.458
+    ],
+    "verdict": "better"
+   },
+   "registered": "goal difference +1.2 per 90, at least 01's gain",
+   "kpis": {
+    "shots per 90": {
+     "baseline": 0.75,
+     "candidate": 29.75,
+     "diff": 29,
+     "ci95": [
+      25.96,
+      32.04
+     ],
+     "boot95": [
+      26.083,
+      32.042
+     ],
+     "verdict": "better"
+    },
+    "shots on target per 90": {
+     "baseline": 0.5,
+     "candidate": 20.375,
+     "diff": 19.875,
+     "ci95": [
+      17.793,
+      21.957
+     ],
+     "boot95": [
+      17.917,
+      21.958
+     ],
+     "verdict": "better"
+    },
+    "shot distance (m)": {
+     "baseline": 12.748,
+     "candidate": 16.602,
+     "diff": 4.128,
+     "ci95": [
+      2.46,
+      5.796
+     ],
+     "boot95": [
+      2.461,
+      5.692
+     ],
+     "verdict": "higher"
+    },
+    "shots against per 90": {
+     "baseline": 9.292,
+     "candidate": 0.292,
+     "diff": -9,
+     "ci95": [
+      -10.371,
+      -7.629
+     ],
+     "boot95": [
+      -10.375,
+      -7.667
+     ],
+     "verdict": "better"
+    },
+    "direct receptions per 90": {
+     "baseline": 260.875,
+     "candidate": 49.042,
+     "diff": -211.833,
+     "ci95": [
+      -220.983,
+      -202.684
+     ],
+     "boot95": [
+      -220.917,
+      -203.208
+     ],
+     "verdict": "worse"
+    },
+    "completed passes per 90": {
+     "baseline": 382.542,
+     "candidate": 81.125,
+     "diff": -301.417,
+     "ci95": [
+      -312.123,
+      -290.711
+     ],
+     "boot95": [
+      -312.25,
+      -291.292
+     ],
+     "verdict": "worse"
+    },
+    "completed pass length (m)": {
+     "baseline": 11.101,
+     "candidate": 11.766,
+     "diff": 0.665,
+     "ci95": [
+      0.489,
+      0.842
+     ],
+     "boot95": [
+      0.473,
+      0.824
+     ],
+     "verdict": "higher"
+    },
+    "turnovers per 90": {
+     "baseline": 262.167,
+     "candidate": 251.833,
+     "diff": -10.333,
+     "ci95": [
+      -19.257,
+      -1.409
+     ],
+     "boot95": [
+      -19.583,
+      -1.625
+     ],
+     "verdict": "better"
+    },
+    "ball recoveries per 90": {
+     "baseline": 260.708,
+     "candidate": 274.625,
+     "diff": 13.917,
+     "ci95": [
+      5.62,
+      22.214
+     ],
+     "boot95": [
+      6.042,
+      21.875
+     ],
+     "verdict": "better"
+    },
+    "recovery distance from own goal (m)": {
+     "baseline": 40.151,
+     "candidate": 58.803,
+     "diff": 18.652,
+     "ci95": [
+      17.456,
+      19.849
+     ],
+     "boot95": [
+      17.53,
+      19.789
+     ],
+     "verdict": "better"
+    },
+    "recoveries in the final third per 90": {
+     "baseline": 12.25,
+     "candidate": 73.75,
+     "diff": 61.5,
+     "ci95": [
+      55.537,
+      67.463
+     ],
+     "boot95": [
+      55.792,
+      67.208
+     ],
+     "verdict": "better"
+    },
+    "press regains within 5 s per 90": {
+     "baseline": 107.708,
+     "candidate": 140.125,
+     "diff": 32.417,
+     "ci95": [
+      25.664,
+      39.169
+     ],
+     "boot95": [
+      26.167,
+      38.792
+     ],
+     "verdict": "better"
+    },
+    "territory": {
+     "baseline": -0.167,
+     "candidate": 0.235,
+     "diff": 0.402,
+     "ci95": [
+      0.379,
+      0.425
+     ],
+     "boot95": [
+      0.381,
+      0.424
+     ],
+     "verdict": "better"
+    },
+    "time in the final third": {
+     "baseline": 0.082,
+     "candidate": 0.384,
+     "diff": 0.302,
+     "ci95": [
+      0.281,
+      0.323
+     ],
+     "boot95": [
+      0.282,
+      0.321
+     ],
+     "verdict": "better"
+    },
+    "possession": {
+     "baseline": 0.446,
+     "candidate": 0.817,
+     "diff": 0.371,
+     "ci95": [
+      0.351,
+      0.391
+     ],
+     "boot95": [
+      0.353,
+      0.39
+     ],
+     "verdict": "better"
+    },
+    "saves by own keeper per 90": {
+     "baseline": 2.375,
+     "candidate": 0,
+     "diff": -2.375,
+     "ci95": [
+      -2.926,
+      -1.824
+     ],
+     "boot95": [
+      -2.917,
+      -1.833
+     ],
+     "verdict": "lower"
+    },
+    "own shots saved by their keeper per 90": {
+     "baseline": 0.125,
+     "candidate": 8.167,
+     "diff": 8.042,
+     "ci95": [
+      6.599,
+      9.484
+     ],
+     "boot95": [
+      6.667,
+      9.458
+     ],
+     "verdict": "higher"
+    },
+    "aim error (rad)": {
+     "baseline": 0.069,
+     "candidate": 0.031,
+     "diff": -0.038,
+     "ci95": [
+      -0.043,
+      -0.034
+     ],
+     "boot95": [
+      -0.042,
+      -0.034
+     ],
+     "verdict": "better"
+    },
+    "teammates seen at a kick choice": {
+     "baseline": 7.58,
+     "candidate": 8.719,
+     "diff": 1.138,
+     "ci95": [
+      1.103,
+      1.174
+     ],
+     "boot95": [
+      1.104,
+      1.171
+     ],
+     "verdict": "better"
+    },
+    "contact bursts per 90": {
+     "baseline": 107.667,
+     "candidate": 105.625,
+     "diff": -2.042,
+     "ci95": [
+      -7.91,
+      3.827
+     ],
+     "boot95": [
+      -7.667,
+      3.708
+     ],
+     "verdict": "no clear difference"
+    },
+    "contact bursts per minute of possession": {
+     "baseline": 2.71,
+     "candidate": 1.437,
+     "diff": -1.273,
+     "ci95": [
+      -1.431,
+      -1.115
+     ],
+     "boot95": [
+      -1.425,
+      -1.121
+     ],
+     "verdict": "better"
+    }
+   }
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "11v11",
+   "status": "complete",
+   "judged": true,
+   "condition": "full 90-minute matches of the reference fixture, policy on the pressing side (away) against the reference possession side",
+   "metric": "goal difference per 90",
+   "unit": "matches",
+   "n": 24,
+   "baseline": 1,
+   "candidate": 6.5,
+   "diff": 5.5,
+   "ci95": [
+    4.542,
+    6.458
+   ],
+   "boot95": [
+    4.583,
+    6.417
+   ],
+   "verdict": "win",
+   "gained": 24,
+   "lost": 0,
+   "ownSkill": {
+    "measure": "gd",
+    "baseline": 1,
+    "candidate": 6.5,
+    "diff": 5.5,
+    "ci95": [
+     4.542,
+     6.458
+    ],
+    "boot95": [
+     4.583,
+     6.417
+    ],
+    "verdict": "better"
+   },
+   "registered": "goal difference 0 to +0.3 per 90",
+   "kpis": {
+    "shots per 90": {
+     "baseline": 9.292,
+     "candidate": 61.375,
+     "diff": 52.083,
+     "ci95": [
+      46.517,
+      57.649
+     ],
+     "boot95": [
+      46.792,
+      57.708
+     ],
+     "verdict": "better"
+    },
+    "shots on target per 90": {
+     "baseline": 5.292,
+     "candidate": 44.583,
+     "diff": 39.292,
+     "ci95": [
+      35.549,
+      43.035
+     ],
+     "boot95": [
+      35.833,
+      43.083
+     ],
+     "verdict": "better"
+    },
+    "shot distance (m)": {
+     "baseline": 14.082,
+     "candidate": 16.649,
+     "diff": 2.567,
+     "ci95": [
+      1.845,
+      3.289
+     ],
+     "boot95": [
+      1.808,
+      3.229
+     ],
+     "verdict": "higher"
+    },
+    "shots against per 90": {
+     "baseline": 0.75,
+     "candidate": 0.375,
+     "diff": -0.375,
+     "ci95": [
+      -1.019,
+      0.269
+     ],
+     "boot95": [
+      -0.958,
+      0.25
+     ],
+     "verdict": "no clear difference"
+    },
+    "direct receptions per 90": {
+     "baseline": 224.667,
+     "candidate": 50.583,
+     "diff": -174.083,
+     "ci95": [
+      -179.874,
+      -168.293
+     ],
+     "boot95": [
+      -179.875,
+      -168.875
+     ],
+     "verdict": "worse"
+    },
+    "completed passes per 90": {
+     "baseline": 315.5,
+     "candidate": 77.917,
+     "diff": -237.583,
+     "ci95": [
+      -245.277,
+      -229.889
+     ],
+     "boot95": [
+      -244.75,
+      -230.25
+     ],
+     "verdict": "worse"
+    },
+    "completed pass length (m)": {
+     "baseline": 10.248,
+     "candidate": 11.287,
+     "diff": 1.039,
+     "ci95": [
+      0.796,
+      1.283
+     ],
+     "boot95": [
+      0.783,
+      1.268
+     ],
+     "verdict": "higher"
+    },
+    "turnovers per 90": {
+     "baseline": 260.708,
+     "candidate": 212.542,
+     "diff": -48.167,
+     "ci95": [
+      -55.697,
+      -40.637
+     ],
+     "boot95": [
+      -55.25,
+      -40.958
+     ],
+     "verdict": "better"
+    },
+    "ball recoveries per 90": {
+     "baseline": 262.167,
+     "candidate": 233.375,
+     "diff": -28.792,
+     "ci95": [
+      -36.93,
+      -20.653
+     ],
+     "boot95": [
+      -36.417,
+      -20.792
+     ],
+     "verdict": "worse"
+    },
+    "recovery distance from own goal (m)": {
+     "baseline": 57.561,
+     "candidate": 63.706,
+     "diff": 6.144,
+     "ci95": [
+      5.211,
+      7.077
+     ],
+     "boot95": [
+      5.255,
+      7.063
+     ],
+     "verdict": "better"
+    },
+    "recoveries in the final third per 90": {
+     "baseline": 60.083,
+     "candidate": 91.25,
+     "diff": 31.167,
+     "ci95": [
+      26.134,
+      36.199
+     ],
+     "boot95": [
+      26.458,
+      36.208
+     ],
+     "verdict": "better"
+    },
+    "press regains within 5 s per 90": {
+     "baseline": 112.167,
+     "candidate": 112.167,
+     "diff": 0,
+     "ci95": [
+      -7.905,
+      7.905
+     ],
+     "boot95": [
+      -8.083,
+      7.333
+     ],
+     "verdict": "no clear difference"
+    },
+    "territory": {
+     "baseline": 0.167,
+     "candidate": 0.319,
+     "diff": 0.152,
+     "ci95": [
+      0.131,
+      0.172
+     ],
+     "boot95": [
+      0.132,
+      0.172
+     ],
+     "verdict": "better"
+    },
+    "time in the final third": {
+     "baseline": 0.331,
+     "candidate": 0.506,
+     "diff": 0.175,
+     "ci95": [
+      0.152,
+      0.198
+     ],
+     "boot95": [
+      0.152,
+      0.198
+     ],
+     "verdict": "better"
+    },
+    "possession": {
+     "baseline": 0.554,
+     "candidate": 0.791,
+     "diff": 0.238,
+     "ci95": [
+      0.218,
+      0.257
+     ],
+     "boot95": [
+      0.218,
+      0.257
+     ],
+     "verdict": "better"
+    },
+    "saves by own keeper per 90": {
+     "baseline": 0.125,
+     "candidate": 0.125,
+     "diff": 0,
+     "ci95": [
+      -0.289,
+      0.289
+     ],
+     "boot95": [
+      -0.208,
+      0.333
+     ],
+     "verdict": "no clear difference"
+    },
+    "own shots saved by their keeper per 90": {
+     "baseline": 2.375,
+     "candidate": 16.125,
+     "diff": 13.75,
+     "ci95": [
+      11.895,
+      15.605
+     ],
+     "boot95": [
+      12.042,
+      15.667
+     ],
+     "verdict": "higher"
+    },
+    "aim error (rad)": {
+     "baseline": 0.069,
+     "candidate": 0.029,
+     "diff": -0.04,
+     "ci95": [
+      -0.043,
+      -0.036
+     ],
+     "boot95": [
+      -0.043,
+      -0.036
+     ],
+     "verdict": "better"
+    },
+    "teammates seen at a kick choice": {
+     "baseline": 7.407,
+     "candidate": 8.898,
+     "diff": 1.491,
+     "ci95": [
+      1.45,
+      1.531
+     ],
+     "boot95": [
+      1.451,
+      1.529
+     ],
+     "verdict": "better"
+    },
+    "contact bursts per 90": {
+     "baseline": 112.583,
+     "candidate": 91.292,
+     "diff": -21.292,
+     "ci95": [
+      -29.085,
+      -13.498
+     ],
+     "boot95": [
+      -29.125,
+      -13.708
+     ],
+     "verdict": "better"
+    },
+    "contact bursts per minute of possession": {
+     "baseline": 2.264,
+     "candidate": 1.283,
+     "diff": -0.98,
+     "ci95": [
+      -1.124,
+      -0.837
+     ],
+     "boot95": [
+      -1.114,
+      -0.835
+     ],
+     "verdict": "better"
+    }
+   }
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "11v11",
+   "status": "complete",
+   "judged": true,
+   "condition": "full 90-minute matches of the reference fixture, both sides pooled per seed",
+   "metric": "goal difference per 90",
+   "unit": "matches",
+   "n": 24,
+   "baseline": 0,
+   "candidate": 4.583,
+   "diff": 4.583,
+   "ci95": [
+    4.031,
+    5.136
+   ],
+   "boot95": [
+    4.063,
+    5.125
+   ],
+   "verdict": "win",
+   "gained": 24,
+   "lost": 0,
+   "ownSkill": {
+    "measure": "gd",
+    "baseline": 0,
+    "candidate": 4.583,
+    "diff": 4.583,
+    "ci95": [
+     4.031,
+     5.136
+    ],
+    "boot95": [
+     4.063,
+     5.125
+    ],
+    "verdict": "better"
+   },
+   "registered": "",
+   "kpis": {
+    "shots per 90": {
+     "baseline": 5.021,
+     "candidate": 45.563,
+     "diff": 40.542,
+     "ci95": [
+      37.578,
+      43.506
+     ],
+     "boot95": [
+      37.667,
+      43.479
+     ],
+     "verdict": "better"
+    },
+    "shots on target per 90": {
+     "baseline": 2.896,
+     "candidate": 32.479,
+     "diff": 29.583,
+     "ci95": [
+      27.534,
+      31.632
+     ],
+     "boot95": [
+      27.563,
+      31.604
+     ],
+     "verdict": "better"
+    },
+    "shot distance (m)": {
+     "baseline": 13.292,
+     "candidate": 16.625,
+     "diff": 3.491,
+     "ci95": [
+      2.42,
+      4.562
+     ],
+     "boot95": [
+      2.43,
+      4.517
+     ],
+     "verdict": "higher"
+    },
+    "shots against per 90": {
+     "baseline": 5.021,
+     "candidate": 0.333,
+     "diff": -4.688,
+     "ci95": [
+      -5.402,
+      -3.973
+     ],
+     "boot95": [
+      -5.396,
+      -4
+     ],
+     "verdict": "better"
+    },
+    "direct receptions per 90": {
+     "baseline": 242.771,
+     "candidate": 49.813,
+     "diff": -192.958,
+     "ci95": [
+      -197.898,
+      -188.018
+     ],
+     "boot95": [
+      -197.792,
+      -188.104
+     ],
+     "verdict": "worse"
+    },
+    "completed passes per 90": {
+     "baseline": 349.021,
+     "candidate": 79.521,
+     "diff": -269.5,
+     "ci95": [
+      -275.303,
+      -263.697
+     ],
+     "boot95": [
+      -275.146,
+      -263.708
+     ],
+     "verdict": "worse"
+    },
+    "completed pass length (m)": {
+     "baseline": 10.674,
+     "candidate": 11.527,
+     "diff": 0.852,
+     "ci95": [
+      0.677,
+      1.028
+     ],
+     "boot95": [
+      0.665,
+      1.01
+     ],
+     "verdict": "higher"
+    },
+    "turnovers per 90": {
+     "baseline": 261.438,
+     "candidate": 232.188,
+     "diff": -29.25,
+     "ci95": [
+      -36.088,
+      -22.412
+     ],
+     "boot95": [
+      -35.979,
+      -22.896
+     ],
+     "verdict": "better"
+    },
+    "ball recoveries per 90": {
+     "baseline": 261.438,
+     "candidate": 254,
+     "diff": -7.438,
+     "ci95": [
+      -14.5,
+      -0.375
+     ],
+     "boot95": [
+      -14.354,
+      -0.813
+     ],
+     "verdict": "worse"
+    },
+    "recovery distance from own goal (m)": {
+     "baseline": 48.856,
+     "candidate": 61.254,
+     "diff": 12.398,
+     "ci95": [
+      11.813,
+      12.984
+     ],
+     "boot95": [
+      11.843,
+      12.952
+     ],
+     "verdict": "better"
+    },
+    "recoveries in the final third per 90": {
+     "baseline": 36.167,
+     "candidate": 82.5,
+     "diff": 46.333,
+     "ci95": [
+      43.099,
+      49.567
+     ],
+     "boot95": [
+      43.375,
+      49.563
+     ],
+     "verdict": "better"
+    },
+    "press regains within 5 s per 90": {
+     "baseline": 109.938,
+     "candidate": 126.146,
+     "diff": 16.208,
+     "ci95": [
+      10.445,
+      21.972
+     ],
+     "boot95": [
+      10.25,
+      21.25
+     ],
+     "verdict": "better"
+    },
+    "territory": {
+     "baseline": 0,
+     "candidate": 0.277,
+     "diff": 0.277,
+     "ci95": [
+      0.266,
+      0.288
+     ],
+     "boot95": [
+      0.266,
+      0.288
+     ],
+     "verdict": "better"
+    },
+    "time in the final third": {
+     "baseline": 0.206,
+     "candidate": 0.445,
+     "diff": 0.238,
+     "ci95": [
+      0.223,
+      0.253
+     ],
+     "boot95": [
+      0.224,
+      0.252
+     ],
+     "verdict": "better"
+    },
+    "possession": {
+     "baseline": 0.5,
+     "candidate": 0.804,
+     "diff": 0.304,
+     "ci95": [
+      0.298,
+      0.31
+     ],
+     "boot95": [
+      0.299,
+      0.31
+     ],
+     "verdict": "better"
+    },
+    "saves by own keeper per 90": {
+     "baseline": 1.25,
+     "candidate": 0.063,
+     "diff": -1.188,
+     "ci95": [
+      -1.51,
+      -0.865
+     ],
+     "boot95": [
+      -1.479,
+      -0.854
+     ],
+     "verdict": "lower"
+    },
+    "own shots saved by their keeper per 90": {
+     "baseline": 1.25,
+     "candidate": 12.146,
+     "diff": 10.896,
+     "ci95": [
+      9.686,
+      12.106
+     ],
+     "boot95": [
+      9.833,
+      12.188
+     ],
+     "verdict": "higher"
+    },
+    "aim error (rad)": {
+     "baseline": 0.069,
+     "candidate": 0.03,
+     "diff": -0.039,
+     "ci95": [
+      -0.041,
+      -0.037
+     ],
+     "boot95": [
+      -0.041,
+      -0.037
+     ],
+     "verdict": "better"
+    },
+    "teammates seen at a kick choice": {
+     "baseline": 7.494,
+     "candidate": 8.808,
+     "diff": 1.314,
+     "ci95": [
+      1.288,
+      1.34
+     ],
+     "boot95": [
+      1.289,
+      1.338
+     ],
+     "verdict": "better"
+    },
+    "contact bursts per 90": {
+     "baseline": 110.125,
+     "candidate": 98.458,
+     "diff": -11.667,
+     "ci95": [
+      -16.894,
+      -6.44
+     ],
+     "boot95": [
+      -16.625,
+      -6.396
+     ],
+     "verdict": "better"
+    },
+    "contact bursts per minute of possession": {
+     "baseline": 2.487,
+     "candidate": 1.36,
+     "diff": -1.127,
+     "ci95": [
+      -1.232,
+      -1.022
+     ],
+     "boot95": [
+      -1.227,
+      -1.023
+     ],
+     "verdict": "better"
+    }
+   }
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "11v11",
+   "status": "complete",
+   "judged": false,
+   "condition": "15-minute openings of the reference fixture, policy on the possession side (home) against the reference pressing side",
+   "metric": "goal difference per 15 minutes",
+   "unit": "matches",
+   "n": 24,
+   "baseline": -0.083,
+   "candidate": 0.583,
+   "diff": 0.667,
+   "ci95": [
+    0.34,
+    0.993
+   ],
+   "boot95": [
+    0.375,
+    1
+   ],
+   "verdict": "win",
+   "gained": 14,
+   "lost": 1,
+   "ownSkill": {
+    "measure": "gd",
+    "baseline": -0.083,
+    "candidate": 0.583,
+    "diff": 0.667,
+    "ci95": [
+     0.34,
+     0.993
+    ],
+    "boot95": [
+     0.375,
+     1
+    ],
+    "verdict": "better"
+   },
+   "registered": "goal difference +1.2 per 90, at least 01's gain",
+   "kpis": {
+    "shots per 15 minutes": {
+     "baseline": 0.125,
+     "candidate": 5.417,
+     "diff": 5.292,
+     "ci95": [
+      3.874,
+      6.71
+     ],
+     "boot95": [
+      3.958,
+      6.625
+     ],
+     "verdict": "better"
+    },
+    "shots on target per 15 minutes": {
+     "baseline": 0.125,
+     "candidate": 3.833,
+     "diff": 3.708,
+     "ci95": [
+      2.67,
+      4.747
+     ],
+     "boot95": [
+      2.75,
+      4.75
+     ],
+     "verdict": "better"
+    },
+    "shot distance (m)": {
+     "baseline": 10.167,
+     "candidate": 15.389,
+     "diff": 7.585,
+     "ci95": [
+      4.212,
+      10.958
+     ],
+     "boot95": [
+      4.525,
+      10.48
+     ],
+     "verdict": "higher"
+    },
+    "shots against per 15 minutes": {
+     "baseline": 1.583,
+     "candidate": 0.083,
+     "diff": -1.5,
+     "ci95": [
+      -2.246,
+      -0.754
+     ],
+     "boot95": [
+      -2.25,
+      -0.833
+     ],
+     "verdict": "better"
+    },
+    "direct receptions per 15 minutes": {
+     "baseline": 42.458,
+     "candidate": 7.917,
+     "diff": -34.542,
+     "ci95": [
+      -37.887,
+      -31.196
+     ],
+     "boot95": [
+      -37.583,
+      -31.25
+     ],
+     "verdict": "worse"
+    },
+    "completed passes per 15 minutes": {
+     "baseline": 61.333,
+     "candidate": 13.208,
+     "diff": -48.125,
+     "ci95": [
+      -52.465,
+      -43.785
+     ],
+     "boot95": [
+      -52.083,
+      -43.875
+     ],
+     "verdict": "worse"
+    },
+    "completed pass length (m)": {
+     "baseline": 11.053,
+     "candidate": 11.42,
+     "diff": 0.367,
+     "ci95": [
+      -0.118,
+      0.853
+     ],
+     "boot95": [
+      -0.104,
+      0.823
+     ],
+     "verdict": "no clear difference"
+    },
+    "turnovers per 15 minutes": {
+     "baseline": 43.625,
+     "candidate": 43.125,
+     "diff": -0.5,
+     "ci95": [
+      -3.733,
+      2.733
+     ],
+     "boot95": [
+      -3.625,
+      2.667
+     ],
+     "verdict": "no clear difference"
+    },
+    "ball recoveries per 15 minutes": {
+     "baseline": 43.583,
+     "candidate": 47.417,
+     "diff": 3.833,
+     "ci95": [
+      0.935,
+      6.732
+     ],
+     "boot95": [
+      1.083,
+      6.667
+     ],
+     "verdict": "better"
+    },
+    "recovery distance from own goal (m)": {
+     "baseline": 39.814,
+     "candidate": 58.97,
+     "diff": 19.156,
+     "ci95": [
+      16.303,
+      22.009
+     ],
+     "boot95": [
+      16.29,
+      21.939
+     ],
+     "verdict": "better"
+    },
+    "recoveries in the final third per 15 minutes": {
+     "baseline": 1.875,
+     "candidate": 13,
+     "diff": 11.125,
+     "ci95": [
+      8.706,
+      13.544
+     ],
+     "boot95": [
+      8.875,
+      13.542
+     ],
+     "verdict": "better"
+    },
+    "press regains within 5 s per 15 minutes": {
+     "baseline": 18.458,
+     "candidate": 24.583,
+     "diff": 6.125,
+     "ci95": [
+      3.096,
+      9.154
+     ],
+     "boot95": [
+      3.292,
+      9.208
+     ],
+     "verdict": "better"
+    },
+    "territory": {
+     "baseline": -0.168,
+     "candidate": 0.225,
+     "diff": 0.393,
+     "ci95": [
+      0.342,
+      0.444
+     ],
+     "boot95": [
+      0.343,
+      0.443
+     ],
+     "verdict": "better"
+    },
+    "time in the final third": {
+     "baseline": 0.084,
+     "candidate": 0.371,
+     "diff": 0.287,
+     "ci95": [
+      0.24,
+      0.334
+     ],
+     "boot95": [
+      0.245,
+      0.334
+     ],
+     "verdict": "better"
+    },
+    "possession": {
+     "baseline": 0.429,
+     "candidate": 0.821,
+     "diff": 0.392,
+     "ci95": [
+      0.359,
+      0.425
+     ],
+     "boot95": [
+      0.358,
+      0.424
+     ],
+     "verdict": "better"
+    },
+    "saves by own keeper per 15 minutes": {
+     "baseline": 0.458,
+     "candidate": 0,
+     "diff": -0.458,
+     "ci95": [
+      -0.812,
+      -0.105
+     ],
+     "boot95": [
+      -0.792,
+      -0.125
+     ],
+     "verdict": "lower"
+    },
+    "own shots saved by their keeper per 15 minutes": {
+     "baseline": 0.083,
+     "candidate": 1.708,
+     "diff": 1.625,
+     "ci95": [
+      0.981,
+      2.269
+     ],
+     "boot95": [
+      1.083,
+      2.292
+     ],
+     "verdict": "higher"
+    },
+    "aim error (rad)": {
+     "baseline": 0.07,
+     "candidate": 0.031,
+     "diff": -0.04,
+     "ci95": [
+      -0.047,
+      -0.032
+     ],
+     "boot95": [
+      -0.047,
+      -0.032
+     ],
+     "verdict": "better"
+    },
+    "teammates seen at a kick choice": {
+     "baseline": 7.62,
+     "candidate": 8.699,
+     "diff": 1.079,
+     "ci95": [
+      0.981,
+      1.177
+     ],
+     "boot95": [
+      0.983,
+      1.174
+     ],
+     "verdict": "better"
+    },
+    "contact bursts per 15 minutes": {
+     "baseline": 18.208,
+     "candidate": 17.917,
+     "diff": -0.292,
+     "ci95": [
+      -2.443,
+      1.86
+     ],
+     "boot95": [
+      -2.375,
+      1.792
+     ],
+     "verdict": "no clear difference"
+    },
+    "contact bursts per minute of possession": {
+     "baseline": 2.922,
+     "candidate": 1.456,
+     "diff": -1.466,
+     "ci95": [
+      -1.863,
+      -1.069
+     ],
+     "boot95": [
+      -1.853,
+      -1.08
+     ],
+     "verdict": "better"
+    }
+   }
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "11v11",
+   "status": "complete",
+   "judged": false,
+   "condition": "15-minute openings of the reference fixture, policy on the pressing side (away) against the reference possession side",
+   "metric": "goal difference per 15 minutes",
+   "unit": "matches",
+   "n": 24,
+   "baseline": 0.083,
+   "candidate": 1.208,
+   "diff": 1.125,
+   "ci95": [
+    0.785,
+    1.465
+   ],
+   "boot95": [
+    0.792,
+    1.458
+   ],
+   "verdict": "win",
+   "gained": 18,
+   "lost": 0,
+   "ownSkill": {
+    "measure": "gd",
+    "baseline": 0.083,
+    "candidate": 1.208,
+    "diff": 1.125,
+    "ci95": [
+     0.785,
+     1.465
+    ],
+    "boot95": [
+     0.792,
+     1.458
+    ],
+    "verdict": "better"
+   },
+   "registered": "goal difference 0 to +0.3 per 90",
+   "kpis": {
+    "shots per 15 minutes": {
+     "baseline": 1.583,
+     "candidate": 10.875,
+     "diff": 9.292,
+     "ci95": [
+      7.436,
+      11.148
+     ],
+     "boot95": [
+      7.5,
+      11.167
+     ],
+     "verdict": "better"
+    },
+    "shots on target per 15 minutes": {
+     "baseline": 0.792,
+     "candidate": 7.667,
+     "diff": 6.875,
+     "ci95": [
+      5.619,
+      8.131
+     ],
+     "boot95": [
+      5.667,
+      8.125
+     ],
+     "verdict": "better"
+    },
+    "shot distance (m)": {
+     "baseline": 14.452,
+     "candidate": 16.511,
+     "diff": 2.068,
+     "ci95": [
+      1.265,
+      2.871
+     ],
+     "boot95": [
+      1.299,
+      2.833
+     ],
+     "verdict": "higher"
+    },
+    "shots against per 15 minutes": {
+     "baseline": 0.125,
+     "candidate": 0.083,
+     "diff": -0.042,
+     "ci95": [
+      -0.262,
+      0.178
+     ],
+     "boot95": [
+      -0.25,
+      0.167
+     ],
+     "verdict": "no clear difference"
+    },
+    "direct receptions per 15 minutes": {
+     "baseline": 39.583,
+     "candidate": 8.5,
+     "diff": -31.083,
+     "ci95": [
+      -33.558,
+      -28.609
+     ],
+     "boot95": [
+      -33.625,
+      -28.708
+     ],
+     "verdict": "worse"
+    },
+    "completed passes per 15 minutes": {
+     "baseline": 54.125,
+     "candidate": 12.5,
+     "diff": -41.625,
+     "ci95": [
+      -43.881,
+      -39.369
+     ],
+     "boot95": [
+      -43.75,
+      -39.333
+     ],
+     "verdict": "worse"
+    },
+    "completed pass length (m)": {
+     "baseline": 10.314,
+     "candidate": 11.354,
+     "diff": 1.04,
+     "ci95": [
+      0.492,
+      1.588
+     ],
+     "boot95": [
+      0.512,
+      1.552
+     ],
+     "verdict": "higher"
+    },
+    "turnovers per 15 minutes": {
+     "baseline": 43.583,
+     "candidate": 37.333,
+     "diff": -6.25,
+     "ci95": [
+      -10.296,
+      -2.204
+     ],
+     "boot95": [
+      -9.917,
+      -2.042
+     ],
+     "verdict": "better"
+    },
+    "ball recoveries per 15 minutes": {
+     "baseline": 43.625,
+     "candidate": 41.417,
+     "diff": -2.208,
+     "ci95": [
+      -5.928,
+      1.511
+     ],
+     "boot95": [
+      -5.417,
+      1.792
+     ],
+     "verdict": "no clear difference"
+    },
+    "recovery distance from own goal (m)": {
+     "baseline": 57.622,
+     "candidate": 64.618,
+     "diff": 6.996,
+     "ci95": [
+      4.206,
+      9.787
+     ],
+     "boot95": [
+      4.343,
+      9.741
+     ],
+     "verdict": "better"
+    },
+    "recoveries in the final third per 15 minutes": {
+     "baseline": 10.25,
+     "candidate": 17.458,
+     "diff": 7.208,
+     "ci95": [
+      4.032,
+      10.385
+     ],
+     "boot95": [
+      3.958,
+      10.167
+     ],
+     "verdict": "better"
+    },
+    "press regains within 5 s per 15 minutes": {
+     "baseline": 19.542,
+     "candidate": 20.833,
+     "diff": 1.292,
+     "ci95": [
+      -1.808,
+      4.392
+     ],
+     "boot95": [
+      -1.583,
+      4.458
+     ],
+     "verdict": "no clear difference"
+    },
+    "territory": {
+     "baseline": 0.168,
+     "candidate": 0.32,
+     "diff": 0.152,
+     "ci95": [
+      0.1,
+      0.204
+     ],
+     "boot95": [
+      0.101,
+      0.202
+     ],
+     "verdict": "better"
+    },
+    "time in the final third": {
+     "baseline": 0.339,
+     "candidate": 0.511,
+     "diff": 0.172,
+     "ci95": [
+      0.111,
+      0.233
+     ],
+     "boot95": [
+      0.11,
+      0.226
+     ],
+     "verdict": "better"
+    },
+    "possession": {
+     "baseline": 0.571,
+     "candidate": 0.8,
+     "diff": 0.228,
+     "ci95": [
+      0.191,
+      0.266
+     ],
+     "boot95": [
+      0.192,
+      0.266
+     ],
+     "verdict": "better"
+    },
+    "saves by own keeper per 15 minutes": {
+     "baseline": 0.083,
+     "candidate": 0,
+     "diff": -0.083,
+     "ci95": [
+      -0.196,
+      0.03
+     ],
+     "boot95": [
+      -0.208,
+      0
+     ],
+     "verdict": "no clear difference"
+    },
+    "own shots saved by their keeper per 15 minutes": {
+     "baseline": 0.458,
+     "candidate": 2.75,
+     "diff": 2.292,
+     "ci95": [
+      1.609,
+      2.974
+     ],
+     "boot95": [
+      1.625,
+      2.958
+     ],
+     "verdict": "higher"
+    },
+    "aim error (rad)": {
+     "baseline": 0.065,
+     "candidate": 0.031,
+     "diff": -0.034,
+     "ci95": [
+      -0.042,
+      -0.025
+     ],
+     "boot95": [
+      -0.042,
+      -0.025
+     ],
+     "verdict": "better"
+    },
+    "teammates seen at a kick choice": {
+     "baseline": 7.445,
+     "candidate": 8.886,
+     "diff": 1.441,
+     "ci95": [
+      1.359,
+      1.522
+     ],
+     "boot95": [
+      1.364,
+      1.531
+     ],
+     "verdict": "better"
+    },
+    "contact bursts per 15 minutes": {
+     "baseline": 19.458,
+     "candidate": 15.167,
+     "diff": -4.292,
+     "ci95": [
+      -6.756,
+      -1.827
+     ],
+     "boot95": [
+      -6.625,
+      -1.875
+     ],
+     "verdict": "better"
+    },
+    "contact bursts per minute of possession": {
+     "baseline": 2.305,
+     "candidate": 1.273,
+     "diff": -1.032,
+     "ci95": [
+      -1.319,
+      -0.744
+     ],
+     "boot95": [
+      -1.302,
+      -0.742
+     ],
+     "verdict": "better"
+    }
+   }
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "11v11",
+   "status": "complete",
+   "judged": false,
+   "condition": "15-minute openings of the reference fixture, both sides pooled per seed",
+   "metric": "goal difference per 15 minutes",
+   "unit": "matches",
+   "n": 24,
+   "baseline": 0,
+   "candidate": 0.896,
+   "diff": 0.896,
+   "ci95": [
+    0.719,
+    1.073
+   ],
+   "boot95": [
+    0.729,
+    1.063
+   ],
+   "verdict": "win",
+   "gained": 22,
+   "lost": 0,
+   "ownSkill": {
+    "measure": "gd",
+    "baseline": 0,
+    "candidate": 0.896,
+    "diff": 0.896,
+    "ci95": [
+     0.719,
+     1.073
+    ],
+    "boot95": [
+     0.729,
+     1.063
+    ],
+    "verdict": "better"
+   },
+   "registered": "",
+   "kpis": {
+    "shots per 15 minutes": {
+     "baseline": 0.854,
+     "candidate": 8.146,
+     "diff": 7.292,
+     "ci95": [
+      6.094,
+      8.489
+     ],
+     "boot95": [
+      6.146,
+      8.5
+     ],
+     "verdict": "better"
+    },
+    "shots on target per 15 minutes": {
+     "baseline": 0.458,
+     "candidate": 5.75,
+     "diff": 5.292,
+     "ci95": [
+      4.496,
+      6.087
+     ],
+     "boot95": [
+      4.521,
+      6.063
+     ],
+     "verdict": "better"
+    },
+    "shots against per 15 minutes": {
+     "baseline": 0.854,
+     "candidate": 0.083,
+     "diff": -0.771,
+     "ci95": [
+      -1.179,
+      -0.362
+     ],
+     "boot95": [
+      -1.146,
+      -0.396
+     ],
+     "verdict": "better"
+    },
+    "direct receptions per 15 minutes": {
+     "baseline": 41.021,
+     "candidate": 8.208,
+     "diff": -32.813,
+     "ci95": [
+      -34.989,
+      -30.636
+     ],
+     "boot95": [
+      -34.854,
+      -30.688
+     ],
+     "verdict": "worse"
+    },
+    "completed passes per 15 minutes": {
+     "baseline": 57.729,
+     "candidate": 12.854,
+     "diff": -44.875,
+     "ci95": [
+      -47.478,
+      -42.272
+     ],
+     "boot95": [
+      -47.25,
+      -42.438
+     ],
+     "verdict": "worse"
+    },
+    "completed pass length (m)": {
+     "baseline": 10.683,
+     "candidate": 11.387,
+     "diff": 0.704,
+     "ci95": [
+      0.344,
+      1.064
+     ],
+     "boot95": [
+      0.359,
+      1.046
+     ],
+     "verdict": "higher"
+    },
+    "turnovers per 15 minutes": {
+     "baseline": 43.604,
+     "candidate": 40.229,
+     "diff": -3.375,
+     "ci95": [
+      -6.363,
+      -0.387
+     ],
+     "boot95": [
+      -6.125,
+      -0.271
+     ],
+     "verdict": "better"
+    },
+    "ball recoveries per 15 minutes": {
+     "baseline": 43.604,
+     "candidate": 44.417,
+     "diff": 0.813,
+     "ci95": [
+      -2.031,
+      3.656
+     ],
+     "boot95": [
+      -1.75,
+      3.813
+     ],
+     "verdict": "no clear difference"
+    },
+    "recovery distance from own goal (m)": {
+     "baseline": 48.718,
+     "candidate": 61.794,
+     "diff": 13.076,
+     "ci95": [
+      11.69,
+      14.462
+     ],
+     "boot95": [
+      11.751,
+      14.394
+     ],
+     "verdict": "better"
+    },
+    "recoveries in the final third per 15 minutes": {
+     "baseline": 6.063,
+     "candidate": 15.229,
+     "diff": 9.167,
+     "ci95": [
+      7.049,
+      11.284
+     ],
+     "boot95": [
+      7.021,
+      11.146
+     ],
+     "verdict": "better"
+    },
+    "press regains within 5 s per 15 minutes": {
+     "baseline": 19,
+     "candidate": 22.708,
+     "diff": 3.708,
+     "ci95": [
+      1.075,
+      6.342
+     ],
+     "boot95": [
+      1.354,
+      6.375
+     ],
+     "verdict": "better"
+    },
+    "territory": {
+     "baseline": 0,
+     "candidate": 0.273,
+     "diff": 0.273,
+     "ci95": [
+      0.249,
+      0.296
+     ],
+     "boot95": [
+      0.251,
+      0.294
+     ],
+     "verdict": "better"
+    },
+    "time in the final third": {
+     "baseline": 0.212,
+     "candidate": 0.441,
+     "diff": 0.229,
+     "ci95": [
+      0.196,
+      0.263
+     ],
+     "boot95": [
+      0.195,
+      0.261
+     ],
+     "verdict": "better"
+    },
+    "possession": {
+     "baseline": 0.5,
+     "candidate": 0.81,
+     "diff": 0.31,
+     "ci95": [
+      0.301,
+      0.32
+     ],
+     "boot95": [
+      0.301,
+      0.319
+     ],
+     "verdict": "better"
+    },
+    "saves by own keeper per 15 minutes": {
+     "baseline": 0.271,
+     "candidate": 0,
+     "diff": -0.271,
+     "ci95": [
+      -0.448,
+      -0.094
+     ],
+     "boot95": [
+      -0.438,
+      -0.104
+     ],
+     "verdict": "lower"
+    },
+    "own shots saved by their keeper per 15 minutes": {
+     "baseline": 0.271,
+     "candidate": 2.229,
+     "diff": 1.958,
+     "ci95": [
+      1.472,
+      2.444
+     ],
+     "boot95": [
+      1.5,
+      2.438
+     ],
+     "verdict": "higher"
+    },
+    "aim error (rad)": {
+     "baseline": 0.068,
+     "candidate": 0.031,
+     "diff": -0.037,
+     "ci95": [
+      -0.042,
+      -0.031
+     ],
+     "boot95": [
+      -0.042,
+      -0.032
+     ],
+     "verdict": "better"
+    },
+    "teammates seen at a kick choice": {
+     "baseline": 7.533,
+     "candidate": 8.793,
+     "diff": 1.26,
+     "ci95": [
+      1.196,
+      1.324
+     ],
+     "boot95": [
+      1.203,
+      1.322
+     ],
+     "verdict": "better"
+    },
+    "contact bursts per 15 minutes": {
+     "baseline": 18.833,
+     "candidate": 16.542,
+     "diff": -2.292,
+     "ci95": [
+      -4.173,
+      -0.411
+     ],
+     "boot95": [
+      -4.104,
+      -0.396
+     ],
+     "verdict": "better"
+    },
+    "contact bursts per minute of possession": {
+     "baseline": 2.613,
+     "candidate": 1.365,
+     "diff": -1.249,
+     "ci95": [
+      -1.492,
+      -1.006
+     ],
+     "boot95": [
+      -1.483,
+      -0.998
      ],
      "verdict": "better"
     }

@@ -453,5 +453,425 @@
    "left": "eleven.html?seed=1110000010&tick=67846",
    "right": "eleven.html?seed=1110000010&home=hand-written&away=place-contact&tick=67846"
   }
+ },
+ {
+  "id": "eleven-gaze-possession-best-case",
+  "format": "11v11",
+  "seed": 1110000000,
+  "fromSeconds": 305.6,
+  "toSeconds": 315.6,
+  "slowmo": "305.6-308.6@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Learned gaze",
+   "home": "gaze",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/06-gaze-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Learned gaze (possession side): goals",
+  "caption": "The learned gaze decides where each player looks.",
+  "selection": "best-case",
+  "rule": "largest paired gain in gd on the eval seeds (rank 1); densest 10 s of the policy side's goals in that match",
+  "metric": "seed gain 1 gd (goal difference +1); 1 goal in this window against 0 for the hand-written side in the same window",
+  "policy": "06-gaze",
+  "side": "possession",
+  "seconds": 900,
+  "viewer": {
+   "left": "eleven.html?seed=1110000000&tick=6112",
+   "right": "eleven.html?seed=1110000000&home=gaze&away=hand-written&tick=6112"
+  }
+ },
+ {
+  "id": "eleven-gaze-possession-typical",
+  "format": "11v11",
+  "seed": 1110000008,
+  "fromSeconds": 566.7,
+  "toSeconds": 576.7,
+  "slowmo": "570.7-573.7@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Learned gaze",
+   "home": "gaze",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/06-gaze-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Learned gaze (possession side): goals",
+  "caption": "The learned gaze decides where each player looks.",
+  "selection": "typical",
+  "rule": "median paired gain in gd (lower median of 24, next seed up with an event); 10 s centred on the policy side's median-in-time goal",
+  "metric": "seed gain 0 gd (goal difference +0); 3 shots in this window against 0 for the hand-written side",
+  "policy": "06-gaze",
+  "side": "possession",
+  "seconds": 900,
+  "viewer": {
+   "left": "eleven.html?seed=1110000008&tick=11334",
+   "right": "eleven.html?seed=1110000008&home=gaze&away=hand-written&tick=11334"
+  }
+ },
+ {
+  "id": "eleven-gaze-pressing-best-case",
+  "format": "11v11",
+  "seed": 1110000013,
+  "fromSeconds": 290.6,
+  "toSeconds": 300.6,
+  "slowmo": "290.6-293.6@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Learned gaze",
+   "home": "hand-written",
+   "away": "gaze",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/06-gaze-pressing.json"
+  },
+  "title": "Learned gaze (pressing side): goals",
+  "caption": "The learned gaze decides where each player looks.",
+  "selection": "best-case",
+  "rule": "largest paired gain in gd on the eval seeds (rank 1); densest 10 s of the policy side's goals in that match",
+  "metric": "seed gain 3 gd (goal difference +3); 1 goal in this window against 0 for the hand-written side in the same window",
+  "policy": "06-gaze",
+  "side": "pressing",
+  "seconds": 900,
+  "viewer": {
+   "left": "eleven.html?seed=1110000013&tick=5812",
+   "right": "eleven.html?seed=1110000013&home=hand-written&away=gaze&tick=5812"
+  }
+ },
+ {
+  "id": "eleven-gaze-pressing-typical",
+  "format": "11v11",
+  "seed": 1110000022,
+  "fromSeconds": 416.5,
+  "toSeconds": 426.5,
+  "slowmo": "420.5-423.5@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Learned gaze",
+   "home": "hand-written",
+   "away": "gaze",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/06-gaze-pressing.json"
+  },
+  "title": "Learned gaze (pressing side): goals",
+  "caption": "The learned gaze decides where each player looks.",
+  "selection": "typical",
+  "rule": "median paired gain in gd (lower median of 24); 10 s centred on the policy side's median-in-time goal",
+  "metric": "seed gain 1 gd (goal difference +1); 1 goal in this window against 0 for the hand-written side",
+  "policy": "06-gaze",
+  "side": "pressing",
+  "seconds": 900,
+  "viewer": {
+   "left": "eleven.html?seed=1110000022&tick=8330",
+   "right": "eleven.html?seed=1110000022&home=hand-written&away=gaze&tick=8330"
+  }
+ },
+ {
+  "id": "eleven-pass-value-possession-best-case",
+  "format": "11v11",
+  "seed": 1110000000,
+  "fromSeconds": 420.3,
+  "toSeconds": 430.3,
+  "slowmo": "420.3-423.3@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Pass value",
+   "home": "pass-value",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/02-pass-value-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Pass value (possession side): goals",
+  "caption": "A learned correction to the value of each pass and shot option.",
+  "selection": "best-case",
+  "rule": "largest paired gain in gd on the eval seeds (rank 1); densest 10 s of the policy side's goals in that match",
+  "metric": "seed gain 1 gd (goal difference +1); 1 goal in this window against 0 for the hand-written side in the same window",
+  "policy": "02-pass-value",
+  "side": "possession",
+  "seconds": 900,
+  "viewer": {
+   "left": "eleven.html?seed=1110000000&tick=8406",
+   "right": "eleven.html?seed=1110000000&home=pass-value&away=hand-written&tick=8406"
+  }
+ },
+ {
+  "id": "eleven-pass-value-possession-typical",
+  "format": "11v11",
+  "seed": 1110000009,
+  "fromSeconds": 270.8,
+  "toSeconds": 280.8,
+  "slowmo": "274.8-277.8@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Pass value",
+   "home": "pass-value",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/02-pass-value-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Pass value (possession side): goals",
+  "caption": "A learned correction to the value of each pass and shot option.",
+  "selection": "typical",
+  "rule": "median paired gain in gd (lower median of 24); 10 s centred on the policy side's median-in-time goal",
+  "metric": "seed gain 0 gd (goal difference +0); 1 shot in this window against 0 for the hand-written side",
+  "policy": "02-pass-value",
+  "side": "possession",
+  "seconds": 900,
+  "viewer": {
+   "left": "eleven.html?seed=1110000009&tick=5416",
+   "right": "eleven.html?seed=1110000009&home=pass-value&away=hand-written&tick=5416"
+  }
+ },
+ {
+  "id": "eleven-pass-value-pressing-best-case",
+  "format": "11v11",
+  "seed": 1110000001,
+  "fromSeconds": 153.5,
+  "toSeconds": 163.5,
+  "slowmo": "153.5-156.5@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Pass value",
+   "home": "hand-written",
+   "away": "pass-value",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/02-pass-value-pressing.json"
+  },
+  "title": "Pass value (pressing side): goals",
+  "caption": "A learned correction to the value of each pass and shot option.",
+  "selection": "best-case",
+  "rule": "largest paired gain in gd on the eval seeds (rank 1); densest 10 s of the policy side's goals in that match",
+  "metric": "seed gain 3 gd (goal difference +3); 1 goal in this window against 0 for the hand-written side in the same window",
+  "policy": "02-pass-value",
+  "side": "pressing",
+  "seconds": 900,
+  "viewer": {
+   "left": "eleven.html?seed=1110000001&tick=3070",
+   "right": "eleven.html?seed=1110000001&home=hand-written&away=pass-value&tick=3070"
+  }
+ },
+ {
+  "id": "eleven-pass-value-pressing-typical",
+  "format": "11v11",
+  "seed": 1110000020,
+  "fromSeconds": 374.6,
+  "toSeconds": 384.6,
+  "slowmo": "378.6-381.6@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Pass value",
+   "home": "hand-written",
+   "away": "pass-value",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/02-pass-value-pressing.json"
+  },
+  "title": "Pass value (pressing side): goals",
+  "caption": "A learned correction to the value of each pass and shot option.",
+  "selection": "typical",
+  "rule": "median paired gain in gd (lower median of 24); 10 s centred on the policy side's median-in-time goal",
+  "metric": "seed gain 1 gd (goal difference +1); 1 goal in this window against 0 for the hand-written side",
+  "policy": "02-pass-value",
+  "side": "pressing",
+  "seconds": 900,
+  "viewer": {
+   "left": "eleven.html?seed=1110000020&tick=7492",
+   "right": "eleven.html?seed=1110000020&home=hand-written&away=pass-value&tick=7492"
+  }
+ },
+ {
+  "id": "eleven-best-possession-best-case",
+  "format": "11v11",
+  "seed": 1110000000,
+  "fromSeconds": 897.2,
+  "toSeconds": 907.2,
+  "slowmo": "897.2-900.2@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Best",
+   "home": "best",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/best.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Best (possession side): goals",
+  "caption": "The registered stack of every component that carried its skill into the game.",
+  "selection": "best-case",
+  "rule": "largest paired gain in gd on the eval seeds (rank 1); densest 10 s of the policy side's goals in that match",
+  "metric": "seed gain 8 gd (goal difference +8); 1 goal in this window against 0 for the hand-written side in the same window",
+  "policy": "best",
+  "side": "possession",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000000&tick=17944",
+   "right": "eleven.html?seed=1110000000&home=best&away=hand-written&tick=17944"
+  }
+ },
+ {
+  "id": "eleven-best-possession-typical",
+  "format": "11v11",
+  "seed": 1110000022,
+  "fromSeconds": 2277.4,
+  "toSeconds": 2287.4,
+  "slowmo": "2281.4-2284.4@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Best",
+   "home": "best",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/best.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Best (possession side): goals",
+  "caption": "The registered stack of every component that carried its skill into the game.",
+  "selection": "typical",
+  "rule": "median paired gain in gd (lower median of 24); 10 s centred on the policy side's median-in-time goal",
+  "metric": "seed gain 4 gd (goal difference +4); 1 goal in this window against 0 for the hand-written side",
+  "policy": "best",
+  "side": "possession",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000022&tick=45548",
+   "right": "eleven.html?seed=1110000022&home=best&away=hand-written&tick=45548"
+  }
+ },
+ {
+  "id": "eleven-best-pressing-best-case",
+  "format": "11v11",
+  "seed": 1110000009,
+  "fromSeconds": 467.5,
+  "toSeconds": 477.5,
+  "slowmo": "467.5-470.5@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Best",
+   "home": "hand-written",
+   "away": "best",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/best-pressing.json"
+  },
+  "title": "Best (pressing side): goals",
+  "caption": "The registered stack of every component that carried its skill into the game.",
+  "selection": "best-case",
+  "rule": "largest paired gain in gd on the eval seeds (rank 1); densest 10 s of the policy side's goals in that match",
+  "metric": "seed gain 9 gd (goal difference +9); 1 goal in this window against 0 for the hand-written side in the same window",
+  "policy": "best",
+  "side": "pressing",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000009&tick=9350",
+   "right": "eleven.html?seed=1110000009&home=hand-written&away=best&tick=9350"
+  }
+ },
+ {
+  "id": "eleven-best-pressing-typical",
+  "format": "11v11",
+  "seed": 1110000012,
+  "fromSeconds": 2766.7,
+  "toSeconds": 2776.7,
+  "slowmo": "2770.7-2773.7@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Best",
+   "home": "hand-written",
+   "away": "best",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/best-pressing.json"
+  },
+  "title": "Best (pressing side): goals",
+  "caption": "The registered stack of every component that carried its skill into the game.",
+  "selection": "typical",
+  "rule": "median paired gain in gd (lower median of 24); 10 s centred on the policy side's median-in-time goal",
+  "metric": "seed gain 5 gd (goal difference +5); 1 goal in this window against 0 for the hand-written side",
+  "policy": "best",
+  "side": "pressing",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000012&tick=55334",
+   "right": "eleven.html?seed=1110000012&home=hand-written&away=best&tick=55334"
+  }
  }
 ]
