@@ -50,6 +50,12 @@ export const sources: Record<Format, Source[]> = {
       note: 'The evals-eleven stack for the possession side: 01 plan numbers, lookAround, placeContact, 02 pass value, 05 off-ball. Its plan replaces the side\'s own; on the pressing side use best-pressing.' },
     { name: 'best-pressing', label: 'Best stack (pressing)', experiment: 'evals-eleven', source: 'research/rl/evals/eleven/specs/best-pressing.json',
       note: 'The evals-eleven stack for the pressing side: lookAround, placeContact, 02 pass value, 05 off-ball, on the side\'s own plan (01 has no pressing plan).' },
+    { name: 'shoot-more', label: 'Shoot more', experiment: '02-pass-choice-value', source: X + '02-pass-choice-value/specs/control-flat-dose-11v11.json',
+      note: 'Control: the hand-written team with only experiment 02\'s flat dose, every shot +2.5 and every pass -1.9, on the side\'s own plan. No learned conditions.' },
+    { name: 'best-skills', label: 'Best skills', experiment: 'evals-eleven', source: 'research/rl/evals/eleven/specs/best-skills.json',
+      note: 'The evals-eleven stack without 02, for the possession side: 01 plan numbers, lookAround, placeContact, 05 off-ball. Its plan replaces the side\'s own; on the pressing side use best-skills-pressing.' },
+    { name: 'best-skills-pressing', label: 'Best skills (pressing)', experiment: 'evals-eleven', source: 'research/rl/evals/eleven/specs/best-skills-pressing.json',
+      note: 'The evals-eleven stack without 02, for the pressing side: lookAround, placeContact, 05 off-ball, on the side\'s own plan.' },
   ],
   '3v3': [
     { name: 'pass-value', label: 'Pass value', experiment: '02-pass-choice-value', source: X + '02-pass-choice-value/specs/final.json' },

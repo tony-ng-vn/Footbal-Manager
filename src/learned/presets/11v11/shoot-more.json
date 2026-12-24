@@ -1,0 +1,25 @@
+{
+ "name": "shoot-more",
+ "label": "Shoot more",
+ "experiment": "02-pass-choice-value",
+ "source": "research/rl/experiments/02-pass-choice-value/specs/control-flat-dose-11v11.json",
+ "note": "Control: the hand-written team with only experiment 02's flat dose, every shot +2.5 and every pass -1.9, on the side's own plan. No learned conditions.",
+ "modules": [
+  {
+   "use": "pass-value",
+   "params": {
+    "net": {
+     "layers": [
+      {
+       "w": [
+        [2.5,0,0,0,0,-1.9,0,0,0,0,0,0,0,0,0,0]
+       ],
+       "b": [0]
+      }
+     ]
+    },
+    "openPlay": true
+   }
+  }
+ ]
+}
