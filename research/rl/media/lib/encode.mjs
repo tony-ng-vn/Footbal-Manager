@@ -91,6 +91,19 @@ export function concat(files, out, { fps = 30, crf = 17, silentAudio = false } =
   return probe(out)
 }
 
+// A part of a video, re-encoded with the shared settings so it joins a reel.
+export function trim(video, out, { from = 0, to, fps = 30, crf = 17 } = {}) {
+  mkdirSync(dirname(out), { recursive: true })
+  const partial = out.replace(/\.mp4$/, '.partial.mp4')
+  try {
+    run(['-ss', String(from), ...(to === undefined ? [] : ['-to', String(to)]), '-i', video, ...h264(fps, crf), partial])
+    renameSync(partial, out)
+  } finally {
+    rmSync(partial, { force: true })
+  }
+  return probe(out)
+}
+
 export function still(video, seconds, out) {
   mkdirSync(dirname(out), { recursive: true })
   run(['-ss', String(Math.max(0, seconds)), '-i', video, '-frames:v', '1', '-update', '1', out])

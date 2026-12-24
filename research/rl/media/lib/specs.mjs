@@ -34,12 +34,12 @@ export function cardSpec(results, { width, height, fps = 30, seconds = 0, sample
   return { kind: 'card', width, height, fps, seconds, results: readable(results), sample: sample || results.sample || undefined }
 }
 
-export function titleSpec({ title, subtitle, kicker, width, height, fps = 30, seconds = 2, sample }) {
-  return { kind: 'title', width, height, fps, seconds, title, subtitle, kicker, sample: sample || undefined }
+export function titleSpec({ title, subtitle, kicker, width, height, fps = 30, seconds = 2, sample, settled }) {
+  return { kind: 'title', width, height, fps, seconds, title, subtitle, kicker, sample: sample || undefined, settled: settled || undefined }
 }
 
-export function endSpec({ title, lines, footer, verdict, width, height, fps = 30, seconds = 2.2, sample }) {
-  return { kind: 'end', width, height, fps, seconds, title, lines, footer, verdict, sample: sample || undefined }
+export function endSpec({ title, lines, footer, verdict, width, height, fps = 30, seconds = 2.2, sample, settled }) {
+  return { kind: 'end', width, height, fps, seconds, title, lines, footer, verdict, sample: sample || undefined, settled: settled || undefined }
 }
 
 // The closing line of a result, in words, from results.json alone.

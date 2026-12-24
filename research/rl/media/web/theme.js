@@ -163,8 +163,9 @@ export function ground(ctx, W, H) {
 
 // Each scene opens and closes through the night colour, so reels can be
 // joined with plain cuts and no extra encode.
+// open: 0 starts on the picture (a video's first frame is often its thumbnail).
 export function curtain(ctx, W, H, i, frames, fps, { open = .28, close = .2 } = {}) {
-  const a = Math.max(1 - ramp(i / fps, 0, open), ramp(i / fps, (frames - 1) / fps - close, (frames - 1) / fps))
+  const a = Math.max(open > 0 ? 1 - ramp(i / fps, 0, open) : 0, ramp(i / fps, (frames - 1) / fps - close, (frames - 1) / fps))
   if (a <= 0) return
   ctx.fillStyle = T.night
   ctx.globalAlpha = ease.inOut(a)

@@ -19,7 +19,7 @@ import { basename, dirname, resolve } from 'node:path'
 import { format, hash, loadReplay, parseSlowmo, plainErrors, writeJson } from './lib/io.mjs'
 import { closeStage, heroSpec, renderHero } from './lib/hero.mjs'
 import { clipReplays, evalsRoot, outputs } from './lib/capture.mjs'
-import { concat, probe } from './lib/encode.mjs'
+import { concat, probe, trim } from './lib/encode.mjs'
 import { segment } from './lib/pipeline.mjs'
 import { titleSpec, endSpec } from './lib/specs.mjs'
 
@@ -136,7 +136,7 @@ try {
       console.log(JSON.stringify(Array.isArray(result) ? result.map(r => r.out) : result))
     }
   } else if (command === 'reel') {
-    // plan: { title, subtitle, kicker, parts: [{ card: { title, subtitle, kicker, seconds } } | { video: "path-{format}.mp4" }], end: { title, lines } }
+    // plan: { parts: [{ card: { title, subtitle, kicker, seconds, settled } } | { video: "path-{format}.mp4", from, to } | { end: { title, lines } }] }
     if (!v.plan || !v.out) usage()
     const plan = JSON.parse(readFileSync(v.plan, 'utf8'))
     const size = format(v.format), out = resolve(v.out), work = resolve(dirname(out), 'segments')
@@ -154,7 +154,11 @@ try {
       } else if (part.video) {
         const file = resolve(dirname(resolve(v.plan)), part.video.replace('{format}', v.format))
         if (!existsSync(file)) throw new Error('Missing reel part ' + file)
-        parts.push(file)
+        if (part.from === undefined && part.to === undefined) { parts.push(file); continue }
+        // A part of the clip (seconds of the video), kept while the clip is unchanged.
+        const cut = resolve(work, `cut-${hash(file, statSync(file).mtimeMs, part.from, part.to)}.mp4`)
+        if (!existsSync(cut)) trim(file, cut, { from: part.from, to: part.to, fps })
+        parts.push(cut)
       }
     }
     const done = concat(parts, out, { fps })

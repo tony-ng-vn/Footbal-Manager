@@ -31,7 +31,8 @@ export function titleScene(ctx, spec) {
   const S = safe(W, H), tall = H / W > 1.5
   const frames = Math.max(1, Math.round((spec.seconds ?? 2) * fps))
   function draw(i) {
-    const o = frames === 1 ? 9 : i / fps
+    // A settled card is drawn finished from its first frame, as a poster.
+    const o = frames === 1 || spec.settled ? 9 : i / fps
     ground(ctx, W, H)
     const mark = chalk(ctx, W, H, ramp(o, 0, 1.1))
     // The learner's marker rolls in along the halfway line and stops on the spot.
@@ -64,7 +65,7 @@ export function titleScene(ctx, spec) {
       block(ctx, spec.subtitle, S.x, y, S.w * (tall ? 1 : .8), tall ? 44 : 36, { weight: 600, maxLines: 4, color: T.dim, leading: 1.26 })
       ctx.restore()
     }
-    if (frames > 1) curtain(ctx, W, H, i, frames, fps)
+    if (frames > 1) curtain(ctx, W, H, i, frames, fps, spec.settled ? { open: 0 } : undefined)
   }
   return { frames, draw }
 }
@@ -74,7 +75,8 @@ export function endScene(ctx, spec) {
   const S = safe(W, H), tall = H / W > 1.5
   const frames = Math.max(1, Math.round((spec.seconds ?? 2) * fps))
   function draw(i) {
-    const o = frames === 1 ? 9 : i / fps
+    // A settled card is drawn finished from its first frame, as a poster.
+    const o = frames === 1 || spec.settled ? 9 : i / fps
     ground(ctx, W, H)
     chalk(ctx, W, H, 1, true)
     let y = S.y + (tall ? 60 : 16)
@@ -105,7 +107,7 @@ export function endScene(ctx, spec) {
       fit(ctx, spec.footer, S.w, tall ? 30 : 26, 'label', 600)
       ctx.fillText(spec.footer, S.x, S.y + S.h)
     }
-    if (frames > 1) curtain(ctx, W, H, i, frames, fps)
+    if (frames > 1) curtain(ctx, W, H, i, frames, fps, spec.settled ? { open: 0 } : undefined)
   }
   return { frames, draw }
 }
