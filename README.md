@@ -129,6 +129,7 @@ See the [controls, editable assets, reproduction commands and motion rights](doc
 [research/rl](research/rl/README.md) trains and tests learned decisions on the same 3v3 and 11v11 engine, offline.
 It covers team descriptions, rollouts, evolution strategies, PPO, paired held-out evaluation, Elo ladders and replay recording.
 Read its [protocol](research/rl/PROTOCOL.md) before starting an experiment.
+Watch a trained team in either viewer with `?home=<preset>&away=<preset>`; [src/learned](src/learned/README.md) lists the presets.
 
 ## Body and learning research
 

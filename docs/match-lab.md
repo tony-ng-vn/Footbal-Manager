@@ -62,6 +62,16 @@ Use the existing Match Lab server.
 Share the commit with each frame link.
 Scores and event numbers can change with the simulation.
 
+## Watch a learned team
+
+Trained policies from [research/rl](../research/rl/README.md) play inside both viewers, selected by URL and off by default.
+Name a preset for either side, for example [`eleven.html?seed=83167&home=finisher&away=gaze`](http://127.0.0.1:5188/eleven.html?seed=83167&home=finisher&away=gaze) or [`/?seed=42&away=league-champion`](http://127.0.0.1:5188/?seed=42&away=league-champion).
+A missing side, or `hand-written`, keeps the game's own brain, and a URL without presets replays exactly as before.
+The scoreboard names each side's brain, such as `MCI · Learned gaze`.
+In 11v11, MCI stays the home possession side and LIV the away intensity side; a module changes only its own side's decisions.
+Presets, the JSON format and how to add a stacked team are in [src/learned](../src/learned/README.md).
+[Parity](../research/rl/evals/parity/PARITY.md) shows that each preset plays the same match in the game, in Chrome and in the research harness.
+
 ## What is already built
 
 - [Page](../index.html) and [routing](../src/lab.ts) share the root with the 2v1 drill, timing experiments and motion previews.
