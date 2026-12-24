@@ -1,0 +1,469 @@
+{
+ "node": "v22.21.1",
+ "seeds": {
+  "3v3": 1140300000,
+  "11v11": 1140310000
+ },
+ "finisher": {
+  "id": "07 finisher (network only)",
+  "shape": "37-64-64-4",
+  "parameters": 6852,
+  "forwardUs": 11.316,
+  "gameForwardUs": 48.296,
+  "gameForwardSameBits": true,
+  "perDecision": "two forwards every 4 ticks while the shot plan is active"
+ },
+ "rows": [
+  {
+   "id": "02 pass value",
+   "env": "3v3",
+   "spec": "research/rl/experiments/02-pass-choice-value/specs/final.json",
+   "games": 8,
+   "secondsEach": 60,
+   "timedRunsIdentical": 8,
+   "weights": {
+    "parameters": 17,
+    "bytes": 204,
+    "networks": 1,
+    "shapes": [
+     "16-1"
+    ]
+   },
+   "forwardUs": [
+    0.023
+   ],
+   "gameForwardUs": [
+    0.024
+   ],
+   "gameForwardSameBits": true,
+   "hooks": {
+    "value": {
+     "calls": 7204,
+     "perPlayerTick": 0.25,
+     "usPerCall": 1.01
+    }
+   },
+   "learnedSelfUsPerPlayerTick": 0.253,
+   "learnedSelfUsPerHookCall": 1.014,
+   "handWrittenInsideHooksUsPerPlayerTick": 0,
+   "elevenCoreShare": 0.0001115,
+   "gameMsPerSimMinute": {
+    "learned": 99.3,
+    "handWritten": 104.4,
+    "overhead": -5
+   }
+  },
+  {
+   "id": "03 release timing",
+   "env": "3v3",
+   "spec": "research/rl/experiments/03-release-timing-ppo/specs/final.json",
+   "games": 8,
+   "secondsEach": 60,
+   "timedRunsIdentical": 8,
+   "weights": {
+    "parameters": 1035,
+    "bytes": 20955,
+    "networks": 1,
+    "shapes": [
+     "39-24-3"
+    ]
+   },
+   "forwardUs": [
+    1.614
+   ],
+   "gameForwardUs": [
+    7.135
+   ],
+   "gameForwardSameBits": true,
+   "hooks": {
+    "release": {
+     "calls": 234,
+     "perPlayerTick": 0.008,
+     "usPerCall": 26.78
+    }
+   },
+   "learnedSelfUsPerPlayerTick": 0.217,
+   "learnedSelfUsPerHookCall": 26.783,
+   "handWrittenInsideHooksUsPerPlayerTick": 0,
+   "elevenCoreShare": 0.00009567,
+   "gameMsPerSimMinute": {
+    "learned": 105.8,
+    "handWritten": 105.4,
+    "overhead": 0.4
+   }
+  },
+  {
+   "id": "04 press or cover",
+   "env": "3v3",
+   "spec": "research/rl/experiments/04-press-or-cover/specs/final.json",
+   "games": 8,
+   "secondsEach": 60,
+   "timedRunsIdentical": 8,
+   "weights": {
+    "parameters": 3285,
+    "bytes": 68124,
+    "networks": 5,
+    "shapes": [
+     "39-16-1",
+     "39-16-1",
+     "39-16-1",
+     "39-16-1",
+     "39-16-1"
+    ]
+   },
+   "forwardUs": [
+    1.72,
+    1.109,
+    1.41,
+    1.268,
+    1.269
+   ],
+   "gameForwardUs": [
+    6.309,
+    5.362,
+    5.701,
+    4.958,
+    5.165
+   ],
+   "gameForwardSameBits": true,
+   "hooks": {
+    "closeDown": {
+     "calls": 7787,
+     "perPlayerTick": 0.27,
+     "usPerCall": 1.9
+    }
+   },
+   "learnedSelfUsPerPlayerTick": 0.398,
+   "learnedSelfUsPerHookCall": 1.473,
+   "handWrittenInsideHooksUsPerPlayerTick": 0.116,
+   "elevenCoreShare": 0.0001751,
+   "gameMsPerSimMinute": {
+    "learned": 98.7,
+    "handWritten": 94.1,
+    "overhead": 4.6
+   }
+  },
+  {
+   "id": "05 off-ball",
+   "env": "3v3",
+   "spec": "research/rl/experiments/05-offball-mappo/specs/final.json",
+   "games": 8,
+   "secondsEach": 60,
+   "timedRunsIdentical": 8,
+   "weights": {
+    "parameters": 2306,
+    "bytes": 47618,
+    "networks": 1,
+    "shapes": [
+     "36-32-32-2"
+    ]
+   },
+   "forwardUs": [
+    5.251
+   ],
+   "gameForwardUs": [
+    25.787
+   ],
+   "gameForwardSameBits": true,
+   "hooks": {
+    "support": {
+     "calls": 18893,
+     "perPlayerTick": 0.655,
+     "usPerCall": 10.64
+    }
+   },
+   "learnedSelfUsPerPlayerTick": 1.049,
+   "learnedSelfUsPerHookCall": 1.6,
+   "handWrittenInsideHooksUsPerPlayerTick": 5.927,
+   "elevenCoreShare": 0.0004616,
+   "gameMsPerSimMinute": {
+    "learned": 97.5,
+    "handWritten": 93.8,
+    "overhead": 3.8
+   }
+  },
+  {
+   "id": "06 learned gaze",
+   "env": "3v3",
+   "spec": "research/rl/experiments/06-learned-gaze/specs/final.json",
+   "games": 8,
+   "secondsEach": 60,
+   "timedRunsIdentical": 8,
+   "weights": {
+    "parameters": 1191,
+    "bytes": 24673,
+    "networks": 1,
+    "shapes": [
+     "29-32-7"
+    ]
+   },
+   "forwardUs": [
+    2.072
+   ],
+   "gameForwardUs": [
+    8.658
+   ],
+   "gameForwardSameBits": true,
+   "hooks": {
+    "attention": {
+     "calls": 28824,
+     "perPlayerTick": 1,
+     "usPerCall": 1.14
+    }
+   },
+   "learnedSelfUsPerPlayerTick": 1.138,
+   "learnedSelfUsPerHookCall": 1.138,
+   "handWrittenInsideHooksUsPerPlayerTick": 0,
+   "elevenCoreShare": 0.0005009,
+   "gameMsPerSimMinute": {
+    "learned": 93.1,
+    "handWritten": 95.5,
+    "overhead": -2.4
+   }
+  },
+  {
+   "id": "08 league champion",
+   "env": "3v3",
+   "spec": "research/rl/experiments/08-selfplay-league/specs/final.json",
+   "games": 8,
+   "secondsEach": 60,
+   "timedRunsIdentical": 8,
+   "weights": {
+    "parameters": 0,
+    "bytes": 171,
+    "networks": 0,
+    "shapes": []
+   },
+   "forwardUs": [],
+   "gameForwardUs": [],
+   "gameForwardSameBits": true,
+   "hooks": {
+    "support": {
+     "calls": 19847,
+     "perPlayerTick": 0.689,
+     "usPerCall": 7.63
+    },
+    "value": {
+     "calls": 5152,
+     "perPlayerTick": 0.179,
+     "usPerCall": 0.2
+    },
+    "release": {
+     "calls": 125,
+     "perPlayerTick": 0.004,
+     "usPerCall": 3.45
+    }
+   },
+   "learnedSelfUsPerPlayerTick": 5.302,
+   "learnedSelfUsPerHookCall": 6.083,
+   "handWrittenInsideHooksUsPerPlayerTick": 0,
+   "elevenCoreShare": 0.002333,
+   "gameMsPerSimMinute": {
+    "learned": 95.1,
+    "handWritten": 95.4,
+    "overhead": -0.3
+   }
+  },
+  {
+   "id": "03 release timing",
+   "env": "11v11",
+   "spec": "research/rl/experiments/03-release-timing-ppo/specs/final-11v11.json",
+   "games": 1,
+   "secondsEach": 120,
+   "timedRunsIdentical": 1,
+   "weights": {
+    "parameters": 1035,
+    "bytes": 20955,
+    "networks": 1,
+    "shapes": [
+     "39-24-3"
+    ]
+   },
+   "forwardUs": [
+    1.784
+   ],
+   "gameForwardUs": [
+    7.134
+   ],
+   "gameForwardSameBits": true,
+   "hooks": {
+    "release": {
+     "calls": 50,
+     "perPlayerTick": 0.002,
+     "usPerCall": 42.65
+    }
+   },
+   "learnedSelfUsPerPlayerTick": 0.081,
+   "learnedSelfUsPerHookCall": 42.649,
+   "handWrittenInsideHooksUsPerPlayerTick": 0,
+   "elevenCoreShare": 0.00003553,
+   "gameMsPerSimMinute": {
+    "learned": 1019.9,
+    "handWritten": 944.4,
+    "overhead": 75.5
+   }
+  },
+  {
+   "id": "04 press or cover",
+   "env": "11v11",
+   "spec": "research/rl/experiments/04-press-or-cover/specs/final-11v11.json",
+   "games": 1,
+   "secondsEach": 120,
+   "timedRunsIdentical": 1,
+   "weights": {
+    "parameters": 3285,
+    "bytes": 68124,
+    "networks": 5,
+    "shapes": [
+     "39-16-1",
+     "39-16-1",
+     "39-16-1",
+     "39-16-1",
+     "39-16-1"
+    ]
+   },
+   "forwardUs": [
+    1.196,
+    1.159,
+    1.616,
+    1.241,
+    1.214
+   ],
+   "gameForwardUs": [
+    4.196,
+    5.175,
+    4.795,
+    4.381,
+    4.887
+   ],
+   "gameForwardSameBits": true,
+   "hooks": {
+    "closeDown": {
+     "calls": 2323,
+     "perPlayerTick": 0.088,
+     "usPerCall": 13.66
+    }
+   },
+   "learnedSelfUsPerPlayerTick": 0.96,
+   "learnedSelfUsPerHookCall": 10.912,
+   "handWrittenInsideHooksUsPerPlayerTick": 0.242,
+   "elevenCoreShare": 0.0004223,
+   "gameMsPerSimMinute": {
+    "learned": 1041.8,
+    "handWritten": 933.8,
+    "overhead": 108
+   }
+  },
+  {
+   "id": "05 off-ball",
+   "env": "11v11",
+   "spec": "research/rl/experiments/05-offball-mappo/specs/transfer-11v11.json",
+   "games": 1,
+   "secondsEach": 120,
+   "timedRunsIdentical": 1,
+   "weights": {
+    "parameters": 2306,
+    "bytes": 47618,
+    "networks": 1,
+    "shapes": [
+     "36-32-32-2"
+    ]
+   },
+   "forwardUs": [
+    4.529
+   ],
+   "gameForwardUs": [
+    21.025
+   ],
+   "gameForwardSameBits": true,
+   "hooks": {
+    "support": {
+     "calls": 22934,
+     "perPlayerTick": 0.868,
+     "usPerCall": 20.62
+    }
+   },
+   "learnedSelfUsPerPlayerTick": 1.97,
+   "learnedSelfUsPerHookCall": 2.268,
+   "handWrittenInsideHooksUsPerPlayerTick": 15.935,
+   "elevenCoreShare": 0.0008666,
+   "gameMsPerSimMinute": {
+    "learned": 1008.3,
+    "handWritten": 869.8,
+    "overhead": 138.5
+   }
+  },
+  {
+   "id": "06 learned gaze",
+   "env": "11v11",
+   "spec": "research/rl/experiments/06-learned-gaze/specs/final11.json",
+   "games": 1,
+   "secondsEach": 120,
+   "timedRunsIdentical": 1,
+   "weights": {
+    "parameters": 1191,
+    "bytes": 24673,
+    "networks": 1,
+    "shapes": [
+     "29-32-7"
+    ]
+   },
+   "forwardUs": [
+    1.913
+   ],
+   "gameForwardUs": [
+    11.968
+   ],
+   "gameForwardSameBits": true,
+   "hooks": {
+    "attention": {
+     "calls": 26411,
+     "perPlayerTick": 1,
+     "usPerCall": 2.4
+    }
+   },
+   "learnedSelfUsPerPlayerTick": 2.399,
+   "learnedSelfUsPerHookCall": 2.399,
+   "handWrittenInsideHooksUsPerPlayerTick": 0,
+   "elevenCoreShare": 0.001056,
+   "gameMsPerSimMinute": {
+    "learned": 856.4,
+    "handWritten": 875.2,
+    "overhead": -18.8
+   }
+  },
+  {
+   "id": "08 league DNA",
+   "env": "11v11",
+   "spec": "research/rl/experiments/08-selfplay-league/specs/transfer-11v11.json",
+   "games": 1,
+   "secondsEach": 120,
+   "timedRunsIdentical": 1,
+   "weights": {
+    "parameters": 0,
+    "bytes": 145,
+    "networks": 0,
+    "shapes": []
+   },
+   "forwardUs": [],
+   "gameForwardUs": [],
+   "gameForwardSameBits": true,
+   "hooks": {
+    "value": {
+     "calls": 2388,
+     "perPlayerTick": 0.09,
+     "usPerCall": 0.85
+    }
+   },
+   "learnedSelfUsPerPlayerTick": 0.025,
+   "learnedSelfUsPerHookCall": 0.281,
+   "handWrittenInsideHooksUsPerPlayerTick": 0.051,
+   "elevenCoreShare": 0.00001118,
+   "gameMsPerSimMinute": {
+    "learned": 739.6,
+    "handWritten": 860.9,
+    "overhead": -121.3
+   }
+  }
+ ]
+}
