@@ -1,0 +1,370 @@
+{
+ "env": "3v3",
+ "seconds": 60,
+ "openings": 2000,
+ "seeds": [
+  1130300000,
+  1130301999
+ ],
+ "games": 20000,
+ "cpuSeconds": 1869.9,
+ "note": "Per opening: the learned side from both ends against an ordinary side, minus two ordinary sides on the same opening and leg. One opening is one unit.",
+ "arms": {
+  "legal:legal": {
+   "weights": "final-legal.json",
+   "leg": "legal leg for every player",
+   "openings": 2000,
+   "goalDifference": {
+    "mean": 0.045,
+    "ci95": [
+     0.0193,
+     0.0707
+    ],
+    "boot95": [
+     0.0198,
+     0.0703
+    ],
+    "gained": 728,
+    "equal": 675,
+    "lost": 597,
+    "verdict": "win"
+   },
+   "goalsFor": {
+    "mean": 0.0455,
+    "ci95": [
+     0.0232,
+     0.0678
+    ],
+    "boot95": [
+     0.024,
+     0.0683
+    ],
+    "gained": 671,
+    "equal": 750,
+    "lost": 579,
+    "verdict": "win"
+   },
+   "goalsAgainst": {
+    "mean": 0.0005,
+    "ci95": [
+     -0.0182,
+     0.0192
+    ],
+    "boot95": [
+     -0.019,
+     0.0185
+    ],
+    "gained": 478,
+    "equal": 1035,
+    "lost": 487,
+    "verdict": "null"
+   },
+   "shots": {
+    "mean": 0.0705,
+    "ci95": [
+     -0.0088,
+     0.1498
+    ],
+    "boot95": [
+     -0.0063,
+     0.149
+    ],
+    "gained": 910,
+    "equal": 212,
+    "lost": 878,
+    "verdict": "null"
+   },
+   "learnedSide": {
+    "goals": 1688,
+    "conceded": 1508,
+    "shots": 19470,
+    "strikes": 51886,
+    "strikesInBudget": 51886,
+    "bursts": 26491,
+    "repeats": 4,
+    "outside": 1.501,
+    "goalsPerShot": 0.0867,
+    "perGame": 0.422
+   },
+   "ordinarySides": {
+    "goals": 1506,
+    "conceded": 1506,
+    "shots": 19188,
+    "strikes": 50673,
+    "strikesInBudget": 50673,
+    "bursts": 30155,
+    "repeats": 1,
+    "outside": 1.501,
+    "goalsPerShot": 0.0785,
+    "perGame": 0.3765
+   }
+  },
+  "legal:free": {
+   "weights": "final-legal.json",
+   "leg": "no leg limit (the game)",
+   "openings": 2000,
+   "goalDifference": {
+    "mean": 0.0333,
+    "ci95": [
+     0.0068,
+     0.0597
+    ],
+    "boot95": [
+     0.0065,
+     0.0585
+    ],
+    "gained": 696,
+    "equal": 677,
+    "lost": 627,
+    "verdict": "win"
+   },
+   "goalsFor": {
+    "mean": 0.027,
+    "ci95": [
+     0.0009,
+     0.0531
+    ],
+    "boot95": [
+     0.0005,
+     0.0532
+    ],
+    "gained": 688,
+    "equal": 702,
+    "lost": 610,
+    "verdict": "win"
+   },
+   "goalsAgainst": {
+    "mean": -0.0063,
+    "ci95": [
+     -0.0285,
+     0.016
+    ],
+    "boot95": [
+     -0.0283,
+     0.015
+    ],
+    "gained": 563,
+    "equal": 884,
+    "lost": 553,
+    "verdict": "null"
+   },
+   "shots": {
+    "mean": 0.0283,
+    "ci95": [
+     -0.0503,
+     0.1068
+    ],
+    "boot95": [
+     -0.0527,
+     0.1047
+    ],
+    "gained": 892,
+    "equal": 216,
+    "lost": 892,
+    "verdict": "null"
+   },
+   "learnedSide": {
+    "goals": 2041,
+    "conceded": 1908,
+    "shots": 19735,
+    "strikes": 51682,
+    "strikesInBudget": 43914,
+    "bursts": 24059,
+    "repeats": 3,
+    "outside": 1.501,
+    "goalsPerShot": 0.1034,
+    "perGame": 0.5102
+   },
+   "ordinarySides": {
+    "goals": 1933,
+    "conceded": 1933,
+    "shots": 19622,
+    "strikes": 50612,
+    "strikesInBudget": 42200,
+    "bursts": 26343,
+    "repeats": 2,
+    "outside": 1.501,
+    "goalsPerShot": 0.0985,
+    "perGame": 0.4833
+   }
+  },
+  "unlimited:free": {
+   "weights": "final-unlimited.json",
+   "leg": "no leg limit (the game)",
+   "openings": 2000,
+   "goalDifference": {
+    "mean": 0.0573,
+    "ci95": [
+     0.031,
+     0.0835
+    ],
+    "boot95": [
+     0.033,
+     0.0848
+    ],
+    "gained": 748,
+    "equal": 660,
+    "lost": 592,
+    "verdict": "win"
+   },
+   "goalsFor": {
+    "mean": 0.0653,
+    "ci95": [
+     0.0404,
+     0.0901
+    ],
+    "boot95": [
+     0.0415,
+     0.0895
+    ],
+    "gained": 740,
+    "equal": 656,
+    "lost": 604,
+    "verdict": "win"
+   },
+   "goalsAgainst": {
+    "mean": 0.008,
+    "ci95": [
+     -0.0148,
+     0.0308
+    ],
+    "boot95": [
+     -0.015,
+     0.0305
+    ],
+    "gained": 573,
+    "equal": 897,
+    "lost": 530,
+    "verdict": "null"
+   },
+   "shots": {
+    "mean": 0.031,
+    "ci95": [
+     -0.0487,
+     0.1107
+    ],
+    "boot95": [
+     -0.0495,
+     0.1103
+    ],
+    "gained": 881,
+    "equal": 237,
+    "lost": 882,
+    "verdict": "null"
+   },
+   "learnedSide": {
+    "goals": 2194,
+    "conceded": 1965,
+    "shots": 19746,
+    "strikes": 52390,
+    "strikesInBudget": 43581,
+    "bursts": 22973,
+    "repeats": 3,
+    "outside": 1.501,
+    "goalsPerShot": 0.1111,
+    "perGame": 0.5485
+   },
+   "ordinarySides": {
+    "goals": 1933,
+    "conceded": 1933,
+    "shots": 19622,
+    "strikes": 50612,
+    "strikesInBudget": 42200,
+    "bursts": 26343,
+    "repeats": 2,
+    "outside": 1.501,
+    "goalsPerShot": 0.0985,
+    "perGame": 0.4833
+   }
+  },
+  "unlimited:legal": {
+   "weights": "final-unlimited.json",
+   "leg": "legal leg for every player",
+   "openings": 2000,
+   "goalDifference": {
+    "mean": 0.0318,
+    "ci95": [
+     0.0068,
+     0.0567
+    ],
+    "boot95": [
+     0.0073,
+     0.057
+    ],
+    "gained": 675,
+    "equal": 715,
+    "lost": 610,
+    "verdict": "win"
+   },
+   "goalsFor": {
+    "mean": 0.0255,
+    "ci95": [
+     0.0035,
+     0.0475
+    ],
+    "boot95": [
+     0.0037,
+     0.0473
+    ],
+    "gained": 607,
+    "equal": 820,
+    "lost": 573,
+    "verdict": "win"
+   },
+   "goalsAgainst": {
+    "mean": -0.0063,
+    "ci95": [
+     -0.0245,
+     0.012
+    ],
+    "boot95": [
+     -0.024,
+     0.0118
+    ],
+    "gained": 465,
+    "equal": 1051,
+    "lost": 484,
+    "verdict": "null"
+   },
+   "shots": {
+    "mean": -0.0035,
+    "ci95": [
+     -0.0848,
+     0.0778
+    ],
+    "boot95": [
+     -0.0828,
+     0.0788
+    ],
+    "gained": 861,
+    "equal": 232,
+    "lost": 907,
+    "verdict": "null"
+   },
+   "learnedSide": {
+    "goals": 1608,
+    "conceded": 1481,
+    "shots": 19174,
+    "strikes": 52345,
+    "strikesInBudget": 52345,
+    "bursts": 26120,
+    "repeats": 1,
+    "outside": 1.501,
+    "goalsPerShot": 0.0839,
+    "perGame": 0.402
+   },
+   "ordinarySides": {
+    "goals": 1506,
+    "conceded": 1506,
+    "shots": 19188,
+    "strikes": 50673,
+    "strikesInBudget": 50673,
+    "bursts": 30155,
+    "repeats": 1,
+    "outside": 1.501,
+    "goalsPerShot": 0.0785,
+    "perGame": 0.3765
+   }
+  }
+ }
+}

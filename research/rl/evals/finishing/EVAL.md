@@ -160,6 +160,24 @@ Reported beside them: on the game leg, `placeContact` + legal weights is −6.39
 - **The mechanism I registered is real.** Every combination over-corrects. The ball starts on a line 2.2 to 2.4 m from the keeper instead of 1.4 m, on target falls from 90% to 61% (unlimited weights) and from 74% to 38% (legal weights), and shots wide go from 221 to 586 and from 683 to 1,423. The unlimited-weights forward is accurate enough that the extra distance from the keeper pays for the extra misses at long range. The legal-weights forward is not.
 - So 07 and 09 are two answers to one cause. In the game they do not add up: the stack adds 1.1 points to a 14.6-point gain, and only for one of the two learned forwards.
 
+### 3. Real matches
+
+#### 3v3: a small win in every arm, smaller than 07 reported
+
+2,000 fresh openings (1,130,300,000 to 1,130,301,999), 60-second games, 20,000 games ([`logs/small.json`](logs/small.json)). Per opening, the side with the finisher plays from both ends against a hand-written side. The baseline is two hand-written sides on the same opening and leg. One opening is one unit. The finisher acts only while its player's plan is a shot at goal.
+
+| Weights : leg | Goal difference per game | Goals for | Goals against | Goals per shot (finisher side vs hand-written) | Verdict | Registered |
+| --- | --- | --- | --- | --- | --- | --- |
+| Unlimited : no leg limit (the game) | **+0.057 (+0.031 to +0.084)** | +0.065 (+0.040 to +0.090) | +0.008, null | 0.111 vs 0.099 | win | +0.03 to +0.08 |
+| Legal : no leg limit | +0.033 (+0.007 to +0.060) | +0.027 (+0.001 to +0.053) | −0.006, null | 0.103 vs 0.099 | win | +0.03 to +0.08 |
+| Legal : legal leg (07's setting) | +0.045 (+0.019 to +0.071) | +0.046 (+0.023 to +0.068) | +0.001, null | 0.087 vs 0.079 | win | +0.08 (+0.05 to +0.11) |
+| Unlimited : legal leg | +0.032 (+0.007 to +0.057) | +0.026 (+0.004 to +0.048) | −0.006, null | 0.084 vs 0.079 | win | not registered |
+
+- **The finishing gain carries into 3v3 games.** The side with the finisher scores more from the same number of shots (shots per game: null in every arm, −0.08 to +0.15). It concedes no more. Goals per shot rise 13% in the game's setting (0.0985 to 0.111).
+- **07's own setting comes in below its registered range.** 07 reported +0.08 on its 1,000 openings. On 2,000 fresh openings it is +0.045, and the interval (+0.019 to +0.071) excludes +0.08. The sign holds and the size was optimistic.
+- The bootstrap intervals agree with the normal ones to 0.002. The finisher sides have fewer contact bursts than the hand-written sides (22,973 against 26,343 on the game leg), so the gain does not come from bursts.
+- **`placeContact` does nothing in 3v3**, as 09 found: 50 of 50 fresh openings (1,130,390,000 to 1,130,390,049) are identical with and without it. 3v3 shots never take the timed route it changes. It has no 3v3 arm.
+
 ### 4. Keeper robustness: every gain holds, and the engine barely varies its keeper
 
 4,000 chances per panel (1,130,100,000 to 1,130,103,999), every arm on both legs ([`logs/drill-keepers.json`](logs/drill-keepers.json)). Direct goals per 100 and the difference from the hand-written forward with no leg limit. "Changed" is how many of the hand-written forward's 8,000 chances (both legs) play out differently from the familiar condition.

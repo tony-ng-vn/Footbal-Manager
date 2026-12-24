@@ -1,0 +1,6828 @@
+{
+ "group": "finishing",
+ "seedBlock": [
+  1130000000,
+  1130999999
+ ],
+ "games": 620000,
+ "cpuHours": 0.94,
+ "note": "Drill rows count chances as games. Differences are candidate minus baseline: per 100 chances (drill), per game (3v3) or per 90 minutes (11v11). Intervals are normal 95%; boot95 is the percentile bootstrap.",
+ "rows": [
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, no leg limit (how the game plays), 10,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 10.96,
+   "candidate": 18.27,
+   "diff": 7.31,
+   "ci95": [
+    6.59,
+    8.03
+   ],
+   "boot95": [
+    6.61,
+    8.01
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.953,
+     0.9666
+    ],
+    "keeper distance from the shot line, median m": [
+     0.675,
+     1.669
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.008
+    ],
+    "keeper saves": [
+     3037,
+     2646
+    ],
+    "shots wide": [
+     129,
+     113
+    ],
+    "shots over the bar": [
+     5,
+     4
+    ],
+    "blocked by the defender": [
+     1182,
+     1027
+    ],
+    "time to shot, median s": [
+     2.345,
+     2.137
+    ],
+    "ball speed at the shot, median m/s": [
+     16.191,
+     15.687
+    ],
+    "chances with a contact burst": [
+     1553,
+     1151
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, no leg limit (how the game plays), 10,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 10.96,
+   "candidate": 18.97,
+   "diff": 8.01,
+   "ci95": [
+    7.14,
+    8.88
+   ],
+   "boot95": [
+    7.17,
+    8.89
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.953,
+     0.7366
+    ],
+    "keeper distance from the shot line, median m": [
+     0.675,
+     1.439
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.055
+    ],
+    "keeper saves": [
+     3037,
+     1788
+    ],
+    "shots wide": [
+     129,
+     683
+    ],
+    "shots over the bar": [
+     5,
+     15
+    ],
+    "blocked by the defender": [
+     1182,
+     637
+    ],
+    "time to shot, median s": [
+     2.345,
+     2.207
+    ],
+    "ball speed at the shot, median m/s": [
+     16.191,
+     15.845
+    ],
+    "chances with a contact burst": [
+     1553,
+     3014
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, no leg limit (how the game plays), 10,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 10.96,
+   "candidate": 25.58,
+   "diff": 14.62,
+   "ci95": [
+    13.71,
+    15.53
+   ],
+   "boot95": [
+    13.74,
+    15.51
+   ],
+   "verdict": "win",
+   "registered": "+15 (+13 to +18): a win",
+   "kpis": {
+    "on-target share": [
+     0.953,
+     0.9022
+    ],
+    "keeper distance from the shot line, median m": [
+     0.675,
+     1.401
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.042
+    ],
+    "keeper saves": [
+     3037,
+     1818
+    ],
+    "shots wide": [
+     129,
+     221
+    ],
+    "shots over the bar": [
+     5,
+     6
+    ],
+    "blocked by the defender": [
+     1182,
+     795
+    ],
+    "time to shot, median s": [
+     2.345,
+     2.23
+    ],
+    "ball speed at the shot, median m/s": [
+     16.191,
+     16.485
+    ],
+    "chances with a contact burst": [
+     1553,
+     1554
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal+09-place-contact",
+   "preset": "finisher+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, no leg limit (how the game plays), 10,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 10.96,
+   "candidate": 12.58,
+   "diff": 1.62,
+   "ci95": [
+    0.81,
+    2.43
+   ],
+   "boot95": [
+    0.8,
+    2.46
+   ],
+   "verdict": "win",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.953,
+     0.3816
+    ],
+    "keeper distance from the shot line, median m": [
+     0.675,
+     2.443
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.062
+    ],
+    "keeper saves": [
+     3037,
+     2085
+    ],
+    "shots wide": [
+     129,
+     1423
+    ],
+    "shots over the bar": [
+     5,
+     16
+    ],
+    "blocked by the defender": [
+     1182,
+     451
+    ],
+    "time to shot, median s": [
+     2.345,
+     2.079
+    ],
+    "ball speed at the shot, median m/s": [
+     16.191,
+     15.638
+    ],
+    "chances with a contact burst": [
+     1553,
+     2634
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, no leg limit (how the game plays), 10,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 10.96,
+   "candidate": 26.68,
+   "diff": 15.72,
+   "ci95": [
+    14.77,
+    16.67
+   ],
+   "boot95": [
+    14.81,
+    16.66
+   ],
+   "verdict": "win",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.953,
+     0.6143
+    ],
+    "keeper distance from the shot line, median m": [
+     0.675,
+     2.244
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.045
+    ],
+    "keeper saves": [
+     3037,
+     1602
+    ],
+    "shots wide": [
+     129,
+     586
+    ],
+    "shots over the bar": [
+     5,
+     36
+    ],
+    "blocked by the defender": [
+     1182,
+     535
+    ],
+    "time to shot, median s": [
+     2.345,
+     2.111
+    ],
+    "ball speed at the shot, median m/s": [
+     16.191,
+     16.471
+    ],
+    "chances with a contact burst": [
+     1553,
+     1379
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, no leg limit (how the game plays), 10,000 fresh chances, against: 07 forward trained under the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 18.97,
+   "candidate": 25.58,
+   "diff": 6.61,
+   "ci95": [
+    5.73,
+    7.49
+   ],
+   "boot95": [
+    5.71,
+    7.49
+   ],
+   "verdict": "win",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.7366,
+     0.9022
+    ],
+    "keeper distance from the shot line, median m": [
+     1.439,
+     1.401
+    ],
+    "aim error, median abs rad": [
+     0.055,
+     0.042
+    ],
+    "keeper saves": [
+     1788,
+     1818
+    ],
+    "shots wide": [
+     683,
+     221
+    ],
+    "shots over the bar": [
+     15,
+     6
+    ],
+    "blocked by the defender": [
+     637,
+     795
+    ],
+    "time to shot, median s": [
+     2.207,
+     2.23
+    ],
+    "ball speed at the shot, median m/s": [
+     15.845,
+     16.485
+    ],
+    "chances with a contact burst": [
+     3014,
+     1554
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, no leg limit (how the game plays), 10,000 fresh chances, against: placeContact",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 18.27,
+   "candidate": 18.97,
+   "diff": 0.7,
+   "ci95": [
+    -0.23,
+    1.63
+   ],
+   "boot95": [
+    -0.22,
+    1.6
+   ],
+   "verdict": "no clear difference",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.9666,
+     0.7366
+    ],
+    "keeper distance from the shot line, median m": [
+     1.669,
+     1.439
+    ],
+    "aim error, median abs rad": [
+     0.008,
+     0.055
+    ],
+    "keeper saves": [
+     2646,
+     1788
+    ],
+    "shots wide": [
+     113,
+     683
+    ],
+    "shots over the bar": [
+     4,
+     15
+    ],
+    "blocked by the defender": [
+     1027,
+     637
+    ],
+    "time to shot, median s": [
+     2.137,
+     2.207
+    ],
+    "ball speed at the shot, median m/s": [
+     15.687,
+     15.845
+    ],
+    "chances with a contact burst": [
+     1151,
+     3014
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, no leg limit (how the game plays), 10,000 fresh chances, against: placeContact",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 18.27,
+   "candidate": 25.58,
+   "diff": 7.31,
+   "ci95": [
+    6.37,
+    8.25
+   ],
+   "boot95": [
+    6.39,
+    8.26
+   ],
+   "verdict": "win",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.9666,
+     0.9022
+    ],
+    "keeper distance from the shot line, median m": [
+     1.669,
+     1.401
+    ],
+    "aim error, median abs rad": [
+     0.008,
+     0.042
+    ],
+    "keeper saves": [
+     2646,
+     1818
+    ],
+    "shots wide": [
+     113,
+     221
+    ],
+    "shots over the bar": [
+     4,
+     6
+    ],
+    "blocked by the defender": [
+     1027,
+     795
+    ],
+    "time to shot, median s": [
+     2.137,
+     2.23
+    ],
+    "ball speed at the shot, median m/s": [
+     15.687,
+     16.485
+    ],
+    "chances with a contact burst": [
+     1151,
+     1554
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal+09-place-contact",
+   "preset": "finisher+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, no leg limit (how the game plays), 10,000 fresh chances, against: 07 forward trained under the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 18.97,
+   "candidate": 12.58,
+   "diff": -6.39,
+   "ci95": [
+    -7.19,
+    -5.59
+   ],
+   "boot95": [
+    -7.15,
+    -5.62
+   ],
+   "verdict": "loss",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.7366,
+     0.3816
+    ],
+    "keeper distance from the shot line, median m": [
+     1.439,
+     2.443
+    ],
+    "aim error, median abs rad": [
+     0.055,
+     0.062
+    ],
+    "keeper saves": [
+     1788,
+     2085
+    ],
+    "shots wide": [
+     683,
+     1423
+    ],
+    "shots over the bar": [
+     15,
+     16
+    ],
+    "blocked by the defender": [
+     637,
+     451
+    ],
+    "time to shot, median s": [
+     2.207,
+     2.079
+    ],
+    "ball speed at the shot, median m/s": [
+     15.845,
+     15.638
+    ],
+    "chances with a contact burst": [
+     3014,
+     2634
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal+09-place-contact",
+   "preset": "finisher+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, no leg limit (how the game plays), 10,000 fresh chances, against: placeContact",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 18.27,
+   "candidate": 12.58,
+   "diff": -5.69,
+   "ci95": [
+    -6.55,
+    -4.83
+   ],
+   "boot95": [
+    -6.56,
+    -4.83
+   ],
+   "verdict": "loss",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.9666,
+     0.3816
+    ],
+    "keeper distance from the shot line, median m": [
+     1.669,
+     2.443
+    ],
+    "aim error, median abs rad": [
+     0.008,
+     0.062
+    ],
+    "keeper saves": [
+     2646,
+     2085
+    ],
+    "shots wide": [
+     113,
+     1423
+    ],
+    "shots over the bar": [
+     4,
+     16
+    ],
+    "blocked by the defender": [
+     1027,
+     451
+    ],
+    "time to shot, median s": [
+     2.137,
+     2.079
+    ],
+    "ball speed at the shot, median m/s": [
+     15.687,
+     15.638
+    ],
+    "chances with a contact burst": [
+     1151,
+     2634
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, no leg limit (how the game plays), 10,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 25.58,
+   "candidate": 26.68,
+   "diff": 1.1,
+   "ci95": [
+    0.32,
+    1.88
+   ],
+   "boot95": [
+    0.35,
+    1.89
+   ],
+   "verdict": "win",
+   "registered": "they do not stack: -4 to +1, a null or a loss (the registered stacking test on this leg)",
+   "kpis": {
+    "on-target share": [
+     0.9022,
+     0.6143
+    ],
+    "keeper distance from the shot line, median m": [
+     1.401,
+     2.244
+    ],
+    "aim error, median abs rad": [
+     0.042,
+     0.045
+    ],
+    "keeper saves": [
+     1818,
+     1602
+    ],
+    "shots wide": [
+     221,
+     586
+    ],
+    "shots over the bar": [
+     6,
+     36
+    ],
+    "blocked by the defender": [
+     795,
+     535
+    ],
+    "time to shot, median s": [
+     2.23,
+     2.111
+    ],
+    "ball speed at the shot, median m/s": [
+     16.485,
+     16.471
+    ],
+    "chances with a contact burst": [
+     1554,
+     1379
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, no leg limit (how the game plays), 10,000 fresh chances, against: placeContact",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 18.27,
+   "candidate": 26.68,
+   "diff": 8.41,
+   "ci95": [
+    7.45,
+    9.37
+   ],
+   "boot95": [
+    7.45,
+    9.36
+   ],
+   "verdict": "win",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.9666,
+     0.6143
+    ],
+    "keeper distance from the shot line, median m": [
+     1.669,
+     2.244
+    ],
+    "aim error, median abs rad": [
+     0.008,
+     0.045
+    ],
+    "keeper saves": [
+     2646,
+     1602
+    ],
+    "shots wide": [
+     113,
+     586
+    ],
+    "shots over the bar": [
+     4,
+     36
+    ],
+    "blocked by the defender": [
+     1027,
+     535
+    ],
+    "time to shot, median s": [
+     2.137,
+     2.111
+    ],
+    "ball speed at the shot, median m/s": [
+     15.687,
+     16.471
+    ],
+    "chances with a contact burst": [
+     1151,
+     1379
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, 07's legal leg, 10,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 4.75,
+   "candidate": 8.62,
+   "diff": 3.87,
+   "ci95": [
+    3.36,
+    4.38
+   ],
+   "boot95": [
+    3.36,
+    4.38
+   ],
+   "verdict": "win",
+   "registered": "+3.3 (+2 to +5): a win",
+   "kpis": {
+    "on-target share": [
+     0.94,
+     0.96
+    ],
+    "keeper distance from the shot line, median m": [
+     0.623,
+     1.554
+    ],
+    "aim error, median abs rad": [
+     0.077,
+     0.015
+    ],
+    "keeper saves": [
+     3564,
+     3516
+    ],
+    "shots wide": [
+     148,
+     118
+    ],
+    "shots over the bar": [
+     1,
+     2
+    ],
+    "blocked by the defender": [
+     1276,
+     1238
+    ],
+    "time to shot, median s": [
+     2.375,
+     2.178
+    ],
+    "ball speed at the shot, median m/s": [
+     11.647,
+     11.348
+    ],
+    "chances with a contact burst": [
+     1745,
+     1289
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, 07's legal leg, 10,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 4.75,
+   "candidate": 15.69,
+   "diff": 10.94,
+   "ci95": [
+    10.18,
+    11.7
+   ],
+   "boot95": [
+    10.18,
+    11.7
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.94,
+     0.7443
+    ],
+    "keeper distance from the shot line, median m": [
+     0.623,
+     1.408
+    ],
+    "aim error, median abs rad": [
+     0.077,
+     0.053
+    ],
+    "keeper saves": [
+     3564,
+     2183
+    ],
+    "shots wide": [
+     148,
+     546
+    ],
+    "shots over the bar": [
+     1,
+     4
+    ],
+    "blocked by the defender": [
+     1276,
+     698
+    ],
+    "time to shot, median s": [
+     2.375,
+     2.221
+    ],
+    "ball speed at the shot, median m/s": [
+     11.647,
+     13.193
+    ],
+    "chances with a contact burst": [
+     1745,
+     3074
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, 07's legal leg, 10,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 4.75,
+   "candidate": 15.52,
+   "diff": 10.77,
+   "ci95": [
+    10.02,
+    11.52
+   ],
+   "boot95": [
+    9.99,
+    11.51
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.94,
+     0.9144
+    ],
+    "keeper distance from the shot line, median m": [
+     0.623,
+     1.333
+    ],
+    "aim error, median abs rad": [
+     0.077,
+     0.036
+    ],
+    "keeper saves": [
+     3564,
+     2615
+    ],
+    "shots wide": [
+     148,
+     161
+    ],
+    "shots over the bar": [
+     1,
+     9
+    ],
+    "blocked by the defender": [
+     1276,
+     1052
+    ],
+    "time to shot, median s": [
+     2.375,
+     2.298
+    ],
+    "ball speed at the shot, median m/s": [
+     11.647,
+     12.257
+    ],
+    "chances with a contact burst": [
+     1745,
+     1654
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal+09-place-contact",
+   "preset": "finisher+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, 07's legal leg, 10,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 4.75,
+   "candidate": 10.4,
+   "diff": 5.65,
+   "ci95": [
+    4.97,
+    6.33
+   ],
+   "boot95": [
+    4.95,
+    6.36
+   ],
+   "verdict": "win",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.94,
+     0.4023
+    ],
+    "keeper distance from the shot line, median m": [
+     0.623,
+     2.425
+    ],
+    "aim error, median abs rad": [
+     0.077,
+     0.059
+    ],
+    "keeper saves": [
+     3564,
+     2681
+    ],
+    "shots wide": [
+     148,
+     1057
+    ],
+    "shots over the bar": [
+     1,
+     16
+    ],
+    "blocked by the defender": [
+     1276,
+     472
+    ],
+    "time to shot, median s": [
+     2.375,
+     2.063
+    ],
+    "ball speed at the shot, median m/s": [
+     11.647,
+     13.01
+    ],
+    "chances with a contact burst": [
+     1745,
+     2642
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, 07's legal leg, 10,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 4.75,
+   "candidate": 14.37,
+   "diff": 9.62,
+   "ci95": [
+    8.89,
+    10.35
+   ],
+   "boot95": [
+    8.93,
+    10.32
+   ],
+   "verdict": "win",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.94,
+     0.7201
+    ],
+    "keeper distance from the shot line, median m": [
+     0.623,
+     2.104
+    ],
+    "aim error, median abs rad": [
+     0.077,
+     0.039
+    ],
+    "keeper saves": [
+     3564,
+     2964
+    ],
+    "shots wide": [
+     148,
+     281
+    ],
+    "shots over the bar": [
+     1,
+     4
+    ],
+    "blocked by the defender": [
+     1276,
+     870
+    ],
+    "time to shot, median s": [
+     2.375,
+     2.119
+    ],
+    "ball speed at the shot, median m/s": [
+     11.647,
+     11.947
+    ],
+    "chances with a contact burst": [
+     1745,
+     1424
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, 07's legal leg, 10,000 fresh chances, against: 07 forward trained under the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 15.69,
+   "candidate": 15.52,
+   "diff": -0.17,
+   "ci95": [
+    -0.93,
+    0.59
+   ],
+   "boot95": [
+    -0.93,
+    0.59
+   ],
+   "verdict": "no clear difference",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.7443,
+     0.9144
+    ],
+    "keeper distance from the shot line, median m": [
+     1.408,
+     1.333
+    ],
+    "aim error, median abs rad": [
+     0.053,
+     0.036
+    ],
+    "keeper saves": [
+     2183,
+     2615
+    ],
+    "shots wide": [
+     546,
+     161
+    ],
+    "shots over the bar": [
+     4,
+     9
+    ],
+    "blocked by the defender": [
+     698,
+     1052
+    ],
+    "time to shot, median s": [
+     2.221,
+     2.298
+    ],
+    "ball speed at the shot, median m/s": [
+     13.193,
+     12.257
+    ],
+    "chances with a contact burst": [
+     3074,
+     1654
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, 07's legal leg, 10,000 fresh chances, against: placeContact",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 8.62,
+   "candidate": 15.69,
+   "diff": 7.07,
+   "ci95": [
+    6.27,
+    7.87
+   ],
+   "boot95": [
+    6.25,
+    7.83
+   ],
+   "verdict": "win",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.96,
+     0.7443
+    ],
+    "keeper distance from the shot line, median m": [
+     1.554,
+     1.408
+    ],
+    "aim error, median abs rad": [
+     0.015,
+     0.053
+    ],
+    "keeper saves": [
+     3516,
+     2183
+    ],
+    "shots wide": [
+     118,
+     546
+    ],
+    "shots over the bar": [
+     2,
+     4
+    ],
+    "blocked by the defender": [
+     1238,
+     698
+    ],
+    "time to shot, median s": [
+     2.178,
+     2.221
+    ],
+    "ball speed at the shot, median m/s": [
+     11.348,
+     13.193
+    ],
+    "chances with a contact burst": [
+     1289,
+     3074
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, 07's legal leg, 10,000 fresh chances, against: placeContact",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 8.62,
+   "candidate": 15.52,
+   "diff": 6.9,
+   "ci95": [
+    6.12,
+    7.68
+   ],
+   "boot95": [
+    6.1,
+    7.66
+   ],
+   "verdict": "win",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.96,
+     0.9144
+    ],
+    "keeper distance from the shot line, median m": [
+     1.554,
+     1.333
+    ],
+    "aim error, median abs rad": [
+     0.015,
+     0.036
+    ],
+    "keeper saves": [
+     3516,
+     2615
+    ],
+    "shots wide": [
+     118,
+     161
+    ],
+    "shots over the bar": [
+     2,
+     9
+    ],
+    "blocked by the defender": [
+     1238,
+     1052
+    ],
+    "time to shot, median s": [
+     2.178,
+     2.298
+    ],
+    "ball speed at the shot, median m/s": [
+     11.348,
+     12.257
+    ],
+    "chances with a contact burst": [
+     1289,
+     1654
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal+09-place-contact",
+   "preset": "finisher+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, 07's legal leg, 10,000 fresh chances, against: 07 forward trained under the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 15.69,
+   "candidate": 10.4,
+   "diff": -5.29,
+   "ci95": [
+    -6.02,
+    -4.56
+   ],
+   "boot95": [
+    -5.99,
+    -4.55
+   ],
+   "verdict": "loss",
+   "registered": "they do not stack: -4 to +1, a null or a loss (the registered stacking test on this leg)",
+   "kpis": {
+    "on-target share": [
+     0.7443,
+     0.4023
+    ],
+    "keeper distance from the shot line, median m": [
+     1.408,
+     2.425
+    ],
+    "aim error, median abs rad": [
+     0.053,
+     0.059
+    ],
+    "keeper saves": [
+     2183,
+     2681
+    ],
+    "shots wide": [
+     546,
+     1057
+    ],
+    "shots over the bar": [
+     4,
+     16
+    ],
+    "blocked by the defender": [
+     698,
+     472
+    ],
+    "time to shot, median s": [
+     2.221,
+     2.063
+    ],
+    "ball speed at the shot, median m/s": [
+     13.193,
+     13.01
+    ],
+    "chances with a contact burst": [
+     3074,
+     2642
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal+09-place-contact",
+   "preset": "finisher+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, 07's legal leg, 10,000 fresh chances, against: placeContact",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 8.62,
+   "candidate": 10.4,
+   "diff": 1.78,
+   "ci95": [
+    1.07,
+    2.49
+   ],
+   "boot95": [
+    1.06,
+    2.51
+   ],
+   "verdict": "win",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.96,
+     0.4023
+    ],
+    "keeper distance from the shot line, median m": [
+     1.554,
+     2.425
+    ],
+    "aim error, median abs rad": [
+     0.015,
+     0.059
+    ],
+    "keeper saves": [
+     3516,
+     2681
+    ],
+    "shots wide": [
+     118,
+     1057
+    ],
+    "shots over the bar": [
+     2,
+     16
+    ],
+    "blocked by the defender": [
+     1238,
+     472
+    ],
+    "time to shot, median s": [
+     2.178,
+     2.063
+    ],
+    "ball speed at the shot, median m/s": [
+     11.348,
+     13.01
+    ],
+    "chances with a contact burst": [
+     1289,
+     2642
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, 07's legal leg, 10,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 15.52,
+   "candidate": 14.37,
+   "diff": -1.15,
+   "ci95": [
+    -1.82,
+    -0.48
+   ],
+   "boot95": [
+    -1.83,
+    -0.53
+   ],
+   "verdict": "loss",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.9144,
+     0.7201
+    ],
+    "keeper distance from the shot line, median m": [
+     1.333,
+     2.104
+    ],
+    "aim error, median abs rad": [
+     0.036,
+     0.039
+    ],
+    "keeper saves": [
+     2615,
+     2964
+    ],
+    "shots wide": [
+     161,
+     281
+    ],
+    "shots over the bar": [
+     9,
+     4
+    ],
+    "blocked by the defender": [
+     1052,
+     870
+    ],
+    "time to shot, median s": [
+     2.298,
+     2.119
+    ],
+    "ball speed at the shot, median m/s": [
+     12.257,
+     11.947
+    ],
+    "chances with a contact burst": [
+     1654,
+     1424
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, familiar condition, 07's legal leg, 10,000 fresh chances, against: placeContact",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 10000,
+   "baseline": 8.62,
+   "candidate": 14.37,
+   "diff": 5.75,
+   "ci95": [
+    5.02,
+    6.48
+   ],
+   "boot95": [
+    5.05,
+    6.45
+   ],
+   "verdict": "win",
+   "registered": "reported beside the registered rows",
+   "kpis": {
+    "on-target share": [
+     0.96,
+     0.7201
+    ],
+    "keeper distance from the shot line, median m": [
+     1.554,
+     2.104
+    ],
+    "aim error, median abs rad": [
+     0.015,
+     0.039
+    ],
+    "keeper saves": [
+     3516,
+     2964
+    ],
+    "shots wide": [
+     118,
+     281
+    ],
+    "shots over the bar": [
+     2,
+     4
+    ],
+    "blocked by the defender": [
+     1238,
+     870
+    ],
+    "time to shot, median s": [
+     2.178,
+     2.119
+    ],
+    "ball speed at the shot, median m/s": [
+     11.348,
+     11.947
+    ],
+    "chances with a contact burst": [
+     1289,
+     1424
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 0.1 to 0.4 of his step off the line, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 12.2,
+   "candidate": 20.38,
+   "diff": 8.18,
+   "ci95": [
+    7,
+    9.35
+   ],
+   "boot95": [
+    6.97,
+    9.45
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9582,
+     0.9639
+    ],
+    "keeper distance from the shot line, median m": [
+     0.709,
+     1.669
+    ],
+    "aim error, median abs rad": [
+     0.069,
+     0.008
+    ],
+    "keeper saves": [
+     1277,
+     1065
+    ],
+    "shots wide": [
+     43,
+     49
+    ],
+    "shots over the bar": [
+     1,
+     1
+    ],
+    "blocked by the defender": [
+     486,
+     426
+    ],
+    "time to shot, median s": [
+     2.346,
+     2.117
+    ],
+    "ball speed at the shot, median m/s": [
+     16.19,
+     15.665
+    ],
+    "chances with a contact burst": [
+     628,
+     458
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 0.1 to 0.4 of his step off the line, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 12.2,
+   "candidate": 19.32,
+   "diff": 7.13,
+   "ci95": [
+    5.74,
+    8.51
+   ],
+   "boot95": [
+    5.75,
+    8.43
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9582,
+     0.7029
+    ],
+    "keeper distance from the shot line, median m": [
+     0.709,
+     1.489
+    ],
+    "aim error, median abs rad": [
+     0.069,
+     0.058
+    ],
+    "keeper saves": [
+     1277,
+     708
+    ],
+    "shots wide": [
+     43,
+     322
+    ],
+    "shots over the bar": [
+     1,
+     4
+    ],
+    "blocked by the defender": [
+     486,
+     252
+    ],
+    "time to shot, median s": [
+     2.346,
+     2.149
+    ],
+    "ball speed at the shot, median m/s": [
+     16.19,
+     15.954
+    ],
+    "chances with a contact burst": [
+     628,
+     1199
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 0.1 to 0.4 of his step off the line, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 12.2,
+   "candidate": 27.35,
+   "diff": 15.15,
+   "ci95": [
+    13.66,
+    16.64
+   ],
+   "boot95": [
+    13.65,
+    16.63
+   ],
+   "verdict": "win",
+   "registered": "+15 (+13 to +18): a win",
+   "kpis": {
+    "on-target share": [
+     0.9582,
+     0.8886
+    ],
+    "keeper distance from the shot line, median m": [
+     0.709,
+     1.461
+    ],
+    "aim error, median abs rad": [
+     0.069,
+     0.043
+    ],
+    "keeper saves": [
+     1277,
+     714
+    ],
+    "shots wide": [
+     43,
+     113
+    ],
+    "shots over the bar": [
+     1,
+     5
+    ],
+    "blocked by the defender": [
+     486,
+     317
+    ],
+    "time to shot, median s": [
+     2.346,
+     2.247
+    ],
+    "ball speed at the shot, median m/s": [
+     16.19,
+     16.535
+    ],
+    "chances with a contact burst": [
+     628,
+     620
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 0.1 to 0.4 of his step off the line, no leg limit (how the game plays), 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 27.35,
+   "candidate": 27.73,
+   "diff": 0.38,
+   "ci95": [
+    -0.93,
+    1.68
+   ],
+   "boot95": [
+    -0.97,
+    1.7
+   ],
+   "verdict": "no clear difference",
+   "registered": "they do not stack: -4 to +1, a null or a loss (the registered stacking test on this leg)",
+   "kpis": {
+    "on-target share": [
+     0.8886,
+     0.5878
+    ],
+    "keeper distance from the shot line, median m": [
+     1.461,
+     2.245
+    ],
+    "aim error, median abs rad": [
+     0.043,
+     0.046
+    ],
+    "keeper saves": [
+     714,
+     626
+    ],
+    "shots wide": [
+     113,
+     309
+    ],
+    "shots over the bar": [
+     5,
+     21
+    ],
+    "blocked by the defender": [
+     317,
+     210
+    ],
+    "time to shot, median s": [
+     2.247,
+     2.111
+    ],
+    "ball speed at the shot, median m/s": [
+     16.535,
+     16.496
+    ],
+    "chances with a contact burst": [
+     620,
+     531
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 0.1 to 0.4 of his step off the line, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 5.35,
+   "candidate": 9.38,
+   "diff": 4.03,
+   "ci95": [
+    3.21,
+    4.84
+   ],
+   "boot95": [
+    3.2,
+    4.88
+   ],
+   "verdict": "win",
+   "registered": "+3.3 (+2 to +5): a win",
+   "kpis": {
+    "on-target share": [
+     0.9409,
+     0.9551
+    ],
+    "keeper distance from the shot line, median m": [
+     0.671,
+     1.57
+    ],
+    "aim error, median abs rad": [
+     0.077,
+     0.015
+    ],
+    "keeper saves": [
+     1494,
+     1445
+    ],
+    "shots wide": [
+     60,
+     53
+    ],
+    "shots over the bar": [
+     1,
+     2
+    ],
+    "blocked by the defender": [
+     515,
+     515
+    ],
+    "time to shot, median s": [
+     2.364,
+     2.178
+    ],
+    "ball speed at the shot, median m/s": [
+     11.647,
+     11.352
+    ],
+    "chances with a contact burst": [
+     679,
+     502
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 0.1 to 0.4 of his step off the line, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 5.35,
+   "candidate": 16.35,
+   "diff": 11,
+   "ci95": [
+    9.79,
+    12.21
+   ],
+   "boot95": [
+    9.75,
+    12.2
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.9409,
+     0.7112
+    ],
+    "keeper distance from the shot line, median m": [
+     0.671,
+     1.452
+    ],
+    "aim error, median abs rad": [
+     0.077,
+     0.057
+    ],
+    "keeper saves": [
+     1494,
+     863
+    ],
+    "shots wide": [
+     60,
+     265
+    ],
+    "shots over the bar": [
+     1,
+     2
+    ],
+    "blocked by the defender": [
+     515,
+     280
+    ],
+    "time to shot, median s": [
+     2.364,
+     2.157
+    ],
+    "ball speed at the shot, median m/s": [
+     11.647,
+     13.176
+    ],
+    "chances with a contact burst": [
+     679,
+     1229
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 0.1 to 0.4 of his step off the line, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 5.35,
+   "candidate": 15.55,
+   "diff": 10.2,
+   "ci95": [
+    9.02,
+    11.38
+   ],
+   "boot95": [
+    9.03,
+    11.35
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.9409,
+     0.9051
+    ],
+    "keeper distance from the shot line, median m": [
+     0.671,
+     1.37
+    ],
+    "aim error, median abs rad": [
+     0.077,
+     0.037
+    ],
+    "keeper saves": [
+     1494,
+     1109
+    ],
+    "shots wide": [
+     60,
+     79
+    ],
+    "shots over the bar": [
+     1,
+     3
+    ],
+    "blocked by the defender": [
+     515,
+     431
+    ],
+    "time to shot, median s": [
+     2.364,
+     2.385
+    ],
+    "ball speed at the shot, median m/s": [
+     11.647,
+     12.164
+    ],
+    "chances with a contact burst": [
+     679,
+     672
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 0.1 to 0.4 of his step off the line, 07's legal leg, 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 15.55,
+   "candidate": 14.82,
+   "diff": -0.72,
+   "ci95": [
+    -1.8,
+    0.35
+   ],
+   "boot95": [
+    -1.82,
+    0.28
+   ],
+   "verdict": "no clear difference",
+   "registered": "robust if it stays a win",
+   "kpis": {
+    "on-target share": [
+     0.9051,
+     0.6859
+    ],
+    "keeper distance from the shot line, median m": [
+     1.37,
+     2.112
+    ],
+    "aim error, median abs rad": [
+     0.037,
+     0.039
+    ],
+    "keeper saves": [
+     1109,
+     1247
+    ],
+    "shots wide": [
+     79,
+     134
+    ],
+    "shots over the bar": [
+     3,
+     8
+    ],
+    "blocked by the defender": [
+     431,
+     327
+    ],
+    "time to shot, median s": [
+     2.385,
+     2.128
+    ],
+    "ball speed at the shot, median m/s": [
+     12.164,
+     11.878
+    ],
+    "chances with a contact burst": [
+     672,
+     537
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 1.5 to 2.0 of his step off the line, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 10.25,
+   "candidate": 15.8,
+   "diff": 5.55,
+   "ci95": [
+    4.47,
+    6.63
+   ],
+   "boot95": [
+    4.5,
+    6.65
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9472,
+     0.9602
+    ],
+    "keeper distance from the shot line, median m": [
+     0.662,
+     1.665
+    ],
+    "aim error, median abs rad": [
+     0.072,
+     0.009
+    ],
+    "keeper saves": [
+     1177,
+     1075
+    ],
+    "shots wide": [
+     51,
+     53
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     470,
+     398
+    ],
+    "time to shot, median s": [
+     2.354,
+     2.09
+    ],
+    "ball speed at the shot, median m/s": [
+     16.164,
+     15.609
+    ],
+    "chances with a contact burst": [
+     645,
+     465
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 1.5 to 2.0 of his step off the line, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 10.25,
+   "candidate": 15.32,
+   "diff": 5.08,
+   "ci95": [
+    3.78,
+    6.37
+   ],
+   "boot95": [
+    3.77,
+    6.28
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9472,
+     0.7478
+    ],
+    "keeper distance from the shot line, median m": [
+     0.662,
+     1.39
+    ],
+    "aim error, median abs rad": [
+     0.072,
+     0.057
+    ],
+    "keeper saves": [
+     1177,
+     788
+    ],
+    "shots wide": [
+     51,
+     212
+    ],
+    "shots over the bar": [
+     2,
+     3
+    ],
+    "blocked by the defender": [
+     470,
+     254
+    ],
+    "time to shot, median s": [
+     2.354,
+     2.294
+    ],
+    "ball speed at the shot, median m/s": [
+     16.164,
+     15.677
+    ],
+    "chances with a contact burst": [
+     645,
+     1298
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 1.5 to 2.0 of his step off the line, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 10.25,
+   "candidate": 22.65,
+   "diff": 12.4,
+   "ci95": [
+    11.02,
+    13.78
+   ],
+   "boot95": [
+    10.93,
+    13.7
+   ],
+   "verdict": "win",
+   "registered": "+15 (+13 to +18): a win",
+   "kpis": {
+    "on-target share": [
+     0.9472,
+     0.8927
+    ],
+    "keeper distance from the shot line, median m": [
+     0.662,
+     1.435
+    ],
+    "aim error, median abs rad": [
+     0.072,
+     0.042
+    ],
+    "keeper saves": [
+     1177,
+     741
+    ],
+    "shots wide": [
+     51,
+     112
+    ],
+    "shots over the bar": [
+     2,
+     2
+    ],
+    "blocked by the defender": [
+     470,
+     296
+    ],
+    "time to shot, median s": [
+     2.354,
+     2.248
+    ],
+    "ball speed at the shot, median m/s": [
+     16.164,
+     16.407
+    ],
+    "chances with a contact burst": [
+     645,
+     686
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 1.5 to 2.0 of his step off the line, no leg limit (how the game plays), 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 22.65,
+   "candidate": 23.75,
+   "diff": 1.1,
+   "ci95": [
+    -0.11,
+    2.31
+   ],
+   "boot95": [
+    -0.13,
+    2.27
+   ],
+   "verdict": "no clear difference",
+   "registered": "they do not stack: -4 to +1, a null or a loss (the registered stacking test on this leg)",
+   "kpis": {
+    "on-target share": [
+     0.8927,
+     0.6035
+    ],
+    "keeper distance from the shot line, median m": [
+     1.435,
+     2.282
+    ],
+    "aim error, median abs rad": [
+     0.042,
+     0.046
+    ],
+    "keeper saves": [
+     741,
+     702
+    ],
+    "shots wide": [
+     112,
+     238
+    ],
+    "shots over the bar": [
+     2,
+     6
+    ],
+    "blocked by the defender": [
+     296,
+     220
+    ],
+    "time to shot, median s": [
+     2.248,
+     2.109
+    ],
+    "ball speed at the shot, median m/s": [
+     16.407,
+     16.404
+    ],
+    "chances with a contact burst": [
+     686,
+     595
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 1.5 to 2.0 of his step off the line, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.63,
+   "candidate": 7.55,
+   "diff": 2.92,
+   "ci95": [
+    2.16,
+    3.69
+   ],
+   "boot95": [
+    2.17,
+    3.67
+   ],
+   "verdict": "win",
+   "registered": "+3.3 (+2 to +5): a win",
+   "kpis": {
+    "on-target share": [
+     0.9325,
+     0.9543
+    ],
+    "keeper distance from the shot line, median m": [
+     0.611,
+     1.567
+    ],
+    "aim error, median abs rad": [
+     0.079,
+     0.017
+    ],
+    "keeper saves": [
+     1361,
+     1354
+    ],
+    "shots wide": [
+     74,
+     54
+    ],
+    "shots over the bar": [
+     0,
+     0
+    ],
+    "blocked by the defender": [
+     491,
+     485
+    ],
+    "time to shot, median s": [
+     2.378,
+     2.128
+    ],
+    "ball speed at the shot, median m/s": [
+     11.655,
+     11.335
+    ],
+    "chances with a contact burst": [
+     703,
+     540
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 1.5 to 2.0 of his step off the line, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.63,
+   "candidate": 13.1,
+   "diff": 8.47,
+   "ci95": [
+    7.33,
+    9.62
+   ],
+   "boot95": [
+    7.25,
+    9.57
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.9325,
+     0.7517
+    ],
+    "keeper distance from the shot line, median m": [
+     0.611,
+     1.357
+    ],
+    "aim error, median abs rad": [
+     0.079,
+     0.054
+    ],
+    "keeper saves": [
+     1361,
+     904
+    ],
+    "shots wide": [
+     74,
+     176
+    ],
+    "shots over the bar": [
+     0,
+     1
+    ],
+    "blocked by the defender": [
+     491,
+     268
+    ],
+    "time to shot, median s": [
+     2.378,
+     2.27
+    ],
+    "ball speed at the shot, median m/s": [
+     11.655,
+     13.173
+    ],
+    "chances with a contact burst": [
+     703,
+     1327
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 1.5 to 2.0 of his step off the line, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.63,
+   "candidate": 13.53,
+   "diff": 8.9,
+   "ci95": [
+    7.76,
+    10.04
+   ],
+   "boot95": [
+    7.8,
+    9.97
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.9325,
+     0.9049
+    ],
+    "keeper distance from the shot line, median m": [
+     0.611,
+     1.342
+    ],
+    "aim error, median abs rad": [
+     0.079,
+     0.035
+    ],
+    "keeper saves": [
+     1361,
+     1007
+    ],
+    "shots wide": [
+     74,
+     96
+    ],
+    "shots over the bar": [
+     0,
+     1
+    ],
+    "blocked by the defender": [
+     491,
+     411
+    ],
+    "time to shot, median s": [
+     2.378,
+     2.258
+    ],
+    "ball speed at the shot, median m/s": [
+     11.655,
+     12.306
+    ],
+    "chances with a contact burst": [
+     703,
+     697
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: keeper starts 1.5 to 2.0 of his step off the line, 07's legal leg, 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 13.53,
+   "candidate": 12.43,
+   "diff": -1.1,
+   "ci95": [
+    -2.14,
+    -0.06
+   ],
+   "boot95": [
+    -2.13,
+    -0.07
+   ],
+   "verdict": "loss",
+   "registered": "robust if it stays a win",
+   "kpis": {
+    "on-target share": [
+     0.9049,
+     0.7304
+    ],
+    "keeper distance from the shot line, median m": [
+     1.342,
+     2.135
+    ],
+    "aim error, median abs rad": [
+     0.035,
+     0.038
+    ],
+    "keeper saves": [
+     1007,
+     1130
+    ],
+    "shots wide": [
+     96,
+     135
+    ],
+    "shots over the bar": [
+     1,
+     5
+    ],
+    "blocked by the defender": [
+     411,
+     382
+    ],
+    "time to shot, median s": [
+     2.258,
+     2.112
+    ],
+    "ball speed at the shot, median m/s": [
+     12.306,
+     11.933
+    ],
+    "chances with a contact burst": [
+     697,
+     598
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: a defender always, starting 2.5 to 4 m from the ball, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 2.3,
+   "candidate": 3.35,
+   "diff": 1.05,
+   "ci95": [
+    0.5,
+    1.6
+   ],
+   "boot95": [
+    0.53,
+    1.63
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9292,
+     0.963
+    ],
+    "keeper distance from the shot line, median m": [
+     1.368,
+     2.129
+    ],
+    "aim error, median abs rad": [
+     0.072,
+     0.006
+    ],
+    "keeper saves": [
+     190,
+     223
+    ],
+    "shots wide": [
+     31,
+     21
+    ],
+    "shots over the bar": [
+     2,
+     0
+    ],
+    "blocked by the defender": [
+     566,
+     541
+    ],
+    "time to shot, median s": [
+     1.882,
+     1.86
+    ],
+    "ball speed at the shot, median m/s": [
+     16.38,
+     15.718
+    ],
+    "chances with a contact burst": [
+     245,
+     233
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: a defender always, starting 2.5 to 4 m from the ball, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 2.3,
+   "candidate": 2.38,
+   "diff": 0.07,
+   "ci95": [
+    -0.54,
+    0.69
+   ],
+   "boot95": [
+    -0.55,
+    0.68
+   ],
+   "verdict": "no clear difference",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9292,
+     0.5632
+    ],
+    "keeper distance from the shot line, median m": [
+     1.368,
+     2.495
+    ],
+    "aim error, median abs rad": [
+     0.072,
+     0.091
+    ],
+    "keeper saves": [
+     190,
+     214
+    ],
+    "shots wide": [
+     31,
+     160
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     566,
+     281
+    ],
+    "time to shot, median s": [
+     1.882,
+     1.973
+    ],
+    "ball speed at the shot, median m/s": [
+     16.38,
+     15.58
+    ],
+    "chances with a contact burst": [
+     245,
+     786
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: a defender always, starting 2.5 to 4 m from the ball, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 2.3,
+   "candidate": 5.35,
+   "diff": 3.05,
+   "ci95": [
+    2.31,
+    3.79
+   ],
+   "boot95": [
+    2.33,
+    3.75
+   ],
+   "verdict": "win",
+   "registered": "+15 (+13 to +18): a win",
+   "kpis": {
+    "on-target share": [
+     0.9292,
+     0.8698
+    ],
+    "keeper distance from the shot line, median m": [
+     1.368,
+     2.186
+    ],
+    "aim error, median abs rad": [
+     0.072,
+     0.055
+    ],
+    "keeper saves": [
+     190,
+     159
+    ],
+    "shots wide": [
+     31,
+     31
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     566,
+     322
+    ],
+    "time to shot, median s": [
+     1.882,
+     1.783
+    ],
+    "ball speed at the shot, median m/s": [
+     16.38,
+     16.803
+    ],
+    "chances with a contact burst": [
+     245,
+     383
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: a defender always, starting 2.5 to 4 m from the ball, no leg limit (how the game plays), 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 5.35,
+   "candidate": 5.28,
+   "diff": -0.07,
+   "ci95": [
+    -0.81,
+    0.66
+   ],
+   "boot95": [
+    -0.78,
+    0.65
+   ],
+   "verdict": "no clear difference",
+   "registered": "they do not stack: -4 to +1, a null or a loss (the registered stacking test on this leg)",
+   "kpis": {
+    "on-target share": [
+     0.8698,
+     0.4945
+    ],
+    "keeper distance from the shot line, median m": [
+     2.186,
+     2.64
+    ],
+    "aim error, median abs rad": [
+     0.055,
+     0.049
+    ],
+    "keeper saves": [
+     159,
+     175
+    ],
+    "shots wide": [
+     31,
+     116
+    ],
+    "shots over the bar": [
+     1,
+     4
+    ],
+    "blocked by the defender": [
+     322,
+     241
+    ],
+    "time to shot, median s": [
+     1.783,
+     1.771
+    ],
+    "ball speed at the shot, median m/s": [
+     16.803,
+     16.775
+    ],
+    "chances with a contact burst": [
+     383,
+     343
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: a defender always, starting 2.5 to 4 m from the ball, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 0.45,
+   "candidate": 0.63,
+   "diff": 0.17,
+   "ci95": [
+    -0.05,
+    0.4
+   ],
+   "boot95": [
+    -0.05,
+    0.4
+   ],
+   "verdict": "no clear difference",
+   "registered": "+3.3 (+2 to +5): a win",
+   "kpis": {
+    "on-target share": [
+     0.9257,
+     0.9599
+    ],
+    "keeper distance from the shot line, median m": [
+     1.274,
+     2.054
+    ],
+    "aim error, median abs rad": [
+     0.082,
+     0.013
+    ],
+    "keeper saves": [
+     231,
+     264
+    ],
+    "shots wide": [
+     30,
+     22
+    ],
+    "shots over the bar": [
+     0,
+     0
+    ],
+    "blocked by the defender": [
+     614,
+     641
+    ],
+    "time to shot, median s": [
+     1.876,
+     1.876
+    ],
+    "ball speed at the shot, median m/s": [
+     11.344,
+     11.055
+    ],
+    "chances with a contact burst": [
+     245,
+     237
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: a defender always, starting 2.5 to 4 m from the ball, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 0.45,
+   "candidate": 1.18,
+   "diff": 0.72,
+   "ci95": [
+    0.38,
+    1.07
+   ],
+   "boot95": [
+    0.4,
+    1.1
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.9257,
+     0.5773
+    ],
+    "keeper distance from the shot line, median m": [
+     1.274,
+     2.455
+    ],
+    "aim error, median abs rad": [
+     0.082,
+     0.089
+    ],
+    "keeper saves": [
+     231,
+     281
+    ],
+    "shots wide": [
+     30,
+     117
+    ],
+    "shots over the bar": [
+     0,
+     0
+    ],
+    "blocked by the defender": [
+     614,
+     311
+    ],
+    "time to shot, median s": [
+     1.876,
+     1.985
+    ],
+    "ball speed at the shot, median m/s": [
+     11.344,
+     12.62
+    ],
+    "chances with a contact burst": [
+     245,
+     784
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: a defender always, starting 2.5 to 4 m from the ball, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 0.45,
+   "candidate": 0.65,
+   "diff": 0.2,
+   "ci95": [
+    -0.09,
+    0.49
+   ],
+   "boot95": [
+    -0.1,
+    0.5
+   ],
+   "verdict": "no clear difference",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.9257,
+     0.8795
+    ],
+    "keeper distance from the shot line, median m": [
+     1.274,
+     2.101
+    ],
+    "aim error, median abs rad": [
+     0.082,
+     0.048
+    ],
+    "keeper saves": [
+     231,
+     256
+    ],
+    "shots wide": [
+     30,
+     21
+    ],
+    "shots over the bar": [
+     0,
+     0
+    ],
+    "blocked by the defender": [
+     614,
+     461
+    ],
+    "time to shot, median s": [
+     1.876,
+     1.811
+    ],
+    "ball speed at the shot, median m/s": [
+     11.344,
+     11.602
+    ],
+    "chances with a contact burst": [
+     245,
+     376
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Drill condition: a defender always, starting 2.5 to 4 m from the ball, 07's legal leg, 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 0.65,
+   "candidate": 0.88,
+   "diff": 0.23,
+   "ci95": [
+    -0.05,
+    0.5
+   ],
+   "boot95": [
+    -0.05,
+    0.5
+   ],
+   "verdict": "no clear difference",
+   "registered": "robust if it stays a win",
+   "kpis": {
+    "on-target share": [
+     0.8795,
+     0.5693
+    ],
+    "keeper distance from the shot line, median m": [
+     2.101,
+     2.601
+    ],
+    "aim error, median abs rad": [
+     0.048,
+     0.043
+    ],
+    "keeper saves": [
+     256,
+     360
+    ],
+    "shots wide": [
+     21,
+     22
+    ],
+    "shots over the bar": [
+     0,
+     0
+    ],
+    "blocked by the defender": [
+     461,
+     373
+    ],
+    "time to shot, median s": [
+     1.811,
+     1.794
+    ],
+    "ball speed at the shot, median m/s": [
+     11.602,
+     11.48
+    ],
+    "chances with a contact burst": [
+     376,
+     334
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset +0.2 (narrower peripheral field), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.28,
+   "candidate": 18.85,
+   "diff": 7.58,
+   "ci95": [
+    6.42,
+    8.73
+   ],
+   "boot95": [
+    6.47,
+    8.72
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9549,
+     0.9676
+    ],
+    "keeper distance from the shot line, median m": [
+     0.686,
+     1.636
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.008
+    ],
+    "keeper saves": [
+     1221,
+     1070
+    ],
+    "shots wide": [
+     43,
+     41
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     484,
+     427
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.118
+    ],
+    "ball speed at the shot, median m/s": [
+     16.182,
+     15.671
+    ],
+    "chances with a contact burst": [
+     628,
+     485
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset +0.2 (narrower peripheral field), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.28,
+   "candidate": 18.5,
+   "diff": 7.22,
+   "ci95": [
+    5.87,
+    8.58
+   ],
+   "boot95": [
+    5.85,
+    8.5
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9549,
+     0.7317
+    ],
+    "keeper distance from the shot line, median m": [
+     0.686,
+     1.404
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.053
+    ],
+    "keeper saves": [
+     1221,
+     736
+    ],
+    "shots wide": [
+     43,
+     269
+    ],
+    "shots over the bar": [
+     2,
+     4
+    ],
+    "blocked by the defender": [
+     484,
+     277
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.23
+    ],
+    "ball speed at the shot, median m/s": [
+     16.182,
+     15.871
+    ],
+    "chances with a contact burst": [
+     628,
+     1203
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset +0.2 (narrower peripheral field), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.28,
+   "candidate": 25.07,
+   "diff": 13.8,
+   "ci95": [
+    12.37,
+    15.23
+   ],
+   "boot95": [
+    12.38,
+    15.18
+   ],
+   "verdict": "win",
+   "registered": "+15 (+13 to +18): a win",
+   "kpis": {
+    "on-target share": [
+     0.9549,
+     0.8943
+    ],
+    "keeper distance from the shot line, median m": [
+     0.686,
+     1.407
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.042
+    ],
+    "keeper saves": [
+     1221,
+     723
+    ],
+    "shots wide": [
+     43,
+     92
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     484,
+     328
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.196
+    ],
+    "ball speed at the shot, median m/s": [
+     16.182,
+     16.494
+    ],
+    "chances with a contact burst": [
+     628,
+     613
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset +0.2 (narrower peripheral field), no leg limit (how the game plays), 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 25.07,
+   "candidate": 26.07,
+   "diff": 1,
+   "ci95": [
+    -0.22,
+    2.22
+   ],
+   "boot95": [
+    -0.28,
+    2.23
+   ],
+   "verdict": "no clear difference",
+   "registered": "they do not stack: -4 to +1, a null or a loss (the registered stacking test on this leg)",
+   "kpis": {
+    "on-target share": [
+     0.8943,
+     0.6104
+    ],
+    "keeper distance from the shot line, median m": [
+     1.407,
+     2.228
+    ],
+    "aim error, median abs rad": [
+     0.042,
+     0.045
+    ],
+    "keeper saves": [
+     723,
+     643
+    ],
+    "shots wide": [
+     92,
+     249
+    ],
+    "shots over the bar": [
+     1,
+     10
+    ],
+    "blocked by the defender": [
+     328,
+     219
+    ],
+    "time to shot, median s": [
+     2.196,
+     2.121
+    ],
+    "ball speed at the shot, median m/s": [
+     16.494,
+     16.489
+    ],
+    "chances with a contact burst": [
+     613,
+     569
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset +0.2 (narrower peripheral field), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 8.65,
+   "diff": 3.77,
+   "ci95": [
+    2.94,
+    4.61
+   ],
+   "boot95": [
+    2.98,
+    4.6
+   ],
+   "verdict": "win",
+   "registered": "+3.3 (+2 to +5): a win",
+   "kpis": {
+    "on-target share": [
+     0.9381,
+     0.9637
+    ],
+    "keeper distance from the shot line, median m": [
+     0.646,
+     1.512
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.016
+    ],
+    "keeper saves": [
+     1442,
+     1422
+    ],
+    "shots wide": [
+     62,
+     47
+    ],
+    "shots over the bar": [
+     0,
+     0
+    ],
+    "blocked by the defender": [
+     517,
+     511
+    ],
+    "time to shot, median s": [
+     2.379,
+     2.17
+    ],
+    "ball speed at the shot, median m/s": [
+     11.654,
+     11.346
+    ],
+    "chances with a contact burst": [
+     710,
+     543
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset +0.2 (narrower peripheral field), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 15.32,
+   "diff": 10.45,
+   "ci95": [
+    9.25,
+    11.65
+   ],
+   "boot95": [
+    9.25,
+    11.68
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.9381,
+     0.737
+    ],
+    "keeper distance from the shot line, median m": [
+     0.646,
+     1.377
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.052
+    ],
+    "keeper saves": [
+     1442,
+     881
+    ],
+    "shots wide": [
+     62,
+     209
+    ],
+    "shots over the bar": [
+     0,
+     2
+    ],
+    "blocked by the defender": [
+     517,
+     304
+    ],
+    "time to shot, median s": [
+     2.379,
+     2.251
+    ],
+    "ball speed at the shot, median m/s": [
+     11.654,
+     13.187
+    ],
+    "chances with a contact burst": [
+     710,
+     1225
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset +0.2 (narrower peripheral field), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 15.07,
+   "diff": 10.2,
+   "ci95": [
+    9.03,
+    11.37
+   ],
+   "boot95": [
+    9.03,
+    11.3
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.9381,
+     0.9064
+    ],
+    "keeper distance from the shot line, median m": [
+     0.646,
+     1.343
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.037
+    ],
+    "keeper saves": [
+     1442,
+     1060
+    ],
+    "shots wide": [
+     62,
+     71
+    ],
+    "shots over the bar": [
+     0,
+     4
+    ],
+    "blocked by the defender": [
+     517,
+     415
+    ],
+    "time to shot, median s": [
+     2.379,
+     2.281
+    ],
+    "ball speed at the shot, median m/s": [
+     11.654,
+     12.261
+    ],
+    "chances with a contact burst": [
+     710,
+     650
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset +0.2 (narrower peripheral field), 07's legal leg, 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 15.07,
+   "candidate": 14.47,
+   "diff": -0.6,
+   "ci95": [
+    -1.66,
+    0.46
+   ],
+   "boot95": [
+    -1.7,
+    0.45
+   ],
+   "verdict": "no clear difference",
+   "registered": "robust if it stays a win",
+   "kpis": {
+    "on-target share": [
+     0.9064,
+     0.7002
+    ],
+    "keeper distance from the shot line, median m": [
+     1.343,
+     2.105
+    ],
+    "aim error, median abs rad": [
+     0.037,
+     0.039
+    ],
+    "keeper saves": [
+     1060,
+     1180
+    ],
+    "shots wide": [
+     71,
+     123
+    ],
+    "shots over the bar": [
+     4,
+     3
+    ],
+    "blocked by the defender": [
+     415,
+     346
+    ],
+    "time to shot, median s": [
+     2.281,
+     2.124
+    ],
+    "ball speed at the shot, median m/s": [
+     12.261,
+     11.959
+    ],
+    "chances with a contact burst": [
+     650,
+     578
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset -0.2 (wider peripheral field), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.28,
+   "candidate": 18.85,
+   "diff": 7.58,
+   "ci95": [
+    6.42,
+    8.73
+   ],
+   "boot95": [
+    6.47,
+    8.72
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9554,
+     0.9677
+    ],
+    "keeper distance from the shot line, median m": [
+     0.684,
+     1.639
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.008
+    ],
+    "keeper saves": [
+     1223,
+     1073
+    ],
+    "shots wide": [
+     43,
+     42
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     484,
+     428
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.126
+    ],
+    "ball speed at the shot, median m/s": [
+     16.185,
+     15.671
+    ],
+    "chances with a contact burst": [
+     628,
+     486
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset -0.2 (wider peripheral field), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.28,
+   "candidate": 18.5,
+   "diff": 7.22,
+   "ci95": [
+    5.87,
+    8.58
+   ],
+   "boot95": [
+    5.85,
+    8.5
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9554,
+     0.7306
+    ],
+    "keeper distance from the shot line, median m": [
+     0.684,
+     1.404
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.054
+    ],
+    "keeper saves": [
+     1223,
+     736
+    ],
+    "shots wide": [
+     43,
+     271
+    ],
+    "shots over the bar": [
+     2,
+     4
+    ],
+    "blocked by the defender": [
+     484,
+     279
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.23
+    ],
+    "ball speed at the shot, median m/s": [
+     16.185,
+     15.871
+    ],
+    "chances with a contact burst": [
+     628,
+     1204
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset -0.2 (wider peripheral field), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.28,
+   "candidate": 25.13,
+   "diff": 13.85,
+   "ci95": [
+    12.42,
+    15.28
+   ],
+   "boot95": [
+    12.45,
+    15.22
+   ],
+   "verdict": "win",
+   "registered": "+15 (+13 to +18): a win",
+   "kpis": {
+    "on-target share": [
+     0.9554,
+     0.896
+    ],
+    "keeper distance from the shot line, median m": [
+     0.684,
+     1.408
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.042
+    ],
+    "keeper saves": [
+     1223,
+     730
+    ],
+    "shots wide": [
+     43,
+     90
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     484,
+     323
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.196
+    ],
+    "ball speed at the shot, median m/s": [
+     16.185,
+     16.494
+    ],
+    "chances with a contact burst": [
+     628,
+     613
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset -0.2 (wider peripheral field), no leg limit (how the game plays), 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 25.13,
+   "candidate": 26.05,
+   "diff": 0.93,
+   "ci95": [
+    -0.3,
+    2.15
+   ],
+   "boot95": [
+    -0.35,
+    2.15
+   ],
+   "verdict": "no clear difference",
+   "registered": "they do not stack: -4 to +1, a null or a loss (the registered stacking test on this leg)",
+   "kpis": {
+    "on-target share": [
+     0.896,
+     0.611
+    ],
+    "keeper distance from the shot line, median m": [
+     1.408,
+     2.226
+    ],
+    "aim error, median abs rad": [
+     0.042,
+     0.045
+    ],
+    "keeper saves": [
+     730,
+     645
+    ],
+    "shots wide": [
+     90,
+     247
+    ],
+    "shots over the bar": [
+     1,
+     10
+    ],
+    "blocked by the defender": [
+     323,
+     219
+    ],
+    "time to shot, median s": [
+     2.196,
+     2.12
+    ],
+    "ball speed at the shot, median m/s": [
+     16.494,
+     16.487
+    ],
+    "chances with a contact burst": [
+     613,
+     571
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset -0.2 (wider peripheral field), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 8.65,
+   "diff": 3.77,
+   "ci95": [
+    2.94,
+    4.61
+   ],
+   "boot95": [
+    2.98,
+    4.6
+   ],
+   "verdict": "win",
+   "registered": "+3.3 (+2 to +5): a win",
+   "kpis": {
+    "on-target share": [
+     0.938,
+     0.9638
+    ],
+    "keeper distance from the shot line, median m": [
+     0.646,
+     1.515
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.016
+    ],
+    "keeper saves": [
+     1443,
+     1420
+    ],
+    "shots wide": [
+     62,
+     47
+    ],
+    "shots over the bar": [
+     0,
+     0
+    ],
+    "blocked by the defender": [
+     520,
+     513
+    ],
+    "time to shot, median s": [
+     2.377,
+     2.176
+    ],
+    "ball speed at the shot, median m/s": [
+     11.648,
+     11.345
+    ],
+    "chances with a contact burst": [
+     713,
+     543
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset -0.2 (wider peripheral field), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 15.3,
+   "diff": 10.43,
+   "ci95": [
+    9.22,
+    11.63
+   ],
+   "boot95": [
+    9.2,
+    11.65
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.938,
+     0.7368
+    ],
+    "keeper distance from the shot line, median m": [
+     0.646,
+     1.377
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.052
+    ],
+    "keeper saves": [
+     1443,
+     878
+    ],
+    "shots wide": [
+     62,
+     209
+    ],
+    "shots over the bar": [
+     0,
+     2
+    ],
+    "blocked by the defender": [
+     520,
+     309
+    ],
+    "time to shot, median s": [
+     2.377,
+     2.252
+    ],
+    "ball speed at the shot, median m/s": [
+     11.648,
+     13.186
+    ],
+    "chances with a contact burst": [
+     713,
+     1227
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset -0.2 (wider peripheral field), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 15.07,
+   "diff": 10.2,
+   "ci95": [
+    9.03,
+    11.37
+   ],
+   "boot95": [
+    9.03,
+    11.3
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.938,
+     0.908
+    ],
+    "keeper distance from the shot line, median m": [
+     0.646,
+     1.347
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.037
+    ],
+    "keeper saves": [
+     1443,
+     1064
+    ],
+    "shots wide": [
+     62,
+     69
+    ],
+    "shots over the bar": [
+     0,
+     4
+    ],
+    "blocked by the defender": [
+     520,
+     413
+    ],
+    "time to shot, median s": [
+     2.377,
+     2.284
+    ],
+    "ball speed at the shot, median m/s": [
+     11.648,
+     12.254
+    ],
+    "chances with a contact burst": [
+     713,
+     656
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Keeper view cone offset -0.2 (wider peripheral field), 07's legal leg, 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 15.07,
+   "candidate": 14.47,
+   "diff": -0.6,
+   "ci95": [
+    -1.66,
+    0.46
+   ],
+   "boot95": [
+    -1.7,
+    0.45
+   ],
+   "verdict": "no clear difference",
+   "registered": "robust if it stays a win",
+   "kpis": {
+    "on-target share": [
+     0.908,
+     0.7016
+    ],
+    "keeper distance from the shot line, median m": [
+     1.347,
+     2.105
+    ],
+    "aim error, median abs rad": [
+     0.037,
+     0.039
+    ],
+    "keeper saves": [
+     1064,
+     1180
+    ],
+    "shots wide": [
+     69,
+     122
+    ],
+    "shots over the bar": [
+     4,
+     3
+    ],
+    "blocked by the defender": [
+     413,
+     345
+    ],
+    "time to shot, median s": [
+     2.284,
+     2.126
+    ],
+    "ball speed at the shot, median m/s": [
+     12.254,
+     11.959
+    ],
+    "chances with a contact burst": [
+     656,
+     580
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, The game's reference keeper abilities (peripheral -0.08, lead 1), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.28,
+   "candidate": 18.85,
+   "diff": 7.58,
+   "ci95": [
+    6.42,
+    8.73
+   ],
+   "boot95": [
+    6.47,
+    8.72
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9554,
+     0.9677
+    ],
+    "keeper distance from the shot line, median m": [
+     0.684,
+     1.639
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.008
+    ],
+    "keeper saves": [
+     1222,
+     1075
+    ],
+    "shots wide": [
+     43,
+     41
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     484,
+     426
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.126
+    ],
+    "ball speed at the shot, median m/s": [
+     16.185,
+     15.671
+    ],
+    "chances with a contact burst": [
+     628,
+     486
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, The game's reference keeper abilities (peripheral -0.08, lead 1), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.28,
+   "candidate": 18.48,
+   "diff": 7.2,
+   "ci95": [
+    5.84,
+    8.56
+   ],
+   "boot95": [
+    5.83,
+    8.47
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9554,
+     0.7303
+    ],
+    "keeper distance from the shot line, median m": [
+     0.684,
+     1.404
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.053
+    ],
+    "keeper saves": [
+     1222,
+     738
+    ],
+    "shots wide": [
+     43,
+     271
+    ],
+    "shots over the bar": [
+     2,
+     4
+    ],
+    "blocked by the defender": [
+     484,
+     276
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.23
+    ],
+    "ball speed at the shot, median m/s": [
+     16.185,
+     15.871
+    ],
+    "chances with a contact burst": [
+     628,
+     1201
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, The game's reference keeper abilities (peripheral -0.08, lead 1), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.28,
+   "candidate": 25.13,
+   "diff": 13.85,
+   "ci95": [
+    12.42,
+    15.28
+   ],
+   "boot95": [
+    12.45,
+    15.22
+   ],
+   "verdict": "win",
+   "registered": "+15 (+13 to +18): a win",
+   "kpis": {
+    "on-target share": [
+     0.9554,
+     0.896
+    ],
+    "keeper distance from the shot line, median m": [
+     0.684,
+     1.409
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.042
+    ],
+    "keeper saves": [
+     1222,
+     729
+    ],
+    "shots wide": [
+     43,
+     90
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     484,
+     323
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.197
+    ],
+    "ball speed at the shot, median m/s": [
+     16.185,
+     16.494
+    ],
+    "chances with a contact burst": [
+     628,
+     612
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, The game's reference keeper abilities (peripheral -0.08, lead 1), no leg limit (how the game plays), 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 25.13,
+   "candidate": 26.07,
+   "diff": 0.95,
+   "ci95": [
+    -0.27,
+    2.17
+   ],
+   "boot95": [
+    -0.33,
+    2.17
+   ],
+   "verdict": "no clear difference",
+   "registered": "they do not stack: -4 to +1, a null or a loss (the registered stacking test on this leg)",
+   "kpis": {
+    "on-target share": [
+     0.896,
+     0.611
+    ],
+    "keeper distance from the shot line, median m": [
+     1.409,
+     2.226
+    ],
+    "aim error, median abs rad": [
+     0.042,
+     0.045
+    ],
+    "keeper saves": [
+     729,
+     641
+    ],
+    "shots wide": [
+     90,
+     250
+    ],
+    "shots over the bar": [
+     1,
+     10
+    ],
+    "blocked by the defender": [
+     323,
+     220
+    ],
+    "time to shot, median s": [
+     2.197,
+     2.12
+    ],
+    "ball speed at the shot, median m/s": [
+     16.494,
+     16.489
+    ],
+    "chances with a contact burst": [
+     612,
+     572
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, The game's reference keeper abilities (peripheral -0.08, lead 1), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 8.65,
+   "diff": 3.77,
+   "ci95": [
+    2.94,
+    4.61
+   ],
+   "boot95": [
+    2.98,
+    4.6
+   ],
+   "verdict": "win",
+   "registered": "+3.3 (+2 to +5): a win",
+   "kpis": {
+    "on-target share": [
+     0.938,
+     0.9638
+    ],
+    "keeper distance from the shot line, median m": [
+     0.646,
+     1.515
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.016
+    ],
+    "keeper saves": [
+     1445,
+     1423
+    ],
+    "shots wide": [
+     62,
+     47
+    ],
+    "shots over the bar": [
+     0,
+     0
+    ],
+    "blocked by the defender": [
+     518,
+     510
+    ],
+    "time to shot, median s": [
+     2.377,
+     2.176
+    ],
+    "ball speed at the shot, median m/s": [
+     11.65,
+     11.345
+    ],
+    "chances with a contact burst": [
+     713,
+     543
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, The game's reference keeper abilities (peripheral -0.08, lead 1), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 15.3,
+   "diff": 10.43,
+   "ci95": [
+    9.22,
+    11.63
+   ],
+   "boot95": [
+    9.2,
+    11.65
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.938,
+     0.7365
+    ],
+    "keeper distance from the shot line, median m": [
+     0.646,
+     1.377
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.052
+    ],
+    "keeper saves": [
+     1445,
+     881
+    ],
+    "shots wide": [
+     62,
+     209
+    ],
+    "shots over the bar": [
+     0,
+     2
+    ],
+    "blocked by the defender": [
+     518,
+     305
+    ],
+    "time to shot, median s": [
+     2.377,
+     2.252
+    ],
+    "ball speed at the shot, median m/s": [
+     11.65,
+     13.187
+    ],
+    "chances with a contact burst": [
+     713,
+     1227
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, The game's reference keeper abilities (peripheral -0.08, lead 1), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 15.07,
+   "diff": 10.2,
+   "ci95": [
+    9.03,
+    11.37
+   ],
+   "boot95": [
+    9.03,
+    11.3
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.938,
+     0.9075
+    ],
+    "keeper distance from the shot line, median m": [
+     0.646,
+     1.348
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.037
+    ],
+    "keeper saves": [
+     1445,
+     1064
+    ],
+    "shots wide": [
+     62,
+     70
+    ],
+    "shots over the bar": [
+     0,
+     4
+    ],
+    "blocked by the defender": [
+     518,
+     413
+    ],
+    "time to shot, median s": [
+     2.377,
+     2.283
+    ],
+    "ball speed at the shot, median m/s": [
+     11.65,
+     12.255
+    ],
+    "chances with a contact burst": [
+     713,
+     655
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, The game's reference keeper abilities (peripheral -0.08, lead 1), 07's legal leg, 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 15.07,
+   "candidate": 14.47,
+   "diff": -0.6,
+   "ci95": [
+    -1.66,
+    0.46
+   ],
+   "boot95": [
+    -1.7,
+    0.45
+   ],
+   "verdict": "no clear difference",
+   "registered": "robust if it stays a win",
+   "kpis": {
+    "on-target share": [
+     0.9075,
+     0.7012
+    ],
+    "keeper distance from the shot line, median m": [
+     1.348,
+     2.104
+    ],
+    "aim error, median abs rad": [
+     0.037,
+     0.039
+    ],
+    "keeper saves": [
+     1064,
+     1179
+    ],
+    "shots wide": [
+     70,
+     123
+    ],
+    "shots over the bar": [
+     4,
+     3
+    ],
+    "blocked by the defender": [
+     413,
+     345
+    ],
+    "time to shot, median s": [
+     2.283,
+     2.126
+    ],
+    "ball speed at the shot, median m/s": [
+     12.255,
+     11.959
+    ],
+    "chances with a contact burst": [
+     655,
+     581
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's lookAround option (experiment 10) on, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.3,
+   "candidate": 18.8,
+   "diff": 7.5,
+   "ci95": [
+    6.35,
+    8.65
+   ],
+   "boot95": [
+    6.4,
+    8.7
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9535,
+     0.9667
+    ],
+    "keeper distance from the shot line, median m": [
+     0.686,
+     1.636
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.008
+    ],
+    "keeper saves": [
+     1223,
+     1078
+    ],
+    "shots wide": [
+     44,
+     43
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     477,
+     428
+    ],
+    "time to shot, median s": [
+     2.343,
+     2.127
+    ],
+    "ball speed at the shot, median m/s": [
+     16.191,
+     15.678
+    ],
+    "chances with a contact burst": [
+     628,
+     483
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's lookAround option (experiment 10) on, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.3,
+   "candidate": 18.5,
+   "diff": 7.2,
+   "ci95": [
+    5.84,
+    8.56
+   ],
+   "boot95": [
+    5.85,
+    8.5
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9535,
+     0.7339
+    ],
+    "keeper distance from the shot line, median m": [
+     0.686,
+     1.404
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.053
+    ],
+    "keeper saves": [
+     1223,
+     745
+    ],
+    "shots wide": [
+     44,
+     267
+    ],
+    "shots over the bar": [
+     2,
+     4
+    ],
+    "blocked by the defender": [
+     477,
+     273
+    ],
+    "time to shot, median s": [
+     2.343,
+     2.231
+    ],
+    "ball speed at the shot, median m/s": [
+     16.191,
+     15.857
+    ],
+    "chances with a contact burst": [
+     628,
+     1201
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's lookAround option (experiment 10) on, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.3,
+   "candidate": 25.13,
+   "diff": 13.82,
+   "ci95": [
+    12.4,
+    15.25
+   ],
+   "boot95": [
+    12.43,
+    15.22
+   ],
+   "verdict": "win",
+   "registered": "+15 (+13 to +18): a win",
+   "kpis": {
+    "on-target share": [
+     0.9535,
+     0.8972
+    ],
+    "keeper distance from the shot line, median m": [
+     0.686,
+     1.408
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.042
+    ],
+    "keeper saves": [
+     1223,
+     724
+    ],
+    "shots wide": [
+     44,
+     91
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     477,
+     330
+    ],
+    "time to shot, median s": [
+     2.343,
+     2.207
+    ],
+    "ball speed at the shot, median m/s": [
+     16.191,
+     16.494
+    ],
+    "chances with a contact burst": [
+     628,
+     606
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's lookAround option (experiment 10) on, no leg limit (how the game plays), 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 25.13,
+   "candidate": 25.93,
+   "diff": 0.8,
+   "ci95": [
+    -0.42,
+    2.02
+   ],
+   "boot95": [
+    -0.45,
+    2.02
+   ],
+   "verdict": "no clear difference",
+   "registered": "they do not stack: -4 to +1, a null or a loss (the registered stacking test on this leg)",
+   "kpis": {
+    "on-target share": [
+     0.8972,
+     0.609
+    ],
+    "keeper distance from the shot line, median m": [
+     1.408,
+     2.235
+    ],
+    "aim error, median abs rad": [
+     0.042,
+     0.045
+    ],
+    "keeper saves": [
+     724,
+     652
+    ],
+    "shots wide": [
+     91,
+     253
+    ],
+    "shots over the bar": [
+     1,
+     9
+    ],
+    "blocked by the defender": [
+     330,
+     210
+    ],
+    "time to shot, median s": [
+     2.207,
+     2.122
+    ],
+    "ball speed at the shot, median m/s": [
+     16.494,
+     16.483
+    ],
+    "chances with a contact burst": [
+     606,
+     566
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's lookAround option (experiment 10) on, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 8.63,
+   "diff": 3.75,
+   "ci95": [
+    2.92,
+    4.58
+   ],
+   "boot95": [
+    2.98,
+    4.58
+   ],
+   "verdict": "win",
+   "registered": "+3.3 (+2 to +5): a win",
+   "kpis": {
+    "on-target share": [
+     0.9372,
+     0.9634
+    ],
+    "keeper distance from the shot line, median m": [
+     0.641,
+     1.515
+    ],
+    "aim error, median abs rad": [
+     0.077,
+     0.016
+    ],
+    "keeper saves": [
+     1457,
+     1427
+    ],
+    "shots wide": [
+     63,
+     48
+    ],
+    "shots over the bar": [
+     0,
+     0
+    ],
+    "blocked by the defender": [
+     512,
+     512
+    ],
+    "time to shot, median s": [
+     2.387,
+     2.18
+    ],
+    "ball speed at the shot, median m/s": [
+     11.651,
+     11.346
+    ],
+    "chances with a contact burst": [
+     710,
+     541
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's lookAround option (experiment 10) on, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 15.28,
+   "diff": 10.4,
+   "ci95": [
+    9.2,
+    11.6
+   ],
+   "boot95": [
+    9.2,
+    11.63
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.9372,
+     0.7362
+    ],
+    "keeper distance from the shot line, median m": [
+     0.641,
+     1.376
+    ],
+    "aim error, median abs rad": [
+     0.077,
+     0.052
+    ],
+    "keeper saves": [
+     1457,
+     885
+    ],
+    "shots wide": [
+     63,
+     206
+    ],
+    "shots over the bar": [
+     0,
+     2
+    ],
+    "blocked by the defender": [
+     512,
+     299
+    ],
+    "time to shot, median s": [
+     2.387,
+     2.251
+    ],
+    "ball speed at the shot, median m/s": [
+     11.651,
+     13.187
+    ],
+    "chances with a contact burst": [
+     710,
+     1223
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's lookAround option (experiment 10) on, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 15.07,
+   "diff": 10.2,
+   "ci95": [
+    9.03,
+    11.37
+   ],
+   "boot95": [
+    9.03,
+    11.3
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.9372,
+     0.9066
+    ],
+    "keeper distance from the shot line, median m": [
+     0.641,
+     1.342
+    ],
+    "aim error, median abs rad": [
+     0.077,
+     0.037
+    ],
+    "keeper saves": [
+     1457,
+     1066
+    ],
+    "shots wide": [
+     63,
+     70
+    ],
+    "shots over the bar": [
+     0,
+     4
+    ],
+    "blocked by the defender": [
+     512,
+     413
+    ],
+    "time to shot, median s": [
+     2.387,
+     2.289
+    ],
+    "ball speed at the shot, median m/s": [
+     11.651,
+     12.252
+    ],
+    "chances with a contact burst": [
+     710,
+     647
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's lookAround option (experiment 10) on, 07's legal leg, 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 15.07,
+   "candidate": 14.53,
+   "diff": -0.55,
+   "ci95": [
+    -1.61,
+    0.51
+   ],
+   "boot95": [
+    -1.65,
+    0.53
+   ],
+   "verdict": "no clear difference",
+   "registered": "robust if it stays a win",
+   "kpis": {
+    "on-target share": [
+     0.9066,
+     0.6984
+    ],
+    "keeper distance from the shot line, median m": [
+     1.342,
+     2.11
+    ],
+    "aim error, median abs rad": [
+     0.037,
+     0.039
+    ],
+    "keeper saves": [
+     1066,
+     1179
+    ],
+    "shots wide": [
+     70,
+     125
+    ],
+    "shots over the bar": [
+     4,
+     3
+    ],
+    "blocked by the defender": [
+     413,
+     342
+    ],
+    "time to shot, median s": [
+     2.289,
+     2.128
+    ],
+    "ball speed at the shot, median m/s": [
+     12.252,
+     11.957
+    ],
+    "chances with a contact burst": [
+     647,
+     577
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's placeContact option (experiment 09) on, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.28,
+   "candidate": 18.85,
+   "diff": 7.58,
+   "ci95": [
+    6.42,
+    8.73
+   ],
+   "boot95": [
+    6.47,
+    8.72
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9554,
+     0.9677
+    ],
+    "keeper distance from the shot line, median m": [
+     0.684,
+     1.639
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.008
+    ],
+    "keeper saves": [
+     1221,
+     1071
+    ],
+    "shots wide": [
+     43,
+     41
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     484,
+     427
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.124
+    ],
+    "ball speed at the shot, median m/s": [
+     16.183,
+     15.671
+    ],
+    "chances with a contact burst": [
+     631,
+     487
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's placeContact option (experiment 09) on, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.28,
+   "candidate": 18.48,
+   "diff": 7.2,
+   "ci95": [
+    5.84,
+    8.56
+   ],
+   "boot95": [
+    5.83,
+    8.47
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9554,
+     0.731
+    ],
+    "keeper distance from the shot line, median m": [
+     0.684,
+     1.404
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.053
+    ],
+    "keeper saves": [
+     1221,
+     736
+    ],
+    "shots wide": [
+     43,
+     269
+    ],
+    "shots over the bar": [
+     2,
+     4
+    ],
+    "blocked by the defender": [
+     484,
+     277
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.23
+    ],
+    "ball speed at the shot, median m/s": [
+     16.183,
+     15.871
+    ],
+    "chances with a contact burst": [
+     631,
+     1201
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's placeContact option (experiment 09) on, no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.28,
+   "candidate": 25.13,
+   "diff": 13.85,
+   "ci95": [
+    12.42,
+    15.28
+   ],
+   "boot95": [
+    12.45,
+    15.22
+   ],
+   "verdict": "win",
+   "registered": "+15 (+13 to +18): a win",
+   "kpis": {
+    "on-target share": [
+     0.9554,
+     0.8955
+    ],
+    "keeper distance from the shot line, median m": [
+     0.684,
+     1.409
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.042
+    ],
+    "keeper saves": [
+     1221,
+     729
+    ],
+    "shots wide": [
+     43,
+     91
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     484,
+     325
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.197
+    ],
+    "ball speed at the shot, median m/s": [
+     16.183,
+     16.494
+    ],
+    "chances with a contact burst": [
+     631,
+     610
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's placeContact option (experiment 09) on, no leg limit (how the game plays), 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 25.13,
+   "candidate": 26.05,
+   "diff": 0.93,
+   "ci95": [
+    -0.3,
+    2.15
+   ],
+   "boot95": [
+    -0.35,
+    2.15
+   ],
+   "verdict": "no clear difference",
+   "registered": "they do not stack: -4 to +1, a null or a loss (the registered stacking test on this leg)",
+   "kpis": {
+    "on-target share": [
+     0.8955,
+     0.6107
+    ],
+    "keeper distance from the shot line, median m": [
+     1.409,
+     2.227
+    ],
+    "aim error, median abs rad": [
+     0.042,
+     0.045
+    ],
+    "keeper saves": [
+     729,
+     644
+    ],
+    "shots wide": [
+     91,
+     249
+    ],
+    "shots over the bar": [
+     1,
+     10
+    ],
+    "blocked by the defender": [
+     325,
+     220
+    ],
+    "time to shot, median s": [
+     2.197,
+     2.12
+    ],
+    "ball speed at the shot, median m/s": [
+     16.494,
+     16.485
+    ],
+    "chances with a contact burst": [
+     610,
+     570
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's placeContact option (experiment 09) on, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 8.65,
+   "diff": 3.77,
+   "ci95": [
+    2.94,
+    4.61
+   ],
+   "boot95": [
+    2.98,
+    4.6
+   ],
+   "verdict": "win",
+   "registered": "+3.3 (+2 to +5): a win",
+   "kpis": {
+    "on-target share": [
+     0.938,
+     0.9637
+    ],
+    "keeper distance from the shot line, median m": [
+     0.646,
+     1.515
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.016
+    ],
+    "keeper saves": [
+     1444,
+     1421
+    ],
+    "shots wide": [
+     62,
+     47
+    ],
+    "shots over the bar": [
+     0,
+     0
+    ],
+    "blocked by the defender": [
+     518,
+     510
+    ],
+    "time to shot, median s": [
+     2.377,
+     2.175
+    ],
+    "ball speed at the shot, median m/s": [
+     11.65,
+     11.345
+    ],
+    "chances with a contact burst": [
+     712,
+     544
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's placeContact option (experiment 09) on, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 15.3,
+   "diff": 10.43,
+   "ci95": [
+    9.22,
+    11.63
+   ],
+   "boot95": [
+    9.2,
+    11.65
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.938,
+     0.7361
+    ],
+    "keeper distance from the shot line, median m": [
+     0.646,
+     1.376
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.052
+    ],
+    "keeper saves": [
+     1444,
+     881
+    ],
+    "shots wide": [
+     62,
+     209
+    ],
+    "shots over the bar": [
+     0,
+     2
+    ],
+    "blocked by the defender": [
+     518,
+     305
+    ],
+    "time to shot, median s": [
+     2.377,
+     2.254
+    ],
+    "ball speed at the shot, median m/s": [
+     11.65,
+     13.187
+    ],
+    "chances with a contact burst": [
+     712,
+     1227
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's placeContact option (experiment 09) on, 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.88,
+   "candidate": 15.07,
+   "diff": 10.2,
+   "ci95": [
+    9.03,
+    11.37
+   ],
+   "boot95": [
+    9.03,
+    11.3
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.938,
+     0.908
+    ],
+    "keeper distance from the shot line, median m": [
+     0.646,
+     1.348
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.037
+    ],
+    "keeper saves": [
+     1444,
+     1064
+    ],
+    "shots wide": [
+     62,
+     69
+    ],
+    "shots over the bar": [
+     0,
+     4
+    ],
+    "blocked by the defender": [
+     518,
+     415
+    ],
+    "time to shot, median s": [
+     2.377,
+     2.283
+    ],
+    "ball speed at the shot, median m/s": [
+     11.65,
+     12.258
+    ],
+    "chances with a contact burst": [
+     712,
+     652
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side with the game's placeContact option (experiment 09) on, 07's legal leg, 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 15.07,
+   "candidate": 14.47,
+   "diff": -0.6,
+   "ci95": [
+    -1.66,
+    0.46
+   ],
+   "boot95": [
+    -1.7,
+    0.45
+   ],
+   "verdict": "no clear difference",
+   "registered": "robust if it stays a win",
+   "kpis": {
+    "on-target share": [
+     0.908,
+     0.7005
+    ],
+    "keeper distance from the shot line, median m": [
+     1.348,
+     2.104
+    ],
+    "aim error, median abs rad": [
+     0.037,
+     0.039
+    ],
+    "keeper saves": [
+     1064,
+     1180
+    ],
+    "shots wide": [
+     69,
+     124
+    ],
+    "shots over the bar": [
+     4,
+     3
+    ],
+    "blocked by the defender": [
+     415,
+     345
+    ],
+    "time to shot, median s": [
+     2.283,
+     2.126
+    ],
+    "ball speed at the shot, median m/s": [
+     12.258,
+     11.959
+    ],
+    "chances with a contact burst": [
+     652,
+     581
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the game's intensity plan (roles, line and pressing), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.3,
+   "candidate": 18.8,
+   "diff": 7.5,
+   "ci95": [
+    6.35,
+    8.65
+   ],
+   "boot95": [
+    6.38,
+    8.65
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9534,
+     0.969
+    ],
+    "keeper distance from the shot line, median m": [
+     0.682,
+     1.635
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.008
+    ],
+    "keeper saves": [
+     1220,
+     1072
+    ],
+    "shots wide": [
+     43,
+     39
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     479,
+     424
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.124
+    ],
+    "ball speed at the shot, median m/s": [
+     16.182,
+     15.67
+    ],
+    "chances with a contact burst": [
+     629,
+     485
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the game's intensity plan (roles, line and pressing), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.3,
+   "candidate": 18.57,
+   "diff": 7.28,
+   "ci95": [
+    5.91,
+    8.64
+   ],
+   "boot95": [
+    5.88,
+    8.6
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9534,
+     0.7325
+    ],
+    "keeper distance from the shot line, median m": [
+     0.682,
+     1.404
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.053
+    ],
+    "keeper saves": [
+     1220,
+     746
+    ],
+    "shots wide": [
+     43,
+     260
+    ],
+    "shots over the bar": [
+     2,
+     5
+    ],
+    "blocked by the defender": [
+     479,
+     282
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.217
+    ],
+    "ball speed at the shot, median m/s": [
+     16.182,
+     15.839
+    ],
+    "chances with a contact burst": [
+     629,
+     1191
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the game's intensity plan (roles, line and pressing), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.3,
+   "candidate": 24.95,
+   "diff": 13.65,
+   "ci95": [
+    12.22,
+    15.08
+   ],
+   "boot95": [
+    12.22,
+    15
+   ],
+   "verdict": "win",
+   "registered": "+15 (+13 to +18): a win",
+   "kpis": {
+    "on-target share": [
+     0.9534,
+     0.8925
+    ],
+    "keeper distance from the shot line, median m": [
+     0.682,
+     1.407
+    ],
+    "aim error, median abs rad": [
+     0.07,
+     0.042
+    ],
+    "keeper saves": [
+     1220,
+     730
+    ],
+    "shots wide": [
+     43,
+     94
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     479,
+     323
+    ],
+    "time to shot, median s": [
+     2.336,
+     2.189
+    ],
+    "ball speed at the shot, median m/s": [
+     16.182,
+     16.485
+    ],
+    "chances with a contact burst": [
+     629,
+     614
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the game's intensity plan (roles, line and pressing), no leg limit (how the game plays), 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 24.95,
+   "candidate": 26.07,
+   "diff": 1.13,
+   "ci95": [
+    -0.1,
+    2.35
+   ],
+   "boot95": [
+    -0.1,
+    2.35
+   ],
+   "verdict": "no clear difference",
+   "registered": "they do not stack: -4 to +1, a null or a loss (the registered stacking test on this leg)",
+   "kpis": {
+    "on-target share": [
+     0.8925,
+     0.605
+    ],
+    "keeper distance from the shot line, median m": [
+     1.407,
+     2.221
+    ],
+    "aim error, median abs rad": [
+     0.042,
+     0.045
+    ],
+    "keeper saves": [
+     730,
+     639
+    ],
+    "shots wide": [
+     94,
+     262
+    ],
+    "shots over the bar": [
+     1,
+     7
+    ],
+    "blocked by the defender": [
+     323,
+     205
+    ],
+    "time to shot, median s": [
+     2.189,
+     2.12
+    ],
+    "ball speed at the shot, median m/s": [
+     16.485,
+     16.484
+    ],
+    "chances with a contact burst": [
+     614,
+     555
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the game's intensity plan (roles, line and pressing), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.9,
+   "candidate": 8.65,
+   "diff": 3.75,
+   "ci95": [
+    2.91,
+    4.59
+   ],
+   "boot95": [
+    2.95,
+    4.6
+   ],
+   "verdict": "win",
+   "registered": "+3.3 (+2 to +5): a win",
+   "kpis": {
+    "on-target share": [
+     0.9387,
+     0.9651
+    ],
+    "keeper distance from the shot line, median m": [
+     0.638,
+     1.512
+    ],
+    "aim error, median abs rad": [
+     0.077,
+     0.016
+    ],
+    "keeper saves": [
+     1448,
+     1412
+    ],
+    "shots wide": [
+     62,
+     45
+    ],
+    "shots over the bar": [
+     0,
+     0
+    ],
+    "blocked by the defender": [
+     510,
+     512
+    ],
+    "time to shot, median s": [
+     2.378,
+     2.176
+    ],
+    "ball speed at the shot, median m/s": [
+     11.648,
+     11.345
+    ],
+    "chances with a contact burst": [
+     710,
+     545
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the game's intensity plan (roles, line and pressing), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.9,
+   "candidate": 15.3,
+   "diff": 10.4,
+   "ci95": [
+    9.2,
+    11.6
+   ],
+   "boot95": [
+    9.18,
+    11.63
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.9387,
+     0.7346
+    ],
+    "keeper distance from the shot line, median m": [
+     0.638,
+     1.38
+    ],
+    "aim error, median abs rad": [
+     0.077,
+     0.052
+    ],
+    "keeper saves": [
+     1448,
+     887
+    ],
+    "shots wide": [
+     62,
+     203
+    ],
+    "shots over the bar": [
+     0,
+     3
+    ],
+    "blocked by the defender": [
+     510,
+     308
+    ],
+    "time to shot, median s": [
+     2.378,
+     2.231
+    ],
+    "ball speed at the shot, median m/s": [
+     11.648,
+     13.166
+    ],
+    "chances with a contact burst": [
+     710,
+     1215
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the game's intensity plan (roles, line and pressing), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.9,
+   "candidate": 15.03,
+   "diff": 10.13,
+   "ci95": [
+    8.96,
+    11.29
+   ],
+   "boot95": [
+    8.93,
+    11.25
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.9387,
+     0.9055
+    ],
+    "keeper distance from the shot line, median m": [
+     0.638,
+     1.343
+    ],
+    "aim error, median abs rad": [
+     0.077,
+     0.037
+    ],
+    "keeper saves": [
+     1448,
+     1055
+    ],
+    "shots wide": [
+     62,
+     70
+    ],
+    "shots over the bar": [
+     0,
+     4
+    ],
+    "blocked by the defender": [
+     510,
+     419
+    ],
+    "time to shot, median s": [
+     2.378,
+     2.255
+    ],
+    "ball speed at the shot, median m/s": [
+     11.648,
+     12.258
+    ],
+    "chances with a contact burst": [
+     710,
+     655
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the game's intensity plan (roles, line and pressing), 07's legal leg, 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 15.03,
+   "candidate": 14.45,
+   "diff": -0.57,
+   "ci95": [
+    -1.63,
+    0.48
+   ],
+   "boot95": [
+    -1.68,
+    0.47
+   ],
+   "verdict": "no clear difference",
+   "registered": "robust if it stays a win",
+   "kpis": {
+    "on-target share": [
+     0.9055,
+     0.6997
+    ],
+    "keeper distance from the shot line, median m": [
+     1.343,
+     2.104
+    ],
+    "aim error, median abs rad": [
+     0.037,
+     0.039
+    ],
+    "keeper saves": [
+     1055,
+     1181
+    ],
+    "shots wide": [
+     70,
+     122
+    ],
+    "shots over the bar": [
+     4,
+     4
+    ],
+    "blocked by the defender": [
+     419,
+     342
+    ],
+    "time to shot, median s": [
+     2.255,
+     2.123
+    ],
+    "ball speed at the shot, median m/s": [
+     12.258,
+     11.957
+    ],
+    "chances with a contact burst": [
+     655,
+     565
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the research low-block plan (held out everywhere), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.22,
+   "candidate": 18.82,
+   "diff": 7.6,
+   "ci95": [
+    6.45,
+    8.75
+   ],
+   "boot95": [
+    6.47,
+    8.78
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9536,
+     0.97
+    ],
+    "keeper distance from the shot line, median m": [
+     0.681,
+     1.63
+    ],
+    "aim error, median abs rad": [
+     0.071,
+     0.008
+    ],
+    "keeper saves": [
+     1218,
+     1074
+    ],
+    "shots wide": [
+     41,
+     38
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     488,
+     425
+    ],
+    "time to shot, median s": [
+     2.31,
+     2.118
+    ],
+    "ball speed at the shot, median m/s": [
+     16.181,
+     15.669
+    ],
+    "chances with a contact burst": [
+     630,
+     483
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the research low-block plan (held out everywhere), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.22,
+   "candidate": 18.52,
+   "diff": 7.3,
+   "ci95": [
+    5.94,
+    8.66
+   ],
+   "boot95": [
+    5.9,
+    8.63
+   ],
+   "verdict": "win",
+   "registered": "+6 (+4 to +8): a win",
+   "kpis": {
+    "on-target share": [
+     0.9536,
+     0.7334
+    ],
+    "keeper distance from the shot line, median m": [
+     0.681,
+     1.404
+    ],
+    "aim error, median abs rad": [
+     0.071,
+     0.053
+    ],
+    "keeper saves": [
+     1218,
+     748
+    ],
+    "shots wide": [
+     41,
+     258
+    ],
+    "shots over the bar": [
+     2,
+     4
+    ],
+    "blocked by the defender": [
+     488,
+     282
+    ],
+    "time to shot, median s": [
+     2.31,
+     2.207
+    ],
+    "ball speed at the shot, median m/s": [
+     16.181,
+     15.825
+    ],
+    "chances with a contact burst": [
+     630,
+     1201
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the research low-block plan (held out everywhere), no leg limit (how the game plays), 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 11.22,
+   "candidate": 24.88,
+   "diff": 13.65,
+   "ci95": [
+    12.24,
+    15.06
+   ],
+   "boot95": [
+    12.28,
+    15
+   ],
+   "verdict": "win",
+   "registered": "+15 (+13 to +18): a win",
+   "kpis": {
+    "on-target share": [
+     0.9536,
+     0.8946
+    ],
+    "keeper distance from the shot line, median m": [
+     0.681,
+     1.409
+    ],
+    "aim error, median abs rad": [
+     0.071,
+     0.042
+    ],
+    "keeper saves": [
+     1218,
+     727
+    ],
+    "shots wide": [
+     41,
+     94
+    ],
+    "shots over the bar": [
+     2,
+     1
+    ],
+    "blocked by the defender": [
+     488,
+     338
+    ],
+    "time to shot, median s": [
+     2.31,
+     2.196
+    ],
+    "ball speed at the shot, median m/s": [
+     16.181,
+     16.489
+    ],
+    "chances with a contact burst": [
+     630,
+     608
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the research low-block plan (held out everywhere), no leg limit (how the game plays), 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 24.88,
+   "candidate": 25.9,
+   "diff": 1.02,
+   "ci95": [
+    -0.2,
+    2.25
+   ],
+   "boot95": [
+    -0.23,
+    2.27
+   ],
+   "verdict": "no clear difference",
+   "registered": "they do not stack: -4 to +1, a null or a loss (the registered stacking test on this leg)",
+   "kpis": {
+    "on-target share": [
+     0.8946,
+     0.6043
+    ],
+    "keeper distance from the shot line, median m": [
+     1.409,
+     2.235
+    ],
+    "aim error, median abs rad": [
+     0.042,
+     0.045
+    ],
+    "keeper saves": [
+     727,
+     645
+    ],
+    "shots wide": [
+     94,
+     257
+    ],
+    "shots over the bar": [
+     1,
+     7
+    ],
+    "blocked by the defender": [
+     338,
+     223
+    ],
+    "time to shot, median s": [
+     2.196,
+     2.116
+    ],
+    "ball speed at the shot, median m/s": [
+     16.489,
+     16.484
+    ],
+    "chances with a contact burst": [
+     608,
+     559
+    ]
+   }
+  },
+  {
+   "policy": "09-place-contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the research low-block plan (held out everywhere), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.95,
+   "candidate": 8.7,
+   "diff": 3.75,
+   "ci95": [
+    2.91,
+    4.59
+   ],
+   "boot95": [
+    2.95,
+    4.6
+   ],
+   "verdict": "win",
+   "registered": "+3.3 (+2 to +5): a win",
+   "kpis": {
+    "on-target share": [
+     0.9398,
+     0.9656
+    ],
+    "keeper distance from the shot line, median m": [
+     0.637,
+     1.507
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.016
+    ],
+    "keeper saves": [
+     1438,
+     1407
+    ],
+    "shots wide": [
+     59,
+     44
+    ],
+    "shots over the bar": [
+     0,
+     0
+    ],
+    "blocked by the defender": [
+     517,
+     528
+    ],
+    "time to shot, median s": [
+     2.348,
+     2.162
+    ],
+    "ball speed at the shot, median m/s": [
+     11.651,
+     11.346
+    ],
+    "chances with a contact burst": [
+     710,
+     541
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the research low-block plan (held out everywhere), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.95,
+   "candidate": 15.2,
+   "diff": 10.25,
+   "ci95": [
+    9.05,
+    11.45
+   ],
+   "boot95": [
+    9.03,
+    11.47
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.9398,
+     0.7371
+    ],
+    "keeper distance from the shot line, median m": [
+     0.637,
+     1.372
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.052
+    ],
+    "keeper saves": [
+     1438,
+     884
+    ],
+    "shots wide": [
+     59,
+     202
+    ],
+    "shots over the bar": [
+     0,
+     3
+    ],
+    "blocked by the defender": [
+     517,
+     317
+    ],
+    "time to shot, median s": [
+     2.348,
+     2.219
+    ],
+    "ball speed at the shot, median m/s": [
+     11.651,
+     13.171
+    ],
+    "chances with a contact burst": [
+     710,
+     1227
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the research low-block plan (held out everywhere), 07's legal leg, 4,000 fresh chances, against: hand-written forward",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 4.95,
+   "candidate": 15.05,
+   "diff": 10.1,
+   "ci95": [
+    8.93,
+    11.27
+   ],
+   "boot95": [
+    8.9,
+    11.25
+   ],
+   "verdict": "win",
+   "registered": "+10 (+8 to +12): a win",
+   "kpis": {
+    "on-target share": [
+     0.9398,
+     0.9062
+    ],
+    "keeper distance from the shot line, median m": [
+     0.637,
+     1.354
+    ],
+    "aim error, median abs rad": [
+     0.078,
+     0.037
+    ],
+    "keeper saves": [
+     1438,
+     1032
+    ],
+    "shots wide": [
+     59,
+     71
+    ],
+    "shots over the bar": [
+     0,
+     4
+    ],
+    "blocked by the defender": [
+     517,
+     444
+    ],
+    "time to shot, median s": [
+     2.348,
+     2.26
+    ],
+    "ball speed at the shot, median m/s": [
+     11.651,
+     12.25
+    ],
+    "chances with a contact burst": [
+     710,
+     649
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited+09-place-contact",
+   "preset": "finisher-unlimited+place-contact",
+   "format": "drill",
+   "condition": "07 finishing drill, Defending side uses the research low-block plan (held out everywhere), 07's legal leg, 4,000 fresh chances, against: 07 forward trained without the leg limit",
+   "metric": "direct goals per 100 chances",
+   "unit": "chances",
+   "n": 4000,
+   "baseline": 15.05,
+   "candidate": 14.38,
+   "diff": -0.68,
+   "ci95": [
+    -1.73,
+    0.38
+   ],
+   "boot95": [
+    -1.77,
+    0.38
+   ],
+   "verdict": "no clear difference",
+   "registered": "robust if it stays a win",
+   "kpis": {
+    "on-target share": [
+     0.9062,
+     0.6996
+    ],
+    "keeper distance from the shot line, median m": [
+     1.354,
+     2.102
+    ],
+    "aim error, median abs rad": [
+     0.037,
+     0.039
+    ],
+    "keeper saves": [
+     1032,
+     1164
+    ],
+    "shots wide": [
+     71,
+     123
+    ],
+    "shots over the bar": [
+     4,
+     3
+    ],
+    "blocked by the defender": [
+     444,
+     370
+    ],
+    "time to shot, median s": [
+     2.26,
+     2.126
+    ],
+    "ball speed at the shot, median m/s": [
+     12.25,
+     11.954
+    ],
+    "chances with a contact burst": [
+     649,
+     578
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "3v3",
+   "condition": "whole 3v3 minutes, the finisher on every player of one side against a hand-written side, both ends, 07's legal leg for every player, 2000 fresh openings",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 2000,
+   "baseline": 0,
+   "candidate": 0.045,
+   "diff": 0.045,
+   "ci95": [
+    0.0193,
+    0.0707
+   ],
+   "boot95": [
+    0.0198,
+    0.0703
+   ],
+   "verdict": "win",
+   "registered": "+0.08 (+0.05 to +0.11): a win, as in 07",
+   "kpis": {
+    "goals per game": [
+     0.3765,
+     0.422
+    ],
+    "goals per shot": [
+     0.0785,
+     0.0867
+    ],
+    "shots per game": [
+     4.797,
+     4.867
+    ],
+    "contact bursts per side-game": [
+     7.54,
+     6.62
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-legal",
+   "preset": "finisher",
+   "format": "3v3",
+   "condition": "whole 3v3 minutes, the finisher on every player of one side against a hand-written side, both ends, no leg limit (how the game plays), 2000 fresh openings",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 2000,
+   "baseline": 0,
+   "candidate": 0.0333,
+   "diff": 0.0333,
+   "ci95": [
+    0.0068,
+    0.0597
+   ],
+   "boot95": [
+    0.0065,
+    0.0585
+   ],
+   "verdict": "win",
+   "registered": "+0.03 to +0.08",
+   "kpis": {
+    "goals per game": [
+     0.4833,
+     0.5102
+    ],
+    "goals per shot": [
+     0.0985,
+     0.1034
+    ],
+    "shots per game": [
+     4.905,
+     4.934
+    ],
+    "contact bursts per side-game": [
+     6.59,
+     6.01
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "3v3",
+   "condition": "whole 3v3 minutes, the finisher on every player of one side against a hand-written side, both ends, no leg limit (how the game plays), 2000 fresh openings",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 2000,
+   "baseline": 0,
+   "candidate": 0.0573,
+   "diff": 0.0573,
+   "ci95": [
+    0.031,
+    0.0835
+   ],
+   "boot95": [
+    0.033,
+    0.0848
+   ],
+   "verdict": "win",
+   "registered": "+0.03 to +0.08",
+   "kpis": {
+    "goals per game": [
+     0.4833,
+     0.5485
+    ],
+    "goals per shot": [
+     0.0985,
+     0.1111
+    ],
+    "shots per game": [
+     4.905,
+     4.936
+    ],
+    "contact bursts per side-game": [
+     6.59,
+     5.74
+    ]
+   }
+  },
+  {
+   "policy": "07-finisher-unlimited",
+   "preset": "finisher-unlimited",
+   "format": "3v3",
+   "condition": "whole 3v3 minutes, the finisher on every player of one side against a hand-written side, both ends, 07's legal leg for every player, 2000 fresh openings",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 2000,
+   "baseline": 0,
+   "candidate": 0.0318,
+   "diff": 0.0318,
+   "ci95": [
+    0.0068,
+    0.0567
+   ],
+   "boot95": [
+    0.0073,
+    0.057
+   ],
+   "verdict": "win",
+   "registered": "not registered separately",
+   "kpis": {
+    "goals per game": [
+     0.3765,
+     0.402
+    ],
+    "goals per shot": [
+     0.0785,
+     0.0839
+    ],
+    "shots per game": [
+     4.797,
+     4.793
+    ],
+    "contact bursts per side-game": [
+     7.54,
+     6.53
+    ]
+   }
+  }
+ ]
+}
