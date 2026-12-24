@@ -145,4 +145,57 @@ The same matches at their 15-minute snapshot (the registered openings): no condi
 - **10 `lookAround`: the skill carries over on both sides; goals follow only when pooled.** Direct receptions rise by 31 per 90 on the possession side and 21 on the pressing side, completed passes by 46 and 21, teammates seen at a kick choice by 1.6. The pressing side also shoots more (+7.3 per 90) and more accurately (on-target rate 0.58 → 0.69, +0.01 to +0.21), and the possession side concedes fewer shots (−4.0). Neither side's goal difference wins alone; pooled over the two sides it wins with a lower bound of +0.02, which is a narrow result. No exploit flag moves: contact bursts per possession minute, repeat strikes, concentrated contacts and leaving the pitch are unchanged or lower.
 - **09 `placeContact`: the skill carries over exactly; goals do not.** Aim error halves on both sides (median 0.044 → 0.006 rad). On the pressing side, which shoots often, shots on target rise by 1.8 per 90 (+0.2 to +3.4) and the on-target rate from 0.58 to 0.75 (+0.07 to +0.28), and shot aim error falls from 0.086 to 0.030 rad; goal difference +0.50 does not reach a win. On the possession side, which shoots less than once per match, there are too few shots to see the aim; it makes 13 fewer direct receptions per 90, has less of the ball (−4 points) and concedes more (1.13 → 1.79 per match, +0.04 to +1.30). That is the registered "leaning negative"; the cause is not established here.
 
-Transfer conditions (06, 02, 03, 04, 05, 08) are being completed as 15-minute openings (Amendment 2); their rows in results.json are marked partial until all 24 seeds are in.
+### Transfers: 06, 02, 03, 04, 05 and 08 in 15-minute openings
+
+Judged on 24 seeds × both sides as 15-minute openings (Amendment 2). Goal difference per 15 minutes.
+
+| # | Side | Goal difference: hand-written → policy | Paired difference (95%) | Bootstrap | Seeds gained / lost | Verdict | Own skill measure | Paired difference (95%) | Verdict |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 06 gaze | possession | −0.08 → +0.13 | **+0.21** (+0.04 to +0.37) | +0.04 to +0.38 | 5 / 0 | **win** | teammates seen 7.62 → 5.77 | **−1.85** (−2.03 to −1.67) | worse |
+| 06 gaze | pressing | +0.08 → +0.88 | **+0.79** (+0.44 to +1.15) | +0.46 to +1.13 | 13 / 0 | **win** | teammates seen 7.45 → 5.67 | **−1.77** (−1.98 to −1.57) | worse |
+| 06 gaze | pooled | 0.00 → +0.50 | **+0.50** (+0.30 to +0.70) | +0.31 to +0.69 | 15 / 0 | **win** | teammates seen | **−1.81** (−1.94 to −1.68) | worse |
+| 02 pass value | possession | −0.08 → +0.17 | **+0.25** (+0.04 to +0.46) | +0.04 to +0.46 | 7 / 1 | **win** | (goal difference) | | better |
+| 02 pass value | pressing | +0.08 → +0.88 | **+0.79** (+0.40 to +1.18) | +0.42 to +1.17 | 14 / 1 | **win** | (goal difference) | | better |
+| 02 pass value | pooled | 0.00 → +0.52 | **+0.52** (+0.33 to +0.71) | +0.33 to +0.71 | 17 / 0 | **win** | (goal difference) | | better |
+| 03 release timing | possession | −0.08 → −0.17 | −0.08 (−0.32 to +0.15) | −0.29 to +0.17 | 3 / 5 | no clear difference | (goal difference) | | |
+| 03 release timing | pressing | +0.08 → +0.08 | 0.00 (−0.20 to +0.20) | −0.21 to +0.21 | 3 / 3 | no clear difference | (goal difference) | | |
+| 03 release timing | pooled | 0.00 → −0.04 | −0.04 (−0.14 to +0.06) | −0.15 to +0.06 | 2 / 4 | no clear difference | (goal difference) | | |
+| 04 press or cover | possession | −0.08 → −0.17 | −0.08 (−0.32 to +0.15) | −0.29 to +0.17 | 3 / 5 | no clear difference | press regains 18.5 → 19.2 | +0.7 (−1.5 to +2.9) | no clear difference |
+| 04 press or cover | pressing | +0.08 → +0.21 | +0.13 (−0.09 to +0.34) | −0.08 to +0.33 | 5 / 2 | no clear difference | press regains 19.5 → 18.7 | −0.9 (−3.3 to +1.5) | no clear difference |
+| 04 press or cover | pooled | 0.00 → +0.02 | +0.02 (−0.05 to +0.09) | −0.04 to +0.08 | 2 / 1 | no clear difference | press regains | −0.1 (−1.8 to +1.6) | no clear difference |
+| 05 off-ball | possession | −0.08 → −0.04 | +0.04 (−0.18 to +0.26) | −0.17 to +0.25 | 4 / 3 | no clear difference | (goal difference) | | |
+| 05 off-ball | pressing | +0.08 → +0.38 | +0.29 (−0.07 to +0.66) | −0.04 to +0.67 | 7 / 3 | no clear difference | (goal difference) | | |
+| 05 off-ball | pooled | 0.00 → +0.17 | **+0.17** (+0.00 to +0.33) | +0.02 to +0.33 | 7 / 2 | **win**, narrowly | (goal difference) | | better |
+| 08 league DNA | possession | −0.08 → −0.96 | **−0.88** (−1.32 to −0.43) | −1.33 to −0.46 | 2 / 15 | **loss** | (goal difference) | | worse |
+| 08 league DNA | pressing | +0.08 → −0.38 | **−0.46** (−0.81 to −0.10) | −0.83 to −0.13 | 2 / 9 | **loss** | (goal difference) | | worse |
+| 08 league DNA | pooled | 0.00 → −0.67 | **−0.67** (−0.94 to −0.39) | −0.94 to −0.42 | 1 / 17 | **loss** | (goal difference) | | worse |
+
+Every transfer condition changes play on every seed: none of the 288 transfer matches equals its reference match (the 60-second smoke run had left 03, and 04 on the possession side, unchanged, which was only too short).
+
+- **06 gaze wins goals but not its own skill.** It shoots far more (+2.3 and +5.6 shots per 15 minutes), holds the ball more (+24 and +17 points) and wins it back more often (+9.5 and +6.2 press regains), while seeing 1.8 fewer teammates when it chooses a kick and passing less (−25 and −22 passes). Contact bursts rise (+7.8 and +4.2 per 15 minutes), as its report warned, though not per minute of possession. By the registered rule it does not enter `best`. On the 11 seeds already played in full it wins by +2.27 and +4.09 goals per 90.
+- **02 pass value wins goals by shooting, not by passing.** Passes fall from 96 to 18 and from 81 to 14 per 15 minutes; shots rise by 2.1 and 8.1 and come from further out (+7.7 and +2.1 m). This is the "shoot more, pass less" effect that [its report](../../experiments/02-pass-choice-value/REPORT.md) found: its learned correction gains no more than a flat +2.5 on every shot and −1.9 on every pass, and that flat dose also cleared zero in its own 11v11 check. So the win here says that both hand-written 11v11 sides shoot too rarely, not that the module chooses better passes. Contact bursts fall. On 10 to 11 seeds played in full it wins by +1.90 and +4.00 per 90.
+- **03 release timing and 04 press or cover: no clear difference.** 03 on the pressing side makes fewer direct receptions (−3.3) and press regains (−2.8), with more contact bursts (+3.1); on the partial full matches its pooled goal difference is −0.32 (−0.59 to −0.04), which is reported, not used. 04's press regains do not move in 15 minutes; on the 10 seeds played in full they rise by 17 per 90 on the pressing side (+8.5 to +25.5), so the skill may need longer than an opening to show.
+- **05 off-ball: a narrow pooled win.** The pooled lower bound is +0.003. It passes more (+8 and +10) without more direct receptions. On the partial full matches there is no difference (−0.05 per 90 pooled).
+- **08 league DNA loses, as registered.** It keeps the ball (possession +44 and +31 points) in its own half (territory −0.36 and −0.52), barely shoots, and concedes more shots.
+
+### `best`: the stack, in 48 full matches
+
+The registered rule ([best-decision.json](best-decision.json)) qualified five components: 01, 10 and 09 on their full matches, 02 and 05 on their openings. 06 fails on its own measure and 03, 04 and 08 on theirs; no conflict group had two members. [specs/best.json](specs/best.json) is the possession plan with 01's five numbers, `lookAround`, `placeContact`, then the 02 `value` and the 05 `support` modules; [specs/best-pressing.json](specs/best-pressing.json) is the same on the pressing plan. Both are game presets: `eleven.html?home=best` and `eleven.html?away=best-pressing` ([src/learned/README.md](../../../../src/learned/README.md)).
+
+| Side | Goal difference: hand-written → best | Paired difference (95%) | Bootstrap | Seeds gained / lost | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| possession | −1.00 → +2.67 | **+3.67** (+2.90 to +4.44) | +3.00 to +4.46 | 24 / 0 | **win** |
+| pressing | +1.00 → +6.50 | **+5.50** (+4.54 to +6.46) | +4.58 to +6.42 | 24 / 0 | **win** |
+| pooled | 0.00 → +4.58 | **+4.58** (+4.03 to +5.14) | +4.06 to +5.13 | 24 / 0 | **win** |
+
+Stack minus each component, same seeds and side (summary.json, `best-vs-components`), goal difference:
+
+| Component | Side | Length | best − component (95%) | Verdict |
+| --- | --- | --- | --- | --- |
+| 01 evolved plan | possession | per 90 | +2.33 (+1.71 to +2.95) | best better |
+| 10 `lookAround` | possession / pressing | per 90 | +3.21 (+2.61 to +3.81) / +5.25 (+4.13 to +6.37) | best better |
+| 09 `placeContact` | possession / pressing | per 90 | +4.29 (+3.52 to +5.06) / +5.00 (+3.97 to +6.04) | best better |
+| 02 pass value | possession / pressing | per 15 min | +0.42 (+0.16 to +0.68) / +0.33 (−0.10 to +0.77) | best better / no clear difference |
+| 05 off-ball | possession / pressing | per 15 min | +0.63 (+0.32 to +0.93) / +0.83 (+0.37 to +1.30) | best better |
+
+**What the stack keeps and what it loses.** It wins by shooting: 0.75 → 29.8 shots per 90 on the possession side and 9.3 → 61.4 on the pressing side, with possession at 82% and 79%. Its passing collapses (passes 586 → 130 and 494 → 116, direct receptions 261 → 49 and 225 → 51), so **10's direct-reception skill does not survive in the stack**: best makes 243 and 195 fewer direct receptions than `lookAround` alone. **09's aim survives** (aim error 0.069 → 0.031 and 0.029 rad) and **01's territory survives** (+0.40 on the possession side). Against 02 alone on the pressing side the stack is not clearly better, so on that side most of its gain is 02's shooting. Contact bursts per minute of possession fall (2.71 → 1.44 and 2.26 → 1.28); runners leave the pitch slightly further (+0.10 and +0.07 m).
