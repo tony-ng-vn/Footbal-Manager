@@ -39,8 +39,23 @@ const esc = s => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ')
 const lines = ['# In-game videos of the RL evaluations', '',
   'Each video is two recordings of one seed drawn in the game\'s own 3D stage on a shared clock: hand-written left (top in 9:16), learned right (bottom).',
   'Rendered by `research/rl/media/hero-compare.mjs`. Selection: **best case** is the largest paired skill gain on eval seeds, **typical** the median paired outcome, **failure** a moment where the policy does worse. "From the experiment" marks a moment taken from an experiment\'s own media list before eval clips existed.', '',
-  `${list.length} clips. Generated ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC.`, '',
-  '| Group | Clip | Selection | Format | Seed | Window (s) | Caption | Metric | Files |', '| --- | --- | --- | --- | ---: | --- | --- | --- | --- |']
+  `${list.length} clips. Generated ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC.`, '']
+const reels = existsSync(root) ? readdirSync(root).filter(n => /^reel-.*\.mp4$/.test(n)).sort() : []
+if (reels.length) {
+  lines.push('## Reel', '', reels.map(n => `[${n}](${n})`).join(' · '), '')
+  const plan = join(root, 'reel-plan.json')
+  if (existsSync(plan)) {
+    lines.push('Parts, in order, from `reel-plan.json` (seconds of each video used):', '')
+    for (const part of JSON.parse(readFileSync(plan, 'utf8')).parts) {
+      const card = part.card ?? part.end
+      if (card) lines.push(`- card: ${esc([card.kicker, card.title].filter(Boolean).join(' · '))}`)
+      else lines.push(`- \`${esc(part.video.replace('-{format}', ''))}\` ${part.from ?? 0}–${part.to ?? 'end'}`)
+    }
+    lines.push('')
+  }
+}
+lines.push('## Clips', '',
+  '| Group | Clip | Selection | Format | Seed | Window (s) | Caption | Metric | Files |', '| --- | --- | --- | --- | ---: | --- | --- | --- | --- |')
 for (const r of list) {
   const c = r.clip
   const sel = c.selection ?? (r.group === 'experiments' ? 'from the experiment' : '')
