@@ -1,6 +1,6 @@
 // Job lists for each phase of the eval, interleaved by seed so a stopped run
 // still leaves every condition with the same seeds. From the repository root:
-//   node --no-warnings research/rl/evals/eleven/jobs.ts <headline|transfer|openings|best> > plan.json
+//   node --no-warnings research/rl/evals/eleven/jobs.ts <headline|transfer|openings|best|followup> > plan.json
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -21,6 +21,14 @@ export const referenceJob = (seed: number, seconds = full): Job => ({ key: key('
   condition: 'reference', side: 'reference', seed, seconds, snapshots: seconds === full ? snapshots : undefined,
   home: reference('possession'), away: reference('pressing') })
 
+// Keys already played in any rows file of this eval.
+function played() {
+  const dir = 'artifacts/rl-evals/evals-eleven/rows', done = new Set<string>()
+  if (existsSync(dir)) for (const f of readdirSync(dir)) if (f.endsWith('.jsonl'))
+    for (const line of readFileSync(join(dir, f), 'utf8').split('\n')) if (line) done.add(JSON.parse(line).key)
+  return done
+}
+
 export function plan(phase: string): Job[] {
   const jobs: Job[] = []
   const styles = (id: string) => conditions.find(c => c.id === id)!.styles
@@ -34,11 +42,18 @@ export function plan(phase: string): Job[] {
   } else if (phase === 'openings') {
     // Amendment 2: the registered 15-minute openings for every transfer seed whose full match was not played.
     // A full match's 15-minute snapshot is that opening, so seeds with a full match are not played again.
-    const dir = 'artifacts/rl-evals/evals-eleven/rows', done = new Set<string>()
-    if (existsSync(dir)) for (const f of readdirSync(dir)) if (f.endsWith('.jsonl'))
-      for (const line of readFileSync(join(dir, f), 'utf8').split('\n')) if (line) done.add(JSON.parse(line).key)
+    const done = played()
     for (const seed of seeds) for (const id of transfer) for (const side of styles(id))
       if (!done.has(key(id, side, seed, full))) jobs.push(policy(id, side, seed, opening))
+  } else if (phase === 'followup') {
+    // Follow-up 1: the shoot-more control and the skills-only stack, then the full matches 02 and 06 still lack.
+    for (const seed of seeds) for (const side of ['possession', 'pressing'] as const) {
+      jobs.push(policy('shoot-more', side, seed, full))
+      jobs.push(policy('best-skills', side, seed, full, `research/rl/evals/eleven/specs/${side === 'possession' ? 'best-skills' : 'best-skills-pressing'}.json`))
+    }
+    const done = played()
+    for (const seed of seeds) for (const id of ['02-pass-value', '06-gaze']) for (const side of styles(id))
+      if (!done.has(key(id, side, seed, full))) jobs.push(policy(id, side, seed, full))
   } else if (phase === 'best') {
     for (const seed of seeds) for (const side of ['possession', 'pressing'] as const)
       jobs.push(policy('best', side, seed, full, `research/rl/evals/eleven/specs/${side === 'possession' ? 'best' : 'best-pressing'}.json`))

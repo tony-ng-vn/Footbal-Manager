@@ -15,7 +15,7 @@ const read = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as TeamSpe
 
 // id, preset name, label, source spec, styles it exists for.
 export const conditions: { id: string, preset: string, label: string, source?: string, extra?: Partial<TeamSpec>,
-  styles: ('possession' | 'pressing')[], note?: string }[] = [
+  styles: ('possession' | 'pressing')[], note?: string, control?: true }[] = [
   { id: '01-evolved-plan', preset: 'evolved-plan', label: 'Evolved plan', source: `${X}/01-coach-plan-es/specs/final.json`,
     styles: ['possession'], note: 'Five plan numbers evolved for the possession side only.' },
   { id: '10-look-around', preset: 'look-around', label: 'Look around', extra: { lookAround: true }, styles: ['possession', 'pressing'] },
@@ -32,6 +32,10 @@ export const conditions: { id: string, preset: string, label: string, source?: s
     styles: ['possession', 'pressing'] },
   { id: '08-league-dna', preset: 'league-dna', label: 'League DNA', source: `${X}/08-selfplay-league/specs/transfer-11v11.json`,
     styles: ['possession', 'pressing'] },
+  // Follow-up 1: a control, never a component of a stack.
+  { id: 'shoot-more', preset: 'shoot-more', label: 'Shoot more', source: `${X}/02-pass-choice-value/specs/control-flat-dose-11v11.json`,
+    styles: ['possession', 'pressing'], control: true,
+    note: "Experiment 02's flat dose with no learned conditions: every shot +2.5, every pass -1.9, through the same value hook." },
 ]
 export const plans = { possession: 'possession', pressing: 'intensity' } as const
 export const reference = (side: 'possession' | 'pressing') => join(dir, `reference-${side}.json`)

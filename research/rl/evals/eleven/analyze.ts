@@ -62,8 +62,14 @@ export const lowerBetter = new Set(['shotsAgainst', 'onTargetAgainst', 'conceded
 export const skill: Record<string, keyof Measures> = {
   '01-evolved-plan': 'shots', '10-look-around': 'direct', '09-place-contact': 'aimError', '06-gaze': 'matesSeen',
   '02-pass-value': 'gd', '03-release-timing': 'gd', '04-press-or-cover': 'regains5', '05-offball': 'gd', '08-league-dna': 'gd',
-  best: 'gd',
+  best: 'gd', 'best-skills': 'gd', 'shoot-more': 'gd',
 }
+// Stacks are built from components by stackSpec; each has a spec and a game preset per side.
+export const stacks: Record<string, { label: string, files: Record<Side, string> }> = {
+  best: { label: 'Best', files: { possession: 'best', pressing: 'best-pressing' } },
+  'best-skills': { label: 'Best skills', files: { possession: 'best-skills', pressing: 'best-skills-pressing' } },
+}
+const isControl = (id: string) => !!conditions.find(c => c.id === id)?.control
 const team = (side: Side) => (side === 'possession' ? 0 : 1) as 0 | 1
 
 // Baseline and candidate measures on each seed that has both.
@@ -153,7 +159,7 @@ function allConditions(rows: Map<string, Row>) {
   const out: { id: string, sides: Side[], seconds: number }[] = []
   const have = (id: string, side: Side, seconds: number) => seeds.some(seed => rows.has(`${id}:${side}:${seed}:${seconds}`) ||
     rows.get(`${id}:${side}:${seed}:${full}`)?.snapshots?.[seconds])
-  for (const id of [...conditions.map(c => c.id), 'best']) for (const seconds of [full, opening]) {
+  for (const id of [...conditions.map(c => c.id), ...Object.keys(stacks)]) for (const seconds of [full, opening]) {
     const sides = (['possession', 'pressing'] as Side[]).filter(side => have(id, side, seconds))
     if (sides.length) out.push({ id, sides, seconds })
   }
@@ -215,7 +221,7 @@ export function results(rows: Map<string, Row>) {
           { baseline: m.baseline, candidate: m.candidate, diff: m.mean, ci95: m.ci95, boot95: m.boot95, verdict: m.better }
       }
       const c = conditions.find(x => x.id === id)
-      out.push({ policy: id, preset: c?.preset ?? 'best', format: '11v11', status: gd.n < seeds.length ? `partial: ${gd.n} of ${seeds.length} seeds` : 'complete',
+      out.push({ policy: id, preset: c?.preset ?? (stacks[id] && side !== 'pooled' ? stacks[id].files[side as Side] : id), format: '11v11', status: gd.n < seeds.length ? `partial: ${gd.n} of ${seeds.length} seeds` : 'complete',
         judged: seconds === judgedLength(rows, id, sides),
         condition: `${seconds === full ? 'full 90-minute matches' : '15-minute openings'} of the reference fixture, ` +
           (side === 'pooled' ? 'both sides pooled per seed' : side === 'possession'
@@ -239,7 +245,7 @@ export function decideBest(rows: Map<string, Row>) {
   // Amendment 2: each component is judged at the length it was played on all 24 seeds
   // (full matches for 01, 10, 09; 15-minute openings for the transfer conditions).
   for (const { id, sides, seconds } of allConditions(rows)) {
-    if (id === 'best' || seconds !== judgedLength(rows, id, sides)) continue
+    if (stacks[id] || isControl(id) || seconds !== judgedLength(rows, id, sides)) continue
     const { result } = analyse(rows, id, sides, seconds)
     const pooledBlock = (result as any)[sides.length === 2 ? 'pooled' : sides[0]]
     const own = pooledBlock.measures[skill[id]]
@@ -257,19 +263,21 @@ export function decideBest(rows: Map<string, Row>) {
     for (const id of inGroup.slice(1)) { keep = keep.filter(k => k !== id); dropped.push(id) }
   }
   keep.sort()
-  const stack = (side: Side): TeamSpec => {
-    const spec: TeamSpec = { label: `Best (${side})`, plan: side === 'possession' ? 'possession' : 'intensity' }
-    for (const id of keep) {
-      const c = conditions.find(x => x.id === id)!
-      if (!c.styles.includes(side)) continue
-      const { label: _l, plan: _p, modules, brain, ...rest } = make(c, side)
-      Object.assign(spec, rest)
-      if (brain) spec.brain = { ...spec.brain, ...brain }
-      if (modules) spec.modules = [...spec.modules ?? [], ...modules]
-    }
-    return spec
+  return { decision, keep, dropped, specs: { possession: stackSpec(keep, 'possession', 'Best'), pressing: stackSpec(keep, 'pressing', 'Best') } }
+}
+
+// The reference plan of a side plus every listed component that exists for that style, in the order given.
+export function stackSpec(keep: string[], side: Side, label: string): TeamSpec {
+  const spec: TeamSpec = { label: `${label} (${side})`, plan: side === 'possession' ? 'possession' : 'intensity' }
+  for (const id of keep) {
+    const c = conditions.find(x => x.id === id)!
+    if (!c.styles.includes(side)) continue
+    const { label: _l, plan: _p, modules, brain, ...rest } = make(c, side)
+    Object.assign(spec, rest)
+    if (brain) spec.brain = { ...spec.brain, ...brain }
+    if (modules) spec.modules = [...spec.modules ?? [], ...modules]
   }
-  return { decision, keep, dropped, specs: { possession: stack('possession'), pressing: stack('pressing') } }
+  return spec
 }
 
 // Clips by the registered rule (EVAL.md). Skill events are match times of the policy side.
@@ -315,7 +323,7 @@ const describe: Record<string, [string, string]> = {
 export function clips(rows: Map<string, Row>) {
   const out: any[] = []
   for (const { id, sides, seconds } of allConditions(rows)) {
-    if (seconds !== judgedLength(rows, id, sides)) continue // clips only from complete conditions, at the judged length
+    if (isControl(id) || seconds !== judgedLength(rows, id, sides)) continue // clips only from complete conditions, at the judged length
     const { result } = analyse(rows, id, sides, seconds)
     for (const side of sides) {
       const block = (result as any)[side].measures, own = block[skill[id]], gd = block.gd
@@ -328,8 +336,9 @@ export function clips(rows: Map<string, Row>) {
       const gain = (x: typeof list[number]) => sign * ((x.cand[measure] as number) - (x.base[measure] as number))
       const ranked = list.filter(x => Number.isFinite(gain(x))).sort((a, b) => gain(b) - gain(a) ||
         (b.cand.gd - b.base.gd) - (a.cand.gd - a.base.gd) || a.seed - b.seed)
-      const c = conditions.find(x => x.id === id), preset = c?.preset ?? 'best', label = c?.label ?? 'Best'
-      const spec = id === 'best' ? `${here}/specs/${side === 'possession' ? 'best' : 'best-pressing'}.json` : specPath(id, side as Side)
+      const c = conditions.find(x => x.id === id), name = c?.preset ?? id, label = c?.label ?? stacks[id].label
+      const preset = stacks[id] ? stacks[id].files[side as Side] : name
+      const spec = stacks[id] ? `${here}/specs/${stacks[id].files[side as Side]}.json` : specPath(id, side as Side)
       const ref = { possession: `${here}/specs/reference-possession.json`, pressing: `${here}/specs/reference-pressing.json` }
       const left = { label: 'Hand-written', home: 'hand-written', away: 'hand-written', homeSpec: ref.possession, awaySpec: ref.pressing }
       const right = side === 'possession'
@@ -342,7 +351,7 @@ export function clips(rows: Map<string, Row>) {
         // A window never crosses half time (2700 s): it is moved to the half its key event is in.
         const half = full / 2, [from, to] = from0 < half && to0 > half ? (key < half ? [half - (to0 - from0), half] : [half, half + (to0 - from0)]) : [from0, to0]
         return {
-        id: `eleven-${preset}-${side}-${kind}`, format: '11v11', seed, fromSeconds: fmt(from), toSeconds: fmt(to),
+        id: `eleven-${name}-${side}-${kind}`, format: '11v11', seed, fromSeconds: fmt(from), toSeconds: fmt(to),
         slowmo: `${fmt(Math.max(from, key - 1))}-${fmt(Math.min(to, key + 2))}@0.5`, camera: 'Broadcast', left, right,
         title: `${label} (${side} side): ${kind === 'failure' ? 'a goal conceded' : noun}`,
         caption: kind === 'failure' ? `Where ${label.toLowerCase()} does worse: the goal conceded on its worst seed.` : caption,
@@ -395,8 +404,9 @@ export function clips(rows: Map<string, Row>) {
 
 // The stack against one of its components on the same seeds and side: stack minus component.
 export function versus(rows: Map<string, Row>, a: string, b: string, side: Side) {
-  // At the component's judged length: a full-match component against best's full matches, an opening against best's 15-minute snapshots.
-  const seconds = judgedLength(rows, b, [side]) ?? full
+  // At the longest length both arms have on every seed: full matches, else 15-minute openings (snapshots of full matches count).
+  const both = (s: number) => [a, b].every(id => pairs(rows, id, side, s).length === seeds.length)
+  const seconds = both(full) ? full : both(opening) ? opening : full
   const A = new Map(pairs(rows, a, side, seconds).map(x => [x.seed, x.cand]))
   const list = pairs(rows, b, side, seconds).filter(x => A.has(x.seed))
   const out: Record<string, unknown> = { n: list.length, seconds }
@@ -420,6 +430,15 @@ if (command === 'results') {
       vs[`${id}:${side}`] = versus(rows, 'best', id, side)
     summary['best-vs-components'] = vs
   }
+  // Follow-up 1 (EVAL.md): the shoot-more control and the skills-only stack.
+  const fu: Record<string, unknown> = {}
+  for (const side of ['possession', 'pressing'] as Side[]) {
+    for (const [a, b] of [['02-pass-value', 'shoot-more'], ['06-gaze', 'shoot-more'], ['best', 'shoot-more'], ['best', 'best-skills'],
+      ['best-skills', '10-look-around'], ['best-skills', 'shoot-more']])
+      if (pairs(rows, a, side, opening).length && pairs(rows, b, side, opening).length) fu[`${a} minus ${b}:${side}`] = versus(rows, a, b, side)
+    if (side === 'possession' && pairs(rows, 'best-skills', side, full).length) fu[`best-skills minus 01-evolved-plan:${side}`] = versus(rows, 'best-skills', '01-evolved-plan', side)
+  }
+  summary.followup = fu
   writeFileSync(join(here, 'summary.json'), JSON.stringify(summary) + '\n')
   writeFileSync(join(here, 'per-seed.json'), JSON.stringify(perSeed) + '\n')
   for (const r of file.rows) console.log(`${r.policy.padEnd(18)} ${r.condition.startsWith('full') ? 'full' : '15m '} ${r.condition.includes('pooled') ? 'pooled    ' : r.condition.includes('policy on the possession side') ? 'possession' : 'pressing  '} n=${r.n} gd ${r.baseline}→${r.candidate} diff ${r.diff} [${r.ci95}] ${r.verdict}` +
@@ -432,12 +451,19 @@ if (command === 'results') {
     writeFileSync(join(here, 'specs/best-pressing.json'), JSON.stringify(best.specs.pressing) + '\n')
   }
   console.log(JSON.stringify({ decision: best.decision, keep: best.keep, dropped: best.dropped }, null, 1))
+} else if (command === 'best-skills') {
+  // Follow-up 1: the components best kept, without 02, stacked by the same rule.
+  const { keep } = JSON.parse(readFileSync(join(here, 'best-decision.json'), 'utf8')) as { keep: string[] }
+  const skills = keep.filter(id => id !== '02-pass-value')
+  for (const side of ['possession', 'pressing'] as Side[])
+    writeFileSync(join(here, `specs/${stacks['best-skills'].files[side]}.json`), JSON.stringify(stackSpec(skills, side, 'Best skills')) + '\n')
+  console.log('best-skills from', skills.join(', '))
 } else if (command === 'clips') {
   const list = clips(loadRows())
   writeFileSync(join(here, 'clips.json'), JSON.stringify(list, null, 1) + '\n')
   for (const c of list) console.log(c.id, c.seed, c.fromSeconds, c.toSeconds, c.metric)
 } else if (command) {
-  console.error('Usage: analyze.ts results | best [--write] | clips')
+  console.error('Usage: analyze.ts results | best [--write] | best-skills | clips')
   process.exit(2)
 }
 export { specPath }

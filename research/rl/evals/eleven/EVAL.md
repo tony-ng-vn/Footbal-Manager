@@ -119,6 +119,24 @@ Pushed when the full-match transfer phase had played 126 of its 288 matches. No 
 
 Labelled as checks, run after the headline. A sample of each experiment's own final games, compared game by game where the experiment kept per-game data and panel by panel where it kept totals: 01's full-match transfer games (170,001,000 and 170,001,001, possession side at home), 06's and 10's 11v11 final panels, and 09's 11v11 paired final.
 
+### Follow-up 1, registered before any follow-up match
+
+Asked for by the coordinator after the first report, because the goal gains of 02, 06 and `best` look like shooting volume. Registered and pushed before any of these matches was played. Same fixture, seeds (1,110,000,000 to 023), both sides, pairing and win rule as above.
+
+- **Arms.**
+  - *Shoot more* (`shoot-more`, a control, never a component of any stack): the hand-written side with only experiment 02's flat dose, every shot +2.5 and every pass −1.9 in open play, through the same `value` hook and module as 02, with no learned conditions ([02's spec](../../experiments/02-pass-choice-value/specs/control-flat-dose-11v11.json); [specs/shoot-more-possession.json](specs/shoot-more-possession.json), [specs/shoot-more-pressing.json](specs/shoot-more-pressing.json)).
+  - *Best skills* (`best-skills`): the components `best` kept, without 02 (01, 05, 09, 10), stacked by the same function as `best` ([specs/best-skills.json](specs/best-skills.json), [specs/best-skills-pressing.json](specs/best-skills-pressing.json)).
+- **Length.** Full 90-minute matches for both arms, 96 in all. The same run then plays the full matches 02 and 06 still lack (53), so that they can be compared with the control over 90 minutes. A comparison uses full matches when both arms have them on all 24 seeds, else the 15-minute openings (the snapshots of the same matches), and says which.
+- **Comparisons** (paired on the same seeds and side, the same win rule):
+  1. shoot more against the reference: does shooting more alone win in 11v11?
+  2. 02 minus shoot more and 06 minus shoot more: does either beat the dose?
+  3. best minus shoot more: how much of best's gain is the dose. The share is shoot more's pooled goal difference over best's.
+  4. best skills against the reference, and best minus best skills.
+  5. **Does 10's skill survive in best skills?** On each side, from direct receptions per 90: *survives* when best skills is not clearly below `lookAround` alone (best skills minus 10 is not a loss); *partly* when it is clearly below `lookAround` alone but clearly above the reference; *does not survive* when it is not clearly above the reference.
+- **Expected.** Shoot more wins on both sides, about +1.5 per 90 on the possession side and +3.5 on the pressing side (02's partial full matches gave +1.9 and +4.0, and 02's report found its learned module gains no more than this dose). 02 minus shoot more: no clear difference on either side. 06 minus shoot more: no clear difference. Best minus shoot more: best better on the possession side (01's plan on top of the shooting), about +1.5 per 90, and not clearly different on the pressing side; the dose explains roughly two thirds of best's pooled +4.58. Best skills wins on the possession side (about +1.5 per 90) and pooled, with the pressing side's interval possibly including zero; best is better than best skills on both sides. 10's direct receptions: *does not survive* on the possession side, where 01's plan alone removes 63 per 90 and `lookAround` adds 31; *survives* or *partly* on the pressing side, which has no 01.
+- **Presets.** `shoot-more` (the dose on the side's own plan), `best-skills` (carries 01's possession plan, for the home side) and `best-skills-pressing` (no plan) are added to the game.
+- **Clips.** Best skills gets best-case and typical moments by the clip rule above on every side where it wins. The control gets none.
+
 ## Results
 
 **In short.** Played the way the viewer plays them, three RL results make players better at their own skill in full 11v11 matches, on both sides where both exist: 01's plan shoots (+4.3 shots per 90), 10's `lookAround` finds free teammates (+31 and +21 direct receptions per 90) and 09's `placeContact` aims (aim error halved). Only 01 also wins matches clearly on its own (+1.33 goals per 90); 10 wins only pooled over both sides (+0.35, lower bound +0.02) and 09 does not. Of the transfers, 06 and 02 win goals in 15-minute openings by shooting far more and passing far less, 05 wins narrowly pooled, 03 and 04 show no clear difference and 08 loses. The registered `best` stack (01, 02, 05, 09, 10) wins every one of its 48 full matches, by +3.67 (possession side) and +5.50 (pressing side) goals per 90. It does that by shooting, and 10's skill does not survive in it.
