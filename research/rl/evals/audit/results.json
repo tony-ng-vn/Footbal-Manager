@@ -1,0 +1,213 @@
+{
+ "group": "audit",
+ "seedBlock": [
+  1140000000,
+  1140999999
+ ],
+ "games": 4900,
+ "chances": 44800,
+ "cpuHours": 1.6,
+ "note": "Reproduction of committed final games from frozen specs at this checkout, one worker, no cache. candidate is the share reproduced. Experiments that log only aggregates are compared by panel totals. Invariants, determinism and performance are in AUDIT.md.",
+ "rows": [
+  {
+   "policy": "01 coach plan",
+   "preset": "evolved-plan",
+   "format": "11v11",
+   "condition": "6 sampled final games (seeds 170,000,000-017), pressing side and low block, 900 s",
+   "metric": "share of final games reproduced",
+   "unit": "games",
+   "n": 6,
+   "baseline": null,
+   "candidate": 1.0,
+   "diff": null,
+   "ci95": null,
+   "verdict": "reproduced",
+   "registered": "100% identical (EVAL.md)",
+   "kpis": {
+    "reproduced": 6,
+    "compared by": "per game: score, shots, coach changes",
+    "log": "research/rl/experiments/01-coach-plan-es/results/final.json"
+   }
+  },
+  {
+   "policy": "02 pass value",
+   "preset": "pass-value",
+   "format": "3v3",
+   "condition": "final panel against compact (seeds 270,000,000-255)",
+   "metric": "share of final games reproduced",
+   "unit": "games",
+   "n": 1024,
+   "baseline": null,
+   "candidate": 1.0,
+   "diff": null,
+   "ci95": null,
+   "verdict": "reproduced",
+   "registered": "100% identical (EVAL.md)",
+   "kpis": {
+    "reproduced": 1024,
+    "compared by": "panel totals of every measure and flag",
+    "log": "research/rl/experiments/02-pass-choice-value/logs/final.json"
+   }
+  },
+  {
+   "policy": "03 release timing",
+   "preset": "release-timing",
+   "format": "3v3",
+   "condition": "final panel against compact (seeds 370,000,000-095)",
+   "metric": "share of final games reproduced",
+   "unit": "games",
+   "n": 384,
+   "baseline": null,
+   "candidate": 1.0,
+   "diff": null,
+   "ci95": null,
+   "verdict": "reproduced",
+   "registered": "100% identical (EVAL.md)",
+   "kpis": {
+    "reproduced": 384,
+    "compared by": "panel totals",
+    "log": "research/rl/experiments/03-release-timing-ppo/evidence/final.json"
+   }
+  },
+  {
+   "policy": "04 press or cover",
+   "preset": "press-or-cover",
+   "format": "11v11",
+   "condition": "transfer openings 470,003,000-003, 300 s, low block, both sides",
+   "metric": "share of final games reproduced",
+   "unit": "games",
+   "n": 16,
+   "baseline": null,
+   "candidate": 1.0,
+   "diff": null,
+   "ci95": null,
+   "verdict": "reproduced",
+   "registered": "100% identical (EVAL.md)",
+   "kpis": {
+    "reproduced": 16,
+    "compared by": "pooled and panel totals",
+    "log": "research/rl/experiments/04-press-or-cover/logs/transfer-11v11.json"
+   }
+  },
+  {
+   "policy": "05 off-ball",
+   "preset": "offball",
+   "format": "3v3",
+   "condition": "final panel against compact (seeds 570,000,000-319)",
+   "metric": "share of final games reproduced",
+   "unit": "games",
+   "n": 1280,
+   "baseline": null,
+   "candidate": 1.0,
+   "diff": null,
+   "ci95": null,
+   "verdict": "reproduced",
+   "registered": "100% identical (EVAL.md)",
+   "kpis": {
+    "reproduced": 1280,
+    "compared by": "per-game means to 4 decimals",
+    "log": "research/rl/experiments/05-offball-mappo/evidence/final-vs-baseline.json"
+   }
+  },
+  {
+   "policy": "06 learned gaze",
+   "preset": "gaze",
+   "format": "3v3",
+   "condition": "3v3 final panel (seeds 670,000,000-191)",
+   "metric": "share of final games reproduced",
+   "unit": "games",
+   "n": 768,
+   "baseline": null,
+   "candidate": 1.0,
+   "diff": null,
+   "ci95": null,
+   "verdict": "reproduced",
+   "registered": "100% identical (EVAL.md)",
+   "kpis": {
+    "reproduced": 768,
+    "compared by": "panel totals",
+    "log": "research/rl/experiments/06-learned-gaze/results/final-3v3.json"
+   }
+  },
+  {
+   "policy": "07 finisher",
+   "preset": "finisher",
+   "format": "drill",
+   "condition": "familiar final, 3 arms, and held-out conditions, 2 arms x 3, seeds 770,000,000-003,999, leg limit on",
+   "metric": "share of final games reproduced",
+   "unit": "chances",
+   "n": 36000,
+   "baseline": null,
+   "candidate": 1.0,
+   "diff": null,
+   "ci95": null,
+   "verdict": "reproduced",
+   "registered": "100% identical (EVAL.md)",
+   "kpis": {
+    "reproduced": 36000,
+    "compared by": "arm totals, paired deltas, first 8 gained and lost seeds",
+    "log": "research/rl/experiments/07-finishing-vs-keeper/logs/final-familiar.json, final-heldout.json"
+   }
+  },
+  {
+   "policy": "08 league",
+   "preset": "league-champion",
+   "format": "3v3",
+   "condition": "final head-to-head against the hand-written team (seeds 870,000,000-127)",
+   "metric": "share of final games reproduced",
+   "unit": "games",
+   "n": 256,
+   "baseline": null,
+   "candidate": 1.0,
+   "diff": null,
+   "ci95": null,
+   "verdict": "reproduced",
+   "registered": "100% identical (EVAL.md)",
+   "kpis": {
+    "reproduced": 256,
+    "compared by": "panel totals",
+    "log": "research/rl/experiments/08-selfplay-league/evidence/final.head.json"
+   }
+  },
+  {
+   "policy": "09 placed contact",
+   "preset": "place-contact",
+   "format": "drill",
+   "condition": "legal-leg familiar final, placed and hand-written, seeds 770,200,000-203,999",
+   "metric": "share of final games reproduced",
+   "unit": "chances",
+   "n": 8000,
+   "baseline": null,
+   "candidate": 1.0,
+   "diff": null,
+   "ci95": null,
+   "verdict": "reproduced",
+   "registered": "100% identical (EVAL.md)",
+   "kpis": {
+    "reproduced": 8000,
+    "compared by": "arm totals, paired delta, first 8 gained and lost seeds",
+    "log": "research/rl/experiments/09-shot-placement/logs/final.json"
+   }
+  },
+  {
+   "policy": "09 placed contact",
+   "preset": "place-contact",
+   "format": "11v11",
+   "condition": "48 final openings 770,300,000-047, 300 s, mirror",
+   "metric": "share of final games reproduced",
+   "unit": "games",
+   "n": 144,
+   "baseline": null,
+   "candidate": 1.0,
+   "diff": null,
+   "ci95": null,
+   "verdict": "reproduced",
+   "registered": "100% identical (EVAL.md)",
+   "kpis": {
+    "reproduced": 144,
+    "compared by": "every match count and paired difference",
+    "log": "research/rl/experiments/09-shot-placement/logs/matches-11v11-final.json"
+   }
+  }
+ ]
+}

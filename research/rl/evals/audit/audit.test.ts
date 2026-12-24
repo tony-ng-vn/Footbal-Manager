@@ -34,7 +34,7 @@ test('media: a recording is not reused once the clip names other specs or weight
   const { mkdtempSync, writeFileSync, rmSync } = await import('node:fs')
   const { tmpdir } = await import('node:os')
   const { join } = await import('node:path')
-  const { replaysFor } = await import('../../media/lib/pipeline.mjs')
+  const { replaysFor } = await import('../../media/lib/pipeline.mjs' as string) // untyped .mjs
   const dir = mkdtempSync(join(tmpdir(), 'rl-audit-media-')), out = join(dir, 'out')
   try {
     const team = (label: string) => JSON.stringify({ label, profile: { range: 8, depth: .5 } })
@@ -52,7 +52,7 @@ test('media: a recording is not reused once the clip names other specs or weight
 })
 
 test('media: the verdict check uses both intervals, as the protocol does', async () => {
-  const { verdictCheck } = await import('../../media/lib/specs.mjs')
+  const { verdictCheck } = await import('../../media/lib/specs.mjs' as string) // untyped .mjs
   const headline = (verdict: string, boot95: number[]) => ({ headline: { verdict, ci95: [.01, .1], boot95 } })
   assert.equal(verdictCheck(headline('null', [-.01, .1])), undefined)
   assert.match(verdictCheck(headline('win', [-.01, .1])) ?? '', /includes zero/)
