@@ -22,8 +22,9 @@ import { root } from '../../core/spec.ts'
 
 const { values: v } = parseArgs({ options: {
   seconds: { type: 'string', default: '30' }, seed: { type: 'string', default: '1160000200' },
-  eleven: { type: 'string', default: 'look-around:evolved-plan,finisher:place-contact' },
-  small: { type: 'string', default: 'look-around:finisher' },
+  // Every preset at least once by default.
+  eleven: { type: 'string', default: 'pass-value:release-timing,press-or-cover:offball,gaze:finisher,finisher-unlimited:league-dna,place-contact:look-around,evolved-plan:hand-written' },
+  small: { type: 'string', default: 'pass-value:release-timing,press-or-cover:offball,gaze:finisher,finisher-unlimited:league-champion,shoot-from-anywhere:look-around' },
   out: { type: 'string', default: join(root, 'artifacts/rl-evals/game-runtime') },
 } })
 const out = v.out
@@ -43,42 +44,73 @@ function nodeEleven(home, away) {
   return { events: digest(events), labels: fixture.teams.map(t => t.short) }
 }
 
-await withBrowser(async page => {
-  await page.addInitScript(until => {
-    const log = window.recording = { end: -1, events: [], errors: [] }
-    window.Worker = class extends Worker {
-      constructor(...args) {
-        super(...args)
-        this.addEventListener('message', ({ data }) => {
-          if (data.error) log.errors.push(data.error)
-          if (data.error || log.end >= until) return
-          log.end += data.count
-          log.events.push(...data.events)
-        })
-      }
+// Software WebGL on a busy machine can miss a frame for a long time. A missing picture is not a failed check.
+const shoot = (page, name) => page.screenshot({ path: join(out, name), timeout: 90_000 }).then(() => name, error => {
+  console.log('no screenshot:', name, error.message.split('\n')[0])
+  return null
+})
+
+const recorder = until => {
+  const log = window.recording = { end: -1, events: [], errors: [], times: [] }
+  window.Worker = class extends Worker {
+    constructor(...args) {
+      super(...args)
+      this.addEventListener('message', ({ data }) => {
+        if (data.error) log.errors.push(data.error)
+        if (data.error || log.end >= until) return
+        log.end += data.count
+        log.times.push([performance.now(), log.end])
+        log.events.push(...data.events)
+      })
     }
-  }, until)
+  }
+}
+const save = () => writeFileSync(join(out, 'browser.json'), JSON.stringify(report, null, 1) + '\n')
+await withBrowser(async first => {
+  // A fresh browser context per pair: a long software-rendered session slows down until its worker misses the deadline.
+  await first.goto('/')
+  const origin = new URL(first.url()).origin, browser = first.context().browser()
+  await first.goto('about:blank')
+  const open = async () => {
+    const context = await browser.newContext({ viewport: first.viewportSize(), baseURL: origin })
+    await context.addInitScript(recorder, until)
+    const page = await context.newPage(), errors = []
+    page.on('pageerror', e => errors.push(e.message))
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+    return { page, errors, close: () => context.close() }
+  }
   for (const [home, away] of pairs(v.eleven)) {
+    const { page, errors, close } = await open()
     const started = Date.now()
     await page.goto(`/eleven.html?seed=${seed}&home=${home}&away=${away}`)
     await page.waitForFunction(tick => document.querySelector('[role=alert]') || window.recording.end >= tick,
       until, { timeout: 600_000 })
     assert(await page.locator('#loading').isHidden(), await page.textContent('#loading'))
-    const recorded = await page.evaluate(() => ({ events: window.recording.events, errors: window.recording.errors, end: window.recording.end }))
+    const recorded = await page.evaluate(() => ({ events: window.recording.events, errors: window.recording.errors, end: window.recording.end, times: window.recording.times }))
+    // The worker computes as fast as it can. Simulated seconds per wall second from navigation to the last packet,
+    // page load included, so a lower bound. Above 1 the viewer never waits for the match.
+    const [last, end] = recorded.times.at(-1)
+    const speed = (end + 1) / 20 / (last / 1000)
     assert.deepEqual(recorded.errors, [])
     const node = nodeEleven(home, away)
     const labels = await page.locator('#home, #away').allTextContents()
     const brains = await page.locator('#home, #away').evaluateAll(list => list.map(e => e.dataset.brain))
     const browserHash = digest(recorded.events)
     const row = { home, away, labels, brains, ticks: recorded.end + 1, events: recorded.events.length,
-      browserEventHash: browserHash, nodeEventHash: node.events, same: browserHash === node.events, ms: Date.now() - started }
+      browserEventHash: browserHash, nodeEventHash: node.events, same: browserHash === node.events, workerSpeed: +speed.toFixed(2), ms: Date.now() - started }
     report.eleven.push(row)
-    await page.screenshot({ path: join(out, `eleven-${home}-v-${away}.png`) })
-    console.log('11v11', home, 'v', away, labels.join(' | '), row.same ? 'browser = node' : 'BROWSER DIFFERS', row.ms + ' ms')
-    assert.deepEqual(brains, [home, away])
-    assert.ok(labels[0].includes(' · ') && labels[1].includes(' · '))
+    row.screenshot = await shoot(page, `eleven-${home}-v-${away}.png`)
+    console.log('11v11', home, 'v', away, labels.join(' | '), row.same ? 'browser = node' : 'BROWSER DIFFERS', `worker ${row.workerSpeed}x real time`)
+    // Two hand-written sides are the default page: no brain labels.
+    const plain = home === 'hand-written' && away === 'hand-written'
+    assert.deepEqual(brains, plain ? [undefined, undefined] : [home, away])
+    assert.ok(labels.every(l => l.includes(' · ') !== plain))
+    assert.deepEqual(errors, [])
+    save()
+    await close()
   }
   for (const [home, away] of pairs(v.small)) {
+    const { page, errors, close } = await open()
     await page.goto(`/?seed=${seed}&home=${home}&away=${away}`)
     await page.waitForFunction(() => document.querySelector('#error:not([hidden])') || window.__MATCH__?.getState, null, { timeout: 120_000 })
     assert(await page.locator('#error').isHidden(), await page.textContent('#error'))
@@ -91,10 +123,13 @@ await withBrowser(async page => {
     const row = { home, away, labels, tick: frame.tick, browserFinalHash: digest(frame), nodeFinalHash: digest(final),
       same: digest(frame) === digest(final) }
     report.small.push(row)
-    await page.screenshot({ path: join(out, `small-${home}-v-${away}.png`) })
+    row.screenshot = await shoot(page, `small-${home}-v-${away}.png`)
     console.log('3v3', home, 'v', away, labels.join(' | '), row.same ? 'browser = node' : 'BROWSER DIFFERS')
     assert.ok(labels[0].includes(' · ') && labels[1].includes(' · '))
+    assert.deepEqual(errors, [])
+    save()
+    await close()
   }
 })
-writeFileSync(join(out, 'browser.json'), JSON.stringify(report, null, 1) + '\n')
+save()
 console.log('wrote', join(out, 'browser.json'))
