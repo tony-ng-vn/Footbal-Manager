@@ -103,6 +103,13 @@ At most two simulation workers. About 120,000 drill chances on the familiar cond
 Everything below was scored once, after the expectation above was pushed (`4d28bebd`).
 Summaries are in [`logs/`](logs/) and the campaign rows in [`results.json`](results.json).
 
+### Answers
+
+1. **Drill gain on fresh chances: yes, every registered row is a win.** These are 10,000 fresh chances, scored with no leg limit as the game plays. The unlimited-leg finisher adds +14.6 direct goals per 100 chances (+13.7 to +15.5), `placeContact` +7.3 and the legal-leg finisher +8.0. The gain is placement: the keeper stands 1.4 m from the shot's line instead of 0.7 m. It grows with distance and shrinks to a quarter with a chasing defender.
+2. **Carry-over into matches: yes.** In 11v11, full 90-minute matches on 48 openings, the finisher adds **+0.73 goals per 90 (+0.45 to +1.01)**, and goals per shot rise from 0.128 to 0.247. In 3v3, on 2,000 openings, it adds +0.057 goal difference per game (+0.031 to +0.084). The game's own match paths reproduce these games exactly. `placeContact` alone is a null in 11v11 (+0.19) and does nothing in 3v3.
+3. **Do 07 and 09 stack? No, not in the game.** In the drill, `placeContact` adds +1.1 (+0.3 to +1.9) to the unlimited-leg finisher, a small registered win against my expectation. That win is a null in every keeper panel, and a loss for the legal-leg finisher (−5.3 on its leg). In 11v11 the stack equals the finisher alone (+0.02 on 24 openings, −0.04 on 48). Both fix the same fault. Together they push the ball past the post: on target falls from 89% to 54%.
+4. **Keeper robustness: every gain holds in every panel.** Of the engine's keeper settings, only his starting depth and a close defender change the outcome.
+
 ### 1. The drill on fresh chances: the gain holds, and it is a gain in placement
 
 10,000 fresh chances (1,130,100,000 to 1,130,109,999), familiar condition, every arm on the same chances ([`logs/drill-familiar.json`](logs/drill-familiar.json)).
@@ -183,6 +190,33 @@ Reported beside them: on the game leg, `placeContact` + legal weights is −6.39
 - **07's own setting comes in below its registered range.** 07 reported +0.08 on its 1,000 openings. On 2,000 fresh openings it is +0.045, and the interval (+0.019 to +0.071) excludes +0.08. The sign holds and the size was optimistic.
 - The bootstrap intervals agree with the normal ones to 0.002. The finisher sides have fewer contact bursts than the hand-written sides (22,973 against 26,343 on the game leg), so the gain does not come from bursts.
 - **`placeContact` does nothing in 3v3**, as 09 found: 50 of 50 fresh openings (1,130,390,000 to 1,130,390,049) are identical with and without it. 3v3 shots never take the timed route it changes. It has no 3v3 arm.
+
+#### 11v11: the finisher carries over at full size
+
+Full 90-minute matches, not 45 ([`logs/eleven.json`](logs/eleven.json), [`matches.ts`](matches.ts)). The candidate is the game's intensity side (the reference away team) with the change. It plays the game's possession side, and the same intensity side hand-written plays the same opening. Every opening is played from both ends and paired per opening. Every arm is built from the game's own runtime and preset files ([`runtime.ts`](runtime.ts)). The registered set is 336 matches, 5.5 CPU hours.
+
+| Arm (game preset) | Openings | Goals per 90, hand-written → arm | Difference per 90 | Sign test p | Goals per shot | On target | Verdict | Registered |
+| --- | ---: | --- | --- | ---: | --- | --- | --- | --- |
+| Finisher, unlimited weights (`finisher-unlimited`) | 48 | 1.135 → 1.865 | **+0.73 (+0.45 to +1.01)** | 0.00003 | 0.128 → 0.247 | 91% → 88% | **win** | likely a null, +0.2 to +0.5 |
+| `placeContact` + finisher | 24 | 1.125 → 1.875 | +0.75 (+0.16 to +1.34) | 0.017 | 0.127 → 0.238 | 93% → 54% | win | |
+| `placeContact` + finisher against the finisher alone | 24 | 1.854 → 1.875 | +0.02 (−0.47 to +0.51) | 1.0 | 0.240 → 0.238 | 89% → 54% | **no stack** | no better than the finisher alone |
+| `placeContact` (`place-contact`) | 24 | 1.125 → 1.313 | +0.19 (−0.32 to +0.69) | 0.41 | 0.127 → 0.149 | 93% → 93% | null | 0 to +0.2, a null |
+| Finisher, legal-leg weights (`finisher`) | 24 | 1.125 → 0.979 | −0.15 (−0.60 to +0.31) | 1.0 | 0.127 → 0.108 | 93% → 62% | null | not registered |
+
+The bootstrap intervals agree within 0.05.
+Beyond the registration, with the machine free, I played the last three arms on openings 25 to 48 too (144 more matches, [`logs/eleven-48.json`](logs/eleven-48.json)). Over all 48 openings:
+- `placeContact` + finisher: +0.69 (+0.31 to +1.07) over hand-written, and −0.04 (−0.40 to +0.31) against the finisher alone.
+- `placeContact`: +0.26 (−0.09 to +0.61).
+- Legal-leg weights: −0.20 (−0.48 to +0.09).
+
+No verdict changes.
+
+- **The finishing skill carries into real matches, at the size the drill predicts.** The finisher's side converts 24.7% of its shots against 12.8%, a factor of 1.9. In the drill it is 2.3 (25.6 against 11.0 per 100 chances). It wins 34 of the 48 openings on goals, draws 7 and loses 7. Goal difference rises +0.76 per 90 (+0.47 to +1.05). The gain is all conversion: the side shoots less (−1.3 per 90, −2.1 to −0.5) and concedes no more.
+- **The registered expectation was too cautious.** I expected match noise to bury most of the drill gain. It does not, because of what this fixture is: the possession side takes 1.1 shots a match against the intensity side's 8.9. Almost every match is the intensity side attacking a set defence and keeper, so finishing decides it. This is one opponent, and a passive one. Against a side that attacks back the gain per 90 would be smaller.
+- **The game plays exactly what was measured.** The match worker's recorder with the presets reproduces the eval's matches goal for goal: 0–1 hand-written and 0–3 with the finisher on 1,130,200,017 ([`eleven-game.ts`](eleven-game.ts), [`logs/eleven-game.jsonl`](logs/eleven-game.jsonl)). The 3v3 builder reproduces 600 of 600 eval games ([`small-game.ts`](small-game.ts)).
+- **`placeContact` works in matches but does not score more.** It cuts the median aim error from 0.053 to 0.006 rad with on target unchanged, as in 09, and its gain in goals is a null on 24 and on 48 openings.
+- **They do not stack in matches either.** `placeContact` on top of the finisher scores the same as the finisher alone (+0.02 on 24 openings, −0.04 on 48). It costs 2 shots on target per 90 (on target 89% to 54%), the drill's over-correction again. The extra misses and the extra distance from the keeper cancel.
+- **The game's `finisher` preset is the wrong one for the game.** The preset named `finisher` carries 07's legal-leg weights, and the game has no leg limit. With them, in matches, shots on target fall from 93% to 62% and goals do not rise (−0.15 on 24 openings, −0.20 on 48). In the drill on the game's leg they gain +8.0 per 100 chances against the unlimited weights' +14.6. The skill in this report is the `finisher-unlimited` preset.
 
 ### 4. Keeper robustness: every gain holds, and the engine barely varies its keeper
 

@@ -20,9 +20,59 @@
   "title": "Same chance, full match",
   "caption": "Same move, same moment, 11 a side: the hand-written shot is kept out, the finisher's goes in. The match ends 3-0 instead of 1-0.",
   "selection": "best-case",
-  "rule": "11v11 final openings with the candidate away (the side the game films): the openings where both versions take the candidate's first shot at the same moment (within 0.5 s) and only the finisher scores (3 of 24); of those, the largest paired gain over the match (+2).",
-  "metric": "First shot 644.2 s, both on target; the finisher's scores at 645.3 s. Arm: +0.73 goals per 90 (+0.31 to +1.15) on 24 openings; goals per shot 0.127 to 0.240.",
+  "rule": "11v11 final openings with the candidate away (the side the game films): the openings where both versions take the candidate's first shot at the same moment (within 0.5 s) and only the finisher scores (6 of 48); of those, the largest paired gain over the match (+2; tied with 1,130,200,032, where the hand-written shot missed the target, so it shows a miss rather than a save).",
+  "metric": "First shot 644.2 s, both on target; the finisher's scores at 645.3 s. Over 48 openings: +0.73 goals per 90 (+0.45 to +1.01); goals per shot 0.128 to 0.247.",
   "note": "Checked in the game: research/rl/evals/finishing/eleven-game.ts plays this seed through src/eleven/recording.ts with the presets and gets the eval's goal times exactly (hand-written 0-1, finisher 0-3; logs/eleven-game.jsonl)."
+ },
+ {
+  "id": "finishing-eleven-finisher-typical",
+  "format": "11v11",
+  "seed": 1130200040,
+  "fromSeconds": 984.0,
+  "toSeconds": 997.0,
+  "slowmo": "990.2-994.0@0.33",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written"
+  },
+  "right": {
+   "label": "Finisher",
+   "home": "hand-written",
+   "away": "finisher-unlimited"
+  },
+  "title": "Same shot, placed",
+  "caption": "Same move at 16:31, both shots on target: the hand-written one is kept out, the finisher's goes in. The hand-written side scores later anyway, so both matches end 1-0.",
+  "selection": "typical",
+  "rule": "11v11 final openings with the candidate away (the side the game films), where both versions take the candidate's first shot at the same moment (within 0.5 s) and only the finisher scores (6 of 48 openings). Excluding the best-case, the one whose match outcome is nearest the median paired outcome (+1 goal), ties broken by both shots on target.",
+  "metric": "First shot 991.0 s; the finisher's scores at 993.5 s. Over 48 openings: +0.73 goals per 90 (+0.45 to +1.01); goals per shot 0.128 to 0.247.",
+  "note": "Checked in the game: eleven-game.ts reproduces both matches goal for goal (logs/eleven-game.jsonl)."
+ },
+ {
+  "id": "finishing-eleven-finisher-failure",
+  "format": "11v11",
+  "seed": 1130200021,
+  "fromSeconds": 75.0,
+  "toSeconds": 86.0,
+  "slowmo": "79.8-82.6@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written"
+  },
+  "right": {
+   "label": "Finisher",
+   "home": "hand-written",
+   "away": "finisher-unlimited"
+  },
+  "title": "The price: a miss",
+  "caption": "Same first shot: the hand-written one tests the keeper, the finisher aims further from him and misses the target. On target over all matches: 91% against 88%.",
+  "selection": "failure",
+  "rule": "Same set of same-moment first shots: no opening has the hand-written shot scoring where the finisher's does not. The worst case left is the finisher missing the target where the hand-written shot was on target, in a match its side does worse in. One opening.",
+  "metric": "First shot 81.3 s. This match ends 0-0 against 1-0 (the hand-written goal comes at 62 minutes, from a later move). 7 of 48 openings are lost on goals, 34 gained.",
+  "note": "Checked in the game: eleven-game.ts reproduces both matches (logs/eleven-game.jsonl)."
  },
  {
   "id": "finishing-small-finisher-best",
