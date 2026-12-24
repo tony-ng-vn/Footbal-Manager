@@ -8,7 +8,7 @@ Every finding below was confirmed by a run or a test before it was listed.
 
 ## Summary
 
-- **Every final we re-ran reproduces exactly.** That is 4,006 final games and 44,000 final drill chances across ten experiments, plus the reviewers' samples of 00 to 08. No registered final number moved, and no verdict changes.
+- **Every final we re-ran reproduces exactly.** That is 4,134 final games and 44,000 final drill chances across ten experiments, plus the reviewers' samples of 00 to 08. No registered final number moved, and no verdict changes.
 - **The same game every way it can be run.** 1 worker against 2, a repeat run, the CLI against `arena.ts` and the drill server against in-process gave identical hashes for every frozen policy: 56 games and 60 drill chances.
 - **No learned player exceeds a physical limit.** Over 3.86 million player-ticks, learned and hand-written players reach exactly the same motor, gaze and leg limits and never exceed them. No module can change the view cone or the peripheral.
 - **Cost is negligible.** A learned decision costs 0.02 to 43 µs, under 0.1 ms in every case. 22 learned players at 20 Hz use under 0.3% of one core in Node, or under 1.5% with the game's portable network code. A whole 11v11 game runs at about 1/60 of real time on one core.
@@ -118,7 +118,7 @@ Scripts: [repro.ts](repro.ts) ([repro.json](repro.json)), [drills.ts](drills.ts)
 | 07 finisher | familiar final, 3 arms; held-out, 2 arms × 3 conditions | totals, paired deltas, first 8 gained and lost seeds | 36,000 chances | 36,000 (100%) |
 | 08 league | final head-to-head against the hand-written team | panel totals | 256 | 256 (100%) |
 | 09 placed contact | legal familiar drill, 2 arms; 11v11 match check | drill totals and seed lists; every match count | 8,000 chances, 144 games | all (100%) |
-| 10 scan rule | final panel, 16 openings × 2 opponents × 2 sides × 2 arms | pooled and panel totals | 128 | REPRO10 |
+| 10 scan rule | final panel, 16 openings × 2 opponents × 2 sides × 2 arms | pooled and panel totals | 128 | 128 (100%) |
 
 The reviewers also reproduced exactly:
 - 00: all 160 validation panel games.

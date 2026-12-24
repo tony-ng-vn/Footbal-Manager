@@ -208,6 +208,26 @@
     "compared by": "every match count and paired difference",
     "log": "research/rl/experiments/09-shot-placement/logs/matches-11v11-final.json"
    }
+  },
+  {
+   "policy": "10 scan rule",
+   "preset": "look-around",
+   "format": "11v11",
+   "condition": "final panel, openings 670,010,000-015, 900 s, intensity and low block, both sides, looks-around against game-looks",
+   "metric": "share of final games reproduced",
+   "unit": "games",
+   "n": 128,
+   "baseline": null,
+   "candidate": 1.0,
+   "diff": null,
+   "ci95": null,
+   "verdict": "reproduced",
+   "registered": "100% identical (EVAL.md)",
+   "kpis": {
+    "reproduced": 128,
+    "compared by": "pooled and panel totals; pooled direct receptions +7.65625 as logged",
+    "log": "research/rl/experiments/10-scan-rule/results/final-around.json"
+   }
   }
  ]
 }
