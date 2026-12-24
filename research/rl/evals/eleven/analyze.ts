@@ -96,6 +96,10 @@ function paired(diffs: number[]) {
   return d.length >= 2 ? summarize(d) : undefined
 }
 const better = (name: string, v: string) => !lowerBetter.has(name) ? v : v === 'win' ? 'loss' : v === 'loss' ? 'win' : v
+// Measures with no better direction: they describe the play (a keeper with less to do, a shorter pass).
+export const neutral = new Set(['keeperSaves', 'shotsSaved', 'shotDistance', 'completedLength', 'directLength', 'coach', 'passes', 'passOptions'])
+const label = (name: string, v: string) => neutral.has(name) ? (v === 'win' ? 'higher' : v === 'loss' ? 'lower' : 'no clear difference')
+  : better(name, v) === 'win' ? 'better' : better(name, v) === 'loss' ? 'worse' : 'no clear difference'
 
 export function analyse(rows: Map<string, Row>, condition: string, sides: Side[], seconds: number) {
   const bySide = Object.fromEntries(sides.map(side => [side, pairs(rows, condition, side, seconds)])) as Record<Side, ReturnType<typeof pairs>>
@@ -107,7 +111,7 @@ export function analyse(rows: Map<string, Row>, condition: string, sides: Side[]
       const v = verdict(s)
       out[name] = { baseline: round(mean(list.map(x => x.base[name]).filter(Number.isFinite))),
         candidate: round(mean(list.map(x => x.cand[name]).filter(Number.isFinite))), ...brief(s), verdict: v === 'null' ? 'no clear difference' : v,
-        better: better(name, v) === 'win' ? 'better' : better(name, v) === 'loss' ? 'worse' : 'no clear difference' }
+        better: label(name, v) }
     }
     return out
   }
