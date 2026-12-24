@@ -204,7 +204,7 @@ export function results(rows: Map<string, Row>) {
           { baseline: m.baseline, candidate: m.candidate, diff: m.mean, ci95: m.ci95, boot95: m.boot95, verdict: m.better }
       }
       const c = conditions.find(x => x.id === id)
-      out.push({ policy: id, preset: c?.preset ?? 'best', format: '11v11',
+      out.push({ policy: id, preset: c?.preset ?? 'best', format: '11v11', status: gd.n < seeds.length ? `partial: ${gd.n} of ${seeds.length} seeds so far` : 'complete',
         condition: `${seconds === full ? 'full 90-minute matches' : '15-minute openings'} of the reference fixture, ` +
           (side === 'pooled' ? 'both sides pooled per seed' : side === 'possession'
             ? 'policy on the possession side (home) against the reference pressing side'
@@ -260,11 +260,12 @@ export function decideBest(rows: Map<string, Row>) {
 
 // Clips by the registered rule (EVAL.md). Skill events are match times of the policy side.
 type Event = { t: number, goal: boolean }
-function events(row: Row, t: 0 | 1, id: string): Event[] {
+function events(row: Row, t: 0 | 1, id: string, goalsOnly = false): Event[] {
   const m = row.moments[t]
   const goals = new Set<number>(m.goals)
   const shots = m.shots.map(([time, , on, goal]: number[]) => ({ t: time, on, goal: !!goal }))
   const pick = (): Event[] => {
+    if (goalsOnly) { const g = [...goals].map(time => ({ t: time, goal: true })); return g.length ? g : shots.map((x: any) => ({ t: x.t, goal: x.goal })) }
     if (id === '01-evolved-plan') return shots.map((x: any) => ({ t: x.t, goal: x.goal }))
     if (id === '10-look-around' || id === '06-gaze') return m.direct.map(([time]: number[]) => ({ t: time, goal: false }))
     if (id === '09-place-contact') return shots.filter((x: any) => x.on).map((x: any) => ({ t: x.t, goal: x.goal }))
@@ -306,8 +307,11 @@ export function clips(rows: Map<string, Row>) {
       const block = (result as any)[side].measures, own = block[skill[id]], gd = block.gd
       if (!(gd?.better === 'better' || own?.better === 'better')) continue
       const t = team(side), list = pairs(rows, id, side, seconds)
-      const sign = lowerBetter.has(skill[id]) ? -1 : 1
-      const gain = (x: typeof list[number]) => sign * ((x.cand[skill[id]] as number) - (x.base[skill[id]] as number))
+      if (list.length < seeds.length) continue // clips only from complete conditions
+      // A win on goal difference alone is shown by goals: rank by goal difference, events are goals.
+      const measure = own?.better === 'better' ? skill[id] : 'gd', goalsOnly = measure === 'gd'
+      const sign = lowerBetter.has(measure) ? -1 : 1
+      const gain = (x: typeof list[number]) => sign * ((x.cand[measure] as number) - (x.base[measure] as number))
       const ranked = list.filter(x => Number.isFinite(gain(x))).sort((a, b) => gain(b) - gain(a) ||
         (b.cand.gd - b.base.gd) - (a.cand.gd - a.base.gd) || a.seed - b.seed)
       const c = conditions.find(x => x.id === id), preset = c?.preset ?? 'best', label = c?.label ?? 'Best'
@@ -317,40 +321,45 @@ export function clips(rows: Map<string, Row>) {
       const right = side === 'possession'
         ? { label, home: preset, away: 'hand-written', homeSpec: spec, awaySpec: ref.pressing }
         : { label, home: 'hand-written', away: preset, homeSpec: ref.possession, awaySpec: spec }
-      const [noun, caption] = describe[id] ?? ['goals', `${label} on the ${side} side.`]
+      const [noun0, caption] = describe[id] ?? ['goals', `${label} on the ${side} side.`]
+      const noun = goalsOnly ? 'goals' : noun0
       const refFull = (seed: number) => rows.get(`reference:reference:${seed}:${full}`)
-      const entry = (kind: string, seed: number, from: number, to: number, key: number, rule: string, metric: string) => ({
+      const entry = (kind: string, seed: number, from0: number, to0: number, key: number, rule: string, metric: string) => {
+        // A window never crosses half time (2700 s): it is moved to the half its key event is in.
+        const half = full / 2, [from, to] = from0 < half && to0 > half ? (key < half ? [half - (to0 - from0), half] : [half, half + (to0 - from0)]) : [from0, to0]
+        return {
         id: `eleven-${preset}-${side}-${kind}`, format: '11v11', seed, fromSeconds: fmt(from), toSeconds: fmt(to),
         slowmo: `${fmt(Math.max(from, key - 1))}-${fmt(Math.min(to, key + 2))}@0.5`, camera: 'Broadcast', left, right,
         title: `${label} (${side} side): ${kind === 'failure' ? 'a goal conceded' : noun}`,
         caption: kind === 'failure' ? `Where ${label.toLowerCase()} does worse: the goal conceded on its worst seed.` : caption,
         selection: kind, rule, metric, policy: id, side, seconds,
         viewer: { left: `eleven.html?seed=${seed}&tick=${Math.round(from * 20)}`,
-          right: `eleven.html?seed=${seed}&home=${right.home}&away=${right.away}&tick=${Math.round(from * 20)}` } })
-      const g = (x: number) => skill[id] === 'aimError' ? `${(x * 1000).toFixed(0)} mrad` : skill[id] === 'matesSeen' ? x.toFixed(2) : fmt(x)
+          right: `eleven.html?seed=${seed}&home=${right.home}&away=${right.away}&tick=${Math.round(from * 20)}` } }
+      }
+      const g = (x: number) => measure === 'aimError' ? `${(x * 1000).toFixed(0)} mrad` : measure === 'matesSeen' ? x.toFixed(2) : fmt(x)
       const word = (k: number) => k === 1 ? noun.replace(/^shots/, 'shot').replace(/receptions$/, 'reception')
         .replace(/regains$/, 'regain').replace(/^goals$/, 'goal') : noun
-      const count = (row: Row | undefined, from: number, to: number) => row ? events(row, t, id).filter(e => e.t >= from && e.t <= to).length : NaN
+      const count = (row: Row | undefined, from: number, to: number) => row ? events(row, t, id, goalsOnly).filter(e => e.t >= from && e.t <= to).length : NaN
       // best-case
       for (const x of ranked) {
-        const ev = events(x.row, t, id).filter(e => e.t <= seconds - 10)
+        const ev = events(x.row, t, id, goalsOnly).filter(e => e.t <= seconds - 10)
         if (!ev.length) continue
         const w = densest(ev, x.row, t)!, inside = ev.filter(e => e.t >= w.from && e.t <= w.from + 10)
         const key = (inside.find(e => e.goal) ?? inside[inside.length - 1]).t
         out.push(entry('best-case', x.seed, w.from, w.from + 10, key,
-          `largest paired gain in ${skill[id]} on the eval seeds (${ranked.indexOf(x) ? 'first seed in that ranking with a ' + noun.replace(/s$/, '') : 'rank 1'}); densest 10 s of the policy side's ${noun} in that match`,
-          `seed gain ${g(gain(x) * sign)} ${skill[id]} (goal difference ${x.cand.gd - x.base.gd >= 0 ? '+' : ''}${x.cand.gd - x.base.gd}); ${w.count} ${word(w.count)} in this window against ${count(refFull(x.seed), w.from, w.from + 10)} for the hand-written side in the same window`))
+          `largest paired gain in ${measure} on the eval seeds (${ranked.indexOf(x) ? 'first seed in that ranking with a ' + noun.replace(/s$/, '') : 'rank 1'}); densest 10 s of the policy side's ${noun} in that match`,
+          `seed gain ${g(gain(x) * sign)} ${measure} (goal difference ${x.cand.gd - x.base.gd >= 0 ? '+' : ''}${x.cand.gd - x.base.gd}); ${w.count} ${word(w.count)} in this window against ${count(refFull(x.seed), w.from, w.from + 10)} for the hand-written side in the same window`))
         break
       }
       // typical: lower median seed, median-in-time event
       const ascending = [...ranked].reverse()
       for (let k = Math.floor((ascending.length - 1) / 2); k < ascending.length; k++) {
-        const x = ascending[k], ev = events(x.row, t, id).filter(e => e.t >= 5 && e.t <= seconds - 5)
+        const x = ascending[k], ev = events(x.row, t, id, goalsOnly).filter(e => e.t >= 5 && e.t <= seconds - 5)
         if (!ev.length) continue
         const mid = ev[Math.floor((ev.length - 1) / 2)].t
         out.push(entry('typical', x.seed, mid - 5, mid + 5, mid,
-          `median paired gain in ${skill[id]} (lower median of ${ascending.length}${k > Math.floor((ascending.length - 1) / 2) ? ', next seed up with an event' : ''}); 10 s centred on the policy side's median-in-time ${noun.replace(/s$/, '')}`,
-          `seed gain ${g(gain(x) * sign)} ${skill[id]} (goal difference ${x.cand.gd - x.base.gd >= 0 ? '+' : ''}${x.cand.gd - x.base.gd}); ${count(x.row, mid - 5, mid + 5)} ${word(count(x.row, mid - 5, mid + 5))} in this window against ${count(refFull(x.seed), mid - 5, mid + 5)} for the hand-written side`))
+          `median paired gain in ${measure} (lower median of ${ascending.length}${k > Math.floor((ascending.length - 1) / 2) ? ', next seed up with an event' : ''}); 10 s centred on the policy side's median-in-time ${noun.replace(/s$/, '')}`,
+          `seed gain ${g(gain(x) * sign)} ${measure} (goal difference ${x.cand.gd - x.base.gd >= 0 ? '+' : ''}${x.cand.gd - x.base.gd}); ${count(x.row, mid - 5, mid + 5)} ${word(count(x.row, mid - 5, mid + 5))} in this window against ${count(refFull(x.seed), mid - 5, mid + 5)} for the hand-written side`))
         break
       }
       // failure: lowest paired goal difference, first goal conceded
@@ -390,7 +399,7 @@ if (command === 'results') {
       vs[`${id}:${side}`] = versus(rows, 'best', id, side)
     summary['best-vs-components'] = vs
   }
-  writeFileSync(join(here, 'summary.json'), JSON.stringify(summary, null, 1) + '\n')
+  writeFileSync(join(here, 'summary.json'), JSON.stringify(summary) + '\n')
   writeFileSync(join(here, 'per-seed.json'), JSON.stringify(perSeed) + '\n')
   for (const r of file.rows) console.log(`${r.policy.padEnd(18)} ${r.condition.startsWith('full') ? 'full' : '15m '} ${r.condition.includes('pooled') ? 'pooled    ' : r.condition.includes('policy on the possession side') ? 'possession' : 'pressing  '} n=${r.n} gd ${r.baseline}→${r.candidate} diff ${r.diff} [${r.ci95}] ${r.verdict}` +
     (r.ownSkill ? ` | ${r.ownSkill.measure} ${r.ownSkill.baseline}→${r.ownSkill.candidate} diff ${r.ownSkill.diff} [${r.ownSkill.ci95}] ${r.ownSkill.verdict}` : ''))

@@ -1,0 +1,457 @@
+[
+ {
+  "id": "eleven-evolved-plan-possession-best-case",
+  "format": "11v11",
+  "seed": 1110000014,
+  "fromSeconds": 2579.9,
+  "toSeconds": 2589.9,
+  "slowmo": "2586.1-2589.1@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Evolved plan",
+   "home": "evolved-plan",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/01-evolved-plan-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Evolved plan (possession side): shots",
+  "caption": "The evolved plan defends higher and plays forward, so its attacks reach shooting range.",
+  "selection": "best-case",
+  "rule": "largest paired gain in shots on the eval seeds (rank 1); densest 10 s of the policy side's shots in that match",
+  "metric": "seed gain 11 shots (goal difference +0); 3 shots in this window against 0 for the hand-written side in the same window",
+  "policy": "01-evolved-plan",
+  "side": "possession",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000014&tick=51598",
+   "right": "eleven.html?seed=1110000014&home=evolved-plan&away=hand-written&tick=51598"
+  }
+ },
+ {
+  "id": "eleven-evolved-plan-possession-typical",
+  "format": "11v11",
+  "seed": 1110000019,
+  "fromSeconds": 1279.8,
+  "toSeconds": 1289.8,
+  "slowmo": "1283.8-1286.8@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Evolved plan",
+   "home": "evolved-plan",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/01-evolved-plan-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Evolved plan (possession side): shots",
+  "caption": "The evolved plan defends higher and plays forward, so its attacks reach shooting range.",
+  "selection": "typical",
+  "rule": "median paired gain in shots (lower median of 24); 10 s centred on the policy side's median-in-time shot",
+  "metric": "seed gain 4 shots (goal difference +1); 1 shot in this window against 0 for the hand-written side",
+  "policy": "01-evolved-plan",
+  "side": "possession",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000019&tick=25596",
+   "right": "eleven.html?seed=1110000019&home=evolved-plan&away=hand-written&tick=25596"
+  }
+ },
+ {
+  "id": "eleven-evolved-plan-possession-failure",
+  "format": "11v11",
+  "seed": 1110000009,
+  "fromSeconds": 1191.6,
+  "toSeconds": 1201.6,
+  "slowmo": "1198.6-1201.6@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Evolved plan",
+   "home": "evolved-plan",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/01-evolved-plan-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Evolved plan (possession side): a goal conceded",
+  "caption": "Where evolved plan does worse: the goal conceded on its worst seed.",
+  "selection": "failure",
+  "rule": "lowest paired goal difference on the eval seeds; 8 s before to 2 s after the first goal the policy side concedes",
+  "metric": "goal difference -1 against the hand-written side on this seed (0-1 against 1-1)",
+  "policy": "01-evolved-plan",
+  "side": "possession",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000009&tick=23832",
+   "right": "eleven.html?seed=1110000009&home=evolved-plan&away=hand-written&tick=23832"
+  }
+ },
+ {
+  "id": "eleven-look-around-possession-best-case",
+  "format": "11v11",
+  "seed": 1110000011,
+  "fromSeconds": 4886.9,
+  "toSeconds": 4896.9,
+  "slowmo": "4893.5-4896.5@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Look around",
+   "home": "look-around",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/10-look-around-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Look around (possession side): direct receptions",
+  "caption": "Players keep the ball at the edge of their view and refresh the teammate seen longest ago, so passes find a free man.",
+  "selection": "best-case",
+  "rule": "largest paired gain in direct on the eval seeds (rank 1); densest 10 s of the policy side's direct receptions in that match",
+  "metric": "seed gain 79 direct (goal difference +1); 4 direct receptions in this window against 2 for the hand-written side in the same window",
+  "policy": "10-look-around",
+  "side": "possession",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000011&tick=97738",
+   "right": "eleven.html?seed=1110000011&home=look-around&away=hand-written&tick=97738"
+  }
+ },
+ {
+  "id": "eleven-look-around-possession-typical",
+  "format": "11v11",
+  "seed": 1110000004,
+  "fromSeconds": 2690,
+  "toSeconds": 2700,
+  "slowmo": "2696.2-2699.2@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Look around",
+   "home": "look-around",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/10-look-around-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Look around (possession side): direct receptions",
+  "caption": "Players keep the ball at the edge of their view and refresh the teammate seen longest ago, so passes find a free man.",
+  "selection": "typical",
+  "rule": "median paired gain in direct (lower median of 24); 10 s centred on the policy side's median-in-time direct reception",
+  "metric": "seed gain 30 direct (goal difference +0); 1 direct reception in this window against 0 for the hand-written side",
+  "policy": "10-look-around",
+  "side": "possession",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000004&tick=53800",
+   "right": "eleven.html?seed=1110000004&home=look-around&away=hand-written&tick=53800"
+  }
+ },
+ {
+  "id": "eleven-look-around-possession-failure",
+  "format": "11v11",
+  "seed": 1110000015,
+  "fromSeconds": 3657.1,
+  "toSeconds": 3667.1,
+  "slowmo": "3664.1-3667.1@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Look around",
+   "home": "look-around",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/10-look-around-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Look around (possession side): a goal conceded",
+  "caption": "Where look around does worse: the goal conceded on its worst seed.",
+  "selection": "failure",
+  "rule": "lowest paired goal difference on the eval seeds; 8 s before to 2 s after the first goal the policy side concedes",
+  "metric": "goal difference -2 against the hand-written side on this seed (0-2 against 0-0)",
+  "policy": "10-look-around",
+  "side": "possession",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000015&tick=73142",
+   "right": "eleven.html?seed=1110000015&home=look-around&away=hand-written&tick=73142"
+  }
+ },
+ {
+  "id": "eleven-look-around-pressing-best-case",
+  "format": "11v11",
+  "seed": 1110000013,
+  "fromSeconds": 3899.3,
+  "toSeconds": 3909.3,
+  "slowmo": "3907.8-3909.3@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Look around",
+   "home": "hand-written",
+   "away": "look-around",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/10-look-around-pressing.json"
+  },
+  "title": "Look around (pressing side): direct receptions",
+  "caption": "Players keep the ball at the edge of their view and refresh the teammate seen longest ago, so passes find a free man.",
+  "selection": "best-case",
+  "rule": "largest paired gain in direct on the eval seeds (rank 1); densest 10 s of the policy side's direct receptions in that match",
+  "metric": "seed gain 55 direct (goal difference +0); 5 direct receptions in this window against 1 for the hand-written side in the same window",
+  "policy": "10-look-around",
+  "side": "pressing",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000013&tick=77986",
+   "right": "eleven.html?seed=1110000013&home=hand-written&away=look-around&tick=77986"
+  }
+ },
+ {
+  "id": "eleven-look-around-pressing-typical",
+  "format": "11v11",
+  "seed": 1110000014,
+  "fromSeconds": 2702,
+  "toSeconds": 2712,
+  "slowmo": "2706-2709@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Look around",
+   "home": "hand-written",
+   "away": "look-around",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/10-look-around-pressing.json"
+  },
+  "title": "Look around (pressing side): direct receptions",
+  "caption": "Players keep the ball at the edge of their view and refresh the teammate seen longest ago, so passes find a free man.",
+  "selection": "typical",
+  "rule": "median paired gain in direct (lower median of 24); 10 s centred on the policy side's median-in-time direct reception",
+  "metric": "seed gain 21 direct (goal difference +2); 1 direct reception in this window against 0 for the hand-written side",
+  "policy": "10-look-around",
+  "side": "pressing",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000014&tick=54040",
+   "right": "eleven.html?seed=1110000014&home=hand-written&away=look-around&tick=54040"
+  }
+ },
+ {
+  "id": "eleven-place-contact-possession-best-case",
+  "format": "11v11",
+  "seed": 1110000020,
+  "fromSeconds": 2207.5,
+  "toSeconds": 2217.5,
+  "slowmo": "2212.9-2215.9@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Place contact",
+   "home": "place-contact",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/09-place-contact-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Place contact (possession side): shots on target",
+  "caption": "The striker places his contact for the swing's deflection, so the ball leaves along the aimed line.",
+  "selection": "best-case",
+  "rule": "largest paired gain in aimError on the eval seeds (first seed in that ranking with a shots on target); densest 10 s of the policy side's shots on target in that match",
+  "metric": "seed gain -42 mrad aimError (goal difference -1); 2 shots on target in this window against 0 for the hand-written side in the same window",
+  "policy": "09-place-contact",
+  "side": "possession",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000020&tick=44150",
+   "right": "eleven.html?seed=1110000020&home=place-contact&away=hand-written&tick=44150"
+  }
+ },
+ {
+  "id": "eleven-place-contact-possession-typical",
+  "format": "11v11",
+  "seed": 1110000010,
+  "fromSeconds": 493.3,
+  "toSeconds": 503.3,
+  "slowmo": "497.3-500.3@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Place contact",
+   "home": "place-contact",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/09-place-contact-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Place contact (possession side): shots on target",
+  "caption": "The striker places his contact for the swing's deflection, so the ball leaves along the aimed line.",
+  "selection": "typical",
+  "rule": "median paired gain in aimError (lower median of 24); 10 s centred on the policy side's median-in-time shots on target",
+  "metric": "seed gain -34 mrad aimError (goal difference +2); 2 shots on target in this window against 0 for the hand-written side",
+  "policy": "09-place-contact",
+  "side": "possession",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000010&tick=9866",
+   "right": "eleven.html?seed=1110000010&home=place-contact&away=hand-written&tick=9866"
+  }
+ },
+ {
+  "id": "eleven-place-contact-possession-failure",
+  "format": "11v11",
+  "seed": 1110000001,
+  "fromSeconds": 1109.1,
+  "toSeconds": 1119.1,
+  "slowmo": "1116.1-1119.1@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Place contact",
+   "home": "place-contact",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/09-place-contact-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Place contact (possession side): a goal conceded",
+  "caption": "Where place contact does worse: the goal conceded on its worst seed.",
+  "selection": "failure",
+  "rule": "lowest paired goal difference on the eval seeds; 8 s before to 2 s after the first goal the policy side concedes",
+  "metric": "goal difference -3 against the hand-written side on this seed (0-4 against 0-1)",
+  "policy": "09-place-contact",
+  "side": "possession",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000001&tick=22182",
+   "right": "eleven.html?seed=1110000001&home=place-contact&away=hand-written&tick=22182"
+  }
+ },
+ {
+  "id": "eleven-place-contact-pressing-best-case",
+  "format": "11v11",
+  "seed": 1110000016,
+  "fromSeconds": 5275.2,
+  "toSeconds": 5285.2,
+  "slowmo": "5279.7-5282.7@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Place contact",
+   "home": "hand-written",
+   "away": "place-contact",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/09-place-contact-pressing.json"
+  },
+  "title": "Place contact (pressing side): shots on target",
+  "caption": "The striker places his contact for the swing's deflection, so the ball leaves along the aimed line.",
+  "selection": "best-case",
+  "rule": "largest paired gain in aimError on the eval seeds (rank 1); densest 10 s of the policy side's shots on target in that match",
+  "metric": "seed gain -47 mrad aimError (goal difference +1); 2 shots on target in this window against 0 for the hand-written side in the same window",
+  "policy": "09-place-contact",
+  "side": "pressing",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000016&tick=105504",
+   "right": "eleven.html?seed=1110000016&home=hand-written&away=place-contact&tick=105504"
+  }
+ },
+ {
+  "id": "eleven-place-contact-pressing-typical",
+  "format": "11v11",
+  "seed": 1110000010,
+  "fromSeconds": 3392.3,
+  "toSeconds": 3402.3,
+  "slowmo": "3396.3-3399.3@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Place contact",
+   "home": "hand-written",
+   "away": "place-contact",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/09-place-contact-pressing.json"
+  },
+  "title": "Place contact (pressing side): shots on target",
+  "caption": "The striker places his contact for the swing's deflection, so the ball leaves along the aimed line.",
+  "selection": "typical",
+  "rule": "median paired gain in aimError (lower median of 24); 10 s centred on the policy side's median-in-time shots on target",
+  "metric": "seed gain -37 mrad aimError (goal difference +1); 2 shots on target in this window against 0 for the hand-written side",
+  "policy": "09-place-contact",
+  "side": "pressing",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000010&tick=67846",
+   "right": "eleven.html?seed=1110000010&home=hand-written&away=place-contact&tick=67846"
+  }
+ }
+]
