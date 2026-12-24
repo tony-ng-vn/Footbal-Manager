@@ -121,7 +121,13 @@ Direct goals per 100 chances, and the paired difference from the hand-written fo
 - **The cause is the one 07 and 09 found.** The hand-written ball starts on a line 0.68 m from the keeper (median, no leg limit). `placeContact` moves it to 1.67 m, the learned forwards to 1.40 to 1.44 m. The hand-written ball leaves 0.048 rad inside its aim (median signed error), the placed ball 0.003 rad, the learned balls 0.039 to 0.047 rad outside. Keeper saves fall from 3,037 to 2,646 (placed) and 1,818 (learned, unlimited weights).
 - **The learned forwards buy it with misses.** On target: hand-written 95%, `placeContact` 97%, unlimited weights 90%, legal weights 74%. Shots wide: 129, 113, 221 and 683.
 - **Not from a faster or earlier shot.** Ball speed at the shot is within 0.6 m/s of the hand-written forward's for every arm on the game leg (16.2 m/s). The median shot comes 0.1 to 0.3 s earlier for every changed arm.
-- **Not from contact bursts.** Counting any chance with a burst as no goal for both arms (07's strict count), the unlimited-weights gain is +13.5 (+12.7 to +14.4) and `placeContact`'s +7.1 (+6.4 to +7.8). The unlimited-weights forward has as many chances with a burst as the hand-written one (1,554 against 1,553). The legal-weights forward has twice as many (3,014), as 07 reported.
+- **Not from contact bursts.** The registration above words 07's strict count as "no goal for both arms". 07's code (`lab.py`) and my first summary (`strictNoBurst` in [`logs/drill-familiar.json`](logs/drill-familiar.json)) zero a chance only for the arm that had the burst. All three versions are in [`logs/strict.json`](logs/strict.json) ([`strict.ts`](strict.ts)). With no leg limit, unlimited weights minus hand-written:
+  - per arm (07's code): +13.5 (+12.7 to +14.4);
+  - both arms (the registered wording): +10.8 (+10.0 to +11.6);
+  - only the 7,288 chances where neither arm had a burst: +14.8 (+13.7 to +15.9).
+
+  "Both arms" is the burst-free gain scaled by the share of burst-free chances (73%), so it is smaller without being a different result. Under every definition each arm still beats the hand-written forward: `placeContact` +7.1, +5.7 and +7.0; legal weights +5.7, +4.8 and +7.9. The unlimited-weights forward has as many chances with a burst as the hand-written one (1,554 against 1,553). The legal-weights forward has twice as many (3,014), as 07 reported.
+- **The audit's finding F4 shows here too.** On the legal leg (07's setting), unlimited weights minus legal weights is +1.3 (+0.5 to +2.0) per arm, −0.8 (−1.4 to −0.2) both arms, and −1.25 (−2.2 to −0.3) on burst-free chances. 07's "unlimited ahead of legal" depends on the per-arm count. On the game's leg, the unlimited weights lead under every definition (+7.9, +4.4, +6.9).
 
 **Breakdown, no leg limit, unlimited weights minus hand-written** (per 100 chances in each band, normal 95% interval):
 

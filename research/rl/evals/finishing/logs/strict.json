@@ -1,0 +1,667 @@
+{
+ "chances": 10000,
+ "seeds": [
+  1130100000,
+  1130109999
+ ],
+ "unit": "direct goals per 100 chances, paired per chance",
+ "definitions": {
+  "perArm": "a chance with a contact burst scores nothing for the arm that had it (07 lab.py, chances.ts strictNoBurst)",
+  "bothArms": "a chance with a burst in either arm scores nothing for both (the wording of 07 REPORT and of this EVAL.md registration)",
+  "burstFreeOnly": "only chances where neither arm had a burst"
+ },
+ "legs": {
+  "no leg limit (the game)": {
+   "unlimited - hand": {
+    "raw": {
+     "n": 10000,
+     "diff": 14.62,
+     "ci95": [
+      13.71,
+      15.53
+     ],
+     "boot95": [
+      13.74,
+      15.51
+     ],
+     "verdict": "win"
+    },
+    "perArm": {
+     "n": 10000,
+     "diff": 13.54,
+     "ci95": [
+      12.65,
+      14.43
+     ],
+     "boot95": [
+      12.67,
+      14.41
+     ],
+     "verdict": "win"
+    },
+    "bothArms": {
+     "n": 10000,
+     "diff": 10.79,
+     "ci95": [
+      10,
+      11.58
+     ],
+     "boot95": [
+      10.01,
+      11.61
+     ],
+     "verdict": "win"
+    },
+    "burstFreeOnly": {
+     "n": 7288,
+     "diff": 14.81,
+     "ci95": [
+      13.73,
+      15.88
+     ],
+     "boot95": [
+      13.75,
+      15.89
+     ],
+     "verdict": "win"
+    }
+   },
+   "legal - hand": {
+    "raw": {
+     "n": 10000,
+     "diff": 8.01,
+     "ci95": [
+      7.14,
+      8.88
+     ],
+     "boot95": [
+      7.17,
+      8.89
+     ],
+     "verdict": "win"
+    },
+    "perArm": {
+     "n": 10000,
+     "diff": 5.68,
+     "ci95": [
+      4.86,
+      6.5
+     ],
+     "boot95": [
+      4.84,
+      6.49
+     ],
+     "verdict": "win"
+    },
+    "bothArms": {
+     "n": 10000,
+     "diff": 4.81,
+     "ci95": [
+      4.1,
+      5.52
+     ],
+     "boot95": [
+      4.1,
+      5.52
+     ],
+     "verdict": "win"
+    },
+    "burstFreeOnly": {
+     "n": 6089,
+     "diff": 7.9,
+     "ci95": [
+      6.73,
+      9.07
+     ],
+     "boot95": [
+      6.75,
+      9.13
+     ],
+     "verdict": "win"
+    }
+   },
+   "place - hand": {
+    "raw": {
+     "n": 10000,
+     "diff": 7.31,
+     "ci95": [
+      6.59,
+      8.03
+     ],
+     "boot95": [
+      6.61,
+      8.01
+     ],
+     "verdict": "win"
+    },
+    "perArm": {
+     "n": 10000,
+     "diff": 7.08,
+     "ci95": [
+      6.38,
+      7.78
+     ],
+     "boot95": [
+      6.39,
+      7.78
+     ],
+     "verdict": "win"
+    },
+    "bothArms": {
+     "n": 10000,
+     "diff": 5.73,
+     "ci95": [
+      5.07,
+      6.39
+     ],
+     "boot95": [
+      5.08,
+      6.39
+     ],
+     "verdict": "win"
+    },
+    "burstFreeOnly": {
+     "n": 8167,
+     "diff": 7.02,
+     "ci95": [
+      6.21,
+      7.82
+     ],
+     "boot95": [
+      6.2,
+      7.84
+     ],
+     "verdict": "win"
+    }
+   },
+   "unlimited - legal": {
+    "raw": {
+     "n": 10000,
+     "diff": 6.61,
+     "ci95": [
+      5.73,
+      7.49
+     ],
+     "boot95": [
+      5.71,
+      7.49
+     ],
+     "verdict": "win"
+    },
+    "perArm": {
+     "n": 10000,
+     "diff": 7.86,
+     "ci95": [
+      6.99,
+      8.73
+     ],
+     "boot95": [
+      7,
+      8.75
+     ],
+     "verdict": "win"
+    },
+    "bothArms": {
+     "n": 10000,
+     "diff": 4.37,
+     "ci95": [
+      3.66,
+      5.08
+     ],
+     "boot95": [
+      3.63,
+      5.08
+     ],
+     "verdict": "win"
+    },
+    "burstFreeOnly": {
+     "n": 6306,
+     "diff": 6.93,
+     "ci95": [
+      5.8,
+      8.06
+     ],
+     "boot95": [
+      5.79,
+      8.09
+     ],
+     "verdict": "win"
+    }
+   },
+   "place+unlimited - unlimited": {
+    "raw": {
+     "n": 10000,
+     "diff": 1.1,
+     "ci95": [
+      0.32,
+      1.88
+     ],
+     "boot95": [
+      0.35,
+      1.89
+     ],
+     "verdict": "win"
+    },
+    "perArm": {
+     "n": 10000,
+     "diff": 1.07,
+     "ci95": [
+      0.31,
+      1.83
+     ],
+     "boot95": [
+      0.35,
+      1.84
+     ],
+     "verdict": "win"
+    },
+    "bothArms": {
+     "n": 10000,
+     "diff": 0.76,
+     "ci95": [
+      0.05,
+      1.47
+     ],
+     "boot95": [
+      0.07,
+      1.46
+     ],
+     "verdict": "win"
+    },
+    "burstFreeOnly": {
+     "n": 8070,
+     "diff": 0.94,
+     "ci95": [
+      0.06,
+      1.82
+     ],
+     "boot95": [
+      0.09,
+      1.77
+     ],
+     "verdict": "win"
+    }
+   },
+   "place+legal - legal": {
+    "raw": {
+     "n": 10000,
+     "diff": -6.39,
+     "ci95": [
+      -7.19,
+      -5.59
+     ],
+     "boot95": [
+      -7.15,
+      -5.62
+     ],
+     "verdict": "loss"
+    },
+    "perArm": {
+     "n": 10000,
+     "diff": -4.97,
+     "ci95": [
+      -5.72,
+      -4.22
+     ],
+     "boot95": [
+      -5.69,
+      -4.27
+     ],
+     "verdict": "loss"
+    },
+    "bothArms": {
+     "n": 10000,
+     "diff": -5,
+     "ci95": [
+      -5.68,
+      -4.32
+     ],
+     "boot95": [
+      -5.67,
+      -4.35
+     ],
+     "verdict": "loss"
+    },
+    "burstFreeOnly": {
+     "n": 6467,
+     "diff": -7.73,
+     "ci95": [
+      -8.77,
+      -6.69
+     ],
+     "boot95": [
+      -8.71,
+      -6.7
+     ],
+     "verdict": "loss"
+    }
+   }
+  },
+  "legal leg": {
+   "unlimited - hand": {
+    "raw": {
+     "n": 10000,
+     "diff": 10.77,
+     "ci95": [
+      10.02,
+      11.52
+     ],
+     "boot95": [
+      9.99,
+      11.51
+     ],
+     "verdict": "win"
+    },
+    "perArm": {
+     "n": 10000,
+     "diff": 10.05,
+     "ci95": [
+      9.32,
+      10.78
+     ],
+     "boot95": [
+      9.28,
+      10.79
+     ],
+     "verdict": "win"
+    },
+    "bothArms": {
+     "n": 10000,
+     "diff": 7.72,
+     "ci95": [
+      7.08,
+      8.36
+     ],
+     "boot95": [
+      7.07,
+      8.36
+     ],
+     "verdict": "win"
+    },
+    "burstFreeOnly": {
+     "n": 7074,
+     "diff": 10.91,
+     "ci95": [
+      10.02,
+      11.81
+     ],
+     "boot95": [
+      10.07,
+      11.8
+     ],
+     "verdict": "win"
+    }
+   },
+   "legal - hand": {
+    "raw": {
+     "n": 10000,
+     "diff": 10.94,
+     "ci95": [
+      10.18,
+      11.7
+     ],
+     "boot95": [
+      10.18,
+      11.7
+     ],
+     "verdict": "win"
+    },
+    "perArm": {
+     "n": 10000,
+     "diff": 8.78,
+     "ci95": [
+      8.07,
+      9.49
+     ],
+     "boot95": [
+      8.06,
+      9.48
+     ],
+     "verdict": "win"
+    },
+    "bothArms": {
+     "n": 10000,
+     "diff": 7.14,
+     "ci95": [
+      6.52,
+      7.76
+     ],
+     "boot95": [
+      6.52,
+      7.77
+     ],
+     "verdict": "win"
+    },
+    "burstFreeOnly": {
+     "n": 5918,
+     "diff": 12.06,
+     "ci95": [
+      11.03,
+      13.1
+     ],
+     "boot95": [
+      11.02,
+      13.1
+     ],
+     "verdict": "win"
+    }
+   },
+   "place - hand": {
+    "raw": {
+     "n": 10000,
+     "diff": 3.87,
+     "ci95": [
+      3.36,
+      4.38
+     ],
+     "boot95": [
+      3.36,
+      4.38
+     ],
+     "verdict": "win"
+    },
+    "perArm": {
+     "n": 10000,
+     "diff": 3.78,
+     "ci95": [
+      3.29,
+      4.27
+     ],
+     "boot95": [
+      3.28,
+      4.3
+     ],
+     "verdict": "win"
+    },
+    "bothArms": {
+     "n": 10000,
+     "diff": 3.13,
+     "ci95": [
+      2.67,
+      3.59
+     ],
+     "boot95": [
+      2.67,
+      3.62
+     ],
+     "verdict": "win"
+    },
+    "burstFreeOnly": {
+     "n": 7926,
+     "diff": 3.95,
+     "ci95": [
+      3.36,
+      4.53
+     ],
+     "boot95": [
+      3.37,
+      4.53
+     ],
+     "verdict": "win"
+    }
+   },
+   "unlimited - legal": {
+    "raw": {
+     "n": 10000,
+     "diff": -0.17,
+     "ci95": [
+      -0.93,
+      0.59
+     ],
+     "boot95": [
+      -0.93,
+      0.59
+     ],
+     "verdict": "null"
+    },
+    "perArm": {
+     "n": 10000,
+     "diff": 1.27,
+     "ci95": [
+      0.52,
+      2.02
+     ],
+     "boot95": [
+      0.5,
+      1.99
+     ],
+     "verdict": "win"
+    },
+    "bothArms": {
+     "n": 10000,
+     "diff": -0.77,
+     "ci95": [
+      -1.38,
+      -0.16
+     ],
+     "boot95": [
+      -1.41,
+      -0.17
+     ],
+     "verdict": "loss"
+    },
+    "burstFreeOnly": {
+     "n": 6174,
+     "diff": -1.25,
+     "ci95": [
+      -2.23,
+      -0.26
+     ],
+     "boot95": [
+      -2.24,
+      -0.29
+     ],
+     "verdict": "loss"
+    }
+   },
+   "place+unlimited - unlimited": {
+    "raw": {
+     "n": 10000,
+     "diff": -1.15,
+     "ci95": [
+      -1.82,
+      -0.48
+     ],
+     "boot95": [
+      -1.83,
+      -0.53
+     ],
+     "verdict": "loss"
+    },
+    "perArm": {
+     "n": 10000,
+     "diff": -1.01,
+     "ci95": [
+      -1.66,
+      -0.36
+     ],
+     "boot95": [
+      -1.68,
+      -0.37
+     ],
+     "verdict": "loss"
+    },
+    "bothArms": {
+     "n": 10000,
+     "diff": -1.36,
+     "ci95": [
+      -1.98,
+      -0.74
+     ],
+     "boot95": [
+      -2.03,
+      -0.77
+     ],
+     "verdict": "loss"
+    },
+    "burstFreeOnly": {
+     "n": 7966,
+     "diff": -1.71,
+     "ci95": [
+      -2.49,
+      -0.93
+     ],
+     "boot95": [
+      -2.47,
+      -0.9
+     ],
+     "verdict": "loss"
+    }
+   },
+   "place+legal - legal": {
+    "raw": {
+     "n": 10000,
+     "diff": -5.29,
+     "ci95": [
+      -6.02,
+      -4.56
+     ],
+     "boot95": [
+      -5.99,
+      -4.55
+     ],
+     "verdict": "loss"
+    },
+    "perArm": {
+     "n": 10000,
+     "diff": -3.89,
+     "ci95": [
+      -4.56,
+      -3.22
+     ],
+     "boot95": [
+      -4.52,
+      -3.24
+     ],
+     "verdict": "loss"
+    },
+    "bothArms": {
+     "n": 10000,
+     "diff": -3.95,
+     "ci95": [
+      -4.56,
+      -3.34
+     ],
+     "boot95": [
+      -4.53,
+      -3.36
+     ],
+     "verdict": "loss"
+    },
+    "burstFreeOnly": {
+     "n": 6433,
+     "diff": -6.14,
+     "ci95": [
+      -7.09,
+      -5.19
+     ],
+     "boot95": [
+      -7.1,
+      -5.22
+     ],
+     "verdict": "loss"
+    }
+   }
+  }
+ }
+}

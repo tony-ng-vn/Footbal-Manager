@@ -138,7 +138,7 @@ if (import.meta.main) {
       note: 'Per opening: the mean over the two sides of (candidate team with the change minus the same team without it). One opening is one unit. Rates are per 90 minutes.',
       arms: {} }
     const pack = (d: number[]) => { const s = summarize(d); return { n: s.n, mean: round(s.mean), ci95: s.ci95.map(x => round(x)), boot95: s.boot95.map(x => round(x)),
-      gained: s.gained, equal: s.equal, lost: s.lost, verdict: verdict(s) } }
+      gained: s.gained, equal: s.equal, lost: s.lost, signP: +s.signP.toPrecision(3), verdict: verdict(s) } }
     const arms = [...new Set(all.map(r => r.arm))].filter(a => a !== 'hand')
     for (const arm of arms) {
       const seeds = [...new Set(all.map(r => r.seed))].filter(s => [0, 1].every(side => rows.has(`${s}:${arm}:${side}`) && rows.has(`${s}:hand:${side}`))).sort((a, b) => a - b)

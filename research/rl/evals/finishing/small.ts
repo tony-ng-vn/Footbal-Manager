@@ -115,7 +115,7 @@ if (command === 'play') {
     note: 'Per opening: the learned side from both ends against an ordinary side, minus two ordinary sides on the same opening and leg. One opening is one unit.',
     arms: {} }
   const pack = (d: number[]) => { const s = summarize(d); return { mean: round(s.mean), ci95: s.ci95.map(x => round(x)), boot95: s.boot95.map(x => round(x)),
-    gained: s.gained, equal: s.equal, lost: s.lost, verdict: verdict(s) } }
+    gained: s.gained, equal: s.equal, lost: s.lost, signP: +s.signP.toPrecision(3), verdict: verdict(s) } }
   for (const a of arms) {
     const leg = a.split(':')[1]
     const list = seeds.filter(s => rows.has(`${s}:${a}:0`) && rows.has(`${s}:${a}:1`) && rows.has(`${s}:base:${leg}`))
