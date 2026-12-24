@@ -160,6 +160,13 @@ function allConditions(rows: Map<string, Row>) {
   return out
 }
 
+// The length a condition is judged and shown at: full matches when every seed of every side has one,
+// else the 15-minute openings when those are complete (Amendment 2), else none yet.
+export function judgedLength(rows: Map<string, Row>, id: string, sides: Side[]) {
+  const complete = (seconds: number) => sides.every(side => pairs(rows, id, side, seconds).length === seeds.length)
+  return complete(full) ? full : complete(opening) ? opening : undefined
+}
+
 const registered: Record<string, string> = {
   '01-evolved-plan:possession': 'goal difference +1.0 per 90 (likely win); shots +3.5 per 90 (win)',
   '10-look-around:possession': 'goal difference +0.4 per 90 (interval including zero); direct receptions +40 per 90 (win)',
@@ -208,7 +215,8 @@ export function results(rows: Map<string, Row>) {
           { baseline: m.baseline, candidate: m.candidate, diff: m.mean, ci95: m.ci95, boot95: m.boot95, verdict: m.better }
       }
       const c = conditions.find(x => x.id === id)
-      out.push({ policy: id, preset: c?.preset ?? 'best', format: '11v11', status: gd.n < seeds.length ? `partial: ${gd.n} of ${seeds.length} seeds so far` : 'complete',
+      out.push({ policy: id, preset: c?.preset ?? 'best', format: '11v11', status: gd.n < seeds.length ? `partial: ${gd.n} of ${seeds.length} seeds` : 'complete',
+        judged: seconds === judgedLength(rows, id, sides),
         condition: `${seconds === full ? 'full 90-minute matches' : '15-minute openings'} of the reference fixture, ` +
           (side === 'pooled' ? 'both sides pooled per seed' : side === 'possession'
             ? 'policy on the possession side (home) against the reference pressing side'
@@ -228,22 +236,24 @@ const groups = [['06-gaze', '10-look-around', '08-league-dna'], ['02-pass-value'
   ['05-offball', '08-league-dna']]
 export function decideBest(rows: Map<string, Row>) {
   const decision: any[] = []
-  // Amended before any transfer match: every component is judged on its full matches.
+  // Amendment 2: each component is judged at the length it was played on all 24 seeds
+  // (full matches for 01, 10, 09; 15-minute openings for the transfer conditions).
   for (const { id, sides, seconds } of allConditions(rows)) {
-    if (id === 'best' || seconds !== full) continue
+    if (id === 'best' || seconds !== judgedLength(rows, id, sides)) continue
     const { result } = analyse(rows, id, sides, seconds)
     const pooledBlock = (result as any)[sides.length === 2 ? 'pooled' : sides[0]]
     const own = pooledBlock.measures[skill[id]]
     const gdLoss = sides.some(side => (result as any)[side].measures.gd?.verdict === 'loss')
     decision.push({ id, sides, seconds, skill: skill[id], ownVerdict: own?.better, ownDiff: own?.mean,
-      gdPooled: pooledBlock.measures.gd?.mean, gdLossOnASide: gdLoss, qualifies: own?.better === 'better' && !gdLoss })
+      gdPooled: pooledBlock.measures.gd?.mean, gdPer90: pooledBlock.measures.gd?.mean * full / seconds,
+      gdLossOnASide: gdLoss, qualifies: own?.better === 'better' && !gdLoss })
   }
   let keep = decision.filter(d => d.qualifies).map(d => d.id)
   const dropped: string[] = []
   for (const group of groups) {
     const inGroup = keep.filter(id => group.includes(id))
     if (inGroup.length < 2) continue
-    inGroup.sort((a, b) => decision.find(d => d.id === b).gdPooled - decision.find(d => d.id === a).gdPooled)
+    inGroup.sort((a, b) => decision.find(d => d.id === b).gdPer90 - decision.find(d => d.id === a).gdPer90)
     for (const id of inGroup.slice(1)) { keep = keep.filter(k => k !== id); dropped.push(id) }
   }
   keep.sort()
@@ -305,7 +315,7 @@ const describe: Record<string, [string, string]> = {
 export function clips(rows: Map<string, Row>) {
   const out: any[] = []
   for (const { id, sides, seconds } of allConditions(rows)) {
-    if (seconds !== full) continue
+    if (seconds !== judgedLength(rows, id, sides)) continue // clips only from complete conditions, at the judged length
     const { result } = analyse(rows, id, sides, seconds)
     for (const side of sides) {
       const block = (result as any)[side].measures, own = block[skill[id]], gd = block.gd
@@ -380,9 +390,11 @@ export function clips(rows: Map<string, Row>) {
 
 // The stack against one of its components on the same seeds and side: stack minus component.
 export function versus(rows: Map<string, Row>, a: string, b: string, side: Side) {
-  const A = new Map(pairs(rows, a, side, full).map(x => [x.seed, x.cand]))
-  const list = pairs(rows, b, side, full).filter(x => A.has(x.seed))
-  const out: Record<string, unknown> = { n: list.length }
+  // At the component's judged length: a full-match component against best's full matches, an opening against best's 15-minute snapshots.
+  const seconds = judgedLength(rows, b, [side]) ?? full
+  const A = new Map(pairs(rows, a, side, seconds).map(x => [x.seed, x.cand]))
+  const list = pairs(rows, b, side, seconds).filter(x => A.has(x.seed))
+  const out: Record<string, unknown> = { n: list.length, seconds }
   for (const name of ['gd', 'goals', 'conceded', 'shots', 'shotsAgainst', 'direct', 'aimError', 'regains5', 'territory', 'possession'] as const) {
     const s = paired(list.map(x => (A.get(x.seed)![name] as number) - (x.cand[name] as number)))
     if (s) out[name] = { [a]: round(mean(list.map(x => A.get(x.seed)![name] as number))), [b]: round(mean(list.map(x => x.cand[name] as number))),
