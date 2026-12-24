@@ -1,0 +1,202 @@
+{
+ "label": "reproduction checks, not eval results",
+ "checks": [
+  {
+   "check": "01 full-match transfer games, possession side at home",
+   "source": "research/rl/experiments/01-coach-plan-es/results/transfer.json",
+   "reproduces": true,
+   "games": [
+    {
+     "seed": 170001000,
+     "arm": "reference",
+     "reproduces": true,
+     "committed": {
+      "seed": 170001000,
+      "arm": "reference",
+      "home": true,
+      "score": [
+       0,
+       0
+      ],
+      "shots": [
+       0,
+       8
+      ],
+      "possession": 0.459,
+      "territory": -0.143,
+      "coach": 36
+     },
+     "rerun": {
+      "score": [
+       0,
+       0
+      ],
+      "shots": [
+       0,
+       8
+      ],
+      "possession": 0.459,
+      "territory": -0.143,
+      "coach": 36
+     }
+    },
+    {
+     "seed": 170001000,
+     "arm": "tuned",
+     "reproduces": true,
+     "committed": {
+      "seed": 170001000,
+      "arm": "tuned",
+      "home": true,
+      "score": [
+       1,
+       0
+      ],
+      "shots": [
+       4,
+       1
+      ],
+      "possession": 0.557,
+      "territory": 0.039,
+      "coach": 20
+     },
+     "rerun": {
+      "score": [
+       1,
+       0
+      ],
+      "shots": [
+       4,
+       1
+      ],
+      "possession": 0.557,
+      "territory": 0.039,
+      "coach": 20
+     }
+    },
+    {
+     "seed": 170001001,
+     "arm": "reference",
+     "reproduces": true,
+     "committed": {
+      "seed": 170001001,
+      "arm": "reference",
+      "home": true,
+      "score": [
+       0,
+       4
+      ],
+      "shots": [
+       0,
+       10
+      ],
+      "possession": 0.404,
+      "territory": -0.182,
+      "coach": 32
+     },
+     "rerun": {
+      "score": [
+       0,
+       4
+      ],
+      "shots": [
+       0,
+       10
+      ],
+      "possession": 0.404,
+      "territory": -0.182,
+      "coach": 32
+     }
+    },
+    {
+     "seed": 170001001,
+     "arm": "tuned",
+     "reproduces": true,
+     "committed": {
+      "seed": 170001001,
+      "arm": "tuned",
+      "home": true,
+      "score": [
+       1,
+       1
+      ],
+      "shots": [
+       7,
+       7
+      ],
+      "possession": 0.576,
+      "territory": 0.059,
+      "coach": 18
+     },
+     "rerun": {
+      "score": [
+       1,
+       1
+      ],
+      "shots": [
+       7,
+       7
+      ],
+      "possession": 0.576,
+      "territory": 0.059,
+      "coach": 18
+     }
+    }
+   ]
+  },
+  {
+   "check": "06 11v11 final against the low block",
+   "source": "research/rl/experiments/06-learned-gaze/results/final-11v11-learned.json",
+   "games": 32,
+   "opponent": "low-block",
+   "reproduces": true,
+   "diffs": [],
+   "candidate": {
+    "gd": 12,
+    "shots": 202,
+    "direct": 578
+   },
+   "baseline": {
+    "gd": 4,
+    "shots": 94,
+    "direct": 660
+   }
+  },
+  {
+   "check": "10 final, intensity panel",
+   "source": "research/rl/experiments/10-scan-rule/results/final-around.json",
+   "games": 64,
+   "opponent": "intensity",
+   "reproduces": true,
+   "diffs": [],
+   "candidate": {
+    "gd": -5,
+    "shots": 7,
+    "direct": 1599
+   },
+   "baseline": {
+    "gd": -8,
+    "shots": 1,
+    "direct": 1334
+   }
+  },
+  {
+   "check": "09 paired 11v11 final",
+   "source": "research/rl/experiments/09-shot-placement/logs/paired-11v11-final.json",
+   "games": 96,
+   "opponent": "Hand-written",
+   "reproduces": true,
+   "diffs": [],
+   "candidate": {
+    "gd": 0,
+    "shots": 6,
+    "direct": 652
+   },
+   "baseline": {
+    "gd": 0,
+    "shots": 5,
+    "direct": 643
+   }
+  }
+ ]
+}

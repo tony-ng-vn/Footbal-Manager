@@ -199,3 +199,24 @@ Stack minus each component, same seeds and side (summary.json, `best-vs-componen
 | 05 off-ball | possession / pressing | per 15 min | +0.63 (+0.32 to +0.93) / +0.83 (+0.37 to +1.30) | best better |
 
 **What the stack keeps and what it loses.** It wins by shooting: 0.75 → 29.8 shots per 90 on the possession side and 9.3 → 61.4 on the pressing side, with possession at 82% and 79%. Its passing collapses (passes 586 → 130 and 494 → 116, direct receptions 261 → 49 and 225 → 51), so **10's direct-reception skill does not survive in the stack**: best makes 243 and 195 fewer direct receptions than `lookAround` alone. **09's aim survives** (aim error 0.069 → 0.031 and 0.029 rad) and **01's territory survives** (+0.40 on the possession side). Against 02 alone on the pressing side the stack is not clearly better, so on that side most of its gain is 02's shooting. Contact bursts per minute of possession fall (2.71 → 1.44 and 2.26 → 1.28); runners leave the pitch slightly further (+0.10 and +0.07 m).
+
+### Reproduction checks: results
+
+Labelled checks, not eval results ([checks.json](checks.json), `checks.sh` then `checks.ts`), played on this branch after the eval:
+
+| Experiment | Sample | Result |
+| --- | --- | --- |
+| 01 | its 4 full-match transfer games with the possession side at home (170,001,000 and 170,001,001, reference and tuned) | identical game by game: score, shots, possession, territory and the possession side's coach adjustments |
+| 06 | its 11v11 final against the low block (32 fifteen-minute games) | identical panel totals: goal difference 12 against 4, shots 202 against 94, direct receptions 578 against 660 |
+| 10 | the intensity panel of its final (64 fifteen-minute games) | identical panel totals: goal difference −5 against −8, direct receptions 1,599 against 1,334 |
+| 09 | its paired 11v11 final (96 five-minute games) | identical panel totals |
+
+Each experiment's own numbers come back exactly on the current branch, so the differences between those reports and this eval come from the fixture (the viewer's reference match, full length, both styles), not from drift in the game.
+
+### Anything suspicious
+
+- **The goal gains of 02, 06 and `best` come from shooting far more.** Both hand-written 11v11 sides shoot rarely (the possession side 0.75 times per 90), and every condition that makes a side shoot from further out and more often wins goals. A shoot-more control in 11v11 (experiment 02's flat dose: +2.5 on every shot, −1.9 on every pass) was not part of this eval. Experiment 02 found that its learned module gains no more than that flat dose, so the 02 and `best` wins should not be read as better passing.
+- **10's skill does not survive the stack.** `best` makes 243 (possession) and 195 (pressing) fewer direct receptions per 90 than `lookAround` alone. The stack rule adds components that each win alone; it does not check that their skills still show together.
+- **The reference fixture is lopsided.** The pressing side beats the possession side 27–3 over the 24 reference matches, so possession-side goal differences start at −1 per 90 and pressing-side gains are bigger in absolute terms.
+- **Compute.** The laptop slept for long stretches during the transfer phase, so the transfers were finished as 15-minute openings (Amendment 2). Their partial full matches (10 to 11 seeds) agree in sign with the openings for 06, 02 and 08, and show two things the openings do not: a pooled goal-difference loss for 03 (−0.32 per 90, −0.59 to −0.04) and a press-regain gain for 04 on the pressing side (+17 per 90). Both are on partial data and reported only.
+- **09 on the possession side concedes more** (+0.67 per 90, +0.04 to +1.30) with no clear change in shots against; the cause is not established.

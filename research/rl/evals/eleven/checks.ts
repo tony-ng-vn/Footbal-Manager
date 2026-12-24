@@ -26,9 +26,9 @@ if (existsSync(dir)) {
     const r = rows.find(r => r.seed === g.seed && r.condition === 'check01-' + g.arm)
     if (!r) return { seed: g.seed, arm: g.arm, status: 'not run' }
     const mine = { score: r.score, shots: [r.metrics[0].shots, r.metrics[1].shots], possession: +r.metrics[0].possession.toFixed(3),
-      territory: +r.metrics[0].territory.toFixed(3), coach: r.coach[0] + r.coach[1] }
+      territory: +r.metrics[0].territory.toFixed(3), coach: r.coach[0] }
     const same = JSON.stringify(mine.score) === JSON.stringify(g.score) && JSON.stringify(mine.shots) === JSON.stringify(g.shots) &&
-      Math.abs(mine.possession - g.possession) < 6e-4 && Math.abs(mine.territory - g.territory) < 6e-4
+      Math.abs(mine.possession - g.possession) < 6e-4 && Math.abs(mine.territory - g.territory) < 6e-4 && mine.coach === g.coach
     return { seed: g.seed, arm: g.arm, reproduces: same, committed: g, rerun: mine }
   })
   report.push({ check: '01 full-match transfer games, possession side at home', source: `${X}/01-coach-plan-es/results/transfer.json`,
