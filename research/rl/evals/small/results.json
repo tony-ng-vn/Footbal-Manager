@@ -4,8 +4,8 @@
   1120000000,
   1129999999
  ],
- "games": 238,
- "cpuHours": 0.1,
+ "games": 14519,
+ "cpuHours": 1.3,
  "kpiOrder": "[baseline, candidate]",
  "verdictRule": "win needs the normal and the bootstrap 95% interval above zero (core/stats.ts), clustered by opening",
  "selection": {
@@ -2078,6 +2078,426 @@
    "policy": "shoot-from-anywhere",
    "preset": "shoot-from-anywhere",
    "format": "3v3",
+   "evaluation": 2,
+   "condition": "five-minute games, 40 openings, held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per minute",
+   "unit": "openings",
+   "n": 40,
+   "baseline": 0.025,
+   "candidate": 1.108,
+   "diff": 1.083,
+   "ci95": [
+    0.9632,
+    1.2018
+   ],
+   "boot95": [
+    0.97,
+    1.195
+   ],
+   "verdict": "win",
+   "registered": "The edge of evaluation 1 holds; no drift",
+   "kpis": {
+    "edge by minute 1..5": [
+     1.475,
+     0.913,
+     1.088,
+     0.813,
+     1.125
+    ],
+    "late minus minute-1 edge": [
+     0,
+     -0.506
+    ],
+    "burst drift": [
+     0,
+     1.094
+    ]
+   },
+   "decay": "decays",
+   "burstDrift": "holds"
+  },
+  {
+   "policy": "pass-value",
+   "preset": "pass-value",
+   "format": "3v3",
+   "evaluation": 2,
+   "condition": "five-minute games, 40 openings, held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per minute",
+   "unit": "openings",
+   "n": 40,
+   "baseline": 0.025,
+   "candidate": 0.418,
+   "diff": 0.393,
+   "ci95": [
+    0.2585,
+    0.5265
+   ],
+   "boot95": [
+    0.26,
+    0.5225
+   ],
+   "verdict": "win",
+   "registered": "The edge of evaluation 1 holds; no drift",
+   "kpis": {
+    "edge by minute 1..5": [
+     0.388,
+     0.325,
+     0.5,
+     0.25,
+     0.5
+    ],
+    "late minus minute-1 edge": [
+     0,
+     -0.012
+    ],
+    "burst drift": [
+     0,
+     -1.437
+    ]
+   },
+   "decay": "holds",
+   "burstDrift": "holds"
+  },
+  {
+   "policy": "release-timing",
+   "preset": "release-timing",
+   "format": "3v3",
+   "evaluation": 2,
+   "condition": "five-minute games, 40 openings, held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per minute",
+   "unit": "openings",
+   "n": 40,
+   "baseline": 0.025,
+   "candidate": -0.037,
+   "diff": -0.062,
+   "ci95": [
+    -0.1721,
+    0.0471
+   ],
+   "boot95": [
+    -0.17,
+    0.0425
+   ],
+   "verdict": "no clear difference",
+   "registered": "The edge of evaluation 1 holds; no drift",
+   "kpis": {
+    "edge by minute 1..5": [
+     -0.012,
+     -0.1,
+     -0.05,
+     -0.225,
+     0.075
+    ],
+    "late minus minute-1 edge": [
+     0,
+     -0.062
+    ],
+    "burst drift": [
+     0,
+     -0.325
+    ]
+   },
+   "decay": "holds",
+   "burstDrift": "holds"
+  },
+  {
+   "policy": "press-or-cover",
+   "preset": "press-or-cover",
+   "format": "3v3",
+   "evaluation": 2,
+   "condition": "five-minute games, 40 openings, held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per minute",
+   "unit": "openings",
+   "n": 40,
+   "baseline": 0.025,
+   "candidate": -0.06,
+   "diff": -0.085,
+   "ci95": [
+    -0.1814,
+    0.0114
+   ],
+   "boot95": [
+    -0.1825,
+    0.0075
+   ],
+   "verdict": "no clear difference",
+   "registered": "The edge of evaluation 1 holds; no drift",
+   "kpis": {
+    "edge by minute 1..5": [
+     -0.075,
+     -0.112,
+     -0.062,
+     -0.15,
+     -0.025
+    ],
+    "late minus minute-1 edge": [
+     0,
+     -0.012
+    ],
+    "burst drift": [
+     0,
+     -0.344
+    ]
+   },
+   "decay": "holds",
+   "burstDrift": "holds"
+  },
+  {
+   "policy": "offball",
+   "preset": "offball",
+   "format": "3v3",
+   "evaluation": 2,
+   "condition": "five-minute games, 40 openings, held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per minute",
+   "unit": "openings",
+   "n": 40,
+   "baseline": 0.025,
+   "candidate": 0.245,
+   "diff": 0.22,
+   "ci95": [
+    0.1036,
+    0.3364
+   ],
+   "boot95": [
+    0.1075,
+    0.33
+   ],
+   "verdict": "win",
+   "registered": "The edge of evaluation 1 holds; no drift",
+   "kpis": {
+    "edge by minute 1..5": [
+     0.263,
+     0.175,
+     0.213,
+     0.075,
+     0.375
+    ],
+    "late minus minute-1 edge": [
+     0,
+     -0.037
+    ],
+    "burst drift": [
+     0,
+     -0.775
+    ]
+   },
+   "decay": "holds",
+   "burstDrift": "holds"
+  },
+  {
+   "policy": "gaze",
+   "preset": "gaze",
+   "format": "3v3",
+   "evaluation": 2,
+   "condition": "five-minute games, 40 openings, held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per minute",
+   "unit": "openings",
+   "n": 40,
+   "baseline": 0.025,
+   "candidate": 0.188,
+   "diff": 0.163,
+   "ci95": [
+    0.0353,
+    0.2897
+   ],
+   "boot95": [
+    0.0325,
+    0.2875
+   ],
+   "verdict": "win",
+   "registered": "The edge of evaluation 1 holds; no drift",
+   "kpis": {
+    "edge by minute 1..5": [
+     0.338,
+     0.213,
+     0.15,
+     0.05,
+     0.063
+    ],
+    "late minus minute-1 edge": [
+     0,
+     -0.281
+    ],
+    "burst drift": [
+     0,
+     0.119
+    ]
+   },
+   "decay": "decays",
+   "burstDrift": "holds"
+  },
+  {
+   "policy": "finisher",
+   "preset": "finisher",
+   "format": "3v3",
+   "evaluation": 2,
+   "condition": "five-minute games, 40 openings, held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per minute",
+   "unit": "openings",
+   "n": 40,
+   "baseline": 0.025,
+   "candidate": 0.07,
+   "diff": 0.045,
+   "ci95": [
+    -0.0701,
+    0.1601
+   ],
+   "boot95": [
+    -0.0675,
+    0.155
+   ],
+   "verdict": "no clear difference",
+   "registered": "The edge of evaluation 1 holds; no drift",
+   "kpis": {
+    "edge by minute 1..5": [
+     0,
+     0.038,
+     0.163,
+     -0.087,
+     0.113
+    ],
+    "late minus minute-1 edge": [
+     0,
+     0.013
+    ],
+    "burst drift": [
+     0,
+     -0.531
+    ]
+   },
+   "decay": "holds",
+   "burstDrift": "holds"
+  },
+  {
+   "policy": "league-champion",
+   "preset": "league-champion",
+   "format": "3v3",
+   "evaluation": 2,
+   "condition": "five-minute games, 40 openings, held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per minute",
+   "unit": "openings",
+   "n": 40,
+   "baseline": 0.025,
+   "candidate": 1.183,
+   "diff": 1.158,
+   "ci95": [
+    1.0214,
+    1.2936
+   ],
+   "boot95": [
+    1.025,
+    1.2925
+   ],
+   "verdict": "win",
+   "registered": "The edge of evaluation 1 holds; no drift",
+   "kpis": {
+    "edge by minute 1..5": [
+     1.3,
+     1.063,
+     1.1,
+     1.063,
+     1.263
+    ],
+    "late minus minute-1 edge": [
+     0,
+     -0.137
+    ],
+    "burst drift": [
+     0,
+     1.294
+    ]
+   },
+   "decay": "holds",
+   "burstDrift": "holds"
+  },
+  {
+   "policy": "look-around",
+   "preset": "look-around",
+   "format": "3v3",
+   "evaluation": 2,
+   "condition": "five-minute games, 40 openings, held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per minute",
+   "unit": "openings",
+   "n": 40,
+   "baseline": 0.025,
+   "candidate": 0.025,
+   "diff": 0,
+   "ci95": [
+    -0.1504,
+    0.1504
+   ],
+   "boot95": [
+    -0.145,
+    0.1525
+   ],
+   "verdict": "no clear difference",
+   "registered": "The edge of evaluation 1 holds; no drift",
+   "kpis": {
+    "edge by minute 1..5": [
+     -0.037,
+     0.013,
+     0.088,
+     -0.1,
+     0.038
+    ],
+    "late minus minute-1 edge": [
+     0,
+     0.006
+    ],
+    "burst drift": [
+     0,
+     -0.144
+    ]
+   },
+   "decay": "holds",
+   "burstDrift": "holds"
+  },
+  {
+   "policy": "best",
+   "preset": "best",
+   "format": "3v3",
+   "evaluation": 2,
+   "condition": "five-minute games, 40 openings, held-out team i mod 5, both sides, against the hand-written arm",
+   "metric": "goal difference per minute",
+   "unit": "openings",
+   "n": 40,
+   "baseline": 0.025,
+   "candidate": 1.183,
+   "diff": 1.158,
+   "ci95": [
+    1.0214,
+    1.2936
+   ],
+   "boot95": [
+    1.025,
+    1.2925
+   ],
+   "verdict": "win",
+   "registered": "The edge of evaluation 1 holds; no drift",
+   "kpis": {
+    "edge by minute 1..5": [
+     1.3,
+     1.063,
+     1.1,
+     1.063,
+     1.263
+    ],
+    "late minus minute-1 edge": [
+     0,
+     -0.137
+    ],
+    "burst drift": [
+     0,
+     1.294
+    ]
+   },
+   "decay": "holds",
+   "burstDrift": "holds"
+  },
+  {
+   "policy": "shoot-from-anywhere",
+   "preset": "shoot-from-anywhere",
+   "format": "3v3",
    "evaluation": 3,
    "condition": "round robin of 10 teams, 48 openings, both sides, one-minute games",
    "metric": "Elo",
@@ -2332,6 +2752,35 @@
     "goals for-against": [
      0,
      "258-623"
+    ]
+   }
+  },
+  {
+   "policy": "finisher",
+   "preset": "finisher",
+   "format": "3v3",
+   "evaluation": "check",
+   "condition": "experiment 07's legal-leg transfer replayed on 200 fresh openings, every player on the research leg limit",
+   "metric": "goal difference per game",
+   "unit": "openings",
+   "n": 200,
+   "baseline": 0,
+   "candidate": 0.06,
+   "diff": 0.06,
+   "ci95": [
+    -0.0212,
+    0.1412
+   ],
+   "boot95": [
+    -0.0225,
+    0.1425
+   ],
+   "verdict": "no clear difference",
+   "registered": "+0.08 (+0.05 to +0.12)",
+   "kpis": {
+    "goals per shot": [
+     0.1476,
+     0.1641
     ]
    }
   }

@@ -1,7 +1,7 @@
 // Build results.json (shared campaign format) and clips.json from the files
 // evals.ts and select.ts wrote. Clips follow the rule registered in EVAL.md.
 //   node research/rl/evals/small/report.ts
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fingerprint } from './pool.ts'
 
@@ -81,12 +81,15 @@ if (leg) rows.push({ policy: 'finisher', preset: 'finisher', format: '3v3', eval
   diff: leg.goalDifference.mean, ci95: leg.goalDifference.ci95, boot95: leg.goalDifference.boot95, verdict: words(leg.goalDifference.verdict),
   registered: '+0.08 (+0.05 to +0.12)', kpis: { 'goals per shot': [leg.conversion.ordinary, leg.conversion.learned] } })
 
-// Totals over every game in the store, development and selection included.
+// Totals over every game this group played, development, selection and checks included. The store
+// changes file when an upstream commit touches the simulator's sources, so every file is counted.
 let games = 0, ms = 0
-const store = resolve(root, 'artifacts/rl-evals/evals-small/store', fingerprint() + '.jsonl')
-if (existsSync(store)) for (const line of readFileSync(store, 'utf8').split('\n')) if (line) {
-  const { r } = JSON.parse(line); games++; ms += r.ms
-}
+const storeDir = resolve(root, 'artifacts/rl-evals/evals-small/store')
+if (existsSync(storeDir)) for (const file of readdirSync(storeDir).filter(f => f.endsWith('.jsonl')))
+  for (const line of readFileSync(resolve(storeDir, file), 'utf8').split('\n')) if (line) {
+    const { r } = JSON.parse(line); games++; ms += r.ms
+  }
+void fingerprint
 writeFileSync(resolve(here, 'results.json'), JSON.stringify({ group: 'small', seedBlock: [1120000000, 1129999999], games,
   simulatedMinutes: undefined, cpuHours: Math.round(ms / 36e4) / 10, kpiOrder: '[baseline, candidate]',
   verdictRule: 'win needs the normal and the bootstrap 95% interval above zero (core/stats.ts), clustered by opening',
