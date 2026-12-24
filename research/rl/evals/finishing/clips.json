@@ -1,5 +1,103 @@
 [
  {
+  "id": "finishing-eleven-finisher-best",
+  "format": "11v11",
+  "seed": 1130200017,
+  "fromSeconds": 637.0,
+  "toSeconds": 649.0,
+  "slowmo": "643.4-646.0@0.33",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written"
+  },
+  "right": {
+   "label": "Finisher",
+   "home": "hand-written",
+   "away": "finisher-unlimited"
+  },
+  "title": "Same chance, full match",
+  "caption": "Same move, same moment, 11 a side: the hand-written shot is kept out, the finisher's goes in. The match ends 3-0 instead of 1-0.",
+  "selection": "best-case",
+  "rule": "11v11 final openings with the candidate away (the side the game films): the openings where both versions take the candidate's first shot at the same moment (within 0.5 s) and only the finisher scores (3 of 24); of those, the largest paired gain over the match (+2).",
+  "metric": "First shot 644.2 s, both on target; the finisher's scores at 645.3 s. Arm: +0.73 goals per 90 (+0.31 to +1.15) on 24 openings; goals per shot 0.127 to 0.240.",
+  "note": "Checked in the game: research/rl/evals/finishing/eleven-game.ts plays this seed through src/eleven/recording.ts with the presets and gets the eval's goal times exactly (hand-written 0-1, finisher 0-3; logs/eleven-game.jsonl)."
+ },
+ {
+  "id": "finishing-small-finisher-best",
+  "format": "3v3",
+  "seed": 1130300088,
+  "fromSeconds": 0.5,
+  "toSeconds": 7.5,
+  "slowmo": "3.4-5.6@0.33",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written"
+  },
+  "right": {
+   "label": "Finisher",
+   "home": "hand-written",
+   "away": "finisher-unlimited"
+  },
+  "title": "Same first shot, different game",
+  "caption": "Same first shot at 4 s: the hand-written ball is kept out, the finisher's goes in. That game ends 0-3 for the finisher's side instead of 1-0 against it.",
+  "selection": "best-case",
+  "rule": "3v3 final openings 1,130,300,000 to 1,130,300,199 played through the game's own 3v3 path. Kept: the finisher side's first shot comes within a second in both games, and only one version scores from it (12 for the finisher, 7 against). Of the 12 gains, the one with the largest change in the finisher side's goal difference over the game (-1 to +3).",
+  "metric": "Shots at 3.98 s and 4.10 s, both about 16.5 m/s. Arm: +0.057 goal difference per game (+0.031 to +0.084) on 2,000 openings; goals per shot 0.099 to 0.111.",
+  "note": "The game's 3v3 path reproduces the eval rows exactly: 600 of 600 games give the same goal times (logs/small-game.jsonl)."
+ },
+ {
+  "id": "finishing-small-finisher-typical",
+  "format": "3v3",
+  "seed": 1130300041,
+  "fromSeconds": 29.0,
+  "toSeconds": 36.0,
+  "slowmo": "32.4-34.6@0.33",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written"
+  },
+  "right": {
+   "label": "Finisher",
+   "home": "hand-written",
+   "away": "finisher-unlimited"
+  },
+  "title": "Only the direction changes",
+  "caption": "Same player, same second, same 16.9 m/s strike. Only the direction differs, and only the finisher's goes in.",
+  "selection": "typical",
+  "rule": "Same set of moments as the best-case: of the gains whose two strikes are within 0.05 s, the one with the closest strike speed (0.002 m/s apart), so placement is the only difference left. In 3v3 the median opening is unchanged, so a typical gain is a single shot like this one.",
+  "metric": "Shots at 33.08 s and 33.12 s, 16.89 m/s both. Game 1-0 becomes 1-1."
+ },
+ {
+  "id": "finishing-small-finisher-failure",
+  "format": "3v3",
+  "seed": 1130300022,
+  "fromSeconds": 1.0,
+  "toSeconds": 7.5,
+  "slowmo": "3.6-5.4@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written"
+  },
+  "right": {
+   "label": "Finisher",
+   "home": "hand-written",
+   "away": "finisher-unlimited"
+  },
+  "title": "The price: a miss",
+  "caption": "Same shot at 4.1 s: the hand-written one scores, the finisher aims further from the keeper and misses. The game goes from 1-2 to 1-1.",
+  "selection": "failure",
+  "rule": "Same set of moments: of the 7 where only the hand-written shot scores, the one with the two strikes closest in time (0.015 s).",
+  "metric": "Shots at 4.09 s and 4.11 s. 7 lost against 12 gained in these 200 openings."
+ },
+ {
   "id": "finishing-drill-finisher-best",
   "format": "drill",
   "seed": 1130109281,
@@ -7,8 +105,18 @@
   "toSeconds": 4.1,
   "slowmo": "1.4-2.7@0.33",
   "camera": "Behind goal",
-  "left": { "label": "Hand-written", "arm": "hand", "legal": false, "recording": "finishing-drill-finisher-best.left.json.gz" },
-  "right": { "label": "Finisher", "arm": "unlimited", "legal": false, "recording": "finishing-drill-finisher-best.right.json.gz" },
+  "left": {
+   "label": "Hand-written",
+   "arm": "hand",
+   "legal": false,
+   "recording": "finishing-drill-finisher-best.left.json.gz"
+  },
+  "right": {
+   "label": "Finisher",
+   "arm": "unlimited",
+   "legal": false,
+   "recording": "finishing-drill-finisher-best.right.json.gz"
+  },
   "title": "Same chance, same keeper",
   "caption": "The hand-written shot starts 0.4 m from the keeper's reach and he saves it. The learned finisher puts it 2.5 m wide of him and scores.",
   "selection": "best-case",
@@ -24,8 +132,18 @@
   "toSeconds": 6.9,
   "slowmo": "2.9-5.3@0.5",
   "camera": "Behind goal",
-  "left": { "label": "Hand-written", "arm": "hand", "legal": false, "recording": "finishing-drill-finisher-typical.left.json.gz" },
-  "right": { "label": "Finisher", "arm": "unlimited", "legal": false, "recording": "finishing-drill-finisher-typical.right.json.gz" },
+  "left": {
+   "label": "Hand-written",
+   "arm": "hand",
+   "legal": false,
+   "recording": "finishing-drill-finisher-typical.left.json.gz"
+  },
+  "right": {
+   "label": "Finisher",
+   "arm": "unlimited",
+   "legal": false,
+   "recording": "finishing-drill-finisher-typical.right.json.gz"
+  },
   "title": "Where the ball starts",
   "caption": "A typical gained chance: the hand-written shot starts 0.7 m from the keeper, the finisher's 1.4 m, the median distance for each.",
   "selection": "typical",
@@ -41,8 +159,18 @@
   "toSeconds": 4.7,
   "slowmo": "1.4-3.3@0.5",
   "camera": "Behind goal",
-  "left": { "label": "Hand-written", "arm": "hand", "legal": false, "recording": "finishing-drill-finisher-failure.left.json.gz" },
-  "right": { "label": "Finisher", "arm": "unlimited", "legal": false, "recording": "finishing-drill-finisher-failure.right.json.gz" },
+  "left": {
+   "label": "Hand-written",
+   "arm": "hand",
+   "legal": false,
+   "recording": "finishing-drill-finisher-failure.left.json.gz"
+  },
+  "right": {
+   "label": "Finisher",
+   "arm": "unlimited",
+   "legal": false,
+   "recording": "finishing-drill-finisher-failure.right.json.gz"
+  },
   "title": "The price: a miss",
   "caption": "The finisher aims further from the keeper and misses wide where the hand-written forward scores. On target: 90% against 95%.",
   "selection": "failure",
@@ -58,8 +186,18 @@
   "toSeconds": 3.9,
   "slowmo": "0.9-2.1@0.33",
   "camera": "Behind goal",
-  "left": { "label": "Hand-written", "arm": "hand", "legal": false, "recording": "finishing-drill-place-best.left.json.gz" },
-  "right": { "label": "Hits its aim", "arm": "place", "legal": false, "recording": "finishing-drill-place-best.right.json.gz" },
+  "left": {
+   "label": "Hand-written",
+   "arm": "hand",
+   "legal": false,
+   "recording": "finishing-drill-place-best.left.json.gz"
+  },
+  "right": {
+   "label": "Hits its aim",
+   "arm": "place",
+   "legal": false,
+   "recording": "finishing-drill-place-best.right.json.gz"
+  },
   "title": "Hits its aim",
   "caption": "Nothing trained: the hand-written forward with placeContact puts the ball where it already aimed, 2.5 m from the keeper instead of 0.2 m.",
   "selection": "best-case",
@@ -75,8 +213,18 @@
   "toSeconds": 3.8,
   "slowmo": "1.0-2.5@0.5",
   "camera": "Behind goal",
-  "left": { "label": "Hand-written", "arm": "hand", "legal": false, "recording": "finishing-drill-place-typical.left.json.gz" },
-  "right": { "label": "Hits its aim", "arm": "place", "legal": false, "recording": "finishing-drill-place-typical.right.json.gz" },
+  "left": {
+   "label": "Hand-written",
+   "arm": "hand",
+   "legal": false,
+   "recording": "finishing-drill-place-typical.left.json.gz"
+  },
+  "right": {
+   "label": "Hits its aim",
+   "arm": "place",
+   "legal": false,
+   "recording": "finishing-drill-place-typical.right.json.gz"
+  },
   "title": "Hits its aim",
   "caption": "A typical gained chance with placeContact: the ball starts 1.7 m from the keeper instead of 0.7 m.",
   "selection": "typical",
@@ -92,8 +240,18 @@
   "toSeconds": 3.6,
   "slowmo": "1.7-2.8@0.5",
   "camera": "Behind goal",
-  "left": { "label": "Finisher", "arm": "unlimited", "legal": false, "recording": "finishing-drill-stack-failure.left.json.gz" },
-  "right": { "label": "Finisher + placeContact", "arm": "place+unlimited", "legal": false, "recording": "finishing-drill-stack-failure.right.json.gz" },
+  "left": {
+   "label": "Finisher",
+   "arm": "unlimited",
+   "legal": false,
+   "recording": "finishing-drill-stack-failure.left.json.gz"
+  },
+  "right": {
+   "label": "Finisher + placeContact",
+   "arm": "place+unlimited",
+   "legal": false,
+   "recording": "finishing-drill-stack-failure.right.json.gz"
+  },
   "title": "Two fixes for one fault",
   "caption": "Both push the ball away from the keeper. Together they push it past the post: half a metre wide here, on target 61% against 90% over all chances.",
   "selection": "failure",
