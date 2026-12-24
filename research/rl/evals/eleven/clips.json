@@ -822,7 +822,7 @@
   "right": {
    "label": "Best",
    "home": "hand-written",
-   "away": "best",
+   "away": "best-pressing",
    "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
    "awaySpec": "research/rl/evals/eleven/specs/best-pressing.json"
   },
@@ -836,7 +836,7 @@
   "seconds": 5400,
   "viewer": {
    "left": "eleven.html?seed=1110000009&tick=9350",
-   "right": "eleven.html?seed=1110000009&home=hand-written&away=best&tick=9350"
+   "right": "eleven.html?seed=1110000009&home=hand-written&away=best-pressing&tick=9350"
   }
  },
  {
@@ -857,7 +857,7 @@
   "right": {
    "label": "Best",
    "home": "hand-written",
-   "away": "best",
+   "away": "best-pressing",
    "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
    "awaySpec": "research/rl/evals/eleven/specs/best-pressing.json"
   },
@@ -871,7 +871,182 @@
   "seconds": 5400,
   "viewer": {
    "left": "eleven.html?seed=1110000012&tick=55334",
-   "right": "eleven.html?seed=1110000012&home=hand-written&away=best&tick=55334"
+   "right": "eleven.html?seed=1110000012&home=hand-written&away=best-pressing&tick=55334"
+  }
+ },
+ {
+  "id": "eleven-best-skills-possession-best-case",
+  "format": "11v11",
+  "seed": 1110000018,
+  "fromSeconds": 1866.3,
+  "toSeconds": 1876.3,
+  "slowmo": "1866.3-1869.3@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Best skills",
+   "home": "best-skills",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/best-skills.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Best skills (possession side): goals",
+  "caption": "Best skills on the possession side.",
+  "selection": "best-case",
+  "rule": "largest paired gain in gd on the eval seeds (rank 1); densest 10 s of the policy side's goals in that match",
+  "metric": "seed gain 6 gd (goal difference +6); 1 goal in this window against 0 for the hand-written side in the same window",
+  "policy": "best-skills",
+  "side": "possession",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000018&tick=37326",
+   "right": "eleven.html?seed=1110000018&home=best-skills&away=hand-written&tick=37326"
+  }
+ },
+ {
+  "id": "eleven-best-skills-possession-typical",
+  "format": "11v11",
+  "seed": 1110000022,
+  "fromSeconds": 4024.3,
+  "toSeconds": 4034.3,
+  "slowmo": "4028.3-4031.3@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Best skills",
+   "home": "best-skills",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/best-skills.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Best skills (possession side): goals",
+  "caption": "Best skills on the possession side.",
+  "selection": "typical",
+  "rule": "median paired gain in gd (lower median of 24); 10 s centred on the policy side's median-in-time goal",
+  "metric": "seed gain 2 gd (goal difference +2); 1 shot in this window against 0 for the hand-written side",
+  "policy": "best-skills",
+  "side": "possession",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000022&tick=80486",
+   "right": "eleven.html?seed=1110000022&home=best-skills&away=hand-written&tick=80486"
+  }
+ },
+ {
+  "id": "eleven-best-skills-pressing-best-case",
+  "format": "11v11",
+  "seed": 1110000015,
+  "fromSeconds": 405.9,
+  "toSeconds": 415.9,
+  "slowmo": "405.9-408.9@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Best skills",
+   "home": "hand-written",
+   "away": "best-skills-pressing",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/best-skills-pressing.json"
+  },
+  "title": "Best skills (pressing side): goals",
+  "caption": "Best skills on the pressing side.",
+  "selection": "best-case",
+  "rule": "largest paired gain in gd on the eval seeds (rank 1); densest 10 s of the policy side's goals in that match",
+  "metric": "seed gain 6 gd (goal difference +6); 1 goal in this window against 0 for the hand-written side in the same window",
+  "policy": "best-skills",
+  "side": "pressing",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000015&tick=8118",
+   "right": "eleven.html?seed=1110000015&home=hand-written&away=best-skills-pressing&tick=8118"
+  }
+ },
+ {
+  "id": "eleven-best-skills-pressing-typical",
+  "format": "11v11",
+  "seed": 1110000002,
+  "fromSeconds": 3935.3,
+  "toSeconds": 3945.3,
+  "slowmo": "3939.3-3942.3@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Best skills",
+   "home": "hand-written",
+   "away": "best-skills-pressing",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/best-skills-pressing.json"
+  },
+  "title": "Best skills (pressing side): goals",
+  "caption": "Best skills on the pressing side.",
+  "selection": "typical",
+  "rule": "median paired gain in gd (lower median of 24); 10 s centred on the policy side's median-in-time goal",
+  "metric": "seed gain 1 gd (goal difference +1); 1 goal in this window against 0 for the hand-written side",
+  "policy": "best-skills",
+  "side": "pressing",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000002&tick=78706",
+   "right": "eleven.html?seed=1110000002&home=hand-written&away=best-skills-pressing&tick=78706"
+  }
+ },
+ {
+  "id": "eleven-best-skills-pressing-failure",
+  "format": "11v11",
+  "seed": 1110000019,
+  "fromSeconds": 1613.2,
+  "toSeconds": 1623.2,
+  "slowmo": "1620.2-1623.2@0.5",
+  "camera": "Broadcast",
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Best skills",
+   "home": "hand-written",
+   "away": "best-skills-pressing",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/best-skills-pressing.json"
+  },
+  "title": "Best skills (pressing side): a goal conceded",
+  "caption": "Where best skills does worse: the goal conceded on its worst seed.",
+  "selection": "failure",
+  "rule": "lowest paired goal difference on the eval seeds; 8 s before to 2 s after the first goal the policy side concedes",
+  "metric": "goal difference -1 against the hand-written side on this seed (1-1 against 1-0)",
+  "policy": "best-skills",
+  "side": "pressing",
+  "seconds": 5400,
+  "viewer": {
+   "left": "eleven.html?seed=1110000019&tick=32264",
+   "right": "eleven.html?seed=1110000019&home=hand-written&away=best-skills-pressing&tick=32264"
   }
  }
 ]

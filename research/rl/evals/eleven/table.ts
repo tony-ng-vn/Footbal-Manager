@@ -1,5 +1,5 @@
 // Markdown tables from results.json and summary.json, for EVAL.md.
-//   node --no-warnings research/rl/evals/eleven/table.ts [full|15m|skills|flags]
+//   node --no-warnings research/rl/evals/eleven/table.ts [full|15m|skills|flags|followup]
 import { readFileSync } from 'node:fs'
 const here = 'research/rl/evals/eleven'
 const results = JSON.parse(readFileSync(`${here}/results.json`, 'utf8'))
@@ -44,5 +44,16 @@ if (which === 'full' || which === '15m') {
           `median aim error ${t.baseline.medianAimError} → ${t.candidate.medianAimError} rad.`)
       }
     }
+  }
+}
+
+if (which === 'followup') {
+  // Follow-up 1: arm minus arm on the same seeds and side (summary.followup).
+  console.log('| Comparison | Side | Length | n | Goal difference (95%) | Bootstrap | Verdict | Shots | Direct receptions |')
+  console.log('| --- | --- | --- | ---: | --- | --- | --- | --- | --- |')
+  for (const [key, c] of Object.entries(summary.followup ?? {}) as [string, any][]) {
+    const [name, s] = key.split(':'), per = c.seconds === 5400 ? 'per 90' : 'per 15 min', g = c.gd
+    const cell = (m: any, d = 1) => m ? `${n(m.mean, d)} (${ci(m.ci95, d)})` : ''
+    console.log(`| ${name} | ${s} | ${per} | ${c.n} | **${n(g.mean)}** (${ci(g.ci95)}) | ${ci(g.boot95)} | ${g.better} | ${cell(c.shots)} | ${cell(c.direct)} |`)
   }
 }

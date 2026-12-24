@@ -139,7 +139,7 @@ Asked for by the coordinator after the first report, because the goal gains of 0
 
 ## Results
 
-**In short.** Played the way the viewer plays them, three RL results make players better at their own skill in full 11v11 matches, on both sides where both exist: 01's plan shoots (+4.3 shots per 90), 10's `lookAround` finds free teammates (+31 and +21 direct receptions per 90) and 09's `placeContact` aims (aim error halved). Only 01 also wins matches clearly on its own (+1.33 goals per 90); 10 wins only pooled over both sides (+0.35, lower bound +0.02) and 09 does not. Of the transfers, 06 and 02 win goals in 15-minute openings by shooting far more and passing far less, 05 wins narrowly pooled, 03 and 04 show no clear difference and 08 loses. The registered `best` stack (01, 02, 05, 09, 10) wins every one of its 48 full matches, by +3.67 (possession side) and +5.50 (pressing side) goals per 90. It does that by shooting, and 10's skill does not survive in it.
+**In short.** Played the way the viewer plays them, three RL results make players better at their own skill in full 11v11 matches, on both sides where both exist: 01's plan shoots (+4.3 shots per 90), 10's `lookAround` finds free teammates (+31 and +21 direct receptions per 90) and 09's `placeContact` aims (aim error halved). Only 01 also wins matches clearly on its own (+1.33 goals per 90); 10 wins only pooled over both sides (+0.35, lower bound +0.02) and 09 does not. Of the transfers, 06 and 02 win goals in 15-minute openings by shooting far more and passing far less, 05 wins narrowly pooled, 03 and 04 show no clear difference and 08 loses. The registered `best` stack (01, 02, 05, 09, 10) wins every one of its 48 full matches, by +3.67 (possession side) and +5.50 (pressing side) goals per 90. It does that mostly by shooting, and 10's skill does not survive in it. Follow-up 1 shows that a flat shoot-more dose with nothing learned also wins (+2.50 per 90 pooled), that 02 is no better than it, and that it accounts for about half of best's gain. The skills-only stack `best-skills` (01, 05, 09, 10, no 02) wins by +1.79 per 90 pooled without any shoot-more component.
 
 | # | Judged on | Side(s) | Goal difference (95%) | Own skill measure (95%) | Carries over? |
 | --- | --- | --- | --- | --- | --- |
@@ -153,6 +153,8 @@ Asked for by the coordinator after the first report, because the goal gains of 0
 | 05 off-ball | openings | pooled | **+0.17 per 15 min** (+0.00 to +0.33), narrow win | (goal difference) | narrowly |
 | 08 league DNA | openings | pooled | **−0.67 per 15 min** (−0.94 to −0.39), loss | (goal difference) | no, loses |
 | best | full matches | pooled | **+4.58 per 90** (+4.03 to +5.14), win | (goal difference) | wins all 48 matches |
+| shoot more (control) | full matches | pooled | **+2.50 per 90** (+2.08 to +2.92), win | (goal difference) | a flat dose, nothing learned |
+| best skills | full matches | pooled | **+1.79 per 90** (+1.42 to +2.16), win | (goal difference) | wins without shooting more; 10 survives only on the pressing side |
 
 Every number below comes from [results.json](results.json) (shared format) and [summary.json](summary.json) (every skill measure and flag, both sides, full matches and 15-minute snapshots), both written by `analyze.ts results` from the per-seed rows. [per-seed.json](per-seed.json) keeps each seed's goal difference and own skill measure. Goal difference and counts are per 90 minutes of the side carrying the policy; intervals are normal 95% over 24 seeds, with the bootstrap beside them.
 
@@ -233,6 +235,53 @@ Stack minus each component, same seeds and side (summary.json, `best-vs-componen
 
 **What the stack keeps and what it loses.** It wins by shooting: 0.75 → 29.8 shots per 90 on the possession side and 9.3 → 61.4 on the pressing side, with possession at 82% and 79%. Its passing collapses (passes 586 → 130 and 494 → 116, direct receptions 261 → 49 and 225 → 51), so **10's direct-reception skill does not survive in the stack**: best makes 243 and 195 fewer direct receptions than `lookAround` alone. **09's aim survives** (aim error 0.069 → 0.031 and 0.029 rad) and **01's territory survives** (+0.40 on the possession side). Against 02 alone on the pressing side the stack is not clearly better, so on that side most of its gain is 02's shooting. Contact bursts per minute of possession fall (2.71 → 1.44 and 2.26 → 1.28); runners leave the pitch slightly further (+0.10 and +0.07 m).
 
+### Follow-up 1: the shoot-more control and the skills-only stack
+
+All arms in full 90-minute matches, 24 seeds × both sides: 48 matches each for shoot more and best skills, plus the 53 full matches 02 and 06 lacked, so every comparison below is over 90 minutes ([summary.json](summary.json), `followup`; `table.ts followup`). Goal difference per 90.
+
+**Shoot more alone wins in 11v11.** The flat dose (every shot +2.5, every pass −1.9, nothing learned):
+
+| Side | Goal difference: hand-written → shoot more | Paired difference (95%) | Bootstrap | Seeds gained / lost | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| possession | −1.00 → +0.54 | **+1.54** (+1.04 to +2.04) | +1.04 to +2.04 | 20 / 1 | **win** |
+| pressing | +1.00 → +4.46 | **+3.46** (+2.70 to +4.21) | +2.75 to +4.21 | 23 / 1 | **win** |
+| pooled | 0.00 → +2.50 | **+2.50** (+2.08 to +2.92) | +2.08 to +2.94 | 24 / 0 | **win** |
+
+It shoots 14.2 and 52.9 times per 90 (from 0.75 and 9.3), passes 123 and 94 times (from 586 and 494), and makes 61 and 51 direct receptions (from 261 and 225). Contact bursts fall.
+
+**Comparisons**, arm minus arm on the same seeds and side:
+
+| Comparison | Side | Goal difference per 90 (95%) | Bootstrap | Verdict | Direct receptions (95%) |
+| --- | --- | --- | --- | --- | --- |
+| 02 pass value − shoot more | possession | +0.04 (−0.38 to +0.46) | −0.33 to +0.46 | no clear difference | −14.3 (−18.2 to −10.5) |
+| 02 pass value − shoot more | pressing | −0.13 (−1.16 to +0.91) | −1.13 to +0.88 | no clear difference | −12.4 (−15.2 to −9.5) |
+| 06 gaze − shoot more | possession | **+0.63** (+0.01 to +1.24) | +0.04 to +1.21 | 06 better, narrowly | +114.2 (+108.1 to +120.3) |
+| 06 gaze − shoot more | pressing | +0.67 (−0.38 to +1.71) | −0.42 to +1.63 | no clear difference | +106.5 (+101.8 to +111.2) |
+| best − shoot more | possession | **+2.13** (+1.25 to +3.00) | +1.29 to +3.00 | best better | −11.6 (−15.6 to −7.6) |
+| best − shoot more | pressing | **+2.04** (+0.92 to +3.16) | +0.96 to +3.13 | best better | −0.4 (−3.6 to +2.8) |
+| best skills − reference | possession | **+1.96** (+1.41 to +2.51) | +1.46 to +2.54 | **win**, 22 / 0 | −34.6 (−46.1 to −23.1) |
+| best skills − reference | pressing | **+1.63** (+0.95 to +2.30) | +1.00 to +2.33 | **win**, 17 / 1 | **+25.0** (+17.4 to +32.7) |
+| best skills − reference | pooled | **+1.79** (+1.42 to +2.16) | +1.46 to +2.17 | **win**, 23 / 0 | |
+| best − best skills | possession | **+1.71** (+1.08 to +2.34) | +1.13 to +2.33 | best better | −177.3 (−183.2 to −171.3) |
+| best − best skills | pressing | **+3.88** (+2.73 to +5.02) | +2.75 to +4.88 | best better | −199.1 (−206.5 to −191.8) |
+| best skills − 10 `lookAround` | possession | +1.50 (+0.90 to +2.10) | +0.92 to +2.13 | best skills better | **−66.0** (−75.5 to −56.4) |
+| best skills − 10 `lookAround` | pressing | +1.38 (+0.58 to +2.17) | +0.58 to +2.17 | best skills better | **+4.5** (−4.0 to +13.1) |
+| best skills − shoot more | possession / pressing | +0.42 (−0.28 to +1.11) / **−1.83** (−2.75 to −0.91) | | no clear difference / shoot more better | |
+
+**What this answers.**
+
+1. **Shooting more alone wins in 11v11**, by +2.50 goals per 90 pooled, on 24 of 24 seeds. The hand-written 11v11 sides shoot too rarely, and any side that shoots much more beats them.
+2. **02 does not beat the dose** on either side: its learned conditions add nothing measurable over two flat numbers, as its own report found in 3v3. **06 beats the dose narrowly on the possession side** (+0.63, lower bound +0.01) and not on the pressing side. It shoots about as much as the dose but passes far more (106 to 114 more direct receptions per 90), so part of its gain is not volume.
+3. **About half of best's gain is the dose.** The dose alone reaches +2.50 of best's +4.58 pooled (55%). Best is still better than the dose by about +2 goals per 90 on each side; what it adds over the dose is 01's plan on the possession side and the skills.
+4. **Best skills wins without any shoot-more component**: +1.96 per 90 on the possession side and +1.63 on the pressing side, on 23 of 24 seeds pooled. It shoots 6.7 and 13.4 times per 90, not 30 and 61. It beats each of 01 (+0.63 per 90 on the possession side) and 10 alone, but best (with 02) is better still, and on the pressing side the flat dose alone beats it (−1.83).
+5. **10's direct receptions in best skills**, by the registered reading: **survive on the pressing side** (+25 per 90 over the reference, not below `lookAround` alone: +4.5, −4.0 to +13.1). On the possession side they **do not survive**: best skills makes 35 fewer than the reference (−46 to −23) and 66 fewer than `lookAround` alone. This was the registered expectation, because 01's plan by itself removes 63 per 90. Compared with 01 alone, best skills keeps 28.5 more direct receptions (+21.2 to +35.8), so `lookAround` still adds inside the stack but cannot make up what 01's direct plan removes.
+
+Against the registered expectations: the dose's size (+1.54 and +3.46), 02 not beating it, best beating it on the possession side and best skills winning on the possession side all matched. Three things did not: best also beats the dose on the pressing side, 06 narrowly beats it on the possession side, and best skills wins on the pressing side too. The dose explains about half of best's gain, not two thirds.
+
+Best skills' flags: contact bursts rise by 20 and 12 per 90. Per minute of possession they fall on the possession side (2.71 → 2.42) and rise slightly on the pressing side (2.26 → 2.45).
+
+Clips for best skills (it wins on both sides) are in clips.json: possession best-case seed 1,110,000,018 and typical 1,110,000,022; pressing best-case 1,110,000,015 and typical 1,110,000,002, and the pressing side's failure on 1,110,000,019. Presets: `eleven.html?home=best-skills`, `eleven.html?away=best-skills-pressing`, and `home=shoot-more` or `away=shoot-more` for the control on either side (parity 6 of 6 identical).
+
 ### Reproduction checks: results
 
 Labelled checks, not eval results ([checks.json](checks.json), `checks.sh` then `checks.ts`), played on this branch after the eval:
@@ -248,7 +297,7 @@ Each experiment's own numbers come back exactly on the current branch, so the di
 
 ### Anything suspicious
 
-- **The goal gains of 02, 06 and `best` come from shooting far more.** Both hand-written 11v11 sides shoot rarely (the possession side 0.75 times per 90), and every condition that makes a side shoot from further out and more often wins goals. A shoot-more control in 11v11 (experiment 02's flat dose: +2.5 on every shot, −1.9 on every pass) was not part of this eval. Experiment 02 found that its learned module gains no more than that flat dose, so the 02 and `best` wins should not be read as better passing.
+- **The goal gains of 02, 06 and `best` come largely from shooting far more.** Both hand-written 11v11 sides shoot rarely (the possession side 0.75 times per 90). Follow-up 1 tested this: a flat shoot-more dose alone wins by +2.50 per 90, 02 is no better than it, and it is about half of `best`'s gain. Present 02 and `best` as "shoot more" results, not better passing; `best-skills` is the stack that wins without a shoot-more component.
 - **10's skill does not survive the stack.** `best` makes 243 (possession) and 195 (pressing) fewer direct receptions per 90 than `lookAround` alone. The stack rule adds components that each win alone; it does not check that their skills still show together.
 - **The reference fixture is lopsided.** The pressing side beats the possession side 27–3 over the 24 reference matches, so possession-side goal differences start at −1 per 90 and pressing-side gains are bigger in absolute terms.
 - **Compute.** The laptop slept for long stretches during the transfer phase, so the transfers were finished as 15-minute openings (Amendment 2). Their partial full matches (10 to 11 seeds) agree in sign with the openings for 06, 02 and 08, and show two things the openings do not: a pooled goal-difference loss for 03 (−0.32 per 90, −0.59 to −0.04) and a press-regain gain for 04 on the pressing side (+17 per 90). Both are on partial data and reported only.

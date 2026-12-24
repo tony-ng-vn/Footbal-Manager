@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { summarize, verdict, type Summary } from '../../core/stats.ts'
 import type { TeamSpec } from '../../core/spec.ts'
 import { conditions, make, specPath } from './specs.ts'
-import { full, opening, seeds } from './jobs.ts'
+import { full, opening, seeds, transfer } from './jobs.ts'
 
 const here = 'research/rl/evals/eleven'
 const rowsDir = 'artifacts/rl-evals/evals-eleven/rows'
@@ -170,6 +170,8 @@ function allConditions(rows: Map<string, Row>) {
 // else the 15-minute openings when those are complete (Amendment 2), else none yet.
 export function judgedLength(rows: Map<string, Row>, id: string, sides: Side[]) {
   const complete = (seconds: number) => sides.every(side => pairs(rows, id, side, seconds).length === seeds.length)
+  // The transfer conditions stay judged on their openings even after follow-up 1 completes 02's and 06's full matches.
+  if (transfer.includes(id)) return complete(opening) ? opening : undefined
   return complete(full) ? full : complete(opening) ? opening : undefined
 }
 

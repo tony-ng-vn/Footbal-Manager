@@ -10,7 +10,7 @@ import { conditions, reference, specPath } from './specs.ts'
 export const seeds = Array.from({ length: 24 }, (_, i) => 1_110_000_000 + i)
 export const full = 5400, opening = 900, snapshots = [900, 2700]
 const headline = ['10-look-around', '01-evolved-plan', '09-place-contact']
-const transfer = ['06-gaze', '02-pass-value', '03-release-timing', '04-press-or-cover', '05-offball', '08-league-dna']
+export const transfer = ['06-gaze', '02-pass-value', '03-release-timing', '04-press-or-cover', '05-offball', '08-league-dna']
 const key = (condition: string, side: string, seed: number, seconds: number) => `${condition}:${side}:${seed}:${seconds}`
 
 function policy(id: string, side: 'possession' | 'pressing', seed: number, seconds: number, path = specPath(id, side)): Job {
