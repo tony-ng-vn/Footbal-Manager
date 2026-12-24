@@ -86,7 +86,7 @@
    "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
   },
   "title": "Best stack (possession side): goal build-up",
-  "caption": "The registered stack of every component that carried its skill into the game.",
+  "caption": "01, 02, 05, 09 and 10 stacked. Mostly shooting more: a flat shoot-more dose alone wins by +2.50 per 90, about half of this.",
   "selection": "best-case",
   "rule": "evals-eleven's best-case pick eleven-best-possession-best-case (same seed, same goal at 898.15 s). Its listed window opens 0.9 s before the goal, so this cut runs from 7.6 s before it and ends on it.",
   "metric": "best stack over 48 full matches: goal difference +4.58 per 90 (+4.03 to +5.14), all 48 won; this seed +8",
@@ -119,7 +119,7 @@
    "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
   },
   "title": "Learned gaze (possession side): goal build-up",
-  "caption": "The learned gaze decides where each player looks.",
+  "caption": "Mostly shooting more: the learned gaze sees fewer teammates, not more, and beats a flat shoot-more dose only narrowly.",
   "selection": "best-case",
   "rule": "evals-eleven's best-case pick eleven-gaze-possession-best-case (same seed, same goal at 306.58 s). Its listed window opens 1.0 s before the goal, so this cut runs from 7.6 s before it and ends on it.",
   "metric": "gaze in 11v11 15-minute openings: goal difference +0.50 per 15 min (+0.30 to +0.70), won by shooting more; this seed +1",
@@ -152,10 +152,76 @@
    "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
   },
   "title": "Pass value (possession side): goal build-up",
-  "caption": "A learned correction to the value of each pass and shot option.",
+  "caption": "Mostly shooting more: over full matches 02 is no better than a flat shoot-more dose with nothing learned.",
   "selection": "best-case",
   "rule": "evals-eleven's best-case pick eleven-pass-value-possession-best-case (same seed, same goal at 421.25 s). Its listed window opens 0.9 s before the goal, so this cut runs from 8.8 s before it and ends on it.",
   "metric": "pass value in 11v11 15-minute openings: goal difference +0.52 per 15 min (+0.33 to +0.71), won by shooting more; this seed +1",
   "side": "possession"
+ },
+ {
+  "id": "in-game-eleven-best-skills-possession-goal",
+  "format": "11v11",
+  "seed": 1110000018,
+  "fromSeconds": 1859.5,
+  "toSeconds": 1867.81,
+  "endAtGoal": true,
+  "slowmo": "1863.8-1867.4@0.5",
+  "camera": "Broadcast",
+  "focus": [
+   "home-10"
+  ],
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Best skills",
+   "home": "best-skills",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/best-skills.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "title": "Best skills (possession side): goal build-up",
+  "caption": "01's evolved plan, look around, placed contact and 05's off-ball runs, with no shoot-more dose. Three shots in five seconds; the third goes in.",
+  "selection": "best-case",
+  "rule": "evals-eleven's best-case pick eleven-best-skills-possession-best-case (same seed, same goal at 1867.31 s). Its listed window opens 1.0 s before the goal, so this cut runs from 7.8 s before it and ends on it.",
+  "metric": "best skills, possession side: goal difference +1.96 per 90 (+1.41 to +2.51), 22 of 24 seeds gained; this seed +6",
+  "side": "possession"
+ },
+ {
+  "id": "in-game-eleven-best-skills-pressing-goal",
+  "format": "11v11",
+  "seed": 1110000015,
+  "fromSeconds": 399.5,
+  "toSeconds": 407.39,
+  "endAtGoal": true,
+  "slowmo": "404.8-406.9@0.5",
+  "camera": "Broadcast",
+  "focus": [
+   "away-8"
+  ],
+  "left": {
+   "label": "Hand-written",
+   "home": "hand-written",
+   "away": "hand-written",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/reference-pressing.json"
+  },
+  "right": {
+   "label": "Best skills",
+   "home": "hand-written",
+   "away": "best-skills-pressing",
+   "homeSpec": "research/rl/evals/eleven/specs/reference-possession.json",
+   "awaySpec": "research/rl/evals/eleven/specs/best-skills-pressing.json"
+  },
+  "title": "Best skills (pressing side): goal build-up",
+  "caption": "Look around, placed contact and 05's off-ball runs on the pressing side, with no shoot-more dose.",
+  "selection": "best-case",
+  "rule": "evals-eleven's best-case pick eleven-best-skills-pressing-best-case (same seed, same goal at 406.89 s). Its listed window opens 1.0 s before the goal, so this cut runs from 7.4 s before it and ends on it.",
+  "metric": "best skills, pressing side: goal difference +1.63 per 90 (+0.95 to +2.30), 17 seeds gained, 1 lost; this seed +6",
+  "side": "pressing"
  }
 ]
