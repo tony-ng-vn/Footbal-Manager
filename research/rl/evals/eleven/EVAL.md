@@ -121,6 +121,21 @@ Labelled as checks, run after the headline. A sample of each experiment's own fi
 
 ## Results
 
+**In short.** Played the way the viewer plays them, three RL results make players better at their own skill in full 11v11 matches, on both sides where both exist: 01's plan shoots (+4.3 shots per 90), 10's `lookAround` finds free teammates (+31 and +21 direct receptions per 90) and 09's `placeContact` aims (aim error halved). Only 01 also wins matches clearly on its own (+1.33 goals per 90); 10 wins only pooled over both sides (+0.35, lower bound +0.02) and 09 does not. Of the transfers, 06 and 02 win goals in 15-minute openings by shooting far more and passing far less, 05 wins narrowly pooled, 03 and 04 show no clear difference and 08 loses. The registered `best` stack (01, 02, 05, 09, 10) wins every one of its 48 full matches, by +3.67 (possession side) and +5.50 (pressing side) goals per 90. It does that by shooting, and 10's skill does not survive in it.
+
+| # | Judged on | Side(s) | Goal difference (95%) | Own skill measure (95%) | Carries over? |
+| --- | --- | --- | --- | --- | --- |
+| 01 evolved plan | full matches | possession | **+1.33 per 90** (+0.78 to +1.88), win | shots +4.33 (+3.08 to +5.59), better | yes, and wins |
+| 10 `lookAround` | full matches | pooled | **+0.35 per 90** (+0.02 to +0.69), narrow win | direct receptions +25.9 (+18.8 to +33.1), better | yes, on both sides |
+| 09 `placeContact` | full matches | pooled | −0.06 per 90 (−0.42 to +0.30) | aim error −0.036 rad (−0.037 to −0.034), better | yes; goals do not follow |
+| 06 gaze | openings | pooled | **+0.50 per 15 min** (+0.30 to +0.70), win | teammates seen −1.81 (−1.94 to −1.68), worse | wins by shooting, not by seeing more |
+| 02 pass value | openings | pooled | **+0.52 per 15 min** (+0.33 to +0.71), win | (goal difference) | wins by shooting, not by better passes |
+| 03 release timing | openings | pooled | −0.04 per 15 min (−0.14 to +0.06) | (goal difference) | no clear difference |
+| 04 press or cover | openings | pooled | +0.02 per 15 min (−0.05 to +0.09) | press regains −0.1 (−1.8 to +1.6) | no clear difference |
+| 05 off-ball | openings | pooled | **+0.17 per 15 min** (+0.00 to +0.33), narrow win | (goal difference) | narrowly |
+| 08 league DNA | openings | pooled | **−0.67 per 15 min** (−0.94 to −0.39), loss | (goal difference) | no, loses |
+| best | full matches | pooled | **+4.58 per 90** (+4.03 to +5.14), win | (goal difference) | wins all 48 matches |
+
 Every number below comes from [results.json](results.json) (shared format) and [summary.json](summary.json) (every skill measure and flag, both sides, full matches and 15-minute snapshots), both written by `analyze.ts results` from the per-seed rows. [per-seed.json](per-seed.json) keeps each seed's goal difference and own skill measure. Goal difference and counts are per 90 minutes of the side carrying the policy; intervals are normal 95% over 24 seeds, with the bootstrap beside them.
 
 Before the transfer phase started, the reference match of seed 1,110,000,000 was played again on the rebased branch (origin's `fix(rl-core)` and `fix(rl-01)` had landed). Score, metrics, flags, coach adjustments, skills, moments and snapshots were identical to the headline row, so the headline and the transfer matches come from the same game.
