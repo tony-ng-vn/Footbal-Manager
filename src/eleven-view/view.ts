@@ -369,8 +369,9 @@ function animate(now: number) {
     // A banner can move the pitch without resizing it. Settle the layout
     // before projecting, without restarting a goal notice when it expires.
     const hidden = !label
-    const reframe = !inspector.hidden && announcement.hidden !== hidden
-    announcement.hidden = hidden
+    const visibilityChanged = announcement.hidden !== hidden
+    const reframe = visibilityChanged && !inspector.hidden
+    if (visibilityChanged) announcement.hidden = hidden
     if (label) set('announcement', label)
     if (available && (changed || !ready || reframe)) {
       draw()
