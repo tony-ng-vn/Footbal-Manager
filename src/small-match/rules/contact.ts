@@ -32,6 +32,19 @@ function travel(ball: Ball, duration: number) {
   return next
 }
 
+// A range check only. Ignore aim, posts and other players. If free travel
+// remains unresolved, keep the shot eligible rather than assuming a miss.
+export function stopsShort(launch: Ball, goalX: number) {
+  let ball = launch
+  for (let i = 0; i < 30 / DT; i++) {
+    if (Math.sign(goalX) * (ball.position.x - goalX) >= 0) return false
+    const { x, y, z } = ball.velocity
+    if (!x && !y && !z && !ball.position.z) return true
+    ball = travel(ball, DT)
+  }
+  return false
+}
+
 // A referee only needs this counterfactual when a deliberate play might
 // clear an existing offside position. Follow the incident ball alone with
 // the same turf, frame and whole-ball crossing as the live path.

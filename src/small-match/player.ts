@@ -1,5 +1,5 @@
 import { motor } from './movement.ts'
-import { stepBall } from './rules/contact.ts'
+import { stepBall, stopsShort } from './rules/contact.ts'
 import { substeps } from './engine.ts'
 import { OFFSET } from '../possession.ts'
 import { sin, cos, atan2 } from './angles.ts'
@@ -199,9 +199,10 @@ export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: O
     for (let i = 0; i < substeps; i++) {
       const end = move(players, commands, options.pitch)
       const step = stepBall(state, players, commands, { start, end, spent }, self.team,
-        undefined, options.pitch, options.homeDirection)
+        undefined, options.pitch, options.homeDirection,
+        kick.action === 'shoot' ? touches => touches.some(c => c.kind === 'strike') : undefined)
       const hit = command.swing > 0 && step.contacts.find(c => c.kind === 'strike')
-      if (hit) return { delay: (tick * substeps + i + hit.fraction) * DT, point: hit.position, swing: end[0].swing }
+      if (hit) return { delay: (tick * substeps + i + hit.fraction) * DT, point: hit.position, swing: end[0].swing, launch: step.ball }
       if (step.exit || spent.size) return
       state = step.ball
       start = end
@@ -225,6 +226,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot?: Boot, r
     // The motor still has to get all the way round to the chosen side.
     const timed = options.timedRoutes && !restart
     const release = timed ? forecastRelease(self, ball, kick, options, boot) : undefined
+    if (kick.action === 'shoot' && release && stopsShort(release.launch, goal.x)) return
     // An unresolved approach pays the forecast horizon, without inventing a strike.
     const delay = timed ? release?.delay ?? horizon : 0
     const start = release?.point ?? (delay ? roll(ball, delay) : ball)
