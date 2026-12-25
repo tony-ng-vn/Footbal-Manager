@@ -55,12 +55,13 @@ export type Sight = {
   others: Runner[]
   ball: Point & { vx: number, vy: number }
   justTouched: boolean
+  ownBoot?: Boot
   bootSwing?: number // residual power after cancelling a request
   recovering?: boolean // my last powered swing has not returned to rest
   restrictedPlayer?: string // drill signal or privately estimated restart restriction
   restart?: Restart
 }
-export type Belief = Omit<Sight, 'others' | 'ball' | 'bootSwing'> & {
+export type Belief = Omit<Sight, 'others' | 'ball' | 'bootSwing' | 'ownBoot'> & {
   gaze?: number // achieved world bearing in radians, only with independent gaze enabled
   others: (Runner & { age: number })[]
   ball?: Sight['ball'] & { age: number } // observation ages in seconds
@@ -70,7 +71,7 @@ export type Brain = () => (sight: Sight) => Intent // one independent memory per
 
 // Motor runs once per DT for all bodies, resolves contact between players and
 // returns the actual effective boot point and available swing for each runner.
-export type Boot = Point & { swing: number, plant: -1 | 0 | 1, phase: number }
+export type Boot = Point & { preparationSteps?: number, swing: number, plant: -1 | 0 | 1, phase: number }
 export type Motor = () => (players: Runner[], intents: Intent[], pitch?: Pitch) => Boot[]
 // A period starts from a legal formation. Pausing a live game never starts a period.
 export type Period = {

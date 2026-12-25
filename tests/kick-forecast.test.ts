@@ -29,3 +29,16 @@ test('a ball leaving the pitch before the approach has no forecast strike', () =
   const pitch = { length: 105, width: 68, goalHeight: 2.44, goalWidth: 7.32 }
   assert.equal(forecastRelease({ ...player, y: 33 }, { ...ball, y: 33.99, vy: 10 }, kick, { pitch }), undefined)
 })
+
+test('a pass already winding up can deliver more power at the same contact', () => {
+  const running = { ...player, x: -.7, vx: 2 }
+  const foot = { x: -.3, y: 0, phase: 0, plant: -1 as const, swing: 5, preparationSteps: 28 }
+  const saved = { ...foot }
+  const fresh = forecastRelease(running, ball, kick)
+  const prepared = forecastRelease(running, ball, kick, {}, foot)
+  assert.ok(fresh && prepared)
+  assert.equal(prepared.delay, fresh.delay)
+  assert.ok(fresh.swing < prepared.swing)
+  assert.equal(prepared.swing, kick.swing)
+  assert.deepEqual(foot, saved)
+})
