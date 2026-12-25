@@ -1,9 +1,12 @@
 // Run a real fixture without a renderer. Optional short replay for other owners.
 import { parseArgs } from 'node:util'
-import { writeFileSync } from 'node:fs'
+import { createWriteStream } from 'node:fs'
+import { mkdtemp, rename, rm } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { pipeline } from 'node:stream/promises'
 import { createHash } from 'node:crypto'
-import { gzipSync } from 'node:zlib'
-import { match, reference, type Command } from '../src/eleven/match.ts'
+import { createGzip } from 'node:zlib'
+import { match, reference, type Command, type MatchSample } from '../src/eleven/match.ts'
 import type { MatchFrame, Replay } from '../src/small-match/model.ts'
 import { TICK_HZ } from '../src/types.ts'
 
@@ -15,12 +18,12 @@ const seconds = Number(values.seconds ?? config.halfSeconds * 2)
 if (!Number.isSafeInteger(config.seed) || config.seed < 0 || config.seed > 0xffffffff)
   throw new RangeError('Expected an unsigned 32-bit seed.')
 if (values.record && seconds > 60) throw new RangeError('Use at most 60 seconds for an expanded recording.')
-const replay: Replay = { seed: config.seed, frames: [], events: [] }
+const replay: Pick<Replay, 'events' | 'frameHits'> = { events: [] }
 const changes: Command[] = []
 let final: MatchFrame, actors: string[] = [], longest = 0, longestEnd = 0, waiting = 0
 let still = 0, idle = 0, idleEnd = 0, previous: MatchFrame | undefined
-const started = performance.now()
-for (const s of match(config, { seconds })) {
+
+function observe(s: MatchSample) {
   const { frame } = s
   if (!frame.tick) actors = frame.players.map(p => p.id)
   if (frame.players.some((p,i) => p.id !== actors[i] || !Number.isFinite(p.x+p.y+p.facing)) ||
@@ -29,11 +32,44 @@ for (const s of match(config, { seconds })) {
   if (waiting > longest) { longest = waiting; longestEnd = frame.tick }
   still = !frame.restart && previous && Math.hypot(frame.ball.x - previous.ball.x, frame.ball.y - previous.ball.y) < .0005 ? still + 1 : 0
   if (still > idle) { idle = still; idleEnd = frame.tick }
-  if (values.record) replay.frames.push(frame)
   if (s.frameHits) (replay.frameHits ??= []).push(...s.frameHits)
   replay.events.push(...s.events)
   changes.push(...s.changes)
   previous = final = frame
+}
+
+// Keep the original JSON field order. The stream pulls frames as the file
+// or compressor accepts them, so a slow disk cannot queue the whole match.
+const samples = match(config, { seconds })
+function* recording() {
+  let chunk = `{"seed":${config.seed},"frames":[`
+  let separator = ''
+  for (const s of samples) {
+    observe(s)
+    chunk += separator + JSON.stringify(s.frame)
+    if (chunk.length >= 256 * 1024) {
+      yield chunk
+      chunk = ''
+    }
+    separator = ','
+  }
+  yield chunk + '],' + JSON.stringify({ ...replay, changes, config, hz: TICK_HZ }).slice(1)
+}
+
+const started = performance.now()
+if (values.record) {
+  const dir = await mkdtemp(join(dirname(values.record), '.replay-'))
+  const file = join(dir, 'output')
+  try {
+    const out = createWriteStream(file)
+    if (values.record.endsWith('.gz')) await pipeline(recording(), createGzip(), out)
+    else await pipeline(recording(), out)
+    await rename(file, values.record)
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+} else {
+  for (const s of samples) observe(s)
 }
 const elapsed = performance.now() - started
 const counts: Record<string, number> = {}
@@ -50,7 +86,3 @@ console.log(JSON.stringify({ seed: config.seed, seconds, tick: final!.tick, acto
   elapsedMs: Math.round(elapsed), speed: Math.round(seconds * 1000 / elapsed),
   peakMiB: Math.round(process.resourceUsage().maxRSS / 1024), eventHash: digest(replay.events),
   finalHash: digest(final!), coachHash: digest(changes) }))
-if (values.record) {
-  const data = JSON.stringify({ ...replay, changes, config, hz: TICK_HZ })
-  writeFileSync(values.record, values.record.endsWith('.gz') ? gzipSync(data) : data)
-}
