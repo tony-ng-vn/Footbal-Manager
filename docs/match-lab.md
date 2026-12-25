@@ -25,12 +25,16 @@ A played pass requires an actual physical contact.
 Match settings and recorded controls must leave simulation time independent of frame rate.
 
 Use `node tools/play-match.ts --seed 20261220 --seconds 300` for an opening or omit the duration for both halves.
-For a replay of up to 60 seconds, add `--seconds 60 --record opening.json.gz` to the seed command in place of `--seconds 300`.
-Use a `.json` suffix for uncompressed output. Recording time and peak memory include writing the file. Omit `--record` to time simulation alone.
 Run `npm run test:eleven -- --full` for browser and headless parity, plus `npm run bench:eleven -- --seed=83167` to measure the opening example on a supported GPU.
 Label software rendering separately.
 Follow the [observer review](observer.md), including an unfamiliar seed, a changed instruction and an explanation of an unexpected passage.
 [Handoff](HANDOFF.md#full-match-integration) lists owners, data flow and limitations.
+
+### Export a short replay
+
+Run `node tools/play-match.ts --seed 20261220 --seconds 60 --record opening.json.gz` for a compressed recording.
+Use a `.json` suffix for uncompressed output. Both formats support up to 60 seconds.
+Recording time and peak memory include writing the file. Omit `--record` to time simulation alone.
 
 ### Check a single observation
 
