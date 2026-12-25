@@ -27,6 +27,13 @@ The development server also serves [Match Lab](http://127.0.0.1:5188/) with 3v3,
 
 [Design roadmap](docs/ROADMAP.md) | [Agent handoffs](docs/HANDOFF.md) | [Cloud tools](cloud/README.md)
 
+### Check types while editing
+
+Run `npm run typecheck:watch` from the repo root during a series of TypeScript edits.
+The first pass loads the project. Later passes reuse the compiler state.
+Look for a new error count after each save. If no new pass appears, restart the watcher or run `npx tsc --noEmit` once.
+Stop the watcher with Ctrl+C. Run `npm run build` for a fresh check and the production bundle.
+
 ## Research pilots
 
 Use Node 24 or newer from the repository root.
