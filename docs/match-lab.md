@@ -30,6 +30,12 @@ Label software rendering separately.
 Follow the [observer review](observer.md), including an unfamiliar seed, a changed instruction and an explanation of an unexpected passage.
 [Handoff](HANDOFF.md#full-match-integration) lists owners, data flow and limitations.
 
+### Export a short replay
+
+Run `node tools/play-match.ts --seed 20261220 --seconds 60 --record opening.json.gz` for a compressed recording.
+Use a `.json` suffix for uncompressed output. Both formats support up to 60 seconds.
+Recording time and peak memory include writing the file. Omit `--record` to time simulation alone.
+
 ### Check a single observation
 
 Choose a fresh sighting in Inspect and use the match tick, the observer ID and the other player's ID.
