@@ -6,7 +6,7 @@ import { play11, play3 } from './arena.ts'
 import { runJob, type Job } from './jobs.ts'
 import { fitElo } from './ladder.ts'
 import { categorical, forward, gaussian } from './mlp.ts'
-import { runJobs } from './pool.ts'
+import { Pool, runJobs } from './pool.ts'
 import { makeRng } from './rng.ts'
 import { assertOwned, experiments, owner, range, seeds } from './seeds.ts'
 import type { TeamSpec } from './spec.ts'
@@ -68,6 +68,21 @@ test('the pool returns results in request order and matches a direct run', async
     assert.equal(pooled[i].seed, job.seed)
     assert.deepEqual({ ...pooled[i], ms: 0 }, { ...direct, ms: 0 })
   }
+})
+
+test('only identical cacheable requests share a failure and a new batch can retry', async t => {
+  const pool = new Pool(1)
+  t.after(() => pool.close())
+  const worker = t.mock.method(pool, 'one', async () => { throw new Error('test worker failed') })
+  const job: Job = { env: '3v3', home: { label: 'failure-test' }, away: idle, seed, seconds: 1 }
+  const pair = [job, { ...job }]
+  await assert.rejects(pool.run([...pair, { ...job, seed: seed + 1 }], { cache: true }), /test worker failed/)
+  assert.equal(worker.mock.callCount(), 2)
+  await assert.rejects(pool.run(pair, { cache: true }), /test worker failed/)
+  assert.equal(worker.mock.callCount(), 3)
+  await assert.rejects(pool.run(pair), /test worker failed/)
+  await assert.rejects(pool.run(pair.map(j => ({ ...j, frames: true })), { cache: true }), /test worker failed/)
+  assert.equal(worker.mock.callCount(), 7)
 })
 
 test('sampling heads report the log-probability of what they drew', () => {
