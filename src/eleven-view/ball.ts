@@ -32,8 +32,10 @@ export function ballOrientation(archive: Archive) {
   }
 
   return (time: number, out: Quaternion) => {
-    while (starts.size < archive.packets.length) append(archive.packets[starts.size])
     const tick = Math.floor(time), packet = archive.packet(tick)
+    // The worker can finish the match while playback is paused. Integrate
+    // in order only through the packet needed for this frame.
+    while (!starts.has(packet)) append(archive.packets[starts.size])
     const row = tick - packet.first, part = (time - tick) * substeps
     out.fromArray(starts.get(packet)!, row * 4)
     for (let i = 0; i < part; i++)
