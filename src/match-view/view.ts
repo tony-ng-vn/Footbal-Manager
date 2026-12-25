@@ -204,7 +204,9 @@ export async function mount() {
   function load(value: number) {
     try {
       dismiss(false)
-      const next = timeline(watch(value))
+      // Only the seed varies here. Keep the recording, but reset the clock, event and reel.
+      const replay = error.hidden && run?.replay.seed === value ? run.replay : watch(value)
+      const next = timeline(replay)
       const { players } = next.replay.frames[0]
       const previous = subject.value
       run = next
