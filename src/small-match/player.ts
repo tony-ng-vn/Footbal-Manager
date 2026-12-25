@@ -1,5 +1,5 @@
 import { motor } from './movement.ts'
-import { stepBall } from './rules/contact.ts'
+import { stepBall, stopsShort } from './rules/contact.ts'
 import { substeps } from './engine.ts'
 import { OFFSET } from '../possession.ts'
 import { sin, cos, atan2 } from './angles.ts'
@@ -7,7 +7,7 @@ import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS } from '../physics/types.ts'
 import { approachTime, copyIntent, contactDistance, running, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
-import { arrival, danger, deflection, meetingPoint, passSwing, passTime, receptionTime } from './perception/reach.ts'
+import { arrival, danger, deflection, meetingPoint, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, projectRun, roll, type SensorMemory } from './perception/sight.ts'
@@ -199,9 +199,10 @@ export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: O
     for (let i = 0; i < substeps; i++) {
       const end = move(players, commands, options.pitch)
       const step = stepBall(state, players, commands, { start, end, spent }, self.team,
-        undefined, options.pitch, options.homeDirection)
+        undefined, options.pitch, options.homeDirection,
+        kick.action === 'shoot' ? touches => touches.some(c => c.kind === 'strike') : undefined)
       const hit = command.swing > 0 && step.contacts.find(c => c.kind === 'strike')
-      if (hit) return { delay: (tick * substeps + i + hit.fraction) * DT, point: hit.position, swing: end[0].swing }
+      if (hit) return { delay: (tick * substeps + i + hit.fraction) * DT, point: hit.position, swing: end[0].swing, launch: step.ball }
       if (step.exit || spent.size) return
       state = step.ball
       start = end
@@ -225,6 +226,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot?: Boot, r
     // The motor still has to get all the way round to the chosen side.
     const timed = options.timedRoutes && !restart
     const release = timed ? forecastRelease(self, ball, kick, options, boot) : undefined
+    if (kick.action === 'shoot' && release && stopsShort(release.launch, goal.x)) return
     // An unresolved approach pays the forecast horizon, without inventing a strike.
     const delay = timed ? release?.delay ?? horizon : 0
     const start = release?.point ?? (delay ? roll(ball, delay) : ball)
@@ -234,7 +236,8 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot?: Boot, r
     // Price a pass at the predicted boot speed. Keep the full request for execution.
     const delivery = receiver ? release?.swing ?? kick.swing : kick.swing
     const end = runner ? meetingPoint(start, kick.aim, delivery, runner) : kick.aim
-    const risk = danger(defenders, start, end, pace, runner ? delivery : undefined)
+    const risk = timed && receiver ? passDanger(defenders, start, end, delivery)
+      : danger(defenders, start, end, pace, runner ? delivery : undefined)
     if (receiver && timed) kick.route = { id: receiver.id, x: receiver.x, y: receiver.y, risk }
     const metres = distance(ball, kick.aim)
     const benefit = options.value?.(belief, kick, {
