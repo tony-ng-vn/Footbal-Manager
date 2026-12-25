@@ -25,6 +25,7 @@ import torch
 from torch import nn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "train"))
+from resampling import bootstrap_sums  # noqa: E402
 from ppo import mlp, to_json  # noqa: E402
 
 torch.set_num_threads(1)
@@ -91,8 +92,8 @@ def captured(pred, gain, seeds, threshold):
         a[1] += 1
     net, n = np.array([v[0] for v in per.values()]), np.array([v[1] for v in per.values()])
     rng = np.random.default_rng(7)
-    idx = rng.integers(0, len(n), size=(1000, len(n)))
-    boots = net[idx].sum(1) / n[idx].sum(1)
+    gains, counts = bootstrap_sums(rng, 1000, net, n)
+    boots = gains / counts
     return {"threshold": float(threshold), "share": float(take.mean()), "gain": float(net.sum() / n.sum()),
             "boot95": [float(v) for v in np.percentile(boots, [2.5, 97.5])]}
 

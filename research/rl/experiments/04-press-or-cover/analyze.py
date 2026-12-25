@@ -7,7 +7,12 @@ source in percentage points over all windows. Intervals group every window
 and both sides of an opening together, as the registered pressing protocol does.
 """
 import json, sys, argparse
+from pathlib import Path
+
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "train"))
+from resampling import bootstrap_sums  # noqa: E402
 
 KEYS = ["recovery", "shot", "forward", "progress", "goal", "exposed", "pressed"]
 # Registered reward: a recovery counts for one, any danger against one, a conceded goal one more.
@@ -31,8 +36,8 @@ def clustered(per_seed_net, per_seed_n, resamples=2000, rng=None):
     delta = net.sum() / total
     half = 1.96 * np.sqrt(g / (g - 1) * ((net - delta * n) ** 2).sum()) / total if g > 1 else 0.0
     rng = rng or np.random.default_rng(4)
-    idx = rng.integers(0, g, size=(resamples, g))
-    boots = net[idx].sum(1) / np.maximum(1, n[idx].sum(1))
+    gains, counts = bootstrap_sums(rng, resamples, net, n)
+    boots = gains / np.maximum(1, counts)
     lo, hi = np.percentile(boots, [2.5, 97.5])
     return {"delta": 100 * delta, "ci95": [100 * (delta - half), 100 * (delta + half)], "boot95": [100 * lo, 100 * hi]}
 

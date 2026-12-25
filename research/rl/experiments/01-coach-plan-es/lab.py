@@ -21,6 +21,7 @@ os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "1")
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "train"))
+from resampling import bootstrap_sums  # noqa: E402
 from bridge import REPO, Bridge, job, seeds  # noqa: E402
 
 EXPERIMENT = "01-coach-plan-es"
@@ -174,7 +175,7 @@ def summarize(diffs: list[float], resamples: int = 2000, seed: int = 0) -> dict:
     m = float(d.mean())
     se = float(d.std(ddof=1) / np.sqrt(n)) if n > 1 else 0.
     rng = np.random.default_rng(seed)
-    boots = np.sort(d[rng.integers(0, n, (resamples, n))].mean(1))
+    boots = np.sort(bootstrap_sums(rng, resamples, d)[0] / n)
     return {"n": n, "mean": m, "se": se, "ci95": [m - 1.96 * se, m + 1.96 * se],
             "boot95": [float(boots[int(.025 * resamples)]), float(boots[int(np.ceil(.975 * resamples)) - 1])],
             "gained": int((d > 0).sum()), "equal": int((d == 0).sum()), "lost": int((d < 0).sum())}
