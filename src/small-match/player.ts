@@ -107,10 +107,10 @@ const inPlay = (p: Point, field: Pitch) =>
 // Refine a reachable interval to a single physical step for race priority.
 // Keep the reachable plant target. Moving it back to the first instant
 // of boot reach asks the runner to keep stepping into the incoming pass.
-function meeting(p: Runner, ball: Ball, field: Pitch, low: number, high: number, point?: Point) {
+function meeting(p: Runner, ball: Ball, speed: number, field: Pitch, low: number, high: number, point?: Point) {
   while (high - low > DT) {
     const mid = (low + high) / 2
-    const at = roll(ball, mid)
+    const at = roll(ball, mid, speed)
     if (!inPlay(at, field)) high = mid
     else if (arrival(p, at) <= mid) {
       high = mid
@@ -121,20 +121,21 @@ function meeting(p: Runner, ball: Ball, field: Pitch, low: number, high: number,
 }
 
 export function intercept(p: Runner, ball: Ball, field: Pitch, timed = true) {
+  const speed = Math.hypot(ball.vx, ball.vy)
   // A fast pass may come and go between two samples. Also test the
   // closest crossing of the runner's position on that short segment.
   let along = timed ? (p.x - ball.x) * ball.vx + (p.y - ball.y) * ball.vy : 0
   for (let step = 0; ; step++) {
     const t = step * pursuitInterval
-    const point = roll(ball, t)
+    const point = roll(ball, t, speed)
     if (along > 0 && step) {
       const left = (p.x - point.x) * ball.vx + (p.y - point.y) * ball.vy
       if (left < 0) {
         const mid = t - pursuitInterval + pursuitInterval * along / (along - left)
-        const at = roll(ball, mid)
+        const at = roll(ball, mid, speed)
         if (inPlay(at, field) && arrival(p, at) <= mid) {
           const plant = inPlay(point, field) && arrival(p, point) <= t ? point : at
-          return meeting(p, ball, field, t - pursuitInterval, mid, plant)!
+          return meeting(p, ball, speed, field, t - pursuitInterval, mid, plant)!
         }
       }
       along = left
@@ -146,12 +147,12 @@ export function intercept(p: Runner, ball: Ball, field: Pitch, timed = true) {
       const end = inside({ x: ball.x + part * (point.x - ball.x), y: ball.y + part * (point.y - ball.y) }, field, 0)
       const time = arrival(p, end)
       if (timed && !step) return { point: end, time, exitsFirst: true }
-      if (timed && time <= t) return meeting(p, ball, field, t - pursuitInterval, t) ??
+      if (timed && time <= t) return meeting(p, ball, speed, field, t - pursuitInterval, t) ??
         { point: end, time, exitsFirst: true }
       return { point: end, time, exitsFirst: time > t }
     }
     const time = arrival(p, point)
-    if (timed && step && time <= t) return meeting(p, ball, field, t - pursuitInterval, t, point)!
+    if (timed && step && time <= t) return meeting(p, ball, speed, field, t - pursuitInterval, t, point)!
     if (time <= t || step === pursuitSteps || (!point.vx && !point.vy)) return { point, time, exitsFirst: false }
   }
 }

@@ -16,8 +16,7 @@ function measured(p: Point, tick: number, last?: Track<Motion>): Motion {
 
 // A short rolling forecast for both unseen travel and interception.
 // No spin, future contacts or true ball velocity are available to the observer.
-export function roll(ball: Motion, seconds: number): Motion {
-  const speed = Math.hypot(ball.vx, ball.vy)
+export function roll(ball: Motion, seconds: number, speed = Math.hypot(ball.vx, ball.vy)): Motion {
   const t = Math.min(seconds, speed / 1.5)
   const fraction = speed ? 1 - 1.5 * t / speed : 0
   const travel = t * (1 + fraction) / 2
