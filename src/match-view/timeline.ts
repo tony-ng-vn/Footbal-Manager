@@ -162,7 +162,7 @@ export function timeline<T extends Recording>(replay: T) {
   function pose(at?: number): Pose {
     const i = at === undefined ? clock.tick : Math.floor(at)
     const a = frames[i], b = frames[i + 1]
-    if (!b) return a
+    if (!b || at === i) return a
     const frame = clock.interpolated(at)
     const t = frame.tick - i
     if (!t) return a

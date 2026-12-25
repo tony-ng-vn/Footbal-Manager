@@ -204,6 +204,20 @@ test('a match without a shot offers recorded changes of control across live play
   assert.equal(run.highlights[0].end, frames.length - 1)
 })
 
+test('explicit whole ticks skip interpolation even when paused between frames', t => {
+  const frames = [sample(0, 0), sample(1, 1), sample(2, 2)]
+  const view = timeline({ seed: 1, frames, events: [] })
+  view.advance(25)
+  view.clock.setPaused(true)
+  const interpolate = t.mock.method(view.clock, 'interpolated')
+  assert.equal(view.pose(1), frames[1])
+  assert.equal(view.pose(view.end), frames[2])
+  assert.equal(interpolate.mock.callCount(), 0)
+  assert.deepEqual(view.pose(), view.pose(.5))
+  view.seek(0)
+  assert.equal(view.pose(), frames[0])
+})
+
 test('random-access broadcast samples use the same contact path without moving the clock', () => {
   const hit: FrameImpact = { time: .025, part: 'post', position: { x: 8, y: 4, z: .18 } }
   const playback = timeline({ seed: 1, frames: [sample(0, 7.6), sample(1, 7.8)], events: [], frameHits: [hit] })
