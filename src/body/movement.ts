@@ -21,7 +21,10 @@ export function parseMovements(buffer: ArrayBuffer): Movements {
   const width = 3 + bones.length*4 + 2*footWidth
   const tracks = {} as Record<Action,Track>
   for (const [key, m] of Object.entries(clips)) {
-    const samples = Float32Array.from({length: width*m.count},()=>read()/scale)
+    // Preserve the array-like length bounds used by Float32Array.from.
+    const length = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, width*m.count))
+    const samples = new Float32Array(length)
+    for (let i=0; i<samples.length; i++) samples[i] = read()/scale
     tracks[key as Action] = { ...m, duration:(m.count-1)/m.hz, samples }
   }
   return { bones, width, tracks }
