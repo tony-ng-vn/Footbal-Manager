@@ -8,6 +8,7 @@ import { load, root, type Env, type Step, type TeamSpec } from './spec.ts'
 
 export type Job = PlayOptions & {
   op?: 'play'
+  shotsOnly?: boolean // request shot strikes and goals when full events are unnecessary
   env: Env, home: TeamSpec, away: TeamSpec, seed: number
   // Repo-relative .ts file exporting `reward(ctx)`. It runs after the match
   // on physical events, never inside a decision. See RewardContext.
@@ -36,7 +37,7 @@ export async function runJob(job: Job): Promise<JobResult> {
   const scorer = job.reward ? await import(resolve(root, job.reward)) : undefined
   if (scorer && typeof scorer.reward !== 'function') throw new Error(job.reward + ' must export reward(ctx)')
   const wantFrames = !!scorer?.needsFrames
-  const options: PlayOptions = { ...job, events: job.events || !!scorer, frames: job.frames || (wantFrames ? true : undefined) }
+  const options: PlayOptions = { ...job, events: job.events || job.shotsOnly || !!scorer, frames: job.frames || (wantFrames ? true : undefined) }
   const played = run(job.env, teams, job.seed, options)
   const { steps, ...rest } = played
   const out: JobResult = rest
@@ -66,7 +67,10 @@ export async function runJob(job: Job): Promise<JobResult> {
     if (state) out.steps.state = state
   }
   // Keep the wire small: events and frames only when the caller asked.
-  if (!job.events && !job.frames) delete out.events
+  if (!job.events && !job.frames) {
+    if (job.shotsOnly) out.events = out.events!.filter(e => e.kind === 'goal' || (e.kind === 'strike' && e.action === 'shoot'))
+    else delete out.events
+  }
   if (!job.frames) { delete out.frames; delete out.frameHits }
   return out
 }
