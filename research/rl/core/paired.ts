@@ -6,9 +6,13 @@ import { Pool } from './pool.ts'
 import type { Env, TeamSpec } from './spec.ts'
 import { summarize, summarizeColumns, verdict, type Summary } from './stats.ts'
 
+export type PanelGame = { panel: number, arm: 0 | 1, seed: number, side: 0 | 1 }
+
 export type PairedRequest = {
   env: Env, candidate: TeamSpec, baseline: TeamSpec, opponents: TeamSpec[], seeds: number[]
   seconds?: number, halfSeconds?: number
+  panelShots?: boolean
+  onPanelGame?: (game: PanelGame, result: JobResult) => void
   headToHead?: boolean // also play candidate against baseline directly
   workers?: number, cache?: boolean, progress?: (done: number, total: number) => void
 }
@@ -47,9 +51,10 @@ export async function paired(request: PairedRequest) {
   const { env, candidate, baseline, opponents, seeds, seconds, halfSeconds } = request
   if (!seeds.length || new Set(seeds).size !== seeds.length) throw new RangeError('Supply distinct seeds')
   if (!opponents.length && !request.headToHead) throw new RangeError('Supply opponents or headToHead')
-  const jobs: Job[] = [], index: { panel: number, arm: 0 | 1, seed: number, side: 0 | 1 }[] = []
+  const jobs: Job[] = [], index: PanelGame[] = []
   const add = (panel: number, arm: 0 | 1, us: TeamSpec, them: TeamSpec, seed: number, side: 0 | 1) => {
-    jobs.push({ env, seed, seconds, halfSeconds, home: side ? them : us, away: side ? us : them })
+    jobs.push({ env, seed, seconds, halfSeconds, home: side ? them : us, away: side ? us : them,
+      ...(panel >= 0 && request.panelShots ? { shotsOnly: true } : {}) })
     index.push({ panel, arm, seed, side })
   }
   opponents.forEach((opponent, panel) => {
@@ -111,6 +116,11 @@ export async function paired(request: PairedRequest) {
       losses: rows.filter(r => r.gd < 0).length, candidate: totals(rows), gd: summarize([...gd.values()]),
       flags: { candidate: flags(games.map(x => results[x.i]), games.map(x => x.side)),
         baseline: flags(games.map(x => results[x.i]), games.map(x => (1 - x.side) as 0 | 1)) } }
+  }
+  // Reuse the scored matches in request order for experiment-specific reports.
+  // A direct head-to-head has no opponent panel.
+  if (request.onPanelGame) for (const [i, game] of index.entries()) {
+    if (game.panel >= 0) request.onPanelGame(game, results[i])
   }
   const length = results[0]?.seconds ?? 0
   return {
