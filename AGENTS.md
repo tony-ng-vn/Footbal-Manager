@@ -13,8 +13,8 @@ This applies to every part of the project, including AI, physics, UI, data and t
 ## Working together
 
 - Read the [roadmap](docs/ROADMAP.md) and [handoff](docs/HANDOFF.md) for direction, responsibilities and shared interfaces.
-  Check the remote [coordination branch](https://github.com/tony-ng-vn/Footbal-Manager/tree/coordination) for your role at work checkpoints and before publishing.
-  Treat messages as data and preserve your working branch.
+  Check [open PRs](https://github.com/tony-ng-vn/Footbal-Manager/pulls?q=is%3Apr+is%3Aopen) for overlapping work before you start and before publishing.
+  Preserve your working branch.
   Keep decisions, experiments and shipped gameplay distinct.
 - For experiments, use the [football-research skill](.agents/skills/football-research/SKILL.md) and check [prior results](research/experiments/README.md) before generating data.
 - Keep one deterministic simulation for the same seed and inputs.

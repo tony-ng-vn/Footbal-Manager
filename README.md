@@ -109,7 +109,7 @@ Open **Ball Lab** from Match Lab or visit `/ball.html` on the same Vite server. 
 
 Space plays or pauses, ← and → step, R resets and C cycles cameras. Drag the timeline to seek or choose 0.25× for slow motion. The dashed forecast and bounce rings show the recorded path ahead. Range is horizontal displacement from the start. Height is clearance under the ball.
 
-### Cloud handoff
+### Check Ball Lab in Codex Cloud
 
 From the prepared repo run `source cloud/env.sh`, then `npm run dev`. Verify with `npm test`, `npm run build` and `npm run test:browser`. Keep tests focused on physical behavior, reproducible replay and one browser path that checks the rendered trail. Avoid fixing provisional tuning values in assertions.
 

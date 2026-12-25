@@ -1,11 +1,11 @@
 # Match Lab viewing and integration checks
 
-Use the [handoff](HANDOFF.md) for ownership and the [bootstrap prompt](match-lab-prompt.md) when joining ongoing work.
+Use the [handoff](HANDOFF.md) for ownership.
 The [viewer](https://github.com/tony-ng-vn/Footbal-Manager/pull/22) through [playback benchmark](https://github.com/tony-ng-vn/Footbal-Manager/pull/27) established this workflow.
 
 ## Watch the autonomous match
 
-On [the full match integration branch](https://github.com/tony-ng-vn/Footbal-Manager/tree/integration/eleven), use Node 24 or later and `npm ci` for a new checkout.
+Use Node 24 or later and `npm ci` for a new checkout.
 Run `npm run match` to open [the live game](http://127.0.0.1:5188/eleven.html?seed=83167).
 The launch link selects a match in which both teams create chances.
 Without a seed, the viewer and headless tools use the development fixture 20261220.
