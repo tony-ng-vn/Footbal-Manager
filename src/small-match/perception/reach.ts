@@ -70,7 +70,7 @@ export function meetingPoint(from: Point, aim: Point, swing: number, receiver: R
 
 // Project nearby opposition onto each proposed ball path. Allow a player
 // further down the lane more time to step across it.
-export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swing?: number) {
+export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swing?: number, checkReceiver = false) {
   const dx = to.x - from.x, dy = to.y - from.y
   const length = Math.hypot(dx, dy) || 1
   let risk = 0
@@ -78,7 +78,9 @@ export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swi
     const along = Math.max(0, Math.min(length, ((p.x - from.x) * dx + (p.y - from.y) * dy) / length))
     if (swing) {
       const crossing = { x: from.x + dx * along / length, y: from.y + dy * along / length }
-      const margin = passTime(along, swing) - arrival(p, crossing)
+      const lane = passTime(along, swing) - arrival(p, crossing)
+      // A defender late at the nearest crossing can still race the receiver.
+      const margin = checkReceiver ? Math.max(lane, passTime(length, swing) - arrival(p, to)) : lane
       // A race within about a stride either way is uncertain. Use the
       // observed motion once, in arrival, and discount old sightings.
       risk = Math.max(risk, Math.min(1, .5 + 1.6 * margin) / (1 + p.age))
@@ -91,4 +93,12 @@ export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swi
     risk = Math.max(risk, (1 - gap / (1.4 + 1.5 * time)) / (1 + p.age))
   }
   return risk
+}
+
+// The equal-alert point from the paired pass experiment. Rescale odds
+// once after taking the strongest race, preserving impossible and certain risks.
+export function passDanger(rivals: Seen[], from: Point, to: Point, swing: number) {
+  const risk = danger(rivals, from, to, 7, swing, true)
+  const anchor = .8006613417516653
+  return risk / (risk + (1 - risk) * anchor / (1 - anchor))
 }

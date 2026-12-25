@@ -7,7 +7,7 @@ import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS } from '../physics/types.ts'
 import { approachTime, copyIntent, contactDistance, running, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
-import { arrival, danger, deflection, meetingPoint, passSwing, passTime, receptionTime } from './perception/reach.ts'
+import { arrival, danger, deflection, meetingPoint, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, projectRun, roll, type SensorMemory } from './perception/sight.ts'
@@ -234,7 +234,8 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot?: Boot, r
     // Price a pass at the predicted boot speed. Keep the full request for execution.
     const delivery = receiver ? release?.swing ?? kick.swing : kick.swing
     const end = runner ? meetingPoint(start, kick.aim, delivery, runner) : kick.aim
-    const risk = danger(defenders, start, end, pace, runner ? delivery : undefined)
+    const risk = timed && receiver ? passDanger(defenders, start, end, delivery)
+      : danger(defenders, start, end, pace, runner ? delivery : undefined)
     if (receiver && timed) kick.route = { id: receiver.id, x: receiver.x, y: receiver.y, risk }
     const metres = distance(ball, kick.aim)
     const benefit = options.value?.(belief, kick, {
