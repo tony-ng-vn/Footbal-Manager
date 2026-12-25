@@ -1,12 +1,28 @@
 // Fast local feedback only. The full suite remains the release check.
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import ts from 'typescript'
 
-const inputs = process.argv.slice(2)
-if (!inputs.length) throw new Error('Supply the changed paths, e.g. node tools/test-related.mjs src/eleven-view/camera.ts')
+function changedFiles() {
+  function git(...args) {
+    return execFileSync('git', ['--no-optional-locks', ...args], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    }).split('\0').filter(Boolean)
+  }
+  try {
+    // Porcelain v1 prefixes each path with two status columns and a space.
+    // Show both sides of renames so a deletion cannot silently drop coverage.
+    const edits = git('status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all')
+    if (edits.length) return edits.map(entry => entry.slice(3))
+    return git('diff', '--name-only', '-z', '--no-renames', 'origin/main...HEAD', '--')
+  } catch {
+    return []
+  }
+}
 
+const paths = process.argv.slice(2)
+const inputs = paths.length ? paths : changedFiles()
 const tests = readdirSync('tests').filter(name => name.endsWith('.test.ts')).map(name => resolve('tests', name))
 const importers = new Map()
 function visit(file) {
@@ -21,7 +37,11 @@ function visit(file) {
     importers.get(dependency).push(file)
   }
 }
-for (const test of tests) visit(test)
+if (inputs.length) {
+  for (const test of tests) visit(test)
+} else {
+  console.warn('No changes detected or no Git baseline. Running the full suite.')
+}
 
 // Walk in reverse so cycles and shared imports only need one visit.
 const affected = new Set(inputs.map(path => resolve(path)))
@@ -33,7 +53,7 @@ for (const file of affected) {
   }
   for (const parent of importers.get(file)) affected.add(parent)
 }
-const selected = tests.filter(test => affected.has(test)).map(test => relative('.', test))
+const selected = tests.filter(test => !inputs.length || affected.has(test)).map(test => relative('.', test))
 if (!selected.length) throw new Error('No headless tests found.')
 console.log('Running %d of %d headless files:', selected.length, tests.length, selected.join(' '))
 const result = spawnSync(process.execPath, ['--test', ...selected], { stdio: 'inherit' })
