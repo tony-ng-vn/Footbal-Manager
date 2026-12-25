@@ -15,7 +15,8 @@ import { lookAround, turn, type Attention, type GazeMemory } from './perception/
 
 type Ball = NonNullable<Belief['ball']>
 type Seen = Belief['others'][number]
-type Kick = { action: 'shoot' | 'carry' | 'pass', aim: Point, swing: number, reason: string }
+type Route = Point & { id: string, risk: number }
+type Kick = { route?: Route, action: 'shoot' | 'carry' | 'pass', aim: Point, swing: number, reason: string }
 // At the onset of a swing, the player can keep moving without powering the
 // boot yet. Reconsidering also drops the old aim for the next observation.
 export type Release = (view: Belief, plan: Intent) => 'go' | 'delay' | 'reconsider'
@@ -207,7 +208,7 @@ export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: O
   }
 }
 
-function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: ReadonlyMap<string, number>): Kick {
+function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: ReadonlyMap<string, number>, onlyReceiver?: string): Kick {
   const { self, others, restart } = belief
   const { pitch: field = small, homeDirection } = options
   const direction = attacks(self.team, homeDirection)
@@ -231,6 +232,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
     const runner = options.timedRoutes && (receiverAtKick ?? (kick.action === 'carry' ? self : undefined))
     const end = runner ? meetingPoint(start, kick.aim, kick.swing, runner) : kick.aim
     const risk = danger(defenders, start, end, pace, runner ? kick.swing : undefined)
+    if (receiver && timed) kick.route = { id: receiver.id, x: receiver.x, y: receiver.y, risk }
     const metres = distance(ball, kick.aim)
     const benefit = options.value?.(belief, kick, {
       base, metres, arrival: end, seconds: runner ? passTime(distance(start, end), kick.swing) : metres / pace, receiver
@@ -243,7 +245,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
   }
   // A carry requires a second touch. After a restart that touch belongs
   // to someone else, so retaining the ball requires finding an outlet.
-  if (!restart) {
+  if (!restart && onlyReceiver === undefined) {
     const forward = angle(ball, goal)
     const turns = [0, -.65, .65, -1.3, 1.3]
     // A short touch need not point at goal. Include the line we can
@@ -275,6 +277,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
   const needOutlet = restart ? 1 : pressure
   const line = options.offside ? readLine(belief, direction) : undefined
   for (const mate of others) {
+    if (onlyReceiver !== undefined && mate.id !== onlyReceiver) continue
     if (mate.team !== self.team || mate.age > .6) continue
     // Judge the runner now. Leading an onside runner beyond the line is fine.
     if (line !== undefined && direction * mate.x > line) continue
@@ -290,7 +293,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
   }
   // The opening narrows to nothing along the goal line, including corners.
   const opening = Math.abs(goal.x - ball.x) / (range || 1)
-  if (opening > .15) {
+  if (onlyReceiver === undefined && opening > .15) {
     // Allow for the radius and about .10 radians of directional error
     // (95th percentile over stationary and rolling ground-shot trials).
     // The same angle needs a wider margin at range and from the side.
@@ -450,14 +453,42 @@ export function makeBrain(support: Support, options: Options = {}) {
               : 'I can reach the projected path first.' }
         }
       }
-      if (!commitment || tick >= commitment.end || distance(ball, commitment.from) > .7) {
+      if (commitment && (tick >= commitment.end || distance(ball, commitment.from) > .7))
+        commitment = undefined
+      // Recheck the same receiver with the same projected meeting point and
+      // risk model as a new pass. A change of aim alone keeps the old deadline.
+      let replacement: Kick | undefined
+      const route = commitment?.kick.route
+      const original = commitment?.kick
+      if (commitment && route && !restart && !ball.age && !belief.recovering) {
+        const mate = others.find(p => p.id === route.id)
+        const shifted = mate && !mate.age && distance(mate, route) > contactDistance
+        const screen = route.risk < .5 && others.some(p => p.team !== self.team && !p.age)
+        const sign = attacks(self.team, options.homeDirection)
+        const line = options.offside && mate && !mate.age ? readLine(belief, sign) : undefined
+        const offside = mate && line !== undefined && sign * mate.x > line
+        if (shifted || screen || offside) {
+          const revised = chooseKick(belief, ball, options, runs, route.id)
+          if (offside || (shifted && !revised.route) || (revised.route && route.risk < .5 && revised.route.risk >= .5)) {
+            const best = chooseKick(belief, ball, options, runs)
+            if (best.route?.id === route.id) commitment.kick = best
+            else {
+              replacement = best
+              commitment = undefined
+            }
+          } else if (shifted) commitment.kick = revised
+        }
+      }
+      // Replay must point to the observation that supplied the current aim.
+      if (commitment && original !== commitment.kick) commitment.chosenAt = tick
+      if (!commitment) {
         // The previous contact spent this swing. A new request cannot
         // push through it. Make room and release the leg until it is ready.
         if (belief.recovering) {
           return { action: 'hold', facing: bearing, target: shift(ball, bearing, -plantDistance), swing: 0,
             reason: 'Bring my foot back before another strike.' }
         }
-        const kick = chooseKick(belief, ball, options, runs)
+        const kick = replacement ?? chooseKick(belief, ball, options, runs)
         // Reconsider while waiting or walking up. Once close enough to
         // circle the stationary ball, allow time to plant on the chosen
         // side. This expires even if positioning or contact fails.
