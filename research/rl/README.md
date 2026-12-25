@@ -129,6 +129,10 @@ with Bridge() as bridge:                     # RL_WORKERS processes under nice
                           for seed in seeds("03-release-timing-ppo", "train", 16)])
 ```
 
+For new runs, `ms` measures user plus system CPU milliseconds in the synchronous match simulation.
+A reused match costs zero simulation milliseconds. Paired reports count all requested games and sum only the CPU time charged to this run.
+This excludes worker startup, cache I/O, the Python trainer and reward computation after play.
+Older files used elapsed time, which could include laptop sleep. Keep their original timing caveats.
 Each result has `score`, `metrics`, `flags`, `ms` and, when collecting, `steps` with `obs`, `act`, `logp`, `rew`, `done`, `agent`, `team`, `tick` and `tag`.
 Other job fields are `halfSeconds` (11v11), `explore` (default true for collecting teams), `events`, `frames` (`true` or `[from, to]` seconds), `audit` (3v3 at 60 s: the shared replay audit) and `rewardParams`.
 

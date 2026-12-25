@@ -36,7 +36,7 @@ export type Played = {
   coach?: [number, number] // 11v11: tactical adjustments made by each coach
   steps?: Step[], frames?: MatchFrame[], events?: MatchEvent[], frameHits?: FrameImpact[]
   audit?: { errors: Record<string, number>, warnings: Record<string, number> }
-  ms: number
+  ms: number // process CPU milliseconds spent simulating this request, zero for reuse
 }
 
 type Prepared = { teams: [Loaded, Loaded], steps?: Step[], sink: (team: Team) => ((s: Step) => void) | undefined,
@@ -89,10 +89,17 @@ function brain3(p: Prepared, team: Team, seed: number, touchline: () => CoachVie
   }
 }
 
+// Arena runs are synchronous and each worker plays one match at a time.
+// Wall clocks also charge descheduling and can include laptop sleep.
+function cpuMilliseconds(start: NodeJS.CpuUsage) {
+  const { user, system } = process.cpuUsage(start)
+  return (user + system) / 1000
+}
+
 export function run3(teams: [Loaded, Loaded], seed: number, options: PlayOptions = {}): Played {
   const seconds = options.seconds ?? 60
   if (options.audit && seconds !== 60) throw new RangeError('The shared replay audit expects 60 seconds')
-  const started = performance.now()
+  const started = process.cpuUsage()
   const p = prepare(teams, options), keep = window(options, seconds), metrics = collector(field)
   const frames: MatchFrame[] = [], events: MatchEvent[] = []
   let frameHits: FrameImpact[] | undefined, score: [number, number] = [0, 0]
@@ -125,7 +132,7 @@ export function run3(teams: [Loaded, Loaded], seed: number, options: PlayOptions
     out.audit = { errors: count(report.errors), warnings: count(report.warnings) }
   }
   finish(out, p, options, frames, events, frameHits)
-  out.ms = performance.now() - started
+  out.ms = cpuMilliseconds(started)
   return out
 }
 
@@ -165,7 +172,7 @@ export function fixture(home: TeamSpec, away: TeamSpec, seed: number, halfSecond
 }
 
 export function run11(teams: [Loaded, Loaded], seed: number, options: PlayOptions = {}): Played {
-  const started = performance.now()
+  const started = process.cpuUsage()
   const game = fixture(teams[0].spec, teams[1].spec, seed, options.halfSeconds)
   const seconds = options.seconds ?? 2 * game.halfSeconds
   if (options.audit) throw new RangeError('The shared replay audit covers 3v3 only. Read `flags` for 11v11')
@@ -195,7 +202,7 @@ export function run11(teams: [Loaded, Loaded], seed: number, options: PlayOption
   const out: Played = { env: '11v11', seed, seconds, labels: [teams[0].spec.label, teams[1].spec.label],
     pitch: regulation, score, ...metrics.result(), coach, ms: 0 }
   finish(out, p, options, frames, events, frameHits)
-  out.ms = performance.now() - started
+  out.ms = cpuMilliseconds(started)
   return out
 }
 

@@ -137,10 +137,11 @@ export class Pool {
       if (!cache || job.frames) return this.one(job)
       const path = cachePath(key(job))
       const running = pending.get(path)
-      if (running) return running.then(result => structuredClone(result))
+      // Only the request that ran the simulation pays its CPU cost.
+      if (running) return running.then(result => structuredClone({ ...result, ms: 0 }))
       try {
         const hit = JSON.parse(readFileSync(path, 'utf8')) as JobResult
-        if (hit) return hit
+        if (hit) return { ...hit, ms: 0 }
       } catch { /* Missing or incomplete cache entry. */ }
       const work = load(job, path)
       pending.set(path, work)
