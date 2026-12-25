@@ -41,6 +41,7 @@ export type SensorMemory = {
   runners: Map<string, Track<Runner>>
   ball?: Track<Motion>
   samples?: Sample[]
+  contactAt?: number
   restarting?: boolean
 }
 
@@ -52,7 +53,14 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
     gaze?: { direction?: number }): (sight: Sight) => Belief {
   if (!Number.isFinite(peripheral)) throw new RangeError('Invalid peripheral offset')
   const { runners } = memory
-  return ({ tick, self, others, ball: raw, ballHeight, restart, justTouched, recovering, restrictedPlayer }) => {
+  return ({ tick, self, others, ball: raw, ballHeight, restart, contactAt, justTouched, recovering, restrictedPlayer }) => {
+    // A displacement spanning our own impact mixes incoming and outgoing
+    // motion. Start as for a first sighting, even if the ball is now hidden.
+    if (contactAt !== undefined && contactAt !== memory.contactAt) {
+      memory.contactAt = contactAt
+      memory.ball = undefined
+      memory.samples = undefined
+    }
     let { ball } = memory
     if (restart && !memory.restarting) runners.clear()
     memory.restarting = !!restart
