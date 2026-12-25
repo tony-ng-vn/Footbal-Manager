@@ -50,29 +50,38 @@ export function boot(g: Surface, side: Side, s: number) {
 
 // The lowest point can move from a stud onto the side wall during a kick.
 // Precompute bind offsets once, independently of the current display mesh.
-function studsAndUpper(side: Side) {
-  let samples = footprints.get(side)
-  if (!samples) {
+function footprint(side: Side) {
+  let cached = footprints.get(side)
+  if (!cached) {
     const g = new Surface()
     boot(g, side, side==='Left' ? 1 : -1)
     const geometry = g.geometry()
     const [x,y,z] = rest[side+'Foot'], [tx,ty,tz] = rest[side+'ToeBase']
     const { position:v, skinWeight:w } = geometry.attributes
-    samples = new Float32Array(v.count * 7)
+    const samples = new Float32Array(v.count * 7)
+    // Pack the two groups from opposite ends. Contact still uses every sample.
+    let rigid = 0, blended = v.count
     for (let i=0; i<v.count; i++) {
+      const weight = w.getY(i)
+      const index = weight===0 ? rigid++ : --blended
       samples.set([v.getX(i)-x,v.getY(i)-y,v.getZ(i)-z,
-        v.getX(i)-tx,v.getY(i)-ty,v.getZ(i)-tz,w.getY(i)],i*7)
+        v.getX(i)-tx,v.getY(i)-ty,v.getZ(i)-tz,weight],index*7)
     }
-    footprints.set(side,samples)
+    cached = {samples,rigidEnd:rigid*7}
+    footprints.set(side,cached)
   }
-  return samples
+  return cached
 }
 
 export function soleHeight(side: Side, foot: Bone, toe: Bone) {
-  const samples = studsAndUpper(side)
+  const {samples,rigidEnd} = footprint(side)
   const f = foot.matrixWorld.elements, t = toe.matrixWorld.elements
   let low = Infinity
-  for (let i=0; i<samples.length; i+=7) {
+  for (let i=0; i<rigidEnd; i+=7) {
+    low = Math.min(low,f[1]*samples[i]+f[5]*samples[i+1]+f[9]*samples[i+2]+f[13])
+  }
+  // Keep the original blend even at weight one to preserve rounding.
+  for (let i=rigidEnd; i<samples.length; i+=7) {
     const h = f[1]*samples[i]+f[5]*samples[i+1]+f[9]*samples[i+2]+f[13]
     const k = t[1]*samples[i+3]+t[5]*samples[i+4]+t[9]*samples[i+5]+t[13]
     low = Math.min(low,h+(k-h)*samples[i+6])
@@ -80,7 +89,11 @@ export function soleHeight(side: Side, foot: Bone, toe: Bone) {
   return low
 }
 
-const footprints = new Map<Side,Float32Array>()
+const footprints = new Map<Side,{samples:Float32Array,rigidEnd:number}>()
+
+function studsAndUpper(side: Side) {
+  return footprint(side).samples
+}
 
 export type BallTarget = {
   x: number, y: number, height: number, radius: number
