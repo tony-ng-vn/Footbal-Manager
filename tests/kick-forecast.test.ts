@@ -1,0 +1,31 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { forecastRelease } from '../src/small-match/player.ts'
+import type { Runner } from '../src/small-match/model.ts'
+
+const player: Runner = { id: 'a', team: 0, number: 8, keeper: false, x: -1, y: 0, vx: 0, vy: 0, facing: 0 }
+const ball = { x: 0, y: 0, vx: 0, vy: 0, age: 0 }
+const kick = { action: 'pass' as const, aim: { x: 8, y: 0 }, swing: 7, reason: 'Play forward' }
+
+test('a sideways sprint takes longer to line up than a stationary approach', () => {
+  const ready = forecastRelease(player, ball, kick)
+  assert.ok(ready)
+  for (const vy of [-4, 4]) {
+    const moving = forecastRelease({ ...player, vy }, ball, kick)
+    assert.ok(moving && moving.delay > ready.delay)
+  }
+})
+
+test('the forecast follows a rolling ball without moving the real player or ball', () => {
+  const rolling = { ...ball, vx: 1 }
+  const before = structuredClone({ player, rolling, kick })
+  const release = forecastRelease(player, rolling, kick)
+  assert.ok(release && release.point.x > rolling.x)
+  assert.deepEqual({ player, rolling, kick }, before)
+  assert.deepEqual(forecastRelease(player, rolling, kick), release)
+})
+
+test('a ball leaving the pitch before the approach has no forecast strike', () => {
+  const pitch = { length: 105, width: 68, goalHeight: 2.44, goalWidth: 7.32 }
+  assert.equal(forecastRelease({ ...player, y: 33 }, { ...ball, y: 33.99, vy: 10 }, kick, { pitch }), undefined)
+})

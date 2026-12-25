@@ -64,7 +64,8 @@ test('only a physical block alters the path of a shot inside the posts', () => {
 
 test('after a block the keeper can strike a pass towards the visible outlet on either flank', () => {
   for (const sign of ends) for (const flank of ends) {
-    const { events, trace, frames } = play(sign, rolling(-44.5 * sign, 0, -6 * sign), 2, 7 * flank)
+    // Allow a settling touch before distribution. The outlet must still come from a real strike.
+    const { events, trace, frames } = play(sign, rolling(-44.5 * sign, 0, -6 * sign), 2.5, 7 * flank)
     const id = trace[0].view.self.id
     const touch = events.find(e => e.player === id && e.kind === 'touch')
     const pass = events.find(e => e.player === id && e.kind === 'strike' && e.action === 'pass')
