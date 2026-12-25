@@ -6,6 +6,7 @@ import { watch } from '../src/small-match/index.ts'
 import { TICK_HZ } from '../src/types.ts'
 import { sample, scenarios } from '../src/fixtures.ts'
 import { recordPossession, startingWorld } from '../src/possession.ts'
+import epochs from '../research/intelligence/results/epochs.json' with {type:'json'}
 
 const server = await createServer({server:{host:'127.0.0.1', port:0, open:false}})
 let browser
@@ -216,6 +217,31 @@ try {
   const committed = await trace()
   assert.deepEqual(committed.timing.observed,revised.timing.observed)
   assert.equal(committed.control,'away-3')
+
+  // A finished training replay should stay still until another epoch is selected.
+  const snapshots = [{...epochs[0],hits:'1'}, {...epochs[1],hits:'0'}]
+  await page.route('**/training.json', route => route.fulfill({json:{
+    id:'test', epoch:1, total:1, rates:snapshots.map(s=>s.reception),
+  }}))
+  await page.route('**/steps.json', route => route.fulfill({json:{id:'test', snapshots}}))
+  await page.goto(server.resolvedUrls.local[0] + 'watch.html?cloud=1')
+  await page.locator('#grid i', {hasText:'#3 intercepted'}).waitFor()
+  const idle = await page.evaluate(async () => {
+    const grid = document.querySelector('#grid')
+    const ctx = grid.querySelector('canvas').getContext('2d')
+    const fill = ctx.fillRect.bind(ctx)
+    let paints = 0, mutations = 0
+    ctx.fillRect = (...args) => { paints++; fill(...args) }
+    const observer = new MutationObserver(records => { mutations += records.length })
+    observer.observe(grid, {subtree:true, childList:true, attributes:true, characterData:true})
+    for (let i=0; i<3; i++) await new Promise(requestAnimationFrame)
+    observer.disconnect()
+    ctx.fillRect = fill
+    return {paints, mutations}
+  })
+  assert.deepEqual(idle, {paints:0, mutations:0})
+  await page.click('#back')
+  await page.locator('#grid i', {hasText:'#7 received'}).waitFor()
   assert.deepEqual(errors,[])
 } finally {
   await browser?.close()
