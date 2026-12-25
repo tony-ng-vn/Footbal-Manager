@@ -9,7 +9,12 @@ import json
 import sys
 from collections import defaultdict
 
+from pathlib import Path
+
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "train"))
+from resampling import bootstrap_sums  # noqa: E402
 
 FIELDS = ["gf", "ga", "direct", "turnovers", "oppDirect", "oppTurnovers", "shots", "shotsAgainst"]
 W = np.array([1, -1, .05, -.1, 0, 0, 0, 0])
@@ -22,7 +27,7 @@ def load(path):
 def interval(d, resamples=2000, seed=0):
     d = np.asarray(d, float)
     rng = np.random.default_rng(seed)
-    boots = d[rng.integers(0, len(d), (resamples, len(d)))].mean(1)
+    boots = bootstrap_sums(rng, resamples, d)[0] / len(d)
     se = d.std(ddof=1) / np.sqrt(len(d))
     return {"mean": round(float(d.mean()), 4), "ci95": [round(float(d.mean() - 1.96 * se), 4), round(float(d.mean() + 1.96 * se), 4)],
             "boot95": [round(float(np.quantile(boots, .025)), 4), round(float(np.quantile(boots, .975)), 4)],

@@ -15,6 +15,7 @@ import numpy as np  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "train"))
+from resampling import bootstrap_sums  # noqa: E402
 from bridge import REPO, Bridge, job, seeds  # noqa: E402,F401
 
 EXPERIMENT = "08-selfplay-league"
@@ -150,7 +151,7 @@ def summarize(values) -> dict:
     se = float(v.std(ddof=1) / math.sqrt(n)) if n > 1 else 0.
     m = float(v.mean())
     rng = np.random.default_rng(n)
-    boots = np.sort(v[rng.integers(0, n, size=(2000, n))].mean(1))
+    boots = np.sort(bootstrap_sums(rng, 2000, v)[0] / n)
     return {"n": n, "mean": round(m, 4), "se": round(se, 4), "ci95": [round(m - 1.96 * se, 4), round(m + 1.96 * se, 4)],
             "boot95": [round(float(boots[50]), 4), round(float(boots[1949]), 4)],
             "gained": int((v > 0).sum()), "equal": int((v == 0).sum()), "lost": int((v < 0).sum())}

@@ -29,6 +29,9 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
+sys.path.insert(0, str(REPO / "research/rl/train"))
+from resampling import bootstrap_sums  # noqa: E402
+
 SEVEN = REPO / "research/rl/experiments/07-finishing-vs-keeper"
 _spec = importlib.util.spec_from_file_location("seven_lab", SEVEN / "lab.py")
 seven = importlib.util.module_from_spec(_spec)
@@ -184,8 +187,7 @@ def recovered(base: list[dict], placed: list[dict], learned: list[dict], key: st
     """Share of the learned forward's gain that the placed contact recovers, with a bootstrap interval over chances."""
     b, p, l = (np.array([r[key] for r in rows], dtype=float) for rows in (base, placed, learned))
     rng = np.random.default_rng(9)
-    pick = rng.integers(0, len(b), size=(2000, len(b)))
-    gain, room = (p - b)[pick].sum(axis=1), (l - b)[pick].sum(axis=1)
+    gain, room = bootstrap_sums(rng, 2000, p - b, l - b)
     shares = np.sort(gain[room > 0] / room[room > 0])
     return {"share": round(float((p - b).sum() / (l - b).sum()), 4) if (l - b).sum() else None,
             "boot95": [round(float(shares[int(.025 * len(shares))]), 4), round(float(shares[int(.975 * len(shares)) - 1]), 4)]}
