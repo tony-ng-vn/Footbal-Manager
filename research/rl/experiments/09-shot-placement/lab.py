@@ -9,7 +9,13 @@ is trained here. Run from the repository root:
     lab=research/rl/experiments/09-shot-placement/lab.py
     "$py" "$lab" evaluate --split validation --offset 5000000 --count 2000 --label i1 --out logs/validation-i1.json
 
-REPORT.md lists every command that was run, in order.
+For long evaluations, add --save-trials artifacts/rl/chances.json.gz
+with a new path relative to the working directory. If the report fails after
+collection, replace --save-trials with --from-trials and keep the other
+settings. This reads the original outcomes and records the summary commit
+separately. It supplies no new evidence about the current simulator.
+The archive covers complete collections only. An interrupted write requires
+a new path. REPORT.md lists the historical commands.
 """
 from __future__ import annotations
 
@@ -91,9 +97,9 @@ class Worker:
 class Pool:
     """At most two simulation workers under `nice`, as assigned."""
 
-    def __init__(self, label: str):
+    def __init__(self, label: str, workers: int = WORKERS):
         self.label = label
-        self.workers = [Worker() for _ in range(WORKERS)]
+        self.workers = [Worker() for _ in range(workers)]
         self.chances = 0
         self.seconds = 0.0
         self.decisions = 0
@@ -193,6 +199,30 @@ def recovered(base: list[dict], placed: list[dict], learned: list[dict], key: st
             "boot95": [round(float(shares[int(.025 * len(shares))]), 4), round(float(shares[int(.975 * len(shares)) - 1]), 4)]}
 
 
+def save_trials(path, plan, commit, batches):
+    """Finish the archive before any descriptive or paired statistics run."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(path, "xt", compresslevel=1) as f:
+        print(json.dumps({"version": 1, "commit": commit, "plan": plan}), file=f)
+        for rows in batches:
+            print(json.dumps(rows, separators=(",", ":")), file=f)
+
+
+def read_trials(path, plan, jobs):
+    # Read through EOF to check the gzip trailer. Never fill gaps by running
+    # the current simulator against part of an earlier experiment.
+    with gzip.open(path, "rt") as f:
+        header = json.loads(next(f))
+        if header.get("version") != 1 or header.get("plan") != plan:
+            raise ValueError("Saved trials do not match this evaluation")
+        batches = []
+        for rows, (seeds, *_) in zip(map(json.loads, f), jobs, strict=True):
+            if [r["seed"] for r in rows] != seeds:
+                raise ValueError("Wrong seed order in saved trials")
+            batches.append(rows)
+    return header["commit"], batches
+
+
 def evaluate(args):
     """Every arm on the same chances, with and without the leg limit. Paired differences are per chance."""
     seed_list = seven.seeds(SEEDS, args.split, args.count, args.offset)
@@ -205,10 +235,26 @@ def evaluate(args):
     out["note"] = ("direct = the ball crosses the goal line after only the forward touched it. through = a direct goal where the untouched ball passed "
                    "inside the keeper's body disc (body radius plus ball radius from his centre), which the engine allows because a ball meets boots only. "
                    "clear = direct, not through and not above boot height past him.")
-    with Pool(f"evaluate {args.split} {args.label}") as pool:
+    destination = Path(args.out) if os.path.isabs(args.out) else HERE / args.out
+    archive = args.from_trials or args.save_trials
+    if archive and destination.resolve() == archive.resolve():
+        raise ValueError("Trials and report must have different paths")
+    if args.save_trials and archive.exists():
+        raise FileExistsError(archive)
+    phase = "summarize" if args.from_trials else "evaluate"
+    with Pool(f"{phase} {args.split} {args.label}", 1 if args.from_trials else WORKERS) as pool:
         out["keeperDisc"] = pool.disc
         jobs = [(seed_list, name, leg == "legal", condition) for leg in legs for condition in conditions for name in names]
-        results = iter(pool.run(jobs))
+        plan = {"split": args.split, "seeds": out["seeds"], "conditions": conditions, "legs": legs,
+                "names": names, "arms": [ARMS[name] for name in names], "keeperDisc": pool.disc}
+        if args.from_trials:
+            out["summaryCommit"] = out["commit"]
+            out["commit"], batches = read_trials(archive, plan, jobs)
+        else:
+            batches = pool.run(jobs)
+            if args.save_trials:
+                save_trials(archive, plan, out["commit"], batches)
+        results = iter(batches)
         for leg in legs:
             every, panels = {}, {}
             for condition in conditions:
@@ -252,7 +298,7 @@ def evaluate(args):
                             b: sum(r[key] for c in pooled for r in every[c][b])}
                 print(leg, "pooled", json.dumps({k: v for k, v in leg_out["pooledHeldOut"].items() if "(direct)" in k}), flush=True)
             out["legs"][leg] = leg_out
-    seven.write(Path(args.out) if os.path.isabs(args.out) else HERE / args.out, out)
+    seven.write(destination, out)
 
 
 def media(args):
@@ -508,6 +554,9 @@ def main():
     e.add_argument("--label", default="")
     e.add_argument("--list", type=int, default=0)
     e.add_argument("--out", required=True)
+    reuse = e.add_mutually_exclusive_group()
+    reuse.add_argument("--save-trials", type=Path, help="save all raw outcomes before summarizing (new gzip file)")
+    reuse.add_argument("--from-trials", type=Path, help="summarize a matching archive without simulating")
     m = sub.add_parser("media")
     m.add_argument("--count", type=int, default=600)
     m.add_argument("--offset", type=int, default=5_000_000)
