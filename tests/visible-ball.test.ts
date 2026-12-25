@@ -31,3 +31,18 @@ test('a hidden ball supplies no height or velocity and breaks the observation se
   assert.ok(view.ball && view.ball.vx !== 90)
   assert.equal(estimateBall(view.ball, memory.samples), undefined)
 })
+
+test('each felt contact starts a new track even during the same recovery', () => {
+  const memory: SensorMemory = { runners: new Map() }
+  const look = makeSensor(memory)
+  const self = { id: 'a', number: 8, team: 0 as const, keeper: false, x: -1, y: 0, vx: 0, vy: 0, facing: 0 }
+  const see = (tick: number, x: number, contactAt?: number) => look({ tick, self, others: [],
+    justTouched: tick >= 2, contactAt, ball: { ...ball, x, vx: 90 }, ballHeight: 0 }).ball
+  see(0, .4)
+  assert.ok(see(1, .2)!.vx < 0)
+  assert.equal(see(2, .15, .08)!.vx, 0)
+  assert.equal(memory.samples?.length, 1)
+  assert.ok(see(3, .25, .08)!.vx > 0)
+  assert.equal(see(4, -5, .19), undefined)
+  assert.equal(see(5, .3, .19)!.vx, 0)
+})

@@ -130,6 +130,7 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
       ballHeight: Math.round(position.z * 100) / 100,
       ball: { x: position.x, y: position.y, vx: velocity.x, vy: velocity.y },
       restrictedPlayer: period ? undefined : restrictedPlayer, recovering: spent.has(i), bootSwing: boots[i].swing, ownBoot: { ...boots[i] },
+      contactAt: recentTouches?.get(p.id),
       justTouched: recentTouches ? time - (recentTouches.get(p.id) ?? -Infinity) < .35
         : last?.player === p.id && time - last.time < .35,
       restart: copyRestart(restart)
