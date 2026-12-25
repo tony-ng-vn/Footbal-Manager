@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
 import { play, watch } from '../src/small-match/index.ts'
+import type { Belief } from '../src/small-match/model.ts'
 import { TICK_HZ } from '../src/types.ts'
 
 test('the spectator can inspect six separate memories without changing any play', () => {
@@ -15,7 +16,33 @@ test('the spectator can inspect six separate memories without changing any play'
   }
   assert.ok(partial)
   const frames = replay.frames.map(({beliefs, ...frame}) => frame)
-  assert.deepEqual({...replay, frames}, play(2, 4))
+  const plain = play(2, 4)
+  assert.deepEqual({...replay, frames}, plain)
+
+  const [opening, next] = replay.frames
+  const saved = structuredClone(next.beliefs)
+  changeKickoff(opening.beliefs[0])
+  assert.deepEqual(next.beliefs, saved)
+  assert.deepEqual(frames[0], plain.frames[0])
+})
+
+function changeKickoff(view: Belief) {
+  view.self.x += 1
+  view.others[0].x += 1
+  view.restart!.spot.x += 1
+  view.ball!.x += 1
+}
+
+test('an attention policy cannot rewrite a recorded sighting it retained', () => {
+  const seen: Belief[] = []
+  const replay = watch(2, 1, { attention(view) {
+    seen.push(view)
+    return view.self.facing
+  } })
+  const opening = replay.frames[0].beliefs
+  const saved = structuredClone(opening)
+  changeKickoff(seen[0])
+  assert.deepEqual(opening, saved)
 })
 
 test('portable headings preserve unit geometry across turns and all quadrants', async () => {
