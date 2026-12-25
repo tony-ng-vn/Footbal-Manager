@@ -12,9 +12,18 @@ import { TICK_HZ } from '../src/types.ts'
 const ends = [1, -1] as const
 const keeper = (sign: Direction) => ({ ...runner(-50.5 * sign, 0, sign > 0 ? 0 : Math.PI, 0, 0, 1), keeper: true })
 
-function home(sign: Direction) {
+// Mirror the tactical lanes with the drill, keeping the same duties and abilities.
+function orient(plan: typeof possession, mirror: boolean) {
+  if (!mirror) return plan
+  const copy = structuredClone(plan)
+  for (const role of copy.roles)
+    for (const anchor of [role.home, role.attack, role.defend]) anchor[1] *= -1
+  return copy
+}
+
+function home(sign: Direction, mirror = false) {
   const trace: { view: Belief, intent: Intent }[] = []
-  const brain = squadBrain(0, sign, pitch, possession, new Map(), (view, intent) => {
+  const brain = squadBrain(0, sign, pitch, orient(possession, mirror), new Map(), (view, intent) => {
     if (view.self.keeper) trace.push({ view, intent })
   })
   return { brain, trace }
@@ -22,13 +31,14 @@ function home(sign: Direction) {
 
 // The first player supplies the previous touch. Both sides decide from tick zero.
 function play(sign: Direction, ball: Ball, seconds: number, outletY?: number) {
-  const players = [runner(-15.5 * sign, 12 * sign, sign > 0 ? Math.PI : 0, 0, 1, 9), keeper(sign)]
+  const mirror = outletY !== undefined && outletY * sign < 0
+  const players = [runner(-15.5 * sign, (mirror ? -12 : 12) * sign, sign > 0 ? Math.PI : 0, 0, 1, 9), keeper(sign)]
   if (outletY !== undefined) players.push(runner(-31.5 * sign, outletY, sign > 0 ? 0 : Math.PI, 0, 0, 4))
   const { options, from } = drill({ players, ball, seconds, command() { throw Error('Expected autonomous decisions') } })
-  const { brain, trace } = home(sign)
+  const { brain, trace } = home(sign, mirror)
   options.period = { players, pitch, homeDirection: sign, circle: pitch.circle, opening: 1,
     startTick: 0, score: [0, 0], offside: true }
-  options.brains = [brain, squadBrain(1, sign, pitch, intensity, new Map())]
+  options.brains = [brain, squadBrain(1, sign, pitch, orient(intensity, mirror), new Map())]
   return { ...simulate(options, { from }), trace }
 }
 
@@ -69,7 +79,11 @@ test('after a block the keeper can strike a pass towards the visible outlet on e
     const id = trace[0].view.self.id
     const touch = events.find(e => e.player === id && e.kind === 'touch')
     const pass = events.find(e => e.player === id && e.kind === 'strike' && e.action === 'pass')
-    assert(touch && pass && touch.time < pass.time, 'a real contact precedes the outlet strike')
+    assert(touch)
+    const after = trace.find(({ view }) => view.tick / TICK_HZ > touch.time)!.view
+    assert.equal(after.ball?.vx, 0, 'discard the incoming velocity at the block')
+    assert(frames.every(frame => frame.players[2].y * flank > 0), 'the outlet stays on the offered flank')
+    assert(pass && touch.time < pass.time, 'a real contact precedes the outlet strike')
     const choice = trace.find(({ view, intent }) => view.tick / TICK_HZ > touch.time && intent.action === 'pass')
     assert(choice?.intent.aim && choice.view.tick / TICK_HZ <= pass.time)
     assert(choice.intent.aim.y * flank > 0)
