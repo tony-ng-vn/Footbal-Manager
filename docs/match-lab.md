@@ -25,6 +25,9 @@ A played pass requires an actual physical contact.
 Match settings and recorded controls must leave simulation time independent of frame rate.
 
 Use `node tools/play-match.ts --seed 20261220 --seconds 300` for an opening or omit the duration for both halves.
+For simulation edits, `npm run test:eleven -- --worker-only` compares the opening 30 seconds of the Chromium worker with Node, including ordered events, frame impacts, coach changes and the live-ball stall check.
+Add `--seed=83167` to change the opening.
+This skips rendering, controls, inspection and buffering. Run `npm run test:eleven` to cover those as well.
 Run `npm run test:eleven -- --full` for browser and headless parity, plus `npm run bench:eleven -- --seed=83167` to measure the opening example on a supported GPU.
 Label software rendering separately.
 Follow the [observer review](observer.md), including an unfamiliar seed, a changed instruction and an explanation of an unexpected passage.

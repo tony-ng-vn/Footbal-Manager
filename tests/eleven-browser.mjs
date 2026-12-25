@@ -9,6 +9,8 @@ import { TICK_HZ } from '../src/types.ts'
 import { withBrowser } from '../tools/body-browser.mjs'
 
 const full = process.argv.includes('--full')
+const workerOnly = process.argv.includes('--worker-only')
+if (full && workerOnly) throw new Error('Use --full for the complete viewer check or --worker-only for the opening.')
 const seed = process.argv.find(arg => arg.startsWith('--seed='))?.slice(7)
 const fixture = reference(seed === undefined ? undefined : Number(seed))
 const finish = 90 * 60 * TICK_HZ
@@ -46,6 +48,27 @@ await withBrowser(async page => {
       if (detail.isScene) window.world = detail
     })
   }, full ? finish : prefix)
+
+  if (workerOnly) {
+    // Give the real Vite worker a same-origin page without starting the renderer.
+    await page.route('**/parity.html', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+    await page.goto('/parity.html')
+    await page.evaluate(({ config, until }) => {
+      const worker = new Worker('/src/eleven/worker.ts', { type: 'module' })
+      worker.onerror = event => { window.recording.error = event.message || 'Worker failed to load' }
+      worker.onmessage = ({ data }) => {
+        if (data.error) window.recording.error = data.error
+        if (data.error || window.recording.end >= until) worker.terminate()
+      }
+      worker.postMessage(config)
+    }, { config: fixture, until: prefix })
+    await page.waitForFunction(tick => window.recording.error || window.recording.end >= tick, prefix)
+    recording = await page.evaluate(() => window.recording)
+    assert.ifError(recording.error)
+    assert.deepEqual(workers, ['/src/eleven/worker.ts'])
+    assert.equal(recording.end, prefix)
+    return
+  }
 
   await page.goto('/eleven.html?seed=' + fixture.seed)
   const seek = page.locator('#seek')
@@ -481,5 +504,5 @@ if (full) {
   assert.equal(last.tick, finish)
   assert.deepEqual(recording.final, last)
 }
-console.log('11v11 seed', fixture.seed, 'matched Node', process.version, 'through tick', recording.end,
+console.log(workerOnly ? '11v11 worker only, seed' : '11v11 seed', fixture.seed, 'matched Node', process.version, 'through tick', recording.end,
   { events: index, changes: changes.length, impacts: hits.length })
