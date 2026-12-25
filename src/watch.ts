@@ -236,14 +236,14 @@ function field(){
     paint=drawPossession(tile.querySelector('canvas')!,run)
     tag.textContent=(action?'Wait 0.35 s':'Pass now')+' · Estimated chance of a completed pass · '+percent(scores[action])
     result.hidden=true
-
   }
   return (dt:number)=>{
-    if(tile.clientWidth===0 || !model) return
-    if(shown!==revision || broadcast!==runId) start()
+    const restart=shown!==revision || broadcast!==runId
+    // Keep the last frame and outcome until a new example needs the field.
+    if(!model || (!restart && clock.paused) || tile.clientWidth===0) return
+    if(restart) start()
     clock.advance(dt)
     if(clock.paused){
-
       const owner=run.at(-1)!.control
       result.hidden=false
       result.textContent=owner==='home-7'?'✓ #7 received':owner==='away-3'?'#3 intercepted':owner?'Recovered':'Loose'
