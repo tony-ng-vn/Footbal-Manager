@@ -1,5 +1,23 @@
 import { defineConfig } from 'vite'
 import { readFile } from 'node:fs/promises'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+
+async function monitorFile(path: string, req: IncomingMessage) {
+  const file = await readFile(path)
+  const range = req.headers['x-training-epochs']
+  if (range === undefined || !path.endsWith('/steps.json')) return file
+  const match = typeof range === 'string' && range.match(/^(\d{1,10})-(\d{1,10})$/)
+  if (!match) return 'null'
+  const from = Number(match[1]), through = Number(match[2])
+  const { id, snapshots } = JSON.parse(file.toString())
+  return JSON.stringify({ id, from, snapshots: snapshots.slice(from, through + 1) })
+}
+
+async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('Content-Type', 'application/json')
+  res.end(path ? await monitorFile(path, req).catch(() => 'null') : 'null')
+}
 
 export default defineConfig({
   // Live monitors read files on demand. Training and tool caches can contain
@@ -10,22 +28,14 @@ export default defineConfig({
     configureServer(server) {
       server.middlewares.use('/stopping', async (req, res) => {
         const file = req.url?.match(/^\/(live|steps|updates-\d{1,5})\.json$/)?.[1]
-        res.setHeader('Cache-Control', 'no-store')
-        res.setHeader('Content-Type', 'application/json')
-        res.end(file ? await readFile(`artifacts/stopping/repeated-17/${file}.json`).catch(() => 'null') : 'null')
+        await serve(req, res, file && `artifacts/stopping/repeated-17/${file}.json`)
       })
       server.middlewares.use('/updates', async (req, res) => {
         const match = req.url?.match(/^\/(\d{1,5})$/)
-        res.setHeader('Cache-Control', 'no-store')
-        res.setHeader('Content-Type', 'application/json')
-        res.end(match ? await readFile(`artifacts/intelligence/updates-${match[1]}.json`).catch(() => 'null') : 'null')
+        await serve(req, res, match?.[1] && `artifacts/intelligence/updates-${match[1]}.json`)
       })
       for (const [route, file] of [['/training.json','live'], ['/steps.json','steps']]) {
-        server.middlewares.use(route, async (_, res) => {
-          res.setHeader('Cache-Control', 'no-store')
-          res.setHeader('Content-Type', 'application/json')
-          res.end(await readFile(`artifacts/intelligence/${file}.json`).catch(() => 'null'))
-        })
+        server.middlewares.use(route, (req, res) => serve(req, res, `artifacts/intelligence/${file}.json`))
       }
     },
   }],
