@@ -4,7 +4,7 @@
 import type { Job, JobResult } from './jobs.ts'
 import { Pool } from './pool.ts'
 import type { Env, TeamSpec } from './spec.ts'
-import { summarize, verdict, type Summary } from './stats.ts'
+import { summarize, summarizeColumns, verdict, type Summary } from './stats.ts'
 
 export type PairedRequest = {
   env: Env, candidate: TeamSpec, baseline: TeamSpec, opponents: TeamSpec[], seeds: number[]
@@ -78,8 +78,10 @@ export async function paired(request: PairedRequest) {
     }
     return out
   }
-  const summaries = (diffs: Record<Measure, number>[]) =>
-    Object.fromEntries(measures.map(m => [m, summarize(diffs.map(d => d[m]))])) as Record<Measure, Summary>
+  function summaries(diffs: Record<Measure, number>[]) {
+    const stats = summarizeColumns(measures.map(m => diffs.map(d => d[m])))
+    return Object.fromEntries(measures.map((m, i) => [m, stats[i]])) as Record<Measure, Summary>
+  }
 
   const bySeed = opponents.map((_, panel) => perSeed(panel))
   const panels = opponents.map((opponent, panel) => {

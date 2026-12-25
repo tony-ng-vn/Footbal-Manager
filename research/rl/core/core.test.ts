@@ -10,7 +10,7 @@ import { Pool, runJobs } from './pool.ts'
 import { makeRng } from './rng.ts'
 import { assertOwned, experiments, owner, range, seeds } from './seeds.ts'
 import type { TeamSpec } from './spec.ts'
-import { summarize, verdict } from './stats.ts'
+import { summarize, summarizeColumns, verdict } from './stats.ts'
 
 const gate = 'research/rl/experiments/00-smoke/gate.ts'
 const net = { layers: [{ w: [[.4, -.3, .2, .1], [-.2, .5, .1, -.1]], b: [0, .05] }] }
@@ -133,6 +133,24 @@ test('paired summaries count gains and losses and need both intervals to clear z
   assert.equal(verdict(s), 'win')
   assert.equal(verdict(summarize([1, -1, 1, -1, 0, 0])), 'null')
   assert.equal(verdict(summarize([-1, -1, -2, -1, 0, -1])), 'loss')
+})
+
+test('shared bootstrap draws match independent seeded draws for every measure', () => {
+  const n = 37, count = 157
+  const columns = [Array(n).fill(0), Array.from({ length: n }, (_, i) => (i % 5 - 2) / 3),
+    Array(n).fill(.1), Array.from({ length: n }, (_, i) => i % 2 ? 1 : -1)]
+  const reports = summarizeColumns(columns, count)
+  columns.forEach((values, j) => {
+    const rng = makeRng('bootstrap', n)
+    const means = Array.from({ length: count }, () => {
+      let sum = 0
+      for (let i = 0; i < n; i++) sum += values[Math.floor(rng.next() * n)]
+      return sum / n
+    }).sort((a, b) => a - b)
+    assert.deepEqual(reports[j].boot95, [means[Math.floor(.025 * count)], means[Math.ceil(.975 * count) - 1]])
+    assert.deepEqual(reports[j], summarize(values, count))
+  })
+  assert.throws(() => summarizeColumns([[1, 2], [1]]), /paired openings/)
 })
 
 test('seed ranges are disjoint, owned and unsigned 32-bit', () => {
