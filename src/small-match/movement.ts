@@ -120,8 +120,8 @@ function advance(p: Runner, intent: Intent, gait: Gait): Boot {
 
   // Only a planted, aligned command can wind up. The prepared speed
   // decays at the same finite rate if support or the command disappears.
-  const aligned = Math.abs(wrap(intent.facing - p.facing)) <= .2
-  gait.preparationSteps = intent.swing > 0 && aligned && gait.plant ? gait.preparationSteps + 1 : 0
+  const preparing = intent.swing > 0 && gait.plant && Math.abs(wrap(intent.facing - p.facing)) <= .2
+  gait.preparationSteps = preparing ? gait.preparationSteps + 1 : 0
   const target = gait.preparationSteps > PREPARE ? Math.min(12, intent.swing) : 0
   gait.swing += limit(target - gait.swing, SLEW * DT)
   return { x: p.x + OFFSET * cos(p.facing), y: p.y + OFFSET * sin(p.facing),

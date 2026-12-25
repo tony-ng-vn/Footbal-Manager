@@ -55,6 +55,18 @@ test('a planted kick needs preparation and a bounded turn, even just across the 
   assert.equal(swing(), 0)
 })
 
+test('an aligned swing loses preparation in flight and starts over on landing', () => {
+  const p = body('a', 0, 6), step = motor()
+  const request = aim(12, 0, 12)
+  const boots = Array.from({ length: 30 }, () => step([p], [request])[0])
+  const flight = boots.findIndex(b => !b.plant)
+  assert(flight > 0 && boots[flight - 1].swing > 0)
+  assert.equal(boots[flight].preparationSteps, 0)
+  assert.equal(boots[flight].swing, boots[flight - 1].swing - .5)
+  const landing = boots.slice(flight).find(b => b.plant)
+  assert.equal(landing?.preparationSteps, 1)
+})
+
 test('opposite tackles cancel without dragging the runner sideways or slowing tangential motion', () => {
   const a = body('a', -.64, 6), b = body('b'), c = body('c', .64, -6)
   b.vy = 6
