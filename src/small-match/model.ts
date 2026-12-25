@@ -55,13 +55,14 @@ export type Sight = {
   others: Runner[]
   ball: Point & { vx: number, vy: number }
   justTouched: boolean
+  ballHeight?: number
   ownBoot?: Boot
   bootSwing?: number // residual power after cancelling a request
   recovering?: boolean // my last powered swing has not returned to rest
   restrictedPlayer?: string // drill signal or privately estimated restart restriction
   restart?: Restart
 }
-export type Belief = Omit<Sight, 'others' | 'ball' | 'bootSwing' | 'ownBoot'> & {
+export type Belief = Omit<Sight, 'others' | 'ball' | 'bootSwing' | 'ownBoot' | 'ballHeight'> & {
   gaze?: number // achieved world bearing in radians, only with independent gaze enabled
   others: (Runner & { age: number })[]
   ball?: Sight['ball'] & { age: number } // observation ages in seconds

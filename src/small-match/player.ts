@@ -1,10 +1,11 @@
+import { estimateBall, type Sample } from './perception/ball.ts'
 import { motor } from './movement.ts'
 import { stepBall, stopsShort } from './rules/contact.ts'
 import { substeps } from './engine.ts'
 import { OFFSET } from '../possession.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
-import { DT, RADIUS } from '../physics/types.ts'
+import { DT, RADIUS, type Ball as PhysicalBall } from '../physics/types.ts'
 import { approachTime, copyIntent, contactDistance, running, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { arrival, danger, deflection, meetingPoint, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
@@ -176,24 +177,26 @@ function settle({ self, others }: Belief, ball: Ball, field: Pitch, speed: numbe
   return checked ? point : undefined
 }
 
-// Rank a live approach from one sighting. Continue the current stride on a rolling
-// ball. Other players are evaluated separately in the route risk calculation.
+// Rank a live approach from private observations. Assume a roll without recent samples.
+// Other players are evaluated separately in the route risk calculation.
 const horizon = 1.5
-export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: Options = {}, boot?: Boot) {
+export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: Options = {}, boot?: Boot, estimate?: PhysicalBall) {
   const runner = { ...self }
   const players = [runner]
   const move = motor(boot && new Map([[self.id, { phase: boot.phase, plant: boot.plant,
     swing: boot.swing, preparationSteps: boot.preparationSteps ?? 0 }]]))
   const spent = new Set<number>()
   let start: Boot[] = [boot ? { ...boot } : { ...shift(self, self.facing, OFFSET), plant: -1, phase: 0, swing: 0 }]
-  let state = {
+  let state = estimate ?? {
     position: { x: ball.x, y: ball.y, z: 0 },
     velocity: { x: ball.vx, y: ball.vy, z: 0 },
     spin: { x: -ball.vy / RADIUS, y: ball.vx / RADIUS, z: 0 }
   }
+  let previous = ball
   for (let tick = 0; tick < horizon * TICK_HZ; tick++) {
-    const { position, velocity } = state
-    const seen = { x: position.x, y: position.y, vx: velocity.x, vy: velocity.y, age: ball.age }
+    const { x, y } = state.position
+    const seen = tick ? { x, y, vx: (x - previous.x) * TICK_HZ, vy: (y - previous.y) * TICK_HZ, age: ball.age } : ball
+    previous = seen
     const command = approach(runner, seen, kick, false, true, options.placeContact)
     const commands = [command]
     for (let i = 0; i < substeps; i++) {
@@ -210,7 +213,9 @@ export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: O
   }
 }
 
-function chooseKick(belief: Belief, ball: Ball, options: Options, boot?: Boot, runs?: ReadonlyMap<string, number>, onlyReceiver?: string): Kick {
+function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | undefined,
+    samples: Sample[] | undefined, runs?: ReadonlyMap<string, number>, onlyReceiver?: string): Kick {
+  const estimate = options.timedRoutes && !belief.restart && samples ? estimateBall(ball, samples) : undefined
   const { self, others, restart } = belief
   const { pitch: field = small, homeDirection } = options
   const direction = attacks(self.team, homeDirection)
@@ -225,7 +230,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot?: Boot, r
     // There is no live challenge while turning at a dead ball.
     // The motor still has to get all the way round to the chosen side.
     const timed = options.timedRoutes && !restart
-    const release = timed ? forecastRelease(self, ball, kick, options, boot) : undefined
+    const release = timed ? forecastRelease(self, ball, kick, options, boot, estimate) : undefined
     if (kick.action === 'shoot' && release && stopsShort(release.launch, goal.x)) return
     // An unresolved approach pays the forecast horizon, without inventing a strike.
     const delay = timed ? release?.delay ?? horizon : 0
@@ -474,9 +479,9 @@ export function makeBrain(support: Support, options: Options = {}) {
         const line = options.offside && mate && !mate.age ? readLine(belief, sign) : undefined
         const offside = mate && line !== undefined && sign * mate.x > line
         if (shifted || screen || offside) {
-          const revised = chooseKick(belief, ball, options, boot, runs, route.id)
+          const revised = chooseKick(belief, ball, options, boot, memory.sensor.samples, runs, route.id)
           if (offside || (shifted && !revised.route) || (revised.route && route.risk < .5 && revised.route.risk >= .5)) {
-            const best = chooseKick(belief, ball, options, boot, runs)
+            const best = chooseKick(belief, ball, options, boot, memory.sensor.samples, runs)
             if (best.route?.id === route.id) commitment.kick = best
             else {
               replacement = best
@@ -494,7 +499,7 @@ export function makeBrain(support: Support, options: Options = {}) {
           return { action: 'hold', facing: bearing, target: shift(ball, bearing, -plantDistance), swing: 0,
             reason: 'Bring my foot back before another strike.' }
         }
-        const kick = replacement ?? chooseKick(belief, ball, options, boot, runs)
+        const kick = replacement ?? chooseKick(belief, ball, options, boot, memory.sensor.samples, runs)
         // Reconsider while waiting or walking up. Once close enough to
         // circle the stationary ball, allow time to plant on the chosen
         // side. This expires even if positioning or contact fails.

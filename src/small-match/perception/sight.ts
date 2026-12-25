@@ -1,3 +1,4 @@
+import type { Sample } from './ball.ts'
 import { sin, cos } from '../angles.ts'
 import { TICK_HZ } from '../../types.ts'
 import type { Belief, Point, Runner, Sight } from '../model.ts'
@@ -39,6 +40,7 @@ export const lastSeenX = (p: Belief['others'][number]) => p.x - p.vx * runTime(p
 export type SensorMemory = {
   runners: Map<string, Track<Runner>>
   ball?: Track<Motion>
+  samples?: Sample[]
   restarting?: boolean
 }
 
@@ -50,7 +52,7 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
     gaze?: { direction?: number }): (sight: Sight) => Belief {
   if (!Number.isFinite(peripheral)) throw new RangeError('Invalid peripheral offset')
   const { runners } = memory
-  return ({ tick, self, others, ball: raw, restart, justTouched, recovering, restrictedPlayer }) => {
+  return ({ tick, self, others, ball: raw, ballHeight, restart, justTouched, recovering, restrictedPlayer }) => {
     let { ball } = memory
     if (restart && !memory.restarting) runners.clear()
     memory.restarting = !!restart
@@ -87,8 +89,11 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
     if (restart) {
       // The referee announces the spot. Only its public position is known.
       belief.restart = { ...restart, spot: { x: restart.spot.x, y: restart.spot.y } }
+      memory.samples = undefined
       ball = { tick, seen: { ...belief.restart.spot, vx: 0, vy: 0 } }
     } else if (visible(raw)) {
+      const prior = memory.samples?.at(-1)?.tick === tick - 1 ? memory.samples.slice(-2) : []
+      memory.samples = ballHeight === undefined ? undefined : [...prior, { tick, x: raw.x, y: raw.y, z: ballHeight }]
       ball = { tick, seen: measured(raw, tick, ball) }
     }
     if (ball) {
