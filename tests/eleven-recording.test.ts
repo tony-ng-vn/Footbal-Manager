@@ -175,6 +175,33 @@ test('ball panels follow recorded spin, including fast rolls, stops and reverse 
   assert(top(0).y > .999)
 })
 
+test('a paused replay only reads spin through the packet being viewed', () => {
+  const game = reference(42)
+  game.halfSeconds = 1
+  const archive = new Archive(), sample = ballOrientation(archive), q = new Quaternion()
+  const reads = new Set<number>()
+  for (const packet of record(game, 10)) {
+    archive.append({
+      ...packet,
+      get turns() {
+        reads.add(packet.first)
+        return packet.turns
+      },
+    })
+    if (packet.first === 0) sample(0, q)
+  }
+  reads.clear() // Appending also reads the buffer sizes.
+  sample(1, q)
+  assert.equal(reads.size, 0)
+  sample(20.5, q)
+  assert.deepEqual([...reads], [10, 20])
+  reads.clear()
+  sample(0, q)
+  assert.equal(reads.size, 0)
+  sample(archive.end, q)
+  assert.deepEqual([...reads], [30, 40])
+})
+
 test('a coach adjustment on the whistle is logged exactly once on the shared clock', () => {
   // Find the first adjustment in the opening five minutes, then put
   // halftime on that tick. Coaching has no scheduled adjustment time.
