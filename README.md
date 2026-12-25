@@ -27,7 +27,15 @@ The development server also serves [Match Lab](http://127.0.0.1:5188/) with 3v3,
 
 [Design roadmap](docs/ROADMAP.md) | [Agent handoffs](docs/HANDOFF.md) | [Cloud tools](cloud/README.md)
 
-### Check types while editing
+### Quick checks while editing
+
+Run `npm run check` for headless tests related to staged, unstaged and untracked files.
+In a clean checkout it checks committed changes since the common ancestor with your local `origin/main`. It never fetches.
+To focus on specific files, use `npm run check -- src/ball-replay.ts` with one or more paths from the repo root.
+The command follows direct and indirect imports. An unknown path, missing Git information or empty change list selects all headless tests.
+It cannot infer computed imports or runtime file reads. Run `npm test` and `npm run build` before publishing code.
+
+For 11v11 worker parity run `npm run test:eleven -- --worker-only`. Use [the rendered checks](docs/match-lab.md#watch-the-autonomous-match) for viewer changes.
 
 Run `npm run typecheck:watch` from the repo root during a series of TypeScript edits.
 The first pass loads the project. Later passes reuse the compiler state.
@@ -104,9 +112,6 @@ Choose **Inspect** or a shirt number for the player's view, intention and physic
 Drag the timeline to seek.
 The scenario menu also opens the training examples, Ball Lab and the scripted 24-second motion previews (11v11, 1v1, 2v2 and 5v5).
 
-- For quick feedback on an edit, run `node tools/test-related.mjs src/ball-replay.ts` with one or more changed paths from the repo root.
-  It runs headless test files that import those paths directly or indirectly. An unknown path selects all headless tests.
-  The import scan cannot infer runtime file reads or computed paths. Keep the full checks before publishing.
 - `npm test` runs the headless checks. `npm run build` type-checks and bundles the viewer.
 - `npm run test:browser` starts a temporary local Vite server, tests Chromium using SwiftShader and saves captures to `artifacts/`. Set `GAME_CHROMIUM` for a different local Chromium executable.
 - In development, `window.__MATCH__` exposes `getState()`, `pause()`, `resume()`, `step(ticks)` and `restart(seed)`.
@@ -115,7 +120,7 @@ The scenario menu also opens the training examples, Ball Lab and the scripted 24
 
 ### Working on a shared machine
 
-For a small change, start with the affected files, for example `node --test tests/eleven-recording.test.ts`.
+Start with [quick checks](#quick-checks-while-editing) or a known test file such as `node --test tests/eleven-recording.test.ts`.
 For a headless pass while other jobs are running, use `npm run test:shared`.
 It runs the same files in one Node process, so the files share imports and global state.
 Keep `npm test` for isolated verification. To preserve isolation on one available slot, use `node --test --test-concurrency=1 tests/*.test.ts`.

@@ -10,6 +10,14 @@
 
 This applies to every part of the project, including AI, physics, UI, data and tests. For example, a shoulder bump changes body motion. If that changes boot contact, the ball already reflects it. A separate accuracy penalty would count the same bump twice.
 
+## Fast feedback during edits
+
+- Start with `npm run check` for headless tests related to local changes. In a shared checkout, pass only your paths, for example `npm run check -- src/ball-replay.ts`.
+- For repeated type checks, use `npm run typecheck:watch` and confirm a fresh result after each save. Stop it when done.
+- For 11v11 simulation parity, use `npm run test:eleven -- --worker-only`. Run the rendered check for viewer changes. Use `npm run test:shared` for broad feedback when CPU is shared.
+- Reuse matching research checkpoints and simulation caches. See [shared machine guidance](README.md#working-on-a-shared-machine).
+- Before publishing code, run `npm test`, `npm run build` and the relevant browser or research checks. Report the commands and any failures or skipped coverage.
+
 ## Working together
 
 - Read the [roadmap](docs/ROADMAP.md) and [handoff](docs/HANDOFF.md) for direction, responsibilities and shared interfaces.

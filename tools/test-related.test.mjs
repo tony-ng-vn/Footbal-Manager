@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+
+test('local edits take priority over committed changes and unknown inputs widen coverage', t => {
+  const cwd = mkdtempSync(join(tmpdir(), 'related-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  // A caller in a Git hook can have its own index and worktree in the environment.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')))
+  const git = (...args) => execFileSync('git', ['-c', 'core.hooksPath=disabled', ...args], { cwd, env })
+  const save = (path, source = '') => writeFileSync(join(cwd, path), source)
+  const check = (...args) => execFileSync(process.execPath, [join(import.meta.dirname, 'test-related.mjs'), ...args],
+    { cwd, env, encoding: 'utf8', stdio: 'pipe' }).split('\n')[0]
+
+  git('init', '-q')
+  mkdirSync(join(cwd, 'tests'))
+  save('leaf file.ts')
+  save('library.ts', "import './leaf file.ts'")
+  save('tests/a.test.ts', "import '../library.ts'")
+  save('tests/b.test.ts')
+  save('tests/c.test.ts')
+  const commit = () => git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'fixture', '--no-gpg-sign')
+  git('add', '.')
+  commit()
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+  assert.match(check(), /Running 3 of 3/)
+  save('leaf file.ts', 'export const n = 1')
+  assert.match(check(), /Running 1 of 3 .*a\.test\.ts/)
+  git('add', '.')
+  commit()
+  assert.match(check(), /Running 1 of 3 .*a\.test\.ts/)
+  save('tests/b.test.ts', 'export {}')
+  git('add', '.')
+  save('tests/d.test.ts')
+  assert.match(check(), /Running 2 of 4 .*b\.test\.ts.*d\.test\.ts/)
+  save('unknown.txt')
+  assert.match(check(), /Running 4 of 4/)
+  assert.match(check('library.ts'), /Running 1 of 4 .*a\.test\.ts/)
+})
