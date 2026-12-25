@@ -176,15 +176,16 @@ function settle({ self, others }: Belief, ball: Ball, field: Pitch, speed: numbe
   return checked ? point : undefined
 }
 
-// Rank a live approach from one sighting. Assume a neutral boot and rolling
+// Rank a live approach from one sighting. Continue the current stride on a rolling
 // ball. Other players are evaluated separately in the route risk calculation.
 const horizon = 1.5
-export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: Options = {}) {
+export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: Options = {}, boot?: Boot) {
   const runner = { ...self }
   const players = [runner]
-  const move = motor()
+  const move = motor(boot && new Map([[self.id, { phase: boot.phase, plant: boot.plant,
+    swing: boot.swing, preparationSteps: boot.preparationSteps ?? 0 }]]))
   const spent = new Set<number>()
-  let start: Boot[] = [{ ...shift(self, self.facing, OFFSET), plant: -1, phase: 0, swing: 0 }]
+  let start: Boot[] = [boot ? { ...boot } : { ...shift(self, self.facing, OFFSET), plant: -1, phase: 0, swing: 0 }]
   let state = {
     position: { x: ball.x, y: ball.y, z: 0 },
     velocity: { x: ball.vx, y: ball.vy, z: 0 },
@@ -200,7 +201,7 @@ export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: O
       const step = stepBall(state, players, commands, { start, end, spent }, self.team,
         undefined, options.pitch, options.homeDirection)
       const hit = command.swing > 0 && step.contacts.find(c => c.kind === 'strike')
-      if (hit) return { delay: (tick * substeps + i + hit.fraction) * DT, point: hit.position }
+      if (hit) return { delay: (tick * substeps + i + hit.fraction) * DT, point: hit.position, swing: end[0].swing }
       if (step.exit || spent.size) return
       state = step.ball
       start = end
@@ -208,7 +209,7 @@ export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: O
   }
 }
 
-function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: ReadonlyMap<string, number>, onlyReceiver?: string): Kick {
+function chooseKick(belief: Belief, ball: Ball, options: Options, boot?: Boot, runs?: ReadonlyMap<string, number>, onlyReceiver?: string): Kick {
   const { self, others, restart } = belief
   const { pitch: field = small, homeDirection } = options
   const direction = attacks(self.team, homeDirection)
@@ -223,19 +224,21 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
     // There is no live challenge while turning at a dead ball.
     // The motor still has to get all the way round to the chosen side.
     const timed = options.timedRoutes && !restart
-    const release = timed ? forecastRelease(self, ball, kick, options) : undefined
+    const release = timed ? forecastRelease(self, ball, kick, options, boot) : undefined
     // An unresolved approach pays the forecast horizon, without inventing a strike.
     const delay = timed ? release?.delay ?? horizon : 0
     const start = release?.point ?? (delay ? roll(ball, delay) : ball)
     const defenders = delay ? rivals.map(p => projectRun(p, delay, p.age)) : rivals
     const receiverAtKick = receiver && delay ? projectRun(receiver, delay, receiver.age) : receiver
     const runner = options.timedRoutes && (receiverAtKick ?? (kick.action === 'carry' ? self : undefined))
-    const end = runner ? meetingPoint(start, kick.aim, kick.swing, runner) : kick.aim
-    const risk = danger(defenders, start, end, pace, runner ? kick.swing : undefined)
+    // Price a pass at the predicted boot speed. Keep the full request for execution.
+    const delivery = receiver ? release?.swing ?? kick.swing : kick.swing
+    const end = runner ? meetingPoint(start, kick.aim, delivery, runner) : kick.aim
+    const risk = danger(defenders, start, end, pace, runner ? delivery : undefined)
     if (receiver && timed) kick.route = { id: receiver.id, x: receiver.x, y: receiver.y, risk }
     const metres = distance(ball, kick.aim)
     const benefit = options.value?.(belief, kick, {
-      base, metres, arrival: end, seconds: runner ? passTime(distance(start, end), kick.swing) : metres / pace, receiver
+      base, metres, arrival: end, seconds: runner ? passTime(distance(start, end), delivery) : metres / pace, receiver
     }) ?? base
     // Price preparation once instead of adding a second penalty for turning.
     // A half second lost to the approach costs roughly one open short pass.
@@ -388,7 +391,7 @@ export function makeBrain(support: Support, options: Options = {}) {
     const look = makeSensor(memory.sensor, options.peripheral, gaze)
     const readRuns = adapt ? makeRunReader(memory.runs) : undefined
     let { scan, commitment, requesting } = memory
-    function decide(belief: Belief): Intent {
+    function decide(belief: Belief, boot?: Boot): Intent {
       const { self, others, ball, restart, tick } = belief
       const runs = readRuns?.(belief)
       if (commitment && commitment.restart !== !!restart) commitment = undefined
@@ -468,9 +471,9 @@ export function makeBrain(support: Support, options: Options = {}) {
         const line = options.offside && mate && !mate.age ? readLine(belief, sign) : undefined
         const offside = mate && line !== undefined && sign * mate.x > line
         if (shifted || screen || offside) {
-          const revised = chooseKick(belief, ball, options, runs, route.id)
+          const revised = chooseKick(belief, ball, options, boot, runs, route.id)
           if (offside || (shifted && !revised.route) || (revised.route && route.risk < .5 && revised.route.risk >= .5)) {
-            const best = chooseKick(belief, ball, options, runs)
+            const best = chooseKick(belief, ball, options, boot, runs)
             if (best.route?.id === route.id) commitment.kick = best
             else {
               replacement = best
@@ -488,7 +491,7 @@ export function makeBrain(support: Support, options: Options = {}) {
           return { action: 'hold', facing: bearing, target: shift(ball, bearing, -plantDistance), swing: 0,
             reason: 'Bring my foot back before another strike.' }
         }
-        const kick = replacement ?? chooseKick(belief, ball, options, runs)
+        const kick = replacement ?? chooseKick(belief, ball, options, boot, runs)
         // Reconsider while waiting or walking up. Once close enough to
         // circle the stationary ball, allow time to plant on the chosen
         // side. This expires even if positioning or contact fails.
@@ -547,7 +550,7 @@ export function makeBrain(support: Support, options: Options = {}) {
         }
         belief.restrictedPlayer = restart ? undefined : memory.restartTaker?.id
       }
-      let intent = decide(belief)
+      let intent = decide(belief, sight.ownBoot)
       // Keep the decision time even when the approach lasts several
       // observations. Sightings in the kick rationale belong to that time.
       if (commitment?.chosenAt !== undefined && intent.aim)

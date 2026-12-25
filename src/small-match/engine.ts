@@ -128,7 +128,7 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
     const intents = players.map((p, i) => decide[i]({
       tick, self: { ...p }, others: players.filter(q => q !== p).map(q => ({ ...q })),
       ball: { x: position.x, y: position.y, vx: velocity.x, vy: velocity.y },
-      restrictedPlayer: period ? undefined : restrictedPlayer, recovering: spent.has(i), bootSwing: boots[i].swing,
+      restrictedPlayer: period ? undefined : restrictedPlayer, recovering: spent.has(i), bootSwing: boots[i].swing, ownBoot: { ...boots[i] },
       justTouched: recentTouches ? time - (recentTouches.get(p.id) ?? -Infinity) < .35
         : last?.player === p.id && time - last.time < .35,
       restart: copyRestart(restart)
