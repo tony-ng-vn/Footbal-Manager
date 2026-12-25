@@ -1,8 +1,11 @@
+import { motor } from './movement.ts'
+import { stepBall } from './rules/contact.ts'
+import { substeps } from './engine.ts'
 import { OFFSET } from '../possession.ts'
 import { sin, cos, atan2 } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS } from '../physics/types.ts'
-import { approachTime, copyIntent, contactDistance, running, windup, field as small, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { approachTime, copyIntent, contactDistance, running, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { arrival, danger, deflection, meetingPoint, passSwing, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
@@ -172,13 +175,36 @@ function settle({ self, others }: Belief, ball: Ball, field: Pitch, speed: numbe
   return checked ? point : undefined
 }
 
-// A lower bound for the body to arrive behind the ball and the boot
-// to wind up. The two can overlap. The motor still decides both.
-function releaseTime(self: Runner, ball: Point, kick: Kick) {
-  const facing = angle(ball, kick.aim)
-  const plant = shift(ball, facing, -OFFSET - contactDistance)
-  const turn = Math.abs(wrap(self.facing - facing)) / running.turn
-  return Math.max(arrival(self, plant, 0), turn + windup(kick.swing))
+// Rank a live approach from one sighting. Assume a neutral boot and rolling
+// ball. Other players are evaluated separately in the route risk calculation.
+const horizon = 1.5
+export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: Options = {}) {
+  const runner = { ...self }
+  const players = [runner]
+  const move = motor()
+  const spent = new Set<number>()
+  let start: Boot[] = [{ ...shift(self, self.facing, OFFSET), plant: -1, phase: 0, swing: 0 }]
+  let state = {
+    position: { x: ball.x, y: ball.y, z: 0 },
+    velocity: { x: ball.vx, y: ball.vy, z: 0 },
+    spin: { x: -ball.vy / RADIUS, y: ball.vx / RADIUS, z: 0 }
+  }
+  for (let tick = 0; tick < horizon * TICK_HZ; tick++) {
+    const { position, velocity } = state
+    const seen = { x: position.x, y: position.y, vx: velocity.x, vy: velocity.y, age: ball.age }
+    const command = approach(runner, seen, kick, false, true, options.placeContact)
+    const commands = [command]
+    for (let i = 0; i < substeps; i++) {
+      const end = move(players, commands, options.pitch)
+      const step = stepBall(state, players, commands, { start, end, spent }, self.team,
+        undefined, options.pitch, options.homeDirection)
+      const hit = command.swing > 0 && step.contacts.find(c => c.kind === 'strike')
+      if (hit) return { delay: (tick * substeps + i + hit.fraction) * DT, point: hit.position }
+      if (step.exit || spent.size) return
+      state = step.ball
+      start = end
+    }
+  }
 }
 
 function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: ReadonlyMap<string, number>): Kick {
@@ -195,8 +221,11 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, runs?: Readonl
   function consider(kick: Kick, base: number, pace: number, receiver?: Seen) {
     // There is no live challenge while turning at a dead ball.
     // The motor still has to get all the way round to the chosen side.
-    const delay = options.timedRoutes && !restart ? releaseTime(self, ball, kick) : 0
-    const start = delay ? roll(ball, delay) : ball
+    const timed = options.timedRoutes && !restart
+    const release = timed ? forecastRelease(self, ball, kick, options) : undefined
+    // An unresolved approach pays the forecast horizon, without inventing a strike.
+    const delay = timed ? release?.delay ?? horizon : 0
+    const start = release?.point ?? (delay ? roll(ball, delay) : ball)
     const defenders = delay ? rivals.map(p => projectRun(p, delay, p.age)) : rivals
     const receiverAtKick = receiver && delay ? projectRun(receiver, delay, receiver.age) : receiver
     const runner = options.timedRoutes && (receiverAtKick ?? (kick.action === 'carry' ? self : undefined))
