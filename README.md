@@ -103,6 +103,18 @@ The scenario menu also opens the training examples, Ball Lab and the scripted 24
   State is a detached snapshot at the last whole tick.
   Drills also expose `loadScenario(id)` for `possession`, `timing`, `full`, `duel`, `cover` and `small`.
 
+### Working on a shared machine
+
+For a small change, start with the affected files, for example `node --test tests/eleven-recording.test.ts`.
+For a headless pass while other jobs are running, use `npm run test:shared`.
+It runs the same files in one Node process, so the files share imports and global state.
+Keep `npm test` for isolated verification. To preserve isolation on one available slot, use `node --test --test-concurrency=1 tests/*.test.ts`.
+
+A shared runner may count queue time against your deadline.
+Reserve enough time for a measured batch before starting it. If the runner declines a job, record it as unrun and keep the inputs.
+For example, resume the [timing pilot](research/experiments/README.md) with its existing plan and cache instead of starting a fresh fit.
+For [simulation batches](simulation-engine/README.md), use `--workers 1` on one available slot and omit `--refresh` to reuse matching work.
+
 ## Ball Physics Lab
 
 Open **Ball Lab** from Match Lab or visit `/ball.html` on the same Vite server. Pick a swing, drag the contact point or change the sliders, then press **Kick**. Changing a setting previews a new shot. Try moving the point outside the ball to miss, or use **Bending** and **Overhead** to see sideways drift. Presets keep the selected surface and crosswind.
