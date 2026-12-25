@@ -317,13 +317,16 @@ async function train(){
       if(!data) state('WAITING')
       else {
         if(data.id!==runId || snapshots.length<=data.epoch){
-          const steps=await (await fetch('/steps.json',{cache:'no-store'})).json()
-          if(data.id!==runId){closeBatch();runId=data.id;snapshots=[];inspecting=false;group='same'}
-          totalEpochs=data.total
-          rates=data.rates
-          if(steps?.id===runId && steps.snapshots.length>data.epoch){
-            snapshots=steps.snapshots.slice(0,data.epoch+1)
-            if(!inspecting && data.epoch===data.total && !model && location.search.includes('epoch=')) {
+          const {readHistory}=await import('./training-history.ts')
+          const changed=data.id!==runId
+          const next=await readHistory('/steps.json',data,changed?[]:snapshots)
+          if(next){
+            const first=!runId
+            if(changed){closeBatch();runId=data.id;inspecting=false;group='same'}
+            totalEpochs=data.total
+            rates=data.rates
+            snapshots=next
+            if(!inspecting && data.epoch===data.total && first && location.search.includes('epoch=')) {
               const n=Number(new URLSearchParams(location.search).get('epoch'))
               inspect(Number.isInteger(n) && n>=0 && n<=data.total?n:data.total)
             }else if(!inspecting) review(data.epoch)
@@ -331,13 +334,16 @@ async function train(){
               slider.max=String(data.epoch)
               btn('forward').disabled=slider.valueAsNumber===data.epoch
             }
-          }else if(epoch!==data.epoch || !model){
+          }else if(!snapshots.length && (epoch!==data.epoch || !model)){
+            rates=data.rates
             el('review').hidden=true
             update(data,data.total)
             revision++
           }
         }
-        if(!inspecting && !done) state(Date.now()-data.time>15000?'STALE':'LIVE')
+        if(inspecting) state('REVIEW')
+        else if(snapshots.length && (data.id!==runId || snapshots.length<=data.epoch)) state('WAITING')
+        else state(done?'FINISHED':Date.now()-data.time>15000?'STALE':'LIVE')
       }
     }catch{state('OFFLINE')}
   }else if(!paused){

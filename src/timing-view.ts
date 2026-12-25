@@ -1,3 +1,4 @@
+import { readHistory } from './training-history.ts'
 import { drawPossession } from './possession-canvas.ts'
 import { timingTrial } from './stopping.ts'
 import { possession, decisionTicks } from './possession.ts'
@@ -202,23 +203,24 @@ function status(message: string) {
   el('state').dataset.state = message
 }
 
-async function read(file: string) {
-  const r = await fetch('/stopping/' + file + '.json', { cache: 'no-store', signal: AbortSignal.timeout(5000) })
+async function readLive(): Promise<Feed | null> {
+  const r = await fetch('/stopping/live.json', { cache: 'no-store', signal: AbortSignal.timeout(5000) })
   if (!r.ok) throw new Error('Feed unavailable')
   return r.json()
 }
 
 async function poll() {
   try {
-    const live: Feed | null = await read('live')
+    const live = await readLive()
     if (!live) return status('Waiting')
-    if (feed?.id !== live.id || feed.epoch !== live.epoch) {
-      const data = await read('steps')
-      if (data?.id !== live.id || data.snapshots.length <= live.epoch) return status('Updating')
+    const changed = feed?.id !== live.id
+    if (!changed && live.epoch < snapshots.length - 1) return status('Feed delayed')
+    if (changed || snapshots.length <= live.epoch) {
+      const next = await readHistory('/stopping/steps.json', live, changed ? [] : snapshots)
+      if (!next) return status('Updating')
       const first = !feed
-      const changed = feed?.id !== live.id
       feed = live
-      snapshots = data.snapshots.slice(0, live.epoch + 1)
+      snapshots = next
       input.max = String(firstSeed + snapshots[0].hits.length - 1)
       if (!Number.isInteger(seed) || seed < firstSeed || seed > Number(input.max)) seed = firstSeed
       el('notice').hidden = true
