@@ -97,6 +97,9 @@ Choose **Inspect** or a shirt number for the player's view, intention and physic
 Drag the timeline to seek.
 The scenario menu also opens the training examples, Ball Lab and the scripted 24-second motion previews (11v11, 1v1, 2v2 and 5v5).
 
+- For quick feedback on an edit, run `node tools/test-related.mjs src/ball-replay.ts` with one or more changed paths from the repo root.
+  It runs headless test files that import those paths directly or indirectly. An unknown path selects all headless tests.
+  The import scan cannot infer runtime file reads or computed paths. Keep the full checks before publishing.
 - `npm test` runs the headless checks. `npm run build` type-checks and bundles the viewer.
 - `npm run test:browser` starts a temporary local Vite server, tests Chromium using SwiftShader and saves captures to `artifacts/`. Set `GAME_CHROMIUM` for a different local Chromium executable.
 - In development, `window.__MATCH__` exposes `getState()`, `pause()`, `resume()`, `step(ticks)` and `restart(seed)`.
