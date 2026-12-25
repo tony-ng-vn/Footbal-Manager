@@ -60,6 +60,18 @@ test('a stochastic rollout depends only on weights, match seed and noise seed', 
   }))
 })
 
+test('both arenas charge user and system CPU in milliseconds', async t => {
+  const start = { user: 5000, system: 2000 }
+  t.mock.method(process, 'cpuUsage', (previous?: NodeJS.CpuUsage) => {
+    if (!previous) return start
+    assert.equal(previous, start)
+    return { user: 1750, system: 500 }
+  })
+  const team = { label: 'baseline' }
+  assert.equal((await play3(team, team, seed, { seconds: 1 })).ms, 2.25)
+  assert.equal((await play11(team, team, seed, { seconds: 1 })).ms, 2.25)
+})
+
 test('the pool returns results in request order and matches a direct run', async () => {
   const jobs: Job[] = [3, 1, 2, 0].map(k => ({ env: '3v3', home: { label: 'baseline' }, away: { label: 'baseline' }, seed: seed + k, seconds: 10 }))
   const pooled = await runJobs(jobs, { workers: 2 })
