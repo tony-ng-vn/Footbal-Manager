@@ -73,34 +73,40 @@ export class Pool {
 
   constructor(workers = defaultWorkers()) {
     this.workers = workers
+    if (!Number.isSafeInteger(workers) || workers < 1) throw new RangeError('Expected a positive worker count')
+  }
+
+  #startWorker() {
     const serve = fileURLToPath(new URL('./serve.ts', import.meta.url))
-    for (let i = 0; i < workers; i++) {
-      const child = spawn('nice', ['-n', '10', process.execPath, '--no-warnings', serve],
-        { cwd: root, stdio: ['pipe', 'pipe', 'inherit'] })
-      createInterface({ input: child.stdout! }).on('line', line => {
-        const waiting = this.#waiting.get(child)
-        if (!waiting) return
-        this.#waiting.delete(child)
-        this.#idle.push(child)
-        try {
-          const reply = JSON.parse(line)
-          if (reply.error) waiting.reject(new Error(reply.error))
-          else waiting.resolve(reply.result)
-        } catch (error) { waiting.reject(error as Error) }
-        this.#next()
-      })
-      child.on('exit', code => {
-        const waiting = this.#waiting.get(child)
-        this.#waiting.delete(child)
-        if (!this.#closed) waiting?.reject(new Error('A simulation worker exited with code ' + code))
-      })
-      this.#children.push(child)
+    const child = spawn('nice', ['-n', '10', process.execPath, '--no-warnings', serve],
+      { cwd: root, stdio: ['pipe', 'pipe', 'inherit'] })
+    createInterface({ input: child.stdout! }).on('line', line => {
+      const waiting = this.#waiting.get(child)
+      if (!waiting) return
+      this.#waiting.delete(child)
       this.#idle.push(child)
-    }
+      try {
+        const reply = JSON.parse(line)
+        if (reply.error) waiting.reject(new Error(reply.error))
+        else waiting.resolve(reply.result)
+      } catch (error) { waiting.reject(error as Error) }
+      this.#next()
+    })
+    child.on('exit', code => {
+      const waiting = this.#waiting.get(child)
+      this.#waiting.delete(child)
+      if (!this.#closed) waiting?.reject(new Error('A simulation worker exited with code ' + code))
+    })
+    this.#children.push(child)
+    this.#idle.push(child)
   }
 
   #next() {
-    while (this.#idle.length && this.#queue.length) {
+    while (this.#queue.length && !this.#closed) {
+      if (!this.#idle.length) {
+        if (this.#children.length >= this.workers) return
+        this.#startWorker()
+      }
       const child = this.#idle.pop()!, item = this.#queue.shift()!
       this.#waiting.set(child, item)
       child.stdin!.write(JSON.stringify({ id: 0, job: item.job }) + '\n')
@@ -108,6 +114,7 @@ export class Pool {
   }
 
   one(job: Job) {
+    if (this.#closed) return Promise.reject(new Error('Simulation pool is closed'))
     return new Promise<JobResult>((resolve, reject) => {
       this.#queue.push({ job, resolve, reject })
       this.#next()
@@ -115,21 +122,33 @@ export class Pool {
   }
 
   async run(jobs: readonly Job[], { cache = false, progress }: Omit<Options, 'workers'> = {}): Promise<JobResult[]> {
+    // Lookups for a batch happen before its first match can finish. Share a
+    // cold miss by the exact disk key, but give callers independent results.
+    const pending = new Map<string, Promise<JobResult>>()
+    const load = async (job: Job, path: string) => {
+      const result = await this.one(job)
+      mkdirSync(dirname(path), { recursive: true })
+      const partial = path + '.' + process.pid + '.tmp'
+      writeFileSync(partial, JSON.stringify(result))
+      renameSync(partial, path)
+      return result
+    }
+    const resolveJob = (job: Job) => {
+      if (!cache || job.frames) return this.one(job)
+      const path = cachePath(key(job))
+      const running = pending.get(path)
+      if (running) return running.then(result => structuredClone(result))
+      try {
+        const hit = JSON.parse(readFileSync(path, 'utf8')) as JobResult
+        if (hit) return hit
+      } catch { /* Missing or incomplete cache entry. */ }
+      const work = load(job, path)
+      pending.set(path, work)
+      return work
+    }
     let done = 0
     return Promise.all(jobs.map(async job => {
-      // Frames are large and cheap to regenerate from the seed. Do not cache them.
-      const path = cache && !job.frames ? cachePath(key(job)) : undefined
-      let result: JobResult | undefined
-      if (path) try { result = JSON.parse(readFileSync(path, 'utf8')) } catch {}
-      if (!result) {
-        result = await this.one(job)
-        if (path) {
-          mkdirSync(join(path, '..'), { recursive: true })
-          const partial = path + '.' + process.pid + '.tmp'
-          writeFileSync(partial, JSON.stringify(result))
-          renameSync(partial, path)
-        }
-      }
+      const result = await resolveJob(job)
       progress?.(++done, jobs.length)
       return result
     }))
