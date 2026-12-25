@@ -16,7 +16,7 @@ This applies to every part of the project, including AI, physics, UI, data and t
   Check [open PRs](https://github.com/tony-ng-vn/Footbal-Manager/pulls?q=is%3Apr+is%3Aopen) for overlapping work before you start and before publishing.
   Preserve your working branch.
   Keep decisions, experiments and shipped gameplay distinct.
-- For experiments, use the [football-research skill](.agents/skills/football-research/SKILL.md) and check [prior results](research/experiments/README.md) before generating data.
+- For experiments, check [prior results](research/experiments/README.md) and follow the [experiment protocol](research/experiments/protocol.md) before generating data.
 - Keep one deterministic simulation for the same seed and inputs.
   The reference teams are configuration.
   Check a changed lineup, opponent or observation before attributing a result to a mechanism.

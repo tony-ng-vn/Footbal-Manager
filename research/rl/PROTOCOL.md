@@ -1,7 +1,7 @@
 # RL protocol
 
 These rules keep eight experiments comparable and their published numbers defensible.
-They extend [AGENTS.md](../../AGENTS.md), the [research handoff](../../docs/HANDOFF.md#research-handoff) and the [football-research skill](../../.agents/skills/football-research/SKILL.md).
+They extend [AGENTS.md](../../AGENTS.md) and the [research handoff](../../docs/HANDOFF.md#research-handoff).
 
 ## What a learned player may use
 
