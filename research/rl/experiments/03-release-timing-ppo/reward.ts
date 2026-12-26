@@ -8,6 +8,7 @@
 // trainer's per-second discount continues it. A goal ends the episode: the
 // kickoff that follows owes nothing to the earlier wait.
 import { possessions, teamStats } from '../../../small-match/evaluation/events.ts'
+import { byPlayer } from '../../core/decisions.ts'
 import type { RewardContext } from '../../core/jobs.ts'
 
 type Params = { goal?: number, direct?: number, turnover?: number, gamma?: number }
@@ -31,8 +32,7 @@ export function reward({ steps, events, hz, params }: RewardContext) {
     if (value[0] || value[1]) moments.push({ time: e.time, value, goal: e.kind === 'goal' })
   }
   const rew = steps.map(() => 0), done = steps.map(() => 0)
-  const byAgent = new Map<string, number[]>()
-  steps.forEach((s, i) => byAgent.set(s.agent, [...byAgent.get(s.agent) ?? [], i]))
+  const byAgent = byPlayer(steps)
   for (const rows of byAgent.values()) {
     let m = 0
     rows.forEach((i, k) => {
