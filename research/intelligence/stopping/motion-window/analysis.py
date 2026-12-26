@@ -36,6 +36,22 @@ def errors(gaps, cap=math.inf):
             for k in METHODS}
 
 
+class OpeningDraws:
+    """Share draws across all contrasts. Constant errors never need them."""
+
+    def __init__(self, n):
+        self.n = n
+        self.rows = None
+
+    def __iter__(self):
+        if self.rows is None:
+            rng = random.Random(59172000)
+            # The registered 64 openings fit in one byte per sampled index.
+            pack = bytes if self.n <= 256 else tuple
+            self.rows = [pack(rng.choices(range(self.n), k=self.n)) for _ in range(4000)]
+        return iter(self.rows)
+
+
 def contrast(sizes, differences, draws):
     # Divide by requests, including when an opening is drawn multiple times.
     n, groups = sum(sizes), len(sizes)
@@ -55,10 +71,10 @@ def contrast(sizes, differences, draws):
     interval = [mean - radius, mean + radius]
     ratios = []
     for indices in draws:
-        count = sum(sizes[i] for i in indices)
+        count = sum(map(sizes.__getitem__, indices))
         if not count:
             return dict(unresolved, mean=mean, interval=interval)
-        ratios.append(math.fsum(differences[i] for i in indices) / count)
+        ratios.append(math.fsum(map(differences.__getitem__, indices)) / count)
     ratios.sort()
     boot = [ratios[24], ratios[3975]]
     verdict = "unresolved"
@@ -98,8 +114,7 @@ def summarize(openings):
         raise ValueError("Expected distinct openings in ascending order")
     for opening in openings:
         check(opening["games"])
-    randomizer = random.Random(59172000)
-    draws = [randomizer.choices(range(n), k=n) for _ in range(4000)]
+    draws = OpeningDraws(n)
     press = {}
     for level in LEVELS:
         blocks = [[r for g in s["games"] if g["press"] == level for r in g["rows"]] for s in openings]
