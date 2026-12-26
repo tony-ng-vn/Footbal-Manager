@@ -64,9 +64,10 @@ export class Playback {
     return structuredClone(this.#sample(this.#scenario, this.#tick, this.#seed))
   }
 
-  interpolated(at?: number): Frame {
+  // Interpolation writes to the copy. A custom copier must detach the entire sample.
+  interpolated(at?: number, copy: (frame: Frame) => Frame = structuredClone): Frame {
     const tick = at === undefined ? this.#tick : Math.floor(at)
-    const frame = structuredClone(this.#sample(this.#scenario, tick, this.#seed))
+    const frame = copy(this.#sample(this.#scenario, tick, this.#seed))
     const t = at === undefined ? this.#fraction : at - tick
     if (!t) return frame
     frame.tick += t
