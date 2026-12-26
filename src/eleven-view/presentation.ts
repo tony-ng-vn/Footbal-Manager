@@ -5,12 +5,11 @@ import { fullPitch } from '../match-view/ground.ts'
 import { displayRadius, stage } from '../match-view/stage.ts'
 import { timeline } from '../match-view/timeline.ts'
 import { TICK_HZ } from '../types.ts'
+import { lookahead as pad, stripTicks as span } from '../eleven/playback.ts'
 import type { Archive } from '../eleven/recording.ts'
 import type { Fixture } from '../eleven/match.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import { cameraTrack, inspectionCamera, type View } from './camera.ts'
-
-export const lookahead = 2 * TICK_HZ
 
 // Decode only the current strip. The warm-up overlap supplies cadence, contact
 // lead-in and camera lookahead. Never interpolate players across a half-time cut.
@@ -19,7 +18,6 @@ export function strip(archive: Archive, config: Fixture, tick: number) {
   const start = tick < half ? 0 : half
   const stop = tick < half ? half : 2 * half
   const end = Math.min(archive.end, stop)
-  const span = 6 * TICK_HZ, pad = lookahead
   const block = start + Math.floor((tick - start) / span) * span
   const first = Math.max(start, block - pad), last = Math.min(end, block + span + pad)
   const frames = Array.from({ length: last - first + 1 }, (_, i) => {
