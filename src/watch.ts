@@ -312,6 +312,7 @@ let sampling:MessageChannel|undefined
 let runId=''
 type Live=Pick<Snapshot,'epoch'|'weights'|'bce'|'reception'> & {id:string,total:number,rates:number[],time:number}
 let lastLive:{tag:string,data:Live}|undefined
+let displayedLiveTag:string|undefined
 async function train(){
   let delay=250
   if(cloud){
@@ -345,11 +346,13 @@ async function train(){
               slider.max=String(data.epoch)
               btn('forward').disabled=slider.valueAsNumber===data.epoch
             }
-          }else if(!snapshots.length && (epoch!==data.epoch || !model)){
+          }else if(!snapshots.length && (epoch!==data.epoch || !model || displayedLiveTag!==lastLive?.tag)){
             rates=data.rates
             prepareHistory()
             el('review').hidden=true
             update(data,data.total)
+            // A failed history request can leave the displayed fallback behind the cached response.
+            displayedLiveTag=lastLive?.tag
             revision++
           }
         }
