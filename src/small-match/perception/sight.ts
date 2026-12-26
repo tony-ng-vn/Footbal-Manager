@@ -1,7 +1,7 @@
 import type { Sample } from './ball.ts'
 import { sin, cos } from '../angles.ts'
 import { TICK_HZ } from '../../types.ts'
-import type { Belief, Point, Runner, Sight } from '../model.ts'
+import { outfieldRun, type Belief, type Point, type Runner, type Sight } from '../model.ts'
 
 type Motion = Point & { vx: number, vy: number }
 type Track<T> = { tick: number, seen: T }
@@ -90,6 +90,9 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
       runners.set(id, { tick, seen: { id, team, number, keeper, facing, x, y, vx, vy } })
     }
     const belief: Belief = { tick, self: { ...self }, justTouched, recovering, restrictedPlayer, others: [] }
+    // Only the observer knows their own sprint curve. Every other outfielder
+    // is estimated from observed motion and the same public reference pace.
+    if (self.physical?.tapered) belief.self.race = self.physical
     if (gaze) belief.gaze = direction
     // Restored memories can change keys without changing size. Cache only the verified order.
     const ordered = sortedIds.length === runners.size && sortedIds.every(id => runners.get(id)?.seen.id === id)
@@ -99,7 +102,9 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
       const age = (tick - then) / TICK_HZ
       if (age > 1.5) { runners.delete(id); continue }
       if (seen.id !== id) cacheable = false
-      belief.others.push(advanceRun({ ...seen, age }, runTime(age, 0)))
+      const track = advanceRun({ ...seen, age }, runTime(age, 0))
+      if (belief.self.race && !track.keeper) track.race = outfieldRun
+      belief.others.push(track)
     }
     if (!ordered) {
       belief.others.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)

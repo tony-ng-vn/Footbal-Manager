@@ -1,5 +1,5 @@
 import { TICK_HZ } from '../types.ts'
-import { arrival, danger, meetingPoint, passSwing, spaceNear } from '../small-match/perception/reach.ts'
+import { arrival, danger, meetingPoint, gradedPassSwing, spaceNear } from '../small-match/perception/reach.ts'
 import { distance, type Belief, type Direction, type Point } from '../small-match/model.ts'
 import type { Ground } from './formation.ts'
 
@@ -21,7 +21,7 @@ export function opening(view: Belief, anchor: Point, sign: Direction, pitch: Gro
     // Balance travel time against the cost of leaving the assigned role.
     ready.x = point.x
     ready.y = point.y
-    const swing = passSwing(length)
+    const swing = gradedPassSwing(length)
     const end = meetingPoint(ball!, point, swing, ready)
     // A nearby teammate can draw a marker into the receiving space.
     const space = spaceNear(others, self.team, point, 8)

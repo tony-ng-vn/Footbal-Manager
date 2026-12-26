@@ -2,8 +2,8 @@ import { TICK_HZ } from '../types.ts'
 import { streamWithRoles, type MatchState, type ReadTurn, type Sample } from '../small-match/engine.ts'
 import { attacks } from '../small-match/rules/boundary.ts'
 import { offsideBounds } from '../small-match/rules/offside.ts'
-import { arrival, danger, passSwing, passTime } from '../small-match/perception/reach.ts'
-import { approachTime, distance, resolvePhysical, type Physical, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
+import { arrival, danger, gradedPassSwing, passTime } from '../small-match/perception/reach.ts'
+import { approachTime, distance, outfield, resolvePhysical, type Physical, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
 import { lineDrop, makeCoach, possession, intensity, type Adjustment, type CoachView, type Plan } from './coaching.ts'
 import { formation, regulation, type Ground } from './formation.ts'
 import { squadPolicy, type Ability, type Observe, type Tune } from './decisions.ts'
@@ -21,20 +21,27 @@ export type HalfEnd = Pick<MatchFrame, 'players' | 'boots' | 'ball' | 'score'>
 export type MatchSample = Sample & { period: 1 | 2, changes: Command[], halfEnd?: HalfEnd }
 
 // Peripheral offsets the view cosine. Lead scales the projected run time.
-function side(name: string, short: string, template: Plan, profiles: [number, number][]): Side {
+function side(seed: number, name: string, short: string, template: Plan, profiles: [number, number][]): Side {
   const plan = structuredClone(template)
-  const roster = plan.roles.map(({ number, name }, i) =>
-    ({ number, name, peripheral: profiles[i][0], lead: profiles[i][1] }))
+  // Rotate the three synthetic shooting profiles across reference fixtures.
+  // Custom squads supply the player's own limit directly on the roster.
+  const shots = [16, 19, 21]
+  const roster = plan.roles.map(({ number, name, duty }, i) => {
+    const player = { number, name, peripheral: profiles[i][0], lead: profiles[i][1] }
+    if (duty === 'keeper') return player
+    const shotSpeed = shots[((seed + number) % shots.length + shots.length) % shots.length]
+    return { ...player, physical: { shotSpeed } }
+  })
   return { name, short, plan, roster, starter: 9 }
 }
 
 export function reference(seed = 20261220): Fixture {
   return { seed, pitch: regulation, offside: true, halfSeconds: 45 * 60, opening: seed & 1 ? 1 : 0, homeDirection: 1, teams: [
-    side('Manchester City', 'MCI', possession, [
+    side(seed, 'Manchester City', 'MCI', possession, [
       [-.08,1], [.02,.95], [-.02,1], [-.1,1.04], [.04,.94], [-.12,1.11],
       [.04,1.14], [-.06,1.15], [.07,.92], [-.09,1.13], [.01,1.06],
     ]),
-    side('Liverpool', 'LIV', intensity, [
+    side(seed, 'Liverpool', 'LIV', intensity, [
       [-.07,1], [-.1,1.15], [-.05,1.12], [.02,.95], [-.06,1.04], [-.11,1.01],
       [.05,1.17], [.03,1.1], [-.07,1.04], [-.04,1.07], [.04,1.14],
     ]),
@@ -77,7 +84,7 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
         // Test whether the run could beat a normal pass into the space a drop protects.
         const target = { x: direction * depth, y: p.y }
         const length = distance(ball, target)
-        const swing = passSwing(length)
+        const swing = gradedPassSwing(length)
         if (arrival(p, target) <= passTime(length, swing) &&
             danger(defenders, ball, target, 7, swing) < .5) behind++
       }
@@ -109,7 +116,8 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
     ], home, opening, second ? cut : 0, tail?.frame.score)
     for (const p of period.players) {
       const body = abilities[p.team].get(p.number)?.physical
-      if (body) p.physical = resolvePhysical(body)
+      if (!p.keeper) p.physical = body ? resolvePhysical({ ...outfield, ...body }) : outfield
+      else if (body) p.physical = resolvePhysical(body)
     }
     period.offside = fixture.offside
     period.endTick = part * cut

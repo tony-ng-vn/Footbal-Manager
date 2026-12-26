@@ -226,7 +226,7 @@ test('a keeper sees only their last recorded estimate with elapsed time, includi
 test('transferred tracks preserve fresh, missing and remembered players in roster order', () => {
   for (const variant of ['standard', 'pair', 'narrow']) {
     const config = reference(83167)
-    config.halfSeconds = 3.05
+    config.halfSeconds = variant === 'narrow' ? 6 : 3.05
     // With two players even one older sighting makes a dense trace as small.
     if (variant === 'pair') for (const team of config.teams) {
       team.plan.roles = team.plan.roles.filter(p => p.number === team.starter)
@@ -235,7 +235,7 @@ test('transferred tracks preserve fresh, missing and remembered players in roste
     // Narrow vision at speed leaves enough older sightings to overflow a byte offset.
     if (variant === 'narrow') for (const team of config.teams) for (const p of team.roster) {
       p.physical = { speed: 9 }
-      p.peripheral = .9
+      p.peripheral = .95
     }
     const views: Belief['others'][] = []
     const expected = [...match(config, { observe(view) { views.push(view.others) } })]
@@ -270,7 +270,7 @@ test('transferred tracks preserve fresh, missing and remembered players in roste
 
 test('the final interval survives the cut without a second decision or a sprint across the field', () => {
   const config = reference(42)
-  config.halfSeconds = 1.4
+  config.halfSeconds = 1.45
   const cut = config.halfSeconds * TICK_HZ
   const seen: string[] = []
   const prefix = [...match(config, { seconds: config.halfSeconds })].at(-1)!
@@ -316,7 +316,7 @@ test('a final interval goal keeps its crossing at full time and only halftime st
       team.roster = team.roster.filter(p => p.number === team.starter)
       team.plan.roles[0].home = [-.8, .75]
     }
-    game.halfSeconds = 3.6
+    game.halfSeconds = 3.4
     const tape = [...match(game)]
     const half = tape[game.halfSeconds * TICK_HZ]
     const end = tape.at(-1)!
@@ -332,7 +332,7 @@ test('a final interval goal keeps its crossing at full time and only halftime st
     assert.equal(end.frame.restart, undefined)
     // Stopping a recording at that instant must not end a longer half.
     game.halfSeconds = 4
-    const prefix = [...match(game, { seconds: 3.6 })].at(-1)!
+    const prefix = [...match(game, { seconds: half.frame.tick / TICK_HZ })].at(-1)!
     assert.equal(prefix.frame.restart?.kind, 'kickoff')
     assert.deepEqual(prefix, [...match(game)][prefix.frame.tick])
   }
