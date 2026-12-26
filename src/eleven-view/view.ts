@@ -512,18 +512,31 @@ function startMatch() {
   const [home, away] = config.teams
   set('home', home.short)
   set('away', away.short)
+  startWorker(orient)
+  return orient
+}
+
+function startWorker(orient: ReturnType<typeof ballOrientation>, canRetry = true) {
   const source = new Worker(new URL('../eleven/worker.ts', import.meta.url), { type: 'module' })
   worker = source
   // A delivery already queued by the previous worker cannot belong to this archive.
   const active = () => !failed && worker === source
-  source.onerror = event => { if (active()) fail(event.message || 'The simulation worker could not load.') }
+  source.onerror = event => {
+    if (!active()) return
+    // A failed script fetch can emit a plain Event. Runtime errors use ErrorEvent.
+    if (!canRetry || event instanceof ErrorEvent) return fail(event.message || 'The simulation worker could not load.')
+    source.terminate()
+    try { startWorker(orient, false) }
+    catch (error) { fail(error) }
+  }
   source.addEventListener('messageerror', () => {
     if (active()) fail('Could not read the match recording. Reload to try again.')
   })
   source.onmessage = ({ data }: MessageEvent<Packet | { error: string }>) => {
     if (!active()) return
-    if ('error' in data) return fail(data.error)
+    canRetry = false
     try {
+      if ('error' in data) return fail(data.error)
       archive.append(data)
       orient.prepareNext()
       if (data.roster) for (const p of data.roster) {
@@ -542,7 +555,6 @@ function startMatch() {
     } catch (error) { fail(error) }
   }
   source.postMessage({ ...config, viewTick: at })
-  return orient
 }
 
 async function boot() {
