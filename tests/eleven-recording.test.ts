@@ -9,6 +9,54 @@ import { Archive, packetArrays, record, traceStep } from '../src/eleven/recordin
 import { strip } from '../src/eleven-view/presentation.ts'
 import { TICK_HZ } from '../src/types.ts'
 
+test('the archive rejects incompatible or incomplete transfers before publishing any ticks', () => {
+  const config = reference(83167)
+  config.halfSeconds = .6
+  const [sender] = record(config, 6)
+  const first = structuredClone(sender, { transfer: packetArrays(sender).map(a => a.buffer) })
+  const unversioned = { ...first }
+  Reflect.deleteProperty(unversioned, 'layout')
+  const archive = new Archive()
+  for (const packet of [
+    unversioned, { ...first, layout: first.layout + 1 }, sender, { ...first, roster: undefined },
+    { ...first, poses: first.poses.slice(1) }, { ...first, turns: first.turns.slice(1) },
+    { ...first, rows: first.rows.slice(0, first.count) },
+    { ...first, rows: first.rows.with(0, -1) },
+    { ...first, rows: first.rows.with(4, 0) },
+    { ...first, rows: first.rows.with(4, first.decisions.length) },
+  ]) {
+    assert.throws(() => archive.append(packet), /recording/)
+    assert.deepEqual(archive, new Archive())
+  }
+  // Dropping just one buffer must also fail, even if its payload can be empty.
+  for (const i of packetArrays(first).keys()) {
+    const partial = structuredClone(first)
+    const buffer = packetArrays(partial)[i].buffer
+    structuredClone(buffer, { transfer: [buffer] })
+    assert.throws(() => archive.append(partial), /Detached/)
+    assert.deepEqual(archive, new Archive())
+  }
+  archive.append(first)
+  assert.equal(archive.end, 5)
+})
+
+test('only the final packet can be shorter than the seek stride', () => {
+  const config = reference(83167)
+  config.halfSeconds = .6
+  const [first, ...rest] = record(config, 6)
+  const short = [...record(config, 3)][2]
+  const archive = new Archive()
+  archive.append(first)
+  assert.equal(short.first, archive.end + 1)
+  assert.throws(() => archive.append(short), /recording/)
+  assert.throws(() => archive.append({ ...short, final: rest.at(-1)!.final }), /recording/)
+  assert.throws(() => archive.append({ ...rest[0], roster: first.roster }), /recording/)
+  for (const packet of rest) archive.append(packet)
+  assert.equal(archive.packet(9).first, 6)
+  assert.equal(archive.packet(24).count, 1)
+  assert.equal(archive.inspect(24, 0).tick, 24)
+})
+
 test('uneven chunks preserve every event, final frame and private sightings through halftime', () => {
   const config = reference(20261220)
   config.halfSeconds = 11
