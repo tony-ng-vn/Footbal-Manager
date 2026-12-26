@@ -3,7 +3,7 @@
 // The engine lets a ball meet boots only, so a goal can pass through the disc his body stands on.
 // Research only. Ops: run, record, summarize, chance, spec.
 import { createInterface } from 'node:readline'
-import { summarize, verdict } from '../../core/stats.ts'
+import { summarize, summarizeColumns, verdict } from '../../core/stats.ts'
 import { budget, chance, conditions, episode, record, type Arm, type Options } from '../07-finishing-vs-keeper/drill.ts'
 import { disc, passed } from './trace.ts'
 
@@ -32,6 +32,7 @@ if (import.meta.main) {
       const started = process.cpuUsage()
       const result = q.op === 'run' ? (q.seeds as number[]).map(seed => play(seed, q.arm, q.options))
         : q.op === 'record' ? record(q)
+        : q.op === 'summarizeColumns' ? summarizeColumns(q.columns).map(s => ({ ...s, verdict: verdict(s) }))
         : q.op === 'summarize' ? (s => ({ ...s, verdict: verdict(s) }))(summarize(q.diffs))
         : q.op === 'chance' ? chance(q.seed, typeof q.condition === 'string' ? conditions[q.condition] : q.condition)
         : q.op === 'spec' ? { budget, disc }

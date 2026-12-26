@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from argparse import Namespace
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import lab
 
@@ -47,3 +47,15 @@ class Trials(unittest.TestCase):
             path.write_bytes(path.read_bytes()[:-5])
             with self.assertRaises(EOFError):
                 lab.read_trials(path, {}, [([1, 2],)])
+
+    def test_paired_scores_share_one_request_and_reject_different_seeds(self):
+        rows = [dict(seed=1, direct=1, goal=1, clean=0, clear=1), dict(seed=2, direct=0, goal=1, clean=0, clear=0)]
+        score = dict(n=2, mean=0, ci95=[0, 0], boot95=[0, 0], gained=0, equal=2, lost=0, signP=1, verdict="null")
+        pool = Mock(spec=lab.Pool)
+        pool.call.return_value = [score] * 4
+        result = lab.paired(pool, rows, rows)
+        pool.call.assert_called_once_with("summarizeColumns", columns=[[0, 0]] * 4)
+        self.assertEqual(result["goals"]["a"], 2)
+        self.assertEqual(result["directWithoutBursts"]["metric"], "clean")
+        with self.assertRaises(ValueError):
+            lab.paired(pool, rows, rows[::-1])

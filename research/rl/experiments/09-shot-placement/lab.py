@@ -23,6 +23,7 @@ import argparse
 import gzip
 import importlib.util
 import json
+from itertools import islice
 import os
 import queue
 import subprocess
@@ -165,13 +166,23 @@ class Pool:
         self.close()
 
 
-def paired(pool: Pool, a: list[dict], b: list[dict], key: str = "direct") -> dict:
-    """Arm a minus arm b on the same chances, one chance per seed."""
-    assert [r["seed"] for r in a] == [r["seed"] for r in b]
-    s = pool.call("summarize", diffs=[x[key] - y[key] for x, y in zip(a, b)])
-    return {"metric": key, "n": s["n"], "delta": round(s["mean"], 5), "ci95": [round(v, 5) for v in s["ci95"]],
-            "boot95": [round(v, 5) for v in s["boot95"]], "gained": s["gained"], "equal": s["equal"], "lost": s["lost"],
-            "signP": round(s["signP"], 5), "verdict": s["verdict"], "a": sum(x[key] for x in a), "b": sum(y[key] for y in b)}
+METRICS = {"direct": "direct", "goals": "goal", "directWithoutBursts": "clean", "directClearOfKeeper": "clear"}
+
+
+def paired(pool: Pool, a: list[dict], b: list[dict]) -> dict:
+    """Keep the same openings and bootstrap draws across all four scores."""
+    if any(x["seed"] != y["seed"] for x, y in zip(a, b, strict=True)):
+        raise ValueError("Cannot pair different openings")
+    columns = [[x[key] - y[key] for x, y in zip(a, b)] for key in METRICS.values()]
+    summaries = pool.call("summarizeColumns", columns=columns)
+    result = {}
+    for (name, key), s in zip(METRICS.items(), summaries, strict=True):
+        result[name] = {"metric": key, "n": s["n"], "delta": round(s["mean"], 5),
+                        "ci95": [round(v, 5) for v in s["ci95"]], "boot95": [round(v, 5) for v in s["boot95"]],
+                        "gained": s["gained"], "equal": s["equal"], "lost": s["lost"],
+                        "signP": round(s["signP"], 5), "verdict": s["verdict"],
+                        "a": sum(x[key] for x in a), "b": sum(y[key] for y in b)}
+    return result
 
 
 def describe(rows: list[dict]) -> dict:
@@ -266,12 +277,12 @@ def evaluate(args):
                 panel = {"arms": {name: describe(rows) for name, rows in runs.items()}, "paired": {}}
                 for a, b in PAIRS:
                     if a in runs and b in runs:
-                        row = panel["paired"][f"{a} minus {b}"] = {"direct": paired(pool, runs[a], runs[b]), "goals": paired(pool, runs[a], runs[b], "goal"),
-                                                                   "directWithoutBursts": paired(pool, runs[a], runs[b], "clean"),
-                                                                   "directClearOfKeeper": paired(pool, runs[a], runs[b], "clear")}
+                        row = panel["paired"][f"{a} minus {b}"] = paired(pool, runs[a], runs[b])
                         if args.list:  # seed and the second the chance was decided
-                            row["gainedSeeds"] = [[x["seed"], round(x["seconds"], 2)] for x, y in zip(runs[a], runs[b]) if x["direct"] > y["direct"]][:args.list]
-                            row["lostSeeds"] = [[y["seed"], round(y["seconds"], 2)] for x, y in zip(runs[a], runs[b]) if x["direct"] < y["direct"]][:args.list]
+                            for field, first, second in (("gainedSeeds", a, b), ("lostSeeds", b, a)):
+                                examples = ([x["seed"], round(x["seconds"], 2)] for x, y in zip(runs[first], runs[second])
+                                            if x["direct"] > y["direct"])
+                                row[field] = list(islice(examples, args.list)) if args.list > 0 else list(examples)[:args.list]
                 if all(n in runs for n in ARMS):
                     panel["recovered"] = recovered(runs["hand-written"], runs["placed"], runs["learned"])
                     panel["recoveredClearOfKeeper"] = recovered(runs["hand-written"], runs["placed"], runs["learned"], "clear")
@@ -288,9 +299,10 @@ def evaluate(args):
                 for a, b in PAIRS:
                     if a not in names or b not in names:
                         continue
-                    for key in ("direct", "goal", "clean", "clear"):
-                        diffs = [sum(every[c][a][i][key] - every[c][b][i][key] for c in pooled) / len(pooled) for i in range(len(seed_list))]
-                        s = pool.call("summarize", diffs=diffs)
+                    columns = [[sum(every[c][a][i][key] - every[c][b][i][key] for c in pooled) / len(pooled)
+                                for i in range(len(seed_list))] for key in METRICS.values()]
+                    summaries = pool.call("summarizeColumns", columns=columns)
+                    for key, s in zip(METRICS.values(), summaries, strict=True):
                         leg_out["pooledHeldOut"][f"{a} minus {b} ({key})"] = {
                             "n": s["n"], "delta": round(s["mean"], 5), "ci95": [round(v, 5) for v in s["ci95"]],
                             "boot95": [round(v, 5) for v in s["boot95"]], "gained": s["gained"], "equal": s["equal"], "lost": s["lost"],
