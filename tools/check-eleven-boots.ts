@@ -35,22 +35,22 @@ const tickOf = (e: MatchEvent) => e.time * TICK_HZ
 // An intent can persist through a pause in loading. Wait for both the request and
 // the motor to return to zero. Require full preparation, approach and separation
 // without an impulse or cut. A control label does not move the ball.
-function misses(frames: MatchFrame[], events: MatchEvent[]) {
+function misses(frames: Iterable<MatchFrame>, events: MatchEvent[]) {
   const attempts = []
-  for (const [i, player] of frames[0].players.entries()) {
-    let start = -1
-    for (const f of frames) {
-      if (f.tick > end) break
+  const runs: MatchFrame[][] = []
+  for (const f of frames) {
+    for (const [i, player] of f.players.entries()) {
+      const run = runs[i] ??= []
       if (f.intents[i].swing || f.boots[i].swing) {
-        if (start < 0) start = f.tick
+        run.push(f)
         continue
       }
-      if (start < 0) continue
-      const from = start, to = f.tick
-      start = -1
-      const request = frames[from].intents[i]
+      if (!run.length) continue
+      runs[i] = []
+      run.push(f) // Include the first frame back at rest.
+      const from = run[0].tick, to = f.tick
+      const request = run[0].intents[i]
       if (!request.swing || (request.action !== 'pass' && request.action !== 'shoot')) continue
-      const run = frames.slice(from, to + 1)
       if (run.some(s => {
         const cmd = s.intents[i]
         return s.restart || (cmd.swing > 0 && (cmd.action !== request.action || cmd.swing !== request.swing))
@@ -62,11 +62,11 @@ function misses(frames: MatchFrame[], events: MatchEvent[]) {
       const closest = run.reduce((a,b) => gap(a) <= gap(b) ? a : b)
       const b = closest.boots[i]
       if (closest.tick < loaded.tick || !b.plant || !b.swing || closest.ball.z > bootHeight || gap(closest) <= 0) continue
-      attempts.push({ player: player.id, tick: closest.tick, from, to, action: request.action,
+      attempts.push({ i, player: player.id, tick: closest.tick, from, to, action: request.action,
         loaded: loaded.tick, preparedMps: loaded.boots[i].swing, gap: gap(closest) })
     }
   }
-  return attempts.sort((a,b) => a.gap - b.gap)
+  return attempts.sort((a,b) => a.gap - b.gap || a.i - b.i)
 }
 
 // The rig maps negative plant to positive bind X. Track the same stud vertices
@@ -124,9 +124,26 @@ function audit(value: string) {
   }
   // The compressed trace skips three out of four commands. Check a complete
   // decision stream against the recording instead of carrying a stale intent.
-  const live = [...match(config, { seconds: archive.end / TICK_HZ })]
-  assert.deepEqual(live.flatMap(s => s.events), archive.events)
-  const frames = live.map(s => s.frame)
+  const hits = archive.events.filter(e => (e.kind === 'strike' || e.kind === 'touch') && tickOf(e) < end)
+  const passTicks = new Set<number>()
+  for (const e of hits) if (e.kind === 'strike' && e.action === 'pass') {
+    const k = Math.floor(tickOf(e))
+    passTicks.add(k - 1)
+    passTicks.add(k)
+  }
+  const frames = new Map<number, MatchFrame>()
+  function* liveFrames() {
+    const events: MatchEvent[] = []
+    for (const sample of match(config, { seconds: archive.end / TICK_HZ })) {
+      events.push(...sample.events)
+      const f = sample.frame
+      if (passTicks.has(f.tick)) frames.set(f.tick, f)
+      if (f.tick <= end) yield f
+    }
+    // Drain the strip lookahead too, even after the last candidate.
+    assert.deepEqual(events, archive.events)
+  }
+  const attempts = misses(liveFrames(), archive.events)
   assert.equal(new Set(archive.roster.map(p => p.id)).size, 22)
   let current: ReturnType<typeof strip> | undefined
   function sample(tick: number, player: string) {
@@ -166,10 +183,9 @@ function audit(value: string) {
       drift: drift(window, before, true), includingRoll: drift(window, before, false) }
   }
 
-  const hits = archive.events.filter(e => (e.kind === 'strike' || e.kind === 'touch') && tickOf(e) < end)
   const passes = hits.flatMap(e => {
     if (e.kind !== 'strike' || e.action !== 'pass') return []
-    const k = Math.floor(tickOf(e)), a = frames[k-1], b = frames[k]
+    const k = Math.floor(tickOf(e)), a = frames.get(k - 1), b = frames.get(k)!
     if (!a || a.restart || b.restart) return []
     const i = b.players.findIndex(p => p.id === e.player)
     const runnerMps = distance(a.players[i], b.players[i]) * TICK_HZ
@@ -180,7 +196,6 @@ function audit(value: string) {
     const prior = hits[i], dt = e.time - prior.time
     return prior.team !== e.team && dt <= 1 / TICK_HZ ? [{ prior, e, dt }] : []
   }).sort((a,b) => a.dt - b.dt)
-  const attempts = misses(frames, archive.events)
   if (!passes.length || !contests.length || !attempts.length) {
     console.error('Incomplete coverage for seed ' + seed + '. See candidate counts.')
     process.exitCode = 1
