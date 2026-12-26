@@ -123,7 +123,7 @@ The scenario menu also opens the training examples, Ball Lab and the scripted 24
 Start with [quick checks](#quick-checks-while-editing) or a known test file such as `node --test tests/eleven-recording.test.ts`.
 For a headless pass while other jobs are running, use `npm run test:shared`.
 It runs the same files in one Node process, so the files share imports and global state.
-Keep `npm test` for isolated verification. To preserve isolation on one available slot, use `node --test --test-concurrency=1 tests/*.test.ts`.
+Keep `npm test` for isolated verification. It runs one file at a time inside a scheduled command and keeps the Node runner's default parallelism outside it. To preserve isolation on one available slot, use `node --test --test-concurrency=1 tests/*.test.ts`.
 
 On a shared Mac or Linux host with Python 3, run `npm run compute -- --status` to see this user's slots across clones and worktrees.
 One short headless check can run alongside one compute job. Each slot runs one foreground command at a time.
