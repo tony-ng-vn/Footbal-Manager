@@ -241,7 +241,16 @@ test('inspect keeps the private decision behind every contact and its earlier ai
   for (const data of record(config, 7))
     archive.append(structuredClone(data, { transfer: [data.poses.buffer, data.turns.buffer, data.ages.buffer, data.decisions.buffer, data.rows.buffer] }))
   let between = 0, choices = 0
+  const plants = new Set<number>()
   for (const { frame, events } of expected) {
+    const picture = archive.frame(frame.tick)
+    for (const [index, boot] of frame.boots.entries()) {
+      const replay = picture.boots[index]
+      plants.add(replay.plant)
+      assert.equal(replay.plant, boot.plant)
+      assert.equal(replay.phase, Math.fround(boot.phase))
+      assert.equal(replay.swing, Math.fround(boot.swing))
+    }
     for (const event of events) {
       if (event.kind !== 'touch' && event.kind !== 'strike') continue
       const from = frame.tick - 1
@@ -265,6 +274,7 @@ test('inspect keeps the private decision behind every contact and its earlier ai
     }
   }
   assert(between && choices)
+  assert.deepEqual(plants, new Set([-1, 0, 1]))
 })
 
 test('a live strip expires before a later packet can change the shot on a repeat seek', () => {
