@@ -4,8 +4,13 @@ import { hash } from 'node:crypto'
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { claim } from './cache-claim.ts'
 
-const tests = readdirSync('tests').filter(name => name.endsWith('.test.ts')).map(name => 'tests/' + name)
+function testFiles() {
+  return readdirSync('tests').filter(name => name.endsWith('.test.ts')).map(name => 'tests/' + name)
+}
+const tests = testFiles()
 const scanning = process.argv[2] === '--scan-inputs'
 const requested = [...new Set(process.argv.slice(scanning ? 3 : 2))]
 const files = requested.length ? requested : tests
@@ -136,19 +141,58 @@ if (scanning) {
   if (!requested.length) throw Error('Missing scan inputs')
   process.stdout.write(JSON.stringify(requested.map(test => [test, snapshot(test)])), () => process.exit(0))
 } else {
-  validate()
+  await validate(files)
 }
 
-function validate() {
+function schedule(remaining) {
+  const wait = remaining === undefined ? [] : ['--wait', String(remaining)]
+  const scheduled = spawnSync('python3', [join(import.meta.dirname, 'compute.py'), '--lane', 'check', ...wait, '--',
+    process.execPath, ...process.execArgv, import.meta.filename, ...requested], { stdio: 'inherit' })
+  if (scheduled.error) throw scheduled.error
+  process.exitCode = scheduled.status ?? 1
+}
+
+// A claim only controls queue entry. Each checkout must still verify its own
+// inputs. Never infer a pass from the owner exiting or the claim disappearing.
+async function coordinate(files) {
+  const raw = process.env.FM_COMPUTE_WAIT?.trim() ?? '60'
+  const budget = Number(raw)
+  if (!cache || !files.every(file => reviewed.has(file)) || !Number.isFinite(budget) ||
+      budget < 0 || budget > 86400 || !/^[+.0-9eE-]+$/.test(raw)) return schedule()
+  const deadline = performance.now() + budget * 1000
+  const key = join(cache, 'requests', digest(JSON.stringify([...files].sort())))
+  let pause = 10
+  for (;;) {
+    let release
+    try { release = claim(key) }
+    catch { return schedule(Math.max(0, (deadline - performance.now()) / 1000)) }
+    if (release) {
+      try {
+        records.clear()
+        checked.clear()
+        const current = requested.length ? requested : testFiles()
+        if (!current.length) throw Error('No test files after waiting for validation')
+        return await validate(current, deadline)
+      } finally { release() }
+    }
+    const left = deadline - performance.now()
+    if (left <= 0) {
+      console.error('Validation not started while waiting for another checkout')
+      process.exitCode = 75
+      return
+    }
+    if (pause === 10) console.error('Validation waiting for another checkout')
+    await delay(Math.min(pause, left))
+    pause = Math.min(250, pause * 2)
+  }
+}
+
+async function validate(files, deadline) {
   const stamps = new Map(files.map(test => [test, cached(test)]))
   const pending = files.filter(file => !stamps.get(file))
-  // Hits never take a slot. If another session finishes during our wait,
-  // the admitted invocation reads the files and pass records again.
   if (pending.length && !process.env.FM_COMPUTE_SLOT && ['darwin', 'linux'].includes(process.platform)) {
-    const scheduled = spawnSync('python3', [join(import.meta.dirname, 'compute.py'), '--lane', 'check', '--',
-      process.execPath, ...process.execArgv, import.meta.filename, ...requested], { stdio: 'inherit' })
-    if (scheduled.error) throw scheduled.error
-    process.exit(scheduled.status ?? 1)
+    if (deadline === undefined) return coordinate(files)
+    return schedule(Math.max(0, (deadline - performance.now()) / 1000))
   }
   for (const test of files) if (stamps.get(test)) console.log('REUSED', test)
   const candidates = pending.filter(test => cache && reviewed.has(test))
