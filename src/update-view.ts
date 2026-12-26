@@ -9,6 +9,28 @@ export type Batch = {
 const names=['Pass length','Run-up length','Defender along','Defender across','Speed along','Speed across']
 const f=(n:number)=>Math.abs(n)<.00001 && n!==0?n.toExponential(3):n.toFixed(5)
 const flatten=(w:Network)=>[...w.w1.flat(),...w.b1,...w.w2.flat(),...w.b2]
+
+// The live trainer splits the same training set each epoch. Its update file has
+// no epoch field, so check the Adam steps and the published end state.
+export function completeBatches(batches:Batch[], checkpoint:{epoch:number,hits:string,decisions?:string,weights:Network}){
+  if(!Array.isArray(batches) || !batches.length) return false
+  const {epoch,hits,weights}=checkpoint
+  const params=flatten(weights)
+  const vector=(row:number[],size:number)=>Array.isArray(row) && row.length===size && row.every(Number.isFinite)
+  const matrix=(rows:number[][],ref:number[][])=>Array.isArray(rows) && rows.length===ref.length &&
+    rows.every((row,i)=>vector(row,ref[i].length))
+  const bits=(value:string)=>typeof value==='string' && value.length===hits.length && /^[01]+$/.test(value)
+  if(!batches.every((b,i)=>b?.step===(epoch-1)*batches.length+i+1 && Number.isFinite(b.loss) &&
+    bits(b.hits) && bits(b.decisions) && Array.isArray(b.indices) && b.indices.length &&
+    b.indices.every(index=>Number.isSafeInteger(index) && index>=0) &&
+    [b.gradient,b.m,b.v].every(row=>vector(row,params.length)) && b.v.every(v=>v>=0) &&
+    matrix(b.weights?.w1,weights.w1) && matrix(b.weights.w2,weights.w2) &&
+    vector(b.weights.b1,weights.b1.length) && vector(b.weights.b2,weights.b2.length))) return false
+  const last=batches.at(-1)!
+  return last.hits===hits && (checkpoint.decisions===undefined || last.decisions===checkpoint.decisions) &&
+    flatten(last.weights).every((value,i)=>value===params[i])
+}
+
 const select=(id:string)=>document.getElementById(id) as HTMLSelectElement
 const actionName=['Go now','Wait']
 export function showMath(batch:Batch, old:Network, lr:number, play:number){

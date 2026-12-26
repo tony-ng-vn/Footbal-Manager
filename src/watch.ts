@@ -1,5 +1,5 @@
 import { drawPossession } from './possession-canvas.ts'
-import { showMath, type Batch } from './update-view.ts'
+import { completeBatches, showMath, type Batch } from './update-view.ts'
 import { fit, type Update } from './browser-fit.ts'
 import { passStart, passOptions } from './pass-scenarios.ts'
 import { recordPossession, possession, type Sample } from './possession.ts'
@@ -68,11 +68,16 @@ const btn=(id:string)=>el(id) as HTMLButtonElement
 const batchView=el('batchView') as HTMLDetailsElement
 const batchSlider=el('batch') as HTMLInputElement
 const mathView=el('mathView') as HTMLDetailsElement
-let batches:Batch[]=[], learningRate=0, request=0
+let batches:Batch[]=[], learningRate=0
+let download:AbortController|undefined
+// The trainer publishes each epoch once per run. Appends preserve both
+// checkpoints used by the math, but a full history replacement can change them.
+let saved:{id:string,previous:Snapshot,checkpoint:Snapshot,batches:Batch[],lr:number}|undefined
 const percent=(p:number)=>Number((p*100).toFixed(3))+'%'
 const hits=(s:string)=>s.split('1').length-1
 function closeBatch(){
-  request++
+  download?.abort()
+  saved=undefined
   batches=[]
   batchView.open=false
 }
@@ -88,7 +93,8 @@ el('less').onclick=()=>stepTo(batchSlider.valueAsNumber-1)
 el('more').onclick=()=>stepTo(batchSlider.valueAsNumber+1)
 mathView.ontoggle=()=>{if(batches.length) review(slider.valueAsNumber)}
 batchView.ontoggle=async()=>{
-  const id=++request, n=slider.valueAsNumber
+  download?.abort()
+  const id=runId, n=slider.valueAsNumber
   if(!batchView.open){
     batches=[]
     if(inspecting) review(n)
@@ -96,16 +102,34 @@ batchView.ontoggle=async()=>{
   }
   inspecting=true
   state('REVIEW')
-  el('stepLabel').textContent='Loading…'
+  download=new AbortController()
+  const {signal}=download
   try{
-    const data=await (await fetch('/updates/'+n,{cache:'no-store'})).json()
-    if(id!==request) return
-    if(!data || data.id!==runId) throw Error()
-    batches=data.batches
-    learningRate=data.lr
+    if(saved?.id!==id || saved.checkpoint!==snapshots[n] || saved.previous!==snapshots[n-1]){
+      saved=undefined
+      el('stepLabel').textContent='Loading…'
+      batchSlider.disabled=btn('less').disabled=btn('more').disabled=mathView.hidden=true
+      el('stepsCurve').style.visibility='hidden'
+      const response=await fetch('/updates/'+n,{cache:'no-store',signal})
+      if(response.status!==200) throw Error()
+      const data=await response.json()
+      if(signal.aborted || !batchView.open) return
+      if(!id || data?.id!==id || snapshots[n]?.epoch!==n || (data.epoch!==undefined && data.epoch!==n) ||
+        !Number.isFinite(data.lr) || data.lr<=0 || !completeBatches(data.batches,snapshots[n])) throw Error()
+      saved={id,previous:snapshots[n-1],checkpoint:snapshots[n],batches:data.batches,lr:data.lr}
+    }
+    batches=saved.batches
+    learningRate=saved.lr
     batchSlider.max=String(batches.length)
     stepTo(1)
-  }catch{el('stepLabel').textContent='Update details unavailable'}
+    batchSlider.disabled=mathView.hidden=false
+    el('stepsCurve').style.visibility=''
+  }catch{
+    if(signal.aborted || !batchView.open) return
+    saved=undefined
+    batches=[]
+    el('stepLabel').textContent='Update details unavailable'
+  }
 }
 function plotSteps(n:number,i:number){
   const c=(el('stepsCurve') as HTMLCanvasElement).getContext('2d')!
@@ -354,6 +378,8 @@ async function train(){
             pending=false
             historyTime=data.time
             if(changed){closeBatch();runId=data.id;inspecting=false;group='same'}
+            // A new publication can replace updates even if the final weights are identical.
+            else if(republished) closeBatch()
             totalEpochs=data.total
             rates=data.rates
             snapshots=next
