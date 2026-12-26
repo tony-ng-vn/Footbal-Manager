@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { loadEngine } from './engine.mjs'
+
+const { match, reference, hz } = await loadEngine()
+export { hz }
+export const hash = text => createHash('sha256').update(text).digest('hex')
+export const key = d => d.belief.self.id + '@' + d.belief.tick
+export const horizon = 6
+
+function simulate(control, seconds, decide, plan) {
+  const fixture = reference(control.seed)
+  if (control.reverse) fixture.teams.reverse()
+  const tune = (support, options, { role, plan }) => ({
+    support, options: { ...options, pilotRole: role.duty, pilotPlan: plan }
+  })
+  globalThis.recordDecision = decide
+  globalThis.recordPlan = plan
+  try {
+    return Array.from(match(fixture, { seconds, tune: [tune, tune] }))
+  } finally {
+    delete globalThis.recordDecision
+    delete globalThis.recordPlan
+  }
+}
+
+export function baseline(control) {
+  const decisions = []
+  const plans = new Map()
+  const frames = simulate(control, 180, d => { decisions.push(structuredClone(d)) }, (belief, commitment) => {
+    const latest = decisions.at(-1)
+    if (latest && latest.belief.tick === belief.tick && latest.belief.self.id === belief.self.id)
+      plans.set(key(latest), structuredClone(commitment))
+  })
+  assert.equal(hash(JSON.stringify(frames.flatMap(s => s.events))), control.events)
+  return { control, frames, decisions, plans }
+}
+
+// Restore all memories and physical state from kickoff. Compare the entire
+// prefix, the focal menu and the pre-execution state, including other intents.
+export function replay(base, d, index) {
+  const { tick, self } = d.belief
+  const end = tick + horizon * hz
+  const reranks = []
+  let hits = 0, plan
+  const frames = simulate(base.control, end / hz, row => {
+    if (row.belief.self.id !== self.id || row.belief.tick < tick) return
+    if (row.belief.tick === tick) {
+      assert.deepEqual(row, d)
+      hits++
+      return index
+    }
+    reranks.push({ tick: row.belief.tick, kick: row.candidates[row.win].kick })
+  }, (belief, commitment) => {
+    if (belief.tick === tick && belief.self.id === self.id) plan = structuredClone(commitment)
+  })
+  assert.equal(hits, 1)
+  assert.equal(frames.length, end + 1)
+  const actor = frames[tick].frame.players.findIndex(p => p.id === self.id)
+  assert(actor >= 0)
+  const mask = sample => {
+    const copy = structuredClone(sample)
+    copy.frame.intents[actor] = null
+    return copy
+  }
+  assert.deepEqual(mask(frames[tick]), mask(base.frames[tick]))
+  const count = index === d.win ? frames.length : tick
+  for (let i = 0; i < count; i++) assert.deepEqual(frames[i], base.frames[i], 'frame ' + i)
+
+  return trace(frames, d, index, plan, reranks)
+}
+
+export function originalTrace(base, d) {
+  const { self, tick } = d.belief
+  const reranks = base.decisions.filter(r => r.belief.self.id === self.id &&
+    r.belief.tick > tick && r.belief.tick <= tick + horizon * hz)
+    .map(r => ({ tick: r.belief.tick, kick: r.candidates[r.win].kick }))
+  return trace(base.frames, d, d.win, base.plans.get(key(d)), reranks)
+}
+
+function trace(frames, d, index, plan, reranks) {
+  assert.deepEqual(plan.kick, d.candidates[index].kick)
+  const { tick, self } = d.belief
+  const actor = frames[tick].frame.players.findIndex(p => p.id === self.id)
+  const command = t => frames[t].frame.intents[actor]
+  const events = frames.slice(tick + 1, tick + horizon * hz + 1).flatMap(s => s.events).map(e => {
+    if (e.player !== self.id || e.kind !== 'strike') return e
+    const cmd = command(e.decisionTick)
+    return { ...e, aimTick: cmd.chosenAt, intendedReceiver: cmd.route?.id ?? null }
+  })
+  return { index, plan, reranks, events }
+}

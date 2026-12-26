@@ -1,0 +1,296 @@
+diff --git a/src/eleven/decisions.ts b/src/eleven/decisions.ts
+index 05bdde78..9b98b706 100644
+--- a/src/eleven/decisions.ts
++++ b/src/eleven/decisions.ts
+@@ -6 +6 @@ import { arrival, receptionTime } from '../small-match/perception/reach.ts'
+-import { roll } from '../small-match/perception/sight.ts'
++import { roll, runTime } from '../small-match/perception/sight.ts'
+@@ -625 +625 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
+-          value(view, option, { base, metres, arrival, seconds, receiver }) {
++          value(view, option, { base, metres, arrival, seconds, preparation, receiver }) {
+@@ -627 +627 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
+-            if (!receiver) return base
++            if (!receiver && option.action !== 'carry') return base
+@@ -635 +635,3 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
+-              free = Math.min(free, distance(next, p) + 2 * p.age)
++              const t = view.restart ? 0 : runTime(preparation + seconds, p.age)
++              const gap = Math.hypot(next.x - (p.x + p.vx * t), next.y - (p.y + p.vy * t))
++              free = Math.min(free, gap + 2 * p.age)
+@@ -638,2 +640,2 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
+-            // Price a second in transit at a few metres of progress. The
+-            // carrier's urgency already reduces the value of another touch.
++            // Use the same value for reaching this space with a teammate
++            // or with the next stride. Preparation and lane risk are separate.
+@@ -642 +644 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
+-              - .5 * Math.max(0, metres - 30) + (view.restart ? 1 : 0) - 2 * receiver.age
++              - .5 * Math.max(0, metres - 30) + (view.restart ? 1 : 0) - 2 * (receiver?.age ?? 0)
+diff --git a/src/small-match/model.ts b/src/small-match/model.ts
+index f307cd70..426d28aa 100644
+--- a/src/small-match/model.ts
++++ b/src/small-match/model.ts
+@@ -69 +69 @@ export type Belief = Omit<Sight, 'others' | 'ball' | 'bootSwing' | 'ownBoot' | '
+-  ball?: Sight['ball'] & { age: number } // observation ages in seconds
++  ball?: Sight['ball'] & { age: number, motionUnknown?: boolean } // observation ages in seconds
+diff --git a/src/small-match/perception/reach.ts b/src/small-match/perception/reach.ts
+index e0a2b801..7944e6aa 100644
+--- a/src/small-match/perception/reach.ts
++++ b/src/small-match/perception/reach.ts
+@@ -38,0 +39,4 @@ export function passSwing(metres: number) {
++// A forecast supplies boot swing. Until then we only have a provisional
++// ball pace, in m/s, for the same route and interception calculation.
++type Delivery = number | { pace: number }
++
+@@ -43 +47,3 @@ export function passSwing(metres: number) {
+-export function passTime(metres: number, swing: number) {
++export function passTime(metres: number, delivery: Delivery) {
++  if (typeof delivery !== 'number') return metres / delivery.pace
++  const swing = delivery
+@@ -57,0 +64,6 @@ export function deflection(ball: { vx: number, vy: number }, line: number, direc
++export const receiveDelay = .2
++
++export function raceRisk(margin: number, age: number) {
++  return Math.min(1, .5 + 1.6 * margin) / (1 + age)
++}
++
+@@ -62 +74 @@ export function deflection(ball: { vx: number, vy: number }, line: number, direc
+-export function meetingPoint(from: Point, aim: Point, swing: number, receiver: Runner) {
++export function meetingPoint(from: Point, aim: Point, delivery: Delivery, receiver: Runner) {
+@@ -66 +78 @@ export function meetingPoint(from: Point, aim: Point, swing: number, receiver: R
+-    if (.2 + arrival(receiver, point) <= passTime(part * length, swing)) return point
++    if (receiveDelay + arrival(receiver, point) <= passTime(part * length, delivery)) return point
+@@ -73 +85 @@ export function meetingPoint(from: Point, aim: Point, swing: number, receiver: R
+-export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swing?: number, checkReceiver = false) {
++export function danger(rivals: Seen[], from: Point, to: Point, pace: number, delivery?: Delivery, checkReceiver = false) {
+@@ -79 +91 @@ export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swi
+-    if (swing) {
++    if (delivery) {
+@@ -81 +93 @@ export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swi
+-      const lane = passTime(along, swing) - arrival(p, crossing)
++      const lane = passTime(along, delivery) - arrival(p, crossing)
+@@ -83 +95 @@ export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swi
+-      const margin = checkReceiver ? Math.max(lane, passTime(length, swing) - arrival(p, to)) : lane
++      const margin = checkReceiver ? Math.max(lane, passTime(length, delivery) - arrival(p, to)) : lane
+@@ -86 +98 @@ export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swi
+-      risk = Math.max(risk, Math.min(1, .5 + 1.6 * margin) / (1 + p.age))
++      risk = Math.max(risk, raceRisk(margin, p.age))
+@@ -97,8 +108,0 @@ export function danger(rivals: Seen[], from: Point, to: Point, pace: number, swi
+-
+-// The equal-alert point from the paired pass experiment. Rescale odds
+-// once after taking the strongest race, preserving impossible and certain risks.
+-export function passDanger(rivals: Seen[], from: Point, to: Point, swing: number) {
+-  const risk = danger(rivals, from, to, 7, swing, true)
+-  const anchor = .8006613417516653
+-  return risk / (risk + (1 - risk) * anchor / (1 - anchor))
+-}
+diff --git a/src/small-match/perception/sight.ts b/src/small-match/perception/sight.ts
+index 6a465024..e0f398bc 100644
+--- a/src/small-match/perception/sight.ts
++++ b/src/small-match/perception/sight.ts
+@@ -9 +9 @@ type Track<T> = { tick: number, seen: T }
+-function measured(p: Point, tick: number, last?: Track<Motion>): Motion {
++function measured(p: Point, tick: number, last?: Track<Motion>): Motion | undefined {
+@@ -13 +13,2 @@ function measured(p: Point, tick: number, last?: Track<Motion>): Motion {
+-  const from = last?.seen ?? p
++  if (!rate || !last) return
++  const from = last.seen
+@@ -30 +31 @@ export function roll(ball: Motion, seconds: number): Motion {
+-const runTime = (seconds: number, age: number) => Math.min(seconds, Math.max(0, .5 - age))
++export const runTime = (seconds: number, age: number) => Math.min(seconds, Math.max(0, .5 - age))
+@@ -42 +43 @@ export type SensorMemory = {
+-  ball?: Track<Motion>
++  ball?: Track<Motion & { motionUnknown?: boolean }>
+@@ -86 +87,2 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
+-      runners.set(id, { tick, seen: { id, team, number, keeper, facing, ...measured(p, tick, runners.get(id)) } })
++      const motion = measured(p, tick, runners.get(id)) ?? { x: p.x, y: p.y, vx: 0, vy: 0 }
++      runners.set(id, { tick, seen: { id, team, number, keeper, facing, ...motion } })
+@@ -105 +107 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
+-      ball = { tick, seen: measured(raw, tick, ball) }
++      ball = { tick, seen: measured(raw, tick, ball) ?? { x: raw.x, y: raw.y, vx: 0, vy: 0, motionUnknown: true } }
+@@ -109,2 +111,4 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
+-      if (age <= .85) belief.ball = { ...roll(ball.seen, age), age }
+-      else ball = undefined
++      if (age <= .85) {
++        belief.ball = { ...roll(ball.seen, age), age }
++        if (ball.seen.motionUnknown) belief.ball.motionUnknown = true
++      } else ball = undefined
+diff --git a/src/small-match/player.ts b/src/small-match/player.ts
+index 4e6d8c76..f260b45f 100644
+--- a/src/small-match/player.ts
++++ b/src/small-match/player.ts
+@@ -0,0 +1 @@
++import { passPath } from './perception/pass-path.ts'
+@@ -11 +12 @@ import { attacks } from './rules/boundary.ts'
+-import { arrival, danger, deflection, meetingPoint, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
++import { arrival, danger, deflection, meetingPoint, passSwing, passTime, receptionTime } from './perception/reach.ts'
+@@ -29 +30 @@ type Memory = {
+-  commitment?: { kick: Kick, chosenAt?: number, end: number, from: Point, restart: boolean, swinging: boolean }
++  commitment?: { kick: Kick, chosenAt?: number, end: number, startedAt: number, from: Ball, restart: boolean, swinging: boolean }
+@@ -41 +42,2 @@ export type Choices = {
+-    base: number, metres: number, arrival: Point, seconds: number, receiver?: Seen
++    forecast?: 'known' | 'unknown' | 'infeasible'
++    base: number, metres: number, arrival: Point, seconds: number, preparation: number, receiver?: Seen
+@@ -71,0 +74,2 @@ const clamp = (x: number, limit: number) => Math.max(-limit, Math.min(limit, x))
++const setupTime = (self: Runner, ball: Ball, kick: Kick) =>
++  arrival(self, shift(ball, angle(ball, kick.aim), -plantDistance), 0)
+@@ -183,0 +188 @@ export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: O
++  if (kick.action === 'pass' && (ball.age || ball.motionUnknown)) return { status: 'unknown', reason: 'observation' } as const
+@@ -208,2 +213,3 @@ export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: O
+-      if (hit) return { delay: (tick * substeps + i + hit.fraction) * DT, point: hit.position, swing: end[0].swing, launch: step.ball }
+-      if (step.exit || spent.size) return
++      if (hit) return { status: 'known' as const, delay: (tick * substeps + i + hit.fraction) * DT, point: hit.position, swing: end[0].swing, launch: step.ball, runner }
++      // This approach ended without the intended strike. A different approach may work.
++      if (step.exit || spent.size) return { status: 'infeasible' } as const
+@@ -213,0 +220 @@ export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: O
++  return { status: 'unknown', reason: 'horizon' } as const
+@@ -217 +224 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
+-    samples: Sample[] | undefined, runs?: ReadonlyMap<string, number>, onlyReceiver?: string): Kick {
++    samples: Sample[] | undefined, runs?: ReadonlyMap<string, number>, recheck?: { id: string, held?: Kick }): Kick {
+@@ -233 +240,3 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
+-    const release = timed ? forecastRelease(self, ball, kick, options, boot, estimate) : undefined
++    const forecast = timed ? forecastRelease(self, ball, kick, options, boot, estimate) : undefined
++    if (receiver && forecast?.status === 'infeasible') return
++    const release = forecast?.status === 'known' ? forecast : undefined
+@@ -235,2 +244,4 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
+-    // An unresolved approach pays the forecast horizon, without inventing a strike.
+-    const delay = timed ? release?.delay ?? horizon : 0
++    // With only a first sighting we can estimate travel to the plant.
++    // A rollout that ran to its horizon has already spent that time.
++    const delay = forecast?.status === 'unknown' && forecast.reason === 'observation' && !ball.age
++      ? setupTime(self, ball, kick) : timed ? release?.delay ?? horizon : 0
+@@ -238,8 +249,19 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
+-    const defenders = delay ? rivals.map(p => projectRun(p, delay, p.age)) : rivals
+-    const receiverAtKick = receiver && delay ? projectRun(receiver, delay, receiver.age) : receiver
+-    const runner = options.timedRoutes && (receiverAtKick ?? (kick.action === 'carry' ? self : undefined))
+-    // Price a pass at the predicted boot speed. Keep the full request for execution.
+-    const delivery = receiver ? release?.swing ?? kick.swing : kick.swing
+-    const end = runner ? meetingPoint(start, kick.aim, delivery, runner) : kick.aim
+-    const risk = timed && receiver ? passDanger(defenders, start, end, delivery)
+-      : danger(defenders, start, end, pace, runner ? delivery : undefined)
++    // Once a strike is predicted, both teams race the ball it would produce.
++    // A pass leaving play before reception cannot be valued at its intended aim.
++    const path = receiver && release ? passPath(release.launch, receiver, rivals, field, delay) : undefined
++    if (receiver && release && !path) return
++    let end: Point, risk: number, seconds: number
++    const metres = path ? distance(start, path.end) : distance(ball, kick.aim)
++    if (path) {
++      end = path.end
++      risk = path.risk
++      seconds = path.seconds
++    } else {
++      const defenders = delay ? rivals.map(p => projectRun(p, delay, p.age)) : rivals
++      const delivery = receiver && timed ? { pace } : kick.swing
++      const runner = options.timedRoutes && (receiver ? projectRun(receiver, delay, receiver.age)
++        : kick.action === 'carry' ? release?.runner ?? self : undefined)
++      end = runner ? meetingPoint(start, kick.aim, delivery, runner) : kick.aim
++      risk = danger(defenders, start, end, pace, runner ? delivery : undefined, !!(timed && runner))
++      seconds = runner ? passTime(distance(start, end), delivery) : metres / pace
++    }
+@@ -247 +268,0 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
+-    const metres = distance(ball, kick.aim)
+@@ -249 +270,2 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
+-      base, metres, arrival: end, seconds: runner ? passTime(distance(start, end), delivery) : metres / pace, receiver
++      forecast: forecast?.status,
++      base, metres, arrival: end, preparation: delay, receiver, seconds
+@@ -259 +281 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
+-  if (!restart && onlyReceiver === undefined) {
++  if (!restart && !recheck) {
+@@ -291 +313 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
+-    if (onlyReceiver !== undefined && mate.id !== onlyReceiver) continue
++    if (recheck && mate.id !== recheck.id) continue
+@@ -298 +320 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
+-    const aim = inside({ x: mate.x + lead * mate.vx, y: mate.y + lead * mate.vy }, field)
++    const aim = recheck?.held?.aim ?? inside({ x: mate.x + lead * mate.vx, y: mate.y + lead * mate.vy }, field)
+@@ -301 +323 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
+-    consider({ action: 'pass', aim, swing: passSwing(d),
++    consider({ action: 'pass', aim, swing: recheck?.held?.swing ?? passSwing(d),
+@@ -307 +329 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
+-  if (onlyReceiver === undefined && opening > .15) {
++  if (!recheck && opening > .15) {
+@@ -467,2 +489,13 @@ export function makeBrain(support: Support, options: Options = {}) {
+-      if (commitment && (tick >= commitment.end || distance(ball, commitment.from) > .7))
+-        commitment = undefined
++      if (commitment) {
++        // Start the path at the first measured velocity. A single sighting
++        // supplies a position, not evidence that the ball stopped.
++        if (options.timedRoutes && !restart && commitment.from.motionUnknown && !ball.motionUnknown && !ball.age) {
++          commitment.from = { ...ball }
++          commitment.startedAt = tick
++        }
++        // Keep the original prediction even when a receiver changes the aim.
++        const expected = options.timedRoutes && !restart
++          ? roll(commitment.from, (tick - commitment.startedAt) / TICK_HZ)
++          : commitment.from
++        if (tick >= commitment.end || distance(ball, expected) > .7) commitment = undefined
++      }
+@@ -482,2 +515,4 @@ export function makeBrain(support: Support, options: Options = {}) {
+-          const revised = chooseKick(belief, ball, options, boot, memory.sensor.samples, runs, route.id)
+-          if (offside || (shifted && !revised.route) || (revised.route && route.risk < .5 && revised.route.risk >= .5)) {
++          // Screen the command we will execute. Only a new lead changes the aim and power.
++          const revised = chooseKick(belief, ball, options, boot, memory.sensor.samples, runs,
++            { id: route.id, held: shifted ? undefined : commitment.kick })
++          if (offside || !revised.route || (route.risk < .5 && revised.route.risk >= .5)) {
+@@ -509,3 +544,2 @@ export function makeBrain(support: Support, options: Options = {}) {
+-        // routes again. A moving ball still invalidates this approach.
+-        const plant = shift(ball, angle(ball, kick.aim), -plantDistance)
+-        const setup = options.timedRoutes && !restart ? arrival(self, plant, 0) : 0
++        // routes again. Unexpected ball travel can still interrupt it.
++        const setup = options.timedRoutes && !restart ? setupTime(self, ball, kick) : 0
+@@ -513 +547 @@ export function makeBrain(support: Support, options: Options = {}) {
+-        commitment = { kick, from: { x: ball.x, y: ball.y }, end: tick + Math.ceil(seconds * TICK_HZ), restart: !!restart, swinging: false }
++        commitment = { kick, from: { ...ball }, startedAt: tick, end: tick + Math.ceil(seconds * TICK_HZ), restart: !!restart, swinging: false }
+@@ -526,0 +561,4 @@ export function makeBrain(support: Support, options: Options = {}) {
++      // A plan can outlast its strike. Keep steering, but release the
++      // request so the spent boot can unwind under the motor's limits.
++      if (belief.recovering && intent.swing > 0)
++        return { ...intent, action: 'hold', swing: 0, reason: 'Release the swing after contact.' }
+diff --git a/src/small-match/perception/pass-path.ts b/src/small-match/perception/pass-path.ts
+new file mode 100644
+index 00000000..0ded42ed
+--- /dev/null
++++ b/src/small-match/perception/pass-path.ts
+@@ -0,0 +1,45 @@
++import { TICK_HZ } from '../../types.ts'
++import { RADIUS, type Ball } from '../../physics/types.ts'
++import { bootHeight } from '../ankle.ts'
++import { running, type Belief, type Pitch } from '../model.ts'
++import { advance } from '../turf.ts'
++import { arrival, raceRisk, receiveDelay } from './reach.ts'
++import { projectRun } from './sight.ts'
++
++// Measured displacement can exceed the motor limit, for example when a
++// restart places a player. Only bound the extrapolation used by this race.
++function atRelease(p: Belief['others'][number], delay: number) {
++  const speed = Math.hypot(p.vx, p.vy)
++  if (speed <= running.speed) return projectRun(p, delay, p.age)
++  const scale = running.speed / speed
++  return projectRun({ ...p, vx: p.vx * scale, vy: p.vy * scale }, delay, p.age)
++}
++
++const dry = { surface: 'dry', wind: { x: 0, y: 0, z: 0 } } as const
++
++// Use only the private forecast. Advance observed players to the predicted
++// release once so both sides race from the same instant.
++export function passPath(launch: Ball, receiver: Belief['others'][number], opponents: Belief['others'],
++    pitch: Pitch, delay = 0) {
++  const runner = atRelease(receiver, delay)
++  const rivals = opponents.map(p => atRelease(p, delay))
++  const ball = { position: { ...launch.position }, velocity: { ...launch.velocity }, spin: { ...launch.spin } }
++  const { position: at, velocity } = ball
++  let risk = 0
++  for (let tick = 0; ; tick++) {
++    if (Math.abs(at.x) > pitch.length / 2 + RADIUS || Math.abs(at.y) > pitch.width / 2 + RADIUS) return
++    if (at.z <= bootHeight) {
++      const time = tick / TICK_HZ
++      const ready = receiveDelay + arrival(runner, at)
++      const stopped = !at.z && !velocity.x && !velocity.y && !velocity.z
++      // A stopped ball remains available. Charge the actual wait for the
++      // receiver to run to it, giving opponents the same time to get there.
++      const seconds = stopped ? Math.max(time, ready) : time
++      for (const p of rivals) {
++        risk = Math.max(risk, raceRisk(seconds - arrival(p, at), p.age))
++      }
++      if (ready <= seconds) return { end: { x: at.x, y: at.y }, seconds, risk }
++    }
++    advance(ball, dry, 1 / TICK_HZ)
++  }
++}
