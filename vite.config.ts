@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { packWeights } from './tools/pack-weights.ts'
 
 async function monitorFile(path: string, req: IncomingMessage) {
   const file = await readFile(path)
@@ -24,6 +25,16 @@ export default defineConfig({
   // many thousands of files that never participate in browser hot reload.
   server: { watch: { ignored: ['**/artifacts/**', '**/.venv/**', '**/cloud/.tools/**'] } },
   plugins: [{
+    name: 'pack-training-weights',
+    apply: 'build',
+    async transform(code, id) {
+      const root = this.environment.config.root
+      if (id === `${root}/research/intelligence/results/epochs.json` ||
+          id === `${root}/research/intelligence/stopping/results/policy.json`) {
+        return packWeights(await readFile(id, 'utf8'), code)
+      }
+    },
+  }, {
     name: 'training-monitor',
     configureServer(server) {
       server.middlewares.use('/stopping', async (req, res) => {
