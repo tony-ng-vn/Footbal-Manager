@@ -10,12 +10,12 @@ import { disc, passed } from './trace.ts'
 const FORWARD = 'home-9'
 
 export function play(seed: number, arm: Arm, options: Options) {
-  const r = episode(seed, arm, options)
+  // Measure the actual flight. Only explicit recordings keep the replay
+  // in the response or simulate the extra footage after the outcome.
+  const r = episode(seed, arm, options.frames ? options : { ...options, frames: 'chance' })
+  const { frames, events } = r.replay!
+  if (!options.frames) delete r.replay
   if (!r.direct) return { ...r, through: 0, lofted: 0 }
-  // Play the same chance again with frames. A recording runs on a little after the goal, so only the goal is compared.
-  const again = episode(seed, arm, { ...options, frames: true, collect: false })
-  if (again.direct !== 1 || again.seconds !== r.seconds) throw new Error(`Chance ${seed} did not replay`)
-  const { frames, events } = again.replay!
   const last = events.findLast(e => e.player === FORWARD && (e.kind === 'strike' || e.kind === 'touch') && e.time <= r.seconds + 1e-9)!
   const near = passed(frames, events, last.time)
   return { ...r, keeperGap: +near.gap.toFixed(3), through: near.gap < disc ? 1 : 0, lofted: near.lofted ? 1 : 0 }

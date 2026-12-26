@@ -66,6 +66,12 @@ export function watch(choices: Choice[]): Tune {
 // `passed` is how close the free ball came to the keeper's centre from the forward's contact at
 // `from` seconds until the goal, the next touch by anyone else, or the end, and its height there.
 export const disc = bodyRadius + RADIUS
+function keeperOf(frame: MatchFrame): Runner {
+  const players: readonly Runner[] = frame.players
+  // The drill starts with [forward, keeper]. Still accept reordered recordings.
+  return players[1]?.id === KEEPER ? players[1] : players.find(p => p.id === KEEPER)!
+}
+
 export function passed(frames: readonly MatchFrame[], events: readonly MatchEvent[], from: number) {
   const first = frames[0].tick
   const stop = events.find(e => e.time > from + 1e-9 && (e.kind === 'goal' || e.kind === 'out' || (e.player !== FORWARD && (e.kind === 'touch' || e.kind === 'strike'))))
@@ -74,7 +80,7 @@ export function passed(frames: readonly MatchFrame[], events: readonly MatchEven
   let gap = Infinity, z = 0
   for (let i = start; i < end; i++) {
     const a = frames[i], b = frames[i + 1]
-    const ka = a.players.find(p => p.id === KEEPER)!, kb = b.players.find(p => p.id === KEEPER)!
+    const ka = keeperOf(a), kb = keeperOf(b)
     for (let k = 0; k <= 20; k++) {
       const u = k / 20
       const d = Math.hypot(a.ball.x + u * (b.ball.x - a.ball.x) - ka.x - u * (kb.x - ka.x), a.ball.y + u * (b.ball.y - a.ball.y) - ka.y - u * (kb.y - ka.y))
@@ -96,7 +102,7 @@ export function look(seed: number, arm: Arm, limit: boolean, condition: string, 
   if (!struck) return row
   const i = Math.min(frames.length - 1, Math.floor(struck.time * TICK_HZ + 1e-9) - first)
   const intent = frames[i].intents[0], me = frames[i].players[0]
-  const keeperAt = (k: number) => frames[Math.max(0, Math.min(frames.length - 1, k))].players.find(p => p.id === KEEPER)!
+  const keeperAt = (k: number) => keeperOf(frames[Math.max(0, Math.min(frames.length - 1, k))])
   const keeper = keeperAt(i), b = struck.position
   const shot: Record<string, unknown> = { time: round(struck.time), range: round(r.shotRange), speed: round(r.shotSpeed), run: round(r.run),
     action: intent.action, x: round(b.x), y: round(b.y), keeperAway: round(Math.hypot(keeper.x - b.x, keeper.y - b.y)), keeperOut: round(goalX - keeper.x),

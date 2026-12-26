@@ -130,7 +130,7 @@ export function legs(limit: boolean, log: Swing[][], own?: Map<string, Swing>): 
 export type Arm = { kind: 'ordinary' } | { kind: 'learned', policy: Policy } | { kind: 'archived', actor: Actor }
 export type Options = {
   limit: boolean, condition?: string | Condition, seconds?: number
-  explore?: boolean, noise?: number, collect?: boolean, frames?: boolean
+  explore?: boolean, noise?: number, collect?: boolean, frames?: boolean | 'chance' // 'chance' stops at the decision, with no clip padding
   until?: number // with frames: record on to this second, so two recordings of one chance cover the same window
   // Settings of the forward's own hand-written brain, for a later study of the hand-written player.
   // `brain` is plain JSON merged into its options. `tune` is the game's research wrapper, in-process only.
@@ -209,7 +209,7 @@ export function episode(seed: number, arm: Arm, options: Options): Result {
     bursts: 0, repeats: 0, outside: 0, decisions: 0 }
   const frames: MatchFrame[] = [], events: MatchEvent[] = []
   let frameHits: FrameImpact[] | undefined, anyone = false, over = false, extra = 0
-  const until = options.frames ? options.until : undefined
+  const until = options.frames === true ? options.until : undefined
   const length = until === undefined ? seconds : Math.max(seconds, until + .05)
   const clock = Math.round(seconds * TICK_HZ)
   for (const s of stream({ seed, seconds: length, period, motor: legs(options.limit, log, own), brains: [home, () => ordinary(1)] }, { from })) {
@@ -272,7 +272,7 @@ export function episode(seed: number, arm: Arm, options: Options): Result {
       out.run = swing.forward
       out.shotRange = Math.hypot(goalX - e.position.x, e.position.y)
     }
-    if (over && (!options.frames || (until === undefined && s.frame.restart))) break
+    if (over && (options.frames !== true || (until === undefined && s.frame.restart))) break
   }
   const flags = metrics.result().flags[0]
   out.bursts = flags.contactBursts
