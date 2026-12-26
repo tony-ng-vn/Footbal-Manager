@@ -1,14 +1,13 @@
 import { TICK_HZ } from '../types.ts'
 import { postDeflection } from '../small-match/rules/frame.ts'
 import { angle, atan2, sin, cos, wrap } from '../small-match/angles.ts'
-import { arrival, receptionTime } from '../small-match/perception/reach.ts'
+import { arrival, observedArrival, observedGap, receptionTime, spaceNear } from '../small-match/perception/reach.ts'
 import { roll } from '../small-match/perception/sight.ts'
 import { readLine } from '../small-match/perception/line.ts'
-import { trackBall } from '../small-match/perception/gaze.ts'
-import { intercept, makeBrain, pursuit, pursuitSeconds } from '../small-match/player.ts'
+import { makeBrain, pursuit, pursuitSeconds } from '../small-match/player.ts'
 import { attacks, retreat } from '../small-match/rules/boundary.ts'
 import { OFFSET, approachTime, canPlay, distance, inside, limit, bodyRadius, bootRadius, running } from '../small-match/model.ts'
-import type { Belief, Brain, Direction, Intent, Point, Runner, Support, Team } from '../small-match/model.ts'
+import type { Belief, Brain, Direction, Intent, Point, Race, Runner, Support, Team } from '../small-match/model.ts'
 import type { Ground } from './formation.ts'
 import { opening } from './offers.ts'
 import type { Plan, Role } from './coaching.ts'
@@ -34,39 +33,32 @@ function progress(from: Point, to: Point, sign: Direction, pitch: Ground) {
   return forward + weight * (gain - forward)
 }
 
-// Glance upfield only while there is time to turn back to the pass.
-function checkShoulder({ self, ball }: Belief, sign: Direction, pitch: Ground) {
-  if (!ball || ball.age) return
-  const remaining = receptionTime(self, ball, Math.hypot(ball.vx, ball.vy))
-  if (remaining < .25 || remaining > .8) return
-  const pass = angle(self, ball)
-  const forward = angle(self, { x: sign * pitch.length / 2, y: 0 })
-  const turn = wrap(forward - pass)
-  if (Math.abs(turn) < Math.PI / 2) return
-  return pass + Math.sign(turn) * 75 * Math.PI / 180
-}
-
-function glanceInside(self: Point, look: number, direction: number, pitch: Ground, arc: number) {
-  const ahead = Math.min(9, pitch.length / 2 - direction * self.x)
-  return look + limit(wrap(atan2(-self.y, direction * ahead) - look), arc)
-}
-
-// Keep the ball within 60 degrees while looking for the next outlet.
-function lookInside({ justTouched, self, ball }: Belief, sign: Direction, pitch: Ground) {
-  if (!justTouched || !ball || ball.age || distance(self, ball) > 2.5) return
-  return glanceInside(self, angle(self, ball), sign, pitch, Math.PI / 3)
-}
-
-// Spend the first 0.2 s of each second checking the inside shoulder.
-function checkCover(view: Belief, sign: Direction, pitch: Ground, phase: Phase) {
-  const { self, ball, tick } = view
+function attention({ self, ball, justTouched, tick }: Belief, action: Intent['action'],
+  sign: Direction, pitch: Ground, phase: Phase) {
   if (!ball) return
+  if (action === 'support' || action === 'cover') return angle(self, ball)
+  if (action !== 'receive' && action !== 'chase' && action !== 'press') return
   const look = angle(self, ball)
+  const glance = 75 * Math.PI / 180
+  if (action === 'receive') {
+    // Leave time to look back at the incoming pass.
+    if (ball.age) return
+    const remaining = receptionTime(self, ball, Math.hypot(ball.vx, ball.vy))
+    if (remaining < .25 || remaining > .8) return
+    const turn = wrap(angle(self, { x: sign * pitch.length / 2, y: 0 }) - look)
+    if (Math.abs(turn) < Math.PI / 2) return
+    return look + Math.sign(turn) * glance
+  }
   const gap = distance(self, ball)
-  if (ball.age || gap < 1.6 || gap > 6) return look
-  if (phase.glance === undefined || tick - phase.glance >= TICK_HZ) phase.glance = tick
-  if (tick - phase.glance >= .2 * TICK_HZ) return look
-  return glanceInside(self, look, -sign, pitch, 75 * Math.PI / 180)
+  if (action === 'press') {
+    // Check cover behind us for the first 0.2 s of each second.
+    if (ball.age || gap < 1.6 || gap > 6) return look
+    if (phase.glance === undefined || tick - phase.glance >= TICK_HZ) phase.glance = tick
+    if (tick - phase.glance >= .2 * TICK_HZ) return look
+  } else if (!justTouched || ball.age || gap > 2.5) return
+  const direction = action === 'press' ? -sign : sign
+  const ahead = Math.min(9, pitch.length / 2 - direction * self.x)
+  return look + limit(wrap(atan2(-self.y, direction * ahead) - look), action === 'press' ? glance : Math.PI / 3)
 }
 
 function projectedCrossing(ball: NonNullable<Belief['ball']>, sign: Direction, pitch: Ground) {
@@ -77,23 +69,13 @@ function projectedCrossing(ball: NonNullable<Belief['ball']>, sign: Direction, p
   return ball.y + (goal - ball.x) * ball.vy / ball.vx
 }
 
-// Measure the miss perpendicular to the path. A glancing cross can still be dangerous.
-function clearMiss({ self, ball, others }: Belief, sign: Direction, pitch: Ground) {
-  if (!ball) return false
-  const y = projectedCrossing(ball, sign, pitch)
-  if (y === undefined) return false
-  const clearance = (Math.abs(y) - pitch.goalWidth / 2) * Math.abs(ball.vx) / Math.hypot(ball.vx, ball.vy)
-  return clearance > .9 && !others.some(p => p.team !== self.team && p.age <= .6 &&
-    !intercept(p, ball, pitch).exitsFirst)
-}
-
-function guard({ self, ball, restart }: Belief, sign: Direction, pitch: Ground): Intent {
+function guard({ self, ball, restart }: Belief, sign: Direction, pitch: Ground,
+  crossing = restart ? undefined : projectedCrossing(ball!, sign, pitch)): Intent {
   const goal = -sign * pitch.length / 2
   const depth = Math.max(0, sign * (ball!.x - goal))
   const range = Math.hypot(depth, ball!.y)
   const step = clamp(range * .2, 1.1, 10)
   // Cover a shot behind a teammate without crowding their challenge.
-  const crossing = !restart ? projectedCrossing(ball!, sign, pitch) : undefined
   const shot = crossing !== undefined && Math.abs(crossing) <= pitch.goalWidth / 2
   const mark = step * depth / (range || 1)
   const x = goal + sign * (shot ? Math.min(mark, Math.max(1.1, sign * (self.x - goal))) : mark)
@@ -132,8 +114,14 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
       reason: 'Step around the upright to reach the ball.' }
   }
   if (self.keeper) {
-    if (!clearMiss(view, sign, pitch)) return
-    return { ...guard(view, sign, pitch), reason: 'Let the ball run wide and guard against a late touch.' }
+    const y = projectedCrossing(ball, sign, pitch)
+    // Measure clearance perpendicular to the path so glancing crosses remain dangerous.
+    if (y === undefined) return
+    const clearance = (Math.abs(y) - pitch.goalWidth / 2) * Math.abs(ball.vx) / Math.hypot(ball.vx, ball.vy)
+    if (clearance <= .9) return
+    const race = pursuit(ball, pitch)
+    if (others.some(p => p.team !== self.team && p.age <= .6 && !race(p).exitsFirst)) return
+    return { ...guard(view, sign, pitch, y), reason: 'Let the ball run wide and guard against a late touch.' }
   }
   const gap = distance(self, ball)
   // A touch travelling beyond the next plant is loose.
@@ -143,7 +131,7 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
   let nearest = Infinity
   for (const p of others) {
     if (p.team === self.team || !canPlay(view, p) || p.age > .35) continue
-    const reach = distance(p, ball) + 2 * p.age
+    const reach = observedGap(p, ball)
     if (reach >= nearest) continue
     const future = Math.hypot(next.x - p.x - p.vx * step, next.y - p.y - p.vy * step)
     // Without shared motion, require a head start and time to turn back to the ball.
@@ -164,11 +152,8 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
   // Look for cover one second of sprinting down the inside channel.
   const lane = { x: next.x + ux * running.speed, y: next.y + uy * running.speed }
   const danger = arrival(carrier, lane)
-  const covered = others.some(p => {
-    if (p.team !== self.team || p.keeper || p.age > .6) return false
-    return (p.x - self.x) * ux + (p.y - self.y) * uy > 1 &&
-      arrival(p, lane) + .5 * p.age <= danger
-  })
+  const covered = others.some(p => p.team === self.team && !p.keeper && p.age <= .6 &&
+    (p.x - self.x) * ux + (p.y - self.y) * uy > 1 && observedArrival(p, lane) <= danger)
   // Allow one to two steps to react to relative motion.
   const vx = carrier.vx - self.vx, vy = carrier.vy - self.vy
   const escape = Math.hypot(Math.max(0, vx * ux + vy * uy), vx * uy - vy * ux)
@@ -193,17 +178,15 @@ type Phase = {
   offer?: ReturnType<typeof opening>, offset?: Point
 }
 
-// The nearest player may already have missed a fast pass.
-function nextTouch(view: Belief, pitch: Ground) {
-  let us = Infinity, them = Infinity
+// Pad the roll corridor by a full sprint through the tie margin plus a metre of reach.
+function nextTouch(view: Belief, race: Race) {
   const ball = view.ball!
-  const lead = .4 // seconds, two running strides
-  // Pad the roll corridor by a full sprint through the tie margin plus a metre of reach.
+  const lead = .4
   const end = roll(ball, pursuitSeconds)
   const radius = running.speed * (pursuitSeconds + lead) + 1
   const left = Math.min(ball.x, end.x) - radius, right = Math.max(ball.x, end.x) + radius
   const low = Math.min(ball.y, end.y) - radius, high = Math.max(ball.y, end.y) + radius
-  const race = pursuit(ball, pitch)
+  let us = Infinity, them = Infinity
   function check(p: Runner, age: number) {
     if (!canPlay(view, p) || p.x < left || p.x > right || p.y < low || p.y > high) return
     const reach = race(p)
@@ -219,16 +202,17 @@ function nextTouch(view: Belief, pitch: Ground) {
   return limit((them - us) / lead, 1) * Math.min(1, pursuitSeconds - first)
 }
 
-function readControl(state: Phase, view: Belief, ally: number, enemy: number, pitch: Ground) {
+function readControl(state: Phase, view: Belief, eligible: number[], pitch: Ground, race?: Race) {
   if (view.restart) {
     state.confidence = view.restart.team === view.self.team ? 1 : -1
   } else {
+    const ally = eligible[view.self.team], enemy = eligible[1 - view.self.team]
     const proximity = clamp((6 - Math.min(ally, enemy)) / 4, 0, 1)
     const near = proximity ? limit((enemy - ally) / 2, 1) * proximity : 0
     // As the ball speeds up, switch from proximity to the race for the next touch.
     const ball = view.ball!
     const moving = clamp(2 * Math.hypot(ball.vx, ball.vy) / running.speed - 1, 0, 1)
-    const estimate = moving ? near + moving * (nextTouch(view, pitch) - near) : near
+    const estimate = moving ? near + moving * (nextTouch(view, race ?? pursuit(ball, pitch)) - near) : near
     const evidence = estimate / (1 + 3 * ball.age)
     const gap = Math.max(0, view.tick - state.tick - 1) / TICK_HZ
     if (gap) state.confidence /= 1 + gap / .5
@@ -297,7 +281,7 @@ function exposedRunner({ self, others, ball }: Belief, sign: Direction, depth: n
       q.age < .6 && distance(q, ball!) < 4)) continue
     // Switch marks only for an advantage of about one stride.
     const following = previous === p.id
-    const gap = distance(self, p) + 2 * p.age - (following ? 1.2 : 0)
+    const gap = observedGap(p, self) - (following ? 1.2 : 0)
     if (gap >= nearest) continue
     const lane = { x: p.x + .45 * p.vx - sign * 1.4, y: p.y + .45 * p.vy }
     const mine = arrival(self, lane)
@@ -307,7 +291,7 @@ function exposedRunner({ self, others, ball }: Belief, sign: Direction, depth: n
       // Hand off a deep run only to a visible defender within marking range.
       if (depth - sign * lane.x > reach && sign * (q.x - lane.x) < 0 && distance(q, lane) < reach)
         return true
-      const theirs = arrival(q, lane) + .5 * q.age + (following ? .2 : 0)
+      const theirs = observedArrival(q, lane) + (following ? .2 : 0)
       return theirs < .75 && theirs + .18 < mine
     })
     if (!covered) { target = { ...lane, id: p.id }; nearest = gap }
@@ -328,46 +312,40 @@ function passingLane({ self, others, ball }: Belief) {
     const time = arrival(self, lane) + .5 * p.age
     if (time >= best) continue
     if (others.some(q => q.team === self.team && !q.keeper && q.age < .6 &&
-      arrival(q, lane) + .5 * q.age < time)) continue
+      observedArrival(q, lane) < time)) continue
     best = time
     screen = lane
   }
   return screen
 }
 
-function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: Ground, phase: Phase, offside: boolean): Intent {
+function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: Ground, phase: Phase, offside: boolean,
+  race?: Race): Intent {
   const { self, others, restart } = view
   const ball = view.ball!
   if (self.keeper) return guard(view, sign, pitch)
   const half = pitch.length / 2, side = pitch.width / 2
   const gapToBall = distance(self, ball)
-  let ally = gapToBall, enemy = Infinity, cover = 0
-  let eligibleAlly = canPlay(view, self) ? ally : Infinity, eligibleEnemy = Infinity
+  const nearby = [Infinity, Infinity], eligible = [Infinity, Infinity]
+  nearby[self.team] = gapToBall
+  if (canPlay(view, self)) eligible[self.team] = gapToBall
   let mark: Belief['others'][number] | undefined
-  let nearest = Infinity
+  let nearest = 4
   for (const p of others) {
-    // Roughly walking speed times age for a lost track, in metres.
-    const reach = distance(p, ball) + 2 * p.age
-    if (p.team === self.team) {
-      ally = Math.min(ally, reach)
-      if (canPlay(view, p)) eligibleAlly = Math.min(eligibleAlly, reach)
-      if (!p.keeper && sign * (p.x - self.x) < -1 && distance(p, self) < 16 && p.age < .6) cover++
-    } else {
-      enemy = Math.min(enemy, reach)
-      if (canPlay(view, p)) eligibleEnemy = Math.min(eligibleEnemy, reach)
-      const gap = distance(self, p) + 2 * p.age
-      if (gap < nearest && p.age < .8) { nearest = gap; mark = p }
-    }
+    const gap = observedGap(p, ball)
+    nearby[p.team] = Math.min(nearby[p.team], gap)
+    if (canPlay(view, p)) eligible[p.team] = Math.min(eligible[p.team], gap)
+    if (p.team === self.team || p.age >= .8) continue
+    const separation = observedGap(p, self)
+    if (separation < nearest) { nearest = separation; mark = p }
   }
+  const ally = nearby[self.team], enemy = nearby[1 - self.team]
   const continuing = phase.tick === view.tick - 1 && !restart
   const previous = continuing ? phase.marking : undefined
   phase.marking = undefined
-  const weight = readControl(phase, view, eligibleAlly, eligibleEnemy, pitch)
+  const weight = readControl(phase, view, eligible, pitch, race)
   const attacking = phase.attacking
-  if (!continuing || !attacking) {
-    phase.offer = undefined
-    phase.offset = undefined
-  }
+  if (!continuing || !attacking) phase.offer = phase.offset = undefined
   const kickoff = restart?.kind === 'kickoff'
   const anchor = (axis: 0 | 1, slot = role) => kickoff ? slot.home[axis]
     : slot.defend[axis] + weight * (slot.attack[axis] - slot.defend[axis])
@@ -423,17 +401,12 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
       tolerance = .6
       reason = 'Check my run against the defenders I can see before the pass.'
     }
-    if (!travelling && !restart && ally < 3 && ball.age <= .45) {
-      const anchor = { x: sign * x, y: sign * y }
-      const offer = phase.offer
-      if (!offer || view.tick >= offer.until || distance(anchor, offer) > 8)
-        phase.offer = opening(view, anchor, sign, pitch, line, offer)
-    } else phase.offer = undefined
+    phase.offer = !travelling && !restart && ally < 3
+      ? opening(view, { x: sign * x, y: sign * y }, sign, pitch, line, phase.offer) : undefined
     // Ease changes of passing angle over one step.
     const offset = phase.offset ??= { x: 0, y: 0 }
-    const away = mark && nearest < 4 ? sign * limit((self.y - mark.y) * 1.5, 3) : 0
     const dx = phase.offer ? sign * phase.offer.x - x : 0
-    const dy = phase.offer ? sign * phase.offer.y - y : away
+    const dy = phase.offer ? sign * phase.offer.y - y : mark ? sign * limit((self.y - mark.y) * 1.5, 3) : 0
     offset.x += (dx - offset.x) / (.3 * TICK_HZ)
     offset.y += (dy - offset.y) / (.3 * TICK_HZ)
     x += offset.x
@@ -444,7 +417,9 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
       reason = 'Move across the screen to open a passing angle.'
     }
   } else {
-    const screen = !restart && cover && gapToBall < 4 + 9 * plan.press && enemy < 3.5 && passingLane(view)
+    const screen = !restart && gapToBall < 4 + 9 * plan.press && enemy < 3.5 &&
+      others.some(p => p.team === self.team && !p.keeper && p.age < .6 && sign * (p.x - self.x) < -1 &&
+        distance(p, self) < 16) && passingLane(view)
     if (screen) {
       x = screen.x * sign
       y = screen.y * sign
@@ -512,8 +487,8 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
         const role = roles.get(sight.self.number)!
         const profile = abilities.get(role.number)
         const phase: Phase = { tick: sight.tick, confidence: 0, attacking: false, release: 0 }
-        const shape: Support = view => {
-          const intent = support(view, role, plan, sign, pitch, phase, offside)
+        const shape: Support = (view, race) => {
+          const intent = support(view, role, plan, sign, pitch, phase, offside, race)
           const r = view.restart
           if (r && r.team !== team) {
             // Clear the restart distance before marking.
@@ -528,23 +503,14 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
           closeDown: view => closeDown(view, sign, pitch, plan),
           timedRoutes: true, search: makeSearch(pitch), record: observe,
           restartSetup: 1.5,
-          attention(view, action) {
-            if (action === 'press') return checkCover(view, sign, pitch, phase)
-            if (action === 'receive') return checkShoulder(view, sign, pitch)
-            if (action === 'chase') return lookInside(view, sign, pitch)
-            if (action === 'support' || action === 'cover') return trackBall(view, action)
-          },
+          attention: (view, action) => attention(view, action, sign, pitch, phase),
           value(view, option, { base, metres, arrival, seconds, receiver }) {
             if (option.action === 'shoot') return base + .18 * Math.min(metres, 20)
             if (!receiver) return base
             const advance = progress(view.ball!, arrival, sign, pitch)
             // Reward room one stride after reception. The pass already pays for interception risk.
             const next = { x: arrival.x + sign * 3, y: arrival.y }
-            let free = 6
-            for (const p of view.others) {
-              if (p.team === team) continue
-              free = Math.min(free, distance(next, p) + 2 * p.age)
-            }
+            const free = spaceNear(view.others, team ? 0 : 1, next, 6)
             const room = clamp((free - 2) / 4, 0, 1)
             // Charge transit time separately from the approach.
             const gain = clamp(advance, -10, 18) * (.09 + .15 * plan.direct)

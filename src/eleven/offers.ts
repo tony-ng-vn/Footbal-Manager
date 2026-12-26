@@ -1,5 +1,5 @@
 import { TICK_HZ } from '../types.ts'
-import { arrival, danger, meetingPoint, passSwing } from '../small-match/perception/reach.ts'
+import { arrival, danger, meetingPoint, passSwing, spaceNear } from '../small-match/perception/reach.ts'
 import { distance, type Belief, type Direction, type Point } from '../small-match/model.ts'
 import type { Ground } from './formation.ts'
 
@@ -8,7 +8,10 @@ type Offer = Point & { until: number }
 export function opening(view: Belief, anchor: Point, sign: Direction, pitch: Ground,
   line: number | undefined, previous?: Offer): Offer | undefined {
   const { ball, self, others, tick } = view
-  if (!ball || ball.age > .45 || distance(self, ball) > 27 || distance(anchor, ball) > 28) return
+  if (!ball || ball.age > .45) return
+  const drift = previous ? distance(previous, anchor) : Infinity
+  if (previous && tick < previous.until && drift <= 8) return previous
+  if (distance(self, ball) > 27 || distance(anchor, ball) > 28) return
   const rivals = others.filter(p => p.team !== self.team)
   const ready = { ...self, vx: 0, vy: 0 }
   function cost(point: Point) {
@@ -21,16 +24,14 @@ export function opening(view: Belief, anchor: Point, sign: Direction, pitch: Gro
     const swing = passSwing(length)
     const end = meetingPoint(ball!, point, swing, ready)
     // A nearby teammate can draw a marker into the receiving space.
-    let space = 8
-    for (const p of others) if (p.team === self.team)
-      space = Math.min(space, distance(p, point) + 2 * p.age)
+    const space = spaceNear(others, self.team, point, 8)
     return (1 - space / 8) + danger(rivals, ball!, end, 7, swing) +
       distance(anchor, point) / 16 + .1 * arrival(self, point)
   }
 
   let best = anchor
   let value = cost(anchor)
-  if (previous && distance(previous, anchor) < 8) {
+  if (previous && drift < 8) {
     const keep = cost(previous)
     if (keep < value + .15) { best = previous; value = keep - .15 }
   }

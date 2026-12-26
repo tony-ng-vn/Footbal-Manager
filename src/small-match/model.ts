@@ -88,7 +88,9 @@ export type Belief = Omit<Sight, 'others' | 'ball' | 'bootSwing' | 'ownBoot' | '
 }
 // A restricted restart taker can still screen a lane, but cannot win the ball.
 export const canPlay = (view: Belief, p: Runner) => p.id !== view.restrictedPlayer
-export type Support = (belief: Belief) => Intent
+// Optional timed interception forecast for this observation only.
+export type Race = (runner: Runner) => { point: Point, time: number, exitsFirst: boolean }
+export type Support = (belief: Belief, race?: Race) => Intent
 export type Brain = () => (sight: Sight) => Intent // one independent memory per player
 
 // Return the achieved boot position and swing after resolving body collisions each DT.

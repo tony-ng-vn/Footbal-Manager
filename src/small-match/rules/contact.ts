@@ -22,21 +22,22 @@ type Contact = {
 type Step = { ball: Ball, contacts: Contact[], exit?: Exit, frameHits?: (FrameHit & { touching: number[] })[] }
 type Feet = { start: Boot[], end: Boot[], spent: Set<number>, ankles?: Ankles }
 
-function travel(ball: Ball, duration: number) {
-  const next = copyBall(ball)
-  advance(next, dryPitch, duration)
-  next.spin.z = Math.fround(next.spin.z)
-  return next
+function advanceFree(ball: Ball, duration: number) {
+  advance(ball, dryPitch, duration)
+  ball.spin.z = Math.fround(ball.spin.z)
+  return ball
 }
+
+const travel = (ball: Ball, duration: number) => advanceFree(copyBall(ball), duration)
 
 // Only reject a shot that demonstrably stops short in free travel.
 export function stopsShort(launch: Ball, goalX: number) {
-  let ball = launch
+  const ball = copyBall(launch)
   for (let i = 0; i < 30 / DT; i++) {
     if (Math.sign(goalX) * (ball.position.x - goalX) >= 0) return false
     const { x, y, z } = ball.velocity
     if (!x && !y && !z && !ball.position.z) return true
-    ball = travel(ball, DT)
+    advanceFree(ball, DT)
   }
   return false
 }

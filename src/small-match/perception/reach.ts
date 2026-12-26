@@ -3,6 +3,15 @@ import { OFFSET, contactDistance, distance, running, type Belief, type Runner, t
 
 type Seen = Belief['others'][number]
 
+// Discount stale tracks by walking distance in space estimates and half their age in races.
+export const observedGap = (p: Seen, point: Point) => distance(p, point) + 2 * p.age
+export const observedArrival = (p: Seen, point: Point) => arrival(p, point) + .5 * p.age
+
+export function spaceNear(others: Seen[], team: Runner['team'], point: Point, radius: number) {
+  for (const p of others) if (p.team === team) radius = Math.min(radius, observedGap(p, point))
+  return radius
+}
+
 // Time to the front boot at the observed closing speed, with a floor for near-parallel motion.
 export function receptionTime(self: Runner, ball: NonNullable<Belief['ball']>, speed: number) {
   const ux = ball.vx / speed, uy = ball.vy / speed

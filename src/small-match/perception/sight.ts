@@ -27,15 +27,8 @@ export function roll(ball: Motion, seconds: number, speed = Math.hypot(ball.vx, 
 const runTime = (seconds: number, age: number) => Math.min(seconds, Math.max(0, .5 - age))
 
 export function projectRun<T extends Runner>(p: T, seconds: number, age = 0): T {
-  return advanceRun({ ...p }, seconds, age)
-}
-
-// Advance only a fresh copy. Sightings remain at their measured positions.
-function advanceRun<T extends Runner>(p: T, seconds: number, age: number): T {
   const t = runTime(seconds, age)
-  p.x += p.vx * t
-  p.y += p.vy * t
-  return p
+  return { ...p, x: p.x + p.vx * t, y: p.y + p.vy * t }
 }
 
 // Recover the sighting rather than treating a forecast as an observation.
@@ -99,7 +92,7 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
       const age = (tick - then) / TICK_HZ
       if (age > 1.5) { runners.delete(id); continue }
       if (seen.id !== id) cacheable = false
-      belief.others.push(advanceRun({ ...seen, age }, age, 0))
+      belief.others.push(Object.assign(projectRun(seen, age), { age }))
     }
     if (!ordered) {
       belief.others.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)

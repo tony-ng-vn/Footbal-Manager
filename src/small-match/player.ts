@@ -1,4 +1,4 @@
-import { estimateBall, type Sample } from './perception/ball.ts'
+import { estimateBall, rollingBall, type Sample } from './perception/ball.ts'
 import { bootAt, motor } from './movement.ts'
 import { stepBall, stopsShort } from './rules/contact.ts'
 import { sin, cos, atan2, angle, wrap } from './angles.ts'
@@ -6,7 +6,7 @@ import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS, type Ball as PhysicalBall } from '../physics/types.ts'
 import { OFFSET, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, running, substeps, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
-import { arrival, beyondReach, danger, deflection, meetingPoint, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
+import { arrival, beyondReach, danger, deflection, meetingPoint, observedArrival, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, projectRun, roll, type SensorMemory } from './perception/sight.ts'
@@ -84,8 +84,8 @@ const pursuitInterval = .15
 const pursuitSteps = 14
 export const pursuitSeconds = pursuitInterval * pursuitSteps
 
-const inPlay = (p: Point, field: Pitch) =>
-  Math.abs(p.x) <= field.length / 2 && Math.abs(p.y) <= field.width / 2
+const inPlay = (p: Point, field: Pitch, margin = 0) =>
+  Math.abs(p.x) <= field.length / 2 - margin && Math.abs(p.y) <= field.width / 2 - margin
 
 // Refine the race time but keep the original plant target so the runner can stop there.
 function meeting(p: Runner, ball: Ball, speed: number, field: Pitch, low: number, high: number, point?: Point) {
@@ -167,31 +167,29 @@ function settle({ self, others }: Belief, ball: Ball, field: Pitch, speed: numbe
 
 // Forecast the approach from sightings, assuming a roll when samples are missing.
 const horizon = 1.5
+type Contact = ReturnType<typeof stepBall>['contacts'][number]
+const isStrike = (contact: Contact) => contact.kind === 'strike'
+const stopAtStrike = (touches: readonly Contact[]) => touches.some(isStrike)
+
 export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: Options = {}, boot?: Boot, estimate?: PhysicalBall) {
-  const runner = { ...self }
-  const players = [runner]
+  const players = [{ ...self }]
   const move = motor(boot && new Map([[self.id, { phase: boot.phase, plant: boot.plant,
     swing: boot.swing, preparationSteps: boot.preparationSteps ?? 0 }]]))
   const spent = new Set<number>()
+  const stop = kick.action === 'shoot' ? stopAtStrike : undefined
   let start = [boot ?? bootAt(self)]
-  let state = estimate ?? {
-    position: { x: ball.x, y: ball.y, z: 0 },
-    velocity: { x: ball.vx, y: ball.vy, z: 0 },
-    spin: { x: -ball.vy / RADIUS, y: ball.vx / RADIUS, z: 0 }
-  }
+  let state = estimate ?? rollingBall(ball)
   let previous = ball
   for (let tick = 0; tick < horizon * TICK_HZ; tick++) {
     const { x, y } = state.position
     const seen = tick ? { x, y, vx: (x - previous.x) * TICK_HZ, vy: (y - previous.y) * TICK_HZ, age: ball.age } : ball
     previous = seen
-    const command = approach(runner, seen, kick, false, true, options.placeContact)
-    const commands = [command]
+    const commands = [approach(players[0], seen, kick, false, true, options.placeContact)]
     for (let i = 0; i < substeps; i++) {
       const end = move(players, commands, options.pitch)
       const step = stepBall(state, players, commands, { start, end, spent }, self.team,
-        undefined, options.pitch, options.homeDirection,
-        kick.action === 'shoot' ? touches => touches.some(c => c.kind === 'strike') : undefined)
-      const hit = command.swing > 0 && step.contacts.find(c => c.kind === 'strike')
+        undefined, options.pitch, options.homeDirection, stop)
+      const hit = commands[0].swing > 0 && step.contacts.find(isStrike)
       if (hit) return { delay: (tick * substeps + i + hit.fraction) * DT, point: hit.position, swing: end[0].swing, launch: step.ball }
       if (step.exit || spent.size) return
       state = step.ball
@@ -210,7 +208,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
   const goal = { x: direction * field.length / 2, y: 0 }
   const range = distance(ball, goal)
   const rivals = others.filter(p => p.team !== self.team)
-  const pressure = Math.max(0, ...rivals.map(p => 1 - distance(ball, p) / 3 - p.age))
+  const pressure = rivals.reduce((max, p) => Math.max(max, 1 - distance(ball, p) / 3 - p.age), 0)
   const approach = angle(self, ball)
   let best: Kick | undefined
   let value = -Infinity
@@ -249,19 +247,16 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
       const short = inside(shift(ball, facing, 2.6), field)
       // Compare progress over the same short distance even for a longer touch.
       const gain = range - distance(short, goal)
-      let aim = short, swing = shortTouch
+      // Leave a recovery step and enough space to stop inside the field.
+      let aim = short
       if (options.timedRoutes) {
-        // Leave a recovery step and enough space to stop inside the field.
         const beyond = shift(ball, facing, 4.5)
         const mine = arrival(self, beyond)
-        const space = Math.min(...rivals.map(p => arrival(p, beyond) + .5 * p.age)) - mine
-        if (space > .35 && distance(beyond, inside(beyond, field)) === 0) {
-          aim = beyond
-          swing = openTouch
-        }
+        if (inPlay(beyond, field, .8) && rivals.every(p => observedArrival(p, beyond) - mine > .35)) aim = beyond
       }
-      const reason = swing === shortTouch ? 'Take a short touch into space.'
-        : 'Push ahead with time to reach the next touch.'
+      const open = aim !== short
+      const swing = open ? openTouch : shortTouch
+      const reason = open ? 'Push ahead with time to reach the next touch.' : 'Take a short touch into space.'
       consider({ action: 'carry', aim, swing, reason }, .7 + .9 * gain - 1.6 * pressure, 3)
     }
   }
@@ -389,7 +384,8 @@ export function makeBrain(support: Support, options: Options = {}) {
         for (const p of others) {
           if (p.team !== self.team || !eligible(p)) continue
           const time = race(p).time + .5 * p.age
-          if (time < me.time || (time === me.time && p.id < self.id)) return support(belief)
+          if (time < me.time || (time === me.time && p.id < self.id))
+            return support(belief, options.timedRoutes ? race : undefined)
         }
         const speed = Math.hypot(ball.vx, ball.vy)
         const incoming = -(cos(bearing) * ball.vx + sin(bearing) * ball.vy)

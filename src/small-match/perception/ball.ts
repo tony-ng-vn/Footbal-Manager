@@ -6,6 +6,10 @@ import { substeps, type Belief } from '../model.ts'
 export type Sample = Ball['position'] & { tick: number }
 const spin = (x: number, y: number) => ({ x: -y / RADIUS, y: x / RADIUS, z: 0 })
 
+export function rollingBall({ x, y, vx, vy }: NonNullable<Belief['ball']>): Ball {
+  return { position: { x, y, z: 0 }, velocity: { x: vx, y: vy, z: 0 }, spin: spin(vx, vy) }
+}
+
 // Estimate motion from consecutive sightings. The sensor reports average velocity.
 export function estimateBall(ball: NonNullable<Belief['ball']>, samples: Sample[]): Ball | undefined {
   const a = samples.at(-3), b = samples.at(-2), c = samples.at(-1)

@@ -121,7 +121,8 @@ export function frameImpact(ball: Ball, free: Ball, duration: number, before: nu
   if (Math.max(Math.abs(a.x), Math.abs(b.x)) < end - .055 - RADIUS) return
   let first: { frame: FrameHit, ball: Ball, incomingSpin: Vec } | undefined
   let grazing = false
-  for (const member of goalMembers(field)) {
+  const members = goalMembers(field)
+  for (const member of members) {
     const hit = sweep(a, b, member)
     if (!hit || hit.fraction >= before) continue
     const at = travel(ball, duration * hit.fraction)
@@ -139,7 +140,7 @@ export function frameImpact(ball: Ball, free: Ball, duration: number, before: nu
   // Acceleration can press a tangent ball into the frame by the end of the step.
   const at = travel(ball, duration)
   const incomingSpin = { ...at.spin }
-  for (const member of goalMembers(field)) {
+  for (const member of members) {
     const contact = separation(at.position, member)
     if (!contact || contact.distance >= RADIUS - 1e-12) continue
     const { normal, distance } = contact
