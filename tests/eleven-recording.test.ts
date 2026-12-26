@@ -5,7 +5,7 @@ import { ballOrientation } from '../src/eleven-view/ball.ts'
 import { substeps } from '../src/small-match/engine.ts'
 import type { Belief } from '../src/small-match/model.ts'
 import { match, reference } from '../src/eleven/match.ts'
-import { Archive, record, traceStep } from '../src/eleven/recording.ts'
+import { Archive, packetArrays, record, traceStep } from '../src/eleven/recording.ts'
 import { strip } from '../src/eleven-view/presentation.ts'
 import { TICK_HZ } from '../src/types.ts'
 
@@ -233,16 +233,27 @@ test('a coach adjustment on the whistle is logged exactly once on the shared clo
   assert.fail('The probe needs a live coaching change.')
 })
 
-test('inspect keeps the private decision behind every contact and its earlier aim across transfers', () => {
+test('transfers preserve boot poses, contact decisions and earlier aims', () => {
   const config = reference(42)
   config.halfSeconds = 9.45
   const expected = [...match(config)]
   const archive = new Archive()
-  for (const data of record(config, 7))
-    archive.append(structuredClone(data, { transfer: [data.poses.buffer, data.turns.buffer, data.ages.buffer, data.decisions.buffer, data.rows.buffer] }))
+  let bytes = 0, bootBytes = 0
+  for (const data of record(config, 7)) {
+    const transfer = packetArrays(data).map(array => array.buffer)
+    const received = structuredClone(data, { transfer })
+    for (const field of Object.values(data)) if (ArrayBuffer.isView(field)) assert.equal(field.byteLength, 0)
+    for (const field of Object.values(received)) if (ArrayBuffer.isView(field)) bytes += field.buffer.byteLength
+    bootBytes += received.bootIndex.byteLength + received.swings.byteLength
+    archive.append(received)
+  }
+  assert.equal(archive.bytes, bytes)
+  // The index and payload together should beat dense swing storage alone.
+  assert(bootBytes < expected.length * archive.roster.length * Float32Array.BYTES_PER_ELEMENT)
   let between = 0, choices = 0
   const plants = new Set<number>()
-  for (const { frame, events } of expected) {
+  // Seek backwards across packet boundaries and partially filled mask words.
+  for (const { frame, events } of expected.toReversed()) {
     const picture = archive.frame(frame.tick)
     for (const [index, boot] of frame.boots.entries()) {
       const replay = picture.boots[index]
