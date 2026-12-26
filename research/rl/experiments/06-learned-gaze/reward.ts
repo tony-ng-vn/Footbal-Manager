@@ -8,6 +8,7 @@
 // `state` is a training-only input for the critic, taken from the true
 // frame: it never reaches a player.
 import { possessions, teamStats } from '../../../small-match/evaluation/events.ts'
+import { byPlayer } from '../../core/decisions.ts'
 import type { RewardContext } from '../../core/jobs.ts'
 
 export const needsFrames = true
@@ -20,6 +21,10 @@ export function reward({ steps, events, frames, hz, params, seconds, env }: Rewa
   const stats = [teamStats(), teamStats()], track = possessions(stats)
   let waiting = false
   for (const e of events) {
+    if (!direct && !turnover) {
+      if (e.kind === 'goal') valued.push({ time: e.time, value: e.team === 0 ? 1 : -1 })
+      continue
+    }
     const before = [stats[0].direct, stats[1].direct, stats[0].turnovers, stats[1].turnovers]
     track(e, waiting)
     if (e.kind === 'restart') waiting = true
@@ -29,11 +34,7 @@ export function reward({ steps, events, frames, hz, params, seconds, env }: Rewa
     value -= turnover * ((stats[0].turnovers - before[2]) - (stats[1].turnovers - before[3]))
     if (value) valued.push({ time: e.time, value })
   }
-  const byAgent = new Map<string, number[]>()
-  steps.forEach((s, i) => {
-    const list = byAgent.get(s.agent)
-    if (list) list.push(i); else byAgent.set(s.agent, [i])
-  })
+  const byAgent = byPlayer(steps)
   const rew = steps.map(() => 0)
   for (const list of byAgent.values()) {
     let at = 0
