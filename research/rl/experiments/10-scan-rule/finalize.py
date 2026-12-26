@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "train"))
-from report import write_json  # noqa: E402
+from report import metric_verdict, write_json  # noqa: E402
 
 LABELS = {"baseline": "Game's looks", "learned": "Look around", "reference": "Research scan rule"}
 CAVEAT = "Goals did not move, and the gain rests on a sensor that sees the edge of the view as clearly as its centre."
@@ -62,13 +62,9 @@ def summary(s, digits=3):
 def verdict(p):
     """The registered rule: direct receptions clear zero on both intervals and the goal-difference interval is not
     entirely below zero. A loss is the reverse on receptions, or a goal-difference interval entirely below zero."""
-    d, g = p["pooled"]["direct"], p["pooled"]["gd"]
-    gd_below = g["ci95"][1] < 0 and g["boot95"][1] < 0
-    if d["ci95"][0] > 0 and d["boot95"][0] > 0 and not gd_below:
-        return "win"
-    if (d["ci95"][1] < 0 and d["boot95"][1] < 0) or gd_below:
+    if metric_verdict(p, "gd") == "loss":
         return "loss"
-    return "null"
+    return metric_verdict(p, "direct")
 
 
 def bursts(panel, arm, seconds):

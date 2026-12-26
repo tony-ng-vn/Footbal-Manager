@@ -120,6 +120,8 @@ export async function paired(request: PairedRequest) {
   if (request.onPanelGame) for (const [i, game] of index.entries()) {
     if (game.panel >= 0) request.onPanelGame(game, results[i])
   }
+  const metricVerdicts: Record<string, ReturnType<typeof verdict>> = pooled ? Object.fromEntries(measures.map(m => [m, verdict(pooled[m])]))
+    : { gd: verdict(headToHead!.gd) }
   const length = results[0]?.seconds ?? 0
   return {
     env, seconds: length, candidate: candidate.label, baseline: baseline.label,
@@ -127,6 +129,6 @@ export async function paired(request: PairedRequest) {
     games: jobs.length, simulatedMinutes: jobs.length * length / 60,
     cpuSeconds: results.reduce((a, r) => a + r.ms, 0) / 1000,
     measures, flagKeys, panels, pooled, headToHead,
-    verdict: pooled ? verdict(pooled.gd) : headToHead ? verdict(headToHead.gd) : 'null',
+    metricVerdicts, verdict: metricVerdicts.gd,
   }
 }

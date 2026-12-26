@@ -14,6 +14,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bridge import REPO, REGISTRY, mlp_from_vector, mlp_size, seeds  # noqa: E402
+from report import metric_verdict  # noqa: E402
 from es import evolve  # noqa: E402
 from ppo import PPO, Batch, from_json, mlp, to_json  # noqa: E402
 
@@ -88,6 +89,15 @@ class Trainers(unittest.TestCase):
         self.assertTrue(torch.equal(a, b))
         self.assertIsNone(skipped)
         self.assertTrue(torch.isfinite(entropy).all())
+
+    def test_verdict_precedes_rounding_and_is_specific_to_the_measure(self):
+        raw = dict(ci95=[.00001, .12], boot95=[.00001, .11])
+        saved = dict(pooled=dict(gd=raw, direct=dict(ci95=[-.2, -.01], boot95=[-.1, -.03])))
+        self.assertEqual(metric_verdict(saved, "gd"), "win")
+        self.assertEqual(metric_verdict(saved, "direct"), "loss")
+        rounded = dict(gd=dict(ci95=[0, .12], boot95=[0, .11]))
+        self.assertEqual(metric_verdict(dict(pooled=rounded, verdict="win"), "gd"), "win")
+        self.assertEqual(metric_verdict(dict(metricVerdicts={"direct": "loss"}, verdict="win"), "direct"), "loss")
 
     def test_seed_table_matches_typescript(self):
         script = """import { range } from './research/rl/core/seeds.ts'

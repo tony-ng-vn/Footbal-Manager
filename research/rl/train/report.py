@@ -21,6 +21,20 @@ def write_json(path: Path | str, data) -> None:
     path.write_text(json.dumps(data, indent=1) + "\n")
 
 
+def metric_verdict(paired: dict, measure: str) -> str:
+    """Use the decision before display rounding. Older files only stored goal difference."""
+    if "metricVerdicts" in paired:
+        return paired["metricVerdicts"][measure]
+    if measure == "gd" and "verdict" in paired:
+        return paired["verdict"]
+    row = (paired.get("pooled") or paired["headToHead"])[measure]
+    if row["ci95"][0] > 0 and row["boot95"][0] > 0:
+        return "win"
+    if row["ci95"][1] < 0 and row["boot95"][1] < 0:
+        return "loss"
+    return "null"
+
+
 def headline_from_paired(paired: dict, measure: str = "gd", unit: str = "goals per game") -> dict:
     """The pooled paired difference across opponents as a results.json headline."""
     pooled = paired["pooled"][measure] if paired.get("pooled") else paired["headToHead"][measure]
@@ -30,10 +44,8 @@ def headline_from_paired(paired: dict, measure: str = "gd", unit: str = "goals p
     base = sum(p["baseline"][measure] for p in panels) / (games if summed else len(panels)) if panels else 0.
     learned = sum(p["candidate"][measure] for p in panels) / (games if summed else len(panels)) if panels else pooled["mean"]
     lo, hi = pooled["ci95"]
-    verdict = "win" if pooled["ci95"][0] > 0 and pooled["boot95"][0] > 0 else \
-        "loss" if pooled["ci95"][1] < 0 and pooled["boot95"][1] < 0 else "null"
     return {"metric": measure, "baseline": round(base, 4), "learned": round(learned, 4), "delta": round(pooled["mean"], 4),
-            "ci95": [round(lo, 4), round(hi, 4)], "n": pooled["n"], "unit": unit, "verdict": verdict,
+            "ci95": [round(lo, 4), round(hi, 4)], "n": pooled["n"], "unit": unit, "verdict": metric_verdict(paired, measure),
             "sign": {"gained": pooled["gained"], "equal": pooled["equal"], "lost": pooled["lost"], "p": round(pooled["signP"], 4)}}
 
 

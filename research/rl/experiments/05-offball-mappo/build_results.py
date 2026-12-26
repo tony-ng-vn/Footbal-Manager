@@ -15,14 +15,14 @@ def read(name):
     return json.loads(path.read_text()) if path.exists() else None
 
 
-def headline(s, measure="gd"):
+def headline(s):
+    measure = "gd"
     d = s["pooled"][measure]
     games = sum(p["games"] for p in s["panels"]) / 2
     base = sum(p["baselinePerGame"][measure] * p["games"] / 2 for p in s["panels"]) / games
     learned = sum(p["candidatePerGame"][measure] * p["games"] / 2 for p in s["panels"]) / games
-    verdict = "win" if d["ci95"][0] > 0 and d["boot95"][0] > 0 else "loss" if d["ci95"][1] < 0 and d["boot95"][1] < 0 else "null"
     return {"metric": measure, "unit": "goals per game", "baseline": round(base, 4), "learned": round(learned, 4), "delta": d["mean"],
-            "ci95": d["ci95"], "boot95": d["boot95"], "n": d["n"], "verdict": verdict,
+            "ci95": d["ci95"], "boot95": d["boot95"], "n": d["n"], "verdict": s["verdict"],
             "sign": {"gained": d["gained"], "equal": d["equal"], "lost": d["lost"], "p": d["signP"]}}
 
 
