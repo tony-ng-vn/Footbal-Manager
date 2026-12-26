@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { setImmediate } from 'node:timers/promises'
-import { historyRange } from '../tools/history-range.ts'
+import { createHistoryRange } from '../tools/history-range.ts'
 import { readHistory } from '../src/training-history.ts'
 
 test('history can take more than five seconds while headers and bytes keep arriving', async t => {
@@ -98,13 +98,14 @@ test('a large reconnect can append more rows than a function argument list allow
 
 test('an append verifies the whole accepted prefix, even when only an early row changed', async t => {
   const snapshots = [1, 2, 3, 4].map((score, epoch) => ({ epoch, score }))
+  const historyRange = createHistoryRange()
   const ranges: number[] = []
   t.mock.method(globalThis, 'fetch', async (_: string, options: RequestInit) => {
     const headers = new Headers(options.headers)
     const data = historyRange(JSON.stringify({ id: 'run', snapshots }),
       headers.get('X-Training-Epochs')!, headers.get('X-Training-Prefix') ?? undefined)
-    if (data) ranges.push(data.snapshots.length)
-    return Response.json(data)
+    if (data) ranges.push(JSON.parse(data).snapshots.length)
+    return new Response(data ?? 'null')
   })
   const poll = (epoch: number, previous: typeof snapshots) => readHistory('/steps.json', { id: 'run', epoch }, previous)
   const first = await poll(1, [])
@@ -116,4 +117,20 @@ test('an append verifies the whole accepted prefix, even when only an early row 
   assert.deepEqual(await poll(3, prior!), snapshots)
   assert.equal(prior![0].score, 1)
   assert.deepEqual(ranges, [2, 1, 4])
+})
+
+test('a warm reader and a cold reader agree after skipped epochs and nested edits', () => {
+  const rows = [0, 1, 2, 3].map(epoch => ({ epoch, weights: { w: [[epoch, 1]] }, hits: '01' }))
+  const file = () => JSON.stringify({ id: 'run', snapshots: rows })
+  const warm = createHistoryRange()
+  const prefix = JSON.parse(warm(file(), '0-1')!).revision
+  const append = () => {
+    const data = warm(file(), '2-3', prefix)
+    assert.equal(data, createHistoryRange()(file(), '2-3', prefix))
+    return JSON.parse(data!).snapshots
+  }
+  assert.deepEqual(append(), rows.slice(2))
+  warm(file(), '0-1')
+  rows[0].weights.w[0][1] = 2
+  assert.deepEqual(append(), rows)
 })
