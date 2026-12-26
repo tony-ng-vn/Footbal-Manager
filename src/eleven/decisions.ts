@@ -6,7 +6,7 @@ import { roll } from '../small-match/perception/sight.ts'
 import { readLine } from '../small-match/perception/line.ts'
 import { makeBrain, pursuit, pursuitSeconds } from '../small-match/player.ts'
 import { attacks, retreat } from '../small-match/rules/boundary.ts'
-import { OFFSET, approachTime, canPlay, distance, inside, limit, bodyRadius, bootRadius, limits, running } from '../small-match/model.ts'
+import { OFFSET, between, approachTime, canPlay, distance, inside, limit, bodyRadius, bootRadius, limits, running } from '../small-match/model.ts'
 import type { Belief, Brain, Direction, Intent, Point, Race, Runner, Support, Team } from '../small-match/model.ts'
 import type { Ground } from './formation.ts'
 import { opening } from './offers.ts'
@@ -100,6 +100,18 @@ function screened(p: Runner, ball: Point, pitch: Ground) {
   return postDeflection(p, ball, bootRadius, pitch)
 }
 
+type Seen = Belief['others'][number]
+
+// Each assessment rejects ties before checking cover, so sighting order breaks ties.
+function pickOpponent<T>({ self, others }: Belief, limit: number,
+  assess: (p: Seen, best: number) => { cost: number, target: T } | undefined) {
+  let best: { cost: number, target: T } | undefined
+  for (const p of others) {
+    if (p.team !== self.team) best = assess(p, best?.cost ?? limit) ?? best
+  }
+  return best?.target
+}
+
 // Brake goal-side of a carrier, leaving loose touches to the interception race.
 function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): Intent | undefined {
   const { self, others, ball } = view
@@ -127,23 +139,21 @@ function closeDown(view: Belief, sign: Direction, pitch: Ground, plan: Plan): In
   // A touch travelling beyond the next plant is loose.
   const step = .25
   const next = roll(ball, step)
-  let carrier: Belief['others'][number] | undefined
-  let nearest = Infinity
-  for (const p of others) {
-    if (p.team === self.team || !canPlay(view, p) || p.age > .35) continue
+  const carrier = pickOpponent(view, Infinity, (p, nearest) => {
+    if (!canPlay(view, p) || p.age > .35) return
     const reach = observedGap(p, ball)
-    if (reach >= nearest) continue
+    if (reach >= nearest) return
     const future = Math.hypot(next.x - p.x - p.vx * step, next.y - p.y - p.vy * step)
     // Without shared motion, require a head start and time to turn back to the ball.
     const dribbling = !view.justTouched && reach + .1 < gap && future < 1.1 && ball.vx * p.vx + ball.vy * p.vy > 1
     if (!dribbling) {
-      if (reach >= Math.min(1.5, gap - .45) || future >= 1.6) continue
+      if (reach >= Math.min(1.5, gap - .45) || future >= 1.6) return
       const turn = angle(p, next) - p.facing
       const seconds = Math.abs(wrap(turn)) / running.turn
-      if (seconds > arrival(self, next) + p.age) continue
+      if (seconds > arrival(self, next) + p.age) return
     }
-    if (!screened(p, ball, pitch)) { carrier = p; nearest = reach }
-  }
+    if (!screened(p, ball, pitch)) return { cost: reach, target: p }
+  })
   if (!carrier) return
   const dx = -sign * pitch.length / 2 - next.x, dy = -next.y
   const range = Math.hypot(dx, dy)
@@ -178,43 +188,47 @@ type Phase = {
   offer?: ReturnType<typeof opening>, offset?: Point
 }
 
-// Pad the roll corridor by a full sprint through the tie margin plus a metre of reach.
-function nextTouch(view: Belief, race: Race) {
-  const ball = view.ball!
+// Judge proximity and the race for a moving ball from the same private sightings.
+function readControl(state: Phase, view: Belief, pitch: Ground, race?: Race) {
+  const { self, others, restart } = view
+  const ball = view.ball!, us = self.team, them = 1 - us
+  const moving = restart ? 0 : clamp(2 * Math.hypot(ball.vx, ball.vy) / running.speed - 1, 0, 1)
+  // Pad the roll corridor by a full sprint through the tie margin plus a metre of reach.
   const lead = .4
-  const end = roll(ball, pursuitSeconds)
-  // Only my own limits are known. The corridor must include both me
-  // and runners estimated from sightings using the reference limits.
-  const radius = Math.max(running.speed, limits(view.self).speed) * (pursuitSeconds + lead) + 1
+  // Only the observer knows their own speed limit. Other runners use the reference speed.
+  const radius = Math.max(running.speed, limits(self).speed) * (pursuitSeconds + lead) + 1
+  const end = moving ? roll(ball, pursuitSeconds) : ball
   const left = Math.min(ball.x, end.x) - radius, right = Math.max(ball.x, end.x) + radius
   const low = Math.min(ball.y, end.y) - radius, high = Math.max(ball.y, end.y) + radius
-  let us = Infinity, them = Infinity
-  function check(p: Runner, age: number) {
-    if (!canPlay(view, p) || p.x < left || p.x > right || p.y < low || p.y > high) return
+  const nearby = [Infinity, Infinity], eligible = [Infinity, Infinity], times = [Infinity, Infinity]
+  function check(p: Runner, age: number, gap: number) {
+    nearby[p.team] = Math.min(nearby[p.team], gap)
+    if (!canPlay(view, p)) return
+    eligible[p.team] = Math.min(eligible[p.team], gap)
+    if (!moving || p.x < left || p.x > right || p.y < low || p.y > high) return
+    race ??= pursuit(ball, pitch)
     const reach = race(p)
-    if (reach.exitsFirst) return
-    const time = reach.time + .5 * age
-    if (p.team === view.self.team) us = Math.min(us, time)
-    else them = Math.min(them, time)
+    if (!reach.exitsFirst) times[p.team] = Math.min(times[p.team], reach.time + .5 * age)
   }
-  check(view.self, 0)
-  for (const p of view.others) check(p, p.age)
-  const first = Math.min(us, them)
-  if (first >= pursuitSeconds) return 0
-  return limit((them - us) / lead, 1) * Math.min(1, pursuitSeconds - first)
-}
+  const gapToBall = distance(self, ball)
+  check(self, 0, gapToBall)
+  let mark: Seen | undefined, nearest = 4
+  for (const p of others) {
+    check(p, p.age, observedGap(p, ball))
+    if (p.team === us || p.age >= .8) continue
+    const gap = observedGap(p, self)
+    if (gap < nearest) { nearest = gap; mark = p }
+  }
 
-function readControl(state: Phase, view: Belief, eligible: number[], pitch: Ground, race?: Race) {
-  if (view.restart) {
-    state.confidence = view.restart.team === view.self.team ? 1 : -1
-  } else {
-    const ally = eligible[view.self.team], enemy = eligible[1 - view.self.team]
-    const proximity = clamp((6 - Math.min(ally, enemy)) / 4, 0, 1)
-    const near = proximity ? limit((enemy - ally) / 2, 1) * proximity : 0
+  if (restart) state.confidence = restart.team === us ? 1 : -1
+  else {
+    const first = Math.min(times[us], times[them])
+    const next = first >= pursuitSeconds ? 0
+      : limit((times[them] - times[us]) / lead, 1) * Math.min(1, pursuitSeconds - first)
+    const proximity = clamp((6 - Math.min(eligible[us], eligible[them])) / 4, 0, 1)
+    const near = proximity ? limit((eligible[them] - eligible[us]) / 2, 1) * proximity : 0
     // As the ball speeds up, switch from proximity to the race for the next touch.
-    const ball = view.ball!
-    const moving = clamp(2 * Math.hypot(ball.vx, ball.vy) / running.speed - 1, 0, 1)
-    const estimate = moving ? near + moving * (nextTouch(view, race ?? pursuit(ball, pitch)) - near) : near
+    const estimate = near + moving * (next - near)
     const evidence = estimate / (1 + 3 * ball.age)
     const gap = Math.max(0, view.tick - state.tick - 1) / TICK_HZ
     if (gap) state.confidence /= 1 + gap / .5
@@ -223,7 +237,7 @@ function readControl(state: Phase, view: Belief, eligible: number[], pitch: Grou
   }
   state.tick = view.tick
   if (Math.abs(state.confidence) > .12) state.attacking = state.confidence > 0
-  return .5 + .5 * state.confidence
+  return { weight: .5 + .5 * state.confidence, ally: nearby[us], enemy: nearby[them], gapToBall, mark }
 }
 
 // Stay square for a shuffle and open towards the run over longer distances.
@@ -273,19 +287,18 @@ function protectedLane(view: Belief, sign: Direction, pitch: Ground, slot: numbe
 }
 
 // Each defender judges cover from their own sightings. A challenger cannot also mark a runner.
-function exposedRunner({ self, others, ball }: Belief, sign: Direction, depth: number, previous?: string) {
+function exposedRunner(view: Belief, sign: Direction, depth: number, previous?: string) {
+  const { self, others, ball } = view
   const reach = 8 // metres, beyond this hold the block
-  let nearest = reach
-  let target: (Point & { id: string }) | undefined
-  for (const p of others) {
-    if (p.team === self.team || p.age >= .8 || sign * (p.x - ball!.x) >= 3) continue
-    const gapToBall = distance(p, ball!)
-    if (gapToBall < 2 && others.some(q => q.team === self.team &&
-      q.age < .6 && distance(q, ball!) < 4)) continue
+  return pickOpponent(view, reach, (p, nearest) => {
+    if (p.age >= .8 || sign * (p.x - ball!.x) >= 3) return
     // Switch marks only for an advantage of about one stride.
     const following = previous === p.id
     const gap = observedGap(p, self) - (following ? 1.2 : 0)
-    if (gap >= nearest) continue
+    if (gap >= nearest) return
+    const gapToBall = distance(p, ball!)
+    if (gapToBall < 2 && others.some(q => q.team === self.team &&
+      q.age < .6 && distance(q, ball!) < 4)) return
     const lane = { x: p.x + .45 * p.vx - sign * 1.4, y: p.y + .45 * p.vy }
     const mine = arrival(self, lane)
     const covered = others.some(q => {
@@ -297,29 +310,24 @@ function exposedRunner({ self, others, ball }: Belief, sign: Direction, depth: n
       const theirs = observedArrival(q, lane) + (following ? .2 : 0)
       return theirs < .75 && theirs + .18 < mine
     })
-    if (!covered) { target = { ...lane, id: p.id }; nearest = gap }
-  }
-  return target
+    if (!covered) return { cost: gap, target: { ...lane, id: p.id } }
+  })
 }
 
-// The second presser screens an outlet without crowding the duel.
-function passingLane({ self, others, ball }: Belief) {
-  let best = 1.5 // seconds to step across the lane
-  let screen: Point | undefined
-  for (const p of others) {
-    if (p.team === self.team || p.age > .6) continue
+// The second presser has 1.5 seconds to screen an outlet without crowding the duel.
+function passingLane(view: Belief) {
+  const { self, others, ball } = view
+  return pickOpponent(view, 1.5, (p, best) => {
+    if (p.age > .6) return
     const gap = distance(p, ball!)
-    if (gap < 4 || gap > 23) continue
+    if (gap < 4 || gap > 23) return
     const part = Math.min(.7, 6 / gap)
-    const lane = { x: ball!.x + (p.x - ball!.x) * part, y: ball!.y + (p.y - ball!.y) * part }
+    const lane = between(ball!, p, part)
     const time = arrival(self, lane) + .5 * p.age
-    if (time >= best) continue
-    if (others.some(q => q.team === self.team && !q.keeper && q.age < .6 &&
-      observedArrival(q, lane) < time)) continue
-    best = time
-    screen = lane
-  }
-  return screen
+    if (time >= best || others.some(q => q.team === self.team && !q.keeper && q.age < .6 &&
+      observedArrival(q, lane) < time)) return
+    return { cost: time, target: lane }
+  })
 }
 
 function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: Ground, phase: Phase, offside: boolean,
@@ -328,25 +336,10 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
   const ball = view.ball!
   if (self.keeper) return guard(view, sign, pitch)
   const half = pitch.length / 2, side = pitch.width / 2
-  const gapToBall = distance(self, ball)
-  const nearby = [Infinity, Infinity], eligible = [Infinity, Infinity]
-  nearby[self.team] = gapToBall
-  if (canPlay(view, self)) eligible[self.team] = gapToBall
-  let mark: Belief['others'][number] | undefined
-  let nearest = 4
-  for (const p of others) {
-    const gap = observedGap(p, ball)
-    nearby[p.team] = Math.min(nearby[p.team], gap)
-    if (canPlay(view, p)) eligible[p.team] = Math.min(eligible[p.team], gap)
-    if (p.team === self.team || p.age >= .8) continue
-    const separation = observedGap(p, self)
-    if (separation < nearest) { nearest = separation; mark = p }
-  }
-  const ally = nearby[self.team], enemy = nearby[1 - self.team]
   const continuing = phase.tick === view.tick - 1 && !restart
   const previous = continuing ? phase.marking : undefined
   phase.marking = undefined
-  const weight = readControl(phase, view, eligible, pitch, race)
+  const { weight, ally, enemy, gapToBall, mark } = readControl(phase, view, pitch, race)
   const attacking = phase.attacking
   if (!continuing || !attacking) phase.offer = phase.offset = undefined
   const kickoff = restart?.kind === 'kickoff'
@@ -360,7 +353,6 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
   if (!kickoff) y += (1 - weight) * .36 * (ball.y * sign - y)
   // Aim for the near edge of the role to avoid chasing small changes of position.
   let tolerance = restart ? 0 : 2
-  let action: Intent['action'] = attacking ? 'support' : 'cover'
   let reason = attacking ? 'Offer a passing angle from my role.' : 'Stay goal-side and screen the central lane.'
   if (role.duty === 'invert' && !kickoff) {
     const lane = role.defend[1] * side
@@ -423,31 +415,25 @@ function support(view: Belief, role: Role, plan: Plan, sign: Direction, pitch: G
     const screen = !restart && gapToBall < 4 + 9 * plan.press && enemy < 3.5 &&
       others.some(p => p.team === self.team && !p.keeper && p.age < .6 && sign * (p.x - self.x) < -1 &&
         distance(p, self) < 16) && passingLane(view)
-    if (screen) {
-      x = screen.x * sign
-      y = screen.y * sign
-      tolerance = .45
-      action = 'press'
-      reason = 'Screen a nearby passing lane with a teammate covering behind me.'
-    } else {
-      const lane = exposedRunner(view, sign, x, previous)
-      if (lane) {
-        phase.marking = lane.id
-        x = Math.min(x + 4, sign * lane.x)
-        y = sign * lane.y
-        tolerance = .6
-        reason = 'Track the runner on the goal side of the passing lane.'
-      }
+    if (screen) return position(screen, .45, 'press', 'Screen a nearby passing lane with a teammate covering behind me.')
+    const lane = exposedRunner(view, sign, x, previous)
+    if (lane) {
+      phase.marking = lane.id
+      return position({ x: sign * Math.min(x + 4, sign * lane.x), y: lane.y }, .6, 'cover',
+        'Track the runner on the goal side of the passing lane.')
     }
   }
-  const centre = inside({ x: sign * x, y: sign * y }, pitch, 1)
-  const gap = distance(self, centre)
-  const target = inside(gap <= tolerance ? self : {
-    x: centre.x + (self.x - centre.x) * tolerance / gap,
-    y: centre.y + (self.y - centre.y) * tolerance / gap,
-  }, pitch, 1)
-  const facing = runFacing(self, ball, target)
-  return { action, target, facing, swing: 0, reason }
+  return position({ x: sign * x, y: sign * y }, tolerance, attacking ? 'support' : 'cover', reason)
+
+  function position(point: Point, radius: number, action: Intent['action'], reason: string): Intent {
+    const centre = inside(point, pitch, 1)
+    const gap = distance(self, centre)
+    const target = inside(gap <= radius ? self : {
+      x: centre.x + (self.x - centre.x) * radius / gap,
+      y: centre.y + (self.y - centre.y) * radius / gap,
+    }, pitch, 1)
+    return { action, target, facing: runFacing(self, ball, target), swing: 0, reason }
+  }
 }
 
 // Step sideways to clear an obstruction before panning for the lost ball.

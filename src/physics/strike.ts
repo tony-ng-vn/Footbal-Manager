@@ -1,4 +1,4 @@
-import { inertiaFactor, MASS, RADIUS, type Ball, type Swing, type Vec } from './types.ts'
+import { add, cross, magnitude, dot, scaled, inertiaFactor, MASS, RADIUS, type Ball, type Swing, type Vec } from './types.ts'
 
 // Provisional rig parameters. Effective striking mass translates without rotating.
 // Spin is angular velocity in rad/s. The ball is a thin spherical shell.
@@ -20,18 +20,6 @@ export function bootCrossing(radius: number, x: number, y: number, dx: number, d
   return disc < 0 ? Infinity : c / (Math.sqrt(disc) - b)
 }
 
-function scaled(v: Vec, s: number): Vec {
-  return { x: s * v.x, y: s * v.y, z: s * v.z }
-}
-
-function plus(a: Vec, b: Vec): Vec {
-  return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }
-}
-
-function cross(a: Vec, b: Vec): Vec {
-  return { x: a.y*b.z - a.z*b.y, y: a.z*b.x - a.x*b.z, z: a.x*b.y - a.y*b.x }
-}
-
 function geometry(swing: Swing) {
   const { side, height } = swing
   const offset = Math.hypot(side, height)
@@ -43,7 +31,7 @@ function geometry(swing: Swing) {
   const up = cross(forward, lateral)
   // First intersection of the foot's line with the sphere, relative to its centre.
   const depth = Math.sqrt(RADIUS ** 2 - offset ** 2)
-  const arm = plus(scaled(forward, -depth), plus(scaled(lateral, side), scaled(up, height)))
+  const arm = add(scaled(forward, -depth), add(scaled(lateral, side), up, height))
   return { forward, normal: scaled(arm, -1 / RADIUS) }
 }
 
@@ -62,19 +50,19 @@ export function strike(ball: Ball, swing: Swing): boolean {
 /** Unit normal points from the boot into the ball at the instant of contact. */
 export function impact(ball: Ball, footVelocity: Vec, normal: Vec, restitution: number = powered.rebound, friction: number = powered.friction) {
   const arm = scaled(normal, -RADIUS)
-  const surface = plus(ball.velocity, cross(ball.spin, arm))
-  const relative = plus(footVelocity, scaled(surface, -1))
-  const closing = relative.x*normal.x + relative.y*normal.y + relative.z*normal.z
+  const surface = add(ball.velocity, cross(ball.spin, arm))
+  const relative = add(footVelocity, surface, -1)
+  const closing = dot(relative, normal)
   if (closing <= 0) return false
 
   const normalImpulse = (1 + restitution) * closing / INV_MASS
-  const slip = plus(relative, scaled(normal, -closing))
-  const slipSpeed = Math.hypot(slip.x, slip.y, slip.z)
+  const slip = add(relative, normal, -closing)
+  const slipSpeed = magnitude(slip)
   // Cancel slip if possible, capping the combined tangential impulse by Coulomb friction.
   const tangentMass = 1 / (INV_MASS + RADIUS ** 2 / INERTIA)
   const scale = slipSpeed ? Math.min(tangentMass, friction * normalImpulse / slipSpeed) : 0
-  const impulse = plus(scaled(normal, normalImpulse), scaled(slip, scale))
-  ball.velocity = plus(ball.velocity, scaled(impulse, 1 / MASS))
-  ball.spin = plus(ball.spin, scaled(cross(arm, impulse), 1 / INERTIA))
+  const impulse = add(scaled(normal, normalImpulse), slip, scale)
+  ball.velocity = add(ball.velocity, impulse, 1 / MASS)
+  ball.spin = add(ball.spin, cross(arm, impulse), 1 / INERTIA)
   return true
 }

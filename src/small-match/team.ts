@@ -1,6 +1,6 @@
 import { sin, cos, atan2 } from './angles.ts'
 import { mustReturn } from './rules/boundary.ts'
-import { field, inside, limit, type Point, type Restart, type Support } from './model.ts'
+import { between, field, inside, limit, type Point, type Restart, type Support } from './model.ts'
 
 export type SupportProfile = {
   range: number // preferred passing distance in metres
@@ -13,7 +13,6 @@ function distance(a: Point, b: Point) {
   const dx = a.x - b.x, dy = a.y - b.y
   return Math.sqrt(dx * dx + dy * dy)
 }
-const between = (a: Point, b: Point, t: number) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
 const ahead = (p: Point & { vx: number, vy: number }) => ({ x: p.x + .25 * p.vx, y: p.y + .25 * p.vy })
 const directions = Array.from({ length: 16 }, (_, i) => ({
   x: cos(i * Math.PI / 8), y: sin(i * Math.PI / 8)

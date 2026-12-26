@@ -181,7 +181,7 @@ export function finishPossession(start: World, approach?: Approach, samples?: Sa
   return simulate(start, approach, { samples })
 }
 
-type Branches = { ticks: readonly number[], views: Observation[], snapshots: Snapshot[] }
+type Branches = { ticks: readonly number[], views: Observation[], ends: Sample[] }
 type Snapshot = {
   tick: number, world: World, touches: Touch[], lastContact?: Touch, settledSince?: number
 }
@@ -194,13 +194,10 @@ export function compareApproaches(start: World, options: Omit<Approach, 'waitTic
     throw new RangeError('Expected increasing, nonnegative approach ticks')
   }
   const { passerId, runnerId, runTicks } = options
-  const branches: Branches = { ticks, views: [], snapshots: [] }
-  const fixed = (waitTicks: number) => ({ passerId, runnerId, runTicks, waitTicks })
-  const last = simulate(start, fixed(ticks.at(-1)!), { branches })
-  // Keep the original runner commitment, even if a collision changed velocity.
-  const ends = branches.snapshots.map(from => simulate(start, fixed(from.tick), { from }))
-  if (branches.views.length === ticks.length) ends.push(last)
-  return { views: branches.views, ends }
+  const views: Observation[] = [], ends: Sample[] = []
+  const last = simulate(start, { passerId, runnerId, runTicks, waitTicks: ticks.at(-1)! }, { branches: { ticks, views, ends } })
+  if (views.length === ticks.length) ends.push(last)
+  return { views, ends }
 }
 
 type Recording = { samples?: Sample[], branches?: Branches, from?: Snapshot }
@@ -256,12 +253,12 @@ function simulate(start: World, approach: Approach | undefined, { samples, branc
     if (branches && approach && !done && tick === branches.ticks[branches.views.length]) {
       branches.views.push(decisions.find(d => d.seen.self.id === approach.passerId)!.seen)
       if (branches.views.length < branches.ticks.length) {
-        // Observations already detach each runner. Keep the same ownership
-        // here, including independent touch logs for branches after contact.
-        const players = world.players.map(p => ({ ...p }))
+        // Continue from this instant but keep the original runner commitment after collisions.
+        const next = { players: world.players.map(p => ({ ...p })), ball: copyBall(world.ball) }
         const history = touches.length ? structuredClone(touches) : []
-        branches.snapshots.push({ tick, world: { players, ball: copyBall(world.ball) },
-          touches: history, lastContact, settledSince })
+        branches.ends.push(simulate(start, { ...approach, waitTicks: tick }, {
+          from: { tick, world: next, touches: history, lastContact, settledSince }
+        }))
       }
     }
     if (samples || done) {

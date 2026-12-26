@@ -1,4 +1,4 @@
-import { RADIUS, type Ball, type Vec } from '../../physics/types.ts'
+import { add, axes, cross, dot, RADIUS, type Ball, type Vec } from '../../physics/types.ts'
 import { field as small, type Pitch, type Point } from '../model.ts'
 
 type Member = { part: 'post' | 'bar', min: Vec, max: Vec }
@@ -20,8 +20,6 @@ function goalMembers(field: Pitch) {
   }
   return members
 }
-
-const axes = ['x', 'y', 'z'] as const
 
 function separation(position: Vec, { min, max }: Member) {
   const offset = (k: keyof Vec) => position[k] - Math.max(min[k], Math.min(max[k], position[k]))
@@ -47,7 +45,7 @@ export function nearbyPost(p: Point, reach: number, field: Pitch = small) {
 function sweep(a: Vec, b: Vec, member: Member, radius = RADIUS): FrameHit | undefined {
   const { min, max, part } = member
   const cuts = [0, 1]
-  const v = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }
+  const v = add(b, a, -1)
   for (const k of axes) {
     if (Math.max(a[k], b[k]) < min[k] - radius || Math.min(a[k], b[k]) > max[k] + radius) return
     if (!v[k]) continue
@@ -74,7 +72,7 @@ function sweep(a: Vec, b: Vec, member: Member, radius = RADIUS): FrameHit | unde
     if (dot >= 0 || disc <= 1e-15 * speed2) continue
     const t = lo + Math.max(0, gap) / (Math.sqrt(disc) - dot)
     if (t > hi) continue
-    const position = { x: a.x + t * v.x, y: a.y + t * v.y, z: a.z + t * v.z }
+    const position = add(a, v, t)
     const contact = separation(position, member)
     if (contact) return { part, fraction: t, position, normal: contact.normal }
   }
@@ -95,21 +93,17 @@ export function postDeflection(from: Point, to: Point, radius: number, field: Pi
 // Thin shell against a fixed frame. Cancelling slip needs 2/5 of its speed before friction limits.
 const restitution = .72, friction = .24
 export function frameImpulse({ velocity: v, spin: w }: Ball, n: Vec, bounce: number) {
-  const closing = -(v.x*n.x + v.y*n.y + v.z*n.z)
+  const closing = -dot(v, n)
   // Resolve a ball resting on the top face as support, not repeated impacts.
   if (closing <= 1e-7) return false
   const push = (1 + bounce) * closing
-  const x = v.x + closing*n.x + RADIUS * (n.y*w.z - n.z*w.y)
-  const y = v.y + closing*n.y + RADIUS * (n.z*w.x - n.x*w.z)
-  const z = v.z + closing*n.z + RADIUS * (n.x*w.y - n.y*w.x)
-  const grip = Math.min(.4, friction * push / (Math.sqrt(x*x + y*y + z*z) || 1))
-  v.x += push*n.x - grip*x
-  v.y += push*n.y - grip*y
-  v.z += push*n.z - grip*z
-  const spin = 1.5 * grip / RADIUS
-  w.x += spin * (n.y*z - n.z*y)
-  w.y += spin * (n.z*x - n.x*z)
-  w.z += spin * (n.x*y - n.y*x)
+  const slip = add(add(v, n, closing), cross(n, w), RADIUS)
+  const grip = Math.min(.4, friction * push / (Math.sqrt(dot(slip, slip)) || 1))
+  const torque = cross(n, slip)
+  for (const k of axes) {
+    v[k] += push*n[k] - grip*slip[k]
+    w[k] += 1.5 * grip / RADIUS * torque[k]
+  }
   return true
 }
 

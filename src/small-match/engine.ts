@@ -108,6 +108,10 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
   const move = motor()
   const turn = branch?.turn && { x: 0, y: 0, z: 0, record: branch.turn }
   let events: MatchEvent[] = [], frameHits: FrameImpact[] | undefined
+  function loseControl() {
+    settled = undefined
+    control = undefined
+  }
   let eventCount = from.eventCount
   for (let tick = from.tick; tick <= ticks; tick++) {
     branch?.before?.({ seed, tick, players, spent, score, ankles, boots, pending, restart, ball, last,
@@ -169,10 +173,7 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
             const p = players[index]
             const event: MatchEvent = { time: secondsAt(step + fraction), kind, team: p.team, player: p.id,
               action: intents[index].action, decisionTick: tick, position, speed }
-            if (last?.player !== p.id) {
-              settled = undefined
-              control = undefined
-            }
+            if (last?.player !== p.id) loseControl()
             events.push(event)
             recentTouches?.set(p.id, event.time)
             if (whistle) continue
@@ -223,8 +224,7 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
       }
       if (pending) {
         last = undefined
-        settled = undefined
-        control = undefined
+        loseControl()
         continue
       }
 
@@ -240,8 +240,7 @@ export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: 
         boots.map(b => ({ ...b })), players.map(p => ({ ...p })))
       const p = players.find(q => q.id === last!.player)!
       if (!inControlRange(p, ball)) {
-        settled = undefined
-        control = undefined
+        loseControl()
         continue
       }
       settled ??= step + 1
