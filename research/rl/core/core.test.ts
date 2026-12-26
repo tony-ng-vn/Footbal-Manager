@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 import { play as game } from '../../../src/small-match/index.ts'
 import { match, reference } from '../../../src/eleven/match.ts'
@@ -6,7 +9,7 @@ import { play11, play3 } from './arena.ts'
 import { runJob, type Job } from './jobs.ts'
 import { fitElo } from './ladder.ts'
 import { categorical, forward, gaussian } from './mlp.ts'
-import { Pool, runJobs } from './pool.ts'
+import { fingerprint, Pool, runJobs } from './pool.ts'
 import { makeRng } from './rng.ts'
 import { assertOwned, experiments, owner, range, seeds } from './seeds.ts'
 import type { TeamSpec } from './spec.ts'
@@ -80,6 +83,24 @@ test('the pool returns results in request order and matches a direct run', async
     assert.equal(pooled[i].seed, job.seed)
     assert.deepEqual({ ...pooled[i], ms: 0 }, { ...direct, ms: 0 })
   }
+})
+
+test('a policy fingerprint follows external helpers and imported data, ignoring unrelated files', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'rl-policy-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  mkdirSync(join(dir, 'team'))
+  const policy = join(dir, 'team/policy.ts'), helper = join(dir, 'features.ts'), data = join(dir, 'genes.json')
+  writeFileSync(policy, "export { score } from '../features.ts'")
+  writeFileSync(helper, "import table from './genes.json' with { type: 'json' }; export const score = table.x")
+  writeFileSync(data, '{"x":1}')
+  const original = fingerprint(policy)
+  writeFileSync(join(dir, 'team/report.ts'), 'export const report = true')
+  assert.equal(fingerprint(policy), original)
+  writeFileSync(data, '{"x":2}')
+  const updated = fingerprint(policy)
+  assert.notEqual(updated, original)
+  writeFileSync(helper, 'export const score = 3')
+  assert.notEqual(fingerprint(policy), updated)
 })
 
 test('only identical cacheable requests share a failure and a new batch can retry', async t => {

@@ -11,7 +11,7 @@ An experiment owner follows the [runbook](RUNBOOK.md) and the `BRIEF.md` in thei
 
 ## Quickstart
 
-Run from the repository root.
+Run from the repository root after `npm ci`. Cached runs use the project TypeScript scanner.
 Python is the shared CPU environment from `./research/setup.sh --intelligence`.
 The tools were built and tested on Node 22.21.1, where the game's own 215 checks also pass.
 
@@ -180,7 +180,7 @@ $cli seeds
 
 - `paired` plays candidate and baseline against each opponent on the same seeds from both sides. It reports per-opponent and pooled differences for goal difference, points, goals, shots, passes, direct receptions, turnovers, recoveries, possession and territory, each with a normal and a bootstrap 95% interval and gained, equal and lost openings. `verdict` is `win` only when both intervals clear zero. `--opponents` takes `heldout` (default), `familiar`, `all`, `none` or spec files. Add `--env 11v11 --seconds 900` for full-pitch openings.
 - `ladder` reads entries `{ id, label, kind, step, spec }` and seeds from a config. `mode` is `roundrobin` or `anchored` (every entry meets only the baseline and opponent entries, cheaper for many checkpoints).
-- Both cache finished matches under `artifacts/rl/cache`, keyed by the job and every source file it depends on. Identical requests within a batch share one simulation and still count separately in the report. A fully cached batch starts no new match workers. Rerun the same command to resume. Add `--no-cache` to force fresh matches.
+- Both cache finished matches under `artifacts/rl/cache`, keyed by the job, Node version and relative imports of the worker, team modules and reward. Import local data such as JSON directly or include it in job parameters. Runtime file reads and computed imports inside a policy are invisible to the scanner. Identical requests within a batch share one simulation and still count separately in the report. A fully cached batch starts no new match workers. Rerun the same command to resume. Add `--no-cache` to force fresh matches.
 - `flags` in every result count contact bursts, repeat strikes, concentrated contacts and how far a runner left the pitch. Compare them between arms before trusting a gain.
 
 File formats for `results.json`, `ladder.json`, `media.json` and the replay file are in [SCHEMAS.md](TEMPLATE/SCHEMAS.md).

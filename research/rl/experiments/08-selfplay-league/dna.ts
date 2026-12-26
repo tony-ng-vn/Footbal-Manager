@@ -11,7 +11,7 @@
 // In 11v11 only the on-ball genes apply (shoot, pass, direct), as a
 // correction to the squad's own option values. Positions there come from
 // the coach's plan and roles, so the off-ball genes have no counterpart.
-import { readFileSync } from 'node:fs'
+import table from './genes.json' with { type: 'json' }
 import { TICK_HZ } from '../../../../src/types.ts'
 import { makeSupport } from '../../../../src/small-match/team.ts'
 import { trackBall } from '../../../../src/small-match/perception/gaze.ts'
@@ -20,7 +20,7 @@ import type { CoachView } from '../../../../src/eleven/coaching.ts'
 import type { Hooks, ModuleFactory } from '../../core/spec.ts'
 
 type Gene = { name: string, default: number, lo: number, hi: number }
-export const genes: Gene[] = JSON.parse(readFileSync(new URL('./genes.json', import.meta.url), 'utf8')).genes
+export const genes: Gene[] = table.genes
 export type Dna = Record<string, number>
 export const defaults: Dna = Object.fromEntries(genes.map(g => [g.name, g.default]))
 

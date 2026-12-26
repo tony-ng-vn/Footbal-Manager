@@ -4,9 +4,10 @@
 // artifacts/rl/cache and an interrupted batch resumes where it stopped.
 import { spawn, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
-import { dirname, join, resolve } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Job, JobResult } from './jobs.ts'
 import { root } from './spec.ts'
@@ -17,46 +18,24 @@ export const defaultWorkers = () => {
   return n
 }
 
-function walk(dir: string, out: string[] = []) {
-  const entries = readdirSync(dir, { withFileTypes: true })
-  for (const entry of entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
-    const { name } = entry
-    const path = join(dir, name)
-    if (entry.isDirectory() || (entry.isSymbolicLink() && statSync(path).isDirectory())) walk(path, out)
-    else if (name.endsWith('.ts') && !name.endsWith('.test.ts')) out.push(path)
+// Follow local imports from each worker entry point, including JSON data.
+// Load the compiler only in the parent of a cached run.
+const require = createRequire(import.meta.url)
+export function fingerprint(entry = 'research/rl/core/serve.ts') {
+  const { preProcessFile } = require('typescript') as typeof import('typescript')
+  const hash = createHash('sha256').update(process.version)
+  const seen = new Set<string>()
+  function visit(file: string) {
+    if (seen.has(file)) return
+    seen.add(file)
+    const source = readFileSync(file, 'utf8')
+    hash.update(relative(root, file)).update('\0').update(source).update('\0')
+    if (file.endsWith('.json')) return
+    for (const { fileName } of preProcessFile(source).importedFiles) {
+      if (fileName.startsWith('.')) visit(resolve(dirname(file), fileName))
+    }
   }
-  return out
-}
-
-let shared: string | undefined
-// Every source file a match depends on. A change to the simulator or to
-// this core invalidates all cached results.
-export function fingerprint() {
-  if (shared) return shared
-  const hash = createHash('sha256')
-  for (const dir of ['src', 'research/rl/core', 'research/small-match/evaluation'])
-    for (const file of walk(resolve(root, dir))) hash.update(file.slice(root.length)).update(readFileSync(file))
-  hash.update(process.version)
-  return shared = hash.digest('hex')
-}
-
-const folders = new Map<string, string>()
-// A module may import helpers beside it, so hash every .ts file in its folder.
-function folder(file: string) {
-  const dir = dirname(resolve(root, file))
-  let digest = folders.get(dir)
-  if (!digest) {
-    const hash = createHash('sha256')
-    for (const path of walk(dir)) hash.update(path.slice(root.length)).update(readFileSync(path))
-    folders.set(dir, digest = hash.digest('hex'))
-  }
-  return digest
-}
-
-function key(job: Job) {
-  const hash = createHash('sha256').update(fingerprint()).update(JSON.stringify(job))
-  const files = [job.reward, ...[job.home, job.away].flatMap(t => (t.modules ?? []).map(m => m.module))]
-  for (const file of files) if (file) hash.update(file).update(folder(file))
+  visit(resolve(root, entry))
   return hash.digest('hex')
 }
 
@@ -77,6 +56,19 @@ export class Pool {
   constructor(workers = defaultWorkers()) {
     if (!Number.isSafeInteger(workers) || workers < 1) throw new RangeError('Expected a positive worker count')
     this.workers = process.env.FM_COMPUTE_SLOT ? 1 : workers
+  }
+
+  // Workers keep their imported modules for the lifetime of this pool.
+  #sources = new Map<string, string>()
+  #key(job: Job) {
+    const hash = createHash('sha256').update(JSON.stringify(job))
+    const modules = [job.home, job.away].flatMap(t => (t.modules ?? []).map(m => m.module))
+    for (const file of ['research/rl/core/serve.ts', job.reward, ...modules]) {
+      if (!file) continue
+      if (!this.#sources.has(file)) this.#sources.set(file, fingerprint(file))
+      hash.update(this.#sources.get(file)!)
+    }
+    return hash.digest('hex')
   }
 
   #startWorker() {
@@ -144,7 +136,7 @@ export class Pool {
     }
     const resolveJob = (job: Job) => {
       if (!cache || job.frames) return this.one(job)
-      const path = cachePath(key(job))
+      const path = cachePath(this.#key(job))
       const running = pending.get(path)
       // Only the request that ran the simulation pays its CPU cost.
       if (running) return running.then(result => structuredClone({ ...result, ms: 0 }))
