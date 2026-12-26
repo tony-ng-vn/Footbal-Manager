@@ -39,11 +39,14 @@ const seconds = number(v.seconds, 'seconds'), halfSeconds = number(v.half, 'half
 function seedList(config?: { seeds?: number[] | { experiment: Experiment, split: Split, count: number, offset?: number } }) {
   if (Array.isArray(config?.seeds)) return config.seeds
   if (config?.seeds) return owned(config.seeds.experiment, config.seeds.split, config.seeds.count, config.seeds.offset)
-  if (v.seeds) return v.seeds.split(',').map(Number)
+  if (v.seeds !== undefined) {
+    if (v.seeds.split(',').some(token => !token.trim())) throw new RangeError('Empty seed in --seeds')
+    return v.seeds.split(',').map(Number)
+  }
   const count = number(v.count, 'count')
   if (v.experiment && v.split && count) return owned(v.experiment as Experiment, v.split as Split, count, number(v.offset, 'offset') ?? 0)
   const first = number(v.first, 'first')
-  if (first !== undefined && count) return Array.from({ length: count }, (_, i) => first + i)
+  if (first !== undefined && count && Number.isSafeInteger(count) && count > 0) return Array.from({ length: count }, (_, i) => first + i)
   throw new RangeError('Give --seeds a,b,c or --first N --count M or --experiment ID --split NAME --count M')
 }
 

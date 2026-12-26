@@ -2,6 +2,7 @@
 // each opponent. One seed is one independent unit: sides (and, for the
 // pooled row, opponents) sharing a seed are averaged before any interval.
 import type { Job, JobResult } from './jobs.ts'
+import { seedRecord } from './seeds.ts'
 import { Pool } from './pool.ts'
 import type { Env, TeamSpec } from './spec.ts'
 import { summarize, summarizeColumns, verdict, type Summary } from './stats.ts'
@@ -49,7 +50,7 @@ const totals = (rows: Record<Measure, number>[]) => Object.fromEntries(measures.
 
 export async function paired(request: PairedRequest) {
   const { env, candidate, baseline, opponents, seeds, seconds, halfSeconds } = request
-  if (!seeds.length || new Set(seeds).size !== seeds.length) throw new RangeError('Supply distinct seeds')
+  const openings = seedRecord(seeds)
   if (!opponents.length && !request.headToHead) throw new RangeError('Supply opponents or headToHead')
   const jobs: Job[] = [], index: PanelGame[] = []
   const add = (panel: number, arm: 0 | 1, us: TeamSpec, them: TeamSpec, seed: number, side: 0 | 1) => {
@@ -122,7 +123,7 @@ export async function paired(request: PairedRequest) {
   const length = results[0]?.seconds ?? 0
   return {
     env, seconds: length, candidate: candidate.label, baseline: baseline.label,
-    seeds: { first: Math.min(...seeds), last: Math.max(...seeds), count: seeds.length },
+    seeds: openings,
     games: jobs.length, simulatedMinutes: jobs.length * length / 60,
     cpuSeconds: results.reduce((a, r) => a + r.ms, 0) / 1000,
     measures, flagKeys, panels, pooled, headToHead,

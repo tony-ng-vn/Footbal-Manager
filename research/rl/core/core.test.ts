@@ -11,7 +11,7 @@ import { fitElo } from './ladder.ts'
 import { categorical, forward, gaussian } from './mlp.ts'
 import { fingerprint, Pool, runJobs } from './pool.ts'
 import { makeRng } from './rng.ts'
-import { assertOwned, experiments, owner, range, seeds } from './seeds.ts'
+import { assertOwned, experiments, owner, range, seeds, seedRecord } from './seeds.ts'
 import type { TeamSpec } from './spec.ts'
 import { summarize, summarizeColumns, verdict } from './stats.ts'
 
@@ -179,6 +179,11 @@ test('seed ranges are disjoint, owned and unsigned 32-bit', () => {
     (['train', 'selection', 'validation', 'final', 'demo'] as const).map(s => range(e, s))).sort((a, b) => a[0] - b[0])
   for (let i = 1; i < all.length; i++) assert.ok(all[i][0] > all[i - 1][1])
   assert.ok(all.at(-1)![1] <= 0xffffffff)
+  const record = seedRecord([770200000, 670010000, 770300000])
+  assert.deepEqual(record.reservations, ['09-shot-placement', '10-scan-rule'])
+  assert.deepEqual(seedRecord([645000008, 740009999]).reservations, [])
+  assert.throws(() => seedRecord([2, 2]), /distinct/)
+  for (const bad of [0.1, NaN, -1, 2 ** 32]) assert.throws(() => seedRecord([bad]), /unsigned/)
   assert.deepEqual(owner(370_000_005), { experiment: '03-release-timing-ppo', split: 'final' })
   assert.deepEqual(seeds('08-selfplay-league', 'selection', 2, 3), [850_000_003, 850_000_004])
   assert.throws(() => assertOwned([100_000_000], '02-pass-choice-value', 'train'))

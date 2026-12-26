@@ -15,6 +15,7 @@ test('paired reports keep panels, sides and direct games separate in request ord
   }))
   const seen: PanelGame[] = []
   const report = await paired({ ...request, opponents: [team, team], headToHead: true, onPanelGame: game => seen.push(game) })
+  assert.deepEqual(JSON.parse(JSON.stringify(report)).seeds, { first: 1, last: 9, count: 2, ordered: [9, 1], reservations: [] })
   assert.deepEqual(report.panels.map(p => p.diff.gd.mean), [3, 2])
   assert.equal(report.pooled?.gd.mean, 2.5)
   assert.deepEqual(report.panels.map(p => p.flags.baseline.outside), [7, 15])

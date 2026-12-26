@@ -13,7 +13,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bridge import REPO, mlp_from_vector, mlp_size, seeds  # noqa: E402
+from bridge import REPO, REGISTRY, mlp_from_vector, mlp_size, seeds  # noqa: E402
 from es import evolve  # noqa: E402
 from ppo import PPO, Batch, from_json, mlp, to_json  # noqa: E402
 
@@ -90,9 +90,30 @@ class Trainers(unittest.TestCase):
         self.assertTrue(torch.isfinite(entropy).all())
 
     def test_seed_table_matches_typescript(self):
-        script = "import { seeds } from './research/rl/core/seeds.ts'; console.log(JSON.stringify(seeds('05-offball-mappo', 'final', 3, 4)))"
-        out = subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", script], cwd=REPO, check=True, capture_output=True, text=True)
-        self.assertEqual(json.loads(out.stdout), seeds("05-offball-mappo", "final", 3, 4))
+        script = """import { range } from './research/rl/core/seeds.ts'
+          import registry from './research/rl/core/seeds.json' with { type: 'json' }
+          console.log(JSON.stringify(Object.keys(registry.bases).flatMap(e =>
+            Object.keys(registry.splits).map(s => range(e, s)))))"""
+        out = subprocess.check_output(["node", "--input-type=module", "-e", script], cwd=REPO)
+        edges = []
+        for name in REGISTRY["bases"]:
+            for split, (lo, hi) in REGISTRY["splits"].items():
+                edges.append(seeds(name, split, 1) + seeds(name, split, 1, hi - lo))
+                with self.assertRaises(ValueError):
+                    seeds(name, split, 2, hi - lo)
+        self.assertEqual(json.loads(out), edges)
+        used = []
+        for study in REGISTRY["reservations"].values():
+            for split, ranges in study.items():
+                if split == "parent":
+                    continue
+                start = seeds(study["parent"], split, 1)[0]
+                for first, last in ranges:
+                    self.assertLessEqual(first, last)
+                    self.assertEqual(seeds(study["parent"], split, 1, last - start), [last])
+                    self.assertGreaterEqual(first, start)
+                    self.assertFalse(any(first <= b and a <= last for a, b in used))
+                    used.append((first, last))
 
 
 if __name__ == "__main__":
