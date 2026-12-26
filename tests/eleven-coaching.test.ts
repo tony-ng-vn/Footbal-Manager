@@ -156,3 +156,23 @@ test('split evidence holds the plan and both instructions share a cooldown', () 
   assert.equal(cover.key, 'line')
   assert.deepEqual(coach.plan, { ...possession, support: exit.after, line: cover.after })
 })
+
+test('opposing ties stay loose in either roster order until a player is closer', () => {
+  for (const sign of [1, -1] as const) {
+    const x = -sign * 15
+    const home = runner(x, -.5), away = runner(x, .5, Math.PI, 0, 1)
+    const press = runner(x, 3, 0, 0, 1, 7)
+    const see = (...players: typeof home[]) => sideline({ tick: 0, players: [...players, press], ball: rolling(x, 0) },
+      0, sign, regulation, true)
+    for (const pair of [[home, away], [away, home]]) {
+      const tied = see(...pair)
+      assert.equal(tied.possession, 'loose')
+      assert.deepEqual(watch(makeCoach(intensity), tied), [])
+      const closer = see(...pair, runner(x, .499, 0, 0, 0, 7))
+      assert.equal(closer.possession, 'us')
+      assert.equal(watch(makeCoach(intensity), closer)[0].tick, 3 * TICK_HZ)
+    }
+    assert.equal(see(home, runner(x, .5, 0, 0, 0, 7)).possession, 'us')
+    assert.equal(see(runner(x, 2)).possession, 'loose')
+  }
+})
