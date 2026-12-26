@@ -46,7 +46,7 @@ test('a private physical override follows the shirt across halves and roster ord
     else assert.equal(self.physical?.speed, self.id === 'home-9' ? 1 : outfield.speed)
     for (const other of others) if (other.id === 'home-9') {
       assert.equal(other.physical, undefined)
-      assert.equal(other.race?.speed, self.keeper ? undefined : outfield.speed)
+      assert.equal(other.race?.speed, outfield.speed)
       sightings++
     }
   }})) {

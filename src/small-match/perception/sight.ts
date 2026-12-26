@@ -103,7 +103,7 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
       if (age > 1.5) { runners.delete(id); continue }
       if (seen.id !== id) cacheable = false
       const track = advanceRun({ ...seen, age }, runTime(age, 0))
-      if (belief.self.race && !track.keeper) track.race = outfieldRun
+      if ((belief.self.race || self.keeper) && !track.keeper) track.race = outfieldRun
       belief.others.push(track)
     }
     if (!ordered) {
