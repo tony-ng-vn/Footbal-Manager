@@ -1,3 +1,5 @@
+import { staleAfter } from './training-poll.ts'
+
 type Checkpoint = { epoch: number }
 type Live = { id: string, epoch: number, time?: number }
 type Monitor = { url: string, page?: Pick<Document, 'hidden' | 'addEventListener'> }
@@ -11,14 +13,16 @@ export function checkpointChanged(previous: Checkpoint[], next: Checkpoint[], in
   return previous[index] !== next[index] && JSON.stringify(previous[index]) !== JSON.stringify(next[index])
 }
 
-// pollTraining queues a fresh poll on return, but it cannot start until
-// this download settles. A newer epoch in the same run can still use it.
-function checkOnReturn({ url, page = document }: Monitor, live: Live, replace: () => void) {
+// Normal polling waits for history. Recheck on tab return or when a
+// progressing download has kept the visible monitor waiting a stale interval.
+function watchReplacement({ url, page = document }: Monitor, live: Live, replace: () => void) {
   const finished = new AbortController()
   let checking = false
-  page.addEventListener('visibilitychange', async () => {
+  let nextCheck = performance.now() + staleAfter
+  async function check() {
     if (page.hidden || checking) return
     checking = true
+    nextCheck = performance.now() + staleAfter
     try {
       const signal = AbortSignal.any([finished.signal, AbortSignal.timeout(5000)])
       const response = await fetch(url, { cache: 'no-store', signal })
@@ -33,14 +37,20 @@ function checkOnReturn({ url, page = document }: Monitor, live: Live, replace: (
     } finally {
       checking = false
     }
-  }, { signal: finished.signal })
-  return finished
+  }
+  page.addEventListener('visibilitychange', check, { signal: finished.signal })
+  return {
+    progress() {
+      if (performance.now() >= nextCheck) void check()
+    },
+    stop() { finished.abort() },
+  }
 }
 
 async function fetchHistory(url: string, range: string, live: Live, prefix?: string, monitor?: Monitor) {
   const request = new AbortController()
   let replaced = false
-  const check = monitor && checkOnReturn(monitor, live, () => {
+  const check = monitor && watchReplacement(monitor, live, () => {
     replaced = true
     request.abort()
   })
@@ -63,7 +73,10 @@ async function fetchHistory(url: string, range: string, live: Live, prefix?: str
     progress()
     const body = response.body.pipeThrough(new TransformStream({
       transform(chunk, output) {
-        if (chunk.byteLength) progress()
+        if (chunk.byteLength) {
+          progress()
+          check?.progress()
+        }
         output.enqueue(chunk)
       },
     }))
@@ -73,7 +86,7 @@ async function fetchHistory(url: string, range: string, live: Live, prefix?: str
     if (!replaced) throw error
   } finally {
     clearTimeout(timer)
-    check?.abort()
+    check?.stop()
   }
 }
 
