@@ -7,14 +7,18 @@ for (const slot of document.querySelectorAll<HTMLTemplateElement>('template[data
 }
 
 // The first WebGL call fixes the pitch's attributes. Keep the drill's default
-// alpha and the match's opaque canvas, and skip motion for the 2D map.
-function preloadMotion() {
+// alpha and the match's opaque canvas.
+function hasWebGL() {
   const canvas = document.querySelector<HTMLCanvasElement>('#pitch')!
   try {
-    if (!canvas.getContext('webgl2', { antialias: true, alpha: mode === 'drill' })) return
+    return !!canvas.getContext('webgl2', { antialias: true, alpha: mode === 'drill' })
   } catch {
-    return // Let the viewer report context errors.
+    return false
   }
+}
+
+const webgl = hasWebGL()
+if (webgl) {
   const motion = document.createElement('link')
   motion.rel = 'preload'
   motion.as = 'fetch'
@@ -23,11 +27,18 @@ function preloadMotion() {
   document.head.append(motion)
 }
 
-preloadMotion()
 if (mode === 'drill') await import('./main.ts')
 else {
-  const { mount } = await import('./match-view/view.ts')
-  await mount()
+  // Both renderers re-export the controls so Vite can preload the chosen
+  // renderer and playback together, alongside any motion download.
+  try {
+    const { mount, scene } = await (webgl ? import('./match-view/scene.ts') : import('./match-view/map.ts'))
+    await mount(scene)
+  } catch {
+    const error = document.getElementById('error')!
+    error.textContent = 'Unable to load this match. Reload to try again.'
+    error.hidden = false
+  }
 }
 
 export {}

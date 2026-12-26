@@ -260,4 +260,21 @@ await withBrowser(async page => {
   assert.deepEqual(idle, {paints:0, mutations:0})
   await page.click('#back')
   await page.locator('#grid i', {hasText:'#7 received'}).waitFor()
+
+  // The same strike must be inspectable without downloading the 3D renderer.
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      return kind === 'webgl2' ? null : get.call(this, kind, ...args)
+    }
+  })
+  await page.setViewportSize({width:390, height:844})
+  await page.goto(`/?seed=42&tick=${tick}&event=${index}`)
+  await page.waitForSelector('#panel')
+  assert(await page.isDisabled('#camera'))
+  assert.equal(await page.inputValue('#event'), String(index))
+  assert.deepEqual((await state()).ball, strike.ball)
+  await shot('match-map')
+  const assets = await page.evaluate(() => performance.getEntriesByType('resource').map(r => new URL(r.name).pathname))
+  assert.deepEqual(assets.filter(path => /\/(three[./]|motion\/)/.test(path)), [])
 }, undefined, { software: true })
