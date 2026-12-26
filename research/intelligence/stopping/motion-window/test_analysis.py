@@ -1,6 +1,7 @@
+import random
 import unittest
 
-from analysis import check_gate, contrast, summarize
+from analysis import OpeningDraws, check_gate, contrast, summarize
 
 
 def opening(seed, n=1):
@@ -16,6 +17,18 @@ def opening(seed, n=1):
 
 
 class OpeningTests(unittest.TestCase):
+    def test_draws_preserve_order_and_reuse_across_the_byte_boundary(self):
+        for n in (64, 257):
+            draws = OpeningDraws(n)
+            rng = random.Random(59172000)
+            # Check both ends without storing a second table.
+            for i, row in enumerate(draws):
+                expected = rng.choices(range(n), k=n)
+                if i in (0, 3999):
+                    self.assertEqual(list(row), expected)
+            self.assertEqual(i, 3999)
+            self.assertEqual(list(next(iter(draws))), random.Random(59172000).choices(range(n), k=n))
+
     def test_roundoff_cannot_make_constant_cluster_errors_look_decisive(self):
         sizes = [1, 2] * 32
         for rate in (-.1, .1):
