@@ -307,6 +307,8 @@ el('plus').onclick=()=>selectStep(scrub.valueAsNumber)
 el('follow').onclick=()=>{follow=true;display(history.length-1)}
 trace.ontoggle=()=>display(follow?history.length-1:scrub.valueAsNumber-1)
 const local=fit(u=>history.push(u))
+let firstUpdateAt=0
+let sampling:MessageChannel|undefined
 let runId=''
 type Live=Pick<Snapshot,'epoch'|'weights'|'bce'|'reception'> & {id:string,total:number,rates:number[],time:number}
 let lastLive:{tag:string,data:Live}|undefined
@@ -359,8 +361,16 @@ async function train(){
       }
     }catch{state('OFFLINE')}
   }else if(!paused){
-    const {value}=local.next()
-    if(value) {
+    const limit=sampling?2:20
+    let {value}=local.next()
+    for(let i=1;i<limit && value===null;i++) ({value}=local.next())
+    if(value==='ready'){
+      sampling?.port1.close()
+      sampling?.port2.close()
+      sampling=undefined
+      delay=Math.max(0,firstUpdateAt-performance.now())
+    }
+    else if(value) {
       snapshots.push(value)
       rates[value.epoch]=value.reception
       prepareHistory()
@@ -370,10 +380,20 @@ async function train(){
         btn('forward').disabled=slider.valueAsNumber===value.epoch
       }
       display(follow?history.length-1:scrub.valueAsNumber-1)
+      if(value.epoch===60) return
+      delay=3000
+      if(value.epoch===0){
+        firstUpdateAt=performance.now()+delay
+        // Queue one small batch at a time. Nested timers can take a second
+        // per batch in a hidden tab. Only the epoch deadline needs a timer.
+        sampling=new MessageChannel()
+        sampling.port1.onmessage=train
+      }
+    }else{
+      if(!model) state('SAMPLING')
+      delay=0
     }
-    else {state('SAMPLING');delay=0}
-    if(value?.epoch===60) return
-    if(value) delay=3000
+    if(sampling) return sampling.port2.postMessage(null)
   }
   window.setTimeout(train,delay)
 }
