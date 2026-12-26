@@ -29,7 +29,6 @@ import queue
 import subprocess
 import sys
 import threading
-import time
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +36,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 sys.path.insert(0, str(REPO / "research/rl/train"))
+from finishing import Session, Worker  # noqa: E402
 from resampling import bootstrap_sums  # noqa: E402
 
 SEVEN = REPO / "research/rl/experiments/07-finishing-vs-keeper"
@@ -63,52 +63,17 @@ ARMS = {
 PAIRS = [("placed", "hand-written"), ("learned", "hand-written"), ("learned", "placed")]
 
 
-class Worker:
-    def __init__(self):
-        self.proc = subprocess.Popen(["nice", "-n", "10", "node", "--no-warnings", str(HERE / "worker.ts")], cwd=REPO,
-                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
-        self.next = 0
-        self.cpu = 0.0
-
-    def call(self, op: str, **fields):
-        self.next += 1
-        self.proc.stdin.write(json.dumps({"id": self.next, "op": op, **fields}) + "\n")
-        self.proc.stdin.flush()
-        line = self.proc.stdout.readline()
-        if not line:
-            raise RuntimeError("drill worker exited")
-        reply = json.loads(line)
-        if "error" in reply:
-            raise RuntimeError(reply["error"])
-        self.cpu += reply["ms"] / 1000
-        return reply["result"]
-
-    def close(self):
-        try:
-            self.proc.stdin.close()
-        except OSError:
-            pass
-        self.proc.terminate()
-        try:
-            self.proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            self.proc.kill()
-
-
-class Pool:
+class Pool(Session):
     """At most two simulation workers under `nice`, as assigned."""
 
     def __init__(self, label: str, workers: int = WORKERS):
-        self.label = label
-        self.workers = [Worker() for _ in range(workers)]
-        self.chances = 0
-        self.seconds = 0.0
-        self.decisions = 0
-        self.started = time.time()
-        spec = self.workers[0].call("spec")
-        if abs(spec["budget"] - seven.BUDGET) > 1e-9:
-            raise RuntimeError("The leg budget in drill.ts changed")
-        self.disc = spec["disc"]  # the keeper's body radius plus the ball's, metres
+        if not 1 <= workers <= 2:
+            raise ValueError("Expected one or two finishing workers")
+        super().__init__(label, HERE / "worker.ts", seven.BUDGET, USAGE, workers)
+
+    @property
+    def disc(self):
+        return self.spec["disc"]
 
     def run(self, jobs: list[tuple[list[int], str, bool, str]], chunk: int = 250) -> list[list[dict]]:
         """Each job is (seeds, arm name, leg limit, condition). Results come back in job order."""
@@ -142,28 +107,8 @@ class Pool:
             raise errors[0]
         flat = [[r for part in parts for r in part] for parts in out]
         for rows in flat:
-            self.chances += len(rows)
-            self.seconds += sum(r["seconds"] for r in rows)
-            self.decisions += sum(r["decisions"] for r in rows)
+            self.count(rows)
         return flat
-
-    def call(self, op: str, **fields):
-        return self.workers[0].call(op, **fields)
-
-    def close(self):
-        USAGE.parent.mkdir(parents=True, exist_ok=True)
-        with USAGE.open("a") as f:
-            f.write(json.dumps({"label": self.label, "chances": self.chances, "simulatedSeconds": round(self.seconds, 1),
-                                "decisions": self.decisions, "workerCpuSeconds": round(sum(w.cpu for w in self.workers), 1),
-                                "wallSeconds": round(time.time() - self.started, 1), "workers": len(self.workers)}) + "\n")
-        for w in self.workers:
-            w.close()
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_):
-        self.close()
 
 
 METRICS = {"direct": "direct", "goals": "goal", "directWithoutBursts": "clean", "directClearOfKeeper": "clear"}

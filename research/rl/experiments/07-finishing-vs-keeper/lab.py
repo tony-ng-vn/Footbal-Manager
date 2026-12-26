@@ -28,6 +28,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 sys.path.insert(0, str(REPO / "research/rl/train"))
 
+from finishing import Session  # noqa: E402
 from bridge import seeds  # noqa: E402
 
 EXPERIMENT = "07-finishing-vs-keeper"
@@ -45,36 +46,11 @@ def main_checkout() -> Path:
     return Path(common).parent if common else REPO
 
 
-class Drill:
+class Drill(Session):
     """The one simulation worker this experiment is allowed."""
 
     def __init__(self, label: str):
-        self.label = label
-        # One process under `nice`, like every other simulation worker on the shared machine.
-        self.proc = subprocess.Popen(["nice", "-n", "10", "node", "--no-warnings", str(HERE / "drill.ts")], cwd=REPO,
-                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
-        self.next = 0
-        self.chances = 0
-        self.seconds = 0.0
-        self.decisions = 0
-        self.cpu = 0.0
-        self.started = time.time()
-        self.spec = self.call("spec")
-        if abs(self.spec["budget"] - BUDGET) > 1e-9:
-            raise RuntimeError("The leg budget in drill.ts changed")
-
-    def call(self, op: str, **fields):
-        self.next += 1
-        self.proc.stdin.write(json.dumps({"id": self.next, "op": op, **fields}) + "\n")
-        self.proc.stdin.flush()
-        line = self.proc.stdout.readline()
-        if not line:
-            raise RuntimeError("drill worker exited")
-        reply = json.loads(line)
-        if "error" in reply:
-            raise RuntimeError(reply["error"])
-        self.cpu += reply["ms"] / 1000
-        return reply["result"]
+        super().__init__(label, HERE / "drill.ts", BUDGET, USAGE)
 
     def run(self, seed_list: list[int], arm: dict, limit: bool, condition: str = "familiar", collect: bool = False,
             noise: int = 0, chunk: int = 256) -> list[dict]:
@@ -82,35 +58,11 @@ class Drill:
         for at in range(0, len(seed_list), chunk):
             out += self.call("run", seeds=seed_list[at:at + chunk], arm=arm,
                              options={"limit": limit, "condition": condition, "collect": collect, "noise": noise})
-        self.chances += len(out)
-        self.seconds += sum(r["seconds"] for r in out)
-        self.decisions += sum(r["decisions"] for r in out)
+        self.count(out)
         return out
 
     def summarize(self, diffs: list[float]) -> dict:
         return self.call("summarize", diffs=diffs)
-
-    def close(self):
-        USAGE.parent.mkdir(parents=True, exist_ok=True)
-        with USAGE.open("a") as f:
-            f.write(json.dumps({"label": self.label, "chances": self.chances, "simulatedSeconds": round(self.seconds, 1),
-                                "decisions": self.decisions, "workerCpuSeconds": round(self.cpu, 1),
-                                "wallSeconds": round(time.time() - self.started, 1)}) + "\n")
-        try:
-            self.proc.stdin.close()
-        except OSError:
-            pass
-        self.proc.terminate()
-        try:
-            self.proc.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            self.proc.kill()
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_):
-        self.close()
 
 
 ORDINARY = {"kind": "ordinary"}
