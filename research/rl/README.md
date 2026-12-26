@@ -18,7 +18,7 @@ The tools were built and tested on Node 22.21.1, where the game's own 215 checks
 ```bash
 py=research/intelligence/.venv/bin/python
 node --test research/rl/core/*.test.ts                      # 8 checks, about 5 s
-"$py" -m unittest research/rl/train/test_train.py           # 4 checks, about 4 s
+"$py" -m unittest discover -s research/rl/train
 node research/rl/core/cli.ts bench                          # 3v3 games per second on this machine
 node research/rl/core/cli.ts bench --env 11v11 --seconds 300 --count 4
 "$py" research/rl/experiments/00-smoke/smoke.py             # train, ladder, validate, report: about 2 minutes
@@ -164,6 +164,13 @@ weights = to_json(actor)                                           # goes into t
 `training.jsonl` keeps every centre, so checkpoints can be chosen later on selection seeds.
 One actor is shared by every player. Pass `central=True` to give the critic the reward module's `state`.
 With `hz=20`, `gamma` is per second of match time, because decisions are unevenly spaced.
+
+The PPO trainers in 03, 05 and 06 commit each completed iteration to `state.pt`.
+Restart the same command to restore the actor, critic, optimizer and shuffle generator and
+repair an interrupted log or policy export. You may increase the iteration limit when
+exploration noise is constant. Changing the schedule, seed offset or other training settings
+requires a new run. Use one writer per run. Keep older runs with their original configuration
+and log. A conflicting log stops the restart so you can inspect it without losing evidence.
 
 ### Evaluate, rank and record
 
