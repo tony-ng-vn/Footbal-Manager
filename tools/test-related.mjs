@@ -37,6 +37,13 @@ const selected = files.map(test => relative('.', test))
 if (!selected.length) throw new Error('No headless tests found.')
 if (!all) console.log('Running %d of %d headless files:', selected.length, tests.length, selected.join(' '))
 const limits = process.env.FM_COMPUTE_SLOT ? ['--test-concurrency=1'] : []
-const result = spawnSync(process.execPath, ['--test', ...limits, ...selected, ...(all ? paths : [])], { stdio: 'inherit' })
+// Test files stay isolated. Let their Node processes reuse compiled modules,
+// never test results. Leave coverage and caller-provided cache settings alone.
+const env = { ...process.env }
+if (env.NODE_COMPILE_CACHE === undefined && !env.NODE_DISABLE_COMPILE_CACHE && !env.NODE_V8_COVERAGE &&
+    !env.NODE_OPTIONS?.includes('coverage') && !paths.some(arg => arg.includes('coverage'))) {
+  env.NODE_COMPILE_CACHE = resolve('artifacts/node-compile-cache')
+}
+const result = spawnSync(process.execPath, ['--test', ...limits, ...selected, ...(all ? paths : [])], { stdio: 'inherit', env })
 if (result.error) throw result.error
 process.exitCode = result.status ?? 1
