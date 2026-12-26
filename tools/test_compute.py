@@ -166,6 +166,9 @@ class Admission(unittest.TestCase):
         with subprocess.Popen(command, cwd=self.b, env=self.env, stderr=subprocess.PIPE, text=True) as waiter:
             try:
                 self.assertIn("waiting", waiter.stderr.readline())
+                status = self.run_slot("--status").stdout
+                self.assertIn("batch: blocked (heavy admission pending)", status)
+                self.assertIn("check: idle", status)
                 for limit in ("0", ".05"):
                     result = self.run_slot("--lane", "batch", "--wait", limit, "--", "true")
                     self.assertEqual(result.returncode, 75)
@@ -268,6 +271,11 @@ class Admission(unittest.TestCase):
         owner.kill()
         owner.wait(timeout=5)
         self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
+
+    def test_wait_age_includes_previous_reservations(self):
+        with patch.object(compute.time, "monotonic", return_value=125):
+            with compute.waiting(self.a, "batch", 5):
+                self.assertRegex(compute.queue_info(self.a, "batch"), r"1 waiting, oldest about 12\ds")
 
     def test_status_tracks_live_waiters_and_discards_abandoned_markers(self):
         self.holder("--lane", "check")

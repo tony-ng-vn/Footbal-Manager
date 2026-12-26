@@ -75,13 +75,16 @@ def try_lock(slot, mode=fcntl.LOCK_EX):
 
 
 @contextmanager
-def waiting(folder, lane):
+def waiting(folder, lane, start):
     # Publish only after locking. The kernel releases this marker even if
     # the waiting process is killed. No command lines or checkout paths.
     path = folder / f"{lane}.wait-{os.getpid()}"
     staging = folder / f".{path.name}"
     with staging.open("w") as marker:
         fcntl.flock(marker, fcntl.LOCK_EX)
+        # Carry the original queue age across lane and gate handoffs.
+        queued_at = time.time() - (time.monotonic() - start)
+        os.utime(staging, (queued_at, queued_at))
         staging.replace(path)
         try:
             yield
@@ -116,12 +119,18 @@ def status(folder, lanes):
     busy = False
     with (folder / "compute.lock").open("a+") as gate:
         blocker = None if try_lock(gate, fcntl.LOCK_SH) else holder(gate)
+    with (folder / "admission.lock").open("a+") as admission:
+        pending = not try_lock(admission, fcntl.LOCK_SH)
     for lane in lanes:
         with slot_path(folder, lane).open("a+") as slot:
             if lane != "check" and blocker:
                 state = f"busy ({blocker}, shared capacity reserved)"
+            elif not try_lock(slot):
+                state = f"busy ({holder(slot)})"
+            elif lane != "check" and pending:
+                state = "blocked (heavy admission pending)"
             else:
-                state = "idle" if try_lock(slot) else f"busy ({holder(slot)})"
+                state = "idle"
         queue = queue_info(folder, lane)
         busy |= state != "idle" or bool(queue)
         lines.append(f"{lane}: {state}{queue}")
@@ -132,7 +141,7 @@ def lock_until(slot, lane, start, wait, mode):
     if not try_lock(slot, mode):
         if not wait:
             raise TimeoutError
-        with waiting(Path(slot.name).parent, lane):
+        with waiting(Path(slot.name).parent, lane, start):
             # A shared gate can have multiple owners. Its last writer may be gone.
             owner = ("heavy capacity reserved" if Path(slot.name).name in ("compute.lock", "admission.lock")
                      else holder(slot))
