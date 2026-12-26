@@ -9,6 +9,13 @@ import lab
 
 
 class Trials(unittest.TestCase):
+    def test_workers_close_when_startup_rejects_the_budget(self):
+        with patch("finishing.Worker") as worker:
+            worker.return_value.call.return_value = {"budget": -1}
+            with self.assertRaisesRegex(RuntimeError, "leg budget"):
+                lab.Pool("test", 1)
+            worker.return_value.close.assert_called_once()
+
     def test_summary_failure_leaves_reusable_trials(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(lab, "Pool") as pool:
             path = Path(folder) / "trials.gz"

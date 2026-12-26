@@ -29,12 +29,12 @@ type Kick = Parameters<NonNullable<BrainOptions['value']>>[1]
 export type Option = { action: Kick['action'], aim: Point, swing: number, base: number, benefit: number, delay: number, risk: number, utility: number }
 export type Choice = { tick: number, belief: Belief, options: Option[] }
 
-// The same sums `consider` makes in src/small-match/player.ts for the full
-// match (timed routes, open play). `check` below confirms the replica picks
-// the kick the player picked.
 const gapTo = (p: Point, from: Point, dx: number, dy: number) => (p.x - from.x) * dx + (p.y - from.y) * dy > 0
   ? Math.abs((p.x - from.x) * dy - (p.y - from.y) * dx) / Math.hypot(dx, dy) : Math.hypot(p.x - from.x, p.y - from.y)
 
+// The same sums `consider` makes in src/small-match/player.ts for the full
+// match (timed routes, open play). `check` below confirms the replica picks
+// the kick the player picked.
 function releaseTime(self: Runner, ball: Point, kick: Kick) {
   const facing = angle(ball, kick.aim)
   const plant = shift(ball, facing, -OFFSET - contactDistance)
