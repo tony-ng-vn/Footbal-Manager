@@ -40,13 +40,16 @@ async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader('Content-Type', 'application/json')
   const body = path ? await monitorFile(path, req).catch(() => 'null') : 'null'
-  if (req.method === 'GET' && path?.startsWith(watchUpdates) && Buffer.isBuffer(body) && body.length >= 64 * 1024) {
+  const compressible = path?.startsWith(watchUpdates) || path?.endsWith('/steps.json')
+  // History ranges are JSON strings, while whole files are buffers.
+  const size = req.method === 'GET' && compressible ? Buffer.byteLength(body) : 0
+  if (size >= 64 * 1024) {
     if (res.destroyed) return
     res.appendHeader('Vary', 'Accept-Encoding')
     if (acceptsGzip(req.headers['accept-encoding'])) {
-      const encoded = await compress(body, { level: 1 }).catch(() => body)
+      const encoded = await compress(body, { level: 1 }).catch(() => undefined)
       if (res.destroyed) return
-      if (encoded.length < body.length) {
+      if (encoded && encoded.length < size) {
         res.setHeader('Content-Encoding', 'gzip')
         return res.end(encoded)
       }
