@@ -12,11 +12,13 @@ test('link consecutive carries through own control, break on outside contact and
   }
   carry(1, 1, 20)
   events.push({ kind: 'control', player: 'away-9' })
+  trace.push({ kind: 'check', player: 'away-9', start: 1, tick: 4, reset: false, travel: .8, error: .1 })
   carry(5, 1, 21)
   carry(10, 10, 17)
   events.push({ kind: 'touch', player: 'home-7' })
   carry(16, 16, 19)
   const r = summarize({ trace, events })
+  assert.equal(r.keptBetweenNoGain, 1)
   assert.deepEqual([r.carries, r.chains, r.longest, r.repeats, r.noGain, r.reused, r.reusedNoGain],
     [4, 1, 3, 2, 1, 1, 1])
 })
@@ -30,4 +32,15 @@ test('a defender deflection spoils clean delivery but a later turnover does not 
     { kind: 'control', player: 'c', team: 1, time: .9 }]
   const r = summarize({ trace, events })
   assert.deepEqual([r.passPlansStruck, r.passes, r.otherTeamPlay, r.clean, r.opponent], [1, 1, 1, 0, 0])
+})
+
+test('an expected roll reset may retire a spent pass or reselect its target', () => {
+  const plan = { kind: 'plan', player: 'a', action: 'pass', target: 'b' }
+  const check = { ...plan, kind: 'check', travel: .9, error: .1, reset: true }
+  const trace = [{ ...plan, tick: 1 }, { ...plan, kind: 'command', start: 1, tick: 2 },
+    { ...check, tick: 3, start: 1 }, { ...plan, tick: 3 },
+    { ...check, tick: 8, start: 3 }, { ...plan, tick: 8 }]
+  const events = [{ ...plan, kind: 'strike', decisionTick: 2, time: .11 }]
+  const r = summarize({ trace, events })
+  assert.deepEqual([r.passTravel, r.postStrikePassTravel, r.travelSameTarget], [2, 1, 1])
 })

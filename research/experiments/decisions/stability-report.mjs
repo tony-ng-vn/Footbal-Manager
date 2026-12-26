@@ -29,10 +29,14 @@ export function summarize({ seed, reverse, mode, events, trace }) {
     seed, reverse: Number(reverse), mode, plans: 0, passPlans: 0, carryPlans: 0,
     expiry: 0, predictable: 0, both: 0, errorOnly: 0, retained: 0,
     passTravel: 0, passExpiry: 0, passError: 0, checks: 0, shifted: 0,
+    beforeStrikeExpiry: 0, beforeStrikeError: 0, beforeStrikeSwitch: 0,
+    travelSameTarget: 0, travelToCarry: 0,
     alerts: 0, switched: 0, passPlansStruck: 0, passes: 0, clean: 0, otherTeamPlay: 0,
     self: 0, opponent: 0, stopped: 0, pending: 0, review: 0, carries: 0,
-    chains: 0, longest: 0, repeats: 0, noGain: 0, reused: 0, reusedNoGain: 0
+    chains: 0, longest: 0, repeats: 0, noGain: 0, reused: 0, reusedNoGain: 0,
+    keptBetween: 0, keptBetweenNoGain: 0, postStrikeTravel: 0, postStrikePassTravel: 0
   }
+  const kept = new Map(), resets = [], firstStrike = new Map()
   const commands = new Map(), plans = new Map(), struck = new Set()
   for (const row of trace) {
     const id = key(row.player, row.tick)
@@ -52,14 +56,26 @@ export function summarize({ seed, reverse, mode, events, trace }) {
       if (row.shifted) stats.shifted++
       if (row.before < .5 && row.after >= .5) {
         stats.alerts++
-        if (row.switched) stats.switched++
+        if (row.switched) {
+          stats.switched++
+          resets.push({ ...row, action: 'pass', cause: 'switch' })
+        }
       }
     }
     if (row.kind !== 'check') continue
-    if (!row.reset) { stats.retained++; continue }
+    if (!row.reset) {
+      stats.retained++
+      if (row.travel > .7) {
+        const plan = key(row.player, row.start)
+        if (!kept.has(plan)) kept.set(plan, [])
+        kept.get(plan).push(row.tick)
+      }
+      continue
+    }
     const cause = row.expired ? 'expiry' : row.error <= .7 ? 'predictable'
       : row.travel > .7 ? 'both' : 'errorOnly'
     stats[cause]++
+    resets.push({ ...row, cause })
     if (row.action === 'pass') {
       if (row.expired) stats.passExpiry++
       else if (row.error <= .7) stats.passTravel++
@@ -74,11 +90,15 @@ export function summarize({ seed, reverse, mode, events, trace }) {
     const command = commands.get(key(e.player, e.decisionTick))
     const last = prev
     prev = undefined
-    if (!command) continue // Restart or another action, including a winding-down foot.
+    if (!command) {
+      if (e.action === 'pass' || e.action === 'carry') assert.equal(events[i - 1]?.kind, 'restart')
+      continue
+    }
     assert.equal(command.action, e.action)
     const id = key(e.player, command.start)
     const plan = plans.get(id)
     assert.equal(plan.action, e.action)
+    if (!firstStrike.has(id)) firstStrike.set(id, e.decisionTick)
     if (e.action === 'pass') {
       if (!command.target) continue
       assert.equal(command.target, plan.target)
@@ -98,7 +118,29 @@ export function summarize({ seed, reverse, mode, events, trace }) {
       if (id === last.id) {
         stats.reused++
         if (noGain) stats.reusedNoGain++
+        if (kept.get(id)?.some(t => t > last.decisionTick && t <= e.decisionTick)) {
+          stats.keptBetween++
+          if (noGain) stats.keptBetweenNoGain++
+        }
       }
+    }
+  }
+  // A motion reset can retire a spent plan or immediately choose the same
+  // recipient. Neither implies that a pass opportunity was abandoned.
+  for (const r of resets) {
+    if (firstStrike.get(key(r.player, r.start)) < r.tick) {
+      if (r.cause === 'predictable') {
+        stats.postStrikeTravel++
+        if (r.action === 'pass') stats.postStrikePassTravel++
+      }
+    } else if (r.action === 'pass') {
+      if (r.cause === 'expiry') stats.beforeStrikeExpiry++
+      else if (r.cause === 'switch') stats.beforeStrikeSwitch++
+      else if (r.cause === 'predictable') {
+        const next = plans.get(key(r.player, r.tick))
+        if (r.target && next?.target === r.target) stats.travelSameTarget++
+        if (next?.action === 'carry') stats.travelToCarry++
+      } else stats.beforeStrikeError++
     }
   }
   stats.passPlansStruck = struck.size
@@ -111,6 +153,7 @@ if (import.meta.main) {
     for (const reverse of [0, 1]) for (const mode of ['live', 'path']) {
       const name = [seed, reverse, mode].join('-')
       const input = JSON.parse(readFileSync(join(process.argv[2], name + '.json')))
+      assert.equal(input.revision, 'fffb848a24746b03745b3b153a26024e5aefe2d6')
       const row = summarize(input)
       assert.deepEqual([row.seed, row.reverse, row.mode], [seed, reverse, mode])
       rows.push(row)
