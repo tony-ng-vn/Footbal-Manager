@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { chromium } from 'playwright-core'
 import { build } from 'vite'
@@ -9,7 +8,6 @@ const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css',
 export async function benchmarkPage({ software, index, ...options }, run) {
   const output = await build({ logLevel: 'error', build: { write: false } })
   const files = new Map((output[0] ?? output).output.map(file => [file.fileName, file]))
-  files.set('motion/actions.bin', { source: await readFile('public/motion/actions.bin') })
   const browser = await chromium.launch({
     executablePath: process.env.GAME_CHROMIUM || '/usr/bin/chromium',
     args: software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],
