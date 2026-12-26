@@ -6,12 +6,20 @@ export type Example = { state: State, values: number[] }
 
 // The state is the only argument available when choosing a move.
 function features(s: State) {
+  const { shortOptions, escapeRate, breaches } = s.signals ?? { shortOptions: null, escapeRate: null, breaches: 0 }
+  const scarce = shortOptions !== null && shortOptions <= 1
+  const trapped = escapeRate !== null && escapeRate < .5
   return {
     secondsLeft: s.secondsLeft, goalDiff: s.goalDiff,
     width: s.plan.width, press: s.plan.press, direct: s.plan.direct, support: s.plan.support, line: s.plan.line,
     ours: Number(s.now.possession === 'us'), progress: s.now.progress, pressure: s.now.pressure, behind: s.now.behind,
     buildSeen: s.buildUp.seen, buildRisk: s.buildUp.risk, buildAge: s.buildUp.oldestAgeS ?? 30,
-    defendSeen: s.defence.seen, defendRisk: s.defence.risk, defendAge: s.defence.oldestAgeS ?? 30
+    defendSeen: s.defence.seen, defendRisk: s.defence.risk, defendAge: s.defence.oldestAgeS ?? 30,
+    shortOptions: shortOptions ?? -1, escapeRate: escapeRate ?? -1, breaches,
+    // These predicates implement references only. Neither tree may train on them.
+    shipped: Number(!!s.triggered),
+    fiveNow: Number(!!s.triggered && (s.now.possession === 'us' ? s.buildUp : s.defence).risk >= 5),
+    pressureSpace: Number(s.now.possession === 'us' ? scarce || trapped : s.now.behind > 0 || breaches > 0)
   }
 }
 
@@ -22,10 +30,14 @@ export function choose(tree: Tree, state: State): number {
   return choose(features(state)[tree.feature] <= tree.threshold ? tree.left : tree.right, state)
 }
 
-export function fit(rows: Example[], size: number) {
+export function fit(rows: Example[], size: number, expanded = false) {
   assert(rows.length && rows.every(r => r.values.length >= size && r.values.every(Number.isFinite)))
   const data = rows.map(r => ({ x: features(r.state), values: r.values.slice(0, size) }))
-  const fields = Object.keys(data[0].x) as Feature[]
+  const later = !!rows[0].state.signals
+  assert(rows.every(r => !!r.state.signals === later) && (!expanded || later))
+  const fields = (Object.keys(data[0].x) as Feature[]).filter(k =>
+    !['shipped', 'fiveNow', 'pressureSpace'].includes(k) &&
+    (expanded || !['shortOptions', 'escapeRate', 'breaches'].includes(k)))
   function leaf(group: typeof data) {
     const totals = Array.from({ length: size }, (_, i) => group.reduce((sum, r) => sum + r.values[i], 0))
     const action = best(totals)
@@ -70,6 +82,12 @@ export function fit(rows: Example[], size: number) {
       right: { feature: 'buildRisk', threshold: 4.5, left: { action: 0 }, right: { action: 1 } } },
     constant: { action: constant },
     phase: { feature: 'ours', threshold: .5, left: byPhase(0), right: byPhase(1) }
+  }
+  if (later) {
+    const when = (feature: Feature): Tree => ({ feature, threshold: .5, left: { action: 0 }, right: { action: 1 } })
+    rules.five = when('fiveNow')
+    rules.shipped = when('shipped')
+    rules.pressureSpace = when('pressureSpace')
   }
   const totals = Object.values(rules).map(t => rows.reduce((sum, r) => sum + r.values[choose(t, r.state)], 0))
   return { rules, reference: Object.keys(rules)[best(totals)], tree: grow(data, 2) }

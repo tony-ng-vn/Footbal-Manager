@@ -5,10 +5,13 @@ import { join } from 'node:path'
 import type { Opening, RecordRow } from './collect.ts'
 import { menu } from './replay.ts'
 import { seeds, type Split } from './splits.ts'
+import { eligible, windowSeeds } from './windows.ts'
+import { TICK_HZ } from '../../src/types.ts'
 
-export function validate(rows: RecordRow[], split: Split, scope: 'initial' | 'all' = 'initial') {
+type Scope = 'initial' | 'all' | 'later'
+export function validate(rows: RecordRow[], split: Split, scope: Scope = 'initial') {
   rows.sort((a, b) => a.seed - b.seed)
-  assert.deepEqual(rows.map(r => r.seed), seeds(split, scope))
+  assert.deepEqual(rows.map(r => r.seed), scope === 'later' ? windowSeeds(split) : seeds(split, scope))
   const openings: Opening[] = []
   const missing: number[] = []
   for (const r of rows) {
@@ -22,7 +25,19 @@ export function validate(rows: RecordRow[], split: Split, scope: 'initial' | 'al
     assert.match(r.prefix, /^[a-f0-9]{64}$/)
     assert(s.now.progress < 0 && s.now.possession !== 'loose')
     const build = s.now.possession === 'us'
-    assert(build ? s.buildUp.risk >= 4 && s.now.pressure >= 2 : s.defence.risk >= 4 && s.now.behind > 0)
+    const alarm = build ? s.buildUp.risk >= 4 && s.now.pressure >= 2 : s.defence.risk >= 4 && s.now.behind > 0
+    if (scope === 'later') {
+      const tick = (5400 - s.secondsLeft) * TICK_HZ
+      assert(Number.isInteger(s.secondsLeft) && eligible({ ...s.now, tick }, r.seed, 0))
+      const key = build ? 'support' : 'line'
+      assert(s.cooldownS === 0 && s.plan[key] === s.baseline[key])
+      assert.equal(s.triggered, alarm)
+      assert(s.signals)
+      const { shortOptions, escapeRate, breaches } = s.signals
+      assert(shortOptions === null ? !build : Number.isInteger(shortOptions) && shortOptions >= 0 && shortOptions <= 10)
+      assert(escapeRate === null || Number.isFinite(escapeRate) && escapeRate >= 0 && escapeRate <= 1)
+      assert(Number.isInteger(breaches) && breaches >= 0)
+    } else assert(alarm)
     assert.deepEqual(s.allowed, ['hold', build ? 'support_plus_3m' : 'line_minus_4m'])
     assert.equal(outcomes.length, menu.length)
     for (const windows of outcomes) {
@@ -49,7 +64,7 @@ function load(base: string): RecordRow[] {
   return data.toString().trim().split('\n').map(line => JSON.parse(line))
 }
 
-export function read(folder: string, split: Split, scope: 'initial' | 'all') {
+export function read(folder: string, split: Split, scope: Scope) {
   const rows = load(join(folder, split + '.jsonl'))
   if (scope === 'all') rows.push(...load(join(folder, split + '-extra.jsonl')))
   return validate(rows, split, scope)

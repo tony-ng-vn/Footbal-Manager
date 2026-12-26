@@ -47,3 +47,17 @@ test('an incomplete, repeated or foreign opening cannot enter a split', () => {
   for (const input of [rows.slice(1), [rows[1], ...rows.slice(1)], [{...rows[0], seed: seeds('changed')[0]}, ...rows.slice(1)]])
     assert.throws(() => validate(input, 'train'), /deep-equal/)
 })
+
+test('only the expanded tree can split on observed exits and neither can learn from the trigger flag', () => {
+  const s = example()
+  const rows = Array.from({ length: 20 }, (_, i) => ({
+    state: { ...s, triggered: i < 10, signals: { shortOptions: 2, escapeRate: i < 10 ? null : 0, breaches: 0 } },
+    values: i < 10 ? [1, 0] : [0, 1]
+  }))
+  assert.deepEqual(fit(rows, 2).tree, { action: 0 })
+  const { rules, tree } = fit(rows, 2, true)
+  assert('feature' in tree && tree.feature === 'escapeRate')
+  assert.equal(choose(rules.pressureSpace, rows[0].state), 0)
+  assert.equal(choose(rules.pressureSpace, rows[10].state), 1)
+  assert.equal(choose(rules.shipped, rows[0].state), 1)
+})

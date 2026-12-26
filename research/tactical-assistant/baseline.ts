@@ -4,11 +4,12 @@ import { mean, summarize } from '../rl/core/stats.ts'
 import type { Opening } from './collect.ts'
 import { read } from './data.ts'
 import { choose, fit, type Tree } from './policy.ts'
+import { situation } from './windows.ts'
 import { menu } from './replay.ts'
 import { net, score } from './scoring.ts'
 
 const [, , mode, folder, requested, path] = process.argv
-assert(requested === 'initial' || requested === 'all')
+assert(requested === 'initial' || requested === 'all' || requested === 'later')
 const scope = requested
 const target = 2 // five minutes, chosen before collection
 const actions = (r: Opening) => r.outcomes.map(w => score(w[target]))
@@ -16,7 +17,9 @@ const actions = (r: Opening) => r.outcomes.map(w => score(w[target]))
 function train() {
   const { openings, missing } = read(folder, 'train', scope)
   const data = openings.map(r => ({ state: r.state, values: actions(r) }))
-  return { scope, menu, missing, narrow: fit(data, 2), wide: fit(data, menu.length) }
+  const later = scope === 'later'
+  return { scope, menu, missing, narrow: fit(data, 2, later), wide: fit(data, menu.length, later),
+    ...(later ? { controls: { narrow: fit(data, 2).tree, wide: fit(data, menu.length).tree } } : {}) }
 }
 type Model = ReturnType<typeof train>
 
@@ -26,6 +29,11 @@ function panel(rows: Opening[], model: Model) {
     const m = model[id]
     for (const [name, tree] of Object.entries(m.rules)) policies[id + '.' + name] = tree
     policies[id] = m.tree
+    if (model.controls) policies[id + '.original'] = model.controls[id]
+  }
+  // Secondary fixed reference from study 1, outside the rule-selection pool.
+  if (model.controls) policies.previousPress = {
+    feature: 'ours', threshold: .5, left: { action: 0 }, right: { action: menu.indexOf('press+') }
   }
   const decisions = Object.fromEntries(Object.entries(policies).map(([name, tree]) =>
     [name, rows.map(row => choose(tree, row.state))]))
@@ -58,7 +66,13 @@ function panel(rows: Opening[], model: Model) {
     comparisons: {
       narrow: pair('narrow', 'narrow.' + model.narrow.reference),
       wide: pair('wide', 'wide.' + model.wide.reference),
-      expansion: pair('wide', 'narrow')
+      expansion: pair('wide', 'narrow'),
+      ...(model.controls ? {
+        narrowInputs: pair('narrow', 'narrow.original'), wideInputs: pair('wide', 'wide.original'),
+        narrowShipped: pair('narrow', 'narrow.shipped'), wideShipped: pair('wide', 'wide.shipped'),
+        widePress: pair('wide', 'previousPress'),
+        ruleExpansion: pair('wide.' + model.wide.reference, 'narrow.' + model.narrow.reference)
+      } : {})
     },
     hindsight: [2, menu.length].map(n => mean(rows.map(r => Math.max(...actions(r).slice(0, n))))),
     choices: rows.map((r, i) => ({ seed: r.seed,
@@ -81,7 +95,13 @@ if (mode === 'train') {
       assert(!seen.has(r.prefix))
       seen.add(r.prefix)
     }
-    return [split, { missing, ...panel(openings, model) }]
+    const groups = new Set(openings.map(r => situation(r.seed)))
+    const bySituation = model.controls ? Object.fromEntries([...groups].map(key => {
+      const rows = openings.filter(r => situation(r.seed) === key)
+      const { n, comparisons } = panel(rows, model)
+      return [key, { n, triggered: rows.filter(r => r.state.triggered).length, comparisons }]
+    })) : undefined
+    return [split, { missing, ...panel(openings, model), bySituation }]
   }))
   console.log(JSON.stringify(report, null, 2))
 }
