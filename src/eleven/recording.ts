@@ -13,14 +13,18 @@ const bearing = 8, body = bearing + 1, header = 6
 // One swing offset per tick, then three masks per 32 consecutive boots
 // (plant magnitude, plant sign, swing present). Groups can span ticks.
 const bootMasks = (count: number, sample: number) => count + 3 * Math.floor(sample / 32)
-// Each trace starts with one fixed row per player, then only the kicks
-// and sightings it needs. The final two fields are offsets from that row
-// (zero means absent), small exact integers even in a whole-match packet.
-const mind = 7, kick = 4, sight = 5
+const kick = 4, sight = 5
 const poseStride = (n: number) => header + n * body
 const readBearing = (value: number) => Number.isNaN(value) ? undefined : value
 const absent = 255
 const actions: Action[] = ['scan','chase','receive','carry','pass','shoot','support','cover','press','hold']
+
+// Each player has three floats and either one or four integer words.
+// Allow one reason per decision. In a compact trace, player i's furthest
+// sight starts at most 4*(n-i) + (kick+sight)*i + kick words from its row.
+// Zero means no offset. Action codes start at one.
+const decisionStride = (count: number, n: number) =>
+  actions.length < 16 && count * n <= 4096 && n * (kick + sight) <= 255 ? 4 : 7
 
 // Each observer has a byte offset into the older ages. Two bits per
 // track encode 0, 1, an exact older byte, or absence. Keep the dense
@@ -106,13 +110,15 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
   let previous: MatchFrame['intents'] = []
   // Only the trimmed copies leave the generator. Even if every tick has a
   // trace, one packet's scratch space is enough for the whole recording.
-  const capacity = Math.min(size, last + 1) * n
-  const decisions = new Float32Array(capacity * (mind + kick + sight))
+  const ticks = Math.min(size, last + 1), capacity = ticks * n
+  const decisions = new Float32Array(capacity * (decisionStride(ticks, n) + kick + sight))
+  const codes = new Uint32Array(decisions.buffer)
   const ages = new Uint8Array(capacity * n)
   const tracks = new Uint8Array(n * n)
   const swings = new Float32Array(capacity)
   for (let first = 0; first <= last; first += size) {
     const count = Math.min(size, last - first + 1)
+    const mind = decisionStride(count, n)
     const unit = ageUnit(count, n)
     const poses = new Float32Array(stride * count)
     const bootIndex = new Uint32Array(count + 3 * Math.ceil(count * n / 32))
@@ -186,19 +192,17 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
           reasons.set(plan.reason, code)
         }
         const start = rows[k] + i * mind
-        let d = start
-        decisions[d++] = actions.indexOf(plan.action)
-        decisions[d++] = code
-        decisions[d++] = plan.target.x
-        decisions[d++] = plan.target.y
-        decisions[d++] = plan.facing
+        decisions[start] = plan.target.x
+        decisions[start+1] = plan.target.y
+        decisions[start+2] = plan.facing
+        let kickOffset = 0, sightOffset = 0
         if (plan.aim || plan.chosenAt !== undefined || !Object.is(plan.swing, 0)) {
-          decisions[d++] = used - start
+          kickOffset = used - start
           decisions[used++] = plan.swing
           decisions[used++] = plan.aim?.x ?? NaN
           decisions[used++] = plan.aim?.y ?? NaN
           decisions[used++] = plan.chosenAt ?? -1
-        } else decisions[d++] = 0
+        }
         const seen = view.ball
         if (seen) {
           if (lastSight < 0 || !sameSight(decisions, lastSight, seen)) {
@@ -209,8 +213,16 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
             decisions[used++] = seen.vx
             decisions[used++] = seen.vy
           }
-          decisions[d] = lastSight - start
-        } else decisions[d] = 0
+          sightOffset = lastSight - start
+        }
+        const action = actions.indexOf(plan.action) + 1
+        if (mind === 4) codes[start+3] = action | code << 4 | kickOffset << 16 | sightOffset << 24
+        else {
+          codes[start+3] = action
+          codes[start+4] = code
+          codes[start+5] = kickOffset
+          codes[start+6] = sightOffset
+        }
         for (let j = 0; j < view.others.length; j++) {
           const q = view.others[j]
           tracks[i * n + identities.get(q.id)!] = Math.round(q.age * TICK_HZ)
@@ -230,7 +242,8 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
       if (tick === last) packet.final = frame
     }
     packet.swings = swings.slice(0, swingCount)
-    packet.decisions = decisions.slice(0, used)
+    // Copy as words. Some integer bit patterns would be NaNs as floats.
+    packet.decisions = new Float32Array(codes.slice(0, used).buffer)
     packet.ages = ages.slice(0, ageBytes)
     yield packet
   }
@@ -344,16 +357,19 @@ export class Archive {
     const { first, decisions: a, poses } = packet
     const n = this.roster.length
     if (!this.roster[index]) throw new RangeError('Unknown player.')
+    const mind = decisionStride(packet.count, n)
     const i = packet.rows[tick - first] + index * mind
     const pose = (tick - first) * poseStride(n)
-    const b = i + a[i+6]
+    const codes = new Uint32Array(a.buffer, a.byteOffset, a.length)
+    const word = codes[i+3]
+    const b = i + (mind === 4 ? word >>> 24 : codes[i+6])
     const ball = b === i ? undefined : { age: a[b], x: a[b+1], y: a[b+2], vx: a[b+3], vy: a[b+4] }
-    return { i, packet, pose, period: poses[pose + header - 1], ball }
+    return { i, packet, pose, period: poses[pose + header - 1], ball, mind, word, codes }
   }
 
   inspect(at: number, index: number) {
     const tick = this.traceTick(at)
-    const { i, packet, pose, ball } = this.trace(tick, index)
+    const { i, packet, pose, ball, mind, word, codes } = this.trace(tick, index)
     const { decisions: a, reasons, ages, poses } = packet
     const n = this.roster.length
     const start = packet.rows[packet.count + tick - packet.first]
@@ -371,9 +387,11 @@ export class Archive {
       if (age !== absent) tracks.push({ ...this.roster[j], age: age / TICK_HZ })
     }
     const gaze = readBearing(poses[pose + header + index * body + bearing])
-    const k = i + a[i+5]
-    return { tick, tracks, gaze, action: actions[a[i]], reason: reasons[a[i+1]],
-      target: { x: a[i+2], y: a[i+3] }, facing: a[i+4], swing: k === i ? 0 : a[k],
+    const action = mind === 4 ? word & 15 : word
+    const reason = mind === 4 ? (word >>> 4) & 4095 : codes[i+4]
+    const k = i + (mind === 4 ? (word >>> 16) & 255 : codes[i+5])
+    return { tick, tracks, gaze, action: actions[action-1], reason: reasons[reason],
+      target: { x: a[i], y: a[i+1] }, facing: a[i+2], swing: k === i ? 0 : a[k],
       aim: k === i || Number.isNaN(a[k+1]) ? undefined : { x: a[k+1], y: a[k+2] },
       chosenAt: k === i || a[k+3] < 0 ? undefined : a[k+3], ball }
   }
