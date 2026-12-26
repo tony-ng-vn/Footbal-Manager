@@ -1,25 +1,35 @@
 // Small local counterpart to the PyTorch experiment. Keep the same two
 // independent BCE targets, shared forward pass and paired simulator labels.
 import initial from '../research/intelligence/checkpoints/untrained.json' with {type:'json'}
+import samples, { type Samples } from './browser-samples.ts'
 import { choose, forward, passInput, reflect, timings } from './pass-model.ts'
 import { passOptions, passStart } from './pass-scenarios.ts'
-import { finishPossession } from './possession.ts'
+import { finishPossession, type World } from './possession.ts'
 import { rng } from './random.ts'
 
-function example(seed:number) {
-  const world = passStart(seed)
-  const y = timings.map(t=>{
+function targets(world:World) {
+  return timings.map(t=>{
     const {control,touches} = finishPossession(world,passOptions(t))
     return Number(control==='home-7' && touches[0]?.player==='home-8' && touches[0].action==='pass')
   })
-  return {x:reflect(passInput(world)),y}
 }
 
-function* examples(first:number, count:number) {
+export function packSamples() {
+  function pack({first,count}:Samples) {
+    let labels=''
+    for(let i=0;i<count;i++) labels+=targets(passStart(first+i)).join('')
+    return {first,count,labels}
+  }
+  return {validation:pack(samples.validation),training:pack(samples.training)}
+}
+
+function* examples({first,count,labels}:Samples, batch=1) {
   const rows=[]
   for(let i=0;i<count;i++){
-    rows.push(example(first+i))
-    yield null
+    const world=passStart(first+i)
+    const y=labels ? timings.map((_,j)=>Number(labels[i*timings.length+j])) : targets(world)
+    rows.push({x:reflect(passInput(world)),y})
+    if(!labels || (i+1)%batch===0) yield null
   }
   return rows
 }
@@ -38,7 +48,7 @@ export function* fit(trace?: (u:Update)=>void) {
   const zeros = () => params.map(row=>row.map(()=>0))
   const m = zeros(), v = zeros()
   let step = 0
-  const valid = yield* examples(12000,200)
+  const valid = yield* examples(samples.validation)
   let train:typeof valid = []
   for(let epoch=0;epoch<=60;epoch++){
     let received=0, loss=0, hits=''
@@ -52,8 +62,8 @@ export function* fit(trace?: (u:Update)=>void) {
     yield {epoch, hits, weights:structuredClone(weights), reception:received/valid.length, bce:loss/(valid.length*2)}
     if(epoch===60) return
     if(epoch===0){
-      // Prepare the labels during the untrained replay, before any optimizer step.
-      train = yield* examples(1000,1000)
+      // With labels in the bundle, yield between small groups of inputs during playback.
+      train = yield* examples(samples.training,32)
       yield 'ready' as const
     }
     for(let i=train.length-1;i>0;i--){
