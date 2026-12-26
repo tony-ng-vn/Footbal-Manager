@@ -1,7 +1,7 @@
 // Match Lab renderer. The recorded snapshots remain authoritative.
 // Integrate stride phase once per snapshot instead of once per display frame,
 // so jumping to a tick produces the same pose as playing through it.
-import { Group, MathUtils, Vector3, type Camera } from 'three'
+import { Group, MathUtils, Vector3, type Camera, type Sphere } from 'three'
 import { TICK_HZ, type Frame, type Player } from '../types.ts'
 import type { Belief, Boot, Intent } from '../small-match/model.ts'
 import { contacts, leftFooted, playerIndex, type Impacts, type MatchPose } from './contacts.ts'
@@ -119,9 +119,18 @@ export async function matchPlayers(colours?: MatchKits) {
     }
   }
 
-  function update(frame: Frame & {boots?: Boot[]}, camera: Camera, height: number, fullDetail = false) {
+  function update(frame: Frame & {boots?: Boot[]}, camera: Camera, height: number, fullDetail = false,
+    inView?: (p: Player, bounds: Sphere) => boolean) {
     for (const [i,p] of frame.players.entries()) {
       const {actor,track,state,hair,reach} = players.get(p.id)!
+      const mesh = actor.mesh
+      if (inView && mesh.boundingSphere && !inView(p,mesh.boundingSphere)) {
+        // Keep the roster at this tick. All joint and contact sampling below
+        // is absolute, including the first draw after a reverse seek.
+        mesh.position.set(p.x,0,p.y)
+        mesh.visible = false
+        continue
+      }
       const time = frame.tick
       const {keys,total} = track
       const index = Math.floor(time)%keys.length

@@ -1,4 +1,4 @@
-import { Vector3, type Camera } from 'three'
+import { Frustum, Matrix4, Vector3, type Camera, type DirectionalLight, type Sphere } from 'three'
 import { ballOrientation } from './ball.ts'
 import { matchPlayers, skyAndRed } from '../body/match.ts'
 import { fullPitch } from '../match-view/ground.ts'
@@ -97,12 +97,46 @@ export function goalTrack(archive: Pick<Archive, 'ballX'>, length: number, count
   }
 }
 
+// A player outside the shot can still shade the turf or another player.
+// Sweep the rig along the stage's fixed sunlight. Reject only when the
+// entire sweep lies outside a single plane of the current camera.
+function playerVisibility(sun: DirectionalLight) {
+  const { camera, mapSize, radius, normalBias, bias } = sun.shadow
+  const ray = sun.target.position.clone().sub(sun.position)
+  const texel = Math.hypot((camera.right - camera.left) / mapSize.x,
+    (camera.top - camera.bottom) / mapSize.y) / camera.zoom
+  // PCF disk plus one bilinear texel, in world metres.
+  const filter = (radius + 1) * texel + Math.abs(normalBias) + Math.abs(bias) * (camera.far - camera.near)
+  const frustum = new Frustum(), matrix = new Matrix4()
+  const start = new Vector3(), end = new Vector3()
+  function inView(p: Point, bounds: Sphere) {
+    // The 1.48 m rig sphere plus 0.30 m of hip travel also covers the
+    // boot patches (ankle-to-toe midpoint plus a 0.26 m half-diagonal).
+    const reach = bounds.radius + .3 + filter
+    start.set(p.x, bounds.center.y, p.y)
+    // The bottom of the same rig bound lies below the turf and terraces.
+    // Two radii cover a ray from the highest caster to the lowest receiver.
+    end.copy(start).addScaledVector(ray, -2 * reach / ray.y)
+    for (const plane of frustum.planes) {
+      if (plane.distanceToPoint(start) < -reach && plane.distanceToPoint(end) < -reach) return false
+    }
+    return true
+  }
+  return (view: Camera) => {
+    // The orthographic cameras frame the full pitch, including inspection.
+    if (view.projectionMatrix.elements[15] || ray.y >= 0) return
+    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse))
+    return inView
+  }
+}
+
 export async function presentation(canvas: HTMLCanvasElement, archive: Archive, config: Fixture) {
   if (!canvas.getContext('webgl2', { antialias: true, alpha: false }))
     throw new Error('WebGL 2 is unavailable. Enable graphics acceleration and reload the match.')
   const cast = await matchPlayers(skyAndRed)
   const pitch = { ...fullPitch, ...config.pitch }
-  const { renderer, world, ball } = stage(canvas, pitch, cast.group)
+  const { renderer, world, ball, sun } = stage(canvas, pitch, cast.group)
+  const visibility = playerVisibility(sun)
   ball.name = 'Match ball'
   const orient = ballOrientation(archive)
   const behind = goalTrack(archive, pitch.length, 2 * config.halfSeconds * TICK_HZ + 1)
@@ -143,10 +177,13 @@ export async function presentation(canvas: HTMLCanvasElement, archive: Archive, 
       shot ??= cameraTrack(current.frames, pitch, width / height, view, goalEnd, current.reel.cuts, height)
       camera = shot(t)
     }
-    cast.update(pose, camera, height)
+    const inView = visibility(camera)
+    cast.update(pose, camera, height, false, inView)
     ball.position.set(pose.ball.x, pose.ball.z + displayRadius, pose.ball.y)
     orient(current.first + t, ball.quaternion)
     renderer.render(world, camera)
+    // Visibility belongs to this draw only. Keep all 22 roots inspectable.
+    if (inView) for (const mesh of cast.group.children) mesh.visible = true
     const absolute = Math.floor(at)
     const picture = crossing ? archive.frame(absolute) : current.frames[Math.floor(t)]
     return { pose, picture, absolute }
