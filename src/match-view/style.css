@@ -103,7 +103,8 @@ form label { color: var(--muted); font-size: 13px }
   background: #091721df;
 }
 #numbers .away span { color: #9abbff }
-#numbers:not(.labelled) button:not(:hover,:focus-visible) span { visibility: hidden }
+/* Keep the moving tap target, but only lay out the number when it is visible. */
+#numbers:not(.labelled) button:not(:hover,:focus-visible) span { display: none }
 #numbers button:is(:hover,:focus-visible,[aria-pressed=true]) span { color: var(--ink); background-color: var(--accent) }
 #numbers button[aria-pressed=true] { z-index: 1 }
 #notice, #error, noscript {
