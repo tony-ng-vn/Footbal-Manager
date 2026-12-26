@@ -1,6 +1,6 @@
 import { createHistoryRange } from './tools/history-range.ts'
 import { packedMotion } from './tools/pack-motion.ts'
-import { defineConfig } from 'vite'
+import { defineConfig, runnerImport } from 'vite'
 import { hash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -42,6 +42,17 @@ const labs = defineConfig({
   // many thousands of files that never participate in browser hot reload.
   server: { watch: { ignored: ['**/artifacts/**', '**/.venv/**', '**/cloud/.tools/**'] } },
   plugins: [{
+    name: 'pack-watch-labels',
+    apply: 'build',
+    async load(id) {
+      const { root, build } = this.environment.config
+      // Continuous builds use live labels, so a simulator edit cannot leave stale data.
+      if (build.watch || id !== `${root}/src/browser-samples.ts`) return
+      // Load a fresh simulator per build without making its files dev server config dependencies.
+      const { module } = await runnerImport<typeof import('./src/browser-fit.ts')>(`${root}/src/browser-fit.ts`, { root })
+      return `export default ${JSON.stringify(module.packSamples())}`
+    },
+  }, {
     name: 'pack-training-weights',
     apply: 'build',
     async transform(code, id) {
