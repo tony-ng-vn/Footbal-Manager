@@ -16,12 +16,17 @@ def expired(*_):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--status", action="store_true", help="show whether the shared slot is busy")
-    parser.add_argument("--wait", type=float, default=60, help="maximum seconds in the queue (default 60)")
+    parser.add_argument("--wait", type=float, help="maximum seconds in the queue (default FM_COMPUTE_WAIT or 60)")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
+    if args.wait is None:
+        try:
+            args.wait = 60 if args.status else float(os.environ.get("FM_COMPUTE_WAIT", "60"))
+        except ValueError:
+            parser.error("expected FM_COMPUTE_WAIT in seconds")
     if not math.isfinite(args.wait) or not 0 <= args.wait <= 86400:
-        parser.error("expected --wait between 0 and 86400 seconds")
+        parser.error("expected --wait or FM_COMPUTE_WAIT between 0 and 86400 seconds")
     if args.status == bool(command):
         parser.error("choose --status or supply a command after --")
     if not args.status and os.environ.get("FM_COMPUTE_SLOT"):
@@ -38,10 +43,13 @@ def main():
         except BlockingIOError:
             slot.seek(0)
             holder = slot.read(32).strip() or "unknown"
+            # The owner rewrites the lock file at admission. Age is advisory
+            # wall time only, including sleep. Never use it to break a lock.
+            age = max(0, time.time() - os.fstat(slot.fileno()).st_mtime)
             if args.status:
-                print(f"busy (PID {holder})")
+                print(f"busy (PID {holder}, about {age:.0f}s since admission)")
                 return 0
-            print(f"compute: waiting for PID {holder}", file=sys.stderr, flush=True)
+            print(f"compute: waiting for PID {holder} (about {age:.0f}s since admission, wait limit {args.wait:g}s)", file=sys.stderr, flush=True)
             if not args.wait:
                 print("compute: not started (no wait requested)", file=sys.stderr)
                 return 75

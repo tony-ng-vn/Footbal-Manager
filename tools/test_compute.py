@@ -14,6 +14,7 @@ class Admission(unittest.TestCase):
         self.addCleanup(home.cleanup)
         self.env = dict(os.environ, HOME=home.name, RL_WORKERS="4", OMP_NUM_THREADS="8")
         self.env.pop("FM_COMPUTE_SLOT", None)
+        self.env.pop("FM_COMPUTE_WAIT", None)
         self.a, self.b = (Path(home.name) / name for name in ("checkout-a", "checkout-b"))
         self.a.mkdir()
         self.b.mkdir()
@@ -52,6 +53,21 @@ class Admission(unittest.TestCase):
             output, err = p.communicate(timeout=5)
             self.assertEqual((p.returncode, output.strip()), (7, "two words 1 1"))
             self.assertIn("admitted", err)
+
+    def test_wrapped_command_wait_and_explicit_override(self):
+        owner = self.holder()
+        self.env["FM_COMPUTE_WAIT"] = "0"
+        skipped = self.run_slot("--", "true")
+        self.assertEqual(skipped.returncode, 75)
+        self.assertIn("wait limit 0s", skipped.stderr)
+        self.assertIn("since admission", self.run_slot("--status").stdout)
+        for invalid in ("bad", "inf", "-1", "86401"):
+            self.env["FM_COMPUTE_WAIT"] = invalid
+            self.assertEqual(self.run_slot("--", "true").returncode, 2)
+        self.assertIn(str(owner.pid), self.run_slot("--status").stdout)
+        owner.stdin.close()
+        owner.wait(timeout=5)
+        self.assertEqual(self.run_slot("--wait", "1", "--", "true").returncode, 0)
 
     def test_launch_failure_and_nested_invocation(self):
         self.assertEqual(self.run_slot("--", "missing-fm-program").returncode, 127)
