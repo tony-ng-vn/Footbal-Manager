@@ -87,6 +87,39 @@ test('a keeper sees only their last recorded estimate with elapsed time, includi
   }
 })
 
+test('transferred tracks preserve fresh, missing and remembered players in roster order', () => {
+  // With two players even one older sighting makes a dense trace as small.
+  for (const small of [false, true]) {
+    const config = reference(83167)
+    config.halfSeconds = 3.05
+    if (small) for (const team of config.teams) {
+      team.plan.roles = team.plan.roles.filter(p => p.number === team.starter)
+      team.roster = team.roster.filter(p => p.number === team.starter)
+    }
+    const views: Belief['others'][] = []
+    const expected = [...match(config, { observe(view) { views.push(view.others) } })]
+    const archive = new Archive()
+    let bytes = 0, traces = 0
+    for (const packet of record(config, 7)) {
+      bytes += packet.ages.byteLength
+      const transfer = packetArrays(packet).map(a => a.buffer)
+      archive.append(structuredClone(packet, { transfer }))
+    }
+    const n = archive.roster.length
+    for (const { frame } of expected.toReversed()) {
+      const at = archive.traceTick(frame.tick)
+      if (at === frame.tick) traces++
+      for (let i = 0; i < n; i++) {
+        const seen = new Map(views[at * n + i].map(p => [p.id, p.age]))
+        const tracks = archive.roster.filter(p => seen.has(p.id)).map(p => ({ ...p, age: seen.get(p.id) }))
+        assert.deepEqual(archive.inspect(frame.tick, i).tracks, tracks)
+      }
+    }
+    assert(bytes <= traces * n * n)
+    if (!small) assert(bytes < traces * n * n / 2)
+  }
+})
+
 test('the final interval survives the cut without a second decision or a sprint across the field', () => {
   const config = reference(42)
   config.halfSeconds = 1.4

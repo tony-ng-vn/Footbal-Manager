@@ -22,6 +22,36 @@ const readBearing = (value: number) => Number.isNaN(value) ? undefined : value
 const absent = 255
 const actions: Action[] = ['scan','chase','receive','carry','pass','shoot','support','cover','press','hold']
 
+// Each observer has a byte offset into the older ages. Two bits per
+// track encode 0, 1, an exact older byte, or absence. Keep the dense
+// trace if packing would grow it or an observer offset would overflow.
+const older = 2, missing = 3
+const ageHeader = (n: number) => n + Math.ceil(n * n / 4)
+// If byte offsets might exceed Int32, keep this packet dense and
+// index whole traces as before. The sign still marks dense storage.
+const ageUnit = (count: number, n: number) => count * n * n > 2 ** 31 ? n * n : 1
+
+function packAges(ages: Uint8Array, start: number, tracks: Uint8Array, n: number) {
+  const payload = start + ageHeader(n), limit = start + tracks.length
+  if (payload >= limit) return
+  ages.fill(0, start + n, payload)
+  let end = payload
+  for (let i = 0; i < n; i++) {
+    if (end - payload > 255) return
+    ages[start + i] = end - payload
+    for (let j = i * n; j < (i + 1) * n; j++) {
+      const age = tracks[j]
+      const tag = age === absent ? missing : Math.min(older, age)
+      ages[start + n + Math.floor(j / 4)] |= tag << (2 * (j % 4))
+      if (tag === older) {
+        ages[end++] = age
+        if (end === limit) return
+      }
+    }
+  }
+  return end
+}
+
 // Compare exactly what the archive stores, including signed zero. Equal
 // positions alone say nothing about two observers' velocity estimates.
 function sameSight(a: Float32Array, i: number, ball: NonNullable<Belief['ball']>) {
@@ -34,7 +64,7 @@ type Identity = Pick<Player, 'id' | 'number' | 'team' | 'keeper'>
 export type Packet = {
   first: number, count: number, roster?: Identity[]
   turns: Float32Array // x, y, z in radians for each 120 Hz interval following the pose
-  rows: Int32Array // decision offsets by tick (-1 if skipped), then trace numbers for ages
+  rows: Int32Array // decision offsets by tick (-1 if skipped), then age offsets (complemented if dense)
   bootIndex: Uint32Array, swings: Float32Array
   poses: Float32Array, decisions: Float32Array, ages: Uint8Array, reasons: string[]
   events: MatchEvent[], hits: FrameImpact[], changes: Command[], halfEnd?: HalfEnd, final?: MatchFrame
@@ -79,17 +109,18 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
   const capacity = Math.min(size, last + 1) * n
   const decisions = new Float32Array(capacity * (mind + kick + sight))
   const ages = new Uint8Array(capacity * n)
+  const tracks = new Uint8Array(n * n)
   const swings = new Float32Array(capacity)
   for (let first = 0; first <= last; first += size) {
     const count = Math.min(size, last - first + 1)
+    const unit = ageUnit(count, n)
     const poses = new Float32Array(stride * count)
     const bootIndex = new Uint32Array(count + 3 * Math.ceil(count * n / 32))
     const rows = new Int32Array(2 * count).fill(-1)
-    ages.fill(absent, 0, count * n * n) // A previously visible track may now be missing.
     const turns = new Float32Array(count * turn.length)
     const packet: Packet = { first, count, turns, poses, bootIndex, swings, rows, decisions, ages,
       reasons: [], events: [], hits: [], changes: [] }
-    let traces = 0, used = 0, swingCount = 0
+    let ageBytes = 0, used = 0, swingCount = 0
     const reasons = new Map<string, number>()
     for (let k = 0; k < count; k++) {
       const { sample, views: eyes } = current
@@ -111,7 +142,7 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
         current.sample.events.some(e => e.decisionTick === tick || e.kind === 'goal') ||
         frame.intents.some((p, i) => p.chosenAt === tick || (p.swing > 0 && !previous[i]?.swing))) {
         rows[k] = used
-        rows[count + k] = traces++
+        tracks.fill(absent)
         used += n * mind
       }
       previous = frame.intents
@@ -180,17 +211,27 @@ export function* record(config: Fixture, size = 10 * TICK_HZ): Generator<Packet>
           }
           decisions[d] = lastSight - start
         } else decisions[d] = 0
-        const ageStart = (rows[count + k] * n + i) * n
         for (let j = 0; j < view.others.length; j++) {
           const q = view.others[j]
-          ages[ageStart + identities.get(q.id)!] = Math.round(q.age * TICK_HZ)
+          tracks[i * n + identities.get(q.id)!] = Math.round(q.age * TICK_HZ)
+        }
+      }
+      if (rows[k] >= 0) {
+        const end = unit === 1 ? packAges(ages, ageBytes, tracks, n) : undefined
+        if (end === undefined) {
+          rows[count + k] = ~(ageBytes / unit)
+          ages.set(tracks, ageBytes)
+          ageBytes += tracks.length
+        } else {
+          rows[count + k] = ageBytes
+          ageBytes = end
         }
       }
       if (tick === last) packet.final = frame
     }
     packet.swings = swings.slice(0, swingCount)
     packet.decisions = decisions.slice(0, used)
-    packet.ages = ages.slice(0, traces * n * n)
+    packet.ages = ages.slice(0, ageBytes)
     yield packet
   }
 }
@@ -297,10 +338,18 @@ export class Archive {
     const { i, packet, pose, ball } = this.trace(tick, index)
     const { decisions: a, reasons, ages, poses } = packet
     const n = this.roster.length
-    const ageStart = (packet.rows[packet.count + tick - packet.first] * n + index) * n
+    const start = packet.rows[packet.count + tick - packet.first]
+    const dense = start < 0 ? ~start * ageUnit(packet.count, n) : 0
+    let extra = start < 0 ? 0 : start + ageHeader(n) + ages[start + index]
     const tracks = []
     for (let j = 0; j < n; j++) {
-      const age = ages[ageStart + j]
+      const slot = index * n + j
+      let age
+      if (start < 0) age = ages[dense + slot]
+      else {
+        const tag = (ages[start + n + Math.floor(slot / 4)] >> (2 * (slot % 4))) & 3
+        age = tag === missing ? absent : tag === older ? ages[extra++] : tag
+      }
       if (age !== absent) tracks.push({ ...this.roster[j], age: age / TICK_HZ })
     }
     const gaze = readBearing(poses[pose + header + index * body + bearing])
