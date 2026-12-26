@@ -135,7 +135,10 @@ npm run compute -- --wait 0 -- node simulation-engine/run.ts --pilot --workers 1
 ```
 
 The slot uses an OS file lock in `~/.cache/football-match-lab`. Leave the lock file in place.
-The default wait is 60 seconds. Exit 75 with a "not started" message means the queue limit expired before launch.
+Status reports approximate wall time since admission, including laptop sleep. It cannot predict when a job will finish.
+The default wait is 60 seconds. For a longer queue, use `FM_COMPUTE_WAIT=300 npm run test:queued` to wait up to five minutes in one submission.
+An explicit `--wait` takes priority over the environment. Use `FM_COMPUTE_WAIT=0` to skip a busy slot immediately.
+Exit 75 with a "not started" message means the queue limit expired before launch.
 Admission time goes to stderr. The command keeps its exit status and has no runtime timeout from this wrapper.
 Set an outer timeout long enough for both waiting and execution. Schedule short resumable batches so others can run.
 The wrapper sets RL and common numerical thread defaults to one. Pass explicit worker limits to programs with their own flags.
