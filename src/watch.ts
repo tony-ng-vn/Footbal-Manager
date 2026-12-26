@@ -74,7 +74,7 @@ let batches:Batch[]=[], learningRate=0
 let download:AbortController|undefined
 // The trainer publishes each epoch once per run. Appends preserve both
 // checkpoints used by the math, but a full history replacement can change them.
-let saved:{id:string,previous:Snapshot,checkpoint:Snapshot,batches:Batch[],lr:number}|undefined
+let saved:{id:string,previous:Snapshot,checkpoint:Snapshot,batches:Batch[],lr:number,counts:number[]}|undefined
 const percent=(p:number)=>Number((p*100).toFixed(3))+'%'
 const hits=(s:string)=>s.split('1').length-1
 function closeBatch(){
@@ -118,7 +118,10 @@ batchView.ontoggle=async()=>{
       if(signal.aborted || !batchView.open) return
       if(!id || data?.id!==id || snapshots[n]?.epoch!==n || (data.epoch!==undefined && data.epoch!==n) ||
         !Number.isFinite(data.lr) || data.lr<=0 || !completeBatches(data.batches,snapshots[n])) throw Error()
-      saved={id,previous:snapshots[n-1],checkpoint:snapshots[n],batches:data.batches,lr:data.lr}
+      // Index zero is the starting checkpoint, followed by one total per update.
+      const previous=snapshots[n-1]
+      const counts=[hits(previous.hits),...data.batches.map((b:Batch)=>hits(b.hits))]
+      saved={id,previous,checkpoint:snapshots[n],batches:data.batches,lr:data.lr,counts}
     }
     batches=saved.batches
     learningRate=saved.lr
@@ -133,11 +136,10 @@ batchView.ontoggle=async()=>{
     el('stepLabel').textContent='Update details unavailable'
   }
 }
-function plotSteps(n:number,i:number){
+function plotSteps(counts:number[],i:number){
   const c=(el('stepsCurve') as HTMLCanvasElement).getContext('2d')!
-  const counts=[hits(snapshots[n-1].hits),...batches.map(b=>hits(b.hits))]
   const lo=Math.min(...counts), hi=Math.max(...counts)
-  const x=(j:number)=>10+1030*j/batches.length
+  const x=(j:number)=>10+1030*j/(counts.length-1)
   const y=(j:number)=>68-(counts[j]-lo)*56/(hi-lo||1)
   c.clearRect(0,0,1050,80)
   c.beginPath()
@@ -156,14 +158,15 @@ function review(n:number){
   if(!checkpoint) return
   const i=batchSlider.valueAsNumber
   const batch=batches[i-1]
+  const counts=batch && saved?.counts
   const now=batch??checkpoint
   const prev=batch && i>1?batches[i-2]:snapshots[n-1]??checkpoint
   el('explain').hidden=!cloud || !n
-  if(batch){
+  if(counts){
     el('stepLabel').textContent='Update '+i+' of '+batches.length
     btn('less').disabled=i===1
     btn('more').disabled=i===batches.length
-    plotSteps(n,i)
+    plotSteps(counts,i)
   }
   const changes:{wins:number[],losses:number[]}={wins:[],losses:[]}
   for(let i=0;i<now.hits.length;i++){
@@ -181,7 +184,8 @@ function review(n:number){
   btn('wins').disabled=!gained
   btn('losses').disabled=!lost
   const diff=gained-lost
-  el('net').textContent=hits(prev.hits)+' → '+hits(now.hits)+' completed out of '+now.hits.length+' ('+(diff>0?'+':'')+diff+')'
+  const previousHits=counts?.[i-1]??hits(prev.hits), currentHits=counts?.[i]??hits(now.hits)
+  el('net').textContent=previousHits+' → '+currentHits+' completed out of '+now.hits.length+' ('+(diff>0?'+':'')+diff+')'
   if(group!=='same' && !changes[group].length) group='same'
   el('cases').hidden=group==='same'
   if(group==='same'){
@@ -199,7 +203,7 @@ function review(n:number){
   const chosen=before?prev:now
   update(batch?checkpoint:before?snapshots[n-1]:checkpoint,totalEpochs)
   model=chosen.weights
-  el('rate').textContent=percent(hits(chosen.hits)/chosen.hits.length)
+  el('rate').textContent=percent((before?previousHits:currentHits)/chosen.hits.length)
   if(batch){
     el('epoch').textContent=String(n)+' · '+(before?i-1:i)+'/'+batches.length
     el('loss').textContent=batch.loss.toFixed(5)

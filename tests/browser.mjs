@@ -327,28 +327,37 @@ await withBrowser(async page => {
     gradient:zeros, m:zeros, v:zeros}
   let downloads = 0
   await page.route('**/updates/1', route => route.fulfill({json:{
-    id:live.id, lr:.01, batches:[{...batch, step:1, gradient:++downloads === 1 ? [] : zeros}],
+    id:live.id, lr:.01, batches:[{...batch, step:1, gradient:++downloads === 1 ? [] : zeros},
+      {...batch, step:2, hits:snapshots[1].hits}],
   }}))
   const toggle = () => page.click('#batchView > summary')
   await toggle()
   await page.getByText('Update details unavailable').waitFor()
   await toggle()
   await toggle()
-  await page.getByText('Update 1 of 1').waitFor()
+  await page.getByText('Update 1 of 2').waitFor()
   await toggle()
   await page.locator('#epoch', {hasText:'1 / 1'}).waitFor()
   await toggle()
-  await page.locator('#epoch', {hasText:'1/1'}).waitFor()
+  await page.locator('#epoch', {hasText:'1/2'}).waitFor()
+  assert.equal(await page.textContent('#rate'), '0%')
   assert.equal(downloads, 2)
 
   // A republished epoch can have the same checkpoints and different batch details.
   batch.loss = .25
+  batch.hits = '1'
   await page.route('**/training.json', route => route.fulfill({json:{...live, time:2}}), {times:1})
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await page.locator('#epoch', {hasText:'1 / 1'}).waitFor()
   await toggle()
   await page.locator('#loss', {hasText:'0.25000'}).waitFor()
   assert.equal(downloads, 3)
+  assert.equal(await page.textContent('#rate'), '100%')
+  await page.click('#more')
+  assert.equal(await page.textContent('#rate'), '0%')
+  await page.click('#losses')
+  await page.click('#prior')
+  assert.equal(await page.textContent('#rate'), '100%')
   await page.click('#back')
   await page.locator('#grid i', {hasText:'#7 received'}).waitFor()
 
