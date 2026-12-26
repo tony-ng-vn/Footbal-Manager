@@ -70,52 +70,49 @@ export async function paired(request: PairedRequest) {
   try { results = await pool.run(jobs, { cache: request.cache ?? true, progress: request.progress }) }
   finally { pool.close() }
 
-  const pick = (panel: number, arm: 0 | 1) => index.map((x, i) => ({ ...x, i })).filter(x => x.panel === panel && x.arm === arm)
-  // Per seed: mean over sides of (candidate - baseline) for each measure.
-  const perSeed = (panel: number) => {
-    const out = new Map<number, Record<Measure, number>>()
-    const base = new Map(pick(panel, 1).map(x => [x.seed + ':' + x.side, row(results[x.i], x.side)]))
-    for (const x of pick(panel, 0)) {
-      const mine = row(results[x.i], x.side), theirs = base.get(x.seed + ':' + x.side)!
-      const d = out.get(x.seed) ?? Object.fromEntries(measures.map(m => [m, 0])) as Record<Measure, number>
-      for (const m of measures) d[m] += (mine[m] - theirs[m]) / 2
-      out.set(x.seed, d)
-    }
-    return out
-  }
   function summaries(diffs: Record<Measure, number>[]) {
     const stats = summarizeColumns(measures.map(m => diffs.map(d => d[m])))
     return Object.fromEntries(measures.map((m, i) => [m, stats[i]])) as Record<Measure, Summary>
   }
 
-  const bySeed = opponents.map((_, panel) => perSeed(panel))
+  // Each panel is contiguous, with candidate then baseline for each side.
+  // Keep the rows only for this panel and pool differences in opponent order.
+  const sides = seeds.flatMap(() => [0, 1] as const)
+  const empty = () => Object.fromEntries(measures.map(m => [m, 0])) as Record<Measure, number>
+  const pooledDiffs = opponents.length > 1 ? seeds.map(empty) : undefined
   const panels = opponents.map((opponent, panel) => {
-    const arms = ([0, 1] as const).map(arm => pick(panel, arm))
+    const start = panel * sides.length * 2
+    const arm = (offset: number) => {
+      const games = sides.map((_, i) => results[start + 2 * i + offset])
+      const rows = games.map((r, i) => row(r, sides[i]))
+      return { rows, totals: totals(rows), flags: flags(games, sides) }
+    }
+    const candidate = arm(0), baseline = arm(1)
+    const diffs = seeds.map((_, i) => {
+      const d = empty()
+      for (const j of [2 * i, 2 * i + 1]) {
+        for (const m of measures) d[m] += (candidate.rows[j][m] - baseline.rows[j][m]) / 2
+      }
+      if (pooledDiffs) for (const m of measures) pooledDiffs[i][m] += d[m] / opponents.length
+      return d
+    })
     return {
-      opponent: opponent.label, games: arms[0].length + arms[1].length,
-      candidate: totals(arms[0].map(x => row(results[x.i], x.side))),
-      baseline: totals(arms[1].map(x => row(results[x.i], x.side))),
-      diff: summaries([...bySeed[panel].values()]),
-      flags: { candidate: flags(arms[0].map(x => results[x.i]), arms[0].map(x => x.side)),
-        baseline: flags(arms[1].map(x => results[x.i]), arms[1].map(x => x.side)) },
+      opponent: opponent.label, games: 2 * sides.length,
+      candidate: candidate.totals, baseline: baseline.totals, diff: summaries(diffs),
+      flags: { candidate: candidate.flags, baseline: baseline.flags },
     }
   })
-  const pooled = opponents.length ? summaries(seeds.map(seed => {
-    const d = Object.fromEntries(measures.map(m => [m, 0])) as Record<Measure, number>
-    for (const map of bySeed) for (const m of measures) d[m] += map.get(seed)![m] / bySeed.length
-    return d
-  })) : undefined
+  // One panel has exactly the pooled observations. Keep its output independent.
+  const pooled = pooledDiffs ? summaries(pooledDiffs) : panels.length ? structuredClone(panels[0].diff) : undefined
 
   let headToHead
   if (request.headToHead) {
-    const games = pick(-1, 0)
-    const rows = games.map(x => row(results[x.i], x.side))
-    const gd = new Map<number, number>()
-    games.forEach((x, k) => gd.set(x.seed, (gd.get(x.seed) ?? 0) + rows[k].gd / 2))
+    const games = results.slice(opponents.length * sides.length * 2)
+    const rows = games.map((r, i) => row(r, sides[i]))
+    const gd = seeds.map((_, i) => rows[2 * i].gd / 2 + rows[2 * i + 1].gd / 2)
     headToHead = { games: games.length, wins: rows.filter(r => r.gd > 0).length, draws: rows.filter(r => r.gd === 0).length,
-      losses: rows.filter(r => r.gd < 0).length, candidate: totals(rows), gd: summarize([...gd.values()]),
-      flags: { candidate: flags(games.map(x => results[x.i]), games.map(x => x.side)),
-        baseline: flags(games.map(x => results[x.i]), games.map(x => (1 - x.side) as 0 | 1)) } }
+      losses: rows.filter(r => r.gd < 0).length, candidate: totals(rows), gd: summarize(gd),
+      flags: { candidate: flags(games, sides), baseline: flags(games, sides.map(side => side ? 0 : 1)) } }
   }
   // Reuse the scored matches in request order for experiment-specific reports.
   // A direct head-to-head has no opponent panel.
