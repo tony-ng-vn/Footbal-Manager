@@ -1,6 +1,6 @@
 // Presentation only. A match records one effective boot per player and the
 // ball centre at each contact. It does not record an anatomical striking side.
-import { TICK_HZ, type Frame } from '../types.ts'
+import { playerIndex, TICK_HZ, type Frame } from '../types.ts'
 import type { Boot, MatchEvent } from '../small-match/model.ts'
 import { actions, footWidth, type Movements } from './movement.ts'
 import { sampleBoots, wrap, type Athlete } from './controller.ts'
@@ -73,12 +73,6 @@ function retreat(x: number, y: number, heading: number, radius: number) {
   const ahead = x*c+y*s, side = y*c-x*s, r = radius+toeRadius
   if (ahead<=0 || Math.abs(side)>=r) return 0
   return Math.max(0,Math.min(.14,sole[2][2]+Math.sqrt(r*r-side*side)-ahead))
-}
-
-// Boots and intents follow the roster in each frame. A previous slot is
-// only a hint, since a replay can reorder players between observations.
-export function playerIndex(frame: Frame, id: string, slot: number) {
-  return frame.players[slot]?.id===id ? slot : frame.players.findIndex(p=>p.id===id)
 }
 
 function footprints(id: string, frames: Snapshot[], radius: number) {

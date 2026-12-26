@@ -242,8 +242,6 @@ export type Picture = {
 }
 
 export class Archive {
-  readonly events: MatchEvent[] = []
-  readonly hits: FrameImpact[] = []
   readonly changes: Command[] = []
   readonly packets: Packet[] = []
   roster: Identity[] = []
@@ -258,17 +256,37 @@ export class Archive {
     if (data.roster) this.roster = data.roster
     if (data.halfEnd) this.halfEnd = data.halfEnd
     this.packets.push(data)
-    this.events.push(...data.events)
-    this.hits.push(...data.hits)
     this.changes.push(...data.changes)
     this.end += data.count
     for (const array of packetArrays(data)) this.bytes += array.byteLength
     this.final = data.final
   }
 
-  packet(tick: number) {
+  // Only offline consumers request the full lists. The viewer reads packets directly.
+  get events() { return this.packets.flatMap(p => p.events) }
+  get hits() { return this.packets.flatMap(p => p.hits) }
+
+  private packetIndex(tick: number) {
     if (!Number.isInteger(tick) || tick < 0 || tick > this.end) throw new RangeError('Tick outside recording.')
-    return this.packets[Math.floor(tick / this.packets[0].count)]
+    return Math.floor(tick / this.packets[0].count)
+  }
+
+  packet(tick: number) {
+    return this.packets[this.packetIndex(tick)]
+  }
+
+  // The first contact of the next interval can fall exactly on the final tick.
+  packetsFor(first: number, last: number) {
+    return this.packets.slice(this.packetIndex(first), this.packetIndex(Math.min(last + 1, this.end)) + 1)
+  }
+
+  lastTouch(player: string, time: number) {
+    const through = Math.min(this.end, Math.ceil(time * TICK_HZ) + 1)
+    for (let i = this.packetIndex(through); i >= 0; i--) {
+      const touch = this.packets[i].events.findLast(e => e.time <= time && e.player === player &&
+        (e.kind === 'strike' || e.kind === 'touch'))
+      if (touch) return touch
+    }
   }
 
   // Camera history only needs the ball, without decoding the whole team.

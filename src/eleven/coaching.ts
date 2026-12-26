@@ -76,7 +76,7 @@ export type CoachView = {
 
 export type Adjustment = {
   tick: number
-  key: 'line' | 'support' | 'press' | 'width' | 'direct'
+  key: keyof typeof responses
   before: number
   after: number
   evidence: string

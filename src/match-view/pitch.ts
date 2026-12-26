@@ -1,3 +1,4 @@
+import { regulation } from '../eleven/formation.ts'
 import { field } from '../small-match/model.ts'
 
 // Playing dimensions are in metres. The larger surface includes the run-off.
@@ -8,9 +9,7 @@ export const smallPitch = {
 }
 export type Pitch = { [K in keyof typeof smallPitch]: number }
 export const fullPitch: Pitch = {
-  length:105, width:68, goalWidth:7.32, goalHeight:2.44, turfWidth:120, turfDepth:80,
-  boxDepth:16.5, boxWidth:40.32, goalArea:5.5, goalAreaWidth:18.32,
-  spot:11, arc:9.15, circle:9.15, corner:1, line:.12, lanes:18,
+  ...regulation, turfWidth:120, turfDepth:80, spot:11, arc:regulation.circle, line:.12, lanes:18,
 }
 
 // WebGL reads the red channel as paint coverage. The overhead fallback

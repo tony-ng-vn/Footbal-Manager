@@ -4,7 +4,7 @@ import { reference, type Command } from '../eleven/match.ts'
 import { lookahead } from '../eleven/playback.ts'
 import { Archive, type Packet } from '../eleven/recording.ts'
 import { labelShape, shirt } from './shape.ts'
-import { lastTouch, presentation } from './presentation.ts'
+import { presentation } from './presentation.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import type { View } from './camera.ts'
 
@@ -172,10 +172,7 @@ function instruction({ key, before, after }: Command) {
   const distance = Math.abs(after - before)
   if (key === 'support') return after > before ? `Drop ${distance} m deeper to offer a short pass.`
     : `Offer the short pass ${distance} m higher upfield.`
-  if (key === 'line') return after > before ? `Push the line up ${distance} m.` : `Drop the line ${distance} m.`
-  const title = { direct: 'Forward passing preference', width: 'Width', press: 'Pressing intensity' }[key]
-  return `${title} from ${Math.round(before * 100)} to ${Math.round(after * 100)}` +
-    (key === 'width' ? '% of normal.' : ' out of 100.')
+  return after > before ? `Push the line up ${distance} m.` : `Drop the line ${distance} m.`
 }
 
 function sightings(seen: Decision['tracks'], lost: Decision['tracks']) {
@@ -196,12 +193,12 @@ function sightings(seen: Decision['tracks'], lost: Decision['tracks']) {
 
 function describe() {
   if (!drawn || inspector.hidden) return
-  const { absolute } = drawn
+  const { absolute, picture } = drawn
   const i = choose.selectedIndex
   // At a goal the result tick can show the next kickoff. Read the last
   // decision in play, anchoring every sighting to that same moment.
   const mind = archive.inspect(hold?.goal ? absolute - 1 : absolute, i)
-  const { players } = archive.frame(mind.tick)
+  const { players } = mind.tick === absolute ? picture : archive.frame(mind.tick)
   const p = players[i]
   const team = config.teams[p.team]
   const role = team.plan.roles.find(r => r.number === p.number)!
@@ -216,7 +213,7 @@ function describe() {
   const yaw = glance === undefined ? undefined :
     Math.round(Math.atan2(Math.sin(glance), Math.cos(glance)) * 180 / Math.PI)
   const attempt = mind.swing > 0 ? ' Requested swing ' + mind.swing.toFixed(1) + ' m/s.' : ''
-  const actual = lastTouch(archive.events, p.id, hold?.goal?.time ?? mind.tick / TICK_HZ)
+  const actual = archive.lastTouch(p.id, hold?.goal?.time ?? mind.tick / TICK_HZ)
   const recent = label('div', '', 'recent')
   if (!actual) recent.append('No recorded touch yet.')
   else {
