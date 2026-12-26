@@ -3,7 +3,6 @@ pressing side's value at a time (and the reverse: the pressing numbers with one 
 
   python levers.py [count]
 """
-from __future__ import annotations
 
 import json
 import sys

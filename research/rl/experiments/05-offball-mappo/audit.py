@@ -7,7 +7,6 @@ the learned team gained or lost the most, for inspection.
 
   python research/rl/experiments/05-offball-mappo/audit.py
 """
-from __future__ import annotations
 
 import json
 from collections import Counter

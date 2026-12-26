@@ -125,7 +125,6 @@ export function cardScene(ctx, spec) {
       ctx.fillText(label, cx + (i ? 12 : 0), y + 90)
     })
     ctx.restore()
-    return 96
   }
 
   // The headline at type scale s. The number has its line to itself; its unit
@@ -152,7 +151,6 @@ export function cardScene(ctx, spec) {
   function headline(x, y, w, a, box) {
     ctx.save()
     ctx.globalAlpha = a
-    font(ctx, 30, 'label', 600)
     ctx.fillStyle = T.dim
     ctx.textAlign = 'left'
     ctx.textBaseline = 'top'
@@ -232,8 +230,6 @@ export function cardScene(ctx, spec) {
     ground(ctx, W, H)
     // Left or top: what was asked, and how it came out.
     let y = top
-    font(ctx, 30, 'label', 700)
-    ctx.fillStyle = T.learned
     ctx.textAlign = 'left'
     ctx.textBaseline = 'top'
     const kicker = r.title ?? r.experiment ?? ''
@@ -283,7 +279,6 @@ export function cardScene(ctx, spec) {
       ctx.globalAlpha = 1
       counts(x, countsY, S.w - (tall ? 0 : 16), a(.9, 1.3))
     }
-    font(ctx, 24, 'label', 600)
     ctx.fillStyle = T.faint
     ctx.textAlign = 'left'
     ctx.textBaseline = 'bottom'

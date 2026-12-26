@@ -8,7 +8,6 @@ difference and every style measure inside noise is dead and is dropped.
 
   python research/rl/experiments/08-selfplay-league/levers.py [--seeds 100]
 """
-from __future__ import annotations
 
 import argparse
 

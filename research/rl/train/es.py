@@ -19,9 +19,11 @@ import numpy as np
 
 
 def centered_ranks(f: np.ndarray) -> np.ndarray:
+    if len(f) < 2:
+        return np.zeros(len(f))
     ranks = np.empty(len(f))
     ranks[np.argsort(f, kind="stable")] = np.arange(len(f))
-    return ranks / (len(f) - 1) - .5 if len(f) > 1 else np.zeros(1)
+    return ranks / (len(f) - 1) - .5
 
 
 def evolve(fitness: Callable[[list[np.ndarray], int], Sequence[float]], x0, *, out: str | Path, generations: int,

@@ -20,7 +20,6 @@ test('the release comparison excludes only old rival geometry and preserves the 
   assert.deepEqual(remember, features(view, plan))
   assert.equal(remember.context[0], .65)
   assert.equal(current.context[0], 0)
-  assert.equal(current.context[1], 2 / 3)
   expected.context[1] = 2 / 3
   assert.deepEqual(current, expected)
   assert.deepEqual({ view, plan }, saved)

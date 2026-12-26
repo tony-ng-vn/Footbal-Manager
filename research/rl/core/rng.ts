@@ -1,3 +1,5 @@
+import { rng } from '../../../src/random.ts'
+
 // Seeded noise for exploration. It never touches the match seed or the
 // simulation, so evaluation with exploration off is unchanged by it.
 export type Rng = {
@@ -28,15 +30,8 @@ function hash(tags: readonly (number | string)[]) {
 }
 
 export function makeRng(...tags: (number | string)[]): Rng {
-  let a = hash(tags)
-  const seed = a
-  // Mulberry32: one 32-bit state, plenty for exploration noise.
-  function next() {
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
+  const seed = hash(tags)
+  const next = rng(seed)
   return {
     next,
     normal() {

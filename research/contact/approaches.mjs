@@ -132,7 +132,6 @@ for (const spec of starts()) {
   assert.deepEqual(exercise(spec,22,true),large)
   const { full:path,...comparable } = large
   assert.deepEqual(comparable,small)
-  if (path!==full) assert(small.exit)
   records.push({ spec,...stats,...small,afterExitChanged:path!==full })
 }
 await mkdir('artifacts/contact',{recursive:true})

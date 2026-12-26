@@ -7,7 +7,6 @@ both meet the held-out low block on the same openings from both sides.
 
   python research/rl/experiments/08-selfplay-league/transfer.py --team specs/final.json
 """
-from __future__ import annotations
 
 import argparse
 import subprocess

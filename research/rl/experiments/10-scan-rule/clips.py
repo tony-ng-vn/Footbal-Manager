@@ -6,7 +6,6 @@ Plays the game's looks and the option against the low block from the same
 kickoff and lists the windows where the option's team strings passes together
 and the game's looks does not. Demo seeds only: never quote statistics from them.
 """
-from __future__ import annotations
 
 import argparse
 import json

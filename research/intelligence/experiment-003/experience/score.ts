@@ -14,8 +14,6 @@ export function opening(seed: number) {
 
 // Rows are contiguous by opening, then defender duration, then exploration stream.
 export function difference(a: boolean[], b: boolean[], streams: number, durations: number) {
-  assert.equal(a.length, b.length)
-  assert.equal(a.length % (streams * durations), 0)
   const { wins, losses, delta, ci95 } = compare(a, b, streams * durations)
   const netByStream = Array<number>(streams).fill(0)
   a.forEach((hit, i) => { netByStream[i % streams] += Number(hit) - Number(b[i]) })

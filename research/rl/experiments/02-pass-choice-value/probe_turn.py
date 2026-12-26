@@ -6,7 +6,6 @@ beside the baseline against itself for the reference flags.
 
   python probe_turn.py --count 24 --offset 100
 """
-from __future__ import annotations
 
 import argparse
 import json

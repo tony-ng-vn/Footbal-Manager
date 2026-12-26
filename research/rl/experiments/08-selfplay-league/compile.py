@@ -2,7 +2,6 @@
 
   python research/rl/experiments/08-selfplay-league/compile.py --final-tag final --final-id main-g012
 """
-from __future__ import annotations
 
 import argparse
 import statistics

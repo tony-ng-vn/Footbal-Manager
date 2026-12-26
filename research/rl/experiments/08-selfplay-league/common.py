@@ -15,8 +15,10 @@ import numpy as np  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "train"))
+from es import centered_ranks  # noqa: E402,F401
 from resampling import bootstrap_sums  # noqa: E402
-from bridge import REPO, Bridge, job, paired_results, seeds  # noqa: E402,F401
+from report import write_json  # noqa: E402,F401
+from bridge import REPO, Bridge, goal_difference as gd, job, paired_results, seeds  # noqa: E402,F401
 
 EXPERIMENT = "08-selfplay-league"
 REL = str(HERE.relative_to(REPO))
@@ -104,12 +106,6 @@ def dna_of(spec: dict) -> dict | None:
     return None
 
 
-def write_json(path, data) -> None:
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=1) + "\n")
-
-
 def read_json(path):
     return json.loads(Path(path).read_text())
 
@@ -138,10 +134,6 @@ class Meter:
         games = self.bridge.games - self.games
         if games:
             ledger(self.phase, games, self.seconds, self.bridge.cpu_seconds - self.cpu, **self.extra)
-
-
-def gd(result: dict, side: int) -> int:
-    return result["score"][side] - result["score"][1 - side]
 
 
 def paired_differences(bridge, teams, opponents, seed_list, seconds, *, keep_results=False):
@@ -176,9 +168,6 @@ def verdict(s: dict) -> str:
     if s["ci95"][1] < 0 and s["boot95"][1] < 0:
         return "loss"
     return "null"
-
-
-FLAG_KEYS = ["contactBursts", "repeatStrikes", "concentrated", "outside"]
 
 
 def flag_row(results: list[dict], sides: list[int]) -> dict:

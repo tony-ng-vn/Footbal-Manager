@@ -11,7 +11,6 @@ Demo openings may be inspected freely. Nothing here is a statistic.
   python research/rl/experiments/08-selfplay-league/media.py                # final from ladder.json, the rest chosen from the ladder
   python research/rl/experiments/08-selfplay-league/media.py --middle main-g008 --final main-g012 --loser-against exploiter-g016
 """
-from __future__ import annotations
 
 import argparse
 

@@ -6,7 +6,6 @@ matches), lists the games with the largest excursions and audits the worst.
 
   python research/rl/experiments/05-offball-mappo/outside.py [learned|baseline|bestProfile]
 """
-from __future__ import annotations
 
 import json
 import sys

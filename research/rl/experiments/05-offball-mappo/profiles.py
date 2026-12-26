@@ -11,7 +11,6 @@ Run from the repository root:
   research/intelligence/.venv/bin/python research/rl/experiments/05-offball-mappo/profiles.py
   research/intelligence/.venv/bin/python research/rl/experiments/05-offball-mappo/profiles.py --refine
 """
-from __future__ import annotations
 
 import json
 import sys

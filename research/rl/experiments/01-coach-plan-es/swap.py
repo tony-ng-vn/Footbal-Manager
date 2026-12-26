@@ -7,7 +7,6 @@ logs/swap.json.
 
   python research/rl/experiments/01-coach-plan-es/swap.py [count]
 """
-from __future__ import annotations
 
 import json
 import sys

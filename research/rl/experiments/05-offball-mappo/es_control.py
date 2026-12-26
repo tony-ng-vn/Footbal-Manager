@@ -7,7 +7,6 @@ started again with the same --name.
 Run from the repository root:
   research/intelligence/.venv/bin/python research/rl/experiments/05-offball-mappo/es_control.py --name es1 --generations 40
 """
-from __future__ import annotations
 
 import argparse
 import json

@@ -5,7 +5,6 @@
   python finalize.py ladder --r1 4 8 12 16 20 24 --r2 4 8 12 16 20 24 --final r1-016
   python finalize.py results
 """
-from __future__ import annotations
 
 import argparse
 import json

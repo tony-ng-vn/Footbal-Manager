@@ -7,7 +7,6 @@ what came of them. This is not part of the registered result.
 
   python probe_shoot.py specs/final.json [count] [offset] [bonuses]
 """
-from __future__ import annotations
 
 import json
 import math

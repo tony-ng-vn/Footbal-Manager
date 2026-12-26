@@ -14,10 +14,6 @@ def ci(v):
     return f"{v[0]:+.3f} to {v[1]:+.3f}"
 
 
-def per_game(total, games):
-    return f"{total / games:+.3f}" if total < 0 else f"{total / games:.3f}"
-
-
 print("| Panel | Games | Baseline | Learned | Paired difference | 95% interval | Gained / equal / lost |")
 print("| --- | ---: | ---: | ---: | ---: | --- | --- |")
 for p in final["panels"]:

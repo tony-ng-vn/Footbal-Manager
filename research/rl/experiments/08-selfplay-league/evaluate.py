@@ -7,7 +7,6 @@ against hand-written head to head.
 
   python research/rl/experiments/08-selfplay-league/evaluate.py --candidate specs/final.json --split validation --count 64 --tag validation-r1
 """
-from __future__ import annotations
 
 import argparse
 import subprocess

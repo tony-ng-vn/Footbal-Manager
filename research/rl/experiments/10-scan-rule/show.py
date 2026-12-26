@@ -3,7 +3,6 @@
   python show.py trace results/trace-dev.json
   python show.py paired results/dev-*.json [--measures direct,shots,gd]
 """
-from __future__ import annotations
 
 import json
 import sys

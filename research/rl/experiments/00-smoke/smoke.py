@@ -10,14 +10,12 @@
 Run from the repository root (about three minutes with two workers):
   research/intelligence/.venv/bin/python research/rl/experiments/00-smoke/smoke.py
 """
-from __future__ import annotations
 
 import json
 import sys
 import time
 from pathlib import Path
 
-import numpy as np
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "train"))

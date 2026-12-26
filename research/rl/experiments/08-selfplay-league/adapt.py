@@ -47,12 +47,6 @@ def switch_games(bridge, teams, pairs, opponents, seed_list, *, keep_results=Tru
     return diff.reshape(len(teams), len(pairs), len(seed_list), 2), results
 
 
-def centered_ranks(f):
-    ranks = np.empty(len(f))
-    ranks[np.argsort(f, kind="stable")] = np.arange(len(f))
-    return ranks / (len(f) - 1) - .5
-
-
 def choose_styles(k: int):
     """Greedy cover of the cross-table: the best single style, then whichever adds most when the best of the set is played."""
     table = read_json(HERE / "crosstable.json")

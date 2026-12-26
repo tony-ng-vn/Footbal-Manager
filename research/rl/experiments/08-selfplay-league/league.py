@@ -10,7 +10,6 @@ State is saved after every generation, so the same command continues a run.
 
   python research/rl/experiments/08-selfplay-league/league.py --generations 30
 """
-from __future__ import annotations
 
 import argparse
 import time
@@ -25,12 +24,6 @@ LOG = HOME / "logs" / "league.jsonl"
 EXPLOITER_LOG = HOME / "logs" / "exploiters.jsonl"
 SPEC_DIR = HOME / "specs"
 CLIP = 3  # goals: one rout should not outweigh three narrow results
-
-
-def centered_ranks(f):
-    ranks = np.empty(len(f))
-    ranks[np.argsort(f, kind="stable")] = np.arange(len(f))
-    return ranks / (len(f) - 1) - .5
 
 
 def perturb(x, rng, population, sigma, spread):

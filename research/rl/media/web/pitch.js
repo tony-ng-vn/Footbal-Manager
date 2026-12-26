@@ -184,7 +184,6 @@ export function drawPlayer(ctx, view, p, kit, { alpha = 1, ghost = false, radius
   ctx.textBaseline = 'middle'
   ctx.fillText(String(p.number), X, Y + r * .07)
   ctx.restore()
-  return [X, Y]
 }
 
 function luminance(hex) {
@@ -233,7 +232,6 @@ export function drawBall(ctx, view, ball, trail = []) {
   ctx.arc(X, Y - up, r * grow * .3, 0, Math.PI * 2)
   ctx.fill()
   ctx.restore()
-  return [X, Y - up]
 }
 
 // The whole pitch in a corner when the main view is following the ball.

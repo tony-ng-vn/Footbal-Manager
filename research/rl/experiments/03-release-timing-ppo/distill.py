@@ -9,12 +9,10 @@ the predicted difference clears a margin. Cross-validation is by opening.
   python distill.py fit --logs a.jsonl b.jsonl --out specs/fitted.json [--window full] [--margin 0.02]
   python distill.py cv  --logs a.jsonl b.jsonl
 """
-from __future__ import annotations
 
 import argparse
 import json
 import os
-import sys
 from pathlib import Path
 
 os.environ.setdefault("OMP_NUM_THREADS", "1")

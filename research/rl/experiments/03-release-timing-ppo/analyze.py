@@ -3,7 +3,6 @@
   python analyze.py ceiling <oracle.jsonl> <go.jsonl>     paired closed-loop ceiling against always going
   python analyze.py room <go.jsonl>                       per-choice outcome differences on the baseline's own path
 """
-from __future__ import annotations
 
 import json
 import sys

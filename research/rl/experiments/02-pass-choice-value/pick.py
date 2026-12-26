@@ -6,7 +6,6 @@ how much is "choose a different pass".
 
   python pick.py --selection logs/selection-round1.json --name round1
 """
-from __future__ import annotations
 
 import argparse
 import json

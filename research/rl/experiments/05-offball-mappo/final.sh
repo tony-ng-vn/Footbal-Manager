@@ -8,7 +8,6 @@ export RL_WORKERS=2 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 py=${PY:-research/intelligence/.venv/bin/python}
 [ -x "$py" ] || py="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)/research/intelligence/.venv/bin/python"
 here=research/rl/experiments/05-offball-mappo
-art=artifacts/rl/05-offball-mappo
 entries=$1 frozen=$2
 best=$("$py" -c "import json; p=json.load(open('$here/specs/best-profile.json'))['profile']; print(f\"{p['range']:g}:{p['depth']:g}\")")
 step() { echo "=== $(date '+%H:%M:%S') $*"; }

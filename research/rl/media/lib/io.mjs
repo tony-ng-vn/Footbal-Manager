@@ -67,8 +67,6 @@ export function withMeta(replay, extra = {}) {
   return { ...replay, meta }
 }
 
-export { tidy }
-
 // A recording may hold only a window of its match. Its frames carry the
 // match tick, so the first frame says where the window starts.
 export function span(replay) {
@@ -150,11 +148,6 @@ export function parseSlowmo(text) {
     if (!m) throw new RangeError(`Expected FROM-TO@RATE for slow motion, got ${part}.`)
     return { from: Number(m[1]), to: Number(m[2]), rate: Number(m[3] ?? .35) }
   })
-}
-
-export function clock(seconds) {
-  const s = Math.max(0, seconds)
-  return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
 }
 
 // A missing replay or a bad flag is a message for the person running the

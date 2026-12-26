@@ -2,7 +2,6 @@
 
   python research/rl/experiments/05-offball-mappo/build_results.py
 """
-from __future__ import annotations
 
 import json
 

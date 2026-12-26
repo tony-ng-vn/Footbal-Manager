@@ -2,8 +2,6 @@
 // markings, and a single hot marker colour that always means "learned".
 export const T = {
   night: '#0d1b26', // ground, matched to the 3D viewer's clear colour
-  deep: '#081218',
-  panel: '#14293a',
   rule: '#2a4557',
   chalk: '#f3f6f1',
   dim: '#a9bbc6',
@@ -133,16 +131,7 @@ export function chip(ctx, text, x, y, { h = 44, px = h * .62, bg = T.chalk, fg =
   return w
 }
 
-export function compact(n, digits = 1) {
-  if (n === undefined || n === null || Number.isNaN(n)) return 'n/a'
-  const a = Math.abs(n)
-  const trim = s => s.replace(/\.0+$/, '')
-  if (a >= 1e9) return trim((n / 1e9).toFixed(digits)) + 'B'
-  if (a >= 1e6) return trim((n / 1e6).toFixed(digits)) + 'M'
-  if (a >= 1e4) return trim((n / 1e3).toFixed(a >= 1e5 ? 0 : digits)) + 'K'
-  if (a >= 100 || Number.isInteger(n)) return Math.round(n).toLocaleString('en-US')
-  return trim(n.toFixed(a >= 10 ? 1 : 2))
-}
+export { compact } from './compact.js'
 export const signed = (n, digits = 0) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n).toFixed(digits)
 export const clockText = (seconds, tenths = false) => {
   const s = Math.max(0, seconds)
