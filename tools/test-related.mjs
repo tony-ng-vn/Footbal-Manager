@@ -1,4 +1,4 @@
-// Fast local feedback only. The full suite remains the release check.
+// Use --all for the isolated release check. Otherwise select related tests.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
@@ -21,11 +21,12 @@ function changedFiles() {
   }
 }
 
-const paths = process.argv.slice(2)
-const inputs = paths.length ? paths : changedFiles()
+const all = process.argv[2] === '--all'
+const paths = process.argv.slice(all ? 3 : 2)
+const inputs = all ? [] : paths.length ? paths : changedFiles()
 const tests = readdirSync('tests').filter(name => name.endsWith('.test.ts')).map(name => resolve('tests', name))
 const importers = inputs.length ? localImporters(tests) : new Map()
-if (!inputs.length) console.warn('No changes detected or no Git baseline. Running the full suite.')
+if (!all && !inputs.length) console.warn('No changes detected or no Git baseline. Running the full suite.')
 
 // Walk in reverse so cycles and shared imports only need one visit.
 const affected = new Set(inputs.map(path => resolve(path)))
@@ -39,8 +40,8 @@ for (const file of affected) {
 }
 const selected = tests.filter(test => !inputs.length || affected.has(test)).map(test => relative('.', test))
 if (!selected.length) throw new Error('No headless tests found.')
-console.log('Running %d of %d headless files:', selected.length, tests.length, selected.join(' '))
+if (!all) console.log('Running %d of %d headless files:', selected.length, tests.length, selected.join(' '))
 const limits = process.env.FM_COMPUTE_SLOT ? ['--test-concurrency=1'] : []
-const result = spawnSync(process.execPath, ['--test', ...limits, ...selected], { stdio: 'inherit' })
+const result = spawnSync(process.execPath, ['--test', ...limits, ...selected, ...(all ? paths : [])], { stdio: 'inherit' })
 if (result.error) throw result.error
 process.exitCode = result.status ?? 1

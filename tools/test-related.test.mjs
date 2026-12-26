@@ -56,7 +56,12 @@ test('the full fallback skips TypeScript and runs scheduled test files serially'
   // A failed Git lookup must select all tests without importing TypeScript.
   const guard = "import { registerHooks } from 'node:module'; registerHooks({resolve(id, ctx, next) { " +
     "if (id === 'typescript') throw new Error(id); return next(id, ctx) }})"
-  const output = execFileSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(guard), script],
-    { cwd, env: { ...process.env, GIT_DIR: join(cwd, 'absent'), FM_COMPUTE_SLOT: '1' }, encoding: 'utf8', stdio: 'pipe' })
-  assert.match(output, /Running 2 of 2/)
+  const run = (...args) => execFileSync(process.execPath,
+    ['--import', 'data:text/javascript,' + encodeURIComponent(guard), script, ...args],
+    { cwd, env: { ...process.env, NODE_TEST_CONTEXT: undefined, GIT_DIR: join(cwd, 'absent'), FM_COMPUTE_SLOT: '1' }, encoding: 'utf8', stdio: 'pipe' })
+  assert.match(run(), /Running 2 of 2/)
+  const full = run('--all')
+  assert.match(full, /a\.test\.ts/)
+  assert.match(full, /b\.test\.ts/)
+  assert.doesNotMatch(full, /Running 2 of 2/)
 })
