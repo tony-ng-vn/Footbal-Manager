@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
+export const revision = 'bfdffc11820ced27283b9441e97b5d12d69c3774'
+
+// Restore the pre-calibration experiment without depending on the working tree.
+// Never patch the live controller. The imports below are static within the engine.
+export async function loadEngine() {
+  const cwd = mkdtempSync(join(tmpdir(), 'football-decisions-'))
+  try {
+    const input = execFileSync('git', ['archive', revision, 'src', 'package.json'],
+      { cwd: new URL('../../../', import.meta.url), maxBuffer: 8 * 1024 * 1024 })
+    execFileSync('tar', ['-xf', '-'], { cwd, input })
+    execFileSync('git', ['apply', '--unidiff-zero', '-'], {
+      cwd, input: readFileSync(new URL('motor.patch', import.meta.url))
+    })
+    const file = join(cwd, 'src/small-match/player.ts')
+    writeFileSync(file, instrument(readFileSync(file, 'utf8')))
+    const { match, reference } = await import(pathToFileURL(join(cwd, 'src/eleven/match.ts')))
+    const { TICK_HZ } = await import(pathToFileURL(join(cwd, 'src/types.ts')))
+    return { match, reference, hz: TICK_HZ }
+  } finally {
+    rmSync(cwd, { recursive: true, force: true })
+  }
+}
+
+// Fail closed if an insertion point in the pinned version changes. Only the
+// winner of a full ranking can be substituted. Let the normal controller
+// decide whether to preserve the existing deadline or start a new one.
+function instrument(source) {
+  function replace(anchor, text) {
+    assert.equal(source.split(anchor).length, 2, anchor)
+    source = source.replace(anchor, text)
+  }
+  replace('held?: Kick }): Kick {', 'held?: Kick }, context?: unknown): Kick {')
+  replace('const runs = readRuns?.(belief)', `
+      const prior = commitment && { ...commitment }
+      const runs = readRuns?.(belief)`)
+  const rank = 'chooseKick(belief, ball, options, boot, memory.sensor.samples, runs'
+  for (const start of ['const best = ', 'const kick = replacement ?? ']) {
+    replace(start + rank + ')', start + rank + ', undefined, { prior, active: commitment })')
+  }
+  replace('let value = -Infinity', 'const candidates = []\n  let value = -Infinity')
+  replace('if (utility > value)', `candidates.push({ kick, utility, status: forecast?.status, reason: forecast?.reason })
+    if (utility > value)`)
+  const fallback = '// No recent outlet and no angle to shoot.'
+  replace(fallback, `if (!restart && !recheck && best) {
+    const win = candidates.findIndex(c => c.kick === best)
+    const pick = globalThis.recordDecision({ belief, boot, samples, candidates, win, direction,
+      field, peripheral: options.peripheral, lead: options.lead, role: options.pilotRole,
+      direct: options.pilotPlan.direct, ...context })
+    if (pick !== undefined) best = candidates[pick].kick
+  }
+  ` + fallback)
+  replace('memory.commitment = commitment', `memory.commitment = commitment
+      globalThis.recordPlan(belief, commitment)`)
+  return source
+}
