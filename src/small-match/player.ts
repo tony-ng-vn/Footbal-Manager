@@ -8,7 +8,7 @@ import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS, type Ball as PhysicalBall } from '../physics/types.ts'
 import { approachTime, copyIntent, contactDistance, running, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
-import { arrival, danger, deflection, meetingPoint, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
+import { arrival, beyondReach, danger, deflection, meetingPoint, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, projectRun, roll, type SensorMemory } from './perception/sight.ts'
@@ -122,6 +122,8 @@ function meeting(p: Runner, ball: Ball, speed: number, field: Pitch, low: number
 
 export function intercept(p: Runner, ball: Ball, field: Pitch, timed = true) {
   const speed = Math.hypot(ball.vx, ball.vy)
+  // A velocity inferred from sightings can exceed the motor limit.
+  const withinLimit = p.vx * p.vx + p.vy * p.vy <= running.speed * running.speed
   // A fast pass may come and go between two samples. Also test the
   // closest crossing of the runner's position on that short segment.
   let along = timed ? (p.x - ball.x) * ball.vx + (p.y - ball.y) * ball.vy : 0
@@ -151,9 +153,12 @@ export function intercept(p: Runner, ball: Ball, field: Pitch, timed = true) {
         { point: end, time, exitsFirst: true }
       return { point: end, time, exitsFirst: time > t }
     }
+    // A stopped ball or the last sample still needs an exact time, even if late.
+    const last = step === pursuitSteps || (!point.vx && !point.vy)
+    if (!last && withinLimit && beyondReach(p, point, t)) continue
     const time = arrival(p, point)
     if (timed && step && time <= t) return meeting(p, ball, speed, field, t - pursuitInterval, t, point)!
-    if (time <= t || step === pursuitSteps || (!point.vx && !point.vy)) return { point, time, exitsFirst: false }
+    if (time <= t || last) return { point, time, exitsFirst: false }
   }
 }
 
