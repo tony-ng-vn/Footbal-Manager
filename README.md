@@ -136,7 +136,8 @@ When several sessions queue work, start the scheduler directly from the reposito
 ```sh
 python3 tools/compute.py --lane check -- node tools/test-related.mjs src/ball-replay.ts
 python3 tools/compute.py --lane check -- node tools/test-related.mjs --all
-python3 tools/compute.py --lane batch --wait 300 -- npm run build:incremental
+python3 tools/compute.py --lane check --wait 300 -- npm run build:incremental
+python3 tools/compute.py --lane check --wait 300 -- npm run build:match
 python3 tools/compute.py --wait 300 -- npm run test:browser
 ```
 
@@ -144,7 +145,7 @@ Each slot runs one foreground command at a time. One short check can run alongsi
 
 - Use `npm run check:queued -- src/ball-replay.ts` for related tests and `npm run test:queued` for the isolated suite. Both take the check slot and run one test file at a time.
 - Keep browsers, training and general heavy jobs on the default compute slot. Submit independent steps separately.
-- Use `--lane batch` for one-worker builds and bounded simulations with independent outputs. Never run two writers to the same output directory. Keep memory-heavy jobs and browsers out of this slot.
+- Use `--lane batch` for bounded single-worker simulations with independent outputs. Never run two writers to the same output directory. Keep memory-heavy jobs and browsers out of this slot.
 - Use `--lane exclusive` for timing measurements or memory-heavy jobs that need the whole host. It blocks both heavy slots first, then waits for any active check to finish. The two waits share one deadline.
 
 ```sh
@@ -153,7 +154,13 @@ FM_COMPUTE_WAIT=300 npm run build:queued
 npm run compute -- --lane exclusive --wait 0 -- node simulation-engine/run.ts --pilot --workers 1
 ```
 
-Use `npm run build:queued` for repeated production builds. It runs TypeScript with a per-checkout incremental cache in `artifacts/build.tsbuildinfo` and runs Vite after a clean type check. The first pass populates the cache. Use `npm run build` for an uncached type check. Both write to `dist`, so keep builds in the same checkout sequential.
+Use the check slot for short standalone builds so a long simulation cannot hold up the build queue. Builds and headless tests take turns in that slot. Keep browsers, benchmarks and multi-stage shells on their heavy slots. Schedule a build and a browser run separately.
+
+- `npm run build:queued` uses TypeScript's per-checkout cache in `artifacts/build.tsbuildinfo` and runs Vite after a clean type check. The first pass populates the cache.
+- `python3 tools/compute.py --lane check -- npm run build` runs a fresh type check. Both production commands write to `dist`.
+- `npm run build:match:queued` builds only the match viewer and worker in `artifacts/build/match`.
+
+Keep writers and consumers of the same output directory sequential, including previews of the standalone match. Explicit lane selections still apply to direct scheduler calls.
 
 Heavy jobs default to running one at a time when pressure is high or unknown. Sharing requires at least four CPUs and a one-minute load average below the CPU count minus two. It also requires normal macOS memory pressure or at least 4 GiB available on Linux. A detected CPU or memory cap at the cgroup v2 root disables sharing. These are admission checks. They cannot predict a later spike or enforce a process memory limit.
 At critical macOS memory pressure or below 1 GiB available on Linux, new jobs reserve all slots, including short checks. Linux also checks the remaining allowance at the cgroup v2 root when capped. The scheduler rechecks after waiting and keeps the original deadline. It leaves running jobs alone. Use `npm run compute -- --status` to see a critical pressure warning.
