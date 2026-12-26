@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { forecastRelease } from '../src/small-match/player.ts'
-import { arrival } from '../src/small-match/perception/reach.ts'
-import { resolvePhysical, type Runner } from '../src/small-match/model.ts'
+import { DT, dryPitch, copyBall } from '../src/physics/types.ts'
+import { advance } from '../src/small-match/turf.ts'
+import { arrival, gradedPassSwing, passClock, passTime } from '../src/small-match/perception/reach.ts'
+import { outfield, resolvePhysical, type Runner } from '../src/small-match/model.ts'
 
 const player: Runner = { id: 'a', team: 0, number: 8, keeper: false, x: -1, y: 0, vx: 0, vy: 0, facing: 0 }
 const ball = { x: 0, y: 0, vx: 0, vy: 0, age: 0 }
@@ -55,4 +57,24 @@ test('the same physical limits affect the race and the actual forecast impact', 
   assert.equal(normal.swing, 12)
   assert(faster.swing > normal.swing)
   assert(faster.launch.velocity.x > normal.launch.velocity.x)
+})
+
+test('a firm pass is timed from its actual launch, including a shorter query after a longer one', () => {
+  const swing = gradedPassSwing(32)
+  assert.equal(swing, outfield.passSpeed)
+  assert(gradedPassSwing(8) < gradedPassSwing(18) && gradedPassSwing(18) < swing)
+  const foot = { x: -.2, y: 0, phase: 0, plant: -1 as const, swing, preparationSteps: 50 }
+  const release = forecastRelease({ ...player, x: -.6, physical: outfield }, ball, { ...kick, swing }, {}, foot)
+  assert(release && release.swing === swing)
+  const original = copyBall(release.launch)
+  const clock = passClock(release.launch, swing)
+  const long = clock(25)
+  assert(Math.abs(long - passTime(25, swing)) > .05)
+  const travelling = copyBall(original)
+  for (let step = 1; step <= 120; step++) {
+    advance(travelling, dryPitch)
+    if (step % 30 === 0) assert(Math.abs(clock(travelling.position.x - original.position.x) - step * DT) < 1e-9)
+  }
+  assert.equal(clock(25), long)
+  assert.deepEqual(release.launch, original)
 })

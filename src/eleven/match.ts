@@ -2,7 +2,7 @@ import { TICK_HZ } from '../types.ts'
 import { streamWithRoles, type MatchState, type ReadTurn, type Sample } from '../small-match/engine.ts'
 import { attacks } from '../small-match/rules/boundary.ts'
 import { offsideBounds } from '../small-match/rules/offside.ts'
-import { arrival, danger, passSwing, passTime } from '../small-match/perception/reach.ts'
+import { arrival, danger, gradedPassSwing, passTime } from '../small-match/perception/reach.ts'
 import { approachTime, distance, outfield, resolvePhysical, type Physical, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
 import { lineDrop, makeCoach, possession, intensity, type Adjustment, type CoachView, type Plan } from './coaching.ts'
 import { formation, regulation, type Ground } from './formation.ts'
@@ -77,7 +77,7 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
         // Test whether the run could beat a normal pass into the space a drop protects.
         const target = { x: direction * depth, y: p.y }
         const length = distance(ball, target)
-        const swing = passSwing(length)
+        const swing = gradedPassSwing(length)
         if (arrival(p, target) <= passTime(length, swing) &&
             danger(defenders, ball, target, 7, swing) < .5) behind++
       }

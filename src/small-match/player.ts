@@ -4,9 +4,9 @@ import { stepBall, stopsShort } from './rules/contact.ts'
 import { sin, cos, atan2, angle, wrap } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS, type Ball as PhysicalBall } from '../physics/types.ts'
-import { OFFSET, between, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, limits, substeps, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { OFFSET, between, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, limits, substeps, swingLimit, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
-import { arrival, beyondReach, danger, deflection, meetingPoint, observedArrival, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
+import { arrival, beyondReach, danger, deflection, meetingPoint, observedArrival, passDanger, passSwing, gradedPassSwing, passClock, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
 import { makeRunReader, runMemory } from './perception/runs.ts'
 import { makeSensor, projectRun, roll, type SensorMemory } from './perception/sight.ts'
@@ -172,7 +172,8 @@ export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: O
   const move = motor(boot && new Map([[self.id, { phase: boot.phase, plant: boot.plant,
     swing: boot.swing, preparationSteps: boot.preparationSteps ?? 0 }]]))
   const spent = new Set<number>()
-  const stop = kick.action === 'shoot' ? stopAtStrike : undefined
+  // The ball at the impulse can differ from the state at the end of this step.
+  const stop = kick.action === 'shoot' || (kick.action === 'pass' && self.physical?.passSpeed) ? stopAtStrike : undefined
   let start = [boot ?? bootAt(self)]
   let state = estimate ?? rollingBall(ball)
   let previous = ball
@@ -211,7 +212,7 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
   function consider(kick: Kick, base: number, pace: number, receiver?: Seen) {
     // A request can use less than the available swing. The motor may still
     // make contact before the requested speed is reached.
-    kick.swing = Math.min(kick.swing, limits(self).swingSpeed)
+    kick.swing = Math.min(kick.swing, swingLimit(limits(self), kick.action))
     const release = timed ? forecastRelease(self, ball, kick, options, boot, estimate) : undefined
     if (kick.action === 'shoot' && release && stopsShort(release.launch, goal.x)) return
     // An unresolved approach pays the forecast horizon, without inventing a strike.
@@ -222,13 +223,16 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
     const runner = options.timedRoutes && (receiverAtKick ?? (kick.action === 'carry' ? self : undefined))
     // Price a pass at the predicted boot speed. Keep the full request for execution.
     const delivery = receiver ? release?.swing ?? kick.swing : kick.swing
-    const end = runner ? meetingPoint(start, kick.aim, delivery, runner) : kick.aim
-    const risk = timed && receiver ? passDanger(defenders, start, end, delivery)
+    const clock = receiver && release && self.physical?.passSpeed ? passClock(release.launch, delivery) : undefined
+    const end = runner ? meetingPoint(start, kick.aim, delivery, runner, clock) : kick.aim
+    const risk = timed && receiver ? passDanger(defenders, start, end, delivery, clock)
       : danger(defenders, start, end, pace, runner ? delivery : undefined)
     if (receiver && timed) kick.route = { id: receiver.id, x: receiver.x, y: receiver.y, risk }
     const metres = distance(ball, kick.aim)
+    const length = distance(start, end)
+    const seconds = runner ? clock?.(length) ?? passTime(length, delivery) : metres / pace
     const benefit = options.value?.(belief, kick, {
-      base, metres, arrival: end, seconds: runner ? passTime(distance(start, end), delivery) : metres / pace, receiver
+      base, metres, arrival: end, seconds, receiver
     }) ?? base
     // Charge for preparation once. Half a second costs about one open short pass.
     const cost = restart ? 0 : options.timedRoutes ? 2 * delay : .55 * Math.abs(wrap(angle(ball, kick.aim) - approach))
@@ -272,7 +276,8 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
     const aim = inside({ x: mate.x + lead * mate.vx, y: mate.y + lead * mate.vy }, field)
     const gain = range - distance(aim, goal)
     const progress = restart ? Math.max(0, gain) : gain
-    consider({ action: 'pass', aim, swing: passSwing(d),
+    const swing = !restart && self.physical?.passSpeed ? gradedPassSwing(d) : passSwing(d)
+    consider({ action: 'pass', aim, swing,
       reason: `Lead ${mate.id} by ${lead.toFixed(2)} s, last seen ${mate.age.toFixed(2)} s ago.` },
     .9 + .7 * progress - .04 * d + 2 * needOutlet - 2 * mate.age, 7, mate)
   }
@@ -485,7 +490,7 @@ export function makeBrain(support: Support, options: Options = {}) {
       if (!commitment.swinging && intent.swing > 0 && (restart || options.timedRoutes)) {
         commitment.swinging = true
         // Protect the first swing when reaching the plant uses the full approach estimate.
-        const finish = restart ? .65 : approachTime + windup(intent.swing, limits(self))
+        const finish = restart ? .65 : approachTime + windup(intent.swing, limits(self), intent.action)
         const end = tick + Math.ceil(finish * TICK_HZ)
         commitment.end = restart ? end : Math.max(commitment.end, end)
       }

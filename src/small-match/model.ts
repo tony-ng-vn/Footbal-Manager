@@ -23,7 +23,7 @@ export const approachTime = .25
 // not outgoing ball speed. A missing profile uses the reference body.
 export type Physical = Readonly<{
   speed: number, acceleration: number, turn: number, tapered?: boolean
-  swingSpeed: number, prepare: number, swingAcceleration: number
+  swingSpeed: number, passSpeed?: number, prepare: number, swingAcceleration: number
 }>
 export const physicalDefaults: Physical = Object.freeze({
   ...running, swingSpeed: 12, prepare: .05, swingAcceleration: 60
@@ -31,7 +31,7 @@ export const physicalDefaults: Physical = Object.freeze({
 
 export type Running = Pick<Physical, 'speed' | 'acceleration'>
 export const outfieldRun: Running = Object.freeze({ speed: 8.91, acceleration: running.acceleration })
-export const outfield = Object.freeze({ ...physicalDefaults, ...outfieldRun, tapered: true })
+export const outfield = Object.freeze({ ...physicalDefaults, ...outfieldRun, tapered: true, passSpeed: 16.335 })
 
 // The flight fraction saturates at the original running pace. A faster
 // sprinter can keep accelerating without spending longer off the ground.
@@ -50,8 +50,14 @@ export function resolvePhysical(overrides: Partial<Physical>): Physical {
   return Object.freeze(body)
 }
 
-export const windup = (swing: number, body = physicalDefaults) =>
-  body.prepare + Math.min(swing, body.swingSpeed) / body.swingAcceleration
+// Requests, preparation and impact must agree on the limit for the current action.
+export function swingLimit(body: Physical, action: Action) {
+  if (action === 'pass') return body.passSpeed ?? body.swingSpeed
+  return body.swingSpeed
+}
+
+export const windup = (swing: number, body = physicalDefaults, action: Action = 'carry') =>
+  body.prepare + Math.min(swing, swingLimit(body, action)) / body.swingAcceleration
 export type Team = Player['team']
 export type Point = { x: number, y: number }
 export const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y)
