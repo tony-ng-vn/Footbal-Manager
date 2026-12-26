@@ -37,20 +37,13 @@ def held_out() -> dict:
     return styles
 
 
-def switch_games(bridge, teams, pairs, opponents, seed_list):
+def switch_games(bridge, teams, pairs, opponents, seed_list, *, keep_results=True):
     """Every team against every scripted pair on the same openings from both sides.
 
-    Returns goal difference [team, pair, opening, side] from the team's side, and the raw results.
+    Returns goal difference [team, pair, opening, side] from the team's side, and optionally the raw results.
     """
-    jobs = []
-    for t in teams:
-        for first, second in pairs:
-            opponent = switching(f"{first} then {second}", opponents[first], opponents[second], 60)
-            for seed in seed_list:
-                for side in (0, 1):
-                    jobs.append(job("3v3", opponent if side else t, t if side else opponent, seed, seconds=120))
-    results = bridge.run(jobs)
-    diff = np.array([gd(r, i % 2) for i, r in enumerate(results)], dtype=float)
+    rivals = [switching(f"{first} then {second}", opponents[first], opponents[second], 60) for first, second in pairs]
+    diff, results = paired_differences(bridge, teams, rivals, seed_list, seconds=120, keep_results=keep_results)
     return diff.reshape(len(teams), len(pairs), len(seed_list), 2), results
 
 
@@ -106,7 +99,7 @@ def train(a):
             picks = [all_pairs[i] for i in rng.choice(len(all_pairs), size=min(a.screen_pairs, len(all_pairs)), replace=False)]
             fixed = [team(s["id"], s["dna"]) for s in cfg["styles"]]
             with Meter(bridge, "adapt-train", seconds=120, step="fixed styles"):
-                diff, _ = switch_games(bridge, fixed, picks, opponents, seeds(EXPERIMENT, "train", a.screen_seeds, 30_000_000))
+                diff, _ = switch_games(bridge, fixed, picks, opponents, seeds(EXPERIMENT, "train", a.screen_seeds, 30_000_000), keep_results=False)
             means = diff.mean(axis=(1, 2, 3))
             order = [int(i) for i in np.argsort(-means)]
             styles = [cfg["styles"][i] for i in order]
@@ -136,7 +129,7 @@ def train(a):
             picks = [all_pairs[i] for i in rng.choice(len(all_pairs), size=min(a.pairs, len(all_pairs)), replace=False)]
             teams = [coached(f"coach-{i}", dnas, names, c.reshape(len(styles), FEATURES)) for i, c in enumerate(candidates)]
             with Meter(bridge, "adapt-train", seconds=120):
-                diff, _ = switch_games(bridge, teams, picks, opponents, seeds(EXPERIMENT, "train", a.seeds, 30_001_000 + g * 16))
+                diff, _ = switch_games(bridge, teams, picks, opponents, seeds(EXPERIMENT, "train", a.seeds, 30_001_000 + g * 16), keep_results=False)
             f = np.clip(diff, -3, 3).mean(axis=(1, 2, 3))
             u = centered_ranks(f[1:]).reshape(-1, 2)
             x = x + a.lr * a.sigma * ((u[:, 0] - u[:, 1])[:, None] * eps).mean(0)
