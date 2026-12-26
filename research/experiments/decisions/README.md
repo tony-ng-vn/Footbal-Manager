@@ -107,3 +107,67 @@ The eight additional pass requests are reported separately.
 
 Keep the next actor's private options and follow-up tests for a separate study.
 A useful sequence after a changed plan cannot validate the unattempted delivery.
+
+## C3.1. Consequences from existing recordings
+
+Measure each pair from the initial request, including changes of mind. Compare
+the pass request with the carry request on the same private observation. Keep
+the lower-ranked passes separate. Use four seconds as primary, six as follow-up,
+ending at the first stoppage. No scores, trained weights or new simulations.
+
+- Skip the actor's settling controls. If the actor strikes first, take the next
+  control or strike, including their own. If another player controls or strikes
+  first, record that immediately. Keep unresolved and stopped cases distinct.
+- Measure elapsed time and signed upfield metres at that next play. Also record
+  the last team control or strike before the opponent acts. Measure from the
+  observed starting ball. Never substitute zero for an absent observation.
+- Record the first opponent control or strike anywhere in the window, including
+  after a teammate receives. Also check control alone. An incidental deflection
+  is not possession. Flag simultaneous contacts. Do not infer an ordering for
+  simultaneous decisive events by different players or a whistle on that play.
+- Count observed follow-up actions, including repeated carries. A strike is a
+  powered impulse and could come from a swing already underway. Neither it nor
+  a control signal establishes possession at the deadline. C2 did not save
+  the next player's private options. Testing those belongs in C3.2.
+
+Run these checks on the C2 output. The report includes per-case evidence and
+summary counts. Median values include their denominators.
+
+    node --test research/experiments/decisions/consequences.test.mjs
+    node research/experiments/decisions/consequences.mjs artifacts/decisions-c2 > artifacts/consequences.json
+
+| Signal in 48 paired requests | Pass, 4 s | Carry, 4 s | Pass, 6 s | Carry, 6 s |
+| --- | ---: | ---: | ---: | ---: |
+| Actor controls or strikes next | 10 | 28 | 11 | 28 |
+| Teammate controls or strikes next | 16 | 8 | 16 | 9 |
+| Opponent controls or strikes next | 17 | 10 | 19 | 10 |
+| Stoppage before the next play | 2 | 1 | 2 | 1 |
+| Still unresolved | 3 | 1 | 0 | 0 |
+| Any opponent control or strike | 20 | 13 | 25 | 15 |
+| Any opponent control signal | 17 | 10 | 22 | 14 |
+| Teammate plays before opponent at any point | 18 | 17 | 20 | 23 |
+| Repeated carry strikes by the actor | 6 | 18 | 6 | 18 |
+
+Only the first five rows partition the cases. Counts follow the initial request
+even if the player later changes their mind. Four pairs had simultaneous touches
+at four seconds and five at six seconds. None had simultaneous decisive plays.
+The lower-ranked challenges gave an opponent a control or strike in four of
+eight by four seconds and five by six. They reuse selected starts.
+
+At four seconds the team played next in both branches in 26 pairs, only after
+a carry request in ten, and in neither in twelve. Within those 26 pairs the
+median pass-minus-carry differences at that play were -0.02 m and +0.01 s.
+This comparison excludes losses and pending plays. The next play was observable
+in 43 pass branches (median 1.86 s) and 46 carry branches (1.15 s).
+Ten pairs saw opponent involvement only after requesting a pass and three
+only after requesting a carry. There is no single measure of success here.
+
+Repeated carries count at least two consecutive actor strikes marked carry,
+allowing settling controls. In 12 of those 18 carry branches, the last team
+play before opponent involvement or the four-second cutoff was level or
+backward. Only one of the 18 got a teammate play before opponent involvement
+by four seconds. Four did by six. In opening 45, home-5 at tick 1468 carried
+back over ten metres, then the ball went out after 5.63 s. In opening 44,
+home-7 at tick 1417 also retreated, but a teammate controlled at 5.81 s while
+the alternative sequence had already conceded opponent control. Neither
+example tells us whether a better exit was visible to the player.
