@@ -35,6 +35,7 @@ function init(motion: Movements) {
   let session = new Session(motion)
   let review: Review | undefined
   let recordings: AnimationClip[] | undefined
+  let pendingReview: { requested: boolean } | undefined
   let rate = 1, elapsed = 0, playing = true, dirty = true
   let previous = performance.now()
   let camera: CameraName = 'Orbit'
@@ -222,12 +223,29 @@ function init(motion: Movements) {
   }
   recording.onchange = chooseRecording
   async function switchMode(inspect: boolean) {
+    // The first activation owns the load. Later clicks only change its destination.
+    if (pendingReview) {
+      if (pendingReview.requested!==inspect) {
+        pendingReview.requested = inspect
+        $('status').hidden = !inspect
+      }
+      return
+    }
     if (inspect===!!review) return
     if (inspect) {
       if (!recordings) {
+        pendingReview = {requested:true}
         $('status').hidden = false
         $('status').textContent = 'Fitting recordings…'
-        recordings = await loadRecordings()
+        try {
+          recordings = await loadRecordings()
+          if (!pendingReview.requested) return
+        } catch (error) {
+          if (pendingReview.requested) throw error
+          return
+        } finally {
+          pendingReview = undefined
+        }
         $('status').hidden = true
       }
       if (population>1) squad(1)
