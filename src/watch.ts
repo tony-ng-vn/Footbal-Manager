@@ -308,12 +308,20 @@ el('follow').onclick=()=>{follow=true;display(history.length-1)}
 trace.ontoggle=()=>display(follow?history.length-1:scrub.valueAsNumber-1)
 const local=fit(u=>history.push(u))
 let runId=''
+type Live=Pick<Snapshot,'epoch'|'weights'|'bce'|'reception'> & {id:string,total:number,rates:number[],time:number}
+let lastLive:{tag:string,data:Live}|undefined
 async function train(){
   let delay=250
   if(cloud){
     try{
-      const response=await fetch('/training.json',{cache:'no-store',signal:AbortSignal.timeout(3000)})
-      const data=response.ok?await response.json():null
+      const headers=lastLive?{'If-None-Match':lastLive.tag}:undefined
+      const response=await fetch('/training.json',{cache:'no-store',headers,signal:AbortSignal.timeout(3000)})
+      const tag=response.headers.get('ETag')
+      // Reuse only our monitor's snapshot. History retries and the stale clock still run on a 304.
+      const data:Live|null=response.status===304 && lastLive?.tag===tag
+        ? lastLive.data
+        : response.ok?await response.json():null
+      lastLive=data && tag?.startsWith('"watch-')?{tag,data}:undefined
       if(!data) state('WAITING')
       else {
         if(data.id!==runId || snapshots.length<=data.epoch){

@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite'
+import { hash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+
+const liveFile = 'artifacts/intelligence/live.json'
 
 async function monitorFile(path: string, req: IncomingMessage) {
   const file = await readFile(path)
@@ -16,7 +19,17 @@ async function monitorFile(path: string, req: IncomingMessage) {
 async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader('Content-Type', 'application/json')
-  res.end(path ? await monitorFile(path, req).catch(() => 'null') : 'null')
+  const body = path ? await monitorFile(path, req).catch(() => 'null') : 'null'
+  if (req.method === 'GET' && path === liveFile && Buffer.isBuffer(body)) {
+    // A replacement run can publish the same epoch and file size.
+    const tag = `"watch-${hash('sha256', body, 'base64url')}"`
+    res.setHeader('ETag', tag)
+    if (req.headers['if-none-match'] === tag) {
+      res.statusCode = 304
+      return res.end()
+    }
+  }
+  res.end(body)
 }
 
 export default defineConfig({
@@ -34,9 +47,8 @@ export default defineConfig({
         const match = req.url?.match(/^\/(\d{1,5})$/)
         await serve(req, res, match?.[1] && `artifacts/intelligence/updates-${match[1]}.json`)
       })
-      for (const [route, file] of [['/training.json','live'], ['/steps.json','steps']]) {
-        server.middlewares.use(route, (req, res) => serve(req, res, `artifacts/intelligence/${file}.json`))
-      }
+      server.middlewares.use('/training.json', (req, res) => serve(req, res, liveFile))
+      server.middlewares.use('/steps.json', (req, res) => serve(req, res, 'artifacts/intelligence/steps.json'))
     },
   }],
   build: {
