@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { unpackMotion } from '../src/body/motion-data.ts'
+import { motionChecksum, motionLayout, unpackMotion } from '../src/body/motion-data.ts'
 import { loadMotion, loadMovements } from '../src/body/movement.ts'
 import { packMotion } from '../tools/pack-motion.ts'
 
@@ -40,16 +40,31 @@ for (const name of ['actions', 'recordings']) {
   test(`packed ${name} restore the full generator output`, () => {
     const raw = readFileSync(`public/motion/${name}.bin`)
     const packed = packMotion(raw)
+    const expected = motionChecksum(raw)
     assert(packed.length < raw.length)
-    assert.deepEqual(Buffer.from(unpackMotion(packed)), raw)
+    assert.deepEqual(Buffer.from(unpackMotion(packed, expected)), raw)
     assert.throws(() => packMotion(raw.subarray(0, -2)), RangeError)
-    assert.throws(() => unpackMotion(packed.subarray(0, -1)), RangeError)
-    assert.throws(() => unpackMotion(Buffer.concat([packed, Buffer.of(0)])), RangeError)
+    assert.throws(() => unpackMotion(packed.subarray(0, -1), expected), RangeError)
+    assert.throws(() => unpackMotion(Buffer.concat([packed, Buffer.of(0)]), expected), /trailing/)
+    assert.throws(() => unpackMotion(raw, expected), RangeError)
+  })
+
+  test(`packed ${name} reject a stale revision and a corrupted difference`, () => {
+    const raw = readFileSync(`public/motion/${name}.bin`)
+    const packed = packMotion(raw)
+    const expected = motionChecksum(raw)
+    const { start } = motionLayout(raw)
+    raw[start] ^= 1
+    const changed = packMotion(raw)
+    assert.deepEqual(Buffer.from(unpackMotion(changed, motionChecksum(raw))), raw)
+    assert.throws(() => unpackMotion(changed, expected), /does not match/)
+    packed[packed.indexOf(0, start)] ^= 1
+    assert.throws(() => unpackMotion(packed, expected), /does not match/)
   })
 }
 
 test('motion packing respects byte offsets, escapes and full signed wraparound', () => {
-  const header = Buffer.from(JSON.stringify({ clips: { test: 3 }, segments: [] }))
+  const header = Buffer.from(JSON.stringify({ clips: { test: 3 }, segments: [], scale: 1, hz: 30 }))
   const values = [-128, -127, 127, 128, 0, 32767, -32768]
   const raw = Buffer.alloc(1 + 4 + header.length + 6 * values.length).subarray(1)
   raw.writeUInt32LE(header.length)
@@ -59,21 +74,35 @@ test('motion packing respects byte offsets, escapes and full signed wraparound',
       raw.writeInt16LE(value, 4 + header.length + 2 * (i * values.length + j)))
   }
   const packed = Buffer.concat([Buffer.of(0), packMotion(raw), Buffer.of(0)]).subarray(1, -1)
-  assert.deepEqual(Buffer.from(unpackMotion(packed)), raw)
-  assert.throws(() => unpackMotion(packed.subarray(0, 3)), RangeError)
+  assert.deepEqual(Buffer.from(unpackMotion(packed, motionChecksum(raw))), raw)
+  assert.throws(() => unpackMotion(packed.subarray(0, 3), motionChecksum(raw)), RangeError)
   raw.fill(0, 4 + header.length)
   const incomplete = packMotion(raw)
   incomplete[incomplete.length - 1] = 128 // escape without the following int16
-  assert.throws(() => unpackMotion(incomplete), RangeError)
+  assert.throws(() => unpackMotion(incomplete, motionChecksum(raw)), RangeError)
   raw.writeUInt32LE(raw.length)
   assert.throws(() => packMotion(raw), RangeError)
 })
 
 test('invalid frame counts fail before allocating decoded samples', () => {
   for (const count of [-1, 0.5, Number.MAX_SAFE_INTEGER]) {
-    const header = Buffer.from(JSON.stringify({ clips: { test: count }, segments: [] }))
+    const header = Buffer.from(JSON.stringify({ clips: { test: count }, segments: [], scale: 1, hz: 30 }))
     const packed = Buffer.concat([Buffer.alloc(4), header, Buffer.alloc(7)])
     packed.writeUInt32LE(header.length)
-    assert.throws(() => unpackMotion(packed), RangeError)
+    assert.throws(() => unpackMotion(packed, 0), /frame count|Truncated motion data/)
+  }
+})
+
+test('the packer rejects invalid scales and sample rates at the source', () => {
+  for (const name of ['actions', 'recordings']) {
+    const raw = readFileSync(`public/motion/${name}.bin`)
+    for (const field of ['scale', 'hz']) {
+      const invalid = Buffer.from(raw)
+      const key = '"' + field + '":'
+      const offset = raw.indexOf(key) + key.length
+      invalid.fill(' ', offset, offset + String(parseInt(raw.toString('utf8', offset), 10)).length)
+      invalid.write('0', offset)
+      assert.throws(() => packMotion(invalid), /scale|sample rate/)
+    }
   }
 })
