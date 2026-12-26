@@ -30,12 +30,12 @@ export function packMotion(bytes: Uint8Array) {
 
 // Keep the public files intact for dev, direct consumers and older clients.
 const suffix = '.v1.bin'
-export const packedMotion: Plugin = {
+export const packedMotion = (names: string[]): Plugin => ({
   name: 'packed-motion',
   apply: 'build',
   config: () => ({ define: { 'import.meta.env.MOTION_SUFFIX': JSON.stringify(suffix) } }),
   async buildStart() {
-    for (const name of ['actions', 'recordings']) {
+    for (const name of names) {
       const path = `motion/${name}`
       const input = join(this.environment.config.publicDir, path + '.bin')
       this.addWatchFile(input)
@@ -46,4 +46,4 @@ export const packedMotion: Plugin = {
   transformIndexHtml(html) {
     return html.replace('/motion/actions.bin', '/motion/actions' + suffix)
   },
-}
+})

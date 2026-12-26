@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite",
     "match": "vite --host 127.0.0.1 --port 5188 --strictPort --open \"/eleven.html?seed=83167\"",
+    "build:match": "tsc -p tsconfig.match.json && vite build --mode match",
     "typecheck:watch": "tsc --noEmit --watch --preserveWatchOutput",
     "build": "tsc --noEmit && vite build",
     "build:queued": "python3 tools/compute.py --lane batch -- npm run build:incremental",
