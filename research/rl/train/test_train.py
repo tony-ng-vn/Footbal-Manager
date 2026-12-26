@@ -71,6 +71,24 @@ class Trainers(unittest.TestCase):
         stats = learner.update(batch)
         self.assertLess(stats["logp_error"], 1e-6)
 
+    def test_irregular_decisions_and_masked_entropy(self):
+        learner = PPO(mlp([1, 3]), mlp([1, 1]), head="categorical", gamma=.81, lam=.75, hz=20)
+        with torch.no_grad():
+            learner.critic[0].weight.zero_()
+            learner.critic[0].bias.fill_(.5)
+        batch = Batch(obs=torch.ones(5, 1), act=torch.zeros(5, 1), logp=torch.zeros(5),
+                      rew=torch.tensor([1., 0., 2., 3., 4.]), done=torch.tensor([0., 0., 1., 0., 0.]),
+                      tick=torch.tensor([0., 10., 30., 40., 0.]), episode=torch.tensor([0, 0, 0, 0, 1]),
+                      mask=torch.tensor([[1., 0., 1.]] * 5))
+        adv, _ = learner.advantages(batch)
+        second = .81 * .5 - .5 + .81 * .75 * 1.5
+        torch.testing.assert_close(adv, torch.tensor([.95 + .9 * .75 * second, second, 1.5, 2.5, 3.5]))
+        a, entropy = learner.log_prob(batch.obs, batch.act, mask=batch.mask)
+        b, skipped = learner.log_prob(batch.obs, batch.act, mask=batch.mask, need_entropy=False)
+        self.assertTrue(torch.equal(a, b))
+        self.assertIsNone(skipped)
+        self.assertTrue(torch.isfinite(entropy).all())
+
     def test_seed_table_matches_typescript(self):
         script = "import { seeds } from './research/rl/core/seeds.ts'; console.log(JSON.stringify(seeds('05-offball-mappo', 'final', 3, 4)))"
         out = subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", script], cwd=REPO, check=True, capture_output=True, text=True)

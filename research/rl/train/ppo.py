@@ -96,7 +96,7 @@ def collect(results: list[dict], tag: str | None = None) -> Batch:
             episode += 1
     if not cols["rew"]:
         raise ValueError("No steps were recorded. Is the learning team collecting?")
-    f32 = lambda rows: torch.tensor(np.asarray(rows, dtype=np.float32))  # noqa: E731
+    f32 = lambda rows: torch.from_numpy(np.asarray(rows, dtype=np.float32))  # noqa: E731
     return Batch(f32(cols["obs"]), f32(cols["act"]), f32(cols["logp"]), f32(cols["rew"]), f32(cols["done"]),
                  f32(cols["tick"]), torch.tensor(cols["episode"]), f32(cols["state"]) if cols["state"] else None,
                  f32(cols["mask"]) if cols["mask"] else None)
@@ -120,34 +120,43 @@ class PPO:
         self.opt = torch.optim.Adam([{"params": actor.parameters(), "lr": lr}, {"params": critic.parameters(), "lr": critic_lr}])
         self.generator = torch.Generator().manual_seed(seed)
 
-    def log_prob(self, obs, act, std=None, mask=None):
+    def log_prob(self, obs, act, std=None, mask=None, *, need_entropy=True):
         out = self.actor(obs)
         if self.head == "gaussian":
             s = torch.as_tensor(std, dtype=torch.float32).expand_as(out)
-            logp = (-.5 * ((act - out) / s) ** 2 - s.log() - .5 * math.log(2 * math.pi)).sum(1)
-            return logp, (.5 + .5 * math.log(2 * math.pi) + s.log()).sum(1)
+            log_std = s.log()
+            logp = (-.5 * ((act - out) / s) ** 2 - log_std - .5 * math.log(2 * math.pi)).sum(1)
+            return logp, (.5 + .5 * math.log(2 * math.pi) + log_std).sum(1) if need_entropy else None
         if mask is not None:
             out = out.masked_fill(mask == 0, -1e9)
         logs = torch.log_softmax(out, 1)
-        return logs.gather(1, act[:, :1].long()).squeeze(1), -(logs.exp() * logs).sum(1)
+        return logs.gather(1, act[:, :1].long()).squeeze(1), -(logs.exp() * logs).sum(1) if need_entropy else None
 
     def advantages(self, batch: Batch):
         with torch.no_grad():
             values = self.critic(batch.state if self.central else batch.obs).flatten()
         value, rew, done = values.double().numpy(), batch.rew.double().numpy(), batch.done.numpy()
-        tick, episode = batch.tick.double().numpy(), batch.episode.numpy()
-        adv = np.zeros(len(batch))
-        running, n = 0., len(batch)
-        for i in range(n - 1, -1, -1):
-            if i == n - 1 or episode[i + 1] != episode[i] or done[i] > 0:
-                gamma, nxt, running = 0., 0., 0.
-            else:
-                gamma = self.gamma ** ((tick[i + 1] - tick[i]) / self.hz) if self.hz else self.gamma
-                nxt = value[i + 1]
-            delta = rew[i] + gamma * nxt - value[i]
-            running = delta + gamma * self.lam * running
+        episode = batch.episode.numpy()
+        # Only consecutive decisions in one episode can carry value forward.
+        live = (episode[1:] == episode[:-1]) & (done[:-1] <= 0)
+        discount = np.zeros(len(batch))
+        if self.hz:
+            # Compute each distinct interval with the original scalar power.
+            gaps, inverse = np.unique(np.diff(batch.tick.double().numpy())[live], return_inverse=True)
+            discount[:-1][live] = np.asarray([self.gamma ** (dt / self.hz) for dt in gaps])[inverse]
+        else:
+            discount[:-1][live] = self.gamma
+        delta = rew.copy()
+        delta[:-1][live] += discount[:-1][live] * value[1:][live]
+        delta -= value
+        discount *= self.lam
+        # The recurrence is sequential. Keep its accumulator in double precision.
+        running = 0.
+        adv = np.empty(len(batch), dtype=np.float32)
+        for i in range(len(batch) - 1, -1, -1):
+            running = delta[i] + discount[i] * running if discount[i] else delta[i]
             adv[i] = running
-        adv = torch.tensor(adv, dtype=torch.float32)
+        adv = torch.from_numpy(adv)
         return adv, adv + values
 
     def update(self, batch: Batch, std=None) -> dict:
@@ -156,20 +165,25 @@ class PPO:
         adv, returns = self.advantages(batch)
         norm = (adv - adv.mean()) / (adv.std() + 1e-8)
         with torch.no_grad():
-            first, _ = self.log_prob(batch.obs, batch.act, std, batch.mask)
+            first, _ = self.log_prob(batch.obs, batch.act, std, batch.mask, need_entropy=False)
             logp_error = float((first - batch.logp).abs().max())
-        stats = {"steps": len(batch), "episodes": int(batch.episode.max()) + 1, "reward": float(batch.rew.sum() / (int(batch.episode.max()) + 1)),
+        episodes = int(batch.episode.max()) + 1
+        stats = {"steps": len(batch), "episodes": episodes, "reward": float(batch.rew.sum() / episodes),
                  "logp_error": logp_error}
         critic_in = batch.state if self.central else batch.obs
         for _ in range(self.epochs):
             order = torch.randperm(len(batch), generator=self.generator)
             for at in range(0, len(batch), self.minibatch):
                 idx = order[at:at + self.minibatch]
-                logp, ent = self.log_prob(batch.obs[idx], batch.act[idx], std, None if batch.mask is None else batch.mask[idx])
+                obs, advantage = batch.obs[idx], norm[idx]
+                mask = None if batch.mask is None else batch.mask[idx]
+                logp, ent = self.log_prob(obs, batch.act[idx], std, mask, need_entropy=bool(self.entropy))
                 ratio = (logp - batch.logp[idx]).clamp(-20, 20).exp()
-                gain = torch.minimum(ratio * norm[idx], ratio.clamp(1 - self.clip, 1 + self.clip) * norm[idx]).mean()
-                value_loss = (self.critic(critic_in[idx]).flatten() - returns[idx]).square().mean()
-                loss = -gain + self.value_coef * value_loss - self.entropy * ent.mean()
+                gain = torch.minimum(ratio * advantage, ratio.clamp(1 - self.clip, 1 + self.clip) * advantage).mean()
+                value_loss = (self.critic(critic_in[idx] if self.central else obs).flatten() - returns[idx]).square().mean()
+                loss = -gain + self.value_coef * value_loss
+                if ent is not None:
+                    loss = loss - self.entropy * ent.mean()
                 if not torch.isfinite(loss):
                     raise ArithmeticError("Non-finite PPO loss")
                 self.opt.zero_grad()
@@ -177,7 +191,7 @@ class PPO:
                 nn.utils.clip_grad_norm_(list(self.actor.parameters()) + list(self.critic.parameters()), self.max_grad)
                 self.opt.step()
         with torch.no_grad():
-            after, _ = self.log_prob(batch.obs, batch.act, std, batch.mask)
+            after, _ = self.log_prob(batch.obs, batch.act, std, batch.mask, need_entropy=False)
             stats.update(loss=float(loss), value_loss=float(value_loss), kl=float((batch.logp - after).mean()),
                          explained=float(1 - (returns - self.critic(critic_in).flatten()).var() / (returns.var() + 1e-8)))
         return stats
