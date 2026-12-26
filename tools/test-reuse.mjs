@@ -6,7 +6,8 @@ import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 
 const tests = readdirSync('tests').filter(name => name.endsWith('.test.ts')).map(name => 'tests/' + name)
-const requested = [...new Set(process.argv.slice(2))]
+const scanning = process.argv[2] === '--scan-inputs'
+const requested = [...new Set(process.argv.slice(scanning ? 3 : 2))]
 const files = requested.length ? requested : tests
 if (!files.length || files.some(file => !tests.includes(file)))
   throw Error('Expected tests/<name>.test.ts paths or no arguments for all headless tests.')
@@ -129,34 +130,57 @@ function publish(test, stamp) {
 
 const env = { ...process.env }
 if (cache && !env.NODE_DISABLE_COMPILE_CACHE) env.NODE_COMPILE_CACHE ??= resolve('artifacts/node-compile-cache')
-const stamps = new Map(files.map(test => [test, cached(test)]))
-const pending = files.filter(file => !stamps.get(file))
-// Hits never take a slot. If another session finishes during our wait,
-// the admitted invocation reads the files and pass records again.
-if (pending.length && !process.env.FM_COMPUTE_SLOT && ['darwin', 'linux'].includes(process.platform)) {
-  const scheduled = spawnSync('python3', [join(import.meta.dirname, 'compute.py'), '--lane', 'check', '--',
-    process.execPath, ...process.execArgv, import.meta.filename, ...requested], { stdio: 'inherit' })
-  if (scheduled.error) throw scheduled.error
-  process.exit(scheduled.status ?? 1)
+// Keep the compiler and its syntax trees out of the test process tree.
+// This internal mode only describes inputs. It cannot publish a result.
+if (scanning) {
+  if (!requested.length) throw Error('Missing scan inputs')
+  process.stdout.write(JSON.stringify(requested.map(test => [test, snapshot(test)])), () => process.exit(0))
+} else {
+  validate()
 }
-for (const test of files) if (stamps.get(test)) console.log('REUSED', test)
-for (const test of pending) stamps.set(test, snapshot(test))
-for (const test of pending) {
-  console.log('RUN', test)
-  const result = spawnSync(process.execPath, ['--test', test], { stdio: 'inherit', env })
-  if (result.error) throw result.error
-  if (result.status !== 0) {
-    process.exitCode = result.status ?? 1
-    stamps.delete(test)
+
+function validate() {
+  const stamps = new Map(files.map(test => [test, cached(test)]))
+  const pending = files.filter(file => !stamps.get(file))
+  // Hits never take a slot. If another session finishes during our wait,
+  // the admitted invocation reads the files and pass records again.
+  if (pending.length && !process.env.FM_COMPUTE_SLOT && ['darwin', 'linux'].includes(process.platform)) {
+    const scheduled = spawnSync('python3', [join(import.meta.dirname, 'compute.py'), '--lane', 'check', '--',
+      process.execPath, ...process.execArgv, import.meta.filename, ...requested], { stdio: 'inherit' })
+    if (scheduled.error) throw scheduled.error
+    process.exit(scheduled.status ?? 1)
   }
-}
-// Do not publish a pass against inputs changed while the tests were running.
-if (pending.length) {
-  records.clear()
-  checked.clear()
-  for (const [test, stamp] of stamps) {
-    if (stamp && fingerprint(stamp.paths) !== stamp.key) throw Error('Inputs changed during validation: ' + test)
+  for (const test of files) if (stamps.get(test)) console.log('REUSED', test)
+  const candidates = pending.filter(test => cache && reviewed.has(test))
+  if (candidates.length) {
+    const scan = spawnSync(process.execPath, [import.meta.filename, '--scan-inputs', ...candidates],
+      { encoding: 'utf8', env, stdio: ['ignore', 'pipe', 'inherit'] })
+    if (scan.status === 0) {
+      for (const [test, stamp] of JSON.parse(scan.stdout)) stamps.set(test, stamp)
+    } else {
+      console.warn('Input discovery failed. Running without publishing new passes.')
+    }
   }
-  for (const test of pending) if (stamps.get(test)) publish(test, stamps.get(test))
+  for (const test of pending) {
+    console.log('RUN', test)
+    // Each reviewed file already has its own process. Avoid a second Node
+    // process for isolation. Preserve the standard runner for other files.
+    const mode = stamps.get(test) ? ['--experimental-test-isolation=none'] : []
+    const result = spawnSync(process.execPath, ['--test', ...mode, test], { stdio: 'inherit', env })
+    if (result.error) throw result.error
+    if (result.status !== 0) {
+      process.exitCode = result.status ?? 1
+      stamps.delete(test)
+    }
+  }
+  // Do not publish a pass against inputs changed while the tests were running.
+  if (pending.length) {
+    records.clear()
+    checked.clear()
+    for (const [test, stamp] of stamps) {
+      if (stamp && fingerprint(stamp.paths) !== stamp.key) throw Error('Inputs changed during validation: ' + test)
+    }
+    for (const test of pending) if (stamps.get(test)) publish(test, stamps.get(test))
+  }
+  console.log('Validation: %d reused, %d executed', files.length - pending.length, pending.length)
 }
-console.log('Validation: %d reused, %d executed', files.length - pending.length, pending.length)
