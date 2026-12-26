@@ -143,6 +143,32 @@ test('transferred decisions agree across the packet reason limit', () => {
   assert.equal(bytes(wide) - bytes(compact), 12 * decisions)
 })
 
+test('layout 1 reads a compact decision independently of the current writer', () => {
+  const [packet] = record(reference(42), 161)
+  assert.equal(packet.layout, 1)
+  // After eight players with distinct kicks and sightings, the ninth player's
+  // kick is 4 * (22 - 8) + 9 * 8 = 128 words from its row. The sight follows.
+  const row = packet.rows[160] + 8 * 4
+  const kick = row + 128
+  const payload = [-0, -0, 2.5, 158, .25, 3, 4, -1, -0]
+  const decisions = new Float32Array(Math.max(packet.decisions.length, kick + payload.length))
+  decisions.set(packet.decisions)
+  // The fixed word encodes sight 132, kick 128, reason 0xabc and action 2.
+  new Uint32Array(decisions.buffer)[row + 3] = 0x8480abc2
+  decisions.set(payload, kick)
+  packet.decisions = decisions
+  packet.reasons[0xabc] = 'close down the ball'
+  const archive = new Archive()
+  archive.append(structuredClone(packet, { transfer: packetArrays(packet).map(a => a.buffer) }))
+  const saved = archive.inspect(160, 8)
+  assert.equal(saved.action, 'chase')
+  assert.equal(saved.reason, 'close down the ball')
+  assert.equal(saved.chosenAt, 158)
+  assert.equal(saved.swing, -0)
+  assert.deepEqual(saved.aim, { x: -0, y: 2.5 })
+  assert.deepEqual(saved.ball, { age: .25, x: 3, y: 4, vx: -1, vy: -0 })
+})
+
 test('a one-tick packet preserves kick and sighting offsets beyond one byte', () => {
   const config = reference(42)
   // Put the taker first. Even compact rows would put the first kick
