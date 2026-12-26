@@ -202,3 +202,9 @@ number of plays reached any teammate first, with three gains and three losses.
 Repeated carries increased in 16 openings. Players reused a carry plan for
 349 repeat strikes instead of two. Clean deliveries declined. Keep the
 production rule while investigating when a strike should retire a plan.
+
+## C4.2. What happens when a strike clears its plan?
+
+[Compare the four plan rules](completion.md). Clearing stopped kick reuse
+but also changed how players pursued the next touch. Opponents played
+next after 41.4% of carries with both changes and 13.4% on main.
