@@ -60,8 +60,8 @@ function continuation(game: Source, tick: number, seconds: number, force?: Force
 // at every tick that follows a contact or a change of settled control. A
 // turnover's decision tick always follows its control event, so those copies
 // cover every registered window.
-export function source(seed: number, sides: [Side, Side], want: (state: MatchState) => boolean = () => false) {
-  function pass(keep: (state: MatchState, fresh: boolean) => boolean) {
+export function source(seed: number, sides: [Side, Side], want: (state: MatchState, log: readonly Decision[]) => boolean = () => false) {
+  function pass(keep: (state: MatchState, fresh: boolean, log: readonly Decision[]) => boolean) {
     const minds: Snapshot['minds'] = [], legs: Legs = new Map(), log: Decision[] = []
     const snapshots = new Map<number, Snapshot>(), eventCounts: number[] = []
     const memory = () => { const m = playerMemory(); minds.push(m); return m }
@@ -69,7 +69,7 @@ export function source(seed: number, sides: [Side, Side], want: (state: MatchSta
     const replay = simulate({ seed, motor: () => motor(legs), brains: [brain(sides[0], 0, memory, log), brain(sides[1], 1, memory, log)] }, {
       before(state) {
         eventCounts.push(state.eventCount)
-        if (keep(state, state.eventCount !== events || state.control !== previous))
+        if (keep(state, state.eventCount !== events || state.control !== previous, log))
           snapshots.set(state.tick, structuredClone({ state, minds, legs }))
         previous = state.control
         events = state.eventCount
@@ -77,7 +77,7 @@ export function source(seed: number, sides: [Side, Side], want: (state: MatchSta
     })
     return { replay, snapshots, eventCounts, log }
   }
-  const first = pass((state, fresh) => fresh || want(state))
+  const first = pass((state, fresh, log) => fresh || want(state, log))
   return { ...first, sides, seed,
     // A tick that was not kept is recovered by replaying the same minute.
     need(ticks: number[]) {
@@ -92,7 +92,7 @@ export function source(seed: number, sides: [Side, Side], want: (state: MatchSta
 }
 // True positions, used only to decide where to keep a copy: an eligible
 // decision needs a rival within 1.5 m of the ball.
-export const nearBall = (state: MatchState) => state.players.some(p =>
+export const rivalNearBall = (state: MatchState, team: Team) => state.players.some(p => p.team !== team &&
   Math.hypot(p.x - state.ball.position.x, p.y - state.ball.position.y) < 1.7)
 export type Source = ReturnType<typeof source>
 

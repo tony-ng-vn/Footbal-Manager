@@ -14,7 +14,7 @@ import { parseArgs } from 'node:util'
 import { seeds, type Split } from '../../core/seeds.ts'
 import type { Team } from '../../../../src/small-match/model.ts'
 import { chooser, type Chooser, type Params } from './choice.ts'
-import { forcedOutcome, forceChase, forceCover, nearBall, original, outcome, source, turnovers, TICK_HZ, horizon, type Side } from './lab.ts'
+import { forcedOutcome, forceChase, forceCover, rivalNearBall, original, outcome, source, turnovers, TICK_HZ, horizon, type Side, type Decision } from './lab.ts'
 import { bits, experiment } from './windows.ts'
 
 const gap = 10 // ticks without an eligible decision that separate two episodes
@@ -25,19 +25,32 @@ export function collect(seed: number, choose: Chooser | undefined, holds: number
   const learners: Team[] = choose ? [seed % 2 as Team] : [0, 1]
   const sides: [Side, Side] = [{ label: 'home', choose: learners.includes(0) ? choose : undefined },
     { label: 'away', choose: learners.includes(1) ? choose : undefined }]
-  const game = source(seed, sides, nearBall)
   const last = (60 - horizon) * TICK_HZ
-  const picks: { tick: number, team: Team, player: string, obs: number[], cover: boolean, step: number }[] = []
-  for (const team of learners) {
-    let start = -Infinity, previous = -Infinity
-    for (const d of game.log) {
-      if (d.team !== team) continue
-      if (d.tick === previous) continue // two pursuers in one tick cannot happen, but keep one per tick
-      if (d.tick - previous > gap) start = d.tick
-      previous = d.tick
-      if ((d.tick - start) % every === 0 && d.tick <= last) picks.push({ ...d, step: (d.tick - start) / every })
+  // Consult only decisions already made. If a player decided recently, a
+  // new episode cannot start yet and only a sampling tick needs a copy.
+  const episodes = learners.map(team => ({
+    team, start: -Infinity, previous: -Infinity, picks: [] as (Decision & { step: number })[],
+  }))
+  const due = (episode: typeof episodes[number], tick: number) =>
+    tick - episode.previous > gap || (tick - episode.start) % every === 0
+  let seen = 0
+  function read(log: readonly Decision[]) {
+    while (seen < log.length) {
+      const d = log[seen++]
+      const episode = episodes.find(e => e.team === d.team)
+      if (!episode || episode.previous === d.tick) continue
+      if (d.tick - episode.previous > gap) episode.start = d.tick
+      episode.previous = d.tick
+      if (d.tick <= last && due(episode, d.tick)) episode.picks.push({ ...d, step: (d.tick - episode.start) / every })
     }
   }
+  const game = source(seed, sides, (state, log) => {
+    if (state.tick > last) return false
+    read(log)
+    return episodes.some(e => due(e, state.tick) && rivalNearBall(state, e.team))
+  })
+  read(game.log)
+  const picks = episodes.flatMap(e => e.picks)
   const replayed = game.need(picks.map(p => p.tick))
   const lost = turnovers(game).starts
   const rows = picks.map(p => {
