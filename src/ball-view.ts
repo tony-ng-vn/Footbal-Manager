@@ -7,6 +7,7 @@ export type Camera = 'Sideline' | 'Overhead' | 'Follow'
 
 export function createBallView(canvas: HTMLCanvasElement) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  const viewport = new THREE.Vector2()
   renderer.setClearColor(0x112629)
   const scene = new THREE.Scene()
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 400)
@@ -23,8 +24,11 @@ export function createBallView(canvas: HTMLCanvasElement) {
     const width = canvas.clientWidth, height = canvas.clientHeight
     if (!width || !height) return
     const aspect = width / height
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-    renderer.setSize(width, height, false)
+    const ratio = Math.min(devicePixelRatio, 2)
+    renderer.getSize(viewport)
+    if (viewport.x !== width || viewport.y !== height || renderer.getPixelRatio() !== ratio) {
+      renderer.setDrawingBufferSize(width, height, ratio)
+    }
 
     // Bound the path and its ground projection in camera space. Off-centre
     // frusta keep even a deflected ball in view without moving during playback.
