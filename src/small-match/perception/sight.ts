@@ -81,8 +81,9 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
       for (const q of others) {
         if (q === p) continue
         const dx = q.x - self.x, dy = q.y - self.y
+        if (!(Math.abs(dx * y - dy * x) < .24 * d)) continue
         const along = dx * x + dy * y
-        if (along > 0 && along < d * d && Math.abs(dx * y - dy * x) < .24 * d) return false
+        if (along > 0 && along < d * d) return false
       }
       return true
     }
