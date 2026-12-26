@@ -28,7 +28,8 @@ function strip(m: Movements, frames: Observation[], slot: number, loop: boolean)
   const state = initialWorld(m).player
   let phase = player.number*.382, brace = 0, stance = 0, spread = 0
   const dt = 1/TICK_HZ
-  const keys = frames.map((frame,i)=>{
+  function build(i: number) {
+    const frame = frames[i]
     const p = frame.players[slot]
     const intent = frame.intents?.[slot]
     const eyes = frame.beliefs?.[slot]
@@ -64,8 +65,18 @@ function strip(m: Movements, frames: Observation[], slot: number, loop: boolean)
       brace,stance,spread,gaze:belief?.gaze,seen}
     phase += cycles
     return key
-  })
-  return {keys,total:phase-keys[0].phase}
+  }
+
+  // Gait depends on every preceding observation, even while off camera.
+  // Extend the track in order and keep earlier keys for reverse seeks.
+  const keys: ReturnType<typeof build>[] = []
+  function at(index: number) {
+    while (keys.length<=index) keys.push(build(keys.length))
+    return keys[index]
+  }
+  // A looping preview needs the full stride advance at each wrap.
+  if (loop) at(frames.length-1)
+  return {at,length:frames.length,total:loop ? phase-keys[0].phase : 0}
 }
 
 type TeamKit = { outfield: Colours, keeper: Colours }
@@ -132,9 +143,9 @@ export async function matchPlayers(colours?: MatchKits) {
         continue
       }
       const time = frame.tick
-      const {keys,total} = track
-      const index = Math.floor(time)%keys.length
-      const k = keys[index], next = keys[(index+1)%keys.length]
+      const {at,length,total} = track
+      const index = Math.floor(time)%length
+      const k = at(index), next = at((index+1)%length)
       const t = time%1
       const boot = frame.boots?.[i]
       for (const key of actions) state.weights[key] = k.weights[key]+t*(next.weights[key]-k.weights[key])
@@ -143,7 +154,7 @@ export async function matchPlayers(colours?: MatchKits) {
       const w = state.weights
       const middle = .295*(w.Walk+w.Idle)+.16*w.Jog+.105*w.Sprint+.18*(w.SideLeft+w.SideRight)
       const phase = boot ? boot.phase/(2*Math.PI)+middle
-        : k.phase+Math.floor(time/keys.length)*total+k.cycles*t
+        : k.phase+Math.floor(time/length)*total+k.cycles*t
       Object.assign(state,{x:p.x,y:p.y,facing:p.facing,speed:p.speed??k.speed,
         guard:k.stance+t*(next.stance-k.stance),
         spread:k.spread+t*(next.spread-k.spread),

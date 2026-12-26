@@ -141,17 +141,27 @@ await withBrowser(async page=>{
   await page.click('#players button:text-is("1")')
   // A roster change and a separately ordered set of private observations
   // must produce the same bones, including the turn into the next frame.
-  const [ordered,reordered] = await page.evaluate(async()=>{
+  const {ordered,reordered,through} = await page.evaluate(async()=>{
     const {matchPlayers} = await import('/src/body/match.ts')
+    const {matchMotion} = await import('/src/match-view/timeline.ts')
     const {watch,trackBall} = await import('/src/small-match/index.ts')
     const {RADIUS} = await import('/src/physics/types.ts')
     const cast = await matchPlayers()
     const {frames,events} = watch(42,1,{attention:trackBall})
-    function pose(strip) {
-      cast.prepare(strip,false,{events,radius:RADIUS})
-      cast.update(frames[7],window.__BODY__.view.camera,800)
+    const reel = matchMotion(frames,events)
+    const camera = window.__BODY__.view.camera
+    function pose(tick) {
+      cast.update(reel.pose(tick),camera,800)
       return cast.group.children.map(mesh=>mesh.skeleton.bones.map(b=>b.matrixWorld.toArray()))
     }
+    let lastRead = -1
+    const tracked = frames.map(frame=>({...frame,get beliefs(){
+      lastRead = Math.max(lastRead,frame.tick)
+      return frame.beliefs
+    }}))
+    cast.prepare(tracked,false,{events,radius:RADIUS})
+    const early = pose(7.25), through = lastRead
+    const last = pose(frames.length-1)
     const shuffled = structuredClone(frames)
     for (const frame of shuffled) {
       if (frame.tick%2) {
@@ -161,8 +171,14 @@ await withBrowser(async page=>{
       }
       frame.beliefs.push(frame.beliefs.shift())
     }
-    return [pose(frames),pose(shuffled)]
+    // Reveal the other team on the final frame, then seek backwards.
+    cast.prepare(shuffled,false,{events,radius:RADIUS})
+    cast.update(frames[0],camera,800,false,p=>p.team===0)
+    for (const mesh of cast.group.children) mesh.visible = true
+    const reordered = [pose(frames.length-1),pose(7.25)]
+    return {ordered:[last,early],reordered,through}
   })
+  assert.equal(through,8,'A fractional pose needs gait only through the following tick')
   assert.deepEqual(reordered,ordered)
   for (const [width,height] of [[1024,720],[768,900],[390,844],[320,568]]) {
     await page.setViewportSize({width,height})

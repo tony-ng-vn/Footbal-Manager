@@ -71,15 +71,22 @@ export function gait(m: Movements, p: Athlete, strafe: boolean, dt = DT) {
   const lateral = p.vx*sin(p.facing) - p.vy*cos(p.facing)
   const side = strafe ? ease(Math.abs(lateral)/Math.max(.1,p.speed)) : 0
   const forward = move * (1-side)
-  const goals: Weights = { Idle:1-kick-move, Walk:forward*(1-jog), Jog:forward*(jog-sprint),
-    Sprint:forward*sprint, SideLeft:lateral>0 ? move*side : 0,
-    SideRight:lateral<=0 ? move*side : 0, Kick:kick }
+  // Smooth abrupt input changes while keeping the timed swing synchronous.
+  const rate = p.kick>=0 ? 1 : 1-Math.exp(-dt/.051)
   let stride = 0
-  for (const key of actions) {
-    // Smooth abrupt input changes while keeping the timed swing synchronous.
-    w[key] += (goals[key]-w[key]) * (p.kick>=0 ? 1 : 1-Math.exp(-dt/.051))
-    stride += w[key]*tracks[key].stride
+  function blend(current: number, goal: number, length: number) {
+    const weight = current+(goal-current)*rate
+    stride += weight*length
+    return weight
   }
+  // Accumulate in actions order without allocating a target map for every tick.
+  w.Idle = blend(w.Idle,1-kick-move,tracks.Idle.stride)
+  w.Walk = blend(w.Walk,forward*(1-jog),tracks.Walk.stride)
+  w.Jog = blend(w.Jog,forward*(jog-sprint),tracks.Jog.stride)
+  w.Sprint = blend(w.Sprint,forward*sprint,tracks.Sprint.stride)
+  w.SideLeft = blend(w.SideLeft,lateral>0 ? move*side : 0,tracks.SideLeft.stride)
+  w.SideRight = blend(w.SideRight,lateral<=0 ? move*side : 0,tracks.SideRight.stride)
+  w.Kick = blend(w.Kick,kick,tracks.Kick.stride)
   p.cadence = Math.min(2.35, p.speed/Math.max(.33,stride))
   p.phase = (p.phase+p.cadence*dt)%1
   p.idle = (p.idle+dt)%tracks.Idle.duration
