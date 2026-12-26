@@ -344,10 +344,11 @@ type Live=Pick<Snapshot,'epoch'|'weights'|'bce'|'reception'> & {id:string,total:
 let lastLive:{tag:string,data:Live}|undefined
 let displayedLiveTag:string|undefined
 if(cloud){
+  const monitor={url:'/training.json'}
   pollTraining(250,async()=>{
     try{
       const headers=lastLive?{'If-None-Match':lastLive.tag}:undefined
-      const response=await fetch('/training.json',{cache:'no-store',headers,signal:AbortSignal.timeout(3000)})
+      const response=await fetch(monitor.url,{cache:'no-store',headers,signal:AbortSignal.timeout(3000)})
       const tag=response.headers.get('ETag')
       // Reuse only our monitor's snapshot. History retries and the stale clock still run on a 304.
       const data:Live|null=response.status===304 && lastLive?.tag===tag
@@ -361,7 +362,8 @@ if(cloud){
         let pending=changed || republished || snapshots.length<=data.epoch
         if(pending){
           const {readHistory,checkpointChanged}=await import('./training-history.ts')
-          const next=await readHistory('/steps.json',data,changed || republished?[]:snapshots)
+          const next=await readHistory('/steps.json',data,changed || republished?[]:snapshots,monitor)
+          if(next===undefined) return
           if(next){
             const first=!runId
             const selected=slider.valueAsNumber

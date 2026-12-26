@@ -1,4 +1,6 @@
 type Checkpoint = { epoch: number }
+type Live = { id: string, epoch: number, time?: number }
+type Monitor = { url: string, page?: Pick<Document, 'hidden' | 'addEventListener'> }
 
 // Bind the server's revision to the exact array that passed validation.
 const revisions = new WeakMap<Checkpoint[], string>()
@@ -9,8 +11,39 @@ export function checkpointChanged(previous: Checkpoint[], next: Checkpoint[], in
   return previous[index] !== next[index] && JSON.stringify(previous[index]) !== JSON.stringify(next[index])
 }
 
-async function fetchHistory(url: string, range: string, prefix?: string) {
+// pollTraining queues a fresh poll on return, but it cannot start until
+// this download settles. A newer epoch in the same run can still use it.
+function checkOnReturn({ url, page = document }: Monitor, live: Live, replace: () => void) {
+  const finished = new AbortController()
+  let checking = false
+  page.addEventListener('visibilitychange', async () => {
+    if (page.hidden || checking) return
+    checking = true
+    try {
+      const signal = AbortSignal.any([finished.signal, AbortSignal.timeout(5000)])
+      const response = await fetch(url, { cache: 'no-store', signal })
+      if (!response.ok) return
+      const next = await response.json()
+      if (!next?.id || typeof next.id !== 'string' || !Number.isSafeInteger(next.epoch) || next.epoch < 0) return
+      const republished = next.epoch === live.epoch && live.time !== undefined &&
+        Number.isFinite(next.time) && next.time > live.time
+      if (next.id !== live.id || republished) replace()
+    } catch {
+      // A failed check says nothing about a download already in progress.
+    } finally {
+      checking = false
+    }
+  }, { signal: finished.signal })
+  return finished
+}
+
+async function fetchHistory(url: string, range: string, live: Live, prefix?: string, monitor?: Monitor) {
   const request = new AbortController()
+  let replaced = false
+  const check = monitor && checkOnReturn(monitor, live, () => {
+    replaced = true
+    request.abort()
+  })
   let timer: ReturnType<typeof setTimeout> | undefined
   // Bound silence before headers and between chunks, even on a long reconnect.
   function progress() {
@@ -34,21 +67,26 @@ async function fetchHistory(url: string, range: string, prefix?: string) {
         output.enqueue(chunk)
       },
     }))
-    return await new Response(body).json()
+    const data = await new Response(body).json()
+    if (!replaced) return data
+  } catch (error) {
+    if (!replaced) throw error
   } finally {
     clearTimeout(timer)
+    check?.abort()
   }
 }
 
 // Both trainers publish steps before live. Ask only through the advertised
 // epoch, even when another checkpoint lands between the two reads.
 export async function readHistory<T extends Checkpoint>(
-  url: string, live: { id: string, epoch: number }, previous: T[],
-): Promise<T[] | null> {
+  url: string, live: Live, previous: T[], monitor?: Monitor,
+): Promise<T[] | null | undefined> {
   const from = previous.length
   if (!Number.isSafeInteger(live.epoch) || live.epoch < from || !live.id) return null
   const prefix = from ? revisions.get(previous) ?? 'unknown' : undefined
-  const data = await fetchHistory(url, from + '-' + live.epoch, prefix)
+  const data = await fetchHistory(url, from + '-' + live.epoch, live, prefix, monitor)
+  if (data === undefined) return // Superseded. Do not display the old live fallback.
   if (data?.id !== live.id || !Array.isArray(data.snapshots)) return null
 
   // Static hosts and older monitors ignore the header and send a full file.

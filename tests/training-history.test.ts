@@ -4,6 +4,54 @@ import { setImmediate } from 'node:timers/promises'
 import { createHistoryRange } from '../tools/history-range.ts'
 import { readHistory } from '../src/training-history.ts'
 
+test('returning to a tab interrupts only a confirmed replacement of the pending history', async t => {
+  const page = Object.assign(new EventTarget(), { hidden: true })
+  const live = { id: 'run', epoch: 1, time: 10 }
+  const previous = [{ epoch: 0 }]
+  const poll = () => readHistory('/steps', live, previous, { url: '/live', page })
+  const notify = () => page.dispatchEvent(new Event('visibilitychange'))
+  let checks = 0, next: unknown
+  let signal: AbortSignal
+  t.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+    if (url === '/live') {
+      checks++
+      return Response.json(next)
+    }
+    signal = options.signal!
+    return new Response(new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"id":"run",'))
+        signal.onabort = () => controller.error(signal.reason)
+      },
+    }))
+  })
+  const pending = poll()
+  await setImmediate()
+  notify()
+  assert.equal(checks, 0)
+  page.hidden = false
+  for (next of [null, { id: 'other' }, live, { ...live, epoch: 2, time: 20 }]) {
+    notify()
+    notify()
+    await setImmediate()
+    assert.equal(signal!.aborted, false)
+  }
+  assert.equal(checks, 4)
+  next = { ...live, id: 'other' }
+  notify()
+  assert.equal(await pending, undefined)
+  assert.equal(signal!.aborted, true)
+  notify()
+  assert.equal(checks, 5)
+
+  const retry = poll()
+  next = { ...live, time: 20 }
+  notify()
+  assert.equal(await retry, undefined)
+  assert.equal(signal!.aborted, true)
+  assert.deepEqual(previous, [{ epoch: 0 }])
+})
+
 test('history can take more than five seconds while headers and bytes keep arriving', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   // Node's native AbortSignal.timeout otherwise ignores the test clock.
