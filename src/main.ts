@@ -142,10 +142,14 @@ function load(id: string, value: number) {
   }
   const previous = experiment && clock.scenario !== timing ? 'home-8' : subject.value
   const changed = scene !== clock.scenario
+  const seedChanged = value !== clock.seed
   clock.restart(scene, value, trial && trial.length - 1)
-  const frames = trial?.map(s => s.frame) ??
-    Array.from({ length: LOOP_TICKS }, (_, i) => sample(scene, i, value))
-  view.prepare(frames, !trial)
+  // Only scripted motion and its camera track depend solely on layout and seed.
+  if (trial || changed || seedChanged) {
+    const frames = trial?.map(s => s.frame) ??
+      Array.from({ length: LOOP_TICKS }, (_, i) => sample(scene, i, value))
+    view.prepare(frames, !trial)
+  }
   if (changed && scene.id === 'full') {
     const requested = params.get('camera')
     angle = requested === 'Wide' || requested === 'Overhead' ? requested : 'Broadcast'
