@@ -8,6 +8,20 @@ export type Clip = { start: number, end: number }
 type Reel = { clips: Clip[], index: number, tick: number, picked: number, resume: boolean }
 type BallPoint = { time: number, position: Point & { z?: number } }
 
+// Match motion records have scalar fields. Keep extended records detached too.
+function hasNested<T extends object>(record: T) {
+  for (const key in record) {
+    if (typeof record[key] === 'object') return true
+  }
+  return false
+}
+
+function copyMotion(frame: Frame): Frame {
+  const { tick, players, ball } = frame
+  if (hasNested(ball) || players.some(hasNested)) return structuredClone(frame)
+  return { tick, players: players.map(p => ({ ...p })), ball: { ...ball } }
+}
+
 // Use recorded outcomes. A shot, deflection and goal can belong to one play.
 function moments(events: MatchEvent[], ticks: number[], end: number) {
   const attempts: number[] = [], turnovers: number[] = []
@@ -163,16 +177,18 @@ export function timeline<T extends Recording>(replay: T) {
     const i = at === undefined ? clock.tick : Math.floor(at)
     const a = frames[i], b = frames[i + 1]
     if (!b || at === i) return a
-    const frame = clock.interpolated(at)
+    const frame = clock.interpolated(at, copyMotion)
     const t = frame.tick - i
     if (!t) return a
     ballPath(frame, i)
     const boots = a.boots.map((boot, j) => {
-      const k = b.players.findIndex(p => p.id === a.players[j].id)
+      const id = a.players[j].id
+      const k = b.players[j]?.id === id ? j : b.players.findIndex(p => p.id === id)
       const next = b.boots[k] ?? boot
       const turn = next.phase - boot.phase
       return {
-        ...boot, x: boot.x + (next.x - boot.x) * t, y: boot.y + (next.y - boot.y) * t,
+        ...(hasNested(boot) ? structuredClone(boot) : boot),
+        x: boot.x + (next.x - boot.x) * t, y: boot.y + (next.y - boot.y) * t,
         phase: boot.phase + Math.atan2(Math.sin(turn), Math.cos(turn)) * t,
       }
     })
