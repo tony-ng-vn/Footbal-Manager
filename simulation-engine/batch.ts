@@ -74,6 +74,10 @@ function reuse(dir: string, first: number, end: number, extra: boolean) {
     const start = Number(match[1])
     const from = Math.max(start, first), to = Math.min(start + Number(match[2]), end)
     if (from >= to) continue
+    // A larger cached batch may already cover this entire overlap.
+    let missing = from
+    while (missing < to && hits.has(missing)) missing++
+    if (missing === to) continue
     const block = cached(dir + '/' + name)
     if (!block) continue
     for (let seed = from; seed < to; seed++) hits.set(seed, block[seed - start])
@@ -110,6 +114,7 @@ function simulate({ first, count, extra, file }: Job) {
   }
   const data = JSON.stringify(block)
   publish(file, hash('sha256', file + data) + '\n' + data)
+  return block
 }
 
 if (!isMainThread && workerData?.timingJobs) {
@@ -139,9 +144,9 @@ export async function batch(first: number, count: number, extra: boolean, opts: 
     const file = dir + '/' + start + '-' + size + (extra ? '-extra' : '') + '.block'
     pending.push({ first: start, count: size, extra, file })
   }
-  const workers = Math.min(opts.workers, pending.length)
-  if (workers <= 1) pending.forEach(simulate)
-  else {
+  const capacity = process.env.FM_COMPUTE_SLOT ? 1 : opts.workers
+  const workers = Math.min(capacity, pending.length)
+  if (workers > 1) {
     // A worker writes each completed block atomically. Only the coordinator
     // assembles the final dataset, always in seed order.
     await Promise.all(Array.from({ length: workers }, (_, n) => new Promise<void>((resolve, reject) => {
@@ -152,11 +157,18 @@ export async function batch(first: number, count: number, extra: boolean, opts: 
     })))
   }
   for (const job of pending) {
-    const data = cached(job.file)
+    // The coordinator already owns a serial block. Only other threads
+    // need to transfer results through the atomic on-disk format.
+    const data = workers > 1 ? cached(job.file) : simulate(job)
     if (!data) throw new Error('Unreadable timing batch ' + job.file)
     data.forEach((opening, i) => openings.set(job.first + i, opening))
   }
-  const ordered = Array.from({ length: count }, (_, i) => openings.get(first + i)!)
-  return { rows: ordered.flatMap(o => o.rows), kicks: ordered.reduce((n, o) => n + o.kicks, 0),
-    reused, workers }
+  const rows: Row[] = []
+  let kicks = 0
+  for (let seed = first; seed < end; seed++) {
+    const opening = openings.get(seed)!
+    rows.push(...opening.rows)
+    kicks += opening.kicks
+  }
+  return { rows, kicks, reused, workers }
 }
