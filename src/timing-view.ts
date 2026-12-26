@@ -1,4 +1,4 @@
-import { readHistory } from './training-history.ts'
+import { checkpointChanged, readHistory } from './training-history.ts'
 import { bestEpoch, trainingCurve } from './training-curve.ts'
 import { drawPossession } from './possession-canvas.ts'
 import { timingTrial } from './stopping.ts'
@@ -209,10 +209,12 @@ async function poll() {
     if (!live) return status('Waiting')
     const changed = feed?.id !== live.id
     if (!changed && live.epoch < snapshots.length - 1) return status('Feed delayed')
-    if (changed || snapshots.length <= live.epoch) {
-      const next = await readHistory('/stopping/steps.json', live, changed ? [] : snapshots)
+    const republished = live.epoch === feed?.epoch && live.time > feed.time
+    if (changed || republished || snapshots.length <= live.epoch) {
+      const next = await readHistory('/stopping/steps.json', live, changed || republished ? [] : snapshots)
       if (!next) return status('Updating')
       const first = !feed
+      const refresh = !follow && checkpointChanged(snapshots, next, epochs.valueAsNumber)
       feed = live
       snapshots = next
       curve = trainingCurve(snapshots.length, 410, i => snapshots[i].reception)
@@ -225,6 +227,7 @@ async function poll() {
       const requested = Number(params.get('epoch'))
       if (first && params.has('epoch') && Number.isInteger(requested) && requested >= 0 && requested <= live.epoch) select(requested)
       else if (changed || follow) select(live.epoch, true)
+      else if (refresh) select(epochs.valueAsNumber)
       else validation(epochs.valueAsNumber)
     }
     status(live.epoch === live.total ? 'Training finished' : Date.now() - live.time > 15000 ? 'Feed delayed' : 'Live')

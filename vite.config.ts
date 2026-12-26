@@ -1,3 +1,4 @@
+import { createHistoryRange } from './tools/history-range.ts'
 import { packedMotion } from './tools/pack-motion.ts'
 import { defineConfig } from 'vite'
 import { hash } from 'node:crypto'
@@ -6,16 +7,18 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { packWeights } from './tools/pack-weights.ts'
 
 const liveFile = 'artifacts/intelligence/live.json'
+const watchSteps = 'artifacts/intelligence/steps.json'
+const watchHistory = createHistoryRange()
+const timingHistory = createHistoryRange()
 
 async function monitorFile(path: string, req: IncomingMessage) {
   const file = await readFile(path)
   const range = req.headers['x-training-epochs']
   if (range === undefined || !path.endsWith('/steps.json')) return file
-  const match = typeof range === 'string' && range.match(/^(\d{1,10})-(\d{1,10})$/)
-  if (!match) return 'null'
-  const from = Number(match[1]), through = Number(match[2])
-  const { id, snapshots } = JSON.parse(file.toString())
-  return JSON.stringify({ id, from, snapshots: snapshots.slice(from, through + 1) })
+  const prefix = req.headers['x-training-prefix']
+  if (typeof range !== 'string' || Array.isArray(prefix)) return 'null'
+  const historyRange = path === watchSteps ? watchHistory : timingHistory
+  return historyRange(file.toString(), range, prefix) ?? 'null'
 }
 
 async function serve(req: IncomingMessage, res: ServerResponse, path?: string) {
@@ -60,7 +63,7 @@ const labs = defineConfig({
         await serve(req, res, match?.[1] && `artifacts/intelligence/updates-${match[1]}.json`)
       })
       server.middlewares.use('/training.json', (req, res) => serve(req, res, liveFile))
-      server.middlewares.use('/steps.json', (req, res) => serve(req, res, 'artifacts/intelligence/steps.json'))
+      server.middlewares.use('/steps.json', (req, res) => serve(req, res, watchSteps))
     },
   }, packedMotion(['actions', 'recordings'])],
   build: {

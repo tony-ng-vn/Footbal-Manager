@@ -1,6 +1,15 @@
 type Checkpoint = { epoch: number }
 
-async function fetchHistory(url: string, range: string) {
+// Bind the server's revision to the exact array that passed validation.
+const revisions = new WeakMap<Checkpoint[], string>()
+
+// Appends keep row identity. Full files can also contain unchanged rows,
+// in which case manual playback should stay at the selected frame.
+export function checkpointChanged(previous: Checkpoint[], next: Checkpoint[], index: number) {
+  return previous[index] !== next[index] && JSON.stringify(previous[index]) !== JSON.stringify(next[index])
+}
+
+async function fetchHistory(url: string, range: string, prefix?: string) {
   const request = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
   // Bound silence before headers and between chunks, even on a long reconnect.
@@ -11,9 +20,9 @@ async function fetchHistory(url: string, range: string) {
 
   progress()
   try {
-    const response = await fetch(url, {
-      cache: 'no-store', signal: request.signal, headers: { 'X-Training-Epochs': range },
-    })
+    const headers = new Headers({ 'X-Training-Epochs': range })
+    if (prefix) headers.set('X-Training-Prefix', prefix)
+    const response = await fetch(url, { cache: 'no-store', signal: request.signal, headers })
     if (!response.ok || !response.body) {
       request.abort()
       throw new Error('History unavailable')
@@ -38,7 +47,8 @@ export async function readHistory<T extends Checkpoint>(
 ): Promise<T[] | null> {
   const from = previous.length
   if (!Number.isSafeInteger(live.epoch) || live.epoch < from || !live.id) return null
-  const data = await fetchHistory(url, from + '-' + live.epoch)
+  const prefix = from ? revisions.get(previous) ?? 'unknown' : undefined
+  const data = await fetchHistory(url, from + '-' + live.epoch, prefix)
   if (data?.id !== live.id || !Array.isArray(data.snapshots)) return null
 
   // Static hosts and older monitors ignore the header and send a full file.
@@ -51,5 +61,7 @@ export async function readHistory<T extends Checkpoint>(
     if (rows[i]?.epoch !== start + i) return null
   }
   const next = rows.length === count ? rows : rows.slice(0, count)
-  return start === 0 ? next : previous.concat(next)
+  const history = start === 0 ? next : previous.concat(next)
+  if (typeof data.revision === 'string') revisions.set(history, data.revision)
+  return history
 }
