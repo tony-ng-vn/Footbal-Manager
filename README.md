@@ -140,7 +140,9 @@ npm run compute -- --lane exclusive --wait 0 -- node simulation-engine/run.ts --
 
 The scheduler does not measure resource pressure. Set `FM_COMPUTE_SERIAL=1` on a command to reserve both slots, for example `FM_COMPUTE_SERIAL=1 npm run test:queued`.
 Keep both lock files in `~/.cache/football-match-lab`. Older checkouts use the compute slot only. Their status command cannot see new checks.
-Status reports approximate wall time since slot acquisition, including laptop sleep. It cannot predict when a job will finish.
+Status shows active PIDs, approximate wall time since slot acquisition and any visible waiters with their oldest wait.
+Only updated schedulers advertise waiters. Counts are a snapshot, include no command lines and do not predict completion or queue order.
+Use `npm run compute -- --status --lane check` to inspect just the check slot.
 The default wait is 60 seconds. For a longer queue, use `FM_COMPUTE_WAIT=300 npm run test:queued` to wait up to five minutes in one submission.
 An explicit `--wait` takes priority over the environment. Use `FM_COMPUTE_WAIT=0` to skip a busy slot immediately.
 Exit 75 with a "not started" message means the queue limit expired before launch.
