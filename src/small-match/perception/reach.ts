@@ -1,3 +1,4 @@
+import { sprintTime } from './sprint.ts'
 import { atan2, cos, sin } from '../angles.ts'
 import { OFFSET, between, contactDistance, distance, limits, type Belief, type Runner, type Point } from '../model.ts'
 
@@ -26,7 +27,7 @@ const controlReach = .55
 // Even for fast inferred motion the capped arrival time is run / limit
 // plus (limit - speed)^2 / (2 * acceleration * limit). Leave a rounding margin.
 export function beyondReach(p: Runner, target: Point, seconds: number) {
-  const radius = controlReach + limits(p).speed * seconds + 1e-9
+  const radius = controlReach + (p.race ?? limits(p)).speed * seconds + 1e-9
   const dx = target.x - p.x, dy = target.y - p.y
   return dx * dx + dy * dy > radius * radius
 }
@@ -37,6 +38,7 @@ export function arrival(p: Runner, target: Point, reach = controlReach) {
   if (d <= reach) return 0
   const speed = ((target.x - p.x) * p.vx + (target.y - p.y) * p.vy) / d
   const run = d - reach
+  if (p.race) return sprintTime(p.race, speed, run)
   const { acceleration, speed: limit } = limits(p)
   const accelerate = (Math.sqrt(speed * speed + 2 * acceleration * run) - speed) / acceleration
   const toLimit = (limit - speed) / acceleration

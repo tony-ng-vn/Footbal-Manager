@@ -13,6 +13,6 @@ export function readLine({ others, self, ball, restart }: Belief, direction: Dir
 
   // Bound a lost defender by a full sprint towards halfway from the last sighting.
   const earliest = offsideBounds({ players, player: self, direction, ball },
-    p => p.age ? lastSeenX(p) - direction * running.speed * p.age : p.x)
+    p => p.age ? lastSeenX(p) - direction * (p.race ?? running).speed * p.age : p.x)
   return Math.max(line, earliest.limit)
 }

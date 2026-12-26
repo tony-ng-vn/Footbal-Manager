@@ -1,7 +1,7 @@
 import { nearbyPost } from './rules/frame.ts'
 import { sin, cos, wrap } from './angles.ts'
 import { DT } from '../physics/types.ts'
-import { OFFSET, accelerate, limit, approachTime, bodyRadius, limits, type Boot, type Intent, type Motor, type Pitch, type Runner } from './model.ts'
+import { OFFSET, accelerate, flightThreshold, limit, approachTime, bodyRadius, limits, type Boot, type Intent, type Motor, type Pitch, type Runner } from './model.ts'
 
 const DIAMETER = 2 * bodyRadius
 const MAX_PASSES = 80
@@ -102,7 +102,8 @@ function advance(p: Runner, intent: Intent, { gait, facingX, facingY }: Step): B
   gait.phase = (gait.phase + Math.PI * speed * DT / stepLength) % (2 * Math.PI)
   const support = cos(gait.phase)
   const body = limits(p)
-  const flight = body.speed > 2 ? .3 * Math.max(0, speed - 2) / (body.speed - 2) : 0
+  const flight = body.tapered ? flightThreshold(speed)
+    : body.speed > 2 ? .3 * Math.max(0, speed - 2) / (body.speed - 2) : 0
   gait.plant = Math.abs(support) < flight ? 0 : support > 0 ? -1 : 1
 
   const preparing = intent.swing > 0 && gait.plant && Math.abs(wrap(intent.facing - p.facing)) <= .2

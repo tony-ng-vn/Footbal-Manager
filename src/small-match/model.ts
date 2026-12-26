@@ -22,18 +22,28 @@ export const approachTime = .25
 // Physical limits in metres, radians and seconds. Swing speed is boot speed,
 // not outgoing ball speed. A missing profile uses the reference body.
 export type Physical = Readonly<{
-  speed: number, acceleration: number, turn: number
+  speed: number, acceleration: number, turn: number, tapered?: boolean
   swingSpeed: number, prepare: number, swingAcceleration: number
 }>
 export const physicalDefaults: Physical = Object.freeze({
   ...running, swingSpeed: 12, prepare: .05, swingAcceleration: 60
 })
 
+export type Running = Pick<Physical, 'speed' | 'acceleration'>
+export const outfieldRun: Running = Object.freeze({ speed: 8.91, acceleration: running.acceleration })
+export const outfield = Object.freeze({ ...physicalDefaults, ...outfieldRun, tapered: true })
+
+// The flight fraction saturates at the original running pace. A faster
+// sprinter can keep accelerating without spending longer off the ground.
+export const flightThreshold = (speed: number) => .3 * Math.min(1, Math.max(0, speed - 2) / (running.speed - 2))
+export const propulsion = (along: number, speed: number) => 1 - Math.max(0, Math.min(1, along / speed))
+
 export function resolvePhysical(overrides: Partial<Physical>): Physical {
   const body = { ...physicalDefaults, ...overrides }
   for (const [name, value] of Object.entries(body)) {
-    if (!Number.isFinite(value) || (name === 'prepare' ? value < 0 : value <= 0))
-      throw new RangeError(`Invalid physical limit: ${name}`)
+    const valid = name === 'tapered' ? typeof value === 'boolean'
+      : typeof value === 'number' && Number.isFinite(value) && (name === 'prepare' ? value >= 0 : value > 0)
+    if (!valid) throw new RangeError(`Invalid physical limit: ${name}`)
   }
   // Preparation is counted in physics steps, including in the forecast.
   body.prepare = Math.round(body.prepare / DT) * DT
@@ -50,7 +60,7 @@ export const limit = (value: number, max: number) => Math.max(-max, Math.min(max
 export const inside = (p: Point, pitch: Pitch, margin = .8) =>
   ({ x: limit(p.x, pitch.length / 2 - margin), y: limit(p.y, pitch.width / 2 - margin) })
 
-export type Runner = Player & { vx: number, vy: number, physical?: Physical }
+export type Runner = Player & { vx: number, vy: number, physical?: Physical, race?: Running }
 export const limits = (p: Pick<Runner, 'physical'>) => p.physical ?? physicalDefaults
 
 // Control is sustained proximity after a touch, never a constraint on the ball.
@@ -62,7 +72,11 @@ export function inControlRange(p: Runner, { position, velocity }: Ball) {
 
 export function accelerate(p: Pick<Runner, 'vx' | 'vy' | 'physical'>, vx: number, vy: number) {
   const ax = vx - p.vx, ay = vy - p.vy
-  const change = Math.min(1, limits(p).acceleration * DT / (Math.hypot(ax, ay) || 1))
+  const body = limits(p)
+  const delta = Math.hypot(ax, ay) || 1
+  const along = (ax * p.vx + ay * p.vy) / delta
+  const budget = body.acceleration * DT * (body.tapered ? propulsion(along, body.speed) : 1)
+  const change = Math.min(1, budget / delta)
   p.vx += ax * change
   p.vy += ay * change
 }

@@ -3,7 +3,7 @@ import { streamWithRoles, type MatchState, type ReadTurn, type Sample } from '..
 import { attacks } from '../small-match/rules/boundary.ts'
 import { offsideBounds } from '../small-match/rules/offside.ts'
 import { arrival, danger, passSwing, passTime } from '../small-match/perception/reach.ts'
-import { approachTime, distance, resolvePhysical, type Physical, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
+import { approachTime, distance, outfield, resolvePhysical, type Physical, type Direction, type MatchFrame, type Runner, type Team } from '../small-match/model.ts'
 import { lineDrop, makeCoach, possession, intensity, type Adjustment, type CoachView, type Plan } from './coaching.ts'
 import { formation, regulation, type Ground } from './formation.ts'
 import { squadPolicy, type Ability, type Observe, type Tune } from './decisions.ts'
@@ -109,7 +109,8 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
     ], home, opening, second ? cut : 0, tail?.frame.score)
     for (const p of period.players) {
       const body = abilities[p.team].get(p.number)?.physical
-      if (body) p.physical = resolvePhysical(body)
+      if (!p.keeper) p.physical = body ? resolvePhysical({ ...outfield, ...body }) : outfield
+      else if (body) p.physical = resolvePhysical(body)
     }
     period.offside = fixture.offside
     period.endTick = part * cut

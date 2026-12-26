@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { DT } from '../src/physics/types.ts'
 import { clearPosts } from '../src/small-match/ankle.ts'
-import { resolvePhysical, type Boot, type Intent, type Point, type Runner } from '../src/small-match/model.ts'
+import { outfield, resolvePhysical, type Boot, type Intent, type Point, type Runner } from '../src/small-match/model.ts'
+import { arrival } from '../src/small-match/perception/reach.ts'
 import { bootAt, motor, type Legs } from '../src/small-match/movement.ts'
 
 const body = (id: string, x = 0, vx = 0): Runner =>
@@ -202,4 +203,19 @@ test('a faster pair cannot step through each other outside the default collision
   b.facing = Math.PI
   motor()([a, b], [aim(10), aim(-10, Math.PI)])
   assert(distance(a, b) >= .64 - 1e-9)
+})
+
+test('the outfield sprint estimate tracks a planted start and a running start', () => {
+  for (const vx of [0, 5]) {
+    const p = { ...body('sprinter', 0, vx), physical: outfield, race: outfield }
+    const prediction = arrival(p, { x: 25, y: 0 }, 0)
+    const step = motor(), run = aim(60)
+    let ticks = 0
+    while (p.x < 25 && ticks < 6 / DT) {
+      step([p], [run])
+      ticks++
+    }
+    assert(Math.abs(ticks * DT - prediction) < .05)
+    assert(p.vx > 8 && p.vx < outfield.speed)
+  }
 })
