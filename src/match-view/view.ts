@@ -252,9 +252,12 @@ export async function mount() {
     const index = run.eventIndex(), event = run.replay.events[index]
     const finished = tick === run.end
     const action = finished ? 'Replay' : paused ? 'Play' : 'Pause'
-    button('play').setAttribute('aria-label', action)
-    button('play').title = action + ' (Space)'
-    byId('play-icon').setAttribute('d', paused ? 'M6 3v18l15-9z' : 'M5 4h5v16H5zM14 4h5v16h-5z')
+    const play = button('play')
+    if (play.getAttribute('aria-label') !== action) {
+      play.setAttribute('aria-label', action)
+      play.title = action + ' (Space)'
+      byId('play-icon').setAttribute('d', paused ? 'M6 3v18l15-9z' : 'M5 4h5v16H5zM14 4h5v16h-5z')
+    }
     text('score', frame.score.join(' - '))
     text('status', finished ? 'Full time' : paused ? 'Paused' : 'Playing')
     byId('status').classList.toggle('playing', !paused)
@@ -276,7 +279,7 @@ export async function mount() {
     // A restart can already be in the scoring frame. Give the goal priority.
     const headline = finished ? 'Full time' : goal ? 'Goal' : ''
     const detail = finished ? '' : goal ? eventPlayer(goal, frame.players) : index > 0 ? restart : ''
-    notice.hidden = !headline && !detail
+    notice.toggleAttribute('hidden', !headline && !detail)
     text('headline', headline)
     text('notice-detail', detail)
     const { reel } = run
@@ -292,7 +295,10 @@ export async function mount() {
     }
     if (reel) text('clip-badge', 'Replay' + (reel.clips.length > 1 ? '  ' + (reel.index + 1) + ' / ' + reel.clips.length : ''))
     if (!panel.hidden) inspect(run.replay.frames, tick, i, event)
-    for (const [id, label] of labels) label.setAttribute('aria-pressed', String(!panel.hidden && id === subject.value))
+    for (const [id, label] of labels) {
+      const pressed = String(!panel.hidden && id === subject.value)
+      if (label.getAttribute('aria-pressed') !== pressed) label.setAttribute('aria-pressed', pressed)
+    }
     dot('spot', !panel.hidden && paused && run.ticks[index] === tick ? event?.position : undefined)
   }
 
