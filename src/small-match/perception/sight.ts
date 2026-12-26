@@ -55,7 +55,7 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
     gaze?: { direction?: number }): (sight: Sight) => Belief {
   if (!Number.isFinite(peripheral)) throw new RangeError('Invalid peripheral offset')
   let sortedIds: string[] = []
-  return ({ tick, self, others, ball: raw, ballHeight, restart, contactAt, justTouched, recovering, restrictedPlayer }) => {
+  return ({ tick, self, others, ball: raw, ballHeight, holder, heldFor, restart, contactAt, justTouched, recovering, restrictedPlayer }) => {
     const { runners } = memory
     // A displacement spanning a felt impact mixes incoming and outgoing motion.
     if (contactAt !== undefined && contactAt !== memory.contactAt) {
@@ -125,6 +125,12 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
       const age = (tick - ball.tick) / TICK_HZ
       if (age <= .85) belief.ball = { ...roll(ball.seen, age), age }
       else ball = undefined
+    }
+    if (heldFor !== undefined) {
+      belief.heldFor = heldFor
+      belief.holder = self.id
+    } else if (holder && belief.ball?.age === 0 && belief.others.some(p => p.id === holder && !p.age)) {
+      belief.holder = holder
     }
     memory.ball = ball
     return belief

@@ -1,3 +1,5 @@
+import { ready, reach, type Dive, type Surface } from './keeper.ts'
+import { hold, release, holdLimit } from './distribution.ts'
 import { bootAt, motor } from './movement.ts'
 import { roleBrain, type RolePolicy } from './player.ts'
 import { copyBall, DT, stationary, type Ball } from '../physics/types.ts'
@@ -42,6 +44,8 @@ function place({ team, kind, spot }: Placement, players: Runner[]): Restart {
 export type MatchState = {
   seed: number, tick: number, players: Runner[], spent: Set<number>, boots: Boot[], score: [number, number], ankles: Ankles,
   pending?: Placement, restart?: Restart, ball: Ball, last?: MatchEvent,
+  dives?: Map<number, Dive>
+  held?: { index: number, since: number }
   // Players remember their own touches even if the referee has seen a later one.
   recentTouches?: Map<string, number>
   restrictedPlayer?: string, settled?: number, control?: string, eventCount: number, offside?: OffsideState
@@ -121,6 +125,10 @@ function* streamWithViews({ seed, seconds = 60, brains, motor, period }: MatchOp
   // Preserve the original drill observation contract outside configured matches.
   const recentTouches = period ? from.recentTouches ?? new Map<string, number>() : undefined
   if (recentTouches && !from.recentTouches && last?.player) recentTouches.set(last.player, last.time)
+  const dives = from.dives ?? new Map<number, Dive>()
+  if (marked && !from.dives) players.forEach((p, i) => { if (p.keeper) dives.set(i, ready()) })
+  const surfaces: Surface[] = []
+  let held = from.held
   const decide = players.map(p => brains[p.team]())
   const others = prepare(players)
   const move = motor()
@@ -133,7 +141,7 @@ function* streamWithViews({ seed, seconds = 60, brains, motor, period }: MatchOp
   let eventCount = from.eventCount
   for (let tick = from.tick; tick <= ticks; tick++) {
     branch?.before?.({ seed, tick, players, spent, score, ankles, boots, pending, restart, ball, last,
-      recentTouches, restrictedPlayer, restartPlay, settled, control, eventCount: eventCount + events.length, offside: offside?.pending })
+      dives, held, recentTouches, restrictedPlayer, restartPlay, settled, control, eventCount: eventCount + events.length, offside: offside?.pending })
     const time = tick / TICK_HZ
     // Keep the crossing at the whistle. A shorter recording still shows the next restart.
     if (pending && tick !== period?.endTick) {
@@ -154,6 +162,8 @@ function* streamWithViews({ seed, seconds = 60, brains, motor, period }: MatchOp
       ballHeight: Math.round(position.z * 100) / 100,
       ball: { x: position.x, y: position.y, vx: velocity.x, vy: velocity.y },
       restrictedPlayer: period ? undefined : restrictedPlayer, recovering: spent.has(i), bootSwing: boots[i].swing, ownBoot: { ...boots[i] },
+      holder: held && players[held.index].id,
+      heldFor: held?.index === i ? time - held.since : undefined,
       contactAt: recentTouches?.get(p.id),
       justTouched: recentTouches ? time - (recentTouches.get(p.id) ?? -Infinity) < touchSeconds
         : last?.player === p.id && time - last.time < touchSeconds,
@@ -183,7 +193,30 @@ function* streamWithViews({ seed, seconds = 60, brains, motor, period }: MatchOp
         continue
       }
       if (turn) turn.x = turn.y = turn.z = 0
-      const result = stepBall(ball, players, intents, { start: before, end: boots, spent, ankles },
+      surfaces.length = 0
+      for (const [i, dive] of dives)
+        reach(i, players[i], intents[i].reach, attacks(players[i].team, home), dive, step * DT, surfaces)
+      if (held && marked) {
+        const { index, since } = held
+        const p = players[index], intent = intents[index], direction = attacks(p.team, home)
+        const time = secondsAt(step + 1)
+        releaseSwings(spent, boots, intents)
+        const gathered = hold(ball, p, direction, marked)
+        if ((tick / TICK_HZ >= since && gathered && intent.action === 'pass' && intent.aim) || time + DT >= since + holdLimit) {
+          const speed = release(ball, intent.aim, direction)
+          const position = { x: ball.position.x, y: ball.position.y }
+          offside?.touch({ players, player: p, ball: position, direction, deliberate: true })
+          last = { kind: 'touch', handling: 'throw', time, player: p.id, team: p.team,
+            position, speed, decisionTick: tick, action: 'pass' }
+          events.push(last)
+          recentTouches?.set(p.id, time)
+          held = undefined
+          loseControl()
+        }
+        branch?.inspect?.(step + 1, copyBall(ball), boots.map(b => ({ ...b })), players.map(p => ({ ...p })))
+        continue
+      }
+      const result = stepBall(ball, players, intents, { start: before, end: boots, spent, ankles, surfaces },
         last?.team ?? restart!.team, restart, pitch, home, (touches, posts) => {
           let whistle: MatchEvent | undefined
           for (const contact of touches) {
@@ -191,6 +224,7 @@ function* streamWithViews({ seed, seconds = 60, brains, motor, period }: MatchOp
             const p = players[index]
             const event: MatchEvent = { time: secondsAt(step + fraction), kind, team: p.team, player: p.id,
               action: intents[index].action, decisionTick: tick, position, speed }
+            if (contact.save) event.handling = contact.save
             if (last?.player !== p.id) loseControl()
             events.push(event)
             recentTouches?.set(p.id, event.time)
@@ -243,6 +277,15 @@ function* streamWithViews({ seed, seconds = 60, brains, motor, period }: MatchOp
       if (pending) {
         last = undefined
         loseControl()
+        continue
+      }
+
+      if (result.caught !== undefined) {
+        const index = result.caught, p = players[index]
+        held = { index, since: last!.time }
+        control = p.id
+        events.push({ time: held.since, kind: 'control', player: p.id, team: p.team,
+          position: { x: ball.position.x, y: ball.position.y } })
         continue
       }
 

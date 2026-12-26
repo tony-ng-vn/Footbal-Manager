@@ -1,4 +1,5 @@
 // Metres and seconds. Team 0 attacks +x by default. One tick is a TICK_HZ observation.
+import type { Crossing } from './keeper.ts'
 import { DT, RADIUS, type Ball } from '../physics/types.ts'
 import { TICK_HZ, type Frame, type Player } from '../types.ts'
 
@@ -98,6 +99,7 @@ export type Restart = {
 export type Action = 'scan' | 'chase' | 'receive' | 'carry' | 'pass' | 'shoot' | 'support' | 'cover' | 'press' | 'hold'
 export type Intent = {
   action: Action
+  reach?: Crossing
   target: Point // desired body destination
   facing: number // radians, also the requested swing direction
   swing: number // requested boot speed in m/s, zero for a compliant foot
@@ -108,7 +110,7 @@ export type Intent = {
 
 // Replay and diagnostics can retain an intent while the motor is still using it.
 export const copyIntent = (d: Intent): Intent =>
-  ({ ...d, target: { ...d.target }, aim: d.aim && { ...d.aim } })
+  ({ ...d, ...(d.reach && { reach: { ...d.reach } }), target: { ...d.target }, aim: d.aim && { ...d.aim } })
 
 export type Sight = {
   tick: number
@@ -116,6 +118,8 @@ export type Sight = {
   others: Runner[]
   ball: Point & { vx: number, vy: number }
   justTouched: boolean
+  holder?: string // protected handling, filtered by the sensor
+  heldFor?: number // private time in hands, in seconds
   contactAt?: number // most recent contact felt by this player
   ballHeight?: number
   ownBoot?: Boot
@@ -153,6 +157,7 @@ export type MatchEvent = {
   player?: string
   position: Point
   restart?: Restart['kind']
+  handling?: 'catch' | 'parry' | 'torso' | 'throw'
   action?: Action
   decisionTick?: number // request in effect during this contact, even for a passive touch
   speed?: number
