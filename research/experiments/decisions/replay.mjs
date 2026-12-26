@@ -26,9 +26,14 @@ function simulate(control, seconds, decide, plan) {
 
 export function baseline(control) {
   const decisions = []
-  const frames = simulate(control, 180, d => { decisions.push(structuredClone(d)) }, () => {})
+  const plans = new Map()
+  const frames = simulate(control, 180, d => { decisions.push(structuredClone(d)) }, (belief, commitment) => {
+    const latest = decisions.at(-1)
+    if (latest && latest.belief.tick === belief.tick && latest.belief.self.id === belief.self.id)
+      plans.set(key(latest), structuredClone(commitment))
+  })
   assert.equal(hash(JSON.stringify(frames.flatMap(s => s.events))), control.events)
-  return { control, frames, decisions }
+  return { control, frames, decisions, plans }
 }
 
 // Restore all memories and physical state from kickoff. Compare the entire
@@ -51,7 +56,6 @@ export function replay(base, d, index) {
   })
   assert.equal(hits, 1)
   assert.equal(frames.length, end + 1)
-  assert.deepEqual(plan.kick, d.candidates[index].kick)
   const actor = frames[tick].frame.players.findIndex(p => p.id === self.id)
   assert(actor >= 0)
   const mask = sample => {
@@ -63,8 +67,23 @@ export function replay(base, d, index) {
   const count = index === d.win ? frames.length : tick
   for (let i = 0; i < count; i++) assert.deepEqual(frames[i], base.frames[i], 'frame ' + i)
 
+  return trace(frames, d, index, plan, reranks)
+}
+
+export function originalTrace(base, d) {
+  const { self, tick } = d.belief
+  const reranks = base.decisions.filter(r => r.belief.self.id === self.id &&
+    r.belief.tick > tick && r.belief.tick <= tick + horizon * hz)
+    .map(r => ({ tick: r.belief.tick, kick: r.candidates[r.win].kick }))
+  return trace(base.frames, d, d.win, base.plans.get(key(d)), reranks)
+}
+
+function trace(frames, d, index, plan, reranks) {
+  assert.deepEqual(plan.kick, d.candidates[index].kick)
+  const { tick, self } = d.belief
+  const actor = frames[tick].frame.players.findIndex(p => p.id === self.id)
   const command = t => frames[t].frame.intents[actor]
-  const events = frames.slice(tick + 1).flatMap(s => s.events).map(e => {
+  const events = frames.slice(tick + 1, tick + horizon * hz + 1).flatMap(s => s.events).map(e => {
     if (e.player !== self.id || e.kind !== 'strike') return e
     const cmd = command(e.decisionTick)
     return { ...e, aimTick: cmd.chosenAt, intendedReceiver: cmd.route?.id ?? null }

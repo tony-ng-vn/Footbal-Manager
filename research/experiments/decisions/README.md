@@ -63,3 +63,47 @@ Unknown and infeasible forecasts remain distinct.
 This package supersedes the two local timestamp-based collectors. Preserve raw
 outputs locally. These checks establish replay fidelity only. No holdout,
 training, live controller change or claim about human play is involved.
+
+## C2. Paired requests
+
+    node research/experiments/decisions/run.mjs artifacts/decisions-c2 --pairs
+    node research/experiments/decisions/audit.mjs artifacts/decisions-c2
+
+For every selected situation use the unmodified control as the original branch.
+From kickoff replay the same fixture through the same player ranking and
+substitute the highest scoring option from the other family exactly once.
+Keep the physical state and all other players' initial commands unchanged.
+Retain normal replanning. Also test one extra lower-ranked pass per opening.
+Choose the first carry winner in the existing scout draw with at least two
+scored passes, then hash the remaining pass indices and take the lowest hash.
+These challenges reuse originals and must stay outside the 48 primary pairs.
+
+Preserve the request, accepted plan, later winners of full rankings for the actor,
+actual strike command and aim times, intended receiver at execution, and
+chronological events. Four seconds from choice is the primary window and
+six is follow-up. Stop attribution at the first non-play event, even when
+the saved trace includes later events. Flag simultaneous contacts and
+whistle-producing contacts for review. A deflection, a control signal and a
+strike are distinct. Do not score a never-attempted pass as a missed delivery.
+Keep event logs and all post-choice facts separate from the predictor input.
+
+### C2 execution check
+
+The audit follows each request until the first actor strike, intervention by
+another player (including an incidental touch), stoppage or deadline. It skips
+the actor's own unpowered contacts and settling controls. A new aim tick means
+the aim was selected again. It need not mean a different pass or direction.
+The audit flags collisions in event time involving another player or a whistle
+at that first action. Raw records retain later events for separate analysis.
+
+Across 48 pairs there were 48 pass requests, including 17 natural choices
+and 31 alternatives. Within four seconds, 17 first strikes targeted the requested
+teammate before interruption. Of those 17, only one kept the original aim tick.
+Seven struck a pass toward someone else, nine struck under another action,
+14 encountered another player first and one reached a stoppage. The six-second
+follow-up gave the same breakdown. These are command and event associations,
+not successful reception counts or evidence that carrying is preferable.
+The eight additional pass requests are reported separately.
+
+Keep the next actor's private options and follow-up tests for a separate study.
+A useful sequence after a changed plan cannot validate the unattempted delivery.

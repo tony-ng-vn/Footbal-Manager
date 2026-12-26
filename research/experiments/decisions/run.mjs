@@ -2,11 +2,13 @@ import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import controls from './controls.json' with { type: 'json' }
-import { baseline, key, replay } from './replay.mjs'
+import { baseline, key, replay, originalTrace } from './replay.mjs'
 import { inventory, opposite } from './inventory.mjs'
+import { pairs } from './pairs.mjs'
 
 const dir = process.argv[2]
-assert(dir && process.argv.length === 3, 'Supply a new output directory.')
+const collect = process.argv[3] === '--pairs'
+assert(dir && process.argv.length === (collect ? 4 : 3), 'Supply a new output directory and optionally --pairs.')
 mkdirSync(dirname(dir), { recursive: true })
 mkdirSync(dir)
 const save = (name, data) => writeFileSync(join(dir, name + '.json'), JSON.stringify(data, null, 2) + '\n')
@@ -23,6 +25,7 @@ for (const control of controls) {
       const d = base.decisions.find(d => key(d) === id)
       const { alt } = opposite(d)
       const original = replay(base, d, d.win), alternative = replay(base, d, alt)
+      assert.deepEqual(original, originalTrace(base, d))
       if (id === 'away-3@215') {
         const e = alternative.events.find(e => e.kind === 'strike')
         assert.deepEqual([e.aimTick, e.decisionTick, e.intendedReceiver], [258, 259, 'away-11'])
@@ -32,6 +35,7 @@ for (const control of controls) {
     }
     save('smoke', smoke)
   }
+  if (collect) save('pairs-' + control.opening, pairs(base, selected))
 }
 const sums = Object.fromEntries(['rankings', 'eligible', 'groups', 'runs'].map(k =>
   [k, summaries.reduce((n, s) => n + s[k], 0)]))
