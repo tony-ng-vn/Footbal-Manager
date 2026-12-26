@@ -19,7 +19,7 @@ function preloadMotion() {
   motion.rel = 'preload'
   motion.as = 'fetch'
   motion.crossOrigin = 'anonymous'
-  motion.href = '/motion/actions.bin'
+  motion.href = '/motion/actions' + (import.meta.env.MOTION_SUFFIX ?? '.bin')
   document.head.append(motion)
 }
 

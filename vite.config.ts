@@ -1,3 +1,4 @@
+import { packedMotion } from './tools/pack-motion.ts'
 import { defineConfig } from 'vite'
 import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -38,7 +39,7 @@ export default defineConfig({
         server.middlewares.use(route, (req, res) => serve(req, res, `artifacts/intelligence/${file}.json`))
       }
     },
-  }],
+  }, packedMotion],
   build: {
     rolldownOptions: { input: ['index.html', 'eleven.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html'] },
   },
