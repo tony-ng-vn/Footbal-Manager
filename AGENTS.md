@@ -20,7 +20,7 @@ This applies to every part of the project, including AI, physics, UI, data and t
 - For short checks use `python3 tools/compute.py --lane check -- node tools/test-related.mjs PATH` or replace PATH with `--all`. Standalone `npm test`, `npm run build`, `npm run build:incremental` and `npm run build:match` default to the check slot when scheduled from the repo root. Keep builds and previews of the same output sequential. Use batch for independent single-worker simulations. Queue stages separately and reserve `--lane exclusive` for benchmarks and memory-heavy jobs. Exit 75 before admission means the job never ran.
 - Builds and worker-only 11v11 checks get a short turn automatically. Use `--short` for other smoke checks known to take a few seconds. Keep browser work on compute.
 - For independent benchmark cases, use `python3 tools/compute.py --lane exclusive --each CASE1 --each CASE2 -- COMMAND` to release slots between runs. Each case supplies one final argument. Keep paired measurements together.
-- Reuse matching research checkpoints and simulation caches. See [shared machine guidance](README.md#working-on-a-shared-machine).
+- Reuse matching research checkpoints and simulation caches. For repeated deterministic RL evaluations in trusted checkouts, see `FM_RL_CACHE_DIR` in the [RL guide](research/rl/README.md). See [shared machine guidance](README.md#working-on-a-shared-machine).
 - Before publishing code, run `npm test`, `npm run build` and the relevant browser or research checks. Report the commands and any failures or skipped coverage.
 
 ## Working together

@@ -3,10 +3,10 @@
 // stays usable. With `cache`, finished jobs are stored under the ignored
 // artifacts/rl/cache and an interrupted batch resumes where it stopped.
 import { spawn, type ChildProcess } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { localImporters } from '../../../tools/local-imports.ts'
 import type { Job, JobResult } from './jobs.ts'
@@ -28,8 +28,12 @@ export function fingerprint(entry = serve) {
   return hash.digest('hex')
 }
 
-const cacheDir = resolve(root, 'artifacts/rl/cache')
-const cachePath = (k: string) => join(cacheDir, k.slice(0, 2), k + '.json')
+function cachePath(key: string) {
+  const shared = process.env.FM_RL_CACHE_DIR
+  if (shared && !isAbsolute(shared)) throw new Error('FM_RL_CACHE_DIR must be an absolute path')
+  const dir = shared ? join(shared, process.platform + '-' + process.arch) : resolve(root, 'artifacts/rl/cache')
+  return join(dir, key.slice(0, 2), key + '.json')
+}
 
 type Options = { workers?: number, cache?: boolean, progress?: (done: number, total: number) => void }
 
@@ -117,7 +121,7 @@ export class Pool {
     const load = async (job: Job, path: string) => {
       const result = await this.one(job)
       mkdirSync(dirname(path), { recursive: true })
-      const partial = path + '.' + process.pid + '.tmp'
+      const partial = path + '.' + randomUUID() + '.tmp'
       writeFileSync(partial, JSON.stringify(result))
       renameSync(partial, path)
       return result
