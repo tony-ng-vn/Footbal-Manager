@@ -248,24 +248,6 @@ test('a paused replay only reads spin through the packet being viewed', () => {
   assert.deepEqual([...reads], [30, 40])
 })
 
-test('a coach adjustment on the whistle is logged exactly once on the shared clock', () => {
-  // Find the first adjustment in the opening five minutes, then put
-  // halftime on that tick. Coaching has no scheduled adjustment time.
-  const config = reference()
-  for (const sample of match(config, { seconds: 300 })) {
-    if (!sample.changes.length) continue
-    const tick = sample.frame.tick
-    config.halfSeconds = tick / TICK_HZ
-    for (const seconds of [config.halfSeconds, config.halfSeconds + .1]) {
-      const reported = []
-      for (const s of match(config, { seconds })) reported.push(...s.changes)
-      assert.deepEqual(reported, sample.changes)
-    }
-    return
-  }
-  assert.fail('The probe needs a live coaching change.')
-})
-
 test('transfers preserve boot poses, contact decisions and earlier aims', () => {
   const config = reference(42)
   config.halfSeconds = 9.45

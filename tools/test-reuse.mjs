@@ -14,10 +14,10 @@ if (!files.length || files.some(file => !tests.includes(file)))
 // Restrict reuse to reviewed deterministic tests with local, static inputs.
 const reviewed = new Set([
   'ball-replay', 'eleven', 'eleven-coaching', 'eleven-feedback', 'eleven-keeper',
-  'eleven-outlets', 'eleven-restart', 'eleven-shape', 'fixtures', 'full-player',
+  'eleven-outlets', 'eleven-restart', 'eleven-shape', 'eleven-whistle', 'fixtures', 'full-player',
   'kick-forecast', 'live-rules', 'motion', 'offside', 'pass-intent', 'pitch',
   'playback', 'restart-play', 'route-reach', 'small-engine', 'small-frame',
-  'small-gaze', 'small-movement', 'small-player', 'small-team', 'stream',
+  'small-gaze', 'small-match', 'small-movement', 'small-player', 'small-team', 'stream',
   'strike', 'training-curve', 'turf', 'visible-ball',
 ].map(name => 'tests/' + name + '.test.ts'))
 

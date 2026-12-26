@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
+import { sin, cos, atan2 } from '../src/small-match/angles.ts'
 import { play, trackBall, watch, watchForView } from '../src/small-match/index.ts'
 import type { Belief } from '../src/small-match/model.ts'
 import { TICK_HZ } from '../src/types.ts'
@@ -71,8 +72,7 @@ test('an attention policy cannot rewrite a recorded sighting it retained', () =>
   assert.deepEqual(opening, saved)
 })
 
-test('portable headings preserve unit geometry across turns and all quadrants', async () => {
-  const { sin, cos, atan2 } = await import('../src/small-match/angles.ts')
+test('portable headings preserve unit geometry across turns and all quadrants', () => {
   for (let i = -2048; i <= 2048; i++) {
     const angle = i * Math.PI / 16
     const x = cos(angle), y = sin(angle)
