@@ -141,6 +141,30 @@ class Admission(unittest.TestCase):
         self.env["FM_COMPUTE_SERIAL"] = "1"
         self.assertEqual(self.run_slot("--lane", "check", "--wait", "0", "--", "true").returncode, 75)
 
+    def test_standalone_scripts_route_without_overriding_explicit_lanes(self):
+        self.holder()
+        tools = self.b / "tools"
+        tools.mkdir()
+        script = tools / "compute.py"
+        script.write_text(SCRIPT.read_text())
+        (tools / "test-related.mjs").write_text("console.log(process.env.FM_COMPUTE_LANE)")
+        direct = ["node", "tools/test-related.mjs", "src/view.ts"]
+        for options, expected in (([], 0), (["--lane", "compute"], 75), (["--lane", "exclusive"], 75)):
+            result = subprocess.run([sys.executable, script, *options, "--wait", "0", "--", *direct],
+                                    cwd=self.b, env=self.env, capture_output=True, text=True, timeout=15)
+            self.assertEqual(result.returncode, expected, result.stderr)
+            if expected == 0:
+                self.assertEqual(result.stdout.strip(), "check")
+        with patch.object(Path, "cwd", return_value=SCRIPT.parents[1]):
+            for target in ("build", "build:incremental", "build:match", "check", "test"):
+                self.assertEqual(compute.default_lane(["npm", "run", target]), "check")
+            self.assertEqual(compute.default_lane(["npm", "test"]), "check")
+            for args in (["npm", "run", "test:browser"], ["npm", "run", "build", "--", "--watch"],
+                         ["sh", "-c", "npm test"], ["env", "npm", "test"]):
+                self.assertEqual(compute.default_lane(args), "compute")
+        with patch.object(Path, "cwd", return_value=self.b):
+            self.assertEqual(compute.default_lane(["npm", "test"]), "compute")
+
     def test_spare_capacity_allows_one_batch_and_one_regular_job(self):
         self.capacity(True)
         batch = self.holder("--lane", "batch")

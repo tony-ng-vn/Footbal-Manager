@@ -176,6 +176,19 @@ def acquire(slot, lane, start, wait, share=False):
     os.set_inheritable(slot.fileno(), True)
 
 
+def default_lane(command):
+    # Match only stand-alone project scripts. Do not infer what a shell,
+    # an environment wrapper or an arbitrary npm target will run.
+    if Path.cwd() == Path(__file__).resolve().parents[1]:
+        if command in (["npm", "test"], ["npm", "run", "test"], ["npm", "run", "check"],
+                       ["npm", "run", "build"], ["npm", "run", "build:match"],
+                       ["npm", "run", "build:incremental"]):
+            return "check"
+        if command[:2] == ["node", "tools/test-related.mjs"]:
+            return "check"
+    return "compute"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--status", action="store_true", help="show slot availability")
@@ -209,7 +222,9 @@ def main():
         status(folder, (args.lane,) if args.lane in LANES else LANES)
         return 0
 
-    lane = "exclusive" if os.environ.get("FM_COMPUTE_SERIAL") == "1" else args.lane or "compute"
+    lane = args.lane or ("compute" if args.each else default_lane(command))
+    if os.environ.get("FM_COMPUTE_SERIAL") == "1":
+        lane = "exclusive"
     if not args.each:
         return schedule(folder, lane, command, time.monotonic(), args.wait)
 
