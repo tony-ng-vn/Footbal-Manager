@@ -114,13 +114,18 @@ test('a keeper sees only their last recorded estimate with elapsed time, includi
 })
 
 test('transferred tracks preserve fresh, missing and remembered players in roster order', () => {
-  // With two players even one older sighting makes a dense trace as small.
-  for (const small of [false, true]) {
+  for (const variant of ['standard', 'pair', 'narrow']) {
     const config = reference(83167)
     config.halfSeconds = 3.05
-    if (small) for (const team of config.teams) {
+    // With two players even one older sighting makes a dense trace as small.
+    if (variant === 'pair') for (const team of config.teams) {
       team.plan.roles = team.plan.roles.filter(p => p.number === team.starter)
       team.roster = team.roster.filter(p => p.number === team.starter)
+    }
+    // Narrow vision at speed leaves enough older sightings to overflow a byte offset.
+    if (variant === 'narrow') for (const team of config.teams) for (const p of team.roster) {
+      p.physical = { speed: 9 }
+      p.peripheral = .9
     }
     const views: Belief['others'][] = []
     const expected = [...match(config, { observe(view) { views.push(view.others) } })]
@@ -132,17 +137,24 @@ test('transferred tracks preserve fresh, missing and remembered players in roste
       archive.append(structuredClone(packet, { transfer }))
     }
     const n = archive.roster.length
+    let overflow = false
     for (const { frame } of expected.toReversed()) {
       const at = archive.traceTick(frame.tick)
       if (at === frame.tick) traces++
+      let offset = 0
       for (let i = 0; i < n; i++) {
-        const seen = new Map(views[at * n + i].map(p => [p.id, p.age]))
+        const others = views[at * n + i]
+        const older = others.filter(p => p.age > 1 / TICK_HZ).length
+        if (offset > 255 && older) overflow = true
+        offset += older
+        const seen = new Map(others.map(p => [p.id, p.age]))
         const tracks = archive.roster.filter(p => seen.has(p.id)).map(p => ({ ...p, age: seen.get(p.id) }))
         assert.deepEqual(archive.inspect(frame.tick, i).tracks, tracks)
       }
     }
     assert(bytes <= traces * n * n)
-    if (!small) assert(bytes < traces * n * n / 2)
+    if (variant === 'standard') assert(bytes < traces * n * n / 2)
+    if (variant === 'narrow') assert(overflow, 'an observer must read older ages beyond offset 255')
   }
 })
 
