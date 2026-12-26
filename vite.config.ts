@@ -66,9 +66,13 @@ const labs = defineConfig({
   build: {
     rolldownOptions: {
       input: ['index.html', 'eleven.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html'],
-      // The simulation has no import-time effects. Keep unused engine imports
-      // from the recording and fixture modules out of shared viewer chunks.
-      treeshake: { moduleSideEffects: [{ test: /\/src\/small-match\/.*\.ts$/, sideEffects: false }] },
+      // Only skip the simulation imports reached through fixtures and recordings.
+      // New modules need normal side-effect analysis, including setup-only imports.
+      treeshake: { moduleSideEffects: [
+        { test: /\/src\/small-match\/(engine|movement|player)\.ts$/, sideEffects: false },
+        { test: /\/src\/small-match\/perception\/(line|reach)\.ts$/, sideEffects: false },
+        { test: /\/src\/small-match\/rules\/(boundary|frame)\.ts$/, sideEffects: false },
+      ] },
     },
   },
 })
