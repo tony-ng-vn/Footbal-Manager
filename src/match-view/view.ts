@@ -1,12 +1,14 @@
 import './style.css'
-import { watch } from '../small-match/index.ts'
+import { watch, watchForView } from '../small-match/index.ts'
 import { TICK_HZ, type Player } from '../types.ts'
 import type { MatchEvent, Point } from '../small-match/model.ts'
 import type { Angle } from './camera.ts'
 import { displayRadius, scene } from './scene.ts'
 import { timeline, type Clip } from './timeline.ts'
 
-type Match = ReturnType<typeof watch>
+// The development getState() hook also exposes the full private observations.
+const recordMatch = import.meta.env.DEV ? watch : watchForView
+type Match = ReturnType<typeof recordMatch>
 type MatchFrame = Match['frames'][number]
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -205,7 +207,7 @@ export async function mount() {
     try {
       dismiss(false)
       // Only the seed varies here. Keep the recording, but reset the clock, event and reel.
-      const replay = error.hidden && run?.replay.seed === value ? run.replay : watch(value)
+      const replay = error.hidden && run?.replay.seed === value ? run.replay : recordMatch(value)
       const next = timeline(replay)
       const { players } = next.replay.frames[0]
       const previous = subject.value

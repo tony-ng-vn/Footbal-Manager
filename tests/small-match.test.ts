@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
-import { play, watch } from '../src/small-match/index.ts'
+import { play, trackBall, watch, watchForView } from '../src/small-match/index.ts'
 import type { Belief } from '../src/small-match/model.ts'
 import { TICK_HZ } from '../src/types.ts'
 
@@ -32,6 +32,32 @@ function changeKickoff(view: Belief) {
   view.restart!.spot.x += 1
   view.ball!.x += 1
 }
+
+test('playback keeps private ball memory and visible shirts in observation order', () => {
+  const options = { attention: trackBall }
+  const full = watch(43, 6, options)
+  const view = watchForView(43, 6, options)
+  assert.equal(view.frames.length, full.frames.length)
+  assert.deepEqual(view.events, full.events)
+  assert.deepEqual(view.frameHits, full.frameHits)
+  let sawMemory = false, sawGroup = false
+  for (const [tick, { beliefs, ...frame }] of view.frames.entries()) {
+    const { beliefs: expected, ...original } = full.frames[tick]
+    assert.deepEqual(frame, original)
+    assert.equal(beliefs.length, expected.length)
+    for (const [i, b] of expected.entries()) {
+      const visible = b.others.filter(p => p.age === 0)
+      if (visible.length < b.others.length) sawMemory = true
+      if (visible.filter(p => p.team !== b.self.team).length >= 2) sawGroup = true
+      assert.deepEqual(beliefs[i], {
+        self: { id: b.self.id }, gaze: b.gaze, ball: b.ball, restart: b.restart,
+        recovering: b.recovering, restrictedPlayer: b.restrictedPlayer,
+        others: visible.map(p => ({ team: p.team, number: p.number, age: 0 })),
+      })
+    }
+  }
+  assert.ok(sawMemory && sawGroup)
+})
 
 test('an attention policy cannot rewrite a recorded sighting it retained', () => {
   const seen: Belief[] = []
