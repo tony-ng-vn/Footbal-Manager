@@ -165,6 +165,50 @@ class Admission(unittest.TestCase):
         with patch.object(Path, "cwd", return_value=self.b):
             self.assertEqual(compute.default_lane(["npm", "test"]), "compute")
 
+    def test_worker_only_is_short_but_still_needs_compute(self):
+        with patch.object(Path, "cwd", return_value=SCRIPT.parents[1]):
+            prefix = ["npm", "run", "test:eleven", "--"]
+            worker = [*prefix, "--seed=42", "--worker-only"]
+            self.assertTrue(compute.short_job(worker))
+            self.assertEqual(compute.default_lane(worker), "compute")
+            self.assertTrue(compute.short_job(["node", "tests/eleven-browser.mjs", "--worker-only"]))
+            self.assertTrue(compute.short_job(["npm", "run", "build:match"]))
+            for command in (prefix, [*worker, "--full"], ["npm", "test"], ["sh", "-c", "npm run build"]):
+                self.assertFalse(compute.short_job(command))
+
+    def test_only_one_request_per_class_contends_for_the_real_slot(self):
+        folder = Path(self.env["HOME"]) / ".cache" / "football-match-lab"
+        for lane in ("check", "compute"):
+            owner = self.holder("--lane", lane)
+            command = [sys.executable, self.script, "--lane", lane, "--short", "--", "true"]
+            with subprocess.Popen(command, cwd=self.b, env=self.env, stderr=subprocess.PIPE, text=True) as quick:
+                try:
+                    self.assertIn("waiting", quick.stderr.readline())
+                    for turn in ("normal", "short"):
+                        with (folder / f"{lane}-{turn}.lock").open("a+") as slot:
+                            self.assertFalse(compute.try_lock(slot))
+                    self.assertIn("1 waiting", self.run_slot("--status", "--lane", lane).stdout)
+                finally:
+                    owner.stdin.close()
+                self.assertEqual(quick.wait(timeout=5), 0)
+        self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
+
+    def test_short_and_normal_use_the_same_slot_and_deadline(self):
+        for lane in ("compute", "check"):
+            with self.subTest(lane=lane):
+                owner = self.holder("--lane", lane)
+                for limit in ("0", ".05"):
+                    result = self.run_slot("--lane", lane, "--short", "--wait", limit, "--", "true")
+                    self.assertEqual(result.returncode, 75)
+                owner.stdin.close()
+                owner.wait(timeout=5)
+                short = self.holder("--lane", lane, "--short")
+                self.assertEqual(self.run_slot("--lane", lane, "--wait", "0", "--", "true").returncode, 75)
+                short.kill()
+                short.wait(timeout=5)
+                self.assertEqual(self.run_slot("--lane", lane, "--short", "--wait", "0", "--", "true").returncode, 0)
+        self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
+
     def test_spare_capacity_allows_one_batch_and_one_regular_job(self):
         self.capacity(True)
         batch = self.holder("--lane", "batch")
