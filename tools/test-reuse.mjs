@@ -1,7 +1,7 @@
 // Fast feedback only. The release runner always executes every test.
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { hash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 
@@ -23,10 +23,21 @@ const reviewed = new Set([
 
 function directory() {
   if (process.execArgv.length || process.env.NODE_OPTIONS || process.env.NODE_V8_COVERAGE ||
-      process.env.NODE_TEST_CONTEXT || process.env.GIT_DIR || process.env.GIT_WORK_TREE) return
+      process.env.NODE_TEST_CONTEXT || process.env.GIT_DIR || process.env.GIT_WORK_TREE ||
+      process.env.GIT_COMMON_DIR) return
   try {
-    const common = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    // Recognize only a normal checkout or a linked worktree with a matching
+    // backlink. Unfamiliar layouts run fresh without starting Git on every hit.
+    const here = resolve('.git')
+    const stat = lstatSync(here)
+    if (stat.isDirectory()) return join(here, 'football-test-passes')
+    if (!stat.isFile()) return
+    const marker = readFileSync(here, 'utf8').trimEnd()
+    if (!marker.startsWith('gitdir: ')) return
+    const dir = resolve(marker.slice(8))
+    const pointer = name => resolve(dir, readFileSync(join(dir, name), 'utf8').trimEnd())
+    const common = pointer('commondir')
+    if (dirname(dir) !== join(common, 'worktrees') || pointer('gitdir') !== here) return
     return join(common, 'football-test-passes')
   } catch { /* Outside a Git worktree, always run fresh. */ }
 }
@@ -39,7 +50,7 @@ const checked = new Set()
 function input(file) {
   if (!records.has(file)) {
     if (!/^(?:(?:src|tests|research)\/[\w/-]+(?:\.test)?\.ts|package(?:-lock)?\.json)$/.test(file) ||
-        realpathSync(file) !== resolve(file)) throw Error('Unsupported input: ' + file)
+        realpathSync.native(file) !== resolve(file)) throw Error('Unsupported input: ' + file)
     for (let dir = dirname(file); dir !== '.' && !checked.has(dir); dir = dirname(dir)) {
       if (existsSync(join(dir, 'package.json'))) throw Error('Nested package: ' + dir)
       checked.add(dir)

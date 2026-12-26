@@ -40,6 +40,7 @@ function run(cwd, status = 0, options = {}) {
 test('sibling worktrees share matching passes and rerun changes and failures', t => {
   const { a, b } = fixture(t)
   assert.match(run(a), /0 reused, 1 executed/)
+  assert.match(run(b, 0, { GIT_COMMON_DIR: join(a, '.git') }), /0 reused, 1 executed/)
   writeFileSync(join(b, 'src/unrelated.ts'), 'export const n = 2')
   assert.match(run(b), /1 reused, 0 executed/)
   writeFileSync(join(b, 'src/value.ts'), 'export const n = -1')
@@ -102,4 +103,11 @@ test('two waiting worktrees execute once, then hits bypass a busy slot', {
   } finally {
     other.stdin.end()
   }
+})
+
+test('a copied worktree marker cannot borrow a pass', t => {
+  const { a, b } = fixture(t)
+  assert.match(run(a), /0 reused, 1 executed/)
+  writeFileSync(join(b, '.git'), 'gitdir: ' + join(a, '.git'))
+  assert.match(run(b), /0 reused, 1 executed/)
 })
