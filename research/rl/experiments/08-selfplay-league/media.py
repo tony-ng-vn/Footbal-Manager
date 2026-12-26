@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import argparse
 
-from adapt import HELD_PAIRS, PICKER, held_out, style_timeline
+from adapt import HELD_PAIRS, PICKER, held_out
 from common import *  # noqa: F403
 
 
@@ -123,9 +123,9 @@ def main():
             held, found, loose, still, settled, timelines = held_out(), None, None, None, [], []
             for first, second in HELD_PAIRS:
                 opponent = switching("Switching side", held[first], held[second], 60)
-                batch = bridge.run([job("3v3", coach, opponent, seed, seconds=120, frames=[0, 120]) for seed in demo[:8]])
+                batch = bridge.run([job("3v3", coach, opponent, seed, seconds=120, intentTagSide=0) for seed in demo[:8]])
                 for seed, r in zip(demo[:8], batch):
-                    line = style_timeline(r, 0)
+                    line = [[round(tick / 20, 2), tag] for tick, tag in r["intentTags"]]
                     timelines.append({"pair": f"{first} then {second}", "seed": seed, "styles": line, "score": r["score"]})
                     after = [c for c in line if 60 < c[0] <= 80]
                     early = [c for c in line if c[0] <= 60]

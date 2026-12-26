@@ -27,12 +27,14 @@ export type PlayOptions = {
   frames?: boolean | [number, number] // keep all frames or a [from, to] window in seconds
   events?: boolean
   audit?: boolean // 3v3 at 60 s only: also run the shared replay audit
+  intentTagSide?: Team // 3v3 only: track changes in leading [tag] labels on this team's intents
   gaze?: boolean // with frames: add each player's line of sight to every kept frame as `gaze`, in player order
 }
 
 export type Played = {
   env: Env, seed: number, seconds: number, labels: [string, string], pitch: Pitch
   score: [number, number], metrics: [TeamMetrics, TeamMetrics], flags: [TeamFlags, TeamFlags]
+  intentTags?: [number, string][] // tick and tag when the tagged players agree on a new label
   coach?: [number, number] // 11v11: tactical adjustments made by each coach
   steps?: Step[], frames?: MatchFrame[], events?: MatchEvent[], frameHits?: FrameImpact[]
   audit?: { errors: Record<string, number>, warnings: Record<string, number> }
@@ -96,6 +98,19 @@ function cpuMilliseconds(start: NodeJS.CpuUsage) {
   return (user + system) / 1000
 }
 
+function recordTag(changes: [number, string][], frame: MatchFrame, side: Team) {
+  let tag: string | undefined
+  for (const [i, intent] of frame.intents.entries()) {
+    if (frame.players[i].team !== side || !intent.reason.startsWith('[')) continue
+    const end = intent.reason.indexOf(']')
+    if (end < 0) throw new Error('Unclosed intent tag')
+    const next = intent.reason.slice(1, end)
+    if (tag !== undefined && tag !== next) return // a transition is still in progress
+    tag = next
+  }
+  if (tag !== undefined && tag !== changes.at(-1)?.[1]) changes.push([frame.tick, tag])
+}
+
 export function run3(teams: [Loaded, Loaded], seed: number, options: PlayOptions = {},
   decisionFrames?: MatchFrame[]): Played {
   const seconds = options.seconds ?? 60
@@ -114,6 +129,7 @@ export function run3(teams: [Loaded, Loaded], seed: number, options: PlayOptions
       for (const team of [0, 1] as const) views[team] = sideline(state, team, team === 0 ? 1 : -1, field as Ground, false)
     },
   } : undefined
+  const tags: [number, string][] | undefined = options.intentTagSide === undefined ? undefined : []
   let previous: MatchFrame | undefined
   for (const s of stream({ seed, seconds, brains: [brain3(p, 0, seed, () => views[0]), brain3(p, 1, seed, () => views[1])], motor }, watch)) {
     // A 3v3 decision is recorded before stream yields its tick. Critics
@@ -126,6 +142,7 @@ export function run3(teams: [Loaded, Loaded], seed: number, options: PlayOptions
       }
       previous = s.frame
     }
+    if (tags) recordTag(tags, s.frame, options.intentTagSide!)
     metrics.frame(s.frame)
     metrics.events(s.events)
     score = s.frame.score
@@ -138,6 +155,7 @@ export function run3(teams: [Loaded, Loaded], seed: number, options: PlayOptions
   }
   const out: Played = { env: '3v3', seed, seconds, labels: [teams[0].spec.label, teams[1].spec.label], pitch: field,
     score, ...metrics.result(), ms: 0 }
+  if (tags) out.intentTags = tags
   if (options.audit) {
     const report = audit({ seed, frames, events, frameHits })
     const count = (list: { code: string, count: number }[]) => Object.fromEntries(list.map(f => [f.code, f.count]))
