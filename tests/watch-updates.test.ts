@@ -9,7 +9,7 @@ import { gunzipSync } from 'node:zlib'
 import { createServer } from 'vite'
 import config from '../vite.config.ts'
 
-test('only large Watch updates negotiate gzip and preserve the original JSON', async t => {
+test('large Watch updates and training histories negotiate gzip and preserve the original JSON', async t => {
   const cwd = process.cwd()
   const root = await mkdtemp(join(tmpdir(), 'watch-updates-'))
   process.chdir(root)
@@ -21,7 +21,12 @@ test('only large Watch updates negotiate gzip and preserve the original JSON', a
   await mkdir('artifacts/intelligence', { recursive: true })
   await writeFile('artifacts/intelligence/updates-1.json', large)
   await writeFile('artifacts/intelligence/updates-2.json', '{}')
-  await writeFile('artifacts/intelligence/steps.json', large)
+  // The first range crosses 64 KiB in UTF-8 bytes, but not in string length.
+  const snapshots = [{ epoch: 0, label: '\u20ac'.repeat(23000) }, { epoch: 1 }]
+  const history = JSON.stringify({ id: 'run', snapshots })
+  await mkdir('artifacts/stopping/repeated-17', { recursive: true })
+  await writeFile('artifacts/intelligence/steps.json', history)
+  await writeFile('artifacts/stopping/repeated-17/steps.json', history)
   const server = await createServer({
     ...config({ command: 'serve', mode: 'development' }), configFile: false,
     server: { host: '127.0.0.1', port: 0, watch: null, hmr: false },
@@ -30,20 +35,21 @@ test('only large Watch updates negotiate gzip and preserve the original JSON', a
   t.after(() => server.close())
   await server.listen()
 
-  async function download(path: string, encoding?: string, compressed = false) {
-    const headers = encoding === undefined ? {} : { 'Accept-Encoding': encoding }
+  async function download(path: string, encoding?: string, compressed = false, extra: Record<string, string> = {}) {
+    const headers = encoding === undefined ? extra : { ...extra, 'Accept-Encoding': encoding }
     const response = await new Promise<IncomingMessage>((resolve, reject) =>
       get(new URL(path, server.resolvedUrls!.local[0]), { headers }, resolve).on('error', reject))
     const bytes = await buffer(response)
     assert.equal(response.statusCode, 200)
     assert.equal(response.headers['cache-control'], 'no-store')
     assert.equal(response.headers['content-encoding'], compressed ? 'gzip' : undefined)
-    if (path === '/updates/1') {
+    const body = compressed ? gunzipSync(bytes) : bytes
+    if (body.length >= 64 * 1024) {
       const vary = response.headers.vary?.split(/,\s*/)
       assert(vary?.includes('Origin') && vary.includes('Accept-Encoding'))
     }
-    if (compressed) assert(bytes.length < large.length)
-    return (compressed ? gunzipSync(bytes) : bytes).toString()
+    if (compressed) assert(bytes.length < body.length)
+    return body.toString()
   }
 
   assert.equal(await download('/updates/1', 'br, GZip; q=0.5', true), large)
@@ -53,5 +59,17 @@ test('only large Watch updates negotiate gzip and preserve the original JSON', a
   }
   assert.equal(await download('/updates/2', 'gzip'), '{}')
   assert.equal(await download('/updates/3', 'gzip'), 'null')
-  assert.equal(await download('/steps.json', 'gzip'), large)
+  for (const path of ['/steps.json', '/stopping/steps.json']) {
+    assert.equal(await download(path, 'gzip', true), history)
+    const range = { 'X-Training-Epochs': '0-0' }
+    const first = await download(path, 'gzip;q=0, *', false, range)
+    assert.equal(await download(path, 'gzip', true, range), first)
+    const { revision } = JSON.parse(first)
+    assert.equal(typeof revision, 'string')
+    const append = await download(path, 'gzip', false, {
+      'X-Training-Epochs': '1-1', 'X-Training-Prefix': revision,
+    })
+    assert.deepEqual(JSON.parse(append).snapshots, [snapshots[1]])
+    assert.equal(await download(path, 'gzip', false, { 'X-Training-Epochs': '0-2' }), 'null')
+  }
 })
