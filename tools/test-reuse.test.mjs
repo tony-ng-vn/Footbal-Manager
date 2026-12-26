@@ -61,7 +61,7 @@ test('unknown tests and file readers run fresh even after a pass', t => {
   for (let i = 0; i < 2; i++) assert.match(run(a), /0 reused, 2 executed/)
 })
 
-test('two waiting worktrees execute once, then hits bypass a busy slot', {
+test('two cold worktrees share one admission, then hits bypass a busy slot', {
   skip: !['darwin', 'linux'].includes(process.platform), timeout: 30000,
 }, async t => {
   const { a, b } = fixture(t)
@@ -77,24 +77,51 @@ test('two waiting worktrees execute once, then hits bypass a busy slot', {
   const holder = await hold()
   const jobs = [a, b].map(cwd => {
     const child = start(cwd, process.execPath, [runner])
-    let output = ''
+    let output = '', log = ''
+    child.stderr.on('data', data => { log += data })
     child.stdout.on('data', data => { output += data })
     return {
       waiting: once(child.stderr, 'data'),
       done: once(child, 'close').then(([status]) => {
         assert.equal(status, 0, output)
-        return output
+        return { output, log }
       }),
     }
   })
   try {
-    for (const [message] of await Promise.all(jobs.map(job => job.waiting))) assert.match(String(message), /waiting/)
+    const messages = (await Promise.all(jobs.map(job => job.waiting))).join('\n')
+    assert.match(messages, /compute: waiting/)
+    assert.match(messages, /Validation waiting/)
+    assert.doesNotMatch(run(b, 75, { ...options, FM_COMPUTE_WAIT: '0' }), /^RUN /m)
   } finally {
     holder.stdin.end()
   }
-  const output = (await Promise.all(jobs.map(job => job.done))).join('\n')
+  const results = await Promise.all(jobs.map(job => job.done))
+  assert.equal(results.map(r => r.log).join('\n').match(/compute: admitted/g)?.length, 1)
+  const output = results.map(r => r.output).join('\n')
   assert.equal(output.match(/^RUN /gm)?.length, 1)
   assert.equal(output.match(/^REUSED /gm)?.length, 1)
+  // The first caller's pass cannot cover a sibling edited while waiting.
+  writeFileSync(join(a, 'src/value.ts'), 'export const n = 3')
+  writeFileSync(join(b, 'src/value.ts'), 'export const n = 3')
+  const busy = await hold()
+  const first = start(a, process.execPath, [runner])
+  const firstExit = once(first, 'close')
+  await once(first.stderr, 'data')
+  const second = start(b, process.execPath, [runner])
+  const secondExit = once(second, 'close')
+  let report = ''
+  second.stdout.on('data', data => { report += data })
+  try {
+    assert.match(String(await once(second.stderr, 'data')), /Validation waiting/)
+    writeFileSync(join(b, 'src/value.ts'), 'export const n = -1')
+  } finally {
+    busy.stdin.end()
+  }
+  assert.equal((await firstExit)[0], 0)
+  assert.equal((await secondExit)[0], 1)
+  assert.match(report, /negative/)
+  writeFileSync(join(b, 'src/value.ts'), 'export const n = 3')
   const other = await hold()
   try {
     assert.match(run(b, 0, { ...options, FM_COMPUTE_WAIT: '0' }), /1 reused, 0 executed/)
