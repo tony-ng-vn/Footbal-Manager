@@ -7,23 +7,22 @@ function collect(seed: number, split: Split) {
   const game = fixture(seed, split === 'changed', seed % 4 >= 2)
   let state: State | undefined
   let prefix: string | undefined
-  const outcomes = menu.map(arm => {
+  const outcomes = []
+  for (const arm of menu) {
     const result = branch(game, arm, input => {
       state ??= input
       assert.deepEqual(input, state)
     })
-    if (!result) return null
+    if (!result) {
+      assert(!state && !prefix && arm === 'hold')
+      return { split, seed, missing: true as const }
+    }
     prefix ??= result.prefix
     assert.equal(result.prefix, prefix)
-    return result.windows
-  })
-  if (!state || !prefix) {
-    assert(outcomes.every(x => !x))
-    return { split, seed, missing: true as const }
+    outcomes.push(result.windows)
   }
-  const complete = outcomes.filter(x => x !== null)
-  assert.equal(complete.length, menu.length)
-  return { split, seed, prefix, state, outcomes: complete }
+  assert(state && prefix)
+  return { split, seed, prefix, state, outcomes }
 }
 
 export type RecordRow = ReturnType<typeof collect>
@@ -39,7 +38,9 @@ if (isMainThread) {
     for (const i of [0, 1]) parity({ ...fixture(1100000000 + i, !!i), halfSeconds: 120 })
     console.error('Pass-through parity passed')
   }
-  const queue = seeds(split)
+  const part = process.argv[4] ?? 'initial'
+  assert(part === 'initial' || part === 'extra')
+  const queue = seeds(split, part)
   let done = 0
   for (let i = 0; i < n; i++) {
     const worker = new Worker(new URL(import.meta.url), { workerData: split })

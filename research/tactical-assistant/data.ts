@@ -6,9 +6,9 @@ import type { Opening, RecordRow } from './collect.ts'
 import { menu } from './replay.ts'
 import { seeds, type Split } from './splits.ts'
 
-export function validate(rows: RecordRow[], split: Split) {
+export function validate(rows: RecordRow[], split: Split, scope: 'initial' | 'all' = 'initial') {
   rows.sort((a, b) => a.seed - b.seed)
-  assert.deepEqual(rows.map(r => r.seed), seeds(split))
+  assert.deepEqual(rows.map(r => r.seed), seeds(split, scope))
   const openings: Opening[] = []
   const missing: number[] = []
   for (const r of rows) {
@@ -39,13 +39,18 @@ export function validate(rows: RecordRow[], split: Split) {
   return { openings, missing }
 }
 
-export function read(folder: string, split: Split) {
-  const base = join(folder, split + '.jsonl')
+function load(base: string): RecordRow[] {
   let data
   try { data = readFileSync(base) }
   catch (e) {
     if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e
     data = gunzipSync(readFileSync(base + '.gz'))
   }
-  return validate(data.toString().trim().split('\n').map(line => JSON.parse(line)), split)
+  return data.toString().trim().split('\n').map(line => JSON.parse(line))
+}
+
+export function read(folder: string, split: Split, scope: 'initial' | 'all') {
+  const rows = load(join(folder, split + '.jsonl'))
+  if (scope === 'all') rows.push(...load(join(folder, split + '-extra.jsonl')))
+  return validate(rows, split, scope)
 }

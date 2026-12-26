@@ -7,14 +7,16 @@ import { choose, fit, type Tree } from './policy.ts'
 import { menu } from './replay.ts'
 import { net, score } from './scoring.ts'
 
-const [, , mode, folder, path] = process.argv
+const [, , mode, folder, requested, path] = process.argv
+assert(requested === 'initial' || requested === 'all')
+const scope = requested
 const target = 2 // five minutes, chosen before collection
 const actions = (r: Opening) => r.outcomes.map(w => score(w[target]))
 
 function train() {
-  const { openings, missing } = read(folder, 'train')
+  const { openings, missing } = read(folder, 'train', scope)
   const data = openings.map(r => ({ state: r.state, values: actions(r) }))
-  return { menu, missing, narrow: fit(data, 2), wide: fit(data, menu.length) }
+  return { scope, menu, missing, narrow: fit(data, 2), wide: fit(data, menu.length) }
 }
 type Model = ReturnType<typeof train>
 
@@ -74,7 +76,7 @@ if (mode === 'train') {
   assert.deepEqual(model, train())
   const seen = new Set<string>()
   const report = Object.fromEntries((['train', 'familiar', 'changed'] as const).map(split => {
-    const { openings, missing } = read(folder, split)
+    const { openings, missing } = read(folder, split, scope)
     for (const r of openings) {
       assert(!seen.has(r.prefix))
       seen.add(r.prefix)
