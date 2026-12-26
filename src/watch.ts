@@ -344,6 +344,8 @@ async function train(){
         if(inspecting) state('REVIEW')
         else if(snapshots.length && (data.id!==runId || snapshots.length<=data.epoch)) state('WAITING')
         else state(done?'FINISHED':Date.now()-data.time>15000?'STALE':'LIVE')
+        // Match Timing only after history catches up. During review, done describes the selected epoch.
+        if(runId && data.id===runId && data.epoch===data.total && snapshots.length===data.epoch+1) delay=2500
       }
     }catch{state('OFFLINE')}
   }else if(!paused){
