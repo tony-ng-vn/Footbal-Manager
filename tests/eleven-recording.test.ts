@@ -95,6 +95,42 @@ test('transferred decisions agree across the packet reason limit', () => {
   assert.equal(bytes(wide) - bytes(compact), 12 * decisions)
 })
 
+test('a one-tick packet preserves kick and sighting offsets beyond one byte', () => {
+  const config = reference(42)
+  // Put the taker first. Even compact rows would put the first kick
+  // 64 * 4 words away, which would wrap to the absent offset of zero.
+  for (const { plan, roster, starter } of config.teams) {
+    const roles = plan.roles
+    for (let number = 12; number <= 32; number++) {
+      roles.push({ ...roles[1], number, home: [-.7, (number - 22) / 12] })
+      roster.push({ ...roster[1], number })
+    }
+    roles.unshift(...roles.splice(roles.findIndex(p => p.number === starter), 1))
+  }
+  const views: Belief[] = []
+  const [opening] = match(config, { observe(view) { views.push(view) } })
+  const intent = opening.frame.intents[0], ball = views[0].ball
+  assert(intent.aim && ball)
+
+  const [packet] = record(config, 1)
+  // The integer view must start at the same byte as the decision view.
+  const shifted = new Float32Array(packet.decisions.length + 1).subarray(1)
+  shifted.set(packet.decisions)
+  packet.decisions = shifted
+  const archive = new Archive()
+  archive.append(structuredClone(packet, { transfer: packetArrays(packet).map(a => a.buffer) }))
+  const saved = archive.inspect(0, 0)
+  assert.equal(saved.action, intent.action)
+  assert.equal(saved.reason, intent.reason)
+  assert.equal(saved.chosenAt, intent.chosenAt)
+  assert.equal(saved.swing, Math.fround(intent.swing))
+  assert.deepEqual(saved.aim, { x: Math.fround(intent.aim.x), y: Math.fround(intent.aim.y) })
+  assert.deepEqual(saved.ball, {
+    age: Math.fround(ball.age), x: Math.fround(ball.x), y: Math.fround(ball.y),
+    vx: Math.fround(ball.vx), vy: Math.fround(ball.vy),
+  })
+})
+
 test('a keeper sees only their last recorded estimate with elapsed time, including after a seek', () => {
   const config = reference(83167)
   config.halfSeconds = 1.05 // ends change between two 5 Hz traces
