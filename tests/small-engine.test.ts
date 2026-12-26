@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { DT, RADIUS } from '../src/physics/types.ts'
 import { yieldToBall } from '../src/small-match/ankle.ts'
+import { drill, request, rolling, runner } from '../research/contact/drills.ts'
+import { spinDecay } from '../src/physics/motion.ts'
 import { simulate } from '../src/small-match/engine.ts'
 import { field, type Boot, type Brain, type Intent, type Motor, type Runner } from '../src/small-match/model.ts'
 import { firstExit } from '../src/small-match/rules/boundary.ts'
@@ -110,6 +112,7 @@ test('each end scores for its attacker, then the conceding team actually takes t
     assert.equal(opening.kind, 'restart')
     assert.equal(strike.kind, 'strike')
     assert.equal(strike.player, opening.player)
+    assert.equal(strike.decisionTick, Math.floor(strike.time * TICK_HZ))
     assert(strike.time > 0 && strike.speed! > 12)
     assert.equal(goal.kind, 'goal')
     assert.equal(goal.team, team)
@@ -241,4 +244,31 @@ test('a full minute with no plant cannot release a dead ball or leak state betwe
   assert(frames.every((f, i) => f.tick === i && f.ball.x === 0 && f.players.every(p => Number.isFinite(p.x))))
   assert.deepEqual(events.map(e => e.kind), ['restart'])
   assert.equal(frames[0].restart?.spot.y, 0)
+})
+
+test('the recorded turn uses the incoming spin until the ball actually hits the post', () => {
+  const ball = rolling(15.71, 2.05, 20)
+  ball.spin.z = 40
+  const { options, from } = drill({ players: [runner(0, 0)], ball, seconds: 1 / TICK_HZ, command: p => request(p, 0) })
+  let turn = 0, outgoing = 0
+  const replay = simulate(options, { from, turn(step, x, y, z) { if (!step) turn = z },
+    inspect(step, state) { if (step === 1) outgoing = state.spin.z } })
+  const time = replay.frameHits![0].time
+  assert(time > DT / 2 && time < DT && outgoing > 0 && outgoing < 25)
+  const incoming = Math.fround(40 * spinDecay(2.4, time))
+  assert(Math.abs(turn - (incoming * time + outgoing * (DT - time))) < 1e-8)
+})
+
+test('a spent swing can recover while the referee waits for a player to return', () => {
+  for (const held of [false, true]) {
+    const players = [runner(-1, 0), runner(-3, 2, 0, 0, 1)]
+    const { options, from } = drill({ players, ball: rolling(0, 0), seconds: 1 / TICK_HZ,
+      command: p => request(p, 0, held ? 8 : 0) })
+    from.restart = { kind: 'kickoff', team: 0, taker: players[0].id, spot: { x: 0, y: 0 } }
+    from.spent.add(0)
+    const replay = simulate(options, { from, before(state) {
+      if (state.tick === 1) assert.equal(state.spent.has(0), held)
+    } })
+    assert(replay.frames.every(f => f.restart?.waiting))
+  }
 })

@@ -68,7 +68,8 @@ export function audit(replay: Replay) {
       const e = events[event]
       // A boot already touching the ball can start a strike at fraction zero
       // of the new step, after this observation has been taken.
-      if ((e.kind === 'strike' || e.kind === 'touch') && e.time >= time - epsilon) break
+      if ((e.kind === 'strike' || e.kind === 'touch') &&
+          (e.decisionTick === undefined ? e.time >= time - epsilon : e.decisionTick >= i)) break
       event++
       if (e.kind === 'goal') score[e.team]++
       if (e.kind === 'restart') reset = true
