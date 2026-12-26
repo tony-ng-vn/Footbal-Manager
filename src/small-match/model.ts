@@ -4,7 +4,6 @@ import { TICK_HZ, type Frame, type Player } from '../types.ts'
 
 export const substeps = Math.round(1 / (TICK_HZ * DT))
 export type Pitch = Readonly<{ length: number, width: number, goalWidth: number, goalHeight: number }>
-// Optional marked areas for fixtures with regulated restart distances (metres).
 export type MarkedPitch = Pitch & Readonly<{
   circle: number, boxDepth: number, boxWidth: number, corner: number, touchlineDistance: number
   goalArea: number, goalAreaWidth: number
@@ -16,11 +15,9 @@ export const OFFSET = .4 // single effective boot in front of the pelvis
 export const contactDistance = RADIUS + .1
 export const bootRadius = contactDistance - RADIUS
 export const bodyRadius = .32 // horizontal player collision radius, metres
-// Translation (m/s), planted acceleration (m/s^2) and turn (rad/s).
-// Both the motor and players' estimates of reach use these upper bounds.
+// Shared speed (m/s), planted acceleration (m/s^2) and turn (rad/s) limits.
 export const running = Object.freeze({ speed: 6, acceleration: 9, turn: 6 })
-// Inside braking range the desired velocity closes the remaining gap
-// over a quarter second. The same horizon leads a moving target.
+// Use the motor braking interval to lead moving targets.
 export const approachTime = .25
 // Minimum planted preparation (s) and change in boot speed (m/s per second).
 export const swingLimit = Object.freeze({ prepare: .05, acceleration: 60 })
@@ -70,7 +67,6 @@ export type Intent = {
 export const copyIntent = (d: Intent): Intent =>
   ({ ...d, target: { ...d.target }, aim: d.aim && { ...d.aim } })
 
-// A sensor can filter the simultaneous snapshot. A decision sees only its result.
 export type Sight = {
   tick: number
   self: Runner
@@ -95,11 +91,9 @@ export const canPlay = (view: Belief, p: Runner) => p.id !== view.restrictedPlay
 export type Support = (belief: Belief) => Intent
 export type Brain = () => (sight: Sight) => Intent // one independent memory per player
 
-// Motor runs once per DT for all bodies, resolves contact between players and
-// returns the actual effective boot point and available swing for each runner.
+// Return the achieved boot position and swing after resolving body collisions each DT.
 export type Boot = Point & { preparationSteps?: number, swing: number, plant: -1 | 0 | 1, phase: number }
 export type Motor = () => (players: Runner[], intents: Intent[], pitch?: Pitch) => Boot[]
-// A period starts from a legal formation. Pausing a live game never starts a period.
 export type Period = {
   pitch: Pitch | MarkedPitch, homeDirection: Direction, circle: number, opening: Team, offside?: boolean
   players: readonly Runner[], startTick: number, score: [number, number]

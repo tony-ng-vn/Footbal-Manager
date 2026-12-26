@@ -85,21 +85,18 @@ export function makeSupport(profile: SupportProfile = defaultProfile): Support {
     }
     const sign = self.team === 0 ? 1 : -1
     const goal = { x: -sign * half, y: 0 }
-    // Sightings already estimate the present. Look a quarter second ahead
-    // and give old observations less influence on the race and on open space.
+    // Project a quarter second beyond the estimated present and discount older tracks.
     const origin = ball && !restart ? ahead(ball) : seen
     const runners: Estimate[] = [...others.filter(p => p.age < 1), { ...self, age: 0 }].map(p => ({
       ...ahead(p), id: p.id, number: p.number, ally: p.team === self.team, uncertainty: p.age * 3
     })).sort((a, b) => reach(a, origin) - reach(b, origin) || (a.id < b.id ? -1 : 1))
-    // The brain only delegates off-ball work. The likely pursuer is another player.
     const eligible = (p: Estimate) => p.id !== restrictedPlayer && (!restart || p.id === restart.taker)
     const lead = runners.find(p => p.ally && p.id !== self.id && eligible(p))
     const rival = runners.find(p => !p.ally && eligible(p))
     const attack = restart ? restart.team === self.team
       : !!lead && reach(lead, origin) < (rival ? reach(rival, origin) : 6)
 
-    // Predict where a better placed teammate could go first. Each player
-    // does this locally, so different sightings can still lead to mistakes.
+    // Predict the better placed teammate first using only this player's sightings.
     const available = runners.filter(p => p.ally && p !== lead)
     const situation = { origin, runners, attack, sign, range, lead, restart }
     const threats = runners.filter(p => !p.ally && p !== rival)
@@ -112,14 +109,12 @@ export function makeSupport(profile: SupportProfile = defaultProfile): Support {
     for (;;) {
       available.sort((a, b) => reach(a, focus) - reach(b, focus))
       const next = available.shift()!
-      // Cover the reachable side of the shooting angle even if a teammate
-      // standing on the other side has gone out of sight.
+      // Cover the reachable side even if the opposite defender is out of sight.
       if (focus === screen) {
         focus = { x: screen.x, y: screen.y + limit(next.y - screen.y, depth * field.goalWidth / 2) }
       }
       const target = destination(next, focus, situation)
       if (next.id === self.id) {
-        // Turn and run back instead of backpedalling the length of the pitch.
         const returning = restart && mustReturn(restart, self)
         const face = returning ? target : seen
         return { action: attack ? 'support' : 'cover', target, swing: 0,

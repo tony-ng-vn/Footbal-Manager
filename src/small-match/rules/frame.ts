@@ -3,8 +3,7 @@ import { field as small, type Pitch, type Point } from '../model.ts'
 
 type Member = { part: 'post' | 'bar', min: Vec, max: Vec }
 export type FrameHit = { part: Member['part'], fraction: number, position: Vec, normal: Vec, resting?: boolean }
-// Rectangular stock, matching match-view/ground.ts. The mouth is the clear
-// opening. Subtract the ball radius in z because positions store clearance.
+// Positions store ground clearance, so subtract the ball radius from the visible frame height.
 const postHalfWidth = .05
 function goalMembers(field: Pitch) {
   const end = field.length / 2, half = field.goalWidth / 2, height = field.goalHeight
@@ -31,8 +30,6 @@ function separation(position: Vec, { min, max }: Member) {
   if (distance) return { distance, normal: { x: x / distance, y: y / distance, z: z / distance } }
 }
 
-// The upright is the same solid surface for a ball and a runner. The
-// crossbar clears the runner disc. Only a nearby post can constrain it.
 export function nearbyPost(p: Point, reach: number, field: Pitch = small) {
   const end = field.length / 2, half = field.goalWidth / 2
   if (Math.abs(Math.abs(p.x) - end) >= postHalfWidth + reach ||
@@ -46,9 +43,7 @@ export function nearbyPost(p: Point, reach: number, field: Pitch = small) {
   }
 }
 
-// Sweep a sphere against a box. Between crossings of its face planes, the
-// nearest feature stays fixed and squared distance is a quadratic. This
-// preserves glancing rebounds around edges and corners of the frame.
+// Between face crossings the nearest feature is fixed, making squared distance quadratic.
 function sweep(a: Vec, b: Vec, member: Member, radius = RADIUS): FrameHit | undefined {
   const { min, max, part } = member
   const cuts = [0, 1]
@@ -85,8 +80,7 @@ function sweep(a: Vec, b: Vec, member: Member, radius = RADIUS): FrameHit | unde
   }
 }
 
-// A tangent plane extends beyond a corner. Constrain the foot only if its
-// segment actually enters the same rounded clearance envelope as the ball.
+// Check the rounded corner because the tangent plane extends past it.
 export function postDeflection(from: Point, to: Point, radius: number, field: Pitch = small) {
   const dx = to.x - from.x, dy = to.y - from.y
   const post = nearbyPost(from, radius + Math.abs(dx) + Math.abs(dy), field)
@@ -98,9 +92,7 @@ export function postDeflection(from: Point, to: Point, radius: number, field: Pi
   return { x: normal.x * depth, y: normal.y * depth }
 }
 
-// Infinite-mass limit of physics/strike.ts. For a thin shell, cancelling
-// tangential slip takes 2/5 of the slip speed as a velocity impulse. Cap
-// this by Coulomb friction. Material coefficients are provisional.
+// Thin shell against a fixed frame. Cancelling slip needs 2/5 of its speed before friction limits.
 const restitution = .72, friction = .24
 export function frameImpulse({ velocity: v, spin: w }: Ball, n: Vec, bounce: number) {
   const closing = -(v.x*n.x + v.y*n.y + v.z*n.z)
@@ -121,8 +113,7 @@ export function frameImpulse({ velocity: v, spin: w }: Ball, n: Vec, bounce: num
   return true
 }
 
-// The engine supplies its own integrator. Test real closing motion before
-// choosing the winner: a separating graze must not hide an adjacent face.
+// A separating graze must not hide a closing hit on an adjacent face.
 export function frameImpact(ball: Ball, free: Ball, duration: number, before: number,
   travel: (ball: Ball, seconds: number) => Ball, field: Pitch = small) {
   const end = field.length / 2
@@ -145,8 +136,7 @@ export function frameImpact(ball: Ball, free: Ball, duration: number, before: nu
   }
   if (first || !grazing || before <= 1) return first
 
-  // A tangent ball can accelerate back into the surface during a substep.
-  // Apply resting support only to real overlap at the end of the chord.
+  // Acceleration can press a tangent ball into the frame by the end of the step.
   const at = travel(ball, duration)
   const incomingSpin = { ...at.spin }
   for (const member of goalMembers(field)) {
@@ -161,9 +151,7 @@ export function frameImpact(ball: Ball, free: Ball, duration: number, before: nu
   return first
 }
 
-// A return before the previous impact has cleared can press a foot and
-// the same fixed member against the ball at once. Only already struck
-// members can support load. A near miss never creates a new contact.
+// Only a previously struck member can support the ball against a foot on a rebound.
 export function supportFaces(at: Vec, prior: FrameHit[] | undefined, band: number, field: Pitch = small) {
   if (!prior) return []
   const faces: Vec[] = []

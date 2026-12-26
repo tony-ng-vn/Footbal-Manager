@@ -9,8 +9,7 @@ export { trackBall, type Attention } from './perception/gaze.ts'
 
 type Options = { attention?: Attention }
 function run(seed: number, seconds: number, { attention }: Options, record?: (belief: Belief) => void) {
-  // The sensor builds a fresh belief per decision. An external policy can
-  // retain it, so use the copying observer whenever one is supplied.
+  // An attention policy can retain the belief, so detach the observer copy in that case.
   const brain = makeBrain(support, attention ? { attention, observe: record } : { record })
   return simulate({ seed, seconds, brains: [brain, brain], motor })
 }

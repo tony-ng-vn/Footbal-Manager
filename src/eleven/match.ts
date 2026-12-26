@@ -17,13 +17,11 @@ export type Fixture = {
   seed: number, pitch: Ground, halfSeconds: number, offside: boolean, opening: Team, homeDirection: Direction, teams: [Side, Side]
 }
 export type Command = Adjustment & { team: Team }
-// At the change of ends there are two poses at one instant, but only one
-// active decision. Keep the old physical endpoint for sub-tick playback.
+// Both halves share one tick. Playback also needs the pose just before the cut.
 export type HalfEnd = Pick<MatchFrame, 'players' | 'boots' | 'ball' | 'score'>
 export type MatchSample = Sample & { period: 1 | 2, changes: Command[], halfEnd?: HalfEnd }
 
-// Fictional players. Peripheral is a cosine offset in the view cone, lead a
-// multiplier of the observed run extrapolation. Both affect options, not luck.
+// Peripheral offsets the view cosine. Lead scales the projected run time.
 function side(name: string, short: string, template: Plan, profiles: [number, number][]): Side {
   const plan = structuredClone(template)
   const roster = plan.roles.map(({ number, name }, i) =>
@@ -44,8 +42,7 @@ export function reference(seed = 20261220): Fixture {
   ] }
 }
 
-// A sideline sample contains counts and territory, never an intention or
-// another observer's memory. Estimate possession from proximity to the ball.
+// Coaches estimate possession from positions alone.
 export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, team: Team, sign: Direction,
   pitch: Ground, offside: boolean): CoachView {
   const ball = state.ball.position
@@ -65,13 +62,10 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
   }
   let behind = 0
   if (carrier && carrier.team !== team) {
-    // Assess the next pass only. This is a touchline estimate, never
-    // the referee's decision on a pass that has already been played.
     const players = state.players
     const direction = sign === 1 ? -1 : 1
     const { line, limit } = offsideBounds({ players, player: carrier, direction, ball })
     const depth = line + lineDrop
-    // A deeper line cannot deny space that is already beyond the pitch.
     if (depth < pitch.length / 2) {
       const defenders = players.filter(p => p.team === team).map(p => ({ ...p, age: 0 }))
       const pressed = defenders.some(p => arrival(p, ball) <= approachTime)
@@ -81,8 +75,7 @@ export function sideline(state: Pick<MatchState, 'tick' | 'players' | 'ball'>, t
         if (offside && p !== carrier && position > limit) continue
         if (position > line) { behind++; continue }
         if (pressed || p === carrier || direction * p.vx <= 0) continue
-        // Could this run beat us to the space a drop would protect?
-        // Compare a normal ground pass with the same races players use.
+        // Test whether the run could beat a normal pass into the space a drop protects.
         const target = { x: direction * depth, y: p.y }
         const length = distance(ball, target)
         const swing = passSwing(length)
@@ -141,8 +134,6 @@ export function* match(fixture: Fixture, options: { observe?: Observe, seconds?:
       }
     }, squadViews)) {
       if (!second && sample.frame.tick === cut) {
-        // Preserve the last substep of the half. The break is a cut, never
-        // a 50 ms sprint to the opposite goal. Keep a single clock sample.
         tail = sample
         break
       }

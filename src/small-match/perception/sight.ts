@@ -14,8 +14,7 @@ function measured(p: Point, tick: number, last?: Track<Motion>): Motion {
   return { x: p.x, y: p.y, vx: (p.x - from.x) * rate, vy: (p.y - from.y) * rate }
 }
 
-// A short rolling forecast for both unseen travel and interception.
-// No spin, future contacts or true ball velocity are available to the observer.
+// Forecast a roll without access to spin or true ball velocity.
 export function roll(ball: Motion, seconds: number, speed = Math.hypot(ball.vx, ball.vy)): Motion {
   const t = Math.min(seconds, speed / 1.5)
   const fraction = speed ? 1 - 1.5 * t / speed : 0
@@ -24,8 +23,7 @@ export function roll(ball: Motion, seconds: number, speed = Math.hypot(ball.vx, 
     vx: ball.vx * fraction, vy: ball.vy * fraction }
 }
 
-// A lost runner is unlikely to keep going straight for very long.
-// Account for time already extrapolated from the last sighting.
+// Limit total extrapolation from the last sighting, including time already unseen.
 const runTime = (seconds: number, age: number) => Math.min(seconds, Math.max(0, .5 - age))
 
 export function projectRun<T extends Runner>(p: T, seconds: number, age = 0): T {
@@ -51,8 +49,7 @@ export type SensorMemory = {
   restarting?: boolean
 }
 
-// The useful peripheral field narrows as the observer accelerates.
-// A larger cosine threshold narrows the peripheral cone.
+// A higher cosine threshold narrows peripheral vision at speed.
 export const viewCutoff = (peripheral: number, speed: number) => -.35 + peripheral + .07 * speed
 
 export function makeSensor(memory: SensorMemory = { runners: new Map() }, peripheral = 0,
@@ -61,8 +58,7 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
   let sortedIds: string[] = []
   return ({ tick, self, others, ball: raw, ballHeight, restart, contactAt, justTouched, recovering, restrictedPlayer }) => {
     const { runners } = memory
-    // A displacement spanning our own impact mixes incoming and outgoing
-    // motion. Start as for a first sighting, even if the ball is now hidden.
+    // A displacement spanning a felt impact mixes incoming and outgoing motion.
     if (contactAt !== undefined && contactAt !== memory.contactAt) {
       memory.contactAt = contactAt
       memory.ball = undefined
@@ -95,8 +91,7 @@ export function makeSensor(memory: SensorMemory = { runners: new Map() }, periph
     }
     const belief: Belief = { tick, self: { ...self }, justTouched, recovering, restrictedPlayer, others: [] }
     if (gaze) belief.gaze = direction
-    // The caller can edit or restore tracks between ticks, even at the same size.
-    // Reuse only the order, never a previous belief or its runner objects.
+    // Restored memories can change keys without changing size. Cache only the verified order.
     const ordered = sortedIds.length === runners.size && sortedIds.every(id => runners.get(id)?.seen.id === id)
     let cacheable = true
     for (const id of ordered ? sortedIds : runners.keys()) {
