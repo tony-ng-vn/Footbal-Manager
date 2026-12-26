@@ -23,6 +23,7 @@ The simulation runs through two 45-minute halves with a change of ends.
 Keepers use their feet, touchline restarts are kicked, and fouls and cards are outside the current rules.
 
 Run `npm run build:match` to type-check the 11v11 viewer and its worker and bundle them without the research directory.
+Run `npm run test:eleven -- --built` to compare that bundle with the Node simulation.
 Serve `artifacts/build/match` at the site root and open `/eleven.html`.
 The full `npm run build` still checks the labs and writes to `dist`.
 

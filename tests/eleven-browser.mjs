@@ -9,8 +9,10 @@ import { displayRadius } from '../src/match-view/stage.ts'
 import { TICK_HZ } from '../src/types.ts'
 import { withBrowser } from '../tools/body-browser.mjs'
 
+const built = process.argv.includes('--built')
 const full = process.argv.includes('--full')
 const workerOnly = process.argv.includes('--worker-only')
+if (built && workerOnly) throw new Error('The worker-only check loads the development entry point.')
 if (full && workerOnly) throw new Error('Use --full for the complete viewer check or --worker-only for the opening.')
 const seed = process.argv.find(arg => arg.startsWith('--seed='))?.slice(7)
 const fixture = reference(seed === undefined ? undefined : Number(seed))
@@ -396,7 +398,10 @@ await withBrowser(async page => {
     assert.equal(await page.getAttribute('#match', 'data-state'), 'paused')
     assert.equal(await page.textContent('#clock'), '89:50')
   }
-  assert.deepEqual(workers, ['/src/eleven/worker.ts'])
+  if (built) {
+    assert.equal(workers.length, 1)
+    assert.match(workers[0], /^\/assets\/worker-.+\.js$/)
+  } else assert.deepEqual(workers, ['/src/eleven/worker.ts'])
   recording = await page.evaluate(() => window.recording)
   if (!full) {
     // Stall only packet delivery in a fresh run. The original first packet
@@ -434,7 +439,7 @@ await withBrowser(async page => {
     await page.waitForSelector('#play')
     assert.equal(Number(await seek.inputValue()), linked)
   }
-}, { width: 1280, height: 800 })
+}, { width: 1280, height: 800 }, { previewMode: built ? 'match' : undefined })
 
 // Run the generator fresh after closing Chromium. Only the display poses use Float32.
 const byPosition = (a, b) => a[0] - b[0] || a[1] - b[1]
