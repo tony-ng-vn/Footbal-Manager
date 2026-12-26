@@ -1,11 +1,10 @@
 import { estimateBall, type Sample } from './perception/ball.ts'
-import { motor } from './movement.ts'
+import { bootAt, motor } from './movement.ts'
 import { stepBall, stopsShort } from './rules/contact.ts'
-import { substeps } from './engine.ts'
 import { sin, cos, atan2, angle, wrap } from './angles.ts'
 import { TICK_HZ } from '../types.ts'
 import { DT, RADIUS, type Ball as PhysicalBall } from '../physics/types.ts'
-import { OFFSET, distance, inside, limit, approachTime, copyIntent, contactDistance, running, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
+import { OFFSET, distance, inside, limit, approachTime, canPlay, copyIntent, contactDistance, running, substeps, windup, field as small, type Boot, type Pitch, type Direction, type Belief, type Brain, type Intent, type Point, type Runner, type Support } from './model.ts'
 import { attacks } from './rules/boundary.ts'
 import { arrival, beyondReach, danger, deflection, meetingPoint, passDanger, passSwing, passTime, receptionTime } from './perception/reach.ts'
 import { readLine } from './perception/line.ts'
@@ -96,10 +95,8 @@ export const pursuitSeconds = pursuitInterval * pursuitSteps
 const inPlay = (p: Point, field: Pitch) =>
   Math.abs(p.x) <= field.length / 2 && Math.abs(p.y) <= field.width / 2
 
-// Reaching a future point early does not win the ball until it arrives.
-// Refine a reachable interval to a single physical step for race priority.
-// Keep the reachable plant target. Moving it back to the first instant
-// of boot reach asks the runner to keep stepping into the incoming pass.
+// Refine race time to one physics step. Keep the plant target so the
+// runner can stop there instead of stepping through the incoming pass.
 function meeting(p: Runner, ball: Ball, speed: number, field: Pitch, low: number, high: number, point?: Point) {
   while (high - low > DT) {
     const mid = (low + high) / 2
@@ -114,44 +111,52 @@ function meeting(p: Runner, ball: Ball, speed: number, field: Pitch, low: number
 }
 
 export function intercept(p: Runner, ball: Ball, field: Pitch, timed = true) {
+  return pursuit(ball, field, timed)(p)
+}
+
+// One observation gives one rolling path. Runners share its samples, but
+// their closest crossings and reachable intervals depend on their own motion.
+export function pursuit(ball: Ball, field: Pitch, timed = true) {
   const speed = Math.hypot(ball.vx, ball.vy)
-  // A velocity inferred from sightings can exceed the motor limit.
-  const withinLimit = p.vx * p.vx + p.vy * p.vy <= running.speed * running.speed
-  // A fast pass may come and go between two samples. Also test the
-  // closest crossing of the runner's position on that short segment.
-  let along = timed ? (p.x - ball.x) * ball.vx + (p.y - ball.y) * ball.vy : 0
-  for (let step = 0; ; step++) {
-    const t = step * pursuitInterval
-    const point = roll(ball, t, speed)
-    if (along > 0 && step) {
-      const left = (p.x - point.x) * ball.vx + (p.y - point.y) * ball.vy
-      if (left < 0) {
-        const mid = t - pursuitInterval + pursuitInterval * along / (along - left)
-        const at = roll(ball, mid, speed)
-        if (inPlay(at, field) && arrival(p, at) <= mid) {
-          const plant = inPlay(point, field) && arrival(p, point) <= t ? point : at
-          return meeting(p, ball, speed, field, t - pursuitInterval, mid, plant)!
+  const path: ReturnType<typeof roll>[] = []
+  return (p: Runner) => {
+    // A velocity inferred from sightings can exceed the motor limit.
+    const withinLimit = p.vx * p.vx + p.vy * p.vy <= running.speed * running.speed
+    // A fast pass may come and go between two samples. Also test the
+    // closest crossing of the runner's position on that short segment.
+    let along = timed ? (p.x - ball.x) * ball.vx + (p.y - ball.y) * ball.vy : 0
+    for (let step = 0; ; step++) {
+      const t = step * pursuitInterval
+      const point = path[step] ??= roll(ball, t, speed)
+      if (along > 0 && step) {
+        const left = (p.x - point.x) * ball.vx + (p.y - point.y) * ball.vy
+        if (left < 0) {
+          const mid = t - pursuitInterval + pursuitInterval * along / (along - left)
+          const at = roll(ball, mid, speed)
+          if (inPlay(at, field) && arrival(p, at) <= mid) {
+            const plant = inPlay(point, field) && arrival(p, point) <= t ? point : at
+            return meeting(p, ball, speed, field, t - pursuitInterval, mid, plant)!
+          }
         }
+        along = left
       }
-      along = left
+      if (!inPlay(point, field)) {
+        // Anticipate where the rolling path meets the first line. The body
+        // still has to brake and the officials still decide when it goes out.
+        const part = Math.min(toLine(ball.x, point.x, field.length / 2), toLine(ball.y, point.y, field.width / 2))
+        const end = inside({ x: ball.x + part * (point.x - ball.x), y: ball.y + part * (point.y - ball.y) }, field, 0)
+        const time = arrival(p, end)
+        const exit = { point: end, time, exitsFirst: timed || time > t }
+        if (!timed || !step || time > t) return exit
+        return meeting(p, ball, speed, field, t - pursuitInterval, t) ?? exit
+      }
+      // A stopped ball or the last sample still needs an exact time, even if late.
+      const last = step === pursuitSteps || (!point.vx && !point.vy)
+      if (!last && withinLimit && beyondReach(p, point, t)) continue
+      const time = arrival(p, point)
+      if (timed && step && time <= t) return meeting(p, ball, speed, field, t - pursuitInterval, t, point)!
+      if (time <= t || last) return { point, time, exitsFirst: false }
     }
-    if (!inPlay(point, field)) {
-      // Anticipate where the rolling path meets the first line. The body
-      // still has to brake and the officials still decide when it goes out.
-      const part = Math.min(toLine(ball.x, point.x, field.length / 2), toLine(ball.y, point.y, field.width / 2))
-      const end = inside({ x: ball.x + part * (point.x - ball.x), y: ball.y + part * (point.y - ball.y) }, field, 0)
-      const time = arrival(p, end)
-      if (timed && !step) return { point: end, time, exitsFirst: true }
-      if (timed && time <= t) return meeting(p, ball, speed, field, t - pursuitInterval, t) ??
-        { point: end, time, exitsFirst: true }
-      return { point: end, time, exitsFirst: time > t }
-    }
-    // A stopped ball or the last sample still needs an exact time, even if late.
-    const last = step === pursuitSteps || (!point.vx && !point.vy)
-    if (!last && withinLimit && beyondReach(p, point, t)) continue
-    const time = arrival(p, point)
-    if (timed && step && time <= t) return meeting(p, ball, speed, field, t - pursuitInterval, t, point)!
-    if (time <= t || last) return { point, time, exitsFirst: false }
   }
 }
 
@@ -162,7 +167,7 @@ function settle({ self, others }: Belief, ball: Ball, field: Pitch, speed: numbe
   if (self.keeper || ball.age) return
   const seconds = receptionTime({ ...self, vx: 0, vy: 0 }, ball, speed)
   if (seconds > pursuitSeconds) return
-  const point = roll(ball, seconds)
+  const point = roll(ball, seconds, speed)
   if (Math.abs(point.x) >= field.length / 2 || Math.abs(point.y) >= field.width / 2 ||
       arrival(self, point) > seconds) return
   let checked = false
@@ -185,7 +190,7 @@ export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: O
   const move = motor(boot && new Map([[self.id, { phase: boot.phase, plant: boot.plant,
     swing: boot.swing, preparationSteps: boot.preparationSteps ?? 0 }]]))
   const spent = new Set<number>()
-  let start: Boot[] = [boot ? { ...boot } : { ...shift(self, self.facing, OFFSET), plant: -1, phase: 0, swing: 0 }]
+  let start = [boot ?? bootAt(self)]
   let state = estimate ?? {
     position: { x: ball.x, y: ball.y, z: 0 },
     velocity: { x: ball.vx, y: ball.vy, z: 0 },
@@ -212,16 +217,11 @@ export function forecastRelease(self: Runner, ball: Ball, kick: Kick, options: O
   }
 }
 
-// Live approaches can correct contact. Restarts use a stationary run-up instead.
-function timedApproach(options: Options, view: Belief) {
-  return options.timedRoutes && !view.restart
-}
-
 function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | undefined,
     samples: Sample[] | undefined, runs?: ReadonlyMap<string, number>, onlyReceiver?: string): Kick {
-  const timed = timedApproach(options, belief)
-  const estimate = timed && samples ? estimateBall(ball, samples) : undefined
   const { self, others, restart } = belief
+  const timed = options.timedRoutes && !restart
+  const estimate = timed && samples ? estimateBall(ball, samples) : undefined
   const { pitch: field = small, homeDirection } = options
   const direction = attacks(self.team, homeDirection)
   const goal = { x: direction * field.length / 2, y: 0 }
@@ -333,12 +333,6 @@ function chooseKick(belief: Belief, ball: Ball, options: Options, boot: Boot | u
     reason: 'No clear target. Play infield and offer support.' }
 }
 
-// Look one decision plus the preparation of a short swing ahead.
-// A full stride can run the foot continuously into a slowing ball.
-function follow(ball: Ball, facing: number, swing: number) {
-  return shift(roll(ball, 1 / TICK_HZ + windup(swing)), facing, -finishDistance)
-}
-
 function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movingTouch = false, placeContact = false): Intent {
   const bearing = angle(self, ball)
   const facing = angle(ball, kick.aim)
@@ -348,7 +342,7 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
   // the wrong side. Approach the last few centimetres along the swing line.
   const around = Math.abs(turn) > 1 && d < 2
   const across = Math.abs(d * sin(turn))
-  const linedUp = !around && Math.abs(turn) < .5 && across < .2
+  const linedUp = Math.abs(turn) < .5 && across < .2
   // The motor closes on its target over approachTime. Allow for that
   // much roll even when stepping sideways into the line of the kick.
   // The swing still needs the current ball and a live, aligned approach.
@@ -429,23 +423,25 @@ export function makeBrain(support: Support, options: Options = {}) {
         }
       } else {
         memory.scan = undefined
-        // A restart taker must make space until somebody else plays the ball.
-        if (self.id === belief.restrictedPlayer) return support(belief)
-        if (contest && !contest(belief, self)) return support(belief)
-        const me = intercept(self, ball, field, !!options.timedRoutes)
+        const eligible = (p: Runner) => canPlay(belief, p) && (!contest || contest(belief, p))
+        if (!eligible(self)) return support(belief)
+        const race = pursuit(ball, field, !!options.timedRoutes)
+        const me = race(self)
         for (const p of others) {
-          if (p.team !== self.team || p.id === belief.restrictedPlayer) continue
-          if (contest && !contest(belief, p)) continue
-          const time = intercept(p, ball, field, !!options.timedRoutes).time + .5 * p.age
+          if (p.team !== self.team || !eligible(p)) continue
+          const time = race(p).time + .5 * p.age
           if (time < me.time || (time === me.time && p.id < self.id)) return support(belief)
         }
         const speed = Math.hypot(ball.vx, ball.vy)
+        const incoming = -(cos(bearing) * ball.vx + sin(bearing) * ball.vy)
         const d = distance(self, ball)
         if (belief.justTouched && speed > 1.5 && d < 1.1) {
           if (options.timedRoutes && !ball.age && commitment?.kick.action === 'carry' &&
-              speed < running.speed && ball.vx * cos(bearing) + ball.vy * sin(bearing) > .5 * speed)
-            return { action: 'chase', facing: bearing, target: follow(ball, bearing, commitment.kick.swing), swing: 0,
+              speed < running.speed && incoming < -.5 * speed) {
+            const next = roll(ball, 1 / TICK_HZ + windup(commitment.kick.swing), speed)
+            return { action: 'chase', facing: bearing, target: shift(next, bearing, -finishDistance), swing: 0,
               reason: 'Follow the short touch while recovering my foot.' }
+          }
           return { action: 'hold', facing: bearing, target: { x: self.x, y: self.y }, swing: 0,
             reason: 'Recover balance after contact.' }
         }
@@ -454,7 +450,6 @@ export function makeBrain(support: Support, options: Options = {}) {
           commitment = undefined
           return pressure
         }
-        const incoming = -(cos(bearing) * ball.vx + sin(bearing) * ball.vy)
         if (speed > 1.5 && incoming > .5 * speed) {
           const course = atan2(ball.vy, ball.vx)
           const room = options.timedRoutes && !me.exitsFirst ? settle(belief, ball, field, speed) : undefined
@@ -471,10 +466,10 @@ export function makeBrain(support: Support, options: Options = {}) {
       }
       if (commitment && (tick >= commitment.end || distance(ball, commitment.from) > .7))
         commitment = undefined
-      // Recheck the same receiver with the same projected meeting point and
-      // risk model as a new pass. A change of aim alone keeps the old deadline.
+      const timed = options.timedRoutes && !restart
       const choose = (id?: string) => chooseKick(belief, ball, options, boot, memory.sensor.samples, runs, id)
       let replacement: Kick | undefined
+      // Rechecking a pass uses the original ranking. A new lead keeps the old deadline.
       const route = commitment?.kick.route
       if (commitment && route && !restart && !ball.age && !belief.recovering) {
         const mate = others.find(p => p.id === route.id)
@@ -483,10 +478,11 @@ export function makeBrain(support: Support, options: Options = {}) {
         const sign = attacks(self.team, options.homeDirection)
         const line = options.offside && mate && !mate.age ? readLine(belief, sign) : undefined
         const offside = mate && line !== undefined && sign * mate.x > line
-        if (shifted || screen || offside) {
+        if (offside) commitment = undefined
+        else if (shifted || screen) {
           const revised = choose(route.id)
           const blocked = revised.route && route.risk < .5 && revised.route.risk >= .5
-          if (offside || blocked || (shifted && !revised.route)) replacement = choose()
+          if (blocked || (shifted && !revised.route)) replacement = choose()
           else if (shifted) replacement = revised
           if (replacement?.route?.id === route.id) {
             commitment.kick = replacement
@@ -495,23 +491,17 @@ export function makeBrain(support: Support, options: Options = {}) {
         }
       }
       if (!commitment) {
-        // The previous contact spent this swing. A new request cannot
-        // push through it. Make room and release the leg until it is ready.
         if (belief.recovering) {
           return { action: 'hold', facing: bearing, target: shift(ball, bearing, -plantDistance), swing: 0,
             reason: 'Bring my foot back before another strike.' }
         }
         const kick = replacement ?? choose()
-        // Reconsider while waiting or walking up. Once close enough to
-        // circle the stationary ball, allow time to plant on the chosen
-        // side. This expires even if positioning or contact fails.
-        const preparing = restart && !restart.waiting && distance(self, ball) <= approachDistance
-        // A turn to the other side of a live ball can take longer than a
-        // swing. Allow the body to reach the chosen plant before comparing
-        // routes again. A moving ball still invalidates this approach.
-        const setup = timedApproach(options, belief)
-          ? arrival(self, shift(ball, angle(ball, kick.aim), -plantDistance), 0) : 0
-        const seconds = preparing ? options.restartSetup ?? .35 : .35 + setup
+        // Allow time to circle a dead ball or reach the plant on a live one.
+        // Ball movement can still invalidate either approach before its deadline.
+        let seconds = .35
+        if (timed) seconds += arrival(self, shift(ball, angle(ball, kick.aim), -plantDistance), 0)
+        else if (restart && !restart.waiting && distance(self, ball) <= approachDistance)
+          seconds = options.restartSetup ?? seconds
         commitment = { kick, from: { x: ball.x, y: ball.y }, end: tick + Math.ceil(seconds * TICK_HZ), restart: !!restart, swinging: false }
         if (options.timedRoutes) commitment.chosenAt = tick
       }
@@ -525,7 +515,7 @@ export function makeBrain(support: Support, options: Options = {}) {
             : 'Wait for the opponents to give the restart enough space.' }
       }
       const intent = approach(self, ball, commitment.kick, !!restart && !commitment.swinging,
-        timedApproach(options, belief), options.placeContact)
+        timed, options.placeContact)
       if (!commitment.swinging && intent.swing > 0 && (restart || options.timedRoutes)) {
         commitment.swinging = true
         // Reaching the plant can use the entire approach estimate. Allow

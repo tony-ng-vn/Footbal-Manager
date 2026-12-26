@@ -1,15 +1,15 @@
-import { sin, cos } from './angles.ts'
-import { copyBall, DT, type Ball } from '../physics/types.ts'
+import { bootAt } from './movement.ts'
+import { copyBall, DT, stationary, type Ball } from '../physics/types.ts'
 import { rng } from '../random.ts'
 import { TICK_HZ } from '../types.ts'
-import { OFFSET, copyIntent, distance } from './model.ts'
+import { controlSeconds, copyIntent, distance, inControlRange, substeps, touchSeconds } from './model.ts'
 import type { Boot, MatchEvent, MatchFrame, Point, Restart, Runner, MatchOptions, Team, Replay, Period, FrameImpact } from './model.ts'
 import { createOffside, type OffsideState } from './rules/offside.ts'
 import { attacks, directExit, indirect, kickoff, waitForRestart, type Placement } from './rules/boundary.ts'
-import { bootHeight, clearPosts, recover, separated, yieldToBall, type Ankles } from './ankle.ts'
+import { clearPosts, recover, separated, yieldToBall, type Ankles } from './ankle.ts'
 import { goalThreat, releaseSwings, stepBall } from './rules/contact.ts'
 
-export const substeps = Math.round(1 / (TICK_HZ * DT))
+export { substeps }
 // Divide once, as for observation ticks. Multiplying by the rounded DT can
 // put a contact at the start of a tick just before the command that caused it.
 const secondsAt = (step: number) => step / (TICK_HZ * substeps)
@@ -37,10 +37,6 @@ function place({ team, kind, spot }: Placement, players: Runner[]): Restart {
   const taker = players.filter(p => p.team === team)
     .reduce((a, b) => distance(a, spot) <= distance(b, spot) ? a : b)
   return { kind, team, spot, taker: taker.id }
-}
-
-function stationary({ x, y }: Point): Ball {
-  return { position: { x, y, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 } }
 }
 
 // State immediately before a decision tick. Mutable, so a branch must copy
@@ -71,8 +67,7 @@ type Branch = {
 function startMatch(seed: number, period?: Period): MatchState {
   const opening = period?.opening ?? (seed & 1 ? 1 : 0)
   const players = period ? period.players.map(p => ({ ...p })) : formation(seed, opening)
-  const boots: Boot[] = players.map(p => ({ x: p.x + OFFSET * cos(p.facing),
-    y: p.y + OFFSET * sin(p.facing), swing: 0, phase: 0, plant: -1 }))
+  const boots = players.map(p => bootAt(p))
   const pending = kickoff(opening)
   return { seed, tick: period?.startTick ?? 0, players, ankles: new Map(), spent: new Set(),
     score: period ? [...period.score] : [0, 0], boots, pending,
@@ -130,8 +125,8 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
       ball: { x: position.x, y: position.y, vx: velocity.x, vy: velocity.y },
       restrictedPlayer: period ? undefined : restrictedPlayer, recovering: spent.has(i), bootSwing: boots[i].swing, ownBoot: { ...boots[i] },
       contactAt: recentTouches?.get(p.id),
-      justTouched: recentTouches ? time - (recentTouches.get(p.id) ?? -Infinity) < .35
-        : last?.player === p.id && time - last.time < .35,
+      justTouched: recentTouches ? time - (recentTouches.get(p.id) ?? -Infinity) < touchSeconds
+        : last?.player === p.id && time - last.time < touchSeconds,
       restart: copyRestart(restart)
     }))
     const frame: MatchFrame = { tick, score: [...score], control, restart: copyRestart(restart), ball: { ...position },
@@ -180,10 +175,8 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
               if (restartPlay.separated || posts?.some(h =>
                 h.fraction < fraction && !h.touching.includes(index))) infringement = 'second-touch'
             } else if (offside && pitch) {
-              // The motor integrates a constant velocity over this short step.
-              // Use that actual displacement to judge positions at the touch.
+              // Rewind along the pitch to the touch within this constant-velocity step.
               const back = (1 - fraction) * DT
-              const at = players.map(q => ({ ...q, x: q.x - q.vx * back, y: q.y - q.vy * back }))
               const direction = attacks(p.team, home)
               // A controlled clearance can glance off a loaded foot. Neither
               // proximity nor a request by itself makes a deflection deliberate.
@@ -191,8 +184,8 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
                 (control === p.id && contact.prepared && intents[index].swing > 0)
               const save = deliberate && offside.pending[p.team ? 0 : 1].size > 0 &&
                 goalThreat(contact.incident, direction, pitch, fraction)
-              if (offside.touch({ players: at, player: at[index], ball: position, direction,
-                deliberate, save, restart: restart?.kind })) infringement = 'offside'
+              if (offside.touch({ players, player: p, ball: position, direction, deliberate, save,
+                restart: restart?.kind }, q => q.x - q.vx * back)) infringement = 'offside'
             }
             if (infringement && period) {
               whistle = { time: event.time, kind: infringement, team: p.team, player: p.id, position }
@@ -214,10 +207,8 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
         }, turn)
       ball = result.ball
       if (turn) turn.record(step, turn.x, turn.y, turn.z)
-      if (result.frameHits) for (const { fraction, part, position } of result.frameHits) {
-        const hits = frameHits ??= []
-        hits.push({ time: secondsAt(step + fraction), part, position })
-      }
+      if (result.frameHits) for (const { fraction, part, position } of result.frameHits)
+        (frameHits ??= []).push({ time: secondsAt(step + fraction), part, position })
       if (!pending && result.exit) {
         const { kind, team, position, fraction, next } = restartPlay && marked && last
           ? directExit(result.exit, restartPlay.kind, last.team, marked) : result.exit
@@ -240,21 +231,17 @@ export function* stream({ seed, seconds = 60, brains, motor, period }: MatchOpti
         restartPlay.separated = separated(boots[index], ball.position) ||
           !!result.frameHits?.some(h => !h.touching.includes(index))
       }
-      // The drill's diagnostic needs both a prior touch and sustained proximity.
-      // Neither a control event nor losing control changes the ball's motion.
       if (!last) continue
       branch?.inspect?.(step + 1, copyBall(ball),
         boots.map(b => ({ ...b })), players.map(p => ({ ...p })))
       const p = players.find(q => q.id === last!.player)!
-      const close = ball.position.z < bootHeight && distance(p, ball.position) < .85 &&
-        Math.hypot(p.vx - ball.velocity.x, p.vy - ball.velocity.y) < 1.6
-      if (!close) {
+      if (!inControlRange(p, ball)) {
         settled = undefined
         control = undefined
         continue
       }
       settled ??= step + 1
-      if (!control && (step + 1 - settled) * DT >= .2) {
+      if (!control && (step + 1 - settled) * DT >= controlSeconds) {
         control = p.id
         events.push({ time: secondsAt(step + 1), kind: 'control', player: p.id, team: p.team,
           position: { x: ball.position.x, y: ball.position.y } })

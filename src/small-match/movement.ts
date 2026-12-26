@@ -118,8 +118,11 @@ function advance(p: Runner, intent: Intent, gait: Gait): Boot {
   gait.preparationSteps = preparing ? gait.preparationSteps + 1 : 0
   const target = gait.preparationSteps > PREPARE ? Math.min(12, intent.swing) : 0
   gait.swing += limit(target - gait.swing, SLEW * DT)
-  return { x: p.x + OFFSET * cos(p.facing), y: p.y + OFFSET * sin(p.facing),
-    ...gait }
+  return bootAt(p, gait)
+}
+
+export function bootAt(p: Runner, gait: Omit<Boot, 'x' | 'y'> = { swing: 0, phase: 0, plant: -1 }): Boot {
+  return { x: p.x + OFFSET * cos(p.facing), y: p.y + OFFSET * sin(p.facing), ...gait }
 }
 
 export function motor(legs: Legs = new Map()): ReturnType<Motor> {

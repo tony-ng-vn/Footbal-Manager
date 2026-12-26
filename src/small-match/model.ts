@@ -1,7 +1,8 @@
 // Metres and seconds. Team 0 attacks +x by default. One tick is a TICK_HZ observation.
-import { DT, RADIUS } from '../physics/types.ts'
-import type { Frame, Player } from '../types.ts'
+import { DT, RADIUS, type Ball } from '../physics/types.ts'
+import { TICK_HZ, type Frame, type Player } from '../types.ts'
 
+export const substeps = Math.round(1 / (TICK_HZ * DT))
 export type Pitch = Readonly<{ length: number, width: number, goalWidth: number, goalHeight: number }>
 // Optional marked areas for fixtures with regulated restart distances (metres).
 export type MarkedPitch = Pitch & Readonly<{
@@ -32,6 +33,13 @@ export const inside = (p: Point, pitch: Pitch, margin = .8) =>
   ({ x: limit(p.x, pitch.length / 2 - margin), y: limit(p.y, pitch.width / 2 - margin) })
 
 export type Runner = Player & { vx: number, vy: number }
+
+// Control is sustained proximity after a touch, never a constraint on the ball.
+export const bootHeight = .12, controlSeconds = .2, touchSeconds = .35
+export function inControlRange(p: Runner, { position, velocity }: Ball) {
+  return position.z < bootHeight && distance(p, position) < .85 &&
+    Math.hypot(p.vx - velocity.x, p.vy - velocity.y) < 1.6
+}
 
 export function accelerate(p: Pick<Runner, 'vx' | 'vy'>, vx: number, vy: number) {
   const ax = vx - p.vx, ay = vy - p.vy
@@ -82,6 +90,8 @@ export type Belief = Omit<Sight, 'others' | 'ball' | 'bootSwing' | 'ownBoot' | '
   others: (Runner & { age: number })[]
   ball?: Sight['ball'] & { age: number } // observation ages in seconds
 }
+// A restricted restart taker can still screen a lane, but cannot win the ball.
+export const canPlay = (view: Belief, p: Runner) => p.id !== view.restrictedPlayer
 export type Support = (belief: Belief) => Intent
 export type Brain = () => (sight: Sight) => Intent // one independent memory per player
 

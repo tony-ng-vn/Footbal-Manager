@@ -2,6 +2,10 @@
 // towards the near sideline. Position.z is bottom-of-ball clearance.
 export type Vec = { x: number; y: number; z: number }
 export type Ball = { position: Vec; velocity: Vec; spin: Vec } // spin in rad/s
+export function stationary({ x, y }: Pick<Vec, 'x' | 'y'>): Ball {
+  return { position: { x, y, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, spin: { x: 0, y: 0, z: 0 } }
+}
+
 export function copyBall(ball: Ball): Ball {
   return { position: { ...ball.position }, velocity: { ...ball.velocity }, spin: { ...ball.spin } }
 }

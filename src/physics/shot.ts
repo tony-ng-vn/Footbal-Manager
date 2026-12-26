@@ -1,6 +1,6 @@
 import { advance } from './motion.ts'
 import { strike } from './strike.ts'
-import { copyBall, DT, type Ball, type Environment, type Swing, type Vec } from './types.ts'
+import { copyBall, DT, stationary, type Ball, type Environment, type Swing, type Vec } from './types.ts'
 
 export const presets = {
   'Ground pass': { speed: 9, azimuth: 0, elevation: 0, side: 0, height: 0 },
@@ -24,11 +24,7 @@ export interface Shot {
 /** Tick zero is immediately after the attempted strike. Stop at the first
  * sample at or beyond a boundary, retaining the regular 120 Hz sample grid. */
 export function record(swing: Swing, env: Environment): Shot {
-  const ball: Ball = {
-    position: { x: -30, y: 0, z: 0 },
-    velocity: { x: 0, y: 0, z: 0 },
-    spin: { x: 0, y: 0, z: 0 },
-  }
+  const ball = stationary({ x: -30, y: 0 })
   const hit = strike(ball, swing)
   const shot: Shot = { frames: [ball], bounces: [], peak: 0, range: 0, end: 'Miss' }
   if (!hit) return shot

@@ -1,10 +1,13 @@
 import type { Point, Runner, Team } from '../model.ts'
 
-type Touch = {
-  players: readonly Runner[]
+type Positions<T extends Runner> = {
+  players: readonly T[]
   player: Runner
   ball: Point
   direction: 1 | -1 // The touching player's attacking direction along x.
+}
+
+type Touch = Positions<Runner> & {
   deliberate: boolean
   save?: boolean
   restart?: string // Only on the touch that puts the ball back in play.
@@ -15,12 +18,13 @@ const exemptRestarts = ['goal-kick', 'throw-in', 'kick-in', 'corner', 'corner-ki
 export const exemptFromOffside = (restart: string) => exemptRestarts.includes(restart)
 
 // Measure metres towards the attacking goal from halfway, using runner centres.
-type Positions = Pick<Touch, 'players' | 'player' | 'direction' | 'ball'>
-export function offsideBounds({ players, player, direction, ball }: Positions) {
+const currentX = (p: Runner) => p.x
+export function offsideBounds<T extends Runner>({ players, player, direction, ball }: Positions<T>,
+  xAt: (p: T) => number = currentX) {
   let last = -Infinity, secondLast = -Infinity
   for (const p of players) {
     if (p.team === player.team) continue
-    const x = direction * p.x
+    const x = direction * xAt(p)
     if (x > last) {
       secondLast = last
       last = x
@@ -28,10 +32,6 @@ export function offsideBounds({ players, player, direction, ball }: Positions) {
   }
   const line = Math.max(0, secondLast)
   return { line, limit: Math.max(direction * ball.x, line) }
-}
-
-export function offsideLine(input: Positions) {
-  return offsideBounds(input).limit
 }
 
 // IFAB Law 11, involvement by touch only. Supply positions at first contact
@@ -44,7 +44,7 @@ export function createOffside(pending: OffsideState = { 0: new Set(), 1: new Set
     pending[1].clear()
   }
 
-  function touch(input: Touch) {
+  function touch(input: Touch, xAt = currentX) {
     const { player, players, direction, deliberate, save, restart } = input
     const candidates = pending[player.team]
     if (restart !== undefined) {
@@ -60,9 +60,9 @@ export function createOffside(pending: OffsideState = { 0: new Set(), 1: new Set
       candidates.clear()
     }
 
-    const line = offsideLine(input)
+    const { limit } = offsideBounds(input, xAt)
     for (const p of players) {
-      if (p.team === player.team && p.id !== player.id && direction * p.x > line) candidates.add(p.id)
+      if (p.team === player.team && p.id !== player.id && direction * xAt(p) > limit) candidates.add(p.id)
     }
     return false
   }
