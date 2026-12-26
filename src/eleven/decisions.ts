@@ -4,7 +4,7 @@ import { angle, atan2, sin, cos, wrap } from '../small-match/angles.ts'
 import { arrival, observedArrival, observedGap, receptionTime, spaceNear } from '../small-match/perception/reach.ts'
 import { roll } from '../small-match/perception/sight.ts'
 import { readLine } from '../small-match/perception/line.ts'
-import { makeBrain, pursuit, pursuitSeconds } from '../small-match/player.ts'
+import { pursuit, pursuitSeconds, roleBrain, type RolePolicy } from '../small-match/player.ts'
 import { attacks, retreat } from '../small-match/rules/boundary.ts'
 import { OFFSET, between, approachTime, canPlay, distance, inside, limit, bodyRadius, bootRadius, limits, running } from '../small-match/model.ts'
 import type { Belief, Brain, Direction, Intent, Point, Race, Runner, Support, Team } from '../small-match/model.ts'
@@ -15,7 +15,7 @@ import type { Plan, Role } from './coaching.ts'
 const clamp = (x: number, low: number, high: number) => Math.max(low, Math.min(x, high))
 export type Ability = { peripheral: number, lead: number }
 export type Observe = (belief: Belief, intent: Intent) => void
-export type BrainOptions = NonNullable<Parameters<typeof makeBrain>[1]>
+export type BrainOptions = ReturnType<RolePolicy>['options']
 // Tune one player before construction. The sensor and physical constraints stay shared.
 export type Tune = (support: Support, options: BrainOptions,
   player: { role: Role, team: Team, sign: Direction, plan: Plan }) => { support: Support, options: BrainOptions }
@@ -457,8 +457,12 @@ function makeSearch(pitch: Ground) {
   }
 }
 
-export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Plan,
-  abilities: ReadonlyMap<number, Ability>, observe?: Observe, offside = true, tune?: Tune): Brain {
+export function squadBrain(...args: Parameters<typeof squadPolicy>): Brain {
+  return roleBrain(squadPolicy(...args))
+}
+
+export function squadPolicy(team: Team, home: Direction, pitch: Ground, plan: Plan,
+  abilities: ReadonlyMap<number, Ability>, observe?: Observe, offside = true, tune?: Tune): RolePolicy {
   const sign = attacks(team, home)
   const roles = new Map(plan.roles.map(r => [r.number, r]))
   function contest(view: Belief, p: Runner) {
@@ -469,48 +473,41 @@ export function squadBrain(team: Team, home: Direction, pitch: Ground, plan: Pla
     return (goalDistance < 13 && Math.abs(b.y) < 16) || distance(p, b) < 3
       || (sign * b.vx < -4 && goalDistance < 20 && Math.abs(b.y) < pitch.goalWidth)
   }
-  return () => {
-    let decide: ReturnType<Brain>
-    return sight => {
-      if (!decide) {
-        const role = roles.get(sight.self.number)!
-        const profile = abilities.get(role.number)
-        const phase: Phase = { tick: sight.tick, confidence: 0, attacking: false, release: 0 }
-        const shape: Support = (view, race) => {
-          const intent = support(view, role, plan, sign, pitch, phase, offside, race)
-          const r = view.restart
-          if (r && r.team !== team) {
-            // Clear the restart distance before marking.
-            const clear = retreat(r, view.self, pitch, home, .8) ?? retreat(r, intent.target, pitch, home, .8)
-            if (clear) return { ...intent, target: clear, facing: runFacing(view.self, r.spot, clear),
-              reason: 'Leave the required distance and cover the restart.' }
-          }
-          return intent
-        }
-        const options: BrainOptions = {
-          pitch, homeDirection: home, ...profile, contest, offside, estimateTouches: true,
-          closeDown: view => closeDown(view, sign, pitch, plan),
-          timedRoutes: true, search: makeSearch(pitch), record: observe,
-          restartSetup: 1.5,
-          attention: (view, action) => attention(view, action, sign, pitch, phase),
-          value(view, option, { base, metres, arrival, seconds, receiver }) {
-            if (option.action === 'shoot') return base + .18 * Math.min(metres, 20)
-            if (!receiver) return base
-            const advance = progress(view.ball!, arrival, sign, pitch)
-            // Reward room one stride after reception. The pass already pays for interception risk.
-            const next = { x: arrival.x + sign * 3, y: arrival.y }
-            const free = spaceNear(view.others, team ? 0 : 1, next, 6)
-            const room = clamp((free - 2) / 4, 0, 1)
-            // Charge transit time separately from the approach.
-            const gain = clamp(advance, -10, 18) * (.09 + .15 * plan.direct)
-            return 1.4 + (1.75 - 1.2 * plan.direct) * room + gain - .48 * seconds
-              - .5 * Math.max(0, metres - 30) + (view.restart ? 1 : 0) - 2 * receiver.age
-          }
-        }
-        const built = tune ? tune(shape, options, { role, team, sign, plan }) : { support: shape, options }
-        decide = makeBrain(built.support, built.options)()
+  return (number, tick) => {
+    const role = roles.get(number)!
+    const profile = abilities.get(role.number)
+    const phase: Phase = { tick, confidence: 0, attacking: false, release: 0 }
+    const shape: Support = (view, race) => {
+      const intent = support(view, role, plan, sign, pitch, phase, offside, race)
+      const r = view.restart
+      if (r && r.team !== team) {
+        // Clear the restart distance before marking.
+        const clear = retreat(r, view.self, pitch, home, .8) ?? retreat(r, intent.target, pitch, home, .8)
+        if (clear) return { ...intent, target: clear, facing: runFacing(view.self, r.spot, clear),
+          reason: 'Leave the required distance and cover the restart.' }
       }
-      return decide(sight)
+      return intent
     }
+    const options: BrainOptions = {
+      pitch, homeDirection: home, ...profile, contest, offside, estimateTouches: true,
+      closeDown: view => closeDown(view, sign, pitch, plan),
+      timedRoutes: true, search: makeSearch(pitch), record: observe,
+      restartSetup: 1.5,
+      attention: (view, action) => attention(view, action, sign, pitch, phase),
+      value(view, option, { base, metres, arrival, seconds, receiver }) {
+        if (option.action === 'shoot') return base + .18 * Math.min(metres, 20)
+        if (!receiver) return base
+        const advance = progress(view.ball!, arrival, sign, pitch)
+        // Reward room one stride after reception. The pass already pays for interception risk.
+        const next = { x: arrival.x + sign * 3, y: arrival.y }
+        const free = spaceNear(view.others, team ? 0 : 1, next, 6)
+        const room = clamp((free - 2) / 4, 0, 1)
+        // Charge transit time separately from the approach.
+        const gain = clamp(advance, -10, 18) * (.09 + .15 * plan.direct)
+        return 1.4 + (1.75 - 1.2 * plan.direct) * room + gain - .48 * seconds
+          - .5 * Math.max(0, metres - 30) + (view.restart ? 1 : 0) - 2 * receiver.age
+      }
+    }
+    return tune ? tune(shape, options, { role, team, sign, plan }) : { support: shape, options }
   }
 }

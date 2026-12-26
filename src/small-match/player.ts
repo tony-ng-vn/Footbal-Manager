@@ -344,6 +344,22 @@ function approach(self: Runner, ball: Ball, kick: Kick, needRunUp: boolean, movi
   return { ...kick, facing, target }
 }
 
+export type RolePolicy = (number: number, tick: number) => { support: Support, options: Options }
+
+// Assign a role on the first sight. Only the built-in sensor receives the raw runners.
+export function roleBrain(policy: RolePolicy): Brain {
+  return () => {
+    let decide: ReturnType<Brain>
+    return sight => {
+      if (!decide) {
+        const { support, options } = policy(sight.self.number, sight.tick)
+        decide = makeBrain(support, options)()
+      }
+      return decide(sight)
+    }
+  }
+}
+
 export function makeBrain(support: Support, options: Options = {}) {
   if (options.placeContact && !options.timedRoutes) throw new RangeError('placeContact requires timedRoutes')
   const { observe, adapt = true, release, pitch: field = small, contest, attention } = options

@@ -1,4 +1,5 @@
-import { bootAt } from './movement.ts'
+import { bootAt, motor } from './movement.ts'
+import { roleBrain, type RolePolicy } from './player.ts'
 import { copyBall, DT, stationary, type Ball } from '../physics/types.ts'
 import { rng } from '../random.ts'
 import { TICK_HZ } from '../types.ts'
@@ -85,8 +86,25 @@ export function stream(options: MatchOptions, branch?: Branch): Generator<Sample
   return streamWithViews(options, branch, players => p => players.filter(q => q !== p).map(q => ({ ...visibleRunner(q) })))
 }
 
-/** @internal Prepare the other runners seen by each sensor on this roster. */
-export function* streamWithViews({ seed, seconds = 60, brains, motor, period }: MatchOptions, branch: Branch | undefined,
+/** @internal Only built-in sensors and the built-in motor can access the period's live runners. */
+export function streamWithRoles({ seed, seconds, period, policies, coach, turn }: {
+  seed: number, seconds?: number, period: Period, policies: readonly [RolePolicy, RolePolicy]
+  turn?: ReadTurn, coach?: (state: Pick<MatchState, 'tick' | 'players' | 'ball'>) => void
+}): Generator<Sample> {
+  const options: MatchOptions = { seed, seconds, period, motor,
+    brains: [roleBrain(policies[0]), roleBrain(policies[1])] }
+  function before({ tick, players, ball, pending, restart }: MatchState) {
+    if (tick % TICK_HZ !== 0 || pending || restart) return
+    coach?.({ tick, players: players.map(p => ({ ...p })), ball: copyBall(ball) })
+  }
+  return streamWithViews(options, { before, turn }, players => {
+    // Controllers and sensor lists share the same fixed slots until the next period.
+    const others = players.map(p => players.filter(q => q !== p))
+    return (_, index) => others[index]
+  })
+}
+
+function* streamWithViews({ seed, seconds = 60, brains, motor, period }: MatchOptions, branch: Branch | undefined,
   prepare: (players: readonly Runner[]) => (self: Runner, index: number) => Runner[]): Generator<Sample> {
   const pitch = period?.pitch, home = period?.homeDirection, circle = period?.circle
   const limit = Math.round(seconds * TICK_HZ)
