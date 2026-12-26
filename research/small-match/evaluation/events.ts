@@ -122,8 +122,15 @@ export function checkEvents({ frames, events }: Replay, teams: Stats[], fail: Fl
     track(e, !!waiting)
     // An exit can be followed by a newly placed ball at the very next sample.
     // Check reachability against the last sample before that relocation.
+    const contact = kind === 'touch' || kind === 'strike'
+    const interval = contact ? e.decisionTick : undefined
+    if (interval !== undefined && (!Number.isSafeInteger(interval) || time < interval / TICK_HZ - epsilon ||
+        time > (interval + 1) / TICK_HZ + epsilon)) {
+      fail('clock', time, player)
+      continue
+    }
     const tick = kind === 'out' || kind === 'goal' ? Math.ceil(time * TICK_HZ - epsilon) - 1
-      : Math.min(Math.floor(time * TICK_HZ + epsilon), frames.length - 2)
+      : interval ?? Math.min(Math.floor(time * TICK_HZ + epsilon), frames.length - 2)
     const f = frames[tick], next = frames[tick + 1]
     if (kind !== 'restart' && f && distance(position, f.ball) > maxBallSpeed * (time - tick / TICK_HZ) + .01) {
       fail('ball-gap', time, player)

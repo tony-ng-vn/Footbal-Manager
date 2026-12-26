@@ -192,3 +192,17 @@ test('surface an earlier outside command even when the runner is already trying 
   assert.equal(row.runnerX, 17.6)
   assert.equal(row.targetX, 11.6)
 })
+
+test('a contact on a decision boundary belongs to the recorded interval', () => {
+  const replay = fixture()
+  const strike = replay.events[1]
+  strike.time = 1 / TICK_HZ
+  strike.position = spot(.2)
+  strike.decisionTick = 0
+  replay.frames[1].intents[0] = replay.frames[2].intents[0]
+  assert.deepEqual(audit(replay).errors, [])
+  strike.decisionTick = 1
+  assert(audit(replay).errors.some(e => e.code === 'unrequested-strike'))
+  strike.decisionTick = 4
+  assert(audit(replay).errors.some(e => e.code === 'clock'))
+})
