@@ -5,6 +5,7 @@ import { impact } from '../../../../src/physics/strike.ts'
 import { RADIUS } from '../../../../src/physics/types.ts'
 import { deflection } from '../../../../src/small-match/perception/reach.ts'
 import { episode } from '../07-finishing-vs-keeper/drill.ts'
+import { play } from './worker.ts'
 
 test('the player\'s estimate of an oblique strike matches the contact physics for a firm kick', () => {
   let worst = 0
@@ -24,4 +25,25 @@ test('placing the contact is off by default and changes a chance only when switc
   assert.deepEqual(play({}), plain)
   assert.deepEqual(play({ placeContact: false }), plain)
   assert.notDeepEqual(play({ placeContact: true }), plain)
+})
+
+test('measuring the original chance preserves the result and agrees with a padded replay', () => {
+  const arm = { kind: 'ordinary' } as const
+  const options = { limit: false, brain: { placeContact: true } }
+  let goals = 0
+  for (const seed of [748200000, 748200001, 748200004, 748200007]) {
+    const outcome = play(seed, arm, options)
+    const { through, lofted, ...rest } = outcome
+    const { keeperGap, ...result } = { keeperGap: undefined as number | undefined, ...rest }
+    assert.deepEqual(result, episode(seed, arm, options))
+    const recorded = play(seed, arm, { ...options, frames: true })
+    assert.ok(recorded.replay)
+    if (result.direct) {
+      goals++
+      assert.equal(keeperGap, 'keeperGap' in recorded ? recorded.keeperGap : undefined)
+      assert.ok(Number.isFinite(keeperGap))
+    }
+    assert.deepEqual([through, lofted], [recorded.through, recorded.lofted])
+  }
+  assert.ok(goals > 0)
 })
