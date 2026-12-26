@@ -6,7 +6,8 @@
 //   node --no-warnings research/rl/experiments/09-shot-placement/matches.ts play --env 11v11 --split validation \
 //     --offset 6000000 --count 24 --seconds 300 --shard 0/2 --rows <rows-0.jsonl>
 //   node --no-warnings research/rl/experiments/09-shot-placement/matches.ts summarize --rows <rows-0.jsonl>,<rows-1.jsonl> --out <file.json>
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, writeFileSync } from 'node:fs'
+import { readRows } from '../../core/json-lines.ts'
 import { parseArgs } from 'node:util'
 import { RADIUS } from '../../../../src/physics/types.ts'
 import { TICK_HZ } from '../../../../src/types.ts'
@@ -88,7 +89,7 @@ if (command === 'play') {
   const list = seeds('07-finishing-vs-keeper', v.split as Split, Number(v.count), Number(v.offset))
   const [shard, of] = v.shard!.split('/').map(Number)
   const done = new Set<string>()
-  try { for (const line of readFileSync(v.rows!, 'utf8').split('\n')) if (line) done.add(JSON.parse(line).key) } catch {}
+  if (existsSync(v.rows!)) for await (const row of readRows<GameRow>(v.rows!)) done.add(row.key)
   for (const [i, seed] of list.entries()) {
     if (i % of !== shard) continue
     for (const name of v.opponents!.split(',')) {
@@ -108,7 +109,9 @@ if (command === 'play') {
   }
 } else if (command === 'summarize') {
   const rows = new Map<string, GameRow>()
-  for (const file of v.rows!.split(',')) for (const line of readFileSync(file, 'utf8').split('\n')) if (line) { const r: GameRow = JSON.parse(line); rows.set(r.key, r) }
+  for (const file of v.rows!.split(',')) {
+    for await (const row of readRows<GameRow>(file)) rows.set(row.key, row)
+  }
   const names = [...new Set([...rows.keys()].map(k => k.split(':')[0]))]
   const quantile = (xs: number[], q: number) => xs.length ? round([...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(q * xs.length))]) : null
   const spread = (xs: number[]) => ({ n: xs.length, median: quantile(xs.map(Math.abs), .5), p90: quantile(xs.map(Math.abs), .9), p95: quantile(xs.map(Math.abs), .95) })

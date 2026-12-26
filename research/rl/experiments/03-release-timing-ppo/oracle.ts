@@ -11,8 +11,9 @@
 // Branch outcomes are training and analysis signals only. No player sees them.
 //
 //   node research/rl/experiments/03-release-timing-ppo/oracle.ts --mode oracle --split train --count 16 --out file.jsonl
+import { readRows } from '../../core/json-lines.ts'
 import { parseArgs } from 'node:util'
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { stream, type MatchState } from '../../../../src/small-match/engine.ts'
 import { motor, type Legs } from '../../../../src/small-match/movement.ts'
@@ -212,8 +213,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (options.choices[0] !== 'go' || options.choices.some(c => !choices.includes(c))) throw new RangeError('Choices start with go')
   const done = new Set<string>()
   const out = v.out && resolve(v.out)
-  if (out && existsSync(out)) for (const line of readFileSync(out, 'utf8').split('\n')) {
-    if (line) { const r = JSON.parse(line); done.add(r.seed + ':' + r.team) }
+  if (out && existsSync(out)) {
+    for await (const row of readRows<{ seed: number, team: number }>(out)) done.add(row.seed + ':' + row.team)
   }
   if (out) mkdirSync(dirname(out), { recursive: true })
   const started = performance.now()
