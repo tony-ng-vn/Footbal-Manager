@@ -1,5 +1,5 @@
 import { AnimationClip, Quaternion, QuaternionKeyframeTrack, Vector3, VectorKeyframeTrack } from 'three'
-import { readMotion } from './movement.ts'
+import { loadMotion, readMotion } from './movement.ts'
 import { soleHeight } from './boots.ts'
 import { createSkeleton, parents, prefix, sides } from './rig.ts'
 
@@ -63,7 +63,5 @@ export function parseRecordings(buffer: ArrayBuffer) {
 }
 
 export async function loadRecordings() {
-  const response = await fetch('/motion/recordings.bin')
-  if (!response.ok) throw new Error('Could not load the research recordings')
-  return parseRecordings(await response.arrayBuffer())
+  return parseRecordings(await loadMotion('recordings', 'Could not load the research recordings'))
 }

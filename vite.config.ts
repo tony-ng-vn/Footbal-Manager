@@ -1,3 +1,4 @@
+import { packedMotion } from './tools/pack-motion.ts'
 import { defineConfig } from 'vite'
 import { hash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
@@ -50,7 +51,7 @@ export default defineConfig({
       server.middlewares.use('/training.json', (req, res) => serve(req, res, liveFile))
       server.middlewares.use('/steps.json', (req, res) => serve(req, res, 'artifacts/intelligence/steps.json'))
     },
-  }],
+  }, packedMotion],
   build: {
     rolldownOptions: { input: ['index.html', 'eleven.html', 'body.html', 'ball.html', 'learn.html', 'watch.html', 'timing.html', 'results.html'] },
   },
