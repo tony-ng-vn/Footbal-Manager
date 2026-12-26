@@ -4,7 +4,17 @@ import { createServer } from 'vite'
 // All browser checks use a local origin and the same WebGL implementation.
 // BODY_GPU=1 leaves GPU selection to Chromium on a hardware test machine.
 export async function withBrowser(run, viewport = {width:1280,height:800}, { software = !process.env.BODY_GPU } = {}) {
-  const server = await createServer({server:{host:'127.0.0.1',port:0,open:false}})
+  const server = await createServer({
+    // Keep the test plugin's dependency cache separate from the dev server.
+    cacheDir: 'artifacts/vite-browser',
+    server: { host:'127.0.0.1', port:0, open:false, hmr:false },
+    // Inline watch:null is lost when Vite merges the project's ignore list.
+    // A one-shot check never needs file events or a hot reload mid-assertion.
+    plugins: [{
+      name: 'no-browser-test-watch',
+      configResolved(config) { config.server.watch = null },
+    }],
+  })
   let browser
   try {
     await server.listen()
