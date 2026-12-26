@@ -353,10 +353,12 @@ await withBrowser(async page => {
   await page.locator('#grid i', {hasText:'#7 received'}).waitFor()
 
   // The same strike must be inspectable without downloading the 3D renderer.
-  const disableWebGL = () => {
+  const disableWebGL = once => {
     const get = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
-      return kind === 'webgl2' ? null : get.call(this, kind, ...args)
+      if (kind !== 'webgl2') return get.call(this, kind, ...args)
+      if (once) HTMLCanvasElement.prototype.getContext = get
+      return null
     }
   }
   await page.addInitScript(disableWebGL)
@@ -366,8 +368,8 @@ await withBrowser(async page => {
   assert(await page.isDisabled('#camera'))
   assert.deepEqual((await state()).ball, strike.ball)
   await shot('match-map')
-  const assets = await page.evaluate(() => performance.getEntriesByType('resource').map(r => new URL(r.name).pathname))
-  assert.deepEqual(assets.filter(path => /\/(three[./]|motion\/)/.test(path)), [])
+  const assets = () => page.evaluate(() => performance.getEntriesByType('resource').map(r => new URL(r.name).pathname))
+  assert.deepEqual((await assets()).filter(path => /\/(three[./]|motion\/)/.test(path)), [])
 
   // A dropped map import should preserve the replay. A lasting outage must still let us leave.
   const interrupted = await page.context().browser().newPage()
@@ -387,6 +389,31 @@ await withBrowser(async page => {
   await interrupted.waitForURL('**/ball.html')
   assert.deepEqual(errors, [])
   await interrupted.close()
+
+  // A drill needs WebGL. Show the styled explanation without loading the game.
+  await page.selectOption('#scenario', '?experiment=002')
+  const alert = page.getByRole('alert')
+  await alert.waitFor()
+  assert.match(await alert.innerText(), /WebGL 2/)
+  assert.equal(await alert.evaluate(el => getComputedStyle(el).textAlign), 'center')
+  assert.deepEqual((await assets()).filter(path => /\/(main\.ts|three[./]|motion\/|forecast-trial\.ts)/.test(path)), [])
+  await page.getByRole('link', {name:'Ball Lab'}).click()
+  await page.waitForURL('**/ball.html')
+
+  // A failed stylesheet must leave a readable retry. On reload only the first
+  // context request fails, so the same drill should play.
+  const retry = await page.context().browser().newPage()
+  retry.on('pageerror', error => errors.push(error.message))
+  await retry.addInitScript(disableWebGL, true)
+  await retry.route('**/src/style.css*', route => route.abort('connectionreset'), {times:1})
+  await retry.goto(new URL('/?layout=possession', page.url()).href)
+  await retry.getByRole('alert').waitFor()
+  assert.match(await retry.innerText('#error'), /Reload/)
+  assert.equal(await retry.locator('#error').evaluate(el => getComputedStyle(el).colorScheme), 'dark')
+  await retry.reload()
+  await retry.waitForFunction(() => window.__MATCH__?.getState().scenario === 'possession')
+  assert.deepEqual(errors, [])
+  await retry.close()
 
   // Return to a completed review before its idle timer fires. More returns
   // during the same request should cause just one follow-up after the 304.
