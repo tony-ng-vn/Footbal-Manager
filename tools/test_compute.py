@@ -30,6 +30,9 @@ class Capacity(unittest.TestCase):
             cpus.return_value = 8
             level.return_value = b"2\n"
             self.assertFalse(compute.headroom())
+            self.assertEqual(compute.memory_state(), "limited")
+            level.return_value = b"4"
+            self.assertEqual(compute.memory_state(), "critical")
             level.side_effect = OSError()
             self.assertFalse(compute.headroom())
         with patch.object(sys, "platform", "linux"), patch.object(Path, "exists", return_value=False), \
@@ -38,9 +41,12 @@ class Capacity(unittest.TestCase):
             self.assertTrue(compute.headroom())
             info.return_value = "MemAvailable: 1024 kB"
             self.assertFalse(compute.headroom())
+            self.assertEqual(compute.memory_state(), "critical")
             with patch.object(Path, "exists", return_value=True):
                 info.return_value = "200000 100000"
                 self.assertFalse(compute.headroom())
+                info.side_effect = ["MemAvailable: 8388608 kB", str(2**31), str(2**30 + 1)]
+                self.assertEqual(compute.memory_state(), "critical")
 
 
 class Admission(unittest.TestCase):
@@ -55,16 +61,16 @@ class Admission(unittest.TestCase):
         self.a, self.b = (Path(home.name) / name for name in ("checkout-a", "checkout-b"))
         self.a.mkdir()
         self.b.mkdir()
+        self.capacity(True)
 
-    def capacity(self, available):
+    def capacity(self, available, critical=False):
         # Exercise both branches independently of pressure on the test host.
         script = self.a / "probe.py"
         script.write_text(f"import sys; sys.path.insert(0, {str(SCRIPT.parent)!r})\n"
                           f"import compute; compute.headroom = lambda: {available!r}\n"
+                          f"compute.memory_state = lambda: {'critical' if critical else 'normal'!r}\n"
                           "sys.exit(compute.main())")
         self.script = script
-
-    script = SCRIPT
 
     def run_slot(self, *args):
         # Process startup on a loaded host is separate from the in-tool queue deadline.
@@ -169,6 +175,31 @@ class Admission(unittest.TestCase):
         with gate.open("a+") as legacy:
             with self.assertRaises(BlockingIOError):
                 fcntl.flock(legacy, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def test_critical_pressure_serializes_checks_and_heavy_jobs(self):
+        owner = self.holder("--lane", "check")
+        self.capacity(False, critical=True)
+        for lane in ("compute", "batch"):
+            skipped = self.run_slot("--lane", lane, "--wait", ".05", "--", sys.executable,
+                                    "-c", "open('ran', 'w').close()")
+            self.assertEqual(skipped.returncode, 75)
+            self.assertIn("critical memory", skipped.stderr)
+            self.assertFalse((self.b / "ran").exists())
+        owner.stdin.close()
+        owner.wait(timeout=5)
+        critical = self.holder("--lane", "batch", "--wait", "0")
+        self.capacity(True)
+        self.assertEqual(self.run_slot("--lane", "check", "--wait", "0", "--", "true").returncode, 75)
+        critical.stdin.close()
+        critical.wait(timeout=5)
+        regular = self.holder()
+        self.capacity(False, critical=True)
+        self.assertEqual(self.run_slot("--lane", "check", "--wait", "0", "--", "true").returncode, 75)
+        self.capacity(True)
+        self.assertEqual(self.run_slot("--lane", "check", "--wait", "0", "--", "true").returncode, 0)
+        regular.stdin.close()
+        regular.wait(timeout=5)
+        self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
 
     def test_exclusive_blocks_both_and_releases_partial_reservations(self):
         check = self.holder("--lane", "check")

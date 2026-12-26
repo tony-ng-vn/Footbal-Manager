@@ -158,11 +158,13 @@ class OfflineReport(unittest.TestCase):
             refuse(result, "outcome")
 
     def test_history_compares_full_fingerprints_and_seed_ranges(self):
-        def run(first, fingerprint):
+        def run(first, fingerprint, **changes):
             def group(seed):
                 return dict(first=seed, n=10, scores=dict(selected=dict(received=6, delta=-.1)))
+            claim = dict(first=first, end=first+20, policy=fingerprint, id="trial", method="m", plan="p")
+            claim.update(changes)
             return dict(id="trial", selected="go", candidates=[dict(name="go", epoch=1)], train=40,
-                        selection=10, claim=dict(first=first, end=first+20), fingerprint=fingerprint,
+                        selection=10, claim=claim, fingerprint=fingerprint,
                         groups=dict(primary=group(first), unfamiliar=group(first+10), validation=group(1)),
                         data=dict(seconds=.1, reusedRows=50), resources=dict(seconds=3))
 
@@ -170,7 +172,9 @@ class OfflineReport(unittest.TestCase):
             root = Path(directory)
             key = "a" * 64
             for index, record in enumerate([run(100, key), run(100, key), run(100, key[:-1]+"b"),
-                                            run(119, key), run(139, key)]):
+                                            run(119, key), run(139, key), run(100, key, plan="q"),
+                                            run(100, key, method="n"), run(100, key, method=None),
+                                            run(100, key, method=None)]):
                 folder = root / str(index)
                 folder.mkdir()
                 (folder / "summary.json").write_text(json.dumps(record))
@@ -186,11 +190,13 @@ class OfflineReport(unittest.TestCase):
             subprocess.run([*compare, root, root / "0/summary.json", "--out", target],
                            cwd=root, check=True, stdout=subprocess.DEVNULL)
             page = target.read_text()
-            self.assertEqual(page.count("Repeat of run 1"), 1)
+            self.assertEqual(page.count("Repeat of run"), 1)
+            self.assertIn("Repeat of run 1", page)
+            self.assertEqual(page.count("Same policy and starts as run 1"), 4)
             self.assertIn("Different policy", page)
             self.assertIn("Overlaps run 1", page)
             self.assertIn("Distinct final starts", page)
-            self.assertEqual(page.count("-10.00 pp"), 15)
+            self.assertEqual(page.count("-10.00 pp"), 27)
 
 
 if __name__ == "__main__":

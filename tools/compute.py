@@ -14,29 +14,44 @@ import time
 LANES = ("compute", "batch", "check")
 
 
-def headroom():
-    """Only allow an extra single-worker job on a lightly loaded host."""
+def memory_state():
+    """Limit heavy overlap on warnings and all overlap at critical pressure."""
     try:
-        cpus = getattr(os, "process_cpu_count", os.cpu_count)() or 1
-        if cpus < 4 or os.getloadavg()[0] >= cpus - 2:
-            return False
         if sys.platform == "darwin":
             level = subprocess.check_output(
                 ["/usr/sbin/sysctl", "-n", "kern.memorystatus_vm_pressure_level"],
                 stderr=subprocess.DEVNULL, timeout=1)
-            return level.strip() == b"1"
+            return {b"1": "normal", b"2": "limited", b"4": "critical"}.get(level.strip(), "unknown")
         if sys.platform == "linux":
-            # Host totals can overstate capacity in a constrained container.
-            for resource in ("cpu.max", "memory.max"):
-                limit = Path("/sys/fs/cgroup") / resource
-                if limit.exists() and limit.read_text().split()[0] != "max":
-                    return False
-            for line in Path("/proc/meminfo").read_text().splitlines():
-                if line.startswith("MemAvailable:"):
-                    return int(line.split()[1]) >= 4 * 1024 * 1024
-    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+            available = next(int(line.split()[1]) * 1024 for line in Path("/proc/meminfo").read_text().splitlines()
+                             if line.startswith("MemAvailable:"))
+            group = Path("/sys/fs/cgroup")
+            limit = group / "memory.max"
+            maximum = limit.read_text().strip() if limit.exists() else "max"
+            if maximum != "max":
+                available = min(available, int(maximum) - int((group / "memory.current").read_text()))
+            if available < 1024 ** 3:
+                return "critical"
+            if maximum != "max" or available < 4 * 1024 ** 3:
+                return "limited"
+            return "normal"
+    except (OSError, ValueError, IndexError, StopIteration, subprocess.SubprocessError):
         pass
-    return False
+    return "unknown"
+
+
+def headroom():
+    try:
+        cpus = getattr(os, "process_cpu_count", os.cpu_count)() or 1
+        if cpus < 4 or os.getloadavg()[0] >= cpus - 2:
+            return False
+        if sys.platform == "linux":
+            limit = Path("/sys/fs/cgroup/cpu.max")
+            if limit.exists() and limit.read_text().split()[0] != "max":
+                return False
+        return memory_state() == "normal"
+    except (OSError, IndexError):
+        return False
 
 
 def expired(*_):
@@ -166,11 +181,17 @@ def main():
     folder = Path.home() / ".cache" / "football-match-lab"
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     if args.status:
+        if memory_state() == "critical":
+            print("compute: critical memory pressure, new jobs require all slots", file=sys.stderr)
         status(folder, (args.lane,) if args.lane in LANES else LANES)
         return 0
 
     lane = "exclusive" if os.environ.get("FM_COMPUTE_SERIAL") == "1" else args.lane or "compute"
     start = time.monotonic()
+    return schedule(folder, lane, command, start, args.wait)
+
+
+def schedule(folder, lane, command, start, wait):
     # Take the lane first so its waiters never hold the gate. A legacy
     # compute job takes this gate exclusively, as does --lane exclusive.
     with ExitStack() as stack:
@@ -185,12 +206,17 @@ def main():
             slot = stack.enter_context(path.open("a+"))
             try:
                 share = path == gate and lane != "exclusive" and headroom()
-                acquire(slot, name, start, args.wait, share)
+                acquire(slot, name, start, wait, share)
             except TimeoutError:
                 print(f"compute: not started after {time.monotonic() - start:.3f}s in queue "
-                      f"({name}, wait limit {args.wait:g}s)", file=sys.stderr)
+                      f"({name}, wait limit {wait:g}s)", file=sys.stderr)
                 return 75
-        return launch(command, start, lane)
+        # Pressure may have changed during the wait. Never acquire the
+        # compute gate while holding check: release first, keep the deadline.
+        if lane == "exclusive" or memory_state() != "critical":
+            return launch(command, start, lane)
+    print("compute: critical memory pressure, reserving all slots", file=sys.stderr, flush=True)
+    return schedule(folder, "exclusive", command, start, wait)
 
 
 def launch(command, start, lane):
