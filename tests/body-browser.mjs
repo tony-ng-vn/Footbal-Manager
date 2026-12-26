@@ -93,6 +93,31 @@ await withBrowser(async page=>{
   assert.equal((await state()).population,22)
   assert.equal((await state()).camera,'Broadcast')
   await page.click('#players button:text-is("1")')
+  // A roster change and a separately ordered set of private observations
+  // must produce the same bones, including the turn into the next frame.
+  const [ordered,reordered] = await page.evaluate(async()=>{
+    const {matchPlayers} = await import('/src/body/match.ts')
+    const {watch,trackBall} = await import('/src/small-match/index.ts')
+    const {RADIUS} = await import('/src/physics/types.ts')
+    const cast = await matchPlayers()
+    const {frames,events} = watch(42,1,{attention:trackBall})
+    function pose(strip) {
+      cast.prepare(strip,false,{events,radius:RADIUS})
+      cast.update(frames[7],window.__BODY__.view.camera,800)
+      return cast.group.children.map(mesh=>mesh.skeleton.bones.map(b=>b.matrixWorld.toArray()))
+    }
+    const shuffled = structuredClone(frames)
+    for (const frame of shuffled) {
+      if (frame.tick%2) {
+        frame.players.reverse()
+        frame.boots.reverse()
+        frame.intents.reverse()
+      }
+      frame.beliefs.push(frame.beliefs.shift())
+    }
+    return [pose(frames),pose(shuffled)]
+  })
+  assert.deepEqual(reordered,ordered)
   for (const [width,height] of [[1024,720],[768,900],[390,844],[320,568]]) {
     await page.setViewportSize({width,height})
     await page.waitForFunction(w=>document.body.clientWidth===w,width)
