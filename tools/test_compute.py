@@ -22,8 +22,9 @@ class Admission(unittest.TestCase):
         self.b.mkdir()
 
     def run_slot(self, *args):
+        # Process startup on a loaded host is separate from the in-tool queue deadline.
         return subprocess.run([sys.executable, SCRIPT, *args], cwd=self.b, env=self.env,
-                              capture_output=True, text=True, timeout=5)
+                              capture_output=True, text=True, timeout=20)
 
     def holder(self, *options):
         code = "console.log('ready'); process.stdin.resume()"
@@ -55,6 +56,7 @@ class Admission(unittest.TestCase):
             output, err = p.communicate(timeout=5)
             self.assertEqual((p.returncode, output.strip()), (7, "two words 1 1"))
             self.assertIn("admitted", err)
+            self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
 
     def test_wrapped_command_wait_and_explicit_override(self):
         owner = self.holder()
@@ -101,6 +103,23 @@ class Admission(unittest.TestCase):
         owner.kill()
         owner.wait(timeout=5)
         self.assertEqual(self.run_slot("--status").stdout.strip(), "idle")
+
+    def test_status_tracks_live_waiters_and_discards_abandoned_markers(self):
+        self.holder("--lane", "check")
+        command = [sys.executable, SCRIPT, "--lane", "check", "--wait", "45", "--", "true"]
+        with subprocess.Popen(command, cwd=self.b, env=self.env, stderr=subprocess.PIPE, text=True) as waiter:
+            try:
+                self.assertIn("waiting for check", waiter.stderr.readline())
+                output = self.run_slot("--status").stdout
+                self.assertIn("compute: idle", output)
+                self.assertIn("1 waiting, oldest about", output)
+                self.assertEqual(self.run_slot("--status", "--lane", "compute").stdout.strip(), "idle")
+            finally:
+                waiter.kill()
+        self.assertNotIn("waiting", self.run_slot("--status").stdout)
+        folder = Path(self.env["HOME"]) / ".cache" / "football-match-lab"
+        self.assertEqual(list(folder.glob("*.wait-*")), [])
+        self.assertTrue((folder / "check.lock").exists())
 
     def test_native_build_thread_limits(self):
         code = "import os; print(os.environ['RAYON_NUM_THREADS'], os.environ['GOMAXPROCS'])"

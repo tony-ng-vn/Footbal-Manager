@@ -1,6 +1,6 @@
 """Share a compute slot and a short-check slot across Football Manager checkouts."""
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import fcntl
 import math
 import os
@@ -35,27 +35,65 @@ def try_lock(slot):
         return False
 
 
+@contextmanager
+def waiting(folder, lane):
+    # Publish only after locking. The kernel releases this marker even if
+    # the waiting process is killed. No command lines or checkout paths.
+    path = folder / f"{lane}.wait-{os.getpid()}"
+    staging = folder / f".{path.name}"
+    with staging.open("w") as marker:
+        fcntl.flock(marker, fcntl.LOCK_EX)
+        staging.replace(path)
+        try:
+            yield
+        finally:
+            path.unlink(missing_ok=True)
+
+
+def queue_info(folder, lane):
+    ages = []
+    for path in folder.glob(f"{lane}.wait-*"):
+        if not path.name.rsplit("-", 1)[-1].isdecimal() or path.is_symlink() or not path.is_file():
+            continue
+        try:
+            with path.open() as marker:
+                if try_lock(marker):
+                    # Only abandoned markers are unlocked. Never remove a slot.
+                    path.unlink(missing_ok=True)
+                else:
+                    ages.append(max(0, time.time() - os.fstat(marker.fileno()).st_mtime))
+        except FileNotFoundError:
+            pass  # the waiter just left the queue
+    return f", {len(ages)} waiting, oldest about {max(ages):.0f}s" if ages else ""
+
+
 def status(folder, lanes):
     lines = []
+    busy = False
     for lane in lanes:
         with (folder / f"{lane}.lock").open("a+") as slot:
             state = "idle" if try_lock(slot) else f"busy ({holder(slot)})"
-            lines.append(f"{lane}: {state}")
-    print("idle" if all(line.endswith(": idle") for line in lines) else "\n".join(lines))
+        queue = queue_info(folder, lane)
+        busy |= state != "idle" or bool(queue)
+        lines.append(f"{lane}: {state}{queue}")
+    print("\n".join(lines) if busy else "idle")
 
 
 def acquire(slot, lane, start, wait):
     if not try_lock(slot):
-        print(f"compute: waiting for {lane} ({holder(slot)}, wait limit {wait:g}s)", file=sys.stderr, flush=True)
-        remaining = wait - (time.monotonic() - start)
-        if remaining <= 0:
+        if not wait:
             raise TimeoutError
-        signal.signal(signal.SIGALRM, expired)
-        try:
-            signal.setitimer(signal.ITIMER_REAL, remaining)
-            fcntl.flock(slot, fcntl.LOCK_EX)
-        finally:
-            signal.setitimer(signal.ITIMER_REAL, 0)
+        with waiting(Path(slot.name).parent, lane):
+            print(f"compute: waiting for {lane} ({holder(slot)}, wait limit {wait:g}s)", file=sys.stderr, flush=True)
+            remaining = wait - (time.monotonic() - start)
+            if remaining <= 0:
+                raise TimeoutError
+            signal.signal(signal.SIGALRM, expired)
+            try:
+                signal.setitimer(signal.ITIMER_REAL, remaining)
+                fcntl.flock(slot, fcntl.LOCK_EX)
+            finally:
+                signal.setitimer(signal.ITIMER_REAL, 0)
     slot.seek(0)
     slot.truncate()
     slot.write(str(os.getpid()))
@@ -99,7 +137,8 @@ def main():
             try:
                 acquire(slot, name, start, args.wait)
             except TimeoutError:
-                print(f"compute: not started after {time.monotonic() - start:.3f}s in queue", file=sys.stderr)
+                print(f"compute: not started after {time.monotonic() - start:.3f}s in queue "
+                      f"({name}, wait limit {args.wait:g}s)", file=sys.stderr)
                 return 75
         return launch(command, start, lane)
 
