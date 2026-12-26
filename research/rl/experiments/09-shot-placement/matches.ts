@@ -114,9 +114,10 @@ if (command === 'play') {
     return { n: xs.length, median: quantile(.5), p90: quantile(.9), p95: quantile(.95) }
   }
   const games = [...rows.values()]
-  const out: Record<string, unknown> = { env, label: v.label, seconds: games[0].seconds, games: rows.size,
+  const opponents: Record<string, unknown> = {}
+  const out = { env, label: v.label, seconds: games[0].seconds, games: rows.size,
     simulatedMinutes: round(games.reduce((n, r) => n + r.seconds, 0) / 60), decisions: games.reduce((n, r) => n + r.decisions, 0),
-    cpuSeconds: round(games.reduce((n, r) => n + r.ms, 0) / 1000), opponents: {} }
+    cpuSeconds: round(games.reduce((n, r) => n + r.ms, 0) / 1000), opponents }
   for (const name of names) {
     const list = [...new Set([...rows.keys()].filter(k => k.startsWith(name + ':')).map(k => Number(k.split(':')[1])))].sort((a, b) => a - b)
     // One row per arm, seed and side: the team under test in that game.
@@ -142,7 +143,7 @@ if (command === 'play') {
       const s = stats[i]
       return [c, { mean: round(s.mean), ci95: s.ci95.map(round), boot95: s.boot95.map(round), gained: s.gained, equal: s.equal, lost: s.lost, verdict: verdict(s) }]
     }))
-    (out.opponents as Record<string, unknown>)[name] = { seeds: { first: list[0], last: list.at(-1), count: list.length }, perTeamGames: 2 * list.length,
+    opponents[name] = { seeds: { first: list[0], last: list.at(-1), count: list.length }, perTeamGames: 2 * list.length,
       on: total(on), off: total(off), diffPerTeamGame: { goalDifference: { mean: round(gd.mean), ci95: gd.ci95.map(round), boot95: gd.boot95.map(round), verdict: verdict(gd) }, ...diff } }
   }
   const text = JSON.stringify(out, null, 1) + '\n'
