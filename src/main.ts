@@ -63,7 +63,7 @@ const play = byId('play')
 const detailed = byId<HTMLInputElement>('detailed')
 let angle: ViewAngle = 'Wide'
 let last = performance.now()
-let dirty = true
+let pending = false
 
 const showLayout = group('layouts', ['3v3', ...layouts.map(s => s.name)], name => {
   if (name === '3v3') return location.assign('/?seed=42')
@@ -92,10 +92,10 @@ showSpeed('1×')
 function fit() {
   view.fit(viewWidth, angle)
   document.querySelector('#camera span')!.textContent = angle
-  dirty = true
+  schedule()
 }
 
-detailed.onchange = () => { dirty = true }
+detailed.onchange = schedule
 
 function passer(sample: Sample) {
   return sample.decisions.find(d => d.seen.self.id === 'home-8')!
@@ -189,7 +189,7 @@ function pause(paused: boolean) {
   play.setAttribute('aria-label', label)
   play.title = label + ' (Space)'
   byId('play-icon').setAttribute('d', paused ? 'M6 3v18l15-9z' : 'M5 4h5v16H5zM14 4h5v16h-5z')
-  dirty = true
+  schedule()
 }
 
 function step(ticks = 1) {
@@ -200,7 +200,7 @@ function step(ticks = 1) {
 function inspect(open: boolean) {
   panel.hidden = !open
   byId('inspect').setAttribute('aria-expanded', String(open))
-  dirty = true
+  schedule()
 }
 
 play.onclick = () => pause(!clock.paused)
@@ -213,7 +213,7 @@ byId('camera').onclick = () => {
 }
 byId('inspect').onclick = () => inspect(panel.hidden)
 byId('close').onclick = () => inspect(false)
-subject.onchange = () => { dirty = true }
+subject.onchange = schedule
 document.querySelector('form')!.onsubmit = e => {
   e.preventDefault()
   load(clock.scenario.id, seed.valueAsNumber)
@@ -270,38 +270,42 @@ function showPossession(current: Sample) {
   byId('decision').textContent = lines.join('\n')
 }
 
+function schedule() {
+  if (!pending) requestAnimationFrame(animate)
+  pending = true
+}
+
 function animate(now: number) {
   const running = !clock.paused
   clock.advance(Math.max(0, now - last))
   if (running && clock.paused) pause(true)
   last = now
-  if (dirty || !clock.paused) {
-    const frame = clock.interpolated()
-    view.draw(frame, panel.hidden ? undefined : subject.value, detailed.checked)
-    const position = trial ? clock.tick : clock.tick % LOOP_TICKS
-    seek.value = String(position)
-    seek.style.setProperty('--progress', (position / Number(seek.max)) * 100 + '%')
-    byId('time').textContent = trial ? (position / TICK_HZ).toFixed(2) + ' s'
-      : '00:' + String(Math.floor(position / TICK_HZ)).padStart(2, '0')
-    if (trial) {
-      showPossession(trial[position])
-      frame.players.forEach((p, i) => {
-        const { left, top } = view.project(p.x, p.y)
-        const label = shirts.children[i] as HTMLElement
-        label.style.left = left + 'px'
-        label.style.top = Math.max(16, top - (angle === 'Overhead' ? 31 : 14)) + 'px'
-      })
-    }
-    if (!panel.hidden) {
-      const p = frame.players.find(p => p.id === subject.value) ?? frame.ball
-      const detail = 'z' in p ? 'Height   ' + p.z.toFixed(2) : 'Facing   ' + Math.round(p.facing * 180 / Math.PI) + '°'
-      byId('coords').textContent = [
-        'Tick     ' + clock.tick, 'X        ' + p.x.toFixed(2), 'Y        ' + p.y.toFixed(2), detail
-      ].join('\n')
-    }
-    dirty = false
+  // The current frame also paints the pause triggered at the end of a trial.
+  pending = false
+  const frame = clock.interpolated()
+  view.draw(frame, panel.hidden ? undefined : subject.value, detailed.checked)
+  const position = trial ? clock.tick : clock.tick % LOOP_TICKS
+  seek.value = String(position)
+  seek.style.setProperty('--progress', (position / Number(seek.max)) * 100 + '%')
+  byId('time').textContent = trial ? (position / TICK_HZ).toFixed(2) + ' s'
+    : '00:' + String(Math.floor(position / TICK_HZ)).padStart(2, '0')
+  if (trial) {
+    showPossession(trial[position])
+    frame.players.forEach((p, i) => {
+      const { left, top } = view.project(p.x, p.y)
+      const label = shirts.children[i] as HTMLElement
+      label.style.left = left + 'px'
+      label.style.top = Math.max(16, top - (angle === 'Overhead' ? 31 : 14)) + 'px'
+    })
   }
-  requestAnimationFrame(animate)
+  if (!panel.hidden) {
+    const p = frame.players.find(p => p.id === subject.value) ?? frame.ball
+    const detail = 'z' in p ? 'Height   ' + p.z.toFixed(2) : 'Facing   ' + Math.round(p.facing * 180 / Math.PI) + '°'
+    byId('coords').textContent = [
+      'Tick     ' + clock.tick, 'X        ' + p.x.toFixed(2), 'Y        ' + p.y.toFixed(2), detail
+    ].join('\n')
+  }
+  if (!clock.paused) schedule()
 }
 new ResizeObserver(fit).observe(canvas)
 document.addEventListener('visibilitychange', () => { last = performance.now() })
@@ -314,7 +318,6 @@ else load(scenarios.find(scene => scene.id === params.get('layout'))?.id ?? poss
 const startTick = Number(params.get('tick'))
 if (!trial && params.has('tick') && Number.isSafeInteger(startTick) && startTick >= 0) step(startTick)
 else pause(false)
-requestAnimationFrame(animate)
 
 if (import.meta.env.DEV) {
   Object.assign(window, { __MATCH__: {
