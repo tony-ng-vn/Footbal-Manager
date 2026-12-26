@@ -1,4 +1,5 @@
 import { checkpointChanged, readHistory } from './training-history.ts'
+import { feedDelayed, pollTraining } from './training-poll.ts'
 import { bestEpoch, trainingCurve } from './training-curve.ts'
 import { drawPossession } from './possession-canvas.ts'
 import { timingTrial } from './stopping.ts'
@@ -230,12 +231,15 @@ async function poll() {
       else if (refresh) select(epochs.valueAsNumber)
       else validation(epochs.valueAsNumber)
     }
-    status(live.epoch === live.total ? 'Training finished' : Date.now() - live.time > 15000 ? 'Feed delayed' : 'Live')
+    status(live.epoch === live.total ? 'Training finished' : feedDelayed(live) ? 'Feed delayed' : 'Live')
+    return live
   } catch {
     status('Offline')
-  } finally {
-    window.setTimeout(poll, feed && feed.epoch === feed.total ? 2500 : 500)
   }
 }
 
-void poll()
+pollTraining(500, async () => {
+  const live = await poll()
+  // A previous run determines the retry interval, but only a successful read can go idle.
+  return live || (feed && { ...feed, retry: true })
+})

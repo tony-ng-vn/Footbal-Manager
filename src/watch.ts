@@ -5,6 +5,7 @@ import { passStart, passOptions } from './pass-scenarios.ts'
 import { recordPossession, possession, type Sample } from './possession.ts'
 import { passInput, predict, reflect, choose, timings, type Network } from './pass-model.ts'
 import { Playback } from './playback.ts'
+import { feedDelayed, pollTraining } from './training-poll.ts'
 import { bestEpoch, trainingCurve } from './training-curve.ts'
 
 const el=(id:string)=>document.getElementById(id)!
@@ -342,22 +343,8 @@ let runId='', historyTime=0
 type Live=Pick<Snapshot,'epoch'|'weights'|'bce'|'reception'> & {id:string,total:number,rates:number[],time:number}
 let lastLive:{tag:string,data:Live}|undefined
 let displayedLiveTag:string|undefined
-let nextPoll:number|undefined
-let refreshAfterPoll=false
-if(cloud) document.addEventListener('visibilitychange',()=>{
-  if(document.hidden) return
-  // A response already in flight can predate the return. Recheck once, without racing it.
-  if(nextPoll===undefined) refreshAfterPoll=true
-  else {
-    window.clearTimeout(nextPoll)
-    void train()
-  }
-})
-async function train(){
-  let delay=250
-  if(cloud){
-    nextPoll=undefined
-    refreshAfterPoll=false
+if(cloud){
+  pollTraining(250,async()=>{
     try{
       const headers=lastLive?{'If-None-Match':lastLive.tag}:undefined
       const response=await fetch('/training.json',{cache:'no-store',headers,signal:AbortSignal.timeout(3000)})
@@ -410,14 +397,16 @@ async function train(){
         }
         if(inspecting) state('REVIEW')
         else if(snapshots.length && pending) state('WAITING')
-        else state(done?'FINISHED':Date.now()-data.time>15000?'STALE':'LIVE')
+        else state(done?'FINISHED':feedDelayed(data)?'STALE':'LIVE')
         // Match Timing only after history catches up. During review, done describes the selected epoch.
-        if(runId && data.id===runId && data.epoch===data.total && snapshots.length===data.epoch+1) delay=2500
+        if(!pending && snapshots.length===data.epoch+1) return data
       }
     }catch{state('OFFLINE')}
-    nextPoll=window.setTimeout(train,refreshAfterPoll?0:delay)
-    return
-  }
+  })
+}else void train()
+
+async function train(){
+  let delay=250
   if(!paused){
     // Keep batches small while the field is animating.
     const limit=model?2:20
@@ -453,4 +442,3 @@ async function train(){
   }
   window.setTimeout(train,delay)
 }
-void train()
