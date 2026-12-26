@@ -20,11 +20,17 @@ function sameJson(a: Json, b: Json): boolean {
     key === other[i] && sameJson(a[key], b[key]))
 }
 
-// Retain at most one verified prefix per feed, only for files up to 1 MiB.
-// A cold reader or a different range computes exactly the same revision.
+const limit = 1024 * 1024
+type Reply = { file: string, range: string, prefix?: string, body: string }
+
+// Keep one verified prefix per feed and at most 1 MiB of request and reply text.
 export function createHistoryRange() {
-  let previous: { rows: Json[], digest: Hash } | undefined
+  let previous: { rows: Json[], digest: Hash, reply?: Reply } | undefined
   return function historyRange(file: string, range: string, prefix?: string) {
+    // Each reader still reads the file. Even a same-size correction must miss.
+    const reply = previous?.reply
+    if (reply?.range === range && reply.prefix === prefix && reply.file === file) return reply.body
+
     const match = range.match(/^(\d{1,10})-(\d{1,10})$/)
     if (!match) return null
     const from = Number(match[1]), through = Number(match[2])
@@ -40,12 +46,16 @@ export function createHistoryRange() {
       if (snapshots[i]?.epoch !== i) return null
       digest.update(JSON.stringify(snapshots[i]))
     }
-    previous = Buffer.byteLength(file) <= 1024 * 1024
-      ? { rows: snapshots.slice(0, through + 1), digest } : undefined
     // Serialize here so callers never receive mutable references to cached rows.
-    return JSON.stringify({
+    const body = JSON.stringify({
       id, from: replace ? undefined : from, revision: digest.copy().digest('base64url'),
       snapshots: snapshots.slice(replace ? 0 : from, through + 1),
     })
+    const size = Buffer.byteLength(file)
+    previous = size <= limit ? { rows: snapshots.slice(0, through + 1), digest } : undefined
+    if (previous && size + range.length + Buffer.byteLength(prefix ?? '') + Buffer.byteLength(body) <= limit) {
+      previous.reply = { file, range, prefix, body }
+    }
+    return body
   }
 }
