@@ -324,7 +324,7 @@ def render(result: dict, plays="") -> str:
 
 def history(paths):
     scores, costs = [], []
-    ranges, repeats = {}, {}
+    ranges, policies, repeats = {}, {}, {}
     for path in paths:
         result = json.loads(path.read_bytes())
         if set(result["groups"]) == {"validation"} and "claim" not in result:
@@ -335,11 +335,16 @@ def history(paths):
         policy = result["fingerprint"]
         if (not first < mid < end or groups["primary"]["first"] != first
                 or first + groups["primary"]["n"] != mid
-                or mid + groups["unfamiliar"]["n"] != end or claim.get("policy", policy) != policy):
+                or mid + groups["unfamiliar"]["n"] != end or claim.get("policy", policy) != policy
+                or claim.get("id", result["id"]) != result["id"]):
             raise ValueError(f"{path} does not match its final evaluation claim")
         split = first, mid, end
-        if (split, policy) in repeats:
-            comparison = f"Repeat of run {repeats[split, policy]}"
+        complete = all(isinstance(claim.get(k), str) and claim[k] for k in ("policy", "id", "method", "plan"))
+        key = split, json.dumps(claim, sort_keys=True)
+        if complete and key in repeats:
+            comparison = f"Repeat of run {repeats[key]}"
+        elif (split, policy) in policies:
+            comparison = f"Same policy and starts as run {policies[split, policy]}. Evaluation differs or is unverified."
         elif split in ranges:
             comparison = f"Different policy on the same starts as run {ranges[split]}"
         else:
@@ -348,7 +353,9 @@ def history(paths):
             if overlap:
                 comparison = f"Overlaps run {overlap}"
         ranges.setdefault(split, i)
-        repeats.setdefault((split, policy), i)
+        policies.setdefault((split, policy), i)
+        if complete:
+            repeats.setdefault(key, i)
 
         def outcome(key):
             g = groups[key]
@@ -374,7 +381,8 @@ def history(paths):
   Results are never pooled.</p>
   {table("Selected policies", ["Run", "Model", "Training starts", "Validation", "Primary", "Unfamiliar"], scores)}
   {table("Final groups and run cost", ["Run", "Primary / unfamiliar seeds", "Fingerprint", "Reused rows", "Collection", "Wall time"], costs)}
-  <p>Repeats use the same primary and unfamiliar seed ranges and the same full policy fingerprint.
+  <p>Repeats require matching primary and unfamiliar ranges and identical final claims,
+  including the study, full policy fingerprint, method and plan.
   They add no fresh evidence.
   Validation starts can recur across different final groups.
   Only the first 12 fingerprint characters are shown.</p>
