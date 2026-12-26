@@ -240,13 +240,21 @@ try {
   assert.deepEqual(committed.timing.observed,revised.timing.observed)
   assert.equal(committed.control,'away-3')
 
-  // A finished training replay should stay still until another epoch is selected.
+  // History can arrive after the live snapshot. A 304 must still retry the missing steps.
   const snapshots = [{...epochs[0],hits:'1'}, {...epochs[1],hits:'0'}]
-  await page.route('**/training.json', route => route.fulfill({json:{
-    id:'test', epoch:1, total:1, rates:snapshots.map(s=>s.reception),
-  }}))
-  await page.route('**/steps.json', route => route.fulfill({json:{id:'test', snapshots}}))
+  const live = {...epochs[1], id:'test', total:1, rates:snapshots.map(s=>s.reception)}
+  const etag = '"watch-test"'
+  const validators = []
+  await page.route('**/training.json', route => {
+    validators.push(route.request().headers()['if-none-match'])
+    return route.fulfill(validators.length === 1 ? {headers:{etag}, json:live} : {headers:{etag}, status:304})
+  })
+  let retries = 0
+  await page.route('**/steps.json', route => route.fulfill({json:retries++ ? {id:'test', snapshots} : null}))
   await page.goto(server.resolvedUrls.local[0] + 'watch.html?cloud=1')
+  await page.locator('#review').waitFor()
+  assert.deepEqual(validators.slice(0,2), [undefined, etag])
+  // A finished training replay should stay still until another epoch is selected.
   await page.locator('#grid i', {hasText:'#3 intercepted'}).waitFor()
   const idle = await page.evaluate(async () => {
     const grid = document.querySelector('#grid')
