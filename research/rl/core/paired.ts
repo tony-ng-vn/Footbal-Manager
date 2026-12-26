@@ -13,6 +13,7 @@ export type PairedRequest = {
   env: Env, candidate: TeamSpec, baseline: TeamSpec, opponents: TeamSpec[], seeds: number[]
   seconds?: number, halfSeconds?: number
   panelShots?: boolean
+  fixtures?: boolean
   onPanelGame?: (game: PanelGame, result: JobResult) => void
   headToHead?: boolean // also play candidate against baseline directly
   workers?: number, cache?: boolean, progress?: (done: number, total: number) => void
@@ -126,6 +127,10 @@ export async function paired(request: PairedRequest) {
   return {
     env, seconds: length, candidate: candidate.label, baseline: baseline.label,
     seeds: openings,
+    ...(request.fixtures && { fixtures: {
+      candidate, baseline, opponents,
+      games: index.map((game, i) => ({ ...game, score: results[i].score, flags: results[i].flags })),
+    } }),
     games: jobs.length, simulatedMinutes: jobs.length * length / 60,
     cpuSeconds: results.reduce((a, r) => a + r.ms, 0) / 1000,
     measures, flagKeys, panels, pooled, headToHead,

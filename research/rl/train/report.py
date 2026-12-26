@@ -21,6 +21,36 @@ def write_json(path: Path | str, data) -> None:
     path.write_text(json.dumps(data, indent=1) + "\n")
 
 
+HELD_OUT = json.loads((REPO / "research/rl/core/heldout.json").read_text())
+
+
+def saved_panel(path, candidate, baseline, openings):
+    """Index a complete 60-second 3v3 panel for the off-ball and gaze audits."""
+    report = json.loads(Path(path).read_text())
+    saved = report.get("fixtures")
+    if not saved:
+        raise ValueError("Missing paired --fixtures evidence")
+    ordered = report["seeds"]["ordered"]
+    if (report["env"] != "3v3" or report["seconds"] != 60
+            or len(set(ordered)) != len(ordered) or len(ordered) != report["seeds"]["count"]
+            or not set(openings).issubset(ordered)
+            or saved["candidate"] != candidate or saved["baseline"] != baseline or saved["opponents"] != HELD_OUT):
+        raise ValueError("Paired evidence does not match the requested teams, openings or game settings")
+    games = {}
+    for row in saved["games"]:
+        if row["panel"] == -1:
+            continue
+        key = row["panel"], row["seed"], row["side"], row["arm"]
+        if key in games:
+            raise ValueError(f"Duplicate paired fixture {key}")
+        games[key] = row
+    expected = {(o, seed, side, arm) for o in range(len(HELD_OUT)) for seed in ordered
+                for side in (0, 1) for arm in (0, 1)}
+    if games.keys() != expected:
+        raise ValueError("Incomplete or unexpected paired fixtures")
+    return games
+
+
 def metric_verdict(paired: dict, measure: str) -> str:
     """Use the decision before display rounding. Older files only stored goal difference."""
     if "metricVerdicts" in paired:

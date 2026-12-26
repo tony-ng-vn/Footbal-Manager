@@ -12,30 +12,26 @@ from collections import Counter
 from common import BASELINE, EXPERIMENT, HERE, Bridge, job, seeds
 from bridge import goal_difference as gd
 
-# The held-out panel of research/rl/core/plans.ts.
-HELD_OUT = [
-    {"label": "compact", "profile": {"range": 5.5, "depth": .64}},
-    {"label": "stretched", "profile": {"range": 10, "depth": .24}},
-    {"label": "intermediate", "profile": {"range": 8, "depth": .5}},
-    {"label": "unfamiliar", "profile": {"range": 9, "depth": .62}},
-    {"label": "track-ball", "attention": "trackBall"},
-]
+from report import HELD_OUT, saved_panel
 
 
 def openings(args, bridge, spec):
     seed_list = seeds(EXPERIMENT, "final", args.count, args.offset)
-    jobs, index = [], []
-    for opponent in HELD_OUT:
-        for seed in seed_list:
-            for side in (0, 1):
-                for arm, us in enumerate((spec, BASELINE)):
-                    jobs.append(job("3v3", opponent if side else us, us if side else opponent, seed, seconds=60))
-                    index.append((opponent["label"], seed, side, arm))
-    results = bridge.run(jobs)
+    saved = saved_panel(args.paired, spec, BASELINE, seed_list) if args.paired else None
     table = {}
-    for (opponent, seed, side, arm), r in zip(index, results):
-        row = table.setdefault(seed, {}).setdefault(opponent, [0., 0.])
-        row[arm] += gd(r, side) / 2
+    for panel, opponent in enumerate(HELD_OUT):
+        keys = [(panel, seed, side, arm) for seed in seed_list for side in (0, 1) for arm in (0, 1)]
+        if saved is not None:
+            results = [saved[key] for key in keys]
+        else:
+            jobs = []
+            for _, seed, side, arm in keys:
+                us = (spec, BASELINE)[arm]
+                jobs.append(job("3v3", opponent if side else us, us if side else opponent, seed, seconds=60))
+            results = bridge.run(jobs)
+        for (_, seed, side, arm), result in zip(keys, results, strict=True):
+            row = table.setdefault(seed, {}).setdefault(opponent["label"], [0., 0.])
+            row[arm] += gd(result, side) / 2
     rows = sorted(((sum(a - b for a, b in v.values()) / len(v), seed, v) for seed, v in table.items()), reverse=True)
     for diff, seed, v in rows:
         print(seed, f"{diff:+.2f}", " ".join(f"{name} {a - b:+.1f}" for name, (a, b) in v.items()))
@@ -80,12 +76,15 @@ def replay(args, bridge, spec):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["openings", "watch", "replay"])
+    ap.add_argument("--paired", help="rank saved --fixtures without resimulating the panel")
     ap.add_argument("--spec", required=True)
     ap.add_argument("--count", type=int, default=32)
     ap.add_argument("--offset", type=int, default=0)
     ap.add_argument("--seed", type=int)
     ap.add_argument("--opponent", default="compact")
     args = ap.parse_args()
+    if args.paired and args.mode != "openings":
+        ap.error("--paired is only for openings")
     spec = json.loads((HERE / args.spec).read_text())
     with Bridge() as bridge:
         {"openings": openings, "watch": watch, "replay": replay}[args.mode](args, bridge, spec)

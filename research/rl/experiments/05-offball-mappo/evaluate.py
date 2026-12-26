@@ -72,7 +72,7 @@ def main():
     a = p.parse_args()
     raw = ARTIFACTS / "paired" / f"{a.name}.json"
     cli("paired", "--candidate", a.candidate, "--baseline", a.baseline, "--opponents", a.opponents, "--experiment", EXPERIMENT,
-        "--split", a.split, "--count", a.count, "--offset", a.offset, "--head-to-head", "--out", raw)
+        "--split", a.split, "--count", a.count, "--offset", a.offset, "--head-to-head", "--fixtures", "--out", raw)
     s = summary(json.loads(raw.read_text()))
     s["split"] = a.split
     show(s)

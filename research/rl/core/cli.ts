@@ -22,9 +22,10 @@ const { values: v } = parseArgs({ args: rest, allowPositionals: false, options: 
   seconds: { type: 'string' }, half: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' },
   out: { type: 'string' }, config: { type: 'string' }, media: { type: 'string' }, workers: { type: 'string' },
   'head-to-head': { type: 'boolean' }, 'no-cache': { type: 'boolean' }, sample: { type: 'boolean' }, audit: { type: 'boolean' },
-  gaze: { type: 'boolean' },
+  gaze: { type: 'boolean' }, fixtures: { type: 'boolean' },
 } })
 
+if (v.fixtures && command !== 'paired') throw new RangeError('--fixtures requires paired')
 const env = v.env as Env
 if (env !== '3v3' && env !== '11v11') throw new RangeError('--env must be 3v3 or 11v11')
 const number = (text: string | undefined, name: string) => {
@@ -88,7 +89,7 @@ if (command === 'play') {
 } else if (command === 'paired') {
   const result = await paired({ env, candidate: specArg(need(v.candidate, 'candidate')),
     baseline: v.baseline ? specArg(v.baseline) : defaultSpec, opponents: opponents(v.opponents), seeds: seedList(),
-    seconds, halfSeconds, headToHead: v['head-to-head'], workers, cache: !v['no-cache'], progress: progress('paired') })
+    seconds, halfSeconds, fixtures: v.fixtures, headToHead: v['head-to-head'], workers, cache: !v['no-cache'], progress: progress('paired') })
   emit(result)
 } else if (command === 'ladder') {
   // The config holds experiment, title, env, entries [{ id, label, kind, step, spec: "file.json" | {...} }] and seeds.

@@ -14,7 +14,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bridge import REPO, REGISTRY, mlp_from_vector, mlp_size, seeds  # noqa: E402
-from report import metric_verdict  # noqa: E402
+from report import HELD_OUT, metric_verdict, saved_panel  # noqa: E402
 from es import evolve  # noqa: E402
 from ppo import PPO, Batch, from_json, mlp, to_json  # noqa: E402
 
@@ -89,6 +89,29 @@ class Trainers(unittest.TestCase):
         self.assertTrue(torch.equal(a, b))
         self.assertIsNone(skipped)
         self.assertTrue(torch.isfinite(entropy).all())
+
+    def test_fixture_audit_accepts_subsets_and_refuses_wrong_or_incomplete_panels(self):
+        candidate, baseline = {"label": "a"}, {"label": "b"}
+        games = [dict(panel=o, seed=seed, side=side, arm=arm, score=[arm, side], flags=[{}, {"outside": 1.5081}])
+                 for o in range(len(HELD_OUT)) for seed in (9, 1) for side in (0, 1) for arm in (0, 1)]
+        games.append(dict(panel=-1, seed=9, side=1, arm=0))
+        report = dict(env="3v3", seconds=60, seeds=dict(ordered=[9, 1], count=2),
+                      fixtures=dict(candidate=candidate, baseline=baseline, opponents=HELD_OUT, games=games))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory, "panel.json")
+            path.write_text(json.dumps(report))
+            saved = saved_panel(path, candidate, baseline, [1])
+            self.assertEqual(saved[2, 1, 1, 0]["flags"][1]["outside"], 1.5081)
+            self.assertEqual(saved[2, 1, 0, 1]["score"], [1, 0])
+            with self.assertRaises(ValueError):
+                saved_panel(path, dict(candidate, profile={}), baseline, [1])
+            with self.assertRaises(ValueError):
+                saved_panel(path, candidate, baseline, [2])
+            for replacement in (games[:-2], games + [games[0]]):
+                report["fixtures"]["games"] = replacement
+                path.write_text(json.dumps(report))
+                with self.assertRaises(ValueError):
+                    saved_panel(path, candidate, baseline, [1])
 
     def test_verdict_precedes_rounding_and_is_specific_to_the_measure(self):
         raw = dict(ci95=[.00001, .12], boot95=[.00001, .11])
