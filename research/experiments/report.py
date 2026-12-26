@@ -2,8 +2,12 @@
 import argparse
 import base64
 import hashlib
+import io
 import json
+import shutil
 import subprocess
+import tarfile
+from tempfile import TemporaryDirectory
 from html import escape
 from math import ceil
 from pathlib import Path
@@ -320,7 +324,7 @@ def render(result: dict, plays="") -> str:
 
 def history(paths):
     scores, costs = [], []
-    ranges, repeats = {}, {}
+    ranges, policies, repeats = {}, {}, {}
     for path in paths:
         result = json.loads(path.read_bytes())
         if set(result["groups"]) == {"validation"} and "claim" not in result:
@@ -331,11 +335,16 @@ def history(paths):
         policy = result["fingerprint"]
         if (not first < mid < end or groups["primary"]["first"] != first
                 or first + groups["primary"]["n"] != mid
-                or mid + groups["unfamiliar"]["n"] != end or claim.get("policy", policy) != policy):
+                or mid + groups["unfamiliar"]["n"] != end or claim.get("policy", policy) != policy
+                or claim.get("id", result["id"]) != result["id"]):
             raise ValueError(f"{path} does not match its final evaluation claim")
         split = first, mid, end
-        if (split, policy) in repeats:
-            comparison = f"Repeat of run {repeats[split, policy]}"
+        complete = all(isinstance(claim.get(k), str) and claim[k] for k in ("policy", "id", "method", "plan"))
+        key = split, json.dumps(claim, sort_keys=True)
+        if complete and key in repeats:
+            comparison = f"Repeat of run {repeats[key]}"
+        elif (split, policy) in policies:
+            comparison = f"Same policy and starts as run {policies[split, policy]}. Evaluation differs or is unverified."
         elif split in ranges:
             comparison = f"Different policy on the same starts as run {ranges[split]}"
         else:
@@ -344,7 +353,9 @@ def history(paths):
             if overlap:
                 comparison = f"Overlaps run {overlap}"
         ranges.setdefault(split, i)
-        repeats.setdefault((split, policy), i)
+        policies.setdefault((split, policy), i)
+        if complete:
+            repeats.setdefault(key, i)
 
         def outcome(key):
             g = groups[key]
@@ -370,7 +381,8 @@ def history(paths):
   Results are never pooled.</p>
   {table("Selected policies", ["Run", "Model", "Training starts", "Validation", "Primary", "Unfamiliar"], scores)}
   {table("Final groups and run cost", ["Run", "Primary / unfamiliar seeds", "Fingerprint", "Reused rows", "Collection", "Wall time"], costs)}
-  <p>Repeats use the same primary and unfamiliar seed ranges and the same full policy fingerprint.
+  <p>Repeats require matching primary and unfamiliar ranges and identical final claims,
+  including the study, full policy fingerprint, method and plan.
   They add no fresh evidence.
   Validation starts can recur across different final groups.
   Only the first 12 fingerprint characters are shown.</p>
@@ -380,8 +392,38 @@ def history(paths):
 </section>""")
 
 
+HERE = Path(__file__).resolve().parent
+PUBLISHED_PHYSICS = "e2f3ddf37e818f121e5d957a45f03e3d6b39f86381a2135c8f78f7cbcbf3d829"
+PUBLISHED_ENGINE = "dac9267d062272e28d61bc32b56eaa8e23d96bbc"
+
+
+def replay(script, physics, *args, raw=None):
+    if physics != PUBLISHED_PHYSICS:
+        return simulate(HERE / script, *args, raw=raw)
+
+    # Replay the original engine in isolation. Both renderers still verify the fingerprint.
+    try:
+        archive = subprocess.check_output(
+            ["git", "--no-replace-objects", "--no-lazy-fetch", "archive", PUBLISHED_ENGINE,
+             "--", "package.json", "src", "simulation-engine/batch.ts",
+             "research/intelligence/stopping/comparison.ts", "research/intelligence/stopping/policies.ts"],
+            cwd=HERE.parents[1], stderr=subprocess.PIPE, timeout=30)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise ValueError(f"Published replays need Git and local commit {PUBLISHED_ENGINE}") from error
+    with TemporaryDirectory() as directory:
+        with tarfile.open(fileobj=io.BytesIO(archive)) as files:
+            files.extractall(directory, filter="data")
+        lab = Path(directory) / "research/experiments"
+        (lab / script).parent.mkdir(parents=True)
+        shutil.copyfile(HERE / script, lab / script)
+        (lab / "results").symlink_to(HERE / "results", target_is_directory=True)
+        (lab.parent / "intelligence/stopping/results").symlink_to(
+            HERE.parent / "intelligence/stopping/results", target_is_directory=True)
+        return simulate(lab / script, *args, raw=raw)
+
+
 def simulate(script, *args, raw=None):
-    result = subprocess.run(["node", Path(__file__).parent / script, *args], input=raw, capture_output=True)
+    result = subprocess.run(["node", script, *args], input=raw, capture_output=True)
     if result.returncode:
         raise ValueError(result.stderr.decode().strip())
     return result.stdout.decode()
@@ -392,7 +434,8 @@ def contact_page():
     def read(name):
         return (Path(__file__).parent / "replay" / name).read_text(encoding="utf-8")
 
-    traces = simulate("replay/capture.ts").replace("<", r"\u003c")
+    summary = json.loads((HERE / "results/project-distance/summary.json").read_bytes())
+    traces = replay("replay/capture.ts", summary["data"]["physics"]).replace("<", r"\u003c")
     body = read("panels.html") + f'<script id="data" type="application/json">{traces}</script>\n'
     return document("Development replays", body, read("player.css"), read("player.js"))
 
@@ -424,7 +467,9 @@ if __name__ == "__main__":
         else:
             raw = args.summary.read_bytes()
             result = json.loads(raw)
-            plays = simulate("plays.ts", args.summary.with_name("frozen.json"), raw=raw) if args.with_plays else ""
+            plays = ""
+            if args.with_plays:
+                plays = replay("plays.ts", result["data"]["physics"], args.summary.with_name("frozen.json"), raw=raw)
             page = render(result, plays)
             target = args.out or args.summary.with_name("report.html")
         if target.suffix.lower() != ".html":
