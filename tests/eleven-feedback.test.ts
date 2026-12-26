@@ -9,7 +9,7 @@ import { coupled } from '../src/small-match/rules/compression.ts'
 import { regulation } from '../src/eleven/formation.ts'
 import { match, reference } from '../src/eleven/match.ts'
 import { intensity, possession } from '../src/eleven/coaching.ts'
-import { squadBrain } from '../src/eleven/decisions.ts'
+import { squadBrain, type Tune } from '../src/eleven/decisions.ts'
 
 function liveDrill(players: Runner[], ball: ReturnType<typeof rolling>, seconds: number, sign: 1 | -1,
   active: 'home' | 'away' | 'both' = 'both') {
@@ -134,6 +134,35 @@ test('a taker who missed the other touch can feel a legal return after seeing th
     assert.equal(look(61, 0, true), undefined)
     look(90, 0, false, true)
     assert.equal(look(91, 0, true), self.id, 'a new restart clears the old evidence')
+  }
+})
+
+test('tuned attention and observers share a private belief for just one decision', async () => {
+  const fixture = reference(47029)
+  fixture.halfSeconds = .2
+  const expected = [...match(fixture)]
+  const seen = new WeakSet<object>()
+  let latest: Belief | undefined
+  const tune: Tune = (support, options) => ({ support, options: { ...options,
+    attention(view, action) {
+      latest = view
+      for (const item of [view, view.self, view.others, ...view.others]) {
+        assert(!seen.has(item))
+        seen.add(item)
+      }
+      return options.attention?.(view, action)
+    },
+  } })
+  const game = match(fixture, { tune: [tune, tune], observe(view) {
+    assert.equal(view, latest)
+    for (const p of view.others) p.x = Infinity
+  } })
+  for (const sample of expected) {
+    assert.deepEqual(game.next().value, sample)
+    await Promise.resolve()
+    assert(latest)
+    latest.self.x = Infinity
+    latest.others.length = 0
   }
 })
 
