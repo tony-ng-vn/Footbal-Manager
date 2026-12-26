@@ -3,13 +3,33 @@ import test from 'node:test'
 import { DT } from '../src/physics/types.ts'
 import { clearPosts } from '../src/small-match/ankle.ts'
 import { resolvePhysical, type Boot, type Intent, type Point, type Runner } from '../src/small-match/model.ts'
-import { motor } from '../src/small-match/movement.ts'
+import { bootAt, motor, type Legs } from '../src/small-match/movement.ts'
 
 const body = (id: string, x = 0, vx = 0): Runner =>
   ({ id, team: 0, number: 7, keeper: false, x, y: 0, vx, vy: 0, facing: 0 })
 const aim = (x: number, facing = 0, swing = 0): Intent =>
   ({ action: 'hold', reason: 'test', target: { x, y: 0 }, facing, swing })
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+
+test('boots follow the current turn and individual gait when runners change slots', () => {
+  const legs: Legs = new Map()
+  const step = motor(legs)
+  const a = body('a', -3), b = body('b', 3, 5)
+  a.facing = -0
+  b.facing = Math.PI - .01
+  const kick = aim(-3, -0, 12), run = aim(12, -Math.PI + .01)
+  for (let i = 0; i < 8; i++) step([a, b], [kick, run])
+  assert.equal(a.facing, 0)
+  assert(b.facing > Math.PI)
+  kick.facing = Number.EPSILON
+  const [running, kicking] = step([b, a], [run, kick])
+  assert.equal(a.facing, Number.EPSILON)
+  assert.equal(kicking.preparationSteps, 9)
+  assert.deepEqual(kicking, bootAt(a, legs.get(a.id)))
+  assert.deepEqual(running, bootAt(b, legs.get(b.id)))
+  legs.clear()
+  assert.equal(step([a], [kick])[0].preparationSteps, 1)
+})
 
 test('walk, run, coast between plants and brake without reversing momentum on demand', () => {
   const p = body('a'), step = motor()
